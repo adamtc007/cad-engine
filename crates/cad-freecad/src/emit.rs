@@ -104,6 +104,22 @@ pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
                 .unwrap();
                 writeln!(w, "f.Radius = {:?}", radius.0).unwrap();
             }
+            Feature::Chamfer {
+                name,
+                base,
+                edges,
+                size,
+            } => {
+                let list: Vec<String> = edges.iter().map(|e| format!("{e:?}")).collect();
+                writeln!(w, "f = body.newObject('PartDesign::Chamfer', '{name}')").unwrap();
+                writeln!(
+                    w,
+                    "f.Base = (doc.getObject('{base}'), [{}])",
+                    list.join(",")
+                )
+                .unwrap();
+                writeln!(w, "f.Size = {:?}", size.0).unwrap();
+            }
             Feature::LinearPattern {
                 name,
                 original,

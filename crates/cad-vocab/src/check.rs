@@ -717,7 +717,19 @@ impl<'a> Machine<'a> {
             .rev()
             .take(e.signature.inputs.len())
             .any(|s| s.value.is_poison());
-        if self.mode == Mode::Check
+        // A dress-up given a reference that is Ambiguous or Lost says so, with the
+        // reference and its producer named, before the board's general verdict.
+        let refused = if self.mode == Mode::Check && matches!(e.op, Op::Fillet | Op::Chamfer) {
+            self.refused_edges(e)
+        } else {
+            None
+        };
+        if let Some(kind) = refused {
+            if !poisoned {
+                self.problem(kind, loc);
+            }
+            ok = false;
+        } else if self.mode == Mode::Check
             && let Some(w) = e.binds
             && let Verdict::Illegal(why) = self.board.verdict(w, end(&self.board))
         {
@@ -758,7 +770,9 @@ impl<'a> Machine<'a> {
                 | Op::PushOrigin
                 | Op::MakePoint
                 | Op::PushTerminator(_)
-                | Op::Select(_) => {}
+                | Op::Select(_)
+                | Op::Fillet
+                | Op::Chamfer => {}
             }
         }
         self.push_outputs(&e.signature, outputs);
@@ -767,6 +781,20 @@ impl<'a> Machine<'a> {
             signature: e.signature.clone(),
             line: loc.line,
         });
+    }
+
+    /// The refusal of a dress-up's edges operand, if it is Ambiguous or Lost.
+    fn refused_edges(&self, e: &Entry) -> Option<ProblemKind> {
+        let n = self.stack.len();
+        let edges = self.stack.get(n.checked_sub(e.signature.inputs.len())?)?;
+        let reference = edges.value.edges()?;
+        let why = self.board.ref_refusal(reference)?;
+        Some(ProblemKind::ReferenceRefused {
+            word: e.name.clone(),
+            reference: self.board.describe_ref(reference),
+            why,
+            detail: self.board.describe_resolution(reference),
+        })
     }
 
     /// A call of a definition: its body runs here. One that makes sketches or
@@ -1007,7 +1035,151 @@ impl<'a> Machine<'a> {
             }]),
             Op::PushTerminator(t) => Some(vec![Value::Terminator(t)]),
             Op::Select(sel) => self.select(e, sel, args, loc),
+            Op::Fillet => self.local(e, FeatureKind::Fillet, label, args, loc),
+            Op::Chamfer => self.local(e, FeatureKind::Chamfer, label, args, loc),
         }
+    }
+
+    /// A fillet or chamfer: the solid is the one the edges belong to, which must
+    /// be the tip; the size is the number written.
+    fn local(
+        &mut self,
+        e: &Entry,
+        kind: FeatureKind,
+        label: Option<String>,
+        args: &[Slot],
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        self.positive(&e.name, &args[1], loc);
+        self.labelled = true;
+        let bind = label.as_ref().map(|n| self.path(n));
+        if let Some(path) = &bind
+            && let Some(clash) = self.clash(path)
+        {
+            self.problem(clash, loc);
+            return None;
+        }
+        if self.mode == Mode::Infer {
+            if let Some(path) = bind {
+                self.names.insert(
+                    path,
+                    Slot {
+                        ty: Ty::Solid,
+                        value: Value::Unknown,
+                    },
+                );
+            }
+            return Some(vec![Value::Unknown]);
+        }
+        if args.iter().any(|a| a.value.is_poison()) {
+            return Some(vec![Value::Poison]);
+        }
+        let Some(reference) = args[0].value.edges() else {
+            return Some(vec![Value::Unknown]);
+        };
+        if let Some(why) = self.board.ref_refusal(reference) {
+            self.problem(
+                ProblemKind::ReferenceRefused {
+                    word: e.name.clone(),
+                    reference: self.board.describe_ref(reference),
+                    why,
+                    detail: self.board.describe_resolution(reference),
+                },
+                loc,
+            );
+            return None;
+        }
+        // the edges were found in the shape of the tip as it was; they are only
+        // good for the tip as it is
+        let at = end(&self.board);
+        let made_at = self.board.ref_at(reference)?;
+        if self.board.tip(made_at) != self.board.tip(at) {
+            self.problem(
+                ProblemKind::StaleReference {
+                    word: e.name.clone(),
+                    reference: self.board.describe_ref(reference),
+                },
+                loc,
+            );
+            return None;
+        }
+        let name = self.path(label.as_deref().unwrap_or(&e.name));
+        if let Some(clash) = self.clash(&name) {
+            let problem = if label.is_none() {
+                ProblemKind::NameRequired {
+                    word: e.name.clone(),
+                }
+            } else {
+                clash
+            };
+            self.problem(problem, loc);
+            return None;
+        }
+        let tip = self.board.tip(at);
+        let id = self.board.add_feature(name.clone(), kind);
+        let linked = tip
+            .map_or(Ok(()), |t| self.board.link(EdgeKind::BaseOf, t, id))
+            .and_then(|()| self.board.set_feature_edges(id, reference));
+        if let Err(err) = linked {
+            self.board_problem(err, loc);
+            return None;
+        }
+        self.settle(id, &name, e, loc)?;
+        self.program.items.push(Item::Feature(FeatureItem {
+            label: name,
+            kind,
+            profile: String::new(),
+            length: args[1].value.num(),
+            edges: Some(reference),
+        }));
+        if let Some(path) = bind {
+            self.names.insert(
+                path,
+                Slot {
+                    ty: Ty::Solid,
+                    value: Value::Solid(id),
+                },
+            );
+        }
+        Some(vec![Value::Solid(id)])
+    }
+
+    /// Record what the board predicts a new feature makes, or that it cannot;
+    /// or, where the kernel has already said, take its word.
+    fn settle(&mut self, id: NodeId, name: &str, e: &Entry, loc: Loc) -> Option<()> {
+        match self.board.postcondition(id) {
+            Ok(facts) => {
+                if let Err(err) = self.board.record_build(id, FeatureState::Built(facts)) {
+                    self.board_problem(err, loc);
+                    return None;
+                }
+            }
+            Err(_) if self.known.contains_key(name) => {
+                // the kernel has said what this made: the board takes its word
+                if let Some(facts) = self.known.get(name).copied() {
+                    if let Err(err) = self.board.record_build(id, FeatureState::Built(facts)) {
+                        self.board_problem(err, loc);
+                        return None;
+                    }
+                    self.settled.push(name.to_owned());
+                }
+            }
+            Err(gap) => {
+                self.unpredicted += 1;
+                if let Err(err) = self.board.record_build(id, FeatureState::Unpredicted(gap)) {
+                    self.board_problem(err, loc);
+                    return None;
+                }
+                self.problem(
+                    ProblemKind::Unpredicted {
+                        word: e.name.clone(),
+                        gap,
+                    },
+                    loc,
+                );
+            }
+        }
+        Some(())
     }
 
     /// A reference word: record what is asked of which feature, and push a
@@ -1304,38 +1476,7 @@ impl<'a> Machine<'a> {
             self.board_problem(err, loc);
             return None;
         }
-        match self.board.postcondition(id) {
-            Ok(facts) => {
-                if let Err(err) = self.board.record_build(id, FeatureState::Built(facts)) {
-                    self.board_problem(err, loc);
-                    return None;
-                }
-            }
-            Err(_) if self.known.contains_key(&name) => {
-                // the kernel has said what this made: the board takes its word
-                if let Some(facts) = self.known.get(&name).copied() {
-                    if let Err(err) = self.board.record_build(id, FeatureState::Built(facts)) {
-                        self.board_problem(err, loc);
-                        return None;
-                    }
-                    self.settled.push(name.clone());
-                }
-            }
-            Err(gap) => {
-                self.unpredicted += 1;
-                if let Err(err) = self.board.record_build(id, FeatureState::Unpredicted(gap)) {
-                    self.board_problem(err, loc);
-                    return None;
-                }
-                self.problem(
-                    ProblemKind::Unpredicted {
-                        word: e.name.clone(),
-                        gap,
-                    },
-                    loc,
-                );
-            }
-        }
+        self.settle(id, &name, e, loc)?;
         match (self.sketch_labels.get(&sketch), kind, length) {
             (Some(profile), FeatureKind::Pad, Some(_))
             | (Some(profile), FeatureKind::Pocket, None) => {
@@ -1344,6 +1485,7 @@ impl<'a> Machine<'a> {
                     kind,
                     profile: profile.clone(),
                     length,
+                    edges: None,
                 }));
             }
             _ => self.program.complete = false,
@@ -2333,8 +2475,8 @@ mod tests {
 
     #[test]
     fn an_unknown_word_is_reported_at_its_span() {
-        let r = run("origin chamfer\n");
-        assert_eq!(kinds(&r), vec![ProblemKind::UnknownWord("chamfer".into())]);
+        let r = run("origin bevel\n");
+        assert_eq!(kinds(&r), vec![ProblemKind::UnknownWord("bevel".into())]);
         assert_eq!(at(&r), vec![(1, 8)]);
     }
 
@@ -2710,6 +2852,157 @@ mod tests {
         // made at the tip `hole`, which the shapes do not cover: not resolved, not lost
         assert!(r.board.ref_resolution(ids[0]).is_none());
         assert!(r.board.ref_resolution(ids[1]).is_none());
+    }
+
+    // ---- fillet and chamfer ---------------------------------------------------
+
+    #[test]
+    fn a_fillet_takes_edges_and_a_size_and_makes_a_solid() {
+        let r = run(&format!(
+            "{BLOCK}block sides-of edges-of vertical 5 mm fillet :as corners\n"
+        ));
+        // no kernel yet: the fillet cannot be predicted, which is reported, not an error
+        assert!(!r.has_errors(), "{:?}", r.problems);
+        assert_eq!(r.unpredicted, 1);
+        assert_eq!(r.board.names(), vec!["outline", "block", "corners"]);
+        assert_eq!(r.stack, vec![Ty::Solid, Ty::Solid]);
+        // it works on the reference it was given, and the program says so
+        let items: Vec<_> = r
+            .program
+            .items
+            .iter()
+            .filter_map(|i| match i {
+                Item::Feature(f) if f.edges.is_some() => Some((f.label.as_str(), f.kind, f.length)),
+                Item::Feature(_) | Item::Sketch(_) => None,
+            })
+            .collect();
+        assert_eq!(items, vec![("corners", FeatureKind::Fillet, Some(5.0))]);
+    }
+
+    /// Until the kernel has said what the fillet made, nothing may act on the solid it makes.
+    #[test]
+    fn a_word_after_an_unresolved_fillet_waits_for_the_kernel() {
+        let r = run(&format!(
+            "{BLOCK}block sides-of edges-of vertical 5 mm fillet :as corners\nblock sides-of edges-of horizontal 1 mm chamfer\n"
+        ));
+        assert!(
+            kinds(&r).contains(&ProblemKind::Illegal {
+                word: "chamfer".into(),
+                why: Why::Unpredicted(Gap::NeedsReference)
+            }),
+            "{:?}",
+            kinds(&r)
+        );
+    }
+
+    #[test]
+    fn a_fillet_needs_edges_and_a_positive_size() {
+        let r = run(&format!("{BLOCK}block 5 mm fillet\n"));
+        assert!(
+            kinds(&r).iter().any(|k| matches!(
+                k,
+                ProblemKind::TypeMismatch {
+                    expected: Ty::Edges,
+                    found: Ty::Solid,
+                    ..
+                }
+            )),
+            "{:?}",
+            kinds(&r)
+        );
+        let r = run(&format!("{BLOCK}block sides-of edges-of 0 mm fillet\n"));
+        assert!(
+            kinds(&r)
+                .iter()
+                .any(|k| matches!(k, ProblemKind::NonPositive { .. })),
+            "{:?}",
+            kinds(&r)
+        );
+    }
+
+    #[test]
+    fn a_dress_up_cannot_take_a_name_in_use() {
+        let r = run(&format!(
+            "{BLOCK}block sides-of edges-of vertical 5 mm fillet :as block\n"
+        ));
+        assert!(
+            kinds(&r).contains(&ProblemKind::NameTaken("block".into())),
+            "{:?}",
+            kinds(&r)
+        );
+        let r = run(&format!(
+            "{BLOCK}block sides-of edges-of vertical 5 mm fillet :as BLOCK\n"
+        ));
+        assert!(
+            kinds(&r)
+                .iter()
+                .any(|k| matches!(k, ProblemKind::NameDiffersByCase { .. })),
+            "{:?}",
+            kinds(&r)
+        );
+    }
+
+    /// Law 10: a word that would act on a Lost reference is refused, with the reason and the producer named.
+    #[test]
+    fn a_chamfer_of_a_lost_rim_is_refused_with_the_producer_named() {
+        let r = with_oracle(
+            &format!("{BLOCK}{HOLED}hole around 1 mm chamfer\n"),
+            &Topology::new(),
+        );
+        match r.problems.first().map(|p| &p.kind) {
+            Some(ProblemKind::ReferenceRefused {
+                word, why, detail, ..
+            }) => {
+                assert_eq!(word, "chamfer");
+                assert!(
+                    matches!(why, Why::ReferenceLost(_, LostReason::ProducerGone)),
+                    "{why:?}"
+                );
+                assert!(detail.contains("`hole`"), "{detail}");
+            }
+            other => panic!("{other:?}"),
+        }
+        // no feature was made
+        assert_eq!(r.board.names().last(), Some(&"hole"));
+    }
+
+    #[test]
+    fn a_fillet_of_an_ambiguous_reference_is_refused() {
+        // the shapes give two coplanar tops; `top-of edges-of` is refused at `edges-of`, so ask the fillet directly
+        let mut t = block_shapes(1);
+        // four edges along the top, so `top-of edges-of` resolves, and none is vertical
+        let corners = [[0.0, 0.0], [40.0, 0.0], [40.0, 20.0], [0.0, 20.0]];
+        let mut edges = Vec::new();
+        for i in 0..4 {
+            let (a, b) = (corners[i], corners[(i + 1) % 4]);
+            edges.push(cad_board::api::EdgeInfo {
+                name: ElementName::new(format!("Edge{}", 1 + i)),
+                curve: cad_board::api::Curve::Line {
+                    from: [a[0], a[1], 10.0],
+                    to: [b[0], b[1], 10.0],
+                },
+                faces: vec![ElementName::new("Face6")],
+                origin: Origin::EndRim,
+            });
+        }
+        let mut shape = t.shape("block").unwrap().clone();
+        shape.edges = edges;
+        t.insert("block", shape);
+        let r = with_oracle(
+            &format!("{BLOCK}block top-of edges-of vertical 1 mm fillet\n"),
+            &t,
+        );
+        // `vertical` finds none of the horizontal top edges: Lost(NoMatch), and the fillet is refused
+        match r.problems.first().map(|p| &p.kind) {
+            Some(ProblemKind::ReferenceRefused { word, why, .. }) => {
+                assert_eq!(word, "fillet");
+                assert!(
+                    matches!(why, Why::ReferenceLost(_, LostReason::NoMatch)),
+                    "{why:?}"
+                );
+            }
+            other => panic!("{other:?}"),
+        }
     }
 
     /// Ruling 4 (cad-t2-000): a name that differs from one in use only by case is an error.

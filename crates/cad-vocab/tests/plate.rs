@@ -182,6 +182,7 @@ fn the_example_retains_its_numbers() {
                 kind: FeatureKind::Pad,
                 profile: "outline".into(),
                 length: Some(10.0),
+                edges: None,
             }),
             Item::Sketch(SketchItem {
                 label: "bore".into(),
@@ -193,6 +194,7 @@ fn the_example_retains_its_numbers() {
                 kind: FeatureKind::Pocket,
                 profile: "bore".into(),
                 length: None,
+                edges: None,
             }),
         ]
     );

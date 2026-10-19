@@ -4,7 +4,7 @@
 use cad_board::api::{
     Binding, Board, Curve, ElementSet, LostReason, Rebind, RefId, Resolution, Surface, Why,
 };
-use cad_engine::api::{Failure, Headless, Kernel, Outcome, Status, build, build_with};
+use cad_engine::api::{Failure, Headless, Kernel, Outcome, Source, Status, build, build_with};
 use cad_freecad::api::{Report, RunError};
 use cad_lower::api::Body;
 use cad_vocab::api::ProblemKind;
@@ -261,4 +261,201 @@ fn removing_the_bore_from_the_source_refuses_the_rim_before_any_kernel_runs() {
         other => panic!("{other:?}"),
     }
     assert!(o.board.refs().is_empty());
+}
+
+// ---- fillet and chamfer through the loop ----------------------------------------------
+
+const DRESS: &str = "block sides-of edges-of vertical 5 mm fillet :as corners\nbore around 1 mm chamfer :as lead-in\n";
+
+/// The hand value for the dressed housing, h high: the block, less the bore, less
+/// four corner fillets of radius 5 (each removes r²(1 − π/4) per unit height), less
+/// the 1 mm chamfer on the bore's rim (a right triangle with 1 mm legs, revolved:
+/// area 1/2, its centroid at radius 20 + 1/3 from the axis, so 2π · (61/3) · 1/2).
+fn hand_volume(h: f64) -> f64 {
+    let pi = std::f64::consts::PI;
+    120.0 * 80.0 * h - pi * 20.0 * 20.0 * h - 4.0 * 25.0 * (1.0 - pi / 4.0) * h - pi * (61.0 / 3.0)
+}
+
+#[test]
+fn the_corners_are_predicted_and_the_rim_is_settled_by_the_kernel() {
+    let o = build(&housing(60, DRESS), &dir("dress"));
+    assert_eq!(o.status, Status::Built, "{:?} {:?}", o.failures, o.problems);
+    assert_eq!(o.unpredicted, 0);
+    let by_label = |l: &str| o.features.iter().find(|f| f.label == l).unwrap();
+    // block, bore: predicted, as before. The four corners: four isolated line edges, four
+    // local operations of (2,3,1,1) on the bored block's (10,15,7,9,1,1), and the kernel agrees.
+    assert_eq!(by_label("block").source, Source::Predicted);
+    assert_eq!(by_label("bore").source, Source::Predicted);
+    let corners = by_label("corners");
+    assert_eq!(corners.source, Source::Predicted);
+    assert_eq!(
+        (
+            corners.facts.euler.vertices,
+            corners.facts.euler.edges,
+            corners.facts.euler.faces,
+            corners.facts.euler.loops,
+            corners.facts.euler.genus
+        ),
+        (18, 27, 11, 13, 1)
+    );
+    // the chamfer of a circle is not a count the board derives: the kernel's word is recorded
+    let lead_in = by_label("lead-in");
+    assert_eq!(lead_in.source, Source::Settled);
+    assert_eq!(
+        (
+            lead_in.facts.euler.vertices,
+            lead_in.facts.euler.edges,
+            lead_in.facts.euler.faces,
+            lead_in.facts.euler.loops,
+            lead_in.facts.euler.genus
+        ),
+        (19, 29, 12, 14, 1)
+    );
+    assert_eq!(o.settled, vec!["lead-in".to_owned()]);
+    let k = o.kernel.as_ref().unwrap();
+    assert!(k.valid && k.solids == 1);
+    assert!(
+        (k.volume - hand_volume(60.0)).abs() < 1e-3,
+        "{} vs {}",
+        k.volume,
+        hand_volume(60.0)
+    );
+    // each reference resolved, to the sets it names
+    assert!(
+        o.board
+            .refs()
+            .iter()
+            .all(|r| matches!(o.board.ref_resolution(*r), Some(Resolution::Resolved(_))))
+    );
+    // the rim is found in the shape of the tip it was made at: the corners fillet's
+    let rim = o.board.refs().into_iter().last().unwrap();
+    assert_eq!(o.board.describe_ref(rim), "bore around");
+    match o.board.ref_resolution(rim) {
+        Some(Resolution::Resolved(s)) => assert_eq!(o.board.label(s.base), Some("corners")),
+        other => panic!("{other:?}"),
+    }
+}
+
+/// Law 10 across an edit: the references of the dressed housing hold when the block grows.
+#[test]
+fn a_height_change_leaves_the_dress_ups_references_held_and_the_volume_follows() {
+    let a = build(&housing(60, DRESS), &dir("dress-60"));
+    let b = build(&housing(75, DRESS), &dir("dress-75"));
+    assert_eq!(
+        (a.status, b.status),
+        (Status::Built, Status::Built),
+        "{:?}",
+        b.failures
+    );
+    for id in a.board.refs() {
+        let was = Binding::bind(resolution(&a, id.index()).clone()).expect("resolved");
+        let now = was.rebind(resolution(&b, id.index()).clone());
+        assert!(
+            matches!(now, Rebind::Held(_)),
+            "{}: {now:?}",
+            a.board.describe_ref(id)
+        );
+    }
+    let v = b.kernel.as_ref().unwrap().volume;
+    assert!(
+        (v - hand_volume(75.0)).abs() < 1e-3,
+        "{v} vs {}",
+        hand_volume(75.0)
+    );
+}
+
+/// Red: a prediction the kernel does not bear out is a typed failure, naming the feature.
+#[test]
+fn a_fillet_the_kernel_did_not_make_is_a_mismatch_naming_it() {
+    // the kernel's report for the corners is that of the bored block: nothing was rounded
+    let kernel = Doctored(|r| {
+        for what in ["vertices", "edges", "faces", "wires", "shells", "solids"] {
+            if let Some(v) = r.get(&format!("feature.bore.{what}")).cloned() {
+                r.insert(format!("feature.corners.{what}"), v);
+            }
+        }
+    });
+    let o = build_with(&housing(60, DRESS), &kernel, &dir("dress-mismatch"));
+    assert_eq!(o.status, Status::Failed);
+    match o.failures.as_slice() {
+        [
+            Failure::Mismatch {
+                feature,
+                predicted,
+                reported,
+            },
+        ] => {
+            assert_eq!(feature, "corners");
+            assert_eq!(predicted.euler.vertices, 18);
+            assert_eq!(reported.euler.vertices, 10);
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// Law 10: the bore is gone from the kernel's report; the chamfer that needs its rim is refused.
+#[test]
+fn a_chamfer_of_a_rim_whose_bore_is_gone_is_refused_with_that_why() {
+    let kernel = Doctored(|r| r.retain(|k, _| !k.starts_with("topo.bore.")));
+    let o = build_with(
+        &housing(60, "bore around 1 mm chamfer :as lead-in\n"),
+        &kernel,
+        &dir("dress-lost"),
+    );
+    assert_eq!(o.status, Status::Failed);
+    match o.failures.as_slice() {
+        [Failure::Check(problems)] => {
+            let ProblemKind::ReferenceRefused {
+                word,
+                reference,
+                why,
+                detail,
+            } = &problems[0].kind
+            else {
+                panic!("{:?}", problems[0]);
+            };
+            assert_eq!(word, "chamfer");
+            assert_eq!(reference, "bore around");
+            assert_eq!(
+                *why,
+                Why::ReferenceLost(RefId::from_index(0), LostReason::ProducerGone)
+            );
+            assert!(detail.contains("`bore`"), "{detail}");
+        }
+        other => panic!("{other:?}"),
+    }
+    // and no chamfer was made
+    assert!(!o.board.names().contains(&"lead-in"));
+}
+
+/// Law 10: a fillet of edges the kernel will not name uniquely is not run.
+#[test]
+fn a_fillet_of_an_ambiguous_set_is_refused_before_it_is_run() {
+    let kernel = Doctored(|r| {
+        let copies: Vec<(String, String)> = r
+            .iter()
+            .filter(|(k, v)| {
+                k.starts_with("topo.") && k.contains(".Face") && v.starts_with("Plane|0.0,0.0,1.0|")
+            })
+            .map(|(k, v)| (format!("{k}0"), v.clone()))
+            .collect();
+        r.extend(copies);
+    });
+    let o = build_with(
+        &housing(60, "block top-of edges-of 1 mm fillet\n"),
+        &kernel,
+        &dir("dress-ambiguous"),
+    );
+    assert_eq!(o.status, Status::Failed);
+    match o.failures.as_slice() {
+        [Failure::Check(problems)] => {
+            let ProblemKind::ReferenceRefused { word, why, .. } = &problems[0].kind else {
+                panic!("{:?}", problems[0]);
+            };
+            // the refusal is at the first word that consumes the ambiguous top
+            assert_eq!(word, "edges-of");
+            assert!(matches!(why, Why::ReferenceAmbiguous(_)));
+        }
+        other => panic!("{other:?}"),
+    }
 }

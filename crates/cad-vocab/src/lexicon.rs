@@ -30,6 +30,9 @@ pub enum Op {
     Circle,
     Pad,
     Pocket,
+    /// Round or bevel the edges a reference names.
+    Fillet,
+    Chamfer,
     /// `origin`: the point 0, 0.
     PushOrigin,
     /// `at`: two lengths make a point.
@@ -60,6 +63,8 @@ impl Op {
             "circle" => Some(Op::Circle),
             "pad" => Some(Op::Pad),
             "pocket" => Some(Op::Pocket),
+            "fillet" => Some(Op::Fillet),
+            "chamfer" => Some(Op::Chamfer),
             "point-origin" => Some(Op::PushOrigin),
             "point-at" => Some(Op::MakePoint),
             "terminator-through" => Some(Op::PushTerminator(Terminator::Through)),
@@ -81,6 +86,7 @@ fn binding(name: &str) -> Option<Word> {
         "pad" => Some(Word::Pad),
         "pocket" => Some(Word::Pocket),
         "fillet" => Some(Word::Fillet),
+        "chamfer" => Some(Word::Chamfer),
         _ => None,
     }
 }
@@ -350,7 +356,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 17] = [
+    const BASE: [&str; 19] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -368,6 +374,8 @@ mod tests {
         "vertical",
         "horizontal",
         "around",
+        "fillet",
+        "chamfer",
     ];
 
     #[test]
@@ -453,7 +461,7 @@ mod tests {
             .map(|e| e.name.as_str())
             .collect();
         labelled.sort_unstable();
-        assert_eq!(labelled, vec!["pad", "pocket"]);
+        assert_eq!(labelled, vec!["chamfer", "fillet", "pad", "pocket"]);
     }
 
     #[test]

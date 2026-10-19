@@ -8,10 +8,11 @@
 //! and checked against the ledgers before the board accepts them (Law 9).
 
 use crate::delta::{Gap, Operation, ProfileShape, Step, postcondition};
-use crate::kinds::{EdgeKind, FeatureKind, SketchGeometryKind, TopologyKind};
+use crate::kinds::{EdgeKind, FeatureKind, Reaction, SketchGeometryKind, TopologyKind};
 use crate::ledger::{Euler, Ledger, SketchDof, Unsupported};
 use crate::reference::{LostReason, Resolution};
 use crate::select::{ElementSet, Orientation, RefExpr, RefId, cuts, sweeps};
+use crate::topology::{Curve, near3};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct NodeId(usize);
@@ -173,10 +174,17 @@ pub enum Word {
     Pad,
     Pocket,
     Fillet,
+    Chamfer,
 }
 
 impl Word {
-    pub const ALL: [Word; 4] = [Word::Sketch, Word::Pad, Word::Pocket, Word::Fillet];
+    pub const ALL: [Word; 5] = [
+        Word::Sketch,
+        Word::Pad,
+        Word::Pocket,
+        Word::Fillet,
+        Word::Chamfer,
+    ];
 
     pub fn gloss(self) -> &'static str {
         match self {
@@ -184,6 +192,7 @@ impl Word {
             Word::Pad => "raise a solid from a profile",
             Word::Pocket => "cut a profile into the solid",
             Word::Fillet => "round the referenced edges of the solid",
+            Word::Chamfer => "bevel the referenced edges of the solid",
         }
     }
 }
@@ -229,6 +238,8 @@ pub struct Board {
     edges: Vec<Edge>,
     references: Vec<TopologyReference>,
     selectors: Vec<RefEntry>,
+    /// The edge reference each fillet or chamfer works on.
+    feature_edges: Vec<(NodeId, RefId)>,
 }
 
 impl Board {
@@ -336,6 +347,23 @@ impl Board {
             resolution: None,
         });
         Ok(RefId(self.selectors.len() - 1))
+    }
+
+    /// Say which edges a fillet or chamfer works on.
+    pub fn set_feature_edges(&mut self, feature: NodeId, edges: RefId) -> Result<(), BoardError> {
+        self.feature_kind(feature)?;
+        if self.ref_expr(edges).is_none() {
+            return Err(BoardError::UnknownReference(edges));
+        }
+        self.feature_edges.push((feature, edges));
+        Ok(())
+    }
+
+    pub fn feature_edges(&self, feature: NodeId) -> Option<RefId> {
+        self.feature_edges
+            .iter()
+            .find(|(f, _)| *f == feature)
+            .map(|(_, r)| *r)
     }
 
     pub fn ref_expr(&self, id: RefId) -> Option<RefExpr> {
@@ -545,10 +573,9 @@ impl Board {
             FeatureKind::Revolve
             | FeatureKind::Loft
             | FeatureKind::Sweep
-            | FeatureKind::Fillet
-            | FeatureKind::Chamfer
             | FeatureKind::Pattern
             | FeatureKind::Mirror => return Err(Gap::NotModelled),
+            FeatureKind::Fillet | FeatureKind::Chamfer => return self.local_op(id),
         };
         let profiles = self.profiles(id);
         let (outline, holes) = profiles.split_first().ok_or(Gap::NoProfile)?;
@@ -564,6 +591,41 @@ impl Board {
             Operation::SubtractiveThrough => {}
         }
         postcondition(self.facts_before(id)?, &steps)
+    }
+
+    /// A fillet or chamfer: `n` isolated line edges change the counts by `n`
+    /// local operations (verified, `cad-freecad/tests/rehearsal.rs`). Anything
+    /// else (a circle, edges that meet at a vertex) is the kernel's to say.
+    fn local_op(&self, id: NodeId) -> Result<Facts, Gap> {
+        let reference = self.feature_edges(id).ok_or(Gap::NotModelled)?;
+        let set = match self.ref_resolution(reference) {
+            Some(Resolution::Resolved(set)) => set,
+            Some(Resolution::Ambiguous(_) | Resolution::Lost(_)) | None => {
+                return Err(Gap::NeedsReference);
+            }
+        };
+        let lines: Vec<(crate::topology::Vec3, crate::topology::Vec3)> = set
+            .edges
+            .iter()
+            .filter_map(|e| match e.curve {
+                Curve::Line { from, to } => Some((from, to)),
+                Curve::Circle { .. } | Curve::Other => None,
+            })
+            .collect();
+        let meet = |a: &(crate::topology::Vec3, crate::topology::Vec3),
+                    b: &(crate::topology::Vec3, crate::topology::Vec3)| {
+            near3(a.0, b.0) || near3(a.0, b.1) || near3(a.1, b.0) || near3(a.1, b.1)
+        };
+        let isolated = lines.len() == set.edges.len()
+            && lines
+                .iter()
+                .enumerate()
+                .all(|(i, a)| lines.iter().skip(i + 1).all(|b| !meet(a, b)));
+        if !isolated || lines.is_empty() {
+            return Err(Gap::NeedsRehearsal(Reaction::LocalOperation));
+        }
+        let edges = u32::try_from(lines.len()).map_err(|_| Gap::Underflow)?;
+        postcondition(self.facts_before(id)?, &[Step::LocalOp { edges }])
     }
 
     /// Record the kernel's verdict on a feature. Built facts must balance
@@ -757,6 +819,18 @@ impl Board {
 
     /// A resolved edge reference whose producer exists at the cursor.
     fn edge_reference(&self, at: Cursor) -> Option<NodeId> {
+        // a semantic reference made at this tip that has not been refused
+        if let Some(r) = self.selectors.iter().find(|r| {
+            r.expr.kind() == TopologyKind::Edge
+                && r.at <= at
+                && self.tip(r.at) == self.tip(at)
+                && !matches!(
+                    r.resolution,
+                    Some(Resolution::Ambiguous(_) | Resolution::Lost(_))
+                )
+        }) {
+            return self.tip(r.at);
+        }
         self.references
             .iter()
             .find(|r| {
@@ -784,7 +858,7 @@ impl Board {
                 (Some(_), None) => Verdict::Illegal(Why::NoFreeProfile),
                 (Some((tip, _)), Some(p)) => legal(vec![tip, p]),
             },
-            Word::Fillet => match (self.solid(at), self.edge_reference(at)) {
+            Word::Fillet | Word::Chamfer => match (self.solid(at), self.edge_reference(at)) {
                 (None, _) => Verdict::Illegal(self.no_solid(at)),
                 (Some(_), None) => Verdict::Illegal(Why::NoEdgeReference),
                 (Some((tip, _)), Some(r)) => legal(vec![tip, r]),

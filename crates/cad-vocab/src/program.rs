@@ -5,7 +5,7 @@
 //! number that reaches the kernel is recomputed (V&S law 3). Each item carries
 //! the board label of the node it belongs to.
 
-use cad_board::api::FeatureKind;
+use cad_board::api::{FeatureKind, RefId};
 
 use crate::geom::Profile;
 
@@ -26,8 +26,11 @@ pub struct FeatureItem {
     pub kind: FeatureKind,
     /// The board label of the sketch it takes as its profile.
     pub profile: String,
-    /// The pad length in mm; a through pocket has none.
+    /// The pad length in mm, or the radius or length of a fillet or chamfer; a
+    /// through pocket has none.
     pub length: Option<f64>,
+    /// The reference a fillet or chamfer works on.
+    pub edges: Option<RefId>,
 }
 
 #[derive(Clone, Debug, PartialEq)]

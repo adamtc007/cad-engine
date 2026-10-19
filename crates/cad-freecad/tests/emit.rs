@@ -84,6 +84,7 @@ fn the_building_half_of_the_script_holds_no_logic() {
             "f.Type = ",
             "f.Base = ",
             "f.Radius = ",
+            "f.Size = ",
             "f.Originals = ",
             "f.Direction = ",
             "f.Occurrences = ",
@@ -92,5 +93,41 @@ fn the_building_half_of_the_script_holds_no_logic() {
             known.iter().any(|k| line.starts_with(k)),
             "an unknown statement shape in the building half: {line}"
         );
+    }
+}
+
+/// A fillet and a chamfer are transport: the object, the base with its edge
+/// names, the number. No logic and no edge that was not named.
+#[test]
+fn dress_ups_are_emitted_as_the_base_the_edges_and_the_number() {
+    use cad_lower::api::{Body, Feature, Mm};
+    let b = Body {
+        name: "Part".into(),
+        sketches: Vec::new(),
+        features: vec![
+            Feature::Fillet {
+                name: "corners".into(),
+                base: "bore".into(),
+                edges: vec!["Edge1".into(), "Edge2".into()],
+                radius: Mm(5.0),
+            },
+            Feature::Chamfer {
+                name: "lead_in".into(),
+                base: "corners".into(),
+                edges: vec!["Edge22".into()],
+                size: Mm(1.0),
+            },
+        ],
+    };
+    let py = cad_freecad::api::body_to_python(&b, "out/a.FCStd", "out/a.step");
+    for line in [
+        "f = body.newObject('PartDesign::Fillet', 'corners')",
+        "f.Base = (doc.getObject('bore'), [\"Edge1\",\"Edge2\"])",
+        "f.Radius = 5.0",
+        "f = body.newObject('PartDesign::Chamfer', 'lead_in')",
+        "f.Base = (doc.getObject('corners'), [\"Edge22\"])",
+        "f.Size = 1.0",
+    ] {
+        assert!(py.contains(line), "missing {line}\n{py}");
     }
 }

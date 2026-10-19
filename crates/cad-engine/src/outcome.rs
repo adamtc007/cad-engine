@@ -121,5 +121,6 @@ pub fn word_name(w: Word) -> &'static str {
         Word::Pad => "pad",
         Word::Pocket => "pocket",
         Word::Fillet => "fillet",
+        Word::Chamfer => "chamfer",
     }
 }

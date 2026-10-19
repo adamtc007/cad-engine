@@ -499,7 +499,8 @@ pub(crate) fn cuts(kind: FeatureKind) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::board::{BoardError, Cursor, Why};
+    use crate::board::{BoardError, Cursor, Verdict, Why, Word};
+    use crate::kinds::FeatureKind;
     use crate::plate::plate;
     use crate::reference::{Binding, Rebind};
 
@@ -910,5 +911,131 @@ mod tests {
                 }
             }
         }
+    }
+
+    // ---- fillet and chamfer: the postcondition from the resolved edges -------
+
+    use crate::board::Facts;
+    use crate::delta::Gap;
+    use crate::kinds::Reaction;
+
+    /// The plate after its hole, then a dress-up of the edges reference `edges`.
+    fn dressed(p: &mut Plate, kind: FeatureKind, edges: RefId) -> NodeId {
+        let id = p.board.add_feature("dress", kind);
+        p.board.set_feature_edges(id, edges).unwrap();
+        id
+    }
+
+    fn facts(v: u32, e: u32, f: u32, l: u32, s: u32, g: u32) -> Facts {
+        Facts {
+            solids: s,
+            euler: crate::ledger::Euler {
+                vertices: v,
+                edges: e,
+                faces: f,
+                loops: l,
+                shells: s,
+                genus: g,
+            },
+        }
+    }
+
+    fn resolved_edges(p: &mut Plate, names_of: impl Fn(&Shape) -> Vec<ElementName>) -> RefId {
+        // an edge reference resolved by hand to the edges `names_of` picks out of the tip's shape
+        let pad = p.pad;
+        let (sides, _) = ask(p, RefExpr::SidesOf(pad));
+        let (edges, _) = ask(p, RefExpr::EdgesOf(sides));
+        let shape = p.topology.shape("hole").unwrap().clone();
+        let names = names_of(&shape);
+        let picked: Vec<EdgeInfo> = shape
+            .edges
+            .iter()
+            .filter(|e| names.contains(&e.name))
+            .cloned()
+            .collect();
+        let base = p.board.tip(p.end).unwrap();
+        p.board
+            .record_resolution(edges, Resolution::Resolved(ElementSet::edges(base, picked)))
+            .unwrap();
+        edges
+    }
+
+    #[test]
+    fn isolated_line_edges_are_predicted_as_local_operations() {
+        for kind in [FeatureKind::Fillet, FeatureKind::Chamfer] {
+            let mut p = standard();
+            // the four corners: Edge1..Edge4 never meet
+            let r = resolved_edges(&mut p, |_| {
+                (1..=4).map(|i| n(&format!("Edge{i}"))).collect()
+            });
+            let id = dressed(&mut p, kind, r);
+            // the plate with its hole is (10,15,7,9,1,1); four isolated edges add (2,3,1,1) each
+            assert_eq!(p.board.postcondition(id), Ok(facts(18, 27, 11, 13, 1, 1)));
+        }
+    }
+
+    /// The T1.3 finding: edges meeting at a vertex are not the isolated delta.
+    #[test]
+    fn edges_that_meet_are_left_to_the_kernel() {
+        let mut p = standard();
+        // Edge1 runs up the corner at (0,0); Edge9 runs along the top from (0,0,..) ... they share a vertex
+        let r = resolved_edges(&mut p, |_| vec![n("Edge1"), n("Edge5")]);
+        let id = dressed(&mut p, FeatureKind::Fillet, r);
+        assert_eq!(
+            p.board.postcondition(id),
+            Err(Gap::NeedsRehearsal(Reaction::LocalOperation))
+        );
+    }
+
+    #[test]
+    fn a_circle_is_left_to_the_kernel() {
+        let mut p = standard();
+        let hole = p.hole;
+        let (rim, r) = ask(&mut p, RefExpr::Around(hole));
+        p.board.record_resolution(rim, r).unwrap();
+        let id = dressed(&mut p, FeatureKind::Chamfer, rim);
+        assert_eq!(
+            p.board.postcondition(id),
+            Err(Gap::NeedsRehearsal(Reaction::LocalOperation))
+        );
+    }
+
+    #[test]
+    fn edges_not_yet_resolved_are_a_gap_not_a_guess() {
+        let mut p = standard();
+        let hole = p.hole;
+        let (rim, _) = ask(&mut p, RefExpr::Around(hole));
+        let id = dressed(&mut p, FeatureKind::Chamfer, rim);
+        assert_eq!(p.board.postcondition(id), Err(Gap::NeedsReference));
+    }
+
+    /// Fillet and chamfer become legal words once an edge reference exists at the tip, and not before.
+    #[test]
+    fn fillet_and_chamfer_follow_a_live_edge_reference() {
+        let mut p = standard();
+        let end = p.end;
+        for w in [Word::Fillet, Word::Chamfer] {
+            assert_eq!(
+                p.board.verdict(w, end),
+                Verdict::Illegal(Why::NoEdgeReference)
+            );
+        }
+        let hole = p.hole;
+        let (rim, r) = ask(&mut p, RefExpr::Around(hole));
+        for w in [Word::Fillet, Word::Chamfer] {
+            assert!(
+                matches!(p.board.verdict(w, end), Verdict::Legal { .. }),
+                "{w:?}"
+            );
+        }
+        // an ambiguous or lost one does not admit them
+        p.board
+            .record_resolution(rim, Resolution::Lost(LostReason::NoMatch))
+            .unwrap();
+        let _ = r;
+        assert_eq!(
+            p.board.verdict(Word::Chamfer, end),
+            Verdict::Illegal(Why::NoEdgeReference)
+        );
     }
 }

@@ -4,7 +4,7 @@ use std::path::Path;
 
 use cad_board::api::{Board, Euler, Facts, FeatureState, Topology, Why};
 use cad_freecad::api::{Report as KernelReport, counts, topology};
-use cad_lower::api::{Body, Feature, lower};
+use cad_lower::api::{Body, Feature, lower_prefix};
 use cad_vocab::api::{Item, Known, Lexicon, Oracle, Problem, ProblemKind, Report, check_resolved};
 
 use crate::kernel::{Headless, Kernel};
@@ -25,6 +25,7 @@ fn feature_name(f: &Feature) -> &str {
         Feature::Pad { name, .. }
         | Feature::PocketThrough { name, .. }
         | Feature::Fillet { name, .. }
+        | Feature::Chamfer { name, .. }
         | Feature::LinearPattern { name, .. } => name,
     }
 }
@@ -177,13 +178,15 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
         Err(e) => return failed_without_a_check(vec![Failure::Lexicon(format!("{e:?}"))]),
     };
     let mut known = Known::new();
-    // the shapes the kernel reported, once references have asked for them
+    // the shapes the kernel reported, once references have asked for them, and
+    // how many nodes of the history they cover
     let mut shapes: Option<Topology> = None;
+    let mut covered = 0usize;
     let mut last: Option<Report> = None;
     for round in 1..=MAX_ROUNDS {
         let oracle = shapes.as_ref().map(|topology| Oracle {
             topology,
-            nodes: usize::MAX,
+            nodes: covered,
         });
         let rep = check_resolved(source, &lexicon, &known, oracle);
         let errors: Vec<Problem> = rep
@@ -197,7 +200,20 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
         if !errors.is_empty() && !only_gaps {
             return failed(rep, vec![Failure::Check(errors)], round);
         }
-        let body = match lower(&rep.board, &rep.program) {
+        // A word that works on edges can only be lowered once the kernel has
+        // said which edges they are, so run what comes before it first.
+        let cut = rep
+            .program
+            .items
+            .iter()
+            .position(|item| match item {
+                Item::Feature(f) => f
+                    .edges
+                    .is_some_and(|r| rep.board.ref_resolution(r).is_none()),
+                Item::Sketch(_) => false,
+            })
+            .unwrap_or(rep.program.items.len());
+        let body = match lower_prefix(&rep.board, &rep.program, cut) {
             Ok(b) => b,
             Err(e) => return failed(rep, vec![Failure::Lower(e)], round),
         };
@@ -219,6 +235,7 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             .program
             .items
             .iter()
+            .take(cut)
             .filter_map(|i| match i {
                 Item::Feature(f) => Some(f.label.as_str()),
                 Item::Sketch(_) => None,
@@ -303,19 +320,26 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             .zip(&body.features)
             .map(|(l, f)| ((*l).to_owned(), feature_name(f).to_owned()))
             .collect();
-        let unresolved = shapes.is_none()
-            && rep
-                .board
-                .refs()
-                .iter()
-                .any(|r| rep.board.ref_resolution(*r).is_none());
+        let unresolved = rep.board.refs().iter().any(|r| {
+            rep.board.ref_resolution(*r).is_none()
+                && rep.board.ref_at(*r).is_some_and(|at| at.index() <= cut)
+        });
         if unresolved {
             shapes = Some(topology(&report, &objects));
+            covered = cut;
         }
         if !learned.is_empty() || unresolved {
             known.extend(learned);
             last = Some(rep);
             continue;
+        }
+        if cut < rep.program.items.len() {
+            // part of the history was never run: the references it waits on did not resolve
+            let waiting: Vec<String> = rep.program.labels()[cut..]
+                .iter()
+                .map(|l| (*l).to_owned())
+                .collect();
+            return failed(rep, vec![Failure::Unsettled(waiting)], round);
         }
         if !errors.is_empty() {
             // refused for a gap, and the kernel had nothing new to say about it

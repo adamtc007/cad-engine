@@ -6,7 +6,7 @@
 
 use std::collections::HashSet;
 
-use cad_board::api::{Board, FeatureKind, FeatureState, SketchState};
+use cad_board::api::{Board, FeatureKind, FeatureState, Resolution, SketchState};
 use cad_vocab::api::{FeatureItem, Item, Profile, ProfileKind, Program, SketchItem};
 
 use crate::model::{Body, Cons, Feature, Geom, Mm, Pos, Sketch};
@@ -36,6 +36,11 @@ pub enum LowerError {
     NameClash { name: String },
     /// A feature names a profile sketch that is not in the program.
     UnknownProfile { label: String, profile: String },
+    /// A fillet or chamfer works on edges that are not a Resolved reference: no
+    /// edge reaches the kernel except as a Resolved set.
+    UnresolvedEdges { label: String },
+    /// Asked for more of the history than there is.
+    PrefixTooLong { wanted: usize, have: usize },
 }
 
 /// A label made safe as an object name: letters, digits and `_`.
@@ -156,14 +161,76 @@ fn lower_feature(item: &FeatureItem, name: String, sketch: usize) -> Result<Feat
     }
 }
 
+/// A fillet or chamfer: the edges are the names of a Resolved set, on the
+/// shape of the feature the set belongs to; the size is the number written.
+fn lower_local(board: &Board, item: &FeatureItem, name: String) -> Result<Feature, LowerError> {
+    let unresolved = || LowerError::UnresolvedEdges {
+        label: item.label.clone(),
+    };
+    let reference = item.edges.ok_or_else(unresolved)?;
+    let Some(Resolution::Resolved(set)) = board.ref_resolution(reference) else {
+        return Err(unresolved());
+    };
+    let base = board
+        .label(set.base)
+        .map(object_name)
+        .ok_or_else(unresolved)?;
+    let edges: Vec<String> = set.names.iter().map(|n| n.as_str().to_owned()).collect();
+    let size = Mm(item.length.ok_or_else(unresolved)?);
+    Ok(match item.kind {
+        FeatureKind::Chamfer => Feature::Chamfer {
+            name,
+            base,
+            edges,
+            size,
+        },
+        FeatureKind::Pad
+        | FeatureKind::Pocket
+        | FeatureKind::Hole
+        | FeatureKind::Revolve
+        | FeatureKind::Loft
+        | FeatureKind::Sweep
+        | FeatureKind::Fillet
+        | FeatureKind::Pattern
+        | FeatureKind::Mirror => Feature::Fillet {
+            name,
+            base,
+            edges,
+            radius: size,
+        },
+    })
+}
+
 /// Lower a checked board and its program to the typed model. The body is
 /// named `Part`; the caller may rename it.
 pub fn lower(board: &Board, program: &Program) -> Result<Body, LowerError> {
+    lower_prefix(board, program, program.items.len())
+}
+
+/// Lower the first `count` items of the history and nothing after them: what
+/// can be run before a reference further on has been resolved.
+pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Body, LowerError> {
     if !program.complete {
         return Err(LowerError::Incomplete);
     }
-    let board_names: Vec<String> = board.names().iter().map(|s| (*s).to_owned()).collect();
-    let program_names: Vec<String> = program.labels().iter().map(|s| (*s).to_owned()).collect();
+    if count > program.items.len() {
+        return Err(LowerError::PrefixTooLong {
+            wanted: count,
+            have: program.items.len(),
+        });
+    }
+    let board_names: Vec<String> = board
+        .names()
+        .iter()
+        .take(count)
+        .map(|s| (*s).to_owned())
+        .collect();
+    let program_names: Vec<String> = program
+        .labels()
+        .iter()
+        .take(count)
+        .map(|s| (*s).to_owned())
+        .collect();
     if board_names != program_names {
         return Err(LowerError::Mismatch {
             board: board_names,
@@ -175,7 +242,7 @@ pub fn lower(board: &Board, program: &Program) -> Result<Body, LowerError> {
     let mut sketches: Vec<Sketch> = Vec::new();
     let mut index: Vec<(String, usize)> = Vec::new();
     let mut features = Vec::new();
-    for item in &program.items {
+    for item in program.items.iter().take(count) {
         match item {
             Item::Sketch(s) => {
                 let state = board
@@ -220,6 +287,10 @@ pub fn lower(board: &Board, program: &Program) -> Result<Body, LowerError> {
                 let name = object_name(&f.label);
                 if !used.insert(name.clone()) {
                     return Err(LowerError::NameClash { name });
+                }
+                if matches!(f.kind, FeatureKind::Fillet | FeatureKind::Chamfer) {
+                    features.push(lower_local(board, f, name)?);
+                    continue;
                 }
                 let sketch = index
                     .iter()

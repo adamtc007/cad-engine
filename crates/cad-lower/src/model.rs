@@ -64,6 +64,14 @@ pub enum Feature {
         edges: Vec<String>,
         radius: Mm,
     },
+    /// Bevel the named edges of the base feature's shape by `size`. Edge names
+    /// come only from a Resolved reference.
+    Chamfer {
+        name: String,
+        base: String,
+        edges: Vec<String>,
+        size: Mm,
+    },
     /// Rehearsal only, not lowered from the board: repeat the named feature
     /// `occurrences` times along the horizontal axis of sketch `direction`,
     /// first to last `length` apart.

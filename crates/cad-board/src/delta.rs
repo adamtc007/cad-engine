@@ -182,6 +182,9 @@ pub enum Gap {
     BaseNotBuilt,
     /// The delta would take a count below zero.
     Underflow,
+    /// The edges it works on are not resolved yet: the kernel has to be asked
+    /// about the shape before this is even a question.
+    NeedsReference,
 }
 
 fn polygon_sides(shape: ProfileShape) -> Result<Option<i32>, Gap> {

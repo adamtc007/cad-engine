@@ -153,3 +153,26 @@
   :op select-around
   :gloss "the rim a pocket leaves on the face it enters"
   :example "bore around")
+
+; Dress-up words: they act on the edges a reference names, on the solid those
+; edges belong to. The edges say which solid, as pad's and pocket's base is the tip.
+
+(word fillet
+  :domain feature
+  :inputs [(edges edges) (radius length)]
+  :outputs [(solid solid)]
+  :labels true
+  :binds fillet
+  :op fillet
+  :gloss "round the edges to a radius"
+  :example "block sides-of edges-of vertical 5 mm fillet :as corners")
+
+(word chamfer
+  :domain feature
+  :inputs [(edges edges) (length length)]
+  :outputs [(solid solid)]
+  :labels true
+  :binds chamfer
+  :op chamfer
+  :gloss "bevel the edges by a length"
+  :example "bore around 1 mm chamfer :as lead-in")

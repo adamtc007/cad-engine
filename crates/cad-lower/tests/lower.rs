@@ -1,8 +1,9 @@
 //! Lowering the checked plate: the typed model and the numbers that reach the
 //! kernel, which are the tokens.
 
-use cad_lower::api::{Body, Cons, Feature, Geom, LowerError, Mm, Pos, lower};
-use cad_vocab::api::{Lexicon, Program, Report, check};
+use cad_board::api::{Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology};
+use cad_lower::api::{Body, Cons, Feature, Geom, LowerError, Mm, Pos, lower, lower_prefix};
+use cad_vocab::api::{Known, Lexicon, Oracle, Program, Report, check, check_resolved};
 
 const PLATE: &str = include_str!("../../../examples/plate.cad");
 
@@ -196,5 +197,132 @@ fn a_sketch_that_is_not_fully_constrained_is_refused() {
             label: "Loose".into(),
             state: Some(SketchState::Solved { dof: 8 })
         })
+    );
+}
+
+// ---- dress-ups -----------------------------------------------------------------
+
+/// The shape an oracle gives a 40 x 20 x 10 pad: six faces and twelve edges.
+fn pad_shape() -> Shape {
+    let plane = |name: &str, normal: [f64; 3], offset: f64, origin| FaceInfo {
+        name: ElementName::new(name),
+        surface: Surface::Plane { normal, offset },
+        centre: [0.0; 3],
+        area: 1.0,
+        origin,
+    };
+    let faces = vec![
+        plane("Face1", [0.0, -1.0, 0.0], 0.0, Origin::Lateral),
+        plane("Face2", [1.0, 0.0, 0.0], 40.0, Origin::Lateral),
+        plane("Face3", [0.0, 1.0, 0.0], 20.0, Origin::Lateral),
+        plane("Face4", [-1.0, 0.0, 0.0], 0.0, Origin::Lateral),
+        plane("Face5", [0.0, 0.0, -1.0], 0.0, Origin::StartCap),
+        plane("Face6", [0.0, 0.0, 1.0], 10.0, Origin::EndCap),
+    ];
+    let c = [[0.0, 0.0], [40.0, 0.0], [40.0, 20.0], [0.0, 20.0]];
+    let sides = ["Face1", "Face2", "Face3", "Face4"];
+    let line = |name: String, a: [f64; 3], b: [f64; 3], f: [&str; 2]| EdgeInfo {
+        name: ElementName::new(name),
+        curve: Curve::Line { from: a, to: b },
+        faces: f.iter().map(|x| ElementName::new(*x)).collect(),
+        origin: Origin::Other,
+    };
+    let mut edges = Vec::new();
+    for i in 0..4 {
+        let (a, b) = (c[i], c[(i + 1) % 4]);
+        edges.push(line(
+            format!("Edge{}", 1 + i),
+            [a[0], a[1], 0.0],
+            [a[0], a[1], 10.0],
+            [sides[(i + 3) % 4], sides[i]],
+        ));
+        edges.push(line(
+            format!("Edge{}", 5 + i),
+            [a[0], a[1], 0.0],
+            [b[0], b[1], 0.0],
+            [sides[i], "Face5"],
+        ));
+        edges.push(line(
+            format!("Edge{}", 9 + i),
+            [a[0], a[1], 10.0],
+            [b[0], b[1], 10.0],
+            [sides[i], "Face6"],
+        ));
+    }
+    Shape { faces, edges }
+}
+
+const DRESSED: &str = "xy sketch outline :at 0 mm origin 40 mm 20 mm rect end-sketch\noutline 10 mm pad :as block\nblock sides-of edges-of vertical 5 mm fillet :as corners\n";
+
+fn resolved(src: &str) -> Report {
+    let l = lexicon();
+    let mut t = Topology::new();
+    t.insert("block", pad_shape());
+    // the fillet's own shape is not needed to lower it
+    let r = check_resolved(
+        src,
+        &l,
+        &Known::new(),
+        Some(Oracle {
+            topology: &t,
+            nodes: usize::MAX,
+        }),
+    );
+    assert!(!r.has_errors(), "{:?}", r.problems);
+    r
+}
+
+#[test]
+fn a_fillet_lowers_to_the_names_of_its_resolved_edges_and_the_number_written() {
+    let r = resolved(DRESSED);
+    let body = lower(&r.board, &r.program).expect("lowers");
+    assert_eq!(
+        body.features[1],
+        Feature::Fillet {
+            name: "corners".into(),
+            base: "block".into(),
+            edges: ["Edge1", "Edge2", "Edge3", "Edge4"]
+                .map(String::from)
+                .to_vec(),
+            radius: Mm(5.0),
+        }
+    );
+}
+
+#[test]
+fn a_chamfer_lowers_the_same_way() {
+    let r = resolved(
+        &DRESSED
+            .replace("5 mm fillet", "1 mm chamfer")
+            .replace("corners", "bevel"),
+    );
+    let body = lower(&r.board, &r.program).expect("lowers");
+    assert!(
+        matches!(&body.features[1], Feature::Chamfer { name, size, .. } if name == "bevel" && *size == Mm(1.0))
+    );
+}
+
+/// No edge reaches the kernel except as a Resolved set.
+#[test]
+fn a_dress_up_whose_edges_are_not_resolved_is_not_lowered() {
+    let r = check(DRESSED, &lexicon());
+    assert!(!r.has_errors(), "{:?}", r.problems);
+    assert_eq!(
+        lower(&r.board, &r.program),
+        Err(LowerError::UnresolvedEdges {
+            label: "corners".into()
+        })
+    );
+}
+
+#[test]
+fn the_part_before_a_dress_up_lowers_by_itself() {
+    let r = check(DRESSED, &lexicon());
+    let body = lower_prefix(&r.board, &r.program, 2).expect("the sketch and the pad");
+    assert_eq!(body.sketches.len(), 1);
+    assert_eq!(body.features.len(), 1);
+    assert_eq!(
+        lower_prefix(&r.board, &r.program, 4),
+        Err(LowerError::PrefixTooLong { wanted: 4, have: 3 })
     );
 }
