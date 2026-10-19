@@ -43,6 +43,9 @@ pub struct Report {
     pub board: Board,
     /// The numbers the tokens gave, in history order, for lowering.
     pub program: Program,
+    /// The features whose solids are left on the stack, bottom first: what the
+    /// source produced, by identity.
+    pub solids: Vec<NodeId>,
     pub problems: Vec<Problem>,
     pub stack: Vec<Ty>,
     /// Builds the board could not predict; the kernel's word will be needed.
@@ -82,6 +85,7 @@ pub fn check(src: &str, lexicon: &Lexicon) -> Report {
     problems.sort_by_key(|p| (p.loc.line, p.loc.col));
     Report {
         board: m.board,
+        solids: m.stack.iter().filter_map(|s| s.value.solid()).collect(),
         program: m.program,
         problems,
         stack: m.stack.iter().map(|s| s.ty).collect(),
@@ -107,7 +111,8 @@ enum Value {
     /// The handle `sketch` leaves for `end-sketch`.
     OpenSketch,
     Sketch(NodeId),
-    Solid,
+    /// The feature that made it: `:as` binds this identity.
+    Solid(NodeId),
     /// A stand-in in a definition body, whose value is not known.
     Unknown,
     /// Follows an error already reported, so it is not reported again.
@@ -126,6 +131,14 @@ impl Value {
     fn point(&self) -> Option<(f64, f64)> {
         if let Value::Point(x, y) = self {
             Some((*x, *y))
+        } else {
+            None
+        }
+    }
+
+    fn solid(&self) -> Option<NodeId> {
+        if let Value::Solid(id) = self {
+            Some(*id)
         } else {
             None
         }
@@ -1009,7 +1022,7 @@ impl<'a> Machine<'a> {
             | Value::Point(..)
             | Value::Terminator(_)
             | Value::Plane(_)
-            | Value::Solid
+            | Value::Solid(_)
             | Value::Unknown
             | Value::Poison => None,
         }
@@ -1109,11 +1122,11 @@ impl<'a> Machine<'a> {
                 path,
                 Slot {
                     ty: Ty::Solid,
-                    value: Value::Solid,
+                    value: Value::Solid(id),
                 },
             );
         }
-        Some(vec![Value::Solid])
+        Some(vec![Value::Solid(id)])
     }
 
     // ---- definitions --------------------------------------------------------

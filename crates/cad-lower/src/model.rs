@@ -1,9 +1,9 @@
-//! Design intent lives here, in typed Rust. FreeCAD never owns it.
+//! Design intent lives here, in typed Rust. The kernel never owns it.
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Mm(pub f64);
 
-/// Sketcher vertex positions, numbered as FreeCAD numbers them.
+/// Sketch point positions of a piece of geometry: start 1, end 2, centre 3.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Pos {
     Start = 1,

@@ -1,6 +1,6 @@
 [package]
 name = "cad-lower"
-description = "Lowering: typed intent model → dumb FreeCAD document operations, emitted as Python transport. No logic in the emitted script. (V&S laws 3 and 4.)"
+description = "The typed document model and the lowering of a checked board and its program to it. Names no kernel and writes no script. (V&S laws 3 and 4.)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

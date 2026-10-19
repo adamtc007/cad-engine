@@ -1,7 +1,7 @@
 //! Lowers the typed model to FreeCAD Python. The emitted script is deliberately
 //! dumb: create objects, set properties, recompute, report. No logic lives in it.
 
-use crate::model::*;
+use cad_lower::api::*;
 use std::fmt::Write;
 
 fn cons_py(c: &Cons) -> String {

@@ -1,4 +1,5 @@
-use cad_lower::api::{Body, body_to_python};
+use crate::emit::body_to_python;
+use cad_lower::api::Body;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::Command;

@@ -1,6 +1,6 @@
 [package]
 name = "cad-board"
-description = "The board: typed state graph for mechanical design — nodes with states, typed edges, the three ledgers, the reference result type. Knows no FreeCAD. (V&S: The board; Law 9, Law 10; T1 entry gate.)"
+description = "The board: typed state graph for mechanical design — nodes with states, typed edges, the three ledgers, the reference result type. Knows no kernel. (V&S: The board; Law 9, Law 10; T1 entry gate.)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -2,7 +2,7 @@
 //!
 //! Typed nodes carrying state, typed edges carrying meaning, the three ledgers
 //! (Euler–Poincaré, sketch DoF, assembly DoF) and the reference result type.
-//! Knows no FreeCAD. The crate root exposes exactly `pub mod api;`.
+//! Knows no kernel. The crate root exposes exactly `pub mod api;`.
 //!
 //! T1 entry gate (V&S): element kinds, DoF table, the Euler delta per reaction,
 //! the three ledgers and the reference result type exist here and pass

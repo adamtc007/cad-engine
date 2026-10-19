@@ -4,7 +4,7 @@
 //! signature, a gloss and an example. The reader turns concatenative source
 //! into a word stream with spans; the checker executes it symbolically against
 //! a cad-board Board, so every word's contract and every stack effect is
-//! verified before anything is lowered. No lowering, no MCP, no FreeCAD here.
+//! verified before anything is lowered. No lowering, no MCP, no kernel here.
 //! The crate root exposes exactly `pub mod api;`.
 
 mod check;

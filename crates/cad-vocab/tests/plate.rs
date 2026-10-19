@@ -209,3 +209,27 @@ fn an_erroneous_source_gives_an_incomplete_program() {
     assert!(r.has_errors());
     assert!(!r.program.complete);
 }
+
+/// Ruling 4 (2026-10-19): `:as hole` binds an identity, not a bare solid. The
+/// name pushes the node of the feature that made it, and the report says
+/// which features the source left on the stack.
+#[test]
+fn as_binds_the_identity_of_the_feature() {
+    let src = format!("{PLATE}hole\n");
+    let r = check(&src, &lexicon());
+    assert!(r.is_clean(), "{:?}", r.problems);
+    let pad = r.board.find("Pad").expect("Pad");
+    let hole = r.board.find("Hole").expect("Hole");
+    assert_ne!(pad, hole);
+    // pad's solid, the pocket's solid, then the pocket's solid again by its name
+    assert_eq!(r.solids, vec![pad, hole, hole]);
+}
+
+#[test]
+fn a_definition_binds_the_identity_of_its_result() {
+    let src = ": blank ( -- sketch )\n  \\ the blank\n  \\ example: blank :as base\n  xy sketch b :at 0 mm origin 40 mm 20 mm rect end-sketch b ;\n: slab ( -- solid )\n  \\ a slab\n  \\ example: slab :as left\n  blank :as s 3 mm pad :as top ;\nslab :as left\nleft\n";
+    let r = check(src, &lexicon());
+    assert!(r.is_clean(), "{:?}", r.problems);
+    let top = r.board.find("Left.top").expect("Left.top");
+    assert_eq!(r.solids, vec![top, top]);
+}
