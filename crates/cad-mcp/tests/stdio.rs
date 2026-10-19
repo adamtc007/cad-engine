@@ -167,7 +167,7 @@ async fn check_of_the_plate_is_clean_with_both_sketches_fully_constrained() {
         .iter()
         .map(|s| s["sketch"].as_str().unwrap())
         .collect();
-    assert_eq!(names, ["Outline", "Bore"]);
+    assert_eq!(names, ["outline", "bore"]);
     for s in sketches {
         assert_eq!(s["dof"], 0, "{s}");
         assert_eq!(s["ledger"], "Balanced", "{s}");
@@ -209,7 +209,7 @@ async fn legal_moves_after_the_first_sketch_allows_pad_and_not_pocket_or_fillet(
     let r = c
         .call(
             "legal_moves",
-            json!({ "path": plate(), "cursor": "Outline" }),
+            json!({ "path": plate(), "cursor": "outline" }),
         )
         .await;
     let words: Vec<&str> = r["legal_moves"]
@@ -289,7 +289,7 @@ async fn build_of_the_plate_reports_facts_volume_bbox_and_version() {
     );
     let features = r["features"].as_array().unwrap();
     assert_eq!(features.len(), 2);
-    assert_eq!(features[1]["feature"], "Hole");
+    assert_eq!(features[1]["feature"], "hole");
     assert_eq!(features[1]["facts"]["euler"]["genus"], 1);
     assert_eq!(features[1]["source"], "predicted");
     assert_eq!(std::fs::read(plate()).unwrap(), before);
@@ -303,4 +303,43 @@ async fn build_of_a_source_with_errors_fails_with_the_diagnostics() {
     assert_eq!(r["status"], "failed", "{r}");
     assert_eq!(r["failures"][0]["kind"], "check");
     assert_eq!(r["diagnostics"][0]["line"], 3);
+}
+
+fn housing() -> String {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/spindle-housing.cad")
+        .to_string_lossy()
+        .into_owned()
+}
+
+#[tokio::test]
+async fn labels_keep_the_case_written_in_the_source() {
+    let mut c = Client::start().await;
+    let r = c.call("check", json!({ "path": housing() })).await;
+    assert_eq!(r["ok"], true, "{r}");
+    let names: Vec<&str> = r["sketches"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["sketch"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        names,
+        ["block", "centre", "bolt1", "bolt2", "bolt3", "bolt4"]
+    );
+    let b = c.call("build", json!({ "path": housing() })).await;
+    assert_eq!(b["status"], "built", "{b}");
+    let features: Vec<&str> = b["features"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| f["feature"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        features,
+        ["pad", "bore", "hole1", "hole2", "hole3", "hole4"]
+    );
+    let volume = b["volume"].as_f64().unwrap();
+    let expect = 576000.0 - 24000.0 * std::f64::consts::PI - 3840.0 * std::f64::consts::PI;
+    assert!((volume - expect).abs() < 1e-3, "{volume} vs {expect}");
 }

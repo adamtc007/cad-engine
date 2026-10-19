@@ -269,15 +269,6 @@ struct Machine<'a> {
     settled: Vec<String>,
 }
 
-/// A board label: the path with its first letter upper-cased.
-fn capitalise(path: &str) -> String {
-    let mut chars = path.chars();
-    match chars.next() {
-        Some(first) => first.to_uppercase().chain(chars).collect(),
-        None => String::new(),
-    }
-}
-
 fn end(board: &Board) -> Cursor {
     board.cursors().last().unwrap_or_else(|| board.start())
 }
@@ -981,7 +972,7 @@ impl<'a> Machine<'a> {
 
     /// A closed sketch goes on the board, predicted solved by its DoF ledger.
     fn put_sketch(&mut self, open: &Open, loc: Loc) -> Option<NodeId> {
-        let label = capitalise(&open.name);
+        let label = open.name.clone();
         if self.board.find(&label).is_some() {
             self.problem(ProblemKind::NameTaken(label), loc);
             return None;
@@ -1080,7 +1071,7 @@ impl<'a> Machine<'a> {
             return Some(vec![Value::Unknown]);
         }
         let sketch = self.free_sketch(profile, loc)?;
-        let name = capitalise(&self.path(label.as_deref().unwrap_or(&e.name)));
+        let name = self.path(label.as_deref().unwrap_or(&e.name));
         if self.board.find(&name).is_some() {
             let kind = if label.is_none() {
                 ProblemKind::NameRequired {
@@ -1375,7 +1366,7 @@ mod tests {
         assert!(r.is_clean(), "{:?}", r.problems);
         assert_eq!(r.stack, vec![Ty::Solid, Ty::Solid]);
         assert_eq!(r.unpredicted, 0);
-        assert_eq!(r.board.names(), vec!["Outline", "Pad", "Bore", "Hole"]);
+        assert_eq!(r.board.names(), vec!["outline", "pad", "bore", "hole"]);
     }
 
     /// Red: bare numbers fail with their own spans, and do not cascade.
@@ -1572,12 +1563,12 @@ mod tests {
             "{OUTLINE}outline 10 mm pad\n{BORE}bore through pocket\n"
         ));
         assert!(r.is_clean(), "{:?}", r.problems);
-        assert_eq!(r.board.names(), vec!["Outline", "Pad", "Bore", "Pocket"]);
+        assert_eq!(r.board.names(), vec!["outline", "pad", "bore", "pocket"]);
         let named = run(&format!(
             "{OUTLINE}outline 10 mm pad :as base\n{BORE}bore through pocket :as hole\n"
         ));
         assert!(named.is_clean(), "{:?}", named.problems);
-        assert_eq!(named.board.names(), vec!["Outline", "Base", "Bore", "Hole"]);
+        assert_eq!(named.board.names(), vec!["outline", "base", "bore", "hole"]);
     }
 
     #[test]
@@ -1615,7 +1606,7 @@ mod tests {
         let r = run(&format!("{BLANK}blank :as base 10 mm pad\n"));
         assert!(r.is_clean(), "{:?}", r.problems);
         assert_eq!(r.stack, vec![Ty::Solid]);
-        assert_eq!(r.board.names(), vec!["Base.b", "Pad"]);
+        assert_eq!(r.board.names(), vec!["base.b", "pad"]);
     }
 
     /// Red: a definition that makes sketches or features needs `:as` at the call.
@@ -1629,7 +1620,7 @@ mod tests {
             }]
         );
         assert_eq!(at(&r), vec![(5, 1)]);
-        assert_eq!(r.board.names(), vec!["_1.b", "Pad"]);
+        assert_eq!(r.board.names(), vec!["_1.b", "pad"]);
     }
 
     /// A definition that makes a sketch and pads it, called twice under two
@@ -1639,7 +1630,7 @@ mod tests {
         let r = run(&format!("{BLANK}{SLAB}slab :as left\nslab :as right\n"));
         assert_eq!(
             r.board.names(),
-            vec!["Left.b.b", "Left.pad", "Right.b.b", "Right.pad"]
+            vec!["left.b.b", "left.pad", "right.b.b", "right.pad"]
         );
         assert_eq!(r.stack, vec![Ty::Solid, Ty::Solid]);
         // the second pad lands on the first solid, which the counts cannot predict
@@ -1654,7 +1645,7 @@ mod tests {
     fn one_call_of_a_nested_definition_is_clean() {
         let r = run(&format!("{BLANK}{SLAB}slab :as left\n"));
         assert!(r.is_clean(), "{:?}", r.problems);
-        assert_eq!(r.board.names(), vec!["Left.b.b", "Left.pad"]);
+        assert_eq!(r.board.names(), vec!["left.b.b", "left.pad"]);
     }
 
     #[test]
@@ -1678,7 +1669,7 @@ mod tests {
         let r = run(&format!("{BLANK}blank :as a\na.b 10 mm pad\n"));
         // `blank` leaves a sketch; `a.b` is another reference to it
         assert!(r.is_clean(), "{:?}", r.problems);
-        assert_eq!(r.board.names(), vec!["A.b", "Pad"]);
+        assert_eq!(r.board.names(), vec!["a.b", "pad"]);
     }
 
     #[test]
@@ -1988,7 +1979,7 @@ mod tests {
         let r = run(&format!("{TWO_HOLES}slab 10 mm pad :as body\n"));
         assert!(r.is_clean(), "{:?}", r.problems);
         assert_eq!(r.stack, vec![Ty::Solid]);
-        assert_eq!(facts_of(&r, "Body"), counts(12, 18, 8, 12, 1, 2));
+        assert_eq!(facts_of(&r, "body"), counts(12, 18, 8, 12, 1, 2));
     }
 
     #[test]
@@ -1998,7 +1989,7 @@ mod tests {
         );
         // the inner circle is not centred on the outer, so it needs a point of its own
         assert!(r.is_clean(), "{:?}", r.problems);
-        assert_eq!(facts_of(&r, "Tube"), counts(4, 6, 4, 6, 1, 1));
+        assert_eq!(facts_of(&r, "tube"), counts(4, 6, 4, 6, 1, 1));
     }
 
     #[test]
@@ -2008,7 +1999,7 @@ mod tests {
         );
         assert!(r.is_clean(), "{:?}", r.problems);
         // outer box plus one 4-sided through hole: (2n,3n,n,n+2,0,1) with n = 4
-        assert_eq!(facts_of(&r, "F"), counts(16, 24, 10, 12, 1, 1));
+        assert_eq!(facts_of(&r, "f"), counts(16, 24, 10, 12, 1, 1));
     }
 
     /// Red: a hole must lie strictly inside the outline; touching or outside is refused.
@@ -2206,7 +2197,7 @@ mod tests {
         let r = run(&format!(
             "{OUTLINE}outline 10 mm pad\n{BORE}bore through pocket\n"
         ));
-        assert_eq!(r.board.names(), vec!["Outline", "Pad", "Bore", "Pocket"]);
+        assert_eq!(r.board.names(), vec!["outline", "pad", "bore", "pocket"]);
     }
 
     #[test]
@@ -2240,8 +2231,8 @@ mod tests {
                 euler: e,
             })
         };
-        assert_eq!(facts("Pad"), want(cad_board::api::PAD_EULER));
-        assert_eq!(facts("Hole"), want(cad_board::api::HOLE_EULER));
+        assert_eq!(facts("pad"), want(cad_board::api::PAD_EULER));
+        assert_eq!(facts("hole"), want(cad_board::api::HOLE_EULER));
     }
     // ---- surface rulings of 2026-10-19 (cad-vocab-001-R2) ---------------------------------------
 
@@ -2256,7 +2247,7 @@ mod tests {
             vec![ProblemKind::NameRequired { word: "pad".into() }]
         );
         assert_eq!(at(&r), vec![(4, 11)]);
-        assert_eq!(r.board.names(), vec!["Outline", "Bore", "Pad"]);
+        assert_eq!(r.board.names(), vec!["outline", "bore", "pad"]);
         assert_eq!(r.unpredicted, 0);
     }
 

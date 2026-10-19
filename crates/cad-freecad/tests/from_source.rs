@@ -77,7 +77,7 @@ fn healthy(r: &Report, sketches: &[&str], features: &[&str]) {
 #[test]
 fn the_plate_from_source_runs_and_the_prediction_holds() {
     let (checked, r) = rehearse(PLATE, "PlateFromSource");
-    healthy(&r, &["Outline", "Bore"], &["Pad", "Hole"]);
+    healthy(&r, &["outline", "bore"], &["pad", "hole"]);
 
     let expected = 40.0 * 20.0 * 10.0 - PI * 5.0 * 5.0 * 10.0;
     assert!(
@@ -87,12 +87,12 @@ fn the_plate_from_source_runs_and_the_prediction_holds() {
     assert_eq!(r["body.bbox"], "40.0000,20.0000,10.0000");
 
     // prediction against fact, feature by feature
-    for f in ["Pad", "Hole"] {
+    for f in ["pad", "hole"] {
         assert_eq!(reported(&r, f), predicted(&checked, f), "{f}");
     }
     // and the recorded counts: the box, then the plate after the Hole
     assert_eq!(
-        reported(&r, "Pad").euler,
+        reported(&r, "pad").euler,
         Euler {
             vertices: 8,
             edges: 12,
@@ -103,7 +103,7 @@ fn the_plate_from_source_runs_and_the_prediction_holds() {
         }
     );
     assert_eq!(
-        reported(&r, "Hole").euler,
+        reported(&r, "hole").euler,
         Euler {
             vertices: 10,
             edges: 15,
@@ -121,12 +121,12 @@ fn the_plate_from_source_runs_and_the_prediction_holds() {
 fn a_multi_profile_sketch_runs_and_the_prediction_holds() {
     let src = "xy sketch slab :at 0 mm\n  origin 40 mm 20 mm rect\n  12 mm 10 mm at Ø6 mm circle\n  28 mm 10 mm at Ø6 mm circle\nend-sketch\nslab 10 mm pad :as body\n";
     let (checked, r) = rehearse(src, "TwoHoles");
-    healthy(&r, &["Slab"], &["Body"]);
+    healthy(&r, &["slab"], &["body"]);
     let expected = 40.0 * 20.0 * 10.0 - 2.0 * PI * 3.0 * 3.0 * 10.0;
     assert!((num(&r, "body.volume") - expected).abs() < 1e-3, "{r:#?}");
-    assert_eq!(reported(&r, "Body"), predicted(&checked, "Body"));
+    assert_eq!(reported(&r, "body"), predicted(&checked, "body"));
     assert_eq!(
-        reported(&r, "Body").euler,
+        reported(&r, "body").euler,
         Euler {
             vertices: 12,
             edges: 18,
@@ -144,21 +144,21 @@ fn a_multi_profile_sketch_runs_and_the_prediction_holds() {
 fn a_frame_and_a_tube_run_and_the_prediction_holds() {
     let frame = "xy sketch frame :at 0 mm\n  origin 40 mm 20 mm rect\n  5 mm 5 mm at 10 mm 5 mm rect\nend-sketch\nframe 4 mm pad :as f\n";
     let (checked, r) = rehearse(frame, "FrameBody");
-    healthy(&r, &["Frame"], &["F"]);
-    assert_eq!(reported(&r, "F"), predicted(&checked, "F"));
+    healthy(&r, &["frame"], &["f"]);
+    assert_eq!(reported(&r, "f"), predicted(&checked, "f"));
     assert_eq!(
         (
-            reported(&r, "F").euler.vertices,
-            reported(&r, "F").euler.genus
+            reported(&r, "f").euler.vertices,
+            reported(&r, "f").euler.genus
         ),
         (16, 1)
     );
 
     let tube = "xy sketch ring :at 0 mm\n  origin Ø20 mm circle\n  3 mm 3 mm at Ø4 mm circle\nend-sketch\nring 5 mm pad :as tube\n";
     let (checked, r) = rehearse(tube, "TubeBody");
-    healthy(&r, &["Ring"], &["Tube"]);
-    assert_eq!(reported(&r, "Tube"), predicted(&checked, "Tube"));
-    assert_eq!(reported(&r, "Tube").euler.edges, 6);
+    healthy(&r, &["ring"], &["tube"]);
+    assert_eq!(reported(&r, "tube"), predicted(&checked, "tube"));
+    assert_eq!(reported(&r, "tube").euler.edges, 6);
 }
 
 /// Red: a prediction the kernel does not bear out is caught. Ask for a
@@ -169,5 +169,5 @@ fn a_prediction_against_the_wrong_facts_differs() {
     let round = "xy sketch frame :at 0 mm\n  origin 40 mm 20 mm rect\n  12 mm 10 mm at Ø6 mm circle\nend-sketch\nframe 4 mm pad :as f\n";
     let (_, r_frame) = rehearse(frame, "FrameRed");
     let (checked_round, _) = rehearse(round, "RoundRed");
-    assert_ne!(reported(&r_frame, "F"), predicted(&checked_round, "F"));
+    assert_ne!(reported(&r_frame, "f"), predicted(&checked_round, "f"));
 }

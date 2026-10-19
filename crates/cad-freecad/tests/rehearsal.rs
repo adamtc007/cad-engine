@@ -58,15 +58,15 @@ fn one_filleted_edge_matches_the_local_op_delta() {
     let (_, r) = scratch(
         vec![Feature::Fillet {
             name: "Round".into(),
-            base: "Hole".into(),
+            base: "hole".into(),
             edges: vec![CORNER_EDGE.into()],
             radius: Mm(2.0),
         }],
         "FilletRehearsal",
     );
-    state_ok(&r, "Hole");
+    state_ok(&r, "hole");
     state_ok(&r, "Round");
-    let before = reported(&r, "Hole");
+    let before = reported(&r, "hole");
     let after = reported(&r, "Round");
     let predicted = postcondition(before, &[Step::LocalOp { edges: 1 }]);
     println!(
@@ -81,17 +81,17 @@ fn a_two_fold_linear_pattern_of_the_hole_matches_the_transform_delta() {
     let (_, r) = scratch(
         vec![Feature::LinearPattern {
             name: "Holes".into(),
-            original: "Hole".into(),
+            original: "hole".into(),
             direction: 1,
             length: Mm(16.0),
             occurrences: 2,
         }],
         "PatternRehearsal",
     );
-    state_ok(&r, "Hole");
+    state_ok(&r, "hole");
     state_ok(&r, "Holes");
-    let pad = reported(&r, "Pad");
-    let before = reported(&r, "Hole");
+    let pad = reported(&r, "pad");
+    let before = reported(&r, "hole");
     let after = reported(&r, "Holes");
     // the delta of the Hole, as the board derives it from the box
     let cut = Step::Boolean {
@@ -116,7 +116,7 @@ fn a_two_fold_linear_pattern_of_the_hole_matches_the_transform_delta() {
 fn fillet(name: &str, edges: &[&str]) -> Feature {
     Feature::Fillet {
         name: name.into(),
-        base: "Hole".into(),
+        base: "hole".into(),
         edges: edges.iter().map(|e| (*e).to_owned()).collect(),
         radius: Mm(2.0),
     }
@@ -128,7 +128,7 @@ fn two_isolated_filleted_edges_scale_the_local_op_delta() {
     // Edge1 is the vertical edge at (0,0), Edge8 the one at (40,20)
     let (_, r) = scratch(vec![fillet("Round", &["Edge1", CORNER_EDGE])], "FilletTwo");
     state_ok(&r, "Round");
-    let before = reported(&r, "Hole");
+    let before = reported(&r, "hole");
     let after = reported(&r, "Round");
     let predicted = postcondition(before, &[Step::LocalOp { edges: 2 }]);
     println!("two fillets: after {after:?} predicted {predicted:?}");
@@ -145,7 +145,7 @@ fn edges_that_share_a_vertex_are_not_covered_by_the_delta() {
         "FilletMeet",
     );
     state_ok(&r, "Round");
-    let before = reported(&r, "Hole");
+    let before = reported(&r, "hole");
     let after = reported(&r, "Round");
     let isolated = postcondition(before, &[Step::LocalOp { edges: 2 }]);
     println!("meeting fillets: after {after:?} isolated-delta {isolated:?}");

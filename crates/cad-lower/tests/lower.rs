@@ -32,19 +32,19 @@ fn the_plate_lowers_to_two_sketches_and_two_features() {
     let b = plate();
     assert_eq!(b.name, "Part");
     let names: Vec<&str> = b.sketches.iter().map(|s| s.name.as_str()).collect();
-    assert_eq!(names, vec!["Outline", "Bore"]);
+    assert_eq!(names, vec!["outline", "bore"]);
     assert_eq!(b.sketches[0].z, Mm(0.0));
     assert_eq!(b.sketches[1].z, Mm(10.0));
     assert_eq!(
         b.features,
         vec![
             Feature::Pad {
-                name: "Pad".into(),
+                name: "pad".into(),
                 sketch: 0,
                 length: Mm(10.0)
             },
             Feature::PocketThrough {
-                name: "Hole".into(),
+                name: "hole".into(),
                 sketch: 1
             },
         ]
@@ -94,7 +94,7 @@ fn a_multi_profile_sketch_lowers_each_profile_with_its_own_indices() {
     assert_eq!(
         b.features,
         vec![Feature::Pad {
-            name: "Body".into(),
+            name: "body".into(),
             sketch: 0,
             length: Mm(10.0)
         }]
@@ -123,7 +123,7 @@ fn scoped_labels_become_safe_object_names() {
     let src = ": blank ( -- sketch )\n  \\ the blank\n  \\ example: blank :as base\n  xy sketch b :at 0 mm origin 40 mm 20 mm rect end-sketch b ;\nblank :as left\nleft 3 mm pad\n";
     let r = checked(src);
     let b = lower(&r.board, &r.program).expect("lowers");
-    assert_eq!(b.sketches[0].name, "Left_b");
+    assert_eq!(b.sketches[0].name, "left_b");
 }
 
 // ---- refusals -----------------------------------------------------------------------
@@ -151,7 +151,7 @@ fn a_point_on_one_axis_is_an_explicit_gap() {
     let r = checked("xy sketch s :at 0 mm 0 mm 5 mm at 10 mm 10 mm rect end-sketch\ns 3 mm pad\n");
     assert_eq!(
         lower(&r.board, &r.program),
-        Err(LowerError::PointOnOneAxis { label: "S".into() })
+        Err(LowerError::PointOnOneAxis { label: "s".into() })
     );
 }
 

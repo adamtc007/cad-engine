@@ -44,10 +44,10 @@ pub fn plate_declared() -> Result<Board, BoardError> {
         .constraint(DistanceX, 1)
         .constraint(DistanceY, 1);
     let mut b = Board::new();
-    let outline = b.add_sketch("Outline", rectangle);
-    let pad = b.add_feature("Pad", FeatureKind::Pad);
-    let bore = b.add_sketch("Bore", circle);
-    let hole = b.add_feature("Hole", FeatureKind::Pocket);
+    let outline = b.add_sketch("outline", rectangle);
+    let pad = b.add_feature("pad", FeatureKind::Pad);
+    let bore = b.add_sketch("bore", circle);
+    let hole = b.add_feature("hole", FeatureKind::Pocket);
     b.add_profile(outline, ProfileShape::Polygon { sides: 4 })?;
     b.add_profile(bore, ProfileShape::Circle)?;
     b.link(EdgeKind::ProfileOf, outline, pad)?;
@@ -59,11 +59,11 @@ pub fn plate_declared() -> Result<Board, BoardError> {
 /// The plate with the facts its T0 rehearsal returned.
 pub fn plate() -> Result<Board, BoardError> {
     let mut b = plate_declared()?;
-    for (name, dof) in [("Outline", 0), ("Bore", 0)] {
+    for (name, dof) in [("outline", 0), ("bore", 0)] {
         let id = b.node_named(name)?;
         b.record_solve(id, dof)?;
     }
-    for (name, euler) in [("Pad", PAD_EULER), ("Hole", HOLE_EULER)] {
+    for (name, euler) in [("pad", PAD_EULER), ("hole", HOLE_EULER)] {
         let id = b.node_named(name)?;
         b.record_build(id, FeatureState::Built(Facts { solids: 1, euler }))?;
     }
@@ -121,7 +121,7 @@ mod tests {
     #[test]
     fn plate_has_four_nodes_in_order() -> R {
         let b = plate()?;
-        assert_eq!(b.names(), vec!["Outline", "Pad", "Bore", "Hole"]);
+        assert_eq!(b.names(), vec!["outline", "pad", "bore", "hole"]);
         Ok(())
     }
 
@@ -129,14 +129,14 @@ mod tests {
     #[test]
     fn outline_is_consumed_by_the_pad() -> R {
         let b = plate()?;
-        let o = id(&b, "Outline");
+        let o = id(&b, "outline");
         assert_eq!(b.sketch_state(o, b.start()), None);
         assert_eq!(
-            b.sketch_state(o, at(&b, "Outline")),
+            b.sketch_state(o, at(&b, "outline")),
             Some(SketchState::FullyConstrained)
         );
         assert_eq!(
-            b.sketch_state(o, at(&b, "Pad")),
+            b.sketch_state(o, at(&b, "pad")),
             Some(SketchState::Consumed)
         );
         Ok(())
@@ -147,10 +147,10 @@ mod tests {
         let b = plate()?;
         use Word::*;
         assert_eq!(words(&b, b.start()), vec![Sketch]);
-        assert_eq!(words(&b, at(&b, "Outline")), vec![Sketch, Pad]);
-        assert_eq!(words(&b, at(&b, "Pad")), vec![Sketch]);
-        assert_eq!(words(&b, at(&b, "Bore")), vec![Sketch, Pad, Pocket]);
-        assert_eq!(words(&b, at(&b, "Hole")), vec![Sketch]);
+        assert_eq!(words(&b, at(&b, "outline")), vec![Sketch, Pad]);
+        assert_eq!(words(&b, at(&b, "pad")), vec![Sketch]);
+        assert_eq!(words(&b, at(&b, "bore")), vec![Sketch, Pad, Pocket]);
+        assert_eq!(words(&b, at(&b, "hole")), vec![Sketch]);
         Ok(())
     }
 
@@ -159,17 +159,17 @@ mod tests {
     fn pocket_needs_the_pads_solid() -> R {
         let b = plate()?;
         assert_eq!(
-            b.verdict(Word::Pocket, at(&b, "Outline")),
+            b.verdict(Word::Pocket, at(&b, "outline")),
             Verdict::Illegal(Why::NoSolid)
         );
         assert_eq!(
-            b.verdict(Word::Pocket, at(&b, "Pad")),
+            b.verdict(Word::Pocket, at(&b, "pad")),
             Verdict::Illegal(Why::NoFreeProfile)
         );
         assert_eq!(
-            b.verdict(Word::Pocket, at(&b, "Bore")),
+            b.verdict(Word::Pocket, at(&b, "bore")),
             Verdict::Legal {
-                depends_on: vec![id(&b, "Pad"), id(&b, "Bore")]
+                depends_on: vec![id(&b, "pad"), id(&b, "bore")]
             }
         );
         Ok(())
@@ -179,15 +179,15 @@ mod tests {
     #[test]
     fn pocket_is_illegal_without_a_built_pad() -> R {
         let mut b = plate()?;
-        let pad = id(&b, "Pad");
+        let pad = id(&b, "pad");
         b.record_build(pad, FeatureState::Declared)?;
         assert_eq!(
-            b.verdict(Word::Pocket, at(&b, "Bore")),
+            b.verdict(Word::Pocket, at(&b, "bore")),
             Verdict::Illegal(Why::NoSolid)
         );
         b.record_build(pad, FeatureState::Failed("profile not closed".into()))?;
         assert_eq!(
-            b.verdict(Word::Pocket, at(&b, "Bore")),
+            b.verdict(Word::Pocket, at(&b, "bore")),
             Verdict::Illegal(Why::NoSolid)
         );
         Ok(())
@@ -199,10 +199,10 @@ mod tests {
     #[test]
     fn pocket_is_illegal_on_two_solids() -> R {
         let mut b = Board::new();
-        let o = b.add_sketch("Outline", rectangle(true)?);
-        let pad = b.add_feature("Pad", FeatureKind::Pad);
-        let r = b.add_sketch("Bore", circle()?);
-        let hole = b.add_feature("Hole", FeatureKind::Pocket);
+        let o = b.add_sketch("outline", rectangle(true)?);
+        let pad = b.add_feature("pad", FeatureKind::Pad);
+        let r = b.add_sketch("bore", circle()?);
+        let hole = b.add_feature("hole", FeatureKind::Pocket);
         b.link(EdgeKind::ProfileOf, o, pad)?;
         b.link(EdgeKind::ProfileOf, r, hole)?;
         b.record_solve(o, 0)?;
@@ -226,7 +226,7 @@ mod tests {
             Ok(Checked::Unpredicted(Gap::NoProfile))
         );
         assert_eq!(
-            b.verdict(Word::Pocket, at(&b, "Bore")),
+            b.verdict(Word::Pocket, at(&b, "bore")),
             Verdict::Illegal(Why::NoSolid)
         );
         Ok(())
@@ -263,21 +263,21 @@ mod tests {
         use crate::reference::Resolution;
         let e = |index| ElementId { kind: Edge, index };
         let mut b = plate()?;
-        let pad = id(&b, "Pad");
+        let pad = id(&b, "pad");
         b.reference(pad, Edge, Resolution::from_matches(vec![e(1), e(5)]))?;
         assert_eq!(
-            b.verdict(Word::Fillet, at(&b, "Pad")),
+            b.verdict(Word::Fillet, at(&b, "pad")),
             Verdict::Illegal(Why::NoEdgeReference)
         );
         b.reference(pad, Edge, Resolution::from_matches(vec![e(1)]))?;
         assert_eq!(
-            b.verdict(Word::Fillet, at(&b, "Pad")),
+            b.verdict(Word::Fillet, at(&b, "pad")),
             Verdict::Legal {
                 depends_on: vec![pad, pad]
             }
         );
         assert_eq!(
-            b.verdict(Word::Fillet, at(&b, "Outline")),
+            b.verdict(Word::Fillet, at(&b, "outline")),
             Verdict::Illegal(Why::NoSolid)
         );
         Ok(())
@@ -287,11 +287,11 @@ mod tests {
     #[test]
     fn hole_balances_as_recorded() -> R {
         let b = plate()?;
-        let (tip, facts) = b.solid(at(&b, "Hole")).expect("solid after Hole");
-        assert_eq!(tip, id(&b, "Hole"));
+        let (tip, facts) = b.solid(at(&b, "hole")).expect("solid after Hole");
+        assert_eq!(tip, id(&b, "hole"));
         assert_eq!(facts.euler, HOLE_EULER);
         assert_eq!(facts.euler.check(), Ledger::Balanced);
-        let (_, pad) = b.solid(at(&b, "Bore")).expect("solid after Bore");
+        let (_, pad) = b.solid(at(&b, "bore")).expect("solid after Bore");
         assert_eq!(pad.euler, PAD_EULER);
         Ok(())
     }
@@ -300,7 +300,7 @@ mod tests {
     #[test]
     fn hole_without_seam_is_refused() -> R {
         let mut b = plate_declared()?;
-        let hole = id(&b, "Hole");
+        let hole = id(&b, "hole");
         let no_seam = Euler {
             edges: 14,
             ..HOLE_EULER
@@ -319,7 +319,7 @@ mod tests {
             })
         );
         assert_eq!(
-            b.feature_state(hole, at(&b, "Hole")),
+            b.feature_state(hole, at(&b, "hole")),
             Some(&FeatureState::Declared)
         );
         Ok(())
@@ -329,9 +329,9 @@ mod tests {
     #[test]
     fn suppressed_hole_passes_the_box_through() -> R {
         let mut b = plate()?;
-        b.record_build(id(&b, "Hole"), FeatureState::Suppressed)?;
-        let (tip, facts) = b.solid(at(&b, "Hole")).expect("solid");
-        assert_eq!(tip, id(&b, "Pad"));
+        b.record_build(id(&b, "hole"), FeatureState::Suppressed)?;
+        let (tip, facts) = b.solid(at(&b, "hole")).expect("solid");
+        assert_eq!(tip, id(&b, "pad"));
         assert_eq!(facts.euler, PAD_EULER);
         Ok(())
     }
@@ -341,11 +341,11 @@ mod tests {
     fn unsolved_outline_does_not_admit_pad() -> R {
         let b = plate_declared()?;
         assert_eq!(
-            b.sketch_state(id(&b, "Outline"), at(&b, "Outline")),
+            b.sketch_state(id(&b, "outline"), at(&b, "outline")),
             Some(SketchState::Declared)
         );
         assert_eq!(
-            b.verdict(Word::Pad, at(&b, "Outline")),
+            b.verdict(Word::Pad, at(&b, "outline")),
             Verdict::Illegal(Why::NoFreeProfile)
         );
         Ok(())
@@ -357,14 +357,14 @@ mod tests {
     #[test]
     fn pad_refuses_solved_with_dof() -> R {
         let mut b = Board::new();
-        let o = b.add_sketch("Outline", rectangle(false)?);
+        let o = b.add_sketch("outline", rectangle(false)?);
         b.record_solve(o, 1)?;
         assert_eq!(
-            b.sketch_state(o, at(&b, "Outline")),
+            b.sketch_state(o, at(&b, "outline")),
             Some(SketchState::Solved { dof: 1 })
         );
         assert_eq!(
-            b.verdict(Word::Pad, at(&b, "Outline")),
+            b.verdict(Word::Pad, at(&b, "outline")),
             Verdict::Illegal(Why::NoFreeProfile)
         );
         Ok(())
@@ -375,17 +375,17 @@ mod tests {
     #[test]
     fn solver_above_ledger_is_redundant_or_degenerate() -> R {
         let mut b = plate_declared()?;
-        let o = id(&b, "Outline");
+        let o = id(&b, "outline");
         b.record_solve(o, 1)?;
         assert_eq!(
-            b.sketch_state(o, at(&b, "Outline")),
+            b.sketch_state(o, at(&b, "outline")),
             Some(SketchState::RedundantOrDegenerate {
                 ledger: 0,
                 solver: 1
             })
         );
         assert_eq!(
-            b.verdict(Word::Pad, at(&b, "Outline")),
+            b.verdict(Word::Pad, at(&b, "outline")),
             Verdict::Illegal(Why::NoFreeProfile)
         );
         Ok(())
@@ -396,7 +396,7 @@ mod tests {
     #[test]
     fn solver_below_ledger_is_refused() -> R {
         let mut b = Board::new();
-        let o = b.add_sketch("Outline", rectangle(false)?);
+        let o = b.add_sketch("outline", rectangle(false)?);
         assert_eq!(
             b.record_solve(o, 0),
             Err(BoardError::SolverBelowLedger {
@@ -406,7 +406,7 @@ mod tests {
             })
         );
         assert_eq!(
-            b.sketch_state(o, at(&b, "Outline")),
+            b.sketch_state(o, at(&b, "outline")),
             Some(SketchState::Declared)
         );
         Ok(())
@@ -417,7 +417,7 @@ mod tests {
     fn solver_equal_to_ledger_is_taken() -> R {
         let b = plate()?;
         assert_eq!(
-            b.sketch_state(id(&b, "Bore"), at(&b, "Bore")),
+            b.sketch_state(id(&b, "bore"), at(&b, "bore")),
             Some(SketchState::FullyConstrained)
         );
         Ok(())
@@ -427,10 +427,10 @@ mod tests {
     #[test]
     fn plate_builds_match_their_predictions() -> R {
         let mut b = plate_declared()?;
-        for name in ["Outline", "Bore"] {
+        for name in ["outline", "bore"] {
             b.record_solve(id(&b, name), 0)?;
         }
-        let (pad, hole) = (id(&b, "Pad"), id(&b, "Hole"));
+        let (pad, hole) = (id(&b, "pad"), id(&b, "hole"));
         assert_eq!(b.postcondition(pad), Ok(facts(PAD_EULER)));
         assert_eq!(
             b.record_build(pad, FeatureState::Built(facts(PAD_EULER))),
@@ -450,7 +450,7 @@ mod tests {
     #[test]
     fn balanced_but_wrong_facts_are_refused() -> R {
         let mut b = plate_declared()?;
-        let pad = id(&b, "Pad");
+        let pad = id(&b, "pad");
         let hex = Euler {
             vertices: 12,
             edges: 18,
@@ -469,7 +469,7 @@ mod tests {
             })
         );
         assert_eq!(
-            b.feature_state(pad, at(&b, "Pad")),
+            b.feature_state(pad, at(&b, "pad")),
             Some(&FeatureState::Declared)
         );
         Ok(())
@@ -479,7 +479,7 @@ mod tests {
     #[test]
     fn hole_counts_on_the_pad_are_refused() -> R {
         let mut b = plate_declared()?;
-        let (pad, hole) = (id(&b, "Pad"), id(&b, "Hole"));
+        let (pad, hole) = (id(&b, "pad"), id(&b, "hole"));
         assert_eq!(
             b.record_build(pad, FeatureState::Built(facts(HOLE_EULER))),
             Err(BoardError::EulerMismatch {
@@ -504,7 +504,7 @@ mod tests {
     #[test]
     fn two_solids_from_one_profile_are_refused() -> R {
         let mut b = plate_declared()?;
-        let pad = id(&b, "Pad");
+        let pad = id(&b, "pad");
         let two = Facts {
             solids: 2,
             euler: Euler {
@@ -528,7 +528,7 @@ mod tests {
     #[test]
     fn hole_before_the_pad_is_refused() -> R {
         let mut b = plate_declared()?;
-        let hole = id(&b, "Hole");
+        let hole = id(&b, "hole");
         assert_eq!(
             b.record_build(hole, FeatureState::Built(facts(HOLE_EULER))),
             Err(BoardError::BaseNotBuilt(hole))
@@ -594,7 +594,7 @@ mod tests {
         b.record_build(second, FeatureState::Unpredicted(gap))?;
         let third = b.add_feature("Third", FeatureKind::Pocket);
         assert_eq!(b.postcondition(third), Err(Gap::NoProfile));
-        let bore = id(&b, "Bore");
+        let bore = id(&b, "bore");
         b.link(EdgeKind::ProfileOf, bore, third)?;
         assert_eq!(b.postcondition(third), Err(gap));
         assert_eq!(
@@ -626,12 +626,12 @@ mod tests {
     #[test]
     fn a_multi_profile_sketch_pads_to_a_solid_with_two_holes() -> R {
         let mut b = Board::new();
-        let s = b.add_sketch("Plate", rectangle(true)?);
+        let s = b.add_sketch("plate", rectangle(true)?);
         b.add_profile(s, ProfileShape::Polygon { sides: 4 })?;
         b.add_profile(s, ProfileShape::Circle)?;
         b.add_profile(s, ProfileShape::Circle)?;
         b.record_solve(s, 0)?;
-        let pad = b.add_feature("Slab", FeatureKind::Pad);
+        let pad = b.add_feature("slab", FeatureKind::Pad);
         b.link(EdgeKind::ProfileOf, s, pad)?;
         let want = Euler {
             vertices: 12,
@@ -654,10 +654,10 @@ mod tests {
     #[test]
     fn the_wrong_number_of_holes_is_a_mismatch() -> R {
         let mut b = Board::new();
-        let s = b.add_sketch("Plate", rectangle(true)?);
+        let s = b.add_sketch("plate", rectangle(true)?);
         b.add_profile(s, ProfileShape::Polygon { sides: 4 })?;
         b.add_profile(s, ProfileShape::Circle)?;
-        let pad = b.add_feature("Slab", FeatureKind::Pad);
+        let pad = b.add_feature("slab", FeatureKind::Pad);
         b.link(EdgeKind::ProfileOf, s, pad)?;
         let two_holes = Euler {
             vertices: 12,

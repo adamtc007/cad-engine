@@ -43,7 +43,7 @@ fn the_plate_builds_with_nothing_unpredicted() {
     assert!(o.settled.is_empty());
     assert_eq!(o.rounds, 1);
     let labels: Vec<&str> = o.features.iter().map(|f| f.label.as_str()).collect();
-    assert_eq!(labels, vec!["Pad", "Hole"]);
+    assert_eq!(labels, vec!["pad", "hole"]);
     assert!(o.features.iter().all(|f| f.source == Source::Predicted));
     let k = o.kernel.as_ref().expect("kernel facts");
     assert!(k.valid);
@@ -80,7 +80,7 @@ fn legal_moves_at_the_end_follow_the_board() {
         .expect("pocket");
     assert_eq!(
         pocket.depends_on,
-        vec!["Hole".to_owned(), "Spare".to_owned()]
+        vec!["hole".to_owned(), "spare".to_owned()]
     );
 }
 
@@ -104,25 +104,25 @@ fn a_pad_onto_a_solid_is_settled_by_the_kernel_and_the_pocket_after_it_becomes_l
     let o = build(BOSS, &dir("boss"));
     assert_eq!(o.status, Status::Built, "{:?}", o.failures);
     assert_eq!(o.rounds, 2);
-    assert_eq!(o.settled, vec!["Lug".to_owned()]);
+    assert_eq!(o.settled, vec!["lug".to_owned()]);
     assert_eq!(o.unpredicted, 0);
     let source = |l: &str| o.features.iter().find(|f| f.label == l).map(|f| f.source);
-    assert_eq!(source("Plate"), Some(Source::Predicted));
-    assert_eq!(source("Lug"), Some(Source::Settled));
+    assert_eq!(source("plate"), Some(Source::Predicted));
+    assert_eq!(source("lug"), Some(Source::Settled));
     // the pocket was predicted from the facts the kernel gave for the pad, and the kernel agreed
-    assert_eq!(source("Hole"), Some(Source::Predicted));
+    assert_eq!(source("hole"), Some(Source::Predicted));
     assert_eq!(o.kernel.as_ref().map(|k| k.solids), Some(1));
     // the board now holds the kernel's facts for the pad
-    let lug = o.board.find("Lug").expect("Lug");
+    let lug = o.board.find("lug").expect("lug");
     let end = o.board.cursors().last().expect("end");
     assert!(matches!(
         o.board.feature_state(lug, end),
-        Some(cad_board::api::FeatureState::Built(f)) if Some(*f) == facts_of(&o, "Lug")
+        Some(cad_board::api::FeatureState::Built(f)) if Some(*f) == facts_of(&o, "lug")
     ));
     println!(
         "boss: Lug {:?}\n      Hole {:?}",
-        facts_of(&o, "Lug"),
-        facts_of(&o, "Hole")
+        facts_of(&o, "lug"),
+        facts_of(&o, "hole")
     );
 }
 
@@ -165,7 +165,7 @@ struct Unsolved;
 impl Kernel for Unsolved {
     fn run(&self, body: &Body, out: &Path) -> Result<Report, RunError> {
         let mut r = Headless.run(body, out)?;
-        r.insert("sketch.Bore.fully_constrained".into(), "False".into());
+        r.insert("sketch.bore.fully_constrained".into(), "False".into());
         Ok(r)
     }
 }
@@ -173,7 +173,7 @@ impl Kernel for Unsolved {
 /// Red: a prediction the kernel does not bear out fails, naming the feature.
 #[test]
 fn a_wrong_prediction_fails_with_the_feature_named() {
-    let o = build_with(PLATE, &Tamper("Pad"), &dir("tamper"));
+    let o = build_with(PLATE, &Tamper("pad"), &dir("tamper"));
     assert_eq!(o.status, Status::Failed);
     let [
         Failure::Mismatch {
@@ -185,7 +185,7 @@ fn a_wrong_prediction_fails_with_the_feature_named() {
     else {
         panic!("{:?}", o.failures);
     };
-    assert_eq!(feature, "Pad");
+    assert_eq!(feature, "pad");
     assert_eq!(predicted.euler.vertices, 8);
     assert_eq!(reported.euler.vertices, 10);
     assert_ne!(predicted, reported);
@@ -223,7 +223,7 @@ fn a_sketch_the_kernel_finds_free_is_a_typed_failure() {
     let o = build_with(PLATE, &Unsolved, &dir("unsolved"));
     assert!(matches!(
         o.failures.as_slice(),
-        [Failure::Sketch { label, fully_constrained, .. }] if label == "Bore" && fully_constrained == "False"
+        [Failure::Sketch { label, fully_constrained, .. }] if label == "bore" && fully_constrained == "False"
     ));
 }
 

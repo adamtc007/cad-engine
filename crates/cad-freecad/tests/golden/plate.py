@@ -4,7 +4,7 @@ doc = App.newDocument('rt')
 body = doc.addObject('PartDesign::Body', 'Plate')
 xy = [f for f in body.Origin.OriginFeatures if f.Role == 'XY_Plane'][0]
 sk = []
-s = body.newObject('Sketcher::SketchObject', 'Outline')
+s = body.newObject('Sketcher::SketchObject', 'outline')
 s.AttachmentSupport = (xy, [''])
 s.MapMode = 'FlatFace'
 s.AttachmentOffset = App.Placement(V(0,0,0.0), App.Rotation())
@@ -24,7 +24,7 @@ s.addConstraint(Sketcher.Constraint('Coincident',-1,1,0,1))
 s.addConstraint(Sketcher.Constraint('DistanceX',0,40.0))
 s.addConstraint(Sketcher.Constraint('DistanceY',1,20.0))
 sk.append(s)
-s = body.newObject('Sketcher::SketchObject', 'Bore')
+s = body.newObject('Sketcher::SketchObject', 'bore')
 s.AttachmentSupport = (xy, [''])
 s.MapMode = 'FlatFace'
 s.AttachmentOffset = App.Placement(V(0,0,10.0), App.Rotation())
@@ -33,10 +33,10 @@ s.addConstraint(Sketcher.Constraint('Diameter',0,10.0))
 s.addConstraint(Sketcher.Constraint('DistanceX',-1,1,0,3,12.0))
 s.addConstraint(Sketcher.Constraint('DistanceY',-1,1,0,3,10.0))
 sk.append(s)
-f = body.newObject('PartDesign::Pad', 'Pad')
+f = body.newObject('PartDesign::Pad', 'pad')
 f.Profile = sk[0]
 f.Length = 10.0
-f = body.newObject('PartDesign::Pocket', 'Hole')
+f = body.newObject('PartDesign::Pocket', 'hole')
 f.Profile = sk[1]
 f.Type = 'ThroughAll'
 doc.recompute()

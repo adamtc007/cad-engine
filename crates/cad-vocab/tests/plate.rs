@@ -109,10 +109,10 @@ fn by_hand() -> Result<Board, cad_board::api::BoardError> {
         .constraint(DistanceX, 1)
         .constraint(DistanceY, 1);
     let mut b = Board::new();
-    let outline = b.add_sketch("Outline", rectangle);
+    let outline = b.add_sketch("outline", rectangle);
     b.add_profile(outline, ProfileShape::Polygon { sides: 4 })?;
     b.record_solve(outline, 0)?;
-    let pad = b.add_feature("Pad", FeatureKind::Pad);
+    let pad = b.add_feature("pad", FeatureKind::Pad);
     b.link(EdgeKind::ProfileOf, outline, pad)?;
     b.record_build(
         pad,
@@ -121,10 +121,10 @@ fn by_hand() -> Result<Board, cad_board::api::BoardError> {
             euler: PAD_EULER,
         }),
     )?;
-    let bore = b.add_sketch("Bore", circle);
+    let bore = b.add_sketch("bore", circle);
     b.add_profile(bore, ProfileShape::Circle)?;
     b.record_solve(bore, 0)?;
-    let hole = b.add_feature("Hole", FeatureKind::Pocket);
+    let hole = b.add_feature("hole", FeatureKind::Pocket);
     b.link(EdgeKind::BaseOf, pad, hole)?;
     b.link(EdgeKind::ProfileOf, bore, hole)?;
     b.record_build(
@@ -173,25 +173,25 @@ fn the_example_retains_its_numbers() {
         r.program.items,
         vec![
             Item::Sketch(SketchItem {
-                label: "Outline".into(),
+                label: "outline".into(),
                 offset: 0.0,
                 profiles: vec![Profile::rect((0.0, 0.0), 40.0, 20.0)],
             }),
             Item::Feature(FeatureItem {
-                label: "Pad".into(),
+                label: "pad".into(),
                 kind: FeatureKind::Pad,
-                profile: "Outline".into(),
+                profile: "outline".into(),
                 length: Some(10.0),
             }),
             Item::Sketch(SketchItem {
-                label: "Bore".into(),
+                label: "bore".into(),
                 offset: 10.0,
                 profiles: vec![Profile::circle((12.0, 10.0), 10.0)],
             }),
             Item::Feature(FeatureItem {
-                label: "Hole".into(),
+                label: "hole".into(),
                 kind: FeatureKind::Pocket,
-                profile: "Bore".into(),
+                profile: "bore".into(),
                 length: None,
             }),
         ]
@@ -218,8 +218,8 @@ fn as_binds_the_identity_of_the_feature() {
     let src = format!("{PLATE}hole\n");
     let r = check(&src, &lexicon());
     assert!(r.is_clean(), "{:?}", r.problems);
-    let pad = r.board.find("Pad").expect("Pad");
-    let hole = r.board.find("Hole").expect("Hole");
+    let pad = r.board.find("pad").expect("pad");
+    let hole = r.board.find("hole").expect("hole");
     assert_ne!(pad, hole);
     // pad's solid, the pocket's solid, then the pocket's solid again by its name
     assert_eq!(r.solids, vec![pad, hole, hole]);
@@ -230,7 +230,7 @@ fn a_definition_binds_the_identity_of_its_result() {
     let src = ": blank ( -- sketch )\n  \\ the blank\n  \\ example: blank :as base\n  xy sketch b :at 0 mm origin 40 mm 20 mm rect end-sketch b ;\n: slab ( -- solid )\n  \\ a slab\n  \\ example: slab :as left\n  blank :as s 3 mm pad :as top ;\nslab :as left\nleft\n";
     let r = check(src, &lexicon());
     assert!(r.is_clean(), "{:?}", r.problems);
-    let top = r.board.find("Left.top").expect("Left.top");
+    let top = r.board.find("left.top").expect("left.top");
     assert_eq!(r.solids, vec![top, top]);
 }
 
@@ -254,7 +254,7 @@ fn known_facts_settle_an_unpredicted_feature() {
 
     let mut known = Known::new();
     known.insert(
-        "Lug".to_owned(),
+        "lug".to_owned(),
         Facts {
             solids: 1,
             euler: Euler {
@@ -269,11 +269,11 @@ fn known_facts_settle_an_unpredicted_feature() {
     );
     let r = check_with(BOSS, &lexicon(), &known);
     assert!(r.is_clean(), "{:?}", r.problems);
-    assert_eq!(r.settled, vec!["Lug".to_owned()]);
+    assert_eq!(r.settled, vec!["lug".to_owned()]);
     assert_eq!(r.unpredicted, 0);
     // the pocket was predicted from the facts given
-    let hole = r.board.find("Hole").expect("Hole");
-    let at = r.board.cursor_after("Hole").expect("cursor");
+    let hole = r.board.find("hole").expect("hole");
+    let at = r.board.cursor_after("hole").expect("cursor");
     assert!(matches!(
         r.board.feature_state(hole, at),
         Some(cad_board::api::FeatureState::Built(f)) if f.euler.genus == 1 && f.euler.vertices == 20
@@ -287,7 +287,7 @@ fn known_facts_do_not_override_a_prediction() {
     use cad_vocab::api::{Known, check_with};
     let mut known = Known::new();
     known.insert(
-        "Pad".to_owned(),
+        "pad".to_owned(),
         Facts {
             solids: 1,
             euler: Euler {
