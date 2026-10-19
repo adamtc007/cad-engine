@@ -1,6 +1,9 @@
 //! The ledgers: conservation laws checked after every step (V&S Law 9).
 //! A step that unbalances a ledger is rejected before the oracle is asked.
 
+use crate::dof::{GeometryDof, MateKind, RIGID_PART_DOF};
+use crate::kinds::{ConstraintKind, SketchGeometryKind};
+
 /// Outcome of a ledger check.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Ledger {
@@ -41,29 +44,36 @@ impl Euler {
     }
 }
 
-/// Sketch degrees of freedom: Σ geometry DoF − Σ constraint DoF.
+/// Sketch degrees of freedom: Σ geometry DoF − Σ constraint DoF, read from the
+/// DoF table in [`crate::dof`].
 ///
 /// Zero is necessary for a fully constrained sketch, not sufficient: rigidity
 /// and degenerate tangencies are the solver's to judge (V&S: CAD fundamentals).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SketchDof {
-    pub geometry: u32,
-    pub constraints: u32,
+    geometry: u32,
+    constraints: u32,
 }
 
-impl SketchDof {
-    pub const POINT: u32 = 2;
-    pub const LINE: u32 = 4;
-    pub const CIRCLE: u32 = 3;
-    pub const ARC: u32 = 5;
+/// A kind the DoF table has no fixed count for; the ledger refuses it (Law 8).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Unsupported(pub SketchGeometryKind);
 
-    pub fn geometry(mut self, dof: u32) -> Self {
-        self.geometry += dof;
-        self
+impl SketchDof {
+    /// Add `count` pieces of geometry of one kind.
+    pub fn geometry(mut self, kind: SketchGeometryKind, count: u32) -> Result<Self, Unsupported> {
+        match kind.dof() {
+            GeometryDof::Fixed(dof) => {
+                self.geometry += dof * count;
+                Ok(self)
+            }
+            GeometryDof::Unsupported => Err(Unsupported(kind)),
+        }
     }
 
-    pub fn constraint(mut self, removes: u32) -> Self {
-        self.constraints += removes;
+    /// Add `count` constraints of one kind.
+    pub fn constraint(mut self, kind: ConstraintKind, count: u32) -> Self {
+        self.constraints += kind.removes() * count;
         self
     }
 
@@ -80,11 +90,62 @@ impl SketchDof {
     }
 }
 
+/// Assembly degrees of freedom (Grübler–Kutzbach, spatial):
+/// 6 per rigid part, less 6 per grounded part, less Σ mate DoF removed,
+/// balanced against the designed mobility (0 for a structure, 1 for a spindle).
+///
+/// Necessary, not sufficient: over-constrained linkages that still move (the
+/// parallelogram) are the mate solver's to judge.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AssemblyDof {
+    parts: u32,
+    grounded: u32,
+    removed: u32,
+    designed_mobility: u32,
+}
+
+impl AssemblyDof {
+    pub fn new(designed_mobility: u32) -> Self {
+        AssemblyDof {
+            designed_mobility,
+            ..AssemblyDof::default()
+        }
+    }
+
+    pub fn parts(mut self, count: u32) -> Self {
+        self.parts += count;
+        self
+    }
+
+    pub fn ground(mut self, count: u32) -> Self {
+        self.grounded += count;
+        self
+    }
+
+    pub fn mate(mut self, kind: MateKind, count: u32) -> Self {
+        self.removed += kind.removes() * count;
+        self
+    }
+
+    /// Mobility the counts predict.
+    pub fn mobility(self) -> i64 {
+        let free = i64::from(RIGID_PART_DOF) * (i64::from(self.parts) - i64::from(self.grounded));
+        free - i64::from(self.removed)
+    }
+
+    pub fn check(self) -> Ledger {
+        match self.mobility() - i64::from(self.designed_mobility) {
+            0 => Ledger::Balanced,
+            d => Ledger::Unbalanced(d),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// The test plate after the Hole, as FreeCAD 1.1.4 reported it on 2026-10-19:
+    /// The test plate after the Hole, as the T0 rehearsal reported it on 2026-10-19:
     /// V=10 E=15 F=7 L=9 (wires), S=1, one through-hole. Includes the cylinder's seam edge.
     #[test]
     fn plate_with_hole_balances() {
@@ -127,29 +188,122 @@ mod tests {
         assert_eq!(b.check(), Ledger::Unbalanced(1));
     }
 
+    use ConstraintKind::*;
+    use SketchGeometryKind::{Circle, Line, Spline};
+
     /// The Outline rectangle: 4 lines; 4 coincidents, 4 horizontal/vertical,
     /// one origin lock, two lengths.
     #[test]
-    fn rectangle_is_fully_constrained() {
+    fn rectangle_is_fully_constrained() -> Result<(), Unsupported> {
         let dof = SketchDof::default()
-            .geometry(4 * SketchDof::LINE)
-            .constraint(4 * 2) // coincident
-            .constraint(4) // horizontal / vertical
-            .constraint(2) // origin lock
-            .constraint(2); // DistanceX, DistanceY
+            .geometry(Line, 4)?
+            .constraint(Coincident, 4)
+            .constraint(Horizontal, 2)
+            .constraint(Vertical, 2)
+            .constraint(Lock, 1)
+            .constraint(DistanceX, 1)
+            .constraint(DistanceY, 1);
         assert_eq!(dof.check(), Ledger::Balanced);
+        Ok(())
     }
 
-    /// Red: drop one length and one DoF remains, matching what FreeCAD reports.
+    /// Red: drop one length and one DoF remains, matching what the solver reports.
     #[test]
-    fn rectangle_missing_length_has_one_dof() {
+    fn rectangle_missing_length_has_one_dof() -> Result<(), Unsupported> {
         let dof = SketchDof::default()
-            .geometry(4 * SketchDof::LINE)
-            .constraint(8)
-            .constraint(4)
-            .constraint(2)
-            .constraint(1);
+            .geometry(Line, 4)?
+            .constraint(Coincident, 4)
+            .constraint(Horizontal, 2)
+            .constraint(Vertical, 2)
+            .constraint(Lock, 1)
+            .constraint(DistanceX, 1);
         assert_eq!(dof.remaining(), 1);
         assert_eq!(dof.check(), Ledger::Unbalanced(1));
+        Ok(())
+    }
+
+    /// The Bore circle: 3 DoF less a radius and two offsets.
+    #[test]
+    fn bore_circle_is_fully_constrained() -> Result<(), Unsupported> {
+        let dof = SketchDof::default()
+            .geometry(Circle, 1)?
+            .constraint(Radius, 1)
+            .constraint(DistanceX, 1)
+            .constraint(DistanceY, 1);
+        assert_eq!(dof.check(), Ledger::Balanced);
+        Ok(())
+    }
+
+    /// Red: an extra constraint over-constrains, reported as negative.
+    #[test]
+    fn over_constrained_circle_is_negative() -> Result<(), Unsupported> {
+        let dof = SketchDof::default()
+            .geometry(Circle, 1)?
+            .constraint(Radius, 1)
+            .constraint(Diameter, 1)
+            .constraint(Lock, 1);
+        assert_eq!(dof.check(), Ledger::Unbalanced(-1));
+        Ok(())
+    }
+
+    /// Red: a spline has no fixed DoF in the table; the ledger refuses it.
+    #[test]
+    fn spline_is_an_explicit_gap() {
+        assert_eq!(
+            SketchDof::default().geometry(Spline, 1),
+            Err(Unsupported(Spline))
+        );
+    }
+
+    /// A grounded housing and a cover fixed to it: a structure, mobility 0.
+    #[test]
+    fn fixed_pair_is_a_structure() {
+        let a = AssemblyDof::new(0)
+            .parts(2)
+            .ground(1)
+            .mate(MateKind::Fixed, 1);
+        assert_eq!(a.mobility(), 0);
+        assert_eq!(a.check(), Ledger::Balanced);
+    }
+
+    /// A spindle in a grounded headstock on a revolute: designed mobility 1.
+    #[test]
+    fn spindle_turns_once() {
+        let a = AssemblyDof::new(1)
+            .parts(2)
+            .ground(1)
+            .mate(MateKind::Revolute, 1);
+        assert_eq!(a.check(), Ledger::Balanced);
+    }
+
+    /// Red: a cylindrical mate where a revolute was meant leaves the spindle
+    /// free to slide; one DoF more than designed.
+    #[test]
+    fn spindle_on_cylindrical_slides() {
+        let a = AssemblyDof::new(1)
+            .parts(2)
+            .ground(1)
+            .mate(MateKind::Cylindrical, 1);
+        assert_eq!(a.check(), Ledger::Unbalanced(1));
+    }
+
+    /// Red: nothing grounded, the whole assembly floats (6 DoF too many).
+    #[test]
+    fn ungrounded_assembly_floats() {
+        let a = AssemblyDof::new(0).parts(2).mate(MateKind::Fixed, 1);
+        assert_eq!(a.check(), Ledger::Unbalanced(6));
+    }
+
+    /// Necessary, not sufficient: a planar four-bar (ground plus three links,
+    /// four revolutes) moves once, but the spatial count says −2. The ledger
+    /// reports it; the mate solver is the oracle.
+    #[test]
+    fn four_bar_is_the_counter_example() {
+        let a = AssemblyDof::new(1)
+            .parts(4)
+            .ground(1)
+            .mate(MateKind::Revolute, 4);
+        assert_eq!(a.mobility(), -2);
+        assert_eq!(a.check(), Ledger::Unbalanced(-3));
     }
 }

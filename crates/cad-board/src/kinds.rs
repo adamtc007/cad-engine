@@ -1,0 +1,497 @@
+//! Element kinds for layers 0–6 of the board (V&S: The board; CAD fundamentals).
+//!
+//! Every enum here is closed: a new kind is a new variant, and every `match`
+//! over it must name it (wildcard arms are denied workspace-wide). Layers 7–9
+//! (interface, assembly, drawing) are not yet kinds; mate kinds live with the
+//! assembly ledger.
+
+/// The board's layers, bottom up.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Layer {
+    Quantities,
+    Geometry,
+    Topology,
+    Datums,
+    Sketch,
+    Feature,
+    Body,
+}
+
+/// Which tier of state a layer's nodes live in (V&S: three tiers of state).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tier {
+    /// Declared and exact.
+    Intent,
+    /// Computed by the kernel or solver.
+    Realised,
+    /// Both: intent geometry (sketch lines, datum frames) and realised geometry (face surfaces).
+    Both,
+    /// Declared, then solved to realised (sketches).
+    IntentSolved,
+}
+
+impl Layer {
+    pub const ALL: [Layer; 7] = [
+        Layer::Quantities,
+        Layer::Geometry,
+        Layer::Topology,
+        Layer::Datums,
+        Layer::Sketch,
+        Layer::Feature,
+        Layer::Body,
+    ];
+
+    /// The layer number in the V&S board table.
+    pub fn number(self) -> u8 {
+        match self {
+            Layer::Quantities => 0,
+            Layer::Geometry => 1,
+            Layer::Topology => 2,
+            Layer::Datums => 3,
+            Layer::Sketch => 4,
+            Layer::Feature => 5,
+            Layer::Body => 6,
+        }
+    }
+
+    pub fn tier(self) -> Tier {
+        match self {
+            Layer::Quantities | Layer::Datums | Layer::Feature | Layer::Body => Tier::Intent,
+            Layer::Geometry => Tier::Both,
+            Layer::Topology => Tier::Realised,
+            Layer::Sketch => Tier::IntentSolved,
+        }
+    }
+}
+
+/// Layer 0.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum QuantityKind {
+    Length,
+    Angle,
+    Ratio,
+    Parameter,
+    Expression,
+}
+
+impl QuantityKind {
+    pub const ALL: [QuantityKind; 5] = [
+        QuantityKind::Length,
+        QuantityKind::Angle,
+        QuantityKind::Ratio,
+        QuantityKind::Parameter,
+        QuantityKind::Expression,
+    ];
+}
+
+/// Layer 1, placement elements.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PlacementKind {
+    Point,
+    Direction,
+    Axis,
+    Frame,
+}
+
+impl PlacementKind {
+    pub const ALL: [PlacementKind; 4] = [
+        PlacementKind::Point,
+        PlacementKind::Direction,
+        PlacementKind::Axis,
+        PlacementKind::Frame,
+    ];
+}
+
+/// Layer 1, curves (projected from ISO 10303-42 / OCCT `Geom`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CurveKind {
+    Line,
+    Circle,
+    Ellipse,
+    Parabola,
+    Hyperbola,
+    BSpline,
+}
+
+impl CurveKind {
+    pub const ALL: [CurveKind; 6] = [
+        CurveKind::Line,
+        CurveKind::Circle,
+        CurveKind::Ellipse,
+        CurveKind::Parabola,
+        CurveKind::Hyperbola,
+        CurveKind::BSpline,
+    ];
+}
+
+/// Layer 1, surfaces (projected from ISO 10303-42 / OCCT `Geom`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SurfaceKind {
+    Plane,
+    Cylinder,
+    Cone,
+    Sphere,
+    Torus,
+    Swept,
+    BSpline,
+}
+
+impl SurfaceKind {
+    pub const ALL: [SurfaceKind; 7] = [
+        SurfaceKind::Plane,
+        SurfaceKind::Cylinder,
+        SurfaceKind::Cone,
+        SurfaceKind::Sphere,
+        SurfaceKind::Torus,
+        SurfaceKind::Swept,
+        SurfaceKind::BSpline,
+    ];
+}
+
+/// Layer 2 (projected from ISO 10303-42 / OCCT `TopoDS`). Realised only.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TopologyKind {
+    Vertex,
+    Edge,
+    Wire,
+    Face,
+    Shell,
+    Solid,
+    /// A container, not an element: it carries no Euler count of its own.
+    Compound,
+}
+
+impl TopologyKind {
+    pub const ALL: [TopologyKind; 7] = [
+        TopologyKind::Vertex,
+        TopologyKind::Edge,
+        TopologyKind::Wire,
+        TopologyKind::Face,
+        TopologyKind::Shell,
+        TopologyKind::Solid,
+        TopologyKind::Compound,
+    ];
+
+    /// The six element kinds of the periodic table; `Compound` is not one.
+    pub fn is_element(self) -> bool {
+        match self {
+            TopologyKind::Vertex
+            | TopologyKind::Edge
+            | TopologyKind::Wire
+            | TopologyKind::Face
+            | TopologyKind::Shell
+            | TopologyKind::Solid => true,
+            TopologyKind::Compound => false,
+        }
+    }
+}
+
+/// Layer 3.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DatumKind {
+    Origin,
+    Plane,
+    Axis,
+    CoordinateSystem,
+}
+
+impl DatumKind {
+    pub const ALL: [DatumKind; 4] = [
+        DatumKind::Origin,
+        DatumKind::Plane,
+        DatumKind::Axis,
+        DatumKind::CoordinateSystem,
+    ];
+}
+
+/// Layer 4, sketch geometry. DoF per kind is in [`crate::dof`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SketchGeometryKind {
+    Point,
+    Line,
+    Circle,
+    Arc,
+    Ellipse,
+    Spline,
+}
+
+impl SketchGeometryKind {
+    pub const ALL: [SketchGeometryKind; 6] = [
+        SketchGeometryKind::Point,
+        SketchGeometryKind::Line,
+        SketchGeometryKind::Circle,
+        SketchGeometryKind::Arc,
+        SketchGeometryKind::Ellipse,
+        SketchGeometryKind::Spline,
+    ];
+}
+
+/// Layer 4, sketch constraints. DoF removed per kind is in [`crate::dof`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ConstraintKind {
+    /// Two points made one.
+    Coincident,
+    /// A point held on a curve.
+    PointOnObject,
+    Horizontal,
+    Vertical,
+    Parallel,
+    Perpendicular,
+    /// Curve-to-curve tangency (not endpoint-to-endpoint, which is coincident plus tangent).
+    Tangent,
+    Equal,
+    /// Two points symmetric about a line or a point.
+    Symmetric,
+    /// A point pinned in place (both coordinates), e.g. to the sketch origin.
+    Lock,
+    Distance,
+    DistanceX,
+    DistanceY,
+    Radius,
+    Diameter,
+    Angle,
+}
+
+impl ConstraintKind {
+    pub const ALL: [ConstraintKind; 16] = [
+        ConstraintKind::Coincident,
+        ConstraintKind::PointOnObject,
+        ConstraintKind::Horizontal,
+        ConstraintKind::Vertical,
+        ConstraintKind::Parallel,
+        ConstraintKind::Perpendicular,
+        ConstraintKind::Tangent,
+        ConstraintKind::Equal,
+        ConstraintKind::Symmetric,
+        ConstraintKind::Lock,
+        ConstraintKind::Distance,
+        ConstraintKind::DistanceX,
+        ConstraintKind::DistanceY,
+        ConstraintKind::Radius,
+        ConstraintKind::Diameter,
+        ConstraintKind::Angle,
+    ];
+}
+
+/// Layer 5. The open set of compounds, closed per tranche.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum FeatureKind {
+    Pad,
+    Pocket,
+    Revolve,
+    Loft,
+    Sweep,
+    Hole,
+    Fillet,
+    Chamfer,
+    Pattern,
+    Mirror,
+}
+
+/// The four reactions every feature reduces to (Shah and Mäntylä 1995).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Reaction {
+    SweepProfile,
+    BooleanWithBase,
+    LocalOperation,
+    Transform,
+}
+
+impl FeatureKind {
+    pub const ALL: [FeatureKind; 10] = [
+        FeatureKind::Pad,
+        FeatureKind::Pocket,
+        FeatureKind::Revolve,
+        FeatureKind::Loft,
+        FeatureKind::Sweep,
+        FeatureKind::Hole,
+        FeatureKind::Fillet,
+        FeatureKind::Chamfer,
+        FeatureKind::Pattern,
+        FeatureKind::Mirror,
+    ];
+
+    /// The reactions a feature is compounded from, in the order they happen.
+    pub fn reactions(self) -> &'static [Reaction] {
+        use Reaction::*;
+        match self {
+            FeatureKind::Pad
+            | FeatureKind::Pocket
+            | FeatureKind::Revolve
+            | FeatureKind::Loft
+            | FeatureKind::Sweep
+            | FeatureKind::Hole => &[SweepProfile, BooleanWithBase],
+            FeatureKind::Fillet | FeatureKind::Chamfer => &[LocalOperation],
+            FeatureKind::Pattern | FeatureKind::Mirror => &[Transform, BooleanWithBase],
+        }
+    }
+}
+
+/// Layer 6.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum BodyKind {
+    /// Ordered feature history yielding one solid.
+    Body,
+    Material,
+}
+
+impl BodyKind {
+    pub const ALL: [BodyKind; 2] = [BodyKind::Body, BodyKind::Material];
+}
+
+/// Typed edges of layers 0–6. An edge's meaning is its kind, never a property name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum EdgeKind {
+    DependsOn,
+    LiesInFrame,
+    Bounds,
+    UsesGeometry,
+    Orientation,
+    AttachedTo,
+    /// A sketch constraint acting on sketch geometry.
+    Constrains,
+    ProfileOf,
+    BaseOf,
+    ReferencesFace,
+    ReferencesEdge,
+    Contains,
+    Tip,
+}
+
+impl EdgeKind {
+    pub const ALL: [EdgeKind; 13] = [
+        EdgeKind::DependsOn,
+        EdgeKind::LiesInFrame,
+        EdgeKind::Bounds,
+        EdgeKind::UsesGeometry,
+        EdgeKind::Orientation,
+        EdgeKind::AttachedTo,
+        EdgeKind::Constrains,
+        EdgeKind::ProfileOf,
+        EdgeKind::BaseOf,
+        EdgeKind::ReferencesFace,
+        EdgeKind::ReferencesEdge,
+        EdgeKind::Contains,
+        EdgeKind::Tip,
+    ];
+
+    /// The layer whose table row declares the edge.
+    pub fn layer(self) -> Layer {
+        match self {
+            EdgeKind::DependsOn => Layer::Quantities,
+            EdgeKind::LiesInFrame => Layer::Geometry,
+            EdgeKind::Bounds | EdgeKind::UsesGeometry | EdgeKind::Orientation => Layer::Topology,
+            EdgeKind::AttachedTo => Layer::Datums,
+            EdgeKind::Constrains => Layer::Sketch,
+            EdgeKind::ProfileOf
+            | EdgeKind::BaseOf
+            | EdgeKind::ReferencesFace
+            | EdgeKind::ReferencesEdge => Layer::Feature,
+            EdgeKind::Contains | EdgeKind::Tip => Layer::Body,
+        }
+    }
+
+    /// Edges that cross from the intent tier into realised topology (the bridge).
+    pub fn crosses_tiers(self) -> bool {
+        match self {
+            EdgeKind::ReferencesFace | EdgeKind::ReferencesEdge => true,
+            EdgeKind::DependsOn
+            | EdgeKind::LiesInFrame
+            | EdgeKind::Bounds
+            | EdgeKind::UsesGeometry
+            | EdgeKind::Orientation
+            | EdgeKind::AttachedTo
+            | EdgeKind::Constrains
+            | EdgeKind::ProfileOf
+            | EdgeKind::BaseOf
+            | EdgeKind::Contains
+            | EdgeKind::Tip => false,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashSet;
+
+    fn distinct<T: Eq + std::hash::Hash + Copy>(all: &[T]) -> bool {
+        all.iter().copied().collect::<HashSet<_>>().len() == all.len()
+    }
+
+    #[test]
+    fn layers_number_zero_to_six_with_v_and_s_tiers() {
+        let numbers: Vec<u8> = Layer::ALL.iter().map(|l| l.number()).collect();
+        assert_eq!(numbers, vec![0, 1, 2, 3, 4, 5, 6]);
+        let tiers: Vec<Tier> = Layer::ALL.iter().map(|l| l.tier()).collect();
+        use Tier::*;
+        assert_eq!(
+            tiers,
+            vec![Intent, Both, Realised, Intent, IntentSolved, Intent, Intent]
+        );
+    }
+
+    #[test]
+    fn kind_tables_have_no_duplicates() {
+        assert!(distinct(&QuantityKind::ALL));
+        assert!(distinct(&PlacementKind::ALL));
+        assert!(distinct(&CurveKind::ALL));
+        assert!(distinct(&SurfaceKind::ALL));
+        assert!(distinct(&TopologyKind::ALL));
+        assert!(distinct(&DatumKind::ALL));
+        assert!(distinct(&SketchGeometryKind::ALL));
+        assert!(distinct(&ConstraintKind::ALL));
+        assert!(distinct(&FeatureKind::ALL));
+        assert!(distinct(&BodyKind::ALL));
+        assert!(distinct(&EdgeKind::ALL));
+    }
+
+    /// The periodic table has six topology elements; Compound is a container.
+    #[test]
+    fn six_topology_elements() {
+        let n = TopologyKind::ALL.iter().filter(|k| k.is_element()).count();
+        assert_eq!(n, 6);
+        assert!(!TopologyKind::Compound.is_element());
+    }
+
+    /// ~12 geometry kinds from ISO 10303-42: six curves plus seven surfaces.
+    #[test]
+    fn iso_10303_42_geometry_subset() {
+        assert_eq!(CurveKind::ALL.len() + SurfaceKind::ALL.len(), 13);
+    }
+
+    #[test]
+    fn every_feature_reduces_to_known_reactions() {
+        for k in FeatureKind::ALL {
+            assert!(!k.reactions().is_empty(), "{k:?} has no reaction");
+        }
+        assert_eq!(
+            FeatureKind::Pad.reactions(),
+            &[Reaction::SweepProfile, Reaction::BooleanWithBase]
+        );
+        assert_eq!(FeatureKind::Fillet.reactions(), &[Reaction::LocalOperation]);
+    }
+
+    /// Every layer 0–6 declares at least one edge kind, and only the feature
+    /// references cross into realised topology.
+    #[test]
+    fn edges_cover_every_layer_and_only_references_cross_tiers() {
+        let layers: HashSet<Layer> = EdgeKind::ALL.iter().map(|e| e.layer()).collect();
+        assert_eq!(layers.len(), Layer::ALL.len());
+        let crossing: Vec<EdgeKind> = EdgeKind::ALL
+            .iter()
+            .copied()
+            .filter(|e| e.crosses_tiers())
+            .collect();
+        assert_eq!(
+            crossing,
+            vec![EdgeKind::ReferencesFace, EdgeKind::ReferencesEdge]
+        );
+    }
+
+    #[test]
+    fn profile_and_base_edges_belong_to_features() {
+        assert_eq!(EdgeKind::ProfileOf.layer(), Layer::Feature);
+        assert_eq!(EdgeKind::BaseOf.layer(), Layer::Feature);
+    }
+}

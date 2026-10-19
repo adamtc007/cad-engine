@@ -8,8 +8,26 @@
 //! use, the three ledgers and the reference result type exist here and pass
 //! red-then-green on the plate before any parser work starts.
 
+mod board;
+mod dof;
+mod kinds;
 mod ledger;
+mod plate;
+mod reference;
 
 pub mod api {
-    pub use crate::ledger::{Euler, Ledger, SketchDof};
+    pub use crate::board::{
+        Board, BoardError, Cursor, ElementId, Facts, FeatureState, NodeId, SketchState, Verdict,
+        Why, Word,
+    };
+    pub use crate::dof::{
+        GeometryDof, MateKind, RIGID_PART_DOF, constraint_table, mate_table, sketch_geometry_table,
+    };
+    pub use crate::kinds::{
+        BodyKind, ConstraintKind, CurveKind, DatumKind, EdgeKind, FeatureKind, Layer,
+        PlacementKind, QuantityKind, Reaction, SketchGeometryKind, SurfaceKind, Tier, TopologyKind,
+    };
+    pub use crate::ledger::{AssemblyDof, Euler, Ledger, SketchDof, Unsupported};
+    pub use crate::plate::{HOLE_EULER, PAD_EULER, plate, plate_declared};
+    pub use crate::reference::{Binding, Candidates, LostReason, Rebind, Resolution};
 }

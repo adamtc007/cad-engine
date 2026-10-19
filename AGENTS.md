@@ -14,3 +14,5 @@ Read this file first. The rules are inherited from corporate-actions-engine and 
 10. **Halt conditions:** an open question that changes a law or a ruling; a ledger that cannot be made to balance on a known-valid solid; a reference resolution that would need a silent re-bind to proceed. On a halt, write the receipt and stop; the sandbox rules.
 
 11. **Vocabulary discipline** (V&S, Lexicon model): the contract is the signature and is checked; no stack-shuffling words in the base lexicon; more than two inputs take named values; literals carry units; words are named for the drawing-office action and must read aloud to a machinist; a word longer than about seven words is factored; signature, gloss and example are mandatory and the reader refuses a definition without them.
+
+12. **Ownership by layer.** The V&S is a living, multi-owned document: discussion, comments and edits are open. From the dispatch down (scoreboard, prompts, receipts, rulings on receipts) there is one owner. A dispatch item cites only a dated ruling or a ratified V&S section, never an open discussion; if the V&S changes above an open item, the item halts until re-ruled.
