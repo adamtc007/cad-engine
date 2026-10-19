@@ -55,6 +55,25 @@ pub enum Feature {
         name: String,
         sketch: usize,
     },
+    /// Rehearsal only, not lowered from the board: round the named edges of
+    /// the named feature's shape. The edge names are the kernel's, given
+    /// explicitly by whoever rehearses.
+    Fillet {
+        name: String,
+        base: String,
+        edges: Vec<String>,
+        radius: Mm,
+    },
+    /// Rehearsal only, not lowered from the board: repeat the named feature
+    /// `occurrences` times along the horizontal axis of sketch `direction`,
+    /// first to last `length` apart.
+    LinearPattern {
+        name: String,
+        original: String,
+        direction: usize,
+        length: Mm,
+        occurrences: u32,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]

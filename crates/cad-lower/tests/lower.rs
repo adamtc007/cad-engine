@@ -239,6 +239,11 @@ fn the_building_half_of_the_script_holds_no_logic() {
             "f.Profile = ",
             "f.Length = ",
             "f.Type = ",
+            "f.Base = ",
+            "f.Radius = ",
+            "f.Originals = ",
+            "f.Direction = ",
+            "f.Occurrences = ",
         ];
         assert!(
             known.iter().any(|k| line.starts_with(k)),

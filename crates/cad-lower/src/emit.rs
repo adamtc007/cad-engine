@@ -88,6 +88,39 @@ pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
                 writeln!(w, "f.Profile = sk[{sketch}]").unwrap();
                 writeln!(w, "f.Type = 'ThroughAll'").unwrap();
             }
+            Feature::Fillet {
+                name,
+                base,
+                edges,
+                radius,
+            } => {
+                let list: Vec<String> = edges.iter().map(|e| format!("{e:?}")).collect();
+                writeln!(w, "f = body.newObject('PartDesign::Fillet', '{name}')").unwrap();
+                writeln!(
+                    w,
+                    "f.Base = (doc.getObject('{base}'), [{}])",
+                    list.join(",")
+                )
+                .unwrap();
+                writeln!(w, "f.Radius = {:?}", radius.0).unwrap();
+            }
+            Feature::LinearPattern {
+                name,
+                original,
+                direction,
+                length,
+                occurrences,
+            } => {
+                writeln!(
+                    w,
+                    "f = body.newObject('PartDesign::LinearPattern', '{name}')"
+                )
+                .unwrap();
+                writeln!(w, "f.Originals = [doc.getObject('{original}')]").unwrap();
+                writeln!(w, "f.Direction = (sk[{direction}], ['H_Axis'])").unwrap();
+                writeln!(w, "f.Length = {:?}", length.0).unwrap();
+                writeln!(w, "f.Occurrences = {occurrences}").unwrap();
+            }
         }
     }
 

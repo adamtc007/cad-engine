@@ -139,12 +139,22 @@ pub enum Step {
     Boolean { shape: ProfileShape, op: Operation },
     /// Local operation (fillet, chamfer) on `edges` convex edges between
     /// planar faces, no two sharing a vertex.
+    ///
+    /// Verified against the kernel (FreeCAD 1.1.4, 2026-10-19) for one and for
+    /// two isolated fillets on the plate with a hole
+    /// (`cad-freecad/tests/rehearsal.rs`). Edges that meet at a vertex are
+    /// outside it: the kernel gives other counts there, and the delta does not
+    /// predict them.
     LocalOp { edges: u32 },
     /// A profile inside the swept outline: it sweeps to a through hole in the
     /// solid the outline makes. Needs no base; the outline's solid is its base.
     InteriorThrough { shape: ProfileShape },
     /// Transform: `instances` copies in total of a feature whose delta was
     /// `source`, copies disjoint from each other.
+    ///
+    /// Verified against the kernel (FreeCAD 1.1.4, 2026-10-19) for a 2x linear
+    /// pattern of the through hole on the plate
+    /// (`cad-freecad/tests/rehearsal.rs`).
     Transform { source: Delta, instances: u32 },
 }
 
@@ -203,6 +213,7 @@ fn through_cut(shape: ProfileShape) -> Result<Delta, Gap> {
 
 /// One filleted convex edge: its end vertices each split in two, the edge is
 /// replaced by two tangent lines and two end arcs, and one face is added.
+/// Confirmed by the kernel: (10,15,7,9) becomes (12,18,8,10) on the plate.
 const ISOLATED_EDGE_LOCAL_OP: Delta = Delta::new(2, 3, 1, 1, 0, 0);
 
 fn solid_of(before: Facts) -> Result<(), Gap> {
