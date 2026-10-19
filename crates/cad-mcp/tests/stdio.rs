@@ -426,19 +426,34 @@ async fn a_relative_path_resolves_against_the_servers_cwd_when_no_absolute_one_w
     assert!(r["error"].is_object(), "{r}");
 }
 
-#[tokio::test]
-async fn a_relative_path_resolves_against_the_first_absolute_path_seen() {
-    let dir = std::env::temp_dir().join(format!("cad-mcp-rel-{}", std::process::id()));
-    std::fs::create_dir_all(dir.join("sub")).unwrap();
+/// A fresh project directory under the system temp dir, with the given marker entries.
+fn project(name: &str, markers: &[&str]) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("cad-mcp-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("sub/deeper")).unwrap();
+    for m in markers {
+        let p = dir.join(m);
+        if m.ends_with(".git") {
+            std::fs::create_dir_all(p).unwrap();
+        } else {
+            std::fs::write(p, "").unwrap();
+        }
+    }
     std::fs::write(dir.join("first.cad"), std::fs::read(plate()).unwrap()).unwrap();
     std::fs::write(dir.join("sub/second.cad"), BARE).unwrap();
+    dir
+}
+
+#[tokio::test]
+async fn a_relative_path_resolves_against_the_project_root_of_the_first_absolute_path() {
+    let dir = project("root", &[".git"]);
     let mut c = Client::start_in(std::env::temp_dir()).await; // the cwd is no help
     // nothing absolute seen yet: a relative path is the cwd's
     let r = c.call_error("check", json!({ "path": "first.cad" })).await;
     assert!(r["error"].is_object(), "{r}");
-    // the first absolute path fixes the directory
-    let abs = dir.join("first.cad").to_string_lossy().into_owned();
-    assert_eq!(c.call("check", json!({ "path": abs })).await["ok"], true);
+    // the first absolute path fixes the root, from a file two levels below it
+    let deep = dir.join("sub/second.cad").to_string_lossy().into_owned();
+    c.call("check", json!({ "path": deep })).await;
     let r = c.call("check", json!({ "path": "first.cad" })).await;
     assert_eq!(r["ok"], true, "{r}");
     let r = c.call("check", json!({ "path": "sub/second.cad" })).await;
@@ -449,6 +464,42 @@ async fn a_relative_path_resolves_against_the_first_absolute_path_seen() {
     c.call("check", json!({ "path": other })).await;
     let r = c.call("check", json!({ "path": "first.cad" })).await;
     assert_eq!(r["ok"], true, "{r}");
+}
+
+#[tokio::test]
+async fn the_root_is_the_nearest_git_ancestor_else_the_nearest_cargo_toml() {
+    // .git above, a nearer Cargo.toml below: .git wins
+    let dir = project("both", &[".git", "sub/Cargo.toml"]);
+    let mut c = Client::start_in(std::env::temp_dir()).await;
+    let deep = dir.join("sub/second.cad").to_string_lossy().into_owned();
+    c.call("check", json!({ "path": deep })).await;
+    let r = c.call("check", json!({ "path": "first.cad" })).await;
+    assert_eq!(r["ok"], true, "{r}");
+    // no .git: the Cargo.toml is the root, so first.cad (above it) is not found
+    let dir = project("cargo", &["sub/Cargo.toml"]);
+    let mut c = Client::start_in(std::env::temp_dir()).await;
+    let deep = dir.join("sub/deeper/x.cad").to_string_lossy().into_owned();
+    std::fs::write(&deep, BARE).unwrap();
+    c.call("check", json!({ "path": deep })).await;
+    let r = c.call("check", json!({ "path": "second.cad" })).await;
+    // the root is `sub`: its second.cad (bare numbers, line 3) is found; first.cad, above it, is not
+    assert_eq!(r["diagnostics"][0]["line"], 3, "{r}");
+    let r = c.call_error("check", json!({ "path": "first.cad" })).await;
+    assert!(r["error"].is_object(), "{r}");
+}
+
+#[tokio::test]
+async fn with_neither_marker_only_the_cwd_is_a_base() {
+    let dir = project("none", &[]);
+    let mut c = Client::start_in(dir.clone()).await;
+    let abs = dir.join("sub/second.cad").to_string_lossy().into_owned();
+    c.call("check", json!({ "path": abs })).await;
+    // no root, so "first.cad" is the cwd's, which happens to be the project directory
+    let r = c.call("check", json!({ "path": "first.cad" })).await;
+    assert_eq!(r["ok"], true, "{r}");
+    // and "sub/second.cad" is found from the cwd too, but "second.cad" is not
+    let r = c.call_error("check", json!({ "path": "second.cad" })).await;
+    assert!(r["error"].is_object(), "{r}");
 }
 
 #[tokio::test]

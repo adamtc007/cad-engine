@@ -361,6 +361,23 @@ impl<'a> Machine<'a> {
         }
     }
 
+    /// Whether `path` is taken, or differs from a name in use only by case.
+    fn clash(&self, path: &str) -> Option<ProblemKind> {
+        if self.names.contains_key(path) || self.board.find(path).is_some() {
+            return Some(ProblemKind::NameTaken(path.to_owned()));
+        }
+        let lower = path.to_lowercase();
+        self.names
+            .keys()
+            .map(String::as_str)
+            .chain(self.board.names())
+            .find(|n| n.to_lowercase() == lower)
+            .map(|existing| ProblemKind::NameDiffersByCase {
+                name: path.to_owned(),
+                existing: existing.to_owned(),
+            })
+    }
+
     fn finish(&mut self) {
         if let Some(open) = self.open.take() {
             if !open.broken {
@@ -722,9 +739,9 @@ impl<'a> Machine<'a> {
         // `:as <name>` also binds the result, so the name must be free.
         let mut bind = label.as_ref().map(|n| self.path(n));
         if let Some(path) = &bind
-            && self.names.contains_key(path)
+            && let Some(clash) = self.clash(path)
         {
-            self.problem(ProblemKind::NameTaken(path.clone()), loc);
+            self.problem(clash, loc);
             bind = None;
             label = None;
         }
@@ -834,9 +851,9 @@ impl<'a> Machine<'a> {
                     self.problem(ProblemKind::ReservedName(name), name_loc);
                     return None;
                 }
-                if self.names.contains_key(&path) {
+                if let Some(clash) = self.clash(&path) {
                     self.open_broken(path.clone(), name_loc);
-                    self.problem(ProblemKind::NameTaken(path), name_loc);
+                    self.problem(clash, name_loc);
                     return None;
                 }
                 self.labelled = true;
@@ -1090,9 +1107,9 @@ impl<'a> Machine<'a> {
         self.labelled = true;
         let bind = label.as_ref().map(|n| self.path(n));
         if let Some(path) = &bind
-            && self.names.contains_key(path)
+            && let Some(clash) = self.clash(path)
         {
-            self.problem(ProblemKind::NameTaken(path.clone()), loc);
+            self.problem(clash, loc);
             return None;
         }
         if self.mode == Mode::Infer {
@@ -1109,13 +1126,13 @@ impl<'a> Machine<'a> {
         }
         let sketch = self.free_sketch(profile, loc)?;
         let name = self.path(label.as_deref().unwrap_or(&e.name));
-        if self.board.find(&name).is_some() {
+        if let Some(clash) = self.clash(&name) {
             let kind = if label.is_none() {
                 ProblemKind::NameRequired {
                     word: e.name.clone(),
                 }
             } else {
-                ProblemKind::NameTaken(name)
+                clash
             };
             self.problem(kind, loc);
             return None;
@@ -2334,6 +2351,36 @@ mod tests {
         assert!(kinds(&r).contains(&ProblemKind::NameTaken("bore".into())));
         let by_label = run(&format!("{OUTLINE}{BORE}outline 10 mm pad :as outline\n"));
         assert!(kinds(&by_label).contains(&ProblemKind::NameTaken("outline".into())));
+    }
+
+    /// Ruling 4 (cad-t2-000): a name that differs from one in use only by case is an error.
+    #[test]
+    fn a_name_differing_only_by_case_is_refused() {
+        let by_sketch = run(&format!(
+            "{OUTLINE}{BORE}xy sketch Bore :at 0 mm\n  12 mm 10 mm at Ø4 mm circle\nend-sketch\n"
+        ));
+        assert!(
+            kinds(&by_sketch).contains(&ProblemKind::NameDiffersByCase {
+                name: "Bore".into(),
+                existing: "bore".into()
+            }),
+            "{:?}",
+            kinds(&by_sketch)
+        );
+        let by_label = run(&format!("{OUTLINE}{BORE}outline 10 mm pad :as BORE\n"));
+        assert!(
+            kinds(&by_label).contains(&ProblemKind::NameDiffersByCase {
+                name: "BORE".into(),
+                existing: "bore".into()
+            }),
+            "{:?}",
+            kinds(&by_label)
+        );
+        // the same name twice is still `NameTaken`, and a different name is fine
+        let same = run(&format!("{OUTLINE}{BORE}outline 10 mm pad :as bore\n"));
+        assert!(kinds(&same).contains(&ProblemKind::NameTaken("bore".into())));
+        let fine = run(&format!("{OUTLINE}{BORE}outline 10 mm pad :as base\n"));
+        assert!(fine.is_clean(), "{:?}", fine.problems);
     }
 
     /// Ruling 3: `:as` binds the result, so the name pushes it.

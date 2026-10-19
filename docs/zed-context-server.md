@@ -44,13 +44,16 @@ directory to the repository, so relative paths in `args` and the server's own cw
 
 ## Paths
 
-Tools take an absolute `path`, or a relative one. A relative path is looked for, in order, in the
-directory of the **first absolute path the session has used** (and then its parent directories, so
-`examples/plate.cad` works after `/…/project/examples/plate.cad` was seen; later absolute paths
-elsewhere do not move it), then in the server's working directory. The first place that holds the
-file wins; if none does, the error names the first place tried. So an agent that passes
-project-relative paths works whichever directory Zed starts the server in, provided that at least
-one absolute path went first or the wrapper's `cd` put the server in the project.
+Tools take an absolute `path`, or a relative one. A relative path is looked for first under the
+**project root**, then under the server's working directory; the first place that holds the file
+wins, and if none does the error names the first place tried.
+
+The project root is fixed by the first absolute path the session uses: the nearest ancestor of
+that file containing `.git`; if there is none, the nearest containing `Cargo.toml`; if there is
+neither, the session has no root and only the working directory is a base. Later absolute paths
+do not move it. So an agent that passes project-relative paths works whichever directory Zed
+starts the server in, provided an absolute path went first or the wrapper's `cd` put the server
+in the project.
 
 ## Walk-through
 

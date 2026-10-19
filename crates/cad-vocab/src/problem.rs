@@ -99,6 +99,11 @@ pub enum ProblemKind {
         word: String,
     },
     NameTaken(String),
+    /// A new name differs from an existing one only by case (Law 10: one name, one thing).
+    NameDiffersByCase {
+        name: String,
+        existing: String,
+    },
     ReservedName(String),
     // sketch context
     SketchOpen(String),
@@ -154,6 +159,7 @@ impl ProblemKind {
             ProblemKind::UnterminatedDefinition => "C0017",
             ProblemKind::NameMissing { .. } => "C0018",
             ProblemKind::NameTaken(_) => "C0019",
+            ProblemKind::NameDiffersByCase { .. } => "C0039",
             ProblemKind::ReservedName(_) => "C0020",
             ProblemKind::SketchOpen(_) => "C0024",
             ProblemKind::NoOpenSketch { .. } => "C0025",
@@ -197,6 +203,7 @@ impl ProblemKind {
             | ProblemKind::UnterminatedDefinition
             | ProblemKind::NameMissing { .. }
             | ProblemKind::NameTaken(_)
+            | ProblemKind::NameDiffersByCase { .. }
             | ProblemKind::ReservedName(_)
             | ProblemKind::SketchOpen(_)
             | ProblemKind::NoOpenSketch { .. }
@@ -287,6 +294,9 @@ impl ProblemKind {
             ProblemKind::UnterminatedDefinition => "definition has no closing `;`".to_owned(),
             ProblemKind::NameMissing { word } => format!("`{word}` must be followed by a name"),
             ProblemKind::NameTaken(n) => format!("the name `{n}` is already in use"),
+            ProblemKind::NameDiffersByCase { name, existing } => format!(
+                "the name `{name}` differs from `{existing}` only by case; one name names one thing"
+            ),
             ProblemKind::ReservedName(n) => format!("`{n}` is a word and cannot be a name"),
             ProblemKind::SketchOpen(n) => format!("sketch `{n}` is still open"),
             ProblemKind::NoOpenSketch { word } => {

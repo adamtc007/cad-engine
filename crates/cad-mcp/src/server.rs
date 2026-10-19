@@ -45,33 +45,49 @@ pub struct CadServer {
     paths: Arc<Paths>,
 }
 
-/// Where a relative `path` is looked for: the directory of the first absolute
-/// path seen in the session (and its parents, so project-relative paths work),
-/// then the server's working directory.
+/// Where a relative `path` is looked for: the **project root**, then the
+/// server's working directory.
+///
+/// The project root is fixed by the first absolute path the session uses: the
+/// nearest ancestor of that file holding a `.git`, else the nearest holding a
+/// `Cargo.toml`; if there is neither, the session has no root and the working
+/// directory is the only base. Later absolute paths do not move it.
 #[derive(Debug)]
 struct Paths {
     cwd: PathBuf,
-    seen: Mutex<Option<PathBuf>>,
+    /// `None` until an absolute path is seen; then `Some(root)`, the root itself
+    /// possibly `None`.
+    root: Mutex<Option<Option<PathBuf>>>,
+}
+
+/// The project root of `file`: the nearest ancestor with `.git`, else with `Cargo.toml`.
+pub(crate) fn project_root(file: &Path) -> Option<PathBuf> {
+    let dir = file.parent()?;
+    [".git", "Cargo.toml"].iter().find_map(|marker| {
+        dir.ancestors()
+            .find(|d| d.join(marker).exists())
+            .map(Path::to_path_buf)
+    })
 }
 
 impl Paths {
     fn resolve(&self, given: &str) -> Result<PathBuf, McpError> {
         let path = Path::new(given);
-        let mut seen = self.seen.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut root = self.root.lock().unwrap_or_else(PoisonError::into_inner);
         if path.is_absolute() {
-            if seen.is_none() {
-                *seen = path.parent().map(Path::to_path_buf);
+            if root.is_none() {
+                *root = Some(project_root(path));
             }
             return Ok(path.to_path_buf());
         }
-        let mut roots: Vec<&Path> = match seen.as_deref() {
-            Some(dir) => dir.ancestors().collect(),
-            None => Vec::new(),
-        };
-        roots.push(&self.cwd);
-        let found = roots.iter().map(|r| r.join(path)).find(|p| p.exists());
+        let mut bases: Vec<&Path> = Vec::new();
+        if let Some(Some(r)) = root.as_ref() {
+            bases.push(r);
+        }
+        bases.push(&self.cwd);
+        let found = bases.iter().map(|b| b.join(path)).find(|p| p.exists());
         // nothing exists: name the first place tried, so the error says where it looked
-        Ok(found.unwrap_or_else(|| roots[0].join(path)))
+        Ok(found.unwrap_or_else(|| bases[0].join(path)))
     }
 }
 
@@ -92,7 +108,7 @@ impl CadServer {
             tool_router: Self::tool_router(),
             paths: Arc::new(Paths {
                 cwd,
-                seen: Mutex::new(None),
+                root: Mutex::new(None),
             }),
         }
     }
