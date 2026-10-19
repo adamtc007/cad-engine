@@ -16,12 +16,18 @@ version = "0.1.0"
 name = "cad-freecad"
 version = "0.1.0"
 dependencies = [
+ "cad-board",
  "cad-lower",
+ "cad-vocab",
 ]
 
 [[package]]
 name = "cad-lower"
 version = "0.1.0"
+dependencies = [
+ "cad-board",
+ "cad-vocab",
+]
 
 [[package]]
 name = "cad-vocab"
