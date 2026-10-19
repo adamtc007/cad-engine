@@ -5,8 +5,11 @@
 
 use cad_board::api::ProfileShape;
 
-/// Strictness of "inside" and "apart", in mm: touching is neither.
-const EPS: f64 = 1e-9;
+/// Strictness of "inside" and "apart", in mm: touching is neither. This is the
+/// kernel's coincidence tolerance (V&S: equality is never bitwise), so a hole
+/// closer to an edge than the kernel can tell apart is refused here, not left
+/// to the kernel to merge.
+const EPS: f64 = 1e-7;
 
 /// A profile as written: its place and size, from the tokens.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -155,6 +158,20 @@ mod tests {
         assert!(!Profile::circle((11.0, 0.0), 4.0).apart(Profile::rect((0.0, -2.0), 10.0, 4.0)));
         // and symmetric
         assert!(Profile::rect((0.0, -2.0), 10.0, 4.0).apart(Profile::circle((20.0, 0.0), 4.0)));
+    }
+
+    /// Closer than the kernel's tolerance is touching.
+    #[test]
+    fn within_the_kernels_tolerance_is_touching() {
+        // a Ø10 hole whose edge is 5e-8 mm inside the plate's edge
+        let almost = Profile::circle((5.0 + 5e-8, 10.0), 10.0);
+        assert!(!almost.inside(plate()));
+        let clear = Profile::circle((5.0 + 1e-3, 10.0), 10.0);
+        assert!(clear.inside(plate()));
+        // and two circles 5e-8 mm apart
+        let a = Profile::circle((0.0, 0.0), 10.0);
+        assert!(!a.apart(Profile::circle((10.0 + 5e-8, 0.0), 10.0)));
+        assert!(a.apart(Profile::circle((10.0 + 1e-3, 0.0), 10.0)));
     }
 
     #[test]
