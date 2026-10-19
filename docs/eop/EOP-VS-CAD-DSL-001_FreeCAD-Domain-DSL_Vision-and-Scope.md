@@ -38,6 +38,8 @@ These hold across every tranche; a design that breaks one needs an explicit ruli
 9. **Ledgers are invariants.** The Euler–Poincaré balance, sketch DoF and assembly DoF are checked after every step; a step that unbalances a ledger is rejected before the oracle is asked.
 10. **Identity is explicit.** Every reference resolution yields Resolved, Ambiguous or Lost as a first-class result. A silent re-bind to different topology is a defect, never a fallback.
 
+**Law 11. The runtime is a stack machine** (ruled 2026-10-19). Words consume and produce typed values on the stack; named values are per-word operands, never ambient state; the board is the machine's only memory, changed only by a word's declared effect. The checker is the same machine run over types; the executor is the same machine with the oracle attached. A context word, mode flag or implicit current object is a breach. Departures need a ruling with a very good reason.
+
 ## Layered architecture
 
 Zed (Adam and the agent) edits DSL source in git and calls the MCP server (`vocabulary`, `check`, `build`, `inspect`, `render`, `export`, `legal_moves`). The MCP server fronts the DSL runtime (Rust, safe code): parser → checker → lowering → executor. The executor emits lowered ops over the dumb Python transport (create objects, set properties, recompute, report) into the FreeCAD document model (the C++ bus: objects, properties, links, dependency graph, recompute, undo), which drives the C++ capability units (Sketcher, PartDesign, Part/OCCT, TechDraw, App::Link) and yields outputs (.FCStd, STEP, STL, TechDraw PDF and SVG). Facts flow back up the same path.
@@ -69,7 +71,7 @@ Concatenative languages go write-only for three reasons; each has a countermeasu
 | Failure | Rule |
 | --- | --- |
 | Stack effects are comments that drift | The contract is the signature. The checker verifies a word's declared effect against its use; a misdescribed word fails `check`. |
-| Stack juggling (`swap rot over dup`) | No shuffling words in the base lexicon. A word taking more than two inputs takes named values (`:length 10 mm`), so a line reads left to right. |
+| Stack juggling (`swap rot over dup`) | No shuffling words in the base lexicon. A word taking more than two heterogeneous inputs takes named values (`:length 10 mm`), so a line reads left to right; like-unit groups (w h; x y) may stay positional (amended 2026-10-19 on receipt cad-vocab-001). No context words: everything a word consumes is on the stack or named. |
 | Bare numbers | A literal carries its unit (`10 mm`, `5 deg`, `Ø20`); a bare number is an error. |
 | Kernel-named verbs (`extrude-cut`) | Words are named for the drawing-office action: `bore`, `journal`, `shoulder`, `chamfer`. Test: a line that cannot be said aloud to a machinist is misnamed. |
 | Long definitions | A word longer than about seven words is factored. |

@@ -9,8 +9,9 @@ Parent: EOP-VS-CAD-DSL-001 v0.1 (T1 entry gate; The board; CAD fundamentals; Val
 | T1.0 | Workspace scaffold; T0 spine moved in; ledgers seeded | done 2026-10-19 (sandbox) | — |
 | T1.1 | Board spec in `cad-board`: element kinds (layers 0–6), DoF tables as data, assembly DoF ledger, reference result type, plate as a board with `legal_moves` | landed `d3d389e` (43 tests); gate item "Euler subset" open → R2 | cad-board-001 (accepted 2026-10-19) |
 | T1.1-R2 | Euler delta per reaction as predicted postconditions; Q3/Q4 behaviour | landed `97f8bad` (62 tests). **T1 entry gate met.** | cad-board-001-R2 (accepted 2026-10-19) |
-| T1.2 | `cad-vocab`: lexicon as a dsl-ast AtomBag (words as catalogued typed atoms); concatenative reader to a word stream with spans; signature checking against the board; `vocabulary`; `examples/plate.cad` reads and checks | open | cad-vocab-001 |
-| T1.3 | Base words with contracts: sketch primitives, pad, pocket; lowering via cad-lower; plate from source | blocked by T1.2 | |
+| T1.2 | `cad-vocab`: lexicon as a dsl-ast AtomBag (words as catalogued typed atoms); concatenative reader to a word stream with spans; signature checking against the board; `vocabulary`; `examples/plate.cad` reads and checks | landed `043307a` (63 tests); surface rulings → R2 | cad-vocab-001 (accepted 2026-10-19) |
+| T1.2-R2 | Apply surface rulings: plane as a value, `:as` names, scoped definition names, units, Why carries the gap, Board owns names | open | cad-vocab-001-R2 |
+| T1.3 | Base words with contracts: sketch primitives, pad, pocket; multi-profile sketches; lowering via cad-lower; plate from source; rehearsal fillet and patterned hole verify LocalOp/Transform deltas | blocked by T1.2-R2 | |
 | T1.4 | MCP server (`rmcp`, stdio): `vocabulary`, `check`, `build`, `legal_moves`; Zed `context_servers` wiring | blocked by T1.3 | |
 | T1 exit | Spindle housing as a single part from source, checked and built from Zed | | |
 
@@ -74,3 +75,17 @@ All 9 deviations accepted. Open questions ruled:
 3. **RedundantOrDegenerate with solver DoF 0.** Does not admit Pad. Redundancy is an intent defect to be fixed at source, not tolerated (Law 5, consistent with ruling 3 on cad-board-001).
 
 **Refinement to Q2 (not a reopening).** `dsl-ast::AtomBag` is a kind catalogue of typed atoms, not a token stream. The lexicon (words, signatures, glosses, examples, links to board contracts) is held as an AtomBag; the concatenative program is cad-vocab's own word stream with spans, referencing lexicon atoms. If the session finds the AtomBag unfit even for the lexicon, it raises an open question; it does not fork the dsl core.
+
+## Rulings on cad-vocab-001 (2026-10-19)
+
+All 11 deviations accepted. Open questions ruled (Q2 and Q4 by Adam):
+
+1. **dsl-parser in the workspace table.** Accepted: same repo, same tag, the dsl family stays on one rev. No re-export change to the core.
+2. **Rule 11 amended (Adam).** Like-unit groups (w h; x y) may stay positional; more than two *heterogeneous* inputs take named values; the stack comment stays mandatory. `rect` and `circle` stand as written. AGENTS rule 11 and the V&S table updated.
+3. **Feature names.** Features take an optional named value `:as <name>`; default label is the word (`Pad`, `Pocket`). `examples/plate.cad` names the pocket `:as hole`; equality with `plate()` becomes strict.
+4. **Plane is a stack value (Adam).** `xy` pushes a plane; `sketch` is `( plane -- sketch )`; `:at <length>` is a named value on `sketch`. No pending context words anywhere in the lexicon (hidden context is the write-only failure rule 11 exists to prevent). Line 1 of `examples/plate.cad` corrected.
+5. **Board owns its names.** `Board` labels become owned `String`s; the interner goes. Small cad-board API change, permitted in this item.
+6. **Names inside definitions are scoped.** A definition that binds names must be called with `:as <name>`; inner names are prefixed `<name>.<inner>` (a feature tree, not a flat namespace). Calling such a definition without `:as` is an error.
+7. **Multi-profile sketches.** `Board` holds `Vec<ProfileShape>` per sketch; built in T1.3 with the base words (a plate with holes in one sketch is basic, not T2).
+8. **Why carries the gap.** When a feature is `Unpredicted(gap)`, a later word's refusal reads `Unpredicted(gap)` on the base, never `NoSolid`.
+9. **Units.** `mm` and `deg` in T1; both spaced (`10 mm`) and attached (`10mm`, `Ø20mm`) forms are accepted and read identically. Other units are an open question for T4.
