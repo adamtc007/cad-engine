@@ -31,12 +31,14 @@ pub enum Cons {
     OffsetX(usize, Pos, Mm),
     OffsetY(usize, Pos, Mm),
     Radius(usize, Mm),
+    /// The diameter as written; no halving between the source and the kernel.
+    Diameter(usize, Mm),
 }
 
 /// A sketch on the body's XY plane, lifted by `z`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sketch {
-    pub name: &'static str,
+    pub name: String,
     pub z: Mm,
     pub geom: Vec<Geom>,
     pub cons: Vec<Cons>,
@@ -45,26 +47,26 @@ pub struct Sketch {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Feature {
     Pad {
-        name: &'static str,
+        name: String,
         sketch: usize,
         length: Mm,
     },
     PocketThrough {
-        name: &'static str,
+        name: String,
         sketch: usize,
     },
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Body {
-    pub name: &'static str,
+    pub name: String,
     pub sketches: Vec<Sketch>,
     pub features: Vec<Feature>,
 }
 
 impl Sketch {
     /// Fully constrained w x h rectangle with its lower-left corner on the origin.
-    pub fn rectangle(name: &'static str, z: Mm, w: Mm, h: Mm) -> Self {
+    pub fn rectangle(name: impl Into<String>, z: Mm, w: Mm, h: Mm) -> Self {
         let (x, y) = (w.0, h.0);
         let geom = vec![
             Geom::Line {
@@ -100,7 +102,7 @@ impl Sketch {
             LengthY(1, h),
         ];
         Sketch {
-            name,
+            name: name.into(),
             z,
             geom,
             cons,
@@ -108,10 +110,10 @@ impl Sketch {
     }
 
     /// Fully constrained circle centred at (cx, cy).
-    pub fn circle(name: &'static str, z: Mm, cx: Mm, cy: Mm, r: Mm) -> Self {
+    pub fn circle(name: impl Into<String>, z: Mm, cx: Mm, cy: Mm, r: Mm) -> Self {
         use Cons::*;
         Sketch {
-            name,
+            name: name.into(),
             z,
             geom: vec![Geom::Circle { c: (cx.0, cy.0), r }],
             cons: vec![

@@ -8,6 +8,8 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+cad-board.workspace = true
+cad-vocab.workspace = true
 
 [lints]
 workspace = true

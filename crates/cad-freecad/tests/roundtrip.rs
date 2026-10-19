@@ -5,19 +5,19 @@ use std::path::Path;
 /// 40 x 20 x 10 plate, 5 mm radius through-hole at (12, 10).
 fn plate() -> Body {
     Body {
-        name: "Plate",
+        name: "Plate".into(),
         sketches: vec![
             Sketch::rectangle("Outline", Mm(0.0), Mm(40.0), Mm(20.0)),
             Sketch::circle("Bore", Mm(10.0), Mm(12.0), Mm(10.0), Mm(5.0)),
         ],
         features: vec![
             Feature::Pad {
-                name: "Pad",
+                name: "Pad".into(),
                 sketch: 0,
                 length: Mm(10.0),
             },
             Feature::PocketThrough {
-                name: "Hole",
+                name: "Hole".into(),
                 sketch: 1,
             },
         ],
@@ -60,7 +60,7 @@ fn plate_with_hole_round_trips() {
 #[test]
 fn under_constrained_sketch_is_caught() {
     let mut b = plate();
-    b.name = "PlateLoose";
+    b.name = "PlateLoose".into();
     b.sketches[0]
         .cons
         .retain(|c| !matches!(c, Cons::LengthX(..)));

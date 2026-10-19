@@ -1,0 +1,64 @@
+//! The program: what the checker retained from the tokens, in history order.
+//!
+//! The board holds topology and states; it holds no numbers. Lowering needs
+//! the numbers, and they come from here, exactly as written, so that no
+//! number that reaches the kernel is recomputed (V&S law 3). Each item carries
+//! the board label of the node it belongs to.
+
+use cad_board::api::FeatureKind;
+
+use crate::geom::Profile;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct SketchItem {
+    /// The board label of the sketch.
+    pub label: String,
+    /// The offset of its plane, `:at`, in mm.
+    pub offset: f64,
+    /// The outline, then its holes, as written.
+    pub profiles: Vec<Profile>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct FeatureItem {
+    /// The board label of the feature.
+    pub label: String,
+    pub kind: FeatureKind,
+    /// The board label of the sketch it takes as its profile.
+    pub profile: String,
+    /// The pad length in mm; a through pocket has none.
+    pub length: Option<f64>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Item {
+    Sketch(SketchItem),
+    Feature(FeatureItem),
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Program {
+    pub items: Vec<Item>,
+    /// False if a number was missing where an error was reported: such a
+    /// program is not lowered.
+    pub complete: bool,
+}
+
+impl Program {
+    pub fn new() -> Program {
+        Program {
+            items: Vec::new(),
+            complete: true,
+        }
+    }
+
+    pub fn labels(&self) -> Vec<&str> {
+        self.items
+            .iter()
+            .map(|i| match i {
+                Item::Sketch(s) => s.label.as_str(),
+                Item::Feature(f) => f.label.as_str(),
+            })
+            .collect()
+    }
+}

@@ -26,6 +26,7 @@ use dsl_diagnostics::{DiagnosticBag, DiagnosticSeverity};
 use crate::geom::Profile;
 use crate::lexicon::{Entry, Lexicon, Op};
 use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
+use crate::program::{FeatureItem, Item, Program, SketchItem};
 use crate::reader::{self, StackComment, Token, TokenKind};
 use crate::types::{Literal, Loc, Param, Plane, Signature, Terminator, Ty};
 
@@ -40,6 +41,8 @@ const MAX_INPUT_KINDS: usize = 2;
 #[derive(Debug)]
 pub struct Report {
     pub board: Board,
+    /// The numbers the tokens gave, in history order, for lowering.
+    pub program: Program,
     pub problems: Vec<Problem>,
     pub stack: Vec<Ty>,
     /// Builds the board could not predict; the kernel's word will be needed.
@@ -79,6 +82,7 @@ pub fn check(src: &str, lexicon: &Lexicon) -> Report {
     problems.sort_by_key(|p| (p.loc.line, p.loc.col));
     Report {
         board: m.board,
+        program: m.program,
         problems,
         stack: m.stack.iter().map(|s| s.ty).collect(),
         unpredicted: m.unpredicted,
@@ -163,6 +167,8 @@ struct Open {
     /// The profiles in the order written: the outline, then its holes. The
     /// geometry is `None` where the numbers were not known.
     profiles: Vec<(ProfileShape, Option<Profile>)>,
+    /// The offset of its plane (`:at`), if known.
+    offset: Option<f64>,
     /// A problem was reported inside it; its close and its name stay quiet.
     broken: bool,
 }
@@ -184,6 +190,13 @@ fn label_of(named: &[Named]) -> Option<String> {
     named.iter().find_map(|n| match &n.value {
         NamedValue::Name(s) if n.key == "as" => Some(s.clone()),
         NamedValue::Name(_) | NamedValue::Lit(_) | NamedValue::Skip => None,
+    })
+}
+
+fn named_num(named: &[Named], key: &str) -> Option<f64> {
+    named.iter().find_map(|n| match &n.value {
+        NamedValue::Lit(l) if n.key == key => Some(l.value),
+        NamedValue::Lit(_) | NamedValue::Name(_) | NamedValue::Skip => None,
     })
 }
 
@@ -218,10 +231,13 @@ struct Machine<'a> {
     labelled: bool,
     /// Placeholder scopes handed out after a refused call.
     placeholders: usize,
+    /// The board label of each sketch put on the board.
+    sketch_labels: HashMap<NodeId, String>,
     /// Depth of definition expansion; comments in a body were checked when it was defined.
     depth: usize,
     problems: Vec<Problem>,
     unpredicted: usize,
+    program: Program,
 }
 
 /// A board label: the path with its first letter upper-cased.
@@ -282,9 +298,11 @@ impl<'a> Machine<'a> {
             scope: Vec::new(),
             labelled: false,
             placeholders: 0,
+            sketch_labels: HashMap::new(),
             depth: 0,
             problems: Vec::new(),
             unpredicted: 0,
+            program: Program::new(),
         }
     }
 
@@ -598,7 +616,7 @@ impl<'a> Machine<'a> {
         }
         let args = self.pop_args(&e.name, &e.signature.inputs, loc);
         let outputs = match (ok, args) {
-            (true, Some(args)) => self.effect(e, &args, loc, name, label),
+            (true, Some(args)) => self.effect(e, &args, loc, name, label, named),
             (false, Some(_)) | (true | false, None) => None,
         };
         if outputs.is_none() {
@@ -734,6 +752,7 @@ impl<'a> Machine<'a> {
         loc: Loc,
         name: Option<(String, Loc)>,
         label: Option<String>,
+        named: &[Named],
     ) -> Option<Vec<Value>> {
         match e.op {
             Op::PushPlane(plane) => Some(vec![Value::Plane(plane)]),
@@ -770,6 +789,7 @@ impl<'a> Machine<'a> {
                     loc: name_loc,
                     dof: SketchDof::default(),
                     profiles: Vec::new(),
+                    offset: named_num(named, "at"),
                     broken: false,
                 });
                 Some(vec![Value::OpenSketch])
@@ -841,7 +861,14 @@ impl<'a> Machine<'a> {
             }
             Op::Pad => {
                 self.positive(&e.name, &args[1], loc);
-                self.feature(e, loc, FeatureKind::Pad, label, &args[0])
+                self.feature(
+                    e,
+                    loc,
+                    FeatureKind::Pad,
+                    label,
+                    &args[0],
+                    args[1].value.num(),
+                )
             }
             Op::Pocket => {
                 if let Some(t) = args[1].value.terminator() {
@@ -849,7 +876,7 @@ impl<'a> Machine<'a> {
                         Terminator::Through => {}
                     }
                 }
-                self.feature(e, loc, FeatureKind::Pocket, label, &args[0])
+                self.feature(e, loc, FeatureKind::Pocket, label, &args[0], None)
             }
             Op::PushOrigin => Some(vec![Value::Point(0.0, 0.0)]),
             Op::MakePoint => Some(vec![match (args[0].value.num(), args[1].value.num()) {
@@ -869,6 +896,7 @@ impl<'a> Machine<'a> {
                 loc,
                 dof: SketchDof::default(),
                 profiles: Vec::new(),
+                offset: None,
                 broken: true,
             });
         }
@@ -927,14 +955,29 @@ impl<'a> Machine<'a> {
             self.problem(ProblemKind::NameTaken(label), loc);
             return None;
         }
-        let id = self.board.add_sketch(label, open.dof);
+        let id = self.board.add_sketch(label.clone(), open.dof);
         let mut done = Ok(());
         for (shape, _) in &open.profiles {
             done = done.and_then(|()| self.board.add_profile(id, *shape));
         }
         let done = done.and_then(|()| self.board.record_solve(id, open.dof.remaining()));
         match done {
-            Ok(()) => Some(id),
+            Ok(()) => {
+                let profiles: Option<Vec<Profile>> =
+                    open.profiles.iter().map(|(_, g)| *g).collect();
+                match (open.offset, profiles) {
+                    (Some(offset), Some(profiles)) => {
+                        self.program.items.push(Item::Sketch(SketchItem {
+                            label: label.clone(),
+                            offset,
+                            profiles,
+                        }));
+                    }
+                    _ => self.program.complete = false,
+                }
+                self.sketch_labels.insert(id, label);
+                Some(id)
+            }
             Err(e) => {
                 self.board_problem(e, loc);
                 None
@@ -983,6 +1026,7 @@ impl<'a> Machine<'a> {
         kind: FeatureKind,
         label: Option<String>,
         profile: &Slot,
+        length: Option<f64>,
     ) -> Option<Vec<Value>> {
         self.labelled = true;
         let bind = label.as_ref().map(|n| self.path(n));
@@ -1018,7 +1062,7 @@ impl<'a> Machine<'a> {
             return None;
         }
         let tip = self.board.tip(end(&self.board));
-        let id = self.board.add_feature(name, kind);
+        let id = self.board.add_feature(name.clone(), kind);
         let linked = tip
             .map_or(Ok(()), |t| self.board.link(EdgeKind::BaseOf, t, id))
             .and_then(|()| self.board.link(EdgeKind::ProfileOf, sketch, id));
@@ -1047,6 +1091,18 @@ impl<'a> Machine<'a> {
                     loc,
                 );
             }
+        }
+        match (self.sketch_labels.get(&sketch), kind, length) {
+            (Some(profile), FeatureKind::Pad, Some(_))
+            | (Some(profile), FeatureKind::Pocket, None) => {
+                self.program.items.push(Item::Feature(FeatureItem {
+                    label: name,
+                    kind,
+                    profile: profile.clone(),
+                    length,
+                }));
+            }
+            _ => self.program.complete = false,
         }
         if let Some(path) = bind {
             self.names.insert(

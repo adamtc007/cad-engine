@@ -11,6 +11,7 @@ mod check;
 mod geom;
 mod lexicon;
 mod problem;
+mod program;
 mod reader;
 mod types;
 
@@ -19,6 +20,7 @@ pub mod api {
     pub use crate::geom::{Profile, ProfileKind};
     pub use crate::lexicon::{Entry, Lexicon, LexiconError, Op, Refusal, Vocab, vocabulary};
     pub use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
+    pub use crate::program::{FeatureItem, Item, Program, SketchItem};
     pub use crate::reader::{Read, StackComment, Token, TokenKind, read};
     pub use crate::types::{Literal, Loc, Param, Plane, Signature, Terminator, Ty, Unit};
 }

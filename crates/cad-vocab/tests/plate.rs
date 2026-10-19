@@ -161,3 +161,51 @@ fn the_example_uses_the_plane_comment_on_both_sketch_lines() {
     assert!(!PLATE.contains("( -- sketch )"));
     assert!(PLATE.contains("bore through pocket :as hole"));
 }
+
+/// The program keeps the numbers the tokens gave, in history order, each
+/// under the label of its board node.
+#[test]
+fn the_example_retains_its_numbers() {
+    use cad_vocab::api::{FeatureItem, Item, Profile, SketchItem};
+    let r = check(PLATE, &lexicon());
+    assert!(r.program.complete);
+    assert_eq!(
+        r.program.items,
+        vec![
+            Item::Sketch(SketchItem {
+                label: "Outline".into(),
+                offset: 0.0,
+                profiles: vec![Profile::rect((0.0, 0.0), 40.0, 20.0)],
+            }),
+            Item::Feature(FeatureItem {
+                label: "Pad".into(),
+                kind: FeatureKind::Pad,
+                profile: "Outline".into(),
+                length: Some(10.0),
+            }),
+            Item::Sketch(SketchItem {
+                label: "Bore".into(),
+                offset: 10.0,
+                profiles: vec![Profile::circle((12.0, 10.0), 10.0)],
+            }),
+            Item::Feature(FeatureItem {
+                label: "Hole".into(),
+                kind: FeatureKind::Pocket,
+                profile: "Bore".into(),
+                length: None,
+            }),
+        ]
+    );
+    assert_eq!(r.program.labels(), r.board.names());
+}
+
+/// A program with an error in it is incomplete, so it is not lowered.
+#[test]
+fn an_erroneous_source_gives_an_incomplete_program() {
+    let r = check(
+        "xy sketch s :at 0 mm origin 40 20 rect end-sketch\n",
+        &lexicon(),
+    );
+    assert!(r.has_errors());
+    assert!(!r.program.complete);
+}

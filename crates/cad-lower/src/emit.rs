@@ -18,6 +18,7 @@ fn cons_py(c: &Cons) -> String {
         Cons::OffsetX(g, p, Mm(v)) => format!("'DistanceX',-1,1,{g},{},{v:?}", *p as i32),
         Cons::OffsetY(g, p, Mm(v)) => format!("'DistanceY',-1,1,{g},{},{v:?}", *p as i32),
         Cons::Radius(g, Mm(v)) => format!("'Radius',{g},{v:?}"),
+        Cons::Diameter(g, Mm(v)) => format!("'Diameter',{g},{v:?}"),
     }
 }
 
