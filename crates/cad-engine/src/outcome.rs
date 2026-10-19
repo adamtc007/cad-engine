@@ -3,7 +3,7 @@
 use cad_board::api::{Board, Facts, Word};
 use cad_freecad::api::Counts;
 use cad_lower::api::LowerError;
-use cad_vocab::api::Problem;
+use cad_vocab::api::{ErroredSketch, Problem};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Status {
@@ -95,6 +95,8 @@ pub struct Outcome {
     pub unpredicted: usize,
     /// Features the board could not predict whose facts the kernel supplied.
     pub settled: Vec<String>,
+    /// Sketches that errored: named, with the code of their first problem.
+    pub errored: Vec<ErroredSketch>,
     /// The words legal at the end of the history, from the board.
     pub legal_moves: Vec<Move>,
     /// How many times the source was checked.

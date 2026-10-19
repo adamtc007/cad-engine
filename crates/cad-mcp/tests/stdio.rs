@@ -343,3 +343,43 @@ async fn labels_keep_the_case_written_in_the_source() {
     let expect = 576000.0 - 24000.0 * std::f64::consts::PI - 3840.0 * std::f64::consts::PI;
     assert!((volume - expect).abs() < 1e-3, "{volume} vs {expect}");
 }
+
+/// The T1-exit first draft: the bolt circle lies outside the first profile.
+const FIRST_DRAFT: &str = "xy sketch block :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nblock 60 mm pad\nxy sketch bore :at 60 mm\n  60 mm 40 mm at Ø40 mm circle\n  20 mm 15 mm at Ø8 mm circle\nend-sketch\nbore through pocket\n";
+
+#[tokio::test]
+async fn a_sketch_that_errors_still_appears_in_the_sketch_list_with_its_state() {
+    let mut c = Client::start().await;
+    let r = c
+        .call(
+            "check",
+            json!({ "path": scratch("draft.cad", FIRST_DRAFT) }),
+        )
+        .await;
+    assert_eq!(r["ok"], false, "{r}");
+    let sketches = r["sketches"].as_array().unwrap();
+    let names: Vec<&str> = sketches
+        .iter()
+        .map(|s| s["sketch"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["block", "bore"], "{r}");
+    assert_eq!(sketches[0]["state"], "Checked");
+    assert_eq!(sketches[0]["dof"], 0);
+    let bore = &sketches[1];
+    assert_eq!(bore["state"], "Errored", "{bore}");
+    assert_eq!(bore["code"], "C0037");
+    assert_eq!(bore["line"], 5);
+    assert!(
+        bore["dof"].is_null(),
+        "an errored sketch has no DoF: {bore}"
+    );
+    // the same through build
+    let b = c
+        .call(
+            "build",
+            json!({ "path": scratch("draft2.cad", FIRST_DRAFT) }),
+        )
+        .await;
+    assert_eq!(b["status"], "failed");
+    assert_eq!(b["sketches"][1]["state"], "Errored", "{b}");
+}

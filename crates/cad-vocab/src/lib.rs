@@ -16,7 +16,7 @@ mod reader;
 mod types;
 
 pub mod api {
-    pub use crate::check::{Known, Report, check, check_with};
+    pub use crate::check::{ErroredSketch, Known, Report, check, check_with};
     pub use crate::geom::{Profile, ProfileKind};
     pub use crate::lexicon::{Entry, Lexicon, LexiconError, Op, Refusal, Vocab, vocabulary};
     pub use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};

@@ -2,7 +2,7 @@
 
 use cad_board::api::{Board, Cursor, Euler, Facts, Word};
 use cad_engine::api::{Failure, Move, Outcome, Source, Status, word_name};
-use cad_vocab::api::{Problem, Vocab};
+use cad_vocab::api::{ErroredSketch, Problem, Vocab};
 use serde_json::{Value, json};
 
 pub(crate) fn word(w: Word) -> &'static str {
@@ -40,31 +40,44 @@ pub(crate) fn problem(p: &Problem) -> Value {
 }
 
 /// Every sketch on the board, with the degrees of freedom its ledger counts.
-pub(crate) fn sketches(board: &Board) -> Vec<Value> {
-    board
-        .names()
-        .into_iter()
-        .filter_map(|name| {
-            let dof = board.sketch_dof(board.find(name)?)?;
-            let (geometry, constraints) = dof.counts();
-            Some(json!({
-                "sketch": name,
-                "geometry_dof": geometry,
-                "constraint_dof": constraints,
-                "dof": dof.remaining(),
-                "ledger": format!("{:?}", dof.check()),
-            }))
+pub(crate) fn sketches(board: &Board, errored: &[ErroredSketch]) -> Vec<Value> {
+    let ok = board.names().into_iter().filter_map(|name| {
+        let dof = board.sketch_dof(board.find(name)?)?;
+        let (geometry, constraints) = dof.counts();
+        Some(json!({
+            "sketch": name,
+            "geometry_dof": geometry,
+            "constraint_dof": constraints,
+            "dof": dof.remaining(),
+            "state": "Checked",
+            "ledger": format!("{:?}", dof.check()),
+        }))
+    });
+    // a sketch that errored is on no board: its state and the first problem's code stand in for DoF
+    let bad = errored.iter().map(|e| {
+        json!({
+            "sketch": e.name,
+            "state": "Errored",
+            "code": e.code,
+            "line": e.loc.line,
+            "column": e.loc.col,
         })
-        .collect()
+    });
+    ok.chain(bad).collect()
 }
 
-pub(crate) fn check(problems: &[Problem], board: &Board, unpredicted: usize) -> Value {
+pub(crate) fn check(
+    problems: &[Problem],
+    board: &Board,
+    errored: &[ErroredSketch],
+    unpredicted: usize,
+) -> Value {
     let errors = problems.iter().filter(|p| p.is_error()).count();
     json!({
         "ok": errors == 0,
         "errors": errors,
         "diagnostics": problems.iter().map(problem).collect::<Vec<_>>(),
-        "sketches": sketches(board),
+        "sketches": sketches(board, errored),
         "unpredicted": unpredicted,
     })
 }
@@ -118,7 +131,7 @@ pub(crate) fn build(o: &Outcome) -> Value {
         "status": match o.status { Status::Built => "built", Status::Failed => "failed" },
         "failures": o.failures.iter().map(failure).collect::<Vec<_>>(),
         "diagnostics": o.problems.iter().map(problem).collect::<Vec<_>>(),
-        "sketches": sketches(&o.board),
+        "sketches": sketches(&o.board, &o.errored),
         "features": o.features.iter().map(|f| json!({
             "feature": f.label,
             "facts": facts(f.facts),

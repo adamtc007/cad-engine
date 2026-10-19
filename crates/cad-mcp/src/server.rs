@@ -111,6 +111,7 @@ impl CadServer {
         Ok(text(&answer::check(
             &report.problems,
             &report.board,
+            &report.errored,
             report.unpredicted,
         )))
     }

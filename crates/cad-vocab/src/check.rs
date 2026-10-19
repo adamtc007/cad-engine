@@ -52,6 +52,17 @@ pub struct Report {
     pub unpredicted: usize,
     /// Features the board could not predict whose facts came from `known`.
     pub settled: Vec<String>,
+    /// Sketches that errored, in the order written: each is on no board, but
+    /// still has a name, the code of its first problem, and a place.
+    pub errored: Vec<ErroredSketch>,
+}
+
+/// A sketch with an error in it: named, with the first problem's code.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ErroredSketch {
+    pub name: String,
+    pub code: &'static str,
+    pub loc: Loc,
 }
 
 impl Report {
@@ -104,6 +115,7 @@ pub fn check_with(src: &str, lexicon: &Lexicon, known: &Known) -> Report {
         stack: m.stack.iter().map(|s| s.ty).collect(),
         unpredicted: m.unpredicted,
         settled: m.settled,
+        errored: m.errored,
     }
 }
 
@@ -198,6 +210,8 @@ struct Open {
     offset: Option<f64>,
     /// A problem was reported inside it; its close and its name stay quiet.
     broken: bool,
+    /// How many problems were reported before it opened; its own come after.
+    problems_from: usize,
 }
 
 enum NamedValue {
@@ -267,6 +281,7 @@ struct Machine<'a> {
     program: Program,
     known: Rc<Known>,
     settled: Vec<String>,
+    errored: Vec<ErroredSketch>,
 }
 
 fn end(board: &Board) -> Cursor {
@@ -325,6 +340,7 @@ impl<'a> Machine<'a> {
             program: Program::new(),
             known: Rc::new(Known::new()),
             settled: Vec::new(),
+            errored: Vec::new(),
         }
     }
 
@@ -346,10 +362,28 @@ impl<'a> Machine<'a> {
     }
 
     fn finish(&mut self) {
-        if let Some(open) = self.open.take()
-            && !open.broken
-        {
-            self.problem(ProblemKind::UnclosedSketch(open.name), open.loc);
+        if let Some(open) = self.open.take() {
+            if !open.broken {
+                self.problem(ProblemKind::UnclosedSketch(open.name.clone()), open.loc);
+            }
+            self.record_errored(&open);
+        }
+    }
+
+    /// Note a sketch that errored, with the code of its first problem.
+    fn record_errored(&mut self, open: &Open) {
+        if self.mode != Mode::Check || open.name.is_empty() {
+            return;
+        }
+        let first = self.problems[open.problems_from.min(self.problems.len())..]
+            .iter()
+            .find(|p| p.is_error());
+        if let Some(p) = first {
+            self.errored.push(ErroredSketch {
+                name: open.name.clone(),
+                code: p.kind.code(),
+                loc: open.loc,
+            });
         }
     }
 
@@ -813,6 +847,7 @@ impl<'a> Machine<'a> {
                     profiles: Vec::new(),
                     offset: named_num(named, "at"),
                     broken: false,
+                    problems_from: self.problems.len(),
                 });
                 Some(vec![Value::OpenSketch])
             }
@@ -832,6 +867,7 @@ impl<'a> Machine<'a> {
                 }
                 let open = self.open.take()?;
                 if open.broken {
+                    self.record_errored(&open);
                     if !open.name.is_empty() {
                         self.names
                             .entry(open.name)
@@ -920,6 +956,7 @@ impl<'a> Machine<'a> {
                 profiles: Vec::new(),
                 offset: None,
                 broken: true,
+                problems_from: self.problems.len(),
             });
         }
     }
@@ -1990,6 +2027,45 @@ mod tests {
         // the inner circle is not centred on the outer, so it needs a point of its own
         assert!(r.is_clean(), "{:?}", r.problems);
         assert_eq!(facts_of(&r, "tube"), counts(4, 6, 4, 6, 1, 1));
+    }
+
+    /// The T1-exit first draft: bolt circles outside the first profile.
+    const FIRST_DRAFT: &str = "xy sketch block :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nblock 60 mm pad\nxy sketch bore :at 60 mm\n  60 mm 40 mm at Ø40 mm circle\n  20 mm 15 mm at Ø8 mm circle\nend-sketch\nbore through pocket\n";
+
+    #[test]
+    fn a_sketch_that_errors_is_still_named_with_its_first_problems_code() {
+        let r = run(FIRST_DRAFT);
+        assert!(r.has_errors());
+        // not on the board, but not lost either
+        assert!(r.board.find("bore").is_none());
+        let first = r
+            .problems
+            .iter()
+            .find(|p| p.is_error() && p.loc.line == 7)
+            .expect("the bolt circle is refused");
+        assert_eq!(
+            r.errored,
+            vec![ErroredSketch {
+                name: "bore".into(),
+                code: first.kind.code(),
+                loc: r.errored[0].loc,
+            }]
+        );
+        assert_eq!(r.errored[0].code, "C0037");
+        assert_eq!(r.errored[0].loc.line, 5);
+    }
+
+    #[test]
+    fn a_clean_source_has_no_errored_sketch() {
+        let r = run(BLANK);
+        assert!(r.errored.is_empty(), "{:?}", r.errored);
+    }
+
+    #[test]
+    fn an_unclosed_sketch_is_errored_too() {
+        let r = run("xy sketch a :at 0 mm\n  origin 10 mm 10 mm rect\n");
+        assert_eq!(r.errored.len(), 1, "{:?}", r.problems);
+        assert_eq!(r.errored[0].name, "a");
     }
 
     #[test]

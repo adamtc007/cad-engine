@@ -54,6 +54,7 @@ fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outcome {
         kernel: None,
         unpredicted: rep.unpredicted,
         settled: rep.settled,
+        errored: rep.errored,
         rounds,
     }
 }
@@ -69,6 +70,7 @@ fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
         kernel: None,
         unpredicted: 0,
         settled: Vec::new(),
+        errored: Vec::new(),
         legal_moves: Vec::new(),
         rounds: 0,
     }
@@ -277,6 +279,7 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             board: rep.board,
             unpredicted: rep.unpredicted,
             settled: rep.settled,
+            errored: rep.errored,
             rounds: round,
         };
     }
