@@ -12,8 +12,8 @@ Parent: EOP-VS-CAD-DSL-001 v0.1 (T1 entry gate; The board; CAD fundamentals; Val
 | T1.2 | `cad-vocab`: lexicon as a dsl-ast AtomBag (words as catalogued typed atoms); concatenative reader to a word stream with spans; signature checking against the board; `vocabulary`; `examples/plate.cad` reads and checks | landed `043307a` (63 tests); surface rulings → R2 | cad-vocab-001 (accepted 2026-10-19) |
 | T1.2-R2 | Apply surface rulings: plane as a value, `:as` names, scoped definition names, units, Why carries the gap, Board owns names | landed `f5fee21` (159 tests across cad-board and cad-vocab). **T1.2 closed.** | cad-vocab-001-R2 (accepted 2026-10-19) |
 | T1.3 | Operand rule (postfix, word reads ahead), unique labels, `:as` binds the result, Point2 constructors; multi-profile sketches; lowering cad-vocab → cad-lower → cad-freecad; plate from source through FreeCAD; rehearsal fillet and patterned hole verify LocalOp/Transform deltas | landed `596743a` (5 stepped commits; plate from source through the kernel, predictions == facts; LocalOp and Transform verified, isolated-edge limit found and pinned) | cad-vocab-002 (accepted 2026-10-19) |
-| T1.4 | Housekeeping (emitter into cad-freecad; `Value::Solid` carries NodeId); `build` as the execution loop (check → lower → run → record kernel facts on the board → re-check); MCP server (`rmcp`, stdio): `vocabulary`, `check`, `build`, `legal_moves`; Zed `context_servers` wiring | open | cad-mcp-001 |
-| T1 exit | Spindle housing as a single part from source, checked and built from Zed | | |
+| T1.4 | Housekeeping (emitter into cad-freecad; `Value::Solid` carries NodeId); `build` as the execution loop (check → lower → run → record kernel facts on the board → re-check); MCP server (`rmcp`, stdio): `vocabulary`, `check`, `build`, `legal_moves`; Zed `context_servers` wiring | landed `120bbbd` (4 stepped commits; 239 tests; stdio smoke test green; Zed GUI walk-through not run by the session) | cad-mcp-001 (accepted 2026-10-19) |
+| T1 exit | Spindle housing as a single part from source, checked and built from Zed | **MET 2026-10-19**: `examples/spindle-housing.cad` written by the Zed agent from `vocabulary`, self-corrected after C0037, built with predictions == facts, volume 576000 − 27840π; sandbox re-verified. Carry-over: Zed `context_servers` wiring unverified (agent drove the binary over stdio itself) | t1-exit (accepted 2026-10-19) |
 
 ## Halt conditions (all items)
 
@@ -109,3 +109,17 @@ All 15 deviations accepted. Deviation 6 amends the V&S: the checker verifies kin
 3. **Point on one axis** stays an explicit gap (Law 8) until T2.
 4. **`Value::Solid` carries its `NodeId`.** `:as hole` must bind an identity, not a bare solid (Law 10 in spirit). T1.4 housekeeping.
 5. **Kernel facts are recorded back on the board.** `build` is the execution loop of the V&S: check → lower → run → record per-feature facts on the board (a `NeedsRehearsal` feature becomes `Built(facts)`) → re-check the remaining suffix. T1.4 builds it; this is what makes `build` a step of the loop rather than a one-shot.
+
+## Rulings on cad-mcp-001 (2026-10-19)
+
+All 11 deviations accepted. Deviation 1 corrects an error in the prompt (the plate's sketches are consumed at the end, so `pocket` is not legal there); the session tested the true statement. Deviation 10 is a misread: AGENTS.md rule 2 already says `receipts/inbox/`. Open questions ruled:
+
+1. **Working directory.** Zed's `context_servers` command carries path, args and env and, to the sandbox's knowledge, no working directory; the `sh -c cd` wrapper stays until the walk-through confirms or refutes it. Tools accept absolute paths; relative paths resolve against the server's cwd. If the walk-through shows Zed passes a cwd, drop the wrapper in T2 housekeeping.
+2. **`legal_moves` stays check-only.** The settled legal set is carried by `build`'s outcome. A tool that quietly runs the kernel is the kind of hidden cost Law 6 and the loop are designed to make explicit.
+3. **`inspect`, `render`, `export`** are T2 items (references and drawings), with `export` first since STEP already exists in the executor.
+4. **Solver DoF.** `build`'s outcome reports the solver's DoF per sketch beside the ledger's; `check` stays ledger-only (no kernel).
+5. **The Zed walk-through is Adam's**, as the T1 exit rehearsal; the session was right not to edit the owner's settings. The exit itself is the spindle housing written, checked and built from Zed's Agent panel through `cad-mcp`, with the agent learning the words from `vocabulary`. The exit note (what the agent did, what the tools answered, any gap) is filed by Adam as `receipts/inbox/t1-exit.md`.
+
+## Tranche T1 closed (2026-10-19)
+
+Exit met. The four findings from the exit agent become T2 items (see EOP-DISPATCH-CAD-T2): disjoint profiles in one pocket (T2.2), relative placement and references (T2.1, the reference type in practice), the erroring sketch missing from `check`'s list and label capitalisation (T2.0 housekeeping, with the Zed wiring verification). Tranche totals: 32 open questions raised, all ruled; 0 halts; 239 tests at exit.
