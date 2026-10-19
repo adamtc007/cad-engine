@@ -79,6 +79,10 @@ Concatenative languages go write-only for three reasons; each has a countermeasu
 
 The target reading is drawing-office speech, which is already a concatenative vocabulary: `face, centre, drill, bore to 20 H7, chamfer 1 by 45`.
 
+### Stack value types
+
+The values on the stack are the board's layer 0 and 1 kinds: Length, Angle, Ratio; Point2, Point3, Direction, Axis, Plane, Placement. A compound value is one stack item, built by a constructor word and consumed as a unit (`12 mm 10 mm at` yields a Point2; `circle` is `( point2 diameter -- )`). Nothing on the stack is untyped; the checker verifies kinds, never numbers. Vectors as arguments are everywhere in CAD, so this keeps stack depth shallow and words readable (ruled 2026-10-19).
+
 ## Substrate findings
 
 FreeCAD's inter-module bus is C++, and its capability units are mostly clean C++; Python is the loader, the GUI command journal, and in a few places the implementation. Findings are from FreeCAD `main` at commit `871850d` (19 Oct 2026) and FreeCAD 1.1.4 on Adam's Mac.

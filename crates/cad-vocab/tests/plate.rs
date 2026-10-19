@@ -52,7 +52,8 @@ fn the_example_reads_without_a_problem() {
             "end-sketch",
             "bore",
             "through",
-            "pocket"
+            "pocket",
+            "hole"
         ]
     );
     let comments: Vec<&StackComment> = r
@@ -69,7 +70,7 @@ fn the_example_reads_without_a_problem() {
             | TokenKind::DefEnd => None,
         })
         .collect();
-    assert_eq!(comments.len(), 5);
+    assert_eq!(comments.len(), 6);
 }
 
 #[test]
@@ -81,10 +82,18 @@ fn the_example_checks_clean() {
     assert_eq!(r.unpredicted, 0);
 }
 
-/// The checked board, built by the same words the plate was built by hand
-/// with in cad-board: the sketches, their DoF and shapes, the pad and the
-/// through pocket, the edges in order, and the predicted facts.
-fn expected(pocket_label: &'static str) -> Result<Board, cad_board::api::BoardError> {
+/// The checked board is cad-board's `plate()`, strictly: the sketches, their
+/// DoF and shapes, the pad and the through pocket, the edges in order, the
+/// predicted solves and facts, and the labels (`:as hole` names the pocket).
+#[test]
+fn the_example_yields_cad_boards_plate_strictly() {
+    let r = check(PLATE, &lexicon());
+    assert_eq!(r.board, plate().expect("plate"));
+}
+
+/// The same board, built here with cad-board's own API, so the equality above
+/// does not rest on `plate()` alone.
+fn by_hand() -> Result<Board, cad_board::api::BoardError> {
     let rectangle = SketchDof::default()
         .geometry(SketchGeometryKind::Line, 4)?
         .constraint(Coincident, 4)
@@ -114,7 +123,7 @@ fn expected(pocket_label: &'static str) -> Result<Board, cad_board::api::BoardEr
     let bore = b.add_sketch("Bore", circle);
     b.set_shape(bore, ProfileShape::Circle)?;
     b.record_solve(bore, 0)?;
-    let hole = b.add_feature(pocket_label, FeatureKind::Pocket);
+    let hole = b.add_feature("Hole", FeatureKind::Pocket);
     b.link(EdgeKind::BaseOf, pad, hole)?;
     b.link(EdgeKind::ProfileOf, bore, hole)?;
     b.record_build(
@@ -130,29 +139,24 @@ fn expected(pocket_label: &'static str) -> Result<Board, cad_board::api::BoardEr
 #[test]
 fn the_example_yields_the_board_built_by_hand() {
     let r = check(PLATE, &lexicon());
-    let want = expected("Pocket").expect("expected board");
-    assert_eq!(r.board, want);
+    assert_eq!(r.board, by_hand().expect("board by hand"));
+    assert_eq!(by_hand().expect("board by hand"), plate().expect("plate"));
 }
 
-/// `plate()` of cad-board names its pocket "Hole"; the source names no
-/// feature, so the checker labels it "Pocket". With that one label aside the
-/// boards are identical, down to edges, DoF ledgers, shapes and facts.
-#[test]
-fn the_example_yields_cad_boards_plate_but_for_one_label() {
-    let r = check(PLATE, &lexicon());
-    let mine = format!("{:?}", r.board).replace("\"Pocket\"", "\"Hole\"");
-    let theirs = format!("{:?}", plate().expect("plate"));
-    assert_eq!(mine, theirs);
-    assert_eq!(
-        expected("Hole").expect("expected board"),
-        plate().expect("plate")
-    );
-}
-
-/// The checker's board differs from the declared plate only in what the
-/// oracle would have said: it carries the predicted solves and builds.
+/// The checker's board carries the predicted solves and builds, which the
+/// declared plate (before any oracle) does not.
 #[test]
 fn the_declared_plate_has_no_predictions() {
     let r = check(PLATE, &lexicon());
     assert_ne!(r.board, plate_declared().expect("declared plate"));
+}
+
+/// Ruling 4: the sketch lines carry `( plane -- sketch )`, and `xy` pushes
+/// the plane: no word of the example is a context word.
+#[test]
+fn the_example_uses_the_plane_comment_on_both_sketch_lines() {
+    let planes = PLATE.matches("( plane -- sketch )").count();
+    assert_eq!(planes, 2);
+    assert!(!PLATE.contains("( -- sketch )"));
+    assert!(PLATE.contains("bore through pocket :as hole"));
 }

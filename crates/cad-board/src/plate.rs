@@ -239,7 +239,8 @@ mod tests {
         for c in b.cursors() {
             match b.verdict(Word::Fillet, c) {
                 Verdict::Illegal(Why::NoSolid | Why::NoEdgeReference) => {}
-                v @ (Verdict::Legal { .. } | Verdict::Illegal(Why::NoFreeProfile)) => {
+                v @ (Verdict::Legal { .. }
+                | Verdict::Illegal(Why::NoFreeProfile | Why::Unpredicted(_))) => {
                     panic!("{c:?}: {v:?}")
                 }
             }
@@ -546,6 +547,72 @@ mod tests {
             Ok(Checked::Unpredicted(Gap::NotModelled))
         );
         Ok(())
+    }
+
+    /// Ruling 8 (2026-10-19): when the base feature is unpredicted, a word
+    /// that needs its solid is refused with the gap, never with `NoSolid`.
+    #[test]
+    fn pocket_after_an_unpredicted_base_carries_the_gap() -> R {
+        use crate::delta::Gap;
+        use crate::kinds::Reaction;
+        let gap = Gap::NeedsRehearsal(Reaction::BooleanWithBase);
+        let mut b = plate()?;
+        let cut = b.add_sketch("Cut", rectangle(true)?);
+        b.set_shape(cut, ProfileShape::Polygon { sides: 4 })?;
+        b.record_solve(cut, 0)?;
+        let second = b.add_feature("Second", FeatureKind::Pad);
+        assert_eq!(
+            b.record_build(second, FeatureState::Unpredicted(gap)),
+            Ok(Checked::Unpredicted(gap))
+        );
+        let end = b.cursors().last().expect("end cursor");
+        assert_eq!(b.solid(end), None);
+        assert_eq!(
+            b.verdict(Word::Pocket, end),
+            Verdict::Illegal(Why::Unpredicted(gap))
+        );
+        assert_eq!(
+            b.verdict(Word::Fillet, end),
+            Verdict::Illegal(Why::Unpredicted(gap))
+        );
+        // Without the gap the same board says NoSolid only when nothing was built.
+        assert_eq!(
+            Board::new().verdict(Word::Pocket, Board::new().start()),
+            Verdict::Illegal(Why::NoSolid)
+        );
+        Ok(())
+    }
+
+    /// A word built on an unpredicted base is itself unpredicted, with the same gap.
+    #[test]
+    fn a_build_on_an_unpredicted_base_inherits_the_gap() -> R {
+        use crate::delta::Gap;
+        use crate::kinds::Reaction;
+        let gap = Gap::NeedsRehearsal(Reaction::BooleanWithBase);
+        let mut b = plate()?;
+        let second = b.add_feature("Second", FeatureKind::Pad);
+        b.record_build(second, FeatureState::Unpredicted(gap))?;
+        let third = b.add_feature("Third", FeatureKind::Pocket);
+        assert_eq!(b.postcondition(third), Err(Gap::NoProfile));
+        let bore = id(&b, "Bore");
+        b.link(EdgeKind::ProfileOf, bore, third)?;
+        assert_eq!(b.postcondition(third), Err(gap));
+        assert_eq!(
+            b.record_build(third, FeatureState::Built(facts(HOLE_EULER))),
+            Ok(Checked::Unpredicted(gap))
+        );
+        Ok(())
+    }
+
+    /// Labels are owned: a label built at run time is a label.
+    #[test]
+    fn labels_are_owned_strings() {
+        let mut b = Board::new();
+        let label = format!("{}.{}", "left", "outline");
+        let s = b.add_sketch(label.clone(), SketchDof::default());
+        assert_eq!(b.find(&label), Some(s));
+        assert_eq!(b.names(), vec!["left.outline"]);
+        assert_eq!(b.node_named("left.outline"), Ok(s));
     }
 
     #[test]

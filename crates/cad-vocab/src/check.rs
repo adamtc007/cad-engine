@@ -10,10 +10,13 @@
 //! whose DoF ledger balances is recorded as solved to zero, and a pad or
 //! pocket as built with the facts the board predicts for it. Nothing here asks
 //! the kernel or the solver; rehearsal replaces these predictions with facts.
+//!
+//! Nothing is hidden state. A word's inputs are on the stack; its named
+//! values (`:at 10 mm`, `:as hole`) are written beside it. A named value goes
+//! to the word before it if that word takes it, otherwise to the word after.
 
 use std::collections::HashMap;
 use std::rc::Rc;
-use std::sync::Mutex;
 
 use cad_board::api::{
     Board, ConstraintKind, Cursor, EdgeKind, FeatureKind, FeatureState, NodeId, ProfileShape,
@@ -24,12 +27,13 @@ use dsl_diagnostics::{DiagnosticBag, DiagnosticSeverity};
 use crate::lexicon::{Entry, Lexicon, Op};
 use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
 use crate::reader::{self, StackComment, Token, TokenKind};
-use crate::types::{Anchor, Literal, Loc, Param, Signature, Terminator, Ty};
+use crate::types::{Anchor, Literal, Loc, Param, Plane, Signature, Terminator, Ty};
 
 /// Words about this long are factored (V&S: Vocabulary discipline).
 const LONG_DEFINITION: usize = 7;
-/// More than this many inputs take named values (V&S: Vocabulary discipline).
-const MAX_INPUTS: usize = 2;
+/// More than this many different kinds of input take named values (rule 11 as
+/// amended 2026-10-19: like-unit groups stay positional).
+const MAX_INPUT_KINDS: usize = 2;
 
 /// What `check` returns: the predicted board, the problems found, the types
 /// left on the stack, and how many builds could not be predicted.
@@ -83,9 +87,9 @@ pub fn check(src: &str, lexicon: &Lexicon) -> Report {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Mode {
-    /// Types, contexts, legality and the board.
+    /// Types, legality and the board.
     Check,
-    /// Types and contexts only: the body of a definition, whose inputs are not yet known.
+    /// Types only: the body of a definition, whose inputs are not yet known.
     Infer,
 }
 
@@ -94,6 +98,7 @@ enum Value {
     Num(f64),
     Anchor(Anchor),
     Terminator(Terminator),
+    Plane(Plane),
     /// The handle `sketch` leaves for `end-sketch`.
     OpenSketch,
     Sketch(NodeId),
@@ -150,6 +155,7 @@ impl Slot {
 }
 
 struct Open {
+    /// The name's path, scope included.
     name: String,
     loc: Loc,
     dof: SketchDof,
@@ -158,17 +164,32 @@ struct Open {
     broken: bool,
 }
 
+enum NamedValue {
+    Lit(Literal),
+    Name(String),
+    /// The value was missing or bare; that was reported already.
+    Skip,
+}
+
 struct Named {
     key: String,
-    /// `None` when its value was missing or bare; that was reported already.
-    lit: Option<Literal>,
+    value: NamedValue,
     loc: Loc,
+}
+
+fn label_of(named: &[Named]) -> Option<String> {
+    named.iter().find_map(|n| match &n.value {
+        NamedValue::Name(s) if n.key == "as" => Some(s.clone()),
+        NamedValue::Name(_) | NamedValue::Lit(_) | NamedValue::Skip => None,
+    })
 }
 
 struct Definition {
     name: String,
     signature: Signature,
     body: Vec<Token>,
+    /// The body makes sketches or features, so a call needs `:as <name>`.
+    labelled: bool,
 }
 
 struct Last {
@@ -186,36 +207,27 @@ struct Machine<'a> {
     inferred: Vec<Ty>,
     defs: HashMap<String, Rc<Definition>>,
     names: HashMap<String, Slot>,
-    frame: Option<Loc>,
     open: Option<Open>,
     last: Option<Last>,
+    /// Named values that went to the word after them.
+    carry: Vec<Named>,
+    /// The `:as` names of the definition calls being expanded.
+    scope: Vec<String>,
+    /// Something labelled on the board was made (a sketch or a feature).
+    labelled: bool,
     /// Depth of definition expansion; comments in a body were checked when it was defined.
     depth: usize,
     problems: Vec<Problem>,
     unpredicted: usize,
 }
 
-static INTERNED: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
-
-/// Board labels are `&'static str`; source names are interned once each.
-fn intern(s: &str) -> &'static str {
-    let mut seen = INTERNED.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(found) = seen.iter().find(|x| **x == s) {
-        return found;
-    }
-    let leaked: &'static str = Box::leak(s.to_owned().into_boxed_str());
-    seen.push(leaked);
-    leaked
-}
-
-/// A sketch's label on the board: its source name, first letter upper-cased.
-fn label(name: &str) -> &'static str {
-    let mut chars = name.chars();
-    let titled: String = match chars.next() {
+/// A board label: the path with its first letter upper-cased.
+fn capitalise(path: &str) -> String {
+    let mut chars = path.chars();
+    match chars.next() {
         Some(first) => first.to_uppercase().chain(chars).collect(),
         None => String::new(),
-    };
-    intern(&titled)
+    }
 }
 
 fn end(board: &Board) -> Cursor {
@@ -254,9 +266,11 @@ impl<'a> Machine<'a> {
             inferred: Vec::new(),
             defs,
             names: HashMap::new(),
-            frame: None,
             open: None,
             last: None,
+            carry: Vec::new(),
+            scope: Vec::new(),
+            labelled: false,
             depth: 0,
             problems: Vec::new(),
             unpredicted: 0,
@@ -271,14 +285,20 @@ impl<'a> Machine<'a> {
         self.problem(ProblemKind::Board(format!("{e:?}")), loc);
     }
 
+    /// A name as bound: `inner` inside the definition calls being expanded, `a.b.inner`.
+    fn path(&self, name: &str) -> String {
+        if self.scope.is_empty() {
+            name.to_owned()
+        } else {
+            format!("{}.{name}", self.scope.join("."))
+        }
+    }
+
     fn finish(&mut self) {
         if let Some(open) = self.open.take()
             && !open.broken
         {
             self.problem(ProblemKind::UnclosedSketch(open.name), open.loc);
-        }
-        if let Some(loc) = self.frame.take() {
-            self.problem(ProblemKind::UnusedFrame, loc);
         }
     }
 
@@ -400,37 +420,39 @@ impl<'a> Machine<'a> {
             return i + 1;
         };
         let loc = toks[i].loc;
+        let mut named = std::mem::take(&mut self.carry);
+        let leading = named.len();
         let mut j = i + 1;
-        let mut named = Vec::new();
         while let Some(Token {
             kind: TokenKind::Named(key),
             loc: key_loc,
         }) = toks.get(j)
         {
-            match toks.get(j + 1) {
+            let value = match toks.get(j + 1) {
                 Some(Token {
-                    kind: TokenKind::Literal(l),
-                    loc: lit_loc,
-                }) => {
-                    named.push(Named {
-                        key: key.clone(),
-                        lit: Some(*l),
-                        loc: key_loc.through(*lit_loc),
-                    });
-                    j += 2;
-                }
+                    kind: TokenKind::Word(n),
+                    loc: l,
+                }) if key == "as" => Some((NamedValue::Name(n.clone()), *l)),
+                Some(Token {
+                    kind: TokenKind::Literal(lit),
+                    loc: l,
+                }) if key != "as" => Some((NamedValue::Lit(*lit), *l)),
                 Some(Token {
                     kind: TokenKind::BareNumber,
-                    ..
-                }) => {
+                    loc: l,
+                }) => Some((NamedValue::Skip, *l)),
+                Some(_) | None => None,
+            };
+            match value {
+                Some((value, value_loc)) => {
                     named.push(Named {
                         key: key.clone(),
-                        lit: None,
-                        loc: *key_loc,
+                        value,
+                        loc: key_loc.through(value_loc),
                     });
                     j += 2;
                 }
-                Some(_) | None => {
+                None => {
                     self.problem(
                         ProblemKind::NamedValue {
                             word: w.clone(),
@@ -441,7 +463,7 @@ impl<'a> Machine<'a> {
                     );
                     named.push(Named {
                         key: key.clone(),
-                        lit: None,
+                        value: NamedValue::Skip,
                         loc: *key_loc,
                     });
                     j += 1;
@@ -449,7 +471,35 @@ impl<'a> Machine<'a> {
             }
         }
         let lex = self.lex;
-        if let Some(entry) = lex.get(w) {
+        let entry = lex.get(w);
+        let def = if entry.is_none() {
+            self.defs.get(w).cloned()
+        } else {
+            None
+        };
+        // A named value goes to the word before it if that word takes it,
+        // otherwise to the word after it (`xy :at 0 mm sketch outline`).
+        let mut carry_out = Vec::new();
+        let takes_name = entry.is_some_and(|e| e.takes_name);
+        if !takes_name && matches!(toks.get(j).map(|t| &t.kind), Some(TokenKind::Word(_))) {
+            let takes = |key: &str| match (entry, &def) {
+                (Some(e), _) => {
+                    e.signature.named.iter().any(|p| p.label == key) || (e.labels && key == "as")
+                }
+                (None, Some(d)) => d.labelled && key == "as",
+                (None, None) => false,
+            };
+            let mut keep = Vec::new();
+            for (idx, n) in named.into_iter().enumerate() {
+                if idx >= leading && !takes(&n.key) {
+                    carry_out.push(n);
+                } else {
+                    keep.push(n);
+                }
+            }
+            named = keep;
+        }
+        if let Some(entry) = entry {
             let mut name = None;
             if entry.takes_name
                 && let Some(Token {
@@ -461,19 +511,29 @@ impl<'a> Machine<'a> {
                 j += 1;
             }
             self.exec(entry, loc, &named, name);
-        } else if let Some(def) = self.defs.get(w).cloned() {
+        } else if let Some(def) = def {
             self.call(&def, loc, &named);
-        } else if let Some(slot) = self.names.get(w).cloned() {
-            self.validate_named(w, &[], &named, loc);
+        } else if let Some(slot) = self.names.get(&self.path(w)).cloned() {
+            self.validate_named(w, &[], false, &named, loc);
             self.stack.push(slot);
             self.last = None;
         } else {
             self.problem(ProblemKind::UnknownWord(w.clone()), loc);
         }
+        self.carry = carry_out;
         j
     }
 
-    fn validate_named(&mut self, word: &str, declared: &[Param], given: &[Named], loc: Loc) {
+    /// Check the named values given to a word against what it declares.
+    /// `labels`: the word also takes an optional `:as <name>`.
+    fn validate_named(
+        &mut self,
+        word: &str,
+        declared: &[Param],
+        labels: bool,
+        given: &[Named],
+        loc: Loc,
+    ) {
         let mut seen: Vec<&str> = Vec::new();
         for g in given {
             let problem = |why| ProblemKind::NamedValue {
@@ -486,10 +546,13 @@ impl<'a> Machine<'a> {
                 continue;
             }
             seen.push(&g.key);
+            if g.key == "as" && labels {
+                continue;
+            }
             match declared.iter().find(|p| p.label == g.key) {
                 None => self.problem(problem(NamedWhy::Unknown), g.loc),
                 Some(p) => {
-                    if let Some(l) = g.lit
+                    if let NamedValue::Lit(l) = g.value
                         && l.ty() != p.ty
                     {
                         self.problem(
@@ -518,13 +581,9 @@ impl<'a> Machine<'a> {
     }
 
     fn exec(&mut self, e: &Entry, loc: Loc, named: &[Named], name: Option<(String, Loc)>) {
-        self.validate_named(&e.name, &e.signature.named, named, loc);
-        // `sketch` uses the chosen plane whether or not the rest of it succeeds.
-        let framed = if matches!(e.op, Op::OpenSketch) {
-            self.frame.take().is_some()
-        } else {
-            true
-        };
+        self.validate_named(&e.name, &e.signature.named, e.labels, named, loc);
+        let label = label_of(named);
+        let name_text = name.as_ref().map(|(n, _)| n.clone());
         let mut ok = true;
         if self.mode == Mode::Check
             && let Some(w) = e.binds
@@ -541,14 +600,30 @@ impl<'a> Machine<'a> {
         }
         let args = self.pop_args(&e.name, &e.signature.inputs, loc);
         let outputs = match (ok, args) {
-            (true, Some(args)) => self.effect(e, &args, loc, name, framed),
+            (true, Some(args)) => self.effect(e, &args, loc, name, label),
             (false, Some(_)) | (true | false, None) => None,
         };
-        if outputs.is_none()
-            && matches!(e.op, Op::Rect | Op::Circle)
-            && let Some(open) = self.open.as_mut()
-        {
-            open.broken = true;
+        if outputs.is_none() {
+            match e.op {
+                // what follows a failed profile or sketch belongs to it
+                Op::Rect | Op::Circle => {
+                    if let Some(open) = self.open.as_mut() {
+                        open.broken = true;
+                    }
+                }
+                Op::OpenSketch => {
+                    if self.open.is_none() {
+                        let n = name_text.map(|n| self.path(&n)).unwrap_or_default();
+                        self.open_broken(n, loc);
+                    }
+                }
+                Op::PushPlane(_)
+                | Op::CloseSketch
+                | Op::Pad
+                | Op::Pocket
+                | Op::PushAnchor(_)
+                | Op::PushTerminator(_) => {}
+            }
         }
         self.push_outputs(&e.signature, outputs);
         self.last = Some(Last {
@@ -558,25 +633,32 @@ impl<'a> Machine<'a> {
         });
     }
 
+    /// A call of a definition: its body runs here. One that makes sketches or
+    /// features is called `:as <name>`, and what it makes is `<name>.<inner>`.
     fn call(&mut self, def: &Rc<Definition>, loc: Loc, named: &[Named]) {
-        self.validate_named(&def.name, &[], named, loc);
-        match self.mode {
-            Mode::Infer => {
-                let args = self.pop_args(&def.name, &def.signature.inputs, loc);
-                let outputs = args.map(|_| {
-                    def.signature
-                        .outputs
-                        .iter()
-                        .map(|_| Value::Unknown)
-                        .collect()
-                });
-                self.push_outputs(&def.signature, outputs);
-            }
-            Mode::Check => {
-                self.depth += 1;
-                self.run(&def.body);
-                self.depth -= 1;
-            }
+        self.validate_named(&def.name, &[], def.labelled, named, loc);
+        let mut label = label_of(named).filter(|_| def.labelled);
+        if def.labelled && label.is_none() {
+            self.problem(
+                ProblemKind::NameRequired {
+                    word: def.name.clone(),
+                },
+                loc,
+            );
+            // Expand under a placeholder so the words after the call are not
+            // reported for what this one mistake left undone.
+            label = Some("_".to_owned());
+        }
+        self.labelled |= def.labelled;
+        let scoped = label.is_some();
+        if let Some(n) = label {
+            self.scope.push(n);
+        }
+        self.depth += 1;
+        self.run(&def.body);
+        self.depth -= 1;
+        if scoped {
+            self.scope.pop();
         }
         self.last = Some(Last {
             word: def.name.clone(),
@@ -635,28 +717,15 @@ impl<'a> Machine<'a> {
         args: &[Slot],
         loc: Loc,
         name: Option<(String, Loc)>,
-        framed: bool,
+        label: Option<String>,
     ) -> Option<Vec<Value>> {
         match e.op {
-            Op::Frame(plane) => {
-                match plane {
-                    crate::types::Plane::Xy => {}
-                }
-                if self.frame.is_some() {
-                    self.problem(ProblemKind::FramePending, loc);
-                    return None;
-                }
-                self.frame = Some(loc);
-                Some(Vec::new())
-            }
+            Op::PushPlane(plane) => Some(vec![Value::Plane(plane)]),
             Op::OpenSketch => {
                 if let Some(open) = &self.open {
                     let n = open.name.clone();
                     self.problem(ProblemKind::SketchOpen(n), loc);
                     return None;
-                }
-                if !framed {
-                    self.problem(ProblemKind::NoFrame, loc);
                 }
                 let Some((name, name_loc)) = name else {
                     self.problem(
@@ -668,18 +737,20 @@ impl<'a> Machine<'a> {
                     self.open_broken(String::new(), loc);
                     return None;
                 };
+                let path = self.path(&name);
                 if self.lex.get(&name).is_some() || self.defs.contains_key(&name) {
-                    self.open_broken(name.clone(), name_loc);
+                    self.open_broken(path, name_loc);
                     self.problem(ProblemKind::ReservedName(name), name_loc);
                     return None;
                 }
-                if self.names.contains_key(&name) {
-                    self.open_broken(name.clone(), name_loc);
-                    self.problem(ProblemKind::NameTaken(name), name_loc);
+                if self.names.contains_key(&path) {
+                    self.open_broken(path.clone(), name_loc);
+                    self.problem(ProblemKind::NameTaken(path), name_loc);
                     return None;
                 }
+                self.labelled = true;
                 self.open = Some(Open {
-                    name,
+                    name: path,
                     loc: name_loc,
                     dof: SketchDof::default(),
                     shape: None,
@@ -703,7 +774,7 @@ impl<'a> Machine<'a> {
                 }
                 let open = self.open.take()?;
                 if open.broken {
-                    if !open.name.is_empty() && self.lex.get(&open.name).is_none() {
+                    if !open.name.is_empty() {
                         self.names
                             .entry(open.name)
                             .or_insert_with(|| Slot::poison(Ty::Sketch));
@@ -741,7 +812,7 @@ impl<'a> Machine<'a> {
             }
             Op::Pad => {
                 self.positive(&e.name, &args[1], loc);
-                self.feature(e, loc, FeatureKind::Pad, "Pad", &args[0])
+                self.feature(e, loc, FeatureKind::Pad, label, &args[0])
             }
             Op::Pocket => {
                 if let Some(t) = args[1].value.terminator() {
@@ -749,7 +820,7 @@ impl<'a> Machine<'a> {
                         Terminator::Through => {}
                     }
                 }
-                self.feature(e, loc, FeatureKind::Pocket, "Pocket", &args[0])
+                self.feature(e, loc, FeatureKind::Pocket, label, &args[0])
             }
             Op::PushAnchor(a) => Some(vec![Value::Anchor(a)]),
             Op::PushTerminator(t) => Some(vec![Value::Terminator(t)]),
@@ -758,13 +829,15 @@ impl<'a> Machine<'a> {
 
     /// Open a sketch that swallows what follows it, after its `sketch` was refused.
     fn open_broken(&mut self, name: String, loc: Loc) {
-        self.open = Some(Open {
-            name,
-            loc,
-            dof: SketchDof::default(),
-            shape: None,
-            broken: true,
-        });
+        if self.open.is_none() {
+            self.open = Some(Open {
+                name,
+                loc,
+                dof: SketchDof::default(),
+                shape: None,
+                broken: true,
+            });
+        }
     }
 
     /// Add a profile to the open sketch: its geometry and constraints.
@@ -805,7 +878,7 @@ impl<'a> Machine<'a> {
 
     /// A closed sketch goes on the board, predicted solved by its DoF ledger.
     fn put_sketch(&mut self, open: &Open, shape: ProfileShape, loc: Loc) -> Option<NodeId> {
-        let id = self.board.add_sketch(label(&open.name), open.dof);
+        let id = self.board.add_sketch(capitalise(&open.name), open.dof);
         let done = self
             .board
             .set_shape(id, shape)
@@ -842,6 +915,7 @@ impl<'a> Machine<'a> {
             Value::Num(_)
             | Value::Anchor(_)
             | Value::Terminator(_)
+            | Value::Plane(_)
             | Value::Solid
             | Value::Unknown
             | Value::Poison => None,
@@ -849,20 +923,23 @@ impl<'a> Machine<'a> {
     }
 
     /// Add a feature on the profile: based on the tip, built as the board predicts.
+    /// Its label is `:as <name>` or the word, scoped like any name.
     fn feature(
         &mut self,
         e: &Entry,
         loc: Loc,
         kind: FeatureKind,
-        label: &'static str,
+        label: Option<String>,
         profile: &Slot,
     ) -> Option<Vec<Value>> {
+        self.labelled = true;
         if self.mode == Mode::Infer {
             return Some(vec![Value::Unknown]);
         }
         let sketch = self.free_sketch(profile, loc)?;
         let tip = self.board.tip(end(&self.board));
-        let id = self.board.add_feature(label, kind);
+        let name = capitalise(&self.path(label.as_deref().unwrap_or(&e.name)));
+        let id = self.board.add_feature(name, kind);
         let linked = tip
             .map_or(Ok(()), |t| self.board.link(EdgeKind::BaseOf, t, id))
             .and_then(|()| self.board.link(EdgeKind::ProfileOf, sketch, id));
@@ -879,6 +956,10 @@ impl<'a> Machine<'a> {
             }
             Err(gap) => {
                 self.unpredicted += 1;
+                if let Err(err) = self.board.record_build(id, FeatureState::Unpredicted(gap)) {
+                    self.board_problem(err, loc);
+                    return None;
+                }
                 self.problem(
                     ProblemKind::Unpredicted {
                         word: e.name.clone(),
@@ -969,7 +1050,7 @@ impl<'a> Machine<'a> {
         let (Ok(inputs), Ok(outputs)) = (types(&sc.inputs), types(&sc.outputs)) else {
             self.problem(
                 ProblemKind::BadStackComment(
-                    "a definition's signature names types: length, angle, diameter, anchor, terminator, sketch, solid"
+                    "a definition's signature names types: length, angle, diameter, anchor, terminator, plane, sketch, solid"
                         .to_owned(),
                 ),
                 *sig_loc,
@@ -983,11 +1064,14 @@ impl<'a> Machine<'a> {
             self.problem(ProblemKind::ReservedName(name.clone()), *name_loc);
             return;
         }
-        if inputs.len() > MAX_INPUTS {
+        let mut kinds = inputs.clone();
+        kinds.sort_by_key(|t| t.name());
+        kinds.dedup();
+        if kinds.len() > MAX_INPUT_KINDS {
             self.problem(
                 ProblemKind::TooManyInputs {
                     word: name.clone(),
-                    count: inputs.len(),
+                    count: kinds.len(),
                 },
                 *sig_loc,
             );
@@ -1028,6 +1112,7 @@ impl<'a> Machine<'a> {
             .any(|p| p.kind.severity() == DiagnosticSeverity::Error);
         let got_in = sub.inferred.clone();
         let got_out: Vec<Ty> = sub.stack.iter().map(|s| s.ty).collect();
+        let labelled = sub.labelled;
         self.problems.append(&mut sub.problems);
         if sub_failed {
             return;
@@ -1051,6 +1136,7 @@ impl<'a> Machine<'a> {
                 name: name.clone(),
                 signature: declared,
                 body,
+                labelled,
             }),
         );
     }
@@ -1059,7 +1145,7 @@ impl<'a> Machine<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cad_board::api::{Facts, Why};
+    use cad_board::api::{Facts, Gap, Reaction, Why};
 
     fn lex() -> Lexicon {
         match Lexicon::base() {
@@ -1076,21 +1162,35 @@ mod tests {
         r.problems.iter().map(|p| p.kind.clone()).collect()
     }
 
+    fn has(src: &str, kind: ProblemKind) -> bool {
+        kinds(&run(src)).contains(&kind)
+    }
+
     fn at(r: &Report) -> Vec<(u32, u32)> {
         r.problems.iter().map(|p| (p.loc.line, p.loc.col)).collect()
     }
 
+    fn named(word: &str, key: &str, why: NamedWhy) -> ProblemKind {
+        ProblemKind::NamedValue {
+            word: word.into(),
+            key: key.into(),
+            why,
+        }
+    }
+
     const OUTLINE: &str = "xy :at 0 mm sketch outline 40 mm 20 mm origin rect end-sketch\n";
     const BORE: &str = "xy :at 10 mm sketch bore 12 mm 10 mm Ø10 mm circle end-sketch\n";
+    const CUT: &str = "xy :at 10 mm sketch cut 10 mm 5 mm origin rect end-sketch\n";
 
     #[test]
     fn the_plate_checks_clean() {
         let r = run(&format!(
-            "{OUTLINE}outline 10 mm pad\n{BORE}bore through pocket\n"
+            "{OUTLINE}outline 10 mm pad\n{BORE}bore through pocket :as hole\n"
         ));
         assert!(r.is_clean(), "{:?}", r.problems);
         assert_eq!(r.stack, vec![Ty::Solid, Ty::Solid]);
         assert_eq!(r.unpredicted, 0);
+        assert_eq!(r.board.names(), vec!["Outline", "Pad", "Bore", "Hole"]);
     }
 
     /// Red: bare numbers fail with their own spans, and do not cascade.
@@ -1142,11 +1242,13 @@ mod tests {
 
     #[test]
     fn pad_with_no_sketch_is_illegal_for_want_of_a_profile() {
-        let r = run("outline 10 mm pad\n");
-        assert!(kinds(&r).contains(&ProblemKind::Illegal {
-            word: "pad".into(),
-            why: Why::NoFreeProfile
-        }));
+        assert!(has(
+            "outline 10 mm pad\n",
+            ProblemKind::Illegal {
+                word: "pad".into(),
+                why: Why::NoFreeProfile
+            }
+        ));
     }
 
     #[test]
@@ -1164,23 +1266,251 @@ mod tests {
         assert_eq!(span, Some(("t.cad", 1, 22)));
     }
 
-    // ---- definitions -------------------------------------------------------
+    // ---- ruling 4: the plane is a value -----------------------------------------
 
-    const BLANK: &str = ": blank ( -- sketch )\n  \\ the 40 x 20 blank outline\n  \\ example: blank\n  xy :at 0 mm sketch b 40 mm 20 mm origin rect end-sketch b ;\n";
+    #[test]
+    fn xy_pushes_a_plane_and_sketch_takes_it() {
+        assert_eq!(run("xy\n").stack, vec![Ty::Plane]);
+        let r = run("xy :at 0 mm sketch s 40 mm 20 mm origin rect end-sketch\n");
+        assert!(r.is_clean(), "{:?}", r.problems);
+        assert!(r.stack.is_empty());
+    }
+
+    /// There is no pending plane: a sketch with no plane on the stack underflows.
+    #[test]
+    fn a_sketch_with_no_plane_underflows_and_does_not_cascade() {
+        let r = run("sketch :at 0 mm s 40 mm 20 mm origin rect end-sketch\n");
+        assert_eq!(
+            kinds(&r),
+            vec![ProblemKind::StackUnderflow {
+                word: "sketch".into(),
+                wants: 1,
+                has: 0
+            }]
+        );
+    }
+
+    #[test]
+    fn a_sketch_wants_a_plane_not_a_length() {
+        let src = "10 mm sketch s\n";
+        assert!(has(
+            src,
+            ProblemKind::TypeMismatch {
+                word: "sketch".into(),
+                expected: Ty::Plane,
+                found: Ty::Length
+            }
+        ));
+    }
+
+    /// Hidden context was the failure: a plane left on the stack is just a value.
+    #[test]
+    fn a_plane_can_wait_on_the_stack_and_be_used_later() {
+        let r = run("xy xy :at 0 mm sketch s 40 mm 20 mm origin rect end-sketch\n");
+        // the second plane is used by `sketch`; the first waits below it, as a value
+        assert!(r.is_clean(), "{:?}", r.problems);
+        assert_eq!(r.stack, vec![Ty::Plane]);
+    }
+
+    #[test]
+    fn the_old_comment_form_is_refused_for_sketch() {
+        let r = run("xy :at 0 mm sketch s ( -- sketch )\n40 mm 20 mm origin rect end-sketch\n");
+        assert_eq!(
+            kinds(&r),
+            vec![ProblemKind::CommentMismatch {
+                word: "sketch".into(),
+                declared: "( -- sketch )".into(),
+                actual: "( plane -- sketch )".into()
+            }]
+        );
+        let ok =
+            run("xy :at 0 mm sketch s ( plane -- sketch )\n40 mm 20 mm origin rect end-sketch\n");
+        assert!(ok.is_clean(), "{:?}", ok.problems);
+    }
+
+    // ---- named values ------------------------------------------------------------
+
+    /// A named value goes to the word before it if that word takes it,
+    /// otherwise to the word after (`xy :at 0 mm sketch outline`).
+    #[test]
+    fn a_named_value_goes_forward_to_the_word_that_takes_it() {
+        let r = run("xy :at 0 mm sketch s 40 mm 20 mm origin rect end-sketch\n");
+        assert!(r.is_clean(), "{:?}", r.problems);
+        let backward = run("xy sketch :at 0 mm s 40 mm 20 mm origin rect end-sketch\n");
+        assert!(backward.is_clean(), "{:?}", backward.problems);
+    }
+
+    #[test]
+    fn named_values_are_checked() {
+        assert!(has(
+            "xy sketch s\n",
+            named("sketch", "at", NamedWhy::Missing)
+        ));
+        assert!(has(
+            "xy :at 0 deg sketch s\n",
+            named(
+                "sketch",
+                "at",
+                NamedWhy::Wrong {
+                    expected: Ty::Length,
+                    found: Ty::Angle
+                }
+            )
+        ));
+        assert_eq!(
+            kinds(&run("origin :at 1 mm\n")),
+            vec![named("origin", "at", NamedWhy::Unknown)]
+        );
+        assert!(has(
+            "origin :at 1 mm rect\n",
+            named("rect", "at", NamedWhy::Unknown)
+        ));
+        assert!(has(
+            "xy :at 0 mm :at 1 mm sketch s\n",
+            named("sketch", "at", NamedWhy::Duplicate)
+        ));
+        assert!(has(
+            "xy :at sketch s\n",
+            named("xy", "at", NamedWhy::NoValue)
+        ));
+        assert!(has(":at 1 mm\n", named("", "at", NamedWhy::NoWord)));
+    }
+
+    // ---- ruling 3: features take `:as <name>` -----------------------------------------
+
+    #[test]
+    fn a_feature_is_labelled_by_its_word_unless_told_otherwise() {
+        let r = run(&format!(
+            "{OUTLINE}outline 10 mm pad\n{BORE}bore through pocket\n"
+        ));
+        assert!(r.is_clean(), "{:?}", r.problems);
+        assert_eq!(r.board.names(), vec!["Outline", "Pad", "Bore", "Pocket"]);
+        let named = run(&format!(
+            "{OUTLINE}outline 10 mm pad :as base\n{BORE}bore through pocket :as hole\n"
+        ));
+        assert!(named.is_clean(), "{:?}", named.problems);
+        assert_eq!(named.board.names(), vec!["Outline", "Base", "Bore", "Hole"]);
+    }
+
+    #[test]
+    fn only_features_and_labelled_definitions_take_as() {
+        assert!(has("rect :as x\n", named("rect", "as", NamedWhy::Unknown)));
+        assert!(has(
+            "origin :as x\n",
+            named("origin", "as", NamedWhy::Unknown)
+        ));
+        assert!(has(
+            &format!("{OUTLINE}outline 10 mm pad :as 5 mm\n"),
+            named("pad", "as", NamedWhy::NoValue)
+        ));
+        assert!(has(
+            &format!("{OUTLINE}outline 10 mm pad :as a :as b\n"),
+            named("pad", "as", NamedWhy::Duplicate)
+        ));
+    }
+
+    #[test]
+    fn a_stack_comment_may_follow_an_as() {
+        let r = run(&format!(
+            "{OUTLINE}outline 10 mm pad :as base ( sketch length -- solid )\n"
+        ));
+        assert!(r.is_clean(), "{:?}", r.problems);
+    }
+
+    // ---- ruling 6: names inside definitions are scoped ----------------------------------
+
+    const BLANK: &str = ": blank ( -- sketch )\n  \\ the 40 x 20 blank outline\n  \\ example: blank :as base\n  xy :at 0 mm sketch b 40 mm 20 mm origin rect end-sketch b ;\n";
+    const SLAB: &str = ": slab ( -- solid )\n  \\ a 40 x 20 slab, 10 thick\n  \\ example: slab :as base\n  blank :as b 10 mm pad ;\n";
 
     #[test]
     fn a_definition_checks_and_is_usable() {
-        let r = run(&format!("{BLANK}blank 10 mm pad\n"));
+        let r = run(&format!("{BLANK}blank :as base 10 mm pad\n"));
         assert!(r.is_clean(), "{:?}", r.problems);
         assert_eq!(r.stack, vec![Ty::Solid]);
-        assert_eq!(r.board.names(), vec!["B", "Pad"]);
+        assert_eq!(r.board.names(), vec!["Base.b", "Pad"]);
     }
+
+    /// Red: a definition that makes sketches or features needs `:as` at the call.
+    #[test]
+    fn calling_a_naming_definition_without_as_is_an_error_with_a_span() {
+        let r = run(&format!("{BLANK}blank 10 mm pad\n"));
+        assert_eq!(
+            kinds(&r),
+            vec![ProblemKind::NameRequired {
+                word: "blank".into()
+            }]
+        );
+        assert_eq!(at(&r), vec![(5, 1)]);
+        assert_eq!(r.board.names(), vec!["_.b", "Pad"]);
+    }
+
+    /// A definition that makes a sketch and pads it, called twice under two
+    /// names: what it makes is `<name>.<inner>`, and the names do not collide.
+    #[test]
+    fn a_definition_called_twice_under_two_names_makes_two_scoped_trees() {
+        let r = run(&format!("{BLANK}{SLAB}slab :as left\nslab :as right\n"));
+        assert_eq!(
+            r.board.names(),
+            vec!["Left.b.b", "Left.pad", "Right.b.b", "Right.pad"]
+        );
+        assert_eq!(r.stack, vec![Ty::Solid, Ty::Solid]);
+        // the second pad lands on the first solid, which the counts cannot predict
+        assert!(matches!(
+            kinds(&r).as_slice(),
+            [ProblemKind::Unpredicted { word, .. }] if word == "pad"
+        ));
+        assert_eq!(r.unpredicted, 1);
+    }
+
+    #[test]
+    fn one_call_of_a_nested_definition_is_clean() {
+        let r = run(&format!("{BLANK}{SLAB}slab :as left\n"));
+        assert!(r.is_clean(), "{:?}", r.problems);
+        assert_eq!(r.board.names(), vec!["Left.b.b", "Left.pad"]);
+    }
+
+    #[test]
+    fn a_definition_calling_a_naming_definition_must_say_as_too() {
+        let r = run(&format!(
+            "{BLANK}: bad ( -- solid )\n  \\ forgets the name\n  \\ example: bad\n  blank 10 mm pad ;\n"
+        ));
+        assert!(kinds(&r).contains(&ProblemKind::NameRequired {
+            word: "blank".into()
+        }));
+    }
+
+    #[test]
+    fn the_same_as_twice_collides_on_the_inner_name() {
+        let r = run(&format!("{BLANK}blank :as a\nblank :as a\n"));
+        assert_eq!(kinds(&r), vec![ProblemKind::NameTaken("a.b".into())]);
+    }
+
+    #[test]
+    fn a_scoped_name_is_reachable_by_its_path() {
+        let r = run(&format!("{BLANK}blank :as a\na.b 10 mm pad\n"));
+        // `blank` leaves a sketch; `a.b` is another reference to it
+        assert!(r.is_clean(), "{:?}", r.problems);
+        assert_eq!(r.board.names(), vec!["A.b", "Pad"]);
+    }
+
+    #[test]
+    fn a_definition_that_makes_nothing_takes_no_as() {
+        let src = ": anchors ( -- anchor )\n  \\ the origin\n  \\ example: anchors\n  origin ;\nanchors :as x\n";
+        assert!(has(src, named("anchors", "as", NamedWhy::Unknown)));
+        let plain = run(
+            ": anchors ( -- anchor )\n  \\ the origin\n  \\ example: anchors\n  origin ;\nanchors\n",
+        );
+        assert!(plain.is_clean(), "{:?}", plain.problems);
+        assert_eq!(plain.stack, vec![Ty::Anchor]);
+    }
+
+    // ---- definitions ----------------------------------------------------------------
 
     /// Red (rule 11): a definition with no example is refused, and not defined.
     #[test]
     fn a_definition_without_an_example_is_refused() {
         let r = run(
-            ": blank ( -- sketch )\n  \\ the blank\n  xy :at 0 mm sketch b 40 mm 20 mm origin rect end-sketch b ;\nblank\n",
+            ": blank ( -- sketch )\n  \\ the blank\n  xy :at 0 mm sketch b 40 mm 20 mm origin rect end-sketch b ;\nblank :as x\n",
         );
         assert_eq!(
             kinds(&r),
@@ -1227,7 +1557,7 @@ mod tests {
     #[test]
     fn a_signature_that_disagrees_with_its_body_is_refused() {
         let r = run(
-            ": blank ( -- solid )\n  \\ the blank\n  \\ example: blank\n  xy :at 0 mm sketch b 40 mm 20 mm origin rect end-sketch b ;\nblank\n",
+            ": blank ( -- solid )\n  \\ the blank\n  \\ example: blank :as x\n  xy :at 0 mm sketch b 40 mm 20 mm origin rect end-sketch b ;\nblank :as x\n",
         );
         assert_eq!(
             kinds(&r),
@@ -1246,7 +1576,7 @@ mod tests {
     #[test]
     fn inputs_are_inferred_from_the_body() {
         let ok = run(
-            ": thick ( sketch length -- solid )\n  \\ pad it\n  \\ example: outline 5 mm thick\n  pad ;\n",
+            ": thick ( sketch length -- solid )\n  \\ pad it\n  \\ example: outline 5 mm thick :as slab\n  pad ;\n",
         );
         assert!(ok.is_clean(), "{:?}", ok.problems);
         let wrong =
@@ -1257,11 +1587,11 @@ mod tests {
         ));
     }
 
-    /// Rule 11: more than two inputs take named values, so a definition may not have them.
+    /// Rule 11 as amended: more than two *kinds* of input take named values.
     #[test]
-    fn a_definition_with_three_inputs_is_refused() {
+    fn a_definition_with_three_kinds_of_input_is_refused() {
         let r = run(
-            ": three ( length length length -- )\n  \\ eats three lengths\n  \\ example: 1 mm 2 mm 3 mm three\n  rect ;\n",
+            ": three ( length angle sketch -- )\n  \\ eats three kinds\n  \\ example: three\n  rect ;\n",
         );
         assert_eq!(
             kinds(&r),
@@ -1272,6 +1602,28 @@ mod tests {
         );
     }
 
+    /// Like-unit groups stay positional: three lengths are one kind.
+    #[test]
+    fn a_like_unit_group_is_not_too_many_inputs() {
+        let r = run(
+            ": lens ( length length length -- )\n  \\ eats three lengths\n  \\ example: lens\n  origin ;\n",
+        );
+        assert!(
+            !kinds(&r)
+                .iter()
+                .any(|k| matches!(k, ProblemKind::TooManyInputs { .. }))
+        );
+        // two kinds, however many of each, are fine too
+        let two = run(
+            ": mix ( length length anchor -- )\n  \\ w h anchor\n  \\ example: mix\n  origin ;\n",
+        );
+        assert!(
+            !kinds(&two)
+                .iter()
+                .any(|k| matches!(k, ProblemKind::TooManyInputs { .. }))
+        );
+    }
+
     #[test]
     fn a_definition_names_types_not_labels() {
         let r = run(": w ( -- thing )\n  \\ a word\n  \\ example: w\n  origin ;\n");
@@ -1279,6 +1631,9 @@ mod tests {
             kinds(&r).as_slice(),
             [ProblemKind::BadStackComment(_)]
         ));
+        let plane = run(": p ( -- plane )\n  \\ the plane\n  \\ example: p\n  xy ;\np\n");
+        assert!(plane.is_clean(), "{:?}", plane.problems);
+        assert_eq!(plane.stack, vec![Ty::Plane]);
     }
 
     /// Rule 11: a word of more than about seven words is factored; a warning, and still defined.
@@ -1302,9 +1657,7 @@ mod tests {
     #[test]
     fn definitions_cannot_nest_or_dangle() {
         let nested = run(": a ( -- anchor )\n  \\ g\n  \\ example: a\n  : b origin ; ;\n");
-        assert!(
-            kinds(&nested).contains(&ProblemKind::NestedDefinition) || !nested.problems.is_empty()
-        );
+        assert!(!nested.problems.is_empty());
         assert_eq!(kinds(&run(";\n")), vec![ProblemKind::StrayDefinitionEnd]);
         assert_eq!(
             kinds(&run(": a ( -- anchor )\n origin\n")),
@@ -1318,7 +1671,7 @@ mod tests {
         assert_eq!(kinds(&r), vec![ProblemKind::ReservedName("pad".into())]);
     }
 
-    // ---- stack comments -------------------------------------------------------
+    // ---- stack comments ---------------------------------------------------------------
 
     #[test]
     fn a_misdescribed_stack_comment_is_refused() {
@@ -1339,16 +1692,18 @@ mod tests {
         assert_eq!(kinds(&r), vec![ProblemKind::OrphanComment]);
     }
 
-    // ---- types, names, contexts ----------------------------------------------
+    // ---- types, names, contexts ----------------------------------------------------------
 
     #[test]
     fn a_wrong_type_is_reported() {
-        let r = run("10 mm 10 mm pad\n");
-        assert!(kinds(&r).contains(&ProblemKind::TypeMismatch {
-            word: "pad".into(),
-            expected: Ty::Sketch,
-            found: Ty::Length
-        }));
+        assert!(has(
+            "10 mm 10 mm pad\n",
+            ProblemKind::TypeMismatch {
+                word: "pad".into(),
+                expected: Ty::Sketch,
+                found: Ty::Length
+            }
+        ));
     }
 
     #[test]
@@ -1366,9 +1721,8 @@ mod tests {
 
     #[test]
     fn geometry_needs_an_open_sketch() {
-        let r = run("40 mm 20 mm origin rect\n");
         assert_eq!(
-            kinds(&r),
+            kinds(&run("40 mm 20 mm origin rect\n")),
             vec![ProblemKind::NoOpenSketch {
                 word: "rect".into()
             }]
@@ -1376,37 +1730,29 @@ mod tests {
     }
 
     #[test]
-    fn a_sketch_needs_a_plane_and_a_name() {
+    fn a_sketch_needs_a_name() {
         assert_eq!(
-            kinds(&run("sketch s 40 mm 20 mm origin rect end-sketch\n")),
-            vec![ProblemKind::NoFrame]
-        );
-        assert!(
-            kinds(&run("xy :at 0 mm sketch\n")).contains(&ProblemKind::NameMissing {
+            kinds(&run("xy :at 0 mm sketch\n")),
+            vec![ProblemKind::NameMissing {
                 word: "sketch".into()
-            })
+            }]
         );
-        assert!(
-            kinds(&run("xy :at 0 mm sketch pad end-sketch\n"))
-                .contains(&ProblemKind::ReservedName("pad".into()))
+        assert_eq!(
+            kinds(&run("xy :at 0 mm sketch pad end-sketch\n")),
+            vec![ProblemKind::ReservedName("pad".into())]
         );
     }
 
     #[test]
-    fn open_and_unused_things_are_reported() {
+    fn open_sketches_are_reported() {
         assert_eq!(
             kinds(&run("xy :at 0 mm sketch s 40 mm 20 mm origin rect\n")),
             vec![ProblemKind::UnclosedSketch("s".into())]
         );
-        assert_eq!(kinds(&run("xy :at 0 mm\n")), vec![ProblemKind::UnusedFrame]);
-        assert_eq!(
-            kinds(&run("xy :at 0 mm xy :at 1 mm\n")),
-            vec![ProblemKind::UnusedFrame, ProblemKind::FramePending]
-        );
-        assert!(
-            kinds(&run("xy :at 0 mm sketch s xy :at 0 mm sketch t\n"))
-                .contains(&ProblemKind::SketchOpen("s".into()))
-        );
+        assert!(has(
+            "xy :at 0 mm sketch s xy :at 0 mm sketch t\n",
+            ProblemKind::SketchOpen("s".into())
+        ));
     }
 
     #[test]
@@ -1441,43 +1787,55 @@ mod tests {
     }
 
     #[test]
-    fn named_values_are_checked() {
-        let named = |word: &str, key: &str, why| ProblemKind::NamedValue {
-            word: word.into(),
-            key: key.into(),
-            why,
-        };
-        assert!(kinds(&run("xy sketch s\n")).contains(&named("xy", "at", NamedWhy::Missing)));
-        assert!(kinds(&run("xy :at 0 deg\n")).contains(&named(
-            "xy",
-            "at",
-            NamedWhy::Wrong {
-                expected: Ty::Length,
-                found: Ty::Angle
-            }
-        )));
-        assert!(kinds(&run("origin :at 1 mm\n")).contains(&named(
-            "origin",
-            "at",
-            NamedWhy::Unknown
-        )));
-        assert!(kinds(&run("xy :at 0 mm :at 1 mm\n")).contains(&named(
-            "xy",
-            "at",
-            NamedWhy::Duplicate
-        )));
-        assert!(kinds(&run("xy :at\n")).contains(&named("xy", "at", NamedWhy::NoValue)));
-        assert!(kinds(&run(":at 1 mm\n")).contains(&named("", "at", NamedWhy::NoWord)));
-    }
-
-    #[test]
     fn an_unknown_word_is_reported_at_its_span() {
         let r = run("origin chamfer\n");
         assert_eq!(kinds(&r), vec![ProblemKind::UnknownWord("chamfer".into())]);
         assert_eq!(at(&r), vec![(1, 8)]);
     }
 
-    // ---- the board decides ---------------------------------------------------
+    // ---- ruling 9: units, spaced or attached ----------------------------------------------
+
+    #[test]
+    fn attached_and_spaced_units_check_identically() {
+        let spaced = run(&format!(
+            "{OUTLINE}outline 10 mm pad\n{BORE}bore through pocket :as hole\n"
+        ));
+        let attached = run(
+            "xy :at 0mm sketch outline 40mm 20mm origin rect end-sketch\noutline 10mm pad\nxy :at 10mm sketch bore 12mm 10mm Ø10mm circle end-sketch\nbore through pocket :as hole\n",
+        );
+        assert!(attached.is_clean(), "{:?}", attached.problems);
+        assert_eq!(
+            format!("{:?}", spaced.board),
+            format!("{:?}", attached.board)
+        );
+        assert_eq!(spaced.stack, attached.stack);
+    }
+
+    #[test]
+    fn a_diameter_is_typed_the_same_attached() {
+        let r = run("xy :at 0 mm sketch s 1 mm 2 mm Ø3mm circle end-sketch\n");
+        assert!(r.is_clean(), "{:?}", r.problems);
+    }
+
+    /// Red: bare numbers remain errors beside the attached form.
+    #[test]
+    fn a_bare_number_is_still_an_error() {
+        let r = run("xy :at 0mm sketch s 40mm 20 origin rect end-sketch\n");
+        assert_eq!(kinds(&r), vec![ProblemKind::BareNumber]);
+    }
+
+    /// Red: `10 in` is not a unit, spaced or attached.
+    #[test]
+    fn an_unknown_unit_is_an_error() {
+        assert!(has("10 in\n", ProblemKind::BareNumber));
+        assert!(has("10 in\n", ProblemKind::UnknownWord("in".into())));
+        assert!(matches!(
+            kinds(&run("10in\n")).as_slice(),
+            [ProblemKind::BadUnit(_)]
+        ));
+    }
+
+    // ---- the board decides ----------------------------------------------------------------
 
     /// A sketch already consumed by a pad is not free, though the board
     /// finds another to make `pad` legal.
@@ -1514,6 +1872,35 @@ mod tests {
         assert!(!r.has_errors());
     }
 
+    /// Ruling 8: a word that needs the solid of an unpredicted base is refused
+    /// with the gap, never with `NoSolid`.
+    #[test]
+    fn a_pocket_after_an_unpredicted_pad_is_refused_with_the_gap() {
+        let gap = Gap::NeedsRehearsal(Reaction::BooleanWithBase);
+        let r = run(&format!(
+            "{OUTLINE}{BORE}{CUT}outline 10 mm pad\nbore 5 mm pad\ncut through pocket\n"
+        ));
+        assert_eq!(
+            kinds(&r),
+            vec![
+                ProblemKind::Unpredicted {
+                    word: "pad".into(),
+                    gap
+                },
+                ProblemKind::Illegal {
+                    word: "pocket".into(),
+                    why: Why::Unpredicted(gap)
+                },
+            ]
+        );
+        assert_eq!(at(&r), vec![(5, 11), (6, 13)]);
+        assert!(!kinds(&r).contains(&ProblemKind::Illegal {
+            word: "pocket".into(),
+            why: Why::NoSolid
+        }));
+        assert_eq!(r.unpredicted, 1);
+    }
+
     #[test]
     fn the_board_is_built_in_history_order() {
         let r = run(&format!(
@@ -1525,7 +1912,7 @@ mod tests {
     #[test]
     fn a_polygon_through_pocket_is_predicted() {
         let r = run(&format!(
-            "{OUTLINE}outline 10 mm pad\nxy :at 10 mm sketch cut 10 mm 5 mm origin rect end-sketch\ncut through pocket\n"
+            "{OUTLINE}outline 10 mm pad\n{CUT}cut through pocket\n"
         ));
         assert!(r.is_clean(), "{:?}", r.problems);
         assert_eq!(r.unpredicted, 0);
@@ -1534,14 +1921,17 @@ mod tests {
     #[test]
     fn facts_are_the_boards_prediction() {
         let r = run(&format!(
-            "{OUTLINE}outline 10 mm pad\n{BORE}bore through pocket\n"
+            "{OUTLINE}outline 10 mm pad\n{BORE}bore through pocket :as hole\n"
         ));
         let facts = |name: &str| {
             let id = r.board.find(name)?;
             let at = r.board.cursor_after(name)?;
             match r.board.feature_state(id, at)? {
                 FeatureState::Built(f) => Some(*f),
-                FeatureState::Declared | FeatureState::Failed(_) | FeatureState::Suppressed => None,
+                FeatureState::Declared
+                | FeatureState::Unpredicted(_)
+                | FeatureState::Failed(_)
+                | FeatureState::Suppressed => None,
             }
         };
         let want = |e| {
@@ -1551,6 +1941,6 @@ mod tests {
             })
         };
         assert_eq!(facts("Pad"), want(cad_board::api::PAD_EULER));
-        assert_eq!(facts("Pocket"), want(cad_board::api::HOLE_EULER));
+        assert_eq!(facts("Hole"), want(cad_board::api::HOLE_EULER));
     }
 }

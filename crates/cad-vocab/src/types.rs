@@ -42,17 +42,20 @@ pub enum Ty {
     Diameter,
     Anchor,
     Terminator,
+    /// A plane to sketch on, as `xy` pushes it.
+    Plane,
     Sketch,
     Solid,
 }
 
 impl Ty {
-    pub const ALL: [Ty; 7] = [
+    pub const ALL: [Ty; 8] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
         Ty::Anchor,
         Ty::Terminator,
+        Ty::Plane,
         Ty::Sketch,
         Ty::Solid,
     ];
@@ -64,6 +67,7 @@ impl Ty {
             Ty::Diameter => "diameter",
             Ty::Anchor => "anchor",
             Ty::Terminator => "terminator",
+            Ty::Plane => "plane",
             Ty::Sketch => "sketch",
             Ty::Solid => "solid",
         }

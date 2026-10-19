@@ -1,9 +1,9 @@
 \ Plate 40 x 20 x 10 with one Ø10 through hole.
-xy :at 0 mm sketch outline            ( -- sketch )
+xy :at 0 mm sketch outline            ( plane -- sketch )
   40 mm 20 mm origin rect             ( w h anchor -- )
 end-sketch
 outline 10 mm pad                     ( sketch length -- solid )
-xy :at 10 mm sketch bore
+xy :at 10 mm sketch bore              ( plane -- sketch )
   12 mm 10 mm Ø10 mm circle           ( x y d -- )
 end-sketch
-bore through pocket                   ( sketch terminator -- solid )
+bore through pocket :as hole          ( sketch terminator -- solid )

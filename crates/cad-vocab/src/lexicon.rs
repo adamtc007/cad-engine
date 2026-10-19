@@ -22,8 +22,8 @@ const WORD_KIND: &str = "word";
 /// What a base word does to the checker's context and the board.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Op {
-    /// Choose a plane; the next `sketch` uses it.
-    Frame(Plane),
+    /// Push a plane for `sketch` to draw on.
+    PushPlane(Plane),
     OpenSketch,
     CloseSketch,
     Rect,
@@ -37,7 +37,7 @@ pub enum Op {
 impl Op {
     fn parse(name: &str) -> Option<Op> {
         match name {
-            "frame-xy" => Some(Op::Frame(Plane::Xy)),
+            "plane-xy" => Some(Op::PushPlane(Plane::Xy)),
             "open-sketch" => Some(Op::OpenSketch),
             "close-sketch" => Some(Op::CloseSketch),
             "rect" => Some(Op::Rect),
@@ -73,6 +73,8 @@ pub struct Entry {
     pub op: Op,
     /// The word takes the next token as a name (`sketch outline`).
     pub takes_name: bool,
+    /// The word takes an optional `:as <name>` to label what it makes.
+    pub labels: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -222,6 +224,7 @@ fn entry(atom: &RawAtom) -> Result<Entry, LexiconError> {
         None => None,
     };
     let takes_name = matches!(slot(atom, "names"), Some(RawValue::BoolLit(true)));
+    let labels = matches!(slot(atom, "labels"), Some(RawValue::BoolLit(true)));
     Ok(Entry {
         name,
         signature,
@@ -230,6 +233,7 @@ fn entry(atom: &RawAtom) -> Result<Entry, LexiconError> {
         binds,
         op,
         takes_name,
+        labels,
     })
 }
 
@@ -361,7 +365,8 @@ mod tests {
     fn signatures_are_the_ones_the_plate_is_written_in() {
         let l = base();
         let sig = |w: &str| l.get(w).map(|e| e.signature.render());
-        assert_eq!(sig("sketch").as_deref(), Some("( -- sketch )"));
+        assert_eq!(sig("xy").as_deref(), Some("( -- plane )"));
+        assert_eq!(sig("sketch").as_deref(), Some("( plane -- sketch )"));
         assert_eq!(sig("rect").as_deref(), Some("( w h anchor -- )"));
         assert_eq!(sig("circle").as_deref(), Some("( x y d -- )"));
         assert_eq!(sig("pad").as_deref(), Some("( sketch length -- solid )"));
@@ -373,12 +378,43 @@ mod tests {
         assert_eq!(sig("origin").as_deref(), Some("( -- anchor )"));
         assert_eq!(sig("end-sketch").as_deref(), Some("( sketch -- )"));
         assert_eq!(
-            l.get("xy").map(|e| e.signature.named.clone()),
+            l.get("sketch").map(|e| e.signature.named.clone()),
             Some(vec![Param {
                 label: "at".into(),
                 ty: Ty::Length
             }])
         );
+        assert_eq!(l.get("xy").map(|e| e.signature.named.len()), Some(0));
+    }
+
+    /// Ruling 4: no hidden context. No word is a context word: every base
+    /// word that makes something puts it on the stack.
+    #[test]
+    fn xy_pushes_a_plane_and_no_word_is_a_context_word() {
+        let l = base();
+        assert_eq!(
+            l.get("xy").map(|e| e.signature.output_types()),
+            Some(vec![Ty::Plane])
+        );
+        assert_eq!(
+            l.get("sketch").map(|e| e.signature.input_types()),
+            Some(vec![Ty::Plane])
+        );
+        assert_eq!(l.get("xy").map(|e| e.op), Some(Op::PushPlane(Plane::Xy)));
+    }
+
+    /// Ruling 3: features take an optional `:as <name>`; the other words do not.
+    #[test]
+    fn only_features_take_a_label() {
+        let l = base();
+        let mut labelled: Vec<&str> = l
+            .entries()
+            .iter()
+            .filter(|e| e.labels)
+            .map(|e| e.name.as_str())
+            .collect();
+        labelled.sort_unstable();
+        assert_eq!(labelled, vec!["pad", "pocket"]);
     }
 
     #[test]
@@ -393,20 +429,26 @@ mod tests {
         }
     }
 
-    /// Rule 11 as the lexicon can state it today: the words with more than
-    /// two inputs. `rect` and `circle` are written so in the plate example;
-    /// pinned so a third cannot appear unseen (open question in the receipt).
+    /// Rule 11 as amended (2026-10-19): like-unit groups (w h; x y) may stay
+    /// positional; more than two *heterogeneous* inputs take named values.
+    /// `rect` and `circle` have three positional inputs, two kinds each.
     #[test]
-    fn words_with_more_than_two_inputs_are_pinned() {
+    fn no_base_word_has_more_than_two_kinds_of_input() {
         let l = base();
-        let mut many: Vec<&str> = l
+        for e in l.entries() {
+            let mut kinds = e.signature.input_types();
+            kinds.sort_by_key(|t| t.name());
+            kinds.dedup();
+            assert!(kinds.len() <= 2, "{} takes {:?}", e.name, kinds);
+        }
+        let mut three: Vec<&str> = l
             .entries()
             .iter()
             .filter(|e| e.signature.inputs.len() > 2)
             .map(|e| e.name.as_str())
             .collect();
-        many.sort_unstable();
-        assert_eq!(many, vec!["circle", "rect"]);
+        three.sort_unstable();
+        assert_eq!(three, vec!["circle", "rect"]);
     }
 
     #[test]

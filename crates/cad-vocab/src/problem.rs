@@ -79,6 +79,10 @@ pub enum ProblemKind {
         declared: String,
         inferred: String,
     },
+    /// A definition that makes sketches or features must be called with `:as <name>`.
+    NameRequired {
+        word: String,
+    },
     TooManyInputs {
         word: String,
         count: usize,
@@ -97,9 +101,6 @@ pub enum ProblemKind {
     NameTaken(String),
     ReservedName(String),
     // sketch context
-    NoFrame,
-    FramePending,
-    UnusedFrame,
     SketchOpen(String),
     NoOpenSketch {
         word: String,
@@ -152,9 +153,6 @@ impl ProblemKind {
             ProblemKind::NameMissing { .. } => "C0018",
             ProblemKind::NameTaken(_) => "C0019",
             ProblemKind::ReservedName(_) => "C0020",
-            ProblemKind::NoFrame => "C0021",
-            ProblemKind::FramePending => "C0022",
-            ProblemKind::UnusedFrame => "C0023",
             ProblemKind::SketchOpen(_) => "C0024",
             ProblemKind::NoOpenSketch { .. } => "C0025",
             ProblemKind::UnclosedSketch(_) => "C0026",
@@ -167,6 +165,7 @@ impl ProblemKind {
             ProblemKind::Unsupported(_) => "C0033",
             ProblemKind::Unpredicted { .. } => "C0034",
             ProblemKind::Board(_) => "C0035",
+            ProblemKind::NameRequired { .. } => "C0036",
         }
     }
 
@@ -196,9 +195,6 @@ impl ProblemKind {
             | ProblemKind::NameMissing { .. }
             | ProblemKind::NameTaken(_)
             | ProblemKind::ReservedName(_)
-            | ProblemKind::NoFrame
-            | ProblemKind::FramePending
-            | ProblemKind::UnusedFrame
             | ProblemKind::SketchOpen(_)
             | ProblemKind::NoOpenSketch { .. }
             | ProblemKind::UnclosedSketch(_)
@@ -209,6 +205,7 @@ impl ProblemKind {
             | ProblemKind::SketchStillOpen
             | ProblemKind::SketchNotFree { .. }
             | ProblemKind::Unsupported(_)
+            | ProblemKind::NameRequired { .. }
             | ProblemKind::Board(_) => DiagnosticSeverity::Error,
         }
     }
@@ -272,9 +269,12 @@ impl ProblemKind {
                 declared,
                 inferred,
             } => format!("`{word}` declares {declared} but its body is {inferred}"),
-            ProblemKind::TooManyInputs { word, count } => {
-                format!("`{word}` takes {count} inputs; more than two take named values")
-            }
+            ProblemKind::TooManyInputs { word, count } => format!(
+                "`{word}` takes {count} different kinds of input; more than two take named values"
+            ),
+            ProblemKind::NameRequired { word } => format!(
+                "`{word}` makes sketches or features and must be called with a name: `{word} :as <name>`"
+            ),
             ProblemKind::LongDefinition { word, words } => {
                 format!("`{word}` is {words} words long; factor it (about seven at most)")
             }
@@ -284,13 +284,6 @@ impl ProblemKind {
             ProblemKind::NameMissing { word } => format!("`{word}` must be followed by a name"),
             ProblemKind::NameTaken(n) => format!("the name `{n}` is already in use"),
             ProblemKind::ReservedName(n) => format!("`{n}` is a word and cannot be a name"),
-            ProblemKind::NoFrame => {
-                "no plane chosen: write `xy :at 0 mm` before `sketch`".to_owned()
-            }
-            ProblemKind::FramePending => {
-                "a plane is already chosen and has not been used".to_owned()
-            }
-            ProblemKind::UnusedFrame => "a plane was chosen and no sketch used it".to_owned(),
             ProblemKind::SketchOpen(n) => format!("sketch `{n}` is still open"),
             ProblemKind::NoOpenSketch { word } => {
                 format!("`{word}` needs an open sketch (`sketch name` ... `end-sketch`)")
@@ -324,6 +317,9 @@ fn why_text(why: Why) -> &'static str {
     match why {
         Why::NoFreeProfile => "no fully constrained sketch is waiting to be used",
         Why::NoSolid => "there is no single built solid yet",
+        Why::Unpredicted(_) => {
+            "the base feature's result cannot be predicted, so there is no solid until the kernel is asked"
+        }
         Why::NoEdgeReference => "no edge reference resolves",
     }
 }

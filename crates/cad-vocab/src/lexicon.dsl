@@ -4,23 +4,24 @@
 ; each parameter written `(label type)`), a one-line :gloss and one :example; the
 ; lexicon refuses a word without them (AGENTS rule 11). :named lists named values,
 ; :names marks a word that takes the next token as a name, :binds links the word to
-; the cad-board word whose contract decides its legality, :op says what it does.
+; the cad-board word whose contract decides its legality, :labels marks a word that
+; takes an optional `:as <name>`, :op says what it does.
 
 (word xy
   :inputs []
-  :outputs []
-  :named [(at length)]
-  :op frame-xy
-  :gloss "choose the XY plane, offset along its normal by :at"
+  :outputs [(plane plane)]
+  :op plane-xy
+  :gloss "the XY plane, as a value for sketch to draw on"
   :example "xy :at 0 mm sketch outline")
 
 (word sketch
-  :inputs []
+  :inputs [(plane plane)]
   :outputs [(sketch sketch)]
+  :named [(at length)]
   :names true
   :binds sketch
   :op open-sketch
-  :gloss "open a sketch on the chosen plane and name it"
+  :gloss "open a sketch on the plane, offset by :at, and name it"
   :example "xy :at 0 mm sketch outline")
 
 (word end-sketch
@@ -47,6 +48,7 @@
 (word pad
   :inputs [(sketch sketch) (length length)]
   :outputs [(solid solid)]
+  :labels true
   :binds pad
   :op pad
   :gloss "raise a solid from a fully constrained sketch"
@@ -55,10 +57,11 @@
 (word pocket
   :inputs [(sketch sketch) (terminator terminator)]
   :outputs [(solid solid)]
+  :labels true
   :binds pocket
   :op pocket
   :gloss "cut a sketch into the solid as far as the terminator says"
-  :example "bore through pocket")
+  :example "bore through pocket :as hole")
 
 (word through
   :inputs []

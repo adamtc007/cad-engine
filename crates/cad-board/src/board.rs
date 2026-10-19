@@ -45,6 +45,10 @@ pub struct Facts {
 pub enum FeatureState {
     Declared,
     Built(Facts),
+    /// Built as far as the board can tell, with no facts: the result cannot be
+    /// predicted from the counts and the kernel has not been asked. A word
+    /// that needs a solid from it is refused with the gap (ruled 2026-10-19).
+    Unpredicted(Gap),
     Failed(String),
     Suppressed,
 }
@@ -71,7 +75,7 @@ enum Payload {
 
 #[derive(Clone, Debug, PartialEq)]
 struct Node {
-    name: &'static str,
+    name: String,
     payload: Payload,
 }
 
@@ -172,6 +176,9 @@ pub enum Why {
     NoFreeProfile,
     /// The body has no single built solid at the cursor.
     NoSolid,
+    /// The base feature's result could not be predicted, so there is no solid
+    /// to act on until the kernel is asked: the gap, never `NoSolid`.
+    Unpredicted(Gap),
     /// No edge reference resolves at the cursor.
     NoEdgeReference,
 }
@@ -197,15 +204,15 @@ impl Board {
         Board::default()
     }
 
-    fn push(&mut self, name: &'static str, payload: Payload) -> NodeId {
+    fn push(&mut self, name: String, payload: Payload) -> NodeId {
         self.history.push(Node { name, payload });
         NodeId(self.history.len() - 1)
     }
 
     /// Append a sketch whose geometry and constraints add up to `dof`.
-    pub fn add_sketch(&mut self, name: &'static str, dof: SketchDof) -> NodeId {
+    pub fn add_sketch(&mut self, name: impl Into<String>, dof: SketchDof) -> NodeId {
         self.push(
-            name,
+            name.into(),
             Payload::Sketch {
                 dof,
                 shape: None,
@@ -229,9 +236,9 @@ impl Board {
         }
     }
 
-    pub fn add_feature(&mut self, name: &'static str, kind: FeatureKind) -> NodeId {
+    pub fn add_feature(&mut self, name: impl Into<String>, kind: FeatureKind) -> NodeId {
         self.push(
-            name,
+            name.into(),
             Payload::Feature {
                 kind,
                 state: FeatureState::Declared,
@@ -306,6 +313,7 @@ impl Board {
             }),
             Some(tip) => match self.feature_state(tip, at) {
                 Some(FeatureState::Built(facts)) => Ok(*facts),
+                Some(FeatureState::Unpredicted(gap)) => Err(*gap),
                 Some(
                     FeatureState::Declared | FeatureState::Failed(_) | FeatureState::Suppressed,
                 )
@@ -369,6 +377,7 @@ impl Board {
                     Err(gap) => Checked::Unpredicted(gap),
                 }
             }
+            FeatureState::Unpredicted(gap) => Checked::Unpredicted(*gap),
             FeatureState::Declared | FeatureState::Failed(_) | FeatureState::Suppressed => {
                 Checked::NoFacts
             }
@@ -407,8 +416,8 @@ impl Board {
     }
 
     /// Node names in history order.
-    pub fn names(&self) -> Vec<&'static str> {
-        self.history.iter().map(|n| n.name).collect()
+    pub fn names(&self) -> Vec<&str> {
+        self.history.iter().map(|n| n.name.as_str()).collect()
     }
 
     pub fn start(&self) -> Cursor {
@@ -474,9 +483,12 @@ impl Board {
             .map(NodeId)
             .find(|id| match self.feature_state(*id, at) {
                 Some(FeatureState::Suppressed) | None => false,
-                Some(FeatureState::Declared | FeatureState::Built(_) | FeatureState::Failed(_)) => {
-                    true
-                }
+                Some(
+                    FeatureState::Declared
+                    | FeatureState::Built(_)
+                    | FeatureState::Unpredicted(_)
+                    | FeatureState::Failed(_),
+                ) => true,
             })
     }
 
@@ -487,9 +499,27 @@ impl Board {
             FeatureState::Built(facts) if facts.solids == 1 => Some((tip, *facts)),
             FeatureState::Built(_)
             | FeatureState::Declared
+            | FeatureState::Unpredicted(_)
             | FeatureState::Failed(_)
             | FeatureState::Suppressed => None,
         }
+    }
+
+    /// The gap that leaves the tip without a predicted solid, if that is why.
+    fn base_gap(&self, at: Cursor) -> Option<Gap> {
+        let tip = self.tip(at)?;
+        match self.feature_state(tip, at)? {
+            FeatureState::Unpredicted(gap) => Some(*gap),
+            FeatureState::Built(_)
+            | FeatureState::Declared
+            | FeatureState::Failed(_)
+            | FeatureState::Suppressed => None,
+        }
+    }
+
+    /// Why there is no solid at the cursor: the gap if the base is unpredicted, else none built.
+    fn no_solid(&self, at: Cursor) -> Why {
+        self.base_gap(at).map_or(Why::NoSolid, Why::Unpredicted)
     }
 
     /// The latest fully constrained sketch not yet consumed at the cursor.
@@ -525,12 +555,12 @@ impl Board {
                 None => Verdict::Illegal(Why::NoFreeProfile),
             },
             Word::Pocket => match (self.solid(at), self.free_profile(at)) {
-                (None, _) => Verdict::Illegal(Why::NoSolid),
+                (None, _) => Verdict::Illegal(self.no_solid(at)),
                 (Some(_), None) => Verdict::Illegal(Why::NoFreeProfile),
                 (Some((tip, _)), Some(p)) => legal(vec![tip, p]),
             },
             Word::Fillet => match (self.solid(at), self.edge_reference(at)) {
-                (None, _) => Verdict::Illegal(Why::NoSolid),
+                (None, _) => Verdict::Illegal(self.no_solid(at)),
                 (Some(_), None) => Verdict::Illegal(Why::NoEdgeReference),
                 (Some((tip, _)), Some(r)) => legal(vec![tip, r]),
             },

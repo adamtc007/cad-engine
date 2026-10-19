@@ -201,13 +201,33 @@ pub fn read(src: &str) -> Read {
                     loc,
                 });
             } else {
-                let (diameter, digits) = match text.strip_prefix('Ø') {
+                let (diameter, body) = match text.strip_prefix('Ø') {
                     Some(rest) => (true, rest),
                     None => (false, text.as_str()),
                 };
-                match parse_number(digits) {
-                    Some(value) => number(&mut sc, &mut out, value, diameter, start),
-                    None => out.tokens.push(Token {
+                // `10mm` and `10 mm` read the same: split a trailing unit off the number.
+                let split = body
+                    .find(|c: char| c.is_ascii_alphabetic())
+                    .unwrap_or(body.len());
+                let (digits, attached) = body.split_at(split);
+                match (parse_number(digits), attached) {
+                    (Some(value), "") => number(&mut sc, &mut out, value, diameter, start),
+                    (Some(value), unit) => match Unit::parse(unit) {
+                        Some(unit) => attached_literal(&mut out, value, unit, diameter, loc),
+                        None => {
+                            out.problems.push(Problem::new(
+                                ProblemKind::BadUnit(format!(
+                                    "`{unit}` is not a unit; units are mm and deg"
+                                )),
+                                loc,
+                            ));
+                            out.tokens.push(Token {
+                                kind: TokenKind::BareNumber,
+                                loc,
+                            });
+                        }
+                    },
+                    (None, _) => out.tokens.push(Token {
                         kind: TokenKind::Word(text),
                         loc,
                     }),
@@ -216,6 +236,29 @@ pub fn read(src: &str) -> Read {
         }
     }
     out
+}
+
+/// A literal whose unit was written against the number (`10mm`, `Ø20mm`).
+fn attached_literal(out: &mut Read, value: f64, unit: Unit, diameter: bool, loc: Loc) {
+    if diameter && unit == Unit::Deg {
+        out.problems.push(Problem::new(
+            ProblemKind::BadUnit("a diameter `Ø` is a length in mm, not an angle".to_owned()),
+            loc,
+        ));
+        out.tokens.push(Token {
+            kind: TokenKind::BareNumber,
+            loc,
+        });
+    } else {
+        out.tokens.push(Token {
+            kind: TokenKind::Literal(Literal {
+                value,
+                unit,
+                diameter,
+            }),
+            loc,
+        });
+    }
 }
 
 /// A number was read: it is a literal only if a unit follows on the same line.
@@ -332,6 +375,63 @@ mod tests {
                 TokenKind::Word("rect".into()),
             ]
         );
+    }
+
+    /// Ruling 9: an attached unit reads exactly as the spaced one.
+    #[test]
+    fn attached_units_read_as_spaced() {
+        assert_eq!(
+            kinds("10mm 5deg Ø20mm 2.5mm -3mm"),
+            kinds("10 mm 5 deg Ø20 mm 2.5 mm -3 mm")
+        );
+        assert_eq!(
+            kinds("10mm Ø20mm"),
+            vec![lit(10.0, Unit::Mm, false), lit(20.0, Unit::Mm, true)]
+        );
+        assert!(read("10mm Ø20mm 5deg").problems.is_empty());
+    }
+
+    #[test]
+    fn attached_units_span_the_whole_token() {
+        let r = read("a Ø20mm");
+        let locs: Vec<(u32, u32)> = r
+            .tokens
+            .iter()
+            .map(|t| (t.loc.col, t.loc.end_col))
+            .collect();
+        assert_eq!(locs, vec![(1, 2), (3, 8)]);
+    }
+
+    /// Red: `10 in` is not a unit. Spaced, the number is bare; attached, the unit is named.
+    #[test]
+    fn an_unknown_unit_is_an_error_spaced_or_attached() {
+        let spaced = read("10 in");
+        assert_eq!(spaced.problems.len(), 1);
+        assert_eq!(spaced.problems[0].kind, ProblemKind::BareNumber);
+        let attached = read("10in");
+        assert_eq!(attached.problems.len(), 1);
+        assert!(matches!(attached.problems[0].kind, ProblemKind::BadUnit(_)));
+        assert_eq!(attached.problems[0].loc.end_col, 5);
+        assert!(matches!(read("10in").tokens[0].kind, TokenKind::BareNumber));
+    }
+
+    #[test]
+    fn a_bare_number_stays_an_error_beside_attached_ones() {
+        let r = read("10mm 20 30mm");
+        assert_eq!(r.problems.len(), 1);
+        assert_eq!(r.problems[0].kind, ProblemKind::BareNumber);
+        assert_eq!((r.problems[0].loc.col, r.problems[0].loc.end_col), (6, 8));
+    }
+
+    #[test]
+    fn an_attached_diameter_in_degrees_is_refused() {
+        let r = read("Ø10deg");
+        assert!(matches!(r.problems[0].kind, ProblemKind::BadUnit(_)));
+    }
+
+    #[test]
+    fn a_word_that_starts_with_digits_and_letters_is_a_unit_error_not_a_word() {
+        assert_eq!(read("2d").problems.len(), 1);
     }
 
     #[test]
