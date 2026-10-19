@@ -5,9 +5,11 @@
 ; lexicon refuses a word without them (AGENTS rule 11). :named lists named values,
 ; :names marks a word that takes the next token as a name, :binds links the word to
 ; the cad-board word whose contract decides its legality, :labels marks a word that
-; takes an optional `:as <name>`, :op says what it does.
+; takes an optional `:as <name>`, :domain groups words for `vocabulary`, :op says
+; what it does.
 
 (word xy
+  :domain sketch
   :inputs []
   :outputs [(plane plane)]
   :op plane-xy
@@ -15,6 +17,7 @@
   :example "xy :at 0 mm sketch outline")
 
 (word sketch
+  :domain sketch
   :inputs [(plane plane)]
   :outputs [(sketch sketch)]
   :named [(at length)]
@@ -25,6 +28,7 @@
   :example "xy :at 0 mm sketch outline")
 
 (word end-sketch
+  :domain sketch
   :inputs [(sketch sketch)]
   :outputs []
   :op close-sketch
@@ -32,6 +36,7 @@
   :example "end-sketch")
 
 (word rect
+  :domain sketch
   :inputs [(corner point2) (w length) (h length)]
   :outputs []
   :op rect
@@ -39,6 +44,7 @@
   :example "origin 40 mm 20 mm rect")
 
 (word circle
+  :domain sketch
   :inputs [(centre point2) (d diameter)]
   :outputs []
   :op circle
@@ -46,6 +52,7 @@
   :example "12 mm 10 mm at Ø10 mm circle")
 
 (word pad
+  :domain feature
   :inputs [(sketch sketch) (length length)]
   :outputs [(solid solid)]
   :labels true
@@ -55,6 +62,7 @@
   :example "outline 10 mm pad")
 
 (word pocket
+  :domain feature
   :inputs [(sketch sketch) (terminator terminator)]
   :outputs [(solid solid)]
   :labels true
@@ -64,6 +72,7 @@
   :example "bore through pocket :as hole")
 
 (word through
+  :domain feature
   :inputs []
   :outputs [(terminator terminator)]
   :op terminator-through
@@ -71,6 +80,7 @@
   :example "bore through pocket")
 
 (word origin
+  :domain sketch
   :inputs []
   :outputs [(point2 point2)]
   :op point-origin
@@ -78,6 +88,7 @@
   :example "origin 40 mm 20 mm rect")
 
 (word at
+  :domain sketch
   :inputs [(x length) (y length)]
   :outputs [(point2 point2)]
   :op point-at

@@ -49,6 +49,14 @@ cad-lower   = { path = "crates/cad-lower" }
 cad-vocab   = { path = "crates/cad-vocab" }
 cad-engine  = { path = "crates/cad-engine" }
 cad-freecad = { path = "crates/cad-freecad" }
+cad-mcp     = { path = "crates/cad-mcp" }
+
+# ---- the MCP server (T1.4 step 3): rmcp pinned exactly; the rest is what it needs ----
+rmcp       = { version = "=3.5.1", default-features = false, features = ["server", "macros", "transport-io"] }
+schemars   = "1.0"
+serde      = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio      = { version = "1", features = ["rt-multi-thread", "macros", "io-util"] }
 
 [profile.release]
 debug = 1

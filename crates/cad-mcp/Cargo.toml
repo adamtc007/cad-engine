@@ -1,0 +1,31 @@
+[package]
+name = "cad-mcp"
+description = "The MCP server for Zed: vocabulary, check, build, legal_moves over stdio. Reads source files; never writes one. (V&S: MCP interface for Zed; T1.4.)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "cad-mcp"
+path = "src/main.rs"
+
+[dependencies]
+cad-board.workspace = true
+cad-vocab.workspace = true
+cad-engine.workspace = true
+# rmcp is the server; schemars/serde give the tool parameters their schemas;
+# serde_json shapes the structured answers; tokio is rmcp's runtime (the binary
+# needs #[tokio::main], the blocking kernel run goes through spawn_blocking).
+rmcp.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,152 @@
+//! The answers, shaped as JSON values from the typed results.
+
+use cad_board::api::{Board, Cursor, Euler, Facts, Word};
+use cad_engine::api::{Failure, Move, Outcome, Source, Status, word_name};
+use cad_vocab::api::{Problem, Vocab};
+use serde_json::{Value, json};
+
+pub(crate) fn word(w: Word) -> &'static str {
+    word_name(w)
+}
+
+pub(crate) fn vocabulary(words: &[Vocab], domain: Option<&str>) -> Value {
+    let words: Vec<Value> = words
+        .iter()
+        .filter(|w| domain.is_none_or(|d| w.domain == d))
+        .map(|w| {
+            json!({
+                "word": w.name,
+                "domain": w.domain,
+                "signature": w.signature,
+                "gloss": w.gloss,
+                "example": w.example,
+                "binds": w.binds.map(word),
+            })
+        })
+        .collect();
+    json!({ "words": words })
+}
+
+pub(crate) fn problem(p: &Problem) -> Value {
+    json!({
+        "severity": if p.is_error() { "error" } else { "warning" },
+        "code": p.kind.code(),
+        "message": p.kind.message(),
+        "line": p.loc.line,
+        "column": p.loc.col,
+        "end_line": p.loc.end_line,
+        "end_column": p.loc.end_col,
+    })
+}
+
+/// Every sketch on the board, with the degrees of freedom its ledger counts.
+pub(crate) fn sketches(board: &Board) -> Vec<Value> {
+    board
+        .names()
+        .into_iter()
+        .filter_map(|name| {
+            let dof = board.sketch_dof(board.find(name)?)?;
+            let (geometry, constraints) = dof.counts();
+            Some(json!({
+                "sketch": name,
+                "geometry_dof": geometry,
+                "constraint_dof": constraints,
+                "dof": dof.remaining(),
+                "ledger": format!("{:?}", dof.check()),
+            }))
+        })
+        .collect()
+}
+
+pub(crate) fn check(problems: &[Problem], board: &Board, unpredicted: usize) -> Value {
+    let errors = problems.iter().filter(|p| p.is_error()).count();
+    json!({
+        "ok": errors == 0,
+        "errors": errors,
+        "diagnostics": problems.iter().map(problem).collect::<Vec<_>>(),
+        "sketches": sketches(board),
+        "unpredicted": unpredicted,
+    })
+}
+
+fn euler(e: Euler) -> Value {
+    json!({
+        "vertices": e.vertices, "edges": e.edges, "faces": e.faces,
+        "loops": e.loops, "shells": e.shells, "genus": e.genus,
+    })
+}
+
+fn facts(f: Facts) -> Value {
+    json!({ "solids": f.solids, "euler": euler(f.euler) })
+}
+
+fn failure(f: &Failure) -> Value {
+    let (kind, feature) = match f {
+        Failure::Lexicon(_) => ("lexicon", None),
+        Failure::Check(_) => ("check", None),
+        Failure::Lower(_) => ("lower", None),
+        Failure::Kernel(_) => ("kernel", None),
+        Failure::Sketch { label, .. } => ("sketch", Some(label.clone())),
+        Failure::Feature { label, .. } => ("feature", Some(label.clone())),
+        Failure::Body { .. } => ("body", None),
+        Failure::NoCounts { label } => ("no_counts", Some(label.clone())),
+        Failure::Unbalanced { label, .. } => ("unbalanced", Some(label.clone())),
+        Failure::Mismatch { feature, .. } => ("mismatch", Some(feature.clone())),
+        Failure::Unsettled(names) => ("unsettled", names.first().cloned()),
+    };
+    let mut v = json!({ "kind": kind, "feature": feature, "detail": format!("{f:?}") });
+    if let Failure::Mismatch {
+        predicted,
+        reported,
+        ..
+    } = f
+    {
+        v["predicted"] = facts(*predicted);
+        v["reported"] = facts(*reported);
+    }
+    v
+}
+
+fn moves(ms: &[Move]) -> Vec<Value> {
+    ms.iter()
+        .map(|m| json!({ "word": word(m.word), "depends_on": m.depends_on }))
+        .collect()
+}
+
+pub(crate) fn build(o: &Outcome) -> Value {
+    json!({
+        "status": match o.status { Status::Built => "built", Status::Failed => "failed" },
+        "failures": o.failures.iter().map(failure).collect::<Vec<_>>(),
+        "diagnostics": o.problems.iter().map(problem).collect::<Vec<_>>(),
+        "sketches": sketches(&o.board),
+        "features": o.features.iter().map(|f| json!({
+            "feature": f.label,
+            "facts": facts(f.facts),
+            "source": match f.source { Source::Predicted => "predicted", Source::Settled => "settled" },
+        })).collect::<Vec<_>>(),
+        "volume": o.kernel.as_ref().map(|k| k.volume),
+        "bbox": o.kernel.as_ref().map(|k| k.bbox),
+        "valid": o.kernel.as_ref().map(|k| k.valid),
+        "solids": o.kernel.as_ref().map(|k| k.solids),
+        "kernel_version": o.kernel.as_ref().and_then(|k| k.version.clone()),
+        "unpredicted": o.unpredicted,
+        "settled": o.settled,
+        "legal_moves": moves(&o.legal_moves),
+        "rounds": o.rounds,
+    })
+}
+
+pub(crate) fn legal_moves(board: &Board, at: Cursor, label: &str) -> Value {
+    let ms: Vec<Move> = board
+        .legal_moves(at)
+        .into_iter()
+        .map(|(w, deps)| Move {
+            word: w,
+            depends_on: deps
+                .into_iter()
+                .filter_map(|d| board.label(d).map(str::to_owned))
+                .collect(),
+        })
+        .collect();
+    json!({ "cursor": label, "legal_moves": moves(&ms) })
+}

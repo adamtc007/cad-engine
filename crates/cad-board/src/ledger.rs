@@ -77,6 +77,11 @@ impl SketchDof {
         self
     }
 
+    /// The geometry DoF and the constraint DoF counted so far.
+    pub fn counts(self) -> (u32, u32) {
+        (self.geometry, self.constraints)
+    }
+
     /// Remaining degrees of freedom; negative means over-constrained.
     pub fn remaining(self) -> i64 {
         i64::from(self.geometry) - i64::from(self.constraints)

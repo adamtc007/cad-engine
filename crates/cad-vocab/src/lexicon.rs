@@ -79,6 +79,8 @@ pub struct Entry {
     pub takes_name: bool,
     /// The word takes an optional `:as <name>` to label what it makes.
     pub labels: bool,
+    /// The part of the language the word belongs to (`sketch`, `feature`, ...).
+    pub domain: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -118,6 +120,7 @@ pub struct Vocab {
     pub gloss: String,
     pub example: String,
     pub binds: Option<Word>,
+    pub domain: String,
 }
 
 #[derive(Debug)]
@@ -229,6 +232,7 @@ fn entry(atom: &RawAtom) -> Result<Entry, LexiconError> {
     };
     let takes_name = matches!(slot(atom, "names"), Some(RawValue::BoolLit(true)));
     let labels = matches!(slot(atom, "labels"), Some(RawValue::BoolLit(true)));
+    let domain = symbol(atom, "domain").unwrap_or_else(|| "general".to_owned());
     Ok(Entry {
         name,
         signature,
@@ -238,6 +242,7 @@ fn entry(atom: &RawAtom) -> Result<Entry, LexiconError> {
         op,
         takes_name,
         labels,
+        domain,
     })
 }
 
@@ -303,6 +308,7 @@ impl Lexicon {
                 gloss: e.gloss.clone(),
                 example: e.example.clone(),
                 binds: e.binds,
+                domain: e.domain.clone(),
             })
             .collect()
     }

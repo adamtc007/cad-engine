@@ -430,6 +430,14 @@ impl Board {
             .ok_or_else(|| BoardError::NoSuchName(name.to_owned()))
     }
 
+    /// A sketch's DoF ledger as counted from its geometry and constraints.
+    pub fn sketch_dof(&self, id: NodeId) -> Option<SketchDof> {
+        match &self.history.get(id.0)?.payload {
+            Payload::Sketch { dof, .. } => Some(*dof),
+            Payload::Feature { .. } => None,
+        }
+    }
+
     /// The label of a node.
     pub fn label(&self, id: NodeId) -> Option<&str> {
         self.history.get(id.0).map(|n| n.name.as_str())

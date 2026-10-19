@@ -1,0 +1,305 @@
+//! The server driven over a byte stream by a JSON-RPC client, as Zed drives it:
+//! newline-delimited messages, an `initialize` handshake, then `tools/call`.
+
+use std::path::PathBuf;
+
+use cad_mcp::api::CadServer;
+use rmcp::ServiceExt;
+use serde_json::{Value, json};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, DuplexStream, ReadHalf, WriteHalf};
+
+struct Client {
+    reader: BufReader<ReadHalf<DuplexStream>>,
+    writer: WriteHalf<DuplexStream>,
+    next: u64,
+}
+
+impl Client {
+    async fn start() -> Client {
+        let (server_end, client_end) = tokio::io::duplex(1 << 16);
+        tokio::spawn(async move {
+            let running = CadServer::new().serve(server_end).await.expect("serve");
+            let _ = running.waiting().await;
+        });
+        let (r, w) = tokio::io::split(client_end);
+        let mut c = Client {
+            reader: BufReader::new(r),
+            writer: w,
+            next: 1,
+        };
+        let init = c
+            .request(
+                "initialize",
+                json!({
+                    "protocolVersion": "2025-06-18",
+                    "capabilities": {},
+                    "clientInfo": { "name": "test-client", "version": "0.0.0" }
+                }),
+            )
+            .await;
+        assert!(
+            init["result"]["capabilities"]["tools"].is_object(),
+            "{init}"
+        );
+        c.send(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }))
+            .await;
+        c
+    }
+
+    async fn send(&mut self, v: &Value) {
+        let mut line = v.to_string();
+        line.push('\n');
+        self.writer.write_all(line.as_bytes()).await.expect("write");
+        self.writer.flush().await.expect("flush");
+    }
+
+    async fn request(&mut self, method: &str, params: Value) -> Value {
+        let id = self.next;
+        self.next += 1;
+        self.send(&json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params }))
+            .await;
+        loop {
+            let mut line = String::new();
+            let n = self.reader.read_line(&mut line).await.expect("read");
+            assert!(n > 0, "the server closed the stream");
+            let v: Value = serde_json::from_str(&line).expect("json");
+            if v["id"] == json!(id) {
+                return v;
+            }
+        }
+    }
+
+    /// Call a tool; the answer is the JSON text of its first content block.
+    async fn call(&mut self, tool: &str, args: Value) -> Value {
+        let r = self
+            .request("tools/call", json!({ "name": tool, "arguments": args }))
+            .await;
+        assert!(r["error"].is_null(), "{r}");
+        assert_ne!(r["result"]["isError"], json!(true), "{r}");
+        let text = r["result"]["content"][0]["text"].as_str().expect("text");
+        serde_json::from_str(text).expect("the answer is JSON")
+    }
+
+    async fn call_error(&mut self, tool: &str, args: Value) -> Value {
+        self.request("tools/call", json!({ "name": tool, "arguments": args }))
+            .await
+    }
+}
+
+fn plate() -> String {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/plate.cad")
+        .to_string_lossy()
+        .into_owned()
+}
+
+/// Line 3 has bare numbers, which the reader refuses at their line and column.
+const BARE: &str = "xy sketch outline :at 0 mm\n  origin\n  40 20 rect\nend-sketch\n";
+
+fn scratch(name: &str, text: &str) -> String {
+    let dir = std::env::temp_dir().join(format!("cad-mcp-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let p = dir.join(name);
+    std::fs::write(&p, text).unwrap();
+    p.to_string_lossy().into_owned()
+}
+
+#[tokio::test]
+async fn it_lists_exactly_the_four_read_only_tools() {
+    let mut c = Client::start().await;
+    let r = c.request("tools/list", json!({})).await;
+    let mut names: Vec<&str> = r["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["name"].as_str().unwrap())
+        .collect();
+    names.sort_unstable();
+    assert_eq!(names, ["build", "check", "legal_moves", "vocabulary"]);
+}
+
+#[tokio::test]
+async fn vocabulary_serves_every_word_with_signature_gloss_and_example() {
+    let mut c = Client::start().await;
+    let all = c.call("vocabulary", json!({})).await;
+    let words = all["words"].as_array().unwrap();
+    assert_eq!(words.len(), 10);
+    for w in words {
+        for key in ["word", "domain", "signature", "gloss", "example"] {
+            assert!(w[key].as_str().is_some_and(|s| !s.is_empty()), "{w}");
+        }
+    }
+    let pad = words.iter().find(|w| w["word"] == "pad").unwrap();
+    assert_eq!(pad["domain"], "feature");
+    assert_eq!(pad["binds"], "pad");
+}
+
+#[tokio::test]
+async fn vocabulary_filters_by_domain() {
+    let mut c = Client::start().await;
+    let features = c.call("vocabulary", json!({ "domain": "feature" })).await;
+    let names: Vec<&str> = features["words"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|w| w["word"].as_str().unwrap())
+        .collect();
+    assert!(
+        names.contains(&"pad") && names.contains(&"pocket"),
+        "{names:?}"
+    );
+    assert!(!names.contains(&"rect"), "{names:?}");
+    let none = c.call("vocabulary", json!({ "domain": "nonesuch" })).await;
+    assert!(none["words"].as_array().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn check_of_the_plate_is_clean_with_both_sketches_fully_constrained() {
+    let mut c = Client::start().await;
+    let r = c.call("check", json!({ "path": plate() })).await;
+    assert_eq!(r["ok"], true, "{r}");
+    assert_eq!(r["errors"], 0);
+    assert_eq!(r["diagnostics"], json!([]));
+    assert_eq!(r["unpredicted"], 0);
+    let sketches = r["sketches"].as_array().unwrap();
+    let names: Vec<&str> = sketches
+        .iter()
+        .map(|s| s["sketch"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["Outline", "Bore"]);
+    for s in sketches {
+        assert_eq!(s["dof"], 0, "{s}");
+        assert_eq!(s["ledger"], "Balanced", "{s}");
+        assert_eq!(s["geometry_dof"], s["constraint_dof"]);
+    }
+}
+
+#[tokio::test]
+async fn check_reports_line_and_column_of_an_error() {
+    let mut c = Client::start().await;
+    let bad = scratch("bare.cad", BARE);
+    let r = c.call("check", json!({ "path": bad })).await;
+    assert_eq!(r["ok"], false, "{r}");
+    let d = &r["diagnostics"][0];
+    assert_eq!(d["severity"], "error");
+    assert_eq!(d["line"], 3, "{d}");
+    assert_eq!(d["column"], 3, "{d}");
+    assert!(d["code"].as_str().unwrap().starts_with('C'));
+    assert!(!d["message"].as_str().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn legal_moves_at_the_end_of_the_plate_is_a_new_sketch_only() {
+    let mut c = Client::start().await;
+    let r = c.call("legal_moves", json!({ "path": plate() })).await;
+    assert_eq!(r["cursor"], "end");
+    let words: Vec<&str> = r["legal_moves"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| m["word"].as_str().unwrap())
+        .collect();
+    assert_eq!(words, ["sketch"], "{r}");
+}
+
+#[tokio::test]
+async fn legal_moves_after_the_first_sketch_allows_pad_and_not_pocket_or_fillet() {
+    let mut c = Client::start().await;
+    let r = c
+        .call(
+            "legal_moves",
+            json!({ "path": plate(), "cursor": "Outline" }),
+        )
+        .await;
+    let words: Vec<&str> = r["legal_moves"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| m["word"].as_str().unwrap())
+        .collect();
+    assert!(words.contains(&"pad"), "{r}");
+    assert!(
+        !words.contains(&"pocket") && !words.contains(&"fillet"),
+        "{r}"
+    );
+    let start = c
+        .call("legal_moves", json!({ "path": plate(), "cursor": "start" }))
+        .await;
+    assert_eq!(start["legal_moves"][0]["word"], "sketch", "{start}");
+}
+
+#[tokio::test]
+async fn a_missing_file_and_an_unknown_cursor_are_errors_not_answers() {
+    let mut c = Client::start().await;
+    let r = c
+        .call_error("check", json!({ "path": "/no/such/file.cad" }))
+        .await;
+    assert!(
+        r["error"].is_object() || r["result"]["isError"] == json!(true),
+        "{r}"
+    );
+    let r = c
+        .call_error(
+            "legal_moves",
+            json!({ "path": plate(), "cursor": "Nonesuch" }),
+        )
+        .await;
+    assert!(
+        r["error"].is_object() || r["result"]["isError"] == json!(true),
+        "{r}"
+    );
+}
+
+#[tokio::test]
+async fn no_tool_mutates_the_source() {
+    let mut c = Client::start().await;
+    let before = std::fs::read(plate()).unwrap();
+    c.call("vocabulary", json!({})).await;
+    c.call("check", json!({ "path": plate() })).await;
+    c.call("legal_moves", json!({ "path": plate() })).await;
+    assert_eq!(std::fs::read(plate()).unwrap(), before);
+}
+
+#[tokio::test]
+async fn build_of_the_plate_reports_facts_volume_bbox_and_version() {
+    let mut c = Client::start().await;
+    let before = std::fs::read(plate()).unwrap();
+    let r = c.call("build", json!({ "path": plate() })).await;
+    assert_eq!(r["status"], "built", "{r}");
+    assert_eq!(r["failures"], json!([]));
+    assert_eq!(r["unpredicted"], 0);
+    assert_eq!(r["solids"], 1);
+    assert_eq!(r["valid"], true);
+    let volume = r["volume"].as_f64().unwrap();
+    let expect = 8000.0 - 250.0 * std::f64::consts::PI;
+    assert!((volume - expect).abs() < 1e-3, "{volume} vs {expect}");
+    let bbox: Vec<f64> = r["bbox"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_f64().unwrap())
+        .collect();
+    for (got, want) in bbox.iter().zip([40.0, 20.0, 10.0]) {
+        assert!((got - want).abs() < 1e-6, "{bbox:?}");
+    }
+    assert!(
+        r["kernel_version"].as_str().is_some_and(|v| !v.is_empty()),
+        "{r}"
+    );
+    let features = r["features"].as_array().unwrap();
+    assert_eq!(features.len(), 2);
+    assert_eq!(features[1]["feature"], "Hole");
+    assert_eq!(features[1]["facts"]["euler"]["genus"], 1);
+    assert_eq!(features[1]["source"], "predicted");
+    assert_eq!(std::fs::read(plate()).unwrap(), before);
+}
+
+#[tokio::test]
+async fn build_of_a_source_with_errors_fails_with_the_diagnostics() {
+    let mut c = Client::start().await;
+    let bad = scratch("bare2.cad", BARE);
+    let r = c.call("build", json!({ "path": bad })).await;
+    assert_eq!(r["status"], "failed", "{r}");
+    assert_eq!(r["failures"][0]["kind"], "check");
+    assert_eq!(r["diagnostics"][0]["line"], 3);
+}

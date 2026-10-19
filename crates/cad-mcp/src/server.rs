@@ -1,0 +1,160 @@
+//! The server: four read-only tools over the checker and the execution loop.
+
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use cad_board::api::Cursor;
+use cad_vocab::api::{Lexicon, check as check_source};
+use rmcp::{
+    ErrorData as McpError, ServerHandler,
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ServerCapabilities, ServerConfig},
+    tool, tool_handler, tool_router,
+};
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde_json::Value;
+
+use crate::answer;
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub(crate) struct VocabularyArgs {
+    /// Only the words of this domain (`sketch` or `feature`); all words if omitted.
+    pub(crate) domain: Option<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub(crate) struct PathArgs {
+    /// Path of a `.cad` source file, absolute or relative to the server's working directory.
+    pub(crate) path: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub(crate) struct LegalMovesArgs {
+    /// Path of a `.cad` source file, absolute or relative to the server's working directory.
+    pub(crate) path: String,
+    /// Where on the history: the label of a sketch or feature (the position just after it),
+    /// `start`, or `end`. The end if omitted.
+    pub(crate) cursor: Option<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct CadServer {
+    tool_router: ToolRouter<Self>,
+}
+
+impl Default for CadServer {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl CadServer {
+    pub fn new() -> Self {
+        Self {
+            tool_router: Self::tool_router(),
+        }
+    }
+}
+
+fn fault(message: String) -> McpError {
+    McpError::internal_error(message, None)
+}
+
+fn invalid(message: String) -> McpError {
+    McpError::invalid_params(message, None)
+}
+
+fn read_source(path: &str) -> Result<String, McpError> {
+    std::fs::read_to_string(path).map_err(|e| invalid(format!("cannot read {path}: {e}")))
+}
+
+fn text(v: &Value) -> String {
+    serde_json::to_string_pretty(v).unwrap_or_else(|e| format!("{{\"error\":\"{e}\"}}"))
+}
+
+/// A fresh directory for the kernel's files; the source tree is never written.
+fn scratch() -> Result<PathBuf, McpError> {
+    static N: AtomicU64 = AtomicU64::new(0);
+    let dir = std::env::temp_dir().join(format!(
+        "cad-mcp-{}-{}",
+        std::process::id(),
+        N.fetch_add(1, Ordering::Relaxed)
+    ));
+    std::fs::create_dir_all(&dir).map_err(|e| fault(format!("scratch directory: {e}")))?;
+    Ok(dir)
+}
+
+fn lexicon() -> Result<Lexicon, McpError> {
+    Lexicon::base().map_err(|e| fault(format!("lexicon: {e:?}")))
+}
+
+#[tool_router]
+impl CadServer {
+    #[tool(
+        description = "The words of the language, each with signature, gloss and example. Optional domain: sketch or feature."
+    )]
+    async fn vocabulary(
+        &self,
+        Parameters(args): Parameters<VocabularyArgs>,
+    ) -> Result<String, McpError> {
+        let words = lexicon()?.vocabulary();
+        Ok(text(&answer::vocabulary(&words, args.domain.as_deref())))
+    }
+
+    #[tool(
+        description = "Check a .cad file: diagnostics with line and column, and the degrees of freedom of each sketch. Runs no kernel."
+    )]
+    async fn check(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
+        let src = read_source(&args.path)?;
+        let report = check_source(&src, &lexicon()?);
+        Ok(text(&answer::check(
+            &report.problems,
+            &report.board,
+            report.unpredicted,
+        )))
+    }
+
+    #[tool(
+        description = "Build a .cad file in the headless kernel: per-feature facts, volume, bounding box, unpredicted count, kernel version, and the words legal at the end."
+    )]
+    async fn build(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
+        let src = read_source(&args.path)?;
+        let dir = scratch()?;
+        let run_in = dir.clone();
+        let outcome = tokio::task::spawn_blocking(move || cad_engine::api::build(&src, &run_in))
+            .await
+            .map_err(|e| fault(format!("build task: {e}")))?;
+        let answer = text(&answer::build(&outcome));
+        let _ = std::fs::remove_dir_all(Path::new(&dir));
+        Ok(answer)
+    }
+
+    #[tool(
+        description = "The words the board allows at a point of a .cad file's history. Cursor: a sketch or feature label, start, or end (default)."
+    )]
+    async fn legal_moves(
+        &self,
+        Parameters(args): Parameters<LegalMovesArgs>,
+    ) -> Result<String, McpError> {
+        let src = read_source(&args.path)?;
+        let report = check_source(&src, &lexicon()?);
+        let board = &report.board;
+        let label = args.cursor.as_deref().unwrap_or("end");
+        let at: Cursor = match label {
+            "start" => board.start(),
+            "end" => board.cursors().last().unwrap_or_else(|| board.start()),
+            name => board
+                .cursor_after(name)
+                .ok_or_else(|| invalid(format!("no sketch or feature named {name}")))?,
+        };
+        Ok(text(&answer::legal_moves(board, at, label)))
+    }
+}
+
+#[tool_handler(router = self.tool_router)]
+impl ServerHandler for CadServer {
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+    }
+}
