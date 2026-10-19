@@ -1,0 +1,75 @@
+; The base lexicon of T1.2: nine words, each an atom of kind `word` in a dsl-ast AtomBag.
+;
+; Every word carries a signature (:inputs and :outputs, bottom of the stack first,
+; each parameter written `(label type)`), a one-line :gloss and one :example; the
+; lexicon refuses a word without them (AGENTS rule 11). :named lists named values,
+; :names marks a word that takes the next token as a name, :binds links the word to
+; the cad-board word whose contract decides its legality, :op says what it does.
+
+(word xy
+  :inputs []
+  :outputs []
+  :named [(at length)]
+  :op frame-xy
+  :gloss "choose the XY plane, offset along its normal by :at"
+  :example "xy :at 0 mm sketch outline")
+
+(word sketch
+  :inputs []
+  :outputs [(sketch sketch)]
+  :names true
+  :binds sketch
+  :op open-sketch
+  :gloss "open a sketch on the chosen plane and name it"
+  :example "xy :at 0 mm sketch outline")
+
+(word end-sketch
+  :inputs [(sketch sketch)]
+  :outputs []
+  :op close-sketch
+  :gloss "close the open sketch and put it on the board"
+  :example "end-sketch")
+
+(word rect
+  :inputs [(w length) (h length) (anchor anchor)]
+  :outputs []
+  :op rect
+  :gloss "draw a w by h rectangle in the open sketch, its corner on the anchor"
+  :example "40 mm 20 mm origin rect")
+
+(word circle
+  :inputs [(x length) (y length) (d diameter)]
+  :outputs []
+  :op circle
+  :gloss "draw a circle of diameter d centred at x, y in the open sketch"
+  :example "12 mm 10 mm Ø10 mm circle")
+
+(word pad
+  :inputs [(sketch sketch) (length length)]
+  :outputs [(solid solid)]
+  :binds pad
+  :op pad
+  :gloss "raise a solid from a fully constrained sketch"
+  :example "outline 10 mm pad")
+
+(word pocket
+  :inputs [(sketch sketch) (terminator terminator)]
+  :outputs [(solid solid)]
+  :binds pocket
+  :op pocket
+  :gloss "cut a sketch into the solid as far as the terminator says"
+  :example "bore through pocket")
+
+(word through
+  :inputs []
+  :outputs [(terminator terminator)]
+  :op terminator-through
+  :gloss "cut all the way through the solid"
+  :example "bore through pocket")
+
+(word origin
+  :inputs []
+  :outputs [(anchor anchor)]
+  :op anchor-origin
+  :gloss "the sketch origin, as an anchor"
+  :example "40 mm 20 mm origin rect")

@@ -37,6 +37,7 @@ wildcard_enum_match_arm = "deny"
 dsl-atoms                   = { git = "https://github.com/adamtc007/dsl", tag = "eop/ca-reuse-001-walk-3" }
 dsl-ast                     = { git = "https://github.com/adamtc007/dsl", tag = "eop/ca-reuse-001-walk-3" }
 dsl-diagnostics             = { git = "https://github.com/adamtc007/dsl", tag = "eop/ca-reuse-001-walk-3" }
+dsl-parser                  = { git = "https://github.com/adamtc007/dsl", tag = "eop/ca-reuse-001-walk-3" }
 sem-os-id                   = { git = "https://github.com/adamtc007/dsl", tag = "eop/ca-reuse-001-walk-3" }
 sem-os-append-store         = { git = "https://github.com/adamtc007/dsl", tag = "eop/ca-reuse-001-walk-3", features = ["uuid"] }
 semantic-decision-contracts = { git = "https://github.com/adamtc007/dsl", tag = "eop/ca-reuse-001-walk-3" }
@@ -45,6 +46,7 @@ sem-os-walk                 = { git = "https://github.com/adamtc007/dsl", tag = 
 # ---- in-workspace ---------------------------------------------------------------
 cad-board   = { path = "crates/cad-board" }
 cad-lower   = { path = "crates/cad-lower" }
+cad-vocab   = { path = "crates/cad-vocab" }
 cad-freecad = { path = "crates/cad-freecad" }
 
 [profile.release]

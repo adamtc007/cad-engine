@@ -1,0 +1,22 @@
+//! cad-vocab: the lexicon, the reader and the checker.
+//!
+//! The words of the language are atoms of a `dsl-ast` AtomBag, each with a
+//! signature, a gloss and an example. The reader turns concatenative source
+//! into a word stream with spans; the checker executes it symbolically against
+//! a cad-board Board, so every word's contract and every stack effect is
+//! verified before anything is lowered. No lowering, no MCP, no FreeCAD here.
+//! The crate root exposes exactly `pub mod api;`.
+
+mod check;
+mod lexicon;
+mod problem;
+mod reader;
+mod types;
+
+pub mod api {
+    pub use crate::check::{Report, check};
+    pub use crate::lexicon::{Entry, Lexicon, LexiconError, Op, Refusal, Vocab, vocabulary};
+    pub use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
+    pub use crate::reader::{Read, StackComment, Token, TokenKind, read};
+    pub use crate::types::{Anchor, Literal, Loc, Param, Plane, Signature, Terminator, Ty, Unit};
+}

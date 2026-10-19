@@ -1,0 +1,426 @@
+//! The reader: concatenative source to a word stream with source spans.
+//!
+//! Tokens are whitespace-separated. `\ ...` runs to the end of the line;
+//! `( ... -- ... )` is a stack comment; `10 mm`, `5 deg` and `Ø10 mm` are unit
+//! literals (a bare number is an error with a span); `:at` is a named value
+//! key; `:` and `;` open and close a definition. The reader knows no words:
+//! which word a token names is the checker's business.
+
+use crate::problem::{Problem, ProblemKind};
+use crate::types::{Literal, Loc, Unit};
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct StackComment {
+    pub inputs: Vec<String>,
+    pub outputs: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum TokenKind {
+    Word(String),
+    Literal(Literal),
+    /// A number with no unit; a problem was reported at its span.
+    BareNumber,
+    /// `:at`, without the colon.
+    Named(String),
+    /// `\ text`, without the backslash, trimmed.
+    Comment(String),
+    Stack(StackComment),
+    /// `:` on its own.
+    DefStart,
+    /// `;`
+    DefEnd,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Token {
+    pub kind: TokenKind,
+    pub loc: Loc,
+}
+
+#[derive(Debug, Default)]
+pub struct Read {
+    pub tokens: Vec<Token>,
+    pub problems: Vec<Problem>,
+}
+
+struct Scan {
+    chars: Vec<char>,
+    i: usize,
+    line: u32,
+    col: u32,
+}
+
+impl Scan {
+    fn peek(&self) -> Option<char> {
+        self.chars.get(self.i).copied()
+    }
+
+    fn peek_next(&self) -> Option<char> {
+        self.chars.get(self.i + 1).copied()
+    }
+
+    fn bump(&mut self) -> Option<char> {
+        let c = self.peek()?;
+        self.i += 1;
+        if c == '\n' {
+            self.line += 1;
+            self.col = 1;
+        } else {
+            self.col += 1;
+        }
+        Some(c)
+    }
+
+    fn pos(&self) -> (u32, u32) {
+        (self.line, self.col)
+    }
+
+    fn loc_from(&self, start: (u32, u32)) -> Loc {
+        Loc {
+            line: start.0,
+            col: start.1,
+            end_line: self.line,
+            end_col: self.col,
+        }
+    }
+
+    /// A run of non-whitespace characters.
+    fn run(&mut self) -> String {
+        let mut s = String::new();
+        while let Some(c) = self.peek() {
+            if c.is_whitespace() {
+                break;
+            }
+            s.push(c);
+            self.bump();
+        }
+        s
+    }
+
+    fn skip_blanks(&mut self) {
+        while let Some(c) = self.peek() {
+            if c == '\n' || !c.is_whitespace() {
+                break;
+            }
+            self.bump();
+        }
+    }
+}
+
+fn is_blank_or_end(c: Option<char>) -> bool {
+    c.is_none_or(char::is_whitespace)
+}
+
+/// `[+-]?digits[.digits]`, nothing else.
+fn parse_number(s: &str) -> Option<f64> {
+    let body = s.strip_prefix(['+', '-']).unwrap_or(s);
+    let (whole, frac) = match body.split_once('.') {
+        Some((w, f)) => (w, Some(f)),
+        None => (body, None),
+    };
+    let digits = |p: &str| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit());
+    if !digits(whole) || frac.is_some_and(|f| !digits(f)) {
+        return None;
+    }
+    s.parse().ok()
+}
+
+pub fn read(src: &str) -> Read {
+    let mut sc = Scan {
+        chars: src.chars().collect(),
+        i: 0,
+        line: 1,
+        col: 1,
+    };
+    let mut out = Read::default();
+    loop {
+        while sc.peek().is_some_and(char::is_whitespace) {
+            sc.bump();
+        }
+        let Some(c) = sc.peek() else { break };
+        let start = sc.pos();
+        if c == '\\' && is_blank_or_end(sc.peek_next()) {
+            sc.bump();
+            let mut text = String::new();
+            while let Some(c) = sc.peek() {
+                if c == '\n' {
+                    break;
+                }
+                text.push(c);
+                sc.bump();
+            }
+            out.tokens.push(Token {
+                kind: TokenKind::Comment(text.trim().to_owned()),
+                loc: sc.loc_from(start),
+            });
+        } else if c == '(' && is_blank_or_end(sc.peek_next()) {
+            sc.bump();
+            let mut text = String::new();
+            let mut closed = false;
+            while let Some(c) = sc.bump() {
+                if c == ')' {
+                    closed = true;
+                    break;
+                }
+                text.push(c);
+            }
+            let loc = sc.loc_from(start);
+            if !closed {
+                out.problems.push(Problem::new(
+                    ProblemKind::BadStackComment("no closing `)`".to_owned()),
+                    loc,
+                ));
+            } else {
+                match split_effect(&text) {
+                    Ok(sc_) => out.tokens.push(Token {
+                        kind: TokenKind::Stack(sc_),
+                        loc,
+                    }),
+                    Err(why) => out
+                        .problems
+                        .push(Problem::new(ProblemKind::BadStackComment(why), loc)),
+                }
+            }
+        } else {
+            let text = sc.run();
+            let loc = sc.loc_from(start);
+            if text == ":" {
+                out.tokens.push(Token {
+                    kind: TokenKind::DefStart,
+                    loc,
+                });
+            } else if text == ";" {
+                out.tokens.push(Token {
+                    kind: TokenKind::DefEnd,
+                    loc,
+                });
+            } else if let Some(key) = text.strip_prefix(':') {
+                out.tokens.push(Token {
+                    kind: TokenKind::Named(key.to_owned()),
+                    loc,
+                });
+            } else {
+                let (diameter, digits) = match text.strip_prefix('Ø') {
+                    Some(rest) => (true, rest),
+                    None => (false, text.as_str()),
+                };
+                match parse_number(digits) {
+                    Some(value) => number(&mut sc, &mut out, value, diameter, start),
+                    None => out.tokens.push(Token {
+                        kind: TokenKind::Word(text),
+                        loc,
+                    }),
+                }
+            }
+        }
+    }
+    out
+}
+
+/// A number was read: it is a literal only if a unit follows on the same line.
+fn number(sc: &mut Scan, out: &mut Read, value: f64, diameter: bool, start: (u32, u32)) {
+    let num_loc = sc.loc_from(start);
+    let save = (sc.i, sc.line, sc.col);
+    sc.skip_blanks();
+    let unit = match sc.peek() {
+        Some('\n') | None => None,
+        Some(_) => Unit::parse(&sc.run()),
+    };
+    match unit {
+        Some(Unit::Deg) if diameter => {
+            out.problems.push(Problem::new(
+                ProblemKind::BadUnit("a diameter `Ø` is a length in mm, not an angle".to_owned()),
+                sc.loc_from(start),
+            ));
+            out.tokens.push(Token {
+                kind: TokenKind::BareNumber,
+                loc: num_loc,
+            });
+        }
+        Some(unit) => {
+            out.tokens.push(Token {
+                kind: TokenKind::Literal(Literal {
+                    value,
+                    unit,
+                    diameter,
+                }),
+                loc: sc.loc_from(start),
+            });
+        }
+        None => {
+            (sc.i, sc.line, sc.col) = save;
+            out.problems
+                .push(Problem::new(ProblemKind::BareNumber, num_loc));
+            out.tokens.push(Token {
+                kind: TokenKind::BareNumber,
+                loc: num_loc,
+            });
+        }
+    }
+}
+
+fn split_effect(text: &str) -> Result<StackComment, String> {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let mut dashes = words.iter().enumerate().filter(|(_, w)| **w == "--");
+    let Some((at, _)) = dashes.next() else {
+        return Err("no `--` between inputs and outputs".to_owned());
+    };
+    if dashes.next().is_some() {
+        return Err("more than one `--`".to_owned());
+    }
+    let own = |s: &[&str]| s.iter().map(|w| (*w).to_owned()).collect::<Vec<_>>();
+    Ok(StackComment {
+        inputs: own(&words[..at]),
+        outputs: own(&words[at + 1..]),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn kinds(src: &str) -> Vec<TokenKind> {
+        read(src).tokens.into_iter().map(|t| t.kind).collect()
+    }
+
+    fn lit(value: f64, unit: Unit, diameter: bool) -> TokenKind {
+        TokenKind::Literal(Literal {
+            value,
+            unit,
+            diameter,
+        })
+    }
+
+    #[test]
+    fn unit_literals() {
+        assert_eq!(
+            kinds("10 mm 5 deg Ø10 mm 2.5 mm -3 mm"),
+            vec![
+                lit(10.0, Unit::Mm, false),
+                lit(5.0, Unit::Deg, false),
+                lit(10.0, Unit::Mm, true),
+                lit(2.5, Unit::Mm, false),
+                lit(-3.0, Unit::Mm, false),
+            ]
+        );
+    }
+
+    /// Red: a bare number is an error at the number's own span, and the next
+    /// token is still read.
+    #[test]
+    fn bare_numbers_are_errors_with_spans() {
+        let r = read("40 20 origin rect");
+        let spans: Vec<(ProblemKind, u32, u32, u32)> = r
+            .problems
+            .iter()
+            .map(|p| (p.kind.clone(), p.loc.line, p.loc.col, p.loc.end_col))
+            .collect();
+        assert_eq!(
+            spans,
+            vec![
+                (ProblemKind::BareNumber, 1, 1, 3),
+                (ProblemKind::BareNumber, 1, 4, 6),
+            ]
+        );
+        assert_eq!(
+            r.tokens.iter().map(|t| t.kind.clone()).collect::<Vec<_>>(),
+            vec![
+                TokenKind::BareNumber,
+                TokenKind::BareNumber,
+                TokenKind::Word("origin".into()),
+                TokenKind::Word("rect".into()),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_unit_on_the_next_line_does_not_count() {
+        let r = read("40\nmm");
+        assert_eq!(r.problems.len(), 1);
+        assert_eq!(r.problems[0].loc.line, 1);
+    }
+
+    #[test]
+    fn an_unknown_unit_leaves_the_number_bare() {
+        let r = read("40 kg");
+        assert_eq!(r.problems.len(), 1);
+        assert_eq!(
+            r.tokens.iter().map(|t| t.kind.clone()).collect::<Vec<_>>(),
+            vec![TokenKind::BareNumber, TokenKind::Word("kg".into())]
+        );
+    }
+
+    #[test]
+    fn a_diameter_in_degrees_is_refused() {
+        let r = read("Ø10 deg");
+        assert_eq!(r.problems.len(), 1);
+        assert!(matches!(r.problems[0].kind, ProblemKind::BadUnit(_)));
+    }
+
+    #[test]
+    fn comments_and_stack_comments() {
+        assert_eq!(
+            kinds("pad \\ raise a solid\n( sketch length -- solid )"),
+            vec![
+                TokenKind::Word("pad".into()),
+                TokenKind::Comment("raise a solid".into()),
+                TokenKind::Stack(StackComment {
+                    inputs: vec!["sketch".into(), "length".into()],
+                    outputs: vec!["solid".into()],
+                }),
+            ]
+        );
+        assert_eq!(
+            kinds("( -- sketch )"),
+            vec![TokenKind::Stack(StackComment {
+                inputs: vec![],
+                outputs: vec!["sketch".into()],
+            })]
+        );
+    }
+
+    #[test]
+    fn malformed_stack_comments_are_errors() {
+        for src in ["( a b )", "( a -- b -- c )", "( a -- b"] {
+            let r = read(src);
+            assert_eq!(r.problems.len(), 1, "{src}");
+            assert!(matches!(
+                r.problems[0].kind,
+                ProblemKind::BadStackComment(_)
+            ));
+            assert!(r.tokens.is_empty());
+        }
+    }
+
+    #[test]
+    fn named_values_and_definition_marks() {
+        assert_eq!(
+            kinds(": xy :at 0 mm ;"),
+            vec![
+                TokenKind::DefStart,
+                TokenKind::Word("xy".into()),
+                TokenKind::Named("at".into()),
+                lit(0.0, Unit::Mm, false),
+                TokenKind::DefEnd,
+            ]
+        );
+    }
+
+    /// Spans are line and column, 1-based, counted in characters (`Ø` is one).
+    #[test]
+    fn spans_count_characters() {
+        let r = read("a\n  Ø10 mm pad");
+        let locs: Vec<(u32, u32, u32, u32)> = r
+            .tokens
+            .iter()
+            .map(|t| (t.loc.line, t.loc.col, t.loc.end_line, t.loc.end_col))
+            .collect();
+        assert_eq!(locs, vec![(1, 1, 1, 2), (2, 3, 2, 9), (2, 10, 2, 13)]);
+    }
+
+    #[test]
+    fn a_backslash_inside_a_token_is_not_a_comment() {
+        assert_eq!(kinds("a\\b"), vec![TokenKind::Word("a\\b".into())]);
+    }
+}

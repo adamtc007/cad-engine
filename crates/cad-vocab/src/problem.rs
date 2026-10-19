@@ -1,0 +1,350 @@
+//! Problems found while reading and checking: typed kinds, each with a code,
+//! a severity and a message, each carrying a source location.
+
+use cad_board::api::{Gap, SketchGeometryKind, SketchState, Why};
+use dsl_diagnostics::{Diagnostic, DiagnosticSeverity};
+
+use crate::types::{Loc, Ty};
+
+/// What a definition lacks (rule 11: signature, gloss and example are mandatory).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Missing {
+    Name,
+    Signature,
+    Gloss,
+    Example,
+}
+
+/// What is wrong with a named value (`:at 10 mm`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum NamedWhy {
+    /// The word does not take it.
+    Unknown,
+    /// The word needs it and it is absent.
+    Missing,
+    Duplicate,
+    /// A key with no value after it.
+    NoValue,
+    /// A key with no word before it.
+    NoWord,
+    Wrong {
+        expected: Ty,
+        found: Ty,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ProblemKind {
+    // reader
+    /// A number with no unit after it.
+    BareNumber,
+    BadUnit(String),
+    BadStackComment(String),
+    // words and stack
+    UnknownWord(String),
+    /// The word takes `wants` values and the stack has `has`.
+    StackUnderflow {
+        word: String,
+        wants: usize,
+        has: usize,
+    },
+    TypeMismatch {
+        word: String,
+        expected: Ty,
+        found: Ty,
+    },
+    /// The board says the word is not legal here, and why.
+    Illegal {
+        word: String,
+        why: Why,
+    },
+    CommentMismatch {
+        word: String,
+        declared: String,
+        actual: String,
+    },
+    OrphanComment,
+    NamedValue {
+        word: String,
+        key: String,
+        why: NamedWhy,
+    },
+    // definitions
+    IncompleteDefinition {
+        word: String,
+        missing: Missing,
+    },
+    SignatureMismatch {
+        word: String,
+        declared: String,
+        inferred: String,
+    },
+    TooManyInputs {
+        word: String,
+        count: usize,
+    },
+    LongDefinition {
+        word: String,
+        words: usize,
+    },
+    NestedDefinition,
+    StrayDefinitionEnd,
+    UnterminatedDefinition,
+    // names
+    NameMissing {
+        word: String,
+    },
+    NameTaken(String),
+    ReservedName(String),
+    // sketch context
+    NoFrame,
+    FramePending,
+    UnusedFrame,
+    SketchOpen(String),
+    NoOpenSketch {
+        word: String,
+    },
+    UnclosedSketch(String),
+    /// The sketch handle was not the one currently open.
+    SketchClosed,
+    /// A closed sketch holds one profile for now.
+    SecondProfile,
+    EmptySketch(String),
+    NonPositive {
+        word: String,
+    },
+    /// A pad or pocket was given a sketch that is still open.
+    SketchStillOpen,
+    /// A pad or pocket was given a sketch that is not free and fully constrained.
+    SketchNotFree {
+        state: Option<SketchState>,
+    },
+    Unsupported(SketchGeometryKind),
+    /// The result could not be predicted; the kernel's word will be needed.
+    Unpredicted {
+        word: String,
+        gap: Gap,
+    },
+    /// The board refused something the checker thought legal.
+    Board(String),
+}
+
+impl ProblemKind {
+    pub fn code(&self) -> &'static str {
+        match self {
+            ProblemKind::BareNumber => "C0001",
+            ProblemKind::BadUnit(_) => "C0002",
+            ProblemKind::BadStackComment(_) => "C0003",
+            ProblemKind::UnknownWord(_) => "C0004",
+            ProblemKind::StackUnderflow { .. } => "C0005",
+            ProblemKind::TypeMismatch { .. } => "C0006",
+            ProblemKind::Illegal { .. } => "C0007",
+            ProblemKind::CommentMismatch { .. } => "C0008",
+            ProblemKind::OrphanComment => "C0009",
+            ProblemKind::NamedValue { .. } => "C0010",
+            ProblemKind::IncompleteDefinition { .. } => "C0011",
+            ProblemKind::SignatureMismatch { .. } => "C0012",
+            ProblemKind::TooManyInputs { .. } => "C0013",
+            ProblemKind::LongDefinition { .. } => "C0014",
+            ProblemKind::NestedDefinition => "C0015",
+            ProblemKind::StrayDefinitionEnd => "C0016",
+            ProblemKind::UnterminatedDefinition => "C0017",
+            ProblemKind::NameMissing { .. } => "C0018",
+            ProblemKind::NameTaken(_) => "C0019",
+            ProblemKind::ReservedName(_) => "C0020",
+            ProblemKind::NoFrame => "C0021",
+            ProblemKind::FramePending => "C0022",
+            ProblemKind::UnusedFrame => "C0023",
+            ProblemKind::SketchOpen(_) => "C0024",
+            ProblemKind::NoOpenSketch { .. } => "C0025",
+            ProblemKind::UnclosedSketch(_) => "C0026",
+            ProblemKind::SketchClosed => "C0027",
+            ProblemKind::SecondProfile => "C0028",
+            ProblemKind::EmptySketch(_) => "C0029",
+            ProblemKind::NonPositive { .. } => "C0030",
+            ProblemKind::SketchStillOpen => "C0031",
+            ProblemKind::SketchNotFree { .. } => "C0032",
+            ProblemKind::Unsupported(_) => "C0033",
+            ProblemKind::Unpredicted { .. } => "C0034",
+            ProblemKind::Board(_) => "C0035",
+        }
+    }
+
+    /// A long definition and an unpredicted result are warnings: the source is
+    /// still sound, but a reviewer should see them. Everything else is an error.
+    pub fn severity(&self) -> DiagnosticSeverity {
+        match self {
+            ProblemKind::LongDefinition { .. } | ProblemKind::Unpredicted { .. } => {
+                DiagnosticSeverity::Warning
+            }
+            ProblemKind::BareNumber
+            | ProblemKind::BadUnit(_)
+            | ProblemKind::BadStackComment(_)
+            | ProblemKind::UnknownWord(_)
+            | ProblemKind::StackUnderflow { .. }
+            | ProblemKind::TypeMismatch { .. }
+            | ProblemKind::Illegal { .. }
+            | ProblemKind::CommentMismatch { .. }
+            | ProblemKind::OrphanComment
+            | ProblemKind::NamedValue { .. }
+            | ProblemKind::IncompleteDefinition { .. }
+            | ProblemKind::SignatureMismatch { .. }
+            | ProblemKind::TooManyInputs { .. }
+            | ProblemKind::NestedDefinition
+            | ProblemKind::StrayDefinitionEnd
+            | ProblemKind::UnterminatedDefinition
+            | ProblemKind::NameMissing { .. }
+            | ProblemKind::NameTaken(_)
+            | ProblemKind::ReservedName(_)
+            | ProblemKind::NoFrame
+            | ProblemKind::FramePending
+            | ProblemKind::UnusedFrame
+            | ProblemKind::SketchOpen(_)
+            | ProblemKind::NoOpenSketch { .. }
+            | ProblemKind::UnclosedSketch(_)
+            | ProblemKind::SketchClosed
+            | ProblemKind::SecondProfile
+            | ProblemKind::EmptySketch(_)
+            | ProblemKind::NonPositive { .. }
+            | ProblemKind::SketchStillOpen
+            | ProblemKind::SketchNotFree { .. }
+            | ProblemKind::Unsupported(_)
+            | ProblemKind::Board(_) => DiagnosticSeverity::Error,
+        }
+    }
+
+    pub fn message(&self) -> String {
+        match self {
+            ProblemKind::BareNumber => {
+                "a number needs its unit (write `10 mm` or `5 deg`)".to_owned()
+            }
+            ProblemKind::BadUnit(why) => format!("bad unit literal: {why}"),
+            ProblemKind::BadStackComment(why) => format!("bad stack comment: {why}"),
+            ProblemKind::UnknownWord(w) => format!("unknown word `{w}`"),
+            ProblemKind::StackUnderflow { word, wants, has } => {
+                format!("`{word}` takes {wants} values and the stack has {has}")
+            }
+            ProblemKind::TypeMismatch {
+                word,
+                expected,
+                found,
+            } => format!(
+                "`{word}` expects a {} here, found a {}",
+                expected.name(),
+                found.name()
+            ),
+            ProblemKind::Illegal { word, why } => {
+                format!("`{word}` is not legal here: {}", why_text(*why))
+            }
+            ProblemKind::CommentMismatch {
+                word,
+                declared,
+                actual,
+            } => format!(
+                "the stack comment {declared} does not describe `{word}`, which is {actual}"
+            ),
+            ProblemKind::OrphanComment => {
+                "a stack comment must follow the word it describes, on the same line".to_owned()
+            }
+            ProblemKind::NamedValue { word, key, why } => match why {
+                NamedWhy::Unknown => format!("`{word}` takes no `:{key}`"),
+                NamedWhy::Missing => format!("`{word}` needs `:{key}`"),
+                NamedWhy::Duplicate => format!("`:{key}` is given twice to `{word}`"),
+                NamedWhy::NoValue => format!("`:{key}` has no value after it"),
+                NamedWhy::NoWord => format!("`:{key}` has no word before it"),
+                NamedWhy::Wrong { expected, found } => format!(
+                    "`:{key}` of `{word}` takes a {}, found a {}",
+                    expected.name(),
+                    found.name()
+                ),
+            },
+            ProblemKind::IncompleteDefinition { word, missing } => {
+                let what = match missing {
+                    Missing::Name => "a name",
+                    Missing::Signature => "a signature `( ... -- ... )`",
+                    Missing::Gloss => "a one-line gloss `\\ ...`",
+                    Missing::Example => "an example `\\ example: ...`",
+                };
+                format!("the definition `{word}` has no {what}; the reader refuses it")
+            }
+            ProblemKind::SignatureMismatch {
+                word,
+                declared,
+                inferred,
+            } => format!("`{word}` declares {declared} but its body is {inferred}"),
+            ProblemKind::TooManyInputs { word, count } => {
+                format!("`{word}` takes {count} inputs; more than two take named values")
+            }
+            ProblemKind::LongDefinition { word, words } => {
+                format!("`{word}` is {words} words long; factor it (about seven at most)")
+            }
+            ProblemKind::NestedDefinition => "definitions do not nest".to_owned(),
+            ProblemKind::StrayDefinitionEnd => "`;` with no definition open".to_owned(),
+            ProblemKind::UnterminatedDefinition => "definition has no closing `;`".to_owned(),
+            ProblemKind::NameMissing { word } => format!("`{word}` must be followed by a name"),
+            ProblemKind::NameTaken(n) => format!("the name `{n}` is already in use"),
+            ProblemKind::ReservedName(n) => format!("`{n}` is a word and cannot be a name"),
+            ProblemKind::NoFrame => {
+                "no plane chosen: write `xy :at 0 mm` before `sketch`".to_owned()
+            }
+            ProblemKind::FramePending => {
+                "a plane is already chosen and has not been used".to_owned()
+            }
+            ProblemKind::UnusedFrame => "a plane was chosen and no sketch used it".to_owned(),
+            ProblemKind::SketchOpen(n) => format!("sketch `{n}` is still open"),
+            ProblemKind::NoOpenSketch { word } => {
+                format!("`{word}` needs an open sketch (`sketch name` ... `end-sketch`)")
+            }
+            ProblemKind::UnclosedSketch(n) => format!("sketch `{n}` is never closed"),
+            ProblemKind::SketchClosed => "that sketch is not the one open".to_owned(),
+            ProblemKind::SecondProfile => {
+                "a sketch holds one profile here; this one already has one".to_owned()
+            }
+            ProblemKind::EmptySketch(n) => format!("sketch `{n}` has no profile"),
+            ProblemKind::NonPositive { word } => {
+                format!("`{word}` needs a dimension greater than zero")
+            }
+            ProblemKind::SketchStillOpen => {
+                "that sketch is still open; close it with `end-sketch`".to_owned()
+            }
+            ProblemKind::SketchNotFree { state } => match state {
+                Some(s) => format!("the sketch is not free and fully constrained: {s:?}"),
+                None => "the sketch is not on the board".to_owned(),
+            },
+            ProblemKind::Unsupported(k) => format!("{k:?} has no DoF count yet (explicit gap)"),
+            ProblemKind::Unpredicted { word, gap } => format!(
+                "the result of `{word}` cannot be predicted ({gap:?}); the kernel will be needed"
+            ),
+            ProblemKind::Board(e) => format!("the board refused: {e}"),
+        }
+    }
+}
+
+fn why_text(why: Why) -> &'static str {
+    match why {
+        Why::NoFreeProfile => "no fully constrained sketch is waiting to be used",
+        Why::NoSolid => "there is no single built solid yet",
+        Why::NoEdgeReference => "no edge reference resolves",
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Problem {
+    pub kind: ProblemKind,
+    pub loc: Loc,
+}
+
+impl Problem {
+    pub fn new(kind: ProblemKind, loc: Loc) -> Problem {
+        Problem { kind, loc }
+    }
+
+    pub fn diagnostic(&self, file: &str) -> Diagnostic {
+        Diagnostic {
+            severity: self.kind.severity(),
+            message: self.kind.message(),
+            span: Some(self.loc.span(file)),
+            code: Some(self.kind.code().to_owned()),
+        }
+    }
+}

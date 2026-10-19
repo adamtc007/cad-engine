@@ -1,0 +1,263 @@
+//! Shared types: source locations, stack types, signatures, unit literals.
+
+use dsl_diagnostics::Span;
+
+/// A source range, 1-based line and column, end column exclusive.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Loc {
+    pub line: u32,
+    pub col: u32,
+    pub end_line: u32,
+    pub end_col: u32,
+}
+
+impl Loc {
+    /// From the start of `self` to the end of `last`.
+    pub fn through(self, last: Loc) -> Loc {
+        Loc {
+            line: self.line,
+            col: self.col,
+            end_line: last.end_line,
+            end_col: last.end_col,
+        }
+    }
+
+    pub fn span(self, file: &str) -> Span {
+        Span {
+            file: file.to_owned(),
+            start_line: self.line,
+            start_col: self.col,
+            end_line: self.end_line,
+            end_col: self.end_col,
+        }
+    }
+}
+
+/// The types of values on the stack.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Ty {
+    Length,
+    Angle,
+    /// A length written `Ø10 mm`: a circle is sized by diameter, never by a bare length.
+    Diameter,
+    Anchor,
+    Terminator,
+    Sketch,
+    Solid,
+}
+
+impl Ty {
+    pub const ALL: [Ty; 7] = [
+        Ty::Length,
+        Ty::Angle,
+        Ty::Diameter,
+        Ty::Anchor,
+        Ty::Terminator,
+        Ty::Sketch,
+        Ty::Solid,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Ty::Length => "length",
+            Ty::Angle => "angle",
+            Ty::Diameter => "diameter",
+            Ty::Anchor => "anchor",
+            Ty::Terminator => "terminator",
+            Ty::Sketch => "sketch",
+            Ty::Solid => "solid",
+        }
+    }
+
+    pub fn parse(name: &str) -> Option<Ty> {
+        Ty::ALL.iter().copied().find(|t| t.name() == name)
+    }
+}
+
+/// One input, output or named value of a word: a label for the reader and a type.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Param {
+    pub label: String,
+    pub ty: Ty,
+}
+
+impl Param {
+    pub fn typed(ty: Ty) -> Param {
+        Param {
+            label: ty.name().to_owned(),
+            ty,
+        }
+    }
+}
+
+/// A word's declared effect: inputs bottom to top, outputs, and named values.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Signature {
+    pub inputs: Vec<Param>,
+    pub outputs: Vec<Param>,
+    pub named: Vec<Param>,
+}
+
+impl Signature {
+    pub fn of_types(inputs: &[Ty], outputs: &[Ty]) -> Signature {
+        Signature {
+            inputs: inputs.iter().copied().map(Param::typed).collect(),
+            outputs: outputs.iter().copied().map(Param::typed).collect(),
+            named: Vec::new(),
+        }
+    }
+
+    pub fn input_types(&self) -> Vec<Ty> {
+        self.inputs.iter().map(|p| p.ty).collect()
+    }
+
+    pub fn output_types(&self) -> Vec<Ty> {
+        self.outputs.iter().map(|p| p.ty).collect()
+    }
+
+    /// `( w h anchor -- )`, as the reader writes it.
+    pub fn render(&self) -> String {
+        render_effect(
+            self.inputs.iter().map(|p| p.label.as_str()),
+            self.outputs.iter().map(|p| p.label.as_str()),
+        )
+    }
+
+    /// Whether a stack comment describes this signature: the same arity, and
+    /// each item names the parameter by its label or by its type.
+    pub fn matches_comment(&self, inputs: &[String], outputs: &[String]) -> bool {
+        let side = |params: &[Param], items: &[String]| {
+            params.len() == items.len()
+                && params
+                    .iter()
+                    .zip(items)
+                    .all(|(p, item)| *item == p.label || *item == p.ty.name())
+        };
+        side(&self.inputs, inputs) && side(&self.outputs, outputs)
+    }
+}
+
+pub(crate) fn render_effect<'a>(
+    inputs: impl Iterator<Item = &'a str>,
+    outputs: impl Iterator<Item = &'a str>,
+) -> String {
+    let join = |it: Box<dyn Iterator<Item = &str>>| it.collect::<Vec<_>>().join(" ");
+    let (i, o) = (join(Box::new(inputs)), join(Box::new(outputs)));
+    match (i.is_empty(), o.is_empty()) {
+        (true, true) => "( -- )".to_owned(),
+        (true, false) => format!("( -- {o} )"),
+        (false, true) => format!("( {i} -- )"),
+        (false, false) => format!("( {i} -- {o} )"),
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unit {
+    Mm,
+    Deg,
+}
+
+impl Unit {
+    pub fn parse(word: &str) -> Option<Unit> {
+        match word {
+            "mm" => Some(Unit::Mm),
+            "deg" => Some(Unit::Deg),
+            _ => None,
+        }
+    }
+}
+
+/// A number carrying its unit (`10 mm`, `5 deg`, `Ø10 mm`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Literal {
+    pub value: f64,
+    pub unit: Unit,
+    pub diameter: bool,
+}
+
+impl Literal {
+    pub fn ty(self) -> Ty {
+        match (self.unit, self.diameter) {
+            (Unit::Mm, false) => Ty::Length,
+            (Unit::Mm, true) => Ty::Diameter,
+            (Unit::Deg, true | false) => Ty::Angle,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Plane {
+    Xy,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Anchor {
+    Origin,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Terminator {
+    Through,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn type_names_round_trip() {
+        for t in Ty::ALL {
+            assert_eq!(Ty::parse(t.name()), Some(t));
+        }
+        assert_eq!(Ty::parse("solidd"), None);
+    }
+
+    #[test]
+    fn signature_renders_as_the_reader_writes_it() {
+        assert_eq!(Signature::default().render(), "( -- )");
+        assert_eq!(
+            Signature::of_types(&[Ty::Sketch, Ty::Length], &[Ty::Solid]).render(),
+            "( sketch length -- solid )"
+        );
+        assert_eq!(
+            Signature::of_types(&[], &[Ty::Sketch]).render(),
+            "( -- sketch )"
+        );
+    }
+
+    #[test]
+    fn comment_matches_by_label_or_type_and_arity() {
+        let sig = Signature {
+            inputs: vec![
+                Param {
+                    label: "w".into(),
+                    ty: Ty::Length,
+                },
+                Param {
+                    label: "anchor".into(),
+                    ty: Ty::Anchor,
+                },
+            ],
+            outputs: vec![],
+            named: vec![],
+        };
+        let s = |v: &[&str]| v.iter().map(|x| (*x).to_owned()).collect::<Vec<_>>();
+        assert!(sig.matches_comment(&s(&["w", "anchor"]), &[]));
+        assert!(sig.matches_comment(&s(&["length", "anchor"]), &[]));
+        assert!(!sig.matches_comment(&s(&["w"]), &[]));
+        assert!(!sig.matches_comment(&s(&["w", "length"]), &[]));
+        assert!(!sig.matches_comment(&s(&["w", "anchor"]), &s(&["solid"])));
+    }
+
+    #[test]
+    fn literal_types() {
+        let l = |unit, diameter| Literal {
+            value: 1.0,
+            unit,
+            diameter,
+        };
+        assert_eq!(l(Unit::Mm, false).ty(), Ty::Length);
+        assert_eq!(l(Unit::Mm, true).ty(), Ty::Diameter);
+        assert_eq!(l(Unit::Deg, false).ty(), Ty::Angle);
+    }
+}

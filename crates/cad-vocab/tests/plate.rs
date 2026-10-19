@@ -1,0 +1,158 @@
+//! examples/plate.cad reads and checks clean, and yields the board T1.1 built
+//! by hand for the plate.
+
+use cad_board::api::{
+    Board, ConstraintKind::*, EdgeKind, Facts, FeatureKind, FeatureState, HOLE_EULER, PAD_EULER,
+    ProfileShape, SketchDof, SketchGeometryKind, plate, plate_declared,
+};
+use cad_vocab::api::{Lexicon, StackComment, TokenKind, Ty, check, read};
+
+const PLATE: &str = include_str!("../../../examples/plate.cad");
+
+fn lexicon() -> Lexicon {
+    match Lexicon::base() {
+        Ok(l) => l,
+        Err(e) => panic!("{e:?}"),
+    }
+}
+
+#[test]
+fn the_example_reads_without_a_problem() {
+    let r = read(PLATE);
+    assert!(r.problems.is_empty(), "{:?}", r.problems);
+    let words: Vec<String> = r
+        .tokens
+        .iter()
+        .filter_map(|t| match &t.kind {
+            TokenKind::Word(w) => Some(w.clone()),
+            TokenKind::Literal(_)
+            | TokenKind::BareNumber
+            | TokenKind::Named(_)
+            | TokenKind::Comment(_)
+            | TokenKind::Stack(_)
+            | TokenKind::DefStart
+            | TokenKind::DefEnd => None,
+        })
+        .collect();
+    assert_eq!(
+        words,
+        vec![
+            "xy",
+            "sketch",
+            "outline",
+            "origin",
+            "rect",
+            "end-sketch",
+            "outline",
+            "pad",
+            "xy",
+            "sketch",
+            "bore",
+            "circle",
+            "end-sketch",
+            "bore",
+            "through",
+            "pocket"
+        ]
+    );
+    let comments: Vec<&StackComment> = r
+        .tokens
+        .iter()
+        .filter_map(|t| match &t.kind {
+            TokenKind::Stack(s) => Some(s),
+            TokenKind::Word(_)
+            | TokenKind::Literal(_)
+            | TokenKind::BareNumber
+            | TokenKind::Named(_)
+            | TokenKind::Comment(_)
+            | TokenKind::DefStart
+            | TokenKind::DefEnd => None,
+        })
+        .collect();
+    assert_eq!(comments.len(), 5);
+}
+
+#[test]
+fn the_example_checks_clean() {
+    let r = check(PLATE, &lexicon());
+    assert!(r.is_clean(), "{:?}", r.problems);
+    assert!(r.diagnostics("plate.cad").diagnostics.is_empty());
+    assert_eq!(r.stack, vec![Ty::Solid, Ty::Solid]);
+    assert_eq!(r.unpredicted, 0);
+}
+
+/// The checked board, built by the same words the plate was built by hand
+/// with in cad-board: the sketches, their DoF and shapes, the pad and the
+/// through pocket, the edges in order, and the predicted facts.
+fn expected(pocket_label: &'static str) -> Result<Board, cad_board::api::BoardError> {
+    let rectangle = SketchDof::default()
+        .geometry(SketchGeometryKind::Line, 4)?
+        .constraint(Coincident, 4)
+        .constraint(Horizontal, 2)
+        .constraint(Vertical, 2)
+        .constraint(Lock, 1)
+        .constraint(DistanceX, 1)
+        .constraint(DistanceY, 1);
+    let circle = SketchDof::default()
+        .geometry(SketchGeometryKind::Circle, 1)?
+        .constraint(Radius, 1)
+        .constraint(DistanceX, 1)
+        .constraint(DistanceY, 1);
+    let mut b = Board::new();
+    let outline = b.add_sketch("Outline", rectangle);
+    b.set_shape(outline, ProfileShape::Polygon { sides: 4 })?;
+    b.record_solve(outline, 0)?;
+    let pad = b.add_feature("Pad", FeatureKind::Pad);
+    b.link(EdgeKind::ProfileOf, outline, pad)?;
+    b.record_build(
+        pad,
+        FeatureState::Built(Facts {
+            solids: 1,
+            euler: PAD_EULER,
+        }),
+    )?;
+    let bore = b.add_sketch("Bore", circle);
+    b.set_shape(bore, ProfileShape::Circle)?;
+    b.record_solve(bore, 0)?;
+    let hole = b.add_feature(pocket_label, FeatureKind::Pocket);
+    b.link(EdgeKind::BaseOf, pad, hole)?;
+    b.link(EdgeKind::ProfileOf, bore, hole)?;
+    b.record_build(
+        hole,
+        FeatureState::Built(Facts {
+            solids: 1,
+            euler: HOLE_EULER,
+        }),
+    )?;
+    Ok(b)
+}
+
+#[test]
+fn the_example_yields_the_board_built_by_hand() {
+    let r = check(PLATE, &lexicon());
+    let want = expected("Pocket").expect("expected board");
+    assert_eq!(r.board, want);
+}
+
+/// `plate()` of cad-board names its pocket "Hole"; the source names no
+/// feature, so the checker labels it "Pocket". With that one label aside the
+/// boards are identical, down to edges, DoF ledgers, shapes and facts.
+#[test]
+fn the_example_yields_cad_boards_plate_but_for_one_label() {
+    let r = check(PLATE, &lexicon());
+    let mine = format!("{:?}", r.board).replace("\"Pocket\"", "\"Hole\"");
+    let theirs = format!("{:?}", plate().expect("plate"));
+    assert_eq!(mine, theirs);
+    assert_eq!(
+        expected("Hole").expect("expected board"),
+        plate().expect("plate")
+    );
+}
+
+/// The checker's board differs from the declared plate only in what the
+/// oracle would have said: it carries the predicted solves and builds.
+#[test]
+fn the_declared_plate_has_no_predictions() {
+    let r = check(PLATE, &lexicon());
+    assert_ne!(r.board, plate_declared().expect("declared plate"));
+}

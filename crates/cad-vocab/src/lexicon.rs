@@ -1,0 +1,502 @@
+//! The lexicon: words held as atoms of a `dsl-ast` AtomBag.
+//!
+//! Each word is an atom of kind `word` in the `cad-lexicon` catalogue, parsed
+//! from s-expression source by the pinned dsl core. The bag keeps every slot
+//! verbatim; this module reads them into [`Entry`] values and refuses a word
+//! with no signature, gloss or example (AGENTS rule 11).
+
+use std::collections::HashMap;
+
+use cad_board::api::Word;
+use dsl_ast::{AtomBag, AtomParser};
+use dsl_atoms::{KindCatalogue, KindRole};
+use dsl_diagnostics::DiagnosticBag;
+use dsl_parser::{RawAtom, RawValue};
+
+use crate::types::{Anchor, Param, Plane, Signature, Terminator, Ty};
+
+const BASE: &str = include_str!("lexicon.dsl");
+const CATALOGUE: &str = "cad-lexicon-v0.1";
+const WORD_KIND: &str = "word";
+
+/// What a base word does to the checker's context and the board.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Op {
+    /// Choose a plane; the next `sketch` uses it.
+    Frame(Plane),
+    OpenSketch,
+    CloseSketch,
+    Rect,
+    Circle,
+    Pad,
+    Pocket,
+    PushAnchor(Anchor),
+    PushTerminator(Terminator),
+}
+
+impl Op {
+    fn parse(name: &str) -> Option<Op> {
+        match name {
+            "frame-xy" => Some(Op::Frame(Plane::Xy)),
+            "open-sketch" => Some(Op::OpenSketch),
+            "close-sketch" => Some(Op::CloseSketch),
+            "rect" => Some(Op::Rect),
+            "circle" => Some(Op::Circle),
+            "pad" => Some(Op::Pad),
+            "pocket" => Some(Op::Pocket),
+            "anchor-origin" => Some(Op::PushAnchor(Anchor::Origin)),
+            "terminator-through" => Some(Op::PushTerminator(Terminator::Through)),
+            _ => None,
+        }
+    }
+}
+
+fn binding(name: &str) -> Option<Word> {
+    match name {
+        "sketch" => Some(Word::Sketch),
+        "pad" => Some(Word::Pad),
+        "pocket" => Some(Word::Pocket),
+        "fillet" => Some(Word::Fillet),
+        _ => None,
+    }
+}
+
+/// A word of the lexicon, read from its atom.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Entry {
+    pub name: String,
+    pub signature: Signature,
+    pub gloss: String,
+    pub example: String,
+    /// The cad-board word whose contract decides this word's legality, if any.
+    pub binds: Option<Word>,
+    pub op: Op,
+    /// The word takes the next token as a name (`sketch outline`).
+    pub takes_name: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Refusal {
+    /// The source did not parse as a lexicon.
+    Syntax(String),
+    MissingSignature,
+    MissingGloss,
+    MissingExample,
+    MissingOp,
+    BadSlot(String),
+    UnknownType(String),
+    UnknownOp(String),
+    UnknownBinding(String),
+    Duplicate,
+}
+
+/// The lexicon refused to be built; `word` names the offending word where there is one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LexiconError {
+    pub word: Option<String>,
+    pub reason: Refusal,
+}
+
+fn refuse(word: &str, reason: Refusal) -> LexiconError {
+    LexiconError {
+        word: Some(word.to_owned()),
+        reason,
+    }
+}
+
+/// A word as `vocabulary` serves it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Vocab {
+    pub name: String,
+    pub signature: String,
+    pub gloss: String,
+    pub example: String,
+    pub binds: Option<Word>,
+}
+
+#[derive(Debug)]
+pub struct Lexicon {
+    bag: AtomBag,
+    entries: Vec<Entry>,
+    index: HashMap<String, usize>,
+}
+
+fn slot<'a>(atom: &'a RawAtom, key: &str) -> Option<&'a RawValue> {
+    atom.slots.iter().find(|(k, _)| k == key).map(|(_, v)| v)
+}
+
+fn text(atom: &RawAtom, key: &str) -> Option<String> {
+    match slot(atom, key)? {
+        RawValue::StringLit(s) if !s.trim().is_empty() => Some(s.trim().to_owned()),
+        RawValue::StringLit(_)
+        | RawValue::Atom(_)
+        | RawValue::List(_)
+        | RawValue::Map(_)
+        | RawValue::Symbol(_)
+        | RawValue::QualifiedName { .. }
+        | RawValue::IntLit(_)
+        | RawValue::FloatLit(_)
+        | RawValue::BoolLit(_)
+        | RawValue::SlotRef(_)
+        | RawValue::TemplateSubst(_)
+        | RawValue::TemplateSplice(_)
+        | RawValue::InsertionMarker(_)
+        | RawValue::ForEach { .. } => None,
+    }
+}
+
+fn symbol(atom: &RawAtom, key: &str) -> Option<String> {
+    match slot(atom, key)? {
+        RawValue::Symbol(s) => Some(s.clone()),
+        RawValue::Atom(_)
+        | RawValue::List(_)
+        | RawValue::Map(_)
+        | RawValue::QualifiedName { .. }
+        | RawValue::StringLit(_)
+        | RawValue::IntLit(_)
+        | RawValue::FloatLit(_)
+        | RawValue::BoolLit(_)
+        | RawValue::SlotRef(_)
+        | RawValue::TemplateSubst(_)
+        | RawValue::TemplateSplice(_)
+        | RawValue::InsertionMarker(_)
+        | RawValue::ForEach { .. } => None,
+    }
+}
+
+/// `[(label type) ...]`: each parameter is a nested atom, its kind the label and its name the type.
+fn params(atom: &RawAtom, key: &str) -> Option<Result<Vec<Param>, Refusal>> {
+    let RawValue::List(items) = slot(atom, key)? else {
+        return Some(Err(Refusal::BadSlot(format!(":{key} is not a list"))));
+    };
+    let mut out = Vec::with_capacity(items.len());
+    for item in items {
+        let RawValue::Atom(p) = item else {
+            return Some(Err(Refusal::BadSlot(format!(
+                ":{key} holds something that is not `(label type)`"
+            ))));
+        };
+        let Some(ty_name) = p.name.as_deref() else {
+            return Some(Err(Refusal::BadSlot(format!(
+                "`({})` in :{key} has no type",
+                p.kind
+            ))));
+        };
+        match Ty::parse(ty_name) {
+            Some(ty) => out.push(Param {
+                label: p.kind.clone(),
+                ty,
+            }),
+            None => return Some(Err(Refusal::UnknownType(ty_name.to_owned()))),
+        }
+    }
+    Some(Ok(out))
+}
+
+fn entry(atom: &RawAtom) -> Result<Entry, LexiconError> {
+    let Some(name) = atom.name.clone() else {
+        return Err(LexiconError {
+            word: None,
+            reason: Refusal::BadSlot("a word atom has no name".to_owned()),
+        });
+    };
+    let inputs = params(atom, "inputs");
+    let outputs = params(atom, "outputs");
+    let (Some(inputs), Some(outputs)) = (inputs, outputs) else {
+        return Err(refuse(&name, Refusal::MissingSignature));
+    };
+    let signature = Signature {
+        inputs: inputs.map_err(|r| refuse(&name, r))?,
+        outputs: outputs.map_err(|r| refuse(&name, r))?,
+        named: match params(atom, "named") {
+            Some(p) => p.map_err(|r| refuse(&name, r))?,
+            None => Vec::new(),
+        },
+    };
+    let gloss = text(atom, "gloss").ok_or_else(|| refuse(&name, Refusal::MissingGloss))?;
+    let example = text(atom, "example").ok_or_else(|| refuse(&name, Refusal::MissingExample))?;
+    let op_name = symbol(atom, "op").ok_or_else(|| refuse(&name, Refusal::MissingOp))?;
+    let op = Op::parse(&op_name).ok_or_else(|| refuse(&name, Refusal::UnknownOp(op_name)))?;
+    let binds = match symbol(atom, "binds") {
+        Some(b) => Some(binding(&b).ok_or_else(|| refuse(&name, Refusal::UnknownBinding(b)))?),
+        None => None,
+    };
+    let takes_name = matches!(slot(atom, "names"), Some(RawValue::BoolLit(true)));
+    Ok(Entry {
+        name,
+        signature,
+        gloss,
+        example,
+        binds,
+        op,
+        takes_name,
+    })
+}
+
+impl Lexicon {
+    /// Build a lexicon from s-expression source. A word with no signature,
+    /// gloss or example is refused (rule 11).
+    pub fn from_source(src: &str) -> Result<Lexicon, LexiconError> {
+        let syntax = |m: String| LexiconError {
+            word: None,
+            reason: Refusal::Syntax(m),
+        };
+        let catalogue = KindCatalogue::new(CATALOGUE)
+            .and_then(|c| c.with(WORD_KIND, KindRole::Structural))
+            .map_err(|e| syntax(e.to_string()))?;
+        let mut diagnostics = DiagnosticBag::new();
+        let bag = AtomParser::new(catalogue)
+            .parse(src, &mut diagnostics)
+            .map_err(|e| syntax(e.to_string()))?;
+        if let Some(d) = diagnostics.errors().next() {
+            return Err(syntax(d.message.clone()));
+        }
+        let mut entries = Vec::new();
+        let mut index = HashMap::new();
+        for atom in bag.atoms_of_structural_kind(WORD_KIND) {
+            let e = entry(&atom.raw)?;
+            if index.insert(e.name.clone(), entries.len()).is_some() {
+                return Err(refuse(&e.name, Refusal::Duplicate));
+            }
+            entries.push(e);
+        }
+        Ok(Lexicon {
+            bag,
+            entries,
+            index,
+        })
+    }
+
+    /// The base lexicon of T1.2.
+    pub fn base() -> Result<Lexicon, LexiconError> {
+        Lexicon::from_source(BASE)
+    }
+
+    /// The atoms the words are held as.
+    pub fn bag(&self) -> &AtomBag {
+        &self.bag
+    }
+
+    pub fn get(&self, name: &str) -> Option<&Entry> {
+        self.index.get(name).map(|i| &self.entries[*i])
+    }
+
+    pub fn entries(&self) -> &[Entry] {
+        &self.entries
+    }
+
+    /// Every word with its signature, gloss and example.
+    pub fn vocabulary(&self) -> Vec<Vocab> {
+        self.entries
+            .iter()
+            .map(|e| Vocab {
+                name: e.name.clone(),
+                signature: e.signature.render(),
+                gloss: e.gloss.clone(),
+                example: e.example.clone(),
+                binds: e.binds,
+            })
+            .collect()
+    }
+}
+
+/// The base lexicon, served.
+pub fn vocabulary() -> Result<Vec<Vocab>, LexiconError> {
+    Lexicon::base().map(|l| l.vocabulary())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn base() -> Lexicon {
+        match Lexicon::base() {
+            Ok(l) => l,
+            Err(e) => panic!("{e:?}"),
+        }
+    }
+
+    const NINE: [&str; 9] = [
+        "sketch",
+        "end-sketch",
+        "rect",
+        "circle",
+        "pad",
+        "pocket",
+        "through",
+        "origin",
+        "xy",
+    ];
+
+    #[test]
+    fn base_lexicon_holds_the_nine_words_as_atoms() {
+        let l = base();
+        assert_eq!(l.bag().len(), 9);
+        let mut names: Vec<&str> = l.entries().iter().map(|e| e.name.as_str()).collect();
+        names.sort_unstable();
+        let mut want = NINE.to_vec();
+        want.sort_unstable();
+        assert_eq!(names, want);
+        for n in NINE {
+            assert!(l.bag().find(n).is_some(), "{n} is not in the bag");
+        }
+    }
+
+    /// Rule 11 holds of every base word: signature, gloss and example.
+    #[test]
+    fn every_base_word_has_signature_gloss_and_example() {
+        for e in base().entries() {
+            assert!(!e.gloss.is_empty(), "{}", e.name);
+            assert!(!e.example.is_empty(), "{}", e.name);
+            assert!(
+                e.example.split_whitespace().any(|w| w == e.name),
+                "the example of `{}` does not use it: {}",
+                e.name,
+                e.example
+            );
+        }
+    }
+
+    #[test]
+    fn signatures_are_the_ones_the_plate_is_written_in() {
+        let l = base();
+        let sig = |w: &str| l.get(w).map(|e| e.signature.render());
+        assert_eq!(sig("sketch").as_deref(), Some("( -- sketch )"));
+        assert_eq!(sig("rect").as_deref(), Some("( w h anchor -- )"));
+        assert_eq!(sig("circle").as_deref(), Some("( x y d -- )"));
+        assert_eq!(sig("pad").as_deref(), Some("( sketch length -- solid )"));
+        assert_eq!(
+            sig("pocket").as_deref(),
+            Some("( sketch terminator -- solid )")
+        );
+        assert_eq!(sig("through").as_deref(), Some("( -- terminator )"));
+        assert_eq!(sig("origin").as_deref(), Some("( -- anchor )"));
+        assert_eq!(sig("end-sketch").as_deref(), Some("( sketch -- )"));
+        assert_eq!(
+            l.get("xy").map(|e| e.signature.named.clone()),
+            Some(vec![Param {
+                label: "at".into(),
+                ty: Ty::Length
+            }])
+        );
+    }
+
+    #[test]
+    fn words_bind_to_the_board_where_one_exists() {
+        let l = base();
+        let binds = |w: &str| l.get(w).and_then(|e| e.binds);
+        assert_eq!(binds("sketch"), Some(Word::Sketch));
+        assert_eq!(binds("pad"), Some(Word::Pad));
+        assert_eq!(binds("pocket"), Some(Word::Pocket));
+        for w in ["end-sketch", "rect", "circle", "through", "origin", "xy"] {
+            assert_eq!(binds(w), None, "{w}");
+        }
+    }
+
+    /// Rule 11 as the lexicon can state it today: the words with more than
+    /// two inputs. `rect` and `circle` are written so in the plate example;
+    /// pinned so a third cannot appear unseen (open question in the receipt).
+    #[test]
+    fn words_with_more_than_two_inputs_are_pinned() {
+        let l = base();
+        let mut many: Vec<&str> = l
+            .entries()
+            .iter()
+            .filter(|e| e.signature.inputs.len() > 2)
+            .map(|e| e.name.as_str())
+            .collect();
+        many.sort_unstable();
+        assert_eq!(many, vec!["circle", "rect"]);
+    }
+
+    #[test]
+    fn vocabulary_serves_every_word() {
+        let v = match vocabulary() {
+            Ok(v) => v,
+            Err(e) => panic!("{e:?}"),
+        };
+        assert_eq!(v.len(), 9);
+        let pad = v.iter().find(|w| w.name == "pad");
+        assert_eq!(
+            pad.map(|w| (w.signature.as_str(), w.binds)),
+            Some(("( sketch length -- solid )", Some(Word::Pad)))
+        );
+        assert!(
+            v.iter()
+                .all(|w| !w.gloss.is_empty() && !w.example.is_empty())
+        );
+    }
+
+    fn word(slots: &str) -> String {
+        format!("(word w :op rect {slots})")
+    }
+
+    const SIG: &str = ":inputs [] :outputs []";
+    const GLOSS: &str = ":gloss \"does a thing\"";
+    const EXAMPLE: &str = ":example \"w\"";
+
+    fn refused(src: &str) -> Option<Refusal> {
+        Lexicon::from_source(src).err().map(|e| e.reason)
+    }
+
+    #[test]
+    fn a_complete_word_is_accepted() {
+        assert!(Lexicon::from_source(&word(&format!("{SIG} {GLOSS} {EXAMPLE}"))).is_ok());
+    }
+
+    /// Red (rule 11): a word missing its signature, gloss or example is refused.
+    #[test]
+    fn a_word_without_a_signature_gloss_or_example_is_refused() {
+        assert_eq!(
+            refused(&word(&format!("{GLOSS} {EXAMPLE}"))),
+            Some(Refusal::MissingSignature)
+        );
+        assert_eq!(
+            refused(&word(&format!(":inputs [] {GLOSS} {EXAMPLE}"))),
+            Some(Refusal::MissingSignature)
+        );
+        assert_eq!(
+            refused(&word(&format!("{SIG} {EXAMPLE}"))),
+            Some(Refusal::MissingGloss)
+        );
+        assert_eq!(
+            refused(&word(&format!("{SIG} {GLOSS}"))),
+            Some(Refusal::MissingExample)
+        );
+        assert_eq!(
+            refused(&word(&format!("{SIG} :gloss \"  \" {EXAMPLE}"))),
+            Some(Refusal::MissingGloss)
+        );
+    }
+
+    #[test]
+    fn bad_words_are_refused_with_a_reason() {
+        let ok = format!("{SIG} {GLOSS} {EXAMPLE}");
+        assert_eq!(refused(&format!("(word w {ok})")), Some(Refusal::MissingOp));
+        assert_eq!(
+            refused(&format!("(word w :op nonsense {ok})")),
+            Some(Refusal::UnknownOp("nonsense".into()))
+        );
+        assert_eq!(
+            refused(&format!("(word w :op rect :binds nonsense {ok})")),
+            Some(Refusal::UnknownBinding("nonsense".into()))
+        );
+        assert_eq!(
+            refused(&format!(
+                "(word w :op rect :inputs [(x mass)] :outputs [] {GLOSS} {EXAMPLE})"
+            )),
+            Some(Refusal::UnknownType("mass".into()))
+        );
+        let dup = format!("{} {}", word(&ok), word(&ok));
+        assert_eq!(refused(&dup), Some(Refusal::Duplicate));
+    }
+
+    #[test]
+    fn a_non_word_atom_or_bad_syntax_is_refused() {
+        assert!(matches!(
+            refused("(verb v :gloss \"x\")"),
+            Some(Refusal::Syntax(_))
+        ));
+        assert!(matches!(refused("(word w"), Some(Refusal::Syntax(_))));
+    }
+}
