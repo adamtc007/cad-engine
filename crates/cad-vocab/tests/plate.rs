@@ -48,6 +48,7 @@ fn the_example_reads_without_a_problem() {
             "xy",
             "sketch",
             "bore",
+            "at",
             "circle",
             "end-sketch",
             "bore",

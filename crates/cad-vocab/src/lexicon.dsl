@@ -1,4 +1,4 @@
-; The base lexicon of T1.2: nine words, each an atom of kind `word` in a dsl-ast AtomBag.
+; The base lexicon of T1.2: ten words, each an atom of kind `word` in a dsl-ast AtomBag.
 ;
 ; Every word carries a signature (:inputs and :outputs, bottom of the stack first,
 ; each parameter written `(label type)`), a one-line :gloss and one :example; the
@@ -32,18 +32,18 @@
   :example "end-sketch")
 
 (word rect
-  :inputs [(w length) (h length) (anchor anchor)]
+  :inputs [(corner point2) (w length) (h length)]
   :outputs []
   :op rect
-  :gloss "draw a w by h rectangle in the open sketch, its corner on the anchor"
-  :example "40 mm 20 mm origin rect")
+  :gloss "draw a w by h rectangle in the open sketch, its corner at the point"
+  :example "origin 40 mm 20 mm rect")
 
 (word circle
-  :inputs [(x length) (y length) (d diameter)]
+  :inputs [(centre point2) (d diameter)]
   :outputs []
   :op circle
-  :gloss "draw a circle of diameter d centred at x, y in the open sketch"
-  :example "12 mm 10 mm Ø10 mm circle")
+  :gloss "draw a circle of diameter d about the point in the open sketch"
+  :example "12 mm 10 mm at Ø10 mm circle")
 
 (word pad
   :inputs [(sketch sketch) (length length)]
@@ -72,7 +72,14 @@
 
 (word origin
   :inputs []
-  :outputs [(anchor anchor)]
-  :op anchor-origin
-  :gloss "the sketch origin, as an anchor"
-  :example "40 mm 20 mm origin rect")
+  :outputs [(point2 point2)]
+  :op point-origin
+  :gloss "the sketch origin, as a point"
+  :example "origin 40 mm 20 mm rect")
+
+(word at
+  :inputs [(x length) (y length)]
+  :outputs [(point2 point2)]
+  :op point-at
+  :gloss "the point x, y in the sketch plane"
+  :example "12 mm 10 mm at Ø10 mm circle")

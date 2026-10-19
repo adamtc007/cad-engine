@@ -40,7 +40,8 @@ pub enum Ty {
     Angle,
     /// A length written `Ø10 mm`: a circle is sized by diameter, never by a bare length.
     Diameter,
-    Anchor,
+    /// A point in the sketch plane, as `origin` and `at` give it.
+    Point2,
     Terminator,
     /// A plane to sketch on, as `xy` pushes it.
     Plane,
@@ -53,7 +54,7 @@ impl Ty {
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
-        Ty::Anchor,
+        Ty::Point2,
         Ty::Terminator,
         Ty::Plane,
         Ty::Sketch,
@@ -65,7 +66,7 @@ impl Ty {
             Ty::Length => "length",
             Ty::Angle => "angle",
             Ty::Diameter => "diameter",
-            Ty::Anchor => "anchor",
+            Ty::Point2 => "point2",
             Ty::Terminator => "terminator",
             Ty::Plane => "plane",
             Ty::Sketch => "sketch",
@@ -119,7 +120,7 @@ impl Signature {
         self.outputs.iter().map(|p| p.ty).collect()
     }
 
-    /// `( w h anchor -- )`, as the reader writes it.
+    /// `( point2 w h -- )`, as the reader writes it.
     pub fn render(&self) -> String {
         render_effect(
             self.inputs.iter().map(|p| p.label.as_str()),
@@ -195,11 +196,6 @@ pub enum Plane {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Anchor {
-    Origin,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Terminator {
     Through,
 }
@@ -238,19 +234,19 @@ mod tests {
                     ty: Ty::Length,
                 },
                 Param {
-                    label: "anchor".into(),
-                    ty: Ty::Anchor,
+                    label: "corner".into(),
+                    ty: Ty::Point2,
                 },
             ],
             outputs: vec![],
             named: vec![],
         };
         let s = |v: &[&str]| v.iter().map(|x| (*x).to_owned()).collect::<Vec<_>>();
-        assert!(sig.matches_comment(&s(&["w", "anchor"]), &[]));
-        assert!(sig.matches_comment(&s(&["length", "anchor"]), &[]));
+        assert!(sig.matches_comment(&s(&["w", "corner"]), &[]));
+        assert!(sig.matches_comment(&s(&["length", "point2"]), &[]));
         assert!(!sig.matches_comment(&s(&["w"]), &[]));
         assert!(!sig.matches_comment(&s(&["w", "length"]), &[]));
-        assert!(!sig.matches_comment(&s(&["w", "anchor"]), &s(&["solid"])));
+        assert!(!sig.matches_comment(&s(&["w", "corner"]), &s(&["solid"])));
     }
 
     #[test]

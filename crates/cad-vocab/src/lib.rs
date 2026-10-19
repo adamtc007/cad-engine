@@ -18,5 +18,5 @@ pub mod api {
     pub use crate::lexicon::{Entry, Lexicon, LexiconError, Op, Refusal, Vocab, vocabulary};
     pub use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
     pub use crate::reader::{Read, StackComment, Token, TokenKind, read};
-    pub use crate::types::{Anchor, Literal, Loc, Param, Plane, Signature, Terminator, Ty, Unit};
+    pub use crate::types::{Literal, Loc, Param, Plane, Signature, Terminator, Ty, Unit};
 }

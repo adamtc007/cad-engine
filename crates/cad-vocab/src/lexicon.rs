@@ -13,7 +13,7 @@ use dsl_atoms::{KindCatalogue, KindRole};
 use dsl_diagnostics::DiagnosticBag;
 use dsl_parser::{RawAtom, RawValue};
 
-use crate::types::{Anchor, Param, Plane, Signature, Terminator, Ty};
+use crate::types::{Param, Plane, Signature, Terminator, Ty};
 
 const BASE: &str = include_str!("lexicon.dsl");
 const CATALOGUE: &str = "cad-lexicon-v0.1";
@@ -30,7 +30,10 @@ pub enum Op {
     Circle,
     Pad,
     Pocket,
-    PushAnchor(Anchor),
+    /// `origin`: the point 0, 0.
+    PushOrigin,
+    /// `at`: two lengths make a point.
+    MakePoint,
     PushTerminator(Terminator),
 }
 
@@ -44,7 +47,8 @@ impl Op {
             "circle" => Some(Op::Circle),
             "pad" => Some(Op::Pad),
             "pocket" => Some(Op::Pocket),
-            "anchor-origin" => Some(Op::PushAnchor(Anchor::Origin)),
+            "point-origin" => Some(Op::PushOrigin),
+            "point-at" => Some(Op::MakePoint),
             "terminator-through" => Some(Op::PushTerminator(Terminator::Through)),
             _ => None,
         }
@@ -320,7 +324,7 @@ mod tests {
         }
     }
 
-    const NINE: [&str; 9] = [
+    const TEN: [&str; 10] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -329,19 +333,20 @@ mod tests {
         "pocket",
         "through",
         "origin",
+        "at",
         "xy",
     ];
 
     #[test]
-    fn base_lexicon_holds_the_nine_words_as_atoms() {
+    fn base_lexicon_holds_the_ten_words_as_atoms() {
         let l = base();
-        assert_eq!(l.bag().len(), 9);
+        assert_eq!(l.bag().len(), 10);
         let mut names: Vec<&str> = l.entries().iter().map(|e| e.name.as_str()).collect();
         names.sort_unstable();
-        let mut want = NINE.to_vec();
+        let mut want = TEN.to_vec();
         want.sort_unstable();
         assert_eq!(names, want);
-        for n in NINE {
+        for n in TEN {
             assert!(l.bag().find(n).is_some(), "{n} is not in the bag");
         }
     }
@@ -367,15 +372,16 @@ mod tests {
         let sig = |w: &str| l.get(w).map(|e| e.signature.render());
         assert_eq!(sig("xy").as_deref(), Some("( -- plane )"));
         assert_eq!(sig("sketch").as_deref(), Some("( plane -- sketch )"));
-        assert_eq!(sig("rect").as_deref(), Some("( w h anchor -- )"));
-        assert_eq!(sig("circle").as_deref(), Some("( x y d -- )"));
+        assert_eq!(sig("rect").as_deref(), Some("( corner w h -- )"));
+        assert_eq!(sig("circle").as_deref(), Some("( centre d -- )"));
         assert_eq!(sig("pad").as_deref(), Some("( sketch length -- solid )"));
         assert_eq!(
             sig("pocket").as_deref(),
             Some("( sketch terminator -- solid )")
         );
         assert_eq!(sig("through").as_deref(), Some("( -- terminator )"));
-        assert_eq!(sig("origin").as_deref(), Some("( -- anchor )"));
+        assert_eq!(sig("origin").as_deref(), Some("( -- point2 )"));
+        assert_eq!(sig("at").as_deref(), Some("( x y -- point2 )"));
         assert_eq!(sig("end-sketch").as_deref(), Some("( sketch -- )"));
         assert_eq!(
             l.get("sketch").map(|e| e.signature.named.clone()),
@@ -424,14 +430,22 @@ mod tests {
         assert_eq!(binds("sketch"), Some(Word::Sketch));
         assert_eq!(binds("pad"), Some(Word::Pad));
         assert_eq!(binds("pocket"), Some(Word::Pocket));
-        for w in ["end-sketch", "rect", "circle", "through", "origin", "xy"] {
+        for w in [
+            "end-sketch",
+            "rect",
+            "circle",
+            "through",
+            "origin",
+            "at",
+            "xy",
+        ] {
             assert_eq!(binds(w), None, "{w}");
         }
     }
 
     /// Rule 11 as amended (2026-10-19): like-unit groups (w h; x y) may stay
     /// positional; more than two *heterogeneous* inputs take named values.
-    /// `rect` and `circle` have three positional inputs, two kinds each.
+    /// `rect` has three positional inputs (a point and a like-unit pair), two kinds.
     #[test]
     fn no_base_word_has_more_than_two_kinds_of_input() {
         let l = base();
@@ -448,7 +462,7 @@ mod tests {
             .map(|e| e.name.as_str())
             .collect();
         three.sort_unstable();
-        assert_eq!(three, vec!["circle", "rect"]);
+        assert_eq!(three, vec!["rect"]);
     }
 
     #[test]
@@ -457,7 +471,7 @@ mod tests {
             Ok(v) => v,
             Err(e) => panic!("{e:?}"),
         };
-        assert_eq!(v.len(), 9);
+        assert_eq!(v.len(), 10);
         let pad = v.iter().find(|w| w.name == "pad");
         assert_eq!(
             pad.map(|w| (w.signature.as_str(), w.binds)),
