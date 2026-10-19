@@ -543,3 +543,51 @@ async fn references_are_symbolic_in_check_and_resolved_in_build() {
         .unwrap();
     assert_eq!(rim["elements"].as_array().unwrap().len(), 1);
 }
+fn dressed() -> String {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/spindle-housing-dressed.cad")
+        .to_string_lossy()
+        .into_owned()
+}
+
+#[tokio::test]
+async fn the_dressed_housing_checks_without_errors_and_builds() {
+    let mut c = Client::start().await;
+    let k = c.call("check", json!({ "path": dressed() })).await;
+    // no kernel yet: the references are symbolic, and the words that wait on them say so, as warnings
+    assert_eq!(k["ok"], true, "{k}");
+    assert_eq!(k["errors"], 0);
+    let sev: Vec<&str> = k["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| d["severity"].as_str().unwrap())
+        .collect();
+    assert!(sev.iter().all(|s| *s == "warning"), "{k}");
+    let names: Vec<&str> = k["sketches"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["sketch"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        names,
+        ["footprint", "centre", "bolt1", "bolt2", "bolt3", "bolt4"]
+    );
+    let b = c.call("build", json!({ "path": dressed() })).await;
+    assert_eq!(b["status"], "built", "{b}");
+    assert_eq!(b["unpredicted"], 0);
+    let pi = std::f64::consts::PI;
+    let expect =
+        576000.0 - 24000.0 * pi - 3840.0 * pi - 100.0 * (1.0 - pi / 4.0) * 60.0 - pi * 61.0 / 3.0;
+    assert!((b["volume"].as_f64().unwrap() - expect).abs() < 1e-3, "{b}");
+    let refs = b["references"].as_array().unwrap();
+    assert!(refs.iter().all(|r| r["state"] == "Resolved"), "{b}");
+    let lead_in = b["features"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["feature"] == "lead-in")
+        .unwrap();
+    assert_eq!(lead_in["source"], "settled");
+}
