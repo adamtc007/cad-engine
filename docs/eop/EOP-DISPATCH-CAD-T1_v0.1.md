@@ -11,8 +11,8 @@ Parent: EOP-VS-CAD-DSL-001 v0.1 (T1 entry gate; The board; CAD fundamentals; Val
 | T1.1-R2 | Euler delta per reaction as predicted postconditions; Q3/Q4 behaviour | landed `97f8bad` (62 tests). **T1 entry gate met.** | cad-board-001-R2 (accepted 2026-10-19) |
 | T1.2 | `cad-vocab`: lexicon as a dsl-ast AtomBag (words as catalogued typed atoms); concatenative reader to a word stream with spans; signature checking against the board; `vocabulary`; `examples/plate.cad` reads and checks | landed `043307a` (63 tests); surface rulings → R2 | cad-vocab-001 (accepted 2026-10-19) |
 | T1.2-R2 | Apply surface rulings: plane as a value, `:as` names, scoped definition names, units, Why carries the gap, Board owns names | landed `f5fee21` (159 tests across cad-board and cad-vocab). **T1.2 closed.** | cad-vocab-001-R2 (accepted 2026-10-19) |
-| T1.3 | Operand rule (postfix, word reads ahead), unique labels, `:as` binds the result, Point2 constructors; multi-profile sketches; lowering cad-vocab → cad-lower → cad-freecad; plate from source through FreeCAD; rehearsal fillet and patterned hole verify LocalOp/Transform deltas | open | cad-vocab-002 |
-| T1.4 | MCP server (`rmcp`, stdio): `vocabulary`, `check`, `build`, `legal_moves`; Zed `context_servers` wiring | blocked by T1.3 | |
+| T1.3 | Operand rule (postfix, word reads ahead), unique labels, `:as` binds the result, Point2 constructors; multi-profile sketches; lowering cad-vocab → cad-lower → cad-freecad; plate from source through FreeCAD; rehearsal fillet and patterned hole verify LocalOp/Transform deltas | landed `596743a` (5 stepped commits; plate from source through the kernel, predictions == facts; LocalOp and Transform verified, isolated-edge limit found and pinned) | cad-vocab-002 (accepted 2026-10-19) |
+| T1.4 | Housekeeping (emitter into cad-freecad; `Value::Solid` carries NodeId); `build` as the execution loop (check → lower → run → record kernel facts on the board → re-check); MCP server (`rmcp`, stdio): `vocabulary`, `check`, `build`, `legal_moves`; Zed `context_servers` wiring | open | cad-mcp-001 |
 | T1 exit | Spindle housing as a single part from source, checked and built from Zed | | |
 
 ## Halt conditions (all items)
@@ -99,3 +99,13 @@ All 12 deviations accepted. Open questions ruled:
 3. **`:as` binds the result.** `slab :as left` binds `left` to the definition's result value as well as prefixing inner names; `left` is then a stack-pushing name like a sketch name.
 4. **Stack value types extended.** The stack carries layer 0–1 values (Length, Angle, Ratio, Diameter as a tagged Length, Point2, Point3, Direction, Axis, Plane, Placement), handles to board nodes (Sketch, Solid), and operand enums (Terminator). `Anchor` is retired: `origin` pushes a Point2, and `rect`/`circle` take a Point2. V&S section updated.
 5. **Pad onto an unpredicted base** stays legal and unpredicted, consistent with ruling 1 on cad-board-001-R2 (accept, count, never silent).
+
+## Rulings on cad-vocab-002 (2026-10-19)
+
+All 15 deviations accepted. Deviation 6 amends the V&S: the checker verifies kinds and reads numbers only for profile containment (holes strictly inside the outline, apart from each other), because the Euler delta depends on it. Open questions ruled:
+
+1. **Emitter moves to cad-freecad.** `cad-lower` keeps the typed document model and `lower`; `cad-freecad` holds the Python emitter and the executor, so exactly one crate names the kernel (rule 8, law 4). First step of T1.4.
+2. **Rehearsal features stay rehearsal-only** (kernel edge numbers) until T2 gives named references; they do not become words before then.
+3. **Point on one axis** stays an explicit gap (Law 8) until T2.
+4. **`Value::Solid` carries its `NodeId`.** `:as hole` must bind an identity, not a bare solid (Law 10 in spirit). T1.4 housekeeping.
+5. **Kernel facts are recorded back on the board.** `build` is the execution loop of the V&S: check → lower → run → record per-feature facts on the board (a `NeedsRehearsal` feature becomes `Built(facts)`) → re-check the remaining suffix. T1.4 builds it; this is what makes `build` a step of the loop rather than a one-shot.
