@@ -16,9 +16,16 @@ struct Client {
 
 impl Client {
     async fn start() -> Client {
+        Client::start_in(std::env::current_dir().unwrap()).await
+    }
+
+    async fn start_in(cwd: PathBuf) -> Client {
         let (server_end, client_end) = tokio::io::duplex(1 << 16);
         tokio::spawn(async move {
-            let running = CadServer::new().serve(server_end).await.expect("serve");
+            let running = CadServer::with_cwd(cwd)
+                .serve(server_end)
+                .await
+                .expect("serve");
             let _ = running.waiting().await;
         });
         let (r, w) = tokio::io::split(client_end);
@@ -398,4 +405,63 @@ async fn build_reports_the_solvers_dof_beside_the_ledgers_and_check_does_not() {
     for s in k["sketches"].as_array().unwrap() {
         assert!(s.get("solver_dof").is_none(), "check is ledger-only: {s}");
     }
+}
+
+fn repo() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+#[tokio::test]
+async fn a_relative_path_resolves_against_the_servers_cwd_when_no_absolute_one_was_seen() {
+    let mut c = Client::start_in(repo()).await;
+    let r = c
+        .call("check", json!({ "path": "examples/plate.cad" }))
+        .await;
+    assert_eq!(r["ok"], true, "{r}");
+    // and a different cwd does not find it
+    let mut c = Client::start_in(std::env::temp_dir()).await;
+    let r = c
+        .call_error("check", json!({ "path": "examples/plate.cad" }))
+        .await;
+    assert!(r["error"].is_object(), "{r}");
+}
+
+#[tokio::test]
+async fn a_relative_path_resolves_against_the_first_absolute_path_seen() {
+    let dir = std::env::temp_dir().join(format!("cad-mcp-rel-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("sub")).unwrap();
+    std::fs::write(dir.join("first.cad"), std::fs::read(plate()).unwrap()).unwrap();
+    std::fs::write(dir.join("sub/second.cad"), BARE).unwrap();
+    let mut c = Client::start_in(std::env::temp_dir()).await; // the cwd is no help
+    // nothing absolute seen yet: a relative path is the cwd's
+    let r = c.call_error("check", json!({ "path": "first.cad" })).await;
+    assert!(r["error"].is_object(), "{r}");
+    // the first absolute path fixes the directory
+    let abs = dir.join("first.cad").to_string_lossy().into_owned();
+    assert_eq!(c.call("check", json!({ "path": abs })).await["ok"], true);
+    let r = c.call("check", json!({ "path": "first.cad" })).await;
+    assert_eq!(r["ok"], true, "{r}");
+    let r = c.call("check", json!({ "path": "sub/second.cad" })).await;
+    assert_eq!(r["ok"], false, "{r}");
+    assert_eq!(r["diagnostics"][0]["line"], 3);
+    // a later absolute path elsewhere does not move it
+    let other = scratch("elsewhere.cad", BARE);
+    c.call("check", json!({ "path": other })).await;
+    let r = c.call("check", json!({ "path": "first.cad" })).await;
+    assert_eq!(r["ok"], true, "{r}");
+}
+
+#[tokio::test]
+async fn a_project_relative_path_works_from_a_file_below_the_project_root() {
+    // the first absolute path is examples/plate.cad; the agent then says examples/spindle-housing.cad
+    let mut c = Client::start_in(std::env::temp_dir()).await;
+    c.call("check", json!({ "path": plate() })).await;
+    let r = c
+        .call("check", json!({ "path": "examples/spindle-housing.cad" }))
+        .await;
+    assert_eq!(r["ok"], true, "{r}");
+    let r = c
+        .call_error("check", json!({ "path": "examples/nonesuch.cad" }))
+        .await;
+    assert!(r["error"].is_object(), "{r}");
 }

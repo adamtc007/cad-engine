@@ -2,6 +2,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use cad_board::api::Cursor;
 use cad_vocab::api::{Lexicon, check as check_source};
@@ -41,6 +42,37 @@ pub(crate) struct LegalMovesArgs {
 #[derive(Clone, Debug)]
 pub struct CadServer {
     tool_router: ToolRouter<Self>,
+    paths: Arc<Paths>,
+}
+
+/// Where a relative `path` is looked for: the directory of the first absolute
+/// path seen in the session (and its parents, so project-relative paths work),
+/// then the server's working directory.
+#[derive(Debug)]
+struct Paths {
+    cwd: PathBuf,
+    seen: Mutex<Option<PathBuf>>,
+}
+
+impl Paths {
+    fn resolve(&self, given: &str) -> Result<PathBuf, McpError> {
+        let path = Path::new(given);
+        let mut seen = self.seen.lock().unwrap_or_else(PoisonError::into_inner);
+        if path.is_absolute() {
+            if seen.is_none() {
+                *seen = path.parent().map(Path::to_path_buf);
+            }
+            return Ok(path.to_path_buf());
+        }
+        let mut roots: Vec<&Path> = match seen.as_deref() {
+            Some(dir) => dir.ancestors().collect(),
+            None => Vec::new(),
+        };
+        roots.push(&self.cwd);
+        let found = roots.iter().map(|r| r.join(path)).find(|p| p.exists());
+        // nothing exists: name the first place tried, so the error says where it looked
+        Ok(found.unwrap_or_else(|| roots[0].join(path)))
+    }
 }
 
 impl Default for CadServer {
@@ -51,8 +83,17 @@ impl Default for CadServer {
 
 impl CadServer {
     pub fn new() -> Self {
+        Self::with_cwd(std::env::current_dir().unwrap_or_default())
+    }
+
+    /// A server that falls back to `cwd` for a relative path.
+    pub fn with_cwd(cwd: PathBuf) -> Self {
         Self {
             tool_router: Self::tool_router(),
+            paths: Arc::new(Paths {
+                cwd,
+                seen: Mutex::new(None),
+            }),
         }
     }
 }
@@ -65,8 +106,9 @@ fn invalid(message: String) -> McpError {
     McpError::invalid_params(message, None)
 }
 
-fn read_source(path: &str) -> Result<String, McpError> {
-    std::fs::read_to_string(path).map_err(|e| invalid(format!("cannot read {path}: {e}")))
+fn read_source(path: &Path) -> Result<String, McpError> {
+    std::fs::read_to_string(path)
+        .map_err(|e| invalid(format!("cannot read {}: {e}", path.display())))
 }
 
 fn text(v: &Value) -> String {
@@ -106,7 +148,7 @@ impl CadServer {
         description = "Check a .cad file: diagnostics with line and column, and the degrees of freedom of each sketch. Runs no kernel."
     )]
     async fn check(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
-        let src = read_source(&args.path)?;
+        let src = read_source(&self.paths.resolve(&args.path)?)?;
         let report = check_source(&src, &lexicon()?);
         Ok(text(&answer::check(
             &report.problems,
@@ -120,7 +162,7 @@ impl CadServer {
         description = "Build a .cad file in the headless kernel: per-feature facts, volume, bounding box, unpredicted count, kernel version, and the words legal at the end."
     )]
     async fn build(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
-        let src = read_source(&args.path)?;
+        let src = read_source(&self.paths.resolve(&args.path)?)?;
         let dir = scratch()?;
         let run_in = dir.clone();
         let outcome = tokio::task::spawn_blocking(move || cad_engine::api::build(&src, &run_in))
@@ -138,7 +180,7 @@ impl CadServer {
         &self,
         Parameters(args): Parameters<LegalMovesArgs>,
     ) -> Result<String, McpError> {
-        let src = read_source(&args.path)?;
+        let src = read_source(&self.paths.resolve(&args.path)?)?;
         let report = check_source(&src, &lexicon()?);
         let board = &report.board;
         let label = args.cursor.as_deref().unwrap_or("end");

@@ -5,8 +5,8 @@
 | Tool | Input | Answers |
 | --- | --- | --- |
 | `vocabulary` | `domain?` (`sketch` or `feature`) | each word with signature, gloss, example |
-| `check` | `path` | diagnostics with line and column; per-sketch DoF; no kernel run |
-| `build` | `path` | the execution loop's outcome: per-feature facts, volume, bounding box, unpredicted count, kernel version, legal moves at the end |
+| `check` | `path` | diagnostics with line and column; per-sketch DoF (a sketch that errored is listed with state `Errored` and its first problem's code); no kernel run |
+| `build` | `path` | the execution loop's outcome: per-sketch solver DoF beside the ledger's (`solver_dof`), per-feature facts, volume, bounding box, unpredicted count, kernel version, legal moves at the end |
 | `legal_moves` | `path`, `cursor?` (a sketch or feature label, `start`, or `end`) | the words the board allows there, with the nodes each depends on |
 
 ## Build
@@ -15,10 +15,21 @@
 cd ~/dev/cad-engine && cargo build --release -p cad-mcp
 ```
 
+## Working directory
+
+Checked 2026-10-19 (T2.0): **Zed does not document a working directory for `context_servers`.**
+The docs page (zed.dev/docs/ai/mcp) lists `command`, `args` and `env` for a local server and
+nothing else; it does not mention `cwd`. Zed 1.24.3 ships no settings schema file in
+`/Applications/Zed.app` (it is compiled into the binary), but the binary does carry a serde struct
+`ContextServerCommand` "with 4 elements", which fits path, args, env and a timeout; I could not
+read the field names from it, so that is an inference, not a quotation. Conclusion: not
+supported, and the `sh -c cd` wrapper stays. The walk-through (Adam's) can refute this; if Zed
+passes a cwd, the wrapper goes.
+
 ## The `context_servers` entry
 
-Add to Zed's `settings.json`. Paths are relative to the server's working directory, so the entry
-starts the binary through `sh` to fix that directory (`cwd`) to the repository. If FreeCAD is not in
+Add to Zed's `settings.json`. The entry starts the binary through `sh` to fix the working
+directory to the repository, so relative paths in `args` and the server's own cwd fallback work. If FreeCAD is not in
 `/Applications`, set `FREECADCMD` under `env`.
 
 ```json
@@ -31,9 +42,15 @@ starts the binary through `sh` to fix that directory (`cwd`) to the repository. 
 }
 ```
 
-The same in plain terms: command `/bin/sh`; args `-c 'cd $HOME/dev/cad-engine && exec target/release/cad-mcp'`;
-cwd `$HOME/dev/cad-engine`. (Zed's `command` carries a path, args and env; a working directory is
-set by the `cd`.)
+## Paths
+
+Tools take an absolute `path`, or a relative one. A relative path is looked for, in order, in the
+directory of the **first absolute path the session has used** (and then its parent directories, so
+`examples/plate.cad` works after `/…/project/examples/plate.cad` was seen; later absolute paths
+elsewhere do not move it), then in the server's working directory. The first place that holds the
+file wins; if none does, the error names the first place tried. So an agent that passes
+project-relative paths works whichever directory Zed starts the server in, provided that at least
+one absolute path went first or the wrapper's `cd` put the server in the project.
 
 ## Walk-through
 
