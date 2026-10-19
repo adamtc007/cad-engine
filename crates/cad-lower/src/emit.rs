@@ -1,0 +1,116 @@
+//! Lowers the typed model to FreeCAD Python. The emitted script is deliberately
+//! dumb: create objects, set properties, recompute, report. No logic lives in it.
+
+use crate::model::*;
+use std::fmt::Write;
+
+fn cons_py(c: &Cons) -> String {
+    match c {
+        Cons::Coincident(g1, p1, g2, p2) => {
+            format!("'Coincident',{g1},{},{g2},{}", *p1 as i32, *p2 as i32)
+        }
+        Cons::Horizontal(g) => format!("'Horizontal',{g}"),
+        Cons::Vertical(g) => format!("'Vertical',{g}"),
+        // -1,1 is the sketch root point in FreeCAD's numbering.
+        Cons::AtOrigin(g, p) => format!("'Coincident',-1,1,{g},{}", *p as i32),
+        Cons::LengthX(g, Mm(v)) => format!("'DistanceX',{g},{v:?}"),
+        Cons::LengthY(g, Mm(v)) => format!("'DistanceY',{g},{v:?}"),
+        Cons::OffsetX(g, p, Mm(v)) => format!("'DistanceX',-1,1,{g},{},{v:?}", *p as i32),
+        Cons::OffsetY(g, p, Mm(v)) => format!("'DistanceY',-1,1,{g},{},{v:?}", *p as i32),
+        Cons::Radius(g, Mm(v)) => format!("'Radius',{g},{v:?}"),
+    }
+}
+
+fn geom_py(g: &Geom) -> String {
+    match g {
+        Geom::Line { a, b } => format!(
+            "Part.LineSegment(V({:?},{:?},0),V({:?},{:?},0))",
+            a.0, a.1, b.0, b.1
+        ),
+        Geom::Circle { c, r } => {
+            format!("Part.Circle(V({:?},{:?},0),V(0,0,1),{:?})", c.0, c.1, r.0)
+        }
+    }
+}
+
+pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
+    let mut s = String::new();
+    let w = &mut s;
+    writeln!(w, "import FreeCAD as App, Part, Sketcher, Import").unwrap();
+    writeln!(w, "V = App.Vector").unwrap();
+    writeln!(w, "doc = App.newDocument('rt')").unwrap();
+    writeln!(w, "body = doc.addObject('PartDesign::Body', '{}')", b.name).unwrap();
+    writeln!(
+        w,
+        "xy = [f for f in body.Origin.OriginFeatures if f.Role == 'XY_Plane'][0]"
+    )
+    .unwrap();
+    writeln!(w, "sk = []").unwrap();
+
+    for sk in &b.sketches {
+        writeln!(
+            w,
+            "s = body.newObject('Sketcher::SketchObject', '{}')",
+            sk.name
+        )
+        .unwrap();
+        writeln!(w, "s.AttachmentSupport = (xy, [''])").unwrap();
+        writeln!(w, "s.MapMode = 'FlatFace'").unwrap();
+        writeln!(
+            w,
+            "s.AttachmentOffset = App.Placement(V(0,0,{:?}), App.Rotation())",
+            sk.z.0
+        )
+        .unwrap();
+        for g in &sk.geom {
+            writeln!(w, "s.addGeometry({}, False)", geom_py(g)).unwrap();
+        }
+        for c in &sk.cons {
+            writeln!(w, "s.addConstraint(Sketcher.Constraint({}))", cons_py(c)).unwrap();
+        }
+        writeln!(w, "sk.append(s)").unwrap();
+    }
+
+    for f in &b.features {
+        match f {
+            Feature::Pad {
+                name,
+                sketch,
+                length,
+            } => {
+                writeln!(w, "f = body.newObject('PartDesign::Pad', '{name}')").unwrap();
+                writeln!(w, "f.Profile = sk[{sketch}]").unwrap();
+                writeln!(w, "f.Length = {:?}", length.0).unwrap();
+            }
+            Feature::PocketThrough { name, sketch } => {
+                writeln!(w, "f = body.newObject('PartDesign::Pocket', '{name}')").unwrap();
+                writeln!(w, "f.Profile = sk[{sketch}]").unwrap();
+                writeln!(w, "f.Type = 'ThroughAll'").unwrap();
+            }
+        }
+    }
+
+    // Report: one RESULT line per fact, parsed back on the Rust side.
+    w.push_str(
+        r#"doc.recompute()
+def R(k, v): print(f"RESULT {k}={v}", flush=True)
+for s in sk:
+    R(f"sketch.{s.Name}.solve", s.solve())
+    R(f"sketch.{s.Name}.fully_constrained", bool(s.FullyConstrained))
+for o in body.Group:
+    if o.TypeId.startswith('PartDesign::') and hasattr(o, 'Shape'):
+        bad = [x for x in o.State if x in ("Invalid", "Error", "Touched")]
+        R(f"feature.{o.Name}.state", "|".join(bad) or "ok")
+shp = body.Shape
+R("body.valid", shp.isValid())
+R("body.solids", len(shp.Solids))
+R("body.volume", round(shp.Volume, 4))
+bb = shp.BoundBox
+R("body.bbox", f"{bb.XLength:.4f},{bb.YLength:.4f},{bb.ZLength:.4f}")
+"#,
+    );
+    writeln!(w, "doc.saveAs({fcstd:?})").unwrap();
+    writeln!(w, "Import.export([body], {step:?})").unwrap();
+    writeln!(w, "R('done', True)").unwrap();
+    s
+}

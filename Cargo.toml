@@ -1,0 +1,51 @@
+# cad-engine — workspace (EOP-VS-CAD-DSL-001 "FreeCAD Domain DSL — Vision & Scope").
+#
+# Law of this file (same as corporate-actions-engine):
+#   * the SemOS core is imported ONLY by git tag — never by path, never with [patch];
+#   * every dsl-repo crate resolves to ONE rev (tag eop/ca-reuse-001-walk-3 = 3665e58);
+#   * nothing from ob-poc, ever; nothing from corporate-actions-engine (copy its shape, not its code);
+#   * the constellation DAG is NOT imported: the board is cad-board, a new core (V&S Q12);
+#   * bpmn-lite is not imported before a committed runbook needs a turn clock (T3 at the earliest);
+#   * in-workspace edges are declared per crate (crates/*/Cargo.toml).
+#
+# FreeCAD is a compile target reached only through cad-freecad (V&S laws 3 and 4).
+
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+repository = "https://github.com/adamtc007/cad-engine"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unreachable_pub = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+todo = "deny"
+unimplemented = "deny"
+wildcard_enum_match_arm = "deny"
+
+[workspace.dependencies]
+# ---- SemOS core: dsl repo — one tag, one rev, for every crate -------------------
+dsl-atoms                   = { git = "https://github.com/adamtc007/dsl", tag = "eop/ca-reuse-001-walk-3" }
+dsl-ast                     = { git = "https://github.com/adamtc007/dsl", tag = "eop/ca-reuse-001-walk-3" }
+dsl-diagnostics             = { git = "https://github.com/adamtc007/dsl", tag = "eop/ca-reuse-001-walk-3" }
+sem-os-id                   = { git = "https://github.com/adamtc007/dsl", tag = "eop/ca-reuse-001-walk-3" }
+sem-os-append-store         = { git = "https://github.com/adamtc007/dsl", tag = "eop/ca-reuse-001-walk-3", features = ["uuid"] }
+semantic-decision-contracts = { git = "https://github.com/adamtc007/dsl", tag = "eop/ca-reuse-001-walk-3" }
+sem-os-walk                 = { git = "https://github.com/adamtc007/dsl", tag = "eop/ca-reuse-001-walk-3" }
+
+# ---- in-workspace ---------------------------------------------------------------
+cad-board   = { path = "crates/cad-board" }
+cad-lower   = { path = "crates/cad-lower" }
+cad-freecad = { path = "crates/cad-freecad" }
+
+[profile.release]
+debug = 1

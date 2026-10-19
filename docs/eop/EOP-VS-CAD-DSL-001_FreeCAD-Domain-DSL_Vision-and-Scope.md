@@ -1,0 +1,340 @@
+# FreeCAD Domain DSL — Vision & Scope
+
+EOP-VS-CAD-DSL-001 · v0.1 DRAFT · 2026-10-19 · Adam Cearns
+Living copy: https://claude.ai/code/artifact/ff1bdedc-62c8-4634-93d1-d6345953e99b (this file is the repo export; rulings land in both).
+
+## Intent
+
+Design and implement a DSL lexicon that covers mechanical design in FreeCAD end to end: parts, interfaces, assemblies and drawings. The proving case is a centre lathe designed top-down as sub-assemblies, from assembly intent to a native CAD assembly. The DSL is the program; a Rust runtime executes it. FreeCAD's Python and C++ sit below the DSL as the execution substrate, never as the place where design intent lives.
+
+The lexicon is domain vocabulary for mechanical design: sketches, constraints, features, patterns, assemblies, drawings. Words compose into larger words, so a shop's own vocabulary (a dovetail, a T-slot, a bearing seat) is built from the base lexicon rather than coded by hand.
+
+The governing metaphor, ruled 2026-10-19: **design the pieces from the chemistry, shape their edges, then fit them together.** Chemistry is the formal substrate (geometry and topology under conservation laws); pieces are parts made from it; shaped edges are the typed interfaces a part exposes; fitting is assembly at those edges, checked against the picture on the box. Every lexicon word is one of `make`, `expose`, `mate`, a compound of them, or a view of the result.
+
+## Vision
+
+A part, an assembly and its drawings are a source file in a git repo. The file is checked, built and inspected from Zed, by Adam or by an agent, through an MCP server that is the DSL runtime. FreeCAD is the compile target: it produces the native document, STEP, STL and TechDraw output, and is opened only to look or to hand-finish.
+
+What that means day to day:
+
+- **Edit, don't drive.** Change intent by editing the source; never by mutating a live FreeCAD session. History is git history.
+- **Check before build.** Name resolution, units, references and sketch DoF are verified in Rust before FreeCAD runs.
+- **Build is reproducible.** The same source always yields the same document; every build reports facts (solve state, feature health, volume, bounding box) that tests assert on.
+- **The agent learns the language from the runtime.** The lexicon is discoverable through MCP, with signatures and examples, so no prompt has to teach it.
+- **One vocabulary for mechanical design.** Every part, assembly and drawing capability is reachable through a lexicon word; where no word exists yet, the gap is explicit, not a silent drop to hand-written Python.
+
+## Architectural laws
+
+These hold across every tranche; a design that breaks one needs an explicit ruling.
+
+1. **Source is truth.** The DSL file owns design intent. FreeCAD documents are build outputs and are never edited to change intent.
+2. **The runtime is Rust.** Parsing, checking, lowering, scheduling and reporting are Rust, all safe code, designed to test.
+3. **The substrate is dumb.** Emitted Python only creates objects, sets properties, recomputes and reports. No logic, branching or computation lives in it.
+4. **Lower to the document model.** The contract with FreeCAD is its object model: type names, properties, links and recompute. That is the stable seam; GUI commands and workbench helper scripts are not.
+5. **Check before execute.** Every error that can be found without FreeCAD is found without FreeCAD, with a source span.
+6. **Facts, not trust.** Every build returns a structured report; nothing is assumed to have worked.
+7. **Own what FreeCAD does in Python.** Where FreeCAD's own implementation is Python behaviour (assembly joints first), the runtime does that job in Rust and lowers the result to native objects.
+8. **Explicit gaps.** A capability with no lexicon word is reported as unsupported; a raw escape hatch exists but is marked, counted and visible in review.
+9. **Ledgers are invariants.** The Euler–Poincaré balance, sketch DoF and assembly DoF are checked after every step; a step that unbalances a ledger is rejected before the oracle is asked.
+10. **Identity is explicit.** Every reference resolution yields Resolved, Ambiguous or Lost as a first-class result. A silent re-bind to different topology is a defect, never a fallback.
+
+## Layered architecture
+
+Zed (Adam and the agent) edits DSL source in git and calls the MCP server (`vocabulary`, `check`, `build`, `inspect`, `render`, `export`, `legal_moves`). The MCP server fronts the DSL runtime (Rust, safe code): parser → checker → lowering → executor. The executor emits lowered ops over the dumb Python transport (create objects, set properties, recompute, report) into the FreeCAD document model (the C++ bus: objects, properties, links, dependency graph, recompute, undo), which drives the C++ capability units (Sketcher, PartDesign, Part/OCCT, TechDraw, App::Link) and yields outputs (.FCStd, STEP, STL, TechDraw PDF and SVG). Facts flow back up the same path.
+
+Everything above the Python transport is Rust and testable without FreeCAD; everything below it is FreeCAD's native C++. Builds flow down as lowered operations and come back up as facts the runtime asserts on.
+
+## Lexicon model
+
+The lexicon is a set of typed words. Each word has a signature (inputs, outputs, units), a check rule, and a lowering to substrate operations. Base words map close to FreeCAD capabilities; derived words are defined in the DSL from other words and carry no lowering of their own.
+
+| Domain | Example base words | FreeCAD substrate | Notes |
+| --- | --- | --- | --- |
+| Parameters | `param`, `expr`, units | Spreadsheet, expression engine (C++) | Single source for dimensions |
+| Sketch | `line`, `arc`, `circle`, `rect`, `coincident`, `distance`, `radius` | Sketcher (C++) | DoF accounted in Rust |
+| Part features | `pad`, `pocket`, `revolve`, `loft`, `sweep`, `hole`, `fillet`, `chamfer`, `pattern`, `mirror` | PartDesign (C++) | Ordered feature tree per body |
+| Solid ops | `fuse`, `cut`, `common`, `offset`, `section` | Part / OCCT (C++) | Non-history operations |
+| References | `face`, `edge`, `datum`, named topology | Attacher, element maps (C++) | Names resolved in Rust, not by index |
+| Assembly | `mate`, `place`, `ground`, `instance` | App::Link + placements (C++) | Mating solved by the runtime (law 7) |
+| Drawing | `sheet`, `view`, `projection`, `section-view`, `dimension`, `balloon` | TechDraw (mostly C++) | References model features by name |
+| Output | `export`, `render`, `bom` | Import/Export, TechDraw output | Reproducible artefacts |
+| Other workbenches | Draft, CAM, FEM, Mesh, BIM | Largely Python | Out of scope; separate boards if ever |
+
+Derived words are where the vocabulary grows: `bearing-seat`, `dovetail`, `t-slot` are defined once and reused. The surface syntax is concatenative (Q1, ruled 2026-10-19).
+
+### Vocabulary discipline
+
+Concatenative languages go write-only for three reasons; each has a countermeasure that is a rule of the lexicon, not advice.
+
+| Failure | Rule |
+| --- | --- |
+| Stack effects are comments that drift | The contract is the signature. The checker verifies a word's declared effect against its use; a misdescribed word fails `check`. |
+| Stack juggling (`swap rot over dup`) | No shuffling words in the base lexicon. A word taking more than two inputs takes named values (`:length 10 mm`), so a line reads left to right. |
+| Bare numbers | A literal carries its unit (`10 mm`, `5 deg`, `Ø20`); a bare number is an error. |
+| Kernel-named verbs (`extrude-cut`) | Words are named for the drawing-office action: `bore`, `journal`, `shoulder`, `chamfer`. Test: a line that cannot be said aloud to a machinist is misnamed. |
+| Long definitions | A word longer than about seven words is factored. |
+| Undocumented words | Signature, one-line gloss and one example are mandatory; the reader refuses a definition without them, and `vocabulary` serves them. |
+
+The target reading is drawing-office speech, which is already a concatenative vocabulary: `face, centre, drill, bore to 20 H7, chamfer 1 by 45`.
+
+## Substrate findings
+
+FreeCAD's inter-module bus is C++, and its capability units are mostly clean C++; Python is the loader, the GUI command journal, and in a few places the implementation. Findings are from FreeCAD `main` at commit `871850d` (19 Oct 2026) and FreeCAD 1.1.4 on Adam's Mac.
+
+| Area | App-layer files calling into Python | What that means for lowering |
+| --- | --- | --- |
+| Core App (document, properties, recompute, undo, signals) | n/a (native) | The real bus; the lowering target |
+| Sketcher | 0 of 21 | Clean; lower directly |
+| PartDesign | 1 of 42 | Clean; one datum helper takes the GIL |
+| Part / OCCT wrapper | 3 of 96 | Clean |
+| TechDraw | 9 of 68 | Mostly clean; leader, dimension-helper and cleanup paths build Python strings internally |
+| Assembly | 2 of 6, joints are Python objects | Solver only sees joints whose Python proxy has `setJointConnectors`; avoid |
+
+Three further constraints shape the runtime:
+
+- **No Python-free host.** Every module registers its C++ types inside its Python module-init, and `App::Application` starts the interpreter. Any C++ extension still runs inside CPython.
+- **No SDK or stable ABI.** Headers are not installed and the Mac bundle ships only libraries. A C++ plugin means a source build pinned to one FreeCAD version.
+- **GUI commands are a Python journal.** PartDesign, Sketcher and TechDraw GUI commands emit Python strings (about 240, 64 and 255 call sites). That layer sits above the document model and is not a target.
+
+Conclusion: the runtime lowers to the document model, using Python purely as transport for create, set, recompute and report.
+
+## State model and the CAD data model
+
+Legal moves need a fully defined state model: a typed graph of components and sub-components, with a DAG linking them. No such documented model exists, in FreeCAD or in the industry, so the programme has to define its own. This is its hardest problem.
+
+### What FreeCAD actually stores
+
+The test plate's `.FCStd` is a zip of 20 files:
+
+- **`Document.xml`:** an object list (type, name) and, per object, a bag of typed properties. It declares `SchemaVersion="4"`, but no schema is published; the only XSD in the source tree is for user preferences. The format is described informally on the FreeCAD wiki.
+- **13 `.brp` files:** OCCT BREP geometry cached per feature (`Shape`, `AddSubShape`, `SuppressedShape`), i.e. kernel output saved alongside intent.
+- **`.Map.txt` files and `StringHasher.Table.txt`:** topological-naming element maps, encoded history strings such as `;:G;XTR;:Haee:7,E`, documented only by the source.
+
+One `PartDesign::Pad` carries 34 properties, of which most are not design intent:
+
+| Category | Pad properties | Count |
+| --- | --- | --- |
+| Intent | Profile, Length, Length2, Type, Type2, Direction, Midplane, Reversed, TaperAngle, TaperAngle2, Offset, Offset2, UpToFace, UpToFace2, UpToShape, UpToShape2, ReferenceAxis, SideType, UseCustomVector, AlongSketchNormal, AllowMultiFace | 21 |
+| Structure | BaseFeature | 1 |
+| Bindings | ExpressionEngine | 1 |
+| Behaviour | Refine, FuzzyTolerance, Suppressed | 3 |
+| Realised cache | Shape, AddSubShape, SuppressedShape | 3 |
+| Presentation and derived | Label, Label2, Visibility, Placement, ShapeMaterial | 5 |
+
+### Why that is not the model we need
+
+1. **A meta-model, not a domain model.** The file says "objects with typed properties". What a Pad *is*, what it requires and what it produces live only in each type's C++ or Python source.
+2. **Open world.** Any object can gain dynamic properties, and Python types define their schema at run time.
+3. **Intent, realised geometry and UI state share one bag**, as the table shows.
+4. **Untyped edges.** A link is an object plus a sub-element string (`Face3` or a mapped name). The DAG must be rebuilt by scanning link-typed properties, and an edge's meaning (profile, base, up-to-face) is only the property's name.
+5. **Unstable topology references.** References to faces and edges depend on an undocumented naming encoding.
+6. **Implicit validity.** Which states are legal, and what a feature needs, is buried in recompute code and discovered by failure.
+
+The industry has no ready answer either. STEP AP242 is fully documented but carries realised geometry and annotation, not design history. ISO 10303-108 (parameters and constraints) and 10303-111 (construction history) do define history-based models; [NIST research](https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nistir7433.pdf) exchanged parametric models with them, but no mainstream CAD system adopted them.
+
+### What we define instead
+
+- **A runtime-owned domain model.** Components (part, body, sketch, feature, reference, parameter, instance, mate, sheet, view, annotation) with sub-components, joined by typed edges such as profile-of, base-of, references-face, instance-of, mates-with and views.
+- **Three tiers of state.** Intent is declared and exact. Realised facts come from the kernel, are cached against the source hash, and are invalidated downstream of an edit. Presentation is outside the model.
+- **Positional state.** State is evaluated at a cursor in an ordered feature history, like a typing environment at a line.
+- **A contract per word.** Preconditions over the state graph, effect on it, and lowering. Legal moves are the lexicon filtered by preconditions at the cursor.
+- **FreeCAD as target and fact source, never as model.** STEP 108 and 111 are read for vocabulary and edge types, not taken on as a dependency.
+- **Grown word by word.** A word enters the lexicon only once its contract is expressed in the model.
+
+Completeness test: the model is fully defined for a tranche when every lowering reads only model fields, and every realised fact the checker needs has a defined query.
+
+## The board
+
+The first task, as in KYC/UBO, is to build the board: the node types, their states, and the typed edges between them. The bottom layers are standardised and can be derived; the upper layers are ours to define.
+
+Points are not the foundation. In a parametric model a point is an output of the solver or the kernel, not a stored input; what is stored is parameters, constraints, datums and operations. The board therefore splits into an intent tier (declared) and a realised tier (computed), bridged by typed references.
+
+| Layer | Nodes | Edges | Tier | Source |
+| --- | --- | --- | --- | --- |
+| 0 Quantities | Length, Angle, Ratio, parameters, expressions | depends-on | Intent | Ours |
+| 1 Geometry | Point, Direction, Axis, Frame; line, circle, ellipse, B-spline; plane, cylinder, cone, sphere, torus, B-spline surface | lies-in-frame | Both | Projected from ISO 10303-42 / OCCT `Geom` |
+| 2 Topology (B-rep) | Vertex, Edge, Wire, Face, Shell, Solid, Compound | bounds, uses-geometry, orientation | Realised | Projected from ISO 10303-42 / OCCT `TopoDS` |
+| 3 Datums | Origin, datum plane, axis, coordinate system | attached-to | Intent | Ours |
+| 4 Sketch | 2D geometry and constraints on a frame | constraint kinds | Intent, solved to realised | Ours |
+| 5 Feature | Pad, Pocket, Revolve, Hole, Fillet, Pattern and so on | profile-of, base-of, references-face, references-edge | Intent | Ours |
+| 6 Body | Ordered feature history yielding one solid; material | contains, tip | Intent | Ours |
+| 7 Interface | Named mating sites a part exposes: journal, bore, shoulder, bolt circle, axis, with kind, nominal and tolerance class | exposes, resolves-to (topology inside the part) | Intent, resolved to realised | Ours |
+| 8 Assembly | Instance, placement, mate, sub-assembly | instance-of, mates-with (interface to interface), child-of | Intent, solved | Ours |
+| 9 Drawing | Sheet, view, section, dimension, tolerance | projects, annotates | Intent plus realised | Ours; AP242 for annotation semantics |
+
+ISO 10303-42 is the EXPRESS schema (Part 11 is the language, Part 21 the `.stp` file format) for geometric and topological resources. It is formal and machine-readable: the [ruststep](https://github.com/ricosjp/ruststep) toolchain generates Rust types from EXPRESS. Layers 1 and 2 are derived from it by projection, keeping its names and invariants for the subset FreeCAD and OCCT realise, not by adopting the whole schema.
+
+What 10303-42 lacks, deliberately, is state. It describes a snapshot; its rules are structural invariants, not transitions. State per node type, and verbs whose preconditions and effects are over that state, are the programme's own contribution and the thing that separates this from an API: an agent can ask what the board state is at a cursor, which verbs are legal there and why, and what state each would produce, before anything executes.
+
+| State example | Transitions |
+| --- | --- |
+| Sketch | Declared → Solved(dof n) → FullyConstrained → Consumed |
+| Feature | Declared → Built(facts) or Failed(reason); Suppressed passes its base through |
+| Realised face | Exists(version) → Referenced-by(feature) → Gone(version) |
+
+The reference type that bridges the tiers ("top face of the `outline` pad", never `Face3`) is the most important type on the board. If it is right, moves such as "fillet these edges" are checkable; if it is wrong, everything above it is fragile.
+
+## CAD fundamentals: the periodic table
+
+The approach can be formalised, and must be, or it is flaky. The realised tier has a true periodic table with a conservation law; the sketch and assembly tiers have finite elements with a degrees-of-freedom ledger; the feature tier is compounds built from four reaction types. Two things cannot be formalised and are confined instead.
+
+| Tier | Elements | Combination rules | Ledger | Status |
+| --- | --- | --- | --- | --- |
+| B-rep | 6 topology kinds (vertex, edge, wire, face, shell, solid); ~12 geometry kinds from ISO 10303-42 (line, circle, ellipse, parabola, hyperbola, B-spline; plane, cylinder, cone, sphere, torus, swept, B-spline surface) | Euler operators, proven complete for manifold solids (Braid, Hillyard, Stroud 1978; Mäntylä 1988) | Euler–Poincaré: V − E + F − (L − F) = 2(S − G) | Theorem |
+| Sketch | point (2 DoF), line (4), circle (3), arc (5), ellipse, spline; ~15 constraint kinds | each constraint removes a known DoF count | DoF = 0 when fully constrained | Necessary, not sufficient (rigidity; degenerate tangencies); solver is the oracle for sufficiency |
+| Assembly | rigid parts (6 DoF); ~8 mate kinds (fixed 6, revolute 5, cylindrical 4, planar 3, ball 3) | each mate removes a known DoF count | DoF = 0, or the designed mobility (Grübler–Kutzbach) | Necessary, not sufficient (parallelogram counter-examples) |
+| Feature | open set of compounds (pad, pocket, fillet, hole, pattern) | four reactions: sweep a profile, boolean with the base, local operation on selected topology, transform | none; reduces to the tiers above | Framework (Shah and Mäntylä 1995), not a theorem |
+
+Worked balance on the test plate after the Hole: V=10, E=15, F=7, L=9, S=1, G=1 (one through-hole); 10 − 15 + 7 − 2 = 0 = 2(1 − 1). It balances with the cylinder's seam edge included. The Outline sketch: 4 lines = 16 DoF, less 4 coincidents (8), 4 horizontal or vertical (4), one origin lock (2), two lengths (2) = 0.
+
+**Confined, not formalised.** Geometric success (whether a fillet survives) is kinetics: the ledgers can balance and the operation still fail; it is settled only by rehearsal. Identity across edits (topological naming) has no complete solution in theory and is handled by heuristics in every kernel; it is made explicit rather than rigorous: every reference resolution returns Resolved, Ambiguous or Lost, and a silent re-bind is a defect. Tolerance is part of the point type (OCCT coincidence is 1e-7 mm); equality is never bitwise.
+
+The static layer is therefore sound: proven completeness, a proven invariant, two necessary-condition ledgers. The two unformalisable parts are confined to named places and never silent. That is a formal system with two declared oracles, which is enough to be reliable; pretending the oracles are not there is what makes systems flaky.
+
+### Validity is tiered
+
+A valid component and a valid composition are different questions, checked at different steps with different ledgers and oracles. Two intrinsically valid parts can fail to fit; an assembly failure never invalidates a part. Composition does not inherit validity: each tier has a closed-world check, and the step up requires a compatibility check at the interfaces.
+
+| Question | CAD check | Oracle |
+| --- | --- | --- |
+| Is the sketch well-formed on its own | DoF ledger, then solve | Static, then solver |
+| Is the part a valid solid on its own | Euler ledger; closed, manifold, no self-intersection, positive volume | Static, then kernel validity check |
+| What does the part offer to others | Declared interfaces, each typed (cylinder, plane, axis), with nominal and tolerance class | Us |
+| Do two interfaces fit | Kind match, nominal match, fit class (ISO 286: H7/g6) | Static |
+| Does the assembly hold together | Mate DoF ledger to zero or the designed mobility | Static, then mate solver |
+| Do parts occupy the same space | Interference: boolean common non-empty | Kernel |
+| Can it be put together in some order | Assemblability, sequence planning | Later tranche, separate |
+
+Design consequence: **mates reference interfaces, and interfaces reference topology.** Assembly never touches a raw face. Topological naming is thereby confined inside a part (resolving "journal" to its cylindrical face), while the assembly tier works in typed interfaces that survive internal edits as long as the interface still resolves. The lexicon follows: `make` yields a valid part, `expose` declares interfaces, `mate` composes at interfaces, and each carries a different legality check. Top-down design (skeleton first, parts derived) changes the order the tiers are satisfied in, not the tiers.
+
+## Planning and rehearsal
+
+The value of the system is a runbook whose every move is legal before it is committed. That is achievable, but only by combining two different mechanisms, because the two tiers of state are predictable in different ways.
+
+**The intent tier is fully predictable.** Each word's contract gives its preconditions and its effect on the intent graph. Chaining contracts is symbolic execution: a runbook of any length is checked against the intent graph in microseconds, with no FreeCAD involved. Most of a runbook's legality is settled here.
+
+**The realised tier is not predictable from rules.** Whether a fillet survives, whether a boolean on coincident faces succeeds, whether an up-to-face terminator finds the intended face: only the kernel knows. No state model removes this limit.
+
+**The kernel is cheap to ask.** The test plate recomputes headless in 0.4 s; with a persistent worker and incremental recompute each step costs a fraction of that. Look-ahead is therefore rehearsal rather than prediction: the planner builds the runbook symbolically, then plays it forward in a scratch document, checking at each step that the realised facts it predicted hold (after `pad`: one solid, a planar top face with four edges). A failing step returns facts, and the planner replans from that step with a verified prefix. Search plus an oracle, with OCCT as the evaluator.
+The committed artefact is a **proof-carrying runbook**: each step with the facts that held when it ran. Those facts become the test assertions, so the runbook and the design-to-test suite are one artefact.
+
+Where the risk concentrates:
+
+- **References across edits.** A semantic reference that stops resolving after an upstream edit must fail the plan, never re-bind silently to another face.
+- **Word classes by realised risk.** Primitives from fully constrained sketches rarely fail; dress-ups, booleans and terminators often do. Rehearsal budget goes where failure is likely.
+- **Underspecified intent.** The legal set says what could come next, not what is wanted; the board tells the agent which questions matter.
+- **Bounded search.** A retry with a smaller radius is a choice point: allowed, bounded in depth, and always surfaced in the runbook.
+- **Determinism.** Same source, same OCCT version, same result; the FreeCAD version is pinned per project and recorded in the runbook.
+
+In the boards-and-games framing, CAD is constructive-shape and Go-like: the legal set at a cursor is wide, so evaluation is the hard part. The realised tier adds a chess-like tactical layer, where a failing fillet is a refutation found only by reading it out. Rehearsal is perft with the kernel as evaluator; the runbook is the kifu.
+
+### The execution loop
+
+Execution is iterative: the DAG runs the sorted runbook one step at a time, restating the board after each step and re-validating what remains. It is the enumerate-and-advance kernel with the geometry kernel as oracle.
+
+1. **Sort.** Topological order over the intent DAG; within a body, the feature history fixes the order. The runbook commits to one linearisation.
+2. **Check the whole remaining suffix at the intent tier.** Symbolic and immediate; every remaining step must be well-typed against the board as it now stands.
+3. **Resolve the next step's references** against the current realised graph. A reference that does not resolve stops the loop before execution.
+4. **Fork, apply, ask the oracle.** Execute the step on a fork of the board; the kernel returns facts.
+5. **Verify against the step's postcondition.** Match: commit the fork. Mismatch: discard it, report, replan from this step with a verified prefix.
+6. **Restate the board incrementally.** Only the executed node and its dependents recompute; early cutoff stops propagation where values are unchanged.
+7. **Return to step 2**, because new facts can invalidate later assumptions (a pad yielding two solids makes a later step that needs exactly one illegal).
+
+Legality of the remaining plan advances as a staircase: the whole suffix is intent-legal at every iteration, but realised-legal only one step ahead, since realised preconditions cannot be checked until their facts exist. The runbook records the tier each step was verified at. Each iteration is transactional: fork, apply, verify, commit or discard, so the board never half-updates on a kernel failure. Rehearsal and committed execution are the same loop with a different commit policy.
+
+## DAG requirements
+
+Planning and rehearsal put requirements on the graph that a workflow or dependency DAG does not meet. Adam's ruling: the current SemOS constellation DAG will not do this, but the capability needed is the same across CA, UBO and CAD. The board engine is therefore a domain-agnostic core; each domain supplies its schema (node types, states, edges, verb contracts), its oracle for the realised tier (deterministic rules for CA, external documents and registries for UBO, a geometry kernel for CAD) and its ordering (event time, discovery order, feature history).
+
+| Requirement | Forced by | Prior art |
+| --- | --- | --- |
+| Typed nodes carrying state; typed edges carrying meaning | Legal moves are computed from state and edge type | The CA board |
+| Two graphs, one bridge: intent owned by us, realised derived from the oracle, joined by provenance edges | Topological naming needs each realised node to know which intent node produced it | OCCT element maps; ISO 10303-42 for realised node types |
+| Order inside the graph: a body's feature chain is a total order over a subset of nodes | State is evaluated at a cursor | PartDesign Tip, made explicit |
+| Incremental invalidation with early cutoff | Rehearsal replays steps; without cutoff every edit is a full rebuild | `salsa` (rust-analyzer's incremental engine) |
+| Content addressing: node hash over content and dependency hashes | Keys the facts cache; makes "upstream unchanged" a hash compare; makes branches diffable | Merkle trees, Nix, Bazel |
+| Cheap forks: branch, play N steps, keep or discard, without copying | Look-ahead is search | Persistent data structures (`im`, `rpds`), copy-on-write nodes |
+| Sharing, not trees: one part node, many instances | Assemblies; derived words reused | Queries must count instances, not nodes |
+| Queries as first-class: reachable-of-type-in-state from cursor, dependents-of, resolve-reference-at-version | `legal_moves`, invalidation and reference checks are all queries | Datalog-style layer over the graph |
+| Versioned diff of realised graphs | Topological naming is matching faces between versions by provenance, with geometry as fallback | Element maps plus geometric matching |
+
+Build order: the core is built against CAD only, because CAD is the superset (hardest oracle, hardest naming, cheapest rehearsal loop), with CA and UBO as paper walk-throughs to catch anything CAD-specific leaking into the core. Porting them follows; designing for three domains at once is how generic graph cores die of abstraction.
+
+## MCP interface for Zed
+
+The runtime ships as a stdio MCP server built on the Rust SDK (`rmcp`) and registered in Zed's `context_servers`. Its tools read and build source files; none of them mutates design intent.
+
+| Tool | Input | Returns | Needs FreeCAD |
+| --- | --- | --- | --- |
+| `vocabulary` | optional domain | Words, signatures, units, one example each | No |
+| `check` | path | Diagnostics with line and column, DoF per sketch | No |
+| `build` | path | Build report: solve state, feature health, volume, bounding box | Yes |
+| `inspect` | path, query | Facts about the result: mass properties, named faces, distances | Yes |
+| `render` | path, view | PNG of the part or a drawing sheet | Yes |
+| `export` | path, format | STEP, STL, FCStd, TechDraw PDF or SVG | Yes |
+| `legal_moves` | path, cursor | Words whose preconditions hold at that point in the history, with the state each depends on | Only for realised-state preconditions |
+
+Two executor backends sit behind `build`: a persistent headless `freecadcmd` worker for checks and tests, and an optional live backend that pushes to a running FreeCAD GUI so the result can be watched while editing. A tree-sitter grammar gives Zed highlighting and outline for DSL files.
+
+## Scope
+
+The end state is a centre lathe designed top-down: assembly intent, with its requirements (centre height, swing, spindle bore, bearing fits), decomposed into sub-assemblies (bed, headstock, tailstock, carriage, feed and leadscrew, drive) and pieces, generating the native CAD assembly and its drawings. Delivery is by tranche, ordered by how cleanly each area lowers to the document model.
+
+**In scope:** the DSL and its lexicon, the Rust runtime (parser, checker, lowering, executor, reporting), the MCP server for Zed, the tree-sitter grammar, and native FreeCAD output for every supported domain.
+
+**Out of scope:** modifying FreeCAD itself; a C++ plugin linked against FreeCAD internals; a replacement geometry kernel; driving FreeCAD's GUI commands; machining (CAM), FEM, BIM, Draft and Mesh, which are different games and would each need their own board; automated CI on GitHub (the local release and debug gate on the Mac is the gate).
+
+| Tranche | Scope | Exit gate |
+| --- | --- | --- |
+| T0 Runtime spine | Typed model, Python lowering, headless executor, report parsing | Done as proof of concept: 2 tests green |
+| T1 Part modelling | Parser and checker for the chosen syntax; parameters, Sketcher and PartDesign base words; MCP `vocabulary`, `check`, `build`; Zed wiring | A real part (e.g. the spindle housing) built from source, checked and built from Zed |
+| T2 References and drawings | Named topology references; TechDraw sheets, views, sections, dimensions; `render` and `export` | A dimensioned drawing regenerates unchanged from source |
+| T3 Assembly | Runtime mate solver, App::Link instances with placements, BOM | A multi-part assembly placed by mates, tested in Rust |
+| T4 Solid ops and derived vocabulary | Part/OCCT operations; word definitions; a library of shop words | Derived words reused across two projects |
+| T5 Other workbenches | Out of scope; a workbench is admitted only with its own board, and none is planned | Per-workbench V&S addendum before build |
+
+**T1 entry gate (added 2026-10-19):** the formal board specification exists in Rust before any parser work: element kinds, DoF table, the Euler operator subset in use, the three ledgers, and the reference result type; tested red-then-green on the plate, including the Euler balance above.
+
+**Proving ladder:** plate with a hole (T0, done) → spindle housing as a single part with declared interfaces (T1 and T2) → headstock sub-assembly mated at interfaces (T3) → the full lathe from assembly intent (T4 exit). Intent is specified top-down from the lathe's requirements; validity is satisfied bottom-up through the tiers.
+
+Volume runs (large parts, many features, fuzzed sources) happen only at a tranche exit, never inline.
+
+## Testing and gates
+
+Every word lands red then green, with small tests that assert facts, not file contents.
+
+- **Checker tests (no FreeCAD):** parse errors with spans, unresolved names, unit mismatches, and predicted sketch DoF, e.g. a rectangle missing one dimension reports under-constrained by 1.
+- **Build tests (headless FreeCAD):** solve state, feature health, solid count, volume and bounding box against values computed in Rust.
+- **Red tests for intent gaps:** a deliberately broken source must fail loudly, as `under_constrained_sketch_is_caught` does today.
+- **Lowering golden tests:** the emitted operations for a word are stable and reviewed, so a lowering change is visible in diff.
+- **Gate:** `cargo test` in release and debug on the Mac. Volume and fuzz runs are tranche-exit only.
+
+## Open decisions
+
+Q1, Q2, Q8 and Q12 are ruled; Q9 is settled by construction at the T1 entry gate; the rest can be ruled as their tranche approaches.
+
+| # | Decision | Options | Recommendation | Ruling |
+| --- | --- | --- | --- | --- |
+| Q1 | Surface syntax | Declarative named entities; concatenative (FORTH-style); hybrid | Concatenative. A FORTH-style word stream; the reader emits dsl-ast TypedAtoms, so the dependency graph is recovered from word contracts rather than declared syntax | Ruled 2026-10-19: concatenative, under the vocabulary discipline above |
+| Q2 | Relationship to the existing `dsl` / SemOS work | Standalone crate; CAD as a domain pack on the SemOS DSL core | CAD is a domain on the dsl core. New concatenative reader in cad-vocab; dsl-ast AtomBag, dsl-diagnostics, semantic-decision-contracts and sem-os-walk reused by git tag, as the CA engine does | Ruled 2026-10-19 by consequence of Q1 |
+| Q3 | Source of property schemas for typed lowering | Extract from C++ `ADD_PROPERTY_TYPE` macros; introspect a running FreeCAD (`PropertiesList`, property types) | Introspection, pinned per FreeCAD version, cross-checked against source | |
+| Q4 | Assembly | FreeCAD Assembly workbench via Python joints; runtime mate solver lowering to App::Link | Runtime solver (law 7) | |
+| Q5 | Topological naming | Rely on FreeCAD's element maps; resolve references in Rust from geometric queries | Rust-side named references, lowered to element-map names, with a check that they still resolve after rebuild | |
+| Q6 | Escape hatch | None; marked raw-substrate word | Marked raw word, counted in every report | |
+| Q7 | Live GUI backend | Headless only; plus an RPC addon in the GUI | Headless in T1; live backend in T2 | |
+| Q8 | Repo and name | New repo; inside an existing workspace | ~/dev/cad-engine, SemOS core by git tag only, CA repo laws carried over, local release+debug gate | Ruled 2026-10-19 |
+| Q9 | CAD domain model | Adopt FreeCAD's document meta-model; adopt STEP 10303-108/111; define our own typed component graph | Own model, lowered to FreeCAD; STEP 108/111 read for vocabulary and edge types only | Settled by construction at the T1 entry gate |
+| Q10 | Realised-state tier | Rebuild on every check; cache build facts against the source hash; speculative scratch builds | Cache facts per source hash, invalidated downstream of an edit; scratch builds in the REPL for speculative legality | |
+| Q11 | Fit with SemOS and Sage | CAD state as a SemOS data domain with the lexicon as verbs; separate system | Prototype the intent tier in SemOS once Q1 and Q9 settle; test whether SemOS can hold the realised tier | |
+| Q12 | Board engine as a shared core | New core crate built against CAD, later adopted by CA and UBO; extend the constellation DAG in place; CAD-only graph | New core crate, CAD first, CA and UBO as paper walk-throughs during design | Ruled 2026-10-19: current DAG will not do it; capability is shared |
+
+## Status and evidence
+
+The T0 spine works end to end on Adam's Mac (macOS 27.0.1, arm64, Rust 1.98.1, FreeCAD 1.1.4): a typed Rust model lowers to Python, runs headless, and its report is asserted on. On 2026-10-19 it moved from `~/fc-roundtrip` into this repo as `cad-lower` (model and emitter) and `cad-freecad` (executor), and `cad-board` was seeded with the Euler–Poincaré and sketch-DoF ledgers.
+
+- **`cad-board` ledger tests (green):** the plate after the Hole balances (V=10, E=15, F=7, L=9, S=1, G=1); the box after the Pad balances; a box missing one edge is rejected; the Outline rectangle reaches DoF 0; with one length dropped it reports 1.
+- **`plate_with_hole_round_trips` (green):** 40 x 20 x 10 mm plate with a 5 mm radius through-hole. Both sketches solve fully constrained, both features healthy, one valid solid, volume equals 8000 − 250π mm³ to 1e-3, bounding box 40 x 20 x 10.
+- **`under_constrained_sketch_is_caught` (green):** removing one dimension makes FreeCAD report the sketch as not fully constrained.
+- **Output:** a native `.FCStd` holding `PartDesign::Body`, `Pad`, `Pocket` and two `Sketcher::SketchObject`s, editable in the GUI, plus STEP.
+- **Gate:** `scripts/check-all.sh` green in debug and release.
+- **Known rough edges:** `freecadcmd` ignores a script path argument (the runtime uses `-c exec(...)`); FreeCAD writes `.FCBak` backups on each re-save.
