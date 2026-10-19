@@ -44,6 +44,7 @@ def R(k, v): print(f"RESULT {k}={v}", flush=True)
 for s in sk:
     R(f"sketch.{s.Name}.solve", s.solve())
     R(f"sketch.{s.Name}.fully_constrained", bool(s.FullyConstrained))
+    R(f"sketch.{s.Name}.dof", s.DoF)
 for o in body.Group:
     if o.TypeId.startswith('PartDesign::') and hasattr(o, 'Shape'):
         bad = [x for x in o.State if x in ("Invalid", "Error", "Touched")]

@@ -81,6 +81,16 @@ pub enum Failure {
     Unsettled(Vec<String>),
 }
 
+/// A sketch's degrees of freedom twice: as the board's ledger counts them from
+/// the geometry and constraints, and as the kernel's solver reports them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SketchDof {
+    pub label: String,
+    pub ledger: i64,
+    /// `None` where the kernel did not say.
+    pub solver: Option<i64>,
+}
+
 #[derive(Clone, Debug)]
 pub struct Outcome {
     pub status: Status,
@@ -97,6 +107,8 @@ pub struct Outcome {
     pub settled: Vec<String>,
     /// Sketches that errored: named, with the code of their first problem.
     pub errored: Vec<ErroredSketch>,
+    /// Per sketch on the board, the ledger's DoF beside the solver's, where a kernel ran.
+    pub dof: Vec<SketchDof>,
     /// The words legal at the end of the history, from the board.
     pub legal_moves: Vec<Move>,
     /// How many times the source was checked.

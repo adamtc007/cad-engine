@@ -383,3 +383,19 @@ async fn a_sketch_that_errors_still_appears_in_the_sketch_list_with_its_state() 
     assert_eq!(b["status"], "failed");
     assert_eq!(b["sketches"][1]["state"], "Errored", "{b}");
 }
+
+#[tokio::test]
+async fn build_reports_the_solvers_dof_beside_the_ledgers_and_check_does_not() {
+    let mut c = Client::start().await;
+    let b = c.call("build", json!({ "path": plate() })).await;
+    let sketches = b["sketches"].as_array().unwrap();
+    assert_eq!(sketches.len(), 2);
+    for s in sketches {
+        assert_eq!(s["dof"], 0, "{s}");
+        assert_eq!(s["solver_dof"], 0, "{s}");
+    }
+    let k = c.call("check", json!({ "path": plate() })).await;
+    for s in k["sketches"].as_array().unwrap() {
+        assert!(s.get("solver_dof").is_none(), "check is ledger-only: {s}");
+    }
+}

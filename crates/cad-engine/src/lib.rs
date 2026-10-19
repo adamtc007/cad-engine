@@ -16,6 +16,6 @@ pub mod api {
     pub use crate::build::{build, build_with};
     pub use crate::kernel::{Headless, Kernel};
     pub use crate::outcome::{
-        Failure, FeatureFacts, KernelFacts, Move, Outcome, Source, Status, word_name,
+        Failure, FeatureFacts, KernelFacts, Move, Outcome, SketchDof, Source, Status, word_name,
     };
 }

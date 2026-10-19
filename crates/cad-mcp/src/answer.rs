@@ -1,7 +1,7 @@
 //! The answers, shaped as JSON values from the typed results.
 
 use cad_board::api::{Board, Cursor, Euler, Facts, Word};
-use cad_engine::api::{Failure, Move, Outcome, Source, Status, word_name};
+use cad_engine::api::{Failure, Move, Outcome, SketchDof, Source, Status, word_name};
 use cad_vocab::api::{ErroredSketch, Problem, Vocab};
 use serde_json::{Value, json};
 
@@ -64,6 +64,19 @@ pub(crate) fn sketches(board: &Board, errored: &[ErroredSketch]) -> Vec<Value> {
         })
     });
     ok.chain(bad).collect()
+}
+
+/// Put the solver's DoF beside the ledger's, for the sketches the kernel ran.
+fn with_solver(mut list: Vec<Value>, dof: &[SketchDof]) -> Vec<Value> {
+    for entry in &mut list {
+        let found = dof
+            .iter()
+            .find(|d| entry["sketch"].as_str() == Some(d.label.as_str()));
+        if let Some(d) = found {
+            entry["solver_dof"] = json!(d.solver);
+        }
+    }
+    list
 }
 
 pub(crate) fn check(
@@ -131,7 +144,7 @@ pub(crate) fn build(o: &Outcome) -> Value {
         "status": match o.status { Status::Built => "built", Status::Failed => "failed" },
         "failures": o.failures.iter().map(failure).collect::<Vec<_>>(),
         "diagnostics": o.problems.iter().map(problem).collect::<Vec<_>>(),
-        "sketches": sketches(&o.board, &o.errored),
+        "sketches": with_solver(sketches(&o.board, &o.errored), &o.dof),
         "features": o.features.iter().map(|f| json!({
             "feature": f.label,
             "facts": facts(f.facts),

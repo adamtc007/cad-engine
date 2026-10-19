@@ -2,7 +2,7 @@
 
 use cad_board::api::{Facts, Word};
 use cad_engine::api::{
-    Failure, Headless, Kernel, Outcome, Source, Status, build, build_with, word_name,
+    Failure, Headless, Kernel, Outcome, SketchDof, Source, Status, build, build_with, word_name,
 };
 use cad_freecad::api::{Report, RunError};
 use cad_lower::api::Body;
@@ -234,4 +234,45 @@ fn only_refusals_that_rest_on_a_gap_are_retried() {
     let src = format!("{BOSS}hole hole\nxy sketch bore :at 0 mm\n");
     let o = build_with(&src, &Never, &dir("not-retried"));
     assert!(matches!(o.failures.as_slice(), [Failure::Check(_)]));
+}
+
+/// The solver's DoF, from the kernel's report, beside the ledger's.
+#[test]
+fn the_plate_reports_the_solvers_dof_beside_the_ledgers() {
+    let o = build(PLATE, &dir("plate-dof"));
+    assert_eq!(o.status, Status::Built, "{:?}", o.failures);
+    let dof = |l: &str, s| SketchDof {
+        label: l.into(),
+        ledger: 0,
+        solver: s,
+    };
+    assert_eq!(o.dof, vec![dof("outline", Some(0)), dof("bore", Some(0))]);
+}
+
+/// Red: the figure is the kernel's, not a copy of the ledger's.
+struct SolverSays(&'static str);
+
+impl Kernel for SolverSays {
+    fn run(&self, body: &Body, out: &Path) -> Result<Report, RunError> {
+        let mut r = Headless.run(body, out)?;
+        r.insert("sketch.bore.dof".into(), self.0.into());
+        Ok(r)
+    }
+}
+
+#[test]
+fn the_solvers_figure_is_the_kernels_own() {
+    let o = build_with(PLATE, &SolverSays("2"), &dir("solver-says"));
+    assert_eq!(o.dof[1].label, "bore");
+    assert_eq!(o.dof[1].solver, Some(2));
+    assert_eq!(o.dof[1].ledger, 0);
+    let o = build_with(PLATE, &SolverSays("not a number"), &dir("solver-nan"));
+    assert_eq!(o.dof[1].solver, None);
+}
+
+#[test]
+fn a_sketch_the_kernel_finds_free_still_reports_its_dof() {
+    let o = build_with(PLATE, &Unsolved, &dir("unsolved-dof"));
+    assert_eq!(o.status, Status::Failed);
+    assert_eq!(o.dof.len(), 2, "{:?}", o.dof);
 }

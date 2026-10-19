@@ -8,7 +8,9 @@ use cad_lower::api::{Body, Feature, lower};
 use cad_vocab::api::{Item, Known, Lexicon, Problem, ProblemKind, Report, check_with};
 
 use crate::kernel::{Headless, Kernel};
-use crate::outcome::{Failure, FeatureFacts, KernelFacts, Move, Outcome, Source, Status};
+use crate::outcome::{
+    Failure, FeatureFacts, KernelFacts, Move, Outcome, SketchDof, Source, Status,
+};
 
 /// Rounds of check, run and record before giving up on settling.
 const MAX_ROUNDS: usize = 8;
@@ -55,6 +57,7 @@ fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outcome {
         unpredicted: rep.unpredicted,
         settled: rep.settled,
         errored: rep.errored,
+        dof: Vec::new(),
         rounds,
     }
 }
@@ -71,6 +74,7 @@ fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
         unpredicted: 0,
         settled: Vec::new(),
         errored: Vec::new(),
+        dof: Vec::new(),
         legal_moves: Vec::new(),
         rounds: 0,
     }
@@ -89,6 +93,27 @@ fn kernel_facts(r: &KernelReport) -> Option<KernelFacts> {
         bbox: [*bbox.first()?, *bbox.get(1)?, *bbox.get(2)?],
         version: r.get("kernel.version").cloned(),
     })
+}
+
+/// Each sketch's ledger DoF beside the solver's, which the kernel reports.
+fn sketch_dofs(rep: &Report, body: &Body, r: &KernelReport) -> Vec<SketchDof> {
+    let labels = rep.program.items.iter().filter_map(|i| match i {
+        Item::Sketch(s) => Some(s.label.as_str()),
+        Item::Feature(_) => None,
+    });
+    labels
+        .zip(&body.sketches)
+        .filter_map(|(label, s)| {
+            let ledger = rep.board.sketch_dof(rep.board.find(label)?)?.remaining();
+            Some(SketchDof {
+                label: label.to_owned(),
+                ledger,
+                solver: r
+                    .get(&format!("sketch.{}.dof", s.name))
+                    .and_then(|v| v.parse().ok()),
+            })
+        })
+        .collect()
 }
 
 /// The failures in the kernel's health report for the body just run.
@@ -176,7 +201,11 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
         };
         let unhealthy = health(&body, &report);
         if !unhealthy.is_empty() {
-            return failed(rep, unhealthy, round);
+            let dof = sketch_dofs(&rep, &body, &report);
+            return Outcome {
+                dof,
+                ..failed(rep, unhealthy, round)
+            };
         }
 
         // The features the program made, with the objects the kernel built for them.
@@ -269,6 +298,7 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             // refused for a gap, and the kernel had nothing new to say about it
             return failed(rep, vec![Failure::Check(errors)], round);
         }
+        let dof = sketch_dofs(&rep, &body, &report);
         return Outcome {
             status: Status::Built,
             failures: Vec::new(),
@@ -280,6 +310,7 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             unpredicted: rep.unpredicted,
             settled: rep.settled,
             errored: rep.errored,
+            dof,
             rounds: round,
         };
     }
