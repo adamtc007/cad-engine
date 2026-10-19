@@ -8,8 +8,8 @@ Parent: EOP-VS-CAD-DSL-001 v0.1 (T1 entry gate; The board; CAD fundamentals; Val
 | --- | --- | --- | --- |
 | T1.0 | Workspace scaffold; T0 spine moved in; ledgers seeded | done 2026-10-19 (sandbox) | — |
 | T1.1 | Board spec in `cad-board`: element kinds (layers 0–6), DoF tables as data, assembly DoF ledger, reference result type, plate as a board with `legal_moves` | landed `d3d389e` (43 tests); gate item "Euler subset" open → R2 | cad-board-001 (accepted 2026-10-19) |
-| T1.1-R2 | Euler delta per reaction as predicted postconditions; Q3/Q4 behaviour | open | cad-board-001-R2 |
-| T1.2 | Concatenative reader → dsl-ast TypedAtoms; `vocabulary` served from word contracts (vocabulary discipline, AGENTS rule 11) | blocked by T1.1-R2 | |
+| T1.1-R2 | Euler delta per reaction as predicted postconditions; Q3/Q4 behaviour | landed `97f8bad` (62 tests). **T1 entry gate met.** | cad-board-001-R2 (accepted 2026-10-19) |
+| T1.2 | `cad-vocab`: lexicon as a dsl-ast AtomBag (words as catalogued typed atoms); concatenative reader to a word stream with spans; signature checking against the board; `vocabulary`; `examples/plate.cad` reads and checks | open | cad-vocab-001 |
 | T1.3 | Base words with contracts: sketch primitives, pad, pocket; lowering via cad-lower; plate from source | blocked by T1.2 | |
 | T1.4 | MCP server (`rmcp`, stdio): `vocabulary`, `check`, `build`, `legal_moves`; Zed `context_servers` wiring | blocked by T1.3 | |
 | T1 exit | Spindle housing as a single part from source, checked and built from Zed | | |
@@ -64,3 +64,13 @@ All 13 deviations accepted. Open questions ruled:
 3. **Pad on an under-constrained sketch.** Fully-constrained only. PartDesign's permissiveness is not the standard; DoF > 0 is incomplete intent (Law 5).
 4. **Solver DoF vs ledger DoF.** Solver greater than ledger: accept, record `RedundantOrDegenerate` on the sketch (the necessary-not-sufficient case). Solver less than ledger: refuse; it means the table or the model is wrong (Law 6).
 5. **AGENTS rule 8 scope.** Types, calls, strings and identifiers count as naming FreeCAD; comments do not.
+
+## Rulings on cad-board-001-R2 (2026-10-19)
+
+All 9 deviations accepted. Open questions ruled:
+
+1. **Unpredicted builds.** Accept as `Checked::Unpredicted(gap)` (Law 8 done properly); refusing would make every dress-up unrecordable. Every report and `legal_moves` result must surface the count of unpredicted builds; a gap is never silent.
+2. **LocalOp and Transform deltas.** Unverified until T1.3, which adds a rehearsal fillet and a patterned hole on a scratch plate against the kernel. Until then they stay marked unverified in doc comments and are not relied on by any contract.
+3. **RedundantOrDegenerate with solver DoF 0.** Does not admit Pad. Redundancy is an intent defect to be fixed at source, not tolerated (Law 5, consistent with ruling 3 on cad-board-001).
+
+**Refinement to Q2 (not a reopening).** `dsl-ast::AtomBag` is a kind catalogue of typed atoms, not a token stream. The lexicon (words, signatures, glosses, examples, links to board contracts) is held as an AtomBag; the concatenative program is cad-vocab's own word stream with spans, referencing lexicon atoms. If the session finds the AtomBag unfit even for the lexicon, it raises an open question; it does not fork the dsl core.
