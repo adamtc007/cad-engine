@@ -1,0 +1,21 @@
+//! cad-engine: the execution loop of the V&S (Planning and rehearsal).
+//!
+//! `build` checks the source, lowers it, runs it in the kernel, compares what
+//! the kernel reported with what the board predicted, records the kernel's
+//! facts for the features the board could not predict, and checks again with
+//! those facts, so that what was illegal for want of a fact can now be legal.
+//! The outcome is structured: facts, the problems found, the words legal at
+//! the end, and how many builds were settled by the kernel and how many are
+//! still unpredicted. The crate root exposes exactly `pub mod api;`.
+
+mod build;
+mod kernel;
+mod outcome;
+
+pub mod api {
+    pub use crate::build::{build, build_with};
+    pub use crate::kernel::{Headless, Kernel};
+    pub use crate::outcome::{
+        Failure, FeatureFacts, KernelFacts, Move, Outcome, Source, Status, word_name,
+    };
+}

@@ -55,6 +55,8 @@ for o in body.Group:
         R(f"feature.{o.Name}.wires", len(sh.Wires))
         R(f"feature.{o.Name}.shells", len(sh.Shells))
         R(f"feature.{o.Name}.solids", len(sh.Solids))
+v = App.Version()
+R("kernel.version", f"{v[0]}.{v[1]}.{v[2]}")
 shp = body.Shape
 R("body.valid", shp.isValid())
 R("body.solids", len(shp.Solids))

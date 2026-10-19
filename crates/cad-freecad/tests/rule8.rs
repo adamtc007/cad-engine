@@ -63,7 +63,11 @@ fn only_cad_freecad_names_the_kernel() {
                 } else {
                     code(line)
                 };
-                let lower = c.to_lowercase();
+                // the gateway's own name is how the others reach the kernel
+                let lower = c
+                    .to_lowercase()
+                    .replace("cad-freecad", "")
+                    .replace("cad_freecad", "");
                 if FORBIDDEN.iter().any(|w| lower.contains(w)) {
                     hits.push(format!("{}:{}: {}", f.display(), n + 1, line.trim()));
                 }
@@ -77,7 +81,8 @@ fn only_cad_freecad_names_the_kernel() {
     );
 }
 
-/// The scan does see strings: a mention in a string literal is a hit.
+/// The scan does see strings: a mention in a string literal is a hit. The
+/// gateway crate's name is not: depending on `cad-freecad` is the way in.
 #[test]
 fn the_scan_reads_strings_and_skips_comments() {
     assert_eq!(code("let a = 1; // FreeCAD"), "let a = 1; ");

@@ -430,6 +430,11 @@ impl Board {
             .ok_or_else(|| BoardError::NoSuchName(name.to_owned()))
     }
 
+    /// The label of a node.
+    pub fn label(&self, id: NodeId) -> Option<&str> {
+        self.history.get(id.0).map(|n| n.name.as_str())
+    }
+
     /// Node names in history order.
     pub fn names(&self) -> Vec<&str> {
         self.history.iter().map(|n| n.name.as_str()).collect()

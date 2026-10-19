@@ -1,0 +1,17 @@
+[package]
+name = "cad-engine"
+description = "The execution loop: check, lower, execute, record the kernel's facts on the board, check again. (V&S: Planning and rehearsal, The execution loop; T1.4.)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+cad-board.workspace = true
+cad-vocab.workspace = true
+cad-lower.workspace = true
+cad-freecad.workspace = true
+
+[lints]
+workspace = true

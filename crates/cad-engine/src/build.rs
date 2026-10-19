@@ -1,0 +1,289 @@
+//! The loop: check, lower, execute, compare, record, check again.
+
+use std::path::Path;
+
+use cad_board::api::{Board, Euler, Facts, FeatureState, Why};
+use cad_freecad::api::{Report as KernelReport, counts};
+use cad_lower::api::{Body, Feature, lower};
+use cad_vocab::api::{Item, Known, Lexicon, Problem, ProblemKind, Report, check_with};
+
+use crate::kernel::{Headless, Kernel};
+use crate::outcome::{Failure, FeatureFacts, KernelFacts, Move, Outcome, Source, Status};
+
+/// Rounds of check, run and record before giving up on settling.
+const MAX_ROUNDS: usize = 8;
+
+/// Build `source` in the headless kernel, writing its files under `out_dir`.
+pub fn build(source: &str, out_dir: &Path) -> Outcome {
+    build_with(source, &Headless, out_dir)
+}
+
+fn feature_name(f: &Feature) -> &str {
+    match f {
+        Feature::Pad { name, .. }
+        | Feature::PocketThrough { name, .. }
+        | Feature::Fillet { name, .. }
+        | Feature::LinearPattern { name, .. } => name,
+    }
+}
+
+fn legal_moves(board: &Board) -> Vec<Move> {
+    let end = board.cursors().last().unwrap_or_else(|| board.start());
+    board
+        .legal_moves(end)
+        .into_iter()
+        .map(|(word, deps)| Move {
+            word,
+            depends_on: deps
+                .into_iter()
+                .filter_map(|d| board.label(d).map(str::to_owned))
+                .collect(),
+        })
+        .collect()
+}
+
+/// An outcome with no kernel facts: a failure at some stage.
+fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outcome {
+    Outcome {
+        status: Status::Failed,
+        failures,
+        legal_moves: legal_moves(&rep.board),
+        problems: rep.problems,
+        board: rep.board,
+        features: Vec::new(),
+        kernel: None,
+        unpredicted: rep.unpredicted,
+        settled: rep.settled,
+        rounds,
+    }
+}
+
+/// A failure before any source was checked.
+fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
+    Outcome {
+        status: Status::Failed,
+        failures,
+        problems: Vec::new(),
+        board: Board::new(),
+        features: Vec::new(),
+        kernel: None,
+        unpredicted: 0,
+        settled: Vec::new(),
+        legal_moves: Vec::new(),
+        rounds: 0,
+    }
+}
+
+fn kernel_facts(r: &KernelReport) -> Option<KernelFacts> {
+    let bbox: Vec<f64> = r
+        .get("body.bbox")?
+        .split(',')
+        .filter_map(|x| x.parse().ok())
+        .collect();
+    Some(KernelFacts {
+        valid: r.get("body.valid")? == "True",
+        solids: r.get("body.solids")?.parse().ok()?,
+        volume: r.get("body.volume")?.parse().ok()?,
+        bbox: [*bbox.first()?, *bbox.get(1)?, *bbox.get(2)?],
+        version: r.get("kernel.version").cloned(),
+    })
+}
+
+/// The failures in the kernel's health report for the body just run.
+fn health(body: &Body, r: &KernelReport) -> Vec<Failure> {
+    let mut out = Vec::new();
+    for s in &body.sketches {
+        let solve = r
+            .get(&format!("sketch.{}.solve", s.name))
+            .cloned()
+            .unwrap_or_default();
+        let fully = r
+            .get(&format!("sketch.{}.fully_constrained", s.name))
+            .cloned()
+            .unwrap_or_default();
+        if solve != "0" || fully != "True" {
+            out.push(Failure::Sketch {
+                label: s.name.clone(),
+                solve,
+                fully_constrained: fully,
+            });
+        }
+    }
+    for f in &body.features {
+        let name = feature_name(f);
+        let state = r
+            .get(&format!("feature.{name}.state"))
+            .cloned()
+            .unwrap_or_default();
+        if state != "ok" {
+            out.push(Failure::Feature {
+                label: name.to_owned(),
+                state,
+            });
+        }
+    }
+    let valid = r.get("body.valid").cloned().unwrap_or_default();
+    let solids = r.get("body.solids").cloned().unwrap_or_default();
+    if valid != "True" || solids != "1" {
+        out.push(Failure::Body { valid, solids });
+    }
+    out
+}
+
+fn is_gap_refusal(p: &Problem) -> bool {
+    matches!(
+        p.kind,
+        ProblemKind::Illegal {
+            why: Why::Unpredicted(_),
+            ..
+        }
+    )
+}
+
+/// Build with a given kernel. Each round checks the source with the facts
+/// recorded so far; the kernel is asked about what the checker produced; what
+/// it says of a feature the board could not predict is recorded, and the
+/// source is checked again, since new facts can make later words legal.
+pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome {
+    let lexicon = match Lexicon::base() {
+        Ok(l) => l,
+        Err(e) => return failed_without_a_check(vec![Failure::Lexicon(format!("{e:?}"))]),
+    };
+    let mut known = Known::new();
+    let mut last: Option<Report> = None;
+    for round in 1..=MAX_ROUNDS {
+        let rep = check_with(source, &lexicon, &known);
+        let errors: Vec<Problem> = rep
+            .problems
+            .iter()
+            .filter(|p| p.is_error())
+            .cloned()
+            .collect();
+        // Refusals that rest only on an unpredicted base are the kernel's to settle.
+        let only_gaps = errors.iter().all(is_gap_refusal);
+        if !errors.is_empty() && !only_gaps {
+            return failed(rep, vec![Failure::Check(errors)], round);
+        }
+        let body = match lower(&rep.board, &rep.program) {
+            Ok(b) => b,
+            Err(e) => return failed(rep, vec![Failure::Lower(e)], round),
+        };
+        let report = match kernel.run(&body, out_dir) {
+            Ok(r) => r,
+            Err(e) => return failed(rep, vec![Failure::Kernel(e.to_string())], round),
+        };
+        let unhealthy = health(&body, &report);
+        if !unhealthy.is_empty() {
+            return failed(rep, unhealthy, round);
+        }
+
+        // The features the program made, with the objects the kernel built for them.
+        let labels: Vec<&str> = rep
+            .program
+            .items
+            .iter()
+            .filter_map(|i| match i {
+                Item::Feature(f) => Some(f.label.as_str()),
+                Item::Sketch(_) => None,
+            })
+            .collect();
+        let end = rep
+            .board
+            .cursors()
+            .last()
+            .unwrap_or_else(|| rep.board.start());
+        let mut features = Vec::new();
+        let mut failures = Vec::new();
+        let mut learned = Known::new();
+        for (label, f) in labels.iter().zip(&body.features) {
+            let name = feature_name(f);
+            let Some(c) = counts(&report, name) else {
+                failures.push(Failure::NoCounts {
+                    label: (*label).to_owned(),
+                });
+                continue;
+            };
+            let Some(genus) = c.genus() else {
+                failures.push(Failure::Unbalanced {
+                    label: (*label).to_owned(),
+                    counts: c,
+                });
+                continue;
+            };
+            let reported = Facts {
+                solids: c.solids,
+                euler: Euler {
+                    vertices: c.vertices,
+                    edges: c.edges,
+                    faces: c.faces,
+                    loops: c.wires,
+                    shells: c.shells,
+                    genus,
+                },
+            };
+            let state = rep
+                .board
+                .find(label)
+                .and_then(|id| rep.board.feature_state(id, end));
+            match state {
+                Some(FeatureState::Built(predicted)) if *predicted == reported => {
+                    let settled = rep.settled.iter().any(|s| s == label);
+                    features.push(FeatureFacts {
+                        label: (*label).to_owned(),
+                        facts: reported,
+                        source: if settled {
+                            Source::Settled
+                        } else {
+                            Source::Predicted
+                        },
+                    });
+                }
+                Some(FeatureState::Built(predicted)) => failures.push(Failure::Mismatch {
+                    feature: (*label).to_owned(),
+                    predicted: *predicted,
+                    reported,
+                }),
+                Some(FeatureState::Unpredicted(_)) => {
+                    learned.insert((*label).to_owned(), reported);
+                }
+                Some(
+                    FeatureState::Declared | FeatureState::Failed(_) | FeatureState::Suppressed,
+                )
+                | None => failures.push(Failure::Feature {
+                    label: (*label).to_owned(),
+                    state: "not built on the board".to_owned(),
+                }),
+            }
+        }
+        if !failures.is_empty() {
+            return failed(rep, failures, round);
+        }
+        if !learned.is_empty() {
+            known.extend(learned);
+            last = Some(rep);
+            continue;
+        }
+        if !errors.is_empty() {
+            // refused for a gap, and the kernel had nothing new to say about it
+            return failed(rep, vec![Failure::Check(errors)], round);
+        }
+        return Outcome {
+            status: Status::Built,
+            failures: Vec::new(),
+            legal_moves: legal_moves(&rep.board),
+            kernel: kernel_facts(&report),
+            features,
+            problems: rep.problems,
+            board: rep.board,
+            unpredicted: rep.unpredicted,
+            settled: rep.settled,
+            rounds: round,
+        };
+    }
+    let pending: Vec<String> = known.keys().cloned().collect();
+    let failures = vec![Failure::Unsettled(pending)];
+    match last {
+        Some(rep) => failed(rep, failures, MAX_ROUNDS),
+        None => failed_without_a_check(failures),
+    }
+}

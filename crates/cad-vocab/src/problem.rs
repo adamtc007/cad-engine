@@ -342,6 +342,11 @@ impl Problem {
         Problem { kind, loc }
     }
 
+    /// Whether this is an error, as opposed to a warning.
+    pub fn is_error(&self) -> bool {
+        self.kind.severity() == DiagnosticSeverity::Error
+    }
+
     pub fn diagnostic(&self, file: &str) -> Diagnostic {
         Diagnostic {
             severity: self.kind.severity(),

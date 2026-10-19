@@ -18,8 +18,8 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use cad_board::api::{
-    Board, ConstraintKind, Cursor, EdgeKind, FeatureKind, FeatureState, NodeId, ProfileShape,
-    SketchDof, SketchGeometryKind, SketchState, Unsupported, Verdict,
+    Board, ConstraintKind, Cursor, EdgeKind, Facts, FeatureKind, FeatureState, NodeId,
+    ProfileShape, SketchDof, SketchGeometryKind, SketchState, Unsupported, Verdict,
 };
 use dsl_diagnostics::{DiagnosticBag, DiagnosticSeverity};
 
@@ -50,6 +50,8 @@ pub struct Report {
     pub stack: Vec<Ty>,
     /// Builds the board could not predict; the kernel's word will be needed.
     pub unpredicted: usize,
+    /// Features the board could not predict whose facts came from `known`.
+    pub settled: Vec<String>,
 }
 
 impl Report {
@@ -74,10 +76,21 @@ impl Report {
     }
 }
 
+/// Facts the kernel reported, by board label. A feature whose result the board
+/// cannot predict is recorded as built with these, when they are given.
+pub type Known = HashMap<String, Facts>;
+
 /// Read and check `src` against the lexicon.
 pub fn check(src: &str, lexicon: &Lexicon) -> Report {
+    check_with(src, lexicon, &Known::new())
+}
+
+/// Read and check `src`, taking the kernel's facts for the features the board
+/// cannot predict (the execution loop: V&S, Planning and rehearsal).
+pub fn check_with(src: &str, lexicon: &Lexicon, known: &Known) -> Report {
     let read = reader::read(src);
     let mut m = Machine::new(lexicon, Mode::Check, HashMap::new());
+    m.known = Rc::new(known.clone());
     m.problems = read.problems;
     m.run(&read.tokens);
     m.finish();
@@ -90,6 +103,7 @@ pub fn check(src: &str, lexicon: &Lexicon) -> Report {
         problems,
         stack: m.stack.iter().map(|s| s.ty).collect(),
         unpredicted: m.unpredicted,
+        settled: m.settled,
     }
 }
 
@@ -251,6 +265,8 @@ struct Machine<'a> {
     problems: Vec<Problem>,
     unpredicted: usize,
     program: Program,
+    known: Rc<Known>,
+    settled: Vec<String>,
 }
 
 /// A board label: the path with its first letter upper-cased.
@@ -316,6 +332,8 @@ impl<'a> Machine<'a> {
             problems: Vec::new(),
             unpredicted: 0,
             program: Program::new(),
+            known: Rc::new(Known::new()),
+            settled: Vec::new(),
         }
     }
 
@@ -1088,6 +1106,16 @@ impl<'a> Machine<'a> {
                 if let Err(err) = self.board.record_build(id, FeatureState::Built(facts)) {
                     self.board_problem(err, loc);
                     return None;
+                }
+            }
+            Err(_) if self.known.contains_key(&name) => {
+                // the kernel has said what this made: the board takes its word
+                if let Some(facts) = self.known.get(&name).copied() {
+                    if let Err(err) = self.board.record_build(id, FeatureState::Built(facts)) {
+                        self.board_problem(err, loc);
+                        return None;
+                    }
+                    self.settled.push(name.clone());
                 }
             }
             Err(gap) => {

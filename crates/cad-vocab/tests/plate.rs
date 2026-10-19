@@ -233,3 +233,75 @@ fn a_definition_binds_the_identity_of_its_result() {
     let top = r.board.find("Left.top").expect("Left.top");
     assert_eq!(r.solids, vec![top, top]);
 }
+
+const BOSS: &str = "xy sketch base :at 0 mm\n  origin 40 mm 20 mm rect\nend-sketch\nbase 10 mm pad :as plate\nxy sketch boss :at 10 mm\n  10 mm 5 mm at 20 mm 10 mm rect\n  20 mm 10 mm at Ø4 mm circle\nend-sketch\nboss 5 mm pad :as lug\nxy sketch notch :at 10 mm\n  5 mm 10 mm at Ø4 mm circle\nend-sketch\nnotch through pocket :as hole\n";
+
+/// The kernel's facts for a feature the board cannot predict are taken when
+/// given: the feature is Built, and a word that needed its solid is legal.
+#[test]
+fn known_facts_settle_an_unpredicted_feature() {
+    use cad_board::api::{Euler, Facts};
+    use cad_vocab::api::{Known, ProblemKind, check_with};
+    let alone = check(BOSS, &lexicon());
+    assert_eq!(alone.unpredicted, 1);
+    assert!(alone.settled.is_empty());
+    assert!(
+        alone
+            .problems
+            .iter()
+            .any(|p| matches!(p.kind, ProblemKind::Illegal { .. }))
+    );
+
+    let mut known = Known::new();
+    known.insert(
+        "Lug".to_owned(),
+        Facts {
+            solids: 1,
+            euler: Euler {
+                vertices: 18,
+                edges: 27,
+                faces: 13,
+                loops: 15,
+                shells: 1,
+                genus: 0,
+            },
+        },
+    );
+    let r = check_with(BOSS, &lexicon(), &known);
+    assert!(r.is_clean(), "{:?}", r.problems);
+    assert_eq!(r.settled, vec!["Lug".to_owned()]);
+    assert_eq!(r.unpredicted, 0);
+    // the pocket was predicted from the facts given
+    let hole = r.board.find("Hole").expect("Hole");
+    let at = r.board.cursor_after("Hole").expect("cursor");
+    assert!(matches!(
+        r.board.feature_state(hole, at),
+        Some(cad_board::api::FeatureState::Built(f)) if f.euler.genus == 1 && f.euler.vertices == 20
+    ));
+}
+
+/// Facts for a feature the board can predict are not taken in its place.
+#[test]
+fn known_facts_do_not_override_a_prediction() {
+    use cad_board::api::{Euler, Facts};
+    use cad_vocab::api::{Known, check_with};
+    let mut known = Known::new();
+    known.insert(
+        "Pad".to_owned(),
+        Facts {
+            solids: 1,
+            euler: Euler {
+                vertices: 99,
+                edges: 99,
+                faces: 99,
+                loops: 99,
+                shells: 1,
+                genus: 0,
+            },
+        },
+    );
+    let r = check_with(PLATE, &lexicon(), &known);
+    assert!(r.is_clean(), "{:?}", r.problems);
+    assert!(r.settled.is_empty());
+    assert_eq!(r.board, plate().expect("plate"));
+}
