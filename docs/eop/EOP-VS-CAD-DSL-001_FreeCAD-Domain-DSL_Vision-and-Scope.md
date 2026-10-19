@@ -293,7 +293,7 @@ The end state is a centre lathe designed top-down: assembly intent, with its req
 | T4 Solid ops and derived vocabulary | Part/OCCT operations; word definitions; a library of shop words | Derived words reused across two projects |
 | T5 Other workbenches | Out of scope; a workbench is admitted only with its own board, and none is planned | Per-workbench V&S addendum before build |
 
-**T1 entry gate (added 2026-10-19):** the formal board specification exists in Rust before any parser work: element kinds, DoF table, the Euler operator subset in use, the three ledgers, and the reference result type; tested red-then-green on the plate, including the Euler balance above.
+**T1 entry gate (added 2026-10-19):** the formal board specification exists in Rust before any parser work: element kinds, DoF table, the Euler delta per reaction (ruled 2026-10-19, was "Euler operator subset in use"), the three ledgers, and the reference result type; tested red-then-green on the plate, including the Euler balance above.
 
 **Proving ladder:** plate with a hole (T0, done) → spindle housing as a single part with declared interfaces (T1 and T2) → headstock sub-assembly mated at interfaces (T3) → the full lathe from assembly intent (T4 exit). Intent is specified top-down from the lathe's requirements; validity is satisfied bottom-up through the tiers.
 

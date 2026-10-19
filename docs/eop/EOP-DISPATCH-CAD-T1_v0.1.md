@@ -7,8 +7,9 @@ Parent: EOP-VS-CAD-DSL-001 v0.1 (T1 entry gate; The board; CAD fundamentals; Val
 | Item | Intent (V&S) | Status | Receipt |
 | --- | --- | --- | --- |
 | T1.0 | Workspace scaffold; T0 spine moved in; ledgers seeded | done 2026-10-19 (sandbox) | — |
-| T1.1 | Board spec in `cad-board`: element kinds (layers 0–6), DoF tables as data, assembly DoF ledger, reference result type, plate as a board with `legal_moves` | open | cad-board-001 |
-| T1.2 | Concatenative reader → dsl-ast TypedAtoms; `vocabulary` served from word contracts (vocabulary discipline, AGENTS rule 11) | blocked by T1.1 | |
+| T1.1 | Board spec in `cad-board`: element kinds (layers 0–6), DoF tables as data, assembly DoF ledger, reference result type, plate as a board with `legal_moves` | landed `d3d389e` (43 tests); gate item "Euler subset" open → R2 | cad-board-001 (accepted 2026-10-19) |
+| T1.1-R2 | Euler delta per reaction as predicted postconditions; Q3/Q4 behaviour | open | cad-board-001-R2 |
+| T1.2 | Concatenative reader → dsl-ast TypedAtoms; `vocabulary` served from word contracts (vocabulary discipline, AGENTS rule 11) | blocked by T1.1-R2 | |
 | T1.3 | Base words with contracts: sketch primitives, pad, pocket; lowering via cad-lower; plate from source | blocked by T1.2 | |
 | T1.4 | MCP server (`rmcp`, stdio): `vocabulary`, `check`, `build`, `legal_moves`; Zed `context_servers` wiring | blocked by T1.3 | |
 | T1 exit | Spindle housing as a single part from source, checked and built from Zed | | |
@@ -53,3 +54,13 @@ When done, write receipts/inbox/cad-board-001.md in this worktree:
 ## Open questions — rulings needed, one line each, numbered
 If you redo, write cad-board-001-R2.md, never overwrite.
 ```
+
+## Rulings on cad-board-001 (2026-10-19)
+
+All 13 deviations accepted. Open questions ruled:
+
+1. **Euler operator subset.** The board never applies Euler operators; the kernel does. What the gate needs is each reaction's predicted effect on the Euler counts, so a word's postcondition can be stated and checked. Ruled: the gate item reads "Euler delta per reaction"; built in T1.1-R2. V&S T1 entry gate wording amended accordingly.
+2. **Spline DoF.** Stays `Unsupported` and refused (Law 8) until T4; rule to be set then (per pole, weights separate).
+3. **Pad on an under-constrained sketch.** Fully-constrained only. PartDesign's permissiveness is not the standard; DoF > 0 is incomplete intent (Law 5).
+4. **Solver DoF vs ledger DoF.** Solver greater than ledger: accept, record `RedundantOrDegenerate` on the sketch (the necessary-not-sufficient case). Solver less than ledger: refuse; it means the table or the model is wrong (Law 6).
+5. **AGENTS rule 8 scope.** Types, calls, strings and identifiers count as naming FreeCAD; comments do not.
