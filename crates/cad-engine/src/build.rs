@@ -2,10 +2,10 @@
 
 use std::path::Path;
 
-use cad_board::api::{Board, Euler, Facts, FeatureState, Why};
-use cad_freecad::api::{Report as KernelReport, counts};
+use cad_board::api::{Board, Euler, Facts, FeatureState, Topology, Why};
+use cad_freecad::api::{Report as KernelReport, counts, topology};
 use cad_lower::api::{Body, Feature, lower};
-use cad_vocab::api::{Item, Known, Lexicon, Problem, ProblemKind, Report, check_with};
+use cad_vocab::api::{Item, Known, Lexicon, Oracle, Problem, ProblemKind, Report, check_resolved};
 
 use crate::kernel::{Headless, Kernel};
 use crate::outcome::{
@@ -177,9 +177,15 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
         Err(e) => return failed_without_a_check(vec![Failure::Lexicon(format!("{e:?}"))]),
     };
     let mut known = Known::new();
+    // the shapes the kernel reported, once references have asked for them
+    let mut shapes: Option<Topology> = None;
     let mut last: Option<Report> = None;
     for round in 1..=MAX_ROUNDS {
-        let rep = check_with(source, &lexicon, &known);
+        let oracle = shapes.as_ref().map(|topology| Oracle {
+            topology,
+            nodes: usize::MAX,
+        });
+        let rep = check_resolved(source, &lexicon, &known, oracle);
         let errors: Vec<Problem> = rep
             .problems
             .iter()
@@ -289,7 +295,24 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
         if !failures.is_empty() {
             return failed(rep, failures, round);
         }
-        if !learned.is_empty() {
+        // References are resolved against the shapes the kernel built, so the
+        // source is checked again with them; a reference that is Ambiguous or
+        // Lost then refuses the words that consume it.
+        let objects: Vec<(String, String)> = labels
+            .iter()
+            .zip(&body.features)
+            .map(|(l, f)| ((*l).to_owned(), feature_name(f).to_owned()))
+            .collect();
+        let unresolved = shapes.is_none()
+            && rep
+                .board
+                .refs()
+                .iter()
+                .any(|r| rep.board.ref_resolution(*r).is_none());
+        if unresolved {
+            shapes = Some(topology(&report, &objects));
+        }
+        if !learned.is_empty() || unresolved {
             known.extend(learned);
             last = Some(rep);
             continue;

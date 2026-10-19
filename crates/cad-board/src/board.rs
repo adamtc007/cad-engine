@@ -10,7 +10,8 @@
 use crate::delta::{Gap, Operation, ProfileShape, Step, postcondition};
 use crate::kinds::{EdgeKind, FeatureKind, SketchGeometryKind, TopologyKind};
 use crate::ledger::{Euler, Ledger, SketchDof, Unsupported};
-use crate::reference::Resolution;
+use crate::reference::{LostReason, Resolution};
+use crate::select::{ElementSet, Orientation, RefExpr, RefId, cuts, sweeps};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct NodeId(usize);
@@ -100,6 +101,13 @@ struct TopologyReference {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Cursor(usize);
 
+impl Cursor {
+    /// How many nodes of the history lie before the cursor.
+    pub fn index(self) -> usize {
+        self.0
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BoardError {
     UnknownNode(NodeId),
@@ -128,6 +136,16 @@ pub enum BoardError {
         node: NodeId,
         ledger: Ledger,
     },
+    /// `top-of`, `bottom-of` and `sides-of` ask a pad.
+    NotASweep(NodeId),
+    /// `around` asks a pocket or a hole.
+    NotACut(NodeId),
+    UnknownReference(RefId),
+    /// A reference was made at an earlier tip than the word using it acts on:
+    /// the shape it was resolved in is no longer the shape being changed.
+    StaleReference(RefId),
+    /// A reference already resolved to one set would be bound to another.
+    SilentRebind(RefId),
 }
 
 impl From<Unsupported> for BoardError {
@@ -182,6 +200,10 @@ pub enum Why {
     Unpredicted(Gap),
     /// No edge reference resolves at the cursor.
     NoEdgeReference,
+    /// A reference this word consumes resolved to several candidates.
+    ReferenceAmbiguous(RefId),
+    /// A reference this word consumes no longer resolves.
+    ReferenceLost(RefId, LostReason),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -193,11 +215,20 @@ pub enum Verdict {
     Illegal(Why),
 }
 
+/// A selector made at a cursor, with its resolution once an oracle has spoken.
+#[derive(Clone, Debug, PartialEq)]
+struct RefEntry {
+    expr: RefExpr,
+    at: Cursor,
+    resolution: Option<Resolution<ElementSet>>,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Board {
     history: Vec<Node>,
     edges: Vec<Edge>,
     references: Vec<TopologyReference>,
+    selectors: Vec<RefEntry>,
 }
 
 impl Board {
@@ -270,6 +301,172 @@ impl Board {
             resolution,
         });
         Ok(())
+    }
+
+    /// Make a semantic reference at `at`: what is asked, of which feature, with
+    /// no resolution yet. The operands must be what the selector can be asked of.
+    pub fn add_ref(&mut self, expr: RefExpr, at: Cursor) -> Result<RefId, BoardError> {
+        let feature = |board: &Board, f: NodeId| -> Result<FeatureKind, BoardError> {
+            if !board.visible(f, at) {
+                return Err(BoardError::UnknownNode(f));
+            }
+            board.feature_kind(f)
+        };
+        match expr {
+            RefExpr::TopOf(f) | RefExpr::BottomOf(f) | RefExpr::SidesOf(f) => {
+                if !sweeps(feature(self, f)?) {
+                    return Err(BoardError::NotASweep(f));
+                }
+            }
+            RefExpr::Around(f) => {
+                if !cuts(feature(self, f)?) {
+                    return Err(BoardError::NotACut(f));
+                }
+            }
+            RefExpr::EdgesOf(r) | RefExpr::Filter(r, _) => {
+                let was = self.ref_at(r).ok_or(BoardError::UnknownReference(r))?;
+                if self.tip(was) != self.tip(at) {
+                    return Err(BoardError::StaleReference(r));
+                }
+            }
+        }
+        self.selectors.push(RefEntry {
+            expr,
+            at,
+            resolution: None,
+        });
+        Ok(RefId(self.selectors.len() - 1))
+    }
+
+    pub fn ref_expr(&self, id: RefId) -> Option<RefExpr> {
+        self.selectors.get(id.0).map(|r| r.expr)
+    }
+
+    pub fn ref_at(&self, id: RefId) -> Option<Cursor> {
+        self.selectors.get(id.0).map(|r| r.at)
+    }
+
+    pub fn ref_resolution(&self, id: RefId) -> Option<&Resolution<ElementSet>> {
+        self.selectors.get(id.0)?.resolution.as_ref()
+    }
+
+    /// Every reference made, in the order made.
+    pub fn refs(&self) -> Vec<RefId> {
+        (0..self.selectors.len()).map(RefId).collect()
+    }
+
+    /// Record what an oracle's shapes resolved a reference to. A reference
+    /// resolved once is not bound again to a different set: that is a
+    /// `SilentRebind`, an error. Resolving again to the same thing is accepted.
+    pub fn record_resolution(
+        &mut self,
+        id: RefId,
+        resolution: Resolution<ElementSet>,
+    ) -> Result<(), BoardError> {
+        let entry = self
+            .selectors
+            .get_mut(id.0)
+            .ok_or(BoardError::UnknownReference(id))?;
+        if let Some(Resolution::Resolved(was)) = &entry.resolution
+            && resolution != Resolution::Resolved(was.clone())
+        {
+            return Err(BoardError::SilentRebind(id));
+        }
+        entry.resolution = Some(resolution);
+        Ok(())
+    }
+
+    /// Why a word may not consume this reference, if it may not: it resolved
+    /// to several candidates, or to none. An unresolved reference (no oracle
+    /// yet) is not refused; it is symbolic.
+    pub fn ref_refusal(&self, id: RefId) -> Option<Why> {
+        match self.ref_resolution(id)? {
+            Resolution::Resolved(_) => None,
+            Resolution::Ambiguous(_) => Some(Why::ReferenceAmbiguous(id)),
+            Resolution::Lost(reason) => Some(Why::ReferenceLost(id, *reason)),
+        }
+    }
+
+    /// The reference as it reads in source, postfix: `block sides-of edges-of vertical`.
+    pub fn describe_ref(&self, id: RefId) -> String {
+        let name = |n: NodeId| self.label(n).unwrap_or("?").to_owned();
+        match self.ref_expr(id) {
+            None => "?".to_owned(),
+            Some(RefExpr::TopOf(f)) => format!("{} top-of", name(f)),
+            Some(RefExpr::BottomOf(f)) => format!("{} bottom-of", name(f)),
+            Some(RefExpr::SidesOf(f)) => format!("{} sides-of", name(f)),
+            Some(RefExpr::Around(f)) => format!("{} around", name(f)),
+            Some(RefExpr::EdgesOf(r)) => format!("{} edges-of", self.describe_ref(r)),
+            Some(RefExpr::Filter(r, o)) => format!(
+                "{} {}",
+                self.describe_ref(r),
+                match o {
+                    Orientation::Vertical => "vertical",
+                    Orientation::Horizontal => "horizontal",
+                }
+            ),
+        }
+    }
+
+    /// The feature a reference was ultimately made from.
+    pub fn ref_producer(&self, id: RefId) -> Option<NodeId> {
+        match self.ref_expr(id)? {
+            RefExpr::TopOf(f) | RefExpr::BottomOf(f) | RefExpr::SidesOf(f) | RefExpr::Around(f) => {
+                Some(f)
+            }
+            RefExpr::EdgesOf(r) | RefExpr::Filter(r, _) => self.ref_producer(r),
+        }
+    }
+
+    /// What became of a reference, in words: `resolved to Face6`, `ambiguous: Face6 or Face7`,
+    /// `lost: its producer `bore` is gone or suppressed`; `not resolved yet` before an oracle spoke.
+    pub fn describe_resolution(&self, id: RefId) -> String {
+        let list = |s: &ElementSet| {
+            s.names
+                .iter()
+                .map(|n| n.as_str())
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        match self.ref_resolution(id) {
+            None => "not resolved yet".to_owned(),
+            Some(Resolution::Resolved(s)) => format!("resolved to {}", list(s)),
+            Some(Resolution::Ambiguous(c)) => format!(
+                "ambiguous: {}",
+                c.as_slice()
+                    .iter()
+                    .map(|s| format!("{{{}}}", list(s)))
+                    .collect::<Vec<_>>()
+                    .join(" or ")
+            ),
+            Some(Resolution::Lost(reason)) => {
+                let producer = self
+                    .ref_producer(id)
+                    .and_then(|p| self.label(p))
+                    .unwrap_or("?");
+                match reason {
+                    LostReason::NoMatch => {
+                        format!("lost: nothing in the shape matches (made from `{producer}`)")
+                    }
+                    LostReason::ProducerGone => {
+                        format!(
+                            "lost: its producer `{producer}` is gone, suppressed or has no shape"
+                        )
+                    }
+                    LostReason::KindChanged => format!(
+                        "lost: what it names is no longer the same kind (made from `{producer}`)"
+                    ),
+                    LostReason::InputNotResolved => {
+                        "lost: a reference it is built from did not resolve".to_owned()
+                    }
+                }
+            }
+        }
+    }
+
+    /// The feature kind of a node, if it is a feature.
+    pub fn feature_kind_of(&self, id: NodeId) -> Option<FeatureKind> {
+        self.feature_kind(id).ok()
     }
 
     /// Record the solver's DoF for a sketch, against the ledger's count.

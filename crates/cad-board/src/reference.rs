@@ -15,6 +15,8 @@ pub enum LostReason {
     ProducerGone,
     /// A match exists but is the wrong kind (a plane where a cylinder was meant).
     KindChanged,
+    /// A reference this one is built from did not resolve to one set.
+    InputNotResolved,
 }
 
 /// Two or more distinct candidates. Never fewer: one is Resolved, none is Lost.

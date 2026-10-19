@@ -1,6 +1,6 @@
 //! The answers, shaped as JSON values from the typed results.
 
-use cad_board::api::{Board, Cursor, Euler, Facts, Word};
+use cad_board::api::{Board, Cursor, Euler, Facts, Resolution, Word};
 use cad_engine::api::{Failure, Move, Outcome, SketchDof, Source, Status, word_name};
 use cad_vocab::api::{ErroredSketch, Problem, Vocab};
 use serde_json::{Value, json};
@@ -79,6 +79,39 @@ fn with_solver(mut list: Vec<Value>, dof: &[SketchDof]) -> Vec<Value> {
     list
 }
 
+/// Every reference on the board, what it asks, and what became of it.
+pub(crate) fn references(board: &Board) -> Vec<Value> {
+    board
+        .refs()
+        .into_iter()
+        .map(|id| {
+            let (state, elements) = match board.ref_resolution(id) {
+                None => ("Unresolved", Value::Null),
+                Some(Resolution::Resolved(s)) => (
+                    "Resolved",
+                    json!(s.names.iter().map(|n| n.as_str()).collect::<Vec<_>>()),
+                ),
+                Some(Resolution::Ambiguous(c)) => (
+                    "Ambiguous",
+                    json!(
+                        c.as_slice()
+                            .iter()
+                            .map(|s| s.names.iter().map(|n| n.as_str()).collect::<Vec<_>>())
+                            .collect::<Vec<_>>()
+                    ),
+                ),
+                Some(Resolution::Lost(_)) => ("Lost", Value::Null),
+            };
+            json!({
+                "reference": board.describe_ref(id),
+                "state": state,
+                "elements": elements,
+                "detail": board.describe_resolution(id),
+            })
+        })
+        .collect()
+}
+
 pub(crate) fn check(
     problems: &[Problem],
     board: &Board,
@@ -91,6 +124,7 @@ pub(crate) fn check(
         "errors": errors,
         "diagnostics": problems.iter().map(problem).collect::<Vec<_>>(),
         "sketches": sketches(board, errored),
+        "references": references(board),
         "unpredicted": unpredicted,
     })
 }
@@ -155,6 +189,7 @@ pub(crate) fn build(o: &Outcome) -> Value {
         "valid": o.kernel.as_ref().map(|k| k.valid),
         "solids": o.kernel.as_ref().map(|k| k.solids),
         "kernel_version": o.kernel.as_ref().and_then(|k| k.version.clone()),
+        "references": references(&o.board),
         "unpredicted": o.unpredicted,
         "settled": o.settled,
         "legal_moves": moves(&o.legal_moves),

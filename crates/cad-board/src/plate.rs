@@ -240,7 +240,12 @@ mod tests {
             match b.verdict(Word::Fillet, c) {
                 Verdict::Illegal(Why::NoSolid | Why::NoEdgeReference) => {}
                 v @ (Verdict::Legal { .. }
-                | Verdict::Illegal(Why::NoFreeProfile | Why::Unpredicted(_))) => {
+                | Verdict::Illegal(
+                    Why::NoFreeProfile
+                    | Why::Unpredicted(_)
+                    | Why::ReferenceAmbiguous(_)
+                    | Why::ReferenceLost(..),
+                )) => {
                     panic!("{c:?}: {v:?}")
                 }
             }

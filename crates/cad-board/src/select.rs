@@ -1,0 +1,914 @@
+//! Semantic selectors over a feature's realised topology, and their resolution
+//! (V&S: The board, the reference type; Law 10).
+//!
+//! A selector is an expression recorded on the board (`top-of block`), never a
+//! kernel index. Resolving it is a two-stage query against the shapes an oracle
+//! reported: stage one reads *provenance* (how the kernel says an element came
+//! about, in the producing feature's own shape); stage two evaluates a
+//! *geometric predicate* over the same shape. They must agree. The result is
+//! carried to the shape the next word acts on (the tip when the reference was
+//! made) by geometric coincidence, and comes out as one of
+//! Resolved / Ambiguous / Lost. Nothing here picks one of several candidates,
+//! and nothing re-binds a reference to a different set.
+
+use crate::board::{Board, FeatureState, NodeId};
+use crate::kinds::{FeatureKind, TopologyKind};
+use crate::reference::{LostReason, Resolution};
+use crate::topology::{
+    Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology, UP, dot, near,
+};
+
+/// A reference on the board.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct RefId(pub(crate) usize);
+
+impl RefId {
+    pub fn index(self) -> usize {
+        self.0
+    }
+
+    /// The reference at `index`, as the reader of a report names it.
+    pub fn from_index(index: usize) -> RefId {
+        RefId(index)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Orientation {
+    /// Along the build direction.
+    Vertical,
+    /// Across it.
+    Horizontal,
+}
+
+/// What a reference asks for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RefExpr {
+    /// The face a pad ends on.
+    TopOf(NodeId),
+    /// The face a pad starts from.
+    BottomOf(NodeId),
+    /// The faces a pad's profile sweeps out.
+    SidesOf(NodeId),
+    /// The edges that bound a set of faces.
+    EdgesOf(RefId),
+    Filter(RefId, Orientation),
+    /// The rim a cut leaves on the face it enters.
+    Around(NodeId),
+}
+
+impl RefExpr {
+    pub fn kind(self) -> TopologyKind {
+        match self {
+            RefExpr::TopOf(_) | RefExpr::BottomOf(_) | RefExpr::SidesOf(_) => TopologyKind::Face,
+            RefExpr::EdgesOf(_) | RefExpr::Filter(..) | RefExpr::Around(_) => TopologyKind::Edge,
+        }
+    }
+
+    /// Selectors that name one element and are ambiguous if there are several.
+    fn single(self) -> bool {
+        matches!(self, RefExpr::TopOf(_) | RefExpr::BottomOf(_))
+    }
+}
+
+/// The elements a reference resolved to, in the shape of `base`.
+#[derive(Clone, Debug)]
+pub struct ElementSet {
+    pub kind: TopologyKind,
+    /// The feature whose shape these names belong to.
+    pub base: NodeId,
+    pub names: Vec<ElementName>,
+    /// What the oracle said of each element, for the word that consumes them.
+    pub faces: Vec<FaceInfo>,
+    pub edges: Vec<EdgeInfo>,
+}
+
+/// Sets are the same when they name the same elements of the same shape; the
+/// descriptions (an area, a centre) move when a dimension changes.
+impl PartialEq for ElementSet {
+    fn eq(&self, other: &Self) -> bool {
+        self.kind == other.kind && self.base == other.base && self.names == other.names
+    }
+}
+
+impl ElementSet {
+    fn faces(base: NodeId, mut faces: Vec<FaceInfo>) -> ElementSet {
+        faces.sort_by(|a, b| a.name.cmp(&b.name));
+        faces.dedup_by(|a, b| a.name == b.name);
+        ElementSet {
+            kind: TopologyKind::Face,
+            base,
+            names: faces.iter().map(|f| f.name.clone()).collect(),
+            faces,
+            edges: Vec::new(),
+        }
+    }
+
+    fn edges(base: NodeId, mut edges: Vec<EdgeInfo>) -> ElementSet {
+        edges.sort_by(|a, b| a.name.cmp(&b.name));
+        edges.dedup_by(|a, b| a.name == b.name);
+        ElementSet {
+            kind: TopologyKind::Edge,
+            base,
+            names: edges.iter().map(|e| e.name.clone()).collect(),
+            faces: Vec::new(),
+            edges,
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.names.is_empty()
+    }
+}
+
+type Outcome = Resolution<ElementSet>;
+
+fn lost(reason: LostReason) -> Outcome {
+    Resolution::Lost(reason)
+}
+
+fn horizontal_normal(n: [f64; 3]) -> bool {
+    near(dot(n, UP), 0.0)
+}
+
+/// Resolve reference `id` against the shapes the oracle reported.
+pub fn resolve(board: &Board, id: RefId, topology: &Topology) -> Outcome {
+    let (Some(expr), Some(at)) = (board.ref_expr(id), board.ref_at(id)) else {
+        return lost(LostReason::NoMatch);
+    };
+    let Some(base) = board.tip(at) else {
+        return lost(LostReason::ProducerGone);
+    };
+    let Some(base_shape) = shape_of(board, topology, base) else {
+        return lost(LostReason::ProducerGone);
+    };
+    match expr {
+        RefExpr::TopOf(f) | RefExpr::BottomOf(f) | RefExpr::SidesOf(f) => {
+            let Some(own) = shape_of(board, topology, f) else {
+                return lost(LostReason::ProducerGone);
+            };
+            faces_of_sweep(expr, f, own, base, base_shape)
+        }
+        RefExpr::EdgesOf(inner) => {
+            let Some(faces) = inner_set(board, topology, inner, TopologyKind::Face) else {
+                return lost(LostReason::InputNotResolved);
+            };
+            edges_of_faces(&faces, base, base_shape)
+        }
+        RefExpr::Filter(inner, orientation) => {
+            let Some(edges) = inner_set(board, topology, inner, TopologyKind::Edge) else {
+                return lost(LostReason::InputNotResolved);
+            };
+            filter_edges(&edges, orientation, base)
+        }
+        RefExpr::Around(f) => {
+            let Some(own) = shape_of(board, topology, f) else {
+                return lost(LostReason::ProducerGone);
+            };
+            rim_of_cut(f, own, base, base_shape)
+        }
+    }
+}
+
+/// The shape of a feature, if the feature is on the board, not suppressed, and the oracle gave one.
+fn shape_of<'a>(board: &Board, topology: &'a Topology, feature: NodeId) -> Option<&'a Shape> {
+    let end = board.cursors().last()?;
+    match board.feature_state(feature, end)? {
+        FeatureState::Suppressed | FeatureState::Failed(_) => None,
+        FeatureState::Declared | FeatureState::Built(_) | FeatureState::Unpredicted(_) => {
+            topology.shape(board.label(feature)?)
+        }
+    }
+}
+
+/// The inner reference's resolved set, if it resolved to one of `kind`.
+fn inner_set(
+    board: &Board,
+    topology: &Topology,
+    inner: RefId,
+    kind: TopologyKind,
+) -> Option<ElementSet> {
+    match resolve(board, inner, topology) {
+        Resolution::Resolved(set) if set.kind == kind => Some(set),
+        Resolution::Resolved(_) | Resolution::Ambiguous(_) | Resolution::Lost(_) => None,
+    }
+}
+
+// ---- faces of a sweep -------------------------------------------------------
+
+fn faces_of_sweep(
+    expr: RefExpr,
+    producer: NodeId,
+    own: &Shape,
+    base: NodeId,
+    base_shape: &Shape,
+) -> Outcome {
+    // stage one: provenance, from the producer's own element map
+    let wanted = match expr {
+        RefExpr::TopOf(_) => Origin::EndCap,
+        RefExpr::BottomOf(_) => Origin::StartCap,
+        RefExpr::SidesOf(_) | RefExpr::EdgesOf(_) | RefExpr::Filter(..) | RefExpr::Around(_) => {
+            Origin::Lateral
+        }
+    };
+    let by_origin: Vec<FaceInfo> = own
+        .faces
+        .iter()
+        .filter(|f| f.origin == wanted)
+        .cloned()
+        .collect();
+    // stage two: geometry, over the same shape
+    let by_geometry = faces_by_geometry(expr, own);
+    let a = ElementSet::faces(producer, by_origin);
+    let b = ElementSet::faces(producer, by_geometry);
+    if a.is_empty() && b.is_empty() {
+        return lost(LostReason::NoMatch);
+    }
+    if a != b {
+        // provenance and geometry disagree: neither is taken
+        return Resolution::from_matches(vec![a, b]);
+    }
+    carry_faces(expr.single(), &a.faces, producer, base, base_shape)
+}
+
+fn faces_by_geometry(expr: RefExpr, own: &Shape) -> Vec<FaceInfo> {
+    let planes = |sign: f64| -> Vec<&FaceInfo> {
+        own.faces
+            .iter()
+            .filter(|f| matches!(f.surface, Surface::Plane { normal, .. } if near(dot(normal, UP), sign)))
+            .collect()
+    };
+    let level = |faces: Vec<&FaceInfo>, sign: f64| -> Vec<FaceInfo> {
+        let height = |f: &FaceInfo| match f.surface {
+            Surface::Plane { offset, .. } => offset * sign,
+            Surface::Cylinder { .. } | Surface::Other => f64::NEG_INFINITY,
+        };
+        // up-facing: the highest plane; down-facing: the lowest (offset = -z)
+        let best = faces
+            .iter()
+            .map(|f| height(f))
+            .fold(f64::NEG_INFINITY, f64::max);
+        faces
+            .into_iter()
+            .filter(|f| near(height(f), best))
+            .cloned()
+            .collect()
+    };
+    match expr {
+        RefExpr::TopOf(_) => level(planes(1.0), 1.0),
+        RefExpr::BottomOf(_) => level(planes(-1.0), -1.0),
+        RefExpr::SidesOf(_) => own
+            .faces
+            .iter()
+            .filter(|f| match f.surface {
+                Surface::Plane { normal, .. } => horizontal_normal(normal),
+                Surface::Cylinder { axis, .. } => near(dot(axis, UP).abs(), 1.0),
+                Surface::Other => false,
+            })
+            .cloned()
+            .collect(),
+        RefExpr::EdgesOf(_) | RefExpr::Filter(..) | RefExpr::Around(_) => Vec::new(),
+    }
+}
+
+/// Carry faces found in the producer's shape to the base's shape, by surface.
+fn carry_faces(
+    single: bool,
+    faces: &[FaceInfo],
+    producer: NodeId,
+    base: NodeId,
+    base_shape: &Shape,
+) -> Outcome {
+    let matches_of = |f: &FaceInfo| -> Vec<FaceInfo> {
+        base_shape
+            .faces
+            .iter()
+            .filter(|g| {
+                if producer == base {
+                    g.name == f.name
+                } else {
+                    g.surface.same(&f.surface)
+                }
+            })
+            .cloned()
+            .collect()
+    };
+    let per_face: Vec<Vec<FaceInfo>> = faces.iter().map(matches_of).collect();
+    if single {
+        let all: Vec<ElementSet> = per_face
+            .into_iter()
+            .flatten()
+            .map(|g| ElementSet::faces(base, vec![g]))
+            .collect();
+        return Resolution::from_matches(all);
+    }
+    if per_face.iter().any(Vec::is_empty) {
+        return lost(LostReason::NoMatch);
+    }
+    if per_face.iter().any(|m| m.len() > 1) {
+        let many: Vec<ElementSet> = per_face
+            .into_iter()
+            .filter(|m| m.len() > 1)
+            .flatten()
+            .map(|g| ElementSet::faces(base, vec![g]))
+            .collect();
+        return Resolution::from_matches(many);
+    }
+    Resolution::Resolved(ElementSet::faces(
+        base,
+        per_face.into_iter().flatten().collect(),
+    ))
+}
+
+// ---- edges ------------------------------------------------------------------
+
+fn edges_of_faces(faces: &ElementSet, base: NodeId, base_shape: &Shape) -> Outcome {
+    // stage one: the kernel's incidence (which faces bound which edge)
+    let by_incidence: Vec<EdgeInfo> = base_shape
+        .edges
+        .iter()
+        .filter(|e| e.faces.iter().any(|f| faces.names.contains(f)))
+        .cloned()
+        .collect();
+    // stage two: geometry: a line on a planar face has both ends in its plane
+    let planar: Vec<&Surface> = faces.faces.iter().map(|f| &f.surface).collect();
+    let all_planar = planar.iter().all(|s| matches!(s, Surface::Plane { .. }));
+    if all_planar {
+        let on_plane = |p: [f64; 3]| {
+            planar.iter().any(|s| match s {
+                Surface::Plane { normal, offset } => near(dot(*normal, p), *offset),
+                Surface::Cylinder { .. } | Surface::Other => false,
+            })
+        };
+        let by_geometry: Vec<EdgeInfo> = base_shape
+            .edges
+            .iter()
+            .filter(|e| match e.curve {
+                Curve::Line { from, to } => on_plane(from) && on_plane(to),
+                // a circle lies in a plane if its centre does and its axis is the normal
+                Curve::Circle { centre, axis, .. } => planar.iter().any(|s| match s {
+                    Surface::Plane { normal, offset } => {
+                        near(dot(*normal, centre), *offset) && near(dot(*normal, axis).abs(), 1.0)
+                    }
+                    Surface::Cylinder { .. } | Surface::Other => false,
+                }),
+                Curve::Other => false,
+            })
+            .cloned()
+            .collect();
+        let a = ElementSet::edges(base, by_incidence);
+        let b = ElementSet::edges(base, by_geometry);
+        if a != b {
+            return Resolution::from_matches(vec![a, b]);
+        }
+        return non_empty(a);
+    }
+    non_empty(ElementSet::edges(base, by_incidence))
+}
+
+fn non_empty(set: ElementSet) -> Outcome {
+    if set.is_empty() {
+        lost(LostReason::NoMatch)
+    } else {
+        Resolution::Resolved(set)
+    }
+}
+
+fn filter_edges(edges: &ElementSet, orientation: Orientation, base: NodeId) -> Outcome {
+    let keep = |e: &EdgeInfo| match (e.curve, orientation) {
+        (Curve::Line { from, to }, Orientation::Vertical | Orientation::Horizontal) => {
+            let d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+            let len = dot(d, d).sqrt();
+            if len <= 0.0 {
+                return false;
+            }
+            let along = dot(d, UP) / len;
+            match orientation {
+                Orientation::Vertical => near(along.abs(), 1.0),
+                Orientation::Horizontal => near(along, 0.0),
+            }
+        }
+        (Curve::Circle { axis, .. }, Orientation::Horizontal) => near(dot(axis, UP).abs(), 1.0),
+        (Curve::Circle { .. } | Curve::Other, Orientation::Vertical)
+        | (Curve::Other, Orientation::Horizontal) => false,
+    };
+    non_empty(ElementSet::edges(
+        base,
+        edges.edges.iter().filter(|e| keep(e)).cloned().collect(),
+    ))
+}
+
+/// The rim a cut leaves where it enters: the highest ring of edges the cut made.
+fn rim_of_cut(producer: NodeId, own: &Shape, base: NodeId, base_shape: &Shape) -> Outcome {
+    let level = |e: &EdgeInfo| match e.curve {
+        Curve::Circle { centre, axis, .. } if near(dot(axis, UP).abs(), 1.0) => Some(centre[2]),
+        Curve::Line { from, to } if near(from[2], to[2]) => Some(from[2]),
+        Curve::Circle { .. } | Curve::Line { .. } | Curve::Other => None,
+    };
+    let cut: Vec<&EdgeInfo> = own
+        .edges
+        .iter()
+        .filter(|e| e.origin == Origin::Cut)
+        .collect();
+    let top = cut
+        .iter()
+        .filter_map(|e| level(e))
+        .fold(f64::NEG_INFINITY, f64::max);
+    // stage one: edges the cut made, at the level it enters
+    let by_origin: Vec<EdgeInfo> = cut
+        .iter()
+        .filter(|e| level(e).is_some_and(|z| near(z, top)))
+        .map(|e| (*e).clone())
+        .collect();
+    // stage two: edges between an up-facing planar face and a wall face
+    let up_facing = |f: &ElementName| {
+        own.face(f).is_some_and(
+            |f| matches!(f.surface, Surface::Plane { normal, .. } if near(dot(normal, UP), 1.0)),
+        )
+    };
+    let wall = |f: &ElementName| {
+        own.face(f).is_some_and(|f| match f.surface {
+            Surface::Plane { normal, .. } => horizontal_normal(normal),
+            Surface::Cylinder { axis, .. } => near(dot(axis, UP).abs(), 1.0),
+            Surface::Other => false,
+        })
+    };
+    let by_geometry: Vec<EdgeInfo> = own
+        .edges
+        .iter()
+        .filter(|e| {
+            e.faces.iter().any(&up_facing) && e.faces.iter().any(&wall) && e.origin == Origin::Cut
+        })
+        .cloned()
+        .collect();
+    let a = ElementSet::edges(producer, by_origin);
+    let b = ElementSet::edges(producer, by_geometry);
+    if a.is_empty() && b.is_empty() {
+        return lost(LostReason::NoMatch);
+    }
+    if a != b {
+        return Resolution::from_matches(vec![a, b]);
+    }
+    // carry the rim to the base's shape, edge by edge, by curve
+    let per_edge: Vec<Vec<EdgeInfo>> = a
+        .edges
+        .iter()
+        .map(|e| {
+            base_shape
+                .edges
+                .iter()
+                .filter(|g| {
+                    if producer == base {
+                        g.name == e.name
+                    } else {
+                        g.curve.same(&e.curve)
+                    }
+                })
+                .cloned()
+                .collect()
+        })
+        .collect();
+    if per_edge.iter().any(Vec::is_empty) {
+        return lost(LostReason::NoMatch);
+    }
+    if per_edge.iter().any(|m| m.len() > 1) {
+        return Resolution::from_matches(
+            per_edge
+                .into_iter()
+                .filter(|m| m.len() > 1)
+                .flatten()
+                .map(|g| ElementSet::edges(base, vec![g]))
+                .collect(),
+        );
+    }
+    Resolution::Resolved(ElementSet::edges(
+        base,
+        per_edge.into_iter().flatten().collect(),
+    ))
+}
+
+/// A reference's feature kind is what it can be asked of.
+pub(crate) fn sweeps(kind: FeatureKind) -> bool {
+    kind == FeatureKind::Pad
+}
+
+pub(crate) fn cuts(kind: FeatureKind) -> bool {
+    matches!(kind, FeatureKind::Pocket | FeatureKind::Hole)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::board::{BoardError, Cursor, Why};
+    use crate::plate::plate;
+    use crate::reference::{Binding, Rebind};
+
+    fn n(s: &str) -> ElementName {
+        ElementName::new(s)
+    }
+
+    fn plane(normal: [f64; 3], offset: f64) -> Surface {
+        Surface::Plane { normal, offset }
+    }
+
+    fn face(name: &str, surface: Surface, origin: Origin) -> FaceInfo {
+        FaceInfo {
+            name: n(name),
+            surface,
+            centre: [0.0; 3],
+            area: 1.0,
+            origin,
+        }
+    }
+
+    fn line(name: &str, from: [f64; 3], to: [f64; 3], faces: &[&str], origin: Origin) -> EdgeInfo {
+        EdgeInfo {
+            name: n(name),
+            curve: Curve::Line { from, to },
+            faces: faces.iter().map(|f| n(f)).collect(),
+            origin,
+        }
+    }
+
+    /// A pad of a w x d rectangle, h high, on the XY plane, as an oracle describes it.
+    fn pad_box(w: f64, d: f64, h: f64) -> Shape {
+        let side = Origin::Lateral;
+        let mut faces = vec![
+            face("Face1", plane([0.0, -1.0, 0.0], 0.0), side),
+            face("Face2", plane([1.0, 0.0, 0.0], w), side),
+            face("Face3", plane([0.0, 1.0, 0.0], d), side),
+            face("Face4", plane([-1.0, 0.0, 0.0], 0.0), side),
+            face("Face5", plane([0.0, 0.0, -1.0], 0.0), Origin::StartCap),
+            face("Face6", plane([0.0, 0.0, 1.0], h), Origin::EndCap),
+        ];
+        faces.sort_by(|a, b| a.name.cmp(&b.name));
+        let c = [[0.0, 0.0], [w, 0.0], [w, d], [0.0, d]];
+        let sides = ["Face1", "Face2", "Face3", "Face4"];
+        let mut edges = Vec::new();
+        for i in 0..4 {
+            let (a, b) = (c[i], c[(i + 1) % 4]);
+            let (s, prev) = (sides[i], sides[(i + 3) % 4]);
+            edges.push(line(
+                &format!("Edge{}", 1 + i),
+                [a[0], a[1], 0.0],
+                [a[0], a[1], h],
+                &[prev, s],
+                Origin::Lateral,
+            ));
+            edges.push(line(
+                &format!("Edge{}", 5 + i),
+                [a[0], a[1], 0.0],
+                [b[0], b[1], 0.0],
+                &[s, "Face5"],
+                Origin::Other,
+            ));
+            edges.push(line(
+                &format!("Edge{}", 9 + i),
+                [a[0], a[1], h],
+                [b[0], b[1], h],
+                &[s, "Face6"],
+                Origin::EndRim,
+            ));
+        }
+        Shape { faces, edges }
+    }
+
+    /// The same box with a through hole of radius r at (cx, cy): the pocket's shape.
+    fn cut_box(w: f64, d: f64, h: f64, cx: f64, cy: f64, r: f64) -> Shape {
+        let mut s = pad_box(w, d, h);
+        // the cap faces are renamed by the cut, as the kernel does
+        for f in &mut s.faces {
+            f.origin = Origin::Other;
+            if f.name == n("Face5") {
+                f.name = n("Face4x");
+            }
+            if f.name == n("Face6") {
+                f.name = n("Face5x");
+            }
+        }
+        for e in &mut s.edges {
+            e.origin = Origin::Other;
+            for f in &mut e.faces {
+                if *f == n("Face5") {
+                    *f = n("Face4x");
+                }
+                if *f == n("Face6") {
+                    *f = n("Face5x");
+                }
+            }
+        }
+        s.faces.push(face(
+            "Face7",
+            Surface::Cylinder {
+                axis: [0.0, 0.0, 1.0],
+                radius: r,
+                point: [cx, cy, 0.0],
+            },
+            Origin::Cut,
+        ));
+        let circle = |name: &str, z: f64, faces: &[&str]| EdgeInfo {
+            name: n(name),
+            curve: Curve::Circle {
+                centre: [cx, cy, z],
+                axis: [0.0, 0.0, 1.0],
+                radius: r,
+            },
+            faces: faces.iter().map(|f| n(f)).collect(),
+            origin: Origin::Cut,
+        };
+        s.edges.push(circle("Edge12", 0.0, &["Face4x", "Face7"]));
+        s.edges.push(circle("Edge14", h, &["Face5x", "Face7"]));
+        s.edges.push(line(
+            "Edge15",
+            [cx + r, cy, h],
+            [cx + r, cy, 0.0],
+            &["Face7", "Face7"],
+            Origin::Cut,
+        ));
+        s
+    }
+
+    struct Plate {
+        board: Board,
+        topology: Topology,
+        end: Cursor,
+        pad: NodeId,
+        hole: NodeId,
+    }
+
+    fn plate_with(pad: Shape, hole: Shape) -> Plate {
+        let board = plate().unwrap();
+        let end = board.cursors().last().unwrap();
+        let (pad_id, hole_id) = (board.find("pad").unwrap(), board.find("hole").unwrap());
+        let mut topology = Topology::new();
+        topology.insert("pad", pad);
+        topology.insert("hole", hole);
+        Plate {
+            board,
+            topology,
+            end,
+            pad: pad_id,
+            hole: hole_id,
+        }
+    }
+
+    fn standard() -> Plate {
+        plate_with(
+            pad_box(40.0, 20.0, 10.0),
+            cut_box(40.0, 20.0, 10.0, 12.0, 10.0, 5.0),
+        )
+    }
+
+    fn names(r: &Outcome) -> Vec<&str> {
+        match r {
+            Resolution::Resolved(s) => s.names.iter().map(ElementName::as_str).collect(),
+            Resolution::Ambiguous(_) | Resolution::Lost(_) => panic!("{r:?}"),
+        }
+    }
+
+    fn ask(p: &mut Plate, expr: RefExpr) -> (RefId, Outcome) {
+        let id = p.board.add_ref(expr, p.end).unwrap();
+        let r = resolve(&p.board, id, &p.topology);
+        (id, r)
+    }
+
+    #[test]
+    fn top_bottom_and_sides_resolve_in_the_tip_shape() {
+        let mut p = standard();
+        let pad = p.pad;
+        // carried from the pad's own shape to the pocket's, where the caps were renamed
+        assert_eq!(names(&ask(&mut p, RefExpr::TopOf(pad)).1), ["Face5x"]);
+        assert_eq!(names(&ask(&mut p, RefExpr::BottomOf(pad)).1), ["Face4x"]);
+        assert_eq!(
+            names(&ask(&mut p, RefExpr::SidesOf(pad)).1),
+            ["Face1", "Face2", "Face3", "Face4"]
+        );
+    }
+
+    #[test]
+    fn edges_of_sides_then_vertical_is_the_four_corners() {
+        let mut p = standard();
+        let pad = p.pad;
+        let (sides, _) = ask(&mut p, RefExpr::SidesOf(pad));
+        let (edges, r) = ask(&mut p, RefExpr::EdgesOf(sides));
+        assert_eq!(names(&r).len(), 12, "{r:?}");
+        let (_, v) = ask(&mut p, RefExpr::Filter(edges, Orientation::Vertical));
+        assert_eq!(names(&v), ["Edge1", "Edge2", "Edge3", "Edge4"]);
+        let (_, h) = ask(&mut p, RefExpr::Filter(edges, Orientation::Horizontal));
+        assert_eq!(names(&h).len(), 8);
+    }
+
+    #[test]
+    fn around_is_the_rim_on_the_face_the_cut_enters() {
+        let mut p = standard();
+        let hole = p.hole;
+        let (_, r) = ask(&mut p, RefExpr::Around(hole));
+        // the circle at the top; not the one at the bottom, nor the seam
+        assert_eq!(names(&r), ["Edge14"]);
+    }
+
+    #[test]
+    fn a_rim_survives_later_features_by_its_curve() {
+        let mut p = standard();
+        // a later feature whose shape names the same circle differently
+        let mut later = cut_box(40.0, 20.0, 10.0, 12.0, 10.0, 5.0);
+        for e in &mut later.edges {
+            if e.name == n("Edge14") {
+                e.name = n("Edge99");
+            }
+        }
+        p.board.add_feature("round", FeatureKind::Fillet);
+        p.end = p.board.cursors().last().unwrap();
+        p.topology.insert("round", later);
+        let hole = p.hole;
+        let (_, r) = ask(&mut p, RefExpr::Around(hole));
+        assert_eq!(names(&r), ["Edge99"]);
+        match &r {
+            Resolution::Resolved(set) => assert_eq!(p.board.label(set.base), Some("round")),
+            other @ (Resolution::Ambiguous(_) | Resolution::Lost(_)) => panic!("{other:?}"),
+        }
+    }
+
+    /// Law 10: a selector matching two faces is Ambiguous, and both are listed.
+    #[test]
+    fn two_coplanar_tops_are_ambiguous_and_listed() {
+        let mut shape = pad_box(40.0, 20.0, 10.0);
+        let mut second = shape
+            .faces
+            .iter()
+            .find(|f| f.name == n("Face6"))
+            .unwrap()
+            .clone();
+        second.name = n("Face7");
+        shape.faces.push(second);
+        let mut p = plate_with(shape.clone(), shape);
+        let pad = p.pad;
+        let (_, r) = ask(&mut p, RefExpr::TopOf(pad));
+        match r {
+            Resolution::Ambiguous(c) => {
+                let listed: Vec<&str> = c.as_slice().iter().map(|s| s.names[0].as_str()).collect();
+                assert_eq!(listed, ["Face6", "Face7"]);
+            }
+            other @ (Resolution::Resolved(_) | Resolution::Lost(_)) => panic!("{other:?}"),
+        }
+    }
+
+    /// Law 10: provenance and geometry disagree: neither is taken.
+    #[test]
+    fn provenance_and_geometry_that_disagree_are_ambiguous() {
+        let mut shape = pad_box(40.0, 20.0, 10.0);
+        // the kernel's map calls the bottom the end cap; geometry says the top is the top
+        for f in &mut shape.faces {
+            if f.name == n("Face5") {
+                f.origin = Origin::EndCap;
+            }
+            if f.name == n("Face6") {
+                f.origin = Origin::Other;
+            }
+        }
+        let mut p = plate_with(shape.clone(), shape);
+        let pad = p.pad;
+        let (_, r) = ask(&mut p, RefExpr::TopOf(pad));
+        match r {
+            Resolution::Ambiguous(c) => {
+                let sets: Vec<Vec<&str>> = c
+                    .as_slice()
+                    .iter()
+                    .map(|s| s.names.iter().map(ElementName::as_str).collect())
+                    .collect();
+                assert_eq!(sets, vec![vec!["Face5"], vec!["Face6"]]);
+            }
+            other @ (Resolution::Resolved(_) | Resolution::Lost(_)) => panic!("{other:?}"),
+        }
+    }
+
+    /// Law 10: when the producer is gone the reference is Lost, never another face.
+    #[test]
+    fn a_missing_or_suppressed_producer_is_lost() {
+        let mut p = standard();
+        let hole = p.hole;
+        // the oracle reported no shape for the pocket
+        let mut topology = Topology::new();
+        topology.insert("pad", pad_box(40.0, 20.0, 10.0));
+        p.topology = topology;
+        let (_, r) = ask(&mut p, RefExpr::Around(hole));
+        assert_eq!(r, Resolution::Lost(LostReason::ProducerGone));
+        // and a suppressed pocket likewise
+        let mut q = standard();
+        q.board
+            .record_build(q.hole, FeatureState::Suppressed)
+            .unwrap();
+        let hole = q.hole;
+        let (id, r) = ask(&mut q, RefExpr::Around(hole));
+        assert_eq!(r, Resolution::Lost(LostReason::ProducerGone));
+        q.board.record_resolution(id, r).unwrap();
+        assert_eq!(
+            q.board.ref_refusal(id),
+            Some(Why::ReferenceLost(id, LostReason::ProducerGone))
+        );
+    }
+
+    #[test]
+    fn a_face_the_later_shape_no_longer_has_is_lost() {
+        let mut later = cut_box(40.0, 20.0, 10.0, 12.0, 10.0, 5.0);
+        later.faces.retain(|f| f.name != n("Face5x"));
+        let mut p = plate_with(pad_box(40.0, 20.0, 10.0), later);
+        let pad = p.pad;
+        let (_, r) = ask(&mut p, RefExpr::TopOf(pad));
+        assert_eq!(r, Resolution::Lost(LostReason::NoMatch));
+    }
+
+    #[test]
+    fn an_ambiguous_input_is_not_consumed() {
+        let mut shape = pad_box(40.0, 20.0, 10.0);
+        let mut second = shape
+            .faces
+            .iter()
+            .find(|f| f.name == n("Face6"))
+            .unwrap()
+            .clone();
+        second.name = n("Face7");
+        shape.faces.push(second);
+        let mut p = plate_with(shape.clone(), shape);
+        let pad = p.pad;
+        let (top, r) = ask(&mut p, RefExpr::TopOf(pad));
+        p.board.record_resolution(top, r).unwrap();
+        assert_eq!(p.board.ref_refusal(top), Some(Why::ReferenceAmbiguous(top)));
+        let (_, e) = ask(&mut p, RefExpr::EdgesOf(top));
+        assert_eq!(e, Resolution::Lost(LostReason::InputNotResolved));
+    }
+
+    #[test]
+    fn selectors_ask_the_right_features() {
+        let mut p = standard();
+        let (pad, hole) = (p.pad, p.hole);
+        assert_eq!(
+            p.board.add_ref(RefExpr::TopOf(hole), p.end),
+            Err(BoardError::NotASweep(hole))
+        );
+        assert_eq!(
+            p.board.add_ref(RefExpr::Around(pad), p.end),
+            Err(BoardError::NotACut(pad))
+        );
+    }
+
+    /// A reference made at an earlier tip is stale for a word acting on a later one.
+    #[test]
+    fn a_reference_from_an_earlier_tip_is_stale() {
+        let mut p = standard();
+        let pad = p.pad;
+        let early = p.board.cursor_after("pad").unwrap();
+        let faces = p.board.add_ref(RefExpr::SidesOf(pad), early).unwrap();
+        assert_eq!(
+            p.board.add_ref(RefExpr::EdgesOf(faces), p.end),
+            Err(BoardError::StaleReference(faces))
+        );
+    }
+
+    #[test]
+    fn a_resolved_reference_is_not_bound_to_another_set() {
+        let mut p = standard();
+        let pad = p.pad;
+        let (id, r) = ask(&mut p, RefExpr::TopOf(pad));
+        p.board.record_resolution(id, r.clone()).unwrap();
+        // the same again is fine
+        p.board.record_resolution(id, r).unwrap();
+        let (_, other) = ask(&mut p, RefExpr::BottomOf(pad));
+        assert_eq!(
+            p.board.record_resolution(id, other),
+            Err(BoardError::SilentRebind(id))
+        );
+    }
+
+    /// Law 10 across an edit: the block gets taller, the same semantic sets resolve.
+    #[test]
+    fn the_same_sets_resolve_after_a_height_change() {
+        let build = |h: f64| {
+            let mut p = plate_with(
+                pad_box(40.0, 20.0, h),
+                cut_box(40.0, 20.0, h, 12.0, 10.0, 5.0),
+            );
+            let pad = p.pad;
+            let (sides, _) = ask(&mut p, RefExpr::SidesOf(pad));
+            let (edges, _) = ask(&mut p, RefExpr::EdgesOf(sides));
+            [
+                ask(&mut p, RefExpr::TopOf(pad)).1,
+                ask(&mut p, RefExpr::BottomOf(pad)).1,
+                ask(&mut p, RefExpr::SidesOf(pad)).1,
+                ask(&mut p, RefExpr::Filter(edges, Orientation::Vertical)).1,
+            ]
+        };
+        let (before, after) = (build(10.0), build(25.0));
+        for (was, now) in before.into_iter().zip(after) {
+            let Ok(binding) = Binding::bind(was) else {
+                panic!("did not resolve before");
+            };
+            match binding.rebind(now) {
+                Rebind::Held(_) => {}
+                other @ (Rebind::Moved { .. } | Rebind::Ambiguous { .. } | Rebind::Lost { .. }) => {
+                    panic!("moved or lost: {other:?}")
+                }
+            }
+        }
+    }
+}

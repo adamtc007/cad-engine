@@ -47,10 +47,14 @@ pub enum Ty {
     Plane,
     Sketch,
     Solid,
+    /// A set of faces, named by what they are for, not by a kernel index.
+    Faces,
+    /// A set of edges, likewise.
+    Edges,
 }
 
 impl Ty {
-    pub const ALL: [Ty; 8] = [
+    pub const ALL: [Ty; 10] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -59,6 +63,8 @@ impl Ty {
         Ty::Plane,
         Ty::Sketch,
         Ty::Solid,
+        Ty::Faces,
+        Ty::Edges,
     ];
 
     pub fn name(self) -> &'static str {
@@ -71,6 +77,8 @@ impl Ty {
             Ty::Plane => "plane",
             Ty::Sketch => "sketch",
             Ty::Solid => "solid",
+            Ty::Faces => "faces",
+            Ty::Edges => "edges",
         }
     }
 

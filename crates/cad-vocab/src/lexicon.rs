@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 
-use cad_board::api::Word;
+use cad_board::api::{Orientation, Word};
 use dsl_ast::{AtomBag, AtomParser};
 use dsl_atoms::{KindCatalogue, KindRole};
 use dsl_diagnostics::DiagnosticBag;
@@ -35,6 +35,19 @@ pub enum Op {
     /// `at`: two lengths make a point.
     MakePoint,
     PushTerminator(Terminator),
+    /// A semantic reference to the realised topology of a feature.
+    Select(Select),
+}
+
+/// The reference words.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Select {
+    TopOf,
+    BottomOf,
+    SidesOf,
+    EdgesOf,
+    Filter(Orientation),
+    Around,
 }
 
 impl Op {
@@ -50,6 +63,13 @@ impl Op {
             "point-origin" => Some(Op::PushOrigin),
             "point-at" => Some(Op::MakePoint),
             "terminator-through" => Some(Op::PushTerminator(Terminator::Through)),
+            "select-top" => Some(Op::Select(Select::TopOf)),
+            "select-bottom" => Some(Op::Select(Select::BottomOf)),
+            "select-sides" => Some(Op::Select(Select::SidesOf)),
+            "select-edges" => Some(Op::Select(Select::EdgesOf)),
+            "select-vertical" => Some(Op::Select(Select::Filter(Orientation::Vertical))),
+            "select-horizontal" => Some(Op::Select(Select::Filter(Orientation::Horizontal))),
+            "select-around" => Some(Op::Select(Select::Around)),
             _ => None,
         }
     }
@@ -330,7 +350,7 @@ mod tests {
         }
     }
 
-    const TEN: [&str; 10] = [
+    const BASE: [&str; 17] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -341,18 +361,25 @@ mod tests {
         "origin",
         "at",
         "xy",
+        "top-of",
+        "bottom-of",
+        "sides-of",
+        "edges-of",
+        "vertical",
+        "horizontal",
+        "around",
     ];
 
     #[test]
-    fn base_lexicon_holds_the_ten_words_as_atoms() {
+    fn base_lexicon_holds_the_base_words_as_atoms() {
         let l = base();
-        assert_eq!(l.bag().len(), 10);
+        assert_eq!(l.bag().len(), BASE.len());
         let mut names: Vec<&str> = l.entries().iter().map(|e| e.name.as_str()).collect();
         names.sort_unstable();
-        let mut want = TEN.to_vec();
+        let mut want = BASE.to_vec();
         want.sort_unstable();
         assert_eq!(names, want);
-        for n in TEN {
+        for n in BASE {
             assert!(l.bag().find(n).is_some(), "{n} is not in the bag");
         }
     }
@@ -477,7 +504,7 @@ mod tests {
             Ok(v) => v,
             Err(e) => panic!("{e:?}"),
         };
-        assert_eq!(v.len(), 10);
+        assert_eq!(v.len(), BASE.len());
         let pad = v.iter().find(|w| w.name == "pad");
         assert_eq!(
             pad.map(|w| (w.signature.as_str(), w.binds)),

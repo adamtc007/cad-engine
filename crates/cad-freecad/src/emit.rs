@@ -128,6 +128,10 @@ pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
     w.push_str(
         r#"doc.recompute()
 def R(k, v): print(f"RESULT {k}={v}", flush=True)
+def V(p): return f"{p.x!r},{p.y!r},{p.z!r}"
+def N(f):
+    try: return V(f.normalAt(0, 0))
+    except Exception: return "0.0,0.0,0.0"
 for s in sk:
     R(f"sketch.{s.Name}.solve", s.solve())
     R(f"sketch.{s.Name}.fully_constrained", bool(s.FullyConstrained))
@@ -143,6 +147,16 @@ for o in body.Group:
         R(f"feature.{o.Name}.wires", len(sh.Wires))
         R(f"feature.{o.Name}.shells", len(sh.Shells))
         R(f"feature.{o.Name}.solids", len(sh.Solids))
+        inv = {}
+        for k, v in sh.ElementMap.items():
+            inv.setdefault(v, []).append(k)
+        for i, f in enumerate(sh.Faces, 1):
+            u = f.Surface
+            R(f"topo.{o.Name}.Face{i}", "|".join([type(u).__name__, N(f), V(f.CenterOfMass), repr(f.Area), V(getattr(u, 'Axis', App.Vector())), repr(getattr(u, 'Radius', 0.0)), V(getattr(u, 'Center', getattr(u, 'Position', App.Vector()))), " ".join(inv.get(f"Face{i}", []))]))
+        for i, e in enumerate(sh.Edges, 1):
+            c = e.Curve
+            adj = [j for j, g in enumerate(sh.Faces, 1) if any(g.isSame(a) for a in sh.ancestorsOfType(e, Part.Face))]
+            R(f"topo.{o.Name}.Edge{i}", "|".join([type(c).__name__, V(e.Vertexes[0].Point), V(e.Vertexes[-1].Point), V(getattr(c, 'Center', App.Vector())), V(getattr(c, 'Axis', App.Vector())), repr(getattr(c, 'Radius', 0.0)), " ".join(f"Face{j}" for j in adj), " ".join(inv.get(f"Edge{i}", []))]))
 v = App.Version()
 R("kernel.version", f"{v[0]}.{v[1]}.{v[2]}")
 shp = body.Shape

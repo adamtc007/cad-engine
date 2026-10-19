@@ -15,6 +15,8 @@ mod kinds;
 mod ledger;
 mod plate;
 mod reference;
+mod select;
+mod topology;
 
 pub mod api {
     pub use crate::board::{
@@ -32,4 +34,8 @@ pub mod api {
     pub use crate::ledger::{AssemblyDof, Euler, Ledger, SketchDof, Unsupported};
     pub use crate::plate::{HOLE_EULER, PAD_EULER, plate, plate_declared};
     pub use crate::reference::{Binding, Candidates, LostReason, Rebind, Resolution};
+    pub use crate::select::{ElementSet, Orientation, RefExpr, RefId, resolve};
+    pub use crate::topology::{
+        Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, TOL, Topology, UP, Vec3,
+    };
 }

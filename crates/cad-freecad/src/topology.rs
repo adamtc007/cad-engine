@@ -1,0 +1,197 @@
+//! The topology the kernel reports for each feature, as the board's plain data.
+//!
+//! The report carries one line per face and per edge: the kernel's surface or
+//! curve type, its geometry, which faces bound an edge, and the names the
+//! kernel's element map gave it. This module reads those lines and classifies
+//! each element's *origin* from the map's tags (`FAC`: the profile's own face;
+//! `:G0;XTR`: the end of a sweep; `:G;XTR`: swept from an edge or vertex;
+//! `:U;XTR`: a profile edge carried to the end; `CUT`: made by a cut). Nothing
+//! else of the kernel's naming leaves this crate.
+
+use cad_board::api::{
+    Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology, Vec3,
+};
+
+use crate::run::Report;
+
+fn vec3(s: &str) -> Option<Vec3> {
+    let mut it = s.split(',').map(|x| x.parse::<f64>());
+    let v = [it.next()?.ok()?, it.next()?.ok()?, it.next()?.ok()?];
+    it.next().is_none().then_some(v)
+}
+
+fn dot(a: Vec3, b: Vec3) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+fn face_origin(names: &str) -> Origin {
+    if names.contains("CUT") {
+        Origin::Cut
+    } else if names.contains(";FAC;") {
+        Origin::StartCap
+    } else if names.contains(":G0;XTR") {
+        Origin::EndCap
+    } else if names.contains(":G;XTR") {
+        Origin::Lateral
+    } else {
+        Origin::Other
+    }
+}
+
+fn edge_origin(names: &str) -> Origin {
+    if names.contains("CUT") {
+        Origin::Cut
+    } else if names.contains(":U;XTR") {
+        Origin::EndRim
+    } else if names.contains(":G;XTR") {
+        Origin::Lateral
+    } else {
+        Origin::Other
+    }
+}
+
+fn face(name: &str, value: &str) -> Option<FaceInfo> {
+    let f: Vec<&str> = value.split('|').collect();
+    let [kind, normal, centre, area, axis, radius, point, names] = f.as_slice() else {
+        return None;
+    };
+    let (normal, centre, axis, point) = (vec3(normal)?, vec3(centre)?, vec3(axis)?, vec3(point)?);
+    let surface = match *kind {
+        "Plane" => Surface::Plane {
+            normal,
+            offset: dot(normal, centre),
+        },
+        "Cylinder" => Surface::Cylinder {
+            axis,
+            radius: radius.parse().ok()?,
+            point,
+        },
+        _ => Surface::Other,
+    };
+    Some(FaceInfo {
+        name: ElementName::new(name),
+        surface,
+        centre,
+        area: area.parse().ok()?,
+        origin: face_origin(names),
+    })
+}
+
+fn edge(name: &str, value: &str) -> Option<EdgeInfo> {
+    let f: Vec<&str> = value.split('|').collect();
+    let [kind, from, to, centre, axis, radius, faces, names] = f.as_slice() else {
+        return None;
+    };
+    let curve = match *kind {
+        "Line" => Curve::Line {
+            from: vec3(from)?,
+            to: vec3(to)?,
+        },
+        "Circle" => Curve::Circle {
+            centre: vec3(centre)?,
+            axis: vec3(axis)?,
+            radius: radius.parse().ok()?,
+        },
+        _ => Curve::Other,
+    };
+    Some(EdgeInfo {
+        name: ElementName::new(name),
+        curve,
+        faces: faces.split_whitespace().map(ElementName::new).collect(),
+        origin: edge_origin(names),
+    })
+}
+
+/// The shape of one kernel object, if the report holds every line of it well formed.
+fn shape(report: &Report, object: &str) -> Option<Shape> {
+    let prefix = format!("topo.{object}.");
+    let mut out = Shape::default();
+    let mut seen = false;
+    for (key, value) in report.range(prefix.clone()..) {
+        let Some(name) = key.strip_prefix(&prefix) else {
+            break;
+        };
+        seen = true;
+        if name.starts_with("Face") {
+            out.faces.push(face(name, value)?);
+        } else if name.starts_with("Edge") {
+            out.edges.push(edge(name, value)?);
+        }
+    }
+    seen.then_some(out)
+}
+
+/// The topology of each feature, keyed by its board label. `objects` pairs a
+/// board label with the kernel object built for it. A feature the report has
+/// no (or a malformed) shape for is left out, and the board calls it gone.
+pub fn topology(report: &Report, objects: &[(String, String)]) -> Topology {
+    let mut t = Topology::new();
+    for (label, object) in objects {
+        if let Some(s) = shape(report, object) {
+            t.insert(label.clone(), s);
+        }
+    }
+    t
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn report(pairs: &[(&str, &str)]) -> Report {
+        pairs
+            .iter()
+            .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+            .collect()
+    }
+
+    #[test]
+    fn origins_are_read_from_the_element_map_tags() {
+        assert_eq!(face_origin("#d:1;FAC;:H126e:4,F"), Origin::StartCap);
+        assert_eq!(face_origin("#14:1;:G0;XTR;:H126e:8,F"), Origin::EndCap);
+        assert_eq!(face_origin("#d:2;:G;XTR;:H126e:7,F"), Origin::Lateral);
+        assert_eq!(face_origin("#23:1;:M;CUT;:H-77a:7,F"), Origin::Cut);
+        assert_eq!(face_origin("#16:1;:H779,F"), Origin::Other);
+        assert_eq!(edge_origin("#16:1;:U;XTR;:H126e:7,E"), Origin::EndRim);
+        assert_eq!(edge_origin("#f:1;:G;XTR;:H126e:7,E"), Origin::Lateral);
+        assert_eq!(edge_origin("#1d:1;:M;CUT;:H-77a:7,E"), Origin::Cut);
+        assert_eq!(edge_origin("#b:1;:H126e,E"), Origin::Other);
+    }
+
+    #[test]
+    fn a_face_and_an_edge_are_read_from_their_lines() {
+        let r = report(&[
+            (
+                "topo.pad.Face6",
+                "Plane|0.0,0.0,1.0|20.0,10.0,10.0|800.0|0.0,0.0,1.0|0.0|0.0,0.0,10.0|#14:1;:G0;XTR;:H126e:8,F",
+            ),
+            (
+                "topo.pad.Edge4",
+                "Line|0.0,0.0,10.0|40.0,0.0,10.0|0.0,0.0,0.0|0.0,0.0,0.0|0.0|Face3 Face6|#16:1;:U;XTR;:H126e:7,E",
+            ),
+        ]);
+        let t = topology(&r, &[("pad".into(), "pad".into())]);
+        let s = t.shape("pad").unwrap();
+        assert_eq!(s.faces.len(), 1);
+        assert_eq!(s.faces[0].origin, Origin::EndCap);
+        assert!(
+            matches!(s.faces[0].surface, Surface::Plane { offset, .. } if (offset - 10.0).abs() < 1e-9)
+        );
+        assert_eq!(s.edges[0].origin, Origin::EndRim);
+        assert_eq!(
+            s.edges[0].faces,
+            vec![ElementName::new("Face3"), ElementName::new("Face6")]
+        );
+    }
+
+    #[test]
+    fn a_feature_with_no_lines_or_a_bad_line_has_no_shape() {
+        let r = report(&[("topo.other.Face1", "Plane|garbage")]);
+        let t = topology(
+            &r,
+            &[("pad".into(), "pad".into()), ("o".into(), "other".into())],
+        );
+        assert!(t.shape("pad").is_none());
+        assert!(t.shape("o").is_none());
+    }
+}

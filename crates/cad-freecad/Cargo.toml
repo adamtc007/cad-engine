@@ -9,9 +9,9 @@ publish.workspace = true
 
 [dependencies]
 cad-lower = { workspace = true }
+cad-board = { workspace = true }
 
 [dev-dependencies]
-cad-board = { workspace = true }
 cad-vocab = { workspace = true }
 
 [lints]

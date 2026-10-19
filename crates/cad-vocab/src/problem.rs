@@ -99,6 +99,24 @@ pub enum ProblemKind {
         word: String,
     },
     NameTaken(String),
+    /// A reference word was given a feature of the wrong kind.
+    RefersTo {
+        word: String,
+        name: String,
+        expected: &'static str,
+    },
+    /// A word consumes a reference that is Ambiguous or Lost; says which and what it found.
+    ReferenceRefused {
+        word: String,
+        reference: String,
+        why: Why,
+        detail: String,
+    },
+    /// A reference was made at an earlier tip than the word acting on it.
+    StaleReference {
+        word: String,
+        reference: String,
+    },
     /// A new name differs from an existing one only by case (Law 10: one name, one thing).
     NameDiffersByCase {
         name: String,
@@ -159,6 +177,9 @@ impl ProblemKind {
             ProblemKind::UnterminatedDefinition => "C0017",
             ProblemKind::NameMissing { .. } => "C0018",
             ProblemKind::NameTaken(_) => "C0019",
+            ProblemKind::RefersTo { .. } => "C0040",
+            ProblemKind::ReferenceRefused { .. } => "C0041",
+            ProblemKind::StaleReference { .. } => "C0042",
             ProblemKind::NameDiffersByCase { .. } => "C0039",
             ProblemKind::ReservedName(_) => "C0020",
             ProblemKind::SketchOpen(_) => "C0024",
@@ -203,6 +224,9 @@ impl ProblemKind {
             | ProblemKind::UnterminatedDefinition
             | ProblemKind::NameMissing { .. }
             | ProblemKind::NameTaken(_)
+            | ProblemKind::RefersTo { .. }
+            | ProblemKind::ReferenceRefused { .. }
+            | ProblemKind::StaleReference { .. }
             | ProblemKind::NameDiffersByCase { .. }
             | ProblemKind::ReservedName(_)
             | ProblemKind::SketchOpen(_)
@@ -294,6 +318,23 @@ impl ProblemKind {
             ProblemKind::UnterminatedDefinition => "definition has no closing `;`".to_owned(),
             ProblemKind::NameMissing { word } => format!("`{word}` must be followed by a name"),
             ProblemKind::NameTaken(n) => format!("the name `{n}` is already in use"),
+            ProblemKind::RefersTo {
+                word,
+                name,
+                expected,
+            } => format!("`{word}` asks {expected}; `{name}` is not one"),
+            ProblemKind::ReferenceRefused {
+                word,
+                reference,
+                why,
+                detail,
+            } => format!(
+                "`{word}` is not legal here: {}; `{reference}` {detail}",
+                why_text(*why)
+            ),
+            ProblemKind::StaleReference { word, reference } => format!(
+                "`{word}` acts on the solid as it is now, but `{reference}` was made before a later feature changed it; derive it again"
+            ),
             ProblemKind::NameDiffersByCase { name, existing } => format!(
                 "the name `{name}` differs from `{existing}` only by case; one name names one thing"
             ),
@@ -338,6 +379,8 @@ fn why_text(why: Why) -> &'static str {
             "the base feature's result cannot be predicted, so there is no solid until the kernel is asked"
         }
         Why::NoEdgeReference => "no edge reference resolves",
+        Why::ReferenceAmbiguous(_) => "the reference it consumes names several candidates",
+        Why::ReferenceLost(..) => "the reference it consumes no longer resolves",
     }
 }
 

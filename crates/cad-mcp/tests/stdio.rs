@@ -131,7 +131,7 @@ async fn vocabulary_serves_every_word_with_signature_gloss_and_example() {
     let mut c = Client::start().await;
     let all = c.call("vocabulary", json!({})).await;
     let words = all["words"].as_array().unwrap();
-    assert_eq!(words.len(), 10);
+    assert_eq!(words.len(), 17);
     for w in words {
         for key in ["word", "domain", "signature", "gloss", "example"] {
             assert!(w[key].as_str().is_some_and(|s| !s.is_empty()), "{w}");
@@ -515,4 +515,31 @@ async fn a_project_relative_path_works_from_a_file_below_the_project_root() {
         .call_error("check", json!({ "path": "examples/nonesuch.cad" }))
         .await;
     assert!(r["error"].is_object(), "{r}");
+}
+
+#[tokio::test]
+async fn references_are_symbolic_in_check_and_resolved_in_build() {
+    let mut c = Client::start().await;
+    let src = "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nfootprint 60 mm pad :as block\nxy sketch centre :at 60 mm\n  60 mm 40 mm at Ø40 mm circle\nend-sketch\ncentre through pocket :as bore\nblock top-of\nblock sides-of edges-of vertical\nbore around\n";
+    let path = scratch("refs.cad", src);
+    let k = c.call("check", json!({ "path": path })).await;
+    assert_eq!(k["ok"], true, "{k}");
+    let refs = k["references"].as_array().unwrap();
+    assert_eq!(refs.len(), 5);
+    assert!(refs.iter().all(|r| r["state"] == "Unresolved"), "{k}");
+    assert_eq!(refs[0]["reference"], "block top-of");
+    let b = c.call("build", json!({ "path": path })).await;
+    assert_eq!(b["status"], "built", "{b}");
+    let refs = b["references"].as_array().unwrap();
+    assert!(refs.iter().all(|r| r["state"] == "Resolved"), "{b}");
+    let corners = refs
+        .iter()
+        .find(|r| r["reference"] == "block sides-of edges-of vertical")
+        .unwrap();
+    assert_eq!(corners["elements"].as_array().unwrap().len(), 4);
+    let rim = refs
+        .iter()
+        .find(|r| r["reference"] == "bore around")
+        .unwrap();
+    assert_eq!(rim["elements"].as_array().unwrap().len(), 1);
 }

@@ -18,13 +18,14 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use cad_board::api::{
-    Board, ConstraintKind, Cursor, EdgeKind, Facts, FeatureKind, FeatureState, NodeId,
-    ProfileShape, SketchDof, SketchGeometryKind, SketchState, Unsupported, Verdict,
+    Board, BoardError, ConstraintKind, Cursor, EdgeKind, Facts, FeatureKind, FeatureState, NodeId,
+    ProfileShape, RefExpr, RefId, SketchDof, SketchGeometryKind, SketchState, Topology,
+    TopologyKind, Unsupported, Verdict, resolve,
 };
 use dsl_diagnostics::{DiagnosticBag, DiagnosticSeverity};
 
 use crate::geom::Profile;
-use crate::lexicon::{Entry, Lexicon, Op};
+use crate::lexicon::{Entry, Lexicon, Op, Select};
 use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
 use crate::program::{FeatureItem, Item, Program, SketchItem};
 use crate::reader::{self, StackComment, Token, TokenKind};
@@ -91,6 +92,15 @@ impl Report {
 /// cannot predict is recorded as built with these, when they are given.
 pub type Known = HashMap<String, Facts>;
 
+/// The shapes an oracle reported, and how much of the history they cover. A
+/// reference made within that cover is resolved against them as it is made.
+#[derive(Clone, Copy, Debug)]
+pub struct Oracle<'a> {
+    pub topology: &'a Topology,
+    /// The number of nodes (sketches and features, in order) the shapes cover.
+    pub nodes: usize,
+}
+
 /// Read and check `src` against the lexicon.
 pub fn check(src: &str, lexicon: &Lexicon) -> Report {
     check_with(src, lexicon, &Known::new())
@@ -99,9 +109,22 @@ pub fn check(src: &str, lexicon: &Lexicon) -> Report {
 /// Read and check `src`, taking the kernel's facts for the features the board
 /// cannot predict (the execution loop: V&S, Planning and rehearsal).
 pub fn check_with(src: &str, lexicon: &Lexicon, known: &Known) -> Report {
+    check_resolved(src, lexicon, known, None)
+}
+
+/// As `check_with`, and the references are resolved against the shapes an
+/// oracle reported: an Ambiguous or Lost one is recorded on the board and
+/// refuses the words that consume it.
+pub fn check_resolved<'a>(
+    src: &str,
+    lexicon: &'a Lexicon,
+    known: &Known,
+    oracle: Option<Oracle<'a>>,
+) -> Report {
     let read = reader::read(src);
     let mut m = Machine::new(lexicon, Mode::Check, HashMap::new());
     m.known = Rc::new(known.clone());
+    m.oracle = oracle;
     m.problems = read.problems;
     m.run(&read.tokens);
     m.finish();
@@ -139,6 +162,10 @@ enum Value {
     Sketch(NodeId),
     /// The feature that made it: `:as` binds this identity.
     Solid(NodeId),
+    /// A set of faces, by the reference that names them.
+    Faces(RefId),
+    /// A set of edges, likewise.
+    Edges(RefId),
     /// A stand-in in a definition body, whose value is not known.
     Unknown,
     /// Follows an error already reported, so it is not reported again.
@@ -164,6 +191,22 @@ impl Value {
 
     fn solid(&self) -> Option<NodeId> {
         if let Value::Solid(id) = self {
+            Some(*id)
+        } else {
+            None
+        }
+    }
+
+    fn faces(&self) -> Option<RefId> {
+        if let Value::Faces(id) = self {
+            Some(*id)
+        } else {
+            None
+        }
+    }
+
+    fn edges(&self) -> Option<RefId> {
+        if let Value::Edges(id) = self {
             Some(*id)
         } else {
             None
@@ -280,6 +323,7 @@ struct Machine<'a> {
     unpredicted: usize,
     program: Program,
     known: Rc<Known>,
+    oracle: Option<Oracle<'a>>,
     settled: Vec<String>,
     errored: Vec<ErroredSketch>,
 }
@@ -339,6 +383,7 @@ impl<'a> Machine<'a> {
             unpredicted: 0,
             program: Program::new(),
             known: Rc::new(Known::new()),
+            oracle: None,
             settled: Vec::new(),
             errored: Vec::new(),
         }
@@ -712,7 +757,8 @@ impl<'a> Machine<'a> {
                 | Op::Pocket
                 | Op::PushOrigin
                 | Op::MakePoint
-                | Op::PushTerminator(_) => {}
+                | Op::PushTerminator(_)
+                | Op::Select(_) => {}
             }
         }
         self.push_outputs(&e.signature, outputs);
@@ -960,6 +1006,116 @@ impl<'a> Machine<'a> {
                 _ => Value::Unknown,
             }]),
             Op::PushTerminator(t) => Some(vec![Value::Terminator(t)]),
+            Op::Select(sel) => self.select(e, sel, args, loc),
+        }
+    }
+
+    /// A reference word: record what is asked of which feature, and push a
+    /// handle to it. The kernel resolves it later; a reference that earlier
+    /// resolved to several candidates, or to none, is not consumed.
+    fn select(&mut self, e: &Entry, sel: Select, args: &[Slot], loc: Loc) -> Option<Vec<Value>> {
+        if self.mode == Mode::Infer {
+            return Some(vec![Value::Unknown]);
+        }
+        if args.iter().any(|a| a.value.is_poison()) {
+            return Some(vec![Value::Poison]);
+        }
+        let Some(arg) = args.first() else {
+            return Some(vec![Value::Unknown]);
+        };
+        let inner = match sel {
+            Select::EdgesOf => arg.value.faces(),
+            Select::Filter(_) => arg.value.edges(),
+            Select::TopOf | Select::BottomOf | Select::SidesOf | Select::Around => None,
+        };
+        if let Some(inner) = inner
+            && let Some(why) = self.board.ref_refusal(inner)
+        {
+            self.problem(
+                ProblemKind::ReferenceRefused {
+                    word: e.name.clone(),
+                    reference: self.board.describe_ref(inner),
+                    why,
+                    detail: self.board.describe_resolution(inner),
+                },
+                loc,
+            );
+            return None;
+        }
+        let expr = match (sel, arg.value.solid(), inner) {
+            (Select::TopOf, Some(f), _) => RefExpr::TopOf(f),
+            (Select::BottomOf, Some(f), _) => RefExpr::BottomOf(f),
+            (Select::SidesOf, Some(f), _) => RefExpr::SidesOf(f),
+            (Select::Around, Some(f), _) => RefExpr::Around(f),
+            (Select::EdgesOf, _, Some(r)) => RefExpr::EdgesOf(r),
+            (Select::Filter(o), _, Some(r)) => RefExpr::Filter(r, o),
+            // the operand has no value to refer to (an unknown stand-in)
+            (
+                Select::TopOf
+                | Select::BottomOf
+                | Select::SidesOf
+                | Select::Around
+                | Select::EdgesOf
+                | Select::Filter(_),
+                _,
+                _,
+            ) => return Some(vec![Value::Unknown]),
+        };
+        let at = end(&self.board);
+        match self.board.add_ref(expr, at) {
+            Ok(id) => {
+                if let Some(o) = self.oracle
+                    && at.index() <= o.nodes
+                {
+                    let resolution = resolve(&self.board, id, o.topology);
+                    if let Err(err) = self.board.record_resolution(id, resolution) {
+                        self.board_problem(err, loc);
+                        return None;
+                    }
+                }
+                Some(vec![match expr.kind() {
+                    TopologyKind::Face => Value::Faces(id),
+                    TopologyKind::Vertex
+                    | TopologyKind::Edge
+                    | TopologyKind::Wire
+                    | TopologyKind::Shell
+                    | TopologyKind::Solid
+                    | TopologyKind::Compound => Value::Edges(id),
+                }])
+            }
+            Err(BoardError::NotASweep(n)) | Err(BoardError::NotACut(n)) => {
+                let expected = match sel {
+                    Select::Around => "a pocket or a hole",
+                    Select::TopOf
+                    | Select::BottomOf
+                    | Select::SidesOf
+                    | Select::EdgesOf
+                    | Select::Filter(_) => "a pad",
+                };
+                self.problem(
+                    ProblemKind::RefersTo {
+                        word: e.name.clone(),
+                        name: self.board.label(n).unwrap_or("?").to_owned(),
+                        expected,
+                    },
+                    loc,
+                );
+                None
+            }
+            Err(BoardError::StaleReference(r)) => {
+                self.problem(
+                    ProblemKind::StaleReference {
+                        word: e.name.clone(),
+                        reference: self.board.describe_ref(r),
+                    },
+                    loc,
+                );
+                None
+            }
+            Err(err) => {
+                self.board_problem(err, loc);
+                None
+            }
         }
     }
 
@@ -1085,6 +1241,8 @@ impl<'a> Machine<'a> {
             | Value::Point(..)
             | Value::Terminator(_)
             | Value::Plane(_)
+            | Value::Faces(_)
+            | Value::Edges(_)
             | Value::Solid(_)
             | Value::Unknown
             | Value::Poison => None,
@@ -1375,7 +1533,10 @@ impl<'a> Machine<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cad_board::api::{Facts, Gap, Reaction, Why};
+    use cad_board::api::{
+        ElementName, FaceInfo, Facts, Gap, LostReason, Origin, Reaction, Shape, Surface, Topology,
+        Why,
+    };
 
     fn lex() -> Lexicon {
         match Lexicon::base() {
@@ -2351,6 +2512,204 @@ mod tests {
         assert!(kinds(&r).contains(&ProblemKind::NameTaken("bore".into())));
         let by_label = run(&format!("{OUTLINE}{BORE}outline 10 mm pad :as outline\n"));
         assert!(kinds(&by_label).contains(&ProblemKind::NameTaken("outline".into())));
+    }
+
+    // ---- reference words ----------------------------------------------------
+
+    const BLOCK: &str = "xy sketch outline :at 0 mm origin 40 mm 20 mm rect end-sketch\noutline 10 mm pad :as block\n";
+    const HOLED: &str = "xy sketch bore :at 10 mm 12 mm 10 mm at Ø10 mm circle end-sketch\nbore through pocket :as hole\n";
+
+    #[test]
+    fn reference_words_chain_by_type_and_record_what_is_asked() {
+        let r = run(&format!(
+            "{BLOCK}block top-of\nblock sides-of edges-of vertical\n{HOLED}hole around\n"
+        ));
+        assert!(r.is_clean(), "{:?}", r.problems);
+        assert_eq!(
+            r.stack,
+            vec![Ty::Solid, Ty::Faces, Ty::Edges, Ty::Solid, Ty::Edges]
+        );
+        let said: Vec<String> = r
+            .board
+            .refs()
+            .iter()
+            .map(|i| r.board.describe_ref(*i))
+            .collect();
+        assert_eq!(
+            said,
+            [
+                "block top-of",
+                "block sides-of",
+                "block sides-of edges-of",
+                "block sides-of edges-of vertical",
+                "hole around"
+            ]
+        );
+        // nothing is resolved without a kernel
+        assert!(
+            r.board
+                .refs()
+                .iter()
+                .all(|i| r.board.ref_resolution(*i).is_none())
+        );
+    }
+
+    #[test]
+    fn the_types_are_checked() {
+        let r = run(&format!("{BLOCK}block edges-of\n"));
+        assert!(
+            kinds(&r).contains(&ProblemKind::TypeMismatch {
+                word: "edges-of".into(),
+                expected: Ty::Faces,
+                found: Ty::Solid
+            }),
+            "{:?}",
+            kinds(&r)
+        );
+        let r = run(&format!("{BLOCK}block top-of vertical\n"));
+        assert!(kinds(&r).iter().any(|k| matches!(
+            k,
+            ProblemKind::TypeMismatch {
+                expected: Ty::Edges,
+                found: Ty::Faces,
+                ..
+            }
+        )));
+    }
+
+    #[test]
+    fn a_reference_word_asks_the_right_kind_of_feature() {
+        let r = run(&format!("{BLOCK}{HOLED}hole top-of\nblock around\n"));
+        assert_eq!(
+            kinds(&r),
+            vec![
+                ProblemKind::RefersTo {
+                    word: "top-of".into(),
+                    name: "hole".into(),
+                    expected: "a pad"
+                },
+                ProblemKind::RefersTo {
+                    word: "around".into(),
+                    name: "block".into(),
+                    expected: "a pocket or a hole"
+                },
+            ]
+        );
+    }
+
+    /// The shapes an oracle might report for `BLOCK`: a top and a bottom, and `tops` of them coplanar.
+    fn block_shapes(tops: usize) -> Topology {
+        let face = |name: &str, normal: [f64; 3], offset: f64, origin: Origin| FaceInfo {
+            name: ElementName::new(name),
+            surface: Surface::Plane { normal, offset },
+            centre: [0.0; 3],
+            area: 1.0,
+            origin,
+        };
+        let mut faces = vec![face("Face5", [0.0, 0.0, -1.0], 0.0, Origin::StartCap)];
+        for i in 0..tops {
+            faces.push(face(
+                &format!("Face{}", 6 + i),
+                [0.0, 0.0, 1.0],
+                10.0,
+                Origin::EndCap,
+            ));
+        }
+        let mut t = Topology::new();
+        t.insert(
+            "block",
+            Shape {
+                faces,
+                edges: Vec::new(),
+            },
+        );
+        t
+    }
+
+    fn with_oracle(src: &str, topology: &Topology) -> Report {
+        let l = lex();
+        check_resolved(
+            src,
+            &l,
+            &Known::new(),
+            Some(Oracle {
+                topology,
+                nodes: usize::MAX,
+            }),
+        )
+    }
+
+    /// Law 10: a word consuming an Ambiguous or Lost reference is refused, with the reason in Why.
+    #[test]
+    fn an_ambiguous_reference_is_not_consumed() {
+        let r = with_oracle(&format!("{BLOCK}block top-of edges-of\n"), &block_shapes(2));
+        let refused: Vec<&ProblemKind> = r.problems.iter().map(|p| &p.kind).collect();
+        match refused.as_slice() {
+            [
+                ProblemKind::ReferenceRefused {
+                    word,
+                    reference,
+                    why,
+                    detail,
+                },
+            ] => {
+                assert_eq!(word, "edges-of");
+                assert_eq!(reference, "block top-of");
+                assert_eq!(*why, Why::ReferenceAmbiguous(RefId::from_index(0)));
+                assert!(detail.contains("{Face6} or {Face7}"), "{detail}");
+            }
+            other => panic!("{other:?}"),
+        }
+        // and the refused word made no reference
+        assert_eq!(r.board.refs().len(), 1);
+    }
+
+    #[test]
+    fn a_lost_reference_is_not_consumed_and_names_its_producer() {
+        // the oracle reported no shape for `block`
+        let r = with_oracle(&format!("{BLOCK}block top-of edges-of\n"), &Topology::new());
+        match r.problems.first().map(|p| &p.kind) {
+            Some(ProblemKind::ReferenceRefused { why, detail, .. }) => {
+                assert_eq!(
+                    *why,
+                    Why::ReferenceLost(RefId::from_index(0), LostReason::ProducerGone)
+                );
+                assert!(detail.contains("`block`"), "{detail}");
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_resolved_reference_is_consumed_and_recorded() {
+        let r = with_oracle(&format!("{BLOCK}block top-of edges-of\n"), &block_shapes(1));
+        assert!(r.is_clean(), "{:?}", r.problems);
+        assert_eq!(
+            r.board.describe_resolution(RefId::from_index(0)),
+            "resolved to Face6"
+        );
+    }
+
+    #[test]
+    fn a_reference_beyond_the_oracles_cover_stays_symbolic() {
+        let l = lex();
+        let t = block_shapes(1);
+        // the shapes cover the sketch and the pad only; `hole around` is made after them
+        let r = check_resolved(
+            &format!("{BLOCK}{HOLED}block top-of\nhole around\n"),
+            &l,
+            &Known::new(),
+            Some(Oracle {
+                topology: &t,
+                nodes: 2,
+            }),
+        );
+        assert!(r.is_clean(), "{:?}", r.problems);
+        let ids = r.board.refs();
+        assert_eq!(ids.len(), 2);
+        // made at the tip `hole`, which the shapes do not cover: not resolved, not lost
+        assert!(r.board.ref_resolution(ids[0]).is_none());
+        assert!(r.board.ref_resolution(ids[1]).is_none());
     }
 
     /// Ruling 4 (cad-t2-000): a name that differs from one in use only by case is an error.

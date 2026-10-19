@@ -94,3 +94,62 @@
   :op point-at
   :gloss "the point x, y in the sketch plane"
   :example "12 mm 10 mm at Ø10 mm circle")
+
+; The reference words: what a feature leaves, named by what it is for. Each
+; takes a solid or a set the one before gave; none names a kernel index.
+
+(word top-of
+  :domain reference
+  :inputs [(feature solid)]
+  :outputs [(faces faces)]
+  :op select-top
+  :gloss "the face a pad ends on"
+  :example "block top-of")
+
+(word bottom-of
+  :domain reference
+  :inputs [(feature solid)]
+  :outputs [(faces faces)]
+  :op select-bottom
+  :gloss "the face a pad starts from"
+  :example "block bottom-of")
+
+(word sides-of
+  :domain reference
+  :inputs [(feature solid)]
+  :outputs [(faces faces)]
+  :op select-sides
+  :gloss "the faces a pad sweeps out round its profile"
+  :example "block sides-of")
+
+(word edges-of
+  :domain reference
+  :inputs [(faces faces)]
+  :outputs [(edges edges)]
+  :op select-edges
+  :gloss "the edges that bound those faces"
+  :example "block sides-of edges-of")
+
+(word vertical
+  :domain reference
+  :inputs [(edges edges)]
+  :outputs [(edges edges)]
+  :op select-vertical
+  :gloss "keep the edges that run up the build axis"
+  :example "block sides-of edges-of vertical")
+
+(word horizontal
+  :domain reference
+  :inputs [(edges edges)]
+  :outputs [(edges edges)]
+  :op select-horizontal
+  :gloss "keep the edges that run across the build axis"
+  :example "block top-of edges-of horizontal")
+
+(word around
+  :domain reference
+  :inputs [(feature solid)]
+  :outputs [(edges edges)]
+  :op select-around
+  :gloss "the rim a pocket leaves on the face it enters"
+  :example "bore around")
