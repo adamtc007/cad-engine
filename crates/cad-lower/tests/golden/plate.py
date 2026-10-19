@@ -48,6 +48,13 @@ for o in body.Group:
     if o.TypeId.startswith('PartDesign::') and hasattr(o, 'Shape'):
         bad = [x for x in o.State if x in ("Invalid", "Error", "Touched")]
         R(f"feature.{o.Name}.state", "|".join(bad) or "ok")
+        sh = o.Shape
+        R(f"feature.{o.Name}.vertices", len(sh.Vertexes))
+        R(f"feature.{o.Name}.edges", len(sh.Edges))
+        R(f"feature.{o.Name}.faces", len(sh.Faces))
+        R(f"feature.{o.Name}.wires", len(sh.Wires))
+        R(f"feature.{o.Name}.shells", len(sh.Shells))
+        R(f"feature.{o.Name}.solids", len(sh.Solids))
 shp = body.Shape
 R("body.valid", shp.isValid())
 R("body.solids", len(shp.Solids))

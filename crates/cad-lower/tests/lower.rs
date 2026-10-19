@@ -246,3 +246,36 @@ fn the_building_half_of_the_script_holds_no_logic() {
         );
     }
 }
+
+/// A sketch the board does not hold as fully constrained is not lowered,
+/// whatever the program says (check before execute, Law 5).
+#[test]
+fn a_sketch_that_is_not_fully_constrained_is_refused() {
+    use cad_board::api::{
+        Board, ConstraintKind::Coincident, ProfileShape, SketchDof, SketchGeometryKind, SketchState,
+    };
+    use cad_vocab::api::{Item, Profile, SketchItem};
+    let dof = SketchDof::default()
+        .geometry(SketchGeometryKind::Line, 4)
+        .expect("lines have a count")
+        .constraint(Coincident, 4);
+    let mut b = Board::new();
+    let s = b.add_sketch("Loose", dof);
+    b.add_profile(s, ProfileShape::Polygon { sides: 4 })
+        .expect("sketch");
+    b.record_solve(s, dof.remaining())
+        .expect("solver at the ledger");
+    let mut p = Program::new();
+    p.items.push(Item::Sketch(SketchItem {
+        label: "Loose".into(),
+        offset: 0.0,
+        profiles: vec![Profile::rect((0.0, 0.0), 10.0, 10.0)],
+    }));
+    assert_eq!(
+        lower(&b, &p),
+        Err(LowerError::SketchNotConstrained {
+            label: "Loose".into(),
+            state: Some(SketchState::Solved { dof: 8 })
+        })
+    );
+}
