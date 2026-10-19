@@ -10,8 +10,8 @@ Parent: EOP-VS-CAD-DSL-001 v0.1 (T1 entry gate; The board; CAD fundamentals; Val
 | T1.1 | Board spec in `cad-board`: element kinds (layers 0–6), DoF tables as data, assembly DoF ledger, reference result type, plate as a board with `legal_moves` | landed `d3d389e` (43 tests); gate item "Euler subset" open → R2 | cad-board-001 (accepted 2026-10-19) |
 | T1.1-R2 | Euler delta per reaction as predicted postconditions; Q3/Q4 behaviour | landed `97f8bad` (62 tests). **T1 entry gate met.** | cad-board-001-R2 (accepted 2026-10-19) |
 | T1.2 | `cad-vocab`: lexicon as a dsl-ast AtomBag (words as catalogued typed atoms); concatenative reader to a word stream with spans; signature checking against the board; `vocabulary`; `examples/plate.cad` reads and checks | landed `043307a` (63 tests); surface rulings → R2 | cad-vocab-001 (accepted 2026-10-19) |
-| T1.2-R2 | Apply surface rulings: plane as a value, `:as` names, scoped definition names, units, Why carries the gap, Board owns names | open | cad-vocab-001-R2 |
-| T1.3 | Base words with contracts: sketch primitives, pad, pocket; multi-profile sketches; lowering via cad-lower; plate from source; rehearsal fillet and patterned hole verify LocalOp/Transform deltas | blocked by T1.2-R2 | |
+| T1.2-R2 | Apply surface rulings: plane as a value, `:as` names, scoped definition names, units, Why carries the gap, Board owns names | landed `f5fee21` (159 tests across cad-board and cad-vocab). **T1.2 closed.** | cad-vocab-001-R2 (accepted 2026-10-19) |
+| T1.3 | Operand rule (postfix, word reads ahead), unique labels, `:as` binds the result, Point2 constructors; multi-profile sketches; lowering cad-vocab → cad-lower → cad-freecad; plate from source through FreeCAD; rehearsal fillet and patterned hole verify LocalOp/Transform deltas | open | cad-vocab-002 |
 | T1.4 | MCP server (`rmcp`, stdio): `vocabulary`, `check`, `build`, `legal_moves`; Zed `context_servers` wiring | blocked by T1.3 | |
 | T1 exit | Spindle housing as a single part from source, checked and built from Zed | | |
 
@@ -89,3 +89,13 @@ All 11 deviations accepted. Open questions ruled (Q2 and Q4 by Adam):
 7. **Multi-profile sketches.** `Board` holds `Vec<ProfileShape>` per sketch; built in T1.3 with the base words (a plate with holes in one sketch is basic, not T2).
 8. **Why carries the gap.** When a feature is `Unpredicted(gap)`, a later word's refusal reads `Unpredicted(gap)` on the base, never `NoSolid`.
 9. **Units.** `mm` and `deg` in T1; both spaced (`10 mm`) and attached (`10mm`, `Ø20mm`) forms are accepted and read identically. Other units are an open question for T4.
+
+## Rulings on cad-vocab-001-R2 (2026-10-19)
+
+All 12 deviations accepted. Open questions ruled:
+
+1. **Operands are postfix; the word reads ahead.** One rule, the FORTH parsing-word convention (`CREATE name`, `VARIABLE x`): a word's name operand and named values follow the word and belong to it; nothing is ever carried forward to the next word. `xy sketch outline :at 0 mm`; `bore through pocket :as hole`. The "forward if the previous word does not take it" rule is retired. `examples/plate.cad` is corrected accordingly.
+2. **Labels are unique.** A second feature that would take an already-used default label is `NameRequired`; no silent numbering (Law 10 in spirit: identity is explicit).
+3. **`:as` binds the result.** `slab :as left` binds `left` to the definition's result value as well as prefixing inner names; `left` is then a stack-pushing name like a sketch name.
+4. **Stack value types extended.** The stack carries layer 0–1 values (Length, Angle, Ratio, Diameter as a tagged Length, Point2, Point3, Direction, Axis, Plane, Placement), handles to board nodes (Sketch, Solid), and operand enums (Terminator). `Anchor` is retired: `origin` pushes a Point2, and `rect`/`circle` take a Point2. V&S section updated.
+5. **Pad onto an unpredicted base** stays legal and unpredicted, consistent with ruling 1 on cad-board-001-R2 (accept, count, never silent).
