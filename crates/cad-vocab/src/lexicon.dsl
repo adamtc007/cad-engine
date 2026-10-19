@@ -19,12 +19,13 @@
 (word sketch
   :domain sketch
   :inputs [(plane plane)]
+  :also-inputs [(face faces)]
   :outputs [(sketch sketch)]
   :named [(at length)]
   :names true
   :binds sketch
   :op open-sketch
-  :gloss "open a sketch on the plane, offset by :at, and name it"
+  :gloss "open a sketch on the plane, or on one planar face, offset by :at along its normal, and name it"
   :example "xy :at 0 mm sketch outline")
 
 (word end-sketch
@@ -176,3 +177,11 @@
   :op chamfer
   :gloss "bevel the edges by a length"
   :example "bore around 1 mm chamfer :as lead-in")
+
+(word centre-of
+  :domain reference
+  :inputs [(face faces)]
+  :outputs [(centre point2)]
+  :op centre-of
+  :gloss "the centre of one planar face, as a point in the sketch being drawn"
+  :example "block top-of centre-of Ø40 mm circle")

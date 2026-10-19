@@ -459,3 +459,117 @@ fn a_fillet_of_an_ambiguous_set_is_refused_before_it_is_run() {
         other => panic!("{other:?}"),
     }
 }
+
+// ---- placement from a face -------------------------------------------------------------
+
+/// The block with its bore drawn from the block's top face and placed by the centre of it.
+fn faced(h: u32, tail: &str) -> String {
+    format!(
+        "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nfootprint {h} mm pad :as block\nblock top-of sketch centre :at 0 mm\n  block top-of centre-of Ø40 mm circle\nend-sketch\ncentre through pocket :as bore\n{tail}"
+    )
+}
+
+#[test]
+fn a_bore_drawn_from_the_top_face_lands_at_its_centre() {
+    let o = build(&faced(60, "bore around\n"), &dir("faced"));
+    assert_eq!(o.status, Status::Built, "{:?} {:?}", o.failures, o.problems);
+    // the same bore the plane-placed housing has, predicted as before
+    let bore = o.features.iter().find(|f| f.label == "bore").unwrap();
+    assert_eq!(bore.source, cad_engine::api::Source::Predicted);
+    let rim = o.board.refs().into_iter().last().unwrap();
+    let Some(Resolution::Resolved(s)) = o.board.ref_resolution(rim) else {
+        panic!("{:?}", o.board.ref_resolution(rim));
+    };
+    let Curve::Circle { centre, radius, .. } = s.edges[0].curve else {
+        panic!("{:?}", s.edges[0]);
+    };
+    assert!(
+        (centre[0] - 60.0).abs() < 1e-6 && (centre[1] - 40.0).abs() < 1e-6,
+        "{centre:?}"
+    );
+    assert!(
+        (centre[2] - 60.0).abs() < 1e-6 && (radius - 20.0).abs() < 1e-6,
+        "{centre:?} {radius}"
+    );
+    let pi = std::f64::consts::PI;
+    let v = o.kernel.as_ref().unwrap().volume;
+    assert!((v - (576000.0 - 24000.0 * pi)).abs() < 1e-3, "{v}");
+}
+
+/// Law 10 across an edit: raise the block and the bore, drawn from the top face, goes with it.
+#[test]
+fn the_bore_follows_its_face_when_the_block_grows() {
+    let was = build(&faced(60, "bore around\n"), &dir("faced-60"));
+    let now = build(&faced(75, "bore around\n"), &dir("faced-75"));
+    assert_eq!(
+        (was.status, now.status),
+        (Status::Built, Status::Built),
+        "{:?}",
+        now.failures
+    );
+    for id in was.board.refs() {
+        let bound = Binding::bind(resolution(&was, id.index()).clone()).expect("resolved");
+        let again = bound.rebind(resolution(&now, id.index()).clone());
+        assert!(
+            matches!(again, Rebind::Held(_)),
+            "{}: {again:?}",
+            was.board.describe_ref(id)
+        );
+    }
+    let rim = now.board.refs().into_iter().last().unwrap();
+    let Some(Resolution::Resolved(s)) = now.board.ref_resolution(rim) else {
+        panic!("not resolved");
+    };
+    let Curve::Circle { centre, .. } = s.edges[0].curve else {
+        panic!("{:?}", s.edges[0]);
+    };
+    assert!((centre[2] - 75.0).abs() < 1e-6, "{centre:?}");
+}
+
+/// Law 6: the frame of a sketch on a face is the kernel's to confirm, not ours to trust.
+#[test]
+fn a_sketch_the_kernel_places_elsewhere_is_a_typed_failure_naming_it() {
+    let kernel = Doctored(|r| {
+        r.insert(
+            "sketch.centre.frame".into(),
+            "1.0,2.0,60.0|1.0,0.0,0.0|0.0,1.0,0.0".into(),
+        );
+    });
+    let o = build_with(&faced(60, ""), &kernel, &dir("faced-frame"));
+    assert_eq!(o.status, Status::Failed);
+    match o.failures.as_slice() {
+        [
+            Failure::Frame {
+                label,
+                expected,
+                found,
+            },
+        ] => {
+            assert_eq!(label, "centre");
+            assert!(expected.contains("60.0"), "{expected}");
+            assert!(found.contains("2.0"), "{found}");
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// A face the kernel resolves to something a sketch cannot be drawn on is refused, with the reason.
+#[test]
+fn a_sketch_on_the_bottom_face_is_refused_once_the_kernel_has_resolved_it() {
+    let src = housing(
+        60,
+        "block bottom-of sketch under :at 0 mm\n  block bottom-of centre-of Ø4 mm circle\nend-sketch\n",
+    );
+    let o = build(&src, &dir("dressed-down"));
+    assert_eq!(o.status, Status::Failed);
+    match o.failures.as_slice() {
+        [Failure::Check(problems)] => {
+            let ProblemKind::NotOnePlanarFace { word, detail, .. } = &problems[0].kind else {
+                panic!("{:?}", problems[0]);
+            };
+            assert_eq!(word, "sketch");
+            assert!(detail.contains("does not point up"), "{detail}");
+        }
+        other => panic!("{other:?}"),
+    }
+}

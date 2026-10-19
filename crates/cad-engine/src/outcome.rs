@@ -67,6 +67,13 @@ pub enum Failure {
     Feature { label: String, state: String },
     /// The body is not one valid solid.
     Body { valid: String, solids: String },
+    /// A sketch is not where the lowering assumed: a sketch on a face has the
+    /// frame the face's plane gives, and the kernel says otherwise.
+    Frame {
+        label: String,
+        expected: String,
+        found: String,
+    },
     /// The kernel's report for a feature is missing or malformed.
     NoCounts { label: String },
     /// The kernel's counts do not balance (Euler–Poincaré): not a solid.

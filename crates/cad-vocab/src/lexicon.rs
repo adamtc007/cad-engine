@@ -30,6 +30,8 @@ pub enum Op {
     Circle,
     Pad,
     Pocket,
+    /// `centre-of`: the centre of a face, as a point in the sketch.
+    CentreOf,
     /// Round or bevel the edges a reference names.
     Fillet,
     Chamfer,
@@ -63,6 +65,7 @@ impl Op {
             "circle" => Some(Op::Circle),
             "pad" => Some(Op::Pad),
             "pocket" => Some(Op::Pocket),
+            "centre-of" => Some(Op::CentreOf),
             "fillet" => Some(Op::Fillet),
             "chamfer" => Some(Op::Chamfer),
             "point-origin" => Some(Op::PushOrigin),
@@ -107,6 +110,9 @@ pub struct Entry {
     pub labels: bool,
     /// The part of the language the word belongs to (`sketch`, `feature`, ...).
     pub domain: String,
+    /// A second set of inputs the word also takes, chosen by the type on top of
+    /// the stack (`sketch` takes a plane, or a face to draw on).
+    pub also: Option<Vec<Param>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -259,6 +265,10 @@ fn entry(atom: &RawAtom) -> Result<Entry, LexiconError> {
     let takes_name = matches!(slot(atom, "names"), Some(RawValue::BoolLit(true)));
     let labels = matches!(slot(atom, "labels"), Some(RawValue::BoolLit(true)));
     let domain = symbol(atom, "domain").unwrap_or_else(|| "general".to_owned());
+    let also = match params(atom, "also-inputs") {
+        Some(p) => Some(p.map_err(|r| refuse(&name, r))?),
+        None => None,
+    };
     Ok(Entry {
         name,
         signature,
@@ -269,6 +279,7 @@ fn entry(atom: &RawAtom) -> Result<Entry, LexiconError> {
         takes_name,
         labels,
         domain,
+        also,
     })
 }
 
@@ -330,7 +341,18 @@ impl Lexicon {
             .iter()
             .map(|e| Vocab {
                 name: e.name.clone(),
-                signature: e.signature.render(),
+                signature: match &e.also {
+                    Some(also) => format!(
+                        "{} or {}",
+                        e.signature.render(),
+                        Signature {
+                            inputs: also.clone(),
+                            ..e.signature.clone()
+                        }
+                        .render()
+                    ),
+                    None => e.signature.render(),
+                },
                 gloss: e.gloss.clone(),
                 example: e.example.clone(),
                 binds: e.binds,
@@ -356,7 +378,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 19] = [
+    const BASE: [&str; 20] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -376,6 +398,7 @@ mod tests {
         "around",
         "fillet",
         "chamfer",
+        "centre-of",
     ];
 
     #[test]
@@ -595,5 +618,18 @@ mod tests {
             Some(Refusal::Syntax(_))
         ));
         assert!(matches!(refused("(word w"), Some(Refusal::Syntax(_))));
+    }
+
+    #[test]
+    fn sketch_serves_both_of_its_signatures() {
+        let v = vocabulary().unwrap();
+        let sketch = v.iter().find(|w| w.name == "sketch").unwrap();
+        assert_eq!(
+            sketch.signature,
+            "( plane -- sketch ) or ( face -- sketch )"
+        );
+        let centre = v.iter().find(|w| w.name == "centre-of").unwrap();
+        assert_eq!(centre.signature, "( face -- centre )");
+        assert_eq!(centre.domain, "reference");
     }
 }

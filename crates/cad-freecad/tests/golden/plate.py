@@ -24,6 +24,9 @@ s.addConstraint(Sketcher.Constraint('Coincident',-1,1,0,1))
 s.addConstraint(Sketcher.Constraint('DistanceX',0,40.0))
 s.addConstraint(Sketcher.Constraint('DistanceY',1,20.0))
 sk.append(s)
+f = body.newObject('PartDesign::Pad', 'pad')
+f.Profile = sk[0]
+f.Length = 10.0
 s = body.newObject('Sketcher::SketchObject', 'bore')
 s.AttachmentSupport = (xy, [''])
 s.MapMode = 'FlatFace'
@@ -33,9 +36,6 @@ s.addConstraint(Sketcher.Constraint('Diameter',0,10.0))
 s.addConstraint(Sketcher.Constraint('DistanceX',-1,1,0,3,12.0))
 s.addConstraint(Sketcher.Constraint('DistanceY',-1,1,0,3,10.0))
 sk.append(s)
-f = body.newObject('PartDesign::Pad', 'pad')
-f.Profile = sk[0]
-f.Length = 10.0
 f = body.newObject('PartDesign::Pocket', 'hole')
 f.Profile = sk[1]
 f.Type = 'ThroughAll'
@@ -49,6 +49,7 @@ for s in sk:
     R(f"sketch.{s.Name}.solve", s.solve())
     R(f"sketch.{s.Name}.fully_constrained", bool(s.FullyConstrained))
     R(f"sketch.{s.Name}.dof", s.DoF)
+    R(f"sketch.{s.Name}.frame", "|".join([V(s.Placement.Base), V(s.Placement.Rotation.multVec(App.Vector(1, 0, 0))), V(s.Placement.Rotation.multVec(App.Vector(0, 1, 0)))]))
 for o in body.Group:
     if o.TypeId.startswith('PartDesign::') and hasattr(o, 'Shape'):
         bad = [x for x in o.State if x in ("Invalid", "Error", "Touched")]

@@ -17,6 +17,9 @@ pub struct SketchItem {
     pub offset: f64,
     /// The outline, then its holes, as written.
     pub profiles: Vec<Profile>,
+    /// The face it is drawn on, if not on the plane: its offset is then along
+    /// the face's normal.
+    pub support: Option<RefId>,
 }
 
 #[derive(Clone, Debug, PartialEq)]

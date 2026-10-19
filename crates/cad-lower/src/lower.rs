@@ -6,10 +6,12 @@
 
 use std::collections::HashSet;
 
-use cad_board::api::{Board, FeatureKind, FeatureState, Resolution, SketchState};
+use cad_board::api::{
+    Board, FaceInfo, FeatureKind, FeatureState, RefId, Resolution, SketchState, Surface,
+};
 use cad_vocab::api::{FeatureItem, Item, Profile, ProfileKind, Program, SketchItem};
 
-use crate::model::{Body, Cons, Feature, Geom, Mm, Pos, Sketch};
+use crate::model::{Body, Cons, Feature, Geom, Mm, Pos, Sketch, Support};
 
 /// Why a checked program was not lowered.
 #[derive(Clone, Debug, PartialEq)]
@@ -39,6 +41,14 @@ pub enum LowerError {
     /// A fillet or chamfer works on edges that are not a Resolved reference: no
     /// edge reaches the kernel except as a Resolved set.
     UnresolvedEdges { label: String },
+    /// A sketch is drawn on, or placed by, a face that is not one Resolved planar face.
+    UnresolvedFace { label: String },
+    /// A sketch on a face whose normal does not point up: the frame is not modelled (Law 8).
+    FaceNotUp { label: String },
+    /// Once the places are known, a hole is not inside the outline.
+    ProfileOutside { label: String },
+    /// Once the places are known, two holes overlap.
+    ProfilesOverlap { label: String },
     /// Asked for more of the history than there is.
     PrefixTooLong { wanted: usize, have: usize },
 }
@@ -75,13 +85,91 @@ fn pin(g: usize, pos: Pos, at: (f64, f64), label: &str) -> Result<Vec<Cons>, Low
     }
 }
 
-fn lower_sketch(item: &SketchItem, name: String) -> Result<Sketch, LowerError> {
+/// The one planar face a Resolved reference names, with the object it belongs to.
+fn one_face(board: &Board, label: &str, r: RefId) -> Result<(String, FaceInfo), LowerError> {
+    let unresolved = || LowerError::UnresolvedFace {
+        label: label.to_owned(),
+    };
+    let Some(Resolution::Resolved(set)) = board.ref_resolution(r) else {
+        return Err(unresolved());
+    };
+    match set.faces.as_slice() {
+        [only] if matches!(only.surface, Surface::Plane { .. }) => {
+            let base = board
+                .label(set.base)
+                .map(object_name)
+                .ok_or_else(unresolved)?;
+            Ok((base, only.clone()))
+        }
+        _ => Err(unresolved()),
+    }
+}
+
+fn lower_sketch(
+    item: &SketchItem,
+    name: String,
+    board: &Board,
+    features_before: usize,
+) -> Result<Sketch, LowerError> {
     use Pos::{End, Start};
+    // where it is drawn, and where the origin of its frame then lies
+    let (support, after, frame_z) = match item.support {
+        None => (Support::Plane, features_before, item.offset),
+        Some(r) => {
+            let (base, face) = one_face(board, &item.label, r)?;
+            let Surface::Plane { normal, offset } = face.surface else {
+                return Err(LowerError::FaceNotUp {
+                    label: item.label.clone(),
+                });
+            };
+            if (normal[2] - 1.0).abs() > 1e-7 {
+                return Err(LowerError::FaceNotUp {
+                    label: item.label.clone(),
+                });
+            }
+            (
+                Support::Face {
+                    base,
+                    face: face.name.as_str().to_owned(),
+                },
+                features_before,
+                offset + item.offset,
+            )
+        }
+    };
+    // places the kernel's shapes give: the centre of a face, in the frame of the sketch.
+    // The frame of a sketch on an up-facing plane is the world's X and Y, so it is x and y.
+    let mut profiles = Vec::with_capacity(item.profiles.len());
+    for p in &item.profiles {
+        let mut p = *p;
+        if let Some(r) = p.centre_of {
+            let (_, face) = one_face(board, &item.label, r)?;
+            p.at = (face.centre[0], face.centre[1]);
+        }
+        profiles.push(p);
+    }
+    // the places were not all known when the sketch was checked: ask again
+    if item.profiles.iter().any(|p| p.centre_of.is_some())
+        && let Some((outline, holes)) = profiles.split_first()
+    {
+        for (i, h) in holes.iter().enumerate() {
+            if !h.inside(*outline) {
+                return Err(LowerError::ProfileOutside {
+                    label: item.label.clone(),
+                });
+            }
+            if holes[..i].iter().any(|g| !h.apart(*g)) {
+                return Err(LowerError::ProfilesOverlap {
+                    label: item.label.clone(),
+                });
+            }
+        }
+    }
     let mut geom = Vec::new();
     let mut cons = Vec::new();
-    for p in &item.profiles {
+    for p in &profiles {
         let base = geom.len();
-        let Profile { kind, at } = *p;
+        let Profile { kind, at, .. } = *p;
         match kind {
             ProfileKind::Rect { w, h } => {
                 let (x, y) = at;
@@ -132,6 +220,9 @@ fn lower_sketch(item: &SketchItem, name: String) -> Result<Sketch, LowerError> {
         z: Mm(item.offset),
         geom,
         cons,
+        support,
+        after,
+        frame_z: Mm(frame_z),
     })
 }
 
@@ -267,7 +358,7 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
                     return Err(LowerError::NameClash { name });
                 }
                 index.push((s.label.clone(), sketches.len()));
-                sketches.push(lower_sketch(s, name)?);
+                sketches.push(lower_sketch(s, name, board, features.len())?);
             }
             Item::Feature(f) => {
                 let state = board

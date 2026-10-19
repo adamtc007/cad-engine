@@ -34,6 +34,105 @@ fn geom_py(g: &Geom) -> String {
     }
 }
 
+fn emit_sketch(w: &mut String, sk: &Sketch) {
+    writeln!(
+        w,
+        "s = body.newObject('Sketcher::SketchObject', '{}')",
+        sk.name
+    )
+    .unwrap();
+    match &sk.support {
+        Support::Plane => writeln!(w, "s.AttachmentSupport = (xy, [''])").unwrap(),
+        Support::Face { base, face } => writeln!(
+            w,
+            "s.AttachmentSupport = (doc.getObject('{base}'), ['{face}'])"
+        )
+        .unwrap(),
+    }
+    writeln!(w, "s.MapMode = 'FlatFace'").unwrap();
+    writeln!(
+        w,
+        "s.AttachmentOffset = App.Placement(V(0,0,{:?}), App.Rotation())",
+        sk.z.0
+    )
+    .unwrap();
+    for g in &sk.geom {
+        writeln!(w, "s.addGeometry({}, False)", geom_py(g)).unwrap();
+    }
+    for c in &sk.cons {
+        writeln!(w, "s.addConstraint(Sketcher.Constraint({}))", cons_py(c)).unwrap();
+    }
+    writeln!(w, "sk.append(s)").unwrap();
+}
+
+fn emit_feature(w: &mut String, f: &Feature) {
+    match f {
+        Feature::Pad {
+            name,
+            sketch,
+            length,
+        } => {
+            writeln!(w, "f = body.newObject('PartDesign::Pad', '{name}')").unwrap();
+            writeln!(w, "f.Profile = sk[{sketch}]").unwrap();
+            writeln!(w, "f.Length = {:?}", length.0).unwrap();
+        }
+        Feature::PocketThrough { name, sketch } => {
+            writeln!(w, "f = body.newObject('PartDesign::Pocket', '{name}')").unwrap();
+            writeln!(w, "f.Profile = sk[{sketch}]").unwrap();
+            writeln!(w, "f.Type = 'ThroughAll'").unwrap();
+        }
+        Feature::Fillet {
+            name,
+            base,
+            edges,
+            radius,
+        } => {
+            let list: Vec<String> = edges.iter().map(|e| format!("{e:?}")).collect();
+            writeln!(w, "f = body.newObject('PartDesign::Fillet', '{name}')").unwrap();
+            writeln!(
+                w,
+                "f.Base = (doc.getObject('{base}'), [{}])",
+                list.join(",")
+            )
+            .unwrap();
+            writeln!(w, "f.Radius = {:?}", radius.0).unwrap();
+        }
+        Feature::Chamfer {
+            name,
+            base,
+            edges,
+            size,
+        } => {
+            let list: Vec<String> = edges.iter().map(|e| format!("{e:?}")).collect();
+            writeln!(w, "f = body.newObject('PartDesign::Chamfer', '{name}')").unwrap();
+            writeln!(
+                w,
+                "f.Base = (doc.getObject('{base}'), [{}])",
+                list.join(",")
+            )
+            .unwrap();
+            writeln!(w, "f.Size = {:?}", size.0).unwrap();
+        }
+        Feature::LinearPattern {
+            name,
+            original,
+            direction,
+            length,
+            occurrences,
+        } => {
+            writeln!(
+                w,
+                "f = body.newObject('PartDesign::LinearPattern', '{name}')"
+            )
+            .unwrap();
+            writeln!(w, "f.Originals = [doc.getObject('{original}')]").unwrap();
+            writeln!(w, "f.Direction = (sk[{direction}], ['H_Axis'])").unwrap();
+            writeln!(w, "f.Length = {:?}", length.0).unwrap();
+            writeln!(w, "f.Occurrences = {occurrences}").unwrap();
+        }
+    }
+}
+
 pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
     let mut s = String::new();
     let w = &mut s;
@@ -48,95 +147,14 @@ pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
     .unwrap();
     writeln!(w, "sk = []").unwrap();
 
-    for sk in &b.sketches {
-        writeln!(
-            w,
-            "s = body.newObject('Sketcher::SketchObject', '{}')",
-            sk.name
-        )
-        .unwrap();
-        writeln!(w, "s.AttachmentSupport = (xy, [''])").unwrap();
-        writeln!(w, "s.MapMode = 'FlatFace'").unwrap();
-        writeln!(
-            w,
-            "s.AttachmentOffset = App.Placement(V(0,0,{:?}), App.Rotation())",
-            sk.z.0
-        )
-        .unwrap();
-        for g in &sk.geom {
-            writeln!(w, "s.addGeometry({}, False)", geom_py(g)).unwrap();
+    // History order: a sketch is made after the features before it, so a sketch
+    // on a face finds the feature that owns the face.
+    for k in 0..=b.features.len() {
+        for sk in b.sketches.iter().filter(|s| s.after == k) {
+            emit_sketch(w, sk);
         }
-        for c in &sk.cons {
-            writeln!(w, "s.addConstraint(Sketcher.Constraint({}))", cons_py(c)).unwrap();
-        }
-        writeln!(w, "sk.append(s)").unwrap();
-    }
-
-    for f in &b.features {
-        match f {
-            Feature::Pad {
-                name,
-                sketch,
-                length,
-            } => {
-                writeln!(w, "f = body.newObject('PartDesign::Pad', '{name}')").unwrap();
-                writeln!(w, "f.Profile = sk[{sketch}]").unwrap();
-                writeln!(w, "f.Length = {:?}", length.0).unwrap();
-            }
-            Feature::PocketThrough { name, sketch } => {
-                writeln!(w, "f = body.newObject('PartDesign::Pocket', '{name}')").unwrap();
-                writeln!(w, "f.Profile = sk[{sketch}]").unwrap();
-                writeln!(w, "f.Type = 'ThroughAll'").unwrap();
-            }
-            Feature::Fillet {
-                name,
-                base,
-                edges,
-                radius,
-            } => {
-                let list: Vec<String> = edges.iter().map(|e| format!("{e:?}")).collect();
-                writeln!(w, "f = body.newObject('PartDesign::Fillet', '{name}')").unwrap();
-                writeln!(
-                    w,
-                    "f.Base = (doc.getObject('{base}'), [{}])",
-                    list.join(",")
-                )
-                .unwrap();
-                writeln!(w, "f.Radius = {:?}", radius.0).unwrap();
-            }
-            Feature::Chamfer {
-                name,
-                base,
-                edges,
-                size,
-            } => {
-                let list: Vec<String> = edges.iter().map(|e| format!("{e:?}")).collect();
-                writeln!(w, "f = body.newObject('PartDesign::Chamfer', '{name}')").unwrap();
-                writeln!(
-                    w,
-                    "f.Base = (doc.getObject('{base}'), [{}])",
-                    list.join(",")
-                )
-                .unwrap();
-                writeln!(w, "f.Size = {:?}", size.0).unwrap();
-            }
-            Feature::LinearPattern {
-                name,
-                original,
-                direction,
-                length,
-                occurrences,
-            } => {
-                writeln!(
-                    w,
-                    "f = body.newObject('PartDesign::LinearPattern', '{name}')"
-                )
-                .unwrap();
-                writeln!(w, "f.Originals = [doc.getObject('{original}')]").unwrap();
-                writeln!(w, "f.Direction = (sk[{direction}], ['H_Axis'])").unwrap();
-                writeln!(w, "f.Length = {:?}", length.0).unwrap();
-                writeln!(w, "f.Occurrences = {occurrences}").unwrap();
-            }
+        if let Some(f) = b.features.get(k) {
+            emit_feature(w, f);
         }
     }
 
@@ -152,6 +170,7 @@ for s in sk:
     R(f"sketch.{s.Name}.solve", s.solve())
     R(f"sketch.{s.Name}.fully_constrained", bool(s.FullyConstrained))
     R(f"sketch.{s.Name}.dof", s.DoF)
+    R(f"sketch.{s.Name}.frame", "|".join([V(s.Placement.Base), V(s.Placement.Rotation.multVec(App.Vector(1, 0, 0))), V(s.Placement.Rotation.multVec(App.Vector(0, 1, 0)))]))
 for o in body.Group:
     if o.TypeId.startswith('PartDesign::') and hasattr(o, 'Shape'):
         bad = [x for x in o.State if x in ("Invalid", "Error", "Touched")]

@@ -19,8 +19,8 @@ use std::rc::Rc;
 
 use cad_board::api::{
     Board, BoardError, ConstraintKind, Cursor, EdgeKind, Facts, FeatureKind, FeatureState, NodeId,
-    ProfileShape, RefExpr, RefId, SketchDof, SketchGeometryKind, SketchState, Topology,
-    TopologyKind, Unsupported, Verdict, resolve,
+    ProfileShape, RefExpr, RefId, Resolution, SketchDof, SketchGeometryKind, SketchState, Surface,
+    Topology, TopologyKind, Unsupported, Verdict, resolve,
 };
 use dsl_diagnostics::{DiagnosticBag, DiagnosticSeverity};
 
@@ -162,6 +162,8 @@ enum Value {
     Sketch(NodeId),
     /// The feature that made it: `:as` binds this identity.
     Solid(NodeId),
+    /// The centre of a face, by the reference that names it: a point once the kernel has shaped it.
+    Centre(RefId),
     /// A set of faces, by the reference that names them.
     Faces(RefId),
     /// A set of edges, likewise.
@@ -191,6 +193,14 @@ impl Value {
 
     fn solid(&self) -> Option<NodeId> {
         if let Value::Solid(id) = self {
+            Some(*id)
+        } else {
+            None
+        }
+    }
+
+    fn centre(&self) -> Option<RefId> {
+        if let Value::Centre(id) = self {
             Some(*id)
         } else {
             None
@@ -255,6 +265,8 @@ struct Open {
     broken: bool,
     /// How many problems were reported before it opened; its own come after.
     problems_from: usize,
+    /// The face it is drawn on, if not on the plane.
+    support: Option<RefId>,
 }
 
 enum NamedValue {
@@ -706,6 +718,21 @@ impl<'a> Machine<'a> {
     }
 
     fn exec(&mut self, e: &Entry, loc: Loc, named: &[Named], name: Option<(String, Loc)>) {
+        // a word with a second set of inputs takes it when the top of the stack is of that type
+        let also;
+        let e = match (&e.also, self.stack.last()) {
+            (Some(alt), Some(top)) if alt.last().is_some_and(|p| p.ty == top.ty) => {
+                also = Entry {
+                    signature: Signature {
+                        inputs: alt.clone(),
+                        ..e.signature.clone()
+                    },
+                    ..e.clone()
+                };
+                &also
+            }
+            _ => e,
+        };
         self.validate_named(&e.name, &e.signature.named, e.labels, named, loc);
         let label = label_of(named);
         let name_text = name.as_ref().map(|(n, _)| n.clone());
@@ -771,6 +798,7 @@ impl<'a> Machine<'a> {
                 | Op::MakePoint
                 | Op::PushTerminator(_)
                 | Op::Select(_)
+                | Op::CentreOf
                 | Op::Fillet
                 | Op::Chamfer => {}
             }
@@ -781,6 +809,64 @@ impl<'a> Machine<'a> {
             signature: e.signature.clone(),
             line: loc.line,
         });
+    }
+
+    /// A face a word works on: not refused, made at the tip if the word draws on it, and,
+    /// once the kernel has resolved it, one planar face (facing up, if `up`).
+    fn check_face(&mut self, e: &Entry, face: RefId, loc: Loc, at_tip: bool, up: bool) -> bool {
+        if let Some(why) = self.board.ref_refusal(face) {
+            self.problem(
+                ProblemKind::ReferenceRefused {
+                    word: e.name.clone(),
+                    reference: self.board.describe_ref(face),
+                    why,
+                    detail: self.board.describe_resolution(face),
+                },
+                loc,
+            );
+            return false;
+        }
+        let now = end(&self.board);
+        if at_tip
+            && self
+                .board
+                .ref_at(face)
+                .is_some_and(|made| self.board.tip(made) != self.board.tip(now))
+        {
+            self.problem(
+                ProblemKind::StaleReference {
+                    word: e.name.clone(),
+                    reference: self.board.describe_ref(face),
+                },
+                loc,
+            );
+            return false;
+        }
+        if let Some(Resolution::Resolved(set)) = self.board.ref_resolution(face) {
+            let detail = match set.faces.as_slice() {
+                [only] => match only.surface {
+                    Surface::Plane { normal, .. } if !up || (normal[2] - 1.0).abs() <= 1e-7 => None,
+                    Surface::Plane { .. } => Some(
+                        "its normal does not point up; sketches on other faces are not supported yet"
+                            .to_owned(),
+                    ),
+                    Surface::Cylinder { .. } | Surface::Other => Some("it is not planar".to_owned()),
+                },
+                many => Some(format!("it resolved to {} faces", many.len())),
+            };
+            if let Some(detail) = detail {
+                self.problem(
+                    ProblemKind::NotOnePlanarFace {
+                        word: e.name.clone(),
+                        reference: self.board.describe_ref(face),
+                        detail,
+                    },
+                    loc,
+                );
+                return false;
+            }
+        }
+        true
     }
 
     /// The refusal of a dress-up's edges operand, if it is Ambiguous or Lost.
@@ -930,6 +1016,14 @@ impl<'a> Machine<'a> {
                     self.problem(clash, name_loc);
                     return None;
                 }
+                // on a face: it must be one planar face facing up, made at the tip
+                let support = args[0].value.faces();
+                if let Some(face) = support
+                    && !self.check_face(e, face, loc, true, true)
+                {
+                    self.open_broken(path, name_loc);
+                    return None;
+                }
                 self.labelled = true;
                 self.open = Some(Open {
                     name: path,
@@ -939,6 +1033,7 @@ impl<'a> Machine<'a> {
                     offset: named_num(named, "at"),
                     broken: false,
                     problems_from: self.problems.len(),
+                    support,
                 });
                 Some(vec![Value::OpenSketch])
             }
@@ -987,11 +1082,13 @@ impl<'a> Machine<'a> {
                 self.positive(&e.name, &args[1], loc);
                 self.positive(&e.name, &args[2], loc);
                 let at = args[0].value.point();
-                let geom = match (at, args[1].value.num(), args[2].value.num()) {
-                    (Some(at), Some(w), Some(h)) => Some(Profile::rect(at, w, h)),
+                let centre = args[0].value.centre();
+                let geom = match (at, centre, args[1].value.num(), args[2].value.num()) {
+                    (Some(at), _, Some(w), Some(h)) => Some(Profile::rect(at, w, h)),
+                    (None, Some(face), Some(w), Some(h)) => Some(Profile::rect_at(face, w, h)),
                     _ => None,
                 };
-                let at_origin = at.is_none_or(|(x, y)| x == 0.0 && y == 0.0);
+                let at_origin = centre.is_none() && at.is_none_or(|(x, y)| x == 0.0 && y == 0.0);
                 self.profile(e, loc, ProfileShape::Polygon { sides: 4 }, geom, |d| {
                     rect_dof(d, at_origin)
                 })
@@ -999,11 +1096,13 @@ impl<'a> Machine<'a> {
             Op::Circle => {
                 self.positive(&e.name, &args[1], loc);
                 let at = args[0].value.point();
-                let geom = match (at, args[1].value.num()) {
-                    (Some(at), Some(d)) => Some(Profile::circle(at, d)),
+                let centre = args[0].value.centre();
+                let geom = match (at, centre, args[1].value.num()) {
+                    (Some(at), _, Some(d)) => Some(Profile::circle(at, d)),
+                    (None, Some(face), Some(d)) => Some(Profile::circle_about(face, d)),
                     _ => None,
                 };
-                let at_origin = at.is_none_or(|(x, y)| x == 0.0 && y == 0.0);
+                let at_origin = centre.is_none() && at.is_none_or(|(x, y)| x == 0.0 && y == 0.0);
                 self.profile(e, loc, ProfileShape::Circle, geom, |d| {
                     circle_dof(d, at_origin)
                 })
@@ -1035,6 +1134,21 @@ impl<'a> Machine<'a> {
             }]),
             Op::PushTerminator(t) => Some(vec![Value::Terminator(t)]),
             Op::Select(sel) => self.select(e, sel, args, loc),
+            Op::CentreOf => {
+                if self.mode == Mode::Infer {
+                    return Some(vec![Value::Unknown]);
+                }
+                if args.iter().any(|a| a.value.is_poison()) {
+                    return Some(vec![Value::Poison]);
+                }
+                let Some(face) = args[0].value.faces() else {
+                    return Some(vec![Value::Unknown]);
+                };
+                if !self.check_face(e, face, loc, false, false) {
+                    return None;
+                }
+                Some(vec![Value::Centre(face)])
+            }
             Op::Fillet => self.local(e, FeatureKind::Fillet, label, args, loc),
             Op::Chamfer => self.local(e, FeatureKind::Chamfer, label, args, loc),
         }
@@ -1302,6 +1416,7 @@ impl<'a> Machine<'a> {
                 offset: None,
                 broken: true,
                 problems_from: self.problems.len(),
+                support: None,
             });
         }
     }
@@ -1326,12 +1441,21 @@ impl<'a> Machine<'a> {
             );
             return None;
         };
-        if let (Some(g), Some((_, Some(outline)))) = (geom, open.profiles.first()) {
+        // a profile placed by the centre of a face has no place to compare until the kernel has shaped it
+        if let (Some(g), Some((_, Some(outline)))) = (geom, open.profiles.first())
+            && g.centre_of.is_none()
+            && outline.centre_of.is_none()
+        {
             if !g.inside(*outline) {
                 self.problem(ProblemKind::ProfileOutside, loc);
                 return None;
             }
-            let holes = open.profiles.iter().skip(1).filter_map(|(_, h)| *h);
+            let holes = open
+                .profiles
+                .iter()
+                .skip(1)
+                .filter_map(|(_, h)| *h)
+                .filter(|h| h.centre_of.is_none());
             if holes.into_iter().any(|h| !g.apart(h)) {
                 self.problem(ProblemKind::ProfilesOverlap, loc);
                 return None;
@@ -1375,6 +1499,7 @@ impl<'a> Machine<'a> {
                             label: label.clone(),
                             offset,
                             profiles,
+                            support: open.support,
                         }));
                     }
                     _ => self.program.complete = false,
@@ -1415,6 +1540,7 @@ impl<'a> Machine<'a> {
             | Value::Plane(_)
             | Value::Faces(_)
             | Value::Edges(_)
+            | Value::Centre(_)
             | Value::Solid(_)
             | Value::Unknown
             | Value::Poison => None,
@@ -2748,7 +2874,13 @@ mod tests {
             area: 1.0,
             origin,
         };
-        let mut faces = vec![face("Face5", [0.0, 0.0, -1.0], 0.0, Origin::StartCap)];
+        let mut faces = vec![
+            face("Face1", [0.0, -1.0, 0.0], 0.0, Origin::Lateral),
+            face("Face2", [1.0, 0.0, 0.0], 40.0, Origin::Lateral),
+            face("Face3", [0.0, 1.0, 0.0], 20.0, Origin::Lateral),
+            face("Face4", [-1.0, 0.0, 0.0], 0.0, Origin::Lateral),
+            face("Face5", [0.0, 0.0, -1.0], 0.0, Origin::StartCap),
+        ];
         for i in 0..tops {
             faces.push(face(
                 &format!("Face{}", 6 + i),
@@ -3003,6 +3135,113 @@ mod tests {
             }
             other => panic!("{other:?}"),
         }
+    }
+
+    // ---- a sketch on a face, and the centre of a face --------------------------
+
+    const ON_TOP: &str = "block top-of sketch centre :at 0 mm\n  block top-of centre-of Ø4 mm circle\nend-sketch\ncentre through pocket :as bore\n";
+
+    #[test]
+    fn a_sketch_on_a_face_records_its_support_and_a_circle_about_a_face_centre() {
+        let r = run(&format!("{BLOCK}{ON_TOP}"));
+        assert!(!r.has_errors(), "{:?}", r.problems);
+        assert_eq!(r.board.names(), vec!["outline", "block", "centre", "bore"]);
+        let sketch = r
+            .program
+            .items
+            .iter()
+            .find_map(|i| match i {
+                Item::Sketch(s) if s.label == "centre" => Some(s),
+                Item::Sketch(_) | Item::Feature(_) => None,
+            })
+            .expect("the sketch");
+        assert_eq!(sketch.support, Some(RefId::from_index(0)));
+        assert_eq!(sketch.offset, 0.0);
+        assert_eq!(sketch.profiles[0].centre_of, Some(RefId::from_index(1)));
+        // placed by offsets, so fully constrained, and the pocket takes it
+        assert_eq!(
+            r.board
+                .sketch_dof(r.board.find("centre").unwrap())
+                .map(|d| d.remaining()),
+            Some(0)
+        );
+    }
+
+    #[test]
+    fn the_same_sketch_checks_against_the_shapes_the_kernel_gave() {
+        let r = with_oracle(&format!("{BLOCK}{ON_TOP}"), &block_shapes(1));
+        assert!(!r.has_errors(), "{:?}", r.problems);
+        assert_eq!(
+            r.board.describe_resolution(RefId::from_index(0)),
+            "resolved to Face6"
+        );
+    }
+
+    #[test]
+    fn a_sketch_on_a_face_needs_one_planar_face_facing_up() {
+        let down = with_oracle(
+            &format!("{BLOCK}block bottom-of sketch s :at 0 mm\n"),
+            &block_shapes(1),
+        );
+        assert!(
+            matches!(&down.problems[0].kind, ProblemKind::NotOnePlanarFace { word, detail, .. }
+                if word == "sketch" && detail.contains("does not point up")),
+            "{:?}",
+            down.problems
+        );
+        let sides = with_oracle(
+            &format!("{BLOCK}block sides-of sketch s :at 0 mm\n"),
+            &block_shapes(1),
+        );
+        assert!(
+            matches!(&sides.problems[0].kind, ProblemKind::NotOnePlanarFace { detail, .. }
+                if detail.contains("4 faces")),
+            "{:?}",
+            sides.problems
+        );
+        // two coplanar tops are Ambiguous, not a face
+        let two = with_oracle(
+            &format!("{BLOCK}block top-of sketch s :at 0 mm\n"),
+            &block_shapes(2),
+        );
+        assert!(
+            matches!(
+                &two.problems[0].kind,
+                ProblemKind::ReferenceRefused {
+                    why: Why::ReferenceAmbiguous(_),
+                    ..
+                }
+            ),
+            "{:?}",
+            two.problems
+        );
+    }
+
+    #[test]
+    fn the_centre_of_a_lost_face_is_not_a_point() {
+        let r = with_oracle(
+            &format!("{BLOCK}block top-of sketch s :at 0 mm\n"),
+            &Topology::new(),
+        );
+        assert!(
+            matches!(&r.problems[0].kind, ProblemKind::ReferenceRefused { word, why: Why::ReferenceLost(..), .. } if word == "sketch"),
+            "{:?}",
+            r.problems
+        );
+    }
+
+    #[test]
+    fn sketch_still_wants_a_plane_or_a_face() {
+        let r = run(&format!("{BLOCK}block sketch s :at 0 mm\n"));
+        assert!(
+            kinds(&r).contains(&ProblemKind::TypeMismatch {
+                word: "sketch".into(),
+                expected: Ty::Plane,
+                found: Ty::Solid
+            }),
+            "{:?}",
+            kinds(&r)
+        );
     }
 
     /// Ruling 4 (cad-t2-000): a name that differs from one in use only by case is an error.

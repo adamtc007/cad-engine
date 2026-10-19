@@ -3,7 +3,7 @@
 //! is a hole in another is a question about these numbers, so it is asked here,
 //! before the board is told (Law 5).
 
-use cad_board::api::ProfileShape;
+use cad_board::api::{ProfileShape, RefId};
 
 /// Strictness of "inside" and "apart", in mm: touching is neither. This is the
 /// kernel's coincidence tolerance (V&S: equality is never bitwise), so a hole
@@ -15,8 +15,12 @@ const EPS: f64 = 1e-7;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Profile {
     pub kind: ProfileKind,
-    /// The corner of a rectangle, the centre of a circle.
+    /// The corner of a rectangle, the centre of a circle. Where `centre_of` is
+    /// set this is a placeholder: the place is the centre of that face, which
+    /// only the kernel's shapes can give.
     pub at: (f64, f64),
+    /// The reference to the face whose centre is the place of this profile.
+    pub centre_of: Option<RefId>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -32,6 +36,7 @@ impl Profile {
         Profile {
             kind: ProfileKind::Rect { w, h },
             at,
+            centre_of: None,
         }
     }
 
@@ -39,6 +44,25 @@ impl Profile {
         Profile {
             kind: ProfileKind::Circle { d },
             at,
+            centre_of: None,
+        }
+    }
+
+    /// A circle about the centre of a face.
+    pub fn circle_about(face: RefId, d: f64) -> Profile {
+        Profile {
+            kind: ProfileKind::Circle { d },
+            at: (0.0, 0.0),
+            centre_of: Some(face),
+        }
+    }
+
+    /// A rectangle with its corner at the centre of a face.
+    pub fn rect_at(face: RefId, w: f64, h: f64) -> Profile {
+        Profile {
+            kind: ProfileKind::Rect { w, h },
+            at: (0.0, 0.0),
+            centre_of: Some(face),
         }
     }
 

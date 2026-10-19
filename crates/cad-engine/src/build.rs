@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use cad_board::api::{Board, Euler, Facts, FeatureState, Topology, Why};
-use cad_freecad::api::{Report as KernelReport, counts, topology};
+use cad_freecad::api::{Frame, Report as KernelReport, counts, frame, topology};
 use cad_lower::api::{Body, Feature, lower_prefix};
 use cad_vocab::api::{Item, Known, Lexicon, Oracle, Problem, ProblemKind, Report, check_resolved};
 
@@ -137,6 +137,27 @@ fn health(body: &Body, r: &KernelReport) -> Vec<Failure> {
             });
         }
     }
+    for s in &body.sketches {
+        let Some(found) = frame(r, &s.name) else {
+            continue;
+        };
+        let expected = Frame {
+            origin: [0.0, 0.0, s.frame_z.0],
+            x: [1.0, 0.0, 0.0],
+            y: [0.0, 1.0, 0.0],
+        };
+        let near = |a: [f64; 3], b: [f64; 3]| a.iter().zip(b).all(|(p, q)| (p - q).abs() <= 1e-6);
+        if !(near(found.origin, expected.origin)
+            && near(found.x, expected.x)
+            && near(found.y, expected.y))
+        {
+            out.push(Failure::Frame {
+                label: s.name.clone(),
+                expected: format!("{expected:?}"),
+                found: format!("{found:?}"),
+            });
+        }
+    }
     for f in &body.features {
         let name = feature_name(f);
         let state = r
@@ -192,7 +213,8 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
         let errors: Vec<Problem> = rep
             .problems
             .iter()
-            .filter(|p| p.is_error())
+            // a word waiting on the kernel is a warning to the reader, but it blocks the run
+            .filter(|p| p.is_error() || is_gap_refusal(p))
             .cloned()
             .collect();
         // Refusals that rest only on an unpredicted base are the kernel's to settle.
@@ -210,7 +232,11 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
                 Item::Feature(f) => f
                     .edges
                     .is_some_and(|r| rep.board.ref_resolution(r).is_none()),
-                Item::Sketch(_) => false,
+                Item::Sketch(sk) => sk
+                    .support
+                    .into_iter()
+                    .chain(sk.profiles.iter().filter_map(|p| p.centre_of))
+                    .any(|r| rep.board.ref_resolution(r).is_none()),
             })
             .unwrap_or(rep.program.items.len());
         let body = match lower_prefix(&rep.board, &rep.program, cut) {

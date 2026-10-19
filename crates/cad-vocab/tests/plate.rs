@@ -176,6 +176,7 @@ fn the_example_retains_its_numbers() {
                 label: "outline".into(),
                 offset: 0.0,
                 profiles: vec![Profile::rect((0.0, 0.0), 40.0, 20.0)],
+                support: None,
             }),
             Item::Feature(FeatureItem {
                 label: "pad".into(),
@@ -188,6 +189,7 @@ fn the_example_retains_its_numbers() {
                 label: "bore".into(),
                 offset: 10.0,
                 profiles: vec![Profile::circle((12.0, 10.0), 10.0)],
+                support: None,
             }),
             Item::Feature(FeatureItem {
                 label: "hole".into(),

@@ -112,6 +112,12 @@ pub enum ProblemKind {
         why: Why,
         detail: String,
     },
+    /// A word that works on one planar face was given something else.
+    NotOnePlanarFace {
+        word: String,
+        reference: String,
+        detail: String,
+    },
     /// A reference was made at an earlier tip than the word acting on it.
     StaleReference {
         word: String,
@@ -180,6 +186,7 @@ impl ProblemKind {
             ProblemKind::RefersTo { .. } => "C0040",
             ProblemKind::ReferenceRefused { .. } => "C0041",
             ProblemKind::StaleReference { .. } => "C0042",
+            ProblemKind::NotOnePlanarFace { .. } => "C0043",
             ProblemKind::NameDiffersByCase { .. } => "C0039",
             ProblemKind::ReservedName(_) => "C0020",
             ProblemKind::SketchOpen(_) => "C0024",
@@ -206,6 +213,11 @@ impl ProblemKind {
             ProblemKind::LongDefinition { .. } | ProblemKind::Unpredicted { .. } => {
                 DiagnosticSeverity::Warning
             }
+            // not an error: the word waits for the kernel to say what the word before it made
+            ProblemKind::Illegal {
+                why: Why::Unpredicted(_),
+                ..
+            } => DiagnosticSeverity::Warning,
             ProblemKind::BareNumber
             | ProblemKind::BadUnit(_)
             | ProblemKind::BadStackComment(_)
@@ -227,6 +239,7 @@ impl ProblemKind {
             | ProblemKind::RefersTo { .. }
             | ProblemKind::ReferenceRefused { .. }
             | ProblemKind::StaleReference { .. }
+            | ProblemKind::NotOnePlanarFace { .. }
             | ProblemKind::NameDiffersByCase { .. }
             | ProblemKind::ReservedName(_)
             | ProblemKind::SketchOpen(_)
@@ -332,6 +345,11 @@ impl ProblemKind {
                 "`{word}` is not legal here: {}; `{reference}` {detail}",
                 why_text(*why)
             ),
+            ProblemKind::NotOnePlanarFace {
+                word,
+                reference,
+                detail,
+            } => format!("`{word}` works on one planar face, and `{reference}` is not: {detail}"),
             ProblemKind::StaleReference { word, reference } => format!(
                 "`{word}` acts on the solid as it is now, but `{reference}` was made before a later feature changed it; derive it again"
             ),

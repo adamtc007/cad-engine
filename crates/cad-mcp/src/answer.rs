@@ -147,6 +147,7 @@ fn failure(f: &Failure) -> Value {
         Failure::Lower(_) => ("lower", None),
         Failure::Kernel(_) => ("kernel", None),
         Failure::Sketch { label, .. } => ("sketch", Some(label.clone())),
+        Failure::Frame { label, .. } => ("frame", Some(label.clone())),
         Failure::Feature { label, .. } => ("feature", Some(label.clone())),
         Failure::Body { .. } => ("body", None),
         Failure::NoCounts { label } => ("no_counts", Some(label.clone())),

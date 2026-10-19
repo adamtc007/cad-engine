@@ -102,6 +102,26 @@ fn edge(name: &str, value: &str) -> Option<EdgeInfo> {
     })
 }
 
+/// Where the kernel put a sketch: the origin of its frame and its two axes.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Frame {
+    pub origin: Vec3,
+    pub x: Vec3,
+    pub y: Vec3,
+}
+
+/// The frame the report gives a sketch, if it gives one well formed.
+pub fn frame(report: &Report, sketch: &str) -> Option<Frame> {
+    let value = report.get(&format!("sketch.{sketch}.frame"))?;
+    let mut parts = value.split('|').map(vec3);
+    let frame = Frame {
+        origin: parts.next()??,
+        x: parts.next()??,
+        y: parts.next()??,
+    };
+    parts.next().is_none().then_some(frame)
+}
+
 /// The shape of one kernel object, if the report holds every line of it well formed.
 fn shape(report: &Report, object: &str) -> Option<Shape> {
     let prefix = format!("topo.{object}.");

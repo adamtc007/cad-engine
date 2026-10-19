@@ -2,7 +2,9 @@
 //! kernel, which are the tokens.
 
 use cad_board::api::{Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology};
-use cad_lower::api::{Body, Cons, Feature, Geom, LowerError, Mm, Pos, lower, lower_prefix};
+use cad_lower::api::{
+    Body, Cons, Feature, Geom, LowerError, Mm, Pos, Support, lower, lower_prefix,
+};
 use cad_vocab::api::{Known, Lexicon, Oracle, Program, Report, check, check_resolved};
 
 const PLATE: &str = include_str!("../../../examples/plate.cad");
@@ -190,6 +192,7 @@ fn a_sketch_that_is_not_fully_constrained_is_refused() {
         label: "Loose".into(),
         offset: 0.0,
         profiles: vec![Profile::rect((0.0, 0.0), 10.0, 10.0)],
+        support: None,
     }));
     assert_eq!(
         lower(&b, &p),
@@ -325,4 +328,76 @@ fn the_part_before_a_dress_up_lowers_by_itself() {
         lower_prefix(&r.board, &r.program, 4),
         Err(LowerError::PrefixTooLong { wanted: 4, have: 3 })
     );
+}
+
+// ---- a sketch on a face -----------------------------------------------------------
+
+const ON_A_FACE: &str = "xy sketch outline :at 0 mm origin 40 mm 20 mm rect end-sketch\noutline 10 mm pad :as block\nblock top-of sketch seat :at 2 mm\n  block top-of centre-of Ø4 mm circle\nend-sketch\nseat through pocket\n";
+
+/// The shapes for `ON_A_FACE`: the pad's, with its top face's centre where the kernel puts it.
+fn shapes_with_a_centred_top() -> Topology {
+    let mut shape = pad_shape();
+    for f in &mut shape.faces {
+        if f.name == ElementName::new("Face6") {
+            f.centre = [20.0, 10.0, 10.0];
+        }
+    }
+    let mut t = Topology::new();
+    t.insert("block", shape);
+    t
+}
+
+#[test]
+fn a_sketch_on_a_face_lowers_to_the_face_and_the_centre_the_kernel_gave() {
+    let t = shapes_with_a_centred_top();
+    let l = lexicon();
+    let r = check_resolved(
+        ON_A_FACE,
+        &l,
+        &Known::new(),
+        Some(Oracle {
+            topology: &t,
+            nodes: usize::MAX,
+        }),
+    );
+    assert!(!r.has_errors(), "{:?}", r.problems);
+    let body = lower(&r.board, &r.program).expect("lowers");
+    let seat = &body.sketches[1];
+    assert_eq!(
+        seat.support,
+        Support::Face {
+            base: "block".into(),
+            face: "Face6".into()
+        }
+    );
+    // made after the pad, offset along the face's normal, its frame at the face's height plus the offset
+    assert_eq!((seat.after, seat.z, seat.frame_z), (1, Mm(2.0), Mm(12.0)));
+    // the circle is pinned by the centre of the face, which is a fact the kernel gave; the diameter is the token
+    assert_eq!(
+        seat.cons,
+        vec![
+            Cons::Diameter(0, Mm(4.0)),
+            Cons::OffsetX(0, Pos::Centre, Mm(20.0)),
+            Cons::OffsetY(0, Pos::Centre, Mm(10.0)),
+        ]
+    );
+    // the plane sketch keeps its place in the history too
+    assert_eq!(
+        (body.sketches[0].after, body.sketches[0].support.clone()),
+        (0, Support::Plane)
+    );
+}
+
+#[test]
+fn a_sketch_whose_face_is_not_resolved_is_not_lowered() {
+    let r = check(ON_A_FACE, &lexicon());
+    assert!(!r.has_errors(), "{:?}", r.problems);
+    assert_eq!(
+        lower(&r.board, &r.program),
+        Err(LowerError::UnresolvedFace {
+            label: "seat".into()
+        })
+    );
+    // what comes before it lowers by itself
+    assert!(lower_prefix(&r.board, &r.program, 2).is_ok());
 }

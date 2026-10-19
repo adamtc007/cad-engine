@@ -35,13 +35,29 @@ pub enum Cons {
     Diameter(usize, Mm),
 }
 
-/// A sketch on the body's XY plane, lifted by `z`.
+/// What a sketch is drawn on.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Support {
+    /// The body's XY plane.
+    Plane,
+    /// One face of a feature's shape, by the name a Resolved reference gave it.
+    Face { base: String, face: String },
+}
+
+/// A sketch on its support, lifted by `z` along the support's normal.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sketch {
     pub name: String,
     pub z: Mm,
     pub geom: Vec<Geom>,
     pub cons: Vec<Cons>,
+    pub support: Support,
+    /// How many features come before it in the history. It is made after them
+    /// and before the next: a sketch on a face needs the feature that owns the face.
+    pub after: usize,
+    /// Where the origin of its frame should be, on the vertical axis: what the
+    /// kernel's report of the sketch's placement is checked against.
+    pub frame_z: Mm,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -133,6 +149,9 @@ impl Sketch {
             z,
             geom,
             cons,
+            support: Support::Plane,
+            after: 0,
+            frame_z: z,
         }
     }
 
@@ -148,6 +167,9 @@ impl Sketch {
                 OffsetX(0, Pos::Centre, cx),
                 OffsetY(0, Pos::Centre, cy),
             ],
+            support: Support::Plane,
+            after: 0,
+            frame_z: z,
         }
     }
 }

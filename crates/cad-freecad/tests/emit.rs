@@ -131,3 +131,55 @@ fn dress_ups_are_emitted_as_the_base_the_edges_and_the_number() {
         assert!(py.contains(line), "missing {line}\n{py}");
     }
 }
+
+/// A sketch on a face is made after the feature that owns the face, and attached to it.
+#[test]
+fn a_sketch_on_a_face_is_made_after_its_base_and_attached_to_it() {
+    use cad_lower::api::{Body, Feature, Mm, Sketch, Support};
+    let mut seat = Sketch::circle("seat", Mm(2.0), Mm(20.0), Mm(10.0), Mm(2.0));
+    seat.support = Support::Face {
+        base: "block".into(),
+        face: "Face6".into(),
+    };
+    seat.after = 1;
+    seat.frame_z = Mm(12.0);
+    let b = Body {
+        name: "Part".into(),
+        sketches: vec![
+            Sketch::rectangle("outline", Mm(0.0), Mm(40.0), Mm(20.0)),
+            seat,
+        ],
+        features: vec![
+            Feature::Pad {
+                name: "block".into(),
+                sketch: 0,
+                length: Mm(10.0),
+            },
+            Feature::PocketThrough {
+                name: "bore".into(),
+                sketch: 1,
+            },
+        ],
+    };
+    let py = cad_freecad::api::body_to_python(&b, "out/a.FCStd", "out/a.step");
+    let at = |needle: &str| {
+        py.find(needle)
+            .unwrap_or_else(|| panic!("missing {needle}\n{py}"))
+    };
+    let (outline, pad, seat_at, pocket) = (
+        at("'Sketcher::SketchObject', 'outline'"),
+        at("'PartDesign::Pad', 'block'"),
+        at("'Sketcher::SketchObject', 'seat'"),
+        at("'PartDesign::Pocket', 'bore'"),
+    );
+    assert!(outline < pad && pad < seat_at && seat_at < pocket, "{py}");
+    assert!(
+        py.contains("s.AttachmentSupport = (doc.getObject('block'), ['Face6'])"),
+        "{py}"
+    );
+    assert!(
+        py.contains("s.AttachmentOffset = App.Placement(V(0,0,2.0), App.Rotation())"),
+        "{py}"
+    );
+    assert!(py.contains("f.Profile = sk[1]"), "{py}");
+}
