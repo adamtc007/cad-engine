@@ -41,6 +41,7 @@ impl Client {
             init["result"]["capabilities"]["tools"].is_object(),
             "{init}"
         );
+        assert_eq!(init["result"]["serverInfo"]["name"], "cad-mcp", "{init}");
         c.send(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }))
             .await;
         c
