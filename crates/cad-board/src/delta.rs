@@ -140,6 +140,9 @@ pub enum Step {
     /// Local operation (fillet, chamfer) on `edges` convex edges between
     /// planar faces, no two sharing a vertex.
     LocalOp { edges: u32 },
+    /// A profile inside the swept outline: it sweeps to a through hole in the
+    /// solid the outline makes. Needs no base; the outline's solid is its base.
+    InteriorThrough { shape: ProfileShape },
     /// Transform: `instances` copies in total of a feature whose delta was
     /// `source`, copies disjoint from each other.
     Transform { source: Delta, instances: u32 },
@@ -162,6 +165,9 @@ pub enum Gap {
     NeedsRehearsal(Reaction),
     /// A transform of no instances.
     NoInstances,
+    /// A cut by a sketch with more than one profile: an island may stand, and
+    /// the counts depend on which. Settled by rehearsal.
+    ManyProfiles,
     /// The base feature has not been built, so there are no facts to add to.
     BaseNotBuilt,
     /// The delta would take a count below zero.
@@ -213,6 +219,7 @@ impl Step {
             Step::Sweep { .. } => Reaction::SweepProfile,
             Step::Boolean { .. } => Reaction::BooleanWithBase,
             Step::LocalOp { .. } => Reaction::LocalOperation,
+            Step::InteriorThrough { .. } => Reaction::BooleanWithBase,
             Step::Transform { .. } => Reaction::Transform,
         }
     }
@@ -239,6 +246,7 @@ impl Step {
                 let k = i32::try_from(edges).map_err(|_| Gap::Underflow)?;
                 Ok(ISOLATED_EDGE_LOCAL_OP.times(k))
             }
+            Step::InteriorThrough { shape } => through_cut(shape),
             Step::Transform { source, instances } => {
                 let k = i32::try_from(instances).map_err(|_| Gap::Underflow)?;
                 match k {
@@ -489,5 +497,72 @@ mod tests {
             Delta::new(-1, 0, 0, 0, 0, 0).apply(NOTHING),
             Err(Gap::Underflow)
         );
+    }
+    /// A rectangle with two Ø circles inside it, swept: one solid, two through holes.
+    /// Derived: the box (8,12,6,6,1,0) plus two cuts of (2,3,1,3,0,1) each.
+    #[test]
+    fn a_pad_with_two_holes_composes() {
+        let steps = [
+            Step::Sweep {
+                shape: Polygon { sides: 4 },
+                op: Additive,
+            },
+            Step::Boolean {
+                shape: Polygon { sides: 4 },
+                op: Additive,
+            },
+            Step::InteriorThrough { shape: Circle },
+            Step::InteriorThrough { shape: Circle },
+        ];
+        let made = postcondition(NOTHING, &steps);
+        assert_eq!(made, Ok(facts(12, 18, 8, 12, 1, 2)));
+        let Ok(m) = made else { return };
+        assert_eq!(m.euler.check(), Ledger::Balanced);
+    }
+
+    /// A circle with a circle inside it is a tube: 4 vertices, 6 edges, 4 faces.
+    #[test]
+    fn a_tube_composes() {
+        let steps = [
+            Step::Sweep {
+                shape: Circle,
+                op: Additive,
+            },
+            Step::Boolean {
+                shape: Circle,
+                op: Additive,
+            },
+            Step::InteriorThrough { shape: Circle },
+        ];
+        let made = postcondition(NOTHING, &steps);
+        assert_eq!(made, Ok(facts(4, 6, 4, 6, 1, 1)));
+        let Ok(m) = made else { return };
+        assert_eq!(m.euler.check(), Ledger::Balanced);
+    }
+
+    /// Every outline with k circular holes balances: each hole adds (2,3,1,3,0,1).
+    #[test]
+    fn k_holes_balance_for_every_outline() {
+        for n in 3..=8 {
+            for k in 0..=4 {
+                let mut steps = vec![
+                    Step::Sweep {
+                        shape: Polygon { sides: n },
+                        op: Additive,
+                    },
+                    Step::Boolean {
+                        shape: Polygon { sides: n },
+                        op: Additive,
+                    },
+                ];
+                steps.extend((0..k).map(|_| Step::InteriorThrough { shape: Circle }));
+                let made = postcondition(NOTHING, &steps);
+                let Ok(m) = made else {
+                    panic!("{n} {k}: {made:?}")
+                };
+                assert_eq!(m.euler.check(), Ledger::Balanced, "{n} sides, {k} holes");
+                assert_eq!(m.euler.genus, k, "{n} sides, {k} holes");
+            }
+        }
     }
 }

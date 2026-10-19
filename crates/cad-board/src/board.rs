@@ -64,7 +64,8 @@ pub struct ElementId {
 enum Payload {
     Sketch {
         dof: SketchDof,
-        shape: Option<ProfileShape>,
+        /// The first is the outline; any others lie inside it and are holes.
+        profiles: Vec<ProfileShape>,
         solver_dof: Option<i64>,
     },
     Feature {
@@ -215,21 +216,23 @@ impl Board {
             name.into(),
             Payload::Sketch {
                 dof,
-                shape: None,
+                profiles: Vec::new(),
                 solver_dof: None,
             },
         )
     }
 
-    /// Declare the shape class of a sketch's profile, for Euler prediction.
-    pub fn set_shape(&mut self, id: NodeId, shape: ProfileShape) -> Result<(), BoardError> {
+    /// Add a profile to a sketch, for Euler prediction. The first profile is
+    /// the outline; each later one lies strictly inside it and is a hole in it
+    /// (that nesting is the caller's to have checked).
+    pub fn add_profile(&mut self, id: NodeId, shape: ProfileShape) -> Result<(), BoardError> {
         let node = self
             .history
             .get_mut(id.0)
             .ok_or(BoardError::UnknownNode(id))?;
         match &mut node.payload {
-            Payload::Sketch { shape: s, .. } => {
-                *s = Some(shape);
+            Payload::Sketch { profiles, .. } => {
+                profiles.push(shape);
                 Ok(())
             }
             Payload::Feature { .. } => Err(BoardError::NotASketch(id)),
@@ -322,15 +325,16 @@ impl Board {
         }
     }
 
-    /// The shape class of the profile feeding a feature, if declared.
-    fn profile_shape(&self, id: NodeId) -> Option<ProfileShape> {
+    /// The profiles of the sketch feeding a feature: the outline, then its holes.
+    fn profiles(&self, id: NodeId) -> Vec<ProfileShape> {
         self.edges
             .iter()
             .filter(|e| e.kind == EdgeKind::ProfileOf && e.to == id)
             .find_map(|e| match &self.history.get(e.from.0)?.payload {
-                Payload::Sketch { shape, .. } => *shape,
+                Payload::Sketch { profiles, .. } => Some(profiles.clone()),
                 Payload::Feature { .. } => None,
             })
+            .unwrap_or_default()
     }
 
     /// A feature's postcondition: `facts_before + delta`, or the gap that
@@ -349,8 +353,19 @@ impl Board {
             | FeatureKind::Pattern
             | FeatureKind::Mirror => return Err(Gap::NotModelled),
         };
-        let shape = self.profile_shape(id).ok_or(Gap::NoProfile)?;
-        let steps = [Step::Sweep { shape, op }, Step::Boolean { shape, op }];
+        let profiles = self.profiles(id);
+        let (outline, holes) = profiles.split_first().ok_or(Gap::NoProfile)?;
+        let shape = *outline;
+        let mut steps = vec![Step::Sweep { shape, op }, Step::Boolean { shape, op }];
+        match op {
+            // the holes of a swept outline are through holes in the solid it makes
+            Operation::Additive => {
+                steps.extend(holes.iter().map(|h| Step::InteriorThrough { shape: *h }));
+            }
+            // a cut with an island left standing is not a count the board derives
+            Operation::SubtractiveThrough if !holes.is_empty() => return Err(Gap::ManyProfiles),
+            Operation::SubtractiveThrough => {}
+        }
         postcondition(self.facts_before(id)?, &steps)
     }
 

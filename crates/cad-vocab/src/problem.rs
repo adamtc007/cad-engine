@@ -108,8 +108,10 @@ pub enum ProblemKind {
     UnclosedSketch(String),
     /// The sketch handle was not the one currently open.
     SketchClosed,
-    /// A closed sketch holds one profile for now.
-    SecondProfile,
+    /// A profile after the first must lie strictly inside the first (the outline).
+    ProfileOutside,
+    /// Two holes in one outline touch or overlap.
+    ProfilesOverlap,
     EmptySketch(String),
     NonPositive {
         word: String,
@@ -157,7 +159,8 @@ impl ProblemKind {
             ProblemKind::NoOpenSketch { .. } => "C0025",
             ProblemKind::UnclosedSketch(_) => "C0026",
             ProblemKind::SketchClosed => "C0027",
-            ProblemKind::SecondProfile => "C0028",
+            ProblemKind::ProfileOutside => "C0037",
+            ProblemKind::ProfilesOverlap => "C0038",
             ProblemKind::EmptySketch(_) => "C0029",
             ProblemKind::NonPositive { .. } => "C0030",
             ProblemKind::SketchStillOpen => "C0031",
@@ -199,7 +202,8 @@ impl ProblemKind {
             | ProblemKind::NoOpenSketch { .. }
             | ProblemKind::UnclosedSketch(_)
             | ProblemKind::SketchClosed
-            | ProblemKind::SecondProfile
+            | ProblemKind::ProfileOutside
+            | ProblemKind::ProfilesOverlap
             | ProblemKind::EmptySketch(_)
             | ProblemKind::NonPositive { .. }
             | ProblemKind::SketchStillOpen
@@ -290,8 +294,11 @@ impl ProblemKind {
             }
             ProblemKind::UnclosedSketch(n) => format!("sketch `{n}` is never closed"),
             ProblemKind::SketchClosed => "that sketch is not the one open".to_owned(),
-            ProblemKind::SecondProfile => {
-                "a sketch holds one profile here; this one already has one".to_owned()
+            ProblemKind::ProfileOutside => {
+                "a sketch is one outline and the holes in it; this profile is not strictly inside the first (separate solids need separate sketches)".to_owned()
+            }
+            ProblemKind::ProfilesOverlap => {
+                "two holes in one outline touch or overlap".to_owned()
             }
             ProblemKind::EmptySketch(n) => format!("sketch `{n}` has no profile"),
             ProblemKind::NonPositive { word } => {

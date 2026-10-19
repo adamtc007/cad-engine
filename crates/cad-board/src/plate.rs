@@ -48,8 +48,8 @@ pub fn plate_declared() -> Result<Board, BoardError> {
     let pad = b.add_feature("Pad", FeatureKind::Pad);
     let bore = b.add_sketch("Bore", circle);
     let hole = b.add_feature("Hole", FeatureKind::Pocket);
-    b.set_shape(outline, ProfileShape::Polygon { sides: 4 })?;
-    b.set_shape(bore, ProfileShape::Circle)?;
+    b.add_profile(outline, ProfileShape::Polygon { sides: 4 })?;
+    b.add_profile(bore, ProfileShape::Circle)?;
     b.link(EdgeKind::ProfileOf, outline, pad)?;
     b.link(EdgeKind::BaseOf, pad, hole)?;
     b.link(EdgeKind::ProfileOf, bore, hole)?;
@@ -558,7 +558,7 @@ mod tests {
         let gap = Gap::NeedsRehearsal(Reaction::BooleanWithBase);
         let mut b = plate()?;
         let cut = b.add_sketch("Cut", rectangle(true)?);
-        b.set_shape(cut, ProfileShape::Polygon { sides: 4 })?;
+        b.add_profile(cut, ProfileShape::Polygon { sides: 4 })?;
         b.record_solve(cut, 0)?;
         let second = b.add_feature("Second", FeatureKind::Pad);
         assert_eq!(
@@ -620,5 +620,72 @@ mod tests {
         for w in Word::ALL {
             assert!(!w.gloss().is_empty());
         }
+    }
+    /// A sketch of a rectangle with two circles pads to one solid with two
+    /// through holes: derived (12,18,8,12,1,2).
+    #[test]
+    fn a_multi_profile_sketch_pads_to_a_solid_with_two_holes() -> R {
+        let mut b = Board::new();
+        let s = b.add_sketch("Plate", rectangle(true)?);
+        b.add_profile(s, ProfileShape::Polygon { sides: 4 })?;
+        b.add_profile(s, ProfileShape::Circle)?;
+        b.add_profile(s, ProfileShape::Circle)?;
+        b.record_solve(s, 0)?;
+        let pad = b.add_feature("Slab", FeatureKind::Pad);
+        b.link(EdgeKind::ProfileOf, s, pad)?;
+        let want = Euler {
+            vertices: 12,
+            edges: 18,
+            faces: 8,
+            loops: 12,
+            shells: 1,
+            genus: 2,
+        };
+        assert_eq!(want.check(), Ledger::Balanced);
+        assert_eq!(b.postcondition(pad), Ok(facts(want)));
+        assert_eq!(
+            b.record_build(pad, FeatureState::Built(facts(want))),
+            Ok(Checked::Predicted)
+        );
+        Ok(())
+    }
+
+    /// Red: the same counts for a sketch with one hole fewer are refused.
+    #[test]
+    fn the_wrong_number_of_holes_is_a_mismatch() -> R {
+        let mut b = Board::new();
+        let s = b.add_sketch("Plate", rectangle(true)?);
+        b.add_profile(s, ProfileShape::Polygon { sides: 4 })?;
+        b.add_profile(s, ProfileShape::Circle)?;
+        let pad = b.add_feature("Slab", FeatureKind::Pad);
+        b.link(EdgeKind::ProfileOf, s, pad)?;
+        let two_holes = Euler {
+            vertices: 12,
+            edges: 18,
+            faces: 8,
+            loops: 12,
+            shells: 1,
+            genus: 2,
+        };
+        assert!(matches!(
+            b.record_build(pad, FeatureState::Built(facts(two_holes))),
+            Err(BoardError::EulerMismatch { .. })
+        ));
+        Ok(())
+    }
+
+    /// A pocket by a sketch with holes may leave an island; the board does not guess.
+    #[test]
+    fn a_pocket_by_a_multi_profile_sketch_is_a_gap() -> R {
+        use crate::delta::Gap;
+        let mut b = plate()?;
+        let s = b.add_sketch("Ring", rectangle(true)?);
+        b.add_profile(s, ProfileShape::Polygon { sides: 4 })?;
+        b.add_profile(s, ProfileShape::Circle)?;
+        b.record_solve(s, 0)?;
+        let f = b.add_feature("Cutter", FeatureKind::Pocket);
+        b.link(EdgeKind::ProfileOf, s, f)?;
+        assert_eq!(b.postcondition(f), Err(Gap::ManyProfiles));
+        Ok(())
     }
 }

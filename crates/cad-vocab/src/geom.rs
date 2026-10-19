@@ -1,0 +1,168 @@
+//! Profile geometry: just enough to say that a hole lies inside the outline and
+//! apart from the other holes. The board counts topology; whether one profile
+//! is a hole in another is a question about these numbers, so it is asked here,
+//! before the board is told (Law 5).
+
+use cad_board::api::ProfileShape;
+
+/// Strictness of "inside" and "apart", in mm: touching is neither.
+const EPS: f64 = 1e-9;
+
+/// A profile as written: its place and size, from the tokens.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Profile {
+    pub kind: ProfileKind,
+    /// The corner of a rectangle, the centre of a circle.
+    pub at: (f64, f64),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ProfileKind {
+    /// Width and height.
+    Rect { w: f64, h: f64 },
+    /// Diameter.
+    Circle { d: f64 },
+}
+
+impl Profile {
+    pub fn rect(at: (f64, f64), w: f64, h: f64) -> Profile {
+        Profile {
+            kind: ProfileKind::Rect { w, h },
+            at,
+        }
+    }
+
+    pub fn circle(at: (f64, f64), d: f64) -> Profile {
+        Profile {
+            kind: ProfileKind::Circle { d },
+            at,
+        }
+    }
+
+    pub fn shape(self) -> ProfileShape {
+        match self.kind {
+            ProfileKind::Rect { .. } => ProfileShape::Polygon { sides: 4 },
+            ProfileKind::Circle { .. } => ProfileShape::Circle,
+        }
+    }
+
+    /// Whether `self` lies strictly inside `outer`.
+    pub fn inside(self, outer: Profile) -> bool {
+        let (x, y) = self.at;
+        let (ox, oy) = outer.at;
+        match (self.kind, outer.kind) {
+            (ProfileKind::Rect { w, h }, ProfileKind::Rect { w: ow, h: oh }) => {
+                x > ox + EPS && x + w < ox + ow - EPS && y > oy + EPS && y + h < oy + oh - EPS
+            }
+            (ProfileKind::Circle { d }, ProfileKind::Rect { w: ow, h: oh }) => {
+                let r = d / 2.0;
+                x - r > ox + EPS
+                    && x + r < ox + ow - EPS
+                    && y - r > oy + EPS
+                    && y + r < oy + oh - EPS
+            }
+            (ProfileKind::Circle { d }, ProfileKind::Circle { d: od }) => {
+                dist((x, y), (ox, oy)) + d / 2.0 < od / 2.0 - EPS
+            }
+            (ProfileKind::Rect { w, h }, ProfileKind::Circle { d: od }) => {
+                let far = [(x, y), (x + w, y), (x, y + h), (x + w, y + h)]
+                    .iter()
+                    .map(|c| dist(*c, (ox, oy)))
+                    .fold(0.0, f64::max);
+                far < od / 2.0 - EPS
+            }
+        }
+    }
+
+    /// Whether `self` and `other` are strictly apart.
+    pub fn apart(self, other: Profile) -> bool {
+        let (x, y) = self.at;
+        let (ox, oy) = other.at;
+        match (self.kind, other.kind) {
+            (ProfileKind::Rect { w, h }, ProfileKind::Rect { w: ow, h: oh }) => {
+                x + w < ox - EPS || ox + ow < x - EPS || y + h < oy - EPS || oy + oh < y - EPS
+            }
+            (ProfileKind::Circle { d }, ProfileKind::Circle { d: od }) => {
+                dist((x, y), (ox, oy)) > d / 2.0 + od / 2.0 + EPS
+            }
+            (ProfileKind::Circle { d }, ProfileKind::Rect { w, h }) => {
+                circle_apart_from_rect((x, y), d / 2.0, (ox, oy), w, h)
+            }
+            (ProfileKind::Rect { w, h }, ProfileKind::Circle { d }) => {
+                circle_apart_from_rect((ox, oy), d / 2.0, (x, y), w, h)
+            }
+        }
+    }
+}
+
+fn dist(a: (f64, f64), b: (f64, f64)) -> f64 {
+    (a.0 - b.0).hypot(a.1 - b.1)
+}
+
+fn circle_apart_from_rect(c: (f64, f64), r: f64, corner: (f64, f64), w: f64, h: f64) -> bool {
+    let nearest = (
+        c.0.clamp(corner.0, corner.0 + w),
+        c.1.clamp(corner.1, corner.1 + h),
+    );
+    dist(c, nearest) > r + EPS
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn plate() -> Profile {
+        Profile::rect((0.0, 0.0), 40.0, 20.0)
+    }
+
+    #[test]
+    fn a_circle_inside_a_rectangle() {
+        assert!(Profile::circle((12.0, 10.0), 10.0).inside(plate()));
+        // touching the edge is not inside
+        assert!(!Profile::circle((5.0, 10.0), 10.0).inside(plate()));
+        assert!(!Profile::circle((2.0, 10.0), 10.0).inside(plate()));
+        assert!(!Profile::circle((38.0, 10.0), 10.0).inside(plate()));
+    }
+
+    #[test]
+    fn a_rectangle_inside_a_rectangle_or_a_circle() {
+        assert!(Profile::rect((5.0, 5.0), 10.0, 5.0).inside(plate()));
+        assert!(!Profile::rect((0.0, 5.0), 10.0, 5.0).inside(plate()));
+        assert!(!Profile::rect((35.0, 5.0), 10.0, 5.0).inside(plate()));
+        let disc = Profile::circle((20.0, 10.0), 40.0);
+        assert!(Profile::rect((15.0, 8.0), 10.0, 4.0).inside(disc));
+        assert!(!Profile::rect((0.0, 0.0), 10.0, 10.0).inside(disc));
+    }
+
+    #[test]
+    fn a_circle_inside_a_circle() {
+        let outer = Profile::circle((0.0, 0.0), 20.0);
+        assert!(Profile::circle((0.0, 0.0), 10.0).inside(outer));
+        assert!(Profile::circle((3.0, 0.0), 10.0).inside(outer));
+        assert!(!Profile::circle((5.0, 0.0), 10.0).inside(outer));
+    }
+
+    #[test]
+    fn holes_apart_and_not() {
+        let a = Profile::circle((12.0, 10.0), 10.0);
+        assert!(a.apart(Profile::circle((28.0, 10.0), 10.0)));
+        assert!(!a.apart(Profile::circle((20.0, 10.0), 10.0)));
+        // tangent circles touch: not apart
+        assert!(!a.apart(Profile::circle((22.0, 10.0), 10.0)));
+        assert!(Profile::rect((0.0, 0.0), 5.0, 5.0).apart(Profile::rect((10.0, 0.0), 5.0, 5.0)));
+        assert!(!Profile::rect((0.0, 0.0), 5.0, 5.0).apart(Profile::rect((5.0, 0.0), 5.0, 5.0)));
+        assert!(Profile::circle((20.0, 0.0), 4.0).apart(Profile::rect((0.0, -2.0), 10.0, 4.0)));
+        assert!(!Profile::circle((11.0, 0.0), 4.0).apart(Profile::rect((0.0, -2.0), 10.0, 4.0)));
+        // and symmetric
+        assert!(Profile::rect((0.0, -2.0), 10.0, 4.0).apart(Profile::circle((20.0, 0.0), 4.0)));
+    }
+
+    #[test]
+    fn shapes() {
+        assert_eq!(plate().shape(), ProfileShape::Polygon { sides: 4 });
+        assert_eq!(
+            Profile::circle((0.0, 0.0), 1.0).shape(),
+            ProfileShape::Circle
+        );
+    }
+}

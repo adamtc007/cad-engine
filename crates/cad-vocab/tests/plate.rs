@@ -110,7 +110,7 @@ fn by_hand() -> Result<Board, cad_board::api::BoardError> {
         .constraint(DistanceY, 1);
     let mut b = Board::new();
     let outline = b.add_sketch("Outline", rectangle);
-    b.set_shape(outline, ProfileShape::Polygon { sides: 4 })?;
+    b.add_profile(outline, ProfileShape::Polygon { sides: 4 })?;
     b.record_solve(outline, 0)?;
     let pad = b.add_feature("Pad", FeatureKind::Pad);
     b.link(EdgeKind::ProfileOf, outline, pad)?;
@@ -122,7 +122,7 @@ fn by_hand() -> Result<Board, cad_board::api::BoardError> {
         }),
     )?;
     let bore = b.add_sketch("Bore", circle);
-    b.set_shape(bore, ProfileShape::Circle)?;
+    b.add_profile(bore, ProfileShape::Circle)?;
     b.record_solve(bore, 0)?;
     let hole = b.add_feature("Hole", FeatureKind::Pocket);
     b.link(EdgeKind::BaseOf, pad, hole)?;

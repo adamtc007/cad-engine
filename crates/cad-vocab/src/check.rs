@@ -23,6 +23,7 @@ use cad_board::api::{
 };
 use dsl_diagnostics::{DiagnosticBag, DiagnosticSeverity};
 
+use crate::geom::Profile;
 use crate::lexicon::{Entry, Lexicon, Op};
 use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
 use crate::reader::{self, StackComment, Token, TokenKind};
@@ -159,7 +160,9 @@ struct Open {
     name: String,
     loc: Loc,
     dof: SketchDof,
-    shape: Option<ProfileShape>,
+    /// The profiles in the order written: the outline, then its holes. The
+    /// geometry is `None` where the numbers were not known.
+    profiles: Vec<(ProfileShape, Option<Profile>)>,
     /// A problem was reported inside it; its close and its name stay quiet.
     broken: bool,
 }
@@ -571,17 +574,26 @@ impl<'a> Machine<'a> {
         let label = label_of(named);
         let name_text = name.as_ref().map(|(n, _)| n.clone());
         let mut ok = true;
+        // an operand already poisoned by a reported error explains the refusal
+        let poisoned = self
+            .stack
+            .iter()
+            .rev()
+            .take(e.signature.inputs.len())
+            .any(|s| s.value.is_poison());
         if self.mode == Mode::Check
             && let Some(w) = e.binds
             && let Verdict::Illegal(why) = self.board.verdict(w, end(&self.board))
         {
-            self.problem(
-                ProblemKind::Illegal {
-                    word: e.name.clone(),
-                    why,
-                },
-                loc,
-            );
+            if !poisoned {
+                self.problem(
+                    ProblemKind::Illegal {
+                        word: e.name.clone(),
+                        why,
+                    },
+                    loc,
+                );
+            }
             ok = false;
         }
         let args = self.pop_args(&e.name, &e.signature.inputs, loc);
@@ -757,7 +769,7 @@ impl<'a> Machine<'a> {
                     name: path,
                     loc: name_loc,
                     dof: SketchDof::default(),
-                    shape: None,
+                    profiles: Vec::new(),
                     broken: false,
                 });
                 Some(vec![Value::OpenSketch])
@@ -785,13 +797,13 @@ impl<'a> Machine<'a> {
                     }
                     return Some(Vec::new());
                 }
-                let Some(shape) = open.shape else {
+                if open.profiles.is_empty() {
                     self.problem(ProblemKind::EmptySketch(open.name), loc);
                     return None;
-                };
+                }
                 let value = match self.mode {
                     Mode::Infer => Value::Unknown,
-                    Mode::Check => Value::Sketch(self.put_sketch(&open, shape, loc)?),
+                    Mode::Check => Value::Sketch(self.put_sketch(&open, loc)?),
                 };
                 self.names.insert(
                     open.name,
@@ -805,21 +817,27 @@ impl<'a> Machine<'a> {
             Op::Rect => {
                 self.positive(&e.name, &args[1], loc);
                 self.positive(&e.name, &args[2], loc);
-                let at_origin = args[0]
-                    .value
-                    .point()
-                    .is_none_or(|(x, y)| x == 0.0 && y == 0.0);
-                self.profile(e, loc, ProfileShape::Polygon { sides: 4 }, |d| {
+                let at = args[0].value.point();
+                let geom = match (at, args[1].value.num(), args[2].value.num()) {
+                    (Some(at), Some(w), Some(h)) => Some(Profile::rect(at, w, h)),
+                    _ => None,
+                };
+                let at_origin = at.is_none_or(|(x, y)| x == 0.0 && y == 0.0);
+                self.profile(e, loc, ProfileShape::Polygon { sides: 4 }, geom, |d| {
                     rect_dof(d, at_origin)
                 })
             }
             Op::Circle => {
                 self.positive(&e.name, &args[1], loc);
-                let at_origin = args[0]
-                    .value
-                    .point()
-                    .is_none_or(|(x, y)| x == 0.0 && y == 0.0);
-                self.profile(e, loc, ProfileShape::Circle, |d| circle_dof(d, at_origin))
+                let at = args[0].value.point();
+                let geom = match (at, args[1].value.num()) {
+                    (Some(at), Some(d)) => Some(Profile::circle(at, d)),
+                    _ => None,
+                };
+                let at_origin = at.is_none_or(|(x, y)| x == 0.0 && y == 0.0);
+                self.profile(e, loc, ProfileShape::Circle, geom, |d| {
+                    circle_dof(d, at_origin)
+                })
             }
             Op::Pad => {
                 self.positive(&e.name, &args[1], loc);
@@ -850,18 +868,21 @@ impl<'a> Machine<'a> {
                 name,
                 loc,
                 dof: SketchDof::default(),
-                shape: None,
+                profiles: Vec::new(),
                 broken: true,
             });
         }
     }
 
-    /// Add a profile to the open sketch: its geometry and constraints.
+    /// Add a profile to the open sketch: its geometry and constraints. The
+    /// first is the outline; each later one is a hole, strictly inside it and
+    /// apart from the other holes (islands are an explicit gap, Law 8).
     fn profile(
         &mut self,
         e: &Entry,
         loc: Loc,
         shape: ProfileShape,
+        geom: Option<Profile>,
         dof: impl FnOnce(SketchDof) -> Result<SketchDof, Unsupported>,
     ) -> Option<Vec<Value>> {
         let Some(open) = self.open.as_ref() else {
@@ -873,15 +894,22 @@ impl<'a> Machine<'a> {
             );
             return None;
         };
-        if open.shape.is_some() {
-            self.problem(ProblemKind::SecondProfile, loc);
-            return None;
+        if let (Some(g), Some((_, Some(outline)))) = (geom, open.profiles.first()) {
+            if !g.inside(*outline) {
+                self.problem(ProblemKind::ProfileOutside, loc);
+                return None;
+            }
+            let holes = open.profiles.iter().skip(1).filter_map(|(_, h)| *h);
+            if holes.into_iter().any(|h| !g.apart(h)) {
+                self.problem(ProblemKind::ProfilesOverlap, loc);
+                return None;
+            }
         }
         match dof(open.dof) {
             Ok(d) => {
                 if let Some(open) = self.open.as_mut() {
                     open.dof = d;
-                    open.shape = Some(shape);
+                    open.profiles.push((shape, geom));
                 }
                 Some(Vec::new())
             }
@@ -893,17 +921,18 @@ impl<'a> Machine<'a> {
     }
 
     /// A closed sketch goes on the board, predicted solved by its DoF ledger.
-    fn put_sketch(&mut self, open: &Open, shape: ProfileShape, loc: Loc) -> Option<NodeId> {
+    fn put_sketch(&mut self, open: &Open, loc: Loc) -> Option<NodeId> {
         let label = capitalise(&open.name);
         if self.board.find(&label).is_some() {
             self.problem(ProblemKind::NameTaken(label), loc);
             return None;
         }
         let id = self.board.add_sketch(label, open.dof);
-        let done = self
-            .board
-            .set_shape(id, shape)
-            .and_then(|()| self.board.record_solve(id, open.dof.remaining()));
+        let mut done = Ok(());
+        for (shape, _) in &open.profiles {
+            done = done.and_then(|()| self.board.add_profile(id, *shape));
+        }
+        let done = done.and_then(|()| self.board.record_solve(id, open.dof.remaining()));
         match done {
             Ok(()) => Some(id),
             Err(e) => {
@@ -1818,17 +1847,129 @@ mod tests {
     }
 
     #[test]
-    fn a_sketch_holds_one_profile_and_not_none() {
-        assert_eq!(
-            kinds(&run(
-                "xy sketch s :at 0 mm origin 40 mm 20 mm rect 1 mm 1 mm at Ø1 mm circle end-sketch\n"
-            )),
-            vec![ProblemKind::SecondProfile]
-        );
+    fn an_empty_sketch_is_reported() {
         assert_eq!(
             kinds(&run("xy sketch s :at 0 mm end-sketch\n")),
             vec![ProblemKind::EmptySketch("s".into())]
         );
+    }
+
+    // ---- multi-profile sketches (ruling 7) ---------------------------------------------------
+
+    const TWO_HOLES: &str = "xy sketch slab :at 0 mm\n  origin 40 mm 20 mm rect\n  12 mm 10 mm at Ø6 mm circle\n  28 mm 10 mm at Ø6 mm circle\nend-sketch\n";
+
+    fn facts_of(r: &Report, name: &str) -> Option<Facts> {
+        let id = r.board.find(name)?;
+        let at = r.board.cursor_after(name)?;
+        match r.board.feature_state(id, at)? {
+            FeatureState::Built(f) => Some(*f),
+            FeatureState::Declared
+            | FeatureState::Unpredicted(_)
+            | FeatureState::Failed(_)
+            | FeatureState::Suppressed => None,
+        }
+    }
+
+    fn counts(v: u32, e: u32, f: u32, l: u32, s: u32, g: u32) -> Option<Facts> {
+        Some(Facts {
+            solids: s,
+            euler: cad_board::api::Euler {
+                vertices: v,
+                edges: e,
+                faces: f,
+                loops: l,
+                shells: s,
+                genus: g,
+            },
+        })
+    }
+
+    /// A rectangle and two circles in one sketch pad to one solid with two
+    /// through holes: the box (8,12,6,6,1,0) plus two cuts of (2,3,1,3,0,1).
+    #[test]
+    fn a_rectangle_and_two_circles_pad_to_one_solid_with_two_holes() {
+        let r = run(&format!("{TWO_HOLES}slab 10 mm pad :as body\n"));
+        assert!(r.is_clean(), "{:?}", r.problems);
+        assert_eq!(r.stack, vec![Ty::Solid]);
+        assert_eq!(facts_of(&r, "Body"), counts(12, 18, 8, 12, 1, 2));
+    }
+
+    #[test]
+    fn a_circle_with_a_circle_inside_is_a_tube() {
+        let r = run(
+            "xy sketch ring :at 0 mm\n  origin Ø20 mm circle\n  3 mm 3 mm at Ø4 mm circle\nend-sketch\nring 5 mm pad :as tube\n",
+        );
+        // the inner circle is not centred on the outer, so it needs a point of its own
+        assert!(r.is_clean(), "{:?}", r.problems);
+        assert_eq!(facts_of(&r, "Tube"), counts(4, 6, 4, 6, 1, 1));
+    }
+
+    #[test]
+    fn a_rectangle_hole_in_a_rectangle_is_a_frame() {
+        let r = run(
+            "xy sketch frame :at 0 mm\n  origin 40 mm 20 mm rect\n  5 mm 5 mm at 10 mm 5 mm rect\nend-sketch\nframe 4 mm pad :as f\n",
+        );
+        assert!(r.is_clean(), "{:?}", r.problems);
+        // outer box plus one 4-sided through hole: (2n,3n,n,n+2,0,1) with n = 4
+        assert_eq!(facts_of(&r, "F"), counts(16, 24, 10, 12, 1, 1));
+    }
+
+    /// Red: a hole must lie strictly inside the outline; touching or outside is refused.
+    #[test]
+    fn a_hole_outside_or_touching_the_outline_is_refused() {
+        let outside = run(
+            "xy sketch s :at 0 mm origin 40 mm 20 mm rect 60 mm 10 mm at Ø6 mm circle end-sketch\n",
+        );
+        assert_eq!(kinds(&outside), vec![ProblemKind::ProfileOutside]);
+        let touching = run(
+            "xy sketch s :at 0 mm origin 40 mm 20 mm rect 3 mm 10 mm at Ø6 mm circle end-sketch\n",
+        );
+        assert_eq!(kinds(&touching), vec![ProblemKind::ProfileOutside]);
+    }
+
+    #[test]
+    fn two_holes_that_touch_or_overlap_are_refused() {
+        let overlap = run(
+            "xy sketch s :at 0 mm origin 40 mm 20 mm rect 12 mm 10 mm at Ø6 mm circle 15 mm 10 mm at Ø6 mm circle end-sketch\n",
+        );
+        assert_eq!(kinds(&overlap), vec![ProblemKind::ProfilesOverlap]);
+        let tangent = run(
+            "xy sketch s :at 0 mm origin 40 mm 20 mm rect 12 mm 10 mm at Ø6 mm circle 18 mm 10 mm at Ø6 mm circle end-sketch\n",
+        );
+        assert_eq!(kinds(&tangent), vec![ProblemKind::ProfilesOverlap]);
+    }
+
+    /// A refused profile leaves the sketch quiet, not empty or unclosed.
+    #[test]
+    fn a_refused_profile_does_not_cascade() {
+        let r = run(
+            "xy sketch s :at 0 mm origin 40 mm 20 mm rect 60 mm 10 mm at Ø6 mm circle end-sketch\ns 10 mm pad\n",
+        );
+        assert_eq!(kinds(&r), vec![ProblemKind::ProfileOutside]);
+    }
+
+    /// A sketch with an island cannot be a pad's outline here: the second
+    /// outline is not inside the first. Separate solids need separate sketches.
+    #[test]
+    fn two_outlines_in_one_sketch_are_an_explicit_gap() {
+        let r = run(
+            "xy sketch s :at 0 mm origin 10 mm 10 mm rect 20 mm 0 mm at 10 mm 10 mm rect end-sketch\n",
+        );
+        assert_eq!(kinds(&r), vec![ProblemKind::ProfileOutside]);
+    }
+
+    /// A pocket by a sketch with holes may leave an island standing: not a
+    /// count the board derives, so the pocket is reported unpredicted.
+    #[test]
+    fn a_pocket_by_a_multi_profile_sketch_is_unpredicted() {
+        let r = run(&format!(
+            "{OUTLINE}outline 10 mm pad\nxy sketch ring :at 10 mm\n  5 mm 5 mm at 30 mm 10 mm rect\n  15 mm 10 mm at Ø4 mm circle\nend-sketch\nring through pocket\n"
+        ));
+        assert_eq!(r.unpredicted, 1);
+        assert!(matches!(
+            kinds(&r).as_slice(),
+            [ProblemKind::Unpredicted { word, gap: Gap::ManyProfiles }] if word == "pocket"
+        ));
     }
 
     #[test]
