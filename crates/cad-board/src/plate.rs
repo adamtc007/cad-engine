@@ -4,6 +4,7 @@
 //! Realised facts are the ones the T0 rehearsal reported on 2026-10-19.
 
 use crate::board::{Board, BoardError, Facts, FeatureState};
+use crate::delta::ProfileShape;
 use crate::kinds::{ConstraintKind::*, EdgeKind, FeatureKind, SketchGeometryKind};
 use crate::ledger::{Euler, SketchDof};
 
@@ -47,6 +48,8 @@ pub fn plate_declared() -> Result<Board, BoardError> {
     let pad = b.add_feature("Pad", FeatureKind::Pad);
     let bore = b.add_sketch("Bore", circle);
     let hole = b.add_feature("Hole", FeatureKind::Pocket);
+    b.set_shape(outline, ProfileShape::Polygon { sides: 4 })?;
+    b.set_shape(bore, ProfileShape::Circle)?;
     b.link(EdgeKind::ProfileOf, outline, pad)?;
     b.link(EdgeKind::BaseOf, pad, hole)?;
     b.link(EdgeKind::ProfileOf, bore, hole)?;
@@ -70,10 +73,38 @@ pub fn plate() -> Result<Board, BoardError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::board::{Cursor, NodeId, SketchState, Verdict, Why, Word};
+    use crate::board::{Checked, Cursor, NodeId, SketchState, Verdict, Why, Word};
+    use crate::delta::Gap;
     use crate::ledger::Ledger;
 
     type R = Result<(), BoardError>;
+
+    fn facts(euler: Euler) -> Facts {
+        Facts {
+            solids: euler.shells,
+            euler,
+        }
+    }
+
+    /// The Outline's DoF; without the last length when `full` is false.
+    fn rectangle(full: bool) -> Result<SketchDof, BoardError> {
+        let d = SketchDof::default()
+            .geometry(SketchGeometryKind::Line, 4)?
+            .constraint(Coincident, 4)
+            .constraint(Horizontal, 2)
+            .constraint(Vertical, 2)
+            .constraint(Lock, 1)
+            .constraint(DistanceX, 1);
+        Ok(if full { d.constraint(DistanceY, 1) } else { d })
+    }
+
+    fn circle() -> Result<SketchDof, BoardError> {
+        Ok(SketchDof::default()
+            .geometry(SketchGeometryKind::Circle, 1)?
+            .constraint(Radius, 1)
+            .constraint(DistanceX, 1)
+            .constraint(DistanceY, 1))
+    }
 
     fn at(b: &Board, name: &str) -> Cursor {
         b.cursor_after(name).expect(name)
@@ -163,10 +194,19 @@ mod tests {
     }
 
     /// Red: a pad yielding two solids is not the single solid a pocket needs.
+    /// The profile has no declared shape, so the build is unpredicted and the
+    /// board says so rather than refusing the kernel's word.
     #[test]
     fn pocket_is_illegal_on_two_solids() -> R {
-        let mut b = plate()?;
-        let pad = id(&b, "Pad");
+        let mut b = Board::new();
+        let o = b.add_sketch("Outline", rectangle(true)?);
+        let pad = b.add_feature("Pad", FeatureKind::Pad);
+        let r = b.add_sketch("Bore", circle()?);
+        let hole = b.add_feature("Hole", FeatureKind::Pocket);
+        b.link(EdgeKind::ProfileOf, o, pad)?;
+        b.link(EdgeKind::ProfileOf, r, hole)?;
+        b.record_solve(o, 0)?;
+        b.record_solve(r, 0)?;
         let two = Euler {
             vertices: 16,
             edges: 24,
@@ -175,13 +215,16 @@ mod tests {
             shells: 2,
             genus: 0,
         };
-        b.record_build(
-            pad,
-            FeatureState::Built(Facts {
-                solids: 2,
-                euler: two,
-            }),
-        )?;
+        assert_eq!(
+            b.record_build(
+                pad,
+                FeatureState::Built(Facts {
+                    solids: 2,
+                    euler: two,
+                })
+            ),
+            Ok(Checked::Unpredicted(Gap::NoProfile))
+        );
         assert_eq!(
             b.verdict(Word::Pocket, at(&b, "Bore")),
             Verdict::Illegal(Why::NoSolid)
@@ -307,11 +350,13 @@ mod tests {
         Ok(())
     }
 
-    /// Red: a solver reporting one DoF leaves the Outline Solved, not fully constrained.
+    /// Ruling 3 (2026-10-19): pad takes a fully constrained sketch only. An
+    /// outline missing one length, which the solver reports with one DoF,
+    /// is Solved with dof 1 and does not admit Pad.
     #[test]
-    fn under_constrained_outline_does_not_admit_pad() -> R {
-        let mut b = plate_declared()?;
-        let o = id(&b, "Outline");
+    fn pad_refuses_solved_with_dof() -> R {
+        let mut b = Board::new();
+        let o = b.add_sketch("Outline", rectangle(false)?);
         b.record_solve(o, 1)?;
         assert_eq!(
             b.sketch_state(o, at(&b, "Outline")),
@@ -320,6 +365,185 @@ mod tests {
         assert_eq!(
             b.verdict(Word::Pad, at(&b, "Outline")),
             Verdict::Illegal(Why::NoFreeProfile)
+        );
+        Ok(())
+    }
+
+    /// Ruling 4: solver greater than ledger is accepted and recorded as
+    /// RedundantOrDegenerate; it does not admit Pad either.
+    #[test]
+    fn solver_above_ledger_is_redundant_or_degenerate() -> R {
+        let mut b = plate_declared()?;
+        let o = id(&b, "Outline");
+        b.record_solve(o, 1)?;
+        assert_eq!(
+            b.sketch_state(o, at(&b, "Outline")),
+            Some(SketchState::RedundantOrDegenerate {
+                ledger: 0,
+                solver: 1
+            })
+        );
+        assert_eq!(
+            b.verdict(Word::Pad, at(&b, "Outline")),
+            Verdict::Illegal(Why::NoFreeProfile)
+        );
+        Ok(())
+    }
+
+    /// Ruling 4: solver less than ledger is refused with a typed reason, and
+    /// nothing is recorded.
+    #[test]
+    fn solver_below_ledger_is_refused() -> R {
+        let mut b = Board::new();
+        let o = b.add_sketch("Outline", rectangle(false)?);
+        assert_eq!(
+            b.record_solve(o, 0),
+            Err(BoardError::SolverBelowLedger {
+                node: o,
+                ledger: 1,
+                solver: 0
+            })
+        );
+        assert_eq!(
+            b.sketch_state(o, at(&b, "Outline")),
+            Some(SketchState::Declared)
+        );
+        Ok(())
+    }
+
+    /// Solver equal to ledger is taken as it stands.
+    #[test]
+    fn solver_equal_to_ledger_is_taken() -> R {
+        let b = plate()?;
+        assert_eq!(
+            b.sketch_state(id(&b, "Bore"), at(&b, "Bore")),
+            Some(SketchState::FullyConstrained)
+        );
+        Ok(())
+    }
+
+    /// The plate's recorded builds are each predicted, not merely balanced.
+    #[test]
+    fn plate_builds_match_their_predictions() -> R {
+        let mut b = plate_declared()?;
+        for name in ["Outline", "Bore"] {
+            b.record_solve(id(&b, name), 0)?;
+        }
+        let (pad, hole) = (id(&b, "Pad"), id(&b, "Hole"));
+        assert_eq!(b.postcondition(pad), Ok(facts(PAD_EULER)));
+        assert_eq!(
+            b.record_build(pad, FeatureState::Built(facts(PAD_EULER))),
+            Ok(Checked::Predicted)
+        );
+        assert_eq!(b.postcondition(hole), Ok(facts(HOLE_EULER)));
+        assert_eq!(
+            b.record_build(hole, FeatureState::Built(facts(HOLE_EULER))),
+            Ok(Checked::Predicted)
+        );
+        Ok(())
+    }
+
+    /// Red: counts that balance but are not what the word predicts are
+    /// refused with both sides named. A hexagonal prism is a valid solid, but
+    /// not what a 4-gon Pad makes.
+    #[test]
+    fn balanced_but_wrong_facts_are_refused() -> R {
+        let mut b = plate_declared()?;
+        let pad = id(&b, "Pad");
+        let hex = Euler {
+            vertices: 12,
+            edges: 18,
+            faces: 8,
+            loops: 8,
+            shells: 1,
+            genus: 0,
+        };
+        assert_eq!(hex.check(), Ledger::Balanced);
+        assert_eq!(
+            b.record_build(pad, FeatureState::Built(facts(hex))),
+            Err(BoardError::EulerMismatch {
+                node: pad,
+                predicted: facts(PAD_EULER),
+                reported: facts(hex)
+            })
+        );
+        assert_eq!(
+            b.feature_state(pad, at(&b, "Pad")),
+            Some(&FeatureState::Declared)
+        );
+        Ok(())
+    }
+
+    /// Red: the Hole's counts on the Pad, or the Pad's counts on the Hole, are refused.
+    #[test]
+    fn hole_counts_on_the_pad_are_refused() -> R {
+        let mut b = plate_declared()?;
+        let (pad, hole) = (id(&b, "Pad"), id(&b, "Hole"));
+        assert_eq!(
+            b.record_build(pad, FeatureState::Built(facts(HOLE_EULER))),
+            Err(BoardError::EulerMismatch {
+                node: pad,
+                predicted: facts(PAD_EULER),
+                reported: facts(HOLE_EULER)
+            })
+        );
+        b.record_build(pad, FeatureState::Built(facts(PAD_EULER)))?;
+        assert_eq!(
+            b.record_build(hole, FeatureState::Built(facts(PAD_EULER))),
+            Err(BoardError::EulerMismatch {
+                node: hole,
+                predicted: facts(HOLE_EULER),
+                reported: facts(PAD_EULER)
+            })
+        );
+        Ok(())
+    }
+
+    /// Red: a pad reported as two solids from a 4-gon is a mismatch, not a pass.
+    #[test]
+    fn two_solids_from_one_profile_are_refused() -> R {
+        let mut b = plate_declared()?;
+        let pad = id(&b, "Pad");
+        let two = Facts {
+            solids: 2,
+            euler: Euler {
+                vertices: 16,
+                edges: 24,
+                faces: 12,
+                loops: 12,
+                shells: 2,
+                genus: 0,
+            },
+        };
+        assert_eq!(two.euler.check(), Ledger::Balanced);
+        assert!(matches!(
+            b.record_build(pad, FeatureState::Built(two)),
+            Err(BoardError::EulerMismatch { .. })
+        ));
+        Ok(())
+    }
+
+    /// Red: the Hole cannot be built before the Pad has been.
+    #[test]
+    fn hole_before_the_pad_is_refused() -> R {
+        let mut b = plate_declared()?;
+        let hole = id(&b, "Hole");
+        assert_eq!(
+            b.record_build(hole, FeatureState::Built(facts(HOLE_EULER))),
+            Err(BoardError::BaseNotBuilt(hole))
+        );
+        Ok(())
+    }
+
+    /// A feature the board has no delta for is balanced-checked and reported
+    /// as unpredicted, never silently predicted.
+    #[test]
+    fn unmodelled_feature_is_reported_unpredicted() -> R {
+        let mut b = plate()?;
+        let fillet = b.add_feature("Round", FeatureKind::Fillet);
+        assert_eq!(
+            b.record_build(fillet, FeatureState::Built(facts(HOLE_EULER))),
+            Ok(Checked::Unpredicted(Gap::NotModelled))
         );
         Ok(())
     }

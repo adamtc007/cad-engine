@@ -1,0 +1,493 @@
+//! Euler delta per reaction (V&S: CAD fundamentals; T1 entry gate as ruled 2026-10-19).
+//!
+//! The board never applies Euler operators; the kernel does. What the board
+//! needs is each reaction's predicted effect on the Euler counts, so a word's
+//! postcondition can be stated as `facts_before + delta` and the kernel's
+//! report checked against it (Law 9, Law 6).
+//!
+//! Predictions cover what the counts determine: a closed polygon of n sides
+//! or a circle with its seam, swept additively from nothing or cut through a
+//! single solid. What depends on contact or on which topology is selected is
+//! a [`Gap`], settled by rehearsal, never guessed (Law 8; the kinetics half of
+//! "confined, not formalised").
+
+use crate::board::Facts;
+use crate::kinds::Reaction;
+use crate::ledger::Euler;
+
+/// Signed change in the Euler counts and the solid count.
+///
+/// `shells` is the change in shells; with one shell per solid (no cavities)
+/// it is also the change in solids.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Delta {
+    pub vertices: i32,
+    pub edges: i32,
+    pub faces: i32,
+    pub loops: i32,
+    pub shells: i32,
+    pub genus: i32,
+}
+
+impl Delta {
+    pub const ZERO: Delta = Delta::new(0, 0, 0, 0, 0, 0);
+
+    pub const fn new(
+        vertices: i32,
+        edges: i32,
+        faces: i32,
+        loops: i32,
+        shells: i32,
+        genus: i32,
+    ) -> Self {
+        Delta {
+            vertices,
+            edges,
+            faces,
+            loops,
+            shells,
+            genus,
+        }
+    }
+
+    pub fn plus(self, o: Delta) -> Delta {
+        Delta::new(
+            self.vertices + o.vertices,
+            self.edges + o.edges,
+            self.faces + o.faces,
+            self.loops + o.loops,
+            self.shells + o.shells,
+            self.genus + o.genus,
+        )
+    }
+
+    pub fn times(self, k: i32) -> Delta {
+        Delta::new(
+            self.vertices * k,
+            self.edges * k,
+            self.faces * k,
+            self.loops * k,
+            self.shells * k,
+            self.genus * k,
+        )
+    }
+
+    /// `before + self`; a count driven below zero is a [`Gap::Underflow`].
+    pub fn apply(self, before: Facts) -> Result<Facts, Gap> {
+        let e = before.euler;
+        let add = |count: u32, d: i32| u32::try_from(i64::from(count) + i64::from(d)).ok();
+        let sum = (
+            add(e.vertices, self.vertices),
+            add(e.edges, self.edges),
+            add(e.faces, self.faces),
+            add(e.loops, self.loops),
+            add(e.shells, self.shells),
+            add(e.genus, self.genus),
+            add(before.solids, self.shells),
+        );
+        match sum {
+            (
+                Some(vertices),
+                Some(edges),
+                Some(faces),
+                Some(loops),
+                Some(shells),
+                Some(genus),
+                Some(solids),
+            ) => Ok(Facts {
+                solids,
+                euler: Euler {
+                    vertices,
+                    edges,
+                    faces,
+                    loops,
+                    shells,
+                    genus,
+                },
+            }),
+            _ => Err(Gap::Underflow),
+        }
+    }
+}
+
+/// The shape class of a profile.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ProfileShape {
+    /// A closed polygon of `sides` straight edges (at least 3).
+    Polygon { sides: u32 },
+    /// A full circle, whose cylinder carries a seam edge.
+    Circle,
+}
+
+/// What the operation does with the swept tool.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Operation {
+    /// Add the swept solid to an empty base.
+    Additive,
+    /// Cut through a single solid, the profile lying strictly inside both end faces.
+    SubtractiveThrough,
+}
+
+/// One reaction applied, with what its delta depends on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Step {
+    /// Sweep a profile. Contributes the swept solid when additive; a
+    /// subtractive tool is discarded and contributes nothing.
+    Sweep { shape: ProfileShape, op: Operation },
+    /// Boolean with the base. Contributes the interaction: nothing for an
+    /// additive sweep into an empty base, the cut for a through-cut.
+    Boolean { shape: ProfileShape, op: Operation },
+    /// Local operation (fillet, chamfer) on `edges` convex edges between
+    /// planar faces, no two sharing a vertex.
+    LocalOp { edges: u32 },
+    /// Transform: `instances` copies in total of a feature whose delta was
+    /// `source`, copies disjoint from each other.
+    Transform { source: Delta, instances: u32 },
+}
+
+/// Why a delta is not predicted. Never a guess: the kernel is the oracle here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Gap {
+    /// A polygon needs at least three sides.
+    DegenerateProfile,
+    /// A feature kind the board has no delta for yet.
+    NotModelled,
+    /// The feature has no profile of a known shape.
+    NoProfile,
+    /// The step needs a solid to act on and there is none.
+    NoBaseSolid,
+    /// The base is more than one solid.
+    ManySolids,
+    /// Additive onto an existing solid: the result depends on contact.
+    NeedsRehearsal(Reaction),
+    /// A transform of no instances.
+    NoInstances,
+    /// The base feature has not been built, so there are no facts to add to.
+    BaseNotBuilt,
+    /// The delta would take a count below zero.
+    Underflow,
+}
+
+fn polygon_sides(shape: ProfileShape) -> Result<Option<i32>, Gap> {
+    match shape {
+        ProfileShape::Polygon { sides } if sides >= 3 => i32::try_from(sides)
+            .map(Some)
+            .map_err(|_| Gap::DegenerateProfile),
+        ProfileShape::Polygon { .. } => Err(Gap::DegenerateProfile),
+        ProfileShape::Circle => Ok(None),
+    }
+}
+
+/// The solid a profile sweeps out, from nothing: a prism, or a cylinder with its seam.
+fn tool_solid(shape: ProfileShape) -> Result<Delta, Gap> {
+    Ok(match polygon_sides(shape)? {
+        Some(n) => Delta::new(2 * n, 3 * n, n + 2, n + 2, 1, 0),
+        None => Delta::new(2, 3, 3, 3, 1, 0),
+    })
+}
+
+/// A through-cut by a profile strictly inside both end faces: the end faces
+/// each gain an inner loop, the walls are new faces, the genus rises by one.
+fn through_cut(shape: ProfileShape) -> Result<Delta, Gap> {
+    Ok(match polygon_sides(shape)? {
+        Some(n) => Delta::new(2 * n, 3 * n, n, n + 2, 0, 1),
+        None => Delta::new(2, 3, 1, 3, 0, 1),
+    })
+}
+
+/// One filleted convex edge: its end vertices each split in two, the edge is
+/// replaced by two tangent lines and two end arcs, and one face is added.
+const ISOLATED_EDGE_LOCAL_OP: Delta = Delta::new(2, 3, 1, 1, 0, 0);
+
+fn solid_of(before: Facts) -> Result<(), Gap> {
+    match before.solids {
+        0 => Err(Gap::NoBaseSolid),
+        1 => Ok(()),
+        _ => Err(Gap::ManySolids),
+    }
+}
+
+impl Step {
+    pub fn reaction(self) -> Reaction {
+        match self {
+            Step::Sweep { .. } => Reaction::SweepProfile,
+            Step::Boolean { .. } => Reaction::BooleanWithBase,
+            Step::LocalOp { .. } => Reaction::LocalOperation,
+            Step::Transform { .. } => Reaction::Transform,
+        }
+    }
+
+    /// The predicted change in the facts, given the facts before the step.
+    pub fn delta(self, before: Facts) -> Result<Delta, Gap> {
+        match self {
+            Step::Sweep { shape, op } => match op {
+                Operation::Additive => tool_solid(shape),
+                Operation::SubtractiveThrough => tool_solid(shape).map(|_| Delta::ZERO),
+            },
+            Step::Boolean { shape, op } => match op {
+                Operation::Additive => match before.solids {
+                    0 => tool_solid(shape).map(|_| Delta::ZERO),
+                    _ => Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase)),
+                },
+                Operation::SubtractiveThrough => {
+                    solid_of(before)?;
+                    through_cut(shape)
+                }
+            },
+            Step::LocalOp { edges } => {
+                solid_of(before)?;
+                let k = i32::try_from(edges).map_err(|_| Gap::Underflow)?;
+                Ok(ISOLATED_EDGE_LOCAL_OP.times(k))
+            }
+            Step::Transform { source, instances } => {
+                let k = i32::try_from(instances).map_err(|_| Gap::Underflow)?;
+                match k {
+                    0 => Err(Gap::NoInstances),
+                    _ => Ok(source.times(k - 1)),
+                }
+            }
+        }
+    }
+}
+
+/// The postcondition of a word: `before` plus the sum of its steps' deltas.
+/// Every step is judged against the base the word started from, so a sweep's
+/// own solid is not mistaken for the base its boolean acts on.
+pub fn postcondition(before: Facts, steps: &[Step]) -> Result<Facts, Gap> {
+    steps
+        .iter()
+        .try_fold(Delta::ZERO, |sum, step| Ok(sum.plus(step.delta(before)?)))?
+        .apply(before)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ledger::Ledger;
+    use Operation::*;
+    use ProfileShape::*;
+
+    const NOTHING: Facts = Facts {
+        solids: 0,
+        euler: Euler {
+            vertices: 0,
+            edges: 0,
+            faces: 0,
+            loops: 0,
+            shells: 0,
+            genus: 0,
+        },
+    };
+
+    fn facts(v: u32, e: u32, f: u32, l: u32, s: u32, g: u32) -> Facts {
+        Facts {
+            solids: s,
+            euler: Euler {
+                vertices: v,
+                edges: e,
+                faces: f,
+                loops: l,
+                shells: s,
+                genus: g,
+            },
+        }
+    }
+
+    fn pad(shape: ProfileShape) -> [Step; 2] {
+        [
+            Step::Sweep {
+                shape,
+                op: Additive,
+            },
+            Step::Boolean {
+                shape,
+                op: Additive,
+            },
+        ]
+    }
+
+    fn pocket(shape: ProfileShape) -> [Step; 2] {
+        [
+            Step::Sweep {
+                shape,
+                op: SubtractiveThrough,
+            },
+            Step::Boolean {
+                shape,
+                op: SubtractiveThrough,
+            },
+        ]
+    }
+
+    /// Pad of a 4-gon from nothing predicts the box (8,12,6,6,1,0).
+    #[test]
+    fn pad_of_a_4_gon_predicts_the_box() {
+        assert_eq!(
+            postcondition(NOTHING, &pad(Polygon { sides: 4 })),
+            Ok(facts(8, 12, 6, 6, 1, 0))
+        );
+    }
+
+    /// Through-pocket of a circle predicts the recorded Hole, seam edge included.
+    #[test]
+    fn through_pocket_of_a_circle_predicts_the_recorded_hole() {
+        let boxed = facts(8, 12, 6, 6, 1, 0);
+        assert_eq!(
+            postcondition(boxed, &pocket(Circle)),
+            Ok(facts(10, 15, 7, 9, 1, 1))
+        );
+    }
+
+    /// Every predicted state is itself on the Euler ledger.
+    #[test]
+    fn predictions_balance_for_every_polygon() {
+        for n in 3..=12 {
+            let solid = postcondition(NOTHING, &pad(Polygon { sides: n }));
+            let Ok(solid) = solid else {
+                panic!("{n}: {solid:?}")
+            };
+            assert_eq!(solid.euler.check(), Ledger::Balanced, "pad {n}");
+            for cut in [Polygon { sides: n }, Circle] {
+                let holed = postcondition(solid, &pocket(cut));
+                let Ok(holed) = holed else {
+                    panic!("{n}: {holed:?}")
+                };
+                assert_eq!(holed.euler.check(), Ledger::Balanced, "pad {n} cut {cut:?}");
+            }
+        }
+        let cyl = postcondition(NOTHING, &pad(Circle));
+        let Ok(cyl) = cyl else { panic!("{cyl:?}") };
+        assert_eq!(cyl, facts(2, 3, 3, 3, 1, 0));
+        assert_eq!(cyl.euler.check(), Ledger::Balanced);
+    }
+
+    /// A pocket changes the genus by one and adds no solid.
+    #[test]
+    fn subtractive_through_raises_genus_not_shells() {
+        let d = Step::Boolean {
+            shape: Circle,
+            op: SubtractiveThrough,
+        }
+        .delta(facts(8, 12, 6, 6, 1, 0));
+        assert_eq!(d, Ok(Delta::new(2, 3, 1, 3, 0, 1)));
+    }
+
+    /// Red: a deliberately wrong delta does not reproduce the recorded Hole.
+    #[test]
+    fn wrong_delta_misses_the_recorded_hole() {
+        let boxed = facts(8, 12, 6, 6, 1, 0);
+        let no_seam = Delta::new(2, 2, 1, 3, 0, 1).apply(boxed);
+        assert_ne!(no_seam, Ok(facts(10, 15, 7, 9, 1, 1)));
+        let hex_for_circle = postcondition(boxed, &pocket(Polygon { sides: 6 }));
+        assert_ne!(hex_for_circle, Ok(facts(10, 15, 7, 9, 1, 1)));
+    }
+
+    #[test]
+    fn steps_name_their_reactions() {
+        let r = |s: Step| s.reaction();
+        assert_eq!(
+            r(Step::Sweep {
+                shape: Circle,
+                op: Additive
+            }),
+            Reaction::SweepProfile
+        );
+        assert_eq!(
+            r(Step::Boolean {
+                shape: Circle,
+                op: Additive
+            }),
+            Reaction::BooleanWithBase
+        );
+        assert_eq!(r(Step::LocalOp { edges: 1 }), Reaction::LocalOperation);
+        assert_eq!(
+            r(Step::Transform {
+                source: Delta::ZERO,
+                instances: 2
+            }),
+            Reaction::Transform
+        );
+    }
+
+    /// Red: the gaps are named, not guessed.
+    #[test]
+    fn unpredictable_steps_are_gaps() {
+        let boxed = facts(8, 12, 6, 6, 1, 0);
+        assert_eq!(
+            postcondition(NOTHING, &pad(Polygon { sides: 2 })),
+            Err(Gap::DegenerateProfile)
+        );
+        assert_eq!(
+            postcondition(NOTHING, &pocket(Circle)),
+            Err(Gap::NoBaseSolid)
+        );
+        assert_eq!(
+            postcondition(boxed, &pad(Circle)),
+            Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase))
+        );
+        assert_eq!(
+            postcondition(facts(16, 24, 12, 12, 2, 0), &pocket(Circle)),
+            Err(Gap::ManySolids)
+        );
+        assert_eq!(
+            Step::Transform {
+                source: Delta::ZERO,
+                instances: 0
+            }
+            .delta(boxed),
+            Err(Gap::NoInstances)
+        );
+    }
+
+    /// Local operation: one filleted edge of the box adds the fillet face; the
+    /// result still balances.
+    #[test]
+    fn filleting_one_box_edge_balances() {
+        let boxed = facts(8, 12, 6, 6, 1, 0);
+        let filleted = postcondition(boxed, &[Step::LocalOp { edges: 1 }]);
+        assert_eq!(filleted, Ok(facts(10, 15, 7, 7, 1, 0)));
+        let Ok(f) = filleted else { return };
+        assert_eq!(f.euler.check(), Ledger::Balanced);
+        assert_eq!(
+            postcondition(NOTHING, &[Step::LocalOp { edges: 1 }]),
+            Err(Gap::NoBaseSolid)
+        );
+    }
+
+    /// Transform: a through-hole patterned to three instances is three holes.
+    #[test]
+    fn three_hole_pattern_has_genus_three() {
+        let boxed = facts(8, 12, 6, 6, 1, 0);
+        let Ok(one) = Step::Boolean {
+            shape: Circle,
+            op: SubtractiveThrough,
+        }
+        .delta(boxed) else {
+            panic!("no cut delta")
+        };
+        let three = postcondition(
+            boxed,
+            &[
+                Step::Boolean {
+                    shape: Circle,
+                    op: SubtractiveThrough,
+                },
+                Step::Transform {
+                    source: one,
+                    instances: 3,
+                },
+            ],
+        );
+        assert_eq!(three, Ok(facts(14, 21, 9, 15, 1, 3)));
+        let Ok(t) = three else { return };
+        assert_eq!(t.euler.check(), Ledger::Balanced);
+    }
+
+    #[test]
+    fn delta_driving_a_count_negative_is_underflow() {
+        assert_eq!(
+            Delta::new(-1, 0, 0, 0, 0, 0).apply(NOTHING),
+            Err(Gap::Underflow)
+        );
+    }
+}

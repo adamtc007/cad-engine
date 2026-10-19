@@ -4,11 +4,12 @@
 //! (Euler–Poincaré, sketch DoF, assembly DoF) and the reference result type.
 //! Knows no FreeCAD. The crate root exposes exactly `pub mod api;`.
 //!
-//! T1 entry gate (V&S): element kinds, DoF table, the Euler operator subset in
-//! use, the three ledgers and the reference result type exist here and pass
+//! T1 entry gate (V&S): element kinds, DoF table, the Euler delta per reaction,
+//! the three ledgers and the reference result type exist here and pass
 //! red-then-green on the plate before any parser work starts.
 
 mod board;
+mod delta;
 mod dof;
 mod kinds;
 mod ledger;
@@ -17,9 +18,10 @@ mod reference;
 
 pub mod api {
     pub use crate::board::{
-        Board, BoardError, Cursor, ElementId, Facts, FeatureState, NodeId, SketchState, Verdict,
-        Why, Word,
+        Board, BoardError, Checked, Cursor, ElementId, Facts, FeatureState, NodeId, SketchState,
+        Verdict, Why, Word,
     };
+    pub use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
     pub use crate::dof::{
         GeometryDof, MateKind, RIGID_PART_DOF, constraint_table, mate_table, sketch_geometry_table,
     };

@@ -7,6 +7,7 @@
 //! cursor takes it as a profile. Realised facts are recorded from the oracle
 //! and checked against the ledgers before the board accepts them (Law 9).
 
+use crate::delta::{Gap, Operation, ProfileShape, Step, postcondition};
 use crate::kinds::{EdgeKind, FeatureKind, SketchGeometryKind, TopologyKind};
 use crate::ledger::{Euler, Ledger, SketchDof, Unsupported};
 use crate::reference::Resolution;
@@ -18,7 +19,16 @@ pub struct NodeId(usize);
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SketchState {
     Declared,
-    Solved { dof: i64 },
+    Solved {
+        dof: i64,
+    },
+    /// The solver reports more freedom than the DoF ledger counts: some
+    /// constraint is redundant or degenerate (the necessary-not-sufficient
+    /// case, ruled 2026-10-19). Not fully constrained for any word.
+    RedundantOrDegenerate {
+        ledger: i64,
+        solver: i64,
+    },
     FullyConstrained,
     Consumed,
 }
@@ -50,6 +60,7 @@ pub struct ElementId {
 enum Payload {
     Sketch {
         dof: SketchDof,
+        shape: Option<ProfileShape>,
         solver_dof: Option<i64>,
     },
     Feature {
@@ -92,10 +103,20 @@ pub enum BoardError {
     Unsupported(SketchGeometryKind),
     NotASketch(NodeId),
     NotAFeature(NodeId),
-    /// The solver reports a fully constrained sketch the DoF ledger does not balance (Law 9).
-    SketchLedger {
+    /// The solver reports less freedom than the DoF ledger counts: the table
+    /// or the model is wrong (Law 6, ruled 2026-10-19).
+    SolverBelowLedger {
         node: NodeId,
-        ledger: Ledger,
+        ledger: i64,
+        solver: i64,
+    },
+    /// The feature was reported built but its base feature has not been.
+    BaseNotBuilt(NodeId),
+    /// The kernel's facts differ from the prediction `facts_before + delta`.
+    EulerMismatch {
+        node: NodeId,
+        predicted: Facts,
+        reported: Facts,
     },
     /// The kernel's counts for a built feature break Euler–Poincaré (Law 9).
     EulerLedger {
@@ -108,6 +129,17 @@ impl From<Unsupported> for BoardError {
     fn from(u: Unsupported) -> Self {
         BoardError::Unsupported(u.0)
     }
+}
+
+/// How `record_build` checked the facts it accepted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Checked {
+    /// Balanced and equal to `facts_before + delta`.
+    Predicted,
+    /// Balanced, with no prediction available; the kernel's word stands, visibly.
+    Unpredicted(Gap),
+    /// The state carried no facts to check.
+    NoFacts,
 }
 
 /// The four-word stub lexicon of T1.1. Signatures and examples arrive with
@@ -176,9 +208,25 @@ impl Board {
             name,
             Payload::Sketch {
                 dof,
+                shape: None,
                 solver_dof: None,
             },
         )
+    }
+
+    /// Declare the shape class of a sketch's profile, for Euler prediction.
+    pub fn set_shape(&mut self, id: NodeId, shape: ProfileShape) -> Result<(), BoardError> {
+        let node = self
+            .history
+            .get_mut(id.0)
+            .ok_or(BoardError::UnknownNode(id))?;
+        match &mut node.payload {
+            Payload::Sketch { shape: s, .. } => {
+                *s = Some(shape);
+                Ok(())
+            }
+            Payload::Feature { .. } => Err(BoardError::NotASketch(id)),
+        }
     }
 
     pub fn add_feature(&mut self, name: &'static str, kind: FeatureKind) -> NodeId {
@@ -214,18 +262,25 @@ impl Board {
         Ok(())
     }
 
-    /// Record the solver's DoF for a sketch. Zero from the solver with an
-    /// unbalanced ledger is a contradiction and is refused.
+    /// Record the solver's DoF for a sketch, against the ledger's count.
+    /// Solver greater than ledger is accepted and surfaces as
+    /// [`SketchState::RedundantOrDegenerate`]; solver less than ledger is refused.
     pub fn record_solve(&mut self, id: NodeId, solver_dof: i64) -> Result<(), BoardError> {
         let node = self
             .history
             .get_mut(id.0)
             .ok_or(BoardError::UnknownNode(id))?;
         match &mut node.payload {
-            Payload::Sketch { dof, solver_dof: s } => {
-                let ledger = dof.check();
-                if solver_dof == 0 && ledger != Ledger::Balanced {
-                    return Err(BoardError::SketchLedger { node: id, ledger });
+            Payload::Sketch {
+                dof, solver_dof: s, ..
+            } => {
+                let ledger = dof.remaining();
+                if solver_dof < ledger {
+                    return Err(BoardError::SolverBelowLedger {
+                        node: id,
+                        ledger,
+                        solver: solver_dof,
+                    });
                 }
                 *s = Some(solver_dof);
                 Ok(())
@@ -234,14 +289,90 @@ impl Board {
         }
     }
 
-    /// Record the kernel's verdict on a feature. Built facts must balance.
-    pub fn record_build(&mut self, id: NodeId, state: FeatureState) -> Result<(), BoardError> {
-        if let FeatureState::Built(facts) = &state {
-            let ledger = facts.euler.check();
-            if ledger != Ledger::Balanced {
-                return Err(BoardError::EulerLedger { node: id, ledger });
-            }
+    /// The facts a feature starts from: those of the tip before it, or nothing.
+    fn facts_before(&self, id: NodeId) -> Result<Facts, Gap> {
+        let at = Cursor(id.0);
+        match self.tip(at) {
+            None => Ok(Facts {
+                solids: 0,
+                euler: Euler {
+                    vertices: 0,
+                    edges: 0,
+                    faces: 0,
+                    loops: 0,
+                    shells: 0,
+                    genus: 0,
+                },
+            }),
+            Some(tip) => match self.feature_state(tip, at) {
+                Some(FeatureState::Built(facts)) => Ok(*facts),
+                Some(
+                    FeatureState::Declared | FeatureState::Failed(_) | FeatureState::Suppressed,
+                )
+                | None => Err(Gap::BaseNotBuilt),
+            },
         }
+    }
+
+    /// The shape class of the profile feeding a feature, if declared.
+    fn profile_shape(&self, id: NodeId) -> Option<ProfileShape> {
+        self.edges
+            .iter()
+            .filter(|e| e.kind == EdgeKind::ProfileOf && e.to == id)
+            .find_map(|e| match &self.history.get(e.from.0)?.payload {
+                Payload::Sketch { shape, .. } => *shape,
+                Payload::Feature { .. } => None,
+            })
+    }
+
+    /// A feature's postcondition: `facts_before + delta`, or the gap that
+    /// stops it being predicted. Pad, pocket and hole are modelled; the rest
+    /// of the feature set is a gap until its delta is derived.
+    pub fn postcondition(&self, id: NodeId) -> Result<Facts, Gap> {
+        let kind = self.feature_kind(id).map_err(|_| Gap::NotModelled)?;
+        let op = match kind {
+            FeatureKind::Pad => Operation::Additive,
+            FeatureKind::Pocket | FeatureKind::Hole => Operation::SubtractiveThrough,
+            FeatureKind::Revolve
+            | FeatureKind::Loft
+            | FeatureKind::Sweep
+            | FeatureKind::Fillet
+            | FeatureKind::Chamfer
+            | FeatureKind::Pattern
+            | FeatureKind::Mirror => return Err(Gap::NotModelled),
+        };
+        let shape = self.profile_shape(id).ok_or(Gap::NoProfile)?;
+        let steps = [Step::Sweep { shape, op }, Step::Boolean { shape, op }];
+        postcondition(self.facts_before(id)?, &steps)
+    }
+
+    /// Record the kernel's verdict on a feature. Built facts must balance
+    /// (Law 9) and match the prediction where there is one (Law 6).
+    pub fn record_build(&mut self, id: NodeId, state: FeatureState) -> Result<Checked, BoardError> {
+        self.feature_kind(id)?;
+        let checked = match &state {
+            FeatureState::Built(facts) => {
+                let ledger = facts.euler.check();
+                if ledger != Ledger::Balanced {
+                    return Err(BoardError::EulerLedger { node: id, ledger });
+                }
+                match self.postcondition(id) {
+                    Ok(predicted) if predicted == *facts => Checked::Predicted,
+                    Ok(predicted) => {
+                        return Err(BoardError::EulerMismatch {
+                            node: id,
+                            predicted,
+                            reported: *facts,
+                        });
+                    }
+                    Err(Gap::BaseNotBuilt) => return Err(BoardError::BaseNotBuilt(id)),
+                    Err(gap) => Checked::Unpredicted(gap),
+                }
+            }
+            FeatureState::Declared | FeatureState::Failed(_) | FeatureState::Suppressed => {
+                Checked::NoFacts
+            }
+        };
         let node = self
             .history
             .get_mut(id.0)
@@ -249,7 +380,7 @@ impl Board {
         match &mut node.payload {
             Payload::Feature { state: s, .. } => {
                 *s = state;
-                Ok(())
+                Ok(checked)
             }
             Payload::Sketch { .. } => Err(BoardError::NotAFeature(id)),
         }
@@ -303,16 +434,22 @@ impl Board {
             return None;
         }
         match &self.history.get(id.0)?.payload {
-            Payload::Sketch { dof, solver_dof } => {
+            Payload::Sketch {
+                dof, solver_dof, ..
+            } => {
                 let consumed = self.edges.iter().any(|e| {
                     e.kind == EdgeKind::ProfileOf && e.from == id && self.visible(e.to, at)
                 });
                 Some(match (consumed, solver_dof) {
                     (true, _) => SketchState::Consumed,
                     (false, None) => SketchState::Declared,
-                    (false, Some(0)) if dof.check() == Ledger::Balanced => {
-                        SketchState::FullyConstrained
+                    (false, Some(n)) if *n > dof.remaining() => {
+                        SketchState::RedundantOrDegenerate {
+                            ledger: dof.remaining(),
+                            solver: *n,
+                        }
                     }
+                    (false, Some(0)) => SketchState::FullyConstrained,
                     (false, Some(n)) => SketchState::Solved { dof: *n },
                 })
             }
