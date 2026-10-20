@@ -524,6 +524,7 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
                 view: object_name(view.name()),
                 measured: Measured::Projected,
                 text: DimText::Unknown,
+                label: d.offset().map(|(x, y)| [x, y]),
                 kind: match stub.drawn_as() {
                     DimensionKind::DistanceY => DimKind::DistanceY,
                     DimensionKind::DistanceX
@@ -564,6 +565,7 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
             } else {
                 DimText::Value
             },
+            label: d.offset().map(|(x, y)| [x, y]),
             kind: match in_view.drawn_as() {
                 DimensionKind::Distance => DimKind::Distance,
                 DimensionKind::DistanceX => DimKind::DistanceX,

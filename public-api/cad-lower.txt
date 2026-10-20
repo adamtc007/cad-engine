@@ -282,6 +282,7 @@ pub fn cad_lower::api::Datum::fmt(&self, &mut core::fmt::Formatter<'_>) -> core:
 pub struct cad_lower::api::Dim
 pub cad_lower::api::Dim::base: alloc::string::String
 pub cad_lower::api::Dim::kind: cad_lower::api::DimKind
+pub cad_lower::api::Dim::label: core::option::Option<[f64; 2]>
 pub cad_lower::api::Dim::measured: cad_lower::api::Measured
 pub cad_lower::api::Dim::name: alloc::string::String
 pub cad_lower::api::Dim::page: alloc::string::String

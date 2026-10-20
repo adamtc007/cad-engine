@@ -328,9 +328,11 @@ fn emit_drawing(w: &mut String, d: &Drawing, body: &str) {
                 writeln!(w, "v.XDirection = {}", v3(v.x_direction)).unwrap();
                 writeln!(w, "v.ScaleType = 'Custom'").unwrap();
                 writeln!(w, "v.Scale = {:?}", v.scale).unwrap();
+                // placed after it is added: a page puts a view it adds that
+                // has no owner at its centre (DrawPage::addView, App C++)
+                writeln!(w, "doc.getObject('{}').addView(v)", v.page).unwrap();
                 writeln!(w, "v.X = {:?}", v.x).unwrap();
                 writeln!(w, "v.Y = {:?}", v.y).unwrap();
-                writeln!(w, "doc.getObject('{}').addView(v)", v.page).unwrap();
             }
         }
         writeln!(w, "vw.append(('{}', v))", v.name).unwrap();
@@ -399,9 +401,24 @@ fn emit_drawing(w: &mut String, d: &Drawing, body: &str) {
                 writeln!(w, "m.FormatSpec = '?'").unwrap();
             }
         }
+        // the label, from the view's centre on the sheet, where the source places it
+        if let Some([x, y]) = m.label {
+            writeln!(w, "m.X = {x:?}").unwrap();
+            writeln!(w, "m.Y = {y:?}").unwrap();
+        }
         writeln!(w, "doc.getObject('{}').addView(m)", m.page).unwrap();
         writeln!(w, "dd.append(('{}', m))", m.name).unwrap();
     }
+}
+
+/// The views and dimensions a page draws, by their labels.
+fn on_page(b: &Body, page: &str) -> (Vec<String>, Vec<String>) {
+    let views = b.drawing.views.iter().filter(|v| v.page == page);
+    let dims = b.drawing.dims.iter().filter(|d| d.page == page);
+    (
+        views.map(|v| v.name.clone()).collect(),
+        dims.map(|d| d.name.clone()).collect(),
+    )
 }
 
 /// The way a section looks across its base view, as its `SectionDirection`.
@@ -534,8 +551,11 @@ R("body.bbox", f"{bb.XLength:.4f},{bb.YLength:.4f},{bb.ZLength:.4f}")
 for k, x in pg + gr + vw + dd:
     bad = [s for s in x.State if s in ("Invalid", "Error", "Touched")]
     R(f"drawing.{k}.state", "|".join(bad) or "ok")
+for k, g in gr:
+    R(f"view.{k}.at", f"{float(g.X):.4f},{float(g.Y):.4f}")
 for k, v in vw:
     R(f"view.{k}.centre", V(v.getGeometricCenter()))
+    R(f"view.{k}.at", f"{float(v.X):.4f},{float(v.Y):.4f}")
     i = 0
     while True:
         try: e = v.getEdgeByIndex(i)
@@ -552,6 +572,7 @@ for k, v in vw:
 for k, m in dd:
     R(f"dim.{k}.value", repr(m.getRawValue()))
     R(f"dim.{k}.text", m.getText())
+    R(f"dim.{k}.label", f"{float(m.X):.4f},{float(m.Y):.4f}")
 "#,
     );
     writeln!(w, "doc.saveAs({fcstd:?})").unwrap();
@@ -594,24 +615,42 @@ for k, m in dd:
 
 /// Let the GUI finish drawing a page it has just opened, before it is written
 /// out. With the GUI up, TechDraw draws each view (hidden-line removal, then
-/// its faces) on Qt's thread pool and finishes on the event loop, a section
-/// only once its base is drawn, and a dimension once its view is: so the page
-/// is written only after the pool has been waited on and the events it posts
-/// processed, three times (view, section, faces), and the dimensions
-/// recomputed on what was drawn (observed on 1.1.4, cad-ref-006: written at
-/// once, the section had no geometry and its dimension was not drawn). A
-/// fixed sequence of calls, no branch and no loop: the GUI executor's
-/// transport, as the guard that it quits is.
-pub(crate) fn settle(w: &mut String) {
-    for _ in 0..3 {
-        writeln!(w, "    QtWidgets.QApplication.processEvents()").unwrap();
-        writeln!(w, "    QtCore.QThreadPool.globalInstance().waitForDone()").unwrap();
-    }
+/// its faces) on Qt's thread pool and finishes on the event loop, and a
+/// dimension once its view is (observed on 1.1.4, cad-ref-006: written at
+/// once, the section had no geometry and its dimension was not drawn). So the
+/// script pauses `pause_ms` (0 the first time), blocks on the pool, processes
+/// what it posted, recomputes the dimensions on what was drawn and does so
+/// again. Whether that was enough is not decided here: [`settled_report`]
+/// reports what each view and dimension has, and the renderer in Rust refuses
+/// the page if anything is missing (ruling 6 on cad-ref-006). Transport.
+pub(crate) fn settle(w: &mut String, pause_ms: u32) {
     writeln!(w, "    QtWidgets.QApplication.processEvents()").unwrap();
-    writeln!(w, "    doc.recompute()").unwrap();
-    writeln!(w, "    QtWidgets.QApplication.processEvents()").unwrap();
+    writeln!(w, "    QtCore.QThread.msleep({pause_ms})").unwrap();
     writeln!(w, "    QtCore.QThreadPool.globalInstance().waitForDone()").unwrap();
     writeln!(w, "    QtWidgets.QApplication.processEvents()").unwrap();
+    writeln!(w, "    doc.recompute()").unwrap();
+    writeln!(w, "    QtCore.QThreadPool.globalInstance().waitForDone()").unwrap();
+    writeln!(w, "    QtWidgets.QApplication.processEvents()").unwrap();
+}
+
+/// What a settled page has, read for the renderer to judge: per view, how
+/// many visible edges it has drawn (`settled.view.<label>`), per dimension
+/// the value it shows (`settled.dim.<label>`). Reads, one per object named.
+pub(crate) fn settled_report(w: &mut String, views: &[String], dims: &[String]) {
+    for v in views {
+        writeln!(
+            w,
+            "    R('settled.view.{v}', len(doc.getObjectsByLabel('{v}')[0].getVisibleEdges()))"
+        )
+        .unwrap();
+    }
+    for d in dims {
+        writeln!(
+            w,
+            "    R('settled.dim.{d}', repr(doc.getObjectsByLabel('{d}')[0].getRawValue()))"
+        )
+        .unwrap();
+    }
 }
 
 /// The script the GUI renderer runs: open the document the headless run
@@ -619,7 +658,13 @@ pub(crate) fn settle(w: &mut String) {
 /// PDF by the page view's own export (`MDIViewPage::saveSVG`, the printer);
 /// then report and quit. Transport, as the headless script is: the one guard
 /// is that the GUI quits whatever happens, so a failed render cannot hang it.
-pub(crate) fn render_to_python(b: &Body, fcstd: &str, result: &str, out: &Path) -> String {
+pub(crate) fn render_to_python(
+    b: &Body,
+    fcstd: &str,
+    result: &str,
+    out: &Path,
+    pause_ms: u32,
+) -> String {
     let mut s = String::new();
     let w = &mut s;
     writeln!(
@@ -646,7 +691,9 @@ pub(crate) fn render_to_python(b: &Body, fcstd: &str, result: &str, out: &Path) 
         let to = out.join(&e.path);
         writeln!(w, "    p = doc.getObject('{}')", e.page).unwrap();
         writeln!(w, "    p.ViewObject.doubleClicked()").unwrap();
-        settle(w);
+        settle(w, pause_ms);
+        let (views, dims) = on_page(b, &e.page);
+        settled_report(w, &views, &dims);
         writeln!(w, "    TechDrawGui.{call}(p, {:?})", to.to_string_lossy()).unwrap();
     }
     writeln!(w, "    R('render.mode', 'gui')").unwrap();

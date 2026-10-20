@@ -82,6 +82,7 @@ pub fn cad_engine::api::Status::fmt(&self, &mut core::fmt::Formatter<'_>) -> cor
 impl core::marker::Copy for cad_engine::api::Status
 pub struct cad_engine::api::DimensionFacts
 pub cad_engine::api::DimensionFacts::kind: &'static str
+pub cad_engine::api::DimensionFacts::label: core::option::Option<(f64, f64)>
 pub cad_engine::api::DimensionFacts::measured: core::option::Option<f64>
 pub cad_engine::api::DimensionFacts::name: alloc::string::String
 pub cad_engine::api::DimensionFacts::predicted: core::option::Option<f64>
@@ -189,6 +190,7 @@ pub cad_engine::api::RenderFacts::executor: cad_engine::api::Executor
 pub cad_engine::api::RenderFacts::of: alloc::string::String
 pub cad_engine::api::RenderFacts::png: std::path::PathBuf
 pub cad_engine::api::RenderFacts::rasteriser: &'static str
+pub cad_engine::api::RenderFacts::retried: bool
 impl core::clone::Clone for cad_engine::api::RenderFacts
 pub fn cad_engine::api::RenderFacts::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_engine::api::RenderFacts

@@ -597,6 +597,56 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
                 Some((board.dimension(*id)?.name().to_owned(), text.clone()))
             })
             .collect();
+        // and where its label is, as the kernel has it
+        let labels: Vec<(String, (f64, f64))> = lowered
+            .iter()
+            .filter_map(|(id, m)| {
+                let (x, y) = report
+                    .get(&format!("dim.{}.label", m.name))?
+                    .split_once(',')?;
+                Some((
+                    board.dimension(*id)?.name().to_owned(),
+                    (x.parse().ok()?, y.parse().ok()?),
+                ))
+            })
+            .collect();
+        // a view or group is where the source placed it on the sheet, as the
+        // kernel has it (a group's items are set out about it)
+        let placed = body
+            .drawing
+            .views
+            .iter()
+            .filter(|v| v.in_group.is_none())
+            .map(|v| (&v.name, v.x, v.y))
+            .chain(body.drawing.groups.iter().map(|g| (&g.name, g.x, g.y)));
+        for (name, x, y) in placed {
+            let at = report
+                .get(&format!("view.{name}.at"))
+                .and_then(|p| p.split_once(','))
+                .and_then(|(a, b)| Some((a.parse::<f64>().ok()?, b.parse::<f64>().ok()?)));
+            if !at.is_some_and(|(kx, ky)| (kx - x).abs() < 1e-3 && (ky - y).abs() < 1e-3) {
+                failures.push(Failure::Drawing {
+                    label: name.clone(),
+                    state: format!("it is not where it was placed ({x}, {y}): {at:?}"),
+                });
+            }
+        }
+        // a label the source placed is where the kernel has it, or the build says so
+        for (id, _) in &lowered {
+            let Some(d) = board.dimension(*id) else {
+                continue;
+            };
+            let Some((x, y)) = d.offset() else {
+                continue;
+            };
+            let at = labels.iter().find(|(n, _)| n == d.name()).map(|(_, l)| *l);
+            if !at.is_some_and(|(kx, ky)| (kx - x).abs() < 1e-3 && (ky - y).abs() < 1e-3) {
+                failures.push(Failure::Drawing {
+                    label: d.name().to_owned(),
+                    state: format!("its label is not where it was placed ({x}, {y}): {at:?}"),
+                });
+            }
+        }
         for (id, name, value) in read {
             let Some(value) = value else {
                 failures.push(Failure::Drawing {
@@ -650,6 +700,7 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
                 .iter()
                 .find(|(n, _)| *n == d.name)
                 .map(|(_, t)| t.clone());
+            d.label = labels.iter().find(|(n, _)| *n == d.name).map(|(_, l)| *l);
         }
         return Outcome {
             status,

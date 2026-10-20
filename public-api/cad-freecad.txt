@@ -1,7 +1,10 @@
 pub mod cad_freecad
 pub mod cad_freecad::api
 pub enum cad_freecad::api::Picture
-pub cad_freecad::api::Picture::Page(alloc::string::String)
+pub cad_freecad::api::Picture::Page
+pub cad_freecad::api::Picture::Page::dims: alloc::vec::Vec<alloc::string::String>
+pub cad_freecad::api::Picture::Page::page: alloc::string::String
+pub cad_freecad::api::Picture::Page::views: alloc::vec::Vec<alloc::string::String>
 pub cad_freecad::api::Picture::View(alloc::string::String)
 impl core::clone::Clone for cad_freecad::api::Picture
 pub fn cad_freecad::api::Picture::clone(&self) -> Self
@@ -14,6 +17,7 @@ pub enum cad_freecad::api::RunError
 pub cad_freecad::api::RunError::Incomplete(alloc::string::String)
 pub cad_freecad::api::RunError::Io(core::io::error::Error)
 pub cad_freecad::api::RunError::Launch(core::io::error::Error)
+pub cad_freecad::api::RunError::Unsettled(alloc::vec::Vec<alloc::string::String>)
 impl core::error::Error for cad_freecad::api::RunError
 impl core::fmt::Debug for cad_freecad::api::RunError
 pub fn cad_freecad::api::RunError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
@@ -51,6 +55,7 @@ pub struct cad_freecad::api::Rendered
 pub cad_freecad::api::Rendered::bytes: u64
 pub cad_freecad::api::Rendered::gui: bool
 pub cad_freecad::api::Rendered::rasteriser: &'static str
+pub cad_freecad::api::Rendered::retried: bool
 impl core::clone::Clone for cad_freecad::api::Rendered
 pub fn cad_freecad::api::Rendered::clone(&self) -> Self
 impl core::cmp::Eq for cad_freecad::api::Rendered

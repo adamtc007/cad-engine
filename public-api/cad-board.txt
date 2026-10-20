@@ -1003,7 +1003,7 @@ pub fn cad_board::api::Binding<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> 
 pub struct cad_board::api::Board
 impl cad_board::api::Board
 pub fn cad_board::api::Board::add_datum(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::DatumKind, cad_board::api::Cursor, core::option::Option<cad_board::api::RefId>) -> core::result::Result<cad_board::api::DatumId, cad_board::api::BoardError>
-pub fn cad_board::api::Board::add_dimension(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::ViewId, cad_board::api::DimensionKind, core::option::Option<cad_board::api::DimensionSide>, cad_board::api::RefId) -> core::result::Result<cad_board::api::DimensionId, cad_board::api::BoardError>
+pub fn cad_board::api::Board::add_dimension(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::ViewId, impl core::convert::Into<cad_board::api::Measure>, core::option::Option<(f64, f64)>, cad_board::api::RefId) -> core::result::Result<cad_board::api::DimensionId, cad_board::api::BoardError>
 pub fn cad_board::api::Board::add_export(&mut self, cad_board::api::Exported, cad_board::api::ExportFormat, impl core::convert::Into<alloc::string::String>) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::add_feature(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::FeatureKind) -> cad_board::api::NodeId
 pub fn cad_board::api::Board::add_interface(&mut self, cad_board::api::Interface) -> core::result::Result<cad_board::api::InterfaceId, cad_board::api::BoardError>
@@ -1067,6 +1067,7 @@ pub fn cad_board::api::Board::ref_at(&self, cad_board::api::RefId) -> core::opti
 pub fn cad_board::api::Board::ref_refusal(&self, cad_board::api::RefId) -> core::option::Option<cad_board::api::Why>
 pub fn cad_board::api::Board::ref_resolution(&self, cad_board::api::RefId) -> core::option::Option<&cad_board::api::Resolution<cad_board::api::ElementSet>>
 pub fn cad_board::api::Board::refs(&self) -> alloc::vec::Vec<cad_board::api::RefId>
+pub fn cad_board::api::Board::resolves_at(&self, cad_board::api::RefId) -> core::option::Option<cad_board::api::Cursor>
 pub fn cad_board::api::Board::set_cut(&mut self, cad_board::api::NodeId, cad_board::api::Cut) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::set_dress_footprint(&mut self, cad_board::api::NodeId, f64) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::set_feature_edges(&mut self, cad_board::api::NodeId, cad_board::api::RefId) -> core::result::Result<(), cad_board::api::BoardError>
@@ -1152,6 +1153,7 @@ pub fn cad_board::api::Dimension::annotates(&self) -> cad_board::api::ViewId
 pub fn cad_board::api::Dimension::kind(&self) -> cad_board::api::DimensionKind
 pub fn cad_board::api::Dimension::measure(&self) -> cad_board::api::Measure
 pub fn cad_board::api::Dimension::name(&self) -> &str
+pub fn cad_board::api::Dimension::offset(&self) -> core::option::Option<(f64, f64)>
 pub fn cad_board::api::Dimension::reference(&self) -> cad_board::api::RefId
 pub fn cad_board::api::Dimension::side(&self) -> core::option::Option<cad_board::api::DimensionSide>
 impl core::clone::Clone for cad_board::api::Dimension

@@ -95,8 +95,11 @@ R("body.bbox", f"{bb.XLength:.4f},{bb.YLength:.4f},{bb.ZLength:.4f}")
 for k, x in pg + gr + vw + dd:
     bad = [s for s in x.State if s in ("Invalid", "Error", "Touched")]
     R(f"drawing.{k}.state", "|".join(bad) or "ok")
+for k, g in gr:
+    R(f"view.{k}.at", f"{float(g.X):.4f},{float(g.Y):.4f}")
 for k, v in vw:
     R(f"view.{k}.centre", V(v.getGeometricCenter()))
+    R(f"view.{k}.at", f"{float(v.X):.4f},{float(v.Y):.4f}")
     i = 0
     while True:
         try: e = v.getEdgeByIndex(i)
@@ -113,6 +116,7 @@ for k, v in vw:
 for k, m in dd:
     R(f"dim.{k}.value", repr(m.getRawValue()))
     R(f"dim.{k}.text", m.getText())
+    R(f"dim.{k}.label", f"{float(m.X):.4f},{float(m.Y):.4f}")
 doc.saveAs("out/Plate.FCStd")
 Import.export([body], "out/Plate.step")
 R('done', True)

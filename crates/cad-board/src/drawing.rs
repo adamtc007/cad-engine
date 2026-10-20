@@ -609,6 +609,7 @@ pub struct Dimension {
     pub(crate) view: ViewId,
     pub(crate) kind: DimensionKind,
     pub(crate) side: Option<DimensionSide>,
+    pub(crate) offset: Option<(f64, f64)>,
     pub(crate) reference: crate::select::RefId,
 }
 
@@ -629,6 +630,12 @@ impl Dimension {
     /// The side the source places it on, if it names one.
     pub fn side(&self) -> Option<DimensionSide> {
         self.side
+    }
+
+    /// Where the source places its label, if it does: millimetres on the
+    /// sheet from the view's centre, x across and y up (default: the kernel's).
+    pub fn offset(&self) -> Option<(f64, f64)> {
+        self.offset
     }
 
     pub fn measure(&self) -> Measure {

@@ -21,10 +21,10 @@ use cad_board::api::{
     Board, BoardError, ConstraintKind, Cursor, Cut, DatumId, DatumKind, DimensionId, DimensionKind,
     DimensionSide, EdgeKind, ElementSet, ExportFormat, Exported, Facts, FeatureKind, FeatureState,
     Fit, Footprint, Frame, FrameOrigin, Gap, GroupId, GroupSlot, Interface, InterfaceId,
-    InterfaceKind, Layout, LostReason, NoFrame, NodeId, Outline, PartId, Pattern, ProfileShape,
-    Projection, Query, RefExpr, RefId, Resolution, SheetId, SheetSize, SketchDof,
+    InterfaceKind, Layout, LostReason, Measure, NoFrame, NodeId, Outline, PartId, Pattern,
+    ProfileShape, Projection, Query, RefExpr, RefId, Resolution, SheetId, SheetSize, SketchDof,
     SketchGeometryKind, SketchState, Surface, Topology, TopologyKind, Unmeasurable, Unsupported,
-    Vec3, Verdict, View, ViewGeometry, ViewId, face_frame, resolve, resolve_at, resolve_in_view,
+    Vec3, Verdict, View, ViewGeometry, ViewId, face_frame, resolve_at, resolve_in_view,
 };
 use dsl_diagnostics::{Diagnostic, DiagnosticBag, DiagnosticSeverity};
 
@@ -2510,9 +2510,10 @@ impl<'a> Machine<'a> {
                         return None;
                     }
                 } else if let Some(o) = self.oracle
-                    && at.index() <= o.nodes
+                    && let Some(base) = self.board.resolves_at(id)
+                    && base.index() <= o.nodes
                 {
-                    let resolution = resolve(&self.board, id, o.topology);
+                    let resolution = resolve_at(&self.board, id, base, o.topology);
                     if let Err(err) = self.board.record_resolution(id, resolution) {
                         self.board_problem(err, loc);
                         return None;
@@ -3571,7 +3572,12 @@ impl<'a> Machine<'a> {
             );
             return None;
         }
-        let id = match self.board.add_dimension(path, view, kind, side, reference) {
+        let measure = Measure { kind, side };
+        let offset = named_pair(named, "offset");
+        let id = match self
+            .board
+            .add_dimension(path, view, measure, offset, reference)
+        {
             Ok(id) => id,
             Err(err) => {
                 self.board_problem(err, loc);

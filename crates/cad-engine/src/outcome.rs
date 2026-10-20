@@ -173,6 +173,9 @@ pub struct DimensionFacts {
     /// The text the kernel draws it with (`50.00 mm`, `⌀40.00 mm`, `?`), once
     /// it has drawn it.
     pub text: Option<String>,
+    /// Where the kernel placed its label: millimetres on the sheet from the
+    /// view's centre, x across and y up, once it has drawn it.
+    pub label: Option<(f64, f64)>,
 }
 
 #[derive(Clone, Debug)]
@@ -220,6 +223,8 @@ pub struct RenderFacts {
     pub png: std::path::PathBuf,
     pub executor: Executor,
     pub rasteriser: &'static str,
+    /// Whether the GUI needed a second, longer settle to draw the page.
+    pub retried: bool,
     pub bytes: u64,
 }
 
@@ -354,6 +359,7 @@ pub fn dimensions(board: &Board) -> Vec<DimensionFacts> {
                 predicted,
                 measured: board.dimension_value(id),
                 text: None,
+                label: None,
             })
         })
         .collect()

@@ -320,6 +320,9 @@ pub struct Dim {
     pub kind: DimKind,
     pub measured: Measured,
     pub text: DimText,
+    /// Where its label is placed: millimetres on the sheet from the view's
+    /// centre, x across and y up; `None` leaves the kernel's default.
+    pub label: Option<[f64; 2]>,
     pub view_refs: Vec<String>,
     pub base: String,
     pub refs: Vec<String>,

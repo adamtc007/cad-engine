@@ -470,6 +470,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
                     kind: DimKind::DistanceX,
                     measured: Measured::True,
                     text: DimText::Value,
+                    label: None,
                     view_refs: vec!["Vertex0".into(), "Vertex2".into()],
                     base: "cube".into(),
                     refs: vec!["Vertex1".into(), "Vertex3".into()],
@@ -481,6 +482,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
                     kind: DimKind::DistanceX,
                     measured: Measured::Projected,
                     text: DimText::Diameter,
+                    label: Some([0.0, 20.0]),
                     view_refs: vec!["Vertex7".into(), "Vertex5".into()],
                     base: "cube".into(),
                     refs: vec![],
@@ -492,6 +494,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
                     kind: DimKind::DistanceX,
                     measured: Measured::Projected,
                     text: DimText::Unknown,
+                    label: None,
                     view_refs: vec!["Vertex7".into(), "Vertex5".into()],
                     base: "cube".into(),
                     refs: vec![],
@@ -577,6 +580,8 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
             "m.References3D = ",
             "m.FormatSpec = ",
             "m.Arbitrary = True",
+            "m.X = ",
+            "m.Y = ",
             "views['section_a'].makeCosmeticVertex(",
             "dd.append(",
         ];
@@ -606,7 +611,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
         // a section cut from the top item, looking up it, on the board's plane
         "v = doc.addObject('TechDraw::DrawViewSection', 'section_a')\nv.BaseView = views['views_top']\nv.SectionNormal = V(0.0,-1.0,0.0)\nv.SectionOrigin = V(25.0,25.0,25.0)\nv.SectionDirection = 'Up'\nv.Source = [doc.getObject('Part')]\nv.Direction = V(0.0,-1.0,0.0)\n",
         // measured in the section, on its 2D references alone, as a diameter
-        "m.MeasureType = 'Projected'\nm.References2D = [(views['section_a'], \"Vertex7\"), (views['section_a'], \"Vertex5\")]\nm.FormatSpec = '⌀%.2w'\ndoc.getObject('drawing').addView(m)\n",
+        "m.MeasureType = 'Projected'\nm.References2D = [(views['section_a'], \"Vertex7\"), (views['section_a'], \"Vertex5\")]\nm.FormatSpec = '⌀%.2w'\nm.X = 0.0\nm.Y = 20.0\ndoc.getObject('drawing').addView(m)\n",
         // a value not yet given: the text is `?`
         "m.Arbitrary = True\nm.FormatSpec = '?'\n",
         // the points a dimension waiting on a value is drawn at, marked

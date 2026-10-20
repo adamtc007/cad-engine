@@ -94,6 +94,42 @@ cube right-of right-view dimension :kind distance-y :on right :as up
     eprintln!("{:#?}", o.dimensions());
 }
 
+/// A label placed by `:offset dx dy` (ruling 1 on cad-ref-006) is where the
+/// kernel has it, millimetres on the sheet from the view's centre; one not
+/// placed keeps the kernel's default. An offset is two lengths.
+#[test]
+fn an_offset_places_a_dimension_label_and_is_read_back() {
+    let o = build(
+        &format!(
+            "{CUBE}cube front-of front-view dimension :kind distance-x :offset 0 mm -35 mm :as width
+cube right-of right-view dimension :kind distance-y :offset 35 mm 5 mm :as height
+cube top-of top-view dimension :kind distance-x :as plain
+"
+        ),
+        &dir("drawing-offset"),
+    );
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    assert_eq!(dimension(&o, "width").label, Some((0.0, -35.0)));
+    assert_eq!(dimension(&o, "height").label, Some((35.0, 5.0)));
+    assert_eq!(dimension(&o, "width").measured, Some(50.0));
+    assert!(dimension(&o, "plain").label.is_some());
+    let r = check(
+        &format!("{CUBE}cube front-of front-view dimension :kind distance-x :offset 3 mm :as w\n"),
+        &Lexicon::base().expect("lexicon"),
+    );
+    assert!(
+        r.problems()[0].kind.message().contains("takes a position"),
+        "{:?}",
+        r.problems()
+    );
+}
+
 /// A side that is not an end of the lines is refused before the kernel is
 /// asked, C0052: a distance across is drawn below or above.
 #[test]

@@ -10,9 +10,9 @@
 use crate::datum::{DatumEntry, DatumId};
 use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
 use crate::drawing::{
-    Dimension, DimensionEntry, DimensionId, DimensionKind, DimensionSide, Drawing, Export,
-    ExportFormat, Exported, GroupId, GroupSlot, InView, Projection, Section, SectionSide, Sheet,
-    SheetId, SheetSize, Stub, View, ViewEntry, ViewGeometry, ViewGroup, ViewId,
+    Dimension, DimensionEntry, DimensionId, Drawing, Export, ExportFormat, Exported, GroupId,
+    GroupSlot, InView, Measure, Projection, Section, SectionSide, Sheet, SheetId, SheetSize, Stub,
+    View, ViewEntry, ViewGeometry, ViewGroup, ViewId,
 };
 use crate::footprint::Footprint;
 use crate::frame::Frame;
@@ -962,10 +962,11 @@ impl Board {
         &mut self,
         name: impl Into<String>,
         view: ViewId,
-        kind: DimensionKind,
-        side: Option<DimensionSide>,
+        measure: impl Into<Measure>,
+        offset: Option<(f64, f64)>,
         reference: RefId,
     ) -> Result<DimensionId, BoardError> {
+        let Measure { kind, side } = measure.into();
         if self.drawing.views.get(view.0).is_none() {
             return Err(BoardError::NoSuchView(view));
         }
@@ -977,6 +978,7 @@ impl Board {
                 view,
                 kind,
                 side,
+                offset,
                 reference,
             },
             in_view: None,
@@ -1340,6 +1342,19 @@ impl Board {
                     Orientation::Horizontal => "horizontal",
                 }
             ),
+        }
+    }
+
+    /// Where a reference is resolved: where it was made; but made past a
+    /// value not yet given, where the determined feature it asks of was made
+    /// (ruling 2 on cad-ref-006). A reference into a node that waits stays
+    /// where it was made, and resolving it there is Pending.
+    pub fn resolves_at(&self, id: RefId) -> Option<Cursor> {
+        let at = self.ref_at(id)?;
+        let past = self.first_blocked().is_some_and(|b| b.0 < at.0);
+        match self.ref_producer(id) {
+            Some(f) if past && self.blocked_by(f).is_none() => Some(Cursor(f.0 + 1)),
+            Some(_) | None => Some(at),
         }
     }
 

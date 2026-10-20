@@ -70,6 +70,54 @@ fn a_sheet_renders_as_a_png_through_the_gui_renderer() {
 
 const HOUSING_DRAWING: &str = include_str!("../../../examples/spindle-housing-drawing.cad");
 
+/// Each dimension label the GUI drew, its text and its box on the page (in
+/// the SVG's units, tenths of a millimetre): the `<text>` in its group, the
+/// group's matrix applied to the text's box (a character about 0.6 of the
+/// font size across, the line its size and a margin high).
+fn label_boxes(svg: &str) -> Vec<(String, [f64; 4])> {
+    let mut out = Vec::new();
+    let mut matrix = None;
+    for line in svg.lines() {
+        if let Some(m) = line.split("transform=\"matrix(").nth(1) {
+            let v: Vec<f64> = m
+                .split(')')
+                .next()
+                .unwrap_or_default()
+                .split(',')
+                .filter_map(|n| n.trim().parse().ok())
+                .collect();
+            matrix = (v.len() == 6).then_some(v);
+        }
+        let Some(text) = line.split("<text").nth(1) else {
+            continue;
+        };
+        let Some(m) = &matrix else {
+            continue;
+        };
+        let label = text
+            .split('>')
+            .nth(1)
+            .and_then(|t| t.split('<').next())
+            .unwrap_or_default()
+            .to_owned();
+        let size: f64 = text
+            .split("font-size=\"")
+            .nth(1)
+            .and_then(|t| t.split('"').next())
+            .and_then(|n| n.parse().ok())
+            .unwrap_or(0.0);
+        let (w, h) = (label.chars().count() as f64 * 0.6 * size + 8.0, size * 1.4);
+        let corners = [(0.0, 0.0), (w, 0.0), (0.0, h), (w, h)]
+            .map(|(x, y)| (m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]));
+        let xs = corners.map(|c| c.0);
+        let ys = corners.map(|c| c.1);
+        let min = |v: [f64; 4]| v.into_iter().fold(f64::INFINITY, f64::min);
+        let max = |v: [f64; 4]| v.into_iter().fold(f64::NEG_INFINITY, f64::max);
+        out.push((label, [min(xs), min(ys), max(xs), max(ys)]));
+    }
+    out
+}
+
 /// The housing drawing (T2.4 step 6) as SVG and PDF by the GUI's renderer:
 /// the group, the section and the six dimensions, each with its number.
 #[test]
@@ -102,6 +150,15 @@ fn the_housing_drawing_renders_as_svg_and_pdf() {
     let svg = std::fs::read_to_string(out.join("housing.svg")).expect("the SVG");
     for text in [">⌀40", ">120", ">80", ">60", ">50"] {
         assert!(svg.contains(text), "{text} not in the SVG");
+    }
+    // each label placed by its :offset, clear of every other (ruling 1 on cad-ref-006)
+    let boxes = label_boxes(&svg);
+    assert_eq!(boxes.len(), 6, "{boxes:?}");
+    for (i, (a, p)) in boxes.iter().enumerate() {
+        for (b, q) in &boxes[i + 1..] {
+            let apart = p[2] < q[0] || q[2] < p[0] || p[3] < q[1] || q[3] < p[1];
+            assert!(apart, "the labels {a} {p:?} and {b} {q:?} overlap");
+        }
     }
     let pdf = std::fs::read(out.join("housing.pdf")).expect("the PDF");
     assert!(pdf.starts_with(b"%PDF"));

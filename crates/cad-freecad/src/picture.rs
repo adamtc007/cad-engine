@@ -6,24 +6,32 @@
 //! `sips` (from a page's PDF) or Quick Look's `qlmanage` (from a view's SVG).
 //! The tools are named here only (rule 8).
 
-use crate::run::{RunError, run_gui, run_headless};
+use crate::run::{RunError, run_gui, run_headless, settled};
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// What to draw: a page, or one view, by the label the build gave its kernel
 /// object (an item of a projection group is named by its group, and labelled).
+/// A page names the views and dimensions on it, which the GUI must have drawn
+/// before the page is written.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Picture {
-    Page(String),
+    Page {
+        page: String,
+        views: Vec<String>,
+        dims: Vec<String>,
+    },
     View(String),
 }
 
 /// What was drawn: by the GUI's renderer or headless, rasterised by which
-/// tool, and how many bytes of PNG.
+/// tool, and how many bytes of PNG; whether the GUI needed a second, longer
+/// settle to draw the page.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Rendered {
     pub gui: bool,
+    pub retried: bool,
     pub rasteriser: &'static str,
     pub bytes: u64,
 }
@@ -72,13 +80,22 @@ pub fn render_png(fcstd: &Path, what: &Picture, png: &Path) -> Result<Rendered, 
         .unwrap_or_else(|| Path::new("."))
         .to_path_buf();
     let _ = std::fs::remove_file(png);
-    let (gui, rasteriser) = match what {
-        Picture::Page(page) => {
+    let (gui, retried, rasteriser) = match what {
+        Picture::Page { page, views, dims } => {
             let (svg, pdf) = (dir.join("picture.svg"), dir.join("picture.pdf"));
             let (script, result) = (dir.join("picture.py"), dir.join("picture.txt"));
-            std::fs::write(&script, page_script(&fcstd, page, &svg, &pdf, &result))
-                .map_err(RunError::Io)?;
-            run_gui(&script, &result)?;
+            let forget = || {
+                let _ = std::fs::remove_file(&svg);
+                let _ = std::fs::remove_file(&pdf);
+            };
+            let attempt = |pause_ms| {
+                forget();
+                let py = page_script(&fcstd, page, views, dims, &svg, &pdf, &result, pause_ms);
+                std::fs::write(&script, py).map_err(RunError::Io)?;
+                run_gui(&script, &result)
+            };
+            let report = settled(attempt, forget)?;
+            let retried = report.contains_key("render.retried");
             let rasteriser = match from_svg(&svg, png) {
                 Some(r) => r?,
                 None => {
@@ -98,7 +115,7 @@ pub fn render_png(fcstd: &Path, what: &Picture, png: &Path) -> Result<Rendered, 
                     "sips"
                 }
             };
-            (true, rasteriser)
+            (true, retried, rasteriser)
         }
         Picture::View(view) => {
             let (fragment, svg) = (dir.join("picture.fragment"), dir.join("picture.svg"));
@@ -126,7 +143,7 @@ pub fn render_png(fcstd: &Path, what: &Picture, png: &Path) -> Result<Rendered, 
                     "qlmanage"
                 }
             };
-            (false, rasteriser)
+            (false, false, rasteriser)
         }
     };
     let bytes = std::fs::metadata(png).map(|m| m.len()).unwrap_or(0);
@@ -135,6 +152,7 @@ pub fn render_png(fcstd: &Path, what: &Picture, png: &Path) -> Result<Rendered, 
     }
     Ok(Rendered {
         gui,
+        retried,
         rasteriser,
         bytes,
     })
@@ -142,7 +160,17 @@ pub fn render_png(fcstd: &Path, what: &Picture, png: &Path) -> Result<Rendered, 
 
 /// The GUI renderer's script: open the document, open the page's view so the
 /// GUI draws it, write it as SVG and PDF, and quit whatever happens.
-fn page_script(fcstd: &Path, page: &str, svg: &Path, pdf: &Path, result: &Path) -> String {
+#[allow(clippy::too_many_arguments)]
+fn page_script(
+    fcstd: &Path,
+    page: &str,
+    views: &[String],
+    dims: &[String],
+    svg: &Path,
+    pdf: &Path,
+    result: &Path,
+    pause_ms: u32,
+) -> String {
     let mut s = String::new();
     let w = &mut s;
     writeln!(
@@ -167,7 +195,8 @@ fn page_script(fcstd: &Path, page: &str, svg: &Path, pdf: &Path, result: &Path) 
     writeln!(w, "    doc.recompute()").unwrap();
     writeln!(w, "    p = doc.getObjectsByLabel('{page}')[0]").unwrap();
     writeln!(w, "    p.ViewObject.doubleClicked()").unwrap();
-    crate::emit::settle(w);
+    crate::emit::settle(w, pause_ms);
+    crate::emit::settled_report(w, views, dims);
     writeln!(
         w,
         "    TechDrawGui.exportPageAsSvg(p, {:?})",

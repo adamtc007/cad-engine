@@ -364,6 +364,7 @@ pub(crate) fn render(o: &Outcome) -> Value {
             "of": r.of,
             "executor": executor(r.executor),
             "rasteriser": r.rasteriser,
+            "retried": r.retried,
             "bytes": r.bytes,
             "mime": "image/png",
         })),

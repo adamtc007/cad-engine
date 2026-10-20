@@ -11,6 +11,10 @@ pub(crate) const FREECADCMD: &str = "/Applications/FreeCAD.app/Contents/Resource
 /// page as SVG or PDF. `FREECAD_GUI` naming a file overrides it.
 pub(crate) const FREECAD_GUI: &str = "/Applications/FreeCAD.app/Contents/MacOS/FreeCAD";
 
+/// How long the GUI renderer pauses before it settles a page the second
+/// time, when the first left something undrawn.
+pub(crate) const RETRY_PAUSE_MS: u32 = 5000;
+
 /// How long the GUI renderer may take before it is stopped.
 const RENDER_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(180);
 
@@ -40,6 +44,9 @@ pub enum RunError {
     Launch(std::io::Error),
     /// FreeCAD ran but never printed `RESULT done=True`; carries its full output.
     Incomplete(String),
+    /// The GUI wrote a page before it had drawn all of it, twice: each view
+    /// with no geometry and each dimension with no value, named.
+    Unsettled(Vec<String>),
 }
 
 impl std::fmt::Display for RunError {
@@ -48,6 +55,11 @@ impl std::fmt::Display for RunError {
             RunError::Io(e) => write!(f, "io: {e}"),
             RunError::Launch(e) => write!(f, "launch freecadcmd: {e}"),
             RunError::Incomplete(out) => write!(f, "FreeCAD run did not complete:\n{out}"),
+            RunError::Unsettled(missing) => write!(
+                f,
+                "the GUI wrote the page before it was drawn, after a longer settle too: {}",
+                missing.join(", ")
+            ),
         }
     }
 }
@@ -123,23 +135,72 @@ pub fn render(body: &Body, out_dir: &Path) -> Result<Report, RunError> {
     let fcstd = abs.join(format!("{}.FCStd", body.name));
     let script = abs.join(format!("{}.render.py", body.name));
     let result = abs.join(format!("{}.render.txt", body.name));
-    let _ = std::fs::remove_file(&result);
-    for e in body
+    let written: Vec<PathBuf> = body
         .drawing
         .exports
         .iter()
         .filter(|e| e.kind != ExportKind::Dxf)
-    {
-        let _ = std::fs::remove_file(abs.join(&e.path));
+        .map(|e| abs.join(&e.path))
+        .collect();
+    let forget = || {
+        for f in &written {
+            let _ = std::fs::remove_file(f);
+        }
+    };
+    let attempt = |pause_ms| {
+        forget();
+        let py = render_to_python(
+            body,
+            &fcstd.to_string_lossy(),
+            &result.to_string_lossy(),
+            &abs,
+            pause_ms,
+        );
+        std::fs::write(&script, py).map_err(RunError::Io)?;
+        run_gui(&script, &result)
+    };
+    settled(attempt, forget)
+}
+
+/// A GUI run that writes a page, judged: a page written before it was drawn
+/// is refused and drawn once more with a longer settle; then it fails, what
+/// was undrawn named (ruling 6 on cad-ref-006). A retry is reported as
+/// `render.retried`.
+pub(crate) fn settled(
+    attempt: impl Fn(u32) -> Result<Report, RunError>,
+    forget: impl Fn(),
+) -> Result<Report, RunError> {
+    let first = attempt(0)?;
+    if unsettled(&first).is_empty() {
+        return Ok(first);
     }
-    let py = render_to_python(
-        body,
-        &fcstd.to_string_lossy(),
-        &result.to_string_lossy(),
-        &abs,
-    );
-    std::fs::write(&script, py).map_err(RunError::Io)?;
-    run_gui(&script, &result)
+    let mut second = attempt(RETRY_PAUSE_MS)?;
+    let missing = unsettled(&second);
+    if !missing.is_empty() {
+        forget();
+        return Err(RunError::Unsettled(missing));
+    }
+    second.insert("render.retried".to_owned(), "True".to_owned());
+    Ok(second)
+}
+
+/// What a GUI run reports it had not drawn when it wrote the page: each view
+/// with no visible edge, each dimension with no value.
+pub(crate) fn unsettled(report: &Report) -> Vec<String> {
+    report
+        .iter()
+        .filter_map(|(k, v)| {
+            if let Some(view) = k.strip_prefix("settled.view.") {
+                let drawn = v.parse::<usize>().is_ok_and(|n| n > 0);
+                (!drawn).then(|| format!("view `{view}` has no geometry"))
+            } else if let Some(dim) = k.strip_prefix("settled.dim.") {
+                let valued = v.parse::<f64>().is_ok_and(|x| x.abs() > 1e-9);
+                (!valued).then(|| format!("dimension `{dim}` has no value"))
+            } else {
+                None
+            }
+        })
+        .collect()
 }
 
 /// Run a script in the GUI binary, which writes its facts to `result`; it
@@ -167,4 +228,38 @@ pub(crate) fn run_gui(script: &Path, result: &Path) -> Result<Report, RunError> 
         std::thread::sleep(std::time::Duration::from_millis(200));
     }
     done(std::fs::read_to_string(result).unwrap_or_default())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_page_is_unsettled_by_a_view_without_geometry_or_a_dimension_without_a_value() {
+        let report = |pairs: &[(&str, &str)]| -> Report {
+            pairs
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+                .collect()
+        };
+        let drawn = report(&[
+            ("settled.view.section_a", "12"),
+            ("settled.dim.bore_diameter", "40.0"),
+            ("body.volume", "0"),
+        ]);
+        assert!(unsettled(&drawn).is_empty());
+        let not = report(&[
+            ("settled.view.section_a", "0"),
+            ("settled.view.views_top", "30"),
+            ("settled.dim.bore_diameter", "0.0"),
+            ("settled.dim.bolts_by", "50.0"),
+        ]);
+        assert_eq!(
+            unsettled(&not),
+            [
+                "dimension `bore_diameter` has no value",
+                "view `section_a` has no geometry"
+            ]
+        );
+    }
 }

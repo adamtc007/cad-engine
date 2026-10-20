@@ -86,7 +86,28 @@ pub fn render(source: &str, out_dir: &Path, name: &str, png: &Path) -> Outcome {
         .filter_map(|v| board.view(v))
         .any(|v| v.name() == name);
     let (what, executor) = match (sheet, view) {
-        (true, _) => (Picture::Page(object_name(name)), Executor::Gui),
+        (true, _) => {
+            // what the page must have drawn: its views, and each dimension the
+            // build drew in one of them
+            let on: Vec<&str> = board
+                .views()
+                .into_iter()
+                .filter_map(|v| board.view(v))
+                .filter(|v| board.sheet(v.sheet()).is_some_and(|s| s.name() == name))
+                .map(|v| v.name())
+                .collect();
+            let page = Picture::Page {
+                page: object_name(name),
+                views: on.iter().map(|v| object_name(v)).collect(),
+                dims: o
+                    .dimensions
+                    .iter()
+                    .filter(|d| d.text.is_some() && on.contains(&d.view.as_str()))
+                    .map(|d| object_name(&d.name))
+                    .collect(),
+            };
+            (page, Executor::Gui)
+        }
         (false, true) => (Picture::View(object_name(name)), Executor::Headless),
         (false, false) => {
             o.status = Status::Failed;
@@ -105,6 +126,7 @@ pub fn render(source: &str, out_dir: &Path, name: &str, png: &Path) -> Outcome {
                 png: png.to_path_buf(),
                 executor: if r.gui { Executor::Gui } else { executor },
                 rasteriser: r.rasteriser,
+                retried: r.retried,
                 bytes: r.bytes,
             });
         }
