@@ -119,8 +119,29 @@
   :labels true
   :binds pattern
   :op pattern-polar
-  :gloss "repeat a feature in a circle, count off, about the vertical axis through the origin"
-  :example "hole1 polar :count 6 off :about z :as ring")
+  :gloss "repeat a feature in a circle, count off, about z (the sketch's normal through its origin) or a datum axis"
+  :example "hole1 polar :count 6 off :about spindle :as bolts")
+
+; Datums (layer 3): an axis or a plane, made from a point or a face, named by
+; :as and used by name; one made from a face resolves when the face does.
+
+(word axis-through
+  :domain datum
+  :inputs [(point point2)]
+  :outputs [(axis axis)]
+  :labels true
+  :op datum-axis
+  :gloss "a datum axis through the point, along the normal of its plane"
+  :example "60 mm 40 mm at axis-through :as spindle")
+
+(word plane-at
+  :domain datum
+  :inputs [(face faces) (offset length)]
+  :outputs [(plane plane)]
+  :labels true
+  :op datum-plane
+  :gloss "a datum plane offset from one planar face along its normal"
+  :example "block top-of 10 mm plane-at :as above")
 
 (word origin
   :domain sketch

@@ -5,6 +5,7 @@ use std::path::Path;
 /// 40 x 20 x 10 plate, 5 mm radius through-hole at (12, 10).
 fn plate() -> Body {
     Body {
+        datums: Vec::new(),
         name: "Plate".into(),
         sketches: vec![
             Sketch::rectangle("Outline", Mm(0.0), Mm(40.0), Mm(20.0)),

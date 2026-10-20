@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use cad_board::api::{Board, Euler, Facts, FeatureState, Topology, Why};
-use cad_freecad::api::{Frame, Report as KernelReport, counts, frame, topology};
+use cad_freecad::api::{Frame, Report as KernelReport, counts, datum_frame, frame, topology};
 use cad_lower::api::{Body, Feature, lower_prefix};
 use cad_vocab::api::{Item, Known, Lexicon, Oracle, Problem, ProblemKind, Report, check_resolved};
 
@@ -141,14 +141,24 @@ fn health(body: &Body, r: &KernelReport) -> Vec<Failure> {
             });
         }
     }
-    for s in &body.sketches {
-        let Some(found) = frame(r, &s.name) else {
+    // every sketch and datum is where the board put it
+    let placed = body
+        .sketches
+        .iter()
+        .map(|s| (&s.name, &s.frame, frame(r, &s.name)))
+        .chain(
+            body.datums
+                .iter()
+                .map(|d| (&d.name, &d.placement, datum_frame(r, &d.name))),
+        );
+    for (name, want, found) in placed {
+        let Some(found) = found else {
             continue;
         };
         let expected = Frame {
-            origin: s.frame.origin,
-            x: s.frame.x,
-            y: s.frame.y,
+            origin: want.origin,
+            x: want.x,
+            y: want.y,
         };
         let near = |a: [f64; 3], b: [f64; 3]| a.iter().zip(b).all(|(p, q)| (p - q).abs() <= 1e-6);
         if !(near(found.origin, expected.origin)
@@ -156,7 +166,7 @@ fn health(body: &Body, r: &KernelReport) -> Vec<Failure> {
             && near(found.y, expected.y))
         {
             out.push(Failure::Frame {
-                label: s.name.clone(),
+                label: name.clone(),
                 expected: format!("{expected:?}"),
                 found: format!("{found:?}"),
             });
@@ -245,6 +255,21 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
                     .any(|r| rep.board.ref_resolution(r).is_none()),
             })
             .unwrap_or(rep.program.items.len());
+        // a datum made from a face waits for the face, and so does what follows it
+        let cut = rep
+            .program
+            .datums
+            .iter()
+            .filter(|d| {
+                rep.board
+                    .datums()
+                    .into_iter()
+                    .find(|id| rep.board.datum_name(*id) == Some(d.label.as_str()))
+                    .and_then(|id| rep.board.datum_from(id))
+                    .is_some_and(|r| rep.board.ref_resolution(r).is_none())
+            })
+            .map(|d| d.before)
+            .fold(cut, usize::min);
         let body = match lower_prefix(&rep.board, &rep.program, cut) {
             Ok(b) => b,
             Err(e) => return failed(rep, vec![Failure::Lower(e)], round),

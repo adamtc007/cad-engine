@@ -18,17 +18,19 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use cad_board::api::{
-    Board, BoardError, ConstraintKind, Cursor, Cut, EdgeKind, Facts, FeatureKind, FeatureState,
-    Frame, FrameOrigin, NoFrame, NodeId, Pattern, ProfileShape, RefExpr, RefId, Resolution,
-    SketchDof, SketchGeometryKind, SketchState, Surface, Topology, TopologyKind, Unsupported, Vec3,
-    Verdict, face_frame, resolve,
+    Board, BoardError, ConstraintKind, Cursor, Cut, DatumId, DatumKind, EdgeKind, Facts,
+    FeatureKind, FeatureState, Frame, FrameOrigin, LostReason, NoFrame, NodeId, Pattern,
+    ProfileShape, RefExpr, RefId, Resolution, SketchDof, SketchGeometryKind, SketchState, Surface,
+    Topology, TopologyKind, Unsupported, Vec3, Verdict, face_frame, resolve,
 };
 use dsl_diagnostics::{DiagnosticBag, DiagnosticSeverity};
 
 use crate::geom::{Misplaced, Profile, ProfileKind};
 use crate::lexicon::{Entry, Lexicon, Op, Select};
 use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
-use crate::program::{Axis, FeatureItem, Item, PatternItem, PatternKind, Program, SketchItem};
+use crate::program::{
+    Axis, DatumItem, FeatureItem, Item, PatternItem, PatternKind, Program, SketchItem,
+};
 use crate::reader::{self, StackComment, Token, TokenKind};
 use crate::types::{Literal, Loc, Param, Plane, Signature, Terminator, Ty};
 
@@ -252,8 +254,14 @@ impl BasePad {
     }
 }
 
-/// The copies of a set of profiles a pattern makes, the original first.
-fn copies(set: &[Profile], count: u32, kind: &PatternKind) -> Option<Vec<Vec<Profile>>> {
+/// The copies of a set of profiles a pattern makes, the original first; a turn
+/// is about the point `centre` of the sketch.
+fn copies(
+    set: &[Profile],
+    count: u32,
+    kind: &PatternKind,
+    centre: (f64, f64),
+) -> Option<Vec<Vec<Profile>>> {
     (0..count)
         .map(|k| {
             let k = f64::from(k);
@@ -266,9 +274,9 @@ fn copies(set: &[Profile], count: u32, kind: &PatternKind) -> Option<Vec<Vec<Pro
                     };
                     Some(set.iter().map(|p| p.shifted(dx, dy)).collect())
                 }
-                PatternKind::Polar => set
+                PatternKind::Polar { .. } => set
                     .iter()
-                    .map(|p| p.turned(360.0 * k / f64::from(count)))
+                    .map(|p| p.turned_about(360.0 * k / f64::from(count), centre))
                     .collect(),
             }
         })
@@ -302,6 +310,8 @@ enum Value {
     Faces(RefId),
     /// A set of edges, likewise.
     Edges(RefId),
+    /// A datum axis or plane on the board.
+    Datum(DatumId),
     /// A stand-in in a definition body, whose value is not known.
     Unknown,
     /// Follows an error already reported, so it is not reported again.
@@ -352,6 +362,14 @@ impl Value {
     fn edges(&self) -> Option<RefId> {
         if let Value::Edges(id) = self {
             Some(*id)
+        } else {
+            None
+        }
+    }
+
+    fn datum(&self) -> Option<DatumId> {
+        if let Value::Datum(d) = self {
+            Some(*d)
         } else {
             None
         }
@@ -853,7 +871,7 @@ impl<'a> Machine<'a> {
                         g.loc,
                     ),
                     (NamedValue::Name(n), Ty::Axis) => {
-                        if !matches!(n.as_str(), "x" | "y" | "z") {
+                        if !matches!(n.as_str(), "x" | "y" | "z") && self.datum_axis(n).is_none() {
                             self.problem(problem(NamedWhy::NotAnAxis(n.clone())), g.loc);
                         }
                     }
@@ -977,6 +995,8 @@ impl<'a> Machine<'a> {
                 | Op::Polar
                 | Op::ToDepth
                 | Op::UpTo
+                | Op::AxisThrough
+                | Op::PlaneAt
                 | Op::Select(_)
                 | Op::CentreOf
                 | Op::Fillet
@@ -1214,50 +1234,74 @@ impl<'a> Machine<'a> {
                 }
                 // on a face: it must be one planar face, made at the tip; its frame
                 // is the face's, from its centre or the corner `:from` states
-                let support = args[0].value.faces();
+                let datum = args[0].value.datum();
+                if let Some(d) = datum
+                    && let Some(why) = self.board.datum_refusal(d)
+                {
+                    let face = self.board.datum_from(d)?;
+                    self.problem(
+                        ProblemKind::ReferenceRefused {
+                            word: e.name.clone(),
+                            reference: self.board.describe_ref(face),
+                            why,
+                            detail: self.board.describe_resolution(face),
+                        },
+                        loc,
+                    );
+                    self.open_broken(path, name_loc);
+                    return None;
+                }
+                // on a datum plane, the face it was made from is what the sketch waits on
+                let support = args[0]
+                    .value
+                    .faces()
+                    .or_else(|| datum.and_then(|d| self.board.datum_from(d)));
                 let from = named_name(named, "from").and_then(FrameOrigin::parse);
-                let frame = match support {
-                    Some(face) => {
-                        if !self.check_face(e, face, loc, true) {
-                            self.open_broken(path, name_loc);
-                            return None;
-                        }
-                        match self.frame_of(face, from.unwrap_or(FrameOrigin::Centre)) {
-                            Ok(frame) => frame,
-                            Err(why) => {
-                                let detail = match why {
-                                    NoFrame::NotPlanar => "it is not planar".to_owned(),
-                                    NoFrame::NoSuchCorner(c) => {
-                                        format!("it has no {} corner", c.name())
-                                    }
-                                };
-                                self.problem(
-                                    ProblemKind::NotOnePlanarFace {
-                                        word: e.name.clone(),
-                                        reference: self.board.describe_ref(face),
-                                        detail,
-                                    },
-                                    loc,
-                                );
+                let frame = match (support, datum) {
+                    (_, Some(d)) => self.board.datum_frame(d),
+                    (support, None) => match support {
+                        Some(face) => {
+                            if !self.check_face(e, face, loc, true) {
                                 self.open_broken(path, name_loc);
                                 return None;
                             }
+                            match self.frame_of(face, from.unwrap_or(FrameOrigin::Centre)) {
+                                Ok(frame) => frame,
+                                Err(why) => {
+                                    let detail = match why {
+                                        NoFrame::NotPlanar => "it is not planar".to_owned(),
+                                        NoFrame::NoSuchCorner(c) => {
+                                            format!("it has no {} corner", c.name())
+                                        }
+                                    };
+                                    self.problem(
+                                        ProblemKind::NotOnePlanarFace {
+                                            word: e.name.clone(),
+                                            reference: self.board.describe_ref(face),
+                                            detail,
+                                        },
+                                        loc,
+                                    );
+                                    self.open_broken(path, name_loc);
+                                    return None;
+                                }
+                            }
                         }
-                    }
-                    None => {
-                        if from.is_some() {
-                            // a plane has no corners: its frame is the world's
-                            self.problem(
-                                ProblemKind::NamedValue {
-                                    word: e.name.clone(),
-                                    key: "from".to_owned(),
-                                    why: NamedWhy::Unknown,
-                                },
-                                loc,
-                            );
+                        None => {
+                            if from.is_some() {
+                                // a plane has no corners: its frame is its own
+                                self.problem(
+                                    ProblemKind::NamedValue {
+                                        word: e.name.clone(),
+                                        key: "from".to_owned(),
+                                        why: NamedWhy::Unknown,
+                                    },
+                                    loc,
+                                );
+                            }
+                            Some(Frame::xy(0.0))
                         }
-                        Some(Frame::xy(0.0))
-                    }
+                    },
                 };
                 self.labelled = true;
                 self.open = Some(Open {
@@ -1400,6 +1444,8 @@ impl<'a> Machine<'a> {
                 _ => Value::Unknown,
             }]),
             Op::Through => Some(vec![Value::Terminator(Terminator::Through)]),
+            Op::AxisThrough => self.datum(e, DatumKind::Axis, args, label, loc),
+            Op::PlaneAt => self.datum(e, DatumKind::Plane, args, label, loc),
             Op::Select(sel) => self.select(e, sel, args, loc),
             Op::CentreOf => {
                 if self.mode == Mode::Infer {
@@ -1828,6 +1874,7 @@ impl<'a> Machine<'a> {
             | Value::Edges(_)
             | Value::Centre(_)
             | Value::Solid(_)
+            | Value::Datum(_)
             | Value::Unknown
             | Value::Poison => None,
         }
@@ -1879,9 +1926,10 @@ impl<'a> Machine<'a> {
         match (&item.pattern, item.kind) {
             (Some(p), FeatureKind::Pattern) => {
                 let (frame, source) = self.placed(&p.source)?;
+                let centre = self.turn_centre(&p.kind, frame)?;
                 Some((
                     frame,
-                    copies(&source, p.count, &p.kind)?
+                    copies(&source, p.count, &p.kind, centre)?
                         .into_iter()
                         .flatten()
                         .collect(),
@@ -1914,7 +1962,10 @@ impl<'a> Machine<'a> {
         let (Some(pad), Some((frame, set))) = (self.base_pad(), self.placed(source)) else {
             return false;
         };
-        let Some(copies) = copies(&set, count, kind) else {
+        let Some(copies) = self
+            .turn_centre(kind, frame)
+            .and_then(|centre| copies(&set, count, kind, centre))
+        else {
             return false;
         };
         let all: Vec<Profile> = copies.into_iter().flatten().collect();
@@ -1923,6 +1974,150 @@ impl<'a> Machine<'a> {
             .enumerate()
             .all(|(i, a)| all[i + 1..].iter().all(|b| a.apart(*b)));
         apart && pad.inside(frame, &all).is_some()
+    }
+
+    /// The point of a sketch drawn in `frame` a turn is about: its origin, or
+    /// where a datum axis parallel to its normal passes through it. `None` for
+    /// an axis that is not resolved, or not square to the sketch.
+    fn turn_centre(&self, kind: &PatternKind, frame: Frame) -> Option<(f64, f64)> {
+        match kind {
+            PatternKind::Linear { .. } | PatternKind::Polar { about: None } => Some((0.0, 0.0)),
+            PatternKind::Polar { about: Some(label) } => {
+                let d = self
+                    .board
+                    .datums()
+                    .into_iter()
+                    .find(|d| self.board.datum_name(*d) == Some(label.as_str()))?;
+                let axis = self.board.datum_frame(d)?;
+                let along =
+                    axis.n[0] * frame.n[0] + axis.n[1] * frame.n[1] + axis.n[2] * frame.n[2];
+                ((along.abs() - 1.0).abs() <= 1e-9).then(|| frame.local(axis.origin))
+            }
+        }
+    }
+
+    /// The datum axis a name is bound to, if it is bound to one.
+    fn datum_axis(&self, name: &str) -> Option<DatumId> {
+        let slot = self.names.get(&self.path(name))?;
+        if slot.ty == Ty::Axis {
+            slot.value.datum()
+        } else {
+            None
+        }
+    }
+
+    /// Where a datum made from a face lies: the face's frame (from its centre)
+    /// lifted by `offset`, once the kernel has shaped the face; Lost with it if
+    /// the face is Ambiguous or Lost (a word using it is refused with the face's Why).
+    fn face_datum(&self, face: RefId, offset: f64) -> Option<Resolution<Frame>> {
+        match self.board.ref_resolution(face)? {
+            Resolution::Resolved(_) => match self.frame_of(face, FrameOrigin::Centre) {
+                Ok(Some(f)) => Some(Resolution::Resolved(f.lifted(offset))),
+                Ok(None) => None,
+                Err(_) => Some(Resolution::Lost(LostReason::KindChanged)),
+            },
+            Resolution::Ambiguous(_) | Resolution::Lost(_) => {
+                Some(Resolution::Lost(LostReason::InputNotResolved))
+            }
+        }
+    }
+
+    /// `axis-through` and `plane-at`: a datum on the board, named by `:as` or by
+    /// its word, made from a point or a face. An axis through a point drawn
+    /// with `at` outside a sketch lies on the XY plane, square to it; inside a
+    /// sketch, square to the sketch's plane; through a face's centre, along the
+    /// face's normal.
+    fn datum(
+        &mut self,
+        e: &Entry,
+        kind: DatumKind,
+        args: &[Slot],
+        label: Option<String>,
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        self.labelled = true;
+        let ty = match kind {
+            DatumKind::Plane => Ty::Plane,
+            DatumKind::Axis | DatumKind::Origin | DatumKind::CoordinateSystem => Ty::Axis,
+        };
+        let name = self.path(label.as_deref().unwrap_or(&e.name));
+        if let Some(clash) = self.clash(&name) {
+            let problem = if label.is_none() {
+                ProblemKind::NameRequired {
+                    word: e.name.clone(),
+                }
+            } else {
+                clash
+            };
+            self.problem(problem, loc);
+            return None;
+        }
+        if self.mode == Mode::Infer {
+            self.names.insert(
+                name,
+                Slot {
+                    ty,
+                    value: Value::Unknown,
+                },
+            );
+            return Some(vec![Value::Unknown]);
+        }
+        if args.iter().any(|a| a.value.is_poison()) {
+            return Some(vec![Value::Poison]);
+        }
+        let (from, geometry) = if kind == DatumKind::Plane {
+            let (Some(face), Some(offset)) = (args[0].value.faces(), args[1].value.num()) else {
+                return Some(vec![Value::Unknown]);
+            };
+            if !self.check_face(e, face, loc, false) {
+                return None;
+            }
+            (Some(face), self.face_datum(face, offset))
+        } else if let Some(face) = args[0].value.centre() {
+            (Some(face), self.face_datum(face, 0.0))
+        } else if let Some((x, y)) = args[0].value.point() {
+            {
+                let plane = self
+                    .open
+                    .as_ref()
+                    .and_then(|o| o.frame.zip(o.offset))
+                    .map_or(Frame::xy(0.0), |(f, at)| f.lifted(at));
+                let through = Frame {
+                    origin: plane.point(x, y),
+                    ..plane
+                };
+                (None, Some(Resolution::Resolved(through)))
+            }
+        } else {
+            return Some(vec![Value::Unknown]);
+        };
+        let at = end(&self.board);
+        let id = match self.board.add_datum(name.clone(), kind, at, from) {
+            Ok(id) => id,
+            Err(err) => {
+                self.board_problem(err, loc);
+                return None;
+            }
+        };
+        if let Some(g) = geometry
+            && let Err(err) = self.board.record_datum(id, g)
+        {
+            self.board_problem(err, loc);
+            return None;
+        }
+        self.program.datums.push(DatumItem {
+            label: name.clone(),
+            kind,
+            before: self.program.items.len(),
+        });
+        self.names.insert(
+            name,
+            Slot {
+                ty,
+                value: Value::Datum(id),
+            },
+        );
+        Some(vec![Value::Datum(id)])
     }
 
     /// `linear` and `polar`: repeat a feature. The count, the spacing and the
@@ -1988,39 +2183,59 @@ impl<'a> Machine<'a> {
             );
             return None;
         }
-        let along = match (
-            polar,
-            named_name(named, if polar { "about" } else { "along" }),
-        ) {
-            (false, Some("x")) => Some(Axis::X),
-            (false, Some("y")) => Some(Axis::Y),
-            (true, Some("z")) => Some(Axis::Z),
+        let key = if polar { "about" } else { "along" };
+        let given = named_name(named, key);
+        // a row runs along x or y; a turn is about z, or a datum axis by name
+        let kind = match (polar, given, spacing) {
+            (false, Some("x"), Some(spacing)) => Some(PatternKind::Linear {
+                along: Axis::X,
+                spacing,
+            }),
+            (false, Some("y"), Some(spacing)) => Some(PatternKind::Linear {
+                along: Axis::Y,
+                spacing,
+            }),
+            (true, Some("z"), _) => Some(PatternKind::Polar { about: None }),
+            (true, Some(n), _) if n != "x" && n != "y" => match self.datum_axis(n) {
+                Some(d) => {
+                    if let Some(why) = self.board.datum_refusal(d) {
+                        let face = self.board.datum_from(d)?;
+                        self.problem(
+                            ProblemKind::ReferenceRefused {
+                                word: e.name.clone(),
+                                reference: self.board.describe_ref(face),
+                                why,
+                                detail: self.board.describe_resolution(face),
+                            },
+                            loc,
+                        );
+                        return None;
+                    }
+                    Some(PatternKind::Polar {
+                        about: self.board.datum_name(d).map(str::to_owned),
+                    })
+                }
+                None => None,
+            },
             _ => None,
         };
-        let (Some(count), Some(along)) = (count, along) else {
+        let (Some(count), Some(kind)) = (count, kind) else {
             // a missing or wrong named value was reported with the word's named values,
             // and `z` for a row or `x` for a turn is refused here
-            if count.is_some() && named_name(named, if polar { "about" } else { "along" }).is_some()
+            if count.is_some()
+                && let Some(n) = given
+                && (matches!(n, "x" | "y" | "z") || (!polar && self.datum_axis(n).is_some()))
             {
                 self.problem(
                     ProblemKind::NamedValue {
                         word: e.name.clone(),
-                        key: (if polar { "about" } else { "along" }).to_owned(),
-                        why: NamedWhy::NotAnAxis(
-                            named_name(named, if polar { "about" } else { "along" })
-                                .unwrap_or_default()
-                                .to_owned(),
-                        ),
+                        key: key.to_owned(),
+                        why: NamedWhy::NotAnAxis(n.to_owned()),
                     },
                     loc,
                 );
             }
             return None;
-        };
-        let kind = match (polar, spacing) {
-            (false, Some(spacing)) => PatternKind::Linear { along, spacing },
-            (true, _) => PatternKind::Polar,
-            (false, None) => return None,
         };
         let name = self.path(label.as_deref().unwrap_or(&e.name));
         if let Some(clash) = self.clash(&name) {
@@ -4051,6 +4266,50 @@ mod tests {
             &block_shapes(1),
         );
         assert_eq!(facts_of(&r, "cut"), None);
+    }
+
+    #[test]
+    fn a_datum_is_a_named_board_node_and_an_ambiguous_face_makes_none() {
+        let r = with_oracle(
+            &format!(
+                "{BLOCK}20 mm 10 mm at axis-through :as spindle\nblock top-of 5 mm plane-at :as above\n"
+            ),
+            &block_shapes(1),
+        );
+        assert!(r.is_clean(), "{:?}", r.problems);
+        let names: Vec<&str> = r
+            .board
+            .datums()
+            .iter()
+            .filter_map(|d| r.board.datum_name(*d))
+            .collect();
+        assert_eq!(names, ["spindle", "above"]);
+        assert_eq!(r.stack, [Ty::Solid, Ty::Axis, Ty::Plane]);
+        let above = r.board.datums()[1];
+        assert_eq!(
+            r.board.datum_frame(above).map(|f| f.origin),
+            Some([20.0, 10.0, 15.0])
+        );
+        // a face that is two faces gives no plane, and says why
+        let two = with_oracle(
+            &format!("{BLOCK}block top-of 5 mm plane-at :as above\n"),
+            &block_shapes(2),
+        );
+        assert!(
+            matches!(&two.problems[0].kind, ProblemKind::ReferenceRefused { word, why: Why::ReferenceAmbiguous(_), .. } if word == "plane-at"),
+            "{:?}",
+            two.problems
+        );
+        // a name is one thing
+        let taken = run(&format!("{BLOCK}20 mm 10 mm at axis-through :as block\n"));
+        assert!(
+            taken
+                .problems
+                .iter()
+                .any(|p| p.kind == ProblemKind::NameTaken("block".to_owned())),
+            "{:?}",
+            taken.problems
+        );
     }
 
     #[test]

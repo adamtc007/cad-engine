@@ -7,9 +7,10 @@
 //! cursor takes it as a profile. Realised facts are recorded from the oracle
 //! and checked against the ledgers before the board accepts them (Law 9).
 
+use crate::datum::{DatumEntry, DatumId};
 use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
 use crate::frame::Frame;
-use crate::kinds::{EdgeKind, FeatureKind, Reaction, SketchGeometryKind, TopologyKind};
+use crate::kinds::{DatumKind, EdgeKind, FeatureKind, Reaction, SketchGeometryKind, TopologyKind};
 use crate::ledger::{Euler, Ledger, SketchDof, Unsupported};
 use crate::reference::{LostReason, Resolution};
 use crate::select::{ElementSet, Orientation, RefExpr, RefId, cuts, sweeps};
@@ -152,6 +153,9 @@ pub enum BoardError {
     StaleReference(RefId),
     /// A reference already resolved to one set would be bound to another.
     SilentRebind(RefId),
+    UnknownDatum(DatumId),
+    /// A datum already resolved to one place would be put in another.
+    DatumMoved(DatumId),
 }
 
 impl From<Unsupported> for BoardError {
@@ -257,6 +261,8 @@ pub struct Board {
     patterns: Vec<(NodeId, Pattern)>,
     /// The frame of each sketch whose frame is known.
     frames: Vec<(NodeId, Frame)>,
+    /// The datums (layer 3), in the order made.
+    datums: Vec<DatumEntry>,
 }
 
 /// What a pattern feature repeats: a feature, a number of times in all.
@@ -465,6 +471,86 @@ impl Board {
             .iter()
             .find(|(s, _)| *s == sketch)
             .map(|(_, f)| *f)
+    }
+
+    /// Declare a datum at `at`, made from the face `from` if it was made from one.
+    pub fn add_datum(
+        &mut self,
+        name: impl Into<String>,
+        kind: DatumKind,
+        at: Cursor,
+        from: Option<RefId>,
+    ) -> Result<DatumId, BoardError> {
+        if let Some(r) = from {
+            self.ref_expr(r).ok_or(BoardError::UnknownReference(r))?;
+        }
+        self.datums.push(DatumEntry {
+            name: name.into(),
+            kind,
+            at,
+            from,
+            geometry: None,
+        });
+        Ok(DatumId(self.datums.len() - 1))
+    }
+
+    /// Record where a datum lies, once what it was made from has resolved. A
+    /// datum resolved to one place is never put in another (Law 10).
+    pub fn record_datum(
+        &mut self,
+        id: DatumId,
+        geometry: Resolution<Frame>,
+    ) -> Result<(), BoardError> {
+        let entry = self
+            .datums
+            .get_mut(id.0)
+            .ok_or(BoardError::UnknownDatum(id))?;
+        if let Some(Resolution::Resolved(was)) = &entry.geometry
+            && geometry != Resolution::Resolved(*was)
+        {
+            return Err(BoardError::DatumMoved(id));
+        }
+        entry.geometry = Some(geometry);
+        Ok(())
+    }
+
+    pub fn datums(&self) -> Vec<DatumId> {
+        (0..self.datums.len()).map(DatumId).collect()
+    }
+
+    pub fn datum_name(&self, id: DatumId) -> Option<&str> {
+        self.datums.get(id.0).map(|d| d.name.as_str())
+    }
+
+    pub fn datum_kind(&self, id: DatumId) -> Option<DatumKind> {
+        self.datums.get(id.0).map(|d| d.kind)
+    }
+
+    pub fn datum_at(&self, id: DatumId) -> Option<Cursor> {
+        self.datums.get(id.0).map(|d| d.at)
+    }
+
+    /// The face a datum was made from, if any.
+    pub fn datum_from(&self, id: DatumId) -> Option<RefId> {
+        self.datums.get(id.0).and_then(|d| d.from)
+    }
+
+    /// Where a datum lies, once it is resolved.
+    pub fn datum_geometry(&self, id: DatumId) -> Option<&Resolution<Frame>> {
+        self.datums.get(id.0).and_then(|d| d.geometry.as_ref())
+    }
+
+    /// The frame of a datum that resolved to one place.
+    pub fn datum_frame(&self, id: DatumId) -> Option<Frame> {
+        match self.datum_geometry(id)? {
+            Resolution::Resolved(f) => Some(*f),
+            Resolution::Ambiguous(_) | Resolution::Lost(_) => None,
+        }
+    }
+
+    /// Why a word may not use a datum: the face it was made from is Ambiguous or Lost.
+    pub fn datum_refusal(&self, id: DatumId) -> Option<Why> {
+        self.datum_from(id).and_then(|r| self.ref_refusal(r))
     }
 
     /// The sketch a feature takes as its profile.

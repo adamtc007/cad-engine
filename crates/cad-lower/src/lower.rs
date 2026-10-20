@@ -7,13 +7,15 @@
 use std::collections::HashSet;
 
 use cad_board::api::{
-    Board, FaceInfo, FeatureKind, FeatureState, RefId, Resolution, SketchState, Surface,
+    Board, DatumKind, FaceInfo, FeatureKind, FeatureState, RefId, Resolution, SketchState, Surface,
 };
 use cad_vocab::api::{
     Axis, FeatureItem, Item, PatternItem, PatternKind, Profile, ProfileKind, Program, SketchItem,
 };
 
-use crate::model::{Along, Body, Cons, Feature, Geom, Mm, Placement, Pos, Row, Sketch};
+use crate::model::{
+    Along, Body, Cons, Datum, DatumShape, Feature, Geom, Mm, Placement, Pos, Row, Sketch,
+};
 
 /// Why a checked program was not lowered.
 #[derive(Clone, Debug, PartialEq)]
@@ -46,6 +48,9 @@ pub enum LowerError {
     /// A sketch whose frame is not on the board: the face it is drawn on has
     /// not been shaped by the kernel yet.
     NoFrame { label: String },
+    /// A datum that does not lie in one place: what it was made from is not
+    /// resolved, or resolved to several or none.
+    UnresolvedDatum { label: String },
     /// Once the places are known, two profiles touch or overlap.
     ProfilesOverlap { label: String },
     /// Once the places are known, the profiles nest differently from how the
@@ -306,14 +311,15 @@ fn lower_pattern(
             }),
             Axis::Z => None,
         },
-        PatternKind::Polar => None,
+        PatternKind::Polar { .. } => None,
     };
     match steps.as_slice() {
-        [only] => match only.kind {
-            PatternKind::Polar => Ok(Feature::PolarPattern {
+        [only] => match &only.kind {
+            PatternKind::Polar { about } => Ok(Feature::PolarPattern {
                 name,
                 original,
                 direction,
+                about: about.as_deref().map(object_name),
                 angle: FULL_TURN,
                 occurrences: only.count,
             }),
@@ -494,9 +500,53 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
             }
         }
     }
+    // the datums made within the prefix, each placed where the board says it
+    // lies; one made after the last item of the prefix, which nothing in it can
+    // use, waits until it is resolved
+    let mut datums = Vec::new();
+    for d in program.datums.iter().filter(|d| d.before <= count) {
+        let unresolved = || LowerError::UnresolvedDatum {
+            label: d.label.clone(),
+        };
+        let id = board
+            .datums()
+            .into_iter()
+            .find(|id| board.datum_name(*id) == Some(d.label.as_str()))
+            .ok_or_else(unresolved)?;
+        let Some(f) = board.datum_frame(id) else {
+            if d.before == count && board.datum_geometry(id).is_none() {
+                continue;
+            }
+            return Err(unresolved());
+        };
+        let name = object_name(&d.label);
+        if !used.insert(name.clone()) {
+            return Err(LowerError::NameClash { name });
+        }
+        datums.push(Datum {
+            name,
+            shape: match d.kind {
+                DatumKind::Plane => DatumShape::Plane,
+                DatumKind::Axis | DatumKind::Origin | DatumKind::CoordinateSystem => {
+                    DatumShape::Line
+                }
+            },
+            placement: Placement {
+                origin: f.origin,
+                x: f.u,
+                y: f.v,
+                z: f.n,
+            },
+            after: program.items[..d.before]
+                .iter()
+                .filter(|i| matches!(i, Item::Feature(_)))
+                .count(),
+        });
+    }
     Ok(Body {
         name: "Part".to_owned(),
         sketches,
         features,
+        datums,
     })
 }

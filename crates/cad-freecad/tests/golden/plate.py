@@ -4,6 +4,7 @@ doc = App.newDocument('rt')
 body = doc.addObject('PartDesign::Body', 'Plate')
 xy = [f for f in body.Origin.OriginFeatures if f.Role == 'XY_Plane'][0]
 sk = []
+dm = []
 s = body.newObject('Sketcher::SketchObject', 'outline')
 s.AttachmentSupport = (xy, [''])
 s.MapMode = 'FlatFace'
@@ -50,8 +51,10 @@ for s in sk:
     R(f"sketch.{s.Name}.fully_constrained", bool(s.FullyConstrained))
     R(f"sketch.{s.Name}.dof", s.DoF)
     R(f"sketch.{s.Name}.frame", "|".join([V(s.Placement.Base), V(s.Placement.Rotation.multVec(App.Vector(1, 0, 0))), V(s.Placement.Rotation.multVec(App.Vector(0, 1, 0)))]))
+for d in dm:
+    R(f"datum.{d.Name}.frame", "|".join([V(d.Placement.Base), V(d.Placement.Rotation.multVec(App.Vector(1, 0, 0))), V(d.Placement.Rotation.multVec(App.Vector(0, 1, 0)))]))
 for o in body.Group:
-    if o.TypeId.startswith('PartDesign::') and hasattr(o, 'Shape'):
+    if o.TypeId.startswith('PartDesign::') and hasattr(o, 'Shape') and o not in dm:
         bad = [x for x in o.State if x in ("Invalid", "Error", "Touched")]
         R(f"feature.{o.Name}.state", "|".join(bad) or "ok")
         sh = o.Shape

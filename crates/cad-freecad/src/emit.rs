@@ -48,17 +48,7 @@ fn emit_sketch(w: &mut String, sk: &Sketch) {
     // recorded; the kernel's own frame for a face is not the one the language defines
     writeln!(w, "s.AttachmentSupport = (xy, [''])").unwrap();
     writeln!(w, "s.MapMode = 'FlatFace'").unwrap();
-    let v = |a: [f64; 3]| format!("V({:?},{:?},{:?})", a[0], a[1], a[2]);
-    let f = &sk.frame;
-    writeln!(
-        w,
-        "s.AttachmentOffset = App.Placement({}, App.Rotation({}, {}, {}, 'ZXY'))",
-        v(f.origin),
-        v(f.x),
-        v(f.y),
-        v(f.z)
-    )
-    .unwrap();
+    writeln!(w, "s.AttachmentOffset = {}", placement_py(&sk.frame)).unwrap();
     for g in &sk.geom {
         writeln!(w, "s.addGeometry({}, False)", geom_py(g)).unwrap();
     }
@@ -66,6 +56,29 @@ fn emit_sketch(w: &mut String, sk: &Sketch) {
         writeln!(w, "s.addConstraint(Sketcher.Constraint({}))", cons_py(c)).unwrap();
     }
     writeln!(w, "sk.append(s)").unwrap();
+}
+
+fn placement_py(f: &Placement) -> String {
+    let v = |a: [f64; 3]| format!("V({:?},{:?},{:?})", a[0], a[1], a[2]);
+    format!(
+        "App.Placement({}, App.Rotation({}, {}, {}, 'ZXY'))",
+        v(f.origin),
+        v(f.x),
+        v(f.y),
+        v(f.z)
+    )
+}
+
+/// A datum, placed by the numbers the board recorded, attached to nothing.
+fn emit_datum(w: &mut String, d: &Datum) {
+    let kind = match d.shape {
+        DatumShape::Line => "PartDesign::Line",
+        DatumShape::Plane => "PartDesign::Plane",
+    };
+    writeln!(w, "d = body.newObject('{kind}', '{}')", d.name).unwrap();
+    writeln!(w, "d.MapMode = 'Deactivated'").unwrap();
+    writeln!(w, "d.Placement = {}", placement_py(&d.placement)).unwrap();
+    writeln!(w, "dm.append(d)").unwrap();
 }
 
 fn emit_feature(w: &mut String, f: &Feature) {
@@ -166,6 +179,7 @@ fn emit_feature(w: &mut String, f: &Feature) {
             name,
             original,
             direction,
+            about,
             angle,
             occurrences,
         } => {
@@ -175,7 +189,10 @@ fn emit_feature(w: &mut String, f: &Feature) {
             )
             .unwrap();
             writeln!(w, "f.Originals = [doc.getObject('{original}')]").unwrap();
-            writeln!(w, "f.Axis = (sk[{direction}], ['N_Axis'])").unwrap();
+            match about {
+                Some(datum) => writeln!(w, "f.Axis = (doc.getObject('{datum}'), [''])").unwrap(),
+                None => writeln!(w, "f.Axis = (sk[{direction}], ['N_Axis'])").unwrap(),
+            }
             writeln!(w, "f.Angle = {angle:?}").unwrap();
             writeln!(w, "f.Occurrences = {occurrences}").unwrap();
             writeln!(w, "body.Tip = f").unwrap();
@@ -239,10 +256,14 @@ pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
     )
     .unwrap();
     writeln!(w, "sk = []").unwrap();
+    writeln!(w, "dm = []").unwrap();
 
     // History order: a sketch is made after the features before it, so a sketch
     // on a face finds the feature that owns the face.
     for k in 0..=b.features.len() {
+        for d in b.datums.iter().filter(|d| d.after == k) {
+            emit_datum(w, d);
+        }
         for sk in b.sketches.iter().filter(|s| s.after == k) {
             emit_sketch(w, sk);
         }
@@ -264,8 +285,10 @@ for s in sk:
     R(f"sketch.{s.Name}.fully_constrained", bool(s.FullyConstrained))
     R(f"sketch.{s.Name}.dof", s.DoF)
     R(f"sketch.{s.Name}.frame", "|".join([V(s.Placement.Base), V(s.Placement.Rotation.multVec(App.Vector(1, 0, 0))), V(s.Placement.Rotation.multVec(App.Vector(0, 1, 0)))]))
+for d in dm:
+    R(f"datum.{d.Name}.frame", "|".join([V(d.Placement.Base), V(d.Placement.Rotation.multVec(App.Vector(1, 0, 0))), V(d.Placement.Rotation.multVec(App.Vector(0, 1, 0)))]))
 for o in body.Group:
-    if o.TypeId.startswith('PartDesign::') and hasattr(o, 'Shape'):
+    if o.TypeId.startswith('PartDesign::') and hasattr(o, 'Shape') and o not in dm:
         bad = [x for x in o.State if x in ("Invalid", "Error", "Touched")]
         R(f"feature.{o.Name}.state", "|".join(bad) or "ok")
         sh = o.Shape

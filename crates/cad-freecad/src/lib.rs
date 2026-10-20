@@ -10,5 +10,5 @@ pub mod api {
     pub use crate::counts::{Counts, counts};
     pub use crate::emit::body_to_python;
     pub use crate::run::{FREECADCMD, Report, RunError, run};
-    pub use crate::topology::{Frame, frame, topology};
+    pub use crate::topology::{Frame, datum_frame, frame, topology};
 }

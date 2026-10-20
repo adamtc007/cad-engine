@@ -127,11 +127,13 @@ pub enum Feature {
         occurrences: u32,
     },
     /// Repeat the named feature `occurrences` times in all, equally spaced
-    /// over `angle` degrees about the normal of sketch `direction` through its origin.
+    /// over `angle` degrees about the normal of sketch `direction` through its
+    /// origin, or about the datum axis `about`.
     PolarPattern {
         name: String,
         original: String,
         direction: usize,
+        about: Option<String>,
         angle: f64,
         occurrences: u32,
     },
@@ -159,11 +161,31 @@ pub struct Row {
     pub occurrences: u32,
 }
 
+/// What a datum is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DatumShape {
+    /// A line along its placement's z axis.
+    Line,
+    /// A plane square to its placement's z axis.
+    Plane,
+}
+
+/// A datum object, placed where the board says it lies.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Datum {
+    pub name: String,
+    pub shape: DatumShape,
+    pub placement: Placement,
+    /// How many features come before it in the history.
+    pub after: usize,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Body {
     pub name: String,
     pub sketches: Vec<Sketch>,
     pub features: Vec<Feature>,
+    pub datums: Vec<Datum>,
 }
 
 impl Sketch {

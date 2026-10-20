@@ -48,6 +48,10 @@ pub enum Op {
     ToDepth,
     /// `up-to`: a face makes a terminator.
     UpTo,
+    /// `axis-through`: a datum axis through a point, along its plane's normal.
+    AxisThrough,
+    /// `plane-at`: a datum plane offset from a face along its normal.
+    PlaneAt,
     /// A semantic reference to the realised topology of a feature.
     Select(Select),
 }
@@ -85,6 +89,8 @@ impl Op {
             "terminator-depth" => Some(Op::ToDepth),
             "terminator-up-to" => Some(Op::UpTo),
             "terminator-through" => Some(Op::Through),
+            "datum-axis" => Some(Op::AxisThrough),
+            "datum-plane" => Some(Op::PlaneAt),
             "select-top" => Some(Op::Select(Select::TopOf)),
             "select-bottom" => Some(Op::Select(Select::BottomOf)),
             "select-sides" => Some(Op::Select(Select::SidesOf)),
@@ -404,7 +410,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 28] = [
+    const BASE: [&str; 30] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -433,6 +439,8 @@ mod tests {
         "fillet",
         "chamfer",
         "centre-of",
+        "axis-through",
+        "plane-at",
     ];
 
     #[test]
@@ -507,9 +515,10 @@ mod tests {
         assert_eq!(l.get("xy").map(|e| e.op), Some(Op::PushPlane(Plane::Xy)));
     }
 
-    /// Ruling 3: features take an optional `:as <name>`; the other words do not.
+    /// Ruling 3: features take an optional `:as <name>`, and so do datums, which are
+    /// board nodes used by name (`polar :about spindle`); the other words do not.
     #[test]
-    fn only_features_take_a_label() {
+    fn only_features_and_datums_take_a_label() {
         let l = base();
         let mut labelled: Vec<&str> = l
             .entries()
@@ -520,7 +529,16 @@ mod tests {
         labelled.sort_unstable();
         assert_eq!(
             labelled,
-            vec!["chamfer", "fillet", "linear", "pad", "pocket", "polar"]
+            vec![
+                "axis-through",
+                "chamfer",
+                "fillet",
+                "linear",
+                "pad",
+                "plane-at",
+                "pocket",
+                "polar"
+            ]
         );
     }
 

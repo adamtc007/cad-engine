@@ -25,7 +25,7 @@ pub mod api {
     };
     pub use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
     pub use crate::program::{
-        Axis, FeatureItem, Item, PatternItem, PatternKind, Program, SketchItem,
+        Axis, DatumItem, FeatureItem, Item, PatternItem, PatternKind, Program, SketchItem,
     };
     pub use crate::reader::{Read, StackComment, Token, TokenKind, read};
     pub use crate::types::{Literal, Loc, Param, Plane, Signature, Terminator, Ty, Unit};

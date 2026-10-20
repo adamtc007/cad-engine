@@ -5,7 +5,7 @@
 //! number that reaches the kernel is recomputed (V&S law 3). Each item carries
 //! the board label of the node it belongs to.
 
-use cad_board::api::{FeatureKind, RefId};
+use cad_board::api::{DatumKind, FeatureKind, RefId};
 
 use crate::geom::Profile;
 
@@ -55,8 +55,9 @@ pub enum Axis {
 pub enum PatternKind {
     /// Copies in a row along `along`, `spacing` mm apart.
     Linear { along: Axis, spacing: f64 },
-    /// Copies equally spaced in a full turn about the vertical axis through the origin.
-    Polar,
+    /// Copies equally spaced in a full turn: about the normal of the sketch
+    /// through its origin, or about the datum axis of that label.
+    Polar { about: Option<String> },
 }
 
 /// A pattern: the feature it repeats, and how often.
@@ -69,6 +70,16 @@ pub struct PatternItem {
     pub kind: PatternKind,
 }
 
+/// A datum the source declared: lowered as an object of its own, placed where
+/// the board says it lies.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DatumItem {
+    pub label: String,
+    pub kind: DatumKind,
+    /// How many items of the history come before it.
+    pub before: usize,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Item {
     Sketch(SketchItem),
@@ -78,6 +89,8 @@ pub enum Item {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Program {
     pub items: Vec<Item>,
+    /// The datums, in the order made.
+    pub datums: Vec<DatumItem>,
     /// False if a number was missing where an error was reported: such a
     /// program is not lowered.
     pub complete: bool,
@@ -87,6 +100,7 @@ impl Program {
     pub fn new() -> Program {
         Program {
             items: Vec::new(),
+            datums: Vec::new(),
             complete: true,
         }
     }

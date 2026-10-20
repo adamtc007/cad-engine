@@ -165,6 +165,13 @@ impl Profile {
         }
     }
 
+    /// A circle turned `degrees` about the point `c` of the sketch.
+    pub fn turned_about(self, degrees: f64, c: (f64, f64)) -> Option<Profile> {
+        self.shifted(-c.0, -c.1)
+            .turned(degrees)
+            .map(|p| p.shifted(c.0, c.1))
+    }
+
     /// Whether `self` and `other` are strictly apart.
     pub fn apart(self, other: Profile) -> bool {
         let (x, y) = self.at;

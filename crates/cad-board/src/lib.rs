@@ -9,6 +9,7 @@
 //! red-then-green on the plate before any parser work starts.
 
 mod board;
+mod datum;
 mod delta;
 mod dof;
 mod frame;
@@ -24,6 +25,7 @@ pub mod api {
         Board, BoardError, Checked, Cursor, Cut, ElementId, Facts, FeatureState, NodeId, Pattern,
         SketchState, Verdict, Why, Word,
     };
+    pub use crate::datum::DatumId;
     pub use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
     pub use crate::dof::{
         GeometryDof, MateKind, RIGID_PART_DOF, constraint_table, mate_table, sketch_geometry_table,

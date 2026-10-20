@@ -112,7 +112,16 @@ pub struct Frame {
 
 /// The frame the report gives a sketch, if it gives one well formed.
 pub fn frame(report: &Report, sketch: &str) -> Option<Frame> {
-    let value = report.get(&format!("sketch.{sketch}.frame"))?;
+    frame_at(report, &format!("sketch.{sketch}.frame"))
+}
+
+/// The placement the report gives a datum, if it gives one well formed.
+pub fn datum_frame(report: &Report, datum: &str) -> Option<Frame> {
+    frame_at(report, &format!("datum.{datum}.frame"))
+}
+
+fn frame_at(report: &Report, key: &str) -> Option<Frame> {
+    let value = report.get(key)?;
     let mut parts = value.split('|').map(vec3);
     let frame = Frame {
         origin: parts.next()??,
