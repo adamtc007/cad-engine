@@ -1,0 +1,18 @@
+\ The T2.4a smoke test: a 50 mm cube on one A4 sheet, its front, top and right
+\ views at 1:1, the width dimensioned across the front view and the height up
+\ the right view, and the sheet written out as DXF.
+
+xy sketch outline :at 0 mm
+  origin 50 mm 50 mm rect
+end-sketch
+outline 50 mm pad :as cube
+
+sheet :size A4 :as drawing
+cube drawing view :from front :scale 1:1 :at 80 mm 150 mm :as front-view
+cube drawing view :from top :scale 1:1 :at 80 mm 60 mm :as top-view
+cube drawing view :from right :scale 1:1 :at 180 mm 150 mm :as right-view
+
+cube front-of front-view dimension :kind distance-x :as width
+cube right-of right-view dimension :kind distance-y :as height
+
+drawing export :as dxf :to cube-drawing.dxf
