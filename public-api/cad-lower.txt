@@ -55,6 +55,19 @@ pub fn cad_lower::api::DimKind::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::DimKind
 pub fn cad_lower::api::DimKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_lower::api::DimKind
+pub enum cad_lower::api::DimText
+pub cad_lower::api::DimText::Diameter
+pub cad_lower::api::DimText::Unknown
+pub cad_lower::api::DimText::Unknown::diameter: bool
+pub cad_lower::api::DimText::Value
+impl core::clone::Clone for cad_lower::api::DimText
+pub fn cad_lower::api::DimText::clone(&self) -> Self
+impl core::cmp::Eq for cad_lower::api::DimText
+impl core::cmp::PartialEq for cad_lower::api::DimText
+pub fn cad_lower::api::DimText::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::DimText
+pub fn cad_lower::api::DimText::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_lower::api::DimText
 pub enum cad_lower::api::ExportKind
 pub cad_lower::api::ExportKind::Dxf
 pub cad_lower::api::ExportKind::Pdf
@@ -147,6 +160,19 @@ pub fn cad_lower::api::ItemKind::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::ItemKind
 pub fn cad_lower::api::ItemKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_lower::api::ItemKind
+pub enum cad_lower::api::Looking
+pub cad_lower::api::Looking::Down
+pub cad_lower::api::Looking::Left
+pub cad_lower::api::Looking::Right
+pub cad_lower::api::Looking::Up
+impl core::clone::Clone for cad_lower::api::Looking
+pub fn cad_lower::api::Looking::clone(&self) -> Self
+impl core::cmp::Eq for cad_lower::api::Looking
+impl core::cmp::PartialEq for cad_lower::api::Looking
+pub fn cad_lower::api::Looking::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::Looking
+pub fn cad_lower::api::Looking::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_lower::api::Looking
 pub enum cad_lower::api::LowerError
 pub cad_lower::api::LowerError::FeatureNotBuilt
 pub cad_lower::api::LowerError::FeatureNotBuilt::label: alloc::string::String
@@ -186,6 +212,17 @@ impl core::cmp::PartialEq for cad_lower::api::LowerError
 pub fn cad_lower::api::LowerError::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::LowerError
 pub fn cad_lower::api::LowerError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum cad_lower::api::Measured
+pub cad_lower::api::Measured::Projected
+pub cad_lower::api::Measured::True
+impl core::clone::Clone for cad_lower::api::Measured
+pub fn cad_lower::api::Measured::clone(&self) -> Self
+impl core::cmp::Eq for cad_lower::api::Measured
+impl core::cmp::PartialEq for cad_lower::api::Measured
+pub fn cad_lower::api::Measured::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::Measured
+pub fn cad_lower::api::Measured::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_lower::api::Measured
 pub enum cad_lower::api::PageSize
 pub cad_lower::api::PageSize::A4
 impl core::clone::Clone for cad_lower::api::PageSize
@@ -234,9 +271,11 @@ pub fn cad_lower::api::Datum::fmt(&self, &mut core::fmt::Formatter<'_>) -> core:
 pub struct cad_lower::api::Dim
 pub cad_lower::api::Dim::base: alloc::string::String
 pub cad_lower::api::Dim::kind: cad_lower::api::DimKind
+pub cad_lower::api::Dim::measured: cad_lower::api::Measured
 pub cad_lower::api::Dim::name: alloc::string::String
 pub cad_lower::api::Dim::page: alloc::string::String
 pub cad_lower::api::Dim::refs: alloc::vec::Vec<alloc::string::String>
+pub cad_lower::api::Dim::text: cad_lower::api::DimText
 pub cad_lower::api::Dim::view: alloc::string::String
 pub cad_lower::api::Dim::view_refs: alloc::vec::Vec<alloc::string::String>
 impl core::clone::Clone for cad_lower::api::Dim
@@ -301,6 +340,7 @@ pub cad_lower::api::PartView::in_group: core::option::Option<cad_lower::api::Gro
 pub cad_lower::api::PartView::name: alloc::string::String
 pub cad_lower::api::PartView::page: alloc::string::String
 pub cad_lower::api::PartView::scale: f64
+pub cad_lower::api::PartView::section: core::option::Option<cad_lower::api::SectionCut>
 pub cad_lower::api::PartView::x: f64
 pub cad_lower::api::PartView::x_direction: [f64; 3]
 pub cad_lower::api::PartView::y: f64
@@ -347,6 +387,17 @@ pub fn cad_lower::api::Row::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::Row
 pub fn cad_lower::api::Row::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_lower::api::Row
+pub struct cad_lower::api::SectionCut
+pub cad_lower::api::SectionCut::base: alloc::string::String
+pub cad_lower::api::SectionCut::looking: cad_lower::api::Looking
+pub cad_lower::api::SectionCut::normal: [f64; 3]
+pub cad_lower::api::SectionCut::origin: [f64; 3]
+impl core::clone::Clone for cad_lower::api::SectionCut
+pub fn cad_lower::api::SectionCut::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::SectionCut
+pub fn cad_lower::api::SectionCut::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::SectionCut
+pub fn cad_lower::api::SectionCut::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_lower::api::Sketch
 pub cad_lower::api::Sketch::after: usize
 pub cad_lower::api::Sketch::cons: alloc::vec::Vec<cad_lower::api::Cons>

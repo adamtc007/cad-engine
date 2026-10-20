@@ -390,10 +390,12 @@ pub enum EdgeKind {
     Projects,
     /// A dimension annotates a view.
     Annotates,
+    /// A section is cut from a view.
+    SectionOf,
 }
 
 impl EdgeKind {
-    pub const ALL: [EdgeKind; 15] = [
+    pub const ALL: [EdgeKind; 16] = [
         EdgeKind::DependsOn,
         EdgeKind::LiesInFrame,
         EdgeKind::Bounds,
@@ -409,6 +411,7 @@ impl EdgeKind {
         EdgeKind::Tip,
         EdgeKind::Projects,
         EdgeKind::Annotates,
+        EdgeKind::SectionOf,
     ];
 
     /// The layer whose table row declares the edge.
@@ -424,7 +427,7 @@ impl EdgeKind {
             | EdgeKind::ReferencesFace
             | EdgeKind::ReferencesEdge => Layer::Feature,
             EdgeKind::Contains | EdgeKind::Tip => Layer::Body,
-            EdgeKind::Projects | EdgeKind::Annotates => Layer::Drawing,
+            EdgeKind::Projects | EdgeKind::Annotates | EdgeKind::SectionOf => Layer::Drawing,
         }
     }
 
@@ -444,7 +447,8 @@ impl EdgeKind {
             | EdgeKind::Contains
             | EdgeKind::Tip
             | EdgeKind::Projects
-            | EdgeKind::Annotates => false,
+            | EdgeKind::Annotates
+            | EdgeKind::SectionOf => false,
         }
     }
 }

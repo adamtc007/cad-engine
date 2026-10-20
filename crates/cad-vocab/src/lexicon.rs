@@ -54,6 +54,8 @@ pub(crate) enum Op {
     AxisThrough,
     /// `plane-at`: a datum plane offset from a face along its normal.
     PlaneAt,
+    /// `mid-plane`: a datum plane midway between two parallel planar faces.
+    MidPlane,
     /// `expose`: a mating site the part offers, resolving to its topology.
     Expose,
     /// `tbd`: a placeholder part, interfaces and nothing else (Law 12).
@@ -64,6 +66,8 @@ pub(crate) enum Op {
     View,
     /// `views`: a projection group of a solid on a sheet.
     Views,
+    /// `section-view`: a view cut from another on a plane.
+    SectionView,
     /// `dimension`: a dimension in a view, on what a reference names.
     Dimension,
     /// `export`: a sheet written to a file.
@@ -109,6 +113,7 @@ impl Op {
             "terminator-through" => Some(Op::Through),
             "datum-axis" => Some(Op::AxisThrough),
             "datum-plane" => Some(Op::PlaneAt),
+            "datum-mid-plane" => Some(Op::MidPlane),
             "select-top" => Some(Op::Select(Select::TopOf)),
             "select-bottom" => Some(Op::Select(Select::BottomOf)),
             "select-sides" => Some(Op::Select(Select::SidesOf)),
@@ -126,6 +131,7 @@ impl Op {
             "drawing-sheet" => Some(Op::Sheet),
             "drawing-view" => Some(Op::View),
             "drawing-views" => Some(Op::Views),
+            "drawing-section" => Some(Op::SectionView),
             "drawing-dimension" => Some(Op::Dimension),
             "drawing-export" => Some(Op::Export),
             _ => None,
@@ -483,7 +489,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 38] = [
+    const BASE: [&str; 40] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -514,12 +520,14 @@ mod tests {
         "centre-of",
         "axis-through",
         "plane-at",
+        "mid-plane",
         "walls-of",
         "expose",
         "tbd",
         "sheet",
         "view",
         "views",
+        "section-view",
         "dimension",
         "export",
     ];
@@ -618,10 +626,12 @@ mod tests {
                 "expose",
                 "fillet",
                 "linear",
+                "mid-plane",
                 "pad",
                 "plane-at",
                 "pocket",
                 "polar",
+                "section-view",
                 "sheet",
                 "tbd",
                 "view",

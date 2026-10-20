@@ -29,6 +29,9 @@ pub cad_board::api::BoardError::NotASweep(cad_board::api::NodeId)
 pub cad_board::api::BoardError::NotInGroup
 pub cad_board::api::BoardError::NotInGroup::anchor: cad_board::api::Projection
 pub cad_board::api::BoardError::NotInGroup::side: cad_board::api::Projection
+pub cad_board::api::BoardError::SectionNotSquare
+pub cad_board::api::BoardError::SectionNotSquare::direction: cad_board::api::Vec3
+pub cad_board::api::BoardError::SectionNotSquare::normal: cad_board::api::Vec3
 pub cad_board::api::BoardError::SilentRebind(cad_board::api::RefId)
 pub cad_board::api::BoardError::SolverBelowLedger
 pub cad_board::api::BoardError::SolverBelowLedger::ledger: i64
@@ -258,10 +261,11 @@ pub cad_board::api::EdgeKind::ProfileOf
 pub cad_board::api::EdgeKind::Projects
 pub cad_board::api::EdgeKind::ReferencesEdge
 pub cad_board::api::EdgeKind::ReferencesFace
+pub cad_board::api::EdgeKind::SectionOf
 pub cad_board::api::EdgeKind::Tip
 pub cad_board::api::EdgeKind::UsesGeometry
 impl cad_board::api::EdgeKind
-pub const cad_board::api::EdgeKind::ALL: [cad_board::api::EdgeKind; 15]
+pub const cad_board::api::EdgeKind::ALL: [cad_board::api::EdgeKind; 16]
 pub fn cad_board::api::EdgeKind::crosses_tiers(self) -> bool
 pub fn cad_board::api::EdgeKind::layer(self) -> cad_board::api::Layer
 impl core::clone::Clone for cad_board::api::EdgeKind
@@ -703,6 +707,26 @@ pub fn cad_board::api::Resolution<T>::eq(&self, &Self) -> bool
 impl<T: core::cmp::PartialEq> core::marker::StructuralPartialEq for cad_board::api::Resolution<T>
 impl<T: core::fmt::Debug> core::fmt::Debug for cad_board::api::Resolution<T>
 pub fn cad_board::api::Resolution<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum cad_board::api::SectionSide
+pub cad_board::api::SectionSide::Above
+pub cad_board::api::SectionSide::Below
+pub cad_board::api::SectionSide::Left
+pub cad_board::api::SectionSide::Right
+impl cad_board::api::SectionSide
+pub const cad_board::api::SectionSide::ALL: [cad_board::api::SectionSide; 4]
+pub fn cad_board::api::SectionSide::frame(self, &cad_board::api::View) -> (cad_board::api::Vec3, cad_board::api::Vec3)
+pub fn cad_board::api::SectionSide::name(self) -> &'static str
+pub fn cad_board::api::SectionSide::parse(&str) -> core::option::Option<cad_board::api::SectionSide>
+impl core::clone::Clone for cad_board::api::SectionSide
+pub fn cad_board::api::SectionSide::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::SectionSide
+impl core::cmp::PartialEq for cad_board::api::SectionSide
+pub fn cad_board::api::SectionSide::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::SectionSide
+pub fn cad_board::api::SectionSide::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::SectionSide
+pub fn cad_board::api::SectionSide::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::SectionSide
 pub enum cad_board::api::SheetSize
 pub cad_board::api::SheetSize::A4
 impl cad_board::api::SheetSize
@@ -870,6 +894,7 @@ pub cad_board::api::Unmeasurable::EdgeCount(usize)
 pub cad_board::api::Unmeasurable::FaceOnNeedsAnAxis
 pub cad_board::api::Unmeasurable::FeetNotOpposite
 pub cad_board::api::Unmeasurable::NotACircle
+pub cad_board::api::Unmeasurable::NotCut
 pub cad_board::api::Unmeasurable::NotParallel
 pub cad_board::api::Unmeasurable::NotSquare
 pub cad_board::api::Unmeasurable::SideNotAlongTheLines
@@ -967,6 +992,7 @@ pub fn cad_board::api::Board::add_part(&mut self, impl core::convert::Into<alloc
 pub fn cad_board::api::Board::add_profile(&mut self, cad_board::api::NodeId, cad_board::api::ProfileShape) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::add_profile_in(&mut self, cad_board::api::NodeId, cad_board::api::ProfileShape, core::option::Option<usize>) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::add_ref(&mut self, cad_board::api::RefExpr, cad_board::api::Cursor) -> core::result::Result<cad_board::api::RefId, cad_board::api::BoardError>
+pub fn cad_board::api::Board::add_section_view(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::ViewId, core::option::Option<(cad_board::api::Vec3, cad_board::api::Vec3)>, cad_board::api::SectionSide, f64, [f64; 2]) -> core::result::Result<cad_board::api::ViewId, cad_board::api::BoardError>
 pub fn cad_board::api::Board::add_sheet(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::SheetSize) -> cad_board::api::SheetId
 pub fn cad_board::api::Board::add_sketch(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::SketchDof) -> cad_board::api::NodeId
 pub fn cad_board::api::Board::add_view(&mut self, cad_board::api::View) -> core::result::Result<cad_board::api::ViewId, cad_board::api::BoardError>
@@ -1280,6 +1306,8 @@ impl core::marker::Copy for cad_board::api::GroupId
 pub struct cad_board::api::InView
 impl cad_board::api::InView
 pub fn cad_board::api::InView::base(&self) -> cad_board::api::NodeId
+pub fn cad_board::api::InView::drawn_as(&self) -> cad_board::api::DimensionKind
+pub fn cad_board::api::InView::projected(&self) -> bool
 pub fn cad_board::api::InView::refs(&self) -> &[cad_board::api::ElementName]
 pub fn cad_board::api::InView::value(&self) -> f64
 pub fn cad_board::api::InView::view_refs(&self) -> &[cad_board::api::ElementName]
@@ -1412,6 +1440,18 @@ pub fn cad_board::api::RefId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core:
 impl core::hash::Hash for cad_board::api::RefId
 pub fn cad_board::api::RefId::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::RefId
+pub struct cad_board::api::Section
+impl cad_board::api::Section
+pub fn cad_board::api::Section::base(&self) -> cad_board::api::ViewId
+pub fn cad_board::api::Section::normal(&self) -> cad_board::api::Vec3
+pub fn cad_board::api::Section::origin(&self) -> core::option::Option<cad_board::api::Vec3>
+pub fn cad_board::api::Section::side(&self) -> cad_board::api::SectionSide
+impl core::clone::Clone for cad_board::api::Section
+pub fn cad_board::api::Section::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Section
+pub fn cad_board::api::Section::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Section
+pub fn cad_board::api::Section::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::Shape
 pub cad_board::api::Shape::edges: alloc::vec::Vec<cad_board::api::EdgeInfo>
 pub cad_board::api::Shape::faces: alloc::vec::Vec<cad_board::api::FaceInfo>
@@ -1502,13 +1542,17 @@ pub fn cad_board::api::VertexInfo::fmt(&self, &mut core::fmt::Formatter<'_>) -> 
 pub struct cad_board::api::View
 impl cad_board::api::View
 pub fn cad_board::api::View::at(&self) -> [f64; 2]
+pub fn cad_board::api::View::direction(&self) -> cad_board::api::Vec3
 pub fn cad_board::api::View::group(&self) -> core::option::Option<(cad_board::api::GroupId, cad_board::api::GroupSlot)>
 pub fn cad_board::api::View::name(&self) -> &str
 pub fn cad_board::api::View::new(impl core::convert::Into<alloc::string::String>, cad_board::api::SheetId, cad_board::api::NodeId, cad_board::api::Projection, f64, [f64; 2]) -> cad_board::api::View
 pub fn cad_board::api::View::projection(&self) -> cad_board::api::Projection
 pub fn cad_board::api::View::projects(&self) -> cad_board::api::NodeId
 pub fn cad_board::api::View::scale(&self) -> f64
+pub fn cad_board::api::View::section(&self) -> core::option::Option<&cad_board::api::Section>
 pub fn cad_board::api::View::sheet(&self) -> cad_board::api::SheetId
+pub fn cad_board::api::View::x_direction(&self) -> cad_board::api::Vec3
+pub fn cad_board::api::View::y_direction(&self) -> cad_board::api::Vec3
 impl core::clone::Clone for cad_board::api::View
 pub fn cad_board::api::View::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_board::api::View

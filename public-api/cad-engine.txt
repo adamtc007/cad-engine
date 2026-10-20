@@ -87,6 +87,7 @@ pub cad_engine::api::DimensionFacts::name: alloc::string::String
 pub cad_engine::api::DimensionFacts::predicted: core::option::Option<f64>
 pub cad_engine::api::DimensionFacts::refs: alloc::vec::Vec<alloc::string::String>
 pub cad_engine::api::DimensionFacts::resolution: alloc::string::String
+pub cad_engine::api::DimensionFacts::text: core::option::Option<alloc::string::String>
 pub cad_engine::api::DimensionFacts::view: alloc::string::String
 pub cad_engine::api::DimensionFacts::view_refs: alloc::vec::Vec<alloc::string::String>
 impl core::clone::Clone for cad_engine::api::DimensionFacts

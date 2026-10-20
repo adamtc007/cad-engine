@@ -160,6 +160,90 @@ impl GroupSlot {
     }
 }
 
+/// Which side of its base view a section is seen from: the viewer stands
+/// there and looks across the cut (the drawing office's arrows on the section
+/// line point away from it).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SectionSide {
+    Left,
+    Right,
+    Above,
+    Below,
+}
+
+impl SectionSide {
+    pub const ALL: [SectionSide; 4] = [
+        SectionSide::Left,
+        SectionSide::Right,
+        SectionSide::Above,
+        SectionSide::Below,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            SectionSide::Left => "left",
+            SectionSide::Right => "right",
+            SectionSide::Above => "above",
+            SectionSide::Below => "below",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<SectionSide> {
+        SectionSide::ALL.into_iter().find(|k| k.name() == s)
+    }
+
+    /// How the section looks, given how its base view does (direction d, x
+    /// direction x, up y = d × x): seen from below it looks from −y with x
+    /// across, from above from y; from the left it looks from −x with d
+    /// across, from the right from x with −d (as FreeCAD's section from a base
+    /// view does, `DrawViewSection::getCSFromBase`).
+    pub fn frame(self, base: &View) -> (Vec3, Vec3) {
+        let (d, x, y) = (base.direction(), base.x_direction(), base.y_direction());
+        let neg = |v: Vec3| [-v[0], -v[1], -v[2]];
+        match self {
+            SectionSide::Below => (neg(y), x),
+            SectionSide::Above => (y, x),
+            SectionSide::Left => (neg(x), d),
+            SectionSide::Right => (x, neg(d)),
+        }
+    }
+}
+
+/// A section: the view it is cut from, the plane it is cut on (a point of it
+/// and its normal, towards the viewer), the side it is seen from, and how it
+/// looks (its direction, the plane's normal, and its x direction).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Section {
+    pub(crate) base: ViewId,
+    /// A point of the cut plane, once it is known (a plane made from a face
+    /// is placed once the kernel has shaped the face).
+    pub(crate) origin: Option<Vec3>,
+    pub(crate) normal: Vec3,
+    pub(crate) side: SectionSide,
+    pub(crate) x_direction: Vec3,
+}
+
+impl Section {
+    /// The view it is cut from (the `sections-of` edge).
+    pub fn base(&self) -> ViewId {
+        self.base
+    }
+
+    /// A point of the cut plane, once it is known.
+    pub fn origin(&self) -> Option<Vec3> {
+        self.origin
+    }
+
+    /// The plane's normal, towards the viewer: the section's direction.
+    pub fn normal(&self) -> Vec3 {
+        self.normal
+    }
+
+    pub fn side(&self) -> SectionSide {
+        self.side
+    }
+}
+
 /// What a dimension measures.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum DimensionKind {
@@ -354,6 +438,8 @@ pub struct View {
     pub(crate) at: [f64; 2],
     /// The projection group the view is an item of, and its place there.
     pub(crate) group: Option<(GroupId, GroupSlot)>,
+    /// The section the view is, if it is one.
+    pub(crate) section: Option<Section>,
 }
 
 impl View {
@@ -373,6 +459,7 @@ impl View {
             scale,
             at,
             group: None,
+            section: None,
         }
     }
 
@@ -407,6 +494,31 @@ impl View {
     /// The projection group it is an item of, and its place there.
     pub fn group(&self) -> Option<(GroupId, GroupSlot)> {
         self.group
+    }
+
+    /// The section it is, if it is one: cut from another view on a plane.
+    pub fn section(&self) -> Option<&Section> {
+        self.section.as_ref()
+    }
+
+    /// From the solid towards the viewer: its projection's, or for a section
+    /// the cut plane's normal.
+    pub fn direction(&self) -> Vec3 {
+        self.section
+            .as_ref()
+            .map_or_else(|| self.projection.direction(), |s| s.normal)
+    }
+
+    /// The direction that runs to the right across the view.
+    pub fn x_direction(&self) -> Vec3 {
+        self.section
+            .as_ref()
+            .map_or_else(|| self.projection.x_direction(), |s| s.x_direction)
+    }
+
+    /// The direction that runs up the view: direction × x direction.
+    pub fn y_direction(&self) -> Vec3 {
+        cross(self.direction(), self.x_direction())
     }
 
     /// Two points of a view coincide within OCCT's tolerance on the sheet:
@@ -569,6 +681,7 @@ pub struct InView {
     pub(crate) base: NodeId,
     pub(crate) refs: Vec<ElementName>,
     pub(crate) value: f64,
+    pub(crate) drawn_as: DimensionKind,
 }
 
 impl InView {
@@ -590,6 +703,18 @@ impl InView {
     /// The board's own number for the dimension, in mm.
     pub fn value(&self) -> f64 {
         self.value
+    }
+
+    /// What the kernel draws it as: its own kind, but for a diameter across
+    /// the two lines a section cuts through a bore, the distance across them.
+    pub fn drawn_as(&self) -> DimensionKind {
+        self.drawn_as
+    }
+
+    /// Measured in the view, on its 2D references alone: what a section's
+    /// cut shows is not an element of the solid, so it has no 3D references.
+    pub fn projected(&self) -> bool {
+        self.refs.is_empty()
     }
 }
 
@@ -618,6 +743,9 @@ pub enum Unmeasurable {
     /// A side places a dimension drawn between two lines; this one is drawn
     /// on one element.
     SideOnOneElement,
+    /// In a section a dimension is drawn on the cut of a bore: a cylinder
+    /// whose axis lies square to the section's normal.
+    NotCut,
 }
 
 /// A 3D edge as the view would draw it, how near the viewer it lies, and for
@@ -630,8 +758,8 @@ struct Projected {
     length: f64,
 }
 
-fn project(e: &EdgeInfo, p: Projection, centre: Vec3, tol: f64) -> Option<Projected> {
-    let (d, x, y) = (p.direction(), p.x_direction(), p.y_direction());
+fn project(e: &EdgeInfo, view: &View, centre: Vec3, tol: f64) -> Option<Projected> {
+    let (d, x, y) = (view.direction(), view.x_direction(), view.y_direction());
     let at = |q: Vec3| [dot(sub(q, centre), x), dot(sub(q, centre), y)];
     match e.curve {
         Curve::Line { from, to } => {
@@ -748,14 +876,18 @@ pub fn resolve_in_view(
     shape: &Shape,
 ) -> Result<Resolution<InView>, Unmeasurable> {
     let Measure { kind, side } = measure.into();
+    if let Some(section) = &view.section {
+        return resolve_in_section(view, section, geometry, kind, side, set, shape);
+    }
     let tol = view.tolerance();
-    let p = view.projection;
     let centre = geometry.centre;
-    let project = |e: &EdgeInfo| project(e, p, centre, tol);
+    let project = |e: &EdgeInfo| project(e, view, centre, tol);
     // the solid's edges the dimension is drawn on, as the view would draw them
     let face_on = match set.faces() {
         [only] => match only.surface {
-            Surface::Plane { normal, .. } => (dot(normal, p.direction()).abs() - 1.0).abs() <= TOL,
+            Surface::Plane { normal, .. } => {
+                (dot(normal, view.direction()).abs() - 1.0).abs() <= TOL
+            }
             Surface::Cylinder { .. } | Surface::Other => false,
         },
         _ => false,
@@ -981,6 +1113,7 @@ pub fn resolve_in_view(
                     base,
                     refs: sr,
                     value,
+                    drawn_as: kind,
                 });
             }
         }
@@ -991,6 +1124,177 @@ pub fn resolve_in_view(
         base,
         refs,
         value,
+        drawn_as: kind,
+    }))
+}
+
+/// A dimension resolved in a section: on what the cut shows of the faces it
+/// names. A bore (a cylinder whose axis lies square to the section's normal)
+/// is cut in two lines, parallel to its axis, either side of it, as far apart
+/// as the chord the plane cuts (its diameter where the plane holds the axis),
+/// as long as the face runs along its axis. A dimension is drawn on one line
+/// or between the two, at their feet on its side, as anywhere else; a
+/// diameter across the two is the distance across them (drawn as one, across
+/// or up the view). Every line must be one of the view's edges and every foot
+/// one of its vertices, matched by coincidence; what the cut shows is not an
+/// element of the solid, so the dimension is measured in the view.
+fn resolve_in_section(
+    view: &View,
+    section: &Section,
+    geometry: &ViewGeometry,
+    kind: DimensionKind,
+    side: Option<DimensionSide>,
+    set: &ElementSet,
+    shape: &Shape,
+) -> Result<Resolution<InView>, Unmeasurable> {
+    let tol = view.tolerance();
+    let (x, y) = (view.x_direction(), view.y_direction());
+    let centre = geometry.centre;
+    let at = |q: Vec3| [dot(sub(q, centre), x), dot(sub(q, centre), y)];
+    let n = section.normal;
+    let scaled = |v: Vec3, k: f64| [v[0] * k, v[1] * k, v[2] * k];
+    let add = |a: Vec3, b: Vec3| [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+    if set.faces().is_empty() {
+        return Err(Unmeasurable::NotCut);
+    }
+    let mut lines: Vec<[(Vec3, [f64; 2]); 2]> = Vec::new();
+    for f in set.faces() {
+        let Surface::Cylinder {
+            axis,
+            radius,
+            point,
+        } = f.surface
+        else {
+            return Err(Unmeasurable::NotCut);
+        };
+        if dot(axis, n).abs() > TOL {
+            return Err(Unmeasurable::NotCut);
+        }
+        // how far the axis lies from the plane: the plane misses or grazes it
+        let Some(origin) = section.origin else {
+            return Ok(Resolution::Lost(LostReason::NoMatch));
+        };
+        let off = dot(sub(point, origin), n);
+        if off.abs() >= radius - tol {
+            return Ok(Resolution::Lost(LostReason::NoMatch));
+        }
+        let half = (radius * radius - off * off).sqrt();
+        let foot = sub(point, scaled(n, off));
+        let across = cross(n, axis);
+        // the face's run along its axis, from what bounds it
+        let along = |q: Vec3| dot(sub(q, point), axis);
+        let ts: Vec<f64> = boundary(shape, &f.name)
+            .flat_map(|e| match e.curve {
+                Curve::Line { from, to } => vec![along(from), along(to)],
+                Curve::Circle { centre, .. } => vec![along(centre)],
+                Curve::Other => vec![],
+            })
+            .collect();
+        let (t0, t1) = (
+            ts.iter().copied().fold(f64::INFINITY, f64::min),
+            ts.iter().copied().fold(f64::NEG_INFINITY, f64::max),
+        );
+        if ts.is_empty() || t1 - t0 <= tol {
+            return Ok(Resolution::Lost(LostReason::NoMatch));
+        }
+        for k in [-half, half] {
+            let a = add(add(foot, scaled(across, k)), scaled(axis, t0));
+            let b = add(add(foot, scaled(across, k)), scaled(axis, t1));
+            lines.push([(a, at(a)), (b, at(b))]);
+        }
+    }
+    // each line the cut shows is drawn: one of the view's edges lies on it
+    // (the feet, not the lines, are what the dimension is drawn on)
+    for [(_, a), (_, b)] in &lines {
+        let line = Curve2::Line { from: *a, to: *b };
+        if !geometry.edges.iter().any(|e| e.curve.same(&line, tol)) {
+            return Ok(Resolution::Lost(LostReason::NoMatch));
+        }
+    }
+    if side.is_some() && lines.len() == 1 {
+        return Err(Unmeasurable::SideOnOneElement);
+    }
+    let [one, two] = lines.as_slice() else {
+        return Err(Unmeasurable::EdgeCount(lines.len()));
+    };
+    let run = |l: &[(Vec3, [f64; 2]); 2]| {
+        let [(_, a), (_, b)] = l;
+        usize::from((b[1] - a[1]).abs() >= (b[0] - a[0]).abs())
+    };
+    let along = run(one);
+    let (drawn_as, k) = match kind {
+        DimensionKind::DistanceX => (kind, 0),
+        DimensionKind::DistanceY => (kind, 1),
+        DimensionKind::Diameter | DimensionKind::Distance => (
+            if along == 1 {
+                DimensionKind::DistanceX
+            } else {
+                DimensionKind::DistanceY
+            },
+            1 - along,
+        ),
+        DimensionKind::Radius => return Err(Unmeasurable::NotACircle),
+    };
+    if k == along || run(two) != along {
+        return Err(Unmeasurable::NotSquare);
+    }
+    let (axis, high) = side.map_or((along, false), DimensionSide::end);
+    if axis != along {
+        return Err(Unmeasurable::SideNotAlongTheLines);
+    }
+    let mut view_refs = Vec::with_capacity(2);
+    let mut feet = Vec::with_capacity(2);
+    for [a, b] in [one, two] {
+        let foot = if (a.1[axis] <= b.1[axis]) != high {
+            a.1
+        } else {
+            b.1
+        };
+        let there: Vec<&ViewVertex> = geometry
+            .vertices
+            .iter()
+            .filter(|v| (v.at[0] - foot[0]).abs() <= tol && (v.at[1] - foot[1]).abs() <= tol)
+            .collect();
+        match there.as_slice() {
+            [] => return Ok(Resolution::Lost(LostReason::NoMatch)),
+            [v] => view_refs.push(v.name.clone()),
+            many => {
+                return Ok(Resolution::from_matches(
+                    many.iter()
+                        .map(|v| InView {
+                            view_refs: vec![v.name.clone()],
+                            base: set.base(),
+                            refs: Vec::new(),
+                            value: 0.0,
+                            drawn_as,
+                        })
+                        .collect(),
+                ));
+            }
+        }
+        feet.push(foot);
+    }
+    let value = match kind {
+        DimensionKind::Distance => {
+            // parallel lines in the plane, which the view sees square on
+            let (f, g) = (feet[0], feet[1]);
+            let w = [g[0] - f[0], g[1] - f[1]];
+            if w[along].abs() > tol {
+                return Err(Unmeasurable::FeetNotOpposite);
+            }
+            w[k].abs()
+        }
+        DimensionKind::DistanceX
+        | DimensionKind::DistanceY
+        | DimensionKind::Diameter
+        | DimensionKind::Radius => (feet[0][k] - feet[1][k]).abs(),
+    };
+    Ok(Resolution::Resolved(InView {
+        view_refs,
+        base: set.base(),
+        refs: Vec::new(),
+        value,
+        drawn_as,
     }))
 }
 
@@ -1628,6 +1932,255 @@ mod tests {
         );
         // nothing was added by a refusal
         assert_eq!((b.views().len(), b.view_groups().len()), (3, 1));
+    }
+
+    /// The housing's bore, as the kernel names it after the pocket: one
+    /// cylinder face round the axis x = 60, y = 40, bounded by its rims at
+    /// z = 0 and z = 60 and its seam.
+    fn bore() -> Shape {
+        let face = FaceInfo {
+            name: name("Face7"),
+            surface: Surface::Cylinder {
+                axis: [0.0, 0.0, 1.0],
+                radius: 20.0,
+                point: [60.0, 40.0, 0.0],
+            },
+            centre: [60.0, 40.0, 30.0],
+            boundary: [60.0, 40.0, 30.0],
+            area: 0.0,
+            origin: Origin::Other,
+            inward: true,
+        };
+        let rim = |i: usize, z: f64| EdgeInfo {
+            name: name(&format!("Edge{i}")),
+            curve: Curve::Circle {
+                centre: [60.0, 40.0, z],
+                axis: [0.0, 0.0, 1.0],
+                radius: 20.0,
+            },
+            faces: vec![name("Face7")],
+            origin: Origin::Other,
+        };
+        let seam = EdgeInfo {
+            name: name("Edge3"),
+            curve: Curve::Line {
+                from: [80.0, 40.0, 0.0],
+                to: [80.0, 40.0, 60.0],
+            },
+            faces: vec![name("Face7")],
+            origin: Origin::Other,
+        };
+        Shape {
+            faces: vec![face],
+            edges: vec![rim(1, 0.0), rim(2, 60.0), seam],
+            vertices: vec![],
+        }
+    }
+
+    /// A section of the housing cut on the plane y = `y`, seen from below its
+    /// top view (so looking at the cut from the front), as the kernel draws it:
+    /// the cut's lines `half` either side of the bore's axis, and their ends.
+    fn section_of_bore(y: f64, half: f64) -> (View, ViewGeometry) {
+        let base = View::new(
+            "plan",
+            SheetId(0),
+            NodeId(1),
+            Projection::Top,
+            0.5,
+            [70.0, 150.0],
+        );
+        let (direction, x_direction) = SectionSide::Below.frame(&base);
+        let mut view = View::new(
+            "cut",
+            SheetId(0),
+            NodeId(1),
+            Projection::Top,
+            0.5,
+            [200.0, 150.0],
+        );
+        view.section = Some(Section {
+            base: ViewId(0),
+            origin: Some([60.0, y, 30.0]),
+            normal: direction,
+            side: SectionSide::Below,
+            x_direction,
+        });
+        let line = |i: usize, x: f64| ViewEdge {
+            name: name(&format!("Edge{i}")),
+            curve: Curve2::Line {
+                from: [x, -30.0],
+                to: [x, 30.0],
+            },
+        };
+        let vertex = |i: usize, at: [f64; 2]| ViewVertex {
+            name: name(&format!("Vertex{i}")),
+            at,
+        };
+        let geometry = ViewGeometry {
+            centre: [60.0, 40.0, 30.0],
+            edges: vec![line(7, -half), line(9, half)],
+            vertices: vec![
+                vertex(5, [half, -30.0]),
+                vertex(7, [-half, -30.0]),
+                vertex(2, [half, 30.0]),
+                vertex(4, [-half, 30.0]),
+            ],
+        };
+        (view, geometry)
+    }
+
+    /// A section through the bore's axis cuts it in two lines Ø40 apart, a
+    /// dimension across them drawn at their feet and measured in the view (no
+    /// 3D references: the cut is not an element of the solid); a plane 10 off
+    /// the axis cuts a chord; a plane past the bore cuts nothing.
+    #[test]
+    fn a_section_cuts_a_bore_in_two_lines_its_chord_apart() {
+        let shape = bore();
+        let walls = ElementSet::of_faces(NodeId(1), shape.faces.clone());
+        let (view, geometry) = section_of_bore(40.0, 20.0);
+        let v = resolved(resolve_in_view(
+            &view,
+            &geometry,
+            DimensionKind::Diameter,
+            &walls,
+            &shape,
+        ));
+        assert_eq!(names(v.view_refs()), ["Vertex5", "Vertex7"]);
+        assert!(v.refs().is_empty() && v.projected());
+        assert_eq!(v.drawn_as(), DimensionKind::DistanceX);
+        assert!((v.value() - 40.0).abs() < 1e-9);
+        // above: at the lines' top ends
+        let above = Measure {
+            kind: DimensionKind::Diameter,
+            side: Some(DimensionSide::Above),
+        };
+        let v = resolved(resolve_in_view(&view, &geometry, above, &walls, &shape));
+        assert_eq!(names(v.view_refs()), ["Vertex2", "Vertex4"]);
+        // 10 off the axis: the chord, 2 √(20² − 10²)
+        let chord = 2.0 * 300.0_f64.sqrt();
+        let (view, geometry) = section_of_bore(50.0, chord / 2.0);
+        let v = resolved(resolve_in_view(
+            &view,
+            &geometry,
+            DimensionKind::DistanceX,
+            &walls,
+            &shape,
+        ));
+        assert!((v.value() - chord).abs() < 1e-9, "{}", v.value());
+        // a cut the view does not draw where the board says is Lost, not guessed
+        let (view, geometry) = section_of_bore(40.0, 19.0);
+        assert_eq!(
+            resolve_in_view(&view, &geometry, DimensionKind::Diameter, &walls, &shape),
+            Ok(Resolution::Lost(LostReason::NoMatch))
+        );
+        // past the bore: nothing to cut
+        let (view, geometry) = section_of_bore(70.0, 20.0);
+        assert_eq!(
+            resolve_in_view(&view, &geometry, DimensionKind::Diameter, &walls, &shape),
+            Ok(Resolution::Lost(LostReason::NoMatch))
+        );
+        // a radius is drawn on a circle; a face that is not a bore is not cut here
+        let (view, geometry) = section_of_bore(40.0, 20.0);
+        assert_eq!(
+            resolve_in_view(&view, &geometry, DimensionKind::Radius, &walls, &shape),
+            Err(Unmeasurable::NotACircle)
+        );
+        let cube = cube();
+        assert_eq!(
+            resolve_in_view(
+                &view,
+                &geometry,
+                DimensionKind::DistanceX,
+                &faces(&cube, &["Face1"]),
+                &cube
+            ),
+            Err(Unmeasurable::NotCut)
+        );
+    }
+
+    /// The side a section is seen from, about its base view (as FreeCAD's
+    /// section from a base view): below the top view looks at the front; to
+    /// the right of the front view looks from +x; and on the board the section
+    /// knows the view it is cut from (`sections-of`), and is refused if it
+    /// would not be seen square on.
+    #[test]
+    fn a_section_is_seen_square_on_from_a_side_of_its_view() {
+        use crate::board::{Board, BoardError};
+        use crate::kinds::FeatureKind;
+        let top = View::new(
+            "plan",
+            SheetId(0),
+            NodeId(1),
+            Projection::Top,
+            1.0,
+            [0.0, 0.0],
+        );
+        assert_eq!(
+            SectionSide::Below.frame(&top),
+            ([0.0, -1.0, 0.0], [1.0, 0.0, 0.0])
+        );
+        assert_eq!(
+            SectionSide::Above.frame(&top),
+            ([0.0, 1.0, 0.0], [1.0, 0.0, 0.0])
+        );
+        let front = View::new(
+            "f",
+            SheetId(0),
+            NodeId(1),
+            Projection::Front,
+            1.0,
+            [0.0, 0.0],
+        );
+        assert_eq!(
+            SectionSide::Right.frame(&front),
+            ([1.0, 0.0, 0.0], [0.0, 1.0, 0.0])
+        );
+        assert_eq!(
+            SectionSide::Left.frame(&front),
+            ([-1.0, 0.0, 0.0], [0.0, -1.0, 0.0])
+        );
+        let mut b = Board::new();
+        let housing = b.add_feature("housing", FeatureKind::Pad);
+        let sheet = b.add_sheet("drawing", SheetSize::A4);
+        let plan = b
+            .add_view(View::new(
+                "plan",
+                sheet,
+                housing,
+                Projection::Top,
+                0.5,
+                [70.0, 150.0],
+            ))
+            .expect("a view");
+        // the plane y = 40, its normal either way
+        let plane = Some(([60.0, 40.0, 30.0], [0.0, 1.0, 0.0]));
+        let cut = b
+            .add_section_view("cut", plan, plane, SectionSide::Below, 0.5, [200.0, 150.0])
+            .expect("a section");
+        let section = b.view(cut).and_then(View::section).expect("a section");
+        assert_eq!(section.base(), plan);
+        assert_eq!(section.normal(), [0.0, -1.0, 0.0]);
+        assert_eq!(b.view(cut).map(View::direction), Some([0.0, -1.0, 0.0]));
+        assert_eq!(
+            b.add_section_view("side", plan, plane, SectionSide::Left, 0.5, [0.0, 0.0]),
+            Err(BoardError::SectionNotSquare {
+                normal: [0.0, 1.0, 0.0],
+                direction: [-1.0, 0.0, 0.0]
+            })
+        );
+        // until its plane is placed it is on the board without one
+        let later = b
+            .add_section_view("later", plan, None, SectionSide::Left, 0.5, [0.0, 0.0])
+            .expect("a section");
+        assert_eq!(
+            b.view(later)
+                .and_then(View::section)
+                .and_then(Section::origin),
+            None
+        );
+        for side in SectionSide::ALL {
+            assert_eq!(SectionSide::parse(side.name()), Some(side));
+        }
     }
 
     #[test]

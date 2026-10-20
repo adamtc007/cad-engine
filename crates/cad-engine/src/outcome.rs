@@ -169,6 +169,9 @@ pub struct DimensionFacts {
     pub predicted: Option<f64>,
     /// The value the kernel shows, once read back and agreed.
     pub measured: Option<f64>,
+    /// The text the kernel draws it with (`50.00 mm`, `⌀40.00 mm`, `?`), once
+    /// it has drawn it.
+    pub text: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -331,6 +334,7 @@ pub fn dimensions(board: &Board) -> Vec<DimensionFacts> {
                 refs,
                 predicted,
                 measured: board.dimension_value(id),
+                text: None,
             })
         })
         .collect()

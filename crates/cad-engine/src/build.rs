@@ -579,6 +579,14 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             .zip(&body.drawing.dims)
             .map(|(id, m)| (id, m.name.clone(), dimension_value(&report, &m.name)))
             .collect();
+        // and the text it is drawn with, by the board's name
+        let texts: Vec<(String, String)> = read
+            .iter()
+            .filter_map(|(id, name, _)| {
+                let text = report.get(&format!("dim.{name}.text"))?;
+                Some((board.dimension(*id)?.name().to_owned(), text.clone()))
+            })
+            .collect();
         for (id, name, value) in read {
             let Some(value) = value else {
                 failures.push(Failure::Drawing {
@@ -626,12 +634,19 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
         } else {
             Status::Partial
         };
+        let mut drawn = dimensions(&board);
+        for d in &mut drawn {
+            d.text = texts
+                .iter()
+                .find(|(n, _)| *n == d.name)
+                .map(|(_, t)| t.clone());
+        }
         return Outcome {
             status,
             failures: Vec::new(),
             legal_moves: legal_moves(&board),
             interfaces: interfaces(&board),
-            dimensions: dimensions(&board),
+            dimensions: drawn,
             exports,
             queries: rep.queries().to_vec(),
             kernel: kernel_facts(&report),

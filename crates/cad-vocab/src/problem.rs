@@ -35,6 +35,8 @@ pub enum NamedWhy {
     NotAnAxis(String),
     /// A corner of a face was asked for and the word given is not one.
     NotACorner(String),
+    /// A datum plane was asked for and the name given is not one.
+    NotAPlane(String),
     /// The word given is not one of those the value takes.
     NotOneOf {
         given: String,
@@ -234,6 +236,17 @@ pub enum ProblemKind {
         group: String,
         detail: String,
     },
+    /// `mid-plane` of two faces that are not a parallel pair.
+    NotAFacePair {
+        word: String,
+        detail: String,
+    },
+    /// A section that cannot be cut as written: its plane is not placed, or
+    /// it would not be seen square on from the side named.
+    SectionPlane {
+        section: String,
+        detail: String,
+    },
     /// A file `export` cannot write: outside the build's output directory, or
     /// named for another format.
     ExportPath {
@@ -295,6 +308,8 @@ impl ProblemKind {
             ProblemKind::ExportPath { .. } => "C0053",
             ProblemKind::InterfaceAmbiguous { .. } => "C0054",
             ProblemKind::ViewGroup { .. } => "C0055",
+            ProblemKind::NotAFacePair { .. } => "C0056",
+            ProblemKind::SectionPlane { .. } => "C0057",
             ProblemKind::NonPositive { .. } => "C0030",
             ProblemKind::SketchStillOpen => "C0031",
             ProblemKind::SketchNotFree { .. } => "C0032",
@@ -356,6 +371,8 @@ impl ProblemKind {
             | ProblemKind::InterfaceLost { .. }
             | ProblemKind::InterfaceAmbiguous { .. }
             | ProblemKind::ViewGroup { .. }
+            | ProblemKind::NotAFacePair { .. }
+            | ProblemKind::SectionPlane { .. }
             | ProblemKind::DimensionNotInView { .. }
             | ProblemKind::Unmeasurable { .. }
             | ProblemKind::ExportPath { .. }
@@ -417,6 +434,9 @@ impl ProblemKind {
                     "`:{key}` of `{word}` takes a {} ({}), found `{given}`",
                     ty.name(),
                     ty.names().map(|n| n.join(", ")).unwrap_or_default()
+                ),
+                NamedWhy::NotAPlane(given) => format!(
+                    "`:{key}` of `{word}` takes the name of a datum plane (`plane-at` or `mid-plane`), found `{given}`"
                 ),
                 NamedWhy::NotACorner(given) => format!(
                     "`:{key}` of `{word}` takes `centre`, `lower-left`, `lower-right`, `upper-left` or `upper-right`, found `{given}`"
@@ -567,8 +587,15 @@ impl ProblemKind {
                     Unmeasurable::FeetNotOpposite => "it is drawn between the lines' ends on its side, and those are not opposite each other, so they do not measure the lines' distance apart; draw it on the other side".to_owned(),
                     Unmeasurable::SideNotAlongTheLines => "its side is not an end of the lines it is drawn between: `below` or `above` for lines up the view (a distance across), `left` or `right` for lines across it (a distance up)".to_owned(),
                     Unmeasurable::SideOnOneElement => "a side places a dimension drawn between two lines, and this one is drawn on one element".to_owned(),
+                    Unmeasurable::NotCut => "in a section it is drawn on the cut of a bore, a cylinder whose axis lies in the section's plane".to_owned(),
                 };
                 format!("the dimension `{dimension}` is a {kind}, and {why}")
+            }
+            ProblemKind::NotAFacePair { word, detail } => {
+                format!("`{word}` is midway between two parallel planar faces: {detail}")
+            }
+            ProblemKind::SectionPlane { section, detail } => {
+                format!("the section `{section}` cannot be cut: {detail}")
             }
             ProblemKind::ViewGroup { group, detail } => {
                 format!("the projection group `{group}` cannot be drawn: {detail}")

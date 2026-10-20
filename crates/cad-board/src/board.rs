@@ -11,8 +11,8 @@ use crate::datum::{DatumEntry, DatumId};
 use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
 use crate::drawing::{
     Dimension, DimensionEntry, DimensionId, DimensionKind, DimensionSide, Drawing, Export,
-    ExportFormat, GroupId, GroupSlot, InView, Projection, Sheet, SheetId, SheetSize, View,
-    ViewEntry, ViewGeometry, ViewGroup, ViewId,
+    ExportFormat, GroupId, GroupSlot, InView, Projection, Section, SectionSide, Sheet, SheetId,
+    SheetSize, View, ViewEntry, ViewGeometry, ViewGroup, ViewId,
 };
 use crate::footprint::Footprint;
 use crate::frame::Frame;
@@ -21,7 +21,7 @@ use crate::kinds::{DatumKind, EdgeKind, FeatureKind, Reaction, SketchGeometryKin
 use crate::ledger::{Euler, Ledger, SketchDof, Unsupported};
 use crate::reference::{LostReason, Query, Resolution};
 use crate::select::{ElementSet, Orientation, RefExpr, RefId, cuts, sweeps};
-use crate::topology::{Curve, near3};
+use crate::topology::{Curve, Vec3, near3};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct NodeId(pub(crate) usize);
@@ -173,6 +173,12 @@ pub enum BoardError {
     NoSuchSheet(SheetId),
     NoSuchView(ViewId),
     NoSuchGroup(GroupId),
+    /// A section is seen square on to its plane: the side it is seen from
+    /// looks along the plane's normal.
+    SectionNotSquare {
+        normal: Vec3,
+        direction: Vec3,
+    },
     /// A projection group draws each side named once, at least one.
     GroupSides(Vec<Projection>),
     /// A third-angle group anchored on one side has no place that draws
@@ -864,6 +870,44 @@ impl Board {
             items,
         });
         Ok(id)
+    }
+
+    /// A section cut from `base` on a plane (a point of it and its normal,
+    /// once it is known), seen from `side` of the base view: the side must
+    /// look along the plane's normal (a section is seen square on), and the
+    /// normal is then taken pointing at the viewer. The section is a view of
+    /// the base's solid on its sheet, with the `sections-of` edge to the base.
+    pub fn add_section_view(
+        &mut self,
+        name: impl Into<String>,
+        base: ViewId,
+        plane: Option<(Vec3, Vec3)>,
+        side: SectionSide,
+        scale: f64,
+        at: [f64; 2],
+    ) -> Result<ViewId, BoardError> {
+        let b = self.view(base).ok_or(BoardError::NoSuchView(base))?.clone();
+        let (direction, x_direction) = side.frame(&b);
+        if let Some((_, normal)) = plane {
+            let along = crate::topology::dot(normal, direction);
+            let length = crate::topology::dot(normal, normal).sqrt();
+            if ((along.abs() / length) - 1.0).abs() > crate::topology::TOL {
+                return Err(BoardError::SectionNotSquare { normal, direction });
+            }
+        }
+        let mut view = View::new(name, b.sheet, b.projects, b.projection, scale, at);
+        view.section = Some(Section {
+            base,
+            origin: plane.map(|(o, _)| o),
+            normal: direction,
+            side,
+            x_direction,
+        });
+        self.drawing.views.push(ViewEntry {
+            view,
+            geometry: None,
+        });
+        Ok(ViewId(self.drawing.views.len() - 1))
     }
 
     pub fn view_groups(&self) -> Vec<GroupId> {

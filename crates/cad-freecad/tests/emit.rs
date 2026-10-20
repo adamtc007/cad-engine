@@ -376,8 +376,8 @@ fn patterns_are_emitted_as_the_original_the_direction_and_the_numbers() {
 #[test]
 fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
     use cad_lower::api::{
-        Body, Dim, DimKind, Drawing, ExportKind, Feature, GroupItem, ItemKind, Mm, Page,
-        PageExport, PageSize, PartView, ProjGroup, Sketch,
+        Body, Dim, DimKind, DimText, Drawing, ExportKind, Feature, GroupItem, ItemKind, Looking,
+        Measured, Mm, Page, PageExport, PageSize, PartView, ProjGroup, SectionCut, Sketch,
     };
     let b = Body {
         name: "Part".into(),
@@ -410,6 +410,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
                     x: 80.0,
                     y: 150.0,
                     in_group: None,
+                    section: None,
                 },
                 PartView {
                     name: "views_front".into(),
@@ -423,6 +424,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
                         group: "views".into(),
                         kind: ItemKind::Front,
                     }),
+                    section: None,
                 },
                 PartView {
                     name: "views_top".into(),
@@ -436,17 +438,60 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
                         group: "views".into(),
                         kind: ItemKind::Top,
                     }),
+                    section: None,
+                },
+                PartView {
+                    name: "section_a".into(),
+                    page: "drawing".into(),
+                    direction: [0.0, -1.0, 0.0],
+                    x_direction: [1.0, 0.0, 0.0],
+                    scale: 0.5,
+                    x: 200.0,
+                    y: 120.0,
+                    in_group: None,
+                    section: Some(SectionCut {
+                        base: "views_top".into(),
+                        origin: [25.0, 25.0, 25.0],
+                        normal: [0.0, -1.0, 0.0],
+                        looking: Looking::Up,
+                    }),
                 },
             ],
-            dims: vec![Dim {
-                name: "width".into(),
-                page: "drawing".into(),
-                view: "front_view".into(),
-                kind: DimKind::DistanceX,
-                view_refs: vec!["Vertex0".into(), "Vertex2".into()],
-                base: "cube".into(),
-                refs: vec!["Vertex1".into(), "Vertex3".into()],
-            }],
+            dims: vec![
+                Dim {
+                    name: "width".into(),
+                    page: "drawing".into(),
+                    view: "front_view".into(),
+                    kind: DimKind::DistanceX,
+                    measured: Measured::True,
+                    text: DimText::Value,
+                    view_refs: vec!["Vertex0".into(), "Vertex2".into()],
+                    base: "cube".into(),
+                    refs: vec!["Vertex1".into(), "Vertex3".into()],
+                },
+                Dim {
+                    name: "bore".into(),
+                    page: "drawing".into(),
+                    view: "section_a".into(),
+                    kind: DimKind::DistanceX,
+                    measured: Measured::Projected,
+                    text: DimText::Diameter,
+                    view_refs: vec!["Vertex7".into(), "Vertex5".into()],
+                    base: "cube".into(),
+                    refs: vec![],
+                },
+                Dim {
+                    name: "unknown".into(),
+                    page: "drawing".into(),
+                    view: "section_a".into(),
+                    kind: DimKind::DistanceX,
+                    measured: Measured::Projected,
+                    text: DimText::Unknown { diameter: true },
+                    view_refs: vec!["Vertex7".into(), "Vertex5".into()],
+                    base: "cube".into(),
+                    refs: vec![],
+                },
+            ],
             exports: vec![PageExport {
                 page: "drawing".into(),
                 kind: ExportKind::Dxf,
@@ -488,6 +533,11 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
             "v.Label = ",
             "views[",
             "v = doc.addObject('TechDraw::DrawViewPart', ",
+            "v = doc.addObject('TechDraw::DrawViewSection', ",
+            "v.BaseView = ",
+            "v.SectionNormal = ",
+            "v.SectionOrigin = ",
+            "v.SectionDirection = ",
             "v.Source = ",
             "v.Direction = ",
             "v.XDirection = ",
@@ -503,6 +553,8 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
             "m.MeasureType = ",
             "m.References2D = ",
             "m.References3D = ",
+            "m.FormatSpec = ",
+            "m.Arbitrary = True",
             "dd.append(",
         ];
         assert!(
@@ -528,6 +580,12 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
         "v = doc.getObject('views').addProjection('Front')\nv.Label = 'views_front'\nv.Direction = V(0.0,-1.0,0.0)\nv.XDirection = V(1.0,0.0,0.0)\nvw.append(('views_front', v))\n",
         // the others the group turns itself
         "v = doc.getObject('views').addProjection('Top')\nv.Label = 'views_top'\nvw.append(('views_top', v))\n",
+        // a section cut from the top item, looking up it, on the board's plane
+        "v = doc.addObject('TechDraw::DrawViewSection', 'section_a')\nv.BaseView = views['views_top']\nv.SectionNormal = V(0.0,-1.0,0.0)\nv.SectionOrigin = V(25.0,25.0,25.0)\nv.SectionDirection = 'Up'\nv.Source = [doc.getObject('Part')]\nv.Direction = V(0.0,-1.0,0.0)\n",
+        // measured in the section, on its 2D references alone, as a diameter
+        "m.MeasureType = 'Projected'\nm.References2D = [(views['section_a'], \"Vertex7\"), (views['section_a'], \"Vertex5\")]\nm.FormatSpec = '⌀%.2w'\ndoc.getObject('drawing').addView(m)\n",
+        // a value not yet given: the text is `?`
+        "m.Arbitrary = True\nm.FormatSpec = '⌀?'\n",
         "m.References3D = [(doc.getObject('cube'), \"Vertex1\"), (doc.getObject('cube'), \"Vertex3\")]\n",
     ] {
         assert!(building.contains(want), "{want:?} not in\n{building}");

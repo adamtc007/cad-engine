@@ -1346,7 +1346,8 @@ impl<'a> Machine<'a> {
                 }) if key == "as"
                     || entry.is_some_and(|e| {
                         e.signature.named.iter().chain(&e.optional).any(|p| {
-                            p.label == *key && (p.ty.names().is_some() || p.ty == Ty::Path)
+                            p.label == *key
+                                && (p.ty.names().is_some() || matches!(p.ty, Ty::Path | Ty::Plane))
                         })
                     }) =>
                 {
@@ -1448,6 +1449,11 @@ impl<'a> Machine<'a> {
                             self.problem(problem(NamedWhy::NotACorner(n.clone())), g.loc);
                         }
                     }
+                    (NamedValue::Name(n), Ty::Plane) => {
+                        if self.datum_plane(n).is_none() {
+                            self.problem(problem(NamedWhy::NotAPlane(n.clone())), g.loc);
+                        }
+                    }
                     (NamedValue::Name(n), Ty::Path) => {
                         if let Some(why) = path_refusal(n) {
                             self.problem(
@@ -1496,6 +1502,7 @@ impl<'a> Machine<'a> {
                         | Ty::SheetSize
                         | Ty::DimensionKind
                         | Ty::DimensionSide
+                        | Ty::SectionSide
                         | Ty::ExportFormat),
                     ) => {
                         if !ty.names().is_some_and(|ns| ns.contains(&n.as_str())) {
@@ -1660,11 +1667,13 @@ impl<'a> Machine<'a> {
                 | Op::UpTo
                 | Op::AxisThrough
                 | Op::PlaneAt
+                | Op::MidPlane
                 | Op::Expose
                 | Op::Tbd
                 | Op::Sheet
                 | Op::View
                 | Op::Views
+                | Op::SectionView
                 | Op::Dimension
                 | Op::Export
                 | Op::Select(_)
@@ -2136,12 +2145,13 @@ impl<'a> Machine<'a> {
             }]),
             Op::Through => Some(vec![Value::Terminator(Terminator::Through)]),
             Op::AxisThrough => self.datum(e, DatumKind::Axis, args, label, loc),
-            Op::PlaneAt => self.datum(e, DatumKind::Plane, args, label, loc),
+            Op::PlaneAt | Op::MidPlane => self.datum(e, DatumKind::Plane, args, label, loc),
             Op::Expose => self.expose(e, args, named, label, loc),
             Op::Tbd => self.tbd(e, name, label, loc),
             Op::Sheet => self.sheet(e, named, label, loc),
             Op::View => self.view(e, args, named, label, loc),
             Op::Views => self.views(e, args, named, label, loc),
+            Op::SectionView => self.section_view(e, args, named, label, loc),
             Op::Dimension => self.dimension(e, args, named, label, loc),
             Op::Export => self.export(args, named, loc),
             Op::Select(sel) => self.select(e, sel, args, loc),
@@ -3338,6 +3348,89 @@ impl<'a> Machine<'a> {
         }
     }
 
+    /// `section-view`: the view cut on a datum plane, seen from a side of it,
+    /// square on. The plane is placed once its face is: until then the
+    /// section is on the board without it, and is drawn once it is known.
+    fn section_view(
+        &mut self,
+        e: &Entry,
+        args: &[Slot],
+        named: &[Named],
+        label: Option<String>,
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        let path = self.drawing_label(e, label, loc)?;
+        let made = match self.mode {
+            Mode::Infer => None,
+            Mode::Check => {
+                let base = args[0].value.view();
+                let through = named_name(named, "through").and_then(|n| self.datum_plane(n));
+                let side = named_name(named, "from").and_then(cad_board::api::SectionSide::parse);
+                let scale = named_num(named, "scale");
+                let at = named_pair(named, "at");
+                match (base, through, side, scale, at) {
+                    (Some(base), Some(plane), Some(side), Some(scale), Some((x, y))) => {
+                        let placed = match self.board.datum_geometry(plane) {
+                            Some(Resolution::Resolved(f)) => Some((f.origin(), f.n())),
+                            Some(Resolution::Ambiguous(_) | Resolution::Lost(_)) => {
+                                let detail = self.board.datum_from(plane).map_or_else(
+                                    || "its plane did not resolve".to_owned(),
+                                    |f| self.board.describe_resolution(f),
+                                );
+                                self.problem(
+                                    ProblemKind::SectionPlane {
+                                        section: path,
+                                        detail: format!("its plane is not placed: {detail}"),
+                                    },
+                                    loc,
+                                );
+                                return None;
+                            }
+                            Some(Resolution::Pending(_)) | None => None,
+                        };
+                        match self.board.add_section_view(
+                            path.clone(),
+                            base,
+                            placed,
+                            side,
+                            scale,
+                            [x, y],
+                        ) {
+                            Ok(id) => Some(id),
+                            Err(BoardError::SectionNotSquare { .. }) => {
+                                self.problem(
+                                    ProblemKind::SectionPlane {
+                                        section: path,
+                                        detail: format!(
+                                            "seen from the {} of its view it is not seen square on: the plane's normal does not run the way it looks",
+                                            side.name()
+                                        ),
+                                    },
+                                    loc,
+                                );
+                                return None;
+                            }
+                            Err(err) => {
+                                self.board_problem(err, loc);
+                                return None;
+                            }
+                        }
+                    }
+                    _ => None,
+                }
+            }
+        };
+        let value = made.map_or(Value::Unknown, Value::View);
+        self.names.insert(
+            path,
+            Slot {
+                ty: Ty::View,
+                value: value.clone(),
+            },
+        );
+        Some(vec![value])
+    }
+
     /// `dimension`: what a reference names, as a view shows it. The reference
     /// is resolved on the solid as any is; once the kernel has drawn the view
     /// it is resolved again, in the view, and a dimension that is Ambiguous or
@@ -3580,6 +3673,16 @@ impl<'a> Machine<'a> {
     }
 
     /// The datum axis a name is bound to, if it is bound to one.
+    /// The datum plane a name gives, as `:through` takes it.
+    fn datum_plane(&self, name: &str) -> Option<DatumId> {
+        let slot = self.names.get(&self.path(name))?;
+        if slot.ty == Ty::Plane {
+            slot.value.datum()
+        } else {
+            None
+        }
+    }
+
     fn datum_axis(&self, name: &str) -> Option<DatumId> {
         let slot = self.names.get(&self.path(name))?;
         if slot.ty == Ty::Axis {
@@ -3604,6 +3707,35 @@ impl<'a> Machine<'a> {
             }
             // the face waits on a value: so does the datum made from it
             Resolution::Pending(q) => Some(Resolution::Pending(q.clone())),
+        }
+    }
+
+    /// Where the plane midway between two faces lies, once the kernel has
+    /// shaped them: the first face's frame lifted half way to the second
+    /// along its normal. The faces must be parallel; waiting on either, it
+    /// waits; Lost with either.
+    fn mid_datum(&self, a: RefId, b: RefId) -> Result<Option<Resolution<Frame>>, String> {
+        match (self.face_datum(a, 0.0), self.face_datum(b, 0.0)) {
+            (Some(Resolution::Resolved(fa)), Some(Resolution::Resolved(fb))) => {
+                let (n, m) = (fa.n(), fb.n());
+                let c = n[0] * m[0] + n[1] * m[1] + n[2] * m[2];
+                if (c.abs() - 1.0).abs() > 1e-9 {
+                    return Err("the two faces are not parallel".to_owned());
+                }
+                let (o, p) = (fa.origin(), fb.origin());
+                let gap = (p[0] - o[0]) * n[0] + (p[1] - o[1]) * n[1] + (p[2] - o[2]) * n[2];
+                Ok(Some(Resolution::Resolved(fa.lifted(gap / 2.0))))
+            }
+            (Some(Resolution::Pending(q)), _) | (_, Some(Resolution::Pending(q))) => {
+                Ok(Some(Resolution::Pending(q)))
+            }
+            (Some(Resolution::Ambiguous(_) | Resolution::Lost(_)), _)
+            | (_, Some(Resolution::Ambiguous(_) | Resolution::Lost(_))) => {
+                Ok(Some(Resolution::Lost(LostReason::InputNotResolved)))
+            }
+            (None | Some(Resolution::Resolved(_)), None | Some(Resolution::Resolved(_))) => {
+                Ok(None)
+            }
         }
     }
 
@@ -3686,6 +3818,26 @@ impl<'a> Machine<'a> {
                 args[0].value.faces().filter(|_| kind == DatumKind::Plane),
                 Some(Resolution::Pending(query)),
             )
+        } else if e.op == Op::MidPlane {
+            let (Some(a), Some(b)) = (args[0].value.faces(), args[1].value.faces()) else {
+                return Some(vec![Value::Unknown]);
+            };
+            if !self.check_face(e, a, loc, false) || !self.check_face(e, b, loc, false) {
+                return None;
+            }
+            match self.mid_datum(a, b) {
+                Ok(geometry) => (Some(a), geometry),
+                Err(detail) => {
+                    self.problem(
+                        ProblemKind::NotAFacePair {
+                            word: e.name.clone(),
+                            detail,
+                        },
+                        loc,
+                    );
+                    return None;
+                }
+            }
         } else if kind == DatumKind::Plane {
             let (Some(face), Some(offset)) = (args[0].value.faces(), args[1].value.num()) else {
                 return Some(vec![Value::Unknown]);

@@ -8,16 +8,16 @@ use std::collections::HashSet;
 
 use cad_board::api::{
     Board, DatumKind, DimensionKind, ExportFormat, FaceInfo, FeatureKind, FeatureState, GroupSlot,
-    RefId, Resolution, SheetSize, SketchState, Surface,
+    RefId, Resolution, SectionSide, SheetSize, SketchState, Surface,
 };
 use cad_vocab::api::{
     Axis, FeatureItem, Item, PatternItem, PatternKind, ProfileKind, Program, SketchItem,
 };
 
 use crate::model::{
-    Along, Body, Cons, Datum, DatumShape, Dim, DimKind, Drawing, ExportKind, Feature, Geom,
-    GroupItem, ItemKind, Mm, Page, PageExport, PageSize, PartView, Placement, Pos, ProjGroup, Row,
-    Sketch,
+    Along, Body, Cons, Datum, DatumShape, Dim, DimKind, DimText, Drawing, ExportKind, Feature,
+    Geom, GroupItem, ItemKind, Looking, Measured, Mm, Page, PageExport, PageSize, PartView,
+    Placement, Pos, ProjGroup, Row, SectionCut, Sketch,
 };
 
 /// Why a checked program was not lowered.
@@ -443,7 +443,6 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
         let Some(view) = board.view(id) else {
             continue;
         };
-        let p = view.projection();
         let in_group = view.group().map(|(g, slot)| GroupItem {
             group: board
                 .view_group(g)
@@ -458,15 +457,39 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
                 GroupSlot::Behind => ItemKind::Rear,
             },
         });
+        // a section is drawn once its plane is placed
+        let section = match view.section() {
+            Some(cut) => {
+                let Some(origin) = cut.origin() else {
+                    continue;
+                };
+                Some(SectionCut {
+                    base: board
+                        .view(cut.base())
+                        .map(|b| object_name(b.name()))
+                        .unwrap_or_default(),
+                    origin,
+                    normal: cut.normal(),
+                    looking: match cut.side() {
+                        SectionSide::Below => Looking::Up,
+                        SectionSide::Above => Looking::Down,
+                        SectionSide::Left => Looking::Right,
+                        SectionSide::Right => Looking::Left,
+                    },
+                })
+            }
+            None => None,
+        };
         drawing.views.push(PartView {
             name: claim(view.name())?,
             page: page_of(view.sheet()).unwrap_or_default(),
-            direction: p.direction(),
-            x_direction: p.x_direction(),
+            direction: view.direction(),
+            x_direction: view.x_direction(),
             scale: view.scale(),
             x: view.at()[0],
             y: view.at()[1],
             in_group,
+            section,
         });
     }
     for id in board.dimensions() {
@@ -488,7 +511,17 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
             name: claim(d.name())?,
             page: page_of(view.sheet()).unwrap_or_default(),
             view: object_name(view.name()),
-            kind: match d.kind() {
+            measured: if in_view.projected() {
+                Measured::Projected
+            } else {
+                Measured::True
+            },
+            text: if d.kind() == DimensionKind::Diameter && in_view.drawn_as() != d.kind() {
+                DimText::Diameter
+            } else {
+                DimText::Value
+            },
+            kind: match in_view.drawn_as() {
                 DimensionKind::Distance => DimKind::Distance,
                 DimensionKind::DistanceX => DimKind::DistanceX,
                 DimensionKind::DistanceY => DimKind::DistanceY,

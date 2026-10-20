@@ -40,6 +40,7 @@ pub cad_vocab::api::NamedWhy::Missing
 pub cad_vocab::api::NamedWhy::NoValue
 pub cad_vocab::api::NamedWhy::NoWord
 pub cad_vocab::api::NamedWhy::NotACorner(alloc::string::String)
+pub cad_vocab::api::NamedWhy::NotAPlane(alloc::string::String)
 pub cad_vocab::api::NamedWhy::NotAnAxis(alloc::string::String)
 pub cad_vocab::api::NamedWhy::NotForTbd
 pub cad_vocab::api::NamedWhy::NotOneOf
@@ -141,6 +142,9 @@ pub cad_vocab::api::ProblemKind::NonPositive
 pub cad_vocab::api::ProblemKind::NonPositive::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotACount
 pub cad_vocab::api::ProblemKind::NotACount::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::NotAFacePair
+pub cad_vocab::api::ProblemKind::NotAFacePair::detail: alloc::string::String
+pub cad_vocab::api::ProblemKind::NotAFacePair::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotAPlaceholder
 pub cad_vocab::api::ProblemKind::NotAPlaceholder::given: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotAPlaceholder::word: alloc::string::String
@@ -160,6 +164,9 @@ pub cad_vocab::api::ProblemKind::RefersTo::expected: &'static str
 pub cad_vocab::api::ProblemKind::RefersTo::name: alloc::string::String
 pub cad_vocab::api::ProblemKind::RefersTo::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::ReservedName(alloc::string::String)
+pub cad_vocab::api::ProblemKind::SectionPlane
+pub cad_vocab::api::ProblemKind::SectionPlane::detail: alloc::string::String
+pub cad_vocab::api::ProblemKind::SectionPlane::section: alloc::string::String
 pub cad_vocab::api::ProblemKind::SignatureMismatch
 pub cad_vocab::api::ProblemKind::SignatureMismatch::declared: alloc::string::String
 pub cad_vocab::api::ProblemKind::SignatureMismatch::inferred: alloc::string::String
@@ -280,6 +287,7 @@ pub cad_vocab::api::Ty::Position
 pub cad_vocab::api::Ty::Projection
 pub cad_vocab::api::Ty::Projections
 pub cad_vocab::api::Ty::Scale
+pub cad_vocab::api::Ty::SectionSide
 pub cad_vocab::api::Ty::Sheet
 pub cad_vocab::api::Ty::SheetSize
 pub cad_vocab::api::Ty::Size

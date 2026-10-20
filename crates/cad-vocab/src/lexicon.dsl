@@ -143,6 +143,15 @@
   :gloss "a datum plane offset from one planar face along its normal"
   :example "block top-of 10 mm plane-at :as above")
 
+(word mid-plane
+  :domain datum
+  :inputs [(face faces) (other faces)]
+  :outputs [(plane plane)]
+  :labels true
+  :op datum-mid-plane
+  :gloss "a datum plane midway between two parallel planar faces"
+  :example "block front-of block back-of mid-plane :as centre-plane")
+
 (word origin
   :domain sketch
   :inputs []
@@ -357,6 +366,16 @@
   :op drawing-views
   :gloss "draw the finished part on the sheet as a third-angle projection group, seen :from the sides named (front, top, right), the first the anchor the others are set out about, at one :scale, the anchor centred :at x y, and name it; front-of, top-of and right-of the group are its views"
   :example "housing drawing views :from front top right :scale 1:2 :at 90 mm 130 mm :as housing-views")
+
+(word section-view
+  :domain drawing
+  :inputs [(view view)]
+  :outputs [(section view)]
+  :named [(through plane) (from section-side) (scale scale) (at position)]
+  :labels true
+  :op drawing-section
+  :gloss "cut the view :through a datum plane and draw the cut seen :from the left, right, above or below of the view, square on, at a :scale, centred :at x y, and name it"
+  :example "plan section-view :through centre-plane :from below :scale 1:2 :at 200 mm 150 mm :as section-a")
 
 (word dimension
   :domain drawing

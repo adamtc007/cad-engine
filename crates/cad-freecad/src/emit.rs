@@ -309,12 +309,20 @@ fn emit_drawing(w: &mut String, d: &Drawing, body: &str) {
                 }
             }
             None => {
-                writeln!(
-                    w,
-                    "v = doc.addObject('TechDraw::DrawViewPart', '{}')",
-                    v.name
-                )
-                .unwrap();
+                let ty = if v.section.is_some() {
+                    "DrawViewSection"
+                } else {
+                    "DrawViewPart"
+                };
+                writeln!(w, "v = doc.addObject('TechDraw::{ty}', '{}')", v.name).unwrap();
+                // a section: cut from its base view on the board's plane, the
+                // arrows on the base pointing the way it looks
+                if let Some(cut) = &v.section {
+                    writeln!(w, "v.BaseView = views['{}']", cut.base).unwrap();
+                    writeln!(w, "v.SectionNormal = {}", v3(cut.normal)).unwrap();
+                    writeln!(w, "v.SectionOrigin = {}", v3(cut.origin)).unwrap();
+                    writeln!(w, "v.SectionDirection = '{}'", looking(cut.looking)).unwrap();
+                }
                 writeln!(w, "v.Source = [doc.getObject('{body}')]").unwrap();
                 writeln!(w, "v.Direction = {}", v3(v.direction)).unwrap();
                 writeln!(w, "v.XDirection = {}", v3(v.x_direction)).unwrap();
@@ -348,21 +356,47 @@ fn emit_drawing(w: &mut String, d: &Drawing, body: &str) {
         )
         .unwrap();
         writeln!(w, "m.Type = '{}'", dim_type(m.kind)).unwrap();
-        writeln!(w, "m.MeasureType = 'True'").unwrap();
+        // true from the solid's elements, or in the view where the cut shows
+        // what is not an element of the solid
+        match m.measured {
+            Measured::True => writeln!(w, "m.MeasureType = 'True'").unwrap(),
+            Measured::Projected => writeln!(w, "m.MeasureType = 'Projected'").unwrap(),
+        }
         writeln!(
             w,
             "m.References2D = [{}]",
             refs(&format!("views['{}']", m.view), &m.view_refs)
         )
         .unwrap();
-        writeln!(
-            w,
-            "m.References3D = [{}]",
-            refs(&format!("doc.getObject('{}')", m.base), &m.refs)
-        )
-        .unwrap();
+        if m.measured == Measured::True {
+            writeln!(
+                w,
+                "m.References3D = [{}]",
+                refs(&format!("doc.getObject('{}')", m.base), &m.refs)
+            )
+            .unwrap();
+        }
+        // the text: the value, as a diameter, or `?` for a value not yet given
+        match m.text {
+            DimText::Value => {}
+            DimText::Diameter => writeln!(w, "m.FormatSpec = '⌀%.2w'").unwrap(),
+            DimText::Unknown { diameter } => {
+                writeln!(w, "m.Arbitrary = True").unwrap();
+                writeln!(w, "m.FormatSpec = '{}'", if diameter { "⌀?" } else { "?" }).unwrap();
+            }
+        }
         writeln!(w, "doc.getObject('{}').addView(m)", m.page).unwrap();
         writeln!(w, "dd.append(('{}', m))", m.name).unwrap();
+    }
+}
+
+/// The way a section looks across its base view, as its `SectionDirection`.
+fn looking(l: Looking) -> &'static str {
+    match l {
+        Looking::Up => "Up",
+        Looking::Down => "Down",
+        Looking::Left => "Left",
+        Looking::Right => "Right",
     }
 }
 

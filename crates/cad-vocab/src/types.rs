@@ -89,6 +89,9 @@ pub enum Ty {
     /// What a dimension measures (`distance`, `distance-x`, `distance-y`,
     /// `diameter`, `radius`): only as a named value.
     DimensionKind,
+    /// Which side of its base view a section is seen from (`left`, `right`,
+    /// `above`, `below`): only as a named value.
+    SectionSide,
     /// Which side of the view a dimension between two lines is drawn on
     /// (`below`, `above`, `left`, `right`): only as a named value.
     DimensionSide,
@@ -100,7 +103,7 @@ pub enum Ty {
 }
 
 impl Ty {
-    pub(crate) const ALL: [Ty; 30] = [
+    pub(crate) const ALL: [Ty; 31] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -129,6 +132,7 @@ impl Ty {
         Ty::SheetSize,
         Ty::DimensionKind,
         Ty::DimensionSide,
+        Ty::SectionSide,
         Ty::ExportFormat,
         Ty::Path,
     ];
@@ -163,6 +167,7 @@ impl Ty {
             Ty::SheetSize => "sheet-size",
             Ty::DimensionKind => "dimension-kind",
             Ty::DimensionSide => "dimension-side",
+            Ty::SectionSide => "section-side",
             Ty::ExportFormat => "export-format",
             Ty::Path => "path",
         }
@@ -199,6 +204,7 @@ impl Ty {
                 Some(&["distance", "distance-x", "distance-y", "diameter", "radius"])
             }
             Ty::DimensionSide => Some(&["below", "above", "left", "right"]),
+            Ty::SectionSide => Some(&["left", "right", "above", "below"]),
             Ty::ExportFormat => Some(&["dxf", "svg", "pdf"]),
             Ty::Length
             | Ty::Angle

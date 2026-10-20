@@ -221,6 +221,46 @@ pub struct PartView {
     pub x: f64,
     pub y: f64,
     pub in_group: Option<GroupItem>,
+    pub section: Option<SectionCut>,
+}
+
+/// A section view: cut from the view `base` on the plane through `origin`
+/// square to `normal` (towards the viewer, the section's direction), the
+/// arrows on the base view pointing the way it looks.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SectionCut {
+    pub base: String,
+    pub origin: [f64; 3],
+    pub normal: [f64; 3],
+    pub looking: Looking,
+}
+
+/// Which way a section looks across its base view, as the kernel names it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Looking {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
+/// How a dimension is measured: true, from the solid's elements its 3D
+/// references name, or in the view from its 2D references alone (what a
+/// section's cut shows is not an element of the solid).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Measured {
+    True,
+    Projected,
+}
+
+/// What a dimension's text shows: its value; its value as a diameter (a
+/// distance across the two lines a section cuts through a bore); or `?`, a
+/// value not yet given (Law 12), as a diameter or not.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DimText {
+    Value,
+    Diameter,
+    Unknown { diameter: bool },
 }
 
 /// Where a view stands in its projection group: the group, and the kind of
@@ -275,6 +315,8 @@ pub struct Dim {
     pub page: String,
     pub view: String,
     pub kind: DimKind,
+    pub measured: Measured,
+    pub text: DimText,
     pub view_refs: Vec<String>,
     pub base: String,
     pub refs: Vec<String>,
