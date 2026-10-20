@@ -109,9 +109,19 @@ fn a_tbd_part_offers_interfaces_and_is_pending_wherever_it_is_asked() {
         ("bearing-cap", "part", &["cap-bore".to_owned()][..])
     );
     assert!(q.fills.iter().any(|w| w == "sketch"), "{:?}", q.fills);
-    // the part's own history is all determined: it builds; the cap's interface is pending
+    // the part's own history is all determined and built, but the design is
+    // not whole while the cap is tbd: Partial (cad-ref-004 ruling 4)
     let o = build(WITH_A_CAP, &dir("holes-tbd"));
-    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
+    assert!(o.failures().is_empty());
+    assert_eq!(
+        o.features()
+            .iter()
+            .map(|f| f.label.as_str())
+            .collect::<Vec<_>>(),
+        ["block"]
+    );
+    assert_eq!(o.queries().len(), 1);
     let cap = interface(&o, "cap-bore");
     assert!(!cap.resolved);
     assert_eq!(

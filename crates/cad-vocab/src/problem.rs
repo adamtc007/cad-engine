@@ -200,6 +200,13 @@ pub enum ProblemKind {
         expected: String,
         found: String,
     },
+    /// An interface the finished piece no longer has: it resolves Lost at the
+    /// tip, so the claim it makes is false (cad-ref-004 ruling 1). Pending is
+    /// not this: an open question is a valid state (Law 12).
+    InterfaceLost {
+        interface: String,
+        detail: String,
+    },
     /// A pocket through the solid by a ring would cut the core free: two solids.
     WouldSplitSolid {
         word: String,
@@ -249,6 +256,7 @@ impl ProblemKind {
             ProblemKind::InterfaceMismatch { .. } => "C0047",
             ProblemKind::DatumInSketch { .. } => "C0048",
             ProblemKind::NotAPlaceholder { .. } => "C0049",
+            ProblemKind::InterfaceLost { .. } => "C0050",
             ProblemKind::NonPositive { .. } => "C0030",
             ProblemKind::SketchStillOpen => "C0031",
             ProblemKind::SketchNotFree { .. } => "C0032",
@@ -307,6 +315,7 @@ impl ProblemKind {
             | ProblemKind::WouldSplitSolid { .. }
             | ProblemKind::FitNotForKind { .. }
             | ProblemKind::InterfaceMismatch { .. }
+            | ProblemKind::InterfaceLost { .. }
             | ProblemKind::NonPositive { .. }
             | ProblemKind::SketchStillOpen
             | ProblemKind::SketchNotFree { .. }
@@ -485,6 +494,9 @@ impl ProblemKind {
                 found,
             } => format!(
                 "the interface `{interface}` ({kind}) declares {expected}, and what it resolved to is {found}"
+            ),
+            ProblemKind::InterfaceLost { interface, detail } => format!(
+                "the interface `{interface}` is a claim about the finished piece, and the piece no longer has it: {detail}"
             ),
             ProblemKind::WouldSplitSolid { word, sketch } => format!(
                 "`{word}` through the solid by `{sketch}` would cut the core of the ring free, leaving two solids; cut it to a depth (a groove) or draw the ring as two pockets"

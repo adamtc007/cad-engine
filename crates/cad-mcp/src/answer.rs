@@ -4,7 +4,7 @@ use cad_board::api::{Board, Cursor, Euler, Facts, Resolution, Word};
 use cad_engine::api::{
     Failure, InterfaceFacts, Move, Outcome, SketchDof, Source, Status, word_name,
 };
-use cad_vocab::api::{ErroredSketch, Problem, QueryItem, Vocab};
+use cad_vocab::api::{ErroredSketch, Problem, QUERY_CODE, QueryItem, Vocab};
 use serde_json::{Value, json};
 
 pub(crate) fn word(w: Word) -> &'static str {
@@ -115,17 +115,43 @@ pub(crate) fn references(board: &Board) -> Vec<Value> {
         .collect()
 }
 
+/// A hole in the design as an information diagnostic at its span, so the
+/// editor shows it inline (cad-ref-004 ruling 6).
+fn query_diagnostic(q: &QueryItem) -> Value {
+    json!({
+        "severity": "info",
+        "code": QUERY_CODE,
+        "message": q.message(),
+        "line": q.loc.line,
+        "column": q.loc.col,
+        "end_line": q.loc.end_line,
+        "end_column": q.loc.end_col,
+    })
+}
+
 pub(crate) fn check(
     problems: &[Problem],
+    queries: &[QueryItem],
     board: &Board,
     errored: &[ErroredSketch],
     unpredicted: usize,
 ) -> Value {
     let errors = problems.iter().filter(|p| p.is_error()).count();
+    let mut diagnostics: Vec<(u32, u32, Value)> = problems
+        .iter()
+        .map(|p| (p.loc.line, p.loc.col, problem(p)))
+        .chain(
+            queries
+                .iter()
+                .map(|q| (q.loc.line, q.loc.col, query_diagnostic(q))),
+        )
+        .collect();
+    diagnostics.sort_by_key(|(line, col, _)| (*line, *col));
     json!({
         "ok": errors == 0,
         "errors": errors,
-        "diagnostics": problems.iter().map(problem).collect::<Vec<_>>(),
+        "diagnostics": diagnostics.into_iter().map(|(_, _, d)| d).collect::<Vec<_>>(),
+        "queries": queries.iter().map(query).collect::<Vec<_>>(),
         "sketches": sketches(board, errored),
         "references": references(board),
         "unpredicted": unpredicted,

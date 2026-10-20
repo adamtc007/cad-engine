@@ -24,7 +24,7 @@ use cad_board::api::{
     ProfileShape, Query, RefExpr, RefId, Resolution, SketchDof, SketchGeometryKind, SketchState,
     Surface, Topology, TopologyKind, Unsupported, Vec3, Verdict, face_frame, resolve, resolve_at,
 };
-use dsl_diagnostics::{DiagnosticBag, DiagnosticSeverity};
+use dsl_diagnostics::{Diagnostic, DiagnosticBag, DiagnosticSeverity};
 
 use crate::geom::{Misplaced, Profile, ProfileKind};
 use crate::lexicon::{Entry, Lexicon, Op, Select};
@@ -81,6 +81,25 @@ pub struct QueryItem {
     /// value of its kind, or for a part the words that draw one.
     pub fills: Vec<String>,
     pub loc: Loc,
+}
+
+/// The code of the information diagnostic a query is shown as, at its span
+/// (cad-ref-004 ruling 6): a hole is not a problem, so not a C-code.
+pub const QUERY_CODE: &str = "Q0001";
+
+impl QueryItem {
+    /// The query as one line, for a diagnostic at its span.
+    pub fn message(&self) -> String {
+        let mut m = format!(
+            "pending (Law 12): {}; filled by {}",
+            self.missing,
+            self.fills.join(" or ")
+        );
+        if !self.blocks.is_empty() {
+            m.push_str(&format!("; waiting on it: {}", self.blocks.join(", ")));
+        }
+        m
+    }
 }
 
 impl Report {
@@ -160,11 +179,20 @@ impl Report {
         self.problems.is_empty()
     }
 
-    /// The problems as dsl-diagnostics, with line and column.
+    /// The problems as dsl-diagnostics, with line and column, and each query
+    /// as a note at its span.
     pub fn diagnostics(&self, file: &str) -> DiagnosticBag {
         let mut bag = DiagnosticBag::new();
         for p in &self.problems {
             bag.push(p.diagnostic(file));
+        }
+        for q in &self.queries {
+            bag.push(Diagnostic {
+                severity: DiagnosticSeverity::Note,
+                message: q.message(),
+                span: Some(q.loc.span(file)),
+                code: Some(QUERY_CODE.to_owned()),
+            });
         }
         bag
     }
@@ -323,9 +351,16 @@ impl BasePad {
     /// The face of the pad a sketch in `frame` lies on and faces out of: the
     /// top or the bottom (its outlines), or a side of a rectangular pad.
     fn entry(&self, frame: Frame) -> Option<EntryFace> {
+        self.facing(frame, true)
+    }
+
+    /// The face of the pad square to a sketch in `frame` and facing the way it
+    /// does, at whatever level the sketch lies: what a cut through from it
+    /// passes. With `on_face`, only if the sketch lies on that face.
+    fn facing(&self, frame: Frame, on_face: bool) -> Option<EntryFace> {
         let (k, sign) = world_axis(frame.n())?;
         let level = frame.level();
-        let near = |a: f64, b: f64| (a - b).abs() <= 1e-7;
+        let near = |a: f64, b: f64| !on_face || (a - b).abs() <= 1e-7;
         let height = self.top - self.bottom;
         if k == 2 {
             let face = if sign > 0.0 { self.top } else { -self.bottom };
@@ -361,15 +396,27 @@ impl BasePad {
     /// Whether every profile, drawn in `frame`, lies strictly inside the face it enters.
     fn inside(&self, frame: Frame, profiles: &[Profile]) -> Option<EntryFace> {
         let face = self.entry(frame)?;
-        profiles
-            .iter()
-            .all(|p| {
-                in_world(*p, frame, face.a, face.b)
-                    .is_some_and(|w| face.region.iter().any(|r| w.inside(*r)))
-            })
-            .then_some(face)
+        within(&face, frame, profiles).then_some(face)
+    }
+
+    /// Whether a profile, drawn in `frame`, reaches the edge of the faces a cut
+    /// through from it passes: `Some(true)` if one does, `None` where the pad
+    /// has no face square to the sketch to tell by.
+    fn reaches_the_edge(&self, frame: Frame, profiles: &[Profile]) -> Option<bool> {
+        let face = self.facing(frame, false)?;
+        Some(!within(&face, frame, profiles))
     }
 }
+
+/// Every profile, drawn in `frame`, lies strictly inside the face's region.
+fn within(face: &EntryFace, frame: Frame, profiles: &[Profile]) -> bool {
+    profiles.iter().all(|p| {
+        in_world(*p, frame, face.a, face.b)
+            .is_some_and(|w| face.region.iter().any(|r| w.inside(*r)))
+    })
+}
+
+impl BasePad {}
 
 /// The copies of a set of profiles a pattern makes, the original first; a turn
 /// is about the point `centre` of the sketch.
@@ -910,6 +957,19 @@ impl<'a> Machine<'a> {
             if let Err(err) = recorded {
                 self.board_problem(err, loc);
                 continue;
+            }
+            // a false claim is a defect, not a note (cad-ref-004 ruling 1)
+            if matches!(
+                self.board.interface_resolution(id),
+                Some(Resolution::Lost(_))
+            ) {
+                self.problem(
+                    ProblemKind::InterfaceLost {
+                        interface: interface.name().to_owned(),
+                        detail: self.board.describe_interface(id),
+                    },
+                    loc,
+                );
             }
             if let Some(Err(m)) = checked {
                 self.problem(
@@ -3261,17 +3321,29 @@ impl<'a> Machine<'a> {
     /// if it is not. Anything else (a face the kernel names, a profile that may
     /// reach the edge of the face, a pad not alone) is the kernel's to say.
     fn pocket_cut(&self, sketch: NodeId, terminator: Option<Terminator>) -> Cut {
+        let outlines = || {
+            self.sketch_labels
+                .get(&sketch)
+                .and_then(|l| self.outlines_of(l))
+        };
         let depth = match terminator {
-            Some(Terminator::Through) | None => return Cut::Through,
+            Some(Terminator::Through) | None => {
+                // a profile that reaches the edge of the pad notches it rather
+                // than piercing it: not the through entry, the kernel's to say
+                let notch = self
+                    .base_pad()
+                    .zip(outlines())
+                    .and_then(|(pad, (frame, o))| pad.reaches_the_edge(frame, &o));
+                return if notch == Some(true) {
+                    Cut::Unknown
+                } else {
+                    Cut::Through
+                };
+            }
             Some(Terminator::UpTo(_)) => return Cut::Unknown,
             Some(Terminator::Depth(d)) => d,
         };
-        let (Some(pad), Some((frame, outlines))) = (
-            self.base_pad(),
-            self.sketch_labels
-                .get(&sketch)
-                .and_then(|l| self.outlines_of(l)),
-        ) else {
+        let (Some(pad), Some((frame, outlines))) = (self.base_pad(), outlines()) else {
             return Cut::Unknown;
         };
         let Some(face) = pad.inside(frame, &outlines) else {
@@ -3635,7 +3707,8 @@ mod tests {
 
     const OUTLINE: &str = "xy sketch outline :at 0 mm origin 40 mm 20 mm rect end-sketch\n";
     const BORE: &str = "xy sketch bore :at 10 mm 12 mm 10 mm at Ø10 mm circle end-sketch\n";
-    const CUT: &str = "xy sketch cut :at 10 mm origin 10 mm 5 mm rect end-sketch\n";
+    /// A 10 × 5 rectangle strictly inside the 40 × 20 outline.
+    const CUT: &str = "xy sketch cut :at 10 mm 5 mm 5 mm at 10 mm 5 mm rect end-sketch\n";
 
     #[test]
     fn the_plate_checks_clean() {
@@ -4732,6 +4805,26 @@ mod tests {
         ));
         assert!(r.is_clean(), "{:?}", r.problems);
         assert_eq!(r.unpredicted, 0);
+    }
+
+    /// A rectangle that reaches the edge of the outline notches the plate: no
+    /// hole through it, so not the through entry; the kernel says what it is.
+    #[test]
+    fn a_through_pocket_that_reaches_the_edge_is_the_kernels_to_say() {
+        for notch in [
+            "xy sketch cut :at 10 mm origin 10 mm 5 mm rect end-sketch\n",
+            "xy sketch cut :at 10 mm 35 mm 15 mm at 10 mm 10 mm rect end-sketch\n",
+        ] {
+            let r = run(&format!(
+                "{OUTLINE}outline 10 mm pad\n{notch}cut through pocket\n"
+            ));
+            assert_eq!(r.unpredicted, 1, "{notch}: {:?}", r.problems);
+            assert!(
+                r.problems.iter().all(|p| !p.is_error()),
+                "{notch}: {:?}",
+                r.problems
+            );
+        }
     }
 
     #[test]

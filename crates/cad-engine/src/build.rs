@@ -440,8 +440,15 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             return failed(rep, vec![Failure::Check(errors)], round);
         }
         let dof = sketch_dofs(&rep, &body, &report);
+        // `Built` means the whole design is built: one with a tbd part in it, or
+        // any other open question, is Partial (cad-ref-004 ruling 4)
+        let status = if rep.queries().is_empty() {
+            Status::Built
+        } else {
+            Status::Partial
+        };
         return Outcome {
-            status: Status::Built,
+            status,
             failures: Vec::new(),
             legal_moves: legal_moves(rep.board()),
             interfaces: interfaces(rep.board()),

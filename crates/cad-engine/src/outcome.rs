@@ -11,7 +11,8 @@ pub enum Status {
     Built,
     /// The design has holes (Law 12): everything before the first step that
     /// waits on a query was built and agreed with its prediction; the rest is
-    /// pending, listed with its query, not failed.
+    /// pending, listed with its query, not failed. A design with a `tbd` part
+    /// is Partial even when every step of its own history is built.
     Partial,
     Failed,
 }

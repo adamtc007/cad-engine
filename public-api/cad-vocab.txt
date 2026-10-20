@@ -101,6 +101,9 @@ pub cad_vocab::api::ProblemKind::Illegal::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::IncompleteDefinition
 pub cad_vocab::api::ProblemKind::IncompleteDefinition::missing: cad_vocab::api::Missing
 pub cad_vocab::api::ProblemKind::IncompleteDefinition::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::InterfaceLost
+pub cad_vocab::api::ProblemKind::InterfaceLost::detail: alloc::string::String
+pub cad_vocab::api::ProblemKind::InterfaceLost::interface: alloc::string::String
 pub cad_vocab::api::ProblemKind::InterfaceMismatch
 pub cad_vocab::api::ProblemKind::InterfaceMismatch::expected: alloc::string::String
 pub cad_vocab::api::ProblemKind::InterfaceMismatch::found: alloc::string::String
@@ -416,6 +419,8 @@ pub cad_vocab::api::QueryItem::kind: &'static str
 pub cad_vocab::api::QueryItem::loc: cad_vocab::api::Loc
 pub cad_vocab::api::QueryItem::missing: alloc::string::String
 pub cad_vocab::api::QueryItem::node: alloc::string::String
+impl cad_vocab::api::QueryItem
+pub fn cad_vocab::api::QueryItem::message(&self) -> alloc::string::String
 impl core::clone::Clone for cad_vocab::api::QueryItem
 pub fn cad_vocab::api::QueryItem::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_vocab::api::QueryItem
@@ -492,6 +497,7 @@ impl core::cmp::PartialEq for cad_vocab::api::Vocab
 pub fn cad_vocab::api::Vocab::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_vocab::api::Vocab
 pub fn cad_vocab::api::Vocab::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub const cad_vocab::api::QUERY_CODE: &str
 pub fn cad_vocab::api::check(&str, &cad_vocab::api::Lexicon) -> cad_vocab::api::Report
 pub fn cad_vocab::api::check_resolved<'a>(&str, &'a cad_vocab::api::Lexicon, &cad_vocab::api::Known, core::option::Option<cad_vocab::api::Oracle<'a>>) -> cad_vocab::api::Report
 pub fn cad_vocab::api::check_with(&str, &cad_vocab::api::Lexicon, &cad_vocab::api::Known) -> cad_vocab::api::Report

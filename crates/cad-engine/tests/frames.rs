@@ -192,3 +192,44 @@ fn a_hole_in_the_face_does_not_move_its_frame() {
     assert_eq!(frame(&holed, "mark"), frame(&plain, "mark"));
     assert_eq!(frame(&holed, "mark").origin(), [60.0, 40.0, 60.0]);
 }
+
+/// A frame's origin is the area centroid of the face's outline (cad-ref-004
+/// ruling 3), not the outer wire's length-weighted centre: they differ on an
+/// L-shaped face, and a draughtsman puts the datum at the centroid. The top of
+/// the block with a 30 × 30 corner notched out through it is such a face.
+#[test]
+fn an_l_shaped_face_has_its_frame_at_the_centroid_of_its_outline() {
+    let notched = "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nfootprint 60 mm pad :as block\nxy sketch notch :at 60 mm\n  90 mm 50 mm at 40 mm 40 mm rect\nend-sketch\nnotch through pocket :as corner\nblock top-of sketch mark :at 0 mm\n  origin Ø6 mm circle\nend-sketch\nmark 5 mm to-depth pocket :as spot\n";
+    let o = build(notched, &dir("frame-l-shaped"));
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    // the L: 120 × 80 less 30 × 30 at the (120, 80) corner, area 8700
+    let area = 120.0 * 80.0 - 30.0 * 30.0;
+    let centroid = [
+        (120.0 * 80.0 * 60.0 - 900.0 * 105.0) / area,
+        (120.0 * 80.0 * 40.0 - 900.0 * 65.0) / area,
+    ];
+    // the outer wire's centre, each edge weighted by its length (perimeter 400)
+    let wire = [23100.0 / 400.0, 15100.0 / 400.0];
+    let origin = frame(&o, "mark").origin();
+    let near = |a: f64, b: f64| (a - b).abs() < 1e-6;
+    assert!(
+        near(origin[0], centroid[0]) && near(origin[1], centroid[1]) && near(origin[2], 60.0),
+        "{origin:?} is not the centroid {centroid:?}"
+    );
+    assert!(
+        (origin[0] - wire[0]).abs() > 1.0,
+        "the wire centre {wire:?} and the centroid are not told apart"
+    );
+    // a profile that reaches the edge of the pad notches it: not the through
+    // entry (+1 genus), the kernel's to say (12,18,8,8,1,0)
+    assert_eq!(source(&o, "corner"), Source::Settled);
+    assert_eq!(euler(&o, "corner"), (12, 18, 8, 8, 1, 0));
+    let expected = 120.0 * 80.0 * 60.0 - 900.0 * 60.0 - PI * 9.0 * 5.0;
+    assert!((volume(&o) - expected).abs() < 1e-3, "{}", volume(&o));
+}

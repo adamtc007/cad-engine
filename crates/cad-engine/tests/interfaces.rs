@@ -225,7 +225,8 @@ fn a_bolt_circle_on_the_wrong_pitch_circle_or_angle_fails_naming_it() {
 
 /// An interface is a claim about the finished piece: it is resolved at the
 /// tip, wherever `expose` was written. A later cut that takes its face away
-/// leaves it Lost there, listed with why.
+/// leaves it Lost there, listed with why, and a false claim fails the build:
+/// C0050 at the `expose` (cad-ref-004 ruling 1).
 #[test]
 fn an_interface_is_resolved_at_the_tip_and_a_later_cut_can_lose_it() {
     // exposed before the counterbore that opens the bore out to Ø50, all through
@@ -233,13 +234,22 @@ fn an_interface_is_resolved_at_the_tip_and_a_later_cut_can_lose_it() {
         "{HOUSING}{BORE}xy sketch wider :at 60 mm\n  60 mm 40 mm at Ø50 mm circle\nend-sketch\nwider through pocket :as opened\n"
     );
     let o = build(&opened, &dir("interfaces-tip-lost"));
-    assert_eq!(
-        o.status(),
-        Status::Built,
-        "{:?} {:?}",
-        o.failures(),
-        o.problems()
+    assert_eq!(o.status(), Status::Failed, "{:?}", o.problems());
+    let [Failure::Check(problems)] = o.failures() else {
+        panic!("{:?}", o.failures());
+    };
+    let [lost] = problems.as_slice() else {
+        panic!("{problems:?}");
+    };
+    assert_eq!(lost.kind.code(), "C0050");
+    assert!(
+        matches!(&lost.kind, ProblemKind::InterfaceLost { interface, detail }
+            if interface == "bore" && detail.starts_with("lost: ")),
+        "{lost:?}"
     );
+    // at the `expose`, on the line after the housing
+    let expose_line = u32::try_from(HOUSING.lines().count() + 1).expect("a line number");
+    assert_eq!(lost.loc.line, expose_line, "{lost:?}");
     let bore = interface(&o, "bore");
     assert!(!bore.resolved, "{bore:?}");
     assert!(bore.resolution.starts_with("lost: "), "{bore:?}");

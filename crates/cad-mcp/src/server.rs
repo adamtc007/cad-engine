@@ -162,13 +162,14 @@ impl CadServer {
     }
 
     #[tool(
-        description = "Check a .cad file: diagnostics with line and column, and the degrees of freedom of each sketch. Runs no kernel."
+        description = "Check a .cad file: diagnostics with line and column (each hole in the design, a `?` or a `tbd`, as an info diagnostic at its span, code Q0001), the queries list, and the degrees of freedom of each sketch. Runs no kernel."
     )]
     async fn check(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
         let src = read_source(&self.paths.resolve(&args.path)?)?;
         let report = check_source(&src, &lexicon()?);
         Ok(text(&answer::check(
             report.problems(),
+            report.queries(),
             report.board(),
             report.errored(),
             report.unpredicted(),

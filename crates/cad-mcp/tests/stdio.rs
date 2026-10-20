@@ -674,7 +674,8 @@ async fn queries_lists_every_hole_with_what_it_blocks_and_what_fills_it() {
     assert_eq!(list[1]["node"], "cover");
     assert_eq!(list[1]["kind"], "part");
     assert_eq!(list[1]["blocks"], json!(["seat"]));
-    // check is clean: an open question is not an error
+    // check is clean: an open question is not an error, but each is an info
+    // diagnostic at its span, so the editor shows the hole inline
     let k = c
         .call(
             "check",
@@ -682,7 +683,31 @@ async fn queries_lists_every_hole_with_what_it_blocks_and_what_fills_it() {
         )
         .await;
     assert_eq!(k["ok"], true, "{k}");
-    assert_eq!(k["diagnostics"], json!([]), "{k}");
+    assert_eq!(k["errors"], 0, "{k}");
+    let diagnostics = k["diagnostics"].as_array().unwrap();
+    assert_eq!(diagnostics.len(), 2, "{k}");
+    assert!(
+        diagnostics
+            .iter()
+            .all(|d| d["severity"] == "info" && d["code"] == "Q0001"),
+        "{k}"
+    );
+    let bore = &diagnostics[0];
+    assert_eq!(
+        (bore["line"].clone(), bore["column"].clone()),
+        (json!(6), json!(18))
+    );
+    assert!(
+        bore["end_column"].as_u64() > bore["column"].as_u64(),
+        "{bore}"
+    );
+    assert_eq!(
+        bore["message"],
+        "pending (Law 12): the diameter of circle 1 in sketch `bore`; filled by Ø<n> mm; waiting on it: hole"
+    );
+    assert_eq!(diagnostics[1]["line"], 9, "{k}");
+    // alongside the structured list, which is the queries tool's
+    assert_eq!(k["queries"], r["queries"], "{k}");
 }
 
 #[tokio::test]

@@ -120,8 +120,10 @@ pub struct FaceInfo {
     pub surface: Surface,
     /// The centre of mass of the face.
     pub centre: Vec3,
-    /// The centre of its outer boundary: where its frame has its origin, so a
-    /// hole made in the face does not move the frame.
+    /// The area centroid of its outline, the region the outer boundary encloses
+    /// with no holes taken out: where its frame has its origin, so a hole made
+    /// in the face does not move the frame, and an L-shaped face has its datum
+    /// where a draughtsman would put it (cad-ref-004 ruling 3).
     pub boundary: Vec3,
     pub area: f64,
     pub origin: Origin,
