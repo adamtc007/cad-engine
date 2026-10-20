@@ -442,27 +442,27 @@ Read from FreeCAD `871850d` by `scripts/substrate-map.py`; each object a GUI com
 | `TaskProjection (task panel)` | `TechDraw::FeatureProjection` (journal) | `Source` | — |
 | `TaskSectionView (task panel)` | `TechDraw::DrawViewSection` (journal) | `BaseView`, `Caption`, `Label`, `Rotation`, `Scale`, `ScaleType`, `SectionDirection`, `SectionOrigin`, `SectionSymbol`, `Source` | `section-view` (T2.4) |
 | `TaskWeldingSymbol (task panel)` | `TechDraw::DrawWeldSymbol` (direct) | `AllAround`, `AlternatingWeld`, `CenterText`, `FieldWeld`, `Leader`, `LeftText`, `RightText`, `SymbolFile`, `TailText`, `TileColumn` | — |
-| `TechDraw_3PtAngleDimension` | `TechDraw::DrawViewDimension` (journal) | `MeasureType`, `RenderingExtent`, `StandardAndStyle`, `Type` | `dimension` (T2.4a) |
-| `TechDraw_AngleDimension` | `TechDraw::DrawViewDimension` (journal) | `MeasureType`, `RenderingExtent`, `StandardAndStyle`, `Type` | `dimension` (T2.4a) |
+| `TechDraw_3PtAngleDimension` | `TechDraw::DrawViewDimension` (journal) | `MeasureType`, `RenderingExtent`, `StandardAndStyle`, `Type` | `dimension` (T2.4a; `:on`, `?` T2.4) |
+| `TechDraw_AngleDimension` | `TechDraw::DrawViewDimension` (journal) | `MeasureType`, `RenderingExtent`, `StandardAndStyle`, `Type` | `dimension` (T2.4a; `:on`, `?` T2.4) |
 | `TechDraw_Annotation` | `TechDraw::DrawViewAnnotation` (journal) | `Owner` | — |
 | `TechDraw_ArchView` | `TechDraw::DrawViewArch` (journal) | `Scale`, `Source` | — |
-| `TechDraw_AreaDimension` | `TechDraw::DrawViewDimension` (journal) | `MeasureType`, `RenderingExtent`, `StandardAndStyle`, `Type` | `dimension` (T2.4a) |
+| `TechDraw_AreaDimension` | `TechDraw::DrawViewDimension` (journal) | `MeasureType`, `RenderingExtent`, `StandardAndStyle`, `Type` | `dimension` (T2.4a; `:on`, `?` T2.4) |
 | `TechDraw_BrokenView` | `TechDraw::DrawBrokenView` (journal) | `Breaks`, `Direction`, `Source`, `XDirection`, `XSource` | — |
 | `TechDraw_ClipGroup` | `TechDraw::DrawViewClip` (journal) | — | — |
-| `TechDraw_DiameterDimension` | `TechDraw::DrawViewDimension` (journal) | `MeasureType`, `RenderingExtent`, `StandardAndStyle`, `Type` | `dimension` (T2.4a) |
+| `TechDraw_DiameterDimension` | `TechDraw::DrawViewDimension` (journal) | `MeasureType`, `RenderingExtent`, `StandardAndStyle`, `Type` | `dimension` (T2.4a; `:on`, `?` T2.4) |
 | `TechDraw_DraftView` | `TechDraw::DrawViewDraft` (journal) | `Direction`, `Scale`, `Source` | — |
 | `TechDraw_GeometricHatch` | `TechDraw::DrawGeomHatch` (journal) | `Label`, `Source` | T2.4 sections |
-| `TechDraw_HorizontalDimension` | `TechDraw::DrawViewDimension` (journal) | `MeasureType`, `RenderingExtent`, `StandardAndStyle`, `Type` | `dimension` (T2.4a) |
+| `TechDraw_HorizontalDimension` | `TechDraw::DrawViewDimension` (journal) | `MeasureType`, `RenderingExtent`, `StandardAndStyle`, `Type` | `dimension` (T2.4a; `:on`, `?` T2.4) |
 | `TechDraw_Image` | `TechDraw::DrawViewImage` (journal) | `ImageFile`, `Owner` | — |
-| `TechDraw_LengthDimension` | `TechDraw::DrawViewDimension` (journal) | `MeasureType`, `RenderingExtent`, `StandardAndStyle`, `Type` | `dimension` (T2.4a) |
+| `TechDraw_LengthDimension` | `TechDraw::DrawViewDimension` (journal) | `MeasureType`, `RenderingExtent`, `StandardAndStyle`, `Type` | `dimension` (T2.4a; `:on`, `?` T2.4) |
 | `TechDraw_PageDefault` | `TechDraw::DrawPage` (direct), `TechDraw::DrawSVGTemplate` (direct) | `Template` | `sheet` (T2.4a) |
 | `TechDraw_PageTemplate` | `TechDraw::DrawPage` (direct), `TechDraw::DrawSVGTemplate` (direct) | `Template` | `sheet` (T2.4a) |
-| `TechDraw_ProjectionGroup` | `TechDraw::DrawProjGroup` (journal) | `Direction`, `RotationVector`, `Source`, `XDirection`, `XSource` | `view`, several directions of one solid (later) |
-| `TechDraw_RadiusDimension` | `TechDraw::DrawViewDimension` (journal) | `MeasureType`, `RenderingExtent`, `StandardAndStyle`, `Type` | `dimension` (T2.4a) |
+| `TechDraw_ProjectionGroup` | `TechDraw::DrawProjGroup` (journal) | `Direction`, `RotationVector`, `Source`, `XDirection`, `XSource` | `views` (T2.4) |
+| `TechDraw_RadiusDimension` | `TechDraw::DrawViewDimension` (journal) | `MeasureType`, `RenderingExtent`, `StandardAndStyle`, `Type` | `dimension` (T2.4a; `:on`, `?` T2.4) |
 | `TechDraw_SpreadsheetView` | `Spreadsheet::Sheet` (journal), `TechDraw::DrawViewSpreadsheet` (journal) | `ClaimSheetAsChild`, `Source` | — |
 | `TechDraw_Symbol` | `TechDraw::DrawViewSymbol` (journal) | `Owner`, `Symbol` | — |
-| `TechDraw_VerticalDimension` | `TechDraw::DrawViewDimension` (journal) | `MeasureType`, `RenderingExtent`, `StandardAndStyle`, `Type` | `dimension` (T2.4a) |
-| `TechDraw_View` | `TechDraw::DrawProjGroupItem` (journal), `TechDraw::DrawViewArch` (journal), `TechDraw::DrawViewImage` (journal), `TechDraw::DrawViewSpreadsheet` (journal), `TechDraw::DrawViewSymbol` (journal) | `Direction`, `ImageFile`, `RotationVector`, `Scale`, `Source`, `Symbol`, `XDirection`, `XSource` | `view`, several directions of one solid (later) |
+| `TechDraw_VerticalDimension` | `TechDraw::DrawViewDimension` (journal) | `MeasureType`, `RenderingExtent`, `StandardAndStyle`, `Type` | `dimension` (T2.4a; `:on`, `?` T2.4) |
+| `TechDraw_View` | `TechDraw::DrawProjGroupItem` (journal), `TechDraw::DrawViewArch` (journal), `TechDraw::DrawViewImage` (journal), `TechDraw::DrawViewSpreadsheet` (journal), `TechDraw::DrawViewSymbol` (journal) | `Direction`, `ImageFile`, `RotationVector`, `Scale`, `Source`, `Symbol`, `XDirection`, `XSource` | `views`, an item by `front-of` / `top-of` / `right-of` (T2.4) |
 
 #### Every workbench with GUI commands (generated)
 

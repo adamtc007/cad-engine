@@ -592,6 +592,28 @@ for k, m in dd:
     s
 }
 
+/// Let the GUI finish drawing a page it has just opened, before it is written
+/// out. With the GUI up, TechDraw draws each view (hidden-line removal, then
+/// its faces) on Qt's thread pool and finishes on the event loop, a section
+/// only once its base is drawn, and a dimension once its view is: so the page
+/// is written only after the pool has been waited on and the events it posts
+/// processed, three times (view, section, faces), and the dimensions
+/// recomputed on what was drawn (observed on 1.1.4, cad-ref-006: written at
+/// once, the section had no geometry and its dimension was not drawn). A
+/// fixed sequence of calls, no branch and no loop: the GUI executor's
+/// transport, as the guard that it quits is.
+pub(crate) fn settle(w: &mut String) {
+    for _ in 0..3 {
+        writeln!(w, "    QtWidgets.QApplication.processEvents()").unwrap();
+        writeln!(w, "    QtCore.QThreadPool.globalInstance().waitForDone()").unwrap();
+    }
+    writeln!(w, "    QtWidgets.QApplication.processEvents()").unwrap();
+    writeln!(w, "    doc.recompute()").unwrap();
+    writeln!(w, "    QtWidgets.QApplication.processEvents()").unwrap();
+    writeln!(w, "    QtCore.QThreadPool.globalInstance().waitForDone()").unwrap();
+    writeln!(w, "    QtWidgets.QApplication.processEvents()").unwrap();
+}
+
 /// The script the GUI renderer runs: open the document the headless run
 /// saved, open each page's view so the GUI draws it, and write it out as SVG or
 /// PDF by the page view's own export (`MDIViewPage::saveSVG`, the printer);
@@ -605,7 +627,7 @@ pub(crate) fn render_to_python(b: &Body, fcstd: &str, result: &str, out: &Path) 
         "import FreeCAD as App, FreeCADGui as Gui, TechDrawGui, os"
     )
     .unwrap();
-    writeln!(w, "from PySide import QtWidgets").unwrap();
+    writeln!(w, "from PySide import QtWidgets, QtCore").unwrap();
     writeln!(w, "out = open({result:?}, 'w')").unwrap();
     writeln!(
         w,
@@ -624,7 +646,7 @@ pub(crate) fn render_to_python(b: &Body, fcstd: &str, result: &str, out: &Path) 
         let to = out.join(&e.path);
         writeln!(w, "    p = doc.getObject('{}')", e.page).unwrap();
         writeln!(w, "    p.ViewObject.doubleClicked()").unwrap();
-        writeln!(w, "    QtWidgets.QApplication.processEvents()").unwrap();
+        settle(w);
         writeln!(w, "    TechDrawGui.{call}(p, {:?})", to.to_string_lossy()).unwrap();
     }
     writeln!(w, "    R('render.mode', 'gui')").unwrap();

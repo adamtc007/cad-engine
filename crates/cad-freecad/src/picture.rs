@@ -150,7 +150,7 @@ fn page_script(fcstd: &Path, page: &str, svg: &Path, pdf: &Path, result: &Path) 
         "import FreeCAD as App, FreeCADGui as Gui, TechDrawGui, os"
     )
     .unwrap();
-    writeln!(w, "from PySide import QtWidgets").unwrap();
+    writeln!(w, "from PySide import QtWidgets, QtCore").unwrap();
     writeln!(w, "out = open({:?}, 'w')", result.to_string_lossy()).unwrap();
     writeln!(
         w,
@@ -167,7 +167,7 @@ fn page_script(fcstd: &Path, page: &str, svg: &Path, pdf: &Path, result: &Path) 
     writeln!(w, "    doc.recompute()").unwrap();
     writeln!(w, "    p = doc.getObjectsByLabel('{page}')[0]").unwrap();
     writeln!(w, "    p.ViewObject.doubleClicked()").unwrap();
-    writeln!(w, "    QtWidgets.QApplication.processEvents()").unwrap();
+    crate::emit::settle(w);
     writeln!(
         w,
         "    TechDrawGui.exportPageAsSvg(p, {:?})",

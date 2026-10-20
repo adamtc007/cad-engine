@@ -1043,6 +1043,20 @@ pub fn resolve_in_view(
     if side.is_some() && shown.len() == 1 {
         return Err(Unmeasurable::SideOnOneElement);
     }
+    // across or up a set of circles (a bolt pattern seen square on): between
+    // the centres furthest apart along the axis measured
+    let circles: Option<Vec<[f64; 2]>> = shown
+        .iter()
+        .map(|front| match front[0].curve {
+            Curve2::Circle { centre, .. } => Some(centre),
+            Curve2::Line { .. } | Curve2::Other => None,
+        })
+        .collect();
+    if let (Some(centres), DimensionKind::DistanceX | DimensionKind::DistanceY) = (circles, kind)
+        && centres.len() >= 2
+    {
+        return between_centres(view, geometry, kind, side, &centres, set.base());
+    }
     let (picks, value) = match (kind, shown.as_slice()) {
         (DimensionKind::Diameter | DimensionKind::Radius, [front]) => match front[0].curve {
             Curve2::Circle { radius, .. } => (
@@ -1189,6 +1203,87 @@ pub fn resolve_in_view(
         base,
         refs,
         value,
+        drawn_as: kind,
+    }))
+}
+
+/// A distance across or up a set of circles, centre to centre: between the
+/// two furthest apart along the axis measured; of the centres at either
+/// extreme, the one on the side the dimension is placed (by default the
+/// lowest across the axis: below for a distance across, left for one up).
+/// The view draws a vertex at each circle's centre, and each centre must be
+/// exactly one of them, by coincidence. A centre is no element of the solid,
+/// so the dimension is measured in the view.
+fn between_centres(
+    view: &View,
+    geometry: &ViewGeometry,
+    kind: DimensionKind,
+    side: Option<DimensionSide>,
+    centres: &[[f64; 2]],
+    base: NodeId,
+) -> Result<Resolution<InView>, Unmeasurable> {
+    let tol = view.tolerance();
+    let k = usize::from(kind == DimensionKind::DistanceY);
+    let (axis, high) = side.map_or((1 - k, false), DimensionSide::end);
+    if axis == k {
+        return Err(Unmeasurable::SideNotAlongTheLines);
+    }
+    let extreme = |pick_max: bool| {
+        let along = centres.iter().map(|c| c[k]).fold(
+            if pick_max {
+                f64::NEG_INFINITY
+            } else {
+                f64::INFINITY
+            },
+            |m, v| {
+                if pick_max { m.max(v) } else { m.min(v) }
+            },
+        );
+        centres
+            .iter()
+            .filter(|c| (c[k] - along).abs() <= tol)
+            .copied()
+            .fold(None, |best: Option<[f64; 2]>, c| match best {
+                Some(b) if (b[axis] <= c[axis]) != high => Some(b),
+                Some(_) | None => Some(c),
+            })
+    };
+    let (Some(a), Some(b)) = (extreme(false), extreme(true)) else {
+        return Err(Unmeasurable::EdgeCount(centres.len()));
+    };
+    if (a[k] - b[k]).abs() <= tol {
+        return Err(Unmeasurable::NotSquare);
+    }
+    let mut view_refs = Vec::with_capacity(2);
+    for c in [a, b] {
+        let there: Vec<&ViewVertex> = geometry
+            .vertices
+            .iter()
+            .filter(|v| (v.at[0] - c[0]).abs() <= tol && (v.at[1] - c[1]).abs() <= tol)
+            .collect();
+        match there.as_slice() {
+            [] => return Ok(Resolution::Lost(LostReason::NoMatch)),
+            [v] => view_refs.push(v.name.clone()),
+            many => {
+                return Ok(Resolution::from_matches(
+                    many.iter()
+                        .map(|v| InView {
+                            view_refs: vec![v.name.clone()],
+                            base,
+                            refs: Vec::new(),
+                            value: 0.0,
+                            drawn_as: kind,
+                        })
+                        .collect(),
+                ));
+            }
+        }
+    }
+    Ok(Resolution::Resolved(InView {
+        view_refs,
+        base,
+        refs: Vec::new(),
+        value: (a[k] - b[k]).abs(),
         drawn_as: kind,
     }))
 }
@@ -2324,6 +2419,116 @@ mod tests {
             b.dimension_stub(d)
                 .is_some_and(|s| s.view_refs().is_empty())
         );
+    }
+
+    /// A bolt pattern seen square on, dimensioned across and up centre to
+    /// centre: the four Ø8 holes of the housing on 80 × 50, as the kernel
+    /// draws them in the top view (a vertex at each circle's centre, and the
+    /// two where each circle's seam meets it).
+    #[test]
+    fn a_bolt_pattern_is_dimensioned_between_its_extreme_centres() {
+        let rim = |i: usize, x: f64, y: f64, z: f64| EdgeInfo {
+            name: name(&format!("Edge{i}")),
+            curve: Curve::Circle {
+                centre: [x, y, z],
+                axis: [0.0, 0.0, 1.0],
+                radius: 4.0,
+            },
+            faces: vec![name(&format!("Face{}", 10 + i / 2))],
+            origin: Origin::Other,
+        };
+        let holes = [(20.0, 15.0), (100.0, 15.0), (20.0, 65.0), (100.0, 65.0)];
+        let mut edges = Vec::new();
+        let mut faces = Vec::new();
+        for (h, (x, y)) in holes.iter().enumerate() {
+            edges.push(rim(2 * h, *x, *y, 0.0));
+            edges.push(rim(2 * h + 1, *x, *y, 60.0));
+            faces.push(FaceInfo {
+                name: name(&format!("Face{}", 10 + h)),
+                surface: Surface::Cylinder {
+                    axis: [0.0, 0.0, 1.0],
+                    radius: 4.0,
+                    point: [*x, *y, 0.0],
+                },
+                centre: [*x, *y, 30.0],
+                boundary: [*x, *y, 30.0],
+                area: 0.0,
+                origin: Origin::Other,
+                inward: true,
+            });
+        }
+        let shape = Shape {
+            faces: faces.clone(),
+            edges,
+            vertices: vec![],
+        };
+        let walls = ElementSet::of_faces(NodeId(1), faces);
+        let view = View::new(
+            "plan",
+            SheetId(0),
+            NodeId(1),
+            Projection::Top,
+            0.5,
+            [0.0, 0.0],
+        );
+        let centre = |i: usize, at: [f64; 2]| ViewVertex {
+            name: name(&format!("Vertex{i}")),
+            at,
+        };
+        let circle = |i: usize, c: [f64; 2]| ViewEdge {
+            name: name(&format!("Edge{i}")),
+            curve: Curve2::Circle {
+                centre: c,
+                radius: 4.0,
+            },
+        };
+        let at = [[-40.0, -25.0], [40.0, -25.0], [-40.0, 25.0], [40.0, 25.0]];
+        let geometry = ViewGeometry {
+            centre: [60.0, 40.0, 30.0],
+            edges: at
+                .iter()
+                .enumerate()
+                .map(|(i, c)| circle(4 + i, *c))
+                .collect(),
+            vertices: at
+                .iter()
+                .enumerate()
+                .flat_map(|(i, c)| {
+                    [
+                        centre(6 + 3 * i, *c),
+                        centre(4 + 3 * i, [c[0] + 4.0, c[1]]),
+                        centre(5 + 3 * i, [c[0] + 4.0, c[1]]),
+                    ]
+                })
+                .collect(),
+        };
+        let across = resolved(resolve_in_view(
+            &view,
+            &geometry,
+            DimensionKind::DistanceX,
+            &walls,
+            &shape,
+        ));
+        assert!((across.value() - 80.0).abs() < 1e-9);
+        // the lower pair, the default side, and measured in the view
+        assert_eq!(names(across.view_refs()), ["Vertex6", "Vertex9"]);
+        assert!(across.projected());
+        let up = resolved(resolve_in_view(
+            &view,
+            &geometry,
+            DimensionKind::DistanceY,
+            &walls,
+            &shape,
+        ));
+        assert!((up.value() - 50.0).abs() < 1e-9);
+        assert_eq!(names(up.view_refs()), ["Vertex6", "Vertex12"]);
+        // placed above: the upper pair
+        let above = Measure {
+            kind: DimensionKind::DistanceX,
+            side: Some(DimensionSide::Above),
+        };
+        let v = resolved(resolve_in_view(&view, &geometry, above, &walls, &shape));
+        assert_eq!(names(v.view_refs()), ["Vertex12", "Vertex15"]);
     }
 
     #[test]

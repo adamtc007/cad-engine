@@ -1,0 +1,38 @@
+\ The spindle housing's drawing (T2.4 step 6): the housing 120 x 80 x 60, dressed, with the interfaces it offers, on one A4 sheet:
+xy sketch footprint :at 0 mm            ( plane -- sketch )
+  origin 120 mm 80 mm rect              ( point2 w h -- )
+end-sketch                              ( sketch -- )
+footprint 60 mm pad :as block           ( sketch length -- solid )
+block top-of sketch centre :at 0 mm     ( faces -- sketch )
+  block top-of centre-of Ø40 mm circle  ( point2 d -- )
+end-sketch                              ( sketch -- )
+centre through pocket :as bored         ( sketch terminator -- solid )
+xy sketch bolts :at 60 mm               ( plane -- sketch )
+  20 mm 15 mm at Ø8 mm circle           ( point2 d -- )
+  100 mm 15 mm at Ø8 mm circle          ( point2 d -- )
+  20 mm 65 mm at Ø8 mm circle           ( point2 d -- )
+  100 mm 65 mm at Ø8 mm circle          ( point2 d -- )
+end-sketch                              ( sketch -- )
+bolts through pocket :as holes          ( sketch terminator -- solid )
+block sides-of edges-of vertical 5 mm fillet :as corners    ( edges length -- solid )
+bored around 1 mm chamfer :as lead-in                       ( edges length -- solid )
+bored walls-of expose :kind bore :nominal Ø40 mm :fit H7 :as bore                                      ( faces -- interface )
+block top-of expose :kind face :as top                                                                 ( faces -- interface )
+holes walls-of expose :kind bolt-pattern :nominal Ø8 mm :count 4 off :across 80 mm :by 50 mm :as feet  ( faces -- interface )
+\ a third-angle projection group at 1:2, a section through the bore's axis, and the drawing office's dimensions:
+\ the bore Ø40 in the section, overall 120 and 80 on the top view, the height 60 on the front, the bolt pattern
+\ 80 x 50 centre to centre on the top. Written out as DXF headless (SVG and PDF are the GUI renderer's).
+
+sheet :size A4 :as drawing
+holes drawing views :from front top right :scale 1:2 :at 70 mm 70 mm :as housing-views
+block front-of block back-of mid-plane :as centre-plane
+housing-views top-of section-view :through centre-plane :from below :scale 1:2 :at 210 mm 150 mm :as section-a
+
+bored walls-of section-a dimension :kind diameter :as bore-diameter
+block top-of housing-views top-of dimension :kind distance-x :as overall-length
+block top-of housing-views top-of dimension :kind distance-y :as overall-width
+block front-of housing-views front-of dimension :kind distance-y :as overall-height
+holes walls-of housing-views top-of dimension :kind distance-x :on above :as bolts-across
+holes walls-of housing-views top-of dimension :kind distance-y :on right :as bolts-by
+
+drawing export :as dxf :to spindle-housing-drawing.dxf

@@ -1,0 +1,126 @@
+//! What "the same document" means (V&S, Substrate change detection): a
+//! .FCStd's entries compared one by one, with what FreeCAD makes up afresh on
+//! every run taken out. Shared by the drawings' byte-stability tests.
+
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::process::Command;
+
+/// The entries of a .FCStd (a zip), by name, read with the system's `unzip`.
+fn entries(fcstd: &Path) -> BTreeMap<String, Vec<u8>> {
+    let list = Command::new("unzip")
+        .arg("-Z1")
+        .arg(fcstd)
+        .output()
+        .expect("unzip lists the document");
+    String::from_utf8_lossy(&list.stdout)
+        .lines()
+        .map(|name| {
+            let body = Command::new("unzip")
+                .arg("-p")
+                .arg(fcstd)
+                .arg(name)
+                .output()
+                .expect("unzip reads an entry");
+            (name.to_owned(), body.stdout)
+        })
+        .collect()
+}
+
+/// The ids of the document's objects, in the order the document lists them.
+fn object_ids(document: &str) -> Vec<u64> {
+    document
+        .lines()
+        .filter(|l| l.trim_start().starts_with("<Object type="))
+        .filter_map(|l| {
+            let at = l.find(" id=\"")? + 5;
+            l[at..].split('"').next()?.parse().ok()
+        })
+        .collect()
+}
+
+/// Replace what FreeCAD makes up afresh on every run, and nothing else:
+///
+/// * the timestamps, `CreationDate` and `LastModifiedDate`;
+/// * the document's `Uid`, a random UUID;
+/// * the object ids: a process starts its counter at a random number (probed:
+///   three runs of one script gave 702, 3069 and 80), and the ids reach the
+///   element map's tags (`:H<hex id>`, `:H-<hex id>`), its numbered lines
+///   (the fourth field) and the `id="…"` of each object. Each becomes its
+///   object's place in the document, so a changed reference still shows.
+fn normalise(name: &str, bytes: &[u8], ids: &[u64]) -> String {
+    let mut text = String::from_utf8_lossy(bytes).into_owned();
+    if name == "Document.xml" {
+        let mut out = String::with_capacity(text.len());
+        let mut stamp = false;
+        for line in text.lines() {
+            let l = line.trim_start();
+            if l.starts_with("<Property name=\"CreationDate\"")
+                || l.starts_with("<Property name=\"LastModifiedDate\"")
+            {
+                stamp = true;
+            } else if stamp && l.starts_with("<String value=") {
+                out.push_str("<String value=\"(timestamp)\"/>\n");
+                stamp = false;
+                continue;
+            }
+            if l.starts_with("<Uuid value=") {
+                out.push_str("<Uuid value=\"(uid)\"/>\n");
+                continue;
+            }
+            out.push_str(line);
+            out.push('\n');
+        }
+        text = out;
+    }
+    for (k, id) in ids.iter().enumerate() {
+        text = text.replace(&format!(" id=\"{id}\""), &format!(" id=\"#{k}\""));
+        for sign in ["", "-"] {
+            let tag = format!(":H{sign}{id:x}");
+            let mut out = String::with_capacity(text.len());
+            let mut rest = text.as_str();
+            while let Some(at) = rest.find(&tag) {
+                let after = &rest[at + tag.len()..];
+                out.push_str(&rest[..at]);
+                if after.starts_with(|c: char| c.is_ascii_hexdigit()) {
+                    out.push_str(&tag);
+                } else {
+                    out.push_str(&format!(":H{sign}#{k}"));
+                }
+                rest = after;
+            }
+            out.push_str(rest);
+            text = out;
+        }
+    }
+    // a numbered element-map line: `count kind n id flag ;names` (fourth field)
+    text.lines()
+        .map(|line| {
+            let fields: Vec<&str> = line.splitn(6, ' ').collect();
+            match fields.as_slice() {
+                [a, b, c, id, e, rest]
+                    if [a, b, c, e].iter().all(|f| f.parse::<u64>().is_ok())
+                        && rest.starts_with(';') =>
+                {
+                    let id = id
+                        .parse::<u64>()
+                        .ok()
+                        .and_then(|n| ids.iter().position(|i| *i == n))
+                        .map_or_else(|| (*id).to_owned(), |k| format!("#{k}"));
+                    format!("{a} {b} {c} {id} {e} {rest}\n")
+                }
+                _ => format!("{line}\n"),
+            }
+        })
+        .collect()
+}
+
+pub(crate) fn normalised(fcstd: &Path) -> BTreeMap<String, String> {
+    let all = entries(fcstd);
+    let document = String::from_utf8_lossy(all.get("Document.xml").expect("Document.xml"));
+    let ids = object_ids(&document);
+    assert!(!ids.is_empty(), "no objects in the document");
+    all.iter()
+        .map(|(name, bytes)| (name.clone(), normalise(name, bytes, &ids)))
+        .collect()
+}

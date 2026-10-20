@@ -67,3 +67,46 @@ fn a_sheet_renders_as_a_png_through_the_gui_renderer() {
     assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n"), "not a PNG");
     eprintln!("rendered {r:?}");
 }
+
+const HOUSING_DRAWING: &str = include_str!("../../../examples/spindle-housing-drawing.cad");
+
+/// The housing drawing (T2.4 step 6) as SVG and PDF by the GUI's renderer:
+/// the group, the section and the six dimensions, each with its number.
+#[test]
+#[cfg_attr(not(freecad_gui), ignore = "starts the FreeCAD GUI: set FREECAD_GUI")]
+fn the_housing_drawing_renders_as_svg_and_pdf() {
+    let out = Path::new("target/fc-out/render-housing");
+    let _ = std::fs::remove_dir_all(out);
+    let o = build(
+        &format!(
+            "{HOUSING_DRAWING}drawing export :as svg :to housing.svg\ndrawing export :as pdf :to housing.pdf\n"
+        ),
+        out,
+    );
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    let made: Vec<(&str, Executor)> = o.exports().iter().map(|e| (e.format, e.executor)).collect();
+    assert_eq!(
+        made,
+        [
+            ("dxf", Executor::Headless),
+            ("svg", Executor::Gui),
+            ("pdf", Executor::Gui)
+        ]
+    );
+    let svg = std::fs::read_to_string(out.join("housing.svg")).expect("the SVG");
+    for text in [">⌀40", ">120", ">80", ">60", ">50"] {
+        assert!(svg.contains(text), "{text} not in the SVG");
+    }
+    let pdf = std::fs::read(out.join("housing.pdf")).expect("the PDF");
+    assert!(pdf.starts_with(b"%PDF"));
+    let png = out.join("housing.png");
+    let o = cad_engine::api::render(HOUSING_DRAWING, &out.join("png"), "drawing", &png);
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    assert!(o.rendered().is_some());
+}
