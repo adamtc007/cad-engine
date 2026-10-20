@@ -176,6 +176,7 @@ fn failure(f: &Failure) -> Value {
         Failure::Check(_) => ("check", None),
         Failure::Lower(_) => ("lower", None),
         Failure::Kernel(_) => ("kernel", None),
+        Failure::SubstrateDrift(drift) => ("substrate_drift", drift.first().cloned()),
         Failure::Sketch { label, .. } => ("sketch", Some(label.clone())),
         Failure::Frame { label, .. } => ("frame", Some(label.clone())),
         Failure::Feature { label, .. } => ("feature", Some(label.clone())),
@@ -225,6 +226,15 @@ pub(crate) fn build(o: &Outcome) -> Value {
         "valid": o.kernel().map(|k| k.valid),
         "solids": o.kernel().map(|k| k.solids),
         "kernel_version": o.kernel().and_then(|k| k.version.clone()),
+        // the header: the substrate the run stood on (V&S Substrate change detection)
+        "substrate": o.kernel().and_then(|k| k.substrate.as_ref()).map(|s| json!({
+            "kernel": s.kernel,
+            "revision": s.revision,
+            "occt": s.occt,
+            "schema": s.schema,
+            "pinned": s.pinned,
+            "drift": s.drift,
+        })),
         "references": references(o.board()),
         "unpredicted": o.unpredicted(),
         "settled": o.settled(),

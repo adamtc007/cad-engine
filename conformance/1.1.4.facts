@@ -1,0 +1,440 @@
+# conformance facts: every examples/*.cad built on kernel 1.1.4 (20260928 (Git shallow)), OCCT 7.8.1, schema 23057da789ba530f, pinned substrate/1.1.4.json
+# example	key	value (scripts/conformance.sh --record)
+cube-drawing	body.bbox	50.0000,50.0000,50.0000
+cube-drawing	body.solids	1
+cube-drawing	body.valid	true
+cube-drawing	body.volume	125000.0000
+cube-drawing	dimension.height	Some(50.0) drawn Some("50.00 mm")
+cube-drawing	dimension.width	Some(50.0) drawn Some("50.00 mm")
+cube-drawing	export.cube-drawing.dxf	57dae33de6c19590
+cube-drawing	fcstd.A4_Landscape_ISO5457_minimal.svg	321c177c5f6e5fd5
+cube-drawing	fcstd.BoxCorners	c58f877dd42439d7
+cube-drawing	fcstd.BoxCorners1	33a00c37216bdfa5
+cube-drawing	fcstd.Document.xml	9b1a6b9d99661f72
+cube-drawing	fcstd.Part.Shape.Map.txt	94ef408c8d9d3c92
+cube-drawing	fcstd.Part.Shape.brp	f15f3572dd4480ae
+cube-drawing	fcstd.StringHasher.Table.txt	53a12d69b1626767
+cube-drawing	fcstd.cube.AddSubShape.Map.txt	081914809d465c88
+cube-drawing	fcstd.cube.AddSubShape.brp	6ba77df0a35c5ddf
+cube-drawing	fcstd.cube.Shape.Map.txt	09dc54095fe8b3b4
+cube-drawing	fcstd.cube.Shape.brp	deb397de241e3856
+cube-drawing	fcstd.cube.SuppressedShape.brp	cbf29ce484222325
+cube-drawing	fcstd.height.SavedGeometry.0.brp	5b7e863f06f9a81e
+cube-drawing	fcstd.height.SavedGeometry.1.brp	3036e15a5a4ef1b3
+cube-drawing	fcstd.outline.InternalShape.brp	cbf29ce484222325
+cube-drawing	fcstd.outline.Shape.Map.txt	b224c5fbfef0d9db
+cube-drawing	fcstd.outline.Shape.brp	a19e26ab04ba5e76
+cube-drawing	fcstd.width.SavedGeometry.0.brp	cd1fc536f0d576cd
+cube-drawing	fcstd.width.SavedGeometry.1.brp	5b7e863f06f9a81e
+cube-drawing	feature.cube	predicted (8,12,6,6,1,0) solids 1
+cube-drawing	status	built
+plate	body.bbox	40.0000,20.0000,10.0000
+plate	body.solids	1
+plate	body.valid	true
+plate	body.volume	7214.6018
+plate	fcstd.Document.xml	89ad49626e7a877a
+plate	fcstd.Part.Shape.Map.txt	b6d405de9cadb1c9
+plate	fcstd.Part.Shape.brp	bd5aa848804bd114
+plate	fcstd.StringHasher.Table.txt	29458900f1320f17
+plate	fcstd.bore.InternalShape.brp	cbf29ce484222325
+plate	fcstd.bore.Shape.Map.txt	aff3e6f3651fdb9a
+plate	fcstd.bore.Shape.brp	472f1b6ad53f5db4
+plate	fcstd.hole.AddSubShape.Map.txt	663785bdba63b032
+plate	fcstd.hole.AddSubShape.brp	e84652fa820a6dad
+plate	fcstd.hole.Shape.Map.txt	6e8dde0752724bd8
+plate	fcstd.hole.Shape.brp	0183edb98e16d245
+plate	fcstd.hole.SuppressedShape.brp	cbf29ce484222325
+plate	fcstd.outline.InternalShape.brp	cbf29ce484222325
+plate	fcstd.outline.Shape.Map.txt	b224c5fbfef0d9db
+plate	fcstd.outline.Shape.brp	e55cf780bf16815c
+plate	fcstd.pad.AddSubShape.Map.txt	081914809d465c88
+plate	fcstd.pad.AddSubShape.brp	97f2cffb2e58be34
+plate	fcstd.pad.Shape.Map.txt	2355a524247fa74e
+plate	fcstd.pad.Shape.brp	f51d180d7611b82b
+plate	fcstd.pad.SuppressedShape.brp	cbf29ce484222325
+plate	feature.hole	predicted (10,15,7,9,1,1) solids 1
+plate	feature.pad	predicted (8,12,6,6,1,0) solids 1
+plate	status	built
+spindle-housing	body.bbox	120.0000,80.0000,60.0000
+spindle-housing	body.solids	1
+spindle-housing	body.valid	true
+spindle-housing	body.volume	488538.0605
+spindle-housing	fcstd.Document.xml	40ad3bb957e41697
+spindle-housing	fcstd.Part.Shape.Map.txt	a41154a219cdc6e4
+spindle-housing	fcstd.Part.Shape.brp	c47d20735023408a
+spindle-housing	fcstd.StringHasher.Table.txt	10f0b542cd530caa
+spindle-housing	fcstd.block.InternalShape.brp	cbf29ce484222325
+spindle-housing	fcstd.block.Shape.Map.txt	b224c5fbfef0d9db
+spindle-housing	fcstd.block.Shape.brp	c8a6ae787505796e
+spindle-housing	fcstd.bolt1.InternalShape.brp	cbf29ce484222325
+spindle-housing	fcstd.bolt1.Shape.Map.txt	a2ab1460c3c2d77e
+spindle-housing	fcstd.bolt1.Shape.brp	ad22312a17f8f1bf
+spindle-housing	fcstd.bolt2.InternalShape.brp	cbf29ce484222325
+spindle-housing	fcstd.bolt2.Shape.Map.txt	2000e3493ec3561c
+spindle-housing	fcstd.bolt2.Shape.brp	5f93dbe99b46d509
+spindle-housing	fcstd.bolt3.InternalShape.brp	cbf29ce484222325
+spindle-housing	fcstd.bolt3.Shape.Map.txt	1d87762376e9dc02
+spindle-housing	fcstd.bolt3.Shape.brp	3c11a9dbba28028f
+spindle-housing	fcstd.bolt4.InternalShape.brp	cbf29ce484222325
+spindle-housing	fcstd.bolt4.Shape.Map.txt	a7a430795d25e2a4
+spindle-housing	fcstd.bolt4.Shape.brp	51e5adeb85f0c27b
+spindle-housing	fcstd.bore.AddSubShape.Map.txt	663785bdba63b032
+spindle-housing	fcstd.bore.AddSubShape.brp	b59eea442458eb9e
+spindle-housing	fcstd.bore.Shape.Map.txt	75c56c5cb0b40094
+spindle-housing	fcstd.bore.Shape.brp	59e7d55aa614d6c9
+spindle-housing	fcstd.bore.SuppressedShape.brp	cbf29ce484222325
+spindle-housing	fcstd.centre.InternalShape.brp	cbf29ce484222325
+spindle-housing	fcstd.centre.Shape.Map.txt	aff3e6f3651fdb9a
+spindle-housing	fcstd.centre.Shape.brp	b5370f3854c73793
+spindle-housing	fcstd.hole1.AddSubShape.Map.txt	4f07adcf4a02d2d1
+spindle-housing	fcstd.hole1.AddSubShape.brp	07bf884f42d36377
+spindle-housing	fcstd.hole1.Shape.Map.txt	38d9ad5fc988d314
+spindle-housing	fcstd.hole1.Shape.brp	d63812b3e4734b9b
+spindle-housing	fcstd.hole1.SuppressedShape.brp	cbf29ce484222325
+spindle-housing	fcstd.hole2.AddSubShape.Map.txt	709c7560a5eb8192
+spindle-housing	fcstd.hole2.AddSubShape.brp	e340100a32a85f76
+spindle-housing	fcstd.hole2.Shape.Map.txt	6370910eb9f7648f
+spindle-housing	fcstd.hole2.Shape.brp	12f511b22d433ba3
+spindle-housing	fcstd.hole2.SuppressedShape.brp	cbf29ce484222325
+spindle-housing	fcstd.hole3.AddSubShape.Map.txt	6a1f52aa43383b83
+spindle-housing	fcstd.hole3.AddSubShape.brp	dd9841ede1b88c43
+spindle-housing	fcstd.hole3.Shape.Map.txt	a25e80a769614778
+spindle-housing	fcstd.hole3.Shape.brp	87159dccad722bcc
+spindle-housing	fcstd.hole3.SuppressedShape.brp	cbf29ce484222325
+spindle-housing	fcstd.hole4.AddSubShape.Map.txt	41e882bc41c7ff67
+spindle-housing	fcstd.hole4.AddSubShape.brp	67004d475f2c07b7
+spindle-housing	fcstd.hole4.Shape.Map.txt	e5c49f1cc36b599f
+spindle-housing	fcstd.hole4.Shape.brp	03fb5480d1b5b256
+spindle-housing	fcstd.hole4.SuppressedShape.brp	cbf29ce484222325
+spindle-housing	fcstd.pad.AddSubShape.Map.txt	081914809d465c88
+spindle-housing	fcstd.pad.AddSubShape.brp	cd73f728d21892ea
+spindle-housing	fcstd.pad.Shape.Map.txt	2355a524247fa74e
+spindle-housing	fcstd.pad.Shape.brp	5538edf3c78ba5bd
+spindle-housing	fcstd.pad.SuppressedShape.brp	cbf29ce484222325
+spindle-housing	feature.bore	predicted (10,15,7,9,1,1) solids 1
+spindle-housing	feature.hole1	predicted (12,18,8,12,1,2) solids 1
+spindle-housing	feature.hole2	predicted (14,21,9,15,1,3) solids 1
+spindle-housing	feature.hole3	predicted (16,24,10,18,1,4) solids 1
+spindle-housing	feature.hole4	predicted (18,27,11,21,1,5) solids 1
+spindle-housing	feature.pad	predicted (8,12,6,6,1,0) solids 1
+spindle-housing	status	built
+spindle-housing-blind	body.bbox	120.0000,80.0000,60.0000
+spindle-housing-blind	body.solids	1
+spindle-housing-blind	body.valid	true
+spindle-housing-blind	body.volume	513670.8018
+spindle-housing-blind	fcstd.Document.xml	19e29603177e641e
+spindle-housing-blind	fcstd.Part.Shape.Map.txt	d3dfe5699b55a74f
+spindle-housing-blind	fcstd.Part.Shape.brp	5429c6f2ca3ef005
+spindle-housing-blind	fcstd.StringHasher.Table.txt	640066da361569f4
+spindle-housing-blind	fcstd.block.InternalShape.brp	cbf29ce484222325
+spindle-housing-blind	fcstd.block.Shape.Map.txt	b224c5fbfef0d9db
+spindle-housing-blind	fcstd.block.Shape.brp	c8a6ae787505796e
+spindle-housing-blind	fcstd.bolts.InternalShape.brp	cbf29ce484222325
+spindle-housing-blind	fcstd.bolts.Shape.Map.txt	a74fcdc99aa303c7
+spindle-housing-blind	fcstd.bolts.Shape.brp	1b9da2d5aae41907
+spindle-housing-blind	fcstd.bore.AddSubShape.Map.txt	663785bdba63b032
+spindle-housing-blind	fcstd.bore.AddSubShape.brp	59a9609c00ada377
+spindle-housing-blind	fcstd.bore.Shape.Map.txt	3b2ea78e5942f433
+spindle-housing-blind	fcstd.bore.Shape.brp	42426f453708a795
+spindle-housing-blind	fcstd.bore.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-blind	fcstd.centre.InternalShape.brp	cbf29ce484222325
+spindle-housing-blind	fcstd.centre.Shape.Map.txt	aff3e6f3651fdb9a
+spindle-housing-blind	fcstd.centre.Shape.brp	b5370f3854c73793
+spindle-housing-blind	fcstd.holes.AddSubShape.Map.txt	b645c2b551fac5ae
+spindle-housing-blind	fcstd.holes.AddSubShape.brp	eecf664b34814daa
+spindle-housing-blind	fcstd.holes.Shape.Map.txt	b8263722562eef4f
+spindle-housing-blind	fcstd.holes.Shape.brp	73d20f010308d43c
+spindle-housing-blind	fcstd.holes.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-blind	fcstd.pad.AddSubShape.Map.txt	081914809d465c88
+spindle-housing-blind	fcstd.pad.AddSubShape.brp	cd73f728d21892ea
+spindle-housing-blind	fcstd.pad.Shape.Map.txt	2355a524247fa74e
+spindle-housing-blind	fcstd.pad.Shape.brp	5538edf3c78ba5bd
+spindle-housing-blind	fcstd.pad.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-blind	feature.bore	predicted (10,15,8,9,1,0) solids 1
+spindle-housing-blind	feature.holes	predicted (18,27,12,21,1,4) solids 1
+spindle-housing-blind	feature.pad	predicted (8,12,6,6,1,0) solids 1
+spindle-housing-blind	status	built
+spindle-housing-drawing	body.bbox	120.0000,80.0000,60.0000
+spindle-housing-drawing	body.solids	1
+spindle-housing-drawing	body.valid	true
+spindle-housing-drawing	body.volume	487186.5705
+spindle-housing-drawing	dimension.bolts-across	Some(80.0) drawn Some("80.00 mm")
+spindle-housing-drawing	dimension.bolts-by	Some(50.0) drawn Some("50.00 mm")
+spindle-housing-drawing	dimension.bore-diameter	Some(40.0) drawn Some("⌀40.00 mm")
+spindle-housing-drawing	dimension.overall-height	Some(60.0) drawn Some("60.00 mm")
+spindle-housing-drawing	dimension.overall-length	Some(120.0) drawn Some("120.00 mm")
+spindle-housing-drawing	dimension.overall-width	Some(80.0) drawn Some("80.00 mm")
+spindle-housing-drawing	export.spindle-housing-drawing.dxf	ea51c75321983680
+spindle-housing-drawing	fcstd.A4_Landscape_ISO5457_minimal.svg	321c177c5f6e5fd5
+spindle-housing-drawing	fcstd.BoxCorners	a68542bc0b37693e
+spindle-housing-drawing	fcstd.BoxCorners1	668662eeef2a62c3
+spindle-housing-drawing	fcstd.BoxCorners2	668662eeef2a62c3
+spindle-housing-drawing	fcstd.BoxCorners3	f58c811b19a00776
+spindle-housing-drawing	fcstd.BoxCorners4	668662eeef2a62c3
+spindle-housing-drawing	fcstd.BoxCorners5	668662eeef2a62c3
+spindle-housing-drawing	fcstd.Document.xml	5ce84566c0a3980a
+spindle-housing-drawing	fcstd.FCPAT.pat	2fc9cf25753df5a4
+spindle-housing-drawing	fcstd.Part.Shape.Map.txt	70ceb7e93092456c
+spindle-housing-drawing	fcstd.Part.Shape.brp	defb7e05de5983f6
+spindle-housing-drawing	fcstd.StringHasher.Table.txt	92e5f8aac5429a02
+spindle-housing-drawing	fcstd.block.AddSubShape.Map.txt	081914809d465c88
+spindle-housing-drawing	fcstd.block.AddSubShape.brp	cd73f728d21892ea
+spindle-housing-drawing	fcstd.block.Shape.Map.txt	2355a524247fa74e
+spindle-housing-drawing	fcstd.block.Shape.brp	5538edf3c78ba5bd
+spindle-housing-drawing	fcstd.block.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-drawing	fcstd.bolts.InternalShape.brp	cbf29ce484222325
+spindle-housing-drawing	fcstd.bolts.Shape.Map.txt	a74fcdc99aa303c7
+spindle-housing-drawing	fcstd.bolts.Shape.brp	1b9da2d5aae41907
+spindle-housing-drawing	fcstd.bolts_across.SavedGeometry.0.brp	a011b522f6e762e7
+spindle-housing-drawing	fcstd.bolts_across.SavedGeometry.1.brp	0c377432921e5974
+spindle-housing-drawing	fcstd.bolts_by.SavedGeometry.0.brp	bc0f6661b6d30e9b
+spindle-housing-drawing	fcstd.bolts_by.SavedGeometry.1.brp	0c377432921e5974
+spindle-housing-drawing	fcstd.bore_diameter.SavedGeometry.0.brp	48066a2187cfcc1b
+spindle-housing-drawing	fcstd.bore_diameter.SavedGeometry.1.brp	cb6b022ffd57f59a
+spindle-housing-drawing	fcstd.bored.AddSubShape.Map.txt	663785bdba63b032
+spindle-housing-drawing	fcstd.bored.AddSubShape.brp	59856d3eb6408e14
+spindle-housing-drawing	fcstd.bored.Shape.Map.txt	75c56c5cb0b40094
+spindle-housing-drawing	fcstd.bored.Shape.brp	02257a7c17ca578b
+spindle-housing-drawing	fcstd.bored.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-drawing	fcstd.centre.InternalShape.brp	cbf29ce484222325
+spindle-housing-drawing	fcstd.centre.Shape.Map.txt	aff3e6f3651fdb9a
+spindle-housing-drawing	fcstd.centre.Shape.brp	b914bc4c291b68b1
+spindle-housing-drawing	fcstd.centre_plane.Shape.brp	094b6e5d439c54d5
+spindle-housing-drawing	fcstd.corners.AddSubShape.brp	cbf29ce484222325
+spindle-housing-drawing	fcstd.corners.Shape.Map.txt	6de71a1c5c951bb0
+spindle-housing-drawing	fcstd.corners.Shape.brp	ea264ede8eb3e65d
+spindle-housing-drawing	fcstd.corners.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-drawing	fcstd.footprint.InternalShape.brp	cbf29ce484222325
+spindle-housing-drawing	fcstd.footprint.Shape.Map.txt	b224c5fbfef0d9db
+spindle-housing-drawing	fcstd.footprint.Shape.brp	c8a6ae787505796e
+spindle-housing-drawing	fcstd.holes.AddSubShape.Map.txt	8911e415e1523988
+spindle-housing-drawing	fcstd.holes.AddSubShape.brp	eecf664b34814daa
+spindle-housing-drawing	fcstd.holes.Shape.Map.txt	199e7b23f3f6696f
+spindle-housing-drawing	fcstd.holes.Shape.brp	23871425a7d4dc9d
+spindle-housing-drawing	fcstd.holes.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-drawing	fcstd.lead_in.AddSubShape.brp	cbf29ce484222325
+spindle-housing-drawing	fcstd.lead_in.Shape.Map.txt	22c1195c0f9c6668
+spindle-housing-drawing	fcstd.lead_in.Shape.brp	93682fd654e04ca4
+spindle-housing-drawing	fcstd.lead_in.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-drawing	fcstd.overall_height.SavedGeometry.0.brp	996766729e84fb52
+spindle-housing-drawing	fcstd.overall_height.SavedGeometry.1.brp	43bcb9645b0c48b4
+spindle-housing-drawing	fcstd.overall_length.SavedGeometry.0.brp	089cf31f3ed3fc5e
+spindle-housing-drawing	fcstd.overall_length.SavedGeometry.1.brp	9339224fc9c66b45
+spindle-housing-drawing	fcstd.overall_width.SavedGeometry.0.brp	43bcb9645b0c48b4
+spindle-housing-drawing	fcstd.overall_width.SavedGeometry.1.brp	550cadae8fe996e6
+spindle-housing-drawing	fcstd.simple.svg	09130648a6a0f641
+spindle-housing-drawing	feature.block	predicted (8,12,6,6,1,0) solids 1
+spindle-housing-drawing	feature.bored	predicted (10,15,7,9,1,1) solids 1
+spindle-housing-drawing	feature.corners	predicted (26,39,15,25,1,5) solids 1
+spindle-housing-drawing	feature.holes	predicted (18,27,11,21,1,5) solids 1
+spindle-housing-drawing	feature.lead-in	settled (27,41,16,26,1,5) solids 1
+spindle-housing-drawing	interface.bore	resolved to Face15
+spindle-housing-drawing	interface.feet	resolved to Face11 Face12 Face13 Face14
+spindle-housing-drawing	interface.top	resolved to Face1
+spindle-housing-drawing	status	built
+spindle-housing-dressed	body.bbox	120.0000,80.0000,60.0000
+spindle-housing-dressed	body.solids	1
+spindle-housing-dressed	body.valid	true
+spindle-housing-dressed	body.volume	487186.5705
+spindle-housing-dressed	fcstd.Document.xml	c35f42db488a754b
+spindle-housing-dressed	fcstd.Part.Shape.Map.txt	f39389ddc9d3740c
+spindle-housing-dressed	fcstd.Part.Shape.brp	1286fd66fefb565e
+spindle-housing-dressed	fcstd.StringHasher.Table.txt	482db5119d55fde1
+spindle-housing-dressed	fcstd.block.AddSubShape.Map.txt	081914809d465c88
+spindle-housing-dressed	fcstd.block.AddSubShape.brp	cd73f728d21892ea
+spindle-housing-dressed	fcstd.block.Shape.Map.txt	2355a524247fa74e
+spindle-housing-dressed	fcstd.block.Shape.brp	5538edf3c78ba5bd
+spindle-housing-dressed	fcstd.block.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-dressed	fcstd.bolt1.InternalShape.brp	cbf29ce484222325
+spindle-housing-dressed	fcstd.bolt1.Shape.Map.txt	a2ab1460c3c2d77e
+spindle-housing-dressed	fcstd.bolt1.Shape.brp	ad22312a17f8f1bf
+spindle-housing-dressed	fcstd.bolt2.InternalShape.brp	cbf29ce484222325
+spindle-housing-dressed	fcstd.bolt2.Shape.Map.txt	2000e3493ec3561c
+spindle-housing-dressed	fcstd.bolt2.Shape.brp	5f93dbe99b46d509
+spindle-housing-dressed	fcstd.bolt3.InternalShape.brp	cbf29ce484222325
+spindle-housing-dressed	fcstd.bolt3.Shape.Map.txt	1d87762376e9dc02
+spindle-housing-dressed	fcstd.bolt3.Shape.brp	3c11a9dbba28028f
+spindle-housing-dressed	fcstd.bolt4.InternalShape.brp	cbf29ce484222325
+spindle-housing-dressed	fcstd.bolt4.Shape.Map.txt	a7a430795d25e2a4
+spindle-housing-dressed	fcstd.bolt4.Shape.brp	51e5adeb85f0c27b
+spindle-housing-dressed	fcstd.bore.AddSubShape.Map.txt	663785bdba63b032
+spindle-housing-dressed	fcstd.bore.AddSubShape.brp	59856d3eb6408e14
+spindle-housing-dressed	fcstd.bore.Shape.Map.txt	75c56c5cb0b40094
+spindle-housing-dressed	fcstd.bore.Shape.brp	02257a7c17ca578b
+spindle-housing-dressed	fcstd.bore.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-dressed	fcstd.centre.InternalShape.brp	cbf29ce484222325
+spindle-housing-dressed	fcstd.centre.Shape.Map.txt	aff3e6f3651fdb9a
+spindle-housing-dressed	fcstd.centre.Shape.brp	b914bc4c291b68b1
+spindle-housing-dressed	fcstd.corners.AddSubShape.brp	cbf29ce484222325
+spindle-housing-dressed	fcstd.corners.Shape.Map.txt	a30b9df0b0a2936a
+spindle-housing-dressed	fcstd.corners.Shape.brp	f5904f9d04cbfd3c
+spindle-housing-dressed	fcstd.corners.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-dressed	fcstd.footprint.InternalShape.brp	cbf29ce484222325
+spindle-housing-dressed	fcstd.footprint.Shape.Map.txt	b224c5fbfef0d9db
+spindle-housing-dressed	fcstd.footprint.Shape.brp	c8a6ae787505796e
+spindle-housing-dressed	fcstd.hole1.AddSubShape.Map.txt	4f07adcf4a02d2d1
+spindle-housing-dressed	fcstd.hole1.AddSubShape.brp	07bf884f42d36377
+spindle-housing-dressed	fcstd.hole1.Shape.Map.txt	38d9ad5fc988d314
+spindle-housing-dressed	fcstd.hole1.Shape.brp	8175d1861591c815
+spindle-housing-dressed	fcstd.hole1.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-dressed	fcstd.hole2.AddSubShape.Map.txt	709c7560a5eb8192
+spindle-housing-dressed	fcstd.hole2.AddSubShape.brp	e340100a32a85f76
+spindle-housing-dressed	fcstd.hole2.Shape.Map.txt	6370910eb9f7648f
+spindle-housing-dressed	fcstd.hole2.Shape.brp	af01992bd9f4da25
+spindle-housing-dressed	fcstd.hole2.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-dressed	fcstd.hole3.AddSubShape.Map.txt	6a1f52aa43383b83
+spindle-housing-dressed	fcstd.hole3.AddSubShape.brp	dd9841ede1b88c43
+spindle-housing-dressed	fcstd.hole3.Shape.Map.txt	a25e80a769614778
+spindle-housing-dressed	fcstd.hole3.Shape.brp	695585a14a040e7a
+spindle-housing-dressed	fcstd.hole3.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-dressed	fcstd.hole4.AddSubShape.Map.txt	41e882bc41c7ff67
+spindle-housing-dressed	fcstd.hole4.AddSubShape.brp	67004d475f2c07b7
+spindle-housing-dressed	fcstd.hole4.Shape.Map.txt	0a8d519165aa9ba3
+spindle-housing-dressed	fcstd.hole4.Shape.brp	a3d034432de81ff8
+spindle-housing-dressed	fcstd.hole4.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-dressed	fcstd.lead_in.AddSubShape.brp	cbf29ce484222325
+spindle-housing-dressed	fcstd.lead_in.Shape.Map.txt	3ec3479d4ad61c7a
+spindle-housing-dressed	fcstd.lead_in.Shape.brp	b7025b5fb219d96e
+spindle-housing-dressed	fcstd.lead_in.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-dressed	feature.block	predicted (8,12,6,6,1,0) solids 1
+spindle-housing-dressed	feature.bore	predicted (10,15,7,9,1,1) solids 1
+spindle-housing-dressed	feature.corners	predicted (26,39,15,25,1,5) solids 1
+spindle-housing-dressed	feature.hole1	predicted (12,18,8,12,1,2) solids 1
+spindle-housing-dressed	feature.hole2	predicted (14,21,9,15,1,3) solids 1
+spindle-housing-dressed	feature.hole3	predicted (16,24,10,18,1,4) solids 1
+spindle-housing-dressed	feature.hole4	predicted (18,27,11,21,1,5) solids 1
+spindle-housing-dressed	feature.lead-in	settled (27,41,16,26,1,5) solids 1
+spindle-housing-dressed	status	built
+spindle-housing-interfaces	body.bbox	120.0000,80.0000,60.0000
+spindle-housing-interfaces	body.solids	1
+spindle-housing-interfaces	body.valid	true
+spindle-housing-interfaces	body.volume	487186.5705
+spindle-housing-interfaces	fcstd.Document.xml	c3559d1757ba5d58
+spindle-housing-interfaces	fcstd.Part.Shape.Map.txt	70ceb7e93092456c
+spindle-housing-interfaces	fcstd.Part.Shape.brp	d73873a4f1692a4f
+spindle-housing-interfaces	fcstd.StringHasher.Table.txt	92e5f8aac5429a02
+spindle-housing-interfaces	fcstd.block.AddSubShape.Map.txt	081914809d465c88
+spindle-housing-interfaces	fcstd.block.AddSubShape.brp	cd73f728d21892ea
+spindle-housing-interfaces	fcstd.block.Shape.Map.txt	2355a524247fa74e
+spindle-housing-interfaces	fcstd.block.Shape.brp	5538edf3c78ba5bd
+spindle-housing-interfaces	fcstd.block.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-interfaces	fcstd.bolts.InternalShape.brp	cbf29ce484222325
+spindle-housing-interfaces	fcstd.bolts.Shape.Map.txt	a74fcdc99aa303c7
+spindle-housing-interfaces	fcstd.bolts.Shape.brp	1b9da2d5aae41907
+spindle-housing-interfaces	fcstd.bored.AddSubShape.Map.txt	663785bdba63b032
+spindle-housing-interfaces	fcstd.bored.AddSubShape.brp	59856d3eb6408e14
+spindle-housing-interfaces	fcstd.bored.Shape.Map.txt	75c56c5cb0b40094
+spindle-housing-interfaces	fcstd.bored.Shape.brp	02257a7c17ca578b
+spindle-housing-interfaces	fcstd.bored.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-interfaces	fcstd.centre.InternalShape.brp	cbf29ce484222325
+spindle-housing-interfaces	fcstd.centre.Shape.Map.txt	aff3e6f3651fdb9a
+spindle-housing-interfaces	fcstd.centre.Shape.brp	b914bc4c291b68b1
+spindle-housing-interfaces	fcstd.corners.AddSubShape.brp	cbf29ce484222325
+spindle-housing-interfaces	fcstd.corners.Shape.Map.txt	6de71a1c5c951bb0
+spindle-housing-interfaces	fcstd.corners.Shape.brp	ea264ede8eb3e65d
+spindle-housing-interfaces	fcstd.corners.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-interfaces	fcstd.footprint.InternalShape.brp	cbf29ce484222325
+spindle-housing-interfaces	fcstd.footprint.Shape.Map.txt	b224c5fbfef0d9db
+spindle-housing-interfaces	fcstd.footprint.Shape.brp	c8a6ae787505796e
+spindle-housing-interfaces	fcstd.holes.AddSubShape.Map.txt	8911e415e1523988
+spindle-housing-interfaces	fcstd.holes.AddSubShape.brp	eecf664b34814daa
+spindle-housing-interfaces	fcstd.holes.Shape.Map.txt	199e7b23f3f6696f
+spindle-housing-interfaces	fcstd.holes.Shape.brp	23871425a7d4dc9d
+spindle-housing-interfaces	fcstd.holes.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-interfaces	fcstd.lead_in.AddSubShape.brp	cbf29ce484222325
+spindle-housing-interfaces	fcstd.lead_in.Shape.Map.txt	22c1195c0f9c6668
+spindle-housing-interfaces	fcstd.lead_in.Shape.brp	93682fd654e04ca4
+spindle-housing-interfaces	fcstd.lead_in.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-interfaces	feature.block	predicted (8,12,6,6,1,0) solids 1
+spindle-housing-interfaces	feature.bored	predicted (10,15,7,9,1,1) solids 1
+spindle-housing-interfaces	feature.corners	predicted (26,39,15,25,1,5) solids 1
+spindle-housing-interfaces	feature.holes	predicted (18,27,11,21,1,5) solids 1
+spindle-housing-interfaces	feature.lead-in	settled (27,41,16,26,1,5) solids 1
+spindle-housing-interfaces	interface.bore	resolved to Face15
+spindle-housing-interfaces	interface.feet	resolved to Face11 Face12 Face13 Face14
+spindle-housing-interfaces	interface.top	resolved to Face1
+spindle-housing-interfaces	status	built
+spindle-housing-joined	body.bbox	120.0000,80.0000,60.0000
+spindle-housing-joined	body.solids	1
+spindle-housing-joined	body.valid	true
+spindle-housing-joined	body.volume	488538.0605
+spindle-housing-joined	fcstd.Document.xml	b949af3228e34832
+spindle-housing-joined	fcstd.Part.Shape.Map.txt	b1d40d9b2476ddf1
+spindle-housing-joined	fcstd.Part.Shape.brp	a789f417115845d2
+spindle-housing-joined	fcstd.StringHasher.Table.txt	8c3004b4b53be4c5
+spindle-housing-joined	fcstd.block.InternalShape.brp	cbf29ce484222325
+spindle-housing-joined	fcstd.block.Shape.Map.txt	b224c5fbfef0d9db
+spindle-housing-joined	fcstd.block.Shape.brp	c8a6ae787505796e
+spindle-housing-joined	fcstd.cuts.InternalShape.brp	cbf29ce484222325
+spindle-housing-joined	fcstd.cuts.Shape.Map.txt	c8f30e3fa9843762
+spindle-housing-joined	fcstd.cuts.Shape.brp	ca4f9f22bd0fccf0
+spindle-housing-joined	fcstd.holes.AddSubShape.Map.txt	27fbaaaefc81b594
+spindle-housing-joined	fcstd.holes.AddSubShape.brp	8889fab82822a20b
+spindle-housing-joined	fcstd.holes.Shape.Map.txt	a7e6ea0654fe3b42
+spindle-housing-joined	fcstd.holes.Shape.brp	040cd9e051e4d38e
+spindle-housing-joined	fcstd.holes.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-joined	fcstd.pad.AddSubShape.Map.txt	081914809d465c88
+spindle-housing-joined	fcstd.pad.AddSubShape.brp	cd73f728d21892ea
+spindle-housing-joined	fcstd.pad.Shape.Map.txt	2355a524247fa74e
+spindle-housing-joined	fcstd.pad.Shape.brp	5538edf3c78ba5bd
+spindle-housing-joined	fcstd.pad.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-joined	feature.holes	predicted (18,27,11,21,1,5) solids 1
+spindle-housing-joined	feature.pad	predicted (8,12,6,6,1,0) solids 1
+spindle-housing-joined	status	built
+spindle-housing-patterned	body.bbox	120.0000,80.0000,60.0000
+spindle-housing-patterned	body.solids	1
+spindle-housing-patterned	body.valid	true
+spindle-housing-patterned	body.volume	488538.0605
+spindle-housing-patterned	fcstd.Document.xml	80c601a9b76897ad
+spindle-housing-patterned	fcstd.Part.Shape.Map.txt	1c65a2ae7eeb0884
+spindle-housing-patterned	fcstd.Part.Shape.brp	542cdd74fced9749
+spindle-housing-patterned	fcstd.SpacingPattern	eca4c7251670a56a
+spindle-housing-patterned	fcstd.SpacingPattern2	eca4c7251670a56a
+spindle-housing-patterned	fcstd.SpacingPattern3	eca4c7251670a56a
+spindle-housing-patterned	fcstd.SpacingPattern4	eca4c7251670a56a
+spindle-housing-patterned	fcstd.SpacingPattern5	eca4c7251670a56a
+spindle-housing-patterned	fcstd.SpacingPattern6	eca4c7251670a56a
+spindle-housing-patterned	fcstd.Spacings	9244f05dec6e5f2d
+spindle-housing-patterned	fcstd.Spacings1	9244f05dec6e5f2d
+spindle-housing-patterned	fcstd.Spacings2	9244f05dec6e5f2d
+spindle-housing-patterned	fcstd.StringHasher.Table.txt	ed6c84c1c96ce83a
+spindle-housing-patterned	fcstd.block.InternalShape.brp	cbf29ce484222325
+spindle-housing-patterned	fcstd.block.Shape.Map.txt	b224c5fbfef0d9db
+spindle-housing-patterned	fcstd.block.Shape.brp	c8a6ae787505796e
+spindle-housing-patterned	fcstd.bolt.InternalShape.brp	cbf29ce484222325
+spindle-housing-patterned	fcstd.bolt.Shape.Map.txt	a2ab1460c3c2d77e
+spindle-housing-patterned	fcstd.bolt.Shape.brp	ad22312a17f8f1bf
+spindle-housing-patterned	fcstd.bore.AddSubShape.Map.txt	663785bdba63b032
+spindle-housing-patterned	fcstd.bore.AddSubShape.brp	b59eea442458eb9e
+spindle-housing-patterned	fcstd.bore.Shape.Map.txt	75c56c5cb0b40094
+spindle-housing-patterned	fcstd.bore.Shape.brp	59e7d55aa614d6c9
+spindle-housing-patterned	fcstd.bore.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-patterned	fcstd.centre.InternalShape.brp	cbf29ce484222325
+spindle-housing-patterned	fcstd.centre.Shape.Map.txt	aff3e6f3651fdb9a
+spindle-housing-patterned	fcstd.centre.Shape.brp	b5370f3854c73793
+spindle-housing-patterned	fcstd.hole1.AddSubShape.Map.txt	4f07adcf4a02d2d1
+spindle-housing-patterned	fcstd.hole1.AddSubShape.brp	07bf884f42d36377
+spindle-housing-patterned	fcstd.hole1.Shape.Map.txt	38d9ad5fc988d314
+spindle-housing-patterned	fcstd.hole1.Shape.brp	d63812b3e4734b9b
+spindle-housing-patterned	fcstd.hole1.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-patterned	fcstd.holes.Shape.Map.txt	b5dda927f2fd334e
+spindle-housing-patterned	fcstd.holes.Shape.brp	b79908cd1f791feb
+spindle-housing-patterned	fcstd.holes.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-patterned	fcstd.holes_0.Shape.brp	cbf29ce484222325
+spindle-housing-patterned	fcstd.holes_0.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-patterned	fcstd.holes_1.Shape.brp	cbf29ce484222325
+spindle-housing-patterned	fcstd.holes_1.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-patterned	fcstd.pad.AddSubShape.Map.txt	081914809d465c88
+spindle-housing-patterned	fcstd.pad.AddSubShape.brp	cd73f728d21892ea
+spindle-housing-patterned	fcstd.pad.Shape.Map.txt	2355a524247fa74e
+spindle-housing-patterned	fcstd.pad.Shape.brp	5538edf3c78ba5bd
+spindle-housing-patterned	fcstd.pad.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-patterned	fcstd.row.Shape.Map.txt	263831c2eda30107
+spindle-housing-patterned	fcstd.row.Shape.brp	a2164fb738cecabf
+spindle-housing-patterned	fcstd.row.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-patterned	feature.bore	predicted (10,15,7,9,1,1) solids 1
+spindle-housing-patterned	feature.hole1	predicted (12,18,8,12,1,2) solids 1
+spindle-housing-patterned	feature.holes	predicted (18,27,11,21,1,5) solids 1
+spindle-housing-patterned	feature.pad	predicted (8,12,6,6,1,0) solids 1
+spindle-housing-patterned	feature.row	predicted (14,21,9,15,1,3) solids 1
+spindle-housing-patterned	status	built

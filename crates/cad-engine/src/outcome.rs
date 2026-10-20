@@ -42,6 +42,25 @@ pub struct KernelFacts {
     /// Bounding box lengths in x, y, z, in mm.
     pub bbox: [f64; 3],
     pub version: Option<String>,
+    /// The substrate the run stood on, the build report's header: `None` from
+    /// a kernel that does not say (a stand-in).
+    pub substrate: Option<SubstrateFacts>,
+}
+
+/// The substrate a run stood on (V&S "Substrate change detection", the
+/// runtime schema level): the FreeCAD version and revision, the OCCT it was
+/// built with, the hash of its schema for the lowering's types, the pinned
+/// schema it was compared with, and any drift a run was let go on with
+/// (the conformance runner's; a build refuses on drift).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SubstrateFacts {
+    /// The kernel's version (`1.1.4`).
+    pub kernel: String,
+    pub revision: String,
+    pub occt: String,
+    pub schema: String,
+    pub pinned: String,
+    pub drift: Vec<String>,
 }
 
 /// A word legal at the end of the history, and the nodes its legality rests on.
@@ -62,6 +81,9 @@ pub enum Failure {
     Lower(LowerError),
     /// The kernel did not run to the end.
     Kernel(String),
+    /// The installed FreeCAD is not the pinned substrate for a type the
+    /// design touches, or its version has none pinned: each difference.
+    SubstrateDrift(Vec<String>),
     /// A sketch did not solve, or is not fully constrained.
     Sketch {
         label: String,

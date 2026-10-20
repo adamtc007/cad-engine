@@ -57,6 +57,7 @@ dependencies = [
  "cad-engine",
  "cad-lower",
  "cad-vocab",
+ "serde_json",
 ]
 
 [[package]]

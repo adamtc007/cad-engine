@@ -47,6 +47,9 @@ pub enum RunError {
     /// The GUI wrote a page before it had drawn all of it, twice: each view
     /// with no geometry and each dimension with no value, named.
     Unsettled(Vec<String>),
+    /// The installed FreeCAD's schema is not the pinned one for a type the
+    /// document touches (or the version has none pinned): each difference.
+    SubstrateDrift(Vec<String>),
 }
 
 impl std::fmt::Display for RunError {
@@ -55,6 +58,11 @@ impl std::fmt::Display for RunError {
             RunError::Io(e) => write!(f, "io: {e}"),
             RunError::Launch(e) => write!(f, "launch freecadcmd: {e}"),
             RunError::Incomplete(out) => write!(f, "FreeCAD run did not complete:\n{out}"),
+            RunError::SubstrateDrift(drift) => write!(
+                f,
+                "the installed FreeCAD is not the pinned substrate: {}",
+                drift.join("; ")
+            ),
             RunError::Unsettled(missing) => write!(
                 f,
                 "the GUI wrote the page before it was drawn, after a longer settle too: {}",
@@ -97,9 +105,34 @@ pub fn run(body: &Body, out_dir: &Path) -> Result<Report, RunError> {
         let _ = std::fs::remove_file(abs.join(&e.path));
     }
     let py = body_to_python(body, &fcstd.to_string_lossy(), &step.to_string_lossy());
+    // the substrate it stands on: refused where it is not the pinned one for a
+    // type the document touches; `CAD_SUBSTRATE_DRIFT=report` (the conformance
+    // runner's) runs on and reports the drift instead
+    let (substrate, drift) = crate::substrate::check(&crate::substrate::touched(&py))?;
+    let report_only = std::env::var("CAD_SUBSTRATE_DRIFT").is_ok_and(|v| v == "report");
+    if !drift.is_empty() && !report_only {
+        return Err(RunError::SubstrateDrift(drift));
+    }
     std::fs::write(&script, py).map_err(RunError::Io)?;
-
-    run_headless(&script)
+    let mut report = run_headless(&script)?;
+    let header = [
+        ("substrate.kernel", substrate.freecad),
+        ("substrate.revision", substrate.revision),
+        ("substrate.occt", substrate.occt),
+        ("substrate.schema", substrate.schema),
+        (
+            "substrate.pinned",
+            substrate
+                .pinned
+                .map(|p| p.display().to_string())
+                .unwrap_or_default(),
+        ),
+        ("substrate.drift", drift.join("; ")),
+    ];
+    for (k, v) in header {
+        report.insert(k.to_owned(), v);
+    }
+    Ok(report)
 }
 
 /// Run a script in headless FreeCAD and read back the facts it printed.

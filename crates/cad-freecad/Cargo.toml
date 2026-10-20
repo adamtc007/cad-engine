@@ -10,6 +10,8 @@ publish.workspace = true
 [dependencies]
 cad-lower = { workspace = true }
 cad-board = { workspace = true }
+# the schema probe's cache and the pinned schemas are JSON (substrate.rs)
+serde_json = { workspace = true }
 
 [dev-dependencies]
 cad-vocab = { workspace = true }

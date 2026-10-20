@@ -19,6 +19,7 @@ pub mod api {
     pub use crate::kernel::{Headless, Kernel};
     pub use crate::outcome::{
         DimensionFacts, Executor, ExportFacts, Failure, FeatureFacts, InterfaceFacts, KernelFacts,
-        Move, Outcome, RenderFacts, SketchDof, Source, Status, dimensions, interfaces, word_name,
+        Move, Outcome, RenderFacts, SketchDof, Source, Status, SubstrateFacts, dimensions,
+        interfaces, word_name,
     };
 }

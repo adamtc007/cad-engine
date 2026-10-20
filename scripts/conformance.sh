@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# The conformance runner (V&S "Substrate change detection", behaviour level;
+# Law 13): build every examples/*.cad and compare each one's facts and
+# normalised outputs with the recorded baseline, conformance/<version>.facts.
+#
+#   scripts/conformance.sh --record      record the installed FreeCAD's facts
+#   scripts/conformance.sh               compare the installed FreeCAD with 1.1.4
+#   scripts/conformance.sh --repeat 5    build each example 5 times: byte-stable?
+#
+# With FREECAD_NEXT naming another FreeCAD (its freecadcmd, or the .app), the
+# comparison is run on it too: the schema drift is reported, not refused
+# (CAD_SUBSTRATE_DRIFT=report), and nothing is fixed. Reports go to
+# target/conformance/<version>-vs-1.1.4.md. Tranche exit only, never inline.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+run() { cargo run -q --release -p cad-engine --example conformance -- "$@"; }
+run "$@"
+status=$?
+if [[ -n "${FREECAD_NEXT:-}" && " $* " != *" --record "* && " $* " != *" --repeat "* ]]; then
+  next="$FREECAD_NEXT"
+  [[ -d "$next" ]] && next="$next/Contents/Resources/bin/freecadcmd"
+  if [[ -x "$next" ]]; then
+    echo "conformance: FREECAD_NEXT=$next"
+    FREECADCMD="$next" CAD_SUBSTRATE_DRIFT=report run "$@" || status=1
+  else
+    echo "conformance: FREECAD_NEXT=$FREECAD_NEXT is not an executable FreeCAD" >&2
+    status=1
+  fi
+elif [[ -z "${FREECAD_NEXT:-}" ]]; then
+  echo "conformance: FREECAD_NEXT is not set: no second FreeCAD to compare"
+fi
+exit $status

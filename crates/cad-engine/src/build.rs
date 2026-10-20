@@ -6,7 +6,7 @@ use cad_board::api::{
     Board, BoardError, Euler, Exported, Facts, FeatureState, Resolution, Topology, Why,
 };
 use cad_freecad::api::{
-    Frame, Report as KernelReport, counts, datum_frame, dimension_value, frame, topology,
+    Frame, Report as KernelReport, RunError, counts, datum_frame, dimension_value, frame, topology,
     view_geometry,
 };
 use cad_lower::api::{Body, Feature, lower_prefix};
@@ -17,7 +17,7 @@ use cad_vocab::api::{
 use crate::kernel::{Headless, Kernel};
 use crate::outcome::{
     Executor, ExportFacts, Failure, FeatureFacts, KernelFacts, Move, Outcome, SketchDof, Source,
-    Status, dimensions, interfaces,
+    Status, SubstrateFacts, dimensions, interfaces,
 };
 
 /// Rounds of check, run and record before giving up on settling.
@@ -115,6 +115,18 @@ fn kernel_facts(r: &KernelReport) -> Option<KernelFacts> {
         volume: r.get("body.volume")?.parse().ok()?,
         bbox: [*bbox.first()?, *bbox.get(1)?, *bbox.get(2)?],
         version: r.get("kernel.version").cloned(),
+        substrate: r.get("substrate.kernel").map(|kernel| SubstrateFacts {
+            kernel: kernel.clone(),
+            revision: r.get("substrate.revision").cloned().unwrap_or_default(),
+            occt: r.get("substrate.occt").cloned().unwrap_or_default(),
+            schema: r.get("substrate.schema").cloned().unwrap_or_default(),
+            pinned: r.get("substrate.pinned").cloned().unwrap_or_default(),
+            drift: r
+                .get("substrate.drift")
+                .filter(|d| !d.is_empty())
+                .map(|d| d.split("; ").map(str::to_owned).collect())
+                .unwrap_or_default(),
+        }),
     })
 }
 
@@ -382,6 +394,9 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
         };
         let report = match kernel.run(&body, out_dir) {
             Ok(r) => r,
+            Err(RunError::SubstrateDrift(drift)) => {
+                return failed(rep, vec![Failure::SubstrateDrift(drift)], round);
+            }
             Err(e) => return failed(rep, vec![Failure::Kernel(e.to_string())], round),
         };
         let unhealthy = health(&body, &report);

@@ -47,6 +47,7 @@ pub cad_engine::api::Failure::Sketch
 pub cad_engine::api::Failure::Sketch::fully_constrained: alloc::string::String
 pub cad_engine::api::Failure::Sketch::label: alloc::string::String
 pub cad_engine::api::Failure::Sketch::solve: alloc::string::String
+pub cad_engine::api::Failure::SubstrateDrift(alloc::vec::Vec<alloc::string::String>)
 pub cad_engine::api::Failure::Unbalanced
 pub cad_engine::api::Failure::Unbalanced::counts: cad_freecad::counts::Counts
 pub cad_engine::api::Failure::Unbalanced::label: alloc::string::String
@@ -142,6 +143,7 @@ pub fn cad_engine::api::InterfaceFacts::fmt(&self, &mut core::fmt::Formatter<'_>
 pub struct cad_engine::api::KernelFacts
 pub cad_engine::api::KernelFacts::bbox: [f64; 3]
 pub cad_engine::api::KernelFacts::solids: u32
+pub cad_engine::api::KernelFacts::substrate: core::option::Option<cad_engine::api::SubstrateFacts>
 pub cad_engine::api::KernelFacts::valid: bool
 pub cad_engine::api::KernelFacts::version: core::option::Option<alloc::string::String>
 pub cad_engine::api::KernelFacts::volume: f64
@@ -208,6 +210,20 @@ impl core::cmp::PartialEq for cad_engine::api::SketchDof
 pub fn cad_engine::api::SketchDof::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::SketchDof
 pub fn cad_engine::api::SketchDof::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_engine::api::SubstrateFacts
+pub cad_engine::api::SubstrateFacts::drift: alloc::vec::Vec<alloc::string::String>
+pub cad_engine::api::SubstrateFacts::kernel: alloc::string::String
+pub cad_engine::api::SubstrateFacts::occt: alloc::string::String
+pub cad_engine::api::SubstrateFacts::pinned: alloc::string::String
+pub cad_engine::api::SubstrateFacts::revision: alloc::string::String
+pub cad_engine::api::SubstrateFacts::schema: alloc::string::String
+impl core::clone::Clone for cad_engine::api::SubstrateFacts
+pub fn cad_engine::api::SubstrateFacts::clone(&self) -> Self
+impl core::cmp::Eq for cad_engine::api::SubstrateFacts
+impl core::cmp::PartialEq for cad_engine::api::SubstrateFacts
+pub fn cad_engine::api::SubstrateFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_engine::api::SubstrateFacts
+pub fn cad_engine::api::SubstrateFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub trait cad_engine::api::Kernel
 pub fn cad_engine::api::Kernel::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::Kernel::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
