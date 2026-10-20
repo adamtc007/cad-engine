@@ -150,7 +150,7 @@ mod tests {
         assert_eq!(words(&b, at(&b, "outline")), vec![Sketch, Pad]);
         assert_eq!(words(&b, at(&b, "pad")), vec![Sketch]);
         assert_eq!(words(&b, at(&b, "bore")), vec![Sketch, Pad, Pocket]);
-        assert_eq!(words(&b, at(&b, "hole")), vec![Sketch]);
+        assert_eq!(words(&b, at(&b, "hole")), vec![Sketch, Pattern]);
         Ok(())
     }
 
@@ -242,6 +242,7 @@ mod tests {
                 v @ (Verdict::Legal { .. }
                 | Verdict::Illegal(
                     Why::NoFreeProfile
+                    | Why::NothingToRepeat
                     | Why::Unpredicted(_)
                     | Why::ReferenceAmbiguous(_)
                     | Why::ReferenceLost(..),

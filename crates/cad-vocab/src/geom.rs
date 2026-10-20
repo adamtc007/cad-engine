@@ -141,6 +141,30 @@ impl Profile {
         }
     }
 
+    /// The profile moved by `dx`, `dy` in the sketch plane.
+    pub fn shifted(self, dx: f64, dy: f64) -> Profile {
+        Profile {
+            at: (self.at.0 + dx, self.at.1 + dy),
+            ..self
+        }
+    }
+
+    /// A circle turned `degrees` about the origin of the sketch; a rectangle
+    /// would no longer lie along the axes, so it has no such profile.
+    pub fn turned(self, degrees: f64) -> Option<Profile> {
+        match self.kind {
+            ProfileKind::Circle { .. } => {
+                let (s, c) = degrees.to_radians().sin_cos();
+                let (x, y) = self.at;
+                Some(Profile {
+                    at: (x * c - y * s, x * s + y * c),
+                    ..self
+                })
+            }
+            ProfileKind::Rect { .. } => None,
+        }
+    }
+
     /// Whether `self` and `other` are strictly apart.
     pub fn apart(self, other: Profile) -> bool {
         let (x, y) = self.at;

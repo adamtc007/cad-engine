@@ -28,7 +28,9 @@ fn feature_name(f: &Feature) -> &str {
         | Feature::PocketUpTo { name, .. }
         | Feature::Fillet { name, .. }
         | Feature::Chamfer { name, .. }
-        | Feature::LinearPattern { name, .. } => name,
+        | Feature::LinearPattern { name, .. }
+        | Feature::PolarPattern { name, .. }
+        | Feature::GridPattern { name, .. } => name,
     }
 }
 

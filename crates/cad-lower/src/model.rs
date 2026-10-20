@@ -102,16 +102,47 @@ pub enum Feature {
         edges: Vec<String>,
         size: Mm,
     },
-    /// Rehearsal only, not lowered from the board: repeat the named feature
-    /// `occurrences` times along the horizontal axis of sketch `direction`,
-    /// first to last `length` apart.
+    /// Repeat the named feature `occurrences` times in all, `spacing` apart,
+    /// along the horizontal or vertical axis of sketch `direction`.
     LinearPattern {
         name: String,
         original: String,
         direction: usize,
-        length: Mm,
+        along: Along,
+        spacing: Mm,
         occurrences: u32,
     },
+    /// Repeat the named feature `occurrences` times in all, equally spaced
+    /// over `angle` degrees about the normal of sketch `direction` through its origin.
+    PolarPattern {
+        name: String,
+        original: String,
+        direction: usize,
+        angle: f64,
+        occurrences: u32,
+    },
+    /// Repeat the named feature by each row in turn: a grid when there are two.
+    GridPattern {
+        name: String,
+        original: String,
+        direction: usize,
+        rows: Vec<Row>,
+    },
+}
+
+/// Which way a row of copies runs in the plane of a sketch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Along {
+    X,
+    Y,
+}
+
+/// A row of copies: `occurrences` in all, `spacing` apart, `along` the sketch's axis.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Row {
+    pub along: Along,
+    pub spacing: Mm,
+    pub occurrences: u32,
 }
 
 #[derive(Clone, Debug, PartialEq)]

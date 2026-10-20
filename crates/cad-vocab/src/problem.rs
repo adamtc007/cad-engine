@@ -31,6 +31,8 @@ pub enum NamedWhy {
         expected: Ty,
         found: Ty,
     },
+    /// An axis was asked for and the word given is not one the word takes.
+    NotAnAxis(String),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -142,6 +144,10 @@ pub enum ProblemKind {
     /// and holes strictly inside an outline and apart from its other holes.
     ProfilesOverlap,
     EmptySketch(String),
+    /// A count of copies must be a whole number, at least one.
+    NotACount {
+        word: String,
+    },
     NonPositive {
         word: String,
     },
@@ -195,6 +201,7 @@ impl ProblemKind {
             ProblemKind::SketchClosed => "C0027",
             ProblemKind::ProfilesOverlap => "C0038",
             ProblemKind::EmptySketch(_) => "C0029",
+            ProblemKind::NotACount { .. } => "C0044",
             ProblemKind::NonPositive { .. } => "C0030",
             ProblemKind::SketchStillOpen => "C0031",
             ProblemKind::SketchNotFree { .. } => "C0032",
@@ -247,6 +254,7 @@ impl ProblemKind {
             | ProblemKind::SketchClosed
             | ProblemKind::ProfilesOverlap
             | ProblemKind::EmptySketch(_)
+            | ProblemKind::NotACount { .. }
             | ProblemKind::NonPositive { .. }
             | ProblemKind::SketchStillOpen
             | ProblemKind::SketchNotFree { .. }
@@ -295,6 +303,9 @@ impl ProblemKind {
                 NamedWhy::Duplicate => format!("`:{key}` is given twice to `{word}`"),
                 NamedWhy::NoValue => format!("`:{key}` has no value after it"),
                 NamedWhy::NoWord => format!("`:{key}` has no word before it"),
+                NamedWhy::NotAnAxis(given) => {
+                    format!("`:{key}` of `{word}` takes `x`, `y` or `z`, found `{given}`")
+                }
                 NamedWhy::Wrong { expected, found } => format!(
                     "`:{key}` of `{word}` takes a {}, found a {}",
                     expected.name(),
@@ -364,6 +375,9 @@ impl ProblemKind {
             ProblemKind::ProfilesOverlap => {
                 "this profile touches or overlaps another; outlines must lie apart, and a hole must lie strictly inside its outline (drawn first) and apart from its other holes".to_owned()
             }
+            ProblemKind::NotACount { word } => {
+                format!("`{word}` needs a whole number of copies, one or more, written `3 off`")
+            }
             ProblemKind::EmptySketch(n) => format!("sketch `{n}` has no profile"),
             ProblemKind::NonPositive { word } => {
                 format!("`{word}` needs a dimension greater than zero")
@@ -392,6 +406,7 @@ fn why_text(why: Why) -> &'static str {
             "the base feature's result cannot be predicted, so there is no solid until the kernel is asked"
         }
         Why::NoEdgeReference => "no edge reference resolves",
+        Why::NothingToRepeat => "the last feature cannot be repeated",
         Why::ReferenceAmbiguous(_) => "the reference it consumes names several candidates",
         Why::ReferenceLost(..) => "the reference it consumes no longer resolves",
     }

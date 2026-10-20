@@ -9,7 +9,7 @@
 
 use cad_board::api::{Euler, Facts, Operation, ProfileShape, Step, postcondition};
 use cad_freecad::api::{Report, counts, run};
-use cad_lower::api::{Body, Feature, Mm, lower};
+use cad_lower::api::{Along, Body, Feature, Mm, lower};
 use cad_vocab::api::{Lexicon, check};
 use std::path::Path;
 
@@ -83,7 +83,8 @@ fn a_two_fold_linear_pattern_of_the_hole_matches_the_transform_delta() {
             name: "Holes".into(),
             original: "hole".into(),
             direction: 1,
-            length: Mm(16.0),
+            along: Along::X,
+            spacing: Mm(16.0),
             occurrences: 2,
         }],
         "PatternRehearsal",

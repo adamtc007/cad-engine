@@ -51,10 +51,14 @@ pub enum Ty {
     Faces,
     /// A set of edges, likewise.
     Edges,
+    /// A whole number of copies, written `2 off`.
+    Count,
+    /// A direction or an axis, written as the word `x`, `y` or `z`: only as a named value.
+    Axis,
 }
 
 impl Ty {
-    pub const ALL: [Ty; 10] = [
+    pub const ALL: [Ty; 12] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -65,6 +69,8 @@ impl Ty {
         Ty::Solid,
         Ty::Faces,
         Ty::Edges,
+        Ty::Count,
+        Ty::Axis,
     ];
 
     pub fn name(self) -> &'static str {
@@ -79,6 +85,8 @@ impl Ty {
             Ty::Solid => "solid",
             Ty::Faces => "faces",
             Ty::Edges => "edges",
+            Ty::Count => "count",
+            Ty::Axis => "axis",
         }
     }
 
@@ -168,6 +176,8 @@ pub(crate) fn render_effect<'a>(
 pub enum Unit {
     Mm,
     Deg,
+    /// A count of copies, in the drawing office's "2 off".
+    Off,
 }
 
 impl Unit {
@@ -175,6 +185,7 @@ impl Unit {
         match word {
             "mm" => Some(Unit::Mm),
             "deg" => Some(Unit::Deg),
+            "off" => Some(Unit::Off),
             _ => None,
         }
     }
@@ -194,6 +205,7 @@ impl Literal {
             (Unit::Mm, false) => Ty::Length,
             (Unit::Mm, true) => Ty::Diameter,
             (Unit::Deg, true | false) => Ty::Angle,
+            (Unit::Off, true | false) => Ty::Count,
         }
     }
 }

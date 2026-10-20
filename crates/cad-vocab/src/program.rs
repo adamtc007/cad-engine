@@ -39,6 +39,34 @@ pub struct FeatureItem {
     pub edges: Option<RefId>,
     /// The face a pocket cuts up to, if it is not through or to a depth.
     pub up_to: Option<RefId>,
+    /// What a pattern repeats.
+    pub pattern: Option<PatternItem>,
+}
+
+/// A direction or an axis.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Axis {
+    X,
+    Y,
+    Z,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum PatternKind {
+    /// Copies in a row along `along`, `spacing` mm apart.
+    Linear { along: Axis, spacing: f64 },
+    /// Copies equally spaced in a full turn about the vertical axis through the origin.
+    Polar,
+}
+
+/// A pattern: the feature it repeats, and how often.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PatternItem {
+    /// The board label of the feature repeated (a pattern, for a pattern of a pattern).
+    pub source: String,
+    /// Copies in all, the original included.
+    pub count: u32,
+    pub kind: PatternKind,
 }
 
 #[derive(Clone, Debug, PartialEq)]

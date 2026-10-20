@@ -9,9 +9,11 @@ use std::collections::HashSet;
 use cad_board::api::{
     Board, FaceInfo, FeatureKind, FeatureState, RefId, Resolution, SketchState, Surface,
 };
-use cad_vocab::api::{FeatureItem, Item, Profile, ProfileKind, Program, SketchItem};
+use cad_vocab::api::{
+    Axis, FeatureItem, Item, PatternItem, PatternKind, Profile, ProfileKind, Program, SketchItem,
+};
 
-use crate::model::{Body, Cons, Feature, Geom, Mm, Pos, Sketch, Support};
+use crate::model::{Along, Body, Cons, Feature, Geom, Mm, Pos, Row, Sketch, Support};
 
 /// Why a checked program was not lowered.
 #[derive(Clone, Debug, PartialEq)]
@@ -272,6 +274,98 @@ fn lower_feature(
     }
 }
 
+/// A pattern: one row or one turn of copies of a pocket, or several rows of
+/// them (a pattern of a pattern is one grid in the kernel, since the kernel
+/// patterns only what a feature added). The numbers are the tokens: how many,
+/// how far apart; a full turn is what `polar` means.
+fn lower_pattern(
+    program: &Program,
+    item: &FeatureItem,
+    name: String,
+    index: &[(String, usize)],
+) -> Result<Feature, LowerError> {
+    let unsupported = || LowerError::Unsupported {
+        label: item.label.clone(),
+        kind: item.kind,
+    };
+    let find = |label: &str| {
+        program.items.iter().find_map(|i| match i {
+            Item::Feature(f) if f.label == label => Some(f),
+            Item::Feature(_) | Item::Sketch(_) => None,
+        })
+    };
+    // the patterns from the outermost in, down to the feature they repeat
+    let mut steps = Vec::new();
+    let mut root = item;
+    while let Some(p) = &root.pattern {
+        steps.push(p);
+        root = find(&p.source).ok_or_else(unsupported)?;
+    }
+    steps.reverse();
+    if root.kind != FeatureKind::Pocket {
+        return Err(unsupported());
+    }
+    let direction = index
+        .iter()
+        .find(|(l, _)| *l == root.profile)
+        .map(|(_, i)| *i)
+        .ok_or_else(unsupported)?;
+    let original = object_name(&root.label);
+    let row = |p: &&PatternItem| match p.kind {
+        PatternKind::Linear { along, spacing } => match along {
+            Axis::X => Some(Row {
+                along: Along::X,
+                spacing: Mm(spacing),
+                occurrences: p.count,
+            }),
+            Axis::Y => Some(Row {
+                along: Along::Y,
+                spacing: Mm(spacing),
+                occurrences: p.count,
+            }),
+            Axis::Z => None,
+        },
+        PatternKind::Polar => None,
+    };
+    match steps.as_slice() {
+        [only] => match only.kind {
+            PatternKind::Polar => Ok(Feature::PolarPattern {
+                name,
+                original,
+                direction,
+                angle: FULL_TURN,
+                occurrences: only.count,
+            }),
+            PatternKind::Linear { .. } => {
+                let Some(r) = row(only) else {
+                    return Err(unsupported());
+                };
+                Ok(Feature::LinearPattern {
+                    name,
+                    original,
+                    direction,
+                    along: r.along,
+                    spacing: r.spacing,
+                    occurrences: r.occurrences,
+                })
+            }
+        },
+        [] => Err(unsupported()),
+        many => {
+            let rows: Option<Vec<Row>> = many.iter().map(row).collect();
+            Ok(Feature::GridPattern {
+                name,
+                original,
+                direction,
+                rows: rows.ok_or_else(unsupported)?,
+            })
+        }
+    }
+}
+
+/// What `polar` means by "in a circle", in degrees.
+const FULL_TURN: f64 = 360.0;
+
 /// A fillet or chamfer: the edges are the names of a Resolved set, on the
 /// shape of the feature the set belongs to; the size is the number written.
 fn lower_local(board: &Board, item: &FeatureItem, name: String) -> Result<Feature, LowerError> {
@@ -401,6 +495,10 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
                 }
                 if matches!(f.kind, FeatureKind::Fillet | FeatureKind::Chamfer) {
                     features.push(lower_local(board, f, name)?);
+                    continue;
+                }
+                if f.kind == FeatureKind::Pattern {
+                    features.push(lower_pattern(program, f, name, &index)?);
                     continue;
                 }
                 let sketch = index

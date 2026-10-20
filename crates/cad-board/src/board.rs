@@ -7,7 +7,7 @@
 //! cursor takes it as a profile. Realised facts are recorded from the oracle
 //! and checked against the ledgers before the board accepts them (Law 9).
 
-use crate::delta::{Gap, Operation, ProfileShape, Step, postcondition};
+use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
 use crate::kinds::{EdgeKind, FeatureKind, Reaction, SketchGeometryKind, TopologyKind};
 use crate::ledger::{Euler, Ledger, SketchDof, Unsupported};
 use crate::reference::{LostReason, Resolution};
@@ -179,15 +179,17 @@ pub enum Word {
     Pocket,
     Fillet,
     Chamfer,
+    Pattern,
 }
 
 impl Word {
-    pub const ALL: [Word; 5] = [
+    pub const ALL: [Word; 6] = [
         Word::Sketch,
         Word::Pad,
         Word::Pocket,
         Word::Fillet,
         Word::Chamfer,
+        Word::Pattern,
     ];
 
     pub fn gloss(self) -> &'static str {
@@ -197,6 +199,7 @@ impl Word {
             Word::Pocket => "cut a profile into the solid",
             Word::Fillet => "round the referenced edges of the solid",
             Word::Chamfer => "bevel the referenced edges of the solid",
+            Word::Pattern => "repeat a feature of the solid",
         }
     }
 }
@@ -213,6 +216,9 @@ pub enum Why {
     Unpredicted(Gap),
     /// No edge reference resolves at the cursor.
     NoEdgeReference,
+    /// The last feature is not one that can be repeated (a pocket, or a
+    /// pattern of one).
+    NothingToRepeat,
     /// A reference this word consumes resolved to several candidates.
     ReferenceAmbiguous(RefId),
     /// A reference this word consumes no longer resolves.
@@ -246,6 +252,21 @@ pub struct Board {
     feature_edges: Vec<(NodeId, RefId)>,
     /// How far each pocket goes, where it is not through the solid.
     cuts: Vec<(NodeId, Cut)>,
+    /// What each pattern repeats.
+    patterns: Vec<(NodeId, Pattern)>,
+}
+
+/// What a pattern feature repeats: a feature, a number of times in all.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Pattern {
+    /// The feature repeated (or the pattern, for a pattern of a pattern).
+    pub source: NodeId,
+    /// Copies in all, the original included.
+    pub instances: u32,
+    /// Whether the copies lie apart from each other and from every other feature
+    /// and inside the faces they enter. The caller, which holds the numbers,
+    /// says; where it cannot, the pattern is a gap.
+    pub disjoint: bool,
 }
 
 /// How far a pocket goes. A pocket not listed on the board goes through.
@@ -408,6 +429,22 @@ impl Board {
             .iter()
             .find(|(f, _)| *f == feature)
             .map_or(Cut::Through, |(_, c)| *c)
+    }
+
+    /// Say what a pattern repeats.
+    pub fn set_pattern(&mut self, feature: NodeId, pattern: Pattern) -> Result<(), BoardError> {
+        self.feature_kind(feature)?;
+        self.feature_kind(pattern.source)?;
+        self.patterns.retain(|(f, _)| *f != feature);
+        self.patterns.push((feature, pattern));
+        Ok(())
+    }
+
+    pub fn pattern(&self, feature: NodeId) -> Option<Pattern> {
+        self.patterns
+            .iter()
+            .find(|(f, _)| *f == feature)
+            .map(|(_, p)| *p)
     }
 
     pub fn feature_edges(&self, feature: NodeId) -> Option<RefId> {
@@ -625,11 +662,10 @@ impl Board {
                 Cut::Blind => Operation::SubtractiveBlind,
                 Cut::Unknown => return Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase)),
             },
-            FeatureKind::Revolve
-            | FeatureKind::Loft
-            | FeatureKind::Sweep
-            | FeatureKind::Pattern
-            | FeatureKind::Mirror => return Err(Gap::NotModelled),
+            FeatureKind::Pattern => return self.pattern_op(id),
+            FeatureKind::Revolve | FeatureKind::Loft | FeatureKind::Sweep | FeatureKind::Mirror => {
+                return Err(Gap::NotModelled);
+            }
             FeatureKind::Fillet | FeatureKind::Chamfer => return self.local_op(id),
         };
         let profiles = self.profiles(id);
@@ -667,6 +703,56 @@ impl Board {
             return Err(Gap::ManyProfiles);
         }
         postcondition(self.facts_before(id)?, &steps)
+    }
+
+    /// A pattern: `instances − 1` more copies of what its source added, each
+    /// the source's delta (Transform; verified against the kernel,
+    /// `cad-freecad/tests/rehearsal.rs`). The copies must be disjoint, and the
+    /// source must be the tip, or the copies may meet other features: then the
+    /// kernel is asked.
+    fn pattern_op(&self, id: NodeId) -> Result<Facts, Gap> {
+        let p = self.pattern(id).ok_or(Gap::NotModelled)?;
+        if !p.disjoint || self.tip(Cursor(id.0)) != Some(p.source) {
+            return Err(Gap::NeedsRehearsal(Reaction::Transform));
+        }
+        let source = self.added_by(p.source, Cursor(id.0))?;
+        postcondition(
+            self.facts_before(id)?,
+            &[Step::Transform {
+                source,
+                instances: p.instances,
+            }],
+        )
+    }
+
+    /// Everything a feature added to the facts, as one delta: from the facts
+    /// before the feature it repeats (through any patterns of patterns) to its own.
+    fn added_by(&self, feature: NodeId, at: Cursor) -> Result<Delta, Gap> {
+        let mut root = feature;
+        while let Some(p) = self.pattern(root) {
+            root = p.source;
+        }
+        let built = |id: NodeId| match self.feature_state(id, at) {
+            Some(FeatureState::Built(f)) => Ok(*f),
+            Some(FeatureState::Unpredicted(gap)) => Err(*gap),
+            Some(FeatureState::Declared | FeatureState::Failed(_) | FeatureState::Suppressed)
+            | None => Err(Gap::BaseNotBuilt),
+        };
+        let before = match self.tip(Cursor(root.0)) {
+            None => Facts {
+                solids: 0,
+                euler: Euler {
+                    vertices: 0,
+                    edges: 0,
+                    faces: 0,
+                    loops: 0,
+                    shells: 0,
+                    genus: 0,
+                },
+            },
+            Some(base) => built(base)?,
+        };
+        Ok(Delta::between(before, built(feature)?))
     }
 
     /// A fillet or chamfer: `n` isolated line edges change the counts by `n`
@@ -933,6 +1019,15 @@ impl Board {
                 (None, _) => Verdict::Illegal(self.no_solid(at)),
                 (Some(_), None) => Verdict::Illegal(Why::NoFreeProfile),
                 (Some((tip, _)), Some(p)) => legal(vec![tip, p]),
+            },
+            Word::Pattern => match self.solid(at) {
+                Some((tip, _)) => match self.feature_kind(tip) {
+                    Ok(FeatureKind::Pocket | FeatureKind::Hole | FeatureKind::Pattern) => {
+                        legal(vec![tip])
+                    }
+                    Ok(_) | Err(_) => Verdict::Illegal(Why::NothingToRepeat),
+                },
+                None => Verdict::Illegal(self.no_solid(at)),
             },
             Word::Fillet | Word::Chamfer => match (self.solid(at), self.edge_reference(at)) {
                 (None, _) => Verdict::Illegal(self.no_solid(at)),

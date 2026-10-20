@@ -39,6 +39,9 @@ pub enum Op {
     PushOrigin,
     /// `at`: two lengths make a point.
     MakePoint,
+    /// Repeat a feature in a row or in a circle.
+    Linear,
+    Polar,
     /// `through`: cut all the way through.
     Through,
     /// `to-depth`: a length makes a terminator.
@@ -75,6 +78,8 @@ impl Op {
             "chamfer" => Some(Op::Chamfer),
             "point-origin" => Some(Op::PushOrigin),
             "point-at" => Some(Op::MakePoint),
+            "pattern-linear" => Some(Op::Linear),
+            "pattern-polar" => Some(Op::Polar),
             "terminator-depth" => Some(Op::ToDepth),
             "terminator-up-to" => Some(Op::UpTo),
             "terminator-through" => Some(Op::Through),
@@ -97,6 +102,7 @@ fn binding(name: &str) -> Option<Word> {
         "pocket" => Some(Word::Pocket),
         "fillet" => Some(Word::Fillet),
         "chamfer" => Some(Word::Chamfer),
+        "pattern" => Some(Word::Pattern),
         _ => None,
     }
 }
@@ -385,7 +391,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 22] = [
+    const BASE: [&str; 24] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -395,6 +401,8 @@ mod tests {
         "through",
         "to-depth",
         "up-to",
+        "linear",
+        "polar",
         "origin",
         "at",
         "xy",
@@ -493,7 +501,10 @@ mod tests {
             .map(|e| e.name.as_str())
             .collect();
         labelled.sort_unstable();
-        assert_eq!(labelled, vec!["chamfer", "fillet", "pad", "pocket"]);
+        assert_eq!(
+            labelled,
+            vec!["chamfer", "fillet", "linear", "pad", "pocket", "polar"]
+        );
     }
 
     #[test]

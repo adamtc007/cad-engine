@@ -62,7 +62,7 @@ fn the_plate_builds_with_nothing_unpredicted() {
 #[test]
 fn legal_moves_at_the_end_follow_the_board() {
     let o = build(PLATE, &dir("plate-end"));
-    assert_eq!(moves(&o), vec!["sketch"]);
+    assert_eq!(moves(&o), vec!["sketch", "pattern"]);
 
     let spare =
         format!("{PLATE}xy sketch spare :at 10 mm\n  5 mm 5 mm at Ø2 mm circle\nend-sketch\n");
@@ -215,7 +215,7 @@ fn a_kernel_that_does_not_run_is_a_typed_failure() {
         [Failure::Kernel(m)] if m.contains("no kernel here")
     ));
     // the board is still the checker's, and still answers
-    assert_eq!(moves(&o), vec!["sketch"]);
+    assert_eq!(moves(&o), vec!["sketch", "pattern"]);
 }
 
 #[test]

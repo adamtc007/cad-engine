@@ -96,6 +96,31 @@
   :gloss "cut until the face named, and stop there"
   :example "bore block bottom-of up-to pocket")
 
+; Patterns repeat the feature they are given. More than two kinds of input
+; (rule 11), so the count, the spacing and the direction are named values.
+
+(word linear
+  :domain feature
+  :inputs [(feature solid)]
+  :outputs [(solid solid)]
+  :named [(count count) (spacing length) (along axis)]
+  :labels true
+  :binds pattern
+  :op pattern-linear
+  :gloss "repeat a feature in a row, count off at the spacing, along x or y"
+  :example "hole1 linear :count 2 off :spacing 80 mm :along x :as row")
+
+(word polar
+  :domain feature
+  :inputs [(feature solid)]
+  :outputs [(solid solid)]
+  :named [(count count) (about axis)]
+  :labels true
+  :binds pattern
+  :op pattern-polar
+  :gloss "repeat a feature in a circle, count off, about the vertical axis through the origin"
+  :example "hole1 polar :count 6 off :about z :as ring")
+
 (word origin
   :domain sketch
   :inputs []

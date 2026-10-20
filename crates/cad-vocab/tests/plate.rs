@@ -186,6 +186,7 @@ fn the_example_retains_its_numbers() {
                 length: Some(10.0),
                 edges: None,
                 up_to: None,
+                pattern: None,
             }),
             Item::Sketch(SketchItem {
                 label: "bore".into(),
@@ -201,6 +202,7 @@ fn the_example_retains_its_numbers() {
                 length: None,
                 edges: None,
                 up_to: None,
+                pattern: None,
             }),
         ]
     );

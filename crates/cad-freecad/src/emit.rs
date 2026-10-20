@@ -138,7 +138,8 @@ fn emit_feature(w: &mut String, f: &Feature) {
             name,
             original,
             direction,
-            length,
+            along,
+            spacing,
             occurrences,
         } => {
             writeln!(
@@ -147,10 +148,78 @@ fn emit_feature(w: &mut String, f: &Feature) {
             )
             .unwrap();
             writeln!(w, "f.Originals = [doc.getObject('{original}')]").unwrap();
-            writeln!(w, "f.Direction = (sk[{direction}], ['H_Axis'])").unwrap();
-            writeln!(w, "f.Length = {:?}", length.0).unwrap();
+            writeln!(
+                w,
+                "f.Direction = (sk[{direction}], ['{}'])",
+                axis_py(*along)
+            )
+            .unwrap();
+            writeln!(w, "f.Mode = 'Spacing'").unwrap();
+            writeln!(w, "f.Offset = {:?}", spacing.0).unwrap();
             writeln!(w, "f.Occurrences = {occurrences}").unwrap();
+            writeln!(w, "body.Tip = f").unwrap();
         }
+        Feature::PolarPattern {
+            name,
+            original,
+            direction,
+            angle,
+            occurrences,
+        } => {
+            writeln!(
+                w,
+                "f = body.newObject('PartDesign::PolarPattern', '{name}')"
+            )
+            .unwrap();
+            writeln!(w, "f.Originals = [doc.getObject('{original}')]").unwrap();
+            writeln!(w, "f.Axis = (sk[{direction}], ['N_Axis'])").unwrap();
+            writeln!(w, "f.Angle = {angle:?}").unwrap();
+            writeln!(w, "f.Occurrences = {occurrences}").unwrap();
+            writeln!(w, "body.Tip = f").unwrap();
+        }
+        Feature::GridPattern {
+            name,
+            original,
+            direction,
+            rows,
+        } => {
+            // the kernel gives a transform its support only once the feature before it is recomputed
+            writeln!(w, "doc.recompute()").unwrap();
+            writeln!(
+                w,
+                "f = body.newObject('PartDesign::MultiTransform', '{name}')"
+            )
+            .unwrap();
+            writeln!(w, "f.Originals = [doc.getObject('{original}')]").unwrap();
+            let mut made = Vec::new();
+            for (i, row) in rows.iter().enumerate() {
+                let t = format!("{name}_{i}");
+                writeln!(
+                    w,
+                    "t{i} = body.newObject('PartDesign::LinearPattern', '{t}')"
+                )
+                .unwrap();
+                writeln!(
+                    w,
+                    "t{i}.Direction = (sk[{direction}], ['{}'])",
+                    axis_py(row.along)
+                )
+                .unwrap();
+                writeln!(w, "t{i}.Mode = 'Spacing'").unwrap();
+                writeln!(w, "t{i}.Offset = {:?}", row.spacing.0).unwrap();
+                writeln!(w, "t{i}.Occurrences = {}", row.occurrences).unwrap();
+                made.push(format!("t{i}"));
+            }
+            writeln!(w, "f.Transformations = [{}]", made.join(", ")).unwrap();
+            writeln!(w, "body.Tip = f").unwrap();
+        }
+    }
+}
+
+fn axis_py(a: Along) -> &'static str {
+    match a {
+        Along::X => "H_Axis",
+        Along::Y => "V_Axis",
     }
 }
 

@@ -240,7 +240,7 @@ pub fn read(src: &str) -> Read {
 
 /// A literal whose unit was written against the number (`10mm`, `Ø20mm`).
 fn attached_literal(out: &mut Read, value: f64, unit: Unit, diameter: bool, loc: Loc) {
-    if diameter && unit == Unit::Deg {
+    if diameter && unit != Unit::Mm {
         out.problems.push(Problem::new(
             ProblemKind::BadUnit("a diameter `Ø` is a length in mm, not an angle".to_owned()),
             loc,
@@ -271,7 +271,7 @@ fn number(sc: &mut Scan, out: &mut Read, value: f64, diameter: bool, start: (u32
         Some(_) => Unit::parse(&sc.run()),
     };
     match unit {
-        Some(Unit::Deg) if diameter => {
+        Some(Unit::Deg | Unit::Off) if diameter => {
             out.problems.push(Problem::new(
                 ProblemKind::BadUnit("a diameter `Ø` is a length in mm, not an angle".to_owned()),
                 sc.loc_from(start),

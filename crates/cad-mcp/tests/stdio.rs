@@ -131,7 +131,7 @@ async fn vocabulary_serves_every_word_with_signature_gloss_and_example() {
     let mut c = Client::start().await;
     let all = c.call("vocabulary", json!({})).await;
     let words = all["words"].as_array().unwrap();
-    assert_eq!(words.len(), 22);
+    assert_eq!(words.len(), 24);
     for w in words {
         for key in ["word", "domain", "signature", "gloss", "example"] {
             assert!(w[key].as_str().is_some_and(|s| !s.is_empty()), "{w}");
@@ -197,7 +197,7 @@ async fn check_reports_line_and_column_of_an_error() {
 }
 
 #[tokio::test]
-async fn legal_moves_at_the_end_of_the_plate_is_a_new_sketch_only() {
+async fn legal_moves_at_the_end_of_the_plate_is_a_new_sketch_or_a_pattern() {
     let mut c = Client::start().await;
     let r = c.call("legal_moves", json!({ "path": plate() })).await;
     assert_eq!(r["cursor"], "end");
@@ -207,7 +207,7 @@ async fn legal_moves_at_the_end_of_the_plate_is_a_new_sketch_only() {
         .iter()
         .map(|m| m["word"].as_str().unwrap())
         .collect();
-    assert_eq!(words, ["sketch"], "{r}");
+    assert_eq!(words, ["sketch", "pattern"], "{r}");
 }
 
 #[tokio::test]

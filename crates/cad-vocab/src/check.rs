@@ -19,15 +19,15 @@ use std::rc::Rc;
 
 use cad_board::api::{
     Board, BoardError, ConstraintKind, Cursor, Cut, EdgeKind, Facts, FeatureKind, FeatureState,
-    NodeId, ProfileShape, RefExpr, RefId, Resolution, SketchDof, SketchGeometryKind, SketchState,
-    Surface, Topology, TopologyKind, Unsupported, Verdict, resolve,
+    NodeId, Pattern, ProfileShape, RefExpr, RefId, Resolution, SketchDof, SketchGeometryKind,
+    SketchState, Surface, Topology, TopologyKind, Unsupported, Verdict, resolve,
 };
 use dsl_diagnostics::{DiagnosticBag, DiagnosticSeverity};
 
 use crate::geom::{Misplaced, Profile};
 use crate::lexicon::{Entry, Lexicon, Op, Select};
 use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
-use crate::program::{FeatureItem, Item, Program, SketchItem};
+use crate::program::{Axis, FeatureItem, Item, PatternItem, PatternKind, Program, SketchItem};
 use crate::reader::{self, StackComment, Token, TokenKind};
 use crate::types::{Literal, Loc, Param, Plane, Signature, Terminator, Ty};
 
@@ -149,6 +149,36 @@ enum Mode {
     Check,
     /// Types only: the body of a definition, whose inputs are not yet known.
     Infer,
+}
+
+/// The one pad a history rests on: where it lies and its outlines.
+struct BasePad {
+    bottom: f64,
+    top: f64,
+    outlines: Vec<Profile>,
+}
+
+/// The copies of a set of profiles a pattern makes, the original first.
+fn copies(set: &[Profile], count: u32, kind: &PatternKind) -> Option<Vec<Vec<Profile>>> {
+    (0..count)
+        .map(|k| {
+            let k = f64::from(k);
+            match kind {
+                PatternKind::Linear { along, spacing } => {
+                    let (dx, dy) = match along {
+                        Axis::X => (k * spacing, 0.0),
+                        Axis::Y => (0.0, k * spacing),
+                        Axis::Z => return None,
+                    };
+                    Some(set.iter().map(|p| p.shifted(dx, dy)).collect())
+                }
+                PatternKind::Polar => set
+                    .iter()
+                    .map(|p| p.turned(360.0 * k / f64::from(count)))
+                    .collect(),
+            }
+        })
+        .collect()
 }
 
 /// How far a pad or pocket goes, as written.
@@ -297,6 +327,13 @@ struct Named {
 fn label_of(named: &[Named]) -> Option<String> {
     named.iter().find_map(|n| match &n.value {
         NamedValue::Name(s) if n.key == "as" => Some(s.clone()),
+        NamedValue::Name(_) | NamedValue::Lit(_) | NamedValue::Skip => None,
+    })
+}
+
+fn named_name<'a>(named: &'a [Named], key: &str) -> Option<&'a str> {
+    named.iter().find_map(|n| match &n.value {
+        NamedValue::Name(s) if n.key == key => Some(s.as_str()),
         NamedValue::Name(_) | NamedValue::Lit(_) | NamedValue::Skip => None,
     })
 }
@@ -621,7 +658,16 @@ impl<'a> Machine<'a> {
                 Some(Token {
                     kind: TokenKind::Word(n),
                     loc: l,
-                }) if key == "as" => Some((NamedValue::Name(n.clone()), *l)),
+                }) if key == "as"
+                    || entry.is_some_and(|e| {
+                        e.signature
+                            .named
+                            .iter()
+                            .any(|p| p.label == *key && p.ty == Ty::Axis)
+                    }) =>
+                {
+                    Some((NamedValue::Name(n.clone()), *l))
+                }
                 Some(Token {
                     kind: TokenKind::Literal(lit),
                     loc: l,
@@ -700,19 +746,28 @@ impl<'a> Machine<'a> {
             }
             match declared.iter().find(|p| p.label == g.key) {
                 None => self.problem(problem(NamedWhy::Unknown), g.loc),
-                Some(p) => {
-                    if let NamedValue::Lit(l) = g.value
-                        && l.ty() != p.ty
-                    {
-                        self.problem(
-                            problem(NamedWhy::Wrong {
-                                expected: p.ty,
-                                found: l.ty(),
-                            }),
-                            g.loc,
-                        );
+                Some(p) => match (&g.value, p.ty) {
+                    (NamedValue::Lit(l), ty) if l.ty() != ty => self.problem(
+                        problem(NamedWhy::Wrong {
+                            expected: ty,
+                            found: l.ty(),
+                        }),
+                        g.loc,
+                    ),
+                    (NamedValue::Name(n), Ty::Axis) => {
+                        if !matches!(n.as_str(), "x" | "y" | "z") {
+                            self.problem(problem(NamedWhy::NotAnAxis(n.clone())), g.loc);
+                        }
                     }
-                }
+                    (NamedValue::Name(_), ty) => self.problem(
+                        problem(NamedWhy::Wrong {
+                            expected: ty,
+                            found: Ty::Axis,
+                        }),
+                        g.loc,
+                    ),
+                    (NamedValue::Lit(_), _) | (NamedValue::Skip, _) => {}
+                },
             }
         }
         for p in declared {
@@ -809,6 +864,8 @@ impl<'a> Machine<'a> {
                 | Op::PushOrigin
                 | Op::MakePoint
                 | Op::Through
+                | Op::Linear
+                | Op::Polar
                 | Op::ToDepth
                 | Op::UpTo
                 | Op::Select(_)
@@ -1146,6 +1203,8 @@ impl<'a> Machine<'a> {
                     Reach::Pocket(args[1].value.terminator()),
                 )
             }
+            Op::Linear => self.pattern(e, false, label, args, named, loc),
+            Op::Polar => self.pattern(e, true, label, args, named, loc),
             Op::ToDepth => {
                 self.positive(&e.name, &args[0], loc);
                 Some(vec![match args[0].value.num() {
@@ -1289,6 +1348,7 @@ impl<'a> Machine<'a> {
             length: args[1].value.num(),
             edges: Some(reference),
             up_to: None,
+            pattern: None,
         }));
         if let Some(path) = bind {
             self.names.insert(
@@ -1593,6 +1653,252 @@ impl<'a> Machine<'a> {
         }
     }
 
+    /// The one pad the history rests on, and its outline: what a pocket or a
+    /// pattern is judged against. `None` where there is more than one pad, or
+    /// where a number is the kernel's (a face, the centre of a face).
+    fn base_pad(&self) -> Option<BasePad> {
+        let mut pads = self.program.items.iter().filter_map(|i| match i {
+            Item::Feature(f) if f.kind == FeatureKind::Pad => Some(f),
+            Item::Feature(_) | Item::Sketch(_) => None,
+        });
+        let (Some(pad), None) = (pads.next(), pads.next()) else {
+            return None;
+        };
+        let base = self.sketch_item(&pad.profile)?;
+        let length = pad.length?;
+        if base.support.is_some() || base.profiles.iter().any(|p| p.centre_of.is_some()) {
+            return None;
+        }
+        let outlines = base
+            .profiles
+            .iter()
+            .zip(&base.parents)
+            .filter_map(|(p, parent)| parent.is_none().then_some(*p))
+            .collect();
+        Some(BasePad {
+            bottom: base.offset,
+            top: base.offset + length,
+            outlines,
+        })
+    }
+
+    fn sketch_item(&self, label: &str) -> Option<&crate::program::SketchItem> {
+        self.program.items.iter().find_map(|i| match i {
+            Item::Sketch(s) if s.label == label => Some(s),
+            Item::Sketch(_) | Item::Feature(_) => None,
+        })
+    }
+
+    /// Where the profiles of a pocket, or of the copies a pattern makes of it, lie
+    /// in the sketch plane; `None` where a place is the kernel's.
+    fn placed(&self, label: &str) -> Option<Vec<Profile>> {
+        let item = self.program.items.iter().find_map(|i| match i {
+            Item::Feature(f) if f.label == label => Some(f),
+            Item::Feature(_) | Item::Sketch(_) => None,
+        })?;
+        match (&item.pattern, item.kind) {
+            (Some(p), FeatureKind::Pattern) => {
+                let source = self.placed(&p.source)?;
+                Some(
+                    copies(&source, p.count, &p.kind)?
+                        .into_iter()
+                        .flatten()
+                        .collect(),
+                )
+            }
+            (None, FeatureKind::Pocket) => {
+                let sketch = self.sketch_item(&item.profile)?;
+                let mut out = Vec::new();
+                for (p, parent) in sketch.profiles.iter().zip(&sketch.parents) {
+                    if p.centre_of.is_some() {
+                        return None;
+                    }
+                    if parent.is_none() {
+                        out.push(*p);
+                    }
+                }
+                Some(out)
+            }
+            _ => None,
+        }
+    }
+
+    /// Whether the copies of a pattern lie apart from each other and from what it
+    /// repeats, and inside the pad's outline: then each is the source's delta again.
+    fn copies_are_disjoint(&self, source: &str, count: u32, kind: &PatternKind) -> bool {
+        let (Some(pad), Some(set)) = (self.base_pad(), self.placed(source)) else {
+            return false;
+        };
+        let Some(copies) = copies(&set, count, kind) else {
+            return false;
+        };
+        let all: Vec<Profile> = copies.into_iter().flatten().collect();
+        let inside = all
+            .iter()
+            .all(|p| pad.outlines.iter().any(|o| p.inside(*o)));
+        let apart = all
+            .iter()
+            .enumerate()
+            .all(|(i, a)| all[i + 1..].iter().all(|b| a.apart(*b)));
+        inside && apart
+    }
+
+    /// `linear` and `polar`: repeat a feature. The count, the spacing and the
+    /// direction are named values; the feature is the solid it is given, and
+    /// it must be the tip, or the copies may meet what came after it.
+    fn pattern(
+        &mut self,
+        e: &Entry,
+        polar: bool,
+        label: Option<String>,
+        args: &[Slot],
+        named: &[Named],
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        self.labelled = true;
+        let bind = label.as_ref().map(|n| self.path(n));
+        if let Some(path) = &bind
+            && let Some(clash) = self.clash(path)
+        {
+            self.problem(clash, loc);
+            return None;
+        }
+        if self.mode == Mode::Infer {
+            if let Some(path) = bind {
+                self.names.insert(
+                    path,
+                    Slot {
+                        ty: Ty::Solid,
+                        value: Value::Unknown,
+                    },
+                );
+            }
+            return Some(vec![Value::Unknown]);
+        }
+        if args.iter().any(|a| a.value.is_poison()) {
+            return Some(vec![Value::Poison]);
+        }
+        let Some(source) = args[0].value.solid() else {
+            return Some(vec![Value::Unknown]);
+        };
+        // the numbers: how many, how far apart, along which axis
+        let count = named_num(named, "count");
+        if let Some(c) = count
+            && (c < 1.0 || c.fract() != 0.0)
+        {
+            self.problem(
+                ProblemKind::NotACount {
+                    word: e.name.clone(),
+                },
+                loc,
+            );
+            return None;
+        }
+        let spacing = named_num(named, "spacing");
+        if let Some(s) = spacing
+            && s <= 0.0
+        {
+            self.problem(
+                ProblemKind::NonPositive {
+                    word: e.name.clone(),
+                },
+                loc,
+            );
+            return None;
+        }
+        let along = match (
+            polar,
+            named_name(named, if polar { "about" } else { "along" }),
+        ) {
+            (false, Some("x")) => Some(Axis::X),
+            (false, Some("y")) => Some(Axis::Y),
+            (true, Some("z")) => Some(Axis::Z),
+            _ => None,
+        };
+        let (Some(count), Some(along)) = (count, along) else {
+            // a missing or wrong named value was reported with the word's named values,
+            // and `z` for a row or `x` for a turn is refused here
+            if count.is_some() && named_name(named, if polar { "about" } else { "along" }).is_some()
+            {
+                self.problem(
+                    ProblemKind::NamedValue {
+                        word: e.name.clone(),
+                        key: (if polar { "about" } else { "along" }).to_owned(),
+                        why: NamedWhy::NotAnAxis(
+                            named_name(named, if polar { "about" } else { "along" })
+                                .unwrap_or_default()
+                                .to_owned(),
+                        ),
+                    },
+                    loc,
+                );
+            }
+            return None;
+        };
+        let kind = match (polar, spacing) {
+            (false, Some(spacing)) => PatternKind::Linear { along, spacing },
+            (true, _) => PatternKind::Polar,
+            (false, None) => return None,
+        };
+        let name = self.path(label.as_deref().unwrap_or(&e.name));
+        if let Some(clash) = self.clash(&name) {
+            let problem = if label.is_none() {
+                ProblemKind::NameRequired {
+                    word: e.name.clone(),
+                }
+            } else {
+                clash
+            };
+            self.problem(problem, loc);
+            return None;
+        }
+        let count = count as u32;
+        let source_label = self.board.label(source)?.to_owned();
+        let disjoint = self.copies_are_disjoint(&source_label, count, &kind);
+        let tip = self.board.tip(end(&self.board));
+        let id = self.board.add_feature(name.clone(), FeatureKind::Pattern);
+        let done = tip
+            .map_or(Ok(()), |t| self.board.link(EdgeKind::BaseOf, t, id))
+            .and_then(|()| {
+                self.board.set_pattern(
+                    id,
+                    Pattern {
+                        source,
+                        instances: count,
+                        disjoint,
+                    },
+                )
+            });
+        if let Err(err) = done {
+            self.board_problem(err, loc);
+            return None;
+        }
+        self.settle(id, &name, e, loc)?;
+        self.program.items.push(Item::Feature(FeatureItem {
+            label: name,
+            kind: FeatureKind::Pattern,
+            profile: String::new(),
+            length: spacing,
+            edges: None,
+            up_to: None,
+            pattern: Some(PatternItem {
+                source: source_label,
+                count,
+                kind,
+            }),
+        }));
+        if let Some(path) = bind {
+            self.names.insert(
+                path,
+                Slot {
+                    ty: Ty::Solid,
+                    value: Value::Solid(id),
+                },
+            );
+        }
+        Some(vec![Value::Solid(id)])
+    }
+
     /// How far a pocket goes, as far as the numbers written say.
     ///
     /// Through is taken as it was written. To a depth, the solid below must be
@@ -1607,53 +1913,30 @@ impl<'a> Machine<'a> {
             Some(Terminator::UpTo(_)) => return Cut::Unknown,
             Some(Terminator::Depth(d)) => d,
         };
-        let sketch_item = |label: &str| {
-            self.program.items.iter().find_map(|i| match i {
-                Item::Sketch(s) if s.label == label => Some(s),
-                Item::Sketch(_) | Item::Feature(_) => None,
-            })
-        };
-        let mut pads = self.program.items.iter().filter_map(|i| match i {
-            Item::Feature(f) if f.kind == FeatureKind::Pad => Some(f),
-            Item::Feature(_) | Item::Sketch(_) => None,
-        });
-        let (Some(pad), None) = (pads.next(), pads.next()) else {
-            return Cut::Unknown;
-        };
-        let (Some(base), Some(cut)) = (
-            sketch_item(&pad.profile),
-            self.sketch_labels.get(&sketch).and_then(|l| sketch_item(l)),
+        let (Some(pad), Some(cut)) = (
+            self.base_pad(),
+            self.sketch_labels
+                .get(&sketch)
+                .and_then(|l| self.sketch_item(l)),
         ) else {
             return Cut::Unknown;
         };
-        let (Some(length), None, None) = (pad.length, base.support, cut.support) else {
-            return Cut::Unknown;
-        };
-        let placed =
-            |s: &crate::program::SketchItem| s.profiles.iter().all(|p| p.centre_of.is_none());
-        if !placed(base) || !placed(cut) {
+        if cut.support.is_some() || cut.profiles.iter().any(|p| p.centre_of.is_some()) {
             return Cut::Unknown;
         }
-        let top = base.offset + length;
-        if (cut.offset - top).abs() > 1e-7 {
+        if (cut.offset - pad.top).abs() > 1e-7 {
             return Cut::Unknown;
         }
-        let footprint: Vec<Profile> = base
-            .profiles
-            .iter()
-            .zip(&base.parents)
-            .filter_map(|(p, parent)| parent.is_none().then_some(*p))
-            .collect();
         let inside = cut
             .profiles
             .iter()
             .zip(&cut.parents)
             .filter(|(_, parent)| parent.is_none())
-            .all(|(p, _)| footprint.iter().any(|f| p.inside(*f)));
+            .all(|(p, _)| pad.outlines.iter().any(|f| p.inside(*f)));
         if !inside {
             return Cut::Unknown;
         }
-        if depth < length - 1e-7 {
+        if depth < pad.top - pad.bottom - 1e-7 {
             Cut::Blind
         } else {
             Cut::Through
@@ -1744,6 +2027,7 @@ impl<'a> Machine<'a> {
                     length,
                     edges: None,
                     up_to,
+                    pattern: None,
                 }));
             }
             _ => self.program.complete = false,
@@ -2797,6 +3081,91 @@ mod tests {
             "{:?}",
             kinds(&r)
         );
+    }
+
+    const BOLTED: &str = "xy sketch outline :at 0 mm origin 120 mm 80 mm rect end-sketch\noutline 60 mm pad\nxy sketch bolt :at 60 mm 20 mm 15 mm at Ø8 mm circle end-sketch\nbolt through pocket :as hole1\n";
+
+    /// One hole in a row of 3 off: two more through cuts, (2,3,1,3,0,1) each, on the pocket's facts.
+    #[test]
+    fn a_linear_pattern_adds_the_source_delta_for_each_copy() {
+        let r = run(&format!(
+            "{BOLTED}hole1 linear :count 3 off :spacing 30 mm :along x :as row\n"
+        ));
+        assert!(r.is_clean(), "{:?}", r.problems);
+        // the box and one hole (10,15,7,9,1,1); two more
+        assert_eq!(facts_of(&r, "row"), counts(14, 21, 9, 15, 1, 3));
+    }
+
+    /// A pattern of a pattern: the second repeats everything the first made.
+    #[test]
+    fn a_pattern_of_a_pattern_multiplies() {
+        let r = run(&format!(
+            "{BOLTED}hole1 linear :count 2 off :spacing 80 mm :along x :as row\nrow linear :count 2 off :spacing 50 mm :along y :as grid\n"
+        ));
+        assert!(r.is_clean(), "{:?}", r.problems);
+        assert_eq!(facts_of(&r, "grid"), counts(16, 24, 10, 18, 1, 4));
+    }
+
+    #[test]
+    fn a_pattern_needs_its_count_spacing_and_direction() {
+        let r = run(&format!("{BOLTED}hole1 linear :count 2 off :as row\n"));
+        let named = |key: &str| ProblemKind::NamedValue {
+            word: "linear".into(),
+            key: key.into(),
+            why: NamedWhy::Missing,
+        };
+        assert!(kinds(&r).contains(&named("spacing")), "{:?}", kinds(&r));
+        assert!(kinds(&r).contains(&named("along")), "{:?}", kinds(&r));
+    }
+
+    #[test]
+    fn a_count_is_a_whole_number_of_at_least_one() {
+        for count in ["0 off", "2.5 off"] {
+            let r = run(&format!(
+                "{BOLTED}hole1 linear :count {count} :spacing 30 mm :along x :as row\n"
+            ));
+            assert_eq!(
+                kinds(&r),
+                vec![ProblemKind::NotACount {
+                    word: "linear".into()
+                }],
+                "{count}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_direction_is_an_axis_the_word_takes() {
+        let r = run(&format!(
+            "{BOLTED}hole1 linear :count 2 off :spacing 30 mm :along up :as row\n"
+        ));
+        assert!(
+            kinds(&r).iter().any(|k| matches!(
+                k,
+                ProblemKind::NamedValue { why: NamedWhy::NotAnAxis(w), .. } if w == "up"
+            )),
+            "{:?}",
+            kinds(&r)
+        );
+        let z = run(&format!(
+            "{BOLTED}hole1 linear :count 2 off :spacing 30 mm :along z :as row\n"
+        ));
+        assert!(z.has_errors(), "a row does not run along z");
+    }
+
+    /// Copies that would leave the face they enter are not a count the board derives.
+    #[test]
+    fn copies_that_leave_the_face_are_a_gap() {
+        let r = run(&format!(
+            "{BOLTED}hole1 linear :count 3 off :spacing 60 mm :along x :as row\n"
+        ));
+        assert!(matches!(
+            kinds(&r).as_slice(),
+            [ProblemKind::Unpredicted {
+                gap: Gap::NeedsRehearsal(_),
+                ..
+            }]
+        ));
     }
 
     #[test]

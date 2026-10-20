@@ -20,7 +20,7 @@ mod topology;
 
 pub mod api {
     pub use crate::board::{
-        Board, BoardError, Checked, Cursor, Cut, ElementId, Facts, FeatureState, NodeId,
+        Board, BoardError, Checked, Cursor, Cut, ElementId, Facts, FeatureState, NodeId, Pattern,
         SketchState, Verdict, Why, Word,
     };
     pub use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};

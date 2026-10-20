@@ -220,3 +220,80 @@ fn a_blind_pocket_is_a_length_and_an_up_to_pocket_names_its_resolved_face() {
         "{py}"
     );
 }
+
+#[test]
+fn patterns_are_emitted_as_the_original_the_direction_and_the_numbers() {
+    use cad_lower::api::{Along, Body, Feature, Mm, Row, Sketch};
+    let b = Body {
+        name: "Part".into(),
+        sketches: vec![
+            Sketch::rectangle("outline", Mm(0.0), Mm(40.0), Mm(20.0)),
+            Sketch::circle("bolt", Mm(10.0), Mm(5.0), Mm(5.0), Mm(1.0)),
+        ],
+        features: vec![
+            Feature::Pad {
+                name: "block".into(),
+                sketch: 0,
+                length: Mm(10.0),
+            },
+            Feature::PocketThrough {
+                name: "hole1".into(),
+                sketch: 1,
+            },
+            Feature::LinearPattern {
+                name: "row".into(),
+                original: "hole1".into(),
+                direction: 1,
+                along: Along::Y,
+                spacing: Mm(7.0),
+                occurrences: 3,
+            },
+            Feature::PolarPattern {
+                name: "ring".into(),
+                original: "hole1".into(),
+                direction: 1,
+                angle: 360.0,
+                occurrences: 6,
+            },
+            Feature::GridPattern {
+                name: "grid".into(),
+                original: "hole1".into(),
+                direction: 1,
+                rows: vec![
+                    Row {
+                        along: Along::X,
+                        spacing: Mm(8.0),
+                        occurrences: 2,
+                    },
+                    Row {
+                        along: Along::Y,
+                        spacing: Mm(9.0),
+                        occurrences: 4,
+                    },
+                ],
+            },
+        ],
+    };
+    let py = cad_freecad::api::body_to_python(&b, "out/a.FCStd", "out/a.step");
+    for line in [
+        "f = body.newObject('PartDesign::LinearPattern', 'row')",
+        "f.Originals = [doc.getObject('hole1')]",
+        "f.Direction = (sk[1], ['V_Axis'])",
+        "f.Mode = 'Spacing'",
+        "f.Offset = 7.0",
+        "f.Occurrences = 3",
+        "f = body.newObject('PartDesign::PolarPattern', 'ring')",
+        "f.Axis = (sk[1], ['N_Axis'])",
+        "f.Angle = 360.0",
+        "f.Occurrences = 6",
+        "f = body.newObject('PartDesign::MultiTransform', 'grid')",
+        "t0 = body.newObject('PartDesign::LinearPattern', 'grid_0')",
+        "t0.Offset = 8.0",
+        "t1.Direction = (sk[1], ['V_Axis'])",
+        "t1.Offset = 9.0",
+        "t1.Occurrences = 4",
+        "f.Transformations = [t0, t1]",
+    ] {
+        assert!(py.contains(line), "missing {line}\n{py}");
+    }
+}

@@ -50,6 +50,19 @@ impl Delta {
         }
     }
 
+    /// The change from `before` to `after`.
+    pub fn between(before: Facts, after: Facts) -> Delta {
+        let d = |a: u32, b: u32| i32::try_from(i64::from(b) - i64::from(a)).unwrap_or(i32::MAX);
+        Delta::new(
+            d(before.euler.vertices, after.euler.vertices),
+            d(before.euler.edges, after.euler.edges),
+            d(before.euler.faces, after.euler.faces),
+            d(before.euler.loops, after.euler.loops),
+            d(before.euler.shells, after.euler.shells),
+            d(before.euler.genus, after.euler.genus),
+        )
+    }
+
     pub fn plus(self, o: Delta) -> Delta {
         Delta::new(
             self.vertices + o.vertices,
