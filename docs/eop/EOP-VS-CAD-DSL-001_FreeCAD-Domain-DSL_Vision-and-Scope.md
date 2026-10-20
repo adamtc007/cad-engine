@@ -50,6 +50,18 @@ A hole on the board is a **query**: the node that holds it, what is missing, the
 
 **Law 13. The lexicon is substrate-independent** (ruled 2026-10-20). Source files and the lexicon never name FreeCAD, its object types, properties or Python; FreeCAD appears only in `cad-lower` (the typed document model) and `cad-freecad` (emitter and executor), and a breaking change in FreeCAD is absorbed there: the mappings move, the words do not (the rule-8 scan enforces the mechanical half). API changes are fully absorbed; behavioural changes in the kernel are detected, not absorbed: the runbook carries the kernel version, `build` compares prediction with fact, and a substrate upgrade shows up as mismatches to re-rule, never as silent drift. `examples/*.cad` with their recorded facts are the conformance suite for a version bump, run at a tranche exit.
 
+### Substrate change detection
+
+Law 13 is made mechanical by three detectors, one per level at which the substrate can move; none of them absorbs a change, each stops and names the row (ruled 2026-10-20).
+
+| Level | What moves | Detector | Reports in |
+| --- | --- | --- | --- |
+| Source recipe | A property renamed, a new mandatory field, a changed edge-naming scheme in the GUI command that defines how an object is built (`CommandCreateDims.cpp`, the PartDesign and Sketcher command files) | `scripts/substrate-map.py` extracts, per lowering target, the type name and property set found in the pinned FreeCAD source and hashes the recipe; on a version bump it re-runs against the new commit and diffs | Appendix A, a recipe-hash column; changed rows marked |
+| Runtime schema | What the installed binary exposes: `PropertiesList` and property types for every type the lowering creates (Q3's introspection) | A probe `cad-freecad` runs once per FreeCAD version and caches; `build` refuses with `SubstrateDrift` when the live schema differs from the pinned one for a type the design touches | The `build` report header: FreeCAD version, OCCT version, schema hash, drift list |
+| Behaviour | Kernel results: Euler counts, volumes, solve states, placements, dimension values | `examples/*.cad` as the conformance suite: every example re-run, prediction against fact, outputs byte-stable once timestamps are stripped | A conformance report per version pair: predicted, settled, contradicted per feature |
+
+Drift at any level is ruled, never patched silently: either a mapping moves in `cad-lower` or `cad-freecad` (the word is unchanged) or a kernel behaviour has changed and the V&S records it. The version pin is in every runbook because a runbook's facts are facts only against a named substrate. The first conformance run is FreeCAD 26.3 against 1.1.4 at the T2 exit.
+
 ## Layered architecture
 
 Zed (Adam and the agent) edits DSL source in git and calls the MCP server (`vocabulary`, `check`, `build`, `inspect`, `render`, `export`, `legal_moves`). The MCP server fronts the DSL runtime (Rust, safe code): parser → checker → lowering → executor. The executor emits lowered ops over the dumb Python transport (create objects, set properties, recompute, report) into the FreeCAD document model (the C++ bus: objects, properties, links, dependency graph, recompute, undo), which drives the C++ capability units (Sketcher, PartDesign, Part/OCCT, TechDraw, App::Link) and yields outputs (.FCStd, STEP, STL, TechDraw PDF and SVG). Facts flow back up the same path.
