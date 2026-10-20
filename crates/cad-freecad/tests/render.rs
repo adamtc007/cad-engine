@@ -40,6 +40,10 @@ fn a_sheet_exports_as_svg_and_pdf_through_the_gui_renderer() {
     let svg = std::fs::read_to_string(out.join("cube-drawing.svg")).expect("the SVG");
     // the views drawn, and both dimensions' text
     assert_eq!(svg.matches(">50").count(), 2, "{svg}");
+    // on the A4 sheet's frame and title block (ruling 5 on cad-ref-006)
+    for id in ["id=\"drawing_space_frame\"", "id=\"title_block_frame\""] {
+        assert!(svg.contains(id), "{id} not in the SVG");
+    }
     let pdf = std::fs::read(out.join("cube-drawing.pdf")).expect("the PDF");
     assert!(pdf.starts_with(b"%PDF"));
 }
@@ -150,6 +154,9 @@ fn the_housing_drawing_renders_as_svg_and_pdf() {
     let svg = std::fs::read_to_string(out.join("housing.svg")).expect("the SVG");
     for text in [">⌀40", ">120", ">80", ">60", ">50"] {
         assert!(svg.contains(text), "{text} not in the SVG");
+    }
+    for id in ["id=\"drawing_space_frame\"", "id=\"title_block_frame\""] {
+        assert!(svg.contains(id), "{id} not in the SVG");
     }
     // each label placed by its :offset, clear of every other (ruling 1 on cad-ref-006)
     let boxes = label_boxes(&svg);

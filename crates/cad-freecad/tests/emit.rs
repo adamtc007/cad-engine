@@ -594,7 +594,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
         "import TechDraw\n",
         "p = doc.addObject('TechDraw::DrawPage', 'drawing')\n",
         "t = doc.addObject('TechDraw::DrawSVGTemplate', 'drawing_template')\n",
-        "Templates/Default_Template_A4_Landscape.svg\"\n",
+        "Templates/ISO/A4_Landscape_ISO5457_minimal.svg\"\n",
         "v.Source = [doc.getObject('Part')]\n",
         "v.Direction = V(0.0,-1.0,0.0)\n",
         "v.XDirection = V(1.0,0.0,0.0)\n",

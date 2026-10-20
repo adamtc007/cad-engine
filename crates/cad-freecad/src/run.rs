@@ -76,6 +76,17 @@ pub fn run(body: &Body, out_dir: &Path) -> Result<Report, RunError> {
     let step = abs.join(format!("{}.step", body.name));
     let script = abs.join(format!("{}.py", body.name));
 
+    // a page is drawn on the template FreeCAD ships for its size, or not at all
+    for p in &body.drawing.pages {
+        let template = templates().join(crate::emit::template_file(p.size));
+        if !template.is_file() {
+            return Err(RunError::Incomplete(format!(
+                "no template for page `{}` at {}",
+                p.name,
+                template.display()
+            )));
+        }
+    }
     // a page this run writes out is not taken from an earlier run
     for e in body
         .drawing

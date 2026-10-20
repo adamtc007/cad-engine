@@ -237,10 +237,14 @@ fn emit_feature(w: &mut String, f: &Feature) {
     }
 }
 
-/// The template of a page size, by the name FreeCAD ships it under.
-fn template_file(size: PageSize) -> &'static str {
+/// The template of a page size, by the name FreeCAD ships it under: the ISO
+/// 5457 sheet with its frame and a title block. (FreeCAD 1.1's
+/// `Default_Template_A4_Landscape.svg` is a blank page, 519 bytes of
+/// metadata and no frame, which is why the GUI's pages had none, cad-ref-006
+/// ruling 5.)
+pub(crate) fn template_file(size: PageSize) -> &'static str {
     match size {
-        PageSize::A4 => "Default_Template_A4_Landscape.svg",
+        PageSize::A4 => "ISO/A4_Landscape_ISO5457_minimal.svg",
     }
 }
 
