@@ -11,6 +11,10 @@ The lexicon is domain vocabulary for mechanical design: sketches, constraints, f
 
 The governing metaphor, ruled 2026-10-19: **design the pieces from the chemistry, shape their edges, then fit them together.** Chemistry is the formal substrate (geometry and topology under conservation laws); pieces are parts made from it; shaped edges are the typed interfaces a part exposes; fitting is assembly at those edges, checked against the picture on the box. Every lexicon word is one of `make`, `expose`, `mate`, a compound of them, or a view of the result.
 
+### The drawing office
+
+The governing metaphor's second half, ruled 2026-10-20: pieces and shaped edges say *what* is made; the drawing office says *who* makes it. The **designer** (Adam) owns intent: requirements, fits, judgement. The **draughtsman** (Sage) is active: he lays out, proposes, queries and checks, acting freely inside the legal set and asking at every decision that is design. He is never the designer. The **board** is `cad-board`; the **instruments** are the base words; the office's **standard details** are the derived words; **conventions** are the vocabulary discipline and the interface fit classes; the **checker** who signs off is the ledgers, the kernel and rehearsal; the **red-pencil query** is `Ambiguous`, `Lost`, `Pending`, `NeedsRehearsal` and `legal_moves`; the **register** is git, the receipts and the runbook.
+
 ## Vision
 
 A part, an assembly and its drawings are a source file in a git repo. The file is checked, built and inspected from Zed, by Adam or by an agent, through an MCP server that is the DSL runtime. FreeCAD is the compile target: it produces the native document, STEP, STL and TechDraw output, and is opened only to look or to hand-finish.
@@ -39,6 +43,10 @@ These hold across every tranche; a design that breaks one needs an explicit ruli
 10. **Identity is explicit.** Every reference resolution yields Resolved, Ambiguous or Lost as a first-class result. A silent re-bind to different topology is a defect, never a fallback.
 
 **Law 11. The runtime is a stack machine** (ruled 2026-10-19). Words consume and produce typed values on the stack; named values are per-word operands, never ambient state; the board is the machine's only memory, changed only by a word's declared effect. The checker is the same machine run over types; the executor is the same machine with the oracle attached. A context word, mode flag or implicit current object is a breach. Departures need a ruling with a very good reason.
+
+**Law 12. Incompleteness is a valid state** (ruled 2026-10-20). A missing dimension, feature, part or sub-assembly is a typed hole, and a drawing with holes is a valid drawing: `?` is a typed unknown wherever a value goes, carried by symbolic execution as an unknown of the right kind; `tbd` is a part or sub-assembly placeholder that declares its interfaces and nothing else, so layout and mating proceed against it; `Pending(query)` is a fourth resolution state, an open question rather than an error, and still explicit (Law 10); `check` reports the query list, `build` builds what is determined, stubs the rest and says so, `legal_moves` works throughout; the ledgers balance over what exists, and an unknown is a gap counted, never a guess.
+
+**Law 13. The lexicon is substrate-independent** (ruled 2026-10-20). Source files and the lexicon never name FreeCAD, its object types, properties or Python; FreeCAD appears only in `cad-lower` (the typed document model) and `cad-freecad` (emitter and executor), and a breaking change in FreeCAD is absorbed there: the mappings move, the words do not (the rule-8 scan enforces the mechanical half). API changes are fully absorbed; behavioural changes in the kernel are detected, not absorbed: the runbook carries the kernel version, `build` compares prediction with fact, and a substrate upgrade shows up as mismatches to re-rule, never as silent drift. `examples/*.cad` with their recorded facts are the conformance suite for a version bump, run at a tranche exit.
 
 ## Layered architecture
 
@@ -81,7 +89,7 @@ The target reading is drawing-office speech, which is already a concatenative vo
 
 ### Stack value types
 
-The values on the stack are the board's layer 0 and 1 kinds (Length, Angle, Ratio, Diameter as a tagged Length; Point2, Point3, Direction, Axis, Plane, Placement), handles to board nodes (Sketch, Solid), reference sets (Faces, Edges) and operand kinds (Terminator; Count with unit `off`; Axis), the last two named-value only (extended 2026-10-20 on receipt cad-ref-002). A compound value is one stack item, built by a constructor word and consumed as a unit (`12 mm 10 mm at` yields a Point2; `origin` is a Point2; `circle` is `( point2 diameter -- )`). A word's name operand and named values follow the word and belong to it (the FORTH parsing-word convention); nothing is carried forward (ruled 2026-10-19 on receipt cad-vocab-001-R2). Nothing on the stack is untyped; the checker verifies kinds, and reads numbers only for profile containment (holes strictly inside an outline), which the Euler delta depends on (amended 2026-10-19 on receipt cad-vocab-002). Vectors as arguments are everywhere in CAD, so this keeps stack depth shallow and words readable (ruled 2026-10-19).
+The values on the stack are the board's layer 0 and 1 kinds (Length, Angle, Ratio, Diameter as a tagged Length; Point2, Point3, Direction, Axis, Plane, Placement), handles to board nodes (Sketch, Solid), reference sets (Faces, Edges) and operand kinds (Terminator; Count with unit `off`; Axis, which is both a stack value made by `axis-through` and a named operand of `polar :about`; Corner, InterfaceKind, Fit and Size, named-value only; Interface, a board-node handle) (extended 2026-10-20 on receipts cad-ref-002 and cad-ref-003). A named value may be declared `:optional`; `vocabulary` serves it marked. Datums and interfaces take `:as` like features; `expose` requires it. A compound value is one stack item, built by a constructor word and consumed as a unit (`12 mm 10 mm at` yields a Point2; `origin` is a Point2; `circle` is `( point2 diameter -- )`). A word's name operand and named values follow the word and belong to it (the FORTH parsing-word convention); nothing is carried forward (ruled 2026-10-19 on receipt cad-vocab-001-R2). Nothing on the stack is untyped; the checker verifies kinds, and reads numbers only for profile containment (holes strictly inside an outline), which the Euler delta depends on (amended 2026-10-19 on receipt cad-vocab-002). Vectors as arguments are everywhere in CAD, so this keeps stack depth shallow and words readable (ruled 2026-10-19).
 
 ## Substrate findings
 
@@ -334,6 +342,15 @@ Q1, Q2, Q8 and Q12 are ruled; Q9 is settled by construction at the T1 entry gate
 | Q11 | Fit with SemOS and Sage | CAD state as a SemOS data domain with the lexicon as verbs; separate system | Prototype the intent tier in SemOS once Q1 and Q9 settle; test whether SemOS can hold the realised tier | |
 | Q12 | Board engine as a shared core | New core crate built against CAD, later adopted by CA and UBO; extend the constellation DAG in place; CAD-only graph | New core crate, CAD first, CA and UBO as paper walk-throughs during design | Ruled 2026-10-19: current DAG will not do it; capability is shared |
 
+
+## The viewer link
+
+FreeCAD's GUI stays the engineer's viewer and the human's pointing surface; it is never the source of truth (Law 1). The link between Sage and FreeCAD has the shape of an editor-agent protocol (as Zed's ACP): **context up** — the designer selects a face or edge in FreeCAD, the link resolves it to a board reference (`block top-of`) and sends that to Sage; **changes down** — Sage edits `.cad` source, rebuilds, and the viewer reloads the document and highlights what changed; **GUI edits** are never silently absorbed: they are captured from FreeCAD's command journal and offered back as a source diff for the designer to accept, or disallowed. Mechanically it is a minimal FreeCAD addon in the GUI process (load, reload, highlight, report selection, stream the journal; no logic) on a local socket to the engine, and it is the same process as the GUI executor mode that renders page SVG/PDF (Appendix A), so the two converge into one live backend (Q7). The Sage web UI does not embed FreeCAD: the build exports glTF and the browser renders it for review. Three surfaces, one board: Zed for source, FreeCAD for deep work and selection, the Sage UI for review. Dispatch: T3 with the persistent worker (ruled 2026-10-20).
+
+## The journal as oracle
+
+FreeCAD's GUI does its work by emitting Python sentences (`doCommand`), with a minority of commands calling `addObject` directly (Appendix A). The journal is therefore a near-complete record of UI action → object → property, and it serves two purposes. **Test oracle:** record the journal (FreeCAD's macro recorder) while a human performs an operation in the GUI, normalise names and numbers, and diff it against what the lowering emits for the same word; every new word gets this check. **Reverse mapping:** a reader for the journal subset the lowering emits turns GUI actions into words, which is how the viewer link offers GUI edits back as source diffs. A word's lowering is a table-driven expansion into journal sentences (the macro reading of `cad-lower`). Ruled 2026-10-20.
+
 ## Status and evidence
 
 The T0 spine works end to end on Adam's Mac (macOS 27.0.1, arm64, Rust 1.98.1, FreeCAD 1.1.4): a typed Rust model lowers to Python, runs headless, and its report is asserted on. On 2026-10-19 it moved from `~/fc-roundtrip` into this repo as `cad-lower` (model and emitter) and `cad-freecad` (executor), and `cad-board` was seeded with the Euler–Poincaré and sketch-DoF ledgers.
@@ -344,3 +361,94 @@ The T0 spine works end to end on Adam's Mac (macOS 27.0.1, arm64, Rust 1.98.1, F
 - **Output:** a native `.FCStd` holding `PartDesign::Body`, `Pad`, `Pocket` and two `Sketcher::SketchObject`s, editable in the GUI, plus STEP.
 - **Gate:** `scripts/check-all.sh` green in debug and release.
 - **Known rough edges:** `freecadcmd` ignores a script path argument (the runtime uses `-c exec(...)`); FreeCAD writes `.FCBak` backups on each re-save.
+
+---
+
+# Appendix A — Substrate map: FreeCAD 1.1 UI command → object model → layer → DSL word
+
+
+v0.1 · 2026-10-20 · extracted mechanically from FreeCAD `main` at `871850d` (the source the V&S substrate findings used), checked against FreeCAD 1.1.4 on the Mac. Parent: EOP-VS-CAD-DSL-001 (Substrate findings; Law 4, Law 13). This is the map the lowering is written against; it is re-extracted at a FreeCAD version bump (Law 13 conformance).
+
+## Reading the map
+
+FreeCAD's GUI commands do their work by emitting Python strings (`doCommand`) or by calling `addObject<T>` directly, so the GUI source is a complete record of which document objects each UI action creates and which properties it sets. The DSL does not drive commands (Law 4); it lowers to the same objects and properties. For each workbench the questions are: which object types exist, where they are created (Gui C++ via the journal, App C++, or Python), what the GUI sets on them, and which DSL word covers them.
+
+"Layer" is where the *creation and configuration logic* lives. The object's own behaviour (recompute) is C++ in every case below except where marked Python.
+
+## TechDraw (drawings) — in depth, for T2.4a and T2.4
+
+Every TechDraw object is created from C++ (no Python creation anywhere in the module). Three things are not available headless and shape the executor design:
+
+| Capability | Layer | Headless (`freecadcmd`) | Note |
+| --- | --- | --- | --- |
+| Page, template, views, projection groups, sections, details, dimensions as objects with computed values | App C++ | yes | `DrawViewDimension::getDimValue` and formatted value are App; `DrawViewPart` geometry (HLR) is App |
+| Page export to DXF | App C++ (`TechDraw.writeDXFPage`, `DXFOutput`) | yes | whole page incl. views; dimensions as DXF entities |
+| Single view edges as SVG | App C++ (`TechDraw.viewPartAsSvg`, `SVGOutput`) | yes | edges only; no template, no dimensions |
+| Page as SVG or PDF (template + views + dimensions + annotations) | **Gui** (`MDIViewPage::saveSVG`, `QPrinter`, QGraphicsScene) | **no** | needs the GUI renderer: the live backend (V&S Q7), i.e. the `FreeCAD` GUI binary run with a script that opens, exports and quits |
+| Dimension label placement, balloon placement | Gui (`QGIViewDimension`, `QGSPage`) | no | positions are view-provider state; headless objects carry defaults |
+
+Consequence for the lexicon: a drawing's *model* (sheet, views, dimensions, their values) is built, checked and verified headless, and its DXF is exportable headless; `export svg|pdf` is a GUI-renderer step, run and verified separately. The V&S table's `render`/`export` tools must say which.
+
+### Object recipes (what the GUI sets; the lowering sets the same)
+
+| UI command | Objects created | Properties the GUI sets | Layer | DSL word |
+| --- | --- | --- | --- | --- |
+| TechDraw_PageDefault / PageTemplate | `TechDraw::DrawPage`, `TechDraw::DrawSVGTemplate` | `Page.Template = template`; `Template.Template = <svg path>` (A4/A3 ISO templates ship under `Mod/TechDraw/Templates`) | Gui C++ direct `addObject<T>` | `sheet` (T2.4a) |
+| TechDraw_View | `TechDraw::DrawViewPart` | `Source = [solids]`, `XSource`, `Direction`, `XDirection`, `Scale`, `ScaleType`; then `Page.addView(view)` | Gui C++ journal | `view` (single) |
+| TechDraw_ProjectionGroup | `TechDraw::DrawProjGroup` (+ `DrawProjGroupItem` per projection) | `Source`, `XSource`; `addProjection('Front')` then others; `Anchor.Direction/RotationVector/XDirection`; `ProjectionType` (First/Third angle) | Gui C++ journal | `view front top right` → one group (T2.4a) |
+| TechDraw_SectionView | `TechDraw::DrawViewSection` | `BaseView`, `SectionDirection`, `SectionNormal`, `SectionOrigin`, `SectionSymbol`, `CutSurfaceDisplay` | Gui C++ (TaskSectionView) | `section-view` (T2.4) |
+| TechDraw_DetailView | `TechDraw::DrawViewDetail` | `BaseView`, `AnchorPoint`, `Radius`, `Reference` | Gui C++ (TaskDetail) | T2.4 |
+| TechDraw_*Dimension (Length, Horizontal, Vertical, Radius, Diameter, Angle, 3PtAngle, Area) | `TechDraw::DrawViewDimension` | `Type ∈ {Distance, DistanceX, DistanceY, DistanceZ, Radius, Diameter, Angle, Angle3Pt, Area}`, `MeasureType ∈ {True, Projected}`, `References2D = [(view, 'Edge3'), …]` (or `References3D`), `FormatSpec`; then `Page.addView(dim)` | Gui C++ (`dimMaker`) | `dimension` (T2.4a): references are our Resolved edges mapped to the view's 2D edge names — a second resolution step, view-side |
+| TechDraw_ExtentDimension | `TechDraw::DrawViewDimExtent` | via `DrawDimHelper` (App C++ builds Python strings) | App C++ | later |
+| TechDraw_Balloon | `TechDraw::DrawViewBalloon` | `SourceView`, `OriginX/Y`, `Text` | Gui C++ | T2.4 (BOM) |
+| TechDraw_LeaderLine, RichTextAnnotation, Annotation | `DrawLeaderLine`, `DrawRichAnno`, `DrawViewAnnotation` | leader creation builds Python strings inside App C++ (`DrawLeaderLine.cpp`) | App C++ / Gui | later |
+| TechDraw_Hatch / GeometricHatch | `DrawHatch`, `DrawGeomHatch` | `Source`, `HatchPattern` | Gui C++ | T2.4 sections |
+| TechDraw_ExportPageSVG / PDF | none | GUI render | Gui | `export` via the live backend |
+| TechDraw_ExportPageDXF | none | `TechDraw.writeDXFPage(page, path)` | App C++ via Python module | `export dxf` headless |
+
+Observed trap (T1.3/T2.1 receipts and this map): TechDraw's own App code builds Python strings for leaders, dimension helpers and view cleanup (`runStringArg`). The lowering never calls those paths; it creates the objects and sets the properties above directly, so a change in those helpers cannot reach the DSL (Law 13).
+
+### View-side references (the T2.4a design point)
+
+A dimension references edges *of a view* (`References2D`, names like `Edge3` in the view's 2D geometry), not edges of the solid. The view's 2D edges carry provenance to the 3D edges (`DrawViewPart::getVisibleEdges`, cosmetic/projection maps). The lowering therefore resolves a board edge reference twice: to the 3D edge (T2.1, kernel element map plus geometry) and then to the view's 2D edge via the view's projection of that 3D edge, with the same Resolved / Ambiguous / Lost discipline (an edge hidden in a view is Lost-in-view, not an error of the model).
+
+## PartDesign, Sketcher, Part, Assembly — summary (the V&S findings, made per object)
+
+| Workbench | How the UI creates objects | Object behaviour | DSL status |
+| --- | --- | --- | --- |
+| PartDesign | Gui C++ journal with the type name interpolated (`addObject('PartDesign::%s')`), so a grep for literal types undercounts; Body, Pad, Pocket, Hole, Fillet, Chamfer, patterns, primitives all C++ | C++ | pad, pocket, fillet, chamfer, linear/polar pattern, to-depth, up-to lowered (T1–T2.2) |
+| Sketcher | Gui C++ journal (`addGeometry`, `addConstraint` with the constraint tuple) | C++ solver | sketch, rect, circle, constraints lowered (T1) |
+| Part | mostly Python examples/tests in the module; the object types (`Part::Box`, `Part::Cylinder`, booleans, `Part::Feature`) are C++ | C++ | T4 (solid ops) |
+| Assembly | `Assembly::AssemblyObject` and `AssemblyLink` C++; **joints are Python `FeaturePython`** created from Python commands; the solver duck-types the Python proxy | mixed | not used: runtime mate solver lowering to `App::Link` placements (V&S law 7, Q4) |
+
+## What the DSL maps to, in one line per layer
+
+- Source → lexicon (no FreeCAD names: Law 13, rule-8 scan).
+- Board → typed document model in `cad-lower` (object types and properties as in the recipes above, nothing from the Gui layer).
+- `cad-freecad` → emitter (dumb Python: `addObject`, property sets, `addView`, `recompute`, report) and executors: headless `freecadcmd` for model, facts and DXF; the GUI binary, scripted, for SVG/PDF render.
+
+## Re-extraction
+
+`scripts/` gains `substrate-map.py` at the T2.4a item: it walks `Mod/*/Gui/Command*.cpp` and `Task*.cpp` for `addObject` types and property assignments per command and emits the tables above, so a FreeCAD version bump regenerates this map and diffs it (Law 13 conformance, tranche exit).
+
+---
+
+# Appendix B — Euler catalogue (generated)
+
+The catalogue of operations and their Euler entries, generated from `crates/cad-board/src/delta.rs` by `scripts/euler-catalogue.py` into this section (ruled 2026-10-20: one V&S, no side documents). Parts are not catalogued; operations are, and parts are their sums. Each entry: operation × shape class × cut kind → (ΔV, ΔE, ΔF, ΔL, ΔS, ΔG), the conditions under which it holds, the kernel it was verified on and the receipt, or `gap` with the reason. First generation lands with T2.4a. Until then, the entries verified so far, from the receipts:
+
+| Operation | Shape class | Entry (V,E,F,L,S,G) | Conditions | Verified |
+| --- | --- | --- | --- | --- |
+| pad from nothing | n-gon (n=4) | (8,12,6,6,1,0) | closed profile | FreeCAD 1.1.4, cad-board-001-R2 |
+| through cut | circle | (+2,+3,+1,+3,0,+1) | profile strictly inside both end faces; seam counted | 1.1.4, cad-board-001-R2 |
+| through cut | n-gon | (+2n,+3n,+n,+n+2,0,+1) | as above | 1.1.4, cad-ref-002 |
+| k disjoint through cuts, one pocket | circles | k × circle entry | outlines apart | 1.1.4, cad-ref-002 |
+| blind cut | circle | (+2,+3,+2,+3,0,0) | depth short of the far face; inside the outline | 1.1.4, cad-ref-002 |
+| blind cut | n-gon | (+2n,+3n,+n+1,+n+2,0,0) | as above | 1.1.4, cad-ref-002 |
+| fillet / chamfer | isolated straight edge | (+2,+3,+1,+1,0,0) per edge | edges share no vertex | 1.1.4, cad-vocab-002, cad-ref-001 |
+| fillet / chamfer | edges meeting at a vertex | gap | kernel settles | 1.1.4, cad-vocab-002 |
+| chamfer / fillet | circular edge | gap (observed +1,+2,+1,+1 on the housing) | kernel settles | 1.1.4, cad-ref-001 |
+| linear / polar pattern | any pocket | (copies − 1) × source entry | copies disjoint and inside the face | 1.1.4, cad-vocab-002, cad-ref-002 |
+| pad onto an existing solid | any | gap | contact decides; rehearsal | cad-vocab-002 |
+| through pocket by a ring | ring | refused at check (would split) | — | ruling cad-ref-002 |
+| blind pocket by a ring (groove) | ring | to derive | T2.3 | — |
