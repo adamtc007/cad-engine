@@ -1,0 +1,319 @@
+//! Prints the Euler catalogue, V&S Appendix B, from the board's own delta
+//! functions and kinds tables (the reason they are public): every entry is
+//! computed as `postcondition(before, steps) − before` on the public API, and
+//! an n-gon's entry is the linear form in n those computations fit (checked at
+//! n = 3 to 8). Run by `scripts/euler-catalogue.py`, which splices the output
+//! into the V&S between its markers (AGENTS rule 13). The conditions and the
+//! kernel and receipt each entry was verified on are the catalogue's own
+//! record, kept here beside the steps they describe.
+
+use cad_board::api::{
+    Euler, Facts, FeatureKind, Gap, Operation, ProfileShape, Step, postcondition,
+};
+
+/// Nothing yet: what a first pad is made from.
+const EMPTY: Facts = Facts {
+    solids: 0,
+    euler: Euler {
+        vertices: 0,
+        edges: 0,
+        faces: 0,
+        loops: 0,
+        shells: 0,
+        genus: 0,
+    },
+};
+
+/// A box, the single solid a cut is made in.
+const BOX: Facts = Facts {
+    solids: 1,
+    euler: Euler {
+        vertices: 8,
+        edges: 12,
+        faces: 6,
+        loops: 6,
+        shells: 1,
+        genus: 0,
+    },
+};
+
+type Counts = [i64; 6];
+
+fn counts(f: Facts) -> Counts {
+    let e = f.euler;
+    [e.vertices, e.edges, e.faces, e.loops, e.shells, e.genus].map(i64::from)
+}
+
+/// The change the steps predict from `before`, or the gap that stops them.
+fn entry(before: Facts, steps: &[Step]) -> Result<Counts, Gap> {
+    let after = postcondition(before, steps)?;
+    let (a, b) = (counts(after), counts(before));
+    Ok(std::array::from_fn(|i| a[i] - b[i]))
+}
+
+/// A count change as the catalogue writes it: `0`, `+2`, `−1`.
+fn signed(v: i64) -> String {
+    match v {
+        0 => "0".to_owned(),
+        v if v > 0 => format!("+{v}"),
+        v => format!("−{}", -v),
+    }
+}
+
+/// `a·n + b` as the catalogue writes it: `+2n`, `+n+2`, `0`.
+fn linear(a: i64, b: i64) -> String {
+    if a == 0 {
+        return signed(b);
+    }
+    let n = match a {
+        1 => "+n".to_owned(),
+        -1 => "−n".to_owned(),
+        a if a > 0 => format!("+{a}n"),
+        a => format!("−{}n", -a),
+    };
+    match b {
+        0 => n,
+        b if b > 0 => format!("{n}+{b}"),
+        b => format!("{n}−{}", -b),
+    }
+}
+
+fn tuple(parts: &[String]) -> String {
+    format!("({})", parts.join(","))
+}
+
+fn fixed(c: Counts) -> String {
+    tuple(&c.map(signed))
+}
+
+/// What the steps for an n-gon predict, as a form in n: fitted at 3 and 4,
+/// and checked at every n to 8, so a form that is not linear is refused.
+fn in_n(before: Facts, steps: impl Fn(ProfileShape) -> Vec<Step>) -> Result<String, Gap> {
+    let at = |n: u32| entry(before, &steps(ProfileShape::Polygon { sides: n }));
+    let (three, four) = (at(3)?, at(4)?);
+    let slope: Counts = std::array::from_fn(|i| four[i] - three[i]);
+    let base: Counts = std::array::from_fn(|i| three[i] - 3 * slope[i]);
+    for n in 5..=8 {
+        let got = at(n)?;
+        let want: Counts = std::array::from_fn(|i| slope[i] * i64::from(n) + base[i]);
+        assert_eq!(got, want, "not linear in n at n = {n}");
+    }
+    Ok(tuple(&std::array::from_fn::<String, 6, _>(|i| {
+        linear(slope[i], base[i])
+    })))
+}
+
+fn gap(g: Gap) -> String {
+    format!("gap: `{g:?}`")
+}
+
+fn or_gap(r: Result<String, Gap>) -> String {
+    r.unwrap_or_else(gap)
+}
+
+fn row(operation: &str, class: &str, entry: &str, conditions: &str, verified: &str) {
+    println!("| {operation} | {class} | {entry} | {conditions} | {verified} |");
+}
+
+fn main() {
+    use Operation::{Additive, SubtractiveBlind, SubtractiveThrough};
+    let circle = ProfileShape::Circle;
+    let sweep = |op: Operation| {
+        move |s: ProfileShape| vec![Step::Sweep { shape: s, op }, Step::Boolean { shape: s, op }]
+    };
+    let pad = sweep(Additive);
+    let through = sweep(SubtractiveThrough);
+    let blind = sweep(SubtractiveBlind);
+
+    println!("| Operation | Shape class | Entry (V,E,F,L,S,G) | Conditions | Verified |");
+    println!("| --- | --- | --- | --- | --- |");
+    row(
+        "pad from nothing",
+        "n-gon",
+        &or_gap(in_n(EMPTY, pad)),
+        "closed profile, no base",
+        "kernel 1.1.4 (n = 4), cad-board-001-R2",
+    );
+    row(
+        "pad from nothing",
+        "circle",
+        &or_gap(entry(EMPTY, &pad(circle)).map(fixed)),
+        "closed profile, no base; the cylinder's seam counted",
+        "1.1.4 (the tube's pad), cad-vocab-002",
+    );
+    row(
+        "pad with holes in its profile",
+        "circle inside the outline",
+        &or_gap(entry(EMPTY, &[Step::InteriorThrough { shape: circle }]).map(fixed)),
+        "added per hole to the outline's pad; each hole strictly inside the outline and apart",
+        "1.1.4 (two-hole slab, tube), cad-vocab-002",
+    );
+    row(
+        "pad with holes in its profile",
+        "n-gon inside the outline",
+        &or_gap(in_n(EMPTY, |s| vec![Step::InteriorThrough { shape: s }])),
+        "as above",
+        "1.1.4 (frame), cad-vocab-002",
+    );
+    row(
+        "through cut",
+        "circle",
+        &or_gap(entry(BOX, &through(circle)).map(fixed)),
+        "one solid; the profile strictly inside both end faces; seam counted",
+        "1.1.4, cad-board-001-R2",
+    );
+    row(
+        "through cut",
+        "n-gon",
+        &or_gap(in_n(BOX, through)),
+        "as above",
+        "1.1.4, cad-ref-002",
+    );
+    // k disjoint cuts in one pocket: the steps of each, summed
+    let one = entry(BOX, &through(circle));
+    let k_cuts = |k: usize| entry(BOX, &through(circle).repeat(k));
+    let composed = match (one, k_cuts(2), k_cuts(3)) {
+        (Ok(one), Ok(two), Ok(three))
+            if two == one.map(|v| 2 * v) && three == one.map(|v| 3 * v) =>
+        {
+            format!("k × {}", fixed(one))
+        }
+        (Err(g), _, _) | (_, Err(g), _) | (_, _, Err(g)) => gap(g),
+        (Ok(_), Ok(_), Ok(_)) => "not k × the circle's entry".to_owned(),
+    };
+    row(
+        "k disjoint through cuts, one pocket",
+        "circles",
+        &composed,
+        "outlines apart",
+        "1.1.4, cad-ref-002",
+    );
+    row(
+        "blind cut",
+        "circle",
+        &or_gap(entry(BOX, &blind(circle)).map(fixed)),
+        "one solid; depth short of the far face; inside the face it enters",
+        "1.1.4, cad-ref-002",
+    );
+    row(
+        "blind cut",
+        "n-gon",
+        &or_gap(in_n(BOX, blind)),
+        "as above",
+        "1.1.4, cad-ref-002",
+    );
+    let mut ring = blind(circle);
+    ring.push(Step::Island { shape: circle });
+    row(
+        "blind cut by a ring (a groove)",
+        "circle in a circle",
+        &or_gap(entry(BOX, &ring).map(fixed)),
+        "the blind cut of the outer plus the island the inner leaves standing (the island has the blind cut's numbers)",
+        "1.1.4 (Ø40/Ø20, 20 deep), cad-ref-003",
+    );
+    for k in [1, 2] {
+        row(
+            "fillet / chamfer",
+            &format!(
+                "{k} isolated straight edge{}",
+                if k == 1 { "" } else { "s" }
+            ),
+            &or_gap(entry(BOX, &[Step::LocalOp { edges: k }]).map(fixed)),
+            "convex edges between planar faces, no two sharing a vertex",
+            "1.1.4, cad-vocab-002, cad-ref-001",
+        );
+    }
+    // a pattern of a through hole: copies of its delta, the original once
+    let hole = Step::Boolean {
+        shape: circle,
+        op: SubtractiveThrough,
+    };
+    let transform = match hole.delta(BOX) {
+        Ok(source) => {
+            let at = |k: u32| {
+                entry(
+                    BOX,
+                    &[Step::Transform {
+                        source,
+                        instances: k,
+                    }],
+                )
+            };
+            match (one, at(2), at(4)) {
+                (Ok(one), Ok(two), Ok(four)) if two == one && four == one.map(|v| 3 * v) => {
+                    format!(
+                        "(copies − 1) × the source's entry: {} for 2 of a through hole",
+                        fixed(two)
+                    )
+                }
+                (Err(g), _, _) | (_, Err(g), _) | (_, _, Err(g)) => gap(g),
+                (Ok(_), Ok(_), Ok(_)) => "not (copies − 1) × the source".to_owned(),
+            }
+        }
+        Err(g) => gap(g),
+    };
+    row(
+        "linear / polar pattern",
+        "any pocket",
+        &transform,
+        "copies disjoint from each other and inside the face",
+        "1.1.4, cad-vocab-002, cad-ref-002",
+    );
+    row(
+        "pad onto an existing solid",
+        "any",
+        &or_gap(entry(BOX, &pad(circle)).map(fixed)),
+        "contact decides; the kernel settles it",
+        "cad-vocab-002",
+    );
+    // decided before any delta is asked for, by the checker
+    for (operation, class, decision, verified) in [
+        (
+            "fillet / chamfer",
+            "edges meeting at a vertex",
+            "gap: the kernel settles (observed (+3,+5,+2,+2,0,0) for two on the plate)",
+            "1.1.4, cad-vocab-002",
+        ),
+        (
+            "chamfer / fillet",
+            "circular edge",
+            "gap: the kernel settles (observed (+1,+2,+1,+1,0,0) on the housing)",
+            "1.1.4, cad-ref-001",
+        ),
+        (
+            "through cut",
+            "a profile reaching the edge of the pad (a notch)",
+            "gap: the kernel settles (observed (+4,+6,+2,+2,0,0) for a corner notch)",
+            "1.1.4, cad-ref-005",
+        ),
+        (
+            "a cut crossing an earlier cut or a dress-up",
+            "any",
+            "gap: `NeedsRehearsal`, the crossing named",
+            "cad-ref-003, cad-ref-004",
+        ),
+        (
+            "through cut by a ring",
+            "ring",
+            "refused at check (would split the solid, C0045)",
+            "ruling on cad-ref-002",
+        ),
+    ] {
+        row(
+            operation,
+            class,
+            decision,
+            "decided by the checker before a delta is asked",
+            verified,
+        );
+    }
+    println!();
+    println!("Feature kinds and the reactions they reduce to (the kinds table, layer 5):");
+    println!();
+    println!("| Feature | Reactions |");
+    println!("| --- | --- |");
+    for k in FeatureKind::ALL {
+        let reactions: Vec<String> = k.reactions().iter().map(|r| format!("{r:?}")).collect();
+        println!("| {k:?} | {} |", reactions.join(", "));
+    }
+}
