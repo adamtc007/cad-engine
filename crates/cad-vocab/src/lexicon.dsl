@@ -286,7 +286,7 @@
   :inputs [(face faces)]
   :outputs [(centre point2)]
   :op centre-of
-  :gloss "the centre of one planar face, as a point in the sketch being drawn"
+  :gloss "the centre of mass of one planar face (a hole in it moves it), as a point in the sketch being drawn"
   :example "block top-of centre-of Ø40 mm circle")
 
 ; Interfaces (layer 7): the mating sites a part offers, each resolving to its
@@ -298,8 +298,8 @@
   :also-inputs [(site edges)]
   :outputs [(interface interface)]
   :named [(kind interface-kind)]
-  :optional [(nominal size) (fit fit) (count count) (across length) (by length)]
+  :optional [(nominal size) (fit fit) (count count) (pcd diameter) (at angle) (across length) (by length)]
   :labels true
   :op expose
-  :gloss "offer the faces or edges as an interface of a kind, its nominal size and ISO 286 fit, and name it"
+  :gloss "offer the faces or edges as an interface of a kind, its nominal size and ISO 286 fit, and name it; a bolt-circle's holes are :count on a :pcd (the first :at an angle), a bolt-pattern's :count across :across by :by"
   :example "bore walls-of expose :kind bore :nominal Ø40 mm :fit H7 :as bore")

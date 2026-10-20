@@ -140,6 +140,12 @@ pub enum ProblemKind {
     ReservedName(String),
     // sketch context
     SketchOpen(String),
+    /// A datum word (layer 3) inside an open sketch (layer 4): datum words are
+    /// not sketch words.
+    DatumInSketch {
+        word: String,
+        sketch: String,
+    },
     NoOpenSketch {
         word: String,
     },
@@ -234,6 +240,7 @@ impl ProblemKind {
             ProblemKind::WouldSplitSolid { .. } => "C0045",
             ProblemKind::FitNotForKind { .. } => "C0046",
             ProblemKind::InterfaceMismatch { .. } => "C0047",
+            ProblemKind::DatumInSketch { .. } => "C0048",
             ProblemKind::NonPositive { .. } => "C0030",
             ProblemKind::SketchStillOpen => "C0031",
             ProblemKind::SketchNotFree { .. } => "C0032",
@@ -281,6 +288,7 @@ impl ProblemKind {
             | ProblemKind::NameDiffersByCase { .. }
             | ProblemKind::ReservedName(_)
             | ProblemKind::SketchOpen(_)
+            | ProblemKind::DatumInSketch { .. }
             | ProblemKind::NoOpenSketch { .. }
             | ProblemKind::UnclosedSketch(_)
             | ProblemKind::SketchClosed
@@ -410,6 +418,9 @@ impl ProblemKind {
             ),
             ProblemKind::ReservedName(n) => format!("`{n}` is a word and cannot be a name"),
             ProblemKind::SketchOpen(n) => format!("sketch `{n}` is still open"),
+            ProblemKind::DatumInSketch { word, sketch } => format!(
+                "datum words are not sketch words: `{word}` makes a datum, and sketch `{sketch}` is open; make the datum before `sketch` or after `end-sketch`"
+            ),
             ProblemKind::NoOpenSketch { word } => {
                 format!("`{word}` needs an open sketch (`sketch name` ... `end-sketch`)")
             }

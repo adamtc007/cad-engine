@@ -228,16 +228,20 @@ pub fn resolve(board: &Board, id: RefId, topology: &Topology) -> Outcome {
             let Some(own) = shape_of(board, topology, f) else {
                 return lost(LostReason::ProducerGone);
             };
+            // a pattern's walls are its cut's and every copy's
+            let Some(root) = board.cut_root(f) else {
+                return lost(LostReason::InputNotResolved);
+            };
             let Some(n) = board
-                .profile_sketch(f)
+                .profile_sketch(root)
                 .and_then(|s| board.frame(s))
                 .map(|frame| frame.n)
             else {
                 return lost(LostReason::InputNotResolved);
             };
-            // the shape it cut: the tip before it
+            // the shape it cut: the tip before the cut
             let before = board
-                .tip(crate::board::Cursor::before(f))
+                .tip(crate::board::Cursor::before(root))
                 .and_then(|b| shape_of(board, topology, b));
             walls_of_cut(f, n, own, before, base, base_shape)
         }
@@ -674,6 +678,7 @@ mod tests {
             name: n(name),
             surface,
             centre: [0.0; 3],
+            boundary: [0.0; 3],
             area: 1.0,
             origin,
             inward: false,

@@ -59,7 +59,7 @@ pub enum Ty {
     /// `lower-right`, `upper-left`, `upper-right`): only as a named value.
     Corner,
     /// What an interface is for (`journal`, `bore`, `shoulder`, `bolt-circle`,
-    /// `face`): only as a named value.
+    /// `bolt-pattern`, `face`): only as a named value.
     InterfaceKind,
     /// An ISO 286 tolerance class from the table (`H7`, `g6`): only as a named value.
     Fit,
@@ -128,7 +128,14 @@ impl Ty {
                 "upper-left",
                 "upper-right",
             ]),
-            Ty::InterfaceKind => Some(&["journal", "bore", "shoulder", "bolt-circle", "face"]),
+            Ty::InterfaceKind => Some(&[
+                "journal",
+                "bore",
+                "shoulder",
+                "bolt-circle",
+                "bolt-pattern",
+                "face",
+            ]),
             Ty::Fit => Some(&cad_board::api::FIT_CLASSES),
             Ty::Length
             | Ty::Angle

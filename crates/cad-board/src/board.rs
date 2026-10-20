@@ -422,8 +422,14 @@ impl Board {
                     return Err(BoardError::NotASweep(f));
                 }
             }
-            RefExpr::Around(f) | RefExpr::WallsOf(f) => {
+            RefExpr::Around(f) => {
                 if !cuts(feature(self, f)?) {
+                    return Err(BoardError::NotACut(f));
+                }
+            }
+            RefExpr::WallsOf(f) => {
+                feature(self, f)?;
+                if self.cut_root(f).is_none() {
                     return Err(BoardError::NotACut(f));
                 }
             }
@@ -654,6 +660,17 @@ impl Board {
             .iter()
             .find(|e| e.kind == EdgeKind::ProfileOf && e.to == feature)
             .map(|e| e.from)
+    }
+
+    /// The cut a feature is, or a pattern repeats (through patterns of
+    /// patterns); none for anything else.
+    pub(crate) fn cut_root(&self, feature: NodeId) -> Option<NodeId> {
+        let kind = self.feature_kind(feature).ok()?;
+        if kind == FeatureKind::Pattern {
+            self.cut_root(self.pattern(feature)?.source)
+        } else {
+            cuts(kind).then_some(feature)
+        }
     }
 
     pub(crate) fn pattern(&self, feature: NodeId) -> Option<Pattern> {

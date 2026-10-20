@@ -212,6 +212,7 @@ fn pad_shape() -> Shape {
         name: ElementName::new(name),
         surface: Surface::Plane { normal, offset },
         centre: [0.0; 3],
+        boundary: [0.0; 3],
         area: 1.0,
         origin,
         inward: false,
@@ -336,12 +337,14 @@ fn the_part_before_a_dress_up_lowers_by_itself() {
 
 const ON_A_FACE: &str = "xy sketch outline :at 0 mm origin 40 mm 20 mm rect end-sketch\noutline 10 mm pad :as block\nblock top-of sketch seat :at 2 mm\n  block top-of centre-of Ø4 mm circle\nend-sketch\nseat through pocket\n";
 
-/// The shapes for `ON_A_FACE`: the pad's, with its top face's centre where the kernel puts it.
+/// The shapes for `ON_A_FACE`: the pad's, with its top face's centre (and the
+/// centre of its boundary) where the kernel puts it.
 fn shapes_with_a_centred_top() -> Topology {
     let mut shape = pad_shape();
     for f in &mut shape.faces {
         if f.name == ElementName::new("Face6") {
             f.centre = [20.0, 10.0, 10.0];
+            f.boundary = [20.0, 10.0, 10.0];
         }
     }
     let mut t = Topology::new();

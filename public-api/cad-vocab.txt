@@ -86,6 +86,9 @@ pub cad_vocab::api::ProblemKind::CommentMismatch
 pub cad_vocab::api::ProblemKind::CommentMismatch::actual: alloc::string::String
 pub cad_vocab::api::ProblemKind::CommentMismatch::declared: alloc::string::String
 pub cad_vocab::api::ProblemKind::CommentMismatch::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::DatumInSketch
+pub cad_vocab::api::ProblemKind::DatumInSketch::sketch: alloc::string::String
+pub cad_vocab::api::ProblemKind::DatumInSketch::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::EmptySketch(alloc::string::String)
 pub cad_vocab::api::ProblemKind::FitNotForKind
 pub cad_vocab::api::ProblemKind::FitNotForKind::fit: &'static str

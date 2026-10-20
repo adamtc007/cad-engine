@@ -16,7 +16,7 @@ const HOUSING: &str = "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\
 
 const BORE: &str = "bored walls-of expose :kind bore :nominal Ø40 mm :fit H7 :as bore\n";
 const TOP: &str = "block top-of expose :kind face :as top\n";
-const FEET: &str = "holes walls-of expose :kind bolt-circle :nominal Ø8 mm :count 4 off :across 80 mm :by 50 mm :as feet\n";
+const FEET: &str = "holes walls-of expose :kind bolt-pattern :nominal Ø8 mm :count 4 off :across 80 mm :by 50 mm :as feet\n";
 
 fn interface<'a>(o: &'a Outcome, name: &str) -> &'a cad_engine::api::InterfaceFacts {
     o.interfaces()
@@ -48,7 +48,7 @@ fn the_housing_exposes_its_bore_top_and_feet_all_resolved() {
     assert_eq!((top.kind, top.nominal, top.fit), ("face", None, None));
     assert!(top.resolved, "{top:?}");
     let feet = interface(&o, "feet");
-    assert_eq!((feet.kind, feet.nominal), ("bolt-circle", Some(8.0)));
+    assert_eq!((feet.kind, feet.nominal), ("bolt-pattern", Some(8.0)));
     assert!(feet.resolved, "{feet:?}");
     // four walls
     assert_eq!(
@@ -138,4 +138,87 @@ fn a_fit_is_from_the_table_and_for_the_kind() {
         "{:?}",
         bare.problems()
     );
+}
+
+/// The block and its bore, with six Ø6 holes polar about the bore's axis: a
+/// pitch circle of Ø60, the first hole at 0° (on +x of the axis).
+const SIX_POLAR: &str = "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nfootprint 60 mm pad :as block\nxy sketch centre :at 60 mm\n  60 mm 40 mm at Ø40 mm circle\nend-sketch\ncentre through pocket :as bored\n60 mm 40 mm at axis-through :as spindle\nxy sketch bolt :at 60 mm\n  90 mm 40 mm at Ø6 mm circle\nend-sketch\nbolt through pocket :as hole1\nhole1 polar :count 6 off :about spindle :as bolts\n";
+
+const FLANGE: &str = "bolts walls-of expose :kind bolt-circle :nominal Ø6 mm :count 6 off :pcd Ø60 mm :at 0 deg :as flange\n";
+
+#[test]
+fn six_polar_bolts_are_a_bolt_circle_on_their_pitch_circle() {
+    let o = build(&format!("{SIX_POLAR}{FLANGE}"), &dir("interfaces-flange"));
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    let flange = interface(&o, "flange");
+    assert_eq!((flange.kind, flange.nominal), ("bolt-circle", Some(6.0)));
+    assert!(flange.resolved, "{flange:?}");
+    assert_eq!(
+        flange
+            .resolution
+            .trim_start_matches("resolved to ")
+            .split(' ')
+            .count(),
+        6,
+        "{flange:?}"
+    );
+    // no first angle: any equal spacing on the circle
+    let o = build(
+        &format!("{SIX_POLAR}{}", FLANGE.replace(" :at 0 deg", "")),
+        &dir("interfaces-flange-any"),
+    );
+    assert!(interface(&o, "flange").resolved, "{:?}", o.failures());
+}
+
+#[test]
+fn a_bolt_circle_on_the_wrong_pitch_circle_or_angle_fails_naming_it() {
+    let o = build(
+        &format!("{SIX_POLAR}{}", FLANGE.replace("Ø60", "Ø64")),
+        &dir("interfaces-flange-pcd"),
+    );
+    assert_eq!(o.status(), Status::Failed);
+    assert_eq!(
+        mismatch(&o),
+        (
+            "flange".to_owned(),
+            "on a Ø64 pitch circle".to_owned(),
+            "on a Ø60 pitch circle".to_owned()
+        )
+    );
+    // 30° is between two holes 60° apart
+    let o = build(
+        &format!("{SIX_POLAR}{}", FLANGE.replace("0 deg", "30 deg")),
+        &dir("interfaces-flange-at"),
+    );
+    let (name, expected, _) = mismatch(&o);
+    assert_eq!(
+        (name.as_str(), expected.as_str()),
+        ("flange", "equally spaced, the first at 30°")
+    );
+    // a pitch circle is a bolt circle's; across and by are a bolt pattern's
+    let lexicon = Lexicon::base().expect("lexicon");
+    let r = check(
+        &format!(
+            "{SIX_POLAR}bolts walls-of expose :kind bolt-circle :nominal Ø6 mm :count 6 off :across 60 mm :by 60 mm :as flange\n"
+        ),
+        &lexicon,
+    );
+    let keys: Vec<&str> = r
+        .problems()
+        .iter()
+        .filter_map(|p| {
+            if let ProblemKind::NamedValue { key, .. } = &p.kind {
+                Some(key.as_str())
+            } else {
+                None
+            }
+        })
+        .collect();
+    assert_eq!(keys, ["pcd", "across", "by"], "{:?}", r.problems());
 }

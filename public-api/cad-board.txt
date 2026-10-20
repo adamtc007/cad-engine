@@ -271,6 +271,7 @@ pub fn cad_board::api::GeometryDof::fmt(&self, &mut core::fmt::Formatter<'_>) ->
 impl core::marker::Copy for cad_board::api::GeometryDof
 pub enum cad_board::api::InterfaceKind
 pub cad_board::api::InterfaceKind::BoltCircle
+pub cad_board::api::InterfaceKind::BoltPattern
 pub cad_board::api::InterfaceKind::Bore
 pub cad_board::api::InterfaceKind::Face
 pub cad_board::api::InterfaceKind::Journal
@@ -309,6 +310,22 @@ pub fn cad_board::api::Layer::fmt(&self, &mut core::fmt::Formatter<'_>) -> core:
 impl core::hash::Hash for cad_board::api::Layer
 pub fn cad_board::api::Layer::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::Layer
+pub enum cad_board::api::Layout
+pub cad_board::api::Layout::Circle
+pub cad_board::api::Layout::Circle::at: core::option::Option<f64>
+pub cad_board::api::Layout::Circle::count: u32
+pub cad_board::api::Layout::Circle::pcd: f64
+pub cad_board::api::Layout::Pattern
+pub cad_board::api::Layout::Pattern::across: f64
+pub cad_board::api::Layout::Pattern::by: f64
+pub cad_board::api::Layout::Pattern::count: u32
+impl core::clone::Clone for cad_board::api::Layout
+pub fn cad_board::api::Layout::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Layout
+pub fn cad_board::api::Layout::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Layout
+pub fn cad_board::api::Layout::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Layout
 pub enum cad_board::api::Ledger
 pub cad_board::api::Ledger::Balanced
 pub cad_board::api::Ledger::Unbalanced(i64)
@@ -915,6 +932,7 @@ pub fn cad_board::api::Euler::fmt(&self, &mut core::fmt::Formatter<'_>) -> core:
 impl core::marker::Copy for cad_board::api::Euler
 pub struct cad_board::api::FaceInfo
 pub cad_board::api::FaceInfo::area: f64
+pub cad_board::api::FaceInfo::boundary: cad_board::api::Vec3
 pub cad_board::api::FaceInfo::centre: cad_board::api::Vec3
 pub cad_board::api::FaceInfo::inward: bool
 pub cad_board::api::FaceInfo::name: cad_board::api::ElementName
@@ -987,7 +1005,7 @@ impl cad_board::api::Interface
 pub fn cad_board::api::Interface::fit(&self) -> core::option::Option<cad_board::api::Fit>
 pub fn cad_board::api::Interface::kind(&self) -> cad_board::api::InterfaceKind
 pub fn cad_board::api::Interface::name(&self) -> &str
-pub fn cad_board::api::Interface::new(alloc::string::String, cad_board::api::InterfaceKind, cad_board::api::RefId, core::option::Option<f64>, core::option::Option<cad_board::api::Fit>, core::option::Option<u32>, core::option::Option<(f64, f64)>) -> cad_board::api::Interface
+pub fn cad_board::api::Interface::new(alloc::string::String, cad_board::api::InterfaceKind, cad_board::api::RefId, core::option::Option<f64>, core::option::Option<cad_board::api::Fit>, core::option::Option<cad_board::api::Layout>) -> cad_board::api::Interface
 pub fn cad_board::api::Interface::nominal(&self) -> core::option::Option<f64>
 pub fn cad_board::api::Interface::reference(&self) -> cad_board::api::RefId
 impl core::clone::Clone for cad_board::api::Interface

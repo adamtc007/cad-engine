@@ -118,7 +118,11 @@ impl Surface {
 pub struct FaceInfo {
     pub name: ElementName,
     pub surface: Surface,
+    /// The centre of mass of the face.
     pub centre: Vec3,
+    /// The centre of its outer boundary: where its frame has its origin, so a
+    /// hole made in the face does not move the frame.
+    pub boundary: Vec3,
     pub area: f64,
     pub origin: Origin,
     /// The material lies outside the surface: a cylinder that is the wall of a

@@ -166,3 +166,29 @@ fn a_corner_origin_is_a_corner_of_the_face() {
         volume(&o)
     );
 }
+
+/// A frame is a datum: its origin is the centre of the face's outer boundary,
+/// not its centre of mass, so a hole made in the face does not move it.
+#[test]
+fn a_hole_in_the_face_does_not_move_its_frame() {
+    let spot = "block top-of sketch mark :at 0 mm\n  0 mm 30 mm at Ø6 mm circle\nend-sketch\nmark 5 mm to-depth pocket :as spot\n";
+    let plain = build(&housing(spot), &dir("frame-plain"));
+    let holed = build(
+        &housing(&format!(
+            "xy sketch off :at 60 mm\n  20 mm 15 mm at Ø8 mm circle\nend-sketch\noff through pocket :as hole\n{spot}"
+        )),
+        &dir("frame-holed"),
+    );
+    for o in [&plain, &holed] {
+        assert_eq!(
+            o.status(),
+            Status::Built,
+            "{:?} {:?}",
+            o.failures(),
+            o.problems()
+        );
+        assert_eq!(source(o, "spot"), Source::Predicted);
+    }
+    assert_eq!(frame(&holed, "mark"), frame(&plain, "mark"));
+    assert_eq!(frame(&holed, "mark").origin(), [60.0, 40.0, 60.0]);
+}

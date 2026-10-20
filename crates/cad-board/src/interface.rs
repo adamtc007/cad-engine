@@ -20,18 +20,21 @@ pub enum InterfaceKind {
     Bore,
     /// A planar face square to an axis, that locates along it.
     Shoulder,
-    /// A set of equal holes that bolt the part down.
+    /// Equal holes equally spaced on a pitch circle.
     BoltCircle,
+    /// Equal holes with their centres on a rectangle.
+    BoltPattern,
     /// A planar face that mates with another.
     Face,
 }
 
 impl InterfaceKind {
-    pub(crate) const ALL: [InterfaceKind; 5] = [
+    pub(crate) const ALL: [InterfaceKind; 6] = [
         InterfaceKind::Journal,
         InterfaceKind::Bore,
         InterfaceKind::Shoulder,
         InterfaceKind::BoltCircle,
+        InterfaceKind::BoltPattern,
         InterfaceKind::Face,
     ];
 
@@ -41,6 +44,7 @@ impl InterfaceKind {
             InterfaceKind::Bore => "bore",
             InterfaceKind::Shoulder => "shoulder",
             InterfaceKind::BoltCircle => "bolt-circle",
+            InterfaceKind::BoltPattern => "bolt-pattern",
             InterfaceKind::Face => "face",
         }
     }
@@ -55,8 +59,31 @@ impl InterfaceKind {
             InterfaceKind::Journal
             | InterfaceKind::Bore
             | InterfaceKind::Shoulder
-            | InterfaceKind::BoltCircle => true,
+            | InterfaceKind::BoltCircle
+            | InterfaceKind::BoltPattern => true,
             InterfaceKind::Face => false,
+        }
+    }
+}
+
+/// Where the holes of a bolt layout are.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Layout {
+    /// `count` holes equally spaced on a pitch circle of diameter `pcd`, the
+    /// first `at` degrees from x (from u of the plane square to their axis).
+    Circle {
+        count: u32,
+        pcd: f64,
+        at: Option<f64>,
+    },
+    /// `count` holes whose centres span `across` × `by`, in either order.
+    Pattern { count: u32, across: f64, by: f64 },
+}
+
+impl Layout {
+    fn count(self) -> u32 {
+        match self {
+            Layout::Circle { count, .. } | Layout::Pattern { count, .. } => count,
         }
     }
 }
@@ -113,23 +140,20 @@ pub struct Interface {
     /// The nominal diameter, in mm, for a kind sized by one.
     pub(crate) nominal: Option<f64>,
     pub(crate) fit: Option<Fit>,
-    /// For a bolt circle: how many holes, and the centres they lie on (across
-    /// and by, for holes on a rectangle).
-    pub(crate) count: Option<u32>,
-    pub(crate) centres: Option<(f64, f64)>,
+    /// For a bolt circle or pattern: where its holes are.
+    pub(crate) layout: Option<Layout>,
 }
 
 impl Interface {
-    /// An interface offered at `reference`: for a bolt circle, `count` holes
-    /// of Ø`nominal` on `centres` (across, by).
+    /// An interface offered at `reference`: for a bolt circle or pattern,
+    /// holes of Ø`nominal` laid out as `layout` says.
     pub fn new(
         name: String,
         kind: InterfaceKind,
         reference: RefId,
         nominal: Option<f64>,
         fit: Option<Fit>,
-        count: Option<u32>,
-        centres: Option<(f64, f64)>,
+        layout: Option<Layout>,
     ) -> Interface {
         Interface {
             name,
@@ -137,8 +161,7 @@ impl Interface {
             reference,
             nominal,
             fit,
-            count,
-            centres,
+            layout,
         }
     }
 
@@ -242,8 +265,85 @@ fn coaxial(a: &Round, b: &Round) -> bool {
     near(dot(a.axis, b.axis).abs(), 1.0) && dot(perp, perp).sqrt() <= 1e-6
 }
 
+/// A length as a drawing gives it: to a ten-thousandth, no more.
+fn mm(x: f64) -> f64 {
+    (x * 1e4).round() / 1e4
+}
+
 fn diameter(d: f64) -> String {
-    format!("Ø{d}")
+    format!("Ø{}", mm(d))
+}
+
+/// An axis with its first clear component positive, so that angles about it
+/// read the same way whichever way the kernel reports it.
+fn signed(a: Vec3) -> Vec3 {
+    match a.iter().find(|c| c.abs() > 1e-9) {
+        Some(c) if *c < 0.0 => [-a[0], -a[1], -a[2]],
+        Some(_) | None => a,
+    }
+}
+
+/// Whether the centres span `across` × `by`, in either order.
+fn on_rectangle(at: &[(f64, f64)], across: f64, by: f64) -> Result<(), Mismatch> {
+    let span = |coord: fn(&(f64, f64)) -> f64| {
+        let max = at.iter().map(coord).fold(f64::NEG_INFINITY, f64::max);
+        max - at.iter().map(coord).fold(f64::INFINITY, f64::min)
+    };
+    let (a, b) = (span(|p| p.0), span(|p| p.1));
+    if (near(a, across) && near(b, by)) || (near(a, by) && near(b, across)) {
+        Ok(())
+    } else {
+        mismatch(
+            format!("centres on {across} × {by}"),
+            format!("centres on {} × {}", mm(a), mm(b)),
+        )
+    }
+}
+
+/// Whether the centres are equally spaced on a circle of diameter `pcd`, one
+/// of them `first` degrees round from u if that is given.
+fn on_circle(at: &[(f64, f64)], pcd: f64, first: Option<f64>) -> Result<(), Mismatch> {
+    let n = at.len() as f64;
+    let c = (
+        at.iter().map(|p| p.0).sum::<f64>() / n,
+        at.iter().map(|p| p.1).sum::<f64>() / n,
+    );
+    let radius = |p: &(f64, f64)| (p.0 - c.0).hypot(p.1 - c.1);
+    if !at.iter().all(|p| near(radius(p), pcd / 2.0)) {
+        let found = if at.iter().all(|p| near(radius(p), radius(&at[0]))) {
+            format!("on a {} pitch circle", diameter(2.0 * radius(&at[0])))
+        } else {
+            "not on one circle".to_owned()
+        };
+        return mismatch(format!("on a {} pitch circle", diameter(pcd)), found);
+    }
+    let angle = |p: &(f64, f64)| (p.1 - c.1).atan2(p.0 - c.0).to_degrees();
+    let step = 360.0 / n;
+    let base = first.unwrap_or_else(|| angle(&at[0]));
+    // each hole in its own slot, base + k·step
+    let mut slots: Vec<i64> = Vec::new();
+    for p in at {
+        let k = ((angle(p) - base) / step).round();
+        let ideal = (base + k * step).to_radians();
+        let off = (c.0 + pcd / 2.0 * ideal.cos() - p.0).hypot(c.1 + pcd / 2.0 * ideal.sin() - p.1);
+        if !near(off, 0.0) {
+            return mismatch(
+                match first {
+                    Some(a) => format!("equally spaced, the first at {a}°"),
+                    None => "equally spaced".to_owned(),
+                },
+                format!("a hole at {:.3}°", angle(p)),
+            );
+        }
+        slots.push((k as i64).rem_euclid(at.len() as i64));
+    }
+    slots.sort_unstable();
+    slots.dedup();
+    if slots.len() == at.len() {
+        Ok(())
+    } else {
+        mismatch("equally spaced", "two holes in one place")
+    }
 }
 
 impl Interface {
@@ -301,14 +401,14 @@ impl Interface {
                 }
                 self.size(2.0 * rounds[0].radius)
             }
-            InterfaceKind::BoltCircle => {
+            InterfaceKind::BoltCircle | InterfaceKind::BoltPattern => {
                 let Some(rounds) = rounds(set).filter(|r| !r.is_empty()) else {
                     return mismatch("the walls of holes", "a face or edge that is not round");
                 };
                 if rounds.iter().any(|r| r.inward == Some(false)) {
                     return mismatch("holes", "an outside cylinder");
                 }
-                if let Some(n) = self.count
+                if let Some(n) = self.layout.map(Layout::count)
                     && usize::try_from(n).ok() != Some(rounds.len())
                 {
                     return mismatch(format!("{n} holes"), format!("{} holes", rounds.len()));
@@ -317,25 +417,17 @@ impl Interface {
                     return mismatch("holes of one size", "holes of different sizes");
                 }
                 self.size(2.0 * rounds[0].radius)?;
-                if let Some((across, by)) = self.centres {
-                    // the centres' extents square to the axis, in either order
-                    let axis = rounds[0].axis;
-                    let (u, v) = crate::frame::square_to(axis);
-                    let span = |dir: Vec3| {
-                        let ts: Vec<f64> = rounds.iter().map(|r| dot(r.point, dir)).collect();
-                        ts.iter().copied().fold(f64::NEG_INFINITY, f64::max)
-                            - ts.iter().copied().fold(f64::INFINITY, f64::min)
-                    };
-                    let (a, b) = (span(u), span(v));
-                    let fits = (near(a, across) && near(b, by)) || (near(a, by) && near(b, across));
-                    if !fits {
-                        return mismatch(
-                            format!("centres on {across} × {by}"),
-                            format!("centres on {a} × {b}"),
-                        );
-                    }
+                // the centres, in the plane square to the holes' axis
+                let (u, v) = crate::frame::square_to(signed(rounds[0].axis));
+                let at: Vec<(f64, f64)> = rounds
+                    .iter()
+                    .map(|r| (dot(r.point, u), dot(r.point, v)))
+                    .collect();
+                match self.layout {
+                    Some(Layout::Pattern { across, by, .. }) => on_rectangle(&at, across, by),
+                    Some(Layout::Circle { pcd, at: first, .. }) => on_circle(&at, pcd, first),
+                    None => Ok(()),
                 }
-                Ok(())
             }
         }
     }
@@ -363,6 +455,36 @@ mod tests {
         assert_eq!(Fit::parse("H5"), None);
         assert_eq!(Fit::parse("Q7"), None);
         assert_eq!(Fit::parse("h"), None);
+    }
+
+    #[test]
+    fn a_pitch_circle_is_equal_spacing_at_one_radius() {
+        let six = |r: f64, from: f64| -> Vec<(f64, f64)> {
+            (0..6)
+                .map(|k| {
+                    let a = (from + 60.0 * f64::from(k)).to_radians();
+                    (10.0 + r * a.cos(), 5.0 + r * a.sin())
+                })
+                .collect()
+        };
+        assert_eq!(on_circle(&six(30.0, 0.0), 60.0, Some(0.0)), Ok(()));
+        // any of the six is the first; 30° is between two
+        assert_eq!(on_circle(&six(30.0, 0.0), 60.0, Some(120.0)), Ok(()));
+        assert!(on_circle(&six(30.0, 0.0), 60.0, Some(30.0)).is_err());
+        assert_eq!(on_circle(&six(30.0, 15.0), 60.0, None), Ok(()));
+        assert_eq!(
+            on_circle(&six(30.0, 0.0), 64.0, None),
+            mismatch("on a Ø64 pitch circle", "on a Ø60 pitch circle")
+        );
+        // one hole moved round by 10° is not equal spacing
+        let mut odd = six(30.0, 0.0);
+        let a = 70f64.to_radians();
+        odd[1] = (10.0 + 30.0 * a.cos(), 5.0 + 30.0 * a.sin());
+        assert!(on_circle(&odd, 60.0, None).is_err());
+        // the rectangle: its extents, in either order
+        let feet = [(20.0, 15.0), (100.0, 15.0), (20.0, 65.0), (100.0, 65.0)];
+        assert_eq!(on_rectangle(&feet, 50.0, 80.0), Ok(()));
+        assert!(on_rectangle(&feet, 90.0, 50.0).is_err());
     }
 
     #[test]

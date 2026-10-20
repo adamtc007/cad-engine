@@ -69,7 +69,7 @@ for o in body.Group:
             inv.setdefault(v, []).append(k)
         for i, f in enumerate(sh.Faces, 1):
             u = f.Surface
-            R(f"topo.{o.Name}.Face{i}", "|".join([type(u).__name__, N(f), V(f.CenterOfMass), repr(f.Area), V(getattr(u, 'Axis', App.Vector())), repr(getattr(u, 'Radius', 0.0)), V(getattr(u, 'Center', getattr(u, 'Position', App.Vector()))), V(f.valueAt(0, 0)), " ".join(inv.get(f"Face{i}", []))]))
+            R(f"topo.{o.Name}.Face{i}", "|".join([type(u).__name__, N(f), V(f.CenterOfMass), V(f.OuterWire.CenterOfMass), repr(f.Area), V(getattr(u, 'Axis', App.Vector())), repr(getattr(u, 'Radius', 0.0)), V(getattr(u, 'Center', getattr(u, 'Position', App.Vector()))), V(f.valueAt(0, 0)), " ".join(inv.get(f"Face{i}", []))]))
         for i, e in enumerate(sh.Edges, 1):
             c = e.Curve
             adj = [j for j, g in enumerate(sh.Faces, 1) if any(g.isSame(a) for a in sh.ancestorsOfType(e, Part.Face))]

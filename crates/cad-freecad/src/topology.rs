@@ -52,12 +52,25 @@ fn edge_origin(names: &str) -> Origin {
 
 fn face(name: &str, value: &str) -> Option<FaceInfo> {
     let f: Vec<&str> = value.split('|').collect();
-    let [kind, normal, centre, area, axis, radius, point, at, names] = f.as_slice() else {
+    let [
+        kind,
+        normal,
+        centre,
+        boundary,
+        area,
+        axis,
+        radius,
+        point,
+        at,
+        names,
+    ] = f.as_slice()
+    else {
         return None;
     };
-    let (normal, centre, axis, point, at) = (
+    let (normal, centre, boundary, axis, point, at) = (
         vec3(normal)?,
         vec3(centre)?,
+        vec3(boundary)?,
         vec3(axis)?,
         vec3(point)?,
         vec3(at)?,
@@ -86,6 +99,7 @@ fn face(name: &str, value: &str) -> Option<FaceInfo> {
         name: ElementName::new(name),
         surface,
         centre,
+        boundary,
         area: area.parse().ok()?,
         origin: face_origin(names),
         inward,
@@ -207,7 +221,7 @@ mod tests {
         let r = report(&[
             (
                 "topo.pad.Face6",
-                "Plane|0.0,0.0,1.0|20.0,10.0,10.0|800.0|0.0,0.0,1.0|0.0|0.0,0.0,10.0|0.0,0.0,10.0|#14:1;:G0;XTR;:H126e:8,F",
+                "Plane|0.0,0.0,1.0|20.0,10.0,10.0|20.0,10.0,10.0|800.0|0.0,0.0,1.0|0.0|0.0,0.0,10.0|0.0,0.0,10.0|#14:1;:G0;XTR;:H126e:8,F",
             ),
             (
                 "topo.pad.Edge4",
@@ -231,8 +245,8 @@ mod tests {
     #[test]
     fn a_cylinder_whose_normal_faces_its_axis_is_a_holes_wall() {
         // FreeCAD 1.1.4 on a Ø40 bore: the normal at (80, 40, 0) is -x, toward the axis at x = 60
-        let bore = "Cylinder|-1.0,-0.0,-0.0|60.0,40.0,30.0|7539.8|0.0,0.0,1.0|20.0|60.0,40.0,60.0|80.0,40.0,0.0|#23:1;:M;CUT;:H-c66:7,F";
-        let shaft = "Cylinder|1.0,0.0,0.0|0.0,0.0,15.0|1884.9|0.0,0.0,1.0|10.0|0.0,0.0,0.0|10.0,0.0,0.0|#1:1;:H1,F";
+        let bore = "Cylinder|-1.0,-0.0,-0.0|60.0,40.0,30.0|60.0,40.0,30.0|7539.8|0.0,0.0,1.0|20.0|60.0,40.0,60.0|80.0,40.0,0.0|#23:1;:M;CUT;:H-c66:7,F";
+        let shaft = "Cylinder|1.0,0.0,0.0|0.0,0.0,15.0|0.0,0.0,15.0|1884.9|0.0,0.0,1.0|10.0|0.0,0.0,0.0|10.0,0.0,0.0|#1:1;:H1,F";
         assert!(face("Face7", bore).unwrap().inward);
         assert!(!face("Face1", shaft).unwrap().inward);
     }

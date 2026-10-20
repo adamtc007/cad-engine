@@ -208,13 +208,13 @@ pub fn face_frame(face: &FaceInfo, shape: &Shape, from: FrameOrigin) -> Result<F
         .ok_or(NoFrame::NotPlanar)?;
     let v = cross(n, u);
     let centre = Frame {
-        origin: face.centre,
+        origin: face.boundary,
         u,
         v,
         n,
     };
     let origin = match from {
-        FrameOrigin::Centre => face.centre,
+        FrameOrigin::Centre => face.boundary,
         corner @ (FrameOrigin::LowerLeft
         | FrameOrigin::LowerRight
         | FrameOrigin::UpperLeft
@@ -259,6 +259,7 @@ mod tests {
                 offset: dot(normal, centre),
             },
             centre,
+            boundary: centre,
             area: 1.0,
             origin: Origin::Lateral,
             inward: false,

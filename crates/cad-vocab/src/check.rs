@@ -20,8 +20,8 @@ use std::rc::Rc;
 use cad_board::api::{
     Board, BoardError, ConstraintKind, Cursor, Cut, DatumId, DatumKind, EdgeKind, Facts,
     FeatureKind, FeatureState, Fit, Footprint, Frame, FrameOrigin, Gap, Interface, InterfaceId,
-    InterfaceKind, LostReason, NoFrame, NodeId, Outline, Pattern, ProfileShape, RefExpr, RefId,
-    Resolution, SketchDof, SketchGeometryKind, SketchState, Surface, Topology, TopologyKind,
+    InterfaceKind, Layout, LostReason, NoFrame, NodeId, Outline, Pattern, ProfileShape, RefExpr,
+    RefId, Resolution, SketchDof, SketchGeometryKind, SketchState, Surface, Topology, TopologyKind,
     Unsupported, Vec3, Verdict, face_frame, resolve,
 };
 use dsl_diagnostics::{DiagnosticBag, DiagnosticSeverity};
@@ -1820,7 +1820,8 @@ impl<'a> Machine<'a> {
             }
             Err(BoardError::NotASweep(n)) | Err(BoardError::NotACut(n)) => {
                 let expected = match sel {
-                    Select::Around | Select::WallsOf => "a pocket or a hole",
+                    Select::Around => "a pocket or a hole",
+                    Select::WallsOf => "a pocket or a hole, or a pattern of one",
                     Select::TopOf
                     | Select::BottomOf
                     | Select::SidesOf
@@ -2312,18 +2313,33 @@ impl<'a> Machine<'a> {
             (false, Some(_)) => wrong.push(named_problem("nominal", NamedWhy::Unknown)),
             (true, Some(_)) | (false, None) => {}
         }
-        if kind != InterfaceKind::BoltCircle {
-            for key in ["count", "across", "by"] {
-                if named.iter().any(|n| n.key == key) {
-                    wrong.push(named_problem(key, NamedWhy::Unknown));
-                }
+        // what each kind takes, beyond its size and fit
+        let (needs, may): (&[&str], &[&str]) = match kind {
+            InterfaceKind::BoltCircle => (&["count", "pcd"], &["at"]),
+            InterfaceKind::BoltPattern => (&["count", "across", "by"], &[]),
+            InterfaceKind::Journal
+            | InterfaceKind::Bore
+            | InterfaceKind::Shoulder
+            | InterfaceKind::Face => (&[], &[]),
+        };
+        for key in needs {
+            if !named.iter().any(|n| n.key == *key) {
+                wrong.push(named_problem(key, NamedWhy::Missing));
+            }
+        }
+        for key in ["count", "pcd", "at", "across", "by"] {
+            if !needs.contains(&key) && !may.contains(&key) && named.iter().any(|n| n.key == key) {
+                wrong.push(named_problem(key, NamedWhy::Unknown));
             }
         }
         if let Some(f) = fit {
             let fits = match kind {
                 InterfaceKind::Bore => f.for_hole(),
                 InterfaceKind::Journal => !f.for_hole(),
-                InterfaceKind::Shoulder | InterfaceKind::BoltCircle | InterfaceKind::Face => false,
+                InterfaceKind::Shoulder
+                | InterfaceKind::BoltCircle
+                | InterfaceKind::BoltPattern
+                | InterfaceKind::Face => false,
             };
             if !fits {
                 wrong.push(ProblemKind::FitNotForKind {
@@ -2340,15 +2356,31 @@ impl<'a> Machine<'a> {
             return None;
         }
         let count = named_num(named, "count").map(|c| c as u32);
-        let centres = named_num(named, "across").zip(named_num(named, "by"));
+        let layout = match kind {
+            InterfaceKind::BoltCircle => {
+                count
+                    .zip(named_num(named, "pcd"))
+                    .map(|(count, pcd)| Layout::Circle {
+                        count,
+                        pcd,
+                        at: named_num(named, "at"),
+                    })
+            }
+            InterfaceKind::BoltPattern => count
+                .zip(named_num(named, "across").zip(named_num(named, "by")))
+                .map(|(count, (across, by))| Layout::Pattern { count, across, by }),
+            InterfaceKind::Journal
+            | InterfaceKind::Bore
+            | InterfaceKind::Shoulder
+            | InterfaceKind::Face => None,
+        };
         let interface = Interface::new(
             name.clone(),
             kind,
             reference,
             nominal.map(|l| l.value),
             fit,
-            count,
-            centres,
+            layout,
         );
         let checked = match self.board.ref_resolution(reference) {
             Some(Resolution::Resolved(set)) => {
@@ -2430,6 +2462,17 @@ impl<'a> Machine<'a> {
         loc: Loc,
     ) -> Option<Vec<Value>> {
         self.labelled = true;
+        if let Some(open) = &self.open {
+            let sketch = open.name.clone();
+            self.problem(
+                ProblemKind::DatumInSketch {
+                    word: e.name.clone(),
+                    sketch,
+                },
+                loc,
+            );
+            return None;
+        }
         let ty = match kind {
             DatumKind::Plane => Ty::Plane,
             DatumKind::Axis | DatumKind::Origin | DatumKind::CoordinateSystem => Ty::Axis,
@@ -2470,15 +2513,12 @@ impl<'a> Machine<'a> {
         } else if let Some(face) = args[0].value.centre() {
             (Some(face), self.face_datum(face, 0.0))
         } else if let Some((x, y)) = args[0].value.point() {
-            {
-                let plane = self
-                    .open
-                    .as_ref()
-                    .and_then(|o| o.frame.zip(o.offset))
-                    .map_or(Frame::xy(0.0), |(f, at)| f.lifted(at));
-                let through = plane.at(plane.point(x, y));
-                (None, Some(Resolution::Resolved(through)))
-            }
+            // no sketch is open: a point given by numbers is on the XY plane
+            let plane = Frame::xy(0.0);
+            (
+                None,
+                Some(Resolution::Resolved(plane.at(plane.point(x, y)))),
+            )
         } else {
             return Some(vec![Value::Unknown]);
         };
@@ -4294,6 +4334,7 @@ mod tests {
                 offset: normal[0] * centre[0] + normal[1] * centre[1] + normal[2] * centre[2],
             },
             centre,
+            boundary: centre,
             area: 1.0,
             origin,
             inward: false,
@@ -4751,6 +4792,33 @@ mod tests {
             "{:?}",
             taken.problems
         );
+    }
+
+    #[test]
+    fn datum_words_are_not_sketch_words() {
+        for datum in [
+            "20 mm 10 mm at axis-through :as spindle",
+            "block top-of 5 mm plane-at :as above",
+        ] {
+            let r = with_oracle(
+                &format!(
+                    "{BLOCK}xy sketch s :at 10 mm\n  {datum}\n  5 mm 5 mm at Ø2 mm circle\nend-sketch\n"
+                ),
+                &block_shapes(1),
+            );
+            let p = r
+                .problems
+                .iter()
+                .find(|p| p.kind.code() == "C0048")
+                .unwrap_or_else(|| panic!("{datum}: {:?}", r.problems));
+            assert!(
+                matches!(&p.kind, ProblemKind::DatumInSketch { sketch, .. } if sketch == "s"),
+                "{p:?}"
+            );
+            // the sketch is still the open one: its circle is drawn and it closes
+            assert_eq!(r.problems.len(), 1, "{datum}: {:?}", r.problems);
+            assert!(r.board.datums().is_empty());
+        }
     }
 
     #[test]

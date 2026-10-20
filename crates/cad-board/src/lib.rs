@@ -35,7 +35,9 @@ pub mod api {
     };
     pub use crate::footprint::{Footprint, Outline};
     pub use crate::frame::{Frame, FrameOrigin, NoFrame, face_frame};
-    pub use crate::interface::{FIT_CLASSES, Fit, Interface, InterfaceId, InterfaceKind, Mismatch};
+    pub use crate::interface::{
+        FIT_CLASSES, Fit, Interface, InterfaceId, InterfaceKind, Layout, Mismatch,
+    };
     pub use crate::kinds::{
         BodyKind, ConstraintKind, CurveKind, DatumKind, EdgeKind, FeatureKind, Layer,
         PlacementKind, QuantityKind, Reaction, SketchGeometryKind, SurfaceKind, Tier, TopologyKind,
