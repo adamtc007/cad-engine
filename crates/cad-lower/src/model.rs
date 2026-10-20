@@ -222,6 +222,9 @@ pub struct PartView {
     pub y: f64,
     pub in_group: Option<GroupItem>,
     pub section: Option<SectionCut>,
+    /// Points the view marks (in its own coordinates, about its centre), where
+    /// a dimension waiting on a value is drawn.
+    pub marks: Vec<[f64; 2]>,
 }
 
 /// A section view: cut from the view `base` on the plane through `origin`
@@ -255,12 +258,12 @@ pub enum Measured {
 
 /// What a dimension's text shows: its value; its value as a diameter (a
 /// distance across the two lines a section cuts through a bore); or `?`, a
-/// value not yet given (Law 12), as a diameter or not.
+/// value not yet given (Law 12).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DimText {
     Value,
     Diameter,
-    Unknown { diameter: bool },
+    Unknown,
 }
 
 /// Where a view stands in its projection group: the group, and the kind of

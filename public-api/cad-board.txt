@@ -7,6 +7,7 @@ pub cad_board::api::BoardError::DimensionMismatch
 pub cad_board::api::BoardError::DimensionMismatch::dimension: cad_board::api::DimensionId
 pub cad_board::api::BoardError::DimensionMismatch::measured: f64
 pub cad_board::api::BoardError::DimensionMismatch::predicted: f64
+pub cad_board::api::BoardError::DimensionNotPending(cad_board::api::DimensionId)
 pub cad_board::api::BoardError::DimensionNotResolved(cad_board::api::DimensionId)
 pub cad_board::api::BoardError::EulerLedger
 pub cad_board::api::BoardError::EulerLedger::ledger: cad_board::api::Ledger
@@ -1013,6 +1014,7 @@ pub fn cad_board::api::Board::describe_ref(&self, cad_board::api::RefId) -> allo
 pub fn cad_board::api::Board::describe_resolution(&self, cad_board::api::RefId) -> alloc::string::String
 pub fn cad_board::api::Board::dimension(&self, cad_board::api::DimensionId) -> core::option::Option<&cad_board::api::Dimension>
 pub fn cad_board::api::Board::dimension_resolution(&self, cad_board::api::DimensionId) -> core::option::Option<&cad_board::api::Resolution<cad_board::api::InView>>
+pub fn cad_board::api::Board::dimension_stub(&self, cad_board::api::DimensionId) -> core::option::Option<&cad_board::api::Stub>
 pub fn cad_board::api::Board::dimension_value(&self, cad_board::api::DimensionId) -> core::option::Option<f64>
 pub fn cad_board::api::Board::dimensions(&self) -> alloc::vec::Vec<cad_board::api::DimensionId>
 pub fn cad_board::api::Board::exports(&self) -> &[cad_board::api::Export]
@@ -1036,6 +1038,7 @@ pub fn cad_board::api::Board::queries(&self) -> alloc::vec::Vec<(cad_board::api:
 pub fn cad_board::api::Board::record_build(&mut self, cad_board::api::NodeId, cad_board::api::FeatureState) -> core::result::Result<cad_board::api::Checked, cad_board::api::BoardError>
 pub fn cad_board::api::Board::record_datum(&mut self, cad_board::api::DatumId, cad_board::api::Resolution<cad_board::api::Frame>) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::record_dimension_resolution(&mut self, cad_board::api::DimensionId, cad_board::api::Resolution<cad_board::api::InView>) -> core::result::Result<(), cad_board::api::BoardError>
+pub fn cad_board::api::Board::record_dimension_stub(&mut self, cad_board::api::DimensionId, [[f64; 2]; 2]) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::record_dimension_value(&mut self, cad_board::api::DimensionId, f64) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::record_interface_check(&mut self, cad_board::api::InterfaceId, core::result::Result<(), cad_board::api::Mismatch>) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::record_interface_resolution(&mut self, cad_board::api::InterfaceId, cad_board::api::Resolution<cad_board::api::ElementSet>) -> core::result::Result<(), cad_board::api::BoardError>
@@ -1506,6 +1509,17 @@ pub fn cad_board::api::SketchDof::default() -> Self
 impl core::fmt::Debug for cad_board::api::SketchDof
 pub fn cad_board::api::SketchDof::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::SketchDof
+pub struct cad_board::api::Stub
+impl cad_board::api::Stub
+pub fn cad_board::api::Stub::at(&self) -> [[f64; 2]; 2]
+pub fn cad_board::api::Stub::drawn_as(&self) -> cad_board::api::DimensionKind
+pub fn cad_board::api::Stub::view_refs(&self) -> &[cad_board::api::ElementName]
+impl core::clone::Clone for cad_board::api::Stub
+pub fn cad_board::api::Stub::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Stub
+pub fn cad_board::api::Stub::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Stub
+pub fn cad_board::api::Stub::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::Topology
 impl cad_board::api::Topology
 pub fn cad_board::api::Topology::insert(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::Shape)

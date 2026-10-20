@@ -496,11 +496,20 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
                 drawn = true;
             }
         }
-        let undrawn = rep
-            .board()
-            .dimensions()
-            .into_iter()
-            .any(|d| rep.board().dimension_resolution(d).is_none());
+        // not yet resolved in its view; or waiting on a value and not yet
+        // drawn at its stub (which a view drawn this round may now place)
+        let undrawn = rep.board().dimensions().into_iter().any(|d| {
+            match rep.board().dimension_resolution(d) {
+                None => true,
+                Some(Resolution::Pending(_)) => rep
+                    .board()
+                    .dimension_stub(d)
+                    .is_none_or(|s| s.view_refs().is_empty()),
+                Some(Resolution::Resolved(_) | Resolution::Ambiguous(_) | Resolution::Lost(_)) => {
+                    false
+                }
+            }
+        });
         if drawn && undrawn {
             if shapes.is_none() {
                 shapes = Some(topology(&report, &objects));
@@ -515,29 +524,10 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             last = Some(rep);
             continue;
         }
-        if held == Some(cut) {
-            // the rest waits on the queries: built as far as it is determined
-            let dof = sketch_dofs(&rep, &body, &report);
-            return Outcome {
-                status: Status::Partial,
-                failures: Vec::new(),
-                legal_moves: legal_moves(rep.board()),
-                interfaces: interfaces(rep.board()),
-                dimensions: dimensions(rep.board()),
-                exports: Vec::new(),
-                queries: rep.queries().to_vec(),
-                kernel: kernel_facts(&report),
-                features,
-                problems: rep.problems().to_vec(),
-                unpredicted: rep.unpredicted(),
-                settled: rep.settled().to_vec(),
-                errored: rep.errored().to_vec(),
-                board: rep.into_board(),
-                dof,
-                rounds: round,
-            };
-        }
-        if cut < rep.program().items().len() {
+        // the rest waits on the queries (Law 12): built as far as it is
+        // determined, drawn and written out, and the outcome is Partial
+        let partial = held == Some(cut);
+        if cut < rep.program().items().len() && !partial {
             // part of the history was never run: the references it waits on did not resolve
             let waiting: Vec<String> = rep.program().labels()[cut..]
                 .iter()
@@ -549,7 +539,8 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             // refused for a gap, and the kernel had nothing new to say about it
             return failed(rep, vec![Failure::Check(errors)], round);
         }
-        // a dimension the kernel has not drawn in its view never reached it
+        // a dimension the kernel has not drawn in its view never reached it;
+        // one waiting on a value is a query, listed, not a failure
         let waiting: Vec<String> = rep
             .board()
             .dimensions()
@@ -557,7 +548,7 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             .filter(|d| {
                 !matches!(
                     rep.board().dimension_resolution(*d),
-                    Some(Resolution::Resolved(_))
+                    Some(Resolution::Resolved(_) | Resolution::Pending(_))
                 )
             })
             .filter_map(|d| rep.board().dimension(d).map(|d| d.name().to_owned()))
@@ -568,22 +559,36 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
         let dof = sketch_dofs(&rep, &body, &report);
         let mut board = rep.board().clone();
         let mut failures = Vec::new();
-        // each dimension's value is a fact read back, against the board's own number
-        let resolved = board.dimensions().into_iter().filter(|d| {
-            matches!(
-                board.dimension_resolution(*d),
-                Some(Resolution::Resolved(_))
-            )
-        });
-        let read: Vec<_> = resolved
+        // the dimensions lowered, in the board's order: those Resolved in their
+        // view, and those waiting on a value whose stub is drawn
+        let lowered: Vec<_> = board
+            .dimensions()
+            .into_iter()
+            .filter(|d| match board.dimension_resolution(*d) {
+                Some(Resolution::Resolved(_)) => true,
+                Some(Resolution::Pending(_)) => board
+                    .dimension_stub(*d)
+                    .is_some_and(|s| !s.view_refs().is_empty()),
+                Some(Resolution::Ambiguous(_) | Resolution::Lost(_)) | None => false,
+            })
             .zip(&body.drawing.dims)
-            .map(|(id, m)| (id, m.name.clone(), dimension_value(&report, &m.name)))
             .collect();
-        // and the text it is drawn with, by the board's name
-        let texts: Vec<(String, String)> = read
+        // each dimension's value is a fact read back, against the board's own number
+        let read: Vec<_> = lowered
             .iter()
-            .filter_map(|(id, name, _)| {
-                let text = report.get(&format!("dim.{name}.text"))?;
+            .filter(|(id, _)| {
+                matches!(
+                    board.dimension_resolution(*id),
+                    Some(Resolution::Resolved(_))
+                )
+            })
+            .map(|(id, m)| (*id, m.name.clone(), dimension_value(&report, &m.name)))
+            .collect();
+        // and the text each is drawn with, by the board's name
+        let texts: Vec<(String, String)> = lowered
+            .iter()
+            .filter_map(|(id, m)| {
+                let text = report.get(&format!("dim.{}.text", m.name))?;
                 Some((board.dimension(*id)?.name().to_owned(), text.clone()))
             })
             .collect();
@@ -629,7 +634,7 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
         }
         // `Built` means the whole design is built: one with a tbd part in it, or
         // any other open question, is Partial (cad-ref-004 ruling 4)
-        let status = if rep.queries().is_empty() {
+        let status = if rep.queries().is_empty() && !partial {
             Status::Built
         } else {
             Status::Partial

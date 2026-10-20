@@ -718,6 +718,40 @@ impl InView {
     }
 }
 
+/// Where a dimension that waits on a value (Law 12) is drawn: two points of
+/// its view, on the axis of what it waits on, as far as the solid runs along
+/// it; and once the kernel has drawn those points, the view's vertices there,
+/// one each, matched by coincidence. It is drawn there with the text `?`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Stub {
+    pub(crate) at: [[f64; 2]; 2],
+    pub(crate) view_refs: Vec<ElementName>,
+}
+
+impl Stub {
+    /// The two points, in the view's coordinates.
+    pub fn at(&self) -> [[f64; 2]; 2] {
+        self.at
+    }
+
+    /// The view's vertex at each point, once the kernel has drawn them; empty
+    /// until then.
+    pub fn view_refs(&self) -> &[ElementName] {
+        &self.view_refs
+    }
+
+    /// What the kernel draws it as: across the view if its points lie one
+    /// above the other (the axis runs up the view), else up it.
+    pub fn drawn_as(&self) -> DimensionKind {
+        let [a, b] = self.at;
+        if (a[0] - b[0]).abs() <= (a[1] - b[1]).abs() {
+            DimensionKind::DistanceX
+        } else {
+            DimensionKind::DistanceY
+        }
+    }
+}
+
 /// Why a dimension of a kind cannot be drawn on what its reference resolved
 /// to in the view: a defect of the source, not of the kernel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1321,6 +1355,8 @@ pub(crate) struct DimensionEntry {
     pub(crate) in_view: Option<Resolution<InView>>,
     /// The value the kernel shows, once it has been read back and agreed.
     pub(crate) measured: Option<f64>,
+    /// Where it is drawn while it waits on a value.
+    pub(crate) stub: Option<Stub>,
 }
 
 #[cfg(test)]
@@ -2181,6 +2217,82 @@ mod tests {
         for side in SectionSide::ALL {
             assert_eq!(SectionSide::parse(side.name()), Some(side));
         }
+    }
+
+    /// A dimension waiting on a value is drawn at its stub: two points of
+    /// its view, each matched to exactly one vertex the kernel drew there;
+    /// until then, or where two vertices lie at a point, it has no references.
+    /// Only a pending dimension has a stub.
+    #[test]
+    fn a_stub_is_matched_to_the_vertices_the_kernel_drew_there() {
+        use crate::board::{Board, BoardError};
+        use crate::kinds::FeatureKind;
+        use crate::reference::Query;
+        use crate::select::RefExpr;
+        let mut b = Board::new();
+        let block = b.add_feature("block", FeatureKind::Pad);
+        let sheet = b.add_sheet("drawing", SheetSize::A4);
+        let view = b
+            .add_view(View::new(
+                "cut",
+                sheet,
+                block,
+                Projection::Front,
+                0.5,
+                [0.0, 0.0],
+            ))
+            .expect("a view");
+        let walls = b
+            .add_ref(RefExpr::TopOf(block), b.cursors().last().expect("a cursor"))
+            .expect("a reference");
+        let d = b
+            .add_dimension("bore", view, DimensionKind::Diameter, None, walls)
+            .expect("a dimension");
+        let axis = [[0.0, -30.0], [0.0, 30.0]];
+        assert_eq!(
+            b.record_dimension_stub(d, axis),
+            Err(BoardError::DimensionNotPending(d))
+        );
+        let q = Query {
+            node: "centre".into(),
+            missing: "the diameter".into(),
+            kind: "diameter",
+        };
+        b.record_dimension_resolution(d, Resolution::Pending(q))
+            .expect("pending");
+        // the view not drawn yet: no references
+        b.record_dimension_stub(d, axis).expect("a stub");
+        assert!(
+            b.dimension_stub(d)
+                .is_some_and(|s| s.view_refs().is_empty())
+        );
+        let vertex = |i: usize, at: [f64; 2]| ViewVertex {
+            name: name(&format!("Vertex{i}")),
+            at,
+        };
+        let mut geometry = ViewGeometry {
+            centre: [60.0, 40.0, 30.0],
+            edges: vec![],
+            vertices: vec![
+                vertex(0, [-60.0, -30.0]),
+                vertex(4, [0.0, -30.0]),
+                vertex(5, [0.0, 30.0]),
+            ],
+        };
+        b.record_view_geometry(view, geometry.clone())
+            .expect("drawn");
+        b.record_dimension_stub(d, axis).expect("a stub");
+        let stub = b.dimension_stub(d).expect("a stub");
+        assert_eq!(names(stub.view_refs()), ["Vertex4", "Vertex5"]);
+        assert_eq!(stub.drawn_as(), DimensionKind::DistanceX);
+        // two vertices at one point: not one, so not drawn
+        geometry.vertices.push(vertex(6, [0.0, 30.0]));
+        b.record_view_geometry(view, geometry).expect("drawn");
+        b.record_dimension_stub(d, axis).expect("a stub");
+        assert!(
+            b.dimension_stub(d)
+                .is_some_and(|s| s.view_refs().is_empty())
+        );
     }
 
     #[test]

@@ -655,6 +655,16 @@ struct Open {
     /// The first value in it given as `?` (Law 12), as a query, and where;
     /// or the query of the datum plane it is drawn on.
     hole: Option<(Query, Loc)>,
+    /// Where the circle whose diameter is that `?` is centred, if it is: a
+    /// point of the sketch, or the centre of a face.
+    hole_centre: Option<HoleCentre>,
+}
+
+/// The centre of a circle whose diameter is not yet given.
+#[derive(Clone, Copy, Debug)]
+enum HoleCentre {
+    At(f64, f64),
+    Of(RefId),
 }
 
 enum NamedValue {
@@ -821,6 +831,9 @@ struct Machine<'a> {
     exposed_at: Vec<(InterfaceId, Loc)>,
     /// Where each node's `?` was written.
     hole_locs: Vec<(NodeId, Loc)>,
+    /// The axis of each circle whose diameter is `?`, by its sketch: a point
+    /// on it and its direction, where a dimension waiting on it is drawn.
+    hole_axes: Vec<(String, Vec3, Vec3)>,
     /// The query list, made when the source has run.
     queries: Vec<QueryItem>,
     /// The queries held off the history: a datum's, a placeholder part's, an
@@ -888,6 +901,7 @@ impl<'a> Machine<'a> {
             errored: Vec::new(),
             exposed_at: Vec::new(),
             hole_locs: Vec::new(),
+            hole_axes: Vec::new(),
             queries: Vec::new(),
             extra_queries: Vec::new(),
         }
@@ -1024,8 +1038,26 @@ impl<'a> Machine<'a> {
                     | None => None,
                 }
             });
+            let dimensions = self.board.dimensions().into_iter().filter_map(|d| {
+                match self.board.dimension_resolution(d) {
+                    Some(Resolution::Pending(q)) if *q == query => {
+                        self.board.dimension(d).map(|d| d.name())
+                    }
+                    Some(
+                        Resolution::Pending(_)
+                        | Resolution::Resolved(_)
+                        | Resolution::Ambiguous(_)
+                        | Resolution::Lost(_),
+                    )
+                    | None => None,
+                }
+            });
             out.push(QueryItem {
-                blocks: steps.chain(interfaces).map(str::to_owned).collect(),
+                blocks: steps
+                    .chain(interfaces)
+                    .chain(dimensions)
+                    .map(str::to_owned)
+                    .collect(),
                 fills: self.fills(query.kind),
                 node: query.node,
                 missing: query.missing,
@@ -1994,6 +2026,7 @@ impl<'a> Machine<'a> {
                     problems_from: self.problems.len(),
                     support,
                     frame,
+                    hole_centre: None,
                     hole: named_hole(named)
                         .map(|(key, ty, at)| {
                             let sketch = self.path(&name);
@@ -2077,6 +2110,16 @@ impl<'a> Machine<'a> {
             }
             Op::Circle => {
                 self.note_hole(e, args, &["centre", "diameter"]);
+                if args[1].value.hole().is_some()
+                    && let Some(open) = self.open.as_mut()
+                    && open.hole_centre.is_none()
+                {
+                    open.hole_centre = match (args[0].value.point(), args[0].value.centre()) {
+                        (Some((x, y)), _) => Some(HoleCentre::At(x, y)),
+                        (None, Some(face)) => Some(HoleCentre::Of(face)),
+                        (None, None) => None,
+                    };
+                }
                 self.positive(&e.name, &args[1], loc);
                 let at = args[0].value.point();
                 let centre = args[0].value.centre();
@@ -2439,7 +2482,34 @@ impl<'a> Machine<'a> {
         let at = end(&self.board);
         match self.board.add_ref(expr, at) {
             Ok(id) => {
-                if let Some(o) = self.oracle
+                // what it names waits on a value (Law 12): so does it, whatever
+                // the kernel has drawn
+                let waits = match expr {
+                    RefExpr::TopOf(f)
+                    | RefExpr::BottomOf(f)
+                    | RefExpr::SidesOf(f)
+                    | RefExpr::Around(f)
+                    | RefExpr::WallsOf(f)
+                    | RefExpr::Facing(f, _) => self.board.blocked_by(f),
+                    RefExpr::EdgesOf(r) | RefExpr::Filter(r, _) => {
+                        match self.board.ref_resolution(r) {
+                            Some(Resolution::Pending(q)) => Some(q.clone()),
+                            Some(
+                                Resolution::Resolved(_)
+                                | Resolution::Ambiguous(_)
+                                | Resolution::Lost(_),
+                            )
+                            | None => None,
+                        }
+                    }
+                    RefExpr::Tbd(_) => None,
+                };
+                if let Some(q) = waits {
+                    if let Err(err) = self.board.record_resolution(id, Resolution::Pending(q)) {
+                        self.board_problem(err, loc);
+                        return None;
+                    }
+                } else if let Some(o) = self.oracle
                     && at.index() <= o.nodes
                 {
                     let resolution = resolve(&self.board, id, o.topology);
@@ -2507,6 +2577,7 @@ impl<'a> Machine<'a> {
                 parents: Vec::new(),
                 offset: None,
                 hole: None,
+                hole_centre: None,
                 broken: true,
                 problems_from: self.problems.len(),
                 support: None,
@@ -2648,6 +2719,25 @@ impl<'a> Machine<'a> {
             done = done.and_then(|()| self.board.add_profile_in(id, *shape, *parent));
         }
         let done = done.and_then(|()| self.board.record_solve(id, open.dof.remaining()));
+        // the axis of a circle whose diameter waits on a value: where a
+        // dimension waiting on it is drawn
+        if open.hole.is_some()
+            && let (Some(frame), Some(lift)) = (open.frame, open.offset)
+        {
+            let frame = frame.lifted(lift);
+            let centre = match open.hole_centre {
+                Some(HoleCentre::At(x, y)) => Some(frame.point(x, y)),
+                Some(HoleCentre::Of(face)) => self
+                    .frame_of(face, FrameOrigin::Centre)
+                    .ok()
+                    .flatten()
+                    .map(|f| f.origin()),
+                None => None,
+            };
+            if let Some(point) = centre {
+                self.hole_axes.push((label.clone(), point, frame.n()));
+            }
+        }
         // where it lies: its face's frame (or the plane's), lifted by `:at`
         let done = match (open.frame, open.offset) {
             (Some(frame), Some(at)) => {
@@ -3532,10 +3622,23 @@ impl<'a> Machine<'a> {
     /// Resolve a dimension in its view, once the kernel has drawn the view and
     /// the reference has resolved on the solid.
     fn resolve_dimension(&mut self, id: DimensionId, loc: Loc) {
-        let Some(oracle) = self.oracle else {
+        let Some(d) = self.board.dimension(id).cloned() else {
             return;
         };
-        let Some(d) = self.board.dimension(id).cloned() else {
+        // a dimension on what waits on a value waits on it too (Law 12): it is
+        // listed under the query, and drawn with `?` where the board knows
+        if let Some(Resolution::Pending(q)) = self.board.ref_resolution(d.reference()).cloned() {
+            let stub = self.stub(&d, &q);
+            let done = self
+                .board
+                .record_dimension_resolution(id, Resolution::Pending(q))
+                .and_then(|()| stub.map_or(Ok(()), |at| self.board.record_dimension_stub(id, at)));
+            if let Err(err) = done {
+                self.board_problem(err, loc);
+            }
+            return;
+        }
+        let Some(oracle) = self.oracle else {
             return;
         };
         let Some(view) = self.board.view(d.annotates()).cloned() else {
@@ -3601,6 +3704,52 @@ impl<'a> Machine<'a> {
                 loc,
             );
         }
+    }
+
+    /// Where a dimension waiting on `q` is drawn in its view, once the
+    /// kernel has drawn the view: on the axis of the circle whose diameter is
+    /// the value waited on, from where the solid as built begins along it to
+    /// where it ends, in the view's coordinates. None where the board does not
+    /// know the axis, or the view sees it end-on (both points one place).
+    fn stub(&mut self, d: &cad_board::api::Dimension, q: &Query) -> Option<[[f64; 2]; 2]> {
+        let oracle = self.oracle?;
+        let view = self.board.view(d.annotates())?.clone();
+        let geometry = oracle.views.get(view.name())?;
+        self.board
+            .record_view_geometry(d.annotates(), geometry.clone())
+            .ok()?;
+        let &(_, point, axis) = self.hole_axes.iter().find(|(n, _, _)| *n == q.node)?;
+        // the solid as built so far: the last shape the kernel reported
+        let shape = self
+            .board
+            .names()
+            .into_iter()
+            .rev()
+            .find_map(|l| oracle.topology.shape(l))?;
+        let dot = |a: Vec3, b: Vec3| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        let sub = |a: Vec3, b: Vec3| [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+        let ts = shape
+            .vertices
+            .iter()
+            .map(|v| dot(sub(v.point, point), axis));
+        let (t0, t1) = ts.fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), t| {
+            (lo.min(t), hi.max(t))
+        });
+        if t0 > t1 {
+            return None;
+        }
+        let (x, y, c) = (view.x_direction(), view.y_direction(), geometry.centre);
+        let at = |t: f64| {
+            let q = [
+                point[0] + axis[0] * t,
+                point[1] + axis[1] * t,
+                point[2] + axis[2] * t,
+            ];
+            [dot(sub(q, c), x), dot(sub(q, c), y)]
+        };
+        let (a, b) = (at(t0), at(t1));
+        let tol = 1e-7 / view.scale();
+        ((a[0] - b[0]).abs() > tol || (a[1] - b[1]).abs() > tol).then_some([a, b])
     }
 
     fn tbd(

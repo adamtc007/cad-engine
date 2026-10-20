@@ -480,6 +480,14 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
             }
             None => None,
         };
+        // where the dimensions in it that wait on a value are drawn
+        let marks = board
+            .dimensions()
+            .into_iter()
+            .filter(|d| board.dimension(*d).is_some_and(|d| d.annotates() == id))
+            .filter_map(|d| board.dimension_stub(d))
+            .flat_map(|s| s.at())
+            .collect();
         drawing.views.push(PartView {
             name: claim(view.name())?,
             page: page_of(view.sheet()).unwrap_or_default(),
@@ -490,15 +498,48 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
             y: view.at()[1],
             in_group,
             section,
+            marks,
         });
     }
     for id in board.dimensions() {
-        let (Some(d), Some(Resolution::Resolved(in_view))) =
-            (board.dimension(id), board.dimension_resolution(id))
-        else {
+        let Some(d) = board.dimension(id) else {
             continue;
         };
         let Some(view) = board.view(d.annotates()) else {
+            continue;
+        };
+        // one that waits on a value is drawn with `?` at its stub, once the
+        // kernel has drawn the stub's points and they are matched
+        if let (Some(Resolution::Pending(_)), Some(stub)) =
+            (board.dimension_resolution(id), board.dimension_stub(id))
+        {
+            if stub.view_refs().is_empty() {
+                continue;
+            }
+            drawing.dims.push(Dim {
+                name: claim(d.name())?,
+                page: page_of(view.sheet()).unwrap_or_default(),
+                view: object_name(view.name()),
+                measured: Measured::Projected,
+                text: DimText::Unknown,
+                kind: match stub.drawn_as() {
+                    DimensionKind::DistanceY => DimKind::DistanceY,
+                    DimensionKind::DistanceX
+                    | DimensionKind::Distance
+                    | DimensionKind::Diameter
+                    | DimensionKind::Radius => DimKind::DistanceX,
+                },
+                view_refs: stub
+                    .view_refs()
+                    .iter()
+                    .map(|n| n.as_str().to_owned())
+                    .collect(),
+                base: String::new(),
+                refs: Vec::new(),
+            });
+            continue;
+        }
+        let Some(Resolution::Resolved(in_view)) = board.dimension_resolution(id) else {
             continue;
         };
         let base = board
@@ -707,8 +748,16 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
                 .count(),
         });
     }
-    // the drawing is of the finished part: only with the whole history
-    let drawing = if count == program.items().len() {
+    // the drawing is of the finished part: only with the whole history, or
+    // with as much of it as is determined, the rest waiting on queries (Law 12)
+    let determined = board.first_blocked().map(|first| {
+        program
+            .labels()
+            .iter()
+            .take_while(|l| board.find(l).is_some_and(|n| n < first))
+            .count()
+    });
+    let drawing = if count == program.items().len() || determined == Some(count) {
         lower_drawing(board, &mut used)?
     } else {
         Drawing::default()

@@ -337,8 +337,22 @@ fn emit_drawing(w: &mut String, d: &Drawing, body: &str) {
         writeln!(w, "views['{}'] = v", v.name).unwrap();
     }
     // TechDraw reads a dimension's 2D references when they are set: the views
-    // must be drawn first
-    if !d.dims.is_empty() {
+    // must be drawn first, and the points they mark
+    let marked = d.views.iter().any(|v| !v.marks.is_empty());
+    if !d.dims.is_empty() || marked {
+        writeln!(w, "doc.recompute()").unwrap();
+    }
+    for v in d.views.iter().filter(|v| !v.marks.is_empty()) {
+        for [x, y] in &v.marks {
+            writeln!(
+                w,
+                "views['{}'].makeCosmeticVertex(V({x:?},{y:?},0.0))",
+                v.name
+            )
+            .unwrap();
+        }
+    }
+    if marked {
         writeln!(w, "doc.recompute()").unwrap();
     }
     for m in &d.dims {
@@ -380,9 +394,9 @@ fn emit_drawing(w: &mut String, d: &Drawing, body: &str) {
         match m.text {
             DimText::Value => {}
             DimText::Diameter => writeln!(w, "m.FormatSpec = '⌀%.2w'").unwrap(),
-            DimText::Unknown { diameter } => {
+            DimText::Unknown => {
                 writeln!(w, "m.Arbitrary = True").unwrap();
-                writeln!(w, "m.FormatSpec = '{}'", if diameter { "⌀?" } else { "?" }).unwrap();
+                writeln!(w, "m.FormatSpec = '?'").unwrap();
             }
         }
         writeln!(w, "doc.getObject('{}').addView(m)", m.page).unwrap();

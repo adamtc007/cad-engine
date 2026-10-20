@@ -12,7 +12,7 @@ use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
 use crate::drawing::{
     Dimension, DimensionEntry, DimensionId, DimensionKind, DimensionSide, Drawing, Export,
     ExportFormat, GroupId, GroupSlot, InView, Projection, Section, SectionSide, Sheet, SheetId,
-    SheetSize, View, ViewEntry, ViewGeometry, ViewGroup, ViewId,
+    SheetSize, Stub, View, ViewEntry, ViewGeometry, ViewGroup, ViewId,
 };
 use crate::footprint::Footprint;
 use crate::frame::Frame;
@@ -190,6 +190,8 @@ pub enum BoardError {
     NoSuchDimension(DimensionId),
     /// A value was read back for a dimension not Resolved in its view.
     DimensionNotResolved(DimensionId),
+    /// A stub is where a dimension that waits on a value is drawn.
+    DimensionNotPending(DimensionId),
     /// The kernel shows a dimension other than the board's own number for it.
     DimensionMismatch {
         dimension: DimensionId,
@@ -974,6 +976,7 @@ impl Board {
             },
             in_view: None,
             measured: None,
+            stub: None,
         });
         Ok(DimensionId(self.drawing.dimensions.len() - 1))
     }
@@ -1005,6 +1008,63 @@ impl Board {
         }
         entry.in_view = Some(resolution);
         Ok(())
+    }
+
+    /// Where a dimension that waits on a value is drawn: two points of its
+    /// view. Each is matched to the view's vertices the kernel drew there (the
+    /// view's recorded geometry), by coincidence within the view's tolerance;
+    /// until each matches exactly one, the stub has no references and is not
+    /// drawn. A dimension not pending has no stub.
+    pub fn record_dimension_stub(
+        &mut self,
+        id: DimensionId,
+        at: [[f64; 2]; 2],
+    ) -> Result<(), BoardError> {
+        let entry = self
+            .drawing
+            .dimensions
+            .get(id.0)
+            .ok_or(BoardError::NoSuchDimension(id))?;
+        if !matches!(entry.in_view, Some(Resolution::Pending(_))) {
+            return Err(BoardError::DimensionNotPending(id));
+        }
+        let view = entry.dimension.view;
+        let tol = self
+            .view(view)
+            .map_or(crate::topology::TOL, |v| crate::topology::TOL / v.scale);
+        let refs: Vec<crate::topology::ElementName> = match self
+            .drawing
+            .views
+            .get(view.0)
+            .and_then(|v| v.geometry.as_ref())
+        {
+            Some(g) => {
+                at.iter()
+                    .map(|p| {
+                        let mut there = g.vertices.iter().filter(|v| {
+                            (v.at[0] - p[0]).abs() <= tol && (v.at[1] - p[1]).abs() <= tol
+                        });
+                        match (there.next(), there.next()) {
+                            (Some(v), None) => Some(v.name.clone()),
+                            (Some(_), Some(_)) | (None, _) => None,
+                        }
+                    })
+                    .collect::<Option<Vec<_>>>()
+                    .unwrap_or_default()
+            }
+            None => Vec::new(),
+        };
+        if let Some(entry) = self.drawing.dimensions.get_mut(id.0) {
+            entry.stub = Some(Stub {
+                at,
+                view_refs: refs,
+            });
+        }
+        Ok(())
+    }
+
+    pub fn dimension_stub(&self, id: DimensionId) -> Option<&Stub> {
+        self.drawing.dimensions.get(id.0)?.stub.as_ref()
     }
 
     pub fn dimension_resolution(&self, id: DimensionId) -> Option<&Resolution<InView>> {

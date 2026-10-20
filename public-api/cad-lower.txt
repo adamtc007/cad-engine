@@ -58,7 +58,6 @@ impl core::marker::Copy for cad_lower::api::DimKind
 pub enum cad_lower::api::DimText
 pub cad_lower::api::DimText::Diameter
 pub cad_lower::api::DimText::Unknown
-pub cad_lower::api::DimText::Unknown::diameter: bool
 pub cad_lower::api::DimText::Value
 impl core::clone::Clone for cad_lower::api::DimText
 pub fn cad_lower::api::DimText::clone(&self) -> Self
@@ -337,6 +336,7 @@ pub fn cad_lower::api::PageExport::fmt(&self, &mut core::fmt::Formatter<'_>) -> 
 pub struct cad_lower::api::PartView
 pub cad_lower::api::PartView::direction: [f64; 3]
 pub cad_lower::api::PartView::in_group: core::option::Option<cad_lower::api::GroupItem>
+pub cad_lower::api::PartView::marks: alloc::vec::Vec<[f64; 2]>
 pub cad_lower::api::PartView::name: alloc::string::String
 pub cad_lower::api::PartView::page: alloc::string::String
 pub cad_lower::api::PartView::scale: f64

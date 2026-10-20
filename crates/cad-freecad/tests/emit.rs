@@ -411,6 +411,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
                     y: 150.0,
                     in_group: None,
                     section: None,
+                    marks: Vec::new(),
                 },
                 PartView {
                     name: "views_front".into(),
@@ -425,6 +426,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
                         kind: ItemKind::Front,
                     }),
                     section: None,
+                    marks: Vec::new(),
                 },
                 PartView {
                     name: "views_top".into(),
@@ -439,6 +441,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
                         kind: ItemKind::Top,
                     }),
                     section: None,
+                    marks: Vec::new(),
                 },
                 PartView {
                     name: "section_a".into(),
@@ -455,6 +458,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
                         normal: [0.0, -1.0, 0.0],
                         looking: Looking::Up,
                     }),
+                    marks: vec![[0.0, 30.0], [0.0, -30.0]],
                 },
             ],
             dims: vec![
@@ -486,7 +490,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
                     view: "section_a".into(),
                     kind: DimKind::DistanceX,
                     measured: Measured::Projected,
-                    text: DimText::Unknown { diameter: true },
+                    text: DimText::Unknown,
                     view_refs: vec!["Vertex7".into(), "Vertex5".into()],
                     base: "cube".into(),
                     refs: vec![],
@@ -555,6 +559,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
             "m.References3D = ",
             "m.FormatSpec = ",
             "m.Arbitrary = True",
+            "views['section_a'].makeCosmeticVertex(",
             "dd.append(",
         ];
         assert!(
@@ -585,7 +590,9 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
         // measured in the section, on its 2D references alone, as a diameter
         "m.MeasureType = 'Projected'\nm.References2D = [(views['section_a'], \"Vertex7\"), (views['section_a'], \"Vertex5\")]\nm.FormatSpec = '⌀%.2w'\ndoc.getObject('drawing').addView(m)\n",
         // a value not yet given: the text is `?`
-        "m.Arbitrary = True\nm.FormatSpec = '⌀?'\n",
+        "m.Arbitrary = True\nm.FormatSpec = '?'\n",
+        // the points a dimension waiting on a value is drawn at, marked
+        "doc.recompute()\nviews['section_a'].makeCosmeticVertex(V(0.0,30.0,0.0))\nviews['section_a'].makeCosmeticVertex(V(0.0,-30.0,0.0))\ndoc.recompute()\n",
         "m.References3D = [(doc.getObject('cube'), \"Vertex1\"), (doc.getObject('cube'), \"Vertex3\")]\n",
     ] {
         assert!(building.contains(want), "{want:?} not in\n{building}");
