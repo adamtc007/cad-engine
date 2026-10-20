@@ -29,7 +29,7 @@ These hold across every tranche; a design that breaks one needs an explicit ruli
 
 1. **Source is truth.** The DSL file owns design intent. FreeCAD documents are build outputs and are never edited to change intent.
 2. **The runtime is Rust.** Parsing, checking, lowering, scheduling and reporting are Rust, all safe code, designed to test.
-3. **The substrate is dumb.** Emitted Python only creates objects, sets properties, recomputes and reports. No logic, branching or computation lives in it.
+3. **The substrate is dumb.** Emitted Python only creates objects, sets properties, recomputes and reports. No logic, branching or computation lives in it. Every number it carries is a source token or a recorded kernel fact carried through the board as a reference and turned into a value at lowering (amended 2026-10-20 on receipt cad-ref-001).
 4. **Lower to the document model.** The contract with FreeCAD is its object model: type names, properties, links and recompute. That is the stable seam; GUI commands and workbench helper scripts are not.
 5. **Check before execute.** Every error that can be found without FreeCAD is found without FreeCAD, with a source span.
 6. **Facts, not trust.** Every build returns a structured report; nothing is assumed to have worked.
@@ -193,7 +193,7 @@ The approach can be formalised, and must be, or it is flaky. The realised tier h
 
 Worked balance on the test plate after the Hole: V=10, E=15, F=7, L=9, S=1, G=1 (one through-hole); 10 − 15 + 7 − 2 = 0 = 2(1 − 1). It balances with the cylinder's seam edge included. The Outline sketch: 4 lines = 16 DoF, less 4 coincidents (8), 4 horizontal or vertical (4), one origin lock (2), two lengths (2) = 0.
 
-**Confined, not formalised.** Geometric success (whether a fillet survives) is kinetics: the ledgers can balance and the operation still fail; it is settled only by rehearsal. Identity across edits (topological naming) has no complete solution in theory and is handled by heuristics in every kernel; it is made explicit rather than rigorous: every reference resolution returns Resolved, Ambiguous or Lost, and a silent re-bind is a defect. Tolerance is part of the point type (OCCT coincidence is 1e-7 mm); equality is never bitwise.
+**Confined, not formalised.** Geometric success (whether a fillet survives) is kinetics: the ledgers can balance and the operation still fail; it is settled only by rehearsal. Identity across edits (topological naming) has no complete solution in theory and is handled by heuristics in every kernel; FreeCAD 1.1.4's element-map names do not persist from one feature to the next (probed 2026-10-20), so identity across features is by provenance within the producing feature and geometric coincidence (1e-7 mm) to the tip; it is made explicit rather than rigorous: every reference resolution returns Resolved, Ambiguous or Lost, and a silent re-bind is a defect. Tolerance is part of the point type (OCCT coincidence is 1e-7 mm); equality is never bitwise.
 
 The static layer is therefore sound: proven completeness, a proven invariant, two necessary-condition ledgers. The two unformalisable parts are confined to named places and never silent. That is a formal system with two declared oracles, which is enough to be reliable; pretending the oracles are not there is what makes systems flaky.
 
