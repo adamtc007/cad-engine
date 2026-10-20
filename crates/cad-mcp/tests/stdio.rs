@@ -113,7 +113,7 @@ fn scratch(name: &str, text: &str) -> String {
 }
 
 #[tokio::test]
-async fn it_lists_exactly_the_six_read_only_tools() {
+async fn it_lists_exactly_its_eight_tools() {
     let mut c = Client::start().await;
     let r = c.request("tools/list", json!({})).await;
     let mut names: Vec<&str> = r["result"]["tools"]
@@ -128,11 +128,65 @@ async fn it_lists_exactly_the_six_read_only_tools() {
         [
             "build",
             "check",
+            "export",
             "interfaces",
             "legal_moves",
             "queries",
+            "render",
             "vocabulary"
         ]
+    );
+}
+
+/// `export` builds the file and writes the design where it is told: the
+/// plate as STEP, headless.
+#[tokio::test]
+async fn export_writes_the_finished_part_where_it_is_told() {
+    let mut c = Client::start().await;
+    let to = std::env::temp_dir().join(format!("cad-mcp-export-{}.step", std::process::id()));
+    let _ = std::fs::remove_file(&to);
+    let r = c
+        .call(
+            "export",
+            json!({ "path": plate(), "format": "step", "to": to.to_string_lossy() }),
+        )
+        .await;
+    assert_eq!(r["status"], "built", "{r}");
+    assert_eq!(r["export"]["format"], "step", "{r}");
+    assert_eq!(r["export"]["executor"], "headless", "{r}");
+    let written = std::fs::read_to_string(&to).expect("the STEP file");
+    assert!(written.starts_with("ISO-10303-21;"));
+    assert_eq!(r["export"]["bytes"], json!(written.len()), "{r}");
+    let _ = std::fs::remove_file(&to);
+}
+
+/// `render` of a view returns the picture as a PNG, with its facts: drawn
+/// headless, and by what it was rasterised.
+#[tokio::test]
+async fn render_returns_a_views_picture_as_a_png() {
+    let mut c = Client::start().await;
+    let src = scratch(
+        "render.cad",
+        "xy sketch outline :at 0 mm\n  origin 50 mm 50 mm rect\nend-sketch\noutline 50 mm pad :as cube\nsheet :size A4 :as drawing\ncube drawing view :from front :scale 1:1 :at 80 mm 150 mm :as front-view\n",
+    );
+    let r = c
+        .request(
+            "tools/call",
+            json!({ "name": "render", "arguments": { "path": src, "name": "front-view" } }),
+        )
+        .await;
+    let content = r["result"]["content"].as_array().expect("content");
+    let facts: Value =
+        serde_json::from_str(content[0]["text"].as_str().expect("text")).expect("json");
+    assert_eq!(facts["picture"]["executor"], "headless", "{facts}");
+    assert_eq!(content[1]["type"], "image", "{r}");
+    assert_eq!(content[1]["mimeType"], "image/png", "{r}");
+    // a PNG's signature, in base64
+    assert!(
+        content[1]["data"]
+            .as_str()
+            .is_some_and(|d| d.starts_with("iVBORw0KGgo")),
+        "{r}"
     );
 }
 

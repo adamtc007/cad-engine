@@ -233,7 +233,7 @@ pub(crate) fn build(o: &Outcome) -> Value {
         "queries": o.queries().iter().map(query).collect::<Vec<_>>(),
         "dimensions": o.dimensions().iter().map(dimension).collect::<Vec<_>>(),
         "exports": o.exports().iter().map(|e| json!({
-            "sheet": e.sheet,
+            "of": e.of,
             "format": e.format,
             "path": e.path,
             "executor": match e.executor { Executor::Headless => "headless", Executor::Gui => "gui" },
@@ -329,4 +329,80 @@ pub(crate) fn legal_moves(
         v["fills"] = query(q);
     }
     v
+}
+
+fn executor(e: Executor) -> &'static str {
+    match e {
+        Executor::Headless => "headless",
+        Executor::Gui => "gui",
+    }
+}
+
+/// `export`: the build's status and failures, and the file written, with the
+/// executor that wrote it and where it was put.
+pub(crate) fn export(o: &Outcome, to: &str) -> Value {
+    json!({
+        "status": status(o.status()),
+        "failures": o.failures().iter().map(failure).collect::<Vec<_>>(),
+        "queries": o.queries().iter().map(query).collect::<Vec<_>>(),
+        "export": o.exports().last().filter(|_| o.status() != Status::Failed).map(|e| json!({
+            "of": e.of,
+            "format": e.format,
+            "executor": executor(e.executor),
+            "bytes": e.bytes,
+            "to": to,
+        })),
+    })
+}
+
+/// `render`: the build's status and failures, and the picture's facts.
+pub(crate) fn render(o: &Outcome) -> Value {
+    json!({
+        "status": status(o.status()),
+        "failures": o.failures().iter().map(failure).collect::<Vec<_>>(),
+        "picture": o.rendered().map(|r| json!({
+            "of": r.of,
+            "executor": executor(r.executor),
+            "rasteriser": r.rasteriser,
+            "bytes": r.bytes,
+            "mime": "image/png",
+        })),
+    })
+}
+
+/// Bytes as base64 (RFC 4648, padded), as an MCP image's data is carried.
+pub(crate) fn base64(bytes: &[u8]) -> String {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let b = [
+            chunk[0],
+            chunk.get(1).copied().unwrap_or(0),
+            chunk.get(2).copied().unwrap_or(0),
+        ];
+        let n = (u32::from(b[0]) << 16) | (u32::from(b[1]) << 8) | u32::from(b[2]);
+        for (i, shift) in [18, 12, 6, 0].into_iter().enumerate() {
+            if i <= chunk.len() {
+                out.push(char::from(ALPHABET[((n >> shift) & 63) as usize]));
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod base64_tests {
+    use super::base64;
+
+    #[test]
+    fn base64_is_rfc_4648() {
+        assert_eq!(base64(b""), "");
+        assert_eq!(base64(b"f"), "Zg==");
+        assert_eq!(base64(b"fo"), "Zm8=");
+        assert_eq!(base64(b"foo"), "Zm9v");
+        assert_eq!(base64(b"foobar"), "Zm9vYmFy");
+        assert_eq!(base64(&[0x89, b'P', b'N', b'G']), "iVBORw==");
+    }
 }

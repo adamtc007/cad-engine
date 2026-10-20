@@ -440,6 +440,13 @@ pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
     if !b.drawing.pages.is_empty() {
         writeln!(w, "import TechDraw").unwrap();
     }
+    if b.drawing
+        .solid_exports
+        .iter()
+        .any(|e| e.kind == SolidFormat::Stl)
+    {
+        writeln!(w, "import Mesh").unwrap();
+    }
     writeln!(w, "V = App.Vector").unwrap();
     writeln!(w, "doc = App.newDocument('rt')").unwrap();
     writeln!(w, "body = doc.addObject('PartDesign::Body', '{}')", b.name).unwrap();
@@ -565,6 +572,21 @@ for k, m in dd:
             to.to_string_lossy()
         )
         .unwrap();
+    }
+    // a solid is written headless: STEP and STL from its feature's shape,
+    // the document as it was saved
+    for e in &b.drawing.solid_exports {
+        let to = out.join(&e.path);
+        let to = to.to_string_lossy();
+        match e.kind {
+            SolidFormat::Step => {
+                writeln!(w, "Import.export([doc.getObject('{}')], {to:?})", e.object).unwrap()
+            }
+            SolidFormat::Stl => {
+                writeln!(w, "Mesh.export([doc.getObject('{}')], {to:?})", e.object).unwrap()
+            }
+            SolidFormat::Fcstd => writeln!(w, "doc.saveCopy({to:?})").unwrap(),
+        }
     }
     writeln!(w, "R('done', True)").unwrap();
     s

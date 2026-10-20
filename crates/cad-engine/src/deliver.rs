@@ -1,0 +1,121 @@
+//! What a build delivers beyond its report: the design written out as a file
+//! (`export`), and drawn as a picture (`render`), each through the executor
+//! it needs and saying which (V&S Appendix A: a page as SVG or PDF is the
+//! GUI's renderer's; everything else is headless).
+
+use std::path::Path;
+
+use cad_freecad::api::{Picture, render_png};
+use cad_lower::api::object_name;
+use cad_vocab::api::{Item, Lexicon, check};
+
+use crate::build::{build, failed_without_a_check};
+use crate::outcome::{Executor, Failure, Outcome, RenderFacts, Status};
+
+/// Build `source` in `out_dir` and write the design out as `format` to
+/// `file`, inside `out_dir`: a solid format (step, stl, fcstd) writes the
+/// finished part, the history's last feature; a sheet format (dxf, svg, pdf)
+/// the source's one sheet. The export is the `export` word, run on the
+/// source with it appended (in memory: the source file is not touched), so it
+/// is checked, built and reported as any word is; its facts are the outcome's
+/// last export.
+pub fn export(source: &str, out_dir: &Path, format: &str, file: &str) -> Outcome {
+    let refused = |detail: String| {
+        failed_without_a_check(vec![Failure::Export {
+            path: file.to_owned(),
+            executor: Executor::Headless,
+            detail,
+        }])
+    };
+    let lexicon = match Lexicon::base() {
+        Ok(l) => l,
+        Err(e) => return failed_without_a_check(vec![Failure::Lexicon(format!("{e:?}"))]),
+    };
+    let r = check(source, &lexicon);
+    let target = match format {
+        "step" | "stl" | "fcstd" => r
+            .program()
+            .items()
+            .iter()
+            .rev()
+            .find_map(|i| match i {
+                Item::Feature(f) => Some(f.label().to_owned()),
+                Item::Sketch(_) => None,
+            })
+            .ok_or_else(|| "there is no solid to write out".to_owned()),
+        "dxf" | "svg" | "pdf" => match r.board().sheets().as_slice() {
+            [one] => r
+                .board()
+                .sheet(*one)
+                .map(|s| s.name().to_owned())
+                .ok_or_else(|| "the sheet is not on the board".to_owned()),
+            [] => Err("there is no sheet to write out".to_owned()),
+            _ => Err("there is more than one sheet: export it in the source, by name".to_owned()),
+        },
+        other => Err(format!(
+            "`{other}` is not a format: a sheet is written as dxf, svg or pdf, a solid as step, stl or fcstd"
+        )),
+    };
+    match target {
+        Ok(target) => build(
+            &format!("{source}\n{target} export :as {format} :to {file}\n"),
+            out_dir,
+        ),
+        Err(detail) => refused(detail),
+    }
+}
+
+/// Build `source` in `out_dir` and draw the sheet or view `name` as a PNG at
+/// `png`: a sheet by the GUI's renderer, a view by its own projection,
+/// headless. The outcome is the build's, with the picture's facts; a name
+/// that is neither, or a picture not drawn, fails it.
+pub fn render(source: &str, out_dir: &Path, name: &str, png: &Path) -> Outcome {
+    let mut o = build(source, out_dir);
+    if !matches!(o.status, Status::Built | Status::Partial) {
+        return o;
+    }
+    let board = &o.board;
+    let sheet = board
+        .sheets()
+        .into_iter()
+        .filter_map(|s| board.sheet(s))
+        .any(|s| s.name() == name);
+    let view = board
+        .views()
+        .into_iter()
+        .filter_map(|v| board.view(v))
+        .any(|v| v.name() == name);
+    let (what, executor) = match (sheet, view) {
+        (true, _) => (Picture::Page(object_name(name)), Executor::Gui),
+        (false, true) => (Picture::View(object_name(name)), Executor::Headless),
+        (false, false) => {
+            o.status = Status::Failed;
+            o.failures.push(Failure::Export {
+                path: png.to_string_lossy().into_owned(),
+                executor: Executor::Headless,
+                detail: format!("there is no sheet or view named `{name}`"),
+            });
+            return o;
+        }
+    };
+    match render_png(&out_dir.join("Part.FCStd"), &what, png) {
+        Ok(r) => {
+            o.rendered = Some(RenderFacts {
+                of: name.to_owned(),
+                png: png.to_path_buf(),
+                executor: if r.gui { Executor::Gui } else { executor },
+                rasteriser: r.rasteriser,
+                bytes: r.bytes,
+            });
+        }
+        Err(e) => {
+            o.status = Status::Failed;
+            o.failures.push(Failure::Export {
+                path: png.to_string_lossy().into_owned(),
+                executor,
+                detail: e.to_string(),
+            });
+        }
+    }
+    o
+}

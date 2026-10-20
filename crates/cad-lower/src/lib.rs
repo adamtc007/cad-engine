@@ -6,10 +6,10 @@ mod lower;
 mod model;
 
 pub mod api {
-    pub use crate::lower::{LowerError, lower, lower_prefix};
+    pub use crate::lower::{LowerError, lower, lower_prefix, object_name};
     pub use crate::model::{
         Along, Body, Cons, Datum, DatumShape, Dim, DimKind, DimText, Drawing, ExportKind, Feature,
         Geom, GroupItem, ItemKind, Looking, Measured, Mm, Page, PageExport, PageSize, PartView,
-        Placement, Pos, ProjGroup, Row, SectionCut, Sketch,
+        Placement, Pos, ProjGroup, Row, SectionCut, Sketch, SolidExport, SolidFormat,
     };
 }

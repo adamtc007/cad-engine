@@ -7,8 +7,8 @@
 use std::collections::HashSet;
 
 use cad_board::api::{
-    Board, DatumKind, DimensionKind, ExportFormat, FaceInfo, FeatureKind, FeatureState, GroupSlot,
-    RefId, Resolution, SectionSide, SheetSize, SketchState, Surface,
+    Board, DatumKind, DimensionKind, ExportFormat, Exported, FaceInfo, FeatureKind, FeatureState,
+    GroupSlot, RefId, Resolution, SectionSide, SheetSize, SketchState, Surface,
 };
 use cad_vocab::api::{
     Axis, FeatureItem, Item, PatternItem, PatternKind, ProfileKind, Program, SketchItem,
@@ -17,7 +17,7 @@ use cad_vocab::api::{
 use crate::model::{
     Along, Body, Cons, Datum, DatumShape, Dim, DimKind, DimText, Drawing, ExportKind, Feature,
     Geom, GroupItem, ItemKind, Looking, Measured, Mm, Page, PageExport, PageSize, PartView,
-    Placement, Pos, ProjGroup, Row, SectionCut, Sketch,
+    Placement, Pos, ProjGroup, Row, SectionCut, Sketch, SolidExport, SolidFormat,
 };
 
 /// Why a checked program was not lowered.
@@ -64,7 +64,9 @@ pub enum LowerError {
 }
 
 /// A label made safe as an object name: letters, digits and `_`.
-fn object_name(label: &str) -> String {
+/// The name of the kernel object a board name lowers to: its letters, digits
+/// and underscores, anything else an underscore, and never starting with a digit.
+pub fn object_name(label: &str) -> String {
     let mut name: String = label
         .chars()
         .map(|c| {
@@ -583,15 +585,39 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
         });
     }
     for e in board.exports() {
-        drawing.exports.push(PageExport {
-            page: page_of(e.sheet()).unwrap_or_default(),
-            kind: match e.format() {
-                ExportFormat::Dxf => ExportKind::Dxf,
-                ExportFormat::Svg => ExportKind::Svg,
-                ExportFormat::Pdf => ExportKind::Pdf,
-            },
-            path: e.path().to_owned(),
-        });
+        let path = e.path().to_owned();
+        let page = |kind| match e.of() {
+            Exported::Sheet(sheet) => Some(PageExport {
+                page: page_of(sheet).unwrap_or_default(),
+                kind,
+                path: path.clone(),
+            }),
+            Exported::Solid(_) => None,
+        };
+        // a solid not built (it waits on a value) is not written out
+        let end = board.cursors().last().unwrap_or_else(|| board.start());
+        let built = |node| {
+            matches!(
+                board.feature_state(node, end),
+                Some(FeatureState::Built(_) | FeatureState::Unpredicted(_))
+            )
+        };
+        let solid = |kind| match e.of() {
+            Exported::Solid(node) if built(node) => Some(SolidExport {
+                object: board.label(node).map(object_name).unwrap_or_default(),
+                kind,
+                path: path.clone(),
+            }),
+            Exported::Solid(_) | Exported::Sheet(_) => None,
+        };
+        match e.format() {
+            ExportFormat::Dxf => drawing.exports.extend(page(ExportKind::Dxf)),
+            ExportFormat::Svg => drawing.exports.extend(page(ExportKind::Svg)),
+            ExportFormat::Pdf => drawing.exports.extend(page(ExportKind::Pdf)),
+            ExportFormat::Step => drawing.solid_exports.extend(solid(SolidFormat::Step)),
+            ExportFormat::Stl => drawing.solid_exports.extend(solid(SolidFormat::Stl)),
+            ExportFormat::Fcstd => drawing.solid_exports.extend(solid(SolidFormat::Fcstd)),
+        }
     }
     Ok(drawing)
 }

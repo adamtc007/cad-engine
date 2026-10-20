@@ -100,8 +100,8 @@ pub struct cad_engine::api::ExportFacts
 pub cad_engine::api::ExportFacts::bytes: u64
 pub cad_engine::api::ExportFacts::executor: cad_engine::api::Executor
 pub cad_engine::api::ExportFacts::format: &'static str
+pub cad_engine::api::ExportFacts::of: alloc::string::String
 pub cad_engine::api::ExportFacts::path: alloc::string::String
-pub cad_engine::api::ExportFacts::sheet: alloc::string::String
 impl core::clone::Clone for cad_engine::api::ExportFacts
 pub fn cad_engine::api::ExportFacts::clone(&self) -> Self
 impl core::cmp::Eq for cad_engine::api::ExportFacts
@@ -174,6 +174,7 @@ pub fn cad_engine::api::Outcome::kernel(&self) -> core::option::Option<&cad_engi
 pub fn cad_engine::api::Outcome::legal_moves(&self) -> &[cad_engine::api::Move]
 pub fn cad_engine::api::Outcome::problems(&self) -> &[cad_vocab::problem::Problem]
 pub fn cad_engine::api::Outcome::queries(&self) -> &[cad_vocab::check::QueryItem]
+pub fn cad_engine::api::Outcome::rendered(&self) -> core::option::Option<&cad_engine::api::RenderFacts>
 pub fn cad_engine::api::Outcome::rounds(&self) -> usize
 pub fn cad_engine::api::Outcome::settled(&self) -> &[alloc::string::String]
 pub fn cad_engine::api::Outcome::status(&self) -> cad_engine::api::Status
@@ -182,6 +183,18 @@ impl core::clone::Clone for cad_engine::api::Outcome
 pub fn cad_engine::api::Outcome::clone(&self) -> Self
 impl core::fmt::Debug for cad_engine::api::Outcome
 pub fn cad_engine::api::Outcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_engine::api::RenderFacts
+pub cad_engine::api::RenderFacts::bytes: u64
+pub cad_engine::api::RenderFacts::executor: cad_engine::api::Executor
+pub cad_engine::api::RenderFacts::of: alloc::string::String
+pub cad_engine::api::RenderFacts::png: std::path::PathBuf
+pub cad_engine::api::RenderFacts::rasteriser: &'static str
+impl core::clone::Clone for cad_engine::api::RenderFacts
+pub fn cad_engine::api::RenderFacts::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_engine::api::RenderFacts
+pub fn cad_engine::api::RenderFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_engine::api::RenderFacts
+pub fn cad_engine::api::RenderFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::SketchDof
 pub cad_engine::api::SketchDof::label: alloc::string::String
 pub cad_engine::api::SketchDof::ledger: i64
@@ -202,5 +215,7 @@ pub fn cad_engine::api::Headless::run(&self, &cad_lower::model::Body, &std::path
 pub fn cad_engine::api::build(&str, &std::path::Path) -> cad_engine::api::Outcome
 pub fn cad_engine::api::build_with(&str, &dyn cad_engine::api::Kernel, &std::path::Path) -> cad_engine::api::Outcome
 pub fn cad_engine::api::dimensions(&cad_board::board::Board) -> alloc::vec::Vec<cad_engine::api::DimensionFacts>
+pub fn cad_engine::api::export(&str, &std::path::Path, &str, &str) -> cad_engine::api::Outcome
 pub fn cad_engine::api::interfaces(&cad_board::board::Board) -> alloc::vec::Vec<cad_engine::api::InterfaceFacts>
+pub fn cad_engine::api::render(&str, &std::path::Path, &str, &std::path::Path) -> cad_engine::api::Outcome
 pub fn cad_engine::api::word_name(cad_board::board::Word) -> &'static str

@@ -16,6 +16,9 @@ pub cad_board::api::BoardError::EulerMismatch
 pub cad_board::api::BoardError::EulerMismatch::node: cad_board::api::NodeId
 pub cad_board::api::BoardError::EulerMismatch::predicted: cad_board::api::Facts
 pub cad_board::api::BoardError::EulerMismatch::reported: cad_board::api::Facts
+pub cad_board::api::BoardError::ExportFormat
+pub cad_board::api::BoardError::ExportFormat::format: cad_board::api::ExportFormat
+pub cad_board::api::BoardError::ExportFormat::of: cad_board::api::Exported
 pub cad_board::api::BoardError::GroupSides(alloc::vec::Vec<cad_board::api::Projection>)
 pub cad_board::api::BoardError::NoSuchDimension(cad_board::api::DimensionId)
 pub cad_board::api::BoardError::NoSuchGroup(cad_board::api::GroupId)
@@ -281,12 +284,16 @@ pub fn cad_board::api::EdgeKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::EdgeKind
 pub enum cad_board::api::ExportFormat
 pub cad_board::api::ExportFormat::Dxf
+pub cad_board::api::ExportFormat::Fcstd
 pub cad_board::api::ExportFormat::Pdf
+pub cad_board::api::ExportFormat::Step
+pub cad_board::api::ExportFormat::Stl
 pub cad_board::api::ExportFormat::Svg
 impl cad_board::api::ExportFormat
-pub const cad_board::api::ExportFormat::ALL: [cad_board::api::ExportFormat; 3]
+pub const cad_board::api::ExportFormat::ALL: [cad_board::api::ExportFormat; 6]
 pub fn cad_board::api::ExportFormat::name(self) -> &'static str
 pub fn cad_board::api::ExportFormat::needs_gui(self) -> bool
+pub fn cad_board::api::ExportFormat::of_a_solid(self) -> bool
 pub fn cad_board::api::ExportFormat::parse(&str) -> core::option::Option<cad_board::api::ExportFormat>
 impl core::clone::Clone for cad_board::api::ExportFormat
 pub fn cad_board::api::ExportFormat::clone(&self) -> Self
@@ -298,6 +305,17 @@ pub fn cad_board::api::ExportFormat::fmt(&self, &mut core::fmt::Formatter<'_>) -
 impl core::hash::Hash for cad_board::api::ExportFormat
 pub fn cad_board::api::ExportFormat::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::ExportFormat
+pub enum cad_board::api::Exported
+pub cad_board::api::Exported::Sheet(cad_board::api::SheetId)
+pub cad_board::api::Exported::Solid(cad_board::api::NodeId)
+impl core::clone::Clone for cad_board::api::Exported
+pub fn cad_board::api::Exported::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Exported
+impl core::cmp::PartialEq for cad_board::api::Exported
+pub fn cad_board::api::Exported::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Exported
+pub fn cad_board::api::Exported::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Exported
 pub enum cad_board::api::FeatureKind
 pub cad_board::api::FeatureKind::Chamfer
 pub cad_board::api::FeatureKind::Fillet
@@ -986,7 +1004,7 @@ pub struct cad_board::api::Board
 impl cad_board::api::Board
 pub fn cad_board::api::Board::add_datum(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::DatumKind, cad_board::api::Cursor, core::option::Option<cad_board::api::RefId>) -> core::result::Result<cad_board::api::DatumId, cad_board::api::BoardError>
 pub fn cad_board::api::Board::add_dimension(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::ViewId, cad_board::api::DimensionKind, core::option::Option<cad_board::api::DimensionSide>, cad_board::api::RefId) -> core::result::Result<cad_board::api::DimensionId, cad_board::api::BoardError>
-pub fn cad_board::api::Board::add_export(&mut self, cad_board::api::SheetId, cad_board::api::ExportFormat, impl core::convert::Into<alloc::string::String>) -> core::result::Result<(), cad_board::api::BoardError>
+pub fn cad_board::api::Board::add_export(&mut self, cad_board::api::Exported, cad_board::api::ExportFormat, impl core::convert::Into<alloc::string::String>) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::add_feature(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::FeatureKind) -> cad_board::api::NodeId
 pub fn cad_board::api::Board::add_interface(&mut self, cad_board::api::Interface) -> core::result::Result<cad_board::api::InterfaceId, cad_board::api::BoardError>
 pub fn cad_board::api::Board::add_part(&mut self, impl core::convert::Into<alloc::string::String>) -> cad_board::api::PartId
@@ -1215,8 +1233,8 @@ impl core::marker::Copy for cad_board::api::Euler
 pub struct cad_board::api::Export
 impl cad_board::api::Export
 pub fn cad_board::api::Export::format(&self) -> cad_board::api::ExportFormat
+pub fn cad_board::api::Export::of(&self) -> cad_board::api::Exported
 pub fn cad_board::api::Export::path(&self) -> &str
-pub fn cad_board::api::Export::sheet(&self) -> cad_board::api::SheetId
 impl core::clone::Clone for cad_board::api::Export
 pub fn cad_board::api::Export::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_board::api::Export

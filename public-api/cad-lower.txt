@@ -244,6 +244,18 @@ pub fn cad_lower::api::Pos::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::Pos
 pub fn cad_lower::api::Pos::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_lower::api::Pos
+pub enum cad_lower::api::SolidFormat
+pub cad_lower::api::SolidFormat::Fcstd
+pub cad_lower::api::SolidFormat::Step
+pub cad_lower::api::SolidFormat::Stl
+impl core::clone::Clone for cad_lower::api::SolidFormat
+pub fn cad_lower::api::SolidFormat::clone(&self) -> Self
+impl core::cmp::Eq for cad_lower::api::SolidFormat
+impl core::cmp::PartialEq for cad_lower::api::SolidFormat
+pub fn cad_lower::api::SolidFormat::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::SolidFormat
+pub fn cad_lower::api::SolidFormat::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_lower::api::SolidFormat
 pub struct cad_lower::api::Body
 pub cad_lower::api::Body::datums: alloc::vec::Vec<cad_lower::api::Datum>
 pub cad_lower::api::Body::drawing: cad_lower::api::Drawing
@@ -288,6 +300,7 @@ pub cad_lower::api::Drawing::dims: alloc::vec::Vec<cad_lower::api::Dim>
 pub cad_lower::api::Drawing::exports: alloc::vec::Vec<cad_lower::api::PageExport>
 pub cad_lower::api::Drawing::groups: alloc::vec::Vec<cad_lower::api::ProjGroup>
 pub cad_lower::api::Drawing::pages: alloc::vec::Vec<cad_lower::api::Page>
+pub cad_lower::api::Drawing::solid_exports: alloc::vec::Vec<cad_lower::api::SolidExport>
 pub cad_lower::api::Drawing::views: alloc::vec::Vec<cad_lower::api::PartView>
 impl core::clone::Clone for cad_lower::api::Drawing
 pub fn cad_lower::api::Drawing::clone(&self) -> Self
@@ -410,5 +423,16 @@ impl core::cmp::PartialEq for cad_lower::api::Sketch
 pub fn cad_lower::api::Sketch::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::Sketch
 pub fn cad_lower::api::Sketch::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_lower::api::SolidExport
+pub cad_lower::api::SolidExport::kind: cad_lower::api::SolidFormat
+pub cad_lower::api::SolidExport::object: alloc::string::String
+pub cad_lower::api::SolidExport::path: alloc::string::String
+impl core::clone::Clone for cad_lower::api::SolidExport
+pub fn cad_lower::api::SolidExport::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::SolidExport
+pub fn cad_lower::api::SolidExport::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::SolidExport
+pub fn cad_lower::api::SolidExport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub fn cad_lower::api::lower(&cad_board::board::Board, &cad_vocab::program::Program) -> core::result::Result<cad_lower::api::Body, cad_lower::api::LowerError>
 pub fn cad_lower::api::lower_prefix(&cad_board::board::Board, &cad_vocab::program::Program, usize) -> core::result::Result<cad_lower::api::Body, cad_lower::api::LowerError>
+pub fn cad_lower::api::object_name(&str) -> alloc::string::String

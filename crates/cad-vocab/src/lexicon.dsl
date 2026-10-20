@@ -392,8 +392,9 @@
 (word export
   :domain drawing
   :inputs [(sheet sheet)]
+  :also-inputs [(solid solid)]
   :outputs []
   :named [(as export-format) (to path)]
   :op drawing-export
-  :gloss "write the sheet out :as dxf (headless) or svg or pdf (drawn by the GUI's renderer), :to a file inside the build's output directory"
+  :gloss "write the sheet out :as dxf (headless) or svg or pdf (drawn by the GUI's renderer), or the solid :as step, stl or fcstd (headless), :to a file inside the build's output directory"
   :example "drawing export :as dxf :to cube-drawing.dxf")

@@ -378,6 +378,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
     use cad_lower::api::{
         Body, Dim, DimKind, DimText, Drawing, ExportKind, Feature, GroupItem, ItemKind, Looking,
         Measured, Mm, Page, PageExport, PageSize, PartView, ProjGroup, SectionCut, Sketch,
+        SolidExport, SolidFormat,
     };
     let b = Body {
         name: "Part".into(),
@@ -501,6 +502,23 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
                 kind: ExportKind::Dxf,
                 path: "cube.dxf".into(),
             }],
+            solid_exports: vec![
+                SolidExport {
+                    object: "cube".into(),
+                    kind: SolidFormat::Step,
+                    path: "cube.step".into(),
+                },
+                SolidExport {
+                    object: "cube".into(),
+                    kind: SolidFormat::Stl,
+                    path: "cube.stl".into(),
+                },
+                SolidExport {
+                    object: "cube".into(),
+                    kind: SolidFormat::Fcstd,
+                    path: "copy.FCStd".into(),
+                },
+            ],
         },
     };
     let py = body_to_python(&b, "/tmp/x.FCStd", "/tmp/x.step");
@@ -623,4 +641,17 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
         .find("TechDraw.writeDXFPage(doc.getObject('drawing'), \"/tmp/cube.dxf\")")
         .expect("the page written as DXF");
     assert!(dxf > saved);
+    // a solid is written headless, after the document is saved: STEP and STL
+    // from the feature's shape, the document by a copy of it
+    for want in [
+        "import Mesh\n",
+        "Import.export([doc.getObject('cube')], \"/tmp/cube.step\")\n",
+        "Mesh.export([doc.getObject('cube')], \"/tmp/cube.stl\")\n",
+        "doc.saveCopy(\"/tmp/copy.FCStd\")\n",
+    ] {
+        let at = py
+            .find(want)
+            .unwrap_or_else(|| panic!("{want:?} not in the script"));
+        assert!(at > saved || want == "import Mesh\n", "{want:?}");
+    }
 }

@@ -11,8 +11,8 @@ use crate::datum::{DatumEntry, DatumId};
 use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
 use crate::drawing::{
     Dimension, DimensionEntry, DimensionId, DimensionKind, DimensionSide, Drawing, Export,
-    ExportFormat, GroupId, GroupSlot, InView, Projection, Section, SectionSide, Sheet, SheetId,
-    SheetSize, Stub, View, ViewEntry, ViewGeometry, ViewGroup, ViewId,
+    ExportFormat, Exported, GroupId, GroupSlot, InView, Projection, Section, SectionSide, Sheet,
+    SheetId, SheetSize, Stub, View, ViewEntry, ViewGeometry, ViewGroup, ViewId,
 };
 use crate::footprint::Footprint;
 use crate::frame::Frame;
@@ -173,6 +173,11 @@ pub enum BoardError {
     NoSuchSheet(SheetId),
     NoSuchView(ViewId),
     NoSuchGroup(GroupId),
+    /// A sheet is written as DXF, SVG or PDF, a solid as STEP, STL or FCStd.
+    ExportFormat {
+        of: Exported,
+        format: ExportFormat,
+    },
     /// A section is seen square on to its plane: the side it is seen from
     /// looks along the plane's normal.
     SectionNotSquare {
@@ -1101,24 +1106,36 @@ impl Board {
 
     /// A sheet to be written out as `format` to `path`, relative to the
     /// build's output directory.
+    /// A sheet or a solid to be written out: a sheet as DXF, SVG or PDF, a
+    /// solid as STEP, STL or the kernel's document.
     pub fn add_export(
         &mut self,
-        sheet: SheetId,
+        of: Exported,
         format: ExportFormat,
         path: impl Into<String>,
     ) -> Result<(), BoardError> {
-        if self.drawing.sheets.get(sheet.0).is_none() {
-            return Err(BoardError::NoSuchSheet(sheet));
+        match of {
+            Exported::Sheet(sheet) => {
+                if self.drawing.sheets.get(sheet.0).is_none() {
+                    return Err(BoardError::NoSuchSheet(sheet));
+                }
+            }
+            Exported::Solid(node) => {
+                self.feature_kind(node)?;
+            }
+        }
+        if format.of_a_solid() != matches!(of, Exported::Solid(_)) {
+            return Err(BoardError::ExportFormat { of, format });
         }
         self.drawing.exports.push(Export {
-            sheet,
+            of,
             format,
             path: path.into(),
         });
         Ok(())
     }
 
-    /// The sheets to be written out, in the order asked.
+    /// The sheets and solids to be written out, in the order asked.
     pub fn exports(&self) -> &[Export] {
         &self.drawing.exports
     }

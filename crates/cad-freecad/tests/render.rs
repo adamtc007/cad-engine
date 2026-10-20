@@ -43,3 +43,27 @@ fn a_sheet_exports_as_svg_and_pdf_through_the_gui_renderer() {
     let pdf = std::fs::read(out.join("cube-drawing.pdf")).expect("the PDF");
     assert!(pdf.starts_with(b"%PDF"));
 }
+
+/// `render` of a sheet: the GUI's renderer draws the page, rasterised as PNG
+/// by the first tool found (rsvg-convert, cairosvg, else macOS's sips from
+/// the page's PDF), and says so.
+#[test]
+#[cfg_attr(not(freecad_gui), ignore = "starts the FreeCAD GUI: set FREECAD_GUI")]
+fn a_sheet_renders_as_a_png_through_the_gui_renderer() {
+    let out = Path::new("target/fc-out/render-png");
+    let _ = std::fs::remove_dir_all(out);
+    let png = out.join("drawing.png");
+    let o = cad_engine::api::render(CUBE, out, "drawing", &png);
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    let r = o.rendered().expect("a picture");
+    assert_eq!((r.of.as_str(), r.executor), ("drawing", Executor::Gui));
+    let bytes = std::fs::read(&png).expect("the PNG");
+    assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n"), "not a PNG");
+    eprintln!("rendered {r:?}");
+}

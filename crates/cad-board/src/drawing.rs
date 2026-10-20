@@ -352,22 +352,35 @@ impl From<DimensionKind> for Measure {
     }
 }
 
-/// What a sheet is written out as.
+/// What a sheet or a solid is written out as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ExportFormat {
     Dxf,
     Svg,
     Pdf,
+    Step,
+    Stl,
+    Fcstd,
 }
 
 impl ExportFormat {
-    pub const ALL: [ExportFormat; 3] = [ExportFormat::Dxf, ExportFormat::Svg, ExportFormat::Pdf];
+    pub const ALL: [ExportFormat; 6] = [
+        ExportFormat::Dxf,
+        ExportFormat::Svg,
+        ExportFormat::Pdf,
+        ExportFormat::Step,
+        ExportFormat::Stl,
+        ExportFormat::Fcstd,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {
             ExportFormat::Dxf => "dxf",
             ExportFormat::Svg => "svg",
             ExportFormat::Pdf => "pdf",
+            ExportFormat::Step => "step",
+            ExportFormat::Stl => "stl",
+            ExportFormat::Fcstd => "fcstd",
         }
     }
 
@@ -376,27 +389,45 @@ impl ExportFormat {
     }
 
     /// A page as SVG or PDF (template, views, dimensions) is drawn only by
-    /// the GUI's renderer (V&S Appendix A); DXF is written headless.
+    /// the GUI's renderer (V&S Appendix A); everything else is written headless.
     pub fn needs_gui(self) -> bool {
         match self {
-            ExportFormat::Dxf => false,
             ExportFormat::Svg | ExportFormat::Pdf => true,
+            ExportFormat::Dxf | ExportFormat::Step | ExportFormat::Stl | ExportFormat::Fcstd => {
+                false
+            }
+        }
+    }
+
+    /// A solid is written as STEP, STL or the kernel's own document; a sheet
+    /// as DXF, SVG or PDF.
+    pub fn of_a_solid(self) -> bool {
+        match self {
+            ExportFormat::Step | ExportFormat::Stl | ExportFormat::Fcstd => true,
+            ExportFormat::Dxf | ExportFormat::Svg | ExportFormat::Pdf => false,
         }
     }
 }
 
-/// A sheet to be written out: as what, and where, relative to the build's
-/// output directory.
+/// What is written out: a sheet, or the solid a feature made.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Exported {
+    Sheet(SheetId),
+    Solid(NodeId),
+}
+
+/// A sheet or a solid to be written out: as what, and where, relative to the
+/// build's output directory.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Export {
-    pub(crate) sheet: SheetId,
+    pub(crate) of: Exported,
     pub(crate) format: ExportFormat,
     pub(crate) path: String,
 }
 
 impl Export {
-    pub fn sheet(&self) -> SheetId {
-        self.sheet
+    pub fn of(&self) -> Exported {
+        self.of
     }
 
     pub fn format(&self) -> ExportFormat {

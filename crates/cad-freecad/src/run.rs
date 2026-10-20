@@ -76,6 +76,11 @@ pub fn run(body: &Body, out_dir: &Path) -> Result<Report, RunError> {
     let py = body_to_python(body, &fcstd.to_string_lossy(), &step.to_string_lossy());
     std::fs::write(&script, py).map_err(RunError::Io)?;
 
+    run_headless(&script)
+}
+
+/// Run a script in headless FreeCAD and read back the facts it printed.
+pub(crate) fn run_headless(script: &Path) -> Result<Report, RunError> {
     let out = Command::new(freecadcmd())
         .arg("-c")
         .arg(format!("exec(open({:?}).read())", script.to_string_lossy()))
@@ -83,7 +88,11 @@ pub fn run(body: &Body, out_dir: &Path) -> Result<Report, RunError> {
         .map_err(RunError::Launch)?;
     let text =
         String::from_utf8_lossy(&out.stdout).to_string() + &String::from_utf8_lossy(&out.stderr);
+    done(text)
+}
 
+/// The facts a run reported, if it says it is done.
+fn done(text: String) -> Result<Report, RunError> {
     let report: Report = text
         .lines()
         .filter_map(|l| l.strip_prefix("RESULT "))
@@ -130,8 +139,15 @@ pub fn render(body: &Body, out_dir: &Path) -> Result<Report, RunError> {
         &abs,
     );
     std::fs::write(&script, py).map_err(RunError::Io)?;
+    run_gui(&script, &result)
+}
+
+/// Run a script in the GUI binary, which writes its facts to `result`; it
+/// is stopped if it does not finish in time.
+pub(crate) fn run_gui(script: &Path, result: &Path) -> Result<Report, RunError> {
+    let _ = std::fs::remove_file(result);
     let mut child = Command::new(freecad_gui())
-        .arg(&script)
+        .arg(script)
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .spawn()
@@ -150,15 +166,5 @@ pub fn render(body: &Body, out_dir: &Path) -> Result<Report, RunError> {
         }
         std::thread::sleep(std::time::Duration::from_millis(200));
     }
-    let text = std::fs::read_to_string(&result).unwrap_or_default();
-    let report: Report = text
-        .lines()
-        .filter_map(|l| l.strip_prefix("RESULT "))
-        .filter_map(|l| l.split_once('='))
-        .map(|(k, v)| (k.to_string(), v.to_string()))
-        .collect();
-    if report.get("done").map(String::as_str) != Some("True") {
-        return Err(RunError::Incomplete(text));
-    }
-    Ok(report)
+    done(std::fs::read_to_string(result).unwrap_or_default())
 }

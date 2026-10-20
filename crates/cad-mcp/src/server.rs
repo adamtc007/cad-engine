@@ -1,4 +1,6 @@
-//! The server: six read-only tools over the checker and the execution loop.
+//! The server: tools over the checker and the execution loop. They read
+//! source files and never write one; `export` writes only the file it is
+//! told to, `render` only returns a picture.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -9,7 +11,7 @@ use cad_vocab::api::{Lexicon, check as check_source};
 use rmcp::{
     ErrorData as McpError, ServerHandler,
     handler::server::{router::tool::ToolRouter, wrapper::Parameters},
-    model::{Implementation, ServerCapabilities, ServerConfig},
+    model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig},
     tool, tool_handler, tool_router,
 };
 use schemars::JsonSchema;
@@ -38,6 +40,26 @@ pub(crate) struct LegalMovesArgs {
     /// `start`, or `end`. The end if omitted. A cursor naming a node that holds a `?`, or a
     /// `tbd` part, is inside a hole: the answer says what would fill it.
     pub(crate) cursor: Option<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub(crate) struct ExportArgs {
+    /// Path of a `.cad` source file, absolute or relative to the server's working directory.
+    pub(crate) path: String,
+    /// What to write: `step`, `stl` or `fcstd` (the finished part, headless), `dxf`
+    /// (the one sheet, headless), `svg` or `pdf` (the one sheet, by the GUI's renderer).
+    pub(crate) format: String,
+    /// Where to write it, absolute or relative to the project root.
+    pub(crate) to: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub(crate) struct RenderArgs {
+    /// Path of a `.cad` source file, absolute or relative to the server's working directory.
+    pub(crate) path: String,
+    /// The sheet (drawn by the GUI's renderer) or the view (its own projection,
+    /// headless) to draw, by the name the source gives it.
+    pub(crate) name: String,
 }
 
 #[derive(Clone, Debug)]
@@ -235,6 +257,56 @@ impl CadServer {
     }
 
     #[tool(
+        description = "Build a .cad file and write the design out: format step, stl or fcstd writes the finished part (headless), dxf the one sheet (headless), svg or pdf the one sheet (the GUI's renderer); to is the file to write. Returns the build's status and the export's facts: what was written, by which executor, how many bytes."
+    )]
+    async fn export(&self, Parameters(args): Parameters<ExportArgs>) -> Result<String, McpError> {
+        let src = read_source(&self.paths.resolve(&args.path)?)?;
+        let to = self.paths.resolve(&args.to)?;
+        let dir = scratch()?;
+        let run_in = dir.clone();
+        let file = format!("design.{}", args.format);
+        let (format, written) = (args.format.clone(), file.clone());
+        let outcome = tokio::task::spawn_blocking(move || {
+            cad_engine::api::export(&src, &run_in, &format, &written)
+        })
+        .await
+        .map_err(|e| fault(format!("export task: {e}")))?;
+        if outcome.status() != cad_engine::api::Status::Failed {
+            std::fs::copy(dir.join(&file), &to)
+                .map_err(|e| fault(format!("cannot write {}: {e}", to.display())))?;
+        }
+        let answer = text(&answer::export(&outcome, &to.to_string_lossy()));
+        let _ = std::fs::remove_dir_all(Path::new(&dir));
+        Ok(answer)
+    }
+
+    #[tool(
+        description = "Build a .cad file and draw a sheet or a view as a PNG: a sheet by the GUI's renderer, a view by its own projection (hidden lines removed), headless. Returns the picture, and its facts: which executor drew it and which tool rasterised it."
+    )]
+    async fn render(
+        &self,
+        Parameters(args): Parameters<RenderArgs>,
+    ) -> Result<CallToolResult, McpError> {
+        let src = read_source(&self.paths.resolve(&args.path)?)?;
+        let dir = scratch()?;
+        let run_in = dir.clone();
+        let png = dir.join("picture.png");
+        let at = png.clone();
+        let outcome = tokio::task::spawn_blocking(move || {
+            cad_engine::api::render(&src, &run_in, &args.name, &at)
+        })
+        .await
+        .map_err(|e| fault(format!("render task: {e}")))?;
+        let mut content = vec![ContentBlock::text(text(&answer::render(&outcome)))];
+        if outcome.rendered().is_some() {
+            let bytes = std::fs::read(&png).map_err(|e| fault(format!("the picture: {e}")))?;
+            content.push(ContentBlock::image(answer::base64(&bytes), "image/png"));
+        }
+        let _ = std::fs::remove_dir_all(Path::new(&dir));
+        Ok(CallToolResult::success(content))
+    }
+
+    #[tool(
         description = "The holes in a .cad file (Law 12): each `?` and `tbd`, with the node that holds it, what is missing, the kind of value that fills it and the words that would, and the later steps and interfaces that wait on it. Runs no kernel."
     )]
     async fn queries(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
@@ -250,8 +322,10 @@ impl ServerHandler for CadServer {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("cad-mcp", env!("CARGO_PKG_VERSION")))
             .with_instructions(
-                "Read-only tools over .cad source files. Call vocabulary first to learn the words, \
-                 then check, build, interfaces, queries and legal_moves with a file path.",
+                "Tools over .cad source files, which they never write. Call vocabulary first to learn \
+                 the words, then check, build, interfaces, queries and legal_moves with a file path; \
+                 export writes the design to the file named by to, and render draws a sheet or a \
+                 view as a PNG.",
             )
     }
 }

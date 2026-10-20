@@ -2,7 +2,9 @@
 
 use std::path::Path;
 
-use cad_board::api::{Board, BoardError, Euler, Facts, FeatureState, Resolution, Topology, Why};
+use cad_board::api::{
+    Board, BoardError, Euler, Exported, Facts, FeatureState, Resolution, Topology, Why,
+};
 use cad_freecad::api::{
     Frame, Report as KernelReport, counts, datum_frame, dimension_value, frame, topology,
     view_geometry,
@@ -74,11 +76,12 @@ fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outcome {
         board: rep.into_board(),
         dof: Vec::new(),
         rounds,
+        rendered: None,
     }
 }
 
 /// A failure before any source was checked.
-fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
+pub(crate) fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
     Outcome {
         status: Status::Failed,
         failures,
@@ -96,6 +99,7 @@ fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
         dimensions: Vec::new(),
         exports: Vec::new(),
         rounds: 0,
+        rendered: None,
     }
 }
 
@@ -268,10 +272,11 @@ fn write_exports(
             });
         }
         out.push(ExportFacts {
-            sheet: board
-                .sheet(e.sheet())
-                .map(|s| s.name().to_owned())
-                .unwrap_or_default(),
+            of: match e.of() {
+                Exported::Sheet(s) => board.sheet(s).map(|s| s.name().to_owned()),
+                Exported::Solid(n) => board.label(n).map(str::to_owned),
+            }
+            .unwrap_or_default(),
             format: e.format().name(),
             path: e.path().to_owned(),
             executor,
@@ -663,6 +668,7 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             board,
             dof,
             rounds: round,
+            rendered: None,
         };
     }
     let pending: Vec<String> = known.keys().cloned().collect();

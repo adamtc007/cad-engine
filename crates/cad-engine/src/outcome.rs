@@ -146,7 +146,8 @@ pub enum Executor {
 /// by which executor, and how many bytes it came to.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExportFacts {
-    pub sheet: String,
+    /// The sheet or the solid written out, by name.
+    pub of: String,
     pub format: &'static str,
     pub path: String,
     pub executor: Executor,
@@ -207,6 +208,19 @@ pub struct Outcome {
     pub(crate) exports: Vec<ExportFacts>,
     /// How many times the source was checked.
     pub(crate) rounds: usize,
+    /// The picture drawn, where one was asked for (`render`).
+    pub(crate) rendered: Option<RenderFacts>,
+}
+
+/// A picture of a design, drawn as a PNG: of which sheet or view, where, by
+/// which executor, rasterised by which tool, and how many bytes.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RenderFacts {
+    pub of: String,
+    pub png: std::path::PathBuf,
+    pub executor: Executor,
+    pub rasteriser: &'static str,
+    pub bytes: u64,
 }
 
 impl Outcome {
@@ -272,6 +286,11 @@ impl Outcome {
     /// How many times the source was checked.
     pub fn rounds(&self) -> usize {
         self.rounds
+    }
+
+    /// The picture drawn, where one was asked for.
+    pub fn rendered(&self) -> Option<&RenderFacts> {
+        self.rendered.as_ref()
     }
 
     /// The holes in the design, each with what it blocks (Law 12).

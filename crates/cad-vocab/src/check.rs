@@ -19,12 +19,12 @@ use std::rc::Rc;
 
 use cad_board::api::{
     Board, BoardError, ConstraintKind, Cursor, Cut, DatumId, DatumKind, DimensionId, DimensionKind,
-    DimensionSide, EdgeKind, ElementSet, ExportFormat, Facts, FeatureKind, FeatureState, Fit,
-    Footprint, Frame, FrameOrigin, Gap, GroupId, GroupSlot, Interface, InterfaceId, InterfaceKind,
-    Layout, LostReason, NoFrame, NodeId, Outline, PartId, Pattern, ProfileShape, Projection, Query,
-    RefExpr, RefId, Resolution, SheetId, SheetSize, SketchDof, SketchGeometryKind, SketchState,
-    Surface, Topology, TopologyKind, Unmeasurable, Unsupported, Vec3, Verdict, View, ViewGeometry,
-    ViewId, face_frame, resolve, resolve_at, resolve_in_view,
+    DimensionSide, EdgeKind, ElementSet, ExportFormat, Exported, Facts, FeatureKind, FeatureState,
+    Fit, Footprint, Frame, FrameOrigin, Gap, GroupId, GroupSlot, Interface, InterfaceId,
+    InterfaceKind, Layout, LostReason, NoFrame, NodeId, Outline, PartId, Pattern, ProfileShape,
+    Projection, Query, RefExpr, RefId, Resolution, SheetId, SheetSize, SketchDof,
+    SketchGeometryKind, SketchState, Surface, Topology, TopologyKind, Unmeasurable, Unsupported,
+    Vec3, Verdict, View, ViewGeometry, ViewId, face_frame, resolve, resolve_at, resolve_in_view,
 };
 use dsl_diagnostics::{Diagnostic, DiagnosticBag, DiagnosticSeverity};
 
@@ -3588,8 +3588,12 @@ impl<'a> Machine<'a> {
         if self.mode == Mode::Infer || args.iter().any(|a| a.value.is_poison()) {
             return Some(vec![]);
         }
-        let (Some(sheet), Some(format), Some(path)) = (
-            args[0].value.sheet(),
+        let of = match (args[0].value.sheet(), args[0].value.solid()) {
+            (Some(sheet), _) => Exported::Sheet(sheet),
+            (None, Some(solid)) => Exported::Solid(solid),
+            (None, None) => return Some(vec![]),
+        };
+        let (Some(format), Some(path)) = (
             named_name(named, "as").and_then(ExportFormat::parse),
             named_name(named, "to"),
         ) else {
@@ -3598,7 +3602,26 @@ impl<'a> Machine<'a> {
         if path_refusal(path).is_some() {
             return None;
         }
-        if !path.ends_with(&format!(".{}", format.name())) {
+        // a sheet is a drawing, a solid a model: each written as its kind is
+        if format.of_a_solid() != matches!(of, Exported::Solid(_)) {
+            self.problem(
+                ProblemKind::ExportPath {
+                    path: path.to_owned(),
+                    why: format!(
+                        "a sheet is written as dxf, svg or pdf, a solid as step, stl or fcstd, and this is a {} written as {}",
+                        if matches!(of, Exported::Solid(_)) { "solid" } else { "sheet" },
+                        format.name()
+                    ),
+                },
+                loc,
+            );
+            return None;
+        }
+        // named for its format, as the format is spelt in any case (`.FCStd`)
+        if !path
+            .to_lowercase()
+            .ends_with(&format!(".{}", format.name()))
+        {
             self.problem(
                 ProblemKind::ExportPath {
                     path: path.to_owned(),
@@ -3612,7 +3635,7 @@ impl<'a> Machine<'a> {
             );
             return None;
         }
-        if let Err(err) = self.board.add_export(sheet, format, path) {
+        if let Err(err) = self.board.add_export(of, format, path) {
             self.board_problem(err, loc);
             return None;
         }

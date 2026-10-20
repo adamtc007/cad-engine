@@ -231,7 +231,7 @@ fn a_sheet_exports_as_dxf_headless() {
         panic!("{:?}", o.exports());
     };
     assert_eq!(
-        (e.sheet.as_str(), e.format, e.path.as_str(), e.executor),
+        (e.of.as_str(), e.format, e.path.as_str(), e.executor),
         ("drawing", "dxf", "cube-drawing.dxf", Executor::Headless)
     );
     let dxf = std::fs::read_to_string(out.join("cube-drawing.dxf")).expect("the DXF");

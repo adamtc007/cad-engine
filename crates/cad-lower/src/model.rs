@@ -341,8 +341,26 @@ pub struct PageExport {
     pub path: String,
 }
 
+/// What the finished part is written out as.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SolidFormat {
+    Step,
+    Stl,
+    /// The kernel's own document.
+    Fcstd,
+}
+
+/// A solid written out as `kind` to `path`, relative to the output directory:
+/// the shape of the feature object `object` (for `Fcstd`, the whole document).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SolidExport {
+    pub object: String,
+    pub kind: SolidFormat,
+    pub path: String,
+}
+
 /// The drawing: pages, the views on them, the dimensions in the views, and
-/// the pages to be written out.
+/// the pages to be written out; and the solids to be written out.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Drawing {
     pub pages: Vec<Page>,
@@ -350,6 +368,7 @@ pub struct Drawing {
     pub views: Vec<PartView>,
     pub dims: Vec<Dim>,
     pub exports: Vec<PageExport>,
+    pub solid_exports: Vec<SolidExport>,
 }
 
 impl Sketch {

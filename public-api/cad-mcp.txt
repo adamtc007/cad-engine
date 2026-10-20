@@ -4,9 +4,11 @@ pub struct cad_mcp::api::CadServer
 impl cad_mcp::api::CadServer
 pub fn cad_mcp::api::CadServer::build_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::check_tool_attr() -> rmcp::model::tool::Tool
+pub fn cad_mcp::api::CadServer::export_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::interfaces_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::legal_moves_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::queries_tool_attr() -> rmcp::model::tool::Tool
+pub fn cad_mcp::api::CadServer::render_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::vocabulary_tool_attr() -> rmcp::model::tool::Tool
 impl cad_mcp::api::CadServer
 pub fn cad_mcp::api::CadServer::new() -> Self

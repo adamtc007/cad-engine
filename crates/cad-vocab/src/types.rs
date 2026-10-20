@@ -95,7 +95,8 @@ pub enum Ty {
     /// Which side of the view a dimension between two lines is drawn on
     /// (`below`, `above`, `left`, `right`): only as a named value.
     DimensionSide,
-    /// What a sheet is written out as (`dxf`, `svg`, `pdf`): only as a named value.
+    /// What a sheet is written out as (`dxf`, `svg`, `pdf`), or a solid (`step`,
+    /// `stl`, `fcstd`): only as a named value.
     ExportFormat,
     /// A file, relative to the build's output directory and inside it: only
     /// as a named value.
@@ -205,7 +206,7 @@ impl Ty {
             }
             Ty::DimensionSide => Some(&["below", "above", "left", "right"]),
             Ty::SectionSide => Some(&["left", "right", "above", "below"]),
-            Ty::ExportFormat => Some(&["dxf", "svg", "pdf"]),
+            Ty::ExportFormat => Some(&["dxf", "svg", "pdf", "step", "stl", "fcstd"]),
             Ty::Length
             | Ty::Angle
             | Ty::Diameter
