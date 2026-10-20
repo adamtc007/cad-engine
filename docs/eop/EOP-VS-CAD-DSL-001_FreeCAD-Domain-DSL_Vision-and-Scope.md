@@ -292,7 +292,7 @@ Build order: the core is built against CAD only, because CAD is the superset (ha
 
 ## MCP interface for Zed
 
-The runtime ships as a stdio MCP server built on the Rust SDK (`rmcp`) and registered in Zed's `context_servers`. Its tools read and build source files; none of them mutates design intent.
+The runtime ships as a stdio MCP server built on the Rust SDK (`rmcp`) and registered in Zed's `context_servers`. Its tools read and build source files; none of them mutates design intent. `export` and `render` write only to the output path they are given (amended 2026-10-20 on receipt cad-ref-006).
 
 | Tool | Input | Returns | Needs FreeCAD |
 | --- | --- | --- | --- |
