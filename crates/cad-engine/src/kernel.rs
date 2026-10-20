@@ -4,11 +4,17 @@
 
 use std::path::Path;
 
-use cad_freecad::api::{Report, RunError, run};
+use cad_freecad::api::{Report, RunError, render, run};
 use cad_lower::api::Body;
 
 pub trait Kernel {
     fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError>;
+
+    /// Write the pages the body exports as SVG or PDF, from the document `run`
+    /// saved: the GUI renderer, the second executor mode (V&S Appendix A).
+    fn render(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
+        render(body, out_dir)
+    }
 }
 
 /// The headless kernel.

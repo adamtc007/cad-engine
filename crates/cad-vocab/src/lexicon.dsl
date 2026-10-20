@@ -352,3 +352,12 @@
   :op drawing-dimension
   :gloss "dimension the faces or edges as the view shows them: a distance across (x), up (y) or true, a diameter or a radius, and name it"
   :example "cube front-of front-view dimension :kind distance-x :as width")
+
+(word export
+  :domain drawing
+  :inputs [(sheet sheet)]
+  :outputs []
+  :named [(as export-format) (to path)]
+  :op drawing-export
+  :gloss "write the sheet out :as dxf (headless) or svg or pdf (drawn by the GUI's renderer), :to a file inside the build's output directory"
+  :example "drawing export :as dxf :to cube-drawing.dxf")

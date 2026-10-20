@@ -19,9 +19,9 @@ use std::rc::Rc;
 
 use cad_board::api::{
     Board, BoardError, ConstraintKind, Cursor, Cut, DatumId, DatumKind, DimensionId, DimensionKind,
-    EdgeKind, ElementSet, Facts, FeatureKind, FeatureState, Fit, Footprint, Frame, FrameOrigin,
-    Gap, Interface, InterfaceId, InterfaceKind, Layout, LostReason, NoFrame, NodeId, Outline,
-    PartId, Pattern, ProfileShape, Projection, Query, RefExpr, RefId, Resolution, SheetId,
+    EdgeKind, ElementSet, ExportFormat, Facts, FeatureKind, FeatureState, Fit, Footprint, Frame,
+    FrameOrigin, Gap, Interface, InterfaceId, InterfaceKind, Layout, LostReason, NoFrame, NodeId,
+    Outline, PartId, Pattern, ProfileShape, Projection, Query, RefExpr, RefId, Resolution, SheetId,
     SheetSize, SketchDof, SketchGeometryKind, SketchState, Surface, Topology, TopologyKind,
     Unsupported, Vec3, Verdict, View, ViewGeometry, ViewId, face_frame, resolve, resolve_at,
     resolve_in_view,
@@ -698,6 +698,18 @@ fn named_pair(named: &[Named], key: &str) -> Option<(f64, f64)> {
     })
 }
 
+/// Why a file named in source cannot be written: it is written only inside
+/// the build's output directory, so a path is relative and never climbs out.
+fn path_refusal(path: &str) -> Option<String> {
+    if path.is_empty() || path.starts_with('/') || path.starts_with('~') || path.contains('\\') {
+        return Some("a path is relative to the build's output directory".to_owned());
+    }
+    if path.split('/').any(|c| c == ".." || c.is_empty()) {
+        return Some("a path stays inside the build's output directory".to_owned());
+    }
+    None
+}
+
 /// The first named value given as `?` (Law 12): its key, its type and where.
 fn named_hole(named: &[Named]) -> Option<(&str, Ty, Loc)> {
     named.iter().find_map(|n| match &n.value {
@@ -1240,11 +1252,9 @@ impl<'a> Machine<'a> {
                     loc: l,
                 }) if key == "as"
                     || entry.is_some_and(|e| {
-                        e.signature
-                            .named
-                            .iter()
-                            .chain(&e.optional)
-                            .any(|p| p.label == *key && p.ty.names().is_some())
+                        e.signature.named.iter().chain(&e.optional).any(|p| {
+                            p.label == *key && (p.ty.names().is_some() || p.ty == Ty::Path)
+                        })
                     }) =>
                 {
                     Some((NamedValue::Name(n.clone()), *l))
@@ -1345,6 +1355,17 @@ impl<'a> Machine<'a> {
                             self.problem(problem(NamedWhy::NotACorner(n.clone())), g.loc);
                         }
                     }
+                    (NamedValue::Name(n), Ty::Path) => {
+                        if let Some(why) = path_refusal(n) {
+                            self.problem(
+                                ProblemKind::ExportPath {
+                                    path: n.clone(),
+                                    why,
+                                },
+                                g.loc,
+                            );
+                        }
+                    }
                     (NamedValue::Pair(a, b), Ty::Position) => {
                         for l in [a, b] {
                             if l.ty() != Ty::Length {
@@ -1379,7 +1400,8 @@ impl<'a> Machine<'a> {
                         | Ty::Fit
                         | Ty::Projection
                         | Ty::SheetSize
-                        | Ty::DimensionKind),
+                        | Ty::DimensionKind
+                        | Ty::ExportFormat),
                     ) => {
                         if !ty.names().is_some_and(|ns| ns.contains(&n.as_str())) {
                             self.problem(
@@ -1534,6 +1556,7 @@ impl<'a> Machine<'a> {
                 | Op::Sheet
                 | Op::View
                 | Op::Dimension
+                | Op::Export
                 | Op::Select(_)
                 | Op::CentreOf
                 | Op::Fillet
@@ -2009,6 +2032,7 @@ impl<'a> Machine<'a> {
             Op::Sheet => self.sheet(e, named, label, loc),
             Op::View => self.view(e, args, named, label, loc),
             Op::Dimension => self.dimension(e, args, named, label, loc),
+            Op::Export => self.export(args, named, loc),
             Op::Select(sel) => self.select(e, sel, args, loc),
             Op::CentreOf => {
                 if self.mode == Mode::Infer {
@@ -3139,6 +3163,43 @@ impl<'a> Machine<'a> {
             }
         };
         self.resolve_dimension(id, loc);
+        Some(vec![])
+    }
+
+    /// `export`: the sheet written out, as what and where. The file's name
+    /// says what it is, as the format does.
+    fn export(&mut self, args: &[Slot], named: &[Named], loc: Loc) -> Option<Vec<Value>> {
+        if self.mode == Mode::Infer || args.iter().any(|a| a.value.is_poison()) {
+            return Some(vec![]);
+        }
+        let (Some(sheet), Some(format), Some(path)) = (
+            args[0].value.sheet(),
+            named_name(named, "as").and_then(ExportFormat::parse),
+            named_name(named, "to"),
+        ) else {
+            return Some(vec![]);
+        };
+        if path_refusal(path).is_some() {
+            return None;
+        }
+        if !path.ends_with(&format!(".{}", format.name())) {
+            self.problem(
+                ProblemKind::ExportPath {
+                    path: path.to_owned(),
+                    why: format!(
+                        "a file written as {} is named `.{}`",
+                        format.name(),
+                        format.name()
+                    ),
+                },
+                loc,
+            );
+            return None;
+        }
+        if let Err(err) = self.board.add_export(sheet, format, path) {
+            self.board_problem(err, loc);
+            return None;
+        }
         Some(vec![])
     }
 

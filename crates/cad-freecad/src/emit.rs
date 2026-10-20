@@ -3,6 +3,7 @@
 
 use cad_lower::api::*;
 use std::fmt::Write;
+use std::path::Path;
 
 fn cons_py(c: &Cons) -> String {
     match c {
@@ -438,6 +439,66 @@ for m in dd:
     );
     writeln!(w, "doc.saveAs({fcstd:?})").unwrap();
     writeln!(w, "Import.export([body], {step:?})").unwrap();
+    // a page as DXF is written headless, by TechDraw's own App code (Appendix A)
+    let out = Path::new(fcstd).parent().unwrap_or_else(|| Path::new("."));
+    for e in b
+        .drawing
+        .exports
+        .iter()
+        .filter(|e| e.kind == ExportKind::Dxf)
+    {
+        let to = out.join(&e.path);
+        writeln!(
+            w,
+            "TechDraw.writeDXFPage(doc.getObject('{}'), {:?})",
+            e.page,
+            to.to_string_lossy()
+        )
+        .unwrap();
+    }
     writeln!(w, "R('done', True)").unwrap();
+    s
+}
+
+/// The script the GUI renderer runs: open the document the headless run
+/// saved, open each page's view so the GUI draws it, and write it out as SVG or
+/// PDF by the page view's own export (`MDIViewPage::saveSVG`, the printer);
+/// then report and quit. Transport, as the headless script is: the one guard
+/// is that the GUI quits whatever happens, so a failed render cannot hang it.
+pub(crate) fn render_to_python(b: &Body, fcstd: &str, result: &str, out: &Path) -> String {
+    let mut s = String::new();
+    let w = &mut s;
+    writeln!(
+        w,
+        "import FreeCAD as App, FreeCADGui as Gui, TechDrawGui, os"
+    )
+    .unwrap();
+    writeln!(w, "from PySide import QtWidgets").unwrap();
+    writeln!(w, "out = open({result:?}, 'w')").unwrap();
+    writeln!(
+        w,
+        "def R(k, v): out.write(f\"RESULT {{k}}={{v}}\\n\"); out.flush()"
+    )
+    .unwrap();
+    writeln!(w, "try:").unwrap();
+    writeln!(w, "    doc = App.openDocument({fcstd:?})").unwrap();
+    writeln!(w, "    doc.recompute()").unwrap();
+    for e in &b.drawing.exports {
+        let call = match e.kind {
+            ExportKind::Svg => "exportPageAsSvg",
+            ExportKind::Pdf => "exportPageAsPdf",
+            ExportKind::Dxf => continue,
+        };
+        let to = out.join(&e.path);
+        writeln!(w, "    p = doc.getObject('{}')", e.page).unwrap();
+        writeln!(w, "    p.ViewObject.doubleClicked()").unwrap();
+        writeln!(w, "    QtWidgets.QApplication.processEvents()").unwrap();
+        writeln!(w, "    TechDrawGui.{call}(p, {:?})", to.to_string_lossy()).unwrap();
+    }
+    writeln!(w, "    R('render.mode', 'gui')").unwrap();
+    writeln!(w, "    R('done', True)").unwrap();
+    writeln!(w, "finally:").unwrap();
+    writeln!(w, "    out.close()").unwrap();
+    writeln!(w, "    os._exit(0)").unwrap();
     s
 }

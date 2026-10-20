@@ -2,7 +2,8 @@
 
 use cad_board::api::{Board, Cursor, Euler, Facts, Resolution, Word};
 use cad_engine::api::{
-    DimensionFacts, Failure, InterfaceFacts, Move, Outcome, SketchDof, Source, Status, word_name,
+    DimensionFacts, Executor, Failure, InterfaceFacts, Move, Outcome, SketchDof, Source, Status,
+    word_name,
 };
 use cad_vocab::api::{ErroredSketch, Problem, QUERY_CODE, QueryItem, Vocab};
 use serde_json::{Value, json};
@@ -184,6 +185,7 @@ fn failure(f: &Failure) -> Value {
         Failure::Mismatch { feature, .. } => ("mismatch", Some(feature.clone())),
         Failure::Unsettled(names) => ("unsettled", names.first().cloned()),
         Failure::Drawing { label, .. } => ("drawing", Some(label.clone())),
+        Failure::Export { path, .. } => ("export", Some(path.clone())),
         Failure::DimensionMismatch { dimension, .. } => {
             ("dimension_mismatch", Some(dimension.clone()))
         }
@@ -230,6 +232,13 @@ pub(crate) fn build(o: &Outcome) -> Value {
         "interfaces": o.interfaces().iter().map(interface).collect::<Vec<_>>(),
         "queries": o.queries().iter().map(query).collect::<Vec<_>>(),
         "dimensions": o.dimensions().iter().map(dimension).collect::<Vec<_>>(),
+        "exports": o.exports().iter().map(|e| json!({
+            "sheet": e.sheet,
+            "format": e.format,
+            "path": e.path,
+            "executor": match e.executor { Executor::Headless => "headless", Executor::Gui => "gui" },
+            "bytes": e.bytes,
+        })).collect::<Vec<_>>(),
         "rounds": o.rounds(),
     })
 }

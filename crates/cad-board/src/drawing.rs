@@ -137,6 +137,63 @@ impl DimensionKind {
     }
 }
 
+/// What a sheet is written out as.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ExportFormat {
+    Dxf,
+    Svg,
+    Pdf,
+}
+
+impl ExportFormat {
+    pub const ALL: [ExportFormat; 3] = [ExportFormat::Dxf, ExportFormat::Svg, ExportFormat::Pdf];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            ExportFormat::Dxf => "dxf",
+            ExportFormat::Svg => "svg",
+            ExportFormat::Pdf => "pdf",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<ExportFormat> {
+        ExportFormat::ALL.into_iter().find(|f| f.name() == s)
+    }
+
+    /// A page as SVG or PDF (template, views, dimensions) is drawn only by
+    /// the GUI's renderer (V&S Appendix A); DXF is written headless.
+    pub fn needs_gui(self) -> bool {
+        match self {
+            ExportFormat::Dxf => false,
+            ExportFormat::Svg | ExportFormat::Pdf => true,
+        }
+    }
+}
+
+/// A sheet to be written out: as what, and where, relative to the build's
+/// output directory.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Export {
+    pub(crate) sheet: SheetId,
+    pub(crate) format: ExportFormat,
+    pub(crate) path: String,
+}
+
+impl Export {
+    pub fn sheet(&self) -> SheetId {
+        self.sheet
+    }
+
+    pub fn format(&self) -> ExportFormat {
+        self.format
+    }
+
+    /// Relative to the build's output directory, and inside it.
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+}
+
 /// A sheet: a name and a size.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sheet {
@@ -665,6 +722,7 @@ pub(crate) struct Drawing {
     pub(crate) sheets: Vec<Sheet>,
     pub(crate) views: Vec<ViewEntry>,
     pub(crate) dimensions: Vec<DimensionEntry>,
+    pub(crate) exports: Vec<Export>,
 }
 
 #[derive(Clone, Debug, PartialEq)]

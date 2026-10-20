@@ -1,5 +1,16 @@
 pub mod cad_engine
 pub mod cad_engine::api
+pub enum cad_engine::api::Executor
+pub cad_engine::api::Executor::Gui
+pub cad_engine::api::Executor::Headless
+impl core::clone::Clone for cad_engine::api::Executor
+pub fn cad_engine::api::Executor::clone(&self) -> Self
+impl core::cmp::Eq for cad_engine::api::Executor
+impl core::cmp::PartialEq for cad_engine::api::Executor
+pub fn cad_engine::api::Executor::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_engine::api::Executor
+pub fn cad_engine::api::Executor::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_engine::api::Executor
 pub enum cad_engine::api::Failure
 pub cad_engine::api::Failure::Body
 pub cad_engine::api::Failure::Body::solids: alloc::string::String
@@ -12,6 +23,10 @@ pub cad_engine::api::Failure::DimensionMismatch::reported: f64
 pub cad_engine::api::Failure::Drawing
 pub cad_engine::api::Failure::Drawing::label: alloc::string::String
 pub cad_engine::api::Failure::Drawing::state: alloc::string::String
+pub cad_engine::api::Failure::Export
+pub cad_engine::api::Failure::Export::detail: alloc::string::String
+pub cad_engine::api::Failure::Export::executor: cad_engine::api::Executor
+pub cad_engine::api::Failure::Export::path: alloc::string::String
 pub cad_engine::api::Failure::Feature
 pub cad_engine::api::Failure::Feature::label: alloc::string::String
 pub cad_engine::api::Failure::Feature::state: alloc::string::String
@@ -80,6 +95,19 @@ impl core::cmp::PartialEq for cad_engine::api::DimensionFacts
 pub fn cad_engine::api::DimensionFacts::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::DimensionFacts
 pub fn cad_engine::api::DimensionFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_engine::api::ExportFacts
+pub cad_engine::api::ExportFacts::bytes: u64
+pub cad_engine::api::ExportFacts::executor: cad_engine::api::Executor
+pub cad_engine::api::ExportFacts::format: &'static str
+pub cad_engine::api::ExportFacts::path: alloc::string::String
+pub cad_engine::api::ExportFacts::sheet: alloc::string::String
+impl core::clone::Clone for cad_engine::api::ExportFacts
+pub fn cad_engine::api::ExportFacts::clone(&self) -> Self
+impl core::cmp::Eq for cad_engine::api::ExportFacts
+impl core::cmp::PartialEq for cad_engine::api::ExportFacts
+pub fn cad_engine::api::ExportFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_engine::api::ExportFacts
+pub fn cad_engine::api::ExportFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::FeatureFacts
 pub cad_engine::api::FeatureFacts::facts: cad_board::board::Facts
 pub cad_engine::api::FeatureFacts::label: alloc::string::String
@@ -93,6 +121,7 @@ impl core::fmt::Debug for cad_engine::api::FeatureFacts
 pub fn cad_engine::api::FeatureFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::Headless
 impl cad_engine::api::Kernel for cad_engine::api::Headless
+pub fn cad_engine::api::Headless::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::Headless::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub struct cad_engine::api::InterfaceFacts
 pub cad_engine::api::InterfaceFacts::fit: core::option::Option<&'static str>
@@ -136,6 +165,7 @@ pub fn cad_engine::api::Outcome::board(&self) -> &cad_board::board::Board
 pub fn cad_engine::api::Outcome::dimensions(&self) -> &[cad_engine::api::DimensionFacts]
 pub fn cad_engine::api::Outcome::dof(&self) -> &[cad_engine::api::SketchDof]
 pub fn cad_engine::api::Outcome::errored(&self) -> &[cad_vocab::check::ErroredSketch]
+pub fn cad_engine::api::Outcome::exports(&self) -> &[cad_engine::api::ExportFacts]
 pub fn cad_engine::api::Outcome::failures(&self) -> &[cad_engine::api::Failure]
 pub fn cad_engine::api::Outcome::features(&self) -> &[cad_engine::api::FeatureFacts]
 pub fn cad_engine::api::Outcome::interfaces(&self) -> &[cad_engine::api::InterfaceFacts]
@@ -163,8 +193,10 @@ pub fn cad_engine::api::SketchDof::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::SketchDof
 pub fn cad_engine::api::SketchDof::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub trait cad_engine::api::Kernel
+pub fn cad_engine::api::Kernel::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::Kernel::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 impl cad_engine::api::Kernel for cad_engine::api::Headless
+pub fn cad_engine::api::Headless::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::Headless::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::build(&str, &std::path::Path) -> cad_engine::api::Outcome
 pub fn cad_engine::api::build_with(&str, &dyn cad_engine::api::Kernel, &std::path::Path) -> cad_engine::api::Outcome

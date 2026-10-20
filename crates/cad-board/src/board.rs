@@ -10,8 +10,8 @@
 use crate::datum::{DatumEntry, DatumId};
 use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
 use crate::drawing::{
-    Dimension, DimensionEntry, DimensionId, DimensionKind, Drawing, InView, Sheet, SheetId,
-    SheetSize, View, ViewEntry, ViewGeometry, ViewId,
+    Dimension, DimensionEntry, DimensionId, DimensionKind, Drawing, Export, ExportFormat, InView,
+    Sheet, SheetId, SheetSize, View, ViewEntry, ViewGeometry, ViewId,
 };
 use crate::footprint::Footprint;
 use crate::frame::Frame;
@@ -910,6 +910,30 @@ impl Board {
         }
         entry.measured = Some(measured);
         Ok(())
+    }
+
+    /// A sheet to be written out as `format` to `path`, relative to the
+    /// build's output directory.
+    pub fn add_export(
+        &mut self,
+        sheet: SheetId,
+        format: ExportFormat,
+        path: impl Into<String>,
+    ) -> Result<(), BoardError> {
+        if self.drawing.sheets.get(sheet.0).is_none() {
+            return Err(BoardError::NoSuchSheet(sheet));
+        }
+        self.drawing.exports.push(Export {
+            sheet,
+            format,
+            path: path.into(),
+        });
+        Ok(())
+    }
+
+    /// The sheets to be written out, in the order asked.
+    pub fn exports(&self) -> &[Export] {
+        &self.drawing.exports
     }
 
     /// The value the kernel showed, once it was read back and agreed.

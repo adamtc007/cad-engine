@@ -1,11 +1,18 @@
-use crate::emit::body_to_python;
-use cad_lower::api::Body;
+use crate::emit::{body_to_python, render_to_python};
+use cad_lower::api::{Body, ExportKind};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// Default location of the headless FreeCAD binary on macOS. Override with `FREECADCMD`.
 pub(crate) const FREECADCMD: &str = "/Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd";
+
+/// Default location of the FreeCAD GUI binary on macOS: the renderer for a
+/// page as SVG or PDF. `FREECAD_GUI` naming a file overrides it.
+pub(crate) const FREECAD_GUI: &str = "/Applications/FreeCAD.app/Contents/MacOS/FreeCAD";
+
+/// How long the GUI renderer may take before it is stopped.
+const RENDER_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(180);
 
 /// The headless binary: `FREECADCMD` if set, else the default.
 pub(crate) fn freecadcmd() -> String {
@@ -57,6 +64,15 @@ pub fn run(body: &Body, out_dir: &Path) -> Result<Report, RunError> {
     let step = abs.join(format!("{}.step", body.name));
     let script = abs.join(format!("{}.py", body.name));
 
+    // a page this run writes out is not taken from an earlier run
+    for e in body
+        .drawing
+        .exports
+        .iter()
+        .filter(|e| e.kind == ExportKind::Dxf)
+    {
+        let _ = std::fs::remove_file(abs.join(&e.path));
+    }
     let py = body_to_python(body, &fcstd.to_string_lossy(), &step.to_string_lossy());
     std::fs::write(&script, py).map_err(RunError::Io)?;
 
@@ -68,6 +84,73 @@ pub fn run(body: &Body, out_dir: &Path) -> Result<Report, RunError> {
     let text =
         String::from_utf8_lossy(&out.stdout).to_string() + &String::from_utf8_lossy(&out.stderr);
 
+    let report: Report = text
+        .lines()
+        .filter_map(|l| l.strip_prefix("RESULT "))
+        .filter_map(|l| l.split_once('='))
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect();
+    if report.get("done").map(String::as_str) != Some("True") {
+        return Err(RunError::Incomplete(text));
+    }
+    Ok(report)
+}
+
+/// The GUI binary: `FREECAD_GUI` if it names a file, else the default.
+fn freecad_gui() -> PathBuf {
+    std::env::var_os("FREECAD_GUI")
+        .map(PathBuf::from)
+        .filter(|p| p.is_file())
+        .unwrap_or_else(|| PathBuf::from(FREECAD_GUI))
+}
+
+/// The second executor mode: the FreeCAD GUI binary, run on a script that
+/// opens the document `run` saved in `out_dir` and writes the pages the body
+/// exports as SVG or PDF, which only the GUI's renderer draws (V&S Appendix A).
+/// Selected only by `export svg|pdf`; the report says `render.mode=gui`.
+/// Writes `<name>.render.py` and reads back `<name>.render.txt`.
+pub fn render(body: &Body, out_dir: &Path) -> Result<Report, RunError> {
+    let abs = std::fs::canonicalize(out_dir).map_err(RunError::Io)?;
+    let fcstd = abs.join(format!("{}.FCStd", body.name));
+    let script = abs.join(format!("{}.render.py", body.name));
+    let result = abs.join(format!("{}.render.txt", body.name));
+    let _ = std::fs::remove_file(&result);
+    for e in body
+        .drawing
+        .exports
+        .iter()
+        .filter(|e| e.kind != ExportKind::Dxf)
+    {
+        let _ = std::fs::remove_file(abs.join(&e.path));
+    }
+    let py = render_to_python(
+        body,
+        &fcstd.to_string_lossy(),
+        &result.to_string_lossy(),
+        &abs,
+    );
+    std::fs::write(&script, py).map_err(RunError::Io)?;
+    let mut child = Command::new(freecad_gui())
+        .arg(&script)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .map_err(RunError::Launch)?;
+    let started = std::time::Instant::now();
+    loop {
+        if child.try_wait().map_err(RunError::Io)?.is_some() {
+            break;
+        }
+        if started.elapsed() > RENDER_TIMEOUT {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(RunError::Incomplete(
+                "the GUI renderer did not finish in time".to_owned(),
+            ));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+    let text = std::fs::read_to_string(&result).unwrap_or_default();
     let report: Report = text
         .lines()
         .filter_map(|l| l.strip_prefix("RESULT "))

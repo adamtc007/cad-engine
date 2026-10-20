@@ -4,7 +4,7 @@
 //! with the edges the kernel drew; its value is read back from the kernel and
 //! asserted against the board's own number.
 
-use cad_engine::api::{DimensionFacts, Failure, Outcome, Status, build};
+use cad_engine::api::{DimensionFacts, Executor, Failure, Outcome, Status, build};
 use cad_vocab::api::{Lexicon, ProblemKind, check};
 use std::path::Path;
 
@@ -140,4 +140,54 @@ fn the_drawing_words_check_their_names_and_named_values() {
         "{base}drawing cube view :from front :scale 1:1 :at 80 mm 150 mm :as v\n"
     ));
     assert_eq!(swapped[0].0, "C0006", "{swapped:?}");
+}
+
+const EXPORTS: &str = "drawing export :as dxf :to cube-drawing.dxf\n";
+
+/// DXF is written headless, by the kernel's own App code, and says so.
+#[test]
+fn a_sheet_exports_as_dxf_headless() {
+    let out = dir("drawing-dxf");
+    let o = build(&format!("{CUBE}{DIMENSIONS}{EXPORTS}"), &out);
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    let [e] = o.exports() else {
+        panic!("{:?}", o.exports());
+    };
+    assert_eq!(
+        (e.sheet.as_str(), e.format, e.path.as_str(), e.executor),
+        ("drawing", "dxf", "cube-drawing.dxf", Executor::Headless)
+    );
+    let dxf = std::fs::read_to_string(out.join("cube-drawing.dxf")).expect("the DXF");
+    assert_eq!(e.bytes, dxf.len() as u64);
+    // the page with its dimensions as DXF entities
+    assert!(dxf.contains("DIMENSION"), "no dimension entity");
+    assert!(dxf.contains("EOF"));
+}
+
+#[test]
+fn an_export_writes_only_inside_the_output_directory_and_names_its_format() {
+    let lexicon = Lexicon::base().expect("lexicon");
+    let first = |tail: &str| {
+        check(&format!("{CUBE}{tail}"), &lexicon)
+            .problems()
+            .first()
+            .map(|p| (p.kind.code(), p.kind.message()))
+    };
+    for (tail, code) in [
+        ("drawing export :as dxf :to /tmp/cube.dxf\n", "C0053"),
+        ("drawing export :as dxf :to ../cube.dxf\n", "C0053"),
+        ("drawing export :as dxf :to cube.svg\n", "C0053"),
+        ("drawing export :as dwg :to cube.dwg\n", "C0010"),
+        ("drawing export :as dxf\n", "C0010"),
+    ] {
+        let got = first(tail);
+        assert_eq!(got.as_ref().map(|g| g.0), Some(code), "{tail}: {got:?}");
+    }
+    assert!(first(EXPORTS).is_none());
 }

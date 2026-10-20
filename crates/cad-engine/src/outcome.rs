@@ -94,6 +94,12 @@ pub enum Failure {
     Unsettled(Vec<String>),
     /// A sheet, view or dimension is not healthy in the kernel, or reported nothing.
     Drawing { label: String, state: String },
+    /// A sheet was not written out: the executor failed, or left no file.
+    Export {
+        path: String,
+        executor: Executor,
+        detail: String,
+    },
     /// A dimension shows another value than the board's own number for it.
     DimensionMismatch {
         dimension: String,
@@ -127,6 +133,24 @@ pub struct InterfaceFacts {
     pub resolution: String,
     /// Resolved, and of its kind and size.
     pub resolved: bool,
+}
+
+/// Which executor wrote a file: the headless kernel, or the GUI's renderer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Executor {
+    Headless,
+    Gui,
+}
+
+/// A sheet written out: as what, where (relative to the output directory),
+/// by which executor, and how many bytes it came to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExportFacts {
+    pub sheet: String,
+    pub format: &'static str,
+    pub path: String,
+    pub executor: Executor,
+    pub bytes: u64,
 }
 
 /// A dimension on the drawing, with what became of it: the view's edge or
@@ -176,6 +200,8 @@ pub struct Outcome {
     pub(crate) queries: Vec<QueryItem>,
     /// The dimensions on the drawing, each with its value predicted and read back.
     pub(crate) dimensions: Vec<DimensionFacts>,
+    /// The sheets written out, each with the executor that wrote it.
+    pub(crate) exports: Vec<ExportFacts>,
     /// How many times the source was checked.
     pub(crate) rounds: usize,
 }
@@ -253,6 +279,11 @@ impl Outcome {
     /// The dimensions on the drawing, each with its value predicted and read back.
     pub fn dimensions(&self) -> &[DimensionFacts] {
         &self.dimensions
+    }
+
+    /// The sheets written out, each with the executor that wrote it.
+    pub fn exports(&self) -> &[ExportFacts] {
+        &self.exports
     }
 }
 

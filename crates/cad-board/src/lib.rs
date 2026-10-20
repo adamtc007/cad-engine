@@ -35,8 +35,9 @@ pub mod api {
         GeometryDof, MateKind, RIGID_PART_DOF, constraint_table, mate_table, sketch_geometry_table,
     };
     pub use crate::drawing::{
-        Curve2, Dimension, DimensionId, DimensionKind, InView, Projection, Sheet, SheetId,
-        SheetSize, Unmeasurable, View, ViewEdge, ViewGeometry, ViewId, ViewVertex, resolve_in_view,
+        Curve2, Dimension, DimensionId, DimensionKind, Export, ExportFormat, InView, Projection,
+        Sheet, SheetId, SheetSize, Unmeasurable, View, ViewEdge, ViewGeometry, ViewId, ViewVertex,
+        resolve_in_view,
     };
     pub use crate::footprint::{Footprint, Outline};
     pub use crate::frame::{Frame, FrameOrigin, NoFrame, face_frame};

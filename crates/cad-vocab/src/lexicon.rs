@@ -64,6 +64,8 @@ pub(crate) enum Op {
     View,
     /// `dimension`: a dimension in a view, on what a reference names.
     Dimension,
+    /// `export`: a sheet written to a file.
+    Export,
     /// A semantic reference to the realised topology of a feature.
     Select(Select),
 }
@@ -122,6 +124,7 @@ impl Op {
             "drawing-sheet" => Some(Op::Sheet),
             "drawing-view" => Some(Op::View),
             "drawing-dimension" => Some(Op::Dimension),
+            "drawing-export" => Some(Op::Export),
             _ => None,
         }
     }
@@ -449,7 +452,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 36] = [
+    const BASE: [&str; 37] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -486,6 +489,7 @@ mod tests {
         "sheet",
         "view",
         "dimension",
+        "export",
     ];
 
     #[test]

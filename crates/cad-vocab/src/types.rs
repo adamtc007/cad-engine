@@ -84,10 +84,15 @@ pub enum Ty {
     /// What a dimension measures (`distance`, `distance-x`, `distance-y`,
     /// `diameter`, `radius`): only as a named value.
     DimensionKind,
+    /// What a sheet is written out as (`dxf`, `svg`, `pdf`): only as a named value.
+    ExportFormat,
+    /// A file, relative to the build's output directory and inside it: only
+    /// as a named value.
+    Path,
 }
 
 impl Ty {
-    pub(crate) const ALL: [Ty; 25] = [
+    pub(crate) const ALL: [Ty; 27] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -113,6 +118,8 @@ impl Ty {
         Ty::Projection,
         Ty::SheetSize,
         Ty::DimensionKind,
+        Ty::ExportFormat,
+        Ty::Path,
     ];
 
     pub(crate) fn name(self) -> &'static str {
@@ -142,6 +149,8 @@ impl Ty {
             Ty::Projection => "projection",
             Ty::SheetSize => "sheet-size",
             Ty::DimensionKind => "dimension-kind",
+            Ty::ExportFormat => "export-format",
+            Ty::Path => "path",
         }
     }
 
@@ -175,6 +184,7 @@ impl Ty {
             Ty::DimensionKind => {
                 Some(&["distance", "distance-x", "distance-y", "diameter", "radius"])
             }
+            Ty::ExportFormat => Some(&["dxf", "svg", "pdf"]),
             Ty::Length
             | Ty::Angle
             | Ty::Diameter
@@ -192,7 +202,8 @@ impl Ty {
             | Ty::Sheet
             | Ty::View
             | Ty::Scale
-            | Ty::Position => None,
+            | Ty::Position
+            | Ty::Path => None,
         }
     }
 

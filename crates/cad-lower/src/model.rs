@@ -244,12 +244,30 @@ pub struct Dim {
     pub refs: Vec<String>,
 }
 
-/// The drawing: pages, the views on them, and the dimensions in the views.
+/// What a page is written out as.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ExportKind {
+    Dxf,
+    Svg,
+    Pdf,
+}
+
+/// A page written out as `kind` to `path`, relative to the output directory.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PageExport {
+    pub page: String,
+    pub kind: ExportKind,
+    pub path: String,
+}
+
+/// The drawing: pages, the views on them, the dimensions in the views, and
+/// the pages to be written out.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Drawing {
     pub pages: Vec<Page>,
     pub views: Vec<PartView>,
     pub dims: Vec<Dim>,
+    pub exports: Vec<PageExport>,
 }
 
 impl Sketch {

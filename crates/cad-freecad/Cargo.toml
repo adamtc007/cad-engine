@@ -13,6 +13,8 @@ cad-board = { workspace = true }
 
 [dev-dependencies]
 cad-vocab = { workspace = true }
+# the GUI renderer's test drives the whole loop (tests/render.rs)
+cad-engine = { workspace = true }
 cad-lower = { workspace = true, features = ["test-fixtures"] }
 
 [lints]

@@ -54,6 +54,7 @@ name = "cad-freecad"
 version = "0.1.0"
 dependencies = [
  "cad-board",
+ "cad-engine",
  "cad-lower",
  "cad-vocab",
 ]

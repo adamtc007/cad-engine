@@ -374,7 +374,8 @@ fn patterns_are_emitted_as_the_original_the_direction_and_the_numbers() {
 #[test]
 fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
     use cad_lower::api::{
-        Body, Dim, DimKind, Drawing, Feature, Mm, Page, PageSize, PartView, Sketch,
+        Body, Dim, DimKind, Drawing, ExportKind, Feature, Mm, Page, PageExport, PageSize, PartView,
+        Sketch,
     };
     let b = Body {
         name: "Part".into(),
@@ -407,6 +408,11 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
                 view_refs: vec!["Vertex0".into(), "Vertex2".into()],
                 base: "cube".into(),
                 refs: vec!["Vertex1".into(), "Vertex3".into()],
+            }],
+            exports: vec![PageExport {
+                page: "drawing".into(),
+                kind: ExportKind::Dxf,
+                path: "cube.dxf".into(),
             }],
         },
     };
@@ -492,4 +498,10 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
     }
     // the edges and vertices of a view are read only in the report
     assert!(py.contains("v.getEdgeByIndex(i)") && py.contains("v.getVertexByIndex(i)"));
+    // DXF is written headless, beside the document, after it is saved
+    let saved = py.find("doc.saveAs(").expect("saved");
+    let dxf = py
+        .find("TechDraw.writeDXFPage(doc.getObject('drawing'), \"/tmp/cube.dxf\")")
+        .expect("the page written as DXF");
+    assert!(dxf > saved);
 }

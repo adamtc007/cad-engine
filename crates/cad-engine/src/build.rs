@@ -14,8 +14,8 @@ use cad_vocab::api::{
 
 use crate::kernel::{Headless, Kernel};
 use crate::outcome::{
-    Failure, FeatureFacts, KernelFacts, Move, Outcome, SketchDof, Source, Status, dimensions,
-    interfaces,
+    Executor, ExportFacts, Failure, FeatureFacts, KernelFacts, Move, Outcome, SketchDof, Source,
+    Status, dimensions, interfaces,
 };
 
 /// Rounds of check, run and record before giving up on settling.
@@ -70,6 +70,7 @@ fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outcome {
         settled: rep.settled().to_vec(),
         errored: rep.errored().to_vec(),
         dimensions: dimensions(rep.board()),
+        exports: Vec::new(),
         board: rep.into_board(),
         dof: Vec::new(),
         rounds,
@@ -93,6 +94,7 @@ fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
         interfaces: Vec::new(),
         queries: Vec::new(),
         dimensions: Vec::new(),
+        exports: Vec::new(),
         rounds: 0,
     }
 }
@@ -225,6 +227,57 @@ fn health(body: &Body, r: &KernelReport) -> Vec<Failure> {
         out.push(Failure::Body { valid, solids });
     }
     out
+}
+
+/// Write out the sheets the board asks for, and say what each came to. DXF
+/// was written by the headless run; SVG and PDF are drawn by the GUI's
+/// renderer from the document that run saved.
+fn write_exports(
+    kernel: &dyn Kernel,
+    body: &Body,
+    out_dir: &Path,
+    board: &Board,
+) -> Result<Vec<ExportFacts>, Failure> {
+    let asked = board.exports();
+    if asked.iter().any(|e| e.format().needs_gui())
+        && let Err(e) = kernel.render(body, out_dir)
+    {
+        let first = asked.iter().find(|e| e.format().needs_gui());
+        return Err(Failure::Export {
+            path: first.map(|e| e.path().to_owned()).unwrap_or_default(),
+            executor: Executor::Gui,
+            detail: e.to_string(),
+        });
+    }
+    let mut out = Vec::with_capacity(asked.len());
+    for e in asked {
+        let executor = if e.format().needs_gui() {
+            Executor::Gui
+        } else {
+            Executor::Headless
+        };
+        let bytes = std::fs::metadata(out_dir.join(e.path()))
+            .map(|m| m.len())
+            .unwrap_or(0);
+        if bytes == 0 {
+            return Err(Failure::Export {
+                path: e.path().to_owned(),
+                executor,
+                detail: "no file was written".to_owned(),
+            });
+        }
+        out.push(ExportFacts {
+            sheet: board
+                .sheet(e.sheet())
+                .map(|s| s.name().to_owned())
+                .unwrap_or_default(),
+            format: e.format().name(),
+            path: e.path().to_owned(),
+            executor,
+            bytes,
+        });
+    }
+    Ok(out)
 }
 
 fn is_gap_refusal(p: &Problem) -> bool {
@@ -470,6 +523,7 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
                 legal_moves: legal_moves(rep.board()),
                 interfaces: interfaces(rep.board()),
                 dimensions: dimensions(rep.board()),
+                exports: Vec::new(),
                 queries: rep.queries().to_vec(),
                 kernel: kernel_facts(&report),
                 features,
@@ -549,6 +603,15 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
                 }),
             }
         }
+        // the sheets written out: DXF by the headless run, SVG and PDF by the
+        // GUI's renderer, run only when one is asked for
+        let mut exports = Vec::new();
+        if failures.is_empty() {
+            match write_exports(kernel, &body, out_dir, &board) {
+                Ok(e) => exports = e,
+                Err(f) => failures.push(f),
+            }
+        }
         if !failures.is_empty() {
             return Outcome {
                 dof,
@@ -568,6 +631,7 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             legal_moves: legal_moves(&board),
             interfaces: interfaces(&board),
             dimensions: dimensions(&board),
+            exports,
             queries: rep.queries().to_vec(),
             kernel: kernel_facts(&report),
             features,

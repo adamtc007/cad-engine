@@ -95,6 +95,9 @@ pub cad_vocab::api::ProblemKind::DimensionNotInView::detail: alloc::string::Stri
 pub cad_vocab::api::ProblemKind::DimensionNotInView::dimension: alloc::string::String
 pub cad_vocab::api::ProblemKind::DimensionNotInView::reference: alloc::string::String
 pub cad_vocab::api::ProblemKind::EmptySketch(alloc::string::String)
+pub cad_vocab::api::ProblemKind::ExportPath
+pub cad_vocab::api::ProblemKind::ExportPath::path: alloc::string::String
+pub cad_vocab::api::ProblemKind::ExportPath::why: alloc::string::String
 pub cad_vocab::api::ProblemKind::FitNotForKind
 pub cad_vocab::api::ProblemKind::FitNotForKind::fit: &'static str
 pub cad_vocab::api::ProblemKind::FitNotForKind::interface: alloc::string::String
@@ -256,12 +259,14 @@ pub cad_vocab::api::Ty::Count
 pub cad_vocab::api::Ty::Diameter
 pub cad_vocab::api::Ty::DimensionKind
 pub cad_vocab::api::Ty::Edges
+pub cad_vocab::api::Ty::ExportFormat
 pub cad_vocab::api::Ty::Faces
 pub cad_vocab::api::Ty::Fit
 pub cad_vocab::api::Ty::Interface
 pub cad_vocab::api::Ty::InterfaceKind
 pub cad_vocab::api::Ty::Length
 pub cad_vocab::api::Ty::Part
+pub cad_vocab::api::Ty::Path
 pub cad_vocab::api::Ty::Plane
 pub cad_vocab::api::Ty::Point2
 pub cad_vocab::api::Ty::Position

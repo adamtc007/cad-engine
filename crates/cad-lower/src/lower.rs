@@ -7,16 +7,16 @@
 use std::collections::HashSet;
 
 use cad_board::api::{
-    Board, DatumKind, DimensionKind, FaceInfo, FeatureKind, FeatureState, RefId, Resolution,
-    SheetSize, SketchState, Surface,
+    Board, DatumKind, DimensionKind, ExportFormat, FaceInfo, FeatureKind, FeatureState, RefId,
+    Resolution, SheetSize, SketchState, Surface,
 };
 use cad_vocab::api::{
     Axis, FeatureItem, Item, PatternItem, PatternKind, ProfileKind, Program, SketchItem,
 };
 
 use crate::model::{
-    Along, Body, Cons, Datum, DatumShape, Dim, DimKind, Drawing, Feature, Geom, Mm, Page, PageSize,
-    PartView, Placement, Pos, Row, Sketch,
+    Along, Body, Cons, Datum, DatumShape, Dim, DimKind, Drawing, ExportKind, Feature, Geom, Mm,
+    Page, PageExport, PageSize, PartView, Placement, Pos, Row, Sketch,
 };
 
 /// Why a checked program was not lowered.
@@ -478,6 +478,17 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
                 .iter()
                 .map(|n| n.as_str().to_owned())
                 .collect(),
+        });
+    }
+    for e in board.exports() {
+        drawing.exports.push(PageExport {
+            page: page_of(e.sheet()).unwrap_or_default(),
+            kind: match e.format() {
+                ExportFormat::Dxf => ExportKind::Dxf,
+                ExportFormat::Svg => ExportKind::Svg,
+                ExportFormat::Pdf => ExportKind::Pdf,
+            },
+            path: e.path().to_owned(),
         });
     }
     Ok(drawing)

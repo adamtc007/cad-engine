@@ -221,6 +221,12 @@ pub enum ProblemKind {
         kind: &'static str,
         why: Unmeasurable,
     },
+    /// A file `export` cannot write: outside the build's output directory, or
+    /// named for another format.
+    ExportPath {
+        path: String,
+        why: String,
+    },
     /// A pocket through the solid by a ring would cut the core free: two solids.
     WouldSplitSolid {
         word: String,
@@ -273,6 +279,7 @@ impl ProblemKind {
             ProblemKind::InterfaceLost { .. } => "C0050",
             ProblemKind::DimensionNotInView { .. } => "C0051",
             ProblemKind::Unmeasurable { .. } => "C0052",
+            ProblemKind::ExportPath { .. } => "C0053",
             ProblemKind::NonPositive { .. } => "C0030",
             ProblemKind::SketchStillOpen => "C0031",
             ProblemKind::SketchNotFree { .. } => "C0032",
@@ -334,6 +341,7 @@ impl ProblemKind {
             | ProblemKind::InterfaceLost { .. }
             | ProblemKind::DimensionNotInView { .. }
             | ProblemKind::Unmeasurable { .. }
+            | ProblemKind::ExportPath { .. }
             | ProblemKind::NonPositive { .. }
             | ProblemKind::SketchStillOpen
             | ProblemKind::SketchNotFree { .. }
@@ -537,6 +545,9 @@ impl ProblemKind {
                     Unmeasurable::FaceOnNeedsAnAxis => "a face seen face-on is dimensioned across it, `distance-x`, or up it, `distance-y`".to_owned(),
                 };
                 format!("the dimension `{dimension}` is a {kind}, and {why}")
+            }
+            ProblemKind::ExportPath { path, why } => {
+                format!("`export` cannot write `{path}`: {why}")
             }
             ProblemKind::WouldSplitSolid { word, sketch } => format!(
                 "`{word}` through the solid by `{sketch}` would cut the core of the ring free, leaving two solids; cut it to a depth (a groove) or draw the ring as two pockets"

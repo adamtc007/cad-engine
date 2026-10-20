@@ -9,7 +9,7 @@ mod topology;
 pub mod api {
     pub use crate::counts::{Counts, counts};
     pub use crate::emit::body_to_python;
-    pub use crate::run::{Report, RunError, run};
+    pub use crate::run::{Report, RunError, render, run};
     pub use crate::topology::{
         Frame, datum_frame, dimension_value, frame, topology, view_geometry,
     };
