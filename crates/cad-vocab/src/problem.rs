@@ -33,6 +33,8 @@ pub enum NamedWhy {
     },
     /// An axis was asked for and the word given is not one the word takes.
     NotAnAxis(String),
+    /// A corner of a face was asked for and the word given is not one.
+    NotACorner(String),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -306,6 +308,9 @@ impl ProblemKind {
                 NamedWhy::NotAnAxis(given) => {
                     format!("`:{key}` of `{word}` takes `x`, `y` or `z`, found `{given}`")
                 }
+                NamedWhy::NotACorner(given) => format!(
+                    "`:{key}` of `{word}` takes `centre`, `lower-left`, `lower-right`, `upper-left` or `upper-right`, found `{given}`"
+                ),
                 NamedWhy::Wrong { expected, found } => format!(
                     "`:{key}` of `{word}` takes a {}, found a {}",
                     expected.name(),

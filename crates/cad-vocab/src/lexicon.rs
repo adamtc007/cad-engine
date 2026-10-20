@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 
-use cad_board::api::{Orientation, Word};
+use cad_board::api::{Orientation, Side, Word};
 use dsl_ast::{AtomBag, AtomParser};
 use dsl_atoms::{KindCatalogue, KindRole};
 use dsl_diagnostics::DiagnosticBag;
@@ -61,6 +61,8 @@ pub enum Select {
     EdgesOf,
     Filter(Orientation),
     Around,
+    /// One side of a pad: front, back, left or right.
+    Facing(Side),
 }
 
 impl Op {
@@ -90,6 +92,10 @@ impl Op {
             "select-vertical" => Some(Op::Select(Select::Filter(Orientation::Vertical))),
             "select-horizontal" => Some(Op::Select(Select::Filter(Orientation::Horizontal))),
             "select-around" => Some(Op::Select(Select::Around)),
+            "select-front" => Some(Op::Select(Select::Facing(Side::Front))),
+            "select-back" => Some(Op::Select(Select::Facing(Side::Back))),
+            "select-left" => Some(Op::Select(Select::Facing(Side::Left))),
+            "select-right" => Some(Op::Select(Select::Facing(Side::Right))),
             _ => None,
         }
     }
@@ -126,6 +132,8 @@ pub struct Entry {
     /// A second set of inputs the word also takes, chosen by the type on top of
     /// the stack (`sketch` takes a plane, or a face to draw on).
     pub also: Option<Vec<Param>>,
+    /// Named values the word takes if they are given, and does without if not.
+    pub optional: Vec<Param>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -282,6 +290,10 @@ fn entry(atom: &RawAtom) -> Result<Entry, LexiconError> {
         Some(p) => Some(p.map_err(|r| refuse(&name, r))?),
         None => None,
     };
+    let optional = match params(atom, "optional") {
+        Some(p) => p.map_err(|r| refuse(&name, r))?,
+        None => Vec::new(),
+    };
     Ok(Entry {
         name,
         signature,
@@ -293,6 +305,7 @@ fn entry(atom: &RawAtom) -> Result<Entry, LexiconError> {
         labels,
         domain,
         also,
+        optional,
     })
 }
 
@@ -391,7 +404,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 24] = [
+    const BASE: [&str; 28] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -409,6 +422,10 @@ mod tests {
         "top-of",
         "bottom-of",
         "sides-of",
+        "front-of",
+        "back-of",
+        "left-of",
+        "right-of",
         "edges-of",
         "vertical",
         "horizontal",

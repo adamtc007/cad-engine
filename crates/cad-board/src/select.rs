@@ -15,7 +15,7 @@ use crate::board::{Board, FeatureState, NodeId};
 use crate::kinds::{FeatureKind, TopologyKind};
 use crate::reference::{LostReason, Resolution};
 use crate::topology::{
-    Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology, UP, dot, near,
+    Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology, UP, Vec3, dot, near,
 };
 
 /// A reference on the board.
@@ -55,19 +55,59 @@ pub enum RefExpr {
     Filter(RefId, Orientation),
     /// The rim a cut leaves on the face it enters.
     Around(NodeId),
+    /// The one face a pad sweeps out that faces a side of the world: the front,
+    /// back, left or right of it.
+    Facing(NodeId, Side),
+}
+
+/// The sides of a part as a drawing names them: the front faces −y, the right +x.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    Front,
+    Back,
+    Left,
+    Right,
+}
+
+impl Side {
+    /// The outward normal of a face on this side.
+    pub fn normal(self) -> Vec3 {
+        match self {
+            Side::Front => [0.0, -1.0, 0.0],
+            Side::Back => [0.0, 1.0, 0.0],
+            Side::Left => [-1.0, 0.0, 0.0],
+            Side::Right => [1.0, 0.0, 0.0],
+        }
+    }
+
+    /// The word that asks for it.
+    pub fn word(self) -> &'static str {
+        match self {
+            Side::Front => "front-of",
+            Side::Back => "back-of",
+            Side::Left => "left-of",
+            Side::Right => "right-of",
+        }
+    }
 }
 
 impl RefExpr {
     pub fn kind(self) -> TopologyKind {
         match self {
-            RefExpr::TopOf(_) | RefExpr::BottomOf(_) | RefExpr::SidesOf(_) => TopologyKind::Face,
+            RefExpr::TopOf(_)
+            | RefExpr::BottomOf(_)
+            | RefExpr::SidesOf(_)
+            | RefExpr::Facing(..) => TopologyKind::Face,
             RefExpr::EdgesOf(_) | RefExpr::Filter(..) | RefExpr::Around(_) => TopologyKind::Edge,
         }
     }
 
     /// Selectors that name one element and are ambiguous if there are several.
     fn single(self) -> bool {
-        matches!(self, RefExpr::TopOf(_) | RefExpr::BottomOf(_))
+        matches!(
+            self,
+            RefExpr::TopOf(_) | RefExpr::BottomOf(_) | RefExpr::Facing(..)
+        )
     }
 }
 
@@ -143,7 +183,7 @@ pub fn resolve(board: &Board, id: RefId, topology: &Topology) -> Outcome {
         return lost(LostReason::ProducerGone);
     };
     match expr {
-        RefExpr::TopOf(f) | RefExpr::BottomOf(f) | RefExpr::SidesOf(f) => {
+        RefExpr::TopOf(f) | RefExpr::BottomOf(f) | RefExpr::SidesOf(f) | RefExpr::Facing(f, _) => {
             let Some(own) = shape_of(board, topology, f) else {
                 return lost(LostReason::ProducerGone);
             };
@@ -165,7 +205,15 @@ pub fn resolve(board: &Board, id: RefId, topology: &Topology) -> Outcome {
             let Some(own) = shape_of(board, topology, f) else {
                 return lost(LostReason::ProducerGone);
             };
-            rim_of_cut(f, own, base, base_shape)
+            // the face it enters faces the way its sketch does
+            let Some(n) = board
+                .profile_sketch(f)
+                .and_then(|s| board.frame(s))
+                .map(|frame| frame.n)
+            else {
+                return lost(LostReason::InputNotResolved);
+            };
+            rim_of_cut(f, n, own, base, base_shape)
         }
     }
 }
@@ -207,14 +255,28 @@ fn faces_of_sweep(
     let wanted = match expr {
         RefExpr::TopOf(_) => Origin::EndCap,
         RefExpr::BottomOf(_) => Origin::StartCap,
-        RefExpr::SidesOf(_) | RefExpr::EdgesOf(_) | RefExpr::Filter(..) | RefExpr::Around(_) => {
-            Origin::Lateral
+        RefExpr::SidesOf(_)
+        | RefExpr::Facing(..)
+        | RefExpr::EdgesOf(_)
+        | RefExpr::Filter(..)
+        | RefExpr::Around(_) => Origin::Lateral,
+    };
+    // a side is one of the swept faces: the ones that face that way
+    let facing = |f: &FaceInfo| match expr {
+        RefExpr::Facing(_, side) => {
+            matches!(f.surface, Surface::Plane { normal, .. } if near(dot(normal, side.normal()), 1.0))
         }
+        RefExpr::TopOf(_)
+        | RefExpr::BottomOf(_)
+        | RefExpr::SidesOf(_)
+        | RefExpr::EdgesOf(_)
+        | RefExpr::Filter(..)
+        | RefExpr::Around(_) => true,
     };
     let by_origin: Vec<FaceInfo> = own
         .faces
         .iter()
-        .filter(|f| f.origin == wanted)
+        .filter(|f| f.origin == wanted && facing(f))
         .cloned()
         .collect();
     // stage two: geometry, over the same shape
@@ -232,18 +294,18 @@ fn faces_of_sweep(
 }
 
 fn faces_by_geometry(expr: RefExpr, own: &Shape) -> Vec<FaceInfo> {
-    let planes = |sign: f64| -> Vec<&FaceInfo> {
+    let planes = |dir: Vec3| -> Vec<&FaceInfo> {
         own.faces
             .iter()
-            .filter(|f| matches!(f.surface, Surface::Plane { normal, .. } if near(dot(normal, UP), sign)))
+            .filter(|f| matches!(f.surface, Surface::Plane { normal, .. } if near(dot(normal, dir), 1.0)))
             .collect()
     };
-    let level = |faces: Vec<&FaceInfo>, sign: f64| -> Vec<FaceInfo> {
+    let level = |faces: Vec<&FaceInfo>| -> Vec<FaceInfo> {
         let height = |f: &FaceInfo| match f.surface {
-            Surface::Plane { offset, .. } => offset * sign,
+            Surface::Plane { offset, .. } => offset,
             Surface::Cylinder { .. } | Surface::Other => f64::NEG_INFINITY,
         };
-        // up-facing: the highest plane; down-facing: the lowest (offset = -z)
+        // the plane furthest out the way it faces (offset = normal · point)
         let best = faces
             .iter()
             .map(|f| height(f))
@@ -255,8 +317,9 @@ fn faces_by_geometry(expr: RefExpr, own: &Shape) -> Vec<FaceInfo> {
             .collect()
     };
     match expr {
-        RefExpr::TopOf(_) => level(planes(1.0), 1.0),
-        RefExpr::BottomOf(_) => level(planes(-1.0), -1.0),
+        RefExpr::TopOf(_) => level(planes(UP)),
+        RefExpr::BottomOf(_) => level(planes([0.0, 0.0, -1.0])),
+        RefExpr::Facing(_, side) => level(planes(side.normal())),
         RefExpr::SidesOf(_) => own
             .faces
             .iter()
@@ -398,11 +461,12 @@ fn filter_edges(edges: &ElementSet, orientation: Orientation, base: NodeId) -> O
     ))
 }
 
-/// The rim a cut leaves where it enters: the highest ring of edges the cut made.
-fn rim_of_cut(producer: NodeId, own: &Shape, base: NodeId, base_shape: &Shape) -> Outcome {
+/// The rim a cut leaves where it enters: the ring of edges the cut made that
+/// lies furthest out along `n`, the normal of the face it enters.
+fn rim_of_cut(producer: NodeId, n: Vec3, own: &Shape, base: NodeId, base_shape: &Shape) -> Outcome {
     let level = |e: &EdgeInfo| match e.curve {
-        Curve::Circle { centre, axis, .. } if near(dot(axis, UP).abs(), 1.0) => Some(centre[2]),
-        Curve::Line { from, to } if near(from[2], to[2]) => Some(from[2]),
+        Curve::Circle { centre, axis, .. } if near(dot(axis, n).abs(), 1.0) => Some(dot(centre, n)),
+        Curve::Line { from, to } if near(dot(from, n), dot(to, n)) => Some(dot(from, n)),
         Curve::Circle { .. } | Curve::Line { .. } | Curve::Other => None,
     };
     let cut: Vec<&EdgeInfo> = own
@@ -420,16 +484,23 @@ fn rim_of_cut(producer: NodeId, own: &Shape, base: NodeId, base_shape: &Shape) -
         .filter(|e| level(e).is_some_and(|z| near(z, top)))
         .map(|e| (*e).clone())
         .collect();
-    // stage two: edges between an up-facing planar face and a wall face
-    let up_facing = |f: &ElementName| {
-        own.face(f).is_some_and(
-            |f| matches!(f.surface, Surface::Plane { normal, .. } if near(dot(normal, UP), 1.0)),
-        )
+    // stage two: edges between a face facing out along n that the cut entered
+    // (some edge of it the cut did not make; a floor faces that way too, but the
+    // cut made every edge of it) and a wall
+    let entry = |f: &ElementName| {
+        let entered = own
+            .edges
+            .iter()
+            .any(|e| e.faces.contains(f) && e.origin != Origin::Cut);
+        entered
+            && own.face(f).is_some_and(
+                |f| matches!(f.surface, Surface::Plane { normal, .. } if near(dot(normal, n), 1.0)),
+            )
     };
     let wall = |f: &ElementName| {
         own.face(f).is_some_and(|f| match f.surface {
-            Surface::Plane { normal, .. } => horizontal_normal(normal),
-            Surface::Cylinder { axis, .. } => near(dot(axis, UP).abs(), 1.0),
+            Surface::Plane { normal, .. } => near(dot(normal, n), 0.0),
+            Surface::Cylinder { axis, .. } => near(dot(axis, n).abs(), 1.0),
             Surface::Other => false,
         })
     };
@@ -437,7 +508,7 @@ fn rim_of_cut(producer: NodeId, own: &Shape, base: NodeId, base_shape: &Shape) -
         .edges
         .iter()
         .filter(|e| {
-            e.faces.iter().any(&up_facing) && e.faces.iter().any(&wall) && e.origin == Origin::Cut
+            e.faces.iter().any(&entry) && e.faces.iter().any(&wall) && e.origin == Origin::Cut
         })
         .cloned()
         .collect();
@@ -684,6 +755,22 @@ mod tests {
             names(&ask(&mut p, RefExpr::SidesOf(pad)).1),
             ["Face1", "Face2", "Face3", "Face4"]
         );
+    }
+
+    #[test]
+    fn each_side_is_one_swept_face() {
+        let mut p = standard();
+        let pad = p.pad;
+        for (side, face) in [
+            (Side::Front, "Face1"),
+            (Side::Right, "Face2"),
+            (Side::Back, "Face3"),
+            (Side::Left, "Face4"),
+        ] {
+            assert_eq!(names(&ask(&mut p, RefExpr::Facing(pad, side)).1), [face]);
+        }
+        let (id, _) = ask(&mut p, RefExpr::Facing(pad, Side::Front));
+        assert_eq!(p.board.describe_ref(id), "pad front-of");
     }
 
     #[test]

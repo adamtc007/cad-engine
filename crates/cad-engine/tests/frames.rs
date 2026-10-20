@@ -1,0 +1,150 @@
+//! The frame model: a sketch on any planar face has the frame the face gives it
+//! (origin at the centre or a stated corner, u along the longest edge, v = n × u),
+//! recorded on the board and checked against where the kernel put the sketch;
+//! `to-depth` cuts into the material from the face, and `around` is the rim there.
+
+use cad_board::api::{Curve, Frame, Resolution};
+use cad_engine::api::{Outcome, Source, Status, build};
+use std::f64::consts::PI;
+use std::path::Path;
+
+fn dir(name: &str) -> std::path::PathBuf {
+    Path::new("target/engine-out").join(name)
+}
+
+/// The 120 x 80 x 60 housing with its Ø40 bore through, and what follows.
+fn housing(tail: &str) -> String {
+    format!(
+        "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nfootprint 60 mm pad :as block\nxy sketch centre :at 60 mm\n  60 mm 40 mm at Ø40 mm circle\nend-sketch\ncentre through pocket :as bore\n{tail}"
+    )
+}
+
+fn euler(o: &Outcome, label: &str) -> (u32, u32, u32, u32, u32, u32) {
+    let e = o
+        .features
+        .iter()
+        .find(|f| f.label == label)
+        .unwrap_or_else(|| panic!("{label}: {:?}", o.failures))
+        .facts
+        .euler;
+    (e.vertices, e.edges, e.faces, e.loops, e.shells, e.genus)
+}
+
+fn source(o: &Outcome, label: &str) -> Source {
+    o.features
+        .iter()
+        .find(|f| f.label == label)
+        .expect(label)
+        .source
+}
+
+fn frame(o: &Outcome, sketch: &str) -> Frame {
+    let id = o.board.find(sketch).expect(sketch);
+    o.board.frame(id).expect("a frame")
+}
+
+fn volume(o: &Outcome) -> f64 {
+    o.kernel.as_ref().expect("kernel facts").volume
+}
+
+/// The housing after its bore, (10,15,7,9,1,1); a blind circle adds a floor and a wall.
+const BLIND_AFTER_BORE: (u32, u32, u32, u32, u32, u32) = (12, 18, 9, 12, 1, 1);
+
+#[test]
+fn a_blind_pocket_in_the_side_wall_is_predicted_and_the_kernel_agrees() {
+    let o = build(
+        &housing(
+            "block front-of sketch side :at 0 mm\n  -30 mm 0 mm at Ø10 mm circle\nend-sketch\nside 15 mm to-depth pocket :as tapping\ntapping around\n",
+        ),
+        &dir("frame-side"),
+    );
+    assert_eq!(o.status, Status::Built, "{:?} {:?}", o.failures, o.problems);
+    // the front's frame: its centre, along the 120 mm edge, v = (-y) × x = +z
+    let f = frame(&o, "side");
+    assert_eq!(
+        (f.origin, f.u, f.v, f.n),
+        (
+            [60.0, 0.0, 30.0],
+            [1.0, 0.0, 0.0],
+            [0.0, 0.0, 1.0],
+            [0.0, -1.0, 0.0]
+        )
+    );
+    assert_eq!(source(&o, "tapping"), Source::Predicted);
+    assert_eq!(euler(&o, "tapping"), BLIND_AFTER_BORE);
+    assert_eq!(o.unpredicted, 0);
+    assert!(
+        (volume(&o) - (576000.0 - 24000.0 * PI - 25.0 * PI * 15.0)).abs() < 1e-3,
+        "{}",
+        volume(&o)
+    );
+    // the rim is the circle on the front, at (30, 0, 30), not the one on the floor
+    let rim = o.board.refs().last().copied().expect("the rim");
+    let Some(Resolution::Resolved(set)) = o.board.ref_resolution(rim) else {
+        panic!("{}", o.board.describe_resolution(rim));
+    };
+    match set.edges.as_slice() {
+        [only] => match only.curve {
+            Curve::Circle { centre, .. } => {
+                assert!(
+                    (centre[0] - 30.0).abs() < 1e-6 && centre[1].abs() < 1e-6,
+                    "{centre:?}"
+                );
+                assert!((centre[2] - 30.0).abs() < 1e-6, "{centre:?}");
+            }
+            other @ (Curve::Line { .. } | Curve::Other) => panic!("{other:?}"),
+        },
+        many => panic!("{many:?}"),
+    }
+}
+
+#[test]
+fn a_pocket_from_the_bottom_is_drawn_as_the_bottom_is_seen_from_below() {
+    // seen from below, v runs to -y: (40, 25) is the corner hole's place, (100, 15)
+    let o = build(
+        &housing(
+            "block bottom-of sketch under :at 0 mm\n  40 mm 25 mm at Ø16 mm circle\nend-sketch\nunder 10 mm to-depth pocket :as counterbore\n",
+        ),
+        &dir("frame-bottom"),
+    );
+    assert_eq!(o.status, Status::Built, "{:?} {:?}", o.failures, o.problems);
+    let f = frame(&o, "under");
+    assert_eq!(
+        (f.origin, f.u, f.v),
+        ([60.0, 40.0, 0.0], [1.0, 0.0, 0.0], [0.0, -1.0, 0.0])
+    );
+    assert_eq!(source(&o, "counterbore"), Source::Predicted);
+    assert_eq!(euler(&o, "counterbore"), BLIND_AFTER_BORE);
+    assert!(
+        (volume(&o) - (576000.0 - 24000.0 * PI - 64.0 * PI * 10.0)).abs() < 1e-3,
+        "{}",
+        volume(&o)
+    );
+    let bb = o.kernel.as_ref().expect("kernel").bbox;
+    assert_eq!(bb, [120.0, 80.0, 60.0]);
+}
+
+#[test]
+fn a_corner_origin_is_a_corner_of_the_face() {
+    // the right side (+x), from its lower-left as seen from outside: (120, 0, 0)
+    let o = build(
+        &housing(
+            "block right-of sketch slot :from lower-left :at 0 mm\n  20 mm 10 mm at 30 mm 20 mm rect\nend-sketch\nslot 5 mm to-depth pocket :as recess\n",
+        ),
+        &dir("frame-corner"),
+    );
+    assert_eq!(o.status, Status::Built, "{:?} {:?}", o.failures, o.problems);
+    let f = frame(&o, "slot");
+    assert_eq!(
+        (f.origin, f.u, f.v),
+        ([120.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0])
+    );
+    // a blind rectangle: (8,12,5,6,0,0) on top of the bored housing
+    assert_eq!(source(&o, "recess"), Source::Predicted);
+    assert_eq!(euler(&o, "recess"), (18, 27, 12, 15, 1, 1));
+    assert!(
+        (volume(&o) - (576000.0 - 24000.0 * PI - 30.0 * 20.0 * 5.0)).abs() < 1e-3,
+        "{}",
+        volume(&o)
+    );
+}

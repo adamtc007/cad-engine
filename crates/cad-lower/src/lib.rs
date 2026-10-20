@@ -7,5 +7,5 @@ mod model;
 
 pub mod api {
     pub use crate::lower::{LowerError, lower, lower_prefix};
-    pub use crate::model::{Along, Body, Cons, Feature, Geom, Mm, Pos, Row, Sketch, Support};
+    pub use crate::model::{Along, Body, Cons, Feature, Geom, Mm, Placement, Pos, Row, Sketch};
 }

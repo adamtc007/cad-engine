@@ -2,8 +2,8 @@
 //! by hand for the plate.
 
 use cad_board::api::{
-    Board, ConstraintKind::*, EdgeKind, Facts, FeatureKind, FeatureState, HOLE_EULER, PAD_EULER,
-    ProfileShape, SketchDof, SketchGeometryKind, plate, plate_declared,
+    Board, ConstraintKind::*, EdgeKind, Facts, FeatureKind, FeatureState, Frame, HOLE_EULER,
+    PAD_EULER, ProfileShape, SketchDof, SketchGeometryKind, plate, plate_declared,
 };
 use cad_vocab::api::{Lexicon, StackComment, TokenKind, Ty, check, read};
 
@@ -112,6 +112,7 @@ fn by_hand() -> Result<Board, cad_board::api::BoardError> {
     let outline = b.add_sketch("outline", rectangle);
     b.add_profile(outline, ProfileShape::Polygon { sides: 4 })?;
     b.record_solve(outline, 0)?;
+    b.set_frame(outline, Frame::xy(0.0))?;
     let pad = b.add_feature("pad", FeatureKind::Pad);
     b.link(EdgeKind::ProfileOf, outline, pad)?;
     b.record_build(
@@ -124,6 +125,7 @@ fn by_hand() -> Result<Board, cad_board::api::BoardError> {
     let bore = b.add_sketch("bore", circle);
     b.add_profile(bore, ProfileShape::Circle)?;
     b.record_solve(bore, 0)?;
+    b.set_frame(bore, Frame::xy(10.0))?;
     let hole = b.add_feature("hole", FeatureKind::Pocket);
     b.link(EdgeKind::BaseOf, pad, hole)?;
     b.link(EdgeKind::ProfileOf, bore, hole)?;

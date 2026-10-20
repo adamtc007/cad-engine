@@ -3,7 +3,7 @@
 ; Every word carries a signature (:inputs and :outputs, bottom of the stack first,
 ; each parameter written `(label type)`), a one-line :gloss and one :example; the
 ; lexicon refuses a word without them (AGENTS rule 11). :named lists named values,
-; :names marks a word that takes the next token as a name, :binds links the word to
+; :optional the named values a word does without when they are not given, :names marks a word that takes the next token as a name, :binds links the word to
 ; the cad-board word whose contract decides its legality, :labels marks a word that
 ; takes an optional `:as <name>`, :domain groups words for `vocabulary`, :op says
 ; what it does.
@@ -22,11 +22,12 @@
   :also-inputs [(face faces)]
   :outputs [(sketch sketch)]
   :named [(at length)]
+  :optional [(from corner)]
   :names true
   :binds sketch
   :op open-sketch
-  :gloss "open a sketch on the plane, or on one planar face, offset by :at along its normal, and name it"
-  :example "xy :at 0 mm sketch outline")
+  :gloss "open a sketch on the plane, or on one planar face from its centre or a :from corner, offset by :at along its normal, and name it"
+  :example "block front-of sketch boss :from lower-left :at 0 mm")
 
 (word end-sketch
   :domain sketch
@@ -163,6 +164,38 @@
   :op select-sides
   :gloss "the faces a pad sweeps out round its profile"
   :example "block sides-of")
+
+(word front-of
+  :domain reference
+  :inputs [(feature solid)]
+  :outputs [(faces faces)]
+  :op select-front
+  :gloss "the one side of a pad that faces the front, -y"
+  :example "block front-of")
+
+(word back-of
+  :domain reference
+  :inputs [(feature solid)]
+  :outputs [(faces faces)]
+  :op select-back
+  :gloss "the one side of a pad that faces the back, +y"
+  :example "block back-of")
+
+(word left-of
+  :domain reference
+  :inputs [(feature solid)]
+  :outputs [(faces faces)]
+  :op select-left
+  :gloss "the one side of a pad that faces left, -x"
+  :example "block left-of")
+
+(word right-of
+  :domain reference
+  :inputs [(feature solid)]
+  :outputs [(faces faces)]
+  :op select-right
+  :gloss "the one side of a pad that faces right, +x"
+  :example "block right-of")
 
 (word edges-of
   :domain reference

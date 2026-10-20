@@ -8,6 +8,7 @@
 //! and checked against the ledgers before the board accepts them (Law 9).
 
 use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
+use crate::frame::Frame;
 use crate::kinds::{EdgeKind, FeatureKind, Reaction, SketchGeometryKind, TopologyKind};
 use crate::ledger::{Euler, Ledger, SketchDof, Unsupported};
 use crate::reference::{LostReason, Resolution};
@@ -254,6 +255,8 @@ pub struct Board {
     cuts: Vec<(NodeId, Cut)>,
     /// What each pattern repeats.
     patterns: Vec<(NodeId, Pattern)>,
+    /// The frame of each sketch whose frame is known.
+    frames: Vec<(NodeId, Frame)>,
 }
 
 /// What a pattern feature repeats: a feature, a number of times in all.
@@ -381,7 +384,10 @@ impl Board {
             board.feature_kind(f)
         };
         match expr {
-            RefExpr::TopOf(f) | RefExpr::BottomOf(f) | RefExpr::SidesOf(f) => {
+            RefExpr::TopOf(f)
+            | RefExpr::BottomOf(f)
+            | RefExpr::SidesOf(f)
+            | RefExpr::Facing(f, _) => {
                 if !sweeps(feature(self, f)?) {
                     return Err(BoardError::NotASweep(f));
                 }
@@ -438,6 +444,35 @@ impl Board {
         self.patterns.retain(|(f, _)| *f != feature);
         self.patterns.push((feature, pattern));
         Ok(())
+    }
+
+    /// Record where a sketch lies: its frame in the world.
+    pub fn set_frame(&mut self, sketch: NodeId, frame: Frame) -> Result<(), BoardError> {
+        match self.history.get(sketch.0).map(|n| &n.payload) {
+            Some(Payload::Sketch { .. }) => {
+                self.frames.retain(|(s, _)| *s != sketch);
+                self.frames.push((sketch, frame));
+                Ok(())
+            }
+            Some(Payload::Feature { .. }) => Err(BoardError::NotASketch(sketch)),
+            None => Err(BoardError::UnknownNode(sketch)),
+        }
+    }
+
+    /// The frame of a sketch, once it is known.
+    pub fn frame(&self, sketch: NodeId) -> Option<Frame> {
+        self.frames
+            .iter()
+            .find(|(s, _)| *s == sketch)
+            .map(|(_, f)| *f)
+    }
+
+    /// The sketch a feature takes as its profile.
+    pub fn profile_sketch(&self, feature: NodeId) -> Option<NodeId> {
+        self.edges
+            .iter()
+            .find(|e| e.kind == EdgeKind::ProfileOf && e.to == feature)
+            .map(|e| e.from)
     }
 
     pub fn pattern(&self, feature: NodeId) -> Option<Pattern> {
@@ -512,6 +547,7 @@ impl Board {
             Some(RefExpr::BottomOf(f)) => format!("{} bottom-of", name(f)),
             Some(RefExpr::SidesOf(f)) => format!("{} sides-of", name(f)),
             Some(RefExpr::Around(f)) => format!("{} around", name(f)),
+            Some(RefExpr::Facing(f, side)) => format!("{} {}", name(f), side.word()),
             Some(RefExpr::EdgesOf(r)) => format!("{} edges-of", self.describe_ref(r)),
             Some(RefExpr::Filter(r, o)) => format!(
                 "{} {}",
@@ -527,9 +563,11 @@ impl Board {
     /// The feature a reference was ultimately made from.
     pub fn ref_producer(&self, id: RefId) -> Option<NodeId> {
         match self.ref_expr(id)? {
-            RefExpr::TopOf(f) | RefExpr::BottomOf(f) | RefExpr::SidesOf(f) | RefExpr::Around(f) => {
-                Some(f)
-            }
+            RefExpr::TopOf(f)
+            | RefExpr::BottomOf(f)
+            | RefExpr::SidesOf(f)
+            | RefExpr::Facing(f, _)
+            | RefExpr::Around(f) => Some(f),
             RefExpr::EdgesOf(r) | RefExpr::Filter(r, _) => self.ref_producer(r),
         }
     }

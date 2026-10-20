@@ -3,7 +3,7 @@
 
 use cad_board::api::{Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology};
 use cad_lower::api::{
-    Body, Cons, Feature, Geom, LowerError, Mm, Pos, Support, lower, lower_prefix,
+    Body, Cons, Feature, Geom, LowerError, Mm, Placement, Pos, lower, lower_prefix,
 };
 use cad_vocab::api::{Known, Lexicon, Oracle, Program, Report, check, check_resolved};
 
@@ -36,8 +36,8 @@ fn the_plate_lowers_to_two_sketches_and_two_features() {
     assert_eq!(b.name, "Part");
     let names: Vec<&str> = b.sketches.iter().map(|s| s.name.as_str()).collect();
     assert_eq!(names, vec!["outline", "bore"]);
-    assert_eq!(b.sketches[0].z, Mm(0.0));
-    assert_eq!(b.sketches[1].z, Mm(10.0));
+    assert_eq!(b.sketches[0].frame, Placement::xy(Mm(0.0)));
+    assert_eq!(b.sketches[1].frame, Placement::xy(Mm(10.0)));
     assert_eq!(
         b.features,
         vec![
@@ -150,11 +150,14 @@ fn an_incomplete_program_is_refused() {
 }
 
 #[test]
-fn a_point_on_one_axis_is_an_explicit_gap() {
+fn a_point_on_one_axis_is_on_it_at_a_distance() {
     let r = checked("xy sketch s :at 0 mm 0 mm 5 mm at 10 mm 10 mm rect end-sketch\ns 3 mm pad\n");
-    assert_eq!(
-        lower(&r.board, &r.program),
-        Err(LowerError::PointOnOneAxis { label: "s".into() })
+    let body = lower(&r.board, &r.program).expect("lowers");
+    let cons = &body.sketches[0].cons;
+    assert!(cons.contains(&Cons::OnAxisY(0, Pos::Start)), "{cons:?}");
+    assert!(
+        cons.contains(&Cons::OffsetY(0, Pos::Start, Mm(5.0))),
+        "{cons:?}"
     );
 }
 
@@ -349,7 +352,7 @@ fn shapes_with_a_centred_top() -> Topology {
 }
 
 #[test]
-fn a_sketch_on_a_face_lowers_to_the_face_and_the_centre_the_kernel_gave() {
+fn a_sketch_on_a_face_lowers_to_the_faces_frame_and_the_centre_the_kernel_gave() {
     let t = shapes_with_a_centred_top();
     let l = lexicon();
     let r = check_resolved(
@@ -364,28 +367,27 @@ fn a_sketch_on_a_face_lowers_to_the_face_and_the_centre_the_kernel_gave() {
     assert!(!r.has_errors(), "{:?}", r.problems);
     let body = lower(&r.board, &r.program).expect("lowers");
     let seat = &body.sketches[1];
+    // made after the pad; its frame is the face's, its origin at the face's
+    // centre (a fact the kernel gave) lifted 2 mm along the face's normal
+    assert_eq!(seat.after, 1);
     assert_eq!(
-        seat.support,
-        Support::Face {
-            base: "block".into(),
-            face: "Face6".into()
+        seat.frame,
+        Placement {
+            origin: [20.0, 10.0, 12.0],
+            x: [1.0, 0.0, 0.0],
+            y: [0.0, 1.0, 0.0],
+            z: [0.0, 0.0, 1.0],
         }
     );
-    // made after the pad, offset along the face's normal, its frame at the face's height plus the offset
-    assert_eq!((seat.after, seat.z, seat.frame_z), (1, Mm(2.0), Mm(12.0)));
-    // the circle is pinned by the centre of the face, which is a fact the kernel gave; the diameter is the token
+    // the centre of the face is the origin of that frame; the diameter is the token
     assert_eq!(
         seat.cons,
-        vec![
-            Cons::Diameter(0, Mm(4.0)),
-            Cons::OffsetX(0, Pos::Centre, Mm(20.0)),
-            Cons::OffsetY(0, Pos::Centre, Mm(10.0)),
-        ]
+        vec![Cons::Diameter(0, Mm(4.0)), Cons::AtOrigin(0, Pos::Centre)]
     );
     // the plane sketch keeps its place in the history too
     assert_eq!(
-        (body.sketches[0].after, body.sketches[0].support.clone()),
-        (0, Support::Plane)
+        (body.sketches[0].after, body.sketches[0].frame),
+        (0, Placement::xy(Mm(0.0)))
     );
 }
 
@@ -395,7 +397,7 @@ fn a_sketch_whose_face_is_not_resolved_is_not_lowered() {
     assert!(!r.has_errors(), "{:?}", r.problems);
     assert_eq!(
         lower(&r.board, &r.program),
-        Err(LowerError::UnresolvedFace {
+        Err(LowerError::NoFrame {
             label: "seat".into()
         })
     );

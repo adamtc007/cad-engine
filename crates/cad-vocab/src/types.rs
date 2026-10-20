@@ -55,10 +55,13 @@ pub enum Ty {
     Count,
     /// A direction or an axis, written as the word `x`, `y` or `z`: only as a named value.
     Axis,
+    /// Where a face's frame has its origin: `centre`, or a corner (`lower-left`,
+    /// `lower-right`, `upper-left`, `upper-right`): only as a named value.
+    Corner,
 }
 
 impl Ty {
-    pub const ALL: [Ty; 12] = [
+    pub const ALL: [Ty; 13] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -71,6 +74,7 @@ impl Ty {
         Ty::Edges,
         Ty::Count,
         Ty::Axis,
+        Ty::Corner,
     ];
 
     pub fn name(self) -> &'static str {
@@ -87,6 +91,32 @@ impl Ty {
             Ty::Edges => "edges",
             Ty::Count => "count",
             Ty::Axis => "axis",
+            Ty::Corner => "corner",
+        }
+    }
+
+    /// The words a named value of this type is written as, if it is written as a word.
+    pub fn names(self) -> Option<&'static [&'static str]> {
+        match self {
+            Ty::Axis => Some(&["x", "y", "z"]),
+            Ty::Corner => Some(&[
+                "centre",
+                "lower-left",
+                "lower-right",
+                "upper-left",
+                "upper-right",
+            ]),
+            Ty::Length
+            | Ty::Angle
+            | Ty::Diameter
+            | Ty::Point2
+            | Ty::Terminator
+            | Ty::Plane
+            | Ty::Sketch
+            | Ty::Solid
+            | Ty::Faces
+            | Ty::Edges
+            | Ty::Count => None,
         }
     }
 

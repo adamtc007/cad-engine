@@ -552,24 +552,3 @@ fn a_sketch_the_kernel_places_elsewhere_is_a_typed_failure_naming_it() {
         other => panic!("{other:?}"),
     }
 }
-
-/// A face the kernel resolves to something a sketch cannot be drawn on is refused, with the reason.
-#[test]
-fn a_sketch_on_the_bottom_face_is_refused_once_the_kernel_has_resolved_it() {
-    let src = housing(
-        60,
-        "block bottom-of sketch under :at 0 mm\n  block bottom-of centre-of Ø4 mm circle\nend-sketch\n",
-    );
-    let o = build(&src, &dir("dressed-down"));
-    assert_eq!(o.status, Status::Failed);
-    match o.failures.as_slice() {
-        [Failure::Check(problems)] => {
-            let ProblemKind::NotOnePlanarFace { word, detail, .. } = &problems[0].kind else {
-                panic!("{:?}", problems[0]);
-            };
-            assert_eq!(word, "sketch");
-            assert!(detail.contains("does not point up"), "{detail}");
-        }
-        other => panic!("{other:?}"),
-    }
-}

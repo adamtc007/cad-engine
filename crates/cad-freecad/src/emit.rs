@@ -17,6 +17,9 @@ fn cons_py(c: &Cons) -> String {
         Cons::LengthY(g, Mm(v)) => format!("'DistanceY',{g},{v:?}"),
         Cons::OffsetX(g, p, Mm(v)) => format!("'DistanceX',-1,1,{g},{},{v:?}", *p as i32),
         Cons::OffsetY(g, p, Mm(v)) => format!("'DistanceY',-1,1,{g},{},{v:?}", *p as i32),
+        // -1 is the sketch's horizontal axis, -2 its vertical one.
+        Cons::OnAxisX(g, p) => format!("'PointOnObject',{g},{},-1", *p as i32),
+        Cons::OnAxisY(g, p) => format!("'PointOnObject',{g},{},-2", *p as i32),
         Cons::Radius(g, Mm(v)) => format!("'Radius',{g},{v:?}"),
         Cons::Diameter(g, Mm(v)) => format!("'Diameter',{g},{v:?}"),
     }
@@ -41,19 +44,19 @@ fn emit_sketch(w: &mut String, sk: &Sketch) {
         sk.name
     )
     .unwrap();
-    match &sk.support {
-        Support::Plane => writeln!(w, "s.AttachmentSupport = (xy, [''])").unwrap(),
-        Support::Face { base, face } => writeln!(
-            w,
-            "s.AttachmentSupport = (doc.getObject('{base}'), ['{face}'])"
-        )
-        .unwrap(),
-    }
+    // every sketch hangs off the body's XY plane, placed by the frame the board
+    // recorded; the kernel's own frame for a face is not the one the language defines
+    writeln!(w, "s.AttachmentSupport = (xy, [''])").unwrap();
     writeln!(w, "s.MapMode = 'FlatFace'").unwrap();
+    let v = |a: [f64; 3]| format!("V({:?},{:?},{:?})", a[0], a[1], a[2]);
+    let f = &sk.frame;
     writeln!(
         w,
-        "s.AttachmentOffset = App.Placement(V(0,0,{:?}), App.Rotation())",
-        sk.z.0
+        "s.AttachmentOffset = App.Placement({}, App.Rotation({}, {}, {}, 'ZXY'))",
+        v(f.origin),
+        v(f.x),
+        v(f.y),
+        v(f.z)
     )
     .unwrap();
     for g in &sk.geom {

@@ -5,6 +5,7 @@
 
 use crate::board::{Board, BoardError, Facts, FeatureState};
 use crate::delta::ProfileShape;
+use crate::frame::Frame;
 use crate::kinds::{ConstraintKind::*, EdgeKind, FeatureKind, SketchGeometryKind};
 use crate::ledger::{Euler, SketchDof};
 
@@ -53,6 +54,9 @@ pub fn plate_declared() -> Result<Board, BoardError> {
     b.link(EdgeKind::ProfileOf, outline, pad)?;
     b.link(EdgeKind::BaseOf, pad, hole)?;
     b.link(EdgeKind::ProfileOf, bore, hole)?;
+    // the outline on the XY plane, the bore on the top of the pad
+    b.set_frame(outline, Frame::xy(0.0))?;
+    b.set_frame(bore, Frame::xy(10.0))?;
     Ok(b)
 }
 

@@ -13,7 +13,7 @@ use cad_vocab::api::{
     Axis, FeatureItem, Item, PatternItem, PatternKind, Profile, ProfileKind, Program, SketchItem,
 };
 
-use crate::model::{Along, Body, Cons, Feature, Geom, Mm, Pos, Row, Sketch, Support};
+use crate::model::{Along, Body, Cons, Feature, Geom, Mm, Placement, Pos, Row, Sketch};
 
 /// Why a checked program was not lowered.
 #[derive(Clone, Debug, PartialEq)]
@@ -34,8 +34,6 @@ pub enum LowerError {
     FeatureNotBuilt { label: String },
     /// A feature kind with no lowering yet (explicit gap, Law 8).
     Unsupported { label: String, kind: FeatureKind },
-    /// A point on exactly one axis: a zero distance constraint has no lowering yet.
-    PointOnOneAxis { label: String },
     /// Two labels give one object name once made safe.
     NameClash { name: String },
     /// A feature names a profile sketch that is not in the program.
@@ -45,8 +43,9 @@ pub enum LowerError {
     UnresolvedEdges { label: String },
     /// A sketch is drawn on, or placed by, a face that is not one Resolved planar face.
     UnresolvedFace { label: String },
-    /// A sketch on a face whose normal does not point up: the frame is not modelled (Law 8).
-    FaceNotUp { label: String },
+    /// A sketch whose frame is not on the board: the face it is drawn on has
+    /// not been shaped by the kernel yet.
+    NoFrame { label: String },
     /// Once the places are known, two profiles touch or overlap.
     ProfilesOverlap { label: String },
     /// Once the places are known, the profiles nest differently from how the
@@ -74,17 +73,15 @@ fn object_name(label: &str) -> String {
     name
 }
 
-/// Pin the point at `pos` of geometry `g` to (x, y): on the origin, or by two distances.
-fn pin(g: usize, pos: Pos, at: (f64, f64), label: &str) -> Result<Vec<Cons>, LowerError> {
-    match at {
-        (x, y) if x == 0.0 && y == 0.0 => Ok(vec![Cons::AtOrigin(g, pos)]),
-        (x, y) if x == 0.0 || y == 0.0 => Err(LowerError::PointOnOneAxis {
-            label: label.to_owned(),
-        }),
-        (x, y) => Ok(vec![
-            Cons::OffsetX(g, pos, Mm(x)),
-            Cons::OffsetY(g, pos, Mm(y)),
-        ]),
+/// Pin the point at `pos` of geometry `g` to (x, y): on the origin, on an axis
+/// at a distance, or by two distances.
+fn pin(g: usize, pos: Pos, (x, y): (f64, f64)) -> Vec<Cons> {
+    // on an axis: a distance along it, and on it (a zero distance is no constraint)
+    match (x == 0.0, y == 0.0) {
+        (true, true) => vec![Cons::AtOrigin(g, pos)],
+        (false, true) => vec![Cons::OffsetX(g, pos, Mm(x)), Cons::OnAxisX(g, pos)],
+        (true, false) => vec![Cons::OnAxisY(g, pos), Cons::OffsetY(g, pos, Mm(y))],
+        (false, false) => vec![Cons::OffsetX(g, pos, Mm(x)), Cons::OffsetY(g, pos, Mm(y))],
     }
 }
 
@@ -115,39 +112,20 @@ fn lower_sketch(
     features_before: usize,
 ) -> Result<Sketch, LowerError> {
     use Pos::{End, Start};
-    // where it is drawn, and where the origin of its frame then lies
-    let (support, after, frame_z) = match item.support {
-        None => (Support::Plane, features_before, item.offset),
-        Some(r) => {
-            let (base, face) = one_face(board, &item.label, r)?;
-            let Surface::Plane { normal, offset } = face.surface else {
-                return Err(LowerError::FaceNotUp {
-                    label: item.label.clone(),
-                });
-            };
-            if (normal[2] - 1.0).abs() > 1e-7 {
-                return Err(LowerError::FaceNotUp {
-                    label: item.label.clone(),
-                });
-            }
-            (
-                Support::Face {
-                    base,
-                    face: face.name.as_str().to_owned(),
-                },
-                features_before,
-                offset + item.offset,
-            )
-        }
-    };
-    // places the kernel's shapes give: the centre of a face, in the frame of the sketch.
-    // The frame of a sketch on an up-facing plane is the world's X and Y, so it is x and y.
+    // where it lies: the frame the board recorded for it
+    let frame = board
+        .find(&item.label)
+        .and_then(|id| board.frame(id))
+        .ok_or_else(|| LowerError::NoFrame {
+            label: item.label.clone(),
+        })?;
+    // places the kernel's shapes give: the centre of a face, in the frame of the sketch
     let mut profiles = Vec::with_capacity(item.profiles.len());
     for p in &item.profiles {
         let mut p = *p;
         if let Some(r) = p.centre_of {
             let (_, face) = one_face(board, &item.label, r)?;
-            p.at = (face.centre[0], face.centre[1]);
+            p.at = frame.local(face.centre);
         }
         profiles.push(p);
     }
@@ -204,7 +182,7 @@ fn lower_sketch(
                     Cons::Vertical(base + 1),
                     Cons::Vertical(base + 3),
                 ]);
-                cons.extend(pin(base, Start, at, &item.label)?);
+                cons.extend(pin(base, Start, at));
                 cons.push(Cons::LengthX(base, Mm(w)));
                 cons.push(Cons::LengthY(base + 1, Mm(h)));
             }
@@ -214,18 +192,21 @@ fn lower_sketch(
                     r: Mm(d / 2.0),
                 });
                 cons.push(Cons::Diameter(base, Mm(d)));
-                cons.extend(pin(base, Pos::Centre, at, &item.label)?);
+                cons.extend(pin(base, Pos::Centre, at));
             }
         }
     }
     Ok(Sketch {
         name,
-        z: Mm(item.offset),
+        frame: Placement {
+            origin: frame.origin,
+            x: frame.u,
+            y: frame.v,
+            z: frame.n,
+        },
         geom,
         cons,
-        support,
-        after,
-        frame_z: Mm(frame_z),
+        after: features_before,
     })
 }
 

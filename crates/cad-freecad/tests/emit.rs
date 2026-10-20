@@ -132,17 +132,19 @@ fn dress_ups_are_emitted_as_the_base_the_edges_and_the_number() {
     }
 }
 
-/// A sketch on a face is made after the feature that owns the face, and attached to it.
+/// A sketch on a face is made after the feature that owns the face, and placed by its frame.
 #[test]
-fn a_sketch_on_a_face_is_made_after_its_base_and_attached_to_it() {
-    use cad_lower::api::{Body, Feature, Mm, Sketch, Support};
+fn a_sketch_on_a_face_is_made_after_its_base_and_placed_by_its_frame() {
+    use cad_lower::api::{Body, Feature, Mm, Placement, Sketch};
     let mut seat = Sketch::circle("seat", Mm(2.0), Mm(20.0), Mm(10.0), Mm(2.0));
-    seat.support = Support::Face {
-        base: "block".into(),
-        face: "Face6".into(),
+    // the front of the block: facing -y, drawn along x with v up
+    seat.frame = Placement {
+        origin: [20.0, 0.0, 5.0],
+        x: [1.0, 0.0, 0.0],
+        y: [0.0, 0.0, 1.0],
+        z: [0.0, -1.0, 0.0],
     };
     seat.after = 1;
-    seat.frame_z = Mm(12.0);
     let b = Body {
         name: "Part".into(),
         sketches: vec![
@@ -173,12 +175,9 @@ fn a_sketch_on_a_face_is_made_after_its_base_and_attached_to_it() {
         at("'PartDesign::Pocket', 'bore'"),
     );
     assert!(outline < pad && pad < seat_at && seat_at < pocket, "{py}");
+    assert!(py.contains("s.AttachmentSupport = (xy, [''])"), "{py}");
     assert!(
-        py.contains("s.AttachmentSupport = (doc.getObject('block'), ['Face6'])"),
-        "{py}"
-    );
-    assert!(
-        py.contains("s.AttachmentOffset = App.Placement(V(0,0,2.0), App.Rotation())"),
+        py.contains("s.AttachmentOffset = App.Placement(V(20.0,0.0,5.0), App.Rotation(V(1.0,0.0,0.0), V(0.0,0.0,1.0), V(0.0,-1.0,0.0), 'ZXY'))"),
         "{py}"
     );
     assert!(py.contains("f.Profile = sk[1]"), "{py}");

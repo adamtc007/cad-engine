@@ -19,12 +19,13 @@ use std::rc::Rc;
 
 use cad_board::api::{
     Board, BoardError, ConstraintKind, Cursor, Cut, EdgeKind, Facts, FeatureKind, FeatureState,
-    NodeId, Pattern, ProfileShape, RefExpr, RefId, Resolution, SketchDof, SketchGeometryKind,
-    SketchState, Surface, Topology, TopologyKind, Unsupported, Verdict, resolve,
+    Frame, FrameOrigin, NoFrame, NodeId, Pattern, ProfileShape, RefExpr, RefId, Resolution,
+    SketchDof, SketchGeometryKind, SketchState, Surface, Topology, TopologyKind, Unsupported, Vec3,
+    Verdict, face_frame, resolve,
 };
 use dsl_diagnostics::{DiagnosticBag, DiagnosticSeverity};
 
-use crate::geom::{Misplaced, Profile};
+use crate::geom::{Misplaced, Profile, ProfileKind};
 use crate::lexicon::{Entry, Lexicon, Op, Select};
 use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
 use crate::program::{Axis, FeatureItem, Item, PatternItem, PatternKind, Program, SketchItem};
@@ -156,6 +157,99 @@ struct BasePad {
     bottom: f64,
     top: f64,
     outlines: Vec<Profile>,
+}
+
+/// A face of the base pad a sketch lies on, facing out the way the sketch
+/// does: the face's region in two world axes `a` and `b`, and how much material
+/// lies behind it.
+struct EntryFace {
+    a: usize,
+    b: usize,
+    region: Vec<Profile>,
+    thickness: f64,
+}
+
+/// The world axis a direction runs along, and which way, if it runs along one.
+fn world_axis(d: Vec3) -> Option<(usize, f64)> {
+    (0..3)
+        .find(|i| (d[*i].abs() - 1.0).abs() <= 1e-9)
+        .map(|i| (i, d[i].signum()))
+}
+
+/// A profile drawn in `frame`, in the two world axes `a` and `b` of the plane it
+/// lies in; `None` for a rectangle whose sides do not run along them.
+fn in_world(p: Profile, frame: Frame, a: usize, b: usize) -> Option<Profile> {
+    let (x, y) = p.at;
+    match p.kind {
+        ProfileKind::Circle { d } => {
+            let c = frame.point(x, y);
+            Some(Profile::circle((c[a], c[b]), d))
+        }
+        ProfileKind::Rect { w, h } => {
+            let along = |d: Vec3| world_axis(d).is_some_and(|(i, _)| i == a || i == b);
+            if !(along(frame.u) && along(frame.v)) {
+                return None;
+            }
+            let (p0, p1) = (frame.point(x, y), frame.point(x + w, y + h));
+            Some(Profile::rect(
+                (p0[a].min(p1[a]), p0[b].min(p1[b])),
+                (p1[a] - p0[a]).abs(),
+                (p1[b] - p0[b]).abs(),
+            ))
+        }
+    }
+}
+
+impl BasePad {
+    /// The face of the pad a sketch in `frame` lies on and faces out of: the
+    /// top or the bottom (its outlines), or a side of a rectangular pad.
+    fn entry(&self, frame: Frame) -> Option<EntryFace> {
+        let (k, sign) = world_axis(frame.n)?;
+        let level = frame.level();
+        let near = |a: f64, b: f64| (a - b).abs() <= 1e-7;
+        let height = self.top - self.bottom;
+        if k == 2 {
+            let face = if sign > 0.0 { self.top } else { -self.bottom };
+            return near(level, face).then(|| EntryFace {
+                a: 0,
+                b: 1,
+                region: self.outlines.clone(),
+                thickness: height,
+            });
+        }
+        let [only] = self.outlines.as_slice() else {
+            return None;
+        };
+        let ProfileKind::Rect { w, h } = only.kind else {
+            return None;
+        };
+        let (ox, oy) = only.at;
+        // across the wall (k), and along it (the other horizontal axis)
+        let (lo, hi, along_lo, along_len, a) = if k == 0 {
+            (ox, ox + w, oy, h, 1)
+        } else {
+            (oy, oy + h, ox, w, 0)
+        };
+        let face = if sign > 0.0 { hi } else { -lo };
+        near(level, face).then(|| EntryFace {
+            a,
+            b: 2,
+            region: vec![Profile::rect((along_lo, self.bottom), along_len, height)],
+            thickness: hi - lo,
+        })
+    }
+
+    /// Whether every profile, drawn in `frame`, lies strictly inside the face it enters.
+    fn inside(&self, frame: Frame, profiles: &[Profile]) -> Option<EntryFace> {
+        let face = self.entry(frame)?;
+        profiles
+            .iter()
+            .all(|p| {
+                in_world(*p, frame, face.a, face.b)
+                    .is_some_and(|w| face.region.iter().any(|r| w.inside(*r)))
+            })
+            .then_some(face)
+    }
 }
 
 /// The copies of a set of profiles a pattern makes, the original first.
@@ -309,6 +403,9 @@ struct Open {
     problems_from: usize,
     /// The face it is drawn on, if not on the plane.
     support: Option<RefId>,
+    /// The frame of the face it is drawn on, before `:at` lifts it, once the
+    /// kernel has shaped the face; the XY plane's for a sketch on the plane.
+    frame: Option<Frame>,
 }
 
 enum NamedValue {
@@ -663,7 +760,8 @@ impl<'a> Machine<'a> {
                         e.signature
                             .named
                             .iter()
-                            .any(|p| p.label == *key && p.ty == Ty::Axis)
+                            .chain(&e.optional)
+                            .any(|p| p.label == *key && p.ty.names().is_some())
                     }) =>
                 {
                     Some((NamedValue::Name(n.clone()), *l))
@@ -710,7 +808,7 @@ impl<'a> Machine<'a> {
         } else if let Some(def) = def {
             self.call(&def, loc, &named);
         } else if let Some(slot) = self.names.get(&self.path(w)).cloned() {
-            self.validate_named(w, &[], false, &named, loc);
+            self.validate_named(w, (&[], &[]), false, &named, loc);
             self.stack.push(slot);
             self.last = None;
         } else {
@@ -724,7 +822,7 @@ impl<'a> Machine<'a> {
     fn validate_named(
         &mut self,
         word: &str,
-        declared: &[Param],
+        (declared, optional): (&[Param], &[Param]),
         labels: bool,
         given: &[Named],
         loc: Loc,
@@ -744,7 +842,7 @@ impl<'a> Machine<'a> {
             if g.key == "as" && labels {
                 continue;
             }
-            match declared.iter().find(|p| p.label == g.key) {
+            match declared.iter().chain(optional).find(|p| p.label == g.key) {
                 None => self.problem(problem(NamedWhy::Unknown), g.loc),
                 Some(p) => match (&g.value, p.ty) {
                     (NamedValue::Lit(l), ty) if l.ty() != ty => self.problem(
@@ -757,6 +855,11 @@ impl<'a> Machine<'a> {
                     (NamedValue::Name(n), Ty::Axis) => {
                         if !matches!(n.as_str(), "x" | "y" | "z") {
                             self.problem(problem(NamedWhy::NotAnAxis(n.clone())), g.loc);
+                        }
+                    }
+                    (NamedValue::Name(n), Ty::Corner) => {
+                        if FrameOrigin::parse(n).is_none() {
+                            self.problem(problem(NamedWhy::NotACorner(n.clone())), g.loc);
                         }
                     }
                     (NamedValue::Name(_), ty) => self.problem(
@@ -800,7 +903,13 @@ impl<'a> Machine<'a> {
             }
             _ => e,
         };
-        self.validate_named(&e.name, &e.signature.named, e.labels, named, loc);
+        self.validate_named(
+            &e.name,
+            (&e.signature.named, &e.optional),
+            e.labels,
+            named,
+            loc,
+        );
         let label = label_of(named);
         let name_text = name.as_ref().map(|(n, _)| n.clone());
         let mut ok = true;
@@ -883,8 +992,8 @@ impl<'a> Machine<'a> {
     }
 
     /// A face a word works on: not refused, made at the tip if the word draws on it, and,
-    /// once the kernel has resolved it, one planar face (facing up, if `up`).
-    fn check_face(&mut self, e: &Entry, face: RefId, loc: Loc, at_tip: bool, up: bool) -> bool {
+    /// once the kernel has resolved it, one planar face.
+    fn check_face(&mut self, e: &Entry, face: RefId, loc: Loc, at_tip: bool) -> bool {
         if let Some(why) = self.board.ref_refusal(face) {
             self.problem(
                 ProblemKind::ReferenceRefused {
@@ -916,12 +1025,10 @@ impl<'a> Machine<'a> {
         if let Some(Resolution::Resolved(set)) = self.board.ref_resolution(face) {
             let detail = match set.faces.as_slice() {
                 [only] => match only.surface {
-                    Surface::Plane { normal, .. } if !up || (normal[2] - 1.0).abs() <= 1e-7 => None,
-                    Surface::Plane { .. } => Some(
-                        "its normal does not point up; sketches on other faces are not supported yet"
-                            .to_owned(),
-                    ),
-                    Surface::Cylinder { .. } | Surface::Other => Some("it is not planar".to_owned()),
+                    Surface::Plane { .. } => None,
+                    Surface::Cylinder { .. } | Surface::Other => {
+                        Some("it is not planar".to_owned())
+                    }
                 },
                 many => Some(format!("it resolved to {} faces", many.len())),
             };
@@ -938,6 +1045,24 @@ impl<'a> Machine<'a> {
             }
         }
         true
+    }
+
+    /// The frame a face gives a sketch, once the kernel has shaped the face:
+    /// `None` until then. The facts are the shapes the oracle reported.
+    fn frame_of(&self, face: RefId, from: FrameOrigin) -> Result<Option<Frame>, NoFrame> {
+        let (Some(Resolution::Resolved(set)), Some(oracle)) =
+            (self.board.ref_resolution(face), self.oracle)
+        else {
+            return Ok(None);
+        };
+        let shape = self
+            .board
+            .label(set.base)
+            .and_then(|l| oracle.topology.shape(l));
+        match (set.faces.as_slice(), shape) {
+            ([only], Some(shape)) => face_frame(only, shape, from).map(Some),
+            _ => Ok(None),
+        }
     }
 
     /// The refusal of a dress-up's edges operand, if it is Ambiguous or Lost.
@@ -957,7 +1082,7 @@ impl<'a> Machine<'a> {
     /// A call of a definition: its body runs here. One that makes sketches or
     /// features is called `:as <name>`, and what it makes is `<name>.<inner>`.
     fn call(&mut self, def: &Rc<Definition>, loc: Loc, named: &[Named]) {
-        self.validate_named(&def.name, &[], def.labelled, named, loc);
+        self.validate_named(&def.name, (&[], &[]), def.labelled, named, loc);
         let mut label = label_of(named).filter(|_| def.labelled);
         if def.labelled && label.is_none() {
             self.problem(
@@ -1087,14 +1212,53 @@ impl<'a> Machine<'a> {
                     self.problem(clash, name_loc);
                     return None;
                 }
-                // on a face: it must be one planar face facing up, made at the tip
+                // on a face: it must be one planar face, made at the tip; its frame
+                // is the face's, from its centre or the corner `:from` states
                 let support = args[0].value.faces();
-                if let Some(face) = support
-                    && !self.check_face(e, face, loc, true, true)
-                {
-                    self.open_broken(path, name_loc);
-                    return None;
-                }
+                let from = named_name(named, "from").and_then(FrameOrigin::parse);
+                let frame = match support {
+                    Some(face) => {
+                        if !self.check_face(e, face, loc, true) {
+                            self.open_broken(path, name_loc);
+                            return None;
+                        }
+                        match self.frame_of(face, from.unwrap_or(FrameOrigin::Centre)) {
+                            Ok(frame) => frame,
+                            Err(why) => {
+                                let detail = match why {
+                                    NoFrame::NotPlanar => "it is not planar".to_owned(),
+                                    NoFrame::NoSuchCorner(c) => {
+                                        format!("it has no {} corner", c.name())
+                                    }
+                                };
+                                self.problem(
+                                    ProblemKind::NotOnePlanarFace {
+                                        word: e.name.clone(),
+                                        reference: self.board.describe_ref(face),
+                                        detail,
+                                    },
+                                    loc,
+                                );
+                                self.open_broken(path, name_loc);
+                                return None;
+                            }
+                        }
+                    }
+                    None => {
+                        if from.is_some() {
+                            // a plane has no corners: its frame is the world's
+                            self.problem(
+                                ProblemKind::NamedValue {
+                                    word: e.name.clone(),
+                                    key: "from".to_owned(),
+                                    why: NamedWhy::Unknown,
+                                },
+                                loc,
+                            );
+                        }
+                        Some(Frame::xy(0.0))
+                    }
+                };
                 self.labelled = true;
                 self.open = Some(Open {
                     name: path,
@@ -1106,6 +1270,7 @@ impl<'a> Machine<'a> {
                     broken: false,
                     problems_from: self.problems.len(),
                     support,
+                    frame,
                 });
                 Some(vec![Value::OpenSketch])
             }
@@ -1223,7 +1388,7 @@ impl<'a> Machine<'a> {
                 let Some(face) = args[0].value.faces() else {
                     return Some(vec![Value::Unknown]);
                 };
-                if !self.check_face(e, face, loc, true, false) {
+                if !self.check_face(e, face, loc, true) {
                     return None;
                 }
                 Some(vec![Value::Terminator(Terminator::UpTo(face))])
@@ -1246,7 +1411,7 @@ impl<'a> Machine<'a> {
                 let Some(face) = args[0].value.faces() else {
                     return Some(vec![Value::Unknown]);
                 };
-                if !self.check_face(e, face, loc, false, false) {
+                if !self.check_face(e, face, loc, false) {
                     return None;
                 }
                 Some(vec![Value::Centre(face)])
@@ -1416,7 +1581,11 @@ impl<'a> Machine<'a> {
         let inner = match sel {
             Select::EdgesOf => arg.value.faces(),
             Select::Filter(_) => arg.value.edges(),
-            Select::TopOf | Select::BottomOf | Select::SidesOf | Select::Around => None,
+            Select::TopOf
+            | Select::BottomOf
+            | Select::SidesOf
+            | Select::Around
+            | Select::Facing(_) => None,
         };
         if let Some(inner) = inner
             && let Some(why) = self.board.ref_refusal(inner)
@@ -1437,6 +1606,7 @@ impl<'a> Machine<'a> {
             (Select::BottomOf, Some(f), _) => RefExpr::BottomOf(f),
             (Select::SidesOf, Some(f), _) => RefExpr::SidesOf(f),
             (Select::Around, Some(f), _) => RefExpr::Around(f),
+            (Select::Facing(side), Some(f), _) => RefExpr::Facing(f, side),
             (Select::EdgesOf, _, Some(r)) => RefExpr::EdgesOf(r),
             (Select::Filter(o), _, Some(r)) => RefExpr::Filter(r, o),
             // the operand has no value to refer to (an unknown stand-in)
@@ -1445,6 +1615,7 @@ impl<'a> Machine<'a> {
                 | Select::BottomOf
                 | Select::SidesOf
                 | Select::Around
+                | Select::Facing(_)
                 | Select::EdgesOf
                 | Select::Filter(_),
                 _,
@@ -1479,6 +1650,7 @@ impl<'a> Machine<'a> {
                     Select::TopOf
                     | Select::BottomOf
                     | Select::SidesOf
+                    | Select::Facing(_)
                     | Select::EdgesOf
                     | Select::Filter(_) => "a pad",
                 };
@@ -1522,6 +1694,7 @@ impl<'a> Machine<'a> {
                 broken: true,
                 problems_from: self.problems.len(),
                 support: None,
+                frame: None,
             });
         }
     }
@@ -1594,6 +1767,13 @@ impl<'a> Machine<'a> {
             done = done.and_then(|()| self.board.add_profile_in(id, *shape, *parent));
         }
         let done = done.and_then(|()| self.board.record_solve(id, open.dof.remaining()));
+        // where it lies: its face's frame (or the plane's), lifted by `:at`
+        let done = match (open.frame, open.offset) {
+            (Some(frame), Some(at)) => {
+                done.and_then(|()| self.board.set_frame(id, frame.lifted(at)))
+            }
+            _ => done,
+        };
         match done {
             Ok(()) => {
                 let profiles: Option<Vec<Profile>> =
@@ -1690,24 +1870,29 @@ impl<'a> Machine<'a> {
     }
 
     /// Where the profiles of a pocket, or of the copies a pattern makes of it, lie
-    /// in the sketch plane; `None` where a place is the kernel's.
-    fn placed(&self, label: &str) -> Option<Vec<Profile>> {
+    /// in the frame of the pocket's sketch; `None` where a place is the kernel's.
+    fn placed(&self, label: &str) -> Option<(Frame, Vec<Profile>)> {
         let item = self.program.items.iter().find_map(|i| match i {
             Item::Feature(f) if f.label == label => Some(f),
             Item::Feature(_) | Item::Sketch(_) => None,
         })?;
         match (&item.pattern, item.kind) {
             (Some(p), FeatureKind::Pattern) => {
-                let source = self.placed(&p.source)?;
-                Some(
+                let (frame, source) = self.placed(&p.source)?;
+                Some((
+                    frame,
                     copies(&source, p.count, &p.kind)?
                         .into_iter()
                         .flatten()
                         .collect(),
-                )
+                ))
             }
             (None, FeatureKind::Pocket) => {
                 let sketch = self.sketch_item(&item.profile)?;
+                let frame = self
+                    .board
+                    .find(&item.profile)
+                    .and_then(|id| self.board.frame(id))?;
                 let mut out = Vec::new();
                 for (p, parent) in sketch.profiles.iter().zip(&sketch.parents) {
                     if p.centre_of.is_some() {
@@ -1717,30 +1902,27 @@ impl<'a> Machine<'a> {
                         out.push(*p);
                     }
                 }
-                Some(out)
+                Some((frame, out))
             }
             _ => None,
         }
     }
 
     /// Whether the copies of a pattern lie apart from each other and from what it
-    /// repeats, and inside the pad's outline: then each is the source's delta again.
+    /// repeats, and inside the face they enter: then each is the source's delta again.
     fn copies_are_disjoint(&self, source: &str, count: u32, kind: &PatternKind) -> bool {
-        let (Some(pad), Some(set)) = (self.base_pad(), self.placed(source)) else {
+        let (Some(pad), Some((frame, set))) = (self.base_pad(), self.placed(source)) else {
             return false;
         };
         let Some(copies) = copies(&set, count, kind) else {
             return false;
         };
         let all: Vec<Profile> = copies.into_iter().flatten().collect();
-        let inside = all
-            .iter()
-            .all(|p| pad.outlines.iter().any(|o| p.inside(*o)));
         let apart = all
             .iter()
             .enumerate()
             .all(|(i, a)| all[i + 1..].iter().all(|b| a.apart(*b)));
-        inside && apart
+        apart && pad.inside(frame, &all).is_some()
     }
 
     /// `linear` and `polar`: repeat a feature. The count, the spacing and the
@@ -1902,41 +2084,41 @@ impl<'a> Machine<'a> {
     /// How far a pocket goes, as far as the numbers written say.
     ///
     /// Through is taken as it was written. To a depth, the solid below must be
-    /// the one pad of the history, the sketch must lie on its top, and every
-    /// outline of the profile must lie strictly inside the pad's outline: then
-    /// the pocket is blind if the depth is short of the pad's thickness and
-    /// through if it is not. Anything else (a face the kernel names, a profile
-    /// that may reach the edge of the face, a pad not alone) is the kernel's to say.
+    /// the one pad of the history, the sketch must lie on a face of it (the top,
+    /// the bottom, or a side of a rectangular pad) facing out, and every outline
+    /// of the profile must lie strictly inside that face: then the pocket is
+    /// blind if the depth is short of the material behind the face and through
+    /// if it is not. Anything else (a face the kernel names, a profile that may
+    /// reach the edge of the face, a pad not alone) is the kernel's to say.
     fn pocket_cut(&self, sketch: NodeId, terminator: Option<Terminator>) -> Cut {
         let depth = match terminator {
             Some(Terminator::Through) | None => return Cut::Through,
             Some(Terminator::UpTo(_)) => return Cut::Unknown,
             Some(Terminator::Depth(d)) => d,
         };
-        let (Some(pad), Some(cut)) = (
+        let (Some(pad), Some(cut), Some(frame)) = (
             self.base_pad(),
             self.sketch_labels
                 .get(&sketch)
                 .and_then(|l| self.sketch_item(l)),
+            self.board.frame(sketch),
         ) else {
             return Cut::Unknown;
         };
-        if cut.support.is_some() || cut.profiles.iter().any(|p| p.centre_of.is_some()) {
+        if cut.profiles.iter().any(|p| p.centre_of.is_some()) {
             return Cut::Unknown;
         }
-        if (cut.offset - pad.top).abs() > 1e-7 {
-            return Cut::Unknown;
-        }
-        let inside = cut
+        let outlines: Vec<Profile> = cut
             .profiles
             .iter()
             .zip(&cut.parents)
             .filter(|(_, parent)| parent.is_none())
-            .all(|(p, _)| pad.outlines.iter().any(|f| p.inside(*f)));
-        if !inside {
+            .map(|(p, _)| *p)
+            .collect();
+        let Some(face) = pad.inside(frame, &outlines) else {
             return Cut::Unknown;
-        }
-        if depth < pad.top - pad.bottom - 1e-7 {
+        };
+        if depth < face.thickness - 1e-7 {
             Cut::Blind
         } else {
             Cut::Through
@@ -3453,25 +3635,34 @@ mod tests {
 
     /// The shapes an oracle might report for `BLOCK`: a top and a bottom, and `tops` of them coplanar.
     fn block_shapes(tops: usize) -> Topology {
-        let face = |name: &str, normal: [f64; 3], offset: f64, origin: Origin| FaceInfo {
+        // the 40 x 20 x 10 block, each face with its centre
+        let face = |name: &str, normal: [f64; 3], centre: [f64; 3], origin: Origin| FaceInfo {
             name: ElementName::new(name),
-            surface: Surface::Plane { normal, offset },
-            centre: [0.0; 3],
+            surface: Surface::Plane {
+                normal,
+                offset: normal[0] * centre[0] + normal[1] * centre[1] + normal[2] * centre[2],
+            },
+            centre,
             area: 1.0,
             origin,
         };
         let mut faces = vec![
-            face("Face1", [0.0, -1.0, 0.0], 0.0, Origin::Lateral),
-            face("Face2", [1.0, 0.0, 0.0], 40.0, Origin::Lateral),
-            face("Face3", [0.0, 1.0, 0.0], 20.0, Origin::Lateral),
-            face("Face4", [-1.0, 0.0, 0.0], 0.0, Origin::Lateral),
-            face("Face5", [0.0, 0.0, -1.0], 0.0, Origin::StartCap),
+            face("Face1", [0.0, -1.0, 0.0], [20.0, 0.0, 5.0], Origin::Lateral),
+            face("Face2", [1.0, 0.0, 0.0], [40.0, 10.0, 5.0], Origin::Lateral),
+            face("Face3", [0.0, 1.0, 0.0], [20.0, 20.0, 5.0], Origin::Lateral),
+            face("Face4", [-1.0, 0.0, 0.0], [0.0, 10.0, 5.0], Origin::Lateral),
+            face(
+                "Face5",
+                [0.0, 0.0, -1.0],
+                [20.0, 10.0, 0.0],
+                Origin::StartCap,
+            ),
         ];
         for i in 0..tops {
             faces.push(face(
                 &format!("Face{}", 6 + i),
                 [0.0, 0.0, 1.0],
-                10.0,
+                [20.0, 10.0, 10.0],
                 Origin::EndCap,
             ));
         }
@@ -3764,16 +3955,44 @@ mod tests {
     }
 
     #[test]
-    fn a_sketch_on_a_face_needs_one_planar_face_facing_up() {
-        let down = with_oracle(
-            &format!("{BLOCK}block bottom-of sketch s :at 0 mm\n"),
+    fn a_sketch_on_a_face_needs_one_planar_face() {
+        // the bottom and a side are faces like the top: the frame is the face's
+        for (word, origin, v) in [
+            ("bottom-of", [20.0, 10.0, -2.0], [0.0, -1.0, 0.0]),
+            ("front-of", [20.0, -2.0, 5.0], [0.0, 0.0, 1.0]),
+        ] {
+            let r = with_oracle(
+                &format!(
+                    "{BLOCK}block {word} sketch s :at 2 mm\n  origin Ø4 mm circle\nend-sketch\n"
+                ),
+                &block_shapes(1),
+            );
+            assert!(r.is_clean(), "{word}: {:?}", r.problems);
+            let s = r.board.find("s").unwrap();
+            let f = r.board.frame(s).unwrap();
+            assert_eq!((f.origin, f.u, f.v), (origin, [1.0, 0.0, 0.0], v), "{word}");
+        }
+        // a corner the face does not have (no edges were reported) is refused
+        let corner = with_oracle(
+            &format!("{BLOCK}block front-of sketch s :from lower-left :at 0 mm\n"),
             &block_shapes(1),
         );
         assert!(
-            matches!(&down.problems[0].kind, ProblemKind::NotOnePlanarFace { word, detail, .. }
-                if word == "sketch" && detail.contains("does not point up")),
+            matches!(&corner.problems[0].kind, ProblemKind::NotOnePlanarFace { detail, .. }
+                if detail.contains("no lower-left corner")),
             "{:?}",
-            down.problems
+            corner.problems
+        );
+        let bad = run(&format!(
+            "{BLOCK}block front-of sketch s :from middle :at 0 mm\n"
+        ));
+        assert!(
+            bad.problems
+                .iter()
+                .any(|p| p.kind
+                    == named("sketch", "from", NamedWhy::NotACorner("middle".to_owned()))),
+            "{:?}",
+            bad.problems
         );
         let sides = with_oracle(
             &format!("{BLOCK}block sides-of sketch s :at 0 mm\n"),
@@ -3801,6 +4020,37 @@ mod tests {
             "{:?}",
             two.problems
         );
+    }
+
+    #[test]
+    fn to_depth_cuts_into_the_material_from_a_side_or_the_bottom() {
+        // a Ø4 hole at the face's centre: 20 mm of material behind the front, 10 above the bottom
+        for (word, blind, through) in [
+            ("front-of", "5 mm", "25 mm"),
+            ("bottom-of", "5 mm", "10 mm"),
+        ] {
+            for (depth, want) in [
+                (blind, counts(10, 15, 8, 9, 1, 0)),
+                (through, counts(10, 15, 7, 9, 1, 1)),
+            ] {
+                let r = with_oracle(
+                    &format!(
+                        "{BLOCK}block {word} sketch s :at 0 mm\n  origin Ø4 mm circle\nend-sketch\ns {depth} to-depth pocket :as cut\n"
+                    ),
+                    &block_shapes(1),
+                );
+                assert!(r.is_clean(), "{word} {depth}: {:?}", r.problems);
+                assert_eq!(facts_of(&r, "cut"), want, "{word} {depth}");
+            }
+        }
+        // a hole that reaches the edge of the side is the kernel's to say
+        let r = with_oracle(
+            &format!(
+                "{BLOCK}block front-of sketch s :at 0 mm\n  18 mm 0 mm at Ø4 mm circle\nend-sketch\ns 5 mm to-depth pocket :as cut\n"
+            ),
+            &block_shapes(1),
+        );
+        assert_eq!(facts_of(&r, "cut"), None);
     }
 
     #[test]

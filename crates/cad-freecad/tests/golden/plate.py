@@ -7,7 +7,7 @@ sk = []
 s = body.newObject('Sketcher::SketchObject', 'outline')
 s.AttachmentSupport = (xy, [''])
 s.MapMode = 'FlatFace'
-s.AttachmentOffset = App.Placement(V(0,0,0.0), App.Rotation())
+s.AttachmentOffset = App.Placement(V(0.0,0.0,0.0), App.Rotation(V(1.0,0.0,0.0), V(0.0,1.0,0.0), V(0.0,0.0,1.0), 'ZXY'))
 s.addGeometry(Part.LineSegment(V(0.0,0.0,0),V(40.0,0.0,0)), False)
 s.addGeometry(Part.LineSegment(V(40.0,0.0,0),V(40.0,20.0,0)), False)
 s.addGeometry(Part.LineSegment(V(40.0,20.0,0),V(0.0,20.0,0)), False)
@@ -30,7 +30,7 @@ f.Length = 10.0
 s = body.newObject('Sketcher::SketchObject', 'bore')
 s.AttachmentSupport = (xy, [''])
 s.MapMode = 'FlatFace'
-s.AttachmentOffset = App.Placement(V(0,0,10.0), App.Rotation())
+s.AttachmentOffset = App.Placement(V(0.0,0.0,10.0), App.Rotation(V(1.0,0.0,0.0), V(0.0,1.0,0.0), V(0.0,0.0,1.0), 'ZXY'))
 s.addGeometry(Part.Circle(V(12.0,10.0,0),V(0,0,1),5.0), False)
 s.addConstraint(Sketcher.Constraint('Diameter',0,10.0))
 s.addConstraint(Sketcher.Constraint('DistanceX',-1,1,0,3,12.0))

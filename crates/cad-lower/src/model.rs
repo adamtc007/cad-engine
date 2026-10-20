@@ -30,34 +30,48 @@ pub enum Cons {
     /// Vertex offset from the sketch origin.
     OffsetX(usize, Pos, Mm),
     OffsetY(usize, Pos, Mm),
+    /// Vertex on the sketch's horizontal axis (y = 0), or on its vertical axis (x = 0).
+    OnAxisX(usize, Pos),
+    OnAxisY(usize, Pos),
     Radius(usize, Mm),
     /// The diameter as written; no halving between the source and the kernel.
     Diameter(usize, Mm),
 }
 
-/// What a sketch is drawn on.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Support {
-    /// The body's XY plane.
-    Plane,
-    /// One face of a feature's shape, by the name a Resolved reference gave it.
-    Face { base: String, face: String },
+/// Where a sketch lies in the world: the origin of its frame and its axes,
+/// `z = x × y`. The numbers are the board's frame: `:at` and the kernel's facts
+/// about the face the sketch is drawn on.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Placement {
+    pub origin: [f64; 3],
+    pub x: [f64; 3],
+    pub y: [f64; 3],
+    pub z: [f64; 3],
 }
 
-/// A sketch on its support, lifted by `z` along the support's normal.
+impl Placement {
+    /// The XY plane lifted by `z`.
+    pub fn xy(z: Mm) -> Placement {
+        Placement {
+            origin: [0.0, 0.0, z.0],
+            x: [1.0, 0.0, 0.0],
+            y: [0.0, 1.0, 0.0],
+            z: [0.0, 0.0, 1.0],
+        }
+    }
+}
+
+/// A sketch, placed in the world by its frame. What the kernel reports of the
+/// sketch's placement is checked against the same frame.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sketch {
     pub name: String,
-    pub z: Mm,
+    pub frame: Placement,
     pub geom: Vec<Geom>,
     pub cons: Vec<Cons>,
-    pub support: Support,
     /// How many features come before it in the history. It is made after them
-    /// and before the next: a sketch on a face needs the feature that owns the face.
+    /// and before the next, so the feature tree reads in the order written.
     pub after: usize,
-    /// Where the origin of its frame should be, on the vertical axis: what the
-    /// kernel's report of the sketch's placement is checked against.
-    pub frame_z: Mm,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -191,12 +205,10 @@ impl Sketch {
         ];
         Sketch {
             name: name.into(),
-            z,
+            frame: Placement::xy(z),
             geom,
             cons,
-            support: Support::Plane,
             after: 0,
-            frame_z: z,
         }
     }
 
@@ -205,16 +217,14 @@ impl Sketch {
         use Cons::*;
         Sketch {
             name: name.into(),
-            z,
+            frame: Placement::xy(z),
             geom: vec![Geom::Circle { c: (cx.0, cy.0), r }],
             cons: vec![
                 Radius(0, r),
                 OffsetX(0, Pos::Centre, cx),
                 OffsetY(0, Pos::Centre, cy),
             ],
-            support: Support::Plane,
             after: 0,
-            frame_z: z,
         }
     }
 }

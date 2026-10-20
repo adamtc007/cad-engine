@@ -11,6 +11,7 @@
 mod board;
 mod delta;
 mod dof;
+mod frame;
 mod kinds;
 mod ledger;
 mod plate;
@@ -27,6 +28,7 @@ pub mod api {
     pub use crate::dof::{
         GeometryDof, MateKind, RIGID_PART_DOF, constraint_table, mate_table, sketch_geometry_table,
     };
+    pub use crate::frame::{Frame, FrameOrigin, NoFrame, face_frame};
     pub use crate::kinds::{
         BodyKind, ConstraintKind, CurveKind, DatumKind, EdgeKind, FeatureKind, Layer,
         PlacementKind, QuantityKind, Reaction, SketchGeometryKind, SurfaceKind, Tier, TopologyKind,
@@ -34,7 +36,7 @@ pub mod api {
     pub use crate::ledger::{AssemblyDof, Euler, Ledger, SketchDof, Unsupported};
     pub use crate::plate::{HOLE_EULER, PAD_EULER, plate, plate_declared};
     pub use crate::reference::{Binding, Candidates, LostReason, Rebind, Resolution};
-    pub use crate::select::{ElementSet, Orientation, RefExpr, RefId, resolve};
+    pub use crate::select::{ElementSet, Orientation, RefExpr, RefId, Side, resolve};
     pub use crate::topology::{
         Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, TOL, Topology, UP, Vec3,
     };

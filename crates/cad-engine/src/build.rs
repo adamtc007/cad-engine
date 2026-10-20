@@ -146,9 +146,9 @@ fn health(body: &Body, r: &KernelReport) -> Vec<Failure> {
             continue;
         };
         let expected = Frame {
-            origin: [0.0, 0.0, s.frame_z.0],
-            x: [1.0, 0.0, 0.0],
-            y: [0.0, 1.0, 0.0],
+            origin: s.frame.origin,
+            x: s.frame.x,
+            y: s.frame.y,
         };
         let near = |a: [f64; 3], b: [f64; 3]| a.iter().zip(b).all(|(p, q)| (p - q).abs() <= 1e-6);
         if !(near(found.origin, expected.origin)
