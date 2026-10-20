@@ -782,6 +782,7 @@ pub fn cad_board::api::Board::datum_geometry(&self, cad_board::api::DatumId) -> 
 pub fn cad_board::api::Board::datum_name(&self, cad_board::api::DatumId) -> core::option::Option<&str>
 pub fn cad_board::api::Board::datum_refusal(&self, cad_board::api::DatumId) -> core::option::Option<cad_board::api::Why>
 pub fn cad_board::api::Board::datums(&self) -> alloc::vec::Vec<cad_board::api::DatumId>
+pub fn cad_board::api::Board::describe_interface(&self, cad_board::api::InterfaceId) -> alloc::string::String
 pub fn cad_board::api::Board::describe_ref(&self, cad_board::api::RefId) -> alloc::string::String
 pub fn cad_board::api::Board::describe_resolution(&self, cad_board::api::RefId) -> alloc::string::String
 pub fn cad_board::api::Board::feature_state(&self, cad_board::api::NodeId, cad_board::api::Cursor) -> core::option::Option<&cad_board::api::FeatureState>
@@ -789,6 +790,7 @@ pub fn cad_board::api::Board::find(&self, &str) -> core::option::Option<cad_boar
 pub fn cad_board::api::Board::frame(&self, cad_board::api::NodeId) -> core::option::Option<cad_board::api::Frame>
 pub fn cad_board::api::Board::interface(&self, cad_board::api::InterfaceId) -> core::option::Option<&cad_board::api::Interface>
 pub fn cad_board::api::Board::interface_check(&self, cad_board::api::InterfaceId) -> core::option::Option<&core::result::Result<(), cad_board::api::Mismatch>>
+pub fn cad_board::api::Board::interface_resolution(&self, cad_board::api::InterfaceId) -> core::option::Option<&cad_board::api::Resolution<cad_board::api::ElementSet>>
 pub fn cad_board::api::Board::interfaces(&self) -> alloc::vec::Vec<cad_board::api::InterfaceId>
 pub fn cad_board::api::Board::label(&self, cad_board::api::NodeId) -> core::option::Option<&str>
 pub fn cad_board::api::Board::legal_moves(&self, cad_board::api::Cursor) -> alloc::vec::Vec<(cad_board::api::Word, alloc::vec::Vec<cad_board::api::NodeId>)>
@@ -799,6 +801,7 @@ pub fn cad_board::api::Board::postcondition(&self, cad_board::api::NodeId) -> co
 pub fn cad_board::api::Board::record_build(&mut self, cad_board::api::NodeId, cad_board::api::FeatureState) -> core::result::Result<cad_board::api::Checked, cad_board::api::BoardError>
 pub fn cad_board::api::Board::record_datum(&mut self, cad_board::api::DatumId, cad_board::api::Resolution<cad_board::api::Frame>) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::record_interface_check(&mut self, cad_board::api::InterfaceId, core::result::Result<(), cad_board::api::Mismatch>) -> core::result::Result<(), cad_board::api::BoardError>
+pub fn cad_board::api::Board::record_interface_resolution(&mut self, cad_board::api::InterfaceId, cad_board::api::Resolution<cad_board::api::ElementSet>) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::record_resolution(&mut self, cad_board::api::RefId, cad_board::api::Resolution<cad_board::api::ElementSet>) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::record_solve(&mut self, cad_board::api::NodeId, i64) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::ref_at(&self, cad_board::api::RefId) -> core::option::Option<cad_board::api::Cursor>
@@ -806,6 +809,7 @@ pub fn cad_board::api::Board::ref_refusal(&self, cad_board::api::RefId) -> core:
 pub fn cad_board::api::Board::ref_resolution(&self, cad_board::api::RefId) -> core::option::Option<&cad_board::api::Resolution<cad_board::api::ElementSet>>
 pub fn cad_board::api::Board::refs(&self) -> alloc::vec::Vec<cad_board::api::RefId>
 pub fn cad_board::api::Board::set_cut(&mut self, cad_board::api::NodeId, cad_board::api::Cut) -> core::result::Result<(), cad_board::api::BoardError>
+pub fn cad_board::api::Board::set_dress_footprint(&mut self, cad_board::api::NodeId, f64) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::set_feature_edges(&mut self, cad_board::api::NodeId, cad_board::api::RefId) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::set_footprint(&mut self, cad_board::api::NodeId, cad_board::api::Footprint) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::set_frame(&mut self, cad_board::api::NodeId, cad_board::api::Frame) -> core::result::Result<(), cad_board::api::BoardError>
@@ -1141,5 +1145,6 @@ pub fn cad_board::api::face_frame(&cad_board::api::FaceInfo, &cad_board::api::Sh
 pub fn cad_board::api::mate_table() -> alloc::vec::Vec<(cad_board::api::MateKind, u32)>
 pub fn cad_board::api::postcondition(cad_board::api::Facts, &[cad_board::api::Step]) -> core::result::Result<cad_board::api::Facts, cad_board::api::Gap>
 pub fn cad_board::api::resolve(&cad_board::api::Board, cad_board::api::RefId, &cad_board::api::Topology) -> cad_board::api::Resolution<cad_board::api::ElementSet>
+pub fn cad_board::api::resolve_at(&cad_board::api::Board, cad_board::api::RefId, cad_board::api::Cursor, &cad_board::api::Topology) -> cad_board::api::Resolution<cad_board::api::ElementSet>
 pub fn cad_board::api::sketch_geometry_table() -> alloc::vec::Vec<(cad_board::api::SketchGeometryKind, cad_board::api::GeometryDof)>
 pub type cad_board::api::Vec3 = [f64; 3]

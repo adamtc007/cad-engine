@@ -18,11 +18,11 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use cad_board::api::{
-    Board, BoardError, ConstraintKind, Cursor, Cut, DatumId, DatumKind, EdgeKind, Facts,
-    FeatureKind, FeatureState, Fit, Footprint, Frame, FrameOrigin, Gap, Interface, InterfaceId,
-    InterfaceKind, Layout, LostReason, NoFrame, NodeId, Outline, Pattern, ProfileShape, RefExpr,
-    RefId, Resolution, SketchDof, SketchGeometryKind, SketchState, Surface, Topology, TopologyKind,
-    Unsupported, Vec3, Verdict, face_frame, resolve,
+    Board, BoardError, ConstraintKind, Cursor, Cut, DatumId, DatumKind, EdgeKind, ElementSet,
+    Facts, FeatureKind, FeatureState, Fit, Footprint, Frame, FrameOrigin, Gap, Interface,
+    InterfaceId, InterfaceKind, Layout, LostReason, NoFrame, NodeId, Outline, Pattern,
+    ProfileShape, RefExpr, RefId, Resolution, SketchDof, SketchGeometryKind, SketchState, Surface,
+    Topology, TopologyKind, Unsupported, Vec3, Verdict, face_frame, resolve, resolve_at,
 };
 use dsl_diagnostics::{DiagnosticBag, DiagnosticSeverity};
 
@@ -605,6 +605,9 @@ struct Machine<'a> {
     oracle: Option<Oracle<'a>>,
     settled: Vec<String>,
     errored: Vec<ErroredSketch>,
+    /// Each interface made, and where `expose` made it: they are resolved and
+    /// checked at the tip once the source has run.
+    exposed_at: Vec<(InterfaceId, Loc)>,
 }
 
 fn end(board: &Board) -> Cursor {
@@ -665,6 +668,7 @@ impl<'a> Machine<'a> {
             oracle: None,
             settled: Vec::new(),
             errored: Vec::new(),
+            exposed_at: Vec::new(),
         }
     }
 
@@ -708,6 +712,57 @@ impl<'a> Machine<'a> {
                 self.problem(ProblemKind::UnclosedSketch(open.name.clone()), open.loc);
             }
             self.record_errored(&open);
+        }
+        self.resolve_interfaces();
+    }
+
+    /// Resolve every interface at the tip and check it there, once the kernel
+    /// has said what the whole piece is: an interface is a claim about the
+    /// finished piece, whatever cursor `expose` ran at (cad-ref-003 ruling 5).
+    /// One the tip has lost is listed as lost; a size or kind the topology
+    /// there is not is an error naming it.
+    fn resolve_interfaces(&mut self) {
+        let Some(o) = self.oracle else {
+            return;
+        };
+        let at = end(&self.board);
+        if self.mode != Mode::Check || at.index() > o.nodes {
+            return;
+        }
+        for (id, loc) in std::mem::take(&mut self.exposed_at) {
+            let Some(interface) = self.board.interface(id).cloned() else {
+                continue;
+            };
+            let resolution = resolve_at(&self.board, interface.reference(), at, o.topology);
+            let checked = match &resolution {
+                Resolution::Resolved(set) => {
+                    Some(interface.check(set, self.largest_circle(set, o.topology)))
+                }
+                Resolution::Ambiguous(_) | Resolution::Lost(_) => None,
+            };
+            let recorded = self
+                .board
+                .record_interface_resolution(id, resolution)
+                .and_then(|()| {
+                    checked
+                        .clone()
+                        .map_or(Ok(()), |c| self.board.record_interface_check(id, c))
+                });
+            if let Err(err) = recorded {
+                self.board_problem(err, loc);
+                continue;
+            }
+            if let Some(Err(m)) = checked {
+                self.problem(
+                    ProblemKind::InterfaceMismatch {
+                        interface: interface.name().to_owned(),
+                        kind: interface.kind().name(),
+                        expected: m.expected,
+                        found: m.found,
+                    },
+                    loc,
+                );
+            }
         }
     }
 
@@ -1662,7 +1717,13 @@ impl<'a> Machine<'a> {
         let id = self.board.add_feature(name.clone(), kind);
         let linked = tip
             .map_or(Ok(()), |t| self.board.link(EdgeKind::BaseOf, t, id))
-            .and_then(|()| self.board.set_feature_edges(id, reference));
+            .and_then(|()| self.board.set_feature_edges(id, reference))
+            .and_then(|()| {
+                args[1]
+                    .value
+                    .num()
+                    .map_or(Ok(()), |by| self.board.set_dress_footprint(id, by))
+            });
         if let Err(err) = linked {
             self.board_problem(err, loc);
             return None;
@@ -2209,17 +2270,14 @@ impl<'a> Machine<'a> {
 
     /// The diameter of the largest circle bounding a resolved face, from the
     /// shape the oracle reported: what a shoulder is sized by.
-    fn largest_circle(&self, reference: RefId) -> Option<f64> {
-        let Some(Resolution::Resolved(set)) = self.board.ref_resolution(reference) else {
-            return None;
-        };
+    fn largest_circle(&self, set: &ElementSet, topology: &Topology) -> Option<f64> {
         let [face] = set.faces() else {
             return None;
         };
         let shape = self
             .board
             .label(set.base())
-            .and_then(|l| self.oracle?.topology.shape(l))?;
+            .and_then(|l| topology.shape(l))?;
         shape
             .edges
             .iter()
@@ -2382,12 +2440,6 @@ impl<'a> Machine<'a> {
             fit,
             layout,
         );
-        let checked = match self.board.ref_resolution(reference) {
-            Some(Resolution::Resolved(set)) => {
-                Some(interface.check(set, self.largest_circle(reference)))
-            }
-            Some(Resolution::Ambiguous(_) | Resolution::Lost(_)) | None => None,
-        };
         let id = match self.board.add_interface(interface) {
             Ok(id) => id,
             Err(err) => {
@@ -2395,23 +2447,7 @@ impl<'a> Machine<'a> {
                 return None;
             }
         };
-        if let Some(result) = checked {
-            if let Err(m) = &result {
-                self.problem(
-                    ProblemKind::InterfaceMismatch {
-                        interface: name.clone(),
-                        kind: kind.name(),
-                        expected: m.expected.clone(),
-                        found: m.found.clone(),
-                    },
-                    loc,
-                );
-            }
-            if let Err(err) = self.board.record_interface_check(id, result) {
-                self.board_problem(err, loc);
-                return None;
-            }
-        }
+        self.exposed_at.push((id, loc));
         self.names.insert(
             name,
             Slot {

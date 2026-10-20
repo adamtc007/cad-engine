@@ -255,6 +255,13 @@ struct RefEntry {
     resolution: Option<Resolution<ElementSet>>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
+struct InterfaceEntry {
+    interface: Interface,
+    at_tip: Option<Resolution<ElementSet>>,
+    check: Option<Result<(), Mismatch>>,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Board {
     history: Vec<Node>,
@@ -275,7 +282,9 @@ pub struct Board {
     footprints: Vec<(NodeId, Footprint)>,
     /// The interfaces the part exposes (layer 7), each with what its check
     /// against the resolved topology found, once it was made.
-    interfaces: Vec<(Interface, Option<Result<(), Mismatch>>)>,
+    /// Each interface, with its resolution at the tip and what checking the
+    /// topology there against its kind and size found.
+    interfaces: Vec<InterfaceEntry>,
 }
 
 /// What a pattern feature repeats: a feature, a number of times in all.
@@ -507,7 +516,11 @@ impl Board {
     pub fn add_interface(&mut self, interface: Interface) -> Result<InterfaceId, BoardError> {
         self.ref_expr(interface.reference)
             .ok_or(BoardError::UnknownReference(interface.reference))?;
-        self.interfaces.push((interface, None));
+        self.interfaces.push(InterfaceEntry {
+            interface,
+            at_tip: None,
+            check: None,
+        });
         Ok(InterfaceId(self.interfaces.len() - 1))
     }
 
@@ -521,8 +534,38 @@ impl Board {
             .interfaces
             .get_mut(id.0)
             .ok_or(BoardError::UnknownInterface(id))?;
-        entry.1 = Some(result);
+        entry.check = Some(result);
         Ok(())
+    }
+
+    /// Record what an interface's reference resolved to at the tip: an
+    /// interface is a claim about the finished piece, whatever cursor it was
+    /// made at (cad-ref-003 ruling 5). A check made before is dropped.
+    pub fn record_interface_resolution(
+        &mut self,
+        id: InterfaceId,
+        resolution: Resolution<ElementSet>,
+    ) -> Result<(), BoardError> {
+        let entry = self
+            .interfaces
+            .get_mut(id.0)
+            .ok_or(BoardError::UnknownInterface(id))?;
+        entry.at_tip = Some(resolution);
+        entry.check = None;
+        Ok(())
+    }
+
+    /// What an interface resolved to at the tip, once the kernel has said.
+    pub fn interface_resolution(&self, id: InterfaceId) -> Option<&Resolution<ElementSet>> {
+        self.interfaces.get(id.0)?.at_tip.as_ref()
+    }
+
+    /// An interface's resolution at the tip, in words (as `describe_resolution`).
+    pub fn describe_interface(&self, id: InterfaceId) -> String {
+        let Some(entry) = self.interfaces.get(id.0) else {
+            return "no such interface".to_owned();
+        };
+        self.describe(entry.interface.reference, entry.at_tip.as_ref())
     }
 
     pub fn interfaces(&self) -> Vec<InterfaceId> {
@@ -530,12 +573,12 @@ impl Board {
     }
 
     pub fn interface(&self, id: InterfaceId) -> Option<&Interface> {
-        self.interfaces.get(id.0).map(|(i, _)| i)
+        self.interfaces.get(id.0).map(|e| &e.interface)
     }
 
     /// What checking the interface against its topology found, once it was checked.
     pub fn interface_check(&self, id: InterfaceId) -> Option<&Result<(), Mismatch>> {
-        self.interfaces.get(id.0).and_then(|(_, c)| c.as_ref())
+        self.interfaces.get(id.0).and_then(|e| e.check.as_ref())
     }
 
     /// Record where a cut (a pocket, or a pattern of one) takes material away.
@@ -546,6 +589,23 @@ impl Board {
         Ok(())
     }
 
+    /// Record where a fillet or chamfer may reach, from the edges it dresses as
+    /// they resolved and its radius or size `by`. Nothing is recorded while the
+    /// edges are not resolved: the dress-up then may cross anything.
+    pub fn set_dress_footprint(&mut self, dress: NodeId, by: f64) -> Result<(), BoardError> {
+        let edges = self
+            .feature_edges(dress)
+            .ok_or(BoardError::NotAFeature(dress))?;
+        let print = match self.ref_resolution(edges) {
+            Some(Resolution::Resolved(set)) => Footprint::of_edges(&set.edges, by),
+            Some(Resolution::Ambiguous(_) | Resolution::Lost(_)) | None => None,
+        };
+        match print {
+            Some(p) => self.set_footprint(dress, p),
+            None => Ok(()),
+        }
+    }
+
     pub(crate) fn footprint(&self, cut: NodeId) -> Option<&Footprint> {
         self.footprints
             .iter()
@@ -553,9 +613,9 @@ impl Board {
             .map(|(_, p)| p)
     }
 
-    /// The earlier cut a cut crosses, or may: one whose footprint touches or
-    /// overlaps its own, or one of them without a footprint, so that it cannot
-    /// be ruled out. A pattern is not judged against what it repeats.
+    /// The earlier cut or dress-up a cut crosses, or may: one whose footprint
+    /// touches or overlaps its own, or one of them without a footprint, so that
+    /// it cannot be ruled out. A pattern is not judged against what it repeats.
     pub fn crossing(&self, id: NodeId) -> Option<NodeId> {
         let mut repeated = Vec::new();
         let mut root = id;
@@ -569,7 +629,11 @@ impl Board {
             .filter(|f| {
                 matches!(
                     self.feature_kind(*f),
-                    Ok(FeatureKind::Pocket | FeatureKind::Hole | FeatureKind::Pattern)
+                    Ok(FeatureKind::Pocket
+                        | FeatureKind::Hole
+                        | FeatureKind::Pattern
+                        | FeatureKind::Fillet
+                        | FeatureKind::Chamfer)
                 ) && !repeated.contains(f)
                     && !matches!(
                         self.feature_state(*f, Cursor(id.0)),
@@ -775,6 +839,10 @@ impl Board {
     /// What became of a reference, in words: `resolved to Face6`, `ambiguous: Face6 or Face7`,
     /// `lost: its producer `bore` is gone or suppressed`; `not resolved yet` before an oracle spoke.
     pub fn describe_resolution(&self, id: RefId) -> String {
+        self.describe(id, self.ref_resolution(id))
+    }
+
+    fn describe(&self, id: RefId, resolution: Option<&Resolution<ElementSet>>) -> String {
         let list = |s: &ElementSet| {
             s.names
                 .iter()
@@ -782,7 +850,7 @@ impl Board {
                 .collect::<Vec<_>>()
                 .join(" ")
         };
-        match self.ref_resolution(id) {
+        match resolution {
             None => "not resolved yet".to_owned(),
             Some(Resolution::Resolved(s)) => format!("resolved to {}", list(s)),
             Some(Resolution::Ambiguous(c)) => format!(

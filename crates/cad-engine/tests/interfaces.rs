@@ -222,3 +222,43 @@ fn a_bolt_circle_on_the_wrong_pitch_circle_or_angle_fails_naming_it() {
         .collect();
     assert_eq!(keys, ["pcd", "across", "by"], "{:?}", r.problems());
 }
+
+/// An interface is a claim about the finished piece: it is resolved at the
+/// tip, wherever `expose` was written. A later cut that takes its face away
+/// leaves it Lost there, listed with why.
+#[test]
+fn an_interface_is_resolved_at_the_tip_and_a_later_cut_can_lose_it() {
+    // exposed before the counterbore that opens the bore out to Ø50, all through
+    let opened = format!(
+        "{HOUSING}{BORE}xy sketch wider :at 60 mm\n  60 mm 40 mm at Ø50 mm circle\nend-sketch\nwider through pocket :as opened\n"
+    );
+    let o = build(&opened, &dir("interfaces-tip-lost"));
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    let bore = interface(&o, "bore");
+    assert!(!bore.resolved, "{bore:?}");
+    assert!(bore.resolution.starts_with("lost: "), "{bore:?}");
+    // a later cut that leaves the bore alone: still resolved, at the tip
+    let o = build(
+        &format!(
+            "{HOUSING}{BORE}{TOP}xy sketch dowel :at 60 mm\n  10 mm 40 mm at Ø6 mm circle\nend-sketch\ndowel 10 mm to-depth pocket :as pin\n"
+        ),
+        &dir("interfaces-tip-kept"),
+    );
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    assert!(interface(&o, "bore").resolved, "{:?}", o.interfaces());
+    // the top has a hole in it now, but it is one face still, at the tip
+    let top = interface(&o, "top");
+    assert!(top.resolved, "{top:?}");
+}

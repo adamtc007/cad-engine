@@ -218,18 +218,19 @@ pub fn interfaces(board: &Board) -> Vec<InterfaceFacts> {
         .filter_map(|id| {
             let i = board.interface(id)?;
             let check = board.interface_check(id);
+            // resolved at the tip, whatever cursor `expose` ran at
             let resolved = matches!(
-                board.ref_resolution(i.reference()),
+                board.interface_resolution(id),
                 Some(Resolution::Resolved(_))
             ) && matches!(check, Some(Ok(())));
             let resolution = match check {
                 Some(Err(m)) => format!(
                     "{}; but it declares {} and is {}",
-                    board.describe_resolution(i.reference()),
+                    board.describe_interface(id),
                     m.expected,
                     m.found
                 ),
-                Some(Ok(())) | None => board.describe_resolution(i.reference()),
+                Some(Ok(())) | None => board.describe_interface(id),
             };
             Some(InterfaceFacts {
                 name: i.name().to_owned(),

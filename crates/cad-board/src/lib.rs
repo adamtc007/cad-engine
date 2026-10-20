@@ -44,7 +44,7 @@ pub mod api {
     };
     pub use crate::ledger::{AssemblyDof, Euler, Ledger, SketchDof, Unsupported};
     pub use crate::reference::{Binding, Candidates, LostReason, Rebind, Resolution};
-    pub use crate::select::{ElementSet, Orientation, RefExpr, RefId, Side, resolve};
+    pub use crate::select::{ElementSet, Orientation, RefExpr, RefId, Side, resolve, resolve_at};
     pub use crate::topology::{
         Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology, Vec3,
     };

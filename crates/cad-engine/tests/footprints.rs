@@ -134,3 +134,48 @@ fn a_blind_ring_is_a_groove_predicted_and_borne_out() {
     let v = o.kernel().expect("kernel").volume;
     assert!((v - (576000.0 - 300.0 * PI * 20.0)).abs() < 1e-3, "{v}");
 }
+
+const CORNERS: &str = "block sides-of edges-of vertical 5 mm fillet :as corners\n";
+
+/// A fillet's footprint is the box round the edges it dresses, grown by its
+/// radius: a later cut into it is the kernel's to say, naming the fillet; a
+/// cut clear of it is predicted.
+#[test]
+fn a_cut_into_a_fillet_is_the_kernels_to_say_naming_the_fillet() {
+    let nick = |x: f64, y: f64| {
+        format!(
+            "{BLOCK}{BORE}{CORNERS}xy sketch nick :at 60 mm\n  {x} mm {y} mm at Ø3 mm circle\nend-sketch\nnick through pocket :as notch\n"
+        )
+    };
+    // the corner's fillet runs 5 mm in from x = 0 and y = 0: a Ø3 hole at (2, 2) breaks into it
+    let o = build(&nick(2.0, 2.0), &dir("footprint-fillet-into"));
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    assert_eq!(feature(&o, "corners").source, Source::Predicted);
+    assert_eq!(feature(&o, "notch").source, Source::Settled);
+    assert_eq!(crossed(&o, "notch").as_deref(), Some("corners"));
+    // at (12, 12) the hole is clear of the box: the board predicts it, and the kernel agrees
+    let o = build(&nick(12.0, 12.0), &dir("footprint-fillet-clear"));
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    assert_eq!(feature(&o, "notch").source, Source::Predicted);
+    assert_eq!(crossed(&o, "notch"), None);
+    assert_eq!(o.unpredicted(), 0);
+}
+
+/// What the board, with the kernel's facts, says a cut crosses.
+fn crossed(o: &Outcome, label: &str) -> Option<String> {
+    let b = o.board();
+    let c = b.crossing(b.find(label)?)?;
+    b.label(c).map(str::to_owned)
+}

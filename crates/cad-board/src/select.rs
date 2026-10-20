@@ -11,7 +11,7 @@
 //! Resolved / Ambiguous / Lost. Nothing here picks one of several candidates,
 //! and nothing re-binds a reference to a different set.
 
-use crate::board::{Board, FeatureState, NodeId};
+use crate::board::{Board, Cursor, FeatureState, NodeId};
 use crate::kinds::{FeatureKind, TopologyKind};
 use crate::reference::{LostReason, Resolution};
 use crate::topology::{
@@ -196,7 +196,16 @@ fn horizontal_normal(n: [f64; 3]) -> bool {
 
 /// Resolve reference `id` against the shapes the oracle reported.
 pub fn resolve(board: &Board, id: RefId, topology: &Topology) -> Outcome {
-    let (Some(expr), Some(at)) = (board.ref_expr(id), board.ref_at(id)) else {
+    match board.ref_at(id) {
+        Some(at) => resolve_at(board, id, at, topology),
+        None => lost(LostReason::NoMatch),
+    }
+}
+
+/// Resolve reference `id` in the shape of the tip at `at`, which may be later
+/// than where it was made: an interface is resolved at the finished piece.
+pub fn resolve_at(board: &Board, id: RefId, at: Cursor, topology: &Topology) -> Outcome {
+    let Some(expr) = board.ref_expr(id) else {
         return lost(LostReason::NoMatch);
     };
     let Some(base) = board.tip(at) else {
@@ -213,13 +222,13 @@ pub fn resolve(board: &Board, id: RefId, topology: &Topology) -> Outcome {
             faces_of_sweep(expr, f, own, base, base_shape)
         }
         RefExpr::EdgesOf(inner) => {
-            let Some(faces) = inner_set(board, topology, inner, TopologyKind::Face) else {
+            let Some(faces) = inner_set(board, topology, inner, at, TopologyKind::Face) else {
                 return lost(LostReason::InputNotResolved);
             };
             edges_of_faces(&faces, base, base_shape)
         }
         RefExpr::Filter(inner, orientation) => {
-            let Some(edges) = inner_set(board, topology, inner, TopologyKind::Edge) else {
+            let Some(edges) = inner_set(board, topology, inner, at, TopologyKind::Edge) else {
                 return lost(LostReason::InputNotResolved);
             };
             filter_edges(&edges, orientation, base)
@@ -241,7 +250,7 @@ pub fn resolve(board: &Board, id: RefId, topology: &Topology) -> Outcome {
             };
             // the shape it cut: the tip before the cut
             let before = board
-                .tip(crate::board::Cursor::before(root))
+                .tip(Cursor::before(root))
                 .and_then(|b| shape_of(board, topology, b));
             walls_of_cut(f, n, own, before, base, base_shape)
         }
@@ -278,9 +287,10 @@ fn inner_set(
     board: &Board,
     topology: &Topology,
     inner: RefId,
+    at: Cursor,
     kind: TopologyKind,
 ) -> Option<ElementSet> {
-    match resolve(board, inner, topology) {
+    match resolve_at(board, inner, at, topology) {
         Resolution::Resolved(set) if set.kind == kind => Some(set),
         Resolution::Resolved(_) | Resolution::Ambiguous(_) | Resolution::Lost(_) => None,
     }

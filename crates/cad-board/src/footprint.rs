@@ -3,13 +3,17 @@
 //! overlap interact, and the counts of the second are then not the sum of the
 //! two deltas: that is the kernel's to say, a gap and never a mismatch.
 //!
+//! A fillet or chamfer has one too: the bounding box of each edge it dresses,
+//! grown by its radius or size, since that is as far as it reaches into the
+//! material (cad-ref-003 ruling 4).
+//!
 //! A footprint is a prism: outlines in the plane square to one world axis,
 //! swept over a span along it. The test is conservative: cuts along one axis
 //! cross where an outline of one is not strictly apart from an outline of the
 //! other and their spans meet; cuts along different axes cross where their
 //! bounding boxes meet.
 
-use crate::topology::TOL;
+use crate::topology::{Curve, EdgeInfo, TOL};
 
 /// A profile's outline in the two world axes square to a footprint's axis.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -68,6 +72,39 @@ impl Outline {
 }
 
 impl Footprint {
+    /// What a dress-up of `edges` by `by` (a radius or a size) may touch: the
+    /// box round each edge, grown by `by` every way, swept over the span of
+    /// them all. None for an edge whose extent is unknown.
+    pub(crate) fn of_edges(edges: &[EdgeInfo], by: f64) -> Option<Footprint> {
+        let mut span = (f64::INFINITY, f64::NEG_INFINITY);
+        let mut outlines = Vec::new();
+        for e in edges {
+            let (a, b) = match e.curve {
+                Curve::Line { from, to } => (from, to),
+                // a circle lies within its radius of its centre, every way
+                Curve::Circle { centre, radius, .. } => {
+                    (centre.map(|c| c - radius), centre.map(|c| c + radius))
+                }
+                Curve::Other => return None,
+            };
+            let (lo, hi) = (
+                [a[0].min(b[0]), a[1].min(b[1]), a[2].min(b[2])],
+                [a[0].max(b[0]), a[1].max(b[1]), a[2].max(b[2])],
+            );
+            span = (span.0.min(lo[2] - by), span.1.max(hi[2] + by));
+            outlines.push(Outline::Rect {
+                corner: (lo[0] - by, lo[1] - by),
+                w: hi[0] - lo[0] + 2.0 * by,
+                h: hi[1] - lo[1] + 2.0 * by,
+            });
+        }
+        (!outlines.is_empty()).then_some(Footprint {
+            axis: 2,
+            span,
+            outlines,
+        })
+    }
+
     /// The other two world axes, in order.
     fn plane(axis: usize) -> (usize, usize) {
         match axis {
