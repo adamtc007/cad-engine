@@ -211,6 +211,16 @@ pub fn read(src: &str) -> Read {
                     kind: TokenKind::DefEnd,
                     loc,
                 });
+            } else if let Some(ratio) = scale(&text) {
+                // `1:2`: a drawing scale, drawn size to true size
+                out.tokens.push(Token {
+                    kind: TokenKind::Literal(Literal {
+                        value: Some(ratio),
+                        unit: Unit::Ratio,
+                        diameter: false,
+                    }),
+                    loc,
+                });
             } else if let Some(key) = text.strip_prefix(':') {
                 out.tokens.push(Token {
                     kind: TokenKind::Named(key.to_owned()),
@@ -258,6 +268,19 @@ pub fn read(src: &str) -> Read {
         }
     }
     out
+}
+
+/// `1:2` as the ratio it writes, drawn size over true size: two whole numbers,
+/// neither zero.
+fn scale(text: &str) -> Option<f64> {
+    let (drawn, true_size) = text.split_once(':')?;
+    let whole = |s: &str| {
+        (!s.is_empty() && s.chars().all(|c| c.is_ascii_digit()))
+            .then(|| s.parse::<u32>().ok())
+            .flatten()
+            .filter(|n| *n > 0)
+    };
+    Some(f64::from(whole(drawn)?) / f64::from(whole(true_size)?))
 }
 
 /// A literal whose unit was written against the number (`10mm`, `Ø20mm`, `?mm`).
@@ -344,6 +367,34 @@ fn split_effect(text: &str) -> Result<StackComment, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_drawing_scale_is_a_literal_of_its_own_unit() {
+        let r = read("1:2 1:1 2:1");
+        let values: Vec<Option<f64>> = r
+            .tokens
+            .iter()
+            .map(|t| match &t.kind {
+                TokenKind::Literal(l) if l.unit == Unit::Ratio => l.value,
+                other @ (TokenKind::Literal(_)
+                | TokenKind::Word(_)
+                | TokenKind::BareNumber
+                | TokenKind::Named(_)
+                | TokenKind::Comment(_)
+                | TokenKind::Stack(_)
+                | TokenKind::DefStart
+                | TokenKind::DefEnd) => panic!("{other:?}"),
+            })
+            .collect();
+        assert_eq!(values, [Some(0.5), Some(1.0), Some(2.0)]);
+        // a ratio with a zero, or not of whole numbers, is no scale
+        for not in ["0:1", "1:0", "1.5:2", ":2"] {
+            assert!(
+                !matches!(read(not).tokens[0].kind, TokenKind::Literal(_)),
+                "{not}"
+            );
+        }
+    }
 
     fn kinds(src: &str) -> Vec<TokenKind> {
         read(src).tokens.into_iter().map(|t| t.kind).collect()

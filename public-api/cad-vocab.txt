@@ -90,6 +90,10 @@ pub cad_vocab::api::ProblemKind::CommentMismatch::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::DatumInSketch
 pub cad_vocab::api::ProblemKind::DatumInSketch::sketch: alloc::string::String
 pub cad_vocab::api::ProblemKind::DatumInSketch::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::DimensionNotInView
+pub cad_vocab::api::ProblemKind::DimensionNotInView::detail: alloc::string::String
+pub cad_vocab::api::ProblemKind::DimensionNotInView::dimension: alloc::string::String
+pub cad_vocab::api::ProblemKind::DimensionNotInView::reference: alloc::string::String
 pub cad_vocab::api::ProblemKind::EmptySketch(alloc::string::String)
 pub cad_vocab::api::ProblemKind::FitNotForKind
 pub cad_vocab::api::ProblemKind::FitNotForKind::fit: &'static str
@@ -176,6 +180,10 @@ pub cad_vocab::api::ProblemKind::TypeMismatch::found: cad_vocab::api::Ty
 pub cad_vocab::api::ProblemKind::TypeMismatch::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::UnclosedSketch(alloc::string::String)
 pub cad_vocab::api::ProblemKind::UnknownWord(alloc::string::String)
+pub cad_vocab::api::ProblemKind::Unmeasurable
+pub cad_vocab::api::ProblemKind::Unmeasurable::dimension: alloc::string::String
+pub cad_vocab::api::ProblemKind::Unmeasurable::kind: &'static str
+pub cad_vocab::api::ProblemKind::Unmeasurable::why: cad_board::drawing::Unmeasurable
 pub cad_vocab::api::ProblemKind::Unpredicted
 pub cad_vocab::api::ProblemKind::Unpredicted::crossing: core::option::Option<alloc::string::String>
 pub cad_vocab::api::ProblemKind::Unpredicted::gap: cad_board::delta::Gap
@@ -246,6 +254,7 @@ pub cad_vocab::api::Ty::Axis
 pub cad_vocab::api::Ty::Corner
 pub cad_vocab::api::Ty::Count
 pub cad_vocab::api::Ty::Diameter
+pub cad_vocab::api::Ty::DimensionKind
 pub cad_vocab::api::Ty::Edges
 pub cad_vocab::api::Ty::Faces
 pub cad_vocab::api::Ty::Fit
@@ -255,10 +264,16 @@ pub cad_vocab::api::Ty::Length
 pub cad_vocab::api::Ty::Part
 pub cad_vocab::api::Ty::Plane
 pub cad_vocab::api::Ty::Point2
+pub cad_vocab::api::Ty::Position
+pub cad_vocab::api::Ty::Projection
+pub cad_vocab::api::Ty::Scale
+pub cad_vocab::api::Ty::Sheet
+pub cad_vocab::api::Ty::SheetSize
 pub cad_vocab::api::Ty::Size
 pub cad_vocab::api::Ty::Sketch
 pub cad_vocab::api::Ty::Solid
 pub cad_vocab::api::Ty::Terminator
+pub cad_vocab::api::Ty::View
 impl core::clone::Clone for cad_vocab::api::Ty
 pub fn cad_vocab::api::Ty::clone(&self) -> Self
 impl core::cmp::Eq for cad_vocab::api::Ty
@@ -353,6 +368,7 @@ impl core::marker::Copy for cad_vocab::api::Misplaced
 pub struct cad_vocab::api::Oracle<'a>
 pub cad_vocab::api::Oracle::nodes: usize
 pub cad_vocab::api::Oracle::topology: &'a cad_board::topology::Topology
+pub cad_vocab::api::Oracle::views: &'a cad_vocab::api::Views
 impl<'a> core::clone::Clone for cad_vocab::api::Oracle<'a>
 pub fn cad_vocab::api::Oracle<'a>::clone(&self) -> Self
 impl<'a> core::fmt::Debug for cad_vocab::api::Oracle<'a>
@@ -504,3 +520,4 @@ pub fn cad_vocab::api::check_with(&str, &cad_vocab::api::Lexicon, &cad_vocab::ap
 pub fn cad_vocab::api::read(&str) -> cad_vocab::api::Read
 pub fn cad_vocab::api::vocabulary() -> core::result::Result<alloc::vec::Vec<cad_vocab::api::Vocab>, cad_vocab::api::LexiconError>
 pub type cad_vocab::api::Known = std::collections::hash::map::HashMap<alloc::string::String, cad_board::board::Facts>
+pub type cad_vocab::api::Views = alloc::collections::btree::map::BTreeMap<alloc::string::String, cad_board::drawing::ViewGeometry>

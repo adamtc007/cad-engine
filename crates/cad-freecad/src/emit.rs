@@ -236,6 +236,87 @@ fn emit_feature(w: &mut String, f: &Feature) {
     }
 }
 
+/// The template of a page size, by the name FreeCAD ships it under.
+fn template_file(size: PageSize) -> &'static str {
+    match size {
+        PageSize::A4 => "Default_Template_A4_Landscape.svg",
+    }
+}
+
+fn dim_type(k: DimKind) -> &'static str {
+    match k {
+        DimKind::Distance => "Distance",
+        DimKind::DistanceX => "DistanceX",
+        DimKind::DistanceY => "DistanceY",
+        DimKind::Diameter => "Diameter",
+        DimKind::Radius => "Radius",
+    }
+}
+
+/// The drawing, as TechDraw's document objects with their properties set, as
+/// the GUI sets them (V&S Appendix A, object recipes); no TechDraw Python
+/// helper and no GUI command. A dimension measures true: its 2D references
+/// are the view's edge or vertices, its 3D references the solid's they depict.
+fn emit_drawing(w: &mut String, d: &Drawing, body: &str) {
+    for p in &d.pages {
+        let template = crate::run::templates().join(template_file(p.size));
+        writeln!(w, "p = doc.addObject('TechDraw::DrawPage', '{}')", p.name).unwrap();
+        writeln!(
+            w,
+            "t = doc.addObject('TechDraw::DrawSVGTemplate', '{}_template')",
+            p.name
+        )
+        .unwrap();
+        writeln!(w, "t.Template = {:?}", template.to_string_lossy()).unwrap();
+        writeln!(w, "p.Template = t").unwrap();
+        writeln!(w, "pg.append(p)").unwrap();
+    }
+    let v3 = |a: [f64; 3]| format!("V({:?},{:?},{:?})", a[0], a[1], a[2]);
+    for v in &d.views {
+        writeln!(
+            w,
+            "v = doc.addObject('TechDraw::DrawViewPart', '{}')",
+            v.name
+        )
+        .unwrap();
+        writeln!(w, "v.Source = [doc.getObject('{body}')]").unwrap();
+        writeln!(w, "v.Direction = {}", v3(v.direction)).unwrap();
+        writeln!(w, "v.XDirection = {}", v3(v.x_direction)).unwrap();
+        writeln!(w, "v.ScaleType = 'Custom'").unwrap();
+        writeln!(w, "v.Scale = {:?}", v.scale).unwrap();
+        writeln!(w, "v.X = {:?}", v.x).unwrap();
+        writeln!(w, "v.Y = {:?}", v.y).unwrap();
+        writeln!(w, "doc.getObject('{}').addView(v)", v.page).unwrap();
+        writeln!(w, "vw.append(v)").unwrap();
+    }
+    // TechDraw reads a dimension's 2D references when they are set: the views
+    // must be drawn first
+    if !d.dims.is_empty() {
+        writeln!(w, "doc.recompute()").unwrap();
+    }
+    for m in &d.dims {
+        let refs = |obj: &str, names: &[String]| {
+            names
+                .iter()
+                .map(|n| format!("(doc.getObject('{obj}'), {n:?})"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        writeln!(
+            w,
+            "m = doc.addObject('TechDraw::DrawViewDimension', '{}')",
+            m.name
+        )
+        .unwrap();
+        writeln!(w, "m.Type = '{}'", dim_type(m.kind)).unwrap();
+        writeln!(w, "m.MeasureType = 'True'").unwrap();
+        writeln!(w, "m.References2D = [{}]", refs(&m.view, &m.view_refs)).unwrap();
+        writeln!(w, "m.References3D = [{}]", refs(&m.base, &m.refs)).unwrap();
+        writeln!(w, "doc.getObject('{}').addView(m)", m.page).unwrap();
+        writeln!(w, "dd.append(m)").unwrap();
+    }
+}
+
 fn axis_py(a: Along) -> &'static str {
     match a {
         Along::X => "H_Axis",
@@ -247,6 +328,9 @@ pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
     let mut s = String::new();
     let w = &mut s;
     writeln!(w, "import FreeCAD as App, Part, Sketcher, Import").unwrap();
+    if !b.drawing.pages.is_empty() {
+        writeln!(w, "import TechDraw").unwrap();
+    }
     writeln!(w, "V = App.Vector").unwrap();
     writeln!(w, "doc = App.newDocument('rt')").unwrap();
     writeln!(w, "body = doc.addObject('PartDesign::Body', '{}')", b.name).unwrap();
@@ -257,6 +341,9 @@ pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
     .unwrap();
     writeln!(w, "sk = []").unwrap();
     writeln!(w, "dm = []").unwrap();
+    writeln!(w, "pg = []").unwrap();
+    writeln!(w, "vw = []").unwrap();
+    writeln!(w, "dd = []").unwrap();
 
     // History order: a sketch is made after the features before it, so a sketch
     // on a face finds the feature that owns the face.
@@ -271,6 +358,7 @@ pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
             emit_feature(w, f);
         }
     }
+    emit_drawing(w, &b.drawing, &b.name);
 
     // Report: one RESULT line per fact, parsed back on the Rust side. A planar
     // face's outline centroid (B) is read from a face made of its outer wire:
@@ -315,6 +403,8 @@ for o in body.Group:
             c = e.Curve
             adj = [j for j, g in enumerate(sh.Faces, 1) if any(g.isSame(a) for a in sh.ancestorsOfType(e, Part.Face))]
             R(f"topo.{o.Name}.Edge{i}", "|".join([type(c).__name__, V(e.Vertexes[0].Point), V(e.Vertexes[-1].Point), V(getattr(c, 'Center', App.Vector())), V(getattr(c, 'Axis', App.Vector())), repr(getattr(c, 'Radius', 0.0)), " ".join(f"Face{j}" for j in adj), " ".join(inv.get(f"Edge{i}", []))]))
+        for i, x in enumerate(sh.Vertexes, 1):
+            R(f"topo.{o.Name}.Vertex{i}", V(x.Point))
 v = App.Version()
 R("kernel.version", f"{v[0]}.{v[1]}.{v[2]}")
 shp = body.Shape
@@ -323,6 +413,27 @@ R("body.solids", len(shp.Solids))
 R("body.volume", round(shp.Volume, 4))
 bb = shp.BoundBox
 R("body.bbox", f"{bb.XLength:.4f},{bb.YLength:.4f},{bb.ZLength:.4f}")
+for x in pg + vw + dd:
+    bad = [s for s in x.State if s in ("Invalid", "Error", "Touched")]
+    R(f"drawing.{x.Name}.state", "|".join(bad) or "ok")
+for v in vw:
+    R(f"view.{v.Name}.centre", V(v.getGeometricCenter()))
+    i = 0
+    while True:
+        try: e = v.getEdgeByIndex(i)
+        except Exception: break
+        c = e.Curve
+        R(f"view.{v.Name}.Edge{i}", "|".join([type(c).__name__, V(e.Vertexes[0].Point), V(e.Vertexes[-1].Point), V(getattr(c, 'Center', App.Vector())), repr(getattr(c, 'Radius', 0.0))]))
+        i += 1
+    i = 0
+    while True:
+        try: x = v.getVertexByIndex(i)
+        except Exception: break
+        R(f"view.{v.Name}.Vertex{i}", V(x.Point))
+        i += 1
+for m in dd:
+    R(f"dim.{m.Name}.value", repr(m.getRawValue()))
+    R(f"dim.{m.Name}.text", m.getText())
 "#,
     );
     writeln!(w, "doc.saveAs({fcstd:?})").unwrap();

@@ -72,6 +72,9 @@ fn the_building_half_of_the_script_holds_no_logic() {
             "body = ",
             "sk = []",
             "dm = []",
+            "pg = []",
+            "vw = []",
+            "dd = []",
             "d = body.newObject(",
             "d.MapMode = ",
             "d.Placement = ",
@@ -105,7 +108,7 @@ fn the_building_half_of_the_script_holds_no_logic() {
 /// a turn about it names it.
 #[test]
 fn a_datum_axis_is_placed_by_numbers_and_a_turn_names_it() {
-    use cad_lower::api::{Body, Datum, DatumShape, Feature, Mm, Placement, Sketch};
+    use cad_lower::api::{Body, Datum, DatumShape, Drawing, Feature, Mm, Placement, Sketch};
     let b = Body {
         name: "Part".into(),
         datums: vec![Datum {
@@ -117,6 +120,7 @@ fn a_datum_axis_is_placed_by_numbers_and_a_turn_names_it() {
             },
             after: 1,
         }],
+        drawing: Drawing::default(),
         sketches: vec![
             Sketch::rectangle("outline", Mm(0.0), Mm(120.0), Mm(80.0)),
             Sketch::circle("bolt", Mm(60.0), Mm(90.0), Mm(40.0), Mm(3.0)),
@@ -158,9 +162,10 @@ fn a_datum_axis_is_placed_by_numbers_and_a_turn_names_it() {
 /// names, the number. No logic and no edge that was not named.
 #[test]
 fn dress_ups_are_emitted_as_the_base_the_edges_and_the_number() {
-    use cad_lower::api::{Body, Feature, Mm};
+    use cad_lower::api::{Body, Drawing, Feature, Mm};
     let b = Body {
         datums: Vec::new(),
+        drawing: Drawing::default(),
         name: "Part".into(),
         sketches: Vec::new(),
         features: vec![
@@ -194,7 +199,7 @@ fn dress_ups_are_emitted_as_the_base_the_edges_and_the_number() {
 /// A sketch on a face is made after the feature that owns the face, and placed by its frame.
 #[test]
 fn a_sketch_on_a_face_is_made_after_its_base_and_placed_by_its_frame() {
-    use cad_lower::api::{Body, Feature, Mm, Placement, Sketch};
+    use cad_lower::api::{Body, Drawing, Feature, Mm, Placement, Sketch};
     let mut seat = Sketch::circle("seat", Mm(2.0), Mm(20.0), Mm(10.0), Mm(2.0));
     // the front of the block: facing -y, drawn along x with v up
     seat.frame = Placement {
@@ -206,6 +211,7 @@ fn a_sketch_on_a_face_is_made_after_its_base_and_placed_by_its_frame() {
     seat.after = 1;
     let b = Body {
         datums: Vec::new(),
+        drawing: Drawing::default(),
         name: "Part".into(),
         sketches: vec![
             Sketch::rectangle("outline", Mm(0.0), Mm(40.0), Mm(20.0)),
@@ -245,9 +251,10 @@ fn a_sketch_on_a_face_is_made_after_its_base_and_placed_by_its_frame() {
 
 #[test]
 fn a_blind_pocket_is_a_length_and_an_up_to_pocket_names_its_resolved_face() {
-    use cad_lower::api::{Body, Feature, Mm, Sketch};
+    use cad_lower::api::{Body, Drawing, Feature, Mm, Sketch};
     let b = Body {
         datums: Vec::new(),
+        drawing: Drawing::default(),
         name: "Part".into(),
         sketches: vec![
             Sketch::rectangle("outline", Mm(0.0), Mm(40.0), Mm(20.0)),
@@ -283,9 +290,10 @@ fn a_blind_pocket_is_a_length_and_an_up_to_pocket_names_its_resolved_face() {
 
 #[test]
 fn patterns_are_emitted_as_the_original_the_direction_and_the_numbers() {
-    use cad_lower::api::{Along, Body, Feature, Mm, Row, Sketch};
+    use cad_lower::api::{Along, Body, Drawing, Feature, Mm, Row, Sketch};
     let b = Body {
         datums: Vec::new(),
+        drawing: Drawing::default(),
         name: "Part".into(),
         sketches: vec![
             Sketch::rectangle("outline", Mm(0.0), Mm(40.0), Mm(20.0)),
@@ -358,4 +366,130 @@ fn patterns_are_emitted_as_the_original_the_direction_and_the_numbers() {
     ] {
         assert!(py.contains(line), "missing {line}\n{py}");
     }
+}
+
+/// Law 3 for drawings: TechDraw's document objects with their properties set
+/// as the GUI sets them, every name a string the board resolved; nothing of
+/// TechDraw's Python helper paths, no GUI module, no command.
+#[test]
+fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
+    use cad_lower::api::{
+        Body, Dim, DimKind, Drawing, Feature, Mm, Page, PageSize, PartView, Sketch,
+    };
+    let b = Body {
+        name: "Part".into(),
+        datums: Vec::new(),
+        sketches: vec![Sketch::rectangle("outline", Mm(0.0), Mm(50.0), Mm(50.0))],
+        features: vec![Feature::Pad {
+            name: "cube".into(),
+            sketch: 0,
+            length: Mm(50.0),
+        }],
+        drawing: Drawing {
+            pages: vec![Page {
+                name: "drawing".into(),
+                size: PageSize::A4,
+            }],
+            views: vec![PartView {
+                name: "front_view".into(),
+                page: "drawing".into(),
+                direction: [0.0, -1.0, 0.0],
+                x_direction: [1.0, 0.0, 0.0],
+                scale: 0.5,
+                x: 80.0,
+                y: 150.0,
+            }],
+            dims: vec![Dim {
+                name: "width".into(),
+                page: "drawing".into(),
+                view: "front_view".into(),
+                kind: DimKind::DistanceX,
+                view_refs: vec!["Vertex0".into(), "Vertex2".into()],
+                base: "cube".into(),
+                refs: vec!["Vertex1".into(), "Vertex3".into()],
+            }],
+        },
+    };
+    let py = body_to_python(&b, "/tmp/x.FCStd", "/tmp/x.step");
+    // T0's one lookup, the origin plane by its role, is the only comprehension
+    let building: String = py
+        .split("def R(")
+        .next()
+        .expect("a building half")
+        .lines()
+        .filter(|l| !l.starts_with("xy = [f for f in body.Origin.OriginFeatures if f.Role =="))
+        .map(|l| format!("{l}\n"))
+        .collect();
+    // every drawing statement is one of the recipe's shapes
+    let drawing = building
+        .split("f.Length = 50.0\n")
+        .nth(1)
+        .expect("the drawing after the history");
+    for line in drawing.lines() {
+        let known = [
+            "p = doc.addObject('TechDraw::DrawPage', ",
+            "t = doc.addObject('TechDraw::DrawSVGTemplate', ",
+            "t.Template = ",
+            "p.Template = t",
+            "pg.append(p)",
+            "v = doc.addObject('TechDraw::DrawViewPart', ",
+            "v.Source = ",
+            "v.Direction = ",
+            "v.XDirection = ",
+            "v.ScaleType = 'Custom'",
+            "v.Scale = ",
+            "v.X = ",
+            "v.Y = ",
+            "doc.getObject('drawing').addView(",
+            "vw.append(v)",
+            "doc.recompute()",
+            "m = doc.addObject('TechDraw::DrawViewDimension', ",
+            "m.Type = ",
+            "m.MeasureType = ",
+            "m.References2D = ",
+            "m.References3D = ",
+            "dd.append(m)",
+        ];
+        assert!(
+            known.iter().any(|k| line.starts_with(k)),
+            "an unknown statement shape in the drawing: {line}"
+        );
+    }
+    for want in [
+        "import TechDraw\n",
+        "p = doc.addObject('TechDraw::DrawPage', 'drawing')\n",
+        "t = doc.addObject('TechDraw::DrawSVGTemplate', 'drawing_template')\n",
+        "Templates/Default_Template_A4_Landscape.svg\"\n",
+        "v.Source = [doc.getObject('Part')]\n",
+        "v.Direction = V(0.0,-1.0,0.0)\n",
+        "v.XDirection = V(1.0,0.0,0.0)\n",
+        "v.Scale = 0.5\n",
+        "doc.getObject('drawing').addView(v)\n",
+        "m.Type = 'DistanceX'\n",
+        "m.MeasureType = 'True'\n",
+        "m.References2D = [(doc.getObject('front_view'), \"Vertex0\"), (doc.getObject('front_view'), \"Vertex2\")]\n",
+        "m.References3D = [(doc.getObject('cube'), \"Vertex1\"), (doc.getObject('cube'), \"Vertex3\")]\n",
+    ] {
+        assert!(building.contains(want), "{want:?} not in\n{building}");
+    }
+    for banned in [
+        "TechDrawGui",
+        "Gui.",
+        "runCommand",
+        "makeDistanceDim",
+        "DrawDimHelper",
+        "makeExtentDim",
+        "TechDrawTools",
+        "getEdgeByIndex",
+        " if ",
+        "for ",
+        "def ",
+    ] {
+        assert!(
+            !building.contains(banned),
+            "{banned:?} in the building half"
+        );
+    }
+    // the edges and vertices of a view are read only in the report
+    assert!(py.contains("v.getEdgeByIndex(i)") && py.contains("v.getVertexByIndex(i)"));
 }

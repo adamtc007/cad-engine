@@ -89,8 +89,17 @@ pub enum Failure {
         predicted: Facts,
         reported: Facts,
     },
-    /// Features whose facts the kernel could not settle in the rounds allowed.
+    /// Features whose facts the kernel could not settle in the rounds allowed,
+    /// or dimensions never resolved in their views.
     Unsettled(Vec<String>),
+    /// A sheet, view or dimension is not healthy in the kernel, or reported nothing.
+    Drawing { label: String, state: String },
+    /// A dimension shows another value than the board's own number for it.
+    DimensionMismatch {
+        dimension: String,
+        predicted: f64,
+        reported: f64,
+    },
 }
 
 /// A sketch's degrees of freedom twice: as the board's ledger counts them from
@@ -120,6 +129,24 @@ pub struct InterfaceFacts {
     pub resolved: bool,
 }
 
+/// A dimension on the drawing, with what became of it: the view's edge or
+/// vertices it is drawn on and the solid's they depict, the board's own number
+/// and the value the kernel shows, read back.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DimensionFacts {
+    pub name: String,
+    pub view: String,
+    pub kind: &'static str,
+    /// Resolved / Ambiguous / Lost in the view, in words.
+    pub resolution: String,
+    pub view_refs: Vec<String>,
+    pub refs: Vec<String>,
+    /// The board's own number, once the dimension is Resolved in its view.
+    pub predicted: Option<f64>,
+    /// The value the kernel shows, once read back and agreed.
+    pub measured: Option<f64>,
+}
+
 #[derive(Clone, Debug)]
 pub struct Outcome {
     pub(crate) status: Status,
@@ -147,6 +174,8 @@ pub struct Outcome {
     pub(crate) interfaces: Vec<InterfaceFacts>,
     /// The holes in the design, each with what it blocks (Law 12).
     pub(crate) queries: Vec<QueryItem>,
+    /// The dimensions on the drawing, each with its value predicted and read back.
+    pub(crate) dimensions: Vec<DimensionFacts>,
     /// How many times the source was checked.
     pub(crate) rounds: usize,
 }
@@ -220,6 +249,60 @@ impl Outcome {
     pub fn queries(&self) -> &[QueryItem] {
         &self.queries
     }
+
+    /// The dimensions on the drawing, each with its value predicted and read back.
+    pub fn dimensions(&self) -> &[DimensionFacts] {
+        &self.dimensions
+    }
+}
+
+/// The dimensions on a board, with what became of each.
+pub fn dimensions(board: &Board) -> Vec<DimensionFacts> {
+    board
+        .dimensions()
+        .into_iter()
+        .filter_map(|id| {
+            let d = board.dimension(id)?;
+            let view = board.view(d.annotates())?.name().to_owned();
+            let names = |v: &[cad_board::api::ElementName]| {
+                v.iter().map(|n| n.as_str().to_owned()).collect::<Vec<_>>()
+            };
+            let (resolution, view_refs, refs, predicted) = match board.dimension_resolution(id) {
+                None => ("not yet drawn".to_owned(), Vec::new(), Vec::new(), None),
+                Some(Resolution::Resolved(r)) => (
+                    format!("resolved in `{view}`"),
+                    names(r.view_refs()),
+                    names(r.refs()),
+                    Some(r.value()),
+                ),
+                Some(Resolution::Ambiguous(c)) => (
+                    format!("ambiguous in `{view}`: {} readings", c.as_slice().len()),
+                    Vec::new(),
+                    Vec::new(),
+                    None,
+                ),
+                Some(Resolution::Lost(_)) => {
+                    (format!("lost in `{view}`"), Vec::new(), Vec::new(), None)
+                }
+                Some(Resolution::Pending(q)) => (
+                    format!("pending: {}", q.missing),
+                    Vec::new(),
+                    Vec::new(),
+                    None,
+                ),
+            };
+            Some(DimensionFacts {
+                name: d.name().to_owned(),
+                view,
+                kind: d.kind().name(),
+                resolution,
+                view_refs,
+                refs,
+                predicted,
+                measured: board.dimension_value(id),
+            })
+        })
+        .collect()
 }
 
 /// The interfaces on a board, with what became of each.

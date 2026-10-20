@@ -8,6 +8,7 @@ mod model;
 pub mod api {
     pub use crate::lower::{LowerError, lower, lower_prefix};
     pub use crate::model::{
-        Along, Body, Cons, Datum, DatumShape, Feature, Geom, Mm, Placement, Pos, Row, Sketch,
+        Along, Body, Cons, Datum, DatumShape, Dim, DimKind, Drawing, Feature, Geom, Mm, Page,
+        PageSize, PartView, Placement, Pos, Row, Sketch,
     };
 }

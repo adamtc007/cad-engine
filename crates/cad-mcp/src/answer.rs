@@ -2,7 +2,7 @@
 
 use cad_board::api::{Board, Cursor, Euler, Facts, Resolution, Word};
 use cad_engine::api::{
-    Failure, InterfaceFacts, Move, Outcome, SketchDof, Source, Status, word_name,
+    DimensionFacts, Failure, InterfaceFacts, Move, Outcome, SketchDof, Source, Status, word_name,
 };
 use cad_vocab::api::{ErroredSketch, Problem, QUERY_CODE, QueryItem, Vocab};
 use serde_json::{Value, json};
@@ -183,6 +183,10 @@ fn failure(f: &Failure) -> Value {
         Failure::Unbalanced { label, .. } => ("unbalanced", Some(label.clone())),
         Failure::Mismatch { feature, .. } => ("mismatch", Some(feature.clone())),
         Failure::Unsettled(names) => ("unsettled", names.first().cloned()),
+        Failure::Drawing { label, .. } => ("drawing", Some(label.clone())),
+        Failure::DimensionMismatch { dimension, .. } => {
+            ("dimension_mismatch", Some(dimension.clone()))
+        }
     };
     let mut v = json!({ "kind": kind, "feature": feature, "detail": format!("{f:?}") });
     if let Failure::Mismatch {
@@ -225,7 +229,23 @@ pub(crate) fn build(o: &Outcome) -> Value {
         "legal_moves": moves(o.legal_moves()),
         "interfaces": o.interfaces().iter().map(interface).collect::<Vec<_>>(),
         "queries": o.queries().iter().map(query).collect::<Vec<_>>(),
+        "dimensions": o.dimensions().iter().map(dimension).collect::<Vec<_>>(),
         "rounds": o.rounds(),
+    })
+}
+
+/// A dimension on the drawing: where it is drawn, and its value predicted by
+/// the board and read back from the kernel.
+fn dimension(d: &DimensionFacts) -> Value {
+    json!({
+        "dimension": d.name,
+        "view": d.view,
+        "kind": d.kind,
+        "resolution": d.resolution,
+        "view_refs": d.view_refs,
+        "refs": d.refs,
+        "predicted": d.predicted,
+        "measured": d.measured,
     })
 }
 

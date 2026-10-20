@@ -14,15 +14,17 @@
 //! Nothing is hidden state. A word's inputs are on the stack; its named
 //! values (`:at 10 mm`, `:as hole`) follow it and belong to it.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
 use cad_board::api::{
-    Board, BoardError, ConstraintKind, Cursor, Cut, DatumId, DatumKind, EdgeKind, ElementSet,
-    Facts, FeatureKind, FeatureState, Fit, Footprint, Frame, FrameOrigin, Gap, Interface,
-    InterfaceId, InterfaceKind, Layout, LostReason, NoFrame, NodeId, Outline, PartId, Pattern,
-    ProfileShape, Query, RefExpr, RefId, Resolution, SketchDof, SketchGeometryKind, SketchState,
-    Surface, Topology, TopologyKind, Unsupported, Vec3, Verdict, face_frame, resolve, resolve_at,
+    Board, BoardError, ConstraintKind, Cursor, Cut, DatumId, DatumKind, DimensionId, DimensionKind,
+    EdgeKind, ElementSet, Facts, FeatureKind, FeatureState, Fit, Footprint, Frame, FrameOrigin,
+    Gap, Interface, InterfaceId, InterfaceKind, Layout, LostReason, NoFrame, NodeId, Outline,
+    PartId, Pattern, ProfileShape, Projection, Query, RefExpr, RefId, Resolution, SheetId,
+    SheetSize, SketchDof, SketchGeometryKind, SketchState, Surface, Topology, TopologyKind,
+    Unsupported, Vec3, Verdict, View, ViewGeometry, ViewId, face_frame, resolve, resolve_at,
+    resolve_in_view,
 };
 use dsl_diagnostics::{Diagnostic, DiagnosticBag, DiagnosticSeverity};
 
@@ -209,7 +211,13 @@ pub struct Oracle<'a> {
     pub topology: &'a Topology,
     /// The number of nodes (sketches and features, in order) the shapes cover.
     pub nodes: usize,
+    /// What the kernel drew of each view, by the view's label, once it has
+    /// drawn them: a dimension in a view is resolved against these.
+    pub views: &'a Views,
 }
+
+/// The views the kernel drew, by label.
+pub type Views = BTreeMap<String, ViewGeometry>;
 
 /// Read and check `src` against the lexicon.
 pub fn check(src: &str, lexicon: &Lexicon) -> Report {
@@ -482,6 +490,10 @@ enum Value {
     Interface(InterfaceId),
     /// A placeholder part, as `tbd` makes it.
     Part(PartId),
+    /// A drawing sheet on the board.
+    Sheet(SheetId),
+    /// A view on the board.
+    View(ViewId),
     /// A typed unknown (`? mm`, Law 12), written at the place given: what
     /// takes it type-checks, and holds a query on the board.
     Pending(Loc),
@@ -584,6 +596,22 @@ impl Value {
             None
         }
     }
+
+    fn sheet(&self) -> Option<SheetId> {
+        if let Value::Sheet(s) = self {
+            Some(*s)
+        } else {
+            None
+        }
+    }
+
+    fn view(&self) -> Option<ViewId> {
+        if let Value::View(v) = self {
+            Some(*v)
+        } else {
+            None
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -630,6 +658,8 @@ struct Open {
 enum NamedValue {
     Lit(Literal),
     Name(String),
+    /// Two literals of one unit, like-unit and positional (`:at 100 mm 150 mm`).
+    Pair(Literal, Literal),
     /// The value was missing or bare; that was reported already.
     Skip,
 }
@@ -643,21 +673,28 @@ struct Named {
 fn label_of(named: &[Named]) -> Option<String> {
     named.iter().find_map(|n| match &n.value {
         NamedValue::Name(s) if n.key == "as" => Some(s.clone()),
-        NamedValue::Name(_) | NamedValue::Lit(_) | NamedValue::Skip => None,
+        NamedValue::Name(_) | NamedValue::Lit(_) | NamedValue::Pair(..) | NamedValue::Skip => None,
     })
 }
 
 fn named_name<'a>(named: &'a [Named], key: &str) -> Option<&'a str> {
     named.iter().find_map(|n| match &n.value {
         NamedValue::Name(s) if n.key == key => Some(s.as_str()),
-        NamedValue::Name(_) | NamedValue::Lit(_) | NamedValue::Skip => None,
+        NamedValue::Name(_) | NamedValue::Lit(_) | NamedValue::Pair(..) | NamedValue::Skip => None,
     })
 }
 
 fn named_num(named: &[Named], key: &str) -> Option<f64> {
     named.iter().find_map(|n| match &n.value {
         NamedValue::Lit(l) if n.key == key => l.value,
-        NamedValue::Lit(_) | NamedValue::Name(_) | NamedValue::Skip => None,
+        NamedValue::Lit(_) | NamedValue::Name(_) | NamedValue::Pair(..) | NamedValue::Skip => None,
+    })
+}
+
+fn named_pair(named: &[Named], key: &str) -> Option<(f64, f64)> {
+    named.iter().find_map(|n| match &n.value {
+        NamedValue::Pair(a, b) if n.key == key => Some((a.value?, b.value?)),
+        NamedValue::Pair(..) | NamedValue::Lit(_) | NamedValue::Name(_) | NamedValue::Skip => None,
     })
 }
 
@@ -665,7 +702,7 @@ fn named_num(named: &[Named], key: &str) -> Option<f64> {
 fn named_hole(named: &[Named]) -> Option<(&str, Ty, Loc)> {
     named.iter().find_map(|n| match &n.value {
         NamedValue::Lit(l) if l.value.is_none() => Some((n.key.as_str(), l.ty(), n.loc)),
-        NamedValue::Lit(_) | NamedValue::Name(_) | NamedValue::Skip => None,
+        NamedValue::Lit(_) | NamedValue::Name(_) | NamedValue::Pair(..) | NamedValue::Skip => None,
     })
 }
 
@@ -807,7 +844,9 @@ impl<'a> Machine<'a> {
 
     /// Whether `path` is taken, or differs from a name in use only by case.
     fn clash(&self, path: &str) -> Option<ProblemKind> {
-        if self.names.contains_key(path) || self.board.find(path).is_some() {
+        let drawn = self.drawing_names();
+        if self.names.contains_key(path) || self.board.find(path).is_some() || drawn.contains(&path)
+        {
             return Some(ProblemKind::NameTaken(path.to_owned()));
         }
         let lower = path.to_lowercase();
@@ -815,11 +854,31 @@ impl<'a> Machine<'a> {
             .keys()
             .map(String::as_str)
             .chain(self.board.names())
+            .chain(drawn.iter().copied())
             .find(|n| n.to_lowercase() == lower)
             .map(|existing| ProblemKind::NameDiffersByCase {
                 name: path.to_owned(),
                 existing: existing.to_owned(),
             })
+    }
+
+    /// The names of the sheets, views and dimensions drawn so far: one
+    /// namespace with everything else (Law 10).
+    fn drawing_names(&self) -> Vec<&str> {
+        let b = &self.board;
+        let sheets = b
+            .sheets()
+            .into_iter()
+            .filter_map(|i| b.sheet(i).map(|s| s.name()));
+        let views = b
+            .views()
+            .into_iter()
+            .filter_map(|i| b.view(i).map(|v| v.name()));
+        let dims = b
+            .dimensions()
+            .into_iter()
+            .filter_map(|i| b.dimension(i).map(|d| d.name()));
+        sheets.chain(views).chain(dims).collect()
     }
 
     fn finish(&mut self) {
@@ -1146,6 +1205,35 @@ impl<'a> Machine<'a> {
             loc: key_loc,
         }) = toks.get(j)
         {
+            let pair = entry.is_some_and(|e| {
+                e.signature
+                    .named
+                    .iter()
+                    .chain(&e.optional)
+                    .any(|p| p.label == *key && p.ty == Ty::Position)
+            });
+            let value = match (toks.get(j + 1), toks.get(j + 2)) {
+                (
+                    Some(Token {
+                        kind: TokenKind::Literal(a),
+                        ..
+                    }),
+                    Some(Token {
+                        kind: TokenKind::Literal(b),
+                        loc: l,
+                    }),
+                ) if pair => Some((NamedValue::Pair(*a, *b), *l)),
+                _ => None,
+            };
+            if let Some((value, value_loc)) = value {
+                named.push(Named {
+                    key: key.clone(),
+                    value,
+                    loc: key_loc.through(value_loc),
+                });
+                j += 3;
+                continue;
+            }
             let value = match toks.get(j + 1) {
                 Some(Token {
                     kind: TokenKind::Word(n),
@@ -1257,7 +1345,42 @@ impl<'a> Machine<'a> {
                             self.problem(problem(NamedWhy::NotACorner(n.clone())), g.loc);
                         }
                     }
-                    (NamedValue::Name(n), ty @ (Ty::InterfaceKind | Ty::Fit)) => {
+                    (NamedValue::Pair(a, b), Ty::Position) => {
+                        for l in [a, b] {
+                            if l.ty() != Ty::Length {
+                                self.problem(
+                                    problem(NamedWhy::Wrong {
+                                        expected: Ty::Length,
+                                        found: l.ty(),
+                                    }),
+                                    g.loc,
+                                );
+                                break;
+                            }
+                        }
+                    }
+                    (NamedValue::Pair(..), ty) => self.problem(
+                        problem(NamedWhy::Wrong {
+                            expected: ty,
+                            found: Ty::Position,
+                        }),
+                        g.loc,
+                    ),
+                    (NamedValue::Lit(l), Ty::Position) => self.problem(
+                        problem(NamedWhy::Wrong {
+                            expected: Ty::Position,
+                            found: l.ty(),
+                        }),
+                        g.loc,
+                    ),
+                    (
+                        NamedValue::Name(n),
+                        ty @ (Ty::InterfaceKind
+                        | Ty::Fit
+                        | Ty::Projection
+                        | Ty::SheetSize
+                        | Ty::DimensionKind),
+                    ) => {
                         if !ty.names().is_some_and(|ns| ns.contains(&n.as_str())) {
                             self.problem(
                                 problem(NamedWhy::NotOneOf {
@@ -1296,11 +1419,27 @@ impl<'a> Machine<'a> {
     fn exec(&mut self, e: &Entry, loc: Loc, named: &[Named], name: Option<(String, Loc)>) {
         // a word with a second set of inputs takes it when the top of the stack is of that type
         let also;
-        let alt = self.stack.last().and_then(|top| {
-            e.also
-                .iter()
-                .find(|alt| alt.last().is_some_and(|p| p.ty == top.ty))
-        });
+        // the inputs that fit the top of the stack whole; failing that, the set
+        // whose last input is of the top's type, so the error names that set
+        let fits = |params: &[Param]| {
+            params.len() <= self.stack.len()
+                && params
+                    .iter()
+                    .rev()
+                    .zip(self.stack.iter().rev())
+                    .all(|(p, s)| p.ty == s.ty)
+        };
+        let alt = if fits(&e.signature.inputs) {
+            None
+        } else {
+            e.also.iter().find(|alt| fits(alt)).or_else(|| {
+                self.stack.last().and_then(|top| {
+                    e.also
+                        .iter()
+                        .find(|alt| alt.last().is_some_and(|p| p.ty == top.ty))
+                })
+            })
+        };
         let e = match alt {
             Some(alt) => {
                 also = Entry {
@@ -1392,6 +1531,9 @@ impl<'a> Machine<'a> {
                 | Op::PlaneAt
                 | Op::Expose
                 | Op::Tbd
+                | Op::Sheet
+                | Op::View
+                | Op::Dimension
                 | Op::Select(_)
                 | Op::CentreOf
                 | Op::Fillet
@@ -1864,6 +2006,9 @@ impl<'a> Machine<'a> {
             Op::PlaneAt => self.datum(e, DatumKind::Plane, args, label, loc),
             Op::Expose => self.expose(e, args, named, label, loc),
             Op::Tbd => self.tbd(e, name, label, loc),
+            Op::Sheet => self.sheet(e, named, label, loc),
+            Op::View => self.view(e, args, named, label, loc),
+            Op::Dimension => self.dimension(e, args, named, label, loc),
             Op::Select(sel) => self.select(e, sel, args, loc),
             Op::CentreOf => {
                 if self.mode == Mode::Infer {
@@ -2419,6 +2564,8 @@ impl<'a> Machine<'a> {
             | Value::Datum(_)
             | Value::Interface(_)
             | Value::Part(_)
+            | Value::Sheet(_)
+            | Value::View(_)
             | Value::Pending(_)
             | Value::Unknown
             | Value::Poison => None,
@@ -2717,7 +2864,9 @@ impl<'a> Machine<'a> {
         let fit = named_name(named, "fit").and_then(Fit::parse);
         let nominal = named.iter().find_map(|n| match &n.value {
             NamedValue::Lit(l) if n.key == "nominal" => Some(*l),
-            NamedValue::Lit(_) | NamedValue::Name(_) | NamedValue::Skip => None,
+            NamedValue::Lit(_) | NamedValue::Name(_) | NamedValue::Pair(..) | NamedValue::Skip => {
+                None
+            }
         });
         let named_problem = |key: &str, why: NamedWhy| ProblemKind::NamedValue {
             word: e.name.clone(),
@@ -2856,6 +3005,217 @@ impl<'a> Machine<'a> {
     /// `tbd part :as <name>`: a placeholder part (Law 12) on the board, a name
     /// and nothing else; it may expose interfaces by kind and nominal, and is
     /// pending wherever a reference into it would resolve.
+    /// A label a drawing word requires (`:as`), as a path, or the problem
+    /// reported for want of one or for a clash.
+    fn drawing_label(&mut self, e: &Entry, label: Option<String>, loc: Loc) -> Option<String> {
+        self.labelled = true;
+        let Some(label) = label else {
+            self.problem(
+                ProblemKind::NameRequired {
+                    word: e.name.clone(),
+                },
+                loc,
+            );
+            return None;
+        };
+        let path = self.path(&label);
+        if let Some(clash) = self.clash(&path) {
+            self.problem(clash, loc);
+            return None;
+        }
+        Some(path)
+    }
+
+    /// `sheet`: a drawing sheet of a size, named.
+    fn sheet(
+        &mut self,
+        e: &Entry,
+        named: &[Named],
+        label: Option<String>,
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        let path = self.drawing_label(e, label, loc)?;
+        let value = match (
+            self.mode,
+            named_name(named, "size").and_then(SheetSize::parse),
+        ) {
+            (Mode::Infer, _) | (Mode::Check, None) => Value::Unknown,
+            (Mode::Check, Some(size)) => Value::Sheet(self.board.add_sheet(path.clone(), size)),
+        };
+        self.names.insert(
+            path,
+            Slot {
+                ty: Ty::Sheet,
+                value: value.clone(),
+            },
+        );
+        Some(vec![value])
+    }
+
+    /// `view`: the finished part, as seen from one side, on a sheet.
+    fn view(
+        &mut self,
+        e: &Entry,
+        args: &[Slot],
+        named: &[Named],
+        label: Option<String>,
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        let path = self.drawing_label(e, label, loc)?;
+        let made = match self.mode {
+            Mode::Infer => None,
+            Mode::Check => {
+                let solid = args[0].value.solid();
+                let sheet = args[1].value.sheet();
+                let from = named_name(named, "from").and_then(Projection::parse);
+                let scale = named_num(named, "scale");
+                let at = named_pair(named, "at");
+                match (solid, sheet, from, scale, at) {
+                    (Some(solid), Some(sheet), Some(from), Some(scale), Some((x, y))) => {
+                        let view = View::new(path.clone(), sheet, solid, from, scale, [x, y]);
+                        match self.board.add_view(view) {
+                            Ok(id) => Some(id),
+                            Err(err) => {
+                                self.board_problem(err, loc);
+                                return None;
+                            }
+                        }
+                    }
+                    _ => None,
+                }
+            }
+        };
+        let value = made.map_or(Value::Unknown, Value::View);
+        self.names.insert(
+            path,
+            Slot {
+                ty: Ty::View,
+                value: value.clone(),
+            },
+        );
+        Some(vec![value])
+    }
+
+    /// `dimension`: what a reference names, as a view shows it. The reference
+    /// is resolved on the solid as any is; once the kernel has drawn the view
+    /// it is resolved again, in the view, and a dimension that is Ambiguous or
+    /// Lost there, or that its kind cannot be drawn on, is refused.
+    fn dimension(
+        &mut self,
+        e: &Entry,
+        args: &[Slot],
+        named: &[Named],
+        label: Option<String>,
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        let path = self.drawing_label(e, label, loc)?;
+        if self.mode == Mode::Infer || args.iter().any(|a| a.value.is_poison()) {
+            return Some(vec![]);
+        }
+        let (Some(reference), Some(view)) = (
+            args[0].value.faces().or_else(|| args[0].value.edges()),
+            args[1].value.view(),
+        ) else {
+            return Some(vec![]);
+        };
+        if let Some(why) = self.board.ref_refusal(reference) {
+            self.problem(
+                ProblemKind::ReferenceRefused {
+                    word: e.name.clone(),
+                    reference: self.board.describe_ref(reference),
+                    why,
+                    detail: self.board.describe_resolution(reference),
+                },
+                loc,
+            );
+            return None;
+        }
+        let kind = named_name(named, "kind").and_then(DimensionKind::parse)?;
+        let id = match self.board.add_dimension(path, view, kind, reference) {
+            Ok(id) => id,
+            Err(err) => {
+                self.board_problem(err, loc);
+                return None;
+            }
+        };
+        self.resolve_dimension(id, loc);
+        Some(vec![])
+    }
+
+    /// Resolve a dimension in its view, once the kernel has drawn the view and
+    /// the reference has resolved on the solid.
+    fn resolve_dimension(&mut self, id: DimensionId, loc: Loc) {
+        let Some(oracle) = self.oracle else {
+            return;
+        };
+        let Some(d) = self.board.dimension(id).cloned() else {
+            return;
+        };
+        let Some(view) = self.board.view(d.annotates()).cloned() else {
+            return;
+        };
+        let Some(geometry) = oracle.views.get(view.name()) else {
+            return;
+        };
+        if let Err(err) = self
+            .board
+            .record_view_geometry(d.annotates(), geometry.clone())
+        {
+            self.board_problem(err, loc);
+            return;
+        }
+        let Some(Resolution::Resolved(set)) = self.board.ref_resolution(d.reference()) else {
+            return;
+        };
+        let Some(shape) = self
+            .board
+            .label(set.base())
+            .and_then(|l| oracle.topology.shape(l))
+        else {
+            return;
+        };
+        let resolution = match resolve_in_view(&view, geometry, d.kind(), set, shape) {
+            Ok(r) => r,
+            Err(why) => {
+                self.problem(
+                    ProblemKind::Unmeasurable {
+                        dimension: d.name().to_owned(),
+                        kind: d.kind().name(),
+                        why,
+                    },
+                    loc,
+                );
+                return;
+            }
+        };
+        let detail = match &resolution {
+            Resolution::Resolved(_) | Resolution::Pending(_) => None,
+            Resolution::Ambiguous(c) => Some(format!(
+                "it can be read {} ways in view `{}`: several of the view's edges, or several of the solid's at one depth, lie where it projects",
+                c.as_slice().len(),
+                view.name()
+            )),
+            Resolution::Lost(_) => Some(format!(
+                "it is lost in view `{}`: it projects onto no edge the view draws (hidden, or seen end-on)",
+                view.name()
+            )),
+        };
+        if let Err(err) = self.board.record_dimension_resolution(id, resolution) {
+            self.board_problem(err, loc);
+            return;
+        }
+        if let Some(detail) = detail {
+            self.problem(
+                ProblemKind::DimensionNotInView {
+                    dimension: d.name().to_owned(),
+                    reference: self.board.describe_ref(d.reference()),
+                    detail,
+                },
+                loc,
+            );
+        }
+    }
+
     fn tbd(
         &mut self,
         e: &Entry,
@@ -5002,6 +5362,7 @@ mod tests {
             Shape {
                 faces,
                 edges: Vec::new(),
+                vertices: Vec::new(),
             },
         );
         t
@@ -5016,6 +5377,7 @@ mod tests {
             Some(Oracle {
                 topology,
                 nodes: usize::MAX,
+                views: &Views::new(),
             }),
         )
     }
@@ -5083,6 +5445,7 @@ mod tests {
             Some(Oracle {
                 topology: &t,
                 nodes: 2,
+                views: &Views::new(),
             }),
         );
         assert!(r.is_clean(), "{:?}", r.problems);

@@ -7,14 +7,16 @@
 use std::collections::HashSet;
 
 use cad_board::api::{
-    Board, DatumKind, FaceInfo, FeatureKind, FeatureState, RefId, Resolution, SketchState, Surface,
+    Board, DatumKind, DimensionKind, FaceInfo, FeatureKind, FeatureState, RefId, Resolution,
+    SheetSize, SketchState, Surface,
 };
 use cad_vocab::api::{
     Axis, FeatureItem, Item, PatternItem, PatternKind, ProfileKind, Program, SketchItem,
 };
 
 use crate::model::{
-    Along, Body, Cons, Datum, DatumShape, Feature, Geom, Mm, Placement, Pos, Row, Sketch,
+    Along, Body, Cons, Datum, DatumShape, Dim, DimKind, Drawing, Feature, Geom, Mm, Page, PageSize,
+    PartView, Placement, Pos, Row, Sketch,
 };
 
 /// Why a checked program was not lowered.
@@ -395,6 +397,92 @@ fn lower_local(board: &Board, item: &FeatureItem, name: String) -> Result<Featur
     })
 }
 
+/// The drawing, of the finished part: the pages, their views, and each
+/// dimension Resolved in its view. A dimension not yet resolved there (the
+/// kernel has not drawn its view) waits, as a feature on an unresolved
+/// reference does; no edge name reaches the kernel except from a Resolved one.
+fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, LowerError> {
+    let mut claim = |label: &str| {
+        let name = object_name(label);
+        if used.insert(name.clone()) {
+            Ok(name)
+        } else {
+            Err(LowerError::NameClash { name })
+        }
+    };
+    let mut drawing = Drawing::default();
+    for id in board.sheets() {
+        let Some(sheet) = board.sheet(id) else {
+            continue;
+        };
+        let name = claim(sheet.name())?;
+        // the template the page is drawn on is an object of its own
+        claim(&format!("{name}_template"))?;
+        drawing.pages.push(Page {
+            name,
+            size: match sheet.size() {
+                SheetSize::A4 => PageSize::A4,
+            },
+        });
+    }
+    let page_of = |sheet| board.sheet(sheet).map(|s| object_name(s.name()));
+    for id in board.views() {
+        let Some(view) = board.view(id) else {
+            continue;
+        };
+        let p = view.projection();
+        drawing.views.push(PartView {
+            name: claim(view.name())?,
+            page: page_of(view.sheet()).unwrap_or_default(),
+            direction: p.direction(),
+            x_direction: p.x_direction(),
+            scale: view.scale(),
+            x: view.at()[0],
+            y: view.at()[1],
+        });
+    }
+    for id in board.dimensions() {
+        let (Some(d), Some(Resolution::Resolved(in_view))) =
+            (board.dimension(id), board.dimension_resolution(id))
+        else {
+            continue;
+        };
+        let Some(view) = board.view(d.annotates()) else {
+            continue;
+        };
+        let base = board
+            .label(in_view.base())
+            .map(object_name)
+            .ok_or_else(|| LowerError::UnresolvedEdges {
+                label: d.name().to_owned(),
+            })?;
+        drawing.dims.push(Dim {
+            name: claim(d.name())?,
+            page: page_of(view.sheet()).unwrap_or_default(),
+            view: object_name(view.name()),
+            kind: match d.kind() {
+                DimensionKind::Distance => DimKind::Distance,
+                DimensionKind::DistanceX => DimKind::DistanceX,
+                DimensionKind::DistanceY => DimKind::DistanceY,
+                DimensionKind::Diameter => DimKind::Diameter,
+                DimensionKind::Radius => DimKind::Radius,
+            },
+            view_refs: in_view
+                .view_refs()
+                .iter()
+                .map(|n| n.as_str().to_owned())
+                .collect(),
+            base,
+            refs: in_view
+                .refs()
+                .iter()
+                .map(|n| n.as_str().to_owned())
+                .collect(),
+        });
+    }
+    Ok(drawing)
+}
+
 /// Lower a checked board and its program to the typed model. The body is
 /// named `Part`; the caller may rename it.
 pub fn lower(board: &Board, program: &Program) -> Result<Body, LowerError> {
@@ -547,10 +635,17 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
                 .count(),
         });
     }
+    // the drawing is of the finished part: only with the whole history
+    let drawing = if count == program.items().len() {
+        lower_drawing(board, &mut used)?
+    } else {
+        Drawing::default()
+    };
     Ok(Body {
         name: "Part".to_owned(),
         sketches,
         features,
         datums,
+        drawing,
     })
 }

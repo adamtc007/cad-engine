@@ -15,6 +15,8 @@ pub enum Layer {
     Sketch,
     Feature,
     Body,
+    /// Layer 9: sheets, views, sections, dimensions, tolerances.
+    Drawing,
 }
 
 /// Which tier of state a layer's nodes live in (V&S: three tiers of state).
@@ -28,10 +30,13 @@ pub enum Tier {
     Both,
     /// Declared, then solved to realised (sketches).
     IntentSolved,
+    /// Declared, with realised facts read back beside it (drawings: the
+    /// edges a view shows, the value a dimension shows).
+    IntentRealised,
 }
 
 impl Layer {
-    pub const ALL: [Layer; 7] = [
+    pub const ALL: [Layer; 8] = [
         Layer::Quantities,
         Layer::Geometry,
         Layer::Topology,
@@ -39,6 +44,7 @@ impl Layer {
         Layer::Sketch,
         Layer::Feature,
         Layer::Body,
+        Layer::Drawing,
     ];
 
     /// The layer number in the V&S board table.
@@ -51,6 +57,7 @@ impl Layer {
             Layer::Sketch => 4,
             Layer::Feature => 5,
             Layer::Body => 6,
+            Layer::Drawing => 9,
         }
     }
 
@@ -60,6 +67,8 @@ impl Layer {
             Layer::Geometry => Tier::Both,
             Layer::Topology => Tier::Realised,
             Layer::Sketch => Tier::IntentSolved,
+            // declared, then what the kernel draws and measures is read back
+            Layer::Drawing => Tier::IntentRealised,
         }
     }
 }
@@ -340,6 +349,27 @@ impl BodyKind {
 }
 
 /// Typed edges of layers 0–6. An edge's meaning is its kind, never a property name.
+/// Layer 9, the drawing's nodes (V&S board table: sheet, view, section,
+/// dimension, tolerance).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DrawingKind {
+    Sheet,
+    View,
+    Section,
+    Dimension,
+    Tolerance,
+}
+
+impl DrawingKind {
+    pub const ALL: [DrawingKind; 5] = [
+        DrawingKind::Sheet,
+        DrawingKind::View,
+        DrawingKind::Section,
+        DrawingKind::Dimension,
+        DrawingKind::Tolerance,
+    ];
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum EdgeKind {
     DependsOn,
@@ -356,10 +386,14 @@ pub enum EdgeKind {
     ReferencesEdge,
     Contains,
     Tip,
+    /// A view projects a solid.
+    Projects,
+    /// A dimension annotates a view.
+    Annotates,
 }
 
 impl EdgeKind {
-    pub const ALL: [EdgeKind; 13] = [
+    pub const ALL: [EdgeKind; 15] = [
         EdgeKind::DependsOn,
         EdgeKind::LiesInFrame,
         EdgeKind::Bounds,
@@ -373,6 +407,8 @@ impl EdgeKind {
         EdgeKind::ReferencesEdge,
         EdgeKind::Contains,
         EdgeKind::Tip,
+        EdgeKind::Projects,
+        EdgeKind::Annotates,
     ];
 
     /// The layer whose table row declares the edge.
@@ -388,6 +424,7 @@ impl EdgeKind {
             | EdgeKind::ReferencesFace
             | EdgeKind::ReferencesEdge => Layer::Feature,
             EdgeKind::Contains | EdgeKind::Tip => Layer::Body,
+            EdgeKind::Projects | EdgeKind::Annotates => Layer::Drawing,
         }
     }
 
@@ -405,7 +442,9 @@ impl EdgeKind {
             | EdgeKind::ProfileOf
             | EdgeKind::BaseOf
             | EdgeKind::Contains
-            | EdgeKind::Tip => false,
+            | EdgeKind::Tip
+            | EdgeKind::Projects
+            | EdgeKind::Annotates => false,
         }
     }
 }
@@ -420,14 +459,23 @@ mod tests {
     }
 
     #[test]
-    fn layers_number_zero_to_six_with_v_and_s_tiers() {
+    fn layers_number_as_the_v_and_s_board_table_with_its_tiers() {
         let numbers: Vec<u8> = Layer::ALL.iter().map(|l| l.number()).collect();
-        assert_eq!(numbers, vec![0, 1, 2, 3, 4, 5, 6]);
+        assert_eq!(numbers, vec![0, 1, 2, 3, 4, 5, 6, 9]);
         let tiers: Vec<Tier> = Layer::ALL.iter().map(|l| l.tier()).collect();
         use Tier::*;
         assert_eq!(
             tiers,
-            vec![Intent, Both, Realised, Intent, IntentSolved, Intent, Intent]
+            vec![
+                Intent,
+                Both,
+                Realised,
+                Intent,
+                IntentSolved,
+                Intent,
+                Intent,
+                IntentRealised
+            ]
         );
     }
 
@@ -444,6 +492,7 @@ mod tests {
         assert!(distinct(&FeatureKind::ALL));
         assert!(distinct(&BodyKind::ALL));
         assert!(distinct(&EdgeKind::ALL));
+        assert!(distinct(&DrawingKind::ALL));
     }
 
     /// The periodic table has six topology elements; Compound is a container.
@@ -472,7 +521,7 @@ mod tests {
         assert_eq!(FeatureKind::Fillet.reactions(), &[Reaction::LocalOperation]);
     }
 
-    /// Every layer 0–6 declares at least one edge kind, and only the feature
+    /// Every layer on the board declares at least one edge kind, and only the feature
     /// references cross into realised topology.
     #[test]
     fn edges_cover_every_layer_and_only_references_cross_tiers() {

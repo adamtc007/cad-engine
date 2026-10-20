@@ -317,3 +317,38 @@
   :op tbd
   :gloss "a part not yet designed, named by :as: it offers interfaces by kind and nominal and nothing else"
   :example "tbd part :as bearing-cap")
+
+; Drawings (layer 9): a sheet, the views that project a solid onto it, and the
+; dimensions drawn in a view on what a reference names. A dimension is resolved
+; twice: to the solid's elements, then to the view's own edges, never by index.
+
+(word sheet
+  :domain drawing
+  :inputs []
+  :outputs [(sheet sheet)]
+  :named [(size sheet-size)]
+  :labels true
+  :op drawing-sheet
+  :gloss "a drawing sheet of a size, landscape, on the kernel's own template, named by :as"
+  :example "sheet :size A4 :as drawing")
+
+(word view
+  :domain drawing
+  :inputs [(solid solid) (sheet sheet)]
+  :outputs [(view view)]
+  :named [(from projection) (scale scale) (at position)]
+  :labels true
+  :op drawing-view
+  :gloss "draw the finished part on the sheet as seen :from the front, top or right, at a :scale, centred :at x y on the sheet, and name it"
+  :example "cube drawing view :from front :scale 1:1 :at 100 mm 150 mm :as front-view")
+
+(word dimension
+  :domain drawing
+  :inputs [(site faces) (view view)]
+  :also-inputs [(site edges) (view view)]
+  :outputs []
+  :named [(kind dimension-kind)]
+  :labels true
+  :op drawing-dimension
+  :gloss "dimension the faces or edges as the view shows them: a distance across (x), up (y) or true, a diameter or a radius, and name it"
+  :example "cube front-of front-view dimension :kind distance-x :as width")

@@ -9,7 +9,8 @@
 //! else of the kernel's naming leaves this crate.
 
 use cad_board::api::{
-    Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology, Vec3,
+    Curve, Curve2, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology, Vec3,
+    VertexInfo, ViewEdge, ViewGeometry, ViewVertex,
 };
 
 use crate::run::Report;
@@ -174,6 +175,11 @@ fn shape(report: &Report, object: &str) -> Option<Shape> {
             out.faces.push(face(name, value)?);
         } else if name.starts_with("Edge") {
             out.edges.push(edge(name, value)?);
+        } else if name.starts_with("Vertex") {
+            out.vertices.push(VertexInfo {
+                name: ElementName::new(name),
+                point: vec3(value)?,
+            });
         }
     }
     seen.then_some(out)
@@ -190,6 +196,62 @@ pub fn topology(report: &Report, objects: &[(String, String)]) -> Topology {
         }
     }
     t
+}
+
+/// What the kernel drew of the view object `name`: the point of the solid its
+/// edges are drawn about, and each edge and vertex by its index in the view's
+/// own geometry (`Edge0`, `Vertex0`, ...), as a dimension's 2D references name them.
+pub fn view_geometry(r: &Report, name: &str) -> Option<ViewGeometry> {
+    let centre = vec3(r.get(&format!("view.{name}.centre"))?)?;
+    let mut edges = Vec::new();
+    for i in 0.. {
+        let key = format!("Edge{i}");
+        let Some(line) = r.get(&format!("view.{name}.{key}")) else {
+            break;
+        };
+        let f: Vec<&str> = line.split('|').collect();
+        let [kind, from, to, centre, radius] = f.as_slice() else {
+            return None;
+        };
+        let flat = |s: &str| vec3(s).map(|v| [v[0], v[1]]);
+        let curve = match *kind {
+            "Line" | "LineSegment" => Curve2::Line {
+                from: flat(from)?,
+                to: flat(to)?,
+            },
+            "Circle" => Curve2::Circle {
+                centre: flat(centre)?,
+                radius: radius.parse().ok()?,
+            },
+            _ => Curve2::Other,
+        };
+        edges.push(ViewEdge {
+            name: ElementName::new(key),
+            curve,
+        });
+    }
+    let mut vertices = Vec::new();
+    for i in 0.. {
+        let key = format!("Vertex{i}");
+        let Some(at) = r.get(&format!("view.{name}.{key}")) else {
+            break;
+        };
+        let at = vec3(at)?;
+        vertices.push(ViewVertex {
+            name: ElementName::new(key),
+            at: [at[0], at[1]],
+        });
+    }
+    Some(ViewGeometry {
+        centre,
+        edges,
+        vertices,
+    })
+}
+
+/// The value the kernel shows for the dimension object `name`, in mm.
+pub fn dimension_value(r: &Report, name: &str) -> Option<f64> {
+    r.get(&format!("dim.{name}.value"))?.parse().ok()
 }
 
 #[cfg(test)]

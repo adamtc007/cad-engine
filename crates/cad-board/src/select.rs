@@ -158,7 +158,7 @@ impl PartialEq for ElementSet {
 }
 
 impl ElementSet {
-    fn of_faces(base: NodeId, mut faces: Vec<FaceInfo>) -> ElementSet {
+    pub(crate) fn of_faces(base: NodeId, mut faces: Vec<FaceInfo>) -> ElementSet {
         faces.sort_by(|a, b| a.name.cmp(&b.name));
         faces.dedup_by(|a, b| a.name == b.name);
         ElementSet {
@@ -170,7 +170,7 @@ impl ElementSet {
         }
     }
 
-    fn of_edges(base: NodeId, mut edges: Vec<EdgeInfo>) -> ElementSet {
+    pub(crate) fn of_edges(base: NodeId, mut edges: Vec<EdgeInfo>) -> ElementSet {
         edges.sort_by(|a, b| a.name.cmp(&b.name));
         edges.dedup_by(|a, b| a.name == b.name);
         ElementSet {
@@ -775,7 +775,11 @@ mod tests {
                 Origin::EndRim,
             ));
         }
-        Shape { faces, edges }
+        Shape {
+            faces,
+            edges,
+            vertices: Vec::new(),
+        }
     }
 
     /// The same box with a through hole of radius r at (cx, cy): the pocket's shape.

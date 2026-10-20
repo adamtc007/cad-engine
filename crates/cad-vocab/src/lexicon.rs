@@ -58,6 +58,12 @@ pub(crate) enum Op {
     Expose,
     /// `tbd`: a placeholder part, interfaces and nothing else (Law 12).
     Tbd,
+    /// `sheet`: a drawing sheet (layer 9).
+    Sheet,
+    /// `view`: a view of a solid on a sheet.
+    View,
+    /// `dimension`: a dimension in a view, on what a reference names.
+    Dimension,
     /// A semantic reference to the realised topology of a feature.
     Select(Select),
 }
@@ -113,6 +119,9 @@ impl Op {
             "select-walls" => Some(Op::Select(Select::WallsOf)),
             "expose" => Some(Op::Expose),
             "tbd" => Some(Op::Tbd),
+            "drawing-sheet" => Some(Op::Sheet),
+            "drawing-view" => Some(Op::View),
+            "drawing-dimension" => Some(Op::Dimension),
             _ => None,
         }
     }
@@ -440,7 +449,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 33] = [
+    const BASE: [&str; 36] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -474,6 +483,9 @@ mod tests {
         "walls-of",
         "expose",
         "tbd",
+        "sheet",
+        "view",
+        "dimension",
     ];
 
     #[test]
@@ -549,8 +561,8 @@ mod tests {
     }
 
     /// Ruling 3: features take an optional `:as <name>`, and so do datums, which are
-    /// board nodes used by name (`polar :about spindle`), interfaces and placeholder
-    /// parts; the other words do not.
+    /// board nodes used by name (`polar :about spindle`), interfaces, placeholder
+    /// parts and the drawing's sheets, views and dimensions; the other words do not.
     #[test]
     fn only_features_and_datums_take_a_label() {
         let l = base();
@@ -566,6 +578,7 @@ mod tests {
             vec![
                 "axis-through",
                 "chamfer",
+                "dimension",
                 "expose",
                 "fillet",
                 "linear",
@@ -573,7 +586,9 @@ mod tests {
                 "plane-at",
                 "pocket",
                 "polar",
-                "tbd"
+                "sheet",
+                "tbd",
+                "view"
             ]
         );
     }

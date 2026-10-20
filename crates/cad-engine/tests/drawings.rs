@@ -1,0 +1,143 @@
+//! Drawings (layer 9): a sheet, views of the finished part on it, and
+//! dimensions drawn in a view on what a reference names. A dimension is
+//! resolved twice, on the solid and then in the view, by geometric coincidence
+//! with the edges the kernel drew; its value is read back from the kernel and
+//! asserted against the board's own number.
+
+use cad_engine::api::{DimensionFacts, Failure, Outcome, Status, build};
+use cad_vocab::api::{Lexicon, ProblemKind, check};
+use std::path::Path;
+
+fn dir(name: &str) -> std::path::PathBuf {
+    Path::new("target/engine-out").join(name)
+}
+
+const CUBE: &str = "xy sketch outline :at 0 mm\n  origin 50 mm 50 mm rect\nend-sketch\noutline 50 mm pad :as cube\nsheet :size A4 :as drawing\ncube drawing view :from front :scale 1:1 :at 80 mm 150 mm :as front-view\ncube drawing view :from top :scale 1:1 :at 80 mm 60 mm :as top-view\ncube drawing view :from right :scale 1:1 :at 180 mm 150 mm :as right-view\n";
+
+const DIMENSIONS: &str = "cube front-of front-view dimension :kind distance-x :as width\ncube right-of right-view dimension :kind distance-y :as height\n";
+
+fn dimension<'a>(o: &'a Outcome, name: &str) -> &'a DimensionFacts {
+    o.dimensions()
+        .iter()
+        .find(|d| d.name == name)
+        .unwrap_or_else(|| panic!("{name}: {:?}", o.dimensions()))
+}
+
+#[test]
+fn the_cube_drawing_checks_clean() {
+    let r = check(
+        &format!("{CUBE}{DIMENSIONS}"),
+        &Lexicon::base().expect("lexicon"),
+    );
+    assert!(r.is_clean(), "{:?}", r.problems());
+    assert_eq!(r.board().views().len(), 3);
+    assert_eq!(r.board().dimensions().len(), 2);
+}
+
+#[test]
+fn the_cube_drawing_builds_and_its_dimensions_are_read_back_from_the_kernel() {
+    let o = build(&format!("{CUBE}{DIMENSIONS}"), &dir("drawing-cube"));
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    for name in ["width", "height"] {
+        let d = dimension(&o, name);
+        assert_eq!(d.predicted, Some(50.0), "{d:?}");
+        assert_eq!(d.measured, Some(50.0), "{d:?}");
+        assert_eq!(d.view_refs.len(), 2, "{d:?}");
+    }
+    eprintln!("{:#?}", o.dimensions());
+}
+
+fn check_problems(o: &Outcome) -> &[cad_vocab::api::Problem] {
+    let [Failure::Check(problems)] = o.failures() else {
+        panic!("{:?}", o.failures());
+    };
+    problems
+}
+
+/// The back of the cube is behind its front in the front view: the view does
+/// not draw it, so a dimension on it is Lost-in-view, C0051 at the word, and
+/// the build fails rather than drawing it on the front's edges.
+#[test]
+fn a_dimension_on_what_the_view_hides_is_lost_in_view() {
+    let o = build(
+        &format!("{CUBE}cube back-of front-view dimension :kind distance-x :as hidden\n"),
+        &dir("drawing-hidden"),
+    );
+    assert_eq!(o.status(), Status::Failed);
+    let [p] = check_problems(&o) else {
+        panic!("{:?}", o.failures());
+    };
+    assert_eq!(p.kind.code(), "C0051", "{p:?}");
+    assert!(
+        matches!(&p.kind, ProblemKind::DimensionNotInView { dimension, detail, .. }
+            if dimension == "hidden" && detail.contains("lost in view `front-view`")),
+        "{p:?}"
+    );
+    assert_eq!(p.loc.line, 9);
+    assert_eq!(dimension(&o, "hidden").resolution, "lost in `front-view`");
+}
+
+/// A face seen face-on is dimensioned across it or up it; a diameter is drawn
+/// on a circle. Refused, C0052, once the view is drawn.
+#[test]
+fn a_dimension_of_a_kind_its_reference_cannot_show_is_refused() {
+    let o = build(
+        &format!("{CUBE}cube front-of front-view dimension :kind diameter :as round\n"),
+        &dir("drawing-unmeasurable"),
+    );
+    assert_eq!(o.status(), Status::Failed);
+    let [p] = check_problems(&o) else {
+        panic!("{:?}", o.failures());
+    };
+    assert_eq!(p.kind.code(), "C0052", "{p:?}");
+}
+
+#[test]
+fn the_drawing_words_check_their_names_and_named_values() {
+    let lexicon = Lexicon::base().expect("lexicon");
+    let codes = |src: &str| -> Vec<(&'static str, String)> {
+        check(src, &lexicon)
+            .problems()
+            .iter()
+            .map(|p| (p.kind.code(), p.kind.message()))
+            .collect()
+    };
+    let base = "xy sketch outline :at 0 mm\n  origin 50 mm 50 mm rect\nend-sketch\noutline 50 mm pad :as cube\nsheet :size A4 :as drawing\n";
+    // a view is named, and looks from a side the drawing office names
+    let unnamed = codes(&format!(
+        "{base}cube drawing view :from front :scale 1:1 :at 80 mm 150 mm\n"
+    ));
+    assert_eq!(unnamed[0].0, "C0036", "{unnamed:?}");
+    let left = codes(&format!(
+        "{base}cube drawing view :from left :scale 1:1 :at 80 mm 150 mm :as v\n"
+    ));
+    assert!(left[0].1.contains("front, top, right"), "{left:?}");
+    // a scale is a ratio, and a place on the sheet is two lengths
+    let scale = codes(&format!(
+        "{base}cube drawing view :from front :scale 2 mm :at 80 mm 150 mm :as v\n"
+    ));
+    assert!(scale[0].1.contains("takes a scale"), "{scale:?}");
+    let place = codes(&format!(
+        "{base}cube drawing view :from front :scale 1:2 :at 80 mm :as v\n"
+    ));
+    assert!(place[0].1.contains("takes a position"), "{place:?}");
+    // a sheet is a size the template table has
+    let a3 = codes("sheet :size A3 :as drawing\n");
+    assert!(a3[0].1.contains("A4"), "{a3:?}");
+    // one name, one thing: a dimension takes no name a view has
+    let clash = codes(&format!(
+        "{base}cube drawing view :from front :scale 1:1 :at 80 mm 150 mm :as v\ncube front-of v dimension :kind distance-x :as v\n"
+    ));
+    assert_eq!(clash[0].0, "C0019", "{clash:?}");
+    // a view needs a solid and a sheet, in that order
+    let swapped = codes(&format!(
+        "{base}drawing cube view :from front :scale 1:1 :at 80 mm 150 mm :as v\n"
+    ));
+    assert_eq!(swapped[0].0, "C0006", "{swapped:?}");
+}

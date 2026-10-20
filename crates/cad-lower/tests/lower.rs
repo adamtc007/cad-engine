@@ -5,7 +5,7 @@ use cad_board::api::{Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surf
 use cad_lower::api::{
     Body, Cons, Feature, Geom, LowerError, Mm, Placement, Pos, lower, lower_prefix,
 };
-use cad_vocab::api::{Known, Lexicon, Oracle, Report, check, check_resolved};
+use cad_vocab::api::{Known, Lexicon, Oracle, Report, Views, check, check_resolved};
 
 const PLATE: &str = include_str!("../../../examples/plate.cad");
 
@@ -255,7 +255,11 @@ fn pad_shape() -> Shape {
             [sides[i], "Face6"],
         ));
     }
-    Shape { faces, edges }
+    Shape {
+        faces,
+        edges,
+        vertices: Vec::new(),
+    }
 }
 
 const DRESSED: &str = "xy sketch outline :at 0 mm origin 40 mm 20 mm rect end-sketch\noutline 10 mm pad :as block\nblock sides-of edges-of vertical 5 mm fillet :as corners\n";
@@ -272,6 +276,7 @@ fn resolved(src: &str) -> Report {
         Some(Oracle {
             topology: &t,
             nodes: usize::MAX,
+            views: &Views::new(),
         }),
     );
     assert!(!r.has_errors(), "{:?}", r.problems());
@@ -363,6 +368,7 @@ fn a_sketch_on_a_face_lowers_to_the_faces_frame_and_the_centre_the_kernel_gave()
         Some(Oracle {
             topology: &t,
             nodes: usize::MAX,
+            views: &Views::new(),
         }),
     );
     assert!(!r.has_errors(), "{:?}", r.problems());

@@ -186,6 +186,70 @@ pub struct Body {
     pub sketches: Vec<Sketch>,
     pub features: Vec<Feature>,
     pub datums: Vec<Datum>,
+    /// The drawing of the body: made after the history, of the finished part.
+    pub drawing: Drawing,
+}
+
+/// A sheet size; the template of that size is the executor's to find.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PageSize {
+    /// A4 landscape.
+    A4,
+}
+
+/// A drawing page on the template of its size.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Page {
+    pub name: String,
+    pub size: PageSize,
+}
+
+/// A view of the finished body on a page: looking along `-direction` (the
+/// direction points from the part to the viewer), `x_direction` running to the
+/// right, drawn at `scale` with its centre at `x`, `y` mm on the page.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PartView {
+    pub name: String,
+    pub page: String,
+    pub direction: [f64; 3],
+    pub x_direction: [f64; 3],
+    pub scale: f64,
+    pub x: f64,
+    pub y: f64,
+}
+
+/// What a dimension measures, as the kernel's dimension types name it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DimKind {
+    Distance,
+    DistanceX,
+    DistanceY,
+    Diameter,
+    Radius,
+}
+
+/// A dimension in a view, measured true: on the view's edge or vertices
+/// `view_refs` (its 2D references) and the solid's edge or vertices `refs` of
+/// the feature `base` that they depict (its 3D references). Every name comes
+/// from a Resolved reference, on the solid and then in the view; none is an
+/// index guessed.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Dim {
+    pub name: String,
+    pub page: String,
+    pub view: String,
+    pub kind: DimKind,
+    pub view_refs: Vec<String>,
+    pub base: String,
+    pub refs: Vec<String>,
+}
+
+/// The drawing: pages, the views on them, and the dimensions in the views.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Drawing {
+    pub pages: Vec<Page>,
+    pub views: Vec<PartView>,
+    pub dims: Vec<Dim>,
 }
 
 impl Sketch {

@@ -41,6 +41,20 @@ pub fn cad_lower::api::DatumShape::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::DatumShape
 pub fn cad_lower::api::DatumShape::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_lower::api::DatumShape
+pub enum cad_lower::api::DimKind
+pub cad_lower::api::DimKind::Diameter
+pub cad_lower::api::DimKind::Distance
+pub cad_lower::api::DimKind::DistanceX
+pub cad_lower::api::DimKind::DistanceY
+pub cad_lower::api::DimKind::Radius
+impl core::clone::Clone for cad_lower::api::DimKind
+pub fn cad_lower::api::DimKind::clone(&self) -> Self
+impl core::cmp::Eq for cad_lower::api::DimKind
+impl core::cmp::PartialEq for cad_lower::api::DimKind
+pub fn cad_lower::api::DimKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::DimKind
+pub fn cad_lower::api::DimKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_lower::api::DimKind
 pub enum cad_lower::api::Feature
 pub cad_lower::api::Feature::Chamfer
 pub cad_lower::api::Feature::Chamfer::base: alloc::string::String
@@ -145,6 +159,16 @@ impl core::cmp::PartialEq for cad_lower::api::LowerError
 pub fn cad_lower::api::LowerError::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::LowerError
 pub fn cad_lower::api::LowerError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum cad_lower::api::PageSize
+pub cad_lower::api::PageSize::A4
+impl core::clone::Clone for cad_lower::api::PageSize
+pub fn cad_lower::api::PageSize::clone(&self) -> Self
+impl core::cmp::Eq for cad_lower::api::PageSize
+impl core::cmp::PartialEq for cad_lower::api::PageSize
+pub fn cad_lower::api::PageSize::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::PageSize
+pub fn cad_lower::api::PageSize::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_lower::api::PageSize
 pub enum cad_lower::api::Pos
 pub cad_lower::api::Pos::Centre = 3
 pub cad_lower::api::Pos::End = 2
@@ -159,6 +183,7 @@ pub fn cad_lower::api::Pos::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::f
 impl core::marker::Copy for cad_lower::api::Pos
 pub struct cad_lower::api::Body
 pub cad_lower::api::Body::datums: alloc::vec::Vec<cad_lower::api::Datum>
+pub cad_lower::api::Body::drawing: cad_lower::api::Drawing
 pub cad_lower::api::Body::features: alloc::vec::Vec<cad_lower::api::Feature>
 pub cad_lower::api::Body::name: alloc::string::String
 pub cad_lower::api::Body::sketches: alloc::vec::Vec<cad_lower::api::Sketch>
@@ -179,6 +204,32 @@ impl core::cmp::PartialEq for cad_lower::api::Datum
 pub fn cad_lower::api::Datum::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::Datum
 pub fn cad_lower::api::Datum::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_lower::api::Dim
+pub cad_lower::api::Dim::base: alloc::string::String
+pub cad_lower::api::Dim::kind: cad_lower::api::DimKind
+pub cad_lower::api::Dim::name: alloc::string::String
+pub cad_lower::api::Dim::page: alloc::string::String
+pub cad_lower::api::Dim::refs: alloc::vec::Vec<alloc::string::String>
+pub cad_lower::api::Dim::view: alloc::string::String
+pub cad_lower::api::Dim::view_refs: alloc::vec::Vec<alloc::string::String>
+impl core::clone::Clone for cad_lower::api::Dim
+pub fn cad_lower::api::Dim::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::Dim
+pub fn cad_lower::api::Dim::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::Dim
+pub fn cad_lower::api::Dim::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_lower::api::Drawing
+pub cad_lower::api::Drawing::dims: alloc::vec::Vec<cad_lower::api::Dim>
+pub cad_lower::api::Drawing::pages: alloc::vec::Vec<cad_lower::api::Page>
+pub cad_lower::api::Drawing::views: alloc::vec::Vec<cad_lower::api::PartView>
+impl core::clone::Clone for cad_lower::api::Drawing
+pub fn cad_lower::api::Drawing::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::Drawing
+pub fn cad_lower::api::Drawing::eq(&self, &Self) -> bool
+impl core::default::Default for cad_lower::api::Drawing
+pub fn cad_lower::api::Drawing::default() -> Self
+impl core::fmt::Debug for cad_lower::api::Drawing
+pub fn cad_lower::api::Drawing::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_lower::api::Mm(pub f64)
 impl core::clone::Clone for cad_lower::api::Mm
 pub fn cad_lower::api::Mm::clone(&self) -> Self
@@ -187,6 +238,29 @@ pub fn cad_lower::api::Mm::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::Mm
 pub fn cad_lower::api::Mm::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_lower::api::Mm
+pub struct cad_lower::api::Page
+pub cad_lower::api::Page::name: alloc::string::String
+pub cad_lower::api::Page::size: cad_lower::api::PageSize
+impl core::clone::Clone for cad_lower::api::Page
+pub fn cad_lower::api::Page::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::Page
+pub fn cad_lower::api::Page::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::Page
+pub fn cad_lower::api::Page::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_lower::api::PartView
+pub cad_lower::api::PartView::direction: [f64; 3]
+pub cad_lower::api::PartView::name: alloc::string::String
+pub cad_lower::api::PartView::page: alloc::string::String
+pub cad_lower::api::PartView::scale: f64
+pub cad_lower::api::PartView::x: f64
+pub cad_lower::api::PartView::x_direction: [f64; 3]
+pub cad_lower::api::PartView::y: f64
+impl core::clone::Clone for cad_lower::api::PartView
+pub fn cad_lower::api::PartView::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::PartView
+pub fn cad_lower::api::PartView::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::PartView
+pub fn cad_lower::api::PartView::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_lower::api::Placement
 pub cad_lower::api::Placement::origin: [f64; 3]
 pub cad_lower::api::Placement::x: [f64; 3]

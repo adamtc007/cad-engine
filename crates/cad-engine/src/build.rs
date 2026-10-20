@@ -2,14 +2,20 @@
 
 use std::path::Path;
 
-use cad_board::api::{Board, Euler, Facts, FeatureState, Topology, Why};
-use cad_freecad::api::{Frame, Report as KernelReport, counts, datum_frame, frame, topology};
+use cad_board::api::{Board, BoardError, Euler, Facts, FeatureState, Resolution, Topology, Why};
+use cad_freecad::api::{
+    Frame, Report as KernelReport, counts, datum_frame, dimension_value, frame, topology,
+    view_geometry,
+};
 use cad_lower::api::{Body, Feature, lower_prefix};
-use cad_vocab::api::{Item, Known, Lexicon, Oracle, Problem, ProblemKind, Report, check_resolved};
+use cad_vocab::api::{
+    Item, Known, Lexicon, Oracle, Problem, ProblemKind, Report, Views, check_resolved,
+};
 
 use crate::kernel::{Headless, Kernel};
 use crate::outcome::{
-    Failure, FeatureFacts, KernelFacts, Move, Outcome, SketchDof, Source, Status, interfaces,
+    Failure, FeatureFacts, KernelFacts, Move, Outcome, SketchDof, Source, Status, dimensions,
+    interfaces,
 };
 
 /// Rounds of check, run and record before giving up on settling.
@@ -63,6 +69,7 @@ fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outcome {
         unpredicted: rep.unpredicted(),
         settled: rep.settled().to_vec(),
         errored: rep.errored().to_vec(),
+        dimensions: dimensions(rep.board()),
         board: rep.into_board(),
         dof: Vec::new(),
         rounds,
@@ -85,6 +92,7 @@ fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
         legal_moves: Vec::new(),
         interfaces: Vec::new(),
         queries: Vec::new(),
+        dimensions: Vec::new(),
         rounds: 0,
     }
 }
@@ -192,6 +200,25 @@ fn health(body: &Body, r: &KernelReport) -> Vec<Failure> {
             });
         }
     }
+    let drawn = body.drawing.pages.iter().map(|p| &p.name).chain(
+        body.drawing
+            .views
+            .iter()
+            .map(|v| &v.name)
+            .chain(body.drawing.dims.iter().map(|d| &d.name)),
+    );
+    for name in drawn {
+        let state = r
+            .get(&format!("drawing.{name}.state"))
+            .cloned()
+            .unwrap_or_default();
+        if state != "ok" {
+            out.push(Failure::Drawing {
+                label: name.clone(),
+                state,
+            });
+        }
+    }
     let valid = r.get("body.valid").cloned().unwrap_or_default();
     let solids = r.get("body.solids").cloned().unwrap_or_default();
     if valid != "True" || solids != "1" {
@@ -224,11 +251,14 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
     // how many nodes of the history they cover
     let mut shapes: Option<Topology> = None;
     let mut covered = 0usize;
+    // what the kernel drew of each view, by label, once it has drawn them
+    let mut views = Views::new();
     let mut last: Option<Report> = None;
     for round in 1..=MAX_ROUNDS {
         let oracle = shapes.as_ref().map(|topology| Oracle {
             topology,
             nodes: covered,
+            views: &views,
         });
         let rep = check_resolved(source, &lexicon, &known, oracle);
         let errors: Vec<Problem> = rep
@@ -402,6 +432,30 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             shapes = Some(topology(&report, &objects));
             covered = cut;
         }
+        // a dimension is resolved in its view once the kernel has drawn the view
+        let mut drawn = false;
+        for (id, v) in rep.board().views().into_iter().zip(&body.drawing.views) {
+            if let (Some(view), Some(g)) = (rep.board().view(id), view_geometry(&report, &v.name))
+                && views.get(view.name()) != Some(&g)
+            {
+                views.insert(view.name().to_owned(), g);
+                drawn = true;
+            }
+        }
+        let undrawn = rep
+            .board()
+            .dimensions()
+            .into_iter()
+            .any(|d| rep.board().dimension_resolution(d).is_none());
+        if drawn && undrawn {
+            if shapes.is_none() {
+                shapes = Some(topology(&report, &objects));
+                covered = cut;
+            }
+            known.extend(learned);
+            last = Some(rep);
+            continue;
+        }
         if !learned.is_empty() || unresolved {
             known.extend(learned);
             last = Some(rep);
@@ -415,6 +469,7 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
                 failures: Vec::new(),
                 legal_moves: legal_moves(rep.board()),
                 interfaces: interfaces(rep.board()),
+                dimensions: dimensions(rep.board()),
                 queries: rep.queries().to_vec(),
                 kernel: kernel_facts(&report),
                 features,
@@ -439,7 +494,67 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             // refused for a gap, and the kernel had nothing new to say about it
             return failed(rep, vec![Failure::Check(errors)], round);
         }
+        // a dimension the kernel has not drawn in its view never reached it
+        let waiting: Vec<String> = rep
+            .board()
+            .dimensions()
+            .into_iter()
+            .filter(|d| {
+                !matches!(
+                    rep.board().dimension_resolution(*d),
+                    Some(Resolution::Resolved(_))
+                )
+            })
+            .filter_map(|d| rep.board().dimension(d).map(|d| d.name().to_owned()))
+            .collect();
+        if !waiting.is_empty() {
+            return failed(rep, vec![Failure::Unsettled(waiting)], round);
+        }
         let dof = sketch_dofs(&rep, &body, &report);
+        let mut board = rep.board().clone();
+        let mut failures = Vec::new();
+        // each dimension's value is a fact read back, against the board's own number
+        let resolved = board.dimensions().into_iter().filter(|d| {
+            matches!(
+                board.dimension_resolution(*d),
+                Some(Resolution::Resolved(_))
+            )
+        });
+        let read: Vec<_> = resolved
+            .zip(&body.drawing.dims)
+            .map(|(id, m)| (id, m.name.clone(), dimension_value(&report, &m.name)))
+            .collect();
+        for (id, name, value) in read {
+            let Some(value) = value else {
+                failures.push(Failure::Drawing {
+                    label: name,
+                    state: "no value reported".to_owned(),
+                });
+                continue;
+            };
+            match board.record_dimension_value(id, value) {
+                Ok(()) => {}
+                Err(BoardError::DimensionMismatch {
+                    predicted,
+                    measured,
+                    ..
+                }) => failures.push(Failure::DimensionMismatch {
+                    dimension: name,
+                    predicted,
+                    reported: measured,
+                }),
+                Err(e) => failures.push(Failure::Drawing {
+                    label: name,
+                    state: format!("{e:?}"),
+                }),
+            }
+        }
+        if !failures.is_empty() {
+            return Outcome {
+                dof,
+                ..failed(rep, failures, round)
+            };
+        }
         // `Built` means the whole design is built: one with a tbd part in it, or
         // any other open question, is Partial (cad-ref-004 ruling 4)
         let status = if rep.queries().is_empty() {
@@ -450,8 +565,9 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
         return Outcome {
             status,
             failures: Vec::new(),
-            legal_moves: legal_moves(rep.board()),
-            interfaces: interfaces(rep.board()),
+            legal_moves: legal_moves(&board),
+            interfaces: interfaces(&board),
+            dimensions: dimensions(&board),
             queries: rep.queries().to_vec(),
             kernel: kernel_facts(&report),
             features,
@@ -459,7 +575,7 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             unpredicted: rep.unpredicted(),
             settled: rep.settled().to_vec(),
             errored: rep.errored().to_vec(),
-            board: rep.into_board(),
+            board,
             dof,
             rounds: round,
         };

@@ -1,7 +1,7 @@
 //! Problems found while reading and checking: typed kinds, each with a code,
 //! a severity and a message, each carrying a source location.
 
-use cad_board::api::{Gap, SketchGeometryKind, SketchState, Why};
+use cad_board::api::{Gap, SketchGeometryKind, SketchState, Unmeasurable, Why};
 use dsl_diagnostics::{Diagnostic, DiagnosticSeverity};
 
 use crate::types::{Loc, Ty};
@@ -207,6 +207,20 @@ pub enum ProblemKind {
         interface: String,
         detail: String,
     },
+    /// A dimension's reference resolves on the solid, but not to one reading
+    /// in its view: Ambiguous there, or Lost-in-view (hidden, seen end-on).
+    DimensionNotInView {
+        dimension: String,
+        reference: String,
+        detail: String,
+    },
+    /// A dimension of a kind cannot be drawn on what its reference shows in
+    /// the view: a diameter on a line, a distance on four edges.
+    Unmeasurable {
+        dimension: String,
+        kind: &'static str,
+        why: Unmeasurable,
+    },
     /// A pocket through the solid by a ring would cut the core free: two solids.
     WouldSplitSolid {
         word: String,
@@ -257,6 +271,8 @@ impl ProblemKind {
             ProblemKind::DatumInSketch { .. } => "C0048",
             ProblemKind::NotAPlaceholder { .. } => "C0049",
             ProblemKind::InterfaceLost { .. } => "C0050",
+            ProblemKind::DimensionNotInView { .. } => "C0051",
+            ProblemKind::Unmeasurable { .. } => "C0052",
             ProblemKind::NonPositive { .. } => "C0030",
             ProblemKind::SketchStillOpen => "C0031",
             ProblemKind::SketchNotFree { .. } => "C0032",
@@ -316,6 +332,8 @@ impl ProblemKind {
             | ProblemKind::FitNotForKind { .. }
             | ProblemKind::InterfaceMismatch { .. }
             | ProblemKind::InterfaceLost { .. }
+            | ProblemKind::DimensionNotInView { .. }
+            | ProblemKind::Unmeasurable { .. }
             | ProblemKind::NonPositive { .. }
             | ProblemKind::SketchStillOpen
             | ProblemKind::SketchNotFree { .. }
@@ -498,6 +516,28 @@ impl ProblemKind {
             ProblemKind::InterfaceLost { interface, detail } => format!(
                 "the interface `{interface}` is a claim about the finished piece, and the piece no longer has it: {detail}"
             ),
+            ProblemKind::DimensionNotInView {
+                dimension,
+                reference,
+                detail,
+            } => format!("the dimension `{dimension}` is drawn on `{reference}`, and {detail}"),
+            ProblemKind::Unmeasurable {
+                dimension,
+                kind,
+                why,
+            } => {
+                let why = match why {
+                    Unmeasurable::EdgeCount(n) => format!(
+                        "a true distance is drawn on one edge, a distance across or up on one edge or between two, and the view shows {n}"
+                    ),
+                    Unmeasurable::NotSquare => {
+                        "the edges do not both run square to the way it measures".to_owned()
+                    }
+                    Unmeasurable::NotACircle => "it is drawn on one circle seen face-on".to_owned(),
+                    Unmeasurable::FaceOnNeedsAnAxis => "a face seen face-on is dimensioned across it, `distance-x`, or up it, `distance-y`".to_owned(),
+                };
+                format!("the dimension `{dimension}` is a {kind}, and {why}")
+            }
             ProblemKind::WouldSplitSolid { word, sketch } => format!(
                 "`{word}` through the solid by `{sketch}` would cut the core of the ring free, leaving two solids; cut it to a depth (a groove) or draw the ring as two pockets"
             ),

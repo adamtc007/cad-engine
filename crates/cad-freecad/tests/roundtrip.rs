@@ -6,6 +6,7 @@ use std::path::Path;
 fn plate() -> Body {
     Body {
         datums: Vec::new(),
+        drawing: Drawing::default(),
         name: "Plate".into(),
         sketches: vec![
             Sketch::rectangle("Outline", Mm(0.0), Mm(40.0), Mm(20.0)),

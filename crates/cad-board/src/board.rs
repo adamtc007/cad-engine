@@ -9,6 +9,10 @@
 
 use crate::datum::{DatumEntry, DatumId};
 use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
+use crate::drawing::{
+    Dimension, DimensionEntry, DimensionId, DimensionKind, Drawing, InView, Sheet, SheetId,
+    SheetSize, View, ViewEntry, ViewGeometry, ViewId,
+};
 use crate::footprint::Footprint;
 use crate::frame::Frame;
 use crate::interface::{Interface, InterfaceId, Mismatch};
@@ -19,7 +23,7 @@ use crate::select::{ElementSet, Orientation, RefExpr, RefId, cuts, sweeps};
 use crate::topology::{Curve, near3};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct NodeId(usize);
+pub struct NodeId(pub(crate) usize);
 
 /// A sketch's state at a cursor (V&S: Declared → Solved(dof n) → FullyConstrained → Consumed).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -120,7 +124,7 @@ impl Cursor {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum BoardError {
     UnknownNode(NodeId),
     NoSuchName(String),
@@ -165,6 +169,17 @@ pub enum BoardError {
     UnknownPart(PartId),
     /// A datum already resolved to one place would be put in another.
     DatumMoved(DatumId),
+    NoSuchSheet(SheetId),
+    NoSuchView(ViewId),
+    NoSuchDimension(DimensionId),
+    /// A value was read back for a dimension not Resolved in its view.
+    DimensionNotResolved(DimensionId),
+    /// The kernel shows a dimension other than the board's own number for it.
+    DimensionMismatch {
+        dimension: DimensionId,
+        predicted: f64,
+        measured: f64,
+    },
 }
 
 impl From<Unsupported> for BoardError {
@@ -292,6 +307,9 @@ pub struct Board {
     parts: Vec<String>,
     /// The references each node is drawn on or placed by.
     waits: Vec<(NodeId, RefId)>,
+    /// Layer 9: the sheets, the views that project solids onto them and the
+    /// dimensions that annotate the views.
+    drawing: Drawing,
 }
 
 /// A placeholder part on the board.
@@ -753,6 +771,152 @@ impl Board {
 
     /// Put a placeholder part on the board (`tbd part`): a name and nothing
     /// else, pending everywhere a reference into it would resolve.
+    /// A sheet to draw on (layer 9).
+    pub fn add_sheet(&mut self, name: impl Into<String>, size: SheetSize) -> SheetId {
+        self.drawing.sheets.push(Sheet {
+            name: name.into(),
+            size,
+        });
+        SheetId(self.drawing.sheets.len() - 1)
+    }
+
+    pub fn sheets(&self) -> Vec<SheetId> {
+        (0..self.drawing.sheets.len()).map(SheetId).collect()
+    }
+
+    pub fn sheet(&self, id: SheetId) -> Option<&Sheet> {
+        self.drawing.sheets.get(id.0)
+    }
+
+    /// A view of a solid on a sheet: it `projects` the feature node named,
+    /// which must be a feature of the history, onto a sheet already made.
+    pub fn add_view(&mut self, view: View) -> Result<ViewId, BoardError> {
+        self.feature_kind(view.projects)?;
+        if self.drawing.sheets.get(view.sheet.0).is_none() {
+            return Err(BoardError::NoSuchSheet(view.sheet));
+        }
+        self.drawing.views.push(ViewEntry {
+            view,
+            geometry: None,
+        });
+        Ok(ViewId(self.drawing.views.len() - 1))
+    }
+
+    pub fn views(&self) -> Vec<ViewId> {
+        (0..self.drawing.views.len()).map(ViewId).collect()
+    }
+
+    pub fn view(&self, id: ViewId) -> Option<&View> {
+        self.drawing.views.get(id.0).map(|e| &e.view)
+    }
+
+    /// What the kernel reported of a view once it computed it.
+    pub fn record_view_geometry(
+        &mut self,
+        id: ViewId,
+        geometry: ViewGeometry,
+    ) -> Result<(), BoardError> {
+        let entry = self
+            .drawing
+            .views
+            .get_mut(id.0)
+            .ok_or(BoardError::NoSuchView(id))?;
+        entry.geometry = Some(geometry);
+        Ok(())
+    }
+
+    /// A dimension that `annotates` a view, drawn on what a reference names.
+    pub fn add_dimension(
+        &mut self,
+        name: impl Into<String>,
+        view: ViewId,
+        kind: DimensionKind,
+        reference: RefId,
+    ) -> Result<DimensionId, BoardError> {
+        if self.drawing.views.get(view.0).is_none() {
+            return Err(BoardError::NoSuchView(view));
+        }
+        self.ref_at(reference)
+            .ok_or(BoardError::UnknownReference(reference))?;
+        self.drawing.dimensions.push(DimensionEntry {
+            dimension: Dimension {
+                name: name.into(),
+                view,
+                kind,
+                reference,
+            },
+            in_view: None,
+            measured: None,
+        });
+        Ok(DimensionId(self.drawing.dimensions.len() - 1))
+    }
+
+    pub fn dimensions(&self) -> Vec<DimensionId> {
+        (0..self.drawing.dimensions.len())
+            .map(DimensionId)
+            .collect()
+    }
+
+    pub fn dimension(&self, id: DimensionId) -> Option<&Dimension> {
+        self.drawing.dimensions.get(id.0).map(|e| &e.dimension)
+    }
+
+    /// Record what a dimension's reference resolved to in its view: the second
+    /// resolution step, view-side. Resolving again forgets a value read back.
+    pub fn record_dimension_resolution(
+        &mut self,
+        id: DimensionId,
+        resolution: Resolution<InView>,
+    ) -> Result<(), BoardError> {
+        let entry = self
+            .drawing
+            .dimensions
+            .get_mut(id.0)
+            .ok_or(BoardError::NoSuchDimension(id))?;
+        if entry.in_view.as_ref() != Some(&resolution) {
+            entry.measured = None;
+        }
+        entry.in_view = Some(resolution);
+        Ok(())
+    }
+
+    pub fn dimension_resolution(&self, id: DimensionId) -> Option<&Resolution<InView>> {
+        self.drawing.dimensions.get(id.0)?.in_view.as_ref()
+    }
+
+    /// Record the value the kernel shows for a dimension. The board accepts it
+    /// only if it is the board's own number for the dimension, within OCCT's
+    /// tolerance (Law 6, prediction against fact): a dimension not resolved in
+    /// its view has no number to be read against.
+    pub fn record_dimension_value(
+        &mut self,
+        id: DimensionId,
+        measured: f64,
+    ) -> Result<(), BoardError> {
+        let entry = self
+            .drawing
+            .dimensions
+            .get_mut(id.0)
+            .ok_or(BoardError::NoSuchDimension(id))?;
+        let Some(Resolution::Resolved(in_view)) = &entry.in_view else {
+            return Err(BoardError::DimensionNotResolved(id));
+        };
+        if (in_view.value - measured).abs() > crate::topology::TOL {
+            return Err(BoardError::DimensionMismatch {
+                dimension: id,
+                predicted: in_view.value,
+                measured,
+            });
+        }
+        entry.measured = Some(measured);
+        Ok(())
+    }
+
+    /// The value the kernel showed, once it was read back and agreed.
+    pub fn dimension_value(&self, id: DimensionId) -> Option<f64> {
+        self.drawing.dimensions.get(id.0)?.measured
+    }
+
     pub fn add_part(&mut self, name: impl Into<String>) -> PartId {
         self.parts.push(name.into());
         PartId(self.parts.len() - 1)

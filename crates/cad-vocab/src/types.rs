@@ -69,10 +69,25 @@ pub enum Ty {
     Interface,
     /// A placeholder part, as `tbd` makes it: interfaces and nothing else.
     Part,
+    /// A drawing sheet, as `sheet` makes it.
+    Sheet,
+    /// A view of a solid on a sheet, as `view` makes it.
+    View,
+    /// A drawing scale, written `1:2` (drawn size to true size).
+    Scale,
+    /// A place on a sheet, x then y in mm from its lower left: only as a named value.
+    Position,
+    /// Which way a view looks (`front`, `top`, `right`): only as a named value.
+    Projection,
+    /// A sheet size (`A4`): only as a named value.
+    SheetSize,
+    /// What a dimension measures (`distance`, `distance-x`, `distance-y`,
+    /// `diameter`, `radius`): only as a named value.
+    DimensionKind,
 }
 
 impl Ty {
-    pub(crate) const ALL: [Ty; 18] = [
+    pub(crate) const ALL: [Ty; 25] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -91,6 +106,13 @@ impl Ty {
         Ty::Size,
         Ty::Interface,
         Ty::Part,
+        Ty::Sheet,
+        Ty::View,
+        Ty::Scale,
+        Ty::Position,
+        Ty::Projection,
+        Ty::SheetSize,
+        Ty::DimensionKind,
     ];
 
     pub(crate) fn name(self) -> &'static str {
@@ -113,6 +135,13 @@ impl Ty {
             Ty::Size => "size",
             Ty::Interface => "interface",
             Ty::Part => "part",
+            Ty::Sheet => "sheet",
+            Ty::View => "view",
+            Ty::Scale => "scale",
+            Ty::Position => "position",
+            Ty::Projection => "projection",
+            Ty::SheetSize => "sheet-size",
+            Ty::DimensionKind => "dimension-kind",
         }
     }
 
@@ -141,6 +170,11 @@ impl Ty {
                 "face",
             ]),
             Ty::Fit => Some(&cad_board::api::FIT_CLASSES),
+            Ty::Projection => Some(&["front", "top", "right"]),
+            Ty::SheetSize => Some(&["A4"]),
+            Ty::DimensionKind => {
+                Some(&["distance", "distance-x", "distance-y", "diameter", "radius"])
+            }
             Ty::Length
             | Ty::Angle
             | Ty::Diameter
@@ -154,7 +188,11 @@ impl Ty {
             | Ty::Count
             | Ty::Size
             | Ty::Interface
-            | Ty::Part => None,
+            | Ty::Part
+            | Ty::Sheet
+            | Ty::View
+            | Ty::Scale
+            | Ty::Position => None,
         }
     }
 
@@ -248,6 +286,8 @@ pub(crate) enum Unit {
     Deg,
     /// A count of copies, in the drawing office's "2 off".
     Off,
+    /// A drawing scale, `1:2`: the ratio is its own unit.
+    Ratio,
 }
 
 impl Unit {
@@ -277,6 +317,7 @@ impl Literal {
             (Unit::Mm, true) => Ty::Diameter,
             (Unit::Deg, true | false) => Ty::Angle,
             (Unit::Off, true | false) => Ty::Count,
+            (Unit::Ratio, true | false) => Ty::Scale,
         }
     }
 }

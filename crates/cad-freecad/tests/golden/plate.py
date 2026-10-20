@@ -5,6 +5,9 @@ body = doc.addObject('PartDesign::Body', 'Plate')
 xy = [f for f in body.Origin.OriginFeatures if f.Role == 'XY_Plane'][0]
 sk = []
 dm = []
+pg = []
+vw = []
+dd = []
 s = body.newObject('Sketcher::SketchObject', 'outline')
 s.AttachmentSupport = (xy, [''])
 s.MapMode = 'FlatFace'
@@ -77,6 +80,8 @@ for o in body.Group:
             c = e.Curve
             adj = [j for j, g in enumerate(sh.Faces, 1) if any(g.isSame(a) for a in sh.ancestorsOfType(e, Part.Face))]
             R(f"topo.{o.Name}.Edge{i}", "|".join([type(c).__name__, V(e.Vertexes[0].Point), V(e.Vertexes[-1].Point), V(getattr(c, 'Center', App.Vector())), V(getattr(c, 'Axis', App.Vector())), repr(getattr(c, 'Radius', 0.0)), " ".join(f"Face{j}" for j in adj), " ".join(inv.get(f"Edge{i}", []))]))
+        for i, x in enumerate(sh.Vertexes, 1):
+            R(f"topo.{o.Name}.Vertex{i}", V(x.Point))
 v = App.Version()
 R("kernel.version", f"{v[0]}.{v[1]}.{v[2]}")
 shp = body.Shape
@@ -85,6 +90,27 @@ R("body.solids", len(shp.Solids))
 R("body.volume", round(shp.Volume, 4))
 bb = shp.BoundBox
 R("body.bbox", f"{bb.XLength:.4f},{bb.YLength:.4f},{bb.ZLength:.4f}")
+for x in pg + vw + dd:
+    bad = [s for s in x.State if s in ("Invalid", "Error", "Touched")]
+    R(f"drawing.{x.Name}.state", "|".join(bad) or "ok")
+for v in vw:
+    R(f"view.{v.Name}.centre", V(v.getGeometricCenter()))
+    i = 0
+    while True:
+        try: e = v.getEdgeByIndex(i)
+        except Exception: break
+        c = e.Curve
+        R(f"view.{v.Name}.Edge{i}", "|".join([type(c).__name__, V(e.Vertexes[0].Point), V(e.Vertexes[-1].Point), V(getattr(c, 'Center', App.Vector())), repr(getattr(c, 'Radius', 0.0))]))
+        i += 1
+    i = 0
+    while True:
+        try: x = v.getVertexByIndex(i)
+        except Exception: break
+        R(f"view.{v.Name}.Vertex{i}", V(x.Point))
+        i += 1
+for m in dd:
+    R(f"dim.{m.Name}.value", repr(m.getRawValue()))
+    R(f"dim.{m.Name}.text", m.getText())
 doc.saveAs("out/Plate.FCStd")
 Import.export([body], "out/Plate.step")
 R('done', True)

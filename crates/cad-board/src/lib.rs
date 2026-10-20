@@ -12,6 +12,7 @@ mod board;
 mod datum;
 mod delta;
 mod dof;
+mod drawing;
 mod footprint;
 mod frame;
 mod interface;
@@ -33,20 +34,24 @@ pub mod api {
     pub use crate::dof::{
         GeometryDof, MateKind, RIGID_PART_DOF, constraint_table, mate_table, sketch_geometry_table,
     };
+    pub use crate::drawing::{
+        Curve2, Dimension, DimensionId, DimensionKind, InView, Projection, Sheet, SheetId,
+        SheetSize, Unmeasurable, View, ViewEdge, ViewGeometry, ViewId, ViewVertex, resolve_in_view,
+    };
     pub use crate::footprint::{Footprint, Outline};
     pub use crate::frame::{Frame, FrameOrigin, NoFrame, face_frame};
     pub use crate::interface::{
         FIT_CLASSES, Fit, Interface, InterfaceId, InterfaceKind, Layout, Mismatch,
     };
     pub use crate::kinds::{
-        BodyKind, ConstraintKind, CurveKind, DatumKind, EdgeKind, FeatureKind, Layer,
+        BodyKind, ConstraintKind, CurveKind, DatumKind, DrawingKind, EdgeKind, FeatureKind, Layer,
         PlacementKind, QuantityKind, Reaction, SketchGeometryKind, SurfaceKind, Tier, TopologyKind,
     };
     pub use crate::ledger::{AssemblyDof, Euler, Ledger, SketchDof, Unsupported};
     pub use crate::reference::{Binding, Candidates, LostReason, Query, Rebind, Resolution};
     pub use crate::select::{ElementSet, Orientation, RefExpr, RefId, Side, resolve, resolve_at};
     pub use crate::topology::{
-        Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology, Vec3,
+        Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology, Vec3, VertexInfo,
     };
 
     /// The plate T1.1 built by hand, for the tests of the crates above

@@ -278,6 +278,7 @@ mod tests {
         Shape {
             faces: vec![face],
             edges,
+            vertices: Vec::new(),
         }
     }
 

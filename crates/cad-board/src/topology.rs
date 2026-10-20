@@ -180,11 +180,19 @@ pub struct EdgeInfo {
     pub origin: Origin,
 }
 
-/// One feature's shape: its faces and edges.
+/// A vertex of a shape: the kernel's name for it and where it is.
+#[derive(Clone, Debug, PartialEq)]
+pub struct VertexInfo {
+    pub name: ElementName,
+    pub point: Vec3,
+}
+
+/// One feature's shape: its faces, edges and vertices.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Shape {
     pub faces: Vec<FaceInfo>,
     pub edges: Vec<EdgeInfo>,
+    pub vertices: Vec<VertexInfo>,
 }
 
 impl Shape {
