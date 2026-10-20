@@ -5,6 +5,7 @@
 
 use crate::board::{Board, BoardError, Facts, FeatureState};
 use crate::delta::ProfileShape;
+use crate::footprint::{Footprint, Outline};
 use crate::frame::Frame;
 use crate::kinds::{ConstraintKind::*, EdgeKind, FeatureKind, SketchGeometryKind};
 use crate::ledger::{Euler, SketchDof};
@@ -28,6 +29,18 @@ pub const HOLE_EULER: Euler = Euler {
     shells: 1,
     genus: 1,
 };
+
+/// Where the plate's hole takes material away: Ø10 at (12, 10), through.
+pub fn hole_footprint() -> Footprint {
+    Footprint {
+        axis: 2,
+        span: (f64::NEG_INFINITY, f64::INFINITY),
+        outlines: vec![Outline::Circle {
+            centre: (12.0, 10.0),
+            d: 10.0,
+        }],
+    }
+}
 
 /// The plate as declared, before anything is solved or built.
 pub fn plate_declared() -> Result<Board, BoardError> {
@@ -57,6 +70,7 @@ pub fn plate_declared() -> Result<Board, BoardError> {
     // the outline on the XY plane, the bore on the top of the pad
     b.set_frame(outline, Frame::xy(0.0))?;
     b.set_frame(bore, Frame::xy(10.0))?;
+    b.set_footprint(hole, hole_footprint())?;
     Ok(b)
 }
 

@@ -3,7 +3,7 @@
 
 use cad_board::api::{
     Board, ConstraintKind::*, EdgeKind, Facts, FeatureKind, FeatureState, Frame, HOLE_EULER,
-    PAD_EULER, ProfileShape, SketchDof, SketchGeometryKind, plate, plate_declared,
+    PAD_EULER, ProfileShape, SketchDof, SketchGeometryKind, hole_footprint, plate, plate_declared,
 };
 use cad_vocab::api::{Lexicon, StackComment, TokenKind, Ty, check, read};
 
@@ -129,6 +129,7 @@ fn by_hand() -> Result<Board, cad_board::api::BoardError> {
     let hole = b.add_feature("hole", FeatureKind::Pocket);
     b.link(EdgeKind::BaseOf, pad, hole)?;
     b.link(EdgeKind::ProfileOf, bore, hole)?;
+    b.set_footprint(hole, hole_footprint())?;
     b.record_build(
         hole,
         FeatureState::Built(Facts {

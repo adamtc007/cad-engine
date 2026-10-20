@@ -9,6 +9,7 @@
 
 use crate::datum::{DatumEntry, DatumId};
 use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
+use crate::footprint::Footprint;
 use crate::frame::Frame;
 use crate::kinds::{DatumKind, EdgeKind, FeatureKind, Reaction, SketchGeometryKind, TopologyKind};
 use crate::ledger::{Euler, Ledger, SketchDof, Unsupported};
@@ -263,6 +264,8 @@ pub struct Board {
     frames: Vec<(NodeId, Frame)>,
     /// The datums (layer 3), in the order made.
     datums: Vec<DatumEntry>,
+    /// Where each cut whose numbers are known takes material away.
+    footprints: Vec<(NodeId, Footprint)>,
 }
 
 /// What a pattern feature repeats: a feature, a number of times in all.
@@ -471,6 +474,50 @@ impl Board {
             .iter()
             .find(|(s, _)| *s == sketch)
             .map(|(_, f)| *f)
+    }
+
+    /// Record where a cut (a pocket, or a pattern of one) takes material away.
+    pub fn set_footprint(&mut self, cut: NodeId, footprint: Footprint) -> Result<(), BoardError> {
+        self.feature_kind(cut)?;
+        self.footprints.retain(|(f, _)| *f != cut);
+        self.footprints.push((cut, footprint));
+        Ok(())
+    }
+
+    pub fn footprint(&self, cut: NodeId) -> Option<&Footprint> {
+        self.footprints
+            .iter()
+            .find(|(f, _)| *f == cut)
+            .map(|(_, p)| p)
+    }
+
+    /// The earlier cut a cut crosses, or may: one whose footprint touches or
+    /// overlaps its own, or one of them without a footprint, so that it cannot
+    /// be ruled out. A pattern is not judged against what it repeats.
+    pub fn crossing(&self, id: NodeId) -> Option<NodeId> {
+        let mut repeated = Vec::new();
+        let mut root = id;
+        while let Some(p) = self.pattern(root) {
+            repeated.push(p.source);
+            root = p.source;
+        }
+        let own = self.footprint(id);
+        (0..id.0)
+            .map(NodeId)
+            .filter(|f| {
+                matches!(
+                    self.feature_kind(*f),
+                    Ok(FeatureKind::Pocket | FeatureKind::Hole | FeatureKind::Pattern)
+                ) && !repeated.contains(f)
+                    && !matches!(
+                        self.feature_state(*f, Cursor(id.0)),
+                        Some(FeatureState::Suppressed)
+                    )
+            })
+            .find(|f| match (own, self.footprint(*f)) {
+                (Some(a), Some(b)) => a.crosses(b),
+                (None, _) | (_, None) => true,
+            })
     }
 
     /// Declare a datum at `at`, made from the face `from` if it was made from one.
@@ -814,8 +861,13 @@ impl Board {
                 Operation::Additive => {
                     steps.extend(holes.map(|(h, _)| Step::InteriorThrough { shape: *h }));
                 }
-                // a cut with an island left standing is not a count the board derives
-                Operation::SubtractiveThrough | Operation::SubtractiveBlind => {
+                // a blind cut round a hole leaves an island standing: its walls,
+                // its top, and a loop on the floor (a groove, one solid)
+                Operation::SubtractiveBlind => {
+                    steps.extend(holes.map(|(h, _)| Step::Island { shape: *h }));
+                }
+                // through, the island would fall out: a second solid, refused at check
+                Operation::SubtractiveThrough => {
                     if holes.count() > 0 {
                         return Err(Gap::ManyProfiles);
                     }
@@ -826,7 +878,12 @@ impl Board {
         if op == Operation::Additive && outlines > 1 {
             return Err(Gap::ManyProfiles);
         }
-        postcondition(self.facts_before(id)?, &steps)
+        let before = self.facts_before(id)?;
+        // a cut that meets an earlier one is not the sum of the two
+        if op != Operation::Additive && self.crossing(id).is_some() {
+            return Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase));
+        }
+        postcondition(before, &steps)
     }
 
     /// A pattern: `instances − 1` more copies of what its source added, each
@@ -840,8 +897,12 @@ impl Board {
             return Err(Gap::NeedsRehearsal(Reaction::Transform));
         }
         let source = self.added_by(p.source, Cursor(id.0))?;
+        let before = self.facts_before(id)?;
+        if self.crossing(id).is_some() {
+            return Err(Gap::NeedsRehearsal(Reaction::Transform));
+        }
         postcondition(
-            self.facts_before(id)?,
+            before,
             &[Step::Transform {
                 source,
                 instances: p.instances,

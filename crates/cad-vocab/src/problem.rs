@@ -164,6 +164,13 @@ pub enum ProblemKind {
     Unpredicted {
         word: String,
         gap: Gap,
+        /// The earlier cut it crosses, or may cross, where that is why.
+        crossing: Option<String>,
+    },
+    /// A pocket through the solid by a ring would cut the core free: two solids.
+    WouldSplitSolid {
+        word: String,
+        sketch: String,
     },
     /// The board refused something the checker thought legal.
     Board(String),
@@ -204,6 +211,7 @@ impl ProblemKind {
             ProblemKind::ProfilesOverlap => "C0038",
             ProblemKind::EmptySketch(_) => "C0029",
             ProblemKind::NotACount { .. } => "C0044",
+            ProblemKind::WouldSplitSolid { .. } => "C0045",
             ProblemKind::NonPositive { .. } => "C0030",
             ProblemKind::SketchStillOpen => "C0031",
             ProblemKind::SketchNotFree { .. } => "C0032",
@@ -257,6 +265,7 @@ impl ProblemKind {
             | ProblemKind::ProfilesOverlap
             | ProblemKind::EmptySketch(_)
             | ProblemKind::NotACount { .. }
+            | ProblemKind::WouldSplitSolid { .. }
             | ProblemKind::NonPositive { .. }
             | ProblemKind::SketchStillOpen
             | ProblemKind::SketchNotFree { .. }
@@ -395,8 +404,20 @@ impl ProblemKind {
                 None => "the sketch is not on the board".to_owned(),
             },
             ProblemKind::Unsupported(k) => format!("{k:?} has no DoF count yet (explicit gap)"),
-            ProblemKind::Unpredicted { word, gap } => format!(
-                "the result of `{word}` cannot be predicted ({gap:?}); the kernel will be needed"
+            ProblemKind::Unpredicted {
+                word,
+                gap,
+                crossing,
+            } => match crossing {
+                Some(other) => format!(
+                    "the result of `{word}` cannot be predicted ({gap:?}): it crosses `{other}`, or may; the kernel will be needed"
+                ),
+                None => format!(
+                    "the result of `{word}` cannot be predicted ({gap:?}); the kernel will be needed"
+                ),
+            },
+            ProblemKind::WouldSplitSolid { word, sketch } => format!(
+                "`{word}` through the solid by `{sketch}` would cut the core of the ring free, leaving two solids; cut it to a depth (a groove) or draw the ring as two pockets"
             ),
             ProblemKind::Board(e) => format!("the board refused: {e}"),
         }

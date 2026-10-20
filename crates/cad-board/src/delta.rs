@@ -165,6 +165,10 @@ pub enum Step {
     /// A profile inside the swept outline: it sweeps to a through hole in the
     /// solid the outline makes. Needs no base; the outline's solid is its base.
     InteriorThrough { shape: ProfileShape },
+    /// An island a blind cut leaves standing inside its outline: a profile
+    /// strictly inside the cut's outline, swept from the floor up to the face
+    /// the cut entered. Needs the cut's own steps beside it.
+    Island { shape: ProfileShape },
     /// Transform: `instances` copies in total of a feature whose delta was
     /// `source`, copies disjoint from each other.
     ///
@@ -247,6 +251,19 @@ fn blind_cut(shape: ProfileShape) -> Result<Delta, Gap> {
     })
 }
 
+/// An island a blind cut leaves standing, of an m-gon: its m walls and its
+/// top are new faces (m + 1); 2m vertices and 3m edges (m round its top, m
+/// round its foot on the floor, m up its corners); m + 2 loops (one per wall,
+/// one on its top, and the inner loop it makes in the floor). For a circle the
+/// rims are one edge each and the seam the third: (2,3,2,3,0,0). The same
+/// numbers as a blind cut of that profile: the island is the cut turned inside
+/// out. So a blind ring of a circle in a circle is (4,6,4,6,0,0) on the box:
+/// floor, two walls, their rims and seams, the island's top; Euler–Poincaré
+/// holds, 12 − 18 + 10 − (12 − 10) = 2.
+fn island(shape: ProfileShape) -> Result<Delta, Gap> {
+    blind_cut(shape)
+}
+
 /// One filleted convex edge: its end vertices each split in two, the edge is
 /// replaced by two tangent lines and two end arcs, and one face is added.
 /// Confirmed by the kernel: (10,15,7,9) becomes (12,18,8,10) on the plate.
@@ -266,7 +283,7 @@ impl Step {
             Step::Sweep { .. } => Reaction::SweepProfile,
             Step::Boolean { .. } => Reaction::BooleanWithBase,
             Step::LocalOp { .. } => Reaction::LocalOperation,
-            Step::InteriorThrough { .. } => Reaction::BooleanWithBase,
+            Step::InteriorThrough { .. } | Step::Island { .. } => Reaction::BooleanWithBase,
             Step::Transform { .. } => Reaction::Transform,
         }
     }
@@ -300,6 +317,7 @@ impl Step {
                 Ok(ISOLATED_EDGE_LOCAL_OP.times(k))
             }
             Step::InteriorThrough { shape } => through_cut(shape),
+            Step::Island { shape } => island(shape),
             Step::Transform { source, instances } => {
                 let k = i32::try_from(instances).map_err(|_| Gap::Underflow)?;
                 match k {
@@ -730,5 +748,35 @@ mod tests {
             let Ok(m) = made else { return };
             assert_eq!(m.euler.check(), Ledger::Balanced, "{n} sides");
         }
+    }
+
+    /// A blind ring on the box: the outline's blind cut and the island its hole
+    /// leaves. Circle in circle: floor, two walls, their rims and seams, the
+    /// island's top, (4,6,4,6,0,0); a circle in a rectangle (10,15,7,9,0,0).
+    #[test]
+    fn a_blind_ring_is_the_cut_and_its_island() {
+        let block = facts(8, 12, 6, 6, 1, 0);
+        let ring = |outer: ProfileShape, inner: ProfileShape| {
+            postcondition(
+                block,
+                &[
+                    Step::Sweep {
+                        shape: outer,
+                        op: SubtractiveBlind,
+                    },
+                    Step::Boolean {
+                        shape: outer,
+                        op: SubtractiveBlind,
+                    },
+                    Step::Island { shape: inner },
+                ],
+            )
+        };
+        let groove = ring(Circle, Circle).unwrap();
+        assert_eq!(groove, facts(12, 18, 10, 12, 1, 0));
+        assert_eq!(groove.euler.check(), Ledger::Balanced);
+        let frame = ring(Polygon { sides: 4 }, Circle).unwrap();
+        assert_eq!(frame, facts(18, 27, 13, 15, 1, 0));
+        assert_eq!(frame.euler.check(), Ledger::Balanced);
     }
 }

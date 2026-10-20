@@ -19,9 +19,9 @@ use std::rc::Rc;
 
 use cad_board::api::{
     Board, BoardError, ConstraintKind, Cursor, Cut, DatumId, DatumKind, EdgeKind, Facts,
-    FeatureKind, FeatureState, Frame, FrameOrigin, LostReason, NoFrame, NodeId, Pattern,
-    ProfileShape, RefExpr, RefId, Resolution, SketchDof, SketchGeometryKind, SketchState, Surface,
-    Topology, TopologyKind, Unsupported, Vec3, Verdict, face_frame, resolve,
+    FeatureKind, FeatureState, Footprint, Frame, FrameOrigin, Gap, LostReason, NoFrame, NodeId,
+    Outline, Pattern, ProfileShape, RefExpr, RefId, Resolution, SketchDof, SketchGeometryKind,
+    SketchState, Surface, Topology, TopologyKind, Unsupported, Vec3, Verdict, face_frame, resolve,
 };
 use dsl_diagnostics::{DiagnosticBag, DiagnosticSeverity};
 
@@ -200,6 +200,43 @@ fn in_world(p: Profile, frame: Frame, a: usize, b: usize) -> Option<Profile> {
             ))
         }
     }
+}
+
+/// What a cut drawn in `frame` takes away: its outlines in the world axes square
+/// to its normal, from the sketch plane into the material by `depth`, or all
+/// the way through. `None` for a frame not square to a world axis, or a
+/// rectangle not along its axes.
+fn footprint(frame: Frame, outlines: &[Profile], depth: Option<f64>) -> Option<Footprint> {
+    let (k, sign) = world_axis(frame.n)?;
+    let (a, b) = match k {
+        0 => (1, 2),
+        1 => (0, 2),
+        _ => (0, 1),
+    };
+    let outlines = outlines
+        .iter()
+        .map(|p| {
+            in_world(*p, frame, a, b).map(|w| match w.kind {
+                ProfileKind::Rect { w: width, h } => Outline::Rect {
+                    corner: w.at,
+                    w: width,
+                    h,
+                },
+                ProfileKind::Circle { d } => Outline::Circle { centre: w.at, d },
+            })
+        })
+        .collect::<Option<Vec<Outline>>>()?;
+    let c = frame.origin[k];
+    let span = match depth {
+        None => (f64::NEG_INFINITY, f64::INFINITY),
+        Some(d) if sign > 0.0 => (c - d, c),
+        Some(d) => (c, c + d),
+    };
+    Some(Footprint {
+        axis: k,
+        span,
+        outlines,
+    })
 }
 
 impl BasePad {
@@ -1599,10 +1636,19 @@ impl<'a> Machine<'a> {
                     self.board_problem(err, loc);
                     return None;
                 }
+                let crossing = if matches!(gap, Gap::NeedsRehearsal(_)) {
+                    self.board
+                        .crossing(id)
+                        .and_then(|c| self.board.label(c))
+                        .map(str::to_owned)
+                } else {
+                    None
+                };
                 self.problem(
                     ProblemKind::Unpredicted {
                         word: e.name.clone(),
                         gap,
+                        crossing,
                     },
                     loc,
                 );
@@ -1914,6 +1960,86 @@ impl<'a> Machine<'a> {
             Item::Sketch(s) if s.label == label => Some(s),
             Item::Sketch(_) | Item::Feature(_) => None,
         })
+    }
+
+    /// A sketch's profiles where they lie in its frame: a profile placed by the
+    /// centre of a face is placed there once the kernel has shaped the face.
+    fn profiles_in_frame(&self, sketch: &SketchItem, frame: Frame) -> Option<Vec<Profile>> {
+        sketch
+            .profiles
+            .iter()
+            .map(|p| match p.centre_of {
+                None => Some(*p),
+                Some(r) => match self.board.ref_resolution(r)? {
+                    Resolution::Resolved(set) => match set.faces.as_slice() {
+                        [face] => Some(Profile {
+                            at: frame.local(face.centre),
+                            centre_of: None,
+                            ..*p
+                        }),
+                        _ => None,
+                    },
+                    Resolution::Ambiguous(_) | Resolution::Lost(_) => None,
+                },
+            })
+            .collect()
+    }
+
+    /// A sketch's outlines (not its holes) where they lie, with its frame.
+    fn outlines_of(&self, label: &str) -> Option<(Frame, Vec<Profile>)> {
+        let sketch = self.sketch_item(label)?;
+        let frame = self.board.find(label).and_then(|id| self.board.frame(id))?;
+        let profiles = self.profiles_in_frame(sketch, frame)?;
+        Some((
+            frame,
+            profiles
+                .into_iter()
+                .zip(&sketch.parents)
+                .filter(|(_, parent)| parent.is_none())
+                .map(|(p, _)| p)
+                .collect(),
+        ))
+    }
+
+    /// The footprint of a pocket by `sketch`, as far as the numbers say.
+    fn pocket_footprint(
+        &self,
+        sketch: NodeId,
+        terminator: Option<Terminator>,
+    ) -> Option<Footprint> {
+        let depth = match terminator? {
+            Terminator::Through => None,
+            Terminator::Depth(d) => Some(d),
+            Terminator::UpTo(_) => return None,
+        };
+        let (frame, outlines) = self.outlines_of(self.sketch_labels.get(&sketch)?)?;
+        footprint(frame, &outlines, depth)
+    }
+
+    /// The footprint of a pattern: every copy, to the depth of the pocket it repeats.
+    fn pattern_footprint(&self, source: &str, count: u32, kind: &PatternKind) -> Option<Footprint> {
+        let (frame, set) = self.placed(source)?;
+        let centre = self.turn_centre(kind, frame)?;
+        let all: Vec<Profile> = copies(&set, count, kind, centre)?
+            .into_iter()
+            .flatten()
+            .collect();
+        // the pocket at the root of the patterns: its depth, or through
+        let mut root = source.to_owned();
+        let pocket = loop {
+            let item = self.program.items.iter().find_map(|i| match i {
+                Item::Feature(f) if f.label == root => Some(f),
+                Item::Feature(_) | Item::Sketch(_) => None,
+            })?;
+            match &item.pattern {
+                Some(p) => root = p.source.clone(),
+                None => break item,
+            }
+        };
+        if pocket.up_to.is_some() {
+            return None;
+        }
+        footprint(frame, &all, pocket.length)
     }
 
     /// Where the profiles of a pocket, or of the copies a pattern makes of it, lie
@@ -2252,6 +2378,7 @@ impl<'a> Machine<'a> {
         let count = count as u32;
         let source_label = self.board.label(source)?.to_owned();
         let disjoint = self.copies_are_disjoint(&source_label, count, &kind);
+        let print = self.pattern_footprint(&source_label, count, &kind);
         let tip = self.board.tip(end(&self.board));
         let id = self.board.add_feature(name.clone(), FeatureKind::Pattern);
         let done = tip
@@ -2265,7 +2392,8 @@ impl<'a> Machine<'a> {
                         disjoint,
                     },
                 )
-            });
+            })
+            .and_then(|()| print.map_or(Ok(()), |fp| self.board.set_footprint(id, fp)));
         if let Err(err) = done {
             self.board_problem(err, loc);
             return None;
@@ -2311,25 +2439,14 @@ impl<'a> Machine<'a> {
             Some(Terminator::UpTo(_)) => return Cut::Unknown,
             Some(Terminator::Depth(d)) => d,
         };
-        let (Some(pad), Some(cut), Some(frame)) = (
+        let (Some(pad), Some((frame, outlines))) = (
             self.base_pad(),
             self.sketch_labels
                 .get(&sketch)
-                .and_then(|l| self.sketch_item(l)),
-            self.board.frame(sketch),
+                .and_then(|l| self.outlines_of(l)),
         ) else {
             return Cut::Unknown;
         };
-        if cut.profiles.iter().any(|p| p.centre_of.is_some()) {
-            return Cut::Unknown;
-        }
-        let outlines: Vec<Profile> = cut
-            .profiles
-            .iter()
-            .zip(&cut.parents)
-            .filter(|(_, parent)| parent.is_none())
-            .map(|(p, _)| *p)
-            .collect();
         let Some(face) = pad.inside(frame, &outlines) else {
             return Cut::Unknown;
         };
@@ -2391,6 +2508,23 @@ impl<'a> Machine<'a> {
             self.problem(kind, loc);
             return None;
         }
+        // through, a ring would cut its core free: two solids, never left to the kernel
+        if kind == FeatureKind::Pocket
+            && terminator == Some(Terminator::Through)
+            && let Some(label) = self.sketch_labels.get(&sketch)
+            && self
+                .sketch_item(label)
+                .is_some_and(|s| s.parents.iter().any(Option::is_some))
+        {
+            self.problem(
+                ProblemKind::WouldSplitSolid {
+                    word: e.name.clone(),
+                    sketch: label.clone(),
+                },
+                loc,
+            );
+            return None;
+        }
         let tip = self.board.tip(end(&self.board));
         let id = self.board.add_feature(name.clone(), kind);
         let linked = tip
@@ -2401,6 +2535,12 @@ impl<'a> Machine<'a> {
             return None;
         }
         if kind == FeatureKind::Pocket {
+            if let Some(fp) = self.pocket_footprint(sketch, terminator)
+                && let Err(err) = self.board.set_footprint(id, fp)
+            {
+                self.board_problem(err, loc);
+                return None;
+            }
             let cut = self.pocket_cut(sketch, terminator);
             if cut != Cut::Through
                 && let Err(err) = self.board.set_cut(id, cut)
@@ -3388,7 +3528,7 @@ mod tests {
         );
         assert!(matches!(
             kinds(&r).as_slice(),
-            [ProblemKind::Unpredicted { word, gap: Gap::ManyProfiles }] if word == "pad"
+            [ProblemKind::Unpredicted { word, gap: Gap::ManyProfiles, .. }] if word == "pad"
         ));
     }
 
@@ -3403,33 +3543,69 @@ mod tests {
         assert_eq!(facts_of(&r, "cut"), counts(14, 21, 9, 15, 1, 3));
     }
 
-    /// A pocket by a sketch with holes may leave an island standing: not a
-    /// count the board derives, so the pocket is reported unpredicted.
+    /// A pocket through the solid by a ring would cut its core free: refused at
+    /// check (ruled 2026-10-20 on cad-ref-002), never left to the kernel.
     #[test]
-    fn a_pocket_by_a_multi_profile_sketch_is_unpredicted() {
+    fn a_through_pocket_by_a_ring_would_split_the_solid() {
         let r = run(&format!(
             "{OUTLINE}outline 10 mm pad\nxy sketch ring :at 10 mm\n  5 mm 5 mm at 30 mm 10 mm rect\n  15 mm 10 mm at Ø4 mm circle\nend-sketch\nring through pocket\n"
         ));
-        assert_eq!(r.unpredicted, 1);
-        assert!(matches!(
-            kinds(&r).as_slice(),
-            [ProblemKind::Unpredicted { word, gap: Gap::ManyProfiles }] if word == "pocket"
-        ));
+        assert_eq!(
+            kinds(&r),
+            [ProblemKind::WouldSplitSolid {
+                word: "pocket".into(),
+                sketch: "ring".into()
+            }]
+        );
+        assert_eq!(r.problems[0].kind.code(), "C0045");
     }
 
-    /// Mixed: an outline with a hole beside a separate profile. The delta is composed
-    /// group by group; the outline-with-hole leaves a core standing (a second solid),
-    /// which is not a count the board derives, so the whole pocket is the kernel's to say.
+    /// A blind ring is a groove: the outline's blind cut, and the island its
+    /// hole leaves standing; a separate profile beside it composes as before.
     #[test]
-    fn a_mixed_sketch_is_composed_group_by_group_and_a_ring_group_is_a_gap() {
+    fn a_blind_ring_is_predicted_and_composes_group_by_group() {
         let ring = "  5 mm 5 mm at 30 mm 10 mm rect\n  15 mm 10 mm at Ø4 mm circle\n";
         let r = run(&format!(
-            "{OUTLINE}outline 10 mm pad\nxy sketch mixed :at 10 mm\n{ring}  38 mm 10 mm at Ø2 mm circle\nend-sketch\nmixed through pocket\n"
+            "{OUTLINE}outline 10 mm pad\nxy sketch ring :at 10 mm\n{ring}end-sketch\nring 5 mm to-depth pocket :as groove\n"
         ));
-        assert!(matches!(
-            kinds(&r).as_slice(),
-            [ProblemKind::Unpredicted { word, gap: Gap::ManyProfiles }] if word == "pocket"
+        assert!(r.is_clean(), "{:?}", r.problems);
+        // the box, a blind rectangle (8,12,5,6,0,0), an island of a circle (2,3,2,3,0,0)
+        assert_eq!(facts_of(&r, "groove"), counts(18, 27, 13, 15, 1, 0));
+        let r = run(&format!(
+            "{OUTLINE}outline 10 mm pad\nxy sketch mixed :at 10 mm\n{ring}  38 mm 10 mm at Ø2 mm circle\nend-sketch\nmixed 5 mm to-depth pocket :as groove\n"
         ));
+        assert!(r.is_clean(), "{:?}", r.problems);
+        assert_eq!(facts_of(&r, "groove"), counts(20, 30, 15, 18, 1, 0));
+    }
+
+    /// A cut that meets an earlier one is the kernel's to say, and the problem
+    /// names the cut it crosses: never a prediction the kernel then contradicts.
+    #[test]
+    fn a_cut_across_an_earlier_one_is_a_gap_naming_it() {
+        let r = run(&format!(
+            "{OUTLINE}outline 10 mm pad\nxy sketch a :at 10 mm\n  12 mm 10 mm at Ø10 mm circle\nend-sketch\na through pocket :as first\nxy sketch b :at 10 mm\n  20 mm 10 mm at Ø10 mm circle\nend-sketch\nb through pocket :as second\n"
+        ));
+        assert_eq!(
+            kinds(&r),
+            [ProblemKind::Unpredicted {
+                word: "pocket".into(),
+                gap: Gap::NeedsRehearsal(Reaction::BooleanWithBase),
+                crossing: Some("first".into()),
+            }]
+        );
+        // apart, both are predicted
+        let r = run(&format!(
+            "{OUTLINE}outline 10 mm pad\nxy sketch a :at 10 mm\n  8 mm 10 mm at Ø10 mm circle\nend-sketch\na through pocket :as first\nxy sketch b :at 10 mm\n  30 mm 10 mm at Ø10 mm circle\nend-sketch\nb through pocket :as second\n"
+        ));
+        assert!(r.is_clean(), "{:?}", r.problems);
+        let pattern = run(&format!(
+            "{OUTLINE}outline 10 mm pad\nxy sketch a :at 10 mm\n  20 mm 10 mm at Ø10 mm circle\nend-sketch\na through pocket :as bore\nxy sketch b :at 10 mm\n  6 mm 10 mm at Ø4 mm circle\nend-sketch\nb through pocket :as hole\nhole linear :count 2 off :spacing 8 mm :along x :as row\n"
+        ));
+        assert!(
+            matches!(pattern.problems.last().map(|p| &p.kind), Some(ProblemKind::Unpredicted { word, crossing: Some(c), .. }) if word == "linear" && c == "bore"),
+            "{:?}",
+            pattern.problems
+        );
     }
 
     /// A depth short of the pad's thickness, on a profile inside its outline, is a blind
@@ -3681,7 +3857,8 @@ mod tests {
             vec![
                 ProblemKind::Unpredicted {
                     word: "pad".into(),
-                    gap
+                    gap,
+                    crossing: None,
                 },
                 ProblemKind::Illegal {
                     word: "pocket".into(),

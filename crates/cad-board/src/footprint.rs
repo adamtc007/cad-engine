@@ -1,0 +1,207 @@
+//! The footprint of a cut (V&S: The board, layer 5): where it takes material
+//! away, as the numbers written say. Two cuts whose footprints touch or
+//! overlap interact, and the counts of the second are then not the sum of the
+//! two deltas: that is the kernel's to say, a gap and never a mismatch.
+//!
+//! A footprint is a prism: outlines in the plane square to one world axis,
+//! swept over a span along it. The test is conservative: cuts along one axis
+//! cross where an outline of one is not strictly apart from an outline of the
+//! other and their spans meet; cuts along different axes cross where their
+//! bounding boxes meet.
+
+use crate::topology::TOL;
+
+/// A profile's outline in the two world axes square to a footprint's axis.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Outline {
+    Rect { corner: (f64, f64), w: f64, h: f64 },
+    Circle { centre: (f64, f64), d: f64 },
+}
+
+/// The material a cut takes away.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Footprint {
+    /// The world axis the cut runs along: 0, 1 or 2 for x, y, z.
+    pub axis: usize,
+    /// From and to along the axis; a cut through all is unbounded.
+    pub span: (f64, f64),
+    pub outlines: Vec<Outline>,
+}
+
+fn dist(a: (f64, f64), b: (f64, f64)) -> f64 {
+    (a.0 - b.0).hypot(a.1 - b.1)
+}
+
+impl Outline {
+    /// The bounding box: lowest corner and highest.
+    fn bounds(self) -> ((f64, f64), (f64, f64)) {
+        match self {
+            Outline::Rect { corner, w, h } => (corner, (corner.0 + w, corner.1 + h)),
+            Outline::Circle { centre, d } => {
+                let r = d / 2.0;
+                ((centre.0 - r, centre.1 - r), (centre.0 + r, centre.1 + r))
+            }
+        }
+    }
+
+    /// Whether the two lie strictly apart: touching is not apart.
+    pub fn apart(self, other: Outline) -> bool {
+        match (self, other) {
+            (Outline::Circle { centre: a, d: da }, Outline::Circle { centre: b, d: db }) => {
+                dist(a, b) > da / 2.0 + db / 2.0 + TOL
+            }
+            (Outline::Circle { centre, d }, Outline::Rect { corner, w, h })
+            | (Outline::Rect { corner, w, h }, Outline::Circle { centre, d }) => {
+                let nearest = (
+                    centre.0.clamp(corner.0, corner.0 + w),
+                    centre.1.clamp(corner.1, corner.1 + h),
+                );
+                dist(centre, nearest) > d / 2.0 + TOL
+            }
+            (Outline::Rect { .. }, Outline::Rect { .. }) => {
+                let ((a0, a1), (a2, a3)) = self.bounds();
+                let ((b0, b1), (b2, b3)) = other.bounds();
+                a2 < b0 - TOL || b2 < a0 - TOL || a3 < b1 - TOL || b3 < a1 - TOL
+            }
+        }
+    }
+}
+
+impl Footprint {
+    /// The other two world axes, in order.
+    fn plane(axis: usize) -> (usize, usize) {
+        match axis {
+            0 => (1, 2),
+            1 => (0, 2),
+            _ => (0, 1),
+        }
+    }
+
+    /// The bounding box in the world: lowest corner and highest.
+    fn bounds(&self) -> ([f64; 3], [f64; 3]) {
+        let (a, b) = Footprint::plane(self.axis);
+        let mut lo = [f64::INFINITY; 3];
+        let mut hi = [f64::NEG_INFINITY; 3];
+        for o in &self.outlines {
+            let ((l0, l1), (h0, h1)) = o.bounds();
+            lo[a] = lo[a].min(l0);
+            lo[b] = lo[b].min(l1);
+            hi[a] = hi[a].max(h0);
+            hi[b] = hi[b].max(h1);
+        }
+        lo[self.axis] = self.span.0.min(self.span.1);
+        hi[self.axis] = self.span.0.max(self.span.1);
+        (lo, hi)
+    }
+
+    /// Whether the two cuts touch or overlap, or may: conservative.
+    pub fn crosses(&self, other: &Footprint) -> bool {
+        if self.axis == other.axis {
+            let (s0, s1) = (self.span.0.min(self.span.1), self.span.0.max(self.span.1));
+            let (o0, o1) = (
+                other.span.0.min(other.span.1),
+                other.span.0.max(other.span.1),
+            );
+            let spans_meet = s0 <= o1 + TOL && o0 <= s1 + TOL;
+            return spans_meet
+                && self
+                    .outlines
+                    .iter()
+                    .any(|a| other.outlines.iter().any(|b| !a.apart(*b)));
+        }
+        let (a_lo, a_hi) = self.bounds();
+        let (b_lo, b_hi) = other.bounds();
+        (0..3).all(|i| a_lo[i] <= b_hi[i] + TOL && b_lo[i] <= a_hi[i] + TOL)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn bore() -> Footprint {
+        Footprint {
+            axis: 2,
+            span: (f64::NEG_INFINITY, f64::INFINITY),
+            outlines: vec![Outline::Circle {
+                centre: (60.0, 40.0),
+                d: 40.0,
+            }],
+        }
+    }
+
+    fn hole(x: f64, y: f64) -> Footprint {
+        Footprint {
+            axis: 2,
+            span: (f64::NEG_INFINITY, f64::INFINITY),
+            outlines: vec![Outline::Circle {
+                centre: (x, y),
+                d: 8.0,
+            }],
+        }
+    }
+
+    #[test]
+    fn holes_apart_from_the_bore_do_not_cross_it() {
+        assert!(!hole(20.0, 15.0).crosses(&bore()));
+        // across its wall, or tangent to it, they do
+        assert!(hole(42.0, 40.0).crosses(&bore()));
+        assert!(hole(36.0, 40.0).crosses(&bore()));
+    }
+
+    #[test]
+    fn a_blind_cut_short_of_another_does_not_cross_it() {
+        let top = Footprint {
+            axis: 2,
+            span: (50.0, 60.0),
+            outlines: vec![Outline::Circle {
+                centre: (60.0, 40.0),
+                d: 40.0,
+            }],
+        };
+        let under = Footprint {
+            axis: 2,
+            span: (0.0, 10.0),
+            ..top.clone()
+        };
+        assert!(!top.crosses(&under));
+        assert!(top.crosses(&Footprint {
+            span: (0.0, 50.0),
+            ..under
+        }));
+    }
+
+    #[test]
+    fn cuts_along_different_axes_cross_where_their_boxes_meet() {
+        // a Ø10 hole into the front, 15 deep at x = 30: clear of the bore; 30 deep at x = 60: into it
+        let side = |x: f64, depth: f64| Footprint {
+            axis: 1,
+            span: (0.0, depth),
+            outlines: vec![Outline::Circle {
+                centre: (x, 30.0),
+                d: 10.0,
+            }],
+        };
+        assert!(!side(30.0, 15.0).crosses(&bore()));
+        assert!(side(60.0, 30.0).crosses(&bore()));
+    }
+
+    #[test]
+    fn rectangles_touching_are_not_apart() {
+        let a = Outline::Rect {
+            corner: (0.0, 0.0),
+            w: 5.0,
+            h: 5.0,
+        };
+        assert!(!a.apart(Outline::Rect {
+            corner: (5.0, 0.0),
+            w: 5.0,
+            h: 5.0
+        }));
+        assert!(a.apart(Outline::Rect {
+            corner: (6.0, 0.0),
+            w: 5.0,
+            h: 5.0
+        }));
+    }
+}
