@@ -113,7 +113,7 @@ fn scratch(name: &str, text: &str) -> String {
 }
 
 #[tokio::test]
-async fn it_lists_exactly_the_four_read_only_tools() {
+async fn it_lists_exactly_the_five_read_only_tools() {
     let mut c = Client::start().await;
     let r = c.request("tools/list", json!({})).await;
     let mut names: Vec<&str> = r["result"]["tools"]
@@ -123,7 +123,10 @@ async fn it_lists_exactly_the_four_read_only_tools() {
         .map(|t| t["name"].as_str().unwrap())
         .collect();
     names.sort_unstable();
-    assert_eq!(names, ["build", "check", "legal_moves", "vocabulary"]);
+    assert_eq!(
+        names,
+        ["build", "check", "interfaces", "legal_moves", "vocabulary"]
+    );
 }
 
 #[tokio::test]
@@ -131,7 +134,7 @@ async fn vocabulary_serves_every_word_with_signature_gloss_and_example() {
     let mut c = Client::start().await;
     let all = c.call("vocabulary", json!({})).await;
     let words = all["words"].as_array().unwrap();
-    assert_eq!(words.len(), 30);
+    assert_eq!(words.len(), 32);
     for w in words {
         for key in ["word", "domain", "signature", "gloss", "example"] {
             assert!(w[key].as_str().is_some_and(|s| !s.is_empty()), "{w}");
@@ -300,6 +303,46 @@ async fn build_of_the_plate_reports_facts_volume_bbox_and_version() {
     assert_eq!(features[1]["facts"]["euler"]["genus"], 1);
     assert_eq!(features[1]["source"], "predicted");
     assert_eq!(std::fs::read(plate()).unwrap(), before);
+}
+
+/// A block with a Ø20 bore through, the bore and the top offered as interfaces.
+const OFFERED: &str = "xy sketch outline :at 0 mm\n  origin 40 mm 30 mm rect\nend-sketch\noutline 20 mm pad :as block\nxy sketch centre :at 20 mm\n  20 mm 15 mm at Ø20 mm circle\nend-sketch\ncentre through pocket :as bored\nbored walls-of expose :kind bore :nominal Ø20 mm :fit H7 :as bore\nblock top-of expose :kind face :as top\n";
+
+#[tokio::test]
+async fn interfaces_lists_kind_nominal_fit_and_resolution() {
+    let mut c = Client::start().await;
+    let r = c
+        .call(
+            "interfaces",
+            json!({ "path": scratch("offered.cad", OFFERED) }),
+        )
+        .await;
+    assert_eq!(r["status"], "built", "{r}");
+    let list = r["interfaces"].as_array().unwrap();
+    assert_eq!(list.len(), 2, "{r}");
+    assert_eq!(list[0]["interface"], "bore");
+    assert_eq!(list[0]["kind"], "bore");
+    assert_eq!(list[0]["nominal"], 20.0);
+    assert_eq!(list[0]["fit"], "H7");
+    assert_eq!(list[0]["reference"], "bored walls-of");
+    assert_eq!(list[0]["resolved"], true, "{r}");
+    assert!(
+        list[0]["resolution"]
+            .as_str()
+            .unwrap()
+            .starts_with("resolved to Face")
+    );
+    assert_eq!(list[1]["interface"], "top");
+    assert_eq!(list[1]["fit"], Value::Null);
+    // a wrong nominal is listed as not resolved to what it declares, and the build fails
+    let wrong = c
+        .call(
+            "interfaces",
+            json!({ "path": scratch("wrong.cad", &OFFERED.replace("Ø20 mm :fit", "Ø18 mm :fit")) }),
+        )
+        .await;
+    assert_eq!(wrong["status"], "failed", "{wrong}");
+    assert_eq!(wrong["interfaces"][0]["resolved"], false, "{wrong}");
 }
 
 #[tokio::test]

@@ -121,6 +121,9 @@ pub struct FaceInfo {
     pub centre: Vec3,
     pub area: f64,
     pub origin: Origin,
+    /// The material lies outside the surface: a cylinder that is the wall of a
+    /// hole, not a shaft. False for a plane.
+    pub inward: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

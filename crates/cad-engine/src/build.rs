@@ -9,7 +9,7 @@ use cad_vocab::api::{Item, Known, Lexicon, Oracle, Problem, ProblemKind, Report,
 
 use crate::kernel::{Headless, Kernel};
 use crate::outcome::{
-    Failure, FeatureFacts, KernelFacts, Move, Outcome, SketchDof, Source, Status,
+    Failure, FeatureFacts, KernelFacts, Move, Outcome, SketchDof, Source, Status, interfaces,
 };
 
 /// Rounds of check, run and record before giving up on settling.
@@ -55,6 +55,7 @@ fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outcome {
         status: Status::Failed,
         failures,
         legal_moves: legal_moves(&rep.board),
+        interfaces: interfaces(&rep.board),
         problems: rep.problems,
         board: rep.board,
         features: Vec::new(),
@@ -81,6 +82,7 @@ fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
         errored: Vec::new(),
         dof: Vec::new(),
         legal_moves: Vec::new(),
+        interfaces: Vec::new(),
         rounds: 0,
     }
 }
@@ -407,6 +409,7 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             status: Status::Built,
             failures: Vec::new(),
             legal_moves: legal_moves(&rep.board),
+            interfaces: interfaces(&rep.board),
             kernel: kernel_facts(&report),
             features,
             problems: rep.problems,

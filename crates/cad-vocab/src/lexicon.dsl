@@ -218,6 +218,14 @@
   :gloss "the one side of a pad that faces right, +x"
   :example "block right-of")
 
+(word walls-of
+  :domain reference
+  :inputs [(feature solid)]
+  :outputs [(faces faces)]
+  :op select-walls
+  :gloss "the faces a pocket cuts round its profile: the wall of a bore"
+  :example "bore walls-of")
+
 (word edges-of
   :domain reference
   :inputs [(faces faces)]
@@ -280,3 +288,18 @@
   :op centre-of
   :gloss "the centre of one planar face, as a point in the sketch being drawn"
   :example "block top-of centre-of Ø40 mm circle")
+
+; Interfaces (layer 7): the mating sites a part offers, each resolving to its
+; topology through a reference; mates (T3) reference interfaces, never faces.
+
+(word expose
+  :domain interface
+  :inputs [(site faces)]
+  :also-inputs [(site edges)]
+  :outputs [(interface interface)]
+  :named [(kind interface-kind)]
+  :optional [(nominal size) (fit fit) (count count) (across length) (by length)]
+  :labels true
+  :op expose
+  :gloss "offer the faces or edges as an interface of a kind, its nominal size and ISO 286 fit, and name it"
+  :example "bore walls-of expose :kind bore :nominal Ø40 mm :fit H7 :as bore")

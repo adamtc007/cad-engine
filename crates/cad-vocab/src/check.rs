@@ -19,9 +19,10 @@ use std::rc::Rc;
 
 use cad_board::api::{
     Board, BoardError, ConstraintKind, Cursor, Cut, DatumId, DatumKind, EdgeKind, Facts,
-    FeatureKind, FeatureState, Footprint, Frame, FrameOrigin, Gap, LostReason, NoFrame, NodeId,
-    Outline, Pattern, ProfileShape, RefExpr, RefId, Resolution, SketchDof, SketchGeometryKind,
-    SketchState, Surface, Topology, TopologyKind, Unsupported, Vec3, Verdict, face_frame, resolve,
+    FeatureKind, FeatureState, Fit, Footprint, Frame, FrameOrigin, Gap, Interface, InterfaceId,
+    InterfaceKind, LostReason, NoFrame, NodeId, Outline, Pattern, ProfileShape, RefExpr, RefId,
+    Resolution, SketchDof, SketchGeometryKind, SketchState, Surface, Topology, TopologyKind,
+    Unsupported, Vec3, Verdict, face_frame, resolve,
 };
 use dsl_diagnostics::{DiagnosticBag, DiagnosticSeverity};
 
@@ -50,6 +51,8 @@ pub struct Report {
     /// The features whose solids are left on the stack, bottom first: what the
     /// source produced, by identity.
     pub solids: Vec<NodeId>,
+    /// The interfaces left on the stack: what the part exposes, by identity.
+    pub exposed: Vec<InterfaceId>,
     pub problems: Vec<Problem>,
     pub stack: Vec<Ty>,
     /// Builds the board could not predict and `known` does not cover: the
@@ -137,6 +140,7 @@ pub fn check_resolved<'a>(
     Report {
         board: m.board,
         solids: m.stack.iter().filter_map(|s| s.value.solid()).collect(),
+        exposed: m.stack.iter().filter_map(|s| s.value.interface()).collect(),
         program: m.program,
         problems,
         stack: m.stack.iter().map(|s| s.ty).collect(),
@@ -349,6 +353,8 @@ enum Value {
     Edges(RefId),
     /// A datum axis or plane on the board.
     Datum(DatumId),
+    /// An interface the part exposes.
+    Interface(InterfaceId),
     /// A stand-in in a definition body, whose value is not known.
     Unknown,
     /// Follows an error already reported, so it is not reported again.
@@ -399,6 +405,14 @@ impl Value {
     fn edges(&self) -> Option<RefId> {
         if let Value::Edges(id) = self {
             Some(*id)
+        } else {
+            None
+        }
+    }
+
+    fn interface(&self) -> Option<InterfaceId> {
+        if let Value::Interface(i) = self {
+            Some(*i)
         } else {
             None
         }
@@ -900,7 +914,7 @@ impl<'a> Machine<'a> {
             match declared.iter().chain(optional).find(|p| p.label == g.key) {
                 None => self.problem(problem(NamedWhy::Unknown), g.loc),
                 Some(p) => match (&g.value, p.ty) {
-                    (NamedValue::Lit(l), ty) if l.ty() != ty => self.problem(
+                    (NamedValue::Lit(l), ty) if !ty.takes(l.ty()) => self.problem(
                         problem(NamedWhy::Wrong {
                             expected: ty,
                             found: l.ty(),
@@ -915,6 +929,17 @@ impl<'a> Machine<'a> {
                     (NamedValue::Name(n), Ty::Corner) => {
                         if FrameOrigin::parse(n).is_none() {
                             self.problem(problem(NamedWhy::NotACorner(n.clone())), g.loc);
+                        }
+                    }
+                    (NamedValue::Name(n), ty @ (Ty::InterfaceKind | Ty::Fit)) => {
+                        if !ty.names().is_some_and(|ns| ns.contains(&n.as_str())) {
+                            self.problem(
+                                problem(NamedWhy::NotOneOf {
+                                    given: n.clone(),
+                                    ty,
+                                }),
+                                g.loc,
+                            );
                         }
                     }
                     (NamedValue::Name(_), ty) => self.problem(
@@ -1034,6 +1059,7 @@ impl<'a> Machine<'a> {
                 | Op::UpTo
                 | Op::AxisThrough
                 | Op::PlaneAt
+                | Op::Expose
                 | Op::Select(_)
                 | Op::CentreOf
                 | Op::Fillet
@@ -1483,6 +1509,7 @@ impl<'a> Machine<'a> {
             Op::Through => Some(vec![Value::Terminator(Terminator::Through)]),
             Op::AxisThrough => self.datum(e, DatumKind::Axis, args, label, loc),
             Op::PlaneAt => self.datum(e, DatumKind::Plane, args, label, loc),
+            Op::Expose => self.expose(e, args, named, label, loc),
             Op::Select(sel) => self.select(e, sel, args, loc),
             Op::CentreOf => {
                 if self.mode == Mode::Infer {
@@ -1677,6 +1704,7 @@ impl<'a> Machine<'a> {
             | Select::BottomOf
             | Select::SidesOf
             | Select::Around
+            | Select::WallsOf
             | Select::Facing(_) => None,
         };
         if let Some(inner) = inner
@@ -1699,6 +1727,7 @@ impl<'a> Machine<'a> {
             (Select::SidesOf, Some(f), _) => RefExpr::SidesOf(f),
             (Select::Around, Some(f), _) => RefExpr::Around(f),
             (Select::Facing(side), Some(f), _) => RefExpr::Facing(f, side),
+            (Select::WallsOf, Some(f), _) => RefExpr::WallsOf(f),
             (Select::EdgesOf, _, Some(r)) => RefExpr::EdgesOf(r),
             (Select::Filter(o), _, Some(r)) => RefExpr::Filter(r, o),
             // the operand has no value to refer to (an unknown stand-in)
@@ -1707,6 +1736,7 @@ impl<'a> Machine<'a> {
                 | Select::BottomOf
                 | Select::SidesOf
                 | Select::Around
+                | Select::WallsOf
                 | Select::Facing(_)
                 | Select::EdgesOf
                 | Select::Filter(_),
@@ -1738,7 +1768,7 @@ impl<'a> Machine<'a> {
             }
             Err(BoardError::NotASweep(n)) | Err(BoardError::NotACut(n)) => {
                 let expected = match sel {
-                    Select::Around => "a pocket or a hole",
+                    Select::Around | Select::WallsOf => "a pocket or a hole",
                     Select::TopOf
                     | Select::BottomOf
                     | Select::SidesOf
@@ -1921,6 +1951,7 @@ impl<'a> Machine<'a> {
             | Value::Centre(_)
             | Value::Solid(_)
             | Value::Datum(_)
+            | Value::Interface(_)
             | Value::Unknown
             | Value::Poison => None,
         }
@@ -2120,6 +2151,190 @@ impl<'a> Machine<'a> {
                 ((along.abs() - 1.0).abs() <= 1e-9).then(|| frame.local(axis.origin))
             }
         }
+    }
+
+    /// The diameter of the largest circle bounding a resolved face, from the
+    /// shape the oracle reported: what a shoulder is sized by.
+    fn largest_circle(&self, reference: RefId) -> Option<f64> {
+        let Some(Resolution::Resolved(set)) = self.board.ref_resolution(reference) else {
+            return None;
+        };
+        let [face] = set.faces.as_slice() else {
+            return None;
+        };
+        let shape = self
+            .board
+            .label(set.base)
+            .and_then(|l| self.oracle?.topology.shape(l))?;
+        shape
+            .edges
+            .iter()
+            .filter(|e| e.faces.contains(&face.name))
+            .filter_map(|e| match e.curve {
+                cad_board::api::Curve::Circle { radius, .. } => Some(2.0 * radius),
+                cad_board::api::Curve::Line { .. } | cad_board::api::Curve::Other => None,
+            })
+            .reduce(f64::max)
+    }
+
+    /// `expose`: an interface of the part, named by `:as`, resolving to the faces
+    /// or edges it is given. Its kind says what else it needs: a diameter for
+    /// a bore, journal, shoulder or bolt circle; a hole's fit class for a bore
+    /// and a shaft's for a journal; how many holes and on what centres for a
+    /// bolt circle. Once the reference has resolved, the topology is checked
+    /// against the kind and the size: a mismatch is an error naming the interface.
+    fn expose(
+        &mut self,
+        e: &Entry,
+        args: &[Slot],
+        named: &[Named],
+        label: Option<String>,
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        self.labelled = true;
+        let Some(label) = label else {
+            self.problem(
+                ProblemKind::NameRequired {
+                    word: e.name.clone(),
+                },
+                loc,
+            );
+            return None;
+        };
+        let name = self.path(&label);
+        if let Some(clash) = self.clash(&name) {
+            self.problem(clash, loc);
+            return None;
+        }
+        if self.mode == Mode::Infer {
+            self.names.insert(
+                name,
+                Slot {
+                    ty: Ty::Interface,
+                    value: Value::Unknown,
+                },
+            );
+            return Some(vec![Value::Unknown]);
+        }
+        if args.iter().any(|a| a.value.is_poison()) {
+            return Some(vec![Value::Poison]);
+        }
+        let Some(reference) = args[0].value.faces().or_else(|| args[0].value.edges()) else {
+            return Some(vec![Value::Unknown]);
+        };
+        if let Some(why) = self.board.ref_refusal(reference) {
+            self.problem(
+                ProblemKind::ReferenceRefused {
+                    word: e.name.clone(),
+                    reference: self.board.describe_ref(reference),
+                    why,
+                    detail: self.board.describe_resolution(reference),
+                },
+                loc,
+            );
+            return None;
+        }
+        // the kind was checked with the named values; what it needs is checked here
+        let kind = named_name(named, "kind").and_then(InterfaceKind::parse)?;
+        let fit = named_name(named, "fit").and_then(Fit::parse);
+        let nominal = named.iter().find_map(|n| match &n.value {
+            NamedValue::Lit(l) if n.key == "nominal" => Some(*l),
+            NamedValue::Lit(_) | NamedValue::Name(_) | NamedValue::Skip => None,
+        });
+        let named_problem = |key: &str, why: NamedWhy| ProblemKind::NamedValue {
+            word: e.name.clone(),
+            key: key.to_owned(),
+            why,
+        };
+        let mut wrong = Vec::new();
+        match (kind.sized(), nominal) {
+            (true, None) => wrong.push(named_problem("nominal", NamedWhy::Missing)),
+            (true, Some(l)) if l.ty() != Ty::Diameter => wrong.push(named_problem(
+                "nominal",
+                NamedWhy::Wrong {
+                    expected: Ty::Diameter,
+                    found: l.ty(),
+                },
+            )),
+            (false, Some(_)) => wrong.push(named_problem("nominal", NamedWhy::Unknown)),
+            (true, Some(_)) | (false, None) => {}
+        }
+        if kind != InterfaceKind::BoltCircle {
+            for key in ["count", "across", "by"] {
+                if named.iter().any(|n| n.key == key) {
+                    wrong.push(named_problem(key, NamedWhy::Unknown));
+                }
+            }
+        }
+        if let Some(f) = fit {
+            let fits = match kind {
+                InterfaceKind::Bore => f.for_hole(),
+                InterfaceKind::Journal => !f.for_hole(),
+                InterfaceKind::Shoulder | InterfaceKind::BoltCircle | InterfaceKind::Face => false,
+            };
+            if !fits {
+                wrong.push(ProblemKind::FitNotForKind {
+                    interface: name.clone(),
+                    kind: kind.name(),
+                    fit: f.class(),
+                });
+            }
+        }
+        if !wrong.is_empty() {
+            for w in wrong {
+                self.problem(w, loc);
+            }
+            return None;
+        }
+        let count = named_num(named, "count").map(|c| c as u32);
+        let centres = named_num(named, "across").zip(named_num(named, "by"));
+        let interface = Interface {
+            name: name.clone(),
+            kind,
+            reference,
+            nominal: nominal.map(|l| l.value),
+            fit,
+            count,
+            centres,
+        };
+        let checked = match self.board.ref_resolution(reference) {
+            Some(Resolution::Resolved(set)) => {
+                Some(interface.check(set, self.largest_circle(reference)))
+            }
+            Some(Resolution::Ambiguous(_) | Resolution::Lost(_)) | None => None,
+        };
+        let id = match self.board.add_interface(interface) {
+            Ok(id) => id,
+            Err(err) => {
+                self.board_problem(err, loc);
+                return None;
+            }
+        };
+        if let Some(result) = checked {
+            if let Err(m) = &result {
+                self.problem(
+                    ProblemKind::InterfaceMismatch {
+                        interface: name.clone(),
+                        kind: kind.name(),
+                        expected: m.expected.clone(),
+                        found: m.found.clone(),
+                    },
+                    loc,
+                );
+            }
+            if let Err(err) = self.board.record_interface_check(id, result) {
+                self.board_problem(err, loc);
+                return None;
+            }
+        }
+        self.names.insert(
+            name,
+            Slot {
+                ty: Ty::Interface,
+                value: Value::Interface(id),
+            },
+        );
+        Some(vec![Value::Interface(id)])
     }
 
     /// The datum axis a name is bound to, if it is bound to one.
@@ -4037,6 +4252,7 @@ mod tests {
             centre,
             area: 1.0,
             origin,
+            inward: false,
         };
         let mut faces = vec![
             face("Face1", [0.0, -1.0, 0.0], [20.0, 0.0, 5.0], Origin::Lateral),

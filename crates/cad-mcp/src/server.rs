@@ -1,4 +1,4 @@
-//! The server: four read-only tools over the checker and the execution loop.
+//! The server: five read-only tools over the checker and the execution loop.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -185,6 +185,21 @@ impl CadServer {
             .await
             .map_err(|e| fault(format!("build task: {e}")))?;
         let answer = text(&answer::build(&outcome));
+        let _ = std::fs::remove_dir_all(Path::new(&dir));
+        Ok(answer)
+    }
+
+    #[tool(
+        description = "The interfaces a .cad file's part offers, built in the headless kernel: each with its kind, nominal, fit class, the reference it resolves through, and its resolution (Resolved, Ambiguous or Lost, and whether the topology is of its kind and size)."
+    )]
+    async fn interfaces(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
+        let src = read_source(&self.paths.resolve(&args.path)?)?;
+        let dir = scratch()?;
+        let run_in = dir.clone();
+        let outcome = tokio::task::spawn_blocking(move || cad_engine::api::build(&src, &run_in))
+            .await
+            .map_err(|e| fault(format!("build task: {e}")))?;
+        let answer = text(&answer::interfaces(&outcome));
         let _ = std::fs::remove_dir_all(Path::new(&dir));
         Ok(answer)
     }

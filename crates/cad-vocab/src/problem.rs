@@ -35,6 +35,11 @@ pub enum NamedWhy {
     NotAnAxis(String),
     /// A corner of a face was asked for and the word given is not one.
     NotACorner(String),
+    /// The word given is not one of those the value takes.
+    NotOneOf {
+        given: String,
+        ty: Ty,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -167,6 +172,21 @@ pub enum ProblemKind {
         /// The earlier cut it crosses, or may cross, where that is why.
         crossing: Option<String>,
     },
+    /// An interface's tolerance class is for the other member of the fit: a
+    /// hole's class on a journal, a shaft's on a bore, or a class on a kind
+    /// that takes none.
+    FitNotForKind {
+        interface: String,
+        kind: &'static str,
+        fit: &'static str,
+    },
+    /// The topology an interface resolved to is not of its kind or size.
+    InterfaceMismatch {
+        interface: String,
+        kind: &'static str,
+        expected: String,
+        found: String,
+    },
     /// A pocket through the solid by a ring would cut the core free: two solids.
     WouldSplitSolid {
         word: String,
@@ -212,6 +232,8 @@ impl ProblemKind {
             ProblemKind::EmptySketch(_) => "C0029",
             ProblemKind::NotACount { .. } => "C0044",
             ProblemKind::WouldSplitSolid { .. } => "C0045",
+            ProblemKind::FitNotForKind { .. } => "C0046",
+            ProblemKind::InterfaceMismatch { .. } => "C0047",
             ProblemKind::NonPositive { .. } => "C0030",
             ProblemKind::SketchStillOpen => "C0031",
             ProblemKind::SketchNotFree { .. } => "C0032",
@@ -266,6 +288,8 @@ impl ProblemKind {
             | ProblemKind::EmptySketch(_)
             | ProblemKind::NotACount { .. }
             | ProblemKind::WouldSplitSolid { .. }
+            | ProblemKind::FitNotForKind { .. }
+            | ProblemKind::InterfaceMismatch { .. }
             | ProblemKind::NonPositive { .. }
             | ProblemKind::SketchStillOpen
             | ProblemKind::SketchNotFree { .. }
@@ -317,6 +341,11 @@ impl ProblemKind {
                 NamedWhy::NotAnAxis(given) => {
                     format!("`:{key}` of `{word}` takes `x`, `y` or `z`, found `{given}`")
                 }
+                NamedWhy::NotOneOf { given, ty } => format!(
+                    "`:{key}` of `{word}` takes a {} ({}), found `{given}`",
+                    ty.name(),
+                    ty.names().map(|n| n.join(", ")).unwrap_or_default()
+                ),
                 NamedWhy::NotACorner(given) => format!(
                     "`:{key}` of `{word}` takes `centre`, `lower-left`, `lower-right`, `upper-left` or `upper-right`, found `{given}`"
                 ),
@@ -416,6 +445,21 @@ impl ProblemKind {
                     "the result of `{word}` cannot be predicted ({gap:?}); the kernel will be needed"
                 ),
             },
+            ProblemKind::FitNotForKind {
+                interface,
+                kind,
+                fit,
+            } => format!(
+                "the interface `{interface}` is a {kind}, and `{fit}` is not a class for one (a bore takes a hole's class, H7; a journal a shaft's, g6; other kinds none)"
+            ),
+            ProblemKind::InterfaceMismatch {
+                interface,
+                kind,
+                expected,
+                found,
+            } => format!(
+                "the interface `{interface}` ({kind}) declares {expected}, and what it resolved to is {found}"
+            ),
             ProblemKind::WouldSplitSolid { word, sketch } => format!(
                 "`{word}` through the solid by `{sketch}` would cut the core of the ring free, leaving two solids; cut it to a depth (a groove) or draw the ring as two pockets"
             ),

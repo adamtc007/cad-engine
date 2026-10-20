@@ -58,10 +58,19 @@ pub enum Ty {
     /// Where a face's frame has its origin: `centre`, or a corner (`lower-left`,
     /// `lower-right`, `upper-left`, `upper-right`): only as a named value.
     Corner,
+    /// What an interface is for (`journal`, `bore`, `shoulder`, `bolt-circle`,
+    /// `face`): only as a named value.
+    InterfaceKind,
+    /// An ISO 286 tolerance class from the table (`H7`, `g6`): only as a named value.
+    Fit,
+    /// A length or a diameter: only as a named value.
+    Size,
+    /// A mating site a part exposes, as `expose` makes it.
+    Interface,
 }
 
 impl Ty {
-    pub const ALL: [Ty; 13] = [
+    pub const ALL: [Ty; 17] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -75,6 +84,10 @@ impl Ty {
         Ty::Count,
         Ty::Axis,
         Ty::Corner,
+        Ty::InterfaceKind,
+        Ty::Fit,
+        Ty::Size,
+        Ty::Interface,
     ];
 
     pub fn name(self) -> &'static str {
@@ -92,7 +105,16 @@ impl Ty {
             Ty::Count => "count",
             Ty::Axis => "axis",
             Ty::Corner => "corner",
+            Ty::InterfaceKind => "interface-kind",
+            Ty::Fit => "fit",
+            Ty::Size => "size",
+            Ty::Interface => "interface",
         }
+    }
+
+    /// Whether a literal of type `found` may be given where this is declared.
+    pub fn takes(self, found: Ty) -> bool {
+        found == self || (self == Ty::Size && matches!(found, Ty::Length | Ty::Diameter))
     }
 
     /// The words a named value of this type is written as, if it is written as a word.
@@ -106,6 +128,8 @@ impl Ty {
                 "upper-left",
                 "upper-right",
             ]),
+            Ty::InterfaceKind => Some(&["journal", "bore", "shoulder", "bolt-circle", "face"]),
+            Ty::Fit => Some(&cad_board::api::FIT_CLASSES),
             Ty::Length
             | Ty::Angle
             | Ty::Diameter
@@ -116,7 +140,9 @@ impl Ty {
             | Ty::Solid
             | Ty::Faces
             | Ty::Edges
-            | Ty::Count => None,
+            | Ty::Count
+            | Ty::Size
+            | Ty::Interface => None,
         }
     }
 

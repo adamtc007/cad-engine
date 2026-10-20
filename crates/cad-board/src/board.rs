@@ -11,6 +11,7 @@ use crate::datum::{DatumEntry, DatumId};
 use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
 use crate::footprint::Footprint;
 use crate::frame::Frame;
+use crate::interface::{Interface, InterfaceId, Mismatch};
 use crate::kinds::{DatumKind, EdgeKind, FeatureKind, Reaction, SketchGeometryKind, TopologyKind};
 use crate::ledger::{Euler, Ledger, SketchDof, Unsupported};
 use crate::reference::{LostReason, Resolution};
@@ -108,6 +109,11 @@ struct TopologyReference {
 pub struct Cursor(usize);
 
 impl Cursor {
+    /// The cursor just before a node: what it was made on.
+    pub fn before(id: NodeId) -> Cursor {
+        Cursor(id.0)
+    }
+
     /// How many nodes of the history lie before the cursor.
     pub fn index(self) -> usize {
         self.0
@@ -155,6 +161,7 @@ pub enum BoardError {
     /// A reference already resolved to one set would be bound to another.
     SilentRebind(RefId),
     UnknownDatum(DatumId),
+    UnknownInterface(InterfaceId),
     /// A datum already resolved to one place would be put in another.
     DatumMoved(DatumId),
 }
@@ -266,6 +273,9 @@ pub struct Board {
     datums: Vec<DatumEntry>,
     /// Where each cut whose numbers are known takes material away.
     footprints: Vec<(NodeId, Footprint)>,
+    /// The interfaces the part exposes (layer 7), each with what its check
+    /// against the resolved topology found, once it was made.
+    interfaces: Vec<(Interface, Option<Result<(), Mismatch>>)>,
 }
 
 /// What a pattern feature repeats: a feature, a number of times in all.
@@ -401,7 +411,7 @@ impl Board {
                     return Err(BoardError::NotASweep(f));
                 }
             }
-            RefExpr::Around(f) => {
+            RefExpr::Around(f) | RefExpr::WallsOf(f) => {
                 if !cuts(feature(self, f)?) {
                     return Err(BoardError::NotACut(f));
                 }
@@ -474,6 +484,41 @@ impl Board {
             .iter()
             .find(|(s, _)| *s == sketch)
             .map(|(_, f)| *f)
+    }
+
+    /// Declare an interface the part exposes.
+    pub fn add_interface(&mut self, interface: Interface) -> Result<InterfaceId, BoardError> {
+        self.ref_expr(interface.reference)
+            .ok_or(BoardError::UnknownReference(interface.reference))?;
+        self.interfaces.push((interface, None));
+        Ok(InterfaceId(self.interfaces.len() - 1))
+    }
+
+    /// Record what checking an interface against its resolved topology found.
+    pub fn record_interface_check(
+        &mut self,
+        id: InterfaceId,
+        result: Result<(), Mismatch>,
+    ) -> Result<(), BoardError> {
+        let entry = self
+            .interfaces
+            .get_mut(id.0)
+            .ok_or(BoardError::UnknownInterface(id))?;
+        entry.1 = Some(result);
+        Ok(())
+    }
+
+    pub fn interfaces(&self) -> Vec<InterfaceId> {
+        (0..self.interfaces.len()).map(InterfaceId).collect()
+    }
+
+    pub fn interface(&self, id: InterfaceId) -> Option<&Interface> {
+        self.interfaces.get(id.0).map(|(i, _)| i)
+    }
+
+    /// What checking the interface against its topology found, once it was checked.
+    pub fn interface_check(&self, id: InterfaceId) -> Option<&Result<(), Mismatch>> {
+        self.interfaces.get(id.0).and_then(|(_, c)| c.as_ref())
     }
 
     /// Record where a cut (a pocket, or a pattern of one) takes material away.
@@ -680,6 +725,7 @@ impl Board {
             Some(RefExpr::BottomOf(f)) => format!("{} bottom-of", name(f)),
             Some(RefExpr::SidesOf(f)) => format!("{} sides-of", name(f)),
             Some(RefExpr::Around(f)) => format!("{} around", name(f)),
+            Some(RefExpr::WallsOf(f)) => format!("{} walls-of", name(f)),
             Some(RefExpr::Facing(f, side)) => format!("{} {}", name(f), side.word()),
             Some(RefExpr::EdgesOf(r)) => format!("{} edges-of", self.describe_ref(r)),
             Some(RefExpr::Filter(r, o)) => format!(
@@ -700,6 +746,7 @@ impl Board {
             | RefExpr::BottomOf(f)
             | RefExpr::SidesOf(f)
             | RefExpr::Facing(f, _)
+            | RefExpr::WallsOf(f)
             | RefExpr::Around(f) => Some(f),
             RefExpr::EdgesOf(r) | RefExpr::Filter(r, _) => self.ref_producer(r),
         }

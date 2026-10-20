@@ -1,6 +1,6 @@
 //! What `build` returns: structured, with nothing left to parse.
 
-use cad_board::api::{Board, Facts, Word};
+use cad_board::api::{Board, Facts, Resolution, Word};
 use cad_freecad::api::Counts;
 use cad_lower::api::LowerError;
 use cad_vocab::api::{ErroredSketch, Problem};
@@ -98,6 +98,23 @@ pub struct SketchDof {
     pub solver: Option<i64>,
 }
 
+/// An interface the part exposes, with what became of it: the reference it
+/// resolves through, and whether the topology there is of its kind and size.
+#[derive(Clone, Debug, PartialEq)]
+pub struct InterfaceFacts {
+    pub name: String,
+    pub kind: &'static str,
+    /// The nominal diameter, in mm, for a kind sized by one.
+    pub nominal: Option<f64>,
+    pub fit: Option<&'static str>,
+    /// The reference as it reads in source.
+    pub reference: String,
+    /// Resolved / Ambiguous / Lost, in words, with the elements.
+    pub resolution: String,
+    /// Resolved, and of its kind and size.
+    pub resolved: bool,
+}
+
 #[derive(Clone, Debug)]
 pub struct Outcome {
     pub status: Status,
@@ -121,8 +138,44 @@ pub struct Outcome {
     pub dof: Vec<SketchDof>,
     /// The words legal at the end of the history, from the board.
     pub legal_moves: Vec<Move>,
+    /// The interfaces the part exposes, each with its resolution.
+    pub interfaces: Vec<InterfaceFacts>,
     /// How many times the source was checked.
     pub rounds: usize,
+}
+
+/// The interfaces on a board, with what became of each.
+pub fn interfaces(board: &Board) -> Vec<InterfaceFacts> {
+    board
+        .interfaces()
+        .into_iter()
+        .filter_map(|id| {
+            let i = board.interface(id)?;
+            let check = board.interface_check(id);
+            let resolved = matches!(
+                board.ref_resolution(i.reference),
+                Some(Resolution::Resolved(_))
+            ) && matches!(check, Some(Ok(())));
+            let resolution = match check {
+                Some(Err(m)) => format!(
+                    "{}; but it declares {} and is {}",
+                    board.describe_resolution(i.reference),
+                    m.expected,
+                    m.found
+                ),
+                Some(Ok(())) | None => board.describe_resolution(i.reference),
+            };
+            Some(InterfaceFacts {
+                name: i.name.clone(),
+                kind: i.kind.name(),
+                nominal: i.nominal,
+                fit: i.fit.map(|f| f.class()),
+                reference: board.describe_ref(i.reference),
+                resolution,
+                resolved,
+            })
+        })
+        .collect()
 }
 
 pub fn word_name(w: Word) -> &'static str {

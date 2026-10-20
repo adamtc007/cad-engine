@@ -6,7 +6,8 @@
 | --- | --- | --- |
 | `vocabulary` | `domain?` (`sketch` or `feature`) | each word with signature, gloss, example |
 | `check` | `path` | diagnostics with line and column; per-sketch DoF (a sketch that errored is listed with state `Errored` and its first problem's code); no kernel run |
-| `build` | `path` | the execution loop's outcome: per-sketch solver DoF beside the ledger's (`solver_dof`), per-feature facts, volume, bounding box, `unpredicted` (features with neither a prediction nor a kernel fact at the end) and `settled` (features the board could not predict and the kernel did; never counted as unpredicted), kernel version, legal moves at the end |
+| `build` | `path` | the execution loop's outcome: per-sketch solver DoF beside the ledger's (`solver_dof`), per-feature facts, volume, bounding box, `unpredicted` (features with neither a prediction nor a kernel fact at the end) and `settled` (features the board could not predict and the kernel did; never counted as unpredicted), kernel version, legal moves at the end, the interfaces |
+| `interfaces` | `path` | the interfaces the part offers, after a build: each with `kind`, `nominal`, `fit`, the `reference` it resolves through, its `resolution` in words, and `resolved` (Resolved, and of its kind and size) |
 | `legal_moves` | `path`, `cursor?` (a sketch or feature label, `start`, or `end`) | the words the board allows there, with the nodes each depends on |
 
 ## Build

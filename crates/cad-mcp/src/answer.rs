@@ -1,7 +1,9 @@
 //! The answers, shaped as JSON values from the typed results.
 
 use cad_board::api::{Board, Cursor, Euler, Facts, Resolution, Word};
-use cad_engine::api::{Failure, Move, Outcome, SketchDof, Source, Status, word_name};
+use cad_engine::api::{
+    Failure, InterfaceFacts, Move, Outcome, SketchDof, Source, Status, word_name,
+};
 use cad_vocab::api::{ErroredSketch, Problem, Vocab};
 use serde_json::{Value, json};
 
@@ -194,7 +196,29 @@ pub(crate) fn build(o: &Outcome) -> Value {
         "unpredicted": o.unpredicted,
         "settled": o.settled,
         "legal_moves": moves(&o.legal_moves),
+        "interfaces": o.interfaces.iter().map(interface).collect::<Vec<_>>(),
         "rounds": o.rounds,
+    })
+}
+
+fn interface(i: &InterfaceFacts) -> Value {
+    json!({
+        "interface": i.name,
+        "kind": i.kind,
+        "nominal": i.nominal,
+        "fit": i.fit,
+        "reference": i.reference,
+        "resolution": i.resolution,
+        "resolved": i.resolved,
+    })
+}
+
+/// The interfaces a part offers, with what became of each in the build.
+pub(crate) fn interfaces(o: &Outcome) -> Value {
+    json!({
+        "status": match o.status { Status::Built => "built", Status::Failed => "failed" },
+        "interfaces": o.interfaces.iter().map(interface).collect::<Vec<_>>(),
+        "failures": o.failures.iter().map(failure).collect::<Vec<_>>(),
     })
 }
 

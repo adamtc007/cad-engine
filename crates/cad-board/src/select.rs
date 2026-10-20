@@ -55,6 +55,8 @@ pub enum RefExpr {
     Filter(RefId, Orientation),
     /// The rim a cut leaves on the face it enters.
     Around(NodeId),
+    /// The faces a cut makes round its profile: the wall of a bore.
+    WallsOf(NodeId),
     /// The one face a pad sweeps out that faces a side of the world: the front,
     /// back, left or right of it.
     Facing(NodeId, Side),
@@ -97,7 +99,8 @@ impl RefExpr {
             RefExpr::TopOf(_)
             | RefExpr::BottomOf(_)
             | RefExpr::SidesOf(_)
-            | RefExpr::Facing(..) => TopologyKind::Face,
+            | RefExpr::Facing(..)
+            | RefExpr::WallsOf(_) => TopologyKind::Face,
             RefExpr::EdgesOf(_) | RefExpr::Filter(..) | RefExpr::Around(_) => TopologyKind::Edge,
         }
     }
@@ -201,6 +204,23 @@ pub fn resolve(board: &Board, id: RefId, topology: &Topology) -> Outcome {
             };
             filter_edges(&edges, orientation, base)
         }
+        RefExpr::WallsOf(f) => {
+            let Some(own) = shape_of(board, topology, f) else {
+                return lost(LostReason::ProducerGone);
+            };
+            let Some(n) = board
+                .profile_sketch(f)
+                .and_then(|s| board.frame(s))
+                .map(|frame| frame.n)
+            else {
+                return lost(LostReason::InputNotResolved);
+            };
+            // the shape it cut: the tip before it
+            let before = board
+                .tip(crate::board::Cursor::before(f))
+                .and_then(|b| shape_of(board, topology, b));
+            walls_of_cut(f, n, own, before, base, base_shape)
+        }
         RefExpr::Around(f) => {
             let Some(own) = shape_of(board, topology, f) else {
                 return lost(LostReason::ProducerGone);
@@ -259,6 +279,7 @@ fn faces_of_sweep(
         | RefExpr::Facing(..)
         | RefExpr::EdgesOf(_)
         | RefExpr::Filter(..)
+        | RefExpr::WallsOf(_)
         | RefExpr::Around(_) => Origin::Lateral,
     };
     // a side is one of the swept faces: the ones that face that way
@@ -271,6 +292,7 @@ fn faces_of_sweep(
         | RefExpr::SidesOf(_)
         | RefExpr::EdgesOf(_)
         | RefExpr::Filter(..)
+        | RefExpr::WallsOf(_)
         | RefExpr::Around(_) => true,
     };
     let by_origin: Vec<FaceInfo> = own
@@ -330,7 +352,9 @@ fn faces_by_geometry(expr: RefExpr, own: &Shape) -> Vec<FaceInfo> {
             })
             .cloned()
             .collect(),
-        RefExpr::EdgesOf(_) | RefExpr::Filter(..) | RefExpr::Around(_) => Vec::new(),
+        RefExpr::EdgesOf(_) | RefExpr::Filter(..) | RefExpr::WallsOf(_) | RefExpr::Around(_) => {
+            Vec::new()
+        }
     }
 }
 
@@ -558,6 +582,48 @@ fn rim_of_cut(producer: NodeId, n: Vec3, own: &Shape, base: NodeId, base_shape: 
     ))
 }
 
+/// The walls a cut made: faces square to the face it entered (cylinders along
+/// `n`, planes across it). Stage one: the faces the kernel says the cut made;
+/// stage two: the walls in its shape that were not in the shape it cut. Carried
+/// to the base's shape by surface.
+fn walls_of_cut(
+    producer: NodeId,
+    n: Vec3,
+    own: &Shape,
+    before: Option<&Shape>,
+    base: NodeId,
+    base_shape: &Shape,
+) -> Outcome {
+    let wall = |f: &FaceInfo| match f.surface {
+        Surface::Plane { normal, .. } => near(dot(normal, n), 0.0),
+        Surface::Cylinder { axis, .. } => near(dot(axis, n).abs(), 1.0),
+        Surface::Other => false,
+    };
+    let by_origin: Vec<FaceInfo> = own
+        .faces
+        .iter()
+        .filter(|f| f.origin == Origin::Cut && wall(f))
+        .cloned()
+        .collect();
+    let by_geometry: Vec<FaceInfo> = own
+        .faces
+        .iter()
+        .filter(|f| {
+            wall(f) && before.is_none_or(|b| !b.faces.iter().any(|g| g.surface.same(&f.surface)))
+        })
+        .cloned()
+        .collect();
+    let a = ElementSet::faces(producer, by_origin);
+    let b = ElementSet::faces(producer, by_geometry);
+    if a.is_empty() && b.is_empty() {
+        return lost(LostReason::NoMatch);
+    }
+    if a != b {
+        return Resolution::from_matches(vec![a, b]);
+    }
+    carry_faces(false, &a.faces, producer, base, base_shape)
+}
+
 /// A reference's feature kind is what it can be asked of.
 pub(crate) fn sweeps(kind: FeatureKind) -> bool {
     kind == FeatureKind::Pad
@@ -590,6 +656,7 @@ mod tests {
             centre: [0.0; 3],
             area: 1.0,
             origin,
+            inward: false,
         }
     }
 

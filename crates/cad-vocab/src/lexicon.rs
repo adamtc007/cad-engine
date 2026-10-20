@@ -52,6 +52,8 @@ pub enum Op {
     AxisThrough,
     /// `plane-at`: a datum plane offset from a face along its normal.
     PlaneAt,
+    /// `expose`: a mating site the part offers, resolving to its topology.
+    Expose,
     /// A semantic reference to the realised topology of a feature.
     Select(Select),
 }
@@ -67,6 +69,8 @@ pub enum Select {
     Around,
     /// One side of a pad: front, back, left or right.
     Facing(Side),
+    /// The walls a pocket cuts round its profile.
+    WallsOf,
 }
 
 impl Op {
@@ -102,6 +106,8 @@ impl Op {
             "select-back" => Some(Op::Select(Select::Facing(Side::Back))),
             "select-left" => Some(Op::Select(Select::Facing(Side::Left))),
             "select-right" => Some(Op::Select(Select::Facing(Side::Right))),
+            "select-walls" => Some(Op::Select(Select::WallsOf)),
+            "expose" => Some(Op::Expose),
             _ => None,
         }
     }
@@ -410,7 +416,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 30] = [
+    const BASE: [&str; 32] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -441,6 +447,8 @@ mod tests {
         "centre-of",
         "axis-through",
         "plane-at",
+        "walls-of",
+        "expose",
     ];
 
     #[test]
@@ -532,6 +540,7 @@ mod tests {
             vec![
                 "axis-through",
                 "chamfer",
+                "expose",
                 "fillet",
                 "linear",
                 "pad",

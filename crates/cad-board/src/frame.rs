@@ -97,6 +97,17 @@ fn signed(d: Vec3) -> Vec3 {
     if first < 0.0 { scale(d, -1.0) } else { d }
 }
 
+/// Two directions square to `n` and to each other: the world axes, where `n` is one.
+pub(crate) fn square_to(n: Vec3) -> (Vec3, Vec3) {
+    let pick = if n[0].abs() < 0.9 {
+        [1.0, 0.0, 0.0]
+    } else {
+        [0.0, 1.0, 0.0]
+    };
+    let u = unit(sub(pick, scale(n, dot(pick, n)))).unwrap_or([1.0, 0.0, 0.0]);
+    (u, cross(n, u))
+}
+
 impl Frame {
     /// The XY plane lifted by `z`: the world's axes.
     pub fn xy(z: f64) -> Frame {
@@ -226,6 +237,7 @@ mod tests {
             centre,
             area: 1.0,
             origin: Origin::Lateral,
+            inward: false,
         };
         let edges = (0..4)
             .map(|i| EdgeInfo {
