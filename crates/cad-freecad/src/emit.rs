@@ -270,25 +270,63 @@ fn emit_drawing(w: &mut String, d: &Drawing, body: &str) {
         .unwrap();
         writeln!(w, "t.Template = {:?}", template.to_string_lossy()).unwrap();
         writeln!(w, "p.Template = t").unwrap();
-        writeln!(w, "pg.append(p)").unwrap();
+        writeln!(w, "pg.append(('{}', p))", p.name).unwrap();
     }
     let v3 = |a: [f64; 3]| format!("V({:?},{:?},{:?})", a[0], a[1], a[2]);
-    for v in &d.views {
+    // a projection group: its source, third angle, its scale and where its
+    // anchor stands; its items are added to it by kind, the anchor first
+    for g in &d.groups {
         writeln!(
             w,
-            "v = doc.addObject('TechDraw::DrawViewPart', '{}')",
-            v.name
+            "g = doc.addObject('TechDraw::DrawProjGroup', '{}')",
+            g.name
         )
         .unwrap();
-        writeln!(w, "v.Source = [doc.getObject('{body}')]").unwrap();
-        writeln!(w, "v.Direction = {}", v3(v.direction)).unwrap();
-        writeln!(w, "v.XDirection = {}", v3(v.x_direction)).unwrap();
-        writeln!(w, "v.ScaleType = 'Custom'").unwrap();
-        writeln!(w, "v.Scale = {:?}", v.scale).unwrap();
-        writeln!(w, "v.X = {:?}", v.x).unwrap();
-        writeln!(w, "v.Y = {:?}", v.y).unwrap();
-        writeln!(w, "doc.getObject('{}').addView(v)", v.page).unwrap();
-        writeln!(w, "vw.append(v)").unwrap();
+        writeln!(w, "doc.getObject('{}').addView(g)", g.page).unwrap();
+        writeln!(w, "g.Source = [doc.getObject('{body}')]").unwrap();
+        writeln!(w, "g.ProjectionType = 'Third angle'").unwrap();
+        writeln!(w, "g.ScaleType = 'Custom'").unwrap();
+        writeln!(w, "g.Scale = {:?}", g.scale).unwrap();
+        writeln!(w, "g.X = {:?}", g.x).unwrap();
+        writeln!(w, "g.Y = {:?}", g.y).unwrap();
+        writeln!(w, "gr.append(('{}', g))", g.name).unwrap();
+    }
+    for v in &d.views {
+        match &v.in_group {
+            Some(item) => {
+                writeln!(
+                    w,
+                    "v = doc.getObject('{}').addProjection('{}')",
+                    item.group,
+                    item_kind(item.kind)
+                )
+                .unwrap();
+                writeln!(w, "v.Label = '{}'", v.name).unwrap();
+                // the anchor looks as the board says; the group turns the rest
+                if item.kind == ItemKind::Front {
+                    writeln!(w, "v.Direction = {}", v3(v.direction)).unwrap();
+                    writeln!(w, "v.XDirection = {}", v3(v.x_direction)).unwrap();
+                }
+            }
+            None => {
+                writeln!(
+                    w,
+                    "v = doc.addObject('TechDraw::DrawViewPart', '{}')",
+                    v.name
+                )
+                .unwrap();
+                writeln!(w, "v.Source = [doc.getObject('{body}')]").unwrap();
+                writeln!(w, "v.Direction = {}", v3(v.direction)).unwrap();
+                writeln!(w, "v.XDirection = {}", v3(v.x_direction)).unwrap();
+                writeln!(w, "v.ScaleType = 'Custom'").unwrap();
+                writeln!(w, "v.Scale = {:?}", v.scale).unwrap();
+                writeln!(w, "v.X = {:?}", v.x).unwrap();
+                writeln!(w, "v.Y = {:?}", v.y).unwrap();
+                writeln!(w, "doc.getObject('{}').addView(v)", v.page).unwrap();
+            }
+        }
+        writeln!(w, "vw.append(('{}', v))", v.name).unwrap();
+        writeln!(w, "views['{}'] = v", v.name).unwrap();
     }
     // TechDraw reads a dimension's 2D references when they are set: the views
     // must be drawn first
@@ -299,7 +337,7 @@ fn emit_drawing(w: &mut String, d: &Drawing, body: &str) {
         let refs = |obj: &str, names: &[String]| {
             names
                 .iter()
-                .map(|n| format!("(doc.getObject('{obj}'), {n:?})"))
+                .map(|n| format!("({obj}, {n:?})"))
                 .collect::<Vec<_>>()
                 .join(", ")
         };
@@ -311,10 +349,32 @@ fn emit_drawing(w: &mut String, d: &Drawing, body: &str) {
         .unwrap();
         writeln!(w, "m.Type = '{}'", dim_type(m.kind)).unwrap();
         writeln!(w, "m.MeasureType = 'True'").unwrap();
-        writeln!(w, "m.References2D = [{}]", refs(&m.view, &m.view_refs)).unwrap();
-        writeln!(w, "m.References3D = [{}]", refs(&m.base, &m.refs)).unwrap();
+        writeln!(
+            w,
+            "m.References2D = [{}]",
+            refs(&format!("views['{}']", m.view), &m.view_refs)
+        )
+        .unwrap();
+        writeln!(
+            w,
+            "m.References3D = [{}]",
+            refs(&format!("doc.getObject('{}')", m.base), &m.refs)
+        )
+        .unwrap();
         writeln!(w, "doc.getObject('{}').addView(m)", m.page).unwrap();
-        writeln!(w, "dd.append(m)").unwrap();
+        writeln!(w, "dd.append(('{}', m))", m.name).unwrap();
+    }
+}
+
+/// A place in a projection group, by the name the group adds it by.
+fn item_kind(k: ItemKind) -> &'static str {
+    match k {
+        ItemKind::Front => "Front",
+        ItemKind::Top => "Top",
+        ItemKind::Bottom => "Bottom",
+        ItemKind::Left => "Left",
+        ItemKind::Right => "Right",
+        ItemKind::Rear => "Rear",
     }
 }
 
@@ -343,7 +403,9 @@ pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
     writeln!(w, "sk = []").unwrap();
     writeln!(w, "dm = []").unwrap();
     writeln!(w, "pg = []").unwrap();
+    writeln!(w, "gr = []").unwrap();
     writeln!(w, "vw = []").unwrap();
+    writeln!(w, "views = {{}}").unwrap();
     writeln!(w, "dd = []").unwrap();
 
     // History order: a sketch is made after the features before it, so a sketch
@@ -414,27 +476,27 @@ R("body.solids", len(shp.Solids))
 R("body.volume", round(shp.Volume, 4))
 bb = shp.BoundBox
 R("body.bbox", f"{bb.XLength:.4f},{bb.YLength:.4f},{bb.ZLength:.4f}")
-for x in pg + vw + dd:
+for k, x in pg + gr + vw + dd:
     bad = [s for s in x.State if s in ("Invalid", "Error", "Touched")]
-    R(f"drawing.{x.Name}.state", "|".join(bad) or "ok")
-for v in vw:
-    R(f"view.{v.Name}.centre", V(v.getGeometricCenter()))
+    R(f"drawing.{k}.state", "|".join(bad) or "ok")
+for k, v in vw:
+    R(f"view.{k}.centre", V(v.getGeometricCenter()))
     i = 0
     while True:
         try: e = v.getEdgeByIndex(i)
         except Exception: break
         c = e.Curve
-        R(f"view.{v.Name}.Edge{i}", "|".join([type(c).__name__, V(e.Vertexes[0].Point), V(e.Vertexes[-1].Point), V(getattr(c, 'Center', App.Vector())), repr(getattr(c, 'Radius', 0.0))]))
+        R(f"view.{k}.Edge{i}", "|".join([type(c).__name__, V(e.Vertexes[0].Point), V(e.Vertexes[-1].Point), V(getattr(c, 'Center', App.Vector())), repr(getattr(c, 'Radius', 0.0))]))
         i += 1
     i = 0
     while True:
         try: x = v.getVertexByIndex(i)
         except Exception: break
-        R(f"view.{v.Name}.Vertex{i}", V(x.Point))
+        R(f"view.{k}.Vertex{i}", V(x.Point))
         i += 1
-for m in dd:
-    R(f"dim.{m.Name}.value", repr(m.getRawValue()))
-    R(f"dim.{m.Name}.text", m.getText())
+for k, m in dd:
+    R(f"dim.{k}.value", repr(m.getRawValue()))
+    R(f"dim.{k}.text", m.getText())
 "#,
     );
     writeln!(w, "doc.saveAs({fcstd:?})").unwrap();

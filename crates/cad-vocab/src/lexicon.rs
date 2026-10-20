@@ -62,6 +62,8 @@ pub(crate) enum Op {
     Sheet,
     /// `view`: a view of a solid on a sheet.
     View,
+    /// `views`: a projection group of a solid on a sheet.
+    Views,
     /// `dimension`: a dimension in a view, on what a reference names.
     Dimension,
     /// `export`: a sheet written to a file.
@@ -123,6 +125,7 @@ impl Op {
             "tbd" => Some(Op::Tbd),
             "drawing-sheet" => Some(Op::Sheet),
             "drawing-view" => Some(Op::View),
+            "drawing-views" => Some(Op::Views),
             "drawing-dimension" => Some(Op::Dimension),
             "drawing-export" => Some(Op::Export),
             _ => None,
@@ -161,6 +164,10 @@ pub(crate) struct Entry {
     /// Other sets of inputs the word also takes, each chosen by the type on top
     /// of the stack (`sketch` takes a plane, or a face to draw on).
     pub(crate) also: Vec<Vec<Param>>,
+    /// What each other set of inputs gives, where it is not what the word's
+    /// signature gives (`front-of` a solid is a face, of a group a view);
+    /// empty, or one for each set.
+    pub(crate) also_outputs: Vec<Vec<Param>>,
     /// Named values the word takes if they are given, and does without if not.
     pub(crate) optional: Vec<Param>,
 }
@@ -178,6 +185,8 @@ pub(crate) enum Refusal {
     UnknownOp(String),
     UnknownBinding(String),
     Duplicate,
+    /// `:also-outputs` is given, and not one for each set of `:also-inputs`.
+    AlsoOutputs,
 }
 
 /// The lexicon refused to be built; `word` names the offending word where there is one.
@@ -332,6 +341,22 @@ fn entry(atom: &RawAtom) -> Result<Entry, LexiconError> {
         },
         None => Vec::new(),
     };
+    let also_outputs = match slot(atom, "also-outputs") {
+        Some(RawValue::List(sets)) => sets
+            .iter()
+            .map(|s| param_list(s, "also-outputs").map_err(|r| refuse(&name, r)))
+            .collect::<Result<Vec<_>, _>>()?,
+        Some(_) => {
+            return Err(refuse(
+                &name,
+                Refusal::BadSlot(":also-outputs is not a list of lists".to_owned()),
+            ));
+        }
+        None => Vec::new(),
+    };
+    if !also_outputs.is_empty() && also_outputs.len() != also.len() {
+        return Err(refuse(&name, Refusal::AlsoOutputs));
+    }
     let optional = match params(atom, "optional") {
         Some(p) => p.map_err(|r| refuse(&name, r))?,
         None => Vec::new(),
@@ -347,6 +372,7 @@ fn entry(atom: &RawAtom) -> Result<Entry, LexiconError> {
         labels,
         domain,
         also,
+        also_outputs,
         optional,
     })
 }
@@ -418,9 +444,14 @@ impl Lexicon {
             .map(|e| Vocab {
                 name: e.name.clone(),
                 signature: std::iter::once(e.signature.render())
-                    .chain(e.also.iter().map(|also| {
+                    .chain(e.also.iter().enumerate().map(|(i, also)| {
                         Signature {
                             inputs: also.clone(),
+                            outputs: e
+                                .also_outputs
+                                .get(i)
+                                .cloned()
+                                .unwrap_or_else(|| e.signature.outputs.clone()),
                             ..e.signature.clone()
                         }
                         .render()
@@ -452,7 +483,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 37] = [
+    const BASE: [&str; 38] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -488,6 +519,7 @@ mod tests {
         "tbd",
         "sheet",
         "view",
+        "views",
         "dimension",
         "export",
     ];
@@ -592,7 +624,8 @@ mod tests {
                 "polar",
                 "sheet",
                 "tbd",
-                "view"
+                "view",
+                "views"
             ]
         );
     }

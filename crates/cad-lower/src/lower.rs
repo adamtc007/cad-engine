@@ -7,16 +7,17 @@
 use std::collections::HashSet;
 
 use cad_board::api::{
-    Board, DatumKind, DimensionKind, ExportFormat, FaceInfo, FeatureKind, FeatureState, RefId,
-    Resolution, SheetSize, SketchState, Surface,
+    Board, DatumKind, DimensionKind, ExportFormat, FaceInfo, FeatureKind, FeatureState, GroupSlot,
+    RefId, Resolution, SheetSize, SketchState, Surface,
 };
 use cad_vocab::api::{
     Axis, FeatureItem, Item, PatternItem, PatternKind, ProfileKind, Program, SketchItem,
 };
 
 use crate::model::{
-    Along, Body, Cons, Datum, DatumShape, Dim, DimKind, Drawing, ExportKind, Feature, Geom, Mm,
-    Page, PageExport, PageSize, PartView, Placement, Pos, Row, Sketch,
+    Along, Body, Cons, Datum, DatumShape, Dim, DimKind, Drawing, ExportKind, Feature, Geom,
+    GroupItem, ItemKind, Mm, Page, PageExport, PageSize, PartView, Placement, Pos, ProjGroup, Row,
+    Sketch,
 };
 
 /// Why a checked program was not lowered.
@@ -426,11 +427,37 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
         });
     }
     let page_of = |sheet| board.sheet(sheet).map(|s| object_name(s.name()));
+    for id in board.view_groups() {
+        let Some(g) = board.view_group(id) else {
+            continue;
+        };
+        drawing.groups.push(ProjGroup {
+            name: claim(g.name())?,
+            page: page_of(g.sheet()).unwrap_or_default(),
+            scale: g.scale(),
+            x: g.at()[0],
+            y: g.at()[1],
+        });
+    }
     for id in board.views() {
         let Some(view) = board.view(id) else {
             continue;
         };
         let p = view.projection();
+        let in_group = view.group().map(|(g, slot)| GroupItem {
+            group: board
+                .view_group(g)
+                .map(|g| object_name(g.name()))
+                .unwrap_or_default(),
+            kind: match slot {
+                GroupSlot::Anchor => ItemKind::Front,
+                GroupSlot::Above => ItemKind::Top,
+                GroupSlot::Below => ItemKind::Bottom,
+                GroupSlot::Left => ItemKind::Left,
+                GroupSlot::Right => ItemKind::Right,
+                GroupSlot::Behind => ItemKind::Rear,
+            },
+        });
         drawing.views.push(PartView {
             name: claim(view.name())?,
             page: page_of(view.sheet()).unwrap_or_default(),
@@ -439,6 +466,7 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
             scale: view.scale(),
             x: view.at()[0],
             y: view.at()[1],
+            in_group,
         });
     }
     for id in board.dimensions() {

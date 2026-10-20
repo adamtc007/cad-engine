@@ -73,7 +73,9 @@ fn the_building_half_of_the_script_holds_no_logic() {
             "sk = []",
             "dm = []",
             "pg = []",
+            "gr = []",
             "vw = []",
+            "views = {}",
             "dd = []",
             "d = body.newObject(",
             "d.MapMode = ",
@@ -374,8 +376,8 @@ fn patterns_are_emitted_as_the_original_the_direction_and_the_numbers() {
 #[test]
 fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
     use cad_lower::api::{
-        Body, Dim, DimKind, Drawing, ExportKind, Feature, Mm, Page, PageExport, PageSize, PartView,
-        Sketch,
+        Body, Dim, DimKind, Drawing, ExportKind, Feature, GroupItem, ItemKind, Mm, Page,
+        PageExport, PageSize, PartView, ProjGroup, Sketch,
     };
     let b = Body {
         name: "Part".into(),
@@ -391,15 +393,51 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
                 name: "drawing".into(),
                 size: PageSize::A4,
             }],
-            views: vec![PartView {
-                name: "front_view".into(),
+            groups: vec![ProjGroup {
+                name: "views".into(),
                 page: "drawing".into(),
-                direction: [0.0, -1.0, 0.0],
-                x_direction: [1.0, 0.0, 0.0],
                 scale: 0.5,
-                x: 80.0,
-                y: 150.0,
+                x: 100.0,
+                y: 120.0,
             }],
+            views: vec![
+                PartView {
+                    name: "front_view".into(),
+                    page: "drawing".into(),
+                    direction: [0.0, -1.0, 0.0],
+                    x_direction: [1.0, 0.0, 0.0],
+                    scale: 0.5,
+                    x: 80.0,
+                    y: 150.0,
+                    in_group: None,
+                },
+                PartView {
+                    name: "views_front".into(),
+                    page: "drawing".into(),
+                    direction: [0.0, -1.0, 0.0],
+                    x_direction: [1.0, 0.0, 0.0],
+                    scale: 0.5,
+                    x: 100.0,
+                    y: 120.0,
+                    in_group: Some(GroupItem {
+                        group: "views".into(),
+                        kind: ItemKind::Front,
+                    }),
+                },
+                PartView {
+                    name: "views_top".into(),
+                    page: "drawing".into(),
+                    direction: [0.0, 0.0, 1.0],
+                    x_direction: [1.0, 0.0, 0.0],
+                    scale: 0.5,
+                    x: 100.0,
+                    y: 120.0,
+                    in_group: Some(GroupItem {
+                        group: "views".into(),
+                        kind: ItemKind::Top,
+                    }),
+                },
+            ],
             dims: vec![Dim {
                 name: "width".into(),
                 page: "drawing".into(),
@@ -437,7 +475,18 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
             "t = doc.addObject('TechDraw::DrawSVGTemplate', ",
             "t.Template = ",
             "p.Template = t",
-            "pg.append(p)",
+            "pg.append(",
+            "g = doc.addObject('TechDraw::DrawProjGroup', ",
+            "g.Source = ",
+            "g.ProjectionType = 'Third angle'",
+            "g.ScaleType = 'Custom'",
+            "g.Scale = ",
+            "g.X = ",
+            "g.Y = ",
+            "gr.append(",
+            "v = doc.getObject('views').addProjection(",
+            "v.Label = ",
+            "views[",
             "v = doc.addObject('TechDraw::DrawViewPart', ",
             "v.Source = ",
             "v.Direction = ",
@@ -447,14 +496,14 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
             "v.X = ",
             "v.Y = ",
             "doc.getObject('drawing').addView(",
-            "vw.append(v)",
+            "vw.append(",
             "doc.recompute()",
             "m = doc.addObject('TechDraw::DrawViewDimension', ",
             "m.Type = ",
             "m.MeasureType = ",
             "m.References2D = ",
             "m.References3D = ",
-            "dd.append(m)",
+            "dd.append(",
         ];
         assert!(
             known.iter().any(|k| line.starts_with(k)),
@@ -473,7 +522,12 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
         "doc.getObject('drawing').addView(v)\n",
         "m.Type = 'DistanceX'\n",
         "m.MeasureType = 'True'\n",
-        "m.References2D = [(doc.getObject('front_view'), \"Vertex0\"), (doc.getObject('front_view'), \"Vertex2\")]\n",
+        "m.References2D = [(views['front_view'], \"Vertex0\"), (views['front_view'], \"Vertex2\")]\n",
+        // a group, third angle, its anchor added first and turned as the board says
+        "g = doc.addObject('TechDraw::DrawProjGroup', 'views')\ndoc.getObject('drawing').addView(g)\ng.Source = [doc.getObject('Part')]\ng.ProjectionType = 'Third angle'\n",
+        "v = doc.getObject('views').addProjection('Front')\nv.Label = 'views_front'\nv.Direction = V(0.0,-1.0,0.0)\nv.XDirection = V(1.0,0.0,0.0)\nvw.append(('views_front', v))\n",
+        // the others the group turns itself
+        "v = doc.getObject('views').addProjection('Top')\nv.Label = 'views_top'\nvw.append(('views_top', v))\n",
         "m.References3D = [(doc.getObject('cube'), \"Vertex1\"), (doc.getObject('cube'), \"Vertex3\")]\n",
     ] {
         assert!(building.contains(want), "{want:?} not in\n{building}");

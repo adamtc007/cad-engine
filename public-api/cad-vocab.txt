@@ -196,6 +196,9 @@ pub cad_vocab::api::ProblemKind::Unpredicted::gap: cad_board::delta::Gap
 pub cad_vocab::api::ProblemKind::Unpredicted::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::Unsupported(cad_board::kinds::SketchGeometryKind)
 pub cad_vocab::api::ProblemKind::UnterminatedDefinition
+pub cad_vocab::api::ProblemKind::ViewGroup
+pub cad_vocab::api::ProblemKind::ViewGroup::detail: alloc::string::String
+pub cad_vocab::api::ProblemKind::ViewGroup::group: alloc::string::String
 pub cad_vocab::api::ProblemKind::WouldSplitSolid
 pub cad_vocab::api::ProblemKind::WouldSplitSolid::sketch: alloc::string::String
 pub cad_vocab::api::ProblemKind::WouldSplitSolid::word: alloc::string::String
@@ -275,6 +278,7 @@ pub cad_vocab::api::Ty::Plane
 pub cad_vocab::api::Ty::Point2
 pub cad_vocab::api::Ty::Position
 pub cad_vocab::api::Ty::Projection
+pub cad_vocab::api::Ty::Projections
 pub cad_vocab::api::Ty::Scale
 pub cad_vocab::api::Ty::Sheet
 pub cad_vocab::api::Ty::SheetSize
@@ -283,6 +287,7 @@ pub cad_vocab::api::Ty::Sketch
 pub cad_vocab::api::Ty::Solid
 pub cad_vocab::api::Ty::Terminator
 pub cad_vocab::api::Ty::View
+pub cad_vocab::api::Ty::Views
 impl core::clone::Clone for cad_vocab::api::Ty
 pub fn cad_vocab::api::Ty::clone(&self) -> Self
 impl core::cmp::Eq for cad_vocab::api::Ty

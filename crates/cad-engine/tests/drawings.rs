@@ -262,3 +262,74 @@ fn an_export_writes_only_inside_the_output_directory_and_names_its_format() {
     }
     assert!(first(EXPORTS).is_none());
 }
+
+const GROUP: &str = "xy sketch outline :at 0 mm\n  origin 50 mm 50 mm rect\nend-sketch\noutline 50 mm pad :as cube\nsheet :size A4 :as drawing\n";
+
+/// `views` (ruling 1 on cad-ref-005): one third-angle projection group, an
+/// item per side named, the first the anchor; a dimension annotates an item by
+/// `front-of`, `top-of` or `right-of` the group, resolved in the item as in a
+/// lone view. Anchored on the top, the front stands below it, and the top
+/// view's width reads 50 as the front's does.
+#[test]
+fn a_projection_group_draws_each_side_and_a_dimension_annotates_an_item() {
+    let o = build(
+        &format!(
+            "{GROUP}cube drawing views :from top front :scale 1:2 :at 100 mm 120 mm :as plan\ncube top-of plan top-of dimension :kind distance-x :as across\ncube front-of plan front-of dimension :kind distance-y :as tall\n"
+        ),
+        &dir("drawing-group-top"),
+    );
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    for (name, view) in [("across", "plan.top"), ("tall", "plan.front")] {
+        let d = dimension(&o, name);
+        assert_eq!(
+            (d.view.as_str(), d.predicted, d.measured),
+            (view, Some(50.0), Some(50.0)),
+            "{d:?}"
+        );
+    }
+}
+
+/// A group is drawn from each side once, each where the third-angle group
+/// draws it as it looks: anchored on the top, the right view would be turned.
+/// And an item it does not have is not there to dimension. C0055, at check.
+#[test]
+fn a_group_that_cannot_be_drawn_as_named_is_refused_at_check() {
+    let lexicon = Lexicon::base().expect("lexicon");
+    let first = |tail: &str| {
+        let r = check(&format!("{GROUP}{tail}"), &lexicon);
+        r.problems()
+            .first()
+            .map(|p| (p.kind.code(), p.kind.message()))
+    };
+    let turned =
+        first("cube drawing views :from top front right :scale 1:1 :at 100 mm 120 mm :as v\n");
+    assert!(
+        matches!(&turned, Some(("C0055", m)) if m.contains("anchored on the top view draws the right view turned")),
+        "{turned:?}"
+    );
+    let twice = first("cube drawing views :from front front :scale 1:1 :at 100 mm 120 mm :as v\n");
+    assert!(
+        matches!(&twice, Some(("C0055", m)) if m.contains("front side twice")),
+        "{twice:?}"
+    );
+    let missing = first(
+        "cube drawing views :from front top :scale 1:1 :at 100 mm 120 mm :as v\ncube right-of v right-of dimension :kind distance-y :as h\n",
+    );
+    assert!(
+        matches!(&missing, Some(("C0055", m)) if m.contains("draws no right view")),
+        "{missing:?}"
+    );
+    // a side the drawing office does not name
+    let left = first("cube drawing views :from front left :scale 1:1 :at 100 mm 120 mm :as v\n");
+    assert!(left.is_some(), "{left:?}");
+    assert!(
+        first("cube drawing views :from front top right :scale 1:1 :at 100 mm 120 mm :as v\ncube front-of v front-of dimension :kind distance-x :as w\n")
+            .is_none()
+    );
+}

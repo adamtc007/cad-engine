@@ -30,6 +30,11 @@ pub struct ViewId(pub(crate) usize);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct DimensionId(pub(crate) usize);
 
+/// A projection group on the board: several views of one solid, laid out
+/// together.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct GroupId(pub(crate) usize);
+
 /// The sizes of sheet the language draws on: ISO 216, landscape.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum SheetSize {
@@ -97,6 +102,61 @@ impl Projection {
     /// The direction that runs up the view: direction × x direction.
     pub fn y_direction(self) -> Vec3 {
         cross(self.direction(), self.x_direction())
+    }
+}
+
+/// Where a view stands in a third-angle projection group, about the view
+/// the group is anchored on: each neighbour looks at the solid from the side
+/// it stands on (the view above looks down from above the anchor, the view to
+/// the right from its right), and the view behind is set out beyond the right.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum GroupSlot {
+    Anchor,
+    Above,
+    Below,
+    Left,
+    Right,
+    Behind,
+}
+
+impl GroupSlot {
+    pub const ALL: [GroupSlot; 6] = [
+        GroupSlot::Anchor,
+        GroupSlot::Above,
+        GroupSlot::Below,
+        GroupSlot::Left,
+        GroupSlot::Right,
+        GroupSlot::Behind,
+    ];
+
+    /// How the view in this place looks, given how the anchor does: its
+    /// direction (from the solid towards the viewer) and its x direction.
+    /// With the anchor's direction d, x direction x and up y = d × x: above
+    /// looks from y with x across, below from −y; right looks from x with −d
+    /// across, left from −x with d; behind from −d with −x.
+    pub fn frame(self, anchor: Projection) -> (Vec3, Vec3) {
+        let (d, x) = (anchor.direction(), anchor.x_direction());
+        let y = anchor.y_direction();
+        let neg = |v: Vec3| [-v[0], -v[1], -v[2]];
+        match self {
+            GroupSlot::Anchor => (d, x),
+            GroupSlot::Above => (y, x),
+            GroupSlot::Below => (neg(y), x),
+            GroupSlot::Right => (x, neg(d)),
+            GroupSlot::Left => (neg(x), d),
+            GroupSlot::Behind => (neg(d), neg(x)),
+        }
+    }
+
+    /// The place in a third-angle group anchored on `anchor` where the group
+    /// draws `p` as `p` looks: the same direction and the same x direction.
+    /// None if no place does (the group would draw it turned).
+    pub fn of(anchor: Projection, p: Projection) -> Option<GroupSlot> {
+        let same = |a: Vec3, b: Vec3| a.iter().zip(b).all(|(u, v)| (u - v).abs() <= TOL);
+        GroupSlot::ALL.into_iter().find(|s| {
+            let (d, x) = s.frame(anchor);
+            same(d, p.direction()) && same(x, p.x_direction())
+        })
     }
 }
 
@@ -292,6 +352,8 @@ pub struct View {
     pub(crate) projection: Projection,
     pub(crate) scale: f64,
     pub(crate) at: [f64; 2],
+    /// The projection group the view is an item of, and its place there.
+    pub(crate) group: Option<(GroupId, GroupSlot)>,
 }
 
 impl View {
@@ -310,6 +372,7 @@ impl View {
             projection,
             scale,
             at,
+            group: None,
         }
     }
 
@@ -335,14 +398,63 @@ impl View {
         self.scale
     }
 
+    /// Its centre on the sheet; for an item of a projection group, the
+    /// group's (the group sets its items out about it).
     pub fn at(&self) -> [f64; 2] {
         self.at
+    }
+
+    /// The projection group it is an item of, and its place there.
+    pub fn group(&self) -> Option<(GroupId, GroupSlot)> {
+        self.group
     }
 
     /// Two points of a view coincide within OCCT's tolerance on the sheet:
     /// 1e-7 mm drawn, so 1e-7 / scale in the solid's own millimetres.
     fn tolerance(&self) -> f64 {
         TOL / self.scale
+    }
+}
+
+/// A projection group: one solid drawn from several sides on a sheet, third
+/// angle, at one scale, set out about one place, anchored on the first side
+/// named; each side an item, a view of its own on the board.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ViewGroup {
+    pub(crate) name: String,
+    pub(crate) sheet: SheetId,
+    pub(crate) projects: NodeId,
+    pub(crate) scale: f64,
+    pub(crate) at: [f64; 2],
+    pub(crate) items: Vec<ViewId>,
+}
+
+impl ViewGroup {
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    pub fn sheet(&self) -> SheetId {
+        self.sheet
+    }
+
+    /// The solid its items project (each item's `projects` edge).
+    pub fn projects(&self) -> NodeId {
+        self.projects
+    }
+
+    pub fn scale(&self) -> f64 {
+        self.scale
+    }
+
+    /// Where the anchor stands on the sheet.
+    pub fn at(&self) -> [f64; 2] {
+        self.at
+    }
+
+    /// Its items, the anchor first, in the order the sides were named.
+    pub fn items(&self) -> &[ViewId] {
+        &self.items
     }
 }
 
@@ -887,6 +999,7 @@ pub fn resolve_in_view(
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Drawing {
     pub(crate) sheets: Vec<Sheet>,
+    pub(crate) groups: Vec<ViewGroup>,
     pub(crate) views: Vec<ViewEntry>,
     pub(crate) dimensions: Vec<DimensionEntry>,
     pub(crate) exports: Vec<Export>,
@@ -1429,6 +1542,92 @@ mod tests {
 
     fn cube_shape() -> Shape {
         cube()
+    }
+
+    /// The third-angle places, as FreeCAD 1.1.4 draws them (probed, cad-ref-006):
+    /// anchored on the front, the top stands above and the right to the right;
+    /// anchored on the top, the front stands below, and the right view cannot
+    /// be drawn as itself (the place to the right looks from +x with −z across).
+    #[test]
+    fn a_third_angle_group_places_each_side_about_its_anchor() {
+        use GroupSlot::{Above, Anchor, Below, Left, Right};
+        let of = GroupSlot::of;
+        assert_eq!(of(Projection::Front, Projection::Front), Some(Anchor));
+        assert_eq!(of(Projection::Front, Projection::Top), Some(Above));
+        assert_eq!(of(Projection::Front, Projection::Right), Some(Right));
+        assert_eq!(of(Projection::Top, Projection::Front), Some(Below));
+        assert_eq!(of(Projection::Top, Projection::Right), None);
+        assert_eq!(
+            Right.frame(Projection::Top),
+            ([1.0, 0.0, 0.0], [0.0, 0.0, -1.0])
+        );
+        assert_eq!(of(Projection::Right, Projection::Front), Some(Left));
+        assert_eq!(of(Projection::Right, Projection::Top), None);
+        assert_eq!(
+            GroupSlot::Behind.frame(Projection::Top),
+            ([0.0, 0.0, -1.0], [-1.0, 0.0, 0.0])
+        );
+    }
+
+    /// A group on the board: an item per side, each a view in its place,
+    /// found by the side it draws; a side twice, or one the anchor would turn,
+    /// is refused.
+    #[test]
+    fn a_group_is_its_items_each_a_view_in_its_place() {
+        use crate::board::{Board, BoardError};
+        use crate::kinds::FeatureKind;
+        let mut b = Board::new();
+        let cube = b.add_feature("cube", FeatureKind::Pad);
+        let sheet = b.add_sheet("drawing", SheetSize::A4);
+        let sides = [Projection::Front, Projection::Top, Projection::Right];
+        let g = b
+            .add_view_group("views", sheet, cube, &sides, 0.5, [100.0, 120.0])
+            .expect("a group");
+        let group = b.view_group(g).expect("the group");
+        assert_eq!(
+            (group.name(), group.scale(), group.items().len()),
+            ("views", 0.5, 3)
+        );
+        let right = b.group_item(g, Projection::Right).expect("the right item");
+        let view = b.view(right).expect("a view");
+        assert_eq!(view.name(), "views.right");
+        assert_eq!(view.group(), Some((g, GroupSlot::Right)));
+        assert_eq!((view.projects(), view.scale()), (cube, 0.5));
+        assert_eq!(b.views().len(), 3);
+        assert_eq!(
+            b.add_view_group(
+                "twice",
+                sheet,
+                cube,
+                &[Projection::Top, Projection::Top],
+                1.0,
+                [0.0, 0.0]
+            ),
+            Err(BoardError::GroupSides(vec![
+                Projection::Top,
+                Projection::Top
+            ]))
+        );
+        assert_eq!(
+            b.add_view_group("none", sheet, cube, &[], 1.0, [0.0, 0.0]),
+            Err(BoardError::GroupSides(vec![]))
+        );
+        assert_eq!(
+            b.add_view_group(
+                "turned",
+                sheet,
+                cube,
+                &[Projection::Top, Projection::Right],
+                1.0,
+                [0.0, 0.0]
+            ),
+            Err(BoardError::NotInGroup {
+                anchor: Projection::Top,
+                side: Projection::Right
+            })
+        );
+        // nothing was added by a refusal
+        assert_eq!((b.views().len(), b.view_groups().len()), (3, 1));
     }
 
     #[test]

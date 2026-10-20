@@ -20,11 +20,11 @@ use std::rc::Rc;
 use cad_board::api::{
     Board, BoardError, ConstraintKind, Cursor, Cut, DatumId, DatumKind, DimensionId, DimensionKind,
     DimensionSide, EdgeKind, ElementSet, ExportFormat, Facts, FeatureKind, FeatureState, Fit,
-    Footprint, Frame, FrameOrigin, Gap, Interface, InterfaceId, InterfaceKind, Layout, LostReason,
-    NoFrame, NodeId, Outline, PartId, Pattern, ProfileShape, Projection, Query, RefExpr, RefId,
-    Resolution, SheetId, SheetSize, SketchDof, SketchGeometryKind, SketchState, Surface, Topology,
-    TopologyKind, Unmeasurable, Unsupported, Vec3, Verdict, View, ViewGeometry, ViewId, face_frame,
-    resolve, resolve_at, resolve_in_view,
+    Footprint, Frame, FrameOrigin, Gap, GroupId, GroupSlot, Interface, InterfaceId, InterfaceKind,
+    Layout, LostReason, NoFrame, NodeId, Outline, PartId, Pattern, ProfileShape, Projection, Query,
+    RefExpr, RefId, Resolution, SheetId, SheetSize, SketchDof, SketchGeometryKind, SketchState,
+    Surface, Topology, TopologyKind, Unmeasurable, Unsupported, Vec3, Verdict, View, ViewGeometry,
+    ViewId, face_frame, resolve, resolve_at, resolve_in_view,
 };
 use dsl_diagnostics::{Diagnostic, DiagnosticBag, DiagnosticSeverity};
 
@@ -492,6 +492,8 @@ enum Value {
     Part(PartId),
     /// A drawing sheet on the board.
     Sheet(SheetId),
+    /// A projection group on the board.
+    Views(GroupId),
     /// A view on the board.
     View(ViewId),
     /// A typed unknown (`? mm`, Law 12), written at the place given: what
@@ -660,6 +662,8 @@ enum NamedValue {
     Name(String),
     /// Two literals of one unit, like-unit and positional (`:at 100 mm 150 mm`).
     Pair(Literal, Literal),
+    /// Several names of one kind (`:from front top right`).
+    Names(Vec<String>),
     /// The value was missing or bare; that was reported already.
     Skip,
 }
@@ -673,28 +677,55 @@ struct Named {
 fn label_of(named: &[Named]) -> Option<String> {
     named.iter().find_map(|n| match &n.value {
         NamedValue::Name(s) if n.key == "as" => Some(s.clone()),
-        NamedValue::Name(_) | NamedValue::Lit(_) | NamedValue::Pair(..) | NamedValue::Skip => None,
+        NamedValue::Name(_)
+        | NamedValue::Lit(_)
+        | NamedValue::Pair(..)
+        | NamedValue::Names(_)
+        | NamedValue::Skip => None,
     })
 }
 
 fn named_name<'a>(named: &'a [Named], key: &str) -> Option<&'a str> {
     named.iter().find_map(|n| match &n.value {
         NamedValue::Name(s) if n.key == key => Some(s.as_str()),
-        NamedValue::Name(_) | NamedValue::Lit(_) | NamedValue::Pair(..) | NamedValue::Skip => None,
+        NamedValue::Name(_)
+        | NamedValue::Lit(_)
+        | NamedValue::Pair(..)
+        | NamedValue::Names(_)
+        | NamedValue::Skip => None,
     })
 }
 
 fn named_num(named: &[Named], key: &str) -> Option<f64> {
     named.iter().find_map(|n| match &n.value {
         NamedValue::Lit(l) if n.key == key => l.value,
-        NamedValue::Lit(_) | NamedValue::Name(_) | NamedValue::Pair(..) | NamedValue::Skip => None,
+        NamedValue::Lit(_)
+        | NamedValue::Name(_)
+        | NamedValue::Pair(..)
+        | NamedValue::Names(_)
+        | NamedValue::Skip => None,
+    })
+}
+
+fn named_names<'a>(named: &'a [Named], key: &str) -> Option<&'a [String]> {
+    named.iter().find_map(|n| match &n.value {
+        NamedValue::Names(v) if n.key == key => Some(v.as_slice()),
+        NamedValue::Names(_)
+        | NamedValue::Pair(..)
+        | NamedValue::Lit(_)
+        | NamedValue::Name(_)
+        | NamedValue::Skip => None,
     })
 }
 
 fn named_pair(named: &[Named], key: &str) -> Option<(f64, f64)> {
     named.iter().find_map(|n| match &n.value {
         NamedValue::Pair(a, b) if n.key == key => Some((a.value?, b.value?)),
-        NamedValue::Pair(..) | NamedValue::Lit(_) | NamedValue::Name(_) | NamedValue::Skip => None,
+        NamedValue::Pair(..)
+        | NamedValue::Lit(_)
+        | NamedValue::Name(_)
+        | NamedValue::Names(_)
+        | NamedValue::Skip => None,
     })
 }
 
@@ -710,11 +741,36 @@ fn path_refusal(path: &str) -> Option<String> {
     None
 }
 
+/// Why a projection group cannot be drawn from the sides named: each side
+/// once, and each in a place of a third-angle group about the first, where
+/// it is drawn as it looks (`GroupSlot::of`).
+fn group_refusal(from: &[Projection]) -> Option<String> {
+    for (i, p) in from.iter().enumerate() {
+        if from[..i].contains(p) {
+            return Some(format!("it names the {} side twice", p.name()));
+        }
+    }
+    let anchor = *from.first()?;
+    from.iter()
+        .find(|p| GroupSlot::of(anchor, **p).is_none())
+        .map(|p| {
+            format!(
+                "a third-angle group anchored on the {} view draws the {} view turned, so it cannot be one of its views; anchor it on the front, or draw it as a view of its own",
+                anchor.name(),
+                p.name()
+            )
+        })
+}
+
 /// The first named value given as `?` (Law 12): its key, its type and where.
 fn named_hole(named: &[Named]) -> Option<(&str, Ty, Loc)> {
     named.iter().find_map(|n| match &n.value {
         NamedValue::Lit(l) if l.value.is_none() => Some((n.key.as_str(), l.ty(), n.loc)),
-        NamedValue::Lit(_) | NamedValue::Name(_) | NamedValue::Pair(..) | NamedValue::Skip => None,
+        NamedValue::Lit(_)
+        | NamedValue::Name(_)
+        | NamedValue::Pair(..)
+        | NamedValue::Names(_)
+        | NamedValue::Skip => None,
     })
 }
 
@@ -1252,6 +1308,37 @@ impl<'a> Machine<'a> {
                 j += 3;
                 continue;
             }
+            // several names of one kind: as many words as are among its names
+            let list = entry.and_then(|e| {
+                e.signature
+                    .named
+                    .iter()
+                    .chain(&e.optional)
+                    .find(|p| p.label == *key && p.ty == Ty::Projections)
+                    .and_then(|p| p.ty.names())
+            });
+            if let Some(names) = list {
+                let mut k = j + 1;
+                let mut given = Vec::new();
+                while let Some(Token {
+                    kind: TokenKind::Word(n),
+                    loc: l,
+                }) = toks.get(k)
+                    && names.contains(&n.as_str())
+                {
+                    given.push((n.clone(), *l));
+                    k += 1;
+                }
+                if let Some(&(_, last)) = given.last() {
+                    named.push(Named {
+                        key: key.clone(),
+                        value: NamedValue::Names(given.into_iter().map(|(n, _)| n).collect()),
+                        loc: key_loc.through(last),
+                    });
+                    j = k;
+                    continue;
+                }
+            }
             let value = match toks.get(j + 1) {
                 Some(Token {
                     kind: TokenKind::Word(n),
@@ -1405,6 +1492,7 @@ impl<'a> Machine<'a> {
                         ty @ (Ty::InterfaceKind
                         | Ty::Fit
                         | Ty::Projection
+                        | Ty::Projections
                         | Ty::SheetSize
                         | Ty::DimensionKind
                         | Ty::DimensionSide
@@ -1424,6 +1512,15 @@ impl<'a> Machine<'a> {
                         problem(NamedWhy::Wrong {
                             expected: ty,
                             found: Ty::Axis,
+                        }),
+                        g.loc,
+                    ),
+                    // read only as far as the words are among its names
+                    (NamedValue::Names(_), Ty::Projections) => {}
+                    (NamedValue::Names(_), ty) => self.problem(
+                        problem(NamedWhy::Wrong {
+                            expected: ty,
+                            found: Ty::Projections,
                         }),
                         g.loc,
                     ),
@@ -1461,19 +1558,24 @@ impl<'a> Machine<'a> {
         let alt = if fits(&e.signature.inputs) {
             None
         } else {
-            e.also.iter().find(|alt| fits(alt)).or_else(|| {
+            e.also.iter().position(|alt| fits(alt)).or_else(|| {
                 self.stack.last().and_then(|top| {
                     e.also
                         .iter()
-                        .find(|alt| alt.last().is_some_and(|p| p.ty == top.ty))
+                        .position(|alt| alt.last().is_some_and(|p| p.ty == top.ty))
                 })
             })
         };
         let e = match alt {
-            Some(alt) => {
+            Some(i) => {
                 also = Entry {
                     signature: Signature {
-                        inputs: alt.clone(),
+                        inputs: e.also[i].clone(),
+                        outputs: e
+                            .also_outputs
+                            .get(i)
+                            .cloned()
+                            .unwrap_or_else(|| e.signature.outputs.clone()),
                         ..e.signature.clone()
                     },
                     ..e.clone()
@@ -1562,6 +1664,7 @@ impl<'a> Machine<'a> {
                 | Op::Tbd
                 | Op::Sheet
                 | Op::View
+                | Op::Views
                 | Op::Dimension
                 | Op::Export
                 | Op::Select(_)
@@ -2038,6 +2141,7 @@ impl<'a> Machine<'a> {
             Op::Tbd => self.tbd(e, name, label, loc),
             Op::Sheet => self.sheet(e, named, label, loc),
             Op::View => self.view(e, args, named, label, loc),
+            Op::Views => self.views(e, args, named, label, loc),
             Op::Dimension => self.dimension(e, args, named, label, loc),
             Op::Export => self.export(args, named, loc),
             Op::Select(sel) => self.select(e, sel, args, loc),
@@ -2271,6 +2375,10 @@ impl<'a> Machine<'a> {
         let Some(arg) = args.first() else {
             return Some(vec![Value::Unknown]);
         };
+        // of a projection group: the item that draws that side
+        if arg.ty == Ty::Views {
+            return Some(vec![self.group_item(sel, &arg.value, loc)]);
+        }
         let inner = match sel {
             Select::EdgesOf => arg.value.faces(),
             Select::Filter(_) => arg.value.edges(),
@@ -2597,6 +2705,7 @@ impl<'a> Machine<'a> {
             | Value::Part(_)
             | Value::Sheet(_)
             | Value::View(_)
+            | Value::Views(_)
             | Value::Pending(_)
             | Value::Unknown
             | Value::Poison => None,
@@ -2895,9 +3004,11 @@ impl<'a> Machine<'a> {
         let fit = named_name(named, "fit").and_then(Fit::parse);
         let nominal = named.iter().find_map(|n| match &n.value {
             NamedValue::Lit(l) if n.key == "nominal" => Some(*l),
-            NamedValue::Lit(_) | NamedValue::Name(_) | NamedValue::Pair(..) | NamedValue::Skip => {
-                None
-            }
+            NamedValue::Lit(_)
+            | NamedValue::Name(_)
+            | NamedValue::Pair(..)
+            | NamedValue::Names(_)
+            | NamedValue::Skip => None,
         });
         let named_problem = |key: &str, why: NamedWhy| ProblemKind::NamedValue {
             word: e.name.clone(),
@@ -3125,6 +3236,106 @@ impl<'a> Machine<'a> {
             },
         );
         Some(vec![value])
+    }
+
+    /// `views`: the finished part on a sheet as a third-angle projection
+    /// group, an item for each side named, the first the anchor.
+    fn views(
+        &mut self,
+        e: &Entry,
+        args: &[Slot],
+        named: &[Named],
+        label: Option<String>,
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        let path = self.drawing_label(e, label, loc)?;
+        let made = match self.mode {
+            Mode::Infer => None,
+            Mode::Check => {
+                let solid = args[0].value.solid();
+                let sheet = args[1].value.sheet();
+                let from: Option<Vec<Projection>> = named_names(named, "from")
+                    .map(|ns| ns.iter().filter_map(|n| Projection::parse(n)).collect());
+                let scale = named_num(named, "scale");
+                let at = named_pair(named, "at");
+                match (solid, sheet, from, scale, at) {
+                    (Some(solid), Some(sheet), Some(from), Some(scale), Some((x, y))) => {
+                        if let Some(detail) = group_refusal(&from) {
+                            self.problem(
+                                ProblemKind::ViewGroup {
+                                    group: path,
+                                    detail,
+                                },
+                                loc,
+                            );
+                            return None;
+                        }
+                        match self.board.add_view_group(
+                            path.clone(),
+                            sheet,
+                            solid,
+                            &from,
+                            scale,
+                            [x, y],
+                        ) {
+                            Ok(id) => Some(id),
+                            Err(err) => {
+                                self.board_problem(err, loc);
+                                return None;
+                            }
+                        }
+                    }
+                    _ => None,
+                }
+            }
+        };
+        let value = made.map_or(Value::Unknown, Value::Views);
+        self.names.insert(
+            path,
+            Slot {
+                ty: Ty::Views,
+                value: value.clone(),
+            },
+        );
+        Some(vec![value])
+    }
+
+    /// `front-of`, `top-of`, `right-of` a projection group: the item that
+    /// draws that side, or the problem that it has none.
+    fn group_item(&mut self, sel: Select, group: &Value, loc: Loc) -> Value {
+        let Value::Views(id) = group else {
+            return Value::Unknown;
+        };
+        let side = match sel {
+            Select::Facing(cad_board::api::Side::Front) => Projection::Front,
+            Select::TopOf => Projection::Top,
+            Select::Facing(cad_board::api::Side::Right) => Projection::Right,
+            Select::BottomOf
+            | Select::SidesOf
+            | Select::EdgesOf
+            | Select::Filter(_)
+            | Select::Around
+            | Select::Facing(cad_board::api::Side::Back | cad_board::api::Side::Left)
+            | Select::WallsOf => return Value::Poison,
+        };
+        match self.board.group_item(*id, side) {
+            Some(v) => Value::View(v),
+            None => {
+                let group = self
+                    .board
+                    .view_group(*id)
+                    .map(|g| g.name().to_owned())
+                    .unwrap_or_default();
+                self.problem(
+                    ProblemKind::ViewGroup {
+                        detail: format!("it draws no {} view", side.name()),
+                        group,
+                    },
+                    loc,
+                );
+                Value::Poison
+            }
+        }
     }
 
     /// `dimension`: what a reference names, as a view shows it. The reference

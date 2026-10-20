@@ -15,7 +15,9 @@ pub cad_board::api::BoardError::EulerMismatch
 pub cad_board::api::BoardError::EulerMismatch::node: cad_board::api::NodeId
 pub cad_board::api::BoardError::EulerMismatch::predicted: cad_board::api::Facts
 pub cad_board::api::BoardError::EulerMismatch::reported: cad_board::api::Facts
+pub cad_board::api::BoardError::GroupSides(alloc::vec::Vec<cad_board::api::Projection>)
 pub cad_board::api::BoardError::NoSuchDimension(cad_board::api::DimensionId)
+pub cad_board::api::BoardError::NoSuchGroup(cad_board::api::GroupId)
 pub cad_board::api::BoardError::NoSuchName(alloc::string::String)
 pub cad_board::api::BoardError::NoSuchProfile(cad_board::api::NodeId, usize)
 pub cad_board::api::BoardError::NoSuchSheet(cad_board::api::SheetId)
@@ -24,6 +26,9 @@ pub cad_board::api::BoardError::NotACut(cad_board::api::NodeId)
 pub cad_board::api::BoardError::NotAFeature(cad_board::api::NodeId)
 pub cad_board::api::BoardError::NotASketch(cad_board::api::NodeId)
 pub cad_board::api::BoardError::NotASweep(cad_board::api::NodeId)
+pub cad_board::api::BoardError::NotInGroup
+pub cad_board::api::BoardError::NotInGroup::anchor: cad_board::api::Projection
+pub cad_board::api::BoardError::NotInGroup::side: cad_board::api::Projection
 pub cad_board::api::BoardError::SilentRebind(cad_board::api::RefId)
 pub cad_board::api::BoardError::SolverBelowLedger
 pub cad_board::api::BoardError::SolverBelowLedger::ledger: i64
@@ -374,6 +379,27 @@ pub fn cad_board::api::GeometryDof::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::GeometryDof
 pub fn cad_board::api::GeometryDof::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::GeometryDof
+pub enum cad_board::api::GroupSlot
+pub cad_board::api::GroupSlot::Above
+pub cad_board::api::GroupSlot::Anchor
+pub cad_board::api::GroupSlot::Behind
+pub cad_board::api::GroupSlot::Below
+pub cad_board::api::GroupSlot::Left
+pub cad_board::api::GroupSlot::Right
+impl cad_board::api::GroupSlot
+pub const cad_board::api::GroupSlot::ALL: [cad_board::api::GroupSlot; 6]
+pub fn cad_board::api::GroupSlot::frame(self, cad_board::api::Projection) -> (cad_board::api::Vec3, cad_board::api::Vec3)
+pub fn cad_board::api::GroupSlot::of(cad_board::api::Projection, cad_board::api::Projection) -> core::option::Option<cad_board::api::GroupSlot>
+impl core::clone::Clone for cad_board::api::GroupSlot
+pub fn cad_board::api::GroupSlot::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::GroupSlot
+impl core::cmp::PartialEq for cad_board::api::GroupSlot
+pub fn cad_board::api::GroupSlot::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::GroupSlot
+pub fn cad_board::api::GroupSlot::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::GroupSlot
+pub fn cad_board::api::GroupSlot::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::GroupSlot
 pub enum cad_board::api::InterfaceKind
 pub cad_board::api::InterfaceKind::BoltCircle
 pub cad_board::api::InterfaceKind::BoltPattern
@@ -944,6 +970,7 @@ pub fn cad_board::api::Board::add_ref(&mut self, cad_board::api::RefExpr, cad_bo
 pub fn cad_board::api::Board::add_sheet(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::SheetSize) -> cad_board::api::SheetId
 pub fn cad_board::api::Board::add_sketch(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::SketchDof) -> cad_board::api::NodeId
 pub fn cad_board::api::Board::add_view(&mut self, cad_board::api::View) -> core::result::Result<cad_board::api::ViewId, cad_board::api::BoardError>
+pub fn cad_board::api::Board::add_view_group(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::SheetId, cad_board::api::NodeId, &[cad_board::api::Projection], f64, [f64; 2]) -> core::result::Result<cad_board::api::GroupId, cad_board::api::BoardError>
 pub fn cad_board::api::Board::blocked_by(&self, cad_board::api::NodeId) -> core::option::Option<cad_board::api::Query>
 pub fn cad_board::api::Board::blocked_upstream(&self, cad_board::api::NodeId) -> core::option::Option<cad_board::api::Query>
 pub fn cad_board::api::Board::crossing(&self, cad_board::api::NodeId) -> core::option::Option<cad_board::api::NodeId>
@@ -967,6 +994,7 @@ pub fn cad_board::api::Board::feature_state(&self, cad_board::api::NodeId, cad_b
 pub fn cad_board::api::Board::find(&self, &str) -> core::option::Option<cad_board::api::NodeId>
 pub fn cad_board::api::Board::first_blocked(&self) -> core::option::Option<cad_board::api::NodeId>
 pub fn cad_board::api::Board::frame(&self, cad_board::api::NodeId) -> core::option::Option<cad_board::api::Frame>
+pub fn cad_board::api::Board::group_item(&self, cad_board::api::GroupId, cad_board::api::Projection) -> core::option::Option<cad_board::api::ViewId>
 pub fn cad_board::api::Board::interface(&self, cad_board::api::InterfaceId) -> core::option::Option<&cad_board::api::Interface>
 pub fn cad_board::api::Board::interface_check(&self, cad_board::api::InterfaceId) -> core::option::Option<&core::result::Result<(), cad_board::api::Mismatch>>
 pub fn cad_board::api::Board::interface_resolution(&self, cad_board::api::InterfaceId) -> core::option::Option<&cad_board::api::Resolution<cad_board::api::ElementSet>>
@@ -1007,6 +1035,8 @@ pub fn cad_board::api::Board::start(&self) -> cad_board::api::Cursor
 pub fn cad_board::api::Board::tip(&self, cad_board::api::Cursor) -> core::option::Option<cad_board::api::NodeId>
 pub fn cad_board::api::Board::verdict(&self, cad_board::api::Word, cad_board::api::Cursor) -> cad_board::api::Verdict
 pub fn cad_board::api::Board::view(&self, cad_board::api::ViewId) -> core::option::Option<&cad_board::api::View>
+pub fn cad_board::api::Board::view_group(&self, cad_board::api::GroupId) -> core::option::Option<&cad_board::api::ViewGroup>
+pub fn cad_board::api::Board::view_groups(&self) -> alloc::vec::Vec<cad_board::api::GroupId>
 pub fn cad_board::api::Board::views(&self) -> alloc::vec::Vec<cad_board::api::ViewId>
 pub fn cad_board::api::Board::wait_on(&mut self, cad_board::api::NodeId, cad_board::api::RefId) -> core::result::Result<(), cad_board::api::BoardError>
 impl core::clone::Clone for cad_board::api::Board
@@ -1232,6 +1262,21 @@ pub fn cad_board::api::Frame::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::Frame
 pub fn cad_board::api::Frame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::Frame
+pub struct cad_board::api::GroupId(_)
+impl core::clone::Clone for cad_board::api::GroupId
+pub fn cad_board::api::GroupId::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::GroupId
+impl core::cmp::Ord for cad_board::api::GroupId
+pub fn cad_board::api::GroupId::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for cad_board::api::GroupId
+pub fn cad_board::api::GroupId::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for cad_board::api::GroupId
+pub fn cad_board::api::GroupId::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for cad_board::api::GroupId
+pub fn cad_board::api::GroupId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::GroupId
+pub fn cad_board::api::GroupId::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::GroupId
 pub struct cad_board::api::InView
 impl cad_board::api::InView
 pub fn cad_board::api::InView::base(&self) -> cad_board::api::NodeId
@@ -1457,6 +1502,7 @@ pub fn cad_board::api::VertexInfo::fmt(&self, &mut core::fmt::Formatter<'_>) -> 
 pub struct cad_board::api::View
 impl cad_board::api::View
 pub fn cad_board::api::View::at(&self) -> [f64; 2]
+pub fn cad_board::api::View::group(&self) -> core::option::Option<(cad_board::api::GroupId, cad_board::api::GroupSlot)>
 pub fn cad_board::api::View::name(&self) -> &str
 pub fn cad_board::api::View::new(impl core::convert::Into<alloc::string::String>, cad_board::api::SheetId, cad_board::api::NodeId, cad_board::api::Projection, f64, [f64; 2]) -> cad_board::api::View
 pub fn cad_board::api::View::projection(&self) -> cad_board::api::Projection
@@ -1488,6 +1534,20 @@ impl core::cmp::PartialEq for cad_board::api::ViewGeometry
 pub fn cad_board::api::ViewGeometry::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::ViewGeometry
 pub fn cad_board::api::ViewGeometry::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::ViewGroup
+impl cad_board::api::ViewGroup
+pub fn cad_board::api::ViewGroup::at(&self) -> [f64; 2]
+pub fn cad_board::api::ViewGroup::items(&self) -> &[cad_board::api::ViewId]
+pub fn cad_board::api::ViewGroup::name(&self) -> &str
+pub fn cad_board::api::ViewGroup::projects(&self) -> cad_board::api::NodeId
+pub fn cad_board::api::ViewGroup::scale(&self) -> f64
+pub fn cad_board::api::ViewGroup::sheet(&self) -> cad_board::api::SheetId
+impl core::clone::Clone for cad_board::api::ViewGroup
+pub fn cad_board::api::ViewGroup::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::ViewGroup
+pub fn cad_board::api::ViewGroup::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::ViewGroup
+pub fn cad_board::api::ViewGroup::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::ViewId(_)
 impl core::clone::Clone for cad_board::api::ViewId
 pub fn cad_board::api::ViewId::clone(&self) -> Self

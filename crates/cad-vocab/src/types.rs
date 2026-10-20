@@ -73,12 +73,17 @@ pub enum Ty {
     Sheet,
     /// A view of a solid on a sheet, as `view` makes it.
     View,
+    /// A projection group, several views of one solid, as `views` makes it.
+    Views,
     /// A drawing scale, written `1:2` (drawn size to true size).
     Scale,
     /// A place on a sheet, x then y in mm from its lower left: only as a named value.
     Position,
     /// Which way a view looks (`front`, `top`, `right`): only as a named value.
     Projection,
+    /// Several of those, the first the anchor of a group (`front top right`):
+    /// only as a named value.
+    Projections,
     /// A sheet size (`A4`): only as a named value.
     SheetSize,
     /// What a dimension measures (`distance`, `distance-x`, `distance-y`,
@@ -95,7 +100,7 @@ pub enum Ty {
 }
 
 impl Ty {
-    pub(crate) const ALL: [Ty; 28] = [
+    pub(crate) const ALL: [Ty; 30] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -116,9 +121,11 @@ impl Ty {
         Ty::Part,
         Ty::Sheet,
         Ty::View,
+        Ty::Views,
         Ty::Scale,
         Ty::Position,
         Ty::Projection,
+        Ty::Projections,
         Ty::SheetSize,
         Ty::DimensionKind,
         Ty::DimensionSide,
@@ -148,9 +155,11 @@ impl Ty {
             Ty::Part => "part",
             Ty::Sheet => "sheet",
             Ty::View => "view",
+            Ty::Views => "views",
             Ty::Scale => "scale",
             Ty::Position => "position",
             Ty::Projection => "projection",
+            Ty::Projections => "projections",
             Ty::SheetSize => "sheet-size",
             Ty::DimensionKind => "dimension-kind",
             Ty::DimensionSide => "dimension-side",
@@ -184,7 +193,7 @@ impl Ty {
                 "face",
             ]),
             Ty::Fit => Some(&cad_board::api::FIT_CLASSES),
-            Ty::Projection => Some(&["front", "top", "right"]),
+            Ty::Projection | Ty::Projections => Some(&["front", "top", "right"]),
             Ty::SheetSize => Some(&["A4"]),
             Ty::DimensionKind => {
                 Some(&["distance", "distance-x", "distance-y", "diameter", "radius"])
@@ -207,6 +216,7 @@ impl Ty {
             | Ty::Part
             | Ty::Sheet
             | Ty::View
+            | Ty::Views
             | Ty::Scale
             | Ty::Position
             | Ty::Path => None,

@@ -228,6 +228,12 @@ pub enum ProblemKind {
         kind: &'static str,
         why: Unmeasurable,
     },
+    /// A projection group that cannot be drawn as named: a side twice, a side
+    /// its anchor would draw turned, or a side asked of it that it has not.
+    ViewGroup {
+        group: String,
+        detail: String,
+    },
     /// A file `export` cannot write: outside the build's output directory, or
     /// named for another format.
     ExportPath {
@@ -288,6 +294,7 @@ impl ProblemKind {
             ProblemKind::Unmeasurable { .. } => "C0052",
             ProblemKind::ExportPath { .. } => "C0053",
             ProblemKind::InterfaceAmbiguous { .. } => "C0054",
+            ProblemKind::ViewGroup { .. } => "C0055",
             ProblemKind::NonPositive { .. } => "C0030",
             ProblemKind::SketchStillOpen => "C0031",
             ProblemKind::SketchNotFree { .. } => "C0032",
@@ -348,6 +355,7 @@ impl ProblemKind {
             | ProblemKind::InterfaceMismatch { .. }
             | ProblemKind::InterfaceLost { .. }
             | ProblemKind::InterfaceAmbiguous { .. }
+            | ProblemKind::ViewGroup { .. }
             | ProblemKind::DimensionNotInView { .. }
             | ProblemKind::Unmeasurable { .. }
             | ProblemKind::ExportPath { .. }
@@ -561,6 +569,9 @@ impl ProblemKind {
                     Unmeasurable::SideOnOneElement => "a side places a dimension drawn between two lines, and this one is drawn on one element".to_owned(),
                 };
                 format!("the dimension `{dimension}` is a {kind}, and {why}")
+            }
+            ProblemKind::ViewGroup { group, detail } => {
+                format!("the projection group `{group}` cannot be drawn: {detail}")
             }
             ProblemKind::ExportPath { path, why } => {
                 format!("`export` cannot write `{path}`: {why}")

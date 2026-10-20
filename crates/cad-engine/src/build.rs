@@ -202,13 +202,14 @@ fn health(body: &Body, r: &KernelReport) -> Vec<Failure> {
             });
         }
     }
-    let drawn = body.drawing.pages.iter().map(|p| &p.name).chain(
-        body.drawing
-            .views
-            .iter()
-            .map(|v| &v.name)
-            .chain(body.drawing.dims.iter().map(|d| &d.name)),
-    );
+    let d = &body.drawing;
+    let drawn = d
+        .pages
+        .iter()
+        .map(|p| &p.name)
+        .chain(d.groups.iter().map(|g| &g.name))
+        .chain(d.views.iter().map(|v| &v.name))
+        .chain(d.dims.iter().map(|m| &m.name));
     for name in drawn {
         let state = r
             .get(&format!("drawing.{name}.state"))

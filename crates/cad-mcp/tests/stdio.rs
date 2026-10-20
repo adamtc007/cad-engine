@@ -141,7 +141,7 @@ async fn vocabulary_serves_every_word_with_signature_gloss_and_example() {
     let mut c = Client::start().await;
     let all = c.call("vocabulary", json!({})).await;
     let words = all["words"].as_array().unwrap();
-    assert_eq!(words.len(), 37);
+    assert_eq!(words.len(), 38);
     for w in words {
         for key in ["word", "domain", "signature", "gloss", "example"] {
             assert!(w[key].as_str().is_some_and(|s| !s.is_empty()), "{w}");
@@ -150,6 +150,12 @@ async fn vocabulary_serves_every_word_with_signature_gloss_and_example() {
     let pad = words.iter().find(|w| w["word"] == "pad").unwrap();
     assert_eq!(pad["domain"], "feature");
     assert_eq!(pad["binds"], "pad");
+    // a side of a pad is a face; of a projection group, a view
+    let front = words.iter().find(|w| w["word"] == "front-of").unwrap();
+    assert_eq!(
+        front["signature"],
+        "( feature -- faces ) or ( group -- view )"
+    );
 }
 
 #[tokio::test]

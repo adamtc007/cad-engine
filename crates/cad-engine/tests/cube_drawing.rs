@@ -1,6 +1,8 @@
 //! The T2.4a smoke test, `examples/cube-drawing.cad`: a 50 mm cube on one A4
-//! sheet, front, top and right views at 1:1, the width dimensioned across the
-//! front view and the height up the right view, the sheet written out as DXF.
+//! sheet, a third-angle projection group from the front, top and right at 1:1
+//! (re-expressed with `views` in T2.4, ruling 1 on cad-ref-005), the width
+//! dimensioned across the front view and the height up the right view, the
+//! sheet written out as DXF.
 //! It checks clean, builds Built with both dimensions read back from the
 //! kernel as 50, exports DXF headless, and regenerates byte-stable: built
 //! twice from the same source, the .FCStd's entries and the DXF are equal once
@@ -165,11 +167,23 @@ fn the_cube_drawing_checks_clean() {
     assert_eq!(
         (
             b.sheets().len(),
+            b.view_groups().len(),
             b.views().len(),
             b.dimensions().len(),
             b.exports().len()
         ),
-        (1, 3, 2, 1)
+        (1, 1, 3, 2, 1)
+    );
+    // one group, its three items the views, the front the anchor
+    let group = b.view_group(b.view_groups()[0]).expect("the group");
+    let items: Vec<&str> = group
+        .items()
+        .iter()
+        .filter_map(|v| b.view(*v).map(|v| v.name()))
+        .collect();
+    assert_eq!(
+        items,
+        ["cube-views.front", "cube-views.top", "cube-views.right"]
     );
 }
 
@@ -208,8 +222,20 @@ fn the_cube_drawing_builds_with_its_dimensions_read_from_the_kernel_and_regenera
     assert_eq!(
         dims,
         [
-            ("width", "front-view", "distance-x", Some(50.0), Some(50.0)),
-            ("height", "right-view", "distance-y", Some(50.0), Some(50.0)),
+            (
+                "width",
+                "cube-views.front",
+                "distance-x",
+                Some(50.0),
+                Some(50.0)
+            ),
+            (
+                "height",
+                "cube-views.right",
+                "distance-y",
+                Some(50.0),
+                Some(50.0)
+            ),
         ]
     );
     // the DXF, headless

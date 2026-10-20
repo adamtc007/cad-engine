@@ -207,12 +207,48 @@ pub struct Page {
 /// A view of the finished body on a page: looking along `-direction` (the
 /// direction points from the part to the viewer), `x_direction` running to the
 /// right, drawn at `scale` with its centre at `x`, `y` mm on the page.
+///
+/// An item of a projection group is a view too: it is added to its group by
+/// the kind of projection it is (`Front` the anchor, `Top`, `Right`, ...), the
+/// group sets it out and scales it, and only the anchor's direction is set.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PartView {
     pub name: String,
     pub page: String,
     pub direction: [f64; 3],
     pub x_direction: [f64; 3],
+    pub scale: f64,
+    pub x: f64,
+    pub y: f64,
+    pub in_group: Option<GroupItem>,
+}
+
+/// Where a view stands in its projection group: the group, and the kind of
+/// projection the kernel names its place by.
+#[derive(Clone, Debug, PartialEq)]
+pub struct GroupItem {
+    pub group: String,
+    pub kind: ItemKind,
+}
+
+/// A place in a projection group, as the kernel names it: `Front` is the
+/// anchor, the others stand about it (third angle).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ItemKind {
+    Front,
+    Top,
+    Bottom,
+    Left,
+    Right,
+    Rear,
+}
+
+/// A third-angle projection group on a page: one source, one scale, the
+/// anchor at `x`, `y`; its items are views (`PartView::in_group`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ProjGroup {
+    pub name: String,
+    pub page: String,
     pub scale: f64,
     pub x: f64,
     pub y: f64,
@@ -265,6 +301,7 @@ pub struct PageExport {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Drawing {
     pub pages: Vec<Page>,
+    pub groups: Vec<ProjGroup>,
     pub views: Vec<PartView>,
     pub dims: Vec<Dim>,
     pub exports: Vec<PageExport>,

@@ -11,7 +11,8 @@ use crate::datum::{DatumEntry, DatumId};
 use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
 use crate::drawing::{
     Dimension, DimensionEntry, DimensionId, DimensionKind, DimensionSide, Drawing, Export,
-    ExportFormat, InView, Sheet, SheetId, SheetSize, View, ViewEntry, ViewGeometry, ViewId,
+    ExportFormat, GroupId, GroupSlot, InView, Projection, Sheet, SheetId, SheetSize, View,
+    ViewEntry, ViewGeometry, ViewGroup, ViewId,
 };
 use crate::footprint::Footprint;
 use crate::frame::Frame;
@@ -171,6 +172,15 @@ pub enum BoardError {
     DatumMoved(DatumId),
     NoSuchSheet(SheetId),
     NoSuchView(ViewId),
+    NoSuchGroup(GroupId),
+    /// A projection group draws each side named once, at least one.
+    GroupSides(Vec<Projection>),
+    /// A third-angle group anchored on one side has no place that draws
+    /// another as it looks: it would be drawn turned.
+    NotInGroup {
+        anchor: Projection,
+        side: Projection,
+    },
     NoSuchDimension(DimensionId),
     /// A value was read back for a dimension not Resolved in its view.
     DimensionNotResolved(DimensionId),
@@ -800,6 +810,77 @@ impl Board {
             geometry: None,
         });
         Ok(ViewId(self.drawing.views.len() - 1))
+    }
+
+    /// A third-angle projection group of `projects` on `sheet`: an item for
+    /// each side named, the first the anchor, each a view of its own in its
+    /// place about the anchor (`GroupSlot::of`), the group's scale and place.
+    pub fn add_view_group(
+        &mut self,
+        name: impl Into<String>,
+        sheet: SheetId,
+        projects: NodeId,
+        from: &[Projection],
+        scale: f64,
+        at: [f64; 2],
+    ) -> Result<GroupId, BoardError> {
+        self.feature_kind(projects)?;
+        if self.drawing.sheets.get(sheet.0).is_none() {
+            return Err(BoardError::NoSuchSheet(sheet));
+        }
+        let repeated = from.iter().enumerate().any(|(i, p)| from[..i].contains(p));
+        let Some(&anchor) = from.first().filter(|_| !repeated) else {
+            return Err(BoardError::GroupSides(from.to_vec()));
+        };
+        let slots = from
+            .iter()
+            .map(|&side| GroupSlot::of(anchor, side).ok_or(BoardError::NotInGroup { anchor, side }))
+            .collect::<Result<Vec<_>, _>>()?;
+        let name = name.into();
+        let id = GroupId(self.drawing.groups.len());
+        let mut items = Vec::with_capacity(from.len());
+        for (&side, slot) in from.iter().zip(slots) {
+            let mut view = View::new(
+                format!("{name}.{}", side.name()),
+                sheet,
+                projects,
+                side,
+                scale,
+                at,
+            );
+            view.group = Some((id, slot));
+            self.drawing.views.push(ViewEntry {
+                view,
+                geometry: None,
+            });
+            items.push(ViewId(self.drawing.views.len() - 1));
+        }
+        self.drawing.groups.push(ViewGroup {
+            name,
+            sheet,
+            projects,
+            scale,
+            at,
+            items,
+        });
+        Ok(id)
+    }
+
+    pub fn view_groups(&self) -> Vec<GroupId> {
+        (0..self.drawing.groups.len()).map(GroupId).collect()
+    }
+
+    pub fn view_group(&self, id: GroupId) -> Option<&ViewGroup> {
+        self.drawing.groups.get(id.0)
+    }
+
+    /// The item of a group that draws one side, if the group has it.
+    pub fn group_item(&self, id: GroupId, side: Projection) -> Option<ViewId> {
+        self.view_group(id)?
+            .items
+            .iter()
+            .copied()
+            .find(|v| self.view(*v).is_some_and(|v| v.projection == side))
     }
 
     pub fn views(&self) -> Vec<ViewId> {

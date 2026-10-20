@@ -6,7 +6,9 @@ xy = [f for f in body.Origin.OriginFeatures if f.Role == 'XY_Plane'][0]
 sk = []
 dm = []
 pg = []
+gr = []
 vw = []
+views = {}
 dd = []
 s = body.newObject('Sketcher::SketchObject', 'outline')
 s.AttachmentSupport = (xy, [''])
@@ -90,27 +92,27 @@ R("body.solids", len(shp.Solids))
 R("body.volume", round(shp.Volume, 4))
 bb = shp.BoundBox
 R("body.bbox", f"{bb.XLength:.4f},{bb.YLength:.4f},{bb.ZLength:.4f}")
-for x in pg + vw + dd:
+for k, x in pg + gr + vw + dd:
     bad = [s for s in x.State if s in ("Invalid", "Error", "Touched")]
-    R(f"drawing.{x.Name}.state", "|".join(bad) or "ok")
-for v in vw:
-    R(f"view.{v.Name}.centre", V(v.getGeometricCenter()))
+    R(f"drawing.{k}.state", "|".join(bad) or "ok")
+for k, v in vw:
+    R(f"view.{k}.centre", V(v.getGeometricCenter()))
     i = 0
     while True:
         try: e = v.getEdgeByIndex(i)
         except Exception: break
         c = e.Curve
-        R(f"view.{v.Name}.Edge{i}", "|".join([type(c).__name__, V(e.Vertexes[0].Point), V(e.Vertexes[-1].Point), V(getattr(c, 'Center', App.Vector())), repr(getattr(c, 'Radius', 0.0))]))
+        R(f"view.{k}.Edge{i}", "|".join([type(c).__name__, V(e.Vertexes[0].Point), V(e.Vertexes[-1].Point), V(getattr(c, 'Center', App.Vector())), repr(getattr(c, 'Radius', 0.0))]))
         i += 1
     i = 0
     while True:
         try: x = v.getVertexByIndex(i)
         except Exception: break
-        R(f"view.{v.Name}.Vertex{i}", V(x.Point))
+        R(f"view.{k}.Vertex{i}", V(x.Point))
         i += 1
-for m in dd:
-    R(f"dim.{m.Name}.value", repr(m.getRawValue()))
-    R(f"dim.{m.Name}.text", m.getText())
+for k, m in dd:
+    R(f"dim.{k}.value", repr(m.getRawValue()))
+    R(f"dim.{k}.text", m.getText())
 doc.saveAs("out/Plate.FCStd")
 Import.export([body], "out/Plate.step")
 R('done', True)

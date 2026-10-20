@@ -132,6 +132,21 @@ impl core::cmp::PartialEq for cad_lower::api::Geom
 pub fn cad_lower::api::Geom::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::Geom
 pub fn cad_lower::api::Geom::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum cad_lower::api::ItemKind
+pub cad_lower::api::ItemKind::Bottom
+pub cad_lower::api::ItemKind::Front
+pub cad_lower::api::ItemKind::Left
+pub cad_lower::api::ItemKind::Rear
+pub cad_lower::api::ItemKind::Right
+pub cad_lower::api::ItemKind::Top
+impl core::clone::Clone for cad_lower::api::ItemKind
+pub fn cad_lower::api::ItemKind::clone(&self) -> Self
+impl core::cmp::Eq for cad_lower::api::ItemKind
+impl core::cmp::PartialEq for cad_lower::api::ItemKind
+pub fn cad_lower::api::ItemKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::ItemKind
+pub fn cad_lower::api::ItemKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_lower::api::ItemKind
 pub enum cad_lower::api::LowerError
 pub cad_lower::api::LowerError::FeatureNotBuilt
 pub cad_lower::api::LowerError::FeatureNotBuilt::label: alloc::string::String
@@ -233,6 +248,7 @@ pub fn cad_lower::api::Dim::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::f
 pub struct cad_lower::api::Drawing
 pub cad_lower::api::Drawing::dims: alloc::vec::Vec<cad_lower::api::Dim>
 pub cad_lower::api::Drawing::exports: alloc::vec::Vec<cad_lower::api::PageExport>
+pub cad_lower::api::Drawing::groups: alloc::vec::Vec<cad_lower::api::ProjGroup>
 pub cad_lower::api::Drawing::pages: alloc::vec::Vec<cad_lower::api::Page>
 pub cad_lower::api::Drawing::views: alloc::vec::Vec<cad_lower::api::PartView>
 impl core::clone::Clone for cad_lower::api::Drawing
@@ -243,6 +259,15 @@ impl core::default::Default for cad_lower::api::Drawing
 pub fn cad_lower::api::Drawing::default() -> Self
 impl core::fmt::Debug for cad_lower::api::Drawing
 pub fn cad_lower::api::Drawing::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_lower::api::GroupItem
+pub cad_lower::api::GroupItem::group: alloc::string::String
+pub cad_lower::api::GroupItem::kind: cad_lower::api::ItemKind
+impl core::clone::Clone for cad_lower::api::GroupItem
+pub fn cad_lower::api::GroupItem::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::GroupItem
+pub fn cad_lower::api::GroupItem::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::GroupItem
+pub fn cad_lower::api::GroupItem::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_lower::api::Mm(pub f64)
 impl core::clone::Clone for cad_lower::api::Mm
 pub fn cad_lower::api::Mm::clone(&self) -> Self
@@ -272,6 +297,7 @@ impl core::fmt::Debug for cad_lower::api::PageExport
 pub fn cad_lower::api::PageExport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_lower::api::PartView
 pub cad_lower::api::PartView::direction: [f64; 3]
+pub cad_lower::api::PartView::in_group: core::option::Option<cad_lower::api::GroupItem>
 pub cad_lower::api::PartView::name: alloc::string::String
 pub cad_lower::api::PartView::page: alloc::string::String
 pub cad_lower::api::PartView::scale: f64
@@ -298,6 +324,18 @@ pub fn cad_lower::api::Placement::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::Placement
 pub fn cad_lower::api::Placement::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_lower::api::Placement
+pub struct cad_lower::api::ProjGroup
+pub cad_lower::api::ProjGroup::name: alloc::string::String
+pub cad_lower::api::ProjGroup::page: alloc::string::String
+pub cad_lower::api::ProjGroup::scale: f64
+pub cad_lower::api::ProjGroup::x: f64
+pub cad_lower::api::ProjGroup::y: f64
+impl core::clone::Clone for cad_lower::api::ProjGroup
+pub fn cad_lower::api::ProjGroup::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::ProjGroup
+pub fn cad_lower::api::ProjGroup::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::ProjGroup
+pub fn cad_lower::api::ProjGroup::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_lower::api::Row
 pub cad_lower::api::Row::along: cad_lower::api::Along
 pub cad_lower::api::Row::occurrences: u32

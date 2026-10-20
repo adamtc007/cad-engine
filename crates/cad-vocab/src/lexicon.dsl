@@ -165,9 +165,11 @@
 (word top-of
   :domain reference
   :inputs [(feature solid)]
+  :also-inputs [[(group views)]]
   :outputs [(faces faces)]
+  :also-outputs [[(view view)]]
   :op select-top
-  :gloss "the face a pad ends on"
+  :gloss "the face a pad ends on; of a projection group, its top view"
   :example "block top-of")
 
 (word bottom-of
@@ -189,9 +191,11 @@
 (word front-of
   :domain reference
   :inputs [(feature solid)]
+  :also-inputs [[(group views)]]
   :outputs [(faces faces)]
+  :also-outputs [[(view view)]]
   :op select-front
-  :gloss "the one side of a pad that faces the front, -y"
+  :gloss "the one side of a pad that faces the front, -y; of a projection group, its front view"
   :example "block front-of")
 
 (word back-of
@@ -213,9 +217,11 @@
 (word right-of
   :domain reference
   :inputs [(feature solid)]
+  :also-inputs [[(group views)]]
   :outputs [(faces faces)]
+  :also-outputs [[(view view)]]
   :op select-right
-  :gloss "the one side of a pad that faces right, +x"
+  :gloss "the one side of a pad that faces right, +x; of a projection group, its right view"
   :example "block right-of")
 
 (word walls-of
@@ -341,6 +347,16 @@
   :op drawing-view
   :gloss "draw the finished part on the sheet as seen :from the front, top or right, at a :scale, centred :at x y on the sheet, and name it"
   :example "cube drawing view :from front :scale 1:1 :at 100 mm 150 mm :as front-view")
+
+(word views
+  :domain drawing
+  :inputs [(solid solid) (sheet sheet)]
+  :outputs [(views views)]
+  :named [(from projections) (scale scale) (at position)]
+  :labels true
+  :op drawing-views
+  :gloss "draw the finished part on the sheet as a third-angle projection group, seen :from the sides named (front, top, right), the first the anchor the others are set out about, at one :scale, the anchor centred :at x y, and name it; front-of, top-of and right-of the group are its views"
+  :example "housing drawing views :from front top right :scale 1:2 :at 90 mm 130 mm :as housing-views")
 
 (word dimension
   :domain drawing
