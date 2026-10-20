@@ -18,8 +18,8 @@ const PLATE: &str = include_str!("../../../examples/plate.cad");
 fn scratch(extra: Vec<Feature>, name: &str) -> (Body, Report) {
     let lexicon = Lexicon::base().expect("the base lexicon");
     let checked = check(PLATE, &lexicon);
-    assert!(checked.is_clean(), "{:?}", checked.problems);
-    let mut body = lower(&checked.board, &checked.program).expect("lowers");
+    assert!(checked.is_clean(), "{:?}", checked.problems());
+    let mut body = lower(checked.board(), checked.program()).expect("lowers");
     body.name = name.to_owned();
     body.features.extend(extra);
     let report = run(&body, Path::new("target/fc-out")).expect("freecad run");

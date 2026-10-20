@@ -17,6 +17,7 @@ mod frame;
 mod interface;
 mod kinds;
 mod ledger;
+#[cfg(any(test, feature = "test-fixtures"))]
 mod plate;
 mod reference;
 mod select;
@@ -24,8 +25,8 @@ mod topology;
 
 pub mod api {
     pub use crate::board::{
-        Board, BoardError, Checked, Cursor, Cut, ElementId, Facts, FeatureState, NodeId, Pattern,
-        SketchState, Verdict, Why, Word,
+        Board, BoardError, Checked, Cursor, Cut, Facts, FeatureState, NodeId, Pattern, SketchState,
+        Verdict, Why, Word,
     };
     pub use crate::datum::DatumId;
     pub use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
@@ -40,10 +41,16 @@ pub mod api {
         PlacementKind, QuantityKind, Reaction, SketchGeometryKind, SurfaceKind, Tier, TopologyKind,
     };
     pub use crate::ledger::{AssemblyDof, Euler, Ledger, SketchDof, Unsupported};
-    pub use crate::plate::{HOLE_EULER, PAD_EULER, hole_footprint, plate, plate_declared};
     pub use crate::reference::{Binding, Candidates, LostReason, Rebind, Resolution};
     pub use crate::select::{ElementSet, Orientation, RefExpr, RefId, Side, resolve};
     pub use crate::topology::{
-        Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, TOL, Topology, UP, Vec3,
+        Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology, Vec3,
     };
+
+    /// The plate T1.1 built by hand, for the tests of the crates above
+    /// (feature `test-fixtures`, enabled only as a dev-dependency).
+    #[cfg(any(test, feature = "test-fixtures"))]
+    pub mod fixtures {
+        pub use crate::plate::{HOLE_EULER, PAD_EULER, hole_footprint, plate, plate_declared};
+    }
 }

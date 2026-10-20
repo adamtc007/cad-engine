@@ -16,10 +16,10 @@ const BLOCK: &str = "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\ne
 const BORE: &str = "xy sketch centre :at 60 mm\n  60 mm 40 mm at Ø40 mm circle\nend-sketch\ncentre through pocket :as bore\n";
 
 fn feature<'a>(o: &'a Outcome, label: &str) -> &'a cad_engine::api::FeatureFacts {
-    o.features
+    o.features()
         .iter()
         .find(|f| f.label == label)
-        .unwrap_or_else(|| panic!("{label}: {:?}", o.failures))
+        .unwrap_or_else(|| panic!("{label}: {:?}", o.failures()))
 }
 
 fn euler(o: &Outcome, label: &str) -> (u32, u32, u32, u32, u32, u32) {
@@ -31,7 +31,7 @@ fn euler(o: &Outcome, label: &str) -> (u32, u32, u32, u32, u32, u32) {
 /// kernel has settled the feature, `build` lists it under `settled`.)
 fn crossing(src: &str, word: &str) -> Option<String> {
     let r = check(src, &Lexicon::base().expect("lexicon"));
-    r.problems.iter().find_map(|p| {
+    r.problems().iter().find_map(|p| {
         if let ProblemKind::Unpredicted {
             word: w, crossing, ..
         } = &p.kind
@@ -52,8 +52,14 @@ fn a_hole_patterned_across_the_bore_is_the_kernels_to_say_not_a_mismatch() {
     );
     assert_eq!(crossing(&src, "linear").as_deref(), Some("bore"));
     let o = build(&src, &dir("footprint-pattern"));
-    assert_eq!(o.status, Status::Built, "{:?} {:?}", o.failures, o.problems);
-    assert_eq!(o.settled, ["row"]);
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    assert_eq!(o.settled(), ["row"]);
     assert_eq!(feature(&o, "row").source, Source::Settled);
     assert_eq!(feature(&o, "hole1").source, Source::Predicted);
     // the copy merged with the bore: one hole fewer than the sum would say
@@ -67,14 +73,26 @@ fn a_side_hole_into_the_bore_is_the_kernels_to_say() {
         "{BLOCK}{BORE}block front-of sketch side :at 0 mm\n  origin Ø10 mm circle\nend-sketch\nside 30 mm to-depth pocket :as oilway\n"
     );
     let o = build(&src, &dir("footprint-side"));
-    assert_eq!(o.status, Status::Built, "{:?} {:?}", o.failures, o.problems);
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
     assert_eq!(feature(&o, "oilway").source, Source::Settled);
     // short of it, 15 mm deep, it is predicted
     let o = build(
         &src.replace("30 mm to-depth", "15 mm to-depth"),
         &dir("footprint-side-short"),
     );
-    assert_eq!(o.status, Status::Built, "{:?} {:?}", o.failures, o.problems);
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
     assert_eq!(feature(&o, "oilway").source, Source::Predicted);
 }
 
@@ -86,15 +104,15 @@ fn a_ring_through_the_solid_is_refused_at_check() {
         &format!("{BLOCK}{RING}ring through pocket :as cut\n"),
         &dir("footprint-ring-through"),
     );
-    assert_eq!(o.status, Status::Failed);
-    match o.failures.as_slice() {
+    assert_eq!(o.status(), Status::Failed);
+    match o.failures() {
         [Failure::Check(problems)] => assert!(
             matches!(&problems[0].kind, ProblemKind::WouldSplitSolid { sketch, .. } if sketch == "ring"),
             "{problems:?}"
         ),
         other => panic!("{other:?}"),
     }
-    assert!(o.kernel.is_none());
+    assert!(o.kernel().is_none());
 }
 
 #[test]
@@ -103,10 +121,16 @@ fn a_blind_ring_is_a_groove_predicted_and_borne_out() {
         &format!("{BLOCK}{RING}ring 20 mm to-depth pocket :as groove\n"),
         &dir("footprint-ring-blind"),
     );
-    assert_eq!(o.status, Status::Built, "{:?} {:?}", o.failures, o.problems);
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
     assert_eq!(feature(&o, "groove").source, Source::Predicted);
     // the box (8,12,6,6,1,0) and (4,6,4,6,0,0): floor, two walls, their rims and seams, the island's top
     assert_eq!(euler(&o, "groove"), (12, 18, 10, 12, 1, 0));
-    let v = o.kernel.as_ref().expect("kernel").volume;
+    let v = o.kernel().expect("kernel").volume;
     assert!((v - (576000.0 - 300.0 * PI * 20.0)).abs() < 1e-3, "{v}");
 }

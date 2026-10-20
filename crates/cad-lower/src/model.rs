@@ -190,6 +190,8 @@ pub struct Body {
 
 impl Sketch {
     /// Fully constrained w x h rectangle with its lower-left corner on the origin.
+    /// A fixture: the lowering makes sketches from a program.
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub fn rectangle(name: impl Into<String>, z: Mm, w: Mm, h: Mm) -> Self {
         let (x, y) = (w.0, h.0);
         let geom = vec![
@@ -234,7 +236,8 @@ impl Sketch {
         }
     }
 
-    /// Fully constrained circle centred at (cx, cy).
+    /// Fully constrained circle centred at (cx, cy). A fixture, as `rectangle`.
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub fn circle(name: impl Into<String>, z: Mm, cx: Mm, cy: Mm, r: Mm) -> Self {
         use Cons::*;
         Sketch {

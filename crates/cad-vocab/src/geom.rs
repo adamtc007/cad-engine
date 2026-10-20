@@ -3,7 +3,9 @@
 //! is a hole in another is a question about these numbers, so it is asked here,
 //! before the board is told (Law 5).
 
-use cad_board::api::{ProfileShape, RefId};
+#[cfg(test)]
+use cad_board::api::ProfileShape;
+use cad_board::api::RefId;
 
 /// Strictness of "inside" and "apart", in mm: touching is neither. This is the
 /// kernel's coincidence tolerance (V&S: equality is never bitwise), so a hole
@@ -14,13 +16,31 @@ const EPS: f64 = 1e-7;
 /// A profile as written: its place and size, from the tokens.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Profile {
-    pub kind: ProfileKind,
+    pub(crate) kind: ProfileKind,
     /// The corner of a rectangle, the centre of a circle. Where `centre_of` is
     /// set this is a placeholder: the place is the centre of that face, which
     /// only the kernel's shapes can give.
-    pub at: (f64, f64),
+    pub(crate) at: (f64, f64),
     /// The reference to the face whose centre is the place of this profile.
-    pub centre_of: Option<RefId>,
+    pub(crate) centre_of: Option<RefId>,
+}
+
+impl Profile {
+    pub fn kind(&self) -> ProfileKind {
+        self.kind
+    }
+
+    /// The corner of a rectangle, the centre of a circle. Where `centre_of` is
+    /// set this is a placeholder: the place is the centre of that face, which
+    /// only the kernel's shapes can give.
+    pub fn at(&self) -> (f64, f64) {
+        self.at
+    }
+
+    /// The reference to the face whose centre is the place of this profile.
+    pub fn centre_of(&self) -> Option<RefId> {
+        self.centre_of
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -54,7 +74,7 @@ impl Profile {
     }
 
     /// A circle about the centre of a face.
-    pub fn circle_about(face: RefId, d: f64) -> Profile {
+    pub(crate) fn circle_about(face: RefId, d: f64) -> Profile {
         Profile {
             kind: ProfileKind::Circle { d },
             at: (0.0, 0.0),
@@ -63,7 +83,7 @@ impl Profile {
     }
 
     /// A rectangle with its corner at the centre of a face.
-    pub fn rect_at(face: RefId, w: f64, h: f64) -> Profile {
+    pub(crate) fn rect_at(face: RefId, w: f64, h: f64) -> Profile {
         Profile {
             kind: ProfileKind::Rect { w, h },
             at: (0.0, 0.0),
@@ -71,7 +91,8 @@ impl Profile {
         }
     }
 
-    pub fn shape(self) -> ProfileShape {
+    #[cfg(test)]
+    pub(crate) fn shape(self) -> ProfileShape {
         match self.kind {
             ProfileKind::Rect { .. } => ProfileShape::Polygon { sides: 4 },
             ProfileKind::Circle { .. } => ProfileShape::Circle,
@@ -79,7 +100,7 @@ impl Profile {
     }
 
     /// Whether `self` lies strictly inside `outer`.
-    pub fn inside(self, outer: Profile) -> bool {
+    pub(crate) fn inside(self, outer: Profile) -> bool {
         let (x, y) = self.at;
         let (ox, oy) = outer.at;
         match (self.kind, outer.kind) {
@@ -141,8 +162,14 @@ impl Profile {
         }
     }
 
+    /// The profile at `at` in the sketch plane: where the kernel's face centre
+    /// puts a profile drawn about it.
+    pub fn placed(self, at: (f64, f64)) -> Profile {
+        Profile { at, ..self }
+    }
+
     /// The profile moved by `dx`, `dy` in the sketch plane.
-    pub fn shifted(self, dx: f64, dy: f64) -> Profile {
+    pub(crate) fn shifted(self, dx: f64, dy: f64) -> Profile {
         Profile {
             at: (self.at.0 + dx, self.at.1 + dy),
             ..self
@@ -151,7 +178,7 @@ impl Profile {
 
     /// A circle turned `degrees` about the origin of the sketch; a rectangle
     /// would no longer lie along the axes, so it has no such profile.
-    pub fn turned(self, degrees: f64) -> Option<Profile> {
+    pub(crate) fn turned(self, degrees: f64) -> Option<Profile> {
         match self.kind {
             ProfileKind::Circle { .. } => {
                 let (s, c) = degrees.to_radians().sin_cos();
@@ -166,14 +193,14 @@ impl Profile {
     }
 
     /// A circle turned `degrees` about the point `c` of the sketch.
-    pub fn turned_about(self, degrees: f64, c: (f64, f64)) -> Option<Profile> {
+    pub(crate) fn turned_about(self, degrees: f64, c: (f64, f64)) -> Option<Profile> {
         self.shifted(-c.0, -c.1)
             .turned(degrees)
             .map(|p| p.shifted(c.0, c.1))
     }
 
     /// Whether `self` and `other` are strictly apart.
-    pub fn apart(self, other: Profile) -> bool {
+    pub(crate) fn apart(self, other: Profile) -> bool {
         let (x, y) = self.at;
         let (ox, oy) = other.at;
         match (self.kind, other.kind) {

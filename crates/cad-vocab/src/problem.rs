@@ -246,7 +246,7 @@ impl ProblemKind {
 
     /// A long definition and an unpredicted result are warnings: the source is
     /// still sound, but a reviewer should see them. Everything else is an error.
-    pub fn severity(&self) -> DiagnosticSeverity {
+    pub(crate) fn severity(&self) -> DiagnosticSeverity {
         match self {
             ProblemKind::LongDefinition { .. } | ProblemKind::Unpredicted { .. } => {
                 DiagnosticSeverity::Warning
@@ -489,7 +489,7 @@ pub struct Problem {
 }
 
 impl Problem {
-    pub fn new(kind: ProblemKind, loc: Loc) -> Problem {
+    pub(crate) fn new(kind: ProblemKind, loc: Loc) -> Problem {
         Problem { kind, loc }
     }
 
@@ -498,7 +498,7 @@ impl Problem {
         self.kind.severity() == DiagnosticSeverity::Error
     }
 
-    pub fn diagnostic(&self, file: &str) -> Diagnostic {
+    pub(crate) fn diagnostic(&self, file: &str) -> Diagnostic {
         Diagnostic {
             severity: self.kind.severity(),
             message: self.kind.message(),

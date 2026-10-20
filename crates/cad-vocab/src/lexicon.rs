@@ -8,7 +8,9 @@
 use std::collections::HashMap;
 
 use cad_board::api::{Orientation, Side, Word};
-use dsl_ast::{AtomBag, AtomParser};
+#[cfg(test)]
+use dsl_ast::AtomBag;
+use dsl_ast::AtomParser;
 use dsl_atoms::{KindCatalogue, KindRole};
 use dsl_diagnostics::DiagnosticBag;
 use dsl_parser::{RawAtom, RawValue};
@@ -21,7 +23,7 @@ const WORD_KIND: &str = "word";
 
 /// What a base word does to the checker's context and the board.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Op {
+pub(crate) enum Op {
     /// Push a plane for `sketch` to draw on.
     PushPlane(Plane),
     OpenSketch,
@@ -127,29 +129,29 @@ fn binding(name: &str) -> Option<Word> {
 
 /// A word of the lexicon, read from its atom.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Entry {
-    pub name: String,
-    pub signature: Signature,
-    pub gloss: String,
-    pub example: String,
+pub(crate) struct Entry {
+    pub(crate) name: String,
+    pub(crate) signature: Signature,
+    pub(crate) gloss: String,
+    pub(crate) example: String,
     /// The cad-board word whose contract decides this word's legality, if any.
-    pub binds: Option<Word>,
-    pub op: Op,
+    pub(crate) binds: Option<Word>,
+    pub(crate) op: Op,
     /// The word takes the next token as a name (`sketch outline`).
-    pub takes_name: bool,
+    pub(crate) takes_name: bool,
     /// The word takes an optional `:as <name>` to label what it makes.
-    pub labels: bool,
+    pub(crate) labels: bool,
     /// The part of the language the word belongs to (`sketch`, `feature`, ...).
-    pub domain: String,
+    pub(crate) domain: String,
     /// A second set of inputs the word also takes, chosen by the type on top of
     /// the stack (`sketch` takes a plane, or a face to draw on).
-    pub also: Option<Vec<Param>>,
+    pub(crate) also: Option<Vec<Param>>,
     /// Named values the word takes if they are given, and does without if not.
-    pub optional: Vec<Param>,
+    pub(crate) optional: Vec<Param>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Refusal {
+pub(crate) enum Refusal {
     /// The source did not parse as a lexicon.
     Syntax(String),
     MissingSignature,
@@ -166,8 +168,8 @@ pub enum Refusal {
 /// The lexicon refused to be built; `word` names the offending word where there is one.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LexiconError {
-    pub word: Option<String>,
-    pub reason: Refusal,
+    pub(crate) word: Option<String>,
+    pub(crate) reason: Refusal,
 }
 
 fn refuse(word: &str, reason: Refusal) -> LexiconError {
@@ -190,6 +192,7 @@ pub struct Vocab {
 
 #[derive(Debug)]
 pub struct Lexicon {
+    #[cfg(test)]
     bag: AtomBag,
     entries: Vec<Entry>,
     index: HashMap<String, usize>,
@@ -324,7 +327,7 @@ fn entry(atom: &RawAtom) -> Result<Entry, LexiconError> {
 impl Lexicon {
     /// Build a lexicon from s-expression source. A word with no signature,
     /// gloss or example is refused (rule 11).
-    pub fn from_source(src: &str) -> Result<Lexicon, LexiconError> {
+    pub(crate) fn from_source(src: &str) -> Result<Lexicon, LexiconError> {
         let syntax = |m: String| LexiconError {
             word: None,
             reason: Refusal::Syntax(m),
@@ -349,6 +352,7 @@ impl Lexicon {
             entries.push(e);
         }
         Ok(Lexicon {
+            #[cfg(test)]
             bag,
             entries,
             index,
@@ -361,15 +365,17 @@ impl Lexicon {
     }
 
     /// The atoms the words are held as.
-    pub fn bag(&self) -> &AtomBag {
+    #[cfg(test)]
+    pub(crate) fn bag(&self) -> &AtomBag {
         &self.bag
     }
 
-    pub fn get(&self, name: &str) -> Option<&Entry> {
+    pub(crate) fn get(&self, name: &str) -> Option<&Entry> {
         self.index.get(name).map(|i| &self.entries[*i])
     }
 
-    pub fn entries(&self) -> &[Entry] {
+    #[cfg(test)]
+    pub(crate) fn entries(&self) -> &[Entry] {
         &self.entries
     }
 

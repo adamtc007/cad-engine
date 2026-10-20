@@ -13,6 +13,7 @@ cad-board = { workspace = true }
 
 [dev-dependencies]
 cad-vocab = { workspace = true }
+cad-lower = { workspace = true, features = ["test-fixtures"] }
 
 [lints]
 workspace = true

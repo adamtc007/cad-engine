@@ -1,0 +1,478 @@
+pub mod cad_vocab
+pub mod cad_vocab::api
+pub enum cad_vocab::api::Axis
+pub cad_vocab::api::Axis::X
+pub cad_vocab::api::Axis::Y
+pub cad_vocab::api::Axis::Z
+impl core::clone::Clone for cad_vocab::api::Axis
+pub fn cad_vocab::api::Axis::clone(&self) -> Self
+impl core::cmp::Eq for cad_vocab::api::Axis
+impl core::cmp::PartialEq for cad_vocab::api::Axis
+pub fn cad_vocab::api::Axis::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::Axis
+pub fn cad_vocab::api::Axis::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_vocab::api::Axis
+pub enum cad_vocab::api::Item
+pub cad_vocab::api::Item::Feature(cad_vocab::api::FeatureItem)
+pub cad_vocab::api::Item::Sketch(cad_vocab::api::SketchItem)
+impl core::clone::Clone for cad_vocab::api::Item
+pub fn cad_vocab::api::Item::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_vocab::api::Item
+pub fn cad_vocab::api::Item::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::Item
+pub fn cad_vocab::api::Item::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum cad_vocab::api::Missing
+pub cad_vocab::api::Missing::Example
+pub cad_vocab::api::Missing::Gloss
+pub cad_vocab::api::Missing::Name
+pub cad_vocab::api::Missing::Signature
+impl core::clone::Clone for cad_vocab::api::Missing
+pub fn cad_vocab::api::Missing::clone(&self) -> Self
+impl core::cmp::Eq for cad_vocab::api::Missing
+impl core::cmp::PartialEq for cad_vocab::api::Missing
+pub fn cad_vocab::api::Missing::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::Missing
+pub fn cad_vocab::api::Missing::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_vocab::api::Missing
+pub enum cad_vocab::api::NamedWhy
+pub cad_vocab::api::NamedWhy::Duplicate
+pub cad_vocab::api::NamedWhy::Missing
+pub cad_vocab::api::NamedWhy::NoValue
+pub cad_vocab::api::NamedWhy::NoWord
+pub cad_vocab::api::NamedWhy::NotACorner(alloc::string::String)
+pub cad_vocab::api::NamedWhy::NotAnAxis(alloc::string::String)
+pub cad_vocab::api::NamedWhy::NotOneOf
+pub cad_vocab::api::NamedWhy::NotOneOf::given: alloc::string::String
+pub cad_vocab::api::NamedWhy::NotOneOf::ty: cad_vocab::api::Ty
+pub cad_vocab::api::NamedWhy::Unknown
+pub cad_vocab::api::NamedWhy::Wrong
+pub cad_vocab::api::NamedWhy::Wrong::expected: cad_vocab::api::Ty
+pub cad_vocab::api::NamedWhy::Wrong::found: cad_vocab::api::Ty
+impl core::clone::Clone for cad_vocab::api::NamedWhy
+pub fn cad_vocab::api::NamedWhy::clone(&self) -> Self
+impl core::cmp::Eq for cad_vocab::api::NamedWhy
+impl core::cmp::PartialEq for cad_vocab::api::NamedWhy
+pub fn cad_vocab::api::NamedWhy::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::NamedWhy
+pub fn cad_vocab::api::NamedWhy::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum cad_vocab::api::PatternKind
+pub cad_vocab::api::PatternKind::Linear
+pub cad_vocab::api::PatternKind::Linear::along: cad_vocab::api::Axis
+pub cad_vocab::api::PatternKind::Linear::spacing: f64
+pub cad_vocab::api::PatternKind::Polar
+pub cad_vocab::api::PatternKind::Polar::about: core::option::Option<alloc::string::String>
+impl core::clone::Clone for cad_vocab::api::PatternKind
+pub fn cad_vocab::api::PatternKind::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_vocab::api::PatternKind
+pub fn cad_vocab::api::PatternKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::PatternKind
+pub fn cad_vocab::api::PatternKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum cad_vocab::api::Plane
+pub cad_vocab::api::Plane::Xy
+impl core::clone::Clone for cad_vocab::api::Plane
+pub fn cad_vocab::api::Plane::clone(&self) -> Self
+impl core::cmp::Eq for cad_vocab::api::Plane
+impl core::cmp::PartialEq for cad_vocab::api::Plane
+pub fn cad_vocab::api::Plane::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::Plane
+pub fn cad_vocab::api::Plane::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_vocab::api::Plane
+pub enum cad_vocab::api::ProblemKind
+pub cad_vocab::api::ProblemKind::BadStackComment(alloc::string::String)
+pub cad_vocab::api::ProblemKind::BadUnit(alloc::string::String)
+pub cad_vocab::api::ProblemKind::BareNumber
+pub cad_vocab::api::ProblemKind::Board(alloc::string::String)
+pub cad_vocab::api::ProblemKind::CommentMismatch
+pub cad_vocab::api::ProblemKind::CommentMismatch::actual: alloc::string::String
+pub cad_vocab::api::ProblemKind::CommentMismatch::declared: alloc::string::String
+pub cad_vocab::api::ProblemKind::CommentMismatch::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::EmptySketch(alloc::string::String)
+pub cad_vocab::api::ProblemKind::FitNotForKind
+pub cad_vocab::api::ProblemKind::FitNotForKind::fit: &'static str
+pub cad_vocab::api::ProblemKind::FitNotForKind::interface: alloc::string::String
+pub cad_vocab::api::ProblemKind::FitNotForKind::kind: &'static str
+pub cad_vocab::api::ProblemKind::Illegal
+pub cad_vocab::api::ProblemKind::Illegal::why: cad_board::board::Why
+pub cad_vocab::api::ProblemKind::Illegal::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::IncompleteDefinition
+pub cad_vocab::api::ProblemKind::IncompleteDefinition::missing: cad_vocab::api::Missing
+pub cad_vocab::api::ProblemKind::IncompleteDefinition::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::InterfaceMismatch
+pub cad_vocab::api::ProblemKind::InterfaceMismatch::expected: alloc::string::String
+pub cad_vocab::api::ProblemKind::InterfaceMismatch::found: alloc::string::String
+pub cad_vocab::api::ProblemKind::InterfaceMismatch::interface: alloc::string::String
+pub cad_vocab::api::ProblemKind::InterfaceMismatch::kind: &'static str
+pub cad_vocab::api::ProblemKind::LongDefinition
+pub cad_vocab::api::ProblemKind::LongDefinition::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::LongDefinition::words: usize
+pub cad_vocab::api::ProblemKind::NameDiffersByCase
+pub cad_vocab::api::ProblemKind::NameDiffersByCase::existing: alloc::string::String
+pub cad_vocab::api::ProblemKind::NameDiffersByCase::name: alloc::string::String
+pub cad_vocab::api::ProblemKind::NameMissing
+pub cad_vocab::api::ProblemKind::NameMissing::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::NameRequired
+pub cad_vocab::api::ProblemKind::NameRequired::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::NameTaken(alloc::string::String)
+pub cad_vocab::api::ProblemKind::NamedValue
+pub cad_vocab::api::ProblemKind::NamedValue::key: alloc::string::String
+pub cad_vocab::api::ProblemKind::NamedValue::why: cad_vocab::api::NamedWhy
+pub cad_vocab::api::ProblemKind::NamedValue::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::NestedDefinition
+pub cad_vocab::api::ProblemKind::NoOpenSketch
+pub cad_vocab::api::ProblemKind::NoOpenSketch::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::NonPositive
+pub cad_vocab::api::ProblemKind::NonPositive::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::NotACount
+pub cad_vocab::api::ProblemKind::NotACount::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::NotOnePlanarFace
+pub cad_vocab::api::ProblemKind::NotOnePlanarFace::detail: alloc::string::String
+pub cad_vocab::api::ProblemKind::NotOnePlanarFace::reference: alloc::string::String
+pub cad_vocab::api::ProblemKind::NotOnePlanarFace::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::OrphanComment
+pub cad_vocab::api::ProblemKind::ProfilesOverlap
+pub cad_vocab::api::ProblemKind::ReferenceRefused
+pub cad_vocab::api::ProblemKind::ReferenceRefused::detail: alloc::string::String
+pub cad_vocab::api::ProblemKind::ReferenceRefused::reference: alloc::string::String
+pub cad_vocab::api::ProblemKind::ReferenceRefused::why: cad_board::board::Why
+pub cad_vocab::api::ProblemKind::ReferenceRefused::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::RefersTo
+pub cad_vocab::api::ProblemKind::RefersTo::expected: &'static str
+pub cad_vocab::api::ProblemKind::RefersTo::name: alloc::string::String
+pub cad_vocab::api::ProblemKind::RefersTo::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::ReservedName(alloc::string::String)
+pub cad_vocab::api::ProblemKind::SignatureMismatch
+pub cad_vocab::api::ProblemKind::SignatureMismatch::declared: alloc::string::String
+pub cad_vocab::api::ProblemKind::SignatureMismatch::inferred: alloc::string::String
+pub cad_vocab::api::ProblemKind::SignatureMismatch::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::SketchClosed
+pub cad_vocab::api::ProblemKind::SketchNotFree
+pub cad_vocab::api::ProblemKind::SketchNotFree::state: core::option::Option<cad_board::board::SketchState>
+pub cad_vocab::api::ProblemKind::SketchOpen(alloc::string::String)
+pub cad_vocab::api::ProblemKind::SketchStillOpen
+pub cad_vocab::api::ProblemKind::StackUnderflow
+pub cad_vocab::api::ProblemKind::StackUnderflow::has: usize
+pub cad_vocab::api::ProblemKind::StackUnderflow::wants: usize
+pub cad_vocab::api::ProblemKind::StackUnderflow::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::StaleReference
+pub cad_vocab::api::ProblemKind::StaleReference::reference: alloc::string::String
+pub cad_vocab::api::ProblemKind::StaleReference::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::StrayDefinitionEnd
+pub cad_vocab::api::ProblemKind::TooManyInputs
+pub cad_vocab::api::ProblemKind::TooManyInputs::count: usize
+pub cad_vocab::api::ProblemKind::TooManyInputs::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::TypeMismatch
+pub cad_vocab::api::ProblemKind::TypeMismatch::expected: cad_vocab::api::Ty
+pub cad_vocab::api::ProblemKind::TypeMismatch::found: cad_vocab::api::Ty
+pub cad_vocab::api::ProblemKind::TypeMismatch::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::UnclosedSketch(alloc::string::String)
+pub cad_vocab::api::ProblemKind::UnknownWord(alloc::string::String)
+pub cad_vocab::api::ProblemKind::Unpredicted
+pub cad_vocab::api::ProblemKind::Unpredicted::crossing: core::option::Option<alloc::string::String>
+pub cad_vocab::api::ProblemKind::Unpredicted::gap: cad_board::delta::Gap
+pub cad_vocab::api::ProblemKind::Unpredicted::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::Unsupported(cad_board::kinds::SketchGeometryKind)
+pub cad_vocab::api::ProblemKind::UnterminatedDefinition
+pub cad_vocab::api::ProblemKind::WouldSplitSolid
+pub cad_vocab::api::ProblemKind::WouldSplitSolid::sketch: alloc::string::String
+pub cad_vocab::api::ProblemKind::WouldSplitSolid::word: alloc::string::String
+impl cad_vocab::api::ProblemKind
+pub fn cad_vocab::api::ProblemKind::code(&self) -> &'static str
+pub fn cad_vocab::api::ProblemKind::message(&self) -> alloc::string::String
+impl core::clone::Clone for cad_vocab::api::ProblemKind
+pub fn cad_vocab::api::ProblemKind::clone(&self) -> Self
+impl core::cmp::Eq for cad_vocab::api::ProblemKind
+impl core::cmp::PartialEq for cad_vocab::api::ProblemKind
+pub fn cad_vocab::api::ProblemKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::ProblemKind
+pub fn cad_vocab::api::ProblemKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum cad_vocab::api::ProfileKind
+pub cad_vocab::api::ProfileKind::Circle
+pub cad_vocab::api::ProfileKind::Circle::d: f64
+pub cad_vocab::api::ProfileKind::Rect
+pub cad_vocab::api::ProfileKind::Rect::h: f64
+pub cad_vocab::api::ProfileKind::Rect::w: f64
+impl core::clone::Clone for cad_vocab::api::ProfileKind
+pub fn cad_vocab::api::ProfileKind::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_vocab::api::ProfileKind
+pub fn cad_vocab::api::ProfileKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::ProfileKind
+pub fn cad_vocab::api::ProfileKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_vocab::api::ProfileKind
+pub enum cad_vocab::api::Select
+pub cad_vocab::api::Select::Around
+pub cad_vocab::api::Select::BottomOf
+pub cad_vocab::api::Select::EdgesOf
+pub cad_vocab::api::Select::Facing(cad_board::select::Side)
+pub cad_vocab::api::Select::Filter(cad_board::select::Orientation)
+pub cad_vocab::api::Select::SidesOf
+pub cad_vocab::api::Select::TopOf
+pub cad_vocab::api::Select::WallsOf
+impl core::clone::Clone for cad_vocab::api::Select
+pub fn cad_vocab::api::Select::clone(&self) -> Self
+impl core::cmp::Eq for cad_vocab::api::Select
+impl core::cmp::PartialEq for cad_vocab::api::Select
+pub fn cad_vocab::api::Select::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::Select
+pub fn cad_vocab::api::Select::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_vocab::api::Select
+pub enum cad_vocab::api::TokenKind
+pub cad_vocab::api::TokenKind::BareNumber
+pub cad_vocab::api::TokenKind::Comment(alloc::string::String)
+pub cad_vocab::api::TokenKind::DefEnd
+pub cad_vocab::api::TokenKind::DefStart
+pub cad_vocab::api::TokenKind::Literal(cad_vocab::api::Literal)
+pub cad_vocab::api::TokenKind::Named(alloc::string::String)
+pub cad_vocab::api::TokenKind::Stack(cad_vocab::api::StackComment)
+pub cad_vocab::api::TokenKind::Word(alloc::string::String)
+impl core::clone::Clone for cad_vocab::api::TokenKind
+pub fn cad_vocab::api::TokenKind::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_vocab::api::TokenKind
+pub fn cad_vocab::api::TokenKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::TokenKind
+pub fn cad_vocab::api::TokenKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum cad_vocab::api::Ty
+pub cad_vocab::api::Ty::Angle
+pub cad_vocab::api::Ty::Axis
+pub cad_vocab::api::Ty::Corner
+pub cad_vocab::api::Ty::Count
+pub cad_vocab::api::Ty::Diameter
+pub cad_vocab::api::Ty::Edges
+pub cad_vocab::api::Ty::Faces
+pub cad_vocab::api::Ty::Fit
+pub cad_vocab::api::Ty::Interface
+pub cad_vocab::api::Ty::InterfaceKind
+pub cad_vocab::api::Ty::Length
+pub cad_vocab::api::Ty::Plane
+pub cad_vocab::api::Ty::Point2
+pub cad_vocab::api::Ty::Size
+pub cad_vocab::api::Ty::Sketch
+pub cad_vocab::api::Ty::Solid
+pub cad_vocab::api::Ty::Terminator
+impl core::clone::Clone for cad_vocab::api::Ty
+pub fn cad_vocab::api::Ty::clone(&self) -> Self
+impl core::cmp::Eq for cad_vocab::api::Ty
+impl core::cmp::PartialEq for cad_vocab::api::Ty
+pub fn cad_vocab::api::Ty::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::Ty
+pub fn cad_vocab::api::Ty::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_vocab::api::Ty
+pub fn cad_vocab::api::Ty::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_vocab::api::Ty
+pub struct cad_vocab::api::DatumItem
+impl cad_vocab::api::DatumItem
+pub fn cad_vocab::api::DatumItem::before(&self) -> usize
+pub fn cad_vocab::api::DatumItem::kind(&self) -> cad_board::kinds::DatumKind
+pub fn cad_vocab::api::DatumItem::label(&self) -> &str
+impl core::clone::Clone for cad_vocab::api::DatumItem
+pub fn cad_vocab::api::DatumItem::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_vocab::api::DatumItem
+pub fn cad_vocab::api::DatumItem::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::DatumItem
+pub fn cad_vocab::api::DatumItem::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_vocab::api::ErroredSketch
+pub cad_vocab::api::ErroredSketch::code: &'static str
+pub cad_vocab::api::ErroredSketch::loc: cad_vocab::api::Loc
+pub cad_vocab::api::ErroredSketch::name: alloc::string::String
+impl core::clone::Clone for cad_vocab::api::ErroredSketch
+pub fn cad_vocab::api::ErroredSketch::clone(&self) -> Self
+impl core::cmp::Eq for cad_vocab::api::ErroredSketch
+impl core::cmp::PartialEq for cad_vocab::api::ErroredSketch
+pub fn cad_vocab::api::ErroredSketch::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::ErroredSketch
+pub fn cad_vocab::api::ErroredSketch::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_vocab::api::FeatureItem
+impl cad_vocab::api::FeatureItem
+pub fn cad_vocab::api::FeatureItem::edges(&self) -> core::option::Option<cad_board::select::RefId>
+pub fn cad_vocab::api::FeatureItem::kind(&self) -> cad_board::kinds::FeatureKind
+pub fn cad_vocab::api::FeatureItem::label(&self) -> &str
+pub fn cad_vocab::api::FeatureItem::length(&self) -> core::option::Option<f64>
+pub fn cad_vocab::api::FeatureItem::pattern(&self) -> core::option::Option<&cad_vocab::api::PatternItem>
+pub fn cad_vocab::api::FeatureItem::profile(&self) -> &str
+pub fn cad_vocab::api::FeatureItem::up_to(&self) -> core::option::Option<cad_board::select::RefId>
+impl core::clone::Clone for cad_vocab::api::FeatureItem
+pub fn cad_vocab::api::FeatureItem::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_vocab::api::FeatureItem
+pub fn cad_vocab::api::FeatureItem::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::FeatureItem
+pub fn cad_vocab::api::FeatureItem::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_vocab::api::Lexicon
+impl cad_vocab::api::Lexicon
+pub fn cad_vocab::api::Lexicon::base() -> core::result::Result<cad_vocab::api::Lexicon, cad_vocab::api::LexiconError>
+pub fn cad_vocab::api::Lexicon::vocabulary(&self) -> alloc::vec::Vec<cad_vocab::api::Vocab>
+impl core::fmt::Debug for cad_vocab::api::Lexicon
+pub fn cad_vocab::api::Lexicon::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_vocab::api::LexiconError
+impl core::clone::Clone for cad_vocab::api::LexiconError
+pub fn cad_vocab::api::LexiconError::clone(&self) -> Self
+impl core::cmp::Eq for cad_vocab::api::LexiconError
+impl core::cmp::PartialEq for cad_vocab::api::LexiconError
+pub fn cad_vocab::api::LexiconError::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::LexiconError
+pub fn cad_vocab::api::LexiconError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_vocab::api::Literal
+impl core::clone::Clone for cad_vocab::api::Literal
+pub fn cad_vocab::api::Literal::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_vocab::api::Literal
+pub fn cad_vocab::api::Literal::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::Literal
+pub fn cad_vocab::api::Literal::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_vocab::api::Literal
+pub struct cad_vocab::api::Loc
+pub cad_vocab::api::Loc::col: u32
+pub cad_vocab::api::Loc::end_col: u32
+pub cad_vocab::api::Loc::end_line: u32
+pub cad_vocab::api::Loc::line: u32
+impl core::clone::Clone for cad_vocab::api::Loc
+pub fn cad_vocab::api::Loc::clone(&self) -> Self
+impl core::cmp::Eq for cad_vocab::api::Loc
+impl core::cmp::PartialEq for cad_vocab::api::Loc
+pub fn cad_vocab::api::Loc::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::Loc
+pub fn cad_vocab::api::Loc::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_vocab::api::Loc
+pub struct cad_vocab::api::Misplaced
+impl core::clone::Clone for cad_vocab::api::Misplaced
+pub fn cad_vocab::api::Misplaced::clone(&self) -> Self
+impl core::cmp::Eq for cad_vocab::api::Misplaced
+impl core::cmp::PartialEq for cad_vocab::api::Misplaced
+pub fn cad_vocab::api::Misplaced::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::Misplaced
+pub fn cad_vocab::api::Misplaced::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_vocab::api::Misplaced
+pub struct cad_vocab::api::Oracle<'a>
+pub cad_vocab::api::Oracle::nodes: usize
+pub cad_vocab::api::Oracle::topology: &'a cad_board::topology::Topology
+impl<'a> core::clone::Clone for cad_vocab::api::Oracle<'a>
+pub fn cad_vocab::api::Oracle<'a>::clone(&self) -> Self
+impl<'a> core::fmt::Debug for cad_vocab::api::Oracle<'a>
+pub fn cad_vocab::api::Oracle<'a>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'a> core::marker::Copy for cad_vocab::api::Oracle<'a>
+pub struct cad_vocab::api::PatternItem
+impl cad_vocab::api::PatternItem
+pub fn cad_vocab::api::PatternItem::count(&self) -> u32
+pub fn cad_vocab::api::PatternItem::kind(&self) -> &cad_vocab::api::PatternKind
+pub fn cad_vocab::api::PatternItem::source(&self) -> &str
+impl core::clone::Clone for cad_vocab::api::PatternItem
+pub fn cad_vocab::api::PatternItem::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_vocab::api::PatternItem
+pub fn cad_vocab::api::PatternItem::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::PatternItem
+pub fn cad_vocab::api::PatternItem::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_vocab::api::Problem
+pub cad_vocab::api::Problem::kind: cad_vocab::api::ProblemKind
+pub cad_vocab::api::Problem::loc: cad_vocab::api::Loc
+impl cad_vocab::api::Problem
+pub fn cad_vocab::api::Problem::is_error(&self) -> bool
+impl core::clone::Clone for cad_vocab::api::Problem
+pub fn cad_vocab::api::Problem::clone(&self) -> Self
+impl core::cmp::Eq for cad_vocab::api::Problem
+impl core::cmp::PartialEq for cad_vocab::api::Problem
+pub fn cad_vocab::api::Problem::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::Problem
+pub fn cad_vocab::api::Problem::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_vocab::api::Profile
+impl cad_vocab::api::Profile
+pub fn cad_vocab::api::Profile::at(&self) -> (f64, f64)
+pub fn cad_vocab::api::Profile::centre_of(&self) -> core::option::Option<cad_board::select::RefId>
+pub fn cad_vocab::api::Profile::kind(&self) -> cad_vocab::api::ProfileKind
+impl cad_vocab::api::Profile
+pub fn cad_vocab::api::Profile::circle((f64, f64), f64) -> cad_vocab::api::Profile
+pub fn cad_vocab::api::Profile::place(self, &[cad_vocab::api::Profile], &[core::option::Option<usize>]) -> core::result::Result<core::option::Option<usize>, cad_vocab::api::Misplaced>
+pub fn cad_vocab::api::Profile::placed(self, (f64, f64)) -> cad_vocab::api::Profile
+pub fn cad_vocab::api::Profile::rect((f64, f64), f64, f64) -> cad_vocab::api::Profile
+impl core::clone::Clone for cad_vocab::api::Profile
+pub fn cad_vocab::api::Profile::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_vocab::api::Profile
+pub fn cad_vocab::api::Profile::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::Profile
+pub fn cad_vocab::api::Profile::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_vocab::api::Profile
+pub struct cad_vocab::api::Program
+impl cad_vocab::api::Program
+pub fn cad_vocab::api::Program::complete(&self) -> bool
+pub fn cad_vocab::api::Program::datums(&self) -> &[cad_vocab::api::DatumItem]
+pub fn cad_vocab::api::Program::items(&self) -> &[cad_vocab::api::Item]
+pub fn cad_vocab::api::Program::labels(&self) -> alloc::vec::Vec<&str>
+impl core::clone::Clone for cad_vocab::api::Program
+pub fn cad_vocab::api::Program::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_vocab::api::Program
+pub fn cad_vocab::api::Program::eq(&self, &Self) -> bool
+impl core::default::Default for cad_vocab::api::Program
+pub fn cad_vocab::api::Program::default() -> Self
+impl core::fmt::Debug for cad_vocab::api::Program
+pub fn cad_vocab::api::Program::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_vocab::api::Read
+impl cad_vocab::api::Read
+pub fn cad_vocab::api::Read::problems(&self) -> &[cad_vocab::api::Problem]
+pub fn cad_vocab::api::Read::tokens(&self) -> &[cad_vocab::api::Token]
+impl core::default::Default for cad_vocab::api::Read
+pub fn cad_vocab::api::Read::default() -> Self
+impl core::fmt::Debug for cad_vocab::api::Read
+pub fn cad_vocab::api::Read::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_vocab::api::Report
+impl cad_vocab::api::Report
+pub fn cad_vocab::api::Report::board(&self) -> &cad_board::board::Board
+pub fn cad_vocab::api::Report::errored(&self) -> &[cad_vocab::api::ErroredSketch]
+pub fn cad_vocab::api::Report::exposed(&self) -> &[cad_board::interface::InterfaceId]
+pub fn cad_vocab::api::Report::into_board(self) -> cad_board::board::Board
+pub fn cad_vocab::api::Report::problems(&self) -> &[cad_vocab::api::Problem]
+pub fn cad_vocab::api::Report::program(&self) -> &cad_vocab::api::Program
+pub fn cad_vocab::api::Report::settled(&self) -> &[alloc::string::String]
+pub fn cad_vocab::api::Report::solids(&self) -> &[cad_board::board::NodeId]
+pub fn cad_vocab::api::Report::stack(&self) -> &[cad_vocab::api::Ty]
+pub fn cad_vocab::api::Report::unpredicted(&self) -> usize
+impl cad_vocab::api::Report
+pub fn cad_vocab::api::Report::diagnostics(&self, &str) -> dsl_diagnostics::diagnostic::DiagnosticBag
+pub fn cad_vocab::api::Report::has_errors(&self) -> bool
+pub fn cad_vocab::api::Report::is_clean(&self) -> bool
+impl core::fmt::Debug for cad_vocab::api::Report
+pub fn cad_vocab::api::Report::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_vocab::api::SketchItem
+impl cad_vocab::api::SketchItem
+pub fn cad_vocab::api::SketchItem::label(&self) -> &str
+pub fn cad_vocab::api::SketchItem::offset(&self) -> f64
+pub fn cad_vocab::api::SketchItem::parents(&self) -> &[core::option::Option<usize>]
+pub fn cad_vocab::api::SketchItem::profiles(&self) -> &[cad_vocab::api::Profile]
+pub fn cad_vocab::api::SketchItem::support(&self) -> core::option::Option<cad_board::select::RefId>
+impl core::clone::Clone for cad_vocab::api::SketchItem
+pub fn cad_vocab::api::SketchItem::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_vocab::api::SketchItem
+pub fn cad_vocab::api::SketchItem::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::SketchItem
+pub fn cad_vocab::api::SketchItem::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_vocab::api::StackComment
+impl core::clone::Clone for cad_vocab::api::StackComment
+pub fn cad_vocab::api::StackComment::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_vocab::api::StackComment
+pub fn cad_vocab::api::StackComment::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::StackComment
+pub fn cad_vocab::api::StackComment::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_vocab::api::Token
+impl cad_vocab::api::Token
+pub fn cad_vocab::api::Token::kind(&self) -> &cad_vocab::api::TokenKind
+impl core::clone::Clone for cad_vocab::api::Token
+pub fn cad_vocab::api::Token::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_vocab::api::Token
+pub fn cad_vocab::api::Token::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::Token
+pub fn cad_vocab::api::Token::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_vocab::api::Vocab
+pub cad_vocab::api::Vocab::binds: core::option::Option<cad_board::board::Word>
+pub cad_vocab::api::Vocab::domain: alloc::string::String
+pub cad_vocab::api::Vocab::example: alloc::string::String
+pub cad_vocab::api::Vocab::gloss: alloc::string::String
+pub cad_vocab::api::Vocab::name: alloc::string::String
+pub cad_vocab::api::Vocab::signature: alloc::string::String
+impl core::clone::Clone for cad_vocab::api::Vocab
+pub fn cad_vocab::api::Vocab::clone(&self) -> Self
+impl core::cmp::Eq for cad_vocab::api::Vocab
+impl core::cmp::PartialEq for cad_vocab::api::Vocab
+pub fn cad_vocab::api::Vocab::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::Vocab
+pub fn cad_vocab::api::Vocab::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub fn cad_vocab::api::check(&str, &cad_vocab::api::Lexicon) -> cad_vocab::api::Report
+pub fn cad_vocab::api::check_resolved<'a>(&str, &'a cad_vocab::api::Lexicon, &cad_vocab::api::Known, core::option::Option<cad_vocab::api::Oracle<'a>>) -> cad_vocab::api::Report
+pub fn cad_vocab::api::check_with(&str, &cad_vocab::api::Lexicon, &cad_vocab::api::Known) -> cad_vocab::api::Report
+pub fn cad_vocab::api::read(&str) -> cad_vocab::api::Read
+pub fn cad_vocab::api::vocabulary() -> core::result::Result<alloc::vec::Vec<cad_vocab::api::Vocab>, cad_vocab::api::LexiconError>
+pub type cad_vocab::api::Known = std::collections::hash::map::HashMap<alloc::string::String, cad_board::board::Facts>

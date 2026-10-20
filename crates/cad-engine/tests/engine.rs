@@ -22,11 +22,11 @@ fn dir(name: &str) -> std::path::PathBuf {
 }
 
 fn moves(o: &Outcome) -> Vec<&'static str> {
-    o.legal_moves.iter().map(|m| word_name(m.word)).collect()
+    o.legal_moves().iter().map(|m| word_name(m.word)).collect()
 }
 
 fn facts_of(o: &Outcome, label: &str) -> Option<Facts> {
-    o.features
+    o.features()
         .iter()
         .find(|f| f.label == label)
         .map(|f| f.facts)
@@ -37,15 +37,15 @@ fn facts_of(o: &Outcome, label: &str) -> Option<Facts> {
 #[test]
 fn the_plate_builds_with_nothing_unpredicted() {
     let o = build(PLATE, &dir("plate"));
-    assert_eq!(o.status, Status::Built, "{:?}", o.failures);
-    assert!(o.failures.is_empty());
-    assert_eq!(o.unpredicted, 0);
-    assert!(o.settled.is_empty());
-    assert_eq!(o.rounds, 1);
-    let labels: Vec<&str> = o.features.iter().map(|f| f.label.as_str()).collect();
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    assert!(o.failures().is_empty());
+    assert_eq!(o.unpredicted(), 0);
+    assert!(o.settled().is_empty());
+    assert_eq!(o.rounds(), 1);
+    let labels: Vec<&str> = o.features().iter().map(|f| f.label.as_str()).collect();
     assert_eq!(labels, vec!["pad", "hole"]);
-    assert!(o.features.iter().all(|f| f.source == Source::Predicted));
-    let k = o.kernel.as_ref().expect("kernel facts");
+    assert!(o.features().iter().all(|f| f.source == Source::Predicted));
+    let k = o.kernel().expect("kernel facts");
     assert!(k.valid);
     assert_eq!(k.solids, 1);
     assert!((k.volume - (8000.0 - 250.0 * std::f64::consts::PI)).abs() < 1e-3);
@@ -67,14 +67,14 @@ fn legal_moves_at_the_end_follow_the_board() {
     let spare =
         format!("{PLATE}xy sketch spare :at 10 mm\n  5 mm 5 mm at Ø2 mm circle\nend-sketch\n");
     let o = build(&spare, &dir("plate-spare"));
-    assert_eq!(o.status, Status::Built, "{:?}", o.failures);
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
     let m = moves(&o);
     assert!(m.contains(&"pocket"), "{m:?}");
     assert!(m.contains(&"pad"), "{m:?}");
     assert!(!m.contains(&"fillet"), "no edge reference exists: {m:?}");
     // and pocket says what it rests on
     let pocket = o
-        .legal_moves
+        .legal_moves()
         .iter()
         .find(|m| m.word == Word::Pocket)
         .expect("pocket");
@@ -91,8 +91,8 @@ fn a_pad_onto_a_solid_is_settled_by_the_kernel_and_the_pocket_after_it_becomes_l
     // as the checker alone sees it: the pad is unpredicted and the pocket refused
     let lexicon = Lexicon::base().expect("lexicon");
     let alone = check(BOSS, &lexicon);
-    assert_eq!(alone.unpredicted, 1);
-    assert!(alone.problems.iter().any(|p| matches!(
+    assert_eq!(alone.unpredicted(), 1);
+    assert!(alone.problems().iter().any(|p| matches!(
         p.kind,
         ProblemKind::Illegal {
             why: cad_board::api::Why::Unpredicted(_),
@@ -102,21 +102,21 @@ fn a_pad_onto_a_solid_is_settled_by_the_kernel_and_the_pocket_after_it_becomes_l
 
     // through the loop
     let o = build(BOSS, &dir("boss"));
-    assert_eq!(o.status, Status::Built, "{:?}", o.failures);
-    assert_eq!(o.rounds, 2);
-    assert_eq!(o.settled, vec!["lug".to_owned()]);
-    assert_eq!(o.unpredicted, 0);
-    let source = |l: &str| o.features.iter().find(|f| f.label == l).map(|f| f.source);
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    assert_eq!(o.rounds(), 2);
+    assert_eq!(o.settled(), vec!["lug".to_owned()]);
+    assert_eq!(o.unpredicted(), 0);
+    let source = |l: &str| o.features().iter().find(|f| f.label == l).map(|f| f.source);
     assert_eq!(source("plate"), Some(Source::Predicted));
     assert_eq!(source("lug"), Some(Source::Settled));
     // the pocket was predicted from the facts the kernel gave for the pad, and the kernel agreed
     assert_eq!(source("hole"), Some(Source::Predicted));
-    assert_eq!(o.kernel.as_ref().map(|k| k.solids), Some(1));
+    assert_eq!(o.kernel().map(|k| k.solids), Some(1));
     // the board now holds the kernel's facts for the pad
-    let lug = o.board.find("lug").expect("lug");
-    let end = o.board.cursors().last().expect("end");
+    let lug = o.board().find("lug").expect("lug");
+    let end = o.board().cursors().last().expect("end");
     assert!(matches!(
-        o.board.feature_state(lug, end),
+        o.board().feature_state(lug, end),
         Some(cad_board::api::FeatureState::Built(f)) if Some(*f) == facts_of(&o, "lug")
     ));
     println!(
@@ -174,16 +174,16 @@ impl Kernel for Unsolved {
 #[test]
 fn a_wrong_prediction_fails_with_the_feature_named() {
     let o = build_with(PLATE, &Tamper("pad"), &dir("tamper"));
-    assert_eq!(o.status, Status::Failed);
+    assert_eq!(o.status(), Status::Failed);
     let [
         Failure::Mismatch {
             feature,
             predicted,
             reported,
         },
-    ] = o.failures.as_slice()
+    ] = o.failures()
     else {
-        panic!("{:?}", o.failures);
+        panic!("{:?}", o.failures());
     };
     assert_eq!(feature, "pad");
     assert_eq!(predicted.euler.vertices, 8);
@@ -198,9 +198,9 @@ fn a_source_that_does_not_check_never_reaches_the_kernel() {
         &Never,
         &dir("never"),
     );
-    assert_eq!(o.status, Status::Failed);
-    let [Failure::Check(problems)] = o.failures.as_slice() else {
-        panic!("{:?}", o.failures);
+    assert_eq!(o.status(), Status::Failed);
+    let [Failure::Check(problems)] = o.failures() else {
+        panic!("{:?}", o.failures());
     };
     assert!(problems.iter().all(|p| p.is_error()));
     assert!(problems.iter().any(|p| p.kind == ProblemKind::BareNumber));
@@ -209,9 +209,9 @@ fn a_source_that_does_not_check_never_reaches_the_kernel() {
 #[test]
 fn a_kernel_that_does_not_run_is_a_typed_failure() {
     let o = build_with(PLATE, &Refuses, &dir("refuses"));
-    assert_eq!(o.status, Status::Failed);
+    assert_eq!(o.status(), Status::Failed);
     assert!(matches!(
-        o.failures.as_slice(),
+        o.failures(),
         [Failure::Kernel(m)] if m.contains("no kernel here")
     ));
     // the board is still the checker's, and still answers
@@ -222,7 +222,7 @@ fn a_kernel_that_does_not_run_is_a_typed_failure() {
 fn a_sketch_the_kernel_finds_free_is_a_typed_failure() {
     let o = build_with(PLATE, &Unsolved, &dir("unsolved"));
     assert!(matches!(
-        o.failures.as_slice(),
+        o.failures(),
         [Failure::Sketch { label, fully_constrained, .. }] if label == "bore" && fully_constrained == "False"
     ));
 }
@@ -233,20 +233,20 @@ fn a_sketch_the_kernel_finds_free_is_a_typed_failure() {
 fn only_refusals_that_rest_on_a_gap_are_retried() {
     let src = format!("{BOSS}hole hole\nxy sketch bore :at 0 mm\n");
     let o = build_with(&src, &Never, &dir("not-retried"));
-    assert!(matches!(o.failures.as_slice(), [Failure::Check(_)]));
+    assert!(matches!(o.failures(), [Failure::Check(_)]));
 }
 
 /// The solver's DoF, from the kernel's report, beside the ledger's.
 #[test]
 fn the_plate_reports_the_solvers_dof_beside_the_ledgers() {
     let o = build(PLATE, &dir("plate-dof"));
-    assert_eq!(o.status, Status::Built, "{:?}", o.failures);
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
     let dof = |l: &str, s| SketchDof {
         label: l.into(),
         ledger: 0,
         solver: s,
     };
-    assert_eq!(o.dof, vec![dof("outline", Some(0)), dof("bore", Some(0))]);
+    assert_eq!(o.dof(), vec![dof("outline", Some(0)), dof("bore", Some(0))]);
 }
 
 /// Red: the figure is the kernel's, not a copy of the ledger's.
@@ -263,16 +263,16 @@ impl Kernel for SolverSays {
 #[test]
 fn the_solvers_figure_is_the_kernels_own() {
     let o = build_with(PLATE, &SolverSays("2"), &dir("solver-says"));
-    assert_eq!(o.dof[1].label, "bore");
-    assert_eq!(o.dof[1].solver, Some(2));
-    assert_eq!(o.dof[1].ledger, 0);
+    assert_eq!(o.dof()[1].label, "bore");
+    assert_eq!(o.dof()[1].solver, Some(2));
+    assert_eq!(o.dof()[1].ledger, 0);
     let o = build_with(PLATE, &SolverSays("not a number"), &dir("solver-nan"));
-    assert_eq!(o.dof[1].solver, None);
+    assert_eq!(o.dof()[1].solver, None);
 }
 
 #[test]
 fn a_sketch_the_kernel_finds_free_still_reports_its_dof() {
     let o = build_with(PLATE, &Unsolved, &dir("unsolved-dof"));
-    assert_eq!(o.status, Status::Failed);
-    assert_eq!(o.dof.len(), 2, "{:?}", o.dof);
+    assert_eq!(o.status(), Status::Failed);
+    assert_eq!(o.dof().len(), 2, "{:?}", o.dof());
 }

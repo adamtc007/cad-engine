@@ -10,7 +10,7 @@ use cad_board::api::{
     Board, DatumKind, FaceInfo, FeatureKind, FeatureState, RefId, Resolution, SketchState, Surface,
 };
 use cad_vocab::api::{
-    Axis, FeatureItem, Item, PatternItem, PatternKind, Profile, ProfileKind, Program, SketchItem,
+    Axis, FeatureItem, Item, PatternItem, PatternKind, ProfileKind, Program, SketchItem,
 };
 
 use crate::model::{
@@ -98,10 +98,10 @@ fn one_face(board: &Board, label: &str, r: RefId) -> Result<(String, FaceInfo), 
     let Some(Resolution::Resolved(set)) = board.ref_resolution(r) else {
         return Err(unresolved());
     };
-    match set.faces.as_slice() {
+    match set.faces() {
         [only] if matches!(only.surface, Surface::Plane { .. }) => {
             let base = board
-                .label(set.base)
+                .label(set.base())
                 .map(object_name)
                 .ok_or_else(unresolved)?;
             Ok((base, only.clone()))
@@ -119,35 +119,37 @@ fn lower_sketch(
     use Pos::{End, Start};
     // where it lies: the frame the board recorded for it
     let frame = board
-        .find(&item.label)
+        .find(item.label())
         .and_then(|id| board.frame(id))
         .ok_or_else(|| LowerError::NoFrame {
-            label: item.label.clone(),
+            label: item.label().to_owned(),
         })?;
     // places the kernel's shapes give: the centre of a face, in the frame of the sketch
-    let mut profiles = Vec::with_capacity(item.profiles.len());
-    for p in &item.profiles {
-        let mut p = *p;
-        if let Some(r) = p.centre_of {
-            let (_, face) = one_face(board, &item.label, r)?;
-            p.at = frame.local(face.centre);
-        }
+    let mut profiles = Vec::with_capacity(item.profiles().len());
+    for p in item.profiles() {
+        let p = match p.centre_of() {
+            Some(r) => {
+                let (_, face) = one_face(board, item.label(), r)?;
+                p.placed(frame.local(face.centre))
+            }
+            None => *p,
+        };
         profiles.push(p);
     }
     // the places were not all known when the sketch was checked: ask again
-    if item.profiles.iter().any(|p| p.centre_of.is_some()) {
+    if item.profiles().iter().any(|p| p.centre_of().is_some()) {
         let mut parents: Vec<Option<usize>> = Vec::new();
         for (i, p) in profiles.iter().enumerate() {
             let parent =
                 p.place(&profiles[..i], &parents)
                     .map_err(|_| LowerError::ProfilesOverlap {
-                        label: item.label.clone(),
+                        label: item.label().to_owned(),
                     })?;
             parents.push(parent);
         }
-        if parents != item.parents {
+        if parents != item.parents() {
             return Err(LowerError::NestingChanged {
-                label: item.label.clone(),
+                label: item.label().to_owned(),
             });
         }
     }
@@ -155,8 +157,8 @@ fn lower_sketch(
     let mut cons = Vec::new();
     for p in &profiles {
         let base = geom.len();
-        let Profile { kind, at, .. } = *p;
-        match kind {
+        let at = p.at();
+        match p.kind() {
             ProfileKind::Rect { w, h } => {
                 let (x, y) = at;
                 geom.extend([
@@ -204,10 +206,10 @@ fn lower_sketch(
     Ok(Sketch {
         name,
         frame: Placement {
-            origin: frame.origin,
-            x: frame.u,
-            y: frame.v,
-            z: frame.n,
+            origin: frame.origin(),
+            x: frame.u(),
+            y: frame.v(),
+            z: frame.n(),
         },
         geom,
         cons,
@@ -221,8 +223,8 @@ fn lower_feature(
     name: String,
     sketch: usize,
 ) -> Result<Feature, LowerError> {
-    if let (FeatureKind::Pocket, Some(r)) = (item.kind, item.up_to) {
-        let (base, face) = one_face(board, &item.label, r)?;
+    if let (FeatureKind::Pocket, Some(r)) = (item.kind(), item.up_to()) {
+        let (base, face) = one_face(board, item.label(), r)?;
         return Ok(Feature::PocketUpTo {
             name,
             sketch,
@@ -230,7 +232,7 @@ fn lower_feature(
             face: face.name.as_str().to_owned(),
         });
     }
-    match (item.kind, item.length) {
+    match (item.kind(), item.length()) {
         (FeatureKind::Pad, Some(length)) => Ok(Feature::Pad {
             name,
             sketch,
@@ -254,8 +256,8 @@ fn lower_feature(
             | FeatureKind::Mirror,
             _,
         ) => Err(LowerError::Unsupported {
-            label: item.label.clone(),
-            kind: item.kind,
+            label: item.label().to_owned(),
+            kind: item.kind(),
         }),
     }
 }
@@ -271,57 +273,57 @@ fn lower_pattern(
     index: &[(String, usize)],
 ) -> Result<Feature, LowerError> {
     let unsupported = || LowerError::Unsupported {
-        label: item.label.clone(),
-        kind: item.kind,
+        label: item.label().to_owned(),
+        kind: item.kind(),
     };
     let find = |label: &str| {
-        program.items.iter().find_map(|i| match i {
-            Item::Feature(f) if f.label == label => Some(f),
+        program.items().iter().find_map(|i| match i {
+            Item::Feature(f) if f.label() == label => Some(f),
             Item::Feature(_) | Item::Sketch(_) => None,
         })
     };
     // the patterns from the outermost in, down to the feature they repeat
     let mut steps = Vec::new();
     let mut root = item;
-    while let Some(p) = &root.pattern {
+    while let Some(p) = root.pattern() {
         steps.push(p);
-        root = find(&p.source).ok_or_else(unsupported)?;
+        root = find(p.source()).ok_or_else(unsupported)?;
     }
     steps.reverse();
-    if root.kind != FeatureKind::Pocket {
+    if root.kind() != FeatureKind::Pocket {
         return Err(unsupported());
     }
     let direction = index
         .iter()
-        .find(|(l, _)| *l == root.profile)
+        .find(|(l, _)| *l == root.profile())
         .map(|(_, i)| *i)
         .ok_or_else(unsupported)?;
-    let original = object_name(&root.label);
-    let row = |p: &&PatternItem| match p.kind {
+    let original = object_name(root.label());
+    let row = |p: &&PatternItem| match p.kind() {
         PatternKind::Linear { along, spacing } => match along {
             Axis::X => Some(Row {
                 along: Along::X,
-                spacing: Mm(spacing),
-                occurrences: p.count,
+                spacing: Mm(*spacing),
+                occurrences: p.count(),
             }),
             Axis::Y => Some(Row {
                 along: Along::Y,
-                spacing: Mm(spacing),
-                occurrences: p.count,
+                spacing: Mm(*spacing),
+                occurrences: p.count(),
             }),
             Axis::Z => None,
         },
         PatternKind::Polar { .. } => None,
     };
     match steps.as_slice() {
-        [only] => match &only.kind {
+        [only] => match only.kind() {
             PatternKind::Polar { about } => Ok(Feature::PolarPattern {
                 name,
                 original,
                 direction,
                 about: about.as_deref().map(object_name),
                 angle: FULL_TURN,
-                occurrences: only.count,
+                occurrences: only.count(),
             }),
             PatternKind::Linear { .. } => {
                 let Some(r) = row(only) else {
@@ -357,19 +359,19 @@ const FULL_TURN: f64 = 360.0;
 /// shape of the feature the set belongs to; the size is the number written.
 fn lower_local(board: &Board, item: &FeatureItem, name: String) -> Result<Feature, LowerError> {
     let unresolved = || LowerError::UnresolvedEdges {
-        label: item.label.clone(),
+        label: item.label().to_owned(),
     };
-    let reference = item.edges.ok_or_else(unresolved)?;
+    let reference = item.edges().ok_or_else(unresolved)?;
     let Some(Resolution::Resolved(set)) = board.ref_resolution(reference) else {
         return Err(unresolved());
     };
     let base = board
-        .label(set.base)
+        .label(set.base())
         .map(object_name)
         .ok_or_else(unresolved)?;
-    let edges: Vec<String> = set.names.iter().map(|n| n.as_str().to_owned()).collect();
-    let size = Mm(item.length.ok_or_else(unresolved)?);
-    Ok(match item.kind {
+    let edges: Vec<String> = set.names().iter().map(|n| n.as_str().to_owned()).collect();
+    let size = Mm(item.length().ok_or_else(unresolved)?);
+    Ok(match item.kind() {
         FeatureKind::Chamfer => Feature::Chamfer {
             name,
             base,
@@ -396,19 +398,19 @@ fn lower_local(board: &Board, item: &FeatureItem, name: String) -> Result<Featur
 /// Lower a checked board and its program to the typed model. The body is
 /// named `Part`; the caller may rename it.
 pub fn lower(board: &Board, program: &Program) -> Result<Body, LowerError> {
-    lower_prefix(board, program, program.items.len())
+    lower_prefix(board, program, program.items().len())
 }
 
 /// Lower the first `count` items of the history and nothing after them: what
 /// can be run before a reference further on has been resolved.
 pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Body, LowerError> {
-    if !program.complete {
+    if !program.complete() {
         return Err(LowerError::Incomplete);
     }
-    if count > program.items.len() {
+    if count > program.items().len() {
         return Err(LowerError::PrefixTooLong {
             wanted: count,
-            have: program.items.len(),
+            have: program.items().len(),
         });
     }
     let board_names: Vec<String> = board
@@ -434,11 +436,11 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
     let mut sketches: Vec<Sketch> = Vec::new();
     let mut index: Vec<(String, usize)> = Vec::new();
     let mut features = Vec::new();
-    for item in program.items.iter().take(count) {
+    for item in program.items().iter().take(count) {
         match item {
             Item::Sketch(s) => {
                 let state = board
-                    .find(&s.label)
+                    .find(s.label())
                     .and_then(|id| board.sketch_state(id, end));
                 match state {
                     Some(SketchState::FullyConstrained | SketchState::Consumed) => {}
@@ -449,21 +451,21 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
                     )
                     | None) => {
                         return Err(LowerError::SketchNotConstrained {
-                            label: s.label.clone(),
+                            label: s.label().to_owned(),
                             state: other,
                         });
                     }
                 }
-                let name = object_name(&s.label);
+                let name = object_name(s.label());
                 if !used.insert(name.clone()) {
                     return Err(LowerError::NameClash { name });
                 }
-                index.push((s.label.clone(), sketches.len()));
+                index.push((s.label().to_owned(), sketches.len()));
                 sketches.push(lower_sketch(s, name, board, features.len())?);
             }
             Item::Feature(f) => {
                 let state = board
-                    .find(&f.label)
+                    .find(f.label())
                     .and_then(|id| board.feature_state(id, end));
                 match state {
                     Some(FeatureState::Built(_) | FeatureState::Unpredicted(_)) => {}
@@ -472,29 +474,29 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
                     )
                     | None => {
                         return Err(LowerError::FeatureNotBuilt {
-                            label: f.label.clone(),
+                            label: f.label().to_owned(),
                         });
                     }
                 }
-                let name = object_name(&f.label);
+                let name = object_name(f.label());
                 if !used.insert(name.clone()) {
                     return Err(LowerError::NameClash { name });
                 }
-                if matches!(f.kind, FeatureKind::Fillet | FeatureKind::Chamfer) {
+                if matches!(f.kind(), FeatureKind::Fillet | FeatureKind::Chamfer) {
                     features.push(lower_local(board, f, name)?);
                     continue;
                 }
-                if f.kind == FeatureKind::Pattern {
+                if f.kind() == FeatureKind::Pattern {
                     features.push(lower_pattern(program, f, name, &index)?);
                     continue;
                 }
                 let sketch = index
                     .iter()
-                    .find(|(l, _)| *l == f.profile)
+                    .find(|(l, _)| *l == f.profile())
                     .map(|(_, i)| *i)
                     .ok_or_else(|| LowerError::UnknownProfile {
-                        label: f.label.clone(),
-                        profile: f.profile.clone(),
+                        label: f.label().to_owned(),
+                        profile: f.profile().to_owned(),
                     })?;
                 features.push(lower_feature(board, f, name, sketch)?);
             }
@@ -504,40 +506,40 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
     // lies; one made after the last item of the prefix, which nothing in it can
     // use, waits until it is resolved
     let mut datums = Vec::new();
-    for d in program.datums.iter().filter(|d| d.before <= count) {
+    for d in program.datums().iter().filter(|d| d.before() <= count) {
         let unresolved = || LowerError::UnresolvedDatum {
-            label: d.label.clone(),
+            label: d.label().to_owned(),
         };
         let id = board
             .datums()
             .into_iter()
-            .find(|id| board.datum_name(*id) == Some(d.label.as_str()))
+            .find(|id| board.datum_name(*id) == Some(d.label()))
             .ok_or_else(unresolved)?;
         let Some(f) = board.datum_frame(id) else {
-            if d.before == count && board.datum_geometry(id).is_none() {
+            if d.before() == count && board.datum_geometry(id).is_none() {
                 continue;
             }
             return Err(unresolved());
         };
-        let name = object_name(&d.label);
+        let name = object_name(d.label());
         if !used.insert(name.clone()) {
             return Err(LowerError::NameClash { name });
         }
         datums.push(Datum {
             name,
-            shape: match d.kind {
+            shape: match d.kind() {
                 DatumKind::Plane => DatumShape::Plane,
                 DatumKind::Axis | DatumKind::Origin | DatumKind::CoordinateSystem => {
                     DatumShape::Line
                 }
             },
             placement: Placement {
-                origin: f.origin,
-                x: f.u,
-                y: f.v,
-                z: f.n,
+                origin: f.origin(),
+                x: f.u(),
+                y: f.v(),
+                z: f.n(),
             },
-            after: program.items[..d.before]
+            after: program.items()[..d.before()]
                 .iter()
                 .filter(|i| matches!(i, Item::Feature(_)))
                 .count(),

@@ -27,7 +27,7 @@ pub enum InterfaceKind {
 }
 
 impl InterfaceKind {
-    pub const ALL: [InterfaceKind; 5] = [
+    pub(crate) const ALL: [InterfaceKind; 5] = [
         InterfaceKind::Journal,
         InterfaceKind::Bore,
         InterfaceKind::Shoulder,
@@ -90,7 +90,8 @@ impl Fit {
     }
 
     /// The IT grade.
-    pub fn grade(self) -> u32 {
+    #[cfg(test)]
+    pub(crate) fn grade(self) -> u32 {
         self.0
             .trim_start_matches(|c: char| c.is_ascii_alphabetic())
             .parse()
@@ -105,17 +106,63 @@ pub struct InterfaceId(pub(crate) usize);
 /// An interface as declared.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Interface {
-    pub name: String,
-    pub kind: InterfaceKind,
+    pub(crate) name: String,
+    pub(crate) kind: InterfaceKind,
     /// The reference it resolves through.
-    pub reference: RefId,
+    pub(crate) reference: RefId,
     /// The nominal diameter, in mm, for a kind sized by one.
-    pub nominal: Option<f64>,
-    pub fit: Option<Fit>,
+    pub(crate) nominal: Option<f64>,
+    pub(crate) fit: Option<Fit>,
     /// For a bolt circle: how many holes, and the centres they lie on (across
     /// and by, for holes on a rectangle).
-    pub count: Option<u32>,
-    pub centres: Option<(f64, f64)>,
+    pub(crate) count: Option<u32>,
+    pub(crate) centres: Option<(f64, f64)>,
+}
+
+impl Interface {
+    /// An interface offered at `reference`: for a bolt circle, `count` holes
+    /// of Ø`nominal` on `centres` (across, by).
+    pub fn new(
+        name: String,
+        kind: InterfaceKind,
+        reference: RefId,
+        nominal: Option<f64>,
+        fit: Option<Fit>,
+        count: Option<u32>,
+        centres: Option<(f64, f64)>,
+    ) -> Interface {
+        Interface {
+            name,
+            kind,
+            reference,
+            nominal,
+            fit,
+            count,
+            centres,
+        }
+    }
+
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    pub fn kind(&self) -> InterfaceKind {
+        self.kind
+    }
+
+    /// The reference it resolves through.
+    pub fn reference(&self) -> RefId {
+        self.reference
+    }
+
+    /// The nominal diameter, in mm, for a kind sized by one.
+    pub fn nominal(&self) -> Option<f64> {
+        self.nominal
+    }
+
+    pub fn fit(&self) -> Option<Fit> {
+        self.fit
+    }
 }
 
 /// How the topology an interface resolved to differs from what it declares.

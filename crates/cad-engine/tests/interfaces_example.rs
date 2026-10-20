@@ -15,23 +15,29 @@ const EXAMPLE: &str = include_str!("../../../examples/spindle-housing-interfaces
 #[test]
 fn the_dressed_housing_with_its_interfaces_checks_builds_and_resolves() {
     let r = check(EXAMPLE, &Lexicon::base().expect("lexicon"));
-    assert!(!r.has_errors(), "{:?}", r.problems);
-    assert_eq!(r.exposed.len(), 3);
+    assert!(!r.has_errors(), "{:?}", r.problems());
+    assert_eq!(r.exposed().len(), 3);
     let o = build(EXAMPLE, &dir("interfaces-example"));
-    assert_eq!(o.status, Status::Built, "{:?} {:?}", o.failures, o.problems);
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
     // the kernel settled the lead-in (a chamfer of a circle); everything else was predicted and agreed
-    assert_eq!(o.unpredicted, 0);
-    assert_eq!(o.settled, ["lead-in"]);
+    assert_eq!(o.unpredicted(), 0);
+    assert_eq!(o.settled(), ["lead-in"]);
     assert!(
-        o.features
+        o.features()
             .iter()
             .all(|f| f.label == "lead-in" || f.source == cad_engine::api::Source::Predicted)
     );
-    let names: Vec<&str> = o.interfaces.iter().map(|i| i.name.as_str()).collect();
+    let names: Vec<&str> = o.interfaces().iter().map(|i| i.name.as_str()).collect();
     assert_eq!(names, ["bore", "top", "feet"]);
     assert!(
-        o.interfaces.iter().all(|i| i.resolved),
+        o.interfaces().iter().all(|i| i.resolved),
         "{:?}",
-        o.interfaces
+        o.interfaces()
     );
 }

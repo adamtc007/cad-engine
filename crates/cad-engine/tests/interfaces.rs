@@ -19,17 +19,23 @@ const TOP: &str = "block top-of expose :kind face :as top\n";
 const FEET: &str = "holes walls-of expose :kind bolt-circle :nominal Ø8 mm :count 4 off :across 80 mm :by 50 mm :as feet\n";
 
 fn interface<'a>(o: &'a Outcome, name: &str) -> &'a cad_engine::api::InterfaceFacts {
-    o.interfaces
+    o.interfaces()
         .iter()
         .find(|i| i.name == name)
-        .unwrap_or_else(|| panic!("{name}: {:?}", o.interfaces))
+        .unwrap_or_else(|| panic!("{name}: {:?}", o.interfaces()))
 }
 
 #[test]
 fn the_housing_exposes_its_bore_top_and_feet_all_resolved() {
     let o = build(&format!("{HOUSING}{BORE}{TOP}{FEET}"), &dir("interfaces"));
-    assert_eq!(o.status, Status::Built, "{:?} {:?}", o.failures, o.problems);
-    assert_eq!(o.interfaces.len(), 3);
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    assert_eq!(o.interfaces().len(), 3);
     let bore = interface(&o, "bore");
     assert_eq!(
         (bore.kind, bore.nominal, bore.fit),
@@ -56,8 +62,8 @@ fn the_housing_exposes_its_bore_top_and_feet_all_resolved() {
 }
 
 fn mismatch(o: &Outcome) -> (String, String, String) {
-    let [Failure::Check(problems)] = o.failures.as_slice() else {
-        panic!("{:?}", o.failures);
+    let [Failure::Check(problems)] = o.failures() else {
+        panic!("{:?}", o.failures());
     };
     let ProblemKind::InterfaceMismatch {
         interface,
@@ -77,7 +83,7 @@ fn a_bore_declared_the_wrong_size_fails_naming_the_interface() {
         &format!("{HOUSING}{}", BORE.replace("Ø40", "Ø38")),
         &dir("interfaces-wrong"),
     );
-    assert_eq!(o.status, Status::Failed);
+    assert_eq!(o.status(), Status::Failed);
     assert_eq!(
         mismatch(&o),
         ("bore".to_owned(), "Ø38".to_owned(), "Ø40".to_owned())
@@ -94,7 +100,7 @@ fn a_kind_the_topology_is_not_fails_naming_the_interface() {
         &format!("{HOUSING}block top-of expose :kind bore :nominal Ø40 mm :as bore\n"),
         &dir("interfaces-kind"),
     );
-    assert_eq!(o.status, Status::Failed);
+    assert_eq!(o.status(), Status::Failed);
     assert_eq!(mismatch(&o).0, "bore");
     // feet on the wrong centres too
     let o = build(
@@ -109,16 +115,16 @@ fn a_fit_is_from_the_table_and_for_the_kind() {
     let lexicon = Lexicon::base().expect("lexicon");
     let shaft_class = check(&format!("{HOUSING}{}", BORE.replace("H7", "g6")), &lexicon);
     assert!(
-        shaft_class.problems.iter().any(|p| matches!(&p.kind, ProblemKind::FitNotForKind { interface, fit: "g6", .. } if interface == "bore")),
+        shaft_class.problems().iter().any(|p| matches!(&p.kind, ProblemKind::FitNotForKind { interface, fit: "g6", .. } if interface == "bore")),
         "{:?}",
-        shaft_class.problems
+        shaft_class.problems()
     );
     let unknown = check(&format!("{HOUSING}{}", BORE.replace("H7", "H5")), &lexicon);
     assert!(
-        unknown.problems.iter().any(|p| p.kind.code() == "C0013"
+        unknown.problems().iter().any(|p| p.kind.code() == "C0013"
             || matches!(&p.kind, ProblemKind::NamedValue { key, .. } if key == "fit")),
         "{:?}",
-        unknown.problems
+        unknown.problems()
     );
     // a bore needs its diameter
     let bare = check(
@@ -126,10 +132,10 @@ fn a_fit_is_from_the_table_and_for_the_kind() {
         &lexicon,
     );
     assert!(
-        bare.problems
+        bare.problems()
             .iter()
             .any(|p| matches!(&p.kind, ProblemKind::NamedValue { key, .. } if key == "nominal")),
         "{:?}",
-        bare.problems
+        bare.problems()
     );
 }

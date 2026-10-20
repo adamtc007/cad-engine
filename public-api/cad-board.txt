@@ -1,0 +1,1127 @@
+pub mod cad_board
+pub mod cad_board::api
+pub enum cad_board::api::BoardError
+pub cad_board::api::BoardError::BaseNotBuilt(cad_board::api::NodeId)
+pub cad_board::api::BoardError::DatumMoved(cad_board::api::DatumId)
+pub cad_board::api::BoardError::EulerLedger
+pub cad_board::api::BoardError::EulerLedger::ledger: cad_board::api::Ledger
+pub cad_board::api::BoardError::EulerLedger::node: cad_board::api::NodeId
+pub cad_board::api::BoardError::EulerMismatch
+pub cad_board::api::BoardError::EulerMismatch::node: cad_board::api::NodeId
+pub cad_board::api::BoardError::EulerMismatch::predicted: cad_board::api::Facts
+pub cad_board::api::BoardError::EulerMismatch::reported: cad_board::api::Facts
+pub cad_board::api::BoardError::NoSuchName(alloc::string::String)
+pub cad_board::api::BoardError::NoSuchProfile(cad_board::api::NodeId, usize)
+pub cad_board::api::BoardError::NotACut(cad_board::api::NodeId)
+pub cad_board::api::BoardError::NotAFeature(cad_board::api::NodeId)
+pub cad_board::api::BoardError::NotASketch(cad_board::api::NodeId)
+pub cad_board::api::BoardError::NotASweep(cad_board::api::NodeId)
+pub cad_board::api::BoardError::SilentRebind(cad_board::api::RefId)
+pub cad_board::api::BoardError::SolverBelowLedger
+pub cad_board::api::BoardError::SolverBelowLedger::ledger: i64
+pub cad_board::api::BoardError::SolverBelowLedger::node: cad_board::api::NodeId
+pub cad_board::api::BoardError::SolverBelowLedger::solver: i64
+pub cad_board::api::BoardError::StaleReference(cad_board::api::RefId)
+pub cad_board::api::BoardError::UnknownDatum(cad_board::api::DatumId)
+pub cad_board::api::BoardError::UnknownInterface(cad_board::api::InterfaceId)
+pub cad_board::api::BoardError::UnknownNode(cad_board::api::NodeId)
+pub cad_board::api::BoardError::UnknownReference(cad_board::api::RefId)
+pub cad_board::api::BoardError::Unsupported(cad_board::api::SketchGeometryKind)
+impl core::clone::Clone for cad_board::api::BoardError
+pub fn cad_board::api::BoardError::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::BoardError
+impl core::cmp::PartialEq for cad_board::api::BoardError
+pub fn cad_board::api::BoardError::eq(&self, &Self) -> bool
+impl core::convert::From<cad_board::api::Unsupported> for cad_board::api::BoardError
+pub fn cad_board::api::BoardError::from(cad_board::api::Unsupported) -> Self
+impl core::fmt::Debug for cad_board::api::BoardError
+pub fn cad_board::api::BoardError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum cad_board::api::BodyKind
+pub cad_board::api::BodyKind::Body
+pub cad_board::api::BodyKind::Material
+impl cad_board::api::BodyKind
+pub const cad_board::api::BodyKind::ALL: [cad_board::api::BodyKind; 2]
+impl core::clone::Clone for cad_board::api::BodyKind
+pub fn cad_board::api::BodyKind::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::BodyKind
+impl core::cmp::PartialEq for cad_board::api::BodyKind
+pub fn cad_board::api::BodyKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::BodyKind
+pub fn cad_board::api::BodyKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::BodyKind
+pub fn cad_board::api::BodyKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::BodyKind
+pub enum cad_board::api::Checked
+pub cad_board::api::Checked::NoFacts
+pub cad_board::api::Checked::Predicted
+pub cad_board::api::Checked::Unpredicted(cad_board::api::Gap)
+impl core::clone::Clone for cad_board::api::Checked
+pub fn cad_board::api::Checked::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Checked
+impl core::cmp::PartialEq for cad_board::api::Checked
+pub fn cad_board::api::Checked::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Checked
+pub fn cad_board::api::Checked::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Checked
+pub enum cad_board::api::ConstraintKind
+pub cad_board::api::ConstraintKind::Angle
+pub cad_board::api::ConstraintKind::Coincident
+pub cad_board::api::ConstraintKind::Diameter
+pub cad_board::api::ConstraintKind::Distance
+pub cad_board::api::ConstraintKind::DistanceX
+pub cad_board::api::ConstraintKind::DistanceY
+pub cad_board::api::ConstraintKind::Equal
+pub cad_board::api::ConstraintKind::Horizontal
+pub cad_board::api::ConstraintKind::Lock
+pub cad_board::api::ConstraintKind::Parallel
+pub cad_board::api::ConstraintKind::Perpendicular
+pub cad_board::api::ConstraintKind::PointOnObject
+pub cad_board::api::ConstraintKind::Radius
+pub cad_board::api::ConstraintKind::Symmetric
+pub cad_board::api::ConstraintKind::Tangent
+pub cad_board::api::ConstraintKind::Vertical
+impl cad_board::api::ConstraintKind
+pub const cad_board::api::ConstraintKind::ALL: [cad_board::api::ConstraintKind; 16]
+impl core::clone::Clone for cad_board::api::ConstraintKind
+pub fn cad_board::api::ConstraintKind::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::ConstraintKind
+impl core::cmp::PartialEq for cad_board::api::ConstraintKind
+pub fn cad_board::api::ConstraintKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::ConstraintKind
+pub fn cad_board::api::ConstraintKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::ConstraintKind
+pub fn cad_board::api::ConstraintKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::ConstraintKind
+pub enum cad_board::api::Curve
+pub cad_board::api::Curve::Circle
+pub cad_board::api::Curve::Circle::axis: cad_board::api::Vec3
+pub cad_board::api::Curve::Circle::centre: cad_board::api::Vec3
+pub cad_board::api::Curve::Circle::radius: f64
+pub cad_board::api::Curve::Line
+pub cad_board::api::Curve::Line::from: cad_board::api::Vec3
+pub cad_board::api::Curve::Line::to: cad_board::api::Vec3
+pub cad_board::api::Curve::Other
+impl core::clone::Clone for cad_board::api::Curve
+pub fn cad_board::api::Curve::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Curve
+pub fn cad_board::api::Curve::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Curve
+pub fn cad_board::api::Curve::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Curve
+pub enum cad_board::api::CurveKind
+pub cad_board::api::CurveKind::BSpline
+pub cad_board::api::CurveKind::Circle
+pub cad_board::api::CurveKind::Ellipse
+pub cad_board::api::CurveKind::Hyperbola
+pub cad_board::api::CurveKind::Line
+pub cad_board::api::CurveKind::Parabola
+impl cad_board::api::CurveKind
+pub const cad_board::api::CurveKind::ALL: [cad_board::api::CurveKind; 6]
+impl core::clone::Clone for cad_board::api::CurveKind
+pub fn cad_board::api::CurveKind::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::CurveKind
+impl core::cmp::PartialEq for cad_board::api::CurveKind
+pub fn cad_board::api::CurveKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::CurveKind
+pub fn cad_board::api::CurveKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::CurveKind
+pub fn cad_board::api::CurveKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::CurveKind
+pub enum cad_board::api::Cut
+pub cad_board::api::Cut::Blind
+pub cad_board::api::Cut::Through
+pub cad_board::api::Cut::Unknown
+impl core::clone::Clone for cad_board::api::Cut
+pub fn cad_board::api::Cut::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Cut
+impl core::cmp::PartialEq for cad_board::api::Cut
+pub fn cad_board::api::Cut::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Cut
+pub fn cad_board::api::Cut::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Cut
+pub enum cad_board::api::DatumKind
+pub cad_board::api::DatumKind::Axis
+pub cad_board::api::DatumKind::CoordinateSystem
+pub cad_board::api::DatumKind::Origin
+pub cad_board::api::DatumKind::Plane
+impl cad_board::api::DatumKind
+pub const cad_board::api::DatumKind::ALL: [cad_board::api::DatumKind; 4]
+impl core::clone::Clone for cad_board::api::DatumKind
+pub fn cad_board::api::DatumKind::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::DatumKind
+impl core::cmp::PartialEq for cad_board::api::DatumKind
+pub fn cad_board::api::DatumKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::DatumKind
+pub fn cad_board::api::DatumKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::DatumKind
+pub fn cad_board::api::DatumKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::DatumKind
+pub enum cad_board::api::EdgeKind
+pub cad_board::api::EdgeKind::AttachedTo
+pub cad_board::api::EdgeKind::BaseOf
+pub cad_board::api::EdgeKind::Bounds
+pub cad_board::api::EdgeKind::Constrains
+pub cad_board::api::EdgeKind::Contains
+pub cad_board::api::EdgeKind::DependsOn
+pub cad_board::api::EdgeKind::LiesInFrame
+pub cad_board::api::EdgeKind::Orientation
+pub cad_board::api::EdgeKind::ProfileOf
+pub cad_board::api::EdgeKind::ReferencesEdge
+pub cad_board::api::EdgeKind::ReferencesFace
+pub cad_board::api::EdgeKind::Tip
+pub cad_board::api::EdgeKind::UsesGeometry
+impl cad_board::api::EdgeKind
+pub const cad_board::api::EdgeKind::ALL: [cad_board::api::EdgeKind; 13]
+pub fn cad_board::api::EdgeKind::crosses_tiers(self) -> bool
+pub fn cad_board::api::EdgeKind::layer(self) -> cad_board::api::Layer
+impl core::clone::Clone for cad_board::api::EdgeKind
+pub fn cad_board::api::EdgeKind::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::EdgeKind
+impl core::cmp::PartialEq for cad_board::api::EdgeKind
+pub fn cad_board::api::EdgeKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::EdgeKind
+pub fn cad_board::api::EdgeKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::EdgeKind
+pub fn cad_board::api::EdgeKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::EdgeKind
+pub enum cad_board::api::FeatureKind
+pub cad_board::api::FeatureKind::Chamfer
+pub cad_board::api::FeatureKind::Fillet
+pub cad_board::api::FeatureKind::Hole
+pub cad_board::api::FeatureKind::Loft
+pub cad_board::api::FeatureKind::Mirror
+pub cad_board::api::FeatureKind::Pad
+pub cad_board::api::FeatureKind::Pattern
+pub cad_board::api::FeatureKind::Pocket
+pub cad_board::api::FeatureKind::Revolve
+pub cad_board::api::FeatureKind::Sweep
+impl cad_board::api::FeatureKind
+pub const cad_board::api::FeatureKind::ALL: [cad_board::api::FeatureKind; 10]
+pub fn cad_board::api::FeatureKind::reactions(self) -> &'static [cad_board::api::Reaction]
+impl core::clone::Clone for cad_board::api::FeatureKind
+pub fn cad_board::api::FeatureKind::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::FeatureKind
+impl core::cmp::PartialEq for cad_board::api::FeatureKind
+pub fn cad_board::api::FeatureKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::FeatureKind
+pub fn cad_board::api::FeatureKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::FeatureKind
+pub fn cad_board::api::FeatureKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::FeatureKind
+pub enum cad_board::api::FeatureState
+pub cad_board::api::FeatureState::Built(cad_board::api::Facts)
+pub cad_board::api::FeatureState::Declared
+pub cad_board::api::FeatureState::Failed(alloc::string::String)
+pub cad_board::api::FeatureState::Suppressed
+pub cad_board::api::FeatureState::Unpredicted(cad_board::api::Gap)
+impl core::clone::Clone for cad_board::api::FeatureState
+pub fn cad_board::api::FeatureState::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::FeatureState
+impl core::cmp::PartialEq for cad_board::api::FeatureState
+pub fn cad_board::api::FeatureState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::FeatureState
+pub fn cad_board::api::FeatureState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum cad_board::api::FrameOrigin
+pub cad_board::api::FrameOrigin::Centre
+pub cad_board::api::FrameOrigin::LowerLeft
+pub cad_board::api::FrameOrigin::LowerRight
+pub cad_board::api::FrameOrigin::UpperLeft
+pub cad_board::api::FrameOrigin::UpperRight
+impl cad_board::api::FrameOrigin
+pub fn cad_board::api::FrameOrigin::name(self) -> &'static str
+pub fn cad_board::api::FrameOrigin::parse(&str) -> core::option::Option<cad_board::api::FrameOrigin>
+impl core::clone::Clone for cad_board::api::FrameOrigin
+pub fn cad_board::api::FrameOrigin::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::FrameOrigin
+impl core::cmp::PartialEq for cad_board::api::FrameOrigin
+pub fn cad_board::api::FrameOrigin::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::FrameOrigin
+pub fn cad_board::api::FrameOrigin::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::FrameOrigin
+pub enum cad_board::api::Gap
+pub cad_board::api::Gap::BaseNotBuilt
+pub cad_board::api::Gap::DegenerateProfile
+pub cad_board::api::Gap::ManyProfiles
+pub cad_board::api::Gap::ManySolids
+pub cad_board::api::Gap::NeedsReference
+pub cad_board::api::Gap::NeedsRehearsal(cad_board::api::Reaction)
+pub cad_board::api::Gap::NoBaseSolid
+pub cad_board::api::Gap::NoInstances
+pub cad_board::api::Gap::NoProfile
+pub cad_board::api::Gap::NotModelled
+pub cad_board::api::Gap::Underflow
+impl core::clone::Clone for cad_board::api::Gap
+pub fn cad_board::api::Gap::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Gap
+impl core::cmp::PartialEq for cad_board::api::Gap
+pub fn cad_board::api::Gap::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Gap
+pub fn cad_board::api::Gap::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Gap
+pub enum cad_board::api::GeometryDof
+pub cad_board::api::GeometryDof::Fixed(u32)
+pub cad_board::api::GeometryDof::Unsupported
+impl core::clone::Clone for cad_board::api::GeometryDof
+pub fn cad_board::api::GeometryDof::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::GeometryDof
+impl core::cmp::PartialEq for cad_board::api::GeometryDof
+pub fn cad_board::api::GeometryDof::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::GeometryDof
+pub fn cad_board::api::GeometryDof::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::GeometryDof
+pub enum cad_board::api::InterfaceKind
+pub cad_board::api::InterfaceKind::BoltCircle
+pub cad_board::api::InterfaceKind::Bore
+pub cad_board::api::InterfaceKind::Face
+pub cad_board::api::InterfaceKind::Journal
+pub cad_board::api::InterfaceKind::Shoulder
+impl cad_board::api::InterfaceKind
+pub fn cad_board::api::InterfaceKind::name(self) -> &'static str
+pub fn cad_board::api::InterfaceKind::parse(&str) -> core::option::Option<cad_board::api::InterfaceKind>
+pub fn cad_board::api::InterfaceKind::sized(self) -> bool
+impl core::clone::Clone for cad_board::api::InterfaceKind
+pub fn cad_board::api::InterfaceKind::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::InterfaceKind
+impl core::cmp::PartialEq for cad_board::api::InterfaceKind
+pub fn cad_board::api::InterfaceKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::InterfaceKind
+pub fn cad_board::api::InterfaceKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::InterfaceKind
+pub enum cad_board::api::Layer
+pub cad_board::api::Layer::Body
+pub cad_board::api::Layer::Datums
+pub cad_board::api::Layer::Feature
+pub cad_board::api::Layer::Geometry
+pub cad_board::api::Layer::Quantities
+pub cad_board::api::Layer::Sketch
+pub cad_board::api::Layer::Topology
+impl cad_board::api::Layer
+pub const cad_board::api::Layer::ALL: [cad_board::api::Layer; 7]
+pub fn cad_board::api::Layer::number(self) -> u8
+pub fn cad_board::api::Layer::tier(self) -> cad_board::api::Tier
+impl core::clone::Clone for cad_board::api::Layer
+pub fn cad_board::api::Layer::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Layer
+impl core::cmp::PartialEq for cad_board::api::Layer
+pub fn cad_board::api::Layer::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Layer
+pub fn cad_board::api::Layer::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::Layer
+pub fn cad_board::api::Layer::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::Layer
+pub enum cad_board::api::Ledger
+pub cad_board::api::Ledger::Balanced
+pub cad_board::api::Ledger::Unbalanced(i64)
+impl core::clone::Clone for cad_board::api::Ledger
+pub fn cad_board::api::Ledger::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Ledger
+impl core::cmp::PartialEq for cad_board::api::Ledger
+pub fn cad_board::api::Ledger::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Ledger
+pub fn cad_board::api::Ledger::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Ledger
+pub enum cad_board::api::LostReason
+pub cad_board::api::LostReason::InputNotResolved
+pub cad_board::api::LostReason::KindChanged
+pub cad_board::api::LostReason::NoMatch
+pub cad_board::api::LostReason::ProducerGone
+impl core::clone::Clone for cad_board::api::LostReason
+pub fn cad_board::api::LostReason::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::LostReason
+impl core::cmp::PartialEq for cad_board::api::LostReason
+pub fn cad_board::api::LostReason::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::LostReason
+pub fn cad_board::api::LostReason::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::LostReason
+pub enum cad_board::api::MateKind
+pub cad_board::api::MateKind::Ball
+pub cad_board::api::MateKind::Cylindrical
+pub cad_board::api::MateKind::Fixed
+pub cad_board::api::MateKind::Planar
+pub cad_board::api::MateKind::PointOnPlane
+pub cad_board::api::MateKind::Prismatic
+pub cad_board::api::MateKind::Revolute
+pub cad_board::api::MateKind::Screw
+impl core::clone::Clone for cad_board::api::MateKind
+pub fn cad_board::api::MateKind::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::MateKind
+impl core::cmp::PartialEq for cad_board::api::MateKind
+pub fn cad_board::api::MateKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::MateKind
+pub fn cad_board::api::MateKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::MateKind
+pub fn cad_board::api::MateKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::MateKind
+pub enum cad_board::api::NoFrame
+pub cad_board::api::NoFrame::NoSuchCorner(cad_board::api::FrameOrigin)
+pub cad_board::api::NoFrame::NotPlanar
+impl core::clone::Clone for cad_board::api::NoFrame
+pub fn cad_board::api::NoFrame::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::NoFrame
+impl core::cmp::PartialEq for cad_board::api::NoFrame
+pub fn cad_board::api::NoFrame::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::NoFrame
+pub fn cad_board::api::NoFrame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::NoFrame
+pub enum cad_board::api::Operation
+pub cad_board::api::Operation::Additive
+pub cad_board::api::Operation::SubtractiveBlind
+pub cad_board::api::Operation::SubtractiveThrough
+impl core::clone::Clone for cad_board::api::Operation
+pub fn cad_board::api::Operation::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Operation
+impl core::cmp::PartialEq for cad_board::api::Operation
+pub fn cad_board::api::Operation::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Operation
+pub fn cad_board::api::Operation::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Operation
+pub enum cad_board::api::Orientation
+pub cad_board::api::Orientation::Horizontal
+pub cad_board::api::Orientation::Vertical
+impl core::clone::Clone for cad_board::api::Orientation
+pub fn cad_board::api::Orientation::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Orientation
+impl core::cmp::PartialEq for cad_board::api::Orientation
+pub fn cad_board::api::Orientation::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Orientation
+pub fn cad_board::api::Orientation::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Orientation
+pub enum cad_board::api::Origin
+pub cad_board::api::Origin::Cut
+pub cad_board::api::Origin::EndCap
+pub cad_board::api::Origin::EndRim
+pub cad_board::api::Origin::Lateral
+pub cad_board::api::Origin::Other
+pub cad_board::api::Origin::StartCap
+impl core::clone::Clone for cad_board::api::Origin
+pub fn cad_board::api::Origin::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Origin
+impl core::cmp::PartialEq for cad_board::api::Origin
+pub fn cad_board::api::Origin::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Origin
+pub fn cad_board::api::Origin::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Origin
+pub enum cad_board::api::Outline
+pub cad_board::api::Outline::Circle
+pub cad_board::api::Outline::Circle::centre: (f64, f64)
+pub cad_board::api::Outline::Circle::d: f64
+pub cad_board::api::Outline::Rect
+pub cad_board::api::Outline::Rect::corner: (f64, f64)
+pub cad_board::api::Outline::Rect::h: f64
+pub cad_board::api::Outline::Rect::w: f64
+impl core::clone::Clone for cad_board::api::Outline
+pub fn cad_board::api::Outline::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Outline
+pub fn cad_board::api::Outline::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Outline
+pub fn cad_board::api::Outline::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Outline
+pub enum cad_board::api::PlacementKind
+pub cad_board::api::PlacementKind::Axis
+pub cad_board::api::PlacementKind::Direction
+pub cad_board::api::PlacementKind::Frame
+pub cad_board::api::PlacementKind::Point
+impl cad_board::api::PlacementKind
+pub const cad_board::api::PlacementKind::ALL: [cad_board::api::PlacementKind; 4]
+impl core::clone::Clone for cad_board::api::PlacementKind
+pub fn cad_board::api::PlacementKind::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::PlacementKind
+impl core::cmp::PartialEq for cad_board::api::PlacementKind
+pub fn cad_board::api::PlacementKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::PlacementKind
+pub fn cad_board::api::PlacementKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::PlacementKind
+pub fn cad_board::api::PlacementKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::PlacementKind
+pub enum cad_board::api::ProfileShape
+pub cad_board::api::ProfileShape::Circle
+pub cad_board::api::ProfileShape::Polygon
+pub cad_board::api::ProfileShape::Polygon::sides: u32
+impl core::clone::Clone for cad_board::api::ProfileShape
+pub fn cad_board::api::ProfileShape::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::ProfileShape
+impl core::cmp::PartialEq for cad_board::api::ProfileShape
+pub fn cad_board::api::ProfileShape::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::ProfileShape
+pub fn cad_board::api::ProfileShape::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::ProfileShape
+pub enum cad_board::api::QuantityKind
+pub cad_board::api::QuantityKind::Angle
+pub cad_board::api::QuantityKind::Expression
+pub cad_board::api::QuantityKind::Length
+pub cad_board::api::QuantityKind::Parameter
+pub cad_board::api::QuantityKind::Ratio
+impl cad_board::api::QuantityKind
+pub const cad_board::api::QuantityKind::ALL: [cad_board::api::QuantityKind; 5]
+impl core::clone::Clone for cad_board::api::QuantityKind
+pub fn cad_board::api::QuantityKind::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::QuantityKind
+impl core::cmp::PartialEq for cad_board::api::QuantityKind
+pub fn cad_board::api::QuantityKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::QuantityKind
+pub fn cad_board::api::QuantityKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::QuantityKind
+pub fn cad_board::api::QuantityKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::QuantityKind
+pub enum cad_board::api::Reaction
+pub cad_board::api::Reaction::BooleanWithBase
+pub cad_board::api::Reaction::LocalOperation
+pub cad_board::api::Reaction::SweepProfile
+pub cad_board::api::Reaction::Transform
+impl core::clone::Clone for cad_board::api::Reaction
+pub fn cad_board::api::Reaction::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Reaction
+impl core::cmp::PartialEq for cad_board::api::Reaction
+pub fn cad_board::api::Reaction::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Reaction
+pub fn cad_board::api::Reaction::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::Reaction
+pub fn cad_board::api::Reaction::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::Reaction
+pub enum cad_board::api::Rebind<T>
+pub cad_board::api::Rebind::Ambiguous
+pub cad_board::api::Rebind::Ambiguous::candidates: cad_board::api::Candidates<T>
+pub cad_board::api::Rebind::Ambiguous::was: T
+pub cad_board::api::Rebind::Held(cad_board::api::Binding<T>)
+pub cad_board::api::Rebind::Lost
+pub cad_board::api::Rebind::Lost::reason: cad_board::api::LostReason
+pub cad_board::api::Rebind::Lost::was: T
+pub cad_board::api::Rebind::Moved
+pub cad_board::api::Rebind::Moved::now: T
+pub cad_board::api::Rebind::Moved::was: T
+impl<T: core::clone::Clone> core::clone::Clone for cad_board::api::Rebind<T>
+pub fn cad_board::api::Rebind<T>::clone(&self) -> Self
+impl<T: core::cmp::Eq> core::cmp::Eq for cad_board::api::Rebind<T>
+impl<T: core::cmp::PartialEq> core::cmp::PartialEq for cad_board::api::Rebind<T>
+pub fn cad_board::api::Rebind<T>::eq(&self, &Self) -> bool
+impl<T: core::cmp::PartialEq> core::marker::StructuralPartialEq for cad_board::api::Rebind<T>
+impl<T: core::fmt::Debug> core::fmt::Debug for cad_board::api::Rebind<T>
+pub fn cad_board::api::Rebind<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum cad_board::api::RefExpr
+pub cad_board::api::RefExpr::Around(cad_board::api::NodeId)
+pub cad_board::api::RefExpr::BottomOf(cad_board::api::NodeId)
+pub cad_board::api::RefExpr::EdgesOf(cad_board::api::RefId)
+pub cad_board::api::RefExpr::Facing(cad_board::api::NodeId, cad_board::api::Side)
+pub cad_board::api::RefExpr::Filter(cad_board::api::RefId, cad_board::api::Orientation)
+pub cad_board::api::RefExpr::SidesOf(cad_board::api::NodeId)
+pub cad_board::api::RefExpr::TopOf(cad_board::api::NodeId)
+pub cad_board::api::RefExpr::WallsOf(cad_board::api::NodeId)
+impl cad_board::api::RefExpr
+pub fn cad_board::api::RefExpr::kind(self) -> cad_board::api::TopologyKind
+impl core::clone::Clone for cad_board::api::RefExpr
+pub fn cad_board::api::RefExpr::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::RefExpr
+impl core::cmp::PartialEq for cad_board::api::RefExpr
+pub fn cad_board::api::RefExpr::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::RefExpr
+pub fn cad_board::api::RefExpr::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::RefExpr
+pub enum cad_board::api::Resolution<T>
+pub cad_board::api::Resolution::Ambiguous(cad_board::api::Candidates<T>)
+pub cad_board::api::Resolution::Lost(cad_board::api::LostReason)
+pub cad_board::api::Resolution::Resolved(T)
+impl<T: core::clone::Clone> core::clone::Clone for cad_board::api::Resolution<T>
+pub fn cad_board::api::Resolution<T>::clone(&self) -> Self
+impl<T: core::cmp::Eq> core::cmp::Eq for cad_board::api::Resolution<T>
+impl<T: core::cmp::PartialEq> core::cmp::PartialEq for cad_board::api::Resolution<T>
+pub fn cad_board::api::Resolution<T>::eq(&self, &Self) -> bool
+impl<T: core::cmp::PartialEq> core::marker::StructuralPartialEq for cad_board::api::Resolution<T>
+impl<T: core::fmt::Debug> core::fmt::Debug for cad_board::api::Resolution<T>
+pub fn cad_board::api::Resolution<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum cad_board::api::Side
+pub cad_board::api::Side::Back
+pub cad_board::api::Side::Front
+pub cad_board::api::Side::Left
+pub cad_board::api::Side::Right
+impl core::clone::Clone for cad_board::api::Side
+pub fn cad_board::api::Side::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Side
+impl core::cmp::PartialEq for cad_board::api::Side
+pub fn cad_board::api::Side::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Side
+pub fn cad_board::api::Side::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Side
+pub enum cad_board::api::SketchGeometryKind
+pub cad_board::api::SketchGeometryKind::Arc
+pub cad_board::api::SketchGeometryKind::Circle
+pub cad_board::api::SketchGeometryKind::Ellipse
+pub cad_board::api::SketchGeometryKind::Line
+pub cad_board::api::SketchGeometryKind::Point
+pub cad_board::api::SketchGeometryKind::Spline
+impl cad_board::api::SketchGeometryKind
+pub const cad_board::api::SketchGeometryKind::ALL: [cad_board::api::SketchGeometryKind; 6]
+impl core::clone::Clone for cad_board::api::SketchGeometryKind
+pub fn cad_board::api::SketchGeometryKind::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::SketchGeometryKind
+impl core::cmp::PartialEq for cad_board::api::SketchGeometryKind
+pub fn cad_board::api::SketchGeometryKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::SketchGeometryKind
+pub fn cad_board::api::SketchGeometryKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::SketchGeometryKind
+pub fn cad_board::api::SketchGeometryKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::SketchGeometryKind
+pub enum cad_board::api::SketchState
+pub cad_board::api::SketchState::Consumed
+pub cad_board::api::SketchState::Declared
+pub cad_board::api::SketchState::FullyConstrained
+pub cad_board::api::SketchState::RedundantOrDegenerate
+pub cad_board::api::SketchState::RedundantOrDegenerate::ledger: i64
+pub cad_board::api::SketchState::RedundantOrDegenerate::solver: i64
+pub cad_board::api::SketchState::Solved
+pub cad_board::api::SketchState::Solved::dof: i64
+impl core::clone::Clone for cad_board::api::SketchState
+pub fn cad_board::api::SketchState::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::SketchState
+impl core::cmp::PartialEq for cad_board::api::SketchState
+pub fn cad_board::api::SketchState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::SketchState
+pub fn cad_board::api::SketchState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::SketchState
+pub enum cad_board::api::Step
+pub cad_board::api::Step::Boolean
+pub cad_board::api::Step::Boolean::op: cad_board::api::Operation
+pub cad_board::api::Step::Boolean::shape: cad_board::api::ProfileShape
+pub cad_board::api::Step::InteriorThrough
+pub cad_board::api::Step::InteriorThrough::shape: cad_board::api::ProfileShape
+pub cad_board::api::Step::Island
+pub cad_board::api::Step::Island::shape: cad_board::api::ProfileShape
+pub cad_board::api::Step::LocalOp
+pub cad_board::api::Step::LocalOp::edges: u32
+pub cad_board::api::Step::Sweep
+pub cad_board::api::Step::Sweep::op: cad_board::api::Operation
+pub cad_board::api::Step::Sweep::shape: cad_board::api::ProfileShape
+pub cad_board::api::Step::Transform
+pub cad_board::api::Step::Transform::instances: u32
+pub cad_board::api::Step::Transform::source: cad_board::api::Delta
+impl cad_board::api::Step
+pub fn cad_board::api::Step::delta(self, cad_board::api::Facts) -> core::result::Result<cad_board::api::Delta, cad_board::api::Gap>
+impl core::clone::Clone for cad_board::api::Step
+pub fn cad_board::api::Step::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Step
+impl core::cmp::PartialEq for cad_board::api::Step
+pub fn cad_board::api::Step::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Step
+pub fn cad_board::api::Step::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Step
+pub enum cad_board::api::Surface
+pub cad_board::api::Surface::Cylinder
+pub cad_board::api::Surface::Cylinder::axis: cad_board::api::Vec3
+pub cad_board::api::Surface::Cylinder::point: cad_board::api::Vec3
+pub cad_board::api::Surface::Cylinder::radius: f64
+pub cad_board::api::Surface::Other
+pub cad_board::api::Surface::Plane
+pub cad_board::api::Surface::Plane::normal: cad_board::api::Vec3
+pub cad_board::api::Surface::Plane::offset: f64
+impl core::clone::Clone for cad_board::api::Surface
+pub fn cad_board::api::Surface::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Surface
+pub fn cad_board::api::Surface::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Surface
+pub fn cad_board::api::Surface::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Surface
+pub enum cad_board::api::SurfaceKind
+pub cad_board::api::SurfaceKind::BSpline
+pub cad_board::api::SurfaceKind::Cone
+pub cad_board::api::SurfaceKind::Cylinder
+pub cad_board::api::SurfaceKind::Plane
+pub cad_board::api::SurfaceKind::Sphere
+pub cad_board::api::SurfaceKind::Swept
+pub cad_board::api::SurfaceKind::Torus
+impl cad_board::api::SurfaceKind
+pub const cad_board::api::SurfaceKind::ALL: [cad_board::api::SurfaceKind; 7]
+impl core::clone::Clone for cad_board::api::SurfaceKind
+pub fn cad_board::api::SurfaceKind::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::SurfaceKind
+impl core::cmp::PartialEq for cad_board::api::SurfaceKind
+pub fn cad_board::api::SurfaceKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::SurfaceKind
+pub fn cad_board::api::SurfaceKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::SurfaceKind
+pub fn cad_board::api::SurfaceKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::SurfaceKind
+pub enum cad_board::api::Tier
+pub cad_board::api::Tier::Both
+pub cad_board::api::Tier::Intent
+pub cad_board::api::Tier::IntentSolved
+pub cad_board::api::Tier::Realised
+impl core::clone::Clone for cad_board::api::Tier
+pub fn cad_board::api::Tier::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Tier
+impl core::cmp::PartialEq for cad_board::api::Tier
+pub fn cad_board::api::Tier::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Tier
+pub fn cad_board::api::Tier::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Tier
+pub enum cad_board::api::TopologyKind
+pub cad_board::api::TopologyKind::Compound
+pub cad_board::api::TopologyKind::Edge
+pub cad_board::api::TopologyKind::Face
+pub cad_board::api::TopologyKind::Shell
+pub cad_board::api::TopologyKind::Solid
+pub cad_board::api::TopologyKind::Vertex
+pub cad_board::api::TopologyKind::Wire
+impl cad_board::api::TopologyKind
+pub const cad_board::api::TopologyKind::ALL: [cad_board::api::TopologyKind; 7]
+pub fn cad_board::api::TopologyKind::is_element(self) -> bool
+impl core::clone::Clone for cad_board::api::TopologyKind
+pub fn cad_board::api::TopologyKind::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::TopologyKind
+impl core::cmp::PartialEq for cad_board::api::TopologyKind
+pub fn cad_board::api::TopologyKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::TopologyKind
+pub fn cad_board::api::TopologyKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::TopologyKind
+pub fn cad_board::api::TopologyKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::TopologyKind
+pub enum cad_board::api::Verdict
+pub cad_board::api::Verdict::Illegal(cad_board::api::Why)
+pub cad_board::api::Verdict::Legal
+pub cad_board::api::Verdict::Legal::depends_on: alloc::vec::Vec<cad_board::api::NodeId>
+impl core::clone::Clone for cad_board::api::Verdict
+pub fn cad_board::api::Verdict::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Verdict
+impl core::cmp::PartialEq for cad_board::api::Verdict
+pub fn cad_board::api::Verdict::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Verdict
+pub fn cad_board::api::Verdict::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum cad_board::api::Why
+pub cad_board::api::Why::NoEdgeReference
+pub cad_board::api::Why::NoFreeProfile
+pub cad_board::api::Why::NoSolid
+pub cad_board::api::Why::NothingToRepeat
+pub cad_board::api::Why::ReferenceAmbiguous(cad_board::api::RefId)
+pub cad_board::api::Why::ReferenceLost(cad_board::api::RefId, cad_board::api::LostReason)
+pub cad_board::api::Why::Unpredicted(cad_board::api::Gap)
+impl core::clone::Clone for cad_board::api::Why
+pub fn cad_board::api::Why::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Why
+impl core::cmp::PartialEq for cad_board::api::Why
+pub fn cad_board::api::Why::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Why
+pub fn cad_board::api::Why::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Why
+pub enum cad_board::api::Word
+pub cad_board::api::Word::Chamfer
+pub cad_board::api::Word::Fillet
+pub cad_board::api::Word::Pad
+pub cad_board::api::Word::Pattern
+pub cad_board::api::Word::Pocket
+pub cad_board::api::Word::Sketch
+impl cad_board::api::Word
+pub fn cad_board::api::Word::gloss(self) -> &'static str
+impl core::clone::Clone for cad_board::api::Word
+pub fn cad_board::api::Word::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Word
+impl core::cmp::PartialEq for cad_board::api::Word
+pub fn cad_board::api::Word::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Word
+pub fn cad_board::api::Word::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Word
+pub struct cad_board::api::AssemblyDof
+impl cad_board::api::AssemblyDof
+pub fn cad_board::api::AssemblyDof::check(self) -> cad_board::api::Ledger
+pub fn cad_board::api::AssemblyDof::ground(self, u32) -> Self
+pub fn cad_board::api::AssemblyDof::mate(self, cad_board::api::MateKind, u32) -> Self
+pub fn cad_board::api::AssemblyDof::mobility(self) -> i64
+pub fn cad_board::api::AssemblyDof::new(u32) -> Self
+pub fn cad_board::api::AssemblyDof::parts(self, u32) -> Self
+impl core::clone::Clone for cad_board::api::AssemblyDof
+pub fn cad_board::api::AssemblyDof::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::AssemblyDof
+impl core::cmp::PartialEq for cad_board::api::AssemblyDof
+pub fn cad_board::api::AssemblyDof::eq(&self, &Self) -> bool
+impl core::default::Default for cad_board::api::AssemblyDof
+pub fn cad_board::api::AssemblyDof::default() -> Self
+impl core::fmt::Debug for cad_board::api::AssemblyDof
+pub fn cad_board::api::AssemblyDof::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::AssemblyDof
+pub struct cad_board::api::Binding<T>
+impl<T: core::cmp::PartialEq> cad_board::api::Binding<T>
+pub fn cad_board::api::Binding<T>::bind(cad_board::api::Resolution<T>) -> core::result::Result<Self, cad_board::api::Resolution<T>>
+pub fn cad_board::api::Binding<T>::rebind(self, cad_board::api::Resolution<T>) -> cad_board::api::Rebind<T>
+impl<T: core::clone::Clone> core::clone::Clone for cad_board::api::Binding<T>
+pub fn cad_board::api::Binding<T>::clone(&self) -> Self
+impl<T: core::cmp::Eq> core::cmp::Eq for cad_board::api::Binding<T>
+impl<T: core::cmp::PartialEq> core::cmp::PartialEq for cad_board::api::Binding<T>
+pub fn cad_board::api::Binding<T>::eq(&self, &Self) -> bool
+impl<T: core::cmp::PartialEq> core::marker::StructuralPartialEq for cad_board::api::Binding<T>
+impl<T: core::fmt::Debug> core::fmt::Debug for cad_board::api::Binding<T>
+pub fn cad_board::api::Binding<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::Board
+impl cad_board::api::Board
+pub fn cad_board::api::Board::add_datum(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::DatumKind, cad_board::api::Cursor, core::option::Option<cad_board::api::RefId>) -> core::result::Result<cad_board::api::DatumId, cad_board::api::BoardError>
+pub fn cad_board::api::Board::add_feature(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::FeatureKind) -> cad_board::api::NodeId
+pub fn cad_board::api::Board::add_interface(&mut self, cad_board::api::Interface) -> core::result::Result<cad_board::api::InterfaceId, cad_board::api::BoardError>
+pub fn cad_board::api::Board::add_profile(&mut self, cad_board::api::NodeId, cad_board::api::ProfileShape) -> core::result::Result<(), cad_board::api::BoardError>
+pub fn cad_board::api::Board::add_profile_in(&mut self, cad_board::api::NodeId, cad_board::api::ProfileShape, core::option::Option<usize>) -> core::result::Result<(), cad_board::api::BoardError>
+pub fn cad_board::api::Board::add_ref(&mut self, cad_board::api::RefExpr, cad_board::api::Cursor) -> core::result::Result<cad_board::api::RefId, cad_board::api::BoardError>
+pub fn cad_board::api::Board::add_sketch(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::SketchDof) -> cad_board::api::NodeId
+pub fn cad_board::api::Board::crossing(&self, cad_board::api::NodeId) -> core::option::Option<cad_board::api::NodeId>
+pub fn cad_board::api::Board::cursor_after(&self, &str) -> core::option::Option<cad_board::api::Cursor>
+pub fn cad_board::api::Board::cursors(&self) -> impl core::iter::traits::iterator::Iterator<Item = cad_board::api::Cursor>
+pub fn cad_board::api::Board::datum_frame(&self, cad_board::api::DatumId) -> core::option::Option<cad_board::api::Frame>
+pub fn cad_board::api::Board::datum_from(&self, cad_board::api::DatumId) -> core::option::Option<cad_board::api::RefId>
+pub fn cad_board::api::Board::datum_geometry(&self, cad_board::api::DatumId) -> core::option::Option<&cad_board::api::Resolution<cad_board::api::Frame>>
+pub fn cad_board::api::Board::datum_name(&self, cad_board::api::DatumId) -> core::option::Option<&str>
+pub fn cad_board::api::Board::datum_refusal(&self, cad_board::api::DatumId) -> core::option::Option<cad_board::api::Why>
+pub fn cad_board::api::Board::datums(&self) -> alloc::vec::Vec<cad_board::api::DatumId>
+pub fn cad_board::api::Board::describe_ref(&self, cad_board::api::RefId) -> alloc::string::String
+pub fn cad_board::api::Board::describe_resolution(&self, cad_board::api::RefId) -> alloc::string::String
+pub fn cad_board::api::Board::feature_state(&self, cad_board::api::NodeId, cad_board::api::Cursor) -> core::option::Option<&cad_board::api::FeatureState>
+pub fn cad_board::api::Board::find(&self, &str) -> core::option::Option<cad_board::api::NodeId>
+pub fn cad_board::api::Board::frame(&self, cad_board::api::NodeId) -> core::option::Option<cad_board::api::Frame>
+pub fn cad_board::api::Board::interface(&self, cad_board::api::InterfaceId) -> core::option::Option<&cad_board::api::Interface>
+pub fn cad_board::api::Board::interface_check(&self, cad_board::api::InterfaceId) -> core::option::Option<&core::result::Result<(), cad_board::api::Mismatch>>
+pub fn cad_board::api::Board::interfaces(&self) -> alloc::vec::Vec<cad_board::api::InterfaceId>
+pub fn cad_board::api::Board::label(&self, cad_board::api::NodeId) -> core::option::Option<&str>
+pub fn cad_board::api::Board::legal_moves(&self, cad_board::api::Cursor) -> alloc::vec::Vec<(cad_board::api::Word, alloc::vec::Vec<cad_board::api::NodeId>)>
+pub fn cad_board::api::Board::link(&mut self, cad_board::api::EdgeKind, cad_board::api::NodeId, cad_board::api::NodeId) -> core::result::Result<(), cad_board::api::BoardError>
+pub fn cad_board::api::Board::names(&self) -> alloc::vec::Vec<&str>
+pub fn cad_board::api::Board::new() -> Self
+pub fn cad_board::api::Board::postcondition(&self, cad_board::api::NodeId) -> core::result::Result<cad_board::api::Facts, cad_board::api::Gap>
+pub fn cad_board::api::Board::record_build(&mut self, cad_board::api::NodeId, cad_board::api::FeatureState) -> core::result::Result<cad_board::api::Checked, cad_board::api::BoardError>
+pub fn cad_board::api::Board::record_datum(&mut self, cad_board::api::DatumId, cad_board::api::Resolution<cad_board::api::Frame>) -> core::result::Result<(), cad_board::api::BoardError>
+pub fn cad_board::api::Board::record_interface_check(&mut self, cad_board::api::InterfaceId, core::result::Result<(), cad_board::api::Mismatch>) -> core::result::Result<(), cad_board::api::BoardError>
+pub fn cad_board::api::Board::record_resolution(&mut self, cad_board::api::RefId, cad_board::api::Resolution<cad_board::api::ElementSet>) -> core::result::Result<(), cad_board::api::BoardError>
+pub fn cad_board::api::Board::record_solve(&mut self, cad_board::api::NodeId, i64) -> core::result::Result<(), cad_board::api::BoardError>
+pub fn cad_board::api::Board::ref_at(&self, cad_board::api::RefId) -> core::option::Option<cad_board::api::Cursor>
+pub fn cad_board::api::Board::ref_refusal(&self, cad_board::api::RefId) -> core::option::Option<cad_board::api::Why>
+pub fn cad_board::api::Board::ref_resolution(&self, cad_board::api::RefId) -> core::option::Option<&cad_board::api::Resolution<cad_board::api::ElementSet>>
+pub fn cad_board::api::Board::refs(&self) -> alloc::vec::Vec<cad_board::api::RefId>
+pub fn cad_board::api::Board::set_cut(&mut self, cad_board::api::NodeId, cad_board::api::Cut) -> core::result::Result<(), cad_board::api::BoardError>
+pub fn cad_board::api::Board::set_feature_edges(&mut self, cad_board::api::NodeId, cad_board::api::RefId) -> core::result::Result<(), cad_board::api::BoardError>
+pub fn cad_board::api::Board::set_footprint(&mut self, cad_board::api::NodeId, cad_board::api::Footprint) -> core::result::Result<(), cad_board::api::BoardError>
+pub fn cad_board::api::Board::set_frame(&mut self, cad_board::api::NodeId, cad_board::api::Frame) -> core::result::Result<(), cad_board::api::BoardError>
+pub fn cad_board::api::Board::set_pattern(&mut self, cad_board::api::NodeId, cad_board::api::Pattern) -> core::result::Result<(), cad_board::api::BoardError>
+pub fn cad_board::api::Board::sketch_dof(&self, cad_board::api::NodeId) -> core::option::Option<cad_board::api::SketchDof>
+pub fn cad_board::api::Board::sketch_state(&self, cad_board::api::NodeId, cad_board::api::Cursor) -> core::option::Option<cad_board::api::SketchState>
+pub fn cad_board::api::Board::start(&self) -> cad_board::api::Cursor
+pub fn cad_board::api::Board::tip(&self, cad_board::api::Cursor) -> core::option::Option<cad_board::api::NodeId>
+pub fn cad_board::api::Board::verdict(&self, cad_board::api::Word, cad_board::api::Cursor) -> cad_board::api::Verdict
+impl core::clone::Clone for cad_board::api::Board
+pub fn cad_board::api::Board::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Board
+pub fn cad_board::api::Board::eq(&self, &Self) -> bool
+impl core::default::Default for cad_board::api::Board
+pub fn cad_board::api::Board::default() -> Self
+impl core::fmt::Debug for cad_board::api::Board
+pub fn cad_board::api::Board::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::Candidates<T>(_)
+impl<T> cad_board::api::Candidates<T>
+pub fn cad_board::api::Candidates<T>::as_slice(&self) -> &[T]
+impl<T: core::clone::Clone> core::clone::Clone for cad_board::api::Candidates<T>
+pub fn cad_board::api::Candidates<T>::clone(&self) -> Self
+impl<T: core::cmp::Eq> core::cmp::Eq for cad_board::api::Candidates<T>
+impl<T: core::cmp::PartialEq> core::cmp::PartialEq for cad_board::api::Candidates<T>
+pub fn cad_board::api::Candidates<T>::eq(&self, &Self) -> bool
+impl<T: core::cmp::PartialEq> core::marker::StructuralPartialEq for cad_board::api::Candidates<T>
+impl<T: core::fmt::Debug> core::fmt::Debug for cad_board::api::Candidates<T>
+pub fn cad_board::api::Candidates<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::Cursor(_)
+impl cad_board::api::Cursor
+pub fn cad_board::api::Cursor::index(self) -> usize
+impl core::clone::Clone for cad_board::api::Cursor
+pub fn cad_board::api::Cursor::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Cursor
+impl core::cmp::Ord for cad_board::api::Cursor
+pub fn cad_board::api::Cursor::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for cad_board::api::Cursor
+pub fn cad_board::api::Cursor::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for cad_board::api::Cursor
+pub fn cad_board::api::Cursor::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for cad_board::api::Cursor
+pub fn cad_board::api::Cursor::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Cursor
+pub struct cad_board::api::DatumId(_)
+impl core::clone::Clone for cad_board::api::DatumId
+pub fn cad_board::api::DatumId::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::DatumId
+impl core::cmp::Ord for cad_board::api::DatumId
+pub fn cad_board::api::DatumId::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for cad_board::api::DatumId
+pub fn cad_board::api::DatumId::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for cad_board::api::DatumId
+pub fn cad_board::api::DatumId::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for cad_board::api::DatumId
+pub fn cad_board::api::DatumId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::DatumId
+pub fn cad_board::api::DatumId::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::DatumId
+pub struct cad_board::api::Delta
+impl core::clone::Clone for cad_board::api::Delta
+pub fn cad_board::api::Delta::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Delta
+impl core::cmp::PartialEq for cad_board::api::Delta
+pub fn cad_board::api::Delta::eq(&self, &Self) -> bool
+impl core::default::Default for cad_board::api::Delta
+pub fn cad_board::api::Delta::default() -> Self
+impl core::fmt::Debug for cad_board::api::Delta
+pub fn cad_board::api::Delta::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Delta
+pub struct cad_board::api::EdgeInfo
+pub cad_board::api::EdgeInfo::curve: cad_board::api::Curve
+pub cad_board::api::EdgeInfo::faces: alloc::vec::Vec<cad_board::api::ElementName>
+pub cad_board::api::EdgeInfo::name: cad_board::api::ElementName
+pub cad_board::api::EdgeInfo::origin: cad_board::api::Origin
+impl core::clone::Clone for cad_board::api::EdgeInfo
+pub fn cad_board::api::EdgeInfo::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::EdgeInfo
+pub fn cad_board::api::EdgeInfo::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::EdgeInfo
+pub fn cad_board::api::EdgeInfo::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::ElementName(_)
+impl cad_board::api::ElementName
+pub fn cad_board::api::ElementName::as_str(&self) -> &str
+pub fn cad_board::api::ElementName::new(impl core::convert::Into<alloc::string::String>) -> Self
+impl core::clone::Clone for cad_board::api::ElementName
+pub fn cad_board::api::ElementName::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::ElementName
+impl core::cmp::Ord for cad_board::api::ElementName
+pub fn cad_board::api::ElementName::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for cad_board::api::ElementName
+pub fn cad_board::api::ElementName::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for cad_board::api::ElementName
+pub fn cad_board::api::ElementName::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for cad_board::api::ElementName
+pub fn cad_board::api::ElementName::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::ElementName
+pub fn cad_board::api::ElementName::hash<__H: core::hash::Hasher>(&self, &mut __H)
+pub struct cad_board::api::ElementSet
+impl cad_board::api::ElementSet
+pub fn cad_board::api::ElementSet::base(&self) -> cad_board::api::NodeId
+pub fn cad_board::api::ElementSet::edges(&self) -> &[cad_board::api::EdgeInfo]
+pub fn cad_board::api::ElementSet::faces(&self) -> &[cad_board::api::FaceInfo]
+pub fn cad_board::api::ElementSet::names(&self) -> &[cad_board::api::ElementName]
+impl core::clone::Clone for cad_board::api::ElementSet
+pub fn cad_board::api::ElementSet::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::ElementSet
+pub fn cad_board::api::ElementSet::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::ElementSet
+pub fn cad_board::api::ElementSet::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::Euler
+pub cad_board::api::Euler::edges: u32
+pub cad_board::api::Euler::faces: u32
+pub cad_board::api::Euler::genus: u32
+pub cad_board::api::Euler::loops: u32
+pub cad_board::api::Euler::shells: u32
+pub cad_board::api::Euler::vertices: u32
+impl core::clone::Clone for cad_board::api::Euler
+pub fn cad_board::api::Euler::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Euler
+impl core::cmp::PartialEq for cad_board::api::Euler
+pub fn cad_board::api::Euler::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Euler
+pub fn cad_board::api::Euler::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Euler
+pub struct cad_board::api::FaceInfo
+pub cad_board::api::FaceInfo::area: f64
+pub cad_board::api::FaceInfo::centre: cad_board::api::Vec3
+pub cad_board::api::FaceInfo::inward: bool
+pub cad_board::api::FaceInfo::name: cad_board::api::ElementName
+pub cad_board::api::FaceInfo::origin: cad_board::api::Origin
+pub cad_board::api::FaceInfo::surface: cad_board::api::Surface
+impl core::clone::Clone for cad_board::api::FaceInfo
+pub fn cad_board::api::FaceInfo::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::FaceInfo
+pub fn cad_board::api::FaceInfo::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::FaceInfo
+pub fn cad_board::api::FaceInfo::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::Facts
+pub cad_board::api::Facts::euler: cad_board::api::Euler
+pub cad_board::api::Facts::solids: u32
+impl core::clone::Clone for cad_board::api::Facts
+pub fn cad_board::api::Facts::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Facts
+impl core::cmp::PartialEq for cad_board::api::Facts
+pub fn cad_board::api::Facts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Facts
+pub fn cad_board::api::Facts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Facts
+pub struct cad_board::api::Fit(_)
+impl cad_board::api::Fit
+pub fn cad_board::api::Fit::class(self) -> &'static str
+pub fn cad_board::api::Fit::for_hole(self) -> bool
+pub fn cad_board::api::Fit::parse(&str) -> core::option::Option<cad_board::api::Fit>
+impl core::clone::Clone for cad_board::api::Fit
+pub fn cad_board::api::Fit::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Fit
+impl core::cmp::PartialEq for cad_board::api::Fit
+pub fn cad_board::api::Fit::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Fit
+pub fn cad_board::api::Fit::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Fit
+pub struct cad_board::api::Footprint
+pub cad_board::api::Footprint::axis: usize
+pub cad_board::api::Footprint::outlines: alloc::vec::Vec<cad_board::api::Outline>
+pub cad_board::api::Footprint::span: (f64, f64)
+impl core::clone::Clone for cad_board::api::Footprint
+pub fn cad_board::api::Footprint::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Footprint
+pub fn cad_board::api::Footprint::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Footprint
+pub fn cad_board::api::Footprint::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::Frame
+impl cad_board::api::Frame
+pub fn cad_board::api::Frame::at(self, cad_board::api::Vec3) -> cad_board::api::Frame
+pub fn cad_board::api::Frame::level(self) -> f64
+pub fn cad_board::api::Frame::lifted(self, f64) -> cad_board::api::Frame
+pub fn cad_board::api::Frame::local(self, cad_board::api::Vec3) -> (f64, f64)
+pub fn cad_board::api::Frame::point(self, f64, f64) -> cad_board::api::Vec3
+pub fn cad_board::api::Frame::xy(f64) -> cad_board::api::Frame
+impl cad_board::api::Frame
+pub fn cad_board::api::Frame::n(&self) -> cad_board::api::Vec3
+pub fn cad_board::api::Frame::origin(&self) -> cad_board::api::Vec3
+pub fn cad_board::api::Frame::u(&self) -> cad_board::api::Vec3
+pub fn cad_board::api::Frame::v(&self) -> cad_board::api::Vec3
+impl core::clone::Clone for cad_board::api::Frame
+pub fn cad_board::api::Frame::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Frame
+pub fn cad_board::api::Frame::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Frame
+pub fn cad_board::api::Frame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Frame
+pub struct cad_board::api::Interface
+impl cad_board::api::Interface
+pub fn cad_board::api::Interface::check(&self, &cad_board::api::ElementSet, core::option::Option<f64>) -> core::result::Result<(), cad_board::api::Mismatch>
+impl cad_board::api::Interface
+pub fn cad_board::api::Interface::fit(&self) -> core::option::Option<cad_board::api::Fit>
+pub fn cad_board::api::Interface::kind(&self) -> cad_board::api::InterfaceKind
+pub fn cad_board::api::Interface::name(&self) -> &str
+pub fn cad_board::api::Interface::new(alloc::string::String, cad_board::api::InterfaceKind, cad_board::api::RefId, core::option::Option<f64>, core::option::Option<cad_board::api::Fit>, core::option::Option<u32>, core::option::Option<(f64, f64)>) -> cad_board::api::Interface
+pub fn cad_board::api::Interface::nominal(&self) -> core::option::Option<f64>
+pub fn cad_board::api::Interface::reference(&self) -> cad_board::api::RefId
+impl core::clone::Clone for cad_board::api::Interface
+pub fn cad_board::api::Interface::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Interface
+pub fn cad_board::api::Interface::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Interface
+pub fn cad_board::api::Interface::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::InterfaceId(_)
+impl core::clone::Clone for cad_board::api::InterfaceId
+pub fn cad_board::api::InterfaceId::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::InterfaceId
+impl core::cmp::Ord for cad_board::api::InterfaceId
+pub fn cad_board::api::InterfaceId::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for cad_board::api::InterfaceId
+pub fn cad_board::api::InterfaceId::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for cad_board::api::InterfaceId
+pub fn cad_board::api::InterfaceId::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for cad_board::api::InterfaceId
+pub fn cad_board::api::InterfaceId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::InterfaceId
+pub fn cad_board::api::InterfaceId::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::InterfaceId
+pub struct cad_board::api::Mismatch
+pub cad_board::api::Mismatch::expected: alloc::string::String
+pub cad_board::api::Mismatch::found: alloc::string::String
+impl core::clone::Clone for cad_board::api::Mismatch
+pub fn cad_board::api::Mismatch::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Mismatch
+pub fn cad_board::api::Mismatch::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Mismatch
+pub fn cad_board::api::Mismatch::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::NodeId(_)
+impl core::clone::Clone for cad_board::api::NodeId
+pub fn cad_board::api::NodeId::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::NodeId
+impl core::cmp::Ord for cad_board::api::NodeId
+pub fn cad_board::api::NodeId::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for cad_board::api::NodeId
+pub fn cad_board::api::NodeId::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for cad_board::api::NodeId
+pub fn cad_board::api::NodeId::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for cad_board::api::NodeId
+pub fn cad_board::api::NodeId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::NodeId
+pub fn cad_board::api::NodeId::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::NodeId
+pub struct cad_board::api::Pattern
+impl cad_board::api::Pattern
+pub fn cad_board::api::Pattern::new(cad_board::api::NodeId, u32, bool) -> cad_board::api::Pattern
+impl core::clone::Clone for cad_board::api::Pattern
+pub fn cad_board::api::Pattern::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Pattern
+impl core::cmp::PartialEq for cad_board::api::Pattern
+pub fn cad_board::api::Pattern::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Pattern
+pub fn cad_board::api::Pattern::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Pattern
+pub struct cad_board::api::RefId(_)
+impl cad_board::api::RefId
+pub fn cad_board::api::RefId::from_index(usize) -> cad_board::api::RefId
+pub fn cad_board::api::RefId::index(self) -> usize
+impl core::clone::Clone for cad_board::api::RefId
+pub fn cad_board::api::RefId::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::RefId
+impl core::cmp::Ord for cad_board::api::RefId
+pub fn cad_board::api::RefId::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for cad_board::api::RefId
+pub fn cad_board::api::RefId::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for cad_board::api::RefId
+pub fn cad_board::api::RefId::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for cad_board::api::RefId
+pub fn cad_board::api::RefId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::RefId
+pub fn cad_board::api::RefId::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::RefId
+pub struct cad_board::api::Shape
+pub cad_board::api::Shape::edges: alloc::vec::Vec<cad_board::api::EdgeInfo>
+pub cad_board::api::Shape::faces: alloc::vec::Vec<cad_board::api::FaceInfo>
+impl core::clone::Clone for cad_board::api::Shape
+pub fn cad_board::api::Shape::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Shape
+pub fn cad_board::api::Shape::eq(&self, &Self) -> bool
+impl core::default::Default for cad_board::api::Shape
+pub fn cad_board::api::Shape::default() -> Self
+impl core::fmt::Debug for cad_board::api::Shape
+pub fn cad_board::api::Shape::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::SketchDof
+impl cad_board::api::SketchDof
+pub fn cad_board::api::SketchDof::check(self) -> cad_board::api::Ledger
+pub fn cad_board::api::SketchDof::constraint(self, cad_board::api::ConstraintKind, u32) -> Self
+pub fn cad_board::api::SketchDof::counts(self) -> (u32, u32)
+pub fn cad_board::api::SketchDof::geometry(self, cad_board::api::SketchGeometryKind, u32) -> core::result::Result<Self, cad_board::api::Unsupported>
+pub fn cad_board::api::SketchDof::remaining(self) -> i64
+impl core::clone::Clone for cad_board::api::SketchDof
+pub fn cad_board::api::SketchDof::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::SketchDof
+impl core::cmp::PartialEq for cad_board::api::SketchDof
+pub fn cad_board::api::SketchDof::eq(&self, &Self) -> bool
+impl core::default::Default for cad_board::api::SketchDof
+pub fn cad_board::api::SketchDof::default() -> Self
+impl core::fmt::Debug for cad_board::api::SketchDof
+pub fn cad_board::api::SketchDof::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::SketchDof
+pub struct cad_board::api::Topology
+impl cad_board::api::Topology
+pub fn cad_board::api::Topology::insert(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::Shape)
+pub fn cad_board::api::Topology::new() -> Self
+pub fn cad_board::api::Topology::shape(&self, &str) -> core::option::Option<&cad_board::api::Shape>
+impl core::clone::Clone for cad_board::api::Topology
+pub fn cad_board::api::Topology::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Topology
+pub fn cad_board::api::Topology::eq(&self, &Self) -> bool
+impl core::default::Default for cad_board::api::Topology
+pub fn cad_board::api::Topology::default() -> Self
+impl core::fmt::Debug for cad_board::api::Topology
+pub fn cad_board::api::Topology::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::Unsupported(pub cad_board::api::SketchGeometryKind)
+impl core::clone::Clone for cad_board::api::Unsupported
+pub fn cad_board::api::Unsupported::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Unsupported
+impl core::cmp::PartialEq for cad_board::api::Unsupported
+pub fn cad_board::api::Unsupported::eq(&self, &Self) -> bool
+impl core::convert::From<cad_board::api::Unsupported> for cad_board::api::BoardError
+pub fn cad_board::api::BoardError::from(cad_board::api::Unsupported) -> Self
+impl core::fmt::Debug for cad_board::api::Unsupported
+pub fn cad_board::api::Unsupported::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Unsupported
+pub const cad_board::api::FIT_CLASSES: [&str; 34]
+pub const cad_board::api::RIGID_PART_DOF: u32
+pub fn cad_board::api::constraint_table() -> alloc::vec::Vec<(cad_board::api::ConstraintKind, u32)>
+pub fn cad_board::api::face_frame(&cad_board::api::FaceInfo, &cad_board::api::Shape, cad_board::api::FrameOrigin) -> core::result::Result<cad_board::api::Frame, cad_board::api::NoFrame>
+pub fn cad_board::api::mate_table() -> alloc::vec::Vec<(cad_board::api::MateKind, u32)>
+pub fn cad_board::api::postcondition(cad_board::api::Facts, &[cad_board::api::Step]) -> core::result::Result<cad_board::api::Facts, cad_board::api::Gap>
+pub fn cad_board::api::resolve(&cad_board::api::Board, cad_board::api::RefId, &cad_board::api::Topology) -> cad_board::api::Resolution<cad_board::api::ElementSet>
+pub fn cad_board::api::sketch_geometry_table() -> alloc::vec::Vec<(cad_board::api::SketchGeometryKind, cad_board::api::GeometryDof)>
+pub type cad_board::api::Vec3 = [f64; 3]

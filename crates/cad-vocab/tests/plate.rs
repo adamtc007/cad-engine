@@ -1,9 +1,10 @@
 //! examples/plate.cad reads and checks clean, and yields the board T1.1 built
 //! by hand for the plate.
 
+use cad_board::api::fixtures::{HOLE_EULER, PAD_EULER, hole_footprint, plate, plate_declared};
 use cad_board::api::{
-    Board, ConstraintKind::*, EdgeKind, Facts, FeatureKind, FeatureState, Frame, HOLE_EULER,
-    PAD_EULER, ProfileShape, SketchDof, SketchGeometryKind, hole_footprint, plate, plate_declared,
+    Board, ConstraintKind::*, EdgeKind, Facts, FeatureKind, FeatureState, Frame, ProfileShape,
+    SketchDof, SketchGeometryKind,
 };
 use cad_vocab::api::{Lexicon, StackComment, TokenKind, Ty, check, read};
 
@@ -19,11 +20,11 @@ fn lexicon() -> Lexicon {
 #[test]
 fn the_example_reads_without_a_problem() {
     let r = read(PLATE);
-    assert!(r.problems.is_empty(), "{:?}", r.problems);
+    assert!(r.problems().is_empty(), "{:?}", r.problems());
     let words: Vec<String> = r
-        .tokens
+        .tokens()
         .iter()
-        .filter_map(|t| match &t.kind {
+        .filter_map(|t| match &t.kind() {
             TokenKind::Word(w) => Some(w.clone()),
             TokenKind::Literal(_)
             | TokenKind::BareNumber
@@ -58,9 +59,9 @@ fn the_example_reads_without_a_problem() {
         ]
     );
     let comments: Vec<&StackComment> = r
-        .tokens
+        .tokens()
         .iter()
-        .filter_map(|t| match &t.kind {
+        .filter_map(|t| match &t.kind() {
             TokenKind::Stack(s) => Some(s),
             TokenKind::Word(_)
             | TokenKind::Literal(_)
@@ -77,10 +78,10 @@ fn the_example_reads_without_a_problem() {
 #[test]
 fn the_example_checks_clean() {
     let r = check(PLATE, &lexicon());
-    assert!(r.is_clean(), "{:?}", r.problems);
+    assert!(r.is_clean(), "{:?}", r.problems());
     assert!(r.diagnostics("plate.cad").diagnostics.is_empty());
-    assert_eq!(r.stack, vec![Ty::Solid, Ty::Solid]);
-    assert_eq!(r.unpredicted, 0);
+    assert_eq!(r.stack(), vec![Ty::Solid, Ty::Solid]);
+    assert_eq!(r.unpredicted(), 0);
 }
 
 /// The checked board is cad-board's `plate()`, strictly: the sketches, their
@@ -89,7 +90,7 @@ fn the_example_checks_clean() {
 #[test]
 fn the_example_yields_cad_boards_plate_strictly() {
     let r = check(PLATE, &lexicon());
-    assert_eq!(r.board, plate().expect("plate"));
+    assert_eq!(*r.board(), plate().expect("plate"));
 }
 
 /// The same board, built here with cad-board's own API, so the equality above
@@ -143,7 +144,7 @@ fn by_hand() -> Result<Board, cad_board::api::BoardError> {
 #[test]
 fn the_example_yields_the_board_built_by_hand() {
     let r = check(PLATE, &lexicon());
-    assert_eq!(r.board, by_hand().expect("board by hand"));
+    assert_eq!(*r.board(), by_hand().expect("board by hand"));
     assert_eq!(by_hand().expect("board by hand"), plate().expect("plate"));
 }
 
@@ -152,7 +153,7 @@ fn the_example_yields_the_board_built_by_hand() {
 #[test]
 fn the_declared_plate_has_no_predictions() {
     let r = check(PLATE, &lexicon());
-    assert_ne!(r.board, plate_declared().expect("declared plate"));
+    assert_ne!(*r.board(), plate_declared().expect("declared plate"));
 }
 
 /// Ruling 4: the sketch lines carry `( plane -- sketch )`, and `xy` pushes
@@ -169,47 +170,49 @@ fn the_example_uses_the_plane_comment_on_both_sketch_lines() {
 /// under the label of its board node.
 #[test]
 fn the_example_retains_its_numbers() {
-    use cad_vocab::api::{FeatureItem, Item, Profile, SketchItem};
+    use cad_vocab::api::{Item, Profile};
     let r = check(PLATE, &lexicon());
-    assert!(r.program.complete);
-    assert_eq!(
-        r.program.items,
-        vec![
-            Item::Sketch(SketchItem {
-                label: "outline".into(),
-                offset: 0.0,
-                profiles: vec![Profile::rect((0.0, 0.0), 40.0, 20.0)],
-                parents: vec![None],
-                support: None,
-            }),
-            Item::Feature(FeatureItem {
-                label: "pad".into(),
-                kind: FeatureKind::Pad,
-                profile: "outline".into(),
-                length: Some(10.0),
-                edges: None,
-                up_to: None,
-                pattern: None,
-            }),
-            Item::Sketch(SketchItem {
-                label: "bore".into(),
-                offset: 10.0,
-                profiles: vec![Profile::circle((12.0, 10.0), 10.0)],
-                parents: vec![None],
-                support: None,
-            }),
-            Item::Feature(FeatureItem {
-                label: "hole".into(),
-                kind: FeatureKind::Pocket,
-                profile: "bore".into(),
-                length: None,
-                edges: None,
-                up_to: None,
-                pattern: None,
-            }),
-        ]
-    );
-    assert_eq!(r.program.labels(), r.board.names());
+    assert!(r.program().complete());
+    let [
+        Item::Sketch(outline),
+        Item::Feature(pad),
+        Item::Sketch(bore),
+        Item::Feature(hole),
+    ] = r.program().items()
+    else {
+        panic!("{:?}", r.program().items());
+    };
+    for (s, label, offset, profile) in [
+        (
+            outline,
+            "outline",
+            0.0,
+            Profile::rect((0.0, 0.0), 40.0, 20.0),
+        ),
+        (bore, "bore", 10.0, Profile::circle((12.0, 10.0), 10.0)),
+    ] {
+        assert_eq!(
+            (
+                s.label(),
+                s.offset(),
+                s.profiles(),
+                s.parents(),
+                s.support()
+            ),
+            (label, offset, &[profile][..], &[None][..], None)
+        );
+    }
+    for (f, label, kind, profile, length) in [
+        (pad, "pad", FeatureKind::Pad, "outline", Some(10.0)),
+        (hole, "hole", FeatureKind::Pocket, "bore", None),
+    ] {
+        assert_eq!(
+            (f.label(), f.kind(), f.profile(), f.length()),
+            (label, kind, profile, length)
+        );
+        assert_eq!((f.edges(), f.up_to(), f.pattern()), (None, None, None));
+    }
+    assert_eq!(r.program().labels(), r.board().names());
 }
 
 /// A program with an error in it is incomplete, so it is not lowered.
@@ -220,7 +223,7 @@ fn an_erroneous_source_gives_an_incomplete_program() {
         &lexicon(),
     );
     assert!(r.has_errors());
-    assert!(!r.program.complete);
+    assert!(!r.program().complete());
 }
 
 /// Ruling 4 (2026-10-19): `:as hole` binds an identity, not a bare solid. The
@@ -230,21 +233,21 @@ fn an_erroneous_source_gives_an_incomplete_program() {
 fn as_binds_the_identity_of_the_feature() {
     let src = format!("{PLATE}hole\n");
     let r = check(&src, &lexicon());
-    assert!(r.is_clean(), "{:?}", r.problems);
-    let pad = r.board.find("pad").expect("pad");
-    let hole = r.board.find("hole").expect("hole");
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let pad = r.board().find("pad").expect("pad");
+    let hole = r.board().find("hole").expect("hole");
     assert_ne!(pad, hole);
     // pad's solid, the pocket's solid, then the pocket's solid again by its name
-    assert_eq!(r.solids, vec![pad, hole, hole]);
+    assert_eq!(r.solids(), vec![pad, hole, hole]);
 }
 
 #[test]
 fn a_definition_binds_the_identity_of_its_result() {
     let src = ": blank ( -- sketch )\n  \\ the blank\n  \\ example: blank :as base\n  xy sketch b :at 0 mm origin 40 mm 20 mm rect end-sketch b ;\n: slab ( -- solid )\n  \\ a slab\n  \\ example: slab :as left\n  blank :as s 3 mm pad :as top ;\nslab :as left\nleft\n";
     let r = check(src, &lexicon());
-    assert!(r.is_clean(), "{:?}", r.problems);
-    let top = r.board.find("left.top").expect("left.top");
-    assert_eq!(r.solids, vec![top, top]);
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let top = r.board().find("left.top").expect("left.top");
+    assert_eq!(r.solids(), vec![top, top]);
 }
 
 const BOSS: &str = "xy sketch base :at 0 mm\n  origin 40 mm 20 mm rect\nend-sketch\nbase 10 mm pad :as plate\nxy sketch boss :at 10 mm\n  10 mm 5 mm at 20 mm 10 mm rect\n  20 mm 10 mm at Ø4 mm circle\nend-sketch\nboss 5 mm pad :as lug\nxy sketch notch :at 10 mm\n  5 mm 10 mm at Ø4 mm circle\nend-sketch\nnotch through pocket :as hole\n";
@@ -256,11 +259,11 @@ fn known_facts_settle_an_unpredicted_feature() {
     use cad_board::api::{Euler, Facts};
     use cad_vocab::api::{Known, ProblemKind, check_with};
     let alone = check(BOSS, &lexicon());
-    assert_eq!(alone.unpredicted, 1);
-    assert!(alone.settled.is_empty());
+    assert_eq!(alone.unpredicted(), 1);
+    assert!(alone.settled().is_empty());
     assert!(
         alone
-            .problems
+            .problems()
             .iter()
             .any(|p| matches!(p.kind, ProblemKind::Illegal { .. }))
     );
@@ -281,14 +284,14 @@ fn known_facts_settle_an_unpredicted_feature() {
         },
     );
     let r = check_with(BOSS, &lexicon(), &known);
-    assert!(r.is_clean(), "{:?}", r.problems);
-    assert_eq!(r.settled, vec!["lug".to_owned()]);
-    assert_eq!(r.unpredicted, 0);
+    assert!(r.is_clean(), "{:?}", r.problems());
+    assert_eq!(r.settled(), vec!["lug".to_owned()]);
+    assert_eq!(r.unpredicted(), 0);
     // the pocket was predicted from the facts given
-    let hole = r.board.find("hole").expect("hole");
-    let at = r.board.cursor_after("hole").expect("cursor");
+    let hole = r.board().find("hole").expect("hole");
+    let at = r.board().cursor_after("hole").expect("cursor");
     assert!(matches!(
-        r.board.feature_state(hole, at),
+        r.board().feature_state(hole, at),
         Some(cad_board::api::FeatureState::Built(f)) if f.euler.genus == 1 && f.euler.vertices == 20
     ));
 }
@@ -314,7 +317,7 @@ fn known_facts_do_not_override_a_prediction() {
         },
     );
     let r = check_with(PLATE, &lexicon(), &known);
-    assert!(r.is_clean(), "{:?}", r.problems);
-    assert!(r.settled.is_empty());
-    assert_eq!(r.board, plate().expect("plate"));
+    assert!(r.is_clean(), "{:?}", r.problems());
+    assert!(r.settled().is_empty());
+    assert_eq!(*r.board(), plate().expect("plate"));
 }

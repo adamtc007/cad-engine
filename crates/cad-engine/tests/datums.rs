@@ -15,17 +15,17 @@ const HOUSING: &str = "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\
 
 fn euler(o: &Outcome, label: &str) -> (u32, u32, u32, u32, u32, u32) {
     let e = o
-        .features
+        .features()
         .iter()
         .find(|f| f.label == label)
-        .unwrap_or_else(|| panic!("{label}: {:?}", o.failures))
+        .unwrap_or_else(|| panic!("{label}: {:?}", o.failures()))
         .facts
         .euler;
     (e.vertices, e.edges, e.faces, e.loops, e.shells, e.genus)
 }
 
 fn source(o: &Outcome, label: &str) -> Source {
-    o.features
+    o.features()
         .iter()
         .find(|f| f.label == label)
         .expect(label)
@@ -33,7 +33,7 @@ fn source(o: &Outcome, label: &str) -> Source {
 }
 
 fn volume(o: &Outcome) -> f64 {
-    o.kernel.as_ref().expect("kernel facts").volume
+    o.kernel().expect("kernel facts").volume
 }
 
 /// Six Ø6 holes on a 60 mm circle about the bore: 576000 − 400π·60 − 6·9π·60.
@@ -47,19 +47,28 @@ fn six_bolt_holes_polar_about_the_bores_centre_are_predicted() {
         "{HOUSING}60 mm 40 mm at axis-through :as spindle\n{ONE_HOLE}hole1 polar :count 6 off :about spindle :as bolts\n"
     );
     let o = build(&src, &dir("datum-polar"));
-    assert_eq!(o.status, Status::Built, "{:?} {:?}", o.failures, o.problems);
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
     // the axis is on the board, where the tokens put it, square to the XY plane
-    let d = o.board.datums()[0];
-    assert_eq!(o.board.datum_name(d), Some("spindle"));
-    let Some(Resolution::Resolved(axis)) = o.board.datum_geometry(d) else {
-        panic!("{:?}", o.board.datum_geometry(d));
+    let d = o.board().datums()[0];
+    assert_eq!(o.board().datum_name(d), Some("spindle"));
+    let Some(Resolution::Resolved(axis)) = o.board().datum_geometry(d) else {
+        panic!("{:?}", o.board().datum_geometry(d));
     };
-    assert_eq!((axis.origin, axis.n), ([60.0, 40.0, 0.0], [0.0, 0.0, 1.0]));
+    assert_eq!(
+        (axis.origin(), axis.n()),
+        ([60.0, 40.0, 0.0], [0.0, 0.0, 1.0])
+    );
     // the hole is (2,3,1,3,0,1) on the bored housing, and five more copies of it
     assert_eq!(euler(&o, "hole1"), (12, 18, 8, 12, 1, 2));
     assert_eq!(source(&o, "bolts"), Source::Predicted);
     assert_eq!(euler(&o, "bolts"), (22, 33, 13, 27, 1, 7));
-    assert_eq!(o.unpredicted, 0);
+    assert_eq!(o.unpredicted(), 0);
     assert!(
         (volume(&o) - SIX_ROUND_THE_BORE).abs() < 1e-3,
         "{} vs {SIX_ROUND_THE_BORE}",
@@ -74,19 +83,28 @@ fn an_axis_through_a_faces_centre_resolves_with_the_face() {
         "{HOUSING}block top-of centre-of axis-through :as spindle\n{ONE_HOLE}hole1 polar :count 6 off :about spindle :as bolts\n"
     );
     let o = build(&src, &dir("datum-face-axis"));
-    assert_eq!(o.status, Status::Built, "{:?} {:?}", o.failures, o.problems);
-    let d = o.board.datums()[0];
-    let face = o.board.datum_from(d).expect("made from a face");
-    assert!(
-        matches!(o.board.ref_resolution(face), Some(Resolution::Resolved(_))),
-        "{}",
-        o.board.describe_resolution(face)
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
     );
-    let axis = o.board.datum_frame(d).expect("resolved");
+    let d = o.board().datums()[0];
+    let face = o.board().datum_from(d).expect("made from a face");
     assert!(
-        (axis.origin[0] - 60.0).abs() < 1e-6 && (axis.origin[1] - 40.0).abs() < 1e-6,
+        matches!(
+            o.board().ref_resolution(face),
+            Some(Resolution::Resolved(_))
+        ),
+        "{}",
+        o.board().describe_resolution(face)
+    );
+    let axis = o.board().datum_frame(d).expect("resolved");
+    assert!(
+        (axis.origin()[0] - 60.0).abs() < 1e-6 && (axis.origin()[1] - 40.0).abs() < 1e-6,
         "{:?}",
-        axis.origin
+        axis.origin()
     );
     assert_eq!(source(&o, "bolts"), Source::Predicted);
     assert!(
@@ -103,13 +121,19 @@ fn a_plane_at_an_offset_from_a_face_is_a_place_to_sketch() {
         "{HOUSING}block top-of 10 mm plane-at :as above\nabove sketch lug :at 0 mm\n  30 mm 0 mm at Ø6 mm circle\nend-sketch\nlug through pocket :as hole\n"
     );
     let o = build(&src, &dir("datum-plane"));
-    assert_eq!(o.status, Status::Built, "{:?} {:?}", o.failures, o.problems);
-    let d = o.board.datums()[0];
-    let plane = o.board.datum_frame(d).expect("resolved");
-    assert_eq!(plane.origin, [60.0, 40.0, 70.0]);
-    let lug = o.board.find("lug").expect("lug");
     assert_eq!(
-        o.board.frame(lug).map(|f| f.origin),
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    let d = o.board().datums()[0];
+    let plane = o.board().datum_frame(d).expect("resolved");
+    assert_eq!(plane.origin(), [60.0, 40.0, 70.0]);
+    let lug = o.board().find("lug").expect("lug");
+    assert_eq!(
+        o.board().frame(lug).map(|f| f.origin()),
         Some([60.0, 40.0, 70.0])
     );
     assert_eq!(source(&o, "hole"), Source::Predicted);

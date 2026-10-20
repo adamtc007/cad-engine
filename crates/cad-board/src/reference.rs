@@ -38,7 +38,7 @@ pub enum Resolution<T> {
 
 impl<T: PartialEq> Resolution<T> {
     /// Classify the matches a query found. Duplicates count once.
-    pub fn from_matches(matches: Vec<T>) -> Self {
+    pub(crate) fn from_matches(matches: Vec<T>) -> Self {
         let mut distinct: Vec<T> = Vec::with_capacity(matches.len());
         for m in matches {
             if !distinct.contains(&m) {
@@ -55,7 +55,8 @@ impl<T: PartialEq> Resolution<T> {
         }
     }
 
-    pub fn lost(reason: LostReason) -> Self {
+    #[cfg(test)]
+    pub(crate) fn lost(reason: LostReason) -> Self {
         Resolution::Lost(reason)
     }
 }
@@ -95,7 +96,8 @@ impl<T: PartialEq> Binding<T> {
         }
     }
 
-    pub fn target(&self) -> &T {
+    #[cfg(test)]
+    pub(crate) fn target(&self) -> &T {
         &self.target
     }
 

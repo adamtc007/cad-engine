@@ -21,17 +21,17 @@ fn housing(tail: &str) -> String {
 
 fn euler(o: &Outcome, label: &str) -> (u32, u32, u32, u32, u32, u32) {
     let e = o
-        .features
+        .features()
         .iter()
         .find(|f| f.label == label)
-        .unwrap_or_else(|| panic!("{label}: {:?}", o.failures))
+        .unwrap_or_else(|| panic!("{label}: {:?}", o.failures()))
         .facts
         .euler;
     (e.vertices, e.edges, e.faces, e.loops, e.shells, e.genus)
 }
 
 fn source(o: &Outcome, label: &str) -> Source {
-    o.features
+    o.features()
         .iter()
         .find(|f| f.label == label)
         .expect(label)
@@ -39,12 +39,12 @@ fn source(o: &Outcome, label: &str) -> Source {
 }
 
 fn frame(o: &Outcome, sketch: &str) -> Frame {
-    let id = o.board.find(sketch).expect(sketch);
-    o.board.frame(id).expect("a frame")
+    let id = o.board().find(sketch).expect(sketch);
+    o.board().frame(id).expect("a frame")
 }
 
 fn volume(o: &Outcome) -> f64 {
-    o.kernel.as_ref().expect("kernel facts").volume
+    o.kernel().expect("kernel facts").volume
 }
 
 /// The housing after its bore, (10,15,7,9,1,1); a blind circle adds a floor and a wall.
@@ -58,11 +58,17 @@ fn a_blind_pocket_in_the_side_wall_is_predicted_and_the_kernel_agrees() {
         ),
         &dir("frame-side"),
     );
-    assert_eq!(o.status, Status::Built, "{:?} {:?}", o.failures, o.problems);
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
     // the front's frame: its centre, along the 120 mm edge, v = (-y) × x = +z
     let f = frame(&o, "side");
     assert_eq!(
-        (f.origin, f.u, f.v, f.n),
+        (f.origin(), f.u(), f.v(), f.n()),
         (
             [60.0, 0.0, 30.0],
             [1.0, 0.0, 0.0],
@@ -72,18 +78,18 @@ fn a_blind_pocket_in_the_side_wall_is_predicted_and_the_kernel_agrees() {
     );
     assert_eq!(source(&o, "tapping"), Source::Predicted);
     assert_eq!(euler(&o, "tapping"), BLIND_AFTER_BORE);
-    assert_eq!(o.unpredicted, 0);
+    assert_eq!(o.unpredicted(), 0);
     assert!(
         (volume(&o) - (576000.0 - 24000.0 * PI - 25.0 * PI * 15.0)).abs() < 1e-3,
         "{}",
         volume(&o)
     );
     // the rim is the circle on the front, at (30, 0, 30), not the one on the floor
-    let rim = o.board.refs().last().copied().expect("the rim");
-    let Some(Resolution::Resolved(set)) = o.board.ref_resolution(rim) else {
-        panic!("{}", o.board.describe_resolution(rim));
+    let rim = o.board().refs().last().copied().expect("the rim");
+    let Some(Resolution::Resolved(set)) = o.board().ref_resolution(rim) else {
+        panic!("{}", o.board().describe_resolution(rim));
     };
-    match set.edges.as_slice() {
+    match set.edges() {
         [only] => match only.curve {
             Curve::Circle { centre, .. } => {
                 assert!(
@@ -107,10 +113,16 @@ fn a_pocket_from_the_bottom_is_drawn_as_the_bottom_is_seen_from_below() {
         ),
         &dir("frame-bottom"),
     );
-    assert_eq!(o.status, Status::Built, "{:?} {:?}", o.failures, o.problems);
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
     let f = frame(&o, "under");
     assert_eq!(
-        (f.origin, f.u, f.v),
+        (f.origin(), f.u(), f.v()),
         ([60.0, 40.0, 0.0], [1.0, 0.0, 0.0], [0.0, -1.0, 0.0])
     );
     assert_eq!(source(&o, "counterbore"), Source::Predicted);
@@ -120,7 +132,7 @@ fn a_pocket_from_the_bottom_is_drawn_as_the_bottom_is_seen_from_below() {
         "{}",
         volume(&o)
     );
-    let bb = o.kernel.as_ref().expect("kernel").bbox;
+    let bb = o.kernel().expect("kernel").bbox;
     assert_eq!(bb, [120.0, 80.0, 60.0]);
 }
 
@@ -133,10 +145,16 @@ fn a_corner_origin_is_a_corner_of_the_face() {
         ),
         &dir("frame-corner"),
     );
-    assert_eq!(o.status, Status::Built, "{:?} {:?}", o.failures, o.problems);
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
     let f = frame(&o, "slot");
     assert_eq!(
-        (f.origin, f.u, f.v),
+        (f.origin(), f.u(), f.v()),
         ([120.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0])
     );
     // a blind rectangle: (8,12,5,6,0,0) on top of the bored housing

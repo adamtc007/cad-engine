@@ -45,7 +45,7 @@ impl Outline {
     }
 
     /// Whether the two lie strictly apart: touching is not apart.
-    pub fn apart(self, other: Outline) -> bool {
+    pub(crate) fn apart(self, other: Outline) -> bool {
         match (self, other) {
             (Outline::Circle { centre: a, d: da }, Outline::Circle { centre: b, d: db }) => {
                 dist(a, b) > da / 2.0 + db / 2.0 + TOL
@@ -95,7 +95,7 @@ impl Footprint {
     }
 
     /// Whether the two cuts touch or overlap, or may: conservative.
-    pub fn crosses(&self, other: &Footprint) -> bool {
+    pub(crate) fn crosses(&self, other: &Footprint) -> bool {
         if self.axis == other.axis {
             let (s0, s1) = (self.span.0.min(self.span.1), self.span.0.max(self.span.1));
             let (o0, o1) = (

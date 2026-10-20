@@ -9,5 +9,9 @@ publish.workspace = true
 
 [dependencies]
 
+[features]
+# The hand-built plate (api::fixtures), for other crates' tests only.
+test-fixtures = []
+
 [lints]
 workspace = true

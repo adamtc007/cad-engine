@@ -117,31 +117,97 @@ pub struct InterfaceFacts {
 
 #[derive(Clone, Debug)]
 pub struct Outcome {
-    pub status: Status,
-    pub failures: Vec<Failure>,
+    pub(crate) status: Status,
+    pub(crate) failures: Vec<Failure>,
     /// Everything the checker found, warnings included.
-    pub problems: Vec<Problem>,
+    pub(crate) problems: Vec<Problem>,
     /// The board, with the kernel's facts recorded where it settled them.
-    pub board: Board,
-    pub features: Vec<FeatureFacts>,
-    pub kernel: Option<KernelFacts>,
+    pub(crate) board: Board,
+    pub(crate) features: Vec<FeatureFacts>,
+    pub(crate) kernel: Option<KernelFacts>,
     /// Features at the end with neither a prediction nor a kernel fact. A feature
     /// the board could not predict but the kernel settled is counted under
     /// `settled`, never here. Never silent: zero on a clean build.
-    pub unpredicted: usize,
+    pub(crate) unpredicted: usize,
     /// Features the board could not predict whose facts the kernel supplied
     /// (disjoint from `unpredicted`).
-    pub settled: Vec<String>,
+    pub(crate) settled: Vec<String>,
     /// Sketches that errored: named, with the code of their first problem.
-    pub errored: Vec<ErroredSketch>,
+    pub(crate) errored: Vec<ErroredSketch>,
     /// Per sketch on the board, the ledger's DoF beside the solver's, where a kernel ran.
-    pub dof: Vec<SketchDof>,
+    pub(crate) dof: Vec<SketchDof>,
     /// The words legal at the end of the history, from the board.
-    pub legal_moves: Vec<Move>,
+    pub(crate) legal_moves: Vec<Move>,
     /// The interfaces the part exposes, each with its resolution.
-    pub interfaces: Vec<InterfaceFacts>,
+    pub(crate) interfaces: Vec<InterfaceFacts>,
     /// How many times the source was checked.
-    pub rounds: usize,
+    pub(crate) rounds: usize,
+}
+
+impl Outcome {
+    /// The interfaces the part exposes, each with its resolution.
+    pub fn interfaces(&self) -> &[InterfaceFacts] {
+        &self.interfaces
+    }
+
+    pub fn status(&self) -> Status {
+        self.status
+    }
+
+    pub fn failures(&self) -> &[Failure] {
+        &self.failures
+    }
+
+    /// Everything the checker found, warnings included.
+    pub fn problems(&self) -> &[Problem] {
+        &self.problems
+    }
+
+    /// The board, with the kernel's facts recorded where it settled them.
+    pub fn board(&self) -> &Board {
+        &self.board
+    }
+
+    pub fn features(&self) -> &[FeatureFacts] {
+        &self.features
+    }
+
+    pub fn kernel(&self) -> Option<&KernelFacts> {
+        self.kernel.as_ref()
+    }
+
+    /// Features at the end with neither a prediction nor a kernel fact. A feature
+    /// the board could not predict but the kernel settled is counted under
+    /// `settled`, never here. Never silent: zero on a clean build.
+    pub fn unpredicted(&self) -> usize {
+        self.unpredicted
+    }
+
+    /// Features the board could not predict whose facts the kernel supplied
+    /// (disjoint from `unpredicted`).
+    pub fn settled(&self) -> &[String] {
+        &self.settled
+    }
+
+    /// Sketches that errored: named, with the code of their first problem.
+    pub fn errored(&self) -> &[ErroredSketch] {
+        &self.errored
+    }
+
+    /// Per sketch on the board, the ledger's DoF beside the solver's, where a kernel ran.
+    pub fn dof(&self) -> &[SketchDof] {
+        &self.dof
+    }
+
+    /// The words legal at the end of the history, from the board.
+    pub fn legal_moves(&self) -> &[Move] {
+        &self.legal_moves
+    }
+
+    /// How many times the source was checked.
+    pub fn rounds(&self) -> usize {
+        self.rounds
+    }
 }
 
 /// The interfaces on a board, with what became of each.
@@ -153,24 +219,24 @@ pub fn interfaces(board: &Board) -> Vec<InterfaceFacts> {
             let i = board.interface(id)?;
             let check = board.interface_check(id);
             let resolved = matches!(
-                board.ref_resolution(i.reference),
+                board.ref_resolution(i.reference()),
                 Some(Resolution::Resolved(_))
             ) && matches!(check, Some(Ok(())));
             let resolution = match check {
                 Some(Err(m)) => format!(
                     "{}; but it declares {} and is {}",
-                    board.describe_resolution(i.reference),
+                    board.describe_resolution(i.reference()),
                     m.expected,
                     m.found
                 ),
-                Some(Ok(())) | None => board.describe_resolution(i.reference),
+                Some(Ok(())) | None => board.describe_resolution(i.reference()),
             };
             Some(InterfaceFacts {
-                name: i.name.clone(),
-                kind: i.kind.name(),
-                nominal: i.nominal,
-                fit: i.fit.map(|f| f.class()),
-                reference: board.describe_ref(i.reference),
+                name: i.name().to_owned(),
+                kind: i.kind().name(),
+                nominal: i.nominal(),
+                fit: i.fit().map(|f| f.class()),
+                reference: board.describe_ref(i.reference()),
                 resolution,
                 resolved,
             })

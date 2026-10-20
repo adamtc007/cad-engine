@@ -6,4 +6,5 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 cargo test --workspace --release
+scripts/check-public-api-ratchet.sh
 echo "check-all: green"

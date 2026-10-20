@@ -11,5 +11,10 @@ publish.workspace = true
 cad-board.workspace = true
 cad-vocab.workspace = true
 
+[features]
+# Sketch::rectangle and Sketch::circle, documents built by hand for the
+# executor's tests only.
+test-fixtures = []
+
 [lints]
 workspace = true

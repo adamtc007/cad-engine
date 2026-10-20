@@ -13,11 +13,30 @@ use crate::topology::{Curve, FaceInfo, Shape, Surface, TOL, Vec3, dot, near};
 /// A frame: an origin and three axes, `n = u × v`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Frame {
-    pub origin: Vec3,
-    pub u: Vec3,
-    pub v: Vec3,
+    pub(crate) origin: Vec3,
+    pub(crate) u: Vec3,
+    pub(crate) v: Vec3,
     /// The normal: out of the material, for a sketch on a face.
-    pub n: Vec3,
+    pub(crate) n: Vec3,
+}
+
+impl Frame {
+    pub fn origin(&self) -> Vec3 {
+        self.origin
+    }
+
+    pub fn u(&self) -> Vec3 {
+        self.u
+    }
+
+    pub fn v(&self) -> Vec3 {
+        self.v
+    }
+
+    /// The normal: out of the material, for a sketch on a face.
+    pub fn n(&self) -> Vec3 {
+        self.n
+    }
 }
 
 /// Where a face's frame has its origin: the face's centre, or one of its
@@ -43,7 +62,7 @@ impl FrameOrigin {
         }
     }
 
-    pub const ALL: [FrameOrigin; 5] = [
+    pub(crate) const ALL: [FrameOrigin; 5] = [
         FrameOrigin::Centre,
         FrameOrigin::LowerLeft,
         FrameOrigin::LowerRight,
@@ -125,6 +144,11 @@ impl Frame {
             origin: add(self.origin, scale(self.n, by)),
             ..self
         }
+    }
+
+    /// The same frame with its origin at `origin`.
+    pub fn at(self, origin: Vec3) -> Frame {
+        Frame { origin, ..self }
     }
 
     /// The point `x, y` of the sketch, in the world.

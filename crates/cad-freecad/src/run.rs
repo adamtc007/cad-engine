@@ -5,7 +5,7 @@ use std::path::Path;
 use std::process::Command;
 
 /// Default location of the headless FreeCAD binary on macOS. Override with `FREECADCMD`.
-pub const FREECADCMD: &str = "/Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd";
+pub(crate) const FREECADCMD: &str = "/Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd";
 
 /// Facts reported back by FreeCAD, keyed as emitted (`body.volume`, ...).
 pub type Report = BTreeMap<String, String>;

@@ -22,8 +22,8 @@ fn num(r: &Report, k: &str) -> f64 {
 fn rehearse(src: &str, name: &str) -> (cad_vocab::api::Report, Report) {
     let lexicon = Lexicon::base().expect("the base lexicon");
     let checked = check(src, &lexicon);
-    assert!(checked.is_clean(), "{:?}", checked.problems);
-    let mut body: Body = lower(&checked.board, &checked.program).expect("lowers");
+    assert!(checked.is_clean(), "{:?}", checked.problems());
+    let mut body: Body = lower(checked.board(), checked.program()).expect("lowers");
     body.name = name.to_owned();
     let report = run(&body, Path::new("target/fc-out")).expect("freecad run");
     (checked, report)
@@ -31,9 +31,9 @@ fn rehearse(src: &str, name: &str) -> (cad_vocab::api::Report, Report) {
 
 /// The facts the board predicted for a feature.
 fn predicted(checked: &cad_vocab::api::Report, label: &str) -> Facts {
-    let id = checked.board.find(label).expect("feature on the board");
-    let at = checked.board.cursor_after(label).expect("cursor");
-    match checked.board.feature_state(id, at) {
+    let id = checked.board().find(label).expect("feature on the board");
+    let at = checked.board().cursor_after(label).expect("cursor");
+    match checked.board().feature_state(id, at) {
         Some(FeatureState::Built(f)) => *f,
         other => panic!("{label} is not predicted: {other:?}"),
     }

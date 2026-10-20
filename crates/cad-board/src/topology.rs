@@ -11,10 +11,10 @@ use std::collections::BTreeMap;
 pub type Vec3 = [f64; 3];
 
 /// OCCT's coincidence tolerance, in mm. Equality of geometry is never bitwise.
-pub const TOL: f64 = 1e-7;
+pub(crate) const TOL: f64 = 1e-7;
 
 /// The build direction of every sketch the language can open (`xy` is the only plane).
-pub const UP: Vec3 = [0.0, 0.0, 1.0];
+pub(crate) const UP: Vec3 = [0.0, 0.0, 1.0];
 
 pub(crate) fn dot(a: Vec3, b: Vec3) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
@@ -182,7 +182,7 @@ pub struct Shape {
 }
 
 impl Shape {
-    pub fn face(&self, name: &ElementName) -> Option<&FaceInfo> {
+    pub(crate) fn face(&self, name: &ElementName) -> Option<&FaceInfo> {
         self.faces.iter().find(|f| &f.name == name)
     }
 }

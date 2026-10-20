@@ -12,35 +12,101 @@ use crate::geom::Profile;
 #[derive(Clone, Debug, PartialEq)]
 pub struct SketchItem {
     /// The board label of the sketch.
-    pub label: String,
+    pub(crate) label: String,
     /// The offset of its plane, `:at`, in mm.
-    pub offset: f64,
+    pub(crate) offset: f64,
     /// The profiles as written.
-    pub profiles: Vec<Profile>,
+    pub(crate) profiles: Vec<Profile>,
     /// For each profile, the outline it is a hole in (an index into `profiles`),
     /// or `None` for an outline.
-    pub parents: Vec<Option<usize>>,
+    pub(crate) parents: Vec<Option<usize>>,
     /// The face it is drawn on, if not on the plane: its offset is then along
     /// the face's normal.
-    pub support: Option<RefId>,
+    pub(crate) support: Option<RefId>,
+}
+
+impl SketchItem {
+    /// The board label of the sketch.
+    pub fn label(&self) -> &str {
+        &self.label
+    }
+
+    /// The offset of its plane, `:at`, in mm.
+    pub fn offset(&self) -> f64 {
+        self.offset
+    }
+
+    /// The profiles as written.
+    pub fn profiles(&self) -> &[Profile] {
+        &self.profiles
+    }
+
+    /// For each profile, the outline it is a hole in (an index into `profiles`),
+    /// or `None` for an outline.
+    pub fn parents(&self) -> &[Option<usize>] {
+        &self.parents
+    }
+
+    /// The face it is drawn on, if not on the plane: its offset is then along
+    /// the face's normal.
+    pub fn support(&self) -> Option<RefId> {
+        self.support
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct FeatureItem {
     /// The board label of the feature.
-    pub label: String,
-    pub kind: FeatureKind,
+    pub(crate) label: String,
+    pub(crate) kind: FeatureKind,
     /// The board label of the sketch it takes as its profile.
-    pub profile: String,
+    pub(crate) profile: String,
     /// The pad length in mm, or the radius or length of a fillet or chamfer, or
     /// the depth of a blind pocket; a through pocket has none.
-    pub length: Option<f64>,
+    pub(crate) length: Option<f64>,
     /// The reference a fillet or chamfer works on.
-    pub edges: Option<RefId>,
+    pub(crate) edges: Option<RefId>,
     /// The face a pocket cuts up to, if it is not through or to a depth.
-    pub up_to: Option<RefId>,
+    pub(crate) up_to: Option<RefId>,
     /// What a pattern repeats.
-    pub pattern: Option<PatternItem>,
+    pub(crate) pattern: Option<PatternItem>,
+}
+
+impl FeatureItem {
+    /// The board label of the feature.
+    pub fn label(&self) -> &str {
+        &self.label
+    }
+
+    pub fn kind(&self) -> FeatureKind {
+        self.kind
+    }
+
+    /// The board label of the sketch it takes as its profile.
+    pub fn profile(&self) -> &str {
+        &self.profile
+    }
+
+    /// The pad length in mm, or the radius or length of a fillet or chamfer, or
+    /// the depth of a blind pocket; a through pocket has none.
+    pub fn length(&self) -> Option<f64> {
+        self.length
+    }
+
+    /// The reference a fillet or chamfer works on.
+    pub fn edges(&self) -> Option<RefId> {
+        self.edges
+    }
+
+    /// The face a pocket cuts up to, if it is not through or to a depth.
+    pub fn up_to(&self) -> Option<RefId> {
+        self.up_to
+    }
+
+    /// What a pattern repeats.
+    pub fn pattern(&self) -> Option<&PatternItem> {
+        self.pattern.as_ref()
+    }
 }
 
 /// A direction or an axis.
@@ -64,20 +130,51 @@ pub enum PatternKind {
 #[derive(Clone, Debug, PartialEq)]
 pub struct PatternItem {
     /// The board label of the feature repeated (a pattern, for a pattern of a pattern).
-    pub source: String,
+    pub(crate) source: String,
     /// Copies in all, the original included.
-    pub count: u32,
-    pub kind: PatternKind,
+    pub(crate) count: u32,
+    pub(crate) kind: PatternKind,
+}
+
+impl PatternItem {
+    pub fn kind(&self) -> &PatternKind {
+        &self.kind
+    }
+
+    /// The board label of the feature repeated (a pattern, for a pattern of a pattern).
+    pub fn source(&self) -> &str {
+        &self.source
+    }
+
+    /// Copies in all, the original included.
+    pub fn count(&self) -> u32 {
+        self.count
+    }
 }
 
 /// A datum the source declared: lowered as an object of its own, placed where
 /// the board says it lies.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DatumItem {
-    pub label: String,
-    pub kind: DatumKind,
+    pub(crate) label: String,
+    pub(crate) kind: DatumKind,
     /// How many items of the history come before it.
-    pub before: usize,
+    pub(crate) before: usize,
+}
+
+impl DatumItem {
+    pub fn label(&self) -> &str {
+        &self.label
+    }
+
+    pub fn kind(&self) -> DatumKind {
+        self.kind
+    }
+
+    /// How many items of the history come before it.
+    pub fn before(&self) -> usize {
+        self.before
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -88,16 +185,31 @@ pub enum Item {
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Program {
-    pub items: Vec<Item>,
+    pub(crate) items: Vec<Item>,
     /// The datums, in the order made.
-    pub datums: Vec<DatumItem>,
+    pub(crate) datums: Vec<DatumItem>,
     /// False if a number was missing where an error was reported: such a
     /// program is not lowered.
-    pub complete: bool,
+    pub(crate) complete: bool,
 }
 
 impl Program {
-    pub fn new() -> Program {
+    pub fn items(&self) -> &[Item] {
+        &self.items
+    }
+
+    /// The datums, in the order made.
+    pub fn datums(&self) -> &[DatumItem] {
+        &self.datums
+    }
+
+    /// False if a number was missing where an error was reported: such a
+    /// program is not lowered.
+    pub fn complete(&self) -> bool {
+        self.complete
+    }
+
+    pub(crate) fn new() -> Program {
         Program {
             items: Vec::new(),
             datums: Vec::new(),

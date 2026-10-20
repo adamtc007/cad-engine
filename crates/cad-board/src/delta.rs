@@ -21,18 +21,18 @@ use crate::ledger::Euler;
 /// it is also the change in solids.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Delta {
-    pub vertices: i32,
-    pub edges: i32,
-    pub faces: i32,
-    pub loops: i32,
-    pub shells: i32,
-    pub genus: i32,
+    pub(crate) vertices: i32,
+    pub(crate) edges: i32,
+    pub(crate) faces: i32,
+    pub(crate) loops: i32,
+    pub(crate) shells: i32,
+    pub(crate) genus: i32,
 }
 
 impl Delta {
-    pub const ZERO: Delta = Delta::new(0, 0, 0, 0, 0, 0);
+    pub(crate) const ZERO: Delta = Delta::new(0, 0, 0, 0, 0, 0);
 
-    pub const fn new(
+    pub(crate) const fn new(
         vertices: i32,
         edges: i32,
         faces: i32,
@@ -51,7 +51,7 @@ impl Delta {
     }
 
     /// The change from `before` to `after`.
-    pub fn between(before: Facts, after: Facts) -> Delta {
+    pub(crate) fn between(before: Facts, after: Facts) -> Delta {
         let d = |a: u32, b: u32| i32::try_from(i64::from(b) - i64::from(a)).unwrap_or(i32::MAX);
         Delta::new(
             d(before.euler.vertices, after.euler.vertices),
@@ -63,7 +63,7 @@ impl Delta {
         )
     }
 
-    pub fn plus(self, o: Delta) -> Delta {
+    pub(crate) fn plus(self, o: Delta) -> Delta {
         Delta::new(
             self.vertices + o.vertices,
             self.edges + o.edges,
@@ -74,7 +74,7 @@ impl Delta {
         )
     }
 
-    pub fn times(self, k: i32) -> Delta {
+    pub(crate) fn times(self, k: i32) -> Delta {
         Delta::new(
             self.vertices * k,
             self.edges * k,
@@ -86,7 +86,7 @@ impl Delta {
     }
 
     /// `before + self`; a count driven below zero is a [`Gap::Underflow`].
-    pub fn apply(self, before: Facts) -> Result<Facts, Gap> {
+    pub(crate) fn apply(self, before: Facts) -> Result<Facts, Gap> {
         let e = before.euler;
         let add = |count: u32, d: i32| u32::try_from(i64::from(count) + i64::from(d)).ok();
         let sum = (
@@ -278,7 +278,8 @@ fn solid_of(before: Facts) -> Result<(), Gap> {
 }
 
 impl Step {
-    pub fn reaction(self) -> Reaction {
+    #[cfg(test)]
+    pub(crate) fn reaction(self) -> Reaction {
         match self {
             Step::Sweep { .. } => Reaction::SweepProfile,
             Step::Boolean { .. } => Reaction::BooleanWithBase,

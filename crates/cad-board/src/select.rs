@@ -73,7 +73,7 @@ pub enum Side {
 
 impl Side {
     /// The outward normal of a face on this side.
-    pub fn normal(self) -> Vec3 {
+    pub(crate) fn normal(self) -> Vec3 {
         match self {
             Side::Front => [0.0, -1.0, 0.0],
             Side::Back => [0.0, 1.0, 0.0],
@@ -83,7 +83,7 @@ impl Side {
     }
 
     /// The word that asks for it.
-    pub fn word(self) -> &'static str {
+    pub(crate) fn word(self) -> &'static str {
         match self {
             Side::Front => "front-of",
             Side::Back => "back-of",
@@ -117,13 +117,33 @@ impl RefExpr {
 /// The elements a reference resolved to, in the shape of `base`.
 #[derive(Clone, Debug)]
 pub struct ElementSet {
-    pub kind: TopologyKind,
+    pub(crate) kind: TopologyKind,
     /// The feature whose shape these names belong to.
-    pub base: NodeId,
-    pub names: Vec<ElementName>,
+    pub(crate) base: NodeId,
+    pub(crate) names: Vec<ElementName>,
     /// What the oracle said of each element, for the word that consumes them.
-    pub faces: Vec<FaceInfo>,
-    pub edges: Vec<EdgeInfo>,
+    pub(crate) faces: Vec<FaceInfo>,
+    pub(crate) edges: Vec<EdgeInfo>,
+}
+
+impl ElementSet {
+    pub fn names(&self) -> &[ElementName] {
+        &self.names
+    }
+
+    /// What the oracle said of each element, for the word that consumes them.
+    pub fn faces(&self) -> &[FaceInfo] {
+        &self.faces
+    }
+
+    pub fn edges(&self) -> &[EdgeInfo] {
+        &self.edges
+    }
+
+    /// The feature whose shape these names belong to.
+    pub fn base(&self) -> NodeId {
+        self.base
+    }
 }
 
 /// Sets are the same when they name the same elements of the same shape; the
@@ -135,7 +155,7 @@ impl PartialEq for ElementSet {
 }
 
 impl ElementSet {
-    fn faces(base: NodeId, mut faces: Vec<FaceInfo>) -> ElementSet {
+    fn of_faces(base: NodeId, mut faces: Vec<FaceInfo>) -> ElementSet {
         faces.sort_by(|a, b| a.name.cmp(&b.name));
         faces.dedup_by(|a, b| a.name == b.name);
         ElementSet {
@@ -147,7 +167,7 @@ impl ElementSet {
         }
     }
 
-    fn edges(base: NodeId, mut edges: Vec<EdgeInfo>) -> ElementSet {
+    fn of_edges(base: NodeId, mut edges: Vec<EdgeInfo>) -> ElementSet {
         edges.sort_by(|a, b| a.name.cmp(&b.name));
         edges.dedup_by(|a, b| a.name == b.name);
         ElementSet {
@@ -303,8 +323,8 @@ fn faces_of_sweep(
         .collect();
     // stage two: geometry, over the same shape
     let by_geometry = faces_by_geometry(expr, own);
-    let a = ElementSet::faces(producer, by_origin);
-    let b = ElementSet::faces(producer, by_geometry);
+    let a = ElementSet::of_faces(producer, by_origin);
+    let b = ElementSet::of_faces(producer, by_geometry);
     if a.is_empty() && b.is_empty() {
         return lost(LostReason::NoMatch);
     }
@@ -385,7 +405,7 @@ fn carry_faces(
         let all: Vec<ElementSet> = per_face
             .into_iter()
             .flatten()
-            .map(|g| ElementSet::faces(base, vec![g]))
+            .map(|g| ElementSet::of_faces(base, vec![g]))
             .collect();
         return Resolution::from_matches(all);
     }
@@ -397,11 +417,11 @@ fn carry_faces(
             .into_iter()
             .filter(|m| m.len() > 1)
             .flatten()
-            .map(|g| ElementSet::faces(base, vec![g]))
+            .map(|g| ElementSet::of_faces(base, vec![g]))
             .collect();
         return Resolution::from_matches(many);
     }
-    Resolution::Resolved(ElementSet::faces(
+    Resolution::Resolved(ElementSet::of_faces(
         base,
         per_face.into_iter().flatten().collect(),
     ))
@@ -443,14 +463,14 @@ fn edges_of_faces(faces: &ElementSet, base: NodeId, base_shape: &Shape) -> Outco
             })
             .cloned()
             .collect();
-        let a = ElementSet::edges(base, by_incidence);
-        let b = ElementSet::edges(base, by_geometry);
+        let a = ElementSet::of_edges(base, by_incidence);
+        let b = ElementSet::of_edges(base, by_geometry);
         if a != b {
             return Resolution::from_matches(vec![a, b]);
         }
         return non_empty(a);
     }
-    non_empty(ElementSet::edges(base, by_incidence))
+    non_empty(ElementSet::of_edges(base, by_incidence))
 }
 
 fn non_empty(set: ElementSet) -> Outcome {
@@ -479,7 +499,7 @@ fn filter_edges(edges: &ElementSet, orientation: Orientation, base: NodeId) -> O
         (Curve::Circle { .. } | Curve::Other, Orientation::Vertical)
         | (Curve::Other, Orientation::Horizontal) => false,
     };
-    non_empty(ElementSet::edges(
+    non_empty(ElementSet::of_edges(
         base,
         edges.edges.iter().filter(|e| keep(e)).cloned().collect(),
     ))
@@ -536,8 +556,8 @@ fn rim_of_cut(producer: NodeId, n: Vec3, own: &Shape, base: NodeId, base_shape: 
         })
         .cloned()
         .collect();
-    let a = ElementSet::edges(producer, by_origin);
-    let b = ElementSet::edges(producer, by_geometry);
+    let a = ElementSet::of_edges(producer, by_origin);
+    let b = ElementSet::of_edges(producer, by_geometry);
     if a.is_empty() && b.is_empty() {
         return lost(LostReason::NoMatch);
     }
@@ -572,11 +592,11 @@ fn rim_of_cut(producer: NodeId, n: Vec3, own: &Shape, base: NodeId, base_shape: 
                 .into_iter()
                 .filter(|m| m.len() > 1)
                 .flatten()
-                .map(|g| ElementSet::edges(base, vec![g]))
+                .map(|g| ElementSet::of_edges(base, vec![g]))
                 .collect(),
         );
     }
-    Resolution::Resolved(ElementSet::edges(
+    Resolution::Resolved(ElementSet::of_edges(
         base,
         per_edge.into_iter().flatten().collect(),
     ))
@@ -613,8 +633,8 @@ fn walls_of_cut(
         })
         .cloned()
         .collect();
-    let a = ElementSet::faces(producer, by_origin);
-    let b = ElementSet::faces(producer, by_geometry);
+    let a = ElementSet::of_faces(producer, by_origin);
+    let b = ElementSet::of_faces(producer, by_geometry);
     if a.is_empty() && b.is_empty() {
         return lost(LostReason::NoMatch);
     }
@@ -1109,7 +1129,10 @@ mod tests {
             .collect();
         let base = p.board.tip(p.end).unwrap();
         p.board
-            .record_resolution(edges, Resolution::Resolved(ElementSet::edges(base, picked)))
+            .record_resolution(
+                edges,
+                Resolution::Resolved(ElementSet::of_edges(base, picked)),
+            )
             .unwrap();
         edges
     }

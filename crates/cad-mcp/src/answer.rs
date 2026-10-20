@@ -91,14 +91,14 @@ pub(crate) fn references(board: &Board) -> Vec<Value> {
                 None => ("Unresolved", Value::Null),
                 Some(Resolution::Resolved(s)) => (
                     "Resolved",
-                    json!(s.names.iter().map(|n| n.as_str()).collect::<Vec<_>>()),
+                    json!(s.names().iter().map(|n| n.as_str()).collect::<Vec<_>>()),
                 ),
                 Some(Resolution::Ambiguous(c)) => (
                     "Ambiguous",
                     json!(
                         c.as_slice()
                             .iter()
-                            .map(|s| s.names.iter().map(|n| n.as_str()).collect::<Vec<_>>())
+                            .map(|s| s.names().iter().map(|n| n.as_str()).collect::<Vec<_>>())
                             .collect::<Vec<_>>()
                     ),
                 ),
@@ -178,26 +178,26 @@ fn moves(ms: &[Move]) -> Vec<Value> {
 
 pub(crate) fn build(o: &Outcome) -> Value {
     json!({
-        "status": match o.status { Status::Built => "built", Status::Failed => "failed" },
-        "failures": o.failures.iter().map(failure).collect::<Vec<_>>(),
-        "diagnostics": o.problems.iter().map(problem).collect::<Vec<_>>(),
-        "sketches": with_solver(sketches(&o.board, &o.errored), &o.dof),
-        "features": o.features.iter().map(|f| json!({
+        "status": match o.status() { Status::Built => "built", Status::Failed => "failed" },
+        "failures": o.failures().iter().map(failure).collect::<Vec<_>>(),
+        "diagnostics": o.problems().iter().map(problem).collect::<Vec<_>>(),
+        "sketches": with_solver(sketches(o.board(), o.errored()), o.dof()),
+        "features": o.features().iter().map(|f| json!({
             "feature": f.label,
             "facts": facts(f.facts),
             "source": match f.source { Source::Predicted => "predicted", Source::Settled => "settled" },
         })).collect::<Vec<_>>(),
-        "volume": o.kernel.as_ref().map(|k| k.volume),
-        "bbox": o.kernel.as_ref().map(|k| k.bbox),
-        "valid": o.kernel.as_ref().map(|k| k.valid),
-        "solids": o.kernel.as_ref().map(|k| k.solids),
-        "kernel_version": o.kernel.as_ref().and_then(|k| k.version.clone()),
-        "references": references(&o.board),
-        "unpredicted": o.unpredicted,
-        "settled": o.settled,
-        "legal_moves": moves(&o.legal_moves),
-        "interfaces": o.interfaces.iter().map(interface).collect::<Vec<_>>(),
-        "rounds": o.rounds,
+        "volume": o.kernel().map(|k| k.volume),
+        "bbox": o.kernel().map(|k| k.bbox),
+        "valid": o.kernel().map(|k| k.valid),
+        "solids": o.kernel().map(|k| k.solids),
+        "kernel_version": o.kernel().and_then(|k| k.version.clone()),
+        "references": references(o.board()),
+        "unpredicted": o.unpredicted(),
+        "settled": o.settled(),
+        "legal_moves": moves(o.legal_moves()),
+        "interfaces": o.interfaces().iter().map(interface).collect::<Vec<_>>(),
+        "rounds": o.rounds(),
     })
 }
 
@@ -216,9 +216,9 @@ fn interface(i: &InterfaceFacts) -> Value {
 /// The interfaces a part offers, with what became of each in the build.
 pub(crate) fn interfaces(o: &Outcome) -> Value {
     json!({
-        "status": match o.status { Status::Built => "built", Status::Failed => "failed" },
-        "interfaces": o.interfaces.iter().map(interface).collect::<Vec<_>>(),
-        "failures": o.failures.iter().map(failure).collect::<Vec<_>>(),
+        "status": match o.status() { Status::Built => "built", Status::Failed => "failed" },
+        "interfaces": o.interfaces().iter().map(interface).collect::<Vec<_>>(),
+        "failures": o.failures().iter().map(failure).collect::<Vec<_>>(),
     })
 }
 

@@ -45,24 +45,76 @@ const MAX_INPUT_KINDS: usize = 2;
 /// left on the stack, and how many builds could not be predicted.
 #[derive(Debug)]
 pub struct Report {
-    pub board: Board,
+    pub(crate) board: Board,
     /// The numbers the tokens gave, in history order, for lowering.
-    pub program: Program,
+    pub(crate) program: Program,
     /// The features whose solids are left on the stack, bottom first: what the
     /// source produced, by identity.
-    pub solids: Vec<NodeId>,
+    pub(crate) solids: Vec<NodeId>,
     /// The interfaces left on the stack: what the part exposes, by identity.
-    pub exposed: Vec<InterfaceId>,
-    pub problems: Vec<Problem>,
-    pub stack: Vec<Ty>,
+    pub(crate) exposed: Vec<InterfaceId>,
+    pub(crate) problems: Vec<Problem>,
+    pub(crate) stack: Vec<Ty>,
     /// Builds the board could not predict and `known` does not cover: the
     /// kernel's word is still needed. A feature `known` settles is in `settled`.
-    pub unpredicted: usize,
+    pub(crate) unpredicted: usize,
     /// Features the board could not predict whose facts came from `known`.
-    pub settled: Vec<String>,
+    pub(crate) settled: Vec<String>,
     /// Sketches that errored, in the order written: each is on no board, but
     /// still has a name, the code of its first problem, and a place.
-    pub errored: Vec<ErroredSketch>,
+    pub(crate) errored: Vec<ErroredSketch>,
+}
+
+impl Report {
+    pub fn board(&self) -> &Board {
+        &self.board
+    }
+
+    /// The board, the report done with.
+    pub fn into_board(self) -> Board {
+        self.board
+    }
+
+    /// The numbers the tokens gave, in history order, for lowering.
+    pub fn program(&self) -> &Program {
+        &self.program
+    }
+
+    /// The features whose solids are left on the stack, bottom first: what the
+    /// source produced, by identity.
+    pub fn solids(&self) -> &[NodeId] {
+        &self.solids
+    }
+
+    /// The interfaces left on the stack: what the part exposes, by identity.
+    pub fn exposed(&self) -> &[InterfaceId] {
+        &self.exposed
+    }
+
+    pub fn problems(&self) -> &[Problem] {
+        &self.problems
+    }
+
+    pub fn stack(&self) -> &[Ty] {
+        &self.stack
+    }
+
+    /// Builds the board could not predict and `known` does not cover: the
+    /// kernel's word is still needed. A feature `known` settles is in `settled`.
+    pub fn unpredicted(&self) -> usize {
+        self.unpredicted
+    }
+
+    /// Features the board could not predict whose facts came from `known`.
+    pub fn settled(&self) -> &[String] {
+        &self.settled
+    }
+
+    /// Sketches that errored, in the order written: each is on no board, but
+    /// still has a name, the code of its first problem, and a place.
+    pub fn errored(&self) -> &[ErroredSketch] {
+        &self.errored
+    }
 }
 
 /// A sketch with an error in it: named, with the first problem's code.
@@ -193,7 +245,7 @@ fn in_world(p: Profile, frame: Frame, a: usize, b: usize) -> Option<Profile> {
         }
         ProfileKind::Rect { w, h } => {
             let along = |d: Vec3| world_axis(d).is_some_and(|(i, _)| i == a || i == b);
-            if !(along(frame.u) && along(frame.v)) {
+            if !(along(frame.u()) && along(frame.v())) {
                 return None;
             }
             let (p0, p1) = (frame.point(x, y), frame.point(x + w, y + h));
@@ -211,7 +263,7 @@ fn in_world(p: Profile, frame: Frame, a: usize, b: usize) -> Option<Profile> {
 /// the way through. `None` for a frame not square to a world axis, or a
 /// rectangle not along its axes.
 fn footprint(frame: Frame, outlines: &[Profile], depth: Option<f64>) -> Option<Footprint> {
-    let (k, sign) = world_axis(frame.n)?;
+    let (k, sign) = world_axis(frame.n())?;
     let (a, b) = match k {
         0 => (1, 2),
         1 => (0, 2),
@@ -230,7 +282,7 @@ fn footprint(frame: Frame, outlines: &[Profile], depth: Option<f64>) -> Option<F
             })
         })
         .collect::<Option<Vec<Outline>>>()?;
-    let c = frame.origin[k];
+    let c = frame.origin()[k];
     let span = match depth {
         None => (f64::NEG_INFINITY, f64::INFINITY),
         Some(d) if sign > 0.0 => (c - d, c),
@@ -247,7 +299,7 @@ impl BasePad {
     /// The face of the pad a sketch in `frame` lies on and faces out of: the
     /// top or the bottom (its outlines), or a side of a rectangular pad.
     fn entry(&self, frame: Frame) -> Option<EntryFace> {
-        let (k, sign) = world_axis(frame.n)?;
+        let (k, sign) = world_axis(frame.n())?;
         let level = frame.level();
         let near = |a: f64, b: f64| (a - b).abs() <= 1e-7;
         let height = self.top - self.bottom;
@@ -1106,7 +1158,7 @@ impl<'a> Machine<'a> {
             return false;
         }
         if let Some(Resolution::Resolved(set)) = self.board.ref_resolution(face) {
-            let detail = match set.faces.as_slice() {
+            let detail = match set.faces() {
                 [only] => match only.surface {
                     Surface::Plane { .. } => None,
                     Surface::Cylinder { .. } | Surface::Other => {
@@ -1140,9 +1192,9 @@ impl<'a> Machine<'a> {
         };
         let shape = self
             .board
-            .label(set.base)
+            .label(set.base())
             .and_then(|l| oracle.topology.shape(l));
-        match (set.faces.as_slice(), shape) {
+        match (set.faces(), shape) {
             ([only], Some(shape)) => face_frame(only, shape, from).map(Some),
             _ => Ok(None),
         }
@@ -2002,7 +2054,7 @@ impl<'a> Machine<'a> {
             .map(|p| match p.centre_of {
                 None => Some(*p),
                 Some(r) => match self.board.ref_resolution(r)? {
-                    Resolution::Resolved(set) => match set.faces.as_slice() {
+                    Resolution::Resolved(set) => match set.faces() {
                         [face] => Some(Profile {
                             at: frame.local(face.centre),
                             centre_of: None,
@@ -2146,9 +2198,10 @@ impl<'a> Machine<'a> {
                     .into_iter()
                     .find(|d| self.board.datum_name(*d) == Some(label.as_str()))?;
                 let axis = self.board.datum_frame(d)?;
-                let along =
-                    axis.n[0] * frame.n[0] + axis.n[1] * frame.n[1] + axis.n[2] * frame.n[2];
-                ((along.abs() - 1.0).abs() <= 1e-9).then(|| frame.local(axis.origin))
+                let along = axis.n()[0] * frame.n()[0]
+                    + axis.n()[1] * frame.n()[1]
+                    + axis.n()[2] * frame.n()[2];
+                ((along.abs() - 1.0).abs() <= 1e-9).then(|| frame.local(axis.origin()))
             }
         }
     }
@@ -2159,12 +2212,12 @@ impl<'a> Machine<'a> {
         let Some(Resolution::Resolved(set)) = self.board.ref_resolution(reference) else {
             return None;
         };
-        let [face] = set.faces.as_slice() else {
+        let [face] = set.faces() else {
             return None;
         };
         let shape = self
             .board
-            .label(set.base)
+            .label(set.base())
             .and_then(|l| self.oracle?.topology.shape(l))?;
         shape
             .edges
@@ -2288,15 +2341,15 @@ impl<'a> Machine<'a> {
         }
         let count = named_num(named, "count").map(|c| c as u32);
         let centres = named_num(named, "across").zip(named_num(named, "by"));
-        let interface = Interface {
-            name: name.clone(),
+        let interface = Interface::new(
+            name.clone(),
             kind,
             reference,
-            nominal: nominal.map(|l| l.value),
+            nominal.map(|l| l.value),
             fit,
             count,
             centres,
-        };
+        );
         let checked = match self.board.ref_resolution(reference) {
             Some(Resolution::Resolved(set)) => {
                 Some(interface.check(set, self.largest_circle(reference)))
@@ -2423,10 +2476,7 @@ impl<'a> Machine<'a> {
                     .as_ref()
                     .and_then(|o| o.frame.zip(o.offset))
                     .map_or(Frame::xy(0.0), |(f, at)| f.lifted(at));
-                let through = Frame {
-                    origin: plane.point(x, y),
-                    ..plane
-                };
+                let through = plane.at(plane.point(x, y));
                 (None, Some(Resolution::Resolved(through)))
             }
         } else {
@@ -2599,14 +2649,8 @@ impl<'a> Machine<'a> {
         let done = tip
             .map_or(Ok(()), |t| self.board.link(EdgeKind::BaseOf, t, id))
             .and_then(|()| {
-                self.board.set_pattern(
-                    id,
-                    Pattern {
-                        source,
-                        instances: count,
-                        disjoint,
-                    },
-                )
+                self.board
+                    .set_pattern(id, Pattern::new(source, count, disjoint))
             })
             .and_then(|()| print.map_or(Ok(()), |fp| self.board.set_footprint(id, fp)));
         if let Err(err) = done {
@@ -4128,8 +4172,8 @@ mod tests {
                 euler: e,
             })
         };
-        assert_eq!(facts("pad"), want(cad_board::api::PAD_EULER));
-        assert_eq!(facts("hole"), want(cad_board::api::HOLE_EULER));
+        assert_eq!(facts("pad"), want(cad_board::api::fixtures::PAD_EULER));
+        assert_eq!(facts("hole"), want(cad_board::api::fixtures::HOLE_EULER));
     }
     // ---- surface rulings of 2026-10-19 (cad-vocab-001-R2) ---------------------------------------
 
@@ -4578,7 +4622,11 @@ mod tests {
             assert!(r.is_clean(), "{word}: {:?}", r.problems);
             let s = r.board.find("s").unwrap();
             let f = r.board.frame(s).unwrap();
-            assert_eq!((f.origin, f.u, f.v), (origin, [1.0, 0.0, 0.0], v), "{word}");
+            assert_eq!(
+                (f.origin(), f.u(), f.v()),
+                (origin, [1.0, 0.0, 0.0], v),
+                "{word}"
+            );
         }
         // a corner the face does not have (no edges were reported) is refused
         let corner = with_oracle(
@@ -4680,7 +4728,7 @@ mod tests {
         assert_eq!(r.stack, [Ty::Solid, Ty::Axis, Ty::Plane]);
         let above = r.board.datums()[1];
         assert_eq!(
-            r.board.datum_frame(above).map(|f| f.origin),
+            r.board.datum_frame(above).map(|f| f.origin()),
             Some([20.0, 10.0, 15.0])
         );
         // a face that is two faces gives no plane, and says why

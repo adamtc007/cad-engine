@@ -54,15 +54,15 @@ fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outcome {
     Outcome {
         status: Status::Failed,
         failures,
-        legal_moves: legal_moves(&rep.board),
-        interfaces: interfaces(&rep.board),
-        problems: rep.problems,
-        board: rep.board,
+        legal_moves: legal_moves(rep.board()),
+        interfaces: interfaces(rep.board()),
+        problems: rep.problems().to_vec(),
         features: Vec::new(),
         kernel: None,
-        unpredicted: rep.unpredicted,
-        settled: rep.settled,
-        errored: rep.errored,
+        unpredicted: rep.unpredicted(),
+        settled: rep.settled().to_vec(),
+        errored: rep.errored().to_vec(),
+        board: rep.into_board(),
         dof: Vec::new(),
         rounds,
     }
@@ -104,14 +104,17 @@ fn kernel_facts(r: &KernelReport) -> Option<KernelFacts> {
 
 /// Each sketch's ledger DoF beside the solver's, which the kernel reports.
 fn sketch_dofs(rep: &Report, body: &Body, r: &KernelReport) -> Vec<SketchDof> {
-    let labels = rep.program.items.iter().filter_map(|i| match i {
-        Item::Sketch(s) => Some(s.label.as_str()),
+    let labels = rep.program().items().iter().filter_map(|i| match i {
+        Item::Sketch(s) => Some(s.label()),
         Item::Feature(_) => None,
     });
     labels
         .zip(&body.sketches)
         .filter_map(|(label, s)| {
-            let ledger = rep.board.sketch_dof(rep.board.find(label)?)?.remaining();
+            let ledger = rep
+                .board()
+                .sketch_dof(rep.board().find(label)?)?
+                .remaining();
             Some(SketchDof {
                 label: label.to_owned(),
                 ledger,
@@ -227,7 +230,7 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
         });
         let rep = check_resolved(source, &lexicon, &known, oracle);
         let errors: Vec<Problem> = rep
-            .problems
+            .problems()
             .iter()
             // a word waiting on the kernel is a warning to the reader, but it blocks the run
             .filter(|p| p.is_error() || is_gap_refusal(p))
@@ -241,38 +244,38 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
         // A word that works on edges can only be lowered once the kernel has
         // said which edges they are, so run what comes before it first.
         let cut = rep
-            .program
-            .items
+            .program()
+            .items()
             .iter()
             .position(|item| match item {
                 Item::Feature(f) => f
-                    .edges
+                    .edges()
                     .into_iter()
-                    .chain(f.up_to)
-                    .any(|r| rep.board.ref_resolution(r).is_none()),
+                    .chain(f.up_to())
+                    .any(|r| rep.board().ref_resolution(r).is_none()),
                 Item::Sketch(sk) => sk
-                    .support
+                    .support()
                     .into_iter()
-                    .chain(sk.profiles.iter().filter_map(|p| p.centre_of))
-                    .any(|r| rep.board.ref_resolution(r).is_none()),
+                    .chain(sk.profiles().iter().filter_map(|p| p.centre_of()))
+                    .any(|r| rep.board().ref_resolution(r).is_none()),
             })
-            .unwrap_or(rep.program.items.len());
+            .unwrap_or(rep.program().items().len());
         // a datum made from a face waits for the face, and so does what follows it
         let cut = rep
-            .program
-            .datums
+            .program()
+            .datums()
             .iter()
             .filter(|d| {
-                rep.board
+                rep.board()
                     .datums()
                     .into_iter()
-                    .find(|id| rep.board.datum_name(*id) == Some(d.label.as_str()))
-                    .and_then(|id| rep.board.datum_from(id))
-                    .is_some_and(|r| rep.board.ref_resolution(r).is_none())
+                    .find(|id| rep.board().datum_name(*id) == Some(d.label()))
+                    .and_then(|id| rep.board().datum_from(id))
+                    .is_some_and(|r| rep.board().ref_resolution(r).is_none())
             })
-            .map(|d| d.before)
+            .map(|d| d.before())
             .fold(cut, usize::min);
-        let body = match lower_prefix(&rep.board, &rep.program, cut) {
+        let body = match lower_prefix(rep.board(), rep.program(), cut) {
             Ok(b) => b,
             Err(e) => return failed(rep, vec![Failure::Lower(e)], round),
         };
@@ -291,20 +294,20 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
 
         // The features the program made, with the objects the kernel built for them.
         let labels: Vec<&str> = rep
-            .program
-            .items
+            .program()
+            .items()
             .iter()
             .take(cut)
             .filter_map(|i| match i {
-                Item::Feature(f) => Some(f.label.as_str()),
+                Item::Feature(f) => Some(f.label()),
                 Item::Sketch(_) => None,
             })
             .collect();
         let end = rep
-            .board
+            .board()
             .cursors()
             .last()
-            .unwrap_or_else(|| rep.board.start());
+            .unwrap_or_else(|| rep.board().start());
         let mut features = Vec::new();
         let mut failures = Vec::new();
         let mut learned = Known::new();
@@ -335,12 +338,12 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
                 },
             };
             let state = rep
-                .board
+                .board()
                 .find(label)
-                .and_then(|id| rep.board.feature_state(id, end));
+                .and_then(|id| rep.board().feature_state(id, end));
             match state {
                 Some(FeatureState::Built(predicted)) if *predicted == reported => {
-                    let settled = rep.settled.iter().any(|s| s == label);
+                    let settled = rep.settled().iter().any(|s| s == label);
                     features.push(FeatureFacts {
                         label: (*label).to_owned(),
                         facts: reported,
@@ -379,9 +382,9 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             .zip(&body.features)
             .map(|(l, f)| ((*l).to_owned(), feature_name(f).to_owned()))
             .collect();
-        let unresolved = rep.board.refs().iter().any(|r| {
-            rep.board.ref_resolution(*r).is_none()
-                && rep.board.ref_at(*r).is_some_and(|at| at.index() <= cut)
+        let unresolved = rep.board().refs().iter().any(|r| {
+            rep.board().ref_resolution(*r).is_none()
+                && rep.board().ref_at(*r).is_some_and(|at| at.index() <= cut)
         });
         if unresolved {
             shapes = Some(topology(&report, &objects));
@@ -392,9 +395,9 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             last = Some(rep);
             continue;
         }
-        if cut < rep.program.items.len() {
+        if cut < rep.program().items().len() {
             // part of the history was never run: the references it waits on did not resolve
-            let waiting: Vec<String> = rep.program.labels()[cut..]
+            let waiting: Vec<String> = rep.program().labels()[cut..]
                 .iter()
                 .map(|l| (*l).to_owned())
                 .collect();
@@ -408,15 +411,15 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
         return Outcome {
             status: Status::Built,
             failures: Vec::new(),
-            legal_moves: legal_moves(&rep.board),
-            interfaces: interfaces(&rep.board),
+            legal_moves: legal_moves(rep.board()),
+            interfaces: interfaces(rep.board()),
             kernel: kernel_facts(&report),
             features,
-            problems: rep.problems,
-            board: rep.board,
-            unpredicted: rep.unpredicted,
-            settled: rep.settled,
-            errored: rep.errored,
+            problems: rep.problems().to_vec(),
+            unpredicted: rep.unpredicted(),
+            settled: rep.settled().to_vec(),
+            errored: rep.errored().to_vec(),
+            board: rep.into_board(),
             dof,
             rounds: round,
         };

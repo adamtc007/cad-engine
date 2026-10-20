@@ -167,10 +167,10 @@ impl CadServer {
         let src = read_source(&self.paths.resolve(&args.path)?)?;
         let report = check_source(&src, &lexicon()?);
         Ok(text(&answer::check(
-            &report.problems,
-            &report.board,
-            &report.errored,
-            report.unpredicted,
+            report.problems(),
+            report.board(),
+            report.errored(),
+            report.unpredicted(),
         )))
     }
 
@@ -213,7 +213,7 @@ impl CadServer {
     ) -> Result<String, McpError> {
         let src = read_source(&self.paths.resolve(&args.path)?)?;
         let report = check_source(&src, &lexicon()?);
-        let board = &report.board;
+        let board = &report.board();
         let label = args.cursor.as_deref().unwrap_or("end");
         let at: Cursor = match label {
             "start" => board.start(),

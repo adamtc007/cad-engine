@@ -28,7 +28,7 @@ pub struct Euler {
 }
 
 impl Euler {
-    pub fn check(self) -> Ledger {
+    pub(crate) fn check(self) -> Ledger {
         let v = i64::from(self.vertices);
         let e = i64::from(self.edges);
         let f = i64::from(self.faces);

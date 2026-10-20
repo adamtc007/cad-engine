@@ -1,0 +1,46 @@
+pub mod cad_freecad
+pub mod cad_freecad::api
+pub enum cad_freecad::api::RunError
+pub cad_freecad::api::RunError::Incomplete(alloc::string::String)
+pub cad_freecad::api::RunError::Io(core::io::error::Error)
+pub cad_freecad::api::RunError::Launch(core::io::error::Error)
+impl core::error::Error for cad_freecad::api::RunError
+impl core::fmt::Debug for cad_freecad::api::RunError
+pub fn cad_freecad::api::RunError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for cad_freecad::api::RunError
+pub fn cad_freecad::api::RunError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_freecad::api::Counts
+pub cad_freecad::api::Counts::edges: u32
+pub cad_freecad::api::Counts::faces: u32
+pub cad_freecad::api::Counts::shells: u32
+pub cad_freecad::api::Counts::solids: u32
+pub cad_freecad::api::Counts::vertices: u32
+pub cad_freecad::api::Counts::wires: u32
+impl cad_freecad::api::Counts
+pub fn cad_freecad::api::Counts::genus(self) -> core::option::Option<u32>
+impl core::clone::Clone for cad_freecad::api::Counts
+pub fn cad_freecad::api::Counts::clone(&self) -> Self
+impl core::cmp::Eq for cad_freecad::api::Counts
+impl core::cmp::PartialEq for cad_freecad::api::Counts
+pub fn cad_freecad::api::Counts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_freecad::api::Counts
+pub fn cad_freecad::api::Counts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_freecad::api::Counts
+pub struct cad_freecad::api::Frame
+pub cad_freecad::api::Frame::origin: cad_board::topology::Vec3
+pub cad_freecad::api::Frame::x: cad_board::topology::Vec3
+pub cad_freecad::api::Frame::y: cad_board::topology::Vec3
+impl core::clone::Clone for cad_freecad::api::Frame
+pub fn cad_freecad::api::Frame::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_freecad::api::Frame
+pub fn cad_freecad::api::Frame::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_freecad::api::Frame
+pub fn cad_freecad::api::Frame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_freecad::api::Frame
+pub fn cad_freecad::api::body_to_python(&cad_lower::model::Body, &str, &str) -> alloc::string::String
+pub fn cad_freecad::api::counts(&cad_freecad::api::Report, &str) -> core::option::Option<cad_freecad::api::Counts>
+pub fn cad_freecad::api::datum_frame(&cad_freecad::api::Report, &str) -> core::option::Option<cad_freecad::api::Frame>
+pub fn cad_freecad::api::frame(&cad_freecad::api::Report, &str) -> core::option::Option<cad_freecad::api::Frame>
+pub fn cad_freecad::api::run(&cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::api::Report, cad_freecad::api::RunError>
+pub fn cad_freecad::api::topology(&cad_freecad::api::Report, &[(alloc::string::String, alloc::string::String)]) -> cad_board::topology::Topology
+pub type cad_freecad::api::Report = alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>

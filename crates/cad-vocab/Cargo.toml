@@ -14,5 +14,8 @@ dsl-atoms.workspace = true
 dsl-diagnostics.workspace = true
 dsl-parser.workspace = true
 
+[dev-dependencies]
+cad-board = { workspace = true, features = ["test-fixtures"] }
+
 [lints]
 workspace = true

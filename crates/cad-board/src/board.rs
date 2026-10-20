@@ -61,9 +61,9 @@ pub enum FeatureState {
 
 /// A realised topology element, as the oracle names it at one version.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ElementId {
-    pub kind: TopologyKind,
-    pub index: u32,
+pub(crate) struct ElementId {
+    pub(crate) kind: TopologyKind,
+    pub(crate) index: u32,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -110,7 +110,7 @@ pub struct Cursor(usize);
 
 impl Cursor {
     /// The cursor just before a node: what it was made on.
-    pub fn before(id: NodeId) -> Cursor {
+    pub(crate) fn before(id: NodeId) -> Cursor {
         Cursor(id.0)
     }
 
@@ -196,7 +196,7 @@ pub enum Word {
 }
 
 impl Word {
-    pub const ALL: [Word; 6] = [
+    pub(crate) const ALL: [Word; 6] = [
         Word::Sketch,
         Word::Pad,
         Word::Pocket,
@@ -282,13 +282,23 @@ pub struct Board {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Pattern {
     /// The feature repeated (or the pattern, for a pattern of a pattern).
-    pub source: NodeId,
+    pub(crate) source: NodeId,
     /// Copies in all, the original included.
-    pub instances: u32,
+    pub(crate) instances: u32,
     /// Whether the copies lie apart from each other and from every other feature
     /// and inside the faces they enter. The caller, which holds the numbers,
     /// says; where it cannot, the pattern is a gap.
-    pub disjoint: bool,
+    pub(crate) disjoint: bool,
+}
+
+impl Pattern {
+    pub fn new(source: NodeId, instances: u32, disjoint: bool) -> Pattern {
+        Pattern {
+            source,
+            instances,
+            disjoint,
+        }
+    }
 }
 
 /// How far a pocket goes. A pocket not listed on the board goes through.
@@ -378,7 +388,8 @@ impl Board {
     }
 
     /// Declare a reference to realised topology produced by `producer`.
-    pub fn reference(
+    #[cfg(test)]
+    pub(crate) fn reference(
         &mut self,
         producer: NodeId,
         kind: TopologyKind,
@@ -449,7 +460,7 @@ impl Board {
         Ok(())
     }
 
-    pub fn cut(&self, feature: NodeId) -> Cut {
+    pub(crate) fn cut(&self, feature: NodeId) -> Cut {
         self.cuts
             .iter()
             .find(|(f, _)| *f == feature)
@@ -529,7 +540,7 @@ impl Board {
         Ok(())
     }
 
-    pub fn footprint(&self, cut: NodeId) -> Option<&Footprint> {
+    pub(crate) fn footprint(&self, cut: NodeId) -> Option<&Footprint> {
         self.footprints
             .iter()
             .find(|(f, _)| *f == cut)
@@ -614,14 +625,6 @@ impl Board {
         self.datums.get(id.0).map(|d| d.name.as_str())
     }
 
-    pub fn datum_kind(&self, id: DatumId) -> Option<DatumKind> {
-        self.datums.get(id.0).map(|d| d.kind)
-    }
-
-    pub fn datum_at(&self, id: DatumId) -> Option<Cursor> {
-        self.datums.get(id.0).map(|d| d.at)
-    }
-
     /// The face a datum was made from, if any.
     pub fn datum_from(&self, id: DatumId) -> Option<RefId> {
         self.datums.get(id.0).and_then(|d| d.from)
@@ -646,28 +649,28 @@ impl Board {
     }
 
     /// The sketch a feature takes as its profile.
-    pub fn profile_sketch(&self, feature: NodeId) -> Option<NodeId> {
+    pub(crate) fn profile_sketch(&self, feature: NodeId) -> Option<NodeId> {
         self.edges
             .iter()
             .find(|e| e.kind == EdgeKind::ProfileOf && e.to == feature)
             .map(|e| e.from)
     }
 
-    pub fn pattern(&self, feature: NodeId) -> Option<Pattern> {
+    pub(crate) fn pattern(&self, feature: NodeId) -> Option<Pattern> {
         self.patterns
             .iter()
             .find(|(f, _)| *f == feature)
             .map(|(_, p)| *p)
     }
 
-    pub fn feature_edges(&self, feature: NodeId) -> Option<RefId> {
+    pub(crate) fn feature_edges(&self, feature: NodeId) -> Option<RefId> {
         self.feature_edges
             .iter()
             .find(|(f, _)| *f == feature)
             .map(|(_, r)| *r)
     }
 
-    pub fn ref_expr(&self, id: RefId) -> Option<RefExpr> {
+    pub(crate) fn ref_expr(&self, id: RefId) -> Option<RefExpr> {
         self.selectors.get(id.0).map(|r| r.expr)
     }
 
@@ -740,7 +743,7 @@ impl Board {
     }
 
     /// The feature a reference was ultimately made from.
-    pub fn ref_producer(&self, id: RefId) -> Option<NodeId> {
+    pub(crate) fn ref_producer(&self, id: RefId) -> Option<NodeId> {
         match self.ref_expr(id)? {
             RefExpr::TopOf(f)
             | RefExpr::BottomOf(f)
@@ -796,11 +799,6 @@ impl Board {
                 }
             }
         }
-    }
-
-    /// The feature kind of a node, if it is a feature.
-    pub fn feature_kind_of(&self, id: NodeId) -> Option<FeatureKind> {
-        self.feature_kind(id).ok()
     }
 
     /// Record the solver's DoF for a sketch, against the ledger's count.
@@ -1078,7 +1076,8 @@ impl Board {
         self.history.iter().position(|n| n.name == name).map(NodeId)
     }
 
-    pub fn node_named(&self, name: &str) -> Result<NodeId, BoardError> {
+    #[cfg(any(test, feature = "test-fixtures"))]
+    pub(crate) fn node_named(&self, name: &str) -> Result<NodeId, BoardError> {
         self.find(name)
             .ok_or_else(|| BoardError::NoSuchName(name.to_owned()))
     }
@@ -1174,7 +1173,7 @@ impl Board {
     }
 
     /// The single solid at the cursor, with the tip that produced it.
-    pub fn solid(&self, at: Cursor) -> Option<(NodeId, Facts)> {
+    pub(crate) fn solid(&self, at: Cursor) -> Option<(NodeId, Facts)> {
         let tip = self.tip(at)?;
         match self.feature_state(tip, at)? {
             FeatureState::Built(facts) if facts.solids == 1 => Some((tip, *facts)),
@@ -1270,7 +1269,7 @@ impl Board {
     }
 
     /// Every word with its verdict at the cursor.
-    pub fn moves(&self, at: Cursor) -> Vec<(Word, Verdict)> {
+    pub(crate) fn moves(&self, at: Cursor) -> Vec<(Word, Verdict)> {
         Word::ALL
             .iter()
             .map(|w| (*w, self.verdict(*w, at)))

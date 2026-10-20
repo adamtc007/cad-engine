@@ -5,7 +5,7 @@ use cad_board::api::{Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surf
 use cad_lower::api::{
     Body, Cons, Feature, Geom, LowerError, Mm, Placement, Pos, lower, lower_prefix,
 };
-use cad_vocab::api::{Known, Lexicon, Oracle, Program, Report, check, check_resolved};
+use cad_vocab::api::{Known, Lexicon, Oracle, Report, check, check_resolved};
 
 const PLATE: &str = include_str!("../../../examples/plate.cad");
 
@@ -18,13 +18,13 @@ fn lexicon() -> Lexicon {
 
 fn checked(src: &str) -> Report {
     let r = check(src, &lexicon());
-    assert!(r.is_clean(), "{:?}", r.problems);
+    assert!(r.is_clean(), "{:?}", r.problems());
     r
 }
 
 fn plate() -> Body {
     let r = checked(PLATE);
-    match lower(&r.board, &r.program) {
+    match lower(r.board(), r.program()) {
         Ok(b) => b,
         Err(e) => panic!("{e:?}"),
     }
@@ -85,7 +85,7 @@ fn constraint_values_are_the_tokens_verbatim() {
 fn a_multi_profile_sketch_lowers_each_profile_with_its_own_indices() {
     let src = "xy sketch slab :at 0 mm\n  origin 40 mm 20 mm rect\n  12 mm 10 mm at Ø6 mm circle\n  28 mm 10 mm at Ø6 mm circle\nend-sketch\nslab 10 mm pad :as body\n";
     let r = checked(src);
-    let b = match lower(&r.board, &r.program) {
+    let b = match lower(r.board(), r.program()) {
         Ok(b) => b,
         Err(e) => panic!("{e:?}"),
     };
@@ -107,7 +107,7 @@ fn a_multi_profile_sketch_lowers_each_profile_with_its_own_indices() {
 #[test]
 fn a_rectangle_off_the_origin_is_pinned_by_two_offsets() {
     let r = checked("xy sketch s :at 0 mm 5 mm 5 mm at 30 mm 10 mm rect end-sketch\ns 3 mm pad\n");
-    let b = lower(&r.board, &r.program).expect("lowers");
+    let b = lower(r.board(), r.program()).expect("lowers");
     assert!(
         b.sketches[0]
             .cons
@@ -125,7 +125,7 @@ fn a_rectangle_off_the_origin_is_pinned_by_two_offsets() {
 fn scoped_labels_become_safe_object_names() {
     let src = ": blank ( -- sketch )\n  \\ the blank\n  \\ example: blank :as base\n  xy sketch b :at 0 mm origin 40 mm 20 mm rect end-sketch b ;\nblank :as left\nleft 3 mm pad\n";
     let r = checked(src);
-    let b = lower(&r.board, &r.program).expect("lowers");
+    let b = lower(r.board(), r.program()).expect("lowers");
     assert_eq!(b.sketches[0].name, "left_b");
 }
 
@@ -136,23 +136,27 @@ fn a_board_and_program_that_disagree_are_refused() {
     let r = checked(PLATE);
     let other = checked("xy sketch s :at 0 mm origin 10 mm 10 mm rect end-sketch\ns 3 mm pad\n");
     assert!(matches!(
-        lower(&r.board, &other.program),
+        lower(r.board(), other.program()),
         Err(LowerError::Mismatch { .. })
     ));
 }
 
 #[test]
 fn an_incomplete_program_is_refused() {
-    let r = checked(PLATE);
-    let mut p: Program = r.program.clone();
-    p.complete = false;
-    assert_eq!(lower(&r.board, &p), Err(LowerError::Incomplete));
+    // a sketch with no `:at` has no plane: its numbers are not all known
+    let r = check(
+        "xy sketch s origin 10 mm 10 mm rect end-sketch\ns 5 mm pad\n",
+        &lexicon(),
+    );
+    assert!(r.has_errors());
+    assert!(!r.program().complete());
+    assert_eq!(lower(r.board(), r.program()), Err(LowerError::Incomplete));
 }
 
 #[test]
 fn a_point_on_one_axis_is_on_it_at_a_distance() {
     let r = checked("xy sketch s :at 0 mm 0 mm 5 mm at 10 mm 10 mm rect end-sketch\ns 3 mm pad\n");
-    let body = lower(&r.board, &r.program).expect("lowers");
+    let body = lower(r.board(), r.program()).expect("lowers");
     let cons = &body.sketches[0].cons;
     assert!(cons.contains(&Cons::OnAxisY(0, Pos::Start)), "{cons:?}");
     assert!(
@@ -166,9 +170,9 @@ fn an_unpredicted_pad_still_lowers() {
     // a pad onto an existing solid is unpredicted (warning), but it is still a pad to build
     let src = "xy sketch a :at 0 mm origin 40 mm 20 mm rect end-sketch\nxy sketch b :at 0 mm 5 mm 5 mm at 10 mm 10 mm rect end-sketch\na 10 mm pad\nb 5 mm pad :as second\n";
     let r = check(src, &lexicon());
-    assert_eq!(r.unpredicted, 1);
+    assert_eq!(r.unpredicted(), 1);
     assert!(!r.has_errors());
-    let body = lower(&r.board, &r.program).expect("lowers");
+    let body = lower(r.board(), r.program()).expect("lowers");
     assert_eq!(body.features.len(), 2);
 }
 
@@ -179,7 +183,6 @@ fn a_sketch_that_is_not_fully_constrained_is_refused() {
     use cad_board::api::{
         Board, ConstraintKind::Coincident, ProfileShape, SketchDof, SketchGeometryKind, SketchState,
     };
-    use cad_vocab::api::{Item, Profile, SketchItem};
     let dof = SketchDof::default()
         .geometry(SketchGeometryKind::Line, 4)
         .expect("lines have a count")
@@ -190,16 +193,10 @@ fn a_sketch_that_is_not_fully_constrained_is_refused() {
         .expect("sketch");
     b.record_solve(s, dof.remaining())
         .expect("solver at the ledger");
-    let mut p = Program::new();
-    p.items.push(Item::Sketch(SketchItem {
-        label: "Loose".into(),
-        offset: 0.0,
-        profiles: vec![Profile::rect((0.0, 0.0), 10.0, 10.0)],
-        parents: vec![None],
-        support: None,
-    }));
+    // the program of the same sketch, checked fully constrained
+    let r = checked("xy sketch Loose :at 0 mm origin 10 mm 10 mm rect end-sketch\n");
     assert_eq!(
-        lower(&b, &p),
+        lower(&b, r.program()),
         Err(LowerError::SketchNotConstrained {
             label: "Loose".into(),
             state: Some(SketchState::Solved { dof: 8 })
@@ -276,14 +273,14 @@ fn resolved(src: &str) -> Report {
             nodes: usize::MAX,
         }),
     );
-    assert!(!r.has_errors(), "{:?}", r.problems);
+    assert!(!r.has_errors(), "{:?}", r.problems());
     r
 }
 
 #[test]
 fn a_fillet_lowers_to_the_names_of_its_resolved_edges_and_the_number_written() {
     let r = resolved(DRESSED);
-    let body = lower(&r.board, &r.program).expect("lowers");
+    let body = lower(r.board(), r.program()).expect("lowers");
     assert_eq!(
         body.features[1],
         Feature::Fillet {
@@ -304,7 +301,7 @@ fn a_chamfer_lowers_the_same_way() {
             .replace("5 mm fillet", "1 mm chamfer")
             .replace("corners", "bevel"),
     );
-    let body = lower(&r.board, &r.program).expect("lowers");
+    let body = lower(r.board(), r.program()).expect("lowers");
     assert!(
         matches!(&body.features[1], Feature::Chamfer { name, size, .. } if name == "bevel" && *size == Mm(1.0))
     );
@@ -314,9 +311,9 @@ fn a_chamfer_lowers_the_same_way() {
 #[test]
 fn a_dress_up_whose_edges_are_not_resolved_is_not_lowered() {
     let r = check(DRESSED, &lexicon());
-    assert!(!r.has_errors(), "{:?}", r.problems);
+    assert!(!r.has_errors(), "{:?}", r.problems());
     assert_eq!(
-        lower(&r.board, &r.program),
+        lower(r.board(), r.program()),
         Err(LowerError::UnresolvedEdges {
             label: "corners".into()
         })
@@ -326,11 +323,11 @@ fn a_dress_up_whose_edges_are_not_resolved_is_not_lowered() {
 #[test]
 fn the_part_before_a_dress_up_lowers_by_itself() {
     let r = check(DRESSED, &lexicon());
-    let body = lower_prefix(&r.board, &r.program, 2).expect("the sketch and the pad");
+    let body = lower_prefix(r.board(), r.program(), 2).expect("the sketch and the pad");
     assert_eq!(body.sketches.len(), 1);
     assert_eq!(body.features.len(), 1);
     assert_eq!(
-        lower_prefix(&r.board, &r.program, 4),
+        lower_prefix(r.board(), r.program(), 4),
         Err(LowerError::PrefixTooLong { wanted: 4, have: 3 })
     );
 }
@@ -365,8 +362,8 @@ fn a_sketch_on_a_face_lowers_to_the_faces_frame_and_the_centre_the_kernel_gave()
             nodes: usize::MAX,
         }),
     );
-    assert!(!r.has_errors(), "{:?}", r.problems);
-    let body = lower(&r.board, &r.program).expect("lowers");
+    assert!(!r.has_errors(), "{:?}", r.problems());
+    let body = lower(r.board(), r.program()).expect("lowers");
     let seat = &body.sketches[1];
     // made after the pad; its frame is the face's, its origin at the face's
     // centre (a fact the kernel gave) lifted 2 mm along the face's normal
@@ -395,13 +392,13 @@ fn a_sketch_on_a_face_lowers_to_the_faces_frame_and_the_centre_the_kernel_gave()
 #[test]
 fn a_sketch_whose_face_is_not_resolved_is_not_lowered() {
     let r = check(ON_A_FACE, &lexicon());
-    assert!(!r.has_errors(), "{:?}", r.problems);
+    assert!(!r.has_errors(), "{:?}", r.problems());
     assert_eq!(
-        lower(&r.board, &r.program),
+        lower(r.board(), r.program()),
         Err(LowerError::NoFrame {
             label: "seat".into()
         })
     );
     // what comes before it lowers by itself
-    assert!(lower_prefix(&r.board, &r.program, 2).is_ok());
+    assert!(lower_prefix(r.board(), r.program(), 2).is_ok());
 }

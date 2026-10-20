@@ -1,0 +1,228 @@
+pub mod cad_lower
+pub mod cad_lower::api
+pub enum cad_lower::api::Along
+pub cad_lower::api::Along::X
+pub cad_lower::api::Along::Y
+impl core::clone::Clone for cad_lower::api::Along
+pub fn cad_lower::api::Along::clone(&self) -> Self
+impl core::cmp::Eq for cad_lower::api::Along
+impl core::cmp::PartialEq for cad_lower::api::Along
+pub fn cad_lower::api::Along::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::Along
+pub fn cad_lower::api::Along::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_lower::api::Along
+pub enum cad_lower::api::Cons
+pub cad_lower::api::Cons::AtOrigin(usize, cad_lower::api::Pos)
+pub cad_lower::api::Cons::Coincident(usize, cad_lower::api::Pos, usize, cad_lower::api::Pos)
+pub cad_lower::api::Cons::Diameter(usize, cad_lower::api::Mm)
+pub cad_lower::api::Cons::Horizontal(usize)
+pub cad_lower::api::Cons::LengthX(usize, cad_lower::api::Mm)
+pub cad_lower::api::Cons::LengthY(usize, cad_lower::api::Mm)
+pub cad_lower::api::Cons::OffsetX(usize, cad_lower::api::Pos, cad_lower::api::Mm)
+pub cad_lower::api::Cons::OffsetY(usize, cad_lower::api::Pos, cad_lower::api::Mm)
+pub cad_lower::api::Cons::OnAxisX(usize, cad_lower::api::Pos)
+pub cad_lower::api::Cons::OnAxisY(usize, cad_lower::api::Pos)
+pub cad_lower::api::Cons::Radius(usize, cad_lower::api::Mm)
+pub cad_lower::api::Cons::Vertical(usize)
+impl core::clone::Clone for cad_lower::api::Cons
+pub fn cad_lower::api::Cons::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::Cons
+pub fn cad_lower::api::Cons::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::Cons
+pub fn cad_lower::api::Cons::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum cad_lower::api::DatumShape
+pub cad_lower::api::DatumShape::Line
+pub cad_lower::api::DatumShape::Plane
+impl core::clone::Clone for cad_lower::api::DatumShape
+pub fn cad_lower::api::DatumShape::clone(&self) -> Self
+impl core::cmp::Eq for cad_lower::api::DatumShape
+impl core::cmp::PartialEq for cad_lower::api::DatumShape
+pub fn cad_lower::api::DatumShape::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::DatumShape
+pub fn cad_lower::api::DatumShape::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_lower::api::DatumShape
+pub enum cad_lower::api::Feature
+pub cad_lower::api::Feature::Chamfer
+pub cad_lower::api::Feature::Chamfer::base: alloc::string::String
+pub cad_lower::api::Feature::Chamfer::edges: alloc::vec::Vec<alloc::string::String>
+pub cad_lower::api::Feature::Chamfer::name: alloc::string::String
+pub cad_lower::api::Feature::Chamfer::size: cad_lower::api::Mm
+pub cad_lower::api::Feature::Fillet
+pub cad_lower::api::Feature::Fillet::base: alloc::string::String
+pub cad_lower::api::Feature::Fillet::edges: alloc::vec::Vec<alloc::string::String>
+pub cad_lower::api::Feature::Fillet::name: alloc::string::String
+pub cad_lower::api::Feature::Fillet::radius: cad_lower::api::Mm
+pub cad_lower::api::Feature::GridPattern
+pub cad_lower::api::Feature::GridPattern::direction: usize
+pub cad_lower::api::Feature::GridPattern::name: alloc::string::String
+pub cad_lower::api::Feature::GridPattern::original: alloc::string::String
+pub cad_lower::api::Feature::GridPattern::rows: alloc::vec::Vec<cad_lower::api::Row>
+pub cad_lower::api::Feature::LinearPattern
+pub cad_lower::api::Feature::LinearPattern::along: cad_lower::api::Along
+pub cad_lower::api::Feature::LinearPattern::direction: usize
+pub cad_lower::api::Feature::LinearPattern::name: alloc::string::String
+pub cad_lower::api::Feature::LinearPattern::occurrences: u32
+pub cad_lower::api::Feature::LinearPattern::original: alloc::string::String
+pub cad_lower::api::Feature::LinearPattern::spacing: cad_lower::api::Mm
+pub cad_lower::api::Feature::Pad
+pub cad_lower::api::Feature::Pad::length: cad_lower::api::Mm
+pub cad_lower::api::Feature::Pad::name: alloc::string::String
+pub cad_lower::api::Feature::Pad::sketch: usize
+pub cad_lower::api::Feature::PocketBlind
+pub cad_lower::api::Feature::PocketBlind::depth: cad_lower::api::Mm
+pub cad_lower::api::Feature::PocketBlind::name: alloc::string::String
+pub cad_lower::api::Feature::PocketBlind::sketch: usize
+pub cad_lower::api::Feature::PocketThrough
+pub cad_lower::api::Feature::PocketThrough::name: alloc::string::String
+pub cad_lower::api::Feature::PocketThrough::sketch: usize
+pub cad_lower::api::Feature::PocketUpTo
+pub cad_lower::api::Feature::PocketUpTo::base: alloc::string::String
+pub cad_lower::api::Feature::PocketUpTo::face: alloc::string::String
+pub cad_lower::api::Feature::PocketUpTo::name: alloc::string::String
+pub cad_lower::api::Feature::PocketUpTo::sketch: usize
+pub cad_lower::api::Feature::PolarPattern
+pub cad_lower::api::Feature::PolarPattern::about: core::option::Option<alloc::string::String>
+pub cad_lower::api::Feature::PolarPattern::angle: f64
+pub cad_lower::api::Feature::PolarPattern::direction: usize
+pub cad_lower::api::Feature::PolarPattern::name: alloc::string::String
+pub cad_lower::api::Feature::PolarPattern::occurrences: u32
+pub cad_lower::api::Feature::PolarPattern::original: alloc::string::String
+impl core::clone::Clone for cad_lower::api::Feature
+pub fn cad_lower::api::Feature::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::Feature
+pub fn cad_lower::api::Feature::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::Feature
+pub fn cad_lower::api::Feature::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum cad_lower::api::Geom
+pub cad_lower::api::Geom::Circle
+pub cad_lower::api::Geom::Circle::c: (f64, f64)
+pub cad_lower::api::Geom::Circle::r: cad_lower::api::Mm
+pub cad_lower::api::Geom::Line
+pub cad_lower::api::Geom::Line::a: (f64, f64)
+pub cad_lower::api::Geom::Line::b: (f64, f64)
+impl core::clone::Clone for cad_lower::api::Geom
+pub fn cad_lower::api::Geom::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::Geom
+pub fn cad_lower::api::Geom::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::Geom
+pub fn cad_lower::api::Geom::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum cad_lower::api::LowerError
+pub cad_lower::api::LowerError::FeatureNotBuilt
+pub cad_lower::api::LowerError::FeatureNotBuilt::label: alloc::string::String
+pub cad_lower::api::LowerError::Incomplete
+pub cad_lower::api::LowerError::Mismatch
+pub cad_lower::api::LowerError::Mismatch::board: alloc::vec::Vec<alloc::string::String>
+pub cad_lower::api::LowerError::Mismatch::program: alloc::vec::Vec<alloc::string::String>
+pub cad_lower::api::LowerError::NameClash
+pub cad_lower::api::LowerError::NameClash::name: alloc::string::String
+pub cad_lower::api::LowerError::NestingChanged
+pub cad_lower::api::LowerError::NestingChanged::label: alloc::string::String
+pub cad_lower::api::LowerError::NoFrame
+pub cad_lower::api::LowerError::NoFrame::label: alloc::string::String
+pub cad_lower::api::LowerError::PrefixTooLong
+pub cad_lower::api::LowerError::PrefixTooLong::have: usize
+pub cad_lower::api::LowerError::PrefixTooLong::wanted: usize
+pub cad_lower::api::LowerError::ProfilesOverlap
+pub cad_lower::api::LowerError::ProfilesOverlap::label: alloc::string::String
+pub cad_lower::api::LowerError::SketchNotConstrained
+pub cad_lower::api::LowerError::SketchNotConstrained::label: alloc::string::String
+pub cad_lower::api::LowerError::SketchNotConstrained::state: core::option::Option<cad_board::board::SketchState>
+pub cad_lower::api::LowerError::UnknownProfile
+pub cad_lower::api::LowerError::UnknownProfile::label: alloc::string::String
+pub cad_lower::api::LowerError::UnknownProfile::profile: alloc::string::String
+pub cad_lower::api::LowerError::UnresolvedDatum
+pub cad_lower::api::LowerError::UnresolvedDatum::label: alloc::string::String
+pub cad_lower::api::LowerError::UnresolvedEdges
+pub cad_lower::api::LowerError::UnresolvedEdges::label: alloc::string::String
+pub cad_lower::api::LowerError::UnresolvedFace
+pub cad_lower::api::LowerError::UnresolvedFace::label: alloc::string::String
+pub cad_lower::api::LowerError::Unsupported
+pub cad_lower::api::LowerError::Unsupported::kind: cad_board::kinds::FeatureKind
+pub cad_lower::api::LowerError::Unsupported::label: alloc::string::String
+impl core::clone::Clone for cad_lower::api::LowerError
+pub fn cad_lower::api::LowerError::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::LowerError
+pub fn cad_lower::api::LowerError::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::LowerError
+pub fn cad_lower::api::LowerError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum cad_lower::api::Pos
+pub cad_lower::api::Pos::Centre = 3
+pub cad_lower::api::Pos::End = 2
+pub cad_lower::api::Pos::Start = 1
+impl core::clone::Clone for cad_lower::api::Pos
+pub fn cad_lower::api::Pos::clone(&self) -> Self
+impl core::cmp::Eq for cad_lower::api::Pos
+impl core::cmp::PartialEq for cad_lower::api::Pos
+pub fn cad_lower::api::Pos::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::Pos
+pub fn cad_lower::api::Pos::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_lower::api::Pos
+pub struct cad_lower::api::Body
+pub cad_lower::api::Body::datums: alloc::vec::Vec<cad_lower::api::Datum>
+pub cad_lower::api::Body::features: alloc::vec::Vec<cad_lower::api::Feature>
+pub cad_lower::api::Body::name: alloc::string::String
+pub cad_lower::api::Body::sketches: alloc::vec::Vec<cad_lower::api::Sketch>
+impl core::clone::Clone for cad_lower::api::Body
+pub fn cad_lower::api::Body::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::Body
+pub fn cad_lower::api::Body::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::Body
+pub fn cad_lower::api::Body::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_lower::api::Datum
+pub cad_lower::api::Datum::after: usize
+pub cad_lower::api::Datum::name: alloc::string::String
+pub cad_lower::api::Datum::placement: cad_lower::api::Placement
+pub cad_lower::api::Datum::shape: cad_lower::api::DatumShape
+impl core::clone::Clone for cad_lower::api::Datum
+pub fn cad_lower::api::Datum::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::Datum
+pub fn cad_lower::api::Datum::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::Datum
+pub fn cad_lower::api::Datum::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_lower::api::Mm(pub f64)
+impl core::clone::Clone for cad_lower::api::Mm
+pub fn cad_lower::api::Mm::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::Mm
+pub fn cad_lower::api::Mm::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::Mm
+pub fn cad_lower::api::Mm::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_lower::api::Mm
+pub struct cad_lower::api::Placement
+pub cad_lower::api::Placement::origin: [f64; 3]
+pub cad_lower::api::Placement::x: [f64; 3]
+pub cad_lower::api::Placement::y: [f64; 3]
+pub cad_lower::api::Placement::z: [f64; 3]
+impl cad_lower::api::Placement
+pub fn cad_lower::api::Placement::xy(cad_lower::api::Mm) -> cad_lower::api::Placement
+impl core::clone::Clone for cad_lower::api::Placement
+pub fn cad_lower::api::Placement::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::Placement
+pub fn cad_lower::api::Placement::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::Placement
+pub fn cad_lower::api::Placement::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_lower::api::Placement
+pub struct cad_lower::api::Row
+pub cad_lower::api::Row::along: cad_lower::api::Along
+pub cad_lower::api::Row::occurrences: u32
+pub cad_lower::api::Row::spacing: cad_lower::api::Mm
+impl core::clone::Clone for cad_lower::api::Row
+pub fn cad_lower::api::Row::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::Row
+pub fn cad_lower::api::Row::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::Row
+pub fn cad_lower::api::Row::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_lower::api::Row
+pub struct cad_lower::api::Sketch
+pub cad_lower::api::Sketch::after: usize
+pub cad_lower::api::Sketch::cons: alloc::vec::Vec<cad_lower::api::Cons>
+pub cad_lower::api::Sketch::frame: cad_lower::api::Placement
+pub cad_lower::api::Sketch::geom: alloc::vec::Vec<cad_lower::api::Geom>
+pub cad_lower::api::Sketch::name: alloc::string::String
+impl core::clone::Clone for cad_lower::api::Sketch
+pub fn cad_lower::api::Sketch::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::Sketch
+pub fn cad_lower::api::Sketch::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::Sketch
+pub fn cad_lower::api::Sketch::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub fn cad_lower::api::lower(&cad_board::board::Board, &cad_vocab::program::Program) -> core::result::Result<cad_lower::api::Body, cad_lower::api::LowerError>
+pub fn cad_lower::api::lower_prefix(&cad_board::board::Board, &cad_vocab::program::Program, usize) -> core::result::Result<cad_lower::api::Body, cad_lower::api::LowerError>

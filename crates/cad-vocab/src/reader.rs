@@ -11,8 +11,8 @@ use crate::types::{Literal, Loc, Unit};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct StackComment {
-    pub inputs: Vec<String>,
-    pub outputs: Vec<String>,
+    pub(crate) inputs: Vec<String>,
+    pub(crate) outputs: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -34,14 +34,30 @@ pub enum TokenKind {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Token {
-    pub kind: TokenKind,
-    pub loc: Loc,
+    pub(crate) kind: TokenKind,
+    pub(crate) loc: Loc,
+}
+
+impl Token {
+    pub fn kind(&self) -> &TokenKind {
+        &self.kind
+    }
 }
 
 #[derive(Debug, Default)]
 pub struct Read {
-    pub tokens: Vec<Token>,
-    pub problems: Vec<Problem>,
+    pub(crate) tokens: Vec<Token>,
+    pub(crate) problems: Vec<Problem>,
+}
+
+impl Read {
+    pub fn tokens(&self) -> &[Token] {
+        &self.tokens
+    }
+
+    pub fn problems(&self) -> &[Problem] {
+        &self.problems
+    }
 }
 
 struct Scan {

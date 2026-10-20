@@ -19,14 +19,12 @@ pub mod api {
     pub use crate::check::{
         ErroredSketch, Known, Oracle, Report, check, check_resolved, check_with,
     };
-    pub use crate::geom::{Profile, ProfileKind};
-    pub use crate::lexicon::{
-        Entry, Lexicon, LexiconError, Op, Refusal, Select, Vocab, vocabulary,
-    };
+    pub use crate::geom::{Misplaced, Profile, ProfileKind};
+    pub use crate::lexicon::{Lexicon, LexiconError, Select, Vocab, vocabulary};
     pub use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
     pub use crate::program::{
         Axis, DatumItem, FeatureItem, Item, PatternItem, PatternKind, Program, SketchItem,
     };
     pub use crate::reader::{Read, StackComment, Token, TokenKind, read};
-    pub use crate::types::{Literal, Loc, Param, Plane, Signature, Terminator, Ty, Unit};
+    pub use crate::types::{Literal, Loc, Plane, Ty};
 }

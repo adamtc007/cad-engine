@@ -10,9 +10,9 @@ fn dir(name: &str) -> std::path::PathBuf {
 }
 
 fn resolution(o: &Outcome, id: usize) -> &Resolution<cad_board::api::ElementSet> {
-    o.board
+    o.board()
         .ref_resolution(cad_board::api::RefId::from_index(id))
-        .unwrap_or_else(|| panic!("reference {id} was not resolved: {:?}", o.failures))
+        .unwrap_or_else(|| panic!("reference {id} was not resolved: {:?}", o.failures()))
 }
 
 const DRESSED: &str = include_str!("../../../examples/spindle-housing-dressed.cad");
@@ -32,15 +32,15 @@ fn dressed_volume(h: f64) -> f64 {
 
 fn rim_centre(o: &Outcome) -> [f64; 3] {
     let rim = o
-        .board
+        .board()
         .refs()
         .into_iter()
         .last()
         .expect("the rim reference");
-    match o.board.ref_resolution(rim) {
-        Some(Resolution::Resolved(s)) => match s.edges[0].curve {
+    match o.board().ref_resolution(rim) {
+        Some(Resolution::Resolved(s)) => match s.edges()[0].curve {
             Curve::Circle { centre, .. } => centre,
-            Curve::Line { .. } | Curve::Other => panic!("{:?}", s.edges[0]),
+            Curve::Line { .. } | Curve::Other => panic!("{:?}", s.edges()[0]),
         },
         other => panic!("{other:?}"),
     }
@@ -49,11 +49,17 @@ fn rim_centre(o: &Outcome) -> [f64; 3] {
 #[test]
 fn the_dressed_housing_builds_with_its_bore_placed_from_the_top_face() {
     let o = build(DRESSED, &dir("dressed"));
-    assert_eq!(o.status, Status::Built, "{:?} {:?}", o.failures, o.problems);
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
     // nothing is left without a prediction or a fact; the kernel settled one feature
-    assert_eq!(o.unpredicted, 0);
-    assert_eq!(o.settled, vec!["lead-in".to_owned()]);
-    let by_label = |l: &str| o.features.iter().find(|f| f.label == l).unwrap();
+    assert_eq!(o.unpredicted(), 0);
+    assert_eq!(o.settled(), vec!["lead-in".to_owned()]);
+    let by_label = |l: &str| o.features().iter().find(|f| f.label == l).unwrap();
     let e = |l: &str| {
         let x = by_label(l).facts.euler;
         (x.vertices, x.edges, x.faces, x.loops, x.shells, x.genus)
@@ -71,8 +77,8 @@ fn the_dressed_housing_builds_with_its_bore_placed_from_the_top_face() {
     // the chamfer of a circle is the kernel's to say
     assert_eq!(by_label("lead-in").source, Source::Settled);
     assert_eq!(e("lead-in"), (27, 41, 16, 26, 1, 5));
-    assert_eq!(o.settled, vec!["lead-in".to_owned()]);
-    let k = o.kernel.as_ref().unwrap();
+    assert_eq!(o.settled(), vec!["lead-in".to_owned()]);
+    let k = o.kernel().unwrap();
     assert!(k.valid && k.solids == 1);
     assert_eq!(k.bbox, [120.0, 80.0, 60.0]);
     assert!(
@@ -97,19 +103,19 @@ fn the_bore_follows_the_face_it_was_placed_on_when_the_block_grows() {
     let was = build(DRESSED, &dir("dressed-60"));
     let now = build(&taller, &dir("dressed-75"));
     assert_eq!(
-        (was.status, now.status),
+        (was.status(), now.status()),
         (Status::Built, Status::Built),
         "{:?}",
-        now.failures
+        now.failures()
     );
-    assert_eq!(was.board.refs().len(), now.board.refs().len());
-    for id in was.board.refs() {
+    assert_eq!(was.board().refs().len(), now.board().refs().len());
+    for id in was.board().refs() {
         let bound = Binding::bind(resolution(&was, id.index()).clone()).expect("resolved");
         let again = bound.rebind(resolution(&now, id.index()).clone());
         assert!(
             matches!(again, Rebind::Held(_)),
             "{}: {again:?}",
-            was.board.describe_ref(id)
+            was.board().describe_ref(id)
         );
     }
     let c = rim_centre(&now);
@@ -117,7 +123,7 @@ fn the_bore_follows_the_face_it_was_placed_on_when_the_block_grows() {
         (c[0] - 60.0).abs() < 1e-6 && (c[1] - 40.0).abs() < 1e-6 && (c[2] - 75.0).abs() < 1e-6,
         "{c:?}"
     );
-    let v = now.kernel.as_ref().unwrap().volume;
+    let v = now.kernel().unwrap().volume;
     assert!(
         (v - dressed_volume(75.0)).abs() < 1e-3,
         "{v} vs {}",
@@ -143,17 +149,18 @@ fn the_earlier_examples_still_build_unchanged() {
         let src = std::fs::read_to_string(path).unwrap();
         let o = build(&src, &dir(name));
         assert_eq!(
-            o.status,
+            o.status(),
             Status::Built,
             "{name}: {:?} {:?}",
-            o.failures,
-            o.problems
+            o.failures(),
+            o.problems()
         );
         assert_eq!(
-            o.rounds, 1,
+            o.rounds(),
+            1,
             "{name} has no reference, so it costs no extra round"
         );
-        let v = o.kernel.as_ref().unwrap().volume;
+        let v = o.kernel().unwrap().volume;
         assert!((v - volume).abs() < 1e-3, "{name}: {v} vs {volume}");
     }
     let git = std::process::Command::new("git")

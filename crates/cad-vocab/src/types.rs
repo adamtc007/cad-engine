@@ -13,7 +13,7 @@ pub struct Loc {
 
 impl Loc {
     /// From the start of `self` to the end of `last`.
-    pub fn through(self, last: Loc) -> Loc {
+    pub(crate) fn through(self, last: Loc) -> Loc {
         Loc {
             line: self.line,
             col: self.col,
@@ -22,7 +22,7 @@ impl Loc {
         }
     }
 
-    pub fn span(self, file: &str) -> Span {
+    pub(crate) fn span(self, file: &str) -> Span {
         Span {
             file: file.to_owned(),
             start_line: self.line,
@@ -70,7 +70,7 @@ pub enum Ty {
 }
 
 impl Ty {
-    pub const ALL: [Ty; 17] = [
+    pub(crate) const ALL: [Ty; 17] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -90,7 +90,7 @@ impl Ty {
         Ty::Interface,
     ];
 
-    pub fn name(self) -> &'static str {
+    pub(crate) fn name(self) -> &'static str {
         match self {
             Ty::Length => "length",
             Ty::Angle => "angle",
@@ -113,12 +113,12 @@ impl Ty {
     }
 
     /// Whether a literal of type `found` may be given where this is declared.
-    pub fn takes(self, found: Ty) -> bool {
+    pub(crate) fn takes(self, found: Ty) -> bool {
         found == self || (self == Ty::Size && matches!(found, Ty::Length | Ty::Diameter))
     }
 
     /// The words a named value of this type is written as, if it is written as a word.
-    pub fn names(self) -> Option<&'static [&'static str]> {
+    pub(crate) fn names(self) -> Option<&'static [&'static str]> {
         match self {
             Ty::Axis => Some(&["x", "y", "z"]),
             Ty::Corner => Some(&[
@@ -146,20 +146,20 @@ impl Ty {
         }
     }
 
-    pub fn parse(name: &str) -> Option<Ty> {
+    pub(crate) fn parse(name: &str) -> Option<Ty> {
         Ty::ALL.iter().copied().find(|t| t.name() == name)
     }
 }
 
 /// One input, output or named value of a word: a label for the reader and a type.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Param {
-    pub label: String,
-    pub ty: Ty,
+pub(crate) struct Param {
+    pub(crate) label: String,
+    pub(crate) ty: Ty,
 }
 
 impl Param {
-    pub fn typed(ty: Ty) -> Param {
+    pub(crate) fn typed(ty: Ty) -> Param {
         Param {
             label: ty.name().to_owned(),
             ty,
@@ -169,14 +169,14 @@ impl Param {
 
 /// A word's declared effect: inputs bottom to top, outputs, and named values.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Signature {
-    pub inputs: Vec<Param>,
-    pub outputs: Vec<Param>,
-    pub named: Vec<Param>,
+pub(crate) struct Signature {
+    pub(crate) inputs: Vec<Param>,
+    pub(crate) outputs: Vec<Param>,
+    pub(crate) named: Vec<Param>,
 }
 
 impl Signature {
-    pub fn of_types(inputs: &[Ty], outputs: &[Ty]) -> Signature {
+    pub(crate) fn of_types(inputs: &[Ty], outputs: &[Ty]) -> Signature {
         Signature {
             inputs: inputs.iter().copied().map(Param::typed).collect(),
             outputs: outputs.iter().copied().map(Param::typed).collect(),
@@ -184,16 +184,18 @@ impl Signature {
         }
     }
 
-    pub fn input_types(&self) -> Vec<Ty> {
+    #[cfg(test)]
+    pub(crate) fn input_types(&self) -> Vec<Ty> {
         self.inputs.iter().map(|p| p.ty).collect()
     }
 
-    pub fn output_types(&self) -> Vec<Ty> {
+    #[cfg(test)]
+    pub(crate) fn output_types(&self) -> Vec<Ty> {
         self.outputs.iter().map(|p| p.ty).collect()
     }
 
     /// `( point2 w h -- )`, as the reader writes it.
-    pub fn render(&self) -> String {
+    pub(crate) fn render(&self) -> String {
         render_effect(
             self.inputs.iter().map(|p| p.label.as_str()),
             self.outputs.iter().map(|p| p.label.as_str()),
@@ -202,7 +204,7 @@ impl Signature {
 
     /// Whether a stack comment describes this signature: the same arity, and
     /// each item names the parameter by its label or by its type.
-    pub fn matches_comment(&self, inputs: &[String], outputs: &[String]) -> bool {
+    pub(crate) fn matches_comment(&self, inputs: &[String], outputs: &[String]) -> bool {
         let side = |params: &[Param], items: &[String]| {
             params.len() == items.len()
                 && params
@@ -229,7 +231,7 @@ pub(crate) fn render_effect<'a>(
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Unit {
+pub(crate) enum Unit {
     Mm,
     Deg,
     /// A count of copies, in the drawing office's "2 off".
@@ -237,7 +239,7 @@ pub enum Unit {
 }
 
 impl Unit {
-    pub fn parse(word: &str) -> Option<Unit> {
+    pub(crate) fn parse(word: &str) -> Option<Unit> {
         match word {
             "mm" => Some(Unit::Mm),
             "deg" => Some(Unit::Deg),
@@ -250,13 +252,13 @@ impl Unit {
 /// A number carrying its unit (`10 mm`, `5 deg`, `Ø10 mm`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Literal {
-    pub value: f64,
-    pub unit: Unit,
-    pub diameter: bool,
+    pub(crate) value: f64,
+    pub(crate) unit: Unit,
+    pub(crate) diameter: bool,
 }
 
 impl Literal {
-    pub fn ty(self) -> Ty {
+    pub(crate) fn ty(self) -> Ty {
         match (self.unit, self.diameter) {
             (Unit::Mm, false) => Ty::Length,
             (Unit::Mm, true) => Ty::Diameter,
@@ -273,7 +275,7 @@ pub enum Plane {
 
 /// How far a pocket goes.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Terminator {
+pub(crate) enum Terminator {
     /// All the way through the solid.
     Through,
     /// To a depth, in mm, from the sketch plane into the solid.

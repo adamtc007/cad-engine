@@ -12,8 +12,8 @@ const GOLDEN: &str = "tests/golden/plate.py";
 fn emitted() -> String {
     let lexicon = Lexicon::base().expect("the base lexicon");
     let r = check(PLATE, &lexicon);
-    assert!(r.is_clean(), "{:?}", r.problems);
-    let mut b = lower(&r.board, &r.program).expect("lowers");
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let mut b = lower(r.board(), r.program()).expect("lowers");
     b.name = "Plate".into();
     body_to_python(&b, "out/Plate.FCStd", "out/Plate.step")
 }

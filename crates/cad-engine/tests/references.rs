@@ -24,9 +24,9 @@ fn housing(h: u32, tail: &str) -> String {
 const REFS: &str = "block top-of\nblock bottom-of\nblock sides-of edges-of vertical\nbore around\n";
 
 fn resolution(o: &Outcome, id: usize) -> &Resolution<ElementSet> {
-    o.board
+    o.board()
         .ref_resolution(RefId::from_index(id))
-        .unwrap_or_else(|| panic!("reference {id} was not resolved: {:?}", o.failures))
+        .unwrap_or_else(|| panic!("reference {id} was not resolved: {:?}", o.failures()))
 }
 
 fn set(o: &Outcome, id: usize) -> &ElementSet {
@@ -39,12 +39,18 @@ fn set(o: &Outcome, id: usize) -> &ElementSet {
 #[test]
 fn the_housings_references_resolve_to_the_sets_they_name() {
     let o = build(&housing(60, REFS), &dir("refs-housing"));
-    assert_eq!(o.status, Status::Built, "{:?} {:?}", o.failures, o.problems);
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
     let said: Vec<String> = o
-        .board
+        .board()
         .refs()
         .iter()
-        .map(|r| o.board.describe_ref(*r))
+        .map(|r| o.board().describe_ref(*r))
         .collect();
     assert_eq!(
         said,
@@ -59,33 +65,33 @@ fn the_housings_references_resolve_to_the_sets_they_name() {
     );
     // the top: one planar face facing up at the block's height, with the bore cut in it
     let top = set(&o, 0);
-    assert_eq!(top.names.len(), 1);
+    assert_eq!(top.names().len(), 1);
     assert!(
-        matches!(top.faces[0].surface, Surface::Plane { normal, offset }
+        matches!(top.faces()[0].surface, Surface::Plane { normal, offset }
         if normal == [0.0, 0.0, 1.0] && (offset - 60.0).abs() < 1e-6)
     );
     // the bottom: facing down at zero
     let bottom = set(&o, 1);
     assert!(
-        matches!(bottom.faces[0].surface, Surface::Plane { normal, offset }
+        matches!(bottom.faces()[0].surface, Surface::Plane { normal, offset }
         if normal == [0.0, 0.0, -1.0] && offset.abs() < 1e-6)
     );
     // the sides: the four vertical walls, and not the bore's cylinder
     let sides = set(&o, 2);
-    assert_eq!(sides.names.len(), 4);
+    assert_eq!(sides.names().len(), 4);
     assert!(
         sides
-            .faces
+            .faces()
             .iter()
             .all(|f| matches!(f.surface, Surface::Plane { .. }))
     );
     // edges of the sides: twelve (four up each corner, four along the top, four along the bottom)
-    assert_eq!(set(&o, 3).names.len(), 12);
+    assert_eq!(set(&o, 3).names().len(), 12);
     // the vertical ones: the four corners, at the footprint's corners
     let corners = set(&o, 4);
-    assert_eq!(corners.names.len(), 4);
+    assert_eq!(corners.names().len(), 4);
     let mut xy: Vec<(i64, i64)> = corners
-        .edges
+        .edges()
         .iter()
         .map(|e| match e.curve {
             Curve::Line { from, to } => {
@@ -99,13 +105,13 @@ fn the_housings_references_resolve_to_the_sets_they_name() {
     assert_eq!(xy, [(0, 0), (0, 80), (120, 0), (120, 80)]);
     // the rim: one circle, Ø40, in the plane the bore enters by, not the one at the bottom
     let rim = set(&o, 5);
-    assert_eq!(rim.names.len(), 1);
+    assert_eq!(rim.names().len(), 1);
     assert!(
-        matches!(rim.edges[0].curve, Curve::Circle { centre, radius, .. }
+        matches!(rim.edges()[0].curve, Curve::Circle { centre, radius, .. }
         if (centre[2] - 60.0).abs() < 1e-6 && (radius - 20.0).abs() < 1e-6)
     );
     // the references are all of the tip the kernel built last
-    assert_eq!(o.board.label(top.base), Some("bore"));
+    assert_eq!(o.board().label(top.base()), Some("bore"));
 }
 
 /// Law 10: edit the height upstream and every reference still resolves to the
@@ -115,21 +121,21 @@ fn the_housings_references_resolve_to_the_sets_they_name() {
 fn a_height_change_upstream_leaves_every_reference_held() {
     let before = build(&housing(60, REFS), &dir("refs-h60"));
     let after = build(&housing(75, REFS), &dir("refs-h75"));
-    assert_eq!(before.status, Status::Built);
-    assert_eq!(after.status, Status::Built, "{:?}", after.failures);
-    assert_eq!(before.board.refs().len(), after.board.refs().len());
-    for id in before.board.refs() {
+    assert_eq!(before.status(), Status::Built);
+    assert_eq!(after.status(), Status::Built, "{:?}", after.failures());
+    assert_eq!(before.board().refs().len(), after.board().refs().len());
+    for id in before.board().refs() {
         let was = Binding::bind(resolution(&before, id.index()).clone()).expect("resolved before");
         let now = was.rebind(resolution(&after, id.index()).clone());
         assert!(
             matches!(now, Rebind::Held(_)),
             "{}: {now:?}",
-            before.board.describe_ref(id)
+            before.board().describe_ref(id)
         );
     }
     // and the sets did follow the edit: the top is now at 75
     assert!(
-        matches!(set(&after, 0).faces[0].surface, Surface::Plane { offset, .. }
+        matches!(set(&after, 0).faces()[0].surface, Surface::Plane { offset, .. }
         if (offset - 75.0).abs() < 1e-6)
     );
 }
@@ -152,19 +158,19 @@ fn a_missing_bore_loses_its_rim_and_refuses_the_word_that_needs_it() {
     let kernel = Doctored(|r| r.retain(|k, _| !k.starts_with("topo.bore.")));
     let src = housing(60, "bore around\nbore around vertical\n");
     let o = build_with(&src, &kernel, &dir("refs-lost"));
-    assert_eq!(o.status, Status::Failed);
+    assert_eq!(o.status(), Status::Failed);
     // the first rim is Lost, with its producer named in the description
     assert_eq!(
         resolution(&o, 0),
         &Resolution::Lost(LostReason::ProducerGone)
     );
     assert!(
-        o.board
+        o.board()
             .describe_resolution(RefId::from_index(0))
             .contains("`bore`")
     );
     // `vertical` was refused, with the reason in Why
-    let refused: Vec<_> = match o.failures.as_slice() {
+    let refused: Vec<_> = match o.failures() {
         [Failure::Check(problems)] => problems.iter().map(|p| &p.kind).collect(),
         other => panic!("{other:?}"),
     };
@@ -206,18 +212,18 @@ fn a_top_the_kernel_reports_twice_is_ambiguous_and_listed() {
     });
     let src = housing(60, "block top-of\nblock top-of edges-of\n");
     let o = build_with(&src, &kernel, &dir("refs-ambiguous"));
-    assert_eq!(o.status, Status::Failed);
+    assert_eq!(o.status(), Status::Failed);
     let Resolution::Ambiguous(c) = resolution(&o, 0) else {
         panic!("{:?}", resolution(&o, 0));
     };
     assert_eq!(c.as_slice().len(), 2);
-    assert!(c.as_slice().iter().all(|s| s.names.len() == 1));
-    let detail = o.board.describe_resolution(RefId::from_index(0));
+    assert!(c.as_slice().iter().all(|s| s.names().len() == 1));
+    let detail = o.board().describe_resolution(RefId::from_index(0));
     assert!(
         detail.starts_with("ambiguous: {Face") && detail.contains(" or {Face"),
         "{detail}"
     );
-    match o.failures.as_slice() {
+    match o.failures() {
         [Failure::Check(problems)] => {
             let ProblemKind::ReferenceRefused { word, why, .. } = &problems[0].kind else {
                 panic!("{:?}", problems[0]);
@@ -234,17 +240,17 @@ fn a_top_the_kernel_reports_twice_is_ambiguous_and_listed() {
 #[test]
 fn a_source_without_references_costs_no_extra_round() {
     let o = build(&housing(60, ""), &dir("refs-none"));
-    assert_eq!(o.status, Status::Built);
-    assert_eq!(o.rounds, 1);
-    assert!(o.board.refs().is_empty());
+    assert_eq!(o.status(), Status::Built);
+    assert_eq!(o.rounds(), 1);
+    assert!(o.board().refs().is_empty());
 }
 
 #[test]
 fn the_board_is_a_board() {
     // the references live on the board the outcome returns
     let o = build(&housing(60, "block top-of\n"), &dir("refs-board"));
-    let _: &Board = &o.board;
-    assert_eq!(o.rounds, 2);
+    let _: &Board = o.board();
+    assert_eq!(o.rounds(), 2);
 }
 
 /// Law 10, from the source: remove the bore and the word that named it has nothing to name.
@@ -252,15 +258,15 @@ fn the_board_is_a_board() {
 fn removing_the_bore_from_the_source_refuses_the_rim_before_any_kernel_runs() {
     let src = "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nfootprint 60 mm pad :as block\nbore around\n";
     let o = build(src, &dir("refs-removed"));
-    assert_eq!(o.status, Status::Failed);
-    assert_eq!(o.rounds, 1);
-    match o.failures.as_slice() {
+    assert_eq!(o.status(), Status::Failed);
+    assert_eq!(o.rounds(), 1);
+    match o.failures() {
         [Failure::Check(problems)] => {
             assert_eq!(problems[0].kind, ProblemKind::UnknownWord("bore".into()));
         }
         other => panic!("{other:?}"),
     }
-    assert!(o.board.refs().is_empty());
+    assert!(o.board().refs().is_empty());
 }
 
 // ---- fillet and chamfer through the loop ----------------------------------------------
@@ -279,9 +285,15 @@ fn hand_volume(h: f64) -> f64 {
 #[test]
 fn the_corners_are_predicted_and_the_rim_is_settled_by_the_kernel() {
     let o = build(&housing(60, DRESS), &dir("dress"));
-    assert_eq!(o.status, Status::Built, "{:?} {:?}", o.failures, o.problems);
-    assert_eq!(o.unpredicted, 0);
-    let by_label = |l: &str| o.features.iter().find(|f| f.label == l).unwrap();
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    assert_eq!(o.unpredicted(), 0);
+    let by_label = |l: &str| o.features().iter().find(|f| f.label == l).unwrap();
     // block, bore: predicted, as before. The four corners: four isolated line edges, four
     // local operations of (2,3,1,1) on the bored block's (10,15,7,9,1,1), and the kernel agrees.
     assert_eq!(by_label("block").source, Source::Predicted);
@@ -311,8 +323,8 @@ fn the_corners_are_predicted_and_the_rim_is_settled_by_the_kernel() {
         ),
         (19, 29, 12, 14, 1)
     );
-    assert_eq!(o.settled, vec!["lead-in".to_owned()]);
-    let k = o.kernel.as_ref().unwrap();
+    assert_eq!(o.settled(), vec!["lead-in".to_owned()]);
+    let k = o.kernel().unwrap();
     assert!(k.valid && k.solids == 1);
     assert!(
         (k.volume - hand_volume(60.0)).abs() < 1e-3,
@@ -322,16 +334,16 @@ fn the_corners_are_predicted_and_the_rim_is_settled_by_the_kernel() {
     );
     // each reference resolved, to the sets it names
     assert!(
-        o.board
+        o.board()
             .refs()
             .iter()
-            .all(|r| matches!(o.board.ref_resolution(*r), Some(Resolution::Resolved(_))))
+            .all(|r| matches!(o.board().ref_resolution(*r), Some(Resolution::Resolved(_))))
     );
     // the rim is found in the shape of the tip it was made at: the corners fillet's
-    let rim = o.board.refs().into_iter().last().unwrap();
-    assert_eq!(o.board.describe_ref(rim), "bore around");
-    match o.board.ref_resolution(rim) {
-        Some(Resolution::Resolved(s)) => assert_eq!(o.board.label(s.base), Some("corners")),
+    let rim = o.board().refs().into_iter().last().unwrap();
+    assert_eq!(o.board().describe_ref(rim), "bore around");
+    match o.board().ref_resolution(rim) {
+        Some(Resolution::Resolved(s)) => assert_eq!(o.board().label(s.base()), Some("corners")),
         other => panic!("{other:?}"),
     }
 }
@@ -342,21 +354,21 @@ fn a_height_change_leaves_the_dress_ups_references_held_and_the_volume_follows()
     let a = build(&housing(60, DRESS), &dir("dress-60"));
     let b = build(&housing(75, DRESS), &dir("dress-75"));
     assert_eq!(
-        (a.status, b.status),
+        (a.status(), b.status()),
         (Status::Built, Status::Built),
         "{:?}",
-        b.failures
+        b.failures()
     );
-    for id in a.board.refs() {
+    for id in a.board().refs() {
         let was = Binding::bind(resolution(&a, id.index()).clone()).expect("resolved");
         let now = was.rebind(resolution(&b, id.index()).clone());
         assert!(
             matches!(now, Rebind::Held(_)),
             "{}: {now:?}",
-            a.board.describe_ref(id)
+            a.board().describe_ref(id)
         );
     }
-    let v = b.kernel.as_ref().unwrap().volume;
+    let v = b.kernel().unwrap().volume;
     assert!(
         (v - hand_volume(75.0)).abs() < 1e-3,
         "{v} vs {}",
@@ -376,8 +388,8 @@ fn a_fillet_the_kernel_did_not_make_is_a_mismatch_naming_it() {
         }
     });
     let o = build_with(&housing(60, DRESS), &kernel, &dir("dress-mismatch"));
-    assert_eq!(o.status, Status::Failed);
-    match o.failures.as_slice() {
+    assert_eq!(o.status(), Status::Failed);
+    match o.failures() {
         [
             Failure::Mismatch {
                 feature,
@@ -402,8 +414,8 @@ fn a_chamfer_of_a_rim_whose_bore_is_gone_is_refused_with_that_why() {
         &kernel,
         &dir("dress-lost"),
     );
-    assert_eq!(o.status, Status::Failed);
-    match o.failures.as_slice() {
+    assert_eq!(o.status(), Status::Failed);
+    match o.failures() {
         [Failure::Check(problems)] => {
             let ProblemKind::ReferenceRefused {
                 word,
@@ -425,7 +437,7 @@ fn a_chamfer_of_a_rim_whose_bore_is_gone_is_refused_with_that_why() {
         other => panic!("{other:?}"),
     }
     // and no chamfer was made
-    assert!(!o.board.names().contains(&"lead-in"));
+    assert!(!o.board().names().contains(&"lead-in"));
 }
 
 /// Law 10: a fillet of edges the kernel will not name uniquely is not run.
@@ -446,8 +458,8 @@ fn a_fillet_of_an_ambiguous_set_is_refused_before_it_is_run() {
         &kernel,
         &dir("dress-ambiguous"),
     );
-    assert_eq!(o.status, Status::Failed);
-    match o.failures.as_slice() {
+    assert_eq!(o.status(), Status::Failed);
+    match o.failures() {
         [Failure::Check(problems)] => {
             let ProblemKind::ReferenceRefused { word, why, .. } = &problems[0].kind else {
                 panic!("{:?}", problems[0]);
@@ -472,16 +484,22 @@ fn faced(h: u32, tail: &str) -> String {
 #[test]
 fn a_bore_drawn_from_the_top_face_lands_at_its_centre() {
     let o = build(&faced(60, "bore around\n"), &dir("faced"));
-    assert_eq!(o.status, Status::Built, "{:?} {:?}", o.failures, o.problems);
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
     // the same bore the plane-placed housing has, predicted as before
-    let bore = o.features.iter().find(|f| f.label == "bore").unwrap();
+    let bore = o.features().iter().find(|f| f.label == "bore").unwrap();
     assert_eq!(bore.source, cad_engine::api::Source::Predicted);
-    let rim = o.board.refs().into_iter().last().unwrap();
-    let Some(Resolution::Resolved(s)) = o.board.ref_resolution(rim) else {
-        panic!("{:?}", o.board.ref_resolution(rim));
+    let rim = o.board().refs().into_iter().last().unwrap();
+    let Some(Resolution::Resolved(s)) = o.board().ref_resolution(rim) else {
+        panic!("{:?}", o.board().ref_resolution(rim));
     };
-    let Curve::Circle { centre, radius, .. } = s.edges[0].curve else {
-        panic!("{:?}", s.edges[0]);
+    let Curve::Circle { centre, radius, .. } = s.edges()[0].curve else {
+        panic!("{:?}", s.edges()[0]);
     };
     assert!(
         (centre[0] - 60.0).abs() < 1e-6 && (centre[1] - 40.0).abs() < 1e-6,
@@ -492,7 +510,7 @@ fn a_bore_drawn_from_the_top_face_lands_at_its_centre() {
         "{centre:?} {radius}"
     );
     let pi = std::f64::consts::PI;
-    let v = o.kernel.as_ref().unwrap().volume;
+    let v = o.kernel().unwrap().volume;
     assert!((v - (576000.0 - 24000.0 * pi)).abs() < 1e-3, "{v}");
 }
 
@@ -502,26 +520,26 @@ fn the_bore_follows_its_face_when_the_block_grows() {
     let was = build(&faced(60, "bore around\n"), &dir("faced-60"));
     let now = build(&faced(75, "bore around\n"), &dir("faced-75"));
     assert_eq!(
-        (was.status, now.status),
+        (was.status(), now.status()),
         (Status::Built, Status::Built),
         "{:?}",
-        now.failures
+        now.failures()
     );
-    for id in was.board.refs() {
+    for id in was.board().refs() {
         let bound = Binding::bind(resolution(&was, id.index()).clone()).expect("resolved");
         let again = bound.rebind(resolution(&now, id.index()).clone());
         assert!(
             matches!(again, Rebind::Held(_)),
             "{}: {again:?}",
-            was.board.describe_ref(id)
+            was.board().describe_ref(id)
         );
     }
-    let rim = now.board.refs().into_iter().last().unwrap();
-    let Some(Resolution::Resolved(s)) = now.board.ref_resolution(rim) else {
+    let rim = now.board().refs().into_iter().last().unwrap();
+    let Some(Resolution::Resolved(s)) = now.board().ref_resolution(rim) else {
         panic!("not resolved");
     };
-    let Curve::Circle { centre, .. } = s.edges[0].curve else {
-        panic!("{:?}", s.edges[0]);
+    let Curve::Circle { centre, .. } = s.edges()[0].curve else {
+        panic!("{:?}", s.edges()[0]);
     };
     assert!((centre[2] - 75.0).abs() < 1e-6, "{centre:?}");
 }
@@ -536,8 +554,8 @@ fn a_sketch_the_kernel_places_elsewhere_is_a_typed_failure_naming_it() {
         );
     });
     let o = build_with(&faced(60, ""), &kernel, &dir("faced-frame"));
-    assert_eq!(o.status, Status::Failed);
-    match o.failures.as_slice() {
+    assert_eq!(o.status(), Status::Failed);
+    match o.failures() {
         [
             Failure::Frame {
                 label,

@@ -1,0 +1,23 @@
+pub mod cad_mcp
+pub mod cad_mcp::api
+pub struct cad_mcp::api::CadServer
+impl cad_mcp::api::CadServer
+pub fn cad_mcp::api::CadServer::build_tool_attr() -> rmcp::model::tool::Tool
+pub fn cad_mcp::api::CadServer::check_tool_attr() -> rmcp::model::tool::Tool
+pub fn cad_mcp::api::CadServer::interfaces_tool_attr() -> rmcp::model::tool::Tool
+pub fn cad_mcp::api::CadServer::legal_moves_tool_attr() -> rmcp::model::tool::Tool
+pub fn cad_mcp::api::CadServer::vocabulary_tool_attr() -> rmcp::model::tool::Tool
+impl cad_mcp::api::CadServer
+pub fn cad_mcp::api::CadServer::new() -> Self
+pub fn cad_mcp::api::CadServer::with_cwd(std::path::PathBuf) -> Self
+impl core::clone::Clone for cad_mcp::api::CadServer
+pub fn cad_mcp::api::CadServer::clone(&self) -> Self
+impl core::default::Default for cad_mcp::api::CadServer
+pub fn cad_mcp::api::CadServer::default() -> Self
+impl core::fmt::Debug for cad_mcp::api::CadServer
+pub fn cad_mcp::api::CadServer::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl rmcp::handler::server::ServerHandler for cad_mcp::api::CadServer
+pub async fn cad_mcp::api::CadServer::call_tool(&self, rmcp::model::CallToolRequestParams, rmcp::service::RequestContext<rmcp::service::server::RoleServer>) -> core::result::Result<rmcp::model::mrtr::CallToolResponse, rmcp::model::ErrorData>
+pub fn cad_mcp::api::CadServer::get_info(&self) -> rmcp::model::ServerConfig
+pub fn cad_mcp::api::CadServer::get_tool(&self, &str) -> core::option::Option<rmcp::model::tool::Tool>
+pub async fn cad_mcp::api::CadServer::list_tools(&self, core::option::Option<rmcp::model::PaginatedRequestParams>, rmcp::service::RequestContext<rmcp::service::server::RoleServer>) -> core::result::Result<rmcp::model::ListToolsResult, rmcp::model::ErrorData>

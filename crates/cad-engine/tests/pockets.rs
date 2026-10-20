@@ -15,16 +15,16 @@ const FIVE: &str = include_str!("../../../examples/spindle-housing.cad");
 fn the_bore_and_four_bolt_holes_in_one_pocket_are_predicted_and_equal_the_five_pocket_part() {
     let one = build(JOINED, &dir("joined"));
     assert_eq!(
-        one.status,
+        one.status(),
         Status::Built,
         "{:?} {:?}",
-        one.failures,
-        one.problems
+        one.failures(),
+        one.problems()
     );
-    assert_eq!(one.unpredicted, 0);
-    assert!(one.settled.is_empty());
+    assert_eq!(one.unpredicted(), 0);
+    assert!(one.settled().is_empty());
     let holes = one
-        .features
+        .features()
         .iter()
         .find(|f| f.label == "holes")
         .expect("holes");
@@ -37,8 +37,11 @@ fn the_bore_and_four_bolt_holes_in_one_pocket_are_predicted_and_equal_the_five_p
     );
 
     let five = build(FIVE, &dir("five"));
-    assert_eq!(five.status, Status::Built, "{:?}", five.failures);
-    let (a, b) = (one.kernel.expect("kernel"), five.kernel.expect("kernel"));
+    assert_eq!(five.status(), Status::Built, "{:?}", five.failures());
+    let (a, b) = (
+        one.kernel().expect("kernel"),
+        five.kernel().expect("kernel"),
+    );
     assert!(
         (a.volume - b.volume).abs() < 1e-3,
         "{} vs {}",

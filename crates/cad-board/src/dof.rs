@@ -16,7 +16,7 @@ pub enum GeometryDof {
 }
 
 impl SketchGeometryKind {
-    pub fn dof(self) -> GeometryDof {
+    pub(crate) fn dof(self) -> GeometryDof {
         match self {
             SketchGeometryKind::Point => GeometryDof::Fixed(2),
             SketchGeometryKind::Line => GeometryDof::Fixed(4),
@@ -31,7 +31,7 @@ impl SketchGeometryKind {
 
 impl ConstraintKind {
     /// DoF the constraint removes, for the argument shape named in its gloss.
-    pub fn removes(self) -> u32 {
+    pub(crate) fn removes(self) -> u32 {
         match self {
             ConstraintKind::Coincident | ConstraintKind::Symmetric | ConstraintKind::Lock => 2,
             ConstraintKind::PointOnObject
@@ -65,7 +65,7 @@ pub enum MateKind {
 }
 
 impl MateKind {
-    pub const ALL: [MateKind; 8] = [
+    pub(crate) const ALL: [MateKind; 8] = [
         MateKind::Fixed,
         MateKind::Revolute,
         MateKind::Prismatic,
@@ -77,7 +77,7 @@ impl MateKind {
     ];
 
     /// DoF the mate removes between two rigid parts (6 minus the freedom it leaves).
-    pub fn removes(self) -> u32 {
+    pub(crate) fn removes(self) -> u32 {
         match self {
             MateKind::Fixed => 6,
             MateKind::Revolute | MateKind::Prismatic | MateKind::Screw => 5,

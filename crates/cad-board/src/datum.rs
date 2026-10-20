@@ -14,12 +14,6 @@ use crate::select::RefId;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct DatumId(pub(crate) usize);
 
-impl DatumId {
-    pub fn index(self) -> usize {
-        self.0
-    }
-}
-
 /// A datum, with its provenance: what it was made from and where in the history.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct DatumEntry {
