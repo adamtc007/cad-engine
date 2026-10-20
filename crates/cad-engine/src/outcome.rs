@@ -108,9 +108,12 @@ pub struct Outcome {
     pub board: Board,
     pub features: Vec<FeatureFacts>,
     pub kernel: Option<KernelFacts>,
-    /// Builds still unpredicted at the end. Never silent: zero on a clean build.
+    /// Features at the end with neither a prediction nor a kernel fact. A feature
+    /// the board could not predict but the kernel settled is counted under
+    /// `settled`, never here. Never silent: zero on a clean build.
     pub unpredicted: usize,
-    /// Features the board could not predict whose facts the kernel supplied.
+    /// Features the board could not predict whose facts the kernel supplied
+    /// (disjoint from `unpredicted`).
     pub settled: Vec<String>,
     /// Sketches that errored: named, with the code of their first problem.
     pub errored: Vec<ErroredSketch>,

@@ -557,6 +557,8 @@ async fn the_dressed_housing_checks_without_errors_and_builds() {
     // no kernel yet: the references are symbolic, and the words that wait on them say so, as warnings
     assert_eq!(k["ok"], true, "{k}");
     assert_eq!(k["errors"], 0);
+    // `check` has no kernel: the chamfer of a circle is still unpredicted here, and `build` settles it
+    assert_eq!(k["unpredicted"], 1, "{k}");
     let sev: Vec<&str> = k["diagnostics"]
         .as_array()
         .unwrap()
@@ -577,6 +579,7 @@ async fn the_dressed_housing_checks_without_errors_and_builds() {
     let b = c.call("build", json!({ "path": dressed() })).await;
     assert_eq!(b["status"], "built", "{b}");
     assert_eq!(b["unpredicted"], 0);
+    assert_eq!(b["settled"], json!(["lead-in"]));
     let pi = std::f64::consts::PI;
     let expect =
         576000.0 - 24000.0 * pi - 3840.0 * pi - 100.0 * (1.0 - pi / 4.0) * 60.0 - pi * 61.0 / 3.0;

@@ -49,7 +49,8 @@ pub struct Report {
     pub solids: Vec<NodeId>,
     pub problems: Vec<Problem>,
     pub stack: Vec<Ty>,
-    /// Builds the board could not predict; the kernel's word will be needed.
+    /// Builds the board could not predict and `known` does not cover: the
+    /// kernel's word is still needed. A feature `known` settles is in `settled`.
     pub unpredicted: usize,
     /// Features the board could not predict whose facts came from `known`.
     pub settled: Vec<String>,

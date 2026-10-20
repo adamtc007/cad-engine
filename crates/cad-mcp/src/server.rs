@@ -175,7 +175,7 @@ impl CadServer {
     }
 
     #[tool(
-        description = "Build a .cad file in the headless kernel: per-feature facts, volume, bounding box, unpredicted count, kernel version, and the words legal at the end."
+        description = "Build a .cad file in the headless kernel: per-feature facts, volume, bounding box, unpredicted count (features with neither a prediction nor a kernel fact) and the settled list (features the kernel settled), kernel version, and the words legal at the end."
     )]
     async fn build(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
         let src = read_source(&self.paths.resolve(&args.path)?)?;

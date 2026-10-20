@@ -50,7 +50,9 @@ fn rim_centre(o: &Outcome) -> [f64; 3] {
 fn the_dressed_housing_builds_with_its_bore_placed_from_the_top_face() {
     let o = build(DRESSED, &dir("dressed"));
     assert_eq!(o.status, Status::Built, "{:?} {:?}", o.failures, o.problems);
+    // nothing is left without a prediction or a fact; the kernel settled one feature
     assert_eq!(o.unpredicted, 0);
+    assert_eq!(o.settled, vec!["lead-in".to_owned()]);
     let by_label = |l: &str| o.features.iter().find(|f| f.label == l).unwrap();
     let e = |l: &str| {
         let x = by_label(l).facts.euler;
