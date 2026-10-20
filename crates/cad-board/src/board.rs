@@ -10,8 +10,8 @@
 use crate::datum::{DatumEntry, DatumId};
 use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
 use crate::drawing::{
-    Dimension, DimensionEntry, DimensionId, DimensionKind, Drawing, Export, ExportFormat, InView,
-    Sheet, SheetId, SheetSize, View, ViewEntry, ViewGeometry, ViewId,
+    Dimension, DimensionEntry, DimensionId, DimensionKind, DimensionSide, Drawing, Export,
+    ExportFormat, InView, Sheet, SheetId, SheetSize, View, ViewEntry, ViewGeometry, ViewId,
 };
 use crate::footprint::Footprint;
 use crate::frame::Frame;
@@ -831,6 +831,7 @@ impl Board {
         name: impl Into<String>,
         view: ViewId,
         kind: DimensionKind,
+        side: Option<DimensionSide>,
         reference: RefId,
     ) -> Result<DimensionId, BoardError> {
         if self.drawing.views.get(view.0).is_none() {
@@ -843,6 +844,7 @@ impl Board {
                 name: name.into(),
                 view,
                 kind,
+                side,
                 reference,
             },
             in_view: None,

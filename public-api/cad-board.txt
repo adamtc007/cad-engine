@@ -194,11 +194,33 @@ pub fn cad_board::api::DimensionKind::clone(&self) -> Self
 impl core::cmp::Eq for cad_board::api::DimensionKind
 impl core::cmp::PartialEq for cad_board::api::DimensionKind
 pub fn cad_board::api::DimensionKind::eq(&self, &Self) -> bool
+impl core::convert::From<cad_board::api::DimensionKind> for cad_board::api::Measure
+pub fn cad_board::api::Measure::from(cad_board::api::DimensionKind) -> cad_board::api::Measure
 impl core::fmt::Debug for cad_board::api::DimensionKind
 pub fn cad_board::api::DimensionKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::hash::Hash for cad_board::api::DimensionKind
 pub fn cad_board::api::DimensionKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::DimensionKind
+pub enum cad_board::api::DimensionSide
+pub cad_board::api::DimensionSide::Above
+pub cad_board::api::DimensionSide::Below
+pub cad_board::api::DimensionSide::Left
+pub cad_board::api::DimensionSide::Right
+impl cad_board::api::DimensionSide
+pub const cad_board::api::DimensionSide::ALL: [cad_board::api::DimensionSide; 4]
+pub fn cad_board::api::DimensionSide::name(self) -> &'static str
+pub fn cad_board::api::DimensionSide::parse(&str) -> core::option::Option<cad_board::api::DimensionSide>
+pub fn cad_board::api::DimensionSide::suits(self, cad_board::api::DimensionKind) -> bool
+impl core::clone::Clone for cad_board::api::DimensionSide
+pub fn cad_board::api::DimensionSide::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::DimensionSide
+impl core::cmp::PartialEq for cad_board::api::DimensionSide
+pub fn cad_board::api::DimensionSide::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::DimensionSide
+pub fn cad_board::api::DimensionSide::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::DimensionSide
+pub fn cad_board::api::DimensionSide::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::DimensionSide
 pub enum cad_board::api::DrawingKind
 pub cad_board::api::DrawingKind::Dimension
 pub cad_board::api::DrawingKind::Section
@@ -820,8 +842,12 @@ impl core::marker::Copy for cad_board::api::TopologyKind
 pub enum cad_board::api::Unmeasurable
 pub cad_board::api::Unmeasurable::EdgeCount(usize)
 pub cad_board::api::Unmeasurable::FaceOnNeedsAnAxis
+pub cad_board::api::Unmeasurable::FeetNotOpposite
 pub cad_board::api::Unmeasurable::NotACircle
+pub cad_board::api::Unmeasurable::NotParallel
 pub cad_board::api::Unmeasurable::NotSquare
+pub cad_board::api::Unmeasurable::SideNotAlongTheLines
+pub cad_board::api::Unmeasurable::SideOnOneElement
 impl core::clone::Clone for cad_board::api::Unmeasurable
 pub fn cad_board::api::Unmeasurable::clone(&self) -> Self
 impl core::cmp::Eq for cad_board::api::Unmeasurable
@@ -907,7 +933,7 @@ pub fn cad_board::api::Binding<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> 
 pub struct cad_board::api::Board
 impl cad_board::api::Board
 pub fn cad_board::api::Board::add_datum(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::DatumKind, cad_board::api::Cursor, core::option::Option<cad_board::api::RefId>) -> core::result::Result<cad_board::api::DatumId, cad_board::api::BoardError>
-pub fn cad_board::api::Board::add_dimension(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::ViewId, cad_board::api::DimensionKind, cad_board::api::RefId) -> core::result::Result<cad_board::api::DimensionId, cad_board::api::BoardError>
+pub fn cad_board::api::Board::add_dimension(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::ViewId, cad_board::api::DimensionKind, core::option::Option<cad_board::api::DimensionSide>, cad_board::api::RefId) -> core::result::Result<cad_board::api::DimensionId, cad_board::api::BoardError>
 pub fn cad_board::api::Board::add_export(&mut self, cad_board::api::SheetId, cad_board::api::ExportFormat, impl core::convert::Into<alloc::string::String>) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::add_feature(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::FeatureKind) -> cad_board::api::NodeId
 pub fn cad_board::api::Board::add_interface(&mut self, cad_board::api::Interface) -> core::result::Result<cad_board::api::InterfaceId, cad_board::api::BoardError>
@@ -1047,8 +1073,10 @@ pub struct cad_board::api::Dimension
 impl cad_board::api::Dimension
 pub fn cad_board::api::Dimension::annotates(&self) -> cad_board::api::ViewId
 pub fn cad_board::api::Dimension::kind(&self) -> cad_board::api::DimensionKind
+pub fn cad_board::api::Dimension::measure(&self) -> cad_board::api::Measure
 pub fn cad_board::api::Dimension::name(&self) -> &str
 pub fn cad_board::api::Dimension::reference(&self) -> cad_board::api::RefId
+pub fn cad_board::api::Dimension::side(&self) -> core::option::Option<cad_board::api::DimensionSide>
 impl core::clone::Clone for cad_board::api::Dimension
 pub fn cad_board::api::Dimension::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_board::api::Dimension
@@ -1247,6 +1275,19 @@ pub fn cad_board::api::InterfaceId::fmt(&self, &mut core::fmt::Formatter<'_>) ->
 impl core::hash::Hash for cad_board::api::InterfaceId
 pub fn cad_board::api::InterfaceId::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::InterfaceId
+pub struct cad_board::api::Measure
+pub cad_board::api::Measure::kind: cad_board::api::DimensionKind
+pub cad_board::api::Measure::side: core::option::Option<cad_board::api::DimensionSide>
+impl core::clone::Clone for cad_board::api::Measure
+pub fn cad_board::api::Measure::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Measure
+impl core::cmp::PartialEq for cad_board::api::Measure
+pub fn cad_board::api::Measure::eq(&self, &Self) -> bool
+impl core::convert::From<cad_board::api::DimensionKind> for cad_board::api::Measure
+pub fn cad_board::api::Measure::from(cad_board::api::DimensionKind) -> cad_board::api::Measure
+impl core::fmt::Debug for cad_board::api::Measure
+pub fn cad_board::api::Measure::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Measure
 pub struct cad_board::api::Mismatch
 pub cad_board::api::Mismatch::expected: alloc::string::String
 pub cad_board::api::Mismatch::found: alloc::string::String
@@ -1479,6 +1520,6 @@ pub fn cad_board::api::mate_table() -> alloc::vec::Vec<(cad_board::api::MateKind
 pub fn cad_board::api::postcondition(cad_board::api::Facts, &[cad_board::api::Step]) -> core::result::Result<cad_board::api::Facts, cad_board::api::Gap>
 pub fn cad_board::api::resolve(&cad_board::api::Board, cad_board::api::RefId, &cad_board::api::Topology) -> cad_board::api::Resolution<cad_board::api::ElementSet>
 pub fn cad_board::api::resolve_at(&cad_board::api::Board, cad_board::api::RefId, cad_board::api::Cursor, &cad_board::api::Topology) -> cad_board::api::Resolution<cad_board::api::ElementSet>
-pub fn cad_board::api::resolve_in_view(&cad_board::api::View, &cad_board::api::ViewGeometry, cad_board::api::DimensionKind, &cad_board::api::ElementSet, &cad_board::api::Shape) -> core::result::Result<cad_board::api::Resolution<cad_board::api::InView>, cad_board::api::Unmeasurable>
+pub fn cad_board::api::resolve_in_view(&cad_board::api::View, &cad_board::api::ViewGeometry, impl core::convert::Into<cad_board::api::Measure>, &cad_board::api::ElementSet, &cad_board::api::Shape) -> core::result::Result<cad_board::api::Resolution<cad_board::api::InView>, cad_board::api::Unmeasurable>
 pub fn cad_board::api::sketch_geometry_table() -> alloc::vec::Vec<(cad_board::api::SketchGeometryKind, cad_board::api::GeometryDof)>
 pub type cad_board::api::Vec3 = [f64; 3]

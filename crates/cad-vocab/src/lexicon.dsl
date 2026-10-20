@@ -348,9 +348,10 @@
   :also-inputs [(site edges) (view view)]
   :outputs []
   :named [(kind dimension-kind)]
+  :optional [(on dimension-side)]
   :labels true
   :op drawing-dimension
-  :gloss "dimension the faces or edges as the view shows them: a distance across (x), up (y) or true, a diameter or a radius, and name it"
+  :gloss "dimension the faces or edges as the view shows them: a distance across (x), up (y) or true, a diameter or a radius, drawn :on a side (below, above, left, right) if named, and name it"
   :example "cube front-of front-view dimension :kind distance-x :as width")
 
 (word export

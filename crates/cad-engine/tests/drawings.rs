@@ -53,6 +53,77 @@ fn the_cube_drawing_builds_and_its_dimensions_are_read_back_from_the_kernel() {
     eprintln!("{:#?}", o.dimensions());
 }
 
+/// A true distance between two parallel edges (ruling 3 on cad-ref-005):
+/// the board computes their distance apart and draws it between their feet,
+/// two of the solid's vertices, which the kernel measures true; the value read
+/// back is the proof. Placed `:on above` (ruling 2), it is drawn at the lines'
+/// top ends instead, and reads the same.
+#[test]
+fn a_true_distance_between_parallel_edges_is_read_back_and_a_side_places_it() {
+    let o = build(
+        &format!(
+            "{CUBE}cube front-of edges-of vertical front-view dimension :kind distance :as across
+cube front-of front-view dimension :kind distance-x :on above :as over
+cube right-of right-view dimension :kind distance-y :on right :as up
+"
+        ),
+        &dir("drawing-parallel"),
+    );
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    for name in ["across", "over", "up"] {
+        let d = dimension(&o, name);
+        assert_eq!(
+            (d.predicted, d.measured, d.view_refs.len(), d.refs.len()),
+            (Some(50.0), Some(50.0), 2, 2),
+            "{d:?}"
+        );
+    }
+    // above and to the right are other vertices than the default's
+    let default = build(&format!("{CUBE}{DIMENSIONS}"), &dir("drawing-default-side"));
+    assert_ne!(
+        dimension(&o, "over").refs,
+        dimension(&default, "width").refs
+    );
+    assert_ne!(dimension(&o, "up").refs, dimension(&default, "height").refs);
+    eprintln!("{:#?}", o.dimensions());
+}
+
+/// A side that is not an end of the lines is refused before the kernel is
+/// asked, C0052: a distance across is drawn below or above.
+#[test]
+fn a_side_across_the_lines_is_refused_at_check() {
+    let r = check(
+        &format!(
+            "{CUBE}cube front-of front-view dimension :kind distance-x :on left :as w
+"
+        ),
+        &Lexicon::base().expect("lexicon"),
+    );
+    let codes: Vec<&str> = r.problems().iter().map(|p| p.kind.code()).collect();
+    assert_eq!(codes, ["C0052"], "{:?}", r.problems());
+    let nowhere = check(
+        &format!(
+            "{CUBE}cube front-of front-view dimension :kind distance-x :on behind :as w
+"
+        ),
+        &Lexicon::base().expect("lexicon"),
+    );
+    assert!(
+        nowhere.problems()[0]
+            .kind
+            .message()
+            .contains("below, above, left, right"),
+        "{:?}",
+        nowhere.problems()
+    );
+}
+
 fn check_problems(o: &Outcome) -> &[cad_vocab::api::Problem] {
     let [Failure::Check(problems)] = o.failures() else {
         panic!("{:?}", o.failures());

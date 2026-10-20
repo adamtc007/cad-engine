@@ -108,6 +108,9 @@ pub cad_vocab::api::ProblemKind::Illegal::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::IncompleteDefinition
 pub cad_vocab::api::ProblemKind::IncompleteDefinition::missing: cad_vocab::api::Missing
 pub cad_vocab::api::ProblemKind::IncompleteDefinition::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::InterfaceAmbiguous
+pub cad_vocab::api::ProblemKind::InterfaceAmbiguous::detail: alloc::string::String
+pub cad_vocab::api::ProblemKind::InterfaceAmbiguous::interface: alloc::string::String
 pub cad_vocab::api::ProblemKind::InterfaceLost
 pub cad_vocab::api::ProblemKind::InterfaceLost::detail: alloc::string::String
 pub cad_vocab::api::ProblemKind::InterfaceLost::interface: alloc::string::String
@@ -258,6 +261,7 @@ pub cad_vocab::api::Ty::Corner
 pub cad_vocab::api::Ty::Count
 pub cad_vocab::api::Ty::Diameter
 pub cad_vocab::api::Ty::DimensionKind
+pub cad_vocab::api::Ty::DimensionSide
 pub cad_vocab::api::Ty::Edges
 pub cad_vocab::api::Ty::ExportFormat
 pub cad_vocab::api::Ty::Faces

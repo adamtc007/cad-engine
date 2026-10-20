@@ -272,3 +272,33 @@ fn an_interface_is_resolved_at_the_tip_and_a_later_cut_can_lose_it() {
     let top = interface(&o, "top");
     assert!(top.resolved, "{top:?}");
 }
+
+/// An interface Ambiguous at the tip is an error too (ruling 4 on
+/// cad-ref-005): a slot across the whole top, cut after `top` was exposed,
+/// leaves the top two faces, and a claim names one thing. C0054 at the
+/// `expose`; the build fails, as it does for Lost.
+#[test]
+fn an_interface_ambiguous_at_the_tip_fails_the_build() {
+    let block = "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nfootprint 60 mm pad :as block\n";
+    let slot = "xy sketch slot :at 60 mm\n  -10 mm 30 mm at 140 mm 20 mm rect\nend-sketch\nslot 10 mm to-depth pocket :as groove\n";
+    let o = build(
+        &format!("{block}{TOP}{slot}"),
+        &dir("interfaces-tip-ambiguous"),
+    );
+    assert_eq!(o.status(), Status::Failed, "{:?}", o.problems());
+    let [Failure::Check(problems)] = o.failures() else {
+        panic!("{:?}", o.failures());
+    };
+    let [split] = problems.as_slice() else {
+        panic!("{problems:?}");
+    };
+    assert_eq!(split.kind.code(), "C0054");
+    assert!(
+        matches!(&split.kind, ProblemKind::InterfaceAmbiguous { interface, detail }
+            if interface == "top" && detail.starts_with("ambiguous: ")),
+        "{split:?}"
+    );
+    assert_eq!(split.loc.line, 5, "{split:?}");
+    let top = interface(&o, "top");
+    assert!(!top.resolved, "{top:?}");
+}

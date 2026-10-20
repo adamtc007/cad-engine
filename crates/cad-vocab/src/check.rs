@@ -19,12 +19,12 @@ use std::rc::Rc;
 
 use cad_board::api::{
     Board, BoardError, ConstraintKind, Cursor, Cut, DatumId, DatumKind, DimensionId, DimensionKind,
-    EdgeKind, ElementSet, ExportFormat, Facts, FeatureKind, FeatureState, Fit, Footprint, Frame,
-    FrameOrigin, Gap, Interface, InterfaceId, InterfaceKind, Layout, LostReason, NoFrame, NodeId,
-    Outline, PartId, Pattern, ProfileShape, Projection, Query, RefExpr, RefId, Resolution, SheetId,
-    SheetSize, SketchDof, SketchGeometryKind, SketchState, Surface, Topology, TopologyKind,
-    Unsupported, Vec3, Verdict, View, ViewGeometry, ViewId, face_frame, resolve, resolve_at,
-    resolve_in_view,
+    DimensionSide, EdgeKind, ElementSet, ExportFormat, Facts, FeatureKind, FeatureState, Fit,
+    Footprint, Frame, FrameOrigin, Gap, Interface, InterfaceId, InterfaceKind, Layout, LostReason,
+    NoFrame, NodeId, Outline, PartId, Pattern, ProfileShape, Projection, Query, RefExpr, RefId,
+    Resolution, SheetId, SheetSize, SketchDof, SketchGeometryKind, SketchState, Surface, Topology,
+    TopologyKind, Unmeasurable, Unsupported, Vec3, Verdict, View, ViewGeometry, ViewId, face_frame,
+    resolve, resolve_at, resolve_in_view,
 };
 use dsl_diagnostics::{Diagnostic, DiagnosticBag, DiagnosticSeverity};
 
@@ -1030,17 +1030,23 @@ impl<'a> Machine<'a> {
                 continue;
             }
             // a false claim is a defect, not a note (cad-ref-004 ruling 1)
-            if matches!(
-                self.board.interface_resolution(id),
-                Some(Resolution::Lost(_))
-            ) {
-                self.problem(
+            // and so is one that names several things (ruling 4 on cad-ref-005)
+            match self.board.interface_resolution(id) {
+                Some(Resolution::Lost(_)) => self.problem(
                     ProblemKind::InterfaceLost {
                         interface: interface.name().to_owned(),
                         detail: self.board.describe_interface(id),
                     },
                     loc,
-                );
+                ),
+                Some(Resolution::Ambiguous(_)) => self.problem(
+                    ProblemKind::InterfaceAmbiguous {
+                        interface: interface.name().to_owned(),
+                        detail: self.board.describe_interface(id),
+                    },
+                    loc,
+                ),
+                Some(Resolution::Resolved(_) | Resolution::Pending(_)) | None => {}
             }
             if let Some(Err(m)) = checked {
                 self.problem(
@@ -1401,6 +1407,7 @@ impl<'a> Machine<'a> {
                         | Ty::Projection
                         | Ty::SheetSize
                         | Ty::DimensionKind
+                        | Ty::DimensionSide
                         | Ty::ExportFormat),
                     ) => {
                         if !ty.names().is_some_and(|ns| ns.contains(&n.as_str())) {
@@ -3155,7 +3162,22 @@ impl<'a> Machine<'a> {
             return None;
         }
         let kind = named_name(named, "kind").and_then(DimensionKind::parse)?;
-        let id = match self.board.add_dimension(path, view, kind, reference) {
+        let side = named_name(named, "on").and_then(DimensionSide::parse);
+        // a side is an end of the lines a dimension across or up is drawn between
+        if let Some(side) = side
+            && !side.suits(kind)
+        {
+            self.problem(
+                ProblemKind::Unmeasurable {
+                    dimension: path,
+                    kind: kind.name(),
+                    why: Unmeasurable::SideNotAlongTheLines,
+                },
+                loc,
+            );
+            return None;
+        }
+        let id = match self.board.add_dimension(path, view, kind, side, reference) {
             Ok(id) => id,
             Err(err) => {
                 self.board_problem(err, loc);
@@ -3235,7 +3257,7 @@ impl<'a> Machine<'a> {
         else {
             return;
         };
-        let resolution = match resolve_in_view(&view, geometry, d.kind(), set, shape) {
+        let resolution = match resolve_in_view(&view, geometry, d.measure(), set, shape) {
             Ok(r) => r,
             Err(why) => {
                 self.problem(

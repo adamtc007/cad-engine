@@ -207,6 +207,13 @@ pub enum ProblemKind {
         interface: String,
         detail: String,
     },
+    /// An interface that names several things in the finished piece: it
+    /// resolves Ambiguous at the tip, and a claim names one thing (ruling 4
+    /// on cad-ref-005).
+    InterfaceAmbiguous {
+        interface: String,
+        detail: String,
+    },
     /// A dimension's reference resolves on the solid, but not to one reading
     /// in its view: Ambiguous there, or Lost-in-view (hidden, seen end-on).
     DimensionNotInView {
@@ -280,6 +287,7 @@ impl ProblemKind {
             ProblemKind::DimensionNotInView { .. } => "C0051",
             ProblemKind::Unmeasurable { .. } => "C0052",
             ProblemKind::ExportPath { .. } => "C0053",
+            ProblemKind::InterfaceAmbiguous { .. } => "C0054",
             ProblemKind::NonPositive { .. } => "C0030",
             ProblemKind::SketchStillOpen => "C0031",
             ProblemKind::SketchNotFree { .. } => "C0032",
@@ -339,6 +347,7 @@ impl ProblemKind {
             | ProblemKind::FitNotForKind { .. }
             | ProblemKind::InterfaceMismatch { .. }
             | ProblemKind::InterfaceLost { .. }
+            | ProblemKind::InterfaceAmbiguous { .. }
             | ProblemKind::DimensionNotInView { .. }
             | ProblemKind::Unmeasurable { .. }
             | ProblemKind::ExportPath { .. }
@@ -524,6 +533,9 @@ impl ProblemKind {
             ProblemKind::InterfaceLost { interface, detail } => format!(
                 "the interface `{interface}` is a claim about the finished piece, and the piece no longer has it: {detail}"
             ),
+            ProblemKind::InterfaceAmbiguous { interface, detail } => format!(
+                "the interface `{interface}` is a claim about the finished piece, and a claim names one thing; the piece has several it could be: {detail}"
+            ),
             ProblemKind::DimensionNotInView {
                 dimension,
                 reference,
@@ -536,13 +548,17 @@ impl ProblemKind {
             } => {
                 let why = match why {
                     Unmeasurable::EdgeCount(n) => format!(
-                        "a true distance is drawn on one edge, a distance across or up on one edge or between two, and the view shows {n}"
+                        "a distance is drawn on one edge or between two, and the view shows {n}"
                     ),
                     Unmeasurable::NotSquare => {
                         "the edges do not both run square to the way it measures".to_owned()
                     }
                     Unmeasurable::NotACircle => "it is drawn on one circle seen face-on".to_owned(),
                     Unmeasurable::FaceOnNeedsAnAxis => "a face seen face-on is dimensioned across it, `distance-x`, or up it, `distance-y`".to_owned(),
+                    Unmeasurable::NotParallel => "a true distance between two edges is between parallel lines, and these are not".to_owned(),
+                    Unmeasurable::FeetNotOpposite => "it is drawn between the lines' ends on its side, and those are not opposite each other, so they do not measure the lines' distance apart; draw it on the other side".to_owned(),
+                    Unmeasurable::SideNotAlongTheLines => "its side is not an end of the lines it is drawn between: `below` or `above` for lines up the view (a distance across), `left` or `right` for lines across it (a distance up)".to_owned(),
+                    Unmeasurable::SideOnOneElement => "a side places a dimension drawn between two lines, and this one is drawn on one element".to_owned(),
                 };
                 format!("the dimension `{dimension}` is a {kind}, and {why}")
             }

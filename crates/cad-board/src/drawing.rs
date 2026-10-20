@@ -137,6 +137,77 @@ impl DimensionKind {
     }
 }
 
+/// Where a dimension between two lines is drawn: at the ends of the lines on
+/// that side of the view (ruling 2 on cad-ref-005). Below or above for lines
+/// that run up the view, left or right for lines that run across it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DimensionSide {
+    Below,
+    Above,
+    Left,
+    Right,
+}
+
+impl DimensionSide {
+    pub const ALL: [DimensionSide; 4] = [
+        DimensionSide::Below,
+        DimensionSide::Above,
+        DimensionSide::Left,
+        DimensionSide::Right,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            DimensionSide::Below => "below",
+            DimensionSide::Above => "above",
+            DimensionSide::Left => "left",
+            DimensionSide::Right => "right",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<DimensionSide> {
+        DimensionSide::ALL.into_iter().find(|k| k.name() == s)
+    }
+
+    /// The view axis the side is an end of (0 across, 1 up), and whether it
+    /// is that axis's high end.
+    fn end(self) -> (usize, bool) {
+        match self {
+            DimensionSide::Below => (1, false),
+            DimensionSide::Above => (1, true),
+            DimensionSide::Left => (0, false),
+            DimensionSide::Right => (0, true),
+        }
+    }
+
+    /// Whether a dimension of `kind` can be drawn on this side: one across
+    /// is between lines that run up the view, one up between lines across
+    /// it; a true distance, a diameter or a radius depends on the lines.
+    pub fn suits(self, kind: DimensionKind) -> bool {
+        let (axis, _) = self.end();
+        match kind {
+            DimensionKind::DistanceX => axis == 1,
+            DimensionKind::DistanceY => axis == 0,
+            DimensionKind::Distance | DimensionKind::Diameter | DimensionKind::Radius => true,
+        }
+    }
+}
+
+/// How a dimension measures: its kind, and the side it is drawn on if the
+/// source names one (default: the lines' ends lowest across the axis they
+/// run along, below for lines up the view, left for lines across it).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Measure {
+    pub kind: DimensionKind,
+    pub side: Option<DimensionSide>,
+}
+
+impl From<DimensionKind> for Measure {
+    fn from(kind: DimensionKind) -> Measure {
+        Measure { kind, side: None }
+    }
+}
+
 /// What a sheet is written out as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ExportFormat {
@@ -282,6 +353,7 @@ pub struct Dimension {
     pub(crate) name: String,
     pub(crate) view: ViewId,
     pub(crate) kind: DimensionKind,
+    pub(crate) side: Option<DimensionSide>,
     pub(crate) reference: crate::select::RefId,
 }
 
@@ -297,6 +369,18 @@ impl Dimension {
 
     pub fn kind(&self) -> DimensionKind {
         self.kind
+    }
+
+    /// The side the source places it on, if it names one.
+    pub fn side(&self) -> Option<DimensionSide> {
+        self.side
+    }
+
+    pub fn measure(&self) -> Measure {
+        Measure {
+            kind: self.kind,
+            side: self.side,
+        }
     }
 
     pub fn reference(&self) -> crate::select::RefId {
@@ -401,8 +485,8 @@ impl InView {
 /// to in the view: a defect of the source, not of the kernel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Unmeasurable {
-    /// A true distance is drawn on one edge, a distance across or up on one
-    /// edge or between two; the view shows this many.
+    /// A distance is drawn on one edge or between two; the view shows this
+    /// many.
     EdgeCount(usize),
     /// A distance across or up the view between two edges that do not both
     /// run square to it.
@@ -411,6 +495,17 @@ pub enum Unmeasurable {
     NotACircle,
     /// A distance across a face seen face-on is along the view's x or y.
     FaceOnNeedsAnAxis,
+    /// A true distance between two edges is between parallel lines.
+    NotParallel,
+    /// A true distance between two parallel lines is drawn between their ends
+    /// on the side it is placed, and those ends are not opposite each other.
+    FeetNotOpposite,
+    /// The side named is not an end of the lines the dimension is drawn
+    /// between: below or above for lines up the view, left or right across.
+    SideNotAlongTheLines,
+    /// A side places a dimension drawn between two lines; this one is drawn
+    /// on one element.
+    SideOnOneElement,
 }
 
 /// A 3D edge as the view would draw it, how near the viewer it lies, and for
@@ -479,6 +574,43 @@ struct Pick {
     solid: Vec<ElementName>,
 }
 
+/// What lies at a line's foot: the view's vertices there, and the solid's
+/// vertices at that end of each edge the view shows there.
+fn foot_pick(
+    front: &[&Projected],
+    foot: [f64; 2],
+    geometry: &ViewGeometry,
+    shape: &Shape,
+    tol: f64,
+) -> Pick {
+    let at = |p: [f64; 2]| (p[0] - foot[0]).abs() <= tol && (p[1] - foot[1]).abs() <= tol;
+    let solid = front
+        .iter()
+        .filter_map(|q| q.ends)
+        .flat_map(|ends| ends.into_iter())
+        .filter(|(_, p)| at(*p))
+        .flat_map(|(point, _)| {
+            shape
+                .vertices
+                .iter()
+                .filter(move |v| crate::topology::near3(v.point, point))
+                .map(|v| v.name.clone())
+        })
+        .fold(Vec::new(), |mut acc: Vec<ElementName>, n| {
+            if !acc.contains(&n) {
+                acc.push(n);
+            }
+            acc
+        });
+    let view = geometry
+        .vertices
+        .iter()
+        .filter(|v| at(v.at))
+        .map(|v| v.name.clone())
+        .collect();
+    Pick { view, solid }
+}
+
 /// Resolve a dimension's reference, already Resolved to `set` on the solid
 /// whose shape is `shape`, in a view the kernel has computed.
 ///
@@ -488,18 +620,22 @@ struct Pick {
 /// onto; where several of the solid's edges project onto one place in the
 /// view, the one nearest the viewer is the one the view shows. A dimension on
 /// one line is drawn on that edge; one between two is drawn between their
-/// feet, each line's end lowest across the axis it measures (below the view
-/// for a distance across, to its left for one up), which a true measurement
-/// reads as the solid's vertices there. Each must match exactly one of the
-/// view's edges or vertices, and one of the solid's: none is Lost-in-view
-/// (hidden, or not drawn), several is Ambiguous.
+/// feet, each line's end on the side it is placed (by default lowest across
+/// the axis the lines run along: below the view for lines up it, to its left
+/// for lines across it), which a true measurement reads as the solid's
+/// vertices there. A true distance between two lines is between parallel
+/// ones, the board's number their distance apart, and their feet must be
+/// opposite each other so that the vertices measure it. Each must match
+/// exactly one of the view's edges or vertices, and one of the solid's: none
+/// is Lost-in-view (hidden, or not drawn), several is Ambiguous.
 pub fn resolve_in_view(
     view: &View,
     geometry: &ViewGeometry,
-    kind: DimensionKind,
+    measure: impl Into<Measure>,
     set: &ElementSet,
     shape: &Shape,
 ) -> Result<Resolution<InView>, Unmeasurable> {
+    let Measure { kind, side } = measure.into();
     let tol = view.tolerance();
     let p = view.projection;
     let centre = geometry.centre;
@@ -595,6 +731,9 @@ pub fn resolve_in_view(
             .collect(),
         solid: front.iter().map(|q| q.edge.clone()).collect(),
     };
+    if side.is_some() && shown.len() == 1 {
+        return Err(Unmeasurable::SideOnOneElement);
+    }
     let (picks, value) = match (kind, shown.as_slice()) {
         (DimensionKind::Diameter | DimensionKind::Radius, [front]) => match front[0].curve {
             Curve2::Circle { radius, .. } => (
@@ -627,52 +766,80 @@ pub fn resolve_in_view(
             };
             (vec![on_edge(front)], value)
         }
-        (DimensionKind::DistanceX | DimensionKind::DistanceY, [one, two]) => {
-            let k = usize::from(kind == DimensionKind::DistanceY);
-            let other = 1 - k;
-            // each line runs square to the axis; its foot is its end lowest across it
-            let mut feet = Vec::with_capacity(2);
+        (
+            DimensionKind::Distance | DimensionKind::DistanceX | DimensionKind::DistanceY,
+            [one, two],
+        ) => {
+            let mut lines = Vec::with_capacity(2);
             for front in [one, two] {
-                let Some(ends) = front[0].ends else {
-                    return Err(Unmeasurable::NotSquare);
-                };
-                let [(_, a), (_, b)] = ends;
-                if (a[k] - b[k]).abs() > tol {
-                    return Err(Unmeasurable::NotSquare);
+                match front[0].ends {
+                    Some(ends) => lines.push(ends),
+                    None if kind == DimensionKind::Distance => {
+                        return Err(Unmeasurable::NotParallel);
+                    }
+                    None => return Err(Unmeasurable::NotSquare),
                 }
-                let foot = if a[other] <= b[other] { a } else { b };
-                // the solid's vertex there, for each edge the view shows there
-                let solid = front
-                    .iter()
-                    .filter_map(|q| q.ends)
-                    .flat_map(|ends| ends.into_iter())
-                    .filter(|(_, at)| {
-                        (at[0] - foot[0]).abs() <= tol && (at[1] - foot[1]).abs() <= tol
-                    })
-                    .flat_map(|(point, _)| {
-                        shape
-                            .vertices
-                            .iter()
-                            .filter(move |v| crate::topology::near3(v.point, point))
-                            .map(|v| v.name.clone())
-                    })
-                    .fold(Vec::new(), |mut acc: Vec<ElementName>, n| {
-                        if !acc.contains(&n) {
-                            acc.push(n);
-                        }
-                        acc
-                    });
-                let view = geometry
-                    .vertices
-                    .iter()
-                    .filter(|v| {
-                        (v.at[0] - foot[0]).abs() <= tol && (v.at[1] - foot[1]).abs() <= tol
-                    })
-                    .map(|v| v.name.clone())
-                    .collect();
-                feet.push((foot, Pick { view, solid }));
             }
-            let value = (feet[0].0[k] - feet[1].0[k]).abs();
+            // the axis of the view the lines run along
+            let along = match kind {
+                DimensionKind::DistanceX | DimensionKind::DistanceY => {
+                    let k = usize::from(kind == DimensionKind::DistanceY);
+                    // each line runs square to the axis it measures along
+                    if lines
+                        .iter()
+                        .any(|[(_, a), (_, b)]| (a[k] - b[k]).abs() > tol)
+                    {
+                        return Err(Unmeasurable::NotSquare);
+                    }
+                    1 - k
+                }
+                DimensionKind::Distance | DimensionKind::Diameter | DimensionKind::Radius => {
+                    let unit = |[(a, _), (b, _)]: [(Vec3, [f64; 2]); 2]| {
+                        let d = sub(b, a);
+                        let n = dot(d, d).sqrt();
+                        [d[0] / n, d[1] / n, d[2] / n]
+                    };
+                    let c = cross(unit(lines[0]), unit(lines[1]));
+                    if dot(c, c).sqrt() > TOL {
+                        return Err(Unmeasurable::NotParallel);
+                    }
+                    let [(_, a), (_, b)] = lines[0];
+                    usize::from((b[1] - a[1]).abs() >= (b[0] - a[0]).abs())
+                }
+            };
+            let (axis, high) = side.map_or((along, false), DimensionSide::end);
+            if axis != along {
+                return Err(Unmeasurable::SideNotAlongTheLines);
+            }
+            let mut feet = Vec::with_capacity(2);
+            for (front, [a, b]) in [one, two].into_iter().zip(lines.iter().copied()) {
+                let foot = if (a.1[axis] <= b.1[axis]) != high {
+                    a
+                } else {
+                    b
+                };
+                feet.push((foot, foot_pick(front, foot.1, geometry, shape, tol)));
+            }
+            let (f, g) = (feet[0].0, feet[1].0);
+            let value = match kind {
+                DimensionKind::DistanceX => (f.1[0] - g.1[0]).abs(),
+                DimensionKind::DistanceY => (f.1[1] - g.1[1]).abs(),
+                DimensionKind::Distance | DimensionKind::Diameter | DimensionKind::Radius => {
+                    // parallel lines: the feet measure their distance apart
+                    // only if the one is square across from the other
+                    let [(a, _), (b, _)] = lines[0];
+                    let span = sub(b, a);
+                    let u = {
+                        let n = dot(span, span).sqrt();
+                        [span[0] / n, span[1] / n, span[2] / n]
+                    };
+                    let w = sub(g.0, f.0);
+                    if dot(w, u).abs() > tol {
+                        return Err(Unmeasurable::FeetNotOpposite);
+                    }
+                    dot(w, w).sqrt()
+                }
+            };
             (feet.into_iter().map(|(_, p)| p).collect(), value)
         }
         (_, many) => return Err(Unmeasurable::EdgeCount(many.len())),
@@ -1064,16 +1231,16 @@ mod tests {
             ),
             Err(Unmeasurable::NotSquare)
         );
-        // a true distance is one edge's length
+        // a true distance between two edges is between parallel ones
         assert_eq!(
             resolve_in_view(
                 &view,
                 &geometry,
                 DimensionKind::Distance,
-                &edges(&shape, &["Edge1", "Edge2"]),
+                &edges(&shape, &["Edge1", "Edge3"]),
                 &shape
             ),
-            Err(Unmeasurable::EdgeCount(2))
+            Err(Unmeasurable::NotParallel)
         );
         let v = resolved(resolve_in_view(
             &view,
@@ -1112,7 +1279,7 @@ mod tests {
             )
             .expect("a reference");
         let d = b
-            .add_dimension("width", view, DimensionKind::DistanceX, face)
+            .add_dimension("width", view, DimensionKind::DistanceX, None, face)
             .expect("a dimension");
         assert_eq!(
             b.record_dimension_value(d, 50.0),
@@ -1140,6 +1307,124 @@ mod tests {
         assert_eq!(b.dimension_value(d), None);
         assert_eq!(b.record_dimension_value(d, 50.0), Ok(()));
         assert_eq!(b.dimension_value(d), Some(50.0));
+    }
+
+    /// A true distance between two parallel edges (ruling 3 on cad-ref-005):
+    /// the board's number is their distance apart, drawn between their feet,
+    /// which must be opposite each other for the vertices to measure it.
+    #[test]
+    fn a_true_distance_between_parallel_edges_is_drawn_at_opposite_feet() {
+        let shape = cube();
+        let (view, geometry) = view_of_cube(Projection::Front, 1.0);
+        let sides = edges(&shape, &["Edge1", "Edge2"]);
+        let v = resolved(resolve_in_view(
+            &view,
+            &geometry,
+            DimensionKind::Distance,
+            &sides,
+            &shape,
+        ));
+        assert_eq!(names(v.view_refs()), ["Vertex0", "Vertex2"]);
+        assert_eq!(names(v.refs()), ["Vertex1", "Vertex2"]);
+        assert!((v.value() - 50.0).abs() < 1e-9);
+        // placed above: at the lines' top ends
+        let above = Measure {
+            kind: DimensionKind::Distance,
+            side: Some(DimensionSide::Above),
+        };
+        let v = resolved(resolve_in_view(&view, &geometry, above, &sides, &shape));
+        assert_eq!(names(v.view_refs()), ["Vertex1", "Vertex3"]);
+        assert_eq!(names(v.refs()), ["Vertex5", "Vertex6"]);
+        assert!((v.value() - 50.0).abs() < 1e-9);
+        // a right edge that starts 10 up: its foot is not opposite the left's,
+        // and the two vertices would not measure the lines' distance apart
+        let mut short = cube();
+        short.edges[1].curve = Curve::Line {
+            from: [50.0, 0.0, 10.0],
+            to: [50.0, 0.0, 50.0],
+        };
+        let sides = edges(&short, &["Edge1", "Edge2"]);
+        assert_eq!(
+            resolve_in_view(&view, &geometry, DimensionKind::Distance, &sides, &short),
+            Err(Unmeasurable::FeetNotOpposite)
+        );
+        // their tops are opposite
+        let v = resolved(resolve_in_view(&view, &geometry, above, &sides, &short));
+        assert!((v.value() - 50.0).abs() < 1e-9);
+    }
+
+    /// `:on` names the side (ruling 2 on cad-ref-005): an end of the lines the
+    /// dimension is drawn between, below or above for lines up the view, left
+    /// or right for lines across it; and only between two lines.
+    #[test]
+    fn a_side_places_the_feet_and_must_be_an_end_of_the_lines() {
+        let shape = cube();
+        let (view, geometry) = view_of_cube(Projection::Front, 1.0);
+        let on = |kind, side| Measure {
+            kind,
+            side: Some(side),
+        };
+        let front = faces(&shape, &["Face1"]);
+        let v = resolved(resolve_in_view(
+            &view,
+            &geometry,
+            on(DimensionKind::DistanceX, DimensionSide::Above),
+            &front,
+            &shape,
+        ));
+        assert_eq!(names(v.view_refs()), ["Vertex1", "Vertex3"]);
+        assert_eq!(names(v.refs()), ["Vertex5", "Vertex6"]);
+        // below is the default
+        let below = resolved(resolve_in_view(
+            &view,
+            &geometry,
+            on(DimensionKind::DistanceX, DimensionSide::Below),
+            &front,
+            &shape,
+        ));
+        let default = resolved(resolve_in_view(
+            &view,
+            &geometry,
+            DimensionKind::DistanceX,
+            &front,
+            &shape,
+        ));
+        assert_eq!(below, default);
+        // up the face: to its right
+        let v = resolved(resolve_in_view(
+            &view,
+            &geometry,
+            on(DimensionKind::DistanceY, DimensionSide::Right),
+            &front,
+            &shape,
+        ));
+        assert_eq!(names(v.view_refs()), ["Vertex2", "Vertex3"]);
+        assert_eq!(
+            resolve_in_view(
+                &view,
+                &geometry,
+                on(DimensionKind::DistanceX, DimensionSide::Left),
+                &front,
+                &shape,
+            ),
+            Err(Unmeasurable::SideNotAlongTheLines)
+        );
+        assert!(!DimensionSide::Left.suits(DimensionKind::DistanceX));
+        assert!(DimensionSide::Left.suits(DimensionKind::DistanceY));
+        // one edge: nothing to place
+        assert_eq!(
+            resolve_in_view(
+                &view,
+                &geometry,
+                on(DimensionKind::Distance, DimensionSide::Below),
+                &edges(&shape, &["Edge3"]),
+                &shape,
+            ),
+            Err(Unmeasurable::SideOnOneElement)
+        );
+        for side in DimensionSide::ALL {
+            assert_eq!(DimensionSide::parse(side.name()), Some(side));
+        }
     }
 
     fn cube_shape() -> Shape {
