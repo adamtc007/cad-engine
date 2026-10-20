@@ -453,6 +453,7 @@ pub fn cad_vocab::api::Program::fmt(&self, &mut core::fmt::Formatter<'_>) -> cor
 pub struct cad_vocab::api::QueryItem
 pub cad_vocab::api::QueryItem::blocks: alloc::vec::Vec<alloc::string::String>
 pub cad_vocab::api::QueryItem::fills: alloc::vec::Vec<alloc::string::String>
+pub cad_vocab::api::QueryItem::holds_while: alloc::vec::Vec<alloc::string::String>
 pub cad_vocab::api::QueryItem::kind: &'static str
 pub cad_vocab::api::QueryItem::loc: cad_vocab::api::Loc
 pub cad_vocab::api::QueryItem::missing: alloc::string::String

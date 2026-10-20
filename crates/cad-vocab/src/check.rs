@@ -21,7 +21,7 @@ use cad_board::api::{
     Board, BoardError, ConstraintKind, Cursor, Cut, DatumId, DatumKind, DimensionId, DimensionKind,
     DimensionSide, EdgeKind, ElementSet, ExportFormat, Exported, Facts, FeatureKind, FeatureState,
     Fit, Footprint, Frame, FrameOrigin, Gap, GroupId, GroupSlot, Interface, InterfaceId,
-    InterfaceKind, Layout, LostReason, Measure, NoFrame, NodeId, Outline, PartId, Pattern,
+    InterfaceKind, Layout, LostReason, Measure, NoFrame, NodeId, Number, Outline, PartId, Pattern,
     ProfileShape, Projection, Query, RefExpr, RefId, Resolution, SheetId, SheetSize, SketchDof,
     SketchGeometryKind, SketchState, Surface, Topology, TopologyKind, Unmeasurable, Unsupported,
     Vec3, Verdict, View, ViewGeometry, ViewId, face_frame, resolve_at, resolve_in_view,
@@ -82,6 +82,11 @@ pub struct QueryItem {
     /// What would fill the hole: a literal of its unit, the words that make a
     /// value of its kind, or for a part the words that draw one.
     pub fills: Vec<String>,
+    /// What the steps predicted past it hold while: the bound on the number
+    /// that keeps each in the shape class its word sets out (`Ø < 80 mm, so
+    /// `bored` stays strictly inside the face it enters`). Empty where nothing
+    /// past it is predicted, or nothing needs a bound.
+    pub holds_while: Vec<String>,
     pub loc: Loc,
 }
 
@@ -99,6 +104,12 @@ impl QueryItem {
         );
         if !self.blocks.is_empty() {
             m.push_str(&format!("; waiting on it: {}", self.blocks.join(", ")));
+        }
+        if !self.holds_while.is_empty() {
+            m.push_str(&format!(
+                "; predicted while {}",
+                self.holds_while.join("; ")
+            ));
         }
         m
     }
@@ -273,8 +284,11 @@ enum Mode {
 /// The one pad a history rests on: where it lies and its outlines.
 struct BasePad {
     bottom: f64,
-    top: f64,
+    /// Its top; `None` for a pad whose length is `?`.
+    top: Option<f64>,
     outlines: Vec<Profile>,
+    /// The pad, if its length is `?`: the node a bound on it is the query of.
+    held: Option<NodeId>,
 }
 
 /// A face of the base pad a sketch lies on, facing out the way the sketch
@@ -284,7 +298,8 @@ struct EntryFace {
     a: usize,
     b: usize,
     region: Vec<Profile>,
-    thickness: f64,
+    /// `None` where it is the pad's length, not given.
+    thickness: Option<f64>,
 }
 
 /// The world axis a direction runs along, and which way, if it runs along one.
@@ -369,16 +384,26 @@ impl BasePad {
         let (k, sign) = world_axis(frame.n())?;
         let level = frame.level();
         let near = |a: f64, b: f64| !on_face || (a - b).abs() <= 1e-7;
-        let height = self.top - self.bottom;
+        let height = self.top.map(|t| t - self.bottom);
         if k == 2 {
-            let face = if sign > 0.0 { self.top } else { -self.bottom };
-            return near(level, face).then(|| EntryFace {
+            // a top not given is no face a sketch is known to lie on
+            let face = if sign > 0.0 {
+                self.top
+            } else {
+                Some(-self.bottom)
+            };
+            let on = match face {
+                Some(face) => near(level, face),
+                None => !on_face,
+            };
+            return on.then(|| EntryFace {
                 a: 0,
                 b: 1,
                 region: self.outlines.clone(),
                 thickness: height,
             });
         }
+        let height = height?;
         let [only] = self.outlines.as_slice() else {
             return None;
         };
@@ -397,7 +422,7 @@ impl BasePad {
             a,
             b: 2,
             region: vec![Profile::rect((along_lo, self.bottom), along_len, height)],
-            thickness: hi - lo,
+            thickness: Some(hi - lo),
         })
     }
 
@@ -839,6 +864,16 @@ struct Machine<'a> {
     /// The queries held off the history: a datum's, a placeholder part's, an
     /// interface's nominal; each with where it was written.
     extra_queries: Vec<(Query, Loc)>,
+    /// Each pad whose length is `?`, by its node and its profile's label: a
+    /// base whose outline is known and whose top is not.
+    held_pads: Vec<(NodeId, String)>,
+    /// Each sketch whose one circle's diameter is `?`, as written, that circle
+    /// placed at its centre with no size: what bounds the diameter is asked of it.
+    held_sketches: Vec<(NodeId, crate::program::SketchItem)>,
+    /// What the predictions carried past each query hold while (cad-ref-004
+    /// ruling 2): the bound on the number that keeps each step in its shape
+    /// class, by the query's node.
+    bounds: Vec<(NodeId, String)>,
 }
 
 fn end(board: &Board) -> Cursor {
@@ -902,6 +937,9 @@ impl<'a> Machine<'a> {
             exposed_at: Vec::new(),
             hole_locs: Vec::new(),
             hole_axes: Vec::new(),
+            held_pads: Vec::new(),
+            held_sketches: Vec::new(),
+            bounds: Vec::new(),
             queries: Vec::new(),
             extra_queries: Vec::new(),
         }
@@ -1059,6 +1097,17 @@ impl<'a> Machine<'a> {
                     .map(str::to_owned)
                     .collect(),
                 fills: self.fills(query.kind),
+                holds_while: self
+                    .board
+                    .find(&query.node)
+                    .map(|n| {
+                        self.bounds
+                            .iter()
+                            .filter(|(m, _)| *m == n)
+                            .map(|(_, b)| b.clone())
+                            .collect()
+                    })
+                    .unwrap_or_default(),
                 node: query.node,
                 missing: query.missing,
                 kind: query.kind,
@@ -2349,6 +2398,61 @@ impl<'a> Machine<'a> {
         Some(vec![Value::Solid(id)])
     }
 
+    /// Whether a step that waits on a `?` is predicted all the same: the
+    /// ledger carries the number symbolically (cad-ref-004 ruling 2). Its own
+    /// number: where its delta does not depend on it (a pad's length, a
+    /// fillet's radius, a chamfer's size, a cut's depth while a bound keeps it
+    /// blind), and nothing above it waits. Past another's number: its own
+    /// delta is as written, and what it meets was judged where the bound
+    /// leaves the number's step (a cut's crossings are in the postcondition; a
+    /// dress-up's edges must be clear of every cut it is made after). Anything
+    /// the board cannot carry needs the value; never a guess.
+    fn carries(&self, id: NodeId, op: &Op) -> bool {
+        let kind = if matches!(op, Op::Pad) {
+            FeatureKind::Pad
+        } else if matches!(op, Op::Pocket) {
+            FeatureKind::Pocket
+        } else if matches!(op, Op::Fillet) {
+            FeatureKind::Fillet
+        } else if matches!(op, Op::Chamfer) {
+            FeatureKind::Chamfer
+        } else if matches!(op, Op::Linear | Op::Polar) {
+            FeatureKind::Pattern
+        } else {
+            return false;
+        };
+        match (self.board.pending(id), self.board.blocked_upstream(id)) {
+            (Some(q), None) => {
+                let Some(n) = Number::of_kind(q.kind) else {
+                    return false;
+                };
+                let bounded = || self.bounds.iter().any(|(m, _)| *m == id);
+                !kind.depends_on(n)
+                    && match kind {
+                        FeatureKind::Pad | FeatureKind::Fillet | FeatureKind::Chamfer => true,
+                        FeatureKind::Pocket | FeatureKind::Hole => bounded(),
+                        FeatureKind::Pattern
+                        | FeatureKind::Revolve
+                        | FeatureKind::Loft
+                        | FeatureKind::Sweep
+                        | FeatureKind::Mirror => false,
+                    }
+            }
+            (None, Some(_)) => match kind {
+                FeatureKind::Fillet | FeatureKind::Chamfer => self.board.crossing(id).is_none(),
+                FeatureKind::Pad
+                | FeatureKind::Pocket
+                | FeatureKind::Hole
+                | FeatureKind::Pattern
+                | FeatureKind::Revolve
+                | FeatureKind::Loft
+                | FeatureKind::Sweep
+                | FeatureKind::Mirror => true,
+            },
+            (Some(_), Some(_)) | (None, None) => false,
+        }
+    }
+
     /// Record what the board predicts a new feature makes, or that it cannot;
     /// or, where the kernel has already said, take its word.
     fn settle(&mut self, id: NodeId, name: &str, e: &Entry, loc: Loc) -> Option<()> {
@@ -2358,11 +2462,8 @@ impl<'a> Machine<'a> {
         // nothing upstream waiting), and otherwise the step needs the value.
         // Either way it is listed by its query, not warned about.
         if self.board.blocked_by(id).is_some() {
-            let symbolic = self.board.pending(id).is_some()
-                && self.board.blocked_upstream(id).is_none()
-                && matches!(e.op, Op::Pad | Op::Fillet | Op::Chamfer);
             let state = match self.board.postcondition(id) {
-                Ok(facts) if symbolic => FeatureState::Built(facts),
+                Ok(facts) if self.carries(id, &e.op) => FeatureState::Built(facts),
                 Ok(_) | Err(_) => FeatureState::Unpredicted(Gap::NeedsValue),
             };
             if let Err(err) = self.board.record_build(id, state) {
@@ -2750,6 +2851,35 @@ impl<'a> Machine<'a> {
             Ok(()) => {
                 let profiles: Option<Vec<Profile>> =
                     open.profiles.iter().map(|(_, g)| *g).collect();
+                // a circle whose diameter is the `?`, its place known and the
+                // rest of the sketch given: what bounds the diameter is asked of it
+                if let (Some((q, _)), Some(centre), Some(offset)) =
+                    (&open.hole, open.hole_centre, open.offset)
+                    && q.kind == Ty::Diameter.name()
+                {
+                    let held: Option<Vec<Profile>> = open
+                        .profiles
+                        .iter()
+                        .map(|(_, g)| match (g, centre) {
+                            (Some(g), _) => Some(*g),
+                            (None, HoleCentre::At(x, y)) => Some(Profile::circle((x, y), 0.0)),
+                            (None, HoleCentre::Of(face)) => Some(Profile::circle_about(face, 0.0)),
+                        })
+                        .collect();
+                    let unknowns = open.profiles.iter().filter(|(_, g)| g.is_none()).count();
+                    if let (Some(profiles), 1) = (held, unknowns) {
+                        self.held_sketches.push((
+                            id,
+                            SketchItem {
+                                label: label.clone(),
+                                offset,
+                                profiles,
+                                parents: open.parents.clone(),
+                                support: open.support,
+                            },
+                        ));
+                    }
+                }
                 match (open.offset, profiles) {
                     _ if open.hole.is_some() => self.program.complete = false,
                     (Some(offset), Some(profiles)) => {
@@ -2817,15 +2947,25 @@ impl<'a> Machine<'a> {
     /// pattern is judged against. `None` where there is more than one pad, or
     /// where a number is the kernel's (a face, the centre of a face).
     fn base_pad(&self) -> Option<BasePad> {
-        let mut pads = self.program.items.iter().filter_map(|i| match i {
-            Item::Feature(f) if f.kind == FeatureKind::Pad => Some(f),
+        // the pads written: lowered, with their length, or held on a `?` length
+        let lowered = self.program.items.iter().filter_map(|i| match i {
+            Item::Feature(f) if f.kind == FeatureKind::Pad => {
+                Some((f.profile.as_str(), f.length, None))
+            }
             Item::Feature(_) | Item::Sketch(_) => None,
         });
-        let (Some(pad), None) = (pads.next(), pads.next()) else {
+        let held = self
+            .held_pads
+            .iter()
+            .map(|(n, profile)| (profile.as_str(), None, Some(*n)));
+        let mut pads = lowered.chain(held);
+        let (Some((profile, length, held)), None) = (pads.next(), pads.next()) else {
             return None;
         };
-        let base = self.sketch_item(&pad.profile)?;
-        let length = pad.length?;
+        let base = self.sketch_item(profile)?;
+        if held.is_none() && length.is_none() {
+            return None;
+        }
         if base.support.is_some() || base.profiles.iter().any(|p| p.centre_of.is_some()) {
             return None;
         }
@@ -2837,8 +2977,9 @@ impl<'a> Machine<'a> {
             .collect();
         Some(BasePad {
             bottom: base.offset,
-            top: base.offset + length,
+            top: length.map(|l| base.offset + l),
             outlines,
+            held,
         })
     }
 
@@ -4304,7 +4445,17 @@ impl<'a> Machine<'a> {
     /// blind if the depth is short of the material behind the face and through
     /// if it is not. Anything else (a face the kernel names, a profile that may
     /// reach the edge of the face, a pad not alone) is the kernel's to say.
-    fn pocket_cut(&self, sketch: NodeId, terminator: Option<Terminator>) -> Cut {
+    ///
+    /// Through a pad whose length is `?`, from a sketch facing up, it goes all
+    /// the way through while the pad's top stays at or below the sketch: that
+    /// bound is returned with the cut, by the pad's node; from a sketch facing
+    /// down at or below the pad's bottom, it goes through whatever the length.
+    fn pocket_cut(
+        &self,
+        sketch: NodeId,
+        terminator: Option<Terminator>,
+        name: &str,
+    ) -> (Cut, Option<(NodeId, String)>) {
         let outlines = || {
             self.sketch_labels
                 .get(&sketch)
@@ -4314,30 +4465,144 @@ impl<'a> Machine<'a> {
             Some(Terminator::Through) | None => {
                 // a profile that reaches the edge of the pad notches it rather
                 // than piercing it: not the through entry, the kernel's to say
-                let notch = self
-                    .base_pad()
+                let pad = self.base_pad();
+                let notch = pad
+                    .as_ref()
                     .zip(outlines())
                     .and_then(|(pad, (frame, o))| pad.reaches_the_edge(frame, &o));
-                return if notch == Some(true) {
-                    Cut::Unknown
-                } else {
-                    Cut::Through
+                if notch == Some(true) {
+                    return (Cut::Unknown, None);
+                }
+                let Some((pad, n)) = pad.and_then(|p| p.held.map(|n| (p, n))) else {
+                    return (Cut::Through, None);
+                };
+                let Some((frame, _)) = outlines() else {
+                    return (Cut::Unknown, None);
+                };
+                return match world_axis(frame.n()) {
+                    Some((2, sign)) if sign > 0.0 && frame.level() > pad.bottom + 1e-7 => (
+                        Cut::Through,
+                        Some((
+                            n,
+                            format!(
+                                "the length ≤ {} mm, so `{name}` goes through it",
+                                frame.level() - pad.bottom
+                            ),
+                        )),
+                    ),
+                    Some((2, sign)) if sign < 0.0 && -frame.level() <= pad.bottom + 1e-7 => {
+                        (Cut::Through, None)
+                    }
+                    Some(_) | None => (Cut::Unknown, None),
                 };
             }
-            Some(Terminator::UpTo(_)) => return Cut::Unknown,
+            Some(Terminator::UpTo(_)) => return (Cut::Unknown, None),
             Some(Terminator::Depth(d)) => d,
         };
         let (Some(pad), Some((frame, outlines))) = (self.base_pad(), outlines()) else {
-            return Cut::Unknown;
+            return (Cut::Unknown, None);
         };
         let Some(face) = pad.inside(frame, &outlines) else {
-            return Cut::Unknown;
+            return (Cut::Unknown, None);
         };
-        if depth < face.thickness - 1e-7 {
-            Cut::Blind
+        let Some(thickness) = face.thickness else {
+            return (Cut::Unknown, None);
+        };
+        if depth < thickness - 1e-7 {
+            (Cut::Blind, None)
         } else {
-            Cut::Through
+            (Cut::Through, None)
         }
+    }
+
+    /// A through pocket by a sketch whose one circle's diameter is `?`: it is
+    /// a through hole while the circle stays strictly inside the face it
+    /// enters, so its diameter below twice the room from its centre to the
+    /// face's edge, the bound returned by the sketch's node. Its footprint is
+    /// the circle at that bound, which holds every circle short of it, so a
+    /// later cut is judged against all of them. Anything else (to a depth, a
+    /// sketch with more in it, a centre the kernel has not placed, a sketch
+    /// not on the face) is the kernel's to say once the value is given.
+    fn held_cut(
+        &self,
+        sketch: NodeId,
+        item: &crate::program::SketchItem,
+        terminator: Option<Terminator>,
+        name: &str,
+    ) -> (Option<Footprint>, Cut, Option<(NodeId, String)>) {
+        let unknown = (None, Cut::Unknown, None);
+        if terminator != Some(Terminator::Through) {
+            return unknown;
+        }
+        let Some(frame) = self.board.frame(sketch) else {
+            return unknown;
+        };
+        let (Some(profiles), Some(pad)) = (self.profiles_in_frame(item, frame), self.base_pad())
+        else {
+            return unknown;
+        };
+        let ([circle], None) = (profiles.as_slice(), pad.held) else {
+            return unknown;
+        };
+        // on the face it enters, facing out of it
+        let Some(face) = pad.entry(frame) else {
+            return unknown;
+        };
+        let Some(centre) = in_world(*circle, frame, face.a, face.b).map(|w| w.at) else {
+            return unknown;
+        };
+        let room = face
+            .region
+            .iter()
+            .filter_map(|r| r.room(centre))
+            .fold(0.0, f64::max);
+        if room <= 1e-7 {
+            return unknown;
+        }
+        let d = 2.0 * room;
+        let bounded = Profile::circle(circle.at, d);
+        (
+            footprint(frame, &[bounded], None),
+            Cut::Through,
+            Some((
+                sketch,
+                format!("Ø < {d} mm, so `{name}` stays strictly inside the face it enters"),
+            )),
+        )
+    }
+
+    /// A pocket to a depth given as `?`: blind while the depth is short of the
+    /// material behind the face it enters, every outline strictly inside the
+    /// face; that bound is returned by the pocket's node, and its footprint is
+    /// the cut at the bound. Anything else needs the value.
+    fn held_depth(
+        &self,
+        id: NodeId,
+        sketch: NodeId,
+        name: &str,
+    ) -> (Option<Footprint>, Cut, Option<(NodeId, String)>) {
+        let unknown = (None, Cut::Unknown, None);
+        let Some((frame, outlines)) = self
+            .sketch_labels
+            .get(&sketch)
+            .and_then(|l| self.outlines_of(l))
+        else {
+            return unknown;
+        };
+        let Some(face) = self.base_pad().and_then(|p| p.inside(frame, &outlines)) else {
+            return unknown;
+        };
+        let Some(thickness) = face.thickness else {
+            return unknown;
+        };
+        (
+            footprint(frame, &outlines, Some(thickness)),
+            Cut::Blind,
+            Some((
+                id,
+                format!("the depth < {thickness} mm, so `{name}` stays blind"),
+            )),
+        )
     }
 
     /// Add a feature on the profile: based on the tip, built as the board predicts.
@@ -4430,20 +4695,40 @@ impl<'a> Machine<'a> {
         {
             return None;
         }
-        if kind == FeatureKind::Pocket && hole.is_none() {
-            if let Some(fp) = self.pocket_footprint(sketch, terminator)
+        // a pad of `?` length is a base whose outline is known
+        if kind == FeatureKind::Pad
+            && hole.is_some()
+            && let Some(profile) = self.sketch_labels.get(&sketch)
+        {
+            self.held_pads.push((id, profile.clone()));
+        }
+        if kind == FeatureKind::Pocket {
+            let held = self
+                .held_sketches
+                .iter()
+                .find(|(n, _)| *n == sketch)
+                .map(|(_, item)| item.clone());
+            let (print, cut, bound) = match (hole, held) {
+                (None, Some(item)) => self.held_cut(sketch, &item, terminator, &name),
+                (None, None) => {
+                    let (cut, bound) = self.pocket_cut(sketch, terminator, &name);
+                    (self.pocket_footprint(sketch, terminator), cut, bound)
+                }
+                (Some(_), _) => self.held_depth(id, sketch, &name),
+            };
+            if let Some(fp) = print
                 && let Err(err) = self.board.set_footprint(id, fp)
             {
                 self.board_problem(err, loc);
                 return None;
             }
-            let cut = self.pocket_cut(sketch, terminator);
             if cut != Cut::Through
                 && let Err(err) = self.board.set_cut(id, cut)
             {
                 self.board_problem(err, loc);
                 return None;
             }
+            self.bounds.extend(bound);
         }
         self.settle(id, &name, e, loc)?;
         let up_to = match terminator {
@@ -4654,8 +4939,8 @@ impl<'a> Machine<'a> {
 mod tests {
     use super::*;
     use cad_board::api::{
-        ElementName, FaceInfo, Facts, Gap, LostReason, Origin, Reaction, Shape, Surface, Topology,
-        Why,
+        ElementName, FaceInfo, Facts, Gap, LostReason, Operation, Origin, Reaction, Shape, Step,
+        Surface, Topology, Why, postcondition,
     };
 
     fn lex() -> Lexicon {
@@ -6628,21 +6913,65 @@ mod tests {
         assert_eq!(q.fills, ["<n> mm"]);
         assert!(!r.program.complete);
         assert_eq!(r.program.labels(), ["outline"]);
-        // what is built on it waits on it: a hole through it is an open question too
+        // what is built on it waits on it, and is carried (cad-ref-004 ruling
+        // 2): a through hole's delta does not depend on the length, so the hole
+        // is predicted, the pad's delta and the hole's, while the pad's top
+        // stays at or below the sketch it is cut from; the query says so
         let r = run(&format!(
             "xy sketch outline :at 0 mm origin 40 mm 20 mm rect end-sketch\noutline ? mm pad :as block\n{HOLED}"
         ));
         assert!(r.is_clean(), "{:?}", r.problems);
+        let pad_and_hole = postcondition(
+            Facts {
+                solids: 1,
+                euler: cad_board::api::fixtures::PAD_EULER,
+            },
+            &[
+                Step::Sweep {
+                    shape: ProfileShape::Circle,
+                    op: Operation::SubtractiveThrough,
+                },
+                Step::Boolean {
+                    shape: ProfileShape::Circle,
+                    op: Operation::SubtractiveThrough,
+                },
+            ],
+        )
+        .expect("the hole's delta");
+        assert_eq!(
+            state_of(&r, "hole"),
+            Some(FeatureState::Built(pad_and_hole))
+        );
+        assert_eq!(r.queries[0].blocks, ["hole"]);
+        assert_eq!(
+            r.queries[0].holds_while,
+            ["the length ≤ 10 mm, so `hole` goes through it"]
+        );
+        assert!(
+            r.queries[0]
+                .message()
+                .contains("predicted while the length ≤ 10 mm"),
+            "{}",
+            r.queries[0].message()
+        );
+        assert_eq!(r.unpredicted, 0);
+        // cut from the pad's bottom plane facing up, it would go down and miss
+        // whatever the length: no bound keeps it through, so it needs the value
+        let r = run(
+            "xy sketch outline :at 0 mm origin 40 mm 20 mm rect end-sketch\noutline ? mm pad :as block\nxy sketch bore :at 0 mm 12 mm 10 mm at Ø10 mm circle end-sketch\nbore through pocket :as hole\n",
+        );
         assert_eq!(
             state_of(&r, "hole"),
             Some(FeatureState::Unpredicted(Gap::NeedsValue))
         );
-        assert_eq!(r.queries[0].blocks, ["hole"]);
-        assert_eq!(r.unpredicted, 0);
+        assert!(r.queries[0].holds_while.is_empty());
     }
 
     /// A circle's diameter given as `?`: the DoF ledger counts it the same (a
-    /// diameter constrains whatever its value); the pocket it makes needs the value.
+    /// diameter constrains whatever its value); the through pocket it makes is
+    /// a through hole whatever the diameter while the circle stays strictly
+    /// inside the face it enters (cad-ref-004 ruling 2): predicted, and the
+    /// query says while what.
     #[test]
     fn a_circle_of_unknown_diameter_is_constrained_and_its_pocket_needs_the_value() {
         let r = run(&format!(
@@ -6655,16 +6984,28 @@ mod tests {
             r.board.sketch_state(bore, end(&r.board)),
             Some(SketchState::Consumed)
         );
-        assert_eq!(
-            state_of(&r, "hole"),
-            Some(FeatureState::Unpredicted(Gap::NeedsValue))
-        );
+        let holed = run(&format!("{BLOCK}{HOLED}"));
+        assert_eq!(state_of(&r, "hole"), state_of(&holed, "hole"));
+        assert!(matches!(state_of(&r, "hole"), Some(FeatureState::Built(_))));
         let [q] = r.queries.as_slice() else {
             panic!("{:?}", r.queries);
         };
         assert_eq!(
             (q.node.as_str(), q.blocks.as_slice()),
             ("bore", &["hole".to_owned()][..])
+        );
+        // centred 12 mm from one edge of the 40 × 20 top and 10 from two others
+        assert_eq!(
+            q.holds_while,
+            ["Ø < 20 mm, so `hole` stays strictly inside the face it enters"]
+        );
+        // to a depth, the diameter's circle is not bound: it needs the value
+        let r = run(&format!(
+            "{BLOCK}xy sketch bore :at 10 mm 12 mm 10 mm at Ø? mm circle end-sketch\nbore 4 mm to-depth pocket :as hole\n"
+        ));
+        assert_eq!(
+            state_of(&r, "hole"),
+            Some(FeatureState::Unpredicted(Gap::NeedsValue))
         );
         // a coordinate not given is a point not given
         let r = run(&format!(

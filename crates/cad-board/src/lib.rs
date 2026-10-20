@@ -47,7 +47,8 @@ pub mod api {
     };
     pub use crate::kinds::{
         BodyKind, ConstraintKind, CurveKind, DatumKind, DrawingKind, EdgeKind, FeatureKind, Layer,
-        PlacementKind, QuantityKind, Reaction, SketchGeometryKind, SurfaceKind, Tier, TopologyKind,
+        Number, PlacementKind, QuantityKind, Reaction, SketchGeometryKind, SurfaceKind, Tier,
+        TopologyKind,
     };
     pub use crate::ledger::{AssemblyDof, Euler, Ledger, SketchDof, Unsupported};
     pub use crate::reference::{Binding, Candidates, LostReason, Query, Rebind, Resolution};

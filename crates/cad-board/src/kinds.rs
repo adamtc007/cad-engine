@@ -306,6 +306,52 @@ pub enum Reaction {
     Transform,
 }
 
+/// A number a reaction is made with, by the kind of value it is (as a query
+/// names what it waits on: a length, a diameter, a count).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Number {
+    Length,
+    Diameter,
+    Count,
+}
+
+impl Number {
+    pub const ALL: [Number; 3] = [Number::Length, Number::Diameter, Number::Count];
+
+    /// The number a query of this kind waits on, if it is one.
+    pub fn of_kind(kind: &str) -> Option<Number> {
+        match kind {
+            "length" => Some(Number::Length),
+            "diameter" => Some(Number::Diameter),
+            "count" => Some(Number::Count),
+            _ => None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Number::Length => "length",
+            Number::Diameter => "diameter",
+            Number::Count => "count",
+        }
+    }
+}
+
+impl Reaction {
+    /// Whether the reaction's delta depends on a number it is made with
+    /// (cad-ref-004 ruling 2), within the shape class its word sets out: a
+    /// sweep's length or a cut's depth, a profile's diameter, a fillet's
+    /// radius or a chamfer's size change no count while a through hole stays
+    /// strictly inside, a blind cut short of the far face, a dress-up's edges
+    /// apart; a transform's count is the number of copies.
+    pub fn depends_on(self, n: Number) -> bool {
+        match self {
+            Reaction::Transform => n == Number::Count,
+            Reaction::SweepProfile | Reaction::BooleanWithBase | Reaction::LocalOperation => false,
+        }
+    }
+}
+
 impl FeatureKind {
     pub const ALL: [FeatureKind; 10] = [
         FeatureKind::Pad,
@@ -333,6 +379,12 @@ impl FeatureKind {
             FeatureKind::Fillet | FeatureKind::Chamfer => &[LocalOperation],
             FeatureKind::Pattern | FeatureKind::Mirror => &[Transform, BooleanWithBase],
         }
+    }
+
+    /// Whether the feature's delta depends on the number: if any of its
+    /// reactions' does.
+    pub fn depends_on(self, n: Number) -> bool {
+        self.reactions().iter().any(|r| r.depends_on(n))
     }
 }
 
@@ -546,5 +598,28 @@ mod tests {
     fn profile_and_base_edges_belong_to_features() {
         assert_eq!(EdgeKind::ProfileOf.layer(), Layer::Feature);
         assert_eq!(EdgeKind::BaseOf.layer(), Layer::Feature);
+    }
+}
+
+#[cfg(test)]
+mod numbers {
+    use super::*;
+
+    /// The declarations of cad-ref-004 ruling 2: a pad's length, a hole's
+    /// diameter, a blind depth, a fillet's radius change no delta; a
+    /// pattern's count does.
+    #[test]
+    fn each_reaction_declares_the_numbers_its_delta_depends_on() {
+        for k in [FeatureKind::Pad, FeatureKind::Pocket, FeatureKind::Hole] {
+            assert!(!k.depends_on(Number::Length), "{k:?}");
+            assert!(!k.depends_on(Number::Diameter), "{k:?}");
+        }
+        for k in [FeatureKind::Fillet, FeatureKind::Chamfer] {
+            assert!(!k.depends_on(Number::Length), "{k:?}");
+        }
+        assert!(FeatureKind::Pattern.depends_on(Number::Count));
+        assert!(!FeatureKind::Pattern.depends_on(Number::Length));
+        assert_eq!(Number::of_kind("diameter"), Some(Number::Diameter));
+        assert_eq!(Number::of_kind("angle"), None);
     }
 }

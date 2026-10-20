@@ -727,6 +727,12 @@ async fn queries_lists_every_hole_with_what_it_blocks_and_what_fills_it() {
     assert_eq!(list[0]["kind"], "diameter");
     assert_eq!(list[0]["blocks"], json!(["hole"]));
     assert_eq!(list[0]["fills"], json!(["Ø<n> mm"]));
+    // the hole through it is carried, while the circle stays inside the top
+    assert_eq!(
+        list[0]["holds_while"],
+        json!(["Ø < 20 mm, so `hole` stays strictly inside the face it enters"])
+    );
+    assert_eq!(list[1]["holds_while"], json!([]));
     assert_eq!(
         (list[0]["line"].clone(), list[0]["column"].clone()),
         (json!(6), json!(18))
@@ -763,7 +769,7 @@ async fn queries_lists_every_hole_with_what_it_blocks_and_what_fills_it() {
     );
     assert_eq!(
         bore["message"],
-        "pending (Law 12): the diameter of circle 1 in sketch `bore`; filled by Ø<n> mm; waiting on it: hole"
+        "pending (Law 12): the diameter of circle 1 in sketch `bore`; filled by Ø<n> mm; waiting on it: hole; predicted while Ø < 20 mm, so `hole` stays strictly inside the face it enters"
     );
     assert_eq!(diagnostics[1]["line"], 9, "{k}");
     // alongside the structured list, which is the queries tool's

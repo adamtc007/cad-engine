@@ -99,6 +99,18 @@ impl Profile {
         }
     }
 
+    /// How far a point lies inside the profile, from its edge: the radius of
+    /// the largest circle about it that the profile holds. `None` if it is
+    /// not inside.
+    pub(crate) fn room(self, (x, y): (f64, f64)) -> Option<f64> {
+        let (ox, oy) = self.at;
+        let room = match self.kind {
+            ProfileKind::Rect { w, h } => (x - ox).min(ox + w - x).min(y - oy).min(oy + h - y),
+            ProfileKind::Circle { d } => d / 2.0 - dist((x, y), (ox, oy)),
+        };
+        (room > EPS).then_some(room)
+    }
+
     /// Whether `self` lies strictly inside `outer`.
     pub(crate) fn inside(self, outer: Profile) -> bool {
         let (x, y) = self.at;

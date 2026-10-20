@@ -94,6 +94,75 @@ fn the_housing_with_its_bore_open_builds_the_block_and_holds_the_rest() {
     assert!((v - 487186.5705).abs() < 1e-3, "{v}");
 }
 
+/// Downstream symbolic carry (cad-ref-004 ruling 2), on the housing with its
+/// bore's diameter open. The bore is a through hole whatever its diameter while
+/// it stays strictly inside the top (Ø < 80 mm, the room from the top's centre
+/// to its edge), so its delta is carried; the bolt holes clear the bore at that
+/// bound, so theirs is too, and the corners' fillets are clear of it. What
+/// depends on the diameter waits: the lead-in on the bore's rim, and the
+/// bore's own interface. Nothing past the `?` is built until it is given.
+#[test]
+fn the_housing_with_its_bore_open_predicts_the_bolt_holes_and_holds_what_the_diameter_decides() {
+    let o = build(&open_bore(), &dir("holes-bore-carried"));
+    assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
+    let state = |name: &str| {
+        let b = o.board();
+        let id = b.find(name).expect(name);
+        b.feature_state(id, b.cursor_after(name).expect(name))
+            .cloned()
+    };
+    let filled = build(HOUSING, &dir("holes-bore-carried-filled"));
+    assert_eq!(filled.status(), Status::Built, "{:?}", filled.failures());
+    let facts = |name: &str| {
+        filled
+            .features()
+            .iter()
+            .find(|f| f.label == name)
+            .map(|f| f.facts)
+            .expect(name)
+    };
+    // carried: the same counts the kernel gives once the diameter is 40
+    for name in ["bored", "holes", "corners"] {
+        assert_eq!(
+            state(name),
+            Some(cad_board::api::FeatureState::Built(facts(name))),
+            "{name}"
+        );
+    }
+    assert_eq!(
+        state("lead-in"),
+        Some(cad_board::api::FeatureState::Unpredicted(
+            cad_board::api::Gap::NeedsValue
+        ))
+    );
+    let [q] = o.queries() else {
+        panic!("{:?}", o.queries());
+    };
+    assert_eq!(
+        q.holds_while,
+        ["Ø < 80 mm, so `bored` stays strictly inside the face it enters"]
+    );
+    // nothing past the `?` is built: the block alone
+    assert_eq!(
+        o.features()
+            .iter()
+            .map(|f| f.label.as_str())
+            .collect::<Vec<_>>(),
+        ["block"]
+    );
+    // a bolt hole the bore could reach at its bound is not carried: it needs the value
+    let near = open_bore().replace("20 mm 15 mm at Ø8 mm circle", "30 mm 30 mm at Ø8 mm circle");
+    let o = build(&near, &dir("holes-bore-near"));
+    let b = o.board();
+    let holes = b.find("holes").expect("holes");
+    assert_eq!(
+        b.feature_state(holes, b.cursor_after("holes").expect("cursor")),
+        Some(&cad_board::api::FeatureState::Unpredicted(
+            cad_board::api::Gap::NeedsValue
+        ))
+    );
+}
+
 /// The block, and a bearing cap not yet designed that offers its bore.
 const WITH_A_CAP: &str = "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nfootprint 60 mm pad :as block\ntbd part :as bearing-cap\nbearing-cap expose :kind bore :nominal Ø40 mm :as cap-bore\n";
 

@@ -267,7 +267,7 @@ fn status(s: Status) -> &'static str {
 }
 
 /// A hole in the design (Law 12): what holds it, what is missing, what would
-/// fill it and what waits on it.
+/// fill it, what waits on it, and what the steps predicted past it hold while.
 fn query(q: &QueryItem) -> Value {
     json!({
         "node": q.node,
@@ -275,6 +275,7 @@ fn query(q: &QueryItem) -> Value {
         "kind": q.kind,
         "fills": q.fills,
         "blocks": q.blocks,
+        "holds_while": q.holds_while,
         "line": q.loc.line,
         "column": q.loc.col,
     })

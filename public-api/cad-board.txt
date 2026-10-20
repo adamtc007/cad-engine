@@ -329,6 +329,7 @@ pub cad_board::api::FeatureKind::Revolve
 pub cad_board::api::FeatureKind::Sweep
 impl cad_board::api::FeatureKind
 pub const cad_board::api::FeatureKind::ALL: [cad_board::api::FeatureKind; 10]
+pub fn cad_board::api::FeatureKind::depends_on(self, cad_board::api::Number) -> bool
 pub fn cad_board::api::FeatureKind::reactions(self) -> &'static [cad_board::api::Reaction]
 impl core::clone::Clone for cad_board::api::FeatureKind
 pub fn cad_board::api::FeatureKind::clone(&self) -> Self
@@ -535,6 +536,24 @@ pub fn cad_board::api::NoFrame::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::NoFrame
 pub fn cad_board::api::NoFrame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::NoFrame
+pub enum cad_board::api::Number
+pub cad_board::api::Number::Count
+pub cad_board::api::Number::Diameter
+pub cad_board::api::Number::Length
+impl cad_board::api::Number
+pub const cad_board::api::Number::ALL: [cad_board::api::Number; 3]
+pub fn cad_board::api::Number::name(self) -> &'static str
+pub fn cad_board::api::Number::of_kind(&str) -> core::option::Option<cad_board::api::Number>
+impl core::clone::Clone for cad_board::api::Number
+pub fn cad_board::api::Number::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Number
+impl core::cmp::PartialEq for cad_board::api::Number
+pub fn cad_board::api::Number::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Number
+pub fn cad_board::api::Number::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::Number
+pub fn cad_board::api::Number::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::Number
 pub enum cad_board::api::Operation
 pub cad_board::api::Operation::Additive
 pub cad_board::api::Operation::SubtractiveBlind
@@ -661,6 +680,8 @@ pub cad_board::api::Reaction::BooleanWithBase
 pub cad_board::api::Reaction::LocalOperation
 pub cad_board::api::Reaction::SweepProfile
 pub cad_board::api::Reaction::Transform
+impl cad_board::api::Reaction
+pub fn cad_board::api::Reaction::depends_on(self, cad_board::api::Number) -> bool
 impl core::clone::Clone for cad_board::api::Reaction
 pub fn cad_board::api::Reaction::clone(&self) -> Self
 impl core::cmp::Eq for cad_board::api::Reaction
