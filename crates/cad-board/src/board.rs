@@ -244,6 +244,20 @@ pub struct Board {
     selectors: Vec<RefEntry>,
     /// The edge reference each fillet or chamfer works on.
     feature_edges: Vec<(NodeId, RefId)>,
+    /// How far each pocket goes, where it is not through the solid.
+    cuts: Vec<(NodeId, Cut)>,
+}
+
+/// How far a pocket goes. A pocket not listed on the board goes through.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cut {
+    /// All the way through the solid, the profile inside both end faces.
+    Through,
+    /// Into the solid from an end face, the floor short of the far face.
+    Blind,
+    /// Where it ends depends on something the board does not hold (a face the
+    /// kernel names, a profile that may reach the face's edge): the kernel's to say.
+    Unknown,
 }
 
 impl Board {
@@ -379,6 +393,21 @@ impl Board {
         }
         self.feature_edges.push((feature, edges));
         Ok(())
+    }
+
+    /// Say how far a pocket goes (a pocket with no entry goes through).
+    pub fn set_cut(&mut self, feature: NodeId, cut: Cut) -> Result<(), BoardError> {
+        self.feature_kind(feature)?;
+        self.cuts.retain(|(f, _)| *f != feature);
+        self.cuts.push((feature, cut));
+        Ok(())
+    }
+
+    pub fn cut(&self, feature: NodeId) -> Cut {
+        self.cuts
+            .iter()
+            .find(|(f, _)| *f == feature)
+            .map_or(Cut::Through, |(_, c)| *c)
     }
 
     pub fn feature_edges(&self, feature: NodeId) -> Option<RefId> {
@@ -591,7 +620,11 @@ impl Board {
         let kind = self.feature_kind(id).map_err(|_| Gap::NotModelled)?;
         let op = match kind {
             FeatureKind::Pad => Operation::Additive,
-            FeatureKind::Pocket | FeatureKind::Hole => Operation::SubtractiveThrough,
+            FeatureKind::Pocket | FeatureKind::Hole => match self.cut(id) {
+                Cut::Through => Operation::SubtractiveThrough,
+                Cut::Blind => Operation::SubtractiveBlind,
+                Cut::Unknown => return Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase)),
+            },
             FeatureKind::Revolve
             | FeatureKind::Loft
             | FeatureKind::Sweep
@@ -622,7 +655,7 @@ impl Board {
                     steps.extend(holes.map(|(h, _)| Step::InteriorThrough { shape: *h }));
                 }
                 // a cut with an island left standing is not a count the board derives
-                Operation::SubtractiveThrough => {
+                Operation::SubtractiveThrough | Operation::SubtractiveBlind => {
                     if holes.count() > 0 {
                         return Err(Gap::ManyProfiles);
                     }

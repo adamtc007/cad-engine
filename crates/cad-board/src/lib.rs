@@ -20,8 +20,8 @@ mod topology;
 
 pub mod api {
     pub use crate::board::{
-        Board, BoardError, Checked, Cursor, ElementId, Facts, FeatureState, NodeId, SketchState,
-        Verdict, Why, Word,
+        Board, BoardError, Checked, Cursor, Cut, ElementId, Facts, FeatureState, NodeId,
+        SketchState, Verdict, Why, Word,
     };
     pub use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
     pub use crate::dof::{

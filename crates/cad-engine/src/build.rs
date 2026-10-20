@@ -24,6 +24,8 @@ fn feature_name(f: &Feature) -> &str {
     match f {
         Feature::Pad { name, .. }
         | Feature::PocketThrough { name, .. }
+        | Feature::PocketBlind { name, .. }
+        | Feature::PocketUpTo { name, .. }
         | Feature::Fillet { name, .. }
         | Feature::Chamfer { name, .. }
         | Feature::LinearPattern { name, .. } => name,
@@ -231,7 +233,9 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             .position(|item| match item {
                 Item::Feature(f) => f
                     .edges
-                    .is_some_and(|r| rep.board.ref_resolution(r).is_none()),
+                    .into_iter()
+                    .chain(f.up_to)
+                    .any(|r| rep.board.ref_resolution(r).is_none()),
                 Item::Sketch(sk) => sk
                     .support
                     .into_iter()

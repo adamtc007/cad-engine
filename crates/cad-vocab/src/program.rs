@@ -32,11 +32,13 @@ pub struct FeatureItem {
     pub kind: FeatureKind,
     /// The board label of the sketch it takes as its profile.
     pub profile: String,
-    /// The pad length in mm, or the radius or length of a fillet or chamfer; a
-    /// through pocket has none.
+    /// The pad length in mm, or the radius or length of a fillet or chamfer, or
+    /// the depth of a blind pocket; a through pocket has none.
     pub length: Option<f64>,
     /// The reference a fillet or chamfer works on.
     pub edges: Option<RefId>,
+    /// The face a pocket cuts up to, if it is not through or to a depth.
+    pub up_to: Option<RefId>,
 }
 
 #[derive(Clone, Debug, PartialEq)]

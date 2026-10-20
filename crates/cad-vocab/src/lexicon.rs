@@ -13,7 +13,7 @@ use dsl_atoms::{KindCatalogue, KindRole};
 use dsl_diagnostics::DiagnosticBag;
 use dsl_parser::{RawAtom, RawValue};
 
-use crate::types::{Param, Plane, Signature, Terminator, Ty};
+use crate::types::{Param, Plane, Signature, Ty};
 
 const BASE: &str = include_str!("lexicon.dsl");
 const CATALOGUE: &str = "cad-lexicon-v0.1";
@@ -39,7 +39,12 @@ pub enum Op {
     PushOrigin,
     /// `at`: two lengths make a point.
     MakePoint,
-    PushTerminator(Terminator),
+    /// `through`: cut all the way through.
+    Through,
+    /// `to-depth`: a length makes a terminator.
+    ToDepth,
+    /// `up-to`: a face makes a terminator.
+    UpTo,
     /// A semantic reference to the realised topology of a feature.
     Select(Select),
 }
@@ -70,7 +75,9 @@ impl Op {
             "chamfer" => Some(Op::Chamfer),
             "point-origin" => Some(Op::PushOrigin),
             "point-at" => Some(Op::MakePoint),
-            "terminator-through" => Some(Op::PushTerminator(Terminator::Through)),
+            "terminator-depth" => Some(Op::ToDepth),
+            "terminator-up-to" => Some(Op::UpTo),
+            "terminator-through" => Some(Op::Through),
             "select-top" => Some(Op::Select(Select::TopOf)),
             "select-bottom" => Some(Op::Select(Select::BottomOf)),
             "select-sides" => Some(Op::Select(Select::SidesOf)),
@@ -378,7 +385,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 20] = [
+    const BASE: [&str; 22] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -386,6 +393,8 @@ mod tests {
         "pad",
         "pocket",
         "through",
+        "to-depth",
+        "up-to",
         "origin",
         "at",
         "xy",

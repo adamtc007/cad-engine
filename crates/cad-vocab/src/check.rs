@@ -18,9 +18,9 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use cad_board::api::{
-    Board, BoardError, ConstraintKind, Cursor, EdgeKind, Facts, FeatureKind, FeatureState, NodeId,
-    ProfileShape, RefExpr, RefId, Resolution, SketchDof, SketchGeometryKind, SketchState, Surface,
-    Topology, TopologyKind, Unsupported, Verdict, resolve,
+    Board, BoardError, ConstraintKind, Cursor, Cut, EdgeKind, Facts, FeatureKind, FeatureState,
+    NodeId, ProfileShape, RefExpr, RefId, Resolution, SketchDof, SketchGeometryKind, SketchState,
+    Surface, Topology, TopologyKind, Unsupported, Verdict, resolve,
 };
 use dsl_diagnostics::{DiagnosticBag, DiagnosticSeverity};
 
@@ -149,6 +149,15 @@ enum Mode {
     Check,
     /// Types only: the body of a definition, whose inputs are not yet known.
     Infer,
+}
+
+/// How far a pad or pocket goes, as written.
+#[derive(Clone, Copy)]
+enum Reach {
+    /// A pad's length, if known.
+    Pad(Option<f64>),
+    /// A pocket's terminator, if known.
+    Pocket(Option<Terminator>),
 }
 
 #[derive(Clone, Debug)]
@@ -799,7 +808,9 @@ impl<'a> Machine<'a> {
                 | Op::Pocket
                 | Op::PushOrigin
                 | Op::MakePoint
-                | Op::PushTerminator(_)
+                | Op::Through
+                | Op::ToDepth
+                | Op::UpTo
                 | Op::Select(_)
                 | Op::CentreOf
                 | Op::Fillet
@@ -1119,16 +1130,44 @@ impl<'a> Machine<'a> {
                     FeatureKind::Pad,
                     label,
                     &args[0],
-                    args[1].value.num(),
+                    Reach::Pad(args[1].value.num()),
                 )
             }
             Op::Pocket => {
-                if let Some(t) = args[1].value.terminator() {
-                    match t {
-                        Terminator::Through => {}
-                    }
+                if args[1].value.is_poison() {
+                    return Some(vec![Value::Poison]);
                 }
-                self.feature(e, loc, FeatureKind::Pocket, label, &args[0], None)
+                self.feature(
+                    e,
+                    loc,
+                    FeatureKind::Pocket,
+                    label,
+                    &args[0],
+                    Reach::Pocket(args[1].value.terminator()),
+                )
+            }
+            Op::ToDepth => {
+                self.positive(&e.name, &args[0], loc);
+                Some(vec![match args[0].value.num() {
+                    Some(d) => Value::Terminator(Terminator::Depth(d)),
+                    None if args[0].value.is_poison() => Value::Poison,
+                    None => Value::Unknown,
+                }])
+            }
+            Op::UpTo => {
+                if self.mode == Mode::Infer {
+                    return Some(vec![Value::Unknown]);
+                }
+                if args[0].value.is_poison() {
+                    return Some(vec![Value::Poison]);
+                }
+                let Some(face) = args[0].value.faces() else {
+                    return Some(vec![Value::Unknown]);
+                };
+                if !self.check_face(e, face, loc, true, false) {
+                    return None;
+                }
+                Some(vec![Value::Terminator(Terminator::UpTo(face))])
             }
             Op::PushOrigin => Some(vec![Value::Point(0.0, 0.0)]),
             Op::MakePoint => Some(vec![match (args[0].value.num(), args[1].value.num()) {
@@ -1136,7 +1175,7 @@ impl<'a> Machine<'a> {
                 _ if args.iter().any(|a| a.value.is_poison()) => Value::Poison,
                 _ => Value::Unknown,
             }]),
-            Op::PushTerminator(t) => Some(vec![Value::Terminator(t)]),
+            Op::Through => Some(vec![Value::Terminator(Terminator::Through)]),
             Op::Select(sel) => self.select(e, sel, args, loc),
             Op::CentreOf => {
                 if self.mode == Mode::Infer {
@@ -1249,6 +1288,7 @@ impl<'a> Machine<'a> {
             profile: String::new(),
             length: args[1].value.num(),
             edges: Some(reference),
+            up_to: None,
         }));
         if let Some(path) = bind {
             self.names.insert(
@@ -1553,6 +1593,73 @@ impl<'a> Machine<'a> {
         }
     }
 
+    /// How far a pocket goes, as far as the numbers written say.
+    ///
+    /// Through is taken as it was written. To a depth, the solid below must be
+    /// the one pad of the history, the sketch must lie on its top, and every
+    /// outline of the profile must lie strictly inside the pad's outline: then
+    /// the pocket is blind if the depth is short of the pad's thickness and
+    /// through if it is not. Anything else (a face the kernel names, a profile
+    /// that may reach the edge of the face, a pad not alone) is the kernel's to say.
+    fn pocket_cut(&self, sketch: NodeId, terminator: Option<Terminator>) -> Cut {
+        let depth = match terminator {
+            Some(Terminator::Through) | None => return Cut::Through,
+            Some(Terminator::UpTo(_)) => return Cut::Unknown,
+            Some(Terminator::Depth(d)) => d,
+        };
+        let sketch_item = |label: &str| {
+            self.program.items.iter().find_map(|i| match i {
+                Item::Sketch(s) if s.label == label => Some(s),
+                Item::Sketch(_) | Item::Feature(_) => None,
+            })
+        };
+        let mut pads = self.program.items.iter().filter_map(|i| match i {
+            Item::Feature(f) if f.kind == FeatureKind::Pad => Some(f),
+            Item::Feature(_) | Item::Sketch(_) => None,
+        });
+        let (Some(pad), None) = (pads.next(), pads.next()) else {
+            return Cut::Unknown;
+        };
+        let (Some(base), Some(cut)) = (
+            sketch_item(&pad.profile),
+            self.sketch_labels.get(&sketch).and_then(|l| sketch_item(l)),
+        ) else {
+            return Cut::Unknown;
+        };
+        let (Some(length), None, None) = (pad.length, base.support, cut.support) else {
+            return Cut::Unknown;
+        };
+        let placed =
+            |s: &crate::program::SketchItem| s.profiles.iter().all(|p| p.centre_of.is_none());
+        if !placed(base) || !placed(cut) {
+            return Cut::Unknown;
+        }
+        let top = base.offset + length;
+        if (cut.offset - top).abs() > 1e-7 {
+            return Cut::Unknown;
+        }
+        let footprint: Vec<Profile> = base
+            .profiles
+            .iter()
+            .zip(&base.parents)
+            .filter_map(|(p, parent)| parent.is_none().then_some(*p))
+            .collect();
+        let inside = cut
+            .profiles
+            .iter()
+            .zip(&cut.parents)
+            .filter(|(_, parent)| parent.is_none())
+            .all(|(p, _)| footprint.iter().any(|f| p.inside(*f)));
+        if !inside {
+            return Cut::Unknown;
+        }
+        if depth < length - 1e-7 {
+            Cut::Blind
+        } else {
+            Cut::Through
+        }
+    }
+
     /// Add a feature on the profile: based on the tip, built as the board predicts.
     /// Its label is `:as <name>` or the word, scoped like any name; labels are
     /// unique, so a second default label is `NameRequired`, and `:as` also binds
@@ -1564,8 +1671,13 @@ impl<'a> Machine<'a> {
         kind: FeatureKind,
         label: Option<String>,
         profile: &Slot,
-        length: Option<f64>,
+        reach: Reach,
     ) -> Option<Vec<Value>> {
+        let (length, terminator) = match reach {
+            Reach::Pad(length) => (length, None),
+            Reach::Pocket(Some(Terminator::Depth(d))) => (Some(d), Some(Terminator::Depth(d))),
+            Reach::Pocket(t) => (None, t),
+        };
         self.labelled = true;
         let bind = label.as_ref().map(|n| self.path(n));
         if let Some(path) = &bind
@@ -1608,16 +1720,30 @@ impl<'a> Machine<'a> {
             self.board_problem(err, loc);
             return None;
         }
+        if kind == FeatureKind::Pocket {
+            let cut = self.pocket_cut(sketch, terminator);
+            if cut != Cut::Through
+                && let Err(err) = self.board.set_cut(id, cut)
+            {
+                self.board_problem(err, loc);
+                return None;
+            }
+        }
         self.settle(id, &name, e, loc)?;
+        let up_to = match terminator {
+            Some(Terminator::UpTo(face)) => Some(face),
+            Some(Terminator::Through | Terminator::Depth(_)) | None => None,
+        };
         match (self.sketch_labels.get(&sketch), kind, length) {
             (Some(profile), FeatureKind::Pad, Some(_))
-            | (Some(profile), FeatureKind::Pocket, None) => {
+            | (Some(profile), FeatureKind::Pocket, _) => {
                 self.program.items.push(Item::Feature(FeatureItem {
                     label: name,
                     kind,
                     profile: profile.clone(),
                     length,
                     edges: None,
+                    up_to,
                 }));
             }
             _ => self.program.complete = false,
@@ -2623,6 +2749,54 @@ mod tests {
             kinds(&r).as_slice(),
             [ProblemKind::Unpredicted { word, gap: Gap::ManyProfiles }] if word == "pocket"
         ));
+    }
+
+    /// A depth short of the pad's thickness, on a profile inside its outline, is a blind
+    /// pocket: (2,3,2,3,0,0) on the box. A depth that reaches the far face is through.
+    #[test]
+    fn to_depth_is_blind_short_of_the_far_face_and_through_at_it() {
+        let src = |d: &str| {
+            format!(
+                "{OUTLINE}outline 10 mm pad\nxy sketch b :at 10 mm 12 mm 10 mm at Ø10 mm circle end-sketch\nb {d} to-depth pocket :as cut\n"
+            )
+        };
+        let blind = run(&src("4 mm"));
+        assert!(blind.is_clean(), "{:?}", blind.problems);
+        assert_eq!(facts_of(&blind, "cut"), counts(10, 15, 8, 9, 1, 0));
+        for d in ["10 mm", "12 mm"] {
+            let through = run(&src(d));
+            assert!(through.is_clean(), "{:?}", through.problems);
+            assert_eq!(facts_of(&through, "cut"), counts(10, 15, 7, 9, 1, 1), "{d}");
+        }
+    }
+
+    /// A profile that may reach the edge of the face is not a count the board derives.
+    #[test]
+    fn a_blind_slot_reaching_the_edge_is_the_kernels_to_say() {
+        let r = run(&format!(
+            "{OUTLINE}outline 10 mm pad\nxy sketch s :at 10 mm -5 mm 5 mm at 50 mm 4 mm rect end-sketch\ns 4 mm to-depth pocket\n"
+        ));
+        assert!(matches!(
+            kinds(&r).as_slice(),
+            [ProblemKind::Unpredicted {
+                gap: Gap::NeedsRehearsal(_),
+                ..
+            }]
+        ));
+    }
+
+    #[test]
+    fn a_depth_must_be_greater_than_zero() {
+        let r = run(&format!(
+            "{OUTLINE}outline 10 mm pad\nxy sketch b :at 10 mm 12 mm 10 mm at Ø10 mm circle end-sketch\nb 0 mm to-depth pocket\n"
+        ));
+        assert!(
+            kinds(&r)
+                .iter()
+                .any(|k| matches!(k, ProblemKind::NonPositive { word } if word == "to-depth")),
+            "{:?}",
+            kinds(&r)
+        );
     }
 
     #[test]

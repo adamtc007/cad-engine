@@ -80,6 +80,22 @@
   :gloss "cut all the way through the solid"
   :example "bore through pocket")
 
+(word to-depth
+  :domain feature
+  :inputs [(depth length)]
+  :outputs [(terminator terminator)]
+  :op terminator-depth
+  :gloss "cut to a depth from the sketch plane, and stop: a blind pocket"
+  :example "bore 25 mm to-depth pocket :as blind")
+
+(word up-to
+  :domain feature
+  :inputs [(face faces)]
+  :outputs [(terminator terminator)]
+  :op terminator-up-to
+  :gloss "cut until the face named, and stop there"
+  :example "bore block bottom-of up-to pocket")
+
 (word origin
   :domain sketch
   :inputs []

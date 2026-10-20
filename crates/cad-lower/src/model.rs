@@ -71,6 +71,20 @@ pub enum Feature {
         name: String,
         sketch: usize,
     },
+    /// Cut to a depth from the sketch plane, into the solid, and stop.
+    PocketBlind {
+        name: String,
+        sketch: usize,
+        depth: Mm,
+    },
+    /// Cut until the named face of the named feature's shape. The face name
+    /// comes only from a Resolved reference.
+    PocketUpTo {
+        name: String,
+        sketch: usize,
+        base: String,
+        face: String,
+    },
     /// Rehearsal only, not lowered from the board: round the named edges of
     /// the named feature's shape. The edge names are the kernel's, given
     /// explicitly by whoever rehearses.

@@ -227,14 +227,33 @@ fn lower_sketch(
     })
 }
 
-fn lower_feature(item: &FeatureItem, name: String, sketch: usize) -> Result<Feature, LowerError> {
+fn lower_feature(
+    board: &Board,
+    item: &FeatureItem,
+    name: String,
+    sketch: usize,
+) -> Result<Feature, LowerError> {
+    if let (FeatureKind::Pocket, Some(r)) = (item.kind, item.up_to) {
+        let (base, face) = one_face(board, &item.label, r)?;
+        return Ok(Feature::PocketUpTo {
+            name,
+            sketch,
+            base,
+            face: face.name.as_str().to_owned(),
+        });
+    }
     match (item.kind, item.length) {
         (FeatureKind::Pad, Some(length)) => Ok(Feature::Pad {
             name,
             sketch,
             length: Mm(length),
         }),
-        (FeatureKind::Pocket, _) => Ok(Feature::PocketThrough { name, sketch }),
+        (FeatureKind::Pocket, Some(depth)) => Ok(Feature::PocketBlind {
+            name,
+            sketch,
+            depth: Mm(depth),
+        }),
+        (FeatureKind::Pocket, None) => Ok(Feature::PocketThrough { name, sketch }),
         (
             FeatureKind::Pad
             | FeatureKind::Hole
@@ -392,7 +411,7 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
                         label: f.label.clone(),
                         profile: f.profile.clone(),
                     })?;
-                features.push(lower_feature(f, name, sketch)?);
+                features.push(lower_feature(board, f, name, sketch)?);
             }
         }
     }

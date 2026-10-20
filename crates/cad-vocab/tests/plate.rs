@@ -185,6 +185,7 @@ fn the_example_retains_its_numbers() {
                 profile: "outline".into(),
                 length: Some(10.0),
                 edges: None,
+                up_to: None,
             }),
             Item::Sketch(SketchItem {
                 label: "bore".into(),
@@ -199,6 +200,7 @@ fn the_example_retains_its_numbers() {
                 profile: "bore".into(),
                 length: None,
                 edges: None,
+                up_to: None,
             }),
         ]
     );

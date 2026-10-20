@@ -203,9 +203,15 @@ pub enum Plane {
     Xy,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// How far a pocket goes.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Terminator {
+    /// All the way through the solid.
     Through,
+    /// To a depth, in mm, from the sketch plane into the solid.
+    Depth(f64),
+    /// Up to a face, named by the reference.
+    UpTo(cad_board::api::RefId),
 }
 
 #[cfg(test)]

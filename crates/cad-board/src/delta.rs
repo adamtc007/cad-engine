@@ -126,6 +126,9 @@ pub enum Operation {
     Additive,
     /// Cut through a single solid, the profile lying strictly inside both end faces.
     SubtractiveThrough,
+    /// Cut into a single solid from one end face, the profile lying strictly
+    /// inside it and the floor short of the other end face.
+    SubtractiveBlind,
 }
 
 /// One reaction applied, with what its delta depends on.
@@ -214,6 +217,23 @@ fn through_cut(shape: ProfileShape) -> Result<Delta, Gap> {
     })
 }
 
+/// A blind cut by a profile strictly inside the face it enters, its floor short
+/// of the far face. The entry face gains an inner loop; the walls and the floor
+/// are new faces; the genus does not change (the far face is untouched).
+///
+/// Derived for an n-gon: 2n vertices (n on the entry rim, n on the floor rim),
+/// 3n edges (n on each rim, n verticals), n + 1 faces (n walls, one floor),
+/// n + 2 loops (one per wall, one on the floor, one inner loop on the entry
+/// face). For a circle the rims are one edge each and the seam is the third:
+/// (2,3,2,3,0,0). Euler–Poincaré on the box: V − E + F − (L − F) = 2 holds
+/// before and after.
+fn blind_cut(shape: ProfileShape) -> Result<Delta, Gap> {
+    Ok(match polygon_sides(shape)? {
+        Some(n) => Delta::new(2 * n, 3 * n, n + 1, n + 2, 0, 0),
+        None => Delta::new(2, 3, 2, 3, 0, 0),
+    })
+}
+
 /// One filleted convex edge: its end vertices each split in two, the edge is
 /// replaced by two tangent lines and two end arcs, and one face is added.
 /// Confirmed by the kernel: (10,15,7,9) becomes (12,18,8,10) on the plate.
@@ -243,7 +263,9 @@ impl Step {
         match self {
             Step::Sweep { shape, op } => match op {
                 Operation::Additive => tool_solid(shape),
-                Operation::SubtractiveThrough => tool_solid(shape).map(|_| Delta::ZERO),
+                Operation::SubtractiveThrough | Operation::SubtractiveBlind => {
+                    tool_solid(shape).map(|_| Delta::ZERO)
+                }
             },
             Step::Boolean { shape, op } => match op {
                 Operation::Additive => match before.solids {
@@ -253,6 +275,10 @@ impl Step {
                 Operation::SubtractiveThrough => {
                     solid_of(before)?;
                     through_cut(shape)
+                }
+                Operation::SubtractiveBlind => {
+                    solid_of(before)?;
+                    blind_cut(shape)
                 }
             },
             Step::LocalOp { edges } => {
@@ -638,6 +664,57 @@ mod tests {
                 "{n}"
             );
             let Ok(m) = one else { return };
+            assert_eq!(m.euler.check(), Ledger::Balanced, "{n} sides");
+        }
+    }
+
+    /// A blind cut by a circle: a wall and a floor, the entry face gains an inner loop,
+    /// genus unchanged: (2,3,2,3,0,0). Euler–Poincaré holds before and after.
+    #[test]
+    fn a_blind_circle_adds_a_floor_and_leaves_the_genus() {
+        let boxed = facts(8, 12, 6, 6, 1, 0);
+        let made = postcondition(
+            boxed,
+            &[
+                Step::Sweep {
+                    shape: Circle,
+                    op: SubtractiveBlind,
+                },
+                Step::Boolean {
+                    shape: Circle,
+                    op: SubtractiveBlind,
+                },
+            ],
+        );
+        assert_eq!(made, Ok(facts(10, 15, 8, 9, 1, 0)));
+        let Ok(m) = made else { return };
+        assert_eq!(m.euler.check(), Ledger::Balanced);
+    }
+
+    /// A blind n-gon: n walls and a floor; 2n vertices, 3n edges, n + 2 loops.
+    #[test]
+    fn a_blind_n_gon_balances() {
+        let boxed = facts(8, 12, 6, 6, 1, 0);
+        for n in 3..=8 {
+            let made = postcondition(
+                boxed,
+                &[
+                    Step::Sweep {
+                        shape: Polygon { sides: n },
+                        op: SubtractiveBlind,
+                    },
+                    Step::Boolean {
+                        shape: Polygon { sides: n },
+                        op: SubtractiveBlind,
+                    },
+                ],
+            );
+            assert_eq!(
+                made,
+                Ok(facts(8 + 2 * n, 12 + 3 * n, 7 + n, 6 + n + 2, 1, 0)),
+                "{n}"
+            );
+            let Ok(m) = made else { return };
             assert_eq!(m.euler.check(), Ledger::Balanced, "{n} sides");
         }
     }

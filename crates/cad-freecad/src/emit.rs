@@ -81,6 +81,27 @@ fn emit_feature(w: &mut String, f: &Feature) {
             writeln!(w, "f.Profile = sk[{sketch}]").unwrap();
             writeln!(w, "f.Type = 'ThroughAll'").unwrap();
         }
+        Feature::PocketBlind {
+            name,
+            sketch,
+            depth,
+        } => {
+            writeln!(w, "f = body.newObject('PartDesign::Pocket', '{name}')").unwrap();
+            writeln!(w, "f.Profile = sk[{sketch}]").unwrap();
+            writeln!(w, "f.Type = 'Length'").unwrap();
+            writeln!(w, "f.Length = {:?}", depth.0).unwrap();
+        }
+        Feature::PocketUpTo {
+            name,
+            sketch,
+            base,
+            face,
+        } => {
+            writeln!(w, "f = body.newObject('PartDesign::Pocket', '{name}')").unwrap();
+            writeln!(w, "f.Profile = sk[{sketch}]").unwrap();
+            writeln!(w, "f.Type = 'UpToFace'").unwrap();
+            writeln!(w, "f.UpToFace = (doc.getObject('{base}'), [{face:?}])").unwrap();
+        }
         Feature::Fillet {
             name,
             base,

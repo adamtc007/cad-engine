@@ -183,3 +183,40 @@ fn a_sketch_on_a_face_is_made_after_its_base_and_attached_to_it() {
     );
     assert!(py.contains("f.Profile = sk[1]"), "{py}");
 }
+
+#[test]
+fn a_blind_pocket_is_a_length_and_an_up_to_pocket_names_its_resolved_face() {
+    use cad_lower::api::{Body, Feature, Mm, Sketch};
+    let b = Body {
+        name: "Part".into(),
+        sketches: vec![
+            Sketch::rectangle("outline", Mm(0.0), Mm(40.0), Mm(20.0)),
+            Sketch::rectangle("a", Mm(10.0), Mm(5.0), Mm(5.0)),
+            Sketch::rectangle("b", Mm(10.0), Mm(5.0), Mm(5.0)),
+        ],
+        features: vec![
+            Feature::Pad {
+                name: "block".into(),
+                sketch: 0,
+                length: Mm(10.0),
+            },
+            Feature::PocketBlind {
+                name: "blind".into(),
+                sketch: 1,
+                depth: Mm(4.0),
+            },
+            Feature::PocketUpTo {
+                name: "upto".into(),
+                sketch: 2,
+                base: "block".into(),
+                face: "Face3".into(),
+            },
+        ],
+    };
+    let py = cad_freecad::api::body_to_python(&b, "out/a.FCStd", "out/a.step");
+    assert!(py.contains("f.Type = 'Length'\nf.Length = 4.0"), "{py}");
+    assert!(
+        py.contains("f.Type = 'UpToFace'\nf.UpToFace = (doc.getObject('block'), [\"Face3\"])"),
+        "{py}"
+    );
+}
