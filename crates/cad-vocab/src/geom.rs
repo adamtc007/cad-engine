@@ -31,6 +31,11 @@ pub enum ProfileKind {
     Circle { d: f64 },
 }
 
+/// A profile that touches or overlaps one it is not inside, or surrounds one
+/// already placed, or sits in a hole.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Misplaced;
+
 impl Profile {
     pub fn rect(at: (f64, f64), w: f64, h: f64) -> Profile {
         Profile {
@@ -97,6 +102,41 @@ impl Profile {
                     .map(|c| dist(*c, (ox, oy)))
                     .fold(0.0, f64::max);
                 far < od / 2.0 - EPS
+            }
+        }
+    }
+
+    /// Where this profile goes among the ones already in a sketch (`parents[i]`
+    /// is the outline profile `i` is a hole in, `None` for an outline): a new
+    /// outline, apart from every outline so far; or a hole, strictly inside an
+    /// outline and apart from that outline's other holes. A profile that is
+    /// neither, or that surrounds one already placed, is `Err`.
+    pub fn place(
+        self,
+        placed: &[Profile],
+        parents: &[Option<usize>],
+    ) -> Result<Option<usize>, Misplaced> {
+        let outer = placed
+            .iter()
+            .enumerate()
+            .find(|(i, p)| parents[*i].is_none() && self.inside(**p))
+            .map(|(i, _)| i);
+        match outer {
+            Some(o) => {
+                let clear = placed
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, _)| parents[*i] == Some(o))
+                    .all(|(_, h)| self.apart(*h));
+                if clear { Ok(Some(o)) } else { Err(Misplaced) }
+            }
+            None => {
+                let clear = placed
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, _)| parents[*i].is_none())
+                    .all(|(_, p)| self.apart(*p));
+                if clear { Ok(None) } else { Err(Misplaced) }
             }
         }
     }

@@ -24,7 +24,7 @@ use cad_board::api::{
 };
 use dsl_diagnostics::{DiagnosticBag, DiagnosticSeverity};
 
-use crate::geom::Profile;
+use crate::geom::{Misplaced, Profile};
 use crate::lexicon::{Entry, Lexicon, Op, Select};
 use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
 use crate::program::{FeatureItem, Item, Program, SketchItem};
@@ -257,9 +257,11 @@ struct Open {
     name: String,
     loc: Loc,
     dof: SketchDof,
-    /// The profiles in the order written: the outline, then its holes. The
-    /// geometry is `None` where the numbers were not known.
+    /// The profiles in the order written. The geometry is `None` where the
+    /// numbers were not known.
     profiles: Vec<(ProfileShape, Option<Profile>)>,
+    /// For each profile, the outline it is a hole in, or `None` for an outline.
+    parents: Vec<Option<usize>>,
     /// The offset of its plane (`:at`), if known.
     offset: Option<f64>,
     /// A problem was reported inside it; its close and its name stay quiet.
@@ -1031,6 +1033,7 @@ impl<'a> Machine<'a> {
                     loc: name_loc,
                     dof: SketchDof::default(),
                     profiles: Vec::new(),
+                    parents: Vec::new(),
                     offset: named_num(named, "at"),
                     broken: false,
                     problems_from: self.problems.len(),
@@ -1414,6 +1417,7 @@ impl<'a> Machine<'a> {
                 loc,
                 dof: SketchDof::default(),
                 profiles: Vec::new(),
+                parents: Vec::new(),
                 offset: None,
                 broken: true,
                 problems_from: self.problems.len(),
@@ -1442,31 +1446,31 @@ impl<'a> Machine<'a> {
             );
             return None;
         };
-        // a profile placed by the centre of a face has no place to compare until the kernel has shaped it
-        if let (Some(g), Some((_, Some(outline)))) = (geom, open.profiles.first())
-            && g.centre_of.is_none()
-            && outline.centre_of.is_none()
-        {
-            if !g.inside(*outline) {
-                self.problem(ProblemKind::ProfileOutside, loc);
-                return None;
+        // where it goes among the profiles so far: a new outline, or a hole in one.
+        // A profile placed by the centre of a face has no place to compare until
+        // the kernel has shaped it: it is taken as a hole in the first outline,
+        // and lowering looks again.
+        let known: Option<Vec<Profile>> = open.profiles.iter().map(|(_, g)| *g).collect();
+        let parent = match (geom, known) {
+            (Some(g), Some(placed))
+                if g.centre_of.is_none() && placed.iter().all(|p| p.centre_of.is_none()) =>
+            {
+                match g.place(&placed, &open.parents) {
+                    Ok(parent) => parent,
+                    Err(Misplaced) => {
+                        self.problem(ProblemKind::ProfilesOverlap, loc);
+                        return None;
+                    }
+                }
             }
-            let holes = open
-                .profiles
-                .iter()
-                .skip(1)
-                .filter_map(|(_, h)| *h)
-                .filter(|h| h.centre_of.is_none());
-            if holes.into_iter().any(|h| !g.apart(h)) {
-                self.problem(ProblemKind::ProfilesOverlap, loc);
-                return None;
-            }
-        }
+            _ => (!open.profiles.is_empty()).then_some(0),
+        };
         match dof(open.dof) {
             Ok(d) => {
                 if let Some(open) = self.open.as_mut() {
                     open.dof = d;
                     open.profiles.push((shape, geom));
+                    open.parents.push(parent);
                 }
                 Some(Vec::new())
             }
@@ -1486,8 +1490,8 @@ impl<'a> Machine<'a> {
         }
         let id = self.board.add_sketch(label.clone(), open.dof);
         let mut done = Ok(());
-        for (shape, _) in &open.profiles {
-            done = done.and_then(|()| self.board.add_profile(id, *shape));
+        for ((shape, _), parent) in open.profiles.iter().zip(&open.parents) {
+            done = done.and_then(|()| self.board.add_profile_in(id, *shape, *parent));
         }
         let done = done.and_then(|()| self.board.record_solve(id, open.dof.remaining()));
         match done {
@@ -1500,6 +1504,7 @@ impl<'a> Machine<'a> {
                             label: label.clone(),
                             offset,
                             profiles,
+                            parents: open.parents.clone(),
                             support: open.support,
                         }));
                     }
@@ -2476,8 +2481,8 @@ mod tests {
         assert_eq!(facts_of(&r, "tube"), counts(4, 6, 4, 6, 1, 1));
     }
 
-    /// The T1-exit first draft: bolt circles outside the first profile.
-    const FIRST_DRAFT: &str = "xy sketch block :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nblock 60 mm pad\nxy sketch bore :at 60 mm\n  60 mm 40 mm at Ø40 mm circle\n  20 mm 15 mm at Ø8 mm circle\nend-sketch\nbore through pocket\n";
+    /// The T1-exit first draft: a bolt circle that crosses the bore.
+    const FIRST_DRAFT: &str = "xy sketch block :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nblock 60 mm pad\nxy sketch bore :at 60 mm\n  60 mm 40 mm at Ø40 mm circle\n  78 mm 40 mm at Ø8 mm circle\nend-sketch\nbore through pocket\n";
 
     #[test]
     fn a_sketch_that_errors_is_still_named_with_its_first_problems_code() {
@@ -2498,7 +2503,7 @@ mod tests {
                 loc: r.errored[0].loc,
             }]
         );
-        assert_eq!(r.errored[0].code, "C0037");
+        assert_eq!(r.errored[0].code, "C0038");
         assert_eq!(r.errored[0].loc.line, 5);
     }
 
@@ -2525,17 +2530,17 @@ mod tests {
         assert_eq!(facts_of(&r, "f"), counts(16, 24, 10, 12, 1, 1));
     }
 
-    /// Red: a hole must lie strictly inside the outline; touching or outside is refused.
+    /// Red: a profile that touches the outline, or crosses it, is neither a hole nor apart.
     #[test]
-    fn a_hole_outside_or_touching_the_outline_is_refused() {
-        let outside = run(
-            "xy sketch s :at 0 mm origin 40 mm 20 mm rect 60 mm 10 mm at Ø6 mm circle end-sketch\n",
+    fn a_profile_touching_or_crossing_the_outline_is_refused() {
+        let crossing = run(
+            "xy sketch s :at 0 mm origin 40 mm 20 mm rect 38 mm 10 mm at Ø6 mm circle end-sketch\n",
         );
-        assert_eq!(kinds(&outside), vec![ProblemKind::ProfileOutside]);
+        assert_eq!(kinds(&crossing), vec![ProblemKind::ProfilesOverlap]);
         let touching = run(
             "xy sketch s :at 0 mm origin 40 mm 20 mm rect 3 mm 10 mm at Ø6 mm circle end-sketch\n",
         );
-        assert_eq!(kinds(&touching), vec![ProblemKind::ProfileOutside]);
+        assert_eq!(kinds(&touching), vec![ProblemKind::ProfilesOverlap]);
     }
 
     #[test]
@@ -2554,19 +2559,41 @@ mod tests {
     #[test]
     fn a_refused_profile_does_not_cascade() {
         let r = run(
-            "xy sketch s :at 0 mm origin 40 mm 20 mm rect 60 mm 10 mm at Ø6 mm circle end-sketch\ns 10 mm pad\n",
+            "xy sketch s :at 0 mm origin 40 mm 20 mm rect 38 mm 10 mm at Ø6 mm circle end-sketch\ns 10 mm pad\n",
         );
-        assert_eq!(kinds(&r), vec![ProblemKind::ProfileOutside]);
+        assert_eq!(kinds(&r), vec![ProblemKind::ProfilesOverlap]);
     }
 
-    /// A sketch with an island cannot be a pad's outline here: the second
-    /// outline is not inside the first. Separate solids need separate sketches.
+    /// A profile that surrounds one already drawn is refused: outer first.
     #[test]
-    fn two_outlines_in_one_sketch_are_an_explicit_gap() {
+    fn an_outline_drawn_after_what_it_surrounds_is_refused() {
         let r = run(
-            "xy sketch s :at 0 mm origin 10 mm 10 mm rect 20 mm 0 mm at 10 mm 10 mm rect end-sketch\n",
+            "xy sketch s :at 0 mm 20 mm 10 mm at Ø6 mm circle origin 40 mm 20 mm rect end-sketch\n",
         );
-        assert_eq!(kinds(&r), vec![ProblemKind::ProfileOutside]);
+        assert_eq!(kinds(&r), vec![ProblemKind::ProfilesOverlap]);
+    }
+
+    /// Profiles that lie apart are separate outlines; a pad of them is more than one solid.
+    #[test]
+    fn two_outlines_in_one_sketch_are_accepted_and_a_pad_of_them_is_a_gap() {
+        let r = run(
+            "xy sketch s :at 0 mm origin 10 mm 10 mm rect 20 mm 0 mm at 10 mm 10 mm rect end-sketch\ns 10 mm pad\n",
+        );
+        assert!(matches!(
+            kinds(&r).as_slice(),
+            [ProblemKind::Unpredicted { word, gap: Gap::ManyProfiles }] if word == "pad"
+        ));
+    }
+
+    /// k disjoint circles cut by one pocket: k through holes, k × (2,3,1,3,0,1).
+    #[test]
+    fn disjoint_circles_in_one_pocket_compose_k_holes() {
+        let r = run(&format!(
+            "{OUTLINE}outline 10 mm pad\nxy sketch holes :at 10 mm\n  10 mm 10 mm at Ø4 mm circle\n  20 mm 10 mm at Ø4 mm circle\n  30 mm 10 mm at Ø4 mm circle\nend-sketch\nholes through pocket :as cut\n"
+        ));
+        assert!(r.is_clean(), "{:?}", r.problems);
+        // box (8,12,6,6,1,0) plus three cuts
+        assert_eq!(facts_of(&r, "cut"), counts(14, 21, 9, 15, 1, 3));
     }
 
     /// A pocket by a sketch with holes may leave an island standing: not a
@@ -2577,6 +2604,21 @@ mod tests {
             "{OUTLINE}outline 10 mm pad\nxy sketch ring :at 10 mm\n  5 mm 5 mm at 30 mm 10 mm rect\n  15 mm 10 mm at Ø4 mm circle\nend-sketch\nring through pocket\n"
         ));
         assert_eq!(r.unpredicted, 1);
+        assert!(matches!(
+            kinds(&r).as_slice(),
+            [ProblemKind::Unpredicted { word, gap: Gap::ManyProfiles }] if word == "pocket"
+        ));
+    }
+
+    /// Mixed: an outline with a hole beside a separate profile. The delta is composed
+    /// group by group; the outline-with-hole leaves a core standing (a second solid),
+    /// which is not a count the board derives, so the whole pocket is the kernel's to say.
+    #[test]
+    fn a_mixed_sketch_is_composed_group_by_group_and_a_ring_group_is_a_gap() {
+        let ring = "  5 mm 5 mm at 30 mm 10 mm rect\n  15 mm 10 mm at Ø4 mm circle\n";
+        let r = run(&format!(
+            "{OUTLINE}outline 10 mm pad\nxy sketch mixed :at 10 mm\n{ring}  38 mm 10 mm at Ø2 mm circle\nend-sketch\nmixed through pocket\n"
+        ));
         assert!(matches!(
             kinds(&r).as_slice(),
             [ProblemKind::Unpredicted { word, gap: Gap::ManyProfiles }] if word == "pocket"

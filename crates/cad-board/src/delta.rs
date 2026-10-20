@@ -579,4 +579,66 @@ mod tests {
             }
         }
     }
+
+    /// k disjoint circular profiles in one through-pocket: k separate through holes,
+    /// k × (2,3,1,3,0,1). Derived by hand: each cylinder wall is one face with one loop,
+    /// its two rims are two edges and the seam is a third; two vertices (one on each rim);
+    /// each end face gains an inner loop; the genus rises by one.
+    #[test]
+    fn disjoint_circles_in_one_pocket_are_k_separate_holes() {
+        let boxed = facts(8, 12, 6, 6, 1, 0);
+        for k in 1..=5_u32 {
+            let steps: Vec<Step> = (0..k)
+                .flat_map(|_| {
+                    [
+                        Step::Sweep {
+                            shape: Circle,
+                            op: SubtractiveThrough,
+                        },
+                        Step::Boolean {
+                            shape: Circle,
+                            op: SubtractiveThrough,
+                        },
+                    ]
+                })
+                .collect();
+            let made = postcondition(boxed, &steps);
+            assert_eq!(
+                made,
+                Ok(facts(8 + 2 * k, 12 + 3 * k, 6 + k, 6 + 3 * k, 1, k)),
+                "{k}"
+            );
+            let Ok(m) = made else { return };
+            assert_eq!(m.euler.check(), Ledger::Balanced, "{k}");
+        }
+    }
+
+    /// An n-gon through-pocket: n walls (n faces), 2n rim vertices, 3n edges (n on each
+    /// rim, n verticals), n + 2 loops (one per wall, one on each end face), genus + 1.
+    #[test]
+    fn disjoint_n_gons_in_one_pocket_balance() {
+        let boxed = facts(8, 12, 6, 6, 1, 0);
+        for n in 3..=8 {
+            let one = postcondition(
+                boxed,
+                &[
+                    Step::Sweep {
+                        shape: Polygon { sides: n },
+                        op: SubtractiveThrough,
+                    },
+                    Step::Boolean {
+                        shape: Polygon { sides: n },
+                        op: SubtractiveThrough,
+                    },
+                ],
+            );
+            assert_eq!(
+                one,
+                Ok(facts(8 + 2 * n, 12 + 3 * n, 6 + n, 6 + n + 2, 1, 1)),
+                "{n}"
+            );
+            let Ok(m) = one else { return };
+            assert_eq!(m.euler.check(), Ledger::Balanced, "{n} sides");
+        }
+    }
 }

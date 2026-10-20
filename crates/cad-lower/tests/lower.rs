@@ -192,6 +192,7 @@ fn a_sketch_that_is_not_fully_constrained_is_refused() {
         label: "Loose".into(),
         offset: 0.0,
         profiles: vec![Profile::rect((0.0, 0.0), 10.0, 10.0)],
+        parents: vec![None],
         support: None,
     }));
     assert_eq!(

@@ -137,9 +137,9 @@ pub enum ProblemKind {
     UnclosedSketch(String),
     /// The sketch handle was not the one currently open.
     SketchClosed,
-    /// A profile after the first must lie strictly inside the first (the outline).
-    ProfileOutside,
-    /// Two holes in one outline touch or overlap.
+    /// A profile touches or overlaps one it is not inside, surrounds one
+    /// already drawn, or sits in a hole: a sketch is outlines that lie apart,
+    /// and holes strictly inside an outline and apart from its other holes.
     ProfilesOverlap,
     EmptySketch(String),
     NonPositive {
@@ -193,7 +193,6 @@ impl ProblemKind {
             ProblemKind::NoOpenSketch { .. } => "C0025",
             ProblemKind::UnclosedSketch(_) => "C0026",
             ProblemKind::SketchClosed => "C0027",
-            ProblemKind::ProfileOutside => "C0037",
             ProblemKind::ProfilesOverlap => "C0038",
             ProblemKind::EmptySketch(_) => "C0029",
             ProblemKind::NonPositive { .. } => "C0030",
@@ -246,7 +245,6 @@ impl ProblemKind {
             | ProblemKind::NoOpenSketch { .. }
             | ProblemKind::UnclosedSketch(_)
             | ProblemKind::SketchClosed
-            | ProblemKind::ProfileOutside
             | ProblemKind::ProfilesOverlap
             | ProblemKind::EmptySketch(_)
             | ProblemKind::NonPositive { .. }
@@ -363,11 +361,8 @@ impl ProblemKind {
             }
             ProblemKind::UnclosedSketch(n) => format!("sketch `{n}` is never closed"),
             ProblemKind::SketchClosed => "that sketch is not the one open".to_owned(),
-            ProblemKind::ProfileOutside => {
-                "a sketch is one outline and the holes in it; this profile is not strictly inside the first (separate solids need separate sketches)".to_owned()
-            }
             ProblemKind::ProfilesOverlap => {
-                "two holes in one outline touch or overlap".to_owned()
+                "this profile touches or overlaps another; outlines must lie apart, and a hole must lie strictly inside its outline (drawn first) and apart from its other holes".to_owned()
             }
             ProblemKind::EmptySketch(n) => format!("sketch `{n}` has no profile"),
             ProblemKind::NonPositive { word } => {

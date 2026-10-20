@@ -352,7 +352,7 @@ async fn labels_keep_the_case_written_in_the_source() {
 }
 
 /// The T1-exit first draft: the bolt circle lies outside the first profile.
-const FIRST_DRAFT: &str = "xy sketch block :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nblock 60 mm pad\nxy sketch bore :at 60 mm\n  60 mm 40 mm at Ø40 mm circle\n  20 mm 15 mm at Ø8 mm circle\nend-sketch\nbore through pocket\n";
+const FIRST_DRAFT: &str = "xy sketch block :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nblock 60 mm pad\nxy sketch bore :at 60 mm\n  60 mm 40 mm at Ø40 mm circle\n  78 mm 40 mm at Ø8 mm circle\nend-sketch\nbore through pocket\n";
 
 #[tokio::test]
 async fn a_sketch_that_errors_still_appears_in_the_sketch_list_with_its_state() {
@@ -374,7 +374,7 @@ async fn a_sketch_that_errors_still_appears_in_the_sketch_list_with_its_state() 
     assert_eq!(sketches[0]["dof"], 0);
     let bore = &sketches[1];
     assert_eq!(bore["state"], "Errored", "{bore}");
-    assert_eq!(bore["code"], "C0037");
+    assert_eq!(bore["code"], "C0038");
     assert_eq!(bore["line"], 5);
     assert!(
         bore["dof"].is_null(),

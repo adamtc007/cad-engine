@@ -15,8 +15,11 @@ pub struct SketchItem {
     pub label: String,
     /// The offset of its plane, `:at`, in mm.
     pub offset: f64,
-    /// The outline, then its holes, as written.
+    /// The profiles as written.
     pub profiles: Vec<Profile>,
+    /// For each profile, the outline it is a hole in (an index into `profiles`),
+    /// or `None` for an outline.
+    pub parents: Vec<Option<usize>>,
     /// The face it is drawn on, if not on the plane: its offset is then along
     /// the face's normal.
     pub support: Option<RefId>,

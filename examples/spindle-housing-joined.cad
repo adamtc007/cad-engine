@@ -1,0 +1,13 @@
+\ Spindle housing 120 x 80 x 60: the Ø40 bore and the four Ø8 bolt holes cut by one pocket from one sketch.
+xy sketch block :at 0 mm                ( plane -- sketch )
+  origin 120 mm 80 mm rect              ( point2 w h -- )
+end-sketch                              ( sketch -- )
+block 60 mm pad                         ( sketch length -- solid )
+xy sketch cuts :at 60 mm                ( plane -- sketch )
+  60 mm 40 mm at Ø40 mm circle          ( point2 d -- )
+  20 mm 15 mm at Ø8 mm circle           ( point2 d -- )
+  100 mm 15 mm at Ø8 mm circle          ( point2 d -- )
+  20 mm 65 mm at Ø8 mm circle           ( point2 d -- )
+  100 mm 65 mm at Ø8 mm circle          ( point2 d -- )
+end-sketch                              ( sketch -- )
+cuts through pocket :as holes           ( sketch terminator -- solid )

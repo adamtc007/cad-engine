@@ -45,10 +45,11 @@ pub enum LowerError {
     UnresolvedFace { label: String },
     /// A sketch on a face whose normal does not point up: the frame is not modelled (Law 8).
     FaceNotUp { label: String },
-    /// Once the places are known, a hole is not inside the outline.
-    ProfileOutside { label: String },
-    /// Once the places are known, two holes overlap.
+    /// Once the places are known, two profiles touch or overlap.
     ProfilesOverlap { label: String },
+    /// Once the places are known, the profiles nest differently from how the
+    /// board was told (and so predicted).
+    NestingChanged { label: String },
     /// Asked for more of the history than there is.
     PrefixTooLong { wanted: usize, have: usize },
 }
@@ -149,20 +150,20 @@ fn lower_sketch(
         profiles.push(p);
     }
     // the places were not all known when the sketch was checked: ask again
-    if item.profiles.iter().any(|p| p.centre_of.is_some())
-        && let Some((outline, holes)) = profiles.split_first()
-    {
-        for (i, h) in holes.iter().enumerate() {
-            if !h.inside(*outline) {
-                return Err(LowerError::ProfileOutside {
-                    label: item.label.clone(),
-                });
-            }
-            if holes[..i].iter().any(|g| !h.apart(*g)) {
-                return Err(LowerError::ProfilesOverlap {
-                    label: item.label.clone(),
-                });
-            }
+    if item.profiles.iter().any(|p| p.centre_of.is_some()) {
+        let mut parents: Vec<Option<usize>> = Vec::new();
+        for (i, p) in profiles.iter().enumerate() {
+            let parent =
+                p.place(&profiles[..i], &parents)
+                    .map_err(|_| LowerError::ProfilesOverlap {
+                        label: item.label.clone(),
+                    })?;
+            parents.push(parent);
+        }
+        if parents != item.parents {
+            return Err(LowerError::NestingChanged {
+                label: item.label.clone(),
+            });
         }
     }
     let mut geom = Vec::new();

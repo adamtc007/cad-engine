@@ -66,8 +66,10 @@ pub struct ElementId {
 enum Payload {
     Sketch {
         dof: SketchDof,
-        /// The first is the outline; any others lie inside it and are holes.
-        profiles: Vec<ProfileShape>,
+        /// Each profile with the one it is a hole in: `None` for an outline.
+        /// Outlines lie apart from each other; a hole lies strictly inside its
+        /// outline and apart from the outline's other holes.
+        profiles: Vec<(ProfileShape, Option<usize>)>,
         solver_dof: Option<i64>,
     },
     Feature {
@@ -116,6 +118,8 @@ pub enum BoardError {
     /// A sketch used geometry the DoF table has no count for (Law 8).
     Unsupported(SketchGeometryKind),
     NotASketch(NodeId),
+    /// A profile was made a hole in one the sketch does not have.
+    NoSuchProfile(NodeId, usize),
     NotAFeature(NodeId),
     /// The solver reports less freedom than the DoF ledger counts: the table
     /// or the model is wrong (Law 6, ruled 2026-10-19).
@@ -265,16 +269,34 @@ impl Board {
     }
 
     /// Add a profile to a sketch, for Euler prediction. The first profile is
-    /// the outline; each later one lies strictly inside it and is a hole in it
-    /// (that nesting is the caller's to have checked).
+    /// the outline; each later one is a hole in it (that nesting is the
+    /// caller's to have checked). For disjoint profiles use `add_profile_in`.
     pub fn add_profile(&mut self, id: NodeId, shape: ProfileShape) -> Result<(), BoardError> {
+        let parent = match self.history.get(id.0).map(|n| &n.payload) {
+            Some(Payload::Sketch { profiles, .. }) if !profiles.is_empty() => Some(0),
+            Some(Payload::Sketch { .. } | Payload::Feature { .. }) | None => None,
+        };
+        self.add_profile_in(id, shape, parent)
+    }
+
+    /// Add a profile to a sketch: an outline (`None`), or a hole in the
+    /// profile at index `parent` (that nesting is the caller's to have checked).
+    pub fn add_profile_in(
+        &mut self,
+        id: NodeId,
+        shape: ProfileShape,
+        parent: Option<usize>,
+    ) -> Result<(), BoardError> {
         let node = self
             .history
             .get_mut(id.0)
             .ok_or(BoardError::UnknownNode(id))?;
         match &mut node.payload {
             Payload::Sketch { profiles, .. } => {
-                profiles.push(shape);
+                if let Some(p) = parent.filter(|p| *p >= profiles.len()) {
+                    return Err(BoardError::NoSuchProfile(id, p));
+                }
+                profiles.push((shape, parent));
                 Ok(())
             }
             Payload::Feature { .. } => Err(BoardError::NotASketch(id)),
@@ -550,8 +572,8 @@ impl Board {
         }
     }
 
-    /// The profiles of the sketch feeding a feature: the outline, then its holes.
-    fn profiles(&self, id: NodeId) -> Vec<ProfileShape> {
+    /// The profiles of the sketch feeding a feature, each with the profile it is a hole in.
+    fn profiles(&self, id: NodeId) -> Vec<(ProfileShape, Option<usize>)> {
         self.edges
             .iter()
             .filter(|e| e.kind == EdgeKind::ProfileOf && e.to == id)
@@ -578,17 +600,38 @@ impl Board {
             FeatureKind::Fillet | FeatureKind::Chamfer => return self.local_op(id),
         };
         let profiles = self.profiles(id);
-        let (outline, holes) = profiles.split_first().ok_or(Gap::NoProfile)?;
-        let shape = *outline;
-        let mut steps = vec![Step::Sweep { shape, op }, Step::Boolean { shape, op }];
-        match op {
-            // the holes of a swept outline are through holes in the solid it makes
-            Operation::Additive => {
-                steps.extend(holes.iter().map(|h| Step::InteriorThrough { shape: *h }));
+        if profiles.is_empty() {
+            return Err(Gap::NoProfile);
+        }
+        // the sketch is a set of outlines, each with its holes; the word composes
+        // the delta of each group, and a group the board cannot derive is a gap
+        let mut steps = Vec::new();
+        let mut outlines = 0;
+        for (i, (shape, parent)) in profiles.iter().enumerate() {
+            if parent.is_some() {
+                continue;
             }
-            // a cut with an island left standing is not a count the board derives
-            Operation::SubtractiveThrough if !holes.is_empty() => return Err(Gap::ManyProfiles),
-            Operation::SubtractiveThrough => {}
+            outlines += 1;
+            let shape = *shape;
+            let holes = profiles.iter().filter(|(_, p)| *p == Some(i));
+            steps.push(Step::Sweep { shape, op });
+            steps.push(Step::Boolean { shape, op });
+            match op {
+                // the holes of a swept outline are through holes in the solid it makes
+                Operation::Additive => {
+                    steps.extend(holes.map(|(h, _)| Step::InteriorThrough { shape: *h }));
+                }
+                // a cut with an island left standing is not a count the board derives
+                Operation::SubtractiveThrough => {
+                    if holes.count() > 0 {
+                        return Err(Gap::ManyProfiles);
+                    }
+                }
+            }
+        }
+        // disjoint outlines swept onto nothing are more than one solid
+        if op == Operation::Additive && outlines > 1 {
+            return Err(Gap::ManyProfiles);
         }
         postcondition(self.facts_before(id)?, &steps)
     }
