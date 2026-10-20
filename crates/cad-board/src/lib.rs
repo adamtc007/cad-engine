@@ -25,8 +25,8 @@ mod topology;
 
 pub mod api {
     pub use crate::board::{
-        Board, BoardError, Checked, Cursor, Cut, Facts, FeatureState, NodeId, Pattern, SketchState,
-        Verdict, Why, Word,
+        Board, BoardError, Checked, Cursor, Cut, Facts, FeatureState, NodeId, PartId, Pattern,
+        SketchState, Verdict, Why, Word,
     };
     pub use crate::datum::DatumId;
     pub use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
@@ -43,7 +43,7 @@ pub mod api {
         PlacementKind, QuantityKind, Reaction, SketchGeometryKind, SurfaceKind, Tier, TopologyKind,
     };
     pub use crate::ledger::{AssemblyDof, Euler, Ledger, SketchDof, Unsupported};
-    pub use crate::reference::{Binding, Candidates, LostReason, Rebind, Resolution};
+    pub use crate::reference::{Binding, Candidates, LostReason, Query, Rebind, Resolution};
     pub use crate::select::{ElementSet, Orientation, RefExpr, RefId, Side, resolve, resolve_at};
     pub use crate::topology::{
         Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology, Vec3,

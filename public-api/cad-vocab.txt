@@ -41,6 +41,7 @@ pub cad_vocab::api::NamedWhy::NoValue
 pub cad_vocab::api::NamedWhy::NoWord
 pub cad_vocab::api::NamedWhy::NotACorner(alloc::string::String)
 pub cad_vocab::api::NamedWhy::NotAnAxis(alloc::string::String)
+pub cad_vocab::api::NamedWhy::NotForTbd
 pub cad_vocab::api::NamedWhy::NotOneOf
 pub cad_vocab::api::NamedWhy::NotOneOf::given: alloc::string::String
 pub cad_vocab::api::NamedWhy::NotOneOf::ty: cad_vocab::api::Ty
@@ -127,6 +128,9 @@ pub cad_vocab::api::ProblemKind::NonPositive
 pub cad_vocab::api::ProblemKind::NonPositive::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotACount
 pub cad_vocab::api::ProblemKind::NotACount::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::NotAPlaceholder
+pub cad_vocab::api::ProblemKind::NotAPlaceholder::given: alloc::string::String
+pub cad_vocab::api::ProblemKind::NotAPlaceholder::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotOnePlanarFace
 pub cad_vocab::api::ProblemKind::NotOnePlanarFace::detail: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotOnePlanarFace::reference: alloc::string::String
@@ -245,6 +249,7 @@ pub cad_vocab::api::Ty::Fit
 pub cad_vocab::api::Ty::Interface
 pub cad_vocab::api::Ty::InterfaceKind
 pub cad_vocab::api::Ty::Length
+pub cad_vocab::api::Ty::Part
 pub cad_vocab::api::Ty::Plane
 pub cad_vocab::api::Ty::Point2
 pub cad_vocab::api::Ty::Size
@@ -404,6 +409,19 @@ impl core::default::Default for cad_vocab::api::Program
 pub fn cad_vocab::api::Program::default() -> Self
 impl core::fmt::Debug for cad_vocab::api::Program
 pub fn cad_vocab::api::Program::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_vocab::api::QueryItem
+pub cad_vocab::api::QueryItem::blocks: alloc::vec::Vec<alloc::string::String>
+pub cad_vocab::api::QueryItem::fills: alloc::vec::Vec<alloc::string::String>
+pub cad_vocab::api::QueryItem::kind: &'static str
+pub cad_vocab::api::QueryItem::loc: cad_vocab::api::Loc
+pub cad_vocab::api::QueryItem::missing: alloc::string::String
+pub cad_vocab::api::QueryItem::node: alloc::string::String
+impl core::clone::Clone for cad_vocab::api::QueryItem
+pub fn cad_vocab::api::QueryItem::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_vocab::api::QueryItem
+pub fn cad_vocab::api::QueryItem::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::QueryItem
+pub fn cad_vocab::api::QueryItem::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_vocab::api::Read
 impl cad_vocab::api::Read
 pub fn cad_vocab::api::Read::problems(&self) -> &[cad_vocab::api::Problem]
@@ -420,6 +438,7 @@ pub fn cad_vocab::api::Report::exposed(&self) -> &[cad_board::interface::Interfa
 pub fn cad_vocab::api::Report::into_board(self) -> cad_board::board::Board
 pub fn cad_vocab::api::Report::problems(&self) -> &[cad_vocab::api::Problem]
 pub fn cad_vocab::api::Report::program(&self) -> &cad_vocab::api::Program
+pub fn cad_vocab::api::Report::queries(&self) -> &[cad_vocab::api::QueryItem]
 pub fn cad_vocab::api::Report::settled(&self) -> &[alloc::string::String]
 pub fn cad_vocab::api::Report::solids(&self) -> &[cad_board::board::NodeId]
 pub fn cad_vocab::api::Report::stack(&self) -> &[cad_vocab::api::Ty]

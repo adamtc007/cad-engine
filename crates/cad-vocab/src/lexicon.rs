@@ -56,6 +56,8 @@ pub(crate) enum Op {
     PlaneAt,
     /// `expose`: a mating site the part offers, resolving to its topology.
     Expose,
+    /// `tbd`: a placeholder part, interfaces and nothing else (Law 12).
+    Tbd,
     /// A semantic reference to the realised topology of a feature.
     Select(Select),
 }
@@ -110,6 +112,7 @@ impl Op {
             "select-right" => Some(Op::Select(Select::Facing(Side::Right))),
             "select-walls" => Some(Op::Select(Select::WallsOf)),
             "expose" => Some(Op::Expose),
+            "tbd" => Some(Op::Tbd),
             _ => None,
         }
     }
@@ -143,9 +146,9 @@ pub(crate) struct Entry {
     pub(crate) labels: bool,
     /// The part of the language the word belongs to (`sketch`, `feature`, ...).
     pub(crate) domain: String,
-    /// A second set of inputs the word also takes, chosen by the type on top of
-    /// the stack (`sketch` takes a plane, or a face to draw on).
-    pub(crate) also: Option<Vec<Param>>,
+    /// Other sets of inputs the word also takes, each chosen by the type on top
+    /// of the stack (`sketch` takes a plane, or a face to draw on).
+    pub(crate) also: Vec<Vec<Param>>,
     /// Named values the word takes if they are given, and does without if not.
     pub(crate) optional: Vec<Param>,
 }
@@ -243,31 +246,35 @@ fn symbol(atom: &RawAtom, key: &str) -> Option<String> {
 
 /// `[(label type) ...]`: each parameter is a nested atom, its kind the label and its name the type.
 fn params(atom: &RawAtom, key: &str) -> Option<Result<Vec<Param>, Refusal>> {
-    let RawValue::List(items) = slot(atom, key)? else {
-        return Some(Err(Refusal::BadSlot(format!(":{key} is not a list"))));
+    Some(param_list(slot(atom, key)?, key))
+}
+
+fn param_list(value: &RawValue, key: &str) -> Result<Vec<Param>, Refusal> {
+    let RawValue::List(items) = value else {
+        return Err(Refusal::BadSlot(format!(":{key} is not a list")));
     };
     let mut out = Vec::with_capacity(items.len());
     for item in items {
         let RawValue::Atom(p) = item else {
-            return Some(Err(Refusal::BadSlot(format!(
+            return Err(Refusal::BadSlot(format!(
                 ":{key} holds something that is not `(label type)`"
-            ))));
+            )));
         };
         let Some(ty_name) = p.name.as_deref() else {
-            return Some(Err(Refusal::BadSlot(format!(
+            return Err(Refusal::BadSlot(format!(
                 "`({})` in :{key} has no type",
                 p.kind
-            ))));
+            )));
         };
         match Ty::parse(ty_name) {
             Some(ty) => out.push(Param {
                 label: p.kind.clone(),
                 ty,
             }),
-            None => return Some(Err(Refusal::UnknownType(ty_name.to_owned()))),
+            None => return Err(Refusal::UnknownType(ty_name.to_owned())),
         }
     }
-    Some(Ok(out))
+    Ok(out)
 }
 
 fn entry(atom: &RawAtom) -> Result<Entry, LexiconError> {
@@ -301,9 +308,17 @@ fn entry(atom: &RawAtom) -> Result<Entry, LexiconError> {
     let takes_name = matches!(slot(atom, "names"), Some(RawValue::BoolLit(true)));
     let labels = matches!(slot(atom, "labels"), Some(RawValue::BoolLit(true)));
     let domain = symbol(atom, "domain").unwrap_or_else(|| "general".to_owned());
-    let also = match params(atom, "also-inputs") {
-        Some(p) => Some(p.map_err(|r| refuse(&name, r))?),
-        None => None,
+    // one other set of inputs, `[(face faces)]`, or several, `[[(site edges)] [(site part)]]`
+    let also = match slot(atom, "also-inputs") {
+        Some(RawValue::List(sets)) if sets.iter().all(|s| matches!(s, RawValue::List(_))) => sets
+            .iter()
+            .map(|s| param_list(s, "also-inputs").map_err(|r| refuse(&name, r)))
+            .collect::<Result<Vec<_>, _>>()?,
+        Some(_) => match params(atom, "also-inputs") {
+            Some(p) => vec![p.map_err(|r| refuse(&name, r))?],
+            None => Vec::new(),
+        },
+        None => Vec::new(),
     };
     let optional = match params(atom, "optional") {
         Some(p) => p.map_err(|r| refuse(&name, r))?,
@@ -374,6 +389,11 @@ impl Lexicon {
         self.index.get(name).map(|i| &self.entries[*i])
     }
 
+    /// The words, in the order written.
+    pub(crate) fn entries_iter(&self) -> impl Iterator<Item = &Entry> {
+        self.entries.iter()
+    }
+
     #[cfg(test)]
     pub(crate) fn entries(&self) -> &[Entry] {
         &self.entries
@@ -385,18 +405,16 @@ impl Lexicon {
             .iter()
             .map(|e| Vocab {
                 name: e.name.clone(),
-                signature: match &e.also {
-                    Some(also) => format!(
-                        "{} or {}",
-                        e.signature.render(),
+                signature: std::iter::once(e.signature.render())
+                    .chain(e.also.iter().map(|also| {
                         Signature {
                             inputs: also.clone(),
                             ..e.signature.clone()
                         }
                         .render()
-                    ),
-                    None => e.signature.render(),
-                },
+                    }))
+                    .collect::<Vec<_>>()
+                    .join(" or "),
                 gloss: e.gloss.clone(),
                 example: e.example.clone(),
                 binds: e.binds,
@@ -422,7 +440,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 32] = [
+    const BASE: [&str; 33] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -455,6 +473,7 @@ mod tests {
         "plane-at",
         "walls-of",
         "expose",
+        "tbd",
     ];
 
     #[test]
@@ -530,7 +549,8 @@ mod tests {
     }
 
     /// Ruling 3: features take an optional `:as <name>`, and so do datums, which are
-    /// board nodes used by name (`polar :about spindle`); the other words do not.
+    /// board nodes used by name (`polar :about spindle`), interfaces and placeholder
+    /// parts; the other words do not.
     #[test]
     fn only_features_and_datums_take_a_label() {
         let l = base();
@@ -552,7 +572,8 @@ mod tests {
                 "pad",
                 "plane-at",
                 "pocket",
-                "polar"
+                "polar",
+                "tbd"
             ]
         );
     }
@@ -615,6 +636,9 @@ mod tests {
             v.iter()
                 .all(|w| !w.gloss.is_empty() && !w.example.is_empty())
         );
+        // every set of inputs is served: faces, edges, or a tbd part
+        let expose = v.iter().find(|w| w.name == "expose");
+        assert_eq!(expose.map(|w| w.signature.split(" or ").count()), Some(3));
     }
 
     fn word(slots: &str) -> String {

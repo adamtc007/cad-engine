@@ -205,6 +205,9 @@ pub enum Gap {
     /// The edges it works on are not resolved yet: the kernel has to be asked
     /// about the shape before this is even a question.
     NeedsReference,
+    /// A value it depends on is not given yet (`?`, Law 12): an open question,
+    /// counted, never a guess.
+    NeedsValue,
 }
 
 fn polygon_sides(shape: ProfileShape) -> Result<Option<i32>, Gap> {

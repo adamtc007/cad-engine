@@ -49,6 +49,7 @@ impl core::marker::Copy for cad_engine::api::Source
 pub enum cad_engine::api::Status
 pub cad_engine::api::Status::Built
 pub cad_engine::api::Status::Failed
+pub cad_engine::api::Status::Partial
 impl core::clone::Clone for cad_engine::api::Status
 pub fn cad_engine::api::Status::clone(&self) -> Self
 impl core::cmp::Eq for cad_engine::api::Status
@@ -118,6 +119,7 @@ pub fn cad_engine::api::Outcome::interfaces(&self) -> &[cad_engine::api::Interfa
 pub fn cad_engine::api::Outcome::kernel(&self) -> core::option::Option<&cad_engine::api::KernelFacts>
 pub fn cad_engine::api::Outcome::legal_moves(&self) -> &[cad_engine::api::Move]
 pub fn cad_engine::api::Outcome::problems(&self) -> &[cad_vocab::problem::Problem]
+pub fn cad_engine::api::Outcome::queries(&self) -> &[cad_vocab::check::QueryItem]
 pub fn cad_engine::api::Outcome::rounds(&self) -> usize
 pub fn cad_engine::api::Outcome::settled(&self) -> &[alloc::string::String]
 pub fn cad_engine::api::Outcome::status(&self) -> cad_engine::api::Status

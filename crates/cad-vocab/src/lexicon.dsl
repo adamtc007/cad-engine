@@ -295,11 +295,25 @@
 (word expose
   :domain interface
   :inputs [(site faces)]
-  :also-inputs [(site edges)]
+  :also-inputs [[(site edges)] [(site part)]]
   :outputs [(interface interface)]
   :named [(kind interface-kind)]
   :optional [(nominal size) (fit fit) (count count) (pcd diameter) (at angle) (across length) (by length)]
   :labels true
   :op expose
-  :gloss "offer the faces or edges as an interface of a kind, its nominal size and ISO 286 fit, and name it; a bolt-circle's holes are :count on a :pcd (the first :at an angle), a bolt-pattern's :count across :across by :by"
+  :gloss "offer the faces or edges (or a tbd part) as an interface of a kind, its nominal size and ISO 286 fit, and name it; a bolt-circle's holes are :count on a :pcd (the first :at an angle), a bolt-pattern's :count across :across by :by"
   :example "bore walls-of expose :kind bore :nominal Ø40 mm :fit H7 :as bore")
+
+; Placeholders (Law 12): a part not yet designed stands in by the interfaces
+; it will offer, so layout and mating proceed against it; wherever it is asked
+; it is pending, an open question.
+
+(word tbd
+  :domain part
+  :inputs []
+  :outputs [(part part)]
+  :names true
+  :labels true
+  :op tbd
+  :gloss "a part not yet designed, named by :as: it offers interfaces by kind and nominal and nothing else"
+  :example "tbd part :as bearing-cap")

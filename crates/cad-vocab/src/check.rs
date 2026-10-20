@@ -20,9 +20,9 @@ use std::rc::Rc;
 use cad_board::api::{
     Board, BoardError, ConstraintKind, Cursor, Cut, DatumId, DatumKind, EdgeKind, ElementSet,
     Facts, FeatureKind, FeatureState, Fit, Footprint, Frame, FrameOrigin, Gap, Interface,
-    InterfaceId, InterfaceKind, Layout, LostReason, NoFrame, NodeId, Outline, Pattern,
-    ProfileShape, RefExpr, RefId, Resolution, SketchDof, SketchGeometryKind, SketchState, Surface,
-    Topology, TopologyKind, Unsupported, Vec3, Verdict, face_frame, resolve, resolve_at,
+    InterfaceId, InterfaceKind, Layout, LostReason, NoFrame, NodeId, Outline, PartId, Pattern,
+    ProfileShape, Query, RefExpr, RefId, Resolution, SketchDof, SketchGeometryKind, SketchState,
+    Surface, Topology, TopologyKind, Unsupported, Vec3, Verdict, face_frame, resolve, resolve_at,
 };
 use dsl_diagnostics::{DiagnosticBag, DiagnosticSeverity};
 
@@ -63,9 +63,32 @@ pub struct Report {
     /// Sketches that errored, in the order written: each is on no board, but
     /// still has a name, the code of its first problem, and a place.
     pub(crate) errored: Vec<ErroredSketch>,
+    /// The holes in the design (Law 12), in the order written: open
+    /// questions, not errors.
+    pub(crate) queries: Vec<QueryItem>,
+}
+
+/// A hole in the design (Law 12), as `check` lists it: the node that holds
+/// it, what is missing, the kind of value that would fill it, the later steps
+/// and interfaces that wait on it, and where the `?` or the `tbd` was written.
+#[derive(Clone, Debug, PartialEq)]
+pub struct QueryItem {
+    pub node: String,
+    pub missing: String,
+    pub kind: &'static str,
+    pub blocks: Vec<String>,
+    /// What would fill the hole: a literal of its unit, the words that make a
+    /// value of its kind, or for a part the words that draw one.
+    pub fills: Vec<String>,
+    pub loc: Loc,
 }
 
 impl Report {
+    /// The holes in the design, each with what it blocks.
+    pub fn queries(&self) -> &[QueryItem] {
+        &self.queries
+    }
+
     pub fn board(&self) -> &Board {
         &self.board
     }
@@ -199,6 +222,7 @@ pub fn check_resolved<'a>(
         unpredicted: m.unpredicted,
         settled: m.settled,
         errored: m.errored,
+        queries: m.queries,
     }
 }
 
@@ -383,6 +407,8 @@ enum Reach {
     Pad(Option<f64>),
     /// A pocket's terminator, if known.
     Pocket(Option<Terminator>),
+    /// Given as `?` (Law 12): what it is (`length`, `depth`) and where.
+    Pending(&'static str, Loc),
 }
 
 #[derive(Clone, Debug)]
@@ -407,6 +433,11 @@ enum Value {
     Datum(DatumId),
     /// An interface the part exposes.
     Interface(InterfaceId),
+    /// A placeholder part, as `tbd` makes it.
+    Part(PartId),
+    /// A typed unknown (`? mm`, Law 12), written at the place given: what
+    /// takes it type-checks, and holds a query on the board.
+    Pending(Loc),
     /// A stand-in in a definition body, whose value is not known.
     Unknown,
     /// Follows an error already reported, so it is not reported again.
@@ -489,6 +520,23 @@ impl Value {
     fn is_poison(&self) -> bool {
         matches!(self, Value::Poison)
     }
+
+    /// Where the `?` this value stands for was written, if it is one.
+    fn hole(&self) -> Option<Loc> {
+        if let Value::Pending(at) = self {
+            Some(*at)
+        } else {
+            None
+        }
+    }
+
+    fn part(&self) -> Option<PartId> {
+        if let Value::Part(p) = self {
+            Some(*p)
+        } else {
+            None
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -527,6 +575,9 @@ struct Open {
     /// The frame of the face it is drawn on, before `:at` lifts it, once the
     /// kernel has shaped the face; the XY plane's for a sketch on the plane.
     frame: Option<Frame>,
+    /// The first value in it given as `?` (Law 12), as a query, and where;
+    /// or the query of the datum plane it is drawn on.
+    hole: Option<(Query, Loc)>,
 }
 
 enum NamedValue {
@@ -558,7 +609,15 @@ fn named_name<'a>(named: &'a [Named], key: &str) -> Option<&'a str> {
 
 fn named_num(named: &[Named], key: &str) -> Option<f64> {
     named.iter().find_map(|n| match &n.value {
-        NamedValue::Lit(l) if n.key == key => Some(l.value),
+        NamedValue::Lit(l) if n.key == key => l.value,
+        NamedValue::Lit(_) | NamedValue::Name(_) | NamedValue::Skip => None,
+    })
+}
+
+/// The first named value given as `?` (Law 12): its key, its type and where.
+fn named_hole(named: &[Named]) -> Option<(&str, Ty, Loc)> {
+    named.iter().find_map(|n| match &n.value {
+        NamedValue::Lit(l) if l.value.is_none() => Some((n.key.as_str(), l.ty(), n.loc)),
         NamedValue::Lit(_) | NamedValue::Name(_) | NamedValue::Skip => None,
     })
 }
@@ -608,6 +667,13 @@ struct Machine<'a> {
     /// Each interface made, and where `expose` made it: they are resolved and
     /// checked at the tip once the source has run.
     exposed_at: Vec<(InterfaceId, Loc)>,
+    /// Where each node's `?` was written.
+    hole_locs: Vec<(NodeId, Loc)>,
+    /// The query list, made when the source has run.
+    queries: Vec<QueryItem>,
+    /// The queries held off the history: a datum's, a placeholder part's, an
+    /// interface's nominal; each with where it was written.
+    extra_queries: Vec<(Query, Loc)>,
 }
 
 fn end(board: &Board) -> Cursor {
@@ -669,6 +735,9 @@ impl<'a> Machine<'a> {
             settled: Vec::new(),
             errored: Vec::new(),
             exposed_at: Vec::new(),
+            hole_locs: Vec::new(),
+            queries: Vec::new(),
+            extra_queries: Vec::new(),
         }
     }
 
@@ -714,6 +783,84 @@ impl<'a> Machine<'a> {
             self.record_errored(&open);
         }
         self.resolve_interfaces();
+        if self.mode == Mode::Check {
+            self.queries = self.list_queries();
+        }
+    }
+
+    /// What fills a hole of a kind: a literal of its unit, the words whose
+    /// outputs are of that kind, and for a part the words that draw one.
+    fn fills(&self, kind: &str) -> Vec<String> {
+        let literal = match kind {
+            "length" => Some("<n> mm"),
+            "diameter" => Some("Ø<n> mm"),
+            "angle" => Some("<n> deg"),
+            "count" => Some("<n> off"),
+            _ => None,
+        };
+        let words = self.lex.entries_iter().filter(|e| {
+            if kind == Ty::Part.name() {
+                matches!(e.op, Op::PushPlane(_) | Op::OpenSketch | Op::Pad)
+            } else {
+                e.signature.outputs.iter().any(|p| p.ty.name() == kind)
+            }
+        });
+        literal
+            .map(str::to_owned)
+            .into_iter()
+            .chain(words.map(|e| e.name.clone()))
+            .collect()
+    }
+
+    /// Every query on the board and off it, once each, in the order written,
+    /// with the steps and interfaces that wait on it.
+    fn list_queries(&self) -> Vec<QueryItem> {
+        let held = self.board.queries().into_iter().filter_map(|(n, q)| {
+            let at = self.hole_locs.iter().find(|(m, _)| *m == n)?.1;
+            Some((q.clone(), at))
+        });
+        let mut out: Vec<QueryItem> = Vec::new();
+        for (query, at) in held.chain(self.extra_queries.iter().cloned()) {
+            if out
+                .iter()
+                .any(|i| i.node == query.node && i.missing == query.missing)
+            {
+                continue;
+            }
+            let steps = self.board.names().into_iter().filter(|label| {
+                *label != query.node
+                    && self
+                        .board
+                        .find(label)
+                        .and_then(|n| self.board.blocked_by(n))
+                        .as_ref()
+                        == Some(&query)
+            });
+            let interfaces = self.board.interfaces().into_iter().filter_map(|i| {
+                match self.board.interface_resolution(i) {
+                    Some(Resolution::Pending(q)) if *q == query => {
+                        self.board.interface(i).map(|i| i.name())
+                    }
+                    Some(
+                        Resolution::Pending(_)
+                        | Resolution::Resolved(_)
+                        | Resolution::Ambiguous(_)
+                        | Resolution::Lost(_),
+                    )
+                    | None => None,
+                }
+            });
+            out.push(QueryItem {
+                blocks: steps.chain(interfaces).map(str::to_owned).collect(),
+                fills: self.fills(query.kind),
+                node: query.node,
+                missing: query.missing,
+                kind: query.kind,
+                loc: at,
+            });
+        }
+        out.sort_by_key(|i| (i.loc.line, i.loc.col));
+        out
     }
 
     /// Resolve every interface at the tip and check it there, once the kernel
@@ -722,23 +869,35 @@ impl<'a> Machine<'a> {
     /// One the tip has lost is listed as lost; a size or kind the topology
     /// there is not is an error naming it.
     fn resolve_interfaces(&mut self) {
-        let Some(o) = self.oracle else {
-            return;
-        };
-        let at = end(&self.board);
-        if self.mode != Mode::Check || at.index() > o.nodes {
+        if self.mode != Mode::Check {
             return;
         }
+        let at = end(&self.board);
+        let covered = self.oracle.filter(|o| at.index() <= o.nodes);
+        let empty = Topology::new();
         for (id, loc) in std::mem::take(&mut self.exposed_at) {
             let Some(interface) = self.board.interface(id).cloned() else {
                 continue;
             };
-            let resolution = resolve_at(&self.board, interface.reference(), at, o.topology);
+            // one whose own nominal is `?` stays pending on it
+            if matches!(
+                self.board.interface_resolution(id),
+                Some(Resolution::Pending(_))
+            ) {
+                continue;
+            }
+            let topology = covered.map_or(&empty, |o| o.topology);
+            let resolution = resolve_at(&self.board, interface.reference(), at, topology);
+            // until the kernel has said what the whole piece is, only an open
+            // question can be answered: the tip waits on a value, or the part is tbd
+            if covered.is_none() && !matches!(resolution, Resolution::Pending(_)) {
+                continue;
+            }
             let checked = match &resolution {
                 Resolution::Resolved(set) => {
-                    Some(interface.check(set, self.largest_circle(set, o.topology)))
+                    Some(interface.check(set, self.largest_circle(set, topology)))
                 }
-                Resolution::Ambiguous(_) | Resolution::Lost(_) => None,
+                Resolution::Ambiguous(_) | Resolution::Lost(_) | Resolution::Pending(_) => None,
             };
             let recorded = self
                 .board
@@ -792,7 +951,7 @@ impl<'a> Machine<'a> {
                 TokenKind::Literal(l) => {
                     self.stack.push(Slot {
                         ty: l.ty(),
-                        value: Value::Num(l.value),
+                        value: l.value.map_or(Value::Pending(t.loc), Value::Num),
                     });
                     i += 1;
                 }
@@ -1077,8 +1236,13 @@ impl<'a> Machine<'a> {
     fn exec(&mut self, e: &Entry, loc: Loc, named: &[Named], name: Option<(String, Loc)>) {
         // a word with a second set of inputs takes it when the top of the stack is of that type
         let also;
-        let e = match (&e.also, self.stack.last()) {
-            (Some(alt), Some(top)) if alt.last().is_some_and(|p| p.ty == top.ty) => {
+        let alt = self.stack.last().and_then(|top| {
+            e.also
+                .iter()
+                .find(|alt| alt.last().is_some_and(|p| p.ty == top.ty))
+        });
+        let e = match alt {
+            Some(alt) => {
                 also = Entry {
                     signature: Signature {
                         inputs: alt.clone(),
@@ -1088,7 +1252,7 @@ impl<'a> Machine<'a> {
                 };
                 &also
             }
-            _ => e,
+            None => e,
         };
         self.validate_named(
             &e.name,
@@ -1167,6 +1331,7 @@ impl<'a> Machine<'a> {
                 | Op::AxisThrough
                 | Op::PlaneAt
                 | Op::Expose
+                | Op::Tbd
                 | Op::Select(_)
                 | Op::CentreOf
                 | Op::Fillet
@@ -1485,6 +1650,27 @@ impl<'a> Machine<'a> {
                     problems_from: self.problems.len(),
                     support,
                     frame,
+                    hole: named_hole(named)
+                        .map(|(key, ty, at)| {
+                            let sketch = self.path(&name);
+                            (
+                                Query {
+                                    missing: format!("the `:{key}` of sketch `{sketch}`"),
+                                    node: sketch,
+                                    kind: ty.name(),
+                                },
+                                at,
+                            )
+                        })
+                        .or_else(|| match datum.and_then(|d| self.board.datum_geometry(d)) {
+                            Some(Resolution::Pending(q)) => Some((q.clone(), loc)),
+                            Some(
+                                Resolution::Resolved(_)
+                                | Resolution::Ambiguous(_)
+                                | Resolution::Lost(_),
+                            )
+                            | None => None,
+                        }),
                 });
                 Some(vec![Value::OpenSketch])
             }
@@ -1530,6 +1716,7 @@ impl<'a> Machine<'a> {
                 Some(Vec::new())
             }
             Op::Rect => {
+                self.note_hole(e, args, &["corner", "width", "height"]);
                 self.positive(&e.name, &args[1], loc);
                 self.positive(&e.name, &args[2], loc);
                 let at = args[0].value.point();
@@ -1545,6 +1732,7 @@ impl<'a> Machine<'a> {
                 })
             }
             Op::Circle => {
+                self.note_hole(e, args, &["centre", "diameter"]);
                 self.positive(&e.name, &args[1], loc);
                 let at = args[0].value.point();
                 let centre = args[0].value.centre();
@@ -1560,27 +1748,21 @@ impl<'a> Machine<'a> {
             }
             Op::Pad => {
                 self.positive(&e.name, &args[1], loc);
-                self.feature(
-                    e,
-                    loc,
-                    FeatureKind::Pad,
-                    label,
-                    &args[0],
-                    Reach::Pad(args[1].value.num()),
-                )
+                let reach = match args[1].value.hole() {
+                    Some(at) => Reach::Pending("length", at),
+                    None => Reach::Pad(args[1].value.num()),
+                };
+                self.feature(e, loc, FeatureKind::Pad, label, &args[0], reach)
             }
             Op::Pocket => {
                 if args[1].value.is_poison() {
                     return Some(vec![Value::Poison]);
                 }
-                self.feature(
-                    e,
-                    loc,
-                    FeatureKind::Pocket,
-                    label,
-                    &args[0],
-                    Reach::Pocket(args[1].value.terminator()),
-                )
+                let reach = match args[1].value.hole() {
+                    Some(at) => Reach::Pending("depth", at),
+                    None => Reach::Pocket(args[1].value.terminator()),
+                };
+                self.feature(e, loc, FeatureKind::Pocket, label, &args[0], reach)
             }
             Op::Linear => self.pattern(e, false, label, args, named, loc),
             Op::Polar => self.pattern(e, true, label, args, named, loc),
@@ -1589,7 +1771,7 @@ impl<'a> Machine<'a> {
                 Some(vec![match args[0].value.num() {
                     Some(d) => Value::Terminator(Terminator::Depth(d)),
                     None if args[0].value.is_poison() => Value::Poison,
-                    None => Value::Unknown,
+                    None => args[0].value.hole().map_or(Value::Unknown, Value::Pending),
                 }])
             }
             Op::UpTo => {
@@ -1611,12 +1793,17 @@ impl<'a> Machine<'a> {
             Op::MakePoint => Some(vec![match (args[0].value.num(), args[1].value.num()) {
                 (Some(x), Some(y)) => Value::Point(x, y),
                 _ if args.iter().any(|a| a.value.is_poison()) => Value::Poison,
-                _ => Value::Unknown,
+                // a point with a coordinate not given is a point not given
+                _ => match args.iter().find_map(|a| a.value.hole()) {
+                    Some(at) => Value::Pending(at),
+                    None => Value::Unknown,
+                },
             }]),
             Op::Through => Some(vec![Value::Terminator(Terminator::Through)]),
             Op::AxisThrough => self.datum(e, DatumKind::Axis, args, label, loc),
             Op::PlaneAt => self.datum(e, DatumKind::Plane, args, label, loc),
             Op::Expose => self.expose(e, args, named, label, loc),
+            Op::Tbd => self.tbd(e, name, label, loc),
             Op::Select(sel) => self.select(e, sel, args, loc),
             Op::CentreOf => {
                 if self.mode == Mode::Infer {
@@ -1728,16 +1915,35 @@ impl<'a> Machine<'a> {
             self.board_problem(err, loc);
             return None;
         }
+        if let Some(at) = args[1].value.hole() {
+            let what = if kind == FeatureKind::Fillet {
+                "radius"
+            } else {
+                "size"
+            };
+            if !self.hold(
+                id,
+                format!("the {what} of {} `{name}`", e.name),
+                Ty::Length,
+                at,
+            ) {
+                return None;
+            }
+        }
         self.settle(id, &name, e, loc)?;
-        self.program.items.push(Item::Feature(FeatureItem {
-            label: name,
-            kind,
-            profile: String::new(),
-            length: args[1].value.num(),
-            edges: Some(reference),
-            up_to: None,
-            pattern: None,
-        }));
+        if self.board.blocked_by(id).is_some() {
+            self.program.complete = false;
+        } else {
+            self.program.items.push(Item::Feature(FeatureItem {
+                label: name,
+                kind,
+                profile: String::new(),
+                length: args[1].value.num(),
+                edges: Some(reference),
+                up_to: None,
+                pattern: None,
+            }));
+        }
         if let Some(path) = bind {
             self.names.insert(
                 path,
@@ -1753,6 +1959,25 @@ impl<'a> Machine<'a> {
     /// Record what the board predicts a new feature makes, or that it cannot;
     /// or, where the kernel has already said, take its word.
     fn settle(&mut self, id: NodeId, name: &str, e: &Entry, loc: Loc) -> Option<()> {
+        // A feature that waits on a `?` (Law 12) is an open question: the
+        // ledger carries the value symbolically where the delta does not depend
+        // on it (a pad's length, a fillet's radius, a chamfer's size, with
+        // nothing upstream waiting), and otherwise the step needs the value.
+        // Either way it is listed by its query, not warned about.
+        if self.board.blocked_by(id).is_some() {
+            let symbolic = self.board.pending(id).is_some()
+                && self.board.blocked_upstream(id).is_none()
+                && matches!(e.op, Op::Pad | Op::Fillet | Op::Chamfer);
+            let state = match self.board.postcondition(id) {
+                Ok(facts) if symbolic => FeatureState::Built(facts),
+                Ok(_) | Err(_) => FeatureState::Unpredicted(Gap::NeedsValue),
+            };
+            if let Err(err) = self.board.record_build(id, state) {
+                self.board_problem(err, loc);
+                return None;
+            }
+            return Some(());
+        }
         match self.board.postcondition(id) {
             Ok(facts) => {
                 if let Err(err) = self.board.record_build(id, FeatureState::Built(facts)) {
@@ -1927,6 +2152,7 @@ impl<'a> Machine<'a> {
                 profiles: Vec::new(),
                 parents: Vec::new(),
                 offset: None,
+                hole: None,
                 broken: true,
                 problems_from: self.problems.len(),
                 support: None,
@@ -1938,6 +2164,56 @@ impl<'a> Machine<'a> {
     /// Add a profile to the open sketch: its geometry and constraints. The
     /// first is the outline; each later one is a hole, strictly inside it and
     /// apart from the other holes (islands are an explicit gap, Law 8).
+    /// Put a query on the board: `node` holds a value given as `?` at `at`.
+    fn hold(&mut self, node: NodeId, missing: String, ty: Ty, at: Loc) -> bool {
+        let query = Query {
+            node: self.board.label(node).unwrap_or("?").to_owned(),
+            missing,
+            kind: ty.name(),
+        };
+        match self.board.set_pending(node, query) {
+            Ok(()) => {
+                self.hole_locs.push((node, at));
+                true
+            }
+            Err(err) => {
+                self.board_problem(err, at);
+                false
+            }
+        }
+    }
+
+    /// A profile word given a `?`: the open sketch holds the first such hole,
+    /// named by what it is (`the diameter of circle 1 in sketch `centre``).
+    fn note_hole(&mut self, e: &Entry, args: &[Slot], what: &[&str]) {
+        let Some((i, at)) = args
+            .iter()
+            .enumerate()
+            .find_map(|(i, a)| a.value.hole().map(|at| (i, at)))
+        else {
+            return;
+        };
+        let Some(open) = self.open.as_mut() else {
+            return;
+        };
+        if open.hole.is_none() {
+            open.hole = Some((
+                Query {
+                    node: open.name.clone(),
+                    missing: format!(
+                        "the {} of {} {} in sketch `{}`",
+                        what.get(i).copied().unwrap_or("value"),
+                        e.name,
+                        open.profiles.len() + 1,
+                        open.name
+                    ),
+                    kind: args[i].ty.name(),
+                },
+                at,
+            ));
+        }
+    }
+
     fn profile(
         &mut self,
         e: &Entry,
@@ -1998,7 +2274,22 @@ impl<'a> Machine<'a> {
             return None;
         }
         let id = self.board.add_sketch(label.clone(), open.dof);
-        let mut done = Ok(());
+        // a `?` in it is a query on the board; what it is drawn on or about, it waits on
+        let mut done = match &open.hole {
+            Some((query, at)) => {
+                self.hole_locs.push((id, *at));
+                self.board.set_pending(id, query.clone())
+            }
+            None => Ok(()),
+        };
+        let placed_by = open.support.into_iter().chain(
+            open.profiles
+                .iter()
+                .filter_map(|(_, g)| g.and_then(|p| p.centre_of)),
+        );
+        for r in placed_by.collect::<Vec<_>>() {
+            done = done.and_then(|()| self.board.wait_on(id, r));
+        }
         for ((shape, _), parent) in open.profiles.iter().zip(&open.parents) {
             done = done.and_then(|()| self.board.add_profile_in(id, *shape, *parent));
         }
@@ -2015,6 +2306,7 @@ impl<'a> Machine<'a> {
                 let profiles: Option<Vec<Profile>> =
                     open.profiles.iter().map(|(_, g)| *g).collect();
                 match (open.offset, profiles) {
+                    _ if open.hole.is_some() => self.program.complete = false,
                     (Some(offset), Some(profiles)) => {
                         self.program.items.push(Item::Sketch(SketchItem {
                             label: label.clone(),
@@ -2066,6 +2358,8 @@ impl<'a> Machine<'a> {
             | Value::Solid(_)
             | Value::Datum(_)
             | Value::Interface(_)
+            | Value::Part(_)
+            | Value::Pending(_)
             | Value::Unknown
             | Value::Poison => None,
         }
@@ -2124,7 +2418,7 @@ impl<'a> Machine<'a> {
                         }),
                         _ => None,
                     },
-                    Resolution::Ambiguous(_) | Resolution::Lost(_) => None,
+                    Resolution::Ambiguous(_) | Resolution::Lost(_) | Resolution::Pending(_) => None,
                 },
             })
             .collect()
@@ -2331,8 +2625,20 @@ impl<'a> Machine<'a> {
         if args.iter().any(|a| a.value.is_poison()) {
             return Some(vec![Value::Poison]);
         }
-        let Some(reference) = args[0].value.faces().or_else(|| args[0].value.edges()) else {
-            return Some(vec![Value::Unknown]);
+        // a placeholder part is offered as a whole: pending wherever it is asked
+        let tbd = args[0].value.part();
+        let reference = match tbd {
+            Some(part) => match self.board.add_ref(RefExpr::Tbd(part), end(&self.board)) {
+                Ok(r) => r,
+                Err(err) => {
+                    self.board_problem(err, loc);
+                    return None;
+                }
+            },
+            None => match args[0].value.faces().or_else(|| args[0].value.edges()) {
+                Some(r) => r,
+                None => return Some(vec![Value::Unknown]),
+            },
         };
         if let Some(why) = self.board.ref_refusal(reference) {
             self.problem(
@@ -2371,8 +2677,9 @@ impl<'a> Machine<'a> {
             (false, Some(_)) => wrong.push(named_problem("nominal", NamedWhy::Unknown)),
             (true, Some(_)) | (false, None) => {}
         }
-        // what each kind takes, beyond its size and fit
+        // what each kind takes, beyond its size and fit; a tbd part, its kind and nominal only
         let (needs, may): (&[&str], &[&str]) = match kind {
+            _ if tbd.is_some() => (&[], &[]),
             InterfaceKind::BoltCircle => (&["count", "pcd"], &["at"]),
             InterfaceKind::BoltPattern => (&["count", "across", "by"], &[]),
             InterfaceKind::Journal
@@ -2385,8 +2692,19 @@ impl<'a> Machine<'a> {
                 wrong.push(named_problem(key, NamedWhy::Missing));
             }
         }
+        if tbd.is_some() {
+            for key in ["fit", "count", "pcd", "at", "across", "by"] {
+                if named.iter().any(|n| n.key == key) {
+                    wrong.push(named_problem(key, NamedWhy::NotForTbd));
+                }
+            }
+        }
         for key in ["count", "pcd", "at", "across", "by"] {
-            if !needs.contains(&key) && !may.contains(&key) && named.iter().any(|n| n.key == key) {
+            if tbd.is_none()
+                && !needs.contains(&key)
+                && !may.contains(&key)
+                && named.iter().any(|n| n.key == key)
+            {
                 wrong.push(named_problem(key, NamedWhy::Unknown));
             }
         }
@@ -2436,7 +2754,7 @@ impl<'a> Machine<'a> {
             name.clone(),
             kind,
             reference,
-            nominal.map(|l| l.value),
+            nominal.and_then(|l| l.value),
             fit,
             layout,
         );
@@ -2448,6 +2766,23 @@ impl<'a> Machine<'a> {
             }
         };
         self.exposed_at.push((id, loc));
+        // a value given as `?` (its nominal, a pitch circle, an angle) leaves the
+        // interface an open question (Law 12)
+        if let Some((key, ty, at)) = named_hole(named) {
+            let query = Query {
+                node: name.clone(),
+                missing: format!("the `:{key}` of interface `{name}`"),
+                kind: ty.name(),
+            };
+            self.extra_queries.push((query.clone(), at));
+            if let Err(err) = self
+                .board
+                .record_interface_resolution(id, Resolution::Pending(query))
+            {
+                self.board_problem(err, loc);
+                return None;
+            }
+        }
         self.names.insert(
             name,
             Slot {
@@ -2456,6 +2791,78 @@ impl<'a> Machine<'a> {
             },
         );
         Some(vec![Value::Interface(id)])
+    }
+
+    /// `tbd part :as <name>`: a placeholder part (Law 12) on the board, a name
+    /// and nothing else; it may expose interfaces by kind and nominal, and is
+    /// pending wherever a reference into it would resolve.
+    fn tbd(
+        &mut self,
+        e: &Entry,
+        name: Option<(String, Loc)>,
+        label: Option<String>,
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        self.labelled = true;
+        match name {
+            Some((n, _)) if n == "part" => {}
+            Some((given, at)) => {
+                self.problem(
+                    ProblemKind::NotAPlaceholder {
+                        word: e.name.clone(),
+                        given,
+                    },
+                    at,
+                );
+                return None;
+            }
+            None => {
+                self.problem(
+                    ProblemKind::NameMissing {
+                        word: e.name.clone(),
+                    },
+                    loc,
+                );
+                return None;
+            }
+        }
+        let Some(label) = label else {
+            self.problem(
+                ProblemKind::NameRequired {
+                    word: e.name.clone(),
+                },
+                loc,
+            );
+            return None;
+        };
+        let path = self.path(&label);
+        if let Some(clash) = self.clash(&path) {
+            self.problem(clash, loc);
+            return None;
+        }
+        let value = match self.mode {
+            Mode::Infer => Value::Unknown,
+            Mode::Check => {
+                let id = self.board.add_part(path.clone());
+                self.extra_queries.push((
+                    Query {
+                        node: path.clone(),
+                        missing: format!("the part itself: `{path}` is tbd"),
+                        kind: Ty::Part.name(),
+                    },
+                    loc,
+                ));
+                Value::Part(id)
+            }
+        };
+        self.names.insert(
+            path,
+            Slot {
+                ty: Ty::Part,
+                value: value.clone(),
+            },
+        );
+        Some(vec![value])
     }
 
     /// The datum axis a name is bound to, if it is bound to one.
@@ -2481,6 +2888,8 @@ impl<'a> Machine<'a> {
             Resolution::Ambiguous(_) | Resolution::Lost(_) => {
                 Some(Resolution::Lost(LostReason::InputNotResolved))
             }
+            // the face waits on a value: so does the datum made from it
+            Resolution::Pending(q) => Some(Resolution::Pending(q.clone())),
         }
     }
 
@@ -2538,7 +2947,32 @@ impl<'a> Machine<'a> {
         if args.iter().any(|a| a.value.is_poison()) {
             return Some(vec![Value::Poison]);
         }
-        let (from, geometry) = if kind == DatumKind::Plane {
+        // a number given as `?`: the datum is placed once it is given (Law 12)
+        let hole = args.iter().enumerate().find_map(|(i, a)| {
+            a.value.hole().map(|at| {
+                let what = match (kind, i) {
+                    (DatumKind::Plane, _) => "offset",
+                    (DatumKind::Axis | DatumKind::Origin | DatumKind::CoordinateSystem, _) => {
+                        "point"
+                    }
+                };
+                (
+                    Query {
+                        node: name.clone(),
+                        missing: format!("the {what} of {} `{name}`", e.name),
+                        kind: a.ty.name(),
+                    },
+                    at,
+                )
+            })
+        });
+        let (from, geometry) = if let Some((query, at)) = hole {
+            self.extra_queries.push((query.clone(), at));
+            (
+                args[0].value.faces().filter(|_| kind == DatumKind::Plane),
+                Some(Resolution::Pending(query)),
+            )
+        } else if kind == DatumKind::Plane {
             let (Some(face), Some(offset)) = (args[0].value.faces(), args[1].value.num()) else {
                 return Some(vec![Value::Unknown]);
             };
@@ -2572,11 +3006,15 @@ impl<'a> Machine<'a> {
             self.board_problem(err, loc);
             return None;
         }
-        self.program.datums.push(DatumItem {
-            label: name.clone(),
-            kind,
-            before: self.program.items.len(),
-        });
+        if matches!(self.board.datum_geometry(id), Some(Resolution::Pending(_))) {
+            self.program.complete = false;
+        } else {
+            self.program.datums.push(DatumItem {
+                label: name.clone(),
+                kind,
+                before: self.program.items.len(),
+            });
+        }
         self.names.insert(
             name,
             Slot {
@@ -2625,6 +3063,56 @@ impl<'a> Machine<'a> {
         let Some(source) = args[0].value.solid() else {
             return Some(vec![Value::Unknown]);
         };
+        // a number given as `?`, or an axis that waits on one: the pattern is an
+        // open question on the board (Law 12), and the step needs the value
+        let name = self.path(label.as_deref().unwrap_or(&e.name));
+        let about = named_name(named, "about")
+            .filter(|_| polar)
+            .and_then(|n| self.datum_axis(n));
+        let hole = named_hole(named)
+            .map(|(key, ty, at)| {
+                (
+                    Query {
+                        node: name.clone(),
+                        missing: format!("the `:{key}` of {} `{name}`", e.name),
+                        kind: ty.name(),
+                    },
+                    at,
+                )
+            })
+            .or_else(|| match about.and_then(|d| self.board.datum_geometry(d)) {
+                Some(Resolution::Pending(q)) => Some((q.clone(), loc)),
+                Some(Resolution::Resolved(_) | Resolution::Ambiguous(_) | Resolution::Lost(_))
+                | None => None,
+            });
+        if let Some((query, at)) = hole {
+            if let Some(clash) = self.clash(&name) {
+                self.problem(clash, loc);
+                return None;
+            }
+            let tip = self.board.tip(end(&self.board));
+            let id = self.board.add_feature(name.clone(), FeatureKind::Pattern);
+            let done = tip
+                .map_or(Ok(()), |t| self.board.link(EdgeKind::BaseOf, t, id))
+                .and_then(|()| self.board.set_pending(id, query));
+            if let Err(err) = done {
+                self.board_problem(err, loc);
+                return None;
+            }
+            self.hole_locs.push((id, at));
+            self.settle(id, &name, e, loc)?;
+            self.program.complete = false;
+            if let Some(path) = bind {
+                self.names.insert(
+                    path,
+                    Slot {
+                        ty: Ty::Solid,
+                        value: Value::Solid(id),
+                    },
+                );
+            }
+            return Some(vec![Value::Solid(id)]);
+        }
         // the numbers: how many, how far apart, along which axis
         let count = named_num(named, "count");
         if let Some(c) = count
@@ -2734,19 +3222,23 @@ impl<'a> Machine<'a> {
             return None;
         }
         self.settle(id, &name, e, loc)?;
-        self.program.items.push(Item::Feature(FeatureItem {
-            label: name,
-            kind: FeatureKind::Pattern,
-            profile: String::new(),
-            length: spacing,
-            edges: None,
-            up_to: None,
-            pattern: Some(PatternItem {
-                source: source_label,
-                count,
-                kind,
-            }),
-        }));
+        if self.board.blocked_by(id).is_some() {
+            self.program.complete = false;
+        } else {
+            self.program.items.push(Item::Feature(FeatureItem {
+                label: name,
+                kind: FeatureKind::Pattern,
+                profile: String::new(),
+                length: spacing,
+                edges: None,
+                up_to: None,
+                pattern: Some(PatternItem {
+                    source: source_label,
+                    count,
+                    kind,
+                }),
+            }));
+        }
         if let Some(path) = bind {
             self.names.insert(
                 path,
@@ -2805,10 +3297,13 @@ impl<'a> Machine<'a> {
         profile: &Slot,
         reach: Reach,
     ) -> Option<Vec<Value>> {
-        let (length, terminator) = match reach {
-            Reach::Pad(length) => (length, None),
-            Reach::Pocket(Some(Terminator::Depth(d))) => (Some(d), Some(Terminator::Depth(d))),
-            Reach::Pocket(t) => (None, t),
+        let (length, terminator, hole) = match reach {
+            Reach::Pad(length) => (length, None, None),
+            Reach::Pocket(Some(Terminator::Depth(d))) => {
+                (Some(d), Some(Terminator::Depth(d)), None)
+            }
+            Reach::Pocket(t) => (None, t, None),
+            Reach::Pending(what, at) => (None, None, Some((what, at))),
         };
         self.labelled = true;
         let bind = label.as_ref().map(|n| self.path(n));
@@ -2869,7 +3364,17 @@ impl<'a> Machine<'a> {
             self.board_problem(err, loc);
             return None;
         }
-        if kind == FeatureKind::Pocket {
+        if let Some((what, at)) = hole
+            && !self.hold(
+                id,
+                format!("the {what} of {} `{name}`", e.name),
+                Ty::Length,
+                at,
+            )
+        {
+            return None;
+        }
+        if kind == FeatureKind::Pocket && hole.is_none() {
             if let Some(fp) = self.pocket_footprint(sketch, terminator)
                 && let Err(err) = self.board.set_footprint(id, fp)
             {
@@ -2889,7 +3394,10 @@ impl<'a> Machine<'a> {
             Some(Terminator::UpTo(face)) => Some(face),
             Some(Terminator::Through | Terminator::Depth(_)) | None => None,
         };
+        // a feature that holds or waits on a `?` is not lowered: the program has a hole
+        let waits = self.board.blocked_by(id).is_some();
         match (self.sketch_labels.get(&sketch), kind, length) {
+            _ if waits => self.program.complete = false,
             (Some(profile), FeatureKind::Pad, Some(_))
             | (Some(profile), FeatureKind::Pocket, _) => {
                 self.program.items.push(Item::Feature(FeatureItem {
@@ -5006,5 +5514,148 @@ mod tests {
             [ProblemKind::BadStackComment(_)]
         ));
         assert_eq!(Ty::parse("anchor"), None);
+    }
+
+    // ---- Law 12: typed unknowns, queries, placeholders -----------------------
+
+    fn state_of(r: &Report, name: &str) -> Option<FeatureState> {
+        let id = r.board.find(name)?;
+        r.board
+            .feature_state(id, r.board.cursor_after(name)?)
+            .cloned()
+    }
+
+    /// A pad's length given as `?`: it type-checks, the board holds the query,
+    /// and the Euler ledger carries it symbolically: a box is a box whatever
+    /// its height. Nothing is lowered for it.
+    #[test]
+    fn a_pad_of_unknown_length_is_predicted_and_held_as_a_query() {
+        let r = run(
+            "xy sketch outline :at 0 mm origin 40 mm 20 mm rect end-sketch\noutline ? mm pad :as block\n",
+        );
+        assert!(r.is_clean(), "{:?}", r.problems);
+        assert_eq!(
+            facts_of(&r, "block").map(|f| f.euler),
+            Some(cad_board::api::fixtures::PAD_EULER)
+        );
+        let [q] = r.queries.as_slice() else {
+            panic!("{:?}", r.queries);
+        };
+        assert_eq!(
+            (q.node.as_str(), q.missing.as_str(), q.kind),
+            ("block", "the length of pad `block`", "length")
+        );
+        assert_eq!(q.fills, ["<n> mm"]);
+        assert!(!r.program.complete);
+        assert_eq!(r.program.labels(), ["outline"]);
+        // what is built on it waits on it: a hole through it is an open question too
+        let r = run(&format!(
+            "xy sketch outline :at 0 mm origin 40 mm 20 mm rect end-sketch\noutline ? mm pad :as block\n{HOLED}"
+        ));
+        assert!(r.is_clean(), "{:?}", r.problems);
+        assert_eq!(
+            state_of(&r, "hole"),
+            Some(FeatureState::Unpredicted(Gap::NeedsValue))
+        );
+        assert_eq!(r.queries[0].blocks, ["hole"]);
+        assert_eq!(r.unpredicted, 0);
+    }
+
+    /// A circle's diameter given as `?`: the DoF ledger counts it the same (a
+    /// diameter constrains whatever its value); the pocket it makes needs the value.
+    #[test]
+    fn a_circle_of_unknown_diameter_is_constrained_and_its_pocket_needs_the_value() {
+        let r = run(&format!(
+            "{BLOCK}xy sketch bore :at 10 mm 12 mm 10 mm at Ø? mm circle end-sketch\nbore through pocket :as hole\n"
+        ));
+        assert!(r.is_clean(), "{:?}", r.problems);
+        let bore = r.board.find("bore").expect("bore");
+        assert_eq!(r.board.sketch_dof(bore).map(|d| d.remaining()), Some(0));
+        assert_eq!(
+            r.board.sketch_state(bore, end(&r.board)),
+            Some(SketchState::Consumed)
+        );
+        assert_eq!(
+            state_of(&r, "hole"),
+            Some(FeatureState::Unpredicted(Gap::NeedsValue))
+        );
+        let [q] = r.queries.as_slice() else {
+            panic!("{:?}", r.queries);
+        };
+        assert_eq!(
+            (q.node.as_str(), q.blocks.as_slice()),
+            ("bore", &["hole".to_owned()][..])
+        );
+        // a coordinate not given is a point not given
+        let r = run(&format!(
+            "{BLOCK}xy sketch bore :at 10 mm ? mm 10 mm at Ø4 mm circle end-sketch\nbore through pocket :as hole\n"
+        ));
+        assert!(r.is_clean(), "{:?}", r.problems);
+        assert_eq!(
+            r.queries[0].missing,
+            "the centre of circle 1 in sketch `bore`"
+        );
+    }
+
+    /// `?` wherever a value goes: a sketch's `:at`, a depth, a fillet's radius,
+    /// a pattern's spacing, a datum's offset, an interface's nominal. Each is a
+    /// query; none is an error, and none is a guess.
+    #[test]
+    fn a_question_mark_is_a_query_wherever_a_value_goes() {
+        let cases = [
+            (
+                format!("{BLOCK}xy sketch bore :at ? mm 12 mm 10 mm at Ø4 mm circle end-sketch\n"),
+                "the `:at` of sketch `bore`",
+            ),
+            (
+                format!(
+                    "{BLOCK}xy sketch bore :at 10 mm 12 mm 10 mm at Ø4 mm circle end-sketch\nbore ? mm to-depth pocket :as hole\n"
+                ),
+                "the depth of pocket `hole`",
+            ),
+            (
+                format!("{BLOCK}block sides-of edges-of vertical ? mm fillet :as corners\n"),
+                "the radius of fillet `corners`",
+            ),
+            (
+                format!("{BLOCK}{HOLED}hole linear :count 2 off :spacing ? mm :along x :as row\n"),
+                "the `:spacing` of linear `row`",
+            ),
+            (
+                format!(
+                    "{BLOCK}block top-of ? mm plane-at :as above\nabove sketch lug :at 0 mm 3 mm 0 mm at Ø2 mm circle end-sketch\n"
+                ),
+                "the offset of plane-at `above`",
+            ),
+            (
+                format!("{BLOCK}{HOLED}hole walls-of expose :kind bore :nominal Ø? mm :as seat\n"),
+                "the `:nominal` of interface `seat`",
+            ),
+            (
+                format!(
+                    "{BLOCK}{HOLED}hole linear :count 2 off :spacing 20 mm :along x :as row\nrow walls-of expose :kind bolt-circle :nominal Ø10 mm :count 2 off :pcd Ø10 mm :at ? deg :as flange\n"
+                ),
+                "the `:at` of interface `flange`",
+            ),
+        ];
+        for (src, missing) in cases {
+            let r = run(&src);
+            assert!(r.is_clean(), "{missing}: {:?}", r.problems);
+            assert!(
+                r.queries.iter().any(|q| q.missing == missing),
+                "{missing}: {:?}",
+                r.queries
+            );
+        }
+        // the sketch on a plane not yet placed waits on the plane's query, listed once
+        let r = run(&cases_plane());
+        assert_eq!(r.queries.len(), 1, "{:?}", r.queries);
+        assert_eq!(r.queries[0].blocks, ["lug"]);
+    }
+
+    fn cases_plane() -> String {
+        format!(
+            "{BLOCK}block top-of ? mm plane-at :as above\nabove sketch lug :at 0 mm 3 mm 0 mm at Ø2 mm circle end-sketch\n"
+        )
     }
 }

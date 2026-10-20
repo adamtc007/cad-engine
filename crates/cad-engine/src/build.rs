@@ -56,6 +56,7 @@ fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outcome {
         failures,
         legal_moves: legal_moves(rep.board()),
         interfaces: interfaces(rep.board()),
+        queries: rep.queries().to_vec(),
         problems: rep.problems().to_vec(),
         features: Vec::new(),
         kernel: None,
@@ -83,6 +84,7 @@ fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
         dof: Vec::new(),
         legal_moves: Vec::new(),
         interfaces: Vec::new(),
+        queries: Vec::new(),
         rounds: 0,
     }
 }
@@ -275,6 +277,16 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             })
             .map(|d| d.before())
             .fold(cut, usize::min);
+        // what waits on a query (Law 12) is not run: everything before the
+        // first such node is determined, and is built and verified
+        let held = rep.board().first_blocked().map(|first| {
+            rep.program()
+                .labels()
+                .iter()
+                .take_while(|l| rep.board().find(l).is_some_and(|n| n < first))
+                .count()
+        });
+        let cut = held.map_or(cut, |h| cut.min(h));
         let body = match lower_prefix(rep.board(), rep.program(), cut) {
             Ok(b) => b,
             Err(e) => return failed(rep, vec![Failure::Lower(e)], round),
@@ -395,6 +407,26 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             last = Some(rep);
             continue;
         }
+        if held == Some(cut) {
+            // the rest waits on the queries: built as far as it is determined
+            let dof = sketch_dofs(&rep, &body, &report);
+            return Outcome {
+                status: Status::Partial,
+                failures: Vec::new(),
+                legal_moves: legal_moves(rep.board()),
+                interfaces: interfaces(rep.board()),
+                queries: rep.queries().to_vec(),
+                kernel: kernel_facts(&report),
+                features,
+                problems: rep.problems().to_vec(),
+                unpredicted: rep.unpredicted(),
+                settled: rep.settled().to_vec(),
+                errored: rep.errored().to_vec(),
+                board: rep.into_board(),
+                dof,
+                rounds: round,
+            };
+        }
         if cut < rep.program().items().len() {
             // part of the history was never run: the references it waits on did not resolve
             let waiting: Vec<String> = rep.program().labels()[cut..]
@@ -413,6 +445,7 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             failures: Vec::new(),
             legal_moves: legal_moves(rep.board()),
             interfaces: interfaces(rep.board()),
+            queries: rep.queries().to_vec(),
             kernel: kernel_facts(&report),
             features,
             problems: rep.problems().to_vec(),

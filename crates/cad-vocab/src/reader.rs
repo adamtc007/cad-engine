@@ -226,7 +226,13 @@ pub fn read(src: &str) -> Read {
                     .find(|c: char| c.is_ascii_alphabetic())
                     .unwrap_or(body.len());
                 let (digits, attached) = body.split_at(split);
-                match (parse_number(digits), attached) {
+                // `?` is a typed unknown of the unit that follows (Law 12)
+                let value = if digits == "?" {
+                    Some(None)
+                } else {
+                    parse_number(digits).map(Some)
+                };
+                match (value, attached) {
                     (Some(value), "") => number(&mut sc, &mut out, value, diameter, start),
                     (Some(value), unit) => match Unit::parse(unit) {
                         Some(unit) => attached_literal(&mut out, value, unit, diameter, loc),
@@ -254,8 +260,8 @@ pub fn read(src: &str) -> Read {
     out
 }
 
-/// A literal whose unit was written against the number (`10mm`, `Ø20mm`).
-fn attached_literal(out: &mut Read, value: f64, unit: Unit, diameter: bool, loc: Loc) {
+/// A literal whose unit was written against the number (`10mm`, `Ø20mm`, `?mm`).
+fn attached_literal(out: &mut Read, value: Option<f64>, unit: Unit, diameter: bool, loc: Loc) {
     if diameter && unit != Unit::Mm {
         out.problems.push(Problem::new(
             ProblemKind::BadUnit("a diameter `Ø` is a length in mm, not an angle".to_owned()),
@@ -277,8 +283,8 @@ fn attached_literal(out: &mut Read, value: f64, unit: Unit, diameter: bool, loc:
     }
 }
 
-/// A number was read: it is a literal only if a unit follows on the same line.
-fn number(sc: &mut Scan, out: &mut Read, value: f64, diameter: bool, start: (u32, u32)) {
+/// A number (or `?`) was read: it is a literal only if a unit follows on the same line.
+fn number(sc: &mut Scan, out: &mut Read, value: Option<f64>, diameter: bool, start: (u32, u32)) {
     let num_loc = sc.loc_from(start);
     let save = (sc.i, sc.line, sc.col);
     sc.skip_blanks();
@@ -345,10 +351,35 @@ mod tests {
 
     fn lit(value: f64, unit: Unit, diameter: bool) -> TokenKind {
         TokenKind::Literal(Literal {
-            value,
+            value: Some(value),
             unit,
             diameter,
         })
+    }
+
+    /// `?` is a typed unknown of the unit after it (Law 12), written apart or against it.
+    #[test]
+    fn a_question_mark_is_a_literal_of_its_unit() {
+        let unknown = |unit, diameter| {
+            TokenKind::Literal(Literal {
+                value: None,
+                unit,
+                diameter,
+            })
+        };
+        assert_eq!(
+            kinds("? mm Ø? mm ?deg Ø?mm"),
+            [
+                unknown(Unit::Mm, false),
+                unknown(Unit::Mm, true),
+                unknown(Unit::Deg, false),
+                unknown(Unit::Mm, true),
+            ]
+        );
+        // with no unit it is a bare number, refused as one
+        let r = read("?\n");
+        assert_eq!(r.tokens[0].kind, TokenKind::BareNumber);
+        assert_eq!(r.problems[0].kind, ProblemKind::BareNumber);
     }
 
     #[test]

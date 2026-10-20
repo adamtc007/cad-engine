@@ -67,10 +67,12 @@ pub enum Ty {
     Size,
     /// A mating site a part exposes, as `expose` makes it.
     Interface,
+    /// A placeholder part, as `tbd` makes it: interfaces and nothing else.
+    Part,
 }
 
 impl Ty {
-    pub(crate) const ALL: [Ty; 17] = [
+    pub(crate) const ALL: [Ty; 18] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -88,6 +90,7 @@ impl Ty {
         Ty::Fit,
         Ty::Size,
         Ty::Interface,
+        Ty::Part,
     ];
 
     pub(crate) fn name(self) -> &'static str {
@@ -109,6 +112,7 @@ impl Ty {
             Ty::Fit => "fit",
             Ty::Size => "size",
             Ty::Interface => "interface",
+            Ty::Part => "part",
         }
     }
 
@@ -149,7 +153,8 @@ impl Ty {
             | Ty::Edges
             | Ty::Count
             | Ty::Size
-            | Ty::Interface => None,
+            | Ty::Interface
+            | Ty::Part => None,
         }
     }
 
@@ -256,10 +261,11 @@ impl Unit {
     }
 }
 
-/// A number carrying its unit (`10 mm`, `5 deg`, `Ø10 mm`).
+/// A number carrying its unit (`10 mm`, `5 deg`, `Ø10 mm`), or a typed
+/// unknown of its unit (`? mm`, `Ø? mm`, Law 12): the value is then `None`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Literal {
-    pub(crate) value: f64,
+    pub(crate) value: Option<f64>,
     pub(crate) unit: Unit,
     pub(crate) diameter: bool,
 }
@@ -343,7 +349,7 @@ mod tests {
     #[test]
     fn literal_types() {
         let l = |unit, diameter| Literal {
-            value: 1.0,
+            value: Some(1.0),
             unit,
             diameter,
         };

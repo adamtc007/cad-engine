@@ -14,7 +14,7 @@ use crate::frame::Frame;
 use crate::interface::{Interface, InterfaceId, Mismatch};
 use crate::kinds::{DatumKind, EdgeKind, FeatureKind, Reaction, SketchGeometryKind, TopologyKind};
 use crate::ledger::{Euler, Ledger, SketchDof, Unsupported};
-use crate::reference::{LostReason, Resolution};
+use crate::reference::{LostReason, Query, Resolution};
 use crate::select::{ElementSet, Orientation, RefExpr, RefId, cuts, sweeps};
 use crate::topology::{Curve, near3};
 
@@ -162,6 +162,7 @@ pub enum BoardError {
     SilentRebind(RefId),
     UnknownDatum(DatumId),
     UnknownInterface(InterfaceId),
+    UnknownPart(PartId),
     /// A datum already resolved to one place would be put in another.
     DatumMoved(DatumId),
 }
@@ -280,12 +281,22 @@ pub struct Board {
     datums: Vec<DatumEntry>,
     /// Where each cut whose numbers are known takes material away.
     footprints: Vec<(NodeId, Footprint)>,
-    /// The interfaces the part exposes (layer 7), each with what its check
-    /// against the resolved topology found, once it was made.
-    /// Each interface, with its resolution at the tip and what checking the
-    /// topology there against its kind and size found.
+    /// The interfaces the part exposes (layer 7), each with its resolution at
+    /// the tip and what checking the topology there against its kind and size
+    /// found.
     interfaces: Vec<InterfaceEntry>,
+    /// The holes in the design (Law 12): each node that holds a value not yet
+    /// given, with its query. What is built on one is blocked by it.
+    pending: Vec<(NodeId, Query)>,
+    /// The placeholder parts (`tbd part`): a name, and nothing else yet.
+    parts: Vec<String>,
+    /// The references each node is drawn on or placed by.
+    waits: Vec<(NodeId, RefId)>,
 }
+
+/// A placeholder part on the board.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct PartId(pub(crate) usize);
 
 /// What a pattern feature repeats: a feature, a number of times in all.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -431,6 +442,9 @@ impl Board {
                     return Err(BoardError::NotASweep(f));
                 }
             }
+            RefExpr::Tbd(p) => {
+                self.parts.get(p.0).ok_or(BoardError::UnknownPart(p))?;
+            }
             RefExpr::Around(f) => {
                 if !cuts(feature(self, f)?) {
                     return Err(BoardError::NotACut(f));
@@ -449,10 +463,22 @@ impl Board {
                 }
             }
         }
+        // a placeholder part is pending from the start, whatever is asked of it
+        let resolution = match expr {
+            RefExpr::Tbd(p) => self.part_query(p).map(Resolution::Pending),
+            RefExpr::TopOf(_)
+            | RefExpr::BottomOf(_)
+            | RefExpr::SidesOf(_)
+            | RefExpr::Facing(..)
+            | RefExpr::EdgesOf(_)
+            | RefExpr::Filter(..)
+            | RefExpr::WallsOf(_)
+            | RefExpr::Around(_) => None,
+        };
         self.selectors.push(RefEntry {
             expr,
             at,
-            resolution: None,
+            resolution,
         });
         Ok(RefId(self.selectors.len() - 1))
     }
@@ -598,7 +624,8 @@ impl Board {
             .ok_or(BoardError::NotAFeature(dress))?;
         let print = match self.ref_resolution(edges) {
             Some(Resolution::Resolved(set)) => Footprint::of_edges(&set.edges, by),
-            Some(Resolution::Ambiguous(_) | Resolution::Lost(_)) | None => None,
+            Some(Resolution::Ambiguous(_) | Resolution::Lost(_) | Resolution::Pending(_))
+            | None => None,
         };
         match print {
             Some(p) => self.set_footprint(dress, p),
@@ -644,6 +671,105 @@ impl Board {
                 (Some(a), Some(b)) => a.crosses(b),
                 (None, _) | (_, None) => true,
             })
+    }
+
+    /// Record that `node` holds a value not yet given (Law 12): it is pending,
+    /// and what is built on it is blocked, until the source gives the value.
+    pub fn set_pending(&mut self, node: NodeId, query: Query) -> Result<(), BoardError> {
+        self.node(node)?;
+        self.pending.retain(|(n, _)| *n != node);
+        self.pending.push((node, query));
+        Ok(())
+    }
+
+    /// The query a node holds itself, if it holds one.
+    pub fn pending(&self, node: NodeId) -> Option<&Query> {
+        self.pending
+            .iter()
+            .find(|(n, _)| *n == node)
+            .map(|(_, q)| q)
+    }
+
+    /// The query a node waits on: its own, its sketch's, a reference's it is
+    /// made from, or one the solid it is built on waits on.
+    pub fn blocked_by(&self, node: NodeId) -> Option<Query> {
+        self.pending(node)
+            .cloned()
+            .or_else(|| self.blocked_upstream(node))
+    }
+
+    /// The query a node waits on through what it is made from, not its own.
+    pub fn blocked_upstream(&self, node: NodeId) -> Option<Query> {
+        let waiting = |r: RefId| match self.ref_resolution(r) {
+            Some(Resolution::Pending(q)) => Some(q.clone()),
+            Some(Resolution::Resolved(_) | Resolution::Ambiguous(_) | Resolution::Lost(_))
+            | None => None,
+        };
+        let own = self
+            .waits
+            .iter()
+            .filter(|(n, _)| *n == node)
+            .find_map(|(_, r)| waiting(*r));
+        if own.is_some() {
+            return own;
+        }
+        match &self.node(node).ok()?.payload {
+            Payload::Sketch { .. } => None,
+            Payload::Feature { .. } => self
+                .profile_sketch(node)
+                .and_then(|s| self.blocked_by(s))
+                .or_else(|| self.feature_edges(node).and_then(waiting))
+                .or_else(|| {
+                    self.tip(Cursor(node.0))
+                        .and_then(|base| self.blocked_by(base))
+                }),
+        }
+    }
+
+    /// Record that `node` is drawn on, or placed by, the faces `reference`
+    /// names: a sketch's face, a centre it is drawn about, a face a cut runs up to.
+    pub fn wait_on(&mut self, node: NodeId, reference: RefId) -> Result<(), BoardError> {
+        self.node(node)?;
+        self.ref_expr(reference)
+            .ok_or(BoardError::UnknownReference(reference))?;
+        self.waits.push((node, reference));
+        Ok(())
+    }
+
+    /// The first node of the history that waits on a query: what comes before
+    /// it is all determined, and can be built.
+    pub fn first_blocked(&self) -> Option<NodeId> {
+        (0..self.history.len())
+            .map(NodeId)
+            .find(|n| self.blocked_by(*n).is_some())
+    }
+
+    /// Every query on the board, in history order.
+    pub fn queries(&self) -> Vec<(NodeId, &Query)> {
+        let mut q: Vec<(NodeId, &Query)> = self.pending.iter().map(|(n, q)| (*n, q)).collect();
+        q.sort_by_key(|(n, _)| *n);
+        q
+    }
+
+    /// Put a placeholder part on the board (`tbd part`): a name and nothing
+    /// else, pending everywhere a reference into it would resolve.
+    pub fn add_part(&mut self, name: impl Into<String>) -> PartId {
+        self.parts.push(name.into());
+        PartId(self.parts.len() - 1)
+    }
+
+    pub(crate) fn part_name(&self, id: PartId) -> Option<&str> {
+        self.parts.get(id.0).map(String::as_str)
+    }
+
+    /// The query a placeholder part stands for.
+    pub(crate) fn part_query(&self, id: PartId) -> Option<Query> {
+        let name = self.part_name(id)?;
+        Some(Query {
+            node: name.to_owned(),
+            missing: format!("the part itself: `{name}` is tbd"),
+            kind: "part",
+        })
     }
 
     /// Declare a datum at `at`, made from the face `from` if it was made from one.
@@ -709,7 +835,7 @@ impl Board {
     pub fn datum_frame(&self, id: DatumId) -> Option<Frame> {
         match self.datum_geometry(id)? {
             Resolution::Resolved(f) => Some(*f),
-            Resolution::Ambiguous(_) | Resolution::Lost(_) => None,
+            Resolution::Ambiguous(_) | Resolution::Lost(_) | Resolution::Pending(_) => None,
         }
     }
 
@@ -791,10 +917,11 @@ impl Board {
 
     /// Why a word may not consume this reference, if it may not: it resolved
     /// to several candidates, or to none. An unresolved reference (no oracle
-    /// yet) is not refused; it is symbolic.
+    /// yet) is not refused; it is symbolic. Nor is a pending one: it is an
+    /// open question (Law 12), and what consumes it is pending too.
     pub fn ref_refusal(&self, id: RefId) -> Option<Why> {
         match self.ref_resolution(id)? {
-            Resolution::Resolved(_) => None,
+            Resolution::Resolved(_) | Resolution::Pending(_) => None,
             Resolution::Ambiguous(_) => Some(Why::ReferenceAmbiguous(id)),
             Resolution::Lost(reason) => Some(Why::ReferenceLost(id, *reason)),
         }
@@ -812,6 +939,7 @@ impl Board {
             Some(RefExpr::WallsOf(f)) => format!("{} walls-of", name(f)),
             Some(RefExpr::Facing(f, side)) => format!("{} {}", name(f), side.word()),
             Some(RefExpr::EdgesOf(r)) => format!("{} edges-of", self.describe_ref(r)),
+            Some(RefExpr::Tbd(p)) => format!("{} (tbd)", self.part_name(p).unwrap_or("?")),
             Some(RefExpr::Filter(r, o)) => format!(
                 "{} {}",
                 self.describe_ref(r),
@@ -833,6 +961,7 @@ impl Board {
             | RefExpr::WallsOf(f)
             | RefExpr::Around(f) => Some(f),
             RefExpr::EdgesOf(r) | RefExpr::Filter(r, _) => self.ref_producer(r),
+            RefExpr::Tbd(_) => None,
         }
     }
 
@@ -852,6 +981,7 @@ impl Board {
         };
         match resolution {
             None => "not resolved yet".to_owned(),
+            Some(Resolution::Pending(q)) => format!("pending: {} (`{}`)", q.missing, q.node),
             Some(Resolution::Resolved(s)) => format!("resolved to {}", list(s)),
             Some(Resolution::Ambiguous(c)) => format!(
                 "ambiguous: {}",
@@ -1077,6 +1207,7 @@ impl Board {
         let reference = self.feature_edges(id).ok_or(Gap::NotModelled)?;
         let set = match self.ref_resolution(reference) {
             Some(Resolution::Resolved(set)) => set,
+            Some(Resolution::Pending(_)) => return Err(Gap::NeedsValue),
             Some(Resolution::Ambiguous(_) | Resolution::Lost(_)) | None => {
                 return Err(Gap::NeedsReference);
             }
@@ -1270,6 +1401,17 @@ impl Board {
         }
     }
 
+    /// The solid a word acts on at the cursor: the predicted one, or one whose
+    /// counts wait on a value not given (Law 12), which a word may still act on
+    /// and is then an open question too.
+    fn acted_on(&self, at: Cursor) -> Option<NodeId> {
+        self.solid(at).map(|(tip, _)| tip).or_else(|| {
+            (self.base_gap(at) == Some(Gap::NeedsValue))
+                .then(|| self.tip(at))
+                .flatten()
+        })
+    }
+
     /// The gap that leaves the tip without a predicted solid, if that is why.
     fn base_gap(&self, at: Cursor) -> Option<Gap> {
         let tip = self.tip(at)?;
@@ -1316,7 +1458,9 @@ impl Board {
                     && self.visible(r.producer, at)
                     && match r.resolution {
                         Resolution::Resolved(_) => true,
-                        Resolution::Ambiguous(_) | Resolution::Lost(_) => false,
+                        Resolution::Ambiguous(_) | Resolution::Lost(_) | Resolution::Pending(_) => {
+                            false
+                        }
                     }
             })
             .map(|r| r.producer)
@@ -1331,13 +1475,13 @@ impl Board {
                 Some(p) => legal(vec![p]),
                 None => Verdict::Illegal(Why::NoFreeProfile),
             },
-            Word::Pocket => match (self.solid(at), self.free_profile(at)) {
+            Word::Pocket => match (self.acted_on(at), self.free_profile(at)) {
                 (None, _) => Verdict::Illegal(self.no_solid(at)),
                 (Some(_), None) => Verdict::Illegal(Why::NoFreeProfile),
-                (Some((tip, _)), Some(p)) => legal(vec![tip, p]),
+                (Some(tip), Some(p)) => legal(vec![tip, p]),
             },
-            Word::Pattern => match self.solid(at) {
-                Some((tip, _)) => match self.feature_kind(tip) {
+            Word::Pattern => match self.acted_on(at) {
+                Some(tip) => match self.feature_kind(tip) {
                     Ok(FeatureKind::Pocket | FeatureKind::Hole | FeatureKind::Pattern) => {
                         legal(vec![tip])
                     }
@@ -1345,10 +1489,10 @@ impl Board {
                 },
                 None => Verdict::Illegal(self.no_solid(at)),
             },
-            Word::Fillet | Word::Chamfer => match (self.solid(at), self.edge_reference(at)) {
+            Word::Fillet | Word::Chamfer => match (self.acted_on(at), self.edge_reference(at)) {
                 (None, _) => Verdict::Illegal(self.no_solid(at)),
                 (Some(_), None) => Verdict::Illegal(Why::NoEdgeReference),
-                (Some((tip, _)), Some(r)) => legal(vec![tip, r]),
+                (Some(tip), Some(r)) => legal(vec![tip, r]),
             },
         }
     }

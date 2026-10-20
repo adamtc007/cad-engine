@@ -113,7 +113,7 @@ fn scratch(name: &str, text: &str) -> String {
 }
 
 #[tokio::test]
-async fn it_lists_exactly_the_five_read_only_tools() {
+async fn it_lists_exactly_the_six_read_only_tools() {
     let mut c = Client::start().await;
     let r = c.request("tools/list", json!({})).await;
     let mut names: Vec<&str> = r["result"]["tools"]
@@ -125,7 +125,14 @@ async fn it_lists_exactly_the_five_read_only_tools() {
     names.sort_unstable();
     assert_eq!(
         names,
-        ["build", "check", "interfaces", "legal_moves", "vocabulary"]
+        [
+            "build",
+            "check",
+            "interfaces",
+            "legal_moves",
+            "queries",
+            "vocabulary"
+        ]
     );
 }
 
@@ -134,7 +141,7 @@ async fn vocabulary_serves_every_word_with_signature_gloss_and_example() {
     let mut c = Client::start().await;
     let all = c.call("vocabulary", json!({})).await;
     let words = all["words"].as_array().unwrap();
-    assert_eq!(words.len(), 32);
+    assert_eq!(words.len(), 33);
     for w in words {
         for key in ["word", "domain", "signature", "gloss", "example"] {
             assert!(w[key].as_str().is_some_and(|s| !s.is_empty()), "{w}");
@@ -636,4 +643,93 @@ async fn the_dressed_housing_checks_without_errors_and_builds() {
         .find(|f| f["feature"] == "lead-in")
         .unwrap();
     assert_eq!(lead_in["source"], "settled");
+}
+
+/// A plate whose hole's diameter is not given, and a cover not yet designed.
+const OPEN: &str = "xy sketch outline :at 0 mm\n  origin 40 mm 20 mm rect\nend-sketch\noutline 10 mm pad :as plate\nxy sketch bore :at 10 mm\n  12 mm 10 mm at Ø? mm circle\nend-sketch\nbore through pocket :as hole\ntbd part :as cover\ncover expose :kind face :as seat\n";
+
+#[tokio::test]
+async fn queries_lists_every_hole_with_what_it_blocks_and_what_fills_it() {
+    let mut c = Client::start().await;
+    let r = c
+        .call(
+            "queries",
+            json!({ "path": scratch("open-queries.cad", OPEN) }),
+        )
+        .await;
+    let list = r["queries"].as_array().unwrap();
+    assert_eq!(list.len(), 2, "{r}");
+    assert_eq!(list[0]["node"], "bore");
+    assert_eq!(
+        list[0]["missing"],
+        "the diameter of circle 1 in sketch `bore`"
+    );
+    assert_eq!(list[0]["kind"], "diameter");
+    assert_eq!(list[0]["blocks"], json!(["hole"]));
+    assert_eq!(list[0]["fills"], json!(["Ø<n> mm"]));
+    assert_eq!(
+        (list[0]["line"].clone(), list[0]["column"].clone()),
+        (json!(6), json!(18))
+    );
+    assert_eq!(list[1]["node"], "cover");
+    assert_eq!(list[1]["kind"], "part");
+    assert_eq!(list[1]["blocks"], json!(["seat"]));
+    // check is clean: an open question is not an error
+    let k = c
+        .call(
+            "check",
+            json!({ "path": scratch("open-queries.cad", OPEN) }),
+        )
+        .await;
+    assert_eq!(k["ok"], true, "{k}");
+    assert_eq!(k["diagnostics"], json!([]), "{k}");
+}
+
+#[tokio::test]
+async fn legal_moves_inside_a_hole_names_what_would_fill_it() {
+    let mut c = Client::start().await;
+    let path = scratch("open-moves.cad", OPEN);
+    let r = c
+        .call("legal_moves", json!({ "path": path, "cursor": "bore" }))
+        .await;
+    assert_eq!(
+        r["fills"]["missing"], "the diameter of circle 1 in sketch `bore`",
+        "{r}"
+    );
+    assert_eq!(r["fills"]["fills"], json!(["Ø<n> mm"]));
+    // the placeholder is no node of the history: its fills are the words that draw a part
+    let r = c
+        .call("legal_moves", json!({ "path": path, "cursor": "cover" }))
+        .await;
+    let words: Vec<&str> = r["fills"]["fills"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert_eq!(words, ["xy", "sketch", "pad"], "{r}");
+    // a cursor that is no hole has no fills
+    let r = c
+        .call("legal_moves", json!({ "path": path, "cursor": "plate" }))
+        .await;
+    assert_eq!(r["fills"], Value::Null, "{r}");
+}
+
+#[tokio::test]
+async fn a_build_with_a_hole_is_partial_and_lists_its_queries() {
+    let mut c = Client::start().await;
+    let r = c
+        .call("build", json!({ "path": scratch("open-build.cad", OPEN) }))
+        .await;
+    assert_eq!(r["status"], "partial", "{r}");
+    assert_eq!(r["failures"], json!([]), "{r}");
+    let built: Vec<&str> = r["features"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|f| f["feature"].as_str())
+        .collect();
+    assert_eq!(built, ["plate"]);
+    assert_eq!(r["volume"], 8000.0);
+    assert_eq!(r["queries"].as_array().map(Vec::len), Some(2), "{r}");
 }

@@ -40,6 +40,8 @@ pub enum NamedWhy {
         given: String,
         ty: Ty,
     },
+    /// A placeholder part offers interfaces by kind and nominal, nothing more.
+    NotForTbd,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -146,6 +148,11 @@ pub enum ProblemKind {
         word: String,
         sketch: String,
     },
+    /// `tbd` given something other than `part` to stand in for.
+    NotAPlaceholder {
+        word: String,
+        given: String,
+    },
     NoOpenSketch {
         word: String,
     },
@@ -241,6 +248,7 @@ impl ProblemKind {
             ProblemKind::FitNotForKind { .. } => "C0046",
             ProblemKind::InterfaceMismatch { .. } => "C0047",
             ProblemKind::DatumInSketch { .. } => "C0048",
+            ProblemKind::NotAPlaceholder { .. } => "C0049",
             ProblemKind::NonPositive { .. } => "C0030",
             ProblemKind::SketchStillOpen => "C0031",
             ProblemKind::SketchNotFree { .. } => "C0032",
@@ -289,6 +297,7 @@ impl ProblemKind {
             | ProblemKind::ReservedName(_)
             | ProblemKind::SketchOpen(_)
             | ProblemKind::DatumInSketch { .. }
+            | ProblemKind::NotAPlaceholder { .. }
             | ProblemKind::NoOpenSketch { .. }
             | ProblemKind::UnclosedSketch(_)
             | ProblemKind::SketchClosed
@@ -342,6 +351,9 @@ impl ProblemKind {
             }
             ProblemKind::NamedValue { word, key, why } => match why {
                 NamedWhy::Unknown => format!("`{word}` takes no `:{key}`"),
+                NamedWhy::NotForTbd => format!(
+                    "a tbd part offers interfaces by `:kind` and `:nominal` only: `{word}` takes no `:{key}` for one"
+                ),
                 NamedWhy::Missing => format!("`{word}` needs `:{key}`"),
                 NamedWhy::Duplicate => format!("`:{key}` is given twice to `{word}`"),
                 NamedWhy::NoValue => format!("`:{key}` has no value after it"),
@@ -418,6 +430,9 @@ impl ProblemKind {
             ),
             ProblemKind::ReservedName(n) => format!("`{n}` is a word and cannot be a name"),
             ProblemKind::SketchOpen(n) => format!("sketch `{n}` is still open"),
+            ProblemKind::NotAPlaceholder { word, given } => format!(
+                "`{word}` stands in for a `part` (`{word} part :as <name>`); `{given}` is not something it stands in for"
+            ),
             ProblemKind::DatumInSketch { word, sketch } => format!(
                 "datum words are not sketch words: `{word}` makes a datum, and sketch `{sketch}` is open; make the datum before `sketch` or after `end-sketch`"
             ),

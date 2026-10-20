@@ -398,15 +398,17 @@ fn lower_local(board: &Board, item: &FeatureItem, name: String) -> Result<Featur
 /// Lower a checked board and its program to the typed model. The body is
 /// named `Part`; the caller may rename it.
 pub fn lower(board: &Board, program: &Program) -> Result<Body, LowerError> {
+    if !program.complete() {
+        return Err(LowerError::Incomplete);
+    }
     lower_prefix(board, program, program.items().len())
 }
 
 /// Lower the first `count` items of the history and nothing after them: what
 /// can be run before a reference further on has been resolved.
 pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Body, LowerError> {
-    if !program.complete() {
-        return Err(LowerError::Incomplete);
-    }
+    // a program with holes (Law 12) lowers as far as it is determined: the
+    // prefix must be the board's first nodes, every one with its numbers
     if count > program.items().len() {
         return Err(LowerError::PrefixTooLong {
             wanted: count,

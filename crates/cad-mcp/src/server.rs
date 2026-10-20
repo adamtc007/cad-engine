@@ -1,4 +1,4 @@
-//! The server: five read-only tools over the checker and the execution loop.
+//! The server: six read-only tools over the checker and the execution loop.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -35,7 +35,8 @@ pub(crate) struct LegalMovesArgs {
     /// Path of a `.cad` source file, absolute or relative to the server's working directory.
     pub(crate) path: String,
     /// Where on the history: the label of a sketch or feature (the position just after it),
-    /// `start`, or `end`. The end if omitted.
+    /// `start`, or `end`. The end if omitted. A cursor naming a node that holds a `?`, or a
+    /// `tbd` part, is inside a hole: the answer says what would fill it.
     pub(crate) cursor: Option<String>,
 }
 
@@ -215,14 +216,30 @@ impl CadServer {
         let report = check_source(&src, &lexicon()?);
         let board = &report.board();
         let label = args.cursor.as_deref().unwrap_or("end");
+        let hole = report.queries().iter().find(|q| q.node == label);
+        let end = board.cursors().last().unwrap_or_else(|| board.start());
         let at: Cursor = match label {
             "start" => board.start(),
-            "end" => board.cursors().last().unwrap_or_else(|| board.start()),
-            name => board
-                .cursor_after(name)
-                .ok_or_else(|| invalid(format!("no sketch or feature named {name}")))?,
+            "end" => end,
+            name => match (board.cursor_after(name), hole) {
+                (Some(at), _) => at,
+                // a tbd part is no node of the history: the end is where it is filled
+                (None, Some(_)) => end,
+                (None, None) => {
+                    return Err(invalid(format!("no sketch or feature named {name}")));
+                }
+            },
         };
-        Ok(text(&answer::legal_moves(board, at, label)))
+        Ok(text(&answer::legal_moves(board, at, label, hole)))
+    }
+
+    #[tool(
+        description = "The holes in a .cad file (Law 12): each `?` and `tbd`, with the node that holds it, what is missing, the kind of value that fills it and the words that would, and the later steps and interfaces that wait on it. Runs no kernel."
+    )]
+    async fn queries(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
+        let src = read_source(&self.paths.resolve(&args.path)?)?;
+        let report = check_source(&src, &lexicon()?);
+        Ok(text(&answer::queries(report.queries())))
     }
 }
 
@@ -233,7 +250,7 @@ impl ServerHandler for CadServer {
             .with_server_info(Implementation::new("cad-mcp", env!("CARGO_PKG_VERSION")))
             .with_instructions(
                 "Read-only tools over .cad source files. Call vocabulary first to learn the words, \
-                 then check, build and legal_moves with a file path.",
+                 then check, build, interfaces, queries and legal_moves with a file path.",
             )
     }
 }

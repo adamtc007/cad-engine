@@ -3,12 +3,16 @@
 use cad_board::api::{Board, Facts, Resolution, Word};
 use cad_freecad::api::Counts;
 use cad_lower::api::LowerError;
-use cad_vocab::api::{ErroredSketch, Problem};
+use cad_vocab::api::{ErroredSketch, Problem, QueryItem};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Status {
     /// Every step checked, ran, and agreed with its prediction.
     Built,
+    /// The design has holes (Law 12): everything before the first step that
+    /// waits on a query was built and agreed with its prediction; the rest is
+    /// pending, listed with its query, not failed.
+    Partial,
     Failed,
 }
 
@@ -140,6 +144,8 @@ pub struct Outcome {
     pub(crate) legal_moves: Vec<Move>,
     /// The interfaces the part exposes, each with its resolution.
     pub(crate) interfaces: Vec<InterfaceFacts>,
+    /// The holes in the design, each with what it blocks (Law 12).
+    pub(crate) queries: Vec<QueryItem>,
     /// How many times the source was checked.
     pub(crate) rounds: usize,
 }
@@ -207,6 +213,11 @@ impl Outcome {
     /// How many times the source was checked.
     pub fn rounds(&self) -> usize {
         self.rounds
+    }
+
+    /// The holes in the design, each with what it blocks (Law 12).
+    pub fn queries(&self) -> &[QueryItem] {
+        &self.queries
     }
 }
 

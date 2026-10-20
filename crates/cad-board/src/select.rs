@@ -11,7 +11,7 @@
 //! Resolved / Ambiguous / Lost. Nothing here picks one of several candidates,
 //! and nothing re-binds a reference to a different set.
 
-use crate::board::{Board, Cursor, FeatureState, NodeId};
+use crate::board::{Board, Cursor, FeatureState, NodeId, PartId};
 use crate::kinds::{FeatureKind, TopologyKind};
 use crate::reference::{LostReason, Resolution};
 use crate::topology::{
@@ -60,6 +60,8 @@ pub enum RefExpr {
     /// The one face a pad sweeps out that faces a side of the world: the front,
     /// back, left or right of it.
     Facing(NodeId, Side),
+    /// A placeholder part as a whole (`tbd part`): pending, wherever it is asked.
+    Tbd(PartId),
 }
 
 /// The sides of a part as a drawing names them: the front faces −y, the right +x.
@@ -100,7 +102,8 @@ impl RefExpr {
             | RefExpr::BottomOf(_)
             | RefExpr::SidesOf(_)
             | RefExpr::Facing(..)
-            | RefExpr::WallsOf(_) => TopologyKind::Face,
+            | RefExpr::WallsOf(_)
+            | RefExpr::Tbd(_) => TopologyKind::Face,
             RefExpr::EdgesOf(_) | RefExpr::Filter(..) | RefExpr::Around(_) => TopologyKind::Edge,
         }
     }
@@ -208,6 +211,25 @@ pub fn resolve_at(board: &Board, id: RefId, at: Cursor, topology: &Topology) -> 
     let Some(expr) = board.ref_expr(id) else {
         return lost(LostReason::NoMatch);
     };
+    // a placeholder part, or a solid built on a value not given, cannot be
+    // asked yet: pending, with the question it waits on (Law 12)
+    let waits = match expr {
+        RefExpr::Tbd(p) => board.part_query(p),
+        RefExpr::TopOf(_)
+        | RefExpr::BottomOf(_)
+        | RefExpr::SidesOf(_)
+        | RefExpr::Facing(..)
+        | RefExpr::EdgesOf(_)
+        | RefExpr::Filter(..)
+        | RefExpr::WallsOf(_)
+        | RefExpr::Around(_) => board
+            .ref_producer(id)
+            .and_then(|f| board.blocked_by(f))
+            .or_else(|| board.tip(at).and_then(|t| board.blocked_by(t))),
+    };
+    if let Some(query) = waits {
+        return Resolution::Pending(query);
+    }
     let Some(base) = board.tip(at) else {
         return lost(LostReason::ProducerGone);
     };
@@ -254,6 +276,8 @@ pub fn resolve_at(board: &Board, id: RefId, at: Cursor, topology: &Topology) -> 
                 .and_then(|b| shape_of(board, topology, b));
             walls_of_cut(f, n, own, before, base, base_shape)
         }
+        // a placeholder was answered above: it is always pending
+        RefExpr::Tbd(_) => lost(LostReason::ProducerGone),
         RefExpr::Around(f) => {
             let Some(own) = shape_of(board, topology, f) else {
                 return lost(LostReason::ProducerGone);
@@ -292,7 +316,10 @@ fn inner_set(
 ) -> Option<ElementSet> {
     match resolve_at(board, inner, at, topology) {
         Resolution::Resolved(set) if set.kind == kind => Some(set),
-        Resolution::Resolved(_) | Resolution::Ambiguous(_) | Resolution::Lost(_) => None,
+        Resolution::Resolved(_)
+        | Resolution::Ambiguous(_)
+        | Resolution::Lost(_)
+        | Resolution::Pending(_) => None,
     }
 }
 
@@ -314,7 +341,8 @@ fn faces_of_sweep(
         | RefExpr::EdgesOf(_)
         | RefExpr::Filter(..)
         | RefExpr::WallsOf(_)
-        | RefExpr::Around(_) => Origin::Lateral,
+        | RefExpr::Around(_)
+        | RefExpr::Tbd(_) => Origin::Lateral,
     };
     // a side is one of the swept faces: the ones that face that way
     let facing = |f: &FaceInfo| match expr {
@@ -327,7 +355,8 @@ fn faces_of_sweep(
         | RefExpr::EdgesOf(_)
         | RefExpr::Filter(..)
         | RefExpr::WallsOf(_)
-        | RefExpr::Around(_) => true,
+        | RefExpr::Around(_)
+        | RefExpr::Tbd(_) => true,
     };
     let by_origin: Vec<FaceInfo> = own
         .faces
@@ -386,9 +415,11 @@ fn faces_by_geometry(expr: RefExpr, own: &Shape) -> Vec<FaceInfo> {
             })
             .cloned()
             .collect(),
-        RefExpr::EdgesOf(_) | RefExpr::Filter(..) | RefExpr::WallsOf(_) | RefExpr::Around(_) => {
-            Vec::new()
-        }
+        RefExpr::EdgesOf(_)
+        | RefExpr::Filter(..)
+        | RefExpr::WallsOf(_)
+        | RefExpr::Around(_)
+        | RefExpr::Tbd(_) => Vec::new(),
     }
 }
 
@@ -836,7 +867,9 @@ mod tests {
     fn names(r: &Outcome) -> Vec<&str> {
         match r {
             Resolution::Resolved(s) => s.names.iter().map(ElementName::as_str).collect(),
-            Resolution::Ambiguous(_) | Resolution::Lost(_) => panic!("{r:?}"),
+            Resolution::Ambiguous(_) | Resolution::Lost(_) | Resolution::Pending(_) => {
+                panic!("{r:?}")
+            }
         }
     }
 
@@ -915,7 +948,9 @@ mod tests {
         assert_eq!(names(&r), ["Edge99"]);
         match &r {
             Resolution::Resolved(set) => assert_eq!(p.board.label(set.base), Some("round")),
-            other @ (Resolution::Ambiguous(_) | Resolution::Lost(_)) => panic!("{other:?}"),
+            other @ (Resolution::Ambiguous(_) | Resolution::Lost(_) | Resolution::Pending(_)) => {
+                panic!("{other:?}")
+            }
         }
     }
 
@@ -939,7 +974,9 @@ mod tests {
                 let listed: Vec<&str> = c.as_slice().iter().map(|s| s.names[0].as_str()).collect();
                 assert_eq!(listed, ["Face6", "Face7"]);
             }
-            other @ (Resolution::Resolved(_) | Resolution::Lost(_)) => panic!("{other:?}"),
+            other @ (Resolution::Resolved(_) | Resolution::Lost(_) | Resolution::Pending(_)) => {
+                panic!("{other:?}")
+            }
         }
     }
 
@@ -968,7 +1005,9 @@ mod tests {
                     .collect();
                 assert_eq!(sets, vec![vec!["Face5"], vec!["Face6"]]);
             }
-            other @ (Resolution::Resolved(_) | Resolution::Lost(_)) => panic!("{other:?}"),
+            other @ (Resolution::Resolved(_) | Resolution::Lost(_) | Resolution::Pending(_)) => {
+                panic!("{other:?}")
+            }
         }
     }
 
@@ -1095,7 +1134,10 @@ mod tests {
             };
             match binding.rebind(now) {
                 Rebind::Held(_) => {}
-                other @ (Rebind::Moved { .. } | Rebind::Ambiguous { .. } | Rebind::Lost { .. }) => {
+                other @ (Rebind::Moved { .. }
+                | Rebind::Ambiguous { .. }
+                | Rebind::Lost { .. }
+                | Rebind::Pending { .. }) => {
                     panic!("moved or lost: {other:?}")
                 }
             }

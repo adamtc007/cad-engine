@@ -32,7 +32,9 @@ fn resolution(o: &Outcome, id: usize) -> &Resolution<ElementSet> {
 fn set(o: &Outcome, id: usize) -> &ElementSet {
     match resolution(o, id) {
         Resolution::Resolved(s) => s,
-        other @ (Resolution::Ambiguous(_) | Resolution::Lost(_)) => panic!("{other:?}"),
+        other @ (Resolution::Ambiguous(_) | Resolution::Lost(_) | Resolution::Pending(_)) => {
+            panic!("{other:?}")
+        }
     }
 }
 

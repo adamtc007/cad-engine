@@ -4,7 +4,7 @@ use cad_board::api::{Board, Cursor, Euler, Facts, Resolution, Word};
 use cad_engine::api::{
     Failure, InterfaceFacts, Move, Outcome, SketchDof, Source, Status, word_name,
 };
-use cad_vocab::api::{ErroredSketch, Problem, Vocab};
+use cad_vocab::api::{ErroredSketch, Problem, QueryItem, Vocab};
 use serde_json::{Value, json};
 
 pub(crate) fn word(w: Word) -> &'static str {
@@ -103,6 +103,7 @@ pub(crate) fn references(board: &Board) -> Vec<Value> {
                     ),
                 ),
                 Some(Resolution::Lost(_)) => ("Lost", Value::Null),
+                Some(Resolution::Pending(_)) => ("Pending", Value::Null),
             };
             json!({
                 "reference": board.describe_ref(id),
@@ -178,7 +179,7 @@ fn moves(ms: &[Move]) -> Vec<Value> {
 
 pub(crate) fn build(o: &Outcome) -> Value {
     json!({
-        "status": match o.status() { Status::Built => "built", Status::Failed => "failed" },
+        "status": status(o.status()),
         "failures": o.failures().iter().map(failure).collect::<Vec<_>>(),
         "diagnostics": o.problems().iter().map(problem).collect::<Vec<_>>(),
         "sketches": with_solver(sketches(o.board(), o.errored()), o.dof()),
@@ -197,8 +198,36 @@ pub(crate) fn build(o: &Outcome) -> Value {
         "settled": o.settled(),
         "legal_moves": moves(o.legal_moves()),
         "interfaces": o.interfaces().iter().map(interface).collect::<Vec<_>>(),
+        "queries": o.queries().iter().map(query).collect::<Vec<_>>(),
         "rounds": o.rounds(),
     })
+}
+
+fn status(s: Status) -> &'static str {
+    match s {
+        Status::Built => "built",
+        Status::Partial => "partial",
+        Status::Failed => "failed",
+    }
+}
+
+/// A hole in the design (Law 12): what holds it, what is missing, what would
+/// fill it and what waits on it.
+fn query(q: &QueryItem) -> Value {
+    json!({
+        "node": q.node,
+        "missing": q.missing,
+        "kind": q.kind,
+        "fills": q.fills,
+        "blocks": q.blocks,
+        "line": q.loc.line,
+        "column": q.loc.col,
+    })
+}
+
+/// Every hole in a source, as `check` lists them.
+pub(crate) fn queries(qs: &[QueryItem]) -> Value {
+    json!({ "queries": qs.iter().map(query).collect::<Vec<_>>() })
 }
 
 fn interface(i: &InterfaceFacts) -> Value {
@@ -216,13 +245,18 @@ fn interface(i: &InterfaceFacts) -> Value {
 /// The interfaces a part offers, with what became of each in the build.
 pub(crate) fn interfaces(o: &Outcome) -> Value {
     json!({
-        "status": match o.status() { Status::Built => "built", Status::Failed => "failed" },
+        "status": status(o.status()),
         "interfaces": o.interfaces().iter().map(interface).collect::<Vec<_>>(),
         "failures": o.failures().iter().map(failure).collect::<Vec<_>>(),
     })
 }
 
-pub(crate) fn legal_moves(board: &Board, at: Cursor, label: &str) -> Value {
+pub(crate) fn legal_moves(
+    board: &Board,
+    at: Cursor,
+    label: &str,
+    hole: Option<&QueryItem>,
+) -> Value {
     let ms: Vec<Move> = board
         .legal_moves(at)
         .into_iter()
@@ -234,5 +268,10 @@ pub(crate) fn legal_moves(board: &Board, at: Cursor, label: &str) -> Value {
                 .collect(),
         })
         .collect();
-    json!({ "cursor": label, "legal_moves": moves(&ms) })
+    let mut v = json!({ "cursor": label, "legal_moves": moves(&ms) });
+    // a cursor inside a hole: the words that would fill it
+    if let Some(q) = hole {
+        v["fills"] = query(q);
+    }
+    v
 }

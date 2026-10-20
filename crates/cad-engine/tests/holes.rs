@@ -1,0 +1,141 @@
+//! Law 12: incompleteness is a valid state. A value given as `?` is a typed
+//! unknown: the source still checks, the board holds a query where it is, and
+//! `build` builds what is determined and reports the rest pending, not failed.
+//! A `tbd` part offers interfaces and is pending wherever it is asked.
+
+use cad_engine::api::{Outcome, Source, Status, build};
+use cad_vocab::api::{Lexicon, NamedWhy, ProblemKind, check};
+use std::path::Path;
+
+fn dir(name: &str) -> std::path::PathBuf {
+    Path::new("target/engine-out").join(name)
+}
+
+const HOUSING: &str = include_str!("../../../examples/spindle-housing-interfaces.cad");
+
+/// The dressed housing with the diameter of its bore not given.
+fn open_bore() -> String {
+    let src = HOUSING.replace("centre-of Ø40 mm circle", "centre-of Ø? mm circle");
+    assert_ne!(src, HOUSING);
+    src
+}
+
+fn interface<'a>(o: &'a Outcome, name: &str) -> &'a cad_engine::api::InterfaceFacts {
+    o.interfaces()
+        .iter()
+        .find(|i| i.name == name)
+        .unwrap_or_else(|| panic!("{name}: {:?}", o.interfaces()))
+}
+
+#[test]
+fn the_housing_with_its_bore_open_checks_clean_with_one_query() {
+    let r = check(&open_bore(), &Lexicon::base().expect("lexicon"));
+    assert!(r.is_clean(), "{:?}", r.problems());
+    assert_eq!(r.unpredicted(), 0);
+    let [q] = r.queries() else {
+        panic!("{:?}", r.queries());
+    };
+    assert_eq!(
+        (q.node.as_str(), q.missing.as_str(), q.kind),
+        (
+            "centre",
+            "the diameter of circle 1 in sketch `centre`",
+            "diameter"
+        )
+    );
+    // every later step is built on the bore, and every interface is claimed at the tip
+    assert_eq!(
+        q.blocks,
+        [
+            "bored", "holes", "corners", "lead-in", "bore", "top", "feet"
+        ]
+    );
+    assert_eq!(q.fills, ["Ø<n> mm"]);
+    assert_eq!((q.loc.line, q.loc.col), (7, 26));
+}
+
+#[test]
+fn the_housing_with_its_bore_open_builds_the_block_and_holds_the_rest() {
+    let o = build(&open_bore(), &dir("holes-bore"));
+    assert_eq!(
+        o.status(),
+        Status::Partial,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    assert!(o.failures().is_empty());
+    // upstream of the first pending step: built and verified
+    let built: Vec<(&str, Source)> = o
+        .features()
+        .iter()
+        .map(|f| (f.label.as_str(), f.source))
+        .collect();
+    assert_eq!(built, [("block", Source::Predicted)]);
+    let k = o.kernel().expect("kernel facts");
+    assert!((k.volume - 576000.0).abs() < 1e-3, "{}", k.volume);
+    // the bore is pending with its query, and so is its interface
+    let [q] = o.queries() else {
+        panic!("{:?}", o.queries());
+    };
+    assert_eq!(q.missing, "the diameter of circle 1 in sketch `centre`");
+    let bore = interface(&o, "bore");
+    assert!(!bore.resolved);
+    assert_eq!(
+        bore.resolution,
+        "pending: the diameter of circle 1 in sketch `centre` (`centre`)"
+    );
+    assert!(o.interfaces().iter().all(|i| !i.resolved));
+    // filled in, it is the dressed housing
+    let o = build(HOUSING, &dir("holes-bore-filled"));
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    assert!(o.queries().is_empty());
+    let v = o.kernel().expect("kernel facts").volume;
+    assert!((v - 487186.5705).abs() < 1e-3, "{v}");
+}
+
+/// The block, and a bearing cap not yet designed that offers its bore.
+const WITH_A_CAP: &str = "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nfootprint 60 mm pad :as block\ntbd part :as bearing-cap\nbearing-cap expose :kind bore :nominal Ø40 mm :as cap-bore\n";
+
+#[test]
+fn a_tbd_part_offers_interfaces_and_is_pending_wherever_it_is_asked() {
+    let r = check(WITH_A_CAP, &Lexicon::base().expect("lexicon"));
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let [q] = r.queries() else {
+        panic!("{:?}", r.queries());
+    };
+    assert_eq!(
+        (q.node.as_str(), q.kind, q.blocks.as_slice()),
+        ("bearing-cap", "part", &["cap-bore".to_owned()][..])
+    );
+    assert!(q.fills.iter().any(|w| w == "sketch"), "{:?}", q.fills);
+    // the part's own history is all determined: it builds; the cap's interface is pending
+    let o = build(WITH_A_CAP, &dir("holes-tbd"));
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    let cap = interface(&o, "cap-bore");
+    assert!(!cap.resolved);
+    assert_eq!(
+        (cap.kind, cap.nominal, cap.reference.as_str()),
+        ("bore", Some(40.0), "bearing-cap (tbd)")
+    );
+    assert!(
+        cap.resolution.starts_with("pending: the part itself"),
+        "{cap:?}"
+    );
+    // a tbd part offers kind and nominal, nothing more
+    let r = check(
+        &WITH_A_CAP.replace(":nominal Ø40 mm", ":nominal Ø40 mm :fit H7"),
+        &Lexicon::base().expect("lexicon"),
+    );
+    assert!(
+        r.problems().iter().any(|p| matches!(
+            &p.kind,
+            ProblemKind::NamedValue { key, why: NamedWhy::NotForTbd, .. } if key == "fit"
+        )),
+        "{:?}",
+        r.problems()
+    );
+    // it stands in for a part, and nothing else
+    let r = check("tbd gearbox :as g\n", &Lexicon::base().expect("lexicon"));
+    assert_eq!(r.problems()[0].kind.code(), "C0049", "{:?}", r.problems());
+}

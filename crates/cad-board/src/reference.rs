@@ -1,7 +1,9 @@
 //! The reference result type: the bridge from intent to realised topology
 //! (V&S: The board; Law 10).
 //!
-//! Every resolution is Resolved, Ambiguous or Lost. A bound reference re-resolved
+//! Every resolution is Resolved, Ambiguous or Lost, or Pending: an open
+//! question, not an error (Law 12), naming what is missing before it can be
+//! asked. A bound reference re-resolved
 //! after an edit either holds its target or reports how it moved; there is no
 //! path that hands back a binding to a different target. Taking the new target
 //! is a fresh [`Binding::bind`], made by whoever rules on it, never a fallback.
@@ -29,11 +31,24 @@ impl<T> Candidates<T> {
     }
 }
 
+/// What a hole in the design is waiting for (Law 12): the node that holds it,
+/// what is missing, and the kind of value that would fill it (`length`,
+/// `diameter`, `angle`, `part`, ...).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Query {
+    pub node: String,
+    pub missing: String,
+    pub kind: &'static str,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Resolution<T> {
     Resolved(T),
     Ambiguous(Candidates<T>),
     Lost(LostReason),
+    /// Cannot be asked yet: what it resolves in waits on a value or a part
+    /// not yet given.
+    Pending(Query),
 }
 
 impl<T: PartialEq> Resolution<T> {
@@ -85,6 +100,11 @@ pub enum Rebind<T> {
         was: T,
         reason: LostReason,
     },
+    /// Cannot be asked now: the design has a hole where it resolves.
+    Pending {
+        was: T,
+        query: Query,
+    },
 }
 
 impl<T: PartialEq> Binding<T> {
@@ -92,7 +112,7 @@ impl<T: PartialEq> Binding<T> {
     pub fn bind(resolution: Resolution<T>) -> Result<Self, Resolution<T>> {
         match resolution {
             Resolution::Resolved(target) => Ok(Binding { target }),
-            r @ (Resolution::Ambiguous(_) | Resolution::Lost(_)) => Err(r),
+            r @ (Resolution::Ambiguous(_) | Resolution::Lost(_) | Resolution::Pending(_)) => Err(r),
         }
     }
 
@@ -108,6 +128,7 @@ impl<T: PartialEq> Binding<T> {
             Resolution::Resolved(now) => Rebind::Moved { was, now },
             Resolution::Ambiguous(candidates) => Rebind::Ambiguous { was, candidates },
             Resolution::Lost(reason) => Rebind::Lost { was, reason },
+            Resolution::Pending(query) => Rebind::Pending { was, query },
         }
     }
 }
@@ -125,7 +146,9 @@ mod tests {
         assert_eq!(Resolution::from_matches(vec![7]), Resolution::Resolved(7));
         match Resolution::from_matches(vec![3, 7]) {
             Resolution::Ambiguous(c) => assert_eq!(c.as_slice(), &[3, 7]),
-            r @ (Resolution::Resolved(_) | Resolution::Lost(_)) => panic!("{r:?}"),
+            r @ (Resolution::Resolved(_) | Resolution::Lost(_) | Resolution::Pending(_)) => {
+                panic!("{r:?}")
+            }
         }
     }
 
@@ -156,7 +179,10 @@ mod tests {
         };
         match b.rebind(Resolution::Resolved("top face")) {
             Rebind::Held(b) => assert_eq!(*b.target(), "top face"),
-            r @ (Rebind::Moved { .. } | Rebind::Ambiguous { .. } | Rebind::Lost { .. }) => {
+            r @ (Rebind::Moved { .. }
+            | Rebind::Ambiguous { .. }
+            | Rebind::Lost { .. }
+            | Rebind::Pending { .. }) => {
                 panic!("{r:?}")
             }
         }
@@ -189,7 +215,10 @@ mod tests {
                 assert_eq!(was, 1);
                 assert_eq!(candidates.as_slice(), &[1, 2]);
             }
-            r @ (Rebind::Held(_) | Rebind::Moved { .. } | Rebind::Lost { .. }) => panic!("{r:?}"),
+            r @ (Rebind::Held(_)
+            | Rebind::Moved { .. }
+            | Rebind::Lost { .. }
+            | Rebind::Pending { .. }) => panic!("{r:?}"),
         }
         assert_eq!(
             b.rebind(Resolution::lost(LostReason::KindChanged)),
