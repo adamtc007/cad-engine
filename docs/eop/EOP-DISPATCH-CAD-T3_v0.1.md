@@ -8,8 +8,8 @@ Exit gate (V&S T3 row): a multi-part assembly placed by mates, solved by the run
 
 | Item | Intent (V&S) | Status | Receipt |
 | --- | --- | --- | --- |
-| T3.0 | Housekeeping from the T2 exit: `sheet :title :number :scale :drawn-by` (cad-ref-007 ruling 5); Appendix B depends-on column (ruling 4); two recipe hashes, set and chain (ruling 6); persistent headless worker (one `freecadcmd` kept alive per build session, `build` rounds without process start-up; falls back to per-run); FreeCAD 26.3 conformance run when a binary is installed (`FREECAD_NEXT`), drift reported not fixed | open | cad-asm-000 |
-| T3.1 | Parts as units: a design is a set of `.cad` files; `part <file> :as <name>` brings a part's interfaces onto the board (its history is not re-read: the part's recorded facts and interfaces are the unit); `instance ( part -- instance ) :as`; each instance an App::Link to the part's body with a Placement; a `tbd` part instantiates as an empty Link with a placeholder shape of its declared envelope | blocked by T3.0 | |
+| T3.0 | Housekeeping from the T2 exit: `sheet :title :number :scale :drawn-by` (cad-ref-007 ruling 5); Appendix B depends-on column (ruling 4); two recipe hashes, set and chain (ruling 6); persistent headless worker (one `freecadcmd` kept alive per build session, `build` rounds without process start-up; falls back to per-run); FreeCAD 26.3 conformance run when a binary is installed (`FREECAD_NEXT`), drift reported not fixed | closed 2026-10-21 (`cff50e8`; 477 tests + 3 GUI; worker 2.2 s → 0.92 s on the housing drawing; 26.3 not installed) | cad-asm-000 |
+| T3.1 | Parts as units: a design is a set of `.cad` files; `part <file> :as <name>` brings a part's interfaces onto the board (its history is not re-read: the part's recorded facts and interfaces are the unit); `instance ( part -- instance ) :as`; each instance an App::Link to the part's body with a Placement; a `tbd` part instantiates as an empty Link with a placeholder shape of its declared envelope | open; carries cad-asm-000 ruling 6 (worker stderr) | cad-asm-001 |
 | T3.2 | Mates and the third ledger: `mate ( interface interface -- )` by kind pairs (journal in bore with fit check, face on face, bolt-circle on bolt-circle by count and pcd, axis on axis); `ground`; the assembly DoF ledger (Grübler–Kutzbach, V&S periodic table) balanced after every mate; the runtime solver (Law 7) places instances from mates, closed-form for the tree case, refusing loops it cannot solve (explicit gap); interference check as a kernel fact | blocked by T3.1 | |
 | T3.3 | Rehearsal limits (V&S "Limits on rehearsal", to be ratified): `:or` choice points, ≤ 2 in flight, kernel-call budget reported as used/limit, every explored path in the runbook | blocked by T3.2 | |
 | T3.4 | The headstock: spindle housing, two bearing caps (made), a `tbd` spindle with journal interfaces, mated; BOM (`bom` word, instances by part with count); assembly drawing: a group of the assembly with balloons referencing BOM rows | blocked by T3.2 | |
@@ -19,6 +19,14 @@ Exit gate (V&S T3 row): a multi-part assembly placed by mates, solved by the run
 
 As AGENTS.md rule 10, plus: a mate that cannot be expressed interface-to-interface (would need a raw face); a solver case that would need FreeCAD's Assembly workbench Python joints (Law 7); any `pub` surface raise without a budget reason.
 
-## Rulings
+## Rulings on cad-asm-000 (2026-10-21)
 
-(none yet)
+Accepted; T3.0 closed. 477 tests (480 with the GUI three), ratchet green, conformance 0 differ, byte-stable over 8 builds once the tag-width normalisation landed. Deviations 1–11 accepted; writing all 16 template fields blank (3) is right, and the worker as `build`'s default (7) is the intended reading.
+
+1. **OQ1, `sheet :scale`: no.** The scale is the views'; a sheet with no views writes a blank. Ruling 5 on cad-ref-007 is amended to drop `:scale`.
+2. **OQ2, other title-block fields: blank now.** `:revision`, `:date` (the source's text, never the clock) and `:material` arrive as optional named values with the BOM at T3.4. A clock date would break byte stability.
+3. **OQ3, FreeCAD 1.0.0 is calibration only**, not a supported substrate. Pins exist for 1.1.4 and, when installed, 26.3. The three set-level moves it found are the proof the detector splits correctly.
+4. **OQ4, worker lifetime: the MCP server holds one worker across calls**, shared by `build`, `export` and `render`, idle timeout 5 minutes, restarted on any protocol error and reported. T3 exit housekeeping; one-per-call stands until then.
+5. **OQ5, 26.3:** Adam installs the RC alongside 1.1.4 (`/Applications/FreeCAD-26.3.app`); `FREECAD_NEXT` names it; the T3 exit runs conformance against it.
+6. **Deviation 8, worker stderr is discarded:** capture it per round into the report (`Incomplete` carries it as the per-run path does). T3.1 step 1.
+7. **Parts as units (owner's design, standing until Adam rules otherwise):** a `part` brings only the part's recorded facts onto the assembly board, never its history: envelope, volume, interfaces with their resolved geometry in the part's frame. The part is built from its own `.cad` into its own document; the assembly holds App::Links to the part's body. The headstock's bearing caps are made parts, the spindle `tbd`.
