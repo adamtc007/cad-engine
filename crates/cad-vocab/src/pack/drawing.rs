@@ -363,7 +363,7 @@ impl Machine<'_> {
             );
             return None;
         }
-        let measure = Measure { kind, side };
+        let measure = Measure::new(kind, side);
         let offset = named_pair(named, "offset");
         let id = match self
             .board
@@ -569,7 +569,7 @@ impl Machine<'_> {
         if t0 > t1 {
             return None;
         }
-        let (x, y, c) = (view.x_direction(), view.y_direction(), geometry.centre);
+        let (x, y, c) = (view.x_direction(), view.y_direction(), geometry.centre());
         let at = |t: f64| {
             let on_axis = [
                 point[0] + axis[0] * t,

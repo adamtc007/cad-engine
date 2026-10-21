@@ -160,7 +160,6 @@ impl core::fmt::Debug for cad_lower::api::ItemKind
 pub fn cad_lower::api::ItemKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_lower::api::ItemKind
 pub enum cad_lower::api::LinkTarget
-pub cad_lower::api::LinkTarget::Empty
 pub cad_lower::api::LinkTarget::Part(usize)
 pub cad_lower::api::LinkTarget::Placeholder(usize)
 impl core::clone::Clone for cad_lower::api::LinkTarget

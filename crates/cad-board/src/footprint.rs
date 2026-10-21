@@ -26,10 +26,23 @@ pub enum Outline {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Footprint {
     /// The world axis the cut runs along: 0, 1 or 2 for x, y, z.
-    pub axis: usize,
+    pub(crate) axis: usize,
     /// From and to along the axis; a cut through all is unbounded.
-    pub span: (f64, f64),
-    pub outlines: Vec<Outline>,
+    pub(crate) span: (f64, f64),
+    pub(crate) outlines: Vec<Outline>,
+}
+
+impl Footprint {
+    /// The material a cut along world axis `axis` (0, 1 or 2 for x, y, z)
+    /// takes away between `span`'s ends, through `outlines`; `None` for an
+    /// axis the world does not have.
+    pub fn new(axis: usize, span: (f64, f64), outlines: Vec<Outline>) -> Option<Footprint> {
+        (axis < 3).then_some(Footprint {
+            axis,
+            span,
+            outlines,
+        })
+    }
 }
 
 fn dist(a: (f64, f64), b: (f64, f64)) -> f64 {

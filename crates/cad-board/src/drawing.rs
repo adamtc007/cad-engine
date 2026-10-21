@@ -352,8 +352,14 @@ impl DimensionSide {
 /// run along, below for lines up the view, left for lines across it).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Measure {
-    pub kind: DimensionKind,
-    pub side: Option<DimensionSide>,
+    pub(crate) kind: DimensionKind,
+    pub(crate) side: Option<DimensionSide>,
+}
+
+impl Measure {
+    pub fn new(kind: DimensionKind, side: Option<DimensionSide>) -> Measure {
+        Measure { kind, side }
+    }
 }
 
 impl From<DimensionKind> for Measure {
@@ -752,25 +758,56 @@ impl Curve2 {
 /// geometry (`Edge3`) and the curve it draws.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ViewEdge {
-    pub name: ElementName,
-    pub curve: Curve2,
+    pub(crate) name: ElementName,
+    pub(crate) curve: Curve2,
 }
 
 /// One vertex of a view, as the kernel reported it: its name in the view's own
 /// geometry (`Vertex2`) and where it is.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ViewVertex {
-    pub name: ElementName,
-    pub at: [f64; 2],
+    pub(crate) name: ElementName,
+    pub(crate) at: [f64; 2],
 }
 
 /// What the kernel reported of a view once it was computed: the point of the
 /// solid its edges are drawn about, its edges and its vertices.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ViewGeometry {
-    pub centre: Vec3,
-    pub edges: Vec<ViewEdge>,
-    pub vertices: Vec<ViewVertex>,
+    pub(crate) centre: Vec3,
+    pub(crate) edges: Vec<ViewEdge>,
+    pub(crate) vertices: Vec<ViewVertex>,
+}
+
+impl ViewEdge {
+    /// An edge a view draws, by the kernel's name for it.
+    pub fn new(name: ElementName, curve: Curve2) -> ViewEdge {
+        ViewEdge { name, curve }
+    }
+}
+
+impl ViewVertex {
+    /// A vertex a view draws, by the kernel's name for it, where it is in the view.
+    pub fn new(name: ElementName, at: [f64; 2]) -> ViewVertex {
+        ViewVertex { name, at }
+    }
+}
+
+impl ViewGeometry {
+    /// What the kernel reports of a view: its centre in the solid's frame,
+    /// the edges it draws and the vertices it draws.
+    pub fn new(centre: Vec3, edges: Vec<ViewEdge>, vertices: Vec<ViewVertex>) -> ViewGeometry {
+        ViewGeometry {
+            centre,
+            edges,
+            vertices,
+        }
+    }
+
+    /// The view's centre, in the solid's frame.
+    pub fn centre(&self) -> Vec3 {
+        self.centre
+    }
 }
 
 /// A dimension resolved in its view: what it is drawn on in the view (one of

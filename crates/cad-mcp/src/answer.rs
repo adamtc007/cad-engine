@@ -61,11 +61,11 @@ pub(crate) fn sketches(board: &Board, errored: &[ErroredSketch]) -> Vec<Value> {
     // a sketch that errored is on no board: its state and the first problem's code stand in for DoF
     let bad = errored.iter().map(|e| {
         json!({
-            "sketch": e.name,
+            "sketch": e.name(),
             "state": "Errored",
-            "code": e.code,
-            "line": e.loc.line,
-            "column": e.loc.col,
+            "code": e.code(),
+            "line": e.loc().line,
+            "column": e.loc().col,
         })
     });
     ok.chain(bad).collect()

@@ -1,5 +1,6 @@
 //! Shared types: source locations, stack types, signatures, unit literals.
 
+#[cfg(any(test, feature = "test-fixtures"))]
 use dsl_diagnostics::Span;
 
 /// A source range, 1-based line and column, end column exclusive.
@@ -22,6 +23,7 @@ impl Loc {
         }
     }
 
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub(crate) fn span(self, file: &str) -> Span {
         Span {
             file: file.to_owned(),

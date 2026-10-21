@@ -2,7 +2,9 @@
 //! a severity and a message, each carrying a source location.
 
 use cad_board::api::{Gap, SketchGeometryKind, SketchState, Unmeasurable, Why};
-use dsl_diagnostics::{Diagnostic, DiagnosticSeverity};
+#[cfg(any(test, feature = "test-fixtures"))]
+use dsl_diagnostics::Diagnostic;
+use dsl_diagnostics::DiagnosticSeverity;
 
 use crate::types::{Loc, Ty};
 
@@ -694,6 +696,7 @@ impl Problem {
         self.kind.severity() == DiagnosticSeverity::Error
     }
 
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub(crate) fn diagnostic(&self, file: &str) -> Diagnostic {
         Diagnostic {
             severity: self.kind.severity(),

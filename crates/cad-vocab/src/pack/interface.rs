@@ -80,8 +80,8 @@ impl Machine<'_> {
                     ProblemKind::InterfaceMismatch {
                         interface: interface.name().to_owned(),
                         kind: interface.kind().name(),
-                        expected: m.expected,
-                        found: m.found,
+                        expected: m.expected().to_owned(),
+                        found: m.found().to_owned(),
                     },
                     loc,
                 );

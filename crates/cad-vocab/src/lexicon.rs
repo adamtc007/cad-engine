@@ -532,7 +532,8 @@ impl Lexicon {
 }
 
 /// The base lexicon, served.
-pub fn vocabulary() -> Result<Vec<Vocab>, LexiconError> {
+#[cfg(test)]
+pub(crate) fn vocabulary() -> Result<Vec<Vocab>, LexiconError> {
     Lexicon::base().map(|l| l.vocabulary(None))
 }
 

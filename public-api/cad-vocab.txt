@@ -335,9 +335,10 @@ pub fn cad_vocab::api::DatumItem::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_vocab::api::DatumItem
 pub fn cad_vocab::api::DatumItem::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_vocab::api::ErroredSketch
-pub cad_vocab::api::ErroredSketch::code: &'static str
-pub cad_vocab::api::ErroredSketch::loc: cad_vocab::api::Loc
-pub cad_vocab::api::ErroredSketch::name: alloc::string::String
+impl cad_vocab::api::ErroredSketch
+pub fn cad_vocab::api::ErroredSketch::code(&self) -> &'static str
+pub fn cad_vocab::api::ErroredSketch::loc(&self) -> cad_vocab::api::Loc
+pub fn cad_vocab::api::ErroredSketch::name(&self) -> &str
 impl core::clone::Clone for cad_vocab::api::ErroredSketch
 pub fn cad_vocab::api::ErroredSketch::clone(&self) -> Self
 impl core::cmp::Eq for cad_vocab::api::ErroredSketch
@@ -417,6 +418,8 @@ pub struct cad_vocab::api::PartFile
 pub cad_vocab::api::PartFile::file: alloc::string::String
 pub cad_vocab::api::PartFile::loc: cad_vocab::api::Loc
 pub cad_vocab::api::PartFile::name: alloc::string::String
+impl cad_vocab::api::PartFile
+pub fn cad_vocab::api::PartFile::new(alloc::string::String, alloc::string::String, cad_vocab::api::Loc) -> core::result::Result<cad_vocab::api::PartFile, alloc::string::String>
 impl core::clone::Clone for cad_vocab::api::PartFile
 pub fn cad_vocab::api::PartFile::clone(&self) -> Self
 impl core::cmp::Eq for cad_vocab::api::PartFile
@@ -513,11 +516,8 @@ pub fn cad_vocab::api::Report::problems(&self) -> &[cad_vocab::api::Problem]
 pub fn cad_vocab::api::Report::program(&self) -> &cad_vocab::api::Program
 pub fn cad_vocab::api::Report::queries(&self) -> &[cad_vocab::api::QueryItem]
 pub fn cad_vocab::api::Report::settled(&self) -> &[alloc::string::String]
-pub fn cad_vocab::api::Report::solids(&self) -> &[cad_board::board::NodeId]
-pub fn cad_vocab::api::Report::stack(&self) -> &[cad_vocab::api::Ty]
 pub fn cad_vocab::api::Report::unpredicted(&self) -> usize
 impl cad_vocab::api::Report
-pub fn cad_vocab::api::Report::diagnostics(&self, &str) -> dsl_diagnostics::diagnostic::DiagnosticBag
 pub fn cad_vocab::api::Report::has_errors(&self) -> bool
 pub fn cad_vocab::api::Report::is_clean(&self) -> bool
 impl core::fmt::Debug for cad_vocab::api::Report
@@ -571,7 +571,6 @@ pub fn cad_vocab::api::check_assembly(&str, &cad_vocab::api::Lexicon, &cad_vocab
 pub fn cad_vocab::api::check_resolved<'a>(&str, &'a cad_vocab::api::Lexicon, &cad_vocab::api::Known, core::option::Option<cad_vocab::api::Oracle<'a>>) -> cad_vocab::api::Report
 pub fn cad_vocab::api::check_with(&str, &cad_vocab::api::Lexicon, &cad_vocab::api::Known) -> cad_vocab::api::Report
 pub fn cad_vocab::api::read(&str) -> cad_vocab::api::Read
-pub fn cad_vocab::api::vocabulary() -> core::result::Result<alloc::vec::Vec<cad_vocab::api::Vocab>, cad_vocab::api::LexiconError>
 pub type cad_vocab::api::Known = std::collections::hash::map::HashMap<alloc::string::String, cad_board::board::Facts>
 pub type cad_vocab::api::Parts = alloc::collections::btree::map::BTreeMap<alloc::string::String, cad_board::assembly::PartFacts>
 pub type cad_vocab::api::Views = alloc::collections::btree::map::BTreeMap<alloc::string::String, cad_board::drawing::ViewGeometry>

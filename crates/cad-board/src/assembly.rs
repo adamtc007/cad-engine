@@ -63,13 +63,34 @@ impl BoundingBox {
 
 /// The space a `tbd` part is declared to take, in its own frame: a box from
 /// its origin along x, y and z, or a cylinder on its z axis from its origin.
+/// Its dimensions are positive; the library makes one only through
+/// `Envelope::boxed` and `Envelope::cylinder`, which refuse any other
+/// (cad-asm-001 ruling 4).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Envelope {
     Box { x: f64, y: f64, z: f64 },
     Cylinder { diameter: f64, length: f64 },
 }
 
+/// A dimension an envelope can have: positive and finite.
+fn positive(v: f64) -> bool {
+    v.is_finite() && v > 0.0
+}
+
 impl Envelope {
+    /// A box `x` by `y` by `z`; `None` unless each is positive.
+    pub fn boxed(x: f64, y: f64, z: f64) -> Option<Envelope> {
+        [x, y, z]
+            .into_iter()
+            .all(positive)
+            .then_some(Envelope::Box { x, y, z })
+    }
+
+    /// A cylinder of `diameter` and `length`; `None` unless both are positive.
+    pub fn cylinder(diameter: f64, length: f64) -> Option<Envelope> {
+        (positive(diameter) && positive(length)).then_some(Envelope::Cylinder { diameter, length })
+    }
+
     pub fn bbox(self) -> BoundingBox {
         match self {
             Envelope::Box { x, y, z } => BoundingBox {

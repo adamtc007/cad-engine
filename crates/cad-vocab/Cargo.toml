@@ -14,8 +14,15 @@ dsl-atoms.workspace = true
 dsl-diagnostics.workspace = true
 dsl-parser.workspace = true
 
+[features]
+# What only tests read of the checker's report: what is left on the stack
+# (Report::stack, solids) and the problems as dsl-diagnostics.
+test-fixtures = []
+
 [dev-dependencies]
 cad-board = { workspace = true, features = ["test-fixtures"] }
+# its own integration tests read the report through test-fixtures
+cad-vocab = { path = ".", features = ["test-fixtures"] }
 
 [lints]
 workspace = true

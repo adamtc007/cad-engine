@@ -24,7 +24,9 @@ use cad_board::api::{
     SheetId, SketchDof, SketchGeometryKind, Topology, Unsupported, Vec3, Verdict, ViewGeometry,
     ViewId,
 };
-use dsl_diagnostics::{Diagnostic, DiagnosticBag, DiagnosticSeverity};
+use dsl_diagnostics::DiagnosticSeverity;
+#[cfg(any(test, feature = "test-fixtures"))]
+use dsl_diagnostics::{Diagnostic, DiagnosticBag};
 
 use crate::geom::{Profile, ProfileKind};
 use crate::lexicon::{Entry, Lexicon, Op};
@@ -52,11 +54,13 @@ pub struct Report {
     /// The numbers the tokens gave, in history order, for lowering.
     pub(crate) program: Program,
     /// The features whose solids are left on the stack, bottom first: what the
-    /// source produced, by identity.
+    /// source produced, by identity (read by tests only, as `stack` is).
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub(crate) solids: Vec<NodeId>,
     /// The interfaces left on the stack: what the part exposes, by identity.
     pub(crate) exposed: Vec<InterfaceId>,
     pub(crate) problems: Vec<Problem>,
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub(crate) stack: Vec<Ty>,
     /// Builds the board could not predict and `known` does not cover: the
     /// kernel's word is still needed. A feature `known` settles is in `settled`.
@@ -82,6 +86,17 @@ pub struct PartFile {
     pub file: String,
     pub name: String,
     pub loc: Loc,
+}
+
+impl PartFile {
+    /// A part made in `file`, known here as `name`, named at `loc`; refused,
+    /// with why, unless `file` is a relative `.cad` path (cad-asm-001 ruling 4).
+    pub fn new(file: String, name: String, loc: Loc) -> Result<PartFile, String> {
+        match part_file_refusal(&file) {
+            Some(why) => Err(why),
+            None => Ok(PartFile { file, name, loc }),
+        }
+    }
 }
 
 /// The recorded facts of the parts made in files of their own, by the file
@@ -155,6 +170,7 @@ impl Report {
 
     /// The features whose solids are left on the stack, bottom first: what the
     /// source produced, by identity.
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub fn solids(&self) -> &[NodeId] {
         &self.solids
     }
@@ -168,6 +184,7 @@ impl Report {
         &self.problems
     }
 
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub fn stack(&self) -> &[Ty] {
         &self.stack
     }
@@ -199,9 +216,24 @@ impl Report {
 /// A sketch with an error in it: named, with the first problem's code.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ErroredSketch {
-    pub name: String,
-    pub code: &'static str,
-    pub loc: Loc,
+    pub(crate) name: String,
+    pub(crate) code: &'static str,
+    pub(crate) loc: Loc,
+}
+
+impl ErroredSketch {
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// The code of its first problem.
+    pub fn code(&self) -> &'static str {
+        self.code
+    }
+
+    pub fn loc(&self) -> Loc {
+        self.loc
+    }
 }
 
 impl Report {
@@ -218,6 +250,7 @@ impl Report {
 
     /// The problems as dsl-diagnostics, with line and column, and each query
     /// as a note at its span.
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub fn diagnostics(&self, file: &str) -> DiagnosticBag {
         let mut bag = DiagnosticBag::new();
         for p in &self.problems {
@@ -303,10 +336,12 @@ pub(crate) fn check_all<'a>(
     problems.sort_by_key(|p| (p.loc.line, p.loc.col));
     Report {
         board: m.board,
+        #[cfg(any(test, feature = "test-fixtures"))]
         solids: m.stack.iter().filter_map(|s| s.value.solid()).collect(),
         exposed: m.stack.iter().filter_map(|s| s.value.interface()).collect(),
         program: m.program,
         problems,
+        #[cfg(any(test, feature = "test-fixtures"))]
         stack: m.stack.iter().map(|s| s.ty).collect(),
         unpredicted: m.unpredicted,
         settled: m.settled,
@@ -419,11 +454,7 @@ pub(crate) fn footprint(
         Some(d) if sign > 0.0 => (c - d, c),
         Some(d) => (c, c + d),
     };
-    Some(Footprint {
-        axis: k,
-        span,
-        outlines,
-    })
+    Footprint::new(k, span, outlines)
 }
 
 impl BasePad {
@@ -928,15 +959,8 @@ pub(crate) fn envelope_of(lits: &[Literal]) -> Option<Envelope> {
         .collect::<Option<_>>()?;
     let tys: Vec<Ty> = lits.iter().map(|l| l.ty()).collect();
     match (tys.as_slice(), values.as_slice()) {
-        ([Ty::Diameter, Ty::Length], [d, l]) => Some(Envelope::Cylinder {
-            diameter: *d,
-            length: *l,
-        }),
-        ([Ty::Length, Ty::Length, Ty::Length], [x, y, z]) => Some(Envelope::Box {
-            x: *x,
-            y: *y,
-            z: *z,
-        }),
+        ([Ty::Diameter, Ty::Length], [d, l]) => Envelope::cylinder(*d, *l),
+        ([Ty::Length, Ty::Length, Ty::Length], [x, y, z]) => Envelope::boxed(*x, *y, *z),
         _ => None,
     }
 }

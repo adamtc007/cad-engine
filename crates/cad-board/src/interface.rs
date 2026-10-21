@@ -230,8 +230,20 @@ impl Node for Interface {
 /// How the topology an interface resolved to differs from what it declares.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Mismatch {
-    pub expected: String,
-    pub found: String,
+    pub(crate) expected: String,
+    pub(crate) found: String,
+}
+
+impl Mismatch {
+    /// What the interface declares.
+    pub fn expected(&self) -> &str {
+        &self.expected
+    }
+
+    /// What its topology is instead.
+    pub fn found(&self) -> &str {
+        &self.found
+    }
 }
 
 fn mismatch(expected: impl Into<String>, found: impl Into<String>) -> Result<(), Mismatch> {

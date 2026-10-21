@@ -225,10 +225,7 @@ pub fn view_geometry(r: &Report, name: &str) -> Option<ViewGeometry> {
             },
             _ => Curve2::Other,
         };
-        edges.push(ViewEdge {
-            name: ElementName::new(key),
-            curve,
-        });
+        edges.push(ViewEdge::new(ElementName::new(key), curve));
     }
     let mut vertices = Vec::new();
     for i in 0.. {
@@ -237,16 +234,9 @@ pub fn view_geometry(r: &Report, name: &str) -> Option<ViewGeometry> {
             break;
         };
         let at = vec3(at)?;
-        vertices.push(ViewVertex {
-            name: ElementName::new(key),
-            at: [at[0], at[1]],
-        });
+        vertices.push(ViewVertex::new(ElementName::new(key), [at[0], at[1]]));
     }
-    Some(ViewGeometry {
-        centre,
-        edges,
-        vertices,
-    })
+    Some(ViewGeometry::new(centre, edges, vertices))
 }
 
 /// The value the kernel shows for the dimension object `name`, in mm.

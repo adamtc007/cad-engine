@@ -3,7 +3,7 @@
 # line per crate, the number and one short reason for the last change. The
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
-cad-board 227 # cad-asm-001b step 1: one generic table (add, get, iter, record_fact, resolution, set_resolution) replaces the per-layer families
+cad-board 237 # cad-asm-001b step 4: rule 14, records off the list go through methods (Footprint, Measure, Mismatch, the view geometry) and Envelope through validating constructors
 cad-engine 32 # cad-asm-001 step 3: Outcome::instances, ::assembly, Kernel::run_assembly
 cad-freecad 16 # cad-asm-001 step 3: run_assembly, Session::run_assembly
 cad-lower 5 # cad-asm-001 step 3: lower_assembly

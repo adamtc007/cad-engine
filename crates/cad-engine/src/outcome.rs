@@ -200,9 +200,9 @@ pub struct InterfaceFacts {
 /// An instance on the assembly, with what became of it: its part, whether
 /// that part is tbd, where it is, and what the kernel reported of its link
 /// (its state, the box its shape fills in the assembly's frame, and its
-/// volume), each held against the board's prediction. The box and volume are
-/// `None` for a link to nothing (a tbd part with no envelope), whose state
-/// FreeCAD gives as a broken link's.
+/// volume), each held against the board's prediction. An instance of a tbd
+/// part with no envelope lowers to no object: its state is `pending`, and it
+/// has no box or volume (cad-asm-001 ruling 2).
 #[derive(Clone, Debug, PartialEq)]
 pub struct InstanceFacts {
     pub name: String,
@@ -514,8 +514,8 @@ pub fn interfaces(board: &Board) -> Vec<InterfaceFacts> {
                 Some(Err(m)) => format!(
                     "{}; but it declares {} and is {}",
                     board.describe_interface(id),
-                    m.expected,
-                    m.found
+                    m.expected(),
+                    m.found()
                 ),
                 Some(Ok(())) | None => board.describe_interface(id),
             };

@@ -157,9 +157,9 @@ pub(crate) fn build(
     }
 }
 
-/// The state FreeCAD 1.1.4 gives a link to nothing, placed and recomputed
-/// (it reports "Link broken!"): a kernel fact, recorded on cad-asm-001.
-const EMPTY_LINK_STATE: &str = "Touched|Invalid";
+/// The state of an instance lowered to no object (a `tbd` part with no
+/// envelope, cad-asm-001 ruling 2): the kernel has nothing of it to report.
+const PENDING: &str = "pending";
 
 /// The common volume, in mm³, above which two placed shapes interfere: the
 /// report's four places.
@@ -195,39 +195,41 @@ fn read(
             reported,
         };
     let ids = board.iter::<InstanceId>();
+    // one link for each instance that lowered to an object
     let count: Option<usize> = report.get("assembly.links").and_then(|n| n.parse().ok());
-    if count != Some(ids.len()) {
+    if count != Some(asm.links.len()) {
         failures.push(differs(
             "assembly",
             "instances",
-            ids.len().to_string(),
+            asm.links.len().to_string(),
             format!("{count:?}"),
         ));
     }
     let (mut total, mut predicted_total) = (0.0, 0.0);
-    for (id, link) in ids.into_iter().zip(&asm.links) {
+    for id in ids.iter().copied() {
         let (Some(i), Some(p)) = (
             board.get(id),
             board.get(id).and_then(|i| board.get(i.part())),
         ) else {
             continue;
         };
+        let Some(link) = asm.links.iter().find(|l| l.instance == i.name()) else {
+            // lowered to no object: counted, pending, nothing to read back
+            out.push(InstanceFacts {
+                name: i.name().to_owned(),
+                part: p.name().to_owned(),
+                tbd: p.is_tbd(),
+                placement: i.placement(),
+                state: PENDING.to_owned(),
+                bbox: None,
+                volume: None,
+            });
+            continue;
+        };
         let key = |what: &str| format!("link.{}.{what}", link.name);
         let state = report.get(&key("state")).cloned().unwrap_or_default();
-        // a link to nothing is, to FreeCAD 1.1.4, a broken link once it is
-        // placed and recomputed ("Link broken!"): that is what is predicted
-        // of it, and anything else of any link is a difference
-        let expected = match link.target {
-            LinkTarget::Empty => EMPTY_LINK_STATE,
-            LinkTarget::Part(_) | LinkTarget::Placeholder(_) => "ok",
-        };
-        if state != expected {
-            failures.push(differs(
-                i.name(),
-                "state",
-                expected.to_owned(),
-                state.clone(),
-            ));
+        if state != "ok" {
+            failures.push(differs(i.name(), "state", "ok".to_owned(), state.clone()));
         }
         let bbox = report.get(&key("bbox")).and_then(|b| bounds(b));
         let volume: Option<f64> = report.get(&key("volume")).and_then(|v| v.parse().ok());
@@ -289,7 +291,6 @@ fn read(
     let shaped: Vec<(&cad_lower::api::Link, bool)> = asm
         .links
         .iter()
-        .filter(|l| l.target != LinkTarget::Empty)
         .map(|l| (l, matches!(l.target, LinkTarget::Placeholder(_))))
         .collect();
     let mut interference = Vec::new();
@@ -320,7 +321,7 @@ fn read(
         Ok((
             out,
             AssemblyFacts {
-                instances: count.unwrap_or_default(),
+                instances: ids.len(),
                 volume: total,
                 dof: AssemblyDofFacts {
                     instances,

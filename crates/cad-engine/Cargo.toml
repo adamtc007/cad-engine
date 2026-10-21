@@ -16,6 +16,8 @@ cad-freecad.workspace = true
 [dev-dependencies]
 # the board's per-layer calls the tests read it through (test-fixtures only)
 cad-board = { workspace = true, features = ["test-fixtures"] }
+# the checker's report of what is left on the stack (test-fixtures only)
+cad-vocab = { workspace = true, features = ["test-fixtures"] }
 
 [lints]
 workspace = true

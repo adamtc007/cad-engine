@@ -87,6 +87,7 @@ name = "cad-vocab"
 version = "0.1.0"
 dependencies = [
  "cad-board",
+ "cad-vocab",
  "dsl-ast",
  "dsl-atoms",
  "dsl-diagnostics",

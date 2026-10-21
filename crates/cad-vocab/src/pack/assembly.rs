@@ -143,11 +143,20 @@ impl Machine<'_> {
                         return None;
                     }
                 };
-                self.part_files.push(PartFile {
-                    file,
-                    name: path.clone(),
-                    loc,
-                });
+                match PartFile::new(file, path.clone(), loc) {
+                    Ok(pf) => self.part_files.push(pf),
+                    // refused above, before anything was put on the board
+                    Err(why) => {
+                        self.problem(
+                            ProblemKind::PartFile {
+                                file: String::new(),
+                                why,
+                            },
+                            loc,
+                        );
+                        return None;
+                    }
+                }
                 Value::Part(id)
             }
         };

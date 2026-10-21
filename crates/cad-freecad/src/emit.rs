@@ -744,7 +744,6 @@ pub(crate) fn assembly_to_python(a: &Assembly, out: &Path, fcstd: &str) -> Strin
                 Some(p) => emitln!(w, "l.LinkedObject = ph{k}.getObject('{}')", p.object),
                 None => emitln!(w, "raise LookupError('{}: no placeholder {k}')", l.name),
             },
-            LinkTarget::Empty => {}
         }
         let [x, y, z] = l.at;
         let [i, j, k] = l.axis;
@@ -770,20 +769,13 @@ def S(o): return "|".join([x for x in o.State if x in ("Invalid", "Error", "Touc
     );
     for l in &a.links {
         emitln!(w, "R('link.{0}.state', S(doc.getObject('{0}')))", l.name);
-        if l.target != LinkTarget::Empty {
-            emitln!(w, "s = Part.getShape(doc.getObject('{}'))", l.name);
-            emitln!(w, "R('link.{}.bbox', B(s))", l.name);
-            emitln!(w, "R('link.{}.volume', round(s.Volume, 4))", l.name);
-        }
+        emitln!(w, "s = Part.getShape(doc.getObject('{}'))", l.name);
+        emitln!(w, "R('link.{}.bbox', B(s))", l.name);
+        emitln!(w, "R('link.{}.volume', round(s.Volume, 4))", l.name);
     }
     // interference: the volume two placed shapes have in common, a pair at
     // a time, each pair named here (the board does not predict it)
-    let shaped: Vec<&Link> = a
-        .links
-        .iter()
-        .filter(|l| l.target != LinkTarget::Empty)
-        .collect();
-    let mut rest = shaped.as_slice();
+    let mut rest = a.links.as_slice();
     while let Some((x, after)) = rest.split_first() {
         rest = after;
         for y in after {
@@ -925,14 +917,6 @@ mod assembly_tests {
                     axis: [0.0, 0.0, 1.0],
                     angle: 0.0,
                 },
-                Link {
-                    name: "cover_1".to_owned(),
-                    instance: "cover-1".to_owned(),
-                    target: LinkTarget::Empty,
-                    at: [0.0; 3],
-                    axis: [0.0, 0.0, 1.0],
-                    angle: 0.0,
-                },
             ],
         }
     }
@@ -957,18 +941,14 @@ mod assembly_tests {
             "l.LinkedObject = pd0.getObject('Part')",
             "l.Placement = App.Placement(V(300.0, 0.0, 0.0), App.Rotation(V(0.0, 0.0, 1.0), 90.0))",
             "l.LinkedObject = ph0.getObject('Envelope')",
-            "l = doc.addObject('App::Link', 'cover_1')",
         ] {
             assert!(py.lines().any(|l| l == line), "no {line:?} in:\n{py}");
         }
         let saved = py.find("doc.saveAs(").expect("saved");
         let linked = py.find("App::Link").expect("linked");
         assert!(saved < linked, "the document is saved before it links");
-        // a link to nothing is made, placed, and its shape is not asked for
-        assert!(!py.contains("R('link.cover_1.bbox'"));
-        assert!(py.contains("R('link.cover_1.state'"));
         assert!(py.contains("R('link.spindle_1.volume'"));
-        // interference, a pair at a time, of the links with a shape
+        // interference, a pair at a time, of the links
         assert!(py.contains("R('common.housing_1.spindle_1', round(Part.getShape(doc.getObject('housing_1')).common(Part.getShape(doc.getObject('spindle_1'))).Volume, 4))"));
         assert_eq!(py.matches("R('common.").count(), 1);
     }

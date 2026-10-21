@@ -2,8 +2,10 @@
 //! instance, to the body in its part's own document (a document of its own,
 //! under the build's output directory, as the part's own build saved it), or,
 //! for a `tbd` part, to a placeholder document holding its envelope as a box
-//! or a cylinder when one is declared, else a link to nothing. Each link is
-//! placed as the board says. Names no kernel.
+//! or a cylinder. A `tbd` part with no envelope lowers to no object: its
+//! instance is counted on the board and pending there, and no link to
+//! nothing is written (cad-asm-001 ruling 2). Each link is placed as the
+//! board says. Names no kernel.
 
 use std::collections::BTreeMap;
 
@@ -47,8 +49,6 @@ pub enum LinkTarget {
     Part(usize),
     /// The shape of a placeholder, by its place in `Assembly::placeholders`.
     Placeholder(usize),
-    /// Nothing: a `tbd` part with no envelope.
-    Empty,
 }
 
 /// One instance: its object's name, what it links to, and where it is (the
@@ -66,7 +66,8 @@ pub struct Link {
 }
 
 /// The assembly's document: the parts' documents its links are to, the
-/// placeholders it writes, and its links, in the board's order.
+/// placeholders it writes, and its links, in the board's order (an instance
+/// of a `tbd` part with no envelope has none).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Assembly {
     pub name: String,
@@ -135,7 +136,7 @@ pub fn lower_assembly(
                     added
                 }))
             }
-            PartSource::Tbd { envelope: None } => LinkTarget::Empty,
+            PartSource::Tbd { envelope: None } => continue,
         };
         let name = object_name(i.name());
         if names.contains(&name) {

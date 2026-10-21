@@ -118,9 +118,9 @@ fn a_tbd_instance_links_to_its_envelope_or_to_nothing() {
         Some((2, 0.0))
     );
     assert_eq!(i[1].bbox, None);
-    // a link to nothing is a broken link to FreeCAD 1.1.4, which the board
-    // predicts; the placeholder's link is healthy
-    assert_eq!(i[1].state, "Touched|Invalid");
+    // a tbd part with no envelope lowers to no object: counted, and pending
+    // (cad-asm-001 ruling 2); the placeholder's link is healthy
+    assert_eq!(i[1].state, "pending");
     assert_eq!(i[0].state, "ok");
     assert!(out.join("tbd-spindle.FCStd").is_file());
     assert!(!out.join("tbd-cover.FCStd").exists());
