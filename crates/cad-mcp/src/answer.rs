@@ -1,8 +1,8 @@
 //! The answers, shaped as JSON values from the typed results.
 
 use cad_board::api::{
-    Board, BoundingBox, Cursor, CylinderSite, Euler, Facts, InterfaceGeometry, PartSource,
-    Resolution, Word,
+    Board, BoundingBox, Cursor, CylinderSite, Euler, Facts, InterfaceGeometry, PartId, PartSource,
+    RefId, Resolution, Word,
 };
 use cad_engine::api::{
     AssemblyFacts, DimensionFacts, Executor, Failure, InstanceFacts, InterfaceFacts, Move, Outcome,
@@ -88,10 +88,10 @@ fn with_solver(mut list: Vec<Value>, dof: &[SketchDof]) -> Vec<Value> {
 /// Every reference on the board, what it asks, and what became of it.
 pub(crate) fn references(board: &Board) -> Vec<Value> {
     board
-        .refs()
+        .iter::<RefId>()
         .into_iter()
         .map(|id| {
-            let (state, elements) = match board.ref_resolution(id) {
+            let (state, elements) = match board.resolution(id) {
                 None => ("Unresolved", Value::Null),
                 Some(Resolution::Resolved(s)) => (
                     "Resolved",
@@ -343,9 +343,9 @@ fn geometry(g: &InterfaceGeometry) -> Value {
 /// one with its envelope.
 fn parts(board: &Board) -> Vec<Value> {
     board
-        .parts()
+        .iter::<PartId>()
         .into_iter()
-        .filter_map(|id| board.part(id))
+        .filter_map(|id| board.get(id))
         .map(|p| match p.source() {
             PartSource::Made { file, facts } => json!({
                 "part": p.name(),

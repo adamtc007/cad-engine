@@ -12,10 +12,16 @@
 //! realised fact; the board's own number is what the projection gives, and the
 //! two are asserted equal (Law 6).
 
-use crate::board::NodeId;
+use std::convert::Infallible;
+
+use crate::board::{Board, BoardError, NodeId};
 use crate::frame::{cross, sub};
+use crate::kinds::EdgeKind;
 use crate::reference::{LostReason, Resolution};
 use crate::select::ElementSet;
+use crate::table::{
+    Fact, Handle, Key, Node, Stored, no_facts, resolves, stored_common, unresolved,
+};
 use crate::topology::{Curve, EdgeInfo, ElementName, Shape, Surface, TOL, Vec3, dot};
 
 /// A sheet on the board.
@@ -34,6 +40,10 @@ pub struct DimensionId(pub(crate) usize);
 /// together.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct GroupId(pub(crate) usize);
+
+/// A sheet or solid to be written out, on the board.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct ExportId(pub(crate) usize);
 
 /// The sizes of sheet the language draws on: ISO 216, landscape.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -426,6 +436,17 @@ pub struct Export {
 }
 
 impl Export {
+    /// `of` written out as `format` to `path`, relative to the build's output
+    /// directory: a sheet as DXF, SVG or PDF, a solid as STEP, STL or the
+    /// kernel's document.
+    pub fn new(of: Exported, format: ExportFormat, path: impl Into<String>) -> Export {
+        Export {
+            of,
+            format,
+            path: path.into(),
+        }
+    }
+
     pub fn of(&self) -> Exported {
         self.of
     }
@@ -459,6 +480,15 @@ pub struct Sheet {
 }
 
 impl Sheet {
+    /// A sheet to draw on, its title block blank until it is written.
+    pub fn new(name: impl Into<String>, size: SheetSize) -> Sheet {
+        Sheet {
+            name: name.into(),
+            size,
+            title_block: TitleBlock::default(),
+        }
+    }
+
     pub fn title_block(&self) -> &TitleBlock {
         &self.title_block
     }
@@ -629,6 +659,25 @@ pub struct Dimension {
 }
 
 impl Dimension {
+    /// A dimension that `annotates` a view, drawn on what a reference names.
+    pub fn new(
+        name: impl Into<String>,
+        view: ViewId,
+        measure: impl Into<Measure>,
+        offset: Option<(f64, f64)>,
+        reference: crate::select::RefId,
+    ) -> Dimension {
+        let Measure { kind, side } = measure.into();
+        Dimension {
+            name: name.into(),
+            view,
+            kind,
+            side,
+            offset,
+            reference,
+        }
+    }
+
     pub fn name(&self) -> &str {
         &self.name
     }
@@ -1482,29 +1531,146 @@ fn resolve_in_section(
 
 /// The drawing on a board: what each view and dimension is, and what the
 /// kernel made of them.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct Drawing {
-    pub(crate) sheets: Vec<Sheet>,
-    pub(crate) groups: Vec<ViewGroup>,
-    pub(crate) views: Vec<ViewEntry>,
-    pub(crate) dimensions: Vec<DimensionEntry>,
-    pub(crate) exports: Vec<Export>,
+/// What is recorded on a dimension after it is made: where it is drawn while
+/// it waits on a value (two points of its view), or the value the kernel
+/// shows for it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum DimensionFact {
+    Stub([[f64; 2]; 2]),
+    Value(f64),
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct ViewEntry {
-    pub(crate) view: View,
-    pub(crate) geometry: Option<ViewGeometry>,
+impl Stored for SheetId {
+    stored_common!(SheetId, Sheet, Sheet, BoardError::NoSuchSheet);
+    /// The sheet's title block (`sheet :title :number :drawn-by`).
+    fn fact(_: &Board, _: Self, title_block: TitleBlock) -> Result<Fact, BoardError> {
+        Ok(Fact::TitleBlock(title_block))
+    }
+    unresolved!();
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct DimensionEntry {
-    pub(crate) dimension: Dimension,
-    pub(crate) in_view: Option<Resolution<InView>>,
-    /// The value the kernel shows, once it has been read back and agreed.
-    pub(crate) measured: Option<f64>,
-    /// Where it is drawn while it waits on a value.
-    pub(crate) stub: Option<Stub>,
+impl Handle for SheetId {
+    type Record = Sheet;
+    type Fact = TitleBlock;
+    type Resolved = Infallible;
+}
+
+impl Node for Sheet {
+    type Id = SheetId;
+}
+
+impl Stored for GroupId {
+    stored_common!(GroupId, ViewGroup, ViewGroup, BoardError::NoSuchGroup);
+    no_facts!();
+    unresolved!();
+}
+
+/// A group is made with its items by `Board::add_view_group`.
+impl Handle for GroupId {
+    type Record = ViewGroup;
+    type Fact = Infallible;
+    type Resolved = Infallible;
+}
+
+impl Stored for ViewId {
+    stored_common!(ViewId, View, View, BoardError::NoSuchView);
+    /// A view projects a feature of the history onto a sheet already made.
+    fn admit(board: &Board, view: &View) -> Result<(), BoardError> {
+        board.feature_kind(view.projects)?;
+        if board.get(view.sheet).is_none() {
+            return Err(BoardError::NoSuchSheet(view.sheet));
+        }
+        Ok(())
+    }
+    fn edges(view: &View) -> Vec<(EdgeKind, Key)> {
+        let mut edges = vec![(EdgeKind::Projects, view.projects.key())];
+        if let Some(s) = &view.section {
+            edges.push((EdgeKind::SectionOf, s.base.key()));
+        }
+        edges
+    }
+    /// What the kernel reported of the view once it computed it.
+    fn fact(_: &Board, _: Self, geometry: ViewGeometry) -> Result<Fact, BoardError> {
+        Ok(Fact::Geometry(geometry))
+    }
+    unresolved!();
+}
+
+impl Handle for ViewId {
+    type Record = View;
+    type Fact = ViewGeometry;
+    type Resolved = Infallible;
+}
+
+impl Node for View {
+    type Id = ViewId;
+}
+
+impl Stored for DimensionId {
+    stored_common!(
+        DimensionId,
+        Dimension,
+        Dimension,
+        BoardError::NoSuchDimension
+    );
+    fn admit(board: &Board, d: &Dimension) -> Result<(), BoardError> {
+        if board.get(d.view).is_none() {
+            return Err(BoardError::NoSuchView(d.view));
+        }
+        board
+            .get(d.reference)
+            .ok_or(BoardError::UnknownReference(d.reference))?;
+        Ok(())
+    }
+    fn edges(d: &Dimension) -> Vec<(EdgeKind, Key)> {
+        vec![(EdgeKind::Annotates, d.view.key())]
+    }
+    fn fact(board: &Board, id: Self, fact: DimensionFact) -> Result<Fact, BoardError> {
+        board.dimension_fact(id, fact)
+    }
+    resolves!(InView, InView);
+    /// What the reference resolved to in the view: the second resolution
+    /// step, view-side. Resolving again elsewhere forgets a value read back.
+    fn resolve(
+        board: &Board,
+        id: Self,
+        resolution: &Resolution<InView>,
+    ) -> Result<Vec<Fact>, BoardError> {
+        Ok(if board.resolution(id) == Some(resolution) {
+            Vec::new()
+        } else {
+            vec![Fact::Measured(None)]
+        })
+    }
+}
+
+impl Handle for DimensionId {
+    type Record = Dimension;
+    type Fact = DimensionFact;
+    type Resolved = InView;
+}
+
+impl Node for Dimension {
+    type Id = DimensionId;
+}
+
+impl Stored for ExportId {
+    stored_common!(ExportId, Export, Export, BoardError::UnknownExport);
+    fn admit(board: &Board, e: &Export) -> Result<(), BoardError> {
+        board.admit_export(e)
+    }
+    no_facts!();
+    unresolved!();
+}
+
+impl Handle for ExportId {
+    type Record = Export;
+    type Fact = Infallible;
+    type Resolved = Infallible;
+}
+
+impl Node for Export {
+    type Id = ExportId;
 }
 
 #[cfg(test)]

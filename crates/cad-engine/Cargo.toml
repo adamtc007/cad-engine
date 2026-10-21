@@ -13,5 +13,9 @@ cad-vocab.workspace = true
 cad-lower.workspace = true
 cad-freecad.workspace = true
 
+[dev-dependencies]
+# the board's per-layer calls the tests read it through (test-fixtures only)
+cad-board = { workspace = true, features = ["test-fixtures"] }
+
 [lints]
 workspace = true

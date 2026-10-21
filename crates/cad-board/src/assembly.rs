@@ -7,8 +7,11 @@
 //! on the assembly board can reference them. A `tbd` part brings its name, its
 //! envelope if declared and the interfaces it declares (Law 12).
 
-use crate::board::PartId;
+use std::convert::Infallible;
+
+use crate::board::{Board, BoardError, PartId};
 use crate::interface::{Fit, InterfaceKind};
+use crate::table::{Fact, Handle, Node, Stored, no_facts, stored_common, unresolved};
 use crate::topology::{Curve, Vec3};
 
 /// An axis-aligned box: its least and greatest corners, in mm.
@@ -307,6 +310,15 @@ pub struct Instance {
 }
 
 impl Instance {
+    /// An instance of `part`, where the part's own frame is until it is placed.
+    pub fn new(name: impl Into<String>, part: PartId) -> Instance {
+        Instance {
+            name: name.into(),
+            part,
+            placement: Placement::default(),
+        }
+    }
+
     pub fn name(&self) -> &str {
         &self.name
     }
@@ -323,6 +335,47 @@ impl Instance {
 /// An instance on the board.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct InstanceId(pub(crate) usize);
+
+impl Stored for PartId {
+    stored_common!(PartId, Part, Part, BoardError::UnknownPart);
+    no_facts!();
+    unresolved!();
+}
+
+impl Handle for PartId {
+    type Record = Part;
+    type Fact = Infallible;
+    type Resolved = Infallible;
+}
+
+impl Node for Part {
+    type Id = PartId;
+}
+
+impl Stored for InstanceId {
+    stored_common!(InstanceId, Instance, Instance, BoardError::UnknownInstance);
+    fn admit(board: &Board, record: &Instance) -> Result<(), BoardError> {
+        board
+            .get(record.part)
+            .ok_or(BoardError::UnknownPart(record.part))?;
+        Ok(())
+    }
+    /// Where the instance is (`place`).
+    fn fact(_: &Board, _: Self, at: Placement) -> Result<Fact, BoardError> {
+        Ok(Fact::Placement(at))
+    }
+    unresolved!();
+}
+
+impl Handle for InstanceId {
+    type Record = Instance;
+    type Fact = Placement;
+    type Resolved = Infallible;
+}
+
+impl Node for Instance {
+    type Id = InstanceId;
+}
 
 /// What the board predicts of an instance from its part's facts and its
 /// placement: the box it fills in the assembly's frame (`exact` for a turn by

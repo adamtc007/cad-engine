@@ -9,8 +9,8 @@
 use std::path::{Path, PathBuf};
 
 use cad_board::api::{
-    Board, Curve, CylinderSite, ElementSet, InterfaceGeometry, InterfaceKind, PartFacts,
-    PartInterface, PlaneSite, Resolution, Shape, Surface, Vec3,
+    Board, Curve, CylinderSite, ElementSet, InterfaceGeometry, InterfaceId, InterfaceKind,
+    PartFacts, PartInterface, PlaneSite, Resolution, Shape, Surface, Vec3,
 };
 
 use crate::outcome::{Outcome, Status};
@@ -45,12 +45,12 @@ pub(crate) fn part_facts(o: &Outcome, src: &str) -> Option<PartFacts> {
     let k = o.kernel()?;
     let board = o.board();
     let interfaces = board
-        .interfaces()
+        .iter::<InterfaceId>()
         .into_iter()
         .filter_map(|id| {
-            let i = board.interface(id)?;
+            let i = board.get(id)?;
             // the geometry of one resolved at the tip and of its kind and size
-            let geometry = match (board.interface_resolution(id), board.interface_check(id)) {
+            let geometry = match (board.resolution(id), board.interface_check(id)) {
                 (Some(Resolution::Resolved(set)), Some(Ok(()))) => {
                     geometry(i.kind(), set, shape_of(board, set, o)?)
                 }

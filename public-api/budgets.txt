@@ -3,7 +3,7 @@
 # line per crate, the number and one short reason for the last change. The
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
-cad-board 264 # cad-asm-001 step 4: the assembly DoF ledger (assembly_dof, AssemblyDof::counts); Part, Instance, Placement, Prediction are board nodes, so their fields go through methods (rule 14 as amended)
+cad-board 227 # cad-asm-001b step 1: one generic table (add, get, iter, record_fact, resolution, set_resolution) replaces the per-layer families
 cad-engine 32 # cad-asm-001 step 3: Outcome::instances, ::assembly, Kernel::run_assembly
 cad-freecad 16 # cad-asm-001 step 3: run_assembly, Session::run_assembly
 cad-lower 5 # cad-asm-001 step 3: lower_assembly

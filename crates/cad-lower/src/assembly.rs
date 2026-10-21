@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use cad_board::api::{Board, Envelope, PartSource};
+use cad_board::api::{Board, Envelope, InstanceId, PartSource, SheetId};
 use cad_vocab::api::Program;
 
 use crate::lower::{LowerError, object_name};
@@ -85,7 +85,7 @@ pub fn lower_assembly(
     program: &Program,
     documents: &BTreeMap<String, String>,
 ) -> Result<Assembly, LowerError> {
-    if !program.items().is_empty() || !board.sheets().is_empty() {
+    if !program.items().is_empty() || !board.iter::<SheetId>().is_empty() {
         return Err(LowerError::MixedDesign {
             labels: program.labels().iter().map(|l| (*l).to_owned()).collect(),
         });
@@ -94,11 +94,11 @@ pub fn lower_assembly(
     let mut placeholders: Vec<Placeholder> = Vec::new();
     let mut links = Vec::new();
     let mut names: Vec<String> = Vec::new();
-    for id in board.instances() {
-        let Some(i) = board.instance(id) else {
+    for id in board.iter::<InstanceId>() {
+        let Some(i) = board.get(id) else {
             continue;
         };
-        let part = board.part(i.part()).ok_or(LowerError::Incomplete)?;
+        let part = board.get(i.part()).ok_or(LowerError::Incomplete)?;
         let target = match part.source() {
             PartSource::Made { file, .. } => {
                 let document = documents

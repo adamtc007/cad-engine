@@ -1,6 +1,8 @@
 //! What `build` returns: structured, with nothing left to parse.
 
-use cad_board::api::{Board, BoundingBox, Facts, Placement, Resolution, Topology, Word};
+use cad_board::api::{
+    Board, BoundingBox, DimensionId, Facts, InterfaceId, Placement, Resolution, Topology, Word,
+};
 use cad_freecad::api::Counts;
 use cad_lower::api::LowerError;
 use cad_vocab::api::{ErroredSketch, Problem, QueryItem};
@@ -449,15 +451,15 @@ impl Outcome {
 /// The dimensions on a board, with what became of each.
 pub fn dimensions(board: &Board) -> Vec<DimensionFacts> {
     board
-        .dimensions()
+        .iter::<DimensionId>()
         .into_iter()
         .filter_map(|id| {
-            let d = board.dimension(id)?;
-            let view = board.view(d.annotates())?.name().to_owned();
+            let d = board.get(id)?;
+            let view = board.get(d.annotates())?.name().to_owned();
             let names = |v: &[cad_board::api::ElementName]| {
                 v.iter().map(|n| n.as_str().to_owned()).collect::<Vec<_>>()
             };
-            let (resolution, view_refs, refs, predicted) = match board.dimension_resolution(id) {
+            let (resolution, view_refs, refs, predicted) = match board.resolution(id) {
                 None => ("not yet drawn".to_owned(), Vec::new(), Vec::new(), None),
                 Some(Resolution::Resolved(r)) => (
                     format!("resolved in `{view}`"),
@@ -500,16 +502,14 @@ pub fn dimensions(board: &Board) -> Vec<DimensionFacts> {
 /// The interfaces on a board, with what became of each.
 pub fn interfaces(board: &Board) -> Vec<InterfaceFacts> {
     board
-        .interfaces()
+        .iter::<InterfaceId>()
         .into_iter()
         .filter_map(|id| {
-            let i = board.interface(id)?;
+            let i = board.get(id)?;
             let check = board.interface_check(id);
             // resolved at the tip, whatever cursor `expose` ran at
-            let resolved = matches!(
-                board.interface_resolution(id),
-                Some(Resolution::Resolved(_))
-            ) && matches!(check, Some(Ok(())));
+            let resolved = matches!(board.resolution(id), Some(Resolution::Resolved(_)))
+                && matches!(check, Some(Ok(())));
             let resolution = match check {
                 Some(Err(m)) => format!(
                     "{}; but it declares {} and is {}",

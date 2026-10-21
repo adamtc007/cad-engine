@@ -7,8 +7,9 @@
 use std::collections::HashSet;
 
 use cad_board::api::{
-    Board, DatumKind, DimensionKind, ExportFormat, Exported, FaceInfo, FeatureKind, FeatureState,
-    GroupSlot, RefId, Resolution, SectionSide, SheetId, SheetSize, SketchState, Surface,
+    Board, DatumId, DatumKind, DimensionId, DimensionKind, ExportFormat, ExportId, Exported,
+    FaceInfo, FeatureKind, FeatureState, GroupId, GroupSlot, RefId, Resolution, SectionSide,
+    SheetId, SheetSize, SketchState, Surface, ViewId,
 };
 use cad_vocab::api::{
     Axis, FeatureItem, Item, PatternItem, PatternKind, ProfileKind, Program, SketchItem,
@@ -105,7 +106,7 @@ fn one_face(board: &Board, label: &str, r: RefId) -> Result<(String, FaceInfo), 
     let unresolved = || LowerError::UnresolvedFace {
         label: label.to_owned(),
     };
-    let Some(Resolution::Resolved(set)) = board.ref_resolution(r) else {
+    let Some(Resolution::Resolved(set)) = board.resolution(r) else {
         return Err(unresolved());
     };
     match set.faces() {
@@ -372,7 +373,7 @@ fn lower_local(board: &Board, item: &FeatureItem, name: String) -> Result<Featur
         label: item.label().to_owned(),
     };
     let reference = item.edges().ok_or_else(unresolved)?;
-    let Some(Resolution::Resolved(set)) = board.ref_resolution(reference) else {
+    let Some(Resolution::Resolved(set)) = board.resolution(reference) else {
         return Err(unresolved());
     };
     let base = board
@@ -414,16 +415,16 @@ fn lower_local(board: &Board, item: &FeatureItem, name: String) -> Result<Featur
 /// they differ, blank for a sheet with none.
 fn sheet_scale(board: &Board, sheet: SheetId) -> String {
     let mut scales: Vec<f64> = board
-        .views()
+        .iter::<ViewId>()
         .into_iter()
-        .filter_map(|v| board.view(v))
+        .filter_map(|v| board.get(v))
         .filter(|v| v.sheet() == sheet)
         .map(|v| v.scale())
         .chain(
             board
-                .view_groups()
+                .iter::<GroupId>()
                 .into_iter()
-                .filter_map(|g| board.view_group(g))
+                .filter_map(|g| board.get(g))
                 .filter(|g| g.sheet() == sheet)
                 .map(|g| g.scale()),
         )
@@ -454,8 +455,8 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
         }
     };
     let mut drawing = Drawing::default();
-    for id in board.sheets() {
-        let Some(sheet) = board.sheet(id) else {
+    for id in board.iter::<SheetId>() {
+        let Some(sheet) = board.get(id) else {
             continue;
         };
         let name = claim(sheet.name())?;
@@ -473,9 +474,9 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
             scale: sheet_scale(board, id),
         });
     }
-    let page_of = |sheet| board.sheet(sheet).map(|s| object_name(s.name()));
-    for id in board.view_groups() {
-        let Some(g) = board.view_group(id) else {
+    let page_of = |sheet: SheetId| board.get(sheet).map(|s| object_name(s.name()));
+    for id in board.iter::<GroupId>() {
+        let Some(g) = board.get(id) else {
             continue;
         };
         drawing.groups.push(ProjGroup {
@@ -486,13 +487,13 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
             y: g.at()[1],
         });
     }
-    for id in board.views() {
-        let Some(view) = board.view(id) else {
+    for id in board.iter::<ViewId>() {
+        let Some(view) = board.get(id) else {
             continue;
         };
         let in_group = view.group().map(|(g, slot)| GroupItem {
             group: board
-                .view_group(g)
+                .get(g)
                 .map(|g| object_name(g.name()))
                 .unwrap_or_default(),
             kind: match slot {
@@ -512,7 +513,7 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
                 };
                 Some(SectionCut {
                     base: board
-                        .view(cut.base())
+                        .get(cut.base())
                         .map(|b| object_name(b.name()))
                         .unwrap_or_default(),
                     origin,
@@ -529,9 +530,9 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
         };
         // where the dimensions in it that wait on a value are drawn
         let marks = board
-            .dimensions()
+            .iter::<DimensionId>()
             .into_iter()
-            .filter(|d| board.dimension(*d).is_some_and(|d| d.annotates() == id))
+            .filter(|d| board.get(*d).is_some_and(|d| d.annotates() == id))
             .filter_map(|d| board.dimension_stub(d))
             .flat_map(|s| s.at())
             .collect();
@@ -548,17 +549,17 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
             marks,
         });
     }
-    for id in board.dimensions() {
-        let Some(d) = board.dimension(id) else {
+    for id in board.iter::<DimensionId>() {
+        let Some(d) = board.get(id) else {
             continue;
         };
-        let Some(view) = board.view(d.annotates()) else {
+        let Some(view) = board.get(d.annotates()) else {
             continue;
         };
         // one that waits on a value is drawn with `?` at its stub, once the
         // kernel has drawn the stub's points and they are matched
         if let (Some(Resolution::Pending(_)), Some(stub)) =
-            (board.dimension_resolution(id), board.dimension_stub(id))
+            (board.resolution(id), board.dimension_stub(id))
         {
             if stub.view_refs().is_empty() {
                 continue;
@@ -587,7 +588,7 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
             });
             continue;
         }
-        let Some(Resolution::Resolved(in_view)) = board.dimension_resolution(id) else {
+        let Some(Resolution::Resolved(in_view)) = board.resolution(id) else {
             continue;
         };
         let base = board
@@ -631,7 +632,11 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
                 .collect(),
         });
     }
-    for e in board.exports() {
+    for e in board
+        .iter::<ExportId>()
+        .into_iter()
+        .filter_map(|e| board.get(e))
+    {
         let path = e.path().to_owned();
         let page = |kind| match e.of() {
             Exported::Sheet(sheet) => Some(PageExport {
@@ -787,12 +792,12 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
             label: d.label().to_owned(),
         };
         let id = board
-            .datums()
+            .iter::<DatumId>()
             .into_iter()
-            .find(|id| board.datum_name(*id) == Some(d.label()))
+            .find(|id| board.get(*id).map(cad_board::api::Datum::name) == Some(d.label()))
             .ok_or_else(unresolved)?;
         let Some(f) = board.datum_frame(id) else {
-            if d.before() == count && board.datum_geometry(id).is_none() {
+            if d.before() == count && board.resolution(id).is_none() {
                 continue;
             }
             return Err(unresolved());

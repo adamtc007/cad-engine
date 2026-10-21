@@ -8,7 +8,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use cad_board::api::{Board, BoundingBox};
+use cad_board::api::{Board, BoundingBox, InstanceId};
 use cad_freecad::api::{Report, RunError};
 use cad_lower::api::{Assembly, LinkTarget, lower_assembly};
 use cad_vocab::api::{Lexicon, Parts, Problem, Report as Checked, check, check_assembly};
@@ -93,7 +93,7 @@ pub(crate) fn build(
     }
     // the assembly's own document: a link per instance, run in the kernel,
     // and what it reports of each held against the board's prediction
-    let (instances, assembly, kernel_facts) = if rep.board().instances().is_empty() {
+    let (instances, assembly, kernel_facts) = if rep.board().iter::<InstanceId>().is_empty() {
         (Vec::new(), None, None)
     } else {
         let documents: BTreeMap<String, String> = parts
@@ -194,7 +194,7 @@ fn read(
             predicted,
             reported,
         };
-    let ids = board.instances();
+    let ids = board.iter::<InstanceId>();
     let count: Option<usize> = report.get("assembly.links").and_then(|n| n.parse().ok());
     if count != Some(ids.len()) {
         failures.push(differs(
@@ -207,8 +207,8 @@ fn read(
     let (mut total, mut predicted_total) = (0.0, 0.0);
     for (id, link) in ids.into_iter().zip(&asm.links) {
         let (Some(i), Some(p)) = (
-            board.instance(id),
-            board.instance(id).and_then(|i| board.part(i.part())),
+            board.get(id),
+            board.get(id).and_then(|i| board.get(i.part())),
         ) else {
             continue;
         };

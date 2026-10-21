@@ -5,6 +5,7 @@
 
 use std::path::Path;
 
+use cad_board::api::{SheetId, ViewId};
 use cad_freecad::api::{Picture, render_png};
 use cad_lower::api::object_name;
 use cad_vocab::api::{Item, Lexicon, check};
@@ -43,10 +44,10 @@ pub fn export(source: &str, out_dir: &Path, format: &str, file: &str) -> Outcome
                 Item::Sketch(_) => None,
             })
             .ok_or_else(|| "there is no solid to write out".to_owned()),
-        "dxf" | "svg" | "pdf" => match r.board().sheets().as_slice() {
+        "dxf" | "svg" | "pdf" => match r.board().iter::<SheetId>().as_slice() {
             [one] => r
                 .board()
-                .sheet(*one)
+                .get(*one)
                 .map(|s| s.name().to_owned())
                 .ok_or_else(|| "the sheet is not on the board".to_owned()),
             [] => Err("there is no sheet to write out".to_owned()),
@@ -76,24 +77,24 @@ pub fn render(source: &str, out_dir: &Path, name: &str, png: &Path) -> Outcome {
     }
     let board = &o.board;
     let sheet = board
-        .sheets()
+        .iter::<SheetId>()
         .into_iter()
-        .filter_map(|s| board.sheet(s))
+        .filter_map(|s| board.get(s))
         .any(|s| s.name() == name);
     let view = board
-        .views()
+        .iter::<ViewId>()
         .into_iter()
-        .filter_map(|v| board.view(v))
+        .filter_map(|v| board.get(v))
         .any(|v| v.name() == name);
     let (what, executor) = match (sheet, view) {
         (true, _) => {
             // what the page must have drawn: its views, and each dimension the
             // build drew in one of them
             let on: Vec<&str> = board
-                .views()
+                .iter::<ViewId>()
                 .into_iter()
-                .filter_map(|v| board.view(v))
-                .filter(|v| board.sheet(v.sheet()).is_some_and(|s| s.name() == name))
+                .filter_map(|v| board.get(v))
+                .filter(|v| board.get(v.sheet()).is_some_and(|s| s.name() == name))
                 .map(|v| v.name())
                 .collect();
             let page = Picture::Page {

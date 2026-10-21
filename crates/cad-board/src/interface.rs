@@ -8,7 +8,10 @@
 //! topology it resolved to is of its kind and its size. A bore declared Ø40
 //! whose face is Ø38 is a mismatch, named, never a guess.
 
+use crate::board::{Board, BoardError};
+use crate::reference::Resolution;
 use crate::select::{ElementSet, RefId};
+use crate::table::{Fact, Handle, Node, Stored, resolves, stored_common};
 use crate::topology::{Curve, Surface, Vec3, dot, near};
 
 /// What an interface is for.
@@ -186,6 +189,42 @@ impl Interface {
     pub fn fit(&self) -> Option<Fit> {
         self.fit
     }
+}
+
+impl Stored for InterfaceId {
+    stored_common!(
+        InterfaceId,
+        Interface,
+        Interface,
+        BoardError::UnknownInterface
+    );
+    fn admit(board: &Board, record: &Interface) -> Result<(), BoardError> {
+        board
+            .get(record.reference)
+            .ok_or(BoardError::UnknownReference(record.reference))?;
+        Ok(())
+    }
+    /// What checking the interface against its resolved topology found.
+    fn fact(_: &Board, _: Self, check: Result<(), Mismatch>) -> Result<Fact, BoardError> {
+        Ok(Fact::Check(Some(check)))
+    }
+    resolves!(Elements, ElementSet);
+    /// What an interface's reference resolved to at the tip: an interface is
+    /// a claim about the finished piece, whatever cursor it was made at
+    /// (cad-ref-003 ruling 5). A check made before is dropped.
+    fn resolve(_: &Board, _: Self, _: &Resolution<ElementSet>) -> Result<Vec<Fact>, BoardError> {
+        Ok(vec![Fact::Check(None)])
+    }
+}
+
+impl Handle for InterfaceId {
+    type Record = Interface;
+    type Fact = Result<(), Mismatch>;
+    type Resolved = ElementSet;
+}
+
+impl Node for Interface {
+    type Id = InterfaceId;
 }
 
 /// How the topology an interface resolved to differs from what it declares.

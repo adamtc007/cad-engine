@@ -18,13 +18,14 @@ use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
 use cad_board::api::{
-    Board, BoardError, ConstraintKind, Cursor, Cut, DatumId, DatumKind, DimensionId, DimensionKind,
-    DimensionSide, EdgeKind, ElementSet, Envelope, ExportFormat, Exported, Facts, FeatureKind,
-    FeatureState, Fit, Footprint, Frame, FrameOrigin, Gap, GroupId, GroupSlot, InstanceId,
-    Interface, InterfaceId, InterfaceKind, Layout, LostReason, Measure, NoFrame, NodeId, Number,
-    Outline, Part, PartFacts, PartId, Pattern, Placement, ProfileShape, Projection, Query, RefExpr,
-    RefId, Resolution, SheetId, SheetSize, SketchDof, SketchGeometryKind, SketchState, Surface,
-    TitleBlock, Topology, TopologyKind, Unmeasurable, Unsupported, Vec3, Verdict, View,
+    Board, BoardError, ConstraintKind, Cursor, Cut, Datum, DatumId, DatumKind, Dimension,
+    DimensionFact, DimensionId, DimensionKind, DimensionSide, EdgeKind, ElementSet, Envelope,
+    Export, ExportFormat, Exported, Facts, FeatureKind, FeatureState, Fit, Footprint, Frame,
+    FrameOrigin, Gap, GroupId, GroupSlot, Instance, InstanceId, Interface, InterfaceId,
+    InterfaceKind, Layout, LostReason, Measure, NoFrame, NodeFact, NodeId, Number, Outline, Part,
+    PartFacts, PartId, Pattern, Placement, ProfileShape, Projection, Query, RefExpr, RefId,
+    Reference, Resolution, Sheet, SheetId, SheetSize, SketchDof, SketchGeometryKind, SketchState,
+    Surface, TitleBlock, Topology, TopologyKind, Unmeasurable, Unsupported, Vec3, Verdict, View,
     ViewGeometry, ViewId, face_frame, resolve_at, resolve_in_view,
 };
 use dsl_diagnostics::{Diagnostic, DiagnosticBag, DiagnosticSeverity};
@@ -1189,17 +1190,17 @@ impl<'a> Machine<'a> {
     fn drawing_names(&self) -> Vec<&str> {
         let b = &self.board;
         let sheets = b
-            .sheets()
+            .iter::<SheetId>()
             .into_iter()
-            .filter_map(|i| b.sheet(i).map(|s| s.name()));
+            .filter_map(|i| b.get(i).map(|s| s.name()));
         let views = b
-            .views()
+            .iter::<ViewId>()
             .into_iter()
-            .filter_map(|i| b.view(i).map(|v| v.name()));
+            .filter_map(|i| b.get(i).map(|v| v.name()));
         let dims = b
-            .dimensions()
+            .iter::<DimensionId>()
             .into_iter()
-            .filter_map(|i| b.dimension(i).map(|d| d.name()));
+            .filter_map(|i| b.get(i).map(|d| d.name()));
         sheets.chain(views).chain(dims).collect()
     }
 
@@ -1264,34 +1265,38 @@ impl<'a> Machine<'a> {
                         .as_ref()
                         == Some(&query)
             });
-            let interfaces = self.board.interfaces().into_iter().filter_map(|i| {
-                match self.board.interface_resolution(i) {
-                    Some(Resolution::Pending(q)) if *q == query => {
-                        self.board.interface(i).map(|i| i.name())
-                    }
-                    Some(
-                        Resolution::Pending(_)
-                        | Resolution::Resolved(_)
-                        | Resolution::Ambiguous(_)
-                        | Resolution::Lost(_),
-                    )
-                    | None => None,
-                }
-            });
-            let dimensions = self.board.dimensions().into_iter().filter_map(|d| {
-                match self.board.dimension_resolution(d) {
-                    Some(Resolution::Pending(q)) if *q == query => {
-                        self.board.dimension(d).map(|d| d.name())
-                    }
-                    Some(
-                        Resolution::Pending(_)
-                        | Resolution::Resolved(_)
-                        | Resolution::Ambiguous(_)
-                        | Resolution::Lost(_),
-                    )
-                    | None => None,
-                }
-            });
+            let interfaces =
+                self.board
+                    .iter::<InterfaceId>()
+                    .into_iter()
+                    .filter_map(|i| match self.board.resolution(i) {
+                        Some(Resolution::Pending(q)) if *q == query => {
+                            self.board.get(i).map(|i| i.name())
+                        }
+                        Some(
+                            Resolution::Pending(_)
+                            | Resolution::Resolved(_)
+                            | Resolution::Ambiguous(_)
+                            | Resolution::Lost(_),
+                        )
+                        | None => None,
+                    });
+            let dimensions =
+                self.board
+                    .iter::<DimensionId>()
+                    .into_iter()
+                    .filter_map(|d| match self.board.resolution(d) {
+                        Some(Resolution::Pending(q)) if *q == query => {
+                            self.board.get(d).map(|d| d.name())
+                        }
+                        Some(
+                            Resolution::Pending(_)
+                            | Resolution::Resolved(_)
+                            | Resolution::Ambiguous(_)
+                            | Resolution::Lost(_),
+                        )
+                        | None => None,
+                    });
             out.push(QueryItem {
                 blocks: steps
                     .chain(interfaces)
@@ -1333,14 +1338,11 @@ impl<'a> Machine<'a> {
         let covered = self.oracle.filter(|o| at.index() <= o.nodes);
         let empty = Topology::new();
         for (id, loc) in std::mem::take(&mut self.exposed_at) {
-            let Some(interface) = self.board.interface(id).cloned() else {
+            let Some(interface) = self.board.get(id).cloned() else {
                 continue;
             };
             // one whose own nominal is `?` stays pending on it
-            if matches!(
-                self.board.interface_resolution(id),
-                Some(Resolution::Pending(_))
-            ) {
+            if matches!(self.board.resolution(id), Some(Resolution::Pending(_))) {
                 continue;
             }
             let topology = covered.map_or(&empty, |o| o.topology);
@@ -1356,21 +1358,18 @@ impl<'a> Machine<'a> {
                 }
                 Resolution::Ambiguous(_) | Resolution::Lost(_) | Resolution::Pending(_) => None,
             };
-            let recorded = self
-                .board
-                .record_interface_resolution(id, resolution)
-                .and_then(|()| {
-                    checked
-                        .clone()
-                        .map_or(Ok(()), |c| self.board.record_interface_check(id, c))
-                });
+            let recorded = self.board.set_resolution(id, resolution).and_then(|()| {
+                checked
+                    .clone()
+                    .map_or(Ok(()), |c| self.board.record_fact(id, c))
+            });
             if let Err(err) = recorded {
                 self.board_problem(err, loc);
                 continue;
             }
             // a false claim is a defect, not a note (cad-ref-004 ruling 1)
             // and so is one that names several things (ruling 4 on cad-ref-005)
-            match self.board.interface_resolution(id) {
+            match self.board.resolution(id) {
                 Some(Resolution::Lost(_)) => self.problem(
                     ProblemKind::InterfaceLost {
                         interface: interface.name().to_owned(),
@@ -2124,7 +2123,8 @@ impl<'a> Machine<'a> {
         if at_tip
             && self
                 .board
-                .ref_at(face)
+                .get(face)
+                .map(Reference::at)
                 .is_some_and(|made| self.board.tip(made) != self.board.tip(now))
         {
             self.problem(
@@ -2136,7 +2136,7 @@ impl<'a> Machine<'a> {
             );
             return false;
         }
-        if let Some(Resolution::Resolved(set)) = self.board.ref_resolution(face) {
+        if let Some(Resolution::Resolved(set)) = self.board.resolution(face) {
             let detail = match set.faces() {
                 [only] => match only.surface {
                     Surface::Plane { .. } => None,
@@ -2165,7 +2165,7 @@ impl<'a> Machine<'a> {
     /// `None` until then. The facts are the shapes the oracle reported.
     fn frame_of(&self, face: RefId, from: FrameOrigin) -> Result<Option<Frame>, NoFrame> {
         let (Some(Resolution::Resolved(set)), Some(oracle)) =
-            (self.board.ref_resolution(face), self.oracle)
+            (self.board.resolution(face), self.oracle)
         else {
             return Ok(None);
         };
@@ -2336,7 +2336,7 @@ impl<'a> Machine<'a> {
                 if let Some(d) = datum
                     && let Some(why) = self.board.datum_refusal(d)
                 {
-                    let face = self.board.datum_from(d)?;
+                    let face = self.board.get(d).and_then(Datum::from)?;
                     self.problem(
                         ProblemKind::ReferenceRefused {
                             word: e.name.clone(),
@@ -2353,7 +2353,7 @@ impl<'a> Machine<'a> {
                 let support = args[0]
                     .value
                     .faces()
-                    .or_else(|| datum.and_then(|d| self.board.datum_from(d)));
+                    .or_else(|| datum.and_then(|d| self.board.get(d).and_then(Datum::from)));
                 let from = named_name(named, "from").and_then(FrameOrigin::parse);
                 let frame = match (support, datum) {
                     (_, Some(d)) => self.board.datum_frame(d),
@@ -2426,7 +2426,7 @@ impl<'a> Machine<'a> {
                                 at,
                             )
                         })
-                        .or_else(|| match datum.and_then(|d| self.board.datum_geometry(d)) {
+                        .or_else(|| match datum.and_then(|d| self.board.resolution(d)) {
                             Some(Resolution::Pending(q)) => Some((q.clone(), loc)),
                             Some(
                                 Resolution::Resolved(_)
@@ -2683,7 +2683,7 @@ impl<'a> Machine<'a> {
         // the edges were found in the shape of the tip as it was; they are only
         // good for the tip as it is
         let at = end(&self.board);
-        let made_at = self.board.ref_at(reference)?;
+        let made_at = self.board.get(reference).map(Reference::at)?;
         if self.board.tip(made_at) != self.board.tip(at) {
             self.problem(
                 ProblemKind::StaleReference {
@@ -2710,7 +2710,7 @@ impl<'a> Machine<'a> {
         let id = self.board.add_feature(name.clone(), kind);
         let linked = tip
             .map_or(Ok(()), |t| self.board.link(EdgeKind::BaseOf, t, id))
-            .and_then(|()| self.board.set_feature_edges(id, reference))
+            .and_then(|()| self.board.link(EdgeKind::ReferencesEdge, id, reference))
             .and_then(|()| {
                 args[1]
                     .value
@@ -2945,7 +2945,7 @@ impl<'a> Machine<'a> {
             ) => return Some(vec![Value::Unknown]),
         };
         let at = end(&self.board);
-        match self.board.add_ref(expr, at) {
+        match self.board.add(Reference::new(expr, at)) {
             Ok(id) => {
                 // what it names waits on a value (Law 12): so does it, whatever
                 // the kernel has drawn
@@ -2956,21 +2956,19 @@ impl<'a> Machine<'a> {
                     | RefExpr::Around(f)
                     | RefExpr::WallsOf(f)
                     | RefExpr::Facing(f, _) => self.board.blocked_by(f),
-                    RefExpr::EdgesOf(r) | RefExpr::Filter(r, _) => {
-                        match self.board.ref_resolution(r) {
-                            Some(Resolution::Pending(q)) => Some(q.clone()),
-                            Some(
-                                Resolution::Resolved(_)
-                                | Resolution::Ambiguous(_)
-                                | Resolution::Lost(_),
-                            )
-                            | None => None,
-                        }
-                    }
+                    RefExpr::EdgesOf(r) | RefExpr::Filter(r, _) => match self.board.resolution(r) {
+                        Some(Resolution::Pending(q)) => Some(q.clone()),
+                        Some(
+                            Resolution::Resolved(_)
+                            | Resolution::Ambiguous(_)
+                            | Resolution::Lost(_),
+                        )
+                        | None => None,
+                    },
                     RefExpr::Tbd(_) => None,
                 };
                 if let Some(q) = waits {
-                    if let Err(err) = self.board.record_resolution(id, Resolution::Pending(q)) {
+                    if let Err(err) = self.board.set_resolution(id, Resolution::Pending(q)) {
                         self.board_problem(err, loc);
                         return None;
                     }
@@ -2979,7 +2977,7 @@ impl<'a> Machine<'a> {
                     && base.index() <= o.nodes
                 {
                     let resolution = resolve_at(&self.board, id, base, o.topology);
-                    if let Err(err) = self.board.record_resolution(id, resolution) {
+                    if let Err(err) = self.board.set_resolution(id, resolution) {
                         self.board_problem(err, loc);
                         return None;
                     }
@@ -3062,7 +3060,7 @@ impl<'a> Machine<'a> {
             missing,
             kind: ty.name(),
         };
-        match self.board.set_pending(node, query) {
+        match self.board.record_fact(node, NodeFact::Pending(query)) {
             Ok(()) => {
                 self.hole_locs.push((node, at));
                 true
@@ -3169,7 +3167,7 @@ impl<'a> Machine<'a> {
         let mut done = match &open.hole {
             Some((query, at)) => {
                 self.hole_locs.push((id, *at));
-                self.board.set_pending(id, query.clone())
+                self.board.record_fact(id, NodeFact::Pending(query.clone()))
             }
             None => Ok(()),
         };
@@ -3179,10 +3177,18 @@ impl<'a> Machine<'a> {
                 .filter_map(|(_, g)| g.and_then(|p| p.centre_of)),
         );
         for r in placed_by.collect::<Vec<_>>() {
-            done = done.and_then(|()| self.board.wait_on(id, r));
+            done = done.and_then(|()| self.board.link(EdgeKind::ReferencesFace, id, r));
         }
         for ((shape, _), parent) in open.profiles.iter().zip(&open.parents) {
-            done = done.and_then(|()| self.board.add_profile_in(id, *shape, *parent));
+            done = done.and_then(|()| {
+                self.board.record_fact(
+                    id,
+                    NodeFact::Profile {
+                        shape: *shape,
+                        hole_in: *parent,
+                    },
+                )
+            });
         }
         let done = done.and_then(|()| self.board.record_solve(id, open.dof.remaining()));
         // the axis of a circle whose diameter waits on a value: where a
@@ -3206,9 +3212,10 @@ impl<'a> Machine<'a> {
         }
         // where it lies: its face's frame (or the plane's), lifted by `:at`
         let done = match (open.frame, open.offset) {
-            (Some(frame), Some(at)) => {
-                done.and_then(|()| self.board.set_frame(id, frame.lifted(at)))
-            }
+            (Some(frame), Some(at)) => done.and_then(|()| {
+                self.board
+                    .record_fact(id, NodeFact::Frame(frame.lifted(at)))
+            }),
             _ => done,
         };
         match done {
@@ -3363,7 +3370,7 @@ impl<'a> Machine<'a> {
             .iter()
             .map(|p| match p.centre_of {
                 None => Some(*p),
-                Some(r) => match self.board.ref_resolution(r)? {
+                Some(r) => match self.board.resolution(r)? {
                     Resolution::Resolved(set) => match set.faces() {
                         [face] => Some(Profile {
                             at: frame.local(face.centre),
@@ -3504,9 +3511,9 @@ impl<'a> Machine<'a> {
             PatternKind::Polar { about: Some(label) } => {
                 let d = self
                     .board
-                    .datums()
+                    .iter::<DatumId>()
                     .into_iter()
-                    .find(|d| self.board.datum_name(*d) == Some(label.as_str()))?;
+                    .find(|d| self.board.get(*d).map(Datum::name) == Some(label.as_str()))?;
                 let axis = self.board.datum_frame(d)?;
                 let along = axis.n()[0] * frame.n()[0]
                     + axis.n()[1] * frame.n()[1]
@@ -3582,7 +3589,7 @@ impl<'a> Machine<'a> {
         // a placeholder part is offered as a whole: pending wherever it is
         // asked; a made part's interfaces are its own file's
         let tbd = args[0].value.part();
-        if tbd.is_some_and(|p| self.board.part(p).is_some_and(|p| !p.is_tbd())) {
+        if tbd.is_some_and(|p| self.board.get(p).is_some_and(|p| !p.is_tbd())) {
             self.problem(
                 ProblemKind::NotAPartWord {
                     word: e.name.clone(),
@@ -3592,7 +3599,10 @@ impl<'a> Machine<'a> {
             return None;
         }
         let reference = match tbd {
-            Some(part) => match self.board.add_ref(RefExpr::Tbd(part), end(&self.board)) {
+            Some(part) => match self
+                .board
+                .add(Reference::new(RefExpr::Tbd(part), end(&self.board)))
+            {
                 Ok(r) => r,
                 Err(err) => {
                     self.board_problem(err, loc);
@@ -3752,7 +3762,7 @@ impl<'a> Machine<'a> {
             fit,
             layout,
         );
-        let id = match self.board.add_interface(interface) {
+        let id = match self.board.add(interface) {
             Ok(id) => id,
             Err(err) => {
                 self.board_problem(err, loc);
@@ -3769,10 +3779,7 @@ impl<'a> Machine<'a> {
                 kind: ty.name(),
             };
             self.extra_queries.push((query.clone(), at));
-            if let Err(err) = self
-                .board
-                .record_interface_resolution(id, Resolution::Pending(query))
-            {
+            if let Err(err) = self.board.set_resolution(id, Resolution::Pending(query)) {
                 self.board_problem(err, loc);
                 return None;
             }
@@ -3826,16 +3833,19 @@ impl<'a> Machine<'a> {
         ) {
             (Mode::Infer, _) | (Mode::Check, None) => Value::Unknown,
             (Mode::Check, Some(size)) => {
-                let id = self.board.add_sheet(path.clone(), size);
-                self.board.set_title_block(
-                    id,
-                    TitleBlock {
-                        title: named_text(named, "title"),
-                        number: named_text(named, "number"),
-                        drawn_by: named_text(named, "drawn-by"),
-                    },
-                );
-                Value::Sheet(id)
+                let title_block = TitleBlock {
+                    title: named_text(named, "title"),
+                    number: named_text(named, "number"),
+                    drawn_by: named_text(named, "drawn-by"),
+                };
+                let made = self.board.add(Sheet::new(path.clone(), size));
+                match made.and_then(|id| self.board.record_fact(id, title_block).map(|()| id)) {
+                    Ok(id) => Value::Sheet(id),
+                    Err(err) => {
+                        self.board_problem(err, loc);
+                        return None;
+                    }
+                }
             }
         };
         self.names.insert(
@@ -3869,7 +3879,7 @@ impl<'a> Machine<'a> {
                 match (solid, sheet, from, scale, at) {
                     (Some(solid), Some(sheet), Some(from), Some(scale), Some((x, y))) => {
                         let view = View::new(path.clone(), sheet, solid, from, scale, [x, y]);
-                        match self.board.add_view(view) {
+                        match self.board.add(view) {
                             Ok(id) => Some(id),
                             Err(err) => {
                                 self.board_problem(err, loc);
@@ -3977,7 +3987,7 @@ impl<'a> Machine<'a> {
             None => {
                 let group = self
                     .board
-                    .view_group(*id)
+                    .get(*id)
                     .map(|g| g.name().to_owned())
                     .unwrap_or_default();
                 self.problem(
@@ -4014,13 +4024,14 @@ impl<'a> Machine<'a> {
                 let at = named_pair(named, "at");
                 match (base, through, side, scale, at) {
                     (Some(base), Some(plane), Some(side), Some(scale), Some((x, y))) => {
-                        let placed = match self.board.datum_geometry(plane) {
+                        let placed = match self.board.resolution(plane) {
                             Some(Resolution::Resolved(f)) => Some((f.origin(), f.n())),
                             Some(Resolution::Ambiguous(_) | Resolution::Lost(_)) => {
-                                let detail = self.board.datum_from(plane).map_or_else(
-                                    || "its plane did not resolve".to_owned(),
-                                    |f| self.board.describe_resolution(f),
-                                );
+                                let detail =
+                                    self.board.get(plane).and_then(Datum::from).map_or_else(
+                                        || "its plane did not resolve".to_owned(),
+                                        |f| self.board.describe_resolution(f),
+                                    );
                                 self.problem(
                                     ProblemKind::SectionPlane {
                                         section: path,
@@ -4129,7 +4140,7 @@ impl<'a> Machine<'a> {
         let offset = named_pair(named, "offset");
         let id = match self
             .board
-            .add_dimension(path, view, measure, offset, reference)
+            .add(Dimension::new(path, view, measure, offset, reference))
         {
             Ok(id) => id,
             Err(err) => {
@@ -4194,7 +4205,7 @@ impl<'a> Machine<'a> {
             );
             return None;
         }
-        if let Err(err) = self.board.add_export(of, format, path) {
+        if let Err(err) = self.board.add(Export::new(of, format, path)) {
             self.board_problem(err, loc);
             return None;
         }
@@ -4204,17 +4215,21 @@ impl<'a> Machine<'a> {
     /// Resolve a dimension in its view, once the kernel has drawn the view and
     /// the reference has resolved on the solid.
     fn resolve_dimension(&mut self, id: DimensionId, loc: Loc) {
-        let Some(d) = self.board.dimension(id).cloned() else {
+        let Some(d) = self.board.get(id).cloned() else {
             return;
         };
         // a dimension on what waits on a value waits on it too (Law 12): it is
         // listed under the query, and drawn with `?` where the board knows
-        if let Some(Resolution::Pending(q)) = self.board.ref_resolution(d.reference()).cloned() {
+        if let Some(Resolution::Pending(q)) = self.board.resolution(d.reference()).cloned() {
             let stub = self.stub(&d, &q);
             let done = self
                 .board
-                .record_dimension_resolution(id, Resolution::Pending(q))
-                .and_then(|()| stub.map_or(Ok(()), |at| self.board.record_dimension_stub(id, at)));
+                .set_resolution(id, Resolution::Pending(q))
+                .and_then(|()| {
+                    stub.map_or(Ok(()), |at| {
+                        self.board.record_fact(id, DimensionFact::Stub(at))
+                    })
+                });
             if let Err(err) = done {
                 self.board_problem(err, loc);
             }
@@ -4223,20 +4238,17 @@ impl<'a> Machine<'a> {
         let Some(oracle) = self.oracle else {
             return;
         };
-        let Some(view) = self.board.view(d.annotates()).cloned() else {
+        let Some(view) = self.board.get(d.annotates()).cloned() else {
             return;
         };
         let Some(geometry) = oracle.views.get(view.name()) else {
             return;
         };
-        if let Err(err) = self
-            .board
-            .record_view_geometry(d.annotates(), geometry.clone())
-        {
+        if let Err(err) = self.board.record_fact(d.annotates(), geometry.clone()) {
             self.board_problem(err, loc);
             return;
         }
-        let Some(Resolution::Resolved(set)) = self.board.ref_resolution(d.reference()) else {
+        let Some(Resolution::Resolved(set)) = self.board.resolution(d.reference()) else {
             return;
         };
         let Some(shape) = self
@@ -4272,7 +4284,7 @@ impl<'a> Machine<'a> {
                 view.name()
             )),
         };
-        if let Err(err) = self.board.record_dimension_resolution(id, resolution) {
+        if let Err(err) = self.board.set_resolution(id, resolution) {
             self.board_problem(err, loc);
             return;
         }
@@ -4295,10 +4307,10 @@ impl<'a> Machine<'a> {
     /// know the axis, or the view sees it end-on (both points one place).
     fn stub(&mut self, d: &cad_board::api::Dimension, q: &Query) -> Option<[[f64; 2]; 2]> {
         let oracle = self.oracle?;
-        let view = self.board.view(d.annotates())?.clone();
+        let view = self.board.get(d.annotates())?.clone();
         let geometry = oracle.views.get(view.name())?;
         self.board
-            .record_view_geometry(d.annotates(), geometry.clone())
+            .record_fact(d.annotates(), geometry.clone())
             .ok()?;
         let &(_, point, axis) = self.hole_axes.iter().find(|(n, _, _)| *n == q.node)?;
         // the solid as built so far: the last shape the kernel reported
@@ -4382,9 +4394,16 @@ impl<'a> Machine<'a> {
         let value = match self.mode {
             Mode::Infer => Value::Unknown,
             Mode::Check => {
-                let id = self
+                let id = match self
                     .board
-                    .add_part(Part::tbd(path.clone(), named_envelope(named, "envelope")));
+                    .add(Part::tbd(path.clone(), named_envelope(named, "envelope")))
+                {
+                    Ok(id) => id,
+                    Err(err) => {
+                        self.board_problem(err, loc);
+                        return None;
+                    }
+                };
                 self.extra_queries.push((
                     Query {
                         node: path.clone(),
@@ -4448,11 +4467,17 @@ impl<'a> Machine<'a> {
         let value = match self.mode {
             Mode::Infer => Value::Unknown,
             Mode::Check => {
-                let id = self.board.add_part(Part::made(
+                let id = match self.board.add(Part::made(
                     path.clone(),
                     file.clone(),
                     self.parts.get(&file).cloned(),
-                ));
+                )) {
+                    Ok(id) => id,
+                    Err(err) => {
+                        self.board_problem(err, loc);
+                        return None;
+                    }
+                };
                 self.part_files.push(PartFile {
                     file,
                     name: path.clone(),
@@ -4482,7 +4507,7 @@ impl<'a> Machine<'a> {
     ) -> Option<Vec<Value>> {
         let path = self.drawing_label(e, label, loc)?;
         let value = match (self.mode, args[0].value.part()) {
-            (Mode::Check, Some(part)) => match self.board.add_instance(path.clone(), part) {
+            (Mode::Check, Some(part)) => match self.board.add(Instance::new(path.clone(), part)) {
                 Ok(id) => Value::Instance(id),
                 Err(err) => {
                     self.board_problem(err, loc);
@@ -4509,7 +4534,7 @@ impl<'a> Machine<'a> {
         };
         // a placement not well formed was reported with the named values
         let at = named_placement(named)?;
-        if let Err(err) = self.board.place_instance(id, at) {
+        if let Err(err) = self.board.record_fact(id, at) {
             self.board_problem(err, loc);
             return None;
         }
@@ -4540,7 +4565,7 @@ impl<'a> Machine<'a> {
     /// lifted by `offset`, once the kernel has shaped the face; Lost with it if
     /// the face is Ambiguous or Lost (a word using it is refused with the face's Why).
     fn face_datum(&self, face: RefId, offset: f64) -> Option<Resolution<Frame>> {
-        match self.board.ref_resolution(face)? {
+        match self.board.resolution(face)? {
             Resolution::Resolved(_) => match self.frame_of(face, FrameOrigin::Centre) {
                 Ok(Some(f)) => Some(Resolution::Resolved(f.lifted(offset))),
                 Ok(None) => None,
@@ -4703,7 +4728,7 @@ impl<'a> Machine<'a> {
             return Some(vec![Value::Unknown]);
         };
         let at = end(&self.board);
-        let id = match self.board.add_datum(name.clone(), kind, at, from) {
+        let id = match self.board.add(Datum::new(name.clone(), kind, at, from)) {
             Ok(id) => id,
             Err(err) => {
                 self.board_problem(err, loc);
@@ -4711,12 +4736,12 @@ impl<'a> Machine<'a> {
             }
         };
         if let Some(g) = geometry
-            && let Err(err) = self.board.record_datum(id, g)
+            && let Err(err) = self.board.set_resolution(id, g)
         {
             self.board_problem(err, loc);
             return None;
         }
-        if matches!(self.board.datum_geometry(id), Some(Resolution::Pending(_))) {
+        if matches!(self.board.resolution(id), Some(Resolution::Pending(_))) {
             self.program.complete = false;
         } else {
             self.program.datums.push(DatumItem {
@@ -4790,7 +4815,7 @@ impl<'a> Machine<'a> {
                     at,
                 )
             })
-            .or_else(|| match about.and_then(|d| self.board.datum_geometry(d)) {
+            .or_else(|| match about.and_then(|d| self.board.resolution(d)) {
                 Some(Resolution::Pending(q)) => Some((q.clone(), loc)),
                 Some(Resolution::Resolved(_) | Resolution::Ambiguous(_) | Resolution::Lost(_))
                 | None => None,
@@ -4804,7 +4829,7 @@ impl<'a> Machine<'a> {
             let id = self.board.add_feature(name.clone(), FeatureKind::Pattern);
             let done = tip
                 .map_or(Ok(()), |t| self.board.link(EdgeKind::BaseOf, t, id))
-                .and_then(|()| self.board.set_pending(id, query));
+                .and_then(|()| self.board.record_fact(id, NodeFact::Pending(query)));
             if let Err(err) = done {
                 self.board_problem(err, loc);
                 return None;
@@ -4866,7 +4891,7 @@ impl<'a> Machine<'a> {
             (true, Some(n), _) if n != "x" && n != "y" => match self.datum_axis(n) {
                 Some(d) => {
                     if let Some(why) = self.board.datum_refusal(d) {
-                        let face = self.board.datum_from(d)?;
+                        let face = self.board.get(d).and_then(Datum::from)?;
                         self.problem(
                             ProblemKind::ReferenceRefused {
                                 word: e.name.clone(),
@@ -4879,7 +4904,7 @@ impl<'a> Machine<'a> {
                         return None;
                     }
                     Some(PatternKind::Polar {
-                        about: self.board.datum_name(d).map(str::to_owned),
+                        about: self.board.get(d).map(Datum::name).map(str::to_owned),
                     })
                 }
                 None => None,
@@ -4926,9 +4951,13 @@ impl<'a> Machine<'a> {
             .map_or(Ok(()), |t| self.board.link(EdgeKind::BaseOf, t, id))
             .and_then(|()| {
                 self.board
-                    .set_pattern(id, Pattern::new(source, count, disjoint))
+                    .record_fact(id, NodeFact::Pattern(Pattern::new(source, count, disjoint)))
             })
-            .and_then(|()| print.map_or(Ok(()), |fp| self.board.set_footprint(id, fp)));
+            .and_then(|()| {
+                print.map_or(Ok(()), |fp| {
+                    self.board.record_fact(id, NodeFact::Footprint(fp))
+                })
+            });
         if let Err(err) = done {
             self.board_problem(err, loc);
             return None;
@@ -5244,13 +5273,13 @@ impl<'a> Machine<'a> {
                 (Some(_), _) => self.held_depth(id, sketch, &name),
             };
             if let Some(fp) = print
-                && let Err(err) = self.board.set_footprint(id, fp)
+                && let Err(err) = self.board.record_fact(id, NodeFact::Footprint(fp))
             {
                 self.board_problem(err, loc);
                 return None;
             }
             if cut != Cut::Through
-                && let Err(err) = self.board.set_cut(id, cut)
+                && let Err(err) = self.board.record_fact(id, NodeFact::Cut(cut))
             {
                 self.board_problem(err, loc);
                 return None;

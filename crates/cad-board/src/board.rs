@@ -7,21 +7,23 @@
 //! cursor takes it as a profile. Realised facts are recorded from the oracle
 //! and checked against the ledgers before the board accepts them (Law 9).
 
-use crate::assembly::{Instance, InstanceId, Part, PartSource, Placement, Prediction, placed};
-use crate::datum::{DatumEntry, DatumId};
+use crate::assembly::{InstanceId, PartSource, Prediction, placed};
+use crate::datum::DatumId;
 use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
 use crate::drawing::{
-    Dimension, DimensionEntry, DimensionId, Drawing, Export, ExportFormat, Exported, GroupId,
-    GroupSlot, InView, Measure, Projection, Section, SectionSide, Sheet, SheetId, SheetSize, Stub,
-    TitleBlock, View, ViewEntry, ViewGeometry, ViewGroup, ViewId,
+    DimensionFact, DimensionId, Export, ExportFormat, Exported, GroupId, GroupSlot, Projection,
+    Section, SectionSide, SheetId, Stub, View, ViewGeometry, ViewGroup, ViewId,
 };
 use crate::footprint::Footprint;
 use crate::frame::Frame;
-use crate::interface::{Interface, InterfaceId, Mismatch};
-use crate::kinds::{DatumKind, EdgeKind, FeatureKind, Reaction, SketchGeometryKind, TopologyKind};
+use crate::interface::{InterfaceId, Mismatch};
+use crate::kinds::{EdgeKind, FeatureKind, Reaction, SketchGeometryKind, TopologyKind};
 use crate::ledger::{AssemblyDof, Euler, Ledger, SketchDof, Unsupported};
 use crate::reference::{LostReason, Query, Resolution};
 use crate::select::{ElementSet, Orientation, RefExpr, RefId, cuts, sweeps};
+use crate::table::{
+    Fact, Handle, HistoryNode, Key, Node, NodeKind, Record, Reference, Stored, Table,
+};
 use crate::topology::{Curve, Vec3, near3};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -70,35 +72,6 @@ pub enum FeatureState {
 pub(crate) struct ElementId {
     pub(crate) kind: TopologyKind,
     pub(crate) index: u32,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-enum Payload {
-    Sketch {
-        dof: SketchDof,
-        /// Each profile with the one it is a hole in: `None` for an outline.
-        /// Outlines lie apart from each other; a hole lies strictly inside its
-        /// outline and apart from the outline's other holes.
-        profiles: Vec<(ProfileShape, Option<usize>)>,
-        solver_dof: Option<i64>,
-    },
-    Feature {
-        kind: FeatureKind,
-        state: FeatureState,
-    },
-}
-
-#[derive(Clone, Debug, PartialEq)]
-struct Node {
-    name: String,
-    payload: Payload,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Edge {
-    kind: EdgeKind,
-    from: NodeId,
-    to: NodeId,
 }
 
 /// A semantic reference to realised topology ("an edge of the Pad"), with its
@@ -173,6 +146,9 @@ pub enum BoardError {
     /// interfaces are its own file's, and its history is not on this board.
     MadePart(PartId),
     UnknownInstance(InstanceId),
+    UnknownExport(crate::drawing::ExportId),
+    /// A resolution was recorded on a kind of node that does not resolve.
+    DoesNotResolve,
     /// A datum already resolved to one place would be put in another.
     DatumMoved(DatumId),
     NoSuchSheet(SheetId),
@@ -291,56 +267,34 @@ pub enum Verdict {
     Illegal(Why),
 }
 
-/// A selector made at a cursor, with its resolution once an oracle has spoken.
+/// What a fact recorded on a sketch or feature after it was made is
+/// (`record_fact`): a profile of a sketch, how far a pocket goes, what a
+/// pattern repeats, where a sketch lies, where a cut takes material away, or
+/// a value not yet given (Law 12: the node is pending, and what is built on
+/// it blocked, until the source gives the value).
 #[derive(Clone, Debug, PartialEq)]
-struct RefEntry {
-    expr: RefExpr,
-    at: Cursor,
-    resolution: Option<Resolution<ElementSet>>,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-struct InterfaceEntry {
-    interface: Interface,
-    at_tip: Option<Resolution<ElementSet>>,
-    check: Option<Result<(), Mismatch>>,
+pub enum NodeFact {
+    /// A profile of a sketch, for Euler prediction: an outline (`hole_in`
+    /// `None`), or a hole in the profile at that index (that nesting is the
+    /// caller's to have checked).
+    Profile {
+        shape: ProfileShape,
+        hole_in: Option<usize>,
+    },
+    Cut(Cut),
+    Pattern(Pattern),
+    Frame(Frame),
+    Footprint(Footprint),
+    Pending(Query),
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Board {
-    history: Vec<Node>,
-    edges: Vec<Edge>,
+    /// Every node of every layer, the facts recorded on it, its resolution,
+    /// and the typed edges between them (AGENTS rule 16).
+    table: Table,
+    /// T1.1's references to realised elements by index, made by tests only.
     references: Vec<TopologyReference>,
-    selectors: Vec<RefEntry>,
-    /// The edge reference each fillet or chamfer works on.
-    feature_edges: Vec<(NodeId, RefId)>,
-    /// How far each pocket goes, where it is not through the solid.
-    cuts: Vec<(NodeId, Cut)>,
-    /// What each pattern repeats.
-    patterns: Vec<(NodeId, Pattern)>,
-    /// The frame of each sketch whose frame is known.
-    frames: Vec<(NodeId, Frame)>,
-    /// The datums (layer 3), in the order made.
-    datums: Vec<DatumEntry>,
-    /// Where each cut whose numbers are known takes material away.
-    footprints: Vec<(NodeId, Footprint)>,
-    /// The interfaces the part exposes (layer 7), each with its resolution at
-    /// the tip and what checking the topology there against its kind and size
-    /// found.
-    interfaces: Vec<InterfaceEntry>,
-    /// The holes in the design (Law 12): each node that holds a value not yet
-    /// given, with its query. What is built on one is blocked by it.
-    pending: Vec<(NodeId, Query)>,
-    /// The parts (layer 8's units): made in files of their own, each with
-    /// its recorded facts and never its history, or `tbd`.
-    parts: Vec<Part>,
-    /// The instances of the parts (layer 8), each placed.
-    instances: Vec<Instance>,
-    /// The references each node is drawn on or placed by.
-    waits: Vec<(NodeId, RefId)>,
-    /// Layer 9: the sheets, the views that project solids onto them and the
-    /// dimensions that annotate the views.
-    drawing: Drawing,
 }
 
 /// A part on the board (a made one, or a `tbd` placeholder).
@@ -387,102 +341,200 @@ impl Board {
         Board::default()
     }
 
-    fn push(&mut self, name: String, payload: Payload) -> NodeId {
-        self.history.push(Node { name, payload });
-        NodeId(self.history.len() - 1)
+    /// Put a node on the board (AGENTS rule 16: one of the table's six
+    /// operations), once its layer has checked it may be: its handle. The
+    /// edges a record names (a view `projects` a solid, a dimension
+    /// `annotates` a view, a datum is `attached-to` a face) are made with it.
+    pub fn add<N: Node>(&mut self, record: N) -> Result<N::Id, BoardError> {
+        <N::Id as Stored>::admit(self, &record)?;
+        let edges = <N::Id as Stored>::edges(&record);
+        let initial = <N::Id as Stored>::initial(self, &record);
+        let key = self.table.add(<N::Id as Stored>::wrap(record));
+        for (kind, to) in edges {
+            self.table.link(kind, key, to);
+        }
+        if let Some(r) = initial {
+            self.table.set_resolution(key, r);
+        }
+        Ok(<N::Id as Stored>::at(key.index()))
     }
 
-    /// Append a sketch whose geometry and constraints add up to `dof`.
+    /// The record a node was declared with, as its layer reads it.
+    pub fn get<H: Handle>(&self, id: H) -> Option<&H::Record> {
+        H::record(&self.table.get(id.key())?.record)
+    }
+
+    /// The nodes of the handle's kind, in the order made (sketches and
+    /// features in history order).
+    pub fn iter<H: Handle>(&self) -> Vec<H> {
+        H::keys(&self.table)
+            .into_iter()
+            .map(|k| H::at(k.index()))
+            .collect()
+    }
+
+    /// Record a fact on a node, once its layer has checked it: a sketch's
+    /// profile, a pocket's depth, an interface's check against its topology,
+    /// what a view shows, a sheet's title block, where an instance is.
+    pub fn record_fact<H: Handle>(&mut self, id: H, fact: H::Fact) -> Result<(), BoardError> {
+        if self.table.get(id.key()).is_none() {
+            return Err(id.unknown());
+        }
+        let fact = H::fact(self, id, fact)?;
+        self.table.record_fact(id.key(), fact);
+        Ok(())
+    }
+
+    /// What a node resolved to, once an oracle has spoken.
+    pub fn resolution<H: Handle>(&self, id: H) -> Option<&Resolution<H::Resolved>> {
+        H::resolution(self.table.resolution(id.key())?)
+    }
+
+    /// Record what a node resolved to, once its layer has checked it may be
+    /// (Law 10: a reference or datum resolved once is never bound elsewhere).
+    /// What the new resolution makes stale is forgotten: an interface's
+    /// check, a dimension's value read back.
+    pub fn set_resolution<H: Handle>(
+        &mut self,
+        id: H,
+        resolution: Resolution<H::Resolved>,
+    ) -> Result<(), BoardError> {
+        if self.table.get(id.key()).is_none() {
+            return Err(id.unknown());
+        }
+        let stale = H::resolve(self, id, &resolution)?;
+        let resolved = H::wrap_resolution(resolution).ok_or(BoardError::DoesNotResolve)?;
+        self.table.set_resolution(id.key(), resolved);
+        for f in stale {
+            self.table.record_fact(id.key(), f);
+        }
+        Ok(())
+    }
+
+    /// A typed edge between two nodes that are on the board. A fillet or
+    /// chamfer `references-edge` the reference it works on; a node
+    /// `references-face` the faces it is drawn on or placed by.
+    pub fn link<A: Handle, B: Handle>(
+        &mut self,
+        kind: EdgeKind,
+        from: A,
+        to: B,
+    ) -> Result<(), BoardError> {
+        if self.table.get(from.key()).is_none() {
+            return Err(from.unknown());
+        }
+        if self.table.get(to.key()).is_none() {
+            return Err(to.unknown());
+        }
+        if kind == EdgeKind::ReferencesEdge
+            && let Key::History(f) = from.key()
+        {
+            self.feature_kind(NodeId(f))?;
+        }
+        self.table.link(kind, from.key(), to.key());
+        Ok(())
+    }
+
+    /// Append a sketch whose geometry and constraints add up to `dof` (a node
+    /// of the history, which the board takes as it is: `add` with no check).
     pub fn add_sketch(&mut self, name: impl Into<String>, dof: SketchDof) -> NodeId {
-        self.push(
-            name.into(),
-            Payload::Sketch {
-                dof,
-                profiles: Vec::new(),
-                solver_dof: None,
-            },
+        NodeId(
+            self.table
+                .add(Record::History(HistoryNode::Sketch {
+                    name: name.into(),
+                    dof,
+                }))
+                .index(),
         )
     }
 
-    /// Add a profile to a sketch, for Euler prediction. The first profile is
-    /// the outline; each later one is a hole in it (that nesting is the
-    /// caller's to have checked). For disjoint profiles use `add_profile_in`.
-    pub fn add_profile(&mut self, id: NodeId, shape: ProfileShape) -> Result<(), BoardError> {
-        let parent = match self.history.get(id.0).map(|n| &n.payload) {
-            Some(Payload::Sketch { profiles, .. }) if !profiles.is_empty() => Some(0),
-            Some(Payload::Sketch { .. } | Payload::Feature { .. }) | None => None,
-        };
-        self.add_profile_in(id, shape, parent)
+    /// Append a feature of a kind to the history.
+    pub fn add_feature(&mut self, name: impl Into<String>, kind: FeatureKind) -> NodeId {
+        NodeId(
+            self.table
+                .add(Record::History(HistoryNode::Feature {
+                    name: name.into(),
+                    kind,
+                }))
+                .index(),
+        )
     }
 
-    /// Add a profile to a sketch: an outline (`None`), or a hole in the
-    /// profile at index `parent` (that nesting is the caller's to have checked).
-    pub fn add_profile_in(
-        &mut self,
-        id: NodeId,
-        shape: ProfileShape,
-        parent: Option<usize>,
-    ) -> Result<(), BoardError> {
-        let node = self
-            .history
-            .get_mut(id.0)
-            .ok_or(BoardError::UnknownNode(id))?;
-        match &mut node.payload {
-            Payload::Sketch { profiles, .. } => {
-                if let Some(p) = parent.filter(|p| *p >= profiles.len()) {
+    /// The facts recorded on a node.
+    fn facts(&self, key: Key) -> &[Fact] {
+        self.table.get(key).map_or(&[][..], |r| r.facts.as_slice())
+    }
+
+    /// The node an edge of a kind runs to from `from`, the first made.
+    fn edge_from(&self, kind: EdgeKind, from: Key) -> Option<Key> {
+        self.table
+            .edges(kind)
+            .find(|e| e.from == from)
+            .map(|e| e.to)
+    }
+
+    /// The fact to record on a sketch or feature, once checked.
+    pub(crate) fn node_fact(&self, id: NodeId, fact: NodeFact) -> Result<Fact, BoardError> {
+        let sketch = matches!(self.get(id), Some(HistoryNode::Sketch { .. }));
+        Ok(match fact {
+            NodeFact::Profile { shape, hole_in } => {
+                if !sketch {
+                    return Err(BoardError::NotASketch(id));
+                }
+                let n = self.profiles_of(id).len();
+                if let Some(p) = hole_in.filter(|p| *p >= n) {
                     return Err(BoardError::NoSuchProfile(id, p));
                 }
-                profiles.push((shape, parent));
-                Ok(())
+                Fact::Profile(shape, hole_in)
             }
-            Payload::Feature { .. } => Err(BoardError::NotASketch(id)),
-        }
+            NodeFact::Cut(c) => {
+                self.feature_kind(id)?;
+                Fact::Cut(c)
+            }
+            NodeFact::Pattern(p) => {
+                self.feature_kind(id)?;
+                self.feature_kind(p.source)?;
+                Fact::Pattern(p)
+            }
+            NodeFact::Frame(f) => {
+                if !sketch {
+                    return Err(BoardError::NotASketch(id));
+                }
+                Fact::Frame(f)
+            }
+            NodeFact::Footprint(f) => {
+                self.feature_kind(id)?;
+                Fact::Footprint(f)
+            }
+            NodeFact::Pending(q) => Fact::Pending(q),
+        })
     }
 
-    pub fn add_feature(&mut self, name: impl Into<String>, kind: FeatureKind) -> NodeId {
-        self.push(
-            name.into(),
-            Payload::Feature {
-                kind,
-                state: FeatureState::Declared,
-            },
-        )
+    /// The profiles of a sketch, each with the one it is a hole in.
+    fn profiles_of(&self, sketch: NodeId) -> Vec<(ProfileShape, Option<usize>)> {
+        self.facts(sketch.key())
+            .iter()
+            .filter_map(|f| {
+                if let Fact::Profile(shape, parent) = f {
+                    Some((*shape, *parent))
+                } else {
+                    None
+                }
+            })
+            .collect()
     }
 
-    pub fn link(&mut self, kind: EdgeKind, from: NodeId, to: NodeId) -> Result<(), BoardError> {
-        self.node(from)?;
-        self.node(to)?;
-        self.edges.push(Edge { kind, from, to });
-        Ok(())
-    }
-
-    /// Declare a reference to realised topology produced by `producer`.
-    #[cfg(test)]
-    pub(crate) fn reference(
-        &mut self,
-        producer: NodeId,
-        kind: TopologyKind,
-        resolution: Resolution<ElementId>,
-    ) -> Result<(), BoardError> {
-        self.feature_kind(producer)?;
-        self.references.push(TopologyReference {
-            producer,
-            kind,
-            resolution,
-        });
-        Ok(())
-    }
-
-    /// Make a semantic reference at `at`: what is asked, of which feature, with
-    /// no resolution yet. The operands must be what the selector can be asked of.
-    pub fn add_ref(&mut self, expr: RefExpr, at: Cursor) -> Result<RefId, BoardError> {
+    /// A reference may be made of what its selector can be asked of, at
+    /// `at`; one into a placeholder part is pending from the start.
+    pub(crate) fn admit_reference(&self, r: &Reference) -> Result<(), BoardError> {
+        let at = r.at;
         let feature = |board: &Board, f: NodeId| -> Result<FeatureKind, BoardError> {
             if !board.visible(f, at) {
                 return Err(BoardError::UnknownNode(f));
             }
             board.feature_kind(f)
         };
-        match expr {
+        match r.expr {
             RefExpr::TopOf(f)
             | RefExpr::BottomOf(f)
             | RefExpr::SidesOf(f)
@@ -492,7 +544,7 @@ impl Board {
                 }
             }
             RefExpr::Tbd(p) => {
-                let part = self.parts.get(p.0).ok_or(BoardError::UnknownPart(p))?;
+                let part = self.get(p).ok_or(BoardError::UnknownPart(p))?;
                 if !part.is_tbd() {
                     return Err(BoardError::MadePart(p));
                 }
@@ -508,15 +560,20 @@ impl Board {
                     return Err(BoardError::NotACut(f));
                 }
             }
-            RefExpr::EdgesOf(r) | RefExpr::Filter(r, _) => {
-                let was = self.ref_at(r).ok_or(BoardError::UnknownReference(r))?;
+            RefExpr::EdgesOf(e) | RefExpr::Filter(e, _) => {
+                let was = self.ref_at(e).ok_or(BoardError::UnknownReference(e))?;
                 if self.tip(was) != self.tip(at) {
-                    return Err(BoardError::StaleReference(r));
+                    return Err(BoardError::StaleReference(e));
                 }
             }
         }
-        // a placeholder part is pending from the start, whatever is asked of it
-        let resolution = match expr {
+        Ok(())
+    }
+
+    /// A reference into a placeholder part is pending from the start,
+    /// whatever is asked of it.
+    pub(crate) fn initial_reference(&self, r: &Reference) -> Option<Resolution<ElementSet>> {
+        match r.expr {
             RefExpr::Tbd(p) => self.part_query(p).map(Resolution::Pending),
             RefExpr::TopOf(_)
             | RefExpr::BottomOf(_)
@@ -526,145 +583,44 @@ impl Board {
             | RefExpr::Filter(..)
             | RefExpr::WallsOf(_)
             | RefExpr::Around(_) => None,
-        };
-        self.selectors.push(RefEntry {
-            expr,
-            at,
-            resolution,
-        });
-        Ok(RefId(self.selectors.len() - 1))
-    }
-
-    /// Say which edges a fillet or chamfer works on.
-    pub fn set_feature_edges(&mut self, feature: NodeId, edges: RefId) -> Result<(), BoardError> {
-        self.feature_kind(feature)?;
-        if self.ref_expr(edges).is_none() {
-            return Err(BoardError::UnknownReference(edges));
         }
-        self.feature_edges.push((feature, edges));
-        Ok(())
-    }
-
-    /// Say how far a pocket goes (a pocket with no entry goes through).
-    pub fn set_cut(&mut self, feature: NodeId, cut: Cut) -> Result<(), BoardError> {
-        self.feature_kind(feature)?;
-        self.cuts.retain(|(f, _)| *f != feature);
-        self.cuts.push((feature, cut));
-        Ok(())
     }
 
     pub(crate) fn cut(&self, feature: NodeId) -> Cut {
-        self.cuts
+        self.facts(feature.key())
             .iter()
-            .find(|(f, _)| *f == feature)
-            .map_or(Cut::Through, |(_, c)| *c)
-    }
-
-    /// Say what a pattern repeats.
-    pub fn set_pattern(&mut self, feature: NodeId, pattern: Pattern) -> Result<(), BoardError> {
-        self.feature_kind(feature)?;
-        self.feature_kind(pattern.source)?;
-        self.patterns.retain(|(f, _)| *f != feature);
-        self.patterns.push((feature, pattern));
-        Ok(())
-    }
-
-    /// Record where a sketch lies: its frame in the world.
-    pub fn set_frame(&mut self, sketch: NodeId, frame: Frame) -> Result<(), BoardError> {
-        match self.history.get(sketch.0).map(|n| &n.payload) {
-            Some(Payload::Sketch { .. }) => {
-                self.frames.retain(|(s, _)| *s != sketch);
-                self.frames.push((sketch, frame));
-                Ok(())
-            }
-            Some(Payload::Feature { .. }) => Err(BoardError::NotASketch(sketch)),
-            None => Err(BoardError::UnknownNode(sketch)),
-        }
+            .find_map(|f| if let Fact::Cut(c) = f { Some(*c) } else { None })
+            .unwrap_or(Cut::Through)
     }
 
     /// The frame of a sketch, once it is known.
     pub fn frame(&self, sketch: NodeId) -> Option<Frame> {
-        self.frames
-            .iter()
-            .find(|(s, _)| *s == sketch)
-            .map(|(_, f)| *f)
-    }
-
-    /// Declare an interface the part exposes.
-    pub fn add_interface(&mut self, interface: Interface) -> Result<InterfaceId, BoardError> {
-        self.ref_expr(interface.reference)
-            .ok_or(BoardError::UnknownReference(interface.reference))?;
-        self.interfaces.push(InterfaceEntry {
-            interface,
-            at_tip: None,
-            check: None,
-        });
-        Ok(InterfaceId(self.interfaces.len() - 1))
-    }
-
-    /// Record what checking an interface against its resolved topology found.
-    pub fn record_interface_check(
-        &mut self,
-        id: InterfaceId,
-        result: Result<(), Mismatch>,
-    ) -> Result<(), BoardError> {
-        let entry = self
-            .interfaces
-            .get_mut(id.0)
-            .ok_or(BoardError::UnknownInterface(id))?;
-        entry.check = Some(result);
-        Ok(())
-    }
-
-    /// Record what an interface's reference resolved to at the tip: an
-    /// interface is a claim about the finished piece, whatever cursor it was
-    /// made at (cad-ref-003 ruling 5). A check made before is dropped.
-    pub fn record_interface_resolution(
-        &mut self,
-        id: InterfaceId,
-        resolution: Resolution<ElementSet>,
-    ) -> Result<(), BoardError> {
-        let entry = self
-            .interfaces
-            .get_mut(id.0)
-            .ok_or(BoardError::UnknownInterface(id))?;
-        entry.at_tip = Some(resolution);
-        entry.check = None;
-        Ok(())
-    }
-
-    /// What an interface resolved to at the tip, once the kernel has said.
-    pub fn interface_resolution(&self, id: InterfaceId) -> Option<&Resolution<ElementSet>> {
-        self.interfaces.get(id.0)?.at_tip.as_ref()
+        self.facts(sketch.key()).iter().find_map(|f| {
+            if let Fact::Frame(frame) = f {
+                Some(*frame)
+            } else {
+                None
+            }
+        })
     }
 
     /// An interface's resolution at the tip, in words (as `describe_resolution`).
     pub fn describe_interface(&self, id: InterfaceId) -> String {
-        let Some(entry) = self.interfaces.get(id.0) else {
+        let Some(interface) = self.get(id) else {
             return "no such interface".to_owned();
         };
-        self.describe(entry.interface.reference, entry.at_tip.as_ref())
-    }
-
-    pub fn interfaces(&self) -> Vec<InterfaceId> {
-        (0..self.interfaces.len()).map(InterfaceId).collect()
-    }
-
-    pub fn interface(&self, id: InterfaceId) -> Option<&Interface> {
-        self.interfaces.get(id.0).map(|e| &e.interface)
+        self.describe(interface.reference, self.resolution(id))
     }
 
     /// What checking the interface against its topology found, once it was checked.
     pub fn interface_check(&self, id: InterfaceId) -> Option<&Result<(), Mismatch>> {
-        self.interfaces.get(id.0).and_then(|e| e.check.as_ref())
-    }
-
-    /// Record where a cut (a pocket, or a pattern of one) takes material away.
-    pub fn set_footprint(&mut self, cut: NodeId, footprint: Footprint) -> Result<(), BoardError> {
-        self.feature_kind(cut)?;
-        self.footprints.retain(|(f, _)| *f != cut);
-        self.footprints.push((cut, footprint));
-        Ok(())
+        self.facts(id.key()).iter().find_map(|f| {
+            if let Fact::Check(c) = f {
+                c.as_ref()
+            } else {
+                None
+            }
+        })
     }
 
     /// Record where a fillet or chamfer may reach, from the edges it dresses as
@@ -674,22 +630,25 @@ impl Board {
         let edges = self
             .feature_edges(dress)
             .ok_or(BoardError::NotAFeature(dress))?;
-        let print = match self.ref_resolution(edges) {
+        let print = match self.resolution(edges) {
             Some(Resolution::Resolved(set)) => Footprint::of_edges(&set.edges, by),
             Some(Resolution::Ambiguous(_) | Resolution::Lost(_) | Resolution::Pending(_))
             | None => None,
         };
         match print {
-            Some(p) => self.set_footprint(dress, p),
+            Some(p) => self.record_fact(dress, NodeFact::Footprint(p)),
             None => Ok(()),
         }
     }
 
     pub(crate) fn footprint(&self, cut: NodeId) -> Option<&Footprint> {
-        self.footprints
-            .iter()
-            .find(|(f, _)| *f == cut)
-            .map(|(_, p)| p)
+        self.facts(cut.key()).iter().find_map(|f| {
+            if let Fact::Footprint(p) = f {
+                Some(p)
+            } else {
+                None
+            }
+        })
     }
 
     /// The earlier cut or dress-up a cut crosses, or may: one whose footprint
@@ -725,21 +684,15 @@ impl Board {
             })
     }
 
-    /// Record that `node` holds a value not yet given (Law 12): it is pending,
-    /// and what is built on it is blocked, until the source gives the value.
-    pub fn set_pending(&mut self, node: NodeId, query: Query) -> Result<(), BoardError> {
-        self.node(node)?;
-        self.pending.retain(|(n, _)| *n != node);
-        self.pending.push((node, query));
-        Ok(())
-    }
-
     /// The query a node holds itself, if it holds one.
     pub fn pending(&self, node: NodeId) -> Option<&Query> {
-        self.pending
-            .iter()
-            .find(|(n, _)| *n == node)
-            .map(|(_, q)| q)
+        self.facts(node.key()).iter().find_map(|f| {
+            if let Fact::Pending(q) = f {
+                Some(q)
+            } else {
+                None
+            }
+        })
     }
 
     /// The query a node waits on: its own, its sketch's, a reference's it is
@@ -752,22 +705,25 @@ impl Board {
 
     /// The query a node waits on through what it is made from, not its own.
     pub fn blocked_upstream(&self, node: NodeId) -> Option<Query> {
-        let waiting = |r: RefId| match self.ref_resolution(r) {
+        let waiting = |r: RefId| match self.resolution(r) {
             Some(Resolution::Pending(q)) => Some(q.clone()),
             Some(Resolution::Resolved(_) | Resolution::Ambiguous(_) | Resolution::Lost(_))
             | None => None,
         };
         let own = self
-            .waits
-            .iter()
-            .filter(|(n, _)| *n == node)
-            .find_map(|(_, r)| waiting(*r));
+            .table
+            .edges(EdgeKind::ReferencesFace)
+            .filter(|e| e.from == node.key())
+            .find_map(|e| match e.to {
+                Key::Node(NodeKind::Reference, r) => waiting(RefId(r)),
+                Key::Node(..) | Key::History(_) => None,
+            });
         if own.is_some() {
             return own;
         }
-        match &self.node(node).ok()?.payload {
-            Payload::Sketch { .. } => None,
-            Payload::Feature { .. } => self
+        match self.get(node)? {
+            HistoryNode::Sketch { .. } => None,
+            HistoryNode::Feature { .. } => self
                 .profile_sketch(node)
                 .and_then(|s| self.blocked_by(s))
                 .or_else(|| self.feature_edges(node).and_then(waiting))
@@ -778,70 +734,20 @@ impl Board {
         }
     }
 
-    /// Record that `node` is drawn on, or placed by, the faces `reference`
-    /// names: a sketch's face, a centre it is drawn about, a face a cut runs up to.
-    pub fn wait_on(&mut self, node: NodeId, reference: RefId) -> Result<(), BoardError> {
-        self.node(node)?;
-        self.ref_expr(reference)
-            .ok_or(BoardError::UnknownReference(reference))?;
-        self.waits.push((node, reference));
-        Ok(())
-    }
-
     /// The first node of the history that waits on a query: what comes before
     /// it is all determined, and can be built.
     pub fn first_blocked(&self) -> Option<NodeId> {
-        (0..self.history.len())
+        (0..self.table.history_len())
             .map(NodeId)
             .find(|n| self.blocked_by(*n).is_some())
     }
 
     /// Every query on the board, in history order.
     pub fn queries(&self) -> Vec<(NodeId, &Query)> {
-        let mut q: Vec<(NodeId, &Query)> = self.pending.iter().map(|(n, q)| (*n, q)).collect();
-        q.sort_by_key(|(n, _)| *n);
-        q
-    }
-
-    /// Put a placeholder part on the board (`tbd part`): a name and nothing
-    /// else, pending everywhere a reference into it would resolve.
-    /// A sheet to draw on (layer 9).
-    pub fn add_sheet(&mut self, name: impl Into<String>, size: SheetSize) -> SheetId {
-        self.drawing.sheets.push(Sheet {
-            name: name.into(),
-            size,
-            title_block: TitleBlock::default(),
-        });
-        SheetId(self.drawing.sheets.len() - 1)
-    }
-
-    /// Write a sheet's title block (`sheet :title :number :drawn-by`).
-    pub fn set_title_block(&mut self, id: SheetId, title_block: TitleBlock) {
-        if let Some(s) = self.drawing.sheets.get_mut(id.0) {
-            s.title_block = title_block;
-        }
-    }
-
-    pub fn sheets(&self) -> Vec<SheetId> {
-        (0..self.drawing.sheets.len()).map(SheetId).collect()
-    }
-
-    pub fn sheet(&self, id: SheetId) -> Option<&Sheet> {
-        self.drawing.sheets.get(id.0)
-    }
-
-    /// A view of a solid on a sheet: it `projects` the feature node named,
-    /// which must be a feature of the history, onto a sheet already made.
-    pub fn add_view(&mut self, view: View) -> Result<ViewId, BoardError> {
-        self.feature_kind(view.projects)?;
-        if self.drawing.sheets.get(view.sheet.0).is_none() {
-            return Err(BoardError::NoSuchSheet(view.sheet));
-        }
-        self.drawing.views.push(ViewEntry {
-            view,
-            geometry: None,
-        });
-        Ok(ViewId(self.drawing.views.len() - 1))
+        (0..self.table.history_len())
+            .map(NodeId)
+            .filter_map(|n| self.pending(n).map(|q| (n, q)))
+            .collect()
     }
 
     /// A third-angle projection group of `projects` on `sheet`: an item for
@@ -857,10 +763,13 @@ impl Board {
         at: [f64; 2],
     ) -> Result<GroupId, BoardError> {
         self.feature_kind(projects)?;
-        if self.drawing.sheets.get(sheet.0).is_none() {
+        if self.get(sheet).is_none() {
             return Err(BoardError::NoSuchSheet(sheet));
         }
-        let repeated = from.iter().enumerate().any(|(i, p)| from[..i].contains(p));
+        let repeated = from
+            .iter()
+            .enumerate()
+            .any(|(i, p)| from.iter().take(i).any(|q| q == p));
         let Some(&anchor) = from.first().filter(|_| !repeated) else {
             return Err(BoardError::GroupSides(from.to_vec()));
         };
@@ -869,7 +778,17 @@ impl Board {
             .map(|&side| GroupSlot::of(anchor, side).ok_or(BoardError::NotInGroup { anchor, side }))
             .collect::<Result<Vec<_>, _>>()?;
         let name = name.into();
-        let id = GroupId(self.drawing.groups.len());
+        let key = self.table.add(Record::ViewGroup(ViewGroup {
+            name: name.clone(),
+            sheet,
+            projects,
+            scale,
+            at,
+            items: Vec::new(),
+        }));
+        self.table
+            .link(EdgeKind::Projects, key, Key::History(projects.0));
+        let id = GroupId(key.index());
         let mut items = Vec::with_capacity(from.len());
         for (&side, slot) in from.iter().zip(slots) {
             let mut view = View::new(
@@ -881,20 +800,9 @@ impl Board {
                 at,
             );
             view.group = Some((id, slot));
-            self.drawing.views.push(ViewEntry {
-                view,
-                geometry: None,
-            });
-            items.push(ViewId(self.drawing.views.len() - 1));
+            items.push(self.add(view)?);
         }
-        self.drawing.groups.push(ViewGroup {
-            name,
-            sheet,
-            projects,
-            scale,
-            at,
-            items,
-        });
+        self.table.record_fact(key, Fact::Items(items));
         Ok(id)
     }
 
@@ -912,7 +820,7 @@ impl Board {
         scale: f64,
         at: [f64; 2],
     ) -> Result<ViewId, BoardError> {
-        let b = self.view(base).ok_or(BoardError::NoSuchView(base))?.clone();
+        let b = self.get(base).ok_or(BoardError::NoSuchView(base))?.clone();
         let (direction, x_direction) = side.frame(&b);
         if let Some((_, normal)) = plane {
             let along = crate::topology::dot(normal, direction);
@@ -929,215 +837,110 @@ impl Board {
             side,
             x_direction,
         });
-        self.drawing.views.push(ViewEntry {
-            view,
-            geometry: None,
-        });
-        Ok(ViewId(self.drawing.views.len() - 1))
-    }
-
-    pub fn view_groups(&self) -> Vec<GroupId> {
-        (0..self.drawing.groups.len()).map(GroupId).collect()
-    }
-
-    pub fn view_group(&self, id: GroupId) -> Option<&ViewGroup> {
-        self.drawing.groups.get(id.0)
+        self.add(view)
     }
 
     /// The item of a group that draws one side, if the group has it.
     pub fn group_item(&self, id: GroupId, side: Projection) -> Option<ViewId> {
-        self.view_group(id)?
+        self.get(id)?
             .items
             .iter()
             .copied()
-            .find(|v| self.view(*v).is_some_and(|v| v.projection == side))
-    }
-
-    pub fn views(&self) -> Vec<ViewId> {
-        (0..self.drawing.views.len()).map(ViewId).collect()
-    }
-
-    pub fn view(&self, id: ViewId) -> Option<&View> {
-        self.drawing.views.get(id.0).map(|e| &e.view)
+            .find(|v| self.get(*v).is_some_and(|v| v.projection == side))
     }
 
     /// What the kernel reported of a view once it computed it.
-    pub fn record_view_geometry(
-        &mut self,
-        id: ViewId,
-        geometry: ViewGeometry,
-    ) -> Result<(), BoardError> {
-        let entry = self
-            .drawing
-            .views
-            .get_mut(id.0)
-            .ok_or(BoardError::NoSuchView(id))?;
-        entry.geometry = Some(geometry);
-        Ok(())
-    }
-
-    /// A dimension that `annotates` a view, drawn on what a reference names.
-    pub fn add_dimension(
-        &mut self,
-        name: impl Into<String>,
-        view: ViewId,
-        measure: impl Into<Measure>,
-        offset: Option<(f64, f64)>,
-        reference: RefId,
-    ) -> Result<DimensionId, BoardError> {
-        let Measure { kind, side } = measure.into();
-        if self.drawing.views.get(view.0).is_none() {
-            return Err(BoardError::NoSuchView(view));
-        }
-        self.ref_at(reference)
-            .ok_or(BoardError::UnknownReference(reference))?;
-        self.drawing.dimensions.push(DimensionEntry {
-            dimension: Dimension {
-                name: name.into(),
-                view,
-                kind,
-                side,
-                offset,
-                reference,
-            },
-            in_view: None,
-            measured: None,
-            stub: None,
-        });
-        Ok(DimensionId(self.drawing.dimensions.len() - 1))
-    }
-
-    pub fn dimensions(&self) -> Vec<DimensionId> {
-        (0..self.drawing.dimensions.len())
-            .map(DimensionId)
-            .collect()
-    }
-
-    pub fn dimension(&self, id: DimensionId) -> Option<&Dimension> {
-        self.drawing.dimensions.get(id.0).map(|e| &e.dimension)
-    }
-
-    /// Record what a dimension's reference resolved to in its view: the second
-    /// resolution step, view-side. Resolving again forgets a value read back.
-    pub fn record_dimension_resolution(
-        &mut self,
-        id: DimensionId,
-        resolution: Resolution<InView>,
-    ) -> Result<(), BoardError> {
-        let entry = self
-            .drawing
-            .dimensions
-            .get_mut(id.0)
-            .ok_or(BoardError::NoSuchDimension(id))?;
-        if entry.in_view.as_ref() != Some(&resolution) {
-            entry.measured = None;
-        }
-        entry.in_view = Some(resolution);
-        Ok(())
-    }
-
-    /// Where a dimension that waits on a value is drawn: two points of its
-    /// view. Each is matched to the view's vertices the kernel drew there (the
-    /// view's recorded geometry), by coincidence within the view's tolerance;
-    /// until each matches exactly one, the stub has no references and is not
-    /// drawn. A dimension not pending has no stub.
-    pub fn record_dimension_stub(
-        &mut self,
-        id: DimensionId,
-        at: [[f64; 2]; 2],
-    ) -> Result<(), BoardError> {
-        let entry = self
-            .drawing
-            .dimensions
-            .get(id.0)
-            .ok_or(BoardError::NoSuchDimension(id))?;
-        if !matches!(entry.in_view, Some(Resolution::Pending(_))) {
-            return Err(BoardError::DimensionNotPending(id));
-        }
-        let view = entry.dimension.view;
-        let tol = self
-            .view(view)
-            .map_or(crate::topology::TOL, |v| crate::topology::TOL / v.scale);
-        let refs: Vec<crate::topology::ElementName> = match self
-            .drawing
-            .views
-            .get(view.0)
-            .and_then(|v| v.geometry.as_ref())
-        {
-            Some(g) => {
-                at.iter()
-                    .map(|p| {
-                        let mut there = g.vertices.iter().filter(|v| {
-                            (v.at[0] - p[0]).abs() <= tol && (v.at[1] - p[1]).abs() <= tol
-                        });
-                        match (there.next(), there.next()) {
-                            (Some(v), None) => Some(v.name.clone()),
-                            (Some(_), Some(_)) | (None, _) => None,
-                        }
-                    })
-                    .collect::<Option<Vec<_>>>()
-                    .unwrap_or_default()
+    pub(crate) fn view_geometry(&self, id: ViewId) -> Option<&ViewGeometry> {
+        self.facts(id.key()).iter().find_map(|f| {
+            if let Fact::Geometry(g) = f {
+                Some(g)
+            } else {
+                None
             }
-            None => Vec::new(),
-        };
-        if let Some(entry) = self.drawing.dimensions.get_mut(id.0) {
-            entry.stub = Some(Stub {
-                at,
-                view_refs: refs,
-            });
-        }
-        Ok(())
+        })
     }
 
-    pub fn dimension_stub(&self, id: DimensionId) -> Option<&Stub> {
-        self.drawing.dimensions.get(id.0)?.stub.as_ref()
-    }
-
-    pub fn dimension_resolution(&self, id: DimensionId) -> Option<&Resolution<InView>> {
-        self.drawing.dimensions.get(id.0)?.in_view.as_ref()
-    }
-
-    /// Record the value the kernel shows for a dimension. The board accepts it
-    /// only if it is the board's own number for the dimension, within OCCT's
-    /// tolerance (Law 6, prediction against fact): a dimension not resolved in
-    /// its view has no number to be read against.
-    pub fn record_dimension_value(
-        &mut self,
+    /// The fact to record on a dimension, once checked. A stub is where a
+    /// dimension that waits on a value is drawn: two points of its view, each
+    /// matched to the view's vertices the kernel drew there (the view's
+    /// recorded geometry) by coincidence within the view's tolerance; until
+    /// each matches exactly one, the stub has no references and is not drawn.
+    /// A dimension not pending has no stub. A value the kernel shows is
+    /// accepted only if it is the board's own number for the dimension,
+    /// within OCCT's tolerance (Law 6, prediction against fact): a dimension
+    /// not resolved in its view has no number to be read against.
+    pub(crate) fn dimension_fact(
+        &self,
         id: DimensionId,
-        measured: f64,
-    ) -> Result<(), BoardError> {
-        let entry = self
-            .drawing
-            .dimensions
-            .get_mut(id.0)
-            .ok_or(BoardError::NoSuchDimension(id))?;
-        let Some(Resolution::Resolved(in_view)) = &entry.in_view else {
-            return Err(BoardError::DimensionNotResolved(id));
-        };
-        if (in_view.value - measured).abs() > crate::topology::TOL {
-            return Err(BoardError::DimensionMismatch {
-                dimension: id,
-                predicted: in_view.value,
-                measured,
-            });
+        fact: DimensionFact,
+    ) -> Result<Fact, BoardError> {
+        let dimension = self.get(id).ok_or(BoardError::NoSuchDimension(id))?;
+        match fact {
+            DimensionFact::Stub(at) => {
+                if !matches!(self.resolution(id), Some(Resolution::Pending(_))) {
+                    return Err(BoardError::DimensionNotPending(id));
+                }
+                let view = dimension.view;
+                let tol = self
+                    .get(view)
+                    .map_or(crate::topology::TOL, |v| crate::topology::TOL / v.scale);
+                let refs: Vec<crate::topology::ElementName> = match self.view_geometry(view) {
+                    Some(g) => at
+                        .iter()
+                        .map(|p| {
+                            let mut there = g.vertices.iter().filter(|v| {
+                                (v.at[0] - p[0]).abs() <= tol && (v.at[1] - p[1]).abs() <= tol
+                            });
+                            match (there.next(), there.next()) {
+                                (Some(v), None) => Some(v.name.clone()),
+                                (Some(_), Some(_)) | (None, _) => None,
+                            }
+                        })
+                        .collect::<Option<Vec<_>>>()
+                        .unwrap_or_default(),
+                    None => Vec::new(),
+                };
+                Ok(Fact::Stub(Stub {
+                    at,
+                    view_refs: refs,
+                }))
+            }
+            DimensionFact::Value(measured) => {
+                let Some(Resolution::Resolved(in_view)) = self.resolution(id) else {
+                    return Err(BoardError::DimensionNotResolved(id));
+                };
+                if (in_view.value - measured).abs() > crate::topology::TOL {
+                    return Err(BoardError::DimensionMismatch {
+                        dimension: id,
+                        predicted: in_view.value,
+                        measured,
+                    });
+                }
+                Ok(Fact::Measured(Some(measured)))
+            }
         }
-        entry.measured = Some(measured);
-        Ok(())
     }
 
-    /// A sheet to be written out as `format` to `path`, relative to the
-    /// build's output directory.
-    /// A sheet or a solid to be written out: a sheet as DXF, SVG or PDF, a
+    /// Where a dimension that waits on a value is drawn, once it is placed.
+    pub fn dimension_stub(&self, id: DimensionId) -> Option<&Stub> {
+        self.facts(id.key())
+            .iter()
+            .find_map(|f| if let Fact::Stub(s) = f { Some(s) } else { None })
+    }
+
+    /// The value the kernel showed, once it was read back and agreed.
+    pub fn dimension_value(&self, id: DimensionId) -> Option<f64> {
+        self.facts(id.key())
+            .iter()
+            .find_map(|f| if let Fact::Measured(m) = f { *m } else { None })
+    }
+
+    /// A sheet or a solid may be written out: a sheet as DXF, SVG or PDF, a
     /// solid as STEP, STL or the kernel's document.
-    pub fn add_export(
-        &mut self,
-        of: Exported,
-        format: ExportFormat,
-        path: impl Into<String>,
-    ) -> Result<(), BoardError> {
-        match of {
+    pub(crate) fn admit_export(&self, e: &Export) -> Result<(), BoardError> {
+        match e.of {
             Exported::Sheet(sheet) => {
-                if self.drawing.sheets.get(sheet.0).is_none() {
+                if self.get(sheet).is_none() {
                     return Err(BoardError::NoSuchSheet(sheet));
                 }
             }
@@ -1145,77 +948,13 @@ impl Board {
                 self.feature_kind(node)?;
             }
         }
-        if format.of_a_solid() != matches!(of, Exported::Solid(_)) {
-            return Err(BoardError::ExportFormat { of, format });
+        if e.format.of_a_solid() != matches!(e.of, Exported::Solid(_)) {
+            return Err(BoardError::ExportFormat {
+                of: e.of,
+                format: e.format,
+            });
         }
-        self.drawing.exports.push(Export {
-            of,
-            format,
-            path: path.into(),
-        });
         Ok(())
-    }
-
-    /// The sheets and solids to be written out, in the order asked.
-    pub fn exports(&self) -> &[Export] {
-        &self.drawing.exports
-    }
-
-    /// The value the kernel showed, once it was read back and agreed.
-    pub fn dimension_value(&self, id: DimensionId) -> Option<f64> {
-        self.drawing.dimensions.get(id.0)?.measured
-    }
-
-    /// Put a part on the board: one made in a file of its own, with its
-    /// recorded facts once its build has given them, or a `tbd` placeholder.
-    pub fn add_part(&mut self, part: Part) -> PartId {
-        self.parts.push(part);
-        PartId(self.parts.len() - 1)
-    }
-
-    pub fn part(&self, id: PartId) -> Option<&Part> {
-        self.parts.get(id.0)
-    }
-
-    /// The parts, in the order put on the board.
-    pub fn parts(&self) -> Vec<PartId> {
-        (0..self.parts.len()).map(PartId).collect()
-    }
-
-    /// Put an instance of a part on the board, where the part's own frame is.
-    pub fn add_instance(
-        &mut self,
-        name: impl Into<String>,
-        part: PartId,
-    ) -> Result<InstanceId, BoardError> {
-        self.parts
-            .get(part.0)
-            .ok_or(BoardError::UnknownPart(part))?;
-        self.instances.push(Instance {
-            name: name.into(),
-            part,
-            placement: Placement::default(),
-        });
-        Ok(InstanceId(self.instances.len() - 1))
-    }
-
-    /// Set where an instance is (`place`).
-    pub fn place_instance(&mut self, id: InstanceId, at: Placement) -> Result<(), BoardError> {
-        let i = self
-            .instances
-            .get_mut(id.0)
-            .ok_or(BoardError::UnknownInstance(id))?;
-        i.placement = at;
-        Ok(())
-    }
-
-    pub fn instance(&self, id: InstanceId) -> Option<&Instance> {
-        self.instances.get(id.0)
-    }
-
-    /// The instances, in the order put on the board.
-    pub fn instances(&self) -> Vec<InstanceId> {
-        (0..self.instances.len()).map(InstanceId).collect()
     }
 
     /// The assembly's DoF ledger (V&S periodic table, the assembly tier): six
@@ -1223,7 +962,7 @@ impl Board {
     /// mate table; nothing is grounded and no mate is made yet (T3.2), so
     /// every instance is free.
     pub fn assembly_dof(&self) -> AssemblyDof {
-        let instances = u32::try_from(self.instances.len()).unwrap_or(u32::MAX);
+        let instances = u32::try_from(self.iter::<InstanceId>().len()).unwrap_or(u32::MAX);
         AssemblyDof::new(0).parts(instances)
     }
 
@@ -1231,8 +970,8 @@ impl Board {
     /// placed, and a made part's volume; `None` where its part has no facts
     /// yet, or is a tbd part with no envelope.
     pub fn predict_instance(&self, id: InstanceId) -> Option<Prediction> {
-        let i = self.instances.get(id.0)?;
-        let (envelope, volume) = match &self.parts.get(i.part.0)?.source {
+        let i = self.get(id)?;
+        let (envelope, volume) = match &self.get(i.part)?.source {
             PartSource::Made { facts, .. } => {
                 let f = facts.as_ref()?;
                 (f.envelope, Some(f.volume))
@@ -1247,13 +986,13 @@ impl Board {
     }
 
     pub(crate) fn part_name(&self, id: PartId) -> Option<&str> {
-        self.parts.get(id.0).map(|p| p.name.as_str())
+        self.get(id).map(|p| p.name.as_str())
     }
 
     /// The query a placeholder part stands for; a made part stands for none.
     pub(crate) fn part_query(&self, id: PartId) -> Option<Query> {
         let name = self.part_name(id)?;
-        if !self.parts.get(id.0)?.is_tbd() {
+        if !self.get(id)?.is_tbd() {
             return None;
         }
         Some(Query {
@@ -1263,68 +1002,9 @@ impl Board {
         })
     }
 
-    /// Declare a datum at `at`, made from the face `from` if it was made from one.
-    pub fn add_datum(
-        &mut self,
-        name: impl Into<String>,
-        kind: DatumKind,
-        at: Cursor,
-        from: Option<RefId>,
-    ) -> Result<DatumId, BoardError> {
-        if let Some(r) = from {
-            self.ref_expr(r).ok_or(BoardError::UnknownReference(r))?;
-        }
-        self.datums.push(DatumEntry {
-            name: name.into(),
-            kind,
-            at,
-            from,
-            geometry: None,
-        });
-        Ok(DatumId(self.datums.len() - 1))
-    }
-
-    /// Record where a datum lies, once what it was made from has resolved. A
-    /// datum resolved to one place is never put in another (Law 10).
-    pub fn record_datum(
-        &mut self,
-        id: DatumId,
-        geometry: Resolution<Frame>,
-    ) -> Result<(), BoardError> {
-        let entry = self
-            .datums
-            .get_mut(id.0)
-            .ok_or(BoardError::UnknownDatum(id))?;
-        if let Some(Resolution::Resolved(was)) = &entry.geometry
-            && geometry != Resolution::Resolved(*was)
-        {
-            return Err(BoardError::DatumMoved(id));
-        }
-        entry.geometry = Some(geometry);
-        Ok(())
-    }
-
-    pub fn datums(&self) -> Vec<DatumId> {
-        (0..self.datums.len()).map(DatumId).collect()
-    }
-
-    pub fn datum_name(&self, id: DatumId) -> Option<&str> {
-        self.datums.get(id.0).map(|d| d.name.as_str())
-    }
-
-    /// The face a datum was made from, if any.
-    pub fn datum_from(&self, id: DatumId) -> Option<RefId> {
-        self.datums.get(id.0).and_then(|d| d.from)
-    }
-
-    /// Where a datum lies, once it is resolved.
-    pub fn datum_geometry(&self, id: DatumId) -> Option<&Resolution<Frame>> {
-        self.datums.get(id.0).and_then(|d| d.geometry.as_ref())
-    }
-
     /// The frame of a datum that resolved to one place.
     pub fn datum_frame(&self, id: DatumId) -> Option<Frame> {
-        match self.datum_geometry(id)? {
+        match self.resolution(id)? {
             Resolution::Resolved(f) => Some(*f),
             Resolution::Ambiguous(_) | Resolution::Lost(_) | Resolution::Pending(_) => None,
         }
@@ -1332,15 +1012,20 @@ impl Board {
 
     /// Why a word may not use a datum: the face it was made from is Ambiguous or Lost.
     pub fn datum_refusal(&self, id: DatumId) -> Option<Why> {
-        self.datum_from(id).and_then(|r| self.ref_refusal(r))
+        self.get(id)
+            .and_then(|d| d.from)
+            .and_then(|r| self.ref_refusal(r))
     }
 
     /// The sketch a feature takes as its profile.
     pub(crate) fn profile_sketch(&self, feature: NodeId) -> Option<NodeId> {
-        self.edges
-            .iter()
-            .find(|e| e.kind == EdgeKind::ProfileOf && e.to == feature)
-            .map(|e| e.from)
+        self.table
+            .edges(EdgeKind::ProfileOf)
+            .find(|e| e.to == feature.key())
+            .and_then(|e| match e.from {
+                Key::History(s) => Some(NodeId(s)),
+                Key::Node(..) => None,
+            })
     }
 
     /// The cut a feature is, or a pattern repeats (through patterns of
@@ -1355,55 +1040,29 @@ impl Board {
     }
 
     pub(crate) fn pattern(&self, feature: NodeId) -> Option<Pattern> {
-        self.patterns
-            .iter()
-            .find(|(f, _)| *f == feature)
-            .map(|(_, p)| *p)
+        self.facts(feature.key()).iter().find_map(|f| {
+            if let Fact::Pattern(p) = f {
+                Some(*p)
+            } else {
+                None
+            }
+        })
     }
 
+    /// The edge reference a fillet or chamfer works on (`references-edge`).
     pub(crate) fn feature_edges(&self, feature: NodeId) -> Option<RefId> {
-        self.feature_edges
-            .iter()
-            .find(|(f, _)| *f == feature)
-            .map(|(_, r)| *r)
+        match self.edge_from(EdgeKind::ReferencesEdge, feature.key())? {
+            Key::Node(NodeKind::Reference, r) => Some(RefId(r)),
+            Key::Node(..) | Key::History(_) => None,
+        }
     }
 
     pub(crate) fn ref_expr(&self, id: RefId) -> Option<RefExpr> {
-        self.selectors.get(id.0).map(|r| r.expr)
+        self.get(id).map(|r| r.expr)
     }
 
-    pub fn ref_at(&self, id: RefId) -> Option<Cursor> {
-        self.selectors.get(id.0).map(|r| r.at)
-    }
-
-    pub fn ref_resolution(&self, id: RefId) -> Option<&Resolution<ElementSet>> {
-        self.selectors.get(id.0)?.resolution.as_ref()
-    }
-
-    /// Every reference made, in the order made.
-    pub fn refs(&self) -> Vec<RefId> {
-        (0..self.selectors.len()).map(RefId).collect()
-    }
-
-    /// Record what an oracle's shapes resolved a reference to. A reference
-    /// resolved once is not bound again to a different set: that is a
-    /// `SilentRebind`, an error. Resolving again to the same thing is accepted.
-    pub fn record_resolution(
-        &mut self,
-        id: RefId,
-        resolution: Resolution<ElementSet>,
-    ) -> Result<(), BoardError> {
-        let entry = self
-            .selectors
-            .get_mut(id.0)
-            .ok_or(BoardError::UnknownReference(id))?;
-        if let Some(Resolution::Resolved(was)) = &entry.resolution
-            && resolution != Resolution::Resolved(was.clone())
-        {
-            return Err(BoardError::SilentRebind(id));
-        }
-        entry.resolution = Some(resolution);
-        Ok(())
+    pub(crate) fn ref_at(&self, id: RefId) -> Option<Cursor> {
+        self.get(id).map(|r| r.at)
     }
 
     /// Why a word may not consume this reference, if it may not: it resolved
@@ -1411,7 +1070,7 @@ impl Board {
     /// yet) is not refused; it is symbolic. Nor is a pending one: it is an
     /// open question (Law 12), and what consumes it is pending too.
     pub fn ref_refusal(&self, id: RefId) -> Option<Why> {
-        match self.ref_resolution(id)? {
+        match self.resolution(id)? {
             Resolution::Resolved(_) | Resolution::Pending(_) => None,
             Resolution::Ambiguous(_) => Some(Why::ReferenceAmbiguous(id)),
             Resolution::Lost(reason) => Some(Why::ReferenceLost(id, *reason)),
@@ -1472,7 +1131,7 @@ impl Board {
     /// What became of a reference, in words: `resolved to Face6`, `ambiguous: Face6 or Face7`,
     /// `lost: its producer `bore` is gone or suppressed`; `not resolved yet` before an oracle spoke.
     pub fn describe_resolution(&self, id: RefId) -> String {
-        self.describe(id, self.ref_resolution(id))
+        self.describe(id, self.resolution(id))
     }
 
     fn describe(&self, id: RefId, resolution: Option<&Resolution<ElementSet>>) -> String {
@@ -1524,14 +1183,8 @@ impl Board {
     /// Solver greater than ledger is accepted and surfaces as
     /// [`SketchState::RedundantOrDegenerate`]; solver less than ledger is refused.
     pub fn record_solve(&mut self, id: NodeId, solver_dof: i64) -> Result<(), BoardError> {
-        let node = self
-            .history
-            .get_mut(id.0)
-            .ok_or(BoardError::UnknownNode(id))?;
-        match &mut node.payload {
-            Payload::Sketch {
-                dof, solver_dof: s, ..
-            } => {
+        match self.node(id)? {
+            HistoryNode::Sketch { dof, .. } => {
                 let ledger = dof.remaining();
                 if solver_dof < ledger {
                     return Err(BoardError::SolverBelowLedger {
@@ -1540,10 +1193,10 @@ impl Board {
                         solver: solver_dof,
                     });
                 }
-                *s = Some(solver_dof);
+                self.table.record_fact(id.key(), Fact::Solved(solver_dof));
                 Ok(())
             }
-            Payload::Feature { .. } => Err(BoardError::NotASketch(id)),
+            HistoryNode::Feature { .. } => Err(BoardError::NotASketch(id)),
         }
     }
 
@@ -1575,12 +1228,15 @@ impl Board {
 
     /// The profiles of the sketch feeding a feature, each with the profile it is a hole in.
     fn profiles(&self, id: NodeId) -> Vec<(ProfileShape, Option<usize>)> {
-        self.edges
-            .iter()
-            .filter(|e| e.kind == EdgeKind::ProfileOf && e.to == id)
-            .find_map(|e| match &self.history.get(e.from.0)?.payload {
-                Payload::Sketch { profiles, .. } => Some(profiles.clone()),
-                Payload::Feature { .. } => None,
+        self.table
+            .edges(EdgeKind::ProfileOf)
+            .filter(|e| e.to == id.key())
+            .find_map(|e| match e.from {
+                Key::History(s) => match self.get(NodeId(s))? {
+                    HistoryNode::Sketch { .. } => Some(self.profiles_of(NodeId(s))),
+                    HistoryNode::Feature { .. } => None,
+                },
+                Key::Node(..) => None,
             })
             .unwrap_or_default()
     }
@@ -1709,7 +1365,7 @@ impl Board {
     /// else (a circle, edges that meet at a vertex) is the kernel's to say.
     fn local_op(&self, id: NodeId) -> Result<Facts, Gap> {
         let reference = self.feature_edges(id).ok_or(Gap::NotModelled)?;
-        let set = match self.ref_resolution(reference) {
+        let set = match self.resolution(reference) {
             Some(Resolution::Resolved(set)) => set,
             Some(Resolution::Pending(_)) => return Err(Gap::NeedsValue),
             Some(Resolution::Ambiguous(_) | Resolution::Lost(_)) | None => {
@@ -1768,32 +1424,35 @@ impl Board {
                 Checked::NoFacts
             }
         };
-        let node = self
-            .history
-            .get_mut(id.0)
-            .ok_or(BoardError::UnknownNode(id))?;
-        match &mut node.payload {
-            Payload::Feature { state: s, .. } => {
-                *s = state;
+        match self.node(id)? {
+            HistoryNode::Feature { .. } => {
+                self.table.record_fact(id.key(), Fact::State(state));
                 Ok(checked)
             }
-            Payload::Sketch { .. } => Err(BoardError::NotAFeature(id)),
+            HistoryNode::Sketch { .. } => Err(BoardError::NotAFeature(id)),
         }
     }
 
-    fn node(&self, id: NodeId) -> Result<&Node, BoardError> {
-        self.history.get(id.0).ok_or(BoardError::UnknownNode(id))
+    fn node(&self, id: NodeId) -> Result<&HistoryNode, BoardError> {
+        self.get(id).ok_or(BoardError::UnknownNode(id))
     }
 
-    fn feature_kind(&self, id: NodeId) -> Result<FeatureKind, BoardError> {
-        match &self.node(id)?.payload {
-            Payload::Feature { kind, .. } => Ok(*kind),
-            Payload::Sketch { .. } => Err(BoardError::NotAFeature(id)),
+    pub(crate) fn feature_kind(&self, id: NodeId) -> Result<FeatureKind, BoardError> {
+        match self.node(id)? {
+            HistoryNode::Feature { kind, .. } => Ok(*kind),
+            HistoryNode::Sketch { .. } => Err(BoardError::NotAFeature(id)),
         }
+    }
+
+    /// The nodes of the history, in order.
+    fn history(&self) -> impl Iterator<Item = (NodeId, &HistoryNode)> + '_ {
+        (0..self.table.history_len()).filter_map(|i| Some((NodeId(i), self.get(NodeId(i))?)))
     }
 
     pub fn find(&self, name: &str) -> Option<NodeId> {
-        self.history.iter().position(|n| n.name == name).map(NodeId)
+        self.history()
+            .find(|(_, n)| n.name() == name)
+            .map(|(id, _)| id)
     }
 
     #[cfg(any(test, feature = "test-fixtures"))]
@@ -1804,20 +1463,20 @@ impl Board {
 
     /// A sketch's DoF ledger as counted from its geometry and constraints.
     pub fn sketch_dof(&self, id: NodeId) -> Option<SketchDof> {
-        match &self.history.get(id.0)?.payload {
-            Payload::Sketch { dof, .. } => Some(*dof),
-            Payload::Feature { .. } => None,
+        match self.get(id)? {
+            HistoryNode::Sketch { dof, .. } => Some(*dof),
+            HistoryNode::Feature { .. } => None,
         }
     }
 
     /// The label of a node.
     pub fn label(&self, id: NodeId) -> Option<&str> {
-        self.history.get(id.0).map(|n| n.name.as_str())
+        self.get(id).map(HistoryNode::name)
     }
 
     /// Node names in history order.
     pub fn names(&self) -> Vec<&str> {
-        self.history.iter().map(|n| n.name.as_str()).collect()
+        self.history().map(|(_, n)| n.name()).collect()
     }
 
     pub fn start(&self) -> Cursor {
@@ -1830,7 +1489,7 @@ impl Board {
 
     /// Every cursor from the start to the end of the history.
     pub fn cursors(&self) -> impl Iterator<Item = Cursor> {
-        (0..=self.history.len()).map(Cursor)
+        (0..=self.table.history_len()).map(Cursor)
     }
 
     fn visible(&self, id: NodeId, at: Cursor) -> bool {
@@ -1842,12 +1501,18 @@ impl Board {
         if !self.visible(id, at) {
             return None;
         }
-        match &self.history.get(id.0)?.payload {
-            Payload::Sketch {
-                dof, solver_dof, ..
-            } => {
-                let consumed = self.edges.iter().any(|e| {
-                    e.kind == EdgeKind::ProfileOf && e.from == id && self.visible(e.to, at)
+        match self.get(id)? {
+            HistoryNode::Sketch { dof, .. } => {
+                let solver_dof = self.facts(id.key()).iter().find_map(|f| {
+                    if let Fact::Solved(n) = f {
+                        Some(n)
+                    } else {
+                        None
+                    }
+                });
+                let consumed = self.table.edges(EdgeKind::ProfileOf).any(|e| {
+                    e.from == id.key()
+                        && matches!(e.to, Key::History(f) if self.visible(NodeId(f), at))
                 });
                 Some(match (consumed, solver_dof) {
                     (true, _) => SketchState::Consumed,
@@ -1862,7 +1527,7 @@ impl Board {
                     (false, Some(n)) => SketchState::Solved { dof: *n },
                 })
             }
-            Payload::Feature { .. } => None,
+            HistoryNode::Feature { .. } => None,
         }
     }
 
@@ -1870,15 +1535,26 @@ impl Board {
         if !self.visible(id, at) {
             return None;
         }
-        match &self.history.get(id.0)?.payload {
-            Payload::Feature { state, .. } => Some(state),
-            Payload::Sketch { .. } => None,
+        match self.get(id)? {
+            HistoryNode::Feature { .. } => Some(
+                self.facts(id.key())
+                    .iter()
+                    .find_map(|f| {
+                        if let Fact::State(s) = f {
+                            Some(s)
+                        } else {
+                            None
+                        }
+                    })
+                    .unwrap_or(&FeatureState::Declared),
+            ),
+            HistoryNode::Sketch { .. } => None,
         }
     }
 
     /// The tip at the cursor: the last feature that is not suppressed.
     pub fn tip(&self, at: Cursor) -> Option<NodeId> {
-        (0..at.0.min(self.history.len()))
+        (0..at.0.min(self.table.history_len()))
             .rev()
             .map(NodeId)
             .find(|id| match self.feature_state(*id, at) {
@@ -1935,7 +1611,7 @@ impl Board {
 
     /// The latest fully constrained sketch not yet consumed at the cursor.
     fn free_profile(&self, at: Cursor) -> Option<NodeId> {
-        (0..at.0.min(self.history.len()))
+        (0..at.0.min(self.table.history_len()))
             .rev()
             .map(NodeId)
             .find(|id| self.sketch_state(*id, at) == Some(SketchState::FullyConstrained))
@@ -1944,14 +1620,16 @@ impl Board {
     /// A resolved edge reference whose producer exists at the cursor.
     fn edge_reference(&self, at: Cursor) -> Option<NodeId> {
         // a semantic reference made at this tip that has not been refused
-        if let Some(r) = self.selectors.iter().find(|r| {
-            r.expr.kind() == TopologyKind::Edge
+        if let Some(r) = self.iter::<RefId>().into_iter().find_map(|id| {
+            let r = self.get(id)?;
+            (r.expr.kind() == TopologyKind::Edge
                 && r.at <= at
                 && self.tip(r.at) == self.tip(at)
                 && !matches!(
-                    r.resolution,
+                    self.resolution(id),
                     Some(Resolution::Ambiguous(_) | Resolution::Lost(_))
-                )
+                ))
+            .then_some(r)
         }) {
             return self.tip(r.at);
         }
@@ -2018,5 +1696,212 @@ impl Board {
                 Verdict::Illegal(_) => None,
             })
             .collect()
+    }
+}
+
+/// The per-layer calls the tests were written against, each a thin shim
+/// over the table's operations (test builds and the `test-fixtures` feature
+/// only: never public surface, AGENTS rule 14). The library goes through the
+/// table itself.
+#[cfg(any(test, feature = "test-fixtures"))]
+impl Board {
+    /// Add a profile to a sketch: the first is the outline, each later one a
+    /// hole in it.
+    pub fn add_profile(&mut self, id: NodeId, shape: ProfileShape) -> Result<(), BoardError> {
+        let hole_in = (!self.profiles_of(id).is_empty()).then_some(0);
+        self.record_fact(id, NodeFact::Profile { shape, hole_in })
+    }
+
+    pub fn set_frame(&mut self, sketch: NodeId, frame: Frame) -> Result<(), BoardError> {
+        self.record_fact(sketch, NodeFact::Frame(frame))
+    }
+
+    pub fn set_footprint(&mut self, cut: NodeId, footprint: Footprint) -> Result<(), BoardError> {
+        self.record_fact(cut, NodeFact::Footprint(footprint))
+    }
+
+    pub fn set_feature_edges(&mut self, feature: NodeId, edges: RefId) -> Result<(), BoardError> {
+        self.link(EdgeKind::ReferencesEdge, feature, edges)
+    }
+
+    pub fn add_ref(&mut self, expr: RefExpr, at: Cursor) -> Result<RefId, BoardError> {
+        self.add(Reference::new(expr, at))
+    }
+
+    pub fn record_resolution(
+        &mut self,
+        id: RefId,
+        resolution: Resolution<ElementSet>,
+    ) -> Result<(), BoardError> {
+        self.set_resolution(id, resolution)
+    }
+
+    pub fn refs(&self) -> Vec<RefId> {
+        self.iter()
+    }
+
+    pub fn ref_resolution(&self, id: RefId) -> Option<&Resolution<ElementSet>> {
+        self.resolution(id)
+    }
+
+    /// Declare a reference to realised topology produced by `producer`.
+    #[cfg(test)]
+    pub(crate) fn reference(
+        &mut self,
+        producer: NodeId,
+        kind: TopologyKind,
+        resolution: Resolution<ElementId>,
+    ) -> Result<(), BoardError> {
+        self.feature_kind(producer)?;
+        self.references.push(TopologyReference {
+            producer,
+            kind,
+            resolution,
+        });
+        Ok(())
+    }
+
+    pub fn add_sheet(
+        &mut self,
+        name: impl Into<String>,
+        size: crate::drawing::SheetSize,
+    ) -> SheetId {
+        SheetId(
+            self.table
+                .add(Record::Sheet(crate::drawing::Sheet::new(name, size)))
+                .index(),
+        )
+    }
+
+    pub fn sheets(&self) -> Vec<SheetId> {
+        self.iter()
+    }
+
+    pub fn sheet(&self, id: SheetId) -> Option<&crate::drawing::Sheet> {
+        self.get(id)
+    }
+
+    pub fn add_view(&mut self, view: View) -> Result<ViewId, BoardError> {
+        self.add(view)
+    }
+
+    pub fn views(&self) -> Vec<ViewId> {
+        self.iter()
+    }
+
+    pub fn view(&self, id: ViewId) -> Option<&View> {
+        self.get(id)
+    }
+
+    pub fn view_groups(&self) -> Vec<GroupId> {
+        self.iter()
+    }
+
+    pub fn view_group(&self, id: GroupId) -> Option<&ViewGroup> {
+        self.get(id)
+    }
+
+    pub fn record_view_geometry(
+        &mut self,
+        id: ViewId,
+        geometry: ViewGeometry,
+    ) -> Result<(), BoardError> {
+        self.record_fact(id, geometry)
+    }
+
+    pub fn add_dimension(
+        &mut self,
+        name: impl Into<String>,
+        view: ViewId,
+        measure: impl Into<crate::drawing::Measure>,
+        offset: Option<(f64, f64)>,
+        reference: RefId,
+    ) -> Result<DimensionId, BoardError> {
+        self.add(crate::drawing::Dimension::new(
+            name, view, measure, offset, reference,
+        ))
+    }
+
+    pub fn dimensions(&self) -> Vec<DimensionId> {
+        self.iter()
+    }
+
+    pub fn record_dimension_resolution(
+        &mut self,
+        id: DimensionId,
+        resolution: Resolution<crate::drawing::InView>,
+    ) -> Result<(), BoardError> {
+        self.set_resolution(id, resolution)
+    }
+
+    pub fn record_dimension_stub(
+        &mut self,
+        id: DimensionId,
+        at: [[f64; 2]; 2],
+    ) -> Result<(), BoardError> {
+        self.record_fact(id, DimensionFact::Stub(at))
+    }
+
+    pub fn record_dimension_value(
+        &mut self,
+        id: DimensionId,
+        measured: f64,
+    ) -> Result<(), BoardError> {
+        self.record_fact(id, DimensionFact::Value(measured))
+    }
+
+    pub fn add_part(&mut self, part: crate::assembly::Part) -> PartId {
+        PartId(self.table.add(Record::Part(part)).index())
+    }
+
+    pub fn parts(&self) -> Vec<PartId> {
+        self.iter()
+    }
+
+    pub fn part(&self, id: PartId) -> Option<&crate::assembly::Part> {
+        self.get(id)
+    }
+
+    pub fn add_instance(
+        &mut self,
+        name: impl Into<String>,
+        part: PartId,
+    ) -> Result<InstanceId, BoardError> {
+        self.add(crate::assembly::Instance::new(name, part))
+    }
+
+    pub fn instance(&self, id: InstanceId) -> Option<&crate::assembly::Instance> {
+        self.get(id)
+    }
+
+    pub fn instances(&self) -> Vec<InstanceId> {
+        self.iter()
+    }
+
+    pub fn interfaces(&self) -> Vec<InterfaceId> {
+        self.iter()
+    }
+
+    pub fn exports(&self) -> Vec<&Export> {
+        self.iter::<crate::drawing::ExportId>()
+            .into_iter()
+            .filter_map(|e| self.get(e))
+            .collect()
+    }
+
+    pub fn datums(&self) -> Vec<DatumId> {
+        self.iter()
+    }
+
+    pub fn datum_name(&self, id: DatumId) -> Option<&str> {
+        self.get(id).map(crate::datum::Datum::name)
+    }
+
+    pub fn datum_from(&self, id: DatumId) -> Option<RefId> {
+        self.get(id).and_then(crate::datum::Datum::from)
+    }
+
+    pub fn datum_geometry(&self, id: DatumId) -> Option<&Resolution<Frame>> {
+        self.resolution(id)
     }
 }

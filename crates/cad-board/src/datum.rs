@@ -4,25 +4,90 @@
 //! Lost with it (Law 10). A datum made from a point in a plane is resolved as
 //! it is made: its numbers are the tokens.
 
-use crate::board::Cursor;
+use std::convert::Infallible;
+
+use crate::board::{Board, BoardError, Cursor};
 use crate::frame::Frame;
-use crate::kinds::DatumKind;
+use crate::kinds::{DatumKind, EdgeKind};
 use crate::reference::Resolution;
 use crate::select::RefId;
+use crate::table::{Fact, Handle, Key, Node, Stored, no_facts, resolves, stored_common};
 
 /// A datum on the board.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct DatumId(pub(crate) usize);
 
-/// A datum, with its provenance: what it was made from and where in the history.
+/// A datum, with its provenance: what it was made from and where in the
+/// history. Where it lies (an axis through the origin along `n`; a plane
+/// spanned by `u` and `v`) is its resolution, once what it was made from has.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct DatumEntry {
+pub struct Datum {
     pub(crate) name: String,
     pub(crate) kind: DatumKind,
     pub(crate) at: Cursor,
     /// The face it was made from, if it was made from one.
     pub(crate) from: Option<RefId>,
-    /// Where it lies: an axis through the origin along `n`; a plane spanned by
-    /// `u` and `v`. `None` until what it was made from has resolved.
-    pub(crate) geometry: Option<Resolution<Frame>>,
+}
+
+impl Datum {
+    /// A datum declared at `at`, made from the face `from` if it was made from one.
+    pub fn new(name: impl Into<String>, kind: DatumKind, at: Cursor, from: Option<RefId>) -> Datum {
+        Datum {
+            name: name.into(),
+            kind,
+            at,
+            from,
+        }
+    }
+
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// The face it was made from, if any (the `attached-to` edge).
+    pub fn from(&self) -> Option<RefId> {
+        self.from
+    }
+}
+
+impl Stored for DatumId {
+    stored_common!(DatumId, Datum, Datum, BoardError::UnknownDatum);
+    fn admit(board: &Board, record: &Datum) -> Result<(), BoardError> {
+        if let Some(r) = record.from {
+            board.get(r).ok_or(BoardError::UnknownReference(r))?;
+        }
+        Ok(())
+    }
+    fn edges(record: &Datum) -> Vec<(EdgeKind, Key)> {
+        record
+            .from
+            .map(|r| (EdgeKind::AttachedTo, r.key()))
+            .into_iter()
+            .collect()
+    }
+    no_facts!();
+    resolves!(Frame, Frame);
+    /// A datum resolved to one place is never put in another (Law 10).
+    fn resolve(
+        board: &Board,
+        id: Self,
+        geometry: &Resolution<Frame>,
+    ) -> Result<Vec<Fact>, BoardError> {
+        if let Some(Resolution::Resolved(was)) = board.resolution(id)
+            && *geometry != Resolution::Resolved(*was)
+        {
+            return Err(BoardError::DatumMoved(id));
+        }
+        Ok(Vec::new())
+    }
+}
+
+impl Handle for DatumId {
+    type Record = Datum;
+    type Fact = Infallible;
+    type Resolved = Frame;
+}
+
+impl Node for Datum {
+    type Id = DatumId;
 }

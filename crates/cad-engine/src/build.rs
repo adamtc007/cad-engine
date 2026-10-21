@@ -3,7 +3,8 @@
 use std::path::Path;
 
 use cad_board::api::{
-    Board, BoardError, BoundingBox, Euler, Exported, Facts, FeatureState, Resolution, Topology, Why,
+    Board, BoardError, BoundingBox, Datum, DatumId, DimensionFact, DimensionId, Euler, ExportId,
+    Exported, Facts, FeatureState, InstanceId, RefId, Reference, Resolution, Topology, ViewId, Why,
 };
 use cad_freecad::api::{
     Frame, Report as KernelReport, RunError, counts, datum_frame, dimension_value, frame, topology,
@@ -62,7 +63,7 @@ fn design(source: &str, base: &Path, kernel: &dyn Kernel, out_dir: &Path) -> Out
     };
     let first = check(source, &lexicon);
     // an assembly names parts made in files of their own, or places instances
-    if first.part_files().is_empty() && first.board().instances().is_empty() {
+    if first.part_files().is_empty() && first.board().iter::<InstanceId>().is_empty() {
         return rounds(source, kernel, out_dir);
     }
     crate::assembly::build(source, &first, &lexicon, base, kernel, out_dir)
@@ -327,7 +328,11 @@ fn write_exports(
     out_dir: &Path,
     board: &Board,
 ) -> Result<Vec<ExportFacts>, Failure> {
-    let asked = board.exports();
+    let asked: Vec<_> = board
+        .iter::<ExportId>()
+        .into_iter()
+        .filter_map(|e| board.get(e))
+        .collect();
     if asked.iter().any(|e| e.format().needs_gui())
         && let Err(e) = kernel.render(body, out_dir)
     {
@@ -357,7 +362,7 @@ fn write_exports(
         }
         out.push(ExportFacts {
             of: match e.of() {
-                Exported::Sheet(s) => board.sheet(s).map(|s| s.name().to_owned()),
+                Exported::Sheet(s) => board.get(s).map(|s| s.name().to_owned()),
                 Exported::Solid(n) => board.label(n).map(str::to_owned),
             }
             .unwrap_or_default(),
@@ -432,12 +437,12 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
                     .edges()
                     .into_iter()
                     .chain(f.up_to())
-                    .any(|r| rep.board().ref_resolution(r).is_none()),
+                    .any(|r| rep.board().resolution(r).is_none()),
                 Item::Sketch(sk) => sk
                     .support()
                     .into_iter()
                     .chain(sk.profiles().iter().filter_map(|p| p.centre_of()))
-                    .any(|r| rep.board().ref_resolution(r).is_none()),
+                    .any(|r| rep.board().resolution(r).is_none()),
             })
             .unwrap_or(rep.program().items().len());
         // a datum made from a face waits for the face, and so does what follows it
@@ -447,11 +452,11 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
             .iter()
             .filter(|d| {
                 rep.board()
-                    .datums()
+                    .iter::<DatumId>()
                     .into_iter()
-                    .find(|id| rep.board().datum_name(*id) == Some(d.label()))
-                    .and_then(|id| rep.board().datum_from(id))
-                    .is_some_and(|r| rep.board().ref_resolution(r).is_none())
+                    .find(|id| rep.board().get(*id).map(Datum::name) == Some(d.label()))
+                    .and_then(|id| rep.board().get(id).and_then(Datum::from))
+                    .is_some_and(|r| rep.board().resolution(r).is_none())
             })
             .map(|d| d.before())
             .fold(cut, usize::min);
@@ -575,9 +580,13 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
             .zip(&body.features)
             .map(|(l, f)| ((*l).to_owned(), feature_name(f).to_owned()))
             .collect();
-        let unresolved = rep.board().refs().iter().any(|r| {
-            rep.board().ref_resolution(*r).is_none()
-                && rep.board().ref_at(*r).is_some_and(|at| at.index() <= cut)
+        let unresolved = rep.board().iter::<RefId>().iter().any(|r| {
+            rep.board().resolution(*r).is_none()
+                && rep
+                    .board()
+                    .get(*r)
+                    .map(Reference::at)
+                    .is_some_and(|at| at.index() <= cut)
         });
         if unresolved {
             shapes = Some(topology(&report, &objects));
@@ -585,8 +594,13 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
         }
         // a dimension is resolved in its view once the kernel has drawn the view
         let mut drawn = false;
-        for (id, v) in rep.board().views().into_iter().zip(&body.drawing.views) {
-            if let (Some(view), Some(g)) = (rep.board().view(id), view_geometry(&report, &v.name))
+        for (id, v) in rep
+            .board()
+            .iter::<ViewId>()
+            .into_iter()
+            .zip(&body.drawing.views)
+        {
+            if let (Some(view), Some(g)) = (rep.board().get(id), view_geometry(&report, &v.name))
                 && views.get(view.name()) != Some(&g)
             {
                 views.insert(view.name().to_owned(), g);
@@ -595,8 +609,8 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
         }
         // not yet resolved in its view; or waiting on a value and not yet
         // drawn at its stub (which a view drawn this round may now place)
-        let undrawn = rep.board().dimensions().into_iter().any(|d| {
-            match rep.board().dimension_resolution(d) {
+        let undrawn = rep.board().iter::<DimensionId>().into_iter().any(|d| {
+            match rep.board().resolution(d) {
                 None => true,
                 Some(Resolution::Pending(_)) => rep
                     .board()
@@ -640,15 +654,15 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
         // one waiting on a value is a query, listed, not a failure
         let waiting: Vec<String> = rep
             .board()
-            .dimensions()
+            .iter::<DimensionId>()
             .into_iter()
             .filter(|d| {
                 !matches!(
-                    rep.board().dimension_resolution(*d),
+                    rep.board().resolution(*d),
                     Some(Resolution::Resolved(_) | Resolution::Pending(_))
                 )
             })
-            .filter_map(|d| rep.board().dimension(d).map(|d| d.name().to_owned()))
+            .filter_map(|d| rep.board().get(d).map(|d| d.name().to_owned()))
             .collect();
         if !waiting.is_empty() {
             return failed(rep, vec![Failure::Unsettled(waiting)], round);
@@ -659,9 +673,9 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
         // the dimensions lowered, in the board's order: those Resolved in their
         // view, and those waiting on a value whose stub is drawn
         let lowered: Vec<_> = board
-            .dimensions()
+            .iter::<DimensionId>()
             .into_iter()
-            .filter(|d| match board.dimension_resolution(*d) {
+            .filter(|d| match board.resolution(*d) {
                 Some(Resolution::Resolved(_)) => true,
                 Some(Resolution::Pending(_)) => board
                     .dimension_stub(*d)
@@ -673,12 +687,7 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
         // each dimension's value is a fact read back, against the board's own number
         let read: Vec<_> = lowered
             .iter()
-            .filter(|(id, _)| {
-                matches!(
-                    board.dimension_resolution(*id),
-                    Some(Resolution::Resolved(_))
-                )
-            })
+            .filter(|(id, _)| matches!(board.resolution(*id), Some(Resolution::Resolved(_))))
             .map(|(id, m)| (*id, m.name.clone(), dimension_value(&report, &m.name)))
             .collect();
         // and the text each is drawn with, by the board's name
@@ -686,7 +695,7 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
             .iter()
             .filter_map(|(id, m)| {
                 let text = report.get(&format!("dim.{}.text", m.name))?;
-                Some((board.dimension(*id)?.name().to_owned(), text.clone()))
+                Some((board.get(*id)?.name().to_owned(), text.clone()))
             })
             .collect();
         // and where its label is, as the kernel has it
@@ -697,7 +706,7 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
                     .get(&format!("dim.{}.label", m.name))?
                     .split_once(',')?;
                 Some((
-                    board.dimension(*id)?.name().to_owned(),
+                    board.get(*id)?.name().to_owned(),
                     (x.parse().ok()?, y.parse().ok()?),
                 ))
             })
@@ -725,7 +734,7 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
         }
         // a label the source placed is where the kernel has it, or the build says so
         for (id, _) in &lowered {
-            let Some(d) = board.dimension(*id) else {
+            let Some(d) = board.get(*id) else {
                 continue;
             };
             let Some((x, y)) = d.offset() else {
@@ -747,7 +756,7 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
                 });
                 continue;
             };
-            match board.record_dimension_value(id, value) {
+            match board.record_fact(id, DimensionFact::Value(value)) {
                 Ok(()) => {}
                 Err(BoardError::DimensionMismatch {
                     predicted,

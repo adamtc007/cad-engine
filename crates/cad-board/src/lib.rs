@@ -23,6 +23,7 @@ mod ledger;
 mod plate;
 mod reference;
 mod select;
+mod table;
 mod topology;
 
 pub mod api {
@@ -31,19 +32,19 @@ pub mod api {
         PartFacts, PartInterface, PartSource, Placement, PlaneSite, Prediction,
     };
     pub use crate::board::{
-        Board, BoardError, Checked, Cursor, Cut, Facts, FeatureState, NodeId, PartId, Pattern,
-        SketchState, Verdict, Why, Word,
+        Board, BoardError, Checked, Cursor, Cut, Facts, FeatureState, NodeFact, NodeId, PartId,
+        Pattern, SketchState, Verdict, Why, Word,
     };
-    pub use crate::datum::DatumId;
+    pub use crate::datum::{Datum, DatumId};
     pub use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
     pub use crate::dof::{
         GeometryDof, MateKind, RIGID_PART_DOF, constraint_table, mate_table, sketch_geometry_table,
     };
     pub use crate::drawing::{
-        Curve2, Dimension, DimensionId, DimensionKind, DimensionSide, Export, ExportFormat,
-        Exported, GroupId, GroupSlot, InView, Measure, Projection, Section, SectionSide, Sheet,
-        SheetId, SheetSize, Stub, TitleBlock, Unmeasurable, View, ViewEdge, ViewGeometry,
-        ViewGroup, ViewId, ViewVertex, resolve_in_view,
+        Curve2, Dimension, DimensionFact, DimensionId, DimensionKind, DimensionSide, Export,
+        ExportFormat, ExportId, Exported, GroupId, GroupSlot, InView, Measure, Projection, Section,
+        SectionSide, Sheet, SheetId, SheetSize, Stub, TitleBlock, Unmeasurable, View, ViewEdge,
+        ViewGeometry, ViewGroup, ViewId, ViewVertex, resolve_in_view,
     };
     pub use crate::footprint::{Footprint, Outline};
     pub use crate::frame::{Frame, FrameOrigin, NoFrame, face_frame};
@@ -58,6 +59,7 @@ pub mod api {
     pub use crate::ledger::{AssemblyDof, Euler, Ledger, SketchDof, Unsupported};
     pub use crate::reference::{Binding, Candidates, LostReason, Query, Rebind, Resolution};
     pub use crate::select::{ElementSet, Orientation, RefExpr, RefId, Side, resolve, resolve_at};
+    pub use crate::table::{Handle, HistoryNode, Node, Reference};
     pub use crate::topology::{
         Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology, Vec3, VertexInfo,
     };
