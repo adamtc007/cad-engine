@@ -7,6 +7,7 @@ mod picture;
 mod run;
 mod substrate;
 mod topology;
+mod worker;
 
 pub mod api {
     pub use crate::counts::{Counts, counts};
@@ -17,4 +18,5 @@ pub mod api {
     pub use crate::topology::{
         Frame, datum_frame, dimension_value, frame, topology, view_geometry,
     };
+    pub use crate::worker::Session;
 }

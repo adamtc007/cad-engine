@@ -147,6 +147,7 @@ pub cad_engine::api::KernelFacts::substrate: core::option::Option<cad_engine::ap
 pub cad_engine::api::KernelFacts::valid: bool
 pub cad_engine::api::KernelFacts::version: core::option::Option<alloc::string::String>
 pub cad_engine::api::KernelFacts::volume: f64
+pub cad_engine::api::KernelFacts::worker: alloc::string::String
 impl core::clone::Clone for cad_engine::api::KernelFacts
 pub fn cad_engine::api::KernelFacts::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_engine::api::KernelFacts
@@ -186,6 +187,14 @@ impl core::clone::Clone for cad_engine::api::Outcome
 pub fn cad_engine::api::Outcome::clone(&self) -> Self
 impl core::fmt::Debug for cad_engine::api::Outcome
 pub fn cad_engine::api::Outcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_engine::api::Persistent
+impl cad_engine::api::Persistent
+pub fn cad_engine::api::Persistent::new() -> cad_engine::api::Persistent
+impl cad_engine::api::Kernel for cad_engine::api::Persistent
+pub fn cad_engine::api::Persistent::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
+pub fn cad_engine::api::Persistent::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
+impl core::default::Default for cad_engine::api::Persistent
+pub fn cad_engine::api::Persistent::default() -> Self
 pub struct cad_engine::api::RenderFacts
 pub cad_engine::api::RenderFacts::bytes: u64
 pub cad_engine::api::RenderFacts::executor: cad_engine::api::Executor
@@ -232,6 +241,9 @@ pub fn cad_engine::api::Kernel::run(&self, &cad_lower::model::Body, &std::path::
 impl cad_engine::api::Kernel for cad_engine::api::Headless
 pub fn cad_engine::api::Headless::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::Headless::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
+impl cad_engine::api::Kernel for cad_engine::api::Persistent
+pub fn cad_engine::api::Persistent::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
+pub fn cad_engine::api::Persistent::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::build(&str, &std::path::Path) -> cad_engine::api::Outcome
 pub fn cad_engine::api::build_with(&str, &dyn cad_engine::api::Kernel, &std::path::Path) -> cad_engine::api::Outcome
 pub fn cad_engine::api::dimensions(&cad_board::board::Board) -> alloc::vec::Vec<cad_engine::api::DimensionFacts>

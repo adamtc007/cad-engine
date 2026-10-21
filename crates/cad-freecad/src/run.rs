@@ -78,6 +78,16 @@ impl std::error::Error for RunError {}
 ///
 /// Writes `<name>.py`, `<name>.FCStd` and `<name>.step` into `out_dir`.
 pub fn run(body: &Body, out_dir: &Path) -> Result<Report, RunError> {
+    run_in(body, out_dir, None)
+}
+
+/// As [`run`], in a session's worker where there is one (the round's report
+/// says how it was run: `kernel.worker`).
+pub(crate) fn run_in(
+    body: &Body,
+    out_dir: &Path,
+    session: Option<&crate::worker::Session>,
+) -> Result<Report, RunError> {
     std::fs::create_dir_all(out_dir).map_err(RunError::Io)?;
     let abs = std::fs::canonicalize(out_dir).map_err(RunError::Io)?;
     let fcstd = abs.join(format!("{}.FCStd", body.name));
@@ -114,7 +124,10 @@ pub fn run(body: &Body, out_dir: &Path) -> Result<Report, RunError> {
         return Err(RunError::SubstrateDrift(drift.set));
     }
     std::fs::write(&script, py).map_err(RunError::Io)?;
-    let mut report = run_headless(&script)?;
+    let mut report = match session {
+        Some(s) => s.execute(&script)?,
+        None => run_headless(&script)?,
+    };
     let header = [
         ("substrate.kernel", substrate.freecad),
         ("substrate.revision", substrate.revision),
@@ -150,7 +163,7 @@ pub(crate) fn run_headless(script: &Path) -> Result<Report, RunError> {
 }
 
 /// The facts a run reported, if it says it is done.
-fn done(text: String) -> Result<Report, RunError> {
+pub(crate) fn done(text: String) -> Result<Report, RunError> {
     let report: Report = text
         .lines()
         .filter_map(|l| l.strip_prefix("RESULT "))

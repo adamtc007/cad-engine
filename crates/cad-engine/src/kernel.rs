@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use cad_freecad::api::{Report, RunError, render, run};
+use cad_freecad::api::{Report, RunError, Session, render, run};
 use cad_lower::api::Body;
 
 pub trait Kernel {
@@ -23,5 +23,27 @@ pub struct Headless;
 impl Kernel for Headless {
     fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
         run(body, out_dir)
+    }
+}
+
+/// The headless kernel with one FreeCAD process kept alive for the build
+/// session: the rounds after the first skip the process start-up. The same
+/// scripts run in it as per-run, and a protocol error retires it for per-run,
+/// reported in the round's facts (`KernelFacts::worker`). `build` uses one
+/// per call; `CAD_WORKER=off` runs every round per-run.
+#[derive(Default)]
+pub struct Persistent {
+    session: Session,
+}
+
+impl Persistent {
+    pub fn new() -> Persistent {
+        Persistent::default()
+    }
+}
+
+impl Kernel for Persistent {
+    fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
+        self.session.run(body, out_dir)
     }
 }

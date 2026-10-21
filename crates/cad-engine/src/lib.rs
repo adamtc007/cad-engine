@@ -16,7 +16,7 @@ mod outcome;
 pub mod api {
     pub use crate::build::{build, build_with};
     pub use crate::deliver::{export, render};
-    pub use crate::kernel::{Headless, Kernel};
+    pub use crate::kernel::{Headless, Kernel, Persistent};
     pub use crate::outcome::{
         DimensionFacts, Executor, ExportFacts, Failure, FeatureFacts, InterfaceFacts, KernelFacts,
         Move, Outcome, RenderFacts, SketchDof, Source, Status, SubstrateFacts, dimensions,

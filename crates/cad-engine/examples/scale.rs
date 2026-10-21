@@ -4,8 +4,9 @@
 //! once, each kernel round timed, as the build loop runs it.
 //!
 //!     cargo run --release -p cad-engine --example scale
+//!     CAD_WORKER=off cargo run --release -p cad-engine --example scale   # per-run
 
-use cad_engine::api::{Headless, Kernel, Status, build_with};
+use cad_engine::api::{Kernel, Persistent, Status, build_with};
 use cad_freecad::api::{Report, RunError};
 use cad_lower::api::Body;
 use cad_vocab::api::{Lexicon, check};
@@ -13,13 +14,14 @@ use std::cell::RefCell;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-/// The headless kernel, each run timed.
-struct Timed(RefCell<Vec<Duration>>);
+/// The headless kernel (the session's worker, or per-run with `CAD_WORKER=off`),
+/// each run timed.
+struct Timed(RefCell<Vec<Duration>>, Persistent);
 
 impl Kernel for Timed {
     fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
         let started = Instant::now();
-        let r = Headless.run(body, out_dir);
+        let r = self.1.run(body, out_dir);
         self.0.borrow_mut().push(started.elapsed());
         r
     }
@@ -70,7 +72,7 @@ fn main() {
     }
     let out = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/scale");
     let _ = std::fs::remove_dir_all(&out);
-    let kernel = Timed(RefCell::new(Vec::new()));
+    let kernel = Timed(RefCell::new(Vec::new()), Persistent::new());
     let started = Instant::now();
     let o = build_with(&src, &kernel, &out);
     let total = started.elapsed();
@@ -91,6 +93,7 @@ fn main() {
         println!("  {} {:?} {:?}", f.label, f.source, f.facts.euler);
     }
     if let Some(k) = o.kernel() {
+        println!("  kernel worker: {}", k.worker);
         println!(
             "  body: valid {}, solids {}, volume {:.4}",
             k.valid, k.solids, k.volume

@@ -14,7 +14,7 @@ use cad_vocab::api::{
     Item, Known, Lexicon, Oracle, Problem, ProblemKind, Report, Views, check_resolved,
 };
 
-use crate::kernel::{Headless, Kernel};
+use crate::kernel::{Kernel, Persistent};
 use crate::outcome::{
     Executor, ExportFacts, Failure, FeatureFacts, KernelFacts, Move, Outcome, SketchDof, Source,
     Status, SubstrateFacts, dimensions, interfaces,
@@ -25,7 +25,7 @@ const MAX_ROUNDS: usize = 8;
 
 /// Build `source` in the headless kernel, writing its files under `out_dir`.
 pub fn build(source: &str, out_dir: &Path) -> Outcome {
-    build_with(source, &Headless, out_dir)
+    build_with(source, &Persistent::new(), out_dir)
 }
 
 fn feature_name(f: &Feature) -> &str {
@@ -115,6 +115,7 @@ fn kernel_facts(r: &KernelReport) -> Option<KernelFacts> {
         volume: r.get("body.volume")?.parse().ok()?,
         bbox: [*bbox.first()?, *bbox.get(1)?, *bbox.get(2)?],
         version: r.get("kernel.version").cloned(),
+        worker: r.get("kernel.worker").cloned().unwrap_or_default(),
         substrate: r.get("substrate.kernel").map(|kernel| SubstrateFacts {
             kernel: kernel.clone(),
             revision: r.get("substrate.revision").cloned().unwrap_or_default(),

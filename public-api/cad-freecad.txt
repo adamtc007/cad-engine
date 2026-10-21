@@ -64,6 +64,12 @@ impl core::cmp::PartialEq for cad_freecad::api::Rendered
 pub fn cad_freecad::api::Rendered::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_freecad::api::Rendered
 pub fn cad_freecad::api::Rendered::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_freecad::api::Session
+impl cad_freecad::api::Session
+pub fn cad_freecad::api::Session::new() -> cad_freecad::api::Session
+pub fn cad_freecad::api::Session::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::api::Report, cad_freecad::api::RunError>
+impl core::default::Default for cad_freecad::api::Session
+pub fn cad_freecad::api::Session::default() -> Self
 pub struct cad_freecad::api::Substrate
 pub cad_freecad::api::Substrate::freecad: alloc::string::String
 pub cad_freecad::api::Substrate::occt: alloc::string::String

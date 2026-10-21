@@ -42,6 +42,10 @@ pub struct KernelFacts {
     /// Bounding box lengths in x, y, z, in mm.
     pub bbox: [f64; 3],
     pub version: Option<String>,
+    /// How the last round was run: `started` or `reused` (the session's
+    /// worker), `per-run`, or `fallback: why` (the worker retired on a
+    /// protocol error); empty from a kernel that does not say.
+    pub worker: String,
     /// The substrate the run stood on, the build report's header: `None` from
     /// a kernel that does not say (a stand-in).
     pub substrate: Option<SubstrateFacts>,

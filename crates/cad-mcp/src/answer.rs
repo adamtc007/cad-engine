@@ -226,6 +226,7 @@ pub(crate) fn build(o: &Outcome) -> Value {
         "valid": o.kernel().map(|k| k.valid),
         "solids": o.kernel().map(|k| k.solids),
         "kernel_version": o.kernel().and_then(|k| k.version.clone()),
+        "worker": o.kernel().map(|k| k.worker.clone()),
         // the header: the substrate the run stood on (V&S Substrate change detection)
         "substrate": o.kernel().and_then(|k| k.substrate.as_ref()).map(|s| json!({
             "kernel": s.kernel,
