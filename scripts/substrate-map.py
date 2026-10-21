@@ -24,9 +24,12 @@ It also follows into the App-side C++ for the types the lowering creates
 emitter's own): for each, its class chain within the modules read (`Pad` →
 `FeatureExtrude` → `ProfileBased` → …), every property declared along it with
 its type, the values of each enumeration, and which of them the lowering sets
-and where each is declared. That recipe is hashed, and the hash is Appendix A's
-recipe-hash column, one row per lowering target (V&S "Substrate change
-detection", the source-recipe level); a row whose hash is not the one the
+and where each is declared. Each recipe carries two hashes, Appendix A's
+recipe-hash columns, one row per lowering target (V&S "Substrate change
+detection", the source-recipe level): the set hash, over the properties the
+lowering sets (each with its type and enumeration values), whose drift stops a
+build; and the chain hash, over the class chain and every property declared
+along it, whose drift is informational. A hash that is not the one the
 appendix carried is marked changed.
 
 FreeCAD's source is read, never built. Usage:
@@ -370,10 +373,21 @@ def find_class(tree, module, name):
     return None
 
 
+class Recipe:
+    """A lowering target's recipe at one commit: its set lines and hash, its
+    chain lines and hash, where each property is declared, the class chain."""
+
+    def __init__(self, ty, sets, set_lines, set_hash, chain_lines, chain_hash, decls, chain):
+        self.ty, self.sets = ty, sets
+        self.set_lines, self.set_hash = set_lines, set_hash
+        self.chain_lines, self.chain_hash = chain_lines, chain_hash
+        self.decls, self.chain = decls, chain
+
+
 def recipe(tree, ty, sets):
     """A lowering target's recipe: its class chain within the module, every
     property declared along it with its type and enumeration values, and
-    where each property the lowering sets is declared. Lines, then hash."""
+    where each property the lowering sets is declared. Two hashes."""
     module, name = ty.split("::")
     chain, decls, enums = [], {}, {}
     seen = set()
@@ -403,24 +417,35 @@ def recipe(tree, ty, sets):
                 todo.append(tuple(base.split("::")[-2:]))
             else:
                 todo.append((module, base))
-    lines = [f"type {ty}", "chain " + " > ".join(chain)]
-    lines += [f"decl {c}.{p}: {k}" for p, (c, k) in sorted(decls.items())]
-    lines += [f"enum {p}: {', '.join(v)}" for p, v in sorted(enums.items())]
-    lines += [f"sets {p} @ {decls[p][0] if p in decls else 'outside the chain read'}" for p in sets]
-    digest = hashlib.sha256("\n".join(lines).encode()).hexdigest()[:12]
-    return lines, digest, decls, chain
+    # the chain level: the type, its class chain, every property declared
+    # along it with its type, each enumeration's values
+    chain_lines = [f"type {ty}", "chain " + " > ".join(chain)]
+    chain_lines += [f"decl {c}.{p}: {k}" for p, (c, k) in sorted(decls.items())]
+    chain_lines += [f"enum {p}: {', '.join(v)}" for p, v in sorted(enums.items())]
+    # the set level: only the properties the lowering sets, each with its type
+    # and enumeration values (where it is declared is the chain's business)
+    set_lines = [f"type {ty}"]
+    for p in sorted(sets):
+        if p in decls:
+            vals = f" [{', '.join(enums[p])}]" if p in enums else ""
+            set_lines.append(f"set {p}: {decls[p][1]}{vals}")
+        else:
+            set_lines.append(f"set {p}: outside the chain read")
+    h = lambda lines: hashlib.sha256("\n".join(lines).encode()).hexdigest()[:12]
+    return Recipe(ty, sets, set_lines, h(set_lines), chain_lines, h(chain_lines), decls, chain)
 
 
 def recipe_rows(tree):
-    return [(ty, sets, *recipe(tree, ty, sets)) for ty, sets in lowering_recipes()]
+    return [recipe(tree, ty, sets) for ty, sets in lowering_recipes()]
 
 
 def old_hashes(text):
-    """The recipe hashes Appendix A carries now, by lowering target."""
+    """The recipe hashes Appendix A carries now, by lowering target: (set, chain)."""
     if RECIPE_BEGIN not in text:
         return {}
     block = text[text.index(RECIPE_BEGIN): text.index(RECIPE_END)]
-    return {m.group(1): m.group(2) for m in re.finditer(r"^\| `([^`]+)` \|.*\| `([0-9a-f]{12})`", block, re.M)}
+    return {m.group(1): (m.group(2), m.group(3)) for m in re.finditer(
+        r"^\| `([^`]+)` \|.*\| `([0-9a-f]{12})`[^|]*\| `([0-9a-f]{12})`", block, re.M)}
 
 
 def recipe_block(tree, commit, previous):
@@ -428,20 +453,22 @@ def recipe_block(tree, commit, previous):
     out = [
         RECIPE_BEGIN,
         "",
-        f"Read from FreeCAD `{commit}`: each type the lowering creates (the recipe table in `crates/cad-freecad/src/substrate.rs`), followed into its App-side C++ class chain; the hash is over the chain, every property declared along it with its type, each enumeration's values, and where each property the lowering sets is declared. A hash that is not the one this table carried before is marked changed.",
+        f"Read from FreeCAD `{commit}`: each type the lowering creates (the recipe table in `crates/cad-freecad/src/substrate.rs`), followed into its App-side C++ class chain. Two hashes per target: the **set hash**, over the properties the lowering sets, each with its type and enumeration values, whose drift stops a build (`SubstrateDrift`); and the **chain hash**, over the class chain and every property declared along it, whose drift is informational (the build header's chain drift; `scripts/substrate-map.py --check`). A hash that is not the one this table carried before is marked changed.",
         "",
-        "| Lowering target | Class chain (App C++; the core `App` classes are hashed, not listed) | The lowering sets (declared in) | Recipe hash |",
-        "| --- | --- | --- | --- |",
+        "| Lowering target | Class chain (App C++; the core `App` classes are hashed, not listed) | The lowering sets (declared in) | Set hash | Chain hash |",
+        "| --- | --- | --- | --- | --- |",
     ]
-    for ty, sets, lines, digest, decls, chain in rows:
+    for r in rows:
         where = ", ".join(
-            f"`{p}` ({decls[p][0].split('::')[-1]}, {decls[p][1]})" if p in decls else f"`{p}` (outside the chain read)"
-            for p in sets
+            f"`{p}` ({r.decls[p][0].split('::')[-1]}, {r.decls[p][1]})" if p in r.decls else f"`{p}` (outside the chain read)"
+            for p in r.sets
         )
-        was = previous.get(ty)
-        mark = f" (changed, was `{was}`)" if was and was != digest else ""
-        own = [c.split("::")[-1] for c in chain if not c.startswith(("App::", "Base::"))]
-        out.append(f"| `{ty}` | {' > '.join(own)} | {where} | `{digest}`{mark} |")
+        was_set, was_chain = previous.get(r.ty, (None, None))
+        mark = lambda was, now: f" (changed, was `{was}`)" if was and was != now else ""
+        own = [c.split("::")[-1] for c in r.chain if not c.startswith(("App::", "Base::"))]
+        out.append(
+            f"| `{r.ty}` | {' > '.join(own)} | {where} | `{r.set_hash}`{mark(was_set, r.set_hash)} | `{r.chain_hash}`{mark(was_chain, r.chain_hash)} |"
+        )
     out += ["", RECIPE_END]
     return "\n".join(out)
 
@@ -460,6 +487,7 @@ def splice_recipes(text, block):
 def against(src, commit):
     """Each lowering target's recipe at the checkout and at `commit`: what moved."""
     here = Tree(src)
+    label = commit
     try:
         here.git("cat-file", "-e", f"{commit}^{{commit}}")
     except subprocess.CalledProcessError:
@@ -467,23 +495,35 @@ def against(src, commit):
                        check=True, capture_output=True)
         commit = "FETCH_HEAD"
     there = Tree(src, commit)
-    a = {ty: (lines, digest) for ty, _, lines, digest, _, _ in recipe_rows(here)}
-    b = {ty: (lines, digest) for ty, _, lines, digest, _, _ in recipe_rows(there)}
-    moved = 0
-    print(f"| Lowering target | {commit_of(src)} | {commit} | What moved |")
-    print("| --- | --- | --- | --- |")
-    for ty in a:
-        la, ha = a[ty]
-        lb, hb = b.get(ty, ([], "absent"))
-        if ha == hb:
-            print(f"| `{ty}` | `{ha}` | `{hb}` | — |")
+    a = {r.ty: r for r in recipe_rows(here)}
+    b = {r.ty: r for r in recipe_rows(there)}
+    set_moved = chain_moved = 0
+    print(f"| Lowering target | Level | Set hash {commit_of(src)} | Set hash {label} | Chain hash {commit_of(src)} | Chain hash {label} | What moved |")
+    print("| --- | --- | --- | --- | --- | --- | --- |")
+    for ty, ra in a.items():
+        rb = b.get(ty)
+        if rb is None:
+            set_moved += 1
+            print(f"| `{ty}` | set | `{ra.set_hash}` | absent | `{ra.chain_hash}` | absent | not read at {label} |")
             continue
-        moved += 1
+        if (ra.set_hash, ra.chain_hash) == (rb.set_hash, rb.chain_hash):
+            print(f"| `{ty}` | — | `{ra.set_hash}` | `{rb.set_hash}` | `{ra.chain_hash}` | `{rb.chain_hash}` | — |")
+            continue
+        level = "set" if ra.set_hash != rb.set_hash else "chain"
+        if level == "set":
+            set_moved += 1
+            la, lb = ra.set_lines, rb.set_lines
+        else:
+            chain_moved += 1
+            la, lb = ra.chain_lines, rb.chain_lines
         gone = [l for l in la if l not in lb]
         came = [l for l in lb if l not in la]
         what = "; ".join([f"− {l}" for l in gone] + [f"+ {l}" for l in came])
-        print(f"| `{ty}` | `{ha}` | `{hb}` (changed) | {what} |")
-    return 1 if moved else 0
+        print(f"| `{ty}` | {level} | `{ra.set_hash}` | `{rb.set_hash}` | `{ra.chain_hash}` | `{rb.chain_hash}` | {what} |")
+    total = len(a)
+    print()
+    print(f"{set_moved} of {total} moved at the set level (a build would stop), {chain_moved} more at the chain level only (informational).")
+    return 1 if set_moved else 0
 
 
 def main():
@@ -502,12 +542,21 @@ def main():
     if not commit.startswith(EXPECTED_COMMIT):
         print(f"substrate-map: note: read FreeCAD {commit}, the V&S names {EXPECTED_COMMIT}", file=sys.stderr)
     text = VS.read_text()
-    new = splice(text, block)
-    new = splice_recipes(new, recipe_block(Tree(src), commit, old_hashes(text)))
+    previous = old_hashes(text)
+    recipes = recipe_block(Tree(src), commit, previous)
+    new = splice_recipes(splice(text, block), recipes)
     if new == text:
         print("substrate-map: Appendix A is current")
         return 0
     if args.check:
+        # a chain hash that moved alone is informational; anything else is not
+        rows = recipe_rows(Tree(src))
+        set_moved = [r.ty for r in rows if previous.get(r.ty, (None, None))[0] != r.set_hash]
+        outside = splice_recipes(splice(text, block), RECIPE_BEGIN + RECIPE_END) != splice_recipes(text, RECIPE_BEGIN + RECIPE_END)
+        chain_moved = [r.ty for r in rows if previous.get(r.ty, (None, None))[1] != r.chain_hash]
+        if not set_moved and not outside and chain_moved:
+            print("substrate-map: informational: chain hashes differ from Appendix A for " + ", ".join(chain_moved))
+            return 0
         print("substrate-map: Appendix A differs from what the source gives")
         return 1
     VS.write_text(new)

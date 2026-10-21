@@ -110,8 +110,8 @@ pub fn run(body: &Body, out_dir: &Path) -> Result<Report, RunError> {
     // runner's) runs on and reports the drift instead
     let (substrate, drift) = crate::substrate::check(&crate::substrate::touched(&py))?;
     let report_only = std::env::var("CAD_SUBSTRATE_DRIFT").is_ok_and(|v| v == "report");
-    if !drift.is_empty() && !report_only {
-        return Err(RunError::SubstrateDrift(drift));
+    if !drift.set.is_empty() && !report_only {
+        return Err(RunError::SubstrateDrift(drift.set));
     }
     std::fs::write(&script, py).map_err(RunError::Io)?;
     let mut report = run_headless(&script)?;
@@ -119,6 +119,7 @@ pub fn run(body: &Body, out_dir: &Path) -> Result<Report, RunError> {
         ("substrate.kernel", substrate.freecad),
         ("substrate.revision", substrate.revision),
         ("substrate.occt", substrate.occt),
+        ("substrate.set_hash", substrate.set_hash),
         ("substrate.schema", substrate.schema),
         (
             "substrate.pinned",
@@ -127,7 +128,8 @@ pub fn run(body: &Body, out_dir: &Path) -> Result<Report, RunError> {
                 .map(|p| p.display().to_string())
                 .unwrap_or_default(),
         ),
-        ("substrate.drift", drift.join("; ")),
+        ("substrate.drift", drift.set.join("; ")),
+        ("substrate.chain_drift", drift.chain.join("; ")),
     ];
     for (k, v) in header {
         report.insert(k.to_owned(), v);

@@ -49,18 +49,24 @@ pub struct KernelFacts {
 
 /// The substrate a run stood on (V&S "Substrate change detection", the
 /// runtime schema level): the FreeCAD version and revision, the OCCT it was
-/// built with, the hash of its schema for the lowering's types, the pinned
-/// schema it was compared with, and any drift a run was let go on with
-/// (the conformance runner's; a build refuses on drift).
+/// built with, two hashes over the lowering's types (the set hash, over the
+/// properties the lowering sets; the chain hash, `schema`, over every property
+/// of the types), the pinned schema it was compared with, and the drift: the
+/// set-level drift a run was let go on with (the conformance runner's; a build
+/// refuses on it), and the chain-level drift, reported and never a refusal.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SubstrateFacts {
     /// The kernel's version (`1.1.4`).
     pub kernel: String,
     pub revision: String,
     pub occt: String,
+    /// The set hash: over the properties the lowering sets.
+    pub set_hash: String,
+    /// The chain hash: over every property of the lowering's types.
     pub schema: String,
     pub pinned: String,
     pub drift: Vec<String>,
+    pub chain_drift: Vec<String>,
 }
 
 /// A word legal at the end of the history, and the nodes its legality rests on.

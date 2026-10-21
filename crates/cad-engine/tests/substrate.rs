@@ -37,9 +37,10 @@ fn a_build_reports_its_substrate_and_refuses_one_that_is_not_pinned() {
         .and_then(|k| k.substrate.clone())
         .expect("the header");
     assert_eq!((s.kernel.as_str(), s.occt.as_str()), ("1.1.4", "7.8.1"));
-    assert_eq!(s.schema.len(), 16, "{s:?}");
+    assert_eq!((s.set_hash.len(), s.schema.len()), (16, 16), "{s:?}");
+    assert_ne!(s.set_hash, s.schema, "two hashes over two sets");
     assert!(s.pinned.ends_with("substrate/1.1.4.json"), "{s:?}");
-    assert!(s.drift.is_empty(), "{s:?}");
+    assert!(s.drift.is_empty() && s.chain_drift.is_empty(), "{s:?}");
 
     // the pinned schema as committed, with the pocket's `Type` values moved
     // and the pad's `Length` taken out: the plate touches both, and the
@@ -61,6 +62,20 @@ fn a_build_reports_its_substrate_and_refuses_one_that_is_not_pinned() {
     std::fs::create_dir_all(&pins).expect("dir");
     std::fs::write(pins.join("1.1.4.json"), tampered).expect("write");
     child("tampered", &pins);
+    // a property the lowering never sets, moved: the chain level, reported and
+    // the build goes on (a pad's `Refine`, taken out of the pin)
+    let (head, pad) = pinned
+        .split_once("\"PartDesign::Pad\": {")
+        .expect("the pad in the pinned schema");
+    let chain = format!(
+        "{head}\"PartDesign::Pad\": {{{}",
+        pad.replacen("   \"Refine\": \"App::PropertyBool\",\n", "", 1)
+    );
+    assert_ne!(chain, pinned);
+    let pins = out().join("chain-pins");
+    std::fs::create_dir_all(&pins).expect("dir");
+    std::fs::write(pins.join("1.1.4.json"), chain).expect("write");
+    child("chain", &pins);
     // a version with nothing pinned is refused by that alone
     let none = out().join("no-pins");
     std::fs::create_dir_all(&none).expect("dir");
@@ -74,6 +89,22 @@ fn the_child() {
         return;
     };
     let o = build(PLATE, &out().join(&case));
+    if case == "chain" {
+        assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+        let s = o
+            .kernel()
+            .and_then(|k| k.substrate.clone())
+            .expect("the header");
+        assert!(s.drift.is_empty(), "{s:?}");
+        assert!(
+            s.chain_drift
+                .iter()
+                .any(|d| d == "PartDesign::Pad.Refine: new (App::PropertyBool)"),
+            "{:?}",
+            s.chain_drift
+        );
+        return;
+    }
     assert_eq!(o.status(), Status::Failed);
     let [Failure::SubstrateDrift(drift)] = o.failures() else {
         panic!("{:?}", o.failures());

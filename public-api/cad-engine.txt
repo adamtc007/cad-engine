@@ -211,12 +211,14 @@ pub fn cad_engine::api::SketchDof::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::SketchDof
 pub fn cad_engine::api::SketchDof::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::SubstrateFacts
+pub cad_engine::api::SubstrateFacts::chain_drift: alloc::vec::Vec<alloc::string::String>
 pub cad_engine::api::SubstrateFacts::drift: alloc::vec::Vec<alloc::string::String>
 pub cad_engine::api::SubstrateFacts::kernel: alloc::string::String
 pub cad_engine::api::SubstrateFacts::occt: alloc::string::String
 pub cad_engine::api::SubstrateFacts::pinned: alloc::string::String
 pub cad_engine::api::SubstrateFacts::revision: alloc::string::String
 pub cad_engine::api::SubstrateFacts::schema: alloc::string::String
+pub cad_engine::api::SubstrateFacts::set_hash: alloc::string::String
 impl core::clone::Clone for cad_engine::api::SubstrateFacts
 pub fn cad_engine::api::SubstrateFacts::clone(&self) -> Self
 impl core::cmp::Eq for cad_engine::api::SubstrateFacts

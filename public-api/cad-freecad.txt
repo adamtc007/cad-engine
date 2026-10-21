@@ -70,6 +70,7 @@ pub cad_freecad::api::Substrate::occt: alloc::string::String
 pub cad_freecad::api::Substrate::pinned: core::option::Option<std::path::PathBuf>
 pub cad_freecad::api::Substrate::revision: alloc::string::String
 pub cad_freecad::api::Substrate::schema: alloc::string::String
+pub cad_freecad::api::Substrate::set_hash: alloc::string::String
 impl core::clone::Clone for cad_freecad::api::Substrate
 pub fn cad_freecad::api::Substrate::clone(&self) -> Self
 impl core::cmp::Eq for cad_freecad::api::Substrate

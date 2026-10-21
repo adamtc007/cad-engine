@@ -200,10 +200,11 @@ fn main() {
             if let Some(s) = o.kernel().and_then(|k| k.substrate.clone()) {
                 version = s.kernel.clone();
                 header = format!(
-                    "kernel {} ({}), OCCT {}, schema {}, pinned {}{}",
+                    "kernel {} ({}), OCCT {}, set hash {}, chain hash {}, pinned {}{}{}",
                     s.kernel,
                     s.revision,
                     s.occt,
+                    s.set_hash,
                     s.schema,
                     if s.pinned.is_empty() {
                         "none".to_owned()
@@ -216,7 +217,12 @@ fn main() {
                     if s.drift.is_empty() {
                         String::new()
                     } else {
-                        format!(", drift: {}", s.drift.join("; "))
+                        format!(", set drift: {}", s.drift.join("; "))
+                    },
+                    if s.chain_drift.is_empty() {
+                        String::new()
+                    } else {
+                        format!(", chain drift: {}", s.chain_drift.join("; "))
                     }
                 );
             }

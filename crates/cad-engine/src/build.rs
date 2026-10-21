@@ -119,15 +119,21 @@ fn kernel_facts(r: &KernelReport) -> Option<KernelFacts> {
             kernel: kernel.clone(),
             revision: r.get("substrate.revision").cloned().unwrap_or_default(),
             occt: r.get("substrate.occt").cloned().unwrap_or_default(),
+            set_hash: r.get("substrate.set_hash").cloned().unwrap_or_default(),
             schema: r.get("substrate.schema").cloned().unwrap_or_default(),
             pinned: r.get("substrate.pinned").cloned().unwrap_or_default(),
-            drift: r
-                .get("substrate.drift")
-                .filter(|d| !d.is_empty())
-                .map(|d| d.split("; ").map(str::to_owned).collect())
-                .unwrap_or_default(),
+            drift: listed(r.get("substrate.drift")),
+            chain_drift: listed(r.get("substrate.chain_drift")),
         }),
     })
+}
+
+/// A `; `-joined list in the kernel's report.
+fn listed(joined: Option<&String>) -> Vec<String> {
+    joined
+        .filter(|d| !d.is_empty())
+        .map(|d| d.split("; ").map(str::to_owned).collect())
+        .unwrap_or_default()
 }
 
 /// Each sketch's ledger DoF beside the solver's, which the kernel reports.

@@ -7,8 +7,11 @@
 //! is pinned per version under `substrate/<version>.json` in the repository,
 //! committed, and changed only by a reviewed diff, as the public-API
 //! baselines are. A run whose live schema differs from the pinned one for a
-//! type its document touches is refused (`SubstrateDrift`), naming each
-//! difference; a version with no pinned schema is refused the same way. The
+//! type its document touches, in a property the lowering sets, is refused
+//! (`SubstrateDrift`), naming each difference; a version with no pinned schema
+//! is refused the same way. A difference in a property the lowering does not
+//! set is chain-level: reported in the build's header, never a refusal (two
+//! hashes per target, ruled on cad-ref-007). The
 //! probe's Python is transport: it creates each type, reads, and writes JSON.
 //! FreeCAD is named here only (rule 8).
 
@@ -103,13 +106,17 @@ pub(crate) const RECIPES: &[(&str, &[&str])] = &[
 ];
 
 /// The substrate a run stands on: the FreeCAD version and revision, the OCCT
-/// it was built with, and the hash of its schema for the lowering's types;
-/// `pinned` names the pinned schema compared, if there is one.
+/// it was built with, and two hashes over the lowering's types: `set_hash`
+/// over the properties the lowering sets (their types and enumeration values),
+/// whose drift stops a build, and `schema`, the chain hash, over every
+/// property the types have, whose drift is reported only; `pinned` names the
+/// pinned schema compared, if there is one.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Substrate {
     pub freecad: String,
     pub revision: String,
     pub occt: String,
+    pub set_hash: String,
     pub schema: String,
     pub pinned: Option<PathBuf>,
 }
@@ -284,29 +291,72 @@ fn hash(lines: &[String]) -> String {
     format!("{h:016x}")
 }
 
+/// The properties the lowering sets on a type.
+fn sets(t: &str) -> &'static [&'static str] {
+    RECIPES
+        .iter()
+        .find(|(r, _)| *r == t)
+        .map(|(_, p)| *p)
+        .unwrap_or_default()
+}
+
+/// The set lines: one per property the lowering sets, with its type or
+/// enumeration in the schema (`absent` where there is none): what the set hash
+/// is over.
+fn set_lines(types: &Schema) -> Vec<String> {
+    RECIPES
+        .iter()
+        .flat_map(|(t, props)| {
+            let have = types.get(*t);
+            props.iter().map(move |p| {
+                let k = have
+                    .and_then(|h| h.get(*p))
+                    .map_or("absent", String::as_str);
+                format!("{t}|{p}|{k}")
+            })
+        })
+        .collect()
+}
+
+/// What differs between the live schema and the pinned one, on two levels.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Drift {
+    /// In a property the lowering sets, or a whole type: stops a build.
+    pub(crate) set: Vec<String>,
+    /// In any other property along the type's chain: reported, never a refusal.
+    pub(crate) chain: Vec<String>,
+}
+
 /// What differs, type by type, between the live schema and the pinned one
 /// for the types named: each property gone, come, or of another type or
-/// enumeration.
-fn drift(live: &Schema, pinned: &Schema, types: &[&str]) -> Vec<String> {
-    let mut out = Vec::new();
+/// enumeration, by whether the lowering sets it.
+fn drift(live: &Schema, pinned: &Schema, types: &[&str]) -> Drift {
+    let mut out = Drift::default();
     for t in types {
         match (live.get(*t), pinned.get(*t)) {
             (None, None) => {}
-            (Some(_), None) => out.push(format!("{t}: not in the pinned schema")),
-            (None, Some(_)) => out.push(format!("{t}: not in the installed binary")),
+            (Some(_), None) => out.set.push(format!("{t}: not in the pinned schema")),
+            (None, Some(_)) => out.set.push(format!("{t}: not in the installed binary")),
             (Some(l), Some(p)) => {
+                let mut note = |name: &str, what: String| {
+                    if sets(t).contains(&name) {
+                        out.set.push(what);
+                    } else {
+                        out.chain.push(what);
+                    }
+                };
                 for (name, k) in p {
                     match l.get(name) {
-                        None => out.push(format!("{t}.{name}: gone (was {k})")),
+                        None => note(name, format!("{t}.{name}: gone (was {k})")),
                         Some(lk) if lk != k => {
-                            out.push(format!("{t}.{name}: {lk} (pinned {k})"));
+                            note(name, format!("{t}.{name}: {lk} (pinned {k})"));
                         }
                         Some(_) => {}
                     }
                 }
                 for (name, k) in l {
                     if !p.contains_key(name) {
-                        out.push(format!("{t}.{name}: new ({k})"));
+                        note(name, format!("{t}.{name}: new ({k})"));
                     }
                 }
             }
@@ -330,19 +380,15 @@ pub(crate) fn touched(py: &str) -> Vec<&'static str> {
 
 /// The substrate the installed binary is, compared with its pinned schema
 /// for `types`: the facts, and the drift (empty when it is the one pinned).
-/// A version with no pinned schema drifts by that alone.
-pub(crate) fn check(types: &[&str]) -> Result<(Substrate, Vec<String>), RunError> {
+/// A version with no pinned schema drifts by that alone, at the set level.
+pub(crate) fn check(types: &[&str]) -> Result<(Substrate, Drift), RunError> {
     let live = live()?;
     let path = pinned_dir().join(format!("{}.json", live.freecad));
     let path = std::fs::canonicalize(&path).unwrap_or(path);
     // a property the lowering sets that the binary does not have is drift
     // whatever is pinned
     let unset = types.iter().flat_map(|t| {
-        let props = RECIPES
-            .iter()
-            .find(|(r, _)| r == t)
-            .map(|(_, p)| *p)
-            .unwrap_or_default();
+        let props = sets(t);
         let have = live.types.get(*t);
         props
             .iter()
@@ -359,16 +405,20 @@ pub(crate) fn check(types: &[&str]) -> Result<(Substrate, Vec<String>), RunError
     } else {
         (
             None,
-            vec![format!(
-                "FreeCAD {} has no pinned schema ({})",
-                live.freecad,
-                path.display()
-            )],
+            Drift {
+                set: vec![format!(
+                    "FreeCAD {} has no pinned schema ({})",
+                    live.freecad,
+                    path.display()
+                )],
+                chain: Vec::new(),
+            },
         )
     };
-    drifted.extend(unset);
+    drifted.set.extend(unset);
     Ok((
         Substrate {
+            set_hash: hash(&set_lines(&live.types)),
             schema: hash(&lines(&live.types, None)),
             freecad: live.freecad,
             revision: live.revision,
@@ -430,17 +480,53 @@ mod tests {
             ("PartDesign::Pocket", "Depth", "App::PropertyLength"),
             ("TechDraw::DrawPage", "Template", "App::PropertyLinkSub"),
         ]);
-        assert!(drift(&pinned, &pinned, &["PartDesign::Pocket"]).is_empty());
         assert_eq!(
-            drift(&live, &pinned, &["PartDesign::Pocket"]),
+            drift(&pinned, &pinned, &["PartDesign::Pocket"]),
+            Drift::default()
+        );
+        // the lowering sets Type and Length: their drift stops a build; Depth
+        // is on the chain and the lowering never sets it: reported only
+        let d = drift(&live, &pinned, &["PartDesign::Pocket"]);
+        assert_eq!(
+            d.set,
             [
                 "PartDesign::Pocket.Length: gone (was App::PropertyLength)",
                 "PartDesign::Pocket.Type: App::PropertyEnumeration [Length, Through] (pinned App::PropertyEnumeration [Length, ThroughAll])",
-                "PartDesign::Pocket.Depth: new (App::PropertyLength)",
             ]
         );
-        assert_eq!(drift(&live, &pinned, &["TechDraw::DrawPage"]).len(), 1);
+        assert_eq!(
+            d.chain,
+            ["PartDesign::Pocket.Depth: new (App::PropertyLength)"]
+        );
+        let page = drift(&live, &pinned, &["TechDraw::DrawPage"]);
+        assert_eq!((page.set.len(), page.chain.len()), (1, 0));
         assert_ne!(hash(&lines(&live, None)), hash(&lines(&pinned, None)));
+    }
+
+    /// The set hash is over the properties the lowering sets and nothing else:
+    /// a property on the chain that it does not set moves the chain hash alone;
+    /// one it sets, or its type, or an enumeration's values, moves both.
+    #[test]
+    fn the_set_hash_moves_with_what_the_lowering_sets_and_the_chain_hash_with_all() {
+        let base = schema(&[
+            ("PartDesign::Pad", "Length", "App::PropertyLength"),
+            ("PartDesign::Pad", "Refine", "App::PropertyBool"),
+        ]);
+        let mut aside = base.clone();
+        aside
+            .get_mut("PartDesign::Pad")
+            .expect("pad")
+            .insert("Refine2".to_owned(), "App::PropertyBool".to_owned());
+        assert_eq!(hash(&set_lines(&base)), hash(&set_lines(&aside)));
+        assert_ne!(hash(&lines(&base, None)), hash(&lines(&aside, None)));
+        let mut set = base.clone();
+        set.get_mut("PartDesign::Pad")
+            .expect("pad")
+            .insert("Length".to_owned(), "App::PropertyDistance".to_owned());
+        assert_ne!(hash(&set_lines(&base)), hash(&set_lines(&set)));
+        assert_ne!(hash(&lines(&base, None)), hash(&lines(&set, None)));
+        // a property the lowering sets that is not there is its own line
+        assert!(set_lines(&base).contains(&"PartDesign::Pad|Profile|absent".to_owned()));
     }
 
     #[test]
