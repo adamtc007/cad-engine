@@ -138,13 +138,14 @@ pub cad_vocab::api::ProblemKind::NamedValue::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::NestedDefinition
 pub cad_vocab::api::ProblemKind::NoOpenSketch
 pub cad_vocab::api::ProblemKind::NoOpenSketch::word: alloc::string::String
-pub cad_vocab::api::ProblemKind::NonPositive
-pub cad_vocab::api::ProblemKind::NonPositive::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotACount
 pub cad_vocab::api::ProblemKind::NotACount::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotAFacePair
 pub cad_vocab::api::ProblemKind::NotAFacePair::detail: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotAFacePair::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::NotAMagnitude
+pub cad_vocab::api::ProblemKind::NotAMagnitude::operand: &'static str
+pub cad_vocab::api::ProblemKind::NotAMagnitude::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotAPlaceholder
 pub cad_vocab::api::ProblemKind::NotAPlaceholder::given: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotAPlaceholder::word: alloc::string::String

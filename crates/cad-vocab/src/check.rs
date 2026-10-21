@@ -453,12 +453,21 @@ impl BasePad {}
 
 /// The copies of a set of profiles a pattern makes, the original first; a turn
 /// is about the point `centre` of the sketch.
+/// The most copies the checker lays out to judge them apart and inside: more
+/// than this, and the pattern is the kernel's to settle (its copies are
+/// compared pairwise, so laying out millions would not finish). Found by the
+/// reader fuzz at the T2 exit (`:count 12345678901234567890 off`).
+const MOST_COPIES_LAID_OUT: u32 = 4096;
+
 fn copies(
     set: &[Profile],
     count: u32,
     kind: &PatternKind,
     centre: (f64, f64),
 ) -> Option<Vec<Vec<Profile>>> {
+    if count > MOST_COPIES_LAID_OUT {
+        return None;
+    }
     (0..count)
         .map(|k| {
             let k = f64::from(k);
@@ -1938,12 +1947,16 @@ impl<'a> Machine<'a> {
 
     // ---- what the base words do ---------------------------------------------
 
-    fn positive(&mut self, word: &str, slot: &Slot, loc: Loc) -> bool {
+    /// A size where the word needs a magnitude: greater than zero, or refused
+    /// naming the word and the operand (C0058). The caller refuses the word,
+    /// so nothing is drawn or made with it.
+    fn positive(&mut self, word: &str, operand: &'static str, slot: &Slot, loc: Loc) -> bool {
         match slot.value.num() {
             Some(v) if v <= 0.0 => {
                 self.problem(
-                    ProblemKind::NonPositive {
+                    ProblemKind::NotAMagnitude {
                         word: word.to_owned(),
+                        operand,
                     },
                     loc,
                 );
@@ -2143,8 +2156,11 @@ impl<'a> Machine<'a> {
             }
             Op::Rect => {
                 self.note_hole(e, args, &["corner", "width", "height"]);
-                self.positive(&e.name, &args[1], loc);
-                self.positive(&e.name, &args[2], loc);
+                let w = self.positive(&e.name, "width", &args[1], loc);
+                let h = self.positive(&e.name, "height", &args[2], loc);
+                if !(w && h) {
+                    return None;
+                }
                 let at = args[0].value.point();
                 let centre = args[0].value.centre();
                 let geom = match (at, centre, args[1].value.num(), args[2].value.num()) {
@@ -2169,7 +2185,9 @@ impl<'a> Machine<'a> {
                         (None, None) => None,
                     };
                 }
-                self.positive(&e.name, &args[1], loc);
+                if !self.positive(&e.name, "diameter", &args[1], loc) {
+                    return None;
+                }
                 let at = args[0].value.point();
                 let centre = args[0].value.centre();
                 let geom = match (at, centre, args[1].value.num()) {
@@ -2183,7 +2201,9 @@ impl<'a> Machine<'a> {
                 })
             }
             Op::Pad => {
-                self.positive(&e.name, &args[1], loc);
+                if !self.positive(&e.name, "length", &args[1], loc) {
+                    return None;
+                }
                 let reach = match args[1].value.hole() {
                     Some(at) => Reach::Pending("length", at),
                     None => Reach::Pad(args[1].value.num()),
@@ -2203,7 +2223,9 @@ impl<'a> Machine<'a> {
             Op::Linear => self.pattern(e, false, label, args, named, loc),
             Op::Polar => self.pattern(e, true, label, args, named, loc),
             Op::ToDepth => {
-                self.positive(&e.name, &args[0], loc);
+                if !self.positive(&e.name, "depth", &args[0], loc) {
+                    return None;
+                }
                 Some(vec![match args[0].value.num() {
                     Some(d) => Value::Terminator(Terminator::Depth(d)),
                     None if args[0].value.is_poison() => Value::Poison,
@@ -2277,7 +2299,21 @@ impl<'a> Machine<'a> {
         args: &[Slot],
         loc: Loc,
     ) -> Option<Vec<Value>> {
-        self.positive(&e.name, &args[1], loc);
+        let operand = match kind {
+            FeatureKind::Chamfer => "size",
+            FeatureKind::Fillet
+            | FeatureKind::Pad
+            | FeatureKind::Pocket
+            | FeatureKind::Revolve
+            | FeatureKind::Loft
+            | FeatureKind::Sweep
+            | FeatureKind::Hole
+            | FeatureKind::Pattern
+            | FeatureKind::Mirror => "radius",
+        };
+        if !self.positive(&e.name, operand, &args[1], loc) {
+            return None;
+        }
         self.labelled = true;
         let bind = label.as_ref().map(|n| self.path(n));
         if let Some(path) = &bind
@@ -3324,6 +3360,29 @@ impl<'a> Machine<'a> {
             }
             return None;
         }
+        // a nominal, a pitch circle and a pattern's spacings are sizes
+        let sizes = [
+            ("nominal", nominal.and_then(|l| l.value)),
+            ("pcd", named_num(named, "pcd")),
+            ("across", named_num(named, "across")),
+            ("by", named_num(named, "by")),
+        ];
+        let mut refused = false;
+        for (operand, v) in sizes {
+            if v.is_some_and(|v| v <= 0.0) {
+                self.problem(
+                    ProblemKind::NotAMagnitude {
+                        word: e.name.clone(),
+                        operand,
+                    },
+                    loc,
+                );
+                refused = true;
+            }
+        }
+        if refused {
+            return None;
+        }
         let count = named_num(named, "count").map(|c| c as u32);
         let layout = match kind {
             InterfaceKind::BoltCircle => {
@@ -4300,8 +4359,9 @@ impl<'a> Machine<'a> {
         }
         // the numbers: how many, how far apart, along which axis
         let count = named_num(named, "count");
+        // a whole number of copies, one or more, that a count can hold
         if let Some(c) = count
-            && (c < 1.0 || c.fract() != 0.0)
+            && (c < 1.0 || c.fract() != 0.0 || c > f64::from(u32::MAX))
         {
             self.problem(
                 ProblemKind::NotACount {
@@ -4316,8 +4376,9 @@ impl<'a> Machine<'a> {
             && s <= 0.0
         {
             self.problem(
-                ProblemKind::NonPositive {
+                ProblemKind::NotAMagnitude {
                     word: e.name.clone(),
+                    operand: "spacing",
                 },
                 loc,
             );
@@ -5835,7 +5896,7 @@ mod tests {
         assert!(
             kinds(&r)
                 .iter()
-                .any(|k| matches!(k, ProblemKind::NonPositive { word } if word == "to-depth")),
+                .any(|k| matches!(k, ProblemKind::NotAMagnitude { word, operand: "depth" } if word == "to-depth")),
             "{:?}",
             kinds(&r)
         );
@@ -5937,8 +5998,9 @@ mod tests {
         let r = run("xy sketch s :at 0 mm origin 0 mm 20 mm rect end-sketch\n");
         assert_eq!(
             kinds(&r),
-            vec![ProblemKind::NonPositive {
-                word: "rect".into()
+            vec![ProblemKind::NotAMagnitude {
+                word: "rect".into(),
+                operand: "width"
             }]
         );
     }
@@ -6425,7 +6487,7 @@ mod tests {
         assert!(
             kinds(&r)
                 .iter()
-                .any(|k| matches!(k, ProblemKind::NonPositive { .. })),
+                .any(|k| matches!(k, ProblemKind::NotAMagnitude { .. })),
             "{:?}",
             kinds(&r)
         );

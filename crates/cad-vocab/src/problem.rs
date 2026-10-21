@@ -170,8 +170,11 @@ pub enum ProblemKind {
     NotACount {
         word: String,
     },
-    NonPositive {
+    /// A size where the word needs a magnitude is not greater than zero
+    /// (only an offset or a coordinate is signed): the word and its operand.
+    NotAMagnitude {
         word: String,
+        operand: &'static str,
     },
     /// A pad or pocket was given a sketch that is still open.
     SketchStillOpen,
@@ -310,7 +313,7 @@ impl ProblemKind {
             ProblemKind::ViewGroup { .. } => "C0055",
             ProblemKind::NotAFacePair { .. } => "C0056",
             ProblemKind::SectionPlane { .. } => "C0057",
-            ProblemKind::NonPositive { .. } => "C0030",
+            ProblemKind::NotAMagnitude { .. } => "C0058",
             ProblemKind::SketchStillOpen => "C0031",
             ProblemKind::SketchNotFree { .. } => "C0032",
             ProblemKind::Unsupported(_) => "C0033",
@@ -376,7 +379,7 @@ impl ProblemKind {
             | ProblemKind::DimensionNotInView { .. }
             | ProblemKind::Unmeasurable { .. }
             | ProblemKind::ExportPath { .. }
-            | ProblemKind::NonPositive { .. }
+            | ProblemKind::NotAMagnitude { .. }
             | ProblemKind::SketchStillOpen
             | ProblemKind::SketchNotFree { .. }
             | ProblemKind::Unsupported(_)
@@ -520,9 +523,9 @@ impl ProblemKind {
                 format!("`{word}` needs a whole number of copies, one or more, written `3 off`")
             }
             ProblemKind::EmptySketch(n) => format!("sketch `{n}` has no profile"),
-            ProblemKind::NonPositive { word } => {
-                format!("`{word}` needs a dimension greater than zero")
-            }
+            ProblemKind::NotAMagnitude { word, operand } => format!(
+                "`{word}` needs its {operand} greater than zero: a size is a magnitude (only an offset or a coordinate is signed)"
+            ),
             ProblemKind::SketchStillOpen => {
                 "that sketch is still open; close it with `end-sketch`".to_owned()
             }
