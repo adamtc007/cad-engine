@@ -8,13 +8,15 @@
 //! the end, and how many builds were settled by the kernel and how many are
 //! still unpredicted. The crate root exposes exactly `pub mod api;`.
 
+mod assembly;
 mod build;
 mod deliver;
 mod kernel;
 mod outcome;
+mod parts;
 
 pub mod api {
-    pub use crate::build::{build, build_with};
+    pub use crate::build::{build, build_file, build_file_with, build_with};
     pub use crate::deliver::{export, render};
     pub use crate::kernel::{Headless, Kernel, Persistent};
     pub use crate::outcome::{

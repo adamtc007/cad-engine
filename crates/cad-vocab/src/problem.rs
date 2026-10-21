@@ -44,6 +44,8 @@ pub enum NamedWhy {
     },
     /// A placeholder part offers interfaces by kind and nominal, nothing more.
     NotForTbd,
+    /// An envelope is a diameter and a length, or three lengths.
+    NotAnEnvelope,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -57,6 +59,18 @@ pub enum ProblemKind {
     BadText(String),
     /// A `"text"` that is no named value's.
     StrayText(String),
+    /// `part` names no file it can be made from: none given, or one that is
+    /// not a relative `.cad` file.
+    PartFile {
+        file: String,
+        why: String,
+    },
+    /// A word that works inside a part (on its faces, edges, features or
+    /// sketches) given a part: a part is a unit on the assembly board, its
+    /// recorded facts and interfaces, never its history (ruling 7 on cad-asm-000).
+    NotAPartWord {
+        word: String,
+    },
     // words and stack
     UnknownWord(String),
     /// The word takes `wants` values and the stack has `has`.
@@ -320,6 +334,8 @@ impl ProblemKind {
             ProblemKind::NotAMagnitude { .. } => "C0058",
             ProblemKind::BadText(_) => "C0059",
             ProblemKind::StrayText(_) => "C0060",
+            ProblemKind::PartFile { .. } => "C0061",
+            ProblemKind::NotAPartWord { .. } => "C0062",
             ProblemKind::SketchStillOpen => "C0031",
             ProblemKind::SketchNotFree { .. } => "C0032",
             ProblemKind::Unsupported(_) => "C0033",
@@ -346,6 +362,8 @@ impl ProblemKind {
             | ProblemKind::BadStackComment(_)
             | ProblemKind::BadText(_)
             | ProblemKind::StrayText(_)
+            | ProblemKind::PartFile { .. }
+            | ProblemKind::NotAPartWord { .. }
             | ProblemKind::UnknownWord(_)
             | ProblemKind::StackUnderflow { .. }
             | ProblemKind::TypeMismatch { .. }
@@ -407,6 +425,13 @@ impl ProblemKind {
             ProblemKind::StrayText(t) => format!(
                 "\"{t}\" is text with no key before it; text is a named value, as in `:title \"…\"`"
             ),
+            ProblemKind::PartFile { file, why } if file.is_empty() => format!("`part` names no file: {why}"),
+            ProblemKind::PartFile { file, why } => {
+                format!("`part` cannot be made from \"{file}\": {why}")
+            }
+            ProblemKind::NotAPartWord { word } => format!(
+                "`{word}` is not a part's word: a part is a unit on the assembly board, its recorded facts and interfaces; its faces, edges, features and sketches are its own file's and cannot be referenced from here"
+            ),
             ProblemKind::UnknownWord(w) => format!("unknown word `{w}`"),
             ProblemKind::StackUnderflow { word, wants, has } => {
                 format!("`{word}` takes {wants} values and the stack has {has}")
@@ -435,6 +460,9 @@ impl ProblemKind {
             }
             ProblemKind::NamedValue { word, key, why } => match why {
                 NamedWhy::Unknown => format!("`{word}` takes no `:{key}`"),
+                NamedWhy::NotAnEnvelope => format!(
+                    "`:{key}` of `{word}` is a diameter and a length (`Ø50 mm 300 mm`, a cylinder on the part's z axis) or three lengths (`100 mm 80 mm 20 mm`, a box along x, y and z), from the part's origin"
+                ),
                 NamedWhy::NotForTbd => format!(
                     "a tbd part offers interfaces by `:kind` and `:nominal` only: `{word}` takes no `:{key}` for one"
                 ),

@@ -19,13 +19,13 @@ use std::rc::Rc;
 
 use cad_board::api::{
     Board, BoardError, ConstraintKind, Cursor, Cut, DatumId, DatumKind, DimensionId, DimensionKind,
-    DimensionSide, EdgeKind, ElementSet, ExportFormat, Exported, Facts, FeatureKind, FeatureState,
-    Fit, Footprint, Frame, FrameOrigin, Gap, GroupId, GroupSlot, Interface, InterfaceId,
-    InterfaceKind, Layout, LostReason, Measure, NoFrame, NodeId, Number, Outline, PartId, Pattern,
-    ProfileShape, Projection, Query, RefExpr, RefId, Resolution, SheetId, SheetSize, SketchDof,
-    SketchGeometryKind, SketchState, Surface, TitleBlock, Topology, TopologyKind, Unmeasurable,
-    Unsupported, Vec3, Verdict, View, ViewGeometry, ViewId, face_frame, resolve_at,
-    resolve_in_view,
+    DimensionSide, EdgeKind, ElementSet, Envelope, ExportFormat, Exported, Facts, FeatureKind,
+    FeatureState, Fit, Footprint, Frame, FrameOrigin, Gap, GroupId, GroupSlot, Interface,
+    InterfaceId, InterfaceKind, Layout, LostReason, Measure, NoFrame, NodeId, Number, Outline,
+    Part, PartFacts, PartId, PartSource, Pattern, ProfileShape, Projection, Query, RefExpr, RefId,
+    Resolution, SheetId, SheetSize, SketchDof, SketchGeometryKind, SketchState, Surface,
+    TitleBlock, Topology, TopologyKind, Unmeasurable, Unsupported, Vec3, Verdict, View,
+    ViewGeometry, ViewId, face_frame, resolve_at, resolve_in_view,
 };
 use dsl_diagnostics::{Diagnostic, DiagnosticBag, DiagnosticSeverity};
 
@@ -69,7 +69,24 @@ pub struct Report {
     /// The holes in the design (Law 12), in the order written: open
     /// questions, not errors.
     pub(crate) queries: Vec<QueryItem>,
+    /// The parts made in files of their own that `part` named, in the order
+    /// written: what the runtime builds, each as its own design.
+    pub(crate) part_files: Vec<PartFile>,
 }
+
+/// A part made in a file of its own, as `part` names it: the file as written
+/// (relative to the file that names it), the name it is known by here, and
+/// where.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PartFile {
+    pub file: String,
+    pub name: String,
+    pub loc: Loc,
+}
+
+/// The recorded facts of the parts made in files of their own, by the file
+/// as `part` writes it: what their own builds gave.
+pub type Parts = BTreeMap<String, PartFacts>;
 
 /// A hole in the design (Law 12), as `check` lists it: the node that holds
 /// it, what is missing, the kind of value that would fill it, the later steps
@@ -171,6 +188,12 @@ impl Report {
     pub fn errored(&self) -> &[ErroredSketch] {
         &self.errored
     }
+
+    /// The parts made in files of their own that `part` named, in the order
+    /// written: what the runtime builds, each as its own design.
+    pub fn part_files(&self) -> &[PartFile] {
+        &self.part_files
+    }
 }
 
 /// A sketch with an error in it: named, with the first problem's code.
@@ -251,9 +274,27 @@ pub fn check_resolved<'a>(
     known: &Known,
     oracle: Option<Oracle<'a>>,
 ) -> Report {
+    check_all(src, lexicon, known, oracle, &Parts::new())
+}
+
+/// Read and check an assembly's source, with the recorded facts its parts'
+/// own builds gave, by file: a part named and not among them is on the board
+/// with no facts yet (a check builds nothing).
+pub fn check_assembly(src: &str, lexicon: &Lexicon, parts: &Parts) -> Report {
+    check_all(src, lexicon, &Known::new(), None, parts)
+}
+
+fn check_all<'a>(
+    src: &str,
+    lexicon: &'a Lexicon,
+    known: &Known,
+    oracle: Option<Oracle<'a>>,
+    parts: &Parts,
+) -> Report {
     let read = reader::read(src);
     let mut m = Machine::new(lexicon, Mode::Check, HashMap::new());
     m.known = Rc::new(known.clone());
+    m.parts = Rc::new(parts.clone());
     m.oracle = oracle;
     m.problems = read.problems;
     m.run(&read.tokens);
@@ -271,6 +312,7 @@ pub fn check_resolved<'a>(
         settled: m.settled,
         errored: m.errored,
         queries: m.queries,
+        part_files: m.part_files,
     }
 }
 
@@ -711,6 +753,8 @@ enum NamedValue {
     Names(Vec<String>),
     /// A line of text (`:title "Spindle housing"`).
     Text(String),
+    /// Several literals, as many as the value takes (`:envelope Ø50 mm 300 mm`).
+    Lits(Vec<Literal>),
     /// The value was missing or bare; that was reported already.
     Skip,
 }
@@ -729,6 +773,7 @@ fn label_of(named: &[Named]) -> Option<String> {
         | NamedValue::Pair(..)
         | NamedValue::Names(_)
         | NamedValue::Text(_)
+        | NamedValue::Lits(_)
         | NamedValue::Skip => None,
     })
 }
@@ -741,6 +786,7 @@ fn named_name<'a>(named: &'a [Named], key: &str) -> Option<&'a str> {
         | NamedValue::Pair(..)
         | NamedValue::Names(_)
         | NamedValue::Text(_)
+        | NamedValue::Lits(_)
         | NamedValue::Skip => None,
     })
 }
@@ -753,6 +799,7 @@ fn named_text(named: &[Named], key: &str) -> Option<String> {
         | NamedValue::Name(_)
         | NamedValue::Pair(..)
         | NamedValue::Names(_)
+        | NamedValue::Lits(_)
         | NamedValue::Skip => None,
     })
 }
@@ -765,6 +812,7 @@ fn named_num(named: &[Named], key: &str) -> Option<f64> {
         | NamedValue::Pair(..)
         | NamedValue::Names(_)
         | NamedValue::Text(_)
+        | NamedValue::Lits(_)
         | NamedValue::Skip => None,
     })
 }
@@ -777,8 +825,60 @@ fn named_names<'a>(named: &'a [Named], key: &str) -> Option<&'a [String]> {
         | NamedValue::Lit(_)
         | NamedValue::Name(_)
         | NamedValue::Text(_)
+        | NamedValue::Lits(_)
         | NamedValue::Skip => None,
     })
+}
+
+/// The envelope given, if it is well formed (validated with the named values).
+fn named_envelope(named: &[Named], key: &str) -> Option<Envelope> {
+    named.iter().find_map(|n| match &n.value {
+        NamedValue::Lits(ls) if n.key == key => envelope_of(ls),
+        NamedValue::Lits(_)
+        | NamedValue::Lit(_)
+        | NamedValue::Name(_)
+        | NamedValue::Pair(..)
+        | NamedValue::Names(_)
+        | NamedValue::Text(_)
+        | NamedValue::Skip => None,
+    })
+}
+
+/// A diameter and a length, a cylinder on z; three lengths, a box; each given
+/// and greater than zero.
+fn envelope_of(lits: &[Literal]) -> Option<Envelope> {
+    let values: Vec<f64> = lits
+        .iter()
+        .map(|l| l.value.filter(|v| *v > 0.0))
+        .collect::<Option<_>>()?;
+    let tys: Vec<Ty> = lits.iter().map(|l| l.ty()).collect();
+    match (tys.as_slice(), values.as_slice()) {
+        ([Ty::Diameter, Ty::Length], [d, l]) => Some(Envelope::Cylinder {
+            diameter: *d,
+            length: *l,
+        }),
+        ([Ty::Length, Ty::Length, Ty::Length], [x, y, z]) => Some(Envelope::Box {
+            x: *x,
+            y: *y,
+            z: *z,
+        }),
+        _ => None,
+    }
+}
+
+/// Why a file cannot be a part's: a part is named by a relative `.cad` file
+/// (relative to the file that names it).
+fn part_file_refusal(file: &str) -> Option<String> {
+    if file.starts_with('/') || file.starts_with('~') || file.contains('\\') {
+        return Some("a part's file is relative to the file that names it".to_owned());
+    }
+    if file.split('/').any(str::is_empty) {
+        return Some("a part's file has no empty part in its path".to_owned());
+    }
+    if !file.ends_with(".cad") || file.rsplit('/').next() == Some(".cad") {
+        return Some("a part is made in a `.cad` file".to_owned());
+    }
+    None
 }
 
 fn named_pair(named: &[Named], key: &str) -> Option<(f64, f64)> {
@@ -789,6 +889,7 @@ fn named_pair(named: &[Named], key: &str) -> Option<(f64, f64)> {
         | NamedValue::Name(_)
         | NamedValue::Names(_)
         | NamedValue::Text(_)
+        | NamedValue::Lits(_)
         | NamedValue::Skip => None,
     })
 }
@@ -835,6 +936,7 @@ fn named_hole(named: &[Named]) -> Option<(&str, Ty, Loc)> {
         | NamedValue::Pair(..)
         | NamedValue::Names(_)
         | NamedValue::Text(_)
+        | NamedValue::Lits(_)
         | NamedValue::Skip => None,
     })
 }
@@ -904,6 +1006,10 @@ struct Machine<'a> {
     /// ruling 2): the bound on the number that keeps each step in its shape
     /// class, by the query's node.
     bounds: Vec<(NodeId, String)>,
+    /// The recorded facts of the parts' own builds, by file.
+    parts: Rc<Parts>,
+    /// The parts `part` named, in the order written.
+    part_files: Vec<PartFile>,
 }
 
 fn end(board: &Board) -> Cursor {
@@ -972,6 +1078,8 @@ impl<'a> Machine<'a> {
             bounds: Vec::new(),
             queries: Vec::new(),
             extra_queries: Vec::new(),
+            parts: Rc::new(Parts::new()),
+            part_files: Vec::new(),
         }
     }
 
@@ -1056,7 +1164,7 @@ impl<'a> Machine<'a> {
         };
         let words = self.lex.entries_iter().filter(|e| {
             if kind == Ty::Part.name() {
-                matches!(e.op, Op::PushPlane(_) | Op::OpenSketch | Op::Pad)
+                matches!(e.op, Op::PushPlane(_) | Op::OpenSketch | Op::Pad | Op::Part)
             } else {
                 e.signature.outputs.iter().any(|p| p.ty.name() == kind)
             }
@@ -1330,14 +1438,19 @@ impl<'a> Machine<'a> {
         for p in params.iter().rev() {
             let slot = self.pop(p.ty)?;
             if !slot.value.is_poison() && slot.ty != p.ty {
-                self.problem(
+                // a part's history is not on this board (ruling 7 on cad-asm-000)
+                let kind = if slot.ty == Ty::Part {
+                    ProblemKind::NotAPartWord {
+                        word: word.to_owned(),
+                    }
+                } else {
                     ProblemKind::TypeMismatch {
                         word: word.to_owned(),
                         expected: p.ty,
                         found: slot.ty,
-                    },
-                    loc,
-                );
+                    }
+                };
+                self.problem(kind, loc);
                 ok = false;
             }
             got.push(slot);
@@ -1388,12 +1501,54 @@ impl<'a> Machine<'a> {
             name = Some((n.clone(), *name_loc));
             j += 1;
         }
+        // or the file it reads, in quotes (`part "housing.cad"`)
+        if entry.is_some_and(|e| e.takes_file)
+            && let Some(Token {
+                kind: TokenKind::Text(f),
+                loc: file_loc,
+            }) = toks.get(j)
+        {
+            name = Some((f.clone(), *file_loc));
+            j += 1;
+        }
         let mut named = Vec::new();
         while let Some(Token {
             kind: TokenKind::Named(key),
             loc: key_loc,
         }) = toks.get(j)
         {
+            // as many literals as an envelope takes: two or three
+            let several = entry.is_some_and(|e| {
+                e.signature
+                    .named
+                    .iter()
+                    .chain(&e.optional)
+                    .any(|p| p.label == *key && p.ty == Ty::Envelope)
+            });
+            if several {
+                let mut k = j + 1;
+                let mut lits = Vec::new();
+                let mut last = *key_loc;
+                while lits.len() < 3
+                    && let Some(Token {
+                        kind: TokenKind::Literal(l),
+                        loc: l_loc,
+                    }) = toks.get(k)
+                {
+                    lits.push(*l);
+                    last = *l_loc;
+                    k += 1;
+                }
+                if !lits.is_empty() {
+                    named.push(Named {
+                        key: key.clone(),
+                        value: NamedValue::Lits(lits),
+                        loc: key_loc.through(last),
+                    });
+                    j = k;
+                    continue;
+                }
+            }
             let pair = entry.is_some_and(|e| {
                 e.signature
                     .named
@@ -1598,6 +1753,18 @@ impl<'a> Machine<'a> {
                             }
                         }
                     }
+                    (NamedValue::Lits(ls), Ty::Envelope) => {
+                        if envelope_of(ls).is_none() {
+                            self.problem(problem(NamedWhy::NotAnEnvelope), g.loc);
+                        }
+                    }
+                    (NamedValue::Lits(_), ty) => self.problem(
+                        problem(NamedWhy::Wrong {
+                            expected: ty,
+                            found: Ty::Envelope,
+                        }),
+                        g.loc,
+                    ),
                     (NamedValue::Text(_), Ty::Text) => {}
                     (NamedValue::Text(_), ty) => self.problem(
                         problem(NamedWhy::Wrong {
@@ -1797,6 +1964,7 @@ impl<'a> Machine<'a> {
                 | Op::MidPlane
                 | Op::Expose
                 | Op::Tbd
+                | Op::Part
                 | Op::Sheet
                 | Op::View
                 | Op::Views
@@ -2298,7 +2466,8 @@ impl<'a> Machine<'a> {
             Op::AxisThrough => self.datum(e, DatumKind::Axis, args, label, loc),
             Op::PlaneAt | Op::MidPlane => self.datum(e, DatumKind::Plane, args, label, loc),
             Op::Expose => self.expose(e, args, named, label, loc),
-            Op::Tbd => self.tbd(e, name, label, loc),
+            Op::Tbd => self.tbd(e, name, named, label, loc),
+            Op::Part => self.part(e, name, label, loc),
             Op::Sheet => self.sheet(e, named, label, loc),
             Op::View => self.view(e, args, named, label, loc),
             Op::Views => self.views(e, args, named, label, loc),
@@ -3287,8 +3456,18 @@ impl<'a> Machine<'a> {
         if args.iter().any(|a| a.value.is_poison()) {
             return Some(vec![Value::Poison]);
         }
-        // a placeholder part is offered as a whole: pending wherever it is asked
+        // a placeholder part is offered as a whole: pending wherever it is
+        // asked; a made part's interfaces are its own file's
         let tbd = args[0].value.part();
+        if tbd.is_some_and(|p| self.board.part(p).is_some_and(|p| !p.is_tbd())) {
+            self.problem(
+                ProblemKind::NotAPartWord {
+                    word: e.name.clone(),
+                },
+                loc,
+            );
+            return None;
+        }
         let reference = match tbd {
             Some(part) => match self.board.add_ref(RefExpr::Tbd(part), end(&self.board)) {
                 Ok(r) => r,
@@ -3324,6 +3503,7 @@ impl<'a> Machine<'a> {
             | NamedValue::Pair(..)
             | NamedValue::Names(_)
             | NamedValue::Text(_)
+            | NamedValue::Lits(_)
             | NamedValue::Skip => None,
         });
         let named_problem = |key: &str, why: NamedWhy| ProblemKind::NamedValue {
@@ -4034,6 +4214,7 @@ impl<'a> Machine<'a> {
         &mut self,
         e: &Entry,
         name: Option<(String, Loc)>,
+        named: &[Named],
         label: Option<String>,
         loc: Loc,
     ) -> Option<Vec<Value>> {
@@ -4077,7 +4258,12 @@ impl<'a> Machine<'a> {
         let value = match self.mode {
             Mode::Infer => Value::Unknown,
             Mode::Check => {
-                let id = self.board.add_part(path.clone());
+                let id = self.board.add_part(Part {
+                    name: path.clone(),
+                    source: PartSource::Tbd {
+                        envelope: named_envelope(named, "envelope"),
+                    },
+                });
                 self.extra_queries.push((
                     Query {
                         node: path.clone(),
@@ -4086,6 +4272,73 @@ impl<'a> Machine<'a> {
                     },
                     loc,
                 ));
+                Value::Part(id)
+            }
+        };
+        self.names.insert(
+            path,
+            Slot {
+                ty: Ty::Part,
+                value: value.clone(),
+            },
+        );
+        Some(vec![value])
+    }
+
+    /// `part "<file>" :as <name>`: a part made in a file of its own (ruling 7
+    /// on cad-asm-000), on the board with the facts its own build recorded, if
+    /// they are given (a check builds nothing), and never its history.
+    fn part(
+        &mut self,
+        e: &Entry,
+        file: Option<(String, Loc)>,
+        label: Option<String>,
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        self.labelled = true;
+        let Some((file, at)) = file else {
+            self.problem(
+                ProblemKind::PartFile {
+                    file: String::new(),
+                    why: "write the file it is made in after it, in quotes: `part \"housing.cad\" :as housing`".to_owned(),
+                },
+                loc,
+            );
+            return None;
+        };
+        if let Some(why) = part_file_refusal(&file) {
+            self.problem(ProblemKind::PartFile { file, why }, at);
+            return None;
+        }
+        let Some(label) = label else {
+            self.problem(
+                ProblemKind::NameRequired {
+                    word: e.name.clone(),
+                },
+                loc,
+            );
+            return None;
+        };
+        let path = self.path(&label);
+        if let Some(clash) = self.clash(&path) {
+            self.problem(clash, loc);
+            return None;
+        }
+        let value = match self.mode {
+            Mode::Infer => Value::Unknown,
+            Mode::Check => {
+                let id = self.board.add_part(Part {
+                    name: path.clone(),
+                    source: PartSource::Made {
+                        file: file.clone(),
+                        facts: self.parts.get(&file).cloned(),
+                    },
+                });
+                self.part_files.push(PartFile {
+                    file,
+                    name: path.clone(),
+                    loc,
+                });
                 Value::Part(id)
             }
         };

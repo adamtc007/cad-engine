@@ -190,6 +190,8 @@ fn failure(f: &Failure) -> Value {
         Failure::DimensionMismatch { dimension, .. } => {
             ("dimension_mismatch", Some(dimension.clone()))
         }
+        Failure::Read { path, .. } => ("read", Some(path.clone())),
+        Failure::Part { name, .. } => ("part", Some(name.clone())),
     };
     let mut v = json!({ "kind": kind, "feature": feature, "detail": format!("{f:?}") });
     if let Failure::Mismatch {
@@ -200,6 +202,18 @@ fn failure(f: &Failure) -> Value {
     {
         v["predicted"] = facts(*predicted);
         v["reported"] = facts(*reported);
+    }
+    // a part's own build's failures, each as its own
+    if let Failure::Part {
+        file,
+        why,
+        failures,
+        ..
+    } = f
+    {
+        v["file"] = json!(file);
+        v["why"] = json!(why);
+        v["failures"] = json!(failures.iter().map(failure).collect::<Vec<_>>());
     }
     v
 }

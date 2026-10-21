@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use cad_board::api::{
-    Board, BoardError, Euler, Exported, Facts, FeatureState, Resolution, Topology, Why,
+    Board, BoardError, BoundingBox, Euler, Exported, Facts, FeatureState, Resolution, Topology, Why,
 };
 use cad_freecad::api::{
     Frame, Report as KernelReport, RunError, counts, datum_frame, dimension_value, frame, topology,
@@ -11,7 +11,7 @@ use cad_freecad::api::{
 };
 use cad_lower::api::{Body, Feature, lower_prefix};
 use cad_vocab::api::{
-    Item, Known, Lexicon, Oracle, Problem, ProblemKind, Report, Views, check_resolved,
+    Item, Known, Lexicon, Oracle, Problem, ProblemKind, Report, Views, check, check_resolved,
 };
 
 use crate::kernel::{Kernel, Persistent};
@@ -24,8 +24,46 @@ use crate::outcome::{
 const MAX_ROUNDS: usize = 8;
 
 /// Build `source` in the headless kernel, writing its files under `out_dir`.
+/// A part it names is read relative to the current directory; build the file
+/// (`build_file`) to read them relative to it.
 pub fn build(source: &str, out_dir: &Path) -> Outcome {
     build_with(source, &Persistent::new(), out_dir)
+}
+
+/// Build the design in the file at `path`, the parts it names read relative
+/// to it, in the headless kernel, writing its files under `out_dir`.
+pub fn build_file(path: &Path, out_dir: &Path) -> Outcome {
+    build_file_with(path, &Persistent::new(), out_dir)
+}
+
+/// As `build_file`, with a given kernel.
+pub fn build_file_with(path: &Path, kernel: &dyn Kernel, out_dir: &Path) -> Outcome {
+    match std::fs::read_to_string(path) {
+        Ok(source) => design(
+            &source,
+            path.parent().unwrap_or_else(|| Path::new(".")),
+            kernel,
+            out_dir,
+        ),
+        Err(e) => failed_without_a_check(vec![Failure::Read {
+            path: path.display().to_string(),
+            why: e.to_string(),
+        }]),
+    }
+}
+
+/// A design: a part, built in rounds; or an assembly, whose parts (named by
+/// `part`, relative to `base`) are each built as their own design first.
+fn design(source: &str, base: &Path, kernel: &dyn Kernel, out_dir: &Path) -> Outcome {
+    let lexicon = match Lexicon::base() {
+        Ok(l) => l,
+        Err(e) => return failed_without_a_check(vec![Failure::Lexicon(format!("{e:?}"))]),
+    };
+    let first = check(source, &lexicon);
+    if first.part_files().is_empty() {
+        return rounds(source, kernel, out_dir);
+    }
+    crate::assembly::build(source, &first, &lexicon, base, kernel, out_dir)
 }
 
 fn feature_name(f: &Feature) -> &str {
@@ -42,7 +80,7 @@ fn feature_name(f: &Feature) -> &str {
     }
 }
 
-fn legal_moves(board: &Board) -> Vec<Move> {
+pub(crate) fn legal_moves(board: &Board) -> Vec<Move> {
     let end = board.cursors().last().unwrap_or_else(|| board.start());
     board
         .legal_moves(end)
@@ -58,7 +96,7 @@ fn legal_moves(board: &Board) -> Vec<Move> {
 }
 
 /// An outcome with no kernel facts: a failure at some stage.
-fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outcome {
+pub(crate) fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outcome {
     Outcome {
         status: Status::Failed,
         failures,
@@ -77,6 +115,7 @@ fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outcome {
         dof: Vec::new(),
         rounds,
         rendered: None,
+        topology: None,
     }
 }
 
@@ -100,6 +139,7 @@ pub(crate) fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
         exports: Vec::new(),
         rounds: 0,
         rendered: None,
+        topology: None,
     }
 }
 
@@ -114,6 +154,16 @@ fn kernel_facts(r: &KernelReport) -> Option<KernelFacts> {
         solids: r.get("body.solids")?.parse().ok()?,
         volume: r.get("body.volume")?.parse().ok()?,
         bbox: [*bbox.first()?, *bbox.get(1)?, *bbox.get(2)?],
+        bounds: r.get("body.bounds").and_then(|b| {
+            let v: Vec<f64> = b.split(',').filter_map(|x| x.parse().ok()).collect();
+            match v.as_slice() {
+                [a, b, c, d, e, f] => Some(BoundingBox {
+                    min: [*a, *b, *c],
+                    max: [*d, *e, *f],
+                }),
+                _ => None,
+            }
+        }),
         version: r.get("kernel.version").cloned(),
         worker: r.get("kernel.worker").cloned().unwrap_or_default(),
         stderr: r.get("kernel.stderr").cloned().unwrap_or_default(),
@@ -306,7 +356,7 @@ fn write_exports(
     Ok(out)
 }
 
-fn is_gap_refusal(p: &Problem) -> bool {
+pub(crate) fn is_gap_refusal(p: &Problem) -> bool {
     matches!(
         p.kind,
         ProblemKind::Illegal {
@@ -321,6 +371,11 @@ fn is_gap_refusal(p: &Problem) -> bool {
 /// it says of a feature the board could not predict is recorded, and the
 /// source is checked again, since new facts can make later words legal.
 pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome {
+    design(source, Path::new("."), kernel, out_dir)
+}
+
+/// A part's build: the rounds of check, run and record.
+pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome {
     let lexicon = match Lexicon::base() {
         Ok(l) => l,
         Err(e) => return failed_without_a_check(vec![Failure::Lexicon(format!("{e:?}"))]),
@@ -743,6 +798,7 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
             dof,
             rounds: round,
             rendered: None,
+            topology: Some(topology(&report, &objects)),
         };
     }
     let pending: Vec<String> = known.keys().cloned().collect();

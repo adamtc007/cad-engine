@@ -195,7 +195,7 @@ async fn vocabulary_serves_every_word_with_signature_gloss_and_example() {
     let mut c = Client::start().await;
     let all = c.call("vocabulary", json!({})).await;
     let words = all["words"].as_array().unwrap();
-    assert_eq!(words.len(), 40);
+    assert_eq!(words.len(), 41);
     for w in words {
         for key in ["word", "domain", "signature", "gloss", "example"] {
             assert!(w[key].as_str().is_some_and(|s| !s.is_empty()), "{w}");
@@ -798,7 +798,8 @@ async fn legal_moves_inside_a_hole_names_what_would_fill_it() {
         .iter()
         .filter_map(Value::as_str)
         .collect();
-    assert_eq!(words, ["xy", "sketch", "pad"], "{r}");
+    // a part is drawn, or made in a file of its own (T3.1)
+    assert_eq!(words, ["xy", "sketch", "pad", "part"], "{r}");
     // a cursor that is no hole has no fills
     let r = c
         .call("legal_moves", json!({ "path": path, "cursor": "plate" }))

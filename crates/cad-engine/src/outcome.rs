@@ -1,6 +1,6 @@
 //! What `build` returns: structured, with nothing left to parse.
 
-use cad_board::api::{Board, Facts, Resolution, Word};
+use cad_board::api::{Board, BoundingBox, Facts, Resolution, Topology, Word};
 use cad_freecad::api::Counts;
 use cad_lower::api::LowerError;
 use cad_vocab::api::{ErroredSketch, Problem, QueryItem};
@@ -41,6 +41,9 @@ pub struct KernelFacts {
     pub volume: f64,
     /// Bounding box lengths in x, y, z, in mm.
     pub bbox: [f64; 3],
+    /// The bounding box itself, its least and greatest corners, in mm: a
+    /// part's envelope in its own frame. `None` from a kernel that does not say.
+    pub bounds: Option<BoundingBox>,
     pub version: Option<String>,
     /// How the last round was run: `started` or `reused` (the session's
     /// worker), `per-run`, or `fallback: why` (the worker retired on a
@@ -135,6 +138,17 @@ pub enum Failure {
         path: String,
         executor: Executor,
         detail: String,
+    },
+    /// A file could not be read.
+    Read { path: String, why: String },
+    /// A part the assembly names did not give its facts: its file could not
+    /// be read, it is itself an assembly (not yet: an explicit gap), or its
+    /// own build failed, with that build's failures.
+    Part {
+        name: String,
+        file: String,
+        why: String,
+        failures: Vec<Failure>,
     },
     /// A dimension shows another value than the board's own number for it.
     DimensionMismatch {
@@ -249,6 +263,9 @@ pub struct Outcome {
     pub(crate) rounds: usize,
     /// The picture drawn, where one was asked for (`render`).
     pub(crate) rendered: Option<RenderFacts>,
+    /// The shapes the kernel reported in the last round, by feature label: what
+    /// a part's interfaces resolved to is read from them (a built design only).
+    pub(crate) topology: Option<Topology>,
 }
 
 /// A picture of a design, drawn as a PNG: of which sheet or view, where, by

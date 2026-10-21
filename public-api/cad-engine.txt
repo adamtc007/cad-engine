@@ -43,6 +43,14 @@ pub cad_engine::api::Failure::Mismatch::predicted: cad_board::board::Facts
 pub cad_engine::api::Failure::Mismatch::reported: cad_board::board::Facts
 pub cad_engine::api::Failure::NoCounts
 pub cad_engine::api::Failure::NoCounts::label: alloc::string::String
+pub cad_engine::api::Failure::Part
+pub cad_engine::api::Failure::Part::failures: alloc::vec::Vec<cad_engine::api::Failure>
+pub cad_engine::api::Failure::Part::file: alloc::string::String
+pub cad_engine::api::Failure::Part::name: alloc::string::String
+pub cad_engine::api::Failure::Part::why: alloc::string::String
+pub cad_engine::api::Failure::Read
+pub cad_engine::api::Failure::Read::path: alloc::string::String
+pub cad_engine::api::Failure::Read::why: alloc::string::String
 pub cad_engine::api::Failure::Sketch
 pub cad_engine::api::Failure::Sketch::fully_constrained: alloc::string::String
 pub cad_engine::api::Failure::Sketch::label: alloc::string::String
@@ -142,6 +150,7 @@ impl core::fmt::Debug for cad_engine::api::InterfaceFacts
 pub fn cad_engine::api::InterfaceFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::KernelFacts
 pub cad_engine::api::KernelFacts::bbox: [f64; 3]
+pub cad_engine::api::KernelFacts::bounds: core::option::Option<cad_board::assembly::BoundingBox>
 pub cad_engine::api::KernelFacts::solids: u32
 pub cad_engine::api::KernelFacts::stderr: alloc::string::String
 pub cad_engine::api::KernelFacts::substrate: core::option::Option<cad_engine::api::SubstrateFacts>
@@ -246,6 +255,8 @@ impl cad_engine::api::Kernel for cad_engine::api::Persistent
 pub fn cad_engine::api::Persistent::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::Persistent::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::build(&str, &std::path::Path) -> cad_engine::api::Outcome
+pub fn cad_engine::api::build_file(&std::path::Path, &std::path::Path) -> cad_engine::api::Outcome
+pub fn cad_engine::api::build_file_with(&std::path::Path, &dyn cad_engine::api::Kernel, &std::path::Path) -> cad_engine::api::Outcome
 pub fn cad_engine::api::build_with(&str, &dyn cad_engine::api::Kernel, &std::path::Path) -> cad_engine::api::Outcome
 pub fn cad_engine::api::dimensions(&cad_board::board::Board) -> alloc::vec::Vec<cad_engine::api::DimensionFacts>
 pub fn cad_engine::api::export(&str, &std::path::Path, &str, &str) -> cad_engine::api::Outcome

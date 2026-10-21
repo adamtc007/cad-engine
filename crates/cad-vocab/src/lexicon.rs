@@ -60,6 +60,9 @@ pub(crate) enum Op {
     Expose,
     /// `tbd`: a placeholder part, interfaces and nothing else (Law 12).
     Tbd,
+    /// `part`: a part made in a file of its own, its recorded facts brought
+    /// onto the board, never its history.
+    Part,
     /// `sheet`: a drawing sheet (layer 9).
     Sheet,
     /// `view`: a view of a solid on a sheet.
@@ -128,6 +131,7 @@ impl Op {
             "select-walls" => Some(Op::Select(Select::WallsOf)),
             "expose" => Some(Op::Expose),
             "tbd" => Some(Op::Tbd),
+            "part" => Some(Op::Part),
             "drawing-sheet" => Some(Op::Sheet),
             "drawing-view" => Some(Op::View),
             "drawing-views" => Some(Op::Views),
@@ -163,6 +167,9 @@ pub(crate) struct Entry {
     pub(crate) op: Op,
     /// The word takes the next token as a name (`sketch outline`).
     pub(crate) takes_name: bool,
+    /// The word takes the next token, a `"text"`, as the file it reads
+    /// (`part "housing.cad"`).
+    pub(crate) takes_file: bool,
     /// The word takes an optional `:as <name>` to label what it makes.
     pub(crate) labels: bool,
     /// The part of the language the word belongs to (`sketch`, `feature`, ...).
@@ -333,6 +340,7 @@ fn entry(atom: &RawAtom) -> Result<Entry, LexiconError> {
         None => None,
     };
     let takes_name = matches!(slot(atom, "names"), Some(RawValue::BoolLit(true)));
+    let takes_file = matches!(slot(atom, "file"), Some(RawValue::BoolLit(true)));
     let labels = matches!(slot(atom, "labels"), Some(RawValue::BoolLit(true)));
     let domain = symbol(atom, "domain").unwrap_or_else(|| "general".to_owned());
     // one other set of inputs, `[(face faces)]`, or several, `[[(site edges)] [(site part)]]`
@@ -375,6 +383,7 @@ fn entry(atom: &RawAtom) -> Result<Entry, LexiconError> {
         binds,
         op,
         takes_name,
+        takes_file,
         labels,
         domain,
         also,
@@ -489,7 +498,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 40] = [
+    const BASE: [&str; 41] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -530,6 +539,7 @@ mod tests {
         "section-view",
         "dimension",
         "export",
+        "part",
     ];
 
     #[test]
@@ -605,8 +615,8 @@ mod tests {
     }
 
     /// Ruling 3: features take an optional `:as <name>`, and so do datums, which are
-    /// board nodes used by name (`polar :about spindle`), interfaces, placeholder
-    /// parts and the drawing's sheets, views and dimensions; the other words do not.
+    /// board nodes used by name (`polar :about spindle`), interfaces, parts
+    /// made in files of their own, placeholder parts and the drawing's sheets, views and dimensions; the other words do not.
     #[test]
     fn only_features_and_datums_take_a_label() {
         let l = base();
@@ -628,6 +638,7 @@ mod tests {
                 "linear",
                 "mid-plane",
                 "pad",
+                "part",
                 "plane-at",
                 "pocket",
                 "polar",

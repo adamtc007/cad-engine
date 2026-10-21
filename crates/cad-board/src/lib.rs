@@ -8,6 +8,7 @@
 //! the three ledgers and the reference result type exist here and pass
 //! red-then-green on the plate before any parser work starts.
 
+mod assembly;
 mod board;
 mod datum;
 mod delta;
@@ -25,6 +26,10 @@ mod select;
 mod topology;
 
 pub mod api {
+    pub use crate::assembly::{
+        BoundingBox, CylinderSite, Envelope, InterfaceGeometry, Part, PartFacts, PartInterface,
+        PartSource, PlaneSite,
+    };
     pub use crate::board::{
         Board, BoardError, Checked, Cursor, Cut, Facts, FeatureState, NodeId, PartId, Pattern,
         SketchState, Verdict, Why, Word,

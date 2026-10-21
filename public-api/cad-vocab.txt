@@ -42,6 +42,7 @@ pub cad_vocab::api::NamedWhy::NoWord
 pub cad_vocab::api::NamedWhy::NotACorner(alloc::string::String)
 pub cad_vocab::api::NamedWhy::NotAPlane(alloc::string::String)
 pub cad_vocab::api::NamedWhy::NotAnAxis(alloc::string::String)
+pub cad_vocab::api::NamedWhy::NotAnEnvelope
 pub cad_vocab::api::NamedWhy::NotForTbd
 pub cad_vocab::api::NamedWhy::NotOneOf
 pub cad_vocab::api::NamedWhy::NotOneOf::given: alloc::string::String
@@ -147,6 +148,8 @@ pub cad_vocab::api::ProblemKind::NotAFacePair::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotAMagnitude
 pub cad_vocab::api::ProblemKind::NotAMagnitude::operand: &'static str
 pub cad_vocab::api::ProblemKind::NotAMagnitude::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::NotAPartWord
+pub cad_vocab::api::ProblemKind::NotAPartWord::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotAPlaceholder
 pub cad_vocab::api::ProblemKind::NotAPlaceholder::given: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotAPlaceholder::word: alloc::string::String
@@ -155,6 +158,9 @@ pub cad_vocab::api::ProblemKind::NotOnePlanarFace::detail: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotOnePlanarFace::reference: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotOnePlanarFace::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::OrphanComment
+pub cad_vocab::api::ProblemKind::PartFile
+pub cad_vocab::api::ProblemKind::PartFile::file: alloc::string::String
+pub cad_vocab::api::ProblemKind::PartFile::why: alloc::string::String
 pub cad_vocab::api::ProblemKind::ProfilesOverlap
 pub cad_vocab::api::ProblemKind::ReferenceRefused
 pub cad_vocab::api::ProblemKind::ReferenceRefused::detail: alloc::string::String
@@ -277,6 +283,7 @@ pub cad_vocab::api::Ty::Diameter
 pub cad_vocab::api::Ty::DimensionKind
 pub cad_vocab::api::Ty::DimensionSide
 pub cad_vocab::api::Ty::Edges
+pub cad_vocab::api::Ty::Envelope
 pub cad_vocab::api::Ty::ExportFormat
 pub cad_vocab::api::Ty::Faces
 pub cad_vocab::api::Ty::Fit
@@ -401,6 +408,17 @@ pub fn cad_vocab::api::Oracle<'a>::clone(&self) -> Self
 impl<'a> core::fmt::Debug for cad_vocab::api::Oracle<'a>
 pub fn cad_vocab::api::Oracle<'a>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl<'a> core::marker::Copy for cad_vocab::api::Oracle<'a>
+pub struct cad_vocab::api::PartFile
+pub cad_vocab::api::PartFile::file: alloc::string::String
+pub cad_vocab::api::PartFile::loc: cad_vocab::api::Loc
+pub cad_vocab::api::PartFile::name: alloc::string::String
+impl core::clone::Clone for cad_vocab::api::PartFile
+pub fn cad_vocab::api::PartFile::clone(&self) -> Self
+impl core::cmp::Eq for cad_vocab::api::PartFile
+impl core::cmp::PartialEq for cad_vocab::api::PartFile
+pub fn cad_vocab::api::PartFile::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::PartFile
+pub fn cad_vocab::api::PartFile::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_vocab::api::PatternItem
 impl cad_vocab::api::PatternItem
 pub fn cad_vocab::api::PatternItem::count(&self) -> u32
@@ -485,6 +503,7 @@ pub fn cad_vocab::api::Report::board(&self) -> &cad_board::board::Board
 pub fn cad_vocab::api::Report::errored(&self) -> &[cad_vocab::api::ErroredSketch]
 pub fn cad_vocab::api::Report::exposed(&self) -> &[cad_board::interface::InterfaceId]
 pub fn cad_vocab::api::Report::into_board(self) -> cad_board::board::Board
+pub fn cad_vocab::api::Report::part_files(&self) -> &[cad_vocab::api::PartFile]
 pub fn cad_vocab::api::Report::problems(&self) -> &[cad_vocab::api::Problem]
 pub fn cad_vocab::api::Report::program(&self) -> &cad_vocab::api::Program
 pub fn cad_vocab::api::Report::queries(&self) -> &[cad_vocab::api::QueryItem]
@@ -543,9 +562,11 @@ impl core::fmt::Debug for cad_vocab::api::Vocab
 pub fn cad_vocab::api::Vocab::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub const cad_vocab::api::QUERY_CODE: &str
 pub fn cad_vocab::api::check(&str, &cad_vocab::api::Lexicon) -> cad_vocab::api::Report
+pub fn cad_vocab::api::check_assembly(&str, &cad_vocab::api::Lexicon, &cad_vocab::api::Parts) -> cad_vocab::api::Report
 pub fn cad_vocab::api::check_resolved<'a>(&str, &'a cad_vocab::api::Lexicon, &cad_vocab::api::Known, core::option::Option<cad_vocab::api::Oracle<'a>>) -> cad_vocab::api::Report
 pub fn cad_vocab::api::check_with(&str, &cad_vocab::api::Lexicon, &cad_vocab::api::Known) -> cad_vocab::api::Report
 pub fn cad_vocab::api::read(&str) -> cad_vocab::api::Read
 pub fn cad_vocab::api::vocabulary() -> core::result::Result<alloc::vec::Vec<cad_vocab::api::Vocab>, cad_vocab::api::LexiconError>
 pub type cad_vocab::api::Known = std::collections::hash::map::HashMap<alloc::string::String, cad_board::board::Facts>
+pub type cad_vocab::api::Parts = alloc::collections::btree::map::BTreeMap<alloc::string::String, cad_board::assembly::PartFacts>
 pub type cad_vocab::api::Views = alloc::collections::btree::map::BTreeMap<alloc::string::String, cad_board::drawing::ViewGeometry>

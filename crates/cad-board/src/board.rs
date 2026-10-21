@@ -7,6 +7,7 @@
 //! cursor takes it as a profile. Realised facts are recorded from the oracle
 //! and checked against the ledgers before the board accepts them (Law 9).
 
+use crate::assembly::Part;
 use crate::datum::{DatumEntry, DatumId};
 use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
 use crate::drawing::{
@@ -168,6 +169,9 @@ pub enum BoardError {
     UnknownDatum(DatumId),
     UnknownInterface(InterfaceId),
     UnknownPart(PartId),
+    /// A reference into a part as a whole is a placeholder's: a made part's
+    /// interfaces are its own file's, and its history is not on this board.
+    MadePart(PartId),
     /// A datum already resolved to one place would be put in another.
     DatumMoved(DatumId),
     NoSuchSheet(SheetId),
@@ -326,8 +330,9 @@ pub struct Board {
     /// The holes in the design (Law 12): each node that holds a value not yet
     /// given, with its query. What is built on one is blocked by it.
     pending: Vec<(NodeId, Query)>,
-    /// The placeholder parts (`tbd part`): a name, and nothing else yet.
-    parts: Vec<String>,
+    /// The parts (layer 8's units): made in files of their own, each with
+    /// its recorded facts and never its history, or `tbd`.
+    parts: Vec<Part>,
     /// The references each node is drawn on or placed by.
     waits: Vec<(NodeId, RefId)>,
     /// Layer 9: the sheets, the views that project solids onto them and the
@@ -335,7 +340,7 @@ pub struct Board {
     drawing: Drawing,
 }
 
-/// A placeholder part on the board.
+/// A part on the board (a made one, or a `tbd` placeholder).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct PartId(pub(crate) usize);
 
@@ -484,7 +489,10 @@ impl Board {
                 }
             }
             RefExpr::Tbd(p) => {
-                self.parts.get(p.0).ok_or(BoardError::UnknownPart(p))?;
+                let part = self.parts.get(p.0).ok_or(BoardError::UnknownPart(p))?;
+                if !part.is_tbd() {
+                    return Err(BoardError::MadePart(p));
+                }
             }
             RefExpr::Around(f) => {
                 if !cuts(feature(self, f)?) {
@@ -1155,18 +1163,32 @@ impl Board {
         self.drawing.dimensions.get(id.0)?.measured
     }
 
-    pub fn add_part(&mut self, name: impl Into<String>) -> PartId {
-        self.parts.push(name.into());
+    /// Put a part on the board: one made in a file of its own, with its
+    /// recorded facts once its build has given them, or a `tbd` placeholder.
+    pub fn add_part(&mut self, part: Part) -> PartId {
+        self.parts.push(part);
         PartId(self.parts.len() - 1)
     }
 
-    pub(crate) fn part_name(&self, id: PartId) -> Option<&str> {
-        self.parts.get(id.0).map(String::as_str)
+    pub fn part(&self, id: PartId) -> Option<&Part> {
+        self.parts.get(id.0)
     }
 
-    /// The query a placeholder part stands for.
+    /// The parts, in the order put on the board.
+    pub fn parts(&self) -> Vec<PartId> {
+        (0..self.parts.len()).map(PartId).collect()
+    }
+
+    pub(crate) fn part_name(&self, id: PartId) -> Option<&str> {
+        self.parts.get(id.0).map(|p| p.name.as_str())
+    }
+
+    /// The query a placeholder part stands for; a made part stands for none.
     pub(crate) fn part_query(&self, id: PartId) -> Option<Query> {
         let name = self.part_name(id)?;
+        if !self.parts.get(id.0)?.is_tbd() {
+            return None;
+        }
         Some(Query {
             node: name.to_owned(),
             missing: format!("the part itself: `{name}` is tbd"),

@@ -67,7 +67,9 @@ pub enum Ty {
     Size,
     /// A mating site a part exposes, as `expose` makes it.
     Interface,
-    /// A placeholder part, as `tbd` makes it: interfaces and nothing else.
+    /// A part: made in a file of its own, as `part` brings it (its recorded
+    /// facts and interfaces, never its history), or a placeholder, as `tbd`
+    /// makes it (interfaces and nothing else).
     Part,
     /// A drawing sheet, as `sheet` makes it.
     Sheet,
@@ -103,10 +105,13 @@ pub enum Ty {
     Path,
     /// A line of text in quotes (`"Spindle housing"`): only as a named value.
     Text,
+    /// The space a `tbd` part takes: a diameter and a length (a cylinder on
+    /// its z axis) or three lengths (a box): only as a named value.
+    Envelope,
 }
 
 impl Ty {
-    pub(crate) const ALL: [Ty; 32] = [
+    pub(crate) const ALL: [Ty; 33] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -139,6 +144,7 @@ impl Ty {
         Ty::ExportFormat,
         Ty::Path,
         Ty::Text,
+        Ty::Envelope,
     ];
 
     pub(crate) fn name(self) -> &'static str {
@@ -175,6 +181,7 @@ impl Ty {
             Ty::ExportFormat => "export-format",
             Ty::Path => "path",
             Ty::Text => "text",
+            Ty::Envelope => "envelope",
         }
     }
 
@@ -231,7 +238,8 @@ impl Ty {
             | Ty::Scale
             | Ty::Position
             | Ty::Path
-            | Ty::Text => None,
+            | Ty::Text
+            | Ty::Envelope => None,
         }
     }
 

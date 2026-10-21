@@ -327,11 +327,26 @@
   :domain part
   :inputs []
   :outputs [(part part)]
+  :optional [(envelope envelope)]
   :names true
   :labels true
   :op tbd
-  :gloss "a part not yet designed, named by :as: it offers interfaces by kind and nominal and nothing else"
-  :example "tbd part :as bearing-cap")
+  :gloss "a part not yet designed, named by :as: it offers interfaces by kind and nominal and nothing else, and takes the :envelope declared (Ø d and a length, a cylinder on its z axis; or three lengths, a box), if one is"
+  :example "tbd part :as spindle :envelope Ø50 mm 300 mm")
+
+; Parts as units (layer 8, ruling 7 on cad-asm-000): a part made in a file of
+; its own is checked and built there, as its own design; only its recorded
+; facts come onto this board, never its history.
+
+(word part
+  :domain part
+  :inputs []
+  :outputs [(part part)]
+  :file true
+  :labels true
+  :op part
+  :gloss "a part made in the file named, relative to this one, and named by :as: built there as its own design, it brings its envelope, its volume and its interfaces with their geometry, and nothing of its history"
+  :example "part \"spindle-housing-interfaces.cad\" :as housing")
 
 ; Drawings (layer 9): a sheet, the views that project a solid onto it, and the
 ; dimensions drawn in a view on what a reference names. A dimension is resolved
