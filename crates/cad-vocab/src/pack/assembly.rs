@@ -242,6 +242,15 @@ impl Machine<'_> {
         }
     }
 
+    /// Whether the instance's part is made and its own build's facts are
+    /// here: what it offers is what that build resolved.
+    fn built(&self, instance: InstanceId) -> bool {
+        self.board
+            .part_of(instance)
+            .and_then(|p| self.board.get(p))
+            .is_some_and(|p| matches!(p.source(), PartSource::Made { facts: Some(_), .. }))
+    }
+
     /// `interface <name>`: the interface of the instance's part of that name,
     /// as the part offers it.
     pub(crate) fn interface_of(
@@ -362,6 +371,26 @@ impl Machine<'_> {
         let (Some(a), Some(b)) = (a, b) else {
             return Some(Vec::new());
         };
+        // an end its made part's own build left unresolved: the mate is an
+        // open question, asked of that part (Law 12; ruling 3 on cad-asm-002)
+        let unresolved: Vec<Query> = [&a, &b]
+            .into_iter()
+            .filter(|end| end.interface().geometry.is_none() && self.built(end.instance()))
+            .map(|end| {
+                let instance = self
+                    .board
+                    .get(end.instance())
+                    .map_or("?", Instance::name);
+                let interface = &end.interface().name;
+                Query {
+                    node: name.clone(),
+                    missing: format!(
+                        "where interface `{interface}` of `{instance}` is: its part's own build left it unresolved"
+                    ),
+                    kind: Ty::Interface.name(),
+                }
+            })
+            .collect();
         let mate = match Mate::new(name.clone(), a, b) {
             Ok(m) => m,
             Err(refusal) => {
@@ -372,6 +401,8 @@ impl Machine<'_> {
         match self.board.add(mate) {
             Ok(id) => {
                 self.mated_at.push((id, loc));
+                self.extra_queries
+                    .extend(unresolved.into_iter().map(|q| (q, loc)));
                 Some(Vec::new())
             }
             Err(BoardError::Mate(refusal)) => {

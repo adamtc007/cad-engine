@@ -3,8 +3,9 @@
 //! six taken by `ground`; and between each pair of instances mated, what the
 //! joint their mates make together removes, by the mate table: a journal in a
 //! bore or an axis on an axis 4 (cylindrical), a face on a face 3 (planar), a
-//! bolt layout 6 (fixed); a journal or axis with a face on the same pair is a
-//! revolute joint (5), a bolt layout with a face a fixed one (6). Anything
+//! bolt layout 5 (prismatic: the slide along the holes remains); a journal or
+//! axis with a face on the same pair is a revolute joint (5), a bolt layout
+//! with its seat face a fixed one (6) (V&S: Joints by mate pair). Anything
 //! else on one pair is over-constrained, or not yet solved (Law 8). A mate
 //! between two instances already joined through others closes a loop, and
 //! loops are not yet solved: an explicit gap, refused when it is made.
@@ -14,7 +15,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::assembly::{InstanceId, InterfaceGeometry};
+use crate::assembly::{InstanceId, InterfaceGeometry, PartSource};
 use crate::board::Board;
 use crate::dof::{MateKind, RIGID_PART_DOF};
 use crate::interface::InterfaceKind;
@@ -74,7 +75,8 @@ fn freedoms(joint: Option<MateKind>) -> &'static [&'static str] {
         ],
         Some(MateKind::Cylindrical) => &["along the axis", "about the axis"],
         Some(MateKind::Revolute) => &["about the axis"],
-        Some(MateKind::Prismatic) => &["along the axis"],
+        // only a bolt layout alone is prismatic
+        Some(MateKind::Prismatic) => &["along the holes"],
         Some(MateKind::Screw) => &["along and about the axis together"],
         Some(MateKind::Ball) => &["about x", "about y", "about z"],
         Some(MateKind::PointOnPlane) => &[
@@ -239,20 +241,22 @@ impl Board {
     }
 
     /// Whether a mate waits on what a placeholder has not declared: an
-    /// interface of a tbd part, or a size its part left `?`.
+    /// interface of a tbd part, or a size its part left `?`; or on what a
+    /// made part's own build left unresolved (ruling 3 on cad-asm-002).
     pub fn mate_pending(&self, mate: &Mate) -> bool {
         mate.ends().iter().any(|e| {
-            let tbd = self
-                .part_of(e.instance())
-                .and_then(|p| self.get(p))
-                .is_none_or(crate::assembly::Part::is_tbd);
+            let part = self.part_of(e.instance()).and_then(|p| self.get(p));
+            let tbd = part.is_none_or(crate::assembly::Part::is_tbd);
             let o = e.interface();
+            let unresolved = part
+                .is_some_and(|p| matches!(p.source(), PartSource::Made { facts: Some(_), .. }))
+                && o.geometry.is_none();
             let no_size = o.kind.sized() && o.nominal.is_none();
             let unlaid = matches!(
                 o.kind,
                 InterfaceKind::BoltCircle | InterfaceKind::BoltPattern
             ) && o.layout.is_none();
-            tbd || no_size || unlaid
+            tbd || no_size || unlaid || unresolved
         })
     }
 
@@ -826,6 +830,45 @@ mod tests {
         assert!(b.get(c2).unwrap().solved() && !b.get(h).unwrap().solved());
     }
 
+    /// A bolt layout alone is prismatic (ruling 1 on cad-asm-002): the holes
+    /// on the holes, the slide along them left, named, and kept at zero from
+    /// the part's frame; with its seat face it is fixed.
+    #[test]
+    fn a_bolt_layout_alone_leaves_the_slide_along_the_holes() {
+        let mut b = Board::new();
+        let housing = made(
+            &mut b,
+            "housing",
+            vec![holes("feet", 60.0)],
+            [120.0, 80.0, 60.0],
+        );
+        let cap = made(
+            &mut b,
+            "cap",
+            vec![holes("bolt-holes", 15.0)],
+            [120.0, 80.0, 15.0],
+        );
+        let h = b.add_instance("housing-1", housing).unwrap();
+        let c = b.add_instance("cap-1", cap).unwrap();
+        b.record_fact(h, InstanceFact::Ground).unwrap();
+        mate(&mut b, "cap-bolted", (c, "bolt-holes"), (h, "feet"));
+        let cap_1 = b
+            .mobility()
+            .into_iter()
+            .find(|m| m.instance() == c)
+            .unwrap();
+        assert_eq!(cap_1.joint(), Some(MateKind::Prismatic));
+        assert_eq!(
+            (cap_1.dof(), cap_1.freedoms()),
+            (1, &["along the holes"][..])
+        );
+        assert_eq!(b.solve().unwrap(), [c]);
+        assert_eq!(
+            b.get(c).unwrap().placement(),
+            Placement::new([0.0; 3], [0.0, 0.0, 1.0], 0.0)
+        );
+    }
+
     /// Red: a face and an axis on one pair that are not square to each other
     /// cannot be met together: refused, not bent to fit.
     #[test]
@@ -864,7 +907,10 @@ mod tests {
         use Mating::*;
         assert_eq!(joint(&[JournalInBore]), Ok(MateKind::Cylindrical));
         assert_eq!(joint(&[FaceOnFace]), Ok(MateKind::Planar));
-        assert_eq!(joint(&[BoltPatterns]), Ok(MateKind::Fixed));
+        // a bolt layout alone: prismatic, the slide along the holes left
+        assert_eq!(joint(&[BoltPatterns]), Ok(MateKind::Prismatic));
+        assert_eq!(joint(&[BoltCircles]), Ok(MateKind::Prismatic));
+        assert_eq!(MateKind::Prismatic.removes(), 5);
         assert_eq!(joint(&[AxisOnAxis]), Ok(MateKind::Cylindrical));
         // a journal and a face on one pair: revolute, 5 in all
         assert_eq!(joint(&[JournalInBore, FaceOnFace]), Ok(MateKind::Revolute));
@@ -873,13 +919,10 @@ mod tests {
         // a face that seats a bolt layout: fixed, 6 in all
         assert_eq!(joint(&[FaceOnFace, BoltPatterns]), Ok(MateKind::Fixed));
         // more than six: over-constrained; six or fewer not a joint: a gap
-        assert_eq!(
-            joint(&[JournalInBore, BoltPatterns]),
-            Err(Combine::Over(10))
-        );
+        assert_eq!(joint(&[JournalInBore, BoltPatterns]), Err(Combine::Over(9)));
         assert_eq!(
             joint(&[FaceOnFace, BoltPatterns, FaceOnFace]),
-            Err(Combine::Over(12))
+            Err(Combine::Over(11))
         );
         assert_eq!(joint(&[FaceOnFace, FaceOnFace]), Err(Combine::Unsolved));
     }

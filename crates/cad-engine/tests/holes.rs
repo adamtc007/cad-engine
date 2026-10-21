@@ -212,15 +212,20 @@ fn a_tbd_part_offers_interfaces_and_is_pending_wherever_it_is_asked() {
         cap.resolution.starts_with("pending: the part itself"),
         "{cap:?}"
     );
-    // a tbd part offers kind and nominal, nothing more
+    // a tbd part offers kind, nominal and fit (ruling 5 on cad-asm-002), nothing more
     let r = check(
         &WITH_A_CAP.replace(":nominal Ø40 mm", ":nominal Ø40 mm :fit H7"),
+        &Lexicon::base().expect("lexicon"),
+    );
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let r = check(
+        &WITH_A_CAP.replace(":nominal Ø40 mm", ":nominal Ø40 mm :count 4"),
         &Lexicon::base().expect("lexicon"),
     );
     assert!(
         r.problems().iter().any(|p| matches!(
             &p.kind,
-            ProblemKind::NamedValue { key, why: NamedWhy::NotForTbd, .. } if key == "fit"
+            ProblemKind::NamedValue { key, why: NamedWhy::NotForTbd, .. } if key == "count"
         )),
         "{:?}",
         r.problems()

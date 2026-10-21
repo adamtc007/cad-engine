@@ -538,7 +538,7 @@ impl ProblemKind {
                     "`:{key}` of `{word}` is an axis, x, y or z, and an angle (`:{key} z 90 deg`), given"
                 ),
                 NamedWhy::NotForTbd => format!(
-                    "a tbd part offers interfaces by `:kind` and `:nominal` only: `{word}` takes no `:{key}` for one"
+                    "a tbd part offers interfaces by `:kind`, `:nominal` and `:fit` only: `{word}` takes no `:{key}` for one"
                 ),
                 NamedWhy::Missing => format!("`{word}` needs `:{key}`"),
                 NamedWhy::Duplicate => format!("`:{key}` is given twice to `{word}`"),

@@ -17,6 +17,7 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
+use cad_board::api::{BoundingBox, PartFacts};
 use cad_board::api::{Fit, InstanceId, InterfaceKind, MateId, Mating, PartInterface};
 use cad_vocab::api::{Lexicon, Offers, Parts, Report, check, check_assembly};
 
@@ -137,7 +138,7 @@ spindle-1 interface journal cap-1 interface bore mate :as spindle-in-cap
 fn a_journal_of_another_nominal_is_refused_with_its_fit() {
     let r = check_assembly(
         &format!(
-            "{PARTS}tbd part :as thin\nthin expose :kind journal :nominal Ø38 mm :as thin-journal\nthin instance :as thin-1\nthin-1 interface thin-journal housing-1 interface bore mate :as thin-in-bore\n"
+            "{PARTS}tbd part :as thin\nthin expose :kind journal :nominal Ø38 mm :as journal\nthin instance :as thin-1\nthin-1 interface journal housing-1 interface bore mate :as thin-in-bore\n"
         ),
         &lexicon(),
         &Parts::new(),
@@ -173,7 +174,7 @@ fn what_does_not_mate_is_refused() {
             "offers no interface `side`: it offers bore, top, feet, bottom",
         ),
         (
-            "journal housing-1 interface bore mate :as m\n",
+            "spindle.journal housing-1 interface bore mate :as m\n",
             "C0064",
             "not the part's",
         ),
@@ -270,7 +271,7 @@ cap-1 interface bolt-holes housing-1 interface feet mate :as cap-bolted
     for (more, says) in [
         (
             "cap-1 interface seat housing-1 interface top mate :as cap-on-top-again\n",
-            "remove 12 degrees of freedom",
+            "remove 11 degrees of freedom",
         ),
         ("cap-1 ground\n", "fixed already, through its mates"),
         ("housing-1 ground\n", "grounded already"),
@@ -333,4 +334,118 @@ spindle-1 interface journal housing-1 interface bore mate :as spindle-in-bore
         m.contains("mate `cap-on-top`") && m.contains("placed by hand and by its mates"),
         "{m}"
     );
+}
+
+/// Interface names are scoped to the part that exposes them (ruling 4 on
+/// cad-asm-002): two tbd parts may both offer `journal`, and an assembly
+/// addresses each through its instance; within one part a name is still
+/// taken once.
+#[test]
+fn interface_names_are_scoped_to_their_part() {
+    let r = assembly(
+        "tbd part :as tailstock :envelope Ø50 mm 200 mm
+tailstock expose :kind journal :nominal Ø40 mm :as journal
+tailstock instance :as tailstock-1
+housing-1 ground
+spindle-1 interface journal housing-1 interface bore mate :as spindle-in-bore
+tailstock-1 interface journal cap-1 interface bore mate :as tailstock-in-cap
+",
+    );
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let b = r.board();
+    let ends: Vec<String> = b
+        .iter::<MateId>()
+        .into_iter()
+        .map(|m| {
+            let e = &b.get(m).unwrap().ends()[0];
+            format!(
+                "{} {}",
+                b.get(e.instance()).unwrap().name(),
+                e.interface().name
+            )
+        })
+        .collect();
+    assert_eq!(ends, ["spindle-1 journal", "tailstock-1 journal"]);
+    let r = assembly("spindle expose :kind journal :nominal Ø40 mm :as journal\n");
+    assert_eq!(codes(&r), ["C0019"], "{:?}", r.problems());
+    assert!(r.problems()[0].kind.message().contains("spindle.journal"));
+}
+
+/// A tbd part may declare a fit class on what it exposes (ruling 5 on
+/// cad-asm-002): the fit is then reported, not open; a class not for the
+/// kind is refused as for a made part.
+#[test]
+fn a_tbd_part_may_declare_its_fit() {
+    let r = assembly(
+        "tbd part :as tailstock :envelope Ø50 mm 200 mm
+tailstock expose :kind journal :nominal Ø40 mm :fit g6 :as journal
+tailstock instance :as tailstock-1
+tailstock-1 interface journal housing-1 interface bore mate :as tailstock-in-bore
+",
+    );
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let b = r.board();
+    let m = b.get(b.iter::<MateId>()[0]).unwrap();
+    assert_eq!(
+        m.fit().unwrap().as_ref().unwrap().describe(),
+        "Ø40 H7/g6: a clearance fit, clearance 9 to 50 µm"
+    );
+    // still pending: the part is tbd
+    assert!(b.mate_pending(m));
+    let r = assembly(
+        "tbd part :as tailstock\ntailstock expose :kind journal :nominal Ø40 mm :fit H7 :as journal\n",
+    );
+    assert_eq!(codes(&r), ["C0046"], "{:?}", r.problems());
+}
+
+/// A mate on an interface a made part's own build left unresolved is
+/// Pending with a query (ruling 3 on cad-asm-002), never silently mated.
+#[test]
+fn a_mate_on_an_unresolved_interface_of_a_made_part_is_pending() {
+    let mut parts = Parts::new();
+    parts.insert(
+        "shaft.cad".to_owned(),
+        PartFacts {
+            hash: String::new(),
+            complete: true,
+            envelope: BoundingBox {
+                min: [0.0; 3],
+                max: [40.0, 40.0, 200.0],
+            },
+            volume: 1.0,
+            interfaces: offers()["shaft.cad"].clone(),
+        },
+    );
+    let r = check_assembly(
+        &format!(
+            "{PARTS}housing-1 ground\nshaft-1 interface journal housing-1 interface bore mate :as shaft-in-bore\n"
+        ),
+        &lexicon(),
+        &parts,
+        &offers(),
+    );
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let b = r.board();
+    let m = b.get(b.iter::<MateId>()[0]).unwrap();
+    assert!(b.mate_pending(m));
+    let q = r
+        .queries()
+        .iter()
+        .find(|q| q.node == "shaft-in-bore")
+        .expect("a query on the mate");
+    assert!(
+        q.missing.contains("`journal` of `shaft-1`") && q.missing.contains("left it unresolved"),
+        "{q:?}"
+    );
+    let shaft = b
+        .mobility()
+        .into_iter()
+        .find(|i| b.get(i.instance()).unwrap().name() == "shaft-1")
+        .unwrap();
+    assert!(shaft.pending() && shaft.dof() == 6);
+    // before any build the file's offers have no geometry, and that is no question
+    let r = assembly(
+        "housing-1 ground\nshaft-1 interface journal housing-1 interface bore mate :as shaft-in-bore\n",
+    );
+    assert!(r.queries().iter().all(|q| q.node != "shaft-in-bore"));
 }

@@ -42,14 +42,15 @@ impl Mating {
         }
     }
 
-    /// The joint it makes alone, by the mate table: a journal in a bore and
-    /// an axis on an axis are cylindrical, a face on a face planar, a bolt
-    /// layout fixed.
+    /// The joint it makes alone, by the mate table (V&S: Joints by mate
+    /// pair): a journal in a bore and an axis on an axis are cylindrical, a
+    /// face on a face planar, a bolt layout prismatic (the slide along the
+    /// holes remains).
     pub fn joint(self) -> MateKind {
         match self {
             Mating::JournalInBore | Mating::AxisOnAxis => MateKind::Cylindrical,
             Mating::FaceOnFace => MateKind::Planar,
-            Mating::BoltCircles | Mating::BoltPatterns => MateKind::Fixed,
+            Mating::BoltCircles | Mating::BoltPatterns => MateKind::Prismatic,
         }
     }
 
@@ -565,7 +566,7 @@ mod tests {
         });
         let m = Mate::new("m", end(0, feet.clone()), end(1, turned)).unwrap();
         assert_eq!(m.mating(), Mating::BoltPatterns);
-        assert_eq!(m.mating().joint(), MateKind::Fixed);
+        assert_eq!(m.mating().joint(), MateKind::Prismatic);
         let wide = layout(Layout::Pattern {
             count: 4,
             across: 90.0,

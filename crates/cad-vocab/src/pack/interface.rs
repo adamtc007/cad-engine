@@ -137,14 +137,23 @@ impl Machine<'_> {
             );
             return None;
         };
-        let name = self.path(&label);
-        if let Some(clash) = self.clash(&name) {
+        // a tbd part's interface is named within the part that exposes it
+        // (ruling 4 on cad-asm-002): two parts may both offer `journal`
+        let scoped = match site.value.part().and_then(|p| self.board.get(p)) {
+            Some(part) => format!("{}.{label}", part.name()),
+            None => self.path(&label),
+        };
+        if let Some(clash) = self.clash(&scoped) {
             self.problem(clash, loc);
             return None;
         }
+        let name = match site.value.part() {
+            Some(_) => label,
+            None => scoped.clone(),
+        };
         if self.mode == Mode::Infer {
             self.names.insert(
-                name,
+                scoped,
                 Slot {
                     ty: Ty::Interface,
                     value: Value::Unknown,
@@ -227,7 +236,8 @@ impl Machine<'_> {
             (false, Some(_)) => wrong.push(named_problem("nominal", NamedWhy::Unknown)),
             (true, Some(_)) | (false, None) => {}
         }
-        // what each kind takes, beyond its size and fit; a tbd part, its kind and nominal only
+        // what each kind takes, beyond its size and fit; a tbd part, its kind,
+        // nominal and fit only (ruling 5 on cad-asm-002)
         let (needs, may): (&[&str], &[&str]) = match kind {
             _ if tbd.is_some() => (&[], &[]),
             InterfaceKind::BoltCircle => (&["count", "pcd"], &["at"]),
@@ -244,7 +254,7 @@ impl Machine<'_> {
             }
         }
         if tbd.is_some() {
-            for key in ["fit", "count", "pcd", "at", "across", "by"] {
+            for key in ["count", "pcd", "at", "across", "by"] {
                 if named.iter().any(|n| n.key == key) {
                     wrong.push(named_problem(key, NamedWhy::NotForTbd));
                 }
@@ -361,8 +371,8 @@ impl Machine<'_> {
         // interface an open question (Law 12)
         if let Some((key, ty, at)) = named_hole(named) {
             let query = Query {
-                node: name.clone(),
-                missing: format!("the `:{key}` of interface `{name}`"),
+                node: scoped.clone(),
+                missing: format!("the `:{key}` of interface `{scoped}`"),
                 kind: ty.name(),
             };
             self.extra_queries.push((query.clone(), at));
@@ -372,7 +382,7 @@ impl Machine<'_> {
             }
         }
         self.names.insert(
-            name,
+            scoped,
             Slot {
                 ty: Ty::Interface,
                 value: Value::Interface(id),
