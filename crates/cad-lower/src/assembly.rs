@@ -66,14 +66,39 @@ pub struct Link {
 }
 
 /// The assembly's document: the parts' documents its links are to, the
-/// placeholders it writes, and its links, in the board's order (an instance
-/// of a `tbd` part with no envelope has none).
+/// placeholders it writes, its links, in the board's order (an instance of a
+/// `tbd` part with no envelope has none), and the pairs of links, by their
+/// places in `links`, whose common volume the kernel is asked for: those
+/// whose predicted boxes are not apart. A pair whose boxes are apart is clear
+/// by bounds and is not asked (cad-asm-001 ruling 9).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Assembly {
     pub name: String,
     pub parts: Vec<PartDocument>,
     pub placeholders: Vec<Placeholder>,
     pub links: Vec<Link>,
+    pub asked: Vec<(usize, usize)>,
+}
+
+/// How far apart two predicted boxes must be, in mm, for the shapes in them
+/// to be clear without asking: twice the tolerance within which the kernel's
+/// box for a link is held to the board's (each box may be that far out).
+pub(crate) const CLEAR_BY_BOUNDS: f64 = 2e-3;
+
+/// What stands in for an envelope: its box, or its cylinder.
+fn shape(envelope: Envelope) -> PlaceholderShape {
+    match (envelope.as_cylinder(), envelope.as_box()) {
+        (Some((diameter, length)), _) => PlaceholderShape::Cylinder {
+            radius: diameter / 2.0,
+            height: length,
+        },
+        (None, Some([x, y, z])) => PlaceholderShape::Box { x, y, z },
+        // an envelope is a box or a cylinder: the box it fills stands in
+        (None, None) => {
+            let [x, y, z] = envelope.bbox().max;
+            PlaceholderShape::Box { x, y, z }
+        }
+    }
 }
 
 /// Lower the board's instances to an assembly document. `documents` gives,
@@ -95,11 +120,16 @@ pub fn lower_assembly(
     let mut placeholders: Vec<Placeholder> = Vec::new();
     let mut links = Vec::new();
     let mut names: Vec<String> = Vec::new();
+    // the instances lowered to a link, in the links' order
+    let mut ids = Vec::new();
     for id in board.iter::<InstanceId>() {
         let Some(i) = board.get(id) else {
             continue;
         };
-        let part = board.get(i.part()).ok_or(LowerError::Incomplete)?;
+        let part = board
+            .part_of(id)
+            .and_then(|p| board.get(p))
+            .ok_or(LowerError::Incomplete)?;
         let target = match part.source() {
             PartSource::Made { file, .. } => {
                 let document = documents
@@ -125,13 +155,7 @@ pub fn lower_assembly(
                     placeholders.push(Placeholder {
                         document,
                         object: "Envelope".to_owned(),
-                        shape: match *envelope {
-                            Envelope::Box { x, y, z } => PlaceholderShape::Box { x, y, z },
-                            Envelope::Cylinder { diameter, length } => PlaceholderShape::Cylinder {
-                                radius: diameter / 2.0,
-                                height: length,
-                            },
-                        },
+                        shape: shape(*envelope),
                     });
                     added
                 }))
@@ -143,6 +167,7 @@ pub fn lower_assembly(
             return Err(LowerError::NameClash { name });
         }
         names.push(name.clone());
+        ids.push(id);
         links.push(Link {
             name,
             instance: i.name().to_owned(),
@@ -152,10 +177,25 @@ pub fn lower_assembly(
             angle: i.placement().angle(),
         });
     }
+    // the pairs whose boxes the board cannot hold apart: asked of the kernel
+    let boxes: Vec<_> = ids
+        .iter()
+        .map(|id| board.predict_instance(*id).map(|p| p.bbox()))
+        .collect();
+    let mut asked = Vec::new();
+    for (i, a) in boxes.iter().enumerate() {
+        for (j, b) in boxes.iter().enumerate().skip(i.saturating_add(1)) {
+            let clear = a.zip(*b).is_some_and(|(a, b)| a.apart(b, CLEAR_BY_BOUNDS));
+            if !clear {
+                asked.push((i, j));
+            }
+        }
+    }
     Ok(Assembly {
         name: "Assembly".to_owned(),
         parts,
         placeholders,
         links,
+        asked,
     })
 }

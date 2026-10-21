@@ -80,12 +80,12 @@ pub struct Report {
 
 /// A part made in a file of its own, as `part` names it: the file as written
 /// (relative to the file that names it), the name it is known by here, and
-/// where.
+/// where. Opaque: made only through `PartFile::new` (cad-asm-001b ruling 2).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PartFile {
-    pub file: String,
-    pub name: String,
-    pub loc: Loc,
+    file: String,
+    name: String,
+    loc: Loc,
 }
 
 impl PartFile {
@@ -96,6 +96,20 @@ impl PartFile {
             Some(why) => Err(why),
             None => Ok(PartFile { file, name, loc }),
         }
+    }
+
+    /// The file it is made in, as written.
+    pub fn file(&self) -> &str {
+        &self.file
+    }
+
+    /// The name it is known by here.
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    pub fn loc(&self) -> Loc {
+        self.loc
     }
 }
 

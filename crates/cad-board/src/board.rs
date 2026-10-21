@@ -298,7 +298,7 @@ pub enum NodeFact {
 pub struct Board {
     /// Every node of every layer, the facts recorded on it, its resolution,
     /// and the typed edges between them (AGENTS rule 16).
-    table: Table,
+    pub(crate) table: Table,
     /// T1.1's references to realised elements by index, made by tests only.
     references: Vec<TopologyReference>,
 }
@@ -350,14 +350,20 @@ impl Board {
     /// Put a node on the board (AGENTS rule 16: one of the table's six
     /// operations), once its layer has checked it may be: its handle. The
     /// edges a record names (a view `projects` a solid, a dimension
-    /// `annotates` a view, a datum is `attached-to` a face) are made with it.
+    /// `annotates` a view, a datum is `attached-to` a face, an instance is an
+    /// `instance-of` its part, a tbd part `exposes` an interface offered on
+    /// it) are made with it.
     pub fn add<N: Node>(&mut self, record: N) -> Result<N::Id, BoardError> {
         <N::Id as Stored>::admit(self, &record)?;
         let edges = <N::Id as Stored>::edges(&record);
+        let incoming = <N::Id as Stored>::incoming(self, &record);
         let initial = <N::Id as Stored>::initial(self, &record);
         let key = self.table.add(<N::Id as Stored>::wrap(record));
         for (kind, to) in edges {
             self.table.link(kind, key, to);
+        }
+        for (kind, from) in incoming {
+            self.table.link(kind, from, key);
         }
         if let Some(r) = initial {
             self.table.set_resolution(key, r);
@@ -977,7 +983,7 @@ impl Board {
     /// yet, or is a tbd part with no envelope.
     pub fn predict_instance(&self, id: InstanceId) -> Option<Prediction> {
         let i = self.get(id)?;
-        let (envelope, volume) = match &self.get(i.part)?.source {
+        let (envelope, volume) = match &self.get(self.part_of(id)?)?.source {
             PartSource::Made { facts, .. } => {
                 let f = facts.as_ref()?;
                 (f.envelope, Some(f.volume))
@@ -989,6 +995,27 @@ impl Board {
             exact: i.placement.quarter_turn(),
             volume,
         })
+    }
+
+    /// The part an instance is of: its `instance-of` edge.
+    pub fn part_of(&self, id: InstanceId) -> Option<PartId> {
+        match self.edge_from(EdgeKind::InstanceOf, id.key())? {
+            Key::Node(NodeKind::Part, p) => Some(PartId(p)),
+            Key::Node(..) | Key::History(_) => None,
+        }
+    }
+
+    /// The interfaces a tbd part exposes: its `exposes` edges, in the order
+    /// offered.
+    pub fn exposed(&self, part: PartId) -> Vec<InterfaceId> {
+        self.table
+            .edges(EdgeKind::Exposes)
+            .filter(|e| e.from == part.key())
+            .filter_map(|e| match e.to {
+                Key::Node(NodeKind::Interface, i) => Some(InterfaceId(i)),
+                Key::Node(..) | Key::History(_) => None,
+            })
+            .collect()
     }
 
     pub(crate) fn part_name(&self, id: PartId) -> Option<&str> {

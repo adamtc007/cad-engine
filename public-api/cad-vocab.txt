@@ -415,10 +415,10 @@ impl<'a> core::fmt::Debug for cad_vocab::api::Oracle<'a>
 pub fn cad_vocab::api::Oracle<'a>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl<'a> core::marker::Copy for cad_vocab::api::Oracle<'a>
 pub struct cad_vocab::api::PartFile
-pub cad_vocab::api::PartFile::file: alloc::string::String
-pub cad_vocab::api::PartFile::loc: cad_vocab::api::Loc
-pub cad_vocab::api::PartFile::name: alloc::string::String
 impl cad_vocab::api::PartFile
+pub fn cad_vocab::api::PartFile::file(&self) -> &str
+pub fn cad_vocab::api::PartFile::loc(&self) -> cad_vocab::api::Loc
+pub fn cad_vocab::api::PartFile::name(&self) -> &str
 pub fn cad_vocab::api::PartFile::new(alloc::string::String, alloc::string::String, cad_vocab::api::Loc) -> core::result::Result<cad_vocab::api::PartFile, alloc::string::String>
 impl core::clone::Clone for cad_vocab::api::PartFile
 pub fn cad_vocab::api::PartFile::clone(&self) -> Self

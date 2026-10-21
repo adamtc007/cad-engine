@@ -226,8 +226,8 @@ fn a_partial_part_or_a_tbd_part_makes_the_assembly_partial() {
     assert!(matches!(
         spindle.source(),
         PartSource::Tbd {
-            envelope: Some(cad_board::api::Envelope::Cylinder { .. })
-        }
+            envelope: Some(e)
+        } if e.as_cylinder().is_some()
     ));
     assert_eq!(o.interfaces().len(), 1);
     assert_eq!(o.interfaces()[0].name, "journal");

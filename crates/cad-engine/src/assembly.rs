@@ -34,16 +34,16 @@ pub(crate) fn build(
     // each file once, however many parts are made from it
     let mut built: BTreeMap<&str, Status> = BTreeMap::new();
     for pf in first.part_files() {
-        if built.contains_key(pf.file.as_str()) {
+        if built.contains_key(pf.file()) {
             continue;
         }
         let failure = |why: String, its_own: Vec<Failure>| Failure::Part {
-            name: pf.name.clone(),
-            file: pf.file.clone(),
+            name: pf.name().to_owned(),
+            file: pf.file().to_owned(),
             why,
             failures: its_own,
         };
-        let path = base.join(&pf.file);
+        let path = base.join(pf.file());
         let src = match std::fs::read_to_string(&path) {
             Ok(s) => s,
             Err(e) => {
@@ -62,11 +62,11 @@ pub(crate) fn build(
             ));
             continue;
         }
-        let o = rounds(&src, kernel, &part_dir(out_dir, &pf.file));
-        built.insert(pf.file.as_str(), o.status());
+        let o = rounds(&src, kernel, &part_dir(out_dir, pf.file()));
+        built.insert(pf.file(), o.status());
         match part_facts(&o, &src) {
             Some(facts) => {
-                parts.insert(pf.file.clone(), facts);
+                parts.insert(pf.file().to_owned(), facts);
             }
             None if o.status() == Status::Failed => failures.push(failure(
                 "its own build failed".to_owned(),
@@ -207,10 +207,8 @@ fn read(
     }
     let (mut total, mut predicted_total) = (0.0, 0.0);
     for id in ids.iter().copied() {
-        let (Some(i), Some(p)) = (
-            board.get(id),
-            board.get(id).and_then(|i| board.get(i.part())),
-        ) else {
+        let (Some(i), Some(p)) = (board.get(id), board.part_of(id).and_then(|p| board.get(p)))
+        else {
             continue;
         };
         let Some(link) = asm.links.iter().find(|l| l.instance == i.name()) else {
@@ -287,25 +285,37 @@ fn read(
             total.to_string(),
         ));
     }
-    // interference, a pair at a time, of the links with a shape: reported
+    // interference, a pair at a time, of the links with a shape: clear by
+    // bounds where the lowering held their boxes apart, else the kernel's
     let shaped: Vec<(&cad_lower::api::Link, bool)> = asm
         .links
         .iter()
         .map(|l| (l, matches!(l.target, LinkTarget::Placeholder(_))))
         .collect();
     let mut interference = Vec::new();
-    let mut rest = shaped.as_slice();
-    while let Some(((x, xe), after)) = rest.split_first() {
-        rest = after;
-        for (y, ye) in after {
+    for (i, (x, xe)) in shaped.iter().enumerate() {
+        for (j, (y, ye)) in shaped.iter().enumerate().skip(i.saturating_add(1)) {
+            let envelope = *xe || *ye;
+            if !asm.asked.contains(&(i, j)) {
+                interference.push(InterferenceFacts {
+                    a: x.instance.clone(),
+                    b: y.instance.clone(),
+                    volume: None,
+                    clear_by_bounds: true,
+                    interferes: false,
+                    envelope,
+                });
+                continue;
+            }
             let key = format!("common.{}.{}", x.name, y.name);
             match report.get(&key).and_then(|v| v.parse::<f64>().ok()) {
                 Some(v) => interference.push(InterferenceFacts {
                     a: x.instance.clone(),
                     b: y.instance.clone(),
-                    volume: v,
+                    volume: Some(v),
+                    clear_by_bounds: false,
                     interferes: v > INTERFERENCE_TOL,
-                    envelope: *xe || *ye,
+                    envelope,
                 }),
                 None => failures.push(differs(
                     &x.instance,

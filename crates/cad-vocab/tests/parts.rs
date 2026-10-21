@@ -43,8 +43,8 @@ fn a_part_is_on_the_board_by_its_file_and_its_name() {
     let r = check(HOUSING, &lexicon());
     assert!(r.is_clean(), "{:?}", r.problems());
     assert_eq!(r.part_files().len(), 1);
-    assert_eq!(r.part_files()[0].file, "spindle-housing-interfaces.cad");
-    assert_eq!(r.part_files()[0].name, "housing");
+    assert_eq!(r.part_files()[0].file(), "spindle-housing-interfaces.cad");
+    assert_eq!(r.part_files()[0].name(), "housing");
     // a check builds nothing: no facts yet, and no query (it is not a hole)
     assert_eq!(
         source(&r, "housing"),
@@ -137,10 +137,7 @@ fn a_tbd_part_takes_an_envelope_a_cylinder_or_a_box() {
     assert_eq!(
         source(&r, "spindle"),
         PartSource::Tbd {
-            envelope: Some(Envelope::Cylinder {
-                diameter: 50.0,
-                length: 300.0
-            })
+            envelope: Envelope::cylinder(50.0, 300.0)
         }
     );
     // still a hole in the design (Law 12)
@@ -150,11 +147,7 @@ fn a_tbd_part_takes_an_envelope_a_cylinder_or_a_box() {
     assert_eq!(
         source(&r, "spindle"),
         PartSource::Tbd {
-            envelope: Some(Envelope::Box {
-                x: 100.0,
-                y: 80.0,
-                z: 20.0
-            })
+            envelope: Envelope::boxed(100.0, 80.0, 20.0)
         }
     );
     assert_eq!(

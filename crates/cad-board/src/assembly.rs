@@ -11,7 +11,8 @@ use std::convert::Infallible;
 
 use crate::board::{Board, BoardError, PartId};
 use crate::interface::{Fit, InterfaceKind};
-use crate::table::{Fact, Handle, Node, Stored, no_facts, stored_common, unresolved};
+use crate::kinds::EdgeKind;
+use crate::table::{Fact, Handle, Key, Node, Stored, no_facts, stored_common, unresolved};
 use crate::topology::{Curve, Vec3, all3, zip3};
 
 /// An axis-aligned box: its least and greatest corners, in mm.
@@ -54,6 +55,13 @@ impl BoundingBox {
         all3(self.min, other.min, near) && all3(self.max, other.max, near)
     }
 
+    /// Whether the two boxes are apart by more than `gap` mm along some
+    /// axis: then nothing inside one meets anything inside the other.
+    pub fn apart(self, other: BoundingBox, gap: f64) -> bool {
+        !all3(self.min, other.max, |lo, hi| lo <= hi + gap)
+            || !all3(other.min, self.max, |lo, hi| lo <= hi + gap)
+    }
+
     /// Whether `other` lies inside this box, within `tol` mm.
     pub fn holds(self, other: BoundingBox, tol: f64) -> bool {
         all3(other.min, self.min, |o, s| o >= s - tol)
@@ -63,11 +71,14 @@ impl BoundingBox {
 
 /// The space a `tbd` part is declared to take, in its own frame: a box from
 /// its origin along x, y and z, or a cylinder on its z axis from its origin.
-/// Its dimensions are positive; the library makes one only through
+/// Its dimensions are positive: it is opaque, and made only through
 /// `Envelope::boxed` and `Envelope::cylinder`, which refuse any other
-/// (cad-asm-001 ruling 4).
+/// (cad-asm-001 ruling 4; cad-asm-001b ruling 2).
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Envelope {
+pub struct Envelope(Space);
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Space {
     Box { x: f64, y: f64, z: f64 },
     Cylinder { diameter: f64, length: f64 },
 }
@@ -83,21 +94,38 @@ impl Envelope {
         [x, y, z]
             .into_iter()
             .all(positive)
-            .then_some(Envelope::Box { x, y, z })
+            .then_some(Envelope(Space::Box { x, y, z }))
     }
 
     /// A cylinder of `diameter` and `length`; `None` unless both are positive.
     pub fn cylinder(diameter: f64, length: f64) -> Option<Envelope> {
-        (positive(diameter) && positive(length)).then_some(Envelope::Cylinder { diameter, length })
+        (positive(diameter) && positive(length))
+            .then_some(Envelope(Space::Cylinder { diameter, length }))
+    }
+
+    /// A box's `x`, `y` and `z`; `None` for a cylinder.
+    pub fn as_box(self) -> Option<Vec3> {
+        match self.0 {
+            Space::Box { x, y, z } => Some([x, y, z]),
+            Space::Cylinder { .. } => None,
+        }
+    }
+
+    /// A cylinder's diameter and length; `None` for a box.
+    pub fn as_cylinder(self) -> Option<(f64, f64)> {
+        match self.0 {
+            Space::Cylinder { diameter, length } => Some((diameter, length)),
+            Space::Box { .. } => None,
+        }
     }
 
     pub fn bbox(self) -> BoundingBox {
-        match self {
-            Envelope::Box { x, y, z } => BoundingBox {
+        match self.0 {
+            Space::Box { x, y, z } => BoundingBox {
                 min: [0.0; 3],
                 max: [x, y, z],
             },
-            Envelope::Cylinder { diameter, length } => {
+            Space::Cylinder { diameter, length } => {
                 let r = diameter / 2.0;
                 BoundingBox {
                     min: [-r, -r, 0.0],
@@ -108,9 +136,9 @@ impl Envelope {
     }
 
     pub fn volume(self) -> f64 {
-        match self {
-            Envelope::Box { x, y, z } => x * y * z,
-            Envelope::Cylinder { diameter, length } => {
+        match self.0 {
+            Space::Box { x, y, z } => x * y * z,
+            Space::Cylinder { diameter, length } => {
                 std::f64::consts::PI * diameter * diameter / 4.0 * length
             }
         }
@@ -323,8 +351,9 @@ impl Placement {
     }
 }
 
-/// An instance of a part on the assembly board (layer 8): its name, its part
-/// and where it is.
+/// An instance of a part on the assembly board (layer 8): its name and where
+/// it is. The part it is of is the `instance-of` edge it is made with
+/// (`Board::part_of`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Instance {
     pub(crate) name: String,
@@ -344,10 +373,6 @@ impl Instance {
 
     pub fn name(&self) -> &str {
         &self.name
-    }
-
-    pub fn part(&self) -> PartId {
-        self.part
     }
 
     pub fn placement(&self) -> Placement {
@@ -382,6 +407,10 @@ impl Stored for InstanceId {
             .get(record.part)
             .ok_or(BoardError::UnknownPart(record.part))?;
         Ok(())
+    }
+    /// An instance is an `instance-of` its part.
+    fn edges(record: &Instance) -> Vec<(EdgeKind, Key)> {
+        vec![(EdgeKind::InstanceOf, record.part.key())]
     }
     /// Where the instance is (`place`).
     fn fact(_: &Board, _: Self, at: Placement) -> Result<Fact, BoardError> {
@@ -442,11 +471,7 @@ mod tests {
 
     #[test]
     fn an_envelope_is_a_box_from_the_origin_or_a_cylinder_on_z() {
-        let b = Envelope::Box {
-            x: 100.0,
-            y: 80.0,
-            z: 20.0,
-        };
+        let b = Envelope::boxed(100.0, 80.0, 20.0).unwrap();
         assert_eq!(
             b.bbox(),
             BoundingBox {
@@ -455,10 +480,7 @@ mod tests {
             }
         );
         assert_eq!(b.volume(), 160_000.0);
-        let c = Envelope::Cylinder {
-            diameter: 50.0,
-            length: 300.0,
-        };
+        let c = Envelope::cylinder(50.0, 300.0).unwrap();
         assert_eq!(
             c.bbox(),
             BoundingBox {
@@ -482,6 +504,19 @@ mod tests {
         };
         assert!(b.holds(inner, 0.0));
         assert!(!inner.holds(b, 0.0));
+        // apart along one axis is apart; touching is not
+        let beside = BoundingBox {
+            min: [1.5, 2.0, -2.0],
+            max: [3.0, 5.0, 4.0],
+        };
+        assert!(b.apart(beside, 0.1) && beside.apart(b, 0.1));
+        assert!(!b.apart(beside, 0.5));
+        let touching = BoundingBox {
+            min: [1.0, 2.0, -2.0],
+            max: [3.0, 5.0, 4.0],
+        };
+        assert!(!b.apart(touching, 1e-3));
+        assert!(!b.apart(inner, 0.0));
     }
 
     /// A quarter turn about z then a move: a 100 × 80 × 20 box from the
@@ -489,12 +524,7 @@ mod tests {
     /// 0…100 in y, exactly.
     #[test]
     fn a_placed_box_is_its_corners_turned_and_moved() {
-        let b = Envelope::Box {
-            x: 100.0,
-            y: 80.0,
-            z: 20.0,
-        }
-        .bbox();
+        let b = Envelope::boxed(100.0, 80.0, 20.0).unwrap().bbox();
         let at = Placement::new([200.0, 0.0, 0.0], [0.0, 0.0, 1.0], 90.0);
         assert!(at.quarter_turn());
         let p = placed(b, &at);
@@ -511,6 +541,51 @@ mod tests {
         assert!(!skew.quarter_turn());
         let p = placed(b, &skew);
         assert!(p.holds(placed(b, &Placement::default()), 100.0));
+    }
+
+    /// `instance-of` and `exposes` are typed edges in the table (cad-asm-001b
+    /// ruling 1): the part an instance is of, and the interfaces a tbd part
+    /// offers, are read from them.
+    #[test]
+    fn instance_of_and_exposes_are_edges() {
+        use crate::board::Board;
+        use crate::interface::{Interface, InterfaceId};
+        use crate::select::RefExpr;
+        use crate::table::{Reference, Stored};
+        let mut b = Board::new();
+        let housing = b.add_part(Part::made("housing", "housing.cad", None));
+        let spindle = b.add_part(Part::tbd("spindle", None));
+        let h1 = b.add_instance("h1", housing).unwrap();
+        let s1 = b.add_instance("s1", spindle).unwrap();
+        assert_eq!(
+            (b.part_of(h1), b.part_of(s1)),
+            (Some(housing), Some(spindle))
+        );
+        let instance_of: Vec<_> = b.table.edges(EdgeKind::InstanceOf).collect();
+        assert_eq!(instance_of.len(), 2);
+        assert_eq!(
+            (instance_of[0].from, instance_of[0].to),
+            (h1.key(), housing.key())
+        );
+        let at = b.start();
+        let r = b.add(Reference::new(RefExpr::Tbd(spindle), at)).unwrap();
+        let journal = b
+            .add(Interface::new(
+                "journal".to_owned(),
+                InterfaceKind::Journal,
+                r,
+                Some(40.0),
+                None,
+                None,
+            ))
+            .unwrap();
+        assert_eq!(b.exposed(spindle), vec![journal]);
+        assert_eq!(b.exposed(housing), Vec::<InterfaceId>::new());
+        let exposes: Vec<_> = b.table.edges(EdgeKind::Exposes).collect();
+        assert_eq!(
+            (exposes[0].from, exposes[0].to),
+            (spindle.key(), journal.key())
+        );
     }
 
     /// The assembly's DoF ledger: six per instance (a rigid part) and nothing

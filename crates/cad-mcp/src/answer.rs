@@ -316,6 +316,7 @@ fn assembly(a: &AssemblyFacts) -> Value {
             "a": x.a,
             "b": x.b,
             "volume": x.volume,
+            "clear_by_bounds": x.clear_by_bounds,
             "interferes": x.interferes,
             "envelope": x.envelope,
         })).collect::<Vec<_>>(),

@@ -195,9 +195,10 @@ pub fn cad_engine::api::InterfaceFacts::fmt(&self, &mut core::fmt::Formatter<'_>
 pub struct cad_engine::api::InterferenceFacts
 pub cad_engine::api::InterferenceFacts::a: alloc::string::String
 pub cad_engine::api::InterferenceFacts::b: alloc::string::String
+pub cad_engine::api::InterferenceFacts::clear_by_bounds: bool
 pub cad_engine::api::InterferenceFacts::envelope: bool
 pub cad_engine::api::InterferenceFacts::interferes: bool
-pub cad_engine::api::InterferenceFacts::volume: f64
+pub cad_engine::api::InterferenceFacts::volume: core::option::Option<f64>
 impl core::clone::Clone for cad_engine::api::InterferenceFacts
 pub fn cad_engine::api::InterferenceFacts::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_engine::api::InterferenceFacts

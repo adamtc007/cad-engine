@@ -273,7 +273,10 @@ pub cad_board::api::EdgeKind::Bounds
 pub cad_board::api::EdgeKind::Constrains
 pub cad_board::api::EdgeKind::Contains
 pub cad_board::api::EdgeKind::DependsOn
+pub cad_board::api::EdgeKind::Exposes
+pub cad_board::api::EdgeKind::InstanceOf
 pub cad_board::api::EdgeKind::LiesInFrame
+pub cad_board::api::EdgeKind::MatesWith
 pub cad_board::api::EdgeKind::Orientation
 pub cad_board::api::EdgeKind::ProfileOf
 pub cad_board::api::EdgeKind::Projects
@@ -283,7 +286,7 @@ pub cad_board::api::EdgeKind::SectionOf
 pub cad_board::api::EdgeKind::Tip
 pub cad_board::api::EdgeKind::UsesGeometry
 impl cad_board::api::EdgeKind
-pub const cad_board::api::EdgeKind::ALL: [cad_board::api::EdgeKind; 16]
+pub const cad_board::api::EdgeKind::ALL: [cad_board::api::EdgeKind; 19]
 pub fn cad_board::api::EdgeKind::crosses_tiers(self) -> bool
 pub fn cad_board::api::EdgeKind::layer(self) -> cad_board::api::Layer
 impl core::clone::Clone for cad_board::api::EdgeKind
@@ -296,26 +299,6 @@ pub fn cad_board::api::EdgeKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> co
 impl core::hash::Hash for cad_board::api::EdgeKind
 pub fn cad_board::api::EdgeKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::EdgeKind
-pub enum cad_board::api::Envelope
-pub cad_board::api::Envelope::Box
-pub cad_board::api::Envelope::Box::x: f64
-pub cad_board::api::Envelope::Box::y: f64
-pub cad_board::api::Envelope::Box::z: f64
-pub cad_board::api::Envelope::Cylinder
-pub cad_board::api::Envelope::Cylinder::diameter: f64
-pub cad_board::api::Envelope::Cylinder::length: f64
-impl cad_board::api::Envelope
-pub fn cad_board::api::Envelope::bbox(self) -> cad_board::api::BoundingBox
-pub fn cad_board::api::Envelope::boxed(f64, f64, f64) -> core::option::Option<cad_board::api::Envelope>
-pub fn cad_board::api::Envelope::cylinder(f64, f64) -> core::option::Option<cad_board::api::Envelope>
-pub fn cad_board::api::Envelope::volume(self) -> f64
-impl core::clone::Clone for cad_board::api::Envelope
-pub fn cad_board::api::Envelope::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_board::api::Envelope
-pub fn cad_board::api::Envelope::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_board::api::Envelope
-pub fn cad_board::api::Envelope::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_board::api::Envelope
 pub enum cad_board::api::ExportFormat
 pub cad_board::api::ExportFormat::Dxf
 pub cad_board::api::ExportFormat::Fcstd
@@ -503,16 +486,18 @@ impl core::fmt::Debug for cad_board::api::InterfaceKind
 pub fn cad_board::api::InterfaceKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::InterfaceKind
 pub enum cad_board::api::Layer
+pub cad_board::api::Layer::Assembly
 pub cad_board::api::Layer::Body
 pub cad_board::api::Layer::Datums
 pub cad_board::api::Layer::Drawing
 pub cad_board::api::Layer::Feature
 pub cad_board::api::Layer::Geometry
+pub cad_board::api::Layer::Interface
 pub cad_board::api::Layer::Quantities
 pub cad_board::api::Layer::Sketch
 pub cad_board::api::Layer::Topology
 impl cad_board::api::Layer
-pub const cad_board::api::Layer::ALL: [cad_board::api::Layer; 8]
+pub const cad_board::api::Layer::ALL: [cad_board::api::Layer; 10]
 pub fn cad_board::api::Layer::number(self) -> u8
 pub fn cad_board::api::Layer::tier(self) -> cad_board::api::Tier
 impl core::clone::Clone for cad_board::api::Layer
@@ -985,6 +970,7 @@ pub enum cad_board::api::Tier
 pub cad_board::api::Tier::Both
 pub cad_board::api::Tier::Intent
 pub cad_board::api::Tier::IntentRealised
+pub cad_board::api::Tier::IntentResolved
 pub cad_board::api::Tier::IntentSolved
 pub cad_board::api::Tier::Realised
 impl core::clone::Clone for cad_board::api::Tier
@@ -1129,6 +1115,7 @@ pub fn cad_board::api::Board::describe_ref(&self, cad_board::api::RefId) -> allo
 pub fn cad_board::api::Board::describe_resolution(&self, cad_board::api::RefId) -> alloc::string::String
 pub fn cad_board::api::Board::dimension_stub(&self, cad_board::api::DimensionId) -> core::option::Option<&cad_board::api::Stub>
 pub fn cad_board::api::Board::dimension_value(&self, cad_board::api::DimensionId) -> core::option::Option<f64>
+pub fn cad_board::api::Board::exposed(&self, cad_board::api::PartId) -> alloc::vec::Vec<cad_board::api::InterfaceId>
 pub fn cad_board::api::Board::feature_state(&self, cad_board::api::NodeId, cad_board::api::Cursor) -> core::option::Option<&cad_board::api::FeatureState>
 pub fn cad_board::api::Board::find(&self, &str) -> core::option::Option<cad_board::api::NodeId>
 pub fn cad_board::api::Board::first_blocked(&self) -> core::option::Option<cad_board::api::NodeId>
@@ -1142,6 +1129,7 @@ pub fn cad_board::api::Board::legal_moves(&self, cad_board::api::Cursor) -> allo
 pub fn cad_board::api::Board::link<A: cad_board::api::Handle, B: cad_board::api::Handle>(&mut self, cad_board::api::EdgeKind, A, B) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::names(&self) -> alloc::vec::Vec<&str>
 pub fn cad_board::api::Board::new() -> Self
+pub fn cad_board::api::Board::part_of(&self, cad_board::api::InstanceId) -> core::option::Option<cad_board::api::PartId>
 pub fn cad_board::api::Board::pending(&self, cad_board::api::NodeId) -> core::option::Option<&cad_board::api::Query>
 pub fn cad_board::api::Board::postcondition(&self, cad_board::api::NodeId) -> core::result::Result<cad_board::api::Facts, cad_board::api::Gap>
 pub fn cad_board::api::Board::predict_instance(&self, cad_board::api::InstanceId) -> core::option::Option<cad_board::api::Prediction>
@@ -1171,6 +1159,7 @@ pub struct cad_board::api::BoundingBox
 pub cad_board::api::BoundingBox::max: cad_board::api::Vec3
 pub cad_board::api::BoundingBox::min: cad_board::api::Vec3
 impl cad_board::api::BoundingBox
+pub fn cad_board::api::BoundingBox::apart(self, cad_board::api::BoundingBox, f64) -> bool
 pub fn cad_board::api::BoundingBox::holds(self, cad_board::api::BoundingBox, f64) -> bool
 pub fn cad_board::api::BoundingBox::same(self, cad_board::api::BoundingBox, f64) -> bool
 impl core::clone::Clone for cad_board::api::BoundingBox
@@ -1338,6 +1327,21 @@ impl core::cmp::PartialEq for cad_board::api::ElementSet
 pub fn cad_board::api::ElementSet::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::ElementSet
 pub fn cad_board::api::ElementSet::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::Envelope(_)
+impl cad_board::api::Envelope
+pub fn cad_board::api::Envelope::as_box(self) -> core::option::Option<cad_board::api::Vec3>
+pub fn cad_board::api::Envelope::as_cylinder(self) -> core::option::Option<(f64, f64)>
+pub fn cad_board::api::Envelope::bbox(self) -> cad_board::api::BoundingBox
+pub fn cad_board::api::Envelope::boxed(f64, f64, f64) -> core::option::Option<cad_board::api::Envelope>
+pub fn cad_board::api::Envelope::cylinder(f64, f64) -> core::option::Option<cad_board::api::Envelope>
+pub fn cad_board::api::Envelope::volume(self) -> f64
+impl core::clone::Clone for cad_board::api::Envelope
+pub fn cad_board::api::Envelope::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Envelope
+pub fn cad_board::api::Envelope::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Envelope
+pub fn cad_board::api::Envelope::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Envelope
 pub struct cad_board::api::Euler
 pub cad_board::api::Euler::edges: u32
 pub cad_board::api::Euler::faces: u32
@@ -1490,7 +1494,6 @@ pub struct cad_board::api::Instance
 impl cad_board::api::Instance
 pub fn cad_board::api::Instance::name(&self) -> &str
 pub fn cad_board::api::Instance::new(impl core::convert::Into<alloc::string::String>, cad_board::api::PartId) -> cad_board::api::Instance
-pub fn cad_board::api::Instance::part(&self) -> cad_board::api::PartId
 pub fn cad_board::api::Instance::placement(&self) -> cad_board::api::Placement
 impl cad_board::api::Node for cad_board::api::Instance
 pub type cad_board::api::Instance::Id = cad_board::api::InstanceId

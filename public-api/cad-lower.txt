@@ -287,6 +287,7 @@ impl core::fmt::Debug for cad_lower::api::SolidFormat
 pub fn cad_lower::api::SolidFormat::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_lower::api::SolidFormat
 pub struct cad_lower::api::Assembly
+pub cad_lower::api::Assembly::asked: alloc::vec::Vec<(usize, usize)>
 pub cad_lower::api::Assembly::links: alloc::vec::Vec<cad_lower::api::Link>
 pub cad_lower::api::Assembly::name: alloc::string::String
 pub cad_lower::api::Assembly::parts: alloc::vec::Vec<cad_lower::api::PartDocument>

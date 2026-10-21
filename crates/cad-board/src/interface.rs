@@ -9,9 +9,10 @@
 //! whose face is Ø38 is a mismatch, named, never a guess.
 
 use crate::board::{Board, BoardError};
+use crate::kinds::EdgeKind;
 use crate::reference::Resolution;
-use crate::select::{ElementSet, RefId};
-use crate::table::{Fact, Handle, Node, Stored, resolves, stored_common};
+use crate::select::{ElementSet, RefExpr, RefId};
+use crate::table::{Fact, Handle, Key, Node, Stored, resolves, stored_common};
 use crate::topology::{Curve, Surface, Vec3, dot, near};
 
 /// What an interface is for.
@@ -203,6 +204,13 @@ impl Stored for InterfaceId {
             .get(record.reference)
             .ok_or(BoardError::UnknownReference(record.reference))?;
         Ok(())
+    }
+    /// A tbd part `exposes` the interface offered on it as a whole.
+    fn incoming(board: &Board, record: &Interface) -> Vec<(EdgeKind, Key)> {
+        match board.ref_expr(record.reference) {
+            Some(RefExpr::Tbd(part)) => vec![(EdgeKind::Exposes, part.key())],
+            Some(_) | None => Vec::new(),
+        }
     }
     /// What checking the interface against its resolved topology found.
     fn fact(_: &Board, _: Self, check: Result<(), Mismatch>) -> Result<Fact, BoardError> {

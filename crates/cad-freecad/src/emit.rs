@@ -773,19 +773,19 @@ def S(o): return "|".join([x for x in o.State if x in ("Invalid", "Error", "Touc
         emitln!(w, "R('link.{}.bbox', B(s))", l.name);
         emitln!(w, "R('link.{}.volume', round(s.Volume, 4))", l.name);
     }
-    // interference: the volume two placed shapes have in common, a pair at
-    // a time, each pair named here (the board does not predict it)
-    let mut rest = a.links.as_slice();
-    while let Some((x, after)) = rest.split_first() {
-        rest = after;
-        for y in after {
-            emitln!(
-                w,
-                "R('common.{0}.{1}', round(Part.getShape(doc.getObject('{0}')).common(Part.getShape(doc.getObject('{1}'))).Volume, 4))",
-                x.name,
-                y.name
-            );
-        }
+    // interference: the volume two placed shapes have in common, for each
+    // pair the board could not hold apart by their boxes, named here
+    for (x, y) in a
+        .asked
+        .iter()
+        .filter_map(|(i, j)| a.links.get(*i).zip(a.links.get(*j)))
+    {
+        emitln!(
+            w,
+            "R('common.{0}.{1}', round(Part.getShape(doc.getObject('{0}')).common(Part.getShape(doc.getObject('{1}'))).Volume, 4))",
+            x.name,
+            y.name
+        );
     }
     emitln!(w, "v = App.Version()");
     emitln!(w, "R('kernel.version', f\"{{v[0]}}.{{v[1]}}.{{v[2]}}\")");
@@ -918,6 +918,7 @@ mod assembly_tests {
                     angle: 0.0,
                 },
             ],
+            asked: vec![(0, 1)],
         }
     }
 
@@ -951,5 +952,10 @@ mod assembly_tests {
         // interference, a pair at a time, of the links
         assert!(py.contains("R('common.housing_1.spindle_1', round(Part.getShape(doc.getObject('housing_1')).common(Part.getShape(doc.getObject('spindle_1'))).Volume, 4))"));
         assert_eq!(py.matches("R('common.").count(), 1);
+        // a pair the board holds apart by bounds is not asked
+        let mut clear = assembly();
+        clear.asked.clear();
+        let py = assembly_to_python(&clear, Path::new("/out"), "/out/Assembly.FCStd");
+        assert_eq!(py.matches("R('common.").count(), 0);
     }
 }

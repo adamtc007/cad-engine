@@ -416,6 +416,17 @@ pub(crate) trait Stored: Copy {
     {
         Vec::new()
     }
+    /// The edges to a node of this kind from others, from the moment it is
+    /// made: a tbd part `exposes` the interfaces offered on it.
+    fn incoming(
+        _board: &crate::board::Board,
+        _record: &<Self as Handle>::Record,
+    ) -> Vec<(EdgeKind, Key)>
+    where
+        Self: Handle,
+    {
+        Vec::new()
+    }
     /// What a node of this kind resolves to from the moment it is made.
     fn initial(_board: &crate::board::Board, _record: &<Self as Handle>::Record) -> Option<Resolved>
     where

@@ -173,7 +173,10 @@ fn facts_of(o: &Outcome, out: &Path) -> Built {
         for x in &a.interference {
             f.insert(
                 format!("interference.{}.{}", x.a, x.b),
-                format!("{:.4} interferes {}", x.volume, x.interferes),
+                match x.volume {
+                    Some(v) => format!("{v:.4} interferes {}", x.interferes),
+                    None => "clear by bounds".to_owned(),
+                },
             );
         }
     }

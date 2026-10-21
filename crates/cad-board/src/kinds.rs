@@ -1,9 +1,8 @@
-//! Element kinds for layers 0–6 of the board (V&S: The board; CAD fundamentals).
+//! Element kinds for the layers of the board (V&S: The board; CAD fundamentals).
 //!
 //! Every enum here is closed: a new kind is a new variant, and every `match`
-//! over it must name it (wildcard arms are denied workspace-wide). Layers 7–9
-//! (interface, assembly, drawing) are not yet kinds; mate kinds live with the
-//! assembly ledger.
+//! over it must name it (wildcard arms are denied workspace-wide). Interface
+//! kinds live with the interfaces, mate kinds with the assembly ledger.
 
 /// The board's layers, bottom up.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -15,6 +14,10 @@ pub enum Layer {
     Sketch,
     Feature,
     Body,
+    /// Layer 7: the named mating sites a part exposes.
+    Interface,
+    /// Layer 8: instances, placements, mates.
+    Assembly,
     /// Layer 9: sheets, views, sections, dimensions, tolerances.
     Drawing,
 }
@@ -28,15 +31,19 @@ pub enum Tier {
     Realised,
     /// Both: intent geometry (sketch lines, datum frames) and realised geometry (face surfaces).
     Both,
-    /// Declared, then solved to realised (sketches).
+    /// Declared, then solved to realised (sketches by their solver,
+    /// assemblies by the mate solver).
     IntentSolved,
+    /// Declared, and resolved to realised topology through a reference
+    /// (interfaces).
+    IntentResolved,
     /// Declared, with realised facts read back beside it (drawings: the
     /// edges a view shows, the value a dimension shows).
     IntentRealised,
 }
 
 impl Layer {
-    pub const ALL: [Layer; 8] = [
+    pub const ALL: [Layer; 10] = [
         Layer::Quantities,
         Layer::Geometry,
         Layer::Topology,
@@ -44,6 +51,8 @@ impl Layer {
         Layer::Sketch,
         Layer::Feature,
         Layer::Body,
+        Layer::Interface,
+        Layer::Assembly,
         Layer::Drawing,
     ];
 
@@ -57,6 +66,8 @@ impl Layer {
             Layer::Sketch => 4,
             Layer::Feature => 5,
             Layer::Body => 6,
+            Layer::Interface => 7,
+            Layer::Assembly => 8,
             Layer::Drawing => 9,
         }
     }
@@ -66,7 +77,8 @@ impl Layer {
             Layer::Quantities | Layer::Datums | Layer::Feature | Layer::Body => Tier::Intent,
             Layer::Geometry => Tier::Both,
             Layer::Topology => Tier::Realised,
-            Layer::Sketch => Tier::IntentSolved,
+            Layer::Sketch | Layer::Assembly => Tier::IntentSolved,
+            Layer::Interface => Tier::IntentResolved,
             // declared, then what the kernel draws and measures is read back
             Layer::Drawing => Tier::IntentRealised,
         }
@@ -407,7 +419,6 @@ impl BodyKind {
     pub const ALL: [BodyKind; 2] = [BodyKind::Body, BodyKind::Material];
 }
 
-/// Typed edges of layers 0–6. An edge's meaning is its kind, never a property name.
 /// Layer 9, the drawing's nodes (V&S board table: sheet, view, section,
 /// dimension, tolerance).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -429,6 +440,7 @@ impl DrawingKind {
     ];
 }
 
+/// The board's typed edges. An edge's meaning is its kind, never a property name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum EdgeKind {
     DependsOn,
@@ -445,6 +457,12 @@ pub enum EdgeKind {
     ReferencesEdge,
     Contains,
     Tip,
+    /// A part exposes an interface.
+    Exposes,
+    /// An instance is an instance of a part.
+    InstanceOf,
+    /// A mate joins an instance at one of its part's interfaces.
+    MatesWith,
     /// A view projects a solid.
     Projects,
     /// A dimension annotates a view.
@@ -454,7 +472,7 @@ pub enum EdgeKind {
 }
 
 impl EdgeKind {
-    pub const ALL: [EdgeKind; 16] = [
+    pub const ALL: [EdgeKind; 19] = [
         EdgeKind::DependsOn,
         EdgeKind::LiesInFrame,
         EdgeKind::Bounds,
@@ -468,6 +486,9 @@ impl EdgeKind {
         EdgeKind::ReferencesEdge,
         EdgeKind::Contains,
         EdgeKind::Tip,
+        EdgeKind::Exposes,
+        EdgeKind::InstanceOf,
+        EdgeKind::MatesWith,
         EdgeKind::Projects,
         EdgeKind::Annotates,
         EdgeKind::SectionOf,
@@ -486,6 +507,8 @@ impl EdgeKind {
             | EdgeKind::ReferencesFace
             | EdgeKind::ReferencesEdge => Layer::Feature,
             EdgeKind::Contains | EdgeKind::Tip => Layer::Body,
+            EdgeKind::Exposes => Layer::Interface,
+            EdgeKind::InstanceOf | EdgeKind::MatesWith => Layer::Assembly,
             EdgeKind::Projects | EdgeKind::Annotates | EdgeKind::SectionOf => Layer::Drawing,
         }
     }
@@ -505,6 +528,9 @@ impl EdgeKind {
             | EdgeKind::BaseOf
             | EdgeKind::Contains
             | EdgeKind::Tip
+            | EdgeKind::Exposes
+            | EdgeKind::InstanceOf
+            | EdgeKind::MatesWith
             | EdgeKind::Projects
             | EdgeKind::Annotates
             | EdgeKind::SectionOf => false,
@@ -524,7 +550,7 @@ mod tests {
     #[test]
     fn layers_number_as_the_v_and_s_board_table_with_its_tiers() {
         let numbers: Vec<u8> = Layer::ALL.iter().map(|l| l.number()).collect();
-        assert_eq!(numbers, vec![0, 1, 2, 3, 4, 5, 6, 9]);
+        assert_eq!(numbers, vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
         let tiers: Vec<Tier> = Layer::ALL.iter().map(|l| l.tier()).collect();
         use Tier::*;
         assert_eq!(
@@ -537,6 +563,8 @@ mod tests {
                 IntentSolved,
                 Intent,
                 Intent,
+                IntentResolved,
+                IntentSolved,
                 IntentRealised
             ]
         );

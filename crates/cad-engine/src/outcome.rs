@@ -239,15 +239,18 @@ pub struct AssemblyDofFacts {
     pub mobility: i64,
 }
 
-/// Two placed shapes and the volume they have in common, a kernel fact (the
-/// realised tier: the board does not predict it); `interferes` where it is
-/// more than the tolerance. `envelope` where one of them is a tbd part's
-/// placeholder, not a part.
+/// Two placed shapes and whether they meet. Where their predicted boxes are
+/// apart they are clear by bounds, a sound prediction from recorded facts,
+/// and the kernel is not asked (`volume` is `None`; cad-asm-001 ruling 9);
+/// otherwise `volume` is the volume they have in common, a kernel fact, and
+/// `interferes` where it is more than the tolerance. `envelope` where one of
+/// them is a tbd part's placeholder, not a part.
 #[derive(Clone, Debug, PartialEq)]
 pub struct InterferenceFacts {
     pub a: String,
     pub b: String,
-    pub volume: f64,
+    pub volume: Option<f64>,
+    pub clear_by_bounds: bool,
     pub interferes: bool,
     pub envelope: bool,
 }

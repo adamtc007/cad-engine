@@ -234,8 +234,9 @@ fn the_assemblys_document_is_byte_stable() {
 }
 
 /// The assembly's ledgers (T3.1 step 4): the DoF ledger from the board, six
-/// per instance with no mates; interference a kernel fact per pair of placed
-/// shapes (their common volume), reported and not predicted.
+/// per instance with no mates; interference per pair of placed shapes, clear
+/// by bounds where their boxes are apart, else a kernel fact (their common
+/// volume).
 #[test]
 fn the_assemblys_ledgers_are_its_free_instances_and_its_interference() {
     let (path, out) = design(
@@ -264,12 +265,19 @@ fn the_assemblys_ledgers_are_its_free_instances_and_its_interference() {
             .find(|i| i.a == x && i.b == y)
             .unwrap_or_else(|| panic!("no {x} {y}: {:?}", a.interference))
     };
-    // clear of each other
+    // clear of each other by their boxes: the kernel is not asked (ruling 9)
     let clear = pair("housing-1", "housing-2");
-    assert!(!clear.interferes && clear.volume.abs() < 1e-3, "{clear:?}");
-    // half of one housing over the other: they share material
+    assert!(
+        clear.clear_by_bounds && clear.volume.is_none() && !clear.interferes,
+        "{clear:?}"
+    );
+    // half of one housing over the other: asked, and they share material
     let over = pair("housing-1", "housing-3");
-    assert!(over.interferes && over.volume > 100_000.0, "{over:?}");
+    assert!(!over.clear_by_bounds, "{over:?}");
+    assert!(
+        over.interferes && over.volume.is_some_and(|v| v > 100_000.0),
+        "{over:?}"
+    );
     assert!(!over.envelope);
     // the spindle's Ø50 envelope through the Ø40 bore: interference, against an envelope
     let s = pair("housing-1", "spindle-1");
