@@ -103,6 +103,11 @@ pub(crate) const RECIPES: &[(&str, &[&str])] = &[
             "Y",
         ],
     ),
+    // an assembly (T3.1): a link per instance, to a part's body in its own
+    // document or to a placeholder's envelope
+    ("App::Link", &["LinkedObject", "Placement"]),
+    ("Part::Box", &["Length", "Width", "Height"]),
+    ("Part::Cylinder", &["Radius", "Height"]),
 ];
 
 /// The substrate a run stands on: the FreeCAD version and revision, the OCCT
@@ -223,7 +228,7 @@ fn read_schema(path: &Path) -> Result<Live, RunError> {
 }
 
 /// The installed binary's schema: from the cache if this binary was probed
-/// before, else probed now, once, and cached (`schema-<version>.json`, and the
+/// before for every type the lowering makes, else probed now, once, and cached (`schema-<version>.json`, and the
 /// binary's fingerprint against its version in `substrate-index.txt`).
 fn live() -> Result<Live, RunError> {
     let dir = cache_dir();
@@ -238,8 +243,12 @@ fn live() -> Result<Live, RunError> {
             .map(|(_, v)| v.to_owned());
         if let Some(v) = version {
             let cached = dir.join(format!("schema-{v}.json"));
-            if cached.is_file() {
-                return read_schema(&cached);
+            // a cache probed before the lowering made a type it makes now is
+            // probed again (T3.1 added the assembly's types)
+            if let Ok(live) = read_schema(&cached)
+                && RECIPES.iter().all(|(t, _)| live.types.contains_key(*t))
+            {
+                return Ok(live);
             }
         }
     }

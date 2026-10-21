@@ -61,6 +61,11 @@ pub enum LowerError {
     NestingChanged { label: String },
     /// Asked for more of the history than there is.
     PrefixTooLong { wanted: usize, have: usize },
+    /// A design that places parts and also makes features or drawings of its
+    /// own: not lowered as an assembly yet (an explicit gap); its own labels.
+    MixedDesign { labels: Vec<String> },
+    /// An instance of a part whose own build saved no document.
+    NoPartDocument { file: String },
 }
 
 /// A label made safe as an object name: letters, digits and `_`.

@@ -7,7 +7,7 @@
 //! cursor takes it as a profile. Realised facts are recorded from the oracle
 //! and checked against the ledgers before the board accepts them (Law 9).
 
-use crate::assembly::Part;
+use crate::assembly::{Instance, InstanceId, Part, PartSource, Placement, Prediction, placed};
 use crate::datum::{DatumEntry, DatumId};
 use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
 use crate::drawing::{
@@ -172,6 +172,7 @@ pub enum BoardError {
     /// A reference into a part as a whole is a placeholder's: a made part's
     /// interfaces are its own file's, and its history is not on this board.
     MadePart(PartId),
+    UnknownInstance(InstanceId),
     /// A datum already resolved to one place would be put in another.
     DatumMoved(DatumId),
     NoSuchSheet(SheetId),
@@ -333,6 +334,8 @@ pub struct Board {
     /// The parts (layer 8's units): made in files of their own, each with
     /// its recorded facts and never its history, or `tbd`.
     parts: Vec<Part>,
+    /// The instances of the parts (layer 8), each placed.
+    instances: Vec<Instance>,
     /// The references each node is drawn on or placed by.
     waits: Vec<(NodeId, RefId)>,
     /// Layer 9: the sheets, the views that project solids onto them and the
@@ -1177,6 +1180,61 @@ impl Board {
     /// The parts, in the order put on the board.
     pub fn parts(&self) -> Vec<PartId> {
         (0..self.parts.len()).map(PartId).collect()
+    }
+
+    /// Put an instance of a part on the board, where the part's own frame is.
+    pub fn add_instance(
+        &mut self,
+        name: impl Into<String>,
+        part: PartId,
+    ) -> Result<InstanceId, BoardError> {
+        self.parts
+            .get(part.0)
+            .ok_or(BoardError::UnknownPart(part))?;
+        self.instances.push(Instance {
+            name: name.into(),
+            part,
+            placement: Placement::default(),
+        });
+        Ok(InstanceId(self.instances.len() - 1))
+    }
+
+    /// Set where an instance is (`place`).
+    pub fn place_instance(&mut self, id: InstanceId, at: Placement) -> Result<(), BoardError> {
+        let i = self
+            .instances
+            .get_mut(id.0)
+            .ok_or(BoardError::UnknownInstance(id))?;
+        i.placement = at;
+        Ok(())
+    }
+
+    pub fn instance(&self, id: InstanceId) -> Option<&Instance> {
+        self.instances.get(id.0)
+    }
+
+    /// The instances, in the order put on the board.
+    pub fn instances(&self) -> Vec<InstanceId> {
+        (0..self.instances.len()).map(InstanceId).collect()
+    }
+
+    /// What the board predicts of an instance: the box its part fills,
+    /// placed, and a made part's volume; `None` where its part has no facts
+    /// yet, or is a tbd part with no envelope.
+    pub fn predict_instance(&self, id: InstanceId) -> Option<Prediction> {
+        let i = self.instances.get(id.0)?;
+        let (envelope, volume) = match &self.parts.get(i.part.0)?.source {
+            PartSource::Made { facts, .. } => {
+                let f = facts.as_ref()?;
+                (f.envelope, Some(f.volume))
+            }
+            PartSource::Tbd { envelope } => ((*envelope)?.bbox(), None),
+        };
+        Some(Prediction {
+            bbox: placed(envelope, &i.placement),
+            exact: i.placement.quarter_turn(),
+            volume,
+        })
     }
 
     pub(crate) fn part_name(&self, id: PartId) -> Option<&str> {

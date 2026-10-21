@@ -4,8 +4,8 @@
 
 use std::path::Path;
 
-use cad_freecad::api::{Report, RunError, Session, render, run};
-use cad_lower::api::Body;
+use cad_freecad::api::{Report, RunError, Session, render, run, run_assembly};
+use cad_lower::api::{Assembly, Body};
 
 pub trait Kernel {
     fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError>;
@@ -14,6 +14,12 @@ pub trait Kernel {
     /// saved: the GUI renderer, the second executor mode (V&S Appendix A).
     fn render(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
         render(body, out_dir)
+    }
+
+    /// Run an assembly's document: its links to the parts' documents their
+    /// own builds saved (T3.1). Per-run unless the kernel keeps a worker.
+    fn run_assembly(&self, a: &Assembly, out_dir: &Path) -> Result<Report, RunError> {
+        run_assembly(a, out_dir)
     }
 }
 
@@ -45,5 +51,9 @@ impl Persistent {
 impl Kernel for Persistent {
     fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
         self.session.run(body, out_dir)
+    }
+
+    fn run_assembly(&self, a: &Assembly, out_dir: &Path) -> Result<Report, RunError> {
+        self.session.run_assembly(a, out_dir)
     }
 }

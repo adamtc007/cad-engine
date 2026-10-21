@@ -204,6 +204,15 @@ impl Session {
         crate::run::run_in(body, out_dir, Some(self))
     }
 
+    /// [`run_assembly`](crate::run::run_assembly) in this session's worker.
+    pub fn run_assembly(
+        &self,
+        a: &cad_lower::api::Assembly,
+        out_dir: &Path,
+    ) -> Result<Report, RunError> {
+        crate::run::run_assembly_in(a, out_dir, Some(self))
+    }
+
     /// Run `script` (already written) in the worker, starting it if this is
     /// the first round; the report says how the round was run: `started`,
     /// `reused`, `per-run` (the worker is off), or `fallback: why` once a

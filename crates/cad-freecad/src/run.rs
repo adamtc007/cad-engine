@@ -1,5 +1,5 @@
-use crate::emit::{body_to_python, render_to_python};
-use cad_lower::api::{Body, ExportKind};
+use crate::emit::{assembly_to_python, body_to_python, render_to_python};
+use cad_lower::api::{Assembly, Body, ExportKind};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -118,6 +118,38 @@ pub(crate) fn run_in(
         let _ = std::fs::remove_file(abs.join(&e.path));
     }
     let py = body_to_python(body, &fcstd.to_string_lossy(), &step.to_string_lossy());
+    execute(py, &script, session)
+}
+
+/// Emit the assembly, run it headless in FreeCAD, and return what FreeCAD
+/// saw of it (T3.1 step 3). Writes `<name>.py` and `<name>.FCStd` into
+/// `out_dir`, and each placeholder's document; the parts' documents are their
+/// own builds'.
+pub fn run_assembly(a: &Assembly, out_dir: &Path) -> Result<Report, RunError> {
+    run_assembly_in(a, out_dir, None)
+}
+
+/// As [`run_assembly`], in a session's worker where there is one.
+pub(crate) fn run_assembly_in(
+    a: &Assembly,
+    out_dir: &Path,
+    session: Option<&crate::worker::Session>,
+) -> Result<Report, RunError> {
+    std::fs::create_dir_all(out_dir).map_err(RunError::Io)?;
+    let abs = std::fs::canonicalize(out_dir).map_err(RunError::Io)?;
+    let fcstd = abs.join(format!("{}.FCStd", a.name));
+    let script = abs.join(format!("{}.py", a.name));
+    let py = assembly_to_python(a, &abs, &fcstd.to_string_lossy());
+    execute(py, &script, session)
+}
+
+/// Check the substrate a script stands on, write it and run it, and head its
+/// report with the substrate.
+fn execute(
+    py: String,
+    script: &Path,
+    session: Option<&crate::worker::Session>,
+) -> Result<Report, RunError> {
     // the substrate it stands on: refused where it is not the pinned one for a
     // type the document touches; `CAD_SUBSTRATE_DRIFT=report` (the conformance
     // runner's) runs on and reports the drift instead
@@ -126,10 +158,10 @@ pub(crate) fn run_in(
     if !drift.set.is_empty() && !report_only {
         return Err(RunError::SubstrateDrift(drift.set));
     }
-    std::fs::write(&script, py).map_err(RunError::Io)?;
+    std::fs::write(script, py).map_err(RunError::Io)?;
     let mut report = match session {
-        Some(s) => s.execute(&script)?,
-        None => run_headless(&script)?,
+        Some(s) => s.execute(script)?,
+        None => run_headless(script)?,
     };
     let header = [
         ("substrate.kernel", substrate.freecad),

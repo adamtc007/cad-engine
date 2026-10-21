@@ -676,6 +676,95 @@ for k, m in dd:
     s
 }
 
+/// The assembly's script (T3.1 step 3): write each placeholder's document,
+/// open each part's document (as its own build saved it), make the assembly's
+/// document and save it first (a link to another document is made from a
+/// saved one, FreeCAD 1.1.4), then one link per instance with its placement;
+/// report each link's state, the box its shape fills and its volume, and how
+/// many links there are; save. `out` is the build's output directory,
+/// absolute; documents are named relative to it.
+pub(crate) fn assembly_to_python(a: &Assembly, out: &Path, fcstd: &str) -> String {
+    let mut s = String::new();
+    let w = &mut s;
+    let at = |doc: &str| out.join(doc).to_string_lossy().into_owned();
+    writeln!(w, "import FreeCAD as App, Part").unwrap();
+    writeln!(w, "V = App.Vector").unwrap();
+    for (k, p) in a.placeholders.iter().enumerate() {
+        writeln!(w, "ph{k} = App.newDocument('ph{k}')").unwrap();
+        match p.shape {
+            PlaceholderShape::Box { x, y, z } => {
+                writeln!(w, "e = ph{k}.addObject('Part::Box', '{}')", p.object).unwrap();
+                writeln!(w, "e.Length = {x:?}").unwrap();
+                writeln!(w, "e.Width = {y:?}").unwrap();
+                writeln!(w, "e.Height = {z:?}").unwrap();
+            }
+            PlaceholderShape::Cylinder { radius, height } => {
+                writeln!(w, "e = ph{k}.addObject('Part::Cylinder', '{}')", p.object).unwrap();
+                writeln!(w, "e.Radius = {radius:?}").unwrap();
+                writeln!(w, "e.Height = {height:?}").unwrap();
+            }
+        }
+        writeln!(w, "ph{k}.recompute()").unwrap();
+        writeln!(w, "ph{k}.saveAs({:?})", at(&p.document)).unwrap();
+    }
+    for (k, p) in a.parts.iter().enumerate() {
+        writeln!(w, "pd{k} = App.openDocument({:?})", at(&p.document)).unwrap();
+    }
+    writeln!(w, "doc = App.newDocument('rt')").unwrap();
+    writeln!(w, "doc.saveAs({fcstd:?})").unwrap();
+    for l in &a.links {
+        writeln!(w, "l = doc.addObject('App::Link', '{}')", l.name).unwrap();
+        match l.target {
+            LinkTarget::Part(k) => {
+                writeln!(w, "l.LinkedObject = pd{k}.getObject('{}')", a.parts[k].body).unwrap()
+            }
+            LinkTarget::Placeholder(k) => writeln!(
+                w,
+                "l.LinkedObject = ph{k}.getObject('{}')",
+                a.placeholders[k].object
+            )
+            .unwrap(),
+            LinkTarget::Empty => {}
+        }
+        let [x, y, z] = l.at;
+        let [i, j, k] = l.axis;
+        writeln!(
+            w,
+            "l.Placement = App.Placement(V({x:?}, {y:?}, {z:?}), App.Rotation(V({i:?}, {j:?}, {k:?}), {:?}))",
+            l.angle
+        )
+        .unwrap();
+    }
+    writeln!(w, "doc.recompute()").unwrap();
+    // the report: one RESULT line per fact, read back on the Rust side
+    w.push_str(
+        r#"def R(k, v): print(f"RESULT {k}={v}", flush=True)
+def B(s):
+    b = s.BoundBox
+    return f"{b.XMin:.4f},{b.YMin:.4f},{b.ZMin:.4f},{b.XMax:.4f},{b.YMax:.4f},{b.ZMax:.4f}"
+def S(o): return "|".join([x for x in o.State if x in ("Invalid", "Error", "Touched")]) or "ok"
+"#,
+    );
+    writeln!(
+        w,
+        "R('assembly.links', len([o for o in doc.Objects if o.TypeId == 'App::Link']))"
+    )
+    .unwrap();
+    for l in &a.links {
+        writeln!(w, "R('link.{0}.state', S(doc.getObject('{0}')))", l.name).unwrap();
+        if l.target != LinkTarget::Empty {
+            writeln!(w, "s = Part.getShape(doc.getObject('{}'))", l.name).unwrap();
+            writeln!(w, "R('link.{}.bbox', B(s))", l.name).unwrap();
+            writeln!(w, "R('link.{}.volume', round(s.Volume, 4))", l.name).unwrap();
+        }
+    }
+    writeln!(w, "v = App.Version()").unwrap();
+    writeln!(w, "R('kernel.version', f\"{{v[0]}}.{{v[1]}}.{{v[2]}}\")").unwrap();
+    writeln!(w, "doc.save()").unwrap();
+    writeln!(w, "R('done', True)").unwrap();
+    s
+}
+
 /// Let the GUI finish drawing a page it has just opened, before it is written
 /// out. With the GUI up, TechDraw draws each view (hidden-line removal, then
 /// its faces) on Qt's thread pool and finishes on the event loop, and a
@@ -765,4 +854,86 @@ pub(crate) fn render_to_python(
     writeln!(w, "    out.close()").unwrap();
     writeln!(w, "    os._exit(0)").unwrap();
     s
+}
+
+#[cfg(test)]
+mod assembly_tests {
+    use super::*;
+
+    fn assembly() -> Assembly {
+        Assembly {
+            name: "Assembly".to_owned(),
+            parts: vec![PartDocument {
+                document: "housing/Part.FCStd".to_owned(),
+                body: "Part".to_owned(),
+            }],
+            placeholders: vec![Placeholder {
+                document: "tbd-spindle.FCStd".to_owned(),
+                object: "Envelope".to_owned(),
+                shape: PlaceholderShape::Cylinder {
+                    radius: 25.0,
+                    height: 300.0,
+                },
+            }],
+            links: vec![
+                Link {
+                    name: "housing_1".to_owned(),
+                    instance: "housing-1".to_owned(),
+                    target: LinkTarget::Part(0),
+                    at: [300.0, 0.0, 0.0],
+                    axis: [0.0, 0.0, 1.0],
+                    angle: 90.0,
+                },
+                Link {
+                    name: "spindle_1".to_owned(),
+                    instance: "spindle-1".to_owned(),
+                    target: LinkTarget::Placeholder(0),
+                    at: [0.0; 3],
+                    axis: [0.0, 0.0, 1.0],
+                    angle: 0.0,
+                },
+                Link {
+                    name: "cover_1".to_owned(),
+                    instance: "cover-1".to_owned(),
+                    target: LinkTarget::Empty,
+                    at: [0.0; 3],
+                    axis: [0.0, 0.0, 1.0],
+                    angle: 0.0,
+                },
+            ],
+        }
+    }
+
+    /// Law 3 for an assembly: objects, properties and numbers the board
+    /// gave; the document saved before the links to other documents are made
+    /// (FreeCAD 1.1.4 refuses a link from an unsaved one); the report reads.
+    #[test]
+    fn the_assemblys_script_is_links_and_their_placements_and_no_logic() {
+        let py = assembly_to_python(&assembly(), Path::new("/out"), "/out/Assembly.FCStd");
+        let building = py.split("doc.recompute()").next().expect("building half");
+        for banned in [" if ", "for ", "while ", "lambda", "try:", "def "] {
+            assert!(!building.contains(banned), "{banned:?} in:\n{building}");
+        }
+        for line in [
+            "e = ph0.addObject('Part::Cylinder', 'Envelope')",
+            "e.Radius = 25.0",
+            "e.Height = 300.0",
+            "ph0.saveAs(\"/out/tbd-spindle.FCStd\")",
+            "pd0 = App.openDocument(\"/out/housing/Part.FCStd\")",
+            "l = doc.addObject('App::Link', 'housing_1')",
+            "l.LinkedObject = pd0.getObject('Part')",
+            "l.Placement = App.Placement(V(300.0, 0.0, 0.0), App.Rotation(V(0.0, 0.0, 1.0), 90.0))",
+            "l.LinkedObject = ph0.getObject('Envelope')",
+            "l = doc.addObject('App::Link', 'cover_1')",
+        ] {
+            assert!(py.lines().any(|l| l == line), "no {line:?} in:\n{py}");
+        }
+        let saved = py.find("doc.saveAs(").expect("saved");
+        let linked = py.find("App::Link").expect("linked");
+        assert!(saved < linked, "the document is saved before it links");
+        // a link to nothing is made, placed, and its shape is not asked for
+        assert!(!py.contains("R('link.cover_1.bbox'"));
+        assert!(py.contains("R('link.cover_1.state'"));
+        assert!(py.contains("R('link.spindle_1.volume'"));
+    }
 }

@@ -20,12 +20,12 @@ use std::rc::Rc;
 use cad_board::api::{
     Board, BoardError, ConstraintKind, Cursor, Cut, DatumId, DatumKind, DimensionId, DimensionKind,
     DimensionSide, EdgeKind, ElementSet, Envelope, ExportFormat, Exported, Facts, FeatureKind,
-    FeatureState, Fit, Footprint, Frame, FrameOrigin, Gap, GroupId, GroupSlot, Interface,
-    InterfaceId, InterfaceKind, Layout, LostReason, Measure, NoFrame, NodeId, Number, Outline,
-    Part, PartFacts, PartId, PartSource, Pattern, ProfileShape, Projection, Query, RefExpr, RefId,
-    Resolution, SheetId, SheetSize, SketchDof, SketchGeometryKind, SketchState, Surface,
-    TitleBlock, Topology, TopologyKind, Unmeasurable, Unsupported, Vec3, Verdict, View,
-    ViewGeometry, ViewId, face_frame, resolve_at, resolve_in_view,
+    FeatureState, Fit, Footprint, Frame, FrameOrigin, Gap, GroupId, GroupSlot, InstanceId,
+    Interface, InterfaceId, InterfaceKind, Layout, LostReason, Measure, NoFrame, NodeId, Number,
+    Outline, Part, PartFacts, PartId, PartSource, Pattern, Placement, ProfileShape, Projection,
+    Query, RefExpr, RefId, Resolution, SheetId, SheetSize, SketchDof, SketchGeometryKind,
+    SketchState, Surface, TitleBlock, Topology, TopologyKind, Unmeasurable, Unsupported, Vec3,
+    Verdict, View, ViewGeometry, ViewId, face_frame, resolve_at, resolve_in_view,
 };
 use dsl_diagnostics::{Diagnostic, DiagnosticBag, DiagnosticSeverity};
 
@@ -565,8 +565,10 @@ enum Value {
     Datum(DatumId),
     /// An interface the part exposes.
     Interface(InterfaceId),
-    /// A placeholder part, as `tbd` makes it.
+    /// A part, made in a file of its own or a placeholder, as `tbd` makes it.
     Part(PartId),
+    /// An instance of a part on the assembly.
+    Instance(InstanceId),
     /// A drawing sheet on the board.
     Sheet(SheetId),
     /// A projection group on the board.
@@ -676,6 +678,14 @@ impl Value {
         }
     }
 
+    fn instance(&self) -> Option<InstanceId> {
+        if let Value::Instance(i) = self {
+            Some(*i)
+        } else {
+            None
+        }
+    }
+
     fn sheet(&self) -> Option<SheetId> {
         if let Value::Sheet(s) = self {
             Some(*s)
@@ -755,6 +765,8 @@ enum NamedValue {
     Text(String),
     /// Several literals, as many as the value takes (`:envelope Ø50 mm 300 mm`).
     Lits(Vec<Literal>),
+    /// A turn: an axis named, and an angle (`:rotate z 90 deg`).
+    Turn(String, Literal),
     /// The value was missing or bare; that was reported already.
     Skip,
 }
@@ -774,6 +786,7 @@ fn label_of(named: &[Named]) -> Option<String> {
         | NamedValue::Names(_)
         | NamedValue::Text(_)
         | NamedValue::Lits(_)
+        | NamedValue::Turn(..)
         | NamedValue::Skip => None,
     })
 }
@@ -787,6 +800,7 @@ fn named_name<'a>(named: &'a [Named], key: &str) -> Option<&'a str> {
         | NamedValue::Names(_)
         | NamedValue::Text(_)
         | NamedValue::Lits(_)
+        | NamedValue::Turn(..)
         | NamedValue::Skip => None,
     })
 }
@@ -800,6 +814,7 @@ fn named_text(named: &[Named], key: &str) -> Option<String> {
         | NamedValue::Pair(..)
         | NamedValue::Names(_)
         | NamedValue::Lits(_)
+        | NamedValue::Turn(..)
         | NamedValue::Skip => None,
     })
 }
@@ -813,6 +828,7 @@ fn named_num(named: &[Named], key: &str) -> Option<f64> {
         | NamedValue::Names(_)
         | NamedValue::Text(_)
         | NamedValue::Lits(_)
+        | NamedValue::Turn(..)
         | NamedValue::Skip => None,
     })
 }
@@ -826,6 +842,7 @@ fn named_names<'a>(named: &'a [Named], key: &str) -> Option<&'a [String]> {
         | NamedValue::Name(_)
         | NamedValue::Text(_)
         | NamedValue::Lits(_)
+        | NamedValue::Turn(..)
         | NamedValue::Skip => None,
     })
 }
@@ -834,13 +851,62 @@ fn named_names<'a>(named: &'a [Named], key: &str) -> Option<&'a [String]> {
 fn named_envelope(named: &[Named], key: &str) -> Option<Envelope> {
     named.iter().find_map(|n| match &n.value {
         NamedValue::Lits(ls) if n.key == key => envelope_of(ls),
-        NamedValue::Lits(_)
+        NamedValue::Turn(..)
+        | NamedValue::Lits(_)
         | NamedValue::Lit(_)
         | NamedValue::Name(_)
         | NamedValue::Pair(..)
         | NamedValue::Names(_)
         | NamedValue::Text(_)
         | NamedValue::Skip => None,
+    })
+}
+
+/// Three lengths, each given: a point in the assembly's frame.
+fn point3_of(lits: &[Literal]) -> Option<Vec3> {
+    match lits {
+        [x, y, z] if lits.iter().all(|l| l.ty() == Ty::Length) => {
+            Some([x.value?, y.value?, z.value?])
+        }
+        _ => None,
+    }
+}
+
+/// An axis, x, y or z, as a unit vector.
+fn world_axis_named(name: &str) -> Option<Vec3> {
+    match name {
+        "x" => Some([1.0, 0.0, 0.0]),
+        "y" => Some([0.0, 1.0, 0.0]),
+        "z" => Some([0.0, 0.0, 1.0]),
+        _ => None,
+    }
+}
+
+/// The placement `place` was given: where, and the turn, if one.
+fn named_placement(named: &[Named]) -> Option<Placement> {
+    let mut at = None;
+    let mut turn = None;
+    for n in named {
+        match &n.value {
+            NamedValue::Lits(ls) if n.key == "at" => at = point3_of(ls),
+            NamedValue::Turn(axis, angle) if n.key == "rotate" => {
+                turn = Some((world_axis_named(axis)?, angle.value?));
+            }
+            NamedValue::Lits(_)
+            | NamedValue::Turn(..)
+            | NamedValue::Lit(_)
+            | NamedValue::Name(_)
+            | NamedValue::Pair(..)
+            | NamedValue::Names(_)
+            | NamedValue::Text(_)
+            | NamedValue::Skip => {}
+        }
+    }
+    let (axis, angle) = turn.unwrap_or(([0.0, 0.0, 1.0], 0.0));
+    Some(Placement {
+        at: at?,
+        axis,
+        angle,
     })
 }
 
@@ -890,6 +956,7 @@ fn named_pair(named: &[Named], key: &str) -> Option<(f64, f64)> {
         | NamedValue::Names(_)
         | NamedValue::Text(_)
         | NamedValue::Lits(_)
+        | NamedValue::Turn(..)
         | NamedValue::Skip => None,
     })
 }
@@ -937,6 +1004,7 @@ fn named_hole(named: &[Named]) -> Option<(&str, Ty, Loc)> {
         | NamedValue::Names(_)
         | NamedValue::Text(_)
         | NamedValue::Lits(_)
+        | NamedValue::Turn(..)
         | NamedValue::Skip => None,
     })
 }
@@ -1439,7 +1507,7 @@ impl<'a> Machine<'a> {
             let slot = self.pop(p.ty)?;
             if !slot.value.is_poison() && slot.ty != p.ty {
                 // a part's history is not on this board (ruling 7 on cad-asm-000)
-                let kind = if slot.ty == Ty::Part {
+                let kind = if matches!(slot.ty, Ty::Part | Ty::Instance) {
                     ProblemKind::NotAPartWord {
                         word: word.to_owned(),
                     }
@@ -1523,7 +1591,7 @@ impl<'a> Machine<'a> {
                     .named
                     .iter()
                     .chain(&e.optional)
-                    .any(|p| p.label == *key && p.ty == Ty::Envelope)
+                    .any(|p| p.label == *key && matches!(p.ty, Ty::Envelope | Ty::Point3))
             });
             if several {
                 let mut k = j + 1;
@@ -1548,6 +1616,34 @@ impl<'a> Machine<'a> {
                     j = k;
                     continue;
                 }
+            }
+            // a turn: the axis named, then the angle
+            let turn = entry.is_some_and(|e| {
+                e.signature
+                    .named
+                    .iter()
+                    .chain(&e.optional)
+                    .any(|p| p.label == *key && p.ty == Ty::Rotation)
+            });
+            if turn
+                && let (
+                    Some(Token {
+                        kind: TokenKind::Word(axis),
+                        ..
+                    }),
+                    Some(Token {
+                        kind: TokenKind::Literal(angle),
+                        loc: l,
+                    }),
+                ) = (toks.get(j + 1), toks.get(j + 2))
+            {
+                named.push(Named {
+                    key: key.clone(),
+                    value: NamedValue::Turn(axis.clone(), *angle),
+                    loc: key_loc.through(*l),
+                });
+                j += 3;
+                continue;
             }
             let pair = entry.is_some_and(|e| {
                 e.signature
@@ -1758,6 +1854,32 @@ impl<'a> Machine<'a> {
                             self.problem(problem(NamedWhy::NotAnEnvelope), g.loc);
                         }
                     }
+                    (NamedValue::Lits(ls), Ty::Point3) => {
+                        if point3_of(ls).is_none() {
+                            self.problem(problem(NamedWhy::NotAPoint3), g.loc);
+                        }
+                    }
+                    (NamedValue::Turn(axis, angle), Ty::Rotation) => {
+                        if world_axis_named(axis).is_none()
+                            || angle.ty() != Ty::Angle
+                            || angle.value.is_none()
+                        {
+                            self.problem(problem(NamedWhy::NotARotation), g.loc);
+                        }
+                    }
+                    (NamedValue::Turn(..), ty) => self.problem(
+                        problem(NamedWhy::Wrong {
+                            expected: ty,
+                            found: Ty::Rotation,
+                        }),
+                        g.loc,
+                    ),
+                    (NamedValue::Lit(_) | NamedValue::Name(_), Ty::Rotation) => {
+                        self.problem(problem(NamedWhy::NotARotation), g.loc);
+                    }
+                    (NamedValue::Lit(_), Ty::Point3) => {
+                        self.problem(problem(NamedWhy::NotAPoint3), g.loc);
+                    }
                     (NamedValue::Lits(_), ty) => self.problem(
                         problem(NamedWhy::Wrong {
                             expected: ty,
@@ -1965,6 +2087,8 @@ impl<'a> Machine<'a> {
                 | Op::Expose
                 | Op::Tbd
                 | Op::Part
+                | Op::Instance
+                | Op::Place
                 | Op::Sheet
                 | Op::View
                 | Op::Views
@@ -2468,6 +2592,8 @@ impl<'a> Machine<'a> {
             Op::Expose => self.expose(e, args, named, label, loc),
             Op::Tbd => self.tbd(e, name, named, label, loc),
             Op::Part => self.part(e, name, label, loc),
+            Op::Instance => self.instance(e, args, label, loc),
+            Op::Place => self.place(args, named, loc),
             Op::Sheet => self.sheet(e, named, label, loc),
             Op::View => self.view(e, args, named, label, loc),
             Op::Views => self.views(e, args, named, label, loc),
@@ -3176,6 +3302,7 @@ impl<'a> Machine<'a> {
             | Value::Datum(_)
             | Value::Interface(_)
             | Value::Part(_)
+            | Value::Instance(_)
             | Value::Sheet(_)
             | Value::View(_)
             | Value::Views(_)
@@ -3504,6 +3631,7 @@ impl<'a> Machine<'a> {
             | NamedValue::Names(_)
             | NamedValue::Text(_)
             | NamedValue::Lits(_)
+            | NamedValue::Turn(..)
             | NamedValue::Skip => None,
         });
         let named_problem = |key: &str, why: NamedWhy| ProblemKind::NamedValue {
@@ -4350,6 +4478,51 @@ impl<'a> Machine<'a> {
             },
         );
         Some(vec![value])
+    }
+
+    /// `instance :as <name>`: an instance of the part on the assembly
+    /// (layer 8), where the part's own frame is until it is placed.
+    fn instance(
+        &mut self,
+        e: &Entry,
+        args: &[Slot],
+        label: Option<String>,
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        let path = self.drawing_label(e, label, loc)?;
+        let value = match (self.mode, args[0].value.part()) {
+            (Mode::Check, Some(part)) => match self.board.add_instance(path.clone(), part) {
+                Ok(id) => Value::Instance(id),
+                Err(err) => {
+                    self.board_problem(err, loc);
+                    return None;
+                }
+            },
+            (Mode::Check | Mode::Infer, _) => Value::Unknown,
+        };
+        self.names.insert(
+            path,
+            Slot {
+                ty: Ty::Instance,
+                value: value.clone(),
+            },
+        );
+        Some(vec![value])
+    }
+
+    /// `place :at x y z :rotate axis angle`: where the instance is, set
+    /// explicitly (mates place instances from T3.2).
+    fn place(&mut self, args: &[Slot], named: &[Named], loc: Loc) -> Option<Vec<Value>> {
+        let Some(id) = args[0].value.instance() else {
+            return Some(vec![args[0].value.clone()]);
+        };
+        // a placement not well formed was reported with the named values
+        let at = named_placement(named)?;
+        if let Err(err) = self.board.place_instance(id, at) {
+            self.board_problem(err, loc);
+            return None;
+        }
+        Some(vec![Value::Instance(id)])
     }
 
     /// The datum axis a name is bound to, if it is bound to one.

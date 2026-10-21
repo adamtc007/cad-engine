@@ -71,6 +71,18 @@ fn normalise(name: &str, bytes: &[u8], ids: &[u64]) -> String {
                 out.push_str("<Uuid value=\"(uid)\"/>\n");
                 continue;
             }
+            // a link to another document carries that document's last
+            // modification time (T3.1: `<XLink file=… stamp="…" …/>`)
+            if l.starts_with("<XLink ")
+                && let Some(at) = line.find(" stamp=\"")
+                && let Some(len) = line[at + 8..].find('"')
+            {
+                out.push_str(&line[..at]);
+                out.push_str(" stamp=\"(timestamp)\"");
+                out.push_str(&line[at + 8 + len + 1..]);
+                out.push('\n');
+                continue;
+            }
             out.push_str(line);
             out.push('\n');
         }

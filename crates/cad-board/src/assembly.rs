@@ -7,6 +7,7 @@
 //! on the assembly board can reference them. A `tbd` part brings its name, its
 //! envelope if declared and the interfaces it declares (Law 12).
 
+use crate::board::PartId;
 use crate::interface::{Fit, InterfaceKind};
 use crate::topology::{Curve, Vec3};
 
@@ -15,6 +16,48 @@ use crate::topology::{Curve, Vec3};
 pub struct BoundingBox {
     pub min: Vec3,
     pub max: Vec3,
+}
+
+impl BoundingBox {
+    /// Its eight corners.
+    pub(crate) fn corners(self) -> [Vec3; 8] {
+        let (a, b) = (self.min, self.max);
+        [
+            [a[0], a[1], a[2]],
+            [b[0], a[1], a[2]],
+            [a[0], b[1], a[2]],
+            [b[0], b[1], a[2]],
+            [a[0], a[1], b[2]],
+            [b[0], a[1], b[2]],
+            [a[0], b[1], b[2]],
+            [b[0], b[1], b[2]],
+        ]
+    }
+
+    /// The least box holding every point.
+    pub(crate) fn around(points: &[Vec3]) -> BoundingBox {
+        let mut min = [f64::INFINITY; 3];
+        let mut max = [f64::NEG_INFINITY; 3];
+        for p in points {
+            for i in 0..3 {
+                min[i] = min[i].min(p[i]);
+                max[i] = max[i].max(p[i]);
+            }
+        }
+        BoundingBox { min, max }
+    }
+
+    /// Whether `other` is this box within `tol` mm at every face.
+    pub fn same(self, other: BoundingBox, tol: f64) -> bool {
+        (0..3).all(|i| {
+            (self.min[i] - other.min[i]).abs() <= tol && (self.max[i] - other.max[i]).abs() <= tol
+        })
+    }
+
+    /// Whether `other` lies inside this box, within `tol` mm.
+    pub fn holds(self, other: BoundingBox, tol: f64) -> bool {
+        (0..3).all(|i| other.min[i] >= self.min[i] - tol && other.max[i] <= self.max[i] + tol)
+    }
 }
 
 /// The space a `tbd` part is declared to take, in its own frame: a box from
@@ -135,6 +178,98 @@ impl Part {
     }
 }
 
+/// Where an instance is in the assembly's frame: its part's frame turned by
+/// `angle` degrees about `axis` (a unit vector, through the part's origin),
+/// then moved to `at`. The default is where the part's own frame is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Placement {
+    pub at: Vec3,
+    pub axis: Vec3,
+    pub angle: f64,
+}
+
+impl Default for Placement {
+    fn default() -> Self {
+        Placement {
+            at: [0.0; 3],
+            axis: [0.0, 0.0, 1.0],
+            angle: 0.0,
+        }
+    }
+}
+
+impl Placement {
+    /// Where a point of the part's frame is in the assembly's (Rodrigues).
+    pub(crate) fn apply(&self, p: Vec3) -> Vec3 {
+        let (s, c) = self.angle.to_radians().sin_cos();
+        let k = self.axis;
+        let kxp = [
+            k[1] * p[2] - k[2] * p[1],
+            k[2] * p[0] - k[0] * p[2],
+            k[0] * p[1] - k[1] * p[0],
+        ];
+        let kp = k[0] * p[0] + k[1] * p[1] + k[2] * p[2];
+        // a turn by a whole quarter is exact: no rounding of sin and cos
+        let snap = |x: f64| {
+            if (x.round() - x).abs() < 1e-12 {
+                x.round()
+            } else {
+                x
+            }
+        };
+        let (s, c) = if self.quarter_turn() {
+            (snap(s), snap(c))
+        } else {
+            (s, c)
+        };
+        std::array::from_fn(|i| p[i] * c + kxp[i] * s + k[i] * kp * (1.0 - c) + self.at[i])
+    }
+
+    /// A turn by a whole number of quarter turns about x, y or z: a box stays
+    /// a box along the axes, so the box it fills is known exactly.
+    pub(crate) fn quarter_turn(&self) -> bool {
+        let along = self
+            .axis
+            .iter()
+            .filter(|c| (c.abs() - 1.0).abs() < 1e-12)
+            .count()
+            == 1
+            && self.axis.iter().filter(|c| c.abs() < 1e-12).count() == 2;
+        along && (self.angle / 90.0 - (self.angle / 90.0).round()).abs() < 1e-12
+    }
+}
+
+/// An instance of a part on the assembly board (layer 8): its name, its part
+/// and where it is.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Instance {
+    pub name: String,
+    pub part: PartId,
+    pub placement: Placement,
+}
+
+/// An instance on the board.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct InstanceId(pub(crate) usize);
+
+/// What the board predicts of an instance from its part's facts and its
+/// placement: the box it fills in the assembly's frame (`exact` for a turn by
+/// quarters about an axis; otherwise the kernel's box lies within it, the
+/// corners of the part's box turned being the most it can reach), and its
+/// volume, for a made part (a placeholder's envelope is no part's volume).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Prediction {
+    pub bbox: BoundingBox,
+    pub exact: bool,
+    pub volume: Option<f64>,
+}
+
+/// The box `envelope` fills once placed.
+pub(crate) fn placed(envelope: BoundingBox, at: &Placement) -> BoundingBox {
+    let corners = envelope.corners().map(|c| at.apply(c));
+    BoundingBox::around(&corners)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -166,5 +301,59 @@ mod tests {
             }
         );
         assert!((c.volume() - 589_048.622_548_086_2).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_box_round_points_holds_them_and_is_the_same_as_itself() {
+        let b = BoundingBox::around(&[[1.0, 5.0, -2.0], [-3.0, 2.0, 4.0]]);
+        assert_eq!(b.min, [-3.0, 2.0, -2.0]);
+        assert_eq!(b.max, [1.0, 5.0, 4.0]);
+        assert_eq!(BoundingBox::around(&b.corners()), b);
+        assert!(b.same(b, 0.0));
+        let inner = BoundingBox {
+            min: [-1.0, 3.0, 0.0],
+            max: [0.0, 4.0, 1.0],
+        };
+        assert!(b.holds(inner, 0.0));
+        assert!(!inner.holds(b, 0.0));
+    }
+
+    /// A quarter turn about z then a move: a 100 × 80 × 20 box from the
+    /// origin, turned 90° and moved 200 along x, fills −80…0 + 200 in x and
+    /// 0…100 in y, exactly.
+    #[test]
+    fn a_placed_box_is_its_corners_turned_and_moved() {
+        let b = Envelope::Box {
+            x: 100.0,
+            y: 80.0,
+            z: 20.0,
+        }
+        .bbox();
+        let at = Placement {
+            at: [200.0, 0.0, 0.0],
+            axis: [0.0, 0.0, 1.0],
+            angle: 90.0,
+        };
+        assert!(at.quarter_turn());
+        let p = placed(b, &at);
+        assert_eq!(p.min, [120.0, 0.0, 0.0]);
+        assert_eq!(p.max, [200.0, 100.0, 20.0]);
+        // the identity leaves it where it is; a half turn about x turns it over
+        assert_eq!(placed(b, &Placement::default()), b);
+        let over = Placement {
+            at: [0.0, 0.0, 20.0],
+            axis: [1.0, 0.0, 0.0],
+            angle: 180.0,
+        };
+        let p = placed(b, &over);
+        assert_eq!((p.min, p.max), ([0.0, -80.0, 0.0], [100.0, 0.0, 20.0]));
+        // 45° is no quarter turn: the box reached by the corners holds the shape
+        let skew = Placement {
+            angle: 45.0,
+            ..Placement::default()
+        };
+        assert!(!skew.quarter_turn());
+        let p = placed(b, &skew);
+        assert!(p.holds(placed(b, &Placement::default()), 100.0));
     }
 }

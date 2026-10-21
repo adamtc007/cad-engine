@@ -108,10 +108,16 @@ pub enum Ty {
     /// The space a `tbd` part takes: a diameter and a length (a cylinder on
     /// its z axis) or three lengths (a box): only as a named value.
     Envelope,
+    /// An instance of a part on the assembly, as `instance` makes it.
+    Instance,
+    /// A point in the assembly's frame, x y z in mm: only as a named value.
+    Point3,
+    /// A turn about x, y or z by an angle (`z 90 deg`): only as a named value.
+    Rotation,
 }
 
 impl Ty {
-    pub(crate) const ALL: [Ty; 33] = [
+    pub(crate) const ALL: [Ty; 36] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -145,6 +151,9 @@ impl Ty {
         Ty::Path,
         Ty::Text,
         Ty::Envelope,
+        Ty::Instance,
+        Ty::Point3,
+        Ty::Rotation,
     ];
 
     pub(crate) fn name(self) -> &'static str {
@@ -182,6 +191,9 @@ impl Ty {
             Ty::Path => "path",
             Ty::Text => "text",
             Ty::Envelope => "envelope",
+            Ty::Instance => "instance",
+            Ty::Point3 => "point3",
+            Ty::Rotation => "rotation",
         }
     }
 
@@ -239,7 +251,10 @@ impl Ty {
             | Ty::Position
             | Ty::Path
             | Ty::Text
-            | Ty::Envelope => None,
+            | Ty::Envelope
+            | Ty::Instance
+            | Ty::Point3
+            | Ty::Rotation => None,
         }
     }
 

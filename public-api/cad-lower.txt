@@ -159,6 +159,18 @@ pub fn cad_lower::api::ItemKind::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::ItemKind
 pub fn cad_lower::api::ItemKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_lower::api::ItemKind
+pub enum cad_lower::api::LinkTarget
+pub cad_lower::api::LinkTarget::Empty
+pub cad_lower::api::LinkTarget::Part(usize)
+pub cad_lower::api::LinkTarget::Placeholder(usize)
+impl core::clone::Clone for cad_lower::api::LinkTarget
+pub fn cad_lower::api::LinkTarget::clone(&self) -> Self
+impl core::cmp::Eq for cad_lower::api::LinkTarget
+impl core::cmp::PartialEq for cad_lower::api::LinkTarget
+pub fn cad_lower::api::LinkTarget::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::LinkTarget
+pub fn cad_lower::api::LinkTarget::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_lower::api::LinkTarget
 pub enum cad_lower::api::Looking
 pub cad_lower::api::Looking::Down
 pub cad_lower::api::Looking::Left
@@ -179,12 +191,16 @@ pub cad_lower::api::LowerError::Incomplete
 pub cad_lower::api::LowerError::Mismatch
 pub cad_lower::api::LowerError::Mismatch::board: alloc::vec::Vec<alloc::string::String>
 pub cad_lower::api::LowerError::Mismatch::program: alloc::vec::Vec<alloc::string::String>
+pub cad_lower::api::LowerError::MixedDesign
+pub cad_lower::api::LowerError::MixedDesign::labels: alloc::vec::Vec<alloc::string::String>
 pub cad_lower::api::LowerError::NameClash
 pub cad_lower::api::LowerError::NameClash::name: alloc::string::String
 pub cad_lower::api::LowerError::NestingChanged
 pub cad_lower::api::LowerError::NestingChanged::label: alloc::string::String
 pub cad_lower::api::LowerError::NoFrame
 pub cad_lower::api::LowerError::NoFrame::label: alloc::string::String
+pub cad_lower::api::LowerError::NoPartDocument
+pub cad_lower::api::LowerError::NoPartDocument::file: alloc::string::String
 pub cad_lower::api::LowerError::PrefixTooLong
 pub cad_lower::api::LowerError::PrefixTooLong::have: usize
 pub cad_lower::api::LowerError::PrefixTooLong::wanted: usize
@@ -232,6 +248,21 @@ pub fn cad_lower::api::PageSize::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::PageSize
 pub fn cad_lower::api::PageSize::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_lower::api::PageSize
+pub enum cad_lower::api::PlaceholderShape
+pub cad_lower::api::PlaceholderShape::Box
+pub cad_lower::api::PlaceholderShape::Box::x: f64
+pub cad_lower::api::PlaceholderShape::Box::y: f64
+pub cad_lower::api::PlaceholderShape::Box::z: f64
+pub cad_lower::api::PlaceholderShape::Cylinder
+pub cad_lower::api::PlaceholderShape::Cylinder::height: f64
+pub cad_lower::api::PlaceholderShape::Cylinder::radius: f64
+impl core::clone::Clone for cad_lower::api::PlaceholderShape
+pub fn cad_lower::api::PlaceholderShape::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::PlaceholderShape
+pub fn cad_lower::api::PlaceholderShape::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::PlaceholderShape
+pub fn cad_lower::api::PlaceholderShape::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_lower::api::PlaceholderShape
 pub enum cad_lower::api::Pos
 pub cad_lower::api::Pos::Centre = 3
 pub cad_lower::api::Pos::End = 2
@@ -256,6 +287,17 @@ pub fn cad_lower::api::SolidFormat::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::SolidFormat
 pub fn cad_lower::api::SolidFormat::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_lower::api::SolidFormat
+pub struct cad_lower::api::Assembly
+pub cad_lower::api::Assembly::links: alloc::vec::Vec<cad_lower::api::Link>
+pub cad_lower::api::Assembly::name: alloc::string::String
+pub cad_lower::api::Assembly::parts: alloc::vec::Vec<cad_lower::api::PartDocument>
+pub cad_lower::api::Assembly::placeholders: alloc::vec::Vec<cad_lower::api::Placeholder>
+impl core::clone::Clone for cad_lower::api::Assembly
+pub fn cad_lower::api::Assembly::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::Assembly
+pub fn cad_lower::api::Assembly::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::Assembly
+pub fn cad_lower::api::Assembly::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_lower::api::Body
 pub cad_lower::api::Body::datums: alloc::vec::Vec<cad_lower::api::Datum>
 pub cad_lower::api::Body::drawing: cad_lower::api::Drawing
@@ -320,6 +362,19 @@ impl core::cmp::PartialEq for cad_lower::api::GroupItem
 pub fn cad_lower::api::GroupItem::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::GroupItem
 pub fn cad_lower::api::GroupItem::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_lower::api::Link
+pub cad_lower::api::Link::angle: f64
+pub cad_lower::api::Link::at: [f64; 3]
+pub cad_lower::api::Link::axis: [f64; 3]
+pub cad_lower::api::Link::instance: alloc::string::String
+pub cad_lower::api::Link::name: alloc::string::String
+pub cad_lower::api::Link::target: cad_lower::api::LinkTarget
+impl core::clone::Clone for cad_lower::api::Link
+pub fn cad_lower::api::Link::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::Link
+pub fn cad_lower::api::Link::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::Link
+pub fn cad_lower::api::Link::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_lower::api::Mm(pub f64)
 impl core::clone::Clone for cad_lower::api::Mm
 pub fn cad_lower::api::Mm::clone(&self) -> Self
@@ -351,6 +406,16 @@ impl core::cmp::PartialEq for cad_lower::api::PageExport
 pub fn cad_lower::api::PageExport::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::PageExport
 pub fn cad_lower::api::PageExport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_lower::api::PartDocument
+pub cad_lower::api::PartDocument::body: alloc::string::String
+pub cad_lower::api::PartDocument::document: alloc::string::String
+impl core::clone::Clone for cad_lower::api::PartDocument
+pub fn cad_lower::api::PartDocument::clone(&self) -> Self
+impl core::cmp::Eq for cad_lower::api::PartDocument
+impl core::cmp::PartialEq for cad_lower::api::PartDocument
+pub fn cad_lower::api::PartDocument::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::PartDocument
+pub fn cad_lower::api::PartDocument::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_lower::api::PartView
 pub cad_lower::api::PartView::direction: [f64; 3]
 pub cad_lower::api::PartView::in_group: core::option::Option<cad_lower::api::GroupItem>
@@ -368,6 +433,16 @@ impl core::cmp::PartialEq for cad_lower::api::PartView
 pub fn cad_lower::api::PartView::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::PartView
 pub fn cad_lower::api::PartView::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_lower::api::Placeholder
+pub cad_lower::api::Placeholder::document: alloc::string::String
+pub cad_lower::api::Placeholder::object: alloc::string::String
+pub cad_lower::api::Placeholder::shape: cad_lower::api::PlaceholderShape
+impl core::clone::Clone for cad_lower::api::Placeholder
+pub fn cad_lower::api::Placeholder::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::Placeholder
+pub fn cad_lower::api::Placeholder::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::Placeholder
+pub fn cad_lower::api::Placeholder::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_lower::api::Placement
 pub cad_lower::api::Placement::origin: [f64; 3]
 pub cad_lower::api::Placement::x: [f64; 3]
@@ -439,5 +514,6 @@ pub fn cad_lower::api::SolidExport::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::SolidExport
 pub fn cad_lower::api::SolidExport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub fn cad_lower::api::lower(&cad_board::board::Board, &cad_vocab::program::Program) -> core::result::Result<cad_lower::api::Body, cad_lower::api::LowerError>
+pub fn cad_lower::api::lower_assembly(&cad_board::board::Board, &cad_vocab::program::Program, &alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>) -> core::result::Result<cad_lower::api::Assembly, cad_lower::api::LowerError>
 pub fn cad_lower::api::lower_prefix(&cad_board::board::Board, &cad_vocab::program::Program, usize) -> core::result::Result<cad_lower::api::Body, cad_lower::api::LowerError>
 pub fn cad_lower::api::object_name(&str) -> alloc::string::String

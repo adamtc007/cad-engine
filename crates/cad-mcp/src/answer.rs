@@ -192,6 +192,7 @@ fn failure(f: &Failure) -> Value {
         }
         Failure::Read { path, .. } => ("read", Some(path.clone())),
         Failure::Part { name, .. } => ("part", Some(name.clone())),
+        Failure::Instance { name, .. } => ("instance", Some(name.clone())),
     };
     let mut v = json!({ "kind": kind, "feature": feature, "detail": format!("{f:?}") });
     if let Failure::Mismatch {

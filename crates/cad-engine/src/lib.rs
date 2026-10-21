@@ -20,8 +20,8 @@ pub mod api {
     pub use crate::deliver::{export, render};
     pub use crate::kernel::{Headless, Kernel, Persistent};
     pub use crate::outcome::{
-        DimensionFacts, Executor, ExportFacts, Failure, FeatureFacts, InterfaceFacts, KernelFacts,
-        Move, Outcome, RenderFacts, SketchDof, Source, Status, SubstrateFacts, dimensions,
-        interfaces, word_name,
+        AssemblyFacts, DimensionFacts, Executor, ExportFacts, Failure, FeatureFacts, InstanceFacts,
+        InterfaceFacts, KernelFacts, Move, Outcome, RenderFacts, SketchDof, Source, Status,
+        SubstrateFacts, dimensions, interfaces, word_name,
     };
 }

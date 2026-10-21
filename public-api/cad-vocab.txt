@@ -41,6 +41,8 @@ pub cad_vocab::api::NamedWhy::NoValue
 pub cad_vocab::api::NamedWhy::NoWord
 pub cad_vocab::api::NamedWhy::NotACorner(alloc::string::String)
 pub cad_vocab::api::NamedWhy::NotAPlane(alloc::string::String)
+pub cad_vocab::api::NamedWhy::NotAPoint3
+pub cad_vocab::api::NamedWhy::NotARotation
 pub cad_vocab::api::NamedWhy::NotAnAxis(alloc::string::String)
 pub cad_vocab::api::NamedWhy::NotAnEnvelope
 pub cad_vocab::api::NamedWhy::NotForTbd
@@ -287,6 +289,7 @@ pub cad_vocab::api::Ty::Envelope
 pub cad_vocab::api::Ty::ExportFormat
 pub cad_vocab::api::Ty::Faces
 pub cad_vocab::api::Ty::Fit
+pub cad_vocab::api::Ty::Instance
 pub cad_vocab::api::Ty::Interface
 pub cad_vocab::api::Ty::InterfaceKind
 pub cad_vocab::api::Ty::Length
@@ -294,9 +297,11 @@ pub cad_vocab::api::Ty::Part
 pub cad_vocab::api::Ty::Path
 pub cad_vocab::api::Ty::Plane
 pub cad_vocab::api::Ty::Point2
+pub cad_vocab::api::Ty::Point3
 pub cad_vocab::api::Ty::Position
 pub cad_vocab::api::Ty::Projection
 pub cad_vocab::api::Ty::Projections
+pub cad_vocab::api::Ty::Rotation
 pub cad_vocab::api::Ty::Scale
 pub cad_vocab::api::Ty::SectionSide
 pub cad_vocab::api::Ty::Sheet

@@ -52,15 +52,17 @@ pub fn build_file_with(path: &Path, kernel: &dyn Kernel, out_dir: &Path) -> Outc
     }
 }
 
-/// A design: a part, built in rounds; or an assembly, whose parts (named by
-/// `part`, relative to `base`) are each built as their own design first.
+/// A design: a part, built in rounds; or an assembly (one that names parts
+/// or places instances), whose parts (named by `part`, relative to `base`)
+/// are each built as their own design first.
 fn design(source: &str, base: &Path, kernel: &dyn Kernel, out_dir: &Path) -> Outcome {
     let lexicon = match Lexicon::base() {
         Ok(l) => l,
         Err(e) => return failed_without_a_check(vec![Failure::Lexicon(format!("{e:?}"))]),
     };
     let first = check(source, &lexicon);
-    if first.part_files().is_empty() {
+    // an assembly names parts made in files of their own, or places instances
+    if first.part_files().is_empty() && first.board().instances().is_empty() {
         return rounds(source, kernel, out_dir);
     }
     crate::assembly::build(source, &first, &lexicon, base, kernel, out_dir)
@@ -116,6 +118,8 @@ pub(crate) fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outc
         rounds,
         rendered: None,
         topology: None,
+        instances: Vec::new(),
+        assembly: None,
     }
 }
 
@@ -140,6 +144,8 @@ pub(crate) fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
         rounds: 0,
         rendered: None,
         topology: None,
+        instances: Vec::new(),
+        assembly: None,
     }
 }
 
@@ -154,29 +160,37 @@ fn kernel_facts(r: &KernelReport) -> Option<KernelFacts> {
         solids: r.get("body.solids")?.parse().ok()?,
         volume: r.get("body.volume")?.parse().ok()?,
         bbox: [*bbox.first()?, *bbox.get(1)?, *bbox.get(2)?],
-        bounds: r.get("body.bounds").and_then(|b| {
-            let v: Vec<f64> = b.split(',').filter_map(|x| x.parse().ok()).collect();
-            match v.as_slice() {
-                [a, b, c, d, e, f] => Some(BoundingBox {
-                    min: [*a, *b, *c],
-                    max: [*d, *e, *f],
-                }),
-                _ => None,
-            }
-        }),
+        bounds: r.get("body.bounds").and_then(|b| bounds(b)),
         version: r.get("kernel.version").cloned(),
         worker: r.get("kernel.worker").cloned().unwrap_or_default(),
         stderr: r.get("kernel.stderr").cloned().unwrap_or_default(),
-        substrate: r.get("substrate.kernel").map(|kernel| SubstrateFacts {
-            kernel: kernel.clone(),
-            revision: r.get("substrate.revision").cloned().unwrap_or_default(),
-            occt: r.get("substrate.occt").cloned().unwrap_or_default(),
-            set_hash: r.get("substrate.set_hash").cloned().unwrap_or_default(),
-            schema: r.get("substrate.schema").cloned().unwrap_or_default(),
-            pinned: r.get("substrate.pinned").cloned().unwrap_or_default(),
-            drift: listed(r.get("substrate.drift")),
-            chain_drift: listed(r.get("substrate.chain_drift")),
+        substrate: substrate_facts(r),
+    })
+}
+
+/// A box as the kernel reports one: its least corner, then its greatest.
+pub(crate) fn bounds(text: &str) -> Option<BoundingBox> {
+    let v: Vec<f64> = text.split(',').filter_map(|x| x.parse().ok()).collect();
+    match v.as_slice() {
+        [a, b, c, d, e, f] => Some(BoundingBox {
+            min: [*a, *b, *c],
+            max: [*d, *e, *f],
         }),
+        _ => None,
+    }
+}
+
+/// The substrate a run stood on, from its report's header.
+pub(crate) fn substrate_facts(r: &KernelReport) -> Option<SubstrateFacts> {
+    r.get("substrate.kernel").map(|kernel| SubstrateFacts {
+        kernel: kernel.clone(),
+        revision: r.get("substrate.revision").cloned().unwrap_or_default(),
+        occt: r.get("substrate.occt").cloned().unwrap_or_default(),
+        set_hash: r.get("substrate.set_hash").cloned().unwrap_or_default(),
+        schema: r.get("substrate.schema").cloned().unwrap_or_default(),
+        pinned: r.get("substrate.pinned").cloned().unwrap_or_default(),
+        drift: listed(r.get("substrate.drift")),
+        chain_drift: listed(r.get("substrate.chain_drift")),
     })
 }
 
@@ -799,6 +813,8 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
             rounds: round,
             rendered: None,
             topology: Some(topology(&report, &objects)),
+            instances: Vec::new(),
+            assembly: None,
         };
     }
     let pending: Vec<String> = known.keys().cloned().collect();

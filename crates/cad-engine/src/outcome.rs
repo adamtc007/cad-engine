@@ -1,6 +1,6 @@
 //! What `build` returns: structured, with nothing left to parse.
 
-use cad_board::api::{Board, BoundingBox, Facts, Resolution, Topology, Word};
+use cad_board::api::{Board, BoundingBox, Facts, Placement, Resolution, Topology, Word};
 use cad_freecad::api::Counts;
 use cad_lower::api::LowerError;
 use cad_vocab::api::{ErroredSketch, Problem, QueryItem};
@@ -139,6 +139,16 @@ pub enum Failure {
         executor: Executor,
         detail: String,
     },
+    /// The kernel's facts of an instance, or of the assembly, are not what the
+    /// board predicted: its link's state, the box it fills, its volume; the
+    /// number of instances, their total volume (`name` is the assembly's
+    /// then).
+    Instance {
+        name: String,
+        what: &'static str,
+        predicted: String,
+        reported: String,
+    },
     /// A file could not be read.
     Read { path: String, why: String },
     /// A part the assembly names did not give its facts: its file could not
@@ -183,6 +193,32 @@ pub struct InterfaceFacts {
     pub resolution: String,
     /// Resolved, and of its kind and size.
     pub resolved: bool,
+}
+
+/// An instance on the assembly, with what became of it: its part, whether
+/// that part is tbd, where it is, and what the kernel reported of its link
+/// (its state, the box its shape fills in the assembly's frame, and its
+/// volume), each held against the board's prediction. The box and volume are
+/// `None` for a link to nothing (a tbd part with no envelope), whose state
+/// FreeCAD gives as a broken link's.
+#[derive(Clone, Debug, PartialEq)]
+pub struct InstanceFacts {
+    pub name: String,
+    pub part: String,
+    pub tbd: bool,
+    pub placement: Placement,
+    pub state: String,
+    pub bbox: Option<BoundingBox>,
+    pub volume: Option<f64>,
+}
+
+/// The assembly as a whole, from the kernel: how many instances its document
+/// holds, and the total volume of the made parts' instances (a placeholder's
+/// envelope is no part's volume, Law 12), each held against the board's.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AssemblyFacts {
+    pub instances: usize,
+    pub volume: f64,
 }
 
 /// Which executor wrote a file: the headless kernel, or the GUI's renderer.
@@ -266,6 +302,10 @@ pub struct Outcome {
     /// The shapes the kernel reported in the last round, by feature label: what
     /// a part's interfaces resolved to is read from them (a built design only).
     pub(crate) topology: Option<Topology>,
+    /// The instances on the assembly, each with its link's facts.
+    pub(crate) instances: Vec<InstanceFacts>,
+    /// The assembly's own facts, where it was run.
+    pub(crate) assembly: Option<AssemblyFacts>,
 }
 
 /// A picture of a design, drawn as a PNG: of which sheet or view, where, by
@@ -364,6 +404,16 @@ impl Outcome {
     /// The sheets written out, each with the executor that wrote it.
     pub fn exports(&self) -> &[ExportFacts] {
         &self.exports
+    }
+
+    /// The instances on the assembly, each with its link's facts.
+    pub fn instances(&self) -> &[InstanceFacts] {
+        &self.instances
+    }
+
+    /// The assembly's own facts, where it was run.
+    pub fn assembly(&self) -> Option<&AssemblyFacts> {
+        self.assembly.as_ref()
     }
 }
 

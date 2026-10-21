@@ -2,10 +2,14 @@
 //! checked board and its program. It names no kernel and writes no script.
 //! The crate root exposes exactly `pub mod api;`.
 
+mod assembly;
 mod lower;
 mod model;
 
 pub mod api {
+    pub use crate::assembly::{
+        Assembly, Link, LinkTarget, PartDocument, Placeholder, PlaceholderShape, lower_assembly,
+    };
     pub use crate::lower::{LowerError, lower, lower_prefix, object_name};
     pub use crate::model::{
         Along, Body, Cons, Datum, DatumShape, Dim, DimKind, DimText, Drawing, ExportKind, Feature,

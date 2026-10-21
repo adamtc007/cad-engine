@@ -348,6 +348,28 @@
   :gloss "a part made in the file named, relative to this one, and named by :as: built there as its own design, it brings its envelope, its volume and its interfaces with their geometry, and nothing of its history"
   :example "part \"spindle-housing-interfaces.cad\" :as housing")
 
+; Instances (layer 8): each a use of a part on the assembly, placed explicitly
+; until mates place them (T3.2).
+
+(word instance
+  :domain assembly
+  :inputs [(part part)]
+  :outputs [(instance instance)]
+  :labels true
+  :op instance
+  :gloss "put the part on the assembly once, named by :as, where its own frame is until it is placed"
+  :example "cap instance :as cap-1")
+
+(word place
+  :domain assembly
+  :inputs [(instance instance)]
+  :outputs [(instance instance)]
+  :named [(at point3)]
+  :optional [(rotate rotation)]
+  :op place
+  :gloss "set where the instance is: its part turned :rotate about x, y or z through its own origin by an angle, then moved :at x y z"
+  :example "cap-1 place :at 0 mm 0 mm 80 mm :rotate x 180 deg")
+
 ; Drawings (layer 9): a sheet, the views that project a solid onto it, and the
 ; dimensions drawn in a view on what a reference names. A dimension is resolved
 ; twice: to the solid's elements, then to the view's own edges, never by index.

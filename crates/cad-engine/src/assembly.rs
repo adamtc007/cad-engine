@@ -8,16 +8,21 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use cad_vocab::api::{Lexicon, Parts, Problem, Report, check, check_assembly};
+use cad_board::api::{Board, BoundingBox};
+use cad_freecad::api::{Report, RunError};
+use cad_lower::api::{Assembly, LinkTarget, lower_assembly};
+use cad_vocab::api::{Lexicon, Parts, Problem, Report as Checked, check, check_assembly};
 
-use crate::build::{failed, is_gap_refusal, legal_moves, rounds};
+use crate::build::{bounds, failed, is_gap_refusal, legal_moves, rounds, substrate_facts};
 use crate::kernel::Kernel;
-use crate::outcome::{Failure, Outcome, Status, dimensions, interfaces};
+use crate::outcome::{
+    AssemblyFacts, Failure, InstanceFacts, KernelFacts, Outcome, Status, dimensions, interfaces,
+};
 use crate::parts::{part_dir, part_facts};
 
 pub(crate) fn build(
     source: &str,
-    first: &Report,
+    first: &Checked,
     lexicon: &Lexicon,
     base: &Path,
     kernel: &dyn Kernel,
@@ -85,6 +90,40 @@ pub(crate) fn build(
     if !failures.is_empty() {
         return failed(rep, failures, 1);
     }
+    // the assembly's own document: a link per instance, run in the kernel,
+    // and what it reports of each held against the board's prediction
+    let (instances, assembly, kernel_facts) = if rep.board().instances().is_empty() {
+        (Vec::new(), None, None)
+    } else {
+        let documents: BTreeMap<String, String> = parts
+            .keys()
+            .map(|f| {
+                let dir = part_dir(Path::new(""), f);
+                (
+                    f.clone(),
+                    dir.join("Part.FCStd").to_string_lossy().into_owned(),
+                )
+            })
+            .collect();
+        let asm = match lower_assembly(rep.board(), rep.program(), &documents) {
+            Ok(a) => a,
+            Err(e) => return failed(rep, vec![Failure::Lower(e)], 1),
+        };
+        let report = match kernel.run_assembly(&asm, out_dir) {
+            Ok(r) => r,
+            Err(RunError::SubstrateDrift(drift)) => {
+                return failed(rep, vec![Failure::SubstrateDrift(drift)], 1);
+            }
+            Err(e) => return failed(rep, vec![Failure::Kernel(e.to_string())], 1),
+        };
+        match read(rep.board(), &asm, &report) {
+            Ok((instances, assembly)) => {
+                let k = facts_of(&instances, &assembly, &report);
+                (instances, Some(assembly), Some(k))
+            }
+            Err(failures) => return failed(rep, failures, 1),
+        }
+    };
     // `Built` means the whole design is built: a part whose own build is
     // Partial, a tbd part, or any other open question makes it Partial
     let partial = built.values().any(|s| *s == Status::Partial);
@@ -101,7 +140,7 @@ pub(crate) fn build(
         dimensions: dimensions(rep.board()),
         exports: Vec::new(),
         queries: rep.queries().to_vec(),
-        kernel: None,
+        kernel: kernel_facts,
         features: Vec::new(),
         problems: rep.problems().to_vec(),
         unpredicted: rep.unpredicted(),
@@ -112,5 +151,166 @@ pub(crate) fn build(
         rounds: 1,
         rendered: None,
         topology: None,
+        instances,
+        assembly,
+    }
+}
+
+/// The state FreeCAD 1.1.4 gives a link to nothing, placed and recomputed
+/// (it reports "Link broken!"): a kernel fact, recorded on cad-asm-001.
+const EMPTY_LINK_STATE: &str = "Touched|Invalid";
+
+/// How near the kernel's box for a link is to the board's, in mm: the
+/// report's four places.
+const BOX_TOL: f64 = 1e-3;
+
+/// How near a link's volume is to its part's, in mm³: the report's four
+/// places, and a turned shape's rounding.
+fn volume_tol(v: f64) -> f64 {
+    1e-3 + v.abs() * 1e-9
+}
+
+/// What the kernel reported of the assembly's links, held against what the
+/// board predicts: each link's state, its box (exact for a turn by quarters
+/// about an axis, else within the box the part's corners reach), its volume
+/// (a made part's), how many there are and their total volume. Every
+/// difference is a failure, named.
+fn read(
+    board: &Board,
+    asm: &Assembly,
+    report: &Report,
+) -> Result<(Vec<InstanceFacts>, AssemblyFacts), Vec<Failure>> {
+    let mut failures = Vec::new();
+    let mut out = Vec::new();
+    let differs =
+        |name: &str, what: &'static str, predicted: String, reported: String| Failure::Instance {
+            name: name.to_owned(),
+            what,
+            predicted,
+            reported,
+        };
+    let ids = board.instances();
+    let count: Option<usize> = report.get("assembly.links").and_then(|n| n.parse().ok());
+    if count != Some(ids.len()) {
+        failures.push(differs(
+            "assembly",
+            "instances",
+            ids.len().to_string(),
+            format!("{count:?}"),
+        ));
+    }
+    let (mut total, mut predicted_total) = (0.0, 0.0);
+    for (id, link) in ids.into_iter().zip(&asm.links) {
+        let (Some(i), Some(p)) = (
+            board.instance(id),
+            board.instance(id).and_then(|i| board.part(i.part)),
+        ) else {
+            continue;
+        };
+        let key = |what: &str| format!("link.{}.{what}", link.name);
+        let state = report.get(&key("state")).cloned().unwrap_or_default();
+        // a link to nothing is, to FreeCAD 1.1.4, a broken link once it is
+        // placed and recomputed ("Link broken!"): that is what is predicted
+        // of it, and anything else of any link is a difference
+        let expected = match link.target {
+            LinkTarget::Empty => EMPTY_LINK_STATE,
+            LinkTarget::Part(_) | LinkTarget::Placeholder(_) => "ok",
+        };
+        if state != expected {
+            failures.push(differs(
+                &i.name,
+                "state",
+                expected.to_owned(),
+                state.clone(),
+            ));
+        }
+        let bbox = report.get(&key("bbox")).and_then(|b| bounds(b));
+        let volume: Option<f64> = report.get(&key("volume")).and_then(|v| v.parse().ok());
+        let prediction = board.predict_instance(id);
+        if let Some(predicted) = prediction {
+            let agrees = bbox.is_some_and(|b| {
+                if predicted.exact {
+                    predicted.bbox.same(b, BOX_TOL)
+                } else {
+                    predicted.bbox.holds(b, BOX_TOL)
+                }
+            });
+            if !agrees {
+                failures.push(differs(
+                    &i.name,
+                    if predicted.exact {
+                        "bounding box"
+                    } else {
+                        "bounding box (within)"
+                    },
+                    format!("{:?}", predicted.bbox),
+                    format!("{bbox:?}"),
+                ));
+            }
+            if let Some(pv) = predicted.volume {
+                match volume {
+                    Some(v) if (v - pv).abs() <= volume_tol(pv) => {
+                        total += v;
+                        predicted_total += pv;
+                    }
+                    other => failures.push(differs(
+                        &i.name,
+                        "volume",
+                        pv.to_string(),
+                        format!("{other:?}"),
+                    )),
+                }
+            }
+        }
+        out.push(InstanceFacts {
+            name: i.name.clone(),
+            part: p.name.clone(),
+            tbd: p.is_tbd(),
+            placement: i.placement,
+            state,
+            bbox,
+            volume,
+        });
+    }
+    if failures.is_empty() && (total - predicted_total).abs() > volume_tol(predicted_total) {
+        failures.push(differs(
+            "assembly",
+            "total volume",
+            predicted_total.to_string(),
+            total.to_string(),
+        ));
+    }
+    if failures.is_empty() {
+        Ok((
+            out,
+            AssemblyFacts {
+                instances: count.unwrap_or_default(),
+                volume: total,
+            },
+        ))
+    } else {
+        Err(failures)
+    }
+}
+
+/// The kernel's facts of an assembly as a whole: valid (every link agreed),
+/// the links with a shape, the made parts' total volume, the box all the
+/// shapes fill, and the run's version, worker, stderr and substrate.
+fn facts_of(instances: &[InstanceFacts], a: &AssemblyFacts, r: &Report) -> KernelFacts {
+    let boxes: Vec<BoundingBox> = instances.iter().filter_map(|i| i.bbox).collect();
+    let union = boxes.iter().copied().reduce(|a, b| BoundingBox {
+        min: std::array::from_fn(|k| a.min[k].min(b.min[k])),
+        max: std::array::from_fn(|k| a.max[k].max(b.max[k])),
+    });
+    KernelFacts {
+        valid: true,
+        solids: u32::try_from(boxes.len()).unwrap_or(u32::MAX),
+        volume: a.volume,
+        bbox: union.map_or([0.0; 3], |b| std::array::from_fn(|k| b.max[k] - b.min[k])),
+        bounds: union,
+        version: r.get("kernel.version").cloned(),
+        worker: r.get("kernel.worker").cloned().unwrap_or_default(),
+        stderr: r.get("kernel.stderr").cloned().unwrap_or_default(),
+        substrate: substrate_facts(r),
     }
 }

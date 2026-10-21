@@ -27,8 +27,8 @@ mod topology;
 
 pub mod api {
     pub use crate::assembly::{
-        BoundingBox, CylinderSite, Envelope, InterfaceGeometry, Part, PartFacts, PartInterface,
-        PartSource, PlaneSite,
+        BoundingBox, CylinderSite, Envelope, Instance, InstanceId, InterfaceGeometry, Part,
+        PartFacts, PartInterface, PartSource, Placement, PlaneSite, Prediction,
     };
     pub use crate::board::{
         Board, BoardError, Checked, Cursor, Cut, Facts, FeatureState, NodeId, PartId, Pattern,

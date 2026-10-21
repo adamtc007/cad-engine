@@ -1,0 +1,158 @@
+//! An assembly lowered to its own document (T3.1 step 3): one link per
+//! instance, to the body in its part's own document (a document of its own,
+//! under the build's output directory, as the part's own build saved it), or,
+//! for a `tbd` part, to a placeholder document holding its envelope as a box
+//! or a cylinder when one is declared, else a link to nothing. Each link is
+//! placed as the board says. Names no kernel.
+
+use std::collections::BTreeMap;
+
+use cad_board::api::{Board, Envelope, PartSource};
+use cad_vocab::api::Program;
+
+use crate::lower::{LowerError, object_name};
+
+/// The name of the body a part's own lowering makes, in its own document.
+pub(crate) const BODY: &str = "Part";
+
+/// A part's own document, by its path relative to the build's output
+/// directory, and the body in it the links are to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PartDocument {
+    pub document: String,
+    pub body: String,
+}
+
+/// What stands in for a `tbd` part with a declared envelope: a box from its
+/// origin along x, y and z, or a cylinder on its z axis from its origin.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum PlaceholderShape {
+    Box { x: f64, y: f64, z: f64 },
+    Cylinder { radius: f64, height: f64 },
+}
+
+/// A placeholder document, written by the assembly's run: its path relative
+/// to the build's output directory, the object in it, and that object's shape.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Placeholder {
+    pub document: String,
+    pub object: String,
+    pub shape: PlaceholderShape,
+}
+
+/// What a link is to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LinkTarget {
+    /// The body of a part's document, by its place in `Assembly::parts`.
+    Part(usize),
+    /// The shape of a placeholder, by its place in `Assembly::placeholders`.
+    Placeholder(usize),
+    /// Nothing: a `tbd` part with no envelope.
+    Empty,
+}
+
+/// One instance: its object's name, what it links to, and where it is (the
+/// part's frame turned `angle` degrees about `axis`, then moved to `at`, as
+/// the source wrote them).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Link {
+    pub name: String,
+    /// The instance's name on the board.
+    pub instance: String,
+    pub target: LinkTarget,
+    pub at: [f64; 3],
+    pub axis: [f64; 3],
+    pub angle: f64,
+}
+
+/// The assembly's document: the parts' documents its links are to, the
+/// placeholders it writes, and its links, in the board's order.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Assembly {
+    pub name: String,
+    pub parts: Vec<PartDocument>,
+    pub placeholders: Vec<Placeholder>,
+    pub links: Vec<Link>,
+}
+
+/// Lower the board's instances to an assembly document. `documents` gives,
+/// by the file a part is made in (as `part` writes it), the path of the
+/// document its own build saved, relative to the build's output directory.
+/// A design that makes features or drawings of its own is not lowered as an
+/// assembly (not yet: an explicit gap).
+pub fn lower_assembly(
+    board: &Board,
+    program: &Program,
+    documents: &BTreeMap<String, String>,
+) -> Result<Assembly, LowerError> {
+    if !program.items().is_empty() || !board.sheets().is_empty() {
+        return Err(LowerError::MixedDesign {
+            labels: program.labels().iter().map(|l| (*l).to_owned()).collect(),
+        });
+    }
+    let mut parts: Vec<PartDocument> = Vec::new();
+    let mut placeholders: Vec<Placeholder> = Vec::new();
+    let mut links = Vec::new();
+    let mut names: Vec<String> = Vec::new();
+    for id in board.instances() {
+        let Some(i) = board.instance(id) else {
+            continue;
+        };
+        let part = board.part(i.part).ok_or(LowerError::Incomplete)?;
+        let target = match &part.source {
+            PartSource::Made { file, .. } => {
+                let document = documents
+                    .get(file)
+                    .ok_or_else(|| LowerError::NoPartDocument { file: file.clone() })?;
+                let at = parts.iter().position(|p| &p.document == document);
+                LinkTarget::Part(at.unwrap_or_else(|| {
+                    parts.push(PartDocument {
+                        document: document.clone(),
+                        body: BODY.to_owned(),
+                    });
+                    parts.len() - 1
+                }))
+            }
+            PartSource::Tbd {
+                envelope: Some(envelope),
+            } => {
+                let document = format!("tbd-{}.FCStd", object_name(&part.name));
+                let at = placeholders.iter().position(|p| p.document == document);
+                LinkTarget::Placeholder(at.unwrap_or_else(|| {
+                    placeholders.push(Placeholder {
+                        document,
+                        object: "Envelope".to_owned(),
+                        shape: match *envelope {
+                            Envelope::Box { x, y, z } => PlaceholderShape::Box { x, y, z },
+                            Envelope::Cylinder { diameter, length } => PlaceholderShape::Cylinder {
+                                radius: diameter / 2.0,
+                                height: length,
+                            },
+                        },
+                    });
+                    placeholders.len() - 1
+                }))
+            }
+            PartSource::Tbd { envelope: None } => LinkTarget::Empty,
+        };
+        let name = object_name(&i.name);
+        if names.contains(&name) {
+            return Err(LowerError::NameClash { name });
+        }
+        names.push(name.clone());
+        links.push(Link {
+            name,
+            instance: i.name.clone(),
+            target,
+            at: i.placement.at,
+            axis: i.placement.axis,
+            angle: i.placement.angle,
+        });
+    }
+    Ok(Assembly {
+        name: "Assembly".to_owned(),
+        parts,
+        placeholders,
+        links,
+    })
+}

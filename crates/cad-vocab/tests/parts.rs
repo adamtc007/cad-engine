@@ -167,3 +167,94 @@ fn a_tbd_part_takes_an_envelope_a_cylinder_or_a_box() {
         );
     }
 }
+
+/// `instance` puts the part on the assembly where its own frame is; `place`
+/// sets where it is, `:at x y z` and `:rotate` about x, y or z (T3.1 step 3).
+#[test]
+fn an_instance_is_where_its_part_is_until_it_is_placed() {
+    use cad_board::api::Placement;
+    let src = format!(
+        "{HOUSING}housing instance :as housing-1\nhousing instance :as housing-2\nhousing-2 place :at 200 mm 0 mm 80 mm :rotate x 180 deg\n"
+    );
+    let r = check(&src, &lexicon());
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let b = r.board();
+    let placed: Vec<(String, Placement)> = b
+        .instances()
+        .into_iter()
+        .filter_map(|id| b.instance(id))
+        .map(|i| (i.name.clone(), i.placement))
+        .collect();
+    assert_eq!(
+        placed,
+        [
+            ("housing-1".to_owned(), Placement::default()),
+            (
+                "housing-2".to_owned(),
+                Placement {
+                    at: [200.0, 0.0, 80.0],
+                    axis: [1.0, 0.0, 0.0],
+                    angle: 180.0
+                }
+            )
+        ]
+    );
+    // :at alone leaves it unturned
+    let r = check(
+        &format!("{HOUSING}housing instance :as h\nh place :at 1 mm 2 mm 3 mm\n"),
+        &lexicon(),
+    );
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let i = r.board().instances()[0];
+    assert_eq!(
+        r.board().instance(i).map(|i| i.placement),
+        Some(Placement {
+            at: [1.0, 2.0, 3.0],
+            ..Placement::default()
+        })
+    );
+}
+
+#[test]
+fn an_instance_is_named_and_placed_in_full() {
+    let with = |rest: &str| {
+        check(
+            &format!("{HOUSING}housing instance :as h\n{rest}"),
+            &lexicon(),
+        )
+    };
+    for (rest, code, says) in [
+        ("h place :at 1 mm 2 mm\n", "C0010", "three lengths"),
+        ("h place :at 1 mm 2 mm ? mm\n", "C0010", "three lengths"),
+        ("h place :at 1 deg 2 mm 3 mm\n", "C0010", "three lengths"),
+        (
+            "h place :at 0 mm 0 mm 0 mm :rotate w 90 deg\n",
+            "C0010",
+            "an axis",
+        ),
+        (
+            "h place :at 0 mm 0 mm 0 mm :rotate z 90 mm\n",
+            "C0010",
+            "an axis",
+        ),
+        ("h place :rotate z 90 deg\n", "C0010", "needs `:at`"),
+        ("h top-of\n", "C0062", "not a part's word"),
+    ] {
+        let r = with(rest);
+        assert!(
+            r.problems()
+                .iter()
+                .any(|p| p.kind.code() == code && p.kind.message().contains(says)),
+            "{rest}: {:?}",
+            r.problems()
+        );
+    }
+    let r = check(&format!("{HOUSING}housing instance\n"), &lexicon());
+    assert!(codes(&r).contains(&"C0036"), "{:?}", r.problems());
+    // an instance is of a part, not of a solid
+    let r = check(
+        "xy sketch s :at 0 mm\n  origin 40 mm 20 mm rect\nend-sketch\ns 10 mm pad :as block\nblock instance :as b\n",
+        &lexicon(),
+    );
+    assert!(codes(&r).contains(&"C0006"), "{:?}", r.problems());
+}

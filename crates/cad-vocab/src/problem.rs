@@ -46,6 +46,10 @@ pub enum NamedWhy {
     NotForTbd,
     /// An envelope is a diameter and a length, or three lengths.
     NotAnEnvelope,
+    /// A point in the assembly is three lengths, x y z.
+    NotAPoint3,
+    /// A turn is an axis, x, y or z, and an angle.
+    NotARotation,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -462,6 +466,12 @@ impl ProblemKind {
                 NamedWhy::Unknown => format!("`{word}` takes no `:{key}`"),
                 NamedWhy::NotAnEnvelope => format!(
                     "`:{key}` of `{word}` is a diameter and a length (`Ø50 mm 300 mm`, a cylinder on the part's z axis) or three lengths (`100 mm 80 mm 20 mm`, a box along x, y and z), from the part's origin"
+                ),
+                NamedWhy::NotAPoint3 => format!(
+                    "`:{key}` of `{word}` is three lengths, x y z in the assembly's frame (`:{key} 0 mm 0 mm 80 mm`), each given"
+                ),
+                NamedWhy::NotARotation => format!(
+                    "`:{key}` of `{word}` is an axis, x, y or z, and an angle (`:{key} z 90 deg`), given"
                 ),
                 NamedWhy::NotForTbd => format!(
                     "a tbd part offers interfaces by `:kind` and `:nominal` only: `{word}` takes no `:{key}` for one"

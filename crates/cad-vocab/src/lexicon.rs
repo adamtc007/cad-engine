@@ -63,6 +63,10 @@ pub(crate) enum Op {
     /// `part`: a part made in a file of its own, its recorded facts brought
     /// onto the board, never its history.
     Part,
+    /// `instance`: an instance of a part on the assembly (layer 8).
+    Instance,
+    /// `place`: where an instance is.
+    Place,
     /// `sheet`: a drawing sheet (layer 9).
     Sheet,
     /// `view`: a view of a solid on a sheet.
@@ -132,6 +136,8 @@ impl Op {
             "expose" => Some(Op::Expose),
             "tbd" => Some(Op::Tbd),
             "part" => Some(Op::Part),
+            "instance" => Some(Op::Instance),
+            "place" => Some(Op::Place),
             "drawing-sheet" => Some(Op::Sheet),
             "drawing-view" => Some(Op::View),
             "drawing-views" => Some(Op::Views),
@@ -498,7 +504,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 41] = [
+    const BASE: [&str; 43] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -540,6 +546,8 @@ mod tests {
         "dimension",
         "export",
         "part",
+        "instance",
+        "place",
     ];
 
     #[test]
@@ -635,6 +643,7 @@ mod tests {
                 "dimension",
                 "expose",
                 "fillet",
+                "instance",
                 "linear",
                 "mid-plane",
                 "pad",
