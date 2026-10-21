@@ -7,9 +7,12 @@
 //! has no logic of its own. Any protocol error (the process gone, no end
 //! marker in time, no start) retires the worker and the round is run per-run,
 //! the reason reported; headless per-run stays the default where the worker is
-//! switched off (`CAD_WORKER=off`). FreeCAD is named here only (rule 8).
+//! switched off (`CAD_WORKER=off`). What the process writes to its stderr (the
+//! kernel's own messages, FreeCAD's progress) is read per request too, up to
+//! the same end marker, and goes into the round's report, as a per-run round's
+//! does (cad-asm-000 ruling 6). FreeCAD is named here only (rule 8).
 
-use crate::run::{Report, RunError, done, freecadcmd};
+use crate::run::{Report, RunError, STDERR, done, freecadcmd};
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -23,10 +26,18 @@ const END: &str = "@@END@@";
 /// How long the worker may take over a request, and to start.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
 const START_TIMEOUT: Duration = Duration::from_secs(60);
+/// How long stderr may lag stdout's end marker (shorter in the tests, which
+/// wait it out once).
+#[cfg(not(test))]
+const STDERR_TIMEOUT: Duration = Duration::from_secs(10);
+#[cfg(test)]
+const STDERR_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// What the worker runs: read a line, `RUN <script path>`, run the file in a
 /// fresh namespace (a failure printed, not raised), close every document the
-/// script left open, say it is finished. The scripts print their own facts.
+/// script left open, say it is finished, on stdout and then on stderr (on a
+/// line of its own: the kernel may leave a line unfinished there). The scripts
+/// print their own facts.
 const DRIVER: &str = r#"import sys, traceback
 import FreeCAD as App
 print("@@READY@@", flush=True)
@@ -44,12 +55,15 @@ for line in sys.stdin:
         except Exception:
             pass
     print("@@END@@", flush=True)
+    print("\n@@END@@", file=sys.stderr, flush=True)
 "#;
 
 struct Live {
     child: Child,
     stdin: ChildStdin,
     lines: Receiver<String>,
+    /// What it writes to stderr, line by line.
+    errors: Receiver<String>,
 }
 
 impl Drop for Live {
@@ -96,27 +110,21 @@ fn spawn(mut command: Command) -> Result<Live, String> {
     let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| format!("could not start: {e}"))?;
-    let (Some(stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
+    let (Some(stdin), Some(stdout), Some(stderr)) =
+        (child.stdin.take(), child.stdout.take(), child.stderr.take())
+    else {
         let _ = child.kill();
         let _ = child.wait();
         return Err("no pipes".to_owned());
     };
-    let (send, lines) = channel();
-    std::thread::spawn(move || {
-        for line in BufReader::new(stdout).lines() {
-            let Ok(line) = line else { break };
-            if send.send(line).is_err() {
-                break;
-            }
-        }
-    });
     let live = Live {
         child,
         stdin,
-        lines,
+        lines: reader(stdout),
+        errors: reader(stderr),
     };
     loop {
         match live.lines.recv_timeout(START_TIMEOUT) {
@@ -128,15 +136,52 @@ fn spawn(mut command: Command) -> Result<Live, String> {
     }
 }
 
-/// One request: the file to run, and what it printed until the end marker.
-fn request(live: &mut Live, script: &Path) -> Result<String, String> {
+/// A thread reading `pipe` line by line into a channel.
+fn reader(pipe: impl std::io::Read + Send + 'static) -> Receiver<String> {
+    let (send, lines) = channel();
+    std::thread::spawn(move || {
+        for line in BufReader::new(pipe).lines() {
+            let Ok(line) = line else { break };
+            if send.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    lines
+}
+
+/// What the worker wrote to stderr for the request just answered: every line
+/// up to the end marker (those written at start-up go with the first). The
+/// marker is written on a line of its own, so where the line before it was
+/// finished it leaves an empty line, which is the marker's and dropped.
+fn errors(live: &Live) -> Result<String, String> {
+    let mut lines: Vec<String> = Vec::new();
+    loop {
+        match live.errors.recv_timeout(STDERR_TIMEOUT) {
+            Ok(l) if l == END => break,
+            Ok(l) => lines.push(l),
+            Err(RecvTimeoutError::Timeout) => return Err("no end to stderr in time".to_owned()),
+            Err(RecvTimeoutError::Disconnected) => {
+                return Err("stderr closed mid-request".to_owned());
+            }
+        }
+    }
+    if lines.last().is_some_and(String::is_empty) {
+        lines.pop();
+    }
+    Ok(lines.iter().map(|l| format!("{l}\n")).collect())
+}
+
+/// One request: the file to run, and what it printed until the end marker,
+/// on stdout and on stderr.
+fn request(live: &mut Live, script: &Path) -> Result<(String, String), String> {
     writeln!(live.stdin, "RUN {}", script.to_string_lossy())
         .and_then(|()| live.stdin.flush())
         .map_err(|e| format!("could not send: {e}"))?;
     let mut text = String::new();
     loop {
         match live.lines.recv_timeout(REQUEST_TIMEOUT) {
-            Ok(l) if l == END => return Ok(text),
+            Ok(l) if l == END => return Ok((text, errors(live)?)),
             Ok(l) => {
                 text.push_str(&l);
                 text.push('\n');
@@ -194,9 +239,10 @@ impl Session {
             State::Idle => Err("not started".to_owned()),
         };
         match reply {
-            Ok(text) => {
-                let mut r = done(text)?;
+            Ok((text, stderr)) => {
+                let mut r = done(text + &stderr)?;
                 r.insert("kernel.worker".to_owned(), how.to_owned());
+                r.insert(STDERR.to_owned(), stderr);
                 Ok(r)
             }
             Err(why) => {
@@ -231,12 +277,30 @@ mod tests {
     /// request starts from there.
     #[test]
     fn a_reply_ends_at_the_marker_and_the_next_request_starts_after_it() {
-        let mut w =
-            stand_in("while read verb path; do echo \"RESULT seen=$path\"; echo @@END@@; done");
+        let mut w = stand_in(
+            "while read verb path; do echo \"RESULT seen=$path\"; echo @@END@@; echo @@END@@ >&2; done",
+        );
         let first = request(&mut w, Path::new("/a.py")).expect("first");
         let second = request(&mut w, Path::new("/b.py")).expect("second");
-        assert_eq!(first, "RESULT seen=/a.py\n");
-        assert_eq!(second, "RESULT seen=/b.py\n");
+        assert_eq!(first.0, "RESULT seen=/a.py\n");
+        assert_eq!(second.0, "RESULT seen=/b.py\n");
+    }
+
+    /// What a request wrote to stderr is its own, up to the end marker there:
+    /// the next request's starts after it (cad-asm-000 ruling 6).
+    #[test]
+    fn a_requests_stderr_is_read_up_to_its_own_end_marker() {
+        let mut w = stand_in(
+            "while read verb path; do echo \"warning for $path\" >&2; echo @@END@@; printf 'unfinished' >&2; echo >&2; echo @@END@@ >&2; done",
+        );
+        let first = request(&mut w, Path::new("/a.py")).expect("first");
+        let second = request(&mut w, Path::new("/b.py")).expect("second");
+        assert_eq!(first.1, "warning for /a.py\nunfinished\n");
+        assert_eq!(second.1, "warning for /b.py\nunfinished\n");
+        // a stderr with no end marker is a protocol error, named
+        let mut mute = stand_in("read line; echo @@END@@; sleep 30");
+        let why = request(&mut mute, Path::new("/a.py")).expect_err("no end to stderr");
+        assert_eq!(why, "no end to stderr in time");
     }
 
     /// A worker that is gone is a protocol error, named; one that never
@@ -298,6 +362,34 @@ mod tests {
         let bad = script("bad.py", "raise ValueError('a script that fails')\n");
         assert!(
             matches!(session.execute(&bad), Err(RunError::Incomplete(t)) if t.contains("a script that fails"))
+        );
+        // what the process wrote to stderr goes with the round's report, and
+        // with a failing round's Incomplete (cad-asm-000 ruling 6): written at
+        // the file descriptor, as the kernel's own messages are
+        let noisy = script(
+            "noisy.py",
+            "import os\nos.write(2, b'the kernel says: noted\\n')\nprint('RESULT done=True', flush=True)\n",
+        );
+        let r = session.execute(&noisy).expect("a noisy round");
+        assert!(
+            r.get(STDERR)
+                .is_some_and(|e| e.contains("the kernel says: noted")),
+            "{r:?}"
+        );
+        let failing = script(
+            "failing.py",
+            "import os\nos.write(2, b'the kernel says: no solid\\n')\nraise SystemExit(3)\n",
+        );
+        match session.execute(&failing) {
+            Err(RunError::Incomplete(t)) => assert!(t.contains("the kernel says: no solid"), "{t}"),
+            other => panic!("a failing round is Incomplete: {other:?}"),
+        }
+        let quiet = session.execute(&py).expect("the next round");
+        assert!(
+            quiet
+                .get(STDERR)
+                .is_some_and(|e| !e.contains("the kernel says")),
+            "a round's stderr is its own: {quiet:?}"
         );
         let third = session.execute(&py).expect("the worker lives on");
         assert_eq!(

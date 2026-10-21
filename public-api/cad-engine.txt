@@ -143,6 +143,7 @@ pub fn cad_engine::api::InterfaceFacts::fmt(&self, &mut core::fmt::Formatter<'_>
 pub struct cad_engine::api::KernelFacts
 pub cad_engine::api::KernelFacts::bbox: [f64; 3]
 pub cad_engine::api::KernelFacts::solids: u32
+pub cad_engine::api::KernelFacts::stderr: alloc::string::String
 pub cad_engine::api::KernelFacts::substrate: core::option::Option<cad_engine::api::SubstrateFacts>
 pub cad_engine::api::KernelFacts::valid: bool
 pub cad_engine::api::KernelFacts::version: core::option::Option<alloc::string::String>

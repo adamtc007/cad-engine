@@ -27,6 +27,29 @@ fn the_rounds_after_the_first_reuse_the_worker() {
     assert_eq!(o.kernel().expect("kernel").worker, "started");
 }
 
+/// What the kernel writes to stderr is in the build's facts, the worker's
+/// as the per-run kernel's (cad-asm-000 ruling 6), and nothing of the
+/// protocol's is taken for the kernel's (its end marker, the marker's own
+/// line). The two need not be equal: what FreeCAD writes at start-up goes with
+/// the worker's first round (seen: a preferences file it could not read while
+/// another FreeCAD was writing it). What a script writes there, and a failing
+/// one's, is tested beside the worker, in cad-freecad.
+#[test]
+fn a_rounds_stderr_is_in_the_build_facts() {
+    for (name, kernel) in [
+        ("worker", &Persistent::new() as &dyn cad_engine::api::Kernel),
+        ("per-run", &Headless),
+    ] {
+        let out = Path::new("target/engine-out/worker-stderr").join(name);
+        let _ = std::fs::remove_dir_all(&out);
+        let o = build_with(PLATE, kernel, &out);
+        assert_eq!(o.status(), Status::Built, "{name}: {:?}", o.failures());
+        let stderr = o.kernel().expect("kernel").stderr.clone();
+        assert!(!stderr.contains("@@END@@"), "{name}: {stderr:?}");
+        assert!(!stderr.starts_with('\n'), "{name}: {stderr:?}");
+    }
+}
+
 #[test]
 fn the_worker_gives_what_the_per_run_kernel_gives() {
     let (a, b) = (

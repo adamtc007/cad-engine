@@ -116,6 +116,7 @@ fn kernel_facts(r: &KernelReport) -> Option<KernelFacts> {
         bbox: [*bbox.first()?, *bbox.get(1)?, *bbox.get(2)?],
         version: r.get("kernel.version").cloned(),
         worker: r.get("kernel.worker").cloned().unwrap_or_default(),
+        stderr: r.get("kernel.stderr").cloned().unwrap_or_default(),
         substrate: r.get("substrate.kernel").map(|kernel| SubstrateFacts {
             kernel: kernel.clone(),
             revision: r.get("substrate.revision").cloned().unwrap_or_default(),

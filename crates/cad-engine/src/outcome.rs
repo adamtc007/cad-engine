@@ -46,6 +46,10 @@ pub struct KernelFacts {
     /// worker), `per-run`, or `fallback: why` (the worker retired on a
     /// protocol error); empty from a kernel that does not say.
     pub worker: String,
+    /// What the last round's process wrote to stderr (the kernel's own
+    /// messages and its progress), as it wrote it; empty from a kernel that
+    /// does not say. A failing round's carries it in `Failure::Kernel`.
+    pub stderr: String,
     /// The substrate the run stood on, the build report's header: `None` from
     /// a kernel that does not say (a stand-in).
     pub substrate: Option<SubstrateFacts>,

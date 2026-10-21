@@ -38,6 +38,9 @@ pub(crate) fn templates() -> PathBuf {
 /// Facts reported back by FreeCAD, keyed as emitted (`body.volume`, ...).
 pub type Report = BTreeMap<String, String>;
 
+/// The report's key for what the round's process wrote to stderr.
+pub(crate) const STDERR: &str = "kernel.stderr";
+
 #[derive(Debug)]
 pub enum RunError {
     Io(std::io::Error),
@@ -157,9 +160,10 @@ pub(crate) fn run_headless(script: &Path) -> Result<Report, RunError> {
         .arg(format!("exec(open({:?}).read())", script.to_string_lossy()))
         .output()
         .map_err(RunError::Launch)?;
-    let text =
-        String::from_utf8_lossy(&out.stdout).to_string() + &String::from_utf8_lossy(&out.stderr);
-    done(text)
+    let stderr = String::from_utf8_lossy(&out.stderr).to_string();
+    let mut report = done(String::from_utf8_lossy(&out.stdout).to_string() + &stderr)?;
+    report.insert(STDERR.to_owned(), stderr);
+    Ok(report)
 }
 
 /// The facts a run reported, if it says it is done.
@@ -292,6 +296,35 @@ pub(crate) fn run_gui(script: &Path, result: &Path) -> Result<Report, RunError> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A per-run round's stderr is in its report, and in a failing round's
+    /// Incomplete (cad-asm-000 ruling 6: the worker's is the same).
+    #[test]
+    fn a_per_run_rounds_stderr_goes_with_its_report() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/run-tests");
+        std::fs::create_dir_all(&dir).expect("dir");
+        let ok = dir.join("noisy.py");
+        std::fs::write(
+            &ok,
+            "import os\nos.write(2, b'the kernel says: noted\\n')\nprint('RESULT done=True', flush=True)\n",
+        )
+        .expect("write");
+        let r = run_headless(&ok).expect("a noisy round");
+        assert!(
+            r.get(STDERR)
+                .is_some_and(|e| e.contains("the kernel says: noted"))
+        );
+        let bad = dir.join("failing.py");
+        std::fs::write(
+            &bad,
+            "import os\nos.write(2, b'the kernel says: no solid\\n')\nraise SystemExit(3)\n",
+        )
+        .expect("write");
+        match run_headless(&bad) {
+            Err(RunError::Incomplete(t)) => assert!(t.contains("the kernel says: no solid"), "{t}"),
+            other => panic!("a failing round is Incomplete: {other:?}"),
+        }
+    }
 
     #[test]
     fn a_page_is_unsettled_by_a_view_without_geometry_or_a_dimension_without_a_value() {
