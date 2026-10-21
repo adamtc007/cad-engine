@@ -15,6 +15,7 @@ use std::convert::Infallible;
 use crate::assembly::Placement;
 use crate::assembly::{Instance, Part};
 use crate::board::{Cursor, Cut, FeatureState, NodeId, Pattern};
+use crate::choice::ChoicePoint;
 use crate::datum::Datum;
 use crate::delta::ProfileShape;
 use crate::drawing::{
@@ -45,6 +46,7 @@ pub(crate) enum NodeKind {
     Part,
     Instance,
     Mate,
+    Choice,
 }
 
 impl NodeKind {
@@ -63,7 +65,8 @@ impl NodeKind {
             | NodeKind::Export
             | NodeKind::Part
             | NodeKind::Instance
-            | NodeKind::Mate => false,
+            | NodeKind::Mate
+            | NodeKind::Choice => false,
         }
     }
 }
@@ -134,6 +137,7 @@ pub(crate) enum Record {
     Part(Part),
     Instance(Instance),
     Mate(Mate),
+    Choice(ChoicePoint),
 }
 
 impl Record {
@@ -152,6 +156,7 @@ impl Record {
             Record::Part(_) => NodeKind::Part,
             Record::Instance(_) => NodeKind::Instance,
             Record::Mate(_) => NodeKind::Mate,
+            Record::Choice(_) => NodeKind::Choice,
         }
     }
 }
@@ -188,6 +193,8 @@ pub(crate) enum Fact {
     Placed(Placement),
     /// The views a projection group laid out.
     Items(Vec<ViewId>),
+    /// The alternative a choice point was settled by.
+    Settled(usize),
 }
 
 impl Fact {
@@ -219,6 +226,7 @@ impl Fact {
             Fact::Items(_) => 14,
             Fact::Ground => 15,
             Fact::Placed(_) => 16,
+            Fact::Settled(_) => 17,
         }
     }
 }
@@ -253,6 +261,7 @@ impl Row {
                 i.solved = true;
             }
             (Record::ViewGroup(g), Fact::Items(items)) => g.items = items,
+            (Record::Choice(c), Fact::Settled(n)) => crate::choice::settle(c, n),
             (_, fact) => match self.facts.iter_mut().find(|f| fact.replaces(f)) {
                 Some(f) => *f = fact,
                 None => {
@@ -653,7 +662,8 @@ impl Stored for NodeId {
             | Record::Export(_)
             | Record::Part(_)
             | Record::Instance(_)
-            | Record::Mate(_) => None,
+            | Record::Mate(_)
+            | Record::Choice(_) => None,
         }
     }
     fn fact(

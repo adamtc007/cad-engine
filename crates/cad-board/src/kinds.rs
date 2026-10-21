@@ -469,10 +469,12 @@ pub enum EdgeKind {
     Annotates,
     /// A section is cut from a view.
     SectionOf,
+    /// A choice point is a choice for a step of the history.
+    ChoiceFor,
 }
 
 impl EdgeKind {
-    pub const ALL: [EdgeKind; 19] = [
+    pub const ALL: [EdgeKind; 20] = [
         EdgeKind::DependsOn,
         EdgeKind::LiesInFrame,
         EdgeKind::Bounds,
@@ -492,12 +494,13 @@ impl EdgeKind {
         EdgeKind::Projects,
         EdgeKind::Annotates,
         EdgeKind::SectionOf,
+        EdgeKind::ChoiceFor,
     ];
 
     /// The layer whose table row declares the edge.
     pub fn layer(self) -> Layer {
         match self {
-            EdgeKind::DependsOn => Layer::Quantities,
+            EdgeKind::DependsOn | EdgeKind::ChoiceFor => Layer::Quantities,
             EdgeKind::LiesInFrame => Layer::Geometry,
             EdgeKind::Bounds | EdgeKind::UsesGeometry | EdgeKind::Orientation => Layer::Topology,
             EdgeKind::AttachedTo => Layer::Datums,
@@ -533,7 +536,8 @@ impl EdgeKind {
             | EdgeKind::MatesWith
             | EdgeKind::Projects
             | EdgeKind::Annotates
-            | EdgeKind::SectionOf => false,
+            | EdgeKind::SectionOf
+            | EdgeKind::ChoiceFor => false,
         }
     }
 }

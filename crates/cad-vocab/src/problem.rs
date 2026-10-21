@@ -304,6 +304,14 @@ pub enum ProblemKind {
     },
     /// The board refused something the checker thought legal.
     Board(String),
+    /// A choice point not written as one: `5 mm :or 3 mm`, two or three
+    /// literals of one unit, each a number (V&S: Limits on rehearsal).
+    BadChoice(String),
+    /// A third choice point before the two in flight are settled.
+    ChoicesInFlight {
+        third: String,
+        in_flight: Vec<String>,
+    },
 }
 
 /// A mate or a ground refused, as a problem: what was refused (`mate
@@ -381,6 +389,8 @@ impl ProblemKind {
             ProblemKind::NotAPartWord { .. } => "C0062",
             ProblemKind::NoSuchInterface { .. } => "C0063",
             ProblemKind::NotAnInstancesInterface { .. } => "C0064",
+            ProblemKind::BadChoice(_) => "C0074",
+            ProblemKind::ChoicesInFlight { .. } => "C0075",
             ProblemKind::Mate { code, .. } => code,
             ProblemKind::SketchStillOpen => "C0031",
             ProblemKind::SketchNotFree { .. } => "C0032",
@@ -412,6 +422,8 @@ impl ProblemKind {
             | ProblemKind::NotAPartWord { .. }
             | ProblemKind::NoSuchInterface { .. }
             | ProblemKind::NotAnInstancesInterface { .. }
+            | ProblemKind::BadChoice(_)
+            | ProblemKind::ChoicesInFlight { .. }
             | ProblemKind::Mate { .. }
             | ProblemKind::UnknownWord(_)
             | ProblemKind::StackUnderflow { .. }
@@ -500,6 +512,11 @@ impl ProblemKind {
                 "`{word}` joins instances at their parts' interfaces: name the instance and its interface (`spindle-1 interface journal`), not the part's"
             ),
             ProblemKind::Mate { what, why, .. } => format!("{what}: {why}"),
+            ProblemKind::BadChoice(why) => format!("not a choice point: {why}"),
+            ProblemKind::ChoicesInFlight { third, in_flight } => format!(
+                "choice point `{third}` would be a third in flight: `{}` are not settled before it (two choice points in flight at most; each is settled by its part's build)",
+                in_flight.join("` and `")
+            ),
             ProblemKind::UnknownWord(w) => format!("unknown word `{w}`"),
             ProblemKind::StackUnderflow { word, wants, has } => {
                 format!("`{word}` takes {wants} values and the stack has {has}")

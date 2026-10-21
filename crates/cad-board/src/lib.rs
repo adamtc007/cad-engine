@@ -25,6 +25,7 @@
 
 mod assembly;
 mod board;
+mod choice;
 mod datum;
 mod delta;
 mod dof;
@@ -54,6 +55,7 @@ pub mod api {
         Board, BoardError, Checked, Cursor, Cut, Facts, FeatureState, NodeFact, NodeId, PartId,
         Pattern, SketchState, Verdict, Why, Word,
     };
+    pub use crate::choice::{ChoiceFact, ChoiceId, ChoicePoint, IN_FLIGHT};
     pub use crate::datum::{Datum, DatumId};
     pub use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
     pub use crate::dof::{

@@ -336,7 +336,25 @@ pub fn check_resolved<'a>(
     known: &Known,
     oracle: Option<Oracle<'a>>,
 ) -> Report {
-    check_all(src, lexicon, known, oracle, &Parts::new(), &Offers::new())
+    check_chosen(src, lexicon, known, oracle, &Choose::new())
+}
+
+/// The alternative taken at each choice point, in written order (V&S:
+/// Limits on rehearsal); a choice point past its end takes its first.
+pub type Choose = Vec<usize>;
+
+/// As `check_resolved`, taking the alternatives `choose` names at the choice
+/// points (`5 mm :or 3 mm`): a fork of the design, as rehearsal plays it.
+pub fn check_chosen<'a>(
+    src: &str,
+    lexicon: &'a Lexicon,
+    known: &Known,
+    oracle: Option<Oracle<'a>>,
+    choose: &Choose,
+) -> Report {
+    let mut m = Machine::new(lexicon, Mode::Check, HashMap::new());
+    m.choose = Rc::new(choose.clone());
+    run_all(m, src, known, oracle, &Parts::new(), &Offers::new())
 }
 
 /// Read and check an assembly's source, with the interfaces its parts'
@@ -355,8 +373,25 @@ pub(crate) fn check_all<'a>(
     parts: &Parts,
     offers: &Offers,
 ) -> Report {
+    run_all(
+        Machine::new(lexicon, Mode::Check, HashMap::new()),
+        src,
+        known,
+        oracle,
+        parts,
+        offers,
+    )
+}
+
+fn run_all<'a>(
+    mut m: Machine<'a>,
+    src: &str,
+    known: &Known,
+    oracle: Option<Oracle<'a>>,
+    parts: &Parts,
+    offers: &Offers,
+) -> Report {
     let read = reader::read(src);
-    let mut m = Machine::new(lexicon, Mode::Check, HashMap::new());
     m.known = Rc::new(known.clone());
     m.parts = Rc::new(parts.clone());
     m.offers = Rc::new(offers.clone());
@@ -1150,6 +1185,25 @@ pub(crate) struct Machine<'a> {
     pub(crate) mated_at: Vec<(MateId, Loc)>,
     /// The parts `part` named, in the order written.
     pub(crate) part_files: Vec<PartFile>,
+    /// The alternative to take at each choice point, in written order; the
+    /// first where none is given.
+    pub(crate) choose: Rc<Choose>,
+    /// The choice points read, in written order, until their steps are known.
+    pub(crate) choices_read: Vec<ReadChoice>,
+    /// The least the stack has been since the word running began: what it
+    /// took is everything from here up.
+    pub(crate) low: usize,
+}
+
+/// A choice point as it was read: its alternatives, where, and the value it
+/// put on the stack, followed until a step takes it.
+pub(crate) struct ReadChoice {
+    pub(crate) alternatives: Vec<Literal>,
+    pub(crate) loc: Loc,
+    /// Where on the stack its value is, until a step takes it.
+    pub(crate) slot: Option<usize>,
+    /// The step that took it, by name.
+    pub(crate) step: Option<String>,
 }
 
 pub(crate) fn end(board: &Board) -> Cursor {
@@ -1222,6 +1276,9 @@ impl<'a> Machine<'a> {
             offers: Rc::new(Offers::new()),
             mated_at: Vec::new(),
             part_files: Vec::new(),
+            choose: Rc::new(Choose::new()),
+            choices_read: Vec::new(),
+            low: 0,
         }
     }
 
@@ -1294,6 +1351,7 @@ impl<'a> Machine<'a> {
         }
         self.resolve_interfaces();
         self.solve_mates();
+        self.record_choices();
         if self.mode == Mode::Check {
             self.queries = self.list_queries();
         }
@@ -1442,6 +1500,10 @@ impl<'a> Machine<'a> {
                     });
                     i = after(i, 1);
                 }
+                TokenKind::Choice(alternatives) => {
+                    self.choice(alternatives, t.loc);
+                    i = after(i, 1);
+                }
                 TokenKind::BareNumber => {
                     self.stack.push(Slot::poison(Ty::Length));
                     i = after(i, 1);
@@ -1475,6 +1537,7 @@ impl<'a> Machine<'a> {
 
     pub(crate) fn pop(&mut self, ty: Ty) -> Option<Slot> {
         if let Some(s) = self.stack.pop() {
+            self.low = self.low.min(self.stack.len());
             return Some(s);
         }
         match self.mode {
@@ -1502,6 +1565,7 @@ impl<'a> Machine<'a> {
                 loc,
             );
             self.stack.clear();
+            self.low = 0;
             return None;
         }
         let mut got = Vec::with_capacity(params.len());
@@ -1767,8 +1831,23 @@ impl<'a> Machine<'a> {
                 }
             }
         }
+        let made = self.board.names().len();
+        let low = std::mem::replace(&mut self.low, self.stack.len());
+        let label = named.iter().find_map(|n| match &n.value {
+            NamedValue::Name(l) if n.key == "as" => Some(l.clone()),
+            NamedValue::Lit(_)
+            | NamedValue::Name(_)
+            | NamedValue::Pair(..)
+            | NamedValue::Names(_)
+            | NamedValue::Text(_)
+            | NamedValue::Lits(_)
+            | NamedValue::Turn(..)
+            | NamedValue::Skip => None,
+        });
         if let Some(entry) = entry {
             self.exec(entry, loc, &named, name);
+            self.follow_choices(made, label);
+            self.low = low.min(self.low);
         } else if let Some(def) = def {
             self.call(&def, loc, &named);
         } else if let Some(slot) = self.names.get(&self.path(w)).cloned() {
@@ -2420,6 +2499,13 @@ impl<'a> Machine<'a> {
             match &t.kind {
                 TokenKind::Comment(_) => {}
                 TokenKind::DefStart => self.problem(ProblemKind::NestedDefinition, t.loc),
+                TokenKind::Choice(_) => self.problem(
+                    ProblemKind::BadChoice(
+                        "a choice point is written where it is used, not inside a definition"
+                            .to_owned(),
+                    ),
+                    t.loc,
+                ),
                 TokenKind::Word(_)
                 | TokenKind::Literal(_)
                 | TokenKind::BareNumber

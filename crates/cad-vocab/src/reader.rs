@@ -3,7 +3,8 @@
 //! Tokens are whitespace-separated. `\ ...` runs to the end of the line;
 //! `( ... -- ... )` is a stack comment; `10 mm`, `5 deg` and `Ø10 mm` are unit
 //! literals (a bare number is an error with a span); `"text"` is a line of text,
-//! closed on its own line; `:at` is a named value
+//! closed on its own line; `5 mm :or 3 mm` is a choice point, two or three
+//! literals of one unit (V&S: Limits on rehearsal); `:at` is a named value
 //! key; `:` and `;` open and close a definition. The reader knows no words:
 //! which word a token names is the checker's business.
 
@@ -20,6 +21,9 @@ pub struct StackComment {
 pub enum TokenKind {
     Word(String),
     Literal(Literal),
+    /// `5 mm :or 3 mm`: the author's alternatives, two or three, of one
+    /// unit, in written order.
+    Choice(Vec<Literal>),
     /// A number with no unit; a problem was reported at its span.
     BareNumber,
     /// `:at`, without the colon.
@@ -302,7 +306,103 @@ pub fn read(src: &str) -> Read {
             }
         }
     }
-    out
+    choices(out)
+}
+
+/// The alternatives written for one quantity, folded into one token: a
+/// literal, then `:or` and a literal, once or twice. What is not one (`:or`
+/// with no literal before or after it, alternatives of two units, a `?`, a
+/// scale, more than three) is refused at the `:or`, and the first literal
+/// stands alone.
+fn choices(read: Read) -> Read {
+    let Read {
+        tokens,
+        mut problems,
+    } = read;
+    let is_or =
+        |t: Option<&Token>| matches!(t.map(|t| &t.kind), Some(TokenKind::Named(k)) if k == "or");
+    let mut out: Vec<Token> = Vec::with_capacity(tokens.len());
+    let mut it = tokens.into_iter().peekable();
+    while let Some(t) = it.next() {
+        let TokenKind::Literal(first) = t.kind else {
+            if is_or(Some(&t)) {
+                problems.push(Problem::new(
+                    ProblemKind::BadChoice(
+                        "`:or` follows the first alternative: `5 mm :or 3 mm`".to_owned(),
+                    ),
+                    t.loc,
+                ));
+            } else {
+                out.push(t);
+            }
+            continue;
+        };
+        let mut alternatives = vec![first];
+        let mut loc = t.loc;
+        let mut refused = false;
+        while is_or(it.peek()) {
+            let Some(or) = it.next() else { break };
+            let next = match it.peek().map(|n| &n.kind) {
+                Some(TokenKind::Literal(l)) => Some(*l),
+                Some(_) | None => None,
+            };
+            let why = match next {
+                None => Some("`:or` is followed by another alternative of the same unit"),
+                Some(l) if l.unit != first.unit || l.diameter != first.diameter => {
+                    Some("the alternatives are of one unit, as the first is")
+                }
+                Some(_) if alternatives.len() >= 3 => Some("two or three alternatives at most"),
+                Some(_) => None,
+            };
+            if let Some(next) = next.filter(|_| why.is_none()) {
+                alternatives.push(next);
+                if let Some(n) = it.next() {
+                    loc = loc.through(n.loc);
+                }
+                continue;
+            }
+            if !refused {
+                problems.push(Problem::new(
+                    ProblemKind::BadChoice(why.unwrap_or_default().to_owned()),
+                    or.loc,
+                ));
+            }
+            refused = true;
+            if next.is_some() {
+                it.next();
+            }
+        }
+        if alternatives.len() < 2 || refused {
+            out.push(Token {
+                kind: TokenKind::Literal(first),
+                loc: t.loc,
+            });
+            continue;
+        }
+        let why = if first.unit == Unit::Ratio {
+            Some("a drawing scale is not a choice point")
+        } else if alternatives.iter().any(|a| a.value.is_none()) {
+            Some("an alternative is a number: `?` is a question, not a choice")
+        } else {
+            None
+        };
+        if let Some(why) = why {
+            problems.push(Problem::new(ProblemKind::BadChoice(why.to_owned()), loc));
+            out.push(Token {
+                kind: TokenKind::Literal(first),
+                loc: t.loc,
+            });
+            continue;
+        }
+        out.push(Token {
+            kind: TokenKind::Choice(alternatives),
+            loc,
+        });
+    }
+    Read {
+        tokens: out,
+        problems,
+    }
 }
 
 /// `1:2` as the ratio it writes, drawn size over true size: two whole numbers,
@@ -415,6 +515,7 @@ mod tests {
             .map(|t| match &t.kind {
                 TokenKind::Literal(l) if l.unit == Unit::Ratio => l.value,
                 other @ (TokenKind::Literal(_)
+                | TokenKind::Choice(_)
                 | TokenKind::Word(_)
                 | TokenKind::BareNumber
                 | TokenKind::Named(_)

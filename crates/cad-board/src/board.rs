@@ -153,6 +153,12 @@ pub enum BoardError {
     MadePart(PartId),
     UnknownInstance(InstanceId),
     UnknownMate(crate::mate::MateId),
+    UnknownChoice(crate::choice::ChoiceId),
+    /// A choice point is settled by one of its own alternatives.
+    NoSuchAlternative {
+        choice: crate::choice::ChoiceId,
+        alternative: usize,
+    },
     /// A mate or a ground the fit check or the ledger refuses.
     Mate(crate::mate::MateRefusal),
     UnknownExport(crate::drawing::ExportId),

@@ -83,11 +83,15 @@ impl core::fmt::Debug for cad_vocab::api::Plane
 pub fn cad_vocab::api::Plane::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_vocab::api::Plane
 pub enum cad_vocab::api::ProblemKind
+pub cad_vocab::api::ProblemKind::BadChoice(alloc::string::String)
 pub cad_vocab::api::ProblemKind::BadStackComment(alloc::string::String)
 pub cad_vocab::api::ProblemKind::BadText(alloc::string::String)
 pub cad_vocab::api::ProblemKind::BadUnit(alloc::string::String)
 pub cad_vocab::api::ProblemKind::BareNumber
 pub cad_vocab::api::ProblemKind::Board(alloc::string::String)
+pub cad_vocab::api::ProblemKind::ChoicesInFlight
+pub cad_vocab::api::ProblemKind::ChoicesInFlight::in_flight: alloc::vec::Vec<alloc::string::String>
+pub cad_vocab::api::ProblemKind::ChoicesInFlight::third: alloc::string::String
 pub cad_vocab::api::ProblemKind::CommentMismatch
 pub cad_vocab::api::ProblemKind::CommentMismatch::actual: alloc::string::String
 pub cad_vocab::api::ProblemKind::CommentMismatch::declared: alloc::string::String
@@ -272,6 +276,7 @@ pub fn cad_vocab::api::Select::fmt(&self, &mut core::fmt::Formatter<'_>) -> core
 impl core::marker::Copy for cad_vocab::api::Select
 pub enum cad_vocab::api::TokenKind
 pub cad_vocab::api::TokenKind::BareNumber
+pub cad_vocab::api::TokenKind::Choice(alloc::vec::Vec<cad_vocab::api::Literal>)
 pub cad_vocab::api::TokenKind::Comment(alloc::string::String)
 pub cad_vocab::api::TokenKind::DefEnd
 pub cad_vocab::api::TokenKind::DefStart
@@ -579,9 +584,11 @@ pub fn cad_vocab::api::Vocab::fmt(&self, &mut core::fmt::Formatter<'_>) -> core:
 pub const cad_vocab::api::QUERY_CODE: &str
 pub fn cad_vocab::api::check(&str, &cad_vocab::api::Lexicon) -> cad_vocab::api::Report
 pub fn cad_vocab::api::check_assembly(&str, &cad_vocab::api::Lexicon, &cad_vocab::api::Parts, &cad_vocab::api::Offers) -> cad_vocab::api::Report
+pub fn cad_vocab::api::check_chosen<'a>(&str, &'a cad_vocab::api::Lexicon, &cad_vocab::api::Known, core::option::Option<cad_vocab::api::Oracle<'a>>, &cad_vocab::api::Choose) -> cad_vocab::api::Report
 pub fn cad_vocab::api::check_resolved<'a>(&str, &'a cad_vocab::api::Lexicon, &cad_vocab::api::Known, core::option::Option<cad_vocab::api::Oracle<'a>>) -> cad_vocab::api::Report
 pub fn cad_vocab::api::check_with(&str, &cad_vocab::api::Lexicon, &cad_vocab::api::Known) -> cad_vocab::api::Report
 pub fn cad_vocab::api::read(&str) -> cad_vocab::api::Read
+pub type cad_vocab::api::Choose = alloc::vec::Vec<usize>
 pub type cad_vocab::api::Known = std::collections::hash::map::HashMap<alloc::string::String, cad_board::board::Facts>
 pub type cad_vocab::api::Offers = alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::vec::Vec<cad_board::assembly::PartInterface>>
 pub type cad_vocab::api::Parts = alloc::collections::btree::map::BTreeMap<alloc::string::String, cad_board::assembly::PartFacts>

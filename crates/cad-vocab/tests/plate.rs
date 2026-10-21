@@ -38,6 +38,7 @@ fn the_example_reads_without_a_problem() {
         .filter_map(|t| match &t.kind() {
             TokenKind::Word(w) => Some(w.clone()),
             TokenKind::Literal(_)
+            | TokenKind::Choice(_)
             | TokenKind::BareNumber
             | TokenKind::Named(_)
             | TokenKind::Comment(_)
@@ -77,6 +78,7 @@ fn the_example_reads_without_a_problem() {
             TokenKind::Stack(s) => Some(s),
             TokenKind::Word(_)
             | TokenKind::Literal(_)
+            | TokenKind::Choice(_)
             | TokenKind::BareNumber
             | TokenKind::Named(_)
             | TokenKind::Comment(_)

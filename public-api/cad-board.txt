@@ -23,6 +23,9 @@ pub cad_board::api::BoardError::ExportFormat::of: cad_board::api::Exported
 pub cad_board::api::BoardError::GroupSides(alloc::vec::Vec<cad_board::api::Projection>)
 pub cad_board::api::BoardError::MadePart(cad_board::api::PartId)
 pub cad_board::api::BoardError::Mate(cad_board::api::MateRefusal)
+pub cad_board::api::BoardError::NoSuchAlternative
+pub cad_board::api::BoardError::NoSuchAlternative::alternative: usize
+pub cad_board::api::BoardError::NoSuchAlternative::choice: cad_board::api::ChoiceId
 pub cad_board::api::BoardError::NoSuchDimension(cad_board::api::DimensionId)
 pub cad_board::api::BoardError::NoSuchGroup(cad_board::api::GroupId)
 pub cad_board::api::BoardError::NoSuchName(alloc::string::String)
@@ -45,6 +48,7 @@ pub cad_board::api::BoardError::SolverBelowLedger::ledger: i64
 pub cad_board::api::BoardError::SolverBelowLedger::node: cad_board::api::NodeId
 pub cad_board::api::BoardError::SolverBelowLedger::solver: i64
 pub cad_board::api::BoardError::StaleReference(cad_board::api::RefId)
+pub cad_board::api::BoardError::UnknownChoice(cad_board::api::ChoiceId)
 pub cad_board::api::BoardError::UnknownDatum(cad_board::api::DatumId)
 pub cad_board::api::BoardError::UnknownExport(cad_board::api::ExportId)
 pub cad_board::api::BoardError::UnknownInstance(cad_board::api::InstanceId)
@@ -89,6 +93,16 @@ pub fn cad_board::api::Checked::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::Checked
 pub fn cad_board::api::Checked::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::Checked
+pub enum cad_board::api::ChoiceFact
+pub cad_board::api::ChoiceFact::Settled(usize)
+impl core::clone::Clone for cad_board::api::ChoiceFact
+pub fn cad_board::api::ChoiceFact::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::ChoiceFact
+impl core::cmp::PartialEq for cad_board::api::ChoiceFact
+pub fn cad_board::api::ChoiceFact::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::ChoiceFact
+pub fn cad_board::api::ChoiceFact::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::ChoiceFact
 pub enum cad_board::api::ConstraintKind
 pub cad_board::api::ConstraintKind::Angle
 pub cad_board::api::ConstraintKind::Coincident
@@ -272,6 +286,7 @@ pub cad_board::api::EdgeKind::Annotates
 pub cad_board::api::EdgeKind::AttachedTo
 pub cad_board::api::EdgeKind::BaseOf
 pub cad_board::api::EdgeKind::Bounds
+pub cad_board::api::EdgeKind::ChoiceFor
 pub cad_board::api::EdgeKind::Constrains
 pub cad_board::api::EdgeKind::Contains
 pub cad_board::api::EdgeKind::DependsOn
@@ -288,7 +303,7 @@ pub cad_board::api::EdgeKind::SectionOf
 pub cad_board::api::EdgeKind::Tip
 pub cad_board::api::EdgeKind::UsesGeometry
 impl cad_board::api::EdgeKind
-pub const cad_board::api::EdgeKind::ALL: [cad_board::api::EdgeKind; 19]
+pub const cad_board::api::EdgeKind::ALL: [cad_board::api::EdgeKind; 20]
 pub fn cad_board::api::EdgeKind::crosses_tiers(self) -> bool
 pub fn cad_board::api::EdgeKind::layer(self) -> cad_board::api::Layer
 impl core::clone::Clone for cad_board::api::EdgeKind
@@ -1256,6 +1271,41 @@ pub fn cad_board::api::Candidates<T>::eq(&self, &Self) -> bool
 impl<T: core::cmp::PartialEq> core::marker::StructuralPartialEq for cad_board::api::Candidates<T>
 impl<T: core::fmt::Debug> core::fmt::Debug for cad_board::api::Candidates<T>
 pub fn cad_board::api::Candidates<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::ChoiceId(_)
+impl cad_board::api::Handle for cad_board::api::ChoiceId
+pub type cad_board::api::ChoiceId::Fact = cad_board::api::ChoiceFact
+pub type cad_board::api::ChoiceId::Record = cad_board::api::ChoicePoint
+pub type cad_board::api::ChoiceId::Resolved = never
+impl core::clone::Clone for cad_board::api::ChoiceId
+pub fn cad_board::api::ChoiceId::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::ChoiceId
+impl core::cmp::Ord for cad_board::api::ChoiceId
+pub fn cad_board::api::ChoiceId::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for cad_board::api::ChoiceId
+pub fn cad_board::api::ChoiceId::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for cad_board::api::ChoiceId
+pub fn cad_board::api::ChoiceId::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for cad_board::api::ChoiceId
+pub fn cad_board::api::ChoiceId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::ChoiceId
+pub fn cad_board::api::ChoiceId::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::ChoiceId
+pub struct cad_board::api::ChoicePoint
+impl cad_board::api::ChoicePoint
+pub fn cad_board::api::ChoicePoint::alternatives(&self) -> &[f64]
+pub fn cad_board::api::ChoicePoint::name(&self) -> &str
+pub fn cad_board::api::ChoicePoint::new(impl core::convert::Into<alloc::string::String>, cad_board::api::NodeId, &'static str, alloc::vec::Vec<f64>) -> core::option::Option<cad_board::api::ChoicePoint>
+pub fn cad_board::api::ChoicePoint::settled(&self) -> core::option::Option<usize>
+pub fn cad_board::api::ChoicePoint::step(&self) -> cad_board::api::NodeId
+pub fn cad_board::api::ChoicePoint::unit(&self) -> &'static str
+impl cad_board::api::Node for cad_board::api::ChoicePoint
+pub type cad_board::api::ChoicePoint::Id = cad_board::api::ChoiceId
+impl core::clone::Clone for cad_board::api::ChoicePoint
+pub fn cad_board::api::ChoicePoint::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::ChoicePoint
+pub fn cad_board::api::ChoicePoint::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::ChoicePoint
+pub fn cad_board::api::ChoicePoint::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::Cursor(_)
 impl cad_board::api::Cursor
 pub fn cad_board::api::Cursor::index(self) -> usize
@@ -2120,12 +2170,17 @@ pub fn cad_board::api::ViewVertex::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::ViewVertex
 pub fn cad_board::api::ViewVertex::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub const cad_board::api::FIT_CLASSES: [&str; 34]
+pub const cad_board::api::IN_FLIGHT: usize
 pub const cad_board::api::NECESSARY_NOT_SUFFICIENT: &str
 pub const cad_board::api::RIGID_PART_DOF: u32
 pub trait cad_board::api::Handle: Stored
 pub type cad_board::api::Handle::Fact
 pub type cad_board::api::Handle::Record
 pub type cad_board::api::Handle::Resolved
+impl cad_board::api::Handle for cad_board::api::ChoiceId
+pub type cad_board::api::ChoiceId::Fact = cad_board::api::ChoiceFact
+pub type cad_board::api::ChoiceId::Record = cad_board::api::ChoicePoint
+pub type cad_board::api::ChoiceId::Resolved = never
 impl cad_board::api::Handle for cad_board::api::DatumId
 pub type cad_board::api::DatumId::Fact = never
 pub type cad_board::api::DatumId::Record = cad_board::api::Datum
@@ -2176,6 +2231,8 @@ pub type cad_board::api::ViewId::Record = cad_board::api::View
 pub type cad_board::api::ViewId::Resolved = never
 pub trait cad_board::api::Node: core::marker::Sized
 pub type cad_board::api::Node::Id: cad_board::api::Handle<Record = Self>
+impl cad_board::api::Node for cad_board::api::ChoicePoint
+pub type cad_board::api::ChoicePoint::Id = cad_board::api::ChoiceId
 impl cad_board::api::Node for cad_board::api::Datum
 pub type cad_board::api::Datum::Id = cad_board::api::DatumId
 impl cad_board::api::Node for cad_board::api::Dimension
