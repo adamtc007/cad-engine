@@ -5,22 +5,60 @@ use cad_lower::api::*;
 use std::fmt::Write;
 use std::path::Path;
 
+/// Append one line to a script: `emitln!(w, "x = {}", 1)`, as `writeln!`
+/// with nothing to unwrap (see `push_line`).
+macro_rules! emitln {
+    ($w:expr) => {
+        $crate::emit::push_line($w, format_args!(""))
+    };
+    ($w:expr, $($arg:tt)*) => {
+        $crate::emit::push_line($w, format_args!($($arg)*))
+    };
+}
+pub(crate) use emitln;
+
+/// Append one formatted line to a script held in a `String`.
+#[expect(
+    clippy::expect_used,
+    reason = "AGENTS rule 7: a justified library expect, its invariant in the message"
+)]
+pub(crate) fn push_line(w: &mut String, line: std::fmt::Arguments<'_>) {
+    w.write_fmt(line).expect(
+        "writing to a String never fails: its fmt::Write only grows the string, and every \
+         argument here is a number, a str or a path (the emit and golden tests write every line)",
+    );
+    w.push('\n');
+}
+
+/// FreeCAD's number for a point of a piece of sketch geometry.
+fn pos_index(p: Pos) -> i32 {
+    match p {
+        Pos::Start => 1,
+        Pos::End => 2,
+        Pos::Centre => 3,
+    }
+}
+
 fn cons_py(c: &Cons) -> String {
     match c {
         Cons::Coincident(g1, p1, g2, p2) => {
-            format!("'Coincident',{g1},{},{g2},{}", *p1 as i32, *p2 as i32)
+            format!(
+                "'Coincident',{g1},{},{g2},{}",
+                pos_index(*p1),
+                pos_index(*p2)
+            )
         }
         Cons::Horizontal(g) => format!("'Horizontal',{g}"),
         Cons::Vertical(g) => format!("'Vertical',{g}"),
         // -1,1 is the sketch root point in FreeCAD's numbering.
-        Cons::AtOrigin(g, p) => format!("'Coincident',-1,1,{g},{}", *p as i32),
+        Cons::AtOrigin(g, p) => format!("'Coincident',-1,1,{g},{}", pos_index(*p)),
         Cons::LengthX(g, Mm(v)) => format!("'DistanceX',{g},{v:?}"),
         Cons::LengthY(g, Mm(v)) => format!("'DistanceY',{g},{v:?}"),
-        Cons::OffsetX(g, p, Mm(v)) => format!("'DistanceX',-1,1,{g},{},{v:?}", *p as i32),
-        Cons::OffsetY(g, p, Mm(v)) => format!("'DistanceY',-1,1,{g},{},{v:?}", *p as i32),
+        Cons::OffsetX(g, p, Mm(v)) => format!("'DistanceX',-1,1,{g},{},{v:?}", pos_index(*p)),
+        Cons::OffsetY(g, p, Mm(v)) => format!("'DistanceY',-1,1,{g},{},{v:?}", pos_index(*p)),
         // -1 is the sketch's horizontal axis, -2 its vertical one.
-        Cons::OnAxisX(g, p) => format!("'PointOnObject',{g},{},-1", *p as i32),
-        Cons::OnAxisY(g, p) => format!("'PointOnObject',{g},{},-2", *p as i32),
+        Cons::OnAxisX(g, p) => format!("'PointOnObject',{g},{},-1", pos_index(*p)),
+        Cons::OnAxisY(g, p) => format!("'PointOnObject',{g},{},-2", pos_index(*p)),
         Cons::Radius(g, Mm(v)) => format!("'Radius',{g},{v:?}"),
         Cons::Diameter(g, Mm(v)) => format!("'Diameter',{g},{v:?}"),
     }
@@ -39,24 +77,23 @@ fn geom_py(g: &Geom) -> String {
 }
 
 fn emit_sketch(w: &mut String, sk: &Sketch) {
-    writeln!(
+    emitln!(
         w,
         "s = body.newObject('Sketcher::SketchObject', '{}')",
         sk.name
-    )
-    .unwrap();
+    );
     // every sketch hangs off the body's XY plane, placed by the frame the board
     // recorded; the kernel's own frame for a face is not the one the language defines
-    writeln!(w, "s.AttachmentSupport = (xy, [''])").unwrap();
-    writeln!(w, "s.MapMode = 'FlatFace'").unwrap();
-    writeln!(w, "s.AttachmentOffset = {}", placement_py(&sk.frame)).unwrap();
+    emitln!(w, "s.AttachmentSupport = (xy, [''])");
+    emitln!(w, "s.MapMode = 'FlatFace'");
+    emitln!(w, "s.AttachmentOffset = {}", placement_py(&sk.frame));
     for g in &sk.geom {
-        writeln!(w, "s.addGeometry({}, False)", geom_py(g)).unwrap();
+        emitln!(w, "s.addGeometry({}, False)", geom_py(g));
     }
     for c in &sk.cons {
-        writeln!(w, "s.addConstraint(Sketcher.Constraint({}))", cons_py(c)).unwrap();
+        emitln!(w, "s.addConstraint(Sketcher.Constraint({}))", cons_py(c));
     }
-    writeln!(w, "sk.append(s)").unwrap();
+    emitln!(w, "sk.append(s)");
 }
 
 fn placement_py(f: &Placement) -> String {
@@ -76,10 +113,10 @@ fn emit_datum(w: &mut String, d: &Datum) {
         DatumShape::Line => "PartDesign::Line",
         DatumShape::Plane => "PartDesign::Plane",
     };
-    writeln!(w, "d = body.newObject('{kind}', '{}')", d.name).unwrap();
-    writeln!(w, "d.MapMode = 'Deactivated'").unwrap();
-    writeln!(w, "d.Placement = {}", placement_py(&d.placement)).unwrap();
-    writeln!(w, "dm.append(d)").unwrap();
+    emitln!(w, "d = body.newObject('{kind}', '{}')", d.name);
+    emitln!(w, "d.MapMode = 'Deactivated'");
+    emitln!(w, "d.Placement = {}", placement_py(&d.placement));
+    emitln!(w, "dm.append(d)");
 }
 
 fn emit_feature(w: &mut String, f: &Feature) {
@@ -89,24 +126,24 @@ fn emit_feature(w: &mut String, f: &Feature) {
             sketch,
             length,
         } => {
-            writeln!(w, "f = body.newObject('PartDesign::Pad', '{name}')").unwrap();
-            writeln!(w, "f.Profile = sk[{sketch}]").unwrap();
-            writeln!(w, "f.Length = {:?}", length.0).unwrap();
+            emitln!(w, "f = body.newObject('PartDesign::Pad', '{name}')");
+            emitln!(w, "f.Profile = sk[{sketch}]");
+            emitln!(w, "f.Length = {:?}", length.0);
         }
         Feature::PocketThrough { name, sketch } => {
-            writeln!(w, "f = body.newObject('PartDesign::Pocket', '{name}')").unwrap();
-            writeln!(w, "f.Profile = sk[{sketch}]").unwrap();
-            writeln!(w, "f.Type = 'ThroughAll'").unwrap();
+            emitln!(w, "f = body.newObject('PartDesign::Pocket', '{name}')");
+            emitln!(w, "f.Profile = sk[{sketch}]");
+            emitln!(w, "f.Type = 'ThroughAll'");
         }
         Feature::PocketBlind {
             name,
             sketch,
             depth,
         } => {
-            writeln!(w, "f = body.newObject('PartDesign::Pocket', '{name}')").unwrap();
-            writeln!(w, "f.Profile = sk[{sketch}]").unwrap();
-            writeln!(w, "f.Type = 'Length'").unwrap();
-            writeln!(w, "f.Length = {:?}", depth.0).unwrap();
+            emitln!(w, "f = body.newObject('PartDesign::Pocket', '{name}')");
+            emitln!(w, "f.Profile = sk[{sketch}]");
+            emitln!(w, "f.Type = 'Length'");
+            emitln!(w, "f.Length = {:?}", depth.0);
         }
         Feature::PocketUpTo {
             name,
@@ -114,10 +151,10 @@ fn emit_feature(w: &mut String, f: &Feature) {
             base,
             face,
         } => {
-            writeln!(w, "f = body.newObject('PartDesign::Pocket', '{name}')").unwrap();
-            writeln!(w, "f.Profile = sk[{sketch}]").unwrap();
-            writeln!(w, "f.Type = 'UpToFace'").unwrap();
-            writeln!(w, "f.UpToFace = (doc.getObject('{base}'), [{face:?}])").unwrap();
+            emitln!(w, "f = body.newObject('PartDesign::Pocket', '{name}')");
+            emitln!(w, "f.Profile = sk[{sketch}]");
+            emitln!(w, "f.Type = 'UpToFace'");
+            emitln!(w, "f.UpToFace = (doc.getObject('{base}'), [{face:?}])");
         }
         Feature::Fillet {
             name,
@@ -126,14 +163,13 @@ fn emit_feature(w: &mut String, f: &Feature) {
             radius,
         } => {
             let list: Vec<String> = edges.iter().map(|e| format!("{e:?}")).collect();
-            writeln!(w, "f = body.newObject('PartDesign::Fillet', '{name}')").unwrap();
-            writeln!(
+            emitln!(w, "f = body.newObject('PartDesign::Fillet', '{name}')");
+            emitln!(
                 w,
                 "f.Base = (doc.getObject('{base}'), [{}])",
                 list.join(",")
-            )
-            .unwrap();
-            writeln!(w, "f.Radius = {:?}", radius.0).unwrap();
+            );
+            emitln!(w, "f.Radius = {:?}", radius.0);
         }
         Feature::Chamfer {
             name,
@@ -142,14 +178,13 @@ fn emit_feature(w: &mut String, f: &Feature) {
             size,
         } => {
             let list: Vec<String> = edges.iter().map(|e| format!("{e:?}")).collect();
-            writeln!(w, "f = body.newObject('PartDesign::Chamfer', '{name}')").unwrap();
-            writeln!(
+            emitln!(w, "f = body.newObject('PartDesign::Chamfer', '{name}')");
+            emitln!(
                 w,
                 "f.Base = (doc.getObject('{base}'), [{}])",
                 list.join(",")
-            )
-            .unwrap();
-            writeln!(w, "f.Size = {:?}", size.0).unwrap();
+            );
+            emitln!(w, "f.Size = {:?}", size.0);
         }
         Feature::LinearPattern {
             name,
@@ -159,22 +194,20 @@ fn emit_feature(w: &mut String, f: &Feature) {
             spacing,
             occurrences,
         } => {
-            writeln!(
+            emitln!(
                 w,
                 "f = body.newObject('PartDesign::LinearPattern', '{name}')"
-            )
-            .unwrap();
-            writeln!(w, "f.Originals = [doc.getObject('{original}')]").unwrap();
-            writeln!(
+            );
+            emitln!(w, "f.Originals = [doc.getObject('{original}')]");
+            emitln!(
                 w,
                 "f.Direction = (sk[{direction}], ['{}'])",
                 axis_py(*along)
-            )
-            .unwrap();
-            writeln!(w, "f.Mode = 'Spacing'").unwrap();
-            writeln!(w, "f.Offset = {:?}", spacing.0).unwrap();
-            writeln!(w, "f.Occurrences = {occurrences}").unwrap();
-            writeln!(w, "body.Tip = f").unwrap();
+            );
+            emitln!(w, "f.Mode = 'Spacing'");
+            emitln!(w, "f.Offset = {:?}", spacing.0);
+            emitln!(w, "f.Occurrences = {occurrences}");
+            emitln!(w, "body.Tip = f");
         }
         Feature::PolarPattern {
             name,
@@ -184,19 +217,18 @@ fn emit_feature(w: &mut String, f: &Feature) {
             angle,
             occurrences,
         } => {
-            writeln!(
+            emitln!(
                 w,
                 "f = body.newObject('PartDesign::PolarPattern', '{name}')"
-            )
-            .unwrap();
-            writeln!(w, "f.Originals = [doc.getObject('{original}')]").unwrap();
+            );
+            emitln!(w, "f.Originals = [doc.getObject('{original}')]");
             match about {
-                Some(datum) => writeln!(w, "f.Axis = (doc.getObject('{datum}'), [''])").unwrap(),
-                None => writeln!(w, "f.Axis = (sk[{direction}], ['N_Axis'])").unwrap(),
+                Some(datum) => emitln!(w, "f.Axis = (doc.getObject('{datum}'), [''])"),
+                None => emitln!(w, "f.Axis = (sk[{direction}], ['N_Axis'])"),
             }
-            writeln!(w, "f.Angle = {angle:?}").unwrap();
-            writeln!(w, "f.Occurrences = {occurrences}").unwrap();
-            writeln!(w, "body.Tip = f").unwrap();
+            emitln!(w, "f.Angle = {angle:?}");
+            emitln!(w, "f.Occurrences = {occurrences}");
+            emitln!(w, "body.Tip = f");
         }
         Feature::GridPattern {
             name,
@@ -205,34 +237,31 @@ fn emit_feature(w: &mut String, f: &Feature) {
             rows,
         } => {
             // the kernel gives a transform its support only once the feature before it is recomputed
-            writeln!(w, "doc.recompute()").unwrap();
-            writeln!(
+            emitln!(w, "doc.recompute()");
+            emitln!(
                 w,
                 "f = body.newObject('PartDesign::MultiTransform', '{name}')"
-            )
-            .unwrap();
-            writeln!(w, "f.Originals = [doc.getObject('{original}')]").unwrap();
+            );
+            emitln!(w, "f.Originals = [doc.getObject('{original}')]");
             let mut made = Vec::new();
             for (i, row) in rows.iter().enumerate() {
                 let t = format!("{name}_{i}");
-                writeln!(
+                emitln!(
                     w,
                     "t{i} = body.newObject('PartDesign::LinearPattern', '{t}')"
-                )
-                .unwrap();
-                writeln!(
+                );
+                emitln!(
                     w,
                     "t{i}.Direction = (sk[{direction}], ['{}'])",
                     axis_py(row.along)
-                )
-                .unwrap();
-                writeln!(w, "t{i}.Mode = 'Spacing'").unwrap();
-                writeln!(w, "t{i}.Offset = {:?}", row.spacing.0).unwrap();
-                writeln!(w, "t{i}.Occurrences = {}", row.occurrences).unwrap();
+                );
+                emitln!(w, "t{i}.Mode = 'Spacing'");
+                emitln!(w, "t{i}.Offset = {:?}", row.spacing.0);
+                emitln!(w, "t{i}.Occurrences = {}", row.occurrences);
                 made.push(format!("t{i}"));
             }
-            writeln!(w, "f.Transformations = [{}]", made.join(", ")).unwrap();
-            writeln!(w, "body.Tip = f").unwrap();
+            emitln!(w, "f.Transformations = [{}]", made.join(", "));
+            emitln!(w, "body.Tip = f");
         }
     }
 }
@@ -284,8 +313,8 @@ fn py_str(text: &str) -> String {
             '\\' => out.push_str("\\\\"),
             '\'' => out.push_str("\\'"),
             ' '..='~' => out.push(c),
-            c if (c as u32) <= 0xffff => out.push_str(&format!("\\u{:04x}", c as u32)),
-            c => out.push_str(&format!("\\U{:08x}", c as u32)),
+            c if u32::from(c) <= 0xffff => out.push_str(&format!("\\u{:04x}", u32::from(c))),
+            c => out.push_str(&format!("\\U{:08x}", u32::from(c))),
         }
     }
     out.push('\'');
@@ -309,14 +338,13 @@ fn dim_type(k: DimKind) -> &'static str {
 fn emit_drawing(w: &mut String, d: &Drawing, body: &str) {
     for p in &d.pages {
         let template = crate::run::templates().join(template_file(p.size));
-        writeln!(w, "p = doc.addObject('TechDraw::DrawPage', '{}')", p.name).unwrap();
-        writeln!(
+        emitln!(w, "p = doc.addObject('TechDraw::DrawPage', '{}')", p.name);
+        emitln!(
             w,
             "t = doc.addObject('TechDraw::DrawSVGTemplate', '{}_template')",
             p.name
-        )
-        .unwrap();
-        writeln!(w, "t.Template = {:?}", template.to_string_lossy()).unwrap();
+        );
+        emitln!(w, "t.Template = {:?}", template.to_string_lossy());
         let fields: Vec<String> = template_fields(p.size)
             .iter()
             .map(|f| {
@@ -330,44 +358,42 @@ fn emit_drawing(w: &mut String, d: &Drawing, body: &str) {
                 format!("'{f}': {}", py_str(text))
             })
             .collect();
-        writeln!(w, "t.EditableTexts = {{{}}}", fields.join(", ")).unwrap();
-        writeln!(w, "p.Template = t").unwrap();
-        writeln!(w, "pg.append(('{}', p))", p.name).unwrap();
+        emitln!(w, "t.EditableTexts = {{{}}}", fields.join(", "));
+        emitln!(w, "p.Template = t");
+        emitln!(w, "pg.append(('{}', p))", p.name);
     }
     let v3 = |a: [f64; 3]| format!("V({:?},{:?},{:?})", a[0], a[1], a[2]);
     // a projection group: its source, third angle, its scale and where its
     // anchor stands; its items are added to it by kind, the anchor first
     for g in &d.groups {
-        writeln!(
+        emitln!(
             w,
             "g = doc.addObject('TechDraw::DrawProjGroup', '{}')",
             g.name
-        )
-        .unwrap();
-        writeln!(w, "doc.getObject('{}').addView(g)", g.page).unwrap();
-        writeln!(w, "g.Source = [doc.getObject('{body}')]").unwrap();
-        writeln!(w, "g.ProjectionType = 'Third angle'").unwrap();
-        writeln!(w, "g.ScaleType = 'Custom'").unwrap();
-        writeln!(w, "g.Scale = {:?}", g.scale).unwrap();
-        writeln!(w, "g.X = {:?}", g.x).unwrap();
-        writeln!(w, "g.Y = {:?}", g.y).unwrap();
-        writeln!(w, "gr.append(('{}', g))", g.name).unwrap();
+        );
+        emitln!(w, "doc.getObject('{}').addView(g)", g.page);
+        emitln!(w, "g.Source = [doc.getObject('{body}')]");
+        emitln!(w, "g.ProjectionType = 'Third angle'");
+        emitln!(w, "g.ScaleType = 'Custom'");
+        emitln!(w, "g.Scale = {:?}", g.scale);
+        emitln!(w, "g.X = {:?}", g.x);
+        emitln!(w, "g.Y = {:?}", g.y);
+        emitln!(w, "gr.append(('{}', g))", g.name);
     }
     for v in &d.views {
         match &v.in_group {
             Some(item) => {
-                writeln!(
+                emitln!(
                     w,
                     "v = doc.getObject('{}').addProjection('{}')",
                     item.group,
                     item_kind(item.kind)
-                )
-                .unwrap();
-                writeln!(w, "v.Label = '{}'", v.name).unwrap();
+                );
+                emitln!(w, "v.Label = '{}'", v.name);
                 // the anchor looks as the board says; the group turns the rest
                 if item.kind == ItemKind::Front {
-                    writeln!(w, "v.Direction = {}", v3(v.direction)).unwrap();
-                    writeln!(w, "v.XDirection = {}", v3(v.x_direction)).unwrap();
+                    emitln!(w, "v.Direction = {}", v3(v.direction));
+                    emitln!(w, "v.XDirection = {}", v3(v.x_direction));
                 }
             }
             None => {
@@ -376,48 +402,47 @@ fn emit_drawing(w: &mut String, d: &Drawing, body: &str) {
                 } else {
                     "DrawViewPart"
                 };
-                writeln!(w, "v = doc.addObject('TechDraw::{ty}', '{}')", v.name).unwrap();
+                emitln!(w, "v = doc.addObject('TechDraw::{ty}', '{}')", v.name);
                 // a section: cut from its base view on the board's plane, the
                 // arrows on the base pointing the way it looks
                 if let Some(cut) = &v.section {
-                    writeln!(w, "v.BaseView = views['{}']", cut.base).unwrap();
-                    writeln!(w, "v.SectionNormal = {}", v3(cut.normal)).unwrap();
-                    writeln!(w, "v.SectionOrigin = {}", v3(cut.origin)).unwrap();
-                    writeln!(w, "v.SectionDirection = '{}'", looking(cut.looking)).unwrap();
+                    emitln!(w, "v.BaseView = views['{}']", cut.base);
+                    emitln!(w, "v.SectionNormal = {}", v3(cut.normal));
+                    emitln!(w, "v.SectionOrigin = {}", v3(cut.origin));
+                    emitln!(w, "v.SectionDirection = '{}'", looking(cut.looking));
                 }
-                writeln!(w, "v.Source = [doc.getObject('{body}')]").unwrap();
-                writeln!(w, "v.Direction = {}", v3(v.direction)).unwrap();
-                writeln!(w, "v.XDirection = {}", v3(v.x_direction)).unwrap();
-                writeln!(w, "v.ScaleType = 'Custom'").unwrap();
-                writeln!(w, "v.Scale = {:?}", v.scale).unwrap();
+                emitln!(w, "v.Source = [doc.getObject('{body}')]");
+                emitln!(w, "v.Direction = {}", v3(v.direction));
+                emitln!(w, "v.XDirection = {}", v3(v.x_direction));
+                emitln!(w, "v.ScaleType = 'Custom'");
+                emitln!(w, "v.Scale = {:?}", v.scale);
                 // placed after it is added: a page puts a view it adds that
                 // has no owner at its centre (DrawPage::addView, App C++)
-                writeln!(w, "doc.getObject('{}').addView(v)", v.page).unwrap();
-                writeln!(w, "v.X = {:?}", v.x).unwrap();
-                writeln!(w, "v.Y = {:?}", v.y).unwrap();
+                emitln!(w, "doc.getObject('{}').addView(v)", v.page);
+                emitln!(w, "v.X = {:?}", v.x);
+                emitln!(w, "v.Y = {:?}", v.y);
             }
         }
-        writeln!(w, "vw.append(('{}', v))", v.name).unwrap();
-        writeln!(w, "views['{}'] = v", v.name).unwrap();
+        emitln!(w, "vw.append(('{}', v))", v.name);
+        emitln!(w, "views['{}'] = v", v.name);
     }
     // TechDraw reads a dimension's 2D references when they are set: the views
     // must be drawn first, and the points they mark
     let marked = d.views.iter().any(|v| !v.marks.is_empty());
     if !d.dims.is_empty() || marked {
-        writeln!(w, "doc.recompute()").unwrap();
+        emitln!(w, "doc.recompute()");
     }
     for v in d.views.iter().filter(|v| !v.marks.is_empty()) {
         for [x, y] in &v.marks {
-            writeln!(
+            emitln!(
                 w,
                 "views['{}'].makeCosmeticVertex(V({x:?},{y:?},0.0))",
                 v.name
-            )
-            .unwrap();
+            );
         }
     }
     if marked {
-        writeln!(w, "doc.recompute()").unwrap();
+        emitln!(w, "doc.recompute()");
     }
     for m in &d.dims {
         let refs = |obj: &str, names: &[String]| {
@@ -427,49 +452,46 @@ fn emit_drawing(w: &mut String, d: &Drawing, body: &str) {
                 .collect::<Vec<_>>()
                 .join(", ")
         };
-        writeln!(
+        emitln!(
             w,
             "m = doc.addObject('TechDraw::DrawViewDimension', '{}')",
             m.name
-        )
-        .unwrap();
-        writeln!(w, "m.Type = '{}'", dim_type(m.kind)).unwrap();
+        );
+        emitln!(w, "m.Type = '{}'", dim_type(m.kind));
         // true from the solid's elements, or in the view where the cut shows
         // what is not an element of the solid
         match m.measured {
-            Measured::True => writeln!(w, "m.MeasureType = 'True'").unwrap(),
-            Measured::Projected => writeln!(w, "m.MeasureType = 'Projected'").unwrap(),
+            Measured::True => emitln!(w, "m.MeasureType = 'True'"),
+            Measured::Projected => emitln!(w, "m.MeasureType = 'Projected'"),
         }
-        writeln!(
+        emitln!(
             w,
             "m.References2D = [{}]",
             refs(&format!("views['{}']", m.view), &m.view_refs)
-        )
-        .unwrap();
+        );
         if m.measured == Measured::True {
-            writeln!(
+            emitln!(
                 w,
                 "m.References3D = [{}]",
                 refs(&format!("doc.getObject('{}')", m.base), &m.refs)
-            )
-            .unwrap();
+            );
         }
         // the text: the value, as a diameter, or `?` for a value not yet given
         match m.text {
             DimText::Value => {}
-            DimText::Diameter => writeln!(w, "m.FormatSpec = '⌀%.2w'").unwrap(),
+            DimText::Diameter => emitln!(w, "m.FormatSpec = '⌀%.2w'"),
             DimText::Unknown => {
-                writeln!(w, "m.Arbitrary = True").unwrap();
-                writeln!(w, "m.FormatSpec = '?'").unwrap();
+                emitln!(w, "m.Arbitrary = True");
+                emitln!(w, "m.FormatSpec = '?'");
             }
         }
         // the label, from the view's centre on the sheet, where the source places it
         if let Some([x, y]) = m.label {
-            writeln!(w, "m.X = {x:?}").unwrap();
-            writeln!(w, "m.Y = {y:?}").unwrap();
+            emitln!(w, "m.X = {x:?}");
+            emitln!(w, "m.Y = {y:?}");
         }
-        writeln!(w, "doc.getObject('{}').addView(m)", m.page).unwrap();
-        writeln!(w, "dd.append(('{}', m))", m.name).unwrap();
+        emitln!(w, "doc.getObject('{}').addView(m)", m.page);
+        emitln!(w, "dd.append(('{}', m))", m.name);
     }
 }
 
@@ -515,32 +537,31 @@ fn axis_py(a: Along) -> &'static str {
 pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
     let mut s = String::new();
     let w = &mut s;
-    writeln!(w, "import FreeCAD as App, Part, Sketcher, Import").unwrap();
+    emitln!(w, "import FreeCAD as App, Part, Sketcher, Import");
     if !b.drawing.pages.is_empty() {
-        writeln!(w, "import TechDraw").unwrap();
+        emitln!(w, "import TechDraw");
     }
     if b.drawing
         .solid_exports
         .iter()
         .any(|e| e.kind == SolidFormat::Stl)
     {
-        writeln!(w, "import Mesh").unwrap();
+        emitln!(w, "import Mesh");
     }
-    writeln!(w, "V = App.Vector").unwrap();
-    writeln!(w, "doc = App.newDocument('rt')").unwrap();
-    writeln!(w, "body = doc.addObject('PartDesign::Body', '{}')", b.name).unwrap();
-    writeln!(
+    emitln!(w, "V = App.Vector");
+    emitln!(w, "doc = App.newDocument('rt')");
+    emitln!(w, "body = doc.addObject('PartDesign::Body', '{}')", b.name);
+    emitln!(
         w,
         "xy = [f for f in body.Origin.OriginFeatures if f.Role == 'XY_Plane'][0]"
-    )
-    .unwrap();
-    writeln!(w, "sk = []").unwrap();
-    writeln!(w, "dm = []").unwrap();
-    writeln!(w, "pg = []").unwrap();
-    writeln!(w, "gr = []").unwrap();
-    writeln!(w, "vw = []").unwrap();
-    writeln!(w, "views = {{}}").unwrap();
-    writeln!(w, "dd = []").unwrap();
+    );
+    emitln!(w, "sk = []");
+    emitln!(w, "dm = []");
+    emitln!(w, "pg = []");
+    emitln!(w, "gr = []");
+    emitln!(w, "vw = []");
+    emitln!(w, "views = {{}}");
+    emitln!(w, "dd = []");
 
     // History order: a sketch is made after the features before it, so a sketch
     // on a face finds the feature that owns the face.
@@ -548,7 +569,7 @@ pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
         for d in b.datums.iter().filter(|d| d.after == k) {
             emit_datum(w, d);
         }
-        for sk in b.sketches.iter().filter(|s| s.after == k) {
+        for sk in b.sketches.iter().filter(|sketch| sketch.after == k) {
             emit_sketch(w, sk);
         }
         if let Some(f) = b.features.get(k) {
@@ -638,8 +659,8 @@ for k, m in dd:
     R(f"dim.{k}.label", f"{float(m.X):.4f},{float(m.Y):.4f}")
 "#,
     );
-    writeln!(w, "doc.saveAs({fcstd:?})").unwrap();
-    writeln!(w, "Import.export([body], {step:?})").unwrap();
+    emitln!(w, "doc.saveAs({fcstd:?})");
+    emitln!(w, "Import.export([body], {step:?})");
     // a page as DXF is written headless, by TechDraw's own App code (Appendix A)
     let out = Path::new(fcstd).parent().unwrap_or_else(|| Path::new("."));
     for e in b
@@ -649,13 +670,12 @@ for k, m in dd:
         .filter(|e| e.kind == ExportKind::Dxf)
     {
         let to = out.join(&e.path);
-        writeln!(
+        emitln!(
             w,
             "TechDraw.writeDXFPage(doc.getObject('{}'), {:?})",
             e.page,
             to.to_string_lossy()
-        )
-        .unwrap();
+        );
     }
     // a solid is written headless: STEP and STL from its feature's shape,
     // the document as it was saved
@@ -664,15 +684,15 @@ for k, m in dd:
         let to = to.to_string_lossy();
         match e.kind {
             SolidFormat::Step => {
-                writeln!(w, "Import.export([doc.getObject('{}')], {to:?})", e.object).unwrap()
+                emitln!(w, "Import.export([doc.getObject('{}')], {to:?})", e.object)
             }
             SolidFormat::Stl => {
-                writeln!(w, "Mesh.export([doc.getObject('{}')], {to:?})", e.object).unwrap()
+                emitln!(w, "Mesh.export([doc.getObject('{}')], {to:?})", e.object)
             }
-            SolidFormat::Fcstd => writeln!(w, "doc.saveCopy({to:?})").unwrap(),
+            SolidFormat::Fcstd => emitln!(w, "doc.saveCopy({to:?})"),
         }
     }
-    writeln!(w, "R('done', True)").unwrap();
+    emitln!(w, "R('done', True)");
     s
 }
 
@@ -687,55 +707,54 @@ pub(crate) fn assembly_to_python(a: &Assembly, out: &Path, fcstd: &str) -> Strin
     let mut s = String::new();
     let w = &mut s;
     let at = |doc: &str| out.join(doc).to_string_lossy().into_owned();
-    writeln!(w, "import FreeCAD as App, Part").unwrap();
-    writeln!(w, "V = App.Vector").unwrap();
+    emitln!(w, "import FreeCAD as App, Part");
+    emitln!(w, "V = App.Vector");
     for (k, p) in a.placeholders.iter().enumerate() {
-        writeln!(w, "ph{k} = App.newDocument('ph{k}')").unwrap();
+        emitln!(w, "ph{k} = App.newDocument('ph{k}')");
         match p.shape {
             PlaceholderShape::Box { x, y, z } => {
-                writeln!(w, "e = ph{k}.addObject('Part::Box', '{}')", p.object).unwrap();
-                writeln!(w, "e.Length = {x:?}").unwrap();
-                writeln!(w, "e.Width = {y:?}").unwrap();
-                writeln!(w, "e.Height = {z:?}").unwrap();
+                emitln!(w, "e = ph{k}.addObject('Part::Box', '{}')", p.object);
+                emitln!(w, "e.Length = {x:?}");
+                emitln!(w, "e.Width = {y:?}");
+                emitln!(w, "e.Height = {z:?}");
             }
             PlaceholderShape::Cylinder { radius, height } => {
-                writeln!(w, "e = ph{k}.addObject('Part::Cylinder', '{}')", p.object).unwrap();
-                writeln!(w, "e.Radius = {radius:?}").unwrap();
-                writeln!(w, "e.Height = {height:?}").unwrap();
+                emitln!(w, "e = ph{k}.addObject('Part::Cylinder', '{}')", p.object);
+                emitln!(w, "e.Radius = {radius:?}");
+                emitln!(w, "e.Height = {height:?}");
             }
         }
-        writeln!(w, "ph{k}.recompute()").unwrap();
-        writeln!(w, "ph{k}.saveAs({:?})", at(&p.document)).unwrap();
+        emitln!(w, "ph{k}.recompute()");
+        emitln!(w, "ph{k}.saveAs({:?})", at(&p.document));
     }
     for (k, p) in a.parts.iter().enumerate() {
-        writeln!(w, "pd{k} = App.openDocument({:?})", at(&p.document)).unwrap();
+        emitln!(w, "pd{k} = App.openDocument({:?})", at(&p.document));
     }
-    writeln!(w, "doc = App.newDocument('rt')").unwrap();
-    writeln!(w, "doc.saveAs({fcstd:?})").unwrap();
+    emitln!(w, "doc = App.newDocument('rt')");
+    emitln!(w, "doc.saveAs({fcstd:?})");
     for l in &a.links {
-        writeln!(w, "l = doc.addObject('App::Link', '{}')", l.name).unwrap();
+        emitln!(w, "l = doc.addObject('App::Link', '{}')", l.name);
         match l.target {
-            LinkTarget::Part(k) => {
-                writeln!(w, "l.LinkedObject = pd{k}.getObject('{}')", a.parts[k].body).unwrap()
-            }
-            LinkTarget::Placeholder(k) => writeln!(
-                w,
-                "l.LinkedObject = ph{k}.getObject('{}')",
-                a.placeholders[k].object
-            )
-            .unwrap(),
+            // a target the model does not hold stops the run, and the run reports it
+            LinkTarget::Part(k) => match a.parts.get(k) {
+                Some(p) => emitln!(w, "l.LinkedObject = pd{k}.getObject('{}')", p.body),
+                None => emitln!(w, "raise LookupError('{}: no part document {k}')", l.name),
+            },
+            LinkTarget::Placeholder(k) => match a.placeholders.get(k) {
+                Some(p) => emitln!(w, "l.LinkedObject = ph{k}.getObject('{}')", p.object),
+                None => emitln!(w, "raise LookupError('{}: no placeholder {k}')", l.name),
+            },
             LinkTarget::Empty => {}
         }
         let [x, y, z] = l.at;
         let [i, j, k] = l.axis;
-        writeln!(
+        emitln!(
             w,
             "l.Placement = App.Placement(V({x:?}, {y:?}, {z:?}), App.Rotation(V({i:?}, {j:?}, {k:?}), {:?}))",
             l.angle
-        )
-        .unwrap();
+        );
     }
-    writeln!(w, "doc.recompute()").unwrap();
+    emitln!(w, "doc.recompute()");
     // the report: one RESULT line per fact, read back on the Rust side
     w.push_str(
         r#"def R(k, v): print(f"RESULT {k}={v}", flush=True)
@@ -745,17 +764,16 @@ def B(s):
 def S(o): return "|".join([x for x in o.State if x in ("Invalid", "Error", "Touched")]) or "ok"
 "#,
     );
-    writeln!(
+    emitln!(
         w,
         "R('assembly.links', len([o for o in doc.Objects if o.TypeId == 'App::Link']))"
-    )
-    .unwrap();
+    );
     for l in &a.links {
-        writeln!(w, "R('link.{0}.state', S(doc.getObject('{0}')))", l.name).unwrap();
+        emitln!(w, "R('link.{0}.state', S(doc.getObject('{0}')))", l.name);
         if l.target != LinkTarget::Empty {
-            writeln!(w, "s = Part.getShape(doc.getObject('{}'))", l.name).unwrap();
-            writeln!(w, "R('link.{}.bbox', B(s))", l.name).unwrap();
-            writeln!(w, "R('link.{}.volume', round(s.Volume, 4))", l.name).unwrap();
+            emitln!(w, "s = Part.getShape(doc.getObject('{}'))", l.name);
+            emitln!(w, "R('link.{}.bbox', B(s))", l.name);
+            emitln!(w, "R('link.{}.volume', round(s.Volume, 4))", l.name);
         }
     }
     // interference: the volume two placed shapes have in common, a pair at
@@ -765,20 +783,22 @@ def S(o): return "|".join([x for x in o.State if x in ("Invalid", "Error", "Touc
         .iter()
         .filter(|l| l.target != LinkTarget::Empty)
         .collect();
-    for (k, x) in shaped.iter().enumerate() {
-        for y in &shaped[k + 1..] {
-            writeln!(
+    let mut rest = shaped.as_slice();
+    while let Some((x, after)) = rest.split_first() {
+        rest = after;
+        for y in after {
+            emitln!(
                 w,
                 "R('common.{0}.{1}', round(Part.getShape(doc.getObject('{0}')).common(Part.getShape(doc.getObject('{1}'))).Volume, 4))",
-                x.name, y.name
-            )
-            .unwrap();
+                x.name,
+                y.name
+            );
         }
     }
-    writeln!(w, "v = App.Version()").unwrap();
-    writeln!(w, "R('kernel.version', f\"{{v[0]}}.{{v[1]}}.{{v[2]}}\")").unwrap();
-    writeln!(w, "doc.save()").unwrap();
-    writeln!(w, "R('done', True)").unwrap();
+    emitln!(w, "v = App.Version()");
+    emitln!(w, "R('kernel.version', f\"{{v[0]}}.{{v[1]}}.{{v[2]}}\")");
+    emitln!(w, "doc.save()");
+    emitln!(w, "R('done', True)");
     s
 }
 
@@ -793,13 +813,13 @@ def S(o): return "|".join([x for x in o.State if x in ("Invalid", "Error", "Touc
 /// reports what each view and dimension has, and the renderer in Rust refuses
 /// the page if anything is missing (ruling 6 on cad-ref-006). Transport.
 pub(crate) fn settle(w: &mut String, pause_ms: u32) {
-    writeln!(w, "    QtWidgets.QApplication.processEvents()").unwrap();
-    writeln!(w, "    QtCore.QThread.msleep({pause_ms})").unwrap();
-    writeln!(w, "    QtCore.QThreadPool.globalInstance().waitForDone()").unwrap();
-    writeln!(w, "    QtWidgets.QApplication.processEvents()").unwrap();
-    writeln!(w, "    doc.recompute()").unwrap();
-    writeln!(w, "    QtCore.QThreadPool.globalInstance().waitForDone()").unwrap();
-    writeln!(w, "    QtWidgets.QApplication.processEvents()").unwrap();
+    emitln!(w, "    QtWidgets.QApplication.processEvents()");
+    emitln!(w, "    QtCore.QThread.msleep({pause_ms})");
+    emitln!(w, "    QtCore.QThreadPool.globalInstance().waitForDone()");
+    emitln!(w, "    QtWidgets.QApplication.processEvents()");
+    emitln!(w, "    doc.recompute()");
+    emitln!(w, "    QtCore.QThreadPool.globalInstance().waitForDone()");
+    emitln!(w, "    QtWidgets.QApplication.processEvents()");
 }
 
 /// What a settled page has, read for the renderer to judge: per view, how
@@ -807,18 +827,16 @@ pub(crate) fn settle(w: &mut String, pause_ms: u32) {
 /// the value it shows (`settled.dim.<label>`). Reads, one per object named.
 pub(crate) fn settled_report(w: &mut String, views: &[String], dims: &[String]) {
     for v in views {
-        writeln!(
+        emitln!(
             w,
             "    R('settled.view.{v}', len(doc.getObjectsByLabel('{v}')[0].getVisibleEdges()))"
-        )
-        .unwrap();
+        );
     }
     for d in dims {
-        writeln!(
+        emitln!(
             w,
             "    R('settled.dim.{d}', repr(doc.getObjectsByLabel('{d}')[0].getRawValue()))"
-        )
-        .unwrap();
+        );
     }
 }
 
@@ -836,21 +854,19 @@ pub(crate) fn render_to_python(
 ) -> String {
     let mut s = String::new();
     let w = &mut s;
-    writeln!(
+    emitln!(
         w,
         "import FreeCAD as App, FreeCADGui as Gui, TechDrawGui, os"
-    )
-    .unwrap();
-    writeln!(w, "from PySide import QtWidgets, QtCore").unwrap();
-    writeln!(w, "out = open({result:?}, 'w')").unwrap();
-    writeln!(
+    );
+    emitln!(w, "from PySide import QtWidgets, QtCore");
+    emitln!(w, "out = open({result:?}, 'w')");
+    emitln!(
         w,
         "def R(k, v): out.write(f\"RESULT {{k}}={{v}}\\n\"); out.flush()"
-    )
-    .unwrap();
-    writeln!(w, "try:").unwrap();
-    writeln!(w, "    doc = App.openDocument({fcstd:?})").unwrap();
-    writeln!(w, "    doc.recompute()").unwrap();
+    );
+    emitln!(w, "try:");
+    emitln!(w, "    doc = App.openDocument({fcstd:?})");
+    emitln!(w, "    doc.recompute()");
     for e in &b.drawing.exports {
         let call = match e.kind {
             ExportKind::Svg => "exportPageAsSvg",
@@ -858,18 +874,18 @@ pub(crate) fn render_to_python(
             ExportKind::Dxf => continue,
         };
         let to = out.join(&e.path);
-        writeln!(w, "    p = doc.getObject('{}')", e.page).unwrap();
-        writeln!(w, "    p.ViewObject.doubleClicked()").unwrap();
+        emitln!(w, "    p = doc.getObject('{}')", e.page);
+        emitln!(w, "    p.ViewObject.doubleClicked()");
         settle(w, pause_ms);
         let (views, dims) = on_page(b, &e.page);
         settled_report(w, &views, &dims);
-        writeln!(w, "    TechDrawGui.{call}(p, {:?})", to.to_string_lossy()).unwrap();
+        emitln!(w, "    TechDrawGui.{call}(p, {:?})", to.to_string_lossy());
     }
-    writeln!(w, "    R('render.mode', 'gui')").unwrap();
-    writeln!(w, "    R('done', True)").unwrap();
-    writeln!(w, "finally:").unwrap();
-    writeln!(w, "    out.close()").unwrap();
-    writeln!(w, "    os._exit(0)").unwrap();
+    emitln!(w, "    R('render.mode', 'gui')");
+    emitln!(w, "    R('done', True)");
+    emitln!(w, "finally:");
+    emitln!(w, "    out.close()");
+    emitln!(w, "    os._exit(0)");
     s
 }
 

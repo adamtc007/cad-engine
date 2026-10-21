@@ -3,6 +3,17 @@
 //! query; the sheet builds Partial and is still written out. Given the value,
 //! the same source draws the number, and regenerates byte-stable.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
 use cad_engine::api::{Outcome, Status, build};
 use std::path::{Path, PathBuf};
 

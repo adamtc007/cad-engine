@@ -6,8 +6,8 @@
 //! `sips` (from a page's PDF) or Quick Look's `qlmanage` (from a view's SVG).
 //! The tools are named here only (rule 8).
 
+use crate::emit::emitln;
 use crate::run::{RunError, run_gui, run_headless, settled};
-use std::fmt::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -173,47 +173,42 @@ fn page_script(
 ) -> String {
     let mut s = String::new();
     let w = &mut s;
-    writeln!(
+    emitln!(
         w,
         "import FreeCAD as App, FreeCADGui as Gui, TechDrawGui, os"
-    )
-    .unwrap();
-    writeln!(w, "from PySide import QtWidgets, QtCore").unwrap();
-    writeln!(w, "out = open({:?}, 'w')", result.to_string_lossy()).unwrap();
-    writeln!(
+    );
+    emitln!(w, "from PySide import QtWidgets, QtCore");
+    emitln!(w, "out = open({:?}, 'w')", result.to_string_lossy());
+    emitln!(
         w,
         "def R(k, v): out.write(f\"RESULT {{k}}={{v}}\\n\"); out.flush()"
-    )
-    .unwrap();
-    writeln!(w, "try:").unwrap();
-    writeln!(
+    );
+    emitln!(w, "try:");
+    emitln!(
         w,
         "    doc = App.openDocument({:?})",
         fcstd.to_string_lossy()
-    )
-    .unwrap();
-    writeln!(w, "    doc.recompute()").unwrap();
-    writeln!(w, "    p = doc.getObjectsByLabel('{page}')[0]").unwrap();
-    writeln!(w, "    p.ViewObject.doubleClicked()").unwrap();
+    );
+    emitln!(w, "    doc.recompute()");
+    emitln!(w, "    p = doc.getObjectsByLabel('{page}')[0]");
+    emitln!(w, "    p.ViewObject.doubleClicked()");
     crate::emit::settle(w, pause_ms);
     crate::emit::settled_report(w, views, dims);
-    writeln!(
+    emitln!(
         w,
         "    TechDrawGui.exportPageAsSvg(p, {:?})",
         svg.to_string_lossy()
-    )
-    .unwrap();
-    writeln!(
+    );
+    emitln!(
         w,
         "    TechDrawGui.exportPageAsPdf(p, {:?})",
         pdf.to_string_lossy()
-    )
-    .unwrap();
-    writeln!(w, "    R('render.mode', 'gui')").unwrap();
-    writeln!(w, "    R('done', True)").unwrap();
-    writeln!(w, "finally:").unwrap();
-    writeln!(w, "    out.close()").unwrap();
-    writeln!(w, "    os._exit(0)").unwrap();
+    );
+    emitln!(w, "    R('render.mode', 'gui')");
+    emitln!(w, "    R('done', True)");
+    emitln!(w, "finally:");
+    emitln!(w, "    out.close()");
+    emitln!(w, "    os._exit(0)");
     s
 }
 
@@ -222,16 +217,15 @@ fn page_script(
 fn view_script(fcstd: &Path, view: &str, fragment: &Path) -> String {
     let mut s = String::new();
     let w = &mut s;
-    writeln!(w, "import FreeCAD as App, TechDraw").unwrap();
-    writeln!(w, "doc = App.openDocument({:?})", fcstd.to_string_lossy()).unwrap();
-    writeln!(w, "doc.recompute()").unwrap();
-    writeln!(
+    emitln!(w, "import FreeCAD as App, TechDraw");
+    emitln!(w, "doc = App.openDocument({:?})", fcstd.to_string_lossy());
+    emitln!(w, "doc.recompute()");
+    emitln!(
         w,
         "open({:?}, 'w').write(TechDraw.viewPartAsSvg(doc.getObjectsByLabel('{view}')[0]))",
         fragment.to_string_lossy()
-    )
-    .unwrap();
-    writeln!(w, "print('RESULT done=True', flush=True)").unwrap();
+    );
+    emitln!(w, "print('RESULT done=True', flush=True)");
     s
 }
 

@@ -4,6 +4,17 @@
 //! what the cut shows, matched to the section's own edges and vertices by
 //! coincidence, and read back from the kernel.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
 use cad_engine::api::{DimensionFacts, Failure, Outcome, Status, build};
 use cad_vocab::api::{Lexicon, check};
 use std::path::Path;

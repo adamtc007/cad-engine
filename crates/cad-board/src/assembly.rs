@@ -12,7 +12,7 @@ use std::convert::Infallible;
 use crate::board::{Board, BoardError, PartId};
 use crate::interface::{Fit, InterfaceKind};
 use crate::table::{Fact, Handle, Node, Stored, no_facts, stored_common, unresolved};
-use crate::topology::{Curve, Vec3};
+use crate::topology::{Curve, Vec3, all3, zip3};
 
 /// An axis-aligned box: its least and greatest corners, in mm.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -42,24 +42,22 @@ impl BoundingBox {
         let mut min = [f64::INFINITY; 3];
         let mut max = [f64::NEG_INFINITY; 3];
         for p in points {
-            for i in 0..3 {
-                min[i] = min[i].min(p[i]);
-                max[i] = max[i].max(p[i]);
-            }
+            min = zip3(min, *p, f64::min);
+            max = zip3(max, *p, f64::max);
         }
         BoundingBox { min, max }
     }
 
     /// Whether `other` is this box within `tol` mm at every face.
     pub fn same(self, other: BoundingBox, tol: f64) -> bool {
-        (0..3).all(|i| {
-            (self.min[i] - other.min[i]).abs() <= tol && (self.max[i] - other.max[i]).abs() <= tol
-        })
+        let near = |a: f64, b: f64| (a - b).abs() <= tol;
+        all3(self.min, other.min, near) && all3(self.max, other.max, near)
     }
 
     /// Whether `other` lies inside this box, within `tol` mm.
     pub fn holds(self, other: BoundingBox, tol: f64) -> bool {
-        (0..3).all(|i| other.min[i] >= self.min[i] - tol && other.max[i] <= self.max[i] + tol)
+        all3(other.min, self.min, |o, s| o >= s - tol)
+            && all3(other.max, self.max, |o, s| o <= s + tol)
     }
 }
 
@@ -283,7 +281,11 @@ impl Placement {
         } else {
             (s, c)
         };
-        std::array::from_fn(|i| p[i] * c + kxp[i] * s + k[i] * kp * (1.0 - c) + self.at[i])
+        // Rodrigues: p cos + (k × p) sin + k (k·p)(1 − cos), then moved to `at`
+        let turned = zip3(zip3(p, kxp, |p, kxp| p * c + kxp * s), k, |t, k| {
+            t + k * kp * (1.0 - c)
+        });
+        zip3(turned, self.at, |t, at| t + at)
     }
 
     /// A turn by a whole number of quarter turns about x, y or z: a box stays

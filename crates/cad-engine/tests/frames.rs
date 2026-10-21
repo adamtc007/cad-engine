@@ -3,6 +3,17 @@
 //! recorded on the board and checked against where the kernel put the sketch;
 //! `to-depth` cuts into the material from the face, and `around` is the rim there.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
 use cad_board::api::{Curve, Frame, Resolution};
 use cad_engine::api::{Outcome, Source, Status, build};
 use std::f64::consts::PI;

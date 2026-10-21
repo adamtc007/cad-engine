@@ -1,6 +1,17 @@
 //! The dressed spindle housing (examples/spindle-housing-dressed.cad): placement from a
 //! face, references, fillet and chamfer, proved against the kernel and a hand value.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
 use cad_board::api::{Binding, Curve, Rebind, Resolution};
 use cad_engine::api::{Outcome, Source, Status, build};
 use std::path::Path;

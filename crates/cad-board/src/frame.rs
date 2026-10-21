@@ -180,7 +180,7 @@ pub fn face_frame(face: &FaceInfo, shape: &Shape, from: FrameOrigin) -> Result<F
         .iter()
         .filter(|e| e.faces.contains(&face.name))
         .filter_map(|e| match e.curve {
-            Curve::Line { from, to } => Some((from, to)),
+            Curve::Line { from: start, to } => Some((start, to)),
             Curve::Circle { .. } | Curve::Other => None,
         })
         .collect();

@@ -150,13 +150,15 @@ fn lower_sketch(
     // the places were not all known when the sketch was checked: ask again
     if item.profiles().iter().any(|p| p.centre_of().is_some()) {
         let mut parents: Vec<Option<usize>> = Vec::new();
-        for (i, p) in profiles.iter().enumerate() {
-            let parent =
-                p.place(&profiles[..i], &parents)
-                    .map_err(|_| LowerError::ProfilesOverlap {
-                        label: item.label().to_owned(),
-                    })?;
+        let mut before = Vec::with_capacity(profiles.len());
+        for p in &profiles {
+            let parent = p
+                .place(&before, &parents)
+                .map_err(|_| LowerError::ProfilesOverlap {
+                    label: item.label().to_owned(),
+                })?;
             parents.push(parent);
+            before.push(*p);
         }
         if parents != item.parents() {
             return Err(LowerError::NestingChanged {
@@ -167,50 +169,44 @@ fn lower_sketch(
     let mut geom = Vec::new();
     let mut cons = Vec::new();
     for p in &profiles {
-        let base = geom.len();
         let at = p.at();
         match p.kind() {
             ProfileKind::Rect { w, h } => {
                 let (x, y) = at;
-                geom.extend([
-                    Geom::Line {
-                        a: (x, y),
-                        b: (x + w, y),
-                    },
-                    Geom::Line {
-                        a: (x + w, y),
-                        b: (x + w, y + h),
-                    },
-                    Geom::Line {
-                        a: (x + w, y + h),
-                        b: (x, y + h),
-                    },
-                    Geom::Line {
-                        a: (x, y + h),
-                        b: (x, y),
-                    },
-                ]);
+                // each line's index is where it lands in the sketch
+                let [l0, l1, l2, l3] = [
+                    ((x, y), (x + w, y)),
+                    ((x + w, y), (x + w, y + h)),
+                    ((x + w, y + h), (x, y + h)),
+                    ((x, y + h), (x, y)),
+                ]
+                .map(|(a, b)| {
+                    let line = geom.len();
+                    geom.push(Geom::Line { a, b });
+                    line
+                });
                 cons.extend([
-                    Cons::Coincident(base, End, base + 1, Start),
-                    Cons::Coincident(base + 1, End, base + 2, Start),
-                    Cons::Coincident(base + 2, End, base + 3, Start),
-                    Cons::Coincident(base + 3, End, base, Start),
-                    Cons::Horizontal(base),
-                    Cons::Horizontal(base + 2),
-                    Cons::Vertical(base + 1),
-                    Cons::Vertical(base + 3),
+                    Cons::Coincident(l0, End, l1, Start),
+                    Cons::Coincident(l1, End, l2, Start),
+                    Cons::Coincident(l2, End, l3, Start),
+                    Cons::Coincident(l3, End, l0, Start),
+                    Cons::Horizontal(l0),
+                    Cons::Horizontal(l2),
+                    Cons::Vertical(l1),
+                    Cons::Vertical(l3),
                 ]);
-                cons.extend(pin(base, Start, at));
-                cons.push(Cons::LengthX(base, Mm(w)));
-                cons.push(Cons::LengthY(base + 1, Mm(h)));
+                cons.extend(pin(l0, Start, at));
+                cons.push(Cons::LengthX(l0, Mm(w)));
+                cons.push(Cons::LengthY(l1, Mm(h)));
             }
             ProfileKind::Circle { d } => {
+                let circle = geom.len();
                 geom.push(Geom::Circle {
                     c: at,
                     r: Mm(d / 2.0),
                 });
-                cons.push(Cons::Diameter(base, Mm(d)));
-                cons.extend(pin(base, Pos::Centre, at));
+                cons.push(Cons::Diameter(circle, Mm(d)));
+                cons.extend(pin(circle, Pos::Centre, at));
             }
         }
     }
@@ -820,8 +816,10 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
                 y: f.v(),
                 z: f.n(),
             },
-            after: program.items()[..d.before()]
+            after: program
+                .items()
                 .iter()
+                .take(d.before())
                 .filter(|i| matches!(i, Item::Feature(_)))
                 .count(),
         });

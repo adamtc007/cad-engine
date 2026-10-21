@@ -3,6 +3,17 @@
 //! the crossing named), never a prediction the kernel contradicts. A ring
 //! through the solid is refused at check; a blind ring is a groove, predicted.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
 use cad_engine::api::{Failure, Outcome, Source, Status, build};
 use cad_vocab::api::{Lexicon, ProblemKind, check};
 use std::f64::consts::PI;

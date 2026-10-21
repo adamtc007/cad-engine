@@ -210,7 +210,7 @@ pub fn view_geometry(r: &Report, name: &str) -> Option<ViewGeometry> {
             break;
         };
         let f: Vec<&str> = line.split('|').collect();
-        let [kind, from, to, centre, radius] = f.as_slice() else {
+        let [kind, from, to, arc_centre, radius] = f.as_slice() else {
             return None;
         };
         let flat = |s: &str| vec3(s).map(|v| [v[0], v[1]]);
@@ -220,7 +220,7 @@ pub fn view_geometry(r: &Report, name: &str) -> Option<ViewGeometry> {
                 to: flat(to)?,
             },
             "Circle" => Curve2::Circle {
-                centre: flat(centre)?,
+                centre: flat(arc_centre)?,
                 radius: radius.parse().ok()?,
             },
             _ => Curve2::Other,

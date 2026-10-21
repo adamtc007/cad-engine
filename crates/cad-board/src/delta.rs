@@ -52,7 +52,10 @@ impl Delta {
 
     /// The change from `before` to `after`.
     pub(crate) fn between(before: Facts, after: Facts) -> Delta {
-        let d = |a: u32, b: u32| i32::try_from(i64::from(b) - i64::from(a)).unwrap_or(i32::MAX);
+        // two u32 counts widened to i64: their difference is exact
+        let d = |a: u32, b: u32| {
+            i32::try_from(i64::from(b).saturating_sub(i64::from(a))).unwrap_or(i32::MAX)
+        };
         Delta::new(
             d(before.euler.vertices, after.euler.vertices),
             d(before.euler.edges, after.euler.edges),
@@ -63,32 +66,37 @@ impl Delta {
         )
     }
 
-    pub(crate) fn plus(self, o: Delta) -> Delta {
-        Delta::new(
-            self.vertices + o.vertices,
-            self.edges + o.edges,
-            self.faces + o.faces,
-            self.loops + o.loops,
-            self.shells + o.shells,
-            self.genus + o.genus,
-        )
+    /// The two deltas together; one past what a count holds is a [`Gap::Underflow`].
+    pub(crate) fn plus(self, o: Delta) -> Result<Delta, Gap> {
+        let add = |a: i32, b: i32| a.checked_add(b).ok_or(Gap::Underflow);
+        Ok(Delta::new(
+            add(self.vertices, o.vertices)?,
+            add(self.edges, o.edges)?,
+            add(self.faces, o.faces)?,
+            add(self.loops, o.loops)?,
+            add(self.shells, o.shells)?,
+            add(self.genus, o.genus)?,
+        ))
     }
 
-    pub(crate) fn times(self, k: i32) -> Delta {
-        Delta::new(
-            self.vertices * k,
-            self.edges * k,
-            self.faces * k,
-            self.loops * k,
-            self.shells * k,
-            self.genus * k,
-        )
+    /// `k` times the delta; past what a count holds is a [`Gap::Underflow`].
+    pub(crate) fn times(self, k: i32) -> Result<Delta, Gap> {
+        let mul = |a: i32| a.checked_mul(k).ok_or(Gap::Underflow);
+        Ok(Delta::new(
+            mul(self.vertices)?,
+            mul(self.edges)?,
+            mul(self.faces)?,
+            mul(self.loops)?,
+            mul(self.shells)?,
+            mul(self.genus)?,
+        ))
     }
 
     /// `before + self`; a count driven below zero is a [`Gap::Underflow`].
     pub(crate) fn apply(self, before: Facts) -> Result<Facts, Gap> {
         let e = before.euler;
-        let add = |count: u32, d: i32| u32::try_from(i64::from(count) + i64::from(d)).ok();
+        let add =
+            |count: u32, d: i32| u32::try_from(i64::from(count).checked_add(i64::from(d))?).ok();
         let sum = (
             add(e.vertices, self.vertices),
             add(e.edges, self.edges),
@@ -200,7 +208,7 @@ pub enum Gap {
     ManyProfiles,
     /// The base feature has not been built, so there are no facts to add to.
     BaseNotBuilt,
-    /// The delta would take a count below zero.
+    /// The delta would take a count below zero, or past what a count holds.
     Underflow,
     /// The edges it works on are not resolved yet: the kernel has to be asked
     /// about the shape before this is even a question.
@@ -220,10 +228,24 @@ fn polygon_sides(shape: ProfileShape) -> Result<Option<i32>, Gap> {
     }
 }
 
+/// `a·n + b` for an n-gon's counts; past what a count holds is a [`Gap::Underflow`].
+fn per_side(a: i32, n: i32, b: i32) -> Result<i32, Gap> {
+    a.checked_mul(n)
+        .and_then(|an| an.checked_add(b))
+        .ok_or(Gap::Underflow)
+}
+
 /// The solid a profile sweeps out, from nothing: a prism, or a cylinder with its seam.
 fn tool_solid(shape: ProfileShape) -> Result<Delta, Gap> {
     Ok(match polygon_sides(shape)? {
-        Some(n) => Delta::new(2 * n, 3 * n, n + 2, n + 2, 1, 0),
+        Some(n) => Delta::new(
+            per_side(2, n, 0)?,
+            per_side(3, n, 0)?,
+            per_side(1, n, 2)?,
+            per_side(1, n, 2)?,
+            1,
+            0,
+        ),
         None => Delta::new(2, 3, 3, 3, 1, 0),
     })
 }
@@ -232,7 +254,14 @@ fn tool_solid(shape: ProfileShape) -> Result<Delta, Gap> {
 /// each gain an inner loop, the walls are new faces, the genus rises by one.
 fn through_cut(shape: ProfileShape) -> Result<Delta, Gap> {
     Ok(match polygon_sides(shape)? {
-        Some(n) => Delta::new(2 * n, 3 * n, n, n + 2, 0, 1),
+        Some(n) => Delta::new(
+            per_side(2, n, 0)?,
+            per_side(3, n, 0)?,
+            n,
+            per_side(1, n, 2)?,
+            0,
+            1,
+        ),
         None => Delta::new(2, 3, 1, 3, 0, 1),
     })
 }
@@ -249,7 +278,14 @@ fn through_cut(shape: ProfileShape) -> Result<Delta, Gap> {
 /// before and after.
 fn blind_cut(shape: ProfileShape) -> Result<Delta, Gap> {
     Ok(match polygon_sides(shape)? {
-        Some(n) => Delta::new(2 * n, 3 * n, n + 1, n + 2, 0, 0),
+        Some(n) => Delta::new(
+            per_side(2, n, 0)?,
+            per_side(3, n, 0)?,
+            per_side(1, n, 1)?,
+            per_side(1, n, 2)?,
+            0,
+            0,
+        ),
         None => Delta::new(2, 3, 2, 3, 0, 0),
     })
 }
@@ -318,15 +354,16 @@ impl Step {
             Step::LocalOp { edges } => {
                 solid_of(before)?;
                 let k = i32::try_from(edges).map_err(|_| Gap::Underflow)?;
-                Ok(ISOLATED_EDGE_LOCAL_OP.times(k))
+                ISOLATED_EDGE_LOCAL_OP.times(k)
             }
             Step::InteriorThrough { shape } => through_cut(shape),
             Step::Island { shape } => island(shape),
             Step::Transform { source, instances } => {
                 let k = i32::try_from(instances).map_err(|_| Gap::Underflow)?;
-                match k {
-                    0 => Err(Gap::NoInstances),
-                    _ => Ok(source.times(k - 1)),
+                // the copies besides the one it repeats
+                match k.checked_sub(1) {
+                    Some(more) if k > 0 => source.times(more),
+                    Some(_) | None => Err(Gap::NoInstances),
                 }
             }
         }
@@ -339,7 +376,7 @@ impl Step {
 pub fn postcondition(before: Facts, steps: &[Step]) -> Result<Facts, Gap> {
     steps
         .iter()
-        .try_fold(Delta::ZERO, |sum, step| Ok(sum.plus(step.delta(before)?)))?
+        .try_fold(Delta::ZERO, |sum, step| sum.plus(step.delta(before)?))?
         .apply(before)
 }
 

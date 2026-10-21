@@ -6,6 +6,17 @@
 //! of the assembly (how many instances, their total volume) are held against
 //! the board's prediction, and a difference refuses the build.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
 mod common;
 
 use cad_board::api::BoundingBox;

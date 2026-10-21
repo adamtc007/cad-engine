@@ -35,9 +35,14 @@ impl Euler {
         let l = i64::from(self.loops);
         let s = i64::from(self.shells);
         let g = i64::from(self.genus);
-        let lhs = v - e + f - (l - f);
-        let rhs = 2 * (s - g);
-        match lhs - rhs {
+        // six u32 counts widened to i64 stay far from its ends, so these
+        // saturating sums are exact
+        let lhs = v
+            .saturating_sub(e)
+            .saturating_add(f)
+            .saturating_sub(l.saturating_sub(f));
+        let rhs = s.saturating_sub(g).saturating_mul(2);
+        match lhs.saturating_sub(rhs) {
             0 => Ledger::Balanced,
             d => Ledger::Unbalanced(d),
         }
@@ -64,7 +69,9 @@ impl SketchDof {
     pub fn geometry(mut self, kind: SketchGeometryKind, count: u32) -> Result<Self, Unsupported> {
         match kind.dof() {
             GeometryDof::Fixed(dof) => {
-                self.geometry += dof * count;
+                // a sketch whose freedom passes u32 cannot be held in memory;
+                // saturating keeps the count from wrapping round to a balance
+                self.geometry = self.geometry.saturating_add(dof.saturating_mul(count));
                 Ok(self)
             }
             GeometryDof::Unsupported => Err(Unsupported(kind)),
@@ -73,7 +80,10 @@ impl SketchDof {
 
     /// Add `count` constraints of one kind.
     pub fn constraint(mut self, kind: ConstraintKind, count: u32) -> Self {
-        self.constraints += kind.removes() * count;
+        // as for geometry: saturating, never wrapping round to a balance
+        self.constraints = self
+            .constraints
+            .saturating_add(kind.removes().saturating_mul(count));
         self
     }
 
@@ -84,7 +94,8 @@ impl SketchDof {
 
     /// Remaining degrees of freedom; negative means over-constrained.
     pub fn remaining(self) -> i64 {
-        i64::from(self.geometry) - i64::from(self.constraints)
+        // two u32 counts widened to i64: their difference is exact
+        i64::from(self.geometry).saturating_sub(i64::from(self.constraints))
     }
 
     pub fn check(self) -> Ledger {
@@ -117,18 +128,22 @@ impl AssemblyDof {
         }
     }
 
+    // the counts saturate rather than wrap: an assembly of more than u32
+    // parts or mates cannot be held, and a wrapped count could balance
     pub fn parts(mut self, count: u32) -> Self {
-        self.parts += count;
+        self.parts = self.parts.saturating_add(count);
         self
     }
 
     pub fn ground(mut self, count: u32) -> Self {
-        self.grounded += count;
+        self.grounded = self.grounded.saturating_add(count);
         self
     }
 
     pub fn mate(mut self, kind: MateKind, count: u32) -> Self {
-        self.removed += kind.removes() * count;
+        self.removed = self
+            .removed
+            .saturating_add(kind.removes().saturating_mul(count));
         self
     }
 
@@ -140,12 +155,17 @@ impl AssemblyDof {
 
     /// Mobility the counts predict.
     pub fn mobility(self) -> i64 {
-        let free = i64::from(RIGID_PART_DOF) * (i64::from(self.parts) - i64::from(self.grounded));
-        free - i64::from(self.removed)
+        // u32 counts widened to i64 stay far from its ends: exact
+        let free = i64::from(RIGID_PART_DOF)
+            .saturating_mul(i64::from(self.parts).saturating_sub(i64::from(self.grounded)));
+        free.saturating_sub(i64::from(self.removed))
     }
 
     pub fn check(self) -> Ledger {
-        match self.mobility() - i64::from(self.designed_mobility) {
+        match self
+            .mobility()
+            .saturating_sub(i64::from(self.designed_mobility))
+        {
             0 => Ledger::Balanced,
             d => Ledger::Unbalanced(d),
         }

@@ -345,11 +345,18 @@ pub(crate) struct EntryFace {
     pub(crate) thickness: Option<f64>,
 }
 
+/// The token index `n` on from `i`. An index is at most the token count, so it
+/// never saturates; past the end, `get` finds nothing.
+fn after(i: usize, n: usize) -> usize {
+    i.saturating_add(n)
+}
+
 /// The world axis a direction runs along, and which way, if it runs along one.
 pub(crate) fn world_axis(d: Vec3) -> Option<(usize, f64)> {
-    (0..3)
-        .find(|i| (d[*i].abs() - 1.0).abs() <= 1e-9)
-        .map(|i| (i, d[i].signum()))
+    d.iter()
+        .enumerate()
+        .find(|(_, c)| (c.abs() - 1.0).abs() <= 1e-9)
+        .map(|(i, c)| (i, c.signum()))
 }
 
 /// A profile drawn in `frame`, in the two world axes `a` and `b` of the plane it
@@ -359,7 +366,7 @@ pub(crate) fn in_world(p: Profile, frame: Frame, a: usize, b: usize) -> Option<P
     match p.kind {
         ProfileKind::Circle { d } => {
             let c = frame.point(x, y);
-            Some(Profile::circle((c[a], c[b]), d))
+            Some(Profile::circle((*c.get(a)?, *c.get(b)?), d))
         }
         ProfileKind::Rect { w, h } => {
             let along = |d: Vec3| world_axis(d).is_some_and(|(i, _)| i == a || i == b);
@@ -367,10 +374,12 @@ pub(crate) fn in_world(p: Profile, frame: Frame, a: usize, b: usize) -> Option<P
                 return None;
             }
             let (p0, p1) = (frame.point(x, y), frame.point(x + w, y + h));
+            let (a0, a1) = (*p0.get(a)?, *p1.get(a)?);
+            let (b0, b1) = (*p0.get(b)?, *p1.get(b)?);
             Some(Profile::rect(
-                (p0[a].min(p1[a]), p0[b].min(p1[b])),
-                (p1[a] - p0[a]).abs(),
-                (p1[b] - p0[b]).abs(),
+                (a0.min(a1), b0.min(b1)),
+                (a1 - a0).abs(),
+                (b1 - b0).abs(),
             ))
         }
     }
@@ -404,7 +413,7 @@ pub(crate) fn footprint(
             })
         })
         .collect::<Option<Vec<Outline>>>()?;
-    let c = frame.origin()[k];
+    let c = *frame.origin().get(k)?;
     let span = match depth {
         None => (f64::NEG_INFINITY, f64::INFINITY),
         Some(d) if sign > 0.0 => (c - d, c),
@@ -978,7 +987,7 @@ pub(crate) fn path_refusal(path: &str) -> Option<String> {
 /// it is drawn as it looks (`GroupSlot::of`).
 pub(crate) fn group_refusal(from: &[Projection]) -> Option<String> {
     for (i, p) in from.iter().enumerate() {
-        if from[..i].contains(p) {
+        if from.iter().take(i).any(|seen| seen == p) {
             return Some(format!("it names the {} side twice", p.name()));
         }
     }
@@ -1333,8 +1342,10 @@ impl<'a> Machine<'a> {
         if self.mode != Mode::Check || open.name.is_empty() {
             return;
         }
-        let first = self.problems[open.problems_from.min(self.problems.len())..]
+        let first = self
+            .problems
             .iter()
+            .skip(open.problems_from)
             .find(|p| p.is_error());
         if let Some(p) = first {
             self.errored.push(ErroredSketch {
@@ -1347,24 +1358,23 @@ impl<'a> Machine<'a> {
 
     pub(crate) fn run(&mut self, toks: &[Token]) {
         let mut i = 0;
-        while i < toks.len() {
-            let t = &toks[i];
+        while let Some(t) = toks.get(i) {
             match &t.kind {
-                TokenKind::Comment(_) => i += 1,
+                TokenKind::Comment(_) => i = after(i, 1),
                 TokenKind::Text(text) => {
                     self.problem(ProblemKind::StrayText(text.clone()), t.loc);
-                    i += 1;
+                    i = after(i, 1);
                 }
                 TokenKind::Literal(l) => {
                     self.stack.push(Slot {
                         ty: l.ty(),
                         value: l.value.map_or(Value::Pending(t.loc), Value::Num),
                     });
-                    i += 1;
+                    i = after(i, 1);
                 }
                 TokenKind::BareNumber => {
                     self.stack.push(Slot::poison(Ty::Length));
-                    i += 1;
+                    i = after(i, 1);
                 }
                 TokenKind::Named(key) => {
                     self.problem(
@@ -1375,16 +1385,16 @@ impl<'a> Machine<'a> {
                         },
                         t.loc,
                     );
-                    i += 1;
+                    i = after(i, 1);
                 }
                 TokenKind::Stack(sc) => {
                     self.annotate(sc, t.loc);
-                    i += 1;
+                    i = after(i, 1);
                 }
                 TokenKind::DefStart => i = self.define(toks, i),
                 TokenKind::DefEnd => {
                     self.problem(ProblemKind::StrayDefinitionEnd, t.loc);
-                    i += 1;
+                    i = after(i, 1);
                 }
                 TokenKind::Word(_) => i = self.word(toks, i),
             }
@@ -1468,10 +1478,14 @@ impl<'a> Machine<'a> {
     // ---- words ------------------------------------------------------------
 
     pub(crate) fn word(&mut self, toks: &[Token], i: usize) -> usize {
-        let TokenKind::Word(w) = &toks[i].kind else {
-            return i + 1;
+        let Some(Token {
+            kind: TokenKind::Word(w),
+            loc,
+        }) = toks.get(i)
+        else {
+            return after(i, 1);
         };
-        let loc = toks[i].loc;
+        let loc = *loc;
         let lex = self.lex;
         let entry = lex.get(w);
         let def = if entry.is_none() {
@@ -1481,7 +1495,7 @@ impl<'a> Machine<'a> {
         };
         // The word reads ahead: its name operand, then its named values. They
         // belong to it, and nothing is carried to the word after (ruled 2026-10-19).
-        let mut j = i + 1;
+        let mut j = after(i, 1);
         let mut name = None;
         if entry.is_some_and(|e| e.takes_name)
             && let Some(Token {
@@ -1490,7 +1504,7 @@ impl<'a> Machine<'a> {
             }) = toks.get(j)
         {
             name = Some((n.clone(), *name_loc));
-            j += 1;
+            j = after(j, 1);
         }
         // or the file it reads, in quotes (`part "housing.cad"`)
         if entry.is_some_and(|e| e.takes_file)
@@ -1500,7 +1514,7 @@ impl<'a> Machine<'a> {
             }) = toks.get(j)
         {
             name = Some((f.clone(), *file_loc));
-            j += 1;
+            j = after(j, 1);
         }
         let mut named = Vec::new();
         while let Some(Token {
@@ -1517,7 +1531,7 @@ impl<'a> Machine<'a> {
                     .any(|p| p.label == *key && matches!(p.ty, Ty::Envelope | Ty::Point3))
             });
             if several {
-                let mut k = j + 1;
+                let mut k = after(j, 1);
                 let mut lits = Vec::new();
                 let mut last = *key_loc;
                 while lits.len() < 3
@@ -1528,7 +1542,7 @@ impl<'a> Machine<'a> {
                 {
                     lits.push(*l);
                     last = *l_loc;
-                    k += 1;
+                    k = after(k, 1);
                 }
                 if !lits.is_empty() {
                     named.push(Named {
@@ -1558,14 +1572,14 @@ impl<'a> Machine<'a> {
                         kind: TokenKind::Literal(angle),
                         loc: l,
                     }),
-                ) = (toks.get(j + 1), toks.get(j + 2))
+                ) = (toks.get(after(j, 1)), toks.get(after(j, 2)))
             {
                 named.push(Named {
                     key: key.clone(),
                     value: NamedValue::Turn(axis.clone(), *angle),
                     loc: key_loc.through(*l),
                 });
-                j += 3;
+                j = after(j, 3);
                 continue;
             }
             let pair = entry.is_some_and(|e| {
@@ -1575,7 +1589,7 @@ impl<'a> Machine<'a> {
                     .chain(&e.optional)
                     .any(|p| p.label == *key && p.ty == Ty::Position)
             });
-            let value = match (toks.get(j + 1), toks.get(j + 2)) {
+            let pair_value = match (toks.get(after(j, 1)), toks.get(after(j, 2))) {
                 (
                     Some(Token {
                         kind: TokenKind::Literal(a),
@@ -1588,13 +1602,13 @@ impl<'a> Machine<'a> {
                 ) if pair => Some((NamedValue::Pair(*a, *b), *l)),
                 _ => None,
             };
-            if let Some((value, value_loc)) = value {
+            if let Some((value, value_loc)) = pair_value {
                 named.push(Named {
                     key: key.clone(),
                     value,
                     loc: key_loc.through(value_loc),
                 });
-                j += 3;
+                j = after(j, 3);
                 continue;
             }
             // several names of one kind: as many words as are among its names
@@ -1607,7 +1621,7 @@ impl<'a> Machine<'a> {
                     .and_then(|p| p.ty.names())
             });
             if let Some(names) = list {
-                let mut k = j + 1;
+                let mut k = after(j, 1);
                 let mut given = Vec::new();
                 while let Some(Token {
                     kind: TokenKind::Word(n),
@@ -1616,7 +1630,7 @@ impl<'a> Machine<'a> {
                     && names.contains(&n.as_str())
                 {
                     given.push((n.clone(), *l));
-                    k += 1;
+                    k = after(k, 1);
                 }
                 if let Some(&(_, last)) = given.last() {
                     named.push(Named {
@@ -1628,7 +1642,7 @@ impl<'a> Machine<'a> {
                     continue;
                 }
             }
-            let value = match toks.get(j + 1) {
+            let value = match toks.get(after(j, 1)) {
                 Some(Token {
                     kind: TokenKind::Word(n),
                     loc: l,
@@ -1663,7 +1677,7 @@ impl<'a> Machine<'a> {
                         value,
                         loc: key_loc.through(value_loc),
                     });
-                    j += 2;
+                    j = after(j, 2);
                 }
                 None => {
                     self.problem(
@@ -1679,7 +1693,7 @@ impl<'a> Machine<'a> {
                         value: NamedValue::Skip,
                         loc: *key_loc,
                     });
-                    j += 1;
+                    j = after(j, 1);
                 }
             }
         }
@@ -1910,19 +1924,24 @@ impl<'a> Machine<'a> {
         let alt = if fits(&e.signature.inputs) {
             None
         } else {
-            e.also.iter().position(|alt| fits(alt)).or_else(|| {
-                self.stack.last().and_then(|top| {
-                    e.also
-                        .iter()
-                        .position(|alt| alt.last().is_some_and(|p| p.ty == top.ty))
+            e.also
+                .iter()
+                .enumerate()
+                .find(|(_, alt)| fits(alt))
+                .or_else(|| {
+                    self.stack.last().and_then(|top| {
+                        e.also
+                            .iter()
+                            .enumerate()
+                            .find(|(_, alt)| alt.last().is_some_and(|p| p.ty == top.ty))
+                    })
                 })
-            })
         };
         let e = match alt {
-            Some(i) => {
+            Some((i, inputs)) => {
                 also = Entry {
                     signature: Signature {
-                        inputs: e.also[i].clone(),
+                        inputs: inputs.clone(),
                         outputs: e
                             .also_outputs
                             .get(i)
@@ -2063,7 +2082,8 @@ impl<'a> Machine<'a> {
         if def.labelled && label.is_none() {
             // Expand under a placeholder so the words after the call are not
             // reported for what this one mistake left undone.
-            self.placeholders += 1;
+            // one per call expanded, bounded by the source's tokens: never saturates
+            self.placeholders = self.placeholders.saturating_add(1);
             label = Some(format!("_{}", self.placeholders));
         }
         self.labelled |= def.labelled;
@@ -2071,9 +2091,10 @@ impl<'a> Machine<'a> {
         if let Some(n) = label {
             self.scope.push(n);
         }
-        self.depth += 1;
+        // one level per definition expanding, bounded by the definitions: never saturates
+        self.depth = self.depth.saturating_add(1);
         self.run(&def.body);
-        self.depth -= 1;
+        self.depth = self.depth.saturating_sub(1);
         if scoped {
             self.scope.pop();
         }
@@ -2213,17 +2234,21 @@ impl<'a> Machine<'a> {
 
     /// `: name ( sig ) \ gloss \ example: ... body ;` Returns the index after `;`.
     pub(crate) fn define(&mut self, toks: &[Token], i: usize) -> usize {
-        let start = toks[i].loc;
-        let Some(rel) = toks[i + 1..]
+        let Some((first, rest)) = toks.get(i..).and_then(<[Token]>::split_first) else {
+            return toks.len();
+        };
+        let start = first.loc;
+        let Some((header, _)) = rest
             .iter()
             .position(|t| matches!(t.kind, TokenKind::DefEnd))
+            .and_then(|rel| rest.split_at_checked(rel))
         else {
             self.problem(ProblemKind::UnterminatedDefinition, start);
             return toks.len();
         };
-        let end = i + 1 + rel;
-        self.define_from(&toks[i + 1..end], start);
-        end + 1
+        self.define_from(header, start);
+        // past the `:`, the header and the `;`
+        after(i, header.len().saturating_add(2))
     }
 
     pub(crate) fn define_from(&mut self, header: &[Token], start: Loc) {
@@ -2315,7 +2340,7 @@ impl<'a> Machine<'a> {
             return;
         }
         let mut body = Vec::new();
-        for t in &header[4..] {
+        for t in header.iter().skip(4) {
             match &t.kind {
                 TokenKind::Comment(_) => {}
                 TokenKind::DefStart => self.problem(ProblemKind::NestedDefinition, t.loc),

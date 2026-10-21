@@ -93,6 +93,12 @@ impl Cursor {
         Cursor(id.0)
     }
 
+    /// The cursor just after a node. A node's place is less than the
+    /// history's length, so one more cannot pass `usize`.
+    pub(crate) fn after(id: NodeId) -> Cursor {
+        Cursor(id.0.saturating_add(1))
+    }
+
     /// How many nodes of the history lie before the cursor.
     pub fn index(self) -> usize {
         self.0
@@ -1109,7 +1115,7 @@ impl Board {
         let at = self.ref_at(id)?;
         let past = self.first_blocked().is_some_and(|b| b.0 < at.0);
         match self.ref_producer(id) {
-            Some(f) if past && self.blocked_by(f).is_none() => Some(Cursor(f.0 + 1)),
+            Some(f) if past && self.blocked_by(f).is_none() => Some(Cursor::after(f)),
             Some(_) | None => Some(at),
         }
     }
@@ -1266,12 +1272,12 @@ impl Board {
         // the sketch is a set of outlines, each with its holes; the word composes
         // the delta of each group, and a group the board cannot derive is a gap
         let mut steps = Vec::new();
-        let mut outlines = 0;
+        let mut outlines: usize = 0;
         for (i, (shape, parent)) in profiles.iter().enumerate() {
             if parent.is_some() {
                 continue;
             }
-            outlines += 1;
+            outlines = outlines.saturating_add(1);
             let shape = *shape;
             let holes = profiles.iter().filter(|(_, p)| *p == Some(i));
             steps.push(Step::Sweep { shape, op });
@@ -1388,7 +1394,7 @@ impl Board {
             && lines
                 .iter()
                 .enumerate()
-                .all(|(i, a)| lines.iter().skip(i + 1).all(|b| !meet(a, b)));
+                .all(|(i, a)| lines.iter().skip(i.saturating_add(1)).all(|b| !meet(a, b)));
         if !isolated || lines.is_empty() {
             return Err(Gap::NeedsRehearsal(Reaction::LocalOperation));
         }
@@ -1484,7 +1490,7 @@ impl Board {
     }
 
     pub fn cursor_after(&self, name: &str) -> Option<Cursor> {
-        self.find(name).map(|id| Cursor(id.0 + 1))
+        self.find(name).map(Cursor::after)
     }
 
     /// Every cursor from the start to the end of the history.

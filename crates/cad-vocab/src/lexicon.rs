@@ -486,7 +486,7 @@ impl Lexicon {
     }
 
     pub(crate) fn get(&self, name: &str) -> Option<&Entry> {
-        self.index.get(name).map(|i| &self.entries[*i])
+        self.index.get(name).and_then(|i| self.entries.get(*i))
     }
 
     /// The words, in the order written.

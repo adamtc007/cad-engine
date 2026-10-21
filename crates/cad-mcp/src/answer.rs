@@ -9,7 +9,7 @@ use cad_engine::api::{
     SketchDof, Source, Status, word_name,
 };
 use cad_vocab::api::{ErroredSketch, Problem, QUERY_CODE, QueryItem, Vocab};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 pub(crate) fn word(w: Word) -> &'static str {
     word_name(w)
@@ -196,15 +196,18 @@ fn failure(f: &Failure) -> Value {
         Failure::Part { name, .. } => ("part", Some(name.clone())),
         Failure::Instance { name, .. } => ("instance", Some(name.clone())),
     };
-    let mut v = json!({ "kind": kind, "feature": feature, "detail": format!("{f:?}") });
+    let mut v = Map::new();
+    v.insert("kind".to_owned(), json!(kind));
+    v.insert("feature".to_owned(), json!(feature));
+    v.insert("detail".to_owned(), json!(format!("{f:?}")));
     if let Failure::Mismatch {
         predicted,
         reported,
         ..
     } = f
     {
-        v["predicted"] = facts(*predicted);
-        v["reported"] = facts(*reported);
+        v.insert("predicted".to_owned(), facts(*predicted));
+        v.insert("reported".to_owned(), facts(*reported));
     }
     // a part's own build's failures, each as its own
     if let Failure::Part {
@@ -214,11 +217,14 @@ fn failure(f: &Failure) -> Value {
         ..
     } = f
     {
-        v["file"] = json!(file);
-        v["why"] = json!(why);
-        v["failures"] = json!(failures.iter().map(failure).collect::<Vec<_>>());
+        v.insert("file".to_owned(), json!(file));
+        v.insert("why".to_owned(), json!(why));
+        v.insert(
+            "failures".to_owned(),
+            json!(failures.iter().map(failure).collect::<Vec<_>>()),
+        );
     }
-    v
+    Value::Object(v)
 }
 
 fn moves(ms: &[Move]) -> Vec<Value> {
@@ -454,12 +460,14 @@ pub(crate) fn legal_moves(
                 .collect(),
         })
         .collect();
-    let mut v = json!({ "cursor": label, "legal_moves": moves(&ms) });
+    let mut v = Map::new();
+    v.insert("cursor".to_owned(), json!(label));
+    v.insert("legal_moves".to_owned(), json!(moves(&ms)));
     // a cursor inside a hole: the words that would fill it
     if let Some(q) = hole {
-        v["fills"] = query(q);
+        v.insert("fills".to_owned(), query(q));
     }
-    v
+    Value::Object(v)
 }
 
 fn executor(e: Executor) -> &'static str {
@@ -502,20 +510,32 @@ pub(crate) fn render(o: &Outcome) -> Value {
     })
 }
 
+/// The alphabet's letter for the low six bits of `n`.
+#[expect(
+    clippy::expect_used,
+    reason = "masked to six bits, the index is always inside the 64-letter alphabet"
+)]
+fn sextet(alphabet: &[u8; 64], n: u32) -> u8 {
+    usize::try_from(n & 63)
+        .ok()
+        .and_then(|k| alphabet.get(k).copied())
+        .expect(
+            "`n & 63` is below 64, the alphabet's length (base64_is_rfc_4648 checks the encoding)",
+        )
+}
+
 /// Bytes as base64 (RFC 4648, padded), as an MCP image's data is carried.
 pub(crate) fn base64(bytes: &[u8]) -> String {
     const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    // a capacity hint: saturating only reserves less
+    let mut out = String::with_capacity(bytes.len().div_ceil(3).saturating_mul(4));
     for chunk in bytes.chunks(3) {
-        let b = [
-            chunk[0],
-            chunk.get(1).copied().unwrap_or(0),
-            chunk.get(2).copied().unwrap_or(0),
-        ];
-        let n = (u32::from(b[0]) << 16) | (u32::from(b[1]) << 8) | u32::from(b[2]);
+        // a chunk of `chunks(3)` is never empty: only its tail is padded with 0
+        let [b0, b1, b2] = std::array::from_fn(|i| chunk.get(i).copied().unwrap_or(0));
+        let n = (u32::from(b0) << 16) | (u32::from(b1) << 8) | u32::from(b2);
         for (i, shift) in [18, 12, 6, 0].into_iter().enumerate() {
             if i <= chunk.len() {
-                out.push(char::from(ALPHABET[((n >> shift) & 63) as usize]));
+                out.push(char::from(sextet(ALPHABET, n >> shift)));
             } else {
                 out.push('=');
             }

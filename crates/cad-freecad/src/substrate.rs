@@ -198,9 +198,15 @@ fn read_schema(path: &Path) -> Result<Live, RunError> {
     let text = std::fs::read_to_string(path).map_err(RunError::Io)?;
     let v: Value = serde_json::from_str(&text)
         .map_err(|e| RunError::Incomplete(format!("{}: {e}", path.display())))?;
-    let s = |k: &str| v[k].as_str().unwrap_or_default().to_owned();
-    let types = v["types"]
-        .as_object()
+    let s = |k: &str| {
+        v.get(k)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let types = v
+        .get("types")
+        .and_then(Value::as_object)
         .map(|o| {
             o.iter()
                 .map(|(t, props)| {
@@ -274,9 +280,9 @@ fn live() -> Result<Live, RunError> {
     if let Some(print) = print {
         let mut known = std::fs::read_to_string(&index).unwrap_or_default();
         known.push_str(&format!("{print}\t{}\n", live.freecad));
-        let tmp = dir.join(format!("index-{nonce}.txt"));
-        std::fs::write(&tmp, known).map_err(RunError::Io)?;
-        std::fs::rename(&tmp, &index).map_err(RunError::Io)?;
+        let index_tmp = dir.join(format!("index-{nonce}.txt"));
+        std::fs::write(&index_tmp, known).map_err(RunError::Io)?;
+        std::fs::rename(&index_tmp, &index).map_err(RunError::Io)?;
     }
     Ok(live)
 }

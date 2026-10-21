@@ -171,7 +171,7 @@ impl Machine<'_> {
         loc: Loc,
     ) -> Option<Vec<Value>> {
         let path = self.drawing_label(e, label, loc)?;
-        let value = match (self.mode, args[0].value.part()) {
+        let value = match (self.mode, args.first()?.value.part()) {
             (Mode::Check, Some(part)) => match self.board.add(Instance::new(path.clone(), part)) {
                 Ok(id) => Value::Instance(id),
                 Err(err) => {
@@ -194,9 +194,11 @@ impl Machine<'_> {
     /// `place :at x y z :rotate axis angle`: where the instance is, set
     /// explicitly (mates place instances from T3.2).
     pub(crate) fn place(&mut self, args: &[Slot], named: &[Named], loc: Loc) -> Option<Vec<Value>> {
-        let Some(id) = args[0].value.instance() else {
-            return Some(vec![args[0].value.clone()]);
+        let instance = args.first()?;
+        let Some(id) = instance.value.instance() else {
+            return Some(vec![instance.value.clone()]);
         };
+
         // a placement not well formed was reported with the named values
         let at = named_placement(named)?;
         if let Err(err) = self.board.record_fact(id, at) {

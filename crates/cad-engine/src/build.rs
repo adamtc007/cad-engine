@@ -334,13 +334,13 @@ fn write_exports(
         .filter_map(|e| board.get(e))
         .collect();
     if asked.iter().any(|e| e.format().needs_gui())
-        && let Err(e) = kernel.render(body, out_dir)
+        && let Err(why) = kernel.render(body, out_dir)
     {
         let first = asked.iter().find(|e| e.format().needs_gui());
         return Err(Failure::Export {
             path: first.map(|e| e.path().to_owned()).unwrap_or_default(),
             executor: Executor::Gui,
-            detail: e.to_string(),
+            detail: why.to_string(),
         });
     }
     let mut out = Vec::with_capacity(asked.len());
@@ -640,8 +640,11 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
         let partial = held == Some(cut);
         if cut < rep.program().items().len() && !partial {
             // part of the history was never run: the references it waits on did not resolve
-            let waiting: Vec<String> = rep.program().labels()[cut..]
+            let waiting: Vec<String> = rep
+                .program()
+                .labels()
                 .iter()
+                .skip(cut)
                 .map(|l| (*l).to_owned())
                 .collect();
             return failed(rep, vec![Failure::Unsettled(waiting)], round);
@@ -669,7 +672,7 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
         }
         let dof = sketch_dofs(&rep, &body, &report);
         let mut board = rep.board().clone();
-        let mut failures = Vec::new();
+        let mut drawing_failures = Vec::new();
         // the dimensions lowered, in the board's order: those Resolved in their
         // view, and those waiting on a value whose stub is drawn
         let lowered: Vec<_> = board
@@ -699,7 +702,7 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
             })
             .collect();
         // and where its label is, as the kernel has it
-        let labels: Vec<(String, (f64, f64))> = lowered
+        let label_at: Vec<(String, (f64, f64))> = lowered
             .iter()
             .filter_map(|(id, m)| {
                 let (x, y) = report
@@ -726,7 +729,7 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
                 .and_then(|p| p.split_once(','))
                 .and_then(|(a, b)| Some((a.parse::<f64>().ok()?, b.parse::<f64>().ok()?)));
             if !at.is_some_and(|(kx, ky)| (kx - x).abs() < 1e-3 && (ky - y).abs() < 1e-3) {
-                failures.push(Failure::Drawing {
+                drawing_failures.push(Failure::Drawing {
                     label: name.clone(),
                     state: format!("it is not where it was placed ({x}, {y}): {at:?}"),
                 });
@@ -740,9 +743,12 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
             let Some((x, y)) = d.offset() else {
                 continue;
             };
-            let at = labels.iter().find(|(n, _)| n == d.name()).map(|(_, l)| *l);
+            let at = label_at
+                .iter()
+                .find(|(n, _)| n == d.name())
+                .map(|(_, l)| *l);
             if !at.is_some_and(|(kx, ky)| (kx - x).abs() < 1e-3 && (ky - y).abs() < 1e-3) {
-                failures.push(Failure::Drawing {
+                drawing_failures.push(Failure::Drawing {
                     label: d.name().to_owned(),
                     state: format!("its label is not where it was placed ({x}, {y}): {at:?}"),
                 });
@@ -750,7 +756,7 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
         }
         for (id, name, value) in read {
             let Some(value) = value else {
-                failures.push(Failure::Drawing {
+                drawing_failures.push(Failure::Drawing {
                     label: name,
                     state: "no value reported".to_owned(),
                 });
@@ -762,12 +768,12 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
                     predicted,
                     measured,
                     ..
-                }) => failures.push(Failure::DimensionMismatch {
+                }) => drawing_failures.push(Failure::DimensionMismatch {
                     dimension: name,
                     predicted,
                     reported: measured,
                 }),
-                Err(e) => failures.push(Failure::Drawing {
+                Err(e) => drawing_failures.push(Failure::Drawing {
                     label: name,
                     state: format!("{e:?}"),
                 }),
@@ -776,16 +782,16 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
         // the sheets written out: DXF by the headless run, SVG and PDF by the
         // GUI's renderer, run only when one is asked for
         let mut exports = Vec::new();
-        if failures.is_empty() {
+        if drawing_failures.is_empty() {
             match write_exports(kernel, &body, out_dir, &board) {
                 Ok(e) => exports = e,
-                Err(f) => failures.push(f),
+                Err(f) => drawing_failures.push(f),
             }
         }
-        if !failures.is_empty() {
+        if !drawing_failures.is_empty() {
             return Outcome {
                 dof,
-                ..failed(rep, failures, round)
+                ..failed(rep, drawing_failures, round)
             };
         }
         // `Built` means the whole design is built: one with a tbd part in it, or
@@ -795,20 +801,20 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
         } else {
             Status::Partial
         };
-        let mut drawn = dimensions(&board);
-        for d in &mut drawn {
+        let mut dims_drawn = dimensions(&board);
+        for d in &mut dims_drawn {
             d.text = texts
                 .iter()
                 .find(|(n, _)| *n == d.name)
                 .map(|(_, t)| t.clone());
-            d.label = labels.iter().find(|(n, _)| *n == d.name).map(|(_, l)| *l);
+            d.label = label_at.iter().find(|(n, _)| *n == d.name).map(|(_, l)| *l);
         }
         return Outcome {
             status,
             failures: Vec::new(),
             legal_moves: legal_moves(&board),
             interfaces: interfaces(&board),
-            dimensions: drawn,
+            dimensions: dims_drawn,
             exports,
             queries: rep.queries().to_vec(),
             kernel: kernel_facts(&report),

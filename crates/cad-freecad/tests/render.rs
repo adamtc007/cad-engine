@@ -3,6 +3,17 @@
 //! Appendix A). It starts the GUI, so it runs only where `FREECAD_GUI` is set
 //! (the `freecad_gui` cfg, from build.rs); otherwise the test is ignored.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
 use cad_engine::api::{Executor, Status, build};
 use std::path::Path;
 

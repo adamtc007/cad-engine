@@ -6,6 +6,17 @@
 //!     cargo run --release -p cad-engine --example scale
 //!     CAD_WORKER=off cargo run --release -p cad-engine --example scale   # per-run
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
 use cad_engine::api::{Kernel, Persistent, Status, build_with};
 use cad_freecad::api::{Report, RunError};
 use cad_lower::api::Body;

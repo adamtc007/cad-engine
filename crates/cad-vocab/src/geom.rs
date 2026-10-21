@@ -151,24 +151,24 @@ impl Profile {
     ) -> Result<Option<usize>, Misplaced> {
         let outer = placed
             .iter()
-            .enumerate()
-            .find(|(i, p)| parents[*i].is_none() && self.inside(**p))
-            .map(|(i, _)| i);
+            .zip(parents)
+            .position(|(p, parent)| parent.is_none() && self.inside(*p));
         match outer {
             Some(o) => {
                 let clear = placed
                     .iter()
-                    .enumerate()
-                    .filter(|(i, _)| parents[*i] == Some(o))
-                    .all(|(_, h)| self.apart(*h));
+                    .zip(parents)
+                    .filter(|(_, parent)| **parent == Some(o))
+                    .all(|(h, _)| self.apart(*h));
                 if clear { Ok(Some(o)) } else { Err(Misplaced) }
             }
             None => {
                 let clear = placed
                     .iter()
-                    .enumerate()
-                    .filter(|(i, _)| parents[*i].is_none())
-                    .all(|(_, p)| self.apart(*p));
+                    .zip(parents)
+                    .filter(|(_, parent)| parent.is_none())
+                    .all(|(p, _)| self.apart(*p));
+
                 if clear { Ok(None) } else { Err(Misplaced) }
             }
         }

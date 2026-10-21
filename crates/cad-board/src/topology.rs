@@ -16,6 +16,16 @@ pub(crate) const TOL: f64 = 1e-7;
 /// The build direction of every sketch the language can open (`xy` is the only plane).
 pub(crate) const UP: Vec3 = [0.0, 0.0, 1.0];
 
+/// Each component of `a` with the same of `b`.
+pub(crate) fn zip3(a: Vec3, b: Vec3, f: impl Fn(f64, f64) -> f64) -> Vec3 {
+    [f(a[0], b[0]), f(a[1], b[1]), f(a[2], b[2])]
+}
+
+/// Whether each component of `a` stands as `f` asks to the same of `b`.
+pub(crate) fn all3(a: Vec3, b: Vec3, f: impl Fn(f64, f64) -> bool) -> bool {
+    f(a[0], b[0]) && f(a[1], b[1]) && f(a[2], b[2])
+}
+
 pub(crate) fn dot(a: Vec3, b: Vec3) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }

@@ -28,6 +28,9 @@ impl Machine<'_> {
         name: Option<(String, Loc)>,
         named: &[Named],
     ) -> Option<Vec<Value>> {
+        let [on] = args else {
+            return None;
+        };
         if let Some(open) = &self.open {
             let n = open.name.clone();
             self.problem(ProblemKind::SketchOpen(n), loc);
@@ -56,7 +59,7 @@ impl Machine<'_> {
         }
         // on a face: it must be one planar face, made at the tip; its frame
         // is the face's, from its centre or the corner `:from` states
-        let datum = args[0].value.datum();
+        let datum = on.value.datum();
         if let Some(d) = datum
             && let Some(why) = self.board.datum_refusal(d)
         {
@@ -74,7 +77,7 @@ impl Machine<'_> {
             return None;
         }
         // on a datum plane, the face it was made from is what the sketch waits on
-        let support = args[0]
+        let support = on
             .value
             .faces()
             .or_else(|| datum.and_then(|d| self.board.get(d).and_then(Datum::from)));
@@ -167,6 +170,9 @@ impl Machine<'_> {
         args: &[Slot],
         loc: Loc,
     ) -> Option<Vec<Value>> {
+        let [given] = args else {
+            return None;
+        };
         if self.open.is_none() {
             self.problem(
                 ProblemKind::NoOpenSketch {
@@ -176,7 +182,7 @@ impl Machine<'_> {
             );
             return None;
         }
-        if matches!(args[0].value, Value::Sketch(_)) {
+        if matches!(given.value, Value::Sketch(_)) {
             self.problem(ProblemKind::SketchClosed, loc);
             return None;
         }
@@ -209,15 +215,18 @@ impl Machine<'_> {
     }
 
     pub(crate) fn rect(&mut self, e: &Entry, args: &[Slot], loc: Loc) -> Option<Vec<Value>> {
+        let [corner, width, height] = args else {
+            return None;
+        };
         self.note_hole(e, args, &["corner", "width", "height"]);
-        let w = self.positive(&e.name, "width", &args[1], loc);
-        let h = self.positive(&e.name, "height", &args[2], loc);
-        if !(w && h) {
+        let width_ok = self.positive(&e.name, "width", width, loc);
+        let height_ok = self.positive(&e.name, "height", height, loc);
+        if !(width_ok && height_ok) {
             return None;
         }
-        let at = args[0].value.point();
-        let centre = args[0].value.centre();
-        let geom = match (at, centre, args[1].value.num(), args[2].value.num()) {
+        let at = corner.value.point();
+        let centre = corner.value.centre();
+        let geom = match (at, centre, width.value.num(), height.value.num()) {
             (Some(at), _, Some(w), Some(h)) => Some(Profile::rect(at, w, h)),
             (None, Some(face), Some(w), Some(h)) => Some(Profile::rect_at(face, w, h)),
             _ => None,
@@ -229,23 +238,26 @@ impl Machine<'_> {
     }
 
     pub(crate) fn circle(&mut self, e: &Entry, args: &[Slot], loc: Loc) -> Option<Vec<Value>> {
+        let [point, diameter] = args else {
+            return None;
+        };
         self.note_hole(e, args, &["centre", "diameter"]);
-        if args[1].value.hole().is_some()
+        if diameter.value.hole().is_some()
             && let Some(open) = self.open.as_mut()
             && open.hole_centre.is_none()
         {
-            open.hole_centre = match (args[0].value.point(), args[0].value.centre()) {
+            open.hole_centre = match (point.value.point(), point.value.centre()) {
                 (Some((x, y)), _) => Some(HoleCentre::At(x, y)),
                 (None, Some(face)) => Some(HoleCentre::Of(face)),
                 (None, None) => None,
             };
         }
-        if !self.positive(&e.name, "diameter", &args[1], loc) {
+        if !self.positive(&e.name, "diameter", diameter, loc) {
             return None;
         }
-        let at = args[0].value.point();
-        let centre = args[0].value.centre();
-        let geom = match (at, centre, args[1].value.num()) {
+        let at = point.value.point();
+        let centre = point.value.centre();
+        let geom = match (at, centre, diameter.value.num()) {
             (Some(at), _, Some(d)) => Some(Profile::circle(at, d)),
             (None, Some(face), Some(d)) => Some(Profile::circle_about(face, d)),
             _ => None,
@@ -261,7 +273,10 @@ impl Machine<'_> {
     }
 
     pub(crate) fn make_point(&mut self, args: &[Slot]) -> Option<Vec<Value>> {
-        Some(vec![match (args[0].value.num(), args[1].value.num()) {
+        let [along_x, along_y] = args else {
+            return None;
+        };
+        Some(vec![match (along_x.value.num(), along_y.value.num()) {
             (Some(x), Some(y)) => Value::Point(x, y),
             _ if args.iter().any(|a| a.value.is_poison()) => Value::Poison,
             // a point with a coordinate not given is a point not given
@@ -295,10 +310,10 @@ impl Machine<'_> {
     /// A profile word given a `?`: the open sketch holds the first such hole,
     /// named by what it is (`the diameter of circle 1 in sketch `centre``).
     pub(crate) fn note_hole(&mut self, e: &Entry, args: &[Slot], what: &[&str]) {
-        let Some((i, at)) = args
+        let Some((i, held, at)) = args
             .iter()
             .enumerate()
-            .find_map(|(i, a)| a.value.hole().map(|at| (i, at)))
+            .find_map(|(i, a)| a.value.hole().map(|at| (i, a, at)))
         else {
             return;
         };
@@ -313,10 +328,11 @@ impl Machine<'_> {
                         "the {} of {} {} in sketch `{}`",
                         what.get(i).copied().unwrap_or("value"),
                         e.name,
-                        open.profiles.len() + 1,
+                        // numbered from one; bounded by the source's tokens, never saturates
+                        open.profiles.len().saturating_add(1),
                         open.name
                     ),
-                    kind: args[i].ty.name(),
+                    kind: held.ty.name(),
                 },
                 at,
             ));
@@ -361,10 +377,10 @@ impl Machine<'_> {
         };
         match dof(open.dof) {
             Ok(d) => {
-                if let Some(open) = self.open.as_mut() {
-                    open.dof = d;
-                    open.profiles.push((shape, geom));
-                    open.parents.push(parent);
+                if let Some(sketch) = self.open.as_mut() {
+                    sketch.dof = d;
+                    sketch.profiles.push((shape, geom));
+                    sketch.parents.push(parent);
                 }
                 Some(Vec::new())
             }
@@ -458,13 +474,13 @@ impl Machine<'_> {
                         })
                         .collect();
                     let unknowns = open.profiles.iter().filter(|(_, g)| g.is_none()).count();
-                    if let (Some(profiles), 1) = (held, unknowns) {
+                    if let (Some(held_profiles), 1) = (held, unknowns) {
                         self.held_sketches.push((
                             id,
                             SketchItem {
                                 label: label.clone(),
                                 offset,
-                                profiles,
+                                profiles: held_profiles,
                                 parents: open.parents.clone(),
                                 support: open.support,
                             },

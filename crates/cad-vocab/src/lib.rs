@@ -7,6 +7,21 @@
 //! verified before anything is lowered. No lowering, no MCP, no kernel here.
 //! The crate root exposes exactly `pub mod api;`.
 
+// AGENTS rule 7: the lints Cargo.toml denies are for library code; test builds allow them
+#![cfg_attr(
+    test,
+    allow(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::indexing_slicing,
+        clippy::arithmetic_side_effects,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        clippy::shadow_unrelated,
+        clippy::as_conversions
+    )
+)]
+
 mod check;
 mod geom;
 mod lexicon;

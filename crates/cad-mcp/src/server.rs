@@ -104,14 +104,18 @@ impl Paths {
             }
             return Ok(path.to_path_buf());
         }
-        let mut bases: Vec<&Path> = Vec::new();
-        if let Some(Some(r)) = root.as_ref() {
-            bases.push(r);
-        }
-        bases.push(&self.cwd);
-        let found = bases.iter().map(|b| b.join(path)).find(|p| p.exists());
+        let project: Option<&Path> = match root.as_ref() {
+            Some(Some(r)) => Some(r),
+            Some(None) | None => None,
+        };
+        let first = project.unwrap_or(&self.cwd);
+        let found = project
+            .into_iter()
+            .chain([self.cwd.as_path()])
+            .map(|b| b.join(path))
+            .find(|p| p.exists());
         // nothing exists: name the first place tried, so the error says where it looked
-        Ok(found.unwrap_or_else(|| bases[0].join(path)))
+        Ok(found.unwrap_or_else(|| first.join(path)))
     }
 }
 

@@ -17,6 +17,17 @@
 //! differs from the baseline; the exit status is 1 if any does. Nothing is
 //! fixed: drift is ruled (V&S). Run by `scripts/conformance.sh`.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
 #[path = "../tests/common/mod.rs"]
 mod common;
 

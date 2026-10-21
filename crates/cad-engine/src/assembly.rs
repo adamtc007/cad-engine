@@ -37,11 +37,11 @@ pub(crate) fn build(
         if built.contains_key(pf.file.as_str()) {
             continue;
         }
-        let failure = |why: String, failures: Vec<Failure>| Failure::Part {
+        let failure = |why: String, its_own: Vec<Failure>| Failure::Part {
             name: pf.name.clone(),
             file: pf.file.clone(),
             why,
-            failures,
+            failures: its_own,
         };
         let path = base.join(&pf.file);
         let src = match std::fs::read_to_string(&path) {
@@ -122,7 +122,7 @@ pub(crate) fn build(
                 let k = facts_of(&instances, &assembly, &report);
                 (instances, Some(assembly), Some(k))
             }
-            Err(failures) => return failed(rep, failures, 1),
+            Err(read_failures) => return failed(rep, read_failures, 1),
         }
     };
     // `Built` means the whole design is built: a part whose own build is
@@ -293,8 +293,10 @@ fn read(
         .map(|l| (l, matches!(l.target, LinkTarget::Placeholder(_))))
         .collect();
     let mut interference = Vec::new();
-    for (k, (x, xe)) in shaped.iter().enumerate() {
-        for (y, ye) in &shaped[k + 1..] {
+    let mut rest = shaped.as_slice();
+    while let Some(((x, xe), after)) = rest.split_first() {
+        rest = after;
+        for (y, ye) in after {
             let key = format!("common.{}.{}", x.name, y.name);
             match report.get(&key).and_then(|v| v.parse::<f64>().ok()) {
                 Some(v) => interference.push(InterferenceFacts {
@@ -334,20 +336,26 @@ fn read(
     }
 }
 
+/// `f` of the two points, axis by axis.
+fn each(p: [f64; 3], q: [f64; 3], f: impl Fn(f64, f64) -> f64) -> [f64; 3] {
+    let ([px, py, pz], [qx, qy, qz]) = (p, q);
+    [f(px, qx), f(py, qy), f(pz, qz)]
+}
+
 /// The kernel's facts of an assembly as a whole: valid (every link agreed),
 /// the links with a shape, the made parts' total volume, the box all the
 /// shapes fill, and the run's version, worker, stderr and substrate.
 fn facts_of(instances: &[InstanceFacts], a: &AssemblyFacts, r: &Report) -> KernelFacts {
     let boxes: Vec<BoundingBox> = instances.iter().filter_map(|i| i.bbox).collect();
-    let union = boxes.iter().copied().reduce(|a, b| BoundingBox {
-        min: std::array::from_fn(|k| a.min[k].min(b.min[k])),
-        max: std::array::from_fn(|k| a.max[k].max(b.max[k])),
+    let union = boxes.iter().copied().reduce(|p, q| BoundingBox {
+        min: each(p.min, q.min, f64::min),
+        max: each(p.max, q.max, f64::max),
     });
     KernelFacts {
         valid: true,
         solids: u32::try_from(boxes.len()).unwrap_or(u32::MAX),
         volume: a.volume,
-        bbox: union.map_or([0.0; 3], |b| std::array::from_fn(|k| b.max[k] - b.min[k])),
+        bbox: union.map_or([0.0; 3], |b| each(b.max, b.min, |hi, lo| hi - lo)),
         bounds: union,
         version: r.get("kernel.version").cloned(),
         worker: r.get("kernel.worker").cloned().unwrap_or_default(),

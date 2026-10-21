@@ -1,6 +1,17 @@
 //! Depth terminators: a blind pocket, a pocket to a depth that reaches the far face, a
 //! pocket up to a face, and the split of a face by a blind slot that makes `top-of` Ambiguous.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
 use cad_board::api::{Resolution, Why};
 use cad_engine::api::{Outcome, Source, Status, build};
 use cad_vocab::api::ProblemKind;

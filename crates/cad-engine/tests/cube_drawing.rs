@@ -8,6 +8,17 @@
 //! twice from the same source, the .FCStd's entries and the DXF are equal once
 //! what FreeCAD makes up afresh each run is taken out (see `normalise`).
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
 mod common;
 
 use cad_engine::api::{Executor, Outcome, Source, Status, build};

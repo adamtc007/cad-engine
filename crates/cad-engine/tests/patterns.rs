@@ -1,5 +1,16 @@
 //! Patterns: one hole repeated, predicted by the Transform delta and borne out by the kernel.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
 use cad_board::api::Gap;
 use cad_engine::api::{Outcome, Source, Status, build};
 use cad_vocab::api::ProblemKind;

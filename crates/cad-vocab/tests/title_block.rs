@@ -2,6 +2,17 @@
 //! `:title`, `:number` and `:drawn-by` as quoted text, each optional and
 //! blank where not given. Text is a named value only, and closes on its line.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
 use cad_vocab::api::{Lexicon, check};
 
 fn codes(src: &str) -> Vec<&'static str> {

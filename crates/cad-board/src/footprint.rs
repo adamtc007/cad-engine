@@ -13,7 +13,7 @@
 //! other and their spans meet; cuts along different axes cross where their
 //! bounding boxes meet.
 
-use crate::topology::{Curve, EdgeInfo, TOL};
+use crate::topology::{Curve, EdgeInfo, TOL, all3};
 
 /// A profile's outline in the two world axes square to a footprint's axis.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -117,17 +117,23 @@ impl Footprint {
     /// The bounding box in the world: lowest corner and highest.
     fn bounds(&self) -> ([f64; 3], [f64; 3]) {
         let (a, b) = Footprint::plane(self.axis);
+        // the axis and the plane's two are each one of 0, 1, 2
+        let set = |v: &mut [f64; 3], i: usize, f: &dyn Fn(f64) -> f64| {
+            if let Some(x) = v.get_mut(i) {
+                *x = f(*x);
+            }
+        };
         let mut lo = [f64::INFINITY; 3];
         let mut hi = [f64::NEG_INFINITY; 3];
         for o in &self.outlines {
             let ((l0, l1), (h0, h1)) = o.bounds();
-            lo[a] = lo[a].min(l0);
-            lo[b] = lo[b].min(l1);
-            hi[a] = hi[a].max(h0);
-            hi[b] = hi[b].max(h1);
+            set(&mut lo, a, &|x| x.min(l0));
+            set(&mut lo, b, &|x| x.min(l1));
+            set(&mut hi, a, &|x| x.max(h0));
+            set(&mut hi, b, &|x| x.max(h1));
         }
-        lo[self.axis] = self.span.0.min(self.span.1);
-        hi[self.axis] = self.span.0.max(self.span.1);
+        set(&mut lo, self.axis, &|_| self.span.0.min(self.span.1));
+        set(&mut hi, self.axis, &|_| self.span.0.max(self.span.1));
         (lo, hi)
     }
 
@@ -148,7 +154,7 @@ impl Footprint {
         }
         let (a_lo, a_hi) = self.bounds();
         let (b_lo, b_hi) = other.bounds();
-        (0..3).all(|i| a_lo[i] <= b_hi[i] + TOL && b_lo[i] <= a_hi[i] + TOL)
+        all3(a_lo, b_hi, |l, h| l <= h + TOL) && all3(b_lo, a_hi, |l, h| l <= h + TOL)
     }
 }
 

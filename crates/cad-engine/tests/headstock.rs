@@ -5,6 +5,17 @@
 //! made parts': the spindle's envelope is no part's volume), no interference,
 //! and its documents are byte-stable.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
 mod common;
 
 use cad_engine::api::{Persistent, Status, build_file_with, build_with};

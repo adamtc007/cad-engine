@@ -7,6 +7,17 @@
 //! in a child of this binary, given the variable, and `the_child` does nothing
 //! unless it is that child.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
 use cad_engine::api::{Failure, Status, build};
 use std::path::{Path, PathBuf};
 use std::process::Command;

@@ -9,7 +9,7 @@ use cad_board::api::{
 
 use crate::lexicon::Entry;
 use crate::problem::{NamedWhy, ProblemKind};
-use crate::types::{Loc, Ty};
+use crate::types::{Count, Loc, Ty};
 
 use crate::check::*;
 
@@ -124,6 +124,9 @@ impl Machine<'_> {
         label: Option<String>,
         loc: Loc,
     ) -> Option<Vec<Value>> {
+        let [site] = args else {
+            return None;
+        };
         self.labelled = true;
         let Some(label) = label else {
             self.problem(
@@ -154,7 +157,7 @@ impl Machine<'_> {
         }
         // a placeholder part is offered as a whole: pending wherever it is
         // asked; a made part's interfaces are its own file's
-        let tbd = args[0].value.part();
+        let tbd = site.value.part();
         if tbd.is_some_and(|p| self.board.get(p).is_some_and(|p| !p.is_tbd())) {
             self.problem(
                 ProblemKind::NotAPartWord {
@@ -175,7 +178,7 @@ impl Machine<'_> {
                     return None;
                 }
             },
-            None => match args[0].value.faces().or_else(|| args[0].value.edges()) {
+            None => match site.value.faces().or_else(|| site.value.edges()) {
                 Some(r) => r,
                 None => return Some(vec![Value::Unknown]),
             },
@@ -298,10 +301,25 @@ impl Machine<'_> {
                 refused = true;
             }
         }
+        // a whole number of fasteners, one or more, that a count can hold
+        let count = match named_num(named, "count").map(Count::parse) {
+            Some(None) => {
+                self.problem(
+                    ProblemKind::NotACount {
+                        word: e.name.clone(),
+                    },
+                    loc,
+                );
+                refused = true;
+                None
+            }
+            Some(Some(c)) => Some(c.get()),
+            None => None,
+        };
         if refused {
             return None;
         }
-        let count = named_num(named, "count").map(|c| c as u32);
+
         let layout = match kind {
             InterfaceKind::BoltCircle => {
                 count

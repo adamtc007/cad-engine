@@ -2,6 +2,21 @@
 //! checked board and its program. It names no kernel and writes no script.
 //! The crate root exposes exactly `pub mod api;`.
 
+// AGENTS rule 7: the lints Cargo.toml denies are for library code; test builds allow them
+#![cfg_attr(
+    test,
+    allow(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::indexing_slicing,
+        clippy::arithmetic_side_effects,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        clippy::shadow_unrelated,
+        clippy::as_conversions
+    )
+)]
+
 mod assembly;
 mod lower;
 mod model;

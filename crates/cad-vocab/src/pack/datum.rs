@@ -158,14 +158,15 @@ impl Machine<'_> {
                 )
             })
         });
+        let first = args.first()?;
         let (from, geometry) = if let Some((query, at)) = hole {
             self.extra_queries.push((query.clone(), at));
             (
-                args[0].value.faces().filter(|_| kind == DatumKind::Plane),
+                first.value.faces().filter(|_| kind == DatumKind::Plane),
                 Some(Resolution::Pending(query)),
             )
         } else if e.op == Op::MidPlane {
-            let (Some(a), Some(b)) = (args[0].value.faces(), args[1].value.faces()) else {
+            let (Some(a), Some(b)) = (first.value.faces(), args.get(1)?.value.faces()) else {
                 return Some(vec![Value::Unknown]);
             };
             if !self.check_face(e, a, loc, false) || !self.check_face(e, b, loc, false) {
@@ -185,16 +186,16 @@ impl Machine<'_> {
                 }
             }
         } else if kind == DatumKind::Plane {
-            let (Some(face), Some(offset)) = (args[0].value.faces(), args[1].value.num()) else {
+            let (Some(face), Some(offset)) = (first.value.faces(), args.get(1)?.value.num()) else {
                 return Some(vec![Value::Unknown]);
             };
             if !self.check_face(e, face, loc, false) {
                 return None;
             }
             (Some(face), self.face_datum(face, offset))
-        } else if let Some(face) = args[0].value.centre() {
+        } else if let Some(face) = first.value.centre() {
             (Some(face), self.face_datum(face, 0.0))
-        } else if let Some((x, y)) = args[0].value.point() {
+        } else if let Some((x, y)) = first.value.point() {
             // no sketch is open: a point given by numbers is on the XY plane
             let plane = Frame::xy(0.0);
             (

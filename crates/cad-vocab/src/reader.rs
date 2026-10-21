@@ -76,17 +76,22 @@ impl Scan {
     }
 
     fn peek_next(&self) -> Option<char> {
-        self.chars.get(self.i + 1).copied()
+        self.chars
+            .get(self.i..)
+            .and_then(|rest| rest.get(1))
+            .copied()
     }
 
     fn bump(&mut self) -> Option<char> {
         let c = self.peek()?;
-        self.i += 1;
+        // `i` is below the characters' count; a line or column past u32::MAX
+        // stays at the last, as a position, never wraps
+        self.i = self.i.saturating_add(1);
         if c == '\n' {
-            self.line += 1;
+            self.line = self.line.saturating_add(1);
             self.col = 1;
         } else {
-            self.col += 1;
+            self.col = self.col.saturating_add(1);
         }
         Some(c)
     }
@@ -162,11 +167,11 @@ pub fn read(src: &str) -> Read {
         if c == '\\' && is_blank_or_end(sc.peek_next()) {
             sc.bump();
             let mut text = String::new();
-            while let Some(c) = sc.peek() {
-                if c == '\n' {
+            while let Some(ch) = sc.peek() {
+                if ch == '\n' {
                     break;
                 }
-                text.push(c);
+                text.push(ch);
                 sc.bump();
             }
             out.tokens.push(Token {
@@ -177,16 +182,16 @@ pub fn read(src: &str) -> Read {
             sc.bump();
             let mut text = String::new();
             let mut closed = false;
-            while let Some(c) = sc.peek() {
-                if c == '\n' {
+            while let Some(ch) = sc.peek() {
+                if ch == '\n' {
                     break;
                 }
                 sc.bump();
-                if c == '"' {
+                if ch == '"' {
                     closed = true;
                     break;
                 }
-                text.push(c);
+                text.push(ch);
             }
             let loc = sc.loc_from(start);
             if closed {
@@ -204,12 +209,12 @@ pub fn read(src: &str) -> Read {
             sc.bump();
             let mut text = String::new();
             let mut closed = false;
-            while let Some(c) = sc.bump() {
-                if c == ')' {
+            while let Some(ch) = sc.bump() {
+                if ch == ')' {
                     closed = true;
                     break;
                 }
-                text.push(c);
+                text.push(ch);
             }
             let loc = sc.loc_from(start);
             if !closed {
@@ -263,7 +268,7 @@ pub fn read(src: &str) -> Read {
                 };
                 // `10mm` and `10 mm` read the same: split a trailing unit off the number.
                 let split = body
-                    .find(|c: char| c.is_ascii_alphabetic())
+                    .find(|ch: char| ch.is_ascii_alphabetic())
                     .unwrap_or(body.len());
                 let (digits, attached) = body.split_at(split);
                 // `?` is a typed unknown of the unit that follows (Law 12)
@@ -387,10 +392,13 @@ fn split_effect(text: &str) -> Result<StackComment, String> {
     if dashes.next().is_some() {
         return Err("more than one `--`".to_owned());
     }
+    let Some((inputs, [_, outputs @ ..])) = words.split_at_checked(at) else {
+        return Err("no `--` between inputs and outputs".to_owned());
+    };
     let own = |s: &[&str]| s.iter().map(|w| (*w).to_owned()).collect::<Vec<_>>();
     Ok(StackComment {
-        inputs: own(&words[..at]),
-        outputs: own(&words[at + 1..]),
+        inputs: own(inputs),
+        outputs: own(outputs),
     })
 }
 

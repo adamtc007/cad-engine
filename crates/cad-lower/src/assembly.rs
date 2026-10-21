@@ -106,11 +106,12 @@ pub fn lower_assembly(
                     .ok_or_else(|| LowerError::NoPartDocument { file: file.clone() })?;
                 let at = parts.iter().position(|p| &p.document == document);
                 LinkTarget::Part(at.unwrap_or_else(|| {
+                    let added = parts.len();
                     parts.push(PartDocument {
                         document: document.clone(),
                         body: BODY.to_owned(),
                     });
-                    parts.len() - 1
+                    added
                 }))
             }
             PartSource::Tbd {
@@ -119,6 +120,7 @@ pub fn lower_assembly(
                 let document = format!("tbd-{}.FCStd", object_name(part.name()));
                 let at = placeholders.iter().position(|p| p.document == document);
                 LinkTarget::Placeholder(at.unwrap_or_else(|| {
+                    let added = placeholders.len();
                     placeholders.push(Placeholder {
                         document,
                         object: "Envelope".to_owned(),
@@ -130,7 +132,7 @@ pub fn lower_assembly(
                             },
                         },
                     });
-                    placeholders.len() - 1
+                    added
                 }))
             }
             PartSource::Tbd { envelope: None } => LinkTarget::Empty,

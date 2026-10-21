@@ -8,6 +8,21 @@
 //! the end, and how many builds were settled by the kernel and how many are
 //! still unpredicted. The crate root exposes exactly `pub mod api;`.
 
+// AGENTS rule 7: the lints Cargo.toml denies are for library code; test builds allow them
+#![cfg_attr(
+    test,
+    allow(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::indexing_slicing,
+        clippy::arithmetic_side_effects,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        clippy::shadow_unrelated,
+        clippy::as_conversions
+    )
+)]
+
 mod assembly;
 mod build;
 mod deliver;

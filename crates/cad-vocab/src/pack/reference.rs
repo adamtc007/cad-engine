@@ -108,13 +108,16 @@ impl Machine<'_> {
     }
 
     pub(crate) fn centre_of(&mut self, e: &Entry, args: &[Slot], loc: Loc) -> Option<Vec<Value>> {
+        let [site] = args else {
+            return None;
+        };
         if self.mode == Mode::Infer {
             return Some(vec![Value::Unknown]);
         }
         if args.iter().any(|a| a.value.is_poison()) {
             return Some(vec![Value::Poison]);
         }
-        let Some(face) = args[0].value.faces() else {
+        let Some(face) = site.value.faces() else {
             return Some(vec![Value::Unknown]);
         };
         if !self.check_face(e, face, loc, false) {

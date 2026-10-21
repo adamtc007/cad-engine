@@ -4,6 +4,17 @@
 //! with the edges the kernel drew; its value is read back from the kernel and
 //! asserted against the board's own number.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
 use cad_engine::api::{DimensionFacts, Executor, Failure, Outcome, Status, build};
 use cad_vocab::api::{Lexicon, ProblemKind, check};
 use std::path::Path;

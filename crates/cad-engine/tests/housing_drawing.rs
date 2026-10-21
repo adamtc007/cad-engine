@@ -7,6 +7,17 @@
 //! the kernel against the board's number and every interface still Resolved,
 //! exports DXF headless, and regenerates byte-stable (the V&S normalisation).
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
 mod common;
 
 use cad_engine::api::{Executor, Outcome, Status, build};

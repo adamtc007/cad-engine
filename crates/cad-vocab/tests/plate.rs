@@ -1,6 +1,17 @@
 //! examples/plate.cad reads and checks clean, and yields the board T1.1 built
 //! by hand for the plate.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
 use cad_board::api::fixtures::{HOLE_EULER, PAD_EULER, hole_footprint, plate, plate_declared};
 use cad_board::api::{
     Board, ConstraintKind::*, EdgeKind, Facts, FeatureKind, FeatureState, Frame, ProfileShape,

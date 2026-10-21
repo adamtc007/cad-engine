@@ -32,9 +32,12 @@ impl Counts {
     /// The genus the counts imply by Euler–Poincaré, V − E + F − (L − F) = 2(S − G):
     /// `None` if they do not balance to a whole number of through holes.
     pub fn genus(self) -> Option<u32> {
-        let lhs = i64::from(self.vertices) - i64::from(self.edges) + 2 * i64::from(self.faces)
-            - i64::from(self.wires);
-        let twice = 2 * i64::from(self.shells) - lhs;
+        // u32 counts in an i64 cannot overflow here; checked all the same
+        let lhs = i64::from(self.vertices)
+            .checked_sub(i64::from(self.edges))?
+            .checked_add(i64::from(self.faces).checked_mul(2)?)?
+            .checked_sub(i64::from(self.wires))?;
+        let twice = i64::from(self.shells).checked_mul(2)?.checked_sub(lhs)?;
         if twice < 0 || twice % 2 != 0 {
             return None;
         }

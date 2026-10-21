@@ -3,6 +3,17 @@
 //! topology inside the part through its reference, and the topology is checked
 //! against the kind and the size.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
 use cad_engine::api::{Failure, Outcome, Status, build};
 use cad_vocab::api::{Lexicon, ProblemKind, check};
 use std::path::Path;

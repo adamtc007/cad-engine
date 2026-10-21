@@ -400,6 +400,32 @@ pub(crate) enum Terminator {
     UpTo(cad_board::api::RefId),
 }
 
+/// A count read from source (`2 off`): a whole number of at least one that a
+/// u32 holds, refused at parse, never cast later (AGENTS rule 7).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct Count(u32);
+
+impl Count {
+    /// `None` unless `n` is whole, at least one, and within a u32.
+    pub(crate) fn parse(n: f64) -> Option<Count> {
+        if n.fract() != 0.0 || n < 1.0 || n > f64::from(u32::MAX) {
+            return None;
+        }
+        #[expect(
+            clippy::as_conversions,
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "whole and within 1..=u32::MAX, checked just above"
+        )]
+        let whole = n as u32;
+        Some(Count(whole))
+    }
+
+    pub(crate) fn get(self) -> u32 {
+        self.0
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,6 +1,17 @@
 //! Lowering the checked plate: the typed model and the numbers that reach the
 //! kernel, which are the tokens.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
 use cad_board::api::{Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology};
 use cad_lower::api::{
     Body, Cons, Feature, Geom, LowerError, Mm, Placement, Pos, lower, lower_prefix,

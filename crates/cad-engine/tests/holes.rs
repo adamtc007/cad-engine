@@ -3,6 +3,17 @@
 //! `build` builds what is determined and reports the rest pending, not failed.
 //! A `tbd` part offers interfaces and is pending wherever it is asked.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
 use cad_engine::api::{Outcome, Source, Status, build};
 use cad_vocab::api::{Lexicon, NamedWhy, ProblemKind, check};
 use std::path::Path;

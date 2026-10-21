@@ -12,7 +12,7 @@ use crate::geom::Profile;
 use crate::lexicon::{Entry, Op};
 use crate::problem::{NamedWhy, ProblemKind};
 use crate::program::{Axis, FeatureItem, Item, PatternItem, PatternKind, SketchItem};
-use crate::types::{Loc, Terminator, Ty};
+use crate::types::{Count, Loc, Terminator, Ty};
 
 use crate::check::*;
 
@@ -24,14 +24,17 @@ impl Machine<'_> {
         loc: Loc,
         label: Option<String>,
     ) -> Option<Vec<Value>> {
-        if !self.positive(&e.name, "length", &args[1], loc) {
+        let [sketch, length] = args else {
+            return None;
+        };
+        if !self.positive(&e.name, "length", length, loc) {
             return None;
         }
-        let reach = match args[1].value.hole() {
+        let reach = match length.value.hole() {
             Some(at) => Reach::Pending("length", at),
-            None => Reach::Pad(args[1].value.num()),
+            None => Reach::Pad(length.value.num()),
         };
-        self.feature(e, loc, FeatureKind::Pad, label, &args[0], reach)
+        self.feature(e, loc, FeatureKind::Pad, label, sketch, reach)
     }
 
     pub(crate) fn pocket(
@@ -41,35 +44,44 @@ impl Machine<'_> {
         loc: Loc,
         label: Option<String>,
     ) -> Option<Vec<Value>> {
-        if args[1].value.is_poison() {
+        let [sketch, terminator] = args else {
+            return None;
+        };
+        if terminator.value.is_poison() {
             return Some(vec![Value::Poison]);
         }
-        let reach = match args[1].value.hole() {
+        let reach = match terminator.value.hole() {
             Some(at) => Reach::Pending("depth", at),
-            None => Reach::Pocket(args[1].value.terminator()),
+            None => Reach::Pocket(terminator.value.terminator()),
         };
-        self.feature(e, loc, FeatureKind::Pocket, label, &args[0], reach)
+        self.feature(e, loc, FeatureKind::Pocket, label, sketch, reach)
     }
 
     pub(crate) fn blind_depth(&mut self, e: &Entry, args: &[Slot], loc: Loc) -> Option<Vec<Value>> {
-        if !self.positive(&e.name, "depth", &args[0], loc) {
+        let [depth] = args else {
+            return None;
+        };
+        if !self.positive(&e.name, "depth", depth, loc) {
             return None;
         }
-        Some(vec![match args[0].value.num() {
+        Some(vec![match depth.value.num() {
             Some(d) => Value::Terminator(Terminator::Depth(d)),
-            None if args[0].value.is_poison() => Value::Poison,
-            None => args[0].value.hole().map_or(Value::Unknown, Value::Pending),
+            None if depth.value.is_poison() => Value::Poison,
+            None => depth.value.hole().map_or(Value::Unknown, Value::Pending),
         }])
     }
 
     pub(crate) fn up_to(&mut self, e: &Entry, args: &[Slot], loc: Loc) -> Option<Vec<Value>> {
+        let [site] = args else {
+            return None;
+        };
         if self.mode == Mode::Infer {
             return Some(vec![Value::Unknown]);
         }
-        if args[0].value.is_poison() {
+        if site.value.is_poison() {
             return Some(vec![Value::Poison]);
         }
-        let Some(face) = args[0].value.faces() else {
+        let Some(face) = site.value.faces() else {
             return Some(vec![Value::Unknown]);
         };
         if !self.check_face(e, face, loc, true) {
@@ -92,6 +104,9 @@ impl Machine<'_> {
         args: &[Slot],
         loc: Loc,
     ) -> Option<Vec<Value>> {
+        let [edges, size] = args else {
+            return None;
+        };
         let operand = match kind {
             FeatureKind::Chamfer => "size",
             FeatureKind::Fillet
@@ -104,7 +119,7 @@ impl Machine<'_> {
             | FeatureKind::Pattern
             | FeatureKind::Mirror => "radius",
         };
-        if !self.positive(&e.name, operand, &args[1], loc) {
+        if !self.positive(&e.name, operand, size, loc) {
             return None;
         }
         self.labelled = true;
@@ -130,7 +145,7 @@ impl Machine<'_> {
         if args.iter().any(|a| a.value.is_poison()) {
             return Some(vec![Value::Poison]);
         }
-        let Some(reference) = args[0].value.edges() else {
+        let Some(reference) = edges.value.edges() else {
             return Some(vec![Value::Unknown]);
         };
         if let Some(why) = self.board.ref_refusal(reference) {
@@ -177,8 +192,7 @@ impl Machine<'_> {
             .map_or(Ok(()), |t| self.board.link(EdgeKind::BaseOf, t, id))
             .and_then(|()| self.board.link(EdgeKind::ReferencesEdge, id, reference))
             .and_then(|()| {
-                args[1]
-                    .value
+                size.value
                     .num()
                     .map_or(Ok(()), |by| self.board.set_dress_footprint(id, by))
             });
@@ -186,7 +200,7 @@ impl Machine<'_> {
             self.board_problem(err, loc);
             return None;
         }
-        if let Some(at) = args[1].value.hole() {
+        if let Some(hole_at) = size.value.hole() {
             let what = if kind == FeatureKind::Fillet {
                 "radius"
             } else {
@@ -196,7 +210,7 @@ impl Machine<'_> {
                 id,
                 format!("the {what} of {} `{name}`", e.name),
                 Ty::Length,
-                at,
+                hole_at,
             ) {
                 return None;
             }
@@ -209,7 +223,7 @@ impl Machine<'_> {
                 label: name,
                 kind,
                 profile: String::new(),
-                length: args[1].value.num(),
+                length: size.value.num(),
                 edges: Some(reference),
                 up_to: None,
                 pattern: None,
@@ -319,7 +333,8 @@ impl Machine<'_> {
                 }
             }
             Err(gap) => {
-                self.unpredicted += 1;
+                // one per feature written: never saturates
+                self.unpredicted = self.unpredicted.saturating_add(1);
                 if let Err(err) = self.board.record_build(id, FeatureState::Unpredicted(gap)) {
                     self.board_problem(err, loc);
                     return None;
@@ -356,11 +371,11 @@ impl Machine<'_> {
             }
             Item::Feature(_) | Item::Sketch(_) => None,
         });
-        let held = self
+        let waiting = self
             .held_pads
             .iter()
             .map(|(n, profile)| (profile.as_str(), None, Some(*n)));
-        let mut pads = lowered.chain(held);
+        let mut pads = lowered.chain(waiting);
         let (Some((profile, length, held)), None) = (pads.next(), pads.next()) else {
             return None;
         };
@@ -534,10 +549,14 @@ impl Machine<'_> {
             return false;
         };
         let all: Vec<Profile> = copies.into_iter().flatten().collect();
-        let apart = all
-            .iter()
-            .enumerate()
-            .all(|(i, a)| all[i + 1..].iter().all(|b| a.apart(*b)));
+        // each copy against every one after it
+        let mut rest = all.as_slice();
+        let apart = std::iter::from_fn(|| {
+            let (a, later) = rest.split_first()?;
+            rest = later;
+            Some((a, later))
+        })
+        .all(|(a, later)| later.iter().all(|b| a.apart(*b)));
         apart && pad.inside(frame, &all).is_some()
     }
 
@@ -574,6 +593,9 @@ impl Machine<'_> {
         named: &[Named],
         loc: Loc,
     ) -> Option<Vec<Value>> {
+        let [repeated] = args else {
+            return None;
+        };
         self.labelled = true;
         let bind = label.as_ref().map(|n| self.path(n));
         if let Some(path) = &bind
@@ -597,7 +619,7 @@ impl Machine<'_> {
         if args.iter().any(|a| a.value.is_poison()) {
             return Some(vec![Value::Poison]);
         }
-        let Some(source) = args[0].value.solid() else {
+        let Some(source) = repeated.value.solid() else {
             return Some(vec![Value::Unknown]);
         };
         // a number given as `?`, or an axis that waits on one: the pattern is an
@@ -651,19 +673,20 @@ impl Machine<'_> {
             return Some(vec![Value::Solid(id)]);
         }
         // the numbers: how many, how far apart, along which axis
-        let count = named_num(named, "count");
         // a whole number of copies, one or more, that a count can hold
-        if let Some(c) = count
-            && (c < 1.0 || c.fract() != 0.0 || c > f64::from(u32::MAX))
-        {
-            self.problem(
-                ProblemKind::NotACount {
-                    word: e.name.clone(),
-                },
-                loc,
-            );
-            return None;
-        }
+        let count = match named_num(named, "count").map(Count::parse) {
+            Some(None) => {
+                self.problem(
+                    ProblemKind::NotACount {
+                        word: e.name.clone(),
+                    },
+                    loc,
+                );
+                return None;
+            }
+            Some(Some(c)) => Some(c),
+            None => None,
+        };
         let spacing = named_num(named, "spacing");
         if let Some(s) = spacing
             && s <= 0.0
@@ -731,7 +754,6 @@ impl Machine<'_> {
             }
             return None;
         };
-        let name = self.path(label.as_deref().unwrap_or(&e.name));
         if let Some(clash) = self.clash(&name) {
             let problem = if label.is_none() {
                 ProblemKind::NameRequired {
@@ -743,7 +765,7 @@ impl Machine<'_> {
             self.problem(problem, loc);
             return None;
         }
-        let count = count as u32;
+        let count = count.get();
         let source_label = self.board.label(source)?.to_owned();
         let disjoint = self.copies_are_disjoint(&source_label, count, &kind);
         let print = self.pattern_footprint(&source_label, count, &kind);
@@ -1007,28 +1029,28 @@ impl Machine<'_> {
         let sketch = self.free_sketch(profile, loc)?;
         let name = self.path(label.as_deref().unwrap_or(&e.name));
         if let Some(clash) = self.clash(&name) {
-            let kind = if label.is_none() {
+            let problem = if label.is_none() {
                 ProblemKind::NameRequired {
                     word: e.name.clone(),
                 }
             } else {
                 clash
             };
-            self.problem(kind, loc);
+            self.problem(problem, loc);
             return None;
         }
         // through, a ring would cut its core free: two solids, never left to the kernel
         if kind == FeatureKind::Pocket
             && terminator == Some(Terminator::Through)
-            && let Some(label) = self.sketch_labels.get(&sketch)
+            && let Some(sketch_label) = self.sketch_labels.get(&sketch)
             && self
-                .sketch_item(label)
+                .sketch_item(sketch_label)
                 .is_some_and(|s| s.parents.iter().any(Option::is_some))
         {
             self.problem(
                 ProblemKind::WouldSplitSolid {
                     word: e.name.clone(),
-                    sketch: label.clone(),
+                    sketch: sketch_label.clone(),
                 },
                 loc,
             );
@@ -1056,9 +1078,9 @@ impl Machine<'_> {
         // a pad of `?` length is a base whose outline is known
         if kind == FeatureKind::Pad
             && hole.is_some()
-            && let Some(profile) = self.sketch_labels.get(&sketch)
+            && let Some(sketch_label) = self.sketch_labels.get(&sketch)
         {
-            self.held_pads.push((id, profile.clone()));
+            self.held_pads.push((id, sketch_label.clone()));
         }
         if kind == FeatureKind::Pocket {
             let held = self
@@ -1097,12 +1119,13 @@ impl Machine<'_> {
         let waits = self.board.blocked_by(id).is_some();
         match (self.sketch_labels.get(&sketch), kind, length) {
             _ if waits => self.program.complete = false,
-            (Some(profile), FeatureKind::Pad, Some(_))
-            | (Some(profile), FeatureKind::Pocket, _) => {
+            (Some(sketch_label), FeatureKind::Pad, Some(_))
+            | (Some(sketch_label), FeatureKind::Pocket, _) => {
                 self.program.items.push(Item::Feature(FeatureItem {
                     label: name,
                     kind,
-                    profile: profile.clone(),
+                    profile: sketch_label.clone(),
+
                     length,
                     edges: None,
                     up_to,

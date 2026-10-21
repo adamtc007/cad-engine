@@ -952,6 +952,17 @@ struct Pick {
 
 /// What lies at a line's foot: the view's vertices there, and the solid's
 /// vertices at that end of each edge the view shows there.
+/// A point of a view along one of its axes: 0 across, 1 up (the only two a
+/// view has).
+fn coord(p: [f64; 2], axis: usize) -> f64 {
+    if axis == 0 { p[0] } else { p[1] }
+}
+
+/// The view's other axis.
+fn other_axis(axis: usize) -> usize {
+    usize::from(axis == 0)
+}
+
 fn foot_pick(
     front: &[&Projected],
     foot: [f64; 2],
@@ -1028,8 +1039,7 @@ pub fn resolve_in_view(
         },
         _ => false,
     };
-    let drawn: Vec<Projected> = if face_on {
-        let face = &set.faces()[0];
+    let drawn: Vec<Projected> = if let (true, [face]) = (face_on, set.faces()) {
         let across = match kind {
             DimensionKind::DistanceX => 0,
             DimensionKind::DistanceY => 1,
@@ -1041,8 +1051,10 @@ pub fn resolve_in_view(
         let square: Vec<(f64, Projected)> = boundary(shape, &face.name)
             .filter_map(project)
             .filter_map(|q| match q.curve {
-                Curve2::Line { from, to } if (from[across] - to[across]).abs() <= tol => {
-                    Some((from[across], q))
+                Curve2::Line { from, to }
+                    if (coord(from, across) - coord(to, across)).abs() <= tol =>
+                {
+                    Some((coord(from, across), q))
                 }
                 Curve2::Line { .. } | Curve2::Circle { .. } | Curve2::Other => None,
             })
@@ -1073,7 +1085,10 @@ pub fn resolve_in_view(
     // what projects onto one place is one line of the view: the nearest is shown
     let mut groups: Vec<Vec<Projected>> = Vec::new();
     for q in drawn {
-        match groups.iter_mut().find(|g| g[0].curve.same(&q.curve, tol)) {
+        match groups
+            .iter_mut()
+            .find(|g| g.first().is_some_and(|f| f.curve.same(&q.curve, tol)))
+        {
             Some(g) => {
                 if !g.iter().any(|o| o.edge == q.edge) {
                     g.push(q);
@@ -1087,9 +1102,13 @@ pub fn resolve_in_view(
     let everything: Vec<Projected> = shape.edges.iter().filter_map(project).collect();
     let mut shown: Vec<Vec<&Projected>> = Vec::with_capacity(groups.len());
     for g in &groups {
+        // each group is made with its first projection
+        let Some(first) = g.first() else {
+            continue;
+        };
         let nearest = everything
             .iter()
-            .filter(|q| q.curve.same(&g[0].curve, tol))
+            .filter(|q| q.curve.same(&first.curve, tol))
             .map(|q| q.depth)
             .chain(g.iter().map(|q| q.depth))
             .fold(f64::NEG_INFINITY, f64::max);
@@ -1106,7 +1125,7 @@ pub fn resolve_in_view(
         view: geometry
             .edges
             .iter()
-            .filter(|v| v.curve.same(&front[0].curve, tol))
+            .filter(|v| front.first().is_some_and(|f| v.curve.same(&f.curve, tol)))
             .map(|v| v.name.clone())
             .collect(),
         solid: front.iter().map(|q| q.edge.clone()).collect(),
@@ -1118,8 +1137,8 @@ pub fn resolve_in_view(
     // the centres furthest apart along the axis measured
     let circles: Option<Vec<[f64; 2]>> = shown
         .iter()
-        .map(|front| match front[0].curve {
-            Curve2::Circle { centre, .. } => Some(centre),
+        .map(|front| match front.first()?.curve {
+            Curve2::Circle { centre: c, .. } => Some(c),
             Curve2::Line { .. } | Curve2::Other => None,
         })
         .collect();
@@ -1129,17 +1148,21 @@ pub fn resolve_in_view(
         return between_centres(view, geometry, kind, side, &centres, set.base());
     }
     let (picks, value) = match (kind, shown.as_slice()) {
-        (DimensionKind::Diameter | DimensionKind::Radius, [front]) => match front[0].curve {
-            Curve2::Circle { radius, .. } => (
-                vec![on_edge(front)],
-                if kind == DimensionKind::Diameter {
-                    2.0 * radius
-                } else {
-                    radius
-                },
-            ),
-            Curve2::Line { .. } | Curve2::Other => return Err(Unmeasurable::NotACircle),
-        },
+        (DimensionKind::Diameter | DimensionKind::Radius, [front]) => {
+            match front.first().map(|f| f.curve) {
+                Some(Curve2::Circle { radius, .. }) => (
+                    vec![on_edge(front)],
+                    if kind == DimensionKind::Diameter {
+                        2.0 * radius
+                    } else {
+                        radius
+                    },
+                ),
+                Some(Curve2::Line { .. } | Curve2::Other) | None => {
+                    return Err(Unmeasurable::NotACircle);
+                }
+            }
+        }
         (DimensionKind::Diameter | DimensionKind::Radius, _) => {
             return Err(Unmeasurable::NotACircle);
         }
@@ -1147,12 +1170,15 @@ pub fn resolve_in_view(
             DimensionKind::Distance | DimensionKind::DistanceX | DimensionKind::DistanceY,
             [front],
         ) => {
-            let Curve2::Line { from, to } = front[0].curve else {
+            let Some(&line) = front.first() else {
+                return Err(Unmeasurable::EdgeCount(0));
+            };
+            let Curve2::Line { from, to } = line.curve else {
                 return Err(Unmeasurable::EdgeCount(1));
             };
             let value = match kind {
                 // a true length is the solid's, whatever the view foreshortens
-                DimensionKind::Distance => front[0].length,
+                DimensionKind::Distance => line.length,
                 DimensionKind::DistanceX => (to[0] - from[0]).abs(),
                 DimensionKind::DistanceY | DimensionKind::Diameter | DimensionKind::Radius => {
                     (to[1] - from[1]).abs()
@@ -1164,16 +1190,12 @@ pub fn resolve_in_view(
             DimensionKind::Distance | DimensionKind::DistanceX | DimensionKind::DistanceY,
             [one, two],
         ) => {
-            let mut lines = Vec::with_capacity(2);
-            for front in [one, two] {
-                match front[0].ends {
-                    Some(ends) => lines.push(ends),
-                    None if kind == DimensionKind::Distance => {
-                        return Err(Unmeasurable::NotParallel);
-                    }
-                    None => return Err(Unmeasurable::NotSquare),
-                }
-            }
+            let ends = |front: &[&Projected]| match front.first().and_then(|q| q.ends) {
+                Some(ends) => Ok(ends),
+                None if kind == DimensionKind::Distance => Err(Unmeasurable::NotParallel),
+                None => Err(Unmeasurable::NotSquare),
+            };
+            let lines = [ends(one)?, ends(two)?];
             // the axis of the view the lines run along
             let along = match kind {
                 DimensionKind::DistanceX | DimensionKind::DistanceY => {
@@ -1181,11 +1203,11 @@ pub fn resolve_in_view(
                     // each line runs square to the axis it measures along
                     if lines
                         .iter()
-                        .any(|[(_, a), (_, b)]| (a[k] - b[k]).abs() > tol)
+                        .any(|[(_, a), (_, b)]| (coord(*a, k) - coord(*b, k)).abs() > tol)
                     {
                         return Err(Unmeasurable::NotSquare);
                     }
-                    1 - k
+                    other_axis(k)
                 }
                 DimensionKind::Distance | DimensionKind::Diameter | DimensionKind::Radius => {
                     let unit = |[(a, _), (b, _)]: [(Vec3, [f64; 2]); 2]| {
@@ -1193,11 +1215,12 @@ pub fn resolve_in_view(
                         let n = dot(d, d).sqrt();
                         [d[0] / n, d[1] / n, d[2] / n]
                     };
-                    let c = cross(unit(lines[0]), unit(lines[1]));
+                    let [first, second] = lines;
+                    let c = cross(unit(first), unit(second));
                     if dot(c, c).sqrt() > TOL {
                         return Err(Unmeasurable::NotParallel);
                     }
-                    let [(_, a), (_, b)] = lines[0];
+                    let [(_, a), (_, b)] = first;
                     usize::from((b[1] - a[1]).abs() >= (b[0] - a[0]).abs())
                 }
             };
@@ -1205,23 +1228,26 @@ pub fn resolve_in_view(
             if axis != along {
                 return Err(Unmeasurable::SideNotAlongTheLines);
             }
-            let mut feet = Vec::with_capacity(2);
-            for (front, [a, b]) in [one, two].into_iter().zip(lines.iter().copied()) {
-                let foot = if (a.1[axis] <= b.1[axis]) != high {
+            let foot = |[a, b]: [(Vec3, [f64; 2]); 2]| {
+                if (coord(a.1, axis) <= coord(b.1, axis)) != high {
                     a
                 } else {
                     b
-                };
-                feet.push((foot, foot_pick(front, foot.1, geometry, shape, tol)));
-            }
-            let (f, g) = (feet[0].0, feet[1].0);
+                }
+            };
+            let [first, second] = lines;
+            let (f, g) = (foot(first), foot(second));
+            let feet = [
+                (f, foot_pick(one, f.1, geometry, shape, tol)),
+                (g, foot_pick(two, g.1, geometry, shape, tol)),
+            ];
             let value = match kind {
                 DimensionKind::DistanceX => (f.1[0] - g.1[0]).abs(),
                 DimensionKind::DistanceY => (f.1[1] - g.1[1]).abs(),
                 DimensionKind::Distance | DimensionKind::Diameter | DimensionKind::Radius => {
                     // parallel lines: the feet measure their distance apart
                     // only if the one is square across from the other
-                    let [(a, _), (b, _)] = lines[0];
+                    let [(a, _), (b, _)] = first;
                     let span = sub(b, a);
                     let u = {
                         let n = dot(span, span).sqrt();
@@ -1245,19 +1271,30 @@ pub fn resolve_in_view(
     {
         return Ok(Resolution::Lost(LostReason::NoMatch));
     }
-    let first = |p: &Pick| (p.view[0].clone(), p.solid[0].clone());
-    let (view_refs, refs): (Vec<ElementName>, Vec<ElementName>) = picks.iter().map(first).unzip();
-    if let Some(i) = picks
+    // every pick has a view element and a solid one (just above)
+    let first = |p: &Pick| Some((p.view.first()?.clone(), p.solid.first()?.clone()));
+    let Some((view_refs, refs)): Option<(Vec<ElementName>, Vec<ElementName>)> = picks
         .iter()
-        .position(|p| p.view.len() > 1 || p.solid.len() > 1)
+        .map(first)
+        .collect::<Option<Vec<_>>>()
+        .map(|v| v.into_iter().unzip())
+    else {
+        return Ok(Resolution::Lost(LostReason::NoMatch));
+    };
+    if let Some((i, pick)) = picks
+        .iter()
+        .enumerate()
+        .find(|(_, p)| p.view.len() > 1 || p.solid.len() > 1)
     {
         // each way of reading the one place that is not one element
         let mut candidates = Vec::new();
-        for v in &picks[i].view {
-            for s in &picks[i].solid {
+        for v in &pick.view {
+            for s in &pick.solid {
                 let (mut vr, mut sr) = (view_refs.clone(), refs.clone());
-                vr[i] = v.clone();
-                sr[i] = s.clone();
+                if let (Some(vi), Some(si)) = (vr.get_mut(i), sr.get_mut(i)) {
+                    vi.clone_from(v);
+                    si.clone_from(s);
+                }
                 candidates.push(InView {
                     view_refs: vr,
                     base,
@@ -1295,12 +1332,12 @@ fn between_centres(
 ) -> Result<Resolution<InView>, Unmeasurable> {
     let tol = view.tolerance();
     let k = usize::from(kind == DimensionKind::DistanceY);
-    let (axis, high) = side.map_or((1 - k, false), DimensionSide::end);
+    let (axis, high) = side.map_or((other_axis(k), false), DimensionSide::end);
     if axis == k {
         return Err(Unmeasurable::SideNotAlongTheLines);
     }
     let extreme = |pick_max: bool| {
-        let along = centres.iter().map(|c| c[k]).fold(
+        let along = centres.iter().map(|c| coord(*c, k)).fold(
             if pick_max {
                 f64::NEG_INFINITY
             } else {
@@ -1312,17 +1349,17 @@ fn between_centres(
         );
         centres
             .iter()
-            .filter(|c| (c[k] - along).abs() <= tol)
+            .filter(|c| (coord(**c, k) - along).abs() <= tol)
             .copied()
             .fold(None, |best: Option<[f64; 2]>, c| match best {
-                Some(b) if (b[axis] <= c[axis]) != high => Some(b),
+                Some(b) if (coord(b, axis) <= coord(c, axis)) != high => Some(b),
                 Some(_) | None => Some(c),
             })
     };
     let (Some(a), Some(b)) = (extreme(false), extreme(true)) else {
         return Err(Unmeasurable::EdgeCount(centres.len()));
     };
-    if (a[k] - b[k]).abs() <= tol {
+    if (coord(a, k) - coord(b, k)).abs() <= tol {
         return Err(Unmeasurable::NotSquare);
     }
     let mut view_refs = Vec::with_capacity(2);
@@ -1354,7 +1391,7 @@ fn between_centres(
         view_refs,
         base,
         refs: Vec::new(),
-        value: (a[k] - b[k]).abs(),
+        value: (coord(a, k) - coord(b, k)).abs(),
         drawn_as: kind,
     }))
 }
@@ -1417,7 +1454,7 @@ fn resolve_in_section(
         let ts: Vec<f64> = boundary(shape, &f.name)
             .flat_map(|e| match e.curve {
                 Curve::Line { from, to } => vec![along(from), along(to)],
-                Curve::Circle { centre, .. } => vec![along(centre)],
+                Curve::Circle { centre: c, .. } => vec![along(c)],
                 Curve::Other => vec![],
             })
             .collect();
@@ -1462,7 +1499,7 @@ fn resolve_in_section(
             } else {
                 DimensionKind::DistanceY
             },
-            1 - along,
+            other_axis(along),
         ),
         DimensionKind::Radius => return Err(Unmeasurable::NotACircle),
     };
@@ -1476,7 +1513,7 @@ fn resolve_in_section(
     let mut view_refs = Vec::with_capacity(2);
     let mut feet = Vec::with_capacity(2);
     for [a, b] in [one, two] {
-        let foot = if (a.1[axis] <= b.1[axis]) != high {
+        let foot = if (coord(a.1, axis) <= coord(b.1, axis)) != high {
             a.1
         } else {
             b.1
@@ -1505,20 +1542,23 @@ fn resolve_in_section(
         }
         feet.push(foot);
     }
+    // a foot for each of the two lines (the loop above)
+    let [f, g] = feet.as_slice() else {
+        return Err(Unmeasurable::EdgeCount(feet.len()));
+    };
     let value = match kind {
         DimensionKind::Distance => {
             // parallel lines in the plane, which the view sees square on
-            let (f, g) = (feet[0], feet[1]);
             let w = [g[0] - f[0], g[1] - f[1]];
-            if w[along].abs() > tol {
+            if coord(w, along).abs() > tol {
                 return Err(Unmeasurable::FeetNotOpposite);
             }
-            w[k].abs()
+            coord(w, k).abs()
         }
         DimensionKind::DistanceX
         | DimensionKind::DistanceY
         | DimensionKind::Diameter
-        | DimensionKind::Radius => (feet[0][k] - feet[1][k]).abs(),
+        | DimensionKind::Radius => (coord(*f, k) - coord(*g, k)).abs(),
     };
     Ok(Resolution::Resolved(InView {
         view_refs,

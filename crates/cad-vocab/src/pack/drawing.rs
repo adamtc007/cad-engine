@@ -97,8 +97,8 @@ impl Machine<'_> {
         let made = match self.mode {
             Mode::Infer => None,
             Mode::Check => {
-                let solid = args[0].value.solid();
-                let sheet = args[1].value.sheet();
+                let solid = args.first()?.value.solid();
+                let sheet = args.get(1)?.value.sheet();
                 let from = named_name(named, "from").and_then(Projection::parse);
                 let scale = named_num(named, "scale");
                 let at = named_pair(named, "at");
@@ -142,8 +142,8 @@ impl Machine<'_> {
         let made = match self.mode {
             Mode::Infer => None,
             Mode::Check => {
-                let solid = args[0].value.solid();
-                let sheet = args[1].value.sheet();
+                let solid = args.first()?.value.solid();
+                let sheet = args.get(1)?.value.sheet();
                 let from: Option<Vec<Projection>> = named_names(named, "from")
                     .map(|ns| ns.iter().filter_map(|n| Projection::parse(n)).collect());
                 let scale = named_num(named, "scale");
@@ -211,7 +211,7 @@ impl Machine<'_> {
         match self.board.group_item(*id, side) {
             Some(v) => Value::View(v),
             None => {
-                let group = self
+                let group_name = self
                     .board
                     .get(*id)
                     .map(|g| g.name().to_owned())
@@ -219,7 +219,7 @@ impl Machine<'_> {
                 self.problem(
                     ProblemKind::ViewGroup {
                         detail: format!("it draws no {} view", side.name()),
-                        group,
+                        group: group_name,
                     },
                     loc,
                 );
@@ -243,7 +243,7 @@ impl Machine<'_> {
         let made = match self.mode {
             Mode::Infer => None,
             Mode::Check => {
-                let base = args[0].value.view();
+                let base = args.first()?.value.view();
                 let through = named_name(named, "through").and_then(|n| self.datum_plane(n));
                 let side = named_name(named, "from").and_then(cad_board::api::SectionSide::parse);
                 let scale = named_num(named, "scale");
@@ -328,9 +328,10 @@ impl Machine<'_> {
         if self.mode == Mode::Infer || args.iter().any(|a| a.value.is_poison()) {
             return Some(vec![]);
         }
+        let (reference, shown) = (args.first()?, args.get(1)?);
         let (Some(reference), Some(view)) = (
-            args[0].value.faces().or_else(|| args[0].value.edges()),
-            args[1].value.view(),
+            reference.value.faces().or_else(|| reference.value.edges()),
+            shown.value.view(),
         ) else {
             return Some(vec![]);
         };
@@ -389,7 +390,8 @@ impl Machine<'_> {
         if self.mode == Mode::Infer || args.iter().any(|a| a.value.is_poison()) {
             return Some(vec![]);
         }
-        let of = match (args[0].value.sheet(), args[0].value.solid()) {
+        let what = args.first()?;
+        let of = match (what.value.sheet(), what.value.solid()) {
             (Some(sheet), _) => Exported::Sheet(sheet),
             (None, Some(solid)) => Exported::Solid(solid),
             (None, None) => return Some(vec![]),
@@ -569,12 +571,12 @@ impl Machine<'_> {
         }
         let (x, y, c) = (view.x_direction(), view.y_direction(), geometry.centre);
         let at = |t: f64| {
-            let q = [
+            let on_axis = [
                 point[0] + axis[0] * t,
                 point[1] + axis[1] * t,
                 point[2] + axis[2] * t,
             ];
-            [dot(sub(q, c), x), dot(sub(q, c), y)]
+            [dot(sub(on_axis, c), x), dot(sub(on_axis, c), y)]
         };
         let (a, b) = (at(t0), at(t1));
         let tol = 1e-7 / view.scale();

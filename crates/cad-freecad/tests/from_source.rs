@@ -2,6 +2,17 @@
 //! headless, and what the kernel reports is compared with what the board
 //! predicted. Prediction against fact, Law 6 and Law 9 meeting.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
 use cad_board::api::{Euler, Facts, FeatureState};
 use cad_freecad::api::{Report, counts, run};
 use cad_lower::api::{Body, lower};

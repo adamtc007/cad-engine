@@ -166,7 +166,7 @@ fn geometry(kind: InterfaceKind, set: &ElementSet, shape: &Shape) -> Option<Inte
         InterfaceKind::Bore | InterfaceKind::Journal => {
             let site = if faces.is_empty() {
                 let (c, axis, r) = circles().next()?;
-                cylinder(c, axis, r, circles().map(|(c, _, _)| c))
+                cylinder(c, axis, r, circles().map(|(centre, _, _)| centre))
             } else {
                 let (point, axis, r) = round(faces.first()?)?;
                 let bounds: Vec<Vec3> = faces
