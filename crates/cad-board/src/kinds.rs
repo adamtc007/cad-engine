@@ -338,6 +338,13 @@ impl Number {
 }
 
 impl Reaction {
+    pub const ALL: [Reaction; 4] = [
+        Reaction::SweepProfile,
+        Reaction::BooleanWithBase,
+        Reaction::LocalOperation,
+        Reaction::Transform,
+    ];
+
     /// Whether the reaction's delta depends on a number it is made with
     /// (cad-ref-004 ruling 2), within the shape class its word sets out: a
     /// sweep's length or a cut's depth, a profile's diameter, a fillet's
@@ -619,6 +626,19 @@ mod numbers {
         }
         assert!(FeatureKind::Pattern.depends_on(Number::Count));
         assert!(!FeatureKind::Pattern.depends_on(Number::Length));
+        // the catalogue lists every reaction a feature reduces to
+        for k in FeatureKind::ALL {
+            for r in k.reactions() {
+                assert!(Reaction::ALL.contains(r), "{r:?}");
+            }
+        }
+        assert_eq!(
+            Reaction::ALL
+                .iter()
+                .filter(|r| r.depends_on(Number::Count))
+                .count(),
+            1
+        );
         assert_eq!(Number::of_kind("diameter"), Some(Number::Diameter));
         assert_eq!(Number::of_kind("angle"), None);
     }

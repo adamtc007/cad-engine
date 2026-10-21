@@ -8,7 +8,7 @@
 //! record, kept here beside the steps they describe.
 
 use cad_board::api::{
-    Euler, Facts, FeatureKind, Gap, Operation, ProfileShape, Step, postcondition,
+    Euler, Facts, FeatureKind, Gap, Number, Operation, ProfileShape, Reaction, Step, postcondition,
 };
 
 /// Nothing yet: what a first pad is made from.
@@ -308,12 +308,61 @@ fn main() {
         );
     }
     println!();
+    println!(
+        "The reactions, and the numbers each one's delta depends on (`Reaction::depends_on`, cad-ref-004 ruling 2): a number not listed changes no count of the reaction within the shape class its word sets out, so a `?` there is carried on the counts before it, within the bound the class sets (`holds_while`)."
+    );
+    println!();
+    println!("| Reaction | Delta depends on | Within |");
+    println!("| --- | --- | --- |");
+    for r in Reaction::ALL {
+        println!(
+            "| {r:?} | {} | {} |",
+            depends(|n| r.depends_on(n)),
+            within(r)
+        );
+    }
+    println!();
     println!("Feature kinds and the reactions they reduce to (the kinds table, layer 5):");
     println!();
-    println!("| Feature | Reactions |");
-    println!("| --- | --- |");
+    println!("| Feature | Reactions | Delta depends on |");
+    println!("| --- | --- | --- |");
     for k in FeatureKind::ALL {
         let reactions: Vec<String> = k.reactions().iter().map(|r| format!("{r:?}")).collect();
-        println!("| {k:?} | {} |", reactions.join(", "));
+        println!(
+            "| {k:?} | {} | {} |",
+            reactions.join(", "),
+            depends(|n| k.depends_on(n))
+        );
+    }
+}
+
+/// The numbers a delta depends on, by name, or `nothing`.
+fn depends(on: impl Fn(Number) -> bool) -> String {
+    let names: Vec<&str> = Number::ALL
+        .into_iter()
+        .filter(|n| on(*n))
+        .map(Number::name)
+        .collect();
+    if names.is_empty() {
+        "nothing".to_owned()
+    } else {
+        names.join(", ")
+    }
+}
+
+/// What holds the delta fixed, in the shape class the reaction's word sets out:
+/// the record beside the reaction, as the conditions are beside the steps.
+fn within(r: Reaction) -> &'static str {
+    match r {
+        Reaction::SweepProfile => {
+            "a pad's length, a profile's diameter: the swept solid's counts are its profile's"
+        }
+        Reaction::BooleanWithBase => {
+            "a cut's depth, a hole's diameter: while a through hole stays strictly inside the face it enters (Ø below twice the room to the edge), a blind cut short of the material behind its face, a pad's top at or below its sketch"
+        }
+        Reaction::LocalOperation => {
+            "a fillet's radius, a chamfer's size: while the edges are apart and clear of every cut before"
+        }
+        Reaction::Transform => "the number of copies: each adds a copy of the source's delta",
     }
 }

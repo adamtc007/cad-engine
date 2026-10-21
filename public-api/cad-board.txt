@@ -681,6 +681,7 @@ pub cad_board::api::Reaction::LocalOperation
 pub cad_board::api::Reaction::SweepProfile
 pub cad_board::api::Reaction::Transform
 impl cad_board::api::Reaction
+pub const cad_board::api::Reaction::ALL: [cad_board::api::Reaction; 4]
 pub fn cad_board::api::Reaction::depends_on(self, cad_board::api::Number) -> bool
 impl core::clone::Clone for cad_board::api::Reaction
 pub fn cad_board::api::Reaction::clone(&self) -> Self
