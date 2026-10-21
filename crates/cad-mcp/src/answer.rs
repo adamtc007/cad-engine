@@ -15,10 +15,9 @@ pub(crate) fn word(w: Word) -> &'static str {
     word_name(w)
 }
 
-pub(crate) fn vocabulary(words: &[Vocab], domain: Option<&str>) -> Value {
+pub(crate) fn vocabulary(words: &[Vocab]) -> Value {
     let words: Vec<Value> = words
         .iter()
-        .filter(|w| domain.is_none_or(|d| w.domain == d))
         .map(|w| {
             json!({
                 "word": w.name,

@@ -1,0 +1,362 @@
+//! The interface pack (layer 7): `expose` (`interface.dsl`), and what it does:
+//! an interface on the board, checked against what its reference resolves to
+//! at the tip.
+
+use cad_board::api::{
+    ElementSet, Fit, Interface, InterfaceKind, Layout, Query, RefExpr, Reference, Resolution,
+    Topology, resolve_at,
+};
+
+use crate::lexicon::Entry;
+use crate::problem::{NamedWhy, ProblemKind};
+use crate::types::{Loc, Ty};
+
+use crate::check::*;
+
+impl Machine<'_> {
+    /// Resolve every interface at the tip and check it there, once the kernel
+    /// has said what the whole piece is: an interface is a claim about the
+    /// finished piece, whatever cursor `expose` ran at (cad-ref-003 ruling 5).
+    /// One the tip has lost is listed as lost; a size or kind the topology
+    /// there is not is an error naming it.
+    pub(crate) fn resolve_interfaces(&mut self) {
+        if self.mode != Mode::Check {
+            return;
+        }
+        let at = end(&self.board);
+        let covered = self.oracle.filter(|o| at.index() <= o.nodes);
+        let empty = Topology::new();
+        for (id, loc) in std::mem::take(&mut self.exposed_at) {
+            let Some(interface) = self.board.get(id).cloned() else {
+                continue;
+            };
+            // one whose own nominal is `?` stays pending on it
+            if matches!(self.board.resolution(id), Some(Resolution::Pending(_))) {
+                continue;
+            }
+            let topology = covered.map_or(&empty, |o| o.topology);
+            let resolution = resolve_at(&self.board, interface.reference(), at, topology);
+            // until the kernel has said what the whole piece is, only an open
+            // question can be answered: the tip waits on a value, or the part is tbd
+            if covered.is_none() && !matches!(resolution, Resolution::Pending(_)) {
+                continue;
+            }
+            let checked = match &resolution {
+                Resolution::Resolved(set) => {
+                    Some(interface.check(set, self.largest_circle(set, topology)))
+                }
+                Resolution::Ambiguous(_) | Resolution::Lost(_) | Resolution::Pending(_) => None,
+            };
+            let recorded = self.board.set_resolution(id, resolution).and_then(|()| {
+                checked
+                    .clone()
+                    .map_or(Ok(()), |c| self.board.record_fact(id, c))
+            });
+            if let Err(err) = recorded {
+                self.board_problem(err, loc);
+                continue;
+            }
+            // a false claim is a defect, not a note (cad-ref-004 ruling 1)
+            // and so is one that names several things (ruling 4 on cad-ref-005)
+            match self.board.resolution(id) {
+                Some(Resolution::Lost(_)) => self.problem(
+                    ProblemKind::InterfaceLost {
+                        interface: interface.name().to_owned(),
+                        detail: self.board.describe_interface(id),
+                    },
+                    loc,
+                ),
+                Some(Resolution::Ambiguous(_)) => self.problem(
+                    ProblemKind::InterfaceAmbiguous {
+                        interface: interface.name().to_owned(),
+                        detail: self.board.describe_interface(id),
+                    },
+                    loc,
+                ),
+                Some(Resolution::Resolved(_) | Resolution::Pending(_)) | None => {}
+            }
+            if let Some(Err(m)) = checked {
+                self.problem(
+                    ProblemKind::InterfaceMismatch {
+                        interface: interface.name().to_owned(),
+                        kind: interface.kind().name(),
+                        expected: m.expected,
+                        found: m.found,
+                    },
+                    loc,
+                );
+            }
+        }
+    }
+
+    /// The diameter of the largest circle bounding a resolved face, from the
+    /// shape the oracle reported: what a shoulder is sized by.
+    pub(crate) fn largest_circle(&self, set: &ElementSet, topology: &Topology) -> Option<f64> {
+        let [face] = set.faces() else {
+            return None;
+        };
+        let shape = self
+            .board
+            .label(set.base())
+            .and_then(|l| topology.shape(l))?;
+        shape
+            .edges
+            .iter()
+            .filter(|e| e.faces.contains(&face.name))
+            .filter_map(|e| match e.curve {
+                cad_board::api::Curve::Circle { radius, .. } => Some(2.0 * radius),
+                cad_board::api::Curve::Line { .. } | cad_board::api::Curve::Other => None,
+            })
+            .reduce(f64::max)
+    }
+
+    /// `expose`: an interface of the part, named by `:as`, resolving to the faces
+    /// or edges it is given. Its kind says what else it needs: a diameter for
+    /// a bore, journal, shoulder or bolt circle; a hole's fit class for a bore
+    /// and a shaft's for a journal; how many holes and on what centres for a
+    /// bolt circle. Once the reference has resolved, the topology is checked
+    /// against the kind and the size: a mismatch is an error naming the interface.
+    pub(crate) fn expose(
+        &mut self,
+        e: &Entry,
+        args: &[Slot],
+        named: &[Named],
+        label: Option<String>,
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        self.labelled = true;
+        let Some(label) = label else {
+            self.problem(
+                ProblemKind::NameRequired {
+                    word: e.name.clone(),
+                },
+                loc,
+            );
+            return None;
+        };
+        let name = self.path(&label);
+        if let Some(clash) = self.clash(&name) {
+            self.problem(clash, loc);
+            return None;
+        }
+        if self.mode == Mode::Infer {
+            self.names.insert(
+                name,
+                Slot {
+                    ty: Ty::Interface,
+                    value: Value::Unknown,
+                },
+            );
+            return Some(vec![Value::Unknown]);
+        }
+        if args.iter().any(|a| a.value.is_poison()) {
+            return Some(vec![Value::Poison]);
+        }
+        // a placeholder part is offered as a whole: pending wherever it is
+        // asked; a made part's interfaces are its own file's
+        let tbd = args[0].value.part();
+        if tbd.is_some_and(|p| self.board.get(p).is_some_and(|p| !p.is_tbd())) {
+            self.problem(
+                ProblemKind::NotAPartWord {
+                    word: e.name.clone(),
+                },
+                loc,
+            );
+            return None;
+        }
+        let reference = match tbd {
+            Some(part) => match self
+                .board
+                .add(Reference::new(RefExpr::Tbd(part), end(&self.board)))
+            {
+                Ok(r) => r,
+                Err(err) => {
+                    self.board_problem(err, loc);
+                    return None;
+                }
+            },
+            None => match args[0].value.faces().or_else(|| args[0].value.edges()) {
+                Some(r) => r,
+                None => return Some(vec![Value::Unknown]),
+            },
+        };
+        if let Some(why) = self.board.ref_refusal(reference) {
+            self.problem(
+                ProblemKind::ReferenceRefused {
+                    word: e.name.clone(),
+                    reference: self.board.describe_ref(reference),
+                    why,
+                    detail: self.board.describe_resolution(reference),
+                },
+                loc,
+            );
+            return None;
+        }
+        // the kind was checked with the named values; what it needs is checked here
+        let kind = named_name(named, "kind").and_then(InterfaceKind::parse)?;
+        let fit = named_name(named, "fit").and_then(Fit::parse);
+        let nominal = named.iter().find_map(|n| match &n.value {
+            NamedValue::Lit(l) if n.key == "nominal" => Some(*l),
+            NamedValue::Lit(_)
+            | NamedValue::Name(_)
+            | NamedValue::Pair(..)
+            | NamedValue::Names(_)
+            | NamedValue::Text(_)
+            | NamedValue::Lits(_)
+            | NamedValue::Turn(..)
+            | NamedValue::Skip => None,
+        });
+        let named_problem = |key: &str, why: NamedWhy| ProblemKind::NamedValue {
+            word: e.name.clone(),
+            key: key.to_owned(),
+            why,
+        };
+        let mut wrong = Vec::new();
+        match (kind.sized(), nominal) {
+            (true, None) => wrong.push(named_problem("nominal", NamedWhy::Missing)),
+            (true, Some(l)) if l.ty() != Ty::Diameter => wrong.push(named_problem(
+                "nominal",
+                NamedWhy::Wrong {
+                    expected: Ty::Diameter,
+                    found: l.ty(),
+                },
+            )),
+            (false, Some(_)) => wrong.push(named_problem("nominal", NamedWhy::Unknown)),
+            (true, Some(_)) | (false, None) => {}
+        }
+        // what each kind takes, beyond its size and fit; a tbd part, its kind and nominal only
+        let (needs, may): (&[&str], &[&str]) = match kind {
+            _ if tbd.is_some() => (&[], &[]),
+            InterfaceKind::BoltCircle => (&["count", "pcd"], &["at"]),
+            InterfaceKind::BoltPattern => (&["count", "across", "by"], &[]),
+            InterfaceKind::Journal
+            | InterfaceKind::Bore
+            | InterfaceKind::Shoulder
+            | InterfaceKind::Face => (&[], &[]),
+        };
+        for key in needs {
+            if !named.iter().any(|n| n.key == *key) {
+                wrong.push(named_problem(key, NamedWhy::Missing));
+            }
+        }
+        if tbd.is_some() {
+            for key in ["fit", "count", "pcd", "at", "across", "by"] {
+                if named.iter().any(|n| n.key == key) {
+                    wrong.push(named_problem(key, NamedWhy::NotForTbd));
+                }
+            }
+        }
+        for key in ["count", "pcd", "at", "across", "by"] {
+            if tbd.is_none()
+                && !needs.contains(&key)
+                && !may.contains(&key)
+                && named.iter().any(|n| n.key == key)
+            {
+                wrong.push(named_problem(key, NamedWhy::Unknown));
+            }
+        }
+        if let Some(f) = fit {
+            let fits = match kind {
+                InterfaceKind::Bore => f.for_hole(),
+                InterfaceKind::Journal => !f.for_hole(),
+                InterfaceKind::Shoulder
+                | InterfaceKind::BoltCircle
+                | InterfaceKind::BoltPattern
+                | InterfaceKind::Face => false,
+            };
+            if !fits {
+                wrong.push(ProblemKind::FitNotForKind {
+                    interface: name.clone(),
+                    kind: kind.name(),
+                    fit: f.class(),
+                });
+            }
+        }
+        if !wrong.is_empty() {
+            for w in wrong {
+                self.problem(w, loc);
+            }
+            return None;
+        }
+        // a nominal, a pitch circle and a pattern's spacings are sizes
+        let sizes = [
+            ("nominal", nominal.and_then(|l| l.value)),
+            ("pcd", named_num(named, "pcd")),
+            ("across", named_num(named, "across")),
+            ("by", named_num(named, "by")),
+        ];
+        let mut refused = false;
+        for (operand, v) in sizes {
+            if v.is_some_and(|v| v <= 0.0) {
+                self.problem(
+                    ProblemKind::NotAMagnitude {
+                        word: e.name.clone(),
+                        operand,
+                    },
+                    loc,
+                );
+                refused = true;
+            }
+        }
+        if refused {
+            return None;
+        }
+        let count = named_num(named, "count").map(|c| c as u32);
+        let layout = match kind {
+            InterfaceKind::BoltCircle => {
+                count
+                    .zip(named_num(named, "pcd"))
+                    .map(|(count, pcd)| Layout::Circle {
+                        count,
+                        pcd,
+                        at: named_num(named, "at"),
+                    })
+            }
+            InterfaceKind::BoltPattern => count
+                .zip(named_num(named, "across").zip(named_num(named, "by")))
+                .map(|(count, (across, by))| Layout::Pattern { count, across, by }),
+            InterfaceKind::Journal
+            | InterfaceKind::Bore
+            | InterfaceKind::Shoulder
+            | InterfaceKind::Face => None,
+        };
+        let interface = Interface::new(
+            name.clone(),
+            kind,
+            reference,
+            nominal.and_then(|l| l.value),
+            fit,
+            layout,
+        );
+        let id = match self.board.add(interface) {
+            Ok(id) => id,
+            Err(err) => {
+                self.board_problem(err, loc);
+                return None;
+            }
+        };
+        self.exposed_at.push((id, loc));
+        // a value given as `?` (its nominal, a pitch circle, an angle) leaves the
+        // interface an open question (Law 12)
+        if let Some((key, ty, at)) = named_hole(named) {
+            let query = Query {
+                node: name.clone(),
+                missing: format!("the `:{key}` of interface `{name}`"),
+                kind: ty.name(),
+            };
+            self.extra_queries.push((query.clone(), at));
+            if let Err(err) = self.board.set_resolution(id, Resolution::Pending(query)) {
+                self.board_problem(err, loc);
+                return None;
+            }
+        }
+        self.names.insert(
+            name,
+            Slot {
+                ty: Ty::Interface,
+                value: Value::Interface(id),
+            },
+        );
+        Some(vec![Value::Interface(id)])
+    }
+}

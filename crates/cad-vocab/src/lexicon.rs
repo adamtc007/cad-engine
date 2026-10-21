@@ -15,9 +15,9 @@ use dsl_atoms::{KindCatalogue, KindRole};
 use dsl_diagnostics::DiagnosticBag;
 use dsl_parser::{RawAtom, RawValue};
 
+use crate::pack::Pack;
 use crate::types::{Param, Plane, Signature, Ty};
 
-const BASE: &str = include_str!("lexicon.dsl");
 const CATALOGUE: &str = "cad-lexicon-v0.1";
 const WORD_KIND: &str = "word";
 
@@ -204,6 +204,11 @@ pub(crate) enum Refusal {
     UnknownOp(String),
     UnknownBinding(String),
     Duplicate,
+    /// Two packs both hold the word: the first that holds it, and the second.
+    Collision {
+        first: &'static str,
+        second: &'static str,
+    },
     /// `:also-outputs` is given, and not one for each set of `:also-inputs`.
     AlsoOutputs,
 }
@@ -433,9 +438,45 @@ impl Lexicon {
         })
     }
 
-    /// The base lexicon of T1.2.
+    /// The union of packs, each given by its name and its source: each
+    /// word's domain is its pack, and a word two packs both hold is refused,
+    /// naming both (AGENTS rule 16).
+    pub(crate) fn from_packs(packs: &[(&'static str, &str)]) -> Result<Lexicon, LexiconError> {
+        let mut entries: Vec<Entry> = Vec::new();
+        let mut index = HashMap::new();
+        let mut held_by: Vec<&'static str> = Vec::new();
+        for &(pack, src) in packs {
+            for mut e in Lexicon::from_source(src)?.entries {
+                if let Some(first) = index.get(&e.name).and_then(|i: &usize| held_by.get(*i)) {
+                    return Err(refuse(
+                        &e.name,
+                        Refusal::Collision {
+                            first,
+                            second: pack,
+                        },
+                    ));
+                }
+                pack.clone_into(&mut e.domain);
+                index.insert(e.name.clone(), entries.len());
+                entries.push(e);
+                held_by.push(pack);
+            }
+        }
+        Ok(Lexicon {
+            #[cfg(test)]
+            bag: Lexicon::from_source(
+                &packs.iter().map(|(_, s)| *s).collect::<Vec<_>>().join("\n"),
+            )?
+            .bag,
+            entries,
+            index,
+        })
+    }
+
+    /// The base lexicon: every pack's words.
     pub fn base() -> Result<Lexicon, LexiconError> {
-        Lexicon::from_source(BASE)
+        let packs = Pack::ALL.map(|p| (p.name(), p.source()));
+        Lexicon::from_packs(&packs)
     }
 
     /// The atoms the words are held as.
@@ -458,10 +499,12 @@ impl Lexicon {
         &self.entries
     }
 
-    /// Every word with its signature, gloss and example.
-    pub fn vocabulary(&self) -> Vec<Vocab> {
+    /// Every word of one pack, or of all of them, with its signature, gloss
+    /// and example.
+    pub fn vocabulary(&self, pack: Option<&str>) -> Vec<Vocab> {
         self.entries
             .iter()
+            .filter(|e| pack.is_none_or(|p| e.domain == p))
             .map(|e| Vocab {
                 name: e.name.clone(),
                 signature: std::iter::once(e.signature.render())
@@ -490,7 +533,7 @@ impl Lexicon {
 
 /// The base lexicon, served.
 pub fn vocabulary() -> Result<Vec<Vocab>, LexiconError> {
-    Lexicon::base().map(|l| l.vocabulary())
+    Lexicon::base().map(|l| l.vocabulary(None))
 }
 
 #[cfg(test)]

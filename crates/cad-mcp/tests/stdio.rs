@@ -231,6 +231,18 @@ async fn vocabulary_filters_by_domain() {
     assert!(none["words"].as_array().unwrap().is_empty());
 }
 
+/// `vocabulary` serves one pack of the lexicon (AGENTS rule 16): the
+/// assembly pack's four words, each under its pack.
+#[tokio::test]
+async fn vocabulary_serves_one_pack() {
+    let mut c = Client::start().await;
+    let r = c.call("vocabulary", json!({ "domain": "assembly" })).await;
+    let words = r["words"].as_array().unwrap();
+    let names: Vec<&str> = words.iter().map(|w| w["word"].as_str().unwrap()).collect();
+    assert_eq!(names, ["tbd", "part", "instance", "place"]);
+    assert!(words.iter().all(|w| w["domain"] == "assembly"), "{r}");
+}
+
 #[tokio::test]
 async fn check_of_the_plate_is_clean_with_both_sketches_fully_constrained() {
     let mut c = Client::start().await;

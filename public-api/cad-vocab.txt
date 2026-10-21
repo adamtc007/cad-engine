@@ -363,7 +363,7 @@ pub fn cad_vocab::api::FeatureItem::fmt(&self, &mut core::fmt::Formatter<'_>) ->
 pub struct cad_vocab::api::Lexicon
 impl cad_vocab::api::Lexicon
 pub fn cad_vocab::api::Lexicon::base() -> core::result::Result<cad_vocab::api::Lexicon, cad_vocab::api::LexiconError>
-pub fn cad_vocab::api::Lexicon::vocabulary(&self) -> alloc::vec::Vec<cad_vocab::api::Vocab>
+pub fn cad_vocab::api::Lexicon::vocabulary(&self, core::option::Option<&str>) -> alloc::vec::Vec<cad_vocab::api::Vocab>
 impl core::fmt::Debug for cad_vocab::api::Lexicon
 pub fn cad_vocab::api::Lexicon::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_vocab::api::LexiconError

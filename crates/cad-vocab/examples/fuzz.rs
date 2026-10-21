@@ -131,7 +131,7 @@ fn main() {
     sources.sort();
     // the pool: every word, every example's tokens, the odd ones
     let mut pool: Vec<String> = lexicon
-        .vocabulary()
+        .vocabulary(None)
         .into_iter()
         .flat_map(|v| {
             let mut t = vec![v.name.clone()];

@@ -1,0 +1,79 @@
+; The feature pack (layer 5: the features, and how far a cut goes): its words, each an atom of kind `word`.
+; The slots are as `pack.rs` says; the pack is the word's domain.
+
+(word pad
+  :inputs [(sketch sketch) (length length)]
+  :outputs [(solid solid)]
+  :labels true
+  :binds pad
+  :op pad
+  :gloss "raise a solid from a fully constrained sketch"
+  :example "outline 10 mm pad")
+
+(word pocket
+  :inputs [(sketch sketch) (terminator terminator)]
+  :outputs [(solid solid)]
+  :labels true
+  :binds pocket
+  :op pocket
+  :gloss "cut a sketch into the solid as far as the terminator says"
+  :example "bore through pocket :as hole")
+
+(word through
+  :inputs []
+  :outputs [(terminator terminator)]
+  :op terminator-through
+  :gloss "cut all the way through the solid"
+  :example "bore through pocket")
+
+(word to-depth
+  :inputs [(depth length)]
+  :outputs [(terminator terminator)]
+  :op terminator-depth
+  :gloss "cut to a depth from the sketch plane, and stop: a blind pocket"
+  :example "bore 25 mm to-depth pocket :as blind")
+
+(word up-to
+  :inputs [(face faces)]
+  :outputs [(terminator terminator)]
+  :op terminator-up-to
+  :gloss "cut until the face named, and stop there"
+  :example "bore block bottom-of up-to pocket")
+
+(word linear
+  :inputs [(feature solid)]
+  :outputs [(solid solid)]
+  :named [(count count) (spacing length) (along axis)]
+  :labels true
+  :binds pattern
+  :op pattern-linear
+  :gloss "repeat a feature in a row, count off at the spacing, along x or y"
+  :example "hole1 linear :count 2 off :spacing 80 mm :along x :as row")
+
+(word polar
+  :inputs [(feature solid)]
+  :outputs [(solid solid)]
+  :named [(count count) (about axis)]
+  :labels true
+  :binds pattern
+  :op pattern-polar
+  :gloss "repeat a feature in a circle, count off, about z (the sketch's normal through its origin) or a datum axis"
+  :example "hole1 polar :count 6 off :about spindle :as bolts")
+
+(word fillet
+  :inputs [(edges edges) (radius length)]
+  :outputs [(solid solid)]
+  :labels true
+  :binds fillet
+  :op fillet
+  :gloss "round the edges to a radius"
+  :example "block sides-of edges-of vertical 5 mm fillet :as corners")
+
+(word chamfer
+  :inputs [(edges edges) (length length)]
+  :outputs [(solid solid)]
+  :labels true
+  :binds chamfer
+  :op chamfer
+  :gloss "bevel the edges by a length"
+  :example "bore around 1 mm chamfer :as lead-in")

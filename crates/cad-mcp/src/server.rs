@@ -22,7 +22,8 @@ use crate::answer;
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub(crate) struct VocabularyArgs {
-    /// Only the words of this domain (`sketch` or `feature`); all words if omitted.
+    /// Only the words of this pack (`sketch`, `feature`, `datum`, `reference`,
+    /// `interface`, `assembly` or `drawing`); all words if omitted.
     pub(crate) domain: Option<String>,
 }
 
@@ -173,14 +174,14 @@ fn lexicon() -> Result<Lexicon, McpError> {
 #[tool_router]
 impl CadServer {
     #[tool(
-        description = "The words of the language, each with signature, gloss and example. Optional domain: sketch or feature."
+        description = "The words of the language, each with signature, gloss and example. Optional domain: one pack of sketch, feature, datum, reference, interface, assembly or drawing."
     )]
     async fn vocabulary(
         &self,
         Parameters(args): Parameters<VocabularyArgs>,
     ) -> Result<String, McpError> {
-        let words = lexicon()?.vocabulary();
-        Ok(text(&answer::vocabulary(&words, args.domain.as_deref())))
+        let words = lexicon()?.vocabulary(args.domain.as_deref());
+        Ok(text(&answer::vocabulary(&words)))
     }
 
     #[tool(

@@ -10,6 +10,7 @@
 mod check;
 mod geom;
 mod lexicon;
+mod pack;
 mod problem;
 mod program;
 mod reader;

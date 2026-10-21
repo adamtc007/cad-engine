@@ -1,0 +1,281 @@
+//! The reference pack (the bridge from intent to realised topology, Law 10):
+//! the selectors `top-of` to `around` and `centre-of` (`reference.dsl`), and what
+//! each does: a reference made at a cursor, resolved where the facts allow.
+
+use cad_board::api::{
+    BoardError, Frame, FrameOrigin, NoFrame, RefExpr, RefId, Reference, Resolution, Surface,
+    TopologyKind, face_frame, resolve_at,
+};
+
+use crate::lexicon::{Entry, Select};
+use crate::problem::ProblemKind;
+use crate::types::{Loc, Ty};
+
+use crate::check::*;
+
+impl Machine<'_> {
+    /// A face a word works on: not refused, made at the tip if the word draws on it, and,
+    /// once the kernel has resolved it, one planar face.
+    pub(crate) fn check_face(&mut self, e: &Entry, face: RefId, loc: Loc, at_tip: bool) -> bool {
+        if let Some(why) = self.board.ref_refusal(face) {
+            self.problem(
+                ProblemKind::ReferenceRefused {
+                    word: e.name.clone(),
+                    reference: self.board.describe_ref(face),
+                    why,
+                    detail: self.board.describe_resolution(face),
+                },
+                loc,
+            );
+            return false;
+        }
+        let now = end(&self.board);
+        if at_tip
+            && self
+                .board
+                .get(face)
+                .map(Reference::at)
+                .is_some_and(|made| self.board.tip(made) != self.board.tip(now))
+        {
+            self.problem(
+                ProblemKind::StaleReference {
+                    word: e.name.clone(),
+                    reference: self.board.describe_ref(face),
+                },
+                loc,
+            );
+            return false;
+        }
+        if let Some(Resolution::Resolved(set)) = self.board.resolution(face) {
+            let detail = match set.faces() {
+                [only] => match only.surface {
+                    Surface::Plane { .. } => None,
+                    Surface::Cylinder { .. } | Surface::Other => {
+                        Some("it is not planar".to_owned())
+                    }
+                },
+                many => Some(format!("it resolved to {} faces", many.len())),
+            };
+            if let Some(detail) = detail {
+                self.problem(
+                    ProblemKind::NotOnePlanarFace {
+                        word: e.name.clone(),
+                        reference: self.board.describe_ref(face),
+                        detail,
+                    },
+                    loc,
+                );
+                return false;
+            }
+        }
+        true
+    }
+
+    /// The frame a face gives a sketch, once the kernel has shaped the face:
+    /// `None` until then. The facts are the shapes the oracle reported.
+    pub(crate) fn frame_of(
+        &self,
+        face: RefId,
+        from: FrameOrigin,
+    ) -> Result<Option<Frame>, NoFrame> {
+        let (Some(Resolution::Resolved(set)), Some(oracle)) =
+            (self.board.resolution(face), self.oracle)
+        else {
+            return Ok(None);
+        };
+        let shape = self
+            .board
+            .label(set.base())
+            .and_then(|l| oracle.topology.shape(l));
+        match (set.faces(), shape) {
+            ([only], Some(shape)) => face_frame(only, shape, from).map(Some),
+            _ => Ok(None),
+        }
+    }
+
+    /// The refusal of a dress-up's edges operand, if it is Ambiguous or Lost.
+    pub(crate) fn refused_edges(&self, e: &Entry) -> Option<ProblemKind> {
+        let n = self.stack.len();
+        let edges = self.stack.get(n.checked_sub(e.signature.inputs.len())?)?;
+        let reference = edges.value.edges()?;
+        let why = self.board.ref_refusal(reference)?;
+        Some(ProblemKind::ReferenceRefused {
+            word: e.name.clone(),
+            reference: self.board.describe_ref(reference),
+            why,
+            detail: self.board.describe_resolution(reference),
+        })
+    }
+
+    pub(crate) fn centre_of(&mut self, e: &Entry, args: &[Slot], loc: Loc) -> Option<Vec<Value>> {
+        if self.mode == Mode::Infer {
+            return Some(vec![Value::Unknown]);
+        }
+        if args.iter().any(|a| a.value.is_poison()) {
+            return Some(vec![Value::Poison]);
+        }
+        let Some(face) = args[0].value.faces() else {
+            return Some(vec![Value::Unknown]);
+        };
+        if !self.check_face(e, face, loc, false) {
+            return None;
+        }
+        Some(vec![Value::Centre(face)])
+    }
+
+    /// A reference word: record what is asked of which feature, and push a
+    /// handle to it. The kernel resolves it later; a reference that earlier
+    /// resolved to several candidates, or to none, is not consumed.
+    pub(crate) fn select(
+        &mut self,
+        e: &Entry,
+        sel: Select,
+        args: &[Slot],
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        if self.mode == Mode::Infer {
+            return Some(vec![Value::Unknown]);
+        }
+        if args.iter().any(|a| a.value.is_poison()) {
+            return Some(vec![Value::Poison]);
+        }
+        let Some(arg) = args.first() else {
+            return Some(vec![Value::Unknown]);
+        };
+        // of a projection group: the item that draws that side
+        if arg.ty == Ty::Views {
+            return Some(vec![self.group_item(sel, &arg.value, loc)]);
+        }
+        let inner = match sel {
+            Select::EdgesOf => arg.value.faces(),
+            Select::Filter(_) => arg.value.edges(),
+            Select::TopOf
+            | Select::BottomOf
+            | Select::SidesOf
+            | Select::Around
+            | Select::WallsOf
+            | Select::Facing(_) => None,
+        };
+        if let Some(inner) = inner
+            && let Some(why) = self.board.ref_refusal(inner)
+        {
+            self.problem(
+                ProblemKind::ReferenceRefused {
+                    word: e.name.clone(),
+                    reference: self.board.describe_ref(inner),
+                    why,
+                    detail: self.board.describe_resolution(inner),
+                },
+                loc,
+            );
+            return None;
+        }
+        let expr = match (sel, arg.value.solid(), inner) {
+            (Select::TopOf, Some(f), _) => RefExpr::TopOf(f),
+            (Select::BottomOf, Some(f), _) => RefExpr::BottomOf(f),
+            (Select::SidesOf, Some(f), _) => RefExpr::SidesOf(f),
+            (Select::Around, Some(f), _) => RefExpr::Around(f),
+            (Select::Facing(side), Some(f), _) => RefExpr::Facing(f, side),
+            (Select::WallsOf, Some(f), _) => RefExpr::WallsOf(f),
+            (Select::EdgesOf, _, Some(r)) => RefExpr::EdgesOf(r),
+            (Select::Filter(o), _, Some(r)) => RefExpr::Filter(r, o),
+            // the operand has no value to refer to (an unknown stand-in)
+            (
+                Select::TopOf
+                | Select::BottomOf
+                | Select::SidesOf
+                | Select::Around
+                | Select::WallsOf
+                | Select::Facing(_)
+                | Select::EdgesOf
+                | Select::Filter(_),
+                _,
+                _,
+            ) => return Some(vec![Value::Unknown]),
+        };
+        let at = end(&self.board);
+        match self.board.add(Reference::new(expr, at)) {
+            Ok(id) => {
+                // what it names waits on a value (Law 12): so does it, whatever
+                // the kernel has drawn
+                let waits = match expr {
+                    RefExpr::TopOf(f)
+                    | RefExpr::BottomOf(f)
+                    | RefExpr::SidesOf(f)
+                    | RefExpr::Around(f)
+                    | RefExpr::WallsOf(f)
+                    | RefExpr::Facing(f, _) => self.board.blocked_by(f),
+                    RefExpr::EdgesOf(r) | RefExpr::Filter(r, _) => match self.board.resolution(r) {
+                        Some(Resolution::Pending(q)) => Some(q.clone()),
+                        Some(
+                            Resolution::Resolved(_)
+                            | Resolution::Ambiguous(_)
+                            | Resolution::Lost(_),
+                        )
+                        | None => None,
+                    },
+                    RefExpr::Tbd(_) => None,
+                };
+                if let Some(q) = waits {
+                    if let Err(err) = self.board.set_resolution(id, Resolution::Pending(q)) {
+                        self.board_problem(err, loc);
+                        return None;
+                    }
+                } else if let Some(o) = self.oracle
+                    && let Some(base) = self.board.resolves_at(id)
+                    && base.index() <= o.nodes
+                {
+                    let resolution = resolve_at(&self.board, id, base, o.topology);
+                    if let Err(err) = self.board.set_resolution(id, resolution) {
+                        self.board_problem(err, loc);
+                        return None;
+                    }
+                }
+                Some(vec![match expr.kind() {
+                    TopologyKind::Face => Value::Faces(id),
+                    TopologyKind::Vertex
+                    | TopologyKind::Edge
+                    | TopologyKind::Wire
+                    | TopologyKind::Shell
+                    | TopologyKind::Solid
+                    | TopologyKind::Compound => Value::Edges(id),
+                }])
+            }
+            Err(BoardError::NotASweep(n)) | Err(BoardError::NotACut(n)) => {
+                let expected = match sel {
+                    Select::Around => "a pocket or a hole",
+                    Select::WallsOf => "a pocket or a hole, or a pattern of one",
+                    Select::TopOf
+                    | Select::BottomOf
+                    | Select::SidesOf
+                    | Select::Facing(_)
+                    | Select::EdgesOf
+                    | Select::Filter(_) => "a pad",
+                };
+                self.problem(
+                    ProblemKind::RefersTo {
+                        word: e.name.clone(),
+                        name: self.board.label(n).unwrap_or("?").to_owned(),
+                        expected,
+                    },
+                    loc,
+                );
+                None
+            }
+            Err(BoardError::StaleReference(r)) => {
+                self.problem(
+                    ProblemKind::StaleReference {
+                        word: e.name.clone(),
+                        reference: self.board.describe_ref(r),
+                    },
+                    loc,
+                );
+                None
+            }
+            Err(err) => {
+                self.board_problem(err, loc);
+                None
+            }
+        }
+    }
+}

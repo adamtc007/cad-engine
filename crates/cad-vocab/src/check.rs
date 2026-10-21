@@ -18,32 +18,31 @@ use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
 use cad_board::api::{
-    Board, BoardError, ConstraintKind, Cursor, Cut, Datum, DatumId, DatumKind, Dimension,
-    DimensionFact, DimensionId, DimensionKind, DimensionSide, EdgeKind, ElementSet, Envelope,
-    Export, ExportFormat, Exported, Facts, FeatureKind, FeatureState, Fit, Footprint, Frame,
-    FrameOrigin, Gap, GroupId, GroupSlot, Instance, InstanceId, Interface, InterfaceId,
-    InterfaceKind, Layout, LostReason, Measure, NoFrame, NodeFact, NodeId, Number, Outline, Part,
-    PartFacts, PartId, Pattern, Placement, ProfileShape, Projection, Query, RefExpr, RefId,
-    Reference, Resolution, Sheet, SheetId, SheetSize, SketchDof, SketchGeometryKind, SketchState,
-    Surface, TitleBlock, Topology, TopologyKind, Unmeasurable, Unsupported, Vec3, Verdict, View,
-    ViewGeometry, ViewId, face_frame, resolve_at, resolve_in_view,
+    Board, ConstraintKind, Cursor, DatumId, DatumKind, DimensionId, Envelope, Facts, FeatureKind,
+    Footprint, Frame, FrameOrigin, GroupId, GroupSlot, InstanceId, InterfaceId, NodeFact, NodeId,
+    Outline, PartFacts, PartId, Placement, ProfileShape, Projection, Query, RefId, Resolution,
+    SheetId, SketchDof, SketchGeometryKind, Topology, Unsupported, Vec3, Verdict, ViewGeometry,
+    ViewId,
 };
 use dsl_diagnostics::{Diagnostic, DiagnosticBag, DiagnosticSeverity};
 
-use crate::geom::{Misplaced, Profile, ProfileKind};
-use crate::lexicon::{Entry, Lexicon, Op, Select};
+use crate::geom::{Profile, ProfileKind};
+use crate::lexicon::{Entry, Lexicon, Op};
 use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
-use crate::program::{
-    Axis, DatumItem, FeatureItem, Item, PatternItem, PatternKind, Program, SketchItem,
-};
+use crate::program::{Axis, PatternKind, Program};
 use crate::reader::{self, StackComment, Token, TokenKind};
 use crate::types::{Literal, Loc, Param, Plane, Signature, Terminator, Ty};
+// what the tests below name, which the machine itself no longer does
+#[cfg(test)]
+use crate::program::Item;
+#[cfg(test)]
+use cad_board::api::{FeatureState, SketchState};
 
 /// Words about this long are factored (V&S: Vocabulary discipline).
-const LONG_DEFINITION: usize = 7;
+pub(crate) const LONG_DEFINITION: usize = 7;
 /// More than this many different kinds of input take named values (rule 11 as
 /// amended 2026-10-19: like-unit groups stay positional).
-const MAX_INPUT_KINDS: usize = 2;
+pub(crate) const MAX_INPUT_KINDS: usize = 2;
 
 /// What `check` returns: the predicted board, the problems found, the types
 /// left on the stack, and how many builds could not be predicted.
@@ -285,7 +284,7 @@ pub fn check_assembly(src: &str, lexicon: &Lexicon, parts: &Parts) -> Report {
     check_all(src, lexicon, &Known::new(), None, parts)
 }
 
-fn check_all<'a>(
+pub(crate) fn check_all<'a>(
     src: &str,
     lexicon: &'a Lexicon,
     known: &Known,
@@ -318,7 +317,7 @@ fn check_all<'a>(
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Mode {
+pub(crate) enum Mode {
     /// Types, legality and the board.
     Check,
     /// Types only: the body of a definition, whose inputs are not yet known.
@@ -326,28 +325,28 @@ enum Mode {
 }
 
 /// The one pad a history rests on: where it lies and its outlines.
-struct BasePad {
-    bottom: f64,
+pub(crate) struct BasePad {
+    pub(crate) bottom: f64,
     /// Its top; `None` for a pad whose length is `?`.
-    top: Option<f64>,
-    outlines: Vec<Profile>,
+    pub(crate) top: Option<f64>,
+    pub(crate) outlines: Vec<Profile>,
     /// The pad, if its length is `?`: the node a bound on it is the query of.
-    held: Option<NodeId>,
+    pub(crate) held: Option<NodeId>,
 }
 
 /// A face of the base pad a sketch lies on, facing out the way the sketch
 /// does: the face's region in two world axes `a` and `b`, and how much material
 /// lies behind it.
-struct EntryFace {
-    a: usize,
-    b: usize,
-    region: Vec<Profile>,
+pub(crate) struct EntryFace {
+    pub(crate) a: usize,
+    pub(crate) b: usize,
+    pub(crate) region: Vec<Profile>,
     /// `None` where it is the pad's length, not given.
-    thickness: Option<f64>,
+    pub(crate) thickness: Option<f64>,
 }
 
 /// The world axis a direction runs along, and which way, if it runs along one.
-fn world_axis(d: Vec3) -> Option<(usize, f64)> {
+pub(crate) fn world_axis(d: Vec3) -> Option<(usize, f64)> {
     (0..3)
         .find(|i| (d[*i].abs() - 1.0).abs() <= 1e-9)
         .map(|i| (i, d[i].signum()))
@@ -355,7 +354,7 @@ fn world_axis(d: Vec3) -> Option<(usize, f64)> {
 
 /// A profile drawn in `frame`, in the two world axes `a` and `b` of the plane it
 /// lies in; `None` for a rectangle whose sides do not run along them.
-fn in_world(p: Profile, frame: Frame, a: usize, b: usize) -> Option<Profile> {
+pub(crate) fn in_world(p: Profile, frame: Frame, a: usize, b: usize) -> Option<Profile> {
     let (x, y) = p.at;
     match p.kind {
         ProfileKind::Circle { d } => {
@@ -381,7 +380,11 @@ fn in_world(p: Profile, frame: Frame, a: usize, b: usize) -> Option<Profile> {
 /// to its normal, from the sketch plane into the material by `depth`, or all
 /// the way through. `None` for a frame not square to a world axis, or a
 /// rectangle not along its axes.
-fn footprint(frame: Frame, outlines: &[Profile], depth: Option<f64>) -> Option<Footprint> {
+pub(crate) fn footprint(
+    frame: Frame,
+    outlines: &[Profile],
+    depth: Option<f64>,
+) -> Option<Footprint> {
     let (k, sign) = world_axis(frame.n())?;
     let (a, b) = match k {
         0 => (1, 2),
@@ -417,14 +420,14 @@ fn footprint(frame: Frame, outlines: &[Profile], depth: Option<f64>) -> Option<F
 impl BasePad {
     /// The face of the pad a sketch in `frame` lies on and faces out of: the
     /// top or the bottom (its outlines), or a side of a rectangular pad.
-    fn entry(&self, frame: Frame) -> Option<EntryFace> {
+    pub(crate) fn entry(&self, frame: Frame) -> Option<EntryFace> {
         self.facing(frame, true)
     }
 
     /// The face of the pad square to a sketch in `frame` and facing the way it
     /// does, at whatever level the sketch lies: what a cut through from it
     /// passes. With `on_face`, only if the sketch lies on that face.
-    fn facing(&self, frame: Frame, on_face: bool) -> Option<EntryFace> {
+    pub(crate) fn facing(&self, frame: Frame, on_face: bool) -> Option<EntryFace> {
         let (k, sign) = world_axis(frame.n())?;
         let level = frame.level();
         let near = |a: f64, b: f64| !on_face || (a - b).abs() <= 1e-7;
@@ -471,7 +474,7 @@ impl BasePad {
     }
 
     /// Whether every profile, drawn in `frame`, lies strictly inside the face it enters.
-    fn inside(&self, frame: Frame, profiles: &[Profile]) -> Option<EntryFace> {
+    pub(crate) fn inside(&self, frame: Frame, profiles: &[Profile]) -> Option<EntryFace> {
         let face = self.entry(frame)?;
         within(&face, frame, profiles).then_some(face)
     }
@@ -479,14 +482,14 @@ impl BasePad {
     /// Whether a profile, drawn in `frame`, reaches the edge of the faces a cut
     /// through from it passes: `Some(true)` if one does, `None` where the pad
     /// has no face square to the sketch to tell by.
-    fn reaches_the_edge(&self, frame: Frame, profiles: &[Profile]) -> Option<bool> {
+    pub(crate) fn reaches_the_edge(&self, frame: Frame, profiles: &[Profile]) -> Option<bool> {
         let face = self.facing(frame, false)?;
         Some(!within(&face, frame, profiles))
     }
 }
 
 /// Every profile, drawn in `frame`, lies strictly inside the face's region.
-fn within(face: &EntryFace, frame: Frame, profiles: &[Profile]) -> bool {
+pub(crate) fn within(face: &EntryFace, frame: Frame, profiles: &[Profile]) -> bool {
     profiles.iter().all(|p| {
         in_world(*p, frame, face.a, face.b)
             .is_some_and(|w| face.region.iter().any(|r| w.inside(*r)))
@@ -501,9 +504,9 @@ impl BasePad {}
 /// than this, and the pattern is the kernel's to settle (its copies are
 /// compared pairwise, so laying out millions would not finish). Found by the
 /// reader fuzz at the T2 exit (`:count 12345678901234567890 off`).
-const MOST_COPIES_LAID_OUT: u32 = 4096;
+pub(crate) const MOST_COPIES_LAID_OUT: u32 = 4096;
 
-fn copies(
+pub(crate) fn copies(
     set: &[Profile],
     count: u32,
     kind: &PatternKind,
@@ -535,7 +538,7 @@ fn copies(
 
 /// How far a pad or pocket goes, as written.
 #[derive(Clone, Copy)]
-enum Reach {
+pub(crate) enum Reach {
     /// A pad's length, if known.
     Pad(Option<f64>),
     /// A pocket's terminator, if known.
@@ -545,7 +548,7 @@ enum Reach {
 }
 
 #[derive(Clone, Debug)]
-enum Value {
+pub(crate) enum Value {
     Num(f64),
     /// A Point2: x and y in mm.
     Point(f64, f64),
@@ -586,7 +589,7 @@ enum Value {
 }
 
 impl Value {
-    fn num(&self) -> Option<f64> {
+    pub(crate) fn num(&self) -> Option<f64> {
         if let Value::Num(v) = self {
             Some(*v)
         } else {
@@ -594,7 +597,7 @@ impl Value {
         }
     }
 
-    fn point(&self) -> Option<(f64, f64)> {
+    pub(crate) fn point(&self) -> Option<(f64, f64)> {
         if let Value::Point(x, y) = self {
             Some((*x, *y))
         } else {
@@ -602,7 +605,7 @@ impl Value {
         }
     }
 
-    fn solid(&self) -> Option<NodeId> {
+    pub(crate) fn solid(&self) -> Option<NodeId> {
         if let Value::Solid(id) = self {
             Some(*id)
         } else {
@@ -610,7 +613,7 @@ impl Value {
         }
     }
 
-    fn centre(&self) -> Option<RefId> {
+    pub(crate) fn centre(&self) -> Option<RefId> {
         if let Value::Centre(id) = self {
             Some(*id)
         } else {
@@ -618,7 +621,7 @@ impl Value {
         }
     }
 
-    fn faces(&self) -> Option<RefId> {
+    pub(crate) fn faces(&self) -> Option<RefId> {
         if let Value::Faces(id) = self {
             Some(*id)
         } else {
@@ -626,7 +629,7 @@ impl Value {
         }
     }
 
-    fn edges(&self) -> Option<RefId> {
+    pub(crate) fn edges(&self) -> Option<RefId> {
         if let Value::Edges(id) = self {
             Some(*id)
         } else {
@@ -634,7 +637,7 @@ impl Value {
         }
     }
 
-    fn interface(&self) -> Option<InterfaceId> {
+    pub(crate) fn interface(&self) -> Option<InterfaceId> {
         if let Value::Interface(i) = self {
             Some(*i)
         } else {
@@ -642,7 +645,7 @@ impl Value {
         }
     }
 
-    fn datum(&self) -> Option<DatumId> {
+    pub(crate) fn datum(&self) -> Option<DatumId> {
         if let Value::Datum(d) = self {
             Some(*d)
         } else {
@@ -650,7 +653,7 @@ impl Value {
         }
     }
 
-    fn terminator(&self) -> Option<Terminator> {
+    pub(crate) fn terminator(&self) -> Option<Terminator> {
         if let Value::Terminator(t) = self {
             Some(*t)
         } else {
@@ -658,12 +661,12 @@ impl Value {
         }
     }
 
-    fn is_poison(&self) -> bool {
+    pub(crate) fn is_poison(&self) -> bool {
         matches!(self, Value::Poison)
     }
 
     /// Where the `?` this value stands for was written, if it is one.
-    fn hole(&self) -> Option<Loc> {
+    pub(crate) fn hole(&self) -> Option<Loc> {
         if let Value::Pending(at) = self {
             Some(*at)
         } else {
@@ -671,7 +674,7 @@ impl Value {
         }
     }
 
-    fn part(&self) -> Option<PartId> {
+    pub(crate) fn part(&self) -> Option<PartId> {
         if let Value::Part(p) = self {
             Some(*p)
         } else {
@@ -679,7 +682,7 @@ impl Value {
         }
     }
 
-    fn instance(&self) -> Option<InstanceId> {
+    pub(crate) fn instance(&self) -> Option<InstanceId> {
         if let Value::Instance(i) = self {
             Some(*i)
         } else {
@@ -687,7 +690,7 @@ impl Value {
         }
     }
 
-    fn sheet(&self) -> Option<SheetId> {
+    pub(crate) fn sheet(&self) -> Option<SheetId> {
         if let Value::Sheet(s) = self {
             Some(*s)
         } else {
@@ -695,7 +698,7 @@ impl Value {
         }
     }
 
-    fn view(&self) -> Option<ViewId> {
+    pub(crate) fn view(&self) -> Option<ViewId> {
         if let Value::View(v) = self {
             Some(*v)
         } else {
@@ -705,13 +708,13 @@ impl Value {
 }
 
 #[derive(Clone, Debug)]
-struct Slot {
-    ty: Ty,
-    value: Value,
+pub(crate) struct Slot {
+    pub(crate) ty: Ty,
+    pub(crate) value: Value,
 }
 
 impl Slot {
-    fn poison(ty: Ty) -> Slot {
+    pub(crate) fn poison(ty: Ty) -> Slot {
         Slot {
             ty,
             value: Value::Poison,
@@ -719,43 +722,43 @@ impl Slot {
     }
 }
 
-struct Open {
+pub(crate) struct Open {
     /// The name's path, scope included.
-    name: String,
-    loc: Loc,
-    dof: SketchDof,
+    pub(crate) name: String,
+    pub(crate) loc: Loc,
+    pub(crate) dof: SketchDof,
     /// The profiles in the order written. The geometry is `None` where the
     /// numbers were not known.
-    profiles: Vec<(ProfileShape, Option<Profile>)>,
+    pub(crate) profiles: Vec<(ProfileShape, Option<Profile>)>,
     /// For each profile, the outline it is a hole in, or `None` for an outline.
-    parents: Vec<Option<usize>>,
+    pub(crate) parents: Vec<Option<usize>>,
     /// The offset of its plane (`:at`), if known.
-    offset: Option<f64>,
+    pub(crate) offset: Option<f64>,
     /// A problem was reported inside it; its close and its name stay quiet.
-    broken: bool,
+    pub(crate) broken: bool,
     /// How many problems were reported before it opened; its own come after.
-    problems_from: usize,
+    pub(crate) problems_from: usize,
     /// The face it is drawn on, if not on the plane.
-    support: Option<RefId>,
+    pub(crate) support: Option<RefId>,
     /// The frame of the face it is drawn on, before `:at` lifts it, once the
     /// kernel has shaped the face; the XY plane's for a sketch on the plane.
-    frame: Option<Frame>,
+    pub(crate) frame: Option<Frame>,
     /// The first value in it given as `?` (Law 12), as a query, and where;
     /// or the query of the datum plane it is drawn on.
-    hole: Option<(Query, Loc)>,
+    pub(crate) hole: Option<(Query, Loc)>,
     /// Where the circle whose diameter is that `?` is centred, if it is: a
     /// point of the sketch, or the centre of a face.
-    hole_centre: Option<HoleCentre>,
+    pub(crate) hole_centre: Option<HoleCentre>,
 }
 
 /// The centre of a circle whose diameter is not yet given.
 #[derive(Clone, Copy, Debug)]
-enum HoleCentre {
+pub(crate) enum HoleCentre {
     At(f64, f64),
     Of(RefId),
 }
 
-enum NamedValue {
+pub(crate) enum NamedValue {
     Lit(Literal),
     Name(String),
     /// Two literals of one unit, like-unit and positional (`:at 100 mm 150 mm`).
@@ -772,13 +775,13 @@ enum NamedValue {
     Skip,
 }
 
-struct Named {
-    key: String,
-    value: NamedValue,
-    loc: Loc,
+pub(crate) struct Named {
+    pub(crate) key: String,
+    pub(crate) value: NamedValue,
+    pub(crate) loc: Loc,
 }
 
-fn label_of(named: &[Named]) -> Option<String> {
+pub(crate) fn label_of(named: &[Named]) -> Option<String> {
     named.iter().find_map(|n| match &n.value {
         NamedValue::Name(s) if n.key == "as" => Some(s.clone()),
         NamedValue::Name(_)
@@ -792,7 +795,7 @@ fn label_of(named: &[Named]) -> Option<String> {
     })
 }
 
-fn named_name<'a>(named: &'a [Named], key: &str) -> Option<&'a str> {
+pub(crate) fn named_name<'a>(named: &'a [Named], key: &str) -> Option<&'a str> {
     named.iter().find_map(|n| match &n.value {
         NamedValue::Name(s) if n.key == key => Some(s.as_str()),
         NamedValue::Name(_)
@@ -806,7 +809,7 @@ fn named_name<'a>(named: &'a [Named], key: &str) -> Option<&'a str> {
     })
 }
 
-fn named_text(named: &[Named], key: &str) -> Option<String> {
+pub(crate) fn named_text(named: &[Named], key: &str) -> Option<String> {
     named.iter().find_map(|n| match &n.value {
         NamedValue::Text(t) if n.key == key => Some(t.clone()),
         NamedValue::Text(_)
@@ -820,7 +823,7 @@ fn named_text(named: &[Named], key: &str) -> Option<String> {
     })
 }
 
-fn named_num(named: &[Named], key: &str) -> Option<f64> {
+pub(crate) fn named_num(named: &[Named], key: &str) -> Option<f64> {
     named.iter().find_map(|n| match &n.value {
         NamedValue::Lit(l) if n.key == key => l.value,
         NamedValue::Lit(_)
@@ -834,7 +837,7 @@ fn named_num(named: &[Named], key: &str) -> Option<f64> {
     })
 }
 
-fn named_names<'a>(named: &'a [Named], key: &str) -> Option<&'a [String]> {
+pub(crate) fn named_names<'a>(named: &'a [Named], key: &str) -> Option<&'a [String]> {
     named.iter().find_map(|n| match &n.value {
         NamedValue::Names(v) if n.key == key => Some(v.as_slice()),
         NamedValue::Names(_)
@@ -849,7 +852,7 @@ fn named_names<'a>(named: &'a [Named], key: &str) -> Option<&'a [String]> {
 }
 
 /// The envelope given, if it is well formed (validated with the named values).
-fn named_envelope(named: &[Named], key: &str) -> Option<Envelope> {
+pub(crate) fn named_envelope(named: &[Named], key: &str) -> Option<Envelope> {
     named.iter().find_map(|n| match &n.value {
         NamedValue::Lits(ls) if n.key == key => envelope_of(ls),
         NamedValue::Turn(..)
@@ -864,7 +867,7 @@ fn named_envelope(named: &[Named], key: &str) -> Option<Envelope> {
 }
 
 /// Three lengths, each given: a point in the assembly's frame.
-fn point3_of(lits: &[Literal]) -> Option<Vec3> {
+pub(crate) fn point3_of(lits: &[Literal]) -> Option<Vec3> {
     match lits {
         [x, y, z] if lits.iter().all(|l| l.ty() == Ty::Length) => {
             Some([x.value?, y.value?, z.value?])
@@ -874,7 +877,7 @@ fn point3_of(lits: &[Literal]) -> Option<Vec3> {
 }
 
 /// An axis, x, y or z, as a unit vector.
-fn world_axis_named(name: &str) -> Option<Vec3> {
+pub(crate) fn world_axis_named(name: &str) -> Option<Vec3> {
     match name {
         "x" => Some([1.0, 0.0, 0.0]),
         "y" => Some([0.0, 1.0, 0.0]),
@@ -884,7 +887,7 @@ fn world_axis_named(name: &str) -> Option<Vec3> {
 }
 
 /// The placement `place` was given: where, and the turn, if one.
-fn named_placement(named: &[Named]) -> Option<Placement> {
+pub(crate) fn named_placement(named: &[Named]) -> Option<Placement> {
     let mut at = None;
     let mut turn = None;
     for n in named {
@@ -909,7 +912,7 @@ fn named_placement(named: &[Named]) -> Option<Placement> {
 
 /// A diameter and a length, a cylinder on z; three lengths, a box; each given
 /// and greater than zero.
-fn envelope_of(lits: &[Literal]) -> Option<Envelope> {
+pub(crate) fn envelope_of(lits: &[Literal]) -> Option<Envelope> {
     let values: Vec<f64> = lits
         .iter()
         .map(|l| l.value.filter(|v| *v > 0.0))
@@ -931,7 +934,7 @@ fn envelope_of(lits: &[Literal]) -> Option<Envelope> {
 
 /// Why a file cannot be a part's: a part is named by a relative `.cad` file
 /// (relative to the file that names it).
-fn part_file_refusal(file: &str) -> Option<String> {
+pub(crate) fn part_file_refusal(file: &str) -> Option<String> {
     if file.starts_with('/') || file.starts_with('~') || file.contains('\\') {
         return Some("a part's file is relative to the file that names it".to_owned());
     }
@@ -944,7 +947,7 @@ fn part_file_refusal(file: &str) -> Option<String> {
     None
 }
 
-fn named_pair(named: &[Named], key: &str) -> Option<(f64, f64)> {
+pub(crate) fn named_pair(named: &[Named], key: &str) -> Option<(f64, f64)> {
     named.iter().find_map(|n| match &n.value {
         NamedValue::Pair(a, b) if n.key == key => Some((a.value?, b.value?)),
         NamedValue::Pair(..)
@@ -960,7 +963,7 @@ fn named_pair(named: &[Named], key: &str) -> Option<(f64, f64)> {
 
 /// Why a file named in source cannot be written: it is written only inside
 /// the build's output directory, so a path is relative and never climbs out.
-fn path_refusal(path: &str) -> Option<String> {
+pub(crate) fn path_refusal(path: &str) -> Option<String> {
     if path.is_empty() || path.starts_with('/') || path.starts_with('~') || path.contains('\\') {
         return Some("a path is relative to the build's output directory".to_owned());
     }
@@ -973,7 +976,7 @@ fn path_refusal(path: &str) -> Option<String> {
 /// Why a projection group cannot be drawn from the sides named: each side
 /// once, and each in a place of a third-angle group about the first, where
 /// it is drawn as it looks (`GroupSlot::of`).
-fn group_refusal(from: &[Projection]) -> Option<String> {
+pub(crate) fn group_refusal(from: &[Projection]) -> Option<String> {
     for (i, p) in from.iter().enumerate() {
         if from[..i].contains(p) {
             return Some(format!("it names the {} side twice", p.name()));
@@ -992,7 +995,7 @@ fn group_refusal(from: &[Projection]) -> Option<String> {
 }
 
 /// The first named value given as `?` (Law 12): its key, its type and where.
-fn named_hole(named: &[Named]) -> Option<(&str, Ty, Loc)> {
+pub(crate) fn named_hole(named: &[Named]) -> Option<(&str, Ty, Loc)> {
     named.iter().find_map(|n| match &n.value {
         NamedValue::Lit(l) if l.value.is_none() => Some((n.key.as_str(), l.ty(), n.loc)),
         NamedValue::Lit(_)
@@ -1006,84 +1009,84 @@ fn named_hole(named: &[Named]) -> Option<(&str, Ty, Loc)> {
     })
 }
 
-struct Definition {
-    name: String,
-    signature: Signature,
-    body: Vec<Token>,
+pub(crate) struct Definition {
+    pub(crate) name: String,
+    pub(crate) signature: Signature,
+    pub(crate) body: Vec<Token>,
     /// The body makes sketches or features, so a call needs `:as <name>`.
-    labelled: bool,
+    pub(crate) labelled: bool,
 }
 
-struct Last {
-    word: String,
-    signature: Signature,
-    line: u32,
+pub(crate) struct Last {
+    pub(crate) word: String,
+    pub(crate) signature: Signature,
+    pub(crate) line: u32,
 }
 
-struct Machine<'a> {
-    lex: &'a Lexicon,
-    mode: Mode,
-    board: Board,
-    stack: Vec<Slot>,
+pub(crate) struct Machine<'a> {
+    pub(crate) lex: &'a Lexicon,
+    pub(crate) mode: Mode,
+    pub(crate) board: Board,
+    pub(crate) stack: Vec<Slot>,
     /// Inputs a definition body reached for below its own values, deepest first.
-    inferred: Vec<Ty>,
-    defs: HashMap<String, Rc<Definition>>,
-    names: HashMap<String, Slot>,
-    open: Option<Open>,
-    last: Option<Last>,
+    pub(crate) inferred: Vec<Ty>,
+    pub(crate) defs: HashMap<String, Rc<Definition>>,
+    pub(crate) names: HashMap<String, Slot>,
+    pub(crate) open: Option<Open>,
+    pub(crate) last: Option<Last>,
     /// The `:as` names of the definition calls being expanded.
-    scope: Vec<String>,
+    pub(crate) scope: Vec<String>,
     /// Something labelled on the board was made (a sketch or a feature).
-    labelled: bool,
+    pub(crate) labelled: bool,
     /// Placeholder scopes handed out after a refused call.
-    placeholders: usize,
+    pub(crate) placeholders: usize,
     /// The board label of each sketch put on the board.
-    sketch_labels: HashMap<NodeId, String>,
+    pub(crate) sketch_labels: HashMap<NodeId, String>,
     /// Depth of definition expansion; comments in a body were checked when it was defined.
-    depth: usize,
-    problems: Vec<Problem>,
-    unpredicted: usize,
-    program: Program,
-    known: Rc<Known>,
-    oracle: Option<Oracle<'a>>,
-    settled: Vec<String>,
-    errored: Vec<ErroredSketch>,
+    pub(crate) depth: usize,
+    pub(crate) problems: Vec<Problem>,
+    pub(crate) unpredicted: usize,
+    pub(crate) program: Program,
+    pub(crate) known: Rc<Known>,
+    pub(crate) oracle: Option<Oracle<'a>>,
+    pub(crate) settled: Vec<String>,
+    pub(crate) errored: Vec<ErroredSketch>,
     /// Each interface made, and where `expose` made it: they are resolved and
     /// checked at the tip once the source has run.
-    exposed_at: Vec<(InterfaceId, Loc)>,
+    pub(crate) exposed_at: Vec<(InterfaceId, Loc)>,
     /// Where each node's `?` was written.
-    hole_locs: Vec<(NodeId, Loc)>,
+    pub(crate) hole_locs: Vec<(NodeId, Loc)>,
     /// The axis of each circle whose diameter is `?`, by its sketch: a point
     /// on it and its direction, where a dimension waiting on it is drawn.
-    hole_axes: Vec<(String, Vec3, Vec3)>,
+    pub(crate) hole_axes: Vec<(String, Vec3, Vec3)>,
     /// The query list, made when the source has run.
-    queries: Vec<QueryItem>,
+    pub(crate) queries: Vec<QueryItem>,
     /// The queries held off the history: a datum's, a placeholder part's, an
     /// interface's nominal; each with where it was written.
-    extra_queries: Vec<(Query, Loc)>,
+    pub(crate) extra_queries: Vec<(Query, Loc)>,
     /// Each pad whose length is `?`, by its node and its profile's label: a
     /// base whose outline is known and whose top is not.
-    held_pads: Vec<(NodeId, String)>,
+    pub(crate) held_pads: Vec<(NodeId, String)>,
     /// Each sketch whose one circle's diameter is `?`, as written, that circle
     /// placed at its centre with no size: what bounds the diameter is asked of it.
-    held_sketches: Vec<(NodeId, crate::program::SketchItem)>,
+    pub(crate) held_sketches: Vec<(NodeId, crate::program::SketchItem)>,
     /// What the predictions carried past each query hold while (cad-ref-004
     /// ruling 2): the bound on the number that keeps each step in its shape
     /// class, by the query's node.
-    bounds: Vec<(NodeId, String)>,
+    pub(crate) bounds: Vec<(NodeId, String)>,
     /// The recorded facts of the parts' own builds, by file.
-    parts: Rc<Parts>,
+    pub(crate) parts: Rc<Parts>,
     /// The parts `part` named, in the order written.
-    part_files: Vec<PartFile>,
+    pub(crate) part_files: Vec<PartFile>,
 }
 
-fn end(board: &Board) -> Cursor {
+pub(crate) fn end(board: &Board) -> Cursor {
     board.cursors().last().unwrap_or_else(|| board.start())
 }
 
 /// A point is pinned either on the sketch origin (one lock) or by two
 /// distances from it; the DoF it removes is two either way.
-fn pin(d: SketchDof, at_origin: bool) -> SketchDof {
+pub(crate) fn pin(d: SketchDof, at_origin: bool) -> SketchDof {
     use ConstraintKind::{DistanceX, DistanceY, Lock};
     if at_origin {
         d.constraint(Lock, 1)
@@ -1092,7 +1095,7 @@ fn pin(d: SketchDof, at_origin: bool) -> SketchDof {
     }
 }
 
-fn rect_dof(d: SketchDof, at_origin: bool) -> Result<SketchDof, Unsupported> {
+pub(crate) fn rect_dof(d: SketchDof, at_origin: bool) -> Result<SketchDof, Unsupported> {
     use ConstraintKind::{Coincident, DistanceX, DistanceY, Horizontal, Vertical};
     let d = d
         .geometry(SketchGeometryKind::Line, 4)?
@@ -1104,7 +1107,7 @@ fn rect_dof(d: SketchDof, at_origin: bool) -> Result<SketchDof, Unsupported> {
     Ok(pin(d, at_origin))
 }
 
-fn circle_dof(d: SketchDof, at_origin: bool) -> Result<SketchDof, Unsupported> {
+pub(crate) fn circle_dof(d: SketchDof, at_origin: bool) -> Result<SketchDof, Unsupported> {
     let d = d
         .geometry(SketchGeometryKind::Circle, 1)?
         .constraint(ConstraintKind::Diameter, 1);
@@ -1112,7 +1115,7 @@ fn circle_dof(d: SketchDof, at_origin: bool) -> Result<SketchDof, Unsupported> {
 }
 
 impl<'a> Machine<'a> {
-    fn new(lex: &'a Lexicon, mode: Mode, defs: HashMap<String, Rc<Definition>>) -> Self {
+    pub(crate) fn new(lex: &'a Lexicon, mode: Mode, defs: HashMap<String, Rc<Definition>>) -> Self {
         Machine {
             lex,
             mode,
@@ -1148,16 +1151,16 @@ impl<'a> Machine<'a> {
         }
     }
 
-    fn problem(&mut self, kind: ProblemKind, loc: Loc) {
+    pub(crate) fn problem(&mut self, kind: ProblemKind, loc: Loc) {
         self.problems.push(Problem::new(kind, loc));
     }
 
-    fn board_problem(&mut self, e: impl std::fmt::Debug, loc: Loc) {
+    pub(crate) fn board_problem(&mut self, e: impl std::fmt::Debug, loc: Loc) {
         self.problem(ProblemKind::Board(format!("{e:?}")), loc);
     }
 
     /// A name as bound: `inner` inside the definition calls being expanded, `a.b.inner`.
-    fn path(&self, name: &str) -> String {
+    pub(crate) fn path(&self, name: &str) -> String {
         if self.scope.is_empty() {
             name.to_owned()
         } else {
@@ -1166,7 +1169,7 @@ impl<'a> Machine<'a> {
     }
 
     /// Whether `path` is taken, or differs from a name in use only by case.
-    fn clash(&self, path: &str) -> Option<ProblemKind> {
+    pub(crate) fn clash(&self, path: &str) -> Option<ProblemKind> {
         let drawn = self.drawing_names();
         if self.names.contains_key(path) || self.board.find(path).is_some() || drawn.contains(&path)
         {
@@ -1187,7 +1190,7 @@ impl<'a> Machine<'a> {
 
     /// The names of the sheets, views and dimensions drawn so far: one
     /// namespace with everything else (Law 10).
-    fn drawing_names(&self) -> Vec<&str> {
+    pub(crate) fn drawing_names(&self) -> Vec<&str> {
         let b = &self.board;
         let sheets = b
             .iter::<SheetId>()
@@ -1204,7 +1207,7 @@ impl<'a> Machine<'a> {
         sheets.chain(views).chain(dims).collect()
     }
 
-    fn finish(&mut self) {
+    pub(crate) fn finish(&mut self) {
         if let Some(open) = self.open.take() {
             if !open.broken {
                 self.problem(ProblemKind::UnclosedSketch(open.name.clone()), open.loc);
@@ -1219,7 +1222,7 @@ impl<'a> Machine<'a> {
 
     /// What fills a hole of a kind: a literal of its unit, the words whose
     /// outputs are of that kind, and for a part the words that draw one.
-    fn fills(&self, kind: &str) -> Vec<String> {
+    pub(crate) fn fills(&self, kind: &str) -> Vec<String> {
         let literal = match kind {
             "length" => Some("<n> mm"),
             "diameter" => Some("Ø<n> mm"),
@@ -1243,7 +1246,7 @@ impl<'a> Machine<'a> {
 
     /// Every query on the board and off it, once each, in the order written,
     /// with the steps and interfaces that wait on it.
-    fn list_queries(&self) -> Vec<QueryItem> {
+    pub(crate) fn list_queries(&self) -> Vec<QueryItem> {
         let held = self.board.queries().into_iter().filter_map(|(n, q)| {
             let at = self.hole_locs.iter().find(|(m, _)| *m == n)?.1;
             Some((q.clone(), at))
@@ -1325,83 +1328,8 @@ impl<'a> Machine<'a> {
         out
     }
 
-    /// Resolve every interface at the tip and check it there, once the kernel
-    /// has said what the whole piece is: an interface is a claim about the
-    /// finished piece, whatever cursor `expose` ran at (cad-ref-003 ruling 5).
-    /// One the tip has lost is listed as lost; a size or kind the topology
-    /// there is not is an error naming it.
-    fn resolve_interfaces(&mut self) {
-        if self.mode != Mode::Check {
-            return;
-        }
-        let at = end(&self.board);
-        let covered = self.oracle.filter(|o| at.index() <= o.nodes);
-        let empty = Topology::new();
-        for (id, loc) in std::mem::take(&mut self.exposed_at) {
-            let Some(interface) = self.board.get(id).cloned() else {
-                continue;
-            };
-            // one whose own nominal is `?` stays pending on it
-            if matches!(self.board.resolution(id), Some(Resolution::Pending(_))) {
-                continue;
-            }
-            let topology = covered.map_or(&empty, |o| o.topology);
-            let resolution = resolve_at(&self.board, interface.reference(), at, topology);
-            // until the kernel has said what the whole piece is, only an open
-            // question can be answered: the tip waits on a value, or the part is tbd
-            if covered.is_none() && !matches!(resolution, Resolution::Pending(_)) {
-                continue;
-            }
-            let checked = match &resolution {
-                Resolution::Resolved(set) => {
-                    Some(interface.check(set, self.largest_circle(set, topology)))
-                }
-                Resolution::Ambiguous(_) | Resolution::Lost(_) | Resolution::Pending(_) => None,
-            };
-            let recorded = self.board.set_resolution(id, resolution).and_then(|()| {
-                checked
-                    .clone()
-                    .map_or(Ok(()), |c| self.board.record_fact(id, c))
-            });
-            if let Err(err) = recorded {
-                self.board_problem(err, loc);
-                continue;
-            }
-            // a false claim is a defect, not a note (cad-ref-004 ruling 1)
-            // and so is one that names several things (ruling 4 on cad-ref-005)
-            match self.board.resolution(id) {
-                Some(Resolution::Lost(_)) => self.problem(
-                    ProblemKind::InterfaceLost {
-                        interface: interface.name().to_owned(),
-                        detail: self.board.describe_interface(id),
-                    },
-                    loc,
-                ),
-                Some(Resolution::Ambiguous(_)) => self.problem(
-                    ProblemKind::InterfaceAmbiguous {
-                        interface: interface.name().to_owned(),
-                        detail: self.board.describe_interface(id),
-                    },
-                    loc,
-                ),
-                Some(Resolution::Resolved(_) | Resolution::Pending(_)) | None => {}
-            }
-            if let Some(Err(m)) = checked {
-                self.problem(
-                    ProblemKind::InterfaceMismatch {
-                        interface: interface.name().to_owned(),
-                        kind: interface.kind().name(),
-                        expected: m.expected,
-                        found: m.found,
-                    },
-                    loc,
-                );
-            }
-        }
-    }
-
     /// Note a sketch that errored, with the code of its first problem.
-    fn record_errored(&mut self, open: &Open) {
+    pub(crate) fn record_errored(&mut self, open: &Open) {
         if self.mode != Mode::Check || open.name.is_empty() {
             return;
         }
@@ -1417,7 +1345,7 @@ impl<'a> Machine<'a> {
         }
     }
 
-    fn run(&mut self, toks: &[Token]) {
+    pub(crate) fn run(&mut self, toks: &[Token]) {
         let mut i = 0;
         while i < toks.len() {
             let t = &toks[i];
@@ -1465,7 +1393,7 @@ impl<'a> Machine<'a> {
 
     // ---- stack ------------------------------------------------------------
 
-    fn pop(&mut self, ty: Ty) -> Option<Slot> {
+    pub(crate) fn pop(&mut self, ty: Ty) -> Option<Slot> {
         if let Some(s) = self.stack.pop() {
             return Some(s);
         }
@@ -1483,7 +1411,7 @@ impl<'a> Machine<'a> {
 
     /// Pop a word's inputs, top first, checking each against the signature.
     /// `None` after any problem; the inputs are consumed either way.
-    fn pop_args(&mut self, word: &str, params: &[Param], loc: Loc) -> Option<Vec<Slot>> {
+    pub(crate) fn pop_args(&mut self, word: &str, params: &[Param], loc: Loc) -> Option<Vec<Slot>> {
         if self.mode == Mode::Check && self.stack.len() < params.len() {
             self.problem(
                 ProblemKind::StackUnderflow {
@@ -1522,7 +1450,7 @@ impl<'a> Machine<'a> {
         ok.then_some(got)
     }
 
-    fn push_outputs(&mut self, sig: &Signature, values: Option<Vec<Value>>) {
+    pub(crate) fn push_outputs(&mut self, sig: &Signature, values: Option<Vec<Value>>) {
         match values {
             Some(vs) if vs.len() == sig.outputs.len() => {
                 for (p, value) in sig.outputs.iter().zip(vs) {
@@ -1539,7 +1467,7 @@ impl<'a> Machine<'a> {
 
     // ---- words ------------------------------------------------------------
 
-    fn word(&mut self, toks: &[Token], i: usize) -> usize {
+    pub(crate) fn word(&mut self, toks: &[Token], i: usize) -> usize {
         let TokenKind::Word(w) = &toks[i].kind else {
             return i + 1;
         };
@@ -1771,7 +1699,7 @@ impl<'a> Machine<'a> {
 
     /// Check the named values given to a word against what it declares.
     /// `labels`: the word also takes an optional `:as <name>`.
-    fn validate_named(
+    pub(crate) fn validate_named(
         &mut self,
         word: &str,
         (declared, optional): (&[Param], &[Param]),
@@ -1960,7 +1888,13 @@ impl<'a> Machine<'a> {
         }
     }
 
-    fn exec(&mut self, e: &Entry, loc: Loc, named: &[Named], name: Option<(String, Loc)>) {
+    pub(crate) fn exec(
+        &mut self,
+        e: &Entry,
+        loc: Loc,
+        named: &[Named],
+        name: Option<(String, Loc)>,
+    ) {
         // a word with a second set of inputs takes it when the top of the stack is of that type
         let also;
         // the inputs that fit the top of the stack whole; failing that, the set
@@ -2104,98 +2038,9 @@ impl<'a> Machine<'a> {
         });
     }
 
-    /// A face a word works on: not refused, made at the tip if the word draws on it, and,
-    /// once the kernel has resolved it, one planar face.
-    fn check_face(&mut self, e: &Entry, face: RefId, loc: Loc, at_tip: bool) -> bool {
-        if let Some(why) = self.board.ref_refusal(face) {
-            self.problem(
-                ProblemKind::ReferenceRefused {
-                    word: e.name.clone(),
-                    reference: self.board.describe_ref(face),
-                    why,
-                    detail: self.board.describe_resolution(face),
-                },
-                loc,
-            );
-            return false;
-        }
-        let now = end(&self.board);
-        if at_tip
-            && self
-                .board
-                .get(face)
-                .map(Reference::at)
-                .is_some_and(|made| self.board.tip(made) != self.board.tip(now))
-        {
-            self.problem(
-                ProblemKind::StaleReference {
-                    word: e.name.clone(),
-                    reference: self.board.describe_ref(face),
-                },
-                loc,
-            );
-            return false;
-        }
-        if let Some(Resolution::Resolved(set)) = self.board.resolution(face) {
-            let detail = match set.faces() {
-                [only] => match only.surface {
-                    Surface::Plane { .. } => None,
-                    Surface::Cylinder { .. } | Surface::Other => {
-                        Some("it is not planar".to_owned())
-                    }
-                },
-                many => Some(format!("it resolved to {} faces", many.len())),
-            };
-            if let Some(detail) = detail {
-                self.problem(
-                    ProblemKind::NotOnePlanarFace {
-                        word: e.name.clone(),
-                        reference: self.board.describe_ref(face),
-                        detail,
-                    },
-                    loc,
-                );
-                return false;
-            }
-        }
-        true
-    }
-
-    /// The frame a face gives a sketch, once the kernel has shaped the face:
-    /// `None` until then. The facts are the shapes the oracle reported.
-    fn frame_of(&self, face: RefId, from: FrameOrigin) -> Result<Option<Frame>, NoFrame> {
-        let (Some(Resolution::Resolved(set)), Some(oracle)) =
-            (self.board.resolution(face), self.oracle)
-        else {
-            return Ok(None);
-        };
-        let shape = self
-            .board
-            .label(set.base())
-            .and_then(|l| oracle.topology.shape(l));
-        match (set.faces(), shape) {
-            ([only], Some(shape)) => face_frame(only, shape, from).map(Some),
-            _ => Ok(None),
-        }
-    }
-
-    /// The refusal of a dress-up's edges operand, if it is Ambiguous or Lost.
-    fn refused_edges(&self, e: &Entry) -> Option<ProblemKind> {
-        let n = self.stack.len();
-        let edges = self.stack.get(n.checked_sub(e.signature.inputs.len())?)?;
-        let reference = edges.value.edges()?;
-        let why = self.board.ref_refusal(reference)?;
-        Some(ProblemKind::ReferenceRefused {
-            word: e.name.clone(),
-            reference: self.board.describe_ref(reference),
-            why,
-            detail: self.board.describe_resolution(reference),
-        })
-    }
-
     /// A call of a definition: its body runs here. One that makes sketches or
     /// features is called `:as <name>`, and what it makes is `<name>.<inner>`.
-    fn call(&mut self, def: &Rc<Definition>, loc: Loc, named: &[Named]) {
+    pub(crate) fn call(&mut self, def: &Rc<Definition>, loc: Loc, named: &[Named]) {
         self.validate_named(&def.name, (&[], &[]), def.labelled, named, loc);
         let mut label = label_of(named).filter(|_| def.labelled);
         if def.labelled && label.is_none() {
@@ -2244,7 +2089,7 @@ impl<'a> Machine<'a> {
         });
     }
 
-    fn annotate(&mut self, sc: &StackComment, loc: Loc) {
+    pub(crate) fn annotate(&mut self, sc: &StackComment, loc: Loc) {
         if self.depth > 0 {
             return;
         }
@@ -2275,7 +2120,13 @@ impl<'a> Machine<'a> {
     /// A size where the word needs a magnitude: greater than zero, or refused
     /// naming the word and the operand (C0058). The caller refuses the word,
     /// so nothing is drawn or made with it.
-    fn positive(&mut self, word: &str, operand: &'static str, slot: &Slot, loc: Loc) -> bool {
+    pub(crate) fn positive(
+        &mut self,
+        word: &str,
+        operand: &'static str,
+        slot: &Slot,
+        loc: Loc,
+    ) -> bool {
         match slot.value.num() {
             Some(v) if v <= 0.0 => {
                 self.problem(
@@ -2292,7 +2143,7 @@ impl<'a> Machine<'a> {
     }
 
     /// The outputs of a base word, or `None` after a problem.
-    fn effect(
+    pub(crate) fn effect(
         &mut self,
         e: &Entry,
         args: &[Slot],
@@ -2302,287 +2153,20 @@ impl<'a> Machine<'a> {
         named: &[Named],
     ) -> Option<Vec<Value>> {
         match e.op {
-            Op::PushPlane(plane) => Some(vec![Value::Plane(plane)]),
-            Op::OpenSketch => {
-                if let Some(open) = &self.open {
-                    let n = open.name.clone();
-                    self.problem(ProblemKind::SketchOpen(n), loc);
-                    return None;
-                }
-                let Some((name, name_loc)) = name else {
-                    self.problem(
-                        ProblemKind::NameMissing {
-                            word: e.name.clone(),
-                        },
-                        loc,
-                    );
-                    self.open_broken(String::new(), loc);
-                    return None;
-                };
-                let path = self.path(&name);
-                if self.lex.get(&name).is_some() || self.defs.contains_key(&name) {
-                    self.open_broken(path, name_loc);
-                    self.problem(ProblemKind::ReservedName(name), name_loc);
-                    return None;
-                }
-                if let Some(clash) = self.clash(&path) {
-                    self.open_broken(path.clone(), name_loc);
-                    self.problem(clash, name_loc);
-                    return None;
-                }
-                // on a face: it must be one planar face, made at the tip; its frame
-                // is the face's, from its centre or the corner `:from` states
-                let datum = args[0].value.datum();
-                if let Some(d) = datum
-                    && let Some(why) = self.board.datum_refusal(d)
-                {
-                    let face = self.board.get(d).and_then(Datum::from)?;
-                    self.problem(
-                        ProblemKind::ReferenceRefused {
-                            word: e.name.clone(),
-                            reference: self.board.describe_ref(face),
-                            why,
-                            detail: self.board.describe_resolution(face),
-                        },
-                        loc,
-                    );
-                    self.open_broken(path, name_loc);
-                    return None;
-                }
-                // on a datum plane, the face it was made from is what the sketch waits on
-                let support = args[0]
-                    .value
-                    .faces()
-                    .or_else(|| datum.and_then(|d| self.board.get(d).and_then(Datum::from)));
-                let from = named_name(named, "from").and_then(FrameOrigin::parse);
-                let frame = match (support, datum) {
-                    (_, Some(d)) => self.board.datum_frame(d),
-                    (support, None) => match support {
-                        Some(face) => {
-                            if !self.check_face(e, face, loc, true) {
-                                self.open_broken(path, name_loc);
-                                return None;
-                            }
-                            match self.frame_of(face, from.unwrap_or(FrameOrigin::Centre)) {
-                                Ok(frame) => frame,
-                                Err(why) => {
-                                    let detail = match why {
-                                        NoFrame::NotPlanar => "it is not planar".to_owned(),
-                                        NoFrame::NoSuchCorner(c) => {
-                                            format!("it has no {} corner", c.name())
-                                        }
-                                    };
-                                    self.problem(
-                                        ProblemKind::NotOnePlanarFace {
-                                            word: e.name.clone(),
-                                            reference: self.board.describe_ref(face),
-                                            detail,
-                                        },
-                                        loc,
-                                    );
-                                    self.open_broken(path, name_loc);
-                                    return None;
-                                }
-                            }
-                        }
-                        None => {
-                            if from.is_some() {
-                                // a plane has no corners: its frame is its own
-                                self.problem(
-                                    ProblemKind::NamedValue {
-                                        word: e.name.clone(),
-                                        key: "from".to_owned(),
-                                        why: NamedWhy::Unknown,
-                                    },
-                                    loc,
-                                );
-                            }
-                            Some(Frame::xy(0.0))
-                        }
-                    },
-                };
-                self.labelled = true;
-                self.open = Some(Open {
-                    name: path,
-                    loc: name_loc,
-                    dof: SketchDof::default(),
-                    profiles: Vec::new(),
-                    parents: Vec::new(),
-                    offset: named_num(named, "at"),
-                    broken: false,
-                    problems_from: self.problems.len(),
-                    support,
-                    frame,
-                    hole_centre: None,
-                    hole: named_hole(named)
-                        .map(|(key, ty, at)| {
-                            let sketch = self.path(&name);
-                            (
-                                Query {
-                                    missing: format!("the `:{key}` of sketch `{sketch}`"),
-                                    node: sketch,
-                                    kind: ty.name(),
-                                },
-                                at,
-                            )
-                        })
-                        .or_else(|| match datum.and_then(|d| self.board.resolution(d)) {
-                            Some(Resolution::Pending(q)) => Some((q.clone(), loc)),
-                            Some(
-                                Resolution::Resolved(_)
-                                | Resolution::Ambiguous(_)
-                                | Resolution::Lost(_),
-                            )
-                            | None => None,
-                        }),
-                });
-                Some(vec![Value::OpenSketch])
-            }
-            Op::CloseSketch => {
-                if self.open.is_none() {
-                    self.problem(
-                        ProblemKind::NoOpenSketch {
-                            word: e.name.clone(),
-                        },
-                        loc,
-                    );
-                    return None;
-                }
-                if matches!(args[0].value, Value::Sketch(_)) {
-                    self.problem(ProblemKind::SketchClosed, loc);
-                    return None;
-                }
-                let open = self.open.take()?;
-                if open.broken {
-                    self.record_errored(&open);
-                    if !open.name.is_empty() {
-                        self.names
-                            .entry(open.name)
-                            .or_insert_with(|| Slot::poison(Ty::Sketch));
-                    }
-                    return Some(Vec::new());
-                }
-                if open.profiles.is_empty() {
-                    self.problem(ProblemKind::EmptySketch(open.name), loc);
-                    return None;
-                }
-                let value = match self.mode {
-                    Mode::Infer => Value::Unknown,
-                    Mode::Check => Value::Sketch(self.put_sketch(&open, loc)?),
-                };
-                self.names.insert(
-                    open.name,
-                    Slot {
-                        ty: Ty::Sketch,
-                        value,
-                    },
-                );
-                Some(Vec::new())
-            }
-            Op::Rect => {
-                self.note_hole(e, args, &["corner", "width", "height"]);
-                let w = self.positive(&e.name, "width", &args[1], loc);
-                let h = self.positive(&e.name, "height", &args[2], loc);
-                if !(w && h) {
-                    return None;
-                }
-                let at = args[0].value.point();
-                let centre = args[0].value.centre();
-                let geom = match (at, centre, args[1].value.num(), args[2].value.num()) {
-                    (Some(at), _, Some(w), Some(h)) => Some(Profile::rect(at, w, h)),
-                    (None, Some(face), Some(w), Some(h)) => Some(Profile::rect_at(face, w, h)),
-                    _ => None,
-                };
-                let at_origin = centre.is_none() && at.is_none_or(|(x, y)| x == 0.0 && y == 0.0);
-                self.profile(e, loc, ProfileShape::Polygon { sides: 4 }, geom, |d| {
-                    rect_dof(d, at_origin)
-                })
-            }
-            Op::Circle => {
-                self.note_hole(e, args, &["centre", "diameter"]);
-                if args[1].value.hole().is_some()
-                    && let Some(open) = self.open.as_mut()
-                    && open.hole_centre.is_none()
-                {
-                    open.hole_centre = match (args[0].value.point(), args[0].value.centre()) {
-                        (Some((x, y)), _) => Some(HoleCentre::At(x, y)),
-                        (None, Some(face)) => Some(HoleCentre::Of(face)),
-                        (None, None) => None,
-                    };
-                }
-                if !self.positive(&e.name, "diameter", &args[1], loc) {
-                    return None;
-                }
-                let at = args[0].value.point();
-                let centre = args[0].value.centre();
-                let geom = match (at, centre, args[1].value.num()) {
-                    (Some(at), _, Some(d)) => Some(Profile::circle(at, d)),
-                    (None, Some(face), Some(d)) => Some(Profile::circle_about(face, d)),
-                    _ => None,
-                };
-                let at_origin = centre.is_none() && at.is_none_or(|(x, y)| x == 0.0 && y == 0.0);
-                self.profile(e, loc, ProfileShape::Circle, geom, |d| {
-                    circle_dof(d, at_origin)
-                })
-            }
-            Op::Pad => {
-                if !self.positive(&e.name, "length", &args[1], loc) {
-                    return None;
-                }
-                let reach = match args[1].value.hole() {
-                    Some(at) => Reach::Pending("length", at),
-                    None => Reach::Pad(args[1].value.num()),
-                };
-                self.feature(e, loc, FeatureKind::Pad, label, &args[0], reach)
-            }
-            Op::Pocket => {
-                if args[1].value.is_poison() {
-                    return Some(vec![Value::Poison]);
-                }
-                let reach = match args[1].value.hole() {
-                    Some(at) => Reach::Pending("depth", at),
-                    None => Reach::Pocket(args[1].value.terminator()),
-                };
-                self.feature(e, loc, FeatureKind::Pocket, label, &args[0], reach)
-            }
+            Op::PushPlane(plane) => self.push_plane(plane),
+            Op::OpenSketch => self.open_sketch(e, args, loc, name, named),
+            Op::CloseSketch => self.close_sketch(e, args, loc),
+            Op::Rect => self.rect(e, args, loc),
+            Op::Circle => self.circle(e, args, loc),
+            Op::Pad => self.pad(e, args, loc, label),
+            Op::Pocket => self.pocket(e, args, loc, label),
             Op::Linear => self.pattern(e, false, label, args, named, loc),
             Op::Polar => self.pattern(e, true, label, args, named, loc),
-            Op::ToDepth => {
-                if !self.positive(&e.name, "depth", &args[0], loc) {
-                    return None;
-                }
-                Some(vec![match args[0].value.num() {
-                    Some(d) => Value::Terminator(Terminator::Depth(d)),
-                    None if args[0].value.is_poison() => Value::Poison,
-                    None => args[0].value.hole().map_or(Value::Unknown, Value::Pending),
-                }])
-            }
-            Op::UpTo => {
-                if self.mode == Mode::Infer {
-                    return Some(vec![Value::Unknown]);
-                }
-                if args[0].value.is_poison() {
-                    return Some(vec![Value::Poison]);
-                }
-                let Some(face) = args[0].value.faces() else {
-                    return Some(vec![Value::Unknown]);
-                };
-                if !self.check_face(e, face, loc, true) {
-                    return None;
-                }
-                Some(vec![Value::Terminator(Terminator::UpTo(face))])
-            }
-            Op::PushOrigin => Some(vec![Value::Point(0.0, 0.0)]),
-            Op::MakePoint => Some(vec![match (args[0].value.num(), args[1].value.num()) {
-                (Some(x), Some(y)) => Value::Point(x, y),
-                _ if args.iter().any(|a| a.value.is_poison()) => Value::Poison,
-                // a point with a coordinate not given is a point not given
-                _ => match args.iter().find_map(|a| a.value.hole()) {
-                    Some(at) => Value::Pending(at),
-                    None => Value::Unknown,
-                },
-            }]),
-            Op::Through => Some(vec![Value::Terminator(Terminator::Through)]),
+            Op::ToDepth => self.blind_depth(e, args, loc),
+            Op::UpTo => self.up_to(e, args, loc),
+            Op::PushOrigin => self.push_origin(),
+            Op::MakePoint => self.make_point(args),
+            Op::Through => self.through(),
             Op::AxisThrough => self.datum(e, DatumKind::Axis, args, label, loc),
             Op::PlaneAt | Op::MidPlane => self.datum(e, DatumKind::Plane, args, label, loc),
             Op::Expose => self.expose(e, args, named, label, loc),
@@ -2597,456 +2181,9 @@ impl<'a> Machine<'a> {
             Op::Dimension => self.dimension(e, args, named, label, loc),
             Op::Export => self.export(args, named, loc),
             Op::Select(sel) => self.select(e, sel, args, loc),
-            Op::CentreOf => {
-                if self.mode == Mode::Infer {
-                    return Some(vec![Value::Unknown]);
-                }
-                if args.iter().any(|a| a.value.is_poison()) {
-                    return Some(vec![Value::Poison]);
-                }
-                let Some(face) = args[0].value.faces() else {
-                    return Some(vec![Value::Unknown]);
-                };
-                if !self.check_face(e, face, loc, false) {
-                    return None;
-                }
-                Some(vec![Value::Centre(face)])
-            }
+            Op::CentreOf => self.centre_of(e, args, loc),
             Op::Fillet => self.local(e, FeatureKind::Fillet, label, args, loc),
             Op::Chamfer => self.local(e, FeatureKind::Chamfer, label, args, loc),
-        }
-    }
-
-    /// A fillet or chamfer: the solid is the one the edges belong to, which must
-    /// be the tip; the size is the number written.
-    fn local(
-        &mut self,
-        e: &Entry,
-        kind: FeatureKind,
-        label: Option<String>,
-        args: &[Slot],
-        loc: Loc,
-    ) -> Option<Vec<Value>> {
-        let operand = match kind {
-            FeatureKind::Chamfer => "size",
-            FeatureKind::Fillet
-            | FeatureKind::Pad
-            | FeatureKind::Pocket
-            | FeatureKind::Revolve
-            | FeatureKind::Loft
-            | FeatureKind::Sweep
-            | FeatureKind::Hole
-            | FeatureKind::Pattern
-            | FeatureKind::Mirror => "radius",
-        };
-        if !self.positive(&e.name, operand, &args[1], loc) {
-            return None;
-        }
-        self.labelled = true;
-        let bind = label.as_ref().map(|n| self.path(n));
-        if let Some(path) = &bind
-            && let Some(clash) = self.clash(path)
-        {
-            self.problem(clash, loc);
-            return None;
-        }
-        if self.mode == Mode::Infer {
-            if let Some(path) = bind {
-                self.names.insert(
-                    path,
-                    Slot {
-                        ty: Ty::Solid,
-                        value: Value::Unknown,
-                    },
-                );
-            }
-            return Some(vec![Value::Unknown]);
-        }
-        if args.iter().any(|a| a.value.is_poison()) {
-            return Some(vec![Value::Poison]);
-        }
-        let Some(reference) = args[0].value.edges() else {
-            return Some(vec![Value::Unknown]);
-        };
-        if let Some(why) = self.board.ref_refusal(reference) {
-            self.problem(
-                ProblemKind::ReferenceRefused {
-                    word: e.name.clone(),
-                    reference: self.board.describe_ref(reference),
-                    why,
-                    detail: self.board.describe_resolution(reference),
-                },
-                loc,
-            );
-            return None;
-        }
-        // the edges were found in the shape of the tip as it was; they are only
-        // good for the tip as it is
-        let at = end(&self.board);
-        let made_at = self.board.get(reference).map(Reference::at)?;
-        if self.board.tip(made_at) != self.board.tip(at) {
-            self.problem(
-                ProblemKind::StaleReference {
-                    word: e.name.clone(),
-                    reference: self.board.describe_ref(reference),
-                },
-                loc,
-            );
-            return None;
-        }
-        let name = self.path(label.as_deref().unwrap_or(&e.name));
-        if let Some(clash) = self.clash(&name) {
-            let problem = if label.is_none() {
-                ProblemKind::NameRequired {
-                    word: e.name.clone(),
-                }
-            } else {
-                clash
-            };
-            self.problem(problem, loc);
-            return None;
-        }
-        let tip = self.board.tip(at);
-        let id = self.board.add_feature(name.clone(), kind);
-        let linked = tip
-            .map_or(Ok(()), |t| self.board.link(EdgeKind::BaseOf, t, id))
-            .and_then(|()| self.board.link(EdgeKind::ReferencesEdge, id, reference))
-            .and_then(|()| {
-                args[1]
-                    .value
-                    .num()
-                    .map_or(Ok(()), |by| self.board.set_dress_footprint(id, by))
-            });
-        if let Err(err) = linked {
-            self.board_problem(err, loc);
-            return None;
-        }
-        if let Some(at) = args[1].value.hole() {
-            let what = if kind == FeatureKind::Fillet {
-                "radius"
-            } else {
-                "size"
-            };
-            if !self.hold(
-                id,
-                format!("the {what} of {} `{name}`", e.name),
-                Ty::Length,
-                at,
-            ) {
-                return None;
-            }
-        }
-        self.settle(id, &name, e, loc)?;
-        if self.board.blocked_by(id).is_some() {
-            self.program.complete = false;
-        } else {
-            self.program.items.push(Item::Feature(FeatureItem {
-                label: name,
-                kind,
-                profile: String::new(),
-                length: args[1].value.num(),
-                edges: Some(reference),
-                up_to: None,
-                pattern: None,
-            }));
-        }
-        if let Some(path) = bind {
-            self.names.insert(
-                path,
-                Slot {
-                    ty: Ty::Solid,
-                    value: Value::Solid(id),
-                },
-            );
-        }
-        Some(vec![Value::Solid(id)])
-    }
-
-    /// Whether a step that waits on a `?` is predicted all the same: the
-    /// ledger carries the number symbolically (cad-ref-004 ruling 2). Its own
-    /// number: where its delta does not depend on it (a pad's length, a
-    /// fillet's radius, a chamfer's size, a cut's depth while a bound keeps it
-    /// blind), and nothing above it waits. Past another's number: its own
-    /// delta is as written, and what it meets was judged where the bound
-    /// leaves the number's step (a cut's crossings are in the postcondition; a
-    /// dress-up's edges must be clear of every cut it is made after). Anything
-    /// the board cannot carry needs the value; never a guess.
-    fn carries(&self, id: NodeId, op: &Op) -> bool {
-        let kind = if matches!(op, Op::Pad) {
-            FeatureKind::Pad
-        } else if matches!(op, Op::Pocket) {
-            FeatureKind::Pocket
-        } else if matches!(op, Op::Fillet) {
-            FeatureKind::Fillet
-        } else if matches!(op, Op::Chamfer) {
-            FeatureKind::Chamfer
-        } else if matches!(op, Op::Linear | Op::Polar) {
-            FeatureKind::Pattern
-        } else {
-            return false;
-        };
-        match (self.board.pending(id), self.board.blocked_upstream(id)) {
-            (Some(q), None) => {
-                let Some(n) = Number::of_kind(q.kind) else {
-                    return false;
-                };
-                let bounded = || self.bounds.iter().any(|(m, _)| *m == id);
-                !kind.depends_on(n)
-                    && match kind {
-                        FeatureKind::Pad | FeatureKind::Fillet | FeatureKind::Chamfer => true,
-                        FeatureKind::Pocket | FeatureKind::Hole => bounded(),
-                        FeatureKind::Pattern
-                        | FeatureKind::Revolve
-                        | FeatureKind::Loft
-                        | FeatureKind::Sweep
-                        | FeatureKind::Mirror => false,
-                    }
-            }
-            (None, Some(_)) => match kind {
-                FeatureKind::Fillet | FeatureKind::Chamfer => self.board.crossing(id).is_none(),
-                FeatureKind::Pad
-                | FeatureKind::Pocket
-                | FeatureKind::Hole
-                | FeatureKind::Pattern
-                | FeatureKind::Revolve
-                | FeatureKind::Loft
-                | FeatureKind::Sweep
-                | FeatureKind::Mirror => true,
-            },
-            (Some(_), Some(_)) | (None, None) => false,
-        }
-    }
-
-    /// Record what the board predicts a new feature makes, or that it cannot;
-    /// or, where the kernel has already said, take its word.
-    fn settle(&mut self, id: NodeId, name: &str, e: &Entry, loc: Loc) -> Option<()> {
-        // A feature that waits on a `?` (Law 12) is an open question: the
-        // ledger carries the value symbolically where the delta does not depend
-        // on it (a pad's length, a fillet's radius, a chamfer's size, with
-        // nothing upstream waiting), and otherwise the step needs the value.
-        // Either way it is listed by its query, not warned about.
-        if self.board.blocked_by(id).is_some() {
-            let state = match self.board.postcondition(id) {
-                Ok(facts) if self.carries(id, &e.op) => FeatureState::Built(facts),
-                Ok(_) | Err(_) => FeatureState::Unpredicted(Gap::NeedsValue),
-            };
-            if let Err(err) = self.board.record_build(id, state) {
-                self.board_problem(err, loc);
-                return None;
-            }
-            return Some(());
-        }
-        match self.board.postcondition(id) {
-            Ok(facts) => {
-                if let Err(err) = self.board.record_build(id, FeatureState::Built(facts)) {
-                    self.board_problem(err, loc);
-                    return None;
-                }
-            }
-            Err(_) if self.known.contains_key(name) => {
-                // the kernel has said what this made: the board takes its word
-                if let Some(facts) = self.known.get(name).copied() {
-                    if let Err(err) = self.board.record_build(id, FeatureState::Built(facts)) {
-                        self.board_problem(err, loc);
-                        return None;
-                    }
-                    self.settled.push(name.to_owned());
-                }
-            }
-            Err(gap) => {
-                self.unpredicted += 1;
-                if let Err(err) = self.board.record_build(id, FeatureState::Unpredicted(gap)) {
-                    self.board_problem(err, loc);
-                    return None;
-                }
-                let crossing = if matches!(gap, Gap::NeedsRehearsal(_)) {
-                    self.board
-                        .crossing(id)
-                        .and_then(|c| self.board.label(c))
-                        .map(str::to_owned)
-                } else {
-                    None
-                };
-                self.problem(
-                    ProblemKind::Unpredicted {
-                        word: e.name.clone(),
-                        gap,
-                        crossing,
-                    },
-                    loc,
-                );
-            }
-        }
-        Some(())
-    }
-
-    /// A reference word: record what is asked of which feature, and push a
-    /// handle to it. The kernel resolves it later; a reference that earlier
-    /// resolved to several candidates, or to none, is not consumed.
-    fn select(&mut self, e: &Entry, sel: Select, args: &[Slot], loc: Loc) -> Option<Vec<Value>> {
-        if self.mode == Mode::Infer {
-            return Some(vec![Value::Unknown]);
-        }
-        if args.iter().any(|a| a.value.is_poison()) {
-            return Some(vec![Value::Poison]);
-        }
-        let Some(arg) = args.first() else {
-            return Some(vec![Value::Unknown]);
-        };
-        // of a projection group: the item that draws that side
-        if arg.ty == Ty::Views {
-            return Some(vec![self.group_item(sel, &arg.value, loc)]);
-        }
-        let inner = match sel {
-            Select::EdgesOf => arg.value.faces(),
-            Select::Filter(_) => arg.value.edges(),
-            Select::TopOf
-            | Select::BottomOf
-            | Select::SidesOf
-            | Select::Around
-            | Select::WallsOf
-            | Select::Facing(_) => None,
-        };
-        if let Some(inner) = inner
-            && let Some(why) = self.board.ref_refusal(inner)
-        {
-            self.problem(
-                ProblemKind::ReferenceRefused {
-                    word: e.name.clone(),
-                    reference: self.board.describe_ref(inner),
-                    why,
-                    detail: self.board.describe_resolution(inner),
-                },
-                loc,
-            );
-            return None;
-        }
-        let expr = match (sel, arg.value.solid(), inner) {
-            (Select::TopOf, Some(f), _) => RefExpr::TopOf(f),
-            (Select::BottomOf, Some(f), _) => RefExpr::BottomOf(f),
-            (Select::SidesOf, Some(f), _) => RefExpr::SidesOf(f),
-            (Select::Around, Some(f), _) => RefExpr::Around(f),
-            (Select::Facing(side), Some(f), _) => RefExpr::Facing(f, side),
-            (Select::WallsOf, Some(f), _) => RefExpr::WallsOf(f),
-            (Select::EdgesOf, _, Some(r)) => RefExpr::EdgesOf(r),
-            (Select::Filter(o), _, Some(r)) => RefExpr::Filter(r, o),
-            // the operand has no value to refer to (an unknown stand-in)
-            (
-                Select::TopOf
-                | Select::BottomOf
-                | Select::SidesOf
-                | Select::Around
-                | Select::WallsOf
-                | Select::Facing(_)
-                | Select::EdgesOf
-                | Select::Filter(_),
-                _,
-                _,
-            ) => return Some(vec![Value::Unknown]),
-        };
-        let at = end(&self.board);
-        match self.board.add(Reference::new(expr, at)) {
-            Ok(id) => {
-                // what it names waits on a value (Law 12): so does it, whatever
-                // the kernel has drawn
-                let waits = match expr {
-                    RefExpr::TopOf(f)
-                    | RefExpr::BottomOf(f)
-                    | RefExpr::SidesOf(f)
-                    | RefExpr::Around(f)
-                    | RefExpr::WallsOf(f)
-                    | RefExpr::Facing(f, _) => self.board.blocked_by(f),
-                    RefExpr::EdgesOf(r) | RefExpr::Filter(r, _) => match self.board.resolution(r) {
-                        Some(Resolution::Pending(q)) => Some(q.clone()),
-                        Some(
-                            Resolution::Resolved(_)
-                            | Resolution::Ambiguous(_)
-                            | Resolution::Lost(_),
-                        )
-                        | None => None,
-                    },
-                    RefExpr::Tbd(_) => None,
-                };
-                if let Some(q) = waits {
-                    if let Err(err) = self.board.set_resolution(id, Resolution::Pending(q)) {
-                        self.board_problem(err, loc);
-                        return None;
-                    }
-                } else if let Some(o) = self.oracle
-                    && let Some(base) = self.board.resolves_at(id)
-                    && base.index() <= o.nodes
-                {
-                    let resolution = resolve_at(&self.board, id, base, o.topology);
-                    if let Err(err) = self.board.set_resolution(id, resolution) {
-                        self.board_problem(err, loc);
-                        return None;
-                    }
-                }
-                Some(vec![match expr.kind() {
-                    TopologyKind::Face => Value::Faces(id),
-                    TopologyKind::Vertex
-                    | TopologyKind::Edge
-                    | TopologyKind::Wire
-                    | TopologyKind::Shell
-                    | TopologyKind::Solid
-                    | TopologyKind::Compound => Value::Edges(id),
-                }])
-            }
-            Err(BoardError::NotASweep(n)) | Err(BoardError::NotACut(n)) => {
-                let expected = match sel {
-                    Select::Around => "a pocket or a hole",
-                    Select::WallsOf => "a pocket or a hole, or a pattern of one",
-                    Select::TopOf
-                    | Select::BottomOf
-                    | Select::SidesOf
-                    | Select::Facing(_)
-                    | Select::EdgesOf
-                    | Select::Filter(_) => "a pad",
-                };
-                self.problem(
-                    ProblemKind::RefersTo {
-                        word: e.name.clone(),
-                        name: self.board.label(n).unwrap_or("?").to_owned(),
-                        expected,
-                    },
-                    loc,
-                );
-                None
-            }
-            Err(BoardError::StaleReference(r)) => {
-                self.problem(
-                    ProblemKind::StaleReference {
-                        word: e.name.clone(),
-                        reference: self.board.describe_ref(r),
-                    },
-                    loc,
-                );
-                None
-            }
-            Err(err) => {
-                self.board_problem(err, loc);
-                None
-            }
-        }
-    }
-
-    /// Open a sketch that swallows what follows it, after its `sketch` was refused.
-    fn open_broken(&mut self, name: String, loc: Loc) {
-        if self.open.is_none() {
-            self.open = Some(Open {
-                name,
-                loc,
-                dof: SketchDof::default(),
-                profiles: Vec::new(),
-                parents: Vec::new(),
-                offset: None,
-                hole: None,
-                hole_centre: None,
-                broken: true,
-                problems_from: self.problems.len(),
-                support: None,
-                frame: None,
-            });
         }
     }
 
@@ -3054,7 +2191,7 @@ impl<'a> Machine<'a> {
     /// first is the outline; each later one is a hole, strictly inside it and
     /// apart from the other holes (islands are an explicit gap, Law 8).
     /// Put a query on the board: `node` holds a value given as `?` at `at`.
-    fn hold(&mut self, node: NodeId, missing: String, ty: Ty, at: Loc) -> bool {
+    pub(crate) fn hold(&mut self, node: NodeId, missing: String, ty: Ty, at: Loc) -> bool {
         let query = Query {
             node: self.board.label(node).unwrap_or("?").to_owned(),
             missing,
@@ -3072,2259 +2209,10 @@ impl<'a> Machine<'a> {
         }
     }
 
-    /// A profile word given a `?`: the open sketch holds the first such hole,
-    /// named by what it is (`the diameter of circle 1 in sketch `centre``).
-    fn note_hole(&mut self, e: &Entry, args: &[Slot], what: &[&str]) {
-        let Some((i, at)) = args
-            .iter()
-            .enumerate()
-            .find_map(|(i, a)| a.value.hole().map(|at| (i, at)))
-        else {
-            return;
-        };
-        let Some(open) = self.open.as_mut() else {
-            return;
-        };
-        if open.hole.is_none() {
-            open.hole = Some((
-                Query {
-                    node: open.name.clone(),
-                    missing: format!(
-                        "the {} of {} {} in sketch `{}`",
-                        what.get(i).copied().unwrap_or("value"),
-                        e.name,
-                        open.profiles.len() + 1,
-                        open.name
-                    ),
-                    kind: args[i].ty.name(),
-                },
-                at,
-            ));
-        }
-    }
-
-    fn profile(
-        &mut self,
-        e: &Entry,
-        loc: Loc,
-        shape: ProfileShape,
-        geom: Option<Profile>,
-        dof: impl FnOnce(SketchDof) -> Result<SketchDof, Unsupported>,
-    ) -> Option<Vec<Value>> {
-        let Some(open) = self.open.as_ref() else {
-            self.problem(
-                ProblemKind::NoOpenSketch {
-                    word: e.name.clone(),
-                },
-                loc,
-            );
-            return None;
-        };
-        // where it goes among the profiles so far: a new outline, or a hole in one.
-        // A profile placed by the centre of a face has no place to compare until
-        // the kernel has shaped it: it is taken as a hole in the first outline,
-        // and lowering looks again.
-        let known: Option<Vec<Profile>> = open.profiles.iter().map(|(_, g)| *g).collect();
-        let parent = match (geom, known) {
-            (Some(g), Some(placed))
-                if g.centre_of.is_none() && placed.iter().all(|p| p.centre_of.is_none()) =>
-            {
-                match g.place(&placed, &open.parents) {
-                    Ok(parent) => parent,
-                    Err(Misplaced) => {
-                        self.problem(ProblemKind::ProfilesOverlap, loc);
-                        return None;
-                    }
-                }
-            }
-            _ => (!open.profiles.is_empty()).then_some(0),
-        };
-        match dof(open.dof) {
-            Ok(d) => {
-                if let Some(open) = self.open.as_mut() {
-                    open.dof = d;
-                    open.profiles.push((shape, geom));
-                    open.parents.push(parent);
-                }
-                Some(Vec::new())
-            }
-            Err(Unsupported(kind)) => {
-                self.problem(ProblemKind::Unsupported(kind), loc);
-                None
-            }
-        }
-    }
-
-    /// A closed sketch goes on the board, predicted solved by its DoF ledger.
-    fn put_sketch(&mut self, open: &Open, loc: Loc) -> Option<NodeId> {
-        let label = open.name.clone();
-        if self.board.find(&label).is_some() {
-            self.problem(ProblemKind::NameTaken(label), loc);
-            return None;
-        }
-        let id = self.board.add_sketch(label.clone(), open.dof);
-        // a `?` in it is a query on the board; what it is drawn on or about, it waits on
-        let mut done = match &open.hole {
-            Some((query, at)) => {
-                self.hole_locs.push((id, *at));
-                self.board.record_fact(id, NodeFact::Pending(query.clone()))
-            }
-            None => Ok(()),
-        };
-        let placed_by = open.support.into_iter().chain(
-            open.profiles
-                .iter()
-                .filter_map(|(_, g)| g.and_then(|p| p.centre_of)),
-        );
-        for r in placed_by.collect::<Vec<_>>() {
-            done = done.and_then(|()| self.board.link(EdgeKind::ReferencesFace, id, r));
-        }
-        for ((shape, _), parent) in open.profiles.iter().zip(&open.parents) {
-            done = done.and_then(|()| {
-                self.board.record_fact(
-                    id,
-                    NodeFact::Profile {
-                        shape: *shape,
-                        hole_in: *parent,
-                    },
-                )
-            });
-        }
-        let done = done.and_then(|()| self.board.record_solve(id, open.dof.remaining()));
-        // the axis of a circle whose diameter waits on a value: where a
-        // dimension waiting on it is drawn
-        if open.hole.is_some()
-            && let (Some(frame), Some(lift)) = (open.frame, open.offset)
-        {
-            let frame = frame.lifted(lift);
-            let centre = match open.hole_centre {
-                Some(HoleCentre::At(x, y)) => Some(frame.point(x, y)),
-                Some(HoleCentre::Of(face)) => self
-                    .frame_of(face, FrameOrigin::Centre)
-                    .ok()
-                    .flatten()
-                    .map(|f| f.origin()),
-                None => None,
-            };
-            if let Some(point) = centre {
-                self.hole_axes.push((label.clone(), point, frame.n()));
-            }
-        }
-        // where it lies: its face's frame (or the plane's), lifted by `:at`
-        let done = match (open.frame, open.offset) {
-            (Some(frame), Some(at)) => done.and_then(|()| {
-                self.board
-                    .record_fact(id, NodeFact::Frame(frame.lifted(at)))
-            }),
-            _ => done,
-        };
-        match done {
-            Ok(()) => {
-                let profiles: Option<Vec<Profile>> =
-                    open.profiles.iter().map(|(_, g)| *g).collect();
-                // a circle whose diameter is the `?`, its place known and the
-                // rest of the sketch given: what bounds the diameter is asked of it
-                if let (Some((q, _)), Some(centre), Some(offset)) =
-                    (&open.hole, open.hole_centre, open.offset)
-                    && q.kind == Ty::Diameter.name()
-                {
-                    let held: Option<Vec<Profile>> = open
-                        .profiles
-                        .iter()
-                        .map(|(_, g)| match (g, centre) {
-                            (Some(g), _) => Some(*g),
-                            (None, HoleCentre::At(x, y)) => Some(Profile::circle((x, y), 0.0)),
-                            (None, HoleCentre::Of(face)) => Some(Profile::circle_about(face, 0.0)),
-                        })
-                        .collect();
-                    let unknowns = open.profiles.iter().filter(|(_, g)| g.is_none()).count();
-                    if let (Some(profiles), 1) = (held, unknowns) {
-                        self.held_sketches.push((
-                            id,
-                            SketchItem {
-                                label: label.clone(),
-                                offset,
-                                profiles,
-                                parents: open.parents.clone(),
-                                support: open.support,
-                            },
-                        ));
-                    }
-                }
-                match (open.offset, profiles) {
-                    _ if open.hole.is_some() => self.program.complete = false,
-                    (Some(offset), Some(profiles)) => {
-                        self.program.items.push(Item::Sketch(SketchItem {
-                            label: label.clone(),
-                            offset,
-                            profiles,
-                            parents: open.parents.clone(),
-                            support: open.support,
-                        }));
-                    }
-                    _ => self.program.complete = false,
-                }
-                self.sketch_labels.insert(id, label);
-                Some(id)
-            }
-            Err(e) => {
-                self.board_problem(e, loc);
-                None
-            }
-        }
-    }
-
-    /// The sketch a pad or pocket was given, if it is free and fully constrained.
-    fn free_sketch(&mut self, slot: &Slot, loc: Loc) -> Option<NodeId> {
-        match &slot.value {
-            Value::Sketch(id) => match self.board.sketch_state(*id, end(&self.board)) {
-                Some(SketchState::FullyConstrained) => Some(*id),
-                other @ (Some(
-                    SketchState::Declared
-                    | SketchState::Solved { .. }
-                    | SketchState::RedundantOrDegenerate { .. }
-                    | SketchState::Consumed,
-                )
-                | None) => {
-                    self.problem(ProblemKind::SketchNotFree { state: other }, loc);
-                    None
-                }
-            },
-            Value::OpenSketch => {
-                self.problem(ProblemKind::SketchStillOpen, loc);
-                None
-            }
-            Value::Num(_)
-            | Value::Point(..)
-            | Value::Terminator(_)
-            | Value::Plane(_)
-            | Value::Faces(_)
-            | Value::Edges(_)
-            | Value::Centre(_)
-            | Value::Solid(_)
-            | Value::Datum(_)
-            | Value::Interface(_)
-            | Value::Part(_)
-            | Value::Instance(_)
-            | Value::Sheet(_)
-            | Value::View(_)
-            | Value::Views(_)
-            | Value::Pending(_)
-            | Value::Unknown
-            | Value::Poison => None,
-        }
-    }
-
-    /// The one pad the history rests on, and its outline: what a pocket or a
-    /// pattern is judged against. `None` where there is more than one pad, or
-    /// where a number is the kernel's (a face, the centre of a face).
-    fn base_pad(&self) -> Option<BasePad> {
-        // the pads written: lowered, with their length, or held on a `?` length
-        let lowered = self.program.items.iter().filter_map(|i| match i {
-            Item::Feature(f) if f.kind == FeatureKind::Pad => {
-                Some((f.profile.as_str(), f.length, None))
-            }
-            Item::Feature(_) | Item::Sketch(_) => None,
-        });
-        let held = self
-            .held_pads
-            .iter()
-            .map(|(n, profile)| (profile.as_str(), None, Some(*n)));
-        let mut pads = lowered.chain(held);
-        let (Some((profile, length, held)), None) = (pads.next(), pads.next()) else {
-            return None;
-        };
-        let base = self.sketch_item(profile)?;
-        if held.is_none() && length.is_none() {
-            return None;
-        }
-        if base.support.is_some() || base.profiles.iter().any(|p| p.centre_of.is_some()) {
-            return None;
-        }
-        let outlines = base
-            .profiles
-            .iter()
-            .zip(&base.parents)
-            .filter_map(|(p, parent)| parent.is_none().then_some(*p))
-            .collect();
-        Some(BasePad {
-            bottom: base.offset,
-            top: length.map(|l| base.offset + l),
-            outlines,
-            held,
-        })
-    }
-
-    fn sketch_item(&self, label: &str) -> Option<&crate::program::SketchItem> {
-        self.program.items.iter().find_map(|i| match i {
-            Item::Sketch(s) if s.label == label => Some(s),
-            Item::Sketch(_) | Item::Feature(_) => None,
-        })
-    }
-
-    /// A sketch's profiles where they lie in its frame: a profile placed by the
-    /// centre of a face is placed there once the kernel has shaped the face.
-    fn profiles_in_frame(&self, sketch: &SketchItem, frame: Frame) -> Option<Vec<Profile>> {
-        sketch
-            .profiles
-            .iter()
-            .map(|p| match p.centre_of {
-                None => Some(*p),
-                Some(r) => match self.board.resolution(r)? {
-                    Resolution::Resolved(set) => match set.faces() {
-                        [face] => Some(Profile {
-                            at: frame.local(face.centre),
-                            centre_of: None,
-                            ..*p
-                        }),
-                        _ => None,
-                    },
-                    Resolution::Ambiguous(_) | Resolution::Lost(_) | Resolution::Pending(_) => None,
-                },
-            })
-            .collect()
-    }
-
-    /// A sketch's outlines (not its holes) where they lie, with its frame.
-    fn outlines_of(&self, label: &str) -> Option<(Frame, Vec<Profile>)> {
-        let sketch = self.sketch_item(label)?;
-        let frame = self.board.find(label).and_then(|id| self.board.frame(id))?;
-        let profiles = self.profiles_in_frame(sketch, frame)?;
-        Some((
-            frame,
-            profiles
-                .into_iter()
-                .zip(&sketch.parents)
-                .filter(|(_, parent)| parent.is_none())
-                .map(|(p, _)| p)
-                .collect(),
-        ))
-    }
-
-    /// The footprint of a pocket by `sketch`, as far as the numbers say.
-    fn pocket_footprint(
-        &self,
-        sketch: NodeId,
-        terminator: Option<Terminator>,
-    ) -> Option<Footprint> {
-        let depth = match terminator? {
-            Terminator::Through => None,
-            Terminator::Depth(d) => Some(d),
-            Terminator::UpTo(_) => return None,
-        };
-        let (frame, outlines) = self.outlines_of(self.sketch_labels.get(&sketch)?)?;
-        footprint(frame, &outlines, depth)
-    }
-
-    /// The footprint of a pattern: every copy, to the depth of the pocket it repeats.
-    fn pattern_footprint(&self, source: &str, count: u32, kind: &PatternKind) -> Option<Footprint> {
-        let (frame, set) = self.placed(source)?;
-        let centre = self.turn_centre(kind, frame)?;
-        let all: Vec<Profile> = copies(&set, count, kind, centre)?
-            .into_iter()
-            .flatten()
-            .collect();
-        // the pocket at the root of the patterns: its depth, or through
-        let mut root = source.to_owned();
-        let pocket = loop {
-            let item = self.program.items.iter().find_map(|i| match i {
-                Item::Feature(f) if f.label == root => Some(f),
-                Item::Feature(_) | Item::Sketch(_) => None,
-            })?;
-            match &item.pattern {
-                Some(p) => root = p.source.clone(),
-                None => break item,
-            }
-        };
-        if pocket.up_to.is_some() {
-            return None;
-        }
-        footprint(frame, &all, pocket.length)
-    }
-
-    /// Where the profiles of a pocket, or of the copies a pattern makes of it, lie
-    /// in the frame of the pocket's sketch; `None` where a place is the kernel's.
-    fn placed(&self, label: &str) -> Option<(Frame, Vec<Profile>)> {
-        let item = self.program.items.iter().find_map(|i| match i {
-            Item::Feature(f) if f.label == label => Some(f),
-            Item::Feature(_) | Item::Sketch(_) => None,
-        })?;
-        match (&item.pattern, item.kind) {
-            (Some(p), FeatureKind::Pattern) => {
-                let (frame, source) = self.placed(&p.source)?;
-                let centre = self.turn_centre(&p.kind, frame)?;
-                Some((
-                    frame,
-                    copies(&source, p.count, &p.kind, centre)?
-                        .into_iter()
-                        .flatten()
-                        .collect(),
-                ))
-            }
-            (None, FeatureKind::Pocket) => {
-                let sketch = self.sketch_item(&item.profile)?;
-                let frame = self
-                    .board
-                    .find(&item.profile)
-                    .and_then(|id| self.board.frame(id))?;
-                let mut out = Vec::new();
-                for (p, parent) in sketch.profiles.iter().zip(&sketch.parents) {
-                    if p.centre_of.is_some() {
-                        return None;
-                    }
-                    if parent.is_none() {
-                        out.push(*p);
-                    }
-                }
-                Some((frame, out))
-            }
-            _ => None,
-        }
-    }
-
-    /// Whether the copies of a pattern lie apart from each other and from what it
-    /// repeats, and inside the face they enter: then each is the source's delta again.
-    fn copies_are_disjoint(&self, source: &str, count: u32, kind: &PatternKind) -> bool {
-        let (Some(pad), Some((frame, set))) = (self.base_pad(), self.placed(source)) else {
-            return false;
-        };
-        let Some(copies) = self
-            .turn_centre(kind, frame)
-            .and_then(|centre| copies(&set, count, kind, centre))
-        else {
-            return false;
-        };
-        let all: Vec<Profile> = copies.into_iter().flatten().collect();
-        let apart = all
-            .iter()
-            .enumerate()
-            .all(|(i, a)| all[i + 1..].iter().all(|b| a.apart(*b)));
-        apart && pad.inside(frame, &all).is_some()
-    }
-
-    /// The point of a sketch drawn in `frame` a turn is about: its origin, or
-    /// where a datum axis parallel to its normal passes through it. `None` for
-    /// an axis that is not resolved, or not square to the sketch.
-    fn turn_centre(&self, kind: &PatternKind, frame: Frame) -> Option<(f64, f64)> {
-        match kind {
-            PatternKind::Linear { .. } | PatternKind::Polar { about: None } => Some((0.0, 0.0)),
-            PatternKind::Polar { about: Some(label) } => {
-                let d = self
-                    .board
-                    .iter::<DatumId>()
-                    .into_iter()
-                    .find(|d| self.board.get(*d).map(Datum::name) == Some(label.as_str()))?;
-                let axis = self.board.datum_frame(d)?;
-                let along = axis.n()[0] * frame.n()[0]
-                    + axis.n()[1] * frame.n()[1]
-                    + axis.n()[2] * frame.n()[2];
-                ((along.abs() - 1.0).abs() <= 1e-9).then(|| frame.local(axis.origin()))
-            }
-        }
-    }
-
-    /// The diameter of the largest circle bounding a resolved face, from the
-    /// shape the oracle reported: what a shoulder is sized by.
-    fn largest_circle(&self, set: &ElementSet, topology: &Topology) -> Option<f64> {
-        let [face] = set.faces() else {
-            return None;
-        };
-        let shape = self
-            .board
-            .label(set.base())
-            .and_then(|l| topology.shape(l))?;
-        shape
-            .edges
-            .iter()
-            .filter(|e| e.faces.contains(&face.name))
-            .filter_map(|e| match e.curve {
-                cad_board::api::Curve::Circle { radius, .. } => Some(2.0 * radius),
-                cad_board::api::Curve::Line { .. } | cad_board::api::Curve::Other => None,
-            })
-            .reduce(f64::max)
-    }
-
-    /// `expose`: an interface of the part, named by `:as`, resolving to the faces
-    /// or edges it is given. Its kind says what else it needs: a diameter for
-    /// a bore, journal, shoulder or bolt circle; a hole's fit class for a bore
-    /// and a shaft's for a journal; how many holes and on what centres for a
-    /// bolt circle. Once the reference has resolved, the topology is checked
-    /// against the kind and the size: a mismatch is an error naming the interface.
-    fn expose(
-        &mut self,
-        e: &Entry,
-        args: &[Slot],
-        named: &[Named],
-        label: Option<String>,
-        loc: Loc,
-    ) -> Option<Vec<Value>> {
-        self.labelled = true;
-        let Some(label) = label else {
-            self.problem(
-                ProblemKind::NameRequired {
-                    word: e.name.clone(),
-                },
-                loc,
-            );
-            return None;
-        };
-        let name = self.path(&label);
-        if let Some(clash) = self.clash(&name) {
-            self.problem(clash, loc);
-            return None;
-        }
-        if self.mode == Mode::Infer {
-            self.names.insert(
-                name,
-                Slot {
-                    ty: Ty::Interface,
-                    value: Value::Unknown,
-                },
-            );
-            return Some(vec![Value::Unknown]);
-        }
-        if args.iter().any(|a| a.value.is_poison()) {
-            return Some(vec![Value::Poison]);
-        }
-        // a placeholder part is offered as a whole: pending wherever it is
-        // asked; a made part's interfaces are its own file's
-        let tbd = args[0].value.part();
-        if tbd.is_some_and(|p| self.board.get(p).is_some_and(|p| !p.is_tbd())) {
-            self.problem(
-                ProblemKind::NotAPartWord {
-                    word: e.name.clone(),
-                },
-                loc,
-            );
-            return None;
-        }
-        let reference = match tbd {
-            Some(part) => match self
-                .board
-                .add(Reference::new(RefExpr::Tbd(part), end(&self.board)))
-            {
-                Ok(r) => r,
-                Err(err) => {
-                    self.board_problem(err, loc);
-                    return None;
-                }
-            },
-            None => match args[0].value.faces().or_else(|| args[0].value.edges()) {
-                Some(r) => r,
-                None => return Some(vec![Value::Unknown]),
-            },
-        };
-        if let Some(why) = self.board.ref_refusal(reference) {
-            self.problem(
-                ProblemKind::ReferenceRefused {
-                    word: e.name.clone(),
-                    reference: self.board.describe_ref(reference),
-                    why,
-                    detail: self.board.describe_resolution(reference),
-                },
-                loc,
-            );
-            return None;
-        }
-        // the kind was checked with the named values; what it needs is checked here
-        let kind = named_name(named, "kind").and_then(InterfaceKind::parse)?;
-        let fit = named_name(named, "fit").and_then(Fit::parse);
-        let nominal = named.iter().find_map(|n| match &n.value {
-            NamedValue::Lit(l) if n.key == "nominal" => Some(*l),
-            NamedValue::Lit(_)
-            | NamedValue::Name(_)
-            | NamedValue::Pair(..)
-            | NamedValue::Names(_)
-            | NamedValue::Text(_)
-            | NamedValue::Lits(_)
-            | NamedValue::Turn(..)
-            | NamedValue::Skip => None,
-        });
-        let named_problem = |key: &str, why: NamedWhy| ProblemKind::NamedValue {
-            word: e.name.clone(),
-            key: key.to_owned(),
-            why,
-        };
-        let mut wrong = Vec::new();
-        match (kind.sized(), nominal) {
-            (true, None) => wrong.push(named_problem("nominal", NamedWhy::Missing)),
-            (true, Some(l)) if l.ty() != Ty::Diameter => wrong.push(named_problem(
-                "nominal",
-                NamedWhy::Wrong {
-                    expected: Ty::Diameter,
-                    found: l.ty(),
-                },
-            )),
-            (false, Some(_)) => wrong.push(named_problem("nominal", NamedWhy::Unknown)),
-            (true, Some(_)) | (false, None) => {}
-        }
-        // what each kind takes, beyond its size and fit; a tbd part, its kind and nominal only
-        let (needs, may): (&[&str], &[&str]) = match kind {
-            _ if tbd.is_some() => (&[], &[]),
-            InterfaceKind::BoltCircle => (&["count", "pcd"], &["at"]),
-            InterfaceKind::BoltPattern => (&["count", "across", "by"], &[]),
-            InterfaceKind::Journal
-            | InterfaceKind::Bore
-            | InterfaceKind::Shoulder
-            | InterfaceKind::Face => (&[], &[]),
-        };
-        for key in needs {
-            if !named.iter().any(|n| n.key == *key) {
-                wrong.push(named_problem(key, NamedWhy::Missing));
-            }
-        }
-        if tbd.is_some() {
-            for key in ["fit", "count", "pcd", "at", "across", "by"] {
-                if named.iter().any(|n| n.key == key) {
-                    wrong.push(named_problem(key, NamedWhy::NotForTbd));
-                }
-            }
-        }
-        for key in ["count", "pcd", "at", "across", "by"] {
-            if tbd.is_none()
-                && !needs.contains(&key)
-                && !may.contains(&key)
-                && named.iter().any(|n| n.key == key)
-            {
-                wrong.push(named_problem(key, NamedWhy::Unknown));
-            }
-        }
-        if let Some(f) = fit {
-            let fits = match kind {
-                InterfaceKind::Bore => f.for_hole(),
-                InterfaceKind::Journal => !f.for_hole(),
-                InterfaceKind::Shoulder
-                | InterfaceKind::BoltCircle
-                | InterfaceKind::BoltPattern
-                | InterfaceKind::Face => false,
-            };
-            if !fits {
-                wrong.push(ProblemKind::FitNotForKind {
-                    interface: name.clone(),
-                    kind: kind.name(),
-                    fit: f.class(),
-                });
-            }
-        }
-        if !wrong.is_empty() {
-            for w in wrong {
-                self.problem(w, loc);
-            }
-            return None;
-        }
-        // a nominal, a pitch circle and a pattern's spacings are sizes
-        let sizes = [
-            ("nominal", nominal.and_then(|l| l.value)),
-            ("pcd", named_num(named, "pcd")),
-            ("across", named_num(named, "across")),
-            ("by", named_num(named, "by")),
-        ];
-        let mut refused = false;
-        for (operand, v) in sizes {
-            if v.is_some_and(|v| v <= 0.0) {
-                self.problem(
-                    ProblemKind::NotAMagnitude {
-                        word: e.name.clone(),
-                        operand,
-                    },
-                    loc,
-                );
-                refused = true;
-            }
-        }
-        if refused {
-            return None;
-        }
-        let count = named_num(named, "count").map(|c| c as u32);
-        let layout = match kind {
-            InterfaceKind::BoltCircle => {
-                count
-                    .zip(named_num(named, "pcd"))
-                    .map(|(count, pcd)| Layout::Circle {
-                        count,
-                        pcd,
-                        at: named_num(named, "at"),
-                    })
-            }
-            InterfaceKind::BoltPattern => count
-                .zip(named_num(named, "across").zip(named_num(named, "by")))
-                .map(|(count, (across, by))| Layout::Pattern { count, across, by }),
-            InterfaceKind::Journal
-            | InterfaceKind::Bore
-            | InterfaceKind::Shoulder
-            | InterfaceKind::Face => None,
-        };
-        let interface = Interface::new(
-            name.clone(),
-            kind,
-            reference,
-            nominal.and_then(|l| l.value),
-            fit,
-            layout,
-        );
-        let id = match self.board.add(interface) {
-            Ok(id) => id,
-            Err(err) => {
-                self.board_problem(err, loc);
-                return None;
-            }
-        };
-        self.exposed_at.push((id, loc));
-        // a value given as `?` (its nominal, a pitch circle, an angle) leaves the
-        // interface an open question (Law 12)
-        if let Some((key, ty, at)) = named_hole(named) {
-            let query = Query {
-                node: name.clone(),
-                missing: format!("the `:{key}` of interface `{name}`"),
-                kind: ty.name(),
-            };
-            self.extra_queries.push((query.clone(), at));
-            if let Err(err) = self.board.set_resolution(id, Resolution::Pending(query)) {
-                self.board_problem(err, loc);
-                return None;
-            }
-        }
-        self.names.insert(
-            name,
-            Slot {
-                ty: Ty::Interface,
-                value: Value::Interface(id),
-            },
-        );
-        Some(vec![Value::Interface(id)])
-    }
-
-    /// `tbd part :as <name>`: a placeholder part (Law 12) on the board, a name
-    /// and nothing else; it may expose interfaces by kind and nominal, and is
-    /// pending wherever a reference into it would resolve.
-    /// A label a drawing word requires (`:as`), as a path, or the problem
-    /// reported for want of one or for a clash.
-    fn drawing_label(&mut self, e: &Entry, label: Option<String>, loc: Loc) -> Option<String> {
-        self.labelled = true;
-        let Some(label) = label else {
-            self.problem(
-                ProblemKind::NameRequired {
-                    word: e.name.clone(),
-                },
-                loc,
-            );
-            return None;
-        };
-        let path = self.path(&label);
-        if let Some(clash) = self.clash(&path) {
-            self.problem(clash, loc);
-            return None;
-        }
-        Some(path)
-    }
-
-    /// `sheet`: a drawing sheet of a size, named.
-    fn sheet(
-        &mut self,
-        e: &Entry,
-        named: &[Named],
-        label: Option<String>,
-        loc: Loc,
-    ) -> Option<Vec<Value>> {
-        let path = self.drawing_label(e, label, loc)?;
-        let value = match (
-            self.mode,
-            named_name(named, "size").and_then(SheetSize::parse),
-        ) {
-            (Mode::Infer, _) | (Mode::Check, None) => Value::Unknown,
-            (Mode::Check, Some(size)) => {
-                let title_block = TitleBlock {
-                    title: named_text(named, "title"),
-                    number: named_text(named, "number"),
-                    drawn_by: named_text(named, "drawn-by"),
-                };
-                let made = self.board.add(Sheet::new(path.clone(), size));
-                match made.and_then(|id| self.board.record_fact(id, title_block).map(|()| id)) {
-                    Ok(id) => Value::Sheet(id),
-                    Err(err) => {
-                        self.board_problem(err, loc);
-                        return None;
-                    }
-                }
-            }
-        };
-        self.names.insert(
-            path,
-            Slot {
-                ty: Ty::Sheet,
-                value: value.clone(),
-            },
-        );
-        Some(vec![value])
-    }
-
-    /// `view`: the finished part, as seen from one side, on a sheet.
-    fn view(
-        &mut self,
-        e: &Entry,
-        args: &[Slot],
-        named: &[Named],
-        label: Option<String>,
-        loc: Loc,
-    ) -> Option<Vec<Value>> {
-        let path = self.drawing_label(e, label, loc)?;
-        let made = match self.mode {
-            Mode::Infer => None,
-            Mode::Check => {
-                let solid = args[0].value.solid();
-                let sheet = args[1].value.sheet();
-                let from = named_name(named, "from").and_then(Projection::parse);
-                let scale = named_num(named, "scale");
-                let at = named_pair(named, "at");
-                match (solid, sheet, from, scale, at) {
-                    (Some(solid), Some(sheet), Some(from), Some(scale), Some((x, y))) => {
-                        let view = View::new(path.clone(), sheet, solid, from, scale, [x, y]);
-                        match self.board.add(view) {
-                            Ok(id) => Some(id),
-                            Err(err) => {
-                                self.board_problem(err, loc);
-                                return None;
-                            }
-                        }
-                    }
-                    _ => None,
-                }
-            }
-        };
-        let value = made.map_or(Value::Unknown, Value::View);
-        self.names.insert(
-            path,
-            Slot {
-                ty: Ty::View,
-                value: value.clone(),
-            },
-        );
-        Some(vec![value])
-    }
-
-    /// `views`: the finished part on a sheet as a third-angle projection
-    /// group, an item for each side named, the first the anchor.
-    fn views(
-        &mut self,
-        e: &Entry,
-        args: &[Slot],
-        named: &[Named],
-        label: Option<String>,
-        loc: Loc,
-    ) -> Option<Vec<Value>> {
-        let path = self.drawing_label(e, label, loc)?;
-        let made = match self.mode {
-            Mode::Infer => None,
-            Mode::Check => {
-                let solid = args[0].value.solid();
-                let sheet = args[1].value.sheet();
-                let from: Option<Vec<Projection>> = named_names(named, "from")
-                    .map(|ns| ns.iter().filter_map(|n| Projection::parse(n)).collect());
-                let scale = named_num(named, "scale");
-                let at = named_pair(named, "at");
-                match (solid, sheet, from, scale, at) {
-                    (Some(solid), Some(sheet), Some(from), Some(scale), Some((x, y))) => {
-                        if let Some(detail) = group_refusal(&from) {
-                            self.problem(
-                                ProblemKind::ViewGroup {
-                                    group: path,
-                                    detail,
-                                },
-                                loc,
-                            );
-                            return None;
-                        }
-                        match self.board.add_view_group(
-                            path.clone(),
-                            sheet,
-                            solid,
-                            &from,
-                            scale,
-                            [x, y],
-                        ) {
-                            Ok(id) => Some(id),
-                            Err(err) => {
-                                self.board_problem(err, loc);
-                                return None;
-                            }
-                        }
-                    }
-                    _ => None,
-                }
-            }
-        };
-        let value = made.map_or(Value::Unknown, Value::Views);
-        self.names.insert(
-            path,
-            Slot {
-                ty: Ty::Views,
-                value: value.clone(),
-            },
-        );
-        Some(vec![value])
-    }
-
-    /// `front-of`, `top-of`, `right-of` a projection group: the item that
-    /// draws that side, or the problem that it has none.
-    fn group_item(&mut self, sel: Select, group: &Value, loc: Loc) -> Value {
-        let Value::Views(id) = group else {
-            return Value::Unknown;
-        };
-        let side = match sel {
-            Select::Facing(cad_board::api::Side::Front) => Projection::Front,
-            Select::TopOf => Projection::Top,
-            Select::Facing(cad_board::api::Side::Right) => Projection::Right,
-            Select::BottomOf
-            | Select::SidesOf
-            | Select::EdgesOf
-            | Select::Filter(_)
-            | Select::Around
-            | Select::Facing(cad_board::api::Side::Back | cad_board::api::Side::Left)
-            | Select::WallsOf => return Value::Poison,
-        };
-        match self.board.group_item(*id, side) {
-            Some(v) => Value::View(v),
-            None => {
-                let group = self
-                    .board
-                    .get(*id)
-                    .map(|g| g.name().to_owned())
-                    .unwrap_or_default();
-                self.problem(
-                    ProblemKind::ViewGroup {
-                        detail: format!("it draws no {} view", side.name()),
-                        group,
-                    },
-                    loc,
-                );
-                Value::Poison
-            }
-        }
-    }
-
-    /// `section-view`: the view cut on a datum plane, seen from a side of it,
-    /// square on. The plane is placed once its face is: until then the
-    /// section is on the board without it, and is drawn once it is known.
-    fn section_view(
-        &mut self,
-        e: &Entry,
-        args: &[Slot],
-        named: &[Named],
-        label: Option<String>,
-        loc: Loc,
-    ) -> Option<Vec<Value>> {
-        let path = self.drawing_label(e, label, loc)?;
-        let made = match self.mode {
-            Mode::Infer => None,
-            Mode::Check => {
-                let base = args[0].value.view();
-                let through = named_name(named, "through").and_then(|n| self.datum_plane(n));
-                let side = named_name(named, "from").and_then(cad_board::api::SectionSide::parse);
-                let scale = named_num(named, "scale");
-                let at = named_pair(named, "at");
-                match (base, through, side, scale, at) {
-                    (Some(base), Some(plane), Some(side), Some(scale), Some((x, y))) => {
-                        let placed = match self.board.resolution(plane) {
-                            Some(Resolution::Resolved(f)) => Some((f.origin(), f.n())),
-                            Some(Resolution::Ambiguous(_) | Resolution::Lost(_)) => {
-                                let detail =
-                                    self.board.get(plane).and_then(Datum::from).map_or_else(
-                                        || "its plane did not resolve".to_owned(),
-                                        |f| self.board.describe_resolution(f),
-                                    );
-                                self.problem(
-                                    ProblemKind::SectionPlane {
-                                        section: path,
-                                        detail: format!("its plane is not placed: {detail}"),
-                                    },
-                                    loc,
-                                );
-                                return None;
-                            }
-                            Some(Resolution::Pending(_)) | None => None,
-                        };
-                        match self.board.add_section_view(
-                            path.clone(),
-                            base,
-                            placed,
-                            side,
-                            scale,
-                            [x, y],
-                        ) {
-                            Ok(id) => Some(id),
-                            Err(BoardError::SectionNotSquare { .. }) => {
-                                self.problem(
-                                    ProblemKind::SectionPlane {
-                                        section: path,
-                                        detail: format!(
-                                            "seen from the {} of its view it is not seen square on: the plane's normal does not run the way it looks",
-                                            side.name()
-                                        ),
-                                    },
-                                    loc,
-                                );
-                                return None;
-                            }
-                            Err(err) => {
-                                self.board_problem(err, loc);
-                                return None;
-                            }
-                        }
-                    }
-                    _ => None,
-                }
-            }
-        };
-        let value = made.map_or(Value::Unknown, Value::View);
-        self.names.insert(
-            path,
-            Slot {
-                ty: Ty::View,
-                value: value.clone(),
-            },
-        );
-        Some(vec![value])
-    }
-
-    /// `dimension`: what a reference names, as a view shows it. The reference
-    /// is resolved on the solid as any is; once the kernel has drawn the view
-    /// it is resolved again, in the view, and a dimension that is Ambiguous or
-    /// Lost there, or that its kind cannot be drawn on, is refused.
-    fn dimension(
-        &mut self,
-        e: &Entry,
-        args: &[Slot],
-        named: &[Named],
-        label: Option<String>,
-        loc: Loc,
-    ) -> Option<Vec<Value>> {
-        let path = self.drawing_label(e, label, loc)?;
-        if self.mode == Mode::Infer || args.iter().any(|a| a.value.is_poison()) {
-            return Some(vec![]);
-        }
-        let (Some(reference), Some(view)) = (
-            args[0].value.faces().or_else(|| args[0].value.edges()),
-            args[1].value.view(),
-        ) else {
-            return Some(vec![]);
-        };
-        if let Some(why) = self.board.ref_refusal(reference) {
-            self.problem(
-                ProblemKind::ReferenceRefused {
-                    word: e.name.clone(),
-                    reference: self.board.describe_ref(reference),
-                    why,
-                    detail: self.board.describe_resolution(reference),
-                },
-                loc,
-            );
-            return None;
-        }
-        let kind = named_name(named, "kind").and_then(DimensionKind::parse)?;
-        let side = named_name(named, "on").and_then(DimensionSide::parse);
-        // a side is an end of the lines a dimension across or up is drawn between
-        if let Some(side) = side
-            && !side.suits(kind)
-        {
-            self.problem(
-                ProblemKind::Unmeasurable {
-                    dimension: path,
-                    kind: kind.name(),
-                    why: Unmeasurable::SideNotAlongTheLines,
-                },
-                loc,
-            );
-            return None;
-        }
-        let measure = Measure { kind, side };
-        let offset = named_pair(named, "offset");
-        let id = match self
-            .board
-            .add(Dimension::new(path, view, measure, offset, reference))
-        {
-            Ok(id) => id,
-            Err(err) => {
-                self.board_problem(err, loc);
-                return None;
-            }
-        };
-        self.resolve_dimension(id, loc);
-        Some(vec![])
-    }
-
-    /// `export`: the sheet written out, as what and where. The file's name
-    /// says what it is, as the format does.
-    fn export(&mut self, args: &[Slot], named: &[Named], loc: Loc) -> Option<Vec<Value>> {
-        if self.mode == Mode::Infer || args.iter().any(|a| a.value.is_poison()) {
-            return Some(vec![]);
-        }
-        let of = match (args[0].value.sheet(), args[0].value.solid()) {
-            (Some(sheet), _) => Exported::Sheet(sheet),
-            (None, Some(solid)) => Exported::Solid(solid),
-            (None, None) => return Some(vec![]),
-        };
-        let (Some(format), Some(path)) = (
-            named_name(named, "as").and_then(ExportFormat::parse),
-            named_name(named, "to"),
-        ) else {
-            return Some(vec![]);
-        };
-        if path_refusal(path).is_some() {
-            return None;
-        }
-        // a sheet is a drawing, a solid a model: each written as its kind is
-        if format.of_a_solid() != matches!(of, Exported::Solid(_)) {
-            self.problem(
-                ProblemKind::ExportPath {
-                    path: path.to_owned(),
-                    why: format!(
-                        "a sheet is written as dxf, svg or pdf, a solid as step, stl or fcstd, and this is a {} written as {}",
-                        if matches!(of, Exported::Solid(_)) { "solid" } else { "sheet" },
-                        format.name()
-                    ),
-                },
-                loc,
-            );
-            return None;
-        }
-        // named for its format, as the format is spelt in any case (`.FCStd`)
-        if !path
-            .to_lowercase()
-            .ends_with(&format!(".{}", format.name()))
-        {
-            self.problem(
-                ProblemKind::ExportPath {
-                    path: path.to_owned(),
-                    why: format!(
-                        "a file written as {} is named `.{}`",
-                        format.name(),
-                        format.name()
-                    ),
-                },
-                loc,
-            );
-            return None;
-        }
-        if let Err(err) = self.board.add(Export::new(of, format, path)) {
-            self.board_problem(err, loc);
-            return None;
-        }
-        Some(vec![])
-    }
-
-    /// Resolve a dimension in its view, once the kernel has drawn the view and
-    /// the reference has resolved on the solid.
-    fn resolve_dimension(&mut self, id: DimensionId, loc: Loc) {
-        let Some(d) = self.board.get(id).cloned() else {
-            return;
-        };
-        // a dimension on what waits on a value waits on it too (Law 12): it is
-        // listed under the query, and drawn with `?` where the board knows
-        if let Some(Resolution::Pending(q)) = self.board.resolution(d.reference()).cloned() {
-            let stub = self.stub(&d, &q);
-            let done = self
-                .board
-                .set_resolution(id, Resolution::Pending(q))
-                .and_then(|()| {
-                    stub.map_or(Ok(()), |at| {
-                        self.board.record_fact(id, DimensionFact::Stub(at))
-                    })
-                });
-            if let Err(err) = done {
-                self.board_problem(err, loc);
-            }
-            return;
-        }
-        let Some(oracle) = self.oracle else {
-            return;
-        };
-        let Some(view) = self.board.get(d.annotates()).cloned() else {
-            return;
-        };
-        let Some(geometry) = oracle.views.get(view.name()) else {
-            return;
-        };
-        if let Err(err) = self.board.record_fact(d.annotates(), geometry.clone()) {
-            self.board_problem(err, loc);
-            return;
-        }
-        let Some(Resolution::Resolved(set)) = self.board.resolution(d.reference()) else {
-            return;
-        };
-        let Some(shape) = self
-            .board
-            .label(set.base())
-            .and_then(|l| oracle.topology.shape(l))
-        else {
-            return;
-        };
-        let resolution = match resolve_in_view(&view, geometry, d.measure(), set, shape) {
-            Ok(r) => r,
-            Err(why) => {
-                self.problem(
-                    ProblemKind::Unmeasurable {
-                        dimension: d.name().to_owned(),
-                        kind: d.kind().name(),
-                        why,
-                    },
-                    loc,
-                );
-                return;
-            }
-        };
-        let detail = match &resolution {
-            Resolution::Resolved(_) | Resolution::Pending(_) => None,
-            Resolution::Ambiguous(c) => Some(format!(
-                "it can be read {} ways in view `{}`: several of the view's edges, or several of the solid's at one depth, lie where it projects",
-                c.as_slice().len(),
-                view.name()
-            )),
-            Resolution::Lost(_) => Some(format!(
-                "it is lost in view `{}`: it projects onto no edge the view draws (hidden, or seen end-on)",
-                view.name()
-            )),
-        };
-        if let Err(err) = self.board.set_resolution(id, resolution) {
-            self.board_problem(err, loc);
-            return;
-        }
-        if let Some(detail) = detail {
-            self.problem(
-                ProblemKind::DimensionNotInView {
-                    dimension: d.name().to_owned(),
-                    reference: self.board.describe_ref(d.reference()),
-                    detail,
-                },
-                loc,
-            );
-        }
-    }
-
-    /// Where a dimension waiting on `q` is drawn in its view, once the
-    /// kernel has drawn the view: on the axis of the circle whose diameter is
-    /// the value waited on, from where the solid as built begins along it to
-    /// where it ends, in the view's coordinates. None where the board does not
-    /// know the axis, or the view sees it end-on (both points one place).
-    fn stub(&mut self, d: &cad_board::api::Dimension, q: &Query) -> Option<[[f64; 2]; 2]> {
-        let oracle = self.oracle?;
-        let view = self.board.get(d.annotates())?.clone();
-        let geometry = oracle.views.get(view.name())?;
-        self.board
-            .record_fact(d.annotates(), geometry.clone())
-            .ok()?;
-        let &(_, point, axis) = self.hole_axes.iter().find(|(n, _, _)| *n == q.node)?;
-        // the solid as built so far: the last shape the kernel reported
-        let shape = self
-            .board
-            .names()
-            .into_iter()
-            .rev()
-            .find_map(|l| oracle.topology.shape(l))?;
-        let dot = |a: Vec3, b: Vec3| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-        let sub = |a: Vec3, b: Vec3| [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-        let ts = shape
-            .vertices
-            .iter()
-            .map(|v| dot(sub(v.point, point), axis));
-        let (t0, t1) = ts.fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), t| {
-            (lo.min(t), hi.max(t))
-        });
-        if t0 > t1 {
-            return None;
-        }
-        let (x, y, c) = (view.x_direction(), view.y_direction(), geometry.centre);
-        let at = |t: f64| {
-            let q = [
-                point[0] + axis[0] * t,
-                point[1] + axis[1] * t,
-                point[2] + axis[2] * t,
-            ];
-            [dot(sub(q, c), x), dot(sub(q, c), y)]
-        };
-        let (a, b) = (at(t0), at(t1));
-        let tol = 1e-7 / view.scale();
-        ((a[0] - b[0]).abs() > tol || (a[1] - b[1]).abs() > tol).then_some([a, b])
-    }
-
-    fn tbd(
-        &mut self,
-        e: &Entry,
-        name: Option<(String, Loc)>,
-        named: &[Named],
-        label: Option<String>,
-        loc: Loc,
-    ) -> Option<Vec<Value>> {
-        self.labelled = true;
-        match name {
-            Some((n, _)) if n == "part" => {}
-            Some((given, at)) => {
-                self.problem(
-                    ProblemKind::NotAPlaceholder {
-                        word: e.name.clone(),
-                        given,
-                    },
-                    at,
-                );
-                return None;
-            }
-            None => {
-                self.problem(
-                    ProblemKind::NameMissing {
-                        word: e.name.clone(),
-                    },
-                    loc,
-                );
-                return None;
-            }
-        }
-        let Some(label) = label else {
-            self.problem(
-                ProblemKind::NameRequired {
-                    word: e.name.clone(),
-                },
-                loc,
-            );
-            return None;
-        };
-        let path = self.path(&label);
-        if let Some(clash) = self.clash(&path) {
-            self.problem(clash, loc);
-            return None;
-        }
-        let value = match self.mode {
-            Mode::Infer => Value::Unknown,
-            Mode::Check => {
-                let id = match self
-                    .board
-                    .add(Part::tbd(path.clone(), named_envelope(named, "envelope")))
-                {
-                    Ok(id) => id,
-                    Err(err) => {
-                        self.board_problem(err, loc);
-                        return None;
-                    }
-                };
-                self.extra_queries.push((
-                    Query {
-                        node: path.clone(),
-                        missing: format!("the part itself: `{path}` is tbd"),
-                        kind: Ty::Part.name(),
-                    },
-                    loc,
-                ));
-                Value::Part(id)
-            }
-        };
-        self.names.insert(
-            path,
-            Slot {
-                ty: Ty::Part,
-                value: value.clone(),
-            },
-        );
-        Some(vec![value])
-    }
-
-    /// `part "<file>" :as <name>`: a part made in a file of its own (ruling 7
-    /// on cad-asm-000), on the board with the facts its own build recorded, if
-    /// they are given (a check builds nothing), and never its history.
-    fn part(
-        &mut self,
-        e: &Entry,
-        file: Option<(String, Loc)>,
-        label: Option<String>,
-        loc: Loc,
-    ) -> Option<Vec<Value>> {
-        self.labelled = true;
-        let Some((file, at)) = file else {
-            self.problem(
-                ProblemKind::PartFile {
-                    file: String::new(),
-                    why: "write the file it is made in after it, in quotes: `part \"housing.cad\" :as housing`".to_owned(),
-                },
-                loc,
-            );
-            return None;
-        };
-        if let Some(why) = part_file_refusal(&file) {
-            self.problem(ProblemKind::PartFile { file, why }, at);
-            return None;
-        }
-        let Some(label) = label else {
-            self.problem(
-                ProblemKind::NameRequired {
-                    word: e.name.clone(),
-                },
-                loc,
-            );
-            return None;
-        };
-        let path = self.path(&label);
-        if let Some(clash) = self.clash(&path) {
-            self.problem(clash, loc);
-            return None;
-        }
-        let value = match self.mode {
-            Mode::Infer => Value::Unknown,
-            Mode::Check => {
-                let id = match self.board.add(Part::made(
-                    path.clone(),
-                    file.clone(),
-                    self.parts.get(&file).cloned(),
-                )) {
-                    Ok(id) => id,
-                    Err(err) => {
-                        self.board_problem(err, loc);
-                        return None;
-                    }
-                };
-                self.part_files.push(PartFile {
-                    file,
-                    name: path.clone(),
-                    loc,
-                });
-                Value::Part(id)
-            }
-        };
-        self.names.insert(
-            path,
-            Slot {
-                ty: Ty::Part,
-                value: value.clone(),
-            },
-        );
-        Some(vec![value])
-    }
-
-    /// `instance :as <name>`: an instance of the part on the assembly
-    /// (layer 8), where the part's own frame is until it is placed.
-    fn instance(
-        &mut self,
-        e: &Entry,
-        args: &[Slot],
-        label: Option<String>,
-        loc: Loc,
-    ) -> Option<Vec<Value>> {
-        let path = self.drawing_label(e, label, loc)?;
-        let value = match (self.mode, args[0].value.part()) {
-            (Mode::Check, Some(part)) => match self.board.add(Instance::new(path.clone(), part)) {
-                Ok(id) => Value::Instance(id),
-                Err(err) => {
-                    self.board_problem(err, loc);
-                    return None;
-                }
-            },
-            (Mode::Check | Mode::Infer, _) => Value::Unknown,
-        };
-        self.names.insert(
-            path,
-            Slot {
-                ty: Ty::Instance,
-                value: value.clone(),
-            },
-        );
-        Some(vec![value])
-    }
-
-    /// `place :at x y z :rotate axis angle`: where the instance is, set
-    /// explicitly (mates place instances from T3.2).
-    fn place(&mut self, args: &[Slot], named: &[Named], loc: Loc) -> Option<Vec<Value>> {
-        let Some(id) = args[0].value.instance() else {
-            return Some(vec![args[0].value.clone()]);
-        };
-        // a placement not well formed was reported with the named values
-        let at = named_placement(named)?;
-        if let Err(err) = self.board.record_fact(id, at) {
-            self.board_problem(err, loc);
-            return None;
-        }
-        Some(vec![Value::Instance(id)])
-    }
-
-    /// The datum axis a name is bound to, if it is bound to one.
-    /// The datum plane a name gives, as `:through` takes it.
-    fn datum_plane(&self, name: &str) -> Option<DatumId> {
-        let slot = self.names.get(&self.path(name))?;
-        if slot.ty == Ty::Plane {
-            slot.value.datum()
-        } else {
-            None
-        }
-    }
-
-    fn datum_axis(&self, name: &str) -> Option<DatumId> {
-        let slot = self.names.get(&self.path(name))?;
-        if slot.ty == Ty::Axis {
-            slot.value.datum()
-        } else {
-            None
-        }
-    }
-
-    /// Where a datum made from a face lies: the face's frame (from its centre)
-    /// lifted by `offset`, once the kernel has shaped the face; Lost with it if
-    /// the face is Ambiguous or Lost (a word using it is refused with the face's Why).
-    fn face_datum(&self, face: RefId, offset: f64) -> Option<Resolution<Frame>> {
-        match self.board.resolution(face)? {
-            Resolution::Resolved(_) => match self.frame_of(face, FrameOrigin::Centre) {
-                Ok(Some(f)) => Some(Resolution::Resolved(f.lifted(offset))),
-                Ok(None) => None,
-                Err(_) => Some(Resolution::Lost(LostReason::KindChanged)),
-            },
-            Resolution::Ambiguous(_) | Resolution::Lost(_) => {
-                Some(Resolution::Lost(LostReason::InputNotResolved))
-            }
-            // the face waits on a value: so does the datum made from it
-            Resolution::Pending(q) => Some(Resolution::Pending(q.clone())),
-        }
-    }
-
-    /// Where the plane midway between two faces lies, once the kernel has
-    /// shaped them: the first face's frame lifted half way to the second
-    /// along its normal. The faces must be parallel; waiting on either, it
-    /// waits; Lost with either.
-    fn mid_datum(&self, a: RefId, b: RefId) -> Result<Option<Resolution<Frame>>, String> {
-        match (self.face_datum(a, 0.0), self.face_datum(b, 0.0)) {
-            (Some(Resolution::Resolved(fa)), Some(Resolution::Resolved(fb))) => {
-                let (n, m) = (fa.n(), fb.n());
-                let c = n[0] * m[0] + n[1] * m[1] + n[2] * m[2];
-                if (c.abs() - 1.0).abs() > 1e-9 {
-                    return Err("the two faces are not parallel".to_owned());
-                }
-                let (o, p) = (fa.origin(), fb.origin());
-                let gap = (p[0] - o[0]) * n[0] + (p[1] - o[1]) * n[1] + (p[2] - o[2]) * n[2];
-                Ok(Some(Resolution::Resolved(fa.lifted(gap / 2.0))))
-            }
-            (Some(Resolution::Pending(q)), _) | (_, Some(Resolution::Pending(q))) => {
-                Ok(Some(Resolution::Pending(q)))
-            }
-            (Some(Resolution::Ambiguous(_) | Resolution::Lost(_)), _)
-            | (_, Some(Resolution::Ambiguous(_) | Resolution::Lost(_))) => {
-                Ok(Some(Resolution::Lost(LostReason::InputNotResolved)))
-            }
-            (None | Some(Resolution::Resolved(_)), None | Some(Resolution::Resolved(_))) => {
-                Ok(None)
-            }
-        }
-    }
-
-    /// `axis-through` and `plane-at`: a datum on the board, named by `:as` or by
-    /// its word, made from a point or a face. An axis through a point drawn
-    /// with `at` outside a sketch lies on the XY plane, square to it; inside a
-    /// sketch, square to the sketch's plane; through a face's centre, along the
-    /// face's normal.
-    fn datum(
-        &mut self,
-        e: &Entry,
-        kind: DatumKind,
-        args: &[Slot],
-        label: Option<String>,
-        loc: Loc,
-    ) -> Option<Vec<Value>> {
-        self.labelled = true;
-        if let Some(open) = &self.open {
-            let sketch = open.name.clone();
-            self.problem(
-                ProblemKind::DatumInSketch {
-                    word: e.name.clone(),
-                    sketch,
-                },
-                loc,
-            );
-            return None;
-        }
-        let ty = match kind {
-            DatumKind::Plane => Ty::Plane,
-            DatumKind::Axis | DatumKind::Origin | DatumKind::CoordinateSystem => Ty::Axis,
-        };
-        let name = self.path(label.as_deref().unwrap_or(&e.name));
-        if let Some(clash) = self.clash(&name) {
-            let problem = if label.is_none() {
-                ProblemKind::NameRequired {
-                    word: e.name.clone(),
-                }
-            } else {
-                clash
-            };
-            self.problem(problem, loc);
-            return None;
-        }
-        if self.mode == Mode::Infer {
-            self.names.insert(
-                name,
-                Slot {
-                    ty,
-                    value: Value::Unknown,
-                },
-            );
-            return Some(vec![Value::Unknown]);
-        }
-        if args.iter().any(|a| a.value.is_poison()) {
-            return Some(vec![Value::Poison]);
-        }
-        // a number given as `?`: the datum is placed once it is given (Law 12)
-        let hole = args.iter().enumerate().find_map(|(i, a)| {
-            a.value.hole().map(|at| {
-                let what = match (kind, i) {
-                    (DatumKind::Plane, _) => "offset",
-                    (DatumKind::Axis | DatumKind::Origin | DatumKind::CoordinateSystem, _) => {
-                        "point"
-                    }
-                };
-                (
-                    Query {
-                        node: name.clone(),
-                        missing: format!("the {what} of {} `{name}`", e.name),
-                        kind: a.ty.name(),
-                    },
-                    at,
-                )
-            })
-        });
-        let (from, geometry) = if let Some((query, at)) = hole {
-            self.extra_queries.push((query.clone(), at));
-            (
-                args[0].value.faces().filter(|_| kind == DatumKind::Plane),
-                Some(Resolution::Pending(query)),
-            )
-        } else if e.op == Op::MidPlane {
-            let (Some(a), Some(b)) = (args[0].value.faces(), args[1].value.faces()) else {
-                return Some(vec![Value::Unknown]);
-            };
-            if !self.check_face(e, a, loc, false) || !self.check_face(e, b, loc, false) {
-                return None;
-            }
-            match self.mid_datum(a, b) {
-                Ok(geometry) => (Some(a), geometry),
-                Err(detail) => {
-                    self.problem(
-                        ProblemKind::NotAFacePair {
-                            word: e.name.clone(),
-                            detail,
-                        },
-                        loc,
-                    );
-                    return None;
-                }
-            }
-        } else if kind == DatumKind::Plane {
-            let (Some(face), Some(offset)) = (args[0].value.faces(), args[1].value.num()) else {
-                return Some(vec![Value::Unknown]);
-            };
-            if !self.check_face(e, face, loc, false) {
-                return None;
-            }
-            (Some(face), self.face_datum(face, offset))
-        } else if let Some(face) = args[0].value.centre() {
-            (Some(face), self.face_datum(face, 0.0))
-        } else if let Some((x, y)) = args[0].value.point() {
-            // no sketch is open: a point given by numbers is on the XY plane
-            let plane = Frame::xy(0.0);
-            (
-                None,
-                Some(Resolution::Resolved(plane.at(plane.point(x, y)))),
-            )
-        } else {
-            return Some(vec![Value::Unknown]);
-        };
-        let at = end(&self.board);
-        let id = match self.board.add(Datum::new(name.clone(), kind, at, from)) {
-            Ok(id) => id,
-            Err(err) => {
-                self.board_problem(err, loc);
-                return None;
-            }
-        };
-        if let Some(g) = geometry
-            && let Err(err) = self.board.set_resolution(id, g)
-        {
-            self.board_problem(err, loc);
-            return None;
-        }
-        if matches!(self.board.resolution(id), Some(Resolution::Pending(_))) {
-            self.program.complete = false;
-        } else {
-            self.program.datums.push(DatumItem {
-                label: name.clone(),
-                kind,
-                before: self.program.items.len(),
-            });
-        }
-        self.names.insert(
-            name,
-            Slot {
-                ty,
-                value: Value::Datum(id),
-            },
-        );
-        Some(vec![Value::Datum(id)])
-    }
-
-    /// `linear` and `polar`: repeat a feature. The count, the spacing and the
-    /// direction are named values; the feature is the solid it is given, and
-    /// it must be the tip, or the copies may meet what came after it.
-    fn pattern(
-        &mut self,
-        e: &Entry,
-        polar: bool,
-        label: Option<String>,
-        args: &[Slot],
-        named: &[Named],
-        loc: Loc,
-    ) -> Option<Vec<Value>> {
-        self.labelled = true;
-        let bind = label.as_ref().map(|n| self.path(n));
-        if let Some(path) = &bind
-            && let Some(clash) = self.clash(path)
-        {
-            self.problem(clash, loc);
-            return None;
-        }
-        if self.mode == Mode::Infer {
-            if let Some(path) = bind {
-                self.names.insert(
-                    path,
-                    Slot {
-                        ty: Ty::Solid,
-                        value: Value::Unknown,
-                    },
-                );
-            }
-            return Some(vec![Value::Unknown]);
-        }
-        if args.iter().any(|a| a.value.is_poison()) {
-            return Some(vec![Value::Poison]);
-        }
-        let Some(source) = args[0].value.solid() else {
-            return Some(vec![Value::Unknown]);
-        };
-        // a number given as `?`, or an axis that waits on one: the pattern is an
-        // open question on the board (Law 12), and the step needs the value
-        let name = self.path(label.as_deref().unwrap_or(&e.name));
-        let about = named_name(named, "about")
-            .filter(|_| polar)
-            .and_then(|n| self.datum_axis(n));
-        let hole = named_hole(named)
-            .map(|(key, ty, at)| {
-                (
-                    Query {
-                        node: name.clone(),
-                        missing: format!("the `:{key}` of {} `{name}`", e.name),
-                        kind: ty.name(),
-                    },
-                    at,
-                )
-            })
-            .or_else(|| match about.and_then(|d| self.board.resolution(d)) {
-                Some(Resolution::Pending(q)) => Some((q.clone(), loc)),
-                Some(Resolution::Resolved(_) | Resolution::Ambiguous(_) | Resolution::Lost(_))
-                | None => None,
-            });
-        if let Some((query, at)) = hole {
-            if let Some(clash) = self.clash(&name) {
-                self.problem(clash, loc);
-                return None;
-            }
-            let tip = self.board.tip(end(&self.board));
-            let id = self.board.add_feature(name.clone(), FeatureKind::Pattern);
-            let done = tip
-                .map_or(Ok(()), |t| self.board.link(EdgeKind::BaseOf, t, id))
-                .and_then(|()| self.board.record_fact(id, NodeFact::Pending(query)));
-            if let Err(err) = done {
-                self.board_problem(err, loc);
-                return None;
-            }
-            self.hole_locs.push((id, at));
-            self.settle(id, &name, e, loc)?;
-            self.program.complete = false;
-            if let Some(path) = bind {
-                self.names.insert(
-                    path,
-                    Slot {
-                        ty: Ty::Solid,
-                        value: Value::Solid(id),
-                    },
-                );
-            }
-            return Some(vec![Value::Solid(id)]);
-        }
-        // the numbers: how many, how far apart, along which axis
-        let count = named_num(named, "count");
-        // a whole number of copies, one or more, that a count can hold
-        if let Some(c) = count
-            && (c < 1.0 || c.fract() != 0.0 || c > f64::from(u32::MAX))
-        {
-            self.problem(
-                ProblemKind::NotACount {
-                    word: e.name.clone(),
-                },
-                loc,
-            );
-            return None;
-        }
-        let spacing = named_num(named, "spacing");
-        if let Some(s) = spacing
-            && s <= 0.0
-        {
-            self.problem(
-                ProblemKind::NotAMagnitude {
-                    word: e.name.clone(),
-                    operand: "spacing",
-                },
-                loc,
-            );
-            return None;
-        }
-        let key = if polar { "about" } else { "along" };
-        let given = named_name(named, key);
-        // a row runs along x or y; a turn is about z, or a datum axis by name
-        let kind = match (polar, given, spacing) {
-            (false, Some("x"), Some(spacing)) => Some(PatternKind::Linear {
-                along: Axis::X,
-                spacing,
-            }),
-            (false, Some("y"), Some(spacing)) => Some(PatternKind::Linear {
-                along: Axis::Y,
-                spacing,
-            }),
-            (true, Some("z"), _) => Some(PatternKind::Polar { about: None }),
-            (true, Some(n), _) if n != "x" && n != "y" => match self.datum_axis(n) {
-                Some(d) => {
-                    if let Some(why) = self.board.datum_refusal(d) {
-                        let face = self.board.get(d).and_then(Datum::from)?;
-                        self.problem(
-                            ProblemKind::ReferenceRefused {
-                                word: e.name.clone(),
-                                reference: self.board.describe_ref(face),
-                                why,
-                                detail: self.board.describe_resolution(face),
-                            },
-                            loc,
-                        );
-                        return None;
-                    }
-                    Some(PatternKind::Polar {
-                        about: self.board.get(d).map(Datum::name).map(str::to_owned),
-                    })
-                }
-                None => None,
-            },
-            _ => None,
-        };
-        let (Some(count), Some(kind)) = (count, kind) else {
-            // a missing or wrong named value was reported with the word's named values,
-            // and `z` for a row or `x` for a turn is refused here
-            if count.is_some()
-                && let Some(n) = given
-                && (matches!(n, "x" | "y" | "z") || (!polar && self.datum_axis(n).is_some()))
-            {
-                self.problem(
-                    ProblemKind::NamedValue {
-                        word: e.name.clone(),
-                        key: key.to_owned(),
-                        why: NamedWhy::NotAnAxis(n.to_owned()),
-                    },
-                    loc,
-                );
-            }
-            return None;
-        };
-        let name = self.path(label.as_deref().unwrap_or(&e.name));
-        if let Some(clash) = self.clash(&name) {
-            let problem = if label.is_none() {
-                ProblemKind::NameRequired {
-                    word: e.name.clone(),
-                }
-            } else {
-                clash
-            };
-            self.problem(problem, loc);
-            return None;
-        }
-        let count = count as u32;
-        let source_label = self.board.label(source)?.to_owned();
-        let disjoint = self.copies_are_disjoint(&source_label, count, &kind);
-        let print = self.pattern_footprint(&source_label, count, &kind);
-        let tip = self.board.tip(end(&self.board));
-        let id = self.board.add_feature(name.clone(), FeatureKind::Pattern);
-        let done = tip
-            .map_or(Ok(()), |t| self.board.link(EdgeKind::BaseOf, t, id))
-            .and_then(|()| {
-                self.board
-                    .record_fact(id, NodeFact::Pattern(Pattern::new(source, count, disjoint)))
-            })
-            .and_then(|()| {
-                print.map_or(Ok(()), |fp| {
-                    self.board.record_fact(id, NodeFact::Footprint(fp))
-                })
-            });
-        if let Err(err) = done {
-            self.board_problem(err, loc);
-            return None;
-        }
-        self.settle(id, &name, e, loc)?;
-        if self.board.blocked_by(id).is_some() {
-            self.program.complete = false;
-        } else {
-            self.program.items.push(Item::Feature(FeatureItem {
-                label: name,
-                kind: FeatureKind::Pattern,
-                profile: String::new(),
-                length: spacing,
-                edges: None,
-                up_to: None,
-                pattern: Some(PatternItem {
-                    source: source_label,
-                    count,
-                    kind,
-                }),
-            }));
-        }
-        if let Some(path) = bind {
-            self.names.insert(
-                path,
-                Slot {
-                    ty: Ty::Solid,
-                    value: Value::Solid(id),
-                },
-            );
-        }
-        Some(vec![Value::Solid(id)])
-    }
-
-    /// How far a pocket goes, as far as the numbers written say.
-    ///
-    /// Through is taken as it was written. To a depth, the solid below must be
-    /// the one pad of the history, the sketch must lie on a face of it (the top,
-    /// the bottom, or a side of a rectangular pad) facing out, and every outline
-    /// of the profile must lie strictly inside that face: then the pocket is
-    /// blind if the depth is short of the material behind the face and through
-    /// if it is not. Anything else (a face the kernel names, a profile that may
-    /// reach the edge of the face, a pad not alone) is the kernel's to say.
-    ///
-    /// Through a pad whose length is `?`, from a sketch facing up, it goes all
-    /// the way through while the pad's top stays at or below the sketch: that
-    /// bound is returned with the cut, by the pad's node; from a sketch facing
-    /// down at or below the pad's bottom, it goes through whatever the length.
-    fn pocket_cut(
-        &self,
-        sketch: NodeId,
-        terminator: Option<Terminator>,
-        name: &str,
-    ) -> (Cut, Option<(NodeId, String)>) {
-        let outlines = || {
-            self.sketch_labels
-                .get(&sketch)
-                .and_then(|l| self.outlines_of(l))
-        };
-        let depth = match terminator {
-            Some(Terminator::Through) | None => {
-                // a profile that reaches the edge of the pad notches it rather
-                // than piercing it: not the through entry, the kernel's to say
-                let pad = self.base_pad();
-                let notch = pad
-                    .as_ref()
-                    .zip(outlines())
-                    .and_then(|(pad, (frame, o))| pad.reaches_the_edge(frame, &o));
-                if notch == Some(true) {
-                    return (Cut::Unknown, None);
-                }
-                let Some((pad, n)) = pad.and_then(|p| p.held.map(|n| (p, n))) else {
-                    return (Cut::Through, None);
-                };
-                let Some((frame, _)) = outlines() else {
-                    return (Cut::Unknown, None);
-                };
-                return match world_axis(frame.n()) {
-                    Some((2, sign)) if sign > 0.0 && frame.level() > pad.bottom + 1e-7 => (
-                        Cut::Through,
-                        Some((
-                            n,
-                            format!(
-                                "the length ≤ {} mm, so `{name}` goes through it",
-                                frame.level() - pad.bottom
-                            ),
-                        )),
-                    ),
-                    Some((2, sign)) if sign < 0.0 && -frame.level() <= pad.bottom + 1e-7 => {
-                        (Cut::Through, None)
-                    }
-                    Some(_) | None => (Cut::Unknown, None),
-                };
-            }
-            Some(Terminator::UpTo(_)) => return (Cut::Unknown, None),
-            Some(Terminator::Depth(d)) => d,
-        };
-        let (Some(pad), Some((frame, outlines))) = (self.base_pad(), outlines()) else {
-            return (Cut::Unknown, None);
-        };
-        let Some(face) = pad.inside(frame, &outlines) else {
-            return (Cut::Unknown, None);
-        };
-        let Some(thickness) = face.thickness else {
-            return (Cut::Unknown, None);
-        };
-        if depth < thickness - 1e-7 {
-            (Cut::Blind, None)
-        } else {
-            (Cut::Through, None)
-        }
-    }
-
-    /// A through pocket by a sketch whose one circle's diameter is `?`: it is
-    /// a through hole while the circle stays strictly inside the face it
-    /// enters, so its diameter below twice the room from its centre to the
-    /// face's edge, the bound returned by the sketch's node. Its footprint is
-    /// the circle at that bound, which holds every circle short of it, so a
-    /// later cut is judged against all of them. Anything else (to a depth, a
-    /// sketch with more in it, a centre the kernel has not placed, a sketch
-    /// not on the face) is the kernel's to say once the value is given.
-    fn held_cut(
-        &self,
-        sketch: NodeId,
-        item: &crate::program::SketchItem,
-        terminator: Option<Terminator>,
-        name: &str,
-    ) -> (Option<Footprint>, Cut, Option<(NodeId, String)>) {
-        let unknown = (None, Cut::Unknown, None);
-        if terminator != Some(Terminator::Through) {
-            return unknown;
-        }
-        let Some(frame) = self.board.frame(sketch) else {
-            return unknown;
-        };
-        let (Some(profiles), Some(pad)) = (self.profiles_in_frame(item, frame), self.base_pad())
-        else {
-            return unknown;
-        };
-        let ([circle], None) = (profiles.as_slice(), pad.held) else {
-            return unknown;
-        };
-        // on the face it enters, facing out of it
-        let Some(face) = pad.entry(frame) else {
-            return unknown;
-        };
-        let Some(centre) = in_world(*circle, frame, face.a, face.b).map(|w| w.at) else {
-            return unknown;
-        };
-        let room = face
-            .region
-            .iter()
-            .filter_map(|r| r.room(centre))
-            .fold(0.0, f64::max);
-        if room <= 1e-7 {
-            return unknown;
-        }
-        let d = 2.0 * room;
-        let bounded = Profile::circle(circle.at, d);
-        (
-            footprint(frame, &[bounded], None),
-            Cut::Through,
-            Some((
-                sketch,
-                format!("Ø < {d} mm, so `{name}` stays strictly inside the face it enters"),
-            )),
-        )
-    }
-
-    /// A pocket to a depth given as `?`: blind while the depth is short of the
-    /// material behind the face it enters, every outline strictly inside the
-    /// face; that bound is returned by the pocket's node, and its footprint is
-    /// the cut at the bound. Anything else needs the value.
-    fn held_depth(
-        &self,
-        id: NodeId,
-        sketch: NodeId,
-        name: &str,
-    ) -> (Option<Footprint>, Cut, Option<(NodeId, String)>) {
-        let unknown = (None, Cut::Unknown, None);
-        let Some((frame, outlines)) = self
-            .sketch_labels
-            .get(&sketch)
-            .and_then(|l| self.outlines_of(l))
-        else {
-            return unknown;
-        };
-        let Some(face) = self.base_pad().and_then(|p| p.inside(frame, &outlines)) else {
-            return unknown;
-        };
-        let Some(thickness) = face.thickness else {
-            return unknown;
-        };
-        (
-            footprint(frame, &outlines, Some(thickness)),
-            Cut::Blind,
-            Some((
-                id,
-                format!("the depth < {thickness} mm, so `{name}` stays blind"),
-            )),
-        )
-    }
-
-    /// Add a feature on the profile: based on the tip, built as the board predicts.
-    /// Its label is `:as <name>` or the word, scoped like any name; labels are
-    /// unique, so a second default label is `NameRequired`, and `:as` also binds
-    /// the result as a name.
-    fn feature(
-        &mut self,
-        e: &Entry,
-        loc: Loc,
-        kind: FeatureKind,
-        label: Option<String>,
-        profile: &Slot,
-        reach: Reach,
-    ) -> Option<Vec<Value>> {
-        let (length, terminator, hole) = match reach {
-            Reach::Pad(length) => (length, None, None),
-            Reach::Pocket(Some(Terminator::Depth(d))) => {
-                (Some(d), Some(Terminator::Depth(d)), None)
-            }
-            Reach::Pocket(t) => (None, t, None),
-            Reach::Pending(what, at) => (None, None, Some((what, at))),
-        };
-        self.labelled = true;
-        let bind = label.as_ref().map(|n| self.path(n));
-        if let Some(path) = &bind
-            && let Some(clash) = self.clash(path)
-        {
-            self.problem(clash, loc);
-            return None;
-        }
-        if self.mode == Mode::Infer {
-            if let Some(path) = bind {
-                self.names.insert(
-                    path,
-                    Slot {
-                        ty: Ty::Solid,
-                        value: Value::Unknown,
-                    },
-                );
-            }
-            return Some(vec![Value::Unknown]);
-        }
-        let sketch = self.free_sketch(profile, loc)?;
-        let name = self.path(label.as_deref().unwrap_or(&e.name));
-        if let Some(clash) = self.clash(&name) {
-            let kind = if label.is_none() {
-                ProblemKind::NameRequired {
-                    word: e.name.clone(),
-                }
-            } else {
-                clash
-            };
-            self.problem(kind, loc);
-            return None;
-        }
-        // through, a ring would cut its core free: two solids, never left to the kernel
-        if kind == FeatureKind::Pocket
-            && terminator == Some(Terminator::Through)
-            && let Some(label) = self.sketch_labels.get(&sketch)
-            && self
-                .sketch_item(label)
-                .is_some_and(|s| s.parents.iter().any(Option::is_some))
-        {
-            self.problem(
-                ProblemKind::WouldSplitSolid {
-                    word: e.name.clone(),
-                    sketch: label.clone(),
-                },
-                loc,
-            );
-            return None;
-        }
-        let tip = self.board.tip(end(&self.board));
-        let id = self.board.add_feature(name.clone(), kind);
-        let linked = tip
-            .map_or(Ok(()), |t| self.board.link(EdgeKind::BaseOf, t, id))
-            .and_then(|()| self.board.link(EdgeKind::ProfileOf, sketch, id));
-        if let Err(err) = linked {
-            self.board_problem(err, loc);
-            return None;
-        }
-        if let Some((what, at)) = hole
-            && !self.hold(
-                id,
-                format!("the {what} of {} `{name}`", e.name),
-                Ty::Length,
-                at,
-            )
-        {
-            return None;
-        }
-        // a pad of `?` length is a base whose outline is known
-        if kind == FeatureKind::Pad
-            && hole.is_some()
-            && let Some(profile) = self.sketch_labels.get(&sketch)
-        {
-            self.held_pads.push((id, profile.clone()));
-        }
-        if kind == FeatureKind::Pocket {
-            let held = self
-                .held_sketches
-                .iter()
-                .find(|(n, _)| *n == sketch)
-                .map(|(_, item)| item.clone());
-            let (print, cut, bound) = match (hole, held) {
-                (None, Some(item)) => self.held_cut(sketch, &item, terminator, &name),
-                (None, None) => {
-                    let (cut, bound) = self.pocket_cut(sketch, terminator, &name);
-                    (self.pocket_footprint(sketch, terminator), cut, bound)
-                }
-                (Some(_), _) => self.held_depth(id, sketch, &name),
-            };
-            if let Some(fp) = print
-                && let Err(err) = self.board.record_fact(id, NodeFact::Footprint(fp))
-            {
-                self.board_problem(err, loc);
-                return None;
-            }
-            if cut != Cut::Through
-                && let Err(err) = self.board.record_fact(id, NodeFact::Cut(cut))
-            {
-                self.board_problem(err, loc);
-                return None;
-            }
-            self.bounds.extend(bound);
-        }
-        self.settle(id, &name, e, loc)?;
-        let up_to = match terminator {
-            Some(Terminator::UpTo(face)) => Some(face),
-            Some(Terminator::Through | Terminator::Depth(_)) | None => None,
-        };
-        // a feature that holds or waits on a `?` is not lowered: the program has a hole
-        let waits = self.board.blocked_by(id).is_some();
-        match (self.sketch_labels.get(&sketch), kind, length) {
-            _ if waits => self.program.complete = false,
-            (Some(profile), FeatureKind::Pad, Some(_))
-            | (Some(profile), FeatureKind::Pocket, _) => {
-                self.program.items.push(Item::Feature(FeatureItem {
-                    label: name,
-                    kind,
-                    profile: profile.clone(),
-                    length,
-                    edges: None,
-                    up_to,
-                    pattern: None,
-                }));
-            }
-            _ => self.program.complete = false,
-        }
-        if let Some(path) = bind {
-            self.names.insert(
-                path,
-                Slot {
-                    ty: Ty::Solid,
-                    value: Value::Solid(id),
-                },
-            );
-        }
-        Some(vec![Value::Solid(id)])
-    }
-
     // ---- definitions --------------------------------------------------------
 
     /// `: name ( sig ) \ gloss \ example: ... body ;` Returns the index after `;`.
-    fn define(&mut self, toks: &[Token], i: usize) -> usize {
+    pub(crate) fn define(&mut self, toks: &[Token], i: usize) -> usize {
         let start = toks[i].loc;
         let Some(rel) = toks[i + 1..]
             .iter()
@@ -5338,7 +2226,7 @@ impl<'a> Machine<'a> {
         end + 1
     }
 
-    fn define_from(&mut self, header: &[Token], start: Loc) {
+    pub(crate) fn define_from(&mut self, header: &[Token], start: Loc) {
         let Some(Token {
             kind: TokenKind::Word(name),
             loc: name_loc,

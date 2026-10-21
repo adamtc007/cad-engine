@@ -1,0 +1,1125 @@
+//! The feature pack (layer 5): `pad`, `pocket`, the terminators `through`,
+//! `to-depth` and `up-to`, the patterns `linear` and `polar`, and the dress-ups
+//! `fillet` and `chamfer` (`feature.dsl`), and what each does: the feature on
+//! the board, its base, its delta's inputs, and where it takes material away.
+
+use cad_board::api::{
+    Cut, Datum, DatumId, EdgeKind, FeatureKind, FeatureState, Footprint, Frame, Gap, NodeFact,
+    NodeId, Number, Pattern, Query, Reference, Resolution,
+};
+
+use crate::geom::Profile;
+use crate::lexicon::{Entry, Op};
+use crate::problem::{NamedWhy, ProblemKind};
+use crate::program::{Axis, FeatureItem, Item, PatternItem, PatternKind, SketchItem};
+use crate::types::{Loc, Terminator, Ty};
+
+use crate::check::*;
+
+impl Machine<'_> {
+    pub(crate) fn pad(
+        &mut self,
+        e: &Entry,
+        args: &[Slot],
+        loc: Loc,
+        label: Option<String>,
+    ) -> Option<Vec<Value>> {
+        if !self.positive(&e.name, "length", &args[1], loc) {
+            return None;
+        }
+        let reach = match args[1].value.hole() {
+            Some(at) => Reach::Pending("length", at),
+            None => Reach::Pad(args[1].value.num()),
+        };
+        self.feature(e, loc, FeatureKind::Pad, label, &args[0], reach)
+    }
+
+    pub(crate) fn pocket(
+        &mut self,
+        e: &Entry,
+        args: &[Slot],
+        loc: Loc,
+        label: Option<String>,
+    ) -> Option<Vec<Value>> {
+        if args[1].value.is_poison() {
+            return Some(vec![Value::Poison]);
+        }
+        let reach = match args[1].value.hole() {
+            Some(at) => Reach::Pending("depth", at),
+            None => Reach::Pocket(args[1].value.terminator()),
+        };
+        self.feature(e, loc, FeatureKind::Pocket, label, &args[0], reach)
+    }
+
+    pub(crate) fn blind_depth(&mut self, e: &Entry, args: &[Slot], loc: Loc) -> Option<Vec<Value>> {
+        if !self.positive(&e.name, "depth", &args[0], loc) {
+            return None;
+        }
+        Some(vec![match args[0].value.num() {
+            Some(d) => Value::Terminator(Terminator::Depth(d)),
+            None if args[0].value.is_poison() => Value::Poison,
+            None => args[0].value.hole().map_or(Value::Unknown, Value::Pending),
+        }])
+    }
+
+    pub(crate) fn up_to(&mut self, e: &Entry, args: &[Slot], loc: Loc) -> Option<Vec<Value>> {
+        if self.mode == Mode::Infer {
+            return Some(vec![Value::Unknown]);
+        }
+        if args[0].value.is_poison() {
+            return Some(vec![Value::Poison]);
+        }
+        let Some(face) = args[0].value.faces() else {
+            return Some(vec![Value::Unknown]);
+        };
+        if !self.check_face(e, face, loc, true) {
+            return None;
+        }
+        Some(vec![Value::Terminator(Terminator::UpTo(face))])
+    }
+
+    pub(crate) fn through(&mut self) -> Option<Vec<Value>> {
+        Some(vec![Value::Terminator(Terminator::Through)])
+    }
+
+    /// A fillet or chamfer: the solid is the one the edges belong to, which must
+    /// be the tip; the size is the number written.
+    pub(crate) fn local(
+        &mut self,
+        e: &Entry,
+        kind: FeatureKind,
+        label: Option<String>,
+        args: &[Slot],
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        let operand = match kind {
+            FeatureKind::Chamfer => "size",
+            FeatureKind::Fillet
+            | FeatureKind::Pad
+            | FeatureKind::Pocket
+            | FeatureKind::Revolve
+            | FeatureKind::Loft
+            | FeatureKind::Sweep
+            | FeatureKind::Hole
+            | FeatureKind::Pattern
+            | FeatureKind::Mirror => "radius",
+        };
+        if !self.positive(&e.name, operand, &args[1], loc) {
+            return None;
+        }
+        self.labelled = true;
+        let bind = label.as_ref().map(|n| self.path(n));
+        if let Some(path) = &bind
+            && let Some(clash) = self.clash(path)
+        {
+            self.problem(clash, loc);
+            return None;
+        }
+        if self.mode == Mode::Infer {
+            if let Some(path) = bind {
+                self.names.insert(
+                    path,
+                    Slot {
+                        ty: Ty::Solid,
+                        value: Value::Unknown,
+                    },
+                );
+            }
+            return Some(vec![Value::Unknown]);
+        }
+        if args.iter().any(|a| a.value.is_poison()) {
+            return Some(vec![Value::Poison]);
+        }
+        let Some(reference) = args[0].value.edges() else {
+            return Some(vec![Value::Unknown]);
+        };
+        if let Some(why) = self.board.ref_refusal(reference) {
+            self.problem(
+                ProblemKind::ReferenceRefused {
+                    word: e.name.clone(),
+                    reference: self.board.describe_ref(reference),
+                    why,
+                    detail: self.board.describe_resolution(reference),
+                },
+                loc,
+            );
+            return None;
+        }
+        // the edges were found in the shape of the tip as it was; they are only
+        // good for the tip as it is
+        let at = end(&self.board);
+        let made_at = self.board.get(reference).map(Reference::at)?;
+        if self.board.tip(made_at) != self.board.tip(at) {
+            self.problem(
+                ProblemKind::StaleReference {
+                    word: e.name.clone(),
+                    reference: self.board.describe_ref(reference),
+                },
+                loc,
+            );
+            return None;
+        }
+        let name = self.path(label.as_deref().unwrap_or(&e.name));
+        if let Some(clash) = self.clash(&name) {
+            let problem = if label.is_none() {
+                ProblemKind::NameRequired {
+                    word: e.name.clone(),
+                }
+            } else {
+                clash
+            };
+            self.problem(problem, loc);
+            return None;
+        }
+        let tip = self.board.tip(at);
+        let id = self.board.add_feature(name.clone(), kind);
+        let linked = tip
+            .map_or(Ok(()), |t| self.board.link(EdgeKind::BaseOf, t, id))
+            .and_then(|()| self.board.link(EdgeKind::ReferencesEdge, id, reference))
+            .and_then(|()| {
+                args[1]
+                    .value
+                    .num()
+                    .map_or(Ok(()), |by| self.board.set_dress_footprint(id, by))
+            });
+        if let Err(err) = linked {
+            self.board_problem(err, loc);
+            return None;
+        }
+        if let Some(at) = args[1].value.hole() {
+            let what = if kind == FeatureKind::Fillet {
+                "radius"
+            } else {
+                "size"
+            };
+            if !self.hold(
+                id,
+                format!("the {what} of {} `{name}`", e.name),
+                Ty::Length,
+                at,
+            ) {
+                return None;
+            }
+        }
+        self.settle(id, &name, e, loc)?;
+        if self.board.blocked_by(id).is_some() {
+            self.program.complete = false;
+        } else {
+            self.program.items.push(Item::Feature(FeatureItem {
+                label: name,
+                kind,
+                profile: String::new(),
+                length: args[1].value.num(),
+                edges: Some(reference),
+                up_to: None,
+                pattern: None,
+            }));
+        }
+        if let Some(path) = bind {
+            self.names.insert(
+                path,
+                Slot {
+                    ty: Ty::Solid,
+                    value: Value::Solid(id),
+                },
+            );
+        }
+        Some(vec![Value::Solid(id)])
+    }
+
+    /// Whether a step that waits on a `?` is predicted all the same: the
+    /// ledger carries the number symbolically (cad-ref-004 ruling 2). Its own
+    /// number: where its delta does not depend on it (a pad's length, a
+    /// fillet's radius, a chamfer's size, a cut's depth while a bound keeps it
+    /// blind), and nothing above it waits. Past another's number: its own
+    /// delta is as written, and what it meets was judged where the bound
+    /// leaves the number's step (a cut's crossings are in the postcondition; a
+    /// dress-up's edges must be clear of every cut it is made after). Anything
+    /// the board cannot carry needs the value; never a guess.
+    pub(crate) fn carries(&self, id: NodeId, op: &Op) -> bool {
+        let kind = if matches!(op, Op::Pad) {
+            FeatureKind::Pad
+        } else if matches!(op, Op::Pocket) {
+            FeatureKind::Pocket
+        } else if matches!(op, Op::Fillet) {
+            FeatureKind::Fillet
+        } else if matches!(op, Op::Chamfer) {
+            FeatureKind::Chamfer
+        } else if matches!(op, Op::Linear | Op::Polar) {
+            FeatureKind::Pattern
+        } else {
+            return false;
+        };
+        match (self.board.pending(id), self.board.blocked_upstream(id)) {
+            (Some(q), None) => {
+                let Some(n) = Number::of_kind(q.kind) else {
+                    return false;
+                };
+                let bounded = || self.bounds.iter().any(|(m, _)| *m == id);
+                !kind.depends_on(n)
+                    && match kind {
+                        FeatureKind::Pad | FeatureKind::Fillet | FeatureKind::Chamfer => true,
+                        FeatureKind::Pocket | FeatureKind::Hole => bounded(),
+                        FeatureKind::Pattern
+                        | FeatureKind::Revolve
+                        | FeatureKind::Loft
+                        | FeatureKind::Sweep
+                        | FeatureKind::Mirror => false,
+                    }
+            }
+            (None, Some(_)) => match kind {
+                FeatureKind::Fillet | FeatureKind::Chamfer => self.board.crossing(id).is_none(),
+                FeatureKind::Pad
+                | FeatureKind::Pocket
+                | FeatureKind::Hole
+                | FeatureKind::Pattern
+                | FeatureKind::Revolve
+                | FeatureKind::Loft
+                | FeatureKind::Sweep
+                | FeatureKind::Mirror => true,
+            },
+            (Some(_), Some(_)) | (None, None) => false,
+        }
+    }
+
+    /// Record what the board predicts a new feature makes, or that it cannot;
+    /// or, where the kernel has already said, take its word.
+    pub(crate) fn settle(&mut self, id: NodeId, name: &str, e: &Entry, loc: Loc) -> Option<()> {
+        // A feature that waits on a `?` (Law 12) is an open question: the
+        // ledger carries the value symbolically where the delta does not depend
+        // on it (a pad's length, a fillet's radius, a chamfer's size, with
+        // nothing upstream waiting), and otherwise the step needs the value.
+        // Either way it is listed by its query, not warned about.
+        if self.board.blocked_by(id).is_some() {
+            let state = match self.board.postcondition(id) {
+                Ok(facts) if self.carries(id, &e.op) => FeatureState::Built(facts),
+                Ok(_) | Err(_) => FeatureState::Unpredicted(Gap::NeedsValue),
+            };
+            if let Err(err) = self.board.record_build(id, state) {
+                self.board_problem(err, loc);
+                return None;
+            }
+            return Some(());
+        }
+        match self.board.postcondition(id) {
+            Ok(facts) => {
+                if let Err(err) = self.board.record_build(id, FeatureState::Built(facts)) {
+                    self.board_problem(err, loc);
+                    return None;
+                }
+            }
+            Err(_) if self.known.contains_key(name) => {
+                // the kernel has said what this made: the board takes its word
+                if let Some(facts) = self.known.get(name).copied() {
+                    if let Err(err) = self.board.record_build(id, FeatureState::Built(facts)) {
+                        self.board_problem(err, loc);
+                        return None;
+                    }
+                    self.settled.push(name.to_owned());
+                }
+            }
+            Err(gap) => {
+                self.unpredicted += 1;
+                if let Err(err) = self.board.record_build(id, FeatureState::Unpredicted(gap)) {
+                    self.board_problem(err, loc);
+                    return None;
+                }
+                let crossing = if matches!(gap, Gap::NeedsRehearsal(_)) {
+                    self.board
+                        .crossing(id)
+                        .and_then(|c| self.board.label(c))
+                        .map(str::to_owned)
+                } else {
+                    None
+                };
+                self.problem(
+                    ProblemKind::Unpredicted {
+                        word: e.name.clone(),
+                        gap,
+                        crossing,
+                    },
+                    loc,
+                );
+            }
+        }
+        Some(())
+    }
+
+    /// The one pad the history rests on, and its outline: what a pocket or a
+    /// pattern is judged against. `None` where there is more than one pad, or
+    /// where a number is the kernel's (a face, the centre of a face).
+    pub(crate) fn base_pad(&self) -> Option<BasePad> {
+        // the pads written: lowered, with their length, or held on a `?` length
+        let lowered = self.program.items.iter().filter_map(|i| match i {
+            Item::Feature(f) if f.kind == FeatureKind::Pad => {
+                Some((f.profile.as_str(), f.length, None))
+            }
+            Item::Feature(_) | Item::Sketch(_) => None,
+        });
+        let held = self
+            .held_pads
+            .iter()
+            .map(|(n, profile)| (profile.as_str(), None, Some(*n)));
+        let mut pads = lowered.chain(held);
+        let (Some((profile, length, held)), None) = (pads.next(), pads.next()) else {
+            return None;
+        };
+        let base = self.sketch_item(profile)?;
+        if held.is_none() && length.is_none() {
+            return None;
+        }
+        if base.support.is_some() || base.profiles.iter().any(|p| p.centre_of.is_some()) {
+            return None;
+        }
+        let outlines = base
+            .profiles
+            .iter()
+            .zip(&base.parents)
+            .filter_map(|(p, parent)| parent.is_none().then_some(*p))
+            .collect();
+        Some(BasePad {
+            bottom: base.offset,
+            top: length.map(|l| base.offset + l),
+            outlines,
+            held,
+        })
+    }
+
+    pub(crate) fn sketch_item(&self, label: &str) -> Option<&crate::program::SketchItem> {
+        self.program.items.iter().find_map(|i| match i {
+            Item::Sketch(s) if s.label == label => Some(s),
+            Item::Sketch(_) | Item::Feature(_) => None,
+        })
+    }
+
+    /// A sketch's profiles where they lie in its frame: a profile placed by the
+    /// centre of a face is placed there once the kernel has shaped the face.
+    pub(crate) fn profiles_in_frame(
+        &self,
+        sketch: &SketchItem,
+        frame: Frame,
+    ) -> Option<Vec<Profile>> {
+        sketch
+            .profiles
+            .iter()
+            .map(|p| match p.centre_of {
+                None => Some(*p),
+                Some(r) => match self.board.resolution(r)? {
+                    Resolution::Resolved(set) => match set.faces() {
+                        [face] => Some(Profile {
+                            at: frame.local(face.centre),
+                            centre_of: None,
+                            ..*p
+                        }),
+                        _ => None,
+                    },
+                    Resolution::Ambiguous(_) | Resolution::Lost(_) | Resolution::Pending(_) => None,
+                },
+            })
+            .collect()
+    }
+
+    /// A sketch's outlines (not its holes) where they lie, with its frame.
+    pub(crate) fn outlines_of(&self, label: &str) -> Option<(Frame, Vec<Profile>)> {
+        let sketch = self.sketch_item(label)?;
+        let frame = self.board.find(label).and_then(|id| self.board.frame(id))?;
+        let profiles = self.profiles_in_frame(sketch, frame)?;
+        Some((
+            frame,
+            profiles
+                .into_iter()
+                .zip(&sketch.parents)
+                .filter(|(_, parent)| parent.is_none())
+                .map(|(p, _)| p)
+                .collect(),
+        ))
+    }
+
+    /// The footprint of a pocket by `sketch`, as far as the numbers say.
+    pub(crate) fn pocket_footprint(
+        &self,
+        sketch: NodeId,
+        terminator: Option<Terminator>,
+    ) -> Option<Footprint> {
+        let depth = match terminator? {
+            Terminator::Through => None,
+            Terminator::Depth(d) => Some(d),
+            Terminator::UpTo(_) => return None,
+        };
+        let (frame, outlines) = self.outlines_of(self.sketch_labels.get(&sketch)?)?;
+        footprint(frame, &outlines, depth)
+    }
+
+    /// The footprint of a pattern: every copy, to the depth of the pocket it repeats.
+    pub(crate) fn pattern_footprint(
+        &self,
+        source: &str,
+        count: u32,
+        kind: &PatternKind,
+    ) -> Option<Footprint> {
+        let (frame, set) = self.placed(source)?;
+        let centre = self.turn_centre(kind, frame)?;
+        let all: Vec<Profile> = copies(&set, count, kind, centre)?
+            .into_iter()
+            .flatten()
+            .collect();
+        // the pocket at the root of the patterns: its depth, or through
+        let mut root = source.to_owned();
+        let pocket = loop {
+            let item = self.program.items.iter().find_map(|i| match i {
+                Item::Feature(f) if f.label == root => Some(f),
+                Item::Feature(_) | Item::Sketch(_) => None,
+            })?;
+            match &item.pattern {
+                Some(p) => root = p.source.clone(),
+                None => break item,
+            }
+        };
+        if pocket.up_to.is_some() {
+            return None;
+        }
+        footprint(frame, &all, pocket.length)
+    }
+
+    /// Where the profiles of a pocket, or of the copies a pattern makes of it, lie
+    /// in the frame of the pocket's sketch; `None` where a place is the kernel's.
+    pub(crate) fn placed(&self, label: &str) -> Option<(Frame, Vec<Profile>)> {
+        let item = self.program.items.iter().find_map(|i| match i {
+            Item::Feature(f) if f.label == label => Some(f),
+            Item::Feature(_) | Item::Sketch(_) => None,
+        })?;
+        match (&item.pattern, item.kind) {
+            (Some(p), FeatureKind::Pattern) => {
+                let (frame, source) = self.placed(&p.source)?;
+                let centre = self.turn_centre(&p.kind, frame)?;
+                Some((
+                    frame,
+                    copies(&source, p.count, &p.kind, centre)?
+                        .into_iter()
+                        .flatten()
+                        .collect(),
+                ))
+            }
+            (None, FeatureKind::Pocket) => {
+                let sketch = self.sketch_item(&item.profile)?;
+                let frame = self
+                    .board
+                    .find(&item.profile)
+                    .and_then(|id| self.board.frame(id))?;
+                let mut out = Vec::new();
+                for (p, parent) in sketch.profiles.iter().zip(&sketch.parents) {
+                    if p.centre_of.is_some() {
+                        return None;
+                    }
+                    if parent.is_none() {
+                        out.push(*p);
+                    }
+                }
+                Some((frame, out))
+            }
+            _ => None,
+        }
+    }
+
+    /// Whether the copies of a pattern lie apart from each other and from what it
+    /// repeats, and inside the face they enter: then each is the source's delta again.
+    pub(crate) fn copies_are_disjoint(&self, source: &str, count: u32, kind: &PatternKind) -> bool {
+        let (Some(pad), Some((frame, set))) = (self.base_pad(), self.placed(source)) else {
+            return false;
+        };
+        let Some(copies) = self
+            .turn_centre(kind, frame)
+            .and_then(|centre| copies(&set, count, kind, centre))
+        else {
+            return false;
+        };
+        let all: Vec<Profile> = copies.into_iter().flatten().collect();
+        let apart = all
+            .iter()
+            .enumerate()
+            .all(|(i, a)| all[i + 1..].iter().all(|b| a.apart(*b)));
+        apart && pad.inside(frame, &all).is_some()
+    }
+
+    /// The point of a sketch drawn in `frame` a turn is about: its origin, or
+    /// where a datum axis parallel to its normal passes through it. `None` for
+    /// an axis that is not resolved, or not square to the sketch.
+    pub(crate) fn turn_centre(&self, kind: &PatternKind, frame: Frame) -> Option<(f64, f64)> {
+        match kind {
+            PatternKind::Linear { .. } | PatternKind::Polar { about: None } => Some((0.0, 0.0)),
+            PatternKind::Polar { about: Some(label) } => {
+                let d = self
+                    .board
+                    .iter::<DatumId>()
+                    .into_iter()
+                    .find(|d| self.board.get(*d).map(Datum::name) == Some(label.as_str()))?;
+                let axis = self.board.datum_frame(d)?;
+                let along = axis.n()[0] * frame.n()[0]
+                    + axis.n()[1] * frame.n()[1]
+                    + axis.n()[2] * frame.n()[2];
+                ((along.abs() - 1.0).abs() <= 1e-9).then(|| frame.local(axis.origin()))
+            }
+        }
+    }
+
+    /// `linear` and `polar`: repeat a feature. The count, the spacing and the
+    /// direction are named values; the feature is the solid it is given, and
+    /// it must be the tip, or the copies may meet what came after it.
+    pub(crate) fn pattern(
+        &mut self,
+        e: &Entry,
+        polar: bool,
+        label: Option<String>,
+        args: &[Slot],
+        named: &[Named],
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        self.labelled = true;
+        let bind = label.as_ref().map(|n| self.path(n));
+        if let Some(path) = &bind
+            && let Some(clash) = self.clash(path)
+        {
+            self.problem(clash, loc);
+            return None;
+        }
+        if self.mode == Mode::Infer {
+            if let Some(path) = bind {
+                self.names.insert(
+                    path,
+                    Slot {
+                        ty: Ty::Solid,
+                        value: Value::Unknown,
+                    },
+                );
+            }
+            return Some(vec![Value::Unknown]);
+        }
+        if args.iter().any(|a| a.value.is_poison()) {
+            return Some(vec![Value::Poison]);
+        }
+        let Some(source) = args[0].value.solid() else {
+            return Some(vec![Value::Unknown]);
+        };
+        // a number given as `?`, or an axis that waits on one: the pattern is an
+        // open question on the board (Law 12), and the step needs the value
+        let name = self.path(label.as_deref().unwrap_or(&e.name));
+        let about = named_name(named, "about")
+            .filter(|_| polar)
+            .and_then(|n| self.datum_axis(n));
+        let hole = named_hole(named)
+            .map(|(key, ty, at)| {
+                (
+                    Query {
+                        node: name.clone(),
+                        missing: format!("the `:{key}` of {} `{name}`", e.name),
+                        kind: ty.name(),
+                    },
+                    at,
+                )
+            })
+            .or_else(|| match about.and_then(|d| self.board.resolution(d)) {
+                Some(Resolution::Pending(q)) => Some((q.clone(), loc)),
+                Some(Resolution::Resolved(_) | Resolution::Ambiguous(_) | Resolution::Lost(_))
+                | None => None,
+            });
+        if let Some((query, at)) = hole {
+            if let Some(clash) = self.clash(&name) {
+                self.problem(clash, loc);
+                return None;
+            }
+            let tip = self.board.tip(end(&self.board));
+            let id = self.board.add_feature(name.clone(), FeatureKind::Pattern);
+            let done = tip
+                .map_or(Ok(()), |t| self.board.link(EdgeKind::BaseOf, t, id))
+                .and_then(|()| self.board.record_fact(id, NodeFact::Pending(query)));
+            if let Err(err) = done {
+                self.board_problem(err, loc);
+                return None;
+            }
+            self.hole_locs.push((id, at));
+            self.settle(id, &name, e, loc)?;
+            self.program.complete = false;
+            if let Some(path) = bind {
+                self.names.insert(
+                    path,
+                    Slot {
+                        ty: Ty::Solid,
+                        value: Value::Solid(id),
+                    },
+                );
+            }
+            return Some(vec![Value::Solid(id)]);
+        }
+        // the numbers: how many, how far apart, along which axis
+        let count = named_num(named, "count");
+        // a whole number of copies, one or more, that a count can hold
+        if let Some(c) = count
+            && (c < 1.0 || c.fract() != 0.0 || c > f64::from(u32::MAX))
+        {
+            self.problem(
+                ProblemKind::NotACount {
+                    word: e.name.clone(),
+                },
+                loc,
+            );
+            return None;
+        }
+        let spacing = named_num(named, "spacing");
+        if let Some(s) = spacing
+            && s <= 0.0
+        {
+            self.problem(
+                ProblemKind::NotAMagnitude {
+                    word: e.name.clone(),
+                    operand: "spacing",
+                },
+                loc,
+            );
+            return None;
+        }
+        let key = if polar { "about" } else { "along" };
+        let given = named_name(named, key);
+        // a row runs along x or y; a turn is about z, or a datum axis by name
+        let kind = match (polar, given, spacing) {
+            (false, Some("x"), Some(spacing)) => Some(PatternKind::Linear {
+                along: Axis::X,
+                spacing,
+            }),
+            (false, Some("y"), Some(spacing)) => Some(PatternKind::Linear {
+                along: Axis::Y,
+                spacing,
+            }),
+            (true, Some("z"), _) => Some(PatternKind::Polar { about: None }),
+            (true, Some(n), _) if n != "x" && n != "y" => match self.datum_axis(n) {
+                Some(d) => {
+                    if let Some(why) = self.board.datum_refusal(d) {
+                        let face = self.board.get(d).and_then(Datum::from)?;
+                        self.problem(
+                            ProblemKind::ReferenceRefused {
+                                word: e.name.clone(),
+                                reference: self.board.describe_ref(face),
+                                why,
+                                detail: self.board.describe_resolution(face),
+                            },
+                            loc,
+                        );
+                        return None;
+                    }
+                    Some(PatternKind::Polar {
+                        about: self.board.get(d).map(Datum::name).map(str::to_owned),
+                    })
+                }
+                None => None,
+            },
+            _ => None,
+        };
+        let (Some(count), Some(kind)) = (count, kind) else {
+            // a missing or wrong named value was reported with the word's named values,
+            // and `z` for a row or `x` for a turn is refused here
+            if count.is_some()
+                && let Some(n) = given
+                && (matches!(n, "x" | "y" | "z") || (!polar && self.datum_axis(n).is_some()))
+            {
+                self.problem(
+                    ProblemKind::NamedValue {
+                        word: e.name.clone(),
+                        key: key.to_owned(),
+                        why: NamedWhy::NotAnAxis(n.to_owned()),
+                    },
+                    loc,
+                );
+            }
+            return None;
+        };
+        let name = self.path(label.as_deref().unwrap_or(&e.name));
+        if let Some(clash) = self.clash(&name) {
+            let problem = if label.is_none() {
+                ProblemKind::NameRequired {
+                    word: e.name.clone(),
+                }
+            } else {
+                clash
+            };
+            self.problem(problem, loc);
+            return None;
+        }
+        let count = count as u32;
+        let source_label = self.board.label(source)?.to_owned();
+        let disjoint = self.copies_are_disjoint(&source_label, count, &kind);
+        let print = self.pattern_footprint(&source_label, count, &kind);
+        let tip = self.board.tip(end(&self.board));
+        let id = self.board.add_feature(name.clone(), FeatureKind::Pattern);
+        let done = tip
+            .map_or(Ok(()), |t| self.board.link(EdgeKind::BaseOf, t, id))
+            .and_then(|()| {
+                self.board
+                    .record_fact(id, NodeFact::Pattern(Pattern::new(source, count, disjoint)))
+            })
+            .and_then(|()| {
+                print.map_or(Ok(()), |fp| {
+                    self.board.record_fact(id, NodeFact::Footprint(fp))
+                })
+            });
+        if let Err(err) = done {
+            self.board_problem(err, loc);
+            return None;
+        }
+        self.settle(id, &name, e, loc)?;
+        if self.board.blocked_by(id).is_some() {
+            self.program.complete = false;
+        } else {
+            self.program.items.push(Item::Feature(FeatureItem {
+                label: name,
+                kind: FeatureKind::Pattern,
+                profile: String::new(),
+                length: spacing,
+                edges: None,
+                up_to: None,
+                pattern: Some(PatternItem {
+                    source: source_label,
+                    count,
+                    kind,
+                }),
+            }));
+        }
+        if let Some(path) = bind {
+            self.names.insert(
+                path,
+                Slot {
+                    ty: Ty::Solid,
+                    value: Value::Solid(id),
+                },
+            );
+        }
+        Some(vec![Value::Solid(id)])
+    }
+
+    /// How far a pocket goes, as far as the numbers written say.
+    ///
+    /// Through is taken as it was written. To a depth, the solid below must be
+    /// the one pad of the history, the sketch must lie on a face of it (the top,
+    /// the bottom, or a side of a rectangular pad) facing out, and every outline
+    /// of the profile must lie strictly inside that face: then the pocket is
+    /// blind if the depth is short of the material behind the face and through
+    /// if it is not. Anything else (a face the kernel names, a profile that may
+    /// reach the edge of the face, a pad not alone) is the kernel's to say.
+    ///
+    /// Through a pad whose length is `?`, from a sketch facing up, it goes all
+    /// the way through while the pad's top stays at or below the sketch: that
+    /// bound is returned with the cut, by the pad's node; from a sketch facing
+    /// down at or below the pad's bottom, it goes through whatever the length.
+    pub(crate) fn pocket_cut(
+        &self,
+        sketch: NodeId,
+        terminator: Option<Terminator>,
+        name: &str,
+    ) -> (Cut, Option<(NodeId, String)>) {
+        let outlines = || {
+            self.sketch_labels
+                .get(&sketch)
+                .and_then(|l| self.outlines_of(l))
+        };
+        let depth = match terminator {
+            Some(Terminator::Through) | None => {
+                // a profile that reaches the edge of the pad notches it rather
+                // than piercing it: not the through entry, the kernel's to say
+                let pad = self.base_pad();
+                let notch = pad
+                    .as_ref()
+                    .zip(outlines())
+                    .and_then(|(pad, (frame, o))| pad.reaches_the_edge(frame, &o));
+                if notch == Some(true) {
+                    return (Cut::Unknown, None);
+                }
+                let Some((pad, n)) = pad.and_then(|p| p.held.map(|n| (p, n))) else {
+                    return (Cut::Through, None);
+                };
+                let Some((frame, _)) = outlines() else {
+                    return (Cut::Unknown, None);
+                };
+                return match world_axis(frame.n()) {
+                    Some((2, sign)) if sign > 0.0 && frame.level() > pad.bottom + 1e-7 => (
+                        Cut::Through,
+                        Some((
+                            n,
+                            format!(
+                                "the length ≤ {} mm, so `{name}` goes through it",
+                                frame.level() - pad.bottom
+                            ),
+                        )),
+                    ),
+                    Some((2, sign)) if sign < 0.0 && -frame.level() <= pad.bottom + 1e-7 => {
+                        (Cut::Through, None)
+                    }
+                    Some(_) | None => (Cut::Unknown, None),
+                };
+            }
+            Some(Terminator::UpTo(_)) => return (Cut::Unknown, None),
+            Some(Terminator::Depth(d)) => d,
+        };
+        let (Some(pad), Some((frame, outlines))) = (self.base_pad(), outlines()) else {
+            return (Cut::Unknown, None);
+        };
+        let Some(face) = pad.inside(frame, &outlines) else {
+            return (Cut::Unknown, None);
+        };
+        let Some(thickness) = face.thickness else {
+            return (Cut::Unknown, None);
+        };
+        if depth < thickness - 1e-7 {
+            (Cut::Blind, None)
+        } else {
+            (Cut::Through, None)
+        }
+    }
+
+    /// A through pocket by a sketch whose one circle's diameter is `?`: it is
+    /// a through hole while the circle stays strictly inside the face it
+    /// enters, so its diameter below twice the room from its centre to the
+    /// face's edge, the bound returned by the sketch's node. Its footprint is
+    /// the circle at that bound, which holds every circle short of it, so a
+    /// later cut is judged against all of them. Anything else (to a depth, a
+    /// sketch with more in it, a centre the kernel has not placed, a sketch
+    /// not on the face) is the kernel's to say once the value is given.
+    pub(crate) fn held_cut(
+        &self,
+        sketch: NodeId,
+        item: &crate::program::SketchItem,
+        terminator: Option<Terminator>,
+        name: &str,
+    ) -> (Option<Footprint>, Cut, Option<(NodeId, String)>) {
+        let unknown = (None, Cut::Unknown, None);
+        if terminator != Some(Terminator::Through) {
+            return unknown;
+        }
+        let Some(frame) = self.board.frame(sketch) else {
+            return unknown;
+        };
+        let (Some(profiles), Some(pad)) = (self.profiles_in_frame(item, frame), self.base_pad())
+        else {
+            return unknown;
+        };
+        let ([circle], None) = (profiles.as_slice(), pad.held) else {
+            return unknown;
+        };
+        // on the face it enters, facing out of it
+        let Some(face) = pad.entry(frame) else {
+            return unknown;
+        };
+        let Some(centre) = in_world(*circle, frame, face.a, face.b).map(|w| w.at) else {
+            return unknown;
+        };
+        let room = face
+            .region
+            .iter()
+            .filter_map(|r| r.room(centre))
+            .fold(0.0, f64::max);
+        if room <= 1e-7 {
+            return unknown;
+        }
+        let d = 2.0 * room;
+        let bounded = Profile::circle(circle.at, d);
+        (
+            footprint(frame, &[bounded], None),
+            Cut::Through,
+            Some((
+                sketch,
+                format!("Ø < {d} mm, so `{name}` stays strictly inside the face it enters"),
+            )),
+        )
+    }
+
+    /// A pocket to a depth given as `?`: blind while the depth is short of the
+    /// material behind the face it enters, every outline strictly inside the
+    /// face; that bound is returned by the pocket's node, and its footprint is
+    /// the cut at the bound. Anything else needs the value.
+    pub(crate) fn held_depth(
+        &self,
+        id: NodeId,
+        sketch: NodeId,
+        name: &str,
+    ) -> (Option<Footprint>, Cut, Option<(NodeId, String)>) {
+        let unknown = (None, Cut::Unknown, None);
+        let Some((frame, outlines)) = self
+            .sketch_labels
+            .get(&sketch)
+            .and_then(|l| self.outlines_of(l))
+        else {
+            return unknown;
+        };
+        let Some(face) = self.base_pad().and_then(|p| p.inside(frame, &outlines)) else {
+            return unknown;
+        };
+        let Some(thickness) = face.thickness else {
+            return unknown;
+        };
+        (
+            footprint(frame, &outlines, Some(thickness)),
+            Cut::Blind,
+            Some((
+                id,
+                format!("the depth < {thickness} mm, so `{name}` stays blind"),
+            )),
+        )
+    }
+
+    /// Add a feature on the profile: based on the tip, built as the board predicts.
+    /// Its label is `:as <name>` or the word, scoped like any name; labels are
+    /// unique, so a second default label is `NameRequired`, and `:as` also binds
+    /// the result as a name.
+    pub(crate) fn feature(
+        &mut self,
+        e: &Entry,
+        loc: Loc,
+        kind: FeatureKind,
+        label: Option<String>,
+        profile: &Slot,
+        reach: Reach,
+    ) -> Option<Vec<Value>> {
+        let (length, terminator, hole) = match reach {
+            Reach::Pad(length) => (length, None, None),
+            Reach::Pocket(Some(Terminator::Depth(d))) => {
+                (Some(d), Some(Terminator::Depth(d)), None)
+            }
+            Reach::Pocket(t) => (None, t, None),
+            Reach::Pending(what, at) => (None, None, Some((what, at))),
+        };
+        self.labelled = true;
+        let bind = label.as_ref().map(|n| self.path(n));
+        if let Some(path) = &bind
+            && let Some(clash) = self.clash(path)
+        {
+            self.problem(clash, loc);
+            return None;
+        }
+        if self.mode == Mode::Infer {
+            if let Some(path) = bind {
+                self.names.insert(
+                    path,
+                    Slot {
+                        ty: Ty::Solid,
+                        value: Value::Unknown,
+                    },
+                );
+            }
+            return Some(vec![Value::Unknown]);
+        }
+        let sketch = self.free_sketch(profile, loc)?;
+        let name = self.path(label.as_deref().unwrap_or(&e.name));
+        if let Some(clash) = self.clash(&name) {
+            let kind = if label.is_none() {
+                ProblemKind::NameRequired {
+                    word: e.name.clone(),
+                }
+            } else {
+                clash
+            };
+            self.problem(kind, loc);
+            return None;
+        }
+        // through, a ring would cut its core free: two solids, never left to the kernel
+        if kind == FeatureKind::Pocket
+            && terminator == Some(Terminator::Through)
+            && let Some(label) = self.sketch_labels.get(&sketch)
+            && self
+                .sketch_item(label)
+                .is_some_and(|s| s.parents.iter().any(Option::is_some))
+        {
+            self.problem(
+                ProblemKind::WouldSplitSolid {
+                    word: e.name.clone(),
+                    sketch: label.clone(),
+                },
+                loc,
+            );
+            return None;
+        }
+        let tip = self.board.tip(end(&self.board));
+        let id = self.board.add_feature(name.clone(), kind);
+        let linked = tip
+            .map_or(Ok(()), |t| self.board.link(EdgeKind::BaseOf, t, id))
+            .and_then(|()| self.board.link(EdgeKind::ProfileOf, sketch, id));
+        if let Err(err) = linked {
+            self.board_problem(err, loc);
+            return None;
+        }
+        if let Some((what, at)) = hole
+            && !self.hold(
+                id,
+                format!("the {what} of {} `{name}`", e.name),
+                Ty::Length,
+                at,
+            )
+        {
+            return None;
+        }
+        // a pad of `?` length is a base whose outline is known
+        if kind == FeatureKind::Pad
+            && hole.is_some()
+            && let Some(profile) = self.sketch_labels.get(&sketch)
+        {
+            self.held_pads.push((id, profile.clone()));
+        }
+        if kind == FeatureKind::Pocket {
+            let held = self
+                .held_sketches
+                .iter()
+                .find(|(n, _)| *n == sketch)
+                .map(|(_, item)| item.clone());
+            let (print, cut, bound) = match (hole, held) {
+                (None, Some(item)) => self.held_cut(sketch, &item, terminator, &name),
+                (None, None) => {
+                    let (cut, bound) = self.pocket_cut(sketch, terminator, &name);
+                    (self.pocket_footprint(sketch, terminator), cut, bound)
+                }
+                (Some(_), _) => self.held_depth(id, sketch, &name),
+            };
+            if let Some(fp) = print
+                && let Err(err) = self.board.record_fact(id, NodeFact::Footprint(fp))
+            {
+                self.board_problem(err, loc);
+                return None;
+            }
+            if cut != Cut::Through
+                && let Err(err) = self.board.record_fact(id, NodeFact::Cut(cut))
+            {
+                self.board_problem(err, loc);
+                return None;
+            }
+            self.bounds.extend(bound);
+        }
+        self.settle(id, &name, e, loc)?;
+        let up_to = match terminator {
+            Some(Terminator::UpTo(face)) => Some(face),
+            Some(Terminator::Through | Terminator::Depth(_)) | None => None,
+        };
+        // a feature that holds or waits on a `?` is not lowered: the program has a hole
+        let waits = self.board.blocked_by(id).is_some();
+        match (self.sketch_labels.get(&sketch), kind, length) {
+            _ if waits => self.program.complete = false,
+            (Some(profile), FeatureKind::Pad, Some(_))
+            | (Some(profile), FeatureKind::Pocket, _) => {
+                self.program.items.push(Item::Feature(FeatureItem {
+                    label: name,
+                    kind,
+                    profile: profile.clone(),
+                    length,
+                    edges: None,
+                    up_to,
+                    pattern: None,
+                }));
+            }
+            _ => self.program.complete = false,
+        }
+        if let Some(path) = bind {
+            self.names.insert(
+                path,
+                Slot {
+                    ty: Ty::Solid,
+                    value: Value::Solid(id),
+                },
+            );
+        }
+        Some(vec![Value::Solid(id)])
+    }
+}

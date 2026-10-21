@@ -1,0 +1,142 @@
+//! The lexicon's packs (AGENTS rule 16): one namespace in one crate, split by
+//! board layer. Each pack is a module holding its words (`pack/<name>.dsl`)
+//! and the handlers that make them act on the machine and the board. A word
+//! is in exactly one pack; the registry unions the packs at `Lexicon::base()`
+//! and refuses a word that two packs both hold, naming both.
+//!
+//! Every word carries a signature (:inputs and :outputs, bottom of the stack
+//! first, each parameter written `(label type)`), a one-line :gloss and one
+//! :example; the lexicon refuses a word without them (AGENTS rule 11).
+//! :named lists named values, :optional the named values a word does without
+//! when they are not given, :names marks a word that takes the next token as
+//! a name, :file one that takes it as the file it reads, :binds links the word
+//! to the cad-board word whose contract decides its legality, :labels marks a
+//! word that takes an optional `:as <name>`, :op says what it does. A word's
+//! pack is its domain, the one `vocabulary` serves it under.
+
+mod assembly;
+mod datum;
+mod drawing;
+mod feature;
+mod interface;
+mod reference;
+mod sketch;
+
+/// A pack of the lexicon, by the board layer its words act on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Pack {
+    /// Layer 4: the sketch and what it is drawn with.
+    Sketch,
+    /// Layer 5: the features, and how far a cut goes.
+    Feature,
+    /// Layer 3: datum axes and planes.
+    Datum,
+    /// The reference type, from intent to realised topology (Law 10).
+    Reference,
+    /// Layer 7: the named mating sites a part exposes.
+    Interface,
+    /// Layer 8: parts, made and `tbd`, and their instances.
+    Assembly,
+    /// Layer 9: sheets, views, sections, dimensions and exports.
+    Drawing,
+}
+
+impl Pack {
+    /// Every pack, in the order the lexicon serves its words.
+    pub(crate) const ALL: [Pack; 7] = [
+        Pack::Sketch,
+        Pack::Feature,
+        Pack::Datum,
+        Pack::Reference,
+        Pack::Interface,
+        Pack::Assembly,
+        Pack::Drawing,
+    ];
+
+    /// Its name, and the domain its words are served under.
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Pack::Sketch => "sketch",
+            Pack::Feature => "feature",
+            Pack::Datum => "datum",
+            Pack::Reference => "reference",
+            Pack::Interface => "interface",
+            Pack::Assembly => "assembly",
+            Pack::Drawing => "drawing",
+        }
+    }
+
+    /// Its words, as written.
+    pub(crate) fn source(self) -> &'static str {
+        match self {
+            Pack::Sketch => include_str!("pack/sketch.dsl"),
+            Pack::Feature => include_str!("pack/feature.dsl"),
+            Pack::Datum => include_str!("pack/datum.dsl"),
+            Pack::Reference => include_str!("pack/reference.dsl"),
+            Pack::Interface => include_str!("pack/interface.dsl"),
+            Pack::Assembly => include_str!("pack/assembly.dsl"),
+            Pack::Drawing => include_str!("pack/drawing.dsl"),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lexicon::{Lexicon, LexiconError, Refusal};
+
+    const W: &str = r#"(word w :op rect :inputs [] :outputs [] :gloss "a word" :example "w")"#;
+
+    /// The registry refuses a word two packs both hold, and names both.
+    #[test]
+    fn a_word_in_two_packs_is_refused_naming_both() {
+        let r = Lexicon::from_packs(&[("sketch", W), ("feature", W)]);
+        assert_eq!(
+            r.err(),
+            Some(LexiconError {
+                word: Some("w".to_owned()),
+                reason: Refusal::Collision {
+                    first: "sketch",
+                    second: "feature",
+                },
+            })
+        );
+        assert!(Lexicon::from_packs(&[("sketch", W)]).is_ok());
+    }
+
+    /// Every base word is in exactly one pack, served under it.
+    #[test]
+    fn every_word_is_in_exactly_one_pack() {
+        let lexicon = Lexicon::base().unwrap();
+        let mut all: Vec<String> = Vec::new();
+        for pack in Pack::ALL {
+            let one = Lexicon::from_packs(&[(pack.name(), pack.source())]).unwrap();
+            for w in one.vocabulary(None) {
+                assert!(!all.contains(&w.name), "{} is in two packs", w.name);
+                assert_eq!(w.domain, pack.name());
+                all.push(w.name);
+            }
+        }
+        let base: Vec<String> = lexicon
+            .vocabulary(None)
+            .into_iter()
+            .map(|w| w.name)
+            .collect();
+        assert_eq!(all, base);
+        assert_eq!(base.len(), 43);
+    }
+
+    /// `vocabulary` serves one pack, or all of them.
+    #[test]
+    fn vocabulary_serves_one_pack_or_all() {
+        let lexicon = Lexicon::base().unwrap();
+        let assembly: Vec<String> = lexicon
+            .vocabulary(Some("assembly"))
+            .into_iter()
+            .map(|w| w.name)
+            .collect();
+        assert_eq!(assembly, ["tbd", "part", "instance", "place"]);
+        assert!(lexicon.vocabulary(Some("nonesuch")).is_empty());
+        assert_eq!(lexicon.vocabulary(None).len(), 43);
+    }
+}
