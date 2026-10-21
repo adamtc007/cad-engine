@@ -44,6 +44,9 @@ fn a_sheet_exports_as_svg_and_pdf_through_the_gui_renderer() {
     for id in ["id=\"drawing_space_frame\"", "id=\"title_block_frame\""] {
         assert!(svg.contains(id), "{id} not in the SVG");
     }
+    // the title block is blank but for the scale: nothing the template shipped
+    assert!(!svg.contains("A. Nemesis") && !svg.contains("ISO 5457 template"));
+    assert!(svg.contains(">1:1<"), "the scale is not in the SVG");
     let pdf = std::fs::read(out.join("cube-drawing.pdf")).expect("the PDF");
     assert!(pdf.starts_with(b"%PDF"));
 }
@@ -166,6 +169,24 @@ fn the_housing_drawing_renders_as_svg_and_pdf() {
             let apart = p[2] < q[0] || q[2] < p[0] || p[3] < q[1] || q[3] < p[1];
             assert!(apart, "the labels {a} {p:?} and {b} {q:?} overlap");
         }
+    }
+    // the title block says the drawing's title, number and scale, and nothing the template shipped
+    for text in [">Spindle housing<", ">SH-001<", ">cad-engine<", ">1:2<"] {
+        assert!(svg.contains(text), "{text} not in the SVG");
+    }
+    for shipped in [
+        "A. Nemesis",
+        "B. Hecate",
+        "ISO 5457 template",
+        "Stainless steel",
+        "Component Drawing",
+        "ISO 2768-m",
+        "YYYY-MM-DD",
+        "X / Y",
+        ">DN<",
+        ">AAA<",
+    ] {
+        assert!(!svg.contains(shipped), "{shipped} is in the SVG as shipped");
     }
     let pdf = std::fs::read(out.join("housing.pdf")).expect("the PDF");
     assert!(pdf.starts_with(b"%PDF"));

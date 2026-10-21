@@ -53,6 +53,10 @@ pub enum ProblemKind {
     BareNumber,
     BadUnit(String),
     BadStackComment(String),
+    /// A `"text"` that does not close on its line.
+    BadText(String),
+    /// A `"text"` that is no named value's.
+    StrayText(String),
     // words and stack
     UnknownWord(String),
     /// The word takes `wants` values and the stack has `has`.
@@ -314,6 +318,8 @@ impl ProblemKind {
             ProblemKind::NotAFacePair { .. } => "C0056",
             ProblemKind::SectionPlane { .. } => "C0057",
             ProblemKind::NotAMagnitude { .. } => "C0058",
+            ProblemKind::BadText(_) => "C0059",
+            ProblemKind::StrayText(_) => "C0060",
             ProblemKind::SketchStillOpen => "C0031",
             ProblemKind::SketchNotFree { .. } => "C0032",
             ProblemKind::Unsupported(_) => "C0033",
@@ -338,6 +344,8 @@ impl ProblemKind {
             ProblemKind::BareNumber
             | ProblemKind::BadUnit(_)
             | ProblemKind::BadStackComment(_)
+            | ProblemKind::BadText(_)
+            | ProblemKind::StrayText(_)
             | ProblemKind::UnknownWord(_)
             | ProblemKind::StackUnderflow { .. }
             | ProblemKind::TypeMismatch { .. }
@@ -395,6 +403,10 @@ impl ProblemKind {
             }
             ProblemKind::BadUnit(why) => format!("bad unit literal: {why}"),
             ProblemKind::BadStackComment(why) => format!("bad stack comment: {why}"),
+            ProblemKind::BadText(why) => format!("bad text: {why}"),
+            ProblemKind::StrayText(t) => format!(
+                "\"{t}\" is text with no key before it; text is a named value, as in `:title \"…\"`"
+            ),
             ProblemKind::UnknownWord(w) => format!("unknown word `{w}`"),
             ProblemKind::StackUnderflow { word, wants, has } => {
                 format!("`{word}` takes {wants} values and the stack has {has}")

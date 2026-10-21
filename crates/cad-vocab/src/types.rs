@@ -101,10 +101,12 @@ pub enum Ty {
     /// A file, relative to the build's output directory and inside it: only
     /// as a named value.
     Path,
+    /// A line of text in quotes (`"Spindle housing"`): only as a named value.
+    Text,
 }
 
 impl Ty {
-    pub(crate) const ALL: [Ty; 31] = [
+    pub(crate) const ALL: [Ty; 32] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -136,6 +138,7 @@ impl Ty {
         Ty::SectionSide,
         Ty::ExportFormat,
         Ty::Path,
+        Ty::Text,
     ];
 
     pub(crate) fn name(self) -> &'static str {
@@ -171,6 +174,7 @@ impl Ty {
             Ty::SectionSide => "section-side",
             Ty::ExportFormat => "export-format",
             Ty::Path => "path",
+            Ty::Text => "text",
         }
     }
 
@@ -226,7 +230,8 @@ impl Ty {
             | Ty::Views
             | Ty::Scale
             | Ty::Position
-            | Ty::Path => None,
+            | Ty::Path
+            | Ty::Text => None,
         }
     }
 

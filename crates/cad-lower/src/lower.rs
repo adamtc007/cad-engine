@@ -8,7 +8,7 @@ use std::collections::HashSet;
 
 use cad_board::api::{
     Board, DatumKind, DimensionKind, ExportFormat, Exported, FaceInfo, FeatureKind, FeatureState,
-    GroupSlot, RefId, Resolution, SectionSide, SheetSize, SketchState, Surface,
+    GroupSlot, RefId, Resolution, SectionSide, SheetId, SheetSize, SketchState, Surface,
 };
 use cad_vocab::api::{
     Axis, FeatureItem, Item, PatternItem, PatternKind, ProfileKind, Program, SketchItem,
@@ -404,6 +404,41 @@ fn lower_local(board: &Board, item: &FeatureItem, name: String) -> Result<Featur
 /// dimension Resolved in its view. A dimension not yet resolved there (the
 /// kernel has not drawn its view) waits, as a feature on an unresolved
 /// reference does; no edge name reaches the kernel except from a Resolved one.
+/// What a sheet's title block says of the scale, from its views: the one
+/// scale they share, written `1:2` (drawn size to true size), `AS SHOWN` where
+/// they differ, blank for a sheet with none.
+fn sheet_scale(board: &Board, sheet: SheetId) -> String {
+    let mut scales: Vec<f64> = board
+        .views()
+        .into_iter()
+        .filter_map(|v| board.view(v))
+        .filter(|v| v.sheet() == sheet)
+        .map(|v| v.scale())
+        .chain(
+            board
+                .view_groups()
+                .into_iter()
+                .filter_map(|g| board.view_group(g))
+                .filter(|g| g.sheet() == sheet)
+                .map(|g| g.scale()),
+        )
+        .collect();
+    scales.sort_by(f64::total_cmp);
+    scales.dedup_by(|a, b| (*a - *b).abs() < 1e-9);
+    match scales.as_slice() {
+        [] => String::new(),
+        [one] if *one >= 1.0 => format!("{}:1", number(*one)),
+        [one] => format!("1:{}", number(1.0 / *one)),
+        _ => "AS SHOWN".to_owned(),
+    }
+}
+
+/// A ratio's number with no trailing zeros: `2`, `2.5`.
+fn number(x: f64) -> String {
+    let t = format!("{x:.4}");
+    t.trim_end_matches('0').trim_end_matches('.').to_owned()
+}
+
 fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, LowerError> {
     let mut claim = |label: &str| {
         let name = object_name(label);
@@ -421,11 +456,16 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
         let name = claim(sheet.name())?;
         // the template the page is drawn on is an object of its own
         claim(&format!("{name}_template"))?;
+        let block = sheet.title_block();
         drawing.pages.push(Page {
             name,
             size: match sheet.size() {
                 SheetSize::A4 => PageSize::A4,
             },
+            title: block.title.clone().unwrap_or_default(),
+            number: block.number.clone().unwrap_or_default(),
+            drawn_by: block.drawn_by.clone().unwrap_or_default(),
+            scale: sheet_scale(board, id),
         });
     }
     let page_of = |sheet| board.sheet(sheet).map(|s| object_name(s.name()));

@@ -10,7 +10,7 @@ cube-drawing	export.cube-drawing.dxf	57dae33de6c19590
 cube-drawing	fcstd.A4_Landscape_ISO5457_minimal.svg	321c177c5f6e5fd5
 cube-drawing	fcstd.BoxCorners	c58f877dd42439d7
 cube-drawing	fcstd.BoxCorners1	33a00c37216bdfa5
-cube-drawing	fcstd.Document.xml	9b1a6b9d99661f72
+cube-drawing	fcstd.Document.xml	525dd77b833a971d
 cube-drawing	fcstd.Part.Shape.Map.txt	94ef408c8d9d3c92
 cube-drawing	fcstd.Part.Shape.brp	f15f3572dd4480ae
 cube-drawing	fcstd.StringHasher.Table.txt	53a12d69b1626767
@@ -172,7 +172,7 @@ spindle-housing-drawing	fcstd.BoxCorners2	668662eeef2a62c3
 spindle-housing-drawing	fcstd.BoxCorners3	f58c811b19a00776
 spindle-housing-drawing	fcstd.BoxCorners4	668662eeef2a62c3
 spindle-housing-drawing	fcstd.BoxCorners5	668662eeef2a62c3
-spindle-housing-drawing	fcstd.Document.xml	5ce84566c0a3980a
+spindle-housing-drawing	fcstd.Document.xml	9cefe1b7130299b8
 spindle-housing-drawing	fcstd.FCPAT.pat	2fc9cf25753df5a4
 spindle-housing-drawing	fcstd.Part.Shape.Map.txt	70ceb7e93092456c
 spindle-housing-drawing	fcstd.Part.Shape.brp	defb7e05de5983f6
@@ -386,7 +386,7 @@ spindle-housing-patterned	body.solids	1
 spindle-housing-patterned	body.valid	true
 spindle-housing-patterned	body.volume	488538.0605
 spindle-housing-patterned	fcstd.Document.xml	80c601a9b76897ad
-spindle-housing-patterned	fcstd.Part.Shape.Map.txt	1c65a2ae7eeb0884
+spindle-housing-patterned	fcstd.Part.Shape.Map.txt	2c65b94831956a1b
 spindle-housing-patterned	fcstd.Part.Shape.brp	542cdd74fced9749
 spindle-housing-patterned	fcstd.SpacingPattern	eca4c7251670a56a
 spindle-housing-patterned	fcstd.SpacingPattern2	eca4c7251670a56a

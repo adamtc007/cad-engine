@@ -12,7 +12,7 @@ use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
 use crate::drawing::{
     Dimension, DimensionEntry, DimensionId, Drawing, Export, ExportFormat, Exported, GroupId,
     GroupSlot, InView, Measure, Projection, Section, SectionSide, Sheet, SheetId, SheetSize, Stub,
-    View, ViewEntry, ViewGeometry, ViewGroup, ViewId,
+    TitleBlock, View, ViewEntry, ViewGeometry, ViewGroup, ViewId,
 };
 use crate::footprint::Footprint;
 use crate::frame::Frame;
@@ -799,8 +799,16 @@ impl Board {
         self.drawing.sheets.push(Sheet {
             name: name.into(),
             size,
+            title_block: TitleBlock::default(),
         });
         SheetId(self.drawing.sheets.len() - 1)
+    }
+
+    /// Write a sheet's title block (`sheet :title :number :drawn-by`).
+    pub fn set_title_block(&mut self, id: SheetId, title_block: TitleBlock) {
+        if let Some(s) = self.drawing.sheets.get_mut(id.0) {
+            s.title_block = title_block;
+        }
     }
 
     pub fn sheets(&self) -> Vec<SheetId> {

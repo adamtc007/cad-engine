@@ -202,6 +202,13 @@ pub enum PageSize {
 pub struct Page {
     pub name: String,
     pub size: PageSize,
+    /// What the title block says; blank where the source said nothing.
+    pub title: String,
+    pub number: String,
+    pub drawn_by: String,
+    /// `1:2`, or `AS SHOWN` where the views are not all at one scale; blank
+    /// for a sheet with no view.
+    pub scale: String,
 }
 
 /// A view of the finished body on a page: looking along `-direction` (the

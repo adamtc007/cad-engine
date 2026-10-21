@@ -411,3 +411,53 @@ fn a_sketch_whose_face_is_not_resolved_is_not_lowered() {
     // what comes before it lowers by itself
     assert!(lower_prefix(r.board(), r.program(), 2).is_ok());
 }
+
+/// The title block's scale is read from the sheet's views (T3.0): the one
+/// scale they share as a ratio, `AS SHOWN` where they differ, blank with none;
+/// the texts are the source's, and blank where it said nothing.
+#[test]
+fn a_sheets_title_block_is_its_texts_and_the_scale_of_its_views() {
+    const BASE: &str = "xy sketch outline :at 0 mm\n  origin 50 mm 50 mm rect\nend-sketch\noutline 50 mm pad :as cube\n";
+    let pages = |sheet: &str, views: &str| {
+        let r = checked(&format!("{BASE}{sheet}{views}"));
+        lower(r.board(), r.program()).expect("lowers").drawing.pages
+    };
+    let view = |scale: &str, name: &str| {
+        format!("cube drawing view :from front :scale {scale} :at 80 mm 150 mm :as {name}\n")
+    };
+    let titled =
+        "sheet :size A4 :title \"Cube, rev A\" :number \"C-1\" :drawn-by \"AT\" :as drawing\n";
+    let p = pages(titled, &view("1:2", "a"));
+    let [page] = p.as_slice() else {
+        panic!("{p:?}")
+    };
+    assert_eq!(
+        (
+            page.title.as_str(),
+            page.number.as_str(),
+            page.drawn_by.as_str()
+        ),
+        ("Cube, rev A", "C-1", "AT")
+    );
+    assert_eq!(page.scale, "1:2");
+    // no text given: blank, never the template's
+    let bare = "sheet :size A4 :as drawing\n";
+    let p = pages(bare, &view("2:1", "a"));
+    assert_eq!(
+        (
+            p[0].title.as_str(),
+            p[0].number.as_str(),
+            p[0].drawn_by.as_str()
+        ),
+        ("", "", "")
+    );
+    assert_eq!(p[0].scale, "2:1");
+    assert_eq!(pages(bare, &view("1:1", "a"))[0].scale, "1:1");
+    assert_eq!(pages(bare, &view("1:4", "a"))[0].scale, "1:4");
+    // several scales: as shown; two views at one: that scale; none: blank
+    let two = format!("{}{}", view("1:2", "a"), view("1:1", "b"));
+    assert_eq!(pages(bare, &two)[0].scale, "AS SHOWN");
+    let same = format!("{}{}", view("1:2", "a"), view("1:2", "b"));
+    assert_eq!(pages(bare, &same)[0].scale, "1:2");
+    assert_eq!(pages(bare, "")[0].scale, "");
+}

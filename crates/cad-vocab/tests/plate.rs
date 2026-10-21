@@ -30,6 +30,7 @@ fn the_example_reads_without_a_problem() {
             | TokenKind::BareNumber
             | TokenKind::Named(_)
             | TokenKind::Comment(_)
+            | TokenKind::Text(_)
             | TokenKind::Stack(_)
             | TokenKind::DefStart
             | TokenKind::DefEnd => None,
@@ -68,6 +69,7 @@ fn the_example_reads_without_a_problem() {
             | TokenKind::BareNumber
             | TokenKind::Named(_)
             | TokenKind::Comment(_)
+            | TokenKind::Text(_)
             | TokenKind::DefStart
             | TokenKind::DefEnd => None,
         })

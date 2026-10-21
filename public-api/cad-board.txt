@@ -1096,6 +1096,7 @@ pub fn cad_board::api::Board::set_footprint(&mut self, cad_board::api::NodeId, c
 pub fn cad_board::api::Board::set_frame(&mut self, cad_board::api::NodeId, cad_board::api::Frame) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::set_pattern(&mut self, cad_board::api::NodeId, cad_board::api::Pattern) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::set_pending(&mut self, cad_board::api::NodeId, cad_board::api::Query) -> core::result::Result<(), cad_board::api::BoardError>
+pub fn cad_board::api::Board::set_title_block(&mut self, cad_board::api::SheetId, cad_board::api::TitleBlock)
 pub fn cad_board::api::Board::sheet(&self, cad_board::api::SheetId) -> core::option::Option<&cad_board::api::Sheet>
 pub fn cad_board::api::Board::sheets(&self) -> alloc::vec::Vec<cad_board::api::SheetId>
 pub fn cad_board::api::Board::sketch_dof(&self, cad_board::api::NodeId) -> core::option::Option<cad_board::api::SketchDof>
@@ -1512,6 +1513,7 @@ pub struct cad_board::api::Sheet
 impl cad_board::api::Sheet
 pub fn cad_board::api::Sheet::name(&self) -> &str
 pub fn cad_board::api::Sheet::size(&self) -> cad_board::api::SheetSize
+pub fn cad_board::api::Sheet::title_block(&self) -> &cad_board::api::TitleBlock
 impl core::clone::Clone for cad_board::api::Sheet
 pub fn cad_board::api::Sheet::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_board::api::Sheet
@@ -1561,6 +1563,19 @@ impl core::cmp::PartialEq for cad_board::api::Stub
 pub fn cad_board::api::Stub::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::Stub
 pub fn cad_board::api::Stub::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::TitleBlock
+pub cad_board::api::TitleBlock::drawn_by: core::option::Option<alloc::string::String>
+pub cad_board::api::TitleBlock::number: core::option::Option<alloc::string::String>
+pub cad_board::api::TitleBlock::title: core::option::Option<alloc::string::String>
+impl core::clone::Clone for cad_board::api::TitleBlock
+pub fn cad_board::api::TitleBlock::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::TitleBlock
+impl core::cmp::PartialEq for cad_board::api::TitleBlock
+pub fn cad_board::api::TitleBlock::eq(&self, &Self) -> bool
+impl core::default::Default for cad_board::api::TitleBlock
+pub fn cad_board::api::TitleBlock::default() -> Self
+impl core::fmt::Debug for cad_board::api::TitleBlock
+pub fn cad_board::api::TitleBlock::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::Topology
 impl cad_board::api::Topology
 pub fn cad_board::api::Topology::insert(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::Shape)

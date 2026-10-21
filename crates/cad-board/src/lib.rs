@@ -37,8 +37,8 @@ pub mod api {
     pub use crate::drawing::{
         Curve2, Dimension, DimensionId, DimensionKind, DimensionSide, Export, ExportFormat,
         Exported, GroupId, GroupSlot, InView, Measure, Projection, Section, SectionSide, Sheet,
-        SheetId, SheetSize, Stub, Unmeasurable, View, ViewEdge, ViewGeometry, ViewGroup, ViewId,
-        ViewVertex, resolve_in_view,
+        SheetId, SheetSize, Stub, TitleBlock, Unmeasurable, View, ViewEdge, ViewGeometry,
+        ViewGroup, ViewId, ViewVertex, resolve_in_view,
     };
     pub use crate::footprint::{Footprint, Outline};
     pub use crate::frame::{Frame, FrameOrigin, NoFrame, face_frame};

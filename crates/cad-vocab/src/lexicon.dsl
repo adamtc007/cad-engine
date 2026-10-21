@@ -342,10 +342,11 @@
   :inputs []
   :outputs [(sheet sheet)]
   :named [(size sheet-size)]
+  :optional [(title text) (number text) (drawn-by text)]
   :labels true
   :op drawing-sheet
-  :gloss "a drawing sheet of a size, landscape, on the kernel's own template, named by :as"
-  :example "sheet :size A4 :as drawing")
+  :gloss "a drawing sheet of a size, landscape, on the kernel's own template, named by :as; its title block says the :title, the drawing :number and who it is :drawn-by, and the scale of its views; a field not given is left blank"
+  :example "sheet :size A4 :title \"Spindle housing\" :number \"SH-001\" :drawn-by \"AT\" :as drawing")
 
 (word view
   :domain drawing

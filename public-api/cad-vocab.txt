@@ -81,6 +81,7 @@ pub fn cad_vocab::api::Plane::fmt(&self, &mut core::fmt::Formatter<'_>) -> core:
 impl core::marker::Copy for cad_vocab::api::Plane
 pub enum cad_vocab::api::ProblemKind
 pub cad_vocab::api::ProblemKind::BadStackComment(alloc::string::String)
+pub cad_vocab::api::ProblemKind::BadText(alloc::string::String)
 pub cad_vocab::api::ProblemKind::BadUnit(alloc::string::String)
 pub cad_vocab::api::ProblemKind::BareNumber
 pub cad_vocab::api::ProblemKind::Board(alloc::string::String)
@@ -185,6 +186,7 @@ pub cad_vocab::api::ProblemKind::StaleReference
 pub cad_vocab::api::ProblemKind::StaleReference::reference: alloc::string::String
 pub cad_vocab::api::ProblemKind::StaleReference::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::StrayDefinitionEnd
+pub cad_vocab::api::ProblemKind::StrayText(alloc::string::String)
 pub cad_vocab::api::ProblemKind::TooManyInputs
 pub cad_vocab::api::ProblemKind::TooManyInputs::count: usize
 pub cad_vocab::api::ProblemKind::TooManyInputs::word: alloc::string::String
@@ -258,6 +260,7 @@ pub cad_vocab::api::TokenKind::DefStart
 pub cad_vocab::api::TokenKind::Literal(cad_vocab::api::Literal)
 pub cad_vocab::api::TokenKind::Named(alloc::string::String)
 pub cad_vocab::api::TokenKind::Stack(cad_vocab::api::StackComment)
+pub cad_vocab::api::TokenKind::Text(alloc::string::String)
 pub cad_vocab::api::TokenKind::Word(alloc::string::String)
 impl core::clone::Clone for cad_vocab::api::TokenKind
 pub fn cad_vocab::api::TokenKind::clone(&self) -> Self
@@ -295,6 +298,7 @@ pub cad_vocab::api::Ty::Size
 pub cad_vocab::api::Ty::Sketch
 pub cad_vocab::api::Ty::Solid
 pub cad_vocab::api::Ty::Terminator
+pub cad_vocab::api::Ty::Text
 pub cad_vocab::api::Ty::View
 pub cad_vocab::api::Ty::Views
 impl core::clone::Clone for cad_vocab::api::Ty

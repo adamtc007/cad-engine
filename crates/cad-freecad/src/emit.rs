@@ -248,6 +248,50 @@ pub(crate) fn template_file(size: PageSize) -> &'static str {
     }
 }
 
+/// The texts the template lets a page fill (`freecad:editable` in its SVG),
+/// each as shipped with someone else's words in it ("A. Nemesis", "Stainless
+/// steel", "1 : 1", the date format). A page writes every one: the four the
+/// source and the views give, the rest blank, so nothing is left as shipped.
+pub(crate) fn template_fields(size: PageSize) -> &'static [&'static str] {
+    match size {
+        PageSize::A4 => &[
+            "legal_owner_1",
+            "legal_owner_2",
+            "legal_owner_3",
+            "legal_owner_4",
+            "drawing_number",
+            "revision_index",
+            "date_of_issue",
+            "sheet_number",
+            "language_code",
+            "title",
+            "approval_person",
+            "creator",
+            "document_type",
+            "scale",
+            "general_tolerances",
+            "part_material",
+        ],
+    }
+}
+
+/// A Python string literal for `text`: ASCII as it stands, anything else as
+/// an escape, so the line is the same bytes whatever the file's encoding.
+fn py_str(text: &str) -> String {
+    let mut out = String::from("'");
+    for c in text.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '\'' => out.push_str("\\'"),
+            ' '..='~' => out.push(c),
+            c if (c as u32) <= 0xffff => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push_str(&format!("\\U{:08x}", c as u32)),
+        }
+    }
+    out.push('\'');
+    out
+}
+
 fn dim_type(k: DimKind) -> &'static str {
     match k {
         DimKind::Distance => "Distance",
@@ -273,6 +317,20 @@ fn emit_drawing(w: &mut String, d: &Drawing, body: &str) {
         )
         .unwrap();
         writeln!(w, "t.Template = {:?}", template.to_string_lossy()).unwrap();
+        let fields: Vec<String> = template_fields(p.size)
+            .iter()
+            .map(|f| {
+                let text = match *f {
+                    "title" => &p.title,
+                    "drawing_number" => &p.number,
+                    "creator" => &p.drawn_by,
+                    "scale" => &p.scale,
+                    _ => "",
+                };
+                format!("'{f}': {}", py_str(text))
+            })
+            .collect();
+        writeln!(w, "t.EditableTexts = {{{}}}", fields.join(", ")).unwrap();
         writeln!(w, "p.Template = t").unwrap();
         writeln!(w, "pg.append(('{}', p))", p.name).unwrap();
     }

@@ -393,6 +393,10 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
             pages: vec![Page {
                 name: "drawing".into(),
                 size: PageSize::A4,
+                title: "Cube".into(),
+                number: "C-1".into(),
+                drawn_by: "Ø 'AT'".into(),
+                scale: "AS SHOWN".into(),
             }],
             groups: vec![ProjGroup {
                 name: "views".into(),
@@ -544,6 +548,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
             "p = doc.addObject('TechDraw::DrawPage', ",
             "t = doc.addObject('TechDraw::DrawSVGTemplate', ",
             "t.Template = ",
+            "t.EditableTexts = ",
             "p.Template = t",
             "pg.append(",
             "g = doc.addObject('TechDraw::DrawProjGroup', ",
@@ -595,6 +600,13 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
         "p = doc.addObject('TechDraw::DrawPage', 'drawing')\n",
         "t = doc.addObject('TechDraw::DrawSVGTemplate', 'drawing_template')\n",
         "Templates/ISO/A4_Landscape_ISO5457_minimal.svg\"\n",
+        // the template's texts: ours where the source and views give them, the rest blank
+        "'title': 'Cube', ",
+        "'drawing_number': 'C-1', ",
+        "'creator': '\\u00d8 \\'AT\\'', ",
+        "'scale': 'AS SHOWN', ",
+        "'part_material': ''}",
+        "'approval_person': '', ",
         "v.Source = [doc.getObject('Part')]\n",
         "v.Direction = V(0.0,-1.0,0.0)\n",
         "v.XDirection = V(1.0,0.0,0.0)\n",

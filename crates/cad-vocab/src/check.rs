@@ -23,8 +23,9 @@ use cad_board::api::{
     Fit, Footprint, Frame, FrameOrigin, Gap, GroupId, GroupSlot, Interface, InterfaceId,
     InterfaceKind, Layout, LostReason, Measure, NoFrame, NodeId, Number, Outline, PartId, Pattern,
     ProfileShape, Projection, Query, RefExpr, RefId, Resolution, SheetId, SheetSize, SketchDof,
-    SketchGeometryKind, SketchState, Surface, Topology, TopologyKind, Unmeasurable, Unsupported,
-    Vec3, Verdict, View, ViewGeometry, ViewId, face_frame, resolve_at, resolve_in_view,
+    SketchGeometryKind, SketchState, Surface, TitleBlock, Topology, TopologyKind, Unmeasurable,
+    Unsupported, Vec3, Verdict, View, ViewGeometry, ViewId, face_frame, resolve_at,
+    resolve_in_view,
 };
 use dsl_diagnostics::{Diagnostic, DiagnosticBag, DiagnosticSeverity};
 
@@ -708,6 +709,8 @@ enum NamedValue {
     Pair(Literal, Literal),
     /// Several names of one kind (`:from front top right`).
     Names(Vec<String>),
+    /// A line of text (`:title "Spindle housing"`).
+    Text(String),
     /// The value was missing or bare; that was reported already.
     Skip,
 }
@@ -725,6 +728,7 @@ fn label_of(named: &[Named]) -> Option<String> {
         | NamedValue::Lit(_)
         | NamedValue::Pair(..)
         | NamedValue::Names(_)
+        | NamedValue::Text(_)
         | NamedValue::Skip => None,
     })
 }
@@ -734,6 +738,19 @@ fn named_name<'a>(named: &'a [Named], key: &str) -> Option<&'a str> {
         NamedValue::Name(s) if n.key == key => Some(s.as_str()),
         NamedValue::Name(_)
         | NamedValue::Lit(_)
+        | NamedValue::Pair(..)
+        | NamedValue::Names(_)
+        | NamedValue::Text(_)
+        | NamedValue::Skip => None,
+    })
+}
+
+fn named_text(named: &[Named], key: &str) -> Option<String> {
+    named.iter().find_map(|n| match &n.value {
+        NamedValue::Text(t) if n.key == key => Some(t.clone()),
+        NamedValue::Text(_)
+        | NamedValue::Lit(_)
+        | NamedValue::Name(_)
         | NamedValue::Pair(..)
         | NamedValue::Names(_)
         | NamedValue::Skip => None,
@@ -747,6 +764,7 @@ fn named_num(named: &[Named], key: &str) -> Option<f64> {
         | NamedValue::Name(_)
         | NamedValue::Pair(..)
         | NamedValue::Names(_)
+        | NamedValue::Text(_)
         | NamedValue::Skip => None,
     })
 }
@@ -758,6 +776,7 @@ fn named_names<'a>(named: &'a [Named], key: &str) -> Option<&'a [String]> {
         | NamedValue::Pair(..)
         | NamedValue::Lit(_)
         | NamedValue::Name(_)
+        | NamedValue::Text(_)
         | NamedValue::Skip => None,
     })
 }
@@ -769,6 +788,7 @@ fn named_pair(named: &[Named], key: &str) -> Option<(f64, f64)> {
         | NamedValue::Lit(_)
         | NamedValue::Name(_)
         | NamedValue::Names(_)
+        | NamedValue::Text(_)
         | NamedValue::Skip => None,
     })
 }
@@ -814,6 +834,7 @@ fn named_hole(named: &[Named]) -> Option<(&str, Ty, Loc)> {
         | NamedValue::Name(_)
         | NamedValue::Pair(..)
         | NamedValue::Names(_)
+        | NamedValue::Text(_)
         | NamedValue::Skip => None,
     })
 }
@@ -1231,6 +1252,10 @@ impl<'a> Machine<'a> {
             let t = &toks[i];
             match &t.kind {
                 TokenKind::Comment(_) => i += 1,
+                TokenKind::Text(text) => {
+                    self.problem(ProblemKind::StrayText(text.clone()), t.loc);
+                    i += 1;
+                }
                 TokenKind::Literal(l) => {
                     self.stack.push(Slot {
                         ty: l.ty(),
@@ -1448,6 +1473,10 @@ impl<'a> Machine<'a> {
                     loc: l,
                 }) if key != "as" => Some((NamedValue::Lit(*lit), *l)),
                 Some(Token {
+                    kind: TokenKind::Text(t),
+                    loc: l,
+                }) if key != "as" => Some((NamedValue::Text(t.clone()), *l)),
+                Some(Token {
                     kind: TokenKind::BareNumber,
                     loc: l,
                 }) => Some((NamedValue::Skip, *l)),
@@ -1569,6 +1598,14 @@ impl<'a> Machine<'a> {
                             }
                         }
                     }
+                    (NamedValue::Text(_), Ty::Text) => {}
+                    (NamedValue::Text(_), ty) => self.problem(
+                        problem(NamedWhy::Wrong {
+                            expected: ty,
+                            found: Ty::Text,
+                        }),
+                        g.loc,
+                    ),
                     (NamedValue::Pair(..), ty) => self.problem(
                         problem(NamedWhy::Wrong {
                             expected: ty,
@@ -3286,6 +3323,7 @@ impl<'a> Machine<'a> {
             | NamedValue::Name(_)
             | NamedValue::Pair(..)
             | NamedValue::Names(_)
+            | NamedValue::Text(_)
             | NamedValue::Skip => None,
         });
         let named_problem = |key: &str, why: NamedWhy| ProblemKind::NamedValue {
@@ -3483,7 +3521,18 @@ impl<'a> Machine<'a> {
             named_name(named, "size").and_then(SheetSize::parse),
         ) {
             (Mode::Infer, _) | (Mode::Check, None) => Value::Unknown,
-            (Mode::Check, Some(size)) => Value::Sheet(self.board.add_sheet(path.clone(), size)),
+            (Mode::Check, Some(size)) => {
+                let id = self.board.add_sheet(path.clone(), size);
+                self.board.set_title_block(
+                    id,
+                    TitleBlock {
+                        title: named_text(named, "title"),
+                        number: named_text(named, "number"),
+                        drawn_by: named_text(named, "drawn-by"),
+                    },
+                );
+                Value::Sheet(id)
+            }
         };
         self.names.insert(
             path,
@@ -4940,6 +4989,7 @@ impl<'a> Machine<'a> {
                 | TokenKind::Literal(_)
                 | TokenKind::BareNumber
                 | TokenKind::Named(_)
+                | TokenKind::Text(_)
                 | TokenKind::Stack(_)
                 | TokenKind::DefEnd => body.push(t.clone()),
             }

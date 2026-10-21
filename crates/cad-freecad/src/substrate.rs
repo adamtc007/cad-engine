@@ -50,7 +50,7 @@ pub(crate) const RECIPES: &[(&str, &[&str])] = &[
         &["Originals", "Transformations"],
     ),
     ("TechDraw::DrawPage", &["Template"]),
-    ("TechDraw::DrawSVGTemplate", &["Template"]),
+    ("TechDraw::DrawSVGTemplate", &["Template", "EditableTexts"]),
     (
         "TechDraw::DrawProjGroup",
         &["Source", "ProjectionType", "ScaleType", "Scale", "X", "Y"],

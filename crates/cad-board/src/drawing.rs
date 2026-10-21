@@ -440,14 +440,29 @@ impl Export {
     }
 }
 
-/// A sheet: a name and a size.
+/// What a sheet's title block says of the drawing, as the source wrote it; a
+/// field not given is `None` and is drawn blank. (The scale is not here: it is
+/// read from the sheet's views.)
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TitleBlock {
+    pub title: Option<String>,
+    pub number: Option<String>,
+    pub drawn_by: Option<String>,
+}
+
+/// A sheet: a name, a size and its title block.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sheet {
     pub(crate) name: String,
     pub(crate) size: SheetSize,
+    pub(crate) title_block: TitleBlock,
 }
 
 impl Sheet {
+    pub fn title_block(&self) -> &TitleBlock {
+        &self.title_block
+    }
+
     pub fn name(&self) -> &str {
         &self.name
     }

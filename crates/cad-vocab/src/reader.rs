@@ -2,7 +2,8 @@
 //!
 //! Tokens are whitespace-separated. `\ ...` runs to the end of the line;
 //! `( ... -- ... )` is a stack comment; `10 mm`, `5 deg` and `Ø10 mm` are unit
-//! literals (a bare number is an error with a span); `:at` is a named value
+//! literals (a bare number is an error with a span); `"text"` is a line of text,
+//! closed on its own line; `:at` is a named value
 //! key; `:` and `;` open and close a definition. The reader knows no words:
 //! which word a token names is the checker's business.
 
@@ -23,6 +24,8 @@ pub enum TokenKind {
     BareNumber,
     /// `:at`, without the colon.
     Named(String),
+    /// `"text"`, without the quotes: a line of text, no quote inside it.
+    Text(String),
     /// `\ text`, without the backslash, trimmed.
     Comment(String),
     Stack(StackComment),
@@ -170,6 +173,33 @@ pub fn read(src: &str) -> Read {
                 kind: TokenKind::Comment(text.trim().to_owned()),
                 loc: sc.loc_from(start),
             });
+        } else if c == '"' {
+            sc.bump();
+            let mut text = String::new();
+            let mut closed = false;
+            while let Some(c) = sc.peek() {
+                if c == '\n' {
+                    break;
+                }
+                sc.bump();
+                if c == '"' {
+                    closed = true;
+                    break;
+                }
+                text.push(c);
+            }
+            let loc = sc.loc_from(start);
+            if closed {
+                out.tokens.push(Token {
+                    kind: TokenKind::Text(text),
+                    loc,
+                });
+            } else {
+                out.problems.push(Problem::new(
+                    ProblemKind::BadText("no closing `\"` on the line".to_owned()),
+                    loc,
+                ));
+            }
         } else if c == '(' && is_blank_or_end(sc.peek_next()) {
             sc.bump();
             let mut text = String::new();
@@ -381,6 +411,7 @@ mod tests {
                 | TokenKind::BareNumber
                 | TokenKind::Named(_)
                 | TokenKind::Comment(_)
+                | TokenKind::Text(_)
                 | TokenKind::Stack(_)
                 | TokenKind::DefStart
                 | TokenKind::DefEnd) => panic!("{other:?}"),
@@ -392,6 +423,32 @@ mod tests {
             assert!(
                 !matches!(read(not).tokens[0].kind, TokenKind::Literal(_)),
                 "{not}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_quoted_text_is_one_token_and_closes_on_its_line() {
+        assert_eq!(
+            kinds("sheet :title \"Spindle housing, rev A\" :as d"),
+            [
+                TokenKind::Word("sheet".to_owned()),
+                TokenKind::Named("title".to_owned()),
+                TokenKind::Text("Spindle housing, rev A".to_owned()),
+                TokenKind::Named("as".to_owned()),
+                TokenKind::Word("d".to_owned()),
+            ]
+        );
+        assert_eq!(kinds("\"\""), [TokenKind::Text(String::new())]);
+        for open in ["\"no end", "\"no end\nnext \"x\""] {
+            let r = read(open);
+            assert!(
+                matches!(
+                    r.problems.first().map(|p| &p.kind),
+                    Some(ProblemKind::BadText(_))
+                ),
+                "{open}: {:?}",
+                r.problems
             );
         }
     }

@@ -24,7 +24,7 @@ holes walls-of expose :kind bolt-pattern :nominal Ø8 mm :count 4 off :across 80
 \ 80 x 50 centre to centre on the top, each label offset from its view's centre clear of the others. Written out
 \ as DXF headless (SVG and PDF are the GUI renderer's).
 
-sheet :size A4 :as drawing
+sheet :size A4 :title "Spindle housing" :number "SH-001" :drawn-by "cad-engine" :as drawing
 holes drawing views :from front top right :scale 1:2 :at 85 mm 85 mm :as housing-views
 block front-of block back-of mid-plane :as centre-plane
 housing-views top-of section-view :through centre-plane :from below :scale 1:2 :at 210 mm 150 mm :as section-a
