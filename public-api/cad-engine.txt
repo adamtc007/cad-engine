@@ -48,6 +48,9 @@ pub cad_engine::api::Failure::Mismatch::predicted: cad_board::board::Facts
 pub cad_engine::api::Failure::Mismatch::reported: cad_board::board::Facts
 pub cad_engine::api::Failure::NoCounts
 pub cad_engine::api::Failure::NoCounts::label: alloc::string::String
+pub cad_engine::api::Failure::NoSurvivor
+pub cad_engine::api::Failure::NoSurvivor::choice: alloc::string::String
+pub cad_engine::api::Failure::NoSurvivor::refutations: alloc::vec::Vec<alloc::string::String>
 pub cad_engine::api::Failure::Part
 pub cad_engine::api::Failure::Part::failures: alloc::vec::Vec<cad_engine::api::Failure>
 pub cad_engine::api::Failure::Part::file: alloc::string::String
@@ -56,6 +59,10 @@ pub cad_engine::api::Failure::Part::why: alloc::string::String
 pub cad_engine::api::Failure::Read
 pub cad_engine::api::Failure::Read::path: alloc::string::String
 pub cad_engine::api::Failure::Read::why: alloc::string::String
+pub cad_engine::api::Failure::RehearsalBudget
+pub cad_engine::api::Failure::RehearsalBudget::choice: alloc::string::String
+pub cad_engine::api::Failure::RehearsalBudget::limit: u32
+pub cad_engine::api::Failure::RehearsalBudget::used: u32
 pub cad_engine::api::Failure::Sketch
 pub cad_engine::api::Failure::Sketch::fully_constrained: alloc::string::String
 pub cad_engine::api::Failure::Sketch::label: alloc::string::String
@@ -121,6 +128,19 @@ impl core::cmp::PartialEq for cad_engine::api::AssemblyFacts
 pub fn cad_engine::api::AssemblyFacts::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::AssemblyFacts
 pub fn cad_engine::api::AssemblyFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_engine::api::ChoiceFacts
+pub cad_engine::api::ChoiceFacts::alternatives: alloc::vec::Vec<alloc::string::String>
+pub cad_engine::api::ChoiceFacts::chosen: core::option::Option<usize>
+pub cad_engine::api::ChoiceFacts::name: alloc::string::String
+pub cad_engine::api::ChoiceFacts::part: core::option::Option<alloc::string::String>
+pub cad_engine::api::ChoiceFacts::refutations: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>
+pub cad_engine::api::ChoiceFacts::step: alloc::string::String
+impl core::clone::Clone for cad_engine::api::ChoiceFacts
+pub fn cad_engine::api::ChoiceFacts::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_engine::api::ChoiceFacts
+pub fn cad_engine::api::ChoiceFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_engine::api::ChoiceFacts
+pub fn cad_engine::api::ChoiceFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::DimensionFacts
 pub cad_engine::api::DimensionFacts::kind: &'static str
 pub cad_engine::api::DimensionFacts::label: core::option::Option<(f64, f64)>
@@ -162,6 +182,23 @@ impl core::cmp::PartialEq for cad_engine::api::FeatureFacts
 pub fn cad_engine::api::FeatureFacts::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::FeatureFacts
 pub fn cad_engine::api::FeatureFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_engine::api::ForkFacts
+pub cad_engine::api::ForkFacts::alternatives: alloc::vec::Vec<alloc::string::String>
+pub cad_engine::api::ForkFacts::chosen: bool
+pub cad_engine::api::ForkFacts::features: alloc::vec::Vec<cad_engine::api::FeatureFacts>
+pub cad_engine::api::ForkFacts::kernel_calls: u32
+pub cad_engine::api::ForkFacts::refutation: core::option::Option<alloc::string::String>
+pub cad_engine::api::ForkFacts::repeated: u32
+pub cad_engine::api::ForkFacts::shared: u32
+pub cad_engine::api::ForkFacts::tier: &'static str
+pub cad_engine::api::ForkFacts::verified: bool
+pub cad_engine::api::ForkFacts::volume: core::option::Option<f64>
+impl core::clone::Clone for cad_engine::api::ForkFacts
+pub fn cad_engine::api::ForkFacts::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_engine::api::ForkFacts
+pub fn cad_engine::api::ForkFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_engine::api::ForkFacts
+pub fn cad_engine::api::ForkFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::Headless
 impl cad_engine::api::Kernel for cad_engine::api::Headless
 pub fn cad_engine::api::Headless::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
@@ -273,6 +310,7 @@ pub fn cad_engine::api::Outcome::kernel(&self) -> core::option::Option<&cad_engi
 pub fn cad_engine::api::Outcome::legal_moves(&self) -> &[cad_engine::api::Move]
 pub fn cad_engine::api::Outcome::problems(&self) -> &[cad_vocab::problem::Problem]
 pub fn cad_engine::api::Outcome::queries(&self) -> &[cad_vocab::check::QueryItem]
+pub fn cad_engine::api::Outcome::rehearsal(&self) -> core::option::Option<&cad_engine::api::RehearsalFacts>
 pub fn cad_engine::api::Outcome::rendered(&self) -> core::option::Option<&cad_engine::api::RenderFacts>
 pub fn cad_engine::api::Outcome::rounds(&self) -> usize
 pub fn cad_engine::api::Outcome::settled(&self) -> &[alloc::string::String]
@@ -291,6 +329,16 @@ pub fn cad_engine::api::Persistent::run(&self, &cad_lower::model::Body, &std::pa
 pub fn cad_engine::api::Persistent::run_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 impl core::default::Default for cad_engine::api::Persistent
 pub fn cad_engine::api::Persistent::default() -> Self
+pub struct cad_engine::api::RehearsalFacts
+pub cad_engine::api::RehearsalFacts::budget: (u32, u32)
+pub cad_engine::api::RehearsalFacts::choices: alloc::vec::Vec<cad_engine::api::ChoiceFacts>
+pub cad_engine::api::RehearsalFacts::forks: alloc::vec::Vec<cad_engine::api::ForkFacts>
+impl core::clone::Clone for cad_engine::api::RehearsalFacts
+pub fn cad_engine::api::RehearsalFacts::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_engine::api::RehearsalFacts
+pub fn cad_engine::api::RehearsalFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_engine::api::RehearsalFacts
+pub fn cad_engine::api::RehearsalFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::RenderFacts
 pub cad_engine::api::RenderFacts::bytes: u64
 pub cad_engine::api::RenderFacts::executor: cad_engine::api::Executor
@@ -346,6 +394,7 @@ pub fn cad_engine::api::Persistent::run_assembly(&self, &cad_lower::assembly::As
 pub fn cad_engine::api::build(&str, &std::path::Path) -> cad_engine::api::Outcome
 pub fn cad_engine::api::build_file(&std::path::Path, &std::path::Path) -> cad_engine::api::Outcome
 pub fn cad_engine::api::build_file_with(&std::path::Path, &dyn cad_engine::api::Kernel, &std::path::Path) -> cad_engine::api::Outcome
+pub fn cad_engine::api::build_file_within(&std::path::Path, &dyn cad_engine::api::Kernel, &std::path::Path, u32) -> cad_engine::api::Outcome
 pub fn cad_engine::api::build_with(&str, &dyn cad_engine::api::Kernel, &std::path::Path) -> cad_engine::api::Outcome
 pub fn cad_engine::api::check_design(&str, &cad_vocab::lexicon::Lexicon, &std::path::Path) -> cad_vocab::check::Report
 pub fn cad_engine::api::dimensions(&cad_board::board::Board) -> alloc::vec::Vec<cad_engine::api::DimensionFacts>

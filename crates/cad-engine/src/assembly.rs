@@ -13,13 +13,14 @@ use cad_freecad::api::{Report, RunError};
 use cad_lower::api::{Assembly, LinkTarget, lower_assembly};
 use cad_vocab::api::{Lexicon, Offers, Parts, Problem, Report as Checked, check, check_assembly};
 
-use crate::build::{bounds, failed, is_gap_refusal, legal_moves, rounds, substrate_facts};
+use crate::build::{bounds, failed, is_gap_refusal, legal_moves, substrate_facts};
 use crate::kernel::Kernel;
 use crate::outcome::{
     AssemblyDofFacts, AssemblyFacts, Failure, InstanceDofFacts, InstanceFacts, InterferenceFacts,
     KernelFacts, MateFacts, Outcome, Status, dimensions, interfaces,
 };
 use crate::parts::{part_dir, part_facts};
+use crate::rehearse::{Budget, rehearse};
 
 pub(crate) fn build(
     source: &str,
@@ -28,6 +29,7 @@ pub(crate) fn build(
     base: &Path,
     kernel: &dyn Kernel,
     out_dir: &Path,
+    budget: &Budget,
 ) -> Outcome {
     // each part's own file, read and checked once, however many parts are
     // made from it: the interfaces it declares are what the mates are
@@ -42,6 +44,7 @@ pub(crate) fn build(
     }
     let mut parts = Parts::new();
     let mut built: BTreeMap<&str, Status> = BTreeMap::new();
+    let mut rehearsals = Vec::new();
     for pf in first.part_files() {
         let Some(src) = sources.get(pf.file()) else {
             continue;
@@ -55,7 +58,19 @@ pub(crate) fn build(
             why,
             failures: its_own,
         };
-        let o = rounds(src, kernel, &part_dir(out_dir, pf.file()));
+        // a part's choice points are settled in its own build, never across
+        // the sub-assembly boundary; the budget is the whole build's
+        let o = rehearse(
+            src,
+            &check(src, lexicon),
+            Some(pf.file()),
+            kernel,
+            &part_dir(out_dir, pf.file()),
+            budget,
+        );
+        if let Some(r) = o.rehearsal() {
+            rehearsals.push(r.clone());
+        }
         built.insert(pf.file(), o.status());
         match part_facts(&o, src) {
             Some(facts) => {
@@ -142,6 +157,7 @@ pub(crate) fn build(
         topology: None,
         instances,
         assembly,
+        rehearsal: crate::rehearse::merged(rehearsals, budget),
     }
 }
 

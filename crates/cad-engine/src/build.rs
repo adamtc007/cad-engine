@@ -12,7 +12,7 @@ use cad_freecad::api::{
 };
 use cad_lower::api::{Body, Feature, lower_prefix};
 use cad_vocab::api::{
-    Item, Known, Lexicon, Oracle, Problem, ProblemKind, Report, Views, check, check_resolved,
+    Choose, Item, Known, Lexicon, Oracle, Problem, ProblemKind, Report, Views, check, check_chosen,
 };
 
 use crate::kernel::{Kernel, Persistent};
@@ -20,6 +20,7 @@ use crate::outcome::{
     Executor, ExportFacts, Failure, FeatureFacts, KernelFacts, Move, Outcome, SketchDof, Source,
     Status, SubstrateFacts, dimensions, interfaces,
 };
+use crate::rehearse::{Budget, rehearse};
 
 /// Rounds of check, run and record before giving up on settling.
 const MAX_ROUNDS: usize = 8;
@@ -39,12 +40,23 @@ pub fn build_file(path: &Path, out_dir: &Path) -> Outcome {
 
 /// As `build_file`, with a given kernel.
 pub fn build_file_with(path: &Path, kernel: &dyn Kernel, out_dir: &Path) -> Outcome {
+    file(path, kernel, out_dir, &Budget::from_env())
+}
+
+/// As `build_file_with`, rehearsing the choice points within `budget`
+/// kernel calls, whatever `CAD_REHEARSAL_BUDGET` says.
+pub fn build_file_within(path: &Path, kernel: &dyn Kernel, out_dir: &Path, budget: u32) -> Outcome {
+    file(path, kernel, out_dir, &Budget::new(budget))
+}
+
+fn file(path: &Path, kernel: &dyn Kernel, out_dir: &Path, budget: &Budget) -> Outcome {
     match std::fs::read_to_string(path) {
         Ok(source) => design(
             &source,
             path.parent().unwrap_or_else(|| Path::new(".")),
             kernel,
             out_dir,
+            budget,
         ),
         Err(e) => failed_without_a_check(vec![Failure::Read {
             path: path.display().to_string(),
@@ -56,7 +68,13 @@ pub fn build_file_with(path: &Path, kernel: &dyn Kernel, out_dir: &Path) -> Outc
 /// A design: a part, built in rounds; or an assembly (one that names parts
 /// or places instances), whose parts (named by `part`, relative to `base`)
 /// are each built as their own design first.
-fn design(source: &str, base: &Path, kernel: &dyn Kernel, out_dir: &Path) -> Outcome {
+fn design(
+    source: &str,
+    base: &Path,
+    kernel: &dyn Kernel,
+    out_dir: &Path,
+    budget: &Budget,
+) -> Outcome {
     let lexicon = match Lexicon::base() {
         Ok(l) => l,
         Err(e) => return failed_without_a_check(vec![Failure::Lexicon(format!("{e:?}"))]),
@@ -64,9 +82,9 @@ fn design(source: &str, base: &Path, kernel: &dyn Kernel, out_dir: &Path) -> Out
     let first = check(source, &lexicon);
     // an assembly names parts made in files of their own, or places instances
     if first.part_files().is_empty() && first.board().iter::<InstanceId>().is_empty() {
-        return rounds(source, kernel, out_dir);
+        return rehearse(source, &first, None, kernel, out_dir, budget);
     }
-    crate::assembly::build(source, &first, &lexicon, base, kernel, out_dir)
+    crate::assembly::build(source, &first, &lexicon, base, kernel, out_dir, budget)
 }
 
 fn feature_name(f: &Feature) -> &str {
@@ -121,6 +139,7 @@ pub(crate) fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outc
         topology: None,
         instances: Vec::new(),
         assembly: None,
+        rehearsal: None,
     }
 }
 
@@ -147,6 +166,7 @@ pub(crate) fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
         topology: None,
         instances: Vec::new(),
         assembly: None,
+        rehearsal: None,
     }
 }
 
@@ -390,11 +410,18 @@ pub(crate) fn is_gap_refusal(p: &Problem) -> bool {
 /// it says of a feature the board could not predict is recorded, and the
 /// source is checked again, since new facts can make later words legal.
 pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome {
-    design(source, Path::new("."), kernel, out_dir)
+    design(source, Path::new("."), kernel, out_dir, &Budget::from_env())
 }
 
-/// A part's build: the rounds of check, run and record.
-pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome {
+/// A part's build: the rounds of check, run and record, taking the
+/// alternatives `choose` names at its choice points (a fork, as rehearsal
+/// plays it; the first of each where it names none).
+pub(crate) fn rounds(
+    source: &str,
+    choose: &Choose,
+    kernel: &dyn Kernel,
+    out_dir: &Path,
+) -> Outcome {
     let lexicon = match Lexicon::base() {
         Ok(l) => l,
         Err(e) => return failed_without_a_check(vec![Failure::Lexicon(format!("{e:?}"))]),
@@ -413,7 +440,7 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
             nodes: covered,
             views: &views,
         });
-        let rep = check_resolved(source, &lexicon, &known, oracle);
+        let rep = check_chosen(source, &lexicon, &known, oracle, choose);
         let errors: Vec<Problem> = rep
             .problems()
             .iter()
@@ -830,6 +857,7 @@ pub(crate) fn rounds(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outco
             topology: Some(topology(&report, &objects)),
             instances: Vec::new(),
             assembly: None,
+            rehearsal: None,
         };
     }
     let pending: Vec<String> = known.keys().cloned().collect();

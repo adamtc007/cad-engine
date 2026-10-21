@@ -4,7 +4,7 @@
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
 cad-board 275 # cad-asm-003 step 2: the choice point (ChoicePoint::new, name, step, unit, alternatives, settled), a board node with the author's alternatives and its step
-cad-engine 33 # cad-asm-002 step 5: check_design, an assembly checked against its parts' own files before anything is built (Law 5)
+cad-engine 35 # cad-asm-003 step 3: Outcome::rehearsal, the choice points settled and every fork played; build_file_within, a build within a given kernel-call budget
 cad-freecad 16 # cad-asm-001 step 3: run_assembly, Session::run_assembly
 cad-lower 5 # cad-asm-001 step 3: lower_assembly
 cad-mcp 10 # cad-ref-006 step 5: the export and render tools

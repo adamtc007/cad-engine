@@ -168,6 +168,19 @@ pub enum Failure {
         predicted: f64,
         reported: f64,
     },
+    /// No alternative of a choice point verified: each alternative written,
+    /// with what refuted it (V&S: Limits on rehearsal).
+    NoSurvivor {
+        choice: String,
+        refutations: Vec<String>,
+    },
+    /// Rehearsal would need more kernel calls than the build's budget
+    /// (`CAD_REHEARSAL_BUDGET`, default 50): the choice point it was at.
+    RehearsalBudget {
+        choice: String,
+        used: u32,
+        limit: u32,
+    },
 }
 
 /// A sketch's degrees of freedom twice: as the board's ledger counts them from
@@ -374,6 +387,58 @@ pub struct Outcome {
     pub(crate) instances: Vec<InstanceFacts>,
     /// The assembly's own facts, where it was run.
     pub(crate) assembly: Option<AssemblyFacts>,
+    /// What rehearsal did at the choice points, where the design has any.
+    pub(crate) rehearsal: Option<RehearsalFacts>,
+}
+
+/// What rehearsal did at a design's choice points (V&S: Planning and
+/// rehearsal, "Limits on rehearsal"): each choice point with the alternative
+/// that settled it and what refuted the others; every fork played, the
+/// chosen one marked and the discarded kept as evidence, each with its
+/// facts; and the kernel calls made against the build's budget
+/// (`rehearsal_budget: used/limit`). The proof-carrying runbook.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RehearsalFacts {
+    pub choices: Vec<ChoiceFacts>,
+    pub forks: Vec<ForkFacts>,
+    /// Kernel calls made in the build, and the most it may make.
+    pub budget: (u32, u32),
+}
+
+/// A choice point: its name, the step it belongs to, the part file it is
+/// in (an assembly's part; `None` for the design built), the alternatives
+/// as written, the one that settled it (`None` where none did), and each
+/// alternative refuted, with what refuted it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ChoiceFacts {
+    pub name: String,
+    pub step: String,
+    pub part: Option<String>,
+    pub alternatives: Vec<String>,
+    pub chosen: Option<usize>,
+    pub refutations: Vec<(String, String)>,
+}
+
+/// A fork played: the alternative taken at each choice point, in order;
+/// whether every step verified (predicted == facts, no failure) and whether
+/// it is the one chosen; the tier it was refuted at (`intent`, by the
+/// checker, no kernel call; `realised`, by the kernel's facts) and what
+/// refuted it; the facts it built; its kernel calls; the rounds it was
+/// served from the prefix it shares with a fork before it; and the rounds
+/// that asked again of a body it had run itself (the round after a fact is
+/// learned), answered from that run (one source, one kernel, one result).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ForkFacts {
+    pub alternatives: Vec<String>,
+    pub verified: bool,
+    pub chosen: bool,
+    pub tier: &'static str,
+    pub refutation: Option<String>,
+    pub features: Vec<FeatureFacts>,
+    pub volume: Option<f64>,
+    pub kernel_calls: u32,
+    pub shared: u32,
+    pub repeated: u32,
 }
 
 /// A picture of a design, drawn as a PNG: of which sheet or view, where, by
@@ -482,6 +547,11 @@ impl Outcome {
     /// The assembly's own facts, where it was run.
     pub fn assembly(&self) -> Option<&AssemblyFacts> {
         self.assembly.as_ref()
+    }
+
+    /// What rehearsal did at the choice points; `None` for a design with none.
+    pub fn rehearsal(&self) -> Option<&RehearsalFacts> {
+        self.rehearsal.as_ref()
     }
 }
 

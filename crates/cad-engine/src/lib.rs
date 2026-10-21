@@ -29,16 +29,17 @@ mod deliver;
 mod kernel;
 mod outcome;
 mod parts;
+mod rehearse;
 
 pub mod api {
     pub use crate::assembly::check_design;
-    pub use crate::build::{build, build_file, build_file_with, build_with};
+    pub use crate::build::{build, build_file, build_file_with, build_file_within, build_with};
     pub use crate::deliver::{export, render};
     pub use crate::kernel::{Headless, Kernel, Persistent};
     pub use crate::outcome::{
-        AssemblyDofFacts, AssemblyFacts, DimensionFacts, Executor, ExportFacts, Failure,
-        FeatureFacts, InstanceDofFacts, InstanceFacts, InterfaceFacts, InterferenceFacts,
-        KernelFacts, MateFacts, Move, Outcome, RenderFacts, SketchDof, Source, Status,
-        SubstrateFacts, dimensions, interfaces, word_name,
+        AssemblyDofFacts, AssemblyFacts, ChoiceFacts, DimensionFacts, Executor, ExportFacts,
+        Failure, FeatureFacts, ForkFacts, InstanceDofFacts, InstanceFacts, InterfaceFacts,
+        InterferenceFacts, KernelFacts, MateFacts, Move, Outcome, RehearsalFacts, RenderFacts,
+        SketchDof, Source, Status, SubstrateFacts, dimensions, interfaces, word_name,
     };
 }

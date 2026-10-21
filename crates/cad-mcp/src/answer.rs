@@ -1,12 +1,12 @@
 //! The answers, shaped as JSON values from the typed results.
 
 use cad_board::api::{
-    Board, BoundingBox, Cursor, CylinderSite, Euler, Facts, InterfaceGeometry, PartId, PartSource,
-    RefId, Resolution, Word,
+    Board, BoundingBox, ChoiceId, Cursor, CylinderSite, Euler, Facts, InterfaceGeometry, PartId,
+    PartSource, RefId, Resolution, Word,
 };
 use cad_engine::api::{
-    AssemblyFacts, DimensionFacts, Executor, Failure, InstanceFacts, InterfaceFacts, Move, Outcome,
-    SketchDof, Source, Status, word_name,
+    AssemblyFacts, ChoiceFacts, DimensionFacts, Executor, Failure, ForkFacts, InstanceFacts,
+    InterfaceFacts, Move, Outcome, SketchDof, Source, Status, word_name,
 };
 use cad_vocab::api::{ErroredSketch, Problem, QUERY_CODE, QueryItem, Vocab};
 use serde_json::{Map, Value, json};
@@ -195,6 +195,8 @@ fn failure(f: &Failure) -> Value {
         Failure::Read { path, .. } => ("read", Some(path.clone())),
         Failure::Part { name, .. } => ("part", Some(name.clone())),
         Failure::Instance { name, .. } => ("instance", Some(name.clone())),
+        Failure::NoSurvivor { choice, .. } => ("no_survivor", Some(choice.clone())),
+        Failure::RehearsalBudget { choice, .. } => ("rehearsal_budget", Some(choice.clone())),
     };
     let mut v = Map::new();
     v.insert("kind".to_owned(), json!(kind));
@@ -279,7 +281,45 @@ pub(crate) fn build(o: &Outcome) -> Value {
         // an assembly: each instance with its link's facts, and the whole
         "instances": o.instances().iter().map(instance).collect::<Vec<_>>(),
         "assembly": o.assembly().map(assembly),
+        // rehearsal at the choice points (V&S: Limits on rehearsal)
+        "choices": o.rehearsal().map(|r| r.choices.iter().map(choice).collect::<Vec<_>>()),
+        "forks": o.rehearsal().map(|r| r.forks.iter().map(fork).collect::<Vec<_>>()),
+        "rehearsal_budget": o.rehearsal().map(|r| format!("{}/{}", r.budget.0, r.budget.1)),
         "rounds": o.rounds(),
+    })
+}
+
+/// A choice point: its alternatives, the one chosen, and what refuted the others.
+fn choice(c: &ChoiceFacts) -> Value {
+    json!({
+        "choice": c.name,
+        "step": c.step,
+        "part": c.part,
+        "alternatives": c.alternatives,
+        "chosen": c.chosen.and_then(|n| c.alternatives.get(n)),
+        "refutations": c.refutations.iter().map(|(a, why)| json!({
+            "alternative": a,
+            "refuted_by": why,
+        })).collect::<Vec<_>>(),
+    })
+}
+
+/// A fork played, with its facts: chosen, or kept as evidence.
+fn fork(f: &ForkFacts) -> Value {
+    json!({
+        "alternatives": f.alternatives,
+        "verified": f.verified,
+        "chosen": f.chosen,
+        "tier": f.tier,
+        "refutation": f.refutation,
+        "features": f.features.iter().map(|x| json!({
+            "feature": x.label,
+            "facts": facts(x.facts),
+        })).collect::<Vec<_>>(),
+        "volume": f.volume,
+        "kernel_calls": f.kernel_calls,
+        "shared_rounds": f.shared,
+        "repeated_rounds": f.repeated,
     })
 }
 
@@ -483,6 +523,34 @@ pub(crate) fn legal_moves(
     // a cursor inside a hole: the words that would fill it
     if let Some(q) = hole {
         v.insert("fills".to_owned(), query(q));
+    }
+    // a cursor at a choice point: the alternatives the author wrote fill it,
+    // and nothing else (the runtime invents none)
+    let at_choice = board
+        .iter::<ChoiceId>()
+        .into_iter()
+        .filter_map(|c| board.get(c))
+        .find(|c| c.name() == label || board.label(c.step()) == Some(label));
+    if let Some(c) = at_choice {
+        let written: Vec<String> = c
+            .alternatives()
+            .iter()
+            .map(|a| match c.unit() {
+                "diameter" => format!("Ø{a} mm"),
+                "angle" => format!("{a} deg"),
+                "count" => format!("{a} off"),
+                _ => format!("{a} mm"),
+            })
+            .collect();
+        v.insert(
+            "fills".to_owned(),
+            json!({
+                "choice": c.name(),
+                "step": board.label(c.step()),
+                "kind": c.unit(),
+                "fills": written,
+            }),
+        );
     }
     Value::Object(v)
 }
