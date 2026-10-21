@@ -347,6 +347,7 @@ pub fn cad_engine::api::build(&str, &std::path::Path) -> cad_engine::api::Outcom
 pub fn cad_engine::api::build_file(&std::path::Path, &std::path::Path) -> cad_engine::api::Outcome
 pub fn cad_engine::api::build_file_with(&std::path::Path, &dyn cad_engine::api::Kernel, &std::path::Path) -> cad_engine::api::Outcome
 pub fn cad_engine::api::build_with(&str, &dyn cad_engine::api::Kernel, &std::path::Path) -> cad_engine::api::Outcome
+pub fn cad_engine::api::check_design(&str, &cad_vocab::lexicon::Lexicon, &std::path::Path) -> cad_vocab::check::Report
 pub fn cad_engine::api::dimensions(&cad_board::board::Board) -> alloc::vec::Vec<cad_engine::api::DimensionFacts>
 pub fn cad_engine::api::export(&str, &std::path::Path, &str, &str) -> cad_engine::api::Outcome
 pub fn cad_engine::api::interfaces(&cad_board::board::Board) -> alloc::vec::Vec<cad_engine::api::InterfaceFacts>

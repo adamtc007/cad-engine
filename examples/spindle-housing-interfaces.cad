@@ -1,4 +1,4 @@
-\ Spindle housing 120 x 80 x 60, dressed, and the interfaces it offers: the bore a spindle runs in, the top a cover sits on, the feet it bolts down by.
+\ Spindle housing 120 x 80 x 60, dressed, and the interfaces it offers: the bore a spindle runs in, the top and the bottom a bearing cap seats on, the feet it bolts down by.
 xy sketch footprint :at 0 mm            ( plane -- sketch )
   origin 120 mm 80 mm rect              ( point2 w h -- )
 end-sketch                              ( sketch -- )
@@ -19,3 +19,4 @@ bored around 1 mm chamfer :as lead-in                       ( edges length -- so
 bored walls-of expose :kind bore :nominal Ø40 mm :fit H7 :as bore                                      ( faces -- interface )
 block top-of expose :kind face :as top                                                                 ( faces -- interface )
 holes walls-of expose :kind bolt-pattern :nominal Ø8 mm :count 4 off :across 80 mm :by 50 mm :as feet  ( faces -- interface )
+block bottom-of expose :kind face :as bottom                                                           ( faces -- interface )

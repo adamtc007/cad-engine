@@ -88,7 +88,8 @@ fn a_part_brings_its_recorded_facts_and_nothing_of_its_history() {
         [
             ("bore", InterfaceKind::Bore),
             ("top", InterfaceKind::Face),
-            ("feet", InterfaceKind::BoltPattern)
+            ("feet", InterfaceKind::BoltPattern),
+            ("bottom", InterfaceKind::Face)
         ]
     );
     match &f.interfaces[0].geometry {

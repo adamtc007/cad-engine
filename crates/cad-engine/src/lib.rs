@@ -31,6 +31,7 @@ mod outcome;
 mod parts;
 
 pub mod api {
+    pub use crate::assembly::check_design;
     pub use crate::build::{build, build_file, build_file_with, build_with};
     pub use crate::deliver::{export, render};
     pub use crate::kernel::{Headless, Kernel, Persistent};

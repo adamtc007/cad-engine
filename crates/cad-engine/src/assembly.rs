@@ -145,6 +145,20 @@ pub(crate) fn build(
     }
 }
 
+/// Check a design without building anything (Law 5): a part as `check`
+/// does; an assembly against the interfaces its parts' own files declare,
+/// read relative to `base`, so a mate that does not fit, over-constrains or
+/// closes a loop is found before any kernel runs. A part file that cannot be
+/// read leaves its interfaces unknown here; its build says why.
+pub fn check_design(source: &str, lexicon: &Lexicon, base: &Path) -> Checked {
+    let first = check(source, lexicon);
+    if first.part_files().is_empty() {
+        return first;
+    }
+    let (_, offers, _) = read_parts(&first, lexicon, base);
+    check_assembly(source, lexicon, &Parts::new(), &offers)
+}
+
 /// The problems that refuse a build: errors, and the explicit gaps refused.
 fn check_errors(rep: &Checked) -> Vec<Problem> {
     rep.problems()

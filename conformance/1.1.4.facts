@@ -67,7 +67,99 @@ cube-drawing	fcstd.width.SavedGeometry.0.brp	cd1fc536f0d576cd
 cube-drawing	fcstd.width.SavedGeometry.1.brp	5b7e863f06f9a81e
 cube-drawing	feature.cube	predicted (8,12,6,6,1,0) solids 1
 cube-drawing	status	built
-headstock-parts	assembly	4 instances, volume 731455.6007, dof AssemblyDofFacts { instances: 4, grounded: 0, removed: 0, mobility: 24 }
+headstock	assembly	4 instances, volume 731455.6007, dof AssemblyDofFacts { instances: 4, grounded: 1, removed: 12, mobility: 6, pending: 1, after: [("cap-1-seated", 15), ("cap-1-bolted", 12), ("cap-2-seated", 9), ("cap-2-bolted", 6), ("spindle-in-bore", 6)], each: [InstanceDofFacts { name: "housing-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cap-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cap-2", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+headstock	body.bbox	120.0000,225.0000,315.0000
+headstock	body.solids	4
+headstock	body.valid	true
+headstock	body.volume	731455.6007
+headstock	fcstd.Assembly.FCStd.Document.xml	89d17568648b2077
+headstock	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
+headstock	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
+headstock	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
+headstock	fcstd.Assembly.FCStd.PlacementList3	e4bc59d9252bfa4d
+headstock	fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
+headstock	fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
+headstock	fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
+headstock	fcstd.Assembly.FCStd.ScaleList3	e4bc59d9252bfa4d
+headstock	fcstd.bearing-cap/Part.FCStd.Document.xml	3cf391dce37a14e5
+headstock	fcstd.bearing-cap/Part.FCStd.Part.Shape.Map.txt	8bf54c6193221ab2
+headstock	fcstd.bearing-cap/Part.FCStd.Part.Shape.brp	15a5cf2d7b186655
+headstock	fcstd.bearing-cap/Part.FCStd.StringHasher.Table.txt	a397105dd1321820
+headstock	fcstd.bearing-cap/Part.FCStd.bolts.InternalShape.brp	cbf29ce484222325
+headstock	fcstd.bearing-cap/Part.FCStd.bolts.Shape.Map.txt	a74fcdc99aa303c7
+headstock	fcstd.bearing-cap/Part.FCStd.bolts.Shape.brp	0d302bd9b83ff331
+headstock	fcstd.bearing-cap/Part.FCStd.bored.AddSubShape.Map.txt	a955f7948218f4d0
+headstock	fcstd.bearing-cap/Part.FCStd.bored.AddSubShape.brp	8f7b2f11545bbfd7
+headstock	fcstd.bearing-cap/Part.FCStd.bored.Shape.Map.txt	7ae1af01c6ee9644
+headstock	fcstd.bearing-cap/Part.FCStd.bored.Shape.brp	69340fb187d9f876
+headstock	fcstd.bearing-cap/Part.FCStd.bored.SuppressedShape.brp	cbf29ce484222325
+headstock	fcstd.bearing-cap/Part.FCStd.centre.InternalShape.brp	cbf29ce484222325
+headstock	fcstd.bearing-cap/Part.FCStd.centre.Shape.Map.txt	aff3e6f3651fdb9a
+headstock	fcstd.bearing-cap/Part.FCStd.centre.Shape.brp	c1a3beedf8a81b45
+headstock	fcstd.bearing-cap/Part.FCStd.holes.AddSubShape.Map.txt	f22f8cdb297d8a5a
+headstock	fcstd.bearing-cap/Part.FCStd.holes.AddSubShape.brp	ce77ae121f8a304c
+headstock	fcstd.bearing-cap/Part.FCStd.holes.Shape.Map.txt	c2990a491d867c17
+headstock	fcstd.bearing-cap/Part.FCStd.holes.Shape.brp	3d70c1bbcd6bbc38
+headstock	fcstd.bearing-cap/Part.FCStd.holes.SuppressedShape.brp	cbf29ce484222325
+headstock	fcstd.bearing-cap/Part.FCStd.outline.InternalShape.brp	cbf29ce484222325
+headstock	fcstd.bearing-cap/Part.FCStd.outline.Shape.Map.txt	b224c5fbfef0d9db
+headstock	fcstd.bearing-cap/Part.FCStd.outline.Shape.brp	c8a6ae787505796e
+headstock	fcstd.bearing-cap/Part.FCStd.plate.AddSubShape.Map.txt	00a12442944d6cca
+headstock	fcstd.bearing-cap/Part.FCStd.plate.AddSubShape.brp	61eb5430aa5fbede
+headstock	fcstd.bearing-cap/Part.FCStd.plate.Shape.Map.txt	8a9f73ed463437d0
+headstock	fcstd.bearing-cap/Part.FCStd.plate.Shape.brp	72446c34536c91bd
+headstock	fcstd.bearing-cap/Part.FCStd.plate.SuppressedShape.brp	cbf29ce484222325
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.Document.xml	c3559d1757ba5d58
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.Part.Shape.Map.txt	47ddb44c38ae6a43
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.Part.Shape.brp	d73873a4f1692a4f
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.StringHasher.Table.txt	7d0b5184a2c5b7fa
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.block.AddSubShape.Map.txt	00a12442944d6cca
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.block.AddSubShape.brp	cd73f728d21892ea
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.block.Shape.Map.txt	8a9f73ed463437d0
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.block.Shape.brp	5538edf3c78ba5bd
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.block.SuppressedShape.brp	cbf29ce484222325
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.bolts.InternalShape.brp	cbf29ce484222325
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.bolts.Shape.Map.txt	a74fcdc99aa303c7
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.bolts.Shape.brp	1b9da2d5aae41907
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.bored.AddSubShape.Map.txt	a955f7948218f4d0
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.bored.AddSubShape.brp	59856d3eb6408e14
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.bored.Shape.Map.txt	7ae1af01c6ee9644
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.bored.Shape.brp	02257a7c17ca578b
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.bored.SuppressedShape.brp	cbf29ce484222325
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.centre.InternalShape.brp	cbf29ce484222325
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.centre.Shape.Map.txt	aff3e6f3651fdb9a
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.centre.Shape.brp	b914bc4c291b68b1
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.corners.AddSubShape.brp	cbf29ce484222325
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.corners.Shape.Map.txt	c54ed924b5dbe5f8
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.corners.Shape.brp	ea264ede8eb3e65d
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.corners.SuppressedShape.brp	cbf29ce484222325
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.footprint.InternalShape.brp	cbf29ce484222325
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.footprint.Shape.Map.txt	b224c5fbfef0d9db
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.footprint.Shape.brp	c8a6ae787505796e
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.holes.AddSubShape.Map.txt	f22f8cdb297d8a5a
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.holes.AddSubShape.brp	eecf664b34814daa
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.holes.Shape.Map.txt	88bcc05cf4bfa25f
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.holes.Shape.brp	23871425a7d4dc9d
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.holes.SuppressedShape.brp	cbf29ce484222325
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.lead_in.AddSubShape.brp	cbf29ce484222325
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.lead_in.Shape.Map.txt	98212a9cf00f3fe1
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.lead_in.Shape.brp	93682fd654e04ca4
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.lead_in.SuppressedShape.brp	cbf29ce484222325
+headstock	fcstd.tbd-spindle.FCStd.Document.xml	b15a673fce705c5e
+headstock	fcstd.tbd-spindle.FCStd.Envelope.Shape.brp	74bc50944b4496a3
+headstock	instance.cap-1	cap ok bbox Some(([0.0, 0.0, 60.0], [120.0, 80.0, 75.0])) volume Some(122134.5151)
+headstock	instance.cap-2	cap ok bbox Some(([0.0, -0.0, -15.0], [120.0, 80.0, 0.0])) volume Some(122134.5151)
+headstock	instance.housing-1	housing ok bbox Some(([-0.0, -0.0, 0.0], [120.0, 80.0, 60.0])) volume Some(487186.5705)
+headstock	instance.spindle-1	spindle ok bbox Some(([35.0, 175.0, 0.0], [85.0, 225.0, 300.0])) volume Some(589048.6225)
+headstock	interface.journal	pending: the part itself: `spindle` is tbd (`spindle`)
+headstock	interference.cap-1.cap-2	clear by bounds
+headstock	interference.cap-1.spindle-1	clear by bounds
+headstock	interference.cap-2.spindle-1	clear by bounds
+headstock	interference.housing-1.cap-1	0.0000 interferes false
+headstock	interference.housing-1.cap-2	0.0000 interferes false
+headstock	interference.housing-1.spindle-1	clear by bounds
+headstock	status	partial
+headstock-parts	assembly	4 instances, volume 731455.6007, dof AssemblyDofFacts { instances: 4, grounded: 0, removed: 0, mobility: 24, pending: 0, after: [], each: [InstanceDofFacts { name: "housing-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }, InstanceDofFacts { name: "cap-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }, InstanceDofFacts { name: "cap-2", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 headstock-parts	body.bbox	520.0000,225.0000,300.0000
 headstock-parts	body.solids	4
 headstock-parts	body.valid	true
@@ -152,12 +244,12 @@ headstock-parts	instance.cap-2	cap ok bbox Some(([400.0, 0.0, 0.0], [520.0, 80.0
 headstock-parts	instance.housing-1	housing ok bbox Some(([-0.0, -0.0, 0.0], [120.0, 80.0, 60.0])) volume Some(487186.5705)
 headstock-parts	instance.spindle-1	spindle ok bbox Some(([35.0, 175.0, 0.0], [85.0, 225.0, 300.0])) volume Some(589048.6225)
 headstock-parts	interface.journal	pending: the part itself: `spindle` is tbd (`spindle`)
-headstock-parts	interference.cap-1.cap-2	0.0000 interferes false
-headstock-parts	interference.cap-1.spindle-1	0.0000 interferes false
-headstock-parts	interference.cap-2.spindle-1	0.0000 interferes false
-headstock-parts	interference.housing-1.cap-1	0.0000 interferes false
-headstock-parts	interference.housing-1.cap-2	0.0000 interferes false
-headstock-parts	interference.housing-1.spindle-1	0.0000 interferes false
+headstock-parts	interference.cap-1.cap-2	clear by bounds
+headstock-parts	interference.cap-1.spindle-1	clear by bounds
+headstock-parts	interference.cap-2.spindle-1	clear by bounds
+headstock-parts	interference.housing-1.cap-1	clear by bounds
+headstock-parts	interference.housing-1.cap-2	clear by bounds
+headstock-parts	interference.housing-1.spindle-1	clear by bounds
 headstock-parts	status	partial
 plate	body.bbox	40.0000,20.0000,10.0000
 plate	body.solids	1
@@ -482,6 +574,7 @@ spindle-housing-interfaces	feature.corners	predicted (26,39,15,25,1,5) solids 1
 spindle-housing-interfaces	feature.holes	predicted (18,27,11,21,1,5) solids 1
 spindle-housing-interfaces	feature.lead-in	settled (27,41,16,26,1,5) solids 1
 spindle-housing-interfaces	interface.bore	resolved to Face15
+spindle-housing-interfaces	interface.bottom	resolved to Face16
 spindle-housing-interfaces	interface.feet	resolved to Face11 Face12 Face13 Face14
 spindle-housing-interfaces	interface.top	resolved to Face1
 spindle-housing-interfaces	status	built

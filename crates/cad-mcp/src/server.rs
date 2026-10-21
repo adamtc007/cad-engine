@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use cad_board::api::Cursor;
+use cad_engine::api::check_design;
 use cad_vocab::api::{Lexicon, check as check_source};
 use rmcp::{
     ErrorData as McpError, ServerHandler,
@@ -189,11 +190,17 @@ impl CadServer {
     }
 
     #[tool(
-        description = "Check a .cad file: diagnostics with line and column (each hole in the design, a `?` or a `tbd`, as an info diagnostic at its span, code Q0001), the queries list, and the degrees of freedom of each sketch. Runs no kernel."
+        description = "Check a .cad file: diagnostics with line and column (each hole in the design, a `?` or a `tbd`, as an info diagnostic at its span, code Q0001), the queries list, and the degrees of freedom of each sketch. An assembly's mates are checked against the interfaces its parts' own files (beside it) declare: the fit, the DoF ledger, closed loops. Runs no kernel."
     )]
     async fn check(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
-        let src = read_source(&self.paths.resolve(&args.path)?)?;
-        let report = check_source(&src, &lexicon()?);
+        let path = self.paths.resolve(&args.path)?;
+        let src = read_source(&path)?;
+        // an assembly is checked against what its parts' own files declare
+        let report = check_design(
+            &src,
+            &lexicon()?,
+            path.parent().unwrap_or_else(|| Path::new(".")),
+        );
         Ok(text(&answer::check(
             report.problems(),
             report.queries(),
@@ -204,7 +211,7 @@ impl CadServer {
     }
 
     #[tool(
-        description = "Build a .cad file in the headless kernel: per-feature facts, volume, bounding box, unpredicted count (features with neither a prediction nor a kernel fact) and the settled list (features the kernel settled), kernel version, and the words legal at the end. An assembly (a file that names parts made in files of their own, beside it, and places instances) builds each part as its own design first; its answer carries each instance with its link's facts, and the assembly's instance count, volume, DoF ledger and interference."
+        description = "Build a .cad file in the headless kernel: per-feature facts, volume, bounding box, unpredicted count (features with neither a prediction nor a kernel fact) and the settled list (features the kernel settled), kernel version, and the words legal at the end. An assembly (a file that names parts made in files of their own, beside it, and places instances) builds each part as its own design first; its answer carries each instance with its link's facts (placed by hand, or by the mate solver from the grounded instance outward), and the assembly's instance count, volume, mates (each with its state and, for a journal in a bore, its ISO 286 fit), DoF ledger (mobility after every mate, each instance's freedoms left) and interference (clear by bounds where the boxes are apart, else the kernel's common volume)."
     )]
     async fn build(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
         let path = self.paths.resolve(&args.path)?;

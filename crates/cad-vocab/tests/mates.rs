@@ -76,7 +76,7 @@ fn the_parts_offer_what_their_own_files_declare() {
     let names = |f: &str| -> Vec<String> { o[f].iter().map(|i| i.name.clone()).collect() };
     assert_eq!(
         names("spindle-housing-interfaces.cad"),
-        ["bore", "top", "feet"]
+        ["bore", "top", "feet", "bottom"]
     );
     assert_eq!(names("bearing-cap.cad"), ["bore", "seat", "bolt-holes"]);
     let feet = &o["spindle-housing-interfaces.cad"][2];
@@ -168,9 +168,9 @@ fn what_does_not_mate_is_refused() {
             "both its interfaces are of one",
         ),
         (
-            "housing-1 interface bottom\n",
+            "housing-1 interface side\n",
             "C0063",
-            "offers no interface `bottom`: it offers bore, top, feet",
+            "offers no interface `side`: it offers bore, top, feet, bottom",
         ),
         (
             "journal housing-1 interface bore mate :as m\n",

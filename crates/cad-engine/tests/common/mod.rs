@@ -46,7 +46,8 @@ fn object_ids(document: &str) -> Vec<u64> {
 /// * the object ids: a process starts its counter at a random number (probed:
 ///   three runs of one script gave 702, 3069 and 80), and the ids reach the
 ///   element map's tags (`:H<hex id>`, `:H-<hex id>`), its numbered lines
-///   (the fourth field) and the `id="…"` of each object. Each becomes its
+///   (the fourth field) and the `id="…"` of each object (on its `<Object>`
+///   lines, never a sketch geometry's `id`). Each becomes its
 ///   object's place in the document, so a changed reference still shows;
 /// * the width a nested tag carries after it (`:H<id>:<width>`), which counts
 ///   the hex digits of the ids nested inside and so moves with them: it is
@@ -88,8 +89,28 @@ fn normalise(name: &str, bytes: &[u8], ids: &[u64]) -> String {
         }
         text = out;
     }
+    // an object's id is on its own `<Object …>` lines only: a sketch's
+    // geometry is numbered `id="…"` too, from 0, and a process whose counter
+    // starts low must not renumber it (seen at T3.2: ids 3 and 4)
+    if name == "Document.xml" {
+        let mut out = String::with_capacity(text.len());
+        for line in text.lines() {
+            let mut line = line.to_owned();
+            if line.trim_start().starts_with("<Object ") {
+                for (k, id) in ids.iter().enumerate() {
+                    line = line.replace(&format!(" id=\"{id}\""), &format!(" id=\"#{k}\""));
+                }
+            }
+            out.push_str(&line);
+            out.push('\n');
+        }
+        text = out;
+    } else {
+        for (k, id) in ids.iter().enumerate() {
+            text = text.replace(&format!(" id=\"{id}\""), &format!(" id=\"#{k}\""));
+        }
+    }
     for (k, id) in ids.iter().enumerate() {
-        text = text.replace(&format!(" id=\"{id}\""), &format!(" id=\"#{k}\""));
         for sign in ["", "-"] {
             let tag = format!(":H{sign}{id:x}");
             let mut out = String::with_capacity(text.len());

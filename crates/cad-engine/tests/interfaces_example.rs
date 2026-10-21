@@ -1,4 +1,4 @@
-//! examples/spindle-housing-interfaces.cad: the dressed housing with the three
+//! examples/spindle-housing-interfaces.cad: the dressed housing with the four
 //! interfaces it offers; check clean of errors, built predicted == facts where
 //! predicted, every interface Resolved.
 
@@ -27,7 +27,7 @@ const EXAMPLE: &str = include_str!("../../../examples/spindle-housing-interfaces
 fn the_dressed_housing_with_its_interfaces_checks_builds_and_resolves() {
     let r = check(EXAMPLE, &Lexicon::base().expect("lexicon"));
     assert!(!r.has_errors(), "{:?}", r.problems());
-    assert_eq!(r.exposed().len(), 3);
+    assert_eq!(r.exposed().len(), 4);
     let o = build(EXAMPLE, &dir("interfaces-example"));
     assert_eq!(
         o.status(),
@@ -45,7 +45,7 @@ fn the_dressed_housing_with_its_interfaces_checks_builds_and_resolves() {
             .all(|f| f.label == "lead-in" || f.source == cad_engine::api::Source::Predicted)
     );
     let names: Vec<&str> = o.interfaces().iter().map(|i| i.name.as_str()).collect();
-    assert_eq!(names, ["bore", "top", "feet"]);
+    assert_eq!(names, ["bore", "top", "feet", "bottom"]);
     assert!(
         o.interfaces().iter().all(|i| i.resolved),
         "{:?}",

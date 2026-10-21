@@ -58,7 +58,7 @@ fn the_housing_with_its_bore_open_checks_clean_with_one_query() {
     assert_eq!(
         q.blocks,
         [
-            "bored", "holes", "corners", "lead-in", "bore", "top", "feet"
+            "bored", "holes", "corners", "lead-in", "bore", "top", "feet", "bottom"
         ]
     );
     assert_eq!(q.fills, ["Ø<n> mm"]);

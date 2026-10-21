@@ -918,3 +918,68 @@ async fn an_assemblys_build_carries_its_instances_and_interfaces_its_parts() {
     // the spindle's declared journal is the assembly board's own interface
     assert_eq!(r["interfaces"][0]["interface"], "journal");
 }
+
+fn headstock_mated() -> String {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/headstock.cad")
+        .to_string_lossy()
+        .into_owned()
+}
+
+/// The build answer for the mated headstock (T3.2 step 5) carries the mates
+/// with their states and the fit, the mobility after every mate and each
+/// instance's freedoms, and the interference clear by bounds or asked; the
+/// check answer checks the mates against the parts' own files.
+#[tokio::test]
+async fn build_of_the_headstock_answers_with_mates_mobility_and_the_fit() {
+    let mut c = Client::start().await;
+    let checked = c.call("check", json!({ "path": headstock_mated() })).await;
+    let errors: Vec<&Value> = checked["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|d| d["severity"] == "error")
+        .collect();
+    assert!(errors.is_empty(), "{checked}");
+    let r = c.call("build", json!({ "path": headstock_mated() })).await;
+    assert_eq!(r["status"], "partial", "{r}");
+    let a = &r["assembly"];
+    let mates = a["mates"].as_array().unwrap();
+    assert_eq!(mates.len(), 5, "{a}");
+    assert_eq!(mates[0]["mate"], "cap-1-seated");
+    assert_eq!(mates[0]["mating"], "face-on-face");
+    assert_eq!(mates[0]["state"], "solved");
+    assert_eq!(mates[4]["state"], "pending");
+    assert!(
+        mates[4]["fit"]
+            .as_str()
+            .is_some_and(|f| f.contains("H7") && f.contains("open")),
+        "{a}"
+    );
+    assert_eq!(a["dof"]["mobility"], 6);
+    let after: Vec<i64> = a["dof"]["after"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| m["mobility"].as_i64().unwrap())
+        .collect();
+    assert_eq!(after, [15, 12, 9, 6, 6]);
+    let spindle = &a["dof"]["each"][3];
+    assert_eq!(
+        (spindle["instance"].as_str(), spindle["dof"].as_i64()),
+        (Some("spindle-1"), Some(6))
+    );
+    assert_eq!(spindle["pending"], true);
+    assert!(
+        a["dof"]["note"]
+            .as_str()
+            .is_some_and(|n| n.contains("necessary, not sufficient"))
+    );
+    let clear = a["interference"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|i| i["a"] == "cap-1" && i["b"] == "cap-2")
+        .unwrap();
+    assert_eq!(clear["clear_by_bounds"], true);
+}
