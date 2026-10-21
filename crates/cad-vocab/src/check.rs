@@ -1802,6 +1802,20 @@ impl<'a> Machine<'a> {
                     kind: TokenKind::BareNumber,
                     loc: l,
                 }) => Some((NamedValue::Skip, *l)),
+                // a named value is one value: a choice point is a number a
+                // word takes from the stack
+                Some(Token {
+                    kind: TokenKind::Choice(_),
+                    loc: l,
+                }) => {
+                    self.problem(
+                        ProblemKind::BadChoice(format!(
+                            "`:{key}` takes one value; a choice point is written where a word takes the number from the stack (`5 mm :or 3 mm fillet`)"
+                        )),
+                        *l,
+                    );
+                    Some((NamedValue::Skip, *l))
+                }
                 Some(_) | None => None,
             };
             match value {

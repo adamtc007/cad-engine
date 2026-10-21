@@ -200,6 +200,18 @@ block sides-of edges-of vertical 4 mm :or 2 mm fillet :as corners
         r.problems()
     );
     assert_eq!(choices(&r).len(), 2);
+    // a named value takes one value
+    let r = check(
+        "xy sketch base :at 0 mm :or 5 mm\n  origin 40 mm 20 mm rect\nend-sketch\n",
+        &lexicon(),
+    );
+    assert_eq!(codes(&r), ["C0074"], "{:?}", r.problems());
+    assert!(
+        r.problems()[0]
+            .kind
+            .message()
+            .contains("`:at` takes one value")
+    );
     let r = check(
         ": rounded ( edges -- solid )\n  \\ the edges rounded\n  \\ example: block sides-of edges-of rounded\n  5 mm :or 3 mm fillet ;\n",
         &lexicon(),
