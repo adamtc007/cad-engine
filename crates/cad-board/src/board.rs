@@ -153,6 +153,8 @@ pub enum BoardError {
     MadePart(PartId),
     UnknownInstance(InstanceId),
     UnknownMate(crate::mate::MateId),
+    /// A mate or a ground the fit check or the ledger refuses.
+    Mate(crate::mate::MateRefusal),
     UnknownExport(crate::drawing::ExportId),
     /// A resolution was recorded on a kind of node that does not resolve.
     DoesNotResolve,
@@ -971,12 +973,25 @@ impl Board {
     }
 
     /// The assembly's DoF ledger (V&S periodic table, the assembly tier): six
-    /// for each instance, a rigid part, less what each mate removes by the
-    /// mate table; nothing is grounded and no mate is made yet (T3.2), so
-    /// every instance is free.
+    /// for each instance, a rigid part, less six for each grounded, less what
+    /// the joint each mated pair makes removes by the mate table; a pair
+    /// whose mates wait on a tbd part removes nothing yet (a gap counted).
     pub fn assembly_dof(&self) -> AssemblyDof {
-        let instances = u32::try_from(self.iter::<InstanceId>().len()).unwrap_or(u32::MAX);
-        AssemblyDof::new(0).parts(instances)
+        let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+        let tree = self.mobility();
+        let grounded = tree
+            .iter()
+            .filter(|m| m.dof() == 0 && m.parent().is_none())
+            .count();
+        let mut dof = AssemblyDof::new(0)
+            .parts(count(self.iter::<InstanceId>().len()))
+            .ground(count(grounded));
+        for m in tree.iter().filter(|m| m.parent().is_some() && !m.pending()) {
+            if let Some(j) = m.joint() {
+                dof = dof.mate(j, 1);
+            }
+        }
+        dof
     }
 
     /// What the board predicts of an instance: the box its part fills,

@@ -90,7 +90,7 @@ pub enum ProblemKind {
     /// Two interfaces that do not mate (V&S: Validity is tiered, "Do two
     /// interfaces fit"): the code the refusal is reported under, and why.
     Mate {
-        mate: String,
+        what: String,
         code: &'static str,
         why: String,
     },
@@ -306,15 +306,19 @@ pub enum ProblemKind {
     Board(String),
 }
 
-/// A mate refused, as a problem: its code by why.
-pub(crate) fn mate_problem(mate: &str, refusal: &MateRefusal) -> ProblemKind {
+/// A mate or a ground refused, as a problem: what was refused (`mate
+/// \`cap-on-top\``, `ground \`cap-1\``), its code by why, and why.
+pub(crate) fn mate_problem(what: String, refusal: &MateRefusal) -> ProblemKind {
     ProblemKind::Mate {
-        mate: mate.to_owned(),
+        what,
         code: match refusal {
             MateRefusal::SameInstance => "C0065",
             MateRefusal::Kinds { .. } => "C0066",
             MateRefusal::Nominal { .. } => "C0067",
             MateRefusal::Layout { .. } => "C0068",
+            MateRefusal::OverConstrained { .. } => "C0069",
+            MateRefusal::ClosedLoop { .. } => "C0070",
+            MateRefusal::Unsolved { .. } => "C0071",
         },
         why: refusal.message(),
     }
@@ -493,7 +497,7 @@ impl ProblemKind {
             ProblemKind::NotAnInstancesInterface { word } => format!(
                 "`{word}` joins instances at their parts' interfaces: name the instance and its interface (`spindle-1 interface journal`), not the part's"
             ),
-            ProblemKind::Mate { mate, why, .. } => format!("mate `{mate}`: {why}"),
+            ProblemKind::Mate { what, why, .. } => format!("{what}: {why}"),
             ProblemKind::UnknownWord(w) => format!("unknown word `{w}`"),
             ProblemKind::StackUnderflow { word, wants, has } => {
                 format!("`{word}` takes {wants} values and the stack has {has}")

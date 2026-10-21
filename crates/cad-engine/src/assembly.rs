@@ -8,7 +8,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use cad_board::api::{Board, BoundingBox, InstanceId};
+use cad_board::api::{Board, BoundingBox, InstanceId, MateId, NECESSARY_NOT_SUFFICIENT};
 use cad_freecad::api::{Report, RunError};
 use cad_lower::api::{Assembly, LinkTarget, lower_assembly};
 use cad_vocab::api::{Lexicon, Offers, Parts, Problem, Report as Checked, check, check_assembly};
@@ -16,8 +16,8 @@ use cad_vocab::api::{Lexicon, Offers, Parts, Problem, Report as Checked, check, 
 use crate::build::{bounds, failed, is_gap_refusal, legal_moves, rounds, substrate_facts};
 use crate::kernel::Kernel;
 use crate::outcome::{
-    AssemblyDofFacts, AssemblyFacts, Failure, InstanceFacts, InterferenceFacts, KernelFacts,
-    Outcome, Status, dimensions, interfaces,
+    AssemblyDofFacts, AssemblyFacts, Failure, InstanceDofFacts, InstanceFacts, InterferenceFacts,
+    KernelFacts, MateFacts, Outcome, Status, dimensions, interfaces,
 };
 use crate::parts::{part_dir, part_facts};
 
@@ -364,24 +364,86 @@ fn read(
             }
         }
     }
-    let (instances, grounded, removed) = board.assembly_dof().counts();
     if failures.is_empty() {
         Ok((
             out,
             AssemblyFacts {
                 instances: ids.len(),
                 volume: total,
-                dof: AssemblyDofFacts {
-                    instances,
-                    grounded,
-                    removed,
-                    mobility: board.assembly_dof().mobility(),
-                },
+                mates: mates(board),
+                dof: ledger(board),
                 interference,
             },
         ))
     } else {
         Err(failures)
+    }
+}
+
+/// The mates, in the order written, with their fits.
+pub(crate) fn mates(board: &Board) -> Vec<MateFacts> {
+    let end = |e: &cad_board::api::MateEnd| {
+        let name = board.get(e.instance()).map_or("?", |i| i.name());
+        format!("{name}.{}", e.interface().name)
+    };
+    board
+        .iter::<MateId>()
+        .into_iter()
+        .filter_map(|id| board.get(id))
+        .map(|m| {
+            let [a, b] = m.ends();
+            MateFacts {
+                name: m.name().to_owned(),
+                mating: m.mating().name(),
+                ends: [end(a), end(b)],
+                state: if board.mate_pending(m) {
+                    "pending"
+                } else {
+                    "mated"
+                },
+                fit: m.fit().map(|f| match f {
+                    Ok(report) => report.describe(),
+                    Err(open) => open.clone(),
+                }),
+            }
+        })
+        .collect()
+}
+
+/// The assembly's DoF ledger, from the board: the counts, the mobility after
+/// each mate, and each instance's freedom left.
+pub(crate) fn ledger(board: &Board) -> AssemblyDofFacts {
+    let dof = board.assembly_dof();
+    let (instances, grounded, removed) = dof.counts();
+    let name = |i: InstanceId| board.get(i).map_or("?", |i| i.name()).to_owned();
+    let mates = board.iter::<MateId>();
+    let pending = mates
+        .iter()
+        .filter_map(|m| board.get(*m))
+        .filter(|m| board.mate_pending(m))
+        .count();
+    AssemblyDofFacts {
+        instances,
+        grounded,
+        removed,
+        mobility: dof.mobility(),
+        pending: u32::try_from(pending).unwrap_or(u32::MAX),
+        after: board
+            .mobility_after_each_mate()
+            .into_iter()
+            .map(|(m, n)| (board.get(m).map_or("?", |m| m.name()).to_owned(), n))
+            .collect(),
+        each: board
+            .mobility()
+            .iter()
+            .map(|m| InstanceDofFacts {
+                name: name(m.instance()),
+                dof: m.dof(),
+                freedoms: m.freedoms().to_vec(),
+                pending: m.pending(),
+            })
+            .collect(),
+        note: NECESSARY_NOT_SUFFICIENT,
     }
 }
 

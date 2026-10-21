@@ -40,6 +40,7 @@ mod mate;
 mod plate;
 mod reference;
 mod select;
+mod solve;
 mod table;
 mod topology;
 
@@ -77,6 +78,7 @@ pub mod api {
     pub use crate::mate::{FitReport, Mate, MateEnd, MateId, MateRefusal, Mating};
     pub use crate::reference::{Binding, Candidates, LostReason, Query, Rebind, Resolution};
     pub use crate::select::{ElementSet, Orientation, RefExpr, RefId, Side, resolve, resolve_at};
+    pub use crate::solve::{Mobility, NECESSARY_NOT_SUFFICIENT};
     pub use crate::table::{Handle, HistoryNode, Node, Reference};
     pub use crate::topology::{
         Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology, Vec3, VertexInfo,

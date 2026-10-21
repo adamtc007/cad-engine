@@ -209,3 +209,104 @@ fn a_check_of_the_file_alone_leaves_made_parts_to_their_files() {
     );
     assert_eq!(codes(&r), ["C0065"], "{:?}", r.problems());
 }
+
+/// The assembly DoF ledger (T3.2 step 3): six per instance, six taken by
+/// `ground`, and per pair the joint its mates make by the mate table; the
+/// mobility after every mate; a pair whose mate waits on a tbd part frees
+/// nothing yet.
+#[test]
+fn the_ledger_counts_each_mate_and_reports_mobility_after_it() {
+    let r = assembly(
+        "housing-1 ground
+cap-1 interface seat housing-1 interface top mate :as cap-on-top
+cap-1 interface bolt-holes housing-1 interface feet mate :as cap-bolted
+shaft-1 interface journal housing-1 interface bore mate :as shaft-in-bore
+spindle-1 interface journal cap-1 interface bore mate :as spindle-in-cap
+",
+    );
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let b = r.board();
+    let name = |i: InstanceId| b.get(i).unwrap().name().to_owned();
+    let tree: Vec<(String, u32, bool)> = b
+        .mobility()
+        .iter()
+        .map(|m| (name(m.instance()), m.dof(), m.pending()))
+        .collect();
+    assert_eq!(
+        tree,
+        [
+            ("housing-1".to_owned(), 0, false),
+            ("cap-1".to_owned(), 0, false),
+            ("shaft-1".to_owned(), 2, false),
+            ("spindle-1".to_owned(), 6, true),
+        ]
+    );
+    let shaft = &b.mobility()[2];
+    assert_eq!(shaft.freedoms(), ["along the axis", "about the axis"]);
+    let after: Vec<i64> = b.mobility_after_each_mate().iter().map(|m| m.1).collect();
+    assert_eq!(after, [15, 12, 8, 8]);
+    let dof = b.assembly_dof();
+    assert_eq!(dof.counts(), (4, 1, 10));
+    assert_eq!(dof.mobility(), 8);
+    // a journal in a bore and a face against it on one pair: revolute, 5
+    let r = assembly(
+        "housing-1 ground
+shaft-1 interface journal housing-1 interface bore mate :as shaft-in-bore
+cap-1 interface seat housing-1 interface top mate :as cap-on-top
+",
+    );
+    assert!(r.is_clean(), "{:?}", r.problems());
+}
+
+/// Red: a mate that would take an instance below 0 is over-constrained
+/// (C0069), refused at check as the sketch ledger refuses; so is grounding
+/// what its mates already fix, or mating two grounded instances.
+#[test]
+fn over_constraint_is_refused_at_check() {
+    let seated = "housing-1 ground
+cap-1 interface seat housing-1 interface top mate :as cap-on-top
+cap-1 interface bolt-holes housing-1 interface feet mate :as cap-bolted
+";
+    for (more, says) in [
+        (
+            "cap-1 interface seat housing-1 interface top mate :as cap-on-top-again\n",
+            "remove 12 degrees of freedom",
+        ),
+        ("cap-1 ground\n", "fixed already, through its mates"),
+        ("housing-1 ground\n", "grounded already"),
+    ] {
+        let r = assembly(&format!("{seated}{more}"));
+        assert_eq!(codes(&r), ["C0069"], "{more}: {:?}", r.problems());
+        let m = r.problems()[0].kind.message();
+        assert!(
+            m.contains("over-constrained") && m.contains(says),
+            "{more}: {m}"
+        );
+    }
+    let r = assembly(
+        "housing-1 ground\ncap-1 ground\ncap-1 interface seat housing-1 interface top mate :as m\n",
+    );
+    assert_eq!(codes(&r), ["C0069"], "{:?}", r.problems());
+    assert!(r.problems()[0].kind.message().contains("both grounded"));
+}
+
+/// Red: a loop, an instance reachable from the ground by two mate paths, is
+/// an explicit gap refused at check (C0070); so is a pair whose mates make no
+/// joint the solver places (C0071).
+#[test]
+fn a_closed_loop_is_not_yet_solved() {
+    let r = assembly(
+        "housing-1 ground
+cap-1 interface seat housing-1 interface top mate :as cap-on-top
+shaft-1 interface journal housing-1 interface bore mate :as shaft-in-bore
+shaft-1 interface journal cap-1 interface bore mate :as shaft-in-cap
+",
+    );
+    assert_eq!(codes(&r), ["C0070"], "{:?}", r.problems());
+    let m = r.problems()[0].kind.message();
+    assert!(m.contains("not yet solved: closed loops"), "{m}");
+    let r = assembly(
+        "cap-1 interface seat housing-1 interface top mate :as a\ncap-1 interface seat housing-1 interface top mate :as b\n",
+    );
+    assert_eq!(codes(&r), ["C0071"], "{:?}", r.problems());
+}

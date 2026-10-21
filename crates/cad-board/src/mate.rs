@@ -163,6 +163,18 @@ pub enum MateRefusal {
         expected: String,
         found: String,
     },
+    /// The mates would take an instance below no freedom (the ledger, Law 9).
+    OverConstrained { instance: String, why: String },
+    /// The mate joins two instances already joined through other mates (or
+    /// the ground): a closed loop, which is not yet solved (Law 8).
+    ClosedLoop {
+        a: String,
+        b: String,
+        through: &'static str,
+    },
+    /// The mates on one pair count to six or fewer but make no joint the
+    /// solver places: not yet solved (Law 8).
+    Unsolved { matings: String },
 }
 
 impl MateRefusal {
@@ -186,6 +198,15 @@ impl MateRefusal {
             } => format!(
                 "a {} needs {expected} on both: one has {found}",
                 mating.name()
+            ),
+            MateRefusal::OverConstrained { instance, why } => {
+                format!("over-constrained, `{instance}` below 0: {why}")
+            }
+            MateRefusal::ClosedLoop { a, b, through } => format!(
+                "not yet solved: closed loops. `{a}` and `{b}` are joined already, through {through}; a mate between them closes a loop, which the solver does not place (an explicit gap)"
+            ),
+            MateRefusal::Unsolved { matings } => format!(
+                "not yet solved: {matings} on one pair make no joint of the mate table the solver places (an explicit gap)"
             ),
         }
     }
@@ -356,13 +377,15 @@ pub struct MateId(pub(crate) usize);
 
 impl Stored for MateId {
     stored_common!(MateId, Mate, Mate, BoardError::UnknownMate);
+    /// Its instances are on the board, and the ledger takes it: no pair
+    /// over-constrained, no loop closed.
     fn admit(board: &Board, record: &Mate) -> Result<(), BoardError> {
         for end in record.ends.iter() {
             board
                 .get(end.instance)
                 .ok_or(BoardError::UnknownInstance(end.instance))?;
         }
-        Ok(())
+        board.admit_mate(record).map_err(BoardError::Mate)
     }
     /// A mate `mates-with` each instance it joins.
     fn edges(record: &Mate) -> Vec<(EdgeKind, Key)> {

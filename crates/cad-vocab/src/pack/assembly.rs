@@ -5,7 +5,8 @@
 //! reference interfaces, and interfaces reference topology").
 
 use cad_board::api::{
-    Instance, InstanceFact, InstanceId, Mate, MateEnd, Part, PartInterface, PartSource, Query,
+    BoardError, Instance, InstanceFact, InstanceId, Mate, MateEnd, Part, PartInterface, PartSource,
+    Query,
 };
 
 use crate::lexicon::Entry;
@@ -364,7 +365,7 @@ impl Machine<'_> {
         let mate = match Mate::new(name.clone(), a, b) {
             Ok(m) => m,
             Err(refusal) => {
-                self.problem(mate_problem(&name, &refusal), loc);
+                self.problem(mate_problem(format!("mate `{name}`"), &refusal), loc);
                 return None;
             }
         };
@@ -372,6 +373,10 @@ impl Machine<'_> {
             Ok(id) => {
                 self.mated_at.push((id, loc));
                 Some(Vec::new())
+            }
+            Err(BoardError::Mate(refusal)) => {
+                self.problem(mate_problem(format!("mate `{name}`"), &refusal), loc);
+                None
             }
             Err(err) => {
                 self.board_problem(err, loc);
@@ -385,10 +390,18 @@ impl Machine<'_> {
         let Some(id) = args.first()?.value.instance() else {
             return Some(Vec::new());
         };
-        if let Err(err) = self.board.record_fact(id, InstanceFact::Ground) {
-            self.board_problem(err, loc);
-            return None;
+        match self.board.record_fact(id, InstanceFact::Ground) {
+            Ok(()) => Some(Vec::new()),
+            Err(BoardError::Mate(refusal)) => {
+                let name = self.board.get(id).map(|i| i.name().to_owned());
+                let what = format!("ground `{}`", name.unwrap_or_default());
+                self.problem(mate_problem(what, &refusal), loc);
+                None
+            }
+            Err(err) => {
+                self.board_problem(err, loc);
+                None
+            }
         }
-        Some(Vec::new())
     }
 }

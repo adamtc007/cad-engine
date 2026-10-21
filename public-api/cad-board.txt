@@ -22,6 +22,7 @@ pub cad_board::api::BoardError::ExportFormat::format: cad_board::api::ExportForm
 pub cad_board::api::BoardError::ExportFormat::of: cad_board::api::Exported
 pub cad_board::api::BoardError::GroupSides(alloc::vec::Vec<cad_board::api::Projection>)
 pub cad_board::api::BoardError::MadePart(cad_board::api::PartId)
+pub cad_board::api::BoardError::Mate(cad_board::api::MateRefusal)
 pub cad_board::api::BoardError::NoSuchDimension(cad_board::api::DimensionId)
 pub cad_board::api::BoardError::NoSuchGroup(cad_board::api::GroupId)
 pub cad_board::api::BoardError::NoSuchName(alloc::string::String)
@@ -582,6 +583,10 @@ impl core::hash::Hash for cad_board::api::MateKind
 pub fn cad_board::api::MateKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::MateKind
 pub enum cad_board::api::MateRefusal
+pub cad_board::api::MateRefusal::ClosedLoop
+pub cad_board::api::MateRefusal::ClosedLoop::a: alloc::string::String
+pub cad_board::api::MateRefusal::ClosedLoop::b: alloc::string::String
+pub cad_board::api::MateRefusal::ClosedLoop::through: &'static str
 pub cad_board::api::MateRefusal::Kinds
 pub cad_board::api::MateRefusal::Kinds::a: cad_board::api::InterfaceKind
 pub cad_board::api::MateRefusal::Kinds::b: cad_board::api::InterfaceKind
@@ -593,7 +598,12 @@ pub cad_board::api::MateRefusal::Nominal
 pub cad_board::api::MateRefusal::Nominal::bore: f64
 pub cad_board::api::MateRefusal::Nominal::fit: alloc::string::String
 pub cad_board::api::MateRefusal::Nominal::journal: f64
+pub cad_board::api::MateRefusal::OverConstrained
+pub cad_board::api::MateRefusal::OverConstrained::instance: alloc::string::String
+pub cad_board::api::MateRefusal::OverConstrained::why: alloc::string::String
 pub cad_board::api::MateRefusal::SameInstance
+pub cad_board::api::MateRefusal::Unsolved
+pub cad_board::api::MateRefusal::Unsolved::matings: alloc::string::String
 impl cad_board::api::MateRefusal
 pub fn cad_board::api::MateRefusal::message(&self) -> alloc::string::String
 impl core::clone::Clone for cad_board::api::MateRefusal
@@ -1203,6 +1213,10 @@ pub fn cad_board::api::Board::sketch_state(&self, cad_board::api::NodeId, cad_bo
 pub fn cad_board::api::Board::start(&self) -> cad_board::api::Cursor
 pub fn cad_board::api::Board::tip(&self, cad_board::api::Cursor) -> core::option::Option<cad_board::api::NodeId>
 pub fn cad_board::api::Board::verdict(&self, cad_board::api::Word, cad_board::api::Cursor) -> cad_board::api::Verdict
+impl cad_board::api::Board
+pub fn cad_board::api::Board::mate_pending(&self, &cad_board::api::Mate) -> bool
+pub fn cad_board::api::Board::mobility(&self) -> alloc::vec::Vec<cad_board::api::Mobility>
+pub fn cad_board::api::Board::mobility_after_each_mate(&self) -> alloc::vec::Vec<(cad_board::api::MateId, i64)>
 impl core::clone::Clone for cad_board::api::Board
 pub fn cad_board::api::Board::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_board::api::Board
@@ -1697,6 +1711,19 @@ impl core::cmp::PartialEq for cad_board::api::Mismatch
 pub fn cad_board::api::Mismatch::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::Mismatch
 pub fn cad_board::api::Mismatch::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::Mobility
+impl cad_board::api::Mobility
+pub fn cad_board::api::Mobility::dof(&self) -> u32
+pub fn cad_board::api::Mobility::freedoms(&self) -> &'static [&'static str]
+pub fn cad_board::api::Mobility::instance(&self) -> cad_board::api::InstanceId
+pub fn cad_board::api::Mobility::mates(&self) -> &[cad_board::api::MateId]
+pub fn cad_board::api::Mobility::pending(&self) -> bool
+impl core::clone::Clone for cad_board::api::Mobility
+pub fn cad_board::api::Mobility::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Mobility
+pub fn cad_board::api::Mobility::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Mobility
+pub fn cad_board::api::Mobility::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::NodeId(_)
 impl cad_board::api::Handle for cad_board::api::NodeId
 pub type cad_board::api::NodeId::Fact = cad_board::api::NodeFact
@@ -2084,6 +2111,7 @@ pub fn cad_board::api::ViewVertex::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::ViewVertex
 pub fn cad_board::api::ViewVertex::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub const cad_board::api::FIT_CLASSES: [&str; 34]
+pub const cad_board::api::NECESSARY_NOT_SUFFICIENT: &str
 pub const cad_board::api::RIGID_PART_DOF: u32
 pub trait cad_board::api::Handle: Stored
 pub type cad_board::api::Handle::Fact

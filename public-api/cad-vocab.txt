@@ -129,7 +129,7 @@ pub cad_vocab::api::ProblemKind::LongDefinition::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::LongDefinition::words: usize
 pub cad_vocab::api::ProblemKind::Mate
 pub cad_vocab::api::ProblemKind::Mate::code: &'static str
-pub cad_vocab::api::ProblemKind::Mate::mate: alloc::string::String
+pub cad_vocab::api::ProblemKind::Mate::what: alloc::string::String
 pub cad_vocab::api::ProblemKind::Mate::why: alloc::string::String
 pub cad_vocab::api::ProblemKind::NameDiffersByCase
 pub cad_vocab::api::ProblemKind::NameDiffersByCase::existing: alloc::string::String

@@ -434,10 +434,13 @@ impl Stored for InstanceId {
         vec![(EdgeKind::InstanceOf, record.part.key())]
     }
     /// Where the instance is (`place`), or that it is fixed there (`ground`).
-    fn fact(_: &Board, _: Self, fact: InstanceFact) -> Result<Fact, BoardError> {
+    fn fact(board: &Board, id: Self, fact: InstanceFact) -> Result<Fact, BoardError> {
         Ok(match fact {
             InstanceFact::Place(at) => Fact::Placement(at),
-            InstanceFact::Ground => Fact::Ground,
+            InstanceFact::Ground => {
+                board.admit_ground(id).map_err(BoardError::Mate)?;
+                Fact::Ground
+            }
         })
     }
     unresolved!();

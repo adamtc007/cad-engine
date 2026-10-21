@@ -306,11 +306,27 @@ fn assembly(a: &AssemblyFacts) -> Value {
     json!({
         "instances": a.instances,
         "volume": a.volume,
+        "mates": a.mates.iter().map(|m| json!({
+            "mate": m.name,
+            "mating": m.mating,
+            "ends": m.ends,
+            "state": m.state,
+            "fit": m.fit,
+        })).collect::<Vec<_>>(),
         "dof": {
             "instances": a.dof.instances,
             "grounded": a.dof.grounded,
             "removed": a.dof.removed,
             "mobility": a.dof.mobility,
+            "pending": a.dof.pending,
+            "after": a.dof.after.iter().map(|(m, n)| json!({ "mate": m, "mobility": n })).collect::<Vec<_>>(),
+            "each": a.dof.each.iter().map(|i| json!({
+                "instance": i.name,
+                "dof": i.dof,
+                "freedoms": i.freedoms,
+                "pending": i.pending,
+            })).collect::<Vec<_>>(),
+            "note": a.dof.note,
         },
         "interference": a.interference.iter().map(|x| json!({
             "a": x.a,

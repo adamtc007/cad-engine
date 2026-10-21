@@ -216,27 +216,60 @@ pub struct InstanceFacts {
 
 /// The assembly as a whole, from the kernel: how many instances its document
 /// holds, and the total volume of the made parts' instances (a placeholder's
-/// envelope is no part's volume, Law 12), each held against the board's.
+/// envelope is no part's volume, Law 12), each held against the board's; and
+/// from the board, its mates, its DoF ledger and its interference.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AssemblyFacts {
     pub instances: usize,
     pub volume: f64,
+    /// The mates, in the order written.
+    pub mates: Vec<MateFacts>,
     /// The assembly's DoF ledger, from the board.
     pub dof: AssemblyDofFacts,
     /// Each pair of placed shapes, with the volume they have in common.
     pub interference: Vec<InterferenceFacts>,
 }
 
+/// A mate: its name, how it mates, its two ends (`instance.interface`), its
+/// state (`mated`, or `pending` where it waits on a tbd part's interface),
+/// and for a journal in a bore its fit (`Ø40 H7/g6: a clearance fit, …`) or
+/// why the fit is open.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MateFacts {
+    pub name: String,
+    pub mating: &'static str,
+    pub ends: [String; 2],
+    pub state: &'static str,
+    pub fit: Option<String>,
+}
+
 /// The assembly's DoF ledger (Grübler–Kutzbach, V&S periodic table): six
-/// per instance, a rigid part, less what its mates remove by the mate table,
-/// and what is grounded. At T3.1 nothing is mated or grounded: every instance
-/// is free, and `mobility` is six per instance.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// per instance, a rigid part, less six for each grounded, less what the
+/// joint each mated pair makes removes by the mate table; a pair whose mates
+/// wait on a tbd part removes nothing yet (`pending` counts those mates).
+/// `after` is the mobility after each mate, in the order written; `each`
+/// the freedom each instance has left, named; `note` says the ledger is
+/// necessary, not sufficient.
+#[derive(Clone, Debug, PartialEq)]
 pub struct AssemblyDofFacts {
     pub instances: u32,
     pub grounded: u32,
     pub removed: u32,
     pub mobility: i64,
+    pub pending: u32,
+    pub after: Vec<(String, i64)>,
+    pub each: Vec<InstanceDofFacts>,
+    pub note: &'static str,
+}
+
+/// An instance's freedom left, against the instance it is mated to nearer
+/// the ground: how many, which, and whether it waits on a tbd part.
+#[derive(Clone, Debug, PartialEq)]
+pub struct InstanceDofFacts {
+    pub name: String,
+    pub dof: u32,
+    pub freedoms: Vec<&'static str>,
+    pub pending: bool,
 }
 
 /// Two placed shapes and whether they meet. Where their predicted boxes are

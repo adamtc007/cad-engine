@@ -95,22 +95,25 @@ impl core::fmt::Debug for cad_engine::api::Status
 pub fn cad_engine::api::Status::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_engine::api::Status
 pub struct cad_engine::api::AssemblyDofFacts
+pub cad_engine::api::AssemblyDofFacts::after: alloc::vec::Vec<(alloc::string::String, i64)>
+pub cad_engine::api::AssemblyDofFacts::each: alloc::vec::Vec<cad_engine::api::InstanceDofFacts>
 pub cad_engine::api::AssemblyDofFacts::grounded: u32
 pub cad_engine::api::AssemblyDofFacts::instances: u32
 pub cad_engine::api::AssemblyDofFacts::mobility: i64
+pub cad_engine::api::AssemblyDofFacts::note: &'static str
+pub cad_engine::api::AssemblyDofFacts::pending: u32
 pub cad_engine::api::AssemblyDofFacts::removed: u32
 impl core::clone::Clone for cad_engine::api::AssemblyDofFacts
 pub fn cad_engine::api::AssemblyDofFacts::clone(&self) -> Self
-impl core::cmp::Eq for cad_engine::api::AssemblyDofFacts
 impl core::cmp::PartialEq for cad_engine::api::AssemblyDofFacts
 pub fn cad_engine::api::AssemblyDofFacts::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::AssemblyDofFacts
 pub fn cad_engine::api::AssemblyDofFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_engine::api::AssemblyDofFacts
 pub struct cad_engine::api::AssemblyFacts
 pub cad_engine::api::AssemblyFacts::dof: cad_engine::api::AssemblyDofFacts
 pub cad_engine::api::AssemblyFacts::instances: usize
 pub cad_engine::api::AssemblyFacts::interference: alloc::vec::Vec<cad_engine::api::InterferenceFacts>
+pub cad_engine::api::AssemblyFacts::mates: alloc::vec::Vec<cad_engine::api::MateFacts>
 pub cad_engine::api::AssemblyFacts::volume: f64
 impl core::clone::Clone for cad_engine::api::AssemblyFacts
 pub fn cad_engine::api::AssemblyFacts::clone(&self) -> Self
@@ -164,6 +167,17 @@ impl cad_engine::api::Kernel for cad_engine::api::Headless
 pub fn cad_engine::api::Headless::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::Headless::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::Headless::run_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
+pub struct cad_engine::api::InstanceDofFacts
+pub cad_engine::api::InstanceDofFacts::dof: u32
+pub cad_engine::api::InstanceDofFacts::freedoms: alloc::vec::Vec<&'static str>
+pub cad_engine::api::InstanceDofFacts::name: alloc::string::String
+pub cad_engine::api::InstanceDofFacts::pending: bool
+impl core::clone::Clone for cad_engine::api::InstanceDofFacts
+pub fn cad_engine::api::InstanceDofFacts::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_engine::api::InstanceDofFacts
+pub fn cad_engine::api::InstanceDofFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_engine::api::InstanceDofFacts
+pub fn cad_engine::api::InstanceDofFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::InstanceFacts
 pub cad_engine::api::InstanceFacts::bbox: core::option::Option<cad_board::assembly::BoundingBox>
 pub cad_engine::api::InstanceFacts::name: alloc::string::String
@@ -221,6 +235,18 @@ impl core::cmp::PartialEq for cad_engine::api::KernelFacts
 pub fn cad_engine::api::KernelFacts::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::KernelFacts
 pub fn cad_engine::api::KernelFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_engine::api::MateFacts
+pub cad_engine::api::MateFacts::ends: [alloc::string::String; 2]
+pub cad_engine::api::MateFacts::fit: core::option::Option<alloc::string::String>
+pub cad_engine::api::MateFacts::mating: &'static str
+pub cad_engine::api::MateFacts::name: alloc::string::String
+pub cad_engine::api::MateFacts::state: &'static str
+impl core::clone::Clone for cad_engine::api::MateFacts
+pub fn cad_engine::api::MateFacts::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_engine::api::MateFacts
+pub fn cad_engine::api::MateFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_engine::api::MateFacts
+pub fn cad_engine::api::MateFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::Move
 pub cad_engine::api::Move::depends_on: alloc::vec::Vec<alloc::string::String>
 pub cad_engine::api::Move::word: cad_board::board::Word
