@@ -14,11 +14,17 @@
 
 use std::collections::BTreeMap;
 
-use crate::assembly::InstanceId;
+use crate::assembly::{InstanceId, InterfaceGeometry};
 use crate::board::Board;
 use crate::dof::{MateKind, RIGID_PART_DOF};
 use crate::interface::InterfaceKind;
 use crate::mate::{Mate, MateId, MateRefusal, Mating};
+use crate::rigid::{
+    Mat, across, add, angle_about, apply, compose, length, of_placement, onto, parallel, scale,
+    sub, to_placement, turn, unit,
+};
+use crate::table::{Fact, Stored};
+use crate::topology::{Vec3, dot};
 
 /// What the report says of the ledger: the counts are necessary, not sufficient.
 pub const NECESSARY_NOT_SUFFICIENT: &str = "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)";
@@ -130,7 +136,9 @@ impl Mobility {
         self.pending
     }
 
-    pub(crate) fn parent(&self) -> Option<InstanceId> {
+    /// The instance it is mated to nearer the ground; `None` for the
+    /// grounded one and the first of a group not grounded.
+    pub fn parent(&self) -> Option<InstanceId> {
         self.parent
     }
 
@@ -421,9 +429,435 @@ impl Board {
     }
 }
 
+/// A mate's geometry, in the assembly's frame: what its interface resolved
+/// to, placed where its instance is.
+#[derive(Clone, Debug)]
+enum Site {
+    Plane { origin: Vec3, normal: Vec3 },
+    Axis { point: Vec3, direction: Vec3 },
+    Holes { points: Vec<Vec3>, direction: Vec3 },
+}
+
+/// An interface's geometry placed by a rotation and a move.
+fn site(g: &InterfaceGeometry, m: Mat, at: Vec3) -> Option<Site> {
+    let place = |p: Vec3| add(apply(m, p), at);
+    Some(match g {
+        InterfaceGeometry::Plane(p) => Site::Plane {
+            origin: place(p.origin),
+            normal: unit(apply(m, p.normal))?,
+        },
+        InterfaceGeometry::Cylinder(c) => Site::Axis {
+            point: place(c.point),
+            direction: unit(apply(m, c.direction))?,
+        },
+        InterfaceGeometry::Holes(hs) => Site::Holes {
+            direction: unit(apply(m, hs.first()?.direction))?,
+            points: hs.iter().map(|h| place(h.point)).collect(),
+        },
+    })
+}
+
+/// How near, in mm, a hole's centre must come to one it is bolted to.
+const HOLE_TOL: f64 = 1e-6;
+
+/// The turn about the unit vector `n` and the move square to it that put the
+/// `child` holes (already square to `n`) on the `parent` holes, one each: the
+/// least turn that does, so a freedom the layout leaves is at zero.
+fn on_holes(child: &[Vec3], parent: &[Vec3], n: Vec3) -> Option<(Mat, Vec3)> {
+    let centre = |ps: &[Vec3]| {
+        let k = 1.0 / f64::from(u32::try_from(ps.len()).ok()?.max(1));
+        let sum = ps.iter().fold([0.0; 3], |a, p| add(a, across(*p, n)));
+        Some(scale(sum, k))
+    };
+    let (cc, cp) = (centre(child)?, centre(parent)?);
+    if child.len() != parent.len() {
+        return None;
+    }
+    let first = sub(across(*child.first()?, n), cc);
+    let mut turns: Vec<f64> = if length(first) < HOLE_TOL {
+        vec![0.0]
+    } else {
+        parent
+            .iter()
+            .map(|q| sub(across(*q, n), cp))
+            .filter(|q| (length(*q) - length(first)).abs() < HOLE_TOL)
+            .map(|q| angle_about(first, q, n))
+            .collect()
+    };
+    turns.sort_by(|a, b| a.abs().total_cmp(&b.abs()).then(b.total_cmp(a)));
+    turns.into_iter().find_map(|a| {
+        let m = turn(n, a);
+        let mv = sub(cp, apply(m, cc));
+        let mut free: Vec<Vec3> = parent.iter().map(|q| across(*q, n)).collect();
+        for c in child {
+            let to = add(apply(m, across(*c, n)), mv);
+            let k = free.iter().position(|q| length(sub(*q, to)) < HOLE_TOL)?;
+            free.swap_remove(k);
+        }
+        Some((m, mv))
+    })
+}
+
+/// Why a pair's mates cannot be met together.
+fn unmet(why: impl Into<String>) -> MateRefusal {
+    MateRefusal::Unmet { why: why.into() }
+}
+
+/// Where the child of a pair is, from its mates with its parent, in closed
+/// form: the face it seats on fixes a plane and a normal, a journal or axis
+/// an axis and its place square to it, a bolt layout everything the others
+/// leave. Each freedom the mates leave is kept at zero: no turn and no move
+/// the mates do not ask for, from the part's own frame.
+fn place_pair(ends: &[(Site, InterfaceGeometry)]) -> Result<(Mat, Vec3), MateRefusal> {
+    // each mate's two sites: the parent's placed, the child's in its own frame
+    let mut face: Option<(Vec3, Vec3, Vec3, Vec3)> = None;
+    let mut axis: Option<(Vec3, Vec3, Vec3, Vec3)> = None;
+    let mut holes: Option<(&[Vec3], Vec3, &[crate::assembly::CylinderSite])> = None;
+    for (parent, child) in ends {
+        match (parent, child) {
+            (Site::Plane { origin, normal }, InterfaceGeometry::Plane(c)) => {
+                face = Some((*origin, *normal, c.origin, c.normal));
+            }
+            (Site::Axis { point, direction }, InterfaceGeometry::Cylinder(c)) => {
+                axis = Some((*point, *direction, c.point, c.direction));
+            }
+            (Site::Holes { points, direction }, InterfaceGeometry::Holes(c)) => {
+                holes = Some((points, *direction, c));
+            }
+            (Site::Plane { .. }, InterfaceGeometry::Cylinder(_) | InterfaceGeometry::Holes(_))
+            | (Site::Axis { .. }, InterfaceGeometry::Plane(_) | InterfaceGeometry::Holes(_))
+            | (Site::Holes { .. }, InterfaceGeometry::Plane(_) | InterfaceGeometry::Cylinder(_)) => {
+                return Err(unmet("an interface resolved to geometry not of its kind"));
+            }
+        }
+    }
+    // the way an axis or the holes run, whichever way is nearer
+    let along = |d: Vec3, to: Vec3| {
+        if dot(d, to) >= 0.0 {
+            to
+        } else {
+            scale(to, -1.0)
+        }
+    };
+    let hole_direction =
+        |c: &[crate::assembly::CylinderSite]| c.first().map_or([0.0, 0.0, 1.0], |h| h.direction);
+    // the turn: a face's normal opposed to its seat's; else an axis's or the
+    // holes' along theirs
+    let (mut m, seat) = match (face, axis, holes) {
+        (Some((_, normal, _, n)), _, _) => (onto(n, scale(normal, -1.0)), Some(normal)),
+        (None, Some((_, direction, _, d)), _) => (onto(d, along(d, direction)), None),
+        (None, None, Some((_, direction, c))) => {
+            let d = hole_direction(c);
+            (onto(d, along(d, direction)), None)
+        }
+        (None, None, None) => return Err(unmet("no mate to place it by")),
+    };
+    let mut at = [0.0; 3];
+    // an axis across a face: its axis square to the face (a revolute joint)
+    if let Some((point, direction, p, d)) = axis {
+        if seat.is_some_and(|n| !parallel(n, direction)) || !parallel(apply(m, d), direction) {
+            return Err(unmet(
+                "the face is not square to the axis: a journal or axis with a face is the axis across the face",
+            ));
+        }
+        at = across(sub(point, apply(m, p)), direction);
+    }
+    // the holes on the holes: the turn about their axis, and the move across it
+    if let Some((points, direction, c)) = holes {
+        if !parallel(apply(m, hole_direction(c)), direction)
+            || seat.is_some_and(|n| !parallel(n, direction))
+        {
+            return Err(unmet("the holes are not square to the face they seat on"));
+        }
+        let turned: Vec<Vec3> = c.iter().map(|h| apply(m, h.point)).collect();
+        let (spin, mv) = on_holes(&turned, points, direction)
+            .ok_or_else(|| unmet("the holes do not line up with the holes they are bolted to"))?;
+        m = compose(spin, m);
+        at = mv;
+    }
+    // the face on its seat: the move along its normal
+    if let Some((origin, normal, o, _)) = face {
+        let gap = dot(sub(add(apply(m, o), at), origin), normal);
+        at = sub(at, scale(normal, gap));
+    }
+    Ok((m, at))
+}
+
+impl Board {
+    /// The mate solver (Law 7): outward from the ground, each instance placed
+    /// from its mates with the instance it is mated to nearer the ground, in
+    /// closed form for the tree the ledger admits. A pair that waits on a tbd
+    /// part is not placed (pending); one whose made part has no geometry for
+    /// an interface yet (a check builds nothing) is not placed either. The
+    /// placements are recorded on the board; the instances placed, in order.
+    pub fn solve(&mut self) -> Result<Vec<InstanceId>, (MateId, MateRefusal)> {
+        let mut solved = Vec::new();
+        for m in self.mobility() {
+            let (Some(parent), false) = (m.parent(), m.pending()) else {
+                continue;
+            };
+            let Some(first) = m.mates().first().copied() else {
+                continue;
+            };
+            let Some(p) = self.get(parent) else {
+                continue;
+            };
+            let (pm, pat) = (of_placement(&p.placement()), p.placement().at());
+            let mut ends = Vec::new();
+            for id in m.mates() {
+                let Some(mate) = self.get(*id) else {
+                    continue;
+                };
+                let [a, b] = mate.ends();
+                let (pe, ce) = if a.instance() == parent {
+                    (a, b)
+                } else {
+                    (b, a)
+                };
+                let (Some(pg), Some(cg)) = (&pe.interface().geometry, &ce.interface().geometry)
+                else {
+                    break;
+                };
+                let s = site(pg, pm, pat)
+                    .ok_or((*id, unmet("an interface's geometry has no direction")))?;
+                ends.push((s, cg.clone()));
+            }
+            // geometry not given yet: placed when the parts are built
+            if ends.len() != m.mates().len() {
+                continue;
+            }
+            let (rot, at) = place_pair(&ends).map_err(|r| (first, r))?;
+            self.table
+                .record_fact(m.instance().key(), Fact::Placed(to_placement(rot, at)));
+            solved.push(m.instance());
+        }
+        Ok(solved)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::assembly::{
+        BoundingBox, CylinderSite, InstanceFact, Part, PartFacts, PartInterface, PartSource,
+        Placement, PlaneSite, placed,
+    };
+    use crate::interface::Layout;
+    use crate::mate::MateEnd;
+
+    fn plane(name: &str, origin: Vec3, normal: Vec3) -> PartInterface {
+        PartInterface {
+            name: name.to_owned(),
+            kind: InterfaceKind::Face,
+            nominal: None,
+            fit: None,
+            layout: None,
+            geometry: Some(InterfaceGeometry::Plane(PlaneSite {
+                origin,
+                normal,
+                outline: Vec::new(),
+            })),
+        }
+    }
+
+    fn cylinder(point: Vec3, length: f64) -> CylinderSite {
+        CylinderSite {
+            point,
+            direction: [0.0, 0.0, 1.0],
+            diameter: 8.0,
+            length,
+        }
+    }
+
+    fn holes(name: &str, length: f64) -> PartInterface {
+        let at = [[20.0, 15.0], [100.0, 15.0], [20.0, 65.0], [100.0, 65.0]];
+        PartInterface {
+            name: name.to_owned(),
+            kind: InterfaceKind::BoltPattern,
+            nominal: Some(8.0),
+            fit: None,
+            layout: Some(Layout::Pattern {
+                count: 4,
+                across: 80.0,
+                by: 50.0,
+            }),
+            geometry: Some(InterfaceGeometry::Holes(
+                at.iter()
+                    .map(|[x, y]| cylinder([*x, *y, 0.0], length))
+                    .collect(),
+            )),
+        }
+    }
+
+    fn journal(name: &str, kind: InterfaceKind, point: Vec3) -> PartInterface {
+        PartInterface {
+            name: name.to_owned(),
+            kind,
+            nominal: Some(40.0),
+            fit: None,
+            layout: None,
+            geometry: Some(InterfaceGeometry::Cylinder(CylinderSite {
+                diameter: 40.0,
+                ..cylinder(point, 60.0)
+            })),
+        }
+    }
+
+    fn made(
+        b: &mut Board,
+        name: &str,
+        interfaces: Vec<PartInterface>,
+        max: Vec3,
+    ) -> crate::board::PartId {
+        b.add(Part::made(
+            name,
+            format!("{name}.cad"),
+            Some(PartFacts {
+                hash: String::new(),
+                complete: true,
+                envelope: BoundingBox { min: [0.0; 3], max },
+                volume: 1.0,
+                interfaces,
+            }),
+        ))
+        .unwrap()
+    }
+
+    fn offer(b: &Board, i: InstanceId, name: &str) -> MateEnd {
+        let PartSource::Made { facts: Some(f), .. } =
+            b.get(b.part_of(i).unwrap()).unwrap().source()
+        else {
+            panic!("made");
+        };
+        MateEnd::new(
+            i,
+            f.interfaces
+                .iter()
+                .find(|o| o.name == name)
+                .unwrap()
+                .clone(),
+        )
+    }
+
+    fn mate(b: &mut Board, name: &str, x: (InstanceId, &str), y: (InstanceId, &str)) {
+        let m = Mate::new(name, offer(b, x.0, x.1), offer(b, y.0, y.1)).unwrap();
+        b.add(m).unwrap();
+    }
+
+    /// The headstock's caps from their mates: one face on the housing's top
+    /// and its holes on the feet, sitting on the top; the other on the
+    /// bottom, turned over, its holes still on the feet; a shaft's journal in
+    /// the bore, on its axis, its freedoms along and about it at zero.
+    #[test]
+    fn the_solver_places_each_instance_from_its_mates_outward_from_the_ground() {
+        let mut b = Board::new();
+        let housing = made(
+            &mut b,
+            "housing",
+            vec![
+                journal("bore", InterfaceKind::Bore, [60.0, 40.0, 0.0]),
+                plane("top", [60.0, 40.0, 60.0], [0.0, 0.0, 1.0]),
+                plane("bottom", [60.0, 40.0, 0.0], [0.0, 0.0, -1.0]),
+                holes("feet", 60.0),
+            ],
+            [120.0, 80.0, 60.0],
+        );
+        let cap = made(
+            &mut b,
+            "cap",
+            vec![
+                plane("seat", [60.0, 40.0, 0.0], [0.0, 0.0, -1.0]),
+                holes("bolt-holes", 15.0),
+            ],
+            [120.0, 80.0, 15.0],
+        );
+        let shaft = made(
+            &mut b,
+            "shaft",
+            vec![journal(
+                "journal",
+                InterfaceKind::Journal,
+                [0.0, 0.0, -100.0],
+            )],
+            [1.0, 1.0, 1.0],
+        );
+        let h = b.add_instance("housing-1", housing).unwrap();
+        let c1 = b.add_instance("cap-1", cap).unwrap();
+        let c2 = b.add_instance("cap-2", cap).unwrap();
+        let s = b.add_instance("shaft-1", shaft).unwrap();
+        b.record_fact(h, InstanceFact::Ground).unwrap();
+        mate(&mut b, "cap-1-seat", (c1, "seat"), (h, "top"));
+        mate(&mut b, "cap-1-bolts", (c1, "bolt-holes"), (h, "feet"));
+        mate(&mut b, "cap-2-seat", (c2, "seat"), (h, "bottom"));
+        mate(&mut b, "cap-2-bolts", (c2, "bolt-holes"), (h, "feet"));
+        mate(&mut b, "shaft-in-bore", (s, "journal"), (h, "bore"));
+        assert_eq!(b.solve().unwrap(), [c1, c2, s]);
+        let at = |i: InstanceId| b.get(i).unwrap().placement();
+        assert_eq!(
+            at(c1),
+            Placement::new([0.0, 0.0, 60.0], [0.0, 0.0, 1.0], 0.0)
+        );
+        assert_eq!(
+            at(c2),
+            Placement::new([0.0, 80.0, 0.0], [1.0, 0.0, 0.0], 180.0)
+        );
+        let bbox = |i| {
+            placed(
+                BoundingBox {
+                    min: [0.0; 3],
+                    max: [120.0, 80.0, 15.0],
+                },
+                &at(i),
+            )
+        };
+        assert_eq!(
+            (bbox(c1).min, bbox(c1).max),
+            ([0.0, 0.0, 60.0], [120.0, 80.0, 75.0])
+        );
+        assert_eq!(
+            (bbox(c2).min, bbox(c2).max),
+            ([0.0, 0.0, -15.0], [120.0, 80.0, 0.0])
+        );
+        // on the bore's axis, not moved along it
+        assert_eq!(
+            at(s),
+            Placement::new([60.0, 40.0, 0.0], [0.0, 0.0, 1.0], 0.0)
+        );
+        assert!(b.get(c2).unwrap().solved() && !b.get(h).unwrap().solved());
+    }
+
+    /// Red: a face and an axis on one pair that are not square to each other
+    /// cannot be met together: refused, not bent to fit.
+    #[test]
+    fn mates_that_cannot_be_met_together_are_refused() {
+        let mut b = Board::new();
+        let housing = made(
+            &mut b,
+            "housing",
+            vec![
+                journal("bore", InterfaceKind::Bore, [60.0, 40.0, 0.0]),
+                plane("side", [0.0, 40.0, 30.0], [-1.0, 0.0, 0.0]),
+            ],
+            [120.0, 80.0, 60.0],
+        );
+        let shaft = made(
+            &mut b,
+            "shaft",
+            vec![
+                journal("journal", InterfaceKind::Journal, [0.0; 3]),
+                plane("shoulder", [0.0, 0.0, 0.0], [0.0, 0.0, -1.0]),
+            ],
+            [1.0, 1.0, 1.0],
+        );
+        let h = b.add_instance("housing-1", housing).unwrap();
+        let s = b.add_instance("shaft-1", shaft).unwrap();
+        b.record_fact(h, InstanceFact::Ground).unwrap();
+        mate(&mut b, "in-bore", (s, "journal"), (h, "bore"));
+        mate(&mut b, "against", (s, "shoulder"), (h, "side"));
+        let (m, why) = b.solve().unwrap_err();
+        assert_eq!(b.get(m).unwrap().name(), "in-bore");
+        assert!(matches!(why, MateRefusal::Unmet { .. }), "{why:?}");
+    }
 
     #[test]
     fn the_pairs_combine_by_the_mate_table() {

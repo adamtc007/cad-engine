@@ -1293,6 +1293,7 @@ impl<'a> Machine<'a> {
             self.record_errored(&open);
         }
         self.resolve_interfaces();
+        self.solve_mates();
         if self.mode == Mode::Check {
             self.queries = self.list_queries();
         }

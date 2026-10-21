@@ -601,7 +601,11 @@ pub cad_board::api::MateRefusal::Nominal::journal: f64
 pub cad_board::api::MateRefusal::OverConstrained
 pub cad_board::api::MateRefusal::OverConstrained::instance: alloc::string::String
 pub cad_board::api::MateRefusal::OverConstrained::why: alloc::string::String
+pub cad_board::api::MateRefusal::PlacedTwice
+pub cad_board::api::MateRefusal::PlacedTwice::instance: alloc::string::String
 pub cad_board::api::MateRefusal::SameInstance
+pub cad_board::api::MateRefusal::Unmet
+pub cad_board::api::MateRefusal::Unmet::why: alloc::string::String
 pub cad_board::api::MateRefusal::Unsolved
 pub cad_board::api::MateRefusal::Unsolved::matings: alloc::string::String
 impl cad_board::api::MateRefusal
@@ -1217,6 +1221,8 @@ impl cad_board::api::Board
 pub fn cad_board::api::Board::mate_pending(&self, &cad_board::api::Mate) -> bool
 pub fn cad_board::api::Board::mobility(&self) -> alloc::vec::Vec<cad_board::api::Mobility>
 pub fn cad_board::api::Board::mobility_after_each_mate(&self) -> alloc::vec::Vec<(cad_board::api::MateId, i64)>
+impl cad_board::api::Board
+pub fn cad_board::api::Board::solve(&mut self) -> core::result::Result<alloc::vec::Vec<cad_board::api::InstanceId>, (cad_board::api::MateId, cad_board::api::MateRefusal)>
 impl core::clone::Clone for cad_board::api::Board
 pub fn cad_board::api::Board::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_board::api::Board
@@ -1577,7 +1583,9 @@ impl cad_board::api::Instance
 pub fn cad_board::api::Instance::grounded(&self) -> bool
 pub fn cad_board::api::Instance::name(&self) -> &str
 pub fn cad_board::api::Instance::new(impl core::convert::Into<alloc::string::String>, cad_board::api::PartId) -> cad_board::api::Instance
+pub fn cad_board::api::Instance::placed(&self) -> bool
 pub fn cad_board::api::Instance::placement(&self) -> cad_board::api::Placement
+pub fn cad_board::api::Instance::solved(&self) -> bool
 impl cad_board::api::Node for cad_board::api::Instance
 pub type cad_board::api::Instance::Id = cad_board::api::InstanceId
 impl core::clone::Clone for cad_board::api::Instance
@@ -1717,6 +1725,7 @@ pub fn cad_board::api::Mobility::dof(&self) -> u32
 pub fn cad_board::api::Mobility::freedoms(&self) -> &'static [&'static str]
 pub fn cad_board::api::Mobility::instance(&self) -> cad_board::api::InstanceId
 pub fn cad_board::api::Mobility::mates(&self) -> &[cad_board::api::MateId]
+pub fn cad_board::api::Mobility::parent(&self) -> core::option::Option<cad_board::api::InstanceId>
 pub fn cad_board::api::Mobility::pending(&self) -> bool
 impl core::clone::Clone for cad_board::api::Mobility
 pub fn cad_board::api::Mobility::clone(&self) -> Self

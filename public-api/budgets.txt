@@ -3,7 +3,7 @@
 # line per crate, the number and one short reason for the last change. The
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
-cad-board 265 # cad-asm-002 step 3: the assembly DoF ledger over the mate tree (Mobility, Board::mobility, ::mobility_after_each_mate, ::mate_pending)
+cad-board 269 # cad-asm-002 step 4: the mate solver (Board::solve), Instance::placed and ::solved, Mobility::parent
 cad-engine 32 # cad-asm-001 step 3: Outcome::instances, ::assembly, Kernel::run_assembly
 cad-freecad 16 # cad-asm-001 step 3: run_assembly, Session::run_assembly
 cad-lower 5 # cad-asm-001 step 3: lower_assembly

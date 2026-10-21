@@ -231,7 +231,8 @@ pub struct AssemblyFacts {
 }
 
 /// A mate: its name, how it mates, its two ends (`instance.interface`), its
-/// state (`mated`, or `pending` where it waits on a tbd part's interface),
+/// state (`solved` where the solver placed the instance it holds, `pending`
+/// where it waits on a tbd part's interface, else `mated`),
 /// and for a journal in a bore its fit (`Ø40 H7/g6: a clearance fit, …`) or
 /// why the fit is open.
 #[derive(Clone, Debug, PartialEq)]

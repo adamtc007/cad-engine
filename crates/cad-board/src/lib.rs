@@ -39,6 +39,7 @@ mod mate;
 #[cfg(any(test, feature = "test-fixtures"))]
 mod plate;
 mod reference;
+mod rigid;
 mod select;
 mod solve;
 mod table;

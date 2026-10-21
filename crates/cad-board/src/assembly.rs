@@ -365,6 +365,8 @@ pub struct Instance {
     pub(crate) placed: bool,
     /// Fixed where it is (`ground`).
     pub(crate) grounded: bool,
+    /// Placed by the mate solver.
+    pub(crate) solved: bool,
 }
 
 /// What is recorded on an instance: where it is placed by hand, or that it
@@ -384,6 +386,7 @@ impl Instance {
             placement: Placement::default(),
             placed: false,
             grounded: false,
+            solved: false,
         }
     }
 
@@ -398,6 +401,16 @@ impl Instance {
     /// Whether it is fixed where it is (`ground`).
     pub fn grounded(&self) -> bool {
         self.grounded
+    }
+
+    /// Whether it is placed by hand (`place`).
+    pub fn placed(&self) -> bool {
+        self.placed
+    }
+
+    /// Whether the mate solver placed it.
+    pub fn solved(&self) -> bool {
+        self.solved
     }
 }
 

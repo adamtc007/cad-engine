@@ -380,8 +380,16 @@ fn read(
     }
 }
 
-/// The mates, in the order written, with their fits.
+/// The mates, in the order written, with their fits: `solved` where the
+/// solver placed the instance they hold.
 pub(crate) fn mates(board: &Board) -> Vec<MateFacts> {
+    let solved: Vec<&str> = board
+        .mobility()
+        .iter()
+        .filter(|m| board.get(m.instance()).is_some_and(|i| i.solved()))
+        .flat_map(|m| m.mates().to_vec())
+        .filter_map(|id| board.get(id).map(|m| m.name()))
+        .collect();
     let end = |e: &cad_board::api::MateEnd| {
         let name = board.get(e.instance()).map_or("?", |i| i.name());
         format!("{name}.{}", e.interface().name)
@@ -398,6 +406,8 @@ pub(crate) fn mates(board: &Board) -> Vec<MateFacts> {
                 ends: [end(a), end(b)],
                 state: if board.mate_pending(m) {
                     "pending"
+                } else if solved.contains(&m.name()) {
+                    "solved"
                 } else {
                     "mated"
                 },

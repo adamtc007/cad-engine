@@ -310,3 +310,27 @@ shaft-1 interface journal cap-1 interface bore mate :as shaft-in-cap
     );
     assert_eq!(codes(&r), ["C0071"], "{:?}", r.problems());
 }
+
+/// Red: an instance placed by hand and by its mates is refused (T3.2 step
+/// 4, C0072): the solver places a mated instance from the grounded one; the
+/// grounded one, or one whose only mate waits on a tbd part, keeps the
+/// place written.
+#[test]
+fn an_instance_placed_by_hand_and_by_its_mates_is_refused() {
+    let mates = "housing-1 ground
+cap-1 interface seat housing-1 interface top mate :as cap-on-top
+cap-1 interface bolt-holes housing-1 interface feet mate :as cap-bolted
+spindle-1 interface journal housing-1 interface bore mate :as spindle-in-bore
+";
+    let r = assembly(&format!(
+        "housing-1 place :at 0 mm 0 mm 10 mm\nspindle-1 place :at 0 mm 200 mm 0 mm\n{mates}"
+    ));
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let r = assembly(&format!("cap-1 place :at 0 mm 0 mm 80 mm\n{mates}"));
+    assert_eq!(codes(&r), ["C0072"], "{:?}", r.problems());
+    let m = r.problems()[0].kind.message();
+    assert!(
+        m.contains("mate `cap-on-top`") && m.contains("placed by hand and by its mates"),
+        "{m}"
+    );
+}

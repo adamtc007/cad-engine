@@ -5,8 +5,8 @@
 //! reference interfaces, and interfaces reference topology").
 
 use cad_board::api::{
-    BoardError, Instance, InstanceFact, InstanceId, Mate, MateEnd, Part, PartInterface, PartSource,
-    Query,
+    BoardError, Instance, InstanceFact, InstanceId, Mate, MateEnd, MateId, MateRefusal, Part,
+    PartInterface, PartSource, Query,
 };
 
 use crate::lexicon::Entry;
@@ -383,6 +383,60 @@ impl Machine<'_> {
                 None
             }
         }
+    }
+
+    /// Place the mated instances (Law 7), once every word has run: outward
+    /// from the ground, each from its mates, by the board's solver. An
+    /// instance placed by hand and by its mates is refused (C0072); a pair
+    /// whose mates cannot be met together by their geometry is refused at
+    /// its first mate (C0073). Before the parts are built there is no
+    /// geometry, and nothing is placed.
+    pub(crate) fn solve_mates(&mut self) {
+        if self.mode != Mode::Check || self.mated_at.is_empty() {
+            return;
+        }
+        // every mate on the board was made by `mate`, at a place
+        let at = |m: &Machine<'_>, id: MateId| {
+            m.mated_at.iter().find(|(n, _)| *n == id).map(|(_, l)| *l)
+        };
+        let mut twice = Vec::new();
+        for m in self.board.mobility() {
+            let Some(i) = self.board.get(m.instance()) else {
+                continue;
+            };
+            if m.parent().is_some()
+                && !m.pending()
+                && i.placed()
+                && let Some(first) = m.mates().first()
+            {
+                twice.push((*first, i.name().to_owned()));
+            }
+        }
+        if !twice.is_empty() {
+            for (mate, instance) in twice {
+                let what = self.mate_what(mate);
+                if let Some(loc) = at(self, mate) {
+                    self.problem(
+                        mate_problem(what, &MateRefusal::PlacedTwice { instance }),
+                        loc,
+                    );
+                }
+            }
+            return;
+        }
+        if let Err((mate, refusal)) = self.board.solve() {
+            let what = self.mate_what(mate);
+            if let Some(loc) = at(self, mate) {
+                self.problem(mate_problem(what, &refusal), loc);
+            }
+        }
+    }
+
+    fn mate_what(&self, mate: MateId) -> String {
+        format!(
+            "mate `{}`",
+            self.board.get(mate).map_or("?", cad_board::api::Mate::name)
+        )
     }
 
     /// `ground`: the instance fixed where it is placed.

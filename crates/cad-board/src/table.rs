@@ -184,6 +184,8 @@ pub(crate) enum Fact {
     Placement(Placement),
     /// The instance is fixed where it is (`ground`).
     Ground,
+    /// Where the mate solver placed the instance.
+    Placed(Placement),
     /// The views a projection group laid out.
     Items(Vec<ViewId>),
 }
@@ -216,6 +218,7 @@ impl Fact {
             Fact::Placement(_) => 13,
             Fact::Items(_) => 14,
             Fact::Ground => 15,
+            Fact::Placed(_) => 16,
         }
     }
 }
@@ -245,6 +248,10 @@ impl Row {
                 i.placed = true;
             }
             (Record::Instance(i), Fact::Ground) => i.grounded = true,
+            (Record::Instance(i), Fact::Placed(p)) => {
+                i.placement = p;
+                i.solved = true;
+            }
             (Record::ViewGroup(g), Fact::Items(items)) => g.items = items,
             (_, fact) => match self.facts.iter_mut().find(|f| fact.replaces(f)) {
                 Some(f) => *f = fact,

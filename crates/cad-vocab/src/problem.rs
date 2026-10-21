@@ -319,6 +319,8 @@ pub(crate) fn mate_problem(what: String, refusal: &MateRefusal) -> ProblemKind {
             MateRefusal::OverConstrained { .. } => "C0069",
             MateRefusal::ClosedLoop { .. } => "C0070",
             MateRefusal::Unsolved { .. } => "C0071",
+            MateRefusal::PlacedTwice { .. } => "C0072",
+            MateRefusal::Unmet { .. } => "C0073",
         },
         why: refusal.message(),
     }
