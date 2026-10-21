@@ -758,6 +758,23 @@ def S(o): return "|".join([x for x in o.State if x in ("Invalid", "Error", "Touc
             writeln!(w, "R('link.{}.volume', round(s.Volume, 4))", l.name).unwrap();
         }
     }
+    // interference: the volume two placed shapes have in common, a pair at
+    // a time, each pair named here (the board does not predict it)
+    let shaped: Vec<&Link> = a
+        .links
+        .iter()
+        .filter(|l| l.target != LinkTarget::Empty)
+        .collect();
+    for (k, x) in shaped.iter().enumerate() {
+        for y in &shaped[k + 1..] {
+            writeln!(
+                w,
+                "R('common.{0}.{1}', round(Part.getShape(doc.getObject('{0}')).common(Part.getShape(doc.getObject('{1}'))).Volume, 4))",
+                x.name, y.name
+            )
+            .unwrap();
+        }
+    }
     writeln!(w, "v = App.Version()").unwrap();
     writeln!(w, "R('kernel.version', f\"{{v[0]}}.{{v[1]}}.{{v[2]}}\")").unwrap();
     writeln!(w, "doc.save()").unwrap();
@@ -935,5 +952,8 @@ mod assembly_tests {
         assert!(!py.contains("R('link.cover_1.bbox'"));
         assert!(py.contains("R('link.cover_1.state'"));
         assert!(py.contains("R('link.spindle_1.volume'"));
+        // interference, a pair at a time, of the links with a shape
+        assert!(py.contains("R('common.housing_1.spindle_1', round(Part.getShape(doc.getObject('housing_1')).common(Part.getShape(doc.getObject('spindle_1'))).Volume, 4))"));
+        assert_eq!(py.matches("R('common.").count(), 1);
     }
 }

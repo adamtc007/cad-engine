@@ -98,8 +98,8 @@ pub fn lower_assembly(
         let Some(i) = board.instance(id) else {
             continue;
         };
-        let part = board.part(i.part).ok_or(LowerError::Incomplete)?;
-        let target = match &part.source {
+        let part = board.part(i.part()).ok_or(LowerError::Incomplete)?;
+        let target = match part.source() {
             PartSource::Made { file, .. } => {
                 let document = documents
                     .get(file)
@@ -116,7 +116,7 @@ pub fn lower_assembly(
             PartSource::Tbd {
                 envelope: Some(envelope),
             } => {
-                let document = format!("tbd-{}.FCStd", object_name(&part.name));
+                let document = format!("tbd-{}.FCStd", object_name(part.name()));
                 let at = placeholders.iter().position(|p| p.document == document);
                 LinkTarget::Placeholder(at.unwrap_or_else(|| {
                     placeholders.push(Placeholder {
@@ -135,18 +135,18 @@ pub fn lower_assembly(
             }
             PartSource::Tbd { envelope: None } => LinkTarget::Empty,
         };
-        let name = object_name(&i.name);
+        let name = object_name(i.name());
         if names.contains(&name) {
             return Err(LowerError::NameClash { name });
         }
         names.push(name.clone());
         links.push(Link {
             name,
-            instance: i.name.clone(),
+            instance: i.name().to_owned(),
             target,
-            at: i.placement.at,
-            axis: i.placement.axis,
-            angle: i.placement.angle,
+            at: i.placement().at(),
+            axis: i.placement().axis(),
+            angle: i.placement().angle(),
         });
     }
     Ok(Assembly {

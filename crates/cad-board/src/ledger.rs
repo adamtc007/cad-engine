@@ -132,6 +132,12 @@ impl AssemblyDof {
         self
     }
 
+    /// How many rigid parts it counts, how many are grounded, and how many
+    /// degrees of freedom its mates remove.
+    pub fn counts(self) -> (u32, u32, u32) {
+        (self.parts, self.grounded, self.removed)
+    }
+
     /// Mobility the counts predict.
     pub fn mobility(self) -> i64 {
         let free = i64::from(RIGID_PART_DOF) * (i64::from(self.parts) - i64::from(self.grounded));

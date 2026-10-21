@@ -94,8 +94,23 @@ pub fn cad_engine::api::Status::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::Status
 pub fn cad_engine::api::Status::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_engine::api::Status
+pub struct cad_engine::api::AssemblyDofFacts
+pub cad_engine::api::AssemblyDofFacts::grounded: u32
+pub cad_engine::api::AssemblyDofFacts::instances: u32
+pub cad_engine::api::AssemblyDofFacts::mobility: i64
+pub cad_engine::api::AssemblyDofFacts::removed: u32
+impl core::clone::Clone for cad_engine::api::AssemblyDofFacts
+pub fn cad_engine::api::AssemblyDofFacts::clone(&self) -> Self
+impl core::cmp::Eq for cad_engine::api::AssemblyDofFacts
+impl core::cmp::PartialEq for cad_engine::api::AssemblyDofFacts
+pub fn cad_engine::api::AssemblyDofFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_engine::api::AssemblyDofFacts
+pub fn cad_engine::api::AssemblyDofFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_engine::api::AssemblyDofFacts
 pub struct cad_engine::api::AssemblyFacts
+pub cad_engine::api::AssemblyFacts::dof: cad_engine::api::AssemblyDofFacts
 pub cad_engine::api::AssemblyFacts::instances: usize
+pub cad_engine::api::AssemblyFacts::interference: alloc::vec::Vec<cad_engine::api::InterferenceFacts>
 pub cad_engine::api::AssemblyFacts::volume: f64
 impl core::clone::Clone for cad_engine::api::AssemblyFacts
 pub fn cad_engine::api::AssemblyFacts::clone(&self) -> Self
@@ -177,6 +192,18 @@ impl core::cmp::PartialEq for cad_engine::api::InterfaceFacts
 pub fn cad_engine::api::InterfaceFacts::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::InterfaceFacts
 pub fn cad_engine::api::InterfaceFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_engine::api::InterferenceFacts
+pub cad_engine::api::InterferenceFacts::a: alloc::string::String
+pub cad_engine::api::InterferenceFacts::b: alloc::string::String
+pub cad_engine::api::InterferenceFacts::envelope: bool
+pub cad_engine::api::InterferenceFacts::interferes: bool
+pub cad_engine::api::InterferenceFacts::volume: f64
+impl core::clone::Clone for cad_engine::api::InterferenceFacts
+pub fn cad_engine::api::InterferenceFacts::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_engine::api::InterferenceFacts
+pub fn cad_engine::api::InterferenceFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_engine::api::InterferenceFacts
+pub fn cad_engine::api::InterferenceFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::KernelFacts
 pub cad_engine::api::KernelFacts::bbox: [f64; 3]
 pub cad_engine::api::KernelFacts::bounds: core::option::Option<cad_board::assembly::BoundingBox>

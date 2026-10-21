@@ -168,11 +168,43 @@ pub enum PartSource {
 /// A part on the board: the name it is known by here, and where it comes from.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Part {
-    pub name: String,
-    pub source: PartSource,
+    pub(crate) name: String,
+    pub(crate) source: PartSource,
 }
 
 impl Part {
+    /// A part made in `file` (as written), with its recorded facts once its
+    /// own build has given them.
+    pub fn made(
+        name: impl Into<String>,
+        file: impl Into<String>,
+        facts: Option<PartFacts>,
+    ) -> Part {
+        Part {
+            name: name.into(),
+            source: PartSource::Made {
+                file: file.into(),
+                facts,
+            },
+        }
+    }
+
+    /// A part not yet designed, taking the space `envelope` declares if one.
+    pub fn tbd(name: impl Into<String>, envelope: Option<Envelope>) -> Part {
+        Part {
+            name: name.into(),
+            source: PartSource::Tbd { envelope },
+        }
+    }
+
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    pub fn source(&self) -> &PartSource {
+        &self.source
+    }
+
     pub fn is_tbd(&self) -> bool {
         matches!(self.source, PartSource::Tbd { .. })
     }
@@ -183,9 +215,9 @@ impl Part {
 /// then moved to `at`. The default is where the part's own frame is.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Placement {
-    pub at: Vec3,
-    pub axis: Vec3,
-    pub angle: f64,
+    at: Vec3,
+    axis: Vec3,
+    angle: f64,
 }
 
 impl Default for Placement {
@@ -199,6 +231,32 @@ impl Default for Placement {
 }
 
 impl Placement {
+    /// Turned `angle` degrees about `axis` (made a unit vector; the default
+    /// axis, z, where it has no length), then moved to `at`.
+    pub fn new(at: Vec3, axis: Vec3, angle: f64) -> Placement {
+        let len = axis.iter().map(|c| c * c).sum::<f64>().sqrt();
+        let axis = if len > 1e-12 {
+            axis.map(|c| c / len)
+        } else {
+            [0.0, 0.0, 1.0]
+        };
+        Placement { at, axis, angle }
+    }
+
+    pub fn at(&self) -> Vec3 {
+        self.at
+    }
+
+    /// The axis it turns about, a unit vector.
+    pub fn axis(&self) -> Vec3 {
+        self.axis
+    }
+
+    /// How far it turns, in degrees.
+    pub fn angle(&self) -> f64 {
+        self.angle
+    }
+
     /// Where a point of the part's frame is in the assembly's (Rodrigues).
     pub(crate) fn apply(&self, p: Vec3) -> Vec3 {
         let (s, c) = self.angle.to_radians().sin_cos();
@@ -243,9 +301,23 @@ impl Placement {
 /// and where it is.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Instance {
-    pub name: String,
-    pub part: PartId,
-    pub placement: Placement,
+    pub(crate) name: String,
+    pub(crate) part: PartId,
+    pub(crate) placement: Placement,
+}
+
+impl Instance {
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    pub fn part(&self) -> PartId {
+        self.part
+    }
+
+    pub fn placement(&self) -> Placement {
+        self.placement
+    }
 }
 
 /// An instance on the board.
@@ -259,9 +331,27 @@ pub struct InstanceId(pub(crate) usize);
 /// volume, for a made part (a placeholder's envelope is no part's volume).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Prediction {
-    pub bbox: BoundingBox,
-    pub exact: bool,
-    pub volume: Option<f64>,
+    pub(crate) bbox: BoundingBox,
+    pub(crate) exact: bool,
+    pub(crate) volume: Option<f64>,
+}
+
+impl Prediction {
+    /// The box the instance fills, in the assembly's frame.
+    pub fn bbox(&self) -> BoundingBox {
+        self.bbox
+    }
+
+    /// Whether the box is exact (a turn by quarters about an axis), or the
+    /// most the turned corners reach, which the shape lies within.
+    pub fn exact(&self) -> bool {
+        self.exact
+    }
+
+    /// A made part's volume; `None` for a placeholder.
+    pub fn volume(&self) -> Option<f64> {
+        self.volume
+    }
 }
 
 /// The box `envelope` fills once placed.
@@ -329,31 +419,42 @@ mod tests {
             z: 20.0,
         }
         .bbox();
-        let at = Placement {
-            at: [200.0, 0.0, 0.0],
-            axis: [0.0, 0.0, 1.0],
-            angle: 90.0,
-        };
+        let at = Placement::new([200.0, 0.0, 0.0], [0.0, 0.0, 1.0], 90.0);
         assert!(at.quarter_turn());
         let p = placed(b, &at);
         assert_eq!(p.min, [120.0, 0.0, 0.0]);
         assert_eq!(p.max, [200.0, 100.0, 20.0]);
         // the identity leaves it where it is; a half turn about x turns it over
         assert_eq!(placed(b, &Placement::default()), b);
-        let over = Placement {
-            at: [0.0, 0.0, 20.0],
-            axis: [1.0, 0.0, 0.0],
-            angle: 180.0,
-        };
+        let over = Placement::new([0.0, 0.0, 20.0], [1.0, 0.0, 0.0], 180.0);
         let p = placed(b, &over);
         assert_eq!((p.min, p.max), ([0.0, -80.0, 0.0], [100.0, 0.0, 20.0]));
         // 45° is no quarter turn: the box reached by the corners holds the shape
-        let skew = Placement {
-            angle: 45.0,
-            ..Placement::default()
-        };
+        let skew = Placement::new([0.0; 3], [0.0, 0.0, 2.0], 45.0);
+        assert_eq!(skew.axis(), [0.0, 0.0, 1.0]);
         assert!(!skew.quarter_turn());
         let p = placed(b, &skew);
         assert!(p.holds(placed(b, &Placement::default()), 100.0));
+    }
+
+    /// The assembly's DoF ledger: six per instance (a rigid part) and nothing
+    /// removed, until mates are made (T3.2); a tbd part's instance is a rigid
+    /// part like any other (Law 12: layout proceeds against it).
+    #[test]
+    fn every_instance_is_free_until_it_is_mated() {
+        use crate::board::Board;
+        use crate::ledger::Ledger;
+        let mut b = Board::new();
+        let housing = b.add_part(Part::made("housing", "housing.cad", None));
+        let spindle = b.add_part(Part::tbd("spindle", None));
+        assert_eq!(b.assembly_dof().mobility(), 0);
+        for (name, part) in [("h1", housing), ("h2", housing), ("s1", spindle)] {
+            b.add_instance(name, part).expect("instance");
+        }
+        let dof = b.assembly_dof();
+        assert_eq!(dof.counts(), (3, 0, 0));
+        assert_eq!(dof.mobility(), 18);
+        // a structure is designed with no mobility: unbalanced by all 18
+        assert_eq!(dof.check(), Ledger::Unbalanced(18));
     }
 }

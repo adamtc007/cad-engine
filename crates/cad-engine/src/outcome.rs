@@ -219,6 +219,35 @@ pub struct InstanceFacts {
 pub struct AssemblyFacts {
     pub instances: usize,
     pub volume: f64,
+    /// The assembly's DoF ledger, from the board.
+    pub dof: AssemblyDofFacts,
+    /// Each pair of placed shapes, with the volume they have in common.
+    pub interference: Vec<InterferenceFacts>,
+}
+
+/// The assembly's DoF ledger (Grübler–Kutzbach, V&S periodic table): six
+/// per instance, a rigid part, less what its mates remove by the mate table,
+/// and what is grounded. At T3.1 nothing is mated or grounded: every instance
+/// is free, and `mobility` is six per instance.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AssemblyDofFacts {
+    pub instances: u32,
+    pub grounded: u32,
+    pub removed: u32,
+    pub mobility: i64,
+}
+
+/// Two placed shapes and the volume they have in common, a kernel fact (the
+/// realised tier: the board does not predict it); `interferes` where it is
+/// more than the tolerance. `envelope` where one of them is a tbd part's
+/// placeholder, not a part.
+#[derive(Clone, Debug, PartialEq)]
+pub struct InterferenceFacts {
+    pub a: String,
+    pub b: String,
+    pub volume: f64,
+    pub interferes: bool,
+    pub envelope: bool,
 }
 
 /// Which executor wrote a file: the headless kernel, or the GUI's renderer.

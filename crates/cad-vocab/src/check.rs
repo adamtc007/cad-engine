@@ -22,10 +22,10 @@ use cad_board::api::{
     DimensionSide, EdgeKind, ElementSet, Envelope, ExportFormat, Exported, Facts, FeatureKind,
     FeatureState, Fit, Footprint, Frame, FrameOrigin, Gap, GroupId, GroupSlot, InstanceId,
     Interface, InterfaceId, InterfaceKind, Layout, LostReason, Measure, NoFrame, NodeId, Number,
-    Outline, Part, PartFacts, PartId, PartSource, Pattern, Placement, ProfileShape, Projection,
-    Query, RefExpr, RefId, Resolution, SheetId, SheetSize, SketchDof, SketchGeometryKind,
-    SketchState, Surface, TitleBlock, Topology, TopologyKind, Unmeasurable, Unsupported, Vec3,
-    Verdict, View, ViewGeometry, ViewId, face_frame, resolve_at, resolve_in_view,
+    Outline, Part, PartFacts, PartId, Pattern, Placement, ProfileShape, Projection, Query, RefExpr,
+    RefId, Resolution, SheetId, SheetSize, SketchDof, SketchGeometryKind, SketchState, Surface,
+    TitleBlock, Topology, TopologyKind, Unmeasurable, Unsupported, Vec3, Verdict, View,
+    ViewGeometry, ViewId, face_frame, resolve_at, resolve_in_view,
 };
 use dsl_diagnostics::{Diagnostic, DiagnosticBag, DiagnosticSeverity};
 
@@ -903,11 +903,7 @@ fn named_placement(named: &[Named]) -> Option<Placement> {
         }
     }
     let (axis, angle) = turn.unwrap_or(([0.0, 0.0, 1.0], 0.0));
-    Some(Placement {
-        at: at?,
-        axis,
-        angle,
-    })
+    Some(Placement::new(at?, axis, angle))
 }
 
 /// A diameter and a length, a cylinder on z; three lengths, a box; each given
@@ -4386,12 +4382,9 @@ impl<'a> Machine<'a> {
         let value = match self.mode {
             Mode::Infer => Value::Unknown,
             Mode::Check => {
-                let id = self.board.add_part(Part {
-                    name: path.clone(),
-                    source: PartSource::Tbd {
-                        envelope: named_envelope(named, "envelope"),
-                    },
-                });
+                let id = self
+                    .board
+                    .add_part(Part::tbd(path.clone(), named_envelope(named, "envelope")));
                 self.extra_queries.push((
                     Query {
                         node: path.clone(),
@@ -4455,13 +4448,11 @@ impl<'a> Machine<'a> {
         let value = match self.mode {
             Mode::Infer => Value::Unknown,
             Mode::Check => {
-                let id = self.board.add_part(Part {
-                    name: path.clone(),
-                    source: PartSource::Made {
-                        file: file.clone(),
-                        facts: self.parts.get(&file).cloned(),
-                    },
-                });
+                let id = self.board.add_part(Part::made(
+                    path.clone(),
+                    file.clone(),
+                    self.parts.get(&file).cloned(),
+                ));
                 self.part_files.push(PartFile {
                     file,
                     name: path.clone(),

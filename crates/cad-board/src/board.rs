@@ -19,7 +19,7 @@ use crate::footprint::Footprint;
 use crate::frame::Frame;
 use crate::interface::{Interface, InterfaceId, Mismatch};
 use crate::kinds::{DatumKind, EdgeKind, FeatureKind, Reaction, SketchGeometryKind, TopologyKind};
-use crate::ledger::{Euler, Ledger, SketchDof, Unsupported};
+use crate::ledger::{AssemblyDof, Euler, Ledger, SketchDof, Unsupported};
 use crate::reference::{LostReason, Query, Resolution};
 use crate::select::{ElementSet, Orientation, RefExpr, RefId, cuts, sweeps};
 use crate::topology::{Curve, Vec3, near3};
@@ -1216,6 +1216,15 @@ impl Board {
     /// The instances, in the order put on the board.
     pub fn instances(&self) -> Vec<InstanceId> {
         (0..self.instances.len()).map(InstanceId).collect()
+    }
+
+    /// The assembly's DoF ledger (V&S periodic table, the assembly tier): six
+    /// for each instance, a rigid part, less what each mate removes by the
+    /// mate table; nothing is grounded and no mate is made yet (T3.2), so
+    /// every instance is free.
+    pub fn assembly_dof(&self) -> AssemblyDof {
+        let instances = u32::try_from(self.instances.len()).unwrap_or(u32::MAX);
+        AssemblyDof::new(0).parts(instances)
     }
 
     /// What the board predicts of an instance: the box its part fills,

@@ -16,7 +16,8 @@ use cad_vocab::api::{Lexicon, Parts, Problem, Report as Checked, check, check_as
 use crate::build::{bounds, failed, is_gap_refusal, legal_moves, rounds, substrate_facts};
 use crate::kernel::Kernel;
 use crate::outcome::{
-    AssemblyFacts, Failure, InstanceFacts, KernelFacts, Outcome, Status, dimensions, interfaces,
+    AssemblyDofFacts, AssemblyFacts, Failure, InstanceFacts, InterferenceFacts, KernelFacts,
+    Outcome, Status, dimensions, interfaces,
 };
 use crate::parts::{part_dir, part_facts};
 
@@ -160,6 +161,10 @@ pub(crate) fn build(
 /// (it reports "Link broken!"): a kernel fact, recorded on cad-asm-001.
 const EMPTY_LINK_STATE: &str = "Touched|Invalid";
 
+/// The common volume, in mm³, above which two placed shapes interfere: the
+/// report's four places.
+const INTERFERENCE_TOL: f64 = 1e-3;
+
 /// How near the kernel's box for a link is to the board's, in mm: the
 /// report's four places.
 const BOX_TOL: f64 = 1e-3;
@@ -203,7 +208,7 @@ fn read(
     for (id, link) in ids.into_iter().zip(&asm.links) {
         let (Some(i), Some(p)) = (
             board.instance(id),
-            board.instance(id).and_then(|i| board.part(i.part)),
+            board.instance(id).and_then(|i| board.part(i.part())),
         ) else {
             continue;
         };
@@ -218,7 +223,7 @@ fn read(
         };
         if state != expected {
             failures.push(differs(
-                &i.name,
+                i.name(),
                 "state",
                 expected.to_owned(),
                 state.clone(),
@@ -229,32 +234,32 @@ fn read(
         let prediction = board.predict_instance(id);
         if let Some(predicted) = prediction {
             let agrees = bbox.is_some_and(|b| {
-                if predicted.exact {
-                    predicted.bbox.same(b, BOX_TOL)
+                if predicted.exact() {
+                    predicted.bbox().same(b, BOX_TOL)
                 } else {
-                    predicted.bbox.holds(b, BOX_TOL)
+                    predicted.bbox().holds(b, BOX_TOL)
                 }
             });
             if !agrees {
                 failures.push(differs(
-                    &i.name,
-                    if predicted.exact {
+                    i.name(),
+                    if predicted.exact() {
                         "bounding box"
                     } else {
                         "bounding box (within)"
                     },
-                    format!("{:?}", predicted.bbox),
+                    format!("{:?}", predicted.bbox()),
                     format!("{bbox:?}"),
                 ));
             }
-            if let Some(pv) = predicted.volume {
+            if let Some(pv) = predicted.volume() {
                 match volume {
                     Some(v) if (v - pv).abs() <= volume_tol(pv) => {
                         total += v;
                         predicted_total += pv;
                     }
                     other => failures.push(differs(
-                        &i.name,
+                        i.name(),
                         "volume",
                         pv.to_string(),
                         format!("{other:?}"),
@@ -263,10 +268,10 @@ fn read(
             }
         }
         out.push(InstanceFacts {
-            name: i.name.clone(),
-            part: p.name.clone(),
+            name: i.name().to_owned(),
+            part: p.name().to_owned(),
             tbd: p.is_tbd(),
-            placement: i.placement,
+            placement: i.placement(),
             state,
             bbox,
             volume,
@@ -280,12 +285,48 @@ fn read(
             total.to_string(),
         ));
     }
+    // interference, a pair at a time, of the links with a shape: reported
+    let shaped: Vec<(&cad_lower::api::Link, bool)> = asm
+        .links
+        .iter()
+        .filter(|l| l.target != LinkTarget::Empty)
+        .map(|l| (l, matches!(l.target, LinkTarget::Placeholder(_))))
+        .collect();
+    let mut interference = Vec::new();
+    for (k, (x, xe)) in shaped.iter().enumerate() {
+        for (y, ye) in &shaped[k + 1..] {
+            let key = format!("common.{}.{}", x.name, y.name);
+            match report.get(&key).and_then(|v| v.parse::<f64>().ok()) {
+                Some(v) => interference.push(InterferenceFacts {
+                    a: x.instance.clone(),
+                    b: y.instance.clone(),
+                    volume: v,
+                    interferes: v > INTERFERENCE_TOL,
+                    envelope: *xe || *ye,
+                }),
+                None => failures.push(differs(
+                    &x.instance,
+                    "interference",
+                    format!("a common volume with `{}`", y.instance),
+                    "none reported".to_owned(),
+                )),
+            }
+        }
+    }
+    let (instances, grounded, removed) = board.assembly_dof().counts();
     if failures.is_empty() {
         Ok((
             out,
             AssemblyFacts {
                 instances: count.unwrap_or_default(),
                 volume: total,
+                dof: AssemblyDofFacts {
+                    instances,
+                    grounded,
+                    removed,
+                    mobility: board.assembly_dof().mobility(),
+                },
+                interference,
             },
         ))
     } else {

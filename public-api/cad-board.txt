@@ -1037,6 +1037,7 @@ impl core::marker::Copy for cad_board::api::Word
 pub struct cad_board::api::AssemblyDof
 impl cad_board::api::AssemblyDof
 pub fn cad_board::api::AssemblyDof::check(self) -> cad_board::api::Ledger
+pub fn cad_board::api::AssemblyDof::counts(self) -> (u32, u32, u32)
 pub fn cad_board::api::AssemblyDof::ground(self, u32) -> Self
 pub fn cad_board::api::AssemblyDof::mate(self, cad_board::api::MateKind, u32) -> Self
 pub fn cad_board::api::AssemblyDof::mobility(self) -> i64
@@ -1081,6 +1082,7 @@ pub fn cad_board::api::Board::add_sheet(&mut self, impl core::convert::Into<allo
 pub fn cad_board::api::Board::add_sketch(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::SketchDof) -> cad_board::api::NodeId
 pub fn cad_board::api::Board::add_view(&mut self, cad_board::api::View) -> core::result::Result<cad_board::api::ViewId, cad_board::api::BoardError>
 pub fn cad_board::api::Board::add_view_group(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::SheetId, cad_board::api::NodeId, &[cad_board::api::Projection], f64, [f64; 2]) -> core::result::Result<cad_board::api::GroupId, cad_board::api::BoardError>
+pub fn cad_board::api::Board::assembly_dof(&self) -> cad_board::api::AssemblyDof
 pub fn cad_board::api::Board::blocked_by(&self, cad_board::api::NodeId) -> core::option::Option<cad_board::api::Query>
 pub fn cad_board::api::Board::blocked_upstream(&self, cad_board::api::NodeId) -> core::option::Option<cad_board::api::Query>
 pub fn cad_board::api::Board::crossing(&self, cad_board::api::NodeId) -> core::option::Option<cad_board::api::NodeId>
@@ -1438,9 +1440,10 @@ pub fn cad_board::api::InView::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::InView
 pub fn cad_board::api::InView::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::Instance
-pub cad_board::api::Instance::name: alloc::string::String
-pub cad_board::api::Instance::part: cad_board::api::PartId
-pub cad_board::api::Instance::placement: cad_board::api::Placement
+impl cad_board::api::Instance
+pub fn cad_board::api::Instance::name(&self) -> &str
+pub fn cad_board::api::Instance::part(&self) -> cad_board::api::PartId
+pub fn cad_board::api::Instance::placement(&self) -> cad_board::api::Placement
 impl core::clone::Clone for cad_board::api::Instance
 pub fn cad_board::api::Instance::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_board::api::Instance
@@ -1531,10 +1534,12 @@ impl core::hash::Hash for cad_board::api::NodeId
 pub fn cad_board::api::NodeId::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::NodeId
 pub struct cad_board::api::Part
-pub cad_board::api::Part::name: alloc::string::String
-pub cad_board::api::Part::source: cad_board::api::PartSource
 impl cad_board::api::Part
 pub fn cad_board::api::Part::is_tbd(&self) -> bool
+pub fn cad_board::api::Part::made(impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>, core::option::Option<cad_board::api::PartFacts>) -> cad_board::api::Part
+pub fn cad_board::api::Part::name(&self) -> &str
+pub fn cad_board::api::Part::source(&self) -> &cad_board::api::PartSource
+pub fn cad_board::api::Part::tbd(impl core::convert::Into<alloc::string::String>, core::option::Option<cad_board::api::Envelope>) -> cad_board::api::Part
 impl core::clone::Clone for cad_board::api::Part
 pub fn cad_board::api::Part::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_board::api::Part
@@ -1592,9 +1597,11 @@ impl core::fmt::Debug for cad_board::api::Pattern
 pub fn cad_board::api::Pattern::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::Pattern
 pub struct cad_board::api::Placement
-pub cad_board::api::Placement::angle: f64
-pub cad_board::api::Placement::at: cad_board::api::Vec3
-pub cad_board::api::Placement::axis: cad_board::api::Vec3
+impl cad_board::api::Placement
+pub fn cad_board::api::Placement::angle(&self) -> f64
+pub fn cad_board::api::Placement::at(&self) -> cad_board::api::Vec3
+pub fn cad_board::api::Placement::axis(&self) -> cad_board::api::Vec3
+pub fn cad_board::api::Placement::new(cad_board::api::Vec3, cad_board::api::Vec3, f64) -> cad_board::api::Placement
 impl core::clone::Clone for cad_board::api::Placement
 pub fn cad_board::api::Placement::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_board::api::Placement
@@ -1615,9 +1622,10 @@ pub fn cad_board::api::PlaneSite::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::PlaneSite
 pub fn cad_board::api::PlaneSite::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::Prediction
-pub cad_board::api::Prediction::bbox: cad_board::api::BoundingBox
-pub cad_board::api::Prediction::exact: bool
-pub cad_board::api::Prediction::volume: core::option::Option<f64>
+impl cad_board::api::Prediction
+pub fn cad_board::api::Prediction::bbox(&self) -> cad_board::api::BoundingBox
+pub fn cad_board::api::Prediction::exact(&self) -> bool
+pub fn cad_board::api::Prediction::volume(&self) -> core::option::Option<f64>
 impl core::clone::Clone for cad_board::api::Prediction
 pub fn cad_board::api::Prediction::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_board::api::Prediction

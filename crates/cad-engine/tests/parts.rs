@@ -33,8 +33,8 @@ fn facts<'a>(o: &'a Outcome, name: &str) -> Option<&'a PartFacts> {
     let b = o.board();
     b.parts().into_iter().find_map(|id| {
         let p = b.part(id)?;
-        match &p.source {
-            PartSource::Made { facts, .. } if p.name == name => facts.as_ref(),
+        match p.source() {
+            PartSource::Made { facts, .. } if p.name() == name => facts.as_ref(),
             PartSource::Made { .. } | PartSource::Tbd { .. } => None,
         }
     })
@@ -210,10 +210,10 @@ fn a_partial_part_or_a_tbd_part_makes_the_assembly_partial() {
         .parts()
         .into_iter()
         .filter_map(|id| o.board().part(id))
-        .find(|p| p.name == "spindle")
+        .find(|p| p.name() == "spindle")
         .expect("spindle");
     assert!(matches!(
-        spindle.source,
+        spindle.source(),
         PartSource::Tbd {
             envelope: Some(cad_board::api::Envelope::Cylinder { .. })
         }

@@ -20,8 +20,8 @@ fn source(r: &Report, name: &str) -> PartSource {
     b.parts()
         .into_iter()
         .filter_map(|id| b.part(id))
-        .find(|p| p.name == name)
-        .map(|p| p.source.clone())
+        .find(|p| p.name() == name)
+        .map(|p| p.source().clone())
         .unwrap_or_else(|| panic!("no part {name}"))
 }
 
@@ -183,7 +183,7 @@ fn an_instance_is_where_its_part_is_until_it_is_placed() {
         .instances()
         .into_iter()
         .filter_map(|id| b.instance(id))
-        .map(|i| (i.name.clone(), i.placement))
+        .map(|i| (i.name().to_owned(), i.placement()))
         .collect();
     assert_eq!(
         placed,
@@ -191,11 +191,7 @@ fn an_instance_is_where_its_part_is_until_it_is_placed() {
             ("housing-1".to_owned(), Placement::default()),
             (
                 "housing-2".to_owned(),
-                Placement {
-                    at: [200.0, 0.0, 80.0],
-                    axis: [1.0, 0.0, 0.0],
-                    angle: 180.0
-                }
+                Placement::new([200.0, 0.0, 80.0], [1.0, 0.0, 0.0], 180.0)
             )
         ]
     );
@@ -207,11 +203,8 @@ fn an_instance_is_where_its_part_is_until_it_is_placed() {
     assert!(r.is_clean(), "{:?}", r.problems());
     let i = r.board().instances()[0];
     assert_eq!(
-        r.board().instance(i).map(|i| i.placement),
-        Some(Placement {
-            at: [1.0, 2.0, 3.0],
-            ..Placement::default()
-        })
+        r.board().instance(i).map(|i| i.placement()),
+        Some(Placement::new([1.0, 2.0, 3.0], [0.0, 0.0, 1.0], 0.0))
     );
 }
 
