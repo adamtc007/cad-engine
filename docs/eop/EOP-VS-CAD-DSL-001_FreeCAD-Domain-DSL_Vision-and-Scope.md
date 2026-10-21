@@ -237,6 +237,9 @@ A valid component and a valid composition are different questions, checked at di
 
 Design consequence: **mates reference interfaces, and interfaces reference topology.** Assembly never touches a raw face. Topological naming is thereby confined inside a part (resolving "journal" to its cylindrical face), while the assembly tier works in typed interfaces that survive internal edits as long as the interface still resolves. The lexicon follows: `make` yields a valid part, `expose` declares interfaces, `mate` composes at interfaces, and each carries a different legality check. Top-down design (skeleton first, parts derived) changes the order the tiers are satisfied in, not the tiers.
 
+
+**Joints by mate pair (ruled 2026-10-21 on receipt cad-asm-002).** Mates reference interfaces; the joint a pair of instances forms is read from the mates between them, and the assembly ledger removes its degrees of freedom: journal-in-bore or axis-on-axis, cylindrical (4); face-on-face, planar (3); a bolt circle or bolt pattern alone, prismatic (5: the slide along the holes remains, named); either cylindrical mate with a face, revolute (5); a face with a bolt layout, fixed (6). More than 6 on one pair is over-constrained and refused at check; a closed loop (an instance joined to the ground by two mate paths) is an explicit gap until the solver takes loops. The runtime solver (Law 7) places the tree outward from the ground in closed form; a freedom the mates leave is kept at zero from the part's frame and named in the mobility report. Grübler–Kutzbach is necessary, not sufficient, and the report says so. Interface names are scoped to the part that exposes them; an assembly addresses one through an instance (`cap-1 interface seat`). A `tbd` part may declare a fit class on what it exposes.
+
 ## Planning and rehearsal
 
 The value of the system is a runbook whose every move is legal before it is committed. That is achievable, but only by combining two different mechanisms, because the two tiers of state are predictable in different ways.
@@ -271,6 +274,20 @@ Execution is iterative: the DAG runs the sorted runbook one step at a time, rest
 7. **Return to step 2**, because new facts can invalidate later assumptions (a pad yielding two solids makes a later step that needs exactly one illegal).
 
 Legality of the remaining plan advances as a staircase: the whole suffix is intent-legal at every iteration, but realised-legal only one step ahead, since realised preconditions cannot be checked until their facts exist. The runbook records the tier each step was verified at. Each iteration is transactional: fork, apply, verify, commit or discard, so the board never half-updates on a kernel failure. Rehearsal and committed execution are the same loop with a different commit policy.
+
+### Limits on rehearsal
+
+Ruled 2026-10-21. The runtime is a verifier, not a planner; the draughtsman (Sage, or Adam) searches the design space one move at a time through `legal_moves` and `queries`, and the runtime reads out the lines that are written.
+
+| Limit | Rule | Why |
+| --- | --- | --- |
+| Where branching may happen | Only at a declared choice point in the source (`5 mm :or 3 mm fillet`), never invented by the runtime | A silent "tried 3 mm instead" is Law 10's silent re-bind in another coat |
+| Branching factor | The alternatives written, typically 2–3 | Bounded by the author |
+| Depth | Choice points in flight ≤ 2 (≤ 9 forks), never across a sub-assembly boundary | Beyond that the runbook cannot be explained to a reader |
+| Budget | Kernel calls per build, not depth: a ceiling reported as `rehearsal_budget: used/limit` | The kernel is the cost; depth is a proxy |
+| Outcome | Every path explored is in the runbook with its facts; the chosen one marked, the discarded kept as evidence | Proof-carrying runbook |
+
+Most of a runbook is intent-tier predictable and costs no kernel call; the oracle is asked only where the realised tier is uncertain (dress-ups, booleans on coincident faces, up-to terminators, interference of overlapping bounds), so depth is cheap where it matters and the branching is the author's. The pruning that keeps assemblies tractable is the type system: a journal's candidates are the bores of matching nominal and fit, not every cylinder in the assembly.
 
 ## DAG requirements
 
