@@ -1,0 +1,563 @@
+//! Mates (V&S: The board, layer 8; Validity is tiered: "mates reference
+//! interfaces, and interfaces reference topology"; "Do two interfaces fit").
+//! A mate joins two instances, each at an interface its part offers, and is
+//! one of the kind pairs: a journal in a bore, a face on a face, a bolt circle
+//! on a bolt circle, a bolt pattern on a bolt pattern, an axis on an axis.
+//! Whether the two fit is static: the kinds pair, the nominals match, the
+//! holes' count and spacing match, and a journal in a bore reports its fit
+//! from the ISO 286 classes. Assembly never touches a raw face.
+
+use crate::assembly::{InstanceId, PartInterface};
+use crate::board::{Board, BoardError};
+use crate::dof::MateKind;
+use crate::interface::{Fit, InterfaceKind, Layout};
+use crate::iso286::limits;
+use crate::kinds::EdgeKind;
+use crate::table::{Handle, Key, Node, Stored, no_facts, stored_common, unresolved};
+use crate::topology::near;
+
+/// How two interfaces mate, by their kinds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Mating {
+    /// A journal runs in a bore of its nominal: they share an axis.
+    JournalInBore,
+    /// A face sits on a face: their planes meet, their normals opposed.
+    FaceOnFace,
+    /// Holes on a pitch circle over holes on one: count and pcd equal.
+    BoltCircles,
+    /// Holes on a rectangle over holes on one: count and spacings equal.
+    BoltPatterns,
+    /// An axis on an axis: they share a line.
+    AxisOnAxis,
+}
+
+impl Mating {
+    pub fn name(self) -> &'static str {
+        match self {
+            Mating::JournalInBore => "journal-in-bore",
+            Mating::FaceOnFace => "face-on-face",
+            Mating::BoltCircles => "bolt-circle-on-bolt-circle",
+            Mating::BoltPatterns => "bolt-pattern-on-bolt-pattern",
+            Mating::AxisOnAxis => "axis-on-axis",
+        }
+    }
+
+    /// The joint it makes alone, by the mate table: a journal in a bore and
+    /// an axis on an axis are cylindrical, a face on a face planar, a bolt
+    /// layout fixed.
+    pub fn joint(self) -> MateKind {
+        match self {
+            Mating::JournalInBore | Mating::AxisOnAxis => MateKind::Cylindrical,
+            Mating::FaceOnFace => MateKind::Planar,
+            Mating::BoltCircles | Mating::BoltPatterns => MateKind::Fixed,
+        }
+    }
+
+    /// The pair two kinds make, if they make one; and whether the second is
+    /// the bore (a journal in a bore is read either way round).
+    fn of(a: InterfaceKind, b: InterfaceKind) -> Option<(Mating, bool)> {
+        use InterfaceKind::*;
+        match (a, b) {
+            (Journal, Bore) => Some((Mating::JournalInBore, true)),
+            (Bore, Journal) => Some((Mating::JournalInBore, false)),
+            (Face, Face) => Some((Mating::FaceOnFace, true)),
+            (BoltCircle, BoltCircle) => Some((Mating::BoltCircles, true)),
+            (BoltPattern, BoltPattern) => Some((Mating::BoltPatterns, true)),
+            (Axis, Axis) => Some((Mating::AxisOnAxis, true)),
+            (Journal | Bore | Shoulder | BoltCircle | BoltPattern | Face | Axis, _) => None,
+        }
+    }
+}
+
+/// One end of a mate: an instance, and the interface of its part it is
+/// joined at, as the part offers it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MateEnd {
+    instance: InstanceId,
+    offer: PartInterface,
+}
+
+impl MateEnd {
+    pub fn new(instance: InstanceId, offer: PartInterface) -> MateEnd {
+        MateEnd { instance, offer }
+    }
+
+    pub fn instance(&self) -> InstanceId {
+        self.instance
+    }
+
+    /// The interface, as its part offers it.
+    pub fn interface(&self) -> &PartInterface {
+        &self.offer
+    }
+}
+
+/// A journal-in-bore fit by its ISO 286 classes at its nominal: the bore's
+/// limits and the journal's, in µm from the nominal.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FitReport {
+    hole: Fit,
+    shaft: Fit,
+    nominal: f64,
+    hole_limits: (f64, f64),
+    shaft_limits: (f64, f64),
+}
+
+impl FitReport {
+    /// The least and the greatest clearance, in µm: negative is interference.
+    pub fn clearance(&self) -> (f64, f64) {
+        (
+            self.hole_limits.0 - self.shaft_limits.1,
+            self.hole_limits.1 - self.shaft_limits.0,
+        )
+    }
+
+    /// `clearance`, `transition` or `interference`, as ISO 286 names a fit.
+    pub fn kind(&self) -> &'static str {
+        match self.clearance() {
+            (least, _) if least >= 0.0 => "clearance",
+            (_, most) if most <= 0.0 => "interference",
+            _ => "transition",
+        }
+    }
+
+    /// The fit as a drawing office says it: `Ø40 H7/g6: a clearance fit, 9 to
+    /// 50 µm`.
+    pub fn describe(&self) -> String {
+        let (least, most) = self.clearance();
+        let range = match self.kind() {
+            "clearance" => format!("clearance {least} to {most} µm"),
+            "interference" => format!("interference {} to {} µm", -most, -least),
+            _ => format!(
+                "clearance up to {most} µm, interference up to {} µm",
+                -least
+            ),
+        };
+        format!(
+            "Ø{} {}/{}: a {} fit, {range}",
+            self.nominal,
+            self.hole.class(),
+            self.shaft.class(),
+            self.kind()
+        )
+    }
+}
+
+/// Why two interfaces do not mate, or a mate cannot be made.
+#[derive(Clone, Debug, PartialEq)]
+pub enum MateRefusal {
+    /// A mate joins two instances, not one to itself.
+    SameInstance,
+    /// The kinds make no pair of the table.
+    Kinds { a: InterfaceKind, b: InterfaceKind },
+    /// A journal in a bore of another nominal; the fit, as far as it is
+    /// declared, named.
+    Nominal {
+        journal: f64,
+        bore: f64,
+        fit: String,
+    },
+    /// Holes laid out otherwise than the holes they meet.
+    Layout {
+        mating: Mating,
+        expected: String,
+        found: String,
+    },
+}
+
+impl MateRefusal {
+    pub fn message(&self) -> String {
+        match self {
+            MateRefusal::SameInstance => {
+                "a mate joins two instances: both its interfaces are of one".to_owned()
+            }
+            MateRefusal::Kinds { a, b } => format!(
+                "a {} does not mate with a {}: the pairs are journal in bore, face on face, bolt circle on bolt circle, bolt pattern on bolt pattern, axis on axis",
+                a.name(),
+                b.name()
+            ),
+            MateRefusal::Nominal { journal, bore, fit } => format!(
+                "a Ø{journal} journal does not run in a Ø{bore} bore ({fit}): a journal in a bore is of its nominal"
+            ),
+            MateRefusal::Layout {
+                mating,
+                expected,
+                found,
+            } => format!(
+                "a {} needs {expected} on both: one has {found}",
+                mating.name()
+            ),
+        }
+    }
+}
+
+/// A mate on the board (layer 8): its name, its two ends as written, how
+/// they mate, and for a journal in a bore its fit, or why the fit is open.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Mate {
+    name: String,
+    ends: Box<[MateEnd; 2]>,
+    mating: Mating,
+    fit: Option<Result<FitReport, String>>,
+}
+
+/// An interface's class, as a fit's report names it.
+fn class(fit: Option<Fit>) -> &'static str {
+    fit.map_or("no class", Fit::class)
+}
+
+fn layout_text(l: Layout) -> String {
+    match l {
+        Layout::Circle { count, pcd, .. } => format!("{count} holes on a Ø{pcd} pitch circle"),
+        Layout::Pattern { count, across, by } => format!("{count} holes on {across} × {by}"),
+    }
+}
+
+/// Whether two layouts put their holes alike: count and pcd, or count and
+/// the two spacings in either order.
+fn alike(a: Layout, b: Layout) -> bool {
+    match (a, b) {
+        (
+            Layout::Circle {
+                count: n, pcd: p, ..
+            },
+            Layout::Circle {
+                count: m, pcd: q, ..
+            },
+        ) => n == m && near(p, q),
+        (
+            Layout::Pattern {
+                count: n,
+                across: a1,
+                by: b1,
+            },
+            Layout::Pattern {
+                count: m,
+                across: a2,
+                by: b2,
+            },
+        ) => n == m && ((near(a1, a2) && near(b1, b2)) || (near(a1, b2) && near(b1, a2))),
+        (Layout::Circle { .. }, Layout::Pattern { .. })
+        | (Layout::Pattern { .. }, Layout::Circle { .. }) => false,
+    }
+}
+
+impl Mate {
+    /// A mate named `name` between `a` and `b`, if their interfaces fit: the
+    /// kinds pair, a journal and a bore are of one nominal, holes meet holes
+    /// laid out alike. What a placeholder has not declared (a `?` nominal, a
+    /// tbd part's layout or class) is not held against it: open, not wrong.
+    pub fn new(name: impl Into<String>, a: MateEnd, b: MateEnd) -> Result<Mate, MateRefusal> {
+        if a.instance == b.instance {
+            return Err(MateRefusal::SameInstance);
+        }
+        let (x, y) = (&a.offer, &b.offer);
+        let (mating, bore_second) = Mating::of(x.kind, y.kind).ok_or(MateRefusal::Kinds {
+            a: x.kind,
+            b: y.kind,
+        })?;
+        let fit = match mating {
+            Mating::JournalInBore => {
+                let (journal, bore) = if bore_second { (x, y) } else { (y, x) };
+                Some(journal_in_bore(journal, bore)?)
+            }
+            Mating::BoltCircles | Mating::BoltPatterns => {
+                if let (Some(p), Some(q)) = (x.layout, y.layout)
+                    && !alike(p, q)
+                {
+                    return Err(MateRefusal::Layout {
+                        mating,
+                        expected: layout_text(p),
+                        found: layout_text(q),
+                    });
+                }
+                None
+            }
+            Mating::FaceOnFace | Mating::AxisOnAxis => None,
+        };
+        Ok(Mate {
+            name: name.into(),
+            ends: Box::new([a, b]),
+            mating,
+            fit,
+        })
+    }
+
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Its two ends, as written.
+    pub fn ends(&self) -> &[MateEnd; 2] {
+        &self.ends
+    }
+
+    pub fn mating(&self) -> Mating {
+        self.mating
+    }
+
+    /// A journal in a bore: its fit by the classes declared, or why it is
+    /// open (a class not given, a nominal outside the tables); `None` for
+    /// any other pair.
+    pub fn fit(&self) -> Option<&Result<FitReport, String>> {
+        self.fit.as_ref()
+    }
+}
+
+/// A journal in a bore: their nominals equal where both are given, and the
+/// fit their classes make there, or why it is open.
+fn journal_in_bore(
+    journal: &PartInterface,
+    bore: &PartInterface,
+) -> Result<Result<FitReport, String>, MateRefusal> {
+    if let (Some(j), Some(b)) = (journal.nominal, bore.nominal)
+        && !near(j, b)
+    {
+        return Err(MateRefusal::Nominal {
+            journal: j,
+            bore: b,
+            fit: format!("{}/{}", class(bore.fit), class(journal.fit)),
+        });
+    }
+    let Some(d) = journal.nominal.or(bore.nominal) else {
+        return Ok(Err("open: neither nominal is given".to_owned()));
+    };
+    let (Some(hole), Some(shaft)) = (bore.fit, journal.fit) else {
+        let missing = match (bore.fit, journal.fit) {
+            (None, None) => "neither class is given",
+            (None, Some(_)) => "the bore's class is not given",
+            (Some(_), None | Some(_)) => "the journal's class is not given",
+        };
+        return Ok(Err(format!(
+            "open at Ø{d} {}/{}: {missing}",
+            class(bore.fit),
+            class(journal.fit)
+        )));
+    };
+    match (limits(hole.class(), d), limits(shaft.class(), d)) {
+        (Some(hole_limits), Some(shaft_limits)) => Ok(Ok(FitReport {
+            hole,
+            shaft,
+            nominal: d,
+            hole_limits,
+            shaft_limits,
+        })),
+        (None, _) | (_, None) => Ok(Err(format!(
+            "open at Ø{d} {}/{}: outside the ISO 286 tables here (to 500 mm)",
+            hole.class(),
+            shaft.class()
+        ))),
+    }
+}
+
+/// A mate on the board.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct MateId(pub(crate) usize);
+
+impl Stored for MateId {
+    stored_common!(MateId, Mate, Mate, BoardError::UnknownMate);
+    fn admit(board: &Board, record: &Mate) -> Result<(), BoardError> {
+        for end in record.ends.iter() {
+            board
+                .get(end.instance)
+                .ok_or(BoardError::UnknownInstance(end.instance))?;
+        }
+        Ok(())
+    }
+    /// A mate `mates-with` each instance it joins.
+    fn edges(record: &Mate) -> Vec<(EdgeKind, Key)> {
+        record
+            .ends
+            .iter()
+            .map(|e| (EdgeKind::MatesWith, e.instance.key()))
+            .collect()
+    }
+    no_facts!();
+    unresolved!();
+}
+
+impl Handle for MateId {
+    type Record = Mate;
+    type Fact = std::convert::Infallible;
+    type Resolved = std::convert::Infallible;
+}
+
+impl Node for Mate {
+    type Id = MateId;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn offer(kind: InterfaceKind, nominal: Option<f64>, fit: Option<&str>) -> PartInterface {
+        PartInterface {
+            name: kind.name().to_owned(),
+            kind,
+            nominal,
+            fit: fit.and_then(Fit::parse),
+            layout: None,
+            geometry: None,
+        }
+    }
+
+    fn end(i: usize, o: PartInterface) -> MateEnd {
+        MateEnd::new(InstanceId(i), o)
+    }
+
+    /// H7/g6 at Ø40: the bore 0 to +25 µm, the journal −9 to −25: a
+    /// clearance fit, 9 to 50 µm; read either way round.
+    #[test]
+    fn a_journal_in_a_bore_reports_its_fit() {
+        let journal = offer(InterfaceKind::Journal, Some(40.0), Some("g6"));
+        let bore = offer(InterfaceKind::Bore, Some(40.0), Some("H7"));
+        for (a, b) in [
+            (journal.clone(), bore.clone()),
+            (bore.clone(), journal.clone()),
+        ] {
+            let m = Mate::new("m", end(0, a), end(1, b)).unwrap();
+            assert_eq!(m.mating(), Mating::JournalInBore);
+            let fit = m.fit().unwrap().as_ref().unwrap();
+            assert_eq!(fit.clearance(), (9.0, 50.0));
+            assert_eq!(fit.kind(), "clearance");
+            assert_eq!(
+                fit.describe(),
+                "Ø40 H7/g6: a clearance fit, clearance 9 to 50 µm"
+            );
+        }
+        let press = offer(InterfaceKind::Journal, Some(40.0), Some("p6"));
+        let m = Mate::new("m", end(0, press), end(1, bore.clone())).unwrap();
+        let fit = m.fit().unwrap().as_ref().unwrap();
+        assert_eq!(
+            (fit.kind(), fit.clearance()),
+            ("interference", (-42.0, -1.0))
+        );
+        let k6 = offer(InterfaceKind::Journal, Some(40.0), Some("k6"));
+        let m = Mate::new("m", end(0, k6), end(1, bore.clone())).unwrap();
+        let fit = m.fit().unwrap().as_ref().unwrap();
+        assert_eq!((fit.kind(), fit.clearance()), ("transition", (-18.0, 23.0)));
+        // a tbd journal declares no class: the fit is open, not wrong
+        let tbd = offer(InterfaceKind::Journal, Some(40.0), None);
+        let m = Mate::new("m", end(0, tbd), end(1, bore)).unwrap();
+        assert_eq!(
+            m.fit().unwrap().as_ref().unwrap_err(),
+            "open at Ø40 H7/no class: the journal's class is not given"
+        );
+    }
+
+    /// Red: a Ø38 journal in a Ø40 H7 bore is refused, the fit named.
+    #[test]
+    fn a_journal_of_another_nominal_is_refused_with_the_fit_named() {
+        let journal = offer(InterfaceKind::Journal, Some(38.0), Some("g6"));
+        let bore = offer(InterfaceKind::Bore, Some(40.0), Some("H7"));
+        let r = Mate::new("m", end(0, journal), end(1, bore)).unwrap_err();
+        assert_eq!(
+            r,
+            MateRefusal::Nominal {
+                journal: 38.0,
+                bore: 40.0,
+                fit: "H7/g6".to_owned()
+            }
+        );
+        assert!(r.message().contains("H7/g6"), "{}", r.message());
+    }
+
+    /// Red: kinds that make no pair are refused naming both; and a mate is
+    /// between two instances.
+    #[test]
+    fn kinds_that_make_no_pair_are_refused_naming_both() {
+        let face = offer(InterfaceKind::Face, None, None);
+        let bore = offer(InterfaceKind::Bore, Some(40.0), Some("H7"));
+        let r = Mate::new("m", end(0, face.clone()), end(1, bore.clone())).unwrap_err();
+        assert_eq!(
+            r,
+            MateRefusal::Kinds {
+                a: InterfaceKind::Face,
+                b: InterfaceKind::Bore
+            }
+        );
+        assert!(r.message().contains("a face does not mate with a bore"));
+        for (a, b) in [
+            (InterfaceKind::Bore, InterfaceKind::Bore),
+            (InterfaceKind::Shoulder, InterfaceKind::Face),
+            (InterfaceKind::BoltCircle, InterfaceKind::BoltPattern),
+            (InterfaceKind::Axis, InterfaceKind::Journal),
+        ] {
+            assert!(Mating::of(a, b).is_none(), "{a:?} {b:?}");
+        }
+        let f = Mate::new("m", end(0, face.clone()), end(0, face)).unwrap_err();
+        assert_eq!(f, MateRefusal::SameInstance);
+    }
+
+    /// A face on a face and an axis on an axis: no size to match.
+    #[test]
+    fn faces_and_axes_mate_alike() {
+        for (kind, mating) in [
+            (InterfaceKind::Face, Mating::FaceOnFace),
+            (InterfaceKind::Axis, Mating::AxisOnAxis),
+        ] {
+            let m = Mate::new(
+                "m",
+                end(0, offer(kind, None, None)),
+                end(1, offer(kind, None, None)),
+            )
+            .unwrap();
+            assert_eq!((m.mating(), m.fit()), (mating, None));
+        }
+        assert_eq!(Mating::AxisOnAxis.joint(), MateKind::Cylindrical);
+        assert_eq!(Mating::FaceOnFace.joint(), MateKind::Planar);
+    }
+
+    /// Bolt layouts mate when their count and spacing are equal (a pattern's
+    /// spacings in either order).
+    #[test]
+    fn bolt_layouts_mate_by_count_and_spacing() {
+        let layout = |l: Layout| {
+            let kind = match l {
+                Layout::Circle { .. } => InterfaceKind::BoltCircle,
+                Layout::Pattern { .. } => InterfaceKind::BoltPattern,
+            };
+            PartInterface {
+                layout: Some(l),
+                ..offer(kind, Some(8.0), None)
+            }
+        };
+        let feet = layout(Layout::Pattern {
+            count: 4,
+            across: 80.0,
+            by: 50.0,
+        });
+        let turned = layout(Layout::Pattern {
+            count: 4,
+            across: 50.0,
+            by: 80.0,
+        });
+        let m = Mate::new("m", end(0, feet.clone()), end(1, turned)).unwrap();
+        assert_eq!(m.mating(), Mating::BoltPatterns);
+        assert_eq!(m.mating().joint(), MateKind::Fixed);
+        let wide = layout(Layout::Pattern {
+            count: 4,
+            across: 90.0,
+            by: 50.0,
+        });
+        let r = Mate::new("m", end(0, feet), end(1, wide)).unwrap_err();
+        assert!(
+            r.message().contains("4 holes on 80 × 50")
+                && r.message().contains("4 holes on 90 × 50"),
+            "{}",
+            r.message()
+        );
+        let six = layout(Layout::Circle {
+            count: 6,
+            pcd: 60.0,
+            at: None,
+        });
+        let five = layout(Layout::Circle {
+            count: 5,
+            pcd: 60.0,
+            at: Some(0.0),
+        });
+        assert!(Mate::new("m", end(0, six.clone()), end(1, six.clone())).is_ok());
+        assert!(Mate::new("m", end(0, six), end(1, five)).is_err());
+    }
+}

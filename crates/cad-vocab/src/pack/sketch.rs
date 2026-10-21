@@ -542,6 +542,7 @@ impl Machine<'_> {
             | Value::Interface(_)
             | Value::Part(_)
             | Value::Instance(_)
+            | Value::Site(..)
             | Value::Sheet(_)
             | Value::View(_)
             | Value::Views(_)

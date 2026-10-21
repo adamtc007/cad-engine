@@ -235,7 +235,8 @@ impl Machine<'_> {
             InterfaceKind::Journal
             | InterfaceKind::Bore
             | InterfaceKind::Shoulder
-            | InterfaceKind::Face => (&[], &[]),
+            | InterfaceKind::Face
+            | InterfaceKind::Axis => (&[], &[]),
         };
         for key in needs {
             if !named.iter().any(|n| n.key == *key) {
@@ -265,7 +266,8 @@ impl Machine<'_> {
                 InterfaceKind::Shoulder
                 | InterfaceKind::BoltCircle
                 | InterfaceKind::BoltPattern
-                | InterfaceKind::Face => false,
+                | InterfaceKind::Face
+                | InterfaceKind::Axis => false,
             };
             if !fits {
                 wrong.push(ProblemKind::FitNotForKind {
@@ -336,7 +338,8 @@ impl Machine<'_> {
             InterfaceKind::Journal
             | InterfaceKind::Bore
             | InterfaceKind::Shoulder
-            | InterfaceKind::Face => None,
+            | InterfaceKind::Face
+            | InterfaceKind::Axis => None,
         };
         let interface = Interface::new(
             name.clone(),

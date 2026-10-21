@@ -1,11 +1,15 @@
-//! The assembly pack (layer 8): `tbd`, `part`, `instance` and `place`
-//! (`assembly.dsl`), and what each does: parts as units, made or `tbd`, and
-//! their instances placed.
+//! The assembly pack (layer 8): `tbd`, `part`, `instance`, `place`,
+//! `interface`, `mate` and `ground` (`assembly.dsl`), and what each does:
+//! parts as units, made or `tbd`, their instances, and the mates between
+//! instances at their parts' interfaces (V&S: Validity is tiered, "mates
+//! reference interfaces, and interfaces reference topology").
 
-use cad_board::api::{Instance, Part, Query};
+use cad_board::api::{
+    Instance, InstanceFact, InstanceId, Mate, MateEnd, Part, PartInterface, PartSource, Query,
+};
 
 use crate::lexicon::Entry;
-use crate::problem::ProblemKind;
+use crate::problem::{ProblemKind, mate_problem};
 use crate::types::{Loc, Ty};
 
 use crate::check::*;
@@ -210,10 +214,181 @@ impl Machine<'_> {
 
         // a placement not well formed was reported with the named values
         let at = named_placement(named)?;
-        if let Err(err) = self.board.record_fact(id, at) {
+        if let Err(err) = self.board.record_fact(id, InstanceFact::Place(at)) {
             self.board_problem(err, loc);
             return None;
         }
         Some(vec![Value::Instance(id)])
+    }
+
+    /// The interfaces an instance's part offers, as declared: a tbd part's
+    /// on this board (its `exposes` edges), a made part's from its own
+    /// build's facts or, before a build, from its own file's check; `None`
+    /// where neither is known here (a check of this file alone).
+    pub(crate) fn offers_of(&self, instance: InstanceId) -> Option<Vec<PartInterface>> {
+        let part_id = self.board.part_of(instance)?;
+        let part = self.board.get(part_id)?;
+        match part.source() {
+            PartSource::Tbd { .. } => Some(
+                self.board
+                    .exposed(part_id)
+                    .into_iter()
+                    .filter_map(|i| self.board.get(i).map(|i| i.offer()))
+                    .collect(),
+            ),
+            PartSource::Made { facts: Some(f), .. } => Some(f.interfaces.clone()),
+            PartSource::Made { file, facts: None } => self.offers.get(file).cloned(),
+        }
+    }
+
+    /// `interface <name>`: the interface of the instance's part of that name,
+    /// as the part offers it.
+    pub(crate) fn interface_of(
+        &mut self,
+        e: &Entry,
+        args: &[Slot],
+        name: Option<(String, Loc)>,
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        let Some((name, at)) = name else {
+            self.problem(
+                ProblemKind::NameMissing {
+                    word: e.name.clone(),
+                },
+                loc,
+            );
+            return None;
+        };
+        let Some(id) = args.first()?.value.instance() else {
+            return Some(vec![Value::Unknown]);
+        };
+        let Some(offers) = self.offers_of(id) else {
+            // a made part whose file this check has not read
+            return Some(vec![Value::Unknown]);
+        };
+        if offers.iter().any(|o| o.name == name) {
+            return Some(vec![Value::Site(id, name)]);
+        }
+        self.problem(
+            ProblemKind::NoSuchInterface {
+                instance: self
+                    .board
+                    .get(id)
+                    .map(|i| i.name().to_owned())
+                    .unwrap_or_default(),
+                interface: name,
+                offered: offers.into_iter().map(|o| o.name).collect(),
+            },
+            at,
+        );
+        None
+    }
+
+    /// One end of a mate, from what `interface` left on the stack: `None`
+    /// where it is not known (refused already, or a part not read here).
+    fn mate_end(&mut self, e: &Entry, slot: &Slot, loc: Loc) -> Option<Option<MateEnd>> {
+        match &slot.value {
+            Value::Site(id, name) => {
+                let offer = self.offers_of(*id)?.into_iter().find(|o| o.name == *name)?;
+                Some(Some(MateEnd::new(*id, offer)))
+            }
+            Value::Interface(_) => {
+                self.problem(
+                    ProblemKind::NotAnInstancesInterface {
+                        word: e.name.clone(),
+                    },
+                    loc,
+                );
+                None
+            }
+            Value::Num(_)
+            | Value::Point(..)
+            | Value::Terminator(_)
+            | Value::Plane(_)
+            | Value::OpenSketch
+            | Value::Sketch(_)
+            | Value::Faces(_)
+            | Value::Edges(_)
+            | Value::Centre(_)
+            | Value::Solid(_)
+            | Value::Datum(_)
+            | Value::Part(_)
+            | Value::Instance(_)
+            | Value::Sheet(_)
+            | Value::View(_)
+            | Value::Views(_)
+            | Value::Pending(_)
+            | Value::Unknown
+            | Value::Poison => Some(None),
+        }
+    }
+
+    /// `mate :as <name>`: two instances joined at an interface of each, if
+    /// the interfaces fit (V&S: Validity is tiered, "Do two interfaces fit").
+    pub(crate) fn mate(
+        &mut self,
+        e: &Entry,
+        args: &[Slot],
+        label: Option<String>,
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        self.labelled = true;
+        let Some(label) = label else {
+            self.problem(
+                ProblemKind::NameRequired {
+                    word: e.name.clone(),
+                },
+                loc,
+            );
+            return None;
+        };
+        let name = self.path(&label);
+        if let Some(clash) = self.clash(&name) {
+            self.problem(clash, loc);
+            return None;
+        }
+        if self.mode == Mode::Infer {
+            return Some(Vec::new());
+        }
+        let [first, second] = args else {
+            return None;
+        };
+        let (a, b) = (
+            self.mate_end(e, first, loc)?,
+            self.mate_end(e, second, loc)?,
+        );
+        // what is not known here is checked where it is
+        let (Some(a), Some(b)) = (a, b) else {
+            return Some(Vec::new());
+        };
+        let mate = match Mate::new(name.clone(), a, b) {
+            Ok(m) => m,
+            Err(refusal) => {
+                self.problem(mate_problem(&name, &refusal), loc);
+                return None;
+            }
+        };
+        match self.board.add(mate) {
+            Ok(id) => {
+                self.mated_at.push((id, loc));
+                Some(Vec::new())
+            }
+            Err(err) => {
+                self.board_problem(err, loc);
+                None
+            }
+        }
+    }
+
+    /// `ground`: the instance fixed where it is placed.
+    pub(crate) fn ground(&mut self, args: &[Slot], loc: Loc) -> Option<Vec<Value>> {
+        let Some(id) = args.first()?.value.instance() else {
+            return Some(Vec::new());
+        };
+        if let Err(err) = self.board.record_fact(id, InstanceFact::Ground) {
+            self.board_problem(err, loc);
+            return None;
+        }
+        Some(Vec::new())
     }
 }

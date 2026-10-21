@@ -123,7 +123,7 @@ mod tests {
             .map(|w| w.name)
             .collect();
         assert_eq!(all, base);
-        assert_eq!(base.len(), 43);
+        assert_eq!(base.len(), 46);
     }
 
     /// `vocabulary` serves one pack, or all of them.
@@ -135,8 +135,19 @@ mod tests {
             .into_iter()
             .map(|w| w.name)
             .collect();
-        assert_eq!(assembly, ["tbd", "part", "instance", "place"]);
+        assert_eq!(
+            assembly,
+            [
+                "tbd",
+                "part",
+                "instance",
+                "place",
+                "interface",
+                "mate",
+                "ground"
+            ]
+        );
         assert!(lexicon.vocabulary(Some("nonesuch")).is_empty());
-        assert_eq!(lexicon.vocabulary(None).len(), 43);
+        assert_eq!(lexicon.vocabulary(None).len(), 46);
     }
 }

@@ -25,6 +25,7 @@ use crate::frame::Frame;
 use crate::interface::{Interface, Mismatch};
 use crate::kinds::{EdgeKind, FeatureKind};
 use crate::ledger::SketchDof;
+use crate::mate::Mate;
 use crate::reference::{Query, Resolution};
 use crate::select::{ElementSet, RefExpr, RefId};
 
@@ -43,6 +44,7 @@ pub(crate) enum NodeKind {
     Export,
     Part,
     Instance,
+    Mate,
 }
 
 impl NodeKind {
@@ -60,7 +62,8 @@ impl NodeKind {
             | NodeKind::Dimension
             | NodeKind::Export
             | NodeKind::Part
-            | NodeKind::Instance => false,
+            | NodeKind::Instance
+            | NodeKind::Mate => false,
         }
     }
 }
@@ -130,6 +133,7 @@ pub(crate) enum Record {
     Export(Export),
     Part(Part),
     Instance(Instance),
+    Mate(Mate),
 }
 
 impl Record {
@@ -147,6 +151,7 @@ impl Record {
             Record::Export(_) => NodeKind::Export,
             Record::Part(_) => NodeKind::Part,
             Record::Instance(_) => NodeKind::Instance,
+            Record::Mate(_) => NodeKind::Mate,
         }
     }
 }
@@ -177,6 +182,8 @@ pub(crate) enum Fact {
     Stub(Stub),
     TitleBlock(TitleBlock),
     Placement(Placement),
+    /// The instance is fixed where it is (`ground`).
+    Ground,
     /// The views a projection group laid out.
     Items(Vec<ViewId>),
 }
@@ -208,6 +215,7 @@ impl Fact {
             Fact::TitleBlock(_) => 12,
             Fact::Placement(_) => 13,
             Fact::Items(_) => 14,
+            Fact::Ground => 15,
         }
     }
 }
@@ -232,7 +240,11 @@ impl Row {
     fn apply(&mut self, fact: Fact) {
         match (&mut self.record, fact) {
             (Record::Sheet(s), Fact::TitleBlock(t)) => s.title_block = t,
-            (Record::Instance(i), Fact::Placement(p)) => i.placement = p,
+            (Record::Instance(i), Fact::Placement(p)) => {
+                i.placement = p;
+                i.placed = true;
+            }
+            (Record::Instance(i), Fact::Ground) => i.grounded = true,
             (Record::ViewGroup(g), Fact::Items(items)) => g.items = items,
             (_, fact) => match self.facts.iter_mut().find(|f| fact.replaces(f)) {
                 Some(f) => *f = fact,
@@ -633,7 +645,8 @@ impl Stored for NodeId {
             | Record::Dimension(_)
             | Record::Export(_)
             | Record::Part(_)
-            | Record::Instance(_) => None,
+            | Record::Instance(_)
+            | Record::Mate(_) => None,
         }
     }
     fn fact(

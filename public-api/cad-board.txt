@@ -48,6 +48,7 @@ pub cad_board::api::BoardError::UnknownDatum(cad_board::api::DatumId)
 pub cad_board::api::BoardError::UnknownExport(cad_board::api::ExportId)
 pub cad_board::api::BoardError::UnknownInstance(cad_board::api::InstanceId)
 pub cad_board::api::BoardError::UnknownInterface(cad_board::api::InterfaceId)
+pub cad_board::api::BoardError::UnknownMate(cad_board::api::MateId)
 pub cad_board::api::BoardError::UnknownNode(cad_board::api::NodeId)
 pub cad_board::api::BoardError::UnknownPart(cad_board::api::PartId)
 pub cad_board::api::BoardError::UnknownReference(cad_board::api::RefId)
@@ -456,6 +457,16 @@ impl core::cmp::PartialEq for cad_board::api::HistoryNode
 pub fn cad_board::api::HistoryNode::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::HistoryNode
 pub fn cad_board::api::HistoryNode::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum cad_board::api::InstanceFact
+pub cad_board::api::InstanceFact::Ground
+pub cad_board::api::InstanceFact::Place(cad_board::api::Placement)
+impl core::clone::Clone for cad_board::api::InstanceFact
+pub fn cad_board::api::InstanceFact::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::InstanceFact
+pub fn cad_board::api::InstanceFact::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::InstanceFact
+pub fn cad_board::api::InstanceFact::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::InstanceFact
 pub enum cad_board::api::InterfaceGeometry
 pub cad_board::api::InterfaceGeometry::Cylinder(cad_board::api::CylinderSite)
 pub cad_board::api::InterfaceGeometry::Holes(alloc::vec::Vec<cad_board::api::CylinderSite>)
@@ -467,6 +478,7 @@ pub fn cad_board::api::InterfaceGeometry::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::InterfaceGeometry
 pub fn cad_board::api::InterfaceGeometry::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub enum cad_board::api::InterfaceKind
+pub cad_board::api::InterfaceKind::Axis
 pub cad_board::api::InterfaceKind::BoltCircle
 pub cad_board::api::InterfaceKind::BoltPattern
 pub cad_board::api::InterfaceKind::Bore
@@ -569,6 +581,50 @@ pub fn cad_board::api::MateKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> co
 impl core::hash::Hash for cad_board::api::MateKind
 pub fn cad_board::api::MateKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::MateKind
+pub enum cad_board::api::MateRefusal
+pub cad_board::api::MateRefusal::Kinds
+pub cad_board::api::MateRefusal::Kinds::a: cad_board::api::InterfaceKind
+pub cad_board::api::MateRefusal::Kinds::b: cad_board::api::InterfaceKind
+pub cad_board::api::MateRefusal::Layout
+pub cad_board::api::MateRefusal::Layout::expected: alloc::string::String
+pub cad_board::api::MateRefusal::Layout::found: alloc::string::String
+pub cad_board::api::MateRefusal::Layout::mating: cad_board::api::Mating
+pub cad_board::api::MateRefusal::Nominal
+pub cad_board::api::MateRefusal::Nominal::bore: f64
+pub cad_board::api::MateRefusal::Nominal::fit: alloc::string::String
+pub cad_board::api::MateRefusal::Nominal::journal: f64
+pub cad_board::api::MateRefusal::SameInstance
+impl cad_board::api::MateRefusal
+pub fn cad_board::api::MateRefusal::message(&self) -> alloc::string::String
+impl core::clone::Clone for cad_board::api::MateRefusal
+pub fn cad_board::api::MateRefusal::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::MateRefusal
+pub fn cad_board::api::MateRefusal::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::MateRefusal
+pub fn cad_board::api::MateRefusal::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum cad_board::api::Mating
+pub cad_board::api::Mating::AxisOnAxis
+pub cad_board::api::Mating::BoltCircles
+pub cad_board::api::Mating::BoltPatterns
+pub cad_board::api::Mating::FaceOnFace
+pub cad_board::api::Mating::JournalInBore
+impl cad_board::api::Mating
+pub fn cad_board::api::Mating::joint(self) -> cad_board::api::MateKind
+pub fn cad_board::api::Mating::name(self) -> &'static str
+impl core::clone::Clone for cad_board::api::Mating
+pub fn cad_board::api::Mating::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Mating
+impl core::cmp::Ord for cad_board::api::Mating
+pub fn cad_board::api::Mating::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for cad_board::api::Mating
+pub fn cad_board::api::Mating::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for cad_board::api::Mating
+pub fn cad_board::api::Mating::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for cad_board::api::Mating
+pub fn cad_board::api::Mating::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::Mating
+pub fn cad_board::api::Mating::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::Mating
 pub enum cad_board::api::NoFrame
 pub cad_board::api::NoFrame::NoSuchCorner(cad_board::api::FrameOrigin)
 pub cad_board::api::NoFrame::NotPlanar
@@ -1428,6 +1484,18 @@ pub fn cad_board::api::Fit::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::Fit
 pub fn cad_board::api::Fit::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::Fit
+pub struct cad_board::api::FitReport
+impl cad_board::api::FitReport
+pub fn cad_board::api::FitReport::clearance(&self) -> (f64, f64)
+pub fn cad_board::api::FitReport::describe(&self) -> alloc::string::String
+pub fn cad_board::api::FitReport::kind(&self) -> &'static str
+impl core::clone::Clone for cad_board::api::FitReport
+pub fn cad_board::api::FitReport::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::FitReport
+pub fn cad_board::api::FitReport::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::FitReport
+pub fn cad_board::api::FitReport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::FitReport
 pub struct cad_board::api::Footprint
 impl cad_board::api::Footprint
 pub fn cad_board::api::Footprint::new(usize, (f64, f64), alloc::vec::Vec<cad_board::api::Outline>) -> core::option::Option<cad_board::api::Footprint>
@@ -1492,6 +1560,7 @@ impl core::fmt::Debug for cad_board::api::InView
 pub fn cad_board::api::InView::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::Instance
 impl cad_board::api::Instance
+pub fn cad_board::api::Instance::grounded(&self) -> bool
 pub fn cad_board::api::Instance::name(&self) -> &str
 pub fn cad_board::api::Instance::new(impl core::convert::Into<alloc::string::String>, cad_board::api::PartId) -> cad_board::api::Instance
 pub fn cad_board::api::Instance::placement(&self) -> cad_board::api::Placement
@@ -1505,7 +1574,7 @@ impl core::fmt::Debug for cad_board::api::Instance
 pub fn cad_board::api::Instance::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::InstanceId(_)
 impl cad_board::api::Handle for cad_board::api::InstanceId
-pub type cad_board::api::InstanceId::Fact = cad_board::api::Placement
+pub type cad_board::api::InstanceId::Fact = cad_board::api::InstanceFact
 pub type cad_board::api::InstanceId::Record = cad_board::api::Instance
 pub type cad_board::api::InstanceId::Resolved = never
 impl core::clone::Clone for cad_board::api::InstanceId
@@ -1531,6 +1600,7 @@ pub fn cad_board::api::Interface::kind(&self) -> cad_board::api::InterfaceKind
 pub fn cad_board::api::Interface::name(&self) -> &str
 pub fn cad_board::api::Interface::new(alloc::string::String, cad_board::api::InterfaceKind, cad_board::api::RefId, core::option::Option<f64>, core::option::Option<cad_board::api::Fit>, core::option::Option<cad_board::api::Layout>) -> cad_board::api::Interface
 pub fn cad_board::api::Interface::nominal(&self) -> core::option::Option<f64>
+pub fn cad_board::api::Interface::offer(&self) -> cad_board::api::PartInterface
 pub fn cad_board::api::Interface::reference(&self) -> cad_board::api::RefId
 impl cad_board::api::Node for cad_board::api::Interface
 pub type cad_board::api::Interface::Id = cad_board::api::InterfaceId
@@ -1559,6 +1629,51 @@ pub fn cad_board::api::InterfaceId::fmt(&self, &mut core::fmt::Formatter<'_>) ->
 impl core::hash::Hash for cad_board::api::InterfaceId
 pub fn cad_board::api::InterfaceId::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::InterfaceId
+pub struct cad_board::api::Mate
+impl cad_board::api::Mate
+pub fn cad_board::api::Mate::ends(&self) -> &[cad_board::api::MateEnd; 2]
+pub fn cad_board::api::Mate::fit(&self) -> core::option::Option<&core::result::Result<cad_board::api::FitReport, alloc::string::String>>
+pub fn cad_board::api::Mate::mating(&self) -> cad_board::api::Mating
+pub fn cad_board::api::Mate::name(&self) -> &str
+pub fn cad_board::api::Mate::new(impl core::convert::Into<alloc::string::String>, cad_board::api::MateEnd, cad_board::api::MateEnd) -> core::result::Result<cad_board::api::Mate, cad_board::api::MateRefusal>
+impl cad_board::api::Node for cad_board::api::Mate
+pub type cad_board::api::Mate::Id = cad_board::api::MateId
+impl core::clone::Clone for cad_board::api::Mate
+pub fn cad_board::api::Mate::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Mate
+pub fn cad_board::api::Mate::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Mate
+pub fn cad_board::api::Mate::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::MateEnd
+impl cad_board::api::MateEnd
+pub fn cad_board::api::MateEnd::instance(&self) -> cad_board::api::InstanceId
+pub fn cad_board::api::MateEnd::interface(&self) -> &cad_board::api::PartInterface
+pub fn cad_board::api::MateEnd::new(cad_board::api::InstanceId, cad_board::api::PartInterface) -> cad_board::api::MateEnd
+impl core::clone::Clone for cad_board::api::MateEnd
+pub fn cad_board::api::MateEnd::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::MateEnd
+pub fn cad_board::api::MateEnd::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::MateEnd
+pub fn cad_board::api::MateEnd::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::MateId(_)
+impl cad_board::api::Handle for cad_board::api::MateId
+pub type cad_board::api::MateId::Fact = never
+pub type cad_board::api::MateId::Record = cad_board::api::Mate
+pub type cad_board::api::MateId::Resolved = never
+impl core::clone::Clone for cad_board::api::MateId
+pub fn cad_board::api::MateId::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::MateId
+impl core::cmp::Ord for cad_board::api::MateId
+pub fn cad_board::api::MateId::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for cad_board::api::MateId
+pub fn cad_board::api::MateId::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for cad_board::api::MateId
+pub fn cad_board::api::MateId::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for cad_board::api::MateId
+pub fn cad_board::api::MateId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::MateId
+pub fn cad_board::api::MateId::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::MateId
 pub struct cad_board::api::Measure
 impl cad_board::api::Measure
 pub fn cad_board::api::Measure::new(cad_board::api::DimensionKind, core::option::Option<cad_board::api::DimensionSide>) -> cad_board::api::Measure
@@ -1651,6 +1766,7 @@ pub struct cad_board::api::PartInterface
 pub cad_board::api::PartInterface::fit: core::option::Option<cad_board::api::Fit>
 pub cad_board::api::PartInterface::geometry: core::option::Option<cad_board::api::InterfaceGeometry>
 pub cad_board::api::PartInterface::kind: cad_board::api::InterfaceKind
+pub cad_board::api::PartInterface::layout: core::option::Option<cad_board::api::Layout>
 pub cad_board::api::PartInterface::name: alloc::string::String
 pub cad_board::api::PartInterface::nominal: core::option::Option<f64>
 impl core::clone::Clone for cad_board::api::PartInterface
@@ -1990,13 +2106,17 @@ pub type cad_board::api::GroupId::Fact = never
 pub type cad_board::api::GroupId::Record = cad_board::api::ViewGroup
 pub type cad_board::api::GroupId::Resolved = never
 impl cad_board::api::Handle for cad_board::api::InstanceId
-pub type cad_board::api::InstanceId::Fact = cad_board::api::Placement
+pub type cad_board::api::InstanceId::Fact = cad_board::api::InstanceFact
 pub type cad_board::api::InstanceId::Record = cad_board::api::Instance
 pub type cad_board::api::InstanceId::Resolved = never
 impl cad_board::api::Handle for cad_board::api::InterfaceId
 pub type cad_board::api::InterfaceId::Fact = core::result::Result<(), cad_board::api::Mismatch>
 pub type cad_board::api::InterfaceId::Record = cad_board::api::Interface
 pub type cad_board::api::InterfaceId::Resolved = cad_board::api::ElementSet
+impl cad_board::api::Handle for cad_board::api::MateId
+pub type cad_board::api::MateId::Fact = never
+pub type cad_board::api::MateId::Record = cad_board::api::Mate
+pub type cad_board::api::MateId::Resolved = never
 impl cad_board::api::Handle for cad_board::api::NodeId
 pub type cad_board::api::NodeId::Fact = cad_board::api::NodeFact
 pub type cad_board::api::NodeId::Record = cad_board::api::HistoryNode
@@ -2031,6 +2151,8 @@ impl cad_board::api::Node for cad_board::api::Instance
 pub type cad_board::api::Instance::Id = cad_board::api::InstanceId
 impl cad_board::api::Node for cad_board::api::Interface
 pub type cad_board::api::Interface::Id = cad_board::api::InterfaceId
+impl cad_board::api::Node for cad_board::api::Mate
+pub type cad_board::api::Mate::Id = cad_board::api::MateId
 impl cad_board::api::Node for cad_board::api::Part
 pub type cad_board::api::Part::Id = cad_board::api::PartId
 impl cad_board::api::Node for cad_board::api::Reference

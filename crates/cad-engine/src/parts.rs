@@ -57,11 +57,8 @@ pub(crate) fn part_facts(o: &Outcome, src: &str) -> Option<PartFacts> {
                 _ => None,
             };
             Some(PartInterface {
-                name: i.name().to_owned(),
-                kind: i.kind(),
-                nominal: i.nominal(),
-                fit: i.fit(),
                 geometry,
+                ..i.offer()
             })
         })
         .collect();
@@ -163,7 +160,7 @@ fn geometry(kind: InterfaceKind, set: &ElementSet, shape: &Shape) -> Option<Inte
         })
     };
     match kind {
-        InterfaceKind::Bore | InterfaceKind::Journal => {
+        InterfaceKind::Bore | InterfaceKind::Journal | InterfaceKind::Axis => {
             let site = if faces.is_empty() {
                 let (c, axis, r) = circles().next()?;
                 cylinder(c, axis, r, circles().map(|(centre, _, _)| centre))

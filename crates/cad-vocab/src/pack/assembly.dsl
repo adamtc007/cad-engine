@@ -1,4 +1,4 @@
-; The assembly pack (layer 8: parts, made and tbd, and their instances): its words, each an atom of kind `word`.
+; The assembly pack (layer 8: parts, made and tbd, their instances, and the mates that place them): its words, each an atom of kind `word`.
 ; The slots are as `pack.rs` says; the pack is the word's domain.
 
 (word tbd
@@ -36,3 +36,26 @@
   :op place
   :gloss "set where the instance is: its part turned :rotate about x, y or z through its own origin by an angle, then moved :at x y z"
   :example "cap-1 place :at 0 mm 0 mm 80 mm :rotate x 180 deg")
+
+(word interface
+  :inputs [(instance instance)]
+  :outputs [(interface interface)]
+  :names true
+  :op interface
+  :gloss "the interface named after it that the instance's part offers, as the part declares it: what a mate joins"
+  :example "housing-1 interface bore")
+
+(word mate
+  :inputs [(first interface) (second interface)]
+  :outputs []
+  :labels true
+  :op mate
+  :gloss "join two instances at an interface of each, named by :as: a journal in a bore of its nominal (the fit reported), a face on a face, a bolt circle or pattern on its like, an axis on an axis"
+  :example "spindle-1 interface journal housing-1 interface bore mate :as spindle-in-bore")
+
+(word ground
+  :inputs [(instance instance)]
+  :outputs []
+  :op ground
+  :gloss "fix the instance where it is placed: the assembly is placed from its mates outward from it"
+  :example "housing-1 ground")

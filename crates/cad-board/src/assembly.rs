@@ -10,7 +10,7 @@
 use std::convert::Infallible;
 
 use crate::board::{Board, BoardError, PartId};
-use crate::interface::{Fit, InterfaceKind};
+use crate::interface::{Fit, InterfaceKind, Layout};
 use crate::kinds::EdgeKind;
 use crate::table::{Fact, Handle, Key, Node, Stored, no_facts, stored_common, unresolved};
 use crate::topology::{Curve, Vec3, all3, zip3};
@@ -176,15 +176,17 @@ pub enum InterfaceGeometry {
     Holes(Vec<CylinderSite>),
 }
 
-/// An interface of a made part, as its own build left it: declared, and its
-/// geometry where it resolved there, of its kind and size; `None` where the
-/// part's build left it pending or did not resolve it.
+/// An interface a part offers, as its own file declares it (its kind, its
+/// nominal, its fit and a bolt layout's holes), and its geometry where its
+/// own build resolved it, of its kind and size; `None` before a build, or
+/// where the part's build left it pending or did not resolve it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PartInterface {
     pub name: String,
     pub kind: InterfaceKind,
     pub nominal: Option<f64>,
     pub fit: Option<Fit>,
+    pub layout: Option<Layout>,
     pub geometry: Option<InterfaceGeometry>,
 }
 
@@ -359,6 +361,18 @@ pub struct Instance {
     pub(crate) name: String,
     pub(crate) part: PartId,
     pub(crate) placement: Placement,
+    /// Placed by hand (`place`).
+    pub(crate) placed: bool,
+    /// Fixed where it is (`ground`).
+    pub(crate) grounded: bool,
+}
+
+/// What is recorded on an instance: where it is placed by hand, or that it
+/// is fixed there.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum InstanceFact {
+    Place(Placement),
+    Ground,
 }
 
 impl Instance {
@@ -368,6 +382,8 @@ impl Instance {
             name: name.into(),
             part,
             placement: Placement::default(),
+            placed: false,
+            grounded: false,
         }
     }
 
@@ -377,6 +393,11 @@ impl Instance {
 
     pub fn placement(&self) -> Placement {
         self.placement
+    }
+
+    /// Whether it is fixed where it is (`ground`).
+    pub fn grounded(&self) -> bool {
+        self.grounded
     }
 }
 
@@ -412,16 +433,19 @@ impl Stored for InstanceId {
     fn edges(record: &Instance) -> Vec<(EdgeKind, Key)> {
         vec![(EdgeKind::InstanceOf, record.part.key())]
     }
-    /// Where the instance is (`place`).
-    fn fact(_: &Board, _: Self, at: Placement) -> Result<Fact, BoardError> {
-        Ok(Fact::Placement(at))
+    /// Where the instance is (`place`), or that it is fixed there (`ground`).
+    fn fact(_: &Board, _: Self, fact: InstanceFact) -> Result<Fact, BoardError> {
+        Ok(match fact {
+            InstanceFact::Place(at) => Fact::Placement(at),
+            InstanceFact::Ground => Fact::Ground,
+        })
     }
     unresolved!();
 }
 
 impl Handle for InstanceId {
     type Record = Instance;
-    type Fact = Placement;
+    type Fact = InstanceFact;
     type Resolved = Infallible;
 }
 

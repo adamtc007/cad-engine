@@ -11,7 +11,7 @@ use std::path::Path;
 use cad_board::api::{Board, BoundingBox, InstanceId};
 use cad_freecad::api::{Report, RunError};
 use cad_lower::api::{Assembly, LinkTarget, lower_assembly};
-use cad_vocab::api::{Lexicon, Parts, Problem, Report as Checked, check, check_assembly};
+use cad_vocab::api::{Lexicon, Offers, Parts, Problem, Report as Checked, check, check_assembly};
 
 use crate::build::{bounds, failed, is_gap_refusal, legal_moves, rounds, substrate_facts};
 use crate::kernel::Kernel;
@@ -29,11 +29,23 @@ pub(crate) fn build(
     kernel: &dyn Kernel,
     out_dir: &Path,
 ) -> Outcome {
+    // each part's own file, read and checked once, however many parts are
+    // made from it: the interfaces it declares are what the mates are
+    // checked against before anything is built (Law 5)
+    let (sources, offers, mut failures) = read_parts(first, lexicon, base);
+    if failures.is_empty() {
+        let rep = check_assembly(source, lexicon, &Parts::new(), &offers);
+        let errors = check_errors(&rep);
+        if !errors.is_empty() {
+            return failed(rep, vec![Failure::Check(errors)], 1);
+        }
+    }
     let mut parts = Parts::new();
-    let mut failures = Vec::new();
-    // each file once, however many parts are made from it
     let mut built: BTreeMap<&str, Status> = BTreeMap::new();
     for pf in first.part_files() {
+        let Some(src) = sources.get(pf.file()) else {
+            continue;
+        };
         if built.contains_key(pf.file()) {
             continue;
         }
@@ -43,28 +55,9 @@ pub(crate) fn build(
             why,
             failures: its_own,
         };
-        let path = base.join(pf.file());
-        let src = match std::fs::read_to_string(&path) {
-            Ok(s) => s,
-            Err(e) => {
-                failures.push(failure(
-                    format!("cannot read {}: {e}", path.display()),
-                    Vec::new(),
-                ));
-                continue;
-            }
-        };
-        if !check(&src, lexicon).part_files().is_empty() {
-            failures.push(failure(
-                "it names parts of its own: a sub-assembly, which is not yet a word (an explicit gap)"
-                    .to_owned(),
-                Vec::new(),
-            ));
-            continue;
-        }
-        let o = rounds(&src, kernel, &part_dir(out_dir, pf.file()));
+        let o = rounds(src, kernel, &part_dir(out_dir, pf.file()));
         built.insert(pf.file(), o.status());
-        match part_facts(&o, &src) {
+        match part_facts(&o, src) {
             Some(facts) => {
                 parts.insert(pf.file().to_owned(), facts);
             }
@@ -78,13 +71,8 @@ pub(crate) fn build(
             )),
         }
     }
-    let rep = check_assembly(source, lexicon, &parts);
-    let errors: Vec<Problem> = rep
-        .problems()
-        .iter()
-        .filter(|p| p.is_error() || is_gap_refusal(p))
-        .cloned()
-        .collect();
+    let rep = check_assembly(source, lexicon, &parts, &offers);
+    let errors = check_errors(&rep);
     if !errors.is_empty() {
         failures.insert(0, Failure::Check(errors));
     }
@@ -155,6 +143,56 @@ pub(crate) fn build(
         instances,
         assembly,
     }
+}
+
+/// The problems that refuse a build: errors, and the explicit gaps refused.
+fn check_errors(rep: &Checked) -> Vec<Problem> {
+    rep.problems()
+        .iter()
+        .filter(|p| p.is_error() || is_gap_refusal(p))
+        .cloned()
+        .collect()
+}
+
+/// Each part's own file, read and checked: its source and the interfaces it
+/// declares, by the file as written; a file that cannot be read, or that
+/// names parts of its own, is a failure.
+fn read_parts(
+    first: &Checked,
+    lexicon: &Lexicon,
+    base: &Path,
+) -> (BTreeMap<String, String>, Offers, Vec<Failure>) {
+    let (mut sources, mut offers, mut failures) = (BTreeMap::new(), Offers::new(), Vec::new());
+    for pf in first.part_files() {
+        if sources.contains_key(pf.file()) {
+            continue;
+        }
+        let failure = |why: String| Failure::Part {
+            name: pf.name().to_owned(),
+            file: pf.file().to_owned(),
+            why,
+            failures: Vec::new(),
+        };
+        let path = base.join(pf.file());
+        let src = match std::fs::read_to_string(&path) {
+            Ok(s) => s,
+            Err(e) => {
+                failures.push(failure(format!("cannot read {}: {e}", path.display())));
+                continue;
+            }
+        };
+        let own = check(&src, lexicon);
+        if !own.part_files().is_empty() {
+            failures.push(failure(
+                "it names parts of its own: a sub-assembly, which is not yet a word (an explicit gap)"
+                    .to_owned(),
+            ));
+            continue;
+        }
+        offers.insert(pf.file().to_owned(), own.offers());
+        sources.insert(pf.file().to_owned(), src);
+    }
+    (sources, offers, failures)
 }
 
 /// The state of an instance lowered to no object (a `tbd` part with no

@@ -30,16 +30,20 @@ pub enum InterfaceKind {
     BoltPattern,
     /// A planar face that mates with another.
     Face,
+    /// The axis of a round face or edge, inside or outside, at no size: what
+    /// lines up with another axis.
+    Axis,
 }
 
 impl InterfaceKind {
-    pub(crate) const ALL: [InterfaceKind; 6] = [
+    pub(crate) const ALL: [InterfaceKind; 7] = [
         InterfaceKind::Journal,
         InterfaceKind::Bore,
         InterfaceKind::Shoulder,
         InterfaceKind::BoltCircle,
         InterfaceKind::BoltPattern,
         InterfaceKind::Face,
+        InterfaceKind::Axis,
     ];
 
     pub fn name(self) -> &'static str {
@@ -50,6 +54,7 @@ impl InterfaceKind {
             InterfaceKind::BoltCircle => "bolt-circle",
             InterfaceKind::BoltPattern => "bolt-pattern",
             InterfaceKind::Face => "face",
+            InterfaceKind::Axis => "axis",
         }
     }
 
@@ -65,7 +70,7 @@ impl InterfaceKind {
             | InterfaceKind::Shoulder
             | InterfaceKind::BoltCircle
             | InterfaceKind::BoltPattern => true,
-            InterfaceKind::Face => false,
+            InterfaceKind::Face | InterfaceKind::Axis => false,
         }
     }
 }
@@ -189,6 +194,18 @@ impl Interface {
 
     pub fn fit(&self) -> Option<Fit> {
         self.fit
+    }
+
+    /// What it offers, as declared: its geometry is its part's build's.
+    pub fn offer(&self) -> crate::assembly::PartInterface {
+        crate::assembly::PartInterface {
+            name: self.name.clone(),
+            kind: self.kind,
+            nominal: self.nominal,
+            fit: self.fit,
+            layout: self.layout,
+            geometry: None,
+        }
     }
 }
 
@@ -432,6 +449,20 @@ impl Interface {
                 }
                 self.size(d)
             }
+            InterfaceKind::Axis => {
+                let rounds = rounds(set).unwrap_or_default();
+                let Some(first) = rounds.first() else {
+                    return mismatch("a round face or edge", "a face or edge that is not round");
+                };
+                if rounds.iter().all(|r| coaxial(first, r)) {
+                    Ok(())
+                } else {
+                    mismatch(
+                        "one axis",
+                        format!("{} rounds on different axes", rounds.len()),
+                    )
+                }
+            }
             InterfaceKind::Bore | InterfaceKind::Journal => {
                 let rounds = rounds(set).unwrap_or_default();
                 let Some(first) = rounds.first() else {
@@ -558,5 +589,6 @@ mod tests {
             assert_eq!(InterfaceKind::parse(k.name()), Some(k));
         }
         assert!(!InterfaceKind::Face.sized());
+        assert!(!InterfaceKind::Axis.sized());
     }
 }

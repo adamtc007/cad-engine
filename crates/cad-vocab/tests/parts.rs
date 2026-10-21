@@ -16,7 +16,7 @@
 )] // AGENTS rule 7: test code
 
 use cad_board::api::{BoundingBox, Envelope, PartFacts, PartSource};
-use cad_vocab::api::{Lexicon, Parts, Report, check, check_assembly};
+use cad_vocab::api::{Lexicon, Offers, Parts, Report, check, check_assembly};
 
 fn lexicon() -> Lexicon {
     Lexicon::base().expect("lexicon")
@@ -70,7 +70,7 @@ fn a_parts_facts_are_the_ones_its_build_recorded() {
     };
     let mut parts = Parts::new();
     parts.insert("spindle-housing-interfaces.cad".to_owned(), facts.clone());
-    let r = check_assembly(HOUSING, &lexicon(), &parts);
+    let r = check_assembly(HOUSING, &lexicon(), &parts, &Offers::new());
     assert!(r.is_clean(), "{:?}", r.problems());
     match source(&r, "housing") {
         PartSource::Made { facts: Some(f), .. } => assert_eq!(f, facts),

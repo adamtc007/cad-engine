@@ -19,10 +19,10 @@ use std::rc::Rc;
 
 use cad_board::api::{
     Board, ConstraintKind, Cursor, DatumId, DatumKind, DimensionId, Envelope, Facts, FeatureKind,
-    Footprint, Frame, FrameOrigin, GroupId, GroupSlot, InstanceId, InterfaceId, NodeFact, NodeId,
-    Outline, PartFacts, PartId, Placement, ProfileShape, Projection, Query, RefId, Resolution,
-    SheetId, SketchDof, SketchGeometryKind, Topology, Unsupported, Vec3, Verdict, ViewGeometry,
-    ViewId,
+    Footprint, Frame, FrameOrigin, GroupId, GroupSlot, InstanceId, InterfaceId, Mate, MateId,
+    NodeFact, NodeId, Outline, PartFacts, PartId, PartInterface, Placement, ProfileShape,
+    Projection, Query, RefId, Resolution, SheetId, SketchDof, SketchGeometryKind, Topology,
+    Unsupported, Vec3, Verdict, ViewGeometry, ViewId,
 };
 use dsl_diagnostics::DiagnosticSeverity;
 #[cfg(any(test, feature = "test-fixtures"))]
@@ -116,6 +116,10 @@ impl PartFile {
 /// The recorded facts of the parts made in files of their own, by the file
 /// as `part` writes it: what their own builds gave.
 pub type Parts = BTreeMap<String, PartFacts>;
+
+/// The interfaces the parts made in files of their own declare, by the file
+/// as `part` writes it: what their own checks found, before any build.
+pub type Offers = BTreeMap<String, Vec<PartInterface>>;
 
 /// A hole in the design (Law 12), as `check` lists it: the node that holds
 /// it, what is missing, the kind of value that would fill it, the later steps
@@ -220,6 +224,17 @@ impl Report {
         &self.errored
     }
 
+    /// The interfaces this design offers, as it declares them (their
+    /// geometry is its build's): what an assembly that names it as a part
+    /// may mate at, before it is built.
+    pub fn offers(&self) -> Vec<PartInterface> {
+        self.board
+            .iter::<InterfaceId>()
+            .into_iter()
+            .filter_map(|i| self.board.get(i).map(cad_board::api::Interface::offer))
+            .collect()
+    }
+
     /// The parts made in files of their own that `part` named, in the order
     /// written: what the runtime builds, each as its own design.
     pub fn part_files(&self) -> &[PartFile] {
@@ -321,14 +336,15 @@ pub fn check_resolved<'a>(
     known: &Known,
     oracle: Option<Oracle<'a>>,
 ) -> Report {
-    check_all(src, lexicon, known, oracle, &Parts::new())
+    check_all(src, lexicon, known, oracle, &Parts::new(), &Offers::new())
 }
 
-/// Read and check an assembly's source, with the recorded facts its parts'
-/// own builds gave, by file: a part named and not among them is on the board
-/// with no facts yet (a check builds nothing).
-pub fn check_assembly(src: &str, lexicon: &Lexicon, parts: &Parts) -> Report {
-    check_all(src, lexicon, &Known::new(), None, parts)
+/// Read and check an assembly's source, with the interfaces its parts'
+/// own files declare and the recorded facts their own builds gave, by file:
+/// a part named and not among the facts is on the board with no facts yet (a
+/// check builds nothing), and its interfaces are the ones declared.
+pub fn check_assembly(src: &str, lexicon: &Lexicon, parts: &Parts, offers: &Offers) -> Report {
+    check_all(src, lexicon, &Known::new(), None, parts, offers)
 }
 
 pub(crate) fn check_all<'a>(
@@ -337,11 +353,13 @@ pub(crate) fn check_all<'a>(
     known: &Known,
     oracle: Option<Oracle<'a>>,
     parts: &Parts,
+    offers: &Offers,
 ) -> Report {
     let read = reader::read(src);
     let mut m = Machine::new(lexicon, Mode::Check, HashMap::new());
     m.known = Rc::new(known.clone());
     m.parts = Rc::new(parts.clone());
+    m.offers = Rc::new(offers.clone());
     m.oracle = oracle;
     m.problems = read.problems;
     m.run(&read.tokens);
@@ -627,6 +645,9 @@ pub(crate) enum Value {
     Part(PartId),
     /// An instance of a part on the assembly.
     Instance(InstanceId),
+    /// An interface of an instance's part, by its name, as `interface`
+    /// gives it: what a mate joins.
+    Site(InstanceId, String),
     /// A drawing sheet on the board.
     Sheet(SheetId),
     /// A projection group on the board.
@@ -1123,6 +1144,10 @@ pub(crate) struct Machine<'a> {
     pub(crate) bounds: Vec<(NodeId, String)>,
     /// The recorded facts of the parts' own builds, by file.
     pub(crate) parts: Rc<Parts>,
+    /// The interfaces the parts' own files declare, by file.
+    pub(crate) offers: Rc<Offers>,
+    /// The mates made, and where.
+    pub(crate) mated_at: Vec<(MateId, Loc)>,
     /// The parts `part` named, in the order written.
     pub(crate) part_files: Vec<PartFile>,
 }
@@ -1194,6 +1219,8 @@ impl<'a> Machine<'a> {
             queries: Vec::new(),
             extra_queries: Vec::new(),
             parts: Rc::new(Parts::new()),
+            offers: Rc::new(Offers::new()),
+            mated_at: Vec::new(),
             part_files: Vec::new(),
         }
     }
@@ -1251,7 +1278,11 @@ impl<'a> Machine<'a> {
             .iter::<DimensionId>()
             .into_iter()
             .filter_map(|i| b.get(i).map(|d| d.name()));
-        sheets.chain(views).chain(dims).collect()
+        let mates = b
+            .iter::<MateId>()
+            .into_iter()
+            .filter_map(|i| b.get(i).map(Mate::name));
+        sheets.chain(views).chain(dims).chain(mates).collect()
     }
 
     pub(crate) fn finish(&mut self) {
@@ -2075,6 +2106,9 @@ impl<'a> Machine<'a> {
                 | Op::Part
                 | Op::Instance
                 | Op::Place
+                | Op::InterfaceOf
+                | Op::Mate
+                | Op::Ground
                 | Op::Sheet
                 | Op::View
                 | Op::Views
@@ -2233,6 +2267,9 @@ impl<'a> Machine<'a> {
             Op::Part => self.part(e, name, label, loc),
             Op::Instance => self.instance(e, args, label, loc),
             Op::Place => self.place(args, named, loc),
+            Op::InterfaceOf => self.interface_of(e, args, name, loc),
+            Op::Mate => self.mate(e, args, label, loc),
+            Op::Ground => self.ground(args, loc),
             Op::Sheet => self.sheet(e, named, label, loc),
             Op::View => self.view(e, args, named, label, loc),
             Op::Views => self.views(e, args, named, label, loc),

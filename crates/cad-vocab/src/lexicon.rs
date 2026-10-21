@@ -67,6 +67,12 @@ pub(crate) enum Op {
     Instance,
     /// `place`: where an instance is.
     Place,
+    /// `interface`: an interface of an instance's part, by name.
+    InterfaceOf,
+    /// `mate`: two instances joined at an interface of each.
+    Mate,
+    /// `ground`: an instance fixed where it is.
+    Ground,
     /// `sheet`: a drawing sheet (layer 9).
     Sheet,
     /// `view`: a view of a solid on a sheet.
@@ -138,6 +144,9 @@ impl Op {
             "part" => Some(Op::Part),
             "instance" => Some(Op::Instance),
             "place" => Some(Op::Place),
+            "interface" => Some(Op::InterfaceOf),
+            "mate" => Some(Op::Mate),
+            "ground" => Some(Op::Ground),
             "drawing-sheet" => Some(Op::Sheet),
             "drawing-view" => Some(Op::View),
             "drawing-views" => Some(Op::Views),
@@ -548,7 +557,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 43] = [
+    const BASE: [&str; 46] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -592,6 +601,9 @@ mod tests {
         "part",
         "instance",
         "place",
+        "interface",
+        "mate",
+        "ground",
     ];
 
     #[test]
@@ -668,7 +680,7 @@ mod tests {
 
     /// Ruling 3: features take an optional `:as <name>`, and so do datums, which are
     /// board nodes used by name (`polar :about spindle`), interfaces, parts
-    /// made in files of their own, placeholder parts and the drawing's sheets, views and dimensions; the other words do not.
+    /// made in files of their own, placeholder parts, instances, mates and the drawing's sheets, views and dimensions; the other words do not.
     #[test]
     fn only_features_and_datums_take_a_label() {
         let l = base();
@@ -689,6 +701,7 @@ mod tests {
                 "fillet",
                 "instance",
                 "linear",
+                "mate",
                 "mid-plane",
                 "pad",
                 "part",

@@ -1,7 +1,7 @@
 //! Problems found while reading and checking: typed kinds, each with a code,
 //! a severity and a message, each carrying a source location.
 
-use cad_board::api::{Gap, SketchGeometryKind, SketchState, Unmeasurable, Why};
+use cad_board::api::{Gap, MateRefusal, SketchGeometryKind, SketchState, Unmeasurable, Why};
 #[cfg(any(test, feature = "test-fixtures"))]
 use dsl_diagnostics::Diagnostic;
 use dsl_diagnostics::DiagnosticSeverity;
@@ -76,6 +76,23 @@ pub enum ProblemKind {
     /// recorded facts and interfaces, never its history (ruling 7 on cad-asm-000).
     NotAPartWord {
         word: String,
+    },
+    /// An instance's part offers no interface of the name given.
+    NoSuchInterface {
+        instance: String,
+        interface: String,
+        offered: Vec<String>,
+    },
+    /// A mate given an interface of a part, not of an instance of it.
+    NotAnInstancesInterface {
+        word: String,
+    },
+    /// Two interfaces that do not mate (V&S: Validity is tiered, "Do two
+    /// interfaces fit"): the code the refusal is reported under, and why.
+    Mate {
+        mate: String,
+        code: &'static str,
+        why: String,
     },
     // words and stack
     UnknownWord(String),
@@ -289,6 +306,20 @@ pub enum ProblemKind {
     Board(String),
 }
 
+/// A mate refused, as a problem: its code by why.
+pub(crate) fn mate_problem(mate: &str, refusal: &MateRefusal) -> ProblemKind {
+    ProblemKind::Mate {
+        mate: mate.to_owned(),
+        code: match refusal {
+            MateRefusal::SameInstance => "C0065",
+            MateRefusal::Kinds { .. } => "C0066",
+            MateRefusal::Nominal { .. } => "C0067",
+            MateRefusal::Layout { .. } => "C0068",
+        },
+        why: refusal.message(),
+    }
+}
+
 impl ProblemKind {
     pub fn code(&self) -> &'static str {
         match self {
@@ -342,6 +373,9 @@ impl ProblemKind {
             ProblemKind::StrayText(_) => "C0060",
             ProblemKind::PartFile { .. } => "C0061",
             ProblemKind::NotAPartWord { .. } => "C0062",
+            ProblemKind::NoSuchInterface { .. } => "C0063",
+            ProblemKind::NotAnInstancesInterface { .. } => "C0064",
+            ProblemKind::Mate { code, .. } => code,
             ProblemKind::SketchStillOpen => "C0031",
             ProblemKind::SketchNotFree { .. } => "C0032",
             ProblemKind::Unsupported(_) => "C0033",
@@ -370,6 +404,9 @@ impl ProblemKind {
             | ProblemKind::StrayText(_)
             | ProblemKind::PartFile { .. }
             | ProblemKind::NotAPartWord { .. }
+            | ProblemKind::NoSuchInterface { .. }
+            | ProblemKind::NotAnInstancesInterface { .. }
+            | ProblemKind::Mate { .. }
             | ProblemKind::UnknownWord(_)
             | ProblemKind::StackUnderflow { .. }
             | ProblemKind::TypeMismatch { .. }
@@ -438,6 +475,25 @@ impl ProblemKind {
             ProblemKind::NotAPartWord { word } => format!(
                 "`{word}` is not a part's word: a part is a unit on the assembly board, its recorded facts and interfaces; its faces, edges, features and sketches are its own file's and cannot be referenced from here"
             ),
+            ProblemKind::NoSuchInterface {
+                instance,
+                interface,
+                offered,
+            } if offered.is_empty() => format!(
+                "`{instance}`'s part offers no interface `{interface}`: it offers none"
+            ),
+            ProblemKind::NoSuchInterface {
+                instance,
+                interface,
+                offered,
+            } => format!(
+                "`{instance}`'s part offers no interface `{interface}`: it offers {}",
+                offered.join(", ")
+            ),
+            ProblemKind::NotAnInstancesInterface { word } => format!(
+                "`{word}` joins instances at their parts' interfaces: name the instance and its interface (`spindle-1 interface journal`), not the part's"
+            ),
+            ProblemKind::Mate { mate, why, .. } => format!("mate `{mate}`: {why}"),
             ProblemKind::UnknownWord(w) => format!("unknown word `{w}`"),
             ProblemKind::StackUnderflow { word, wants, has } => {
                 format!("`{word}` takes {wants} values and the stack has {has}")

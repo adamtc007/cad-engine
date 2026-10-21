@@ -152,6 +152,7 @@ pub enum BoardError {
     /// interfaces are its own file's, and its history is not on this board.
     MadePart(PartId),
     UnknownInstance(InstanceId),
+    UnknownMate(crate::mate::MateId),
     UnknownExport(crate::drawing::ExportId),
     /// A resolution was recorded on a kind of node that does not resolve.
     DoesNotResolve,

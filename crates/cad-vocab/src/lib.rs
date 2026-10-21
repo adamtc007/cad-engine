@@ -33,8 +33,8 @@ mod types;
 
 pub mod api {
     pub use crate::check::{
-        ErroredSketch, Known, Oracle, PartFile, Parts, QUERY_CODE, QueryItem, Report, Views, check,
-        check_assembly, check_resolved, check_with,
+        ErroredSketch, Known, Offers, Oracle, PartFile, Parts, QUERY_CODE, QueryItem, Report,
+        Views, check, check_assembly, check_resolved, check_with,
     };
     pub use crate::geom::{Misplaced, Profile, ProfileKind};
     pub use crate::lexicon::{Lexicon, LexiconError, Select, Vocab};

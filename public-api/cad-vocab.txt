@@ -127,6 +127,10 @@ pub cad_vocab::api::ProblemKind::InterfaceMismatch::kind: &'static str
 pub cad_vocab::api::ProblemKind::LongDefinition
 pub cad_vocab::api::ProblemKind::LongDefinition::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::LongDefinition::words: usize
+pub cad_vocab::api::ProblemKind::Mate
+pub cad_vocab::api::ProblemKind::Mate::code: &'static str
+pub cad_vocab::api::ProblemKind::Mate::mate: alloc::string::String
+pub cad_vocab::api::ProblemKind::Mate::why: alloc::string::String
 pub cad_vocab::api::ProblemKind::NameDiffersByCase
 pub cad_vocab::api::ProblemKind::NameDiffersByCase::existing: alloc::string::String
 pub cad_vocab::api::ProblemKind::NameDiffersByCase::name: alloc::string::String
@@ -142,6 +146,10 @@ pub cad_vocab::api::ProblemKind::NamedValue::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::NestedDefinition
 pub cad_vocab::api::ProblemKind::NoOpenSketch
 pub cad_vocab::api::ProblemKind::NoOpenSketch::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::NoSuchInterface
+pub cad_vocab::api::ProblemKind::NoSuchInterface::instance: alloc::string::String
+pub cad_vocab::api::ProblemKind::NoSuchInterface::interface: alloc::string::String
+pub cad_vocab::api::ProblemKind::NoSuchInterface::offered: alloc::vec::Vec<alloc::string::String>
 pub cad_vocab::api::ProblemKind::NotACount
 pub cad_vocab::api::ProblemKind::NotACount::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotAFacePair
@@ -155,6 +163,8 @@ pub cad_vocab::api::ProblemKind::NotAPartWord::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotAPlaceholder
 pub cad_vocab::api::ProblemKind::NotAPlaceholder::given: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotAPlaceholder::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::NotAnInstancesInterface
+pub cad_vocab::api::ProblemKind::NotAnInstancesInterface::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotOnePlanarFace
 pub cad_vocab::api::ProblemKind::NotOnePlanarFace::detail: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotOnePlanarFace::reference: alloc::string::String
@@ -511,6 +521,7 @@ pub fn cad_vocab::api::Report::board(&self) -> &cad_board::board::Board
 pub fn cad_vocab::api::Report::errored(&self) -> &[cad_vocab::api::ErroredSketch]
 pub fn cad_vocab::api::Report::exposed(&self) -> &[cad_board::interface::InterfaceId]
 pub fn cad_vocab::api::Report::into_board(self) -> cad_board::board::Board
+pub fn cad_vocab::api::Report::offers(&self) -> alloc::vec::Vec<cad_board::assembly::PartInterface>
 pub fn cad_vocab::api::Report::part_files(&self) -> &[cad_vocab::api::PartFile]
 pub fn cad_vocab::api::Report::problems(&self) -> &[cad_vocab::api::Problem]
 pub fn cad_vocab::api::Report::program(&self) -> &cad_vocab::api::Program
@@ -567,10 +578,11 @@ impl core::fmt::Debug for cad_vocab::api::Vocab
 pub fn cad_vocab::api::Vocab::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub const cad_vocab::api::QUERY_CODE: &str
 pub fn cad_vocab::api::check(&str, &cad_vocab::api::Lexicon) -> cad_vocab::api::Report
-pub fn cad_vocab::api::check_assembly(&str, &cad_vocab::api::Lexicon, &cad_vocab::api::Parts) -> cad_vocab::api::Report
+pub fn cad_vocab::api::check_assembly(&str, &cad_vocab::api::Lexicon, &cad_vocab::api::Parts, &cad_vocab::api::Offers) -> cad_vocab::api::Report
 pub fn cad_vocab::api::check_resolved<'a>(&str, &'a cad_vocab::api::Lexicon, &cad_vocab::api::Known, core::option::Option<cad_vocab::api::Oracle<'a>>) -> cad_vocab::api::Report
 pub fn cad_vocab::api::check_with(&str, &cad_vocab::api::Lexicon, &cad_vocab::api::Known) -> cad_vocab::api::Report
 pub fn cad_vocab::api::read(&str) -> cad_vocab::api::Read
 pub type cad_vocab::api::Known = std::collections::hash::map::HashMap<alloc::string::String, cad_board::board::Facts>
+pub type cad_vocab::api::Offers = alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::vec::Vec<cad_board::assembly::PartInterface>>
 pub type cad_vocab::api::Parts = alloc::collections::btree::map::BTreeMap<alloc::string::String, cad_board::assembly::PartFacts>
 pub type cad_vocab::api::Views = alloc::collections::btree::map::BTreeMap<alloc::string::String, cad_board::drawing::ViewGeometry>

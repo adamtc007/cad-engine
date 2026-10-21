@@ -32,8 +32,10 @@ mod drawing;
 mod footprint;
 mod frame;
 mod interface;
+mod iso286;
 mod kinds;
 mod ledger;
+mod mate;
 #[cfg(any(test, feature = "test-fixtures"))]
 mod plate;
 mod reference;
@@ -43,8 +45,8 @@ mod topology;
 
 pub mod api {
     pub use crate::assembly::{
-        BoundingBox, CylinderSite, Envelope, Instance, InstanceId, InterfaceGeometry, Part,
-        PartFacts, PartInterface, PartSource, Placement, PlaneSite, Prediction,
+        BoundingBox, CylinderSite, Envelope, Instance, InstanceFact, InstanceId, InterfaceGeometry,
+        Part, PartFacts, PartInterface, PartSource, Placement, PlaneSite, Prediction,
     };
     pub use crate::board::{
         Board, BoardError, Checked, Cursor, Cut, Facts, FeatureState, NodeFact, NodeId, PartId,
@@ -72,6 +74,7 @@ pub mod api {
         TopologyKind,
     };
     pub use crate::ledger::{AssemblyDof, Euler, Ledger, SketchDof, Unsupported};
+    pub use crate::mate::{FitReport, Mate, MateEnd, MateId, MateRefusal, Mating};
     pub use crate::reference::{Binding, Candidates, LostReason, Query, Rebind, Resolution};
     pub use crate::select::{ElementSet, Orientation, RefExpr, RefId, Side, resolve, resolve_at};
     pub use crate::table::{Handle, HistoryNode, Node, Reference};

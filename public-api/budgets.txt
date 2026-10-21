@@ -3,9 +3,9 @@
 # line per crate, the number and one short reason for the last change. The
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
-cad-board 241 # cad-asm-002 step 1: Envelope opaque (as_box, as_cylinder), BoundingBox::apart for interference by bounds, Board::part_of and ::exposed read the new edges (Instance::part gone)
+cad-board 257 # cad-asm-002 step 2: the mate node and its fit check (Mate, MateEnd, Mating, FitReport, MateRefusal), Interface::offer, Instance::grounded
 cad-engine 32 # cad-asm-001 step 3: Outcome::instances, ::assembly, Kernel::run_assembly
 cad-freecad 16 # cad-asm-001 step 3: run_assembly, Session::run_assembly
 cad-lower 5 # cad-asm-001 step 3: lower_assembly
 cad-mcp 10 # cad-ref-006 step 5: the export and render tools
-cad-vocab 64 # cad-asm-002 step 1: PartFile opaque, read through file, name and loc (cad-asm-001b ruling 2)
+cad-vocab 65 # cad-asm-002 step 2: Report::offers, what a part file declares for an assembly to mate at before it is built
