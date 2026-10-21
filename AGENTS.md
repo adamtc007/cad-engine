@@ -23,3 +23,5 @@ Read this file first. The rules are inherited from corporate-actions-engine and 
 
 15. **The owner's files.** `AGENTS.md`, `docs/eop/*`, and anything staged but not committed by the session belong to the owner. A session commits only the paths it changed (`git commit -- <paths>`), never `-a` or `git add .`; if an owner file is swept into a step commit, redo the commit before going on, as cad-ref-003 did. Do not push.
 
+16. **Packaging.** A crate boundary where there is a second consumer or a different release cadence; a module boundary where there is a layer; `pub(crate)` everywhere in between. The lexicon is one namespace in one crate, split into packs by board layer (one word in one pack; the registry refuses a collision; `vocabulary` serves by pack). Board storage is one generic typed table in `cad-board`, not a method family per layer; `board-core` becomes its own crate only when CA or UBO consumes it (ruled 2026-10-21).
+
