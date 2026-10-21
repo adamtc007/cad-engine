@@ -377,6 +377,51 @@ spindle-housing-blind	feature.bore	predicted (10,15,8,9,1,0) solids 1
 spindle-housing-blind	feature.holes	predicted (18,27,12,21,1,4) solids 1
 spindle-housing-blind	feature.pad	predicted (8,12,6,6,1,0) solids 1
 spindle-housing-blind	status	built
+spindle-housing-choice	body.bbox	160.0000,100.0000,60.0000
+spindle-housing-choice	body.solids	1
+spindle-housing-choice	body.valid	true
+spindle-housing-choice	body.volume	549813.8111
+spindle-housing-choice	choice.flange-edges	Some("3 mm") of ["5 mm", "3 mm"], refuted [("5 mm", "the kernel's body is not one valid solid (valid False, solids 1)")]
+spindle-housing-choice	fcstd.Document.xml	272cbc6e7df7d6c1
+spindle-housing-choice	fcstd.Part.Shape.Map.txt	fa5b481e05fb87ad
+spindle-housing-choice	fcstd.Part.Shape.brp	0f77fffaa656e63e
+spindle-housing-choice	fcstd.StringHasher.Table.txt	56839f1fa49edf80
+spindle-housing-choice	fcstd.base.InternalShape.brp	cbf29ce484222325
+spindle-housing-choice	fcstd.base.Shape.Map.txt	b224c5fbfef0d9db
+spindle-housing-choice	fcstd.base.Shape.brp	f29ab86c4cf21ea2
+spindle-housing-choice	fcstd.block.AddSubShape.Map.txt	3ea23b516886b3ed
+spindle-housing-choice	fcstd.block.AddSubShape.brp	6d71d92a26789ae2
+spindle-housing-choice	fcstd.block.Shape.Map.txt	5c763e95cbadc49b
+spindle-housing-choice	fcstd.block.Shape.brp	38c7121ad1decf22
+spindle-housing-choice	fcstd.block.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-choice	fcstd.bore.AddSubShape.Map.txt	9469639f32afc2da
+spindle-housing-choice	fcstd.bore.AddSubShape.brp	dc33a7ede18e2948
+spindle-housing-choice	fcstd.bore.Shape.Map.txt	6b41f3fe2b3c116f
+spindle-housing-choice	fcstd.bore.Shape.brp	ebc1be0f838c7b7e
+spindle-housing-choice	fcstd.bore.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-choice	fcstd.centre.InternalShape.brp	cbf29ce484222325
+spindle-housing-choice	fcstd.centre.Shape.Map.txt	f5b5480fde61a684
+spindle-housing-choice	fcstd.centre.Shape.brp	3e99f2d919de63c2
+spindle-housing-choice	fcstd.flange.AddSubShape.Map.txt	00a12442944d6cca
+spindle-housing-choice	fcstd.flange.AddSubShape.brp	814d72bea8dfcfad
+spindle-housing-choice	fcstd.flange.Shape.Map.txt	8a9f73ed463437d0
+spindle-housing-choice	fcstd.flange.Shape.brp	99eeee24c9878f16
+spindle-housing-choice	fcstd.flange.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-choice	fcstd.flange_edges.AddSubShape.brp	cbf29ce484222325
+spindle-housing-choice	fcstd.flange_edges.Shape.Map.txt	a1fb3b3217e17eab
+spindle-housing-choice	fcstd.flange_edges.Shape.brp	c901af1c9760bb27
+spindle-housing-choice	fcstd.flange_edges.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-choice	fcstd.footprint.InternalShape.brp	cbf29ce484222325
+spindle-housing-choice	fcstd.footprint.Shape.Map.txt	f3b973c706e6852b
+spindle-housing-choice	fcstd.footprint.Shape.brp	ba83fc92a34991a6
+spindle-housing-choice	feature.block	settled (24,40,19,20,1,0) solids 1
+spindle-housing-choice	feature.bore	predicted (26,43,20,23,1,1) solids 1
+spindle-housing-choice	feature.flange	predicted (8,12,6,6,1,0) solids 1
+spindle-housing-choice	feature.flange-edges	settled (16,28,14,14,1,0) solids 1
+spindle-housing-choice	fork.0	["5 mm"] verified false chosen false realised refuted Some("the kernel's body is not one valid solid (valid False, solids 1)") volume None calls 2 shared 0
+spindle-housing-choice	fork.1	["3 mm"] verified true chosen true realised refuted None volume Some("549813.8111") calls 2 shared 1
+spindle-housing-choice	rehearsal_budget	4/50
+spindle-housing-choice	status	built
 spindle-housing-drawing	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-drawing	body.solids	1
 spindle-housing-drawing	body.valid	true

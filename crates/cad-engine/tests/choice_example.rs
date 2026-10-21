@@ -1,0 +1,167 @@
+//! The choice example (T3.3 step 4), `examples/spindle-housing-choice.cad`:
+//! a housing on a flange 8 mm thick, the flange's edges rounded `5 mm :or
+//! 3 mm`. A round of 5 mm top and bottom overlaps on an 8 mm edge and the
+//! kernel's body is not valid; one of 3 mm is. The build settles 3 mm,
+//! lists the 5 mm refutation and reports the budget used; two choice
+//! points in flight settle each by its own first survivor; a third is
+//! refused at check, before anything is built; with a budget of one call
+//! the build fails naming the choice point; and the example's documents are
+//! byte-stable.
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
+mod common;
+
+use cad_engine::api::{Failure, Outcome, Persistent, Status, build_file_within};
+use std::path::{Path, PathBuf};
+
+const EXAMPLE: &str = "../../examples/spindle-housing-choice.cad";
+
+fn out(name: &str) -> PathBuf {
+    let dir = Path::new("target/engine-out/choice-example").join(name);
+    let _ = std::fs::remove_dir_all(&dir);
+    dir
+}
+
+fn example(name: &str, budget: u32) -> Outcome {
+    build_file_within(Path::new(EXAMPLE), &Persistent::new(), &out(name), budget)
+}
+
+/// A variant of the example, written beside the others.
+fn variant(name: &str, src: &str, budget: u32) -> Outcome {
+    let dir = out(name);
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("design.cad");
+    std::fs::write(&path, src).unwrap();
+    build_file_within(&path, &Persistent::new(), &dir.join("out"), budget)
+}
+
+/// (a) The build settles 3 mm, lists the 5 mm refutation, and reports the
+/// budget used: two calls for the 5 mm fork (the prefix, then the round
+/// the kernel refutes), two for the 3 mm one, which shares the prefix.
+#[test]
+fn the_example_settles_three_millimetres() {
+    let o = example("a", 50);
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    assert!(o.problems().is_empty(), "{:?}", o.problems());
+    let r = o.rehearsal().unwrap();
+    let c = &r.choices[0];
+    assert_eq!(c.chosen.map(|n| c.alternatives[n].as_str()), Some("3 mm"));
+    assert_eq!(
+        c.refutations,
+        [(
+            "5 mm".to_owned(),
+            "the kernel's body is not one valid solid (valid False, solids 1)".to_owned()
+        )]
+    );
+    let calls: Vec<(u32, u32)> = r.forks.iter().map(|f| (f.kernel_calls, f.shared)).collect();
+    assert_eq!(calls, [(2, 0), (2, 1)]);
+    assert_eq!(r.budget, (4, 50));
+    // the build's facts are the 3 mm fork's: the rounded flange is in them
+    assert!(o.features().iter().any(|f| f.label == "flange-edges"));
+    assert_eq!(r.forks[1].volume, o.kernel().map(|k| k.volume));
+}
+
+/// (b) Two choice points in flight settle independently: the flange's
+/// round by its second alternative, the bore by its first. The earlier is
+/// the outer: the 5 mm round is refuted with each bore (the body's
+/// validity names no step, so both are played), then 3 mm with Ø40
+/// verifies. A third in flight is refused at check, before any kernel call.
+#[test]
+fn two_choice_points_in_flight_settle_independently_and_a_third_is_refused() {
+    let src = std::fs::read_to_string(EXAMPLE).unwrap();
+    let two = src.replace("at Ø40 mm circle", "at Ø40 mm :or Ø42 mm circle");
+    let o = variant("b", &two, 50);
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    let r = o.rehearsal().unwrap();
+    let chosen: Vec<(&str, Option<&str>)> = r
+        .choices
+        .iter()
+        .map(|c| {
+            (
+                c.name.as_str(),
+                c.chosen.map(|n| c.alternatives[n].as_str()),
+            )
+        })
+        .collect();
+    assert_eq!(
+        chosen,
+        [("flange-edges", Some("3 mm")), ("centre", Some("Ø40 mm"))]
+    );
+    let forks: Vec<(Vec<&str>, bool)> = r
+        .forks
+        .iter()
+        .map(|f| {
+            (
+                f.alternatives.iter().map(String::as_str).collect(),
+                f.verified,
+            )
+        })
+        .collect();
+    assert_eq!(
+        forks,
+        [
+            (vec!["5 mm", "Ø40 mm"], false),
+            (vec!["5 mm", "Ø42 mm"], false),
+            (vec!["3 mm", "Ø40 mm"], true),
+        ]
+    );
+    let calls: Vec<(u32, u32)> = r.forks.iter().map(|f| (f.kernel_calls, f.shared)).collect();
+    assert_eq!(calls, [(2, 0), (1, 1), (2, 1)]);
+    assert_eq!(r.budget, (5, 50));
+    // a third: the block's height, while the two are in flight
+    let three = two.replace("footprint 52 mm pad", "footprint 52 mm :or 50 mm pad");
+    let o = variant("b-third", &three, 50);
+    assert_eq!(o.status(), Status::Failed);
+    let [Failure::Check(problems)] = o.failures() else {
+        panic!("{:?}", o.failures());
+    };
+    let m = problems
+        .iter()
+        .find(|p| p.kind.code() == "C0075")
+        .map(|p| p.kind.message())
+        .unwrap();
+    assert!(
+        m.contains("`block`") && m.contains("`flange-edges` and"),
+        "{m}"
+    );
+    assert!(o.rehearsal().is_none() && o.kernel().is_none());
+}
+
+/// (d) A budget of one kernel call: the 5 mm fork's prefix spends it, and
+/// the build fails naming the choice point it was at.
+#[test]
+fn a_budget_of_one_fails_naming_the_choice_point() {
+    let o = example("d", 1);
+    assert_eq!(o.status(), Status::Failed);
+    assert_eq!(
+        o.failures(),
+        [Failure::RehearsalBudget {
+            choice: "flange-edges".to_owned(),
+            used: 1,
+            limit: 1,
+        }]
+    );
+}
+
+/// (e) The settled design's document is the same over two builds.
+#[test]
+fn the_settled_documents_are_byte_stable() {
+    for name in ["stable-a", "stable-b"] {
+        assert_eq!(example(name, 50).status(), Status::Built);
+    }
+    let root = Path::new("target/engine-out/choice-example");
+    assert_eq!(
+        common::normalised(&root.join("stable-a/Part.FCStd")),
+        common::normalised(&root.join("stable-b/Part.FCStd"))
+    );
+}

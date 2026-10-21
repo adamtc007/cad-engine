@@ -180,6 +180,40 @@ fn facts_of(o: &Outcome, out: &Path) -> Built {
             );
         }
     }
+    // rehearsal at the choice points: each settled, every fork with its facts
+    if let Some(r) = o.rehearsal() {
+        f.insert(
+            "rehearsal_budget".to_owned(),
+            format!("{}/{}", r.budget.0, r.budget.1),
+        );
+        for c in &r.choices {
+            f.insert(
+                format!("choice.{}", c.name),
+                format!(
+                    "{:?} of {:?}, refuted {:?}",
+                    c.chosen.and_then(|n| c.alternatives.get(n)),
+                    c.alternatives,
+                    c.refutations
+                ),
+            );
+        }
+        for (n, k) in r.forks.iter().enumerate() {
+            f.insert(
+                format!("fork.{n}"),
+                format!(
+                    "{:?} verified {} chosen {} {} refuted {:?} volume {:?} calls {} shared {}",
+                    k.alternatives,
+                    k.verified,
+                    k.chosen,
+                    k.tier,
+                    k.refutation,
+                    k.volume.map(|v| format!("{v:.4}")),
+                    k.kernel_calls,
+                    k.shared
+                ),
+            );
+        }
+    }
     // the outputs, as the V&S's "same document": the .FCStd entry by entry,
     // normalised; each file written out, byte for byte
     let fcstd = out.join("Part.FCStd");

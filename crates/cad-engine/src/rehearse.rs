@@ -27,7 +27,7 @@ use cad_freecad::api::{Report as KernelReport, RunError};
 use cad_lower::api::{Assembly, Body};
 use cad_vocab::api::{Choose, Report};
 
-use crate::build::rounds;
+use crate::build::{is_gap_refusal, rounds};
 use crate::kernel::Kernel;
 use crate::outcome::{ChoiceFacts, Failure, ForkFacts, Outcome, RehearsalFacts, Status};
 
@@ -289,7 +289,13 @@ pub(crate) fn rehearse(
     budget: &Budget,
 ) -> Outcome {
     let ps = points(first.board());
-    if ps.is_empty() {
+    // nothing to rehearse, or refused at check before any fork (a third
+    // choice point in flight among them): built, or refused, as it stands
+    let refused = first
+        .problems()
+        .iter()
+        .any(|p| p.is_error() && !is_gap_refusal(p));
+    if ps.is_empty() || refused {
         return rounds(source, &Choose::new(), kernel, out_dir);
     }
     let counts: Vec<usize> = ps.iter().map(|p| p.alternatives.len()).collect();

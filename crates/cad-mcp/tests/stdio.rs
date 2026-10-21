@@ -983,3 +983,105 @@ async fn build_of_the_headstock_answers_with_mates_mobility_and_the_fit() {
         .unwrap();
     assert_eq!(clear["clear_by_bounds"], true);
 }
+
+fn choice_example() -> String {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/spindle-housing-choice.cad")
+        .to_string_lossy()
+        .into_owned()
+}
+
+/// The build answer carries the choice points (T3.3): each with its
+/// alternatives, the one chosen and what refuted the others; every fork
+/// played, the chosen one marked; and the budget, `used/limit`.
+#[tokio::test]
+async fn build_of_a_design_with_a_choice_point_carries_the_choices() {
+    let mut c = Client::start().await;
+    let r = c.call("build", json!({ "path": choice_example() })).await;
+    assert_eq!(r["status"], "built", "{r}");
+    let choice = &r["choices"][0];
+    assert_eq!(choice["choice"], "flange-edges", "{r}");
+    assert_eq!(choice["alternatives"], json!(["5 mm", "3 mm"]));
+    assert_eq!(choice["chosen"], "3 mm");
+    assert_eq!(choice["refutations"][0]["alternative"], "5 mm");
+    assert!(
+        choice["refutations"][0]["refuted_by"]
+            .as_str()
+            .unwrap()
+            .contains("not one valid solid"),
+        "{r}"
+    );
+    let forks: Vec<(bool, bool)> = r["forks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| (f["verified"] == json!(true), f["chosen"] == json!(true)))
+        .collect();
+    assert_eq!(forks, [(false, false), (true, true)]);
+    assert_eq!(r["rehearsal_budget"], "4/50");
+    // a design with no choice point answers as it did
+    let r = c.call("build", json!({ "path": plate() })).await;
+    assert!(
+        r["choices"].is_null() && r["rehearsal_budget"].is_null(),
+        "{r}"
+    );
+}
+
+/// `legal_moves` at a choice point lists the alternatives written as its
+/// fills, and nothing else: the runtime invents none.
+#[tokio::test]
+async fn legal_moves_at_a_choice_point_lists_the_alternatives_as_the_fills() {
+    let mut c = Client::start().await;
+    let path = scratch(
+        "choice-moves.cad",
+        "xy sketch outline :at 0 mm\n  origin 40 mm 20 mm rect\nend-sketch\noutline 10 mm :or 12 mm pad :as plate\n",
+    );
+    let r = c
+        .call("legal_moves", json!({ "path": path, "cursor": "plate" }))
+        .await;
+    assert_eq!(r["fills"]["choice"], "plate", "{r}");
+    assert_eq!(r["fills"]["kind"], "length");
+    assert_eq!(r["fills"]["fills"], json!(["10 mm", "12 mm"]));
+}
+
+/// `CAD_REHEARSAL_BUDGET` overrides the budget: at one kernel call, the
+/// example's build fails naming the choice point it was at. The server is
+/// run as Zed runs it, a process of its own with its environment.
+#[test]
+fn the_rehearsal_budget_is_read_from_the_environment() {
+    use std::io::{BufRead, Write};
+    let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_cad-mcp"))
+        .env("CAD_REHEARSAL_BUDGET", "1")
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .expect("the server starts");
+    let mut stdin = child.stdin.take().unwrap();
+    for m in [
+        json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+            "protocolVersion": "2025-06-18", "capabilities": {},
+            "clientInfo": { "name": "test-client", "version": "0.0.0" } } }),
+        json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }),
+        json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {
+            "name": "build", "arguments": { "path": choice_example() } } }),
+    ] {
+        writeln!(stdin, "{m}").unwrap();
+    }
+    stdin.flush().unwrap();
+    let out = std::io::BufReader::new(child.stdout.take().unwrap());
+    let answer = out
+        .lines()
+        .map_while(Result::ok)
+        .filter_map(|l| serde_json::from_str::<Value>(&l).ok())
+        .find(|v| v["id"] == json!(2))
+        .expect("an answer to the build");
+    let _ = child.kill();
+    let _ = child.wait();
+    let text = answer["result"]["content"][0]["text"].as_str().unwrap();
+    let r: Value = serde_json::from_str(text).unwrap();
+    assert_eq!(r["status"], "failed", "{r}");
+    assert_eq!(r["failures"][0]["kind"], "rehearsal_budget", "{r}");
+    assert_eq!(r["failures"][0]["feature"], "flange-edges");
+    assert_eq!(r["rehearsal_budget"], "1/1");
+}
