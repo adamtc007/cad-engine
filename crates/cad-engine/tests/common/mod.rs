@@ -47,7 +47,10 @@ fn object_ids(document: &str) -> Vec<u64> {
 ///   three runs of one script gave 702, 3069 and 80), and the ids reach the
 ///   element map's tags (`:H<hex id>`, `:H-<hex id>`), its numbered lines
 ///   (the fourth field) and the `id="…"` of each object. Each becomes its
-///   object's place in the document, so a changed reference still shows.
+///   object's place in the document, so a changed reference still shows;
+/// * the width a nested tag carries after it (`:H<id>:<width>`), which counts
+///   the hex digits of the ids nested inside and so moves with them: it is
+///   renumbered with the id (cad-ref-007 ruling 1), written `:H#k:#`.
 fn normalise(name: &str, bytes: &[u8], ids: &[u64]) -> String {
     let mut text = String::from_utf8_lossy(bytes).into_owned();
     if name == "Document.xml" {
@@ -84,10 +87,17 @@ fn normalise(name: &str, bytes: &[u8], ids: &[u64]) -> String {
                 out.push_str(&rest[..at]);
                 if after.starts_with(|c: char| c.is_ascii_hexdigit()) {
                     out.push_str(&tag);
+                    rest = after;
                 } else {
                     out.push_str(&format!(":H{sign}#{k}"));
+                    rest = match after.strip_prefix(':') {
+                        Some(w) if w.starts_with(|c: char| c.is_ascii_digit()) => {
+                            out.push_str(":#");
+                            w.trim_start_matches(|c: char| c.is_ascii_digit())
+                        }
+                        _ => after,
+                    };
                 }
-                rest = after;
             }
             out.push_str(rest);
             text = out;
