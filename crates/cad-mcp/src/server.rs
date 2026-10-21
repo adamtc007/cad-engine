@@ -199,30 +199,35 @@ impl CadServer {
     }
 
     #[tool(
-        description = "Build a .cad file in the headless kernel: per-feature facts, volume, bounding box, unpredicted count (features with neither a prediction nor a kernel fact) and the settled list (features the kernel settled), kernel version, and the words legal at the end."
+        description = "Build a .cad file in the headless kernel: per-feature facts, volume, bounding box, unpredicted count (features with neither a prediction nor a kernel fact) and the settled list (features the kernel settled), kernel version, and the words legal at the end. An assembly (a file that names parts made in files of their own, beside it, and places instances) builds each part as its own design first; its answer carries each instance with its link's facts, and the assembly's instance count, volume, DoF ledger and interference."
     )]
     async fn build(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
-        let src = read_source(&self.paths.resolve(&args.path)?)?;
+        let path = self.paths.resolve(&args.path)?;
+        read_source(&path)?;
         let dir = scratch()?;
         let run_in = dir.clone();
-        let outcome = tokio::task::spawn_blocking(move || cad_engine::api::build(&src, &run_in))
-            .await
-            .map_err(|e| fault(format!("build task: {e}")))?;
+        // from its file: the parts an assembly names are read beside it
+        let outcome =
+            tokio::task::spawn_blocking(move || cad_engine::api::build_file(&path, &run_in))
+                .await
+                .map_err(|e| fault(format!("build task: {e}")))?;
         let answer = text(&answer::build(&outcome));
         let _ = std::fs::remove_dir_all(Path::new(&dir));
         Ok(answer)
     }
 
     #[tool(
-        description = "The interfaces a .cad file's part offers, built in the headless kernel: each with its kind, nominal, fit class, the reference it resolves through, and its resolution (Resolved, Ambiguous or Lost, and whether the topology is of its kind and size)."
+        description = "The interfaces a .cad file's part offers, built in the headless kernel: each with its kind, nominal, fit class, the reference it resolves through, and its resolution (Resolved, Ambiguous or Lost, and whether the topology is of its kind and size). For an assembly, its parts too, each with the interfaces it brought and their geometry in the part's frame (a tbd part, its envelope)."
     )]
     async fn interfaces(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
-        let src = read_source(&self.paths.resolve(&args.path)?)?;
+        let path = self.paths.resolve(&args.path)?;
+        read_source(&path)?;
         let dir = scratch()?;
         let run_in = dir.clone();
-        let outcome = tokio::task::spawn_blocking(move || cad_engine::api::build(&src, &run_in))
-            .await
-            .map_err(|e| fault(format!("build task: {e}")))?;
+        let outcome =
+            tokio::task::spawn_blocking(move || cad_engine::api::build_file(&path, &run_in))
+                .await
+                .map_err(|e| fault(format!("build task: {e}")))?;
         let answer = text(&answer::interfaces(&outcome));
         let _ = std::fs::remove_dir_all(Path::new(&dir));
         Ok(answer)

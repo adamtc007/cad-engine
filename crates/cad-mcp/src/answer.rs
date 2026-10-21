@@ -1,9 +1,12 @@
 //! The answers, shaped as JSON values from the typed results.
 
-use cad_board::api::{Board, Cursor, Euler, Facts, Resolution, Word};
+use cad_board::api::{
+    Board, BoundingBox, Cursor, CylinderSite, Euler, Facts, InterfaceGeometry, PartSource,
+    Resolution, Word,
+};
 use cad_engine::api::{
-    DimensionFacts, Executor, Failure, InterfaceFacts, Move, Outcome, SketchDof, Source, Status,
-    word_name,
+    AssemblyFacts, DimensionFacts, Executor, Failure, InstanceFacts, InterfaceFacts, Move, Outcome,
+    SketchDof, Source, Status, word_name,
 };
 use cad_vocab::api::{ErroredSketch, Problem, QUERY_CODE, QueryItem, Vocab};
 use serde_json::{Value, json};
@@ -268,8 +271,105 @@ pub(crate) fn build(o: &Outcome) -> Value {
             "executor": match e.executor { Executor::Headless => "headless", Executor::Gui => "gui" },
             "bytes": e.bytes,
         })).collect::<Vec<_>>(),
+        // an assembly: each instance with its link's facts, and the whole
+        "instances": o.instances().iter().map(instance).collect::<Vec<_>>(),
+        "assembly": o.assembly().map(assembly),
         "rounds": o.rounds(),
     })
+}
+
+fn bounding(b: BoundingBox) -> Value {
+    json!({ "min": b.min, "max": b.max })
+}
+
+fn instance(i: &InstanceFacts) -> Value {
+    let p = i.placement;
+    json!({
+        "instance": i.name,
+        "part": i.part,
+        "tbd": i.tbd,
+        "at": p.at(),
+        "axis": p.axis(),
+        "angle": p.angle(),
+        "state": i.state,
+        "bbox": i.bbox.map(bounding),
+        "volume": i.volume,
+    })
+}
+
+fn assembly(a: &AssemblyFacts) -> Value {
+    json!({
+        "instances": a.instances,
+        "volume": a.volume,
+        "dof": {
+            "instances": a.dof.instances,
+            "grounded": a.dof.grounded,
+            "removed": a.dof.removed,
+            "mobility": a.dof.mobility,
+        },
+        "interference": a.interference.iter().map(|x| json!({
+            "a": x.a,
+            "b": x.b,
+            "volume": x.volume,
+            "interferes": x.interferes,
+            "envelope": x.envelope,
+        })).collect::<Vec<_>>(),
+    })
+}
+
+fn site(c: &CylinderSite) -> Value {
+    json!({
+        "point": c.point,
+        "direction": c.direction,
+        "diameter": c.diameter,
+        "length": c.length,
+    })
+}
+
+fn geometry(g: &InterfaceGeometry) -> Value {
+    match g {
+        InterfaceGeometry::Cylinder(c) => json!({ "cylinder": site(c) }),
+        InterfaceGeometry::Plane(p) => json!({ "plane": {
+            "origin": p.origin,
+            "normal": p.normal,
+            "outline_edges": p.outline.len(),
+        } }),
+        InterfaceGeometry::Holes(h) => json!({ "holes": h.iter().map(site).collect::<Vec<_>>() }),
+    }
+}
+
+/// The parts on an assembly's board: each made one with the facts its own
+/// build recorded (its interfaces with their geometry in its frame), each tbd
+/// one with its envelope.
+fn parts(board: &Board) -> Vec<Value> {
+    board
+        .parts()
+        .into_iter()
+        .filter_map(|id| board.part(id))
+        .map(|p| match p.source() {
+            PartSource::Made { file, facts } => json!({
+                "part": p.name(),
+                "file": file,
+                "built": facts.is_some(),
+                "complete": facts.as_ref().map(|f| f.complete),
+                "hash": facts.as_ref().map(|f| f.hash.clone()),
+                "envelope": facts.as_ref().map(|f| bounding(f.envelope)),
+                "volume": facts.as_ref().map(|f| f.volume),
+                "interfaces": facts.as_ref().map(|f| f.interfaces.iter().map(|i| json!({
+                    "interface": i.name,
+                    "kind": i.kind.name(),
+                    "nominal": i.nominal,
+                    "fit": i.fit.map(|x| x.class()),
+                    "geometry": i.geometry.as_ref().map(geometry),
+                })).collect::<Vec<_>>()).unwrap_or_default(),
+            }),
+            PartSource::Tbd { envelope } => json!({
+                "part": p.name(),
+                "tbd": true,
+                "envelope": envelope.map(|e| bounding(e.bbox())),
+            }),
+        })
+        .collect()
 }
 
 /// A dimension on the drawing: where it is drawn, and its value predicted by
@@ -332,6 +432,8 @@ pub(crate) fn interfaces(o: &Outcome) -> Value {
     json!({
         "status": status(o.status()),
         "interfaces": o.interfaces().iter().map(interface).collect::<Vec<_>>(),
+        // an assembly's parts, each with the interfaces it brought
+        "parts": parts(o.board()),
         "failures": o.failures().iter().map(failure).collect::<Vec<_>>(),
     })
 }

@@ -1,0 +1,13 @@
+\ The headstock's parts, each a unit made in a file of its own (or not yet designed), placed by hand clear of each other until mates place them (T3.2): the spindle housing, two bearing caps and the spindle.
+part "spindle-housing-interfaces.cad" :as housing   ( -- part )
+part "bearing-cap.cad" :as cap                       ( -- part )
+tbd part :as spindle :envelope Ø50 mm 300 mm         ( -- part )
+spindle expose :kind journal :nominal Ø40 mm :as journal   ( part -- interface )
+housing instance :as housing-1                       ( part -- instance )
+housing-1 place :at 0 mm 0 mm 0 mm                   ( instance -- instance )
+cap instance :as cap-1                               ( part -- instance )
+cap-1 place :at 200 mm 0 mm 0 mm                     ( instance -- instance )
+cap instance :as cap-2                               ( part -- instance )
+cap-2 place :at 400 mm 0 mm 0 mm                     ( instance -- instance )
+spindle instance :as spindle-1                       ( part -- instance )
+spindle-1 place :at 60 mm 200 mm 0 mm                  ( instance -- instance )

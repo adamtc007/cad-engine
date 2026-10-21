@@ -825,3 +825,62 @@ async fn a_build_with_a_hole_is_partial_and_lists_its_queries() {
     assert_eq!(r["volume"], 8000.0);
     assert_eq!(r["queries"].as_array().map(Vec::len), Some(2), "{r}");
 }
+
+fn headstock() -> String {
+    format!(
+        "{}/../../examples/headstock-parts.cad",
+        env!("CARGO_MANIFEST_DIR")
+    )
+}
+
+/// An assembly over MCP (T3.1 step 5): `build` reads its parts beside it and
+/// answers with its instances and the assembly's facts; `interfaces` lists
+/// the parts' interfaces at the assembly level, with their geometry.
+#[tokio::test]
+async fn an_assemblys_build_carries_its_instances_and_interfaces_its_parts() {
+    let mut c = Client::start().await;
+    let r = c.call("build", json!({ "path": headstock() })).await;
+    assert_eq!(r["status"], "partial", "{r}");
+    let instances = r["instances"].as_array().expect("instances");
+    let names: Vec<&str> = instances
+        .iter()
+        .filter_map(|i| i["instance"].as_str())
+        .collect();
+    assert_eq!(names, ["housing-1", "cap-1", "cap-2", "spindle-1"], "{r}");
+    assert_eq!(r["assembly"]["instances"], 4);
+    assert_eq!(r["assembly"]["dof"]["mobility"], 24);
+    assert!(
+        r["assembly"]["interference"]
+            .as_array()
+            .expect("pairs")
+            .iter()
+            .all(|p| p["interferes"] == false),
+        "{r}"
+    );
+    let r = c.call("interfaces", json!({ "path": headstock() })).await;
+    let parts = r["parts"].as_array().expect("parts");
+    let cap = parts
+        .iter()
+        .find(|p| p["part"] == "cap")
+        .unwrap_or_else(|| panic!("{r}"));
+    assert_eq!(cap["file"], "bearing-cap.cad");
+    let kinds: Vec<&str> = cap["interfaces"]
+        .as_array()
+        .expect("interfaces")
+        .iter()
+        .filter_map(|i| i["kind"].as_str())
+        .collect();
+    assert_eq!(kinds, ["bore", "face", "bolt-pattern"], "{r}");
+    assert_eq!(
+        cap["interfaces"][0]["geometry"]["cylinder"]["diameter"], 40.0,
+        "{r}"
+    );
+    let spindle = parts
+        .iter()
+        .find(|p| p["part"] == "spindle")
+        .expect("spindle");
+    assert_eq!(spindle["tbd"], true);
+    assert_eq!(spindle["envelope"]["max"], json!([25.0, 25.0, 300.0]));
+    // the spindle's declared journal is the assembly board's own interface
+    assert_eq!(r["interfaces"][0]["interface"], "journal");
+}

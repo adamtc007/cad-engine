@@ -20,7 +20,8 @@
 #[path = "../tests/common/mod.rs"]
 mod common;
 
-use cad_engine::api::{Failure, Outcome, Source, Status, build};
+use cad_board::api::PartSource;
+use cad_engine::api::{Failure, Outcome, Source, Status, build_file};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
@@ -40,8 +41,10 @@ fn digest(bytes: &[u8]) -> String {
     format!("{h:016x}")
 }
 
-fn examples() -> Vec<(String, String)> {
-    let mut out: Vec<(String, String)> = std::fs::read_dir(root().join("examples"))
+/// Each example by name and path: built from its file, so the parts an
+/// assembly names are read beside it.
+fn examples() -> Vec<(String, PathBuf)> {
+    let mut out: Vec<(String, PathBuf)> = std::fs::read_dir(root().join("examples"))
         .expect("examples/")
         .filter_map(|e| e.ok().map(|e| e.path()))
         .filter(|p| p.extension().is_some_and(|e| e == "cad"))
@@ -51,7 +54,7 @@ fn examples() -> Vec<(String, String)> {
                 .unwrap_or_default()
                 .to_string_lossy()
                 .into_owned();
-            (name, std::fs::read_to_string(&p).expect("source"))
+            (name, p)
         })
         .collect();
     out.sort();
@@ -135,12 +138,67 @@ fn facts_of(o: &Outcome, out: &Path) -> Built {
     for i in o.interfaces() {
         f.insert(format!("interface.{}", i.name), i.resolution.clone());
     }
+    // an assembly: each instance's link, the whole, and its own ledgers
+    for i in o.instances() {
+        f.insert(
+            format!("instance.{}", i.name),
+            format!(
+                "{} {} bbox {:?} volume {:?}",
+                i.part,
+                i.state,
+                i.bbox.map(|b| (b.min, b.max)),
+                i.volume
+            ),
+        );
+    }
+    if let Some(a) = o.assembly() {
+        f.insert(
+            "assembly".to_owned(),
+            format!(
+                "{} instances, volume {:.4}, dof {:?}",
+                a.instances, a.volume, a.dof
+            ),
+        );
+        for x in &a.interference {
+            f.insert(
+                format!("interference.{}.{}", x.a, x.b),
+                format!("{:.4} interferes {}", x.volume, x.interferes),
+            );
+        }
+    }
     // the outputs, as the V&S's "same document": the .FCStd entry by entry,
     // normalised; each file written out, byte for byte
     let fcstd = out.join("Part.FCStd");
     if fcstd.is_file() {
         for (name, text) in common::normalised(&fcstd) {
             f.insert(format!("fcstd.{name}"), digest(text.as_bytes()));
+        }
+    }
+    // an assembly's own document, its placeholders' and its parts' own
+    let mut docs: Vec<String> = vec!["Assembly.FCStd".to_owned()];
+    for id in o.board().parts() {
+        match o.board().part(id).map(|p| (p.name(), p.source())) {
+            Some((_, PartSource::Made { file, .. })) => {
+                let dir: Vec<&str> = file
+                    .strip_suffix(".cad")
+                    .unwrap_or(file)
+                    .split('/')
+                    .map(|c| if c == ".." { "up" } else { c })
+                    .collect();
+                docs.push(format!("{}/Part.FCStd", dir.join("/")));
+            }
+            Some((name, PartSource::Tbd { .. })) => {
+                docs.push(format!("tbd-{}.FCStd", name.replace('-', "_")));
+            }
+            None => {}
+        }
+    }
+    for doc in docs {
+        let path = out.join(&doc);
+        if path.is_file() {
+            for (name, text) in common::normalised(&path) {
+                f.insert(format!("fcstd.{doc}.{name}"), digest(text.as_bytes()));
+            }
         }
     }
     for e in o.exports() {
@@ -189,13 +247,13 @@ fn main() {
     let mut header = String::new();
     let mut unstable = Vec::new();
     let mut timings = Vec::new();
-    for (name, src) in examples() {
+    for (name, path) in examples() {
         let mut first: Option<BTreeMap<String, String>> = None;
         for k in 0..repeat {
             let out = work.join("runs").join(&name).join(k.to_string());
             let _ = std::fs::remove_dir_all(&out);
             let started = std::time::Instant::now();
-            let o = build(&src, &out);
+            let o = build_file(&path, &out);
             timings.push((name.clone(), started.elapsed()));
             if let Some(s) = o.kernel().and_then(|k| k.substrate.clone()) {
                 version = s.kernel.clone();
