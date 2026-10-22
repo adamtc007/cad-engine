@@ -5,8 +5,14 @@
 //! file; it creates, sets, recomputes and reports, in a fresh namespace, then
 //! closes the documents it opened and prints an end marker. The driver below
 //! has no logic of its own. Any protocol error (the process gone, no end
-//! marker in time, no start) retires the worker and the round is run per-run,
-//! the reason reported; headless per-run stays the default where the worker is
+//! marker in time) ends the worker and the round is run per-run, the reason
+//! reported; the next round starts a new one, saying why (cad-asm-000 ruling
+//! 4: restarted on any protocol error, reported). A worker that cannot be
+//! started at all is retired for per-run. One left idle for five minutes is
+//! stopped, and the next round starts another. Each round reports the
+//! worker's process id and how many the session has started, so that a
+//! caller holding one session across calls (the MCP server) can show it is
+//! the same worker. Headless per-run stays the default where the worker is
 //! switched off (`CAD_WORKER=off`). What the process writes to its stderr (the
 //! kernel's own messages, FreeCAD's progress) is read per request too, up to
 //! the same end marker, and goes into the round's report, as a per-run round's
@@ -16,9 +22,9 @@ use crate::run::{Report, RunError, STDERR, done, freecadcmd};
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
-use std::time::Duration;
+use std::sync::{Arc, Mutex, Weak};
+use std::time::{Duration, Instant};
 
 /// The marker a request's reply ends with.
 const END: &str = "@@END@@";
@@ -26,6 +32,10 @@ const END: &str = "@@END@@";
 /// How long the worker may take over a request, and to start.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
 const START_TIMEOUT: Duration = Duration::from_secs(60);
+/// How long a worker may sit idle before it is stopped (cad-asm-000 ruling
+/// 4), and how often that is looked at.
+const IDLE_TIMEOUT: Duration = Duration::from_secs(300);
+const IDLE_CHECK: Duration = Duration::from_secs(15);
 /// How long stderr may lag stdout's end marker (shorter in the tests, which
 /// wait it out once).
 #[cfg(not(test))]
@@ -64,6 +74,8 @@ struct Live {
     lines: Receiver<String>,
     /// What it writes to stderr, line by line.
     errors: Receiver<String>,
+    /// When it last answered (or started).
+    last: Instant,
 }
 
 impl Drop for Live {
@@ -74,16 +86,26 @@ impl Drop for Live {
 }
 
 enum State {
-    /// Not started yet.
-    Idle,
+    /// Not started yet; or stopped, and why (a protocol error, idle).
+    Idle(Option<String>),
     Live(Live),
-    /// Retired: per-run from here, and why.
+    /// Retired: it could not be started; per-run from here, and why.
     Retired(String),
 }
 
-/// A build session's headless kernel: one worker process for all its rounds.
+/// The session's worker and how many it has started.
+struct Inner {
+    state: State,
+    starts: u32,
+    /// Whether a thread is watching for the worker going idle.
+    watched: bool,
+}
+
+/// A build session's headless kernel: one worker process for all its rounds,
+/// or, held across calls, for all of them.
 pub struct Session {
-    state: Mutex<State>,
+    inner: Arc<Mutex<Inner>>,
+    idle: Duration,
 }
 
 impl Default for Session {
@@ -125,6 +147,7 @@ fn spawn(mut command: Command) -> Result<Live, String> {
         stdin,
         lines: reader(stdout),
         errors: reader(stderr),
+        last: Instant::now(),
     };
     loop {
         match live.lines.recv_timeout(START_TIMEOUT) {
@@ -192,10 +215,37 @@ fn request(live: &mut Live, script: &Path) -> Result<(String, String), String> {
     }
 }
 
+/// Watch `inner` for its worker going idle past `idle`, and stop it; the
+/// thread ends with the session.
+fn watch(inner: Weak<Mutex<Inner>>, idle: Duration) {
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(IDLE_CHECK.min(idle));
+            let Some(inner) = inner.upgrade() else { break };
+            let Ok(mut held) = inner.lock() else { break };
+            if let State::Live(live) = &held.state
+                && live.last.elapsed() >= idle
+            {
+                // dropping it ends the process
+                held.state = State::Idle(Some(format!("idle {} s", idle.as_secs())));
+            }
+        }
+    });
+}
+
 impl Session {
     pub fn new() -> Session {
+        Session::idle_after(IDLE_TIMEOUT)
+    }
+
+    fn idle_after(idle: Duration) -> Session {
         Session {
-            state: Mutex::new(State::Idle),
+            inner: Arc::new(Mutex::new(Inner {
+                state: State::Idle(None),
+                starts: 0,
+                watched: false,
+            })),
+            idle,
         }
     }
 
@@ -213,10 +263,12 @@ impl Session {
         crate::run::run_assembly_in(a, out_dir, Some(self))
     }
 
-    /// Run `script` (already written) in the worker, starting it if this is
-    /// the first round; the report says how the round was run: `started`,
-    /// `reused`, `per-run` (the worker is off), or `fallback: why` once a
-    /// protocol error has retired it.
+    /// Run `script` (already written) in the worker, starting it if none is
+    /// live; the report says how the round was run: `started` (the first),
+    /// `restarted: why` (after a protocol error or idling), `reused`,
+    /// `per-run` (the worker is off), or `fallback: why` (this round, after a
+    /// protocol error; or every round, once a worker could not be started),
+    /// with the worker's process id and the session's start count.
     pub(crate) fn execute(&self, script: &Path) -> Result<Report, RunError> {
         let per_run = |how: String| {
             let mut r = crate::run::run_headless(script)?;
@@ -226,37 +278,54 @@ impl Session {
         if off() {
             return per_run("per-run".to_owned());
         }
-        let Ok(mut state) = self.state.lock() else {
+        let Ok(mut held) = self.inner.lock() else {
             return per_run("fallback: the worker's lock was poisoned".to_owned());
         };
-        let mut how = "reused";
-        if matches!(*state, State::Idle) {
+        let mut how = "reused".to_owned();
+        if let State::Idle(why) = &held.state {
+            how = why
+                .as_ref()
+                .map_or_else(|| "started".to_owned(), |w| format!("restarted: {w}"));
             let driver = script.with_extension("worker.py");
-            *state = std::fs::write(&driver, DRIVER)
+            held.state = std::fs::write(&driver, DRIVER)
                 .map_err(|e| format!("could not write the driver: {e}"))
                 .and_then(|()| start(&driver))
                 .map_or_else(State::Retired, State::Live);
-            how = "started";
+            if matches!(held.state, State::Live(_)) {
+                held.starts = held.starts.saturating_add(1);
+                if !held.watched {
+                    held.watched = true;
+                    watch(Arc::downgrade(&self.inner), self.idle);
+                }
+            }
         }
-        let reply = match &mut *state {
-            State::Live(live) => request(live, script),
+        let starts = held.starts;
+        let (reply, pid) = match &mut held.state {
+            State::Live(live) => {
+                let reply = request(live, script);
+                live.last = Instant::now();
+                (reply, live.child.id())
+            }
             State::Retired(why) => {
                 let why = why.clone();
-                drop(state);
+                drop(held);
                 return per_run(format!("fallback: {why}"));
             }
-            State::Idle => Err("not started".to_owned()),
+            State::Idle(_) => (Err("not started".to_owned()), 0),
         };
         match reply {
             Ok((text, stderr)) => {
                 let mut r = done(text + &stderr)?;
-                r.insert("kernel.worker".to_owned(), how.to_owned());
+                r.insert("kernel.worker".to_owned(), how);
+                r.insert("kernel.worker_pid".to_owned(), pid.to_string());
+                r.insert("kernel.worker_starts".to_owned(), starts.to_string());
                 r.insert(STDERR.to_owned(), stderr);
                 Ok(r)
             }
             Err(why) => {
-                *state = State::Retired(why.clone());
-                drop(state);
+                // the worker is ended (dropping it); the next round starts another
+                held.state = State::Idle(Some(why.clone()));
+                drop(held);
                 per_run(format!("fallback: {why}"))
             }
         }
@@ -332,19 +401,53 @@ mod tests {
             "done.py",
             "print('RESULT done=True', flush=True)\nprint('RESULT x=1', flush=True)\n",
         );
-        let session = Session {
-            state: Mutex::new(State::Live(stand_in("read line; exit 0"))),
-        };
+        let session = Session::new();
+        if let Ok(mut held) = session.inner.lock() {
+            held.state = State::Live(stand_in("read line; exit 0"));
+            held.starts = 1;
+        }
         let first = session.execute(&py).expect("per-run answers");
         assert_eq!(
             first.get("kernel.worker").map(String::as_str),
             Some("fallback: exited mid-request")
         );
         assert_eq!(first.get("x").map(String::as_str), Some("1"));
-        let second = session.execute(&py).expect("still per-run");
+        // the next round starts a new worker, and says why
+        let second = session.execute(&py).expect("a new worker");
         assert_eq!(
             second.get("kernel.worker").map(String::as_str),
-            Some("fallback: exited mid-request")
+            Some("restarted: exited mid-request")
+        );
+        assert_eq!(
+            second.get("kernel.worker_starts").map(String::as_str),
+            Some("2")
+        );
+    }
+
+    /// A worker idle past its timeout is stopped, and the next round starts
+    /// another, saying so; the process ids differ.
+    #[test]
+    fn an_idle_worker_is_stopped_and_the_next_round_restarts_it() {
+        let py = script("idle.py", "print('RESULT done=True', flush=True)\n");
+        let session = Session::idle_after(Duration::from_millis(200));
+        let first = session.execute(&py).expect("first round");
+        assert_eq!(
+            first.get("kernel.worker").map(String::as_str),
+            Some("started")
+        );
+        std::thread::sleep(Duration::from_millis(900));
+        let second = session.execute(&py).expect("after idling");
+        assert_eq!(
+            second.get("kernel.worker").map(String::as_str),
+            Some("restarted: idle 0 s")
+        );
+        assert_ne!(
+            first.get("kernel.worker_pid"),
+            second.get("kernel.worker_pid")
+        );
+        assert_eq!(
+            second.get("kernel.worker_starts").map(String::as_str),
+            Some("2")
         );
     }
 
@@ -366,6 +469,14 @@ mod tests {
         assert_eq!(
             second.get("kernel.worker").map(String::as_str),
             Some("reused")
+        );
+        assert_eq!(
+            first.get("kernel.worker_pid"),
+            second.get("kernel.worker_pid")
+        );
+        assert_eq!(
+            second.get("kernel.worker_starts").map(String::as_str),
+            Some("1")
         );
         assert_eq!(second.get("docs_before").map(String::as_str), Some("0"));
         let bad = script("bad.py", "raise ValueError('a script that fails')\n");

@@ -71,7 +71,13 @@ fn a_sheet_renders_as_a_png_through_the_gui_renderer() {
     let out = Path::new("target/fc-out/render-png");
     let _ = std::fs::remove_dir_all(out);
     let png = out.join("drawing.png");
-    let o = cad_engine::api::render(CUBE, out, "drawing", &png);
+    let o = cad_engine::api::render(
+        CUBE,
+        &cad_engine::api::Persistent::new(),
+        out,
+        "drawing",
+        &png,
+    );
     assert_eq!(
         o.status(),
         Status::Built,
@@ -202,7 +208,13 @@ fn the_housing_drawing_renders_as_svg_and_pdf() {
     let pdf = std::fs::read(out.join("housing.pdf")).expect("the PDF");
     assert!(pdf.starts_with(b"%PDF"));
     let png = out.join("housing.png");
-    let o = cad_engine::api::render(HOUSING_DRAWING, &out.join("png"), "drawing", &png);
+    let o = cad_engine::api::render(
+        HOUSING_DRAWING,
+        &cad_engine::api::Persistent::new(),
+        &out.join("png"),
+        "drawing",
+        &png,
+    );
     assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
     assert!(o.rendered().is_some());
 }

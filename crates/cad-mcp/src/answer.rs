@@ -252,6 +252,10 @@ pub(crate) fn build(o: &Outcome) -> Value {
         "solids": o.kernel().map(|k| k.solids),
         "kernel_version": o.kernel().and_then(|k| k.version.clone()),
         "worker": o.kernel().map(|k| k.worker.clone()),
+        // the worker's process and how many the server has started: two
+        // builds in one session show the one worker (cad-asm-000 ruling 4)
+        "worker_pid": o.kernel().and_then(|k| k.worker_pid),
+        "worker_starts": o.kernel().and_then(|k| k.worker_starts),
         "stderr": o.kernel().map(|k| k.stderr.clone()),
         // the header: the substrate the run stood on (V&S Substrate change detection)
         "substrate": o.kernel().and_then(|k| k.substrate.as_ref()).map(|s| json!({

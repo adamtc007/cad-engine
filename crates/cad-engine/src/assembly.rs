@@ -858,6 +858,8 @@ fn facts_of(instances: &[InstanceFacts], a: &AssemblyFacts, r: &Report) -> Kerne
         bounds: union,
         version: r.get("kernel.version").cloned(),
         worker: r.get("kernel.worker").cloned().unwrap_or_default(),
+        worker_pid: r.get("kernel.worker_pid").and_then(|p| p.parse().ok()),
+        worker_starts: r.get("kernel.worker_starts").and_then(|p| p.parse().ok()),
         stderr: r.get("kernel.stderr").cloned().unwrap_or_default(),
         substrate: substrate_facts(r),
     }

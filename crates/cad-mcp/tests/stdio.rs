@@ -449,6 +449,21 @@ async fn interfaces_lists_kind_nominal_fit_and_resolution() {
     assert_eq!(wrong["interfaces"][0]["resolved"], false, "{wrong}");
 }
 
+/// The server holds one worker across calls (cad-asm-000 ruling 4): a
+/// second build, an export and a bom in the same session run in the
+/// worker the first started, the same process, one start.
+#[tokio::test]
+async fn two_builds_in_a_session_share_the_servers_worker() {
+    let mut c = Client::start().await;
+    let first = c.call("build", json!({ "path": plate() })).await;
+    let second = c.call("build", json!({ "path": plate() })).await;
+    assert_eq!(first["worker"], "started", "{first}");
+    assert_eq!(second["worker"], "reused", "{second}");
+    assert!(first["worker_pid"].as_u64().is_some(), "{first}");
+    assert_eq!(first["worker_pid"], second["worker_pid"]);
+    assert_eq!(second["worker_starts"], 1);
+}
+
 #[tokio::test]
 async fn build_of_a_source_with_errors_fails_with_the_diagnostics() {
     let mut c = Client::start().await;

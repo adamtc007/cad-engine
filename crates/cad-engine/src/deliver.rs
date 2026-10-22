@@ -10,7 +10,8 @@ use cad_freecad::api::{Picture, render_png};
 use cad_lower::api::object_name;
 use cad_vocab::api::{Item, Lexicon, check};
 
-use crate::build::{build, failed_without_a_check};
+use crate::build::{build_with, failed_without_a_check};
+use crate::kernel::Kernel;
 use crate::outcome::{Executor, Failure, Outcome, RenderFacts, Status};
 
 /// Build `source` in `out_dir` and write the design out as `format` to
@@ -19,8 +20,15 @@ use crate::outcome::{Executor, Failure, Outcome, RenderFacts, Status};
 /// the source's one sheet. The export is the `export` word, run on the
 /// source with it appended (in memory: the source file is not touched), so it
 /// is checked, built and reported as any word is; its facts are the outcome's
-/// last export.
-pub fn export(source: &str, out_dir: &Path, format: &str, file: &str) -> Outcome {
+/// last export. Built with `kernel` (one held across calls, as the MCP
+/// server holds its worker).
+pub fn export(
+    source: &str,
+    kernel: &dyn Kernel,
+    out_dir: &Path,
+    format: &str,
+    file: &str,
+) -> Outcome {
     let refused = |detail: String| {
         failed_without_a_check(vec![Failure::Export {
             path: file.to_owned(),
@@ -58,8 +66,9 @@ pub fn export(source: &str, out_dir: &Path, format: &str, file: &str) -> Outcome
         )),
     };
     match target {
-        Ok(target) => build(
+        Ok(target) => build_with(
             &format!("{source}\n{target} export :as {format} :to {file}\n"),
+            kernel,
             out_dir,
         ),
         Err(detail) => refused(detail),
@@ -69,9 +78,15 @@ pub fn export(source: &str, out_dir: &Path, format: &str, file: &str) -> Outcome
 /// Build `source` in `out_dir` and draw the sheet or view `name` as a PNG at
 /// `png`: a sheet by the GUI's renderer, a view by its own projection,
 /// headless. The outcome is the build's, with the picture's facts; a name
-/// that is neither, or a picture not drawn, fails it.
-pub fn render(source: &str, out_dir: &Path, name: &str, png: &Path) -> Outcome {
-    let mut o = build(source, out_dir);
+/// that is neither, or a picture not drawn, fails it. Built with `kernel`.
+pub fn render(
+    source: &str,
+    kernel: &dyn Kernel,
+    out_dir: &Path,
+    name: &str,
+    png: &Path,
+) -> Outcome {
+    let mut o = build_with(source, kernel, out_dir);
     if !matches!(o.status, Status::Built | Status::Partial) {
         return o;
     }

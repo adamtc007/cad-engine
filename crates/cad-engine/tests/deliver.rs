@@ -13,7 +13,7 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_engine::api::{Executor, Status, build, export, render};
+use cad_engine::api::{Executor, Persistent, Status, build, export, render};
 use cad_vocab::api::{Lexicon, check};
 use std::path::{Path, PathBuf};
 
@@ -85,7 +85,7 @@ fn a_sheet_is_not_written_as_a_model_nor_a_solid_as_a_drawing() {
 #[test]
 fn export_writes_the_finished_part_or_the_one_sheet() {
     let out = dir("deliver-export");
-    let o = export(HOUSING, &out, "step", "design.step");
+    let o = export(HOUSING, &Persistent::new(), &out, "step", "design.step");
     assert_eq!(
         o.status(),
         Status::Built,
@@ -99,7 +99,13 @@ fn export_writes_the_finished_part_or_the_one_sheet() {
         ("holes", "step", Executor::Headless)
     );
     assert!(out.join("design.step").is_file());
-    let o = export(HOUSING, &dir("deliver-export-nosheet"), "dxf", "design.dxf");
+    let o = export(
+        HOUSING,
+        &Persistent::new(),
+        &dir("deliver-export-nosheet"),
+        "dxf",
+        "design.dxf",
+    );
     assert_eq!(o.status(), Status::Failed);
     assert!(
         format!("{:?}", o.failures()).contains("no sheet"),
@@ -118,6 +124,7 @@ fn render_draws_a_view_headless_as_a_png() {
         &format!(
             "{HOUSING}sheet :size A4 :as drawing\nholes drawing view :from top :scale 1:2 :at 100 mm 120 mm :as plan\n"
         ),
+        &Persistent::new(),
         &out,
         "plan",
         &png,
@@ -136,6 +143,12 @@ fn render_draws_a_view_headless_as_a_png() {
     assert_eq!(r.bytes, bytes.len() as u64);
     eprintln!("rendered {r:?}");
     // a name that is no sheet or view is refused
-    let o = render(HOUSING, &dir("deliver-render-none"), "nowhere", &png);
+    let o = render(
+        HOUSING,
+        &Persistent::new(),
+        &dir("deliver-render-none"),
+        "nowhere",
+        &png,
+    );
     assert_eq!(o.status(), Status::Failed);
 }

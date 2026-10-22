@@ -68,6 +68,20 @@ pub(crate) struct RenderArgs {
 pub struct CadServer {
     tool_router: ToolRouter<Self>,
     paths: Arc<Paths>,
+    kernel: Held,
+}
+
+/// The one headless worker the server holds across calls (cad-asm-000
+/// ruling 4): `build`, `interfaces`, `export`, `render` and `bom` all run in
+/// it; it is stopped after five minutes idle and started again, and started
+/// again after a protocol error, each said in the answer's `worker`.
+#[derive(Clone, Default)]
+struct Held(Arc<cad_engine::api::Persistent>);
+
+impl std::fmt::Debug for Held {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Held(the server's worker)")
+    }
 }
 
 /// Where a relative `path` is looked for: the **project root**, then the
@@ -139,6 +153,7 @@ impl CadServer {
                 cwd,
                 root: Mutex::new(None),
             }),
+            kernel: Held::default(),
         }
     }
 }
@@ -219,10 +234,12 @@ impl CadServer {
         let dir = scratch()?;
         let run_in = dir.clone();
         // from its file: the parts an assembly names are read beside it
-        let outcome =
-            tokio::task::spawn_blocking(move || cad_engine::api::build_file(&path, &run_in))
-                .await
-                .map_err(|e| fault(format!("build task: {e}")))?;
+        let kernel = self.kernel.0.clone();
+        let outcome = tokio::task::spawn_blocking(move || {
+            cad_engine::api::build_file_with(&path, &*kernel, &run_in)
+        })
+        .await
+        .map_err(|e| fault(format!("build task: {e}")))?;
         let answer = text(&answer::build(&outcome));
         let _ = std::fs::remove_dir_all(Path::new(&dir));
         Ok(answer)
@@ -236,10 +253,12 @@ impl CadServer {
         read_source(&path)?;
         let dir = scratch()?;
         let run_in = dir.clone();
-        let outcome =
-            tokio::task::spawn_blocking(move || cad_engine::api::build_file(&path, &run_in))
-                .await
-                .map_err(|e| fault(format!("build task: {e}")))?;
+        let kernel = self.kernel.0.clone();
+        let outcome = tokio::task::spawn_blocking(move || {
+            cad_engine::api::build_file_with(&path, &*kernel, &run_in)
+        })
+        .await
+        .map_err(|e| fault(format!("build task: {e}")))?;
         let answer = text(&answer::interfaces(&outcome));
         let _ = std::fs::remove_dir_all(Path::new(&dir));
         Ok(answer)
@@ -283,8 +302,9 @@ impl CadServer {
         let run_in = dir.clone();
         let file = format!("design.{}", args.format);
         let (format, written) = (args.format.clone(), file.clone());
+        let kernel = self.kernel.0.clone();
         let outcome = tokio::task::spawn_blocking(move || {
-            cad_engine::api::export(&src, &run_in, &format, &written)
+            cad_engine::api::export(&src, &*kernel, &run_in, &format, &written)
         })
         .await
         .map_err(|e| fault(format!("export task: {e}")))?;
@@ -309,8 +329,9 @@ impl CadServer {
         let run_in = dir.clone();
         let png = dir.join("picture.png");
         let at = png.clone();
+        let kernel = self.kernel.0.clone();
         let outcome = tokio::task::spawn_blocking(move || {
-            cad_engine::api::render(&src, &run_in, &args.name, &at)
+            cad_engine::api::render(&src, &*kernel, &run_in, &args.name, &at)
         })
         .await
         .map_err(|e| fault(format!("render task: {e}")))?;
@@ -331,10 +352,12 @@ impl CadServer {
         read_source(&path)?;
         let dir = scratch()?;
         let run_in = dir.clone();
-        let outcome =
-            tokio::task::spawn_blocking(move || cad_engine::api::build_file(&path, &run_in))
-                .await
-                .map_err(|e| fault(format!("build task: {e}")))?;
+        let kernel = self.kernel.0.clone();
+        let outcome = tokio::task::spawn_blocking(move || {
+            cad_engine::api::build_file_with(&path, &*kernel, &run_in)
+        })
+        .await
+        .map_err(|e| fault(format!("build task: {e}")))?;
         let answer = text(&answer::bom(&outcome));
         let _ = std::fs::remove_dir_all(Path::new(&dir));
         Ok(answer)

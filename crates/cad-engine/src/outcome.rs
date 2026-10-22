@@ -48,10 +48,17 @@ pub struct KernelFacts {
     /// part's envelope in its own frame. `None` from a kernel that does not say.
     pub bounds: Option<BoundingBox>,
     pub version: Option<String>,
-    /// How the last round was run: `started` or `reused` (the session's
-    /// worker), `per-run`, or `fallback: why` (the worker retired on a
-    /// protocol error); empty from a kernel that does not say.
+    /// How the last round was run: `started`, `reused` or `restarted: why`
+    /// (the session's worker, started again after a protocol error or
+    /// idling), `per-run`, or `fallback: why` (run per-run after a protocol
+    /// error, or because no worker could be started); empty from a kernel
+    /// that does not say.
     pub worker: String,
+    /// The worker's process id and how many workers its session has started
+    /// (one held across calls shows the same id, one start), where the round
+    /// was run in a worker.
+    pub worker_pid: Option<u32>,
+    pub worker_starts: Option<u32>,
     /// What the last round's process wrote to stderr (the kernel's own
     /// messages and its progress), as it wrote it; empty from a kernel that
     /// does not say. A failing round's carries it in `Failure::Kernel`.

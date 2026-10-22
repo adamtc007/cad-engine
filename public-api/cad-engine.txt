@@ -298,6 +298,8 @@ pub cad_engine::api::KernelFacts::valid: bool
 pub cad_engine::api::KernelFacts::version: core::option::Option<alloc::string::String>
 pub cad_engine::api::KernelFacts::volume: f64
 pub cad_engine::api::KernelFacts::worker: alloc::string::String
+pub cad_engine::api::KernelFacts::worker_pid: core::option::Option<u32>
+pub cad_engine::api::KernelFacts::worker_starts: core::option::Option<u32>
 impl core::clone::Clone for cad_engine::api::KernelFacts
 pub fn cad_engine::api::KernelFacts::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_engine::api::KernelFacts
@@ -435,7 +437,7 @@ pub fn cad_engine::api::build_file_within(&std::path::Path, &dyn cad_engine::api
 pub fn cad_engine::api::build_with(&str, &dyn cad_engine::api::Kernel, &std::path::Path) -> cad_engine::api::Outcome
 pub fn cad_engine::api::check_design(&str, &cad_vocab::lexicon::Lexicon, &std::path::Path) -> cad_vocab::check::Report
 pub fn cad_engine::api::dimensions(&cad_board::board::Board) -> alloc::vec::Vec<cad_engine::api::DimensionFacts>
-pub fn cad_engine::api::export(&str, &std::path::Path, &str, &str) -> cad_engine::api::Outcome
+pub fn cad_engine::api::export(&str, &dyn cad_engine::api::Kernel, &std::path::Path, &str, &str) -> cad_engine::api::Outcome
 pub fn cad_engine::api::interfaces(&cad_board::board::Board) -> alloc::vec::Vec<cad_engine::api::InterfaceFacts>
-pub fn cad_engine::api::render(&str, &std::path::Path, &str, &std::path::Path) -> cad_engine::api::Outcome
+pub fn cad_engine::api::render(&str, &dyn cad_engine::api::Kernel, &std::path::Path, &str, &std::path::Path) -> cad_engine::api::Outcome
 pub fn cad_engine::api::word_name(cad_board::board::Word) -> &'static str
