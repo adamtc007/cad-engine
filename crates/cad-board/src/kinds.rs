@@ -471,10 +471,14 @@ pub enum EdgeKind {
     SectionOf,
     /// A choice point is a choice for a step of the history.
     ChoiceFor,
+    /// A balloon identifies an instance by its item in the bill of materials.
+    Identifies,
+    /// A table draws a bill of materials on a sheet.
+    Tabulates,
 }
 
 impl EdgeKind {
-    pub const ALL: [EdgeKind; 20] = [
+    pub const ALL: [EdgeKind; 22] = [
         EdgeKind::DependsOn,
         EdgeKind::LiesInFrame,
         EdgeKind::Bounds,
@@ -495,6 +499,8 @@ impl EdgeKind {
         EdgeKind::Annotates,
         EdgeKind::SectionOf,
         EdgeKind::ChoiceFor,
+        EdgeKind::Identifies,
+        EdgeKind::Tabulates,
     ];
 
     /// The layer whose table row declares the edge.
@@ -512,7 +518,11 @@ impl EdgeKind {
             EdgeKind::Contains | EdgeKind::Tip => Layer::Body,
             EdgeKind::Exposes => Layer::Interface,
             EdgeKind::InstanceOf | EdgeKind::MatesWith => Layer::Assembly,
-            EdgeKind::Projects | EdgeKind::Annotates | EdgeKind::SectionOf => Layer::Drawing,
+            EdgeKind::Projects
+            | EdgeKind::Annotates
+            | EdgeKind::SectionOf
+            | EdgeKind::Identifies
+            | EdgeKind::Tabulates => Layer::Drawing,
         }
     }
 
@@ -537,7 +547,9 @@ impl EdgeKind {
             | EdgeKind::Projects
             | EdgeKind::Annotates
             | EdgeKind::SectionOf
-            | EdgeKind::ChoiceFor => false,
+            | EdgeKind::ChoiceFor
+            | EdgeKind::Identifies
+            | EdgeKind::Tabulates => false,
         }
     }
 }

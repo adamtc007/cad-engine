@@ -91,6 +91,7 @@ pub fn cad_freecad::api::datum_frame(&cad_freecad::api::Report, &str) -> core::o
 pub fn cad_freecad::api::dimension_value(&cad_freecad::api::Report, &str) -> core::option::Option<f64>
 pub fn cad_freecad::api::frame(&cad_freecad::api::Report, &str) -> core::option::Option<cad_freecad::api::Frame>
 pub fn cad_freecad::api::render(&cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::api::Report, cad_freecad::api::RunError>
+pub fn cad_freecad::api::render_assembly(&cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::api::Report, cad_freecad::api::RunError>
 pub fn cad_freecad::api::render_png(&std::path::Path, &cad_freecad::api::Picture, &std::path::Path) -> core::result::Result<cad_freecad::api::Rendered, cad_freecad::api::RunError>
 pub fn cad_freecad::api::run(&cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::api::Report, cad_freecad::api::RunError>
 pub fn cad_freecad::api::run_assembly(&cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::api::Report, cad_freecad::api::RunError>

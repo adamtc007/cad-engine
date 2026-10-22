@@ -9,10 +9,13 @@
 
 use std::collections::BTreeMap;
 
-use cad_board::api::{Board, Envelope, InstanceId, PartSource, SheetId};
+use std::collections::HashSet;
+
+use cad_board::api::{Board, Envelope, InstanceId, PartSource};
 use cad_vocab::api::Program;
 
-use crate::lower::{LowerError, object_name};
+use crate::lower::{LowerError, lower_drawing, object_name};
+use crate::model::Drawing;
 
 /// The name of the body a part's own lowering makes, in its own document.
 pub const BODY: &str = "Part";
@@ -84,6 +87,9 @@ pub struct Assembly {
     pub placeholders: Vec<Placeholder>,
     pub links: Vec<Link>,
     pub asked: Vec<(usize, usize)>,
+    /// The assembly's drawing (T3.4): its pages, views of the container, the
+    /// dimensions resolved in them, balloons placed, tables, exports.
+    pub drawing: Drawing,
 }
 
 /// How far apart two predicted boxes must be, in mm, for the shapes in them
@@ -111,14 +117,15 @@ fn shape(envelope: Envelope) -> PlaceholderShape {
 /// by the file a part is made in (as `part` writes it), the document its own
 /// build saved, relative to the build's output directory, and the object in
 /// it a link is to: a part's body, or a sub-assembly's container.
-/// A design that makes features or drawings of its own is not lowered as an
-/// assembly (not yet: an explicit gap).
+/// A design that makes features of its own is not lowered as an assembly
+/// (not yet: an explicit gap); its drawing is the assembly's (T3.4), its
+/// views of the container that holds the links.
 pub fn lower_assembly(
     board: &Board,
     program: &Program,
     documents: &BTreeMap<String, PartDocument>,
 ) -> Result<Assembly, LowerError> {
-    if !program.items().is_empty() || !board.iter::<SheetId>().is_empty() {
+    if !program.items().is_empty() {
         return Err(LowerError::MixedDesign {
             labels: program.labels().iter().map(|l| (*l).to_owned()).collect(),
         });
@@ -196,8 +203,11 @@ pub fn lower_assembly(
             }
         }
     }
+    let mut used: HashSet<String> = names.iter().cloned().collect();
+    let drawing = lower_drawing(board, &mut used)?;
     Ok(Assembly {
         name: CONTAINER.to_owned(),
+        drawing,
         parts,
         placeholders,
         links,

@@ -274,6 +274,7 @@ fn emit_feature(w: &mut String, f: &Feature) {
 pub(crate) fn template_file(size: PageSize) -> &'static str {
     match size {
         PageSize::A4 => "ISO/A4_Landscape_ISO5457_minimal.svg",
+        PageSize::A3 => "ISO/A3_Landscape_ISO5457_minimal.svg",
     }
 }
 
@@ -282,8 +283,9 @@ pub(crate) fn template_file(size: PageSize) -> &'static str {
 /// steel", "1 : 1", the date format). A page writes every one: the seven the
 /// source and the views give, the rest blank, so nothing is left as shipped.
 pub(crate) fn template_fields(size: PageSize) -> &'static [&'static str] {
+    // the two sheets' templates name the same sixteen texts (1.1.4)
     match size {
-        PageSize::A4 => &[
+        PageSize::A4 | PageSize::A3 => &[
             "legal_owner_1",
             "legal_owner_2",
             "legal_owner_3",
@@ -335,7 +337,16 @@ fn dim_type(k: DimKind) -> &'static str {
 /// the GUI sets them (V&S Appendix A, object recipes); no TechDraw Python
 /// helper and no GUI command. A dimension measures true: its 2D references
 /// are the view's edge or vertices, its 3D references the solid's they depict.
-fn emit_drawing(w: &mut String, d: &Drawing, body: &str) {
+/// `source` is what each view projects, as the objects it names: a part's
+/// body, or an assembly's links (T3.4: the links themselves, not their
+/// container, whose shape the GUI reads as empty, its children hidden by a
+/// document the headless run saved; probed on 1.1.4).
+fn emit_drawing(w: &mut String, d: &Drawing, source: &[&str]) {
+    let source = source
+        .iter()
+        .map(|o| format!("doc.getObject('{o}')"))
+        .collect::<Vec<_>>()
+        .join(", ");
     for p in &d.pages {
         let template = crate::run::templates().join(template_file(p.size));
         emitln!(w, "p = doc.addObject('TechDraw::DrawPage', '{}')", p.name);
@@ -375,7 +386,7 @@ fn emit_drawing(w: &mut String, d: &Drawing, body: &str) {
             g.name
         );
         emitln!(w, "doc.getObject('{}').addView(g)", g.page);
-        emitln!(w, "g.Source = [doc.getObject('{body}')]");
+        emitln!(w, "g.Source = [{source}]");
         emitln!(w, "g.ProjectionType = 'Third angle'");
         emitln!(w, "g.ScaleType = 'Custom'");
         emitln!(w, "g.Scale = {:?}", g.scale);
@@ -414,7 +425,7 @@ fn emit_drawing(w: &mut String, d: &Drawing, body: &str) {
                     emitln!(w, "v.SectionOrigin = {}", v3(cut.origin));
                     emitln!(w, "v.SectionDirection = '{}'", looking(cut.looking));
                 }
-                emitln!(w, "v.Source = [doc.getObject('{body}')]");
+                emitln!(w, "v.Source = [{source}]");
                 emitln!(w, "v.Direction = {}", v3(v.direction));
                 emitln!(w, "v.XDirection = {}", v3(v.x_direction));
                 emitln!(w, "v.ScaleType = 'Custom'");
@@ -496,15 +507,64 @@ fn emit_drawing(w: &mut String, d: &Drawing, body: &str) {
         emitln!(w, "doc.getObject('{}').addView(m)", m.page);
         emitln!(w, "dd.append(('{}', m))", m.name);
     }
+    // a balloon: in its view's coordinates, unscaled, its tip on the
+    // instance and its bubble where the board placed them (Appendix A)
+    for b in &d.balloons {
+        emitln!(
+            w,
+            "bn = doc.addObject('TechDraw::DrawViewBalloon', '{}')",
+            b.name
+        );
+        emitln!(w, "bn.SourceView = views['{}']", b.view);
+        emitln!(w, "bn.OriginX = {:?}", b.tip[0]);
+        emitln!(w, "bn.OriginY = {:?}", b.tip[1]);
+        emitln!(w, "bn.Text = {}", py_str(&b.text));
+        emitln!(w, "bn.X = {:?}", b.bubble[0]);
+        emitln!(w, "bn.Y = {:?}", b.bubble[1]);
+        // a tbd part's item is marked: its bubble square, not round
+        if b.tbd {
+            emitln!(w, "bn.BubbleShape = 'Square'");
+        }
+        emitln!(w, "doc.getObject('{}').addView(bn)", b.page);
+        emitln!(w, "bl.append(('{}', bn))", b.name);
+    }
+    // the bill of materials: its cells, then the table that draws them
+    // (TechDraw's spreadsheet view of a sheet of cells, both App C++)
+    for t in &d.tables {
+        emitln!(
+            w,
+            "c = doc.addObject('Spreadsheet::Sheet', '{}_cells')",
+            t.name
+        );
+        for (cell, text) in &t.cells {
+            emitln!(w, "c.set('{cell}', {})", py_str(text));
+        }
+        for (column, px) in &t.widths {
+            emitln!(w, "c.setColumnWidth('{column}', {px})");
+        }
+        emitln!(
+            w,
+            "tv = doc.addObject('TechDraw::DrawViewSpreadsheet', '{}')",
+            t.name
+        );
+        emitln!(w, "tv.Source = c");
+        emitln!(w, "tv.CellEnd = '{}'", t.last);
+        emitln!(w, "tv.ScaleType = 'Custom'");
+        emitln!(w, "tv.Scale = {:?}", t.scale);
+        emitln!(w, "doc.getObject('{}').addView(tv)", t.page);
+        emitln!(w, "tv.X = {:?}", t.x);
+        emitln!(w, "tv.Y = {:?}", t.y);
+        emitln!(w, "tb.append(('{}', tv))", t.name);
+    }
 }
 
 /// The views and dimensions a page draws, by their labels.
-fn on_page(b: &Body, page: &str) -> (Vec<String>, Vec<String>) {
-    let views = b.drawing.views.iter().filter(|v| v.page == page);
-    let dims = b.drawing.dims.iter().filter(|d| d.page == page);
+fn on_page(d: &Drawing, page: &str) -> (Vec<String>, Vec<String>) {
+    let views = d.views.iter().filter(|v| v.page == page);
+    let dims = d.dims.iter().filter(|m| m.page == page);
     (
         views.map(|v| v.name.clone()).collect(),
-        dims.map(|d| d.name.clone()).collect(),
+        dims.map(|m| m.name.clone()).collect(),
     )
 }
 
@@ -537,6 +597,42 @@ fn axis_py(a: Along) -> &'static str {
     }
 }
 
+/// The drawing's report, after the recompute: each page's, group's, view's,
+/// dimension's, balloon's and table's state; where each group and view is,
+/// its centre and every edge and vertex it draws; each dimension's value,
+/// text and label; each balloon's tip, bubble and text. Reads, one per object
+/// named (the lists `pg`, `gr`, `vw`, `dd`, `bl`, `tb`), with `R` and `V`.
+const DRAWING_REPORT: &str = r#"for k, x in pg + gr + vw + dd + bl + tb:
+    bad = [s for s in x.State if s in ("Invalid", "Error", "Touched")]
+    R(f"drawing.{k}.state", "|".join(bad) or "ok")
+for k, g in gr:
+    R(f"view.{k}.at", f"{float(g.X):.4f},{float(g.Y):.4f}")
+for k, v in vw:
+    R(f"view.{k}.centre", V(v.getGeometricCenter()))
+    R(f"view.{k}.at", f"{float(v.X):.4f},{float(v.Y):.4f}")
+    i = 0
+    while True:
+        try: e = v.getEdgeByIndex(i)
+        except Exception: break
+        c = e.Curve
+        R(f"view.{k}.Edge{i}", "|".join([type(c).__name__, V(e.Vertexes[0].Point), V(e.Vertexes[-1].Point), V(getattr(c, 'Center', App.Vector())), repr(getattr(c, 'Radius', 0.0))]))
+        i += 1
+    i = 0
+    while True:
+        try: x = v.getVertexByIndex(i)
+        except Exception: break
+        R(f"view.{k}.Vertex{i}", V(x.Point))
+        i += 1
+for k, m in dd:
+    R(f"dim.{k}.value", repr(m.getRawValue()))
+    R(f"dim.{k}.text", m.getText())
+    R(f"dim.{k}.label", f"{float(m.X):.4f},{float(m.Y):.4f}")
+for k, b in bl:
+    R(f"balloon.{k}.tip", f"{float(b.OriginX):.4f},{float(b.OriginY):.4f}")
+    R(f"balloon.{k}.bubble", f"{float(b.X):.4f},{float(b.Y):.4f}")
+    R(f"balloon.{k}.text", b.Text)
+"#;
+
 pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
     let mut s = String::new();
     let w = &mut s;
@@ -565,6 +661,8 @@ pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
     emitln!(w, "vw = []");
     emitln!(w, "views = {{}}");
     emitln!(w, "dd = []");
+    emitln!(w, "bl = []");
+    emitln!(w, "tb = []");
 
     // History order: a sketch is made after the features before it, so a sketch
     // on a face finds the feature that owns the face.
@@ -579,7 +677,7 @@ pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
             emit_feature(w, f);
         }
     }
-    emit_drawing(w, &b.drawing, &b.name);
+    emit_drawing(w, &b.drawing, &[b.name.as_str()]);
 
     // Report: one RESULT line per fact, parsed back on the Rust side. A planar
     // face's outline centroid (B) is read from a face made of its outer wire:
@@ -635,33 +733,9 @@ R("body.volume", round(shp.Volume, 4))
 bb = shp.BoundBox
 R("body.bbox", f"{bb.XLength:.4f},{bb.YLength:.4f},{bb.ZLength:.4f}")
 R("body.bounds", f"{bb.XMin:.4f},{bb.YMin:.4f},{bb.ZMin:.4f},{bb.XMax:.4f},{bb.YMax:.4f},{bb.ZMax:.4f}")
-for k, x in pg + gr + vw + dd:
-    bad = [s for s in x.State if s in ("Invalid", "Error", "Touched")]
-    R(f"drawing.{k}.state", "|".join(bad) or "ok")
-for k, g in gr:
-    R(f"view.{k}.at", f"{float(g.X):.4f},{float(g.Y):.4f}")
-for k, v in vw:
-    R(f"view.{k}.centre", V(v.getGeometricCenter()))
-    R(f"view.{k}.at", f"{float(v.X):.4f},{float(v.Y):.4f}")
-    i = 0
-    while True:
-        try: e = v.getEdgeByIndex(i)
-        except Exception: break
-        c = e.Curve
-        R(f"view.{k}.Edge{i}", "|".join([type(c).__name__, V(e.Vertexes[0].Point), V(e.Vertexes[-1].Point), V(getattr(c, 'Center', App.Vector())), repr(getattr(c, 'Radius', 0.0))]))
-        i += 1
-    i = 0
-    while True:
-        try: x = v.getVertexByIndex(i)
-        except Exception: break
-        R(f"view.{k}.Vertex{i}", V(x.Point))
-        i += 1
-for k, m in dd:
-    R(f"dim.{k}.value", repr(m.getRawValue()))
-    R(f"dim.{k}.text", m.getText())
-    R(f"dim.{k}.label", f"{float(m.X):.4f},{float(m.Y):.4f}")
 "#,
     );
+    w.push_str(DRAWING_REPORT);
     emitln!(w, "doc.saveAs({fcstd:?})");
     emitln!(w, "Import.export([body], {step:?})");
     // a page as DXF is written headless, by TechDraw's own App code (Appendix A)
@@ -711,6 +785,9 @@ pub(crate) fn assembly_to_python(a: &Assembly, out: &Path, fcstd: &str) -> Strin
     let w = &mut s;
     let at = |doc: &str| out.join(doc).to_string_lossy().into_owned();
     emitln!(w, "import FreeCAD as App, Part");
+    if !a.drawing.pages.is_empty() {
+        emitln!(w, "import TechDraw");
+    }
     emitln!(w, "V = App.Vector");
     for (k, p) in a.placeholders.iter().enumerate() {
         emitln!(w, "ph{k} = App.newDocument('ph{k}')");
@@ -764,6 +841,15 @@ pub(crate) fn assembly_to_python(a: &Assembly, out: &Path, fcstd: &str) -> Strin
         .map(|l| format!("doc.getObject('{}')", l.name))
         .collect();
     emitln!(w, "a.Group = [{}]", held.join(", "));
+    // the assembly's drawing (T3.4): its views are of the container
+    if !a.drawing.pages.is_empty() {
+        for list in ["pg", "gr", "vw", "dd", "bl", "tb"] {
+            emitln!(w, "{list} = []");
+        }
+        emitln!(w, "views = {{}}");
+        let links: Vec<&str> = a.links.iter().map(|l| l.name.as_str()).collect();
+        emit_drawing(w, &a.drawing, &links);
+    }
     emitln!(w, "doc.recompute()");
     // the report: one RESULT line per fact, read back on the Rust side
     w.push_str(
@@ -798,9 +884,27 @@ def S(o): return "|".join([x for x in o.State if x in ("Invalid", "Error", "Touc
             y.name
         );
     }
+    if !a.drawing.pages.is_empty() {
+        emitln!(w, "def V(p): return f\"{{p.x!r}},{{p.y!r}},{{p.z!r}}\"");
+        w.push_str(DRAWING_REPORT);
+    }
     emitln!(w, "v = App.Version()");
     emitln!(w, "R('kernel.version', f\"{{v[0]}}.{{v[1]}}.{{v[2]}}\")");
     emitln!(w, "doc.save()");
+    // a page as DXF is written headless, by TechDraw's own App code
+    for e in a
+        .drawing
+        .exports
+        .iter()
+        .filter(|e| e.kind == ExportKind::Dxf)
+    {
+        emitln!(
+            w,
+            "TechDraw.writeDXFPage(doc.getObject('{}'), {:?})",
+            e.page,
+            out.join(&e.path).to_string_lossy()
+        );
+    }
     emitln!(w, "R('done', True)");
     s
 }
@@ -849,7 +953,7 @@ pub(crate) fn settled_report(w: &mut String, views: &[String], dims: &[String]) 
 /// then report and quit. Transport, as the headless script is: the one guard
 /// is that the GUI quits whatever happens, so a failed render cannot hang it.
 pub(crate) fn render_to_python(
-    b: &Body,
+    d: &Drawing,
     fcstd: &str,
     result: &str,
     out: &Path,
@@ -870,7 +974,7 @@ pub(crate) fn render_to_python(
     emitln!(w, "try:");
     emitln!(w, "    doc = App.openDocument({fcstd:?})");
     emitln!(w, "    doc.recompute()");
-    for e in &b.drawing.exports {
+    for e in &d.exports {
         let call = match e.kind {
             ExportKind::Svg => "exportPageAsSvg",
             ExportKind::Pdf => "exportPageAsPdf",
@@ -880,7 +984,7 @@ pub(crate) fn render_to_python(
         emitln!(w, "    p = doc.getObject('{}')", e.page);
         emitln!(w, "    p.ViewObject.doubleClicked()");
         settle(w, pause_ms);
-        let (views, dims) = on_page(b, &e.page);
+        let (views, dims) = on_page(d, &e.page);
         settled_report(w, &views, &dims);
         emitln!(w, "    TechDrawGui.{call}(p, {:?})", to.to_string_lossy());
     }
@@ -930,6 +1034,7 @@ mod assembly_tests {
                 },
             ],
             asked: vec![(0, 1)],
+            drawing: Drawing::default(),
         }
     }
 

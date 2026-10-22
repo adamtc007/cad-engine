@@ -426,6 +426,7 @@ impl Machine<'_> {
             | Value::Instance(_)
             | Value::Sheet(_)
             | Value::View(_)
+            | Value::Assembly
             | Value::Views(_)
             | Value::Pending(_)
             | Value::Unknown
@@ -595,6 +596,24 @@ impl Machine<'_> {
             return None;
         }
         Some(Vec::new())
+    }
+
+    /// `assembly`: the assembly this file makes, to draw (T3.4): its
+    /// instances where they are placed. With none before it there is nothing
+    /// to draw.
+    pub(crate) fn assembly(&mut self, e: &Entry, loc: Loc) -> Option<Vec<Value>> {
+        if self.mode == Mode::Check && self.board.iter::<InstanceId>().is_empty() {
+            self.problem(
+                ProblemKind::AssemblyDrawing {
+                    word: e.name.clone(),
+                    why: "an assembly is drawn from its instances, and there is none before it"
+                        .to_owned(),
+                },
+                loc,
+            );
+            return Some(vec![Value::Poison]);
+        }
+        Some(vec![Value::Assembly])
     }
 
     /// `ground`: the instance fixed where it is placed.

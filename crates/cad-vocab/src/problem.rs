@@ -316,6 +316,11 @@ pub enum ProblemKind {
     },
     /// A bill of materials that cannot be made where it is written.
     Bom(String),
+    /// An assembly drawing's word that cannot act where it is written.
+    AssemblyDrawing {
+        word: String,
+        why: String,
+    },
     /// An interface an assembly exposes outward is not what the instance's
     /// part offers there: another kind, nominal or fit.
     ExposedMismatch {
@@ -405,6 +410,7 @@ impl ProblemKind {
             ProblemKind::ChoicesInFlight { .. } => "C0075",
             ProblemKind::ExposedMismatch { .. } => "C0076",
             ProblemKind::Bom(_) => "C0077",
+            ProblemKind::AssemblyDrawing { .. } => "C0078",
             ProblemKind::Mate { code, .. } => code,
             ProblemKind::SketchStillOpen => "C0031",
             ProblemKind::SketchNotFree { .. } => "C0032",
@@ -440,6 +446,7 @@ impl ProblemKind {
             | ProblemKind::ChoicesInFlight { .. }
             | ProblemKind::ExposedMismatch { .. }
             | ProblemKind::Bom(_)
+            | ProblemKind::AssemblyDrawing { .. }
             | ProblemKind::Mate { .. }
             | ProblemKind::UnknownWord(_)
             | ProblemKind::StackUnderflow { .. }
@@ -534,6 +541,7 @@ impl ProblemKind {
                 in_flight.join("` and `")
             ),
             ProblemKind::Bom(why) => format!("`bom`: {why}"),
+            ProblemKind::AssemblyDrawing { word, why } => format!("`{word}`: {why}"),
             ProblemKind::ExposedMismatch {
                 interface,
                 instance,
@@ -750,6 +758,8 @@ impl ProblemKind {
                     Unmeasurable::SideNotAlongTheLines => "its side is not an end of the lines it is drawn between: `below` or `above` for lines up the view (a distance across), `left` or `right` for lines across it (a distance up)".to_owned(),
                     Unmeasurable::SideOnOneElement => "a side places a dimension drawn between two lines, and this one is drawn on one element".to_owned(),
                     Unmeasurable::NotCut => "in a section it is drawn on the cut of a bore, a cylinder whose axis lies in the section's plane".to_owned(),
+                    Unmeasurable::NotDrawnAsOne => "in a view of the assembly an interface is dimensioned where the view draws it as one thing: a face seen edge-on, a bore or journal seen end-on".to_owned(),
+                    Unmeasurable::BetweenNeedsAnAxis => "between two instances' interfaces it is a distance across or up the view (`distance-x`, `distance-y`)".to_owned(),
                 };
                 format!("the dimension `{dimension}` is a {kind}, and {why}")
             }

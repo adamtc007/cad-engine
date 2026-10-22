@@ -24,6 +24,7 @@
 )]
 
 mod assembly;
+mod balloon;
 mod board;
 mod bom;
 mod choice;
@@ -53,6 +54,9 @@ pub mod api {
         Part, PartFacts, PartInterface, PartSource, Placement, PlaneSite, Prediction,
         SubAssemblyFacts,
     };
+    pub use crate::balloon::{
+        BUBBLE_OFFSET, Balloon, BalloonFact, BalloonId, BomTable, BomTableId,
+    };
     pub use crate::board::{
         Board, BoardError, Checked, Cursor, Cut, Facts, FeatureState, NodeFact, NodeId, PartId,
         Pattern, SketchState, Verdict, Why, Word,
@@ -68,7 +72,7 @@ pub mod api {
         Curve2, Dimension, DimensionFact, DimensionId, DimensionKind, DimensionSide, Export,
         ExportFormat, ExportId, Exported, GroupId, GroupSlot, InView, Measure, Projection, Section,
         SectionSide, Sheet, SheetId, SheetSize, Stub, TitleBlock, Unmeasurable, View, ViewEdge,
-        ViewGeometry, ViewGroup, ViewId, ViewVertex, resolve_in_view,
+        ViewGeometry, ViewGroup, ViewId, ViewVertex, resolve_between, resolve_in_view,
     };
     pub use crate::footprint::{Footprint, Outline};
     pub use crate::frame::{Frame, FrameOrigin, NoFrame, face_frame};

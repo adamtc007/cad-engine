@@ -207,7 +207,7 @@ async fn vocabulary_serves_every_word_with_signature_gloss_and_example() {
     let mut c = Client::start().await;
     let all = c.call("vocabulary", json!({})).await;
     let words = all["words"].as_array().unwrap();
-    assert_eq!(words.len(), 47);
+    assert_eq!(words.len(), 50);
     for w in words {
         for key in ["word", "domain", "signature", "gloss", "example"] {
             assert!(w[key].as_str().is_some_and(|s| !s.is_empty()), "{w}");
@@ -244,7 +244,7 @@ async fn vocabulary_filters_by_domain() {
 }
 
 /// `vocabulary` serves one pack of the lexicon (AGENTS rule 16): the
-/// assembly pack's eight words, each under its pack.
+/// assembly pack's nine words, each under its pack.
 #[tokio::test]
 async fn vocabulary_serves_one_pack() {
     let mut c = Client::start().await;
@@ -261,7 +261,8 @@ async fn vocabulary_serves_one_pack() {
             "interface",
             "mate",
             "ground",
-            "bom"
+            "bom",
+            "assembly"
         ]
     );
     assert!(words.iter().all(|w| w["domain"] == "assembly"), "{r}");

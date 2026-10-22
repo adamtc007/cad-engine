@@ -245,6 +245,22 @@ pub struct AssemblyFacts {
     /// The bill of materials `bom` recorded on the board, if it did: the
     /// instances by part, a sub-assembly's own bill nested one level.
     pub bom: Option<Vec<BomItemFacts>>,
+    /// The balloons its drawing draws, each where the kernel reports it.
+    pub balloons: Vec<BalloonFacts>,
+}
+
+/// A balloon on an assembly drawing (T3.4): the view it is drawn in, the
+/// instance it points at, the item it shows, and where the kernel reports its
+/// leader's tip and its bubble (the view's coordinates, unscaled), which is
+/// where the board placed them.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BalloonFacts {
+    pub name: String,
+    pub view: String,
+    pub instance: String,
+    pub item: u32,
+    pub tip: [f64; 2],
+    pub bubble: [f64; 2],
 }
 
 /// A mate: its name, how it mates, its two ends (`instance.interface`), its

@@ -7,9 +7,9 @@
 use std::collections::HashSet;
 
 use cad_board::api::{
-    Board, DatumId, DatumKind, DimensionId, DimensionKind, ExportFormat, ExportId, Exported,
-    FaceInfo, FeatureKind, FeatureState, GroupId, GroupSlot, RefId, Resolution, SectionSide,
-    SheetId, SheetSize, SketchState, Surface, ViewId,
+    BalloonId, Board, BomItemFacts, BomTableId, DatumId, DatumKind, DimensionId, DimensionKind,
+    ExportFormat, ExportId, Exported, FaceInfo, FeatureKind, FeatureState, GroupId, GroupSlot,
+    RefId, Resolution, SectionSide, SheetId, SheetSize, SketchState, Surface, ViewId,
 };
 use cad_vocab::api::{
     Axis, FeatureItem, Item, PatternItem, PatternKind, ProfileKind, Program, SketchItem,
@@ -17,8 +17,9 @@ use cad_vocab::api::{
 
 use crate::model::{
     Along, Body, Cons, Datum, DatumShape, Dim, DimKind, DimText, Drawing, ExportKind, Feature,
-    Geom, GroupItem, ItemKind, Looking, Measured, Mm, Page, PageExport, PageSize, PartView,
-    Placement, Pos, ProjGroup, Row, SectionCut, Sketch, SolidExport, SolidFormat,
+    Geom, GroupItem, ItemKind, Looking, Measured, Mm, Page, PageBalloon, PageExport, PageSize,
+    PageTable, PartView, Placement, Pos, ProjGroup, Row, SectionCut, Sketch, SolidExport,
+    SolidFormat,
 };
 
 /// Why a checked program was not lowered.
@@ -441,7 +442,10 @@ fn number(x: f64) -> String {
     t.trim_end_matches('0').trim_end_matches('.').to_owned()
 }
 
-fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, LowerError> {
+pub(crate) fn lower_drawing(
+    board: &Board,
+    used: &mut HashSet<String>,
+) -> Result<Drawing, LowerError> {
     let mut claim = |label: &str| {
         let name = object_name(label);
         if used.insert(name.clone()) {
@@ -463,6 +467,7 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
             name,
             size: match sheet.size() {
                 SheetSize::A4 => PageSize::A4,
+                SheetSize::A3 => PageSize::A3,
             },
             title: block.title.clone().unwrap_or_default(),
             number: block.number.clone().unwrap_or_default(),
@@ -590,12 +595,18 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
         let Some(Resolution::Resolved(in_view)) = board.resolution(id) else {
             continue;
         };
-        let base = board
-            .label(in_view.base())
-            .map(object_name)
-            .ok_or_else(|| LowerError::UnresolvedEdges {
-                label: d.name().to_owned(),
-            })?;
+        // measured in the view alone (an assembly's), it reads no solid
+        let base = match in_view.base() {
+            Some(b) => {
+                board
+                    .label(b)
+                    .map(object_name)
+                    .ok_or_else(|| LowerError::UnresolvedEdges {
+                        label: d.name().to_owned(),
+                    })?
+            }
+            None => String::new(),
+        };
         drawing.dims.push(Dim {
             name: claim(d.name())?,
             page: page_of(view.sheet()).unwrap_or_default(),
@@ -629,6 +640,49 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
                 .iter()
                 .map(|n| n.as_str().to_owned())
                 .collect(),
+        });
+    }
+    // a balloon is drawn once the board has placed it on its instance
+    for id in board.iter::<BalloonId>() {
+        let Some(b) = board.get(id) else {
+            continue;
+        };
+        let (Some((tip, bubble)), Some(view)) = (b.placed(), board.get(b.view())) else {
+            continue;
+        };
+        drawing.balloons.push(PageBalloon {
+            name: claim(b.name())?,
+            page: page_of(view.sheet()).unwrap_or_default(),
+            view: object_name(view.name()),
+            tip,
+            bubble,
+            text: b.item().to_string(),
+            tbd: board
+                .part_of(b.instance())
+                .and_then(|p| board.get(p))
+                .is_some_and(cad_board::api::Part::is_tbd),
+        });
+    }
+    for id in board.iter::<BomTableId>() {
+        let Some(t) = board.get(id) else {
+            continue;
+        };
+        let Some(bom) = board.get(t.bom()) else {
+            continue;
+        };
+        let name = claim(t.name())?;
+        // the sheet of cells it draws is an object of its own
+        claim(&format!("{name}_cells"))?;
+        let (cells, last, widths) = bom_cells(bom.items());
+        drawing.tables.push(PageTable {
+            name,
+            page: page_of(t.sheet()).unwrap_or_default(),
+            cells,
+            last,
+            widths,
+            x: t.at()[0],
+            y: t.at()[1],
+            scale: TABLE_SCALE,
         });
     }
     for e in board
@@ -671,6 +725,82 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
         }
     }
     Ok(drawing)
+}
+
+/// The scale a bill of materials table is drawn at, of its sheet of cells'
+/// own size: the headstock's six columns, each as wide as its longest text,
+/// come to some 160 mm on the sheet at 1:1 (seen on 1.1.4), about 130 mm at
+/// this, which stands beside an A3 sheet's title block.
+const TABLE_SCALE: f64 = 0.8;
+
+/// A column's width in the sheet of cells, in its pixels: so many a
+/// character of its longest text and a margin (the kernel's default font
+/// takes some 7 a character, seen on 1.1.4), and never narrower than its
+/// header.
+const CELL_PX_PER_CHAR: u32 = 8;
+const CELL_MARGIN_PX: u32 = 16;
+
+/// The columns of a bill of materials table, as its header row says them.
+const BOM_COLUMNS: [&str; 6] = ["ITEM", "PART", "QTY", "FILE", "MADE", "VOLUME EACH mm3"];
+
+/// A bill of materials as a sheet of cells: a header row, then a row an
+/// item (a sub-assembly's own items after it, numbered within it: `2.1`),
+/// each cell its text; the last cell the table shows; and each column's
+/// width, to hold its longest text. The numbers are the board's: counts, and
+/// a made part's volume from its own build.
+type Cells = (Vec<(String, String)>, String, Vec<(String, u32)>);
+
+fn bom_cells(items: &[BomItemFacts]) -> Cells {
+    let columns = ["A", "B", "C", "D", "E", "F"];
+    let mut rows: Vec<[String; 6]> = vec![BOM_COLUMNS.map(str::to_owned)];
+    let row = |number: String, i: &BomItemFacts| {
+        [
+            number,
+            i.part.clone(),
+            i.count.to_string(),
+            i.file.clone().unwrap_or_default(),
+            if i.tbd {
+                "tbd".to_owned()
+            } else if i.nested.is_empty() {
+                "made".to_owned()
+            } else {
+                "assembly".to_owned()
+            },
+            i.volume.map(|v| format!("{v:.1}")).unwrap_or_default(),
+        ]
+    };
+    for i in items {
+        rows.push(row(i.item.to_string(), i));
+        for n in &i.nested {
+            rows.push(row(format!("{}.{}", i.item, n.item), n));
+        }
+    }
+    let mut cells = Vec::new();
+    for (r, values) in rows.iter().enumerate() {
+        for (c, text) in columns.iter().zip(values) {
+            // quoted, the sheet holds it as text: a number it would show
+            // in its own format (`2.1` as `2.10`), not the board's
+            cells.push((format!("{c}{}", r.saturating_add(1)), format!("'{text}")));
+        }
+    }
+    let last = format!("F{}", rows.len());
+    let widths = columns
+        .iter()
+        .enumerate()
+        .map(|(c, name)| {
+            let longest = rows
+                .iter()
+                .filter_map(|r| r.get(c))
+                .map(|t| u32::try_from(t.chars().count()).unwrap_or(u32::MAX))
+                .max()
+                .unwrap_or(0);
+            let px = longest
+                .saturating_mul(CELL_PX_PER_CHAR)
+                .saturating_add(CELL_MARGIN_PX);
+            ((*name).to_owned(), px)
+        })
+        .collect();
+    (cells, last, widths)
 }
 
 /// Lower a checked board and its program to the typed model. The body is

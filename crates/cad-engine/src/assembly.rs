@@ -20,17 +20,22 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use cad_board::api::{
-    Board, BomId, BoundingBox, InstanceId, MateId, NECESSARY_NOT_SUFFICIENT, PartSource,
+    BalloonFact, BalloonId, Board, BoardError, BomId, BoundingBox, DimensionFact, DimensionId,
+    InstanceId, MateId, NECESSARY_NOT_SUFFICIENT, PartSource, Resolution, SheetId, ViewId,
 };
-use cad_freecad::api::{Report, RunError};
+use cad_freecad::api::{Report, RunError, dimension_value, view_geometry};
 use cad_lower::api::{Assembly, BODY, CONTAINER, LinkTarget, PartDocument, lower_assembly};
-use cad_vocab::api::{Lexicon, Offers, Parts, Problem, Report as Checked, check, check_assembly};
+use cad_vocab::api::{
+    Lexicon, Offers, Parts, Problem, Report as Checked, Views, check, check_assembly,
+    check_assembly_drawn,
+};
 
-use crate::build::{bounds, failed, is_gap_refusal, legal_moves, substrate_facts};
+use crate::build::{bounds, failed, is_gap_refusal, legal_moves, substrate_facts, write_exports};
 use crate::kernel::Kernel;
 use crate::outcome::{
-    AssemblyDofFacts, AssemblyFacts, Failure, InstanceDofFacts, InstanceFacts, InterferenceFacts,
-    KernelFacts, MateFacts, Outcome, Status, dimensions, interfaces,
+    AssemblyDofFacts, AssemblyFacts, BalloonFacts, ExportFacts, Failure, InstanceDofFacts,
+    InstanceFacts, InterferenceFacts, KernelFacts, MateFacts, Outcome, Status, dimensions,
+    interfaces,
 };
 use crate::parts::{part_dir, part_facts, sub_facts};
 use crate::rehearse::{Budget, rehearse};
@@ -126,7 +131,7 @@ pub(crate) fn build(
             )),
         }
     }
-    let rep = check_assembly(source, lexicon, &parts, &offers);
+    let mut rep = check_assembly(source, lexicon, &parts, &offers);
     let errors = check_errors(&rep);
     if !errors.is_empty() {
         failures.insert(0, Failure::Check(errors));
@@ -136,6 +141,8 @@ pub(crate) fn build(
     }
     // the assembly's own document: a link per instance, run in the kernel,
     // and what it reports of each held against the board's prediction
+    let mut rounds = 1;
+    let mut drawn = Drawn::default();
     let (instances, assembly, kernel_facts) = if rep.board().iter::<InstanceId>().is_empty() {
         (Vec::new(), None, None)
     } else {
@@ -157,23 +164,66 @@ pub(crate) fn build(
                 )
             })
             .collect();
-        let asm = match lower_assembly(rep.board(), rep.program(), &documents) {
-            Ok(a) => a,
-            Err(e) => return failed(rep, vec![Failure::Lower(e)], 1),
+        let run = |checked: &Checked, round: usize| -> Result<(Assembly, Report), Vec<Failure>> {
+            let asm = lower_assembly(checked.board(), checked.program(), &documents)
+                .map_err(|e| vec![Failure::Lower(e)])?;
+            let report = kernel.run_assembly(&asm, out_dir).map_err(|e| match e {
+                RunError::SubstrateDrift(drift) => vec![Failure::SubstrateDrift(drift)],
+                e @ (RunError::Io(_)
+                | RunError::Launch(_)
+                | RunError::Incomplete(_)
+                | RunError::Unsettled(_)) => {
+                    vec![Failure::Kernel(format!("round {round}: {e}"))]
+                }
+            })?;
+            Ok((asm, report))
         };
-        let report = match kernel.run_assembly(&asm, out_dir) {
+        let (mut asm, mut report) = match run(&rep, 1) {
             Ok(r) => r,
-            Err(RunError::SubstrateDrift(drift)) => {
-                return failed(rep, vec![Failure::SubstrateDrift(drift)], 1);
-            }
-            Err(e) => return failed(rep, vec![Failure::Kernel(e.to_string())], 1),
+            Err(f) => return failed(rep, f, 1),
         };
+        // an assembly drawing (T3.4): once the kernel has drawn the views, the
+        // source is checked again with them, so that each balloon is placed
+        // on its instance and each dimension between instances' interfaces
+        // is resolved in its view; then the document is run again with them
+        if !rep.board().iter::<SheetId>().is_empty() {
+            let mut views = Views::new();
+            for (id, v) in rep
+                .board()
+                .iter::<ViewId>()
+                .into_iter()
+                .zip(&asm.drawing.views)
+            {
+                if let (Some(view), Some(g)) =
+                    (rep.board().get(id), view_geometry(&report, &v.name))
+                {
+                    views.insert(view.name().to_owned(), g);
+                }
+            }
+            rep = check_assembly_drawn(source, lexicon, &parts, &offers, &views);
+            let refused = check_errors(&rep);
+            if !refused.is_empty() {
+                return failed(rep, vec![Failure::Check(refused)], 2);
+            }
+            rounds = 2;
+            (asm, report) = match run(&rep, 2) {
+                Ok(r) => r,
+                Err(f) => return failed(rep, f, 2),
+            };
+        }
         match read(rep.board(), &asm, &report) {
-            Ok((instances, assembly)) => {
+            Ok((instances, mut assembly)) => {
                 let k = facts_of(&instances, &assembly, &report);
+                if !asm.drawing.pages.is_empty() {
+                    match read_drawing(rep.board(), &asm, &report, out_dir, kernel) {
+                        Ok(d) => drawn = d,
+                        Err(f) => return failed(rep, f, rounds),
+                    }
+                    assembly.balloons = drawn.balloons.clone();
+                }
                 (instances, Some(assembly), Some(k))
             }
-            Err(read_failures) => return failed(rep, read_failures, 1),
+            Err(read_failures) => return failed(rep, read_failures, rounds),
         }
     };
     // `Built` means the whole design is built: a part whose own build is
@@ -184,13 +234,27 @@ pub(crate) fn build(
     } else {
         Status::Built
     };
+    let board = drawn.board.take().unwrap_or_else(|| rep.board().clone());
+    let mut dims = dimensions(&board);
+    for d in &mut dims {
+        d.text = drawn
+            .texts
+            .iter()
+            .find(|(n, _)| *n == d.name)
+            .map(|(_, t)| t.clone());
+        d.label = drawn
+            .labels
+            .iter()
+            .find(|(n, _)| *n == d.name)
+            .map(|(_, l)| *l);
+    }
     Outcome {
         status,
         failures: Vec::new(),
-        legal_moves: legal_moves(rep.board()),
-        interfaces: interfaces(rep.board()),
-        dimensions: dimensions(rep.board()),
-        exports: Vec::new(),
+        legal_moves: legal_moves(&board),
+        interfaces: interfaces(&board),
+        dimensions: dims,
+        exports: drawn.exports,
         queries: rep.queries().to_vec(),
         kernel: kernel_facts,
         features: Vec::new(),
@@ -198,15 +262,190 @@ pub(crate) fn build(
         unpredicted: rep.unpredicted(),
         settled: rep.settled().to_vec(),
         errored: rep.errored().to_vec(),
-        board: rep.into_board(),
+        board,
         dof: Vec::new(),
-        rounds: 1,
+        rounds,
         rendered: None,
         topology: None,
         instances,
         assembly,
         rehearsal: crate::rehearse::merged(rehearsals, budget),
     }
+}
+
+/// What the kernel drew of an assembly's drawing, read back: the board with
+/// each dimension's value and each balloon's reported place recorded, the
+/// dimensions' texts and labels, the balloons, and the files written.
+#[derive(Default)]
+struct Drawn {
+    board: Option<Board>,
+    texts: Vec<(String, String)>,
+    labels: Vec<(String, (f64, f64))>,
+    balloons: Vec<BalloonFacts>,
+    exports: Vec<ExportFacts>,
+}
+
+/// Two numbers the kernel reported, `x,y`.
+fn pair(r: &Report, key: &str) -> Option<[f64; 2]> {
+    let (x, y) = r.get(key)?.split_once(',')?;
+    Some([x.parse().ok()?, y.parse().ok()?])
+}
+
+/// The assembly's drawing as the kernel drew it, held against the board
+/// (T3.4): every page, group, view, dimension, balloon and table in a sound
+/// state; each group and view where the source placed it; each dimension's
+/// value the board's own number; each balloon where the board placed it,
+/// showing its item; each file written (DXF headless, SVG and PDF by the GUI's
+/// renderer). Every difference is a failure, named.
+fn read_drawing(
+    board: &Board,
+    asm: &Assembly,
+    report: &Report,
+    out_dir: &Path,
+    kernel: &dyn Kernel,
+) -> Result<Drawn, Vec<Failure>> {
+    let d = &asm.drawing;
+    let mut failures = Vec::new();
+    let mut board = board.clone();
+    let named = d
+        .pages
+        .iter()
+        .map(|p| &p.name)
+        .chain(d.groups.iter().map(|g| &g.name))
+        .chain(d.views.iter().map(|v| &v.name))
+        .chain(d.dims.iter().map(|m| &m.name))
+        .chain(d.balloons.iter().map(|b| &b.name))
+        .chain(d.tables.iter().map(|t| &t.name));
+    for name in named {
+        let state = report
+            .get(&format!("drawing.{name}.state"))
+            .cloned()
+            .unwrap_or_default();
+        if state != "ok" {
+            failures.push(Failure::Drawing {
+                label: name.clone(),
+                state,
+            });
+        }
+    }
+    let placed = d
+        .views
+        .iter()
+        .filter(|v| v.in_group.is_none())
+        .map(|v| (&v.name, v.x, v.y))
+        .chain(d.groups.iter().map(|g| (&g.name, g.x, g.y)));
+    for (name, x, y) in placed {
+        let at = pair(report, &format!("view.{name}.at"));
+        if !at.is_some_and(|[kx, ky]| (kx - x).abs() < 1e-3 && (ky - y).abs() < 1e-3) {
+            failures.push(Failure::Drawing {
+                label: name.clone(),
+                state: format!("it is not where it was placed ({x}, {y}): {at:?}"),
+            });
+        }
+    }
+    // the dimensions lowered: those Resolved in their views, in the board's order
+    let lowered: Vec<(DimensionId, &cad_lower::api::Dim)> = board
+        .iter::<DimensionId>()
+        .into_iter()
+        .filter(|id| matches!(board.resolution(*id), Some(Resolution::Resolved(_))))
+        .zip(&d.dims)
+        .collect();
+    let mut drawn = Drawn::default();
+    for (id, m) in &lowered {
+        let Some(name) = board.get(*id).map(|x| x.name().to_owned()) else {
+            continue;
+        };
+        if let Some(t) = report.get(&format!("dim.{}.text", m.name)) {
+            drawn.texts.push((name.clone(), t.clone()));
+        }
+        if let Some([x, y]) = pair(report, &format!("dim.{}.label", m.name)) {
+            drawn.labels.push((name.clone(), (x, y)));
+        }
+        let Some(value) = dimension_value(report, &m.name) else {
+            failures.push(Failure::Drawing {
+                label: name,
+                state: "no value reported".to_owned(),
+            });
+            continue;
+        };
+        match board.record_fact(*id, DimensionFact::Value(value)) {
+            Ok(()) => {}
+            Err(BoardError::DimensionMismatch {
+                predicted,
+                measured,
+                ..
+            }) => failures.push(Failure::DimensionMismatch {
+                dimension: name,
+                predicted,
+                reported: measured,
+            }),
+            Err(e) => failures.push(Failure::Drawing {
+                label: name,
+                state: format!("{e:?}"),
+            }),
+        }
+    }
+    // the balloons lowered: those the board placed, in its order
+    let balloons: Vec<(BalloonId, &cad_lower::api::PageBalloon)> = board
+        .iter::<BalloonId>()
+        .into_iter()
+        .filter(|id| board.get(*id).is_some_and(|b| b.placed().is_some()))
+        .zip(&d.balloons)
+        .collect();
+    for (id, b) in balloons {
+        let (tip, bubble) = (
+            pair(report, &format!("balloon.{}.tip", b.name)),
+            pair(report, &format!("balloon.{}.bubble", b.name)),
+        );
+        let text = report.get(&format!("balloon.{}.text", b.name)).cloned();
+        let (Some(tip), Some(bubble)) = (tip, bubble) else {
+            failures.push(Failure::Drawing {
+                label: b.name.clone(),
+                state: "no place reported".to_owned(),
+            });
+            continue;
+        };
+        if text.as_deref() != Some(b.text.as_str()) {
+            failures.push(Failure::Drawing {
+                label: b.name.clone(),
+                state: format!("it shows {text:?}, not item {}", b.text),
+            });
+        }
+        if let Err(e) = board.record_fact(id, BalloonFact::Reported { tip, bubble }) {
+            failures.push(Failure::Drawing {
+                label: b.name.clone(),
+                state: format!("it is not where the board placed it: {e:?}"),
+            });
+            continue;
+        }
+        if let Some(on) = board.get(id) {
+            drawn.balloons.push(BalloonFacts {
+                name: on.name().to_owned(),
+                view: board
+                    .get(on.view())
+                    .map(|v| v.name().to_owned())
+                    .unwrap_or_default(),
+                instance: board
+                    .get(on.instance())
+                    .map(|i| i.name().to_owned())
+                    .unwrap_or_default(),
+                item: on.item(),
+                tip,
+                bubble,
+            });
+        }
+    }
+    if failures.is_empty() {
+        match write_exports(&|| kernel.render_assembly(asm, out_dir), out_dir, &board) {
+            Ok(e) => drawn.exports = e,
+            Err(f) => failures.push(f),
+        }
+    }
+    if !failures.is_empty() {
+        return Err(failures);
+    }
+    drawn.board = Some(board);
+    Ok(drawn)
 }
 
 /// Check a design without building anything (Law 5): a part as `check`
@@ -506,6 +745,7 @@ fn read(
                     .first()
                     .and_then(|b| board.get(*b))
                     .map(|b| b.items().to_vec()),
+                balloons: Vec::new(),
             },
         ))
     } else {

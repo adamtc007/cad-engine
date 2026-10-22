@@ -246,8 +246,8 @@ fn the_drawing_words_check_their_names_and_named_values() {
     ));
     assert!(place[0].1.contains("takes a position"), "{place:?}");
     // a sheet is a size the template table has
-    let a3 = codes("sheet :size A3 :as drawing\n");
-    assert!(a3[0].1.contains("A4"), "{a3:?}");
+    let a2 = codes("sheet :size A2 :as drawing\n");
+    assert!(a2[0].1.contains("A4, A3"), "{a2:?}");
     // one name, one thing: a dimension takes no name a view has
     let clash = codes(&format!(
         "{base}cube drawing view :from front :scale 1:1 :at 80 mm 150 mm :as v\ncube front-of v dimension :kind distance-x :as v\n"

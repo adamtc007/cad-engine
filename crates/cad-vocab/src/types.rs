@@ -116,10 +116,16 @@ pub enum Ty {
     Point3,
     /// A turn about x, y or z by an angle (`z 90 deg`): only as a named value.
     Rotation,
+    /// The assembly the file makes, its instances where they are placed, as
+    /// `assembly` gives it: what an assembly drawing projects.
+    Assembly,
+    /// A balloon's item in the bill of materials: `auto` (the bill's), or a
+    /// count (`2 off`) the bill must agree with: only as a named value.
+    Item,
 }
 
 impl Ty {
-    pub(crate) const ALL: [Ty; 36] = [
+    pub(crate) const ALL: [Ty; 38] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -156,6 +162,8 @@ impl Ty {
         Ty::Instance,
         Ty::Point3,
         Ty::Rotation,
+        Ty::Assembly,
+        Ty::Item,
     ];
 
     pub(crate) fn name(self) -> &'static str {
@@ -196,12 +204,16 @@ impl Ty {
             Ty::Instance => "instance",
             Ty::Point3 => "point3",
             Ty::Rotation => "rotation",
+            Ty::Assembly => "assembly",
+            Ty::Item => "item",
         }
     }
 
     /// Whether a literal of type `found` may be given where this is declared.
     pub(crate) fn takes(self, found: Ty) -> bool {
-        found == self || (self == Ty::Size && matches!(found, Ty::Length | Ty::Diameter))
+        found == self
+            || (self == Ty::Size && matches!(found, Ty::Length | Ty::Diameter))
+            || (self == Ty::Item && found == Ty::Count)
     }
 
     /// The words a named value of this type is written as, if it is written as a word.
@@ -226,13 +238,14 @@ impl Ty {
             ]),
             Ty::Fit => Some(&cad_board::api::FIT_CLASSES),
             Ty::Projection | Ty::Projections => Some(&["front", "top", "right"]),
-            Ty::SheetSize => Some(&["A4"]),
+            Ty::SheetSize => Some(&["A4", "A3"]),
             Ty::DimensionKind => {
                 Some(&["distance", "distance-x", "distance-y", "diameter", "radius"])
             }
             Ty::DimensionSide => Some(&["below", "above", "left", "right"]),
             Ty::SectionSide => Some(&["left", "right", "above", "below"]),
             Ty::ExportFormat => Some(&["dxf", "svg", "pdf", "step", "stl", "fcstd"]),
+            Ty::Item => Some(&["auto"]),
             Ty::Length
             | Ty::Angle
             | Ty::Diameter
@@ -257,7 +270,8 @@ impl Ty {
             | Ty::Envelope
             | Ty::Instance
             | Ty::Point3
-            | Ty::Rotation => None,
+            | Ty::Rotation
+            | Ty::Assembly => None,
         }
     }
 

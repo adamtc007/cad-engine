@@ -66,3 +66,10 @@
   :op bom
   :gloss "the bill of materials: the instances made so far collected by part, an item each in the order of its first instance, with the part's name, its file, how many, made or tbd, and its volume each; a sub-assembly one item, its own bill nested"
   :example "bom")
+
+(word assembly
+  :inputs []
+  :outputs [(assembly assembly)]
+  :op assembly
+  :gloss "the assembly this file makes, its instances where they are placed, as one shape to draw on a sheet"
+  :example "assembly drawing views :from front top right :scale 1:2 :at 90 mm 140 mm :as headstock-views")

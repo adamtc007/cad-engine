@@ -342,9 +342,8 @@ fn health(body: &Body, r: &KernelReport) -> Vec<Failure> {
 /// Write out the sheets the board asks for, and say what each came to. DXF
 /// was written by the headless run; SVG and PDF are drawn by the GUI's
 /// renderer from the document that run saved.
-fn write_exports(
-    kernel: &dyn Kernel,
-    body: &Body,
+pub(crate) fn write_exports(
+    render: &dyn Fn() -> Result<KernelReport, RunError>,
     out_dir: &Path,
     board: &Board,
 ) -> Result<Vec<ExportFacts>, Failure> {
@@ -354,7 +353,7 @@ fn write_exports(
         .filter_map(|e| board.get(e))
         .collect();
     if asked.iter().any(|e| e.format().needs_gui())
-        && let Err(why) = kernel.render(body, out_dir)
+        && let Err(why) = render()
     {
         let first = asked.iter().find(|e| e.format().needs_gui());
         return Err(Failure::Export {
@@ -810,7 +809,7 @@ pub(crate) fn rounds(
         // GUI's renderer, run only when one is asked for
         let mut exports = Vec::new();
         if drawing_failures.is_empty() {
-            match write_exports(kernel, &body, out_dir, &board) {
+            match write_exports(&|| kernel.render(&body, out_dir), out_dir, &board) {
                 Ok(e) => exports = e,
                 Err(f) => drawing_failures.push(f),
             }

@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use cad_freecad::api::{Report, RunError, Session, render, run, run_assembly};
+use cad_freecad::api::{Report, RunError, Session, render, render_assembly, run, run_assembly};
 use cad_lower::api::{Assembly, Body};
 
 pub trait Kernel {
@@ -20,6 +20,12 @@ pub trait Kernel {
     /// own builds saved (T3.1). Per-run unless the kernel keeps a worker.
     fn run_assembly(&self, a: &Assembly, out_dir: &Path) -> Result<Report, RunError> {
         run_assembly(a, out_dir)
+    }
+
+    /// Write the pages an assembly's drawing exports as SVG or PDF, from the
+    /// document `run_assembly` saved, by the GUI renderer (T3.4).
+    fn render_assembly(&self, a: &Assembly, out_dir: &Path) -> Result<Report, RunError> {
+        render_assembly(a, out_dir)
     }
 }
 

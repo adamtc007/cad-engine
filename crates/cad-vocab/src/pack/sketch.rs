@@ -545,6 +545,7 @@ impl Machine<'_> {
             | Value::Site(..)
             | Value::Sheet(_)
             | Value::View(_)
+            | Value::Assembly
             | Value::Views(_)
             | Value::Pending(_)
             | Value::Unknown

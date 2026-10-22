@@ -238,6 +238,7 @@ impl core::fmt::Debug for cad_lower::api::Measured
 pub fn cad_lower::api::Measured::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_lower::api::Measured
 pub enum cad_lower::api::PageSize
+pub cad_lower::api::PageSize::A3
 pub cad_lower::api::PageSize::A4
 impl core::clone::Clone for cad_lower::api::PageSize
 pub fn cad_lower::api::PageSize::clone(&self) -> Self
@@ -288,6 +289,7 @@ pub fn cad_lower::api::SolidFormat::fmt(&self, &mut core::fmt::Formatter<'_>) ->
 impl core::marker::Copy for cad_lower::api::SolidFormat
 pub struct cad_lower::api::Assembly
 pub cad_lower::api::Assembly::asked: alloc::vec::Vec<(usize, usize)>
+pub cad_lower::api::Assembly::drawing: cad_lower::api::Drawing
 pub cad_lower::api::Assembly::links: alloc::vec::Vec<cad_lower::api::Link>
 pub cad_lower::api::Assembly::name: alloc::string::String
 pub cad_lower::api::Assembly::parts: alloc::vec::Vec<cad_lower::api::PartDocument>
@@ -339,11 +341,13 @@ pub fn cad_lower::api::Dim::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::Dim
 pub fn cad_lower::api::Dim::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_lower::api::Drawing
+pub cad_lower::api::Drawing::balloons: alloc::vec::Vec<cad_lower::api::PageBalloon>
 pub cad_lower::api::Drawing::dims: alloc::vec::Vec<cad_lower::api::Dim>
 pub cad_lower::api::Drawing::exports: alloc::vec::Vec<cad_lower::api::PageExport>
 pub cad_lower::api::Drawing::groups: alloc::vec::Vec<cad_lower::api::ProjGroup>
 pub cad_lower::api::Drawing::pages: alloc::vec::Vec<cad_lower::api::Page>
 pub cad_lower::api::Drawing::solid_exports: alloc::vec::Vec<cad_lower::api::SolidExport>
+pub cad_lower::api::Drawing::tables: alloc::vec::Vec<cad_lower::api::PageTable>
 pub cad_lower::api::Drawing::views: alloc::vec::Vec<cad_lower::api::PartView>
 impl core::clone::Clone for cad_lower::api::Drawing
 pub fn cad_lower::api::Drawing::clone(&self) -> Self
@@ -399,6 +403,20 @@ impl core::cmp::PartialEq for cad_lower::api::Page
 pub fn cad_lower::api::Page::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::Page
 pub fn cad_lower::api::Page::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_lower::api::PageBalloon
+pub cad_lower::api::PageBalloon::bubble: [f64; 2]
+pub cad_lower::api::PageBalloon::name: alloc::string::String
+pub cad_lower::api::PageBalloon::page: alloc::string::String
+pub cad_lower::api::PageBalloon::tbd: bool
+pub cad_lower::api::PageBalloon::text: alloc::string::String
+pub cad_lower::api::PageBalloon::tip: [f64; 2]
+pub cad_lower::api::PageBalloon::view: alloc::string::String
+impl core::clone::Clone for cad_lower::api::PageBalloon
+pub fn cad_lower::api::PageBalloon::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::PageBalloon
+pub fn cad_lower::api::PageBalloon::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::PageBalloon
+pub fn cad_lower::api::PageBalloon::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_lower::api::PageExport
 pub cad_lower::api::PageExport::kind: cad_lower::api::ExportKind
 pub cad_lower::api::PageExport::page: alloc::string::String
@@ -409,6 +427,21 @@ impl core::cmp::PartialEq for cad_lower::api::PageExport
 pub fn cad_lower::api::PageExport::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::PageExport
 pub fn cad_lower::api::PageExport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_lower::api::PageTable
+pub cad_lower::api::PageTable::cells: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>
+pub cad_lower::api::PageTable::last: alloc::string::String
+pub cad_lower::api::PageTable::name: alloc::string::String
+pub cad_lower::api::PageTable::page: alloc::string::String
+pub cad_lower::api::PageTable::scale: f64
+pub cad_lower::api::PageTable::widths: alloc::vec::Vec<(alloc::string::String, u32)>
+pub cad_lower::api::PageTable::x: f64
+pub cad_lower::api::PageTable::y: f64
+impl core::clone::Clone for cad_lower::api::PageTable
+pub fn cad_lower::api::PageTable::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::PageTable
+pub fn cad_lower::api::PageTable::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::PageTable
+pub fn cad_lower::api::PageTable::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_lower::api::PartDocument
 pub cad_lower::api::PartDocument::body: alloc::string::String
 pub cad_lower::api::PartDocument::document: alloc::string::String

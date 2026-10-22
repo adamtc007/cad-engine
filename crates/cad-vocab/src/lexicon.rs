@@ -75,6 +75,12 @@ pub(crate) enum Op {
     Ground,
     /// `bom`: the bill of materials, the instances made so far by part.
     Bom,
+    /// `assembly`: the assembly the file makes, to draw.
+    Assembly,
+    /// `balloon`: an instance's item in the bill, in a view of the assembly.
+    Balloon,
+    /// `bom-table`: the bill of materials drawn on a sheet.
+    BomTable,
     /// `sheet`: a drawing sheet (layer 9).
     Sheet,
     /// `view`: a view of a solid on a sheet.
@@ -150,6 +156,9 @@ impl Op {
             "mate" => Some(Op::Mate),
             "ground" => Some(Op::Ground),
             "bom" => Some(Op::Bom),
+            "assembly" => Some(Op::Assembly),
+            "drawing-balloon" => Some(Op::Balloon),
+            "drawing-bom-table" => Some(Op::BomTable),
             "drawing-sheet" => Some(Op::Sheet),
             "drawing-view" => Some(Op::View),
             "drawing-views" => Some(Op::Views),
@@ -560,7 +569,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 47] = [
+    const BASE: [&str; 50] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -608,6 +617,9 @@ mod tests {
         "mate",
         "ground",
         "bom",
+        "assembly",
+        "balloon",
+        "bom-table",
     ];
 
     #[test]
@@ -699,6 +711,8 @@ mod tests {
             labelled,
             vec![
                 "axis-through",
+                "balloon",
+                "bom-table",
                 "chamfer",
                 "dimension",
                 "expose",

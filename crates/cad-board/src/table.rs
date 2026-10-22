@@ -14,6 +14,7 @@ use std::convert::Infallible;
 
 use crate::assembly::Placement;
 use crate::assembly::{Instance, Part};
+use crate::balloon::{Balloon, BomTable};
 use crate::board::{Cursor, Cut, FeatureState, NodeId, Pattern};
 use crate::bom::Bom;
 use crate::choice::ChoicePoint;
@@ -49,6 +50,8 @@ pub(crate) enum NodeKind {
     Mate,
     Choice,
     Bom,
+    Balloon,
+    BomTable,
 }
 
 impl NodeKind {
@@ -69,7 +72,9 @@ impl NodeKind {
             | NodeKind::Instance
             | NodeKind::Mate
             | NodeKind::Choice
-            | NodeKind::Bom => false,
+            | NodeKind::Bom
+            | NodeKind::Balloon
+            | NodeKind::BomTable => false,
         }
     }
 }
@@ -142,6 +147,8 @@ pub(crate) enum Record {
     Mate(Mate),
     Choice(ChoicePoint),
     Bom(Bom),
+    Balloon(Balloon),
+    BomTable(BomTable),
 }
 
 impl Record {
@@ -162,6 +169,8 @@ impl Record {
             Record::Mate(_) => NodeKind::Mate,
             Record::Choice(_) => NodeKind::Choice,
             Record::Bom(_) => NodeKind::Bom,
+            Record::Balloon(_) => NodeKind::Balloon,
+            Record::BomTable(_) => NodeKind::BomTable,
         }
     }
 }
@@ -200,6 +209,10 @@ pub(crate) enum Fact {
     Items(Vec<ViewId>),
     /// The alternative a choice point was settled by.
     Settled(usize),
+    /// Where the board placed a balloon: its leader's tip and its bubble.
+    BalloonPlaced([f64; 2], [f64; 2]),
+    /// Where the kernel reports a balloon, held against where it was placed.
+    BalloonReported([f64; 2], [f64; 2]),
 }
 
 impl Fact {
@@ -232,6 +245,8 @@ impl Fact {
             Fact::Ground => 15,
             Fact::Placed(_) => 16,
             Fact::Settled(_) => 17,
+            Fact::BalloonPlaced(..) => 18,
+            Fact::BalloonReported(..) => 19,
         }
     }
 }
@@ -267,6 +282,12 @@ impl Row {
             }
             (Record::ViewGroup(g), Fact::Items(items)) => g.items = items,
             (Record::Choice(c), Fact::Settled(n)) => crate::choice::settle(c, n),
+            (Record::Balloon(b), Fact::BalloonPlaced(tip, bubble)) => {
+                b.placed = Some((tip, bubble))
+            }
+            (Record::Balloon(b), Fact::BalloonReported(tip, bubble)) => {
+                b.reported = Some((tip, bubble));
+            }
             (_, fact) => match self.facts.iter_mut().find(|f| fact.replaces(f)) {
                 Some(f) => *f = fact,
                 None => {
@@ -669,7 +690,9 @@ impl Stored for NodeId {
             | Record::Instance(_)
             | Record::Mate(_)
             | Record::Choice(_)
-            | Record::Bom(_) => None,
+            | Record::Bom(_)
+            | Record::Balloon(_)
+            | Record::BomTable(_) => None,
         }
     }
     fn fact(

@@ -195,6 +195,8 @@ pub struct Body {
 pub enum PageSize {
     /// A4 landscape.
     A4,
+    /// A3 landscape.
+    A3,
 }
 
 /// A drawing page on the template of its size.
@@ -339,6 +341,38 @@ pub struct Dim {
     pub refs: Vec<String>,
 }
 
+/// A balloon on a view of the assembly: the view it is drawn in, its
+/// leader's tip and its bubble in the view's own coordinates (unscaled,
+/// about its centre), as the board placed them, the item it shows, and
+/// whether that item is a tbd part's (its bubble square, not round).
+#[derive(Clone, Debug, PartialEq)]
+pub struct PageBalloon {
+    pub name: String,
+    pub page: String,
+    pub view: String,
+    pub tip: [f64; 2],
+    pub bubble: [f64; 2],
+    pub text: String,
+    pub tbd: bool,
+}
+
+/// The bill of materials as a table on a page: the cells of its sheet of
+/// cells (`A1` and its content as the sheet reads it: text, quoted), the
+/// last cell the table shows, each column's width (in the sheet's pixels),
+/// where its centre stands on the page, and the scale it is drawn at (of the
+/// sheet of cells' own size).
+#[derive(Clone, Debug, PartialEq)]
+pub struct PageTable {
+    pub name: String,
+    pub page: String,
+    pub cells: Vec<(String, String)>,
+    pub last: String,
+    pub widths: Vec<(String, u32)>,
+    pub x: f64,
+    pub y: f64,
+    pub scale: f64,
+}
+
 /// What a page is written out as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ExportKind {
@@ -381,6 +415,9 @@ pub struct Drawing {
     pub groups: Vec<ProjGroup>,
     pub views: Vec<PartView>,
     pub dims: Vec<Dim>,
+    /// An assembly drawing's balloons, placed, and its bill of materials tables.
+    pub balloons: Vec<PageBalloon>,
+    pub tables: Vec<PageTable>,
     pub exports: Vec<PageExport>,
     pub solid_exports: Vec<SolidExport>,
 }

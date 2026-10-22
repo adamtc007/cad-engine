@@ -76,7 +76,8 @@ WORDS = {
     "TechDraw::DrawViewSection": "`section-view` (T2.4)",
     "TechDraw::DrawComplexSection": "`section-view` (T2.4)",
     "TechDraw::DrawViewDetail": "T2.4",
-    "TechDraw::DrawViewBalloon": "T2.4 (BOM)",
+    "TechDraw::DrawViewBalloon": "`balloon` (T3.4)",
+    "TechDraw::DrawViewSpreadsheet": "`bom-table` (T3.4)",
     "TechDraw::DrawHatch": "T2.4 sections",
     "TechDraw::DrawGeomHatch": "T2.4 sections",
 }
@@ -93,6 +94,21 @@ STRING = re.compile(r'"((?:[^"\\]|\\.)*)"')
 JOURNAL_PROP = re.compile(r"\.([A-Z][A-Za-z0-9]+)\s*=(?!=)")
 CPP_PROP = re.compile(r"->([A-Z][A-Za-z0-9]+)\.(?:setValue|setValues)\s*\(")
 CALL = re.compile(r"\b(\w+)\s*\(")
+# a method called on another object: `scenePage->createBalloon(...)`
+ARROW_CALL = re.compile(r"->(\w+)\s*\(")
+# a property an App method sets on its own object: `OriginX.setValue(...)`
+SELF_PROP = re.compile(r"(?<![\w>.])([A-Z][A-Za-z0-9]*)\.(?:setValue|setValues)\s*\(")
+
+# Gui sources outside Command*.cpp and Task*.cpp that a command reaches
+# through another object, read for their definitions only (never as
+# commands): where TechDraw_Balloon creates its balloon, in the page's scene
+# (`QGSPage::createBalloon`). For a module named here, a setter any command
+# calls through an object (`balloon->setOrigin(...)`, `dim->setReferences2d(...)`)
+# is also followed into the module's App sources for the properties it sets
+# on its own object.
+HELPERS = {
+    "TechDraw": ["QGSPage.cpp"],
+}
 
 
 def body_from(text, open_brace):
@@ -152,8 +168,11 @@ def facts(body):
 def module_facts(gui_dir):
     """Per command (and per task panel), what it creates and sets, through its helpers."""
     files = sorted(list(gui_dir.glob("Command*.cpp")) + list(gui_dir.glob("Task*.cpp")))
+    helpers = [gui_dir / h for h in HELPERS.get(gui_dir.parent.name, []) if (gui_dir / h).is_file()]
     commands = {}
     defs = {}
+    # a helper's methods, by name: reached through another object
+    through = {}
     bodies = []
     for f in files:
         text = f.read_text(errors="replace")
@@ -162,12 +181,29 @@ def module_facts(gui_dir):
         for owner, name, body in functions(text):
             bodies.append((f.name, owner, name, body))
             defs.setdefault((owner, name), []).append(body)
+    for f in helpers:
+        for owner, name, body in functions(f.read_text(errors="replace")):
+            if owner:
+                defs.setdefault((owner, name), []).append(body)
+                through.setdefault(name, set()).add(owner)
+    # the App setters a helper may call, by name: what each sets on its object
+    setters = {}
+    if helpers:
+        for f in sorted((gui_dir.parent / "App").glob("*.cpp")):
+            for owner, name, body in functions(f.read_text(errors="replace")):
+                if owner and name.startswith("set") and name[3:4].isupper():
+                    setters.setdefault(name, set()).update(SELF_PROP.findall(body))
 
     def closure(owner, body, seen):
         made, props = facts(body)
+        for callee in set(ARROW_CALL.findall(body)):
+            props |= setters.get(callee, set())
         for callee in set(CALL.findall(body)):
-            # a method of the caller's own class, else a free function of the module
+            # a method of the caller's own class, else a free function of the
+            # module, else a helper's method called through its object
             key = (owner, callee) if (owner, callee) in defs else (None, callee)
+            if key not in defs and len(through.get(callee, ())) == 1 and f"->{callee}" in body:
+                key = (next(iter(through[callee])), callee)
             if key in seen or key not in defs:
                 continue
             seen.add(key)
@@ -239,7 +275,7 @@ def generate(src):
     out = [
         BEGIN,
         "",
-        f"Read from FreeCAD `{commit}` by `scripts/substrate-map.py`; each object a GUI command or task panel creates (`journal`: a `doCommand` sentence; `direct`: `addObject<T>` in C++; `interpolated`: a journal sentence with the type filled in at run time), and the properties it sets, through the helpers it calls in its own module.",
+        f"Read from FreeCAD `{commit}` by `scripts/substrate-map.py`; each object a GUI command or task panel creates (`journal`: a `doCommand` sentence; `direct`: `addObject<T>` in C++; `interpolated`: a journal sentence with the type filled in at run time), and the properties it sets, through the helpers it calls in its own module (for TechDraw, also the page's scene, `QGSPage.cpp`, and the App setters a command calls on an object, `setOrigin`, `setReferences2d`, …).",
         "",
     ]
     summary = ["| Workbench | Gui files read | Commands and panels that create objects | Created direct | journal | interpolated |", "| --- | --- | --- | --- | --- | --- |"]

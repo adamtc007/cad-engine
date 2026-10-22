@@ -14,6 +14,7 @@
 
 use std::convert::Infallible;
 
+use crate::assembly::{InstanceId, InterfaceGeometry};
 use crate::board::{Board, BoardError, NodeId};
 use crate::frame::{cross, sub};
 use crate::kinds::EdgeKind;
@@ -49,14 +50,17 @@ pub struct ExportId(pub(crate) usize);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum SheetSize {
     A4,
+    /// For an assembly drawing at 1:2 (T3.4).
+    A3,
 }
 
 impl SheetSize {
-    pub const ALL: [SheetSize; 1] = [SheetSize::A4];
+    pub const ALL: [SheetSize; 2] = [SheetSize::A4, SheetSize::A3];
 
     pub fn name(self) -> &'static str {
         match self {
             SheetSize::A4 => "A4",
+            SheetSize::A3 => "A3",
         }
     }
 
@@ -512,13 +516,15 @@ impl Sheet {
     }
 }
 
-/// A view: the solid it projects, the sheet it is on, which way it looks, at
-/// what scale and where on the sheet (its centre, mm from the lower left).
+/// A view: the solid it projects (or, `None`, the assembly the file makes:
+/// its instances where they are placed, as one shape), the sheet it is on,
+/// which way it looks, at what scale and where on the sheet (its centre, mm
+/// from the lower left).
 #[derive(Clone, Debug, PartialEq)]
 pub struct View {
     pub(crate) name: String,
     pub(crate) sheet: SheetId,
-    pub(crate) projects: NodeId,
+    pub(crate) projects: Option<NodeId>,
     pub(crate) projection: Projection,
     pub(crate) scale: f64,
     pub(crate) at: [f64; 2],
@@ -540,7 +546,28 @@ impl View {
         View {
             name: name.into(),
             sheet,
-            projects,
+            projects: Some(projects),
+            projection,
+            scale,
+            at,
+            group: None,
+            section: None,
+        }
+    }
+
+    /// A view of the assembly the file makes (T3.4): its instances where they
+    /// are placed, projected as one shape.
+    pub fn of_assembly(
+        name: impl Into<String>,
+        sheet: SheetId,
+        projection: Projection,
+        scale: f64,
+        at: [f64; 2],
+    ) -> View {
+        View {
+            name: name.into(),
+            sheet,
+            projects: None,
             projection,
             scale,
             at,
@@ -557,8 +584,9 @@ impl View {
         self.sheet
     }
 
-    /// The solid the view projects (the `projects` edge).
-    pub fn projects(&self) -> NodeId {
+    /// The solid the view projects (the `projects` edge); `None` for a view
+    /// of the assembly.
+    pub fn projects(&self) -> Option<NodeId> {
         self.projects
     }
 
@@ -621,7 +649,7 @@ impl View {
 pub struct ViewGroup {
     pub(crate) name: String,
     pub(crate) sheet: SheetId,
-    pub(crate) projects: NodeId,
+    pub(crate) projects: Option<NodeId>,
     pub(crate) scale: f64,
     pub(crate) at: [f64; 2],
     pub(crate) items: Vec<ViewId>,
@@ -636,8 +664,9 @@ impl ViewGroup {
         self.sheet
     }
 
-    /// The solid its items project (each item's `projects` edge).
-    pub fn projects(&self) -> NodeId {
+    /// The solid its items project (each item's `projects` edge); `None`
+    /// for a group of the assembly.
+    pub fn projects(&self) -> Option<NodeId> {
         self.projects
     }
 
@@ -665,7 +694,16 @@ pub struct Dimension {
     pub(crate) kind: DimensionKind,
     pub(crate) side: Option<DimensionSide>,
     pub(crate) offset: Option<(f64, f64)>,
-    pub(crate) reference: crate::select::RefId,
+    /// What it is drawn on: a reference to a solid's elements, or in an
+    /// assembly's view, an interface of each of two instances.
+    pub(crate) on: DimensionOn,
+}
+
+/// What a dimension is drawn on.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum DimensionOn {
+    Reference(crate::select::RefId),
+    Interfaces([(InstanceId, String); 2]),
 }
 
 impl Dimension {
@@ -684,7 +722,27 @@ impl Dimension {
             kind,
             side,
             offset,
-            reference,
+            on: DimensionOn::Reference(reference),
+        }
+    }
+
+    /// A dimension in a view of the assembly between an interface of each of
+    /// two instances (T3.4): the centre distance of two caps' seats.
+    pub fn between(
+        name: impl Into<String>,
+        view: ViewId,
+        measure: impl Into<Measure>,
+        offset: Option<(f64, f64)>,
+        interfaces: [(InstanceId, String); 2],
+    ) -> Dimension {
+        let Measure { kind, side } = measure.into();
+        Dimension {
+            name: name.into(),
+            view,
+            kind,
+            side,
+            offset,
+            on: DimensionOn::Interfaces(interfaces),
         }
     }
 
@@ -719,8 +777,22 @@ impl Dimension {
         }
     }
 
-    pub fn reference(&self) -> crate::select::RefId {
-        self.reference
+    /// The reference to a solid's elements it is drawn on; `None` for one
+    /// between two instances' interfaces.
+    pub fn reference(&self) -> Option<crate::select::RefId> {
+        match self.on {
+            DimensionOn::Reference(r) => Some(r),
+            DimensionOn::Interfaces(_) => None,
+        }
+    }
+
+    /// The two instances' interfaces it is drawn between, in an assembly's
+    /// view; `None` for one on a reference.
+    pub fn interfaces(&self) -> Option<[(InstanceId, &str); 2]> {
+        match &self.on {
+            DimensionOn::Interfaces([(a, x), (b, y)]) => Some([(*a, x.as_str()), (*b, y.as_str())]),
+            DimensionOn::Reference(_) => None,
+        }
     }
 }
 
@@ -821,7 +893,7 @@ impl ViewGeometry {
 #[derive(Clone, Debug, PartialEq)]
 pub struct InView {
     pub(crate) view_refs: Vec<ElementName>,
-    pub(crate) base: NodeId,
+    pub(crate) base: Option<NodeId>,
     pub(crate) refs: Vec<ElementName>,
     pub(crate) value: f64,
     pub(crate) drawn_as: DimensionKind,
@@ -833,8 +905,9 @@ impl InView {
         &self.view_refs
     }
 
-    /// The feature whose shape `refs` belong to.
-    pub fn base(&self) -> NodeId {
+    /// The feature whose shape `refs` belong to; `None` for one measured in
+    /// an assembly's view, which reads no solid's elements.
+    pub fn base(&self) -> Option<NodeId> {
         self.base
     }
 
@@ -923,6 +996,13 @@ pub enum Unmeasurable {
     /// In a section a dimension is drawn on the cut of a bore: a cylinder
     /// whose axis lies square to the section's normal.
     NotCut,
+    /// In an assembly's view an interface is dimensioned where the view
+    /// draws it as one thing: a face seen edge-on (a line), a bore or journal
+    /// seen end-on (its circle's centre).
+    NotDrawnAsOne,
+    /// Between two instances' interfaces a dimension is a distance across
+    /// or up the view.
+    BetweenNeedsAnAxis,
 }
 
 /// A 3D edge as the view would draw it, how near the viewer it lies, and for
@@ -1338,7 +1418,7 @@ pub fn resolve_in_view(
                 }
                 candidates.push(InView {
                     view_refs: vr,
-                    base,
+                    base: Some(base),
                     refs: sr,
                     value,
                     drawn_as: kind,
@@ -1349,7 +1429,7 @@ pub fn resolve_in_view(
     }
     Ok(Resolution::Resolved(InView {
         view_refs,
-        base,
+        base: Some(base),
         refs,
         value,
         drawn_as: kind,
@@ -1418,7 +1498,7 @@ fn between_centres(
                     many.iter()
                         .map(|v| InView {
                             view_refs: vec![v.name.clone()],
-                            base,
+                            base: Some(base),
                             refs: Vec::new(),
                             value: 0.0,
                             drawn_as: kind,
@@ -1430,7 +1510,7 @@ fn between_centres(
     }
     Ok(Resolution::Resolved(InView {
         view_refs,
-        base,
+        base: Some(base),
         refs: Vec::new(),
         value: (coord(a, k) - coord(b, k)).abs(),
         drawn_as: kind,
@@ -1447,6 +1527,170 @@ fn between_centres(
 /// or up the view). Every line must be one of the view's edges and every foot
 /// one of its vertices, matched by coincidence; what the cut shows is not an
 /// element of the solid, so the dimension is measured in the view.
+/// What an interface draws in a view, its geometry placed in the
+/// assembly's frame: a face seen edge-on, a line (its ends in the view); a
+/// cylinder seen end-on, its circle's centre.
+enum Drawn {
+    Line([f64; 2], [f64; 2]),
+    Centre([f64; 2]),
+}
+
+fn drawn(view: &View, centre: Vec3, g: &InterfaceGeometry, tol: f64) -> Option<Drawn> {
+    let (d, x, y) = (view.direction(), view.x_direction(), view.y_direction());
+    let at = |q: Vec3| [dot(sub(q, centre), x), dot(sub(q, centre), y)];
+    match g {
+        InterfaceGeometry::Plane(p) => {
+            // seen edge-on: its normal square to the direction of view
+            if dot(p.normal, d).abs() > TOL {
+                return None;
+            }
+            let points: Vec<[f64; 2]> = p
+                .outline
+                .iter()
+                .flat_map(|c| match *c {
+                    Curve::Line { from, to } => vec![at(from), at(to)],
+                    Curve::Circle {
+                        centre: c,
+                        axis,
+                        radius,
+                    } => {
+                        // a round edge of an edge-on face reaches its radius
+                        // either way along the face, across the view
+                        let u = cross(axis, d);
+                        let n = dot(u, u).sqrt();
+                        if n <= TOL {
+                            return Vec::new();
+                        }
+                        let u = u.map(|v| v / n * radius);
+                        vec![at(crate::topology::zip3(c, u, |a, b| a + b)), at(sub(c, u))]
+                    }
+                    Curve::Other => Vec::new(),
+                })
+                .collect();
+            let first = *points.first()?;
+            // the axis the line runs along: the one its points spread over
+            let spread = |k: usize| {
+                let (lo, hi) = points
+                    .iter()
+                    .map(|q| coord(*q, k))
+                    .fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), v| {
+                        (l.min(v), h.max(v))
+                    });
+                hi - lo
+            };
+            let along = usize::from(spread(1) > spread(0));
+            let end = |high: bool| {
+                points.iter().copied().fold(first, |best, q| {
+                    let further = if high {
+                        coord(q, along) > coord(best, along)
+                    } else {
+                        coord(q, along) < coord(best, along)
+                    };
+                    if further { q } else { best }
+                })
+            };
+            let (a, b) = (end(false), end(true));
+            if (coord(a, along) - coord(b, along)).abs() <= tol {
+                return None;
+            }
+            Some(Drawn::Line(a, b))
+        }
+        InterfaceGeometry::Cylinder(c) => {
+            ((dot(c.direction, d).abs() - 1.0).abs() <= TOL).then(|| Drawn::Centre(at(c.point)))
+        }
+        InterfaceGeometry::Holes(_) => None,
+    }
+}
+
+/// Resolve a dimension in a view of the assembly between an interface of
+/// each of two instances, their geometry placed where the instances are
+/// (T3.4: the centre distance of two caps' seats). Each must be drawn as
+/// one thing: a face seen edge-on is a line, which a distance across or up
+/// measures square to (the line runs the other way), from its end on the
+/// side the dimension is placed (by default the lowest along it, as between
+/// two of a part's lines); a bore seen end-on is its centre. Each end is
+/// one of the view's vertices, matched by coincidence: none is Lost-in-view,
+/// several Ambiguous. Measured in the view: an assembly's view reads no
+/// solid's elements, so the dimension has only 2D references.
+pub fn resolve_between(
+    view: &View,
+    geometry: &ViewGeometry,
+    measure: impl Into<Measure>,
+    ends: [&InterfaceGeometry; 2],
+) -> Result<Resolution<InView>, Unmeasurable> {
+    let Measure { kind, side } = measure.into();
+    let k = match kind {
+        DimensionKind::DistanceX => 0,
+        DimensionKind::DistanceY => 1,
+        DimensionKind::Distance | DimensionKind::Diameter | DimensionKind::Radius => {
+            return Err(Unmeasurable::BetweenNeedsAnAxis);
+        }
+    };
+    // the report's precision, at the least: placed geometry is a sum of turns
+    let tol = view.tolerance().max(1e-6);
+    let along = other_axis(k);
+    let (axis, high) = side.map_or((along, false), DimensionSide::end);
+    if axis != along {
+        return Err(Unmeasurable::SideNotAlongTheLines);
+    }
+    let [a, b] = ends;
+    let mut points = Vec::with_capacity(2);
+    for g in [a, b] {
+        let point = match drawn(view, geometry.centre, g, tol) {
+            Some(Drawn::Centre(c)) => c,
+            Some(Drawn::Line(p, q)) => {
+                // square to the axis measured along
+                if (coord(p, k) - coord(q, k)).abs() > tol {
+                    return Err(Unmeasurable::NotSquare);
+                }
+                if (coord(p, axis) <= coord(q, axis)) != high {
+                    p
+                } else {
+                    q
+                }
+            }
+            None => return Err(Unmeasurable::NotDrawnAsOne),
+        };
+        points.push(point);
+    }
+    let picks: Vec<Vec<ElementName>> = points
+        .iter()
+        .map(|p| {
+            geometry
+                .vertices
+                .iter()
+                .filter(|v| (v.at[0] - p[0]).abs() <= tol && (v.at[1] - p[1]).abs() <= tol)
+                .map(|v| v.name.clone())
+                .collect()
+        })
+        .collect();
+    let value = match points.as_slice() {
+        [p, q] => (coord(*p, k) - coord(*q, k)).abs(),
+        _ => return Err(Unmeasurable::NotDrawnAsOne),
+    };
+    if picks.iter().any(Vec::is_empty) {
+        return Ok(Resolution::Lost(LostReason::NoMatch));
+    }
+    let reading = |view_refs: Vec<ElementName>| InView {
+        view_refs,
+        base: None,
+        refs: Vec::new(),
+        value,
+        drawn_as: kind,
+    };
+    match picks.as_slice() {
+        [one, two] if one.len() == 1 && two.len() == 1 => Ok(Resolution::Resolved(reading(
+            one.iter().chain(two).cloned().collect(),
+        ))),
+        [one, two] => Ok(Resolution::from_matches(
+            one.iter()
+                .flat_map(|v| two.iter().map(move |w| reading(vec![v.clone(), w.clone()])))
+                .collect(),
+        )),
+        _ => Err(Unmeasurable::NotDrawnAsOne),
+    }
+}
+
 fn resolve_in_section(
     view: &View,
     section: &Section,
@@ -1572,7 +1816,7 @@ fn resolve_in_section(
                     many.iter()
                         .map(|v| InView {
                             view_refs: vec![v.name.clone()],
-                            base: set.base(),
+                            base: Some(set.base()),
                             refs: Vec::new(),
                             value: 0.0,
                             drawn_as,
@@ -1603,7 +1847,7 @@ fn resolve_in_section(
     };
     Ok(Resolution::Resolved(InView {
         view_refs,
-        base: set.base(),
+        base: Some(set.base()),
         refs: Vec::new(),
         value,
         drawn_as,
@@ -1657,14 +1901,20 @@ impl Stored for ViewId {
     stored_common!(ViewId, View, View, BoardError::NoSuchView);
     /// A view projects a feature of the history onto a sheet already made.
     fn admit(board: &Board, view: &View) -> Result<(), BoardError> {
-        board.feature_kind(view.projects)?;
+        if let Some(p) = view.projects {
+            board.feature_kind(p)?;
+        }
         if board.get(view.sheet).is_none() {
             return Err(BoardError::NoSuchSheet(view.sheet));
         }
         Ok(())
     }
     fn edges(view: &View) -> Vec<(EdgeKind, Key)> {
-        let mut edges = vec![(EdgeKind::Projects, view.projects.key())];
+        let mut edges: Vec<(EdgeKind, Key)> = view
+            .projects
+            .map(|p| (EdgeKind::Projects, p.key()))
+            .into_iter()
+            .collect();
         if let Some(s) = &view.section {
             edges.push((EdgeKind::SectionOf, s.base.key()));
         }
@@ -1698,9 +1948,16 @@ impl Stored for DimensionId {
         if board.get(d.view).is_none() {
             return Err(BoardError::NoSuchView(d.view));
         }
-        board
-            .get(d.reference)
-            .ok_or(BoardError::UnknownReference(d.reference))?;
+        match &d.on {
+            DimensionOn::Reference(r) => {
+                board.get(*r).ok_or(BoardError::UnknownReference(*r))?;
+            }
+            DimensionOn::Interfaces(ends) => {
+                for (i, _) in ends {
+                    board.get(*i).ok_or(BoardError::UnknownInstance(*i))?;
+                }
+            }
+        }
         Ok(())
     }
     fn edges(d: &Dimension) -> Vec<(EdgeKind, Key)> {
@@ -2327,7 +2584,7 @@ mod tests {
         let view = b.view(right).expect("a view");
         assert_eq!(view.name(), "views.right");
         assert_eq!(view.group(), Some((g, GroupSlot::Right)));
-        assert_eq!((view.projects(), view.scale()), (cube, 0.5));
+        assert_eq!((view.projects(), view.scale()), (Some(cube), 0.5));
         assert_eq!(b.views().len(), 3);
         assert_eq!(
             b.add_view_group(
@@ -2813,5 +3070,82 @@ mod tests {
             assert_eq!(DimensionKind::parse(k.name()), Some(k));
         }
         assert_eq!(SheetSize::parse("A4"), Some(SheetSize::A4));
+    }
+
+    /// Between two instances' interfaces in a view of the assembly (T3.4):
+    /// the headstock's two caps' seats, seen edge-on in its front view as
+    /// lines across it, a distance up between their left-hand ends, each the
+    /// view's one vertex there (as the kernel drew the view, probed on
+    /// 1.1.4). A seat seen face-on is no line: refused, and so is a
+    /// distance along neither axis; a vertex not drawn there is Lost.
+    #[test]
+    fn a_dimension_between_two_instances_seats_is_resolved_in_the_view() {
+        use crate::assembly::PlaneSite;
+        let seat = |z: f64, normal: f64| {
+            InterfaceGeometry::Plane(PlaneSite {
+                origin: [60.0, 40.0, z],
+                normal: [0.0, 0.0, normal],
+                outline: vec![
+                    Curve::Line {
+                        from: [0.0, 0.0, z],
+                        to: [120.0, 0.0, z],
+                    },
+                    Curve::Line {
+                        from: [120.0, 0.0, z],
+                        to: [120.0, 80.0, z],
+                    },
+                    Curve::Circle {
+                        centre: [20.0, 15.0, z],
+                        axis: [0.0, 0.0, 1.0],
+                        radius: 4.0,
+                    },
+                ],
+            })
+        };
+        let (upper, lower) = (seat(60.0, -1.0), seat(0.0, 1.0));
+        let view = View::of_assembly("front", SheetId(0), Projection::Front, 0.5, [90.0, 140.0]);
+        let vertex = |n: &str, at: [f64; 2]| ViewVertex::new(ElementName::new(n), at);
+        let g = ViewGeometry::new(
+            [60.0, 112.5, 142.5],
+            Vec::new(),
+            vec![
+                vertex("Vertex0", [-60.0, -142.5]),
+                vertex("Vertex1", [-60.0, -82.5]),
+                vertex("Vertex2", [60.0, -142.5]),
+            ],
+        );
+        let r = resolve_between(&view, &g, DimensionKind::DistanceY, [&upper, &lower]).unwrap();
+        let Resolution::Resolved(in_view) = r else {
+            panic!("{r:?}");
+        };
+        let names: Vec<&str> = in_view
+            .view_refs()
+            .iter()
+            .map(ElementName::as_str)
+            .collect();
+        assert_eq!(names, ["Vertex1", "Vertex0"]);
+        assert_eq!(in_view.value(), 60.0);
+        assert!(in_view.projected() && in_view.base().is_none());
+        // drawn on the right-hand ends: Vertex3 is not drawn there
+        let right = Measure::new(DimensionKind::DistanceY, Some(DimensionSide::Right));
+        assert!(matches!(
+            resolve_between(&view, &g, right, [&upper, &lower]),
+            Ok(Resolution::Lost(_))
+        ));
+        // seen from above, a seat is face-on: no line
+        let top = View::of_assembly("top", SheetId(0), Projection::Top, 0.5, [90.0, 140.0]);
+        assert_eq!(
+            resolve_between(&top, &g, DimensionKind::DistanceY, [&upper, &lower]),
+            Err(Unmeasurable::NotDrawnAsOne)
+        );
+        assert_eq!(
+            resolve_between(&view, &g, DimensionKind::Distance, [&upper, &lower]),
+            Err(Unmeasurable::BetweenNeedsAnAxis)
+        );
+        // the seats run across the view: not square to a distance across
+        assert_eq!(
+            resolve_between(&view, &g, DimensionKind::DistanceX, [&upper, &lower]),
+            Err(Unmeasurable::NotSquare)
+        );
     }
 }

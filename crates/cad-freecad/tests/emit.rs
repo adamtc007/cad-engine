@@ -88,6 +88,8 @@ fn the_building_half_of_the_script_holds_no_logic() {
             "vw = []",
             "views = {}",
             "dd = []",
+            "bl = []",
+            "tb = []",
             "d = body.newObject(",
             "d.MapMode = ",
             "d.Placement = ",
@@ -388,8 +390,8 @@ fn patterns_are_emitted_as_the_original_the_direction_and_the_numbers() {
 fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
     use cad_lower::api::{
         Body, Dim, DimKind, DimText, Drawing, ExportKind, Feature, GroupItem, ItemKind, Looking,
-        Measured, Mm, Page, PageExport, PageSize, PartView, ProjGroup, SectionCut, Sketch,
-        SolidExport, SolidFormat,
+        Measured, Mm, Page, PageBalloon, PageExport, PageSize, PageTable, PartView, ProjGroup,
+        SectionCut, Sketch, SolidExport, SolidFormat,
     };
     let b = Body {
         name: "Part".into(),
@@ -523,6 +525,25 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
                 kind: ExportKind::Dxf,
                 path: "cube.dxf".into(),
             }],
+            balloons: vec![PageBalloon {
+                name: "spindle_balloon".into(),
+                page: "drawing".into(),
+                view: "front_view".into(),
+                tip: [-30.0, 40.0],
+                bubble: [10.0, 80.0],
+                text: "3".into(),
+                tbd: true,
+            }],
+            tables: vec![PageTable {
+                name: "parts_list".into(),
+                page: "drawing".into(),
+                cells: vec![("A1".into(), "'ITEM".into()), ("A2".into(), "'2.1".into())],
+                last: "A2".into(),
+                widths: vec![("A".into(), 48)],
+                x: 120.0,
+                y: 45.0,
+                scale: 0.8,
+            }],
             solid_exports: vec![
                 SolidExport {
                     object: "cube".into(),
@@ -603,6 +624,28 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
             "m.Y = ",
             "views['section_a'].makeCosmeticVertex(",
             "dd.append(",
+            "bn = doc.addObject('TechDraw::DrawViewBalloon', ",
+            "bn.SourceView = ",
+            "bn.OriginX = ",
+            "bn.OriginY = ",
+            "bn.Text = ",
+            "bn.X = ",
+            "bn.Y = ",
+            "bn.BubbleShape = 'Square'",
+            "doc.getObject('drawing').addView(bn)",
+            "bl.append(",
+            "c = doc.addObject('Spreadsheet::Sheet', ",
+            "c.set(",
+            "c.setColumnWidth(",
+            "tv = doc.addObject('TechDraw::DrawViewSpreadsheet', ",
+            "tv.Source = c",
+            "tv.CellEnd = ",
+            "tv.ScaleType = 'Custom'",
+            "tv.Scale = ",
+            "doc.getObject('drawing').addView(tv)",
+            "tv.X = ",
+            "tv.Y = ",
+            "tb.append(",
         ];
         assert!(
             known.iter().any(|k| line.starts_with(k)),
@@ -646,6 +689,11 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
         // the points a dimension waiting on a value is drawn at, marked
         "doc.recompute()\nviews['section_a'].makeCosmeticVertex(V(0.0,30.0,0.0))\nviews['section_a'].makeCosmeticVertex(V(0.0,-30.0,0.0))\ndoc.recompute()\n",
         "m.References3D = [(doc.getObject('cube'), \"Vertex1\"), (doc.getObject('cube'), \"Vertex3\")]\n",
+        // a balloon: its tip and its bubble the board's, in its view; a tbd
+        // part's square
+        "bn = doc.addObject('TechDraw::DrawViewBalloon', 'spindle_balloon')\nbn.SourceView = views['front_view']\nbn.OriginX = -30.0\nbn.OriginY = 40.0\nbn.Text = '3'\nbn.X = 10.0\nbn.Y = 80.0\nbn.BubbleShape = 'Square'\ndoc.getObject('drawing').addView(bn)\n",
+        // the bill: a sheet of cells, as text, then the view that draws it
+        "c = doc.addObject('Spreadsheet::Sheet', 'parts_list_cells')\nc.set('A1', '\\'ITEM')\nc.set('A2', '\\'2.1')\nc.setColumnWidth('A', 48)\ntv = doc.addObject('TechDraw::DrawViewSpreadsheet', 'parts_list')\ntv.Source = c\ntv.CellEnd = 'A2'\ntv.ScaleType = 'Custom'\ntv.Scale = 0.8\ndoc.getObject('drawing').addView(tv)\ntv.X = 120.0\ntv.Y = 45.0\n",
     ] {
         assert!(building.contains(want), "{want:?} not in\n{building}");
     }

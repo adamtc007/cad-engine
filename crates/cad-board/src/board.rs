@@ -200,6 +200,15 @@ pub enum BoardError {
         predicted: f64,
         measured: f64,
     },
+    UnknownBalloon(crate::balloon::BalloonId),
+    UnknownBomTable(crate::balloon::BomTableId),
+    /// The kernel reports a balloon elsewhere than the board placed it: its
+    /// tip and bubble placed (none yet), and as reported.
+    BalloonMoved {
+        balloon: crate::balloon::BalloonId,
+        placed: Option<([f64; 2], [f64; 2])>,
+        reported: ([f64; 2], [f64; 2]),
+    },
 }
 
 impl From<Unsupported> for BoardError {
@@ -789,6 +798,32 @@ impl Board {
         at: [f64; 2],
     ) -> Result<GroupId, BoardError> {
         self.feature_kind(projects)?;
+        self.make_view_group(name.into(), sheet, Some(projects), from, scale, at)
+    }
+
+    /// A third-angle projection group of the assembly the file makes (T3.4):
+    /// its instances where they are placed, as one shape; as
+    /// `add_view_group` otherwise.
+    pub fn add_assembly_view_group(
+        &mut self,
+        name: impl Into<String>,
+        sheet: SheetId,
+        from: &[Projection],
+        scale: f64,
+        at: [f64; 2],
+    ) -> Result<GroupId, BoardError> {
+        self.make_view_group(name.into(), sheet, None, from, scale, at)
+    }
+
+    fn make_view_group(
+        &mut self,
+        name: String,
+        sheet: SheetId,
+        projects: Option<NodeId>,
+        from: &[Projection],
+        scale: f64,
+        at: [f64; 2],
+    ) -> Result<GroupId, BoardError> {
         if self.get(sheet).is_none() {
             return Err(BoardError::NoSuchSheet(sheet));
         }
@@ -803,7 +838,6 @@ impl Board {
             .iter()
             .map(|&side| GroupSlot::of(anchor, side).ok_or(BoardError::NotInGroup { anchor, side }))
             .collect::<Result<Vec<_>, _>>()?;
-        let name = name.into();
         let key = self.table.add(Record::ViewGroup(ViewGroup {
             name: name.clone(),
             sheet,
@@ -812,19 +846,17 @@ impl Board {
             at,
             items: Vec::new(),
         }));
-        self.table
-            .link(EdgeKind::Projects, key, Key::History(projects.0));
+        if let Some(p) = projects {
+            self.table.link(EdgeKind::Projects, key, Key::History(p.0));
+        }
         let id = GroupId(key.index());
         let mut items = Vec::with_capacity(from.len());
         for (&side, slot) in from.iter().zip(slots) {
-            let mut view = View::new(
-                format!("{name}.{}", side.name()),
-                sheet,
-                projects,
-                side,
-                scale,
-                at,
-            );
+            let item = format!("{name}.{}", side.name());
+            let mut view = match projects {
+                Some(p) => View::new(item, sheet, p, side, scale, at),
+                None => View::of_assembly(item, sheet, side, scale, at),
+            };
             view.group = Some((id, slot));
             items.push(self.add(view)?);
         }
@@ -855,7 +887,13 @@ impl Board {
                 return Err(BoardError::SectionNotSquare { normal, direction });
             }
         }
-        let mut view = View::new(name, b.sheet, b.projects, b.projection, scale, at);
+        let mut view = View {
+            name: name.into(),
+            scale,
+            at,
+            group: None,
+            ..b
+        };
         view.section = Some(Section {
             base,
             origin: plane.map(|(o, _)| o),
@@ -1059,26 +1097,36 @@ impl Board {
         let RefExpr::Exposed(instance) = self.ref_expr(i.reference)? else {
             return None;
         };
+        Some(crate::assembly::PartInterface {
+            name: i.name.clone(),
+            geometry: self.interface_at(instance, through),
+            ..i.offer()
+        })
+    }
+
+    /// Where an interface of an instance's part is in the assembly's frame:
+    /// its part's geometry for it, placed where the instance is (a made
+    /// part's, from its own build; none for a tbd part's, or one its build
+    /// left unresolved).
+    pub fn interface_at(
+        &self,
+        instance: InstanceId,
+        interface: &str,
+    ) -> Option<crate::assembly::InterfaceGeometry> {
         let placement = self.get(instance)?.placement();
         let part = self.get(self.part_of(instance)?)?;
         let theirs = match part.source() {
             PartSource::Made { facts, .. } => facts
                 .as_ref()
-                .and_then(|f| f.interfaces.iter().find(|o| o.name == through).cloned()),
+                .and_then(|f| f.interfaces.iter().find(|o| o.name == interface).cloned()),
             PartSource::Tbd { .. } => self
                 .exposed(self.part_of(instance)?)
                 .into_iter()
                 .filter_map(|e| self.get(e))
-                .find(|e| e.name == through)
+                .find(|e| e.name == interface)
                 .map(crate::interface::Interface::offer),
         };
-        Some(crate::assembly::PartInterface {
-            name: i.name.clone(),
-            geometry: theirs
-                .and_then(|t| t.geometry)
-                .map(|g| g.placed(&placement)),
-            ..i.offer()
-        })
+        theirs?.geometry.map(|g| g.placed(&placement))
     }
 
     pub(crate) fn part_name(&self, id: PartId) -> Option<&str> {

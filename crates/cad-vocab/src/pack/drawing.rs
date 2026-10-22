@@ -3,9 +3,10 @@
 //! views that project solids onto them and the dimensions that annotate them.
 
 use cad_board::api::{
-    BoardError, Datum, Dimension, DimensionFact, DimensionId, DimensionKind, DimensionSide, Export,
-    ExportFormat, Exported, Measure, Projection, Query, Resolution, Sheet, SheetSize, TitleBlock,
-    Unmeasurable, Vec3, View, resolve_in_view,
+    Balloon, BalloonFact, BoardError, BomId, BomTable, Datum, Dimension, DimensionFact,
+    DimensionId, DimensionKind, DimensionSide, Export, ExportFormat, Exported, Measure, Projection,
+    Query, Resolution, Sheet, SheetSize, TitleBlock, Unmeasurable, Vec3, View, resolve_between,
+    resolve_in_view,
 };
 
 use crate::lexicon::{Entry, Select};
@@ -100,14 +101,27 @@ impl Machine<'_> {
         let made = match self.mode {
             Mode::Infer => None,
             Mode::Check => {
-                let solid = args.first()?.value.solid();
+                let what = &args.first()?.value;
+                let solid = what.solid();
+                let assembly = matches!(what, Value::Assembly);
                 let sheet = args.get(1)?.value.sheet();
                 let from = named_name(named, "from").and_then(Projection::parse);
                 let scale = named_num(named, "scale");
                 let at = named_pair(named, "at");
-                match (solid, sheet, from, scale, at) {
+                match (
+                    solid.map(Some).or(assembly.then_some(None)),
+                    sheet,
+                    from,
+                    scale,
+                    at,
+                ) {
                     (Some(solid), Some(sheet), Some(from), Some(scale), Some((x, y))) => {
-                        let view = View::new(path.clone(), sheet, solid, from, scale, [x, y]);
+                        let view = match solid {
+                            Some(solid) => {
+                                View::new(path.clone(), sheet, solid, from, scale, [x, y])
+                            }
+                            None => View::of_assembly(path.clone(), sheet, from, scale, [x, y]),
+                        };
                         match self.board.add(view) {
                             Ok(id) => Some(id),
                             Err(err) => {
@@ -145,7 +159,11 @@ impl Machine<'_> {
         let made = match self.mode {
             Mode::Infer => None,
             Mode::Check => {
-                let solid = args.first()?.value.solid();
+                let what = &args.first()?.value;
+                let solid = what
+                    .solid()
+                    .map(Some)
+                    .or(matches!(what, Value::Assembly).then_some(None));
                 let sheet = args.get(1)?.value.sheet();
                 let from: Option<Vec<Projection>> = named_names(named, "from")
                     .map(|ns| ns.iter().filter_map(|n| Projection::parse(n)).collect());
@@ -163,14 +181,24 @@ impl Machine<'_> {
                             );
                             return None;
                         }
-                        match self.board.add_view_group(
-                            path.clone(),
-                            sheet,
-                            solid,
-                            &from,
-                            scale,
-                            [x, y],
-                        ) {
+                        let made = match solid {
+                            Some(solid) => self.board.add_view_group(
+                                path.clone(),
+                                sheet,
+                                solid,
+                                &from,
+                                scale,
+                                [x, y],
+                            ),
+                            None => self.board.add_assembly_view_group(
+                                path.clone(),
+                                sheet,
+                                &from,
+                                scale,
+                                [x, y],
+                            ),
+                        };
+                        match made {
                             Ok(id) => Some(id),
                             Err(err) => {
                                 self.board_problem(err, loc);
@@ -331,6 +359,9 @@ impl Machine<'_> {
         if self.mode == Mode::Infer || args.iter().any(|a| a.value.is_poison()) {
             return Some(vec![]);
         }
+        if let [first, second, shown] = args {
+            return self.dimension_between(e, [first, second], shown, named, path, loc);
+        }
         let (reference, shown) = (args.first()?, args.get(1)?);
         let (Some(reference), Some(view)) = (
             reference.value.faces().or_else(|| reference.value.edges()),
@@ -380,6 +411,304 @@ impl Machine<'_> {
         };
         self.resolve_dimension(id, loc);
         Some(vec![])
+    }
+
+    /// `dimension` between an interface of each of two instances, in a view
+    /// of the assembly (T3.4): resolved in the view once the mates have
+    /// placed the instances and the kernel has drawn the view.
+    fn dimension_between(
+        &mut self,
+        e: &Entry,
+        ends: [&Slot; 2],
+        shown: &Slot,
+        named: &[Named],
+        path: String,
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        let ([Some(a), Some(b)], Some(view)) = (
+            ends.map(|s| {
+                if let Value::Site(i, n) = &s.value {
+                    Some((*i, n.clone()))
+                } else {
+                    None
+                }
+            }),
+            shown.value.view(),
+        ) else {
+            return Some(vec![]);
+        };
+        if !self.of_the_assembly(e, view, loc) {
+            return None;
+        }
+        let kind = named_name(named, "kind").and_then(DimensionKind::parse)?;
+        let side = named_name(named, "on").and_then(DimensionSide::parse);
+        let measure = Measure::new(kind, side);
+        let offset = named_pair(named, "offset");
+        match self
+            .board
+            .add(Dimension::between(path, view, measure, offset, [a, b]))
+        {
+            Ok(id) => self.assembly_drawn.push((AssemblyDrawn::Between(id), loc)),
+            Err(err) => {
+                self.board_problem(err, loc);
+                return None;
+            }
+        }
+        Some(vec![])
+    }
+
+    /// Whether a view is of the assembly; a word that draws on one says so
+    /// where it is not.
+    fn of_the_assembly(&mut self, e: &Entry, view: cad_board::api::ViewId, loc: Loc) -> bool {
+        if self.board.get(view).is_some_and(|v| v.projects().is_none()) {
+            return true;
+        }
+        self.problem(
+            ProblemKind::AssemblyDrawing {
+                word: e.name.clone(),
+                why: "it is drawn in a view of the assembly (`assembly <sheet> views`), and this view is of a part".to_owned(),
+            },
+            loc,
+        );
+        false
+    }
+
+    /// `balloon`: an instance's item in the bill of materials, in a view of
+    /// the assembly (T3.4). `:item auto` is the bill's item; a count is
+    /// held to the bill's where there is one. It is placed once the mates
+    /// have placed the instance and the kernel has drawn the view.
+    pub(crate) fn balloon(
+        &mut self,
+        e: &Entry,
+        args: &[Slot],
+        named: &[Named],
+        label: Option<String>,
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        let path = self.drawing_label(e, label, loc)?;
+        if self.mode == Mode::Infer || args.iter().any(|a| a.value.is_poison()) {
+            return Some(vec![]);
+        }
+        let (Some(instance), Some(view)) =
+            (args.first()?.value.instance(), args.get(1)?.value.view())
+        else {
+            return Some(vec![]);
+        };
+        if !self.of_the_assembly(e, view, loc) {
+            return None;
+        }
+        let in_bill = self.board.bom_item(instance);
+        let refuse = |m: &mut Self, why: String| {
+            m.problem(
+                ProblemKind::AssemblyDrawing {
+                    word: e.name.clone(),
+                    why,
+                },
+                loc,
+            );
+        };
+        let item = match (named_name(named, "item"), named_num(named, "item")) {
+            (Some("auto"), _) => match in_bill {
+                Some(n) => n,
+                None => {
+                    refuse(
+                        self,
+                        "`:item auto` is the instance's item in the bill of materials, and no bill lists it: write `bom` before".to_owned(),
+                    );
+                    return None;
+                }
+            },
+            (_, Some(n)) => {
+                let Some(n) = crate::types::Count::parse(n).map(|c| c.get()) else {
+                    refuse(self, "an item is a whole number, one or more".to_owned());
+                    return None;
+                };
+                if let Some(b) = in_bill.filter(|b| *b != n) {
+                    refuse(
+                        self,
+                        format!("the bill of materials lists the instance as item {b}, not {n}"),
+                    );
+                    return None;
+                }
+                n
+            }
+            (Some(_) | None, None) => return None,
+        };
+        match self.board.add(Balloon::new(path, view, instance, item)) {
+            Ok(id) => self.assembly_drawn.push((AssemblyDrawn::Balloon(id), loc)),
+            Err(err) => {
+                self.board_problem(err, loc);
+                return None;
+            }
+        }
+        Some(vec![])
+    }
+
+    /// `bom-table`: the bill of materials drawn on the sheet as a table,
+    /// its centre where the source places it.
+    pub(crate) fn bom_table(
+        &mut self,
+        e: &Entry,
+        args: &[Slot],
+        named: &[Named],
+        label: Option<String>,
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        let path = self.drawing_label(e, label, loc)?;
+        if self.mode == Mode::Infer || args.iter().any(|a| a.value.is_poison()) {
+            return Some(vec![]);
+        }
+        let (Some(sheet), Some((x, y))) = (args.first()?.value.sheet(), named_pair(named, "at"))
+        else {
+            return Some(vec![]);
+        };
+        let Some(&bom) = self.board.iter::<BomId>().first() else {
+            self.problem(
+                ProblemKind::AssemblyDrawing {
+                    word: e.name.clone(),
+                    why: "a table draws the bill of materials, and there is none before it: write `bom` first".to_owned(),
+                },
+                loc,
+            );
+            return None;
+        };
+        if let Err(err) = self.board.add(BomTable::new(path, sheet, bom, [x, y])) {
+            self.board_problem(err, loc);
+            return None;
+        }
+        Some(vec![])
+    }
+
+    /// Once the mates have placed the instances (Law 7), and once the kernel
+    /// has drawn the views: each balloon placed on its instance's centroid,
+    /// each dimension between two instances' interfaces resolved in its view.
+    pub(crate) fn resolve_assembly_drawing(&mut self) {
+        if self.mode != Mode::Check {
+            return;
+        }
+        let Some(oracle) = self.oracle else {
+            return;
+        };
+        for (drawn, loc) in std::mem::take(&mut self.assembly_drawn) {
+            let view = match drawn {
+                AssemblyDrawn::Balloon(id) => self.board.get(id).map(Balloon::view),
+                AssemblyDrawn::Between(id) => self.board.get(id).map(Dimension::annotates),
+            };
+            let Some(view) = view else {
+                continue;
+            };
+            let Some(v) = self.board.get(view).cloned() else {
+                continue;
+            };
+            let Some(geometry) = oracle.views.get(v.name()) else {
+                continue;
+            };
+            if let Err(err) = self.board.record_fact(view, geometry.clone()) {
+                self.board_problem(err, loc);
+                continue;
+            }
+            match drawn {
+                AssemblyDrawn::Balloon(id) => {
+                    let Some(b) = self.board.get(id).cloned() else {
+                        continue;
+                    };
+                    let Some((tip, bubble)) =
+                        self.board.balloon_place(view, geometry, b.instance())
+                    else {
+                        let name = self
+                            .board
+                            .get(b.instance())
+                            .map(|i| i.name().to_owned())
+                            .unwrap_or_default();
+                        self.problem(
+                            ProblemKind::AssemblyDrawing {
+                                word: "balloon".to_owned(),
+                                why: format!("`{name}` is drawn as nothing (a tbd part with no envelope): there is nothing to point at"),
+                            },
+                            loc,
+                        );
+                        continue;
+                    };
+                    if let Err(err) = self
+                        .board
+                        .record_fact(id, BalloonFact::Placed { tip, bubble })
+                    {
+                        self.board_problem(err, loc);
+                    }
+                }
+                AssemblyDrawn::Between(id) => self.resolve_between_dimension(id, &v, geometry, loc),
+            }
+        }
+    }
+
+    fn resolve_between_dimension(
+        &mut self,
+        id: DimensionId,
+        view: &View,
+        geometry: &cad_board::api::ViewGeometry,
+        loc: Loc,
+    ) {
+        let Some(d) = self.board.get(id).cloned() else {
+            return;
+        };
+        let Some(ends) = d.interfaces() else {
+            return;
+        };
+        let name_of = |m: &Self, (i, n): (cad_board::api::InstanceId, &str)| {
+            format!("{} interface {n}", m.board.get(i).map_or("?", |i| i.name()))
+        };
+        let described = format!("{} and {}", name_of(self, ends[0]), name_of(self, ends[1]));
+        let [a, b] = ends.map(|(i, n)| self.board.interface_at(i, n));
+        let (Some(a), Some(b)) = (a, b) else {
+            self.problem(
+                ProblemKind::AssemblyDrawing {
+                    word: "dimension".to_owned(),
+                    why: format!("`{}` is between {described}, and one has no geometry yet (a tbd part's, or one its part's build left unresolved)", d.name()),
+                },
+                loc,
+            );
+            return;
+        };
+        let resolution = match resolve_between(view, geometry, d.measure(), [&a, &b]) {
+            Ok(r) => r,
+            Err(why) => {
+                self.problem(
+                    ProblemKind::Unmeasurable {
+                        dimension: d.name().to_owned(),
+                        kind: d.kind().name(),
+                        why,
+                    },
+                    loc,
+                );
+                return;
+            }
+        };
+        let detail = match &resolution {
+            Resolution::Resolved(_) | Resolution::Pending(_) => None,
+            Resolution::Ambiguous(c) => Some(format!(
+                "it can be read {} ways in view `{}`: several of the view's vertices lie where it is drawn",
+                c.as_slice().len(),
+                view.name()
+            )),
+            Resolution::Lost(_) => Some(format!(
+                "it is lost in view `{}`: the view draws no vertex where it is drawn",
+                view.name()
+            )),
+        };
+        if let Err(err) = self.board.set_resolution(id, resolution) {
+            self.board_problem(err, loc);
+            return;
+        }
+        if let Some(detail) = detail {
+            self.problem(
+                ProblemKind::DimensionNotInView {
+                    dimension: d.name().to_owned(),
+                    reference: described,
+                    detail,
+                },
+                loc,
+            );
+        }
     }
 
     /// `export`: the sheet written out, as what and where. The file's name
@@ -454,9 +783,14 @@ impl Machine<'_> {
         let Some(d) = self.board.get(id).cloned() else {
             return;
         };
+        // one between two instances' interfaces is resolved once the mates
+        // have placed them (`resolve_assembly_drawing`)
+        let Some(reference) = d.reference() else {
+            return;
+        };
         // a dimension on what waits on a value waits on it too (Law 12): it is
         // listed under the query, and drawn with `?` where the board knows
-        if let Some(Resolution::Pending(q)) = self.board.resolution(d.reference()).cloned() {
+        if let Some(Resolution::Pending(q)) = self.board.resolution(reference).cloned() {
             let stub = self.stub(&d, &q);
             let done = self
                 .board
@@ -484,7 +818,7 @@ impl Machine<'_> {
             self.board_problem(err, loc);
             return;
         }
-        let Some(Resolution::Resolved(set)) = self.board.resolution(d.reference()) else {
+        let Some(Resolution::Resolved(set)) = self.board.resolution(reference) else {
             return;
         };
         let Some(shape) = self
@@ -528,7 +862,7 @@ impl Machine<'_> {
             self.problem(
                 ProblemKind::DimensionNotInView {
                     dimension: d.name().to_owned(),
-                    reference: self.board.describe_ref(d.reference()),
+                    reference: self.board.describe_ref(reference),
                     detail,
                 },
                 loc,

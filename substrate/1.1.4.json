@@ -383,6 +383,15 @@
    "_ElementMapVersion": "App::PropertyString",
    "_ExternalGeoVersion": "App::PropertyInteger"
   },
+  "Spreadsheet::Sheet": {
+   "ExpressionEngine": "App::PropertyExpressionEngine",
+   "Label": "App::PropertyString",
+   "Label2": "App::PropertyString",
+   "Visibility": "App::PropertyBool",
+   "cells": "Spreadsheet::PropertySheet",
+   "columnWidths": "Spreadsheet::PropertyColumnWidths",
+   "rowHeights": "Spreadsheet::PropertyRowHeights"
+  },
   "TechDraw::DrawPage": {
    "ExpressionEngine": "App::PropertyExpressionEngine",
    "KeepUpdated": "App::PropertyBool",
@@ -462,6 +471,29 @@
    "Template": "App::PropertyFile",
    "Visibility": "App::PropertyBool",
    "Width": "App::PropertyLength"
+  },
+  "TechDraw::DrawViewBalloon": {
+   "BubbleShape": "App::PropertyEnumeration [Circular, None, Triangle, Inspection, Hexagon, Square, Rectangle, Line]",
+   "Caption": "App::PropertyString",
+   "EndType": "App::PropertyEnumeration [Filled arrow, Open arrow, Tick, Dot, Open circle, Fork, Filled triangle, None]",
+   "EndTypeScale": "App::PropertyFloatConstraint",
+   "ExpressionEngine": "App::PropertyExpressionEngine",
+   "KinkLength": "App::PropertyDistance",
+   "Label": "App::PropertyString",
+   "Label2": "App::PropertyString",
+   "LockPosition": "App::PropertyBool",
+   "OriginX": "App::PropertyDistance",
+   "OriginY": "App::PropertyDistance",
+   "Rotation": "App::PropertyAngle",
+   "Scale": "App::PropertyFloatConstraint",
+   "ScaleType": "App::PropertyEnumeration [Page, Automatic, Custom]",
+   "ShapeScale": "App::PropertyFloatConstraint",
+   "SourceView": "App::PropertyLink",
+   "Text": "App::PropertyString",
+   "TextWrapLen": "App::PropertyFloat",
+   "Visibility": "App::PropertyBool",
+   "X": "App::PropertyDistance",
+   "Y": "App::PropertyDistance"
   },
   "TechDraw::DrawViewDimension": {
    "AngleOverride": "App::PropertyBool",
@@ -579,6 +611,29 @@
    "X": "App::PropertyDistance",
    "XDirection": "App::PropertyVector",
    "XSource": "App::PropertyXLinkList",
+   "Y": "App::PropertyDistance"
+  },
+  "TechDraw::DrawViewSpreadsheet": {
+   "Caption": "App::PropertyString",
+   "CellEnd": "App::PropertyString",
+   "CellStart": "App::PropertyString",
+   "EditableTexts": "App::PropertyStringList",
+   "ExpressionEngine": "App::PropertyExpressionEngine",
+   "Font": "App::PropertyFont",
+   "Label": "App::PropertyString",
+   "Label2": "App::PropertyString",
+   "LineWidth": "App::PropertyFloat",
+   "LockPosition": "App::PropertyBool",
+   "Owner": "App::PropertyLink",
+   "Rotation": "App::PropertyAngle",
+   "Scale": "App::PropertyFloatConstraint",
+   "ScaleType": "App::PropertyEnumeration [Page, Automatic, Custom]",
+   "Source": "App::PropertyLink",
+   "Symbol": "App::PropertyString",
+   "TextColor": "App::PropertyColor",
+   "TextSize": "App::PropertyFloat",
+   "Visibility": "App::PropertyBool",
+   "X": "App::PropertyDistance",
    "Y": "App::PropertyDistance"
   }
  }

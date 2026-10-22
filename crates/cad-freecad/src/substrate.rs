@@ -109,6 +109,25 @@ pub(crate) const RECIPES: &[(&str, &[&str])] = &[
     // the container an assembly holds its links in (T3.4): what a link to it
     // as a sub-assembly is to
     ("App::Part", &["Group"]),
+    // an assembly drawing (T3.4): balloons on instances, and the bill of
+    // materials as a sheet of cells drawn as a table
+    (
+        "TechDraw::DrawViewBalloon",
+        &[
+            "SourceView",
+            "OriginX",
+            "OriginY",
+            "Text",
+            "X",
+            "Y",
+            "BubbleShape",
+        ],
+    ),
+    ("Spreadsheet::Sheet", &["cells", "columnWidths"]),
+    (
+        "TechDraw::DrawViewSpreadsheet",
+        &["Source", "CellEnd", "ScaleType", "Scale", "X", "Y"],
+    ),
     ("Part::Box", &["Length", "Width", "Height"]),
     ("Part::Cylinder", &["Radius", "Height"]),
 ];

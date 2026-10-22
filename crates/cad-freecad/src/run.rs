@@ -1,5 +1,5 @@
 use crate::emit::{assembly_to_python, body_to_python, render_to_python};
-use cad_lower::api::{Assembly, Body, ExportKind};
+use cad_lower::api::{Assembly, Body, Drawing, ExportKind};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -226,12 +226,24 @@ fn freecad_gui() -> PathBuf {
 /// Selected only by `export svg|pdf`; the report says `render.mode=gui`.
 /// Writes `<name>.render.py` and reads back `<name>.render.txt`.
 pub fn render(body: &Body, out_dir: &Path) -> Result<Report, RunError> {
+    render_drawing(&body.drawing, &body.name, out_dir)
+}
+
+/// As [`render`], for an assembly's drawing (T3.4): the GUI opens the
+/// assembly's document `run_assembly` saved, its links' documents with it,
+/// and writes its pages as SVG or PDF.
+pub fn render_assembly(a: &Assembly, out_dir: &Path) -> Result<Report, RunError> {
+    render_drawing(&a.drawing, &a.name, out_dir)
+}
+
+/// The GUI's run over the document `<name>.FCStd` in `out_dir`: the pages
+/// `drawing` writes as SVG or PDF.
+fn render_drawing(drawing: &Drawing, name: &str, out_dir: &Path) -> Result<Report, RunError> {
     let abs = std::fs::canonicalize(out_dir).map_err(RunError::Io)?;
-    let fcstd = abs.join(format!("{}.FCStd", body.name));
-    let script = abs.join(format!("{}.render.py", body.name));
-    let result = abs.join(format!("{}.render.txt", body.name));
-    let written: Vec<PathBuf> = body
-        .drawing
+    let fcstd = abs.join(format!("{name}.FCStd"));
+    let script = abs.join(format!("{name}.render.py"));
+    let result = abs.join(format!("{name}.render.txt"));
+    let written: Vec<PathBuf> = drawing
         .exports
         .iter()
         .filter(|e| e.kind != ExportKind::Dxf)
@@ -245,7 +257,7 @@ pub fn render(body: &Body, out_dir: &Path) -> Result<Report, RunError> {
     let attempt = |pause_ms| {
         forget();
         let py = render_to_python(
-            body,
+            drawing,
             &fcstd.to_string_lossy(),
             &result.to_string_lossy(),
             &abs,

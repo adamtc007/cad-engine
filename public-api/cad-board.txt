@@ -1,6 +1,24 @@
 pub mod cad_board
 pub mod cad_board::api
+pub enum cad_board::api::BalloonFact
+pub cad_board::api::BalloonFact::Placed
+pub cad_board::api::BalloonFact::Placed::bubble: [f64; 2]
+pub cad_board::api::BalloonFact::Placed::tip: [f64; 2]
+pub cad_board::api::BalloonFact::Reported
+pub cad_board::api::BalloonFact::Reported::bubble: [f64; 2]
+pub cad_board::api::BalloonFact::Reported::tip: [f64; 2]
+impl core::clone::Clone for cad_board::api::BalloonFact
+pub fn cad_board::api::BalloonFact::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::BalloonFact
+pub fn cad_board::api::BalloonFact::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::BalloonFact
+pub fn cad_board::api::BalloonFact::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::BalloonFact
 pub enum cad_board::api::BoardError
+pub cad_board::api::BoardError::BalloonMoved
+pub cad_board::api::BoardError::BalloonMoved::balloon: cad_board::api::BalloonId
+pub cad_board::api::BoardError::BalloonMoved::placed: core::option::Option<([f64; 2], [f64; 2])>
+pub cad_board::api::BoardError::BalloonMoved::reported: ([f64; 2], [f64; 2])
 pub cad_board::api::BoardError::BaseNotBuilt(cad_board::api::NodeId)
 pub cad_board::api::BoardError::DatumMoved(cad_board::api::DatumId)
 pub cad_board::api::BoardError::DimensionMismatch
@@ -48,7 +66,9 @@ pub cad_board::api::BoardError::SolverBelowLedger::ledger: i64
 pub cad_board::api::BoardError::SolverBelowLedger::node: cad_board::api::NodeId
 pub cad_board::api::BoardError::SolverBelowLedger::solver: i64
 pub cad_board::api::BoardError::StaleReference(cad_board::api::RefId)
+pub cad_board::api::BoardError::UnknownBalloon(cad_board::api::BalloonId)
 pub cad_board::api::BoardError::UnknownBom(cad_board::api::BomId)
+pub cad_board::api::BoardError::UnknownBomTable(cad_board::api::BomTableId)
 pub cad_board::api::BoardError::UnknownChoice(cad_board::api::ChoiceId)
 pub cad_board::api::BoardError::UnknownDatum(cad_board::api::DatumId)
 pub cad_board::api::BoardError::UnknownExport(cad_board::api::ExportId)
@@ -292,6 +312,7 @@ pub cad_board::api::EdgeKind::Constrains
 pub cad_board::api::EdgeKind::Contains
 pub cad_board::api::EdgeKind::DependsOn
 pub cad_board::api::EdgeKind::Exposes
+pub cad_board::api::EdgeKind::Identifies
 pub cad_board::api::EdgeKind::InstanceOf
 pub cad_board::api::EdgeKind::LiesInFrame
 pub cad_board::api::EdgeKind::MatesWith
@@ -301,10 +322,11 @@ pub cad_board::api::EdgeKind::Projects
 pub cad_board::api::EdgeKind::ReferencesEdge
 pub cad_board::api::EdgeKind::ReferencesFace
 pub cad_board::api::EdgeKind::SectionOf
+pub cad_board::api::EdgeKind::Tabulates
 pub cad_board::api::EdgeKind::Tip
 pub cad_board::api::EdgeKind::UsesGeometry
 impl cad_board::api::EdgeKind
-pub const cad_board::api::EdgeKind::ALL: [cad_board::api::EdgeKind; 20]
+pub const cad_board::api::EdgeKind::ALL: [cad_board::api::EdgeKind; 22]
 pub fn cad_board::api::EdgeKind::crosses_tiers(self) -> bool
 pub fn cad_board::api::EdgeKind::layer(self) -> cad_board::api::Layer
 impl core::clone::Clone for cad_board::api::EdgeKind
@@ -927,9 +949,10 @@ impl core::hash::Hash for cad_board::api::SectionSide
 pub fn cad_board::api::SectionSide::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::SectionSide
 pub enum cad_board::api::SheetSize
+pub cad_board::api::SheetSize::A3
 pub cad_board::api::SheetSize::A4
 impl cad_board::api::SheetSize
-pub const cad_board::api::SheetSize::ALL: [cad_board::api::SheetSize; 1]
+pub const cad_board::api::SheetSize::ALL: [cad_board::api::SheetSize; 2]
 pub fn cad_board::api::SheetSize::name(self) -> &'static str
 pub fn cad_board::api::SheetSize::parse(&str) -> core::option::Option<cad_board::api::SheetSize>
 impl core::clone::Clone for cad_board::api::SheetSize
@@ -1090,11 +1113,13 @@ impl core::hash::Hash for cad_board::api::TopologyKind
 pub fn cad_board::api::TopologyKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::TopologyKind
 pub enum cad_board::api::Unmeasurable
+pub cad_board::api::Unmeasurable::BetweenNeedsAnAxis
 pub cad_board::api::Unmeasurable::EdgeCount(usize)
 pub cad_board::api::Unmeasurable::FaceOnNeedsAnAxis
 pub cad_board::api::Unmeasurable::FeetNotOpposite
 pub cad_board::api::Unmeasurable::NotACircle
 pub cad_board::api::Unmeasurable::NotCut
+pub cad_board::api::Unmeasurable::NotDrawnAsOne
 pub cad_board::api::Unmeasurable::NotParallel
 pub cad_board::api::Unmeasurable::NotSquare
 pub cad_board::api::Unmeasurable::SideNotAlongTheLines
@@ -1170,6 +1195,42 @@ pub fn cad_board::api::AssemblyDof::default() -> Self
 impl core::fmt::Debug for cad_board::api::AssemblyDof
 pub fn cad_board::api::AssemblyDof::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::AssemblyDof
+pub struct cad_board::api::Balloon
+impl cad_board::api::Balloon
+pub fn cad_board::api::Balloon::instance(&self) -> cad_board::api::InstanceId
+pub fn cad_board::api::Balloon::item(&self) -> u32
+pub fn cad_board::api::Balloon::name(&self) -> &str
+pub fn cad_board::api::Balloon::new(impl core::convert::Into<alloc::string::String>, cad_board::api::ViewId, cad_board::api::InstanceId, u32) -> cad_board::api::Balloon
+pub fn cad_board::api::Balloon::placed(&self) -> core::option::Option<([f64; 2], [f64; 2])>
+pub fn cad_board::api::Balloon::reported(&self) -> core::option::Option<([f64; 2], [f64; 2])>
+pub fn cad_board::api::Balloon::view(&self) -> cad_board::api::ViewId
+impl cad_board::api::Node for cad_board::api::Balloon
+pub type cad_board::api::Balloon::Id = cad_board::api::BalloonId
+impl core::clone::Clone for cad_board::api::Balloon
+pub fn cad_board::api::Balloon::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Balloon
+pub fn cad_board::api::Balloon::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Balloon
+pub fn cad_board::api::Balloon::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::BalloonId(_)
+impl cad_board::api::Handle for cad_board::api::BalloonId
+pub type cad_board::api::BalloonId::Fact = cad_board::api::BalloonFact
+pub type cad_board::api::BalloonId::Record = cad_board::api::Balloon
+pub type cad_board::api::BalloonId::Resolved = never
+impl core::clone::Clone for cad_board::api::BalloonId
+pub fn cad_board::api::BalloonId::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::BalloonId
+impl core::cmp::Ord for cad_board::api::BalloonId
+pub fn cad_board::api::BalloonId::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for cad_board::api::BalloonId
+pub fn cad_board::api::BalloonId::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for cad_board::api::BalloonId
+pub fn cad_board::api::BalloonId::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for cad_board::api::BalloonId
+pub fn cad_board::api::BalloonId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::BalloonId
+pub fn cad_board::api::BalloonId::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::BalloonId
 pub struct cad_board::api::Binding<T>
 impl<T: core::cmp::PartialEq> cad_board::api::Binding<T>
 pub fn cad_board::api::Binding<T>::bind(cad_board::api::Resolution<T>) -> core::result::Result<Self, cad_board::api::Resolution<T>>
@@ -1185,6 +1246,7 @@ pub fn cad_board::api::Binding<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> 
 pub struct cad_board::api::Board
 impl cad_board::api::Board
 pub fn cad_board::api::Board::add<N: cad_board::api::Node>(&mut self, N) -> core::result::Result<<N as cad_board::api::Node>::Id, cad_board::api::BoardError>
+pub fn cad_board::api::Board::add_assembly_view_group(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::SheetId, &[cad_board::api::Projection], f64, [f64; 2]) -> core::result::Result<cad_board::api::GroupId, cad_board::api::BoardError>
 pub fn cad_board::api::Board::add_feature(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::FeatureKind) -> cad_board::api::NodeId
 pub fn cad_board::api::Board::add_section_view(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::ViewId, core::option::Option<(cad_board::api::Vec3, cad_board::api::Vec3)>, cad_board::api::SectionSide, f64, [f64; 2]) -> core::result::Result<cad_board::api::ViewId, cad_board::api::BoardError>
 pub fn cad_board::api::Board::add_sketch(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::SketchDof) -> cad_board::api::NodeId
@@ -1209,6 +1271,7 @@ pub fn cad_board::api::Board::first_blocked(&self) -> core::option::Option<cad_b
 pub fn cad_board::api::Board::frame(&self, cad_board::api::NodeId) -> core::option::Option<cad_board::api::Frame>
 pub fn cad_board::api::Board::get<H: cad_board::api::Handle>(&self, H) -> core::option::Option<&<H as cad_board::api::Handle>::Record>
 pub fn cad_board::api::Board::group_item(&self, cad_board::api::GroupId, cad_board::api::Projection) -> core::option::Option<cad_board::api::ViewId>
+pub fn cad_board::api::Board::interface_at(&self, cad_board::api::InstanceId, &str) -> core::option::Option<cad_board::api::InterfaceGeometry>
 pub fn cad_board::api::Board::interface_check(&self, cad_board::api::InterfaceId) -> core::option::Option<&core::result::Result<(), cad_board::api::Mismatch>>
 pub fn cad_board::api::Board::iter<H: cad_board::api::Handle>(&self) -> alloc::vec::Vec<H>
 pub fn cad_board::api::Board::label(&self, cad_board::api::NodeId) -> core::option::Option<&str>
@@ -1236,6 +1299,8 @@ pub fn cad_board::api::Board::sketch_state(&self, cad_board::api::NodeId, cad_bo
 pub fn cad_board::api::Board::start(&self) -> cad_board::api::Cursor
 pub fn cad_board::api::Board::tip(&self, cad_board::api::Cursor) -> core::option::Option<cad_board::api::NodeId>
 pub fn cad_board::api::Board::verdict(&self, cad_board::api::Word, cad_board::api::Cursor) -> cad_board::api::Verdict
+impl cad_board::api::Board
+pub fn cad_board::api::Board::balloon_place(&self, cad_board::api::ViewId, &cad_board::api::ViewGeometry, cad_board::api::InstanceId) -> core::option::Option<([f64; 2], [f64; 2])>
 impl cad_board::api::Board
 pub fn cad_board::api::Board::bill(&self, impl core::convert::Into<alloc::string::String>) -> cad_board::api::Bom
 pub fn cad_board::api::Board::bom_item(&self, cad_board::api::InstanceId) -> core::option::Option<u32>
@@ -1298,6 +1363,40 @@ impl core::cmp::PartialEq for cad_board::api::BomItemFacts
 pub fn cad_board::api::BomItemFacts::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::BomItemFacts
 pub fn cad_board::api::BomItemFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::BomTable
+impl cad_board::api::BomTable
+pub fn cad_board::api::BomTable::at(&self) -> [f64; 2]
+pub fn cad_board::api::BomTable::bom(&self) -> cad_board::api::BomId
+pub fn cad_board::api::BomTable::name(&self) -> &str
+pub fn cad_board::api::BomTable::new(impl core::convert::Into<alloc::string::String>, cad_board::api::SheetId, cad_board::api::BomId, [f64; 2]) -> cad_board::api::BomTable
+pub fn cad_board::api::BomTable::sheet(&self) -> cad_board::api::SheetId
+impl cad_board::api::Node for cad_board::api::BomTable
+pub type cad_board::api::BomTable::Id = cad_board::api::BomTableId
+impl core::clone::Clone for cad_board::api::BomTable
+pub fn cad_board::api::BomTable::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::BomTable
+pub fn cad_board::api::BomTable::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::BomTable
+pub fn cad_board::api::BomTable::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::BomTableId(_)
+impl cad_board::api::Handle for cad_board::api::BomTableId
+pub type cad_board::api::BomTableId::Fact = never
+pub type cad_board::api::BomTableId::Record = cad_board::api::BomTable
+pub type cad_board::api::BomTableId::Resolved = never
+impl core::clone::Clone for cad_board::api::BomTableId
+pub fn cad_board::api::BomTableId::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::BomTableId
+impl core::cmp::Ord for cad_board::api::BomTableId
+pub fn cad_board::api::BomTableId::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for cad_board::api::BomTableId
+pub fn cad_board::api::BomTableId::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for cad_board::api::BomTableId
+pub fn cad_board::api::BomTableId::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for cad_board::api::BomTableId
+pub fn cad_board::api::BomTableId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::BomTableId
+pub fn cad_board::api::BomTableId::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::BomTableId
 pub struct cad_board::api::BoundingBox
 pub cad_board::api::BoundingBox::max: cad_board::api::Vec3
 pub cad_board::api::BoundingBox::min: cad_board::api::Vec3
@@ -1431,12 +1530,14 @@ impl core::marker::Copy for cad_board::api::Delta
 pub struct cad_board::api::Dimension
 impl cad_board::api::Dimension
 pub fn cad_board::api::Dimension::annotates(&self) -> cad_board::api::ViewId
+pub fn cad_board::api::Dimension::between(impl core::convert::Into<alloc::string::String>, cad_board::api::ViewId, impl core::convert::Into<cad_board::api::Measure>, core::option::Option<(f64, f64)>, [(cad_board::api::InstanceId, alloc::string::String); 2]) -> cad_board::api::Dimension
+pub fn cad_board::api::Dimension::interfaces(&self) -> core::option::Option<[(cad_board::api::InstanceId, &str); 2]>
 pub fn cad_board::api::Dimension::kind(&self) -> cad_board::api::DimensionKind
 pub fn cad_board::api::Dimension::measure(&self) -> cad_board::api::Measure
 pub fn cad_board::api::Dimension::name(&self) -> &str
 pub fn cad_board::api::Dimension::new(impl core::convert::Into<alloc::string::String>, cad_board::api::ViewId, impl core::convert::Into<cad_board::api::Measure>, core::option::Option<(f64, f64)>, cad_board::api::RefId) -> cad_board::api::Dimension
 pub fn cad_board::api::Dimension::offset(&self) -> core::option::Option<(f64, f64)>
-pub fn cad_board::api::Dimension::reference(&self) -> cad_board::api::RefId
+pub fn cad_board::api::Dimension::reference(&self) -> core::option::Option<cad_board::api::RefId>
 pub fn cad_board::api::Dimension::side(&self) -> core::option::Option<cad_board::api::DimensionSide>
 impl cad_board::api::Node for cad_board::api::Dimension
 pub type cad_board::api::Dimension::Id = cad_board::api::DimensionId
@@ -1668,7 +1769,7 @@ pub fn cad_board::api::GroupId::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::GroupId
 pub struct cad_board::api::InView
 impl cad_board::api::InView
-pub fn cad_board::api::InView::base(&self) -> cad_board::api::NodeId
+pub fn cad_board::api::InView::base(&self) -> core::option::Option<cad_board::api::NodeId>
 pub fn cad_board::api::InView::drawn_as(&self) -> cad_board::api::DimensionKind
 pub fn cad_board::api::InView::projected(&self) -> bool
 pub fn cad_board::api::InView::refs(&self) -> &[cad_board::api::ElementName]
@@ -2161,8 +2262,9 @@ pub fn cad_board::api::View::direction(&self) -> cad_board::api::Vec3
 pub fn cad_board::api::View::group(&self) -> core::option::Option<(cad_board::api::GroupId, cad_board::api::GroupSlot)>
 pub fn cad_board::api::View::name(&self) -> &str
 pub fn cad_board::api::View::new(impl core::convert::Into<alloc::string::String>, cad_board::api::SheetId, cad_board::api::NodeId, cad_board::api::Projection, f64, [f64; 2]) -> cad_board::api::View
+pub fn cad_board::api::View::of_assembly(impl core::convert::Into<alloc::string::String>, cad_board::api::SheetId, cad_board::api::Projection, f64, [f64; 2]) -> cad_board::api::View
 pub fn cad_board::api::View::projection(&self) -> cad_board::api::Projection
-pub fn cad_board::api::View::projects(&self) -> cad_board::api::NodeId
+pub fn cad_board::api::View::projects(&self) -> core::option::Option<cad_board::api::NodeId>
 pub fn cad_board::api::View::scale(&self) -> f64
 pub fn cad_board::api::View::section(&self) -> core::option::Option<&cad_board::api::Section>
 pub fn cad_board::api::View::sheet(&self) -> cad_board::api::SheetId
@@ -2200,7 +2302,7 @@ impl cad_board::api::ViewGroup
 pub fn cad_board::api::ViewGroup::at(&self) -> [f64; 2]
 pub fn cad_board::api::ViewGroup::items(&self) -> &[cad_board::api::ViewId]
 pub fn cad_board::api::ViewGroup::name(&self) -> &str
-pub fn cad_board::api::ViewGroup::projects(&self) -> cad_board::api::NodeId
+pub fn cad_board::api::ViewGroup::projects(&self) -> core::option::Option<cad_board::api::NodeId>
 pub fn cad_board::api::ViewGroup::scale(&self) -> f64
 pub fn cad_board::api::ViewGroup::sheet(&self) -> cad_board::api::SheetId
 impl core::clone::Clone for cad_board::api::ViewGroup
@@ -2237,6 +2339,7 @@ impl core::cmp::PartialEq for cad_board::api::ViewVertex
 pub fn cad_board::api::ViewVertex::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::ViewVertex
 pub fn cad_board::api::ViewVertex::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub const cad_board::api::BUBBLE_OFFSET: f64
 pub const cad_board::api::FIT_CLASSES: [&str; 34]
 pub const cad_board::api::IN_FLIGHT: usize
 pub const cad_board::api::NECESSARY_NOT_SUFFICIENT: &str
@@ -2245,10 +2348,18 @@ pub trait cad_board::api::Handle: Stored
 pub type cad_board::api::Handle::Fact
 pub type cad_board::api::Handle::Record
 pub type cad_board::api::Handle::Resolved
+impl cad_board::api::Handle for cad_board::api::BalloonId
+pub type cad_board::api::BalloonId::Fact = cad_board::api::BalloonFact
+pub type cad_board::api::BalloonId::Record = cad_board::api::Balloon
+pub type cad_board::api::BalloonId::Resolved = never
 impl cad_board::api::Handle for cad_board::api::BomId
 pub type cad_board::api::BomId::Fact = never
 pub type cad_board::api::BomId::Record = cad_board::api::Bom
 pub type cad_board::api::BomId::Resolved = never
+impl cad_board::api::Handle for cad_board::api::BomTableId
+pub type cad_board::api::BomTableId::Fact = never
+pub type cad_board::api::BomTableId::Record = cad_board::api::BomTable
+pub type cad_board::api::BomTableId::Resolved = never
 impl cad_board::api::Handle for cad_board::api::ChoiceId
 pub type cad_board::api::ChoiceId::Fact = cad_board::api::ChoiceFact
 pub type cad_board::api::ChoiceId::Record = cad_board::api::ChoicePoint
@@ -2303,8 +2414,12 @@ pub type cad_board::api::ViewId::Record = cad_board::api::View
 pub type cad_board::api::ViewId::Resolved = never
 pub trait cad_board::api::Node: core::marker::Sized
 pub type cad_board::api::Node::Id: cad_board::api::Handle<Record = Self>
+impl cad_board::api::Node for cad_board::api::Balloon
+pub type cad_board::api::Balloon::Id = cad_board::api::BalloonId
 impl cad_board::api::Node for cad_board::api::Bom
 pub type cad_board::api::Bom::Id = cad_board::api::BomId
+impl cad_board::api::Node for cad_board::api::BomTable
+pub type cad_board::api::BomTable::Id = cad_board::api::BomTableId
 impl cad_board::api::Node for cad_board::api::ChoicePoint
 pub type cad_board::api::ChoicePoint::Id = cad_board::api::ChoiceId
 impl cad_board::api::Node for cad_board::api::Datum
@@ -2335,6 +2450,7 @@ pub fn cad_board::api::mate_table() -> alloc::vec::Vec<(cad_board::api::MateKind
 pub fn cad_board::api::postcondition(cad_board::api::Facts, &[cad_board::api::Step]) -> core::result::Result<cad_board::api::Facts, cad_board::api::Gap>
 pub fn cad_board::api::resolve(&cad_board::api::Board, cad_board::api::RefId, &cad_board::api::Topology) -> cad_board::api::Resolution<cad_board::api::ElementSet>
 pub fn cad_board::api::resolve_at(&cad_board::api::Board, cad_board::api::RefId, cad_board::api::Cursor, &cad_board::api::Topology) -> cad_board::api::Resolution<cad_board::api::ElementSet>
+pub fn cad_board::api::resolve_between(&cad_board::api::View, &cad_board::api::ViewGeometry, impl core::convert::Into<cad_board::api::Measure>, [&cad_board::api::InterfaceGeometry; 2]) -> core::result::Result<cad_board::api::Resolution<cad_board::api::InView>, cad_board::api::Unmeasurable>
 pub fn cad_board::api::resolve_in_view(&cad_board::api::View, &cad_board::api::ViewGeometry, impl core::convert::Into<cad_board::api::Measure>, &cad_board::api::ElementSet, &cad_board::api::Shape) -> core::result::Result<cad_board::api::Resolution<cad_board::api::InView>, cad_board::api::Unmeasurable>
 pub fn cad_board::api::sketch_geometry_table() -> alloc::vec::Vec<(cad_board::api::SketchGeometryKind, cad_board::api::GeometryDof)>
 pub type cad_board::api::Vec3 = [f64; 3]

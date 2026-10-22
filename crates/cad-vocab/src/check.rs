@@ -372,6 +372,26 @@ pub fn check_assembly(src: &str, lexicon: &Lexicon, parts: &Parts, offers: &Offe
     check_all(src, lexicon, &Known::new(), None, parts, offers)
 }
 
+/// As `check_assembly`, with what the kernel drew of the assembly's views,
+/// by label (T3.4): each balloon is placed on its instance's centroid and
+/// each dimension between two instances' interfaces resolved in its view,
+/// once the mates have placed the instances.
+pub fn check_assembly_drawn(
+    src: &str,
+    lexicon: &Lexicon,
+    parts: &Parts,
+    offers: &Offers,
+    views: &Views,
+) -> Report {
+    let topology = Topology::new();
+    let oracle = Oracle {
+        topology: &topology,
+        nodes: 0,
+        views,
+    };
+    check_all(src, lexicon, &Known::new(), Some(oracle), parts, offers)
+}
+
 pub(crate) fn check_all<'a>(
     src: &str,
     lexicon: &'a Lexicon,
@@ -696,6 +716,8 @@ pub(crate) enum Value {
     Views(GroupId),
     /// A view on the board.
     View(ViewId),
+    /// The assembly the file makes, as `assembly` gives it.
+    Assembly,
     /// A typed unknown (`? mm`, Law 12), written at the place given: what
     /// takes it type-checks, and holds a query on the board.
     Pending(Loc),
@@ -1190,6 +1212,10 @@ pub(crate) struct Machine<'a> {
     pub(crate) offers: Rc<Offers>,
     /// The mates made, and where.
     pub(crate) mated_at: Vec<(MateId, Loc)>,
+    /// The balloons and the dimensions between instances' interfaces made in
+    /// views of the assembly, and where: placed and resolved once the mates
+    /// have placed the instances.
+    pub(crate) assembly_drawn: Vec<(AssemblyDrawn, Loc)>,
     /// The parts `part` named, in the order written.
     pub(crate) part_files: Vec<PartFile>,
     /// The alternative to take at each choice point, in written order; the
@@ -1200,6 +1226,13 @@ pub(crate) struct Machine<'a> {
     /// The least the stack has been since the word running began: what it
     /// took is everything from here up.
     pub(crate) low: usize,
+}
+
+/// What an assembly drawing waits on the mates for.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum AssemblyDrawn {
+    Balloon(cad_board::api::BalloonId),
+    Between(DimensionId),
 }
 
 /// A choice point as it was read: its alternatives, where, and the value it
@@ -1289,6 +1322,7 @@ impl<'a> Machine<'a> {
             parts: Rc::new(Parts::new()),
             offers: Rc::new(Offers::new()),
             mated_at: Vec::new(),
+            assembly_drawn: Vec::new(),
             part_files: Vec::new(),
             choose: Rc::new(Choose::new()),
             choices_read: Vec::new(),
@@ -1365,6 +1399,7 @@ impl<'a> Machine<'a> {
         }
         self.resolve_interfaces();
         self.solve_mates();
+        self.resolve_assembly_drawing();
         self.record_choices();
         if self.mode == Mode::Check {
             self.queries = self.list_queries();
@@ -2041,7 +2076,8 @@ impl<'a> Machine<'a> {
                         | Ty::DimensionKind
                         | Ty::DimensionSide
                         | Ty::SectionSide
-                        | Ty::ExportFormat),
+                        | Ty::ExportFormat
+                        | Ty::Item),
                     ) => {
                         if !ty.names().is_some_and(|ns| ns.contains(&n.as_str())) {
                             self.problem(
@@ -2226,6 +2262,9 @@ impl<'a> Machine<'a> {
                 | Op::Mate
                 | Op::Ground
                 | Op::Bom
+                | Op::Assembly
+                | Op::Balloon
+                | Op::BomTable
                 | Op::Sheet
                 | Op::View
                 | Op::Views
@@ -2388,6 +2427,9 @@ impl<'a> Machine<'a> {
             Op::Mate => self.mate(e, args, label, loc),
             Op::Ground => self.ground(args, loc),
             Op::Bom => self.bom(loc),
+            Op::Assembly => self.assembly(e, loc),
+            Op::Balloon => self.balloon(e, args, named, label, loc),
+            Op::BomTable => self.bom_table(e, args, named, label, loc),
             Op::Sheet => self.sheet(e, named, label, loc),
             Op::View => self.view(e, args, named, label, loc),
             Op::Views => self.views(e, args, named, label, loc),

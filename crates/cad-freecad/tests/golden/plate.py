@@ -10,6 +10,8 @@ gr = []
 vw = []
 views = {}
 dd = []
+bl = []
+tb = []
 s = body.newObject('Sketcher::SketchObject', 'outline')
 s.AttachmentSupport = (xy, [''])
 s.MapMode = 'FlatFace'
@@ -93,7 +95,7 @@ R("body.volume", round(shp.Volume, 4))
 bb = shp.BoundBox
 R("body.bbox", f"{bb.XLength:.4f},{bb.YLength:.4f},{bb.ZLength:.4f}")
 R("body.bounds", f"{bb.XMin:.4f},{bb.YMin:.4f},{bb.ZMin:.4f},{bb.XMax:.4f},{bb.YMax:.4f},{bb.ZMax:.4f}")
-for k, x in pg + gr + vw + dd:
+for k, x in pg + gr + vw + dd + bl + tb:
     bad = [s for s in x.State if s in ("Invalid", "Error", "Touched")]
     R(f"drawing.{k}.state", "|".join(bad) or "ok")
 for k, g in gr:
@@ -118,6 +120,10 @@ for k, m in dd:
     R(f"dim.{k}.value", repr(m.getRawValue()))
     R(f"dim.{k}.text", m.getText())
     R(f"dim.{k}.label", f"{float(m.X):.4f},{float(m.Y):.4f}")
+for k, b in bl:
+    R(f"balloon.{k}.tip", f"{float(b.OriginX):.4f},{float(b.OriginY):.4f}")
+    R(f"balloon.{k}.bubble", f"{float(b.X):.4f},{float(b.Y):.4f}")
+    R(f"balloon.{k}.text", b.Text)
 doc.saveAs("out/Plate.FCStd")
 Import.export([body], "out/Plate.step")
 R('done', True)

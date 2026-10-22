@@ -377,6 +377,14 @@ fn assembly(a: &AssemblyFacts) -> Value {
             "envelope": x.envelope,
         })).collect::<Vec<_>>(),
         "bom": a.bom.as_deref().map(bom_items),
+        "balloons": a.balloons.iter().map(|b| json!({
+            "name": b.name,
+            "view": b.view,
+            "instance": b.instance,
+            "item": b.item,
+            "tip": b.tip,
+            "bubble": b.bubble,
+        })).collect::<Vec<_>>(),
     })
 }
 

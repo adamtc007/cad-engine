@@ -84,6 +84,9 @@ impl core::fmt::Debug for cad_vocab::api::Plane
 pub fn cad_vocab::api::Plane::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_vocab::api::Plane
 pub enum cad_vocab::api::ProblemKind
+pub cad_vocab::api::ProblemKind::AssemblyDrawing
+pub cad_vocab::api::ProblemKind::AssemblyDrawing::why: alloc::string::String
+pub cad_vocab::api::ProblemKind::AssemblyDrawing::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::BadChoice(alloc::string::String)
 pub cad_vocab::api::ProblemKind::BadStackComment(alloc::string::String)
 pub cad_vocab::api::ProblemKind::BadText(alloc::string::String)
@@ -300,6 +303,7 @@ impl core::fmt::Debug for cad_vocab::api::TokenKind
 pub fn cad_vocab::api::TokenKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub enum cad_vocab::api::Ty
 pub cad_vocab::api::Ty::Angle
+pub cad_vocab::api::Ty::Assembly
 pub cad_vocab::api::Ty::Axis
 pub cad_vocab::api::Ty::Corner
 pub cad_vocab::api::Ty::Count
@@ -314,6 +318,7 @@ pub cad_vocab::api::Ty::Fit
 pub cad_vocab::api::Ty::Instance
 pub cad_vocab::api::Ty::Interface
 pub cad_vocab::api::Ty::InterfaceKind
+pub cad_vocab::api::Ty::Item
 pub cad_vocab::api::Ty::Length
 pub cad_vocab::api::Ty::Part
 pub cad_vocab::api::Ty::Path
@@ -591,6 +596,7 @@ pub fn cad_vocab::api::Vocab::fmt(&self, &mut core::fmt::Formatter<'_>) -> core:
 pub const cad_vocab::api::QUERY_CODE: &str
 pub fn cad_vocab::api::check(&str, &cad_vocab::api::Lexicon) -> cad_vocab::api::Report
 pub fn cad_vocab::api::check_assembly(&str, &cad_vocab::api::Lexicon, &cad_vocab::api::Parts, &cad_vocab::api::Offers) -> cad_vocab::api::Report
+pub fn cad_vocab::api::check_assembly_drawn(&str, &cad_vocab::api::Lexicon, &cad_vocab::api::Parts, &cad_vocab::api::Offers, &cad_vocab::api::Views) -> cad_vocab::api::Report
 pub fn cad_vocab::api::check_chosen<'a>(&str, &'a cad_vocab::api::Lexicon, &cad_vocab::api::Known, core::option::Option<cad_vocab::api::Oracle<'a>>, &cad_vocab::api::Choose) -> cad_vocab::api::Report
 pub fn cad_vocab::api::check_resolved<'a>(&str, &'a cad_vocab::api::Lexicon, &cad_vocab::api::Known, core::option::Option<cad_vocab::api::Oracle<'a>>) -> cad_vocab::api::Report
 pub fn cad_vocab::api::check_with(&str, &cad_vocab::api::Lexicon, &cad_vocab::api::Known) -> cad_vocab::api::Report
