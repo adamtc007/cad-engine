@@ -420,6 +420,7 @@ Every TechDraw object is created from C++ (no Python creation anywhere in the mo
 | Single view edges as SVG | App C++ (`TechDraw.viewPartAsSvg`, `SVGOutput`) | yes | edges only; no template, no dimensions |
 | Page as SVG or PDF (template + views + dimensions + annotations) | **Gui** (`MDIViewPage::saveSVG`, `QPrinter`, QGraphicsScene) | **no** | needs the GUI renderer: the live backend (V&S Q7), i.e. the `FreeCAD` GUI binary run with a script that opens, exports and quits |
 | Dimension label placement, balloon placement | Gui (`QGIViewDimension`, `QGSPage`) | partly | a dimension's `X`/`Y` and a balloon's `OriginX/Y`, `X`/`Y` are App properties the lowering sets and reads back (T2.4, T3.4); the GUI's placement rules are copied, not called |
+| Parameters (preferences) | App C++ (`ParamGet`) | yes | a `freecadcmd` run saves its parameters into the user's own `user.cfg` on exit, so a preference set in a script leaks into the user's FreeCAD; the engine runs every headless process with its own settings file (`-u`, pinned under `substrate/`) (cad-asm-005) |
 | DXF of a page | App C++ (`writeDXFPage`) | yes | writes DrawViewPart, DrawViewAnnotation and DrawViewDimension only: no balloons, no spreadsheet table (Law 8 gap, ruled 2026-10-22) |
 
 Consequence for the lexicon: a drawing's *model* (sheet, views, dimensions, their values) is built, checked and verified headless, and its DXF is exportable headless; `export svg|pdf` is a GUI-renderer step, run and verified separately. The V&S table's `render`/`export` tools must say which.
