@@ -14,6 +14,14 @@
 //!     conformance [--baseline V]    compare with conformance/<V>.facts (default 1.1.4)
 //!     conformance --repeat N        build each example N times: byte-stable?
 //!                                   and was the machine quiet (load average)?
+//!     ... --gui                     and draw SVG and PDF with the GUI renderer
+//!
+//! By default nothing is drawn by the GUI renderer and the SVG and PDF a design
+//! asks for are left out: the claim is over the headless artefacts (FCStd,
+//! DXF, STEP, STL) and the facts (cad-asm-007 ruling 1). `--gui` draws them and
+//! adds their digests; `--record` without it keeps the baseline's GUI facts as
+//! they were. Each run leaves `run.txt` in its directory: its status and every
+//! failure in full; a run that differs is printed with both values in full.
 //!
 //! The comparison writes a report, `target/conformance/<version>-vs-<V>.md`:
 //! predicted, settled and contradicted per feature, and every fact that
@@ -35,10 +43,34 @@
 mod common;
 
 use cad_board::api::PartSource;
-use cad_engine::api::{Failure, Outcome, Source, Status, build_file};
+use cad_engine::api::{Failure, Kernel, Outcome, Persistent, Source, Status, build_file_with};
+use cad_freecad::api::{Report, RunError};
+use cad_lower::api::{Assembly, Body};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
+
+/// The headless kernel, drawing nothing with the GUI renderer.
+struct Headless(Persistent);
+
+impl Kernel for Headless {
+    fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
+        self.0.run(body, out_dir)
+    }
+
+    fn run_assembly(&self, a: &Assembly, out_dir: &Path) -> Result<Report, RunError> {
+        self.0.run_assembly(a, out_dir)
+    }
+
+    fn draws(&self) -> bool {
+        false
+    }
+}
+
+/// A fact about a GUI-rendered artefact: claimed only under `--gui`.
+fn is_gui(key: &str) -> bool {
+    key.starts_with("export.") && (key.ends_with(".svg") || key.ends_with(".pdf"))
+}
 
 fn root() -> PathBuf {
     let r = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -370,6 +402,7 @@ fn main() {
             .cloned()
     };
     let repeat: usize = value("--repeat").and_then(|n| n.parse().ok()).unwrap_or(1);
+    let gui = flag("--gui");
     let baseline = value("--baseline").unwrap_or_else(|| "1.1.4".to_owned());
     let work = root().join("target/conformance");
     let mut lines = Vec::new();
@@ -385,8 +418,19 @@ fn main() {
             let out = work.join("runs").join(&name).join(k.to_string());
             let _ = std::fs::remove_dir_all(&out);
             let started = std::time::Instant::now();
-            let o = build_file(&path, &out);
+            let o = if gui {
+                build_file_with(&path, &Persistent::new(), &out)
+            } else {
+                build_file_with(&path, &Headless(Persistent::new()), &out)
+            };
             timings.push((name.clone(), started.elapsed()));
+            // the run's own report: its status and every failure in full
+            let mut run = format!("status {}\n", status(o.status()));
+            for f in o.failures() {
+                writeln!(run, "failure {f:?}").unwrap();
+            }
+            let _ = std::fs::create_dir_all(&out);
+            let _ = std::fs::write(out.join("run.txt"), &run);
             if let Some(s) = o.kernel().and_then(|k| k.substrate.clone()) {
                 version = s.kernel.clone();
                 header = format!(
@@ -423,13 +467,25 @@ fn main() {
                     first = Some(b.facts);
                 }
                 Some(f) => {
-                    let differs: Vec<&String> = f
-                        .iter()
-                        .filter(|(key, v)| b.facts.get(*key) != Some(*v))
-                        .map(|(key, _)| key)
+                    let keys: std::collections::BTreeSet<&String> =
+                        f.keys().chain(b.facts.keys()).collect();
+                    let differs: Vec<String> = keys
+                        .into_iter()
+                        .filter(|key| f.get(*key) != b.facts.get(*key))
+                        .map(|key| {
+                            format!(
+                                "{key}: run 0 {:?}, run {k} {:?}",
+                                f.get(key),
+                                b.facts.get(key)
+                            )
+                        })
                         .collect();
                     if !differs.is_empty() {
-                        unstable.push(format!("{name} run {k}: {differs:?}"));
+                        unstable.push(format!(
+                            "{name} run {k} ({}):\n      {}",
+                            out.join("run.txt").display(),
+                            differs.join("\n      ")
+                        ));
                     }
                 }
             }
@@ -469,19 +525,43 @@ fn main() {
         let mut text = format!(
             "# conformance facts: every examples/*.cad built on {header}\n# example\tkey\tvalue (scripts/conformance.sh --record)\n"
         );
+        // without --gui the drawn artefacts were not drawn: their facts stay as recorded
+        let mut all: BTreeMap<(String, String), String> = if gui {
+            BTreeMap::new()
+        } else {
+            read_facts(&path)
+                .into_iter()
+                .filter(|((_, k), _)| is_gui(k))
+                .collect()
+        };
         for l in &lines {
-            text.push_str(l);
-            text.push('\n');
+            let mut p = l.splitn(3, '\t');
+            if let (Some(e), Some(k), Some(v)) = (p.next(), p.next(), p.next()) {
+                all.insert((e.to_owned(), k.to_owned()), v.to_owned());
+            }
+        }
+        for ((e, k), v) in &all {
+            writeln!(text, "{e}\t{k}\t{v}").unwrap();
         }
         std::fs::write(&path, text).expect("write the facts");
         println!(
-            "conformance: recorded {} facts to {}",
-            lines.len(),
-            path.display()
+            "conformance: recorded {} facts to {}{}",
+            all.len(),
+            path.display(),
+            if gui {
+                ""
+            } else {
+                " (the GUI's kept as they were)"
+            }
         );
         return;
     }
-    let base = read_facts(&facts_dir.join(format!("{baseline}.facts")));
+    // the drawn artefacts are claimed only under --gui
+    let base: BTreeMap<(String, String), String> =
+        read_facts(&facts_dir.join(format!("{baseline}.facts")))
+            .into_iter()
+            .filter(|((_, k), _)| gui || !is_gui(k))
+            .collect();
     let live: BTreeMap<(String, String), String> = lines
         .iter()
         .filter_map(|l| {
@@ -498,7 +578,16 @@ fn main() {
         "# Conformance: kernel {version} against {baseline}\n"
     )
     .unwrap();
-    writeln!(report, "Built on {header}.\n").unwrap();
+    writeln!(
+        report,
+        "Built on {header}; {}.\n",
+        if gui {
+            "SVG and PDF drawn by the GUI renderer"
+        } else {
+            "headless artefacts only (no SVG or PDF drawn: `--gui` adds them)"
+        }
+    )
+    .unwrap();
     writeln!(
         report,
         "| Example | Predicted | Settled | Contradicted | Facts differing from {baseline} |"

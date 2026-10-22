@@ -10,9 +10,9 @@
 //! What it answers, pinned as found (cad-asm-007): a request it can read
 //! (a JSON object with an id) gets one answer, an error for every malformed
 //! one; a line that is not JSON at all, or nests past the reader's limit,
-//! gets no answer (the transport drops it, where JSON-RPC asks for -32700);
-//! a path outside the project is read like any other (the server confines
-//! nothing: open question 1 of cad-asm-007).
+//! gets no answer (the transport drops it, where JSON-RPC asks for -32700;
+//! rmcp's to frame, cad-asm-007 ruling 4). A path outside the project is an
+//! error answer (cad-asm-007 ruling 3; it was read like any other).
 
 #![allow(
     clippy::unwrap_used,
@@ -481,9 +481,10 @@ fn malformed_and_adversarial_messages_are_answered_and_a_valid_call_after_each()
     assert!(v.is_empty(), "{}", v.join("\n"));
     assert!(alive, "the server was not running at the end");
     assert!(!stderr.contains("panicked"), "{stderr}");
-    // pinned as found: paths outside the project are read like any other
+    // the two paths outside the project are refused with an error answer
+    assert_eq!(outside.len(), 2, "{outside:?}");
     assert!(
-        outside.iter().all(|(_, a)| *a == Answer::Result),
+        outside.iter().all(|(_, a)| *a == Answer::Error),
         "{outside:?}"
     );
 }

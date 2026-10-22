@@ -115,8 +115,11 @@ fn plate() -> String {
 /// Line 3 has bare numbers, which the reader refuses at their line and column.
 const BARE: &str = "xy sketch outline :at 0 mm\n  origin\n  40 20 rect\nend-sketch\n";
 
+/// A file in the project (cargo's tmpdir for tests is under `target/`): the
+/// server reads only inside the project (cad-asm-007 ruling 3).
 fn scratch(name: &str, text: &str) -> String {
-    let dir = std::env::temp_dir().join(format!("cad-mcp-test-{}", std::process::id()));
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("cad-mcp-test-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let p = dir.join(name);
     std::fs::write(&p, text).unwrap();
@@ -155,7 +158,8 @@ async fn it_lists_exactly_its_nine_tools() {
 #[tokio::test]
 async fn export_writes_the_finished_part_where_it_is_told() {
     let mut c = Client::start().await;
-    let to = std::env::temp_dir().join(format!("cad-mcp-export-{}.step", std::process::id()));
+    let to = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("cad-mcp-export-{}.step", std::process::id()));
     let _ = std::fs::remove_file(&to);
     let r = c
         .call(
@@ -621,9 +625,15 @@ async fn a_relative_path_resolves_against_the_project_root_of_the_first_absolute
     let r = c.call("check", json!({ "path": "sub/second.cad" })).await;
     assert_eq!(r["ok"], false, "{r}");
     assert_eq!(r["diagnostics"][0]["line"], 3);
-    // a later absolute path elsewhere does not move it
+    // a later absolute path elsewhere is outside it, refused, and does not move it
     let other = scratch("elsewhere.cad", BARE);
-    c.call("check", json!({ "path": other })).await;
+    let r = c.call_error("check", json!({ "path": other })).await;
+    assert!(
+        r["error"]["message"]
+            .as_str()
+            .is_some_and(|m| m.contains("outside the project")),
+        "{r}"
+    );
     let r = c.call("check", json!({ "path": "first.cad" })).await;
     assert_eq!(r["ok"], true, "{r}");
 }
@@ -1166,4 +1176,38 @@ async fn bom_lists_the_headstocks_parts_by_first_instance() {
     assert!(items[0]["volume"].as_f64().unwrap() > 0.0);
     assert!(items[2]["volume"].is_null());
     assert_eq!(items[2]["file"], Value::Null);
+}
+
+/// The server reads and writes only inside the project (cad-asm-007 ruling
+/// 3): a file outside it, or a relative path that climbs out of it, is an
+/// error answer, and an export told to write outside it writes nothing.
+#[tokio::test]
+async fn a_path_outside_the_project_is_an_error_answer_read_or_write() {
+    let mut c = Client::start_in(repo()).await;
+    for path in ["/etc/hosts", "../../../../../../../../etc/hosts"] {
+        let r = c.call_error("check", json!({ "path": path })).await;
+        assert!(
+            r["error"]["message"]
+                .as_str()
+                .is_some_and(|m| m.contains("outside the project")),
+            "{path}: {r}"
+        );
+        // the answer does not echo the file
+        assert!(!r.to_string().contains("localhost"), "{r}");
+    }
+    let to = std::env::temp_dir().join(format!("cad-mcp-outside-{}.step", std::process::id()));
+    let _ = std::fs::remove_file(&to);
+    let r = c
+        .call_error(
+            "export",
+            json!({ "path": plate(), "format": "step", "to": to.to_string_lossy() }),
+        )
+        .await;
+    assert!(r["error"].is_object(), "{r}");
+    assert!(!to.exists(), "written outside the project");
+    // inside it, as before
+    let r = c
+        .call("check", json!({ "path": "examples/plate.cad" }))
+        .await;
+    assert_eq!(r["ok"], true, "{r}");
 }

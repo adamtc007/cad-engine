@@ -4,7 +4,7 @@
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
 cad-board 307 # cad-core-000 step 1: shapes_read, what resolving a reference reads, so the kernel reports only that and the tip in full
-cad-engine 37 # cad-asm-005 step 3: Outcome::budget, every build's kernel calls against its budget and the rounds the content-addressed cache answered
+cad-engine 38 # cad-core-000 step 3: Kernel::draws, a kernel that draws nothing with the GUI renderer (conformance headless by default, cad-asm-007 ruling 1)
 cad-freecad 17 # cad-asm-004 step 3: render_assembly
 cad-lower 6 # cad-core-000 step 1: Feature::name, the object name a build tells the report to give in full (Body::in_full)
 cad-mcp 11 # cad-asm-004 step 2: the bom tool

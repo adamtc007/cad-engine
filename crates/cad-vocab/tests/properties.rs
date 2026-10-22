@@ -37,7 +37,7 @@ use cad_board::api::{
     Board, Cursor, Euler, FeatureState, InterfaceGeometry, MateId, MateKind, Mating, Placement,
     RefId, Resolution, Vec3, mate_table,
 };
-use cad_vocab::api::{Lexicon, Report, check};
+use cad_vocab::api::{Lexicon, ProblemKind, Report, check};
 use std::sync::OnceLock;
 
 /// The seed the gate's programs are walked from, and how many of each.
@@ -190,6 +190,10 @@ fn prefix_differences(rep: &Report, whole: &Report, prefix: &str) -> Vec<String>
         let mut d: Vec<String> = r
             .problems()
             .iter()
+            // a whole-design warning (a view held against its sheet once
+            // the design is whole, W0001) is the finished sheet's, not the
+            // prefix's (cad-asm-007 ruling 2)
+            .filter(|q| !matches!(q.kind, ProblemKind::OffSheet { .. }))
             .filter(|q| !within || q.loc.end_line <= lines)
             .map(|q| {
                 format!(
@@ -614,20 +618,51 @@ fn volume_generated_programs_through_the_properties() {
     assert!(v.is_empty(), "{}", v.join("\n"));
 }
 
-/// Found by the tier-2 volume run (cad-asm-007, seed 1005535; 1062295 too):
+/// Found by the tier-2 volume run (cad-asm-007, seeds 1005535 and 1062295):
 /// an assembly view's W0001 is placed at the view's step but judged on the
 /// whole assembly, so checking the program as far as a later step warns at
-/// the view where checking it as far as the view does not. Red until it is
-/// ruled whether an assembly view is held against its sheet with the
-/// instances before it or once the design is whole (open question 2).
+/// the view where checking it as far as the view does not. Ruled
+/// (cad-asm-007 ruling 2): an assembly view is held against its sheet once
+/// the design is whole, and the prefix property is over errors and board
+/// state, whole-design warnings excluded. The seeds' walks changed with
+/// cad-asm-007 ruling 7 (more is legal past an undecided move), so the case
+/// is pinned here as written: a view drawn while it fits, an instance set
+/// out past the sheet after it.
 #[test]
-#[ignore = "red, awaiting a ruling (cad-asm-007 open question 2)"]
-fn seed_1005535_an_assembly_views_warning_does_not_depend_on_later_moves() {
+fn an_assembly_views_warning_is_the_whole_designs_and_the_prefix_property_holds() {
     let lx = lexicon();
-    let a = walk::assembly(1_005_535, 60, lx);
-    let whole = a.check(a.walk.steps.len(), lx);
-    let v: Vec<String> = (1..=a.walk.steps.len())
-        .flat_map(|n| prefix_differences(&a.check(n, lx), &whole, &a.walk.prefix(n)))
+    let steps = [
+        "tbd part :as block :envelope 100 mm 100 mm 100 mm\n",
+        "block instance :as b-1\n",
+        "b-1 ground\n",
+        "sheet :size A3 :as drawing\n",
+        "assembly drawing views :from front right :scale 1:1 :at 150 mm 150 mm :as asm-views\n",
+        "block instance :as b-2\n",
+        "b-2 place :at 2000 mm 0 mm 0 mm\n",
+    ];
+    let prefix = |n: usize| steps[..n].concat();
+    let whole = check(&prefix(steps.len()), lx);
+    assert!(!whole.has_errors(), "{:?}", whole.problems());
+    // the finished sheet has its red pencil, at the view
+    let off: Vec<_> = whole
+        .problems()
+        .iter()
+        .filter(|p| matches!(p.kind, ProblemKind::OffSheet { .. }))
+        .collect();
+    assert!(!off.is_empty(), "{:?}", whole.problems());
+    assert!(off.iter().all(|p| p.loc.line == 5), "{off:?}");
+    // as far as the view, it fits: no warning there
+    let at_view = check(&prefix(5), lx);
+    assert!(
+        !at_view
+            .problems()
+            .iter()
+            .any(|p| matches!(p.kind, ProblemKind::OffSheet { .. })),
+        "{:?}",
+        at_view.problems()
+    );
+    let v: Vec<String> = (1..=steps.len())
+        .flat_map(|n| prefix_differences(&check(&prefix(n), lx), &whole, &prefix(n)))
         .collect();
     assert!(v.is_empty(), "{}", v.join("\n"));
 }

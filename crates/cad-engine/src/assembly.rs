@@ -453,7 +453,12 @@ fn read_drawing(
         }
     }
     if failures.is_empty() {
-        match write_exports(&|| kernel.render_assembly(asm, out_dir), out_dir, &board) {
+        match write_exports(
+            &|| kernel.render_assembly(asm, out_dir),
+            kernel.draws(),
+            out_dir,
+            &board,
+        ) {
             Ok(e) => drawn.exports = e,
             Err(f) => failures.push(f),
         }

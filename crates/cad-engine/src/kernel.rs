@@ -27,6 +27,14 @@ pub trait Kernel {
     fn render_assembly(&self, a: &Assembly, out_dir: &Path) -> Result<Report, RunError> {
         render_assembly(a, out_dir)
     }
+
+    /// Whether this kernel draws with the GUI renderer at all. One that does
+    /// not leaves the SVG and PDF a design asks for unwritten and out of its
+    /// exports, and builds the rest: the conformance runner's default, which
+    /// claims byte-stability for headless artefacts only (cad-asm-007 ruling 1).
+    fn draws(&self) -> bool {
+        true
+    }
 }
 
 /// The headless kernel.

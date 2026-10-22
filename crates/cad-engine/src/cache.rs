@@ -231,6 +231,10 @@ impl Kernel for Counted<'_> {
     fn render_assembly(&self, a: &Assembly, out_dir: &Path) -> Result<KernelReport, RunError> {
         self.kernel.render_assembly(a, out_dir)
     }
+
+    fn draws(&self) -> bool {
+        self.kernel.draws()
+    }
 }
 
 #[cfg(test)]

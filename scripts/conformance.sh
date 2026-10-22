@@ -8,6 +8,13 @@
 #   scripts/conformance.sh --repeat 5    build each example 5 times: byte-stable?
 #                                        (and was the machine quiet: load average
 #                                        before and after, cad-asm-006 ruling 3)
+#   ... --gui                            and draw SVG and PDF with the GUI renderer,
+#                                        adding them to the claim; by default only
+#                                        the headless artefacts are built and compared
+#                                        (cad-asm-007 ruling 1)
+#
+# Each run leaves target/conformance/runs/<example>/<k>/run.txt: its status and
+# every failure in full; a run that differs is printed with both values in full.
 #
 # With FREECAD_NEXT naming another FreeCAD (its freecadcmd, or the .app), the
 # comparison is run on it too: the schema drift is reported, not refused

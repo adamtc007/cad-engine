@@ -53,12 +53,23 @@ Tools take an absolute `path`, or a relative one. A relative path is looked for 
 **project root**, then under the server's working directory; the first place that holds the file
 wins, and if none does the error names the first place tried.
 
-The project root is fixed by the first absolute path the session uses: the nearest ancestor of
-that file containing `.git`; if there is none, the nearest containing `Cargo.toml`; if there is
-neither, the session has no root and only the working directory is a base. Later absolute paths
-do not move it. So an agent that passes project-relative paths works whichever directory Zed
-starts the server in, provided an absolute path went first or the wrapper's `cd` put the server
-in the project.
+The project root is fixed by the first absolute path the session uses that lies in a project: the
+nearest ancestor of that file containing `.git`; if there is none, the nearest containing
+`Cargo.toml`. Until one is seen, the base is the working directory's own project root (or the
+working directory, where it is in none). Later absolute paths do not move it. So an agent that
+passes project-relative paths works whichever directory Zed starts the server in, provided an
+absolute path went first or the wrapper's `cd` put the server in the project.
+
+**The server reads and writes only inside the project** (cad-asm-007 ruling 3). Every path a tool
+is given, read (`check`, `build`, `interfaces`, `legal_moves`, `bom`, `queries`, `render`, `export`'s
+source) or written (`export`'s `to`), absolute or relative, must lie inside the project root once
+`.` and `..` are taken out and links followed; one outside it is an error answer (`invalid_params`,
+"… is outside the project (…)"), nothing is read or written, and the root does not move. The part
+files an assembly names are read beside it by the engine and are not confined by the server.
+
+A line on stdin that is not JSON at all, or that nests past the reader's limit, gets no answer:
+rmcp's transport drops it, where JSON-RPC asks for a -32700 parse error. That framing is rmcp's,
+not the server's to re-frame (cad-asm-007 ruling 4); a request it can read always gets an answer.
 
 ## Walk-through
 

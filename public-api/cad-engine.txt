@@ -233,6 +233,7 @@ impl core::fmt::Debug for cad_engine::api::ForkFacts
 pub fn cad_engine::api::ForkFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::Headless
 impl cad_engine::api::Kernel for cad_engine::api::Headless
+pub fn cad_engine::api::Headless::draws(&self) -> bool
 pub fn cad_engine::api::Headless::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::Headless::render_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::Headless::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
@@ -360,6 +361,7 @@ pub struct cad_engine::api::Persistent
 impl cad_engine::api::Persistent
 pub fn cad_engine::api::Persistent::new() -> cad_engine::api::Persistent
 impl cad_engine::api::Kernel for cad_engine::api::Persistent
+pub fn cad_engine::api::Persistent::draws(&self) -> bool
 pub fn cad_engine::api::Persistent::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::Persistent::render_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::Persistent::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
@@ -417,16 +419,19 @@ pub fn cad_engine::api::SubstrateFacts::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::SubstrateFacts
 pub fn cad_engine::api::SubstrateFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub trait cad_engine::api::Kernel
+pub fn cad_engine::api::Kernel::draws(&self) -> bool
 pub fn cad_engine::api::Kernel::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::Kernel::render_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::Kernel::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::Kernel::run_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 impl cad_engine::api::Kernel for cad_engine::api::Headless
+pub fn cad_engine::api::Headless::draws(&self) -> bool
 pub fn cad_engine::api::Headless::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::Headless::render_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::Headless::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::Headless::run_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 impl cad_engine::api::Kernel for cad_engine::api::Persistent
+pub fn cad_engine::api::Persistent::draws(&self) -> bool
 pub fn cad_engine::api::Persistent::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::Persistent::render_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::Persistent::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>

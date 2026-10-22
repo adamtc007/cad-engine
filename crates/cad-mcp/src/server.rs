@@ -85,23 +85,30 @@ impl std::fmt::Debug for Held {
 }
 
 /// Where a relative `path` is looked for: the **project root**, then the
-/// server's working directory.
+/// server's working directory; and the only place a path may lead
+/// (cad-asm-007 ruling 3): every path, read or written, absolute or relative,
+/// must lie inside the project root once `..` and links are followed, and
+/// one outside it is an error answer.
 ///
-/// The project root is fixed by the first absolute path the session uses: the
-/// nearest ancestor of that file holding a `.git`, else the nearest holding a
-/// `Cargo.toml`; if there is neither, the session has no root and the working
-/// directory is the only base. Later absolute paths do not move it.
+/// The project root is fixed by the first absolute path the session uses
+/// that lies in a project: the nearest ancestor of that file holding a
+/// `.git`, else the nearest holding a `Cargo.toml`. Until then the base is
+/// the working directory's own project root, or the working directory where
+/// it is in none. Later absolute paths do not move it.
 #[derive(Debug)]
 struct Paths {
     cwd: PathBuf,
-    /// `None` until an absolute path is seen; then `Some(root)`, the root itself
-    /// possibly `None`.
-    root: Mutex<Option<Option<PathBuf>>>,
+    /// `None` until an absolute path in a project is seen; then the root.
+    root: Mutex<Option<PathBuf>>,
 }
 
 /// The project root of `file`: the nearest ancestor with `.git`, else with `Cargo.toml`.
 pub(crate) fn project_root(file: &Path) -> Option<PathBuf> {
-    let dir = file.parent()?;
+    within(file.parent()?)
+}
+
+/// The nearest of `dir` and its ancestors with `.git`, else with `Cargo.toml`.
+fn within(dir: &Path) -> Option<PathBuf> {
     [".git", "Cargo.toml"].iter().find_map(|marker| {
         dir.ancestors()
             .find(|d| d.join(marker).exists())
@@ -109,28 +116,60 @@ pub(crate) fn project_root(file: &Path) -> Option<PathBuf> {
     })
 }
 
+/// `path` with `.` and `..` taken out and links followed as far as it
+/// exists; what does not exist yet (a file to write) is kept as written
+/// below its nearest existing ancestor. `None` where a `..` would climb
+/// past what exists, which no file to write needs.
+fn normalised(path: &Path) -> Option<PathBuf> {
+    let existing = path.ancestors().find(|a| a.exists())?;
+    let rest = path.strip_prefix(existing).ok()?;
+    let mut out = existing.canonicalize().ok()?;
+    for c in rest.components() {
+        match c {
+            std::path::Component::Normal(n) => out.push(n),
+            std::path::Component::CurDir => {}
+            std::path::Component::ParentDir
+            | std::path::Component::RootDir
+            | std::path::Component::Prefix(_) => return None,
+        }
+    }
+    Some(out)
+}
+
 impl Paths {
     fn resolve(&self, given: &str) -> Result<PathBuf, McpError> {
         let path = Path::new(given);
         let mut root = self.root.lock().unwrap_or_else(PoisonError::into_inner);
-        if path.is_absolute() {
+        let resolved = if path.is_absolute() {
             if root.is_none() {
-                *root = Some(project_root(path));
+                *root = project_root(path);
             }
-            return Ok(path.to_path_buf());
-        }
-        let project: Option<&Path> = match root.as_ref() {
-            Some(Some(r)) => Some(r),
-            Some(None) | None => None,
+            path.to_path_buf()
+        } else {
+            let first = root.as_deref().unwrap_or(&self.cwd);
+            let found = root
+                .iter()
+                .map(PathBuf::as_path)
+                .chain([self.cwd.as_path()])
+                .map(|b| b.join(path))
+                .find(|p| p.exists());
+            // nothing exists: name the first place tried, so the error says where it looked
+            found.unwrap_or_else(|| first.join(path))
         };
-        let first = project.unwrap_or(&self.cwd);
-        let found = project
-            .into_iter()
-            .chain([self.cwd.as_path()])
-            .map(|b| b.join(path))
-            .find(|p| p.exists());
-        // nothing exists: name the first place tried, so the error says where it looked
-        Ok(found.unwrap_or_else(|| first.join(path)))
+        let base = root
+            .clone()
+            .or_else(|| within(&self.cwd))
+            .unwrap_or_else(|| self.cwd.clone());
+        let inside = normalised(&base)
+            .zip(normalised(&resolved))
+            .is_some_and(|(b, p)| p.starts_with(b));
+        if !inside {
+            return Err(invalid(format!(
+                "{given} is outside the project ({}): the server reads and writes only inside it",
+                base.display()
+            )));
+        }
+        Ok(resolved)
     }
 }
 
