@@ -9,7 +9,7 @@
 use std::path::{Path, PathBuf};
 
 use cad_board::api::{
-    Board, Curve, CylinderSite, ElementSet, InterfaceGeometry, InterfaceId, InterfaceKind,
+    Board, BomId, Curve, CylinderSite, ElementSet, InterfaceGeometry, InterfaceId, InterfaceKind,
     PartFacts, PartInterface, PlaneSite, Resolution, Shape, SubAssemblyFacts, Surface, Vec3,
 };
 
@@ -104,6 +104,14 @@ pub(crate) fn sub_facts(o: &Outcome, src: &str) -> Option<PartFacts> {
                 .filter(|i| i.tbd)
                 .filter_map(|i| i.volume)
                 .sum(),
+            // its own bill: the one it records, else its instances collected
+            bom: board
+                .iter::<BomId>()
+                .first()
+                .and_then(|b| board.get(*b))
+                .map_or_else(|| board.bill("bom"), Clone::clone)
+                .items()
+                .to_vec(),
         }),
     })
 }

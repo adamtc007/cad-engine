@@ -15,6 +15,7 @@ use std::convert::Infallible;
 use crate::assembly::Placement;
 use crate::assembly::{Instance, Part};
 use crate::board::{Cursor, Cut, FeatureState, NodeId, Pattern};
+use crate::bom::Bom;
 use crate::choice::ChoicePoint;
 use crate::datum::Datum;
 use crate::delta::ProfileShape;
@@ -47,6 +48,7 @@ pub(crate) enum NodeKind {
     Instance,
     Mate,
     Choice,
+    Bom,
 }
 
 impl NodeKind {
@@ -66,7 +68,8 @@ impl NodeKind {
             | NodeKind::Part
             | NodeKind::Instance
             | NodeKind::Mate
-            | NodeKind::Choice => false,
+            | NodeKind::Choice
+            | NodeKind::Bom => false,
         }
     }
 }
@@ -138,6 +141,7 @@ pub(crate) enum Record {
     Instance(Instance),
     Mate(Mate),
     Choice(ChoicePoint),
+    Bom(Bom),
 }
 
 impl Record {
@@ -157,6 +161,7 @@ impl Record {
             Record::Instance(_) => NodeKind::Instance,
             Record::Mate(_) => NodeKind::Mate,
             Record::Choice(_) => NodeKind::Choice,
+            Record::Bom(_) => NodeKind::Bom,
         }
     }
 }
@@ -663,7 +668,8 @@ impl Stored for NodeId {
             | Record::Part(_)
             | Record::Instance(_)
             | Record::Mate(_)
-            | Record::Choice(_) => None,
+            | Record::Choice(_)
+            | Record::Bom(_) => None,
         }
     }
     fn fact(

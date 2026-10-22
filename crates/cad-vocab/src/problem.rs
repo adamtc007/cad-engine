@@ -314,6 +314,8 @@ pub enum ProblemKind {
         third: String,
         in_flight: Vec<String>,
     },
+    /// A bill of materials that cannot be made where it is written.
+    Bom(String),
     /// An interface an assembly exposes outward is not what the instance's
     /// part offers there: another kind, nominal or fit.
     ExposedMismatch {
@@ -402,6 +404,7 @@ impl ProblemKind {
             ProblemKind::BadChoice(_) => "C0074",
             ProblemKind::ChoicesInFlight { .. } => "C0075",
             ProblemKind::ExposedMismatch { .. } => "C0076",
+            ProblemKind::Bom(_) => "C0077",
             ProblemKind::Mate { code, .. } => code,
             ProblemKind::SketchStillOpen => "C0031",
             ProblemKind::SketchNotFree { .. } => "C0032",
@@ -436,6 +439,7 @@ impl ProblemKind {
             | ProblemKind::BadChoice(_)
             | ProblemKind::ChoicesInFlight { .. }
             | ProblemKind::ExposedMismatch { .. }
+            | ProblemKind::Bom(_)
             | ProblemKind::Mate { .. }
             | ProblemKind::UnknownWord(_)
             | ProblemKind::StackUnderflow { .. }
@@ -529,6 +533,7 @@ impl ProblemKind {
                 "choice point `{third}` would be a third in flight: `{}` are not settled before it (two choice points in flight at most; each is settled by its part's build)",
                 in_flight.join("` and `")
             ),
+            ProblemKind::Bom(why) => format!("`bom`: {why}"),
             ProblemKind::ExposedMismatch {
                 interface,
                 instance,

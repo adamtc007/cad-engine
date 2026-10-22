@@ -206,6 +206,10 @@ pub struct Page {
     pub title: String,
     pub number: String,
     pub drawn_by: String,
+    pub revision: String,
+    /// The date as the source wrote it.
+    pub date: String,
+    pub material: String,
     /// `1:2`, or `AS SHOWN` where the views are not all at one scale; blank
     /// for a sheet with no view.
     pub scale: String,

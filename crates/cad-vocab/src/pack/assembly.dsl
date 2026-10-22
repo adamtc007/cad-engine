@@ -59,3 +59,10 @@
   :op ground
   :gloss "fix the instance where it is placed: the assembly is placed from its mates outward from it"
   :example "housing-1 ground")
+
+(word bom
+  :inputs []
+  :outputs []
+  :op bom
+  :gloss "the bill of materials: the instances made so far collected by part, an item each in the order of its first instance, with the part's name, its file, how many, made or tbd, and its volume each; a sub-assembly one item, its own bill nested"
+  :example "bom")

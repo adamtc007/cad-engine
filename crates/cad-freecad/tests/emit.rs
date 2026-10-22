@@ -408,6 +408,9 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
                 number: "C-1".into(),
                 drawn_by: "Ø 'AT'".into(),
                 scale: "AS SHOWN".into(),
+                revision: "A".into(),
+                date: "2026-10-22".into(),
+                material: String::new(),
             }],
             groups: vec![ProjGroup {
                 name: "views".into(),
@@ -616,6 +619,9 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
         "'drawing_number': 'C-1', ",
         "'creator': '\\u00d8 \\'AT\\'', ",
         "'scale': 'AS SHOWN', ",
+        // the revision and the date as written, never the clock's (cad-asm-000 ruling 2)
+        "'revision_index': 'A', ",
+        "'date_of_issue': '2026-10-22', ",
         "'part_material': ''}",
         "'approval_person': '', ",
         "v.Source = [doc.getObject('Part')]\n",

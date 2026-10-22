@@ -467,6 +467,9 @@ fn lower_drawing(board: &Board, used: &mut HashSet<String>) -> Result<Drawing, L
             title: block.title.clone().unwrap_or_default(),
             number: block.number.clone().unwrap_or_default(),
             drawn_by: block.drawn_by.clone().unwrap_or_default(),
+            revision: block.revision.clone().unwrap_or_default(),
+            date: block.date.clone().unwrap_or_default(),
+            material: block.material.clone().unwrap_or_default(),
             scale: sheet_scale(board, id),
         });
     }

@@ -73,6 +73,8 @@ pub(crate) enum Op {
     Mate,
     /// `ground`: an instance fixed where it is.
     Ground,
+    /// `bom`: the bill of materials, the instances made so far by part.
+    Bom,
     /// `sheet`: a drawing sheet (layer 9).
     Sheet,
     /// `view`: a view of a solid on a sheet.
@@ -147,6 +149,7 @@ impl Op {
             "interface" => Some(Op::InterfaceOf),
             "mate" => Some(Op::Mate),
             "ground" => Some(Op::Ground),
+            "bom" => Some(Op::Bom),
             "drawing-sheet" => Some(Op::Sheet),
             "drawing-view" => Some(Op::View),
             "drawing-views" => Some(Op::Views),
@@ -557,7 +560,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 46] = [
+    const BASE: [&str; 47] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -604,6 +607,7 @@ mod tests {
         "interface",
         "mate",
         "ground",
+        "bom",
     ];
 
     #[test]

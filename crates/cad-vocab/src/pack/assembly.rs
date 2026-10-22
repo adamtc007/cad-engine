@@ -5,8 +5,8 @@
 //! reference interfaces, and interfaces reference topology").
 
 use cad_board::api::{
-    BoardError, Fit, Instance, InstanceFact, InstanceId, Interface, InterfaceKind, Mate, MateEnd,
-    MateId, MateRefusal, Part, PartInterface, PartSource, Query, RefExpr, Reference,
+    BoardError, BomId, Fit, Instance, InstanceFact, InstanceId, Interface, InterfaceKind, Mate,
+    MateEnd, MateId, MateRefusal, Part, PartInterface, PartSource, Query, RefExpr, Reference,
 };
 
 use crate::lexicon::Entry;
@@ -568,6 +568,33 @@ impl Machine<'_> {
             "mate `{}`",
             self.board.get(mate).map_or("?", cad_board::api::Mate::name)
         )
+    }
+
+    /// `bom`: the bill of materials of the instances made so far, recorded
+    /// on the board (T3.4): by part, an item each in the order of its first
+    /// instance, a sub-assembly's own bill nested. One to an assembly, and
+    /// of an assembly: with no instance before it there is nothing to list.
+    pub(crate) fn bom(&mut self, loc: Loc) -> Option<Vec<Value>> {
+        if self.mode != Mode::Check {
+            return Some(Vec::new());
+        }
+        let why = if self.board.iter::<InstanceId>().is_empty() {
+            Some("a bill of materials lists an assembly's instances, and there is none before it")
+        } else if !self.board.iter::<BomId>().is_empty() {
+            Some("an assembly has one bill of materials, and it is written already")
+        } else {
+            None
+        };
+        if let Some(why) = why {
+            self.problem(ProblemKind::Bom(why.to_owned()), loc);
+            return None;
+        }
+        let bill = self.board.bill("bom");
+        if let Err(err) = self.board.add(bill) {
+            self.board_problem(err, loc);
+            return None;
+        }
+        Some(Vec::new())
     }
 
     /// `ground`: the instance fixed where it is placed.

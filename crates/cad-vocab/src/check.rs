@@ -1211,6 +1211,13 @@ pub(crate) struct ReadChoice {
     pub(crate) slot: Option<usize>,
     /// The step that took it, by name.
     pub(crate) step: Option<String>,
+    /// What it is named on the board, where not after its step: an
+    /// interface's `:nominal` is named for the interface (cad-asm-003
+    /// ruling 3).
+    pub(crate) name: Option<String>,
+    /// Written as a named value (`:nominal Ø40 mm :or Ø42 mm`): the word
+    /// that takes it says its step.
+    pub(crate) named: bool,
 }
 
 pub(crate) fn end(board: &Board) -> Cursor {
@@ -1809,8 +1816,16 @@ impl<'a> Machine<'a> {
                     kind: TokenKind::BareNumber,
                     loc: l,
                 }) => Some((NamedValue::Skip, *l)),
-                // a named value is one value: a choice point is a number a
-                // word takes from the stack
+                // an interface's nominal is a design choice (cad-asm-003
+                // ruling 3): `expose :nominal Ø40 mm :or Ø42 mm`
+                Some(Token {
+                    kind: TokenKind::Choice(alternatives),
+                    loc: l,
+                }) if key == "nominal" && entry.is_some_and(|e| e.name == "expose") => self
+                    .named_choice(alternatives, *l)
+                    .map(|lit| (NamedValue::Lit(lit), *l)),
+                // any other named value is one value: a choice point is a
+                // number a word takes from the stack
                 Some(Token {
                     kind: TokenKind::Choice(_),
                     loc: l,
@@ -2210,6 +2225,7 @@ impl<'a> Machine<'a> {
                 | Op::InterfaceOf
                 | Op::Mate
                 | Op::Ground
+                | Op::Bom
                 | Op::Sheet
                 | Op::View
                 | Op::Views
@@ -2371,6 +2387,7 @@ impl<'a> Machine<'a> {
             Op::InterfaceOf => self.interface_of(e, args, name, loc),
             Op::Mate => self.mate(e, args, label, loc),
             Op::Ground => self.ground(args, loc),
+            Op::Bom => self.bom(loc),
             Op::Sheet => self.sheet(e, named, label, loc),
             Op::View => self.view(e, args, named, label, loc),
             Op::Views => self.views(e, args, named, label, loc),

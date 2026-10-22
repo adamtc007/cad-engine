@@ -279,7 +279,7 @@ pub(crate) fn template_file(size: PageSize) -> &'static str {
 
 /// The texts the template lets a page fill (`freecad:editable` in its SVG),
 /// each as shipped with someone else's words in it ("A. Nemesis", "Stainless
-/// steel", "1 : 1", the date format). A page writes every one: the four the
+/// steel", "1 : 1", the date format). A page writes every one: the seven the
 /// source and the views give, the rest blank, so nothing is left as shipped.
 pub(crate) fn template_fields(size: PageSize) -> &'static [&'static str] {
     match size {
@@ -353,6 +353,9 @@ fn emit_drawing(w: &mut String, d: &Drawing, body: &str) {
                     "drawing_number" => &p.number,
                     "creator" => &p.drawn_by,
                     "scale" => &p.scale,
+                    "revision_index" => &p.revision,
+                    "date_of_issue" => &p.date,
+                    "part_material" => &p.material,
                     _ => "",
                 };
                 format!("'{f}': {}", py_str(text))

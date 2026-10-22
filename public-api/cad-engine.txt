@@ -117,6 +117,7 @@ pub fn cad_engine::api::AssemblyDofFacts::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::AssemblyDofFacts
 pub fn cad_engine::api::AssemblyDofFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::AssemblyFacts
+pub cad_engine::api::AssemblyFacts::bom: core::option::Option<alloc::vec::Vec<cad_board::bom::BomItemFacts>>
 pub cad_engine::api::AssemblyFacts::dof: cad_engine::api::AssemblyDofFacts
 pub cad_engine::api::AssemblyFacts::instances: usize
 pub cad_engine::api::AssemblyFacts::interference: alloc::vec::Vec<cad_engine::api::InterferenceFacts>

@@ -32,7 +32,43 @@ impl Machine<'_> {
             loc,
             slot: self.stack.len().checked_sub(1),
             step: None,
+            name: None,
+            named: false,
         });
+    }
+
+    /// A choice point written as a named value (an interface's `:nominal`,
+    /// cad-asm-003 ruling 3): the alternative chosen is the value, and the
+    /// word that takes it says its step.
+    pub(crate) fn named_choice(&mut self, alternatives: &[Literal], loc: Loc) -> Option<Literal> {
+        let n = self.choices_read.len();
+        let pick = self.choose.get(n).copied().unwrap_or(0);
+        let chosen = *alternatives.get(pick).or_else(|| alternatives.first())?;
+        self.choices_read.push(ReadChoice {
+            alternatives: alternatives.to_vec(),
+            loc,
+            slot: None,
+            step: None,
+            name: None,
+            named: true,
+        });
+        Some(chosen)
+    }
+
+    /// The choice point the word running took as a named value, now that it
+    /// knows its step: the feature the interface's faces are of, the choice
+    /// named for the interface. One with no step of the history (a tbd
+    /// part's, an assembly's) stays without, and is refused as such.
+    pub(crate) fn place_named_choice(&mut self, step: Option<String>, name: &str) {
+        if let Some(c) = self
+            .choices_read
+            .iter_mut()
+            .rev()
+            .find(|c| c.named && c.step.is_none() && c.name.is_none())
+        {
+            c.step = step;
+            c.name = Some(name.to_owned());
+        }
     }
 
     /// After a word has run (the history `made` long before it): a choice
@@ -92,9 +128,10 @@ impl Machine<'_> {
                 .into_iter()
                 .filter(|c| self.board.get(*c).is_some_and(|c| Some(c.step()) == step))
                 .count();
-            let name = match on_step {
-                0 => owner,
-                n => format!("{owner}.{}", n.saturating_add(1)),
+            let name = match (read.name.clone(), on_step) {
+                (Some(name), _) => name,
+                (None, 0) => owner,
+                (None, n) => format!("{owner}.{}", n.saturating_add(1)),
             };
             if in_flight.len() >= IN_FLIGHT {
                 self.problem(

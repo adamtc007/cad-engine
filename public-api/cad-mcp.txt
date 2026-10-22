@@ -2,6 +2,7 @@ pub mod cad_mcp
 pub mod cad_mcp::api
 pub struct cad_mcp::api::CadServer
 impl cad_mcp::api::CadServer
+pub fn cad_mcp::api::CadServer::bom_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::build_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::check_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::export_tool_attr() -> rmcp::model::tool::Tool

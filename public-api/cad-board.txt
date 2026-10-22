@@ -48,6 +48,7 @@ pub cad_board::api::BoardError::SolverBelowLedger::ledger: i64
 pub cad_board::api::BoardError::SolverBelowLedger::node: cad_board::api::NodeId
 pub cad_board::api::BoardError::SolverBelowLedger::solver: i64
 pub cad_board::api::BoardError::StaleReference(cad_board::api::RefId)
+pub cad_board::api::BoardError::UnknownBom(cad_board::api::BomId)
 pub cad_board::api::BoardError::UnknownChoice(cad_board::api::ChoiceId)
 pub cad_board::api::BoardError::UnknownDatum(cad_board::api::DatumId)
 pub cad_board::api::BoardError::UnknownExport(cad_board::api::ExportId)
@@ -1224,6 +1225,7 @@ pub fn cad_board::api::Board::queries(&self) -> alloc::vec::Vec<(cad_board::api:
 pub fn cad_board::api::Board::record_build(&mut self, cad_board::api::NodeId, cad_board::api::FeatureState) -> core::result::Result<cad_board::api::Checked, cad_board::api::BoardError>
 pub fn cad_board::api::Board::record_fact<H: cad_board::api::Handle>(&mut self, H, <H as cad_board::api::Handle>::Fact) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::record_solve(&mut self, cad_board::api::NodeId, i64) -> core::result::Result<(), cad_board::api::BoardError>
+pub fn cad_board::api::Board::ref_producer(&self, cad_board::api::RefId) -> core::option::Option<cad_board::api::NodeId>
 pub fn cad_board::api::Board::ref_refusal(&self, cad_board::api::RefId) -> core::option::Option<cad_board::api::Why>
 pub fn cad_board::api::Board::resolution<H: cad_board::api::Handle>(&self, H) -> core::option::Option<&cad_board::api::Resolution<<H as cad_board::api::Handle>::Resolved>>
 pub fn cad_board::api::Board::resolves_at(&self, cad_board::api::RefId) -> core::option::Option<cad_board::api::Cursor>
@@ -1234,6 +1236,9 @@ pub fn cad_board::api::Board::sketch_state(&self, cad_board::api::NodeId, cad_bo
 pub fn cad_board::api::Board::start(&self) -> cad_board::api::Cursor
 pub fn cad_board::api::Board::tip(&self, cad_board::api::Cursor) -> core::option::Option<cad_board::api::NodeId>
 pub fn cad_board::api::Board::verdict(&self, cad_board::api::Word, cad_board::api::Cursor) -> cad_board::api::Verdict
+impl cad_board::api::Board
+pub fn cad_board::api::Board::bill(&self, impl core::convert::Into<alloc::string::String>) -> cad_board::api::Bom
+pub fn cad_board::api::Board::bom_item(&self, cad_board::api::InstanceId) -> core::option::Option<u32>
 impl cad_board::api::Board
 pub fn cad_board::api::Board::mate_pending(&self, &cad_board::api::Mate) -> bool
 pub fn cad_board::api::Board::mobility(&self) -> alloc::vec::Vec<cad_board::api::Mobility>
@@ -1248,6 +1253,51 @@ impl core::default::Default for cad_board::api::Board
 pub fn cad_board::api::Board::default() -> Self
 impl core::fmt::Debug for cad_board::api::Board
 pub fn cad_board::api::Board::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::Bom
+impl cad_board::api::Bom
+pub fn cad_board::api::Bom::items(&self) -> &[cad_board::api::BomItemFacts]
+pub fn cad_board::api::Bom::name(&self) -> &str
+impl cad_board::api::Node for cad_board::api::Bom
+pub type cad_board::api::Bom::Id = cad_board::api::BomId
+impl core::clone::Clone for cad_board::api::Bom
+pub fn cad_board::api::Bom::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Bom
+pub fn cad_board::api::Bom::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Bom
+pub fn cad_board::api::Bom::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::BomId(_)
+impl cad_board::api::Handle for cad_board::api::BomId
+pub type cad_board::api::BomId::Fact = never
+pub type cad_board::api::BomId::Record = cad_board::api::Bom
+pub type cad_board::api::BomId::Resolved = never
+impl core::clone::Clone for cad_board::api::BomId
+pub fn cad_board::api::BomId::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::BomId
+impl core::cmp::Ord for cad_board::api::BomId
+pub fn cad_board::api::BomId::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for cad_board::api::BomId
+pub fn cad_board::api::BomId::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for cad_board::api::BomId
+pub fn cad_board::api::BomId::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for cad_board::api::BomId
+pub fn cad_board::api::BomId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::BomId
+pub fn cad_board::api::BomId::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::BomId
+pub struct cad_board::api::BomItemFacts
+pub cad_board::api::BomItemFacts::count: u32
+pub cad_board::api::BomItemFacts::file: core::option::Option<alloc::string::String>
+pub cad_board::api::BomItemFacts::item: u32
+pub cad_board::api::BomItemFacts::nested: alloc::vec::Vec<cad_board::api::BomItemFacts>
+pub cad_board::api::BomItemFacts::part: alloc::string::String
+pub cad_board::api::BomItemFacts::tbd: bool
+pub cad_board::api::BomItemFacts::volume: core::option::Option<f64>
+impl core::clone::Clone for cad_board::api::BomItemFacts
+pub fn cad_board::api::BomItemFacts::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::BomItemFacts
+pub fn cad_board::api::BomItemFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::BomItemFacts
+pub fn cad_board::api::BomItemFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::BoundingBox
 pub cad_board::api::BoundingBox::max: cad_board::api::Vec3
 pub cad_board::api::BoundingBox::min: cad_board::api::Vec3
@@ -2045,6 +2095,7 @@ pub fn cad_board::api::Stub::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::Stub
 pub fn cad_board::api::Stub::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::SubAssemblyFacts
+pub cad_board::api::SubAssemblyFacts::bom: alloc::vec::Vec<cad_board::api::BomItemFacts>
 pub cad_board::api::SubAssemblyFacts::instances: usize
 pub cad_board::api::SubAssemblyFacts::mobility: i64
 pub cad_board::api::SubAssemblyFacts::placeholders: f64
@@ -2055,8 +2106,11 @@ pub fn cad_board::api::SubAssemblyFacts::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::SubAssemblyFacts
 pub fn cad_board::api::SubAssemblyFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::TitleBlock
+pub cad_board::api::TitleBlock::date: core::option::Option<alloc::string::String>
 pub cad_board::api::TitleBlock::drawn_by: core::option::Option<alloc::string::String>
+pub cad_board::api::TitleBlock::material: core::option::Option<alloc::string::String>
 pub cad_board::api::TitleBlock::number: core::option::Option<alloc::string::String>
+pub cad_board::api::TitleBlock::revision: core::option::Option<alloc::string::String>
 pub cad_board::api::TitleBlock::title: core::option::Option<alloc::string::String>
 impl core::clone::Clone for cad_board::api::TitleBlock
 pub fn cad_board::api::TitleBlock::clone(&self) -> Self
@@ -2191,6 +2245,10 @@ pub trait cad_board::api::Handle: Stored
 pub type cad_board::api::Handle::Fact
 pub type cad_board::api::Handle::Record
 pub type cad_board::api::Handle::Resolved
+impl cad_board::api::Handle for cad_board::api::BomId
+pub type cad_board::api::BomId::Fact = never
+pub type cad_board::api::BomId::Record = cad_board::api::Bom
+pub type cad_board::api::BomId::Resolved = never
 impl cad_board::api::Handle for cad_board::api::ChoiceId
 pub type cad_board::api::ChoiceId::Fact = cad_board::api::ChoiceFact
 pub type cad_board::api::ChoiceId::Record = cad_board::api::ChoicePoint
@@ -2245,6 +2303,8 @@ pub type cad_board::api::ViewId::Record = cad_board::api::View
 pub type cad_board::api::ViewId::Resolved = never
 pub trait cad_board::api::Node: core::marker::Sized
 pub type cad_board::api::Node::Id: cad_board::api::Handle<Record = Self>
+impl cad_board::api::Node for cad_board::api::Bom
+pub type cad_board::api::Bom::Id = cad_board::api::BomId
 impl cad_board::api::Node for cad_board::api::ChoicePoint
 pub type cad_board::api::ChoicePoint::Id = cad_board::api::ChoiceId
 impl cad_board::api::Node for cad_board::api::Datum

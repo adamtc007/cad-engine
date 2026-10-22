@@ -90,6 +90,7 @@ pub cad_vocab::api::ProblemKind::BadText(alloc::string::String)
 pub cad_vocab::api::ProblemKind::BadUnit(alloc::string::String)
 pub cad_vocab::api::ProblemKind::BareNumber
 pub cad_vocab::api::ProblemKind::Board(alloc::string::String)
+pub cad_vocab::api::ProblemKind::Bom(alloc::string::String)
 pub cad_vocab::api::ProblemKind::ChoicesInFlight
 pub cad_vocab::api::ProblemKind::ChoicesInFlight::in_flight: alloc::vec::Vec<alloc::string::String>
 pub cad_vocab::api::ProblemKind::ChoicesInFlight::third: alloc::string::String

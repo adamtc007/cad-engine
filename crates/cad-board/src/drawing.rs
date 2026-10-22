@@ -469,12 +469,16 @@ impl Export {
 
 /// What a sheet's title block says of the drawing, as the source wrote it; a
 /// field not given is `None` and is drawn blank. (The scale is not here: it is
-/// read from the sheet's views.)
+/// read from the sheet's views.) The date is the source's text, never the
+/// clock's (cad-asm-000 ruling 2: a clock date would break byte stability).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TitleBlock {
     pub title: Option<String>,
     pub number: Option<String>,
     pub drawn_by: Option<String>,
+    pub revision: Option<String>,
+    pub date: Option<String>,
+    pub material: Option<String>,
 }
 
 /// A sheet: a name, a size and its title block.

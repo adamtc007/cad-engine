@@ -268,15 +268,17 @@ pub struct PartFacts {
 
 /// What a sub-assembly's own build recorded of it beyond what any part has
 /// (cad-asm-001 ruling 6): how many instances it holds, the mobility its own
-/// mates leave (its own ledger, read and never solved again here), and the
+/// mates leave (its own ledger, read and never solved again here), the
 /// volume its placeholders take, which its link shows beside the made parts'
-/// (`PartFacts::volume` is the made parts' alone). From above it is one unit:
-/// its instances are not addressable, only the interfaces it exposes.
+/// (`PartFacts::volume` is the made parts' alone), and its own bill of
+/// materials. From above it is one unit: its instances are not addressable,
+/// only the interfaces it exposes.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SubAssemblyFacts {
     pub instances: usize,
     pub mobility: i64,
     pub placeholders: f64,
+    pub bom: Vec<crate::bom::BomItemFacts>,
 }
 
 /// Where a part on the board comes from.

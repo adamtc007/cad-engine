@@ -384,9 +384,12 @@ impl core::fmt::Debug for cad_lower::api::Mm
 pub fn cad_lower::api::Mm::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_lower::api::Mm
 pub struct cad_lower::api::Page
+pub cad_lower::api::Page::date: alloc::string::String
 pub cad_lower::api::Page::drawn_by: alloc::string::String
+pub cad_lower::api::Page::material: alloc::string::String
 pub cad_lower::api::Page::name: alloc::string::String
 pub cad_lower::api::Page::number: alloc::string::String
+pub cad_lower::api::Page::revision: alloc::string::String
 pub cad_lower::api::Page::scale: alloc::string::String
 pub cad_lower::api::Page::size: cad_lower::api::PageSize
 pub cad_lower::api::Page::title: alloc::string::String

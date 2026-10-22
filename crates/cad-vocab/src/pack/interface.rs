@@ -371,6 +371,14 @@ impl Machine<'_> {
             }
         };
         self.exposed_at.push((id, loc));
+        // a nominal written as a choice point belongs to the feature the
+        // interface's faces are of: what the kernel's facts verify it against
+        let step = self
+            .board
+            .ref_producer(reference)
+            .and_then(|f| self.board.label(f))
+            .map(str::to_owned);
+        self.place_named_choice(step, &scoped);
         // a value given as `?` (its nominal, a pitch circle, an angle) leaves the
         // interface an open question (Law 12)
         if let Some((key, ty, at)) = named_hole(named) {

@@ -20,7 +20,7 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use cad_board::api::{
-    Board, BoundingBox, InstanceId, MateId, NECESSARY_NOT_SUFFICIENT, PartSource,
+    Board, BomId, BoundingBox, InstanceId, MateId, NECESSARY_NOT_SUFFICIENT, PartSource,
 };
 use cad_freecad::api::{Report, RunError};
 use cad_lower::api::{Assembly, BODY, CONTAINER, LinkTarget, PartDocument, lower_assembly};
@@ -501,6 +501,11 @@ fn read(
                 mates: mates(board),
                 dof: ledger(board),
                 interference,
+                bom: board
+                    .iter::<BomId>()
+                    .first()
+                    .and_then(|b| board.get(*b))
+                    .map(|b| b.items().to_vec()),
             },
         ))
     } else {

@@ -1,8 +1,8 @@
 //! The answers, shaped as JSON values from the typed results.
 
 use cad_board::api::{
-    Board, BoundingBox, ChoiceId, Cursor, CylinderSite, Euler, Facts, InterfaceGeometry, PartId,
-    PartSource, RefId, Resolution, Word,
+    Board, BomItemFacts, BoundingBox, ChoiceId, Cursor, CylinderSite, Euler, Facts, InstanceId,
+    InterfaceGeometry, PartId, PartSource, RefId, Resolution, Word,
 };
 use cad_engine::api::{
     AssemblyFacts, ChoiceFacts, DimensionFacts, Executor, Failure, ForkFacts, InstanceFacts,
@@ -376,6 +376,46 @@ fn assembly(a: &AssemblyFacts) -> Value {
             "interferes": x.interferes,
             "envelope": x.envelope,
         })).collect::<Vec<_>>(),
+        "bom": a.bom.as_deref().map(bom_items),
+    })
+}
+
+/// A bill of materials' items: each with its number, the part, its file
+/// (none for a tbd part), how many, tbd or made, its volume each, and for a
+/// sub-assembly its own items nested.
+fn bom_items(items: &[BomItemFacts]) -> Vec<Value> {
+    items
+        .iter()
+        .map(|i| {
+            json!({
+                "item": i.item,
+                "part": i.part,
+                "file": i.file,
+                "count": i.count,
+                "tbd": i.tbd,
+                "volume": i.volume,
+                "nested": bom_items(&i.nested),
+            })
+        })
+        .collect()
+}
+
+/// The `bom` answer: the bill of materials the design records, built (each
+/// made part's volume its own build's); or, for an assembly that writes no
+/// `bom`, its instances collected by part all the same, marked unrecorded.
+pub(crate) fn bom(o: &Outcome) -> Value {
+    let recorded = o.assembly().and_then(|a| a.bom.as_deref());
+    let assembly = !o.board().iter::<InstanceId>().is_empty();
+    let items = match recorded {
+        Some(items) => Some(bom_items(items)),
+        None if assembly => Some(bom_items(o.board().bill("bom").items())),
+        None => None,
+    };
+    json!({
+        "status": status(o.status()),
+        "failures": o.failures().iter().map(failure).collect::<Vec<_>>(),
+        "recorded": recorded.is_some(),
+        "bom": items,
     })
 }
 
@@ -413,6 +453,12 @@ fn parts(board: &Board) -> Vec<Value> {
                 "part": p.name(),
                 "file": file,
                 "built": facts.is_some(),
+                // a sub-assembly: what its own build recorded of it as one
+                "sub_assembly": facts.as_ref().and_then(|f| f.assembly.as_ref()).map(|a| json!({
+                    "instances": a.instances,
+                    "mobility": a.mobility,
+                    "placeholders": a.placeholders,
+                })),
                 "complete": facts.as_ref().map(|f| f.complete),
                 "hash": facts.as_ref().map(|f| f.hash.clone()),
                 "envelope": facts.as_ref().map(|f| bounding(f.envelope)),

@@ -124,7 +124,7 @@ fn scratch(name: &str, text: &str) -> String {
 }
 
 #[tokio::test]
-async fn it_lists_exactly_its_eight_tools() {
+async fn it_lists_exactly_its_nine_tools() {
     let mut c = Client::start().await;
     let r = c.request("tools/list", json!({})).await;
     let mut names: Vec<&str> = r["result"]["tools"]
@@ -137,6 +137,7 @@ async fn it_lists_exactly_its_eight_tools() {
     assert_eq!(
         names,
         [
+            "bom",
             "build",
             "check",
             "export",
@@ -206,7 +207,7 @@ async fn vocabulary_serves_every_word_with_signature_gloss_and_example() {
     let mut c = Client::start().await;
     let all = c.call("vocabulary", json!({})).await;
     let words = all["words"].as_array().unwrap();
-    assert_eq!(words.len(), 46);
+    assert_eq!(words.len(), 47);
     for w in words {
         for key in ["word", "domain", "signature", "gloss", "example"] {
             assert!(w[key].as_str().is_some_and(|s| !s.is_empty()), "{w}");
@@ -243,7 +244,7 @@ async fn vocabulary_filters_by_domain() {
 }
 
 /// `vocabulary` serves one pack of the lexicon (AGENTS rule 16): the
-/// assembly pack's seven words, each under its pack.
+/// assembly pack's eight words, each under its pack.
 #[tokio::test]
 async fn vocabulary_serves_one_pack() {
     let mut c = Client::start().await;
@@ -259,7 +260,8 @@ async fn vocabulary_serves_one_pack() {
             "place",
             "interface",
             "mate",
-            "ground"
+            "ground",
+            "bom"
         ]
     );
     assert!(words.iter().all(|w| w["domain"] == "assembly"), "{r}");
@@ -1084,4 +1086,39 @@ fn the_rehearsal_budget_is_read_from_the_environment() {
     assert_eq!(r["failures"][0]["kind"], "rehearsal_budget", "{r}");
     assert_eq!(r["failures"][0]["feature"], "flange-edges");
     assert_eq!(r["rehearsal_budget"], "1/1");
+}
+
+/// `bom` (T3.4 step 2) builds an assembly and answers with its bill of
+/// materials: the headstock's parts by first instance, the caps counted, the
+/// made parts' volumes from their own builds, the tbd spindle with none.
+#[tokio::test]
+async fn bom_lists_the_headstocks_parts_by_first_instance() {
+    let mut c = Client::start().await;
+    let r = c.call("bom", json!({ "path": headstock_mated() })).await;
+    assert_eq!(r["status"], "partial", "{r}");
+    // the headstock writes no `bom`: its instances are collected all the same
+    assert_eq!(r["recorded"], false);
+    let items = r["bom"].as_array().expect("items");
+    let rows: Vec<(u64, &str, u64, bool)> = items
+        .iter()
+        .map(|i| {
+            (
+                i["item"].as_u64().unwrap(),
+                i["part"].as_str().unwrap(),
+                i["count"].as_u64().unwrap(),
+                i["tbd"].as_bool().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            (1, "housing", 1, false),
+            (2, "cap", 2, false),
+            (3, "spindle", 1, true)
+        ]
+    );
+    assert!(items[0]["volume"].as_f64().unwrap() > 0.0);
+    assert!(items[2]["volume"].is_null());
+    assert_eq!(items[2]["file"], Value::Null);
 }

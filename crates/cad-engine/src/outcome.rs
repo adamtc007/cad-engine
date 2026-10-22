@@ -1,7 +1,8 @@
 //! What `build` returns: structured, with nothing left to parse.
 
 use cad_board::api::{
-    Board, BoundingBox, DimensionId, Facts, InterfaceId, Placement, Resolution, Topology, Word,
+    Board, BomItemFacts, BoundingBox, DimensionId, Facts, InterfaceId, Placement, Resolution,
+    Topology, Word,
 };
 use cad_freecad::api::Counts;
 use cad_lower::api::LowerError;
@@ -241,6 +242,9 @@ pub struct AssemblyFacts {
     pub dof: AssemblyDofFacts,
     /// Each pair of placed shapes, with the volume they have in common.
     pub interference: Vec<InterferenceFacts>,
+    /// The bill of materials `bom` recorded on the board, if it did: the
+    /// instances by part, a sub-assembly's own bill nested one level.
+    pub bom: Option<Vec<BomItemFacts>>,
 }
 
 /// A mate: its name, how it mates, its two ends (`instance.interface`), its

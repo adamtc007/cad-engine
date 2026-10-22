@@ -211,7 +211,7 @@ impl CadServer {
     }
 
     #[tool(
-        description = "Build a .cad file in the headless kernel: per-feature facts, volume, bounding box, unpredicted count (features with neither a prediction nor a kernel fact) and the settled list (features the kernel settled), kernel version, and the words legal at the end. An assembly (a file that names parts made in files of their own, beside it, and places instances) builds each part as its own design first; its answer carries each instance with its link's facts (placed by hand, or by the mate solver from the grounded instance outward), and the assembly's instance count, volume, mates (each with its state and, for a journal in a bore, its ISO 286 fit), DoF ledger (mobility after every mate, each instance's freedoms left) and interference (clear by bounds where the boxes are apart, else the kernel's common volume). A design with choice points (`5 mm :or 3 mm`) is rehearsed: its answer carries the choices (each with its alternatives, the one chosen and what refuted the others), every fork played with its facts, and the rehearsal_budget as used/limit (CAD_REHEARSAL_BUDGET, default 50)."
+        description = "Build a .cad file in the headless kernel: per-feature facts, volume, bounding box, unpredicted count (features with neither a prediction nor a kernel fact) and the settled list (features the kernel settled), kernel version, and the words legal at the end. An assembly (a file that names parts made in files of their own, beside it, and places instances) builds each part as its own design first; its answer carries each instance with its link's facts (placed by hand, or by the mate solver from the grounded instance outward), and the assembly's instance count, volume, mates (each with its state and, for a journal in a bore, its ISO 286 fit), DoF ledger (mobility after every mate, each instance's freedoms left), interference (clear by bounds where the boxes are apart, else the kernel's common volume) and the bill of materials it records with `bom`; a part file that names parts is a sub-assembly, built as an assembly of its own and brought in as one unit. A design with choice points (`5 mm :or 3 mm`) is rehearsed: its answer carries the choices (each with its alternatives, the one chosen and what refuted the others), every fork played with its facts, and the rehearsal_budget as used/limit (CAD_REHEARSAL_BUDGET, default 50)."
     )]
     async fn build(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
         let path = self.paths.resolve(&args.path)?;
@@ -324,6 +324,23 @@ impl CadServer {
     }
 
     #[tool(
+        description = "The bill of materials of an assembly .cad file, built in the headless kernel: the instances by part, an item each in the order of its first instance, with the part's name, its file (none for a tbd part), how many, made or tbd, and its volume each (a made part's, from its own build); a sub-assembly one item with its own bill nested one level. `recorded` says whether the file writes `bom`; one that does not is listed all the same."
+    )]
+    async fn bom(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
+        let path = self.paths.resolve(&args.path)?;
+        read_source(&path)?;
+        let dir = scratch()?;
+        let run_in = dir.clone();
+        let outcome =
+            tokio::task::spawn_blocking(move || cad_engine::api::build_file(&path, &run_in))
+                .await
+                .map_err(|e| fault(format!("build task: {e}")))?;
+        let answer = text(&answer::bom(&outcome));
+        let _ = std::fs::remove_dir_all(Path::new(&dir));
+        Ok(answer)
+    }
+
+    #[tool(
         description = "The holes in a .cad file (Law 12): each `?` and `tbd`, with the node that holds it, what is missing, the kind of value that fills it and the words that would, and the later steps and interfaces that wait on it. Runs no kernel."
     )]
     async fn queries(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
@@ -340,7 +357,7 @@ impl ServerHandler for CadServer {
             .with_server_info(Implementation::new("cad-mcp", env!("CARGO_PKG_VERSION")))
             .with_instructions(
                 "Tools over .cad source files, which they never write. Call vocabulary first to learn \
-                 the words, then check, build, interfaces, queries and legal_moves with a file path; \
+                 the words, then check, build, interfaces, bom, queries and legal_moves with a file path; \
                  export writes the design to the file named by to, and render draws a sheet or a \
                  view as a PNG.",
             )

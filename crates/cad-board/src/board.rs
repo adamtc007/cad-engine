@@ -154,6 +154,7 @@ pub enum BoardError {
     UnknownInstance(InstanceId),
     UnknownMate(crate::mate::MateId),
     UnknownChoice(crate::choice::ChoiceId),
+    UnknownBom(crate::bom::BomId),
     /// A choice point is settled by one of its own alternatives.
     NoSuchAlternative {
         choice: crate::choice::ChoiceId,
@@ -1213,8 +1214,9 @@ impl Board {
         }
     }
 
-    /// The feature a reference was ultimately made from.
-    pub(crate) fn ref_producer(&self, id: RefId) -> Option<NodeId> {
+    /// The feature a reference was ultimately made from: none for a tbd
+    /// part's or an instance's.
+    pub fn ref_producer(&self, id: RefId) -> Option<NodeId> {
         match self.ref_expr(id)? {
             RefExpr::TopOf(f)
             | RefExpr::BottomOf(f)
