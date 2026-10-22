@@ -79,7 +79,10 @@ fn the_parts_offer_what_their_own_files_declare() {
         names("spindle-housing-interfaces.cad"),
         ["bore", "top", "feet", "bottom"]
     );
-    assert_eq!(names("bearing-cap.cad"), ["bore", "seat", "bolt-holes"]);
+    assert_eq!(
+        names("bearing-cap.cad"),
+        ["bore", "seat", "top", "bolt-holes"]
+    );
     let feet = &o["spindle-housing-interfaces.cad"][2];
     assert_eq!(feet.kind, InterfaceKind::BoltPattern);
     assert!(feet.layout.is_some() && feet.geometry.is_none());

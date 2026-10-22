@@ -76,7 +76,7 @@ fn the_headstocks_parts_check_clean_and_build_partial_with_four_instances() {
     match cap.source() {
         cad_board::api::PartSource::Made { facts: Some(f), .. } => {
             let named: Vec<&str> = f.interfaces.iter().map(|i| i.name.as_str()).collect();
-            assert_eq!(named, ["bore", "seat", "bolt-holes"]);
+            assert_eq!(named, ["bore", "seat", "top", "bolt-holes"]);
             assert!(f.interfaces.iter().all(|i| i.geometry.is_some()));
         }
         other @ (cad_board::api::PartSource::Made { .. }

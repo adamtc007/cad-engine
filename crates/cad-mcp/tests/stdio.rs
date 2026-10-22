@@ -907,7 +907,7 @@ async fn an_assemblys_build_carries_its_instances_and_interfaces_its_parts() {
         .iter()
         .filter_map(|i| i["kind"].as_str())
         .collect();
-    assert_eq!(kinds, ["bore", "face", "bolt-pattern"], "{r}");
+    assert_eq!(kinds, ["bore", "face", "face", "bolt-pattern"], "{r}");
     assert_eq!(
         cap["interfaces"][0]["geometry"]["cylinder"]["diameter"], 40.0,
         "{r}"
@@ -922,11 +922,29 @@ async fn an_assemblys_build_carries_its_instances_and_interfaces_its_parts() {
     assert_eq!(r["interfaces"][0]["interface"], "journal");
 }
 
+/// The mated headstock, drawn (T3.4), beside its parts: a copy without the
+/// SVG and PDF exports, which would start the GUI renderer.
 fn headstock_mated() -> String {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../examples/headstock.cad")
-        .to_string_lossy()
-        .into_owned()
+    let examples = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target/mcp-headstock");
+    std::fs::create_dir_all(&dir).unwrap();
+    // written whole and renamed into place: two tests may ask at once
+    let put = |name: &str, text: String| {
+        let tmp = dir.join(format!("{name}.{:?}", std::thread::current().id()));
+        std::fs::write(&tmp, text).unwrap();
+        std::fs::rename(&tmp, dir.join(name)).unwrap();
+    };
+    for f in ["spindle-housing-interfaces.cad", "bearing-cap.cad"] {
+        put(f, std::fs::read_to_string(examples.join(f)).unwrap());
+    }
+    let src = std::fs::read_to_string(examples.join("headstock.cad")).unwrap();
+    let headless: String = src
+        .lines()
+        .filter(|l| !l.contains("export :as svg") && !l.contains("export :as pdf"))
+        .map(|l| format!("{l}\n"))
+        .collect();
+    put("headstock.cad", headless);
+    dir.join("headstock.cad").to_string_lossy().into_owned()
 }
 
 /// The build answer for the mated headstock (T3.2 step 5) carries the mates
@@ -1097,8 +1115,8 @@ async fn bom_lists_the_headstocks_parts_by_first_instance() {
     let mut c = Client::start().await;
     let r = c.call("bom", json!({ "path": headstock_mated() })).await;
     assert_eq!(r["status"], "partial", "{r}");
-    // the headstock writes no `bom`: its instances are collected all the same
-    assert_eq!(r["recorded"], false);
+    // the headstock writes `bom` (T3.4 step 4): the bill is the one recorded
+    assert_eq!(r["recorded"], true);
     let items = r["bom"].as_array().expect("items");
     let rows: Vec<(u64, &str, u64, bool)> = items
         .iter()

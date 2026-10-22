@@ -1,4 +1,4 @@
-# conformance facts: every examples/*.cad built on kernel 1.1.4 (20260928 (Git shallow)), OCCT 7.8.1, set hash 0190584635c96966, chain hash 6886d6f372651880, pinned substrate/1.1.4.json
+# conformance facts: every examples/*.cad built on kernel 1.1.4 (20260928 (Git shallow)), OCCT 7.8.1, set hash 2a3c72b38394d992, chain hash 643b7613b27cbaf1, pinned substrate/1.1.4.json
 # example	key	value (scripts/conformance.sh --record)
 bearing-cap	body.bbox	120.0000,80.0000,15.0000
 bearing-cap	body.solids	1
@@ -38,6 +38,7 @@ bearing-cap	feature.plate	predicted (8,12,6,6,1,0) solids 1
 bearing-cap	interface.bolt-holes	resolved to Face11 Face7 Face8 Face9
 bearing-cap	interface.bore	resolved to Face10
 bearing-cap	interface.seat	resolved to Face4
+bearing-cap	interface.top	resolved to Face5
 bearing-cap	status	built
 cube-drawing	body.bbox	50.0000,50.0000,50.0000
 cube-drawing	body.solids	1
@@ -72,7 +73,13 @@ headstock	body.bbox	120.0000,225.0000,315.0000
 headstock	body.solids	4
 headstock	body.valid	true
 headstock	body.volume	731455.6007
-headstock	fcstd.Assembly.FCStd.Document.xml	89d17568648b2077
+headstock	dimension.seat-centres	Some(60.0) drawn Some("60.00 mm")
+headstock	export.headstock.dxf	bd13b69a45680a2b
+headstock	export.headstock.pdf	add0e3673a42171c
+headstock	export.headstock.svg	5bf2c675c18933d3
+headstock	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
+headstock	fcstd.Assembly.FCStd.BoxCorners	df9bd827ffe0e7e9
+headstock	fcstd.Assembly.FCStd.Document.xml	9a3593670d2f0dae
 headstock	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 headstock	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 headstock	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
@@ -81,6 +88,8 @@ headstock	fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
 headstock	fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
 headstock	fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
 headstock	fcstd.Assembly.FCStd.ScaleList3	e4bc59d9252bfa4d
+headstock	fcstd.Assembly.FCStd.seat_centres.SavedGeometry.0.brp	8496e6b64adeeb3c
+headstock	fcstd.Assembly.FCStd.seat_centres.SavedGeometry.1.brp	96dc914ba4df88b5
 headstock	fcstd.bearing-cap/Part.FCStd.Document.xml	3cf391dce37a14e5
 headstock	fcstd.bearing-cap/Part.FCStd.Part.Shape.Map.txt	8bf54c6193221ab2
 headstock	fcstd.bearing-cap/Part.FCStd.Part.Shape.brp	15a5cf2d7b186655
@@ -151,6 +160,7 @@ headstock	instance.cap-1	cap ok bbox Some(([0.0, 0.0, 60.0], [120.0, 80.0, 75.0]
 headstock	instance.cap-2	cap ok bbox Some(([0.0, -0.0, -15.0], [120.0, 80.0, 0.0])) volume Some(122134.5151)
 headstock	instance.housing-1	housing ok bbox Some(([-0.0, -0.0, 0.0], [120.0, 80.0, 60.0])) volume Some(487186.5705)
 headstock	instance.spindle-1	spindle ok bbox Some(([35.0, 175.0, 0.0], [85.0, 225.0, 300.0])) volume Some(589048.6225)
+headstock	interface.base	exposed from `cap-2`
 headstock	interface.journal	pending: the part itself: `spindle` is tbd (`spindle`)
 headstock	interference.cap-1.cap-2	clear by bounds
 headstock	interference.cap-1.spindle-1	clear by bounds
@@ -164,7 +174,7 @@ headstock-parts	body.bbox	520.0000,225.0000,300.0000
 headstock-parts	body.solids	4
 headstock-parts	body.valid	true
 headstock-parts	body.volume	731455.6007
-headstock-parts	fcstd.Assembly.FCStd.Document.xml	804f0233fdb9837f
+headstock-parts	fcstd.Assembly.FCStd.Document.xml	5cbc7a6517362328
 headstock-parts	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 headstock-parts	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 headstock-parts	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
@@ -251,6 +261,27 @@ headstock-parts	interference.housing-1.cap-1	clear by bounds
 headstock-parts	interference.housing-1.cap-2	clear by bounds
 headstock-parts	interference.housing-1.spindle-1	clear by bounds
 headstock-parts	status	partial
+lathe-stub	assembly	2 instances, volume 731455.6008, dof AssemblyDofFacts { instances: 2, grounded: 1, removed: 0, mobility: 6, pending: 1, after: [("on-the-bed", 6)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+lathe-stub	body.bbox	1000.0000,225.0000,415.0000
+lathe-stub	body.solids	2
+lathe-stub	body.valid	true
+lathe-stub	body.volume	731455.6008
+lathe-stub	export.lathe-stub.dxf	706e5df38bf2fee5
+lathe-stub	export.lathe-stub.pdf	3bbbb9e63e485fdd
+lathe-stub	export.lathe-stub.svg	0c729fed276ddfe0
+lathe-stub	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
+lathe-stub	fcstd.Assembly.FCStd.Document.xml	b1c51886835f13d2
+lathe-stub	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
+lathe-stub	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
+lathe-stub	fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
+lathe-stub	fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
+lathe-stub	fcstd.tbd-bed.FCStd.Document.xml	1cc9a3d51b7381f4
+lathe-stub	fcstd.tbd-bed.FCStd.Envelope.Shape.brp	ed5c49ce539624c0
+lathe-stub	instance.bed-1	bed ok bbox Some(([0.0, 0.0, 0.0], [1000.0, 200.0, 100.0])) volume Some(20000000.0)
+lathe-stub	instance.headstock-1	headstock ok bbox Some(([40.0, -0.0, 100.0], [160.0, 225.0, 415.0])) volume Some(1320504.2233)
+lathe-stub	interface.top	pending: the part itself: `bed` is tbd (`bed`)
+lathe-stub	interference.bed-1.headstock-1	0.0000 interferes false
+lathe-stub	status	partial
 plate	body.bbox	40.0000,20.0000,10.0000
 plate	body.solids	1
 plate	body.valid	true

@@ -1,4 +1,4 @@
-\ The headstock mated (T3.2): the spindle housing grounded; a bearing cap seated on its top and one under its bottom, each bolted through the feet, where the solver puts them; the tbd spindle's journal in the bore, pending until it is designed, laid out clear meanwhile.
+\ The headstock mated (T3.2): the spindle housing grounded; a bearing cap seated on its top and one under its bottom, each bolted through the feet, where the solver puts them; the tbd spindle's journal in the bore, pending until it is designed, laid out clear meanwhile. The lower cap's outer face is exposed outward, the face the headstock stands on.
 part "spindle-housing-interfaces.cad" :as housing                          ( -- part )
 part "bearing-cap.cad" :as cap                                              ( -- part )
 tbd part :as spindle :envelope Ø50 mm 300 mm                                ( -- part )
@@ -14,3 +14,18 @@ cap-1 interface bolt-holes housing-1 interface feet mate :as cap-1-bolted   ( in
 cap-2 interface seat housing-1 interface bottom mate :as cap-2-seated       ( interface interface -- )
 cap-2 interface bolt-holes housing-1 interface feet mate :as cap-2-bolted   ( interface interface -- )
 spindle-1 interface journal housing-1 interface bore mate :as spindle-in-bore  ( interface interface -- )
+cap-2 interface top expose :kind face :as base                             ( interface -- interface )
+
+\ The drawing (T3.4): the bill of materials; the assembly's links on one A3 sheet as a third-angle group at 1:2, a balloon on each instance showing its item (the tbd spindle's square), the bill as a table, the caps' seats dimensioned centre to centre; DXF headless, SVG and PDF by the GUI.
+bom                                                                                       ( -- )
+sheet :size A3 :title "Headstock" :number "SH-ASM-001" :revision "A" :date "2026-10-22" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+assembly drawing views :from front right :scale 1:2 :at 100 mm 165 mm :as headstock-views ( assembly sheet -- views )
+housing-1 headstock-views front-of balloon :item auto :as housing-balloon                ( instance view -- )
+cap-1 headstock-views front-of balloon :item auto :as cap-1-balloon                      ( instance view -- )
+cap-2 headstock-views front-of balloon :item auto :as cap-2-balloon                      ( instance view -- )
+spindle-1 headstock-views front-of balloon :item auto :as spindle-balloon                ( instance view -- )
+drawing bom-table :at 120 mm 45 mm :as parts-list                                         ( sheet -- )
+cap-1 interface seat cap-2 interface seat headstock-views front-of dimension :kind distance-y :offset -45 mm -56 mm :as seat-centres  ( interface interface view -- )
+drawing export :as dxf :to headstock.dxf                                                  ( sheet -- )
+drawing export :as svg :to headstock.svg                                                  ( sheet -- )
+drawing export :as pdf :to headstock.pdf                                                  ( sheet -- )

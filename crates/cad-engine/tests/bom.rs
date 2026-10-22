@@ -46,6 +46,15 @@ fn design(name: &str, headstock: &str, top: Option<&str>) -> (PathBuf, PathBuf) 
     (path, dir.join("out"))
 }
 
+/// The example as the gate builds it: its drawing's SVG and PDF, which only
+/// the GUI renderer writes, left out.
+fn headless(src: &str) -> String {
+    src.lines()
+        .filter(|l| !l.contains("export :as svg") && !l.contains("export :as pdf"))
+        .map(|l| format!("{l}\n"))
+        .collect()
+}
+
 fn volume_alone(src: &str, name: &str) -> f64 {
     let out = Path::new("target/engine-out/bom/alone").join(name);
     let _ = std::fs::remove_dir_all(&out);
@@ -63,7 +72,7 @@ fn rows(bom: &[BomItemFacts]) -> Vec<(u32, &str, u32, bool, bool)> {
 /// part's volume its own build's.
 #[test]
 fn the_headstocks_bill_lists_its_parts_with_their_volumes() {
-    let (path, out) = design("headstock", &format!("{HEADSTOCK}bom\n"), None);
+    let (path, out) = design("headstock", &headless(HEADSTOCK), None);
     let o = build_file_with(&path, &Persistent::new(), &out);
     assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
     let bom = o.assembly().unwrap().bom.as_ref().expect("the bill");
@@ -85,8 +94,7 @@ fn the_headstocks_bill_lists_its_parts_with_their_volumes() {
 /// From above, the headstock is one item, its own bill nested one level.
 #[test]
 fn a_sub_assembly_is_one_item_with_its_bill_nested() {
-    let headstock =
-        format!("{HEADSTOCK}housing-1 interface bottom expose :kind face :as underside\nbom\n");
+    let headstock = headless(HEADSTOCK);
     let lathe = "part \"headstock.cad\" :as headstock
 tbd part :as bed :envelope 1000 mm 200 mm 100 mm
 bed expose :kind face :as top
@@ -94,7 +102,7 @@ bed instance :as bed-1
 bed-1 ground
 headstock instance :as headstock-1
 headstock-1 place :at 0 mm 0 mm 115 mm
-headstock-1 interface underside bed-1 interface top mate :as on-the-bed
+headstock-1 interface base bed-1 interface top mate :as on-the-bed
 bom
 ";
     let (path, out) = design("lathe", &headstock, Some(lathe));

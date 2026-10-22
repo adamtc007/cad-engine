@@ -1278,7 +1278,8 @@ impl Board {
     }
 
     /// What became of a reference, in words: `resolved to Face6`, `ambiguous: Face6 or Face7`,
-    /// `lost: its producer `bore` is gone or suppressed`; `not resolved yet` before an oracle spoke.
+    /// `lost: its producer `bore` is gone or suppressed`; `not resolved yet` before an oracle spoke;
+    /// `exposed from `cap-2`` for an instance's interface an assembly exposes outward.
     pub fn describe_resolution(&self, id: RefId) -> String {
         self.describe(id, self.resolution(id))
     }
@@ -1292,7 +1293,18 @@ impl Board {
                 .join(" ")
         };
         match resolution {
-            None => "not resolved yet".to_owned(),
+            // an instance's interface exposed outward is the instance's
+            // part's, resolved in that part's own build
+            None => {
+                if let Some(RefExpr::Exposed(i)) = self.ref_expr(id) {
+                    format!(
+                        "exposed from `{}`",
+                        self.get(i).map(|x| x.name()).unwrap_or_default()
+                    )
+                } else {
+                    "not resolved yet".to_owned()
+                }
+            }
             Some(Resolution::Pending(q)) => format!("pending: {} (`{}`)", q.missing, q.node),
             Some(Resolution::Resolved(s)) => format!("resolved to {}", list(s)),
             Some(Resolution::Ambiguous(c)) => format!(

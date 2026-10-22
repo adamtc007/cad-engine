@@ -1,4 +1,4 @@
-\ Bearing cap 120 x 80 x 15: a plate that closes the housing's bore, bolted down through the housing's pattern; the bore it closes, the holes it bolts by, the face it seats on.
+\ Bearing cap 120 x 80 x 15: a plate that closes the housing's bore, bolted down through the housing's pattern; the bore it closes, the holes it bolts by, the face it seats on and the face opposite it.
 xy sketch outline :at 0 mm              ( plane -- sketch )
   origin 120 mm 80 mm rect              ( point2 w h -- )
 end-sketch                              ( sketch -- )
@@ -16,4 +16,5 @@ end-sketch                              ( sketch -- )
 bolts through pocket :as holes          ( sketch terminator -- solid )
 bored walls-of expose :kind bore :nominal Ø40 mm :fit H7 :as bore                                         ( faces -- interface )
 plate bottom-of expose :kind face :as seat                                                                ( faces -- interface )
+plate top-of expose :kind face :as top                                                                    ( faces -- interface )
 holes walls-of expose :kind bolt-pattern :nominal Ø8 mm :count 4 off :across 80 mm :by 50 mm :as bolt-holes  ( faces -- interface )

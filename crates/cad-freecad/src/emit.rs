@@ -833,14 +833,19 @@ pub(crate) fn assembly_to_python(a: &Assembly, out: &Path, fcstd: &str) -> Strin
             l.angle
         );
     }
-    // the links in one container: what a link to this assembly from above is to
-    emitln!(w, "a = doc.addObject('App::Part', '{}')", a.name);
+    // the links in one container: what a link to this assembly from above is
+    // to. A link group, not an App::Part: it holds whether each element is
+    // shown in a property of its own (`VisibilityList`), where an App::Part
+    // asks each child's `Visibility`, which the GUI resets to hidden on
+    // opening a document saved headless (probed on 1.1.4), so that a link
+    // to it from above would draw as nothing
+    emitln!(w, "a = doc.addObject('App::LinkGroup', '{}')", a.name);
     let held: Vec<String> = a
         .links
         .iter()
         .map(|l| format!("doc.getObject('{}')", l.name))
         .collect();
-    emitln!(w, "a.Group = [{}]", held.join(", "));
+    emitln!(w, "a.ElementList = [{}]", held.join(", "));
     // the assembly's drawing (T3.4): its views are of the container
     if !a.drawing.pages.is_empty() {
         for list in ["pg", "gr", "vw", "dd", "bl", "tb"] {

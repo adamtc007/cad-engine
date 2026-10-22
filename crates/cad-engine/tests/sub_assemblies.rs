@@ -31,15 +31,25 @@ const HOUSING: &str = include_str!("../../../examples/spindle-housing-interfaces
 const CAP: &str = include_str!("../../../examples/bearing-cap.cad");
 const HEADSTOCK: &str = include_str!("../../../examples/headstock.cad");
 
+/// The headstock mated, above its drawing (T3.4 step 4; its own `base`
+/// exposed outward): what these tests add to.
+fn mated() -> &'static str {
+    HEADSTOCK
+        .split("\n\\ The drawing")
+        .next()
+        .expect("the mated headstock")
+}
+
 /// The headstock, exposing outward the housing's bore, the lower cap's bolt
 /// holes (that cap is turned over), the tbd spindle's journal, and a face to
 /// stand it by.
 fn headstock() -> String {
     format!(
-        "{HEADSTOCK}housing-1 interface bore expose :kind bore :as spindle-bore\n\
+        "{}\nhousing-1 interface bore expose :kind bore :as spindle-bore\n\
          cap-2 interface bolt-holes expose :kind bolt-pattern :as hold-down\n\
          spindle-1 interface journal expose :kind journal :as spindle-journal\n\
-         housing-1 interface bottom expose :kind face :as underside\n"
+         housing-1 interface bottom expose :kind face :as underside\n",
+        mated()
     )
 }
 
@@ -134,11 +144,26 @@ fn a_sub_assembly_comes_up_as_one_unit_with_its_recorded_facts() {
     let named: Vec<&str> = f.interfaces.iter().map(|i| i.name.as_str()).collect();
     assert_eq!(
         named,
-        ["spindle-bore", "hold-down", "spindle-journal", "underside"]
+        [
+            "base",
+            "spindle-bore",
+            "hold-down",
+            "spindle-journal",
+            "underside"
+        ]
     );
+    // the lower cap's outer face, the headstock's own `base`: turned over
+    // with the cap, facing down at its underside
+    match &f.interfaces[0].geometry {
+        Some(InterfaceGeometry::Plane(p)) => {
+            assert!(near(p.origin, [60.0, 40.0, -15.0]), "{p:?}");
+            assert!(near(p.normal, [0.0, 0.0, -1.0]));
+        }
+        other => panic!("{other:?}"),
+    }
     // the bore where the grounded housing has it (59 long: the lead-in's
     // chamfer takes the last millimetre)
-    match &f.interfaces[0].geometry {
+    match &f.interfaces[1].geometry {
         Some(InterfaceGeometry::Cylinder(c)) => {
             assert!(near(c.point, [60.0, 40.0, 0.0]), "{c:?}");
             assert!(near(c.direction, [0.0, 0.0, 1.0]));
@@ -148,7 +173,7 @@ fn a_sub_assembly_comes_up_as_one_unit_with_its_recorded_facts() {
     }
     // the turned-over cap's holes: (x, y, z) to (x, 80 − y, −z), each read
     // from its least end along the axis again
-    match &f.interfaces[1].geometry {
+    match &f.interfaces[2].geometry {
         Some(InterfaceGeometry::Holes(hs)) => {
             assert_eq!(hs.len(), 4);
             assert!(
@@ -162,7 +187,7 @@ fn a_sub_assembly_comes_up_as_one_unit_with_its_recorded_facts() {
         other => panic!("{other:?}"),
     }
     // a tbd part's interface has no geometry, from above as inside
-    assert_eq!(f.interfaces[2].geometry, None);
+    assert_eq!(f.interfaces[3].geometry, None);
     // from above it is one rigid unit: two instances, nothing of its own mates
     let asm = o.assembly().expect("the lathe's facts");
     assert_eq!(asm.instances, 2);
@@ -215,10 +240,10 @@ fn a_sub_assembly_is_a_link_to_its_own_documents_container() {
     let own = std::fs::read_to_string(out.join("headstock/Assembly.py")).unwrap();
     assert!(
         own.lines()
-            .any(|l| l == "a = doc.addObject('App::Part', 'Assembly')")
+            .any(|l| l == "a = doc.addObject('App::LinkGroup', 'Assembly')")
     );
     assert!(own.contains(
-        "a.Group = [doc.getObject('housing_1'), doc.getObject('cap_1'), doc.getObject('cap_2'), doc.getObject('spindle_1')]"
+        "a.ElementList = [doc.getObject('housing_1'), doc.getObject('cap_1'), doc.getObject('cap_2'), doc.getObject('spindle_1')]"
     ));
     for l in ["housing_1", "cap_1", "cap_2", "spindle_1"] {
         assert!(!py.contains(&format!("'{l}'")), "{l} in:\n{py}");
@@ -294,7 +319,7 @@ fn what_a_sub_assembly_exposes_is_its_instances_interface_as_it_is() {
         ),
     ] {
         let rep = cad_vocab::api::check_assembly(
-            &format!("{HEADSTOCK}{line}"),
+            &format!("{}\n{line}", mated()),
             &lex,
             &cad_vocab::api::Parts::new(),
             &offers(&lex),

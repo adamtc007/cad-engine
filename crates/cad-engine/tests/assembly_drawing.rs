@@ -1,4 +1,5 @@
-//! The assembly drawing, built (T3.4 step 3): the headstock's links
+//! The assembly drawing, built (T3.4 steps 3 and 4): examples/headstock.cad,
+//! the headstock's links
 //! projected as one shape in a third-angle group at 1:2 on an A3 sheet; a
 //! balloon on each instance, its leader's tip on the instance's projected
 //! centroid, its text the bill's item, the kernel's report of where it is
@@ -8,6 +9,7 @@
 //! resolved in the view as T2.4's are and measured 60. The DXF is written
 //! headless (it carries the views and the dimension; TechDraw's DXF writer
 //! writes no balloon and no table); SVG and PDF under the GUI. Byte-stable.
+//! And examples/lathe-stub.cad: the headstock as one item on a tbd bed.
 
 #![allow(
     clippy::unwrap_used,
@@ -22,42 +24,53 @@
 
 mod common;
 
-use cad_engine::api::{Executor, Failure, Outcome, Persistent, Status, build_file_with};
+use cad_engine::api::{
+    Executor, Failure, Outcome, Persistent, Status, build_file_with, check_design,
+};
 use std::path::{Path, PathBuf};
 
 const HOUSING: &str = include_str!("../../../examples/spindle-housing-interfaces.cad");
 const CAP: &str = include_str!("../../../examples/bearing-cap.cad");
 const HEADSTOCK: &str = include_str!("../../../examples/headstock.cad");
 
-const DRAWING: &str = "bom
-sheet :size A3 :title \"Headstock\" :number \"SH-ASM-001\" :revision \"A\" :date \"2026-10-22\" :drawn-by \"cad-engine\" :as drawing
-assembly drawing views :from front right :scale 1:2 :at 100 mm 165 mm :as headstock-views
-housing-1 headstock-views front-of balloon :item auto :as housing-balloon
-cap-1 headstock-views front-of balloon :item auto :as cap-1-balloon
-cap-2 headstock-views front-of balloon :item auto :as cap-2-balloon
-spindle-1 headstock-views front-of balloon :item auto :as spindle-balloon
-drawing bom-table :at 120 mm 45 mm :as parts-list
-cap-1 interface seat cap-2 interface seat headstock-views front-of dimension :kind distance-y :offset -45 mm -56 mm :as seat-centres
-drawing export :as dxf :to headstock.dxf
-";
+const LATHE: &str = include_str!("../../../examples/lathe-stub.cad");
 
-/// A scratch design directory holding the headstock, drawn, and its parts.
-fn design(name: &str, headstock: &str) -> (PathBuf, PathBuf) {
+/// An example as the gate builds it: its drawing's SVG and PDF, which only
+/// the GUI renderer writes, left out.
+fn headless(src: &str) -> String {
+    src.lines()
+        .filter(|l| !l.contains("export :as svg") && !l.contains("export :as pdf"))
+        .map(|l| format!("{l}\n"))
+        .collect()
+}
+
+/// A scratch design directory holding the headstock (`headstock` its
+/// source), its parts and the lathe stub; the path of `top` in it.
+fn design(name: &str, headstock: &str, top: &str) -> (PathBuf, PathBuf) {
     let dir = Path::new("target/engine-out/assembly-drawing").join(name);
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     for (f, src) in [
-        ("spindle-housing-interfaces.cad", HOUSING),
-        ("bearing-cap.cad", CAP),
-        ("headstock.cad", headstock),
+        ("spindle-housing-interfaces.cad", HOUSING.to_owned()),
+        ("bearing-cap.cad", CAP.to_owned()),
+        ("headstock.cad", headstock.to_owned()),
+        ("lathe-stub.cad", headless(LATHE)),
     ] {
         std::fs::write(dir.join(f), src).unwrap();
     }
-    (dir.join("headstock.cad"), dir.join("out"))
+    (dir.join(top), dir.join("out"))
 }
 
-fn built(name: &str, tail: &str) -> (Outcome, PathBuf) {
-    let (path, out) = design(name, &format!("{HEADSTOCK}{DRAWING}{tail}"));
+/// examples/headstock.cad, headless, built.
+fn built(name: &str) -> (Outcome, PathBuf) {
+    let (path, out) = design(name, &headless(HEADSTOCK), "headstock.cad");
+    let o = build_file_with(&path, &Persistent::new(), &out);
+    (o, out)
+}
+
+/// examples/lathe-stub.cad, headless, built.
+fn lathe(name: &str) -> (Outcome, PathBuf) {
+    let (path, out) = design(name, &headless(HEADSTOCK), "lathe-stub.cad");
     let o = build_file_with(&path, &Persistent::new(), &out);
     (o, out)
 }
@@ -67,7 +80,7 @@ fn built(name: &str, tail: &str) -> (Outcome, PathBuf) {
 /// board's number and the kernel's; the DXF headless.
 #[test]
 fn the_headstock_is_drawn_with_its_balloons_table_and_seat_dimension() {
-    let (o, out) = built("drawn", "");
+    let (o, out) = built("drawn");
     assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
     let a = o.assembly().unwrap();
     let balloons: Vec<(&str, &str, u32)> = a
@@ -132,7 +145,7 @@ fn a_balloon_on_an_instance_drawn_as_nothing_is_refused() {
         "tbd part :as spindle",
     );
     assert_ne!(headstock, HEADSTOCK);
-    let (path, out) = design("nothing", &format!("{headstock}{DRAWING}"));
+    let (path, out) = design("nothing", &headless(&headstock), "headstock.cad");
     let o = build_file_with(&path, &Persistent::new(), &out);
     let why: Vec<String> = o
         .failures()
@@ -157,7 +170,7 @@ fn a_balloon_on_an_instance_drawn_as_nothing_is_refused() {
 #[test]
 fn the_drawn_headstocks_document_is_byte_stable() {
     for name in ["stable-a", "stable-b"] {
-        let (o, _) = built(name, "");
+        let (o, _) = built(name);
         assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
     }
     let root = Path::new("target/engine-out/assembly-drawing");
@@ -167,24 +180,82 @@ fn the_drawn_headstocks_document_is_byte_stable() {
     );
 }
 
-/// SVG and PDF, by the GUI: the balloons and the table drawn with the views.
+/// The lathe stub: clean at check but for the tbd bed's query (the
+/// headstock's own tbd spindle is its own build's); Partial; the headstock's
+/// base on the bed's top pending; the bill with the headstock's nested; a
+/// balloon on each, the bed's item 1; the DXF headless.
+#[test]
+fn the_lathe_stub_holds_the_headstock_as_one_item_on_a_pending_bed() {
+    let (path, _) = design("lathe-check", &headless(HEADSTOCK), "lathe-stub.cad");
+    let lexicon = cad_vocab::api::Lexicon::base().unwrap();
+    let src = std::fs::read_to_string(&path).unwrap();
+    let r = check_design(&src, &lexicon, path.parent().unwrap());
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let queries: Vec<&str> = r.queries().iter().map(|q| q.node.as_str()).collect();
+    assert_eq!(queries, ["bed"]);
+    let (o, _) = lathe("lathe");
+    assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
+    let a = o.assembly().unwrap();
+    let mates: Vec<(&str, &str)> = a.mates.iter().map(|m| (m.name.as_str(), m.state)).collect();
+    assert_eq!(mates, [("on-the-bed", "pending")]);
+    let bom = a.bom.as_ref().unwrap();
+    let items: Vec<(u32, &str, bool, usize)> = bom
+        .iter()
+        .map(|i| (i.item, i.part.as_str(), i.tbd, i.nested.len()))
+        .collect();
+    assert_eq!(items, [(1, "bed", true, 0), (2, "headstock", false, 3)]);
+    let balloons: Vec<(&str, u32)> = a
+        .balloons
+        .iter()
+        .map(|b| (b.instance.as_str(), b.item))
+        .collect();
+    assert_eq!(balloons, [("bed-1", 1), ("headstock-1", 2)]);
+    let x = &o.exports()[0];
+    assert_eq!((x.format, x.executor), ("dxf", Executor::Headless));
+}
+
+/// The lathe stub's document, and the headstock's under it, are the same
+/// over two builds.
+#[test]
+fn the_lathe_stubs_documents_are_byte_stable() {
+    for name in ["lathe-a", "lathe-b"] {
+        let (o, _) = lathe(name);
+        assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
+    }
+    let root = Path::new("target/engine-out/assembly-drawing");
+    for doc in ["out/Assembly.FCStd", "out/headstock/Assembly.FCStd"] {
+        assert_eq!(
+            common::normalised(&root.join("lathe-a").join(doc)),
+            common::normalised(&root.join("lathe-b").join(doc)),
+            "{doc}"
+        );
+    }
+}
+
+/// SVG and PDF, by the GUI, of both examples as written: the balloons and
+/// the table drawn with the views, the headstock in the lathe stub's.
 #[test]
 #[ignore = "starts the GUI renderer: run with --ignored"]
-fn the_headstock_drawing_is_rendered_by_the_gui() {
-    let (o, out) = built(
-        "rendered",
-        "drawing export :as svg :to headstock.svg\ndrawing export :as pdf :to headstock.pdf\n",
-    );
-    assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
-    let made: Vec<(&str, Executor)> = o.exports().iter().map(|x| (x.format, x.executor)).collect();
-    assert_eq!(
-        made,
-        [
-            ("dxf", Executor::Headless),
-            ("svg", Executor::Gui),
-            ("pdf", Executor::Gui)
-        ]
-    );
-    let svg = std::fs::read_to_string(out.join("headstock.svg")).unwrap();
-    assert!(svg.len() > 1000);
+fn the_examples_drawings_are_rendered_by_the_gui() {
+    for (name, top, stem) in [
+        ("rendered", "headstock.cad", "headstock"),
+        ("rendered-lathe", "lathe-stub.cad", "lathe-stub"),
+    ] {
+        let (path, out) = design(name, HEADSTOCK, top);
+        std::fs::write(path.with_file_name("lathe-stub.cad"), LATHE).unwrap();
+        let o = build_file_with(&path, &Persistent::new(), &out);
+        assert_eq!(o.status(), Status::Partial, "{name}: {:?}", o.failures());
+        let made: Vec<(&str, Executor)> =
+            o.exports().iter().map(|x| (x.format, x.executor)).collect();
+        assert_eq!(
+            made,
+            [
+                ("dxf", Executor::Headless),
+                ("svg", Executor::Gui),
+                ("pdf", Executor::Gui)
+            ]
+        );
+        let svg = std::fs::read_to_string(out.join(format!("{stem}.svg"))).unwrap();
+        assert!(svg.len() > 1000);
+    }
 }

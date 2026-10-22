@@ -6,7 +6,9 @@
 //! (valid, solids, volume, bounding box), each dimension's value read back,
 //! each interface's resolution, and the outputs, normalised as the V&S says
 //! ("the same document"): the .FCStd's entries one by one with timestamps,
-//! `Uid` and object ids taken out, a DXF byte for byte, each as a digest.
+//! `Uid` and object ids taken out, a DXF and an SVG byte for byte, a PDF with
+//! what its writer makes up afresh on every run taken out (its dates and its
+//! ids), each as a digest.
 //!
 //!     conformance --record          write conformance/<version>.facts
 //!     conformance [--baseline V]    compare with conformance/<V>.facts (default 1.1.4)
@@ -43,6 +45,36 @@ fn root() -> PathBuf {
 }
 
 /// FNV-1a, 64 bits, as hex: a digest to compare, not a seal.
+/// A PDF with what Qt's writer makes up afresh on every run masked, and
+/// nothing else: the creation and modification dates (the info dictionary's
+/// and the XMP packet's), the XMP document id and the trailer's `/ID` (both
+/// a random UUID). Each value is overwritten in place, its length kept.
+fn pdf_normalised(bytes: &[u8]) -> Vec<u8> {
+    const FIELDS: [(&[u8], u8); 7] = [
+        (b"/CreationDate (", b')'),
+        (b"/ModDate (", b')'),
+        (b"xmp:CreateDate=\"", b'"'),
+        (b"xmp:ModifyDate=\"", b'"'),
+        (b"xmp:MetadataDate=\"", b'"'),
+        (b"xmpMM:DocumentID=\"", b'"'),
+        (b"/ID [", b']'),
+    ];
+    let mut out = bytes.to_vec();
+    for (marker, end) in FIELDS {
+        let mut at = 0;
+        while let Some(i) = out[at..].windows(marker.len()).position(|w| w == marker) {
+            let start = at + i + marker.len();
+            let stop = out[start..]
+                .iter()
+                .position(|b| *b == end)
+                .map_or(out.len(), |n| start + n);
+            out[start..stop].fill(b'#');
+            at = stop;
+        }
+    }
+    out
+}
+
 fn digest(bytes: &[u8]) -> String {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for b in bytes {
@@ -251,6 +283,11 @@ fn facts_of(o: &Outcome, out: &Path) -> Built {
     }
     for e in o.exports() {
         if let Ok(bytes) = std::fs::read(out.join(&e.path)) {
+            let bytes = if e.format == "pdf" {
+                pdf_normalised(&bytes)
+            } else {
+                bytes
+            };
             f.insert(format!("export.{}", e.path), digest(&bytes));
         }
     }

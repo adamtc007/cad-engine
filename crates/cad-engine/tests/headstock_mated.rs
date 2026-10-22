@@ -30,14 +30,18 @@ use std::path::{Path, PathBuf};
 const EXAMPLES: &str = "../../examples";
 const HEADSTOCK: &str = include_str!("../../../examples/headstock.cad");
 
+/// The example as the gate builds it: its drawing's SVG and PDF, which only
+/// the GUI renderer writes, left out.
+fn headless(src: &str) -> String {
+    src.lines()
+        .filter(|l| !l.contains("export :as svg") && !l.contains("export :as pdf"))
+        .map(|l| format!("{l}\n"))
+        .collect()
+}
+
 fn build(out: &str) -> Outcome {
-    let out = Path::new("target/engine-out/headstock-mated").join(out);
-    let _ = std::fs::remove_dir_all(&out);
-    build_file_with(
-        &Path::new(EXAMPLES).join("headstock.cad"),
-        &Persistent::new(),
-        &out,
-    )
+    let (path, out) = variant(out, &headless(HEADSTOCK));
+    build_file_with(&path, &Persistent::new(), &out)
 }
 
 #[test]
@@ -159,7 +163,7 @@ fn the_mated_headstocks_documents_are_byte_stable() {
         let o = build(out);
         assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
     }
-    let root = Path::new("target/engine-out/headstock-mated");
+    let root = Path::new("target/engine-out/headstock-mated/variants");
     for doc in [
         "Assembly.FCStd",
         "tbd-spindle.FCStd",
@@ -167,8 +171,8 @@ fn the_mated_headstocks_documents_are_byte_stable() {
         "bearing-cap/Part.FCStd",
     ] {
         assert_eq!(
-            common::normalised(&root.join("stable-a").join(doc)),
-            common::normalised(&root.join("stable-b").join(doc)),
+            common::normalised(&root.join("stable-a/out").join(doc)),
+            common::normalised(&root.join("stable-b/out").join(doc)),
             "{doc} differs"
         );
     }

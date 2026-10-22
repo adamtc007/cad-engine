@@ -108,7 +108,7 @@ pub(crate) const RECIPES: &[(&str, &[&str])] = &[
     ("App::Link", &["LinkedObject", "Placement"]),
     // the container an assembly holds its links in (T3.4): what a link to it
     // as a sub-assembly is to
-    ("App::Part", &["Group"]),
+    ("App::LinkGroup", &["ElementList"]),
     // an assembly drawing (T3.4): balloons on instances, and the bill of
     // materials as a sheet of cells drawn as a table
     (
