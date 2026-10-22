@@ -971,11 +971,13 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
     } else {
         Drawing::default()
     };
+    let in_full = features.iter().map(|f| f.name().to_owned()).collect();
     Ok(Body {
         name: "Part".to_owned(),
         sketches,
         features,
         datums,
         drawing,
+        in_full,
     })
 }

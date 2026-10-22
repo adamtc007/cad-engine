@@ -1,10 +1,12 @@
 //! The loop: check, lower, execute, compare, record, check again.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use cad_board::api::{
     Board, BoardError, BoundingBox, Datum, DatumId, DimensionFact, DimensionId, Euler, ExportId,
     Exported, Facts, FeatureState, InstanceId, RefId, Reference, Resolution, Topology, ViewId, Why,
+    shapes_read,
 };
 use cad_freecad::api::{
     Frame, Report as KernelReport, RunError, counts, datum_frame, dimension_value, frame, topology,
@@ -111,20 +113,6 @@ fn design(
         }];
     }
     o
-}
-
-fn feature_name(f: &Feature) -> &str {
-    match f {
-        Feature::Pad { name, .. }
-        | Feature::PocketThrough { name, .. }
-        | Feature::PocketBlind { name, .. }
-        | Feature::PocketUpTo { name, .. }
-        | Feature::Fillet { name, .. }
-        | Feature::Chamfer { name, .. }
-        | Feature::LinearPattern { name, .. }
-        | Feature::PolarPattern { name, .. }
-        | Feature::GridPattern { name, .. } => name,
-    }
 }
 
 pub(crate) fn legal_moves(board: &Board) -> Vec<Move> {
@@ -329,7 +317,7 @@ fn health(body: &Body, r: &KernelReport) -> Vec<Failure> {
         }
     }
     for f in &body.features {
-        let name = feature_name(f);
+        let name = f.name();
         let state = r
             .get(&format!("feature.{name}.state"))
             .cloned()
@@ -363,7 +351,7 @@ fn health(body: &Body, r: &KernelReport) -> Vec<Failure> {
     }
     // each feature's own shape, read after the recompute (Law 6): the first
     // that is not one valid solid is where the body went wrong
-    let first_invalid = body.features.iter().map(feature_name).find_map(|name| {
+    let first_invalid = body.features.iter().map(Feature::name).find_map(|name| {
         let valid = r.get(&format!("feature.{name}.valid"))?.clone();
         let solids = r.get(&format!("feature.{name}.solids"))?.clone();
         (valid != "True" || solids != "1").then(|| (name.to_owned(), valid, solids))
@@ -543,10 +531,38 @@ pub(crate) fn rounds(
                 .count()
         });
         let cut = held.map_or(cut, |h| cut.min(h));
-        let body = match lower_prefix(rep.board(), rep.program(), cut) {
+        let mut body = match lower_prefix(rep.board(), rep.program(), cut) {
             Ok(b) => b,
             Err(e) => return failed(rep, vec![Failure::Lower(e)], round),
         };
+        // The features the program made, with the objects the kernel built for them.
+        let labels: Vec<&str> = rep
+            .program()
+            .items()
+            .iter()
+            .take(cut)
+            .filter_map(|i| match i {
+                Item::Feature(f) => Some(f.label()),
+                Item::Sketch(_) => None,
+            })
+            .collect();
+        // the kernel reports in full the tip and what the board's references
+        // read, and only counts for the rest (cad-asm-007 ruling 5)
+        let referenced: BTreeSet<&str> = rep
+            .board()
+            .iter::<RefId>()
+            .into_iter()
+            .flat_map(|r| shapes_read(rep.board(), r))
+            .filter_map(|n| rep.board().label(n))
+            .collect();
+        let tip = body.features.last().map(|f| f.name().to_owned());
+        body.in_full = labels
+            .iter()
+            .zip(&body.features)
+            .map(|(l, f)| (l, f.name().to_owned()))
+            .filter(|(l, name)| referenced.contains(**l) || tip.as_ref() == Some(name))
+            .map(|(_, name)| name)
+            .collect();
         let report = match kernel.run(&body, out_dir) {
             Ok(r) => r,
             Err(RunError::SubstrateDrift(drift)) => {
@@ -581,17 +597,6 @@ pub(crate) fn rounds(
             };
         }
 
-        // The features the program made, with the objects the kernel built for them.
-        let labels: Vec<&str> = rep
-            .program()
-            .items()
-            .iter()
-            .take(cut)
-            .filter_map(|i| match i {
-                Item::Feature(f) => Some(f.label()),
-                Item::Sketch(_) => None,
-            })
-            .collect();
         let end = rep
             .board()
             .cursors()
@@ -601,7 +606,7 @@ pub(crate) fn rounds(
         let mut failures = Vec::new();
         let mut learned = Known::new();
         for (label, f) in labels.iter().zip(&body.features) {
-            let name = feature_name(f);
+            let name = f.name();
             let Some(c) = counts(&report, name) else {
                 failures.push(Failure::NoCounts {
                     label: (*label).to_owned(),
@@ -669,7 +674,7 @@ pub(crate) fn rounds(
         let objects: Vec<(String, String)> = labels
             .iter()
             .zip(&body.features)
-            .map(|(l, f)| ((*l).to_owned(), feature_name(f).to_owned()))
+            .map(|(l, f)| ((*l).to_owned(), f.name().to_owned()))
             .collect();
         let unresolved = rep.board().iter::<RefId>().iter().any(|r| {
             rep.board().resolution(*r).is_none()

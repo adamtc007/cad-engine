@@ -48,6 +48,7 @@ sk.append(s)
 f = body.newObject('PartDesign::Pocket', 'hole')
 f.Profile = sk[1]
 f.Type = 'ThroughAll'
+full = [doc.getObject('pad'), doc.getObject('hole')]
 doc.recompute()
 def R(k, v): print(f"RESULT {k}={v}", flush=True)
 def V(p): return f"{p.x!r},{p.y!r},{p.z!r}"
@@ -76,18 +77,24 @@ for o in body.Group:
         R(f"feature.{o.Name}.shells", len(sh.Shells))
         R(f"feature.{o.Name}.solids", len(sh.Solids))
         R(f"feature.{o.Name}.valid", (not sh.isNull()) and sh.isValid())
-        inv = {}
-        for k, v in sh.ElementMap.items():
-            inv.setdefault(v, []).append(k)
-        for i, f in enumerate(sh.Faces, 1):
-            u = f.Surface
-            R(f"topo.{o.Name}.Face{i}", "|".join([type(u).__name__, N(f), V(f.CenterOfMass), B(f), repr(f.Area), V(getattr(u, 'Axis', App.Vector())), repr(getattr(u, 'Radius', 0.0)), V(getattr(u, 'Center', getattr(u, 'Position', App.Vector()))), V(f.valueAt(0, 0)), " ".join(inv.get(f"Face{i}", []))]))
-        for i, e in enumerate(sh.Edges, 1):
-            c = e.Curve
-            adj = [j for j, g in enumerate(sh.Faces, 1) if any(g.isSame(a) for a in sh.ancestorsOfType(e, Part.Face))]
-            R(f"topo.{o.Name}.Edge{i}", "|".join([type(c).__name__, V(e.Vertexes[0].Point), V(e.Vertexes[-1].Point), V(getattr(c, 'Center', App.Vector())), V(getattr(c, 'Axis', App.Vector())), repr(getattr(c, 'Radius', 0.0)), " ".join(f"Face{j}" for j in adj), " ".join(inv.get(f"Edge{i}", []))]))
-        for i, x in enumerate(sh.Vertexes, 1):
-            R(f"topo.{o.Name}.Vertex{i}", V(x.Point))
+for o in full:
+    sh = o.Shape
+    inv = {}
+    for k, v in sh.ElementMap.items():
+        inv.setdefault(v, []).append(k)
+    for i, f in enumerate(sh.Faces, 1):
+        u = f.Surface
+        R(f"topo.{o.Name}.Face{i}", "|".join([type(u).__name__, N(f), V(f.CenterOfMass), B(f), repr(f.Area), V(getattr(u, 'Axis', App.Vector())), repr(getattr(u, 'Radius', 0.0)), V(getattr(u, 'Center', getattr(u, 'Position', App.Vector()))), V(f.valueAt(0, 0)), " ".join(inv.get(f"Face{i}", []))]))
+    bound = {}
+    for j, g in enumerate(sh.Faces, 1):
+        for a in g.Edges:
+            bound.setdefault(a.hashCode(), []).append((j, a))
+    for i, e in enumerate(sh.Edges, 1):
+        c = e.Curve
+        adj = sorted({j for j, a in bound.get(e.hashCode(), []) if a.isSame(e)})
+        R(f"topo.{o.Name}.Edge{i}", "|".join([type(c).__name__, V(e.Vertexes[0].Point), V(e.Vertexes[-1].Point), V(getattr(c, 'Center', App.Vector())), V(getattr(c, 'Axis', App.Vector())), repr(getattr(c, 'Radius', 0.0)), " ".join(f"Face{j}" for j in adj), " ".join(inv.get(f"Edge{i}", []))]))
+    for i, x in enumerate(sh.Vertexes, 1):
+        R(f"topo.{o.Name}.Vertex{i}", V(x.Point))
 v = App.Version()
 R("kernel.version", f"{v[0]}.{v[1]}.{v[2]}")
 shp = body.Shape

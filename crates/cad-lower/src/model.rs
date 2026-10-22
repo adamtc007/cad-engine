@@ -146,6 +146,23 @@ pub enum Feature {
     },
 }
 
+impl Feature {
+    /// The feature's object name in the document.
+    pub fn name(&self) -> &str {
+        match self {
+            Feature::Pad { name, .. }
+            | Feature::PocketThrough { name, .. }
+            | Feature::PocketBlind { name, .. }
+            | Feature::PocketUpTo { name, .. }
+            | Feature::Fillet { name, .. }
+            | Feature::Chamfer { name, .. }
+            | Feature::LinearPattern { name, .. }
+            | Feature::PolarPattern { name, .. }
+            | Feature::GridPattern { name, .. } => name,
+        }
+    }
+}
+
 /// Which way a row of copies runs in the plane of a sketch.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Along {
@@ -188,6 +205,11 @@ pub struct Body {
     pub datums: Vec<Datum>,
     /// The drawing of the body: made after the history, of the finished part.
     pub drawing: Drawing,
+    /// The features whose topology the run reports in full (faces, edges and
+    /// vertices with their geometry), by object name; the rest are reported
+    /// by counts (cad-asm-007 ruling 5). Lowering names every feature; a
+    /// build narrows it to the tip and what the board's references read.
+    pub in_full: Vec<String>,
 }
 
 /// A sheet size; the template of that size is the executor's to find.

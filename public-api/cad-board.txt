@@ -2471,5 +2471,6 @@ pub fn cad_board::api::resolve(&cad_board::api::Board, cad_board::api::RefId, &c
 pub fn cad_board::api::resolve_at(&cad_board::api::Board, cad_board::api::RefId, cad_board::api::Cursor, &cad_board::api::Topology) -> cad_board::api::Resolution<cad_board::api::ElementSet>
 pub fn cad_board::api::resolve_between(&cad_board::api::View, &cad_board::api::ViewGeometry, impl core::convert::Into<cad_board::api::Measure>, [&cad_board::api::InterfaceGeometry; 2]) -> core::result::Result<cad_board::api::Resolution<cad_board::api::InView>, cad_board::api::Unmeasurable>
 pub fn cad_board::api::resolve_in_view(&cad_board::api::View, &cad_board::api::ViewGeometry, impl core::convert::Into<cad_board::api::Measure>, &cad_board::api::ElementSet, &cad_board::api::Shape) -> core::result::Result<cad_board::api::Resolution<cad_board::api::InView>, cad_board::api::Unmeasurable>
+pub fn cad_board::api::shapes_read(&cad_board::api::Board, cad_board::api::RefId) -> alloc::vec::Vec<cad_board::api::NodeId>
 pub fn cad_board::api::sketch_geometry_table() -> alloc::vec::Vec<(cad_board::api::SketchGeometryKind, cad_board::api::GeometryDof)>
 pub type cad_board::api::Vec3 = [f64; 3]

@@ -303,6 +303,42 @@ pub fn resolve_at(board: &Board, id: RefId, at: Cursor, topology: &Topology) -> 
     }
 }
 
+/// The features whose shapes resolving `id` reads, wherever it is resolved
+/// (where it was made, or where `resolves_at` moves it): the tip there, the
+/// feature it names, a cut's tip before it, and the same of the reference it
+/// is made from. A build has the kernel report these in full and only counts
+/// for the rest (cad-asm-007 ruling 5); an interface resolved at the finished
+/// piece reads the tip, which a build always reports.
+pub fn shapes_read(board: &Board, id: RefId) -> Vec<NodeId> {
+    let mut read: Vec<NodeId> = [board.ref_at(id), board.resolves_at(id)]
+        .into_iter()
+        .flatten()
+        .filter_map(|at| board.tip(at))
+        .collect();
+    match board.ref_expr(id) {
+        Some(
+            RefExpr::TopOf(f)
+            | RefExpr::BottomOf(f)
+            | RefExpr::SidesOf(f)
+            | RefExpr::Facing(f, _)
+            | RefExpr::Around(f),
+        ) => read.push(f),
+        Some(RefExpr::WallsOf(f)) => {
+            read.push(f);
+            read.extend(
+                board
+                    .cut_root(f)
+                    .and_then(|root| board.tip(Cursor::before(root))),
+            );
+        }
+        Some(RefExpr::EdgesOf(inner) | RefExpr::Filter(inner, _)) => {
+            read.extend(shapes_read(board, inner));
+        }
+        Some(RefExpr::Tbd(_) | RefExpr::Exposed(_)) | None => {}
+    }
+    read
+}
+
 /// The shape of a feature, if the feature is on the board, not suppressed, and the oracle gave one.
 fn shape_of<'a>(board: &Board, topology: &'a Topology, feature: NodeId) -> Option<&'a Shape> {
     let end = board.cursors().last()?;
