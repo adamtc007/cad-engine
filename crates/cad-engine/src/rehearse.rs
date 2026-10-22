@@ -191,9 +191,20 @@ fn points(board: &Board) -> Vec<Point> {
 /// What refuted a fork, as a reader says it.
 fn refutation(f: &Failure) -> String {
     match f {
-        Failure::Body { valid, solids } => {
+        Failure::Body {
+            valid,
+            solids,
+            at: None,
+        } => {
             format!("the kernel's body is not one valid solid (valid {valid}, solids {solids})")
         }
+        Failure::Body {
+            valid,
+            solids,
+            at: Some(at),
+        } => format!(
+            "the kernel's body is not one valid solid from `{at}` on (valid {valid}, solids {solids})"
+        ),
         Failure::Feature { label, state } => format!("`{label}` did not build ({state})"),
         Failure::Mismatch {
             feature,
@@ -241,13 +252,16 @@ fn failed_at(board: &Board, f: &Failure) -> Option<NodeId> {
         | Failure::Frame { label, .. }
         | Failure::NoCounts { label }
         | Failure::Unbalanced { label, .. } => label,
-        Failure::Mismatch { feature, .. } => feature,
+        Failure::Mismatch { feature, .. }
+        | Failure::Body {
+            at: Some(feature), ..
+        } => feature,
         Failure::Lexicon(_)
         | Failure::Check(_)
         | Failure::Lower(_)
         | Failure::Kernel(_)
         | Failure::SubstrateDrift(_)
-        | Failure::Body { .. }
+        | Failure::Body { at: None, .. }
         | Failure::Unsettled(_)
         | Failure::Drawing { .. }
         | Failure::Export { .. }

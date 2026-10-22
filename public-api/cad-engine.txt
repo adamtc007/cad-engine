@@ -13,6 +13,7 @@ pub fn cad_engine::api::Executor::fmt(&self, &mut core::fmt::Formatter<'_>) -> c
 impl core::marker::Copy for cad_engine::api::Executor
 pub enum cad_engine::api::Failure
 pub cad_engine::api::Failure::Body
+pub cad_engine::api::Failure::Body::at: core::option::Option<alloc::string::String>
 pub cad_engine::api::Failure::Body::solids: alloc::string::String
 pub cad_engine::api::Failure::Body::valid: alloc::string::String
 pub cad_engine::api::Failure::Check(alloc::vec::Vec<cad_vocab::problem::Problem>)

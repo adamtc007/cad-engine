@@ -112,8 +112,15 @@ pub enum Failure {
     },
     /// A feature is not healthy in the kernel.
     Feature { label: String, state: String },
-    /// The body is not one valid solid.
-    Body { valid: String, solids: String },
+    /// The body is not one valid solid; `at` the first feature of the
+    /// history whose own shape is not (the step a refutation is placed at,
+    /// its validity and solid count then that feature's), where the kernel's
+    /// per-feature facts name one.
+    Body {
+        valid: String,
+        solids: String,
+        at: Option<String>,
+    },
     /// A sketch is not where the lowering assumed: a sketch on a face has the
     /// frame the face's plane gives, and the kernel says otherwise.
     Frame {

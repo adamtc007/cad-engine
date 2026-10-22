@@ -10,7 +10,7 @@ use cad_freecad::api::{
     Frame, Report as KernelReport, RunError, counts, datum_frame, dimension_value, frame, topology,
     view_geometry,
 };
-use cad_lower::api::{Body, Feature, lower_prefix};
+use cad_lower::api::{Body, Feature, lower_prefix, object_name};
 use cad_vocab::api::{
     Choose, Item, Known, Lexicon, Oracle, Problem, ProblemKind, Report, Views, check, check_chosen,
 };
@@ -331,10 +331,27 @@ fn health(body: &Body, r: &KernelReport) -> Vec<Failure> {
             });
         }
     }
-    let valid = r.get("body.valid").cloned().unwrap_or_default();
-    let solids = r.get("body.solids").cloned().unwrap_or_default();
-    if valid != "True" || solids != "1" {
-        out.push(Failure::Body { valid, solids });
+    // each feature's own shape, read after the recompute (Law 6): the first
+    // that is not one valid solid is where the body went wrong
+    let first_invalid = body.features.iter().map(feature_name).find_map(|name| {
+        let valid = r.get(&format!("feature.{name}.valid"))?.clone();
+        let solids = r.get(&format!("feature.{name}.solids"))?.clone();
+        (valid != "True" || solids != "1").then(|| (name.to_owned(), valid, solids))
+    });
+    let body_valid = r.get("body.valid").cloned().unwrap_or_default();
+    let body_solids = r.get("body.solids").cloned().unwrap_or_default();
+    match first_invalid {
+        Some((at, valid, solids)) => out.push(Failure::Body {
+            valid,
+            solids,
+            at: Some(at),
+        }),
+        None if body_valid != "True" || body_solids != "1" => out.push(Failure::Body {
+            valid: body_valid,
+            solids: body_solids,
+            at: None,
+        }),
+        None => {}
     }
     out
 }
@@ -507,7 +524,25 @@ pub(crate) fn rounds(
             }
             Err(e) => return failed(rep, vec![Failure::Kernel(e.to_string())], round),
         };
-        let unhealthy = health(&body, &report);
+        // a refutation is placed at the step by its label on the board, not
+        // the kernel's object name
+        let unhealthy: Vec<Failure> = health(&body, &report)
+            .into_iter()
+            .map(|mut f| {
+                if let Failure::Body {
+                    at: Some(object), ..
+                } = &mut f
+                    && let Some(l) = rep
+                        .program()
+                        .labels()
+                        .iter()
+                        .find(|l| object_name(l) == *object)
+                {
+                    *object = (*l).to_owned();
+                }
+                f
+            })
+            .collect();
         if !unhealthy.is_empty() {
             let dof = sketch_dofs(&rep, &body, &report);
             return Outcome {

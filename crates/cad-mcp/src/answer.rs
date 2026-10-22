@@ -182,7 +182,7 @@ fn failure(f: &Failure) -> Value {
         Failure::Sketch { label, .. } => ("sketch", Some(label.clone())),
         Failure::Frame { label, .. } => ("frame", Some(label.clone())),
         Failure::Feature { label, .. } => ("feature", Some(label.clone())),
-        Failure::Body { .. } => ("body", None),
+        Failure::Body { at, .. } => ("body", at.clone()),
         Failure::NoCounts { label } => ("no_counts", Some(label.clone())),
         Failure::Unbalanced { label, .. } => ("unbalanced", Some(label.clone())),
         Failure::Mismatch { feature, .. } => ("mismatch", Some(feature.clone())),

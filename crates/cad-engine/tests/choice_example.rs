@@ -60,7 +60,8 @@ fn the_example_settles_three_millimetres() {
         c.refutations,
         [(
             "5 mm".to_owned(),
-            "the kernel's body is not one valid solid (valid False, solids 1)".to_owned()
+            "the kernel's body is not one valid solid from `flange-edges` on (valid False, solids 2)"
+                .to_owned()
         )]
     );
     let calls: Vec<(u32, u32)> = r.forks.iter().map(|f| (f.kernel_calls, f.shared)).collect();
@@ -73,9 +74,9 @@ fn the_example_settles_three_millimetres() {
 
 /// (b) Two choice points in flight settle independently: the flange's
 /// round by its second alternative, the bore by its first. The earlier is
-/// the outer: the 5 mm round is refuted with each bore (the body's
-/// validity names no step, so both are played), then 3 mm with Ø40
-/// verifies. A third in flight is refused at check, before any kernel call.
+/// the outer: the 5 mm round is refuted at its own step (the kernel's
+/// per-feature validity places it there), before the bore's, so the 5 mm
+/// fork with Ø42 is not played; then 3 mm with Ø40 verifies. A third in flight is refused at check, before any kernel call.
 #[test]
 fn two_choice_points_in_flight_settle_independently_and_a_third_is_refused() {
     let src = std::fs::read_to_string(EXAMPLE).unwrap();
@@ -111,13 +112,12 @@ fn two_choice_points_in_flight_settle_independently_and_a_third_is_refused() {
         forks,
         [
             (vec!["5 mm", "Ø40 mm"], false),
-            (vec!["5 mm", "Ø42 mm"], false),
             (vec!["3 mm", "Ø40 mm"], true),
         ]
     );
     let calls: Vec<(u32, u32)> = r.forks.iter().map(|f| (f.kernel_calls, f.shared)).collect();
-    assert_eq!(calls, [(2, 0), (1, 1), (2, 1)]);
-    assert_eq!(r.budget, (5, 50));
+    assert_eq!(calls, [(2, 0), (2, 1)]);
+    assert_eq!(r.budget, (4, 50));
     // a third: the block's height, while the two are in flight
     let three = two.replace("footprint 52 mm pad", "footprint 52 mm :or 50 mm pad");
     let o = variant("b-third", &three, 50);
