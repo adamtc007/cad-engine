@@ -150,6 +150,39 @@ fn branches(script: &str) -> Result<Vec<String>, String> {
         .collect())
 }
 
+/// Each prefix of the walk lowered twice: where the two differ or the script
+/// branches outside its prelude, and how each prefix fared, counted.
+fn lowering_violations(
+    seed: u64,
+    w: &walk::Walk,
+    lexicon: &Lexicon,
+    outcome: &mut BTreeMap<String, usize>,
+) -> Vec<String> {
+    let mut v = Vec::new();
+    for n in 1..=w.steps.len() {
+        let src = w.prefix(n);
+        let (one, two) = (lowered(&src, lexicon), lowered(&src, lexicon));
+        if one != two {
+            v.push(format!("seed {seed} step {n}: two lowerings differ"));
+        }
+        match one {
+            Ok(script) => {
+                *outcome.entry("lowered".to_owned()).or_default() += 1;
+                match branches(&script) {
+                    Ok(b) if b.is_empty() => {}
+                    Ok(b) => v.push(format!("seed {seed} step {n}: branches {b:?}")),
+                    Err(e) => v.push(format!("seed {seed} step {n}: {e}")),
+                }
+            }
+            Err(e) => {
+                let why = e.split(['(', ' ', '{']).next().unwrap_or("").to_owned();
+                *outcome.entry(why).or_default() += 1;
+            }
+        }
+    }
+    v
+}
+
 #[test]
 fn lowering_twice_is_byte_identical_and_the_script_branches_only_in_its_prelude() {
     let lexicon = Lexicon::base().expect("the base lexicon");
@@ -166,27 +199,7 @@ fn lowering_twice_is_byte_identical_and_the_script_branches_only_in_its_prelude(
         ]
     });
     for (seed, w) in walks {
-        for n in 1..=w.steps.len() {
-            let src = w.prefix(n);
-            let (one, two) = (lowered(&src, &lexicon), lowered(&src, &lexicon));
-            if one != two {
-                v.push(format!("seed {seed} step {n}: two lowerings differ"));
-            }
-            match one {
-                Ok(script) => {
-                    *outcome.entry("lowered".to_owned()).or_default() += 1;
-                    match branches(&script) {
-                        Ok(b) if b.is_empty() => {}
-                        Ok(b) => v.push(format!("seed {seed} step {n}: branches {b:?}")),
-                        Err(e) => v.push(format!("seed {seed} step {n}: {e}")),
-                    }
-                }
-                Err(e) => {
-                    let why = e.split(['(', ' ', '{']).next().unwrap_or("").to_owned();
-                    *outcome.entry(why).or_default() += 1;
-                }
-            }
-        }
+        v.extend(lowering_violations(seed, &w, &lexicon, &mut outcome));
     }
     eprintln!("tier 2 lowering: {outcome:?}");
     assert!(v.is_empty(), "{}", v.join("\n"));
@@ -194,4 +207,40 @@ fn lowering_twice_is_byte_identical_and_the_script_branches_only_in_its_prelude(
         outcome.get("lowered").copied().unwrap_or(0) >= 1_000,
         "{outcome:?}"
     );
+}
+
+/// Tier 2 lowering at volume (a tranche exit only): as above, for
+/// `CAD_TIER2_SECONDS` (600 by default) from seed `CAD_TIER2_SEED`, deeper.
+#[test]
+#[ignore = "volume run: at a tranche exit only"]
+fn volume_generated_programs_lower_deterministically_and_without_branches() {
+    let lexicon = Lexicon::base().expect("the base lexicon");
+    let secs = std::env::var("CAD_TIER2_SECONDS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(600);
+    let base: u64 = std::env::var("CAD_TIER2_SEED")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(1_000_000);
+    let started = std::time::Instant::now();
+    let mut v = Vec::new();
+    let mut outcome: BTreeMap<String, usize> = BTreeMap::new();
+    let (mut programs, mut deepest) = (0_u64, 0_usize);
+    while started.elapsed().as_secs() < secs {
+        let seed = base + programs / 2;
+        let w = if programs.is_multiple_of(2) {
+            walk::part(seed, 60, &lexicon)
+        } else {
+            walk::part_on_xy(seed, 60, &lexicon)
+        };
+        deepest = deepest.max(w.steps.len());
+        v.extend(lowering_violations(seed, &w, &lexicon, &mut outcome));
+        programs += 1;
+    }
+    eprintln!(
+        "tier 2 lowering volume: {secs} s from seed {base}: {programs} programs, deepest {deepest}; {outcome:?}; {} violations",
+        v.len()
+    );
+    assert!(v.is_empty(), "{}", v.join("\n"));
 }

@@ -324,8 +324,9 @@ fn joint_of(matings: &[Mating]) -> Option<MateKind> {
     }
 }
 
-#[test]
-fn an_assemblys_joint_table_removes_what_its_dof_ledger_says() {
+/// After each move of an assembly, where the joint table and the DoF ledger
+/// disagree; and how many joints were read.
+fn joint_violations(seed: u64, a: &walk::Assembly) -> (Vec<String>, usize) {
     let lx = lexicon();
     let removes = |k: MateKind| {
         mate_table()
@@ -335,7 +336,7 @@ fn an_assemblys_joint_table_removes_what_its_dof_ledger_says() {
     };
     let mut v = Vec::new();
     let mut joints = 0;
-    for (seed, a, _) in &run().assemblies {
+    {
         for n in 1..=a.walk.steps.len() {
             let rep = a.check(n, lx);
             let b = rep.board();
@@ -375,6 +376,18 @@ fn an_assemblys_joint_table_removes_what_its_dof_ledger_says() {
                 ));
             }
         }
+    }
+    (v, joints)
+}
+
+#[test]
+fn an_assemblys_joint_table_removes_what_its_dof_ledger_says() {
+    let mut v = Vec::new();
+    let mut joints = 0;
+    for (seed, a, _) in &run().assemblies {
+        let (bad, n) = joint_violations(*seed, a);
+        v.extend(bad);
+        joints += n;
     }
     assert!(v.is_empty(), "{}", v.join("\n"));
     eprintln!("tier 2: {joints} joints read against the ledger");
@@ -486,12 +499,13 @@ fn misfit(b: &Board, id: MateId) -> Option<String> {
     }
 }
 
-#[test]
-fn the_solvers_placement_satisfies_each_solved_mates_geometry() {
+/// Each solved mate of an assembly whose geometry the solver's placement
+/// misses; and how many solved mates were read.
+fn solver_violations(seed: u64, a: &walk::Assembly) -> (Vec<String>, usize) {
     let lx = lexicon();
     let mut v = Vec::new();
     let mut solved = 0;
-    for (seed, a, _) in &run().assemblies {
+    {
         let rep = a.check(a.walk.steps.len(), lx);
         let b = rep.board();
         for id in b.iter::<MateId>() {
@@ -509,7 +523,111 @@ fn the_solvers_placement_satisfies_each_solved_mates_geometry() {
             }
         }
     }
+    (v, solved)
+}
+
+#[test]
+fn the_solvers_placement_satisfies_each_solved_mates_geometry() {
+    let mut v = Vec::new();
+    let mut solved = 0;
+    for (seed, a, _) in &run().assemblies {
+        let (bad, n) = solver_violations(*seed, a);
+        v.extend(bad);
+        solved += n;
+    }
     assert!(v.is_empty(), "{}", v.join("\n"));
     eprintln!("tier 2: {solved} solved mates' geometry held");
     assert!(solved >= 20, "only {solved} solved mates in the walks");
+}
+
+/// Tier 2 at volume (a tranche exit only, never in the gate): generated
+/// programs through every property above for `CAD_TIER2_SECONDS` (600 by
+/// default) from seed `CAD_TIER2_SEED`, deeper than the gate's; three parts
+/// to an assembly. Run by hand: `cargo test --release -p cad-vocab --test
+/// properties -- --ignored --nocapture`.
+#[test]
+#[ignore = "volume run: at a tranche exit only"]
+fn volume_generated_programs_through_the_properties() {
+    let lx = lexicon();
+    let secs = std::env::var("CAD_TIER2_SECONDS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(600);
+    let base: u64 = std::env::var("CAD_TIER2_SEED")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(1_000_000);
+    let depth = 60;
+    let started = std::time::Instant::now();
+    let (mut parts, mut assemblies, mut moves, mut deepest) = (0_u64, 0_u64, 0_usize, 0_usize);
+    let (mut ledgers, mut joints, mut solved) = (0_usize, 0_usize, 0_usize);
+    let mut v: Vec<String> = Vec::new();
+    let every = |seed: u64, seen: &[Seen], v: &mut Vec<String>| {
+        for (k, s) in seen.iter().enumerate() {
+            let bad = s
+                .unbalanced
+                .iter()
+                .chain(&s.negative)
+                .chain(s.references.iter().filter(|r| r.starts_with("bad")))
+                .chain(&s.prefix);
+            v.extend(bad.map(|b| format!("seed {seed} step {}: {b}", k + 1)));
+        }
+    };
+    let mut k = 0_u64;
+    while started.elapsed().as_secs() < secs {
+        let seed = base + k;
+        k += 1;
+        if k.is_multiple_of(4) {
+            let a = walk::assembly(seed, depth, lx);
+            let whole = a.check(a.walk.steps.len(), lx);
+            let seen: Vec<Seen> = (1..=a.walk.steps.len())
+                .map(|n| observe(&a.check(n, lx), &whole, &a.walk.prefix(n)))
+                .collect();
+            every(seed, &seen, &mut v);
+            ledgers += seen.iter().map(|s| s.ledgers).sum::<usize>();
+            let (bad, n) = joint_violations(seed, &a);
+            v.extend(bad);
+            joints += n;
+            let (bad, n) = solver_violations(seed, &a);
+            v.extend(bad);
+            solved += n;
+            assemblies += 1;
+            moves += a.walk.steps.len();
+            deepest = deepest.max(a.walk.steps.len());
+        } else {
+            let w = walk::part(seed, depth, lx);
+            let whole = check(&w.source(), lx);
+            let seen: Vec<Seen> = (1..=w.steps.len())
+                .map(|n| observe(&check(&w.prefix(n), lx), &whole, &w.prefix(n)))
+                .collect();
+            every(seed, &seen, &mut v);
+            ledgers += seen.iter().map(|s| s.ledgers).sum::<usize>();
+            parts += 1;
+            moves += w.steps.len();
+            deepest = deepest.max(w.steps.len());
+        }
+    }
+    eprintln!(
+        "tier 2 volume: {secs} s from seed {base}: {parts} parts and {assemblies} assemblies, {moves} moves, deepest {deepest}; {ledgers} ledgers, {joints} joints, {solved} solved mates read; {} violations",
+        v.len()
+    );
+    assert!(v.is_empty(), "{}", v.join("\n"));
+}
+
+/// Found by the tier-2 volume run (cad-asm-007, seed 1005535; 1062295 too):
+/// an assembly view's W0001 is placed at the view's step but judged on the
+/// whole assembly, so checking the program as far as a later step warns at
+/// the view where checking it as far as the view does not. Red until it is
+/// ruled whether an assembly view is held against its sheet with the
+/// instances before it or once the design is whole (open question 2).
+#[test]
+#[ignore = "red, awaiting a ruling (cad-asm-007 open question 2)"]
+fn seed_1005535_an_assembly_views_warning_does_not_depend_on_later_moves() {
+    let lx = lexicon();
+    let a = walk::assembly(1_005_535, 60, lx);
+    let whole = a.check(a.walk.steps.len(), lx);
+    let v: Vec<String> = (1..=a.walk.steps.len())
+        .flat_map(|n| prefix_differences(&a.check(n, lx), &whole, &a.walk.prefix(n)))
+        .collect();
+    assert!(v.is_empty(), "{}", v.join("\n"));
 }
