@@ -384,8 +384,8 @@ impl Machine<'_> {
                 }
                 Some(Vec::new())
             }
-            Err(Unsupported(kind)) => {
-                self.problem(ProblemKind::Unsupported(kind), loc);
+            Err(refused) => {
+                self.problem(ProblemKind::Unsupported(refused.kind()), loc);
                 None
             }
         }

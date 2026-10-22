@@ -2252,7 +2252,9 @@ impl core::default::Default for cad_board::api::Topology
 pub fn cad_board::api::Topology::default() -> Self
 impl core::fmt::Debug for cad_board::api::Topology
 pub fn cad_board::api::Topology::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub struct cad_board::api::Unsupported(pub cad_board::api::SketchGeometryKind)
+pub struct cad_board::api::Unsupported(_)
+impl cad_board::api::Unsupported
+pub fn cad_board::api::Unsupported::kind(self) -> cad_board::api::SketchGeometryKind
 impl core::clone::Clone for cad_board::api::Unsupported
 pub fn cad_board::api::Unsupported::clone(&self) -> Self
 impl core::cmp::Eq for cad_board::api::Unsupported

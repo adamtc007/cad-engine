@@ -62,7 +62,14 @@ pub struct SketchDof {
 
 /// A kind the DoF table has no fixed count for; the ledger refuses it (Law 8).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Unsupported(pub SketchGeometryKind);
+pub struct Unsupported(pub(crate) SketchGeometryKind);
+
+impl Unsupported {
+    /// The kind refused.
+    pub fn kind(self) -> SketchGeometryKind {
+        self.0
+    }
+}
 
 impl SketchDof {
     /// Add `count` pieces of geometry of one kind.
