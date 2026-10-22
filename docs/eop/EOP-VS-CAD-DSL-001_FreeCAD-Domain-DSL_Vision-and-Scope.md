@@ -416,6 +416,8 @@ FreeCAD's GUI does its work by emitting Python sentences (`doCommand`), with a m
 
 ## Status and evidence
 
+**T3 closed 2026-10-22** (receipts cad-asm-000 … cad-asm-007; EOP-DISPATCH-CAD-T3): parts as units and cross-document links; mates on interfaces with the ISO 286 fit, the assembly DoF ledger and the runtime solver (Law 7; 100 of 100 mates solved at volume, mobility 0); sub-assemblies, the nested BOM, balloons and a spreadsheet table on an ISO sheet; `:or` choice points with rehearsal by fork under a kernel budget; the legal-move generator reaching all 50 words, tier-2 properties over 15 M ledgers, protocol fuzz; the typed table carried three more layers with no method family returning, and the board-core boundary is proposed (T4). 608 tests. The T3 exit found the board over-conservative in three places (T4.0), which is Law 14's liveness measure doing its job.
+
 **T2 closed 2026-10-21** (receipts cad-t2-000 … cad-ref-007; EOP-DISPATCH-CAD-T2). On Adam's Mac (macOS 27.0.1, arm64, Rust 1.98.1, FreeCAD 1.1.4, OCCT 7.8.1), 464 tests green in debug and release plus 3 GUI-renderer tests run under `FREECAD_GUI`; the public-API ratchet is in the gate.
 
 - **Lexicon:** 37 words across layers 0–9; concatenative reader and checker; named references with Resolved / Ambiguous / Lost / Pending; frames on any planar face; datums; footprints; interfaces (bore, journal, shoulder, face, bolt-circle, bolt-pattern) with ISO 286 fits, resolved and checked at the tip; `?` unknowns and `tbd` parts (Law 12) with class-bounded symbolic carry; sheets, views, third-angle groups, sections, dimensions with read-back, DXF/STEP/STL/FCStd headless and SVG/PDF/PNG through the GUI renderer.
