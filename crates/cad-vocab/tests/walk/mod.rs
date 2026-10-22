@@ -285,6 +285,9 @@ struct Part {
     sections: Vec<String>,
     dims: usize,
     files: usize,
+    /// Every sketch on the xy plane, and no dress-up: what lowers with no
+    /// kernel, which a face's frame and an edge's name need.
+    xy_only: bool,
 }
 
 /// An interface the part offers, as the walk drew it.
@@ -463,6 +466,18 @@ pub(crate) fn part(seed: u64, depth: usize, lexicon: &Lexicon) -> Walk {
     .0
 }
 
+/// As `part`, every sketch drawn on the xy plane and no dress-up: a part
+/// that lowers with no kernel (a sketch on a face needs the face's frame, a
+/// fillet its edges' names, both the kernel's).
+pub(crate) fn part_on_xy(seed: u64, depth: usize, lexicon: &Lexicon) -> Walk {
+    let mut rng = Rng::new(seed);
+    let mut p = Part {
+        xy_only: true,
+        ..Part::default()
+    };
+    walk_part(&mut rng, depth, lexicon, &mut p, Walk::default()).0
+}
+
 fn walk_part(
     rng: &mut Rng,
     depth: usize,
@@ -472,7 +487,11 @@ fn walk_part(
 ) -> (Walk, Report) {
     let mut rep = check(&walk.source(), lexicon);
     while walk.steps.len() < depth {
-        let kinds = weighted(offered(&rep), state, rng);
+        let mut kinds = offered(&rep);
+        if state.xy_only {
+            kinds.retain(|k| !matches!(k, Kind::Fillet | Kind::Chamfer));
+        }
+        let kinds = weighted(kinds, state, rng);
         let mut taken = false;
         for k in kinds {
             let mut next = state.clone();
@@ -547,7 +566,9 @@ fn sketch(p: &mut Part, rng: &mut Rng) -> Option<String> {
     let flat: Vec<usize> = (0..p.faces.len())
         .filter(|i| p.faces[*i].flat.is_some())
         .collect();
-    let i = if rng.chance(95) && !flat.is_empty() {
+    let i = if p.xy_only {
+        0
+    } else if rng.chance(95) && !flat.is_empty() {
         *rng.pick(&flat)
     } else {
         rng.below(p.faces.len())
@@ -612,7 +633,7 @@ fn sketch(p: &mut Part, rng: &mut Rng) -> Option<String> {
             },
         };
         // the centre of mass is where the walk knows it only on an untouched face
-        if matches!(c, Cut::Centre { .. }) && !face.used.is_empty() {
+        if matches!(c, Cut::Centre { .. }) && (!face.used.is_empty() || p.xy_only) {
             continue;
         }
         if face.room(face.area(c)) {
@@ -625,7 +646,7 @@ fn sketch(p: &mut Part, rng: &mut Rng) -> Option<String> {
     let xy = face.flat == Some((0, 0, base.h))
         && face.of == base.name
         && !matches!(cut, Cut::Centre { .. })
-        && rng.chance(10);
+        && (p.xy_only || rng.chance(10));
     let mut s = if xy {
         format!("xy sketch {name} :at {} mm\n", base.h)
     } else {
