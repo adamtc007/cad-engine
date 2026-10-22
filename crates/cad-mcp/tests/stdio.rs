@@ -719,8 +719,10 @@ async fn the_dressed_housing_checks_without_errors_and_builds() {
     // no kernel yet: the references are symbolic, and the words that wait on them say so, as warnings
     assert_eq!(k["ok"], true, "{k}");
     assert_eq!(k["errors"], 0);
-    // `check` has no kernel: the chamfer of a circle is still unpredicted here, and `build` settles it
-    assert_eq!(k["unpredicted"], 1, "{k}");
+    // `check` has no kernel: the bolt holes drawn on the block's top after the
+    // bore (they may cross it), the fillet and the chamfer of a circle are
+    // undecided here, legal and waiting (cad-asm-007 ruling 7); `build` settles them
+    assert_eq!(k["unpredicted"], 6, "{k}");
     let sev: Vec<&str> = k["diagnostics"]
         .as_array()
         .unwrap()
@@ -1063,7 +1065,7 @@ async fn build_of_a_design_with_a_choice_point_carries_the_choices() {
         .map(|f| (f["verified"] == json!(true), f["chosen"] == json!(true)))
         .collect();
     assert_eq!(forks, [(false, false), (true, true)]);
-    assert_eq!(r["rehearsal_budget"], "4/50");
+    assert_eq!(r["rehearsal_budget"], "3/50");
     // a design with no choice point answers as it did
     let r = c.call("build", json!({ "path": plate() })).await;
     assert!(

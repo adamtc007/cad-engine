@@ -292,6 +292,29 @@ pub enum Verdict {
     Illegal(Why),
 }
 
+/// Whether a feature left unpredicted by `gap` is one the rules cannot
+/// decide and the kernel settles (Law 14): a boolean with its base or a
+/// transform's overlap, edges not yet named, an island that may stand, a
+/// kind with no delta yet, or a base that itself waits. A word after it is
+/// legal and waits for the kernel (cad-asm-007 ruling 7); the other gaps say
+/// what the rules know is wrong with the base, and refuse.
+fn undecided(gap: Gap) -> bool {
+    match gap {
+        Gap::NeedsRehearsal(_)
+        | Gap::NeedsReference
+        | Gap::ManyProfiles
+        | Gap::NotModelled
+        | Gap::BaseNotBuilt => true,
+        Gap::DegenerateProfile
+        | Gap::NoProfile
+        | Gap::NoBaseSolid
+        | Gap::ManySolids
+        | Gap::NoInstances
+        | Gap::Underflow
+        | Gap::NeedsValue => false,
+    }
+}
+
 /// What a fact recorded on a sketch or feature after it was made is
 /// (`record_fact`): a profile of a sketch, how far a pocket goes, what a
 /// pattern repeats, where a sketch lies, where a cut takes material away, or
@@ -1742,12 +1765,15 @@ impl Board {
         }
     }
 
-    /// The solid a word acts on at the cursor: the predicted one, or one whose
+    /// The solid a word acts on at the cursor: the predicted one; or one whose
     /// counts wait on a value not given (Law 12), which a word may still act on
-    /// and is then an open question too.
+    /// and is then an open question too; or one the rules cannot decide and
+    /// the kernel settles (Law 14), which a word acts on and waits with it
+    /// (cad-asm-007 ruling 7).
     fn acted_on(&self, at: Cursor) -> Option<NodeId> {
         self.solid(at).map(|(tip, _)| tip).or_else(|| {
-            (self.base_gap(at) == Some(Gap::NeedsValue))
+            self.base_gap(at)
+                .is_some_and(|g| g == Gap::NeedsValue || undecided(g))
                 .then(|| self.tip(at))
                 .flatten()
         })

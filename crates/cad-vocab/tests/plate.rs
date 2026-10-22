@@ -268,16 +268,18 @@ fn a_definition_binds_the_identity_of_its_result() {
 const BOSS: &str = "xy sketch base :at 0 mm\n  origin 40 mm 20 mm rect\nend-sketch\nbase 10 mm pad :as plate\nxy sketch boss :at 10 mm\n  10 mm 5 mm at 20 mm 10 mm rect\n  20 mm 10 mm at Ø4 mm circle\nend-sketch\nboss 5 mm pad :as lug\nxy sketch notch :at 10 mm\n  5 mm 10 mm at Ø4 mm circle\nend-sketch\nnotch through pocket :as hole\n";
 
 /// The kernel's facts for a feature the board cannot predict are taken when
-/// given: the feature is Built, and a word that needed its solid is legal.
+/// given: the feature is Built, and a word that waited on its solid is
+/// predicted (before them it waits with it, legal: cad-asm-007 ruling 7).
 #[test]
 fn known_facts_settle_an_unpredicted_feature() {
     use cad_board::api::{Euler, Facts};
     use cad_vocab::api::{Known, ProblemKind, check_with};
     let alone = check(BOSS, &lexicon());
-    assert_eq!(alone.unpredicted(), 1);
+    assert_eq!(alone.unpredicted(), 2);
     assert!(alone.settled().is_empty());
+    assert!(!alone.has_errors(), "{:?}", alone.problems());
     assert!(
-        alone
+        !alone
             .problems()
             .iter()
             .any(|p| matches!(p.kind, ProblemKind::Illegal { .. }))

@@ -24,8 +24,8 @@ const PLATE: &str = include_str!("../../../examples/plate.cad");
 
 /// A pad of a rectangle with a hole in it, onto the plate, then a pocket.
 /// The pad onto an existing solid is `NeedsRehearsal`: the counts do not say
-/// what the kernel will make, so the pocket after it is refused until the
-/// kernel has said.
+/// what the kernel will make, so the pocket after it waits until the kernel
+/// has said (legal, unpredicted: cad-asm-007 ruling 7).
 const BOSS: &str = "xy sketch base :at 0 mm\n  origin 40 mm 20 mm rect\nend-sketch\nbase 10 mm pad :as plate\nxy sketch boss :at 10 mm\n  10 mm 5 mm at 20 mm 10 mm rect\n  20 mm 10 mm at Ø4 mm circle\nend-sketch\nboss 5 mm pad :as lug\nxy sketch notch :at 10 mm\n  5 mm 10 mm at Ø4 mm circle\nend-sketch\nnotch through pocket :as hole\n";
 
 fn dir(name: &str) -> std::path::PathBuf {
@@ -98,12 +98,13 @@ fn legal_moves_at_the_end_follow_the_board() {
 // ---- the loop: a feature the board cannot predict -----------------------------------
 
 #[test]
-fn a_pad_onto_a_solid_is_settled_by_the_kernel_and_the_pocket_after_it_becomes_legal() {
-    // as the checker alone sees it: the pad is unpredicted and the pocket refused
+fn a_pad_onto_a_solid_is_settled_by_the_kernel_and_the_pocket_after_it_is_predicted() {
+    // as the checker alone sees it: the pad is unpredicted, and the pocket on
+    // it is legal and waits with it (cad-asm-007 ruling 7), never refused
     let lexicon = Lexicon::base().expect("lexicon");
     let alone = check(BOSS, &lexicon);
-    assert_eq!(alone.unpredicted(), 1);
-    assert!(alone.problems().iter().any(|p| matches!(
+    assert_eq!(alone.unpredicted(), 2);
+    assert!(!alone.problems().iter().any(|p| matches!(
         p.kind,
         ProblemKind::Illegal {
             why: cad_board::api::Why::Unpredicted(_),

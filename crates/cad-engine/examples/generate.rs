@@ -51,6 +51,9 @@ fn main() {
     let mut depths = Vec::new();
     let mut refused: BTreeMap<&str, usize> = BTreeMap::new();
     let mut stopped = 0;
+    let mut why_stopped: std::collections::BTreeMap<String, (usize, Vec<(u64, usize)>)> =
+        Default::default();
+    let mut stopped_at: Vec<usize> = Vec::new();
     for k in 0..count {
         let s = seed.wrapping_add(k);
         let mut files: Vec<(String, String)> = Vec::new();
@@ -73,6 +76,14 @@ fn main() {
             *refused.entry(code).or_default() += 1;
         }
         stopped += usize::from(w.nothing_legal);
+        if w.nothing_legal {
+            let e = why_stopped.entry(w.stopped.join("; ")).or_default();
+            e.0 += 1;
+            if e.1.len() < 3 {
+                e.1.push((s, steps));
+            }
+            stopped_at.push(steps);
+        }
         depths.push(steps);
         let name = if assembly {
             format!("assembly-{s}.cad")
@@ -98,6 +109,17 @@ fn main() {
     }
     seen.sort();
     seen.dedup();
+    for (why, (n, first)) in &why_stopped {
+        eprintln!(
+            "generate: stopped {n} times where the board refuses: {why} (seed, moves: {first:?}, …)"
+        );
+    }
+    if !stopped_at.is_empty() {
+        eprintln!(
+            "generate: those stopped at {:.1} moves on average",
+            stopped_at.iter().sum::<usize>() as f64 / stopped_at.len() as f64
+        );
+    }
     let missing: Vec<&String> = all.iter().filter(|w| !seen.contains(w)).collect();
     let mean = depths.iter().sum::<usize>() as f64 / depths.len().max(1) as f64;
     eprintln!(

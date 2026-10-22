@@ -573,10 +573,12 @@ mod tests {
         Ok(())
     }
 
-    /// Ruling 8 (2026-10-19): when the base feature is unpredicted, a word
-    /// that needs its solid is refused with the gap, never with `NoSolid`.
+    /// cad-asm-007 ruling 7 (was ruling 8 of 2026-10-19): past a base the rules
+    /// cannot decide, a word that acts on its solid is legal and depends on it
+    /// (it waits for the kernel with it), never refused; a base the rules know
+    /// is wrong still refuses with its gap, and `NoSolid` is for nothing built.
     #[test]
-    fn pocket_after_an_unpredicted_base_carries_the_gap() -> R {
+    fn a_pocket_after_an_undecided_base_is_legal_and_depends_on_it() -> R {
         use crate::delta::Gap;
         use crate::kinds::Reaction;
         let gap = Gap::NeedsRehearsal(Reaction::BooleanWithBase);
@@ -593,11 +595,23 @@ mod tests {
         assert_eq!(b.solid(end), None);
         assert_eq!(
             b.verdict(Word::Pocket, end),
-            Verdict::Illegal(Why::Unpredicted(gap))
+            Verdict::Legal {
+                depends_on: vec![second, cut]
+            }
         );
+        // a dress-up waits on its edges' reference, not on the base
         assert_eq!(
             b.verdict(Word::Fillet, end),
-            Verdict::Illegal(Why::Unpredicted(gap))
+            Verdict::Illegal(Why::NoEdgeReference)
+        );
+        // a base the rules know is wrong is refused with what is wrong with it
+        let mut known = plate()?;
+        let third = known.add_feature("Third", FeatureKind::Pad);
+        known.record_build(third, FeatureState::Unpredicted(Gap::DegenerateProfile))?;
+        let end = known.cursors().last().expect("end cursor");
+        assert_eq!(
+            known.verdict(Word::Pocket, end),
+            Verdict::Illegal(Why::Unpredicted(Gap::DegenerateProfile))
         );
         // Without the gap the same board says NoSolid only when nothing was built.
         assert_eq!(

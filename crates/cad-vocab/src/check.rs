@@ -3788,10 +3788,11 @@ mod tests {
         assert!(!r.has_errors());
     }
 
-    /// Ruling 8: a word that needs the solid of an unpredicted base is refused
-    /// with the gap, never with `NoSolid`.
+    /// cad-asm-007 ruling 7 (was ruling 8): a word that acts on the solid of a
+    /// base the rules cannot decide is legal and waits for the kernel with it:
+    /// unpredicted, counted and reported, never refused and never `NoSolid`.
     #[test]
-    fn a_pocket_after_an_unpredicted_pad_is_refused_with_the_gap() {
+    fn a_pocket_after_an_unpredicted_pad_waits_with_it() {
         let gap = Gap::NeedsRehearsal(Reaction::BooleanWithBase);
         let r = run(&format!(
             "{OUTLINE}{BORE}{CUT}outline 10 mm pad\nbore 5 mm pad :as second\ncut through pocket\n"
@@ -3804,18 +3805,16 @@ mod tests {
                     gap,
                     crossing: None,
                 },
-                ProblemKind::Illegal {
+                ProblemKind::Unpredicted {
                     word: "pocket".into(),
-                    why: Why::Unpredicted(gap)
+                    gap,
+                    crossing: None,
                 },
             ]
         );
         assert_eq!(at(&r), vec![(5, 11), (6, 13)]);
-        assert!(!kinds(&r).contains(&ProblemKind::Illegal {
-            word: "pocket".into(),
-            why: Why::NoSolid
-        }));
-        assert_eq!(r.unpredicted, 1);
+        assert!(!r.has_errors());
+        assert_eq!(r.unpredicted, 2);
     }
 
     #[test]
@@ -4149,16 +4148,19 @@ mod tests {
         assert_eq!(items, vec![("corners", FeatureKind::Fillet, Some(5.0))]);
     }
 
-    /// Until the kernel has said what the fillet made, nothing may act on the solid it makes.
+    /// A word on the solid an unresolved fillet makes is legal and waits for
+    /// the kernel with it (cad-asm-007 ruling 7): unpredicted, never refused.
     #[test]
     fn a_word_after_an_unresolved_fillet_waits_for_the_kernel() {
         let r = run(&format!(
             "{BLOCK}block sides-of edges-of vertical 5 mm fillet :as corners\nblock sides-of edges-of horizontal 1 mm chamfer\n"
         ));
+        assert!(!r.has_errors(), "{:?}", kinds(&r));
         assert!(
-            kinds(&r).contains(&ProblemKind::Illegal {
+            kinds(&r).contains(&ProblemKind::Unpredicted {
                 word: "chamfer".into(),
-                why: Why::Unpredicted(Gap::NeedsReference)
+                gap: Gap::NeedsReference,
+                crossing: None,
             }),
             "{:?}",
             kinds(&r)

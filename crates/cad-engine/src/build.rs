@@ -25,7 +25,8 @@ use crate::outcome::{
 };
 use crate::rehearse::rehearse;
 
-/// Rounds of check, run and record before giving up on settling.
+/// Rounds of check, run and record before giving up on settling, at the
+/// least: a longer history may take a round for each of its nodes.
 const MAX_ROUNDS: usize = 8;
 
 /// Build `source` in the headless kernel, writing its files under `out_dir`.
@@ -468,13 +469,20 @@ pub(crate) fn rounds(
     // what the kernel drew of each view, by label, once it has drawn them
     let mut views = Views::new();
     let mut last: Option<Report> = None;
-    for round in 1..=MAX_ROUNDS {
+    // A sketch on a face waits for the cut before it, so a history can need a
+    // round for each of its nodes (cad-asm-007 ruling 7): the rounds are
+    // bounded by its length, and the kernel's calls by the budget.
+    let mut limit = MAX_ROUNDS;
+    let mut round = 0usize;
+    while round < limit {
+        round = round.saturating_add(1);
         let oracle = shapes.as_ref().map(|topology| Oracle {
             topology,
             nodes: covered,
             views: &views,
         });
         let rep = check_chosen(source, &lexicon, &known, oracle, choose);
+        limit = limit.max(rep.program().items().len().saturating_add(2));
         let errors: Vec<Problem> = rep
             .problems()
             .iter()
@@ -939,7 +947,7 @@ pub(crate) fn rounds(
     let pending: Vec<String> = known.keys().cloned().collect();
     let failures = vec![Failure::Unsettled(pending)];
     match last {
-        Some(rep) => failed(rep, failures, MAX_ROUNDS),
+        Some(rep) => failed(rep, failures, round),
         None => failed_without_a_check(failures),
     }
 }

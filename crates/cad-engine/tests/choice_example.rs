@@ -47,7 +47,9 @@ fn variant(name: &str, src: &str, budget: u32) -> Outcome {
 
 /// (a) The build settles 3 mm, lists the 5 mm refutation, and reports the
 /// budget used: two calls for the 5 mm fork (the prefix, then the round
-/// the kernel refutes), two for the 3 mm one, which shares the prefix.
+/// the kernel refutes), one for the 3 mm one after the prefix it shares
+/// (the bore after the undecided pad is legal and runs in the same round,
+/// cad-asm-007 ruling 7).
 #[test]
 fn the_example_settles_three_millimetres() {
     let o = example("a", 50);
@@ -65,8 +67,8 @@ fn the_example_settles_three_millimetres() {
         )]
     );
     let calls: Vec<(u32, u32)> = r.forks.iter().map(|f| (f.kernel_calls, f.shared)).collect();
-    assert_eq!(calls, [(2, 0), (2, 1)]);
-    assert_eq!(r.budget, (4, 50));
+    assert_eq!(calls, [(2, 0), (1, 1)]);
+    assert_eq!(r.budget, (3, 50));
     // the build's facts are the 3 mm fork's: the rounded flange is in them
     assert!(o.features().iter().any(|f| f.label == "flange-edges"));
     assert_eq!(r.forks[1].volume, o.kernel().map(|k| k.volume));
@@ -116,8 +118,8 @@ fn two_choice_points_in_flight_settle_independently_and_a_third_is_refused() {
         ]
     );
     let calls: Vec<(u32, u32)> = r.forks.iter().map(|f| (f.kernel_calls, f.shared)).collect();
-    assert_eq!(calls, [(2, 0), (2, 1)]);
-    assert_eq!(r.budget, (4, 50));
+    assert_eq!(calls, [(2, 0), (1, 1)]);
+    assert_eq!(r.budget, (3, 50));
     // a third, the block's height: nothing rests on it by the board's
     // edges (a pad crosses no footprint, and the bore references none of
     // its faces), so it is never live with the other two (the staircase,

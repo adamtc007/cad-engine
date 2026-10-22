@@ -278,11 +278,16 @@ outline 60 mm pad :as block
         &lexicon(),
     );
     // the second crosses the first; the third, on a base only the kernel
-    // settles, is not on the board yet, and is live with both all the same
+    // settles, is on the board waiting with it (cad-asm-007 ruling 7), and is
+    // live with both
     let b = crossing.board();
-    let (p0, p1) = (b.find("p0").unwrap(), b.find("p1").unwrap());
-    assert_eq!(b.dependents(p0), [p1]);
-    assert_eq!(b.live_through(p0), p1);
+    let (p0, p1, p2) = (
+        b.find("p0").unwrap(),
+        b.find("p1").unwrap(),
+        b.find("p2").unwrap(),
+    );
+    assert_eq!(b.dependents(p0), [p1, p2]);
+    assert_eq!(b.live_through(p0), p2);
     let third = crossing
         .problems()
         .iter()

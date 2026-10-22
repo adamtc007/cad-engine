@@ -458,9 +458,9 @@ spindle-housing-choice	feature.bore	predicted (26,43,20,23,1,1) solids 1
 spindle-housing-choice	feature.flange	predicted (8,12,6,6,1,0) solids 1
 spindle-housing-choice	feature.flange-edges	settled (16,28,14,14,1,0) solids 1
 spindle-housing-choice	fork.0	["5 mm"] verified false chosen false realised refuted Some("the kernel's body is not one valid solid from `flange-edges` on (valid False, solids 2)") volume None calls 2 shared 0
-spindle-housing-choice	fork.1	["3 mm"] verified true chosen true realised refuted None volume Some("549813.8111") calls 2 shared 1
-spindle-housing-choice	kernel_budget	4/50 shared 1 repeated 0
-spindle-housing-choice	rehearsal_budget	4/50
+spindle-housing-choice	fork.1	["3 mm"] verified true chosen true realised refuted None volume Some("549813.8111") calls 1 shared 1
+spindle-housing-choice	kernel_budget	3/50 shared 1 repeated 1
+spindle-housing-choice	rehearsal_budget	3/50
 spindle-housing-choice	status	built
 spindle-housing-drawing	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-drawing	body.solids	1

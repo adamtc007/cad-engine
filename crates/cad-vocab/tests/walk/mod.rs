@@ -101,6 +101,9 @@ pub(crate) struct Walk {
     pub(crate) steps: Vec<Step>,
     pub(crate) refused: Vec<(&'static str, &'static str)>,
     pub(crate) nothing_legal: bool,
+    /// Where it stopped with nothing legal: each board word the board
+    /// refused there, with why (cad-asm-007 ruling 7's stopping cases).
+    pub(crate) stopped: Vec<String>,
 }
 
 impl Walk {
@@ -425,6 +428,21 @@ fn offered(rep: &Report) -> Vec<Kind> {
     ks
 }
 
+/// The board words the board refuses at the end of `rep`, with why.
+fn refused_by_the_board(rep: &Report) -> Vec<String> {
+    let b = rep.board();
+    let end = b.cursors().last().unwrap_or_else(|| b.start());
+    BOARD_WORDS
+        .iter()
+        .filter_map(|w| match b.verdict(*w, end) {
+            Verdict::Illegal(why) if why != Why::NoEdgeReference => {
+                Some(format!("{} {why:?}", Kind::of(*w).word()))
+            }
+            Verdict::Illegal(_) | Verdict::Legal { .. } => None,
+        })
+        .collect()
+}
+
 /// The kinds offered, in the order the walk tries them: drawn one by one
 /// by weight, without putting back.
 fn weighted(mut kinds: Vec<Kind>, p: &Part, rng: &mut Rng) -> Vec<Kind> {
@@ -515,6 +533,7 @@ fn walk_part(
         }
         if !taken {
             walk.nothing_legal = true;
+            walk.stopped = refused_by_the_board(&rep);
             break;
         }
     }
