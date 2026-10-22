@@ -753,6 +753,14 @@ pub(crate) fn assembly_to_python(a: &Assembly, out: &Path, fcstd: &str) -> Strin
             l.angle
         );
     }
+    // the links in one container: what a link to this assembly from above is to
+    emitln!(w, "a = doc.addObject('App::Part', '{}')", a.name);
+    let held: Vec<String> = a
+        .links
+        .iter()
+        .map(|l| format!("doc.getObject('{}')", l.name))
+        .collect();
+    emitln!(w, "a.Group = [{}]", held.join(", "));
     emitln!(w, "doc.recompute()");
     // the report: one RESULT line per fact, read back on the Rust side
     w.push_str(

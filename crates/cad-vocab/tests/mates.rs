@@ -414,6 +414,7 @@ fn a_mate_on_an_unresolved_interface_of_a_made_part_is_pending() {
             },
             volume: 1.0,
             interfaces: offers()["shaft.cad"].clone(),
+            assembly: None,
         },
     );
     let r = check_assembly(

@@ -23,7 +23,8 @@ mod model;
 
 pub mod api {
     pub use crate::assembly::{
-        Assembly, Link, LinkTarget, PartDocument, Placeholder, PlaceholderShape, lower_assembly,
+        Assembly, BODY, CONTAINER, Link, LinkTarget, PartDocument, Placeholder, PlaceholderShape,
+        lower_assembly,
     };
     pub use crate::lower::{LowerError, lower, lower_prefix, object_name};
     pub use crate::model::{

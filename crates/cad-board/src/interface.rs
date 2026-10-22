@@ -151,6 +151,9 @@ pub struct Interface {
     pub(crate) fit: Option<Fit>,
     /// For a bolt circle or pattern: where its holes are.
     pub(crate) layout: Option<Layout>,
+    /// Exposed outward by an assembly: the name of the interface of the
+    /// instance's part it is (its reference is `RefExpr::Exposed`).
+    pub(crate) through: Option<String>,
 }
 
 impl Interface {
@@ -171,6 +174,27 @@ impl Interface {
             nominal,
             fit,
             layout,
+            through: None,
+        }
+    }
+
+    /// An assembly's interface, named `name`, that is the interface `of` its
+    /// instance's part offers, exposed outward at `reference` (an
+    /// `Exposed` reference to the instance): its kind, nominal, fit and
+    /// layout are the part's, carried.
+    pub fn exposing(
+        name: String,
+        reference: RefId,
+        of: &crate::assembly::PartInterface,
+    ) -> Interface {
+        Interface {
+            name,
+            kind: of.kind,
+            reference,
+            nominal: of.nominal,
+            fit: of.fit,
+            layout: of.layout,
+            through: Some(of.name.clone()),
         }
     }
 

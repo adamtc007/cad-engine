@@ -15,10 +15,15 @@ use cad_vocab::api::Program;
 use crate::lower::{LowerError, object_name};
 
 /// The name of the body a part's own lowering makes, in its own document.
-pub(crate) const BODY: &str = "Part";
+pub const BODY: &str = "Part";
+
+/// The name of the container an assembly's document holds its links in: what
+/// a link to the assembly from above, as a sub-assembly, is to.
+pub const CONTAINER: &str = "Assembly";
 
 /// A part's own document, by its path relative to the build's output
-/// directory, and the body in it the links are to.
+/// directory, and the object in it the links are to: a part's body, or a
+/// sub-assembly's container of links.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PartDocument {
     pub document: String,
@@ -67,10 +72,11 @@ pub struct Link {
 
 /// The assembly's document: the parts' documents its links are to, the
 /// placeholders it writes, its links, in the board's order (an instance of a
-/// `tbd` part with no envelope has none), and the pairs of links, by their
-/// places in `links`, whose common volume the kernel is asked for: those
-/// whose predicted boxes are not apart. A pair whose boxes are apart is clear
-/// by bounds and is not asked (cad-asm-001 ruling 9).
+/// `tbd` part with no envelope has none), held in one container named
+/// `name` (what a link to it as a sub-assembly is to), and the pairs of
+/// links, by their places in `links`, whose common volume the kernel is asked
+/// for: those whose predicted boxes are not apart. A pair whose boxes are
+/// apart is clear by bounds and is not asked (cad-asm-001 ruling 9).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Assembly {
     pub name: String,
@@ -102,14 +108,15 @@ fn shape(envelope: Envelope) -> PlaceholderShape {
 }
 
 /// Lower the board's instances to an assembly document. `documents` gives,
-/// by the file a part is made in (as `part` writes it), the path of the
-/// document its own build saved, relative to the build's output directory.
+/// by the file a part is made in (as `part` writes it), the document its own
+/// build saved, relative to the build's output directory, and the object in
+/// it a link is to: a part's body, or a sub-assembly's container.
 /// A design that makes features or drawings of its own is not lowered as an
 /// assembly (not yet: an explicit gap).
 pub fn lower_assembly(
     board: &Board,
     program: &Program,
-    documents: &BTreeMap<String, String>,
+    documents: &BTreeMap<String, PartDocument>,
 ) -> Result<Assembly, LowerError> {
     if !program.items().is_empty() || !board.iter::<SheetId>().is_empty() {
         return Err(LowerError::MixedDesign {
@@ -119,7 +126,8 @@ pub fn lower_assembly(
     let mut parts: Vec<PartDocument> = Vec::new();
     let mut placeholders: Vec<Placeholder> = Vec::new();
     let mut links = Vec::new();
-    let mut names: Vec<String> = Vec::new();
+    // the container holds the links: no link takes its name
+    let mut names: Vec<String> = vec![CONTAINER.to_owned()];
     // the instances lowered to a link, in the links' order
     let mut ids = Vec::new();
     for id in board.iter::<InstanceId>() {
@@ -135,13 +143,10 @@ pub fn lower_assembly(
                 let document = documents
                     .get(file)
                     .ok_or_else(|| LowerError::NoPartDocument { file: file.clone() })?;
-                let at = parts.iter().position(|p| &p.document == document);
+                let at = parts.iter().position(|p| p == document);
                 LinkTarget::Part(at.unwrap_or_else(|| {
                     let added = parts.len();
-                    parts.push(PartDocument {
-                        document: document.clone(),
-                        body: BODY.to_owned(),
-                    });
+                    parts.push(document.clone());
                     added
                 }))
             }
@@ -192,7 +197,7 @@ pub fn lower_assembly(
         }
     }
     Ok(Assembly {
-        name: "Assembly".to_owned(),
+        name: CONTAINER.to_owned(),
         parts,
         placeholders,
         links,

@@ -226,12 +226,19 @@ impl Report {
 
     /// The interfaces this design offers, as it declares them (their
     /// geometry is its build's): what an assembly that names it as a part
-    /// may mate at, before it is built.
+    /// may mate at, before it is built. An assembly (a sub-assembly, from
+    /// above) offers only what it exposes outward from its instances, placed
+    /// where they are; its tbd parts' interfaces are its own business.
     pub fn offers(&self) -> Vec<PartInterface> {
-        self.board
-            .iter::<InterfaceId>()
-            .into_iter()
-            .filter_map(|i| self.board.get(i).map(cad_board::api::Interface::offer))
+        let ids = self.board.iter::<InterfaceId>();
+        if self.board.iter::<InstanceId>().is_empty() {
+            return ids
+                .into_iter()
+                .filter_map(|i| self.board.get(i).map(cad_board::api::Interface::offer))
+                .collect();
+        }
+        ids.into_iter()
+            .filter_map(|i| self.board.offer_through(i))
             .collect()
     }
 

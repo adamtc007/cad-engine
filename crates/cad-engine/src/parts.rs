@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use cad_board::api::{
     Board, Curve, CylinderSite, ElementSet, InterfaceGeometry, InterfaceId, InterfaceKind,
-    PartFacts, PartInterface, PlaneSite, Resolution, Shape, Surface, Vec3,
+    PartFacts, PartInterface, PlaneSite, Resolution, Shape, SubAssemblyFacts, Surface, Vec3,
 };
 
 use crate::outcome::{Outcome, Status};
@@ -68,6 +68,43 @@ pub(crate) fn part_facts(o: &Outcome, src: &str) -> Option<PartFacts> {
         envelope: k.bounds?,
         volume: k.volume,
         interfaces,
+        assembly: None,
+    })
+}
+
+/// A sub-assembly's recorded facts, from its own build as an assembly
+/// (cad-asm-001 ruling 6): the box its links fill, its made parts' volume,
+/// the interfaces it exposes outward (placed where its instances are, in its
+/// own frame), and as an assembly how many instances it holds, the mobility
+/// its own mates leave, and the volume its placeholders take. `None` for one
+/// that failed, or that reported no body.
+pub(crate) fn sub_facts(o: &Outcome, src: &str) -> Option<PartFacts> {
+    if o.status() == Status::Failed {
+        return None;
+    }
+    let k = o.kernel()?;
+    let a = o.assembly()?;
+    let board = o.board();
+    Some(PartFacts {
+        hash: source_hash(src),
+        complete: o.status() == Status::Built,
+        envelope: k.bounds?,
+        volume: a.volume,
+        interfaces: board
+            .iter::<InterfaceId>()
+            .into_iter()
+            .filter_map(|id| board.offer_through(id))
+            .collect(),
+        assembly: Some(SubAssemblyFacts {
+            instances: a.instances,
+            mobility: a.dof.mobility,
+            placeholders: o
+                .instances()
+                .iter()
+                .filter(|i| i.tbd)
+                .filter_map(|i| i.volume)
+                .sum(),
+        }),
     })
 }
 

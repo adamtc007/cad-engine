@@ -722,6 +722,7 @@ mod tests {
                 envelope: BoundingBox { min: [0.0; 3], max },
                 volume: 1.0,
                 interfaces,
+                assembly: None,
             }),
         ))
         .unwrap()

@@ -35,6 +35,7 @@ impl core::fmt::Debug for cad_vocab::api::Missing
 pub fn cad_vocab::api::Missing::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_vocab::api::Missing
 pub enum cad_vocab::api::NamedWhy
+pub cad_vocab::api::NamedWhy::Carried
 pub cad_vocab::api::NamedWhy::Duplicate
 pub cad_vocab::api::NamedWhy::Missing
 pub cad_vocab::api::NamedWhy::NoValue
@@ -107,6 +108,11 @@ pub cad_vocab::api::ProblemKind::EmptySketch(alloc::string::String)
 pub cad_vocab::api::ProblemKind::ExportPath
 pub cad_vocab::api::ProblemKind::ExportPath::path: alloc::string::String
 pub cad_vocab::api::ProblemKind::ExportPath::why: alloc::string::String
+pub cad_vocab::api::ProblemKind::ExposedMismatch
+pub cad_vocab::api::ProblemKind::ExposedMismatch::instance: alloc::string::String
+pub cad_vocab::api::ProblemKind::ExposedMismatch::interface: alloc::string::String
+pub cad_vocab::api::ProblemKind::ExposedMismatch::through: alloc::string::String
+pub cad_vocab::api::ProblemKind::ExposedMismatch::why: alloc::string::String
 pub cad_vocab::api::ProblemKind::FitNotForKind
 pub cad_vocab::api::ProblemKind::FitNotForKind::fit: &'static str
 pub cad_vocab::api::ProblemKind::FitNotForKind::interface: alloc::string::String

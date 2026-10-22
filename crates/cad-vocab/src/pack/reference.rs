@@ -217,7 +217,7 @@ impl Machine<'_> {
                         )
                         | None => None,
                     },
-                    RefExpr::Tbd(_) => None,
+                    RefExpr::Tbd(_) | RefExpr::Exposed(_) => None,
                 };
                 if let Some(q) = waits {
                     if let Err(err) = self.board.set_resolution(id, Resolution::Pending(q)) {

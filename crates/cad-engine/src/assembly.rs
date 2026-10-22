@@ -4,13 +4,26 @@
 //! again with what those builds recorded, and only that is on its board. A part
 //! whose own build is Partial makes the assembly Partial; one that failed makes
 //! it Failed, with that build's failures.
+//!
+//! A part file that names parts of its own is a sub-assembly (T3.4;
+//! cad-asm-001 ruling 6): it is built the same way, as an assembly of its
+//! own, into its own directory, and comes onto this board as one unit with
+//! what its build recorded: its envelope, its made parts' volume, how many
+//! instances it holds, its mobility, and the interfaces it exposes outward,
+//! placed where its instances are. Its mates are not solved again here, and
+//! its instances are not addressable from above.
 
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use cad_board::api::{Board, BoundingBox, InstanceId, MateId, NECESSARY_NOT_SUFFICIENT};
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+
+use cad_board::api::{
+    Board, BoundingBox, InstanceId, MateId, NECESSARY_NOT_SUFFICIENT, PartSource,
+};
 use cad_freecad::api::{Report, RunError};
-use cad_lower::api::{Assembly, LinkTarget, lower_assembly};
+use cad_lower::api::{Assembly, BODY, CONTAINER, LinkTarget, PartDocument, lower_assembly};
 use cad_vocab::api::{Lexicon, Offers, Parts, Problem, Report as Checked, check, check_assembly};
 
 use crate::build::{bounds, failed, is_gap_refusal, legal_moves, substrate_facts};
@@ -19,7 +32,7 @@ use crate::outcome::{
     AssemblyDofFacts, AssemblyFacts, Failure, InstanceDofFacts, InstanceFacts, InterferenceFacts,
     KernelFacts, MateFacts, Outcome, Status, dimensions, interfaces,
 };
-use crate::parts::{part_dir, part_facts};
+use crate::parts::{part_dir, part_facts, sub_facts};
 use crate::rehearse::{Budget, rehearse};
 
 pub(crate) fn build(
@@ -34,7 +47,12 @@ pub(crate) fn build(
     // each part's own file, read and checked once, however many parts are
     // made from it: the interfaces it declares are what the mates are
     // checked against before anything is built (Law 5)
-    let (sources, offers, mut failures) = read_parts(first, lexicon, base);
+    let Read {
+        sources,
+        offers,
+        assemblies,
+        mut failures,
+    } = read_parts(first, lexicon, base, &[]);
     if failures.is_empty() {
         let rep = check_assembly(source, lexicon, &Parts::new(), &offers);
         let errors = check_errors(&rep);
@@ -60,19 +78,41 @@ pub(crate) fn build(
         };
         // a part's choice points are settled in its own build, never across
         // the sub-assembly boundary; the budget is the whole build's
-        let o = rehearse(
-            src,
-            &check(src, lexicon),
-            Some(pf.file()),
-            kernel,
-            &part_dir(out_dir, pf.file()),
-            budget,
-        );
+        let sub = assemblies.contains(pf.file());
+        let o = if sub {
+            // a sub-assembly: built as an assembly of its own, its parts read
+            // relative to it
+            let at = base.join(pf.file());
+            let own_base = at.parent().unwrap_or(base);
+            build(
+                src,
+                &check(src, lexicon),
+                lexicon,
+                own_base,
+                kernel,
+                &part_dir(out_dir, pf.file()),
+                budget,
+            )
+        } else {
+            rehearse(
+                src,
+                &check(src, lexicon),
+                Some(pf.file()),
+                kernel,
+                &part_dir(out_dir, pf.file()),
+                budget,
+            )
+        };
         if let Some(r) = o.rehearsal() {
             rehearsals.push(r.clone());
         }
         built.insert(pf.file(), o.status());
-        match part_facts(&o, src) {
+        let facts = if sub {
+            sub_facts(&o, src)
+        } else {
+            part_facts(&o, src)
+        };
+        match facts {
             Some(facts) => {
                 parts.insert(pf.file().to_owned(), facts);
             }
@@ -99,13 +139,21 @@ pub(crate) fn build(
     let (instances, assembly, kernel_facts) = if rep.board().iter::<InstanceId>().is_empty() {
         (Vec::new(), None, None)
     } else {
-        let documents: BTreeMap<String, String> = parts
-            .keys()
-            .map(|f| {
+        // a part's body in its document, or a sub-assembly's container in its
+        let documents: BTreeMap<String, PartDocument> = parts
+            .iter()
+            .map(|(f, facts)| {
                 let dir = part_dir(Path::new(""), f);
+                let (document, body) = match facts.assembly {
+                    Some(_) => ("Assembly.FCStd", CONTAINER),
+                    None => ("Part.FCStd", BODY),
+                };
                 (
                     f.clone(),
-                    dir.join("Part.FCStd").to_string_lossy().into_owned(),
+                    PartDocument {
+                        document: dir.join(document).to_string_lossy().into_owned(),
+                        body: body.to_owned(),
+                    },
                 )
             })
             .collect();
@@ -171,8 +219,14 @@ pub fn check_design(source: &str, lexicon: &Lexicon, base: &Path) -> Checked {
     if first.part_files().is_empty() {
         return first;
     }
-    let (_, offers, _) = read_parts(&first, lexicon, base);
+    let offers = read_parts(&first, lexicon, base, &[]).offers;
     check_assembly(source, lexicon, &Parts::new(), &offers)
+}
+
+/// Whether a checked design is an assembly: it names parts made in files of
+/// their own, or places instances.
+pub(crate) fn is_assembly(rep: &Checked) -> bool {
+    !rep.part_files().is_empty() || !rep.board().iter::<InstanceId>().is_empty()
 }
 
 /// The problems that refuse a build: errors, and the explicit gaps refused.
@@ -184,45 +238,81 @@ fn check_errors(rep: &Checked) -> Vec<Problem> {
         .collect()
 }
 
+/// The part files an assembly names, read: each one's source and what it
+/// offers, by the file as written; which of them are sub-assemblies; and the
+/// failures.
+struct Read {
+    sources: BTreeMap<String, String>,
+    offers: Offers,
+    assemblies: BTreeSet<String>,
+    failures: Vec<Failure>,
+}
+
 /// Each part's own file, read and checked: its source and the interfaces it
-/// declares, by the file as written; a file that cannot be read, or that
-/// names parts of its own, is a failure.
-fn read_parts(
-    first: &Checked,
-    lexicon: &Lexicon,
-    base: &Path,
-) -> (BTreeMap<String, String>, Offers, Vec<Failure>) {
-    let (mut sources, mut offers, mut failures) = (BTreeMap::new(), Offers::new(), Vec::new());
+/// declares, by the file as written. A file that names parts of its own is a
+/// sub-assembly: what it offers is what it exposes outward from its
+/// instances, checked against its own parts' files, read relative to it. A
+/// file that cannot be read, whose own parts fail, or that names itself
+/// through its parts (`within`, the sub-assemblies being read) is a failure.
+fn read_parts(first: &Checked, lexicon: &Lexicon, base: &Path, within: &[PathBuf]) -> Read {
+    let mut read = Read {
+        sources: BTreeMap::new(),
+        offers: Offers::new(),
+        assemblies: BTreeSet::new(),
+        failures: Vec::new(),
+    };
     for pf in first.part_files() {
-        if sources.contains_key(pf.file()) {
+        if read.sources.contains_key(pf.file()) {
             continue;
         }
-        let failure = |why: String| Failure::Part {
+        let failure = |why: String, its_own: Vec<Failure>| Failure::Part {
             name: pf.name().to_owned(),
             file: pf.file().to_owned(),
             why,
-            failures: Vec::new(),
+            failures: its_own,
         };
         let path = base.join(pf.file());
         let src = match std::fs::read_to_string(&path) {
             Ok(s) => s,
             Err(e) => {
-                failures.push(failure(format!("cannot read {}: {e}", path.display())));
+                read.failures.push(failure(
+                    format!("cannot read {}: {e}", path.display()),
+                    Vec::new(),
+                ));
                 continue;
             }
         };
         let own = check(&src, lexicon);
-        if !own.part_files().is_empty() {
-            failures.push(failure(
-                "it names parts of its own: a sub-assembly, which is not yet a word (an explicit gap)"
-                    .to_owned(),
-            ));
-            continue;
+        if is_assembly(&own) {
+            let at = std::fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+            if within.contains(&at) {
+                read.failures.push(failure(
+                    "it names itself through its parts: a sub-assembly holds what it is made of, not itself"
+                        .to_owned(),
+                    Vec::new(),
+                ));
+                continue;
+            }
+            let mut inside = within.to_vec();
+            inside.push(at);
+            let own_base = path.parent().unwrap_or(base);
+            let theirs = read_parts(&own, lexicon, own_base, &inside);
+            if !theirs.failures.is_empty() {
+                read.failures.push(failure(
+                    "its own parts could not be read".to_owned(),
+                    theirs.failures,
+                ));
+                continue;
+            }
+            let exposed = check_assembly(&src, lexicon, &Parts::new(), &theirs.offers).offers();
+            read.offers.insert(pf.file().to_owned(), exposed);
+            read.assemblies.insert(pf.file().to_owned());
+        } else {
+            read.offers.insert(pf.file().to_owned(), own.offers());
         }
-        offers.insert(pf.file().to_owned(), own.offers());
-        sources.insert(pf.file().to_owned(), src);
+        read.sources.insert(pf.file().to_owned(), src);
     }
-    (sources, offers, failures)
+    read
 }
 
 /// The state of an instance lowered to no object (a `tbd` part with no
@@ -321,10 +411,18 @@ fn read(
                 ));
             }
             if let Some(pv) = predicted.volume() {
+                // a sub-assembly's link shows its placeholders too: the
+                // total is of made parts
+                let shown = match p.source() {
+                    PartSource::Made { facts: Some(f), .. } => {
+                        f.assembly.as_ref().map_or(0.0, |a| a.placeholders)
+                    }
+                    PartSource::Made { facts: None, .. } | PartSource::Tbd { .. } => 0.0,
+                };
                 match volume {
                     Some(v) if (v - pv).abs() <= volume_tol(pv) => {
-                        total += v;
-                        predicted_total += pv;
+                        total += v - shown;
+                        predicted_total += pv - shown;
                     }
                     other => failures.push(differs(
                         i.name(),

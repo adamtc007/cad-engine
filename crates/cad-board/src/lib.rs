@@ -50,6 +50,7 @@ pub mod api {
     pub use crate::assembly::{
         BoundingBox, CylinderSite, Envelope, Instance, InstanceFact, InstanceId, InterfaceGeometry,
         Part, PartFacts, PartInterface, PartSource, Placement, PlaneSite, Prediction,
+        SubAssemblyFacts,
     };
     pub use crate::board::{
         Board, BoardError, Checked, Cursor, Cut, Facts, FeatureState, NodeFact, NodeId, PartId,

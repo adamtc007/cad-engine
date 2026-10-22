@@ -513,7 +513,9 @@ impl core::cmp::PartialEq for cad_lower::api::SolidExport
 pub fn cad_lower::api::SolidExport::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::SolidExport
 pub fn cad_lower::api::SolidExport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub const cad_lower::api::BODY: &str
+pub const cad_lower::api::CONTAINER: &str
 pub fn cad_lower::api::lower(&cad_board::board::Board, &cad_vocab::program::Program) -> core::result::Result<cad_lower::api::Body, cad_lower::api::LowerError>
-pub fn cad_lower::api::lower_assembly(&cad_board::board::Board, &cad_vocab::program::Program, &alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>) -> core::result::Result<cad_lower::api::Assembly, cad_lower::api::LowerError>
+pub fn cad_lower::api::lower_assembly(&cad_board::board::Board, &cad_vocab::program::Program, &alloc::collections::btree::map::BTreeMap<alloc::string::String, cad_lower::api::PartDocument>) -> core::result::Result<cad_lower::api::Assembly, cad_lower::api::LowerError>
 pub fn cad_lower::api::lower_prefix(&cad_board::board::Board, &cad_vocab::program::Program, usize) -> core::result::Result<cad_lower::api::Body, cad_lower::api::LowerError>
 pub fn cad_lower::api::object_name(&str) -> alloc::string::String

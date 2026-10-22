@@ -176,7 +176,8 @@ fn a_part_that_fails_its_own_build_fails_the_assembly() {
         }
         other => panic!("{other:?}"),
     }
-    // a part not there, and one that is itself an assembly
+    // a part not there, and a sub-assembly whose own part is not there
+    // (cad-asm-001 ruling 6: a part file may name parts, T3.4)
     let (path, out) = design(
         "missing",
         &[("sub.cad", "part \"other.cad\" :as other\n")],
@@ -184,20 +185,24 @@ fn a_part_that_fails_its_own_build_fails_the_assembly() {
     );
     let o = build_file_with(&path, &Persistent::new(), &out);
     assert_eq!(o.status(), Status::Failed);
-    let why: Vec<&str> = o
+    let why: Vec<(&str, &[Failure])> = o
         .failures()
         .iter()
         .filter_map(|f| {
-            if let Failure::Part { why, .. } = f {
-                Some(why.as_str())
+            if let Failure::Part { why, failures, .. } = f {
+                Some((why.as_str(), failures.as_slice()))
             } else {
                 None
             }
         })
         .collect();
     assert_eq!(why.len(), 2, "{:?}", o.failures());
-    assert!(why[0].starts_with("cannot read"), "{why:?}");
-    assert!(why[1].contains("sub-assembly"), "{why:?}");
+    assert!(why[0].0.starts_with("cannot read"), "{why:?}");
+    assert_eq!(why[1].0, "its own parts could not be read", "{why:?}");
+    assert!(
+        matches!(why[1].1, [Failure::Part { name, why, .. }] if name == "other" && why.starts_with("cannot read")),
+        "{why:?}"
+    );
 }
 
 /// A part whose own build is Partial makes the assembly Partial, its facts

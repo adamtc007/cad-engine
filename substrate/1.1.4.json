@@ -31,6 +31,25 @@
    "_LinkOwner": "App::PropertyInteger",
    "_LinkTouched": "App::PropertyBool"
   },
+  "App::Part": {
+   "Color": "App::PropertyColor",
+   "ExpressionEngine": "App::PropertyExpressionEngine",
+   "Group": "App::PropertyLinkList",
+   "Id": "App::PropertyString",
+   "Label": "App::PropertyString",
+   "Label2": "App::PropertyString",
+   "License": "App::PropertyString",
+   "LicenseURL": "App::PropertyString",
+   "Material": "App::PropertyLink",
+   "Meta": "App::PropertyMap",
+   "Origin": "App::PropertyLink",
+   "Placement": "App::PropertyPlacement",
+   "Type": "App::PropertyString",
+   "Uid": "App::PropertyUUID",
+   "Visibility": "App::PropertyBool",
+   "_ElementMapVersion": "App::PropertyString",
+   "_GroupTouched": "App::PropertyBool"
+  },
   "Part::Box": {
    "AttacherEngine": "App::PropertyEnumeration [Engine 3D, Engine Plane, Engine Line, Engine Point]",
    "AttacherType": "App::PropertyString",

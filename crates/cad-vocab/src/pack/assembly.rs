@@ -5,12 +5,12 @@
 //! reference interfaces, and interfaces reference topology").
 
 use cad_board::api::{
-    BoardError, Instance, InstanceFact, InstanceId, Mate, MateEnd, MateId, MateRefusal, Part,
-    PartInterface, PartSource, Query,
+    BoardError, Fit, Instance, InstanceFact, InstanceId, Interface, InterfaceKind, Mate, MateEnd,
+    MateId, MateRefusal, Part, PartInterface, PartSource, Query, RefExpr, Reference,
 };
 
 use crate::lexicon::Entry;
-use crate::problem::{ProblemKind, mate_problem};
+use crate::problem::{NamedWhy, ProblemKind, mate_problem};
 use crate::types::{Loc, Ty};
 
 use crate::check::*;
@@ -240,6 +240,106 @@ impl Machine<'_> {
             PartSource::Made { facts: Some(f), .. } => Some(f.interfaces.clone()),
             PartSource::Made { file, facts: None } => self.offers.get(file).cloned(),
         }
+    }
+
+    /// `expose` of an instance's interface, in an assembly (cad-asm-001
+    /// ruling 6): the assembly offers it outward under its own name, as the
+    /// instance's part offers it (its kind, nominal, fit and layout carried),
+    /// placed where the instance is once its part's facts are here. A kind,
+    /// nominal or fit written that is not the part's is refused; a layout is
+    /// the part's and is not written again. The assembly's own instances are
+    /// not addressable from above: only what it exposes is.
+    pub(crate) fn expose_site(
+        &mut self,
+        e: &Entry,
+        (instance, through): (InstanceId, &str),
+        named: &[Named],
+        (name, scoped): (String, String),
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        let Some(of) = self
+            .offers_of(instance)
+            .and_then(|o| o.into_iter().find(|o| o.name == through))
+        else {
+            // a made part whose file this check has not read
+            return Some(vec![Value::Unknown]);
+        };
+        let instance_name = self
+            .board
+            .get(instance)
+            .map(|i| i.name().to_owned())
+            .unwrap_or_default();
+        let mismatch = |why: String| ProblemKind::ExposedMismatch {
+            interface: name.clone(),
+            instance: instance_name.clone(),
+            through: through.to_owned(),
+            why,
+        };
+        let mut wrong = Vec::new();
+        let kind = named_name(named, "kind").and_then(InterfaceKind::parse)?;
+        if kind != of.kind {
+            wrong.push(mismatch(format!(
+                "that is a {}, not a {}",
+                of.kind.name(),
+                kind.name()
+            )));
+        }
+        if let Some(n) = named_num(named, "nominal")
+            && of.nominal.is_none_or(|o| (o - n).abs() > 1e-9)
+        {
+            wrong.push(mismatch(match of.nominal {
+                Some(o) => format!("its nominal is Ø{o} mm, not Ø{n} mm"),
+                None => format!("it has no nominal, and Ø{n} mm is written"),
+            }));
+        }
+        if let Some(f) = named_name(named, "fit").and_then(Fit::parse)
+            && of.fit != Some(f)
+        {
+            wrong.push(mismatch(match of.fit {
+                Some(o) => format!("its fit is {}, not {}", o.class(), f.class()),
+                None => format!("it has no fit, and {} is written", f.class()),
+            }));
+        }
+        for key in ["count", "pcd", "at", "across", "by"] {
+            if named.iter().any(|n| n.key == key) {
+                wrong.push(ProblemKind::NamedValue {
+                    word: e.name.clone(),
+                    key: key.to_owned(),
+                    why: NamedWhy::Carried,
+                });
+            }
+        }
+        if !wrong.is_empty() {
+            for w in wrong {
+                self.problem(w, loc);
+            }
+            return None;
+        }
+        let reference = match self
+            .board
+            .add(Reference::new(RefExpr::Exposed(instance), end(&self.board)))
+        {
+            Ok(r) => r,
+            Err(err) => {
+                self.board_problem(err, loc);
+                return None;
+            }
+        };
+        let id = match self.board.add(Interface::exposing(name, reference, &of)) {
+            Ok(id) => id,
+            Err(err) => {
+                self.board_problem(err, loc);
+                return None;
+            }
+        };
+        self.names.insert(
+            scoped,
+            Slot {
+                ty: Ty::Interface,
+                value: Value::Interface(id),
+            },
+        );
+        Some(vec![Value::Interface(id)])
     }
 
     /// Whether the instance's part is made and its own build's facts are

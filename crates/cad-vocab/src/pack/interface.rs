@@ -164,6 +164,10 @@ impl Machine<'_> {
         if args.iter().any(|a| a.value.is_poison()) {
             return Some(vec![Value::Poison]);
         }
+        // in an assembly, an instance's interface exposed outward
+        if let Value::Site(instance, through) = &site.value {
+            return self.expose_site(e, (*instance, through), named, (name, scoped), loc);
+        }
         // a placeholder part is offered as a whole: pending wherever it is
         // asked; a made part's interfaces are its own file's
         let tbd = site.value.part();

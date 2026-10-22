@@ -176,6 +176,66 @@ pub enum InterfaceGeometry {
     Holes(Vec<CylinderSite>),
 }
 
+/// An axis with its first clear component positive, so that it reads the
+/// same whichever way it was turned to (as a part's own build reports one).
+fn signed(a: Vec3) -> Vec3 {
+    match a.iter().find(|c| c.abs() > 1e-9) {
+        Some(first) if *first < 0.0 => a.map(|c| -c),
+        Some(_) | None => a,
+    }
+}
+
+impl InterfaceGeometry {
+    /// The geometry in the frame of an assembly that holds the part at `at`:
+    /// points placed, directions turned. A cylinder still starts at its least
+    /// end along its axis, read the same way as the part's own build reads it.
+    pub(crate) fn placed(&self, at: &Placement) -> InterfaceGeometry {
+        let cylinder = |c: &CylinderSite| {
+            let turned = at.turn(c.direction);
+            let direction = signed(turned);
+            // turned end for end: the axis starts at the other end now
+            let flipped = turned != direction;
+            let end = if flipped {
+                zip3(c.point, c.direction, |p, d| p + d * c.length)
+            } else {
+                c.point
+            };
+            CylinderSite {
+                point: at.apply(end),
+                direction,
+                ..*c
+            }
+        };
+        let curve = |k: &Curve| match *k {
+            Curve::Line { from, to } => Curve::Line {
+                from: at.apply(from),
+                to: at.apply(to),
+            },
+            Curve::Circle {
+                centre,
+                axis,
+                radius,
+            } => Curve::Circle {
+                centre: at.apply(centre),
+                axis: at.turn(axis),
+                radius,
+            },
+            Curve::Other => Curve::Other,
+        };
+        match self {
+            InterfaceGeometry::Cylinder(c) => InterfaceGeometry::Cylinder(cylinder(c)),
+            InterfaceGeometry::Holes(hs) => {
+                InterfaceGeometry::Holes(hs.iter().map(cylinder).collect())
+            }
+            InterfaceGeometry::Plane(p) => InterfaceGeometry::Plane(PlaneSite {
+                origin: at.apply(p.origin),
+                normal: at.turn(p.normal),
+                outline: p.outline.iter().map(curve).collect(),
+            }),
+        }
+    }
+}
+
 /// An interface a part offers, as its own file declares it (its kind, its
 /// nominal, its fit and a bolt layout's holes), and its geometry where its
 /// own build resolved it, of its kind and size; `None` before a build, or
@@ -201,6 +261,22 @@ pub struct PartFacts {
     pub envelope: BoundingBox,
     pub volume: f64,
     pub interfaces: Vec<PartInterface>,
+    /// For a sub-assembly (a part file that names parts of its own): what its
+    /// own build recorded of it as an assembly; `None` for a part.
+    pub assembly: Option<SubAssemblyFacts>,
+}
+
+/// What a sub-assembly's own build recorded of it beyond what any part has
+/// (cad-asm-001 ruling 6): how many instances it holds, the mobility its own
+/// mates leave (its own ledger, read and never solved again here), and the
+/// volume its placeholders take, which its link shows beside the made parts'
+/// (`PartFacts::volume` is the made parts' alone). From above it is one unit:
+/// its instances are not addressable, only the interfaces it exposes.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SubAssemblyFacts {
+    pub instances: usize,
+    pub mobility: i64,
+    pub placeholders: f64,
 }
 
 /// Where a part on the board comes from.
@@ -311,6 +387,11 @@ impl Placement {
 
     /// Where a point of the part's frame is in the assembly's (Rodrigues).
     pub(crate) fn apply(&self, p: Vec3) -> Vec3 {
+        zip3(self.turn(p), self.at, |t, at| t + at)
+    }
+
+    /// A direction of the part's frame, turned as the part is (not moved).
+    pub(crate) fn turn(&self, p: Vec3) -> Vec3 {
         let (s, c) = self.angle.to_radians().sin_cos();
         let k = self.axis;
         let kxp = [
@@ -332,11 +413,10 @@ impl Placement {
         } else {
             (s, c)
         };
-        // Rodrigues: p cos + (k × p) sin + k (k·p)(1 − cos), then moved to `at`
-        let turned = zip3(zip3(p, kxp, |p, kxp| p * c + kxp * s), k, |t, k| {
+        // Rodrigues: p cos + (k × p) sin + k (k·p)(1 − cos)
+        zip3(zip3(p, kxp, |p, kxp| p * c + kxp * s), k, |t, k| {
             t + k * kp * (1.0 - c)
-        });
-        zip3(turned, self.at, |t, at| t + at)
+        })
     }
 
     /// A turn by a whole number of quarter turns about x, y or z: a box stays
@@ -581,6 +661,63 @@ mod tests {
         assert!(!skew.quarter_turn());
         let p = placed(b, &skew);
         assert!(p.holds(placed(b, &Placement::default()), 100.0));
+    }
+
+    /// An interface's geometry, placed where an instance is: points moved and
+    /// turned, directions turned; a cylinder turned end for end starts at its
+    /// other end, its axis read the same way as before.
+    #[test]
+    fn an_interfaces_geometry_is_placed_where_its_instance_is() {
+        let hole = CylinderSite {
+            point: [20.0, 15.0, 0.0],
+            direction: [0.0, 0.0, 1.0],
+            diameter: 8.0,
+            length: 15.0,
+        };
+        // turned over about x, then moved 80 along y: (x, y, z) to (x, 80 − y, −z)
+        let over = Placement::new([0.0, 80.0, 0.0], [1.0, 0.0, 0.0], 180.0);
+        let InterfaceGeometry::Holes(hs) = InterfaceGeometry::Holes(vec![hole]).placed(&over)
+        else {
+            panic!("holes stay holes");
+        };
+        assert_eq!(hs[0].point, [20.0, 65.0, -15.0]);
+        assert_eq!(hs[0].direction, [0.0, 0.0, 1.0]);
+        assert_eq!((hs[0].diameter, hs[0].length), (8.0, 15.0));
+        // a quarter turn about z: the axis turns, nothing flips
+        let side = CylinderSite {
+            point: [0.0, 0.0, 10.0],
+            direction: [1.0, 0.0, 0.0],
+            diameter: 40.0,
+            length: 60.0,
+        };
+        let quarter = Placement::new([100.0, 0.0, 0.0], [0.0, 0.0, 1.0], 90.0);
+        let InterfaceGeometry::Cylinder(c) = InterfaceGeometry::Cylinder(side).placed(&quarter)
+        else {
+            panic!("a cylinder stays a cylinder");
+        };
+        assert_eq!(c.direction, [0.0, 1.0, 0.0]);
+        assert_eq!(c.point, [100.0, 0.0, 10.0]);
+        // a face: its centre placed, its normal turned, its outline placed
+        let face = PlaneSite {
+            origin: [60.0, 40.0, 0.0],
+            normal: [0.0, 0.0, -1.0],
+            outline: vec![Curve::Line {
+                from: [0.0, 0.0, 0.0],
+                to: [120.0, 0.0, 0.0],
+            }],
+        };
+        let InterfaceGeometry::Plane(p) = InterfaceGeometry::Plane(face).placed(&over) else {
+            panic!("a face stays a face");
+        };
+        assert_eq!(p.origin, [60.0, 40.0, 0.0]);
+        assert_eq!(p.normal, [0.0, 0.0, 1.0]);
+        assert_eq!(
+            p.outline,
+            [Curve::Line {
+                from: [0.0, 80.0, 0.0],
+                to: [120.0, 80.0, 0.0],
+            }]
+        );
     }
 
     /// `instance-of` and `exposes` are typed edges in the table (cad-asm-001b

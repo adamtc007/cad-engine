@@ -106,6 +106,9 @@ pub(crate) const RECIPES: &[(&str, &[&str])] = &[
     // an assembly (T3.1): a link per instance, to a part's body in its own
     // document or to a placeholder's envelope
     ("App::Link", &["LinkedObject", "Placement"]),
+    // the container an assembly holds its links in (T3.4): what a link to it
+    // as a sub-assembly is to
+    ("App::Part", &["Group"]),
     ("Part::Box", &["Length", "Width", "Height"]),
     ("Part::Cylinder", &["Radius", "Height"]),
 ];

@@ -67,6 +67,7 @@ fn a_parts_facts_are_the_ones_its_build_recorded() {
         },
         volume: 488_000.0,
         interfaces: Vec::new(),
+        assembly: None,
     };
     let mut parts = Parts::new();
     parts.insert("spindle-housing-interfaces.cad".to_owned(), facts.clone());

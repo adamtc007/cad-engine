@@ -52,6 +52,8 @@ pub enum NamedWhy {
     NotAPoint3,
     /// A turn is an axis, x, y or z, and an angle.
     NotARotation,
+    /// An instance's interface exposed outward carries its part's layout.
+    Carried,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -312,6 +314,14 @@ pub enum ProblemKind {
         third: String,
         in_flight: Vec<String>,
     },
+    /// An interface an assembly exposes outward is not what the instance's
+    /// part offers there: another kind, nominal or fit.
+    ExposedMismatch {
+        interface: String,
+        instance: String,
+        through: String,
+        why: String,
+    },
 }
 
 /// A mate or a ground refused, as a problem: what was refused (`mate
@@ -391,6 +401,7 @@ impl ProblemKind {
             ProblemKind::NotAnInstancesInterface { .. } => "C0064",
             ProblemKind::BadChoice(_) => "C0074",
             ProblemKind::ChoicesInFlight { .. } => "C0075",
+            ProblemKind::ExposedMismatch { .. } => "C0076",
             ProblemKind::Mate { code, .. } => code,
             ProblemKind::SketchStillOpen => "C0031",
             ProblemKind::SketchNotFree { .. } => "C0032",
@@ -424,6 +435,7 @@ impl ProblemKind {
             | ProblemKind::NotAnInstancesInterface { .. }
             | ProblemKind::BadChoice(_)
             | ProblemKind::ChoicesInFlight { .. }
+            | ProblemKind::ExposedMismatch { .. }
             | ProblemKind::Mate { .. }
             | ProblemKind::UnknownWord(_)
             | ProblemKind::StackUnderflow { .. }
@@ -517,6 +529,14 @@ impl ProblemKind {
                 "choice point `{third}` would be a third in flight: `{}` are not settled before it (two choice points in flight at most; each is settled by its part's build)",
                 in_flight.join("` and `")
             ),
+            ProblemKind::ExposedMismatch {
+                interface,
+                instance,
+                through,
+                why,
+            } => format!(
+                "`{interface}` exposes `{instance}`'s interface `{through}`, and {why}: an assembly offers what its instance's part offers, as it is"
+            ),
             ProblemKind::UnknownWord(w) => format!("unknown word `{w}`"),
             ProblemKind::StackUnderflow { word, wants, has } => {
                 format!("`{word}` takes {wants} values and the stack has {has}")
@@ -558,6 +578,9 @@ impl ProblemKind {
                     "a tbd part offers interfaces by `:kind`, `:nominal` and `:fit` only: `{word}` takes no `:{key}` for one"
                 ),
                 NamedWhy::Missing => format!("`{word}` needs `:{key}`"),
+                NamedWhy::Carried => format!(
+                    "an instance's interface is exposed as its part offers it: `{word}` takes no `:{key}` for one, the layout is carried"
+                ),
                 NamedWhy::Duplicate => format!("`:{key}` is given twice to `{word}`"),
                 NamedWhy::NoValue => format!("`:{key}` has no value after it"),
                 NamedWhy::NoWord => format!("`:{key}` has no word before it"),

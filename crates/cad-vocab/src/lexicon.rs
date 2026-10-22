@@ -775,9 +775,10 @@ mod tests {
             v.iter()
                 .all(|w| !w.gloss.is_empty() && !w.example.is_empty())
         );
-        // every set of inputs is served: faces, edges, or a tbd part
+        // every set of inputs is served: faces, edges, a tbd part, or in an
+        // assembly an instance's interface (T3.4)
         let expose = v.iter().find(|w| w.name == "expose");
-        assert_eq!(expose.map(|w| w.signature.split(" or ").count()), Some(3));
+        assert_eq!(expose.map(|w| w.signature.split(" or ").count()), Some(4));
     }
 
     fn word(slots: &str) -> String {

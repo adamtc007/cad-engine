@@ -570,6 +570,9 @@ impl Board {
                     return Err(BoardError::MadePart(p));
                 }
             }
+            RefExpr::Exposed(i) => {
+                self.get(i).ok_or(BoardError::UnknownInstance(i))?;
+            }
             RefExpr::Around(f) => {
                 if !cuts(feature(self, f)?) {
                     return Err(BoardError::NotACut(f));
@@ -596,7 +599,8 @@ impl Board {
     pub(crate) fn initial_reference(&self, r: &Reference) -> Option<Resolution<ElementSet>> {
         match r.expr {
             RefExpr::Tbd(p) => self.part_query(p).map(Resolution::Pending),
-            RefExpr::TopOf(_)
+            RefExpr::Exposed(_)
+            | RefExpr::TopOf(_)
             | RefExpr::BottomOf(_)
             | RefExpr::SidesOf(_)
             | RefExpr::Facing(..)
@@ -1008,7 +1012,9 @@ impl Board {
         let (envelope, volume) = match &self.get(self.part_of(id)?)?.source {
             PartSource::Made { facts, .. } => {
                 let f = facts.as_ref()?;
-                (f.envelope, Some(f.volume))
+                // a sub-assembly's link shows its placeholders beside its made parts
+                let shown = f.assembly.as_ref().map_or(0.0, |a| a.placeholders);
+                (f.envelope, Some(f.volume + shown))
             }
             PartSource::Tbd { envelope } => ((*envelope)?.bbox(), None),
         };
@@ -1038,6 +1044,40 @@ impl Board {
                 Key::Node(..) | Key::History(_) => None,
             })
             .collect()
+    }
+
+    /// What an interface an assembly exposes outward offers (`cap-1
+    /// interface top expose`): the instance's part's interface, under the
+    /// assembly's name for it, its geometry placed where the instance is,
+    /// in the assembly's frame (none where the part's has none: a tbd
+    /// part's, or one its own build left unresolved). `None` for an
+    /// interface that is not exposed from an instance.
+    pub fn offer_through(&self, id: InterfaceId) -> Option<crate::assembly::PartInterface> {
+        let i = self.get(id)?;
+        let through = i.through.as_deref()?;
+        let RefExpr::Exposed(instance) = self.ref_expr(i.reference)? else {
+            return None;
+        };
+        let placement = self.get(instance)?.placement();
+        let part = self.get(self.part_of(instance)?)?;
+        let theirs = match part.source() {
+            PartSource::Made { facts, .. } => facts
+                .as_ref()
+                .and_then(|f| f.interfaces.iter().find(|o| o.name == through).cloned()),
+            PartSource::Tbd { .. } => self
+                .exposed(self.part_of(instance)?)
+                .into_iter()
+                .filter_map(|e| self.get(e))
+                .find(|e| e.name == through)
+                .map(crate::interface::Interface::offer),
+        };
+        Some(crate::assembly::PartInterface {
+            name: i.name.clone(),
+            geometry: theirs
+                .and_then(|t| t.geometry)
+                .map(|g| g.placed(&placement)),
+            ..i.offer()
+        })
     }
 
     pub(crate) fn part_name(&self, id: PartId) -> Option<&str> {
@@ -1145,6 +1185,10 @@ impl Board {
             Some(RefExpr::Facing(f, side)) => format!("{} {}", name(f), side.word()),
             Some(RefExpr::EdgesOf(r)) => format!("{} edges-of", self.describe_ref(r)),
             Some(RefExpr::Tbd(p)) => format!("{} (tbd)", self.part_name(p).unwrap_or("?")),
+            Some(RefExpr::Exposed(i)) => format!(
+                "{} (exposed)",
+                self.get(i).map_or("?", crate::assembly::Instance::name)
+            ),
             Some(RefExpr::Filter(r, o)) => format!(
                 "{} {}",
                 self.describe_ref(r),
@@ -1179,7 +1223,7 @@ impl Board {
             | RefExpr::WallsOf(f)
             | RefExpr::Around(f) => Some(f),
             RefExpr::EdgesOf(r) | RefExpr::Filter(r, _) => self.ref_producer(r),
-            RefExpr::Tbd(_) => None,
+            RefExpr::Tbd(_) | RefExpr::Exposed(_) => None,
         }
     }
 

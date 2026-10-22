@@ -875,6 +875,7 @@ pub enum cad_board::api::RefExpr
 pub cad_board::api::RefExpr::Around(cad_board::api::NodeId)
 pub cad_board::api::RefExpr::BottomOf(cad_board::api::NodeId)
 pub cad_board::api::RefExpr::EdgesOf(cad_board::api::RefId)
+pub cad_board::api::RefExpr::Exposed(cad_board::api::InstanceId)
 pub cad_board::api::RefExpr::Facing(cad_board::api::NodeId, cad_board::api::Side)
 pub cad_board::api::RefExpr::Filter(cad_board::api::RefId, cad_board::api::Orientation)
 pub cad_board::api::RefExpr::SidesOf(cad_board::api::NodeId)
@@ -1214,6 +1215,7 @@ pub fn cad_board::api::Board::legal_moves(&self, cad_board::api::Cursor) -> allo
 pub fn cad_board::api::Board::link<A: cad_board::api::Handle, B: cad_board::api::Handle>(&mut self, cad_board::api::EdgeKind, A, B) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::names(&self) -> alloc::vec::Vec<&str>
 pub fn cad_board::api::Board::new() -> Self
+pub fn cad_board::api::Board::offer_through(&self, cad_board::api::InterfaceId) -> core::option::Option<cad_board::api::PartInterface>
 pub fn cad_board::api::Board::part_of(&self, cad_board::api::InstanceId) -> core::option::Option<cad_board::api::PartId>
 pub fn cad_board::api::Board::pending(&self, cad_board::api::NodeId) -> core::option::Option<&cad_board::api::Query>
 pub fn cad_board::api::Board::postcondition(&self, cad_board::api::NodeId) -> core::result::Result<cad_board::api::Facts, cad_board::api::Gap>
@@ -1667,6 +1669,7 @@ pub struct cad_board::api::Interface
 impl cad_board::api::Interface
 pub fn cad_board::api::Interface::check(&self, &cad_board::api::ElementSet, core::option::Option<f64>) -> core::result::Result<(), cad_board::api::Mismatch>
 impl cad_board::api::Interface
+pub fn cad_board::api::Interface::exposing(alloc::string::String, cad_board::api::RefId, &cad_board::api::PartInterface) -> cad_board::api::Interface
 pub fn cad_board::api::Interface::fit(&self) -> core::option::Option<cad_board::api::Fit>
 pub fn cad_board::api::Interface::kind(&self) -> cad_board::api::InterfaceKind
 pub fn cad_board::api::Interface::name(&self) -> &str
@@ -1818,6 +1821,7 @@ pub fn cad_board::api::Part::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::Part
 pub fn cad_board::api::Part::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::PartFacts
+pub cad_board::api::PartFacts::assembly: core::option::Option<cad_board::api::SubAssemblyFacts>
 pub cad_board::api::PartFacts::complete: bool
 pub cad_board::api::PartFacts::envelope: cad_board::api::BoundingBox
 pub cad_board::api::PartFacts::hash: alloc::string::String
@@ -2040,6 +2044,16 @@ impl core::cmp::PartialEq for cad_board::api::Stub
 pub fn cad_board::api::Stub::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::Stub
 pub fn cad_board::api::Stub::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::SubAssemblyFacts
+pub cad_board::api::SubAssemblyFacts::instances: usize
+pub cad_board::api::SubAssemblyFacts::mobility: i64
+pub cad_board::api::SubAssemblyFacts::placeholders: f64
+impl core::clone::Clone for cad_board::api::SubAssemblyFacts
+pub fn cad_board::api::SubAssemblyFacts::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::SubAssemblyFacts
+pub fn cad_board::api::SubAssemblyFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::SubAssemblyFacts
+pub fn cad_board::api::SubAssemblyFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::TitleBlock
 pub cad_board::api::TitleBlock::drawn_by: core::option::Option<alloc::string::String>
 pub cad_board::api::TitleBlock::number: core::option::Option<alloc::string::String>

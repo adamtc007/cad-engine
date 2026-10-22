@@ -11,6 +11,7 @@
 //! Resolved / Ambiguous / Lost. Nothing here picks one of several candidates,
 //! and nothing re-binds a reference to a different set.
 
+use crate::assembly::InstanceId;
 use crate::board::{Board, Cursor, FeatureState, NodeId, PartId};
 use crate::kinds::{FeatureKind, TopologyKind};
 use crate::reference::{LostReason, Resolution};
@@ -62,6 +63,10 @@ pub enum RefExpr {
     Facing(NodeId, Side),
     /// A placeholder part as a whole (`tbd part`): pending, wherever it is asked.
     Tbd(PartId),
+    /// An instance of a sub-assembly, at one of its part's interfaces, exposed
+    /// outward (`cap-1 interface top expose`): what it is, the instance's part
+    /// says, placed where the instance is; it resolves to no topology here.
+    Exposed(InstanceId),
 }
 
 /// The sides of a part as a drawing names them: the front faces −y, the right +x.
@@ -103,7 +108,8 @@ impl RefExpr {
             | RefExpr::SidesOf(_)
             | RefExpr::Facing(..)
             | RefExpr::WallsOf(_)
-            | RefExpr::Tbd(_) => TopologyKind::Face,
+            | RefExpr::Tbd(_)
+            | RefExpr::Exposed(_) => TopologyKind::Face,
             RefExpr::EdgesOf(_) | RefExpr::Filter(..) | RefExpr::Around(_) => TopologyKind::Edge,
         }
     }
@@ -215,6 +221,8 @@ pub fn resolve_at(board: &Board, id: RefId, at: Cursor, topology: &Topology) -> 
     // asked yet: pending, with the question it waits on (Law 12)
     let waits = match expr {
         RefExpr::Tbd(p) => board.part_query(p),
+        // an instance's interface is the instance's part's to say, not topology's
+        RefExpr::Exposed(_) => return lost(LostReason::ProducerGone),
         RefExpr::TopOf(_)
         | RefExpr::BottomOf(_)
         | RefExpr::SidesOf(_)
@@ -277,7 +285,7 @@ pub fn resolve_at(board: &Board, id: RefId, at: Cursor, topology: &Topology) -> 
             walls_of_cut(f, n, own, before, base, base_shape)
         }
         // a placeholder was answered above: it is always pending
-        RefExpr::Tbd(_) => lost(LostReason::ProducerGone),
+        RefExpr::Tbd(_) | RefExpr::Exposed(_) => lost(LostReason::ProducerGone),
         RefExpr::Around(f) => {
             let Some(own) = shape_of(board, topology, f) else {
                 return lost(LostReason::ProducerGone);
@@ -342,7 +350,8 @@ fn faces_of_sweep(
         | RefExpr::Filter(..)
         | RefExpr::WallsOf(_)
         | RefExpr::Around(_)
-        | RefExpr::Tbd(_) => Origin::Lateral,
+        | RefExpr::Tbd(_)
+        | RefExpr::Exposed(_) => Origin::Lateral,
     };
     // a side is one of the swept faces: the ones that face that way
     let facing = |f: &FaceInfo| match expr {
@@ -356,7 +365,8 @@ fn faces_of_sweep(
         | RefExpr::Filter(..)
         | RefExpr::WallsOf(_)
         | RefExpr::Around(_)
-        | RefExpr::Tbd(_) => true,
+        | RefExpr::Tbd(_)
+        | RefExpr::Exposed(_) => true,
     };
     let by_origin: Vec<FaceInfo> = own
         .faces
@@ -419,7 +429,8 @@ fn faces_by_geometry(expr: RefExpr, own: &Shape) -> Vec<FaceInfo> {
         | RefExpr::Filter(..)
         | RefExpr::WallsOf(_)
         | RefExpr::Around(_)
-        | RefExpr::Tbd(_) => Vec::new(),
+        | RefExpr::Tbd(_)
+        | RefExpr::Exposed(_) => Vec::new(),
     }
 }
 
