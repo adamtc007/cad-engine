@@ -124,6 +124,86 @@ pub(crate) fn settle(c: &mut ChoicePoint, n: usize) {
     c.settled = Some(n);
 }
 
+impl Board {
+    /// The steps of the history `node` rests on directly, by the board's
+    /// own dependency edges (cad-asm-003 ruling 2): the sketch it is made
+    /// from (`profile-of`); the step that made a face or edge it references
+    /// (`references-face`, `references-edge`); the feature a pattern repeats;
+    /// and, for a cut or dress-up, each earlier one whose footprint it
+    /// crosses, or may (one without a footprint cannot be ruled out). The
+    /// base a feature is built on is history order, not a dependency: a
+    /// step's choice is not carried by every step after it.
+    fn rests_on(&self, node: NodeId) -> Vec<NodeId> {
+        let key = node.key();
+        let history = |k: Key| match k {
+            Key::History(i) => Some(NodeId(i)),
+            Key::Node(..) => None,
+        };
+        let mut on: Vec<NodeId> = self
+            .table
+            .edges(EdgeKind::ProfileOf)
+            .filter(|e| e.to == key)
+            .filter_map(|e| history(e.from))
+            .collect();
+        for kind in [EdgeKind::ReferencesFace, EdgeKind::ReferencesEdge] {
+            on.extend(self.table.edges(kind).filter(|e| e.from == key).filter_map(
+                |e| match e.to {
+                    Key::Node(crate::table::NodeKind::Reference, r) => {
+                        self.ref_producer(crate::select::RefId(r))
+                    }
+                    Key::Node(..) | Key::History(_) => None,
+                },
+            ));
+        }
+        on.extend(self.pattern(node).map(|p| p.source));
+        if self.is_cut(node) {
+            let own = self.footprint(node);
+            on.extend((0..node.0).map(NodeId).filter(|f| {
+                self.is_cut(*f)
+                    && match (own, self.footprint(*f)) {
+                        (Some(a), Some(b)) => a.crosses(b),
+                        (None, _) | (_, None) => true,
+                    }
+            }));
+        }
+        on.retain(|n| *n < node);
+        on
+    }
+
+    /// A cut or a dress-up: what has a footprint to cross.
+    fn is_cut(&self, node: NodeId) -> bool {
+        matches!(
+            self.feature_kind(node),
+            Ok(crate::kinds::FeatureKind::Pocket
+                | crate::kinds::FeatureKind::Hole
+                | crate::kinds::FeatureKind::Pattern
+                | crate::kinds::FeatureKind::Fillet
+                | crate::kinds::FeatureKind::Chamfer)
+        )
+    }
+
+    /// The steps of the history that depend on `step`, directly or through
+    /// others, in history order: what must verify before a choice point at
+    /// `step` is settled (the staircase).
+    pub fn dependents(&self, step: NodeId) -> Vec<NodeId> {
+        let mut reached = vec![step];
+        for n in (step.0.saturating_add(1)..self.table.history_len()).map(NodeId) {
+            if self.rests_on(n).iter().any(|d| reached.contains(d)) {
+                reached.push(n);
+            }
+        }
+        reached.retain(|n| *n != step);
+        reached
+    }
+
+    /// The last step of the history a choice point at `step` is live
+    /// through: its own step, or the last of its dependents. At a later
+    /// step past it, it has settled; at one up to it, it is in flight.
+    pub fn live_through(&self, step: NodeId) -> NodeId {
+        self.dependents(step).last().copied().unwrap_or(step)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

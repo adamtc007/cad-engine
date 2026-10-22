@@ -3,7 +3,7 @@
 # line per crate, the number and one short reason for the last change. The
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
-cad-board 301 # cad-asm-004 step 3: the assembly drawing (Balloon and BomTable, their accessors; View::of_assembly, projects; Dimension::between, interfaces; Board::add_assembly_view_group, balloon_place, interface_at; resolve_between)
+cad-board 303 # cad-asm-005 step 2: Board::dependents and live_through, the staircase a choice point settles by (the steps resting on its step by the board's dependency edges)
 cad-engine 36 # cad-asm-004 step 3: Kernel::render_assembly, an assembly drawing's SVG and PDF
 cad-freecad 17 # cad-asm-004 step 3: render_assembly
 cad-lower 5 # cad-asm-001 step 3: lower_assembly

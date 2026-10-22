@@ -6,10 +6,13 @@
 //! checker: ledgers, footprints, references) and then the kernel for the
 //! realised tier, through the existing rounds; it settles the choice by the
 //! first alternative, in written order, whose steps all verify (predicted ==
-//! facts, no failure). With two choice points in flight the earlier is the
-//! outer: each of its alternatives is played with the later one's in turn,
-//! and a fork refuted at a step before the later choice point's leaves the
-//! later one's other alternatives unplayed, since they cannot change it.
+//! facts, no failure). Settlement is a staircase (cad-asm-003 ruling 2): a
+//! choice point is live from its step through the last step that depends on
+//! it (the board's dependency edges), and a fork refuted at a step is laid
+//! to the choice points live there; those live only before it have verified
+//! and are settled, and those after it are not yet judged. With two live at
+//! the refuted step the earlier is the outer: each of its alternatives is
+//! played with the later one's in turn.
 //!
 //! A fork shares the prefix before its choice point with the forks before
 //! it: a round whose body is one already run is served from that run, not
@@ -144,12 +147,13 @@ impl Kernel for Counted<'_> {
     }
 }
 
-/// A choice point as rehearsal plays it: its node, name, step and the
-/// alternatives as written.
+/// A choice point as rehearsal plays it: its node, name, step, the last
+/// step it is live through, and the alternatives as written.
 struct Point {
     id: ChoiceId,
     name: String,
     step: NodeId,
+    through: NodeId,
     step_name: String,
     alternatives: Vec<String>,
 }
@@ -174,6 +178,7 @@ fn points(board: &Board) -> Vec<Point> {
                 id,
                 name: c.name().to_owned(),
                 step: c.step(),
+                through: board.live_through(c.step()),
                 step_name: board.label(c.step()).unwrap_or("?").to_owned(),
                 alternatives: c
                     .alternatives()
@@ -275,24 +280,26 @@ fn failed_at(board: &Board, f: &Failure) -> Option<NodeId> {
     board.find(label)
 }
 
-/// The next fork in written order after `at`, the last choice point the
-/// fastest; `skip_from` the first choice point whose alternatives are left
-/// unplayed (it and those after it start again, the one before it moves on).
-fn next(at: &[usize], counts: &[usize], skip_from: usize) -> Option<Vec<usize>> {
+/// The next fork after `at`: the choice points `moving` (in written order)
+/// step on as an odometer, the last the fastest; those `reset` start again
+/// from their first alternative; the rest keep theirs. `None` when the
+/// odometer has gone round: the moving ones have no alternative left.
+fn next(at: &[usize], counts: &[usize], moving: &[usize], reset: &[usize]) -> Option<Vec<usize>> {
     let mut n = at.to_vec();
-    let mut k = skip_from.min(n.len());
-    for slot in n.iter_mut().skip(k) {
-        *slot = 0;
+    for r in reset {
+        if let Some(slot) = n.get_mut(*r) {
+            *slot = 0;
+        }
     }
-    loop {
-        k = k.checked_sub(1)?;
-        let (slot, count) = (n.get_mut(k)?, counts.get(k)?);
+    for k in moving.iter().rev() {
+        let (slot, count) = (n.get_mut(*k)?, counts.get(*k)?);
         *slot = slot.saturating_add(1);
         if *slot < *count {
             return Some(n);
         }
         *slot = 0;
     }
+    None
 }
 
 /// Build a part's design, rehearsing it at its choice points: `first` is
@@ -322,7 +329,10 @@ pub(crate) fn rehearse(
     let mut refuted: Vec<Vec<Option<String>>> = counts.iter().map(|n| vec![None; *n]).collect();
     let mut at: Vec<usize> = vec![0; ps.len()];
     let mut previous: Option<Vec<usize>> = None;
-    let mut o = loop {
+    // the choice points settled on the staircase, verified past their last
+    // dependent step by a fork that went on and was refuted later
+    let mut settled: Vec<bool> = vec![false; ps.len()];
+    let (mut o, exhausted) = loop {
         // the choice point this fork moves on: the first that differs from the fork before
         let moving = previous
             .as_ref()
@@ -369,27 +379,65 @@ pub(crate) fn rehearse(
             return o;
         }
         let why = o.failures.first().map(refutation).unwrap_or_default();
-        for (k, n) in at.iter().enumerate() {
-            if let Some(slot) = refuted.get_mut(k).and_then(|r| r.get_mut(*n))
+        // the step the refutation is placed at: the choice points live there
+        // answer for it; those live only before it verified and are settled;
+        // those after it are not judged. With no step named, every unsettled
+        // choice point answers for it.
+        let step = o.failures.first().and_then(|f| failed_at(&o.board, f));
+        let open: Vec<usize> = (0..ps.len())
+            .filter(|k| !settled.get(*k).copied().unwrap_or(true))
+            .collect();
+        let answering: Vec<usize> = match step {
+            Some(s) => {
+                for k in &open {
+                    if let (Some(p), Some(done)) = (ps.get(*k), settled.get_mut(*k))
+                        && p.through < s
+                    {
+                        *done = true;
+                    }
+                }
+                let live: Vec<usize> = open
+                    .iter()
+                    .copied()
+                    .filter(|k| ps.get(*k).is_some_and(|p| p.step <= s && p.through >= s))
+                    .collect();
+                // a step that rests on none of them by the board's edges:
+                // what came before it answers, as it would without the staircase
+                if live.is_empty() {
+                    open.iter()
+                        .copied()
+                        .filter(|k| ps.get(*k).is_some_and(|p| p.step <= s))
+                        .filter(|k| !settled.get(*k).copied().unwrap_or(true))
+                        .collect()
+                } else {
+                    live
+                }
+            }
+            None => open.clone(),
+        };
+        for k in &answering {
+            if let Some(slot) = at
+                .get(*k)
+                .and_then(|n| refuted.get_mut(*k).and_then(|r| r.get_mut(*n)))
                 && slot.is_none()
             {
                 *slot = Some(why.clone());
             }
         }
-        // refuted before a later choice point's step: its other alternatives
-        // cannot change that, and are not played
-        let step = o.failures.first().and_then(|f| failed_at(&o.board, f));
-        let skip_from = step
-            .and_then(|s| ps.iter().position(|p| p.step > s))
-            .unwrap_or(ps.len());
+        let reset: Vec<usize> = open
+            .iter()
+            .copied()
+            .filter(|k| !answering.contains(k) && !settled.get(*k).copied().unwrap_or(true))
+            .collect();
         previous = Some(at.clone());
-        match next(&at, &counts, skip_from) {
+        match next(&at, &counts, &answering, &reset) {
             Some(n) => at = n,
-            None => break o,
+            // the choice point that ran out of alternatives
+            None => break (o, answering.first().copied().unwrap_or(0)),
         }
     };
-    // no fork verified: the outer choice point has no survivor
-    let p = ps.first();
+    // no fork verified: the choice point refuted last has no survivor
+    let p = ps.get(exhausted);
     o.status = Status::Failed;
     o.failures = vec![Failure::NoSurvivor {
         choice: p.map(|p| p.name.clone()).unwrap_or_default(),
@@ -397,7 +445,7 @@ pub(crate) fn rehearse(
             .map(|p| {
                 p.alternatives
                     .iter()
-                    .zip(refuted.first().into_iter().flatten())
+                    .zip(refuted.get(exhausted).into_iter().flatten())
                     .map(|(a, why)| format!("{a}: {}", why.clone().unwrap_or_default()))
                     .collect()
             })
@@ -484,13 +532,14 @@ mod tests {
     use super::*;
 
     /// Forks in written order, the later choice point fastest; a fork
-    /// refuted before the later one's step moves the earlier one on.
+    /// refuted where only the earlier is live moves the earlier one on and
+    /// starts the later again; a settled one keeps its alternative.
     #[test]
     fn forks_go_in_written_order_and_skip_what_cannot_change_a_refutation() {
         let counts = [2, 3];
         let mut at = vec![0, 0];
         let mut seen = vec![at.clone()];
-        while let Some(n) = next(&at, &counts, 2) {
+        while let Some(n) = next(&at, &counts, &[0, 1], &[]) {
             seen.push(n.clone());
             at = n;
         }
@@ -498,10 +547,12 @@ mod tests {
             seen,
             [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2]].map(|a| a.to_vec())
         );
-        assert_eq!(next(&[0, 0], &counts, 1), Some(vec![1, 0]));
-        assert_eq!(next(&[1, 1], &counts, 1), None);
-        assert_eq!(next(&[1], &[2], 1), None);
-        assert_eq!(next(&[0], &[2], 1), Some(vec![1]));
+        assert_eq!(next(&[0, 1], &counts, &[0], &[1]), Some(vec![1, 0]));
+        assert_eq!(next(&[1, 1], &counts, &[0], &[1]), None);
+        assert_eq!(next(&[1], &[2], &[0], &[]), None);
+        assert_eq!(next(&[0], &[2], &[0], &[]), Some(vec![1]));
+        // the first settled at its second alternative; the second moves on
+        assert_eq!(next(&[1, 0], &counts, &[1], &[]), Some(vec![1, 1]));
     }
 
     #[test]

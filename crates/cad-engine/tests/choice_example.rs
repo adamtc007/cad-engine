@@ -118,20 +118,76 @@ fn two_choice_points_in_flight_settle_independently_and_a_third_is_refused() {
     let calls: Vec<(u32, u32)> = r.forks.iter().map(|f| (f.kernel_calls, f.shared)).collect();
     assert_eq!(calls, [(2, 0), (2, 1)]);
     assert_eq!(r.budget, (4, 50));
-    // a third: the block's height, while the two are in flight
+    // a third, the block's height: nothing rests on it by the board's
+    // edges (a pad crosses no footprint, and the bore references none of
+    // its faces), so it is never live with the other two (the staircase,
+    // cad-asm-003 ruling 2); it builds, the 5 mm round refuted at its step
     let three = two.replace("footprint 52 mm pad", "footprint 52 mm :or 50 mm pad");
     let o = variant("b-third", &three, 50);
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    let r = o.rehearsal().unwrap();
+    let chosen: Vec<Option<usize>> = r.choices.iter().map(|c| c.chosen).collect();
+    assert_eq!(chosen, [Some(1), Some(0), Some(0)]);
+    assert_eq!(r.forks.len(), 2);
+}
+
+/// The staircase: three choice points in sequence in one part, none
+/// resting on another (three blind pockets apart from each other), are
+/// never more than one live at once, and the part builds; three whose cuts
+/// cross each other are all live at the third, which is refused (C0075),
+/// before anything is built.
+#[test]
+fn three_choice_points_in_sequence_build_and_three_that_depend_are_refused() {
+    let pockets = |at: [(&str, &str, &str); 3]| {
+        let mut src = "xy sketch outline :at 0 mm
+  origin 120 mm 80 mm rect
+end-sketch
+outline 60 mm pad :as block
+"
+        .to_owned();
+        for (n, (name, circle, depth)) in at.iter().enumerate() {
+            src.push_str(&format!(
+                "xy sketch s{n} :at 60 mm\n  {circle} circle\nend-sketch\ns{n} {depth} to-depth pocket :as {name}\n"
+            ));
+        }
+        src
+    };
+    let apart = pockets([
+        ("first", "20 mm 20 mm at Ø10 mm", "20 mm :or 15 mm"),
+        ("second", "100 mm 20 mm at Ø10 mm", "20 mm :or 15 mm"),
+        ("third", "60 mm 60 mm at Ø10 mm", "20 mm :or 15 mm"),
+    ]);
+    let o = variant("staircase", &apart, 50);
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    let r = o.rehearsal().unwrap();
+    let chosen: Vec<(&str, Option<usize>)> = r
+        .choices
+        .iter()
+        .map(|c| (c.name.as_str(), c.chosen))
+        .collect();
+    assert_eq!(
+        chosen,
+        [("first", Some(0)), ("second", Some(0)), ("third", Some(0))]
+    );
+    assert_eq!(r.forks.len(), 1);
+    // each a cut crossing the one before it: all three live at the third
+    let crossing = pockets([
+        ("first", "60 mm 40 mm at Ø40 mm", "30 mm :or 25 mm"),
+        ("second", "80 mm 40 mm at Ø20 mm", "20 mm :or 15 mm"),
+        ("third", "90 mm 40 mm at Ø10 mm", "10 mm :or 8 mm"),
+    ]);
+    let o = variant("staircase-crossing", &crossing, 50);
     assert_eq!(o.status(), Status::Failed);
-    let [Failure::Check(problems)] = o.failures() else {
+    let Some(Failure::Check(problems)) = o.failures().first() else {
         panic!("{:?}", o.failures());
     };
     let m = problems
         .iter()
         .find(|p| p.kind.code() == "C0075")
         .map(|p| p.kind.message())
-        .unwrap();
+        .unwrap_or_else(|| panic!("{problems:?}"));
     assert!(
-        m.contains("`block`") && m.contains("`flange-edges` and"),
+        m.contains("`third`") && m.contains("`first` and `second`"),
         "{m}"
     );
     assert!(o.rehearsal().is_none() && o.kernel().is_none());

@@ -3,10 +3,13 @@
 //! The checker takes the alternative it is told to (the first, unless a
 //! rehearsal names another), and records each choice point on the board with
 //! the step it belongs to: the sketch open where it is written, or else the
-//! next step made. Every later step of a part's history rests on it, so a
-//! choice point is in flight until its part's build settles it: two at most,
-//! and a third is refused naming them. A part file's choice points are
-//! settled in that part's own build, never across the sub-assembly boundary.
+//! next step made. A choice point is in flight from its step through the
+//! last step that depends on it (by reference, footprint crossing or the
+//! value carried on: the board's dependency edges), and settled past it
+//! (the staircase, cad-asm-003 ruling 2): a part may hold any number in
+//! sequence, but two at most live at once, and a third live is refused
+//! naming them. A part file's choice points are settled in that part's own
+//! build, never across the sub-assembly boundary.
 
 use cad_board::api::{ChoicePoint, IN_FLIGHT};
 
@@ -104,12 +107,16 @@ impl Machine<'_> {
 
     /// Once every word has run: each choice point on the board at its step,
     /// named by it (`corners`; a second on one step `corners.2`); one with
-    /// no step of the history is refused, and so is a third in flight.
+    /// no step of the history is refused, and so is a third live at once:
+    /// one whose step comes while two before it are still in flight, their
+    /// dependents reaching it. A step not on the board yet (it waits on the
+    /// kernel) keeps what is before it live, and is live itself throughout.
     pub(crate) fn record_choices(&mut self) {
         if self.mode != Mode::Check {
             return;
         }
-        let mut in_flight: Vec<String> = Vec::new();
+        // each recorded: its name and the last step it is live through
+        let mut recorded: Vec<(String, Option<cad_board::api::NodeId>)> = Vec::new();
         for read in std::mem::take(&mut self.choices_read) {
             let Some(owner) = read.step.clone() else {
                 self.problem(
@@ -133,6 +140,14 @@ impl Machine<'_> {
                 (None, 0) => owner,
                 (None, n) => format!("{owner}.{}", n.saturating_add(1)),
             };
+            let in_flight: Vec<String> = recorded
+                .iter()
+                .filter(|(_, through)| match (through, step) {
+                    (Some(through), Some(step)) => *through >= step,
+                    (None, _) | (_, None) => true,
+                })
+                .map(|(n, _)| n.clone())
+                .collect();
             if in_flight.len() >= IN_FLIGHT {
                 self.problem(
                     ProblemKind::ChoicesInFlight {
@@ -153,11 +168,11 @@ impl Machine<'_> {
             let Some(point) =
                 step.and_then(|step| ChoicePoint::new(name.clone(), step, unit, values))
             else {
-                in_flight.push(name);
+                recorded.push((name, None));
                 continue;
             };
             match self.board.add(point) {
-                Ok(_) => in_flight.push(name),
+                Ok(_) => recorded.push((name, step.map(|s| self.board.live_through(s)))),
                 Err(err) => self.board_problem(err, read.loc),
             }
         }

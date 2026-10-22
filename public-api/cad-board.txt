@@ -1305,6 +1305,9 @@ impl cad_board::api::Board
 pub fn cad_board::api::Board::bill(&self, impl core::convert::Into<alloc::string::String>) -> cad_board::api::Bom
 pub fn cad_board::api::Board::bom_item(&self, cad_board::api::InstanceId) -> core::option::Option<u32>
 impl cad_board::api::Board
+pub fn cad_board::api::Board::dependents(&self, cad_board::api::NodeId) -> alloc::vec::Vec<cad_board::api::NodeId>
+pub fn cad_board::api::Board::live_through(&self, cad_board::api::NodeId) -> cad_board::api::NodeId
+impl cad_board::api::Board
 pub fn cad_board::api::Board::mate_pending(&self, &cad_board::api::Mate) -> bool
 pub fn cad_board::api::Board::mobility(&self) -> alloc::vec::Vec<cad_board::api::Mobility>
 pub fn cad_board::api::Board::mobility_after_each_mate(&self) -> alloc::vec::Vec<(cad_board::api::MateId, i64)>

@@ -231,3 +231,71 @@ fn a_design_with_no_choice_point_is_unchanged() {
     assert_eq!(plain.program(), chosen.program());
     assert_eq!(plain.problems(), chosen.problems());
 }
+
+/// The staircase (cad-asm-003 ruling 2): a choice point is live from its
+/// step through the last step that depends on it by the board's edges. A
+/// blind pocket's dependents are the cuts that cross it; three apart are
+/// each live only at their own step, and none is refused; three that cross
+/// in a chain are all live at the third, which is.
+#[test]
+fn a_choice_point_is_live_through_its_dependents_only() {
+    let pockets = |at: [(&str, &str); 3]| {
+        let mut src = "xy sketch outline :at 0 mm
+  origin 120 mm 80 mm rect
+end-sketch
+outline 60 mm pad :as block
+"
+        .to_owned();
+        for (n, (circle, depth)) in at.iter().enumerate() {
+            src.push_str(&format!(
+                "xy sketch s{n} :at 60 mm\n  {circle} circle\nend-sketch\ns{n} {depth} to-depth pocket :as p{n}\n"
+            ));
+        }
+        src
+    };
+    let apart = check(
+        &pockets([
+            ("20 mm 20 mm at Ø10 mm", "20 mm :or 15 mm"),
+            ("100 mm 20 mm at Ø10 mm", "20 mm :or 15 mm"),
+            ("60 mm 60 mm at Ø10 mm", "20 mm :or 15 mm"),
+        ]),
+        &lexicon(),
+    );
+    assert!(apart.is_clean(), "{:?}", apart.problems());
+    let b = apart.board();
+    for p in ["p0", "p1", "p2"] {
+        let step = b.find(p).unwrap();
+        assert!(b.dependents(step).is_empty(), "{p}");
+        assert_eq!(b.live_through(step), step);
+    }
+    assert_eq!(choices(&apart).len(), 3);
+    let crossing = check(
+        &pockets([
+            ("60 mm 40 mm at Ø40 mm", "30 mm :or 25 mm"),
+            ("80 mm 40 mm at Ø20 mm", "20 mm :or 15 mm"),
+            ("90 mm 40 mm at Ø10 mm", "10 mm :or 8 mm"),
+        ]),
+        &lexicon(),
+    );
+    // the second crosses the first; the third, on a base only the kernel
+    // settles, is not on the board yet, and is live with both all the same
+    let b = crossing.board();
+    let (p0, p1) = (b.find("p0").unwrap(), b.find("p1").unwrap());
+    assert_eq!(b.dependents(p0), [p1]);
+    assert_eq!(b.live_through(p0), p1);
+    let third = crossing
+        .problems()
+        .iter()
+        .find(|p| p.kind.code() == "C0075")
+        .map(|p| p.kind.message())
+        .unwrap();
+    assert!(
+        third.contains("`p2`") && third.contains("`p0` and `p1`"),
+        "{third}"
+    );
+    assert!(
+        codes(&crossing).contains(&"C0075"),
+        "{:?}",
+        crossing.problems()
+    );
+}
