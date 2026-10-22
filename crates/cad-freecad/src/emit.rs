@@ -964,6 +964,12 @@ def S(o): return "|".join([x for x in o.State if x in ("Invalid", "Error", "Touc
     s
 }
 
+/// The throwaway first write of the page exported to `path`, when the GUI
+/// renderer primes it (see [`render_to_python`]).
+pub(crate) fn primer(path: &str) -> String {
+    format!("{path}.primer.svg")
+}
+
 /// Let the GUI finish drawing a page it has just opened, before it is written
 /// out. With the GUI up, TechDraw draws each view (hidden-line removal, then
 /// its faces) on Qt's thread pool and finishes on the event loop, and a
@@ -1007,12 +1013,20 @@ pub(crate) fn settled_report(w: &mut String, views: &[String], dims: &[String]) 
 /// PDF by the page view's own export (`MDIViewPage::saveSVG`, the printer);
 /// then report and quit. Transport, as the headless script is: the one guard
 /// is that the GUI quits whatever happens, so a failed render cannot hang it.
+///
+/// `prime` (the retry, cad-asm-007 ruling 1): each page is first written once
+/// to `<file>.primer.svg` and settled again before the write that is kept.
+/// On 1.1.4 the first export of a page after it is opened may write its
+/// balloons' bubbles unfilled (their brush not yet set: 4 of 20 renders of
+/// the headstock), however long the settle; a later export of the same page
+/// fills them (60 of 60). The primer is thrown away by the renderer in Rust.
 pub(crate) fn render_to_python(
     d: &Drawing,
     fcstd: &str,
     result: &str,
     out: &Path,
     pause_ms: u32,
+    prime: bool,
 ) -> String {
     let mut s = String::new();
     let w = &mut s;
@@ -1043,6 +1057,15 @@ pub(crate) fn render_to_python(
         emitln!(w, "    p = doc.getObject('{}')", e.page);
         emitln!(w, "    p.ViewObject.doubleClicked()");
         settle(w, pause_ms);
+        if prime {
+            let primer = out.join(primer(&e.path));
+            emitln!(
+                w,
+                "    TechDrawGui.exportPageAsSvg(p, {:?})",
+                primer.to_string_lossy()
+            );
+            settle(w, 0);
+        }
         let (views, dims) = on_page(d, &e.page);
         settled_report(w, &views, &dims);
         emitln!(w, "    TechDrawGui.{call}(p, {:?})", to.to_string_lossy());
@@ -1102,6 +1125,48 @@ mod assembly_tests {
             asked: vec![(0, 1)],
             drawing: Drawing::default(),
         }
+    }
+
+    /// The retry primes each page (cad-asm-007 ruling 1): written once to a
+    /// primer and settled again before the write that is kept and read back;
+    /// the first attempt writes each page once.
+    #[test]
+    fn the_retry_writes_each_page_to_a_primer_before_the_kept_write() {
+        let d = Drawing {
+            exports: vec![
+                PageExport {
+                    page: "drawing".to_owned(),
+                    kind: ExportKind::Svg,
+                    path: "h.svg".to_owned(),
+                },
+                PageExport {
+                    page: "drawing".to_owned(),
+                    kind: ExportKind::Pdf,
+                    path: "h.pdf".to_owned(),
+                },
+            ],
+            ..Drawing::default()
+        };
+        let first = render_to_python(&d, "/o/A.FCStd", "/o/r.txt", Path::new("/o"), 0, false);
+        assert!(!first.contains("primer"), "{first}");
+        let retry = render_to_python(&d, "/o/A.FCStd", "/o/r.txt", Path::new("/o"), 5000, true);
+        for (primer, kept) in [
+            (
+                "TechDrawGui.exportPageAsSvg(p, \"/o/h.svg.primer.svg\")",
+                "TechDrawGui.exportPageAsSvg(p, \"/o/h.svg\")",
+            ),
+            (
+                "TechDrawGui.exportPageAsSvg(p, \"/o/h.pdf.primer.svg\")",
+                "TechDrawGui.exportPageAsPdf(p, \"/o/h.pdf\")",
+            ),
+        ] {
+            let (p, k) = (retry.find(primer), retry.find(kept));
+            assert!(p.is_some() && p < k, "{primer} before {kept} in:\n{retry}");
+            // settled again between the two
+            let between = &retry[p.unwrap()..k.unwrap()];
+            assert!(between.contains("waitForDone()"), "{between}");
+        }
+        assert!(retry.contains("QtCore.QThread.msleep(5000)"));
     }
 
     /// Law 3 for an assembly: objects, properties and numbers the board

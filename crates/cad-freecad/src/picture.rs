@@ -7,7 +7,7 @@
 //! The tools are named here only (rule 8).
 
 use crate::emit::emitln;
-use crate::run::{RunError, run_gui, run_headless, settled};
+use crate::run::{RETRY_PAUSE_MS, RunError, run_gui, run_headless, settled};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -88,8 +88,9 @@ pub fn render_png(fcstd: &Path, what: &Picture, png: &Path) -> Result<Rendered, 
                 let _ = std::fs::remove_file(&svg);
                 let _ = std::fs::remove_file(&pdf);
             };
-            let attempt = |pause_ms| {
+            let attempt = |retry: bool| {
                 forget();
+                let pause_ms = if retry { RETRY_PAUSE_MS } else { 0 };
                 let py = page_script(&fcstd, page, views, dims, &svg, &pdf, &result, pause_ms);
                 std::fs::write(&script, py).map_err(RunError::Io)?;
                 run_gui(&script, &result)

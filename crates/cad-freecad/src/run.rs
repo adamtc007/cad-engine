@@ -1,4 +1,4 @@
-use crate::emit::{assembly_to_python, body_to_python, render_to_python};
+use crate::emit::{assembly_to_python, body_to_python, primer, render_to_python};
 use cad_lower::api::{Assembly, Body, Drawing, ExportKind};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -302,45 +302,48 @@ fn render_drawing(drawing: &Drawing, name: &str, out_dir: &Path) -> Result<Repor
     let fcstd = abs.join(format!("{name}.FCStd"));
     let script = abs.join(format!("{name}.render.py"));
     let result = abs.join(format!("{name}.render.txt"));
-    let written: Vec<PathBuf> = drawing
-        .exports
-        .iter()
-        .filter(|e| e.kind != ExportKind::Dxf)
-        .map(|e| abs.join(&e.path))
-        .collect();
+    let drawn = drawing.exports.iter().filter(|e| e.kind != ExportKind::Dxf);
+    let written: Vec<PathBuf> = drawn.clone().map(|e| abs.join(&e.path)).collect();
+    let primers: Vec<PathBuf> = drawn.map(|e| abs.join(primer(&e.path))).collect();
     let forget = || {
         for f in &written {
             let _ = std::fs::remove_file(f);
         }
     };
-    let attempt = |pause_ms| {
+    let attempt = |retry: bool| {
         forget();
         let py = render_to_python(
             drawing,
             &fcstd.to_string_lossy(),
             &result.to_string_lossy(),
             &abs,
-            pause_ms,
+            if retry { RETRY_PAUSE_MS } else { 0 },
+            retry,
         );
         std::fs::write(&script, py).map_err(RunError::Io)?;
-        run_gui(&script, &result)
+        let r = run_gui(&script, &result);
+        for f in &primers {
+            let _ = std::fs::remove_file(f);
+        }
+        r
     };
     settled(attempt, forget)
 }
 
 /// A GUI run that writes a page, judged: a page written before it was drawn
-/// is refused and drawn once more with a longer settle; then it fails, what
-/// was undrawn named (ruling 6 on cad-ref-006). A retry is reported as
-/// `render.retried`.
+/// is refused and drawn once more (`attempt(true)`: a longer settle, and the
+/// page written once to a primer before the write that is kept); then it
+/// fails, what was undrawn named (ruling 6 on cad-ref-006). A retry is
+/// reported as `render.retried`.
 pub(crate) fn settled(
-    attempt: impl Fn(u32) -> Result<Report, RunError>,
+    attempt: impl Fn(bool) -> Result<Report, RunError>,
     forget: impl Fn(),
 ) -> Result<Report, RunError> {
-    let first = attempt(0)?;
+    let first = attempt(false)?;
     if unsettled(&first).is_empty() {
         return Ok(first);
     }
-    let mut second = attempt(RETRY_PAUSE_MS)?;
+    let mut second = attempt(true)?;
     let missing = unsettled(&second);
     if !missing.is_empty() {
         forget();
@@ -483,9 +486,9 @@ mod tests {
         );
         let attempts = std::cell::Cell::new(0);
         let r = settled(
-            |pause| {
+            |retry| {
                 attempts.set(attempts.get() + 1);
-                Ok(report(if pause == 0 { "3/4" } else { "4/4" }))
+                Ok(report(if retry { "4/4" } else { "3/4" }))
             },
             || {},
         )

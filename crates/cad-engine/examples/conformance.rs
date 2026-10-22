@@ -15,6 +15,7 @@
 //!     conformance --repeat N        build each example N times: byte-stable?
 //!                                   and was the machine quiet (load average)?
 //!     ... --gui                     and draw SVG and PDF with the GUI renderer
+//!     ... --only NAME               the one example (compare and repeat only)
 //!
 //! By default nothing is drawn by the GUI renderer and the SVG and PDF a design
 //! asks for are left out: the claim is over the headless artefacts (FCStd,
@@ -412,7 +413,15 @@ fn main() {
     let mut unstable = Vec::new();
     let mut timings = Vec::new();
     let load_before = load_average();
-    for (name, path) in examples() {
+    let only = value("--only");
+    assert!(
+        only.is_none() || !flag("--record"),
+        "--record records every example"
+    );
+    for (name, path) in examples()
+        .into_iter()
+        .filter(|(n, _)| only.as_ref().is_none_or(|o| o == n))
+    {
         let mut first: Option<BTreeMap<String, String>> = None;
         for k in 0..repeat {
             let out = work.join("runs").join(&name).join(k.to_string());
@@ -561,6 +570,7 @@ fn main() {
         read_facts(&facts_dir.join(format!("{baseline}.facts")))
             .into_iter()
             .filter(|((_, k), _)| gui || !is_gui(k))
+            .filter(|((e, _), _)| only.as_ref().is_none_or(|o| o == e))
             .collect();
     let live: BTreeMap<(String, String), String> = lines
         .iter()
