@@ -182,8 +182,9 @@ pub enum Failure {
         choice: String,
         refutations: Vec<String>,
     },
-    /// Rehearsal would need more kernel calls than the build's budget
-    /// (`CAD_REHEARSAL_BUDGET`, default 50): the choice point it was at.
+    /// The build would need more kernel calls than its budget (200, or 50
+    /// while rehearsing, unless `CAD_REHEARSAL_BUDGET` or the build says):
+    /// the choice point rehearsal was at, empty where it was not rehearsing.
     RehearsalBudget {
         choice: String,
         used: u32,
@@ -416,6 +417,21 @@ pub struct Outcome {
     pub(crate) assembly: Option<AssemblyFacts>,
     /// What rehearsal did at the choice points, where the design has any.
     pub(crate) rehearsal: Option<RehearsalFacts>,
+    /// The build's kernel calls against its budget, and the rounds answered
+    /// from earlier runs.
+    pub(crate) budget: BudgetFacts,
+}
+
+/// A build's kernel calls (cad-asm-003 rulings 4 and 5): the calls made and
+/// the most allowed (`used/limit`, always reported), and the rounds answered
+/// from an earlier run of the same content into the same place, `shared`
+/// with a fork before and `repeated` of the round's own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct BudgetFacts {
+    pub used: u32,
+    pub limit: u32,
+    pub shared: u32,
+    pub repeated: u32,
 }
 
 /// What rehearsal did at a design's choice points (V&S: Planning and
@@ -579,6 +595,12 @@ impl Outcome {
     /// What rehearsal did at the choice points; `None` for a design with none.
     pub fn rehearsal(&self) -> Option<&RehearsalFacts> {
         self.rehearsal.as_ref()
+    }
+
+    /// The build's kernel calls against its budget, and the rounds
+    /// answered from earlier runs.
+    pub fn budget(&self) -> BudgetFacts {
+        self.budget
     }
 }
 

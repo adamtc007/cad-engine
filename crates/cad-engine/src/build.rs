@@ -15,12 +15,13 @@ use cad_vocab::api::{
     Choose, Item, Known, Lexicon, Oracle, Problem, ProblemKind, Report, Views, check, check_chosen,
 };
 
+use crate::cache::Budget;
 use crate::kernel::{Kernel, Persistent};
 use crate::outcome::{
-    Executor, ExportFacts, Failure, FeatureFacts, KernelFacts, Move, Outcome, SketchDof, Source,
-    Status, SubstrateFacts, dimensions, interfaces,
+    BudgetFacts, Executor, ExportFacts, Failure, FeatureFacts, KernelFacts, Move, Outcome,
+    SketchDof, Source, Status, SubstrateFacts, dimensions, interfaces,
 };
-use crate::rehearse::{Budget, rehearse};
+use crate::rehearse::rehearse;
 
 /// Rounds of check, run and record before giving up on settling.
 const MAX_ROUNDS: usize = 8;
@@ -81,10 +82,35 @@ fn design(
     };
     let first = check(source, &lexicon);
     // an assembly names parts made in files of their own, or places instances
-    if first.part_files().is_empty() && first.board().iter::<InstanceId>().is_empty() {
-        return rehearse(source, &first, None, kernel, out_dir, budget);
+    let mut o = if first.part_files().is_empty() && first.board().iter::<InstanceId>().is_empty() {
+        rehearse(source, &first, None, kernel, out_dir, budget)
+    } else {
+        crate::assembly::build(source, &first, &lexicon, base, kernel, out_dir, budget)
+    };
+    // every build reports its kernel calls; past its budget it fails so
+    // (rehearsal names the choice point it was at)
+    let (used, limit) = budget.used();
+    let (shared, repeated) = budget.served();
+    o.budget = BudgetFacts {
+        used,
+        limit,
+        shared,
+        repeated,
+    };
+    if budget.exceeded()
+        && !o
+            .failures
+            .iter()
+            .any(|f| matches!(f, Failure::RehearsalBudget { .. }))
+    {
+        o.status = Status::Failed;
+        o.failures = vec![Failure::RehearsalBudget {
+            choice: String::new(),
+            used,
+            limit,
+        }];
     }
-    crate::assembly::build(source, &first, &lexicon, base, kernel, out_dir, budget)
+    o
 }
 
 fn feature_name(f: &Feature) -> &str {
@@ -140,6 +166,7 @@ pub(crate) fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outc
         instances: Vec::new(),
         assembly: None,
         rehearsal: None,
+        budget: BudgetFacts::default(),
     }
 }
 
@@ -167,6 +194,7 @@ pub(crate) fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
         instances: Vec::new(),
         assembly: None,
         rehearsal: None,
+        budget: BudgetFacts::default(),
     }
 }
 
@@ -892,6 +920,7 @@ pub(crate) fn rounds(
             instances: Vec::new(),
             assembly: None,
             rehearsal: None,
+            budget: BudgetFacts::default(),
         };
     }
     let pending: Vec<String> = known.keys().cloned().collect();

@@ -25,6 +25,7 @@
 
 mod assembly;
 mod build;
+mod cache;
 mod deliver;
 mod kernel;
 mod outcome;
@@ -37,8 +38,8 @@ pub mod api {
     pub use crate::deliver::{export, render};
     pub use crate::kernel::{Headless, Kernel, Persistent};
     pub use crate::outcome::{
-        AssemblyDofFacts, AssemblyFacts, BalloonFacts, ChoiceFacts, DimensionFacts, Executor,
-        ExportFacts, Failure, FeatureFacts, ForkFacts, InstanceDofFacts, InstanceFacts,
+        AssemblyDofFacts, AssemblyFacts, BalloonFacts, BudgetFacts, ChoiceFacts, DimensionFacts,
+        Executor, ExportFacts, Failure, FeatureFacts, ForkFacts, InstanceDofFacts, InstanceFacts,
         InterfaceFacts, InterferenceFacts, KernelFacts, MateFacts, Move, Outcome, RehearsalFacts,
         RenderFacts, SketchDof, Source, Status, SubstrateFacts, dimensions, interfaces, word_name,
     };

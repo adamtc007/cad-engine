@@ -4,7 +4,7 @@
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
 cad-board 303 # cad-asm-005 step 2: Board::dependents and live_through, the staircase a choice point settles by (the steps resting on its step by the board's dependency edges)
-cad-engine 36 # cad-asm-004 step 3: Kernel::render_assembly, an assembly drawing's SVG and PDF
+cad-engine 37 # cad-asm-005 step 3: Outcome::budget, every build's kernel calls against its budget and the rounds the content-addressed cache answered
 cad-freecad 17 # cad-asm-004 step 3: render_assembly
 cad-lower 5 # cad-asm-001 step 3: lower_assembly
 cad-mcp 11 # cad-asm-004 step 2: the bom tool

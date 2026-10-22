@@ -964,6 +964,15 @@ async fn build_of_the_headstock_answers_with_mates_mobility_and_the_fit() {
     assert!(errors.is_empty(), "{checked}");
     let r = c.call("build", json!({ "path": headstock_mated() })).await;
     assert_eq!(r["status"], "partial", "{r}");
+    // every build reports its kernel calls against its budget, and the
+    // rounds answered from an earlier run (cad-asm-003 rulings 4 and 5)
+    assert!(
+        r["kernel_budget"]
+            .as_str()
+            .is_some_and(|b| b.ends_with("/200")),
+        "{r}"
+    );
+    assert!(r["repeated_rounds"].as_u64().is_some(), "{r}");
     let a = &r["assembly"];
     let mates = a["mates"].as_array().unwrap();
     assert_eq!(mates.len(), 5, "{a}");

@@ -144,6 +144,21 @@ impl core::cmp::PartialEq for cad_engine::api::BalloonFacts
 pub fn cad_engine::api::BalloonFacts::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::BalloonFacts
 pub fn cad_engine::api::BalloonFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_engine::api::BudgetFacts
+pub cad_engine::api::BudgetFacts::limit: u32
+pub cad_engine::api::BudgetFacts::repeated: u32
+pub cad_engine::api::BudgetFacts::shared: u32
+pub cad_engine::api::BudgetFacts::used: u32
+impl core::clone::Clone for cad_engine::api::BudgetFacts
+pub fn cad_engine::api::BudgetFacts::clone(&self) -> Self
+impl core::cmp::Eq for cad_engine::api::BudgetFacts
+impl core::cmp::PartialEq for cad_engine::api::BudgetFacts
+pub fn cad_engine::api::BudgetFacts::eq(&self, &Self) -> bool
+impl core::default::Default for cad_engine::api::BudgetFacts
+pub fn cad_engine::api::BudgetFacts::default() -> Self
+impl core::fmt::Debug for cad_engine::api::BudgetFacts
+pub fn cad_engine::api::BudgetFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_engine::api::BudgetFacts
 pub struct cad_engine::api::ChoiceFacts
 pub cad_engine::api::ChoiceFacts::alternatives: alloc::vec::Vec<alloc::string::String>
 pub cad_engine::api::ChoiceFacts::chosen: core::option::Option<usize>
@@ -315,6 +330,7 @@ pub struct cad_engine::api::Outcome
 impl cad_engine::api::Outcome
 pub fn cad_engine::api::Outcome::assembly(&self) -> core::option::Option<&cad_engine::api::AssemblyFacts>
 pub fn cad_engine::api::Outcome::board(&self) -> &cad_board::board::Board
+pub fn cad_engine::api::Outcome::budget(&self) -> cad_engine::api::BudgetFacts
 pub fn cad_engine::api::Outcome::dimensions(&self) -> &[cad_engine::api::DimensionFacts]
 pub fn cad_engine::api::Outcome::dof(&self) -> &[cad_engine::api::SketchDof]
 pub fn cad_engine::api::Outcome::errored(&self) -> &[cad_vocab::check::ErroredSketch]

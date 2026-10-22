@@ -15,137 +15,23 @@
 //! played with the later one's in turn.
 //!
 //! A fork shares the prefix before its choice point with the forks before
-//! it: a round whose body is one already run is served from that run, not
-//! recomputed, so only the steps that depend on the choice re-run. Every
-//! kernel call is counted against the build's budget (`CAD_REHEARSAL_BUDGET`,
-//! default 50), reported as `rehearsal_budget: used/limit`; past it the build
-//! fails naming the choice point it was at. Every fork is kept in the outcome
-//! with its facts, the chosen one marked (the proof-carrying runbook).
+//! it: a round whose body is one already run is served from that run (the
+//! content-addressed cache, `cache.rs`), not recomputed, so only the steps
+//! that depend on the choice re-run. Every kernel call is counted against
+//! the build's budget (50 while rehearsing unless the build says), reported
+//! as `rehearsal_budget: used/limit`; past it the build fails naming the
+//! choice point it was at. Every fork is kept in the outcome with its facts,
+//! the chosen one marked (the proof-carrying runbook).
 
-use std::cell::{Cell, RefCell};
 use std::path::Path;
 
 use cad_board::api::{Board, ChoiceFact, ChoiceId, NodeId};
-use cad_freecad::api::{Report as KernelReport, RunError};
-use cad_lower::api::{Assembly, Body};
 use cad_vocab::api::{Choose, Report};
 
 use crate::build::{is_gap_refusal, rounds};
+use crate::cache::{Budget, Counted};
 use crate::kernel::Kernel;
 use crate::outcome::{ChoiceFacts, Failure, ForkFacts, Outcome, RehearsalFacts, Status};
-
-/// Kernel calls per build while rehearsing, unless `CAD_REHEARSAL_BUDGET`
-/// says otherwise.
-pub(crate) const DEFAULT_BUDGET: u32 = 50;
-
-/// The build's kernel-call budget: the calls made, the most allowed, and the
-/// bodies already run, by the directory they were run into, with what the
-/// kernel reported of each (a fork's shared prefix).
-pub(crate) struct Budget {
-    used: Cell<u32>,
-    limit: u32,
-    exceeded: Cell<bool>,
-    runs: RefCell<Vec<Run>>,
-}
-
-impl Budget {
-    pub(crate) fn new(limit: u32) -> Budget {
-        Budget {
-            used: Cell::new(0),
-            limit,
-            exceeded: Cell::new(false),
-            runs: RefCell::new(Vec::new()),
-        }
-    }
-
-    /// The default, or what `CAD_REHEARSAL_BUDGET` says (a whole number).
-    pub(crate) fn from_env() -> Budget {
-        let limit = std::env::var("CAD_REHEARSAL_BUDGET")
-            .ok()
-            .and_then(|v| v.trim().parse().ok())
-            .unwrap_or(DEFAULT_BUDGET);
-        Budget::new(limit)
-    }
-
-    pub(crate) fn used(&self) -> (u32, u32) {
-        (self.used.get(), self.limit)
-    }
-}
-
-/// A body run into a directory by a fork, and what the kernel reported.
-struct Run {
-    dir: std::path::PathBuf,
-    body: Body,
-    report: KernelReport,
-    fork: usize,
-}
-
-/// The kernel as one fork sees it: each call counted against the budget, a
-/// body already run served from that run.
-struct Counted<'a> {
-    kernel: &'a dyn Kernel,
-    budget: &'a Budget,
-    /// Which fork it is, in the order played.
-    fork: usize,
-    calls: Cell<u32>,
-    shared: Cell<u32>,
-    repeated: Cell<u32>,
-}
-
-impl Kernel for Counted<'_> {
-    fn run(&self, body: &Body, out_dir: &Path) -> Result<KernelReport, RunError> {
-        // a body already run into this directory: what the kernel said of it
-        // holds (one source, one kernel, one result); the next round run
-        // writes the document
-        if let Some(run) = self
-            .budget
-            .runs
-            .borrow()
-            .iter()
-            .find(|r| r.dir == out_dir && r.body == *body)
-        {
-            // a fork before it ran the prefix; or its own round before ran
-            // this body, and the round after a fact was learned asks again
-            let served = if run.fork < self.fork {
-                &self.shared
-            } else {
-                &self.repeated
-            };
-            served.set(served.get().saturating_add(1));
-            return Ok(run.report.clone());
-        }
-        if self.budget.used.get() >= self.budget.limit {
-            self.budget.exceeded.set(true);
-            return Err(RunError::Incomplete(
-                "the rehearsal budget is spent".to_owned(),
-            ));
-        }
-        self.budget
-            .used
-            .set(self.budget.used.get().saturating_add(1));
-        self.calls.set(self.calls.get().saturating_add(1));
-        let report = self.kernel.run(body, out_dir)?;
-        self.budget.runs.borrow_mut().push(Run {
-            dir: out_dir.to_path_buf(),
-            body: body.clone(),
-            report: report.clone(),
-            fork: self.fork,
-        });
-        Ok(report)
-    }
-
-    fn render(&self, body: &Body, out_dir: &Path) -> Result<KernelReport, RunError> {
-        self.kernel.render(body, out_dir)
-    }
-
-    fn run_assembly(&self, a: &Assembly, out_dir: &Path) -> Result<KernelReport, RunError> {
-        self.kernel.run_assembly(a, out_dir)
-    }
-
-    fn render_assembly(&self, a: &Assembly, out_dir: &Path) -> Result<KernelReport, RunError> {
-        self.kernel.render_assembly(a, out_dir)
-    }
-}
 
 /// A choice point as rehearsal plays it: its node, name, step, the last
 /// step it is live through, and the alternatives as written.
@@ -321,8 +207,9 @@ pub(crate) fn rehearse(
         .iter()
         .any(|p| p.is_error() && !is_gap_refusal(p));
     if ps.is_empty() || refused {
-        return rounds(source, &Choose::new(), kernel, out_dir);
+        return rounds(source, &Choose::new(), &budget.fork(kernel), out_dir);
     }
+    budget.rehearsing();
     let counts: Vec<usize> = ps.iter().map(|p| p.alternatives.len()).collect();
     let mut forks: Vec<ForkFacts> = Vec::new();
     // what refuted each alternative of each choice point, first seen
@@ -338,21 +225,14 @@ pub(crate) fn rehearse(
             .as_ref()
             .and_then(|p| p.iter().zip(&at).position(|(a, b)| a != b))
             .unwrap_or(0);
-        let counted = Counted {
-            kernel,
-            budget,
-            fork: forks.len(),
-            calls: Cell::new(0),
-            shared: Cell::new(0),
-            repeated: Cell::new(0),
-        };
+        let counted = budget.fork(kernel);
         let mut o = rounds(source, &at, &counted, out_dir);
         let taken: Vec<String> = ps
             .iter()
             .zip(&at)
             .map(|(p, n)| p.alternatives.get(*n).cloned().unwrap_or_default())
             .collect();
-        if budget.exceeded.get() {
+        if budget.exceeded() {
             let (used, limit) = budget.used();
             let choice = ps.get(moving).map(|p| p.name.clone()).unwrap_or_default();
             o.status = Status::Failed;
@@ -460,11 +340,12 @@ fn fork(o: &Outcome, alternatives: Vec<String>, verified: bool, k: &Counted<'_>)
         .then(|| o.failures.first().map(refutation))
         .flatten();
     let intent = o.failures.iter().all(|f| matches!(f, Failure::Check(_)));
+    let (calls, shared, repeated) = k.counts();
     ForkFacts {
         alternatives,
         verified,
         chosen: false,
-        tier: if !verified && intent && k.calls.get() == 0 {
+        tier: if !verified && intent && calls == 0 {
             "intent"
         } else {
             "realised"
@@ -472,9 +353,9 @@ fn fork(o: &Outcome, alternatives: Vec<String>, verified: bool, k: &Counted<'_>)
         refutation,
         features: o.features.clone(),
         volume: o.kernel.as_ref().map(|facts| facts.volume),
-        kernel_calls: k.calls.get(),
-        shared: k.shared.get(),
-        repeated: k.repeated.get(),
+        kernel_calls: calls,
+        shared,
+        repeated,
     }
 }
 

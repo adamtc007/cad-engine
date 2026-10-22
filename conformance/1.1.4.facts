@@ -39,6 +39,7 @@ bearing-cap	interface.bolt-holes	resolved to Face11 Face7 Face8 Face9
 bearing-cap	interface.bore	resolved to Face10
 bearing-cap	interface.seat	resolved to Face4
 bearing-cap	interface.top	resolved to Face5
+bearing-cap	kernel_budget	2/200 shared 0 repeated 1
 bearing-cap	status	built
 cube-drawing	body.bbox	50.0000,50.0000,50.0000
 cube-drawing	body.solids	1
@@ -67,6 +68,7 @@ cube-drawing	fcstd.outline.Shape.brp	a19e26ab04ba5e76
 cube-drawing	fcstd.width.SavedGeometry.0.brp	cd1fc536f0d576cd
 cube-drawing	fcstd.width.SavedGeometry.1.brp	5b7e863f06f9a81e
 cube-drawing	feature.cube	predicted (8,12,6,6,1,0) solids 1
+cube-drawing	kernel_budget	2/200 shared 0 repeated 0
 cube-drawing	status	built
 headstock	assembly	4 instances, volume 731455.6007, dof AssemblyDofFacts { instances: 4, grounded: 1, removed: 12, mobility: 6, pending: 1, after: [("cap-1-seated", 15), ("cap-1-bolted", 12), ("cap-2-seated", 9), ("cap-2-bolted", 6), ("spindle-in-bore", 6)], each: [InstanceDofFacts { name: "housing-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cap-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cap-2", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 headstock	body.bbox	120.0000,225.0000,315.0000
@@ -168,6 +170,7 @@ headstock	interference.cap-2.spindle-1	clear by bounds
 headstock	interference.housing-1.cap-1	0.0000 interferes false
 headstock	interference.housing-1.cap-2	0.0000 interferes false
 headstock	interference.housing-1.spindle-1	clear by bounds
+headstock	kernel_budget	8/200 shared 0 repeated 2
 headstock	status	partial
 headstock-parts	assembly	4 instances, volume 731455.6007, dof AssemblyDofFacts { instances: 4, grounded: 0, removed: 0, mobility: 24, pending: 0, after: [], each: [InstanceDofFacts { name: "housing-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }, InstanceDofFacts { name: "cap-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }, InstanceDofFacts { name: "cap-2", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 headstock-parts	body.bbox	520.0000,225.0000,300.0000
@@ -260,6 +263,7 @@ headstock-parts	interference.cap-2.spindle-1	clear by bounds
 headstock-parts	interference.housing-1.cap-1	clear by bounds
 headstock-parts	interference.housing-1.cap-2	clear by bounds
 headstock-parts	interference.housing-1.spindle-1	clear by bounds
+headstock-parts	kernel_budget	7/200 shared 0 repeated 2
 headstock-parts	status	partial
 lathe-stub	assembly	2 instances, volume 731455.6008, dof AssemblyDofFacts { instances: 2, grounded: 1, removed: 0, mobility: 6, pending: 1, after: [("on-the-bed", 6)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 lathe-stub	body.bbox	1000.0000,225.0000,415.0000
@@ -268,7 +272,7 @@ lathe-stub	body.valid	true
 lathe-stub	body.volume	731455.6008
 lathe-stub	export.lathe-stub.dxf	706e5df38bf2fee5
 lathe-stub	export.lathe-stub.pdf	3bbbb9e63e485fdd
-lathe-stub	export.lathe-stub.svg	04971bee3e3ab8fa
+lathe-stub	export.lathe-stub.svg	0c729fed276ddfe0
 lathe-stub	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 lathe-stub	fcstd.Assembly.FCStd.Document.xml	b1c51886835f13d2
 lathe-stub	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
@@ -281,6 +285,7 @@ lathe-stub	instance.bed-1	bed ok bbox Some(([0.0, 0.0, 0.0], [1000.0, 200.0, 100
 lathe-stub	instance.headstock-1	headstock ok bbox Some(([40.0, -0.0, 100.0], [160.0, 225.0, 415.0])) volume Some(1320504.2233)
 lathe-stub	interface.top	pending: the part itself: `bed` is tbd (`bed`)
 lathe-stub	interference.bed-1.headstock-1	0.0000 interferes false
+lathe-stub	kernel_budget	10/200 shared 0 repeated 2
 lathe-stub	status	partial
 plate	body.bbox	40.0000,20.0000,10.0000
 plate	body.solids	1
@@ -308,6 +313,7 @@ plate	fcstd.pad.Shape.brp	f51d180d7611b82b
 plate	fcstd.pad.SuppressedShape.brp	cbf29ce484222325
 plate	feature.hole	predicted (10,15,7,9,1,1) solids 1
 plate	feature.pad	predicted (8,12,6,6,1,0) solids 1
+plate	kernel_budget	1/200 shared 0 repeated 0
 plate	status	built
 spindle-housing	body.bbox	120.0000,80.0000,60.0000
 spindle-housing	body.solids	1
@@ -371,6 +377,7 @@ spindle-housing	feature.hole2	predicted (14,21,9,15,1,3) solids 1
 spindle-housing	feature.hole3	predicted (16,24,10,18,1,4) solids 1
 spindle-housing	feature.hole4	predicted (18,27,11,21,1,5) solids 1
 spindle-housing	feature.pad	predicted (8,12,6,6,1,0) solids 1
+spindle-housing	kernel_budget	1/200 shared 0 repeated 0
 spindle-housing	status	built
 spindle-housing-blind	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-blind	body.solids	1
@@ -407,6 +414,7 @@ spindle-housing-blind	fcstd.pad.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-blind	feature.bore	predicted (10,15,8,9,1,0) solids 1
 spindle-housing-blind	feature.holes	predicted (18,27,12,21,1,4) solids 1
 spindle-housing-blind	feature.pad	predicted (8,12,6,6,1,0) solids 1
+spindle-housing-blind	kernel_budget	1/200 shared 0 repeated 0
 spindle-housing-blind	status	built
 spindle-housing-choice	body.bbox	160.0000,100.0000,60.0000
 spindle-housing-choice	body.solids	1
@@ -451,6 +459,7 @@ spindle-housing-choice	feature.flange	predicted (8,12,6,6,1,0) solids 1
 spindle-housing-choice	feature.flange-edges	settled (16,28,14,14,1,0) solids 1
 spindle-housing-choice	fork.0	["5 mm"] verified false chosen false realised refuted Some("the kernel's body is not one valid solid from `flange-edges` on (valid False, solids 2)") volume None calls 2 shared 0
 spindle-housing-choice	fork.1	["3 mm"] verified true chosen true realised refuted None volume Some("549813.8111") calls 2 shared 1
+spindle-housing-choice	kernel_budget	4/50 shared 1 repeated 0
 spindle-housing-choice	rehearsal_budget	4/50
 spindle-housing-choice	status	built
 spindle-housing-drawing	body.bbox	120.0000,80.0000,60.0000
@@ -530,6 +539,7 @@ spindle-housing-drawing	feature.lead-in	settled (27,41,16,26,1,5) solids 1
 spindle-housing-drawing	interface.bore	resolved to Face15
 spindle-housing-drawing	interface.feet	resolved to Face11 Face12 Face13 Face14
 spindle-housing-drawing	interface.top	resolved to Face1
+spindle-housing-drawing	kernel_budget	6/200 shared 0 repeated 0
 spindle-housing-drawing	status	built
 spindle-housing-dressed	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-dressed	body.solids	1
@@ -603,6 +613,7 @@ spindle-housing-dressed	feature.hole2	predicted (14,21,9,15,1,3) solids 1
 spindle-housing-dressed	feature.hole3	predicted (16,24,10,18,1,4) solids 1
 spindle-housing-dressed	feature.hole4	predicted (18,27,11,21,1,5) solids 1
 spindle-housing-dressed	feature.lead-in	settled (27,41,16,26,1,5) solids 1
+spindle-housing-dressed	kernel_budget	4/200 shared 0 repeated 1
 spindle-housing-dressed	status	built
 spindle-housing-interfaces	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-interfaces	body.solids	1
@@ -653,6 +664,7 @@ spindle-housing-interfaces	interface.bore	resolved to Face15
 spindle-housing-interfaces	interface.bottom	resolved to Face16
 spindle-housing-interfaces	interface.feet	resolved to Face11 Face12 Face13 Face14
 spindle-housing-interfaces	interface.top	resolved to Face1
+spindle-housing-interfaces	kernel_budget	4/200 shared 0 repeated 1
 spindle-housing-interfaces	status	built
 spindle-housing-joined	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-joined	body.solids	1
@@ -680,6 +692,7 @@ spindle-housing-joined	fcstd.pad.Shape.brp	5538edf3c78ba5bd
 spindle-housing-joined	fcstd.pad.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-joined	feature.holes	predicted (18,27,11,21,1,5) solids 1
 spindle-housing-joined	feature.pad	predicted (8,12,6,6,1,0) solids 1
+spindle-housing-joined	kernel_budget	1/200 shared 0 repeated 0
 spindle-housing-joined	status	built
 spindle-housing-patterned	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-patterned	body.solids	1
@@ -737,4 +750,5 @@ spindle-housing-patterned	feature.hole1	predicted (12,18,8,12,1,2) solids 1
 spindle-housing-patterned	feature.holes	predicted (18,27,11,21,1,5) solids 1
 spindle-housing-patterned	feature.pad	predicted (8,12,6,6,1,0) solids 1
 spindle-housing-patterned	feature.row	predicted (14,21,9,15,1,3) solids 1
+spindle-housing-patterned	kernel_budget	1/200 shared 0 repeated 0
 spindle-housing-patterned	status	built

@@ -285,6 +285,12 @@ pub(crate) fn build(o: &Outcome) -> Value {
         "choices": o.rehearsal().map(|r| r.choices.iter().map(choice).collect::<Vec<_>>()),
         "forks": o.rehearsal().map(|r| r.forks.iter().map(fork).collect::<Vec<_>>()),
         "rehearsal_budget": o.rehearsal().map(|r| format!("{}/{}", r.budget.0, r.budget.1)),
+        // every build's kernel calls against its budget, and the rounds
+        // answered from an earlier run of the same content (cad-asm-003
+        // rulings 4 and 5)
+        "kernel_budget": format!("{}/{}", o.budget().used, o.budget().limit),
+        "shared_rounds": o.budget().shared,
+        "repeated_rounds": o.budget().repeated,
         "rounds": o.rounds(),
     })
 }

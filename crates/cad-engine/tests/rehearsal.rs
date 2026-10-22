@@ -143,11 +143,40 @@ fn past_its_budget_the_build_fails_naming_the_choice_point() {
     assert_eq!(o.rehearsal().unwrap().budget, (1, 1));
 }
 
-/// A design with no choice point is built as it always was: nothing
-/// rehearsed, nothing added to its outcome.
+/// A design with no choice point is not rehearsed, but it has a budget all
+/// the same (cad-asm-003 ruling 4): within it, built, its calls reported;
+/// at none, refused at its first call, naming no choice point.
 #[test]
-fn a_design_with_no_choice_point_is_not_rehearsed() {
-    let o = build("plain", &housing("3 mm"), 0);
+fn a_design_with_no_choice_point_is_not_rehearsed_but_has_a_budget() {
+    let o = build("plain", &housing("3 mm"), 10);
     assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
     assert!(o.rehearsal().is_none());
+    let b = o.budget();
+    assert_eq!(b.limit, 10);
+    assert!(b.used >= 1 && b.used <= 10, "{b:?}");
+    let o = build("plain-none", &housing("3 mm"), 0);
+    assert_eq!(o.status(), Status::Failed);
+    assert_eq!(
+        o.failures(),
+        [Failure::RehearsalBudget {
+            choice: String::new(),
+            used: 0,
+            limit: 0,
+        }]
+    );
+}
+
+/// A plain build answers an unchanged lowered body from its earlier run
+/// (cad-asm-003 ruling 5): the interfaces housing's round after its
+/// dress-ups' facts are learned asks the kernel again of a body it has run,
+/// and is answered from that run, counted as repeated; the document is the
+/// one that run wrote.
+#[test]
+fn a_plain_build_answers_an_unchanged_body_from_its_run() {
+    let src = include_str!("../../../examples/spindle-housing-interfaces.cad");
+    let o = build("cached", src, 200);
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    let b = o.budget();
+    assert_eq!((b.used, b.limit, b.shared, b.repeated), (4, 200, 0, 1));
+    assert!(Path::new("target/engine-out/rehearsal/cached/out/Part.FCStd").is_file());
 }

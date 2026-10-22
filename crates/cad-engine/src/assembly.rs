@@ -31,6 +31,7 @@ use cad_vocab::api::{
 };
 
 use crate::build::{bounds, failed, is_gap_refusal, legal_moves, substrate_facts, write_exports};
+use crate::cache::Budget;
 use crate::kernel::Kernel;
 use crate::outcome::{
     AssemblyDofFacts, AssemblyFacts, BalloonFacts, ExportFacts, Failure, InstanceDofFacts,
@@ -38,7 +39,7 @@ use crate::outcome::{
     interfaces,
 };
 use crate::parts::{part_dir, part_facts, sub_facts};
-use crate::rehearse::{Budget, rehearse};
+use crate::rehearse::rehearse;
 
 pub(crate) fn build(
     source: &str,
@@ -164,10 +165,13 @@ pub(crate) fn build(
                 )
             })
             .collect();
+        // the assembly's own runs are counted against the build's budget,
+        // and an unchanged one answered from its run, as a part's are
+        let counted = budget.fork(kernel);
         let run = |checked: &Checked, round: usize| -> Result<(Assembly, Report), Vec<Failure>> {
             let asm = lower_assembly(checked.board(), checked.program(), &documents)
                 .map_err(|e| vec![Failure::Lower(e)])?;
-            let report = kernel.run_assembly(&asm, out_dir).map_err(|e| match e {
+            let report = counted.run_assembly(&asm, out_dir).map_err(|e| match e {
                 RunError::SubstrateDrift(drift) => vec![Failure::SubstrateDrift(drift)],
                 e @ (RunError::Io(_)
                 | RunError::Launch(_)
@@ -270,6 +274,7 @@ pub(crate) fn build(
         instances,
         assembly,
         rehearsal: crate::rehearse::merged(rehearsals, budget),
+        budget: crate::outcome::BudgetFacts::default(),
     }
 }
 

@@ -212,6 +212,16 @@ fn facts_of(o: &Outcome, out: &Path) -> Built {
             );
         }
     }
+    // every build's kernel calls against its budget, and the rounds the
+    // content-addressed cache answered
+    let b = o.budget();
+    f.insert(
+        "kernel_budget".to_owned(),
+        format!(
+            "{}/{} shared {} repeated {}",
+            b.used, b.limit, b.shared, b.repeated
+        ),
+    );
     // rehearsal at the choice points: each settled, every fork with its facts
     if let Some(r) = o.rehearsal() {
         f.insert(
