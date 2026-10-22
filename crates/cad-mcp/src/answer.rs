@@ -394,6 +394,7 @@ fn assembly(a: &AssemblyFacts) -> Value {
             "item": b.item,
             "tip": b.tip,
             "bubble": b.bubble,
+            "edge": b.edge,
         })).collect::<Vec<_>>(),
     })
 }

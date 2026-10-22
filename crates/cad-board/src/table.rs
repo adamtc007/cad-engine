@@ -210,7 +210,7 @@ pub(crate) enum Fact {
     /// The alternative a choice point was settled by.
     Settled(usize),
     /// Where the board placed a balloon: its leader's tip and its bubble.
-    BalloonPlaced([f64; 2], [f64; 2]),
+    BalloonPlaced([f64; 2], [f64; 2], Option<crate::topology::ElementName>),
     /// Where the kernel reports a balloon, held against where it was placed.
     BalloonReported([f64; 2], [f64; 2]),
 }
@@ -282,8 +282,9 @@ impl Row {
             }
             (Record::ViewGroup(g), Fact::Items(items)) => g.items = items,
             (Record::Choice(c), Fact::Settled(n)) => crate::choice::settle(c, n),
-            (Record::Balloon(b), Fact::BalloonPlaced(tip, bubble)) => {
-                b.placed = Some((tip, bubble))
+            (Record::Balloon(b), Fact::BalloonPlaced(tip, bubble, edge)) => {
+                b.placed = Some((tip, bubble));
+                b.edge = edge;
             }
             (Record::Balloon(b), Fact::BalloonReported(tip, bubble)) => {
                 b.reported = Some((tip, bubble));

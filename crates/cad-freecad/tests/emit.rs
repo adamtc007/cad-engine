@@ -78,6 +78,8 @@ fn the_building_half_of_the_script_holds_no_logic() {
     for line in building.lines() {
         let known = [
             "import ",
+            // configuration, not logic: no backup of a document saved over
+            "App.ParamGet('User parameter:BaseApp/Preferences/Document').SetBool('CreateBackupFiles', False)",
             "V = ",
             "doc = ",
             "body = ",

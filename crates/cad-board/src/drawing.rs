@@ -67,6 +67,155 @@ impl SheetSize {
     pub fn parse(s: &str) -> Option<SheetSize> {
         SheetSize::ALL.into_iter().find(|k| k.name() == s)
     }
+
+    /// The paper, landscape: its width and height, mm.
+    fn paper(self) -> [f64; 2] {
+        match self {
+            SheetSize::A4 => [297.0, 210.0],
+            SheetSize::A3 => [420.0, 297.0],
+        }
+    }
+
+    /// The drawing space inside the frame (ISO 5457: 20 mm to the filing
+    /// edge on the left, 10 mm elsewhere), least and greatest corners on the
+    /// sheet from its lower left, mm.
+    fn drawing_space(self) -> ([f64; 2], [f64; 2]) {
+        let [w, h] = self.paper();
+        ([20.0, 10.0], [w - 10.0, h - 10.0])
+    }
+
+    /// The title block in the frame's lower right corner: 180 mm wide (ISO
+    /// 7200), 48 mm high with the row of material, tolerances and scale the
+    /// sheet's template sets above it (read from the A4 and A3 templates).
+    fn title_block(self) -> ([f64; 2], [f64; 2]) {
+        let [w, _] = self.paper();
+        ([w - 190.0, 10.0], [w - 10.0, 58.0])
+    }
+}
+
+/// What a view's predicted extent runs over on its sheet: the title block,
+/// or the frame (out of the drawing space).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OffSheet {
+    TitleBlock,
+    Frame,
+}
+
+/// How far apart a projection group sets its items, mm on the sheet (the
+/// kernel's default spacing, read back on 1.1.4: the headstock's right view
+/// stands 101.25 mm from its front at 1:2, half of each and 15 between).
+const GROUP_SPACING: f64 = 15.0;
+
+impl Board {
+    /// The box all the assembly's instances fill, as the board predicts
+    /// them: what a view of the assembly draws. `None` with no instance
+    /// predicted.
+    fn assembly_box(&self) -> Option<crate::assembly::BoundingBox> {
+        self.iter::<InstanceId>()
+            .into_iter()
+            .filter_map(|i| self.predict_instance(i).map(|p| p.bbox()))
+            .reduce(|a, b| crate::assembly::BoundingBox {
+                min: crate::topology::zip3(a.min, b.min, f64::min),
+                max: crate::topology::zip3(a.max, b.max, f64::max),
+            })
+    }
+
+    /// How wide and high a box is drawn looking along `x` across and `y` up,
+    /// at true size.
+    fn drawn_size(b: &crate::assembly::BoundingBox, x: Vec3, y: Vec3) -> [f64; 2] {
+        let span = |axis: Vec3| {
+            let mut lo = f64::INFINITY;
+            let mut hi = f64::NEG_INFINITY;
+            for k in 0..8u8 {
+                let corner: Vec3 = std::array::from_fn(|i| {
+                    let bit = 1u8 << i;
+                    let (l, h) = (
+                        b.min.get(i).copied().unwrap_or(0.0),
+                        b.max.get(i).copied().unwrap_or(0.0),
+                    );
+                    if k & bit == 0 { l } else { h }
+                });
+                let v = dot(corner, axis);
+                lo = lo.min(v);
+                hi = hi.max(v);
+            }
+            hi - lo
+        };
+        [span(x), span(y)]
+    }
+
+    /// Where a view of the assembly stands on its sheet, as predicted before
+    /// the kernel draws it: its least and greatest corners, mm from the
+    /// sheet's lower left. A view is drawn centred on where it stands; an
+    /// item of a projection group stands beside the group's anchor by half of
+    /// each and the group's spacing (third angle: above, below, left, right;
+    /// one behind beyond the right). `None` for a view of a part's solid,
+    /// whose box the board does not predict before the kernel builds it.
+    fn view_extent(&self, view: ViewId) -> Option<([f64; 2], [f64; 2])> {
+        let v = self.get(view)?;
+        if v.projects().is_some() || v.section().is_some() {
+            return None;
+        }
+        let b = self.assembly_box()?;
+        let s = v.scale();
+        let size = Board::drawn_size(&b, v.x_direction(), v.y_direction()).map(|d| d * s);
+        let centre = match v.group() {
+            None => v.at(),
+            Some((g, slot)) => {
+                let group = self.get(g)?;
+                let anchor = group
+                    .items()
+                    .iter()
+                    .filter_map(|i| self.get(*i))
+                    .find(|i| matches!(i.group(), Some((_, GroupSlot::Anchor))))?;
+                let a = Board::drawn_size(&b, anchor.x_direction(), anchor.y_direction())
+                    .map(|d| d * s);
+                let across = a[0] / 2.0 + GROUP_SPACING + size[0] / 2.0;
+                let up = a[1] / 2.0 + GROUP_SPACING + size[1] / 2.0;
+                let [gx, gy] = group.at();
+                match slot {
+                    GroupSlot::Anchor => [gx, gy],
+                    GroupSlot::Above => [gx, gy + up],
+                    GroupSlot::Below => [gx, gy - up],
+                    GroupSlot::Left => [gx - across, gy],
+                    GroupSlot::Right => [gx + across, gy],
+                    GroupSlot::Behind => [gx + 2.0 * across, gy],
+                }
+            }
+        };
+        let half = size.map(|d| d / 2.0);
+        Some((
+            [centre[0] - half[0], centre[1] - half[1]],
+            [centre[0] + half[0], centre[1] + half[1]],
+        ))
+    }
+
+    /// What a view's predicted extent runs over on its sheet (cad-asm-004
+    /// ruling 7): the title block, if it overlaps it; the frame, if it runs
+    /// out of the drawing space. Empty where it fits, or where the board
+    /// predicts no extent (a view of a part's solid).
+    pub fn off_sheet(&self, view: ViewId) -> Vec<OffSheet> {
+        let Some((lo, hi)) = self.view_extent(view) else {
+            return Vec::new();
+        };
+        let Some(size) = self
+            .get(view)
+            .and_then(|v| self.get(v.sheet()))
+            .map(Sheet::size)
+        else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        let (tl, th) = size.title_block();
+        if lo[0] < th[0] && hi[0] > tl[0] && lo[1] < th[1] && hi[1] > tl[1] {
+            out.push(OffSheet::TitleBlock);
+        }
+        let (dl, dh) = size.drawing_space();
+        if lo[0] < dl[0] || lo[1] < dl[1] || hi[0] > dh[0] || hi[1] > dh[1] {
+            out.push(OffSheet::Frame);
+        }
+        out
+    }
 }
 
 /// Which way a view looks at the solid: the drawing office's names for the

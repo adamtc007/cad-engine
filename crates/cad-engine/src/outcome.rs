@@ -276,6 +276,9 @@ pub struct BalloonFacts {
     pub item: u32,
     pub tip: [f64; 2],
     pub bubble: [f64; 2],
+    /// The view's edge the tip is on (the instance's visible edge nearest
+    /// its projected centre, cad-asm-004 ruling 3), by the kernel's name.
+    pub edge: Option<String>,
 }
 
 /// A mate: its name, how it mates, its two ends (`instance.interface`), its

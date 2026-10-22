@@ -123,7 +123,10 @@ impl Machine<'_> {
                             None => View::of_assembly(path.clone(), sheet, from, scale, [x, y]),
                         };
                         match self.board.add(view) {
-                            Ok(id) => Some(id),
+                            Ok(id) => {
+                                self.sheet_views.push((id, loc));
+                                Some(id)
+                            }
                             Err(err) => {
                                 self.board_problem(err, loc);
                                 return None;
@@ -199,7 +202,15 @@ impl Machine<'_> {
                             ),
                         };
                         match made {
-                            Ok(id) => Some(id),
+                            Ok(id) => {
+                                let items = self
+                                    .board
+                                    .get(id)
+                                    .map(|g| g.items().to_vec())
+                                    .unwrap_or_default();
+                                self.sheet_views.extend(items.into_iter().map(|v| (v, loc)));
+                                Some(id)
+                            }
                             Err(err) => {
                                 self.board_problem(err, loc);
                                 return None;
@@ -612,7 +623,7 @@ impl Machine<'_> {
                     let Some(b) = self.board.get(id).cloned() else {
                         continue;
                     };
-                    let Some((tip, bubble)) =
+                    let Some((tip, bubble, edge)) =
                         self.board.balloon_place(view, geometry, b.instance())
                     else {
                         let name = self
@@ -631,7 +642,7 @@ impl Machine<'_> {
                     };
                     if let Err(err) = self
                         .board
-                        .record_fact(id, BalloonFact::Placed { tip, bubble })
+                        .record_fact(id, BalloonFact::Placed { tip, bubble, edge })
                     {
                         self.board_problem(err, loc);
                     }

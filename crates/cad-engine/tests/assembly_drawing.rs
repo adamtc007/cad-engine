@@ -134,6 +134,21 @@ fn the_headstock_is_drawn_with_its_balloons_table_and_seat_dimension() {
         assert!(doc.contains(ty), "{ty}");
     }
     assert_eq!(doc.matches("type=\"TechDraw::DrawViewBalloon\"").count(), 4);
+    // two rounds, the document saved over once: no backup is left beside it
+    // (cad-asm-004 ruling 5)
+    let backups: Vec<String> = std::fs::read_dir(&out)
+        .unwrap()
+        .filter_map(Result::ok)
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| n.ends_with(".FCBak"))
+        .collect();
+    assert!(backups.is_empty(), "{backups:?}");
+    // each balloon on an edge of its own instance (cad-asm-004 ruling 3)
+    assert!(
+        a.balloons.iter().all(|b| b.edge.is_some()),
+        "{:?}",
+        a.balloons
+    );
 }
 
 /// A tbd part with no envelope is drawn as nothing: a balloon on it has
@@ -181,7 +196,8 @@ fn the_drawn_headstocks_document_is_byte_stable() {
 }
 
 /// The lathe stub: clean at check but for the tbd bed's query (the
-/// headstock's own tbd spindle is its own build's); Partial; the headstock's
+/// headstock's own tbd spindle is its own build's, and the build lists it,
+/// nested); Partial; the headstock's
 /// base on the bed's top pending; the bill with the headstock's nested; a
 /// balloon on each, the bed's item 1; the DXF headless.
 #[test]
@@ -195,6 +211,10 @@ fn the_lathe_stub_holds_the_headstock_as_one_item_on_a_pending_bed() {
     assert_eq!(queries, ["bed"]);
     let (o, _) = lathe("lathe");
     assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
+    // the headstock's own tbd spindle is listed, nested under the name the
+    // lathe knows it by (cad-asm-004 ruling 6)
+    let built: Vec<&str> = o.queries().iter().map(|q| q.node.as_str()).collect();
+    assert_eq!(built, ["bed", "headstock.spindle"]);
     let a = o.assembly().unwrap();
     let mates: Vec<(&str, &str)> = a.mates.iter().map(|m| (m.name.as_str(), m.state)).collect();
     assert_eq!(mates, [("on-the-bed", "pending")]);
@@ -258,4 +278,58 @@ fn the_examples_drawings_are_rendered_by_the_gui() {
         let svg = std::fs::read_to_string(out.join(format!("{stem}.svg"))).unwrap();
         assert!(svg.len() > 1000);
     }
+}
+
+/// A view is held against its sheet at check (cad-asm-004 ruling 7): the
+/// headstock on A4 at 1:2, as cad-asm-004 first laid it, puts its right
+/// view over the title block, a warning naming it (W0001) before anything
+/// is built (from what is predicted then: the tbd spindle's envelope; a
+/// made part's box is its own build's) and again in the build, with every
+/// part's box; on A3, as the example has it, nothing is said.
+#[test]
+fn a_view_over_the_title_block_is_a_warning_at_check() {
+    let lexicon = cad_vocab::api::Lexicon::base().unwrap();
+    let a4 = HEADSTOCK
+        .replace("sheet :size A3", "sheet :size A4")
+        .replace(
+            ":at 100 mm 165 mm :as headstock-views",
+            ":at 60 mm 110 mm :as headstock-views",
+        );
+    assert_ne!(a4, HEADSTOCK);
+    let (path, _) = design("a4", &headless(&a4), "headstock.cad");
+    let r = check_design(&headless(&a4), &lexicon, path.parent().unwrap());
+    let red: Vec<String> = r
+        .problems()
+        .iter()
+        .filter(|p| p.kind.code() == "W0001")
+        .map(|p| p.kind.message())
+        .collect();
+    assert_eq!(red.len(), 1, "{:?}", r.problems());
+    assert!(
+        red[0].contains("`headstock-views.right`") && red[0].contains("over the title block"),
+        "{red:?}"
+    );
+    assert!(
+        !r.has_errors(),
+        "a warning, not an error: {:?}",
+        r.problems()
+    );
+    // built, the parts' own boxes known: the same, and the front clear
+    let o = build_file_with(&path, &Persistent::new(), &path.with_file_name("out"));
+    assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
+    let built: Vec<String> = o
+        .problems()
+        .iter()
+        .filter(|p| p.kind.code() == "W0001")
+        .map(|p| p.kind.message())
+        .collect();
+    assert_eq!(built.len(), 1, "{built:?}");
+    assert!(built[0].contains("`headstock-views.right`"), "{built:?}");
+    let (path, _) = design("a3", &headless(HEADSTOCK), "headstock.cad");
+    let r = check_design(&headless(HEADSTOCK), &lexicon, path.parent().unwrap());
+    assert!(
+        r.problems().iter().all(|p| p.kind.code() != "W0001"),
+        "{:?}",
+        r.problems()
+    );
 }

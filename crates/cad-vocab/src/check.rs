@@ -1216,6 +1216,9 @@ pub(crate) struct Machine<'a> {
     /// views of the assembly, and where: placed and resolved once the mates
     /// have placed the instances.
     pub(crate) assembly_drawn: Vec<(AssemblyDrawn, Loc)>,
+    /// Each view put on a sheet, where the source made it: held against its
+    /// sheet once the instances are placed (cad-asm-004 ruling 7).
+    pub(crate) sheet_views: Vec<(cad_board::api::ViewId, Loc)>,
     /// The parts `part` named, in the order written.
     pub(crate) part_files: Vec<PartFile>,
     /// The alternative to take at each choice point, in written order; the
@@ -1323,6 +1326,7 @@ impl<'a> Machine<'a> {
             offers: Rc::new(Offers::new()),
             mated_at: Vec::new(),
             assembly_drawn: Vec::new(),
+            sheet_views: Vec::new(),
             part_files: Vec::new(),
             choose: Rc::new(Choose::new()),
             choices_read: Vec::new(),
@@ -1399,10 +1403,32 @@ impl<'a> Machine<'a> {
         }
         self.resolve_interfaces();
         self.solve_mates();
+        self.views_on_their_sheets();
         self.resolve_assembly_drawing();
         self.record_choices();
         if self.mode == Mode::Check {
             self.queries = self.list_queries();
+        }
+    }
+
+    /// Each view's predicted extent at its scale held against its sheet's
+    /// drawing space and title block (cad-asm-004 ruling 7): an overlap is
+    /// the checker's red pencil, a warning naming it, never silent.
+    fn views_on_their_sheets(&mut self) {
+        if self.mode != Mode::Check {
+            return;
+        }
+        for (view, loc) in std::mem::take(&mut self.sheet_views) {
+            let over = self.board.off_sheet(view);
+            if over.is_empty() {
+                continue;
+            }
+            let name = self
+                .board
+                .get(view)
+                .map(|v| v.name().to_owned())
+                .unwrap_or_default();
+            self.problem(ProblemKind::OffSheet { view: name, over }, loc);
         }
     }
 

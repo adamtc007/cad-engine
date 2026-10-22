@@ -3,6 +3,7 @@ pub mod cad_board::api
 pub enum cad_board::api::BalloonFact
 pub cad_board::api::BalloonFact::Placed
 pub cad_board::api::BalloonFact::Placed::bubble: [f64; 2]
+pub cad_board::api::BalloonFact::Placed::edge: core::option::Option<cad_board::api::ElementName>
 pub cad_board::api::BalloonFact::Placed::tip: [f64; 2]
 pub cad_board::api::BalloonFact::Reported
 pub cad_board::api::BalloonFact::Reported::bubble: [f64; 2]
@@ -13,7 +14,6 @@ impl core::cmp::PartialEq for cad_board::api::BalloonFact
 pub fn cad_board::api::BalloonFact::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::BalloonFact
 pub fn cad_board::api::BalloonFact::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_board::api::BalloonFact
 pub enum cad_board::api::BoardError
 pub cad_board::api::BoardError::BalloonMoved
 pub cad_board::api::BoardError::BalloonMoved::balloon: cad_board::api::BalloonId
@@ -721,6 +721,17 @@ pub fn cad_board::api::Number::fmt(&self, &mut core::fmt::Formatter<'_>) -> core
 impl core::hash::Hash for cad_board::api::Number
 pub fn cad_board::api::Number::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::Number
+pub enum cad_board::api::OffSheet
+pub cad_board::api::OffSheet::Frame
+pub cad_board::api::OffSheet::TitleBlock
+impl core::clone::Clone for cad_board::api::OffSheet
+pub fn cad_board::api::OffSheet::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::OffSheet
+impl core::cmp::PartialEq for cad_board::api::OffSheet
+pub fn cad_board::api::OffSheet::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::OffSheet
+pub fn cad_board::api::OffSheet::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::OffSheet
 pub enum cad_board::api::Operation
 pub cad_board::api::Operation::Additive
 pub cad_board::api::Operation::SubtractiveBlind
@@ -1197,6 +1208,7 @@ pub fn cad_board::api::AssemblyDof::fmt(&self, &mut core::fmt::Formatter<'_>) ->
 impl core::marker::Copy for cad_board::api::AssemblyDof
 pub struct cad_board::api::Balloon
 impl cad_board::api::Balloon
+pub fn cad_board::api::Balloon::edge(&self) -> core::option::Option<&cad_board::api::ElementName>
 pub fn cad_board::api::Balloon::instance(&self) -> cad_board::api::InstanceId
 pub fn cad_board::api::Balloon::item(&self) -> u32
 pub fn cad_board::api::Balloon::name(&self) -> &str
@@ -1300,7 +1312,7 @@ pub fn cad_board::api::Board::start(&self) -> cad_board::api::Cursor
 pub fn cad_board::api::Board::tip(&self, cad_board::api::Cursor) -> core::option::Option<cad_board::api::NodeId>
 pub fn cad_board::api::Board::verdict(&self, cad_board::api::Word, cad_board::api::Cursor) -> cad_board::api::Verdict
 impl cad_board::api::Board
-pub fn cad_board::api::Board::balloon_place(&self, cad_board::api::ViewId, &cad_board::api::ViewGeometry, cad_board::api::InstanceId) -> core::option::Option<([f64; 2], [f64; 2])>
+pub fn cad_board::api::Board::balloon_place(&self, cad_board::api::ViewId, &cad_board::api::ViewGeometry, cad_board::api::InstanceId) -> core::option::Option<([f64; 2], [f64; 2], core::option::Option<cad_board::api::ElementName>)>
 impl cad_board::api::Board
 pub fn cad_board::api::Board::bill(&self, impl core::convert::Into<alloc::string::String>) -> cad_board::api::Bom
 pub fn cad_board::api::Board::bom_item(&self, cad_board::api::InstanceId) -> core::option::Option<u32>
@@ -1311,6 +1323,8 @@ impl cad_board::api::Board
 pub fn cad_board::api::Board::mate_pending(&self, &cad_board::api::Mate) -> bool
 pub fn cad_board::api::Board::mobility(&self) -> alloc::vec::Vec<cad_board::api::Mobility>
 pub fn cad_board::api::Board::mobility_after_each_mate(&self) -> alloc::vec::Vec<(cad_board::api::MateId, i64)>
+impl cad_board::api::Board
+pub fn cad_board::api::Board::off_sheet(&self, cad_board::api::ViewId) -> alloc::vec::Vec<cad_board::api::OffSheet>
 impl cad_board::api::Board
 pub fn cad_board::api::Board::solve(&mut self) -> core::result::Result<alloc::vec::Vec<cad_board::api::InstanceId>, (cad_board::api::MateId, cad_board::api::MateRefusal)>
 impl core::clone::Clone for cad_board::api::Board

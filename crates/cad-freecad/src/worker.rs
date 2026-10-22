@@ -18,7 +18,7 @@
 //! the same end marker, and goes into the round's report, as a per-run round's
 //! does (cad-asm-000 ruling 6). FreeCAD is named here only (rule 8).
 
-use crate::run::{Report, RunError, STDERR, done, freecadcmd};
+use crate::run::{Report, RunError, STDERR, done};
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -120,7 +120,7 @@ fn off() -> bool {
 }
 
 fn start(driver: &Path) -> Result<Live, String> {
-    let mut command = Command::new(freecadcmd());
+    let mut command = crate::run::headless();
     command
         .arg("-c")
         .arg(format!("exec(open({:?}).read())", driver.to_string_lossy()));

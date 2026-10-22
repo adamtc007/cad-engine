@@ -183,6 +183,9 @@ pub cad_vocab::api::ProblemKind::NotOnePlanarFace
 pub cad_vocab::api::ProblemKind::NotOnePlanarFace::detail: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotOnePlanarFace::reference: alloc::string::String
 pub cad_vocab::api::ProblemKind::NotOnePlanarFace::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::OffSheet
+pub cad_vocab::api::ProblemKind::OffSheet::over: alloc::vec::Vec<cad_board::drawing::OffSheet>
+pub cad_vocab::api::ProblemKind::OffSheet::view: alloc::string::String
 pub cad_vocab::api::ProblemKind::OrphanComment
 pub cad_vocab::api::ProblemKind::PartFile
 pub cad_vocab::api::ProblemKind::PartFile::file: alloc::string::String

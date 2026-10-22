@@ -69,6 +69,10 @@ pub(crate) fn build(
     let mut parts = Parts::new();
     let mut built: BTreeMap<&str, Status> = BTreeMap::new();
     let mut rehearsals = Vec::new();
+    // a sub-assembly's own open questions, its tbd parts among them, listed
+    // in the parent nested under the name it is known by (`headstock.spindle`,
+    // cad-asm-004 ruling 6), at the `part` word that brings it in
+    let mut nested: Vec<cad_vocab::api::QueryItem> = Vec::new();
     for pf in first.part_files() {
         let Some(src) = sources.get(pf.file()) else {
             continue;
@@ -111,6 +115,13 @@ pub(crate) fn build(
         };
         if let Some(r) = o.rehearsal() {
             rehearsals.push(r.clone());
+        }
+        if sub {
+            nested.extend(o.queries().iter().map(|q| cad_vocab::api::QueryItem {
+                node: format!("{}.{}", pf.name(), q.node),
+                loc: pf.loc(),
+                ..q.clone()
+            }));
         }
         built.insert(pf.file(), o.status());
         let facts = if sub {
@@ -259,7 +270,7 @@ pub(crate) fn build(
         interfaces: interfaces(&board),
         dimensions: dims,
         exports: drawn.exports,
-        queries: rep.queries().to_vec(),
+        queries: rep.queries().iter().cloned().chain(nested).collect(),
         kernel: kernel_facts,
         features: Vec::new(),
         problems: rep.problems().to_vec(),
@@ -437,6 +448,7 @@ fn read_drawing(
                 item: on.item(),
                 tip,
                 bubble,
+                edge: on.edge().map(|e| e.as_str().to_owned()),
             });
         }
     }

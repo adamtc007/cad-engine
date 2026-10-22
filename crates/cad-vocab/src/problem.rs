@@ -321,6 +321,13 @@ pub enum ProblemKind {
         word: String,
         why: String,
     },
+    /// A view whose predicted extent at its scale runs over its sheet's
+    /// title block or out of its drawing space (a warning: cad-asm-004
+    /// ruling 7).
+    OffSheet {
+        view: String,
+        over: Vec<cad_board::api::OffSheet>,
+    },
     /// An interface an assembly exposes outward is not what the instance's
     /// part offers there: another kind, nominal or fit.
     ExposedMismatch {
@@ -411,6 +418,8 @@ impl ProblemKind {
             ProblemKind::ExposedMismatch { .. } => "C0076",
             ProblemKind::Bom(_) => "C0077",
             ProblemKind::AssemblyDrawing { .. } => "C0078",
+            // the checker's red pencil: a warning, its own letter
+            ProblemKind::OffSheet { .. } => "W0001",
             ProblemKind::Mate { code, .. } => code,
             ProblemKind::SketchStillOpen => "C0031",
             ProblemKind::SketchNotFree { .. } => "C0032",
@@ -425,9 +434,9 @@ impl ProblemKind {
     /// still sound, but a reviewer should see them. Everything else is an error.
     pub(crate) fn severity(&self) -> DiagnosticSeverity {
         match self {
-            ProblemKind::LongDefinition { .. } | ProblemKind::Unpredicted { .. } => {
-                DiagnosticSeverity::Warning
-            }
+            ProblemKind::LongDefinition { .. }
+            | ProblemKind::Unpredicted { .. }
+            | ProblemKind::OffSheet { .. } => DiagnosticSeverity::Warning,
             // not an error: the word waits for the kernel to say what the word before it made
             ProblemKind::Illegal {
                 why: Why::Unpredicted(_),
@@ -542,6 +551,16 @@ impl ProblemKind {
             ),
             ProblemKind::Bom(why) => format!("`bom`: {why}"),
             ProblemKind::AssemblyDrawing { word, why } => format!("`{word}`: {why}"),
+            ProblemKind::OffSheet { view, over } => format!(
+                "`{view}`, as the board predicts it at its scale, runs {}: a larger sheet, a smaller scale or another place",
+                over.iter()
+                    .map(|o| match o {
+                        cad_board::api::OffSheet::TitleBlock => "over the title block",
+                        cad_board::api::OffSheet::Frame => "out of the drawing space",
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" and ")
+            ),
             ProblemKind::ExposedMismatch {
                 interface,
                 instance,

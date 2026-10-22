@@ -1,4 +1,5 @@
 import FreeCAD as App, Part, Sketcher, Import
+App.ParamGet('User parameter:BaseApp/Preferences/Document').SetBool('CreateBackupFiles', False)
 V = App.Vector
 doc = App.newDocument('rt')
 body = doc.addObject('PartDesign::Body', 'Plate')

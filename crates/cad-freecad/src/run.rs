@@ -23,6 +23,18 @@ pub(crate) fn freecadcmd() -> String {
     std::env::var("FREECADCMD").unwrap_or_else(|_| FREECADCMD.to_string())
 }
 
+/// The headless binary as a run starts it: with its user settings in a
+/// file of the engine's own (`-u`), so that what an emitted script sets (the
+/// backup preference off, cad-asm-004 ruling 5) is never saved into the
+/// user's own FreeCAD settings when the process ends (probed on 1.1.4: a
+/// per-run `freecadcmd` saves them), and a run does not read them either.
+pub(crate) fn headless() -> Command {
+    let mut c = Command::new(freecadcmd());
+    c.arg("-u")
+        .arg(crate::substrate::cache_dir().join("headless-user.cfg"));
+    c
+}
+
 /// FreeCAD's own TechDraw templates, beside the binary that runs them
 /// (`Resources/bin/freecadcmd` → `Resources/share/Mod/TechDraw/Templates`):
 /// a path only this crate knows (Law 13).
@@ -187,7 +199,7 @@ fn execute(
 
 /// Run a script in headless FreeCAD and read back the facts it printed.
 pub(crate) fn run_headless(script: &Path) -> Result<Report, RunError> {
-    let out = Command::new(freecadcmd())
+    let out = headless()
         .arg("-c")
         .arg(format!("exec(open({:?}).read())", script.to_string_lossy()))
         .output()

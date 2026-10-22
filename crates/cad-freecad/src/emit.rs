@@ -633,10 +633,18 @@ for k, b in bl:
     R(f"balloon.{k}.text", b.Text)
 "#;
 
+/// A headless run keeps no backup of a document it saves over (cad-asm-004
+/// ruling 5): a two-round build would otherwise leave the first round's as
+/// `.FCBak` beside the second. A parameter set is configuration, not logic;
+/// it lands in the engine's own settings file (`run::headless`), never the
+/// user's.
+const NO_BACKUPS: &str = "App.ParamGet('User parameter:BaseApp/Preferences/Document').SetBool('CreateBackupFiles', False)";
+
 pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
     let mut s = String::new();
     let w = &mut s;
     emitln!(w, "import FreeCAD as App, Part, Sketcher, Import");
+    emitln!(w, "{NO_BACKUPS}");
     if !b.drawing.pages.is_empty() {
         emitln!(w, "import TechDraw");
     }
@@ -786,6 +794,7 @@ pub(crate) fn assembly_to_python(a: &Assembly, out: &Path, fcstd: &str) -> Strin
     let w = &mut s;
     let at = |doc: &str| out.join(doc).to_string_lossy().into_owned();
     emitln!(w, "import FreeCAD as App, Part");
+    emitln!(w, "{NO_BACKUPS}");
     if !a.drawing.pages.is_empty() {
         emitln!(w, "import TechDraw");
     }

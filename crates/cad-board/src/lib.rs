@@ -70,9 +70,10 @@ pub mod api {
     };
     pub use crate::drawing::{
         Curve2, Dimension, DimensionFact, DimensionId, DimensionKind, DimensionSide, Export,
-        ExportFormat, ExportId, Exported, GroupId, GroupSlot, InView, Measure, Projection, Section,
-        SectionSide, Sheet, SheetId, SheetSize, Stub, TitleBlock, Unmeasurable, View, ViewEdge,
-        ViewGeometry, ViewGroup, ViewId, ViewVertex, resolve_between, resolve_in_view,
+        ExportFormat, ExportId, Exported, GroupId, GroupSlot, InView, Measure, OffSheet,
+        Projection, Section, SectionSide, Sheet, SheetId, SheetSize, Stub, TitleBlock,
+        Unmeasurable, View, ViewEdge, ViewGeometry, ViewGroup, ViewId, ViewVertex, resolve_between,
+        resolve_in_view,
     };
     pub use crate::footprint::{Footprint, Outline};
     pub use crate::frame::{Frame, FrameOrigin, NoFrame, face_frame};

@@ -133,6 +133,7 @@ impl core::fmt::Debug for cad_engine::api::AssemblyFacts
 pub fn cad_engine::api::AssemblyFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::BalloonFacts
 pub cad_engine::api::BalloonFacts::bubble: [f64; 2]
+pub cad_engine::api::BalloonFacts::edge: core::option::Option<alloc::string::String>
 pub cad_engine::api::BalloonFacts::instance: alloc::string::String
 pub cad_engine::api::BalloonFacts::item: u32
 pub cad_engine::api::BalloonFacts::name: alloc::string::String
