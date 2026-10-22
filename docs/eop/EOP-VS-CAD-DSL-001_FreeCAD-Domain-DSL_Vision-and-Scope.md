@@ -50,6 +50,8 @@ A hole on the board is a **query**: the node that holds it, what is missing, the
 
 **Law 13. The lexicon is substrate-independent** (ruled 2026-10-20). Source files and the lexicon never name FreeCAD, its object types, properties or Python; FreeCAD appears only in `cad-lower` (the typed document model) and `cad-freecad` (emitter and executor), and a breaking change in FreeCAD is absorbed there: the mappings move, the words do not (the rule-8 scan enforces the mechanical half). API changes are fully absorbed; behavioural changes in the kernel are detected, not absorbed: the runbook carries the kernel version, `build` compares prediction with fact, and a substrate upgrade shows up as mismatches to re-rule, never as silent drift. `examples/*.cad` with their recorded facts are the conformance suite for a version bump, run at a tranche exit.
 
+**Law 14. The board never rules on what it cannot decide** (ruled 2026-10-22). Every move is one of three: provably legal at the intent tier (types, references, ledgers), provably illegal (a ledger unbalances, a reference is Lost, a mate over-constrains), or undecidable by rules (whether a fillet survives, a boolean on coincident faces, a cut crossing a footprint). The third class is never silently allowed or refused: it is named (`NeedsRehearsal`, `Pending`), counted in every build report (`settled`), and asked of the oracle, whose answer is a fact. The board is sound where it rules and honest where it cannot; it is not watertight over all states, and no board over a geometry kernel can be. The measure of the board at scale is therefore liveness, not soundness: the undecided fraction of moves and its cost in kernel calls, both bounded and both reported (the liveness ledger, T4 entry gate).
+
 ### Substrate change detection
 
 Law 13 is made mechanical by three detectors, one per level at which the substrate can move; none of them absorbs a change, each stops and names the row (ruled 2026-10-20).
@@ -337,10 +339,12 @@ The end state is a centre lathe designed top-down: assembly intent, with its req
 | T1 Part modelling | Parser and checker for the chosen syntax; parameters, Sketcher and PartDesign base words; MCP `vocabulary`, `check`, `build`; Zed wiring | A real part (e.g. the spindle housing) built from source, checked and built from Zed |
 | T2 References and drawings | Named topology references; TechDraw sheets, views, sections, dimensions; `render` and `export` | A dimensioned drawing regenerates unchanged from source |
 | T3 Assembly | Runtime mate solver, App::Link instances with placements, BOM | A multi-part assembly placed by mates, tested in Rust |
-| T4 Solid ops and derived vocabulary | Part/OCCT operations; word definitions; a library of shop words | Derived words reused across two projects |
+| T4 Solid ops and derived vocabulary | Part/OCCT operations; word definitions; a library of shop words; the board core extracted for CA and UBO (rule 16); the register's first run; the lathe's first real parts | Derived words reused across two projects; the register's proposals ruled; liveness ledger within gate on the spindle |
 | T5 Other workbenches | Out of scope; a workbench is admitted only with its own board, and none is planned | Per-workbench V&S addendum before build |
 
 **T1 entry gate (added 2026-10-19):** the formal board specification exists in Rust before any parser work: element kinds, DoF table, the Euler delta per reaction (ruled 2026-10-19, was "Euler operator subset in use"), the three ledgers, and the reference result type; tested red-then-green on the plate, including the Euler balance above.
+
+**T4 entry gate (added 2026-10-22, Law 14):** a liveness ledger exists and is measured before any lathe part is drawn, on a revolved part with 150 or more faces (a spindle: shoulders, journals, a relief, a taper) with every journal and shoulder exposed; the same part with two identical journals so Ambiguous arises and is resolved by provenance, not position; a composite seat, one interface over several coplanar faces, mated as one site; an edit mid-history with every downstream interface re-resolving; kernel-call and wall-clock budgets for the whole. The ledger reports Resolved, Ambiguous, Lost and NeedsRehearsal counts per build beside the three ledgers. Lost near zero and NeedsRehearsal bounded is the gate; otherwise the row that frays (naming, footprints, composite sites, read-back matching) is fixed before T4 proceeds.
 
 **Proving ladder:** plate with a hole (T0, done) → spindle housing as a single part with declared interfaces (T1 and T2) → headstock sub-assembly mated at interfaces (T3) → the full lathe from assembly intent (T4 exit). Intent is specified top-down from the lathe's requirements; validity is satisfied bottom-up through the tiers.
 
@@ -379,6 +383,20 @@ Q1, Q2, Q8 and Q12 are ruled; Q9 is settled by construction at the T1 entry gate
 ## The viewer link
 
 FreeCAD's GUI stays the engineer's viewer and the human's pointing surface; it is never the source of truth (Law 1). The link between Sage and FreeCAD has the shape of an editor-agent protocol (as Zed's ACP): **context up** — the designer selects a face or edge in FreeCAD, the link resolves it to a board reference (`block top-of`) and sends that to Sage; **changes down** — Sage edits `.cad` source, rebuilds, and the viewer reloads the document and highlights what changed; **GUI edits** are never silently absorbed: they are captured from FreeCAD's command journal and offered back as a source diff for the designer to accept, or disallowed. Mechanically it is a minimal FreeCAD addon in the GUI process (load, reload, highlight, report selection, stream the journal; no logic) on a local socket to the engine, and it is the same process as the GUI executor mode that renders page SVG/PDF (Appendix A), so the two converge into one live backend (Q7). The Sage web UI does not embed FreeCAD: the build exports glTF and the browser renders it for review. Three surfaces, one board: Zed for source, FreeCAD for deep work and selection, the Sage UI for review. Dispatch: T3 with the persistent worker (ruled 2026-10-20).
+
+## The register
+
+The drawing office keeps a register; so does the board. Every build is proof-carrying, so every build leaves a structured record: per step, predicted or settled or contradicted; every refutation with its facts; every reference's resolution; every rehearsal fork kept or discarded; kernel calls against budget. That corpus (`conformance/*.facts`, the forks in each outcome, the receipts) is the feedback loop's input, and the register is the batch pass that reads it (ruled 2026-10-22 as a V&S capability).
+
+| Pattern in the register | Meaning | Where the change lands |
+| --- | --- | --- |
+| A step class always `settled` with the same delta under the same stated conditions | A prediction we could make but do not | Appendix B: a catalogue row with its condition, promoted from "the kernel's to say" to predicted |
+| Refutations recurring with a describable precondition (a fillet radius at or over half the wall; a cut within tolerance of an edge) | A kernel failure predictable from source | A check rule: a C-code with the condition stated, refused before the oracle is asked |
+| The same word sequence across designs | A missing word | A derived word in a pack: the shop vocabulary growing by factoring |
+| Words whose steps are refuted far more than others | Realised risk by word class | Rehearsal budget allocation; `legal_moves` ordering |
+| Ambiguous or Lost clustering on a reference shape | A naming weakness | Provenance or interface design, targeted |
+
+Two rules make the loop safe. Nothing is applied automatically: the pass emits proposals with the runbooks that support them, in the dispatch's shape, and the owner rules on each as on a receipt. And a promotion is a stated condition the ledger or checker verifies, never a frequency: "held in 40 of 40 runs" is evidence for a rule, not the rule (Laws 10 and 14). The register runs offline, at a tranche exit, over everything built since the last; it never feeds `legal_moves` without a ruling in between. SemOS decision contracts are the shape of a proposal; the CAD register is the richest instance because its oracle gives exact facts.
 
 ## The journal as oracle
 
