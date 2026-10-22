@@ -640,10 +640,25 @@ for k, b in bl:
 /// user's.
 const NO_BACKUPS: &str = "App.ParamGet('User parameter:BaseApp/Preferences/Document').SetBool('CreateBackupFiles', False)";
 
-/// The settings the process runs with, as facts: the file it was started
-/// with (`-u`) and what the pinned file says it is (cad-asm-005 ruling 4).
+/// The settings the process runs with, as facts: the files it was started
+/// with (`-u`, `-s`) and what the pinned files say they are (cad-asm-005
+/// ruling 4, cad-asm-006 ruling 2).
 const SETTINGS: &str = "R('settings.file', App.ConfigGet('UserParameter'))
 R('settings.pinned', App.ParamGet('User parameter:BaseApp/Preferences/CadEngine').GetString('Settings', ''))
+R('settings.system', App.ConfigGet('SystemParameter'))
+R('settings.system_pinned', App.ParamGet('System parameter:CadEngine').GetString('Settings', ''))
+";
+
+/// The GUI renderer's read-back of a written page's balloons (cad-asm-006
+/// ruling 3): of the balloons the page's scene holds (TechDraw's
+/// `QGIViewBalloon`, user type 36 of `QGIUserTypes.h`), how many have their
+/// bubble (the child drawn one above the balloon) painted with a visible
+/// fill, against the `n` the drawing places. Transport: a count read, judged
+/// by the renderer (`run::unsettled`).
+const BUBBLES: &str = "def bubbles(page, n):
+    scenes = [v.scene() for v in Gui.getMainWindow().findChildren(QtWidgets.QGraphicsView) if v.scene() is not None and v.scene().objectName() == page]
+    filled = [c for s in scenes[:1] for b in s.items() if b.type() == 65536 + 36 for c in b.childItems() if c.zValue() == b.zValue() + 1 and c.brush().style() != QtCore.Qt.NoBrush and c.brush().color().alpha() > 0]
+    return f'{len(filled)}/{n}'
 ";
 
 pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
@@ -994,7 +1009,11 @@ pub(crate) fn render_to_python(
         w,
         "def R(k, v): out.write(f\"RESULT {{k}}={{v}}\\n\"); out.flush()"
     );
+    w.push_str(BUBBLES);
     emitln!(w, "try:");
+    for l in SETTINGS.lines() {
+        emitln!(w, "    {l}");
+    }
     emitln!(w, "    doc = App.openDocument({fcstd:?})");
     emitln!(w, "    doc.recompute()");
     for e in &d.exports {
@@ -1010,6 +1029,13 @@ pub(crate) fn render_to_python(
         let (views, dims) = on_page(d, &e.page);
         settled_report(w, &views, &dims);
         emitln!(w, "    TechDrawGui.{call}(p, {:?})", to.to_string_lossy());
+        let balloons = d.balloons.iter().filter(|b| b.page == e.page).count();
+        emitln!(
+            w,
+            "    R('settled.bubbles.{}', bubbles('{}', {balloons}))",
+            e.path,
+            e.page
+        );
     }
     emitln!(w, "    R('render.mode', 'gui')");
     emitln!(w, "    R('done', True)");

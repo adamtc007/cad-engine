@@ -77,8 +77,8 @@ headstock	body.valid	true
 headstock	body.volume	731455.6007
 headstock	dimension.seat-centres	Some(60.0) drawn Some("60.00 mm")
 headstock	export.headstock.dxf	bd13b69a45680a2b
-headstock	export.headstock.pdf	01d02e79c93a1d59
-headstock	export.headstock.svg	0bf6d5a95b17fa3a
+headstock	export.headstock.pdf	86180dd777b81014
+headstock	export.headstock.svg	a4f121251a9a3bf0
 headstock	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 headstock	fcstd.Assembly.FCStd.BoxCorners	df9bd827ffe0e7e9
 headstock	fcstd.Assembly.FCStd.Document.xml	703f23233582e604
@@ -271,8 +271,8 @@ lathe-stub	body.solids	2
 lathe-stub	body.valid	true
 lathe-stub	body.volume	731455.6008
 lathe-stub	export.lathe-stub.dxf	706e5df38bf2fee5
-lathe-stub	export.lathe-stub.pdf	8601aad074672120
-lathe-stub	export.lathe-stub.svg	f5a365a3820dff1f
+lathe-stub	export.lathe-stub.pdf	1e75c37484896e09
+lathe-stub	export.lathe-stub.svg	222d2f590acd1dd0
 lathe-stub	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 lathe-stub	fcstd.Assembly.FCStd.Document.xml	c25dfef058919a0e
 lathe-stub	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d

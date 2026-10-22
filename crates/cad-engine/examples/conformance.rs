@@ -13,6 +13,7 @@
 //!     conformance --record          write conformance/<version>.facts
 //!     conformance [--baseline V]    compare with conformance/<V>.facts (default 1.1.4)
 //!     conformance --repeat N        build each example N times: byte-stable?
+//!                                   and was the machine quiet (load average)?
 //!
 //! The comparison writes a report, `target/conformance/<version>-vs-<V>.md`:
 //! predicted, settled and contradicted per feature, and every fact that
@@ -324,6 +325,41 @@ fn read_facts(path: &Path) -> BTreeMap<(String, String), String> {
         .collect()
 }
 
+/// The machine's one-minute load average, where it can be read (`sysctl
+/// vm.loadavg` on macOS, `/proc/loadavg` elsewhere).
+fn load_average() -> Option<f64> {
+    let text = std::fs::read_to_string("/proc/loadavg").ok().or_else(|| {
+        std::process::Command::new("sysctl")
+            .args(["-n", "vm.loadavg"])
+            .output()
+            .ok()
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+    })?;
+    text.split(|c: char| c.is_whitespace() || c == '{')
+        .find(|w| !w.is_empty())
+        .and_then(|w| w.parse().ok())
+}
+
+/// Whether the machine was quiet while the builds ran: byte stability is
+/// claimed on a quiet machine only, because the GUI renderer races under
+/// load (cad-asm-006 ruling 3). Quiet is a one-minute load average at most
+/// half the cores', before the builds and after them.
+fn quiet(before: Option<f64>, after: Option<f64>) -> String {
+    let cores = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
+    let limit = cores as f64 / 2.0;
+    match (before, after) {
+        (Some(b), Some(a)) => format!(
+            "machine {}: load average {b:.2} before, {a:.2} after, {cores} cores (quiet at most {limit:.1})",
+            if b <= limit && a <= limit {
+                "quiet"
+            } else {
+                "NOT quiet"
+            }
+        ),
+        _ => "machine: load average unreadable, quiet not known".to_owned(),
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let flag = |f: &str| args.iter().any(|a| a == f);
@@ -342,6 +378,7 @@ fn main() {
     let mut header = String::new();
     let mut unstable = Vec::new();
     let mut timings = Vec::new();
+    let load_before = load_average();
     for (name, path) in examples() {
         let mut first: Option<BTreeMap<String, String>> = None;
         for k in 0..repeat {
@@ -404,10 +441,11 @@ fn main() {
     if repeat > 1 {
         let total: f64 = timings.iter().map(|(_, t)| t.as_secs_f64()).sum();
         println!(
-            "{} examples x {repeat} builds, {:.1} s in all; byte-stable: {}",
+            "{} examples x {repeat} builds, {:.1} s in all; byte-stable: {}; {}",
             table.len(),
             total,
-            if unstable.is_empty() { "yes" } else { "no" }
+            if unstable.is_empty() { "yes" } else { "no" },
+            quiet(load_before, load_average())
         );
         for (name, _, _, _) in &table {
             let t: Vec<f64> = timings

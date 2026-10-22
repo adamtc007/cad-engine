@@ -218,3 +218,42 @@ fn the_housing_drawing_renders_as_svg_and_pdf() {
     assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
     assert!(o.rendered().is_some());
 }
+
+/// Each file under the user's FreeCAD preferences, with when it last changed.
+fn preferences() -> Vec<(std::path::PathBuf, Option<std::time::SystemTime>)> {
+    fn walk(d: &Path, out: &mut Vec<(std::path::PathBuf, Option<std::time::SystemTime>)>) {
+        for e in std::fs::read_dir(d).into_iter().flatten().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                walk(&p, out);
+            }
+            out.push((p.clone(), e.metadata().and_then(|m| m.modified()).ok()));
+        }
+    }
+    let mut out = Vec::new();
+    if let Some(h) = std::env::var_os("HOME") {
+        walk(&Path::new(&h).join("Library/Preferences/FreeCAD"), &mut out);
+    }
+    out.sort();
+    out
+}
+
+/// The GUI renderer runs on the pinned settings, user and system, as the
+/// headless runs do (cad-asm-006 rulings 2, 3): a GUI render leaves every
+/// file under the user's FreeCAD preferences as it was.
+#[test]
+#[cfg_attr(not(freecad_gui), ignore = "starts the FreeCAD GUI: set FREECAD_GUI")]
+fn a_gui_render_leaves_the_users_preferences_as_they_were() {
+    let before = preferences();
+    let out = Path::new("target/fc-out/render-preferences");
+    let o = build(
+        &format!("{CUBE}drawing export :as svg :to cube-drawing.svg\n"),
+        out,
+    );
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    assert_eq!(
+        o.exports().iter().map(|e| e.executor).collect::<Vec<_>>(),
+        [Executor::Gui]
+    );
+    assert_eq!(preferences(), before, "the user's preferences changed");
+}

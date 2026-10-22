@@ -82,14 +82,24 @@ fn under_constrained_sketch_is_caught() {
 }
 
 /// The headless process runs on the settings pinned in the repository
-/// (cad-asm-005 ruling 4): started with the cache's copy of
-/// `substrate/headless-user.cfg` (`-u`), it reads the value only the pinned
-/// file holds; the user's own FreeCAD settings are neither read nor written.
+/// (cad-asm-005 ruling 4, cad-asm-006 ruling 2): started with the cache's
+/// copies of `substrate/headless-user.cfg` (`-u`) and
+/// `substrate/headless-system.cfg` (`-s`), it reads the values only the
+/// pinned files hold; the user's own FreeCAD settings are neither read nor
+/// written, the system file (which FreeCAD rewrites each run) included.
 #[test]
 fn a_run_uses_the_pinned_settings_file() {
-    let own = std::env::var_os("HOME")
-        .map(|h| Path::new(&h).join("Library/Preferences/FreeCAD/v1-1/user.cfg"));
-    let before = own.as_ref().and_then(|p| std::fs::read(p).ok());
+    let own = std::env::var_os("HOME").map(|h| {
+        let dir = Path::new(&h).join("Library/Preferences/FreeCAD/v1-1");
+        [dir.join("user.cfg"), dir.join("system.cfg")]
+    });
+    let stamp = |files: &[std::path::PathBuf; 2]| {
+        files
+            .iter()
+            .map(|f| std::fs::metadata(f).and_then(|m| m.modified()).ok())
+            .collect::<Vec<_>>()
+    };
+    let before = own.as_ref().map(stamp);
     let r = cad_freecad::api::run(&plate(), Path::new("target/fc-out-settings")).expect("run");
     let cache = std::env::var_os("CAD_CACHE")
         .map(std::path::PathBuf::from)
@@ -100,10 +110,16 @@ fn a_run_uses_the_pinned_settings_file() {
         "{r:#?}"
     );
     assert_eq!(r["settings.pinned"], "substrate/headless-user.cfg");
+    assert_eq!(
+        Path::new(&r["settings.system"]),
+        cache.join("headless-system.cfg"),
+        "{r:#?}"
+    );
+    assert_eq!(r["settings.system_pinned"], "substrate/headless-system.cfg");
     let pinned = std::fs::read_to_string("../../substrate/headless-user.cfg").unwrap();
     assert!(pinned.contains("<FCText Name=\"Settings\">substrate/headless-user.cfg</FCText>"));
     assert_eq!(
-        own.as_ref().and_then(|p| std::fs::read(p).ok()),
+        own.as_ref().map(stamp),
         before,
         "the user's own settings are untouched"
     );

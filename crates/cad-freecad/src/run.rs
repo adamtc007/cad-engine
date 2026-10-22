@@ -33,33 +33,53 @@ pub(crate) fn freecadcmd() -> String {
 /// another machine reads the same preferences; each process starts from a
 /// fresh copy of them in the cache (the process saves into its copy when it
 /// ends), written whole and renamed into place so no start reads half of it.
+/// The system settings are pinned beside them (`-s`, cad-asm-006 ruling 2):
+/// FreeCAD rewrites its `system.cfg` on every run, so no run writes outside
+/// the cache.
 pub(crate) fn headless() -> Result<Command, std::io::Error> {
+    let mut c = Command::new(freecadcmd());
+    pinned_settings(&mut c)?;
+    Ok(c)
+}
+
+/// Start `c` on fresh copies of the pinned settings, user (`-u`) and system
+/// (`-s`): the GUI renderer's start too (cad-asm-006 ruling 3).
+fn pinned_settings(c: &mut Command) -> Result<(), std::io::Error> {
+    c.arg("-u").arg(pinned_copy(SETTINGS)?);
+    c.arg("-s").arg(pinned_copy(SYSTEM_SETTINGS)?);
+    Ok(())
+}
+
+/// A fresh copy in the cache of the settings file `name` pinned under
+/// `substrate/`.
+fn pinned_copy(name: &str) -> Result<PathBuf, std::io::Error> {
     // where the pins are (`CAD_SUBSTRATE_DIR` may name another place for
     // the schemas), else the repository's own
-    let pinned = std::fs::read(crate::substrate::pinned_dir().join(SETTINGS)).or_else(|_| {
+    let pinned = std::fs::read(crate::substrate::pinned_dir().join(name)).or_else(|_| {
         std::fs::read(
             Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../substrate")
-                .join(SETTINGS),
+                .join(name),
         )
     })?;
     let dir = crate::substrate::cache_dir();
     std::fs::create_dir_all(&dir)?;
-    let copy = dir.join(SETTINGS);
+    let copy = dir.join(name);
     // a name of the start's own, so that two starting at once do not share it
     static STARTS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let n = STARTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let part = dir.join(format!("{SETTINGS}.{}.{n}", std::process::id()));
+    let part = dir.join(format!("{name}.{}.{n}", std::process::id()));
     std::fs::write(&part, pinned)?;
     std::fs::rename(&part, &copy)?;
-    let mut c = Command::new(freecadcmd());
-    c.arg("-u").arg(copy);
-    Ok(c)
+    Ok(copy)
 }
 
 /// The headless settings file's name, pinned under `substrate/` and copied
 /// into the cache.
 pub(crate) const SETTINGS: &str = "headless-user.cfg";
+
+/// The system settings file's name, pinned and copied beside it.
+pub(crate) const SYSTEM_SETTINGS: &str = "headless-system.cfg";
 
 /// FreeCAD's own TechDraw templates, beside the binary that runs them
 /// (`Resources/bin/freecadcmd` → `Resources/share/Mod/TechDraw/Templates`):
@@ -331,7 +351,10 @@ pub(crate) fn settled(
 }
 
 /// What a GUI run reports it had not drawn when it wrote the page: each view
-/// with no visible edge, each dimension with no value.
+/// with no visible edge, each dimension with no value, each page whose
+/// balloons were not all drawn with their bubbles filled, by the file it was
+/// written to (`filled/balloons`, read after it is written; cad-asm-006
+/// ruling 3).
 pub(crate) fn unsettled(report: &Report) -> Vec<String> {
     report
         .iter()
@@ -342,6 +365,10 @@ pub(crate) fn unsettled(report: &Report) -> Vec<String> {
             } else if let Some(dim) = k.strip_prefix("settled.dim.") {
                 let valued = v.parse::<f64>().is_ok_and(|x| x.abs() > 1e-9);
                 (!valued).then(|| format!("dimension `{dim}` has no value"))
+            } else if let Some(file) = k.strip_prefix("settled.bubbles.") {
+                let (filled, all) = v.split_once('/').unwrap_or((v, ""));
+                (filled != all)
+                    .then(|| format!("`{file}` has {filled} of {all} balloon bubbles drawn filled"))
             } else {
                 None
             }
@@ -353,7 +380,9 @@ pub(crate) fn unsettled(report: &Report) -> Vec<String> {
 /// is stopped if it does not finish in time.
 pub(crate) fn run_gui(script: &Path, result: &Path) -> Result<Report, RunError> {
     let _ = std::fs::remove_file(result);
-    let mut child = Command::new(freecad_gui())
+    let mut gui = Command::new(freecad_gui());
+    pinned_settings(&mut gui).map_err(RunError::Io)?;
+    let mut child = gui
         .arg(script)
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
@@ -435,6 +464,35 @@ mod tests {
                 "dimension `bore_diameter` has no value",
                 "view `section_a` has no geometry"
             ]
+        );
+    }
+
+    /// A balloon whose bubble the GUI drew transparent (seen under load on
+    /// the headstock, cad-asm-006) leaves the page unsettled, refused and
+    /// drawn again like a view with no geometry.
+    #[test]
+    fn a_page_is_unsettled_by_a_balloon_drawn_without_its_fill() {
+        let report = |v: &str| -> Report {
+            [("settled.bubbles.headstock.svg".to_owned(), v.to_owned())].into()
+        };
+        assert!(unsettled(&report("4/4")).is_empty());
+        assert!(unsettled(&report("0/0")).is_empty());
+        assert_eq!(
+            unsettled(&report("3/4")),
+            ["`headstock.svg` has 3 of 4 balloon bubbles drawn filled"]
+        );
+        let attempts = std::cell::Cell::new(0);
+        let r = settled(
+            |pause| {
+                attempts.set(attempts.get() + 1);
+                Ok(report(if pause == 0 { "3/4" } else { "4/4" }))
+            },
+            || {},
+        )
+        .expect("settled the second time");
+        assert_eq!(
+            (attempts.get(), r.get("render.retried")),
+            (2, Some(&"True".to_owned()))
         );
     }
 }

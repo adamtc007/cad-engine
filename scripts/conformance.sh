@@ -6,6 +6,8 @@
 #   scripts/conformance.sh --record      record the installed FreeCAD's facts
 #   scripts/conformance.sh               compare the installed FreeCAD with 1.1.4
 #   scripts/conformance.sh --repeat 5    build each example 5 times: byte-stable?
+#                                        (and was the machine quiet: load average
+#                                        before and after, cad-asm-006 ruling 3)
 #
 # With FREECAD_NEXT naming another FreeCAD (its freecadcmd, or the .app), the
 # comparison is run on it too: the schema drift is reported, not refused
