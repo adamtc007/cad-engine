@@ -1324,7 +1324,7 @@ pub fn cad_board::api::Board::mate_pending(&self, &cad_board::api::Mate) -> bool
 pub fn cad_board::api::Board::mobility(&self) -> alloc::vec::Vec<cad_board::api::Mobility>
 pub fn cad_board::api::Board::mobility_after_each_mate(&self) -> alloc::vec::Vec<(cad_board::api::MateId, i64)>
 impl cad_board::api::Board
-pub fn cad_board::api::Board::off_sheet(&self, cad_board::api::ViewId) -> alloc::vec::Vec<cad_board::api::OffSheet>
+pub fn cad_board::api::Board::off_sheet(&self, cad_board::api::ViewId, core::option::Option<&cad_board::api::BoundingBox>) -> alloc::vec::Vec<cad_board::api::OffSheet>
 impl cad_board::api::Board
 pub fn cad_board::api::Board::solve(&mut self) -> core::result::Result<alloc::vec::Vec<cad_board::api::InstanceId>, (cad_board::api::MateId, cad_board::api::MateRefusal)>
 impl core::clone::Clone for cad_board::api::Board

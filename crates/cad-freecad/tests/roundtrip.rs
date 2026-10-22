@@ -80,3 +80,31 @@ fn under_constrained_sketch_is_caught() {
     let r = cad_freecad::api::run(&b, Path::new("target/fc-out")).expect("freecad run");
     assert_eq!(r["sketch.Outline.fully_constrained"], "False");
 }
+
+/// The headless process runs on the settings pinned in the repository
+/// (cad-asm-005 ruling 4): started with the cache's copy of
+/// `substrate/headless-user.cfg` (`-u`), it reads the value only the pinned
+/// file holds; the user's own FreeCAD settings are neither read nor written.
+#[test]
+fn a_run_uses_the_pinned_settings_file() {
+    let own = std::env::var_os("HOME")
+        .map(|h| Path::new(&h).join("Library/Preferences/FreeCAD/v1-1/user.cfg"));
+    let before = own.as_ref().and_then(|p| std::fs::read(p).ok());
+    let r = cad_freecad::api::run(&plate(), Path::new("target/fc-out-settings")).expect("run");
+    let cache = std::env::var_os("CAD_CACHE")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| Path::new(&std::env::var_os("HOME").unwrap()).join(".cache/cad-engine"));
+    assert_eq!(
+        Path::new(&r["settings.file"]),
+        cache.join("headless-user.cfg"),
+        "{r:#?}"
+    );
+    assert_eq!(r["settings.pinned"], "substrate/headless-user.cfg");
+    let pinned = std::fs::read_to_string("../../substrate/headless-user.cfg").unwrap();
+    assert!(pinned.contains("<FCText Name=\"Settings\">substrate/headless-user.cfg</FCText>"));
+    assert_eq!(
+        own.as_ref().and_then(|p| std::fs::read(p).ok()),
+        before,
+        "the user's own settings are untouched"
+    );
+}

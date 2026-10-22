@@ -8,4 +8,4 @@ cad-engine 37 # cad-asm-005 step 3: Outcome::budget, every build's kernel calls 
 cad-freecad 17 # cad-asm-004 step 3: render_assembly
 cad-lower 5 # cad-asm-001 step 3: lower_assembly
 cad-mcp 11 # cad-asm-004 step 2: the bom tool
-cad-vocab 67 # cad-asm-004 step 3: check_assembly_drawn, the source checked again with the kernel's views of the assembly
+cad-vocab 68 # cad-asm-006 step 1: Report::views_off_sheet, a part's views held against their sheet once its box is a fact

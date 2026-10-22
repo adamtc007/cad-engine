@@ -162,3 +162,41 @@ fn the_housing_drawing_builds_dimensioned_by_the_kernel_and_regenerates_byte_sta
     assert_ne!(normalised(&third.join("Part.FCStd")), a);
     assert_ne!(dxf(&third), dxf(&first));
 }
+
+/// A part view is held against its sheet once the part's box is a fact
+/// (cad-asm-005 ruling 3): the housing's group moved down to 60, 45 on its
+/// A4 sheet puts the right view over the title block. The check, with no
+/// box for the solid, says nothing; the build, the box reported after the
+/// first round, warns naming the view (W0001) and still builds. As the
+/// example has it, nothing is said.
+#[test]
+fn a_part_view_over_the_title_block_is_a_warning_at_build() {
+    let moved = SOURCE.replace(
+        ":scale 1:2 :at 85 mm 85 mm :as housing-views",
+        ":scale 1:2 :at 60 mm 45 mm :as housing-views",
+    );
+    assert_ne!(moved, SOURCE);
+    let w0001 = |o: &Outcome| -> Vec<String> {
+        o.problems()
+            .iter()
+            .filter(|p| p.kind.code() == "W0001")
+            .map(|p| p.kind.message())
+            .collect()
+    };
+    let lexicon = Lexicon::base().expect("lexicon");
+    assert!(
+        check(&moved, &lexicon)
+            .problems()
+            .iter()
+            .all(|p| p.kind.code() != "W0001")
+    );
+    let (o, _) = built(&moved, "housing-a4-moved");
+    let red = w0001(&o);
+    assert_eq!(red.len(), 1, "{red:?}");
+    assert!(
+        red[0].contains("`housing-views.right`") && red[0].contains("over the title block"),
+        "{red:?}"
+    );
+    let (o, _) = built(SOURCE, "housing-a4-as-written");
+    assert!(w0001(&o).is_empty(), "{:?}", w0001(&o));
+}

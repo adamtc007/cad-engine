@@ -97,6 +97,8 @@ R("body.volume", round(shp.Volume, 4))
 bb = shp.BoundBox
 R("body.bbox", f"{bb.XLength:.4f},{bb.YLength:.4f},{bb.ZLength:.4f}")
 R("body.bounds", f"{bb.XMin:.4f},{bb.YMin:.4f},{bb.ZMin:.4f},{bb.XMax:.4f},{bb.YMax:.4f},{bb.ZMax:.4f}")
+R('settings.file', App.ConfigGet('UserParameter'))
+R('settings.pinned', App.ParamGet('User parameter:BaseApp/Preferences/CadEngine').GetString('Settings', ''))
 for k, x in pg + gr + vw + dd + bl + tb:
     bad = [s for s in x.State if s in ("Invalid", "Error", "Touched")]
     R(f"drawing.{k}.state", "|".join(bad) or "ok")

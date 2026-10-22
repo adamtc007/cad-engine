@@ -640,6 +640,12 @@ for k, b in bl:
 /// user's.
 const NO_BACKUPS: &str = "App.ParamGet('User parameter:BaseApp/Preferences/Document').SetBool('CreateBackupFiles', False)";
 
+/// The settings the process runs with, as facts: the file it was started
+/// with (`-u`) and what the pinned file says it is (cad-asm-005 ruling 4).
+const SETTINGS: &str = "R('settings.file', App.ConfigGet('UserParameter'))
+R('settings.pinned', App.ParamGet('User parameter:BaseApp/Preferences/CadEngine').GetString('Settings', ''))
+";
+
 pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
     let mut s = String::new();
     let w = &mut s;
@@ -744,6 +750,7 @@ R("body.bbox", f"{bb.XLength:.4f},{bb.YLength:.4f},{bb.ZLength:.4f}")
 R("body.bounds", f"{bb.XMin:.4f},{bb.YMin:.4f},{bb.ZMin:.4f},{bb.XMax:.4f},{bb.YMax:.4f},{bb.ZMax:.4f}")
 "#,
     );
+    w.push_str(SETTINGS);
     w.push_str(DRAWING_REPORT);
     emitln!(w, "doc.saveAs({fcstd:?})");
     emitln!(w, "Import.export([body], {step:?})");
@@ -875,6 +882,7 @@ def B(s):
 def S(o): return "|".join([x for x in o.State if x in ("Invalid", "Error", "Touched")]) or "ok"
 "#,
     );
+    w.push_str(SETTINGS);
     emitln!(
         w,
         "R('assembly.links', len([o for o in doc.Objects if o.TypeId == 'App::Link']))"

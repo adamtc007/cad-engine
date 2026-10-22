@@ -548,6 +548,7 @@ pub fn cad_vocab::api::Report::program(&self) -> &cad_vocab::api::Program
 pub fn cad_vocab::api::Report::queries(&self) -> &[cad_vocab::api::QueryItem]
 pub fn cad_vocab::api::Report::settled(&self) -> &[alloc::string::String]
 pub fn cad_vocab::api::Report::unpredicted(&self) -> usize
+pub fn cad_vocab::api::Report::views_off_sheet(&self, &cad_board::assembly::BoundingBox) -> alloc::vec::Vec<cad_vocab::api::Problem>
 impl cad_vocab::api::Report
 pub fn cad_vocab::api::Report::has_errors(&self) -> bool
 pub fn cad_vocab::api::Report::is_clean(&self) -> bool

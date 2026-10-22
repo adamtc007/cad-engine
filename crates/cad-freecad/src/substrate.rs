@@ -168,7 +168,7 @@ pub(crate) fn cache_dir() -> PathBuf {
 
 /// Where the pinned schemas are: `substrate/` in the repository, or
 /// `CAD_SUBSTRATE_DIR`.
-fn pinned_dir() -> PathBuf {
+pub(crate) fn pinned_dir() -> PathBuf {
     std::env::var_os("CAD_SUBSTRATE_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../substrate"))

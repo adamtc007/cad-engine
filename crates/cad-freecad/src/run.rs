@@ -28,12 +28,38 @@ pub(crate) fn freecadcmd() -> String {
 /// backup preference off, cad-asm-004 ruling 5) is never saved into the
 /// user's own FreeCAD settings when the process ends (probed on 1.1.4: a
 /// per-run `freecadcmd` saves them), and a run does not read them either.
-pub(crate) fn headless() -> Command {
+/// The settings are pinned in the repository beside the schemas
+/// (`substrate/headless-user.cfg`, cad-asm-005 ruling 4), so a run on
+/// another machine reads the same preferences; each process starts from a
+/// fresh copy of them in the cache (the process saves into its copy when it
+/// ends), written whole and renamed into place so no start reads half of it.
+pub(crate) fn headless() -> Result<Command, std::io::Error> {
+    // where the pins are (`CAD_SUBSTRATE_DIR` may name another place for
+    // the schemas), else the repository's own
+    let pinned = std::fs::read(crate::substrate::pinned_dir().join(SETTINGS)).or_else(|_| {
+        std::fs::read(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../substrate")
+                .join(SETTINGS),
+        )
+    })?;
+    let dir = crate::substrate::cache_dir();
+    std::fs::create_dir_all(&dir)?;
+    let copy = dir.join(SETTINGS);
+    // a name of the start's own, so that two starting at once do not share it
+    static STARTS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = STARTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let part = dir.join(format!("{SETTINGS}.{}.{n}", std::process::id()));
+    std::fs::write(&part, pinned)?;
+    std::fs::rename(&part, &copy)?;
     let mut c = Command::new(freecadcmd());
-    c.arg("-u")
-        .arg(crate::substrate::cache_dir().join("headless-user.cfg"));
-    c
+    c.arg("-u").arg(copy);
+    Ok(c)
 }
+
+/// The headless settings file's name, pinned under `substrate/` and copied
+/// into the cache.
+pub(crate) const SETTINGS: &str = "headless-user.cfg";
 
 /// FreeCAD's own TechDraw templates, beside the binary that runs them
 /// (`Resources/bin/freecadcmd` → `Resources/share/Mod/TechDraw/Templates`):
@@ -200,6 +226,7 @@ fn execute(
 /// Run a script in headless FreeCAD and read back the facts it printed.
 pub(crate) fn run_headless(script: &Path) -> Result<Report, RunError> {
     let out = headless()
+        .map_err(RunError::Io)?
         .arg("-c")
         .arg(format!("exec(open({:?}).read())", script.to_string_lossy()))
         .output()

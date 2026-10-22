@@ -120,7 +120,8 @@ fn off() -> bool {
 }
 
 fn start(driver: &Path) -> Result<Live, String> {
-    let mut command = crate::run::headless();
+    let mut command =
+        crate::run::headless().map_err(|e| format!("could not copy its settings: {e}"))?;
     command
         .arg("-c")
         .arg(format!("exec(open({:?}).read())", driver.to_string_lossy()));

@@ -892,6 +892,12 @@ pub(crate) fn rounds(
         } else {
             Status::Partial
         };
+        // each view of the part held against its sheet now that the part's
+        // box is a fact (cad-asm-005 ruling 3)
+        let mut problems = rep.problems().to_vec();
+        if let Some(solid) = report.get("body.bounds").and_then(|b| bounds(b)) {
+            problems.extend(rep.views_off_sheet(&solid));
+        }
         let mut dims_drawn = dimensions(&board);
         for d in &mut dims_drawn {
             d.text = texts
@@ -910,7 +916,7 @@ pub(crate) fn rounds(
             queries: rep.queries().to_vec(),
             kernel: kernel_facts(&report),
             features,
-            problems: rep.problems().to_vec(),
+            problems,
             unpredicted: rep.unpredicted(),
             settled: rep.settled().to_vec(),
             errored: rep.errored().to_vec(),

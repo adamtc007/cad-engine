@@ -24,7 +24,11 @@ It also follows into the App-side C++ for the types the lowering creates
 emitter's own): for each, its class chain within the modules read (`Pad` →
 `FeatureExtrude` → `ProfileBased` → …), every property declared along it with
 its type, the values of each enumeration, and which of them the lowering sets
-and where each is declared. Each recipe carries two hashes, Appendix A's
+and where each is declared. A property is read where it is declared plainly
+(one or several to a line, `App::PropertyLength Length, Height, Width;`, as
+the Part primitives do) and where `App::Link` declares it by macro
+(`LINK_PROPS_DEFINE` over a `LINK_PARAM_EXT…` sequence, cad-asm-001 ruling 7);
+an App target lists its own App classes in the chain. Each recipe carries two hashes, Appendix A's
 recipe-hash columns, one row per lowering target (V&S "Substrate change
 detection", the source-recipe level): the set hash, over the properties the
 lowering sets (each with its type and enumeration values), whose drift stops a
@@ -370,7 +374,37 @@ def lowering_recipes():
 
 
 CLASS_DECL = r"class\s+(?:\w+Export\s+)?{name}\s*:\s*((?:public\s+[\w:]+\s*,?\s*)+)\{{"
-PROP_DECL = re.compile(r"^\s*((?:\w+\s*::\s*)?Property\w+)\s+(\w+)\s*;", re.M)
+PROP_DECL = re.compile(r"^\s*((?:\w+\s*::\s*)?Property\w+)\s+(\w+(?:\s*,\s*\w+)*)\s*;", re.M)
+# App::Link's properties are declared by macro (src/App/Link.h):
+# `LINK_PROPS_DEFINE(SEQ)` defines each `LINK_PARAM_EXT…(NAME…)` in the
+# sequence `#define SEQ`, each named and typed by `#define LINK_PARAM_NAME(...)
+# (Name, ctype, App::PropertyType, …)`; `_TYPE` gives a derived type, `_NAME`
+# another property name
+LINK_PROPS = re.compile(r"LINK_PROPS_DEFINE\(\s*(\w+)\s*\)")
+LINK_PARAM_USE = re.compile(r"LINK_PARAM_EXT(_TYPE|_NAME|_ATYPE)?\(\s*(\w+)\s*(?:,\s*([\w:]+)\s*)?\)")
+
+
+def macro(text, name):
+    """The body of `#define name` in the text, its continuation lines joined."""
+    m = re.search(r"#define\s+" + re.escape(name) + r"\b(?:\([^)]*\))?((?:[^\n]*\\\n)*[^\n]*)", text)
+    return m.group(1).replace("\\\n", " ") if m else None
+
+
+def link_props(text, body):
+    """The properties a class defines through `LINK_PROPS_DEFINE`: (type, name)."""
+    out = []
+    for seq in LINK_PROPS.findall(body):
+        for how, param, arg in LINK_PARAM_USE.findall(macro(text, seq) or ""):
+            fields = re.match(r"\s*\(\s*(\w+)\s*,[^,]*,\s*([\w:]+)", macro(text, f"LINK_PARAM_{param}") or "")
+            if not fields:
+                continue
+            name, kind = fields.group(1), fields.group(2)
+            if how == "_TYPE":
+                kind = arg
+            elif how == "_NAME":
+                name = arg
+            out.append((kind, name))
+    return out
 ENUM_DEF = re.compile(r"const\s+char\s*\*\s*(?:\w+::)?(\w+)::(\w+)\s*\[\]\s*=\s*\{([^}]*)\}", re.S)
 SET_ENUMS = re.compile(r"\b(\w+)\.setEnums\(\s*(\w+)\s*\)")
 
@@ -439,7 +473,9 @@ def recipe(tree, ty, sets):
             continue
         path, bases, body, cpp = found
         chain.append(f"{module}::{name}")
-        for kind, prop in PROP_DECL.findall(body):
+        props = [(kind, p.strip()) for kind, ps in PROP_DECL.findall(body) for p in ps.split(",")]
+        props += link_props(tree.read(path) or "", body)
+        for kind, prop in props:
             decls.setdefault(prop, (f"{module}::{name}", kind.split("::")[-1].strip()))
         values = {f"{m.group(1)}::{m.group(2)}": re.findall(r'"([^"]*)"', m.group(3)) for m in ENUM_DEF.finditer(cpp)}
         for prop, table in SET_ENUMS.findall(cpp):
@@ -501,7 +537,12 @@ def recipe_block(tree, commit, previous):
         )
         was_set, was_chain = previous.get(r.ty, (None, None))
         mark = lambda was, now: f" (changed, was `{was}`)" if was and was != now else ""
-        own = [c.split("::")[-1] for c in r.chain if not c.startswith(("App::", "Base::"))]
+        # the core App classes are not listed, but an App target's own are
+        core = ("App::DocumentObject", "App::TransactionalObject", "App::ExtensionContainer",
+                "App::PropertyContainer", "App::DocumentObjectExtension", "App::Extension", "App::GeoFeature")
+        listed = lambda c: not c.startswith(("App::", "Base::")) or (
+            r.ty.startswith("App::") and not c.startswith(core) and not c.startswith("Base::"))
+        own = [c.split("::")[-1] for c in r.chain if listed(c)]
         out.append(
             f"| `{r.ty}` | {' > '.join(own)} | {where} | `{r.set_hash}`{mark(was_set, r.set_hash)} | `{r.chain_hash}`{mark(was_chain, r.chain_hash)} |"
         )

@@ -149,14 +149,23 @@ impl Board {
     /// sheet's lower left. A view is drawn centred on where it stands; an
     /// item of a projection group stands beside the group's anchor by half of
     /// each and the group's spacing (third angle: above, below, left, right;
-    /// one behind beyond the right). `None` for a view of a part's solid,
-    /// whose box the board does not predict before the kernel builds it.
-    fn view_extent(&self, view: ViewId) -> Option<([f64; 2], [f64; 2])> {
+    /// one behind beyond the right). A view of a part's solid draws `solid`,
+    /// the box the kernel reported once it has built it (cad-asm-005 ruling
+    /// 3): `None` before then, the board not predicting it.
+    fn view_extent(
+        &self,
+        view: ViewId,
+        solid: Option<&crate::assembly::BoundingBox>,
+    ) -> Option<([f64; 2], [f64; 2])> {
         let v = self.get(view)?;
-        if v.projects().is_some() || v.section().is_some() {
+        if v.section().is_some() {
             return None;
         }
-        let b = self.assembly_box()?;
+        let b = match (v.projects(), solid) {
+            (Some(_), Some(b)) => *b,
+            (Some(_), None) => return None,
+            (None, _) => self.assembly_box()?,
+        };
         let s = v.scale();
         let size = Board::drawn_size(&b, v.x_direction(), v.y_direction()).map(|d| d * s);
         let centre = match v.group() {
@@ -193,9 +202,15 @@ impl Board {
     /// What a view's predicted extent runs over on its sheet (cad-asm-004
     /// ruling 7): the title block, if it overlaps it; the frame, if it runs
     /// out of the drawing space. Empty where it fits, or where the board
-    /// predicts no extent (a view of a part's solid).
-    pub fn off_sheet(&self, view: ViewId) -> Vec<OffSheet> {
-        let Some((lo, hi)) = self.view_extent(view) else {
+    /// predicts no extent. A view of an assembly is held against the
+    /// instances' predicted box; a view of a part's solid against `solid`,
+    /// the part's box once the kernel has reported it.
+    pub fn off_sheet(
+        &self,
+        view: ViewId,
+        solid: Option<&crate::assembly::BoundingBox>,
+    ) -> Vec<OffSheet> {
+        let Some((lo, hi)) = self.view_extent(view, solid) else {
             return Vec::new();
         };
         let Some(size) = self

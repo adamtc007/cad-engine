@@ -76,6 +76,9 @@ pub struct Report {
     /// The parts made in files of their own that `part` named, in the order
     /// written: what the runtime builds, each as its own design.
     pub(crate) part_files: Vec<PartFile>,
+    /// Each view put on a sheet, where the source made it: held against its
+    /// sheet again once the part's box is a fact.
+    pub(crate) sheet_views: Vec<(cad_board::api::ViewId, Loc)>,
 }
 
 /// A part made in a file of its own, as `part` names it: the file as written
@@ -246,6 +249,22 @@ impl Report {
     /// written: what the runtime builds, each as its own design.
     pub fn part_files(&self) -> &[PartFile] {
         &self.part_files
+    }
+
+    /// Each view of the part's solid held against its sheet with `solid`,
+    /// the part's box as the kernel reported it (cad-asm-005 ruling 3): a
+    /// warning naming each overlap (W0001), as the check gives for a view of
+    /// an assembly before anything is built.
+    pub fn views_off_sheet(&self, solid: &cad_board::api::BoundingBox) -> Vec<Problem> {
+        self.sheet_views
+            .iter()
+            .filter_map(|(view, loc)| {
+                let over = self.board.off_sheet(*view, Some(solid));
+                let name = self.board.get(*view)?.name().to_owned();
+                (!over.is_empty())
+                    .then(|| Problem::new(ProblemKind::OffSheet { view: name, over }, *loc))
+            })
+            .collect()
     }
 }
 
@@ -442,6 +461,7 @@ fn run_all<'a>(
         errored: m.errored,
         queries: m.queries,
         part_files: m.part_files,
+        sheet_views: m.sheet_views,
     }
 }
 
@@ -1418,8 +1438,8 @@ impl<'a> Machine<'a> {
         if self.mode != Mode::Check {
             return;
         }
-        for (view, loc) in std::mem::take(&mut self.sheet_views) {
-            let over = self.board.off_sheet(view);
+        for (view, loc) in self.sheet_views.clone() {
+            let over = self.board.off_sheet(view, None);
             if over.is_empty() {
                 continue;
             }
