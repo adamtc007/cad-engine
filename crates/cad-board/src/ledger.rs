@@ -50,7 +50,7 @@ impl Euler {
 }
 
 /// Sketch degrees of freedom: Σ geometry DoF − Σ constraint DoF, read from the
-/// DoF table in [`crate::dof`].
+/// DoF table (`dof.rs`).
 ///
 /// Zero is necessary for a fully constrained sketch, not sufficient: rigidity
 /// and degenerate tangencies are the solver's to judge (V&S: CAD fundamentals).

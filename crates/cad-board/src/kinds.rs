@@ -225,7 +225,7 @@ impl DatumKind {
     ];
 }
 
-/// Layer 4, sketch geometry. DoF per kind is in [`crate::dof`].
+/// Layer 4, sketch geometry. DoF per kind is in the board's DoF table (`dof.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum SketchGeometryKind {
     Point,
@@ -247,7 +247,7 @@ impl SketchGeometryKind {
     ];
 }
 
-/// Layer 4, sketch constraints. DoF removed per kind is in [`crate::dof`].
+/// Layer 4, sketch constraints. DoF removed per kind is in the board's DoF table (`dof.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ConstraintKind {
     /// Two points made one.
