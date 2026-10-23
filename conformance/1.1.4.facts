@@ -1,4 +1,4 @@
-# conformance facts: every examples/*.cad built on kernel 1.1.4 (20260928 (Git shallow)), OCCT 7.8.1, set hash a06e8d6a7db47811, chain hash 55b9b9a6ef8d89aa, pinned substrate/1.1.4.json
+# conformance facts: every examples/*.cad built on kernel 1.1.4 (20260928 (Git shallow)), OCCT 7.8.1, set hash d597c48ccbdc87e8, chain hash cb16fe94bd2dae59, pinned substrate/1.1.4.json
 # example	key	value (scripts/conformance.sh --record)
 bearing-cap	body.bbox	120.0000,80.0000,15.0000
 bearing-cap	body.solids	1
@@ -103,6 +103,132 @@ cube-drawing	feature.cube	predicted (8,12,6,6,1,0) solids 1
 cube-drawing	kernel_budget	2/200 shared 0 repeated 0
 cube-drawing	liveness	resolved 2 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 cube-drawing	status	built
+fixture-plate	body.bbox	160.0000,100.0000,20.0000
+fixture-plate	body.solids	1
+fixture-plate	body.valid	true
+fixture-plate	body.volume	271643.6924
+fixture-plate	fcstd.Document.xml	afc19baf9ca08de2
+fixture-plate	fcstd.Part.Shape.Map.txt	f4505c12e3a74e39
+fixture-plate	fcstd.Part.Shape.brp	3b2725fcf4d1bf8a
+fixture-plate	fcstd.StringHasher.Table.txt	51c02a15729ea5ab
+fixture-plate	fcstd.bolt_1_head_recess.AddSubShape.Map.txt	b0d91b4ab7f5e662
+fixture-plate	fcstd.bolt_1_head_recess.AddSubShape.brp	99b56d3c7af6639d
+fixture-plate	fcstd.bolt_1_head_recess.Shape.Map.txt	94e7ad90c66eb0e1
+fixture-plate	fcstd.bolt_1_head_recess.Shape.brp	4fd2b8a1d680a8e5
+fixture-plate	fcstd.bolt_1_head_recess.SuppressedShape.brp	cbf29ce484222325
+fixture-plate	fcstd.bolt_1_shank_hole.AddSubShape.Map.txt	2750e6d8a50b571a
+fixture-plate	fcstd.bolt_1_shank_hole.AddSubShape.brp	f04a492fa448d9a1
+fixture-plate	fcstd.bolt_1_shank_hole.Shape.Map.txt	887c786ce4b64ca0
+fixture-plate	fcstd.bolt_1_shank_hole.Shape.brp	59da5cd20cbf93f2
+fixture-plate	fcstd.bolt_1_shank_hole.SuppressedShape.brp	cbf29ce484222325
+fixture-plate	fcstd.bolt_1_shank_shank_shank.InternalShape.brp	cbf29ce484222325
+fixture-plate	fcstd.bolt_1_shank_shank_shank.Shape.Map.txt	a7a430795d25e2a4
+fixture-plate	fcstd.bolt_1_shank_shank_shank.Shape.brp	006dffe8b92391a0
+fixture-plate	fcstd.bolt_2_head_recess.AddSubShape.Map.txt	d21eb232764b9a62
+fixture-plate	fcstd.bolt_2_head_recess.AddSubShape.brp	97ff356849b1a4e0
+fixture-plate	fcstd.bolt_2_head_recess.Shape.Map.txt	649e090847f292fd
+fixture-plate	fcstd.bolt_2_head_recess.Shape.brp	f8b28fbea9834541
+fixture-plate	fcstd.bolt_2_head_recess.SuppressedShape.brp	cbf29ce484222325
+fixture-plate	fcstd.bolt_2_shank_hole.AddSubShape.Map.txt	c1820a427183046d
+fixture-plate	fcstd.bolt_2_shank_hole.AddSubShape.brp	126eb9dd15e33b08
+fixture-plate	fcstd.bolt_2_shank_hole.Shape.Map.txt	6568f05a224fe7fb
+fixture-plate	fcstd.bolt_2_shank_hole.Shape.brp	2d731cad6764d492
+fixture-plate	fcstd.bolt_2_shank_hole.SuppressedShape.brp	cbf29ce484222325
+fixture-plate	fcstd.bolt_2_shank_shank_shank.InternalShape.brp	cbf29ce484222325
+fixture-plate	fcstd.bolt_2_shank_shank_shank.Shape.Map.txt	0375ef6bfb4f0e22
+fixture-plate	fcstd.bolt_2_shank_shank_shank.Shape.brp	e26693e4492cb14f
+fixture-plate	fcstd.bolt_3_head_recess.AddSubShape.Map.txt	57e85215ed42e0c2
+fixture-plate	fcstd.bolt_3_head_recess.AddSubShape.brp	f2a1a21bad393af1
+fixture-plate	fcstd.bolt_3_head_recess.Shape.Map.txt	59ba1a8531bacdd1
+fixture-plate	fcstd.bolt_3_head_recess.Shape.brp	3b32f2483b57e6fb
+fixture-plate	fcstd.bolt_3_head_recess.SuppressedShape.brp	cbf29ce484222325
+fixture-plate	fcstd.bolt_3_shank_hole.AddSubShape.Map.txt	d4144e758de3c5bc
+fixture-plate	fcstd.bolt_3_shank_hole.AddSubShape.brp	ee197cc14bc59cb8
+fixture-plate	fcstd.bolt_3_shank_hole.Shape.Map.txt	c9d0cb1808ef3abd
+fixture-plate	fcstd.bolt_3_shank_hole.Shape.brp	c747c0e7d86bf70c
+fixture-plate	fcstd.bolt_3_shank_hole.SuppressedShape.brp	cbf29ce484222325
+fixture-plate	fcstd.bolt_3_shank_shank_shank.InternalShape.brp	cbf29ce484222325
+fixture-plate	fcstd.bolt_3_shank_shank_shank.Shape.Map.txt	c54bf7bcecb12bd0
+fixture-plate	fcstd.bolt_3_shank_shank_shank.Shape.brp	edcde66a04ca65bd
+fixture-plate	fcstd.bolt_4_head_recess.AddSubShape.Map.txt	2f5a8a460f49d96c
+fixture-plate	fcstd.bolt_4_head_recess.AddSubShape.brp	bd65eab1d3a1e028
+fixture-plate	fcstd.bolt_4_head_recess.Shape.Map.txt	4216be1150ef97e0
+fixture-plate	fcstd.bolt_4_head_recess.Shape.brp	d4b8fc26ebf64e34
+fixture-plate	fcstd.bolt_4_head_recess.SuppressedShape.brp	cbf29ce484222325
+fixture-plate	fcstd.bolt_4_shank_hole.AddSubShape.Map.txt	58cfd63960f21bf2
+fixture-plate	fcstd.bolt_4_shank_hole.AddSubShape.brp	52de11440947ae63
+fixture-plate	fcstd.bolt_4_shank_hole.Shape.Map.txt	6285d93f30d8fc9a
+fixture-plate	fcstd.bolt_4_shank_hole.Shape.brp	c77a6ebba6e24b6d
+fixture-plate	fcstd.bolt_4_shank_hole.SuppressedShape.brp	cbf29ce484222325
+fixture-plate	fcstd.bolt_4_shank_shank_shank.InternalShape.brp	cbf29ce484222325
+fixture-plate	fcstd.bolt_4_shank_shank_shank.Shape.Map.txt	62a5da1343cb58e0
+fixture-plate	fcstd.bolt_4_shank_shank_shank.Shape.brp	95c7555e8aeeb504
+fixture-plate	fcstd.head_1.InternalShape.brp	cbf29ce484222325
+fixture-plate	fcstd.head_1.Shape.Map.txt	1d87762376e9dc02
+fixture-plate	fcstd.head_1.Shape.brp	a0b00b6dee74d9e2
+fixture-plate	fcstd.head_2.InternalShape.brp	cbf29ce484222325
+fixture-plate	fcstd.head_2.Shape.Map.txt	505d89d9d8ebc2d8
+fixture-plate	fcstd.head_2.Shape.brp	e8b17cefe7972854
+fixture-plate	fcstd.head_3.InternalShape.brp	cbf29ce484222325
+fixture-plate	fcstd.head_3.Shape.Map.txt	40271dbbac954074
+fixture-plate	fcstd.head_3.Shape.brp	82c2dd321979cb4e
+fixture-plate	fcstd.head_4.InternalShape.brp	cbf29ce484222325
+fixture-plate	fcstd.head_4.Shape.Map.txt	732a568aca4d9eca
+fixture-plate	fcstd.head_4.Shape.brp	fbace65122995ae2
+fixture-plate	fcstd.outline.InternalShape.brp	cbf29ce484222325
+fixture-plate	fcstd.outline.Shape.Map.txt	b224c5fbfef0d9db
+fixture-plate	fcstd.outline.Shape.brp	bdc39911d5c59aea
+fixture-plate	fcstd.plate.AddSubShape.Map.txt	00a12442944d6cca
+fixture-plate	fcstd.plate.AddSubShape.brp	9327969730d4288b
+fixture-plate	fcstd.plate.Shape.Map.txt	8a9f73ed463437d0
+fixture-plate	fcstd.plate.Shape.brp	61a62c601d26b756
+fixture-plate	fcstd.plate.SuppressedShape.brp	cbf29ce484222325
+fixture-plate	fcstd.slide_section_section.InternalShape.brp	cbf29ce484222325
+fixture-plate	fcstd.slide_section_section.Shape.Map.txt	bed97fd07a00f6e5
+fixture-plate	fcstd.slide_section_section.Shape.brp	9d921f18f9e2b644
+fixture-plate	fcstd.slide_slot.AddSubShape.Map.txt	43a53bfc2e27d2c9
+fixture-plate	fcstd.slide_slot.AddSubShape.brp	65099385dadec76d
+fixture-plate	fcstd.slide_slot.Shape.Map.txt	e2f01989829bb2fe
+fixture-plate	fcstd.slide_slot.Shape.brp	10d179978251a1f3
+fixture-plate	fcstd.slide_slot.SuppressedShape.brp	cbf29ce484222325
+fixture-plate	fcstd.slot_foot_cut_in.AddSubShape.Map.txt	fcf0122d65b0a1ad
+fixture-plate	fcstd.slot_foot_cut_in.AddSubShape.brp	a81c9545bdfb2fc8
+fixture-plate	fcstd.slot_foot_cut_in.Shape.Map.txt	9d870c9b1cbdd3e8
+fixture-plate	fcstd.slot_foot_cut_in.Shape.brp	3ffab5b71a6bbbe6
+fixture-plate	fcstd.slot_foot_cut_in.SuppressedShape.brp	cbf29ce484222325
+fixture-plate	fcstd.slot_foot_foot_foot.InternalShape.brp	cbf29ce484222325
+fixture-plate	fcstd.slot_foot_foot_foot.Shape.Map.txt	5204dcee89a7d92b
+fixture-plate	fcstd.slot_foot_foot_foot.Shape.brp	a94c2dd0c0d77669
+fixture-plate	fcstd.slot_neck_cut_in.AddSubShape.Map.txt	5c9b741990584b6a
+fixture-plate	fcstd.slot_neck_cut_in.AddSubShape.brp	3e542622d9aef7c9
+fixture-plate	fcstd.slot_neck_cut_in.Shape.Map.txt	36034226a0b47715
+fixture-plate	fcstd.slot_neck_cut_in.Shape.brp	8452835677948b25
+fixture-plate	fcstd.slot_neck_cut_in.SuppressedShape.brp	cbf29ce484222325
+fixture-plate	fcstd.slot_neck_mouth_mouth.InternalShape.brp	cbf29ce484222325
+fixture-plate	fcstd.slot_neck_mouth_mouth.Shape.Map.txt	8e15a866c64d5977
+fixture-plate	fcstd.slot_neck_mouth_mouth.Shape.brp	86396ab0f9feb44b
+fixture-plate	feature.bolt-1.head.recess	predicted (46,71,28,29,1,0) solids 1
+fixture-plate	feature.bolt-1.shank.hole	settled (48,74,29,32,1,1) solids 1
+fixture-plate	feature.bolt-2.head.recess	predicted (50,77,31,35,1,1) solids 1
+fixture-plate	feature.bolt-2.shank.hole	settled (52,80,32,38,1,2) solids 1
+fixture-plate	feature.bolt-3.head.recess	predicted (54,83,34,41,1,2) solids 1
+fixture-plate	feature.bolt-3.shank.hole	settled (56,86,35,44,1,3) solids 1
+fixture-plate	feature.bolt-4.head.recess	predicted (58,89,37,47,1,3) solids 1
+fixture-plate	feature.bolt-4.shank.hole	settled (60,92,38,50,1,4) solids 1
+fixture-plate	feature.plate	predicted (8,12,6,6,1,0) solids 1
+fixture-plate	feature.slide.slot	settled (44,68,26,26,1,0) solids 1
+fixture-plate	feature.slot.foot.cut-in	settled (28,44,18,18,1,0) solids 1
+fixture-plate	feature.slot.neck.cut-in	settled (16,24,10,10,1,0) solids 1
+fixture-plate	kernel_budget	8/200 shared 0 repeated 1
+fixture-plate	liveness	resolved 7 ambiguous 0 lost 0 pending 0 needs-rehearsal 7
+fixture-plate	needs-rehearsal.bolt-1.shank.hole	NeedsRehearsal(BooleanWithBase)
+fixture-plate	needs-rehearsal.bolt-2.shank.hole	NeedsRehearsal(BooleanWithBase)
+fixture-plate	needs-rehearsal.bolt-3.shank.hole	NeedsRehearsal(BooleanWithBase)
+fixture-plate	needs-rehearsal.bolt-4.shank.hole	NeedsRehearsal(BooleanWithBase)
+fixture-plate	needs-rehearsal.slide.slot	NeedsRehearsal(BooleanWithBase)
+fixture-plate	needs-rehearsal.slot.foot.cut-in	NeedsRehearsal(BooleanWithBase)
+fixture-plate	needs-rehearsal.slot.neck.cut-in	NeedsRehearsal(BooleanWithBase)
+fixture-plate	status	built
 headstock	assembly	4 instances, volume 731455.6007, dof AssemblyDofFacts { instances: 4, grounded: 1, removed: 12, mobility: 6, pending: 1, after: [("cap-1-seated", 15), ("cap-1-bolted", 12), ("cap-2-seated", 9), ("cap-2-bolted", 6), ("spindle-in-bore", 6)], each: [InstanceDofFacts { name: "housing-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cap-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cap-2", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 headstock	body.bbox	120.0000,225.0000,315.0000
 headstock	body.solids	4
@@ -354,6 +480,60 @@ plate	feature.pad	predicted (8,12,6,6,1,0) solids 1
 plate	kernel_budget	1/200 shared 0 repeated 0
 plate	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 plate	status	built
+shop	kernel_budget	0/200 shared 0 repeated 0
+shop	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+shop	status	built
+spigot-cap	body.bbox	16.0000,70.0000,70.0000
+spigot-cap	body.solids	1
+spigot-cap	body.valid	true
+spigot-cap	body.volume	30630.5284
+spigot-cap	fcstd.Document.xml	a1e1e074d52102f0
+spigot-cap	fcstd.Part.Shape.Map.txt	31a8208c6238e23f
+spigot-cap	fcstd.Part.Shape.brp	6fcee2744bba2755
+spigot-cap	fcstd.StringHasher.Table.txt	2a92487386aca499
+spigot-cap	fcstd.cap.AddSubShape.Map.txt	0418113809f9162f
+spigot-cap	fcstd.cap.AddSubShape.brp	288e085fd5eb93ba
+spigot-cap	fcstd.cap.Shape.Map.txt	e64106aad5ecde2b
+spigot-cap	fcstd.cap.Shape.brp	d45c32338d91c2a1
+spigot-cap	fcstd.cap.SuppressedShape.brp	cbf29ce484222325
+spigot-cap	fcstd.profile.InternalShape.brp	cbf29ce484222325
+spigot-cap	fcstd.profile.Shape.Map.txt	4dbde3df6dc7100a
+spigot-cap	fcstd.profile.Shape.brp	8e44eb66c3884094
+spigot-cap	feature.cap	predicted (6,9,6,9,1,1) solids 1
+spigot-cap	kernel_budget	1/200 shared 0 repeated 0
+spigot-cap	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+spigot-cap	status	built
+spigot-cap-import	body.bbox	16.0000,70.0000,70.0000
+spigot-cap-import	body.solids	1
+spigot-cap-import	body.valid	true
+spigot-cap-import	body.volume	30517.4310
+spigot-cap-import	fcstd.BaseFeature.Shape.Map.txt	86405d4c46ce0e45
+spigot-cap-import	fcstd.BaseFeature.Shape.brp	1475266de34b4d48
+spigot-cap-import	fcstd.BaseFeature.SuppressedShape.brp	cbf29ce484222325
+spigot-cap-import	fcstd.Document.xml	f6f4e19e7a64abe9
+spigot-cap-import	fcstd.Part.Shape.brp	cbf29ce484222325
+spigot-cap-import	fcstd.StringHasher.Table.txt	aa24c8517ddd631f
+spigot-cap-import	fcstd.cap.Shape.brp	1475266de34b4d48
+spigot-cap-import	fcstd.cap_body.Shape.Map.txt	e40e4c1203a40a20
+spigot-cap-import	fcstd.cap_body.Shape.brp	096f9b404a0be9cd
+spigot-cap-import	fcstd.dowel.InternalShape.brp	cbf29ce484222325
+spigot-cap-import	fcstd.dowel.Shape.Map.txt	ff78477b29545d8a
+spigot-cap-import	fcstd.dowel.Shape.brp	18d845c52f0fbe3b
+spigot-cap-import	fcstd.doweled.AddSubShape.Map.txt	30fbe0b9c9fd8180
+spigot-cap-import	fcstd.doweled.AddSubShape.brp	24da7ca61e9e88f4
+spigot-cap-import	fcstd.doweled.Shape.Map.txt	2770803c7493b6d0
+spigot-cap-import	fcstd.doweled.Shape.brp	eee8c52abac05e72
+spigot-cap-import	fcstd.doweled.SuppressedShape.brp	cbf29ce484222325
+spigot-cap-import	feature.cap	settled (6,9,6,9,1,1) solids 1
+spigot-cap-import	feature.doweled	settled (8,12,8,12,1,1) solids 1
+spigot-cap-import	interface.front	resolved to Face4
+spigot-cap-import	interface.id	resolved to Face2
+spigot-cap-import	interface.od	resolved to Face3
+spigot-cap-import	kernel_budget	2/200 shared 0 repeated 1
+spigot-cap-import	liveness	resolved 12 ambiguous 0 lost 0 pending 0 needs-rehearsal 2
+spigot-cap-import	needs-rehearsal.cap	Imported
+spigot-cap-import	needs-rehearsal.doweled	NeedsRehearsal(BooleanWithBase)
+spigot-cap-import	status	built
 spindle	body.bbox	308.0000,110.0000,110.0000
 spindle	body.solids	1
 spindle	body.valid	true
@@ -435,11 +615,11 @@ spindle	fcstd.spindle.SuppressedShape.brp	cbf29ce484222325
 spindle	fcstd.thread_relief.InternalShape.brp	cbf29ce484222325
 spindle	fcstd.thread_relief.Shape.Map.txt	f3b973c706e6852b
 spindle	fcstd.thread_relief.Shape.brp	9ea92e466c865e76
-spindle	feature.bolted	settled (44,65,32,57,1,8) solids 1
+spindle	feature.bolted	predicted (44,65,32,57,1,8) solids 1
 spindle	feature.drive-slots	settled (236,353,152,201,1,8) solids 1
-spindle	feature.keyed	settled (28,41,24,33,1,0) solids 1
-spindle	feature.relieved	settled (18,27,19,27,1,0) solids 1
-spindle	feature.slotted	settled (52,77,37,63,1,8) solids 1
+spindle	feature.keyed	predicted (28,41,24,33,1,0) solids 1
+spindle	feature.relieved	predicted (18,27,19,27,1,0) solids 1
+spindle	feature.slotted	predicted (52,77,37,63,1,8) solids 1
 spindle	feature.spindle	predicted (16,24,17,24,1,0) solids 1
 spindle	interface.bearing-1	resolved to Face1
 spindle	interface.bearing-2	resolved to Face13
@@ -450,17 +630,12 @@ spindle	interface.flange-front-step	resolved to Face30
 spindle	interface.flange-journal	resolved to Face21
 spindle	interface.journal-1-step	resolved to Face2
 spindle	interface.seat-1	resolved to Face7
-spindle	interface.seat-1-face	resolved to Face7
 spindle	interface.seat-2	resolved to Face11
 spindle	interface.thread-journal	resolved to Face8
 spindle	interface.thread-step	resolved to Face10
 spindle	kernel_budget	5/200 shared 0 repeated 0
-spindle	liveness	resolved 36 ambiguous 0 lost 0 pending 0 needs-rehearsal 5
-spindle	needs-rehearsal.bolted	NeedsRehearsal(BooleanWithBase)
+spindle	liveness	resolved 34 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 spindle	needs-rehearsal.drive-slots	NeedsRehearsal(Transform)
-spindle	needs-rehearsal.keyed	NeedsRehearsal(BooleanWithBase)
-spindle	needs-rehearsal.relieved	NeedsRehearsal(BooleanWithBase)
-spindle	needs-rehearsal.slotted	NeedsRehearsal(BooleanWithBase)
 spindle	status	built
 spindle-housing	body.bbox	120.0000,80.0000,60.0000
 spindle-housing	body.solids	1
@@ -912,6 +1087,73 @@ spindle-housing-patterned	feature.row	predicted (14,21,9,15,1,3) solids 1
 spindle-housing-patterned	kernel_budget	1/200 shared 0 repeated 0
 spindle-housing-patterned	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 spindle-housing-patterned	status	built
+spindle-housing-shop	body.bbox	120.0000,80.0000,60.0000
+spindle-housing-shop	body.solids	1
+spindle-housing-shop	body.valid	true
+spindle-housing-shop	body.volume	546814.6671
+spindle-housing-shop	fcstd.Document.xml	7305b7a0d3c79533
+spindle-housing-shop	fcstd.Part.Shape.Map.txt	26db5386bb7d25ce
+spindle-housing-shop	fcstd.Part.Shape.brp	479dbe491340fd57
+spindle-housing-shop	fcstd.StringHasher.Table.txt	10e3b87f3f80224d
+spindle-housing-shop	fcstd.block.InternalShape.brp	cbf29ce484222325
+spindle-housing-shop	fcstd.block.Shape.Map.txt	b224c5fbfef0d9db
+spindle-housing-shop	fcstd.block.Shape.brp	c8a6ae787505796e
+spindle-housing-shop	fcstd.bolt_1_head_recess.AddSubShape.Map.txt	12446c692127c908
+spindle-housing-shop	fcstd.bolt_1_head_recess.AddSubShape.brp	c35335910bd7af36
+spindle-housing-shop	fcstd.bolt_1_head_recess.Shape.Map.txt	f00c2a714a71dde1
+spindle-housing-shop	fcstd.bolt_1_head_recess.Shape.brp	d705847dd99860b4
+spindle-housing-shop	fcstd.bolt_1_head_recess.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-shop	fcstd.bolt_1_shank_hole.AddSubShape.Map.txt	fdd123f552a4af3c
+spindle-housing-shop	fcstd.bolt_1_shank_hole.AddSubShape.brp	559d3d3ef7dff9cd
+spindle-housing-shop	fcstd.bolt_1_shank_hole.Shape.Map.txt	4022a4fc1c735efe
+spindle-housing-shop	fcstd.bolt_1_shank_hole.Shape.brp	017618a60edc5b67
+spindle-housing-shop	fcstd.bolt_1_shank_hole.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-shop	fcstd.bolt_1_shank_shank_shank.InternalShape.brp	cbf29ce484222325
+spindle-housing-shop	fcstd.bolt_1_shank_shank_shank.Shape.Map.txt	2000e3493ec3561c
+spindle-housing-shop	fcstd.bolt_1_shank_shank_shank.Shape.brp	77e9ad0fe7939897
+spindle-housing-shop	fcstd.bolt_2_head_recess.AddSubShape.Map.txt	b6bacb6deacc7fc6
+spindle-housing-shop	fcstd.bolt_2_head_recess.AddSubShape.brp	33e776eadaca342d
+spindle-housing-shop	fcstd.bolt_2_head_recess.Shape.Map.txt	200e16209809b62b
+spindle-housing-shop	fcstd.bolt_2_head_recess.Shape.brp	001bfdecbc2123a6
+spindle-housing-shop	fcstd.bolt_2_head_recess.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-shop	fcstd.bolt_2_shank_hole.AddSubShape.Map.txt	818be5aa14ecac04
+spindle-housing-shop	fcstd.bolt_2_shank_hole.AddSubShape.brp	81bdc1f348c18cd6
+spindle-housing-shop	fcstd.bolt_2_shank_hole.Shape.Map.txt	f092cbbdc63f067c
+spindle-housing-shop	fcstd.bolt_2_shank_hole.Shape.brp	bffa3f585548b529
+spindle-housing-shop	fcstd.bolt_2_shank_hole.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-shop	fcstd.bolt_2_shank_shank_shank.InternalShape.brp	cbf29ce484222325
+spindle-housing-shop	fcstd.bolt_2_shank_shank_shank.Shape.Map.txt	a7a430795d25e2a4
+spindle-housing-shop	fcstd.bolt_2_shank_shank_shank.Shape.brp	04b92eed22cbec8a
+spindle-housing-shop	fcstd.head_1.InternalShape.brp	cbf29ce484222325
+spindle-housing-shop	fcstd.head_1.Shape.Map.txt	a2ab1460c3c2d77e
+spindle-housing-shop	fcstd.head_1.Shape.brp	483568d437387853
+spindle-housing-shop	fcstd.head_2.InternalShape.brp	cbf29ce484222325
+spindle-housing-shop	fcstd.head_2.Shape.Map.txt	1d87762376e9dc02
+spindle-housing-shop	fcstd.head_2.Shape.brp	2fd973ff5afd0b98
+spindle-housing-shop	fcstd.housing.AddSubShape.Map.txt	00a12442944d6cca
+spindle-housing-shop	fcstd.housing.AddSubShape.brp	cd73f728d21892ea
+spindle-housing-shop	fcstd.housing.Shape.Map.txt	8a9f73ed463437d0
+spindle-housing-shop	fcstd.housing.Shape.brp	5538edf3c78ba5bd
+spindle-housing-shop	fcstd.housing.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-shop	fcstd.seat_ring_ring.InternalShape.brp	cbf29ce484222325
+spindle-housing-shop	fcstd.seat_ring_ring.Shape.Map.txt	aff3e6f3651fdb9a
+spindle-housing-shop	fcstd.seat_ring_ring.Shape.brp	14fad1507cb257ed
+spindle-housing-shop	fcstd.seat_seat.AddSubShape.Map.txt	a955f7948218f4d0
+spindle-housing-shop	fcstd.seat_seat.AddSubShape.brp	4da55d87341895f7
+spindle-housing-shop	fcstd.seat_seat.Shape.Map.txt	366384cd70a06333
+spindle-housing-shop	fcstd.seat_seat.Shape.brp	86eb5416735808bb
+spindle-housing-shop	fcstd.seat_seat.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-shop	feature.bolt-1.head.recess	predicted (12,18,10,12,1,0) solids 1
+spindle-housing-shop	feature.bolt-1.shank.hole	settled (14,21,11,15,1,1) solids 1
+spindle-housing-shop	feature.bolt-2.head.recess	predicted (16,24,13,18,1,1) solids 1
+spindle-housing-shop	feature.bolt-2.shank.hole	settled (18,27,14,21,1,2) solids 1
+spindle-housing-shop	feature.housing	predicted (8,12,6,6,1,0) solids 1
+spindle-housing-shop	feature.seat.seat	predicted (10,15,8,9,1,0) solids 1
+spindle-housing-shop	kernel_budget	6/200 shared 0 repeated 1
+spindle-housing-shop	liveness	resolved 5 ambiguous 0 lost 0 pending 0 needs-rehearsal 2
+spindle-housing-shop	needs-rehearsal.bolt-1.shank.hole	NeedsRehearsal(BooleanWithBase)
+spindle-housing-shop	needs-rehearsal.bolt-2.shank.hole	NeedsRehearsal(BooleanWithBase)
+spindle-housing-shop	status	built
 spindle-in-shell	assembly	2 instances, volume 787267.7111, dof AssemblyDofFacts { instances: 2, grounded: 1, removed: 5, mobility: 1, pending: 0, after: [("running", 2), ("seated", 1)], each: [InstanceDofFacts { name: "shell-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about the axis"], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 spindle-in-shell	body.bbox	110.0000,110.0000,308.0000
 spindle-in-shell	body.solids	2
@@ -1015,10 +1257,6 @@ spindle-in-shell	instance.shell-1	shell ok bbox Some(([-40.0, -40.0, 0.0], [40.0
 spindle-in-shell	instance.spindle-1	spindle ok bbox Some(([-55.0, -55.0, -58.0], [55.0, 55.0, 250.0])) volume Some(637574.9671)
 spindle-in-shell	interference.shell-1.spindle-1	0.0000 interferes false
 spindle-in-shell	kernel_budget	9/200 shared 0 repeated 0
-spindle-in-shell	liveness	resolved 44 ambiguous 0 lost 0 pending 0 needs-rehearsal 5
-spindle-in-shell	needs-rehearsal.spindle.bolted	NeedsRehearsal(BooleanWithBase)
+spindle-in-shell	liveness	resolved 42 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 spindle-in-shell	needs-rehearsal.spindle.drive-slots	NeedsRehearsal(Transform)
-spindle-in-shell	needs-rehearsal.spindle.keyed	NeedsRehearsal(BooleanWithBase)
-spindle-in-shell	needs-rehearsal.spindle.relieved	NeedsRehearsal(BooleanWithBase)
-spindle-in-shell	needs-rehearsal.spindle.slotted	NeedsRehearsal(BooleanWithBase)
 spindle-in-shell	status	built
