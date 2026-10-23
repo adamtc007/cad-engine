@@ -134,6 +134,11 @@ pub fn cad_lower::api::Feature::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::Feature
 pub fn cad_lower::api::Feature::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub enum cad_lower::api::Geom
+pub cad_lower::api::Geom::Arc
+pub cad_lower::api::Geom::Arc::c: (f64, f64)
+pub cad_lower::api::Geom::Arc::from: f64
+pub cad_lower::api::Geom::Arc::r: cad_lower::api::Mm
+pub cad_lower::api::Geom::Arc::to: f64
 pub cad_lower::api::Geom::Circle
 pub cad_lower::api::Geom::Circle::c: (f64, f64)
 pub cad_lower::api::Geom::Circle::r: cad_lower::api::Mm

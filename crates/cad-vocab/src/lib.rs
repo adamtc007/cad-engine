@@ -38,7 +38,7 @@ pub mod api {
         Report, Views, check, check_assembly, check_assembly_drawn, check_chosen, check_resolved,
         check_with,
     };
-    pub use crate::geom::{Misplaced, Profile, ProfileKind};
+    pub use crate::geom::{Misplaced, Profile, ProfileKind, Seg};
     pub use crate::lexicon::{Lexicon, LexiconError, Select, Vocab};
     pub use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
     pub use crate::program::{

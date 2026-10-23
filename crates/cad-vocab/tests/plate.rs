@@ -13,7 +13,9 @@
 )] // AGENTS rule 7: test code
 
 use cad_board::api::Ops;
-use cad_board::api::fixtures::{HOLE_EULER, PAD_EULER, hole_footprint, plate, plate_declared};
+use cad_board::api::fixtures::{
+    HOLE_EULER, PAD_EULER, bore_element, hole_footprint, outline_elements, plate, plate_declared,
+};
 use cad_board::api::{
     Board, ConstraintKind::*, EdgeKind, Facts, FeatureKind, FeatureState, Frame, ProfileShape,
     SketchDof, SketchGeometryKind,
@@ -128,6 +130,9 @@ fn by_hand() -> Result<Board, cad_board::api::BoardError> {
     let mut b = Board::new();
     let outline = b.add_sketch("outline", rectangle);
     b.add_profile(outline, ProfileShape::Polygon { sides: 4 })?;
+    for e in outline_elements() {
+        b.add_element(outline, e)?;
+    }
     b.record_solve(outline, 0)?;
     b.set_frame(outline, Frame::xy(0.0))?;
     let pad = b.add_feature("pad", FeatureKind::Pad);
@@ -141,6 +146,7 @@ fn by_hand() -> Result<Board, cad_board::api::BoardError> {
     )?;
     let bore = b.add_sketch("bore", circle);
     b.add_profile(bore, ProfileShape::Circle)?;
+    b.add_element(bore, bore_element())?;
     b.record_solve(bore, 0)?;
     b.set_frame(bore, Frame::xy(10.0))?;
     let hole = b.add_feature("hole", FeatureKind::Pocket);

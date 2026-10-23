@@ -73,6 +73,10 @@ fn geom_py(g: &Geom) -> String {
         Geom::Circle { c, r } => {
             format!("Part.Circle(V({:?},{:?},0),V(0,0,1),{:?})", c.0, c.1, r.0)
         }
+        Geom::Arc { c, r, from, to } => format!(
+            "Part.ArcOfCircle(Part.Circle(V({:?},{:?},0),V(0,0,1),{:?}),{from:?},{to:?})",
+            c.0, c.1, r.0
+        ),
     }
 }
 

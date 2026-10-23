@@ -361,6 +361,38 @@ pub fn cad_board::api::EdgeKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> co
 impl core::hash::Hash for cad_board::api::EdgeKind
 pub fn cad_board::api::EdgeKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::EdgeKind
+pub enum cad_board::api::ElementGeom
+pub cad_board::api::ElementGeom::Arc
+pub cad_board::api::ElementGeom::Arc::a: [f64; 2]
+pub cad_board::api::ElementGeom::Arc::b: [f64; 2]
+pub cad_board::api::ElementGeom::Arc::c: [f64; 2]
+pub cad_board::api::ElementGeom::Arc::ccw: bool
+pub cad_board::api::ElementGeom::Arc::r: f64
+pub cad_board::api::ElementGeom::Circle
+pub cad_board::api::ElementGeom::Circle::c: [f64; 2]
+pub cad_board::api::ElementGeom::Circle::r: f64
+pub cad_board::api::ElementGeom::Line
+pub cad_board::api::ElementGeom::Line::a: [f64; 2]
+pub cad_board::api::ElementGeom::Line::b: [f64; 2]
+impl core::clone::Clone for cad_board::api::ElementGeom
+pub fn cad_board::api::ElementGeom::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::ElementGeom
+pub fn cad_board::api::ElementGeom::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::ElementGeom
+pub fn cad_board::api::ElementGeom::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::ElementGeom
+pub enum cad_board::api::ElementKind
+pub cad_board::api::ElementKind::Arc
+pub cad_board::api::ElementKind::Circle
+pub cad_board::api::ElementKind::Line
+impl core::clone::Clone for cad_board::api::ElementKind
+pub fn cad_board::api::ElementKind::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::ElementKind
+impl core::cmp::PartialEq for cad_board::api::ElementKind
+pub fn cad_board::api::ElementKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::ElementKind
+pub fn cad_board::api::ElementKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::ElementKind
 pub enum cad_board::api::ExportFormat
 pub cad_board::api::ExportFormat::Dxf
 pub cad_board::api::ExportFormat::Fcstd
@@ -715,6 +747,7 @@ pub fn cad_board::api::NoFrame::fmt(&self, &mut core::fmt::Formatter<'_>) -> cor
 impl core::marker::Copy for cad_board::api::NoFrame
 pub enum cad_board::api::NodeFact
 pub cad_board::api::NodeFact::Cut(cad_board::api::Cut)
+pub cad_board::api::NodeFact::Element(cad_board::api::SketchElement)
 pub cad_board::api::NodeFact::Footprint(cad_board::api::Footprint)
 pub cad_board::api::NodeFact::Frame(cad_board::api::Frame)
 pub cad_board::api::NodeFact::Pattern(cad_board::api::Pattern)
@@ -1338,6 +1371,7 @@ pub fn cad_board::api::Board::describe_ref(&self, cad_board::api::RefId) -> allo
 pub fn cad_board::api::Board::describe_resolution(&self, cad_board::api::RefId) -> alloc::string::String
 pub fn cad_board::api::Board::dimension_stub(&self, cad_board::api::DimensionId) -> core::option::Option<&cad_board::api::Stub>
 pub fn cad_board::api::Board::dimension_value(&self, cad_board::api::DimensionId) -> core::option::Option<f64>
+pub fn cad_board::api::Board::elements(&self, cad_board::api::NodeId) -> alloc::vec::Vec<&cad_board::api::SketchElement>
 pub fn cad_board::api::Board::exposed(&self, cad_board::api::PartId) -> alloc::vec::Vec<cad_board::api::InterfaceId>
 pub fn cad_board::api::Board::feature_state(&self, cad_board::api::NodeId, board_core::order::Cursor) -> core::option::Option<&cad_board::api::FeatureState>
 pub fn cad_board::api::Board::find(&self, &str) -> core::option::Option<cad_board::api::NodeId>
@@ -2799,6 +2833,24 @@ pub fn cad_board::api::SketchDof::default() -> Self
 impl core::fmt::Debug for cad_board::api::SketchDof
 pub fn cad_board::api::SketchDof::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::SketchDof
+pub struct cad_board::api::SketchElement
+impl cad_board::api::SketchElement
+pub fn cad_board::api::SketchElement::geom(&self) -> core::option::Option<cad_board::api::ElementGeom>
+pub fn cad_board::api::SketchElement::in_set(self, impl core::convert::Into<alloc::string::String>, u32) -> cad_board::api::SketchElement
+pub fn cad_board::api::SketchElement::kind(&self) -> cad_board::api::ElementKind
+pub fn cad_board::api::SketchElement::label(&self) -> alloc::string::String
+pub fn cad_board::api::SketchElement::name(&self) -> core::option::Option<&str>
+pub fn cad_board::api::SketchElement::named(self, impl core::convert::Into<alloc::string::String>) -> cad_board::api::SketchElement
+pub fn cad_board::api::SketchElement::new(cad_board::api::ElementKind, u32, u32, core::option::Option<cad_board::api::ElementGeom>) -> cad_board::api::SketchElement
+pub fn cad_board::api::SketchElement::place(&self) -> u32
+pub fn cad_board::api::SketchElement::profile(&self) -> u32
+pub fn cad_board::api::SketchElement::set(&self) -> core::option::Option<(&str, u32)>
+impl core::clone::Clone for cad_board::api::SketchElement
+pub fn cad_board::api::SketchElement::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::SketchElement
+pub fn cad_board::api::SketchElement::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::SketchElement
+pub fn cad_board::api::SketchElement::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::Stub
 impl cad_board::api::Stub
 pub fn cad_board::api::Stub::at(&self) -> [[f64; 2]; 2]

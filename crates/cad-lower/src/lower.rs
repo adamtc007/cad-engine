@@ -13,7 +13,7 @@ use cad_board::api::{
     RefId, Resolution, SectionSide, SheetId, SheetSize, SketchState, Surface, ViewId,
 };
 use cad_vocab::api::{
-    Axis, FeatureItem, Item, PatternItem, PatternKind, ProfileKind, Program, SketchItem,
+    Axis, FeatureItem, Item, PatternItem, PatternKind, ProfileKind, Program, Seg, SketchItem,
 };
 
 use crate::model::{
@@ -145,7 +145,7 @@ fn lower_sketch(
                 let (_, face) = one_face(board, item.label(), r)?;
                 p.placed(frame.local(face.centre))
             }
-            None => *p,
+            None => p.clone(),
         };
         profiles.push(p);
     }
@@ -160,7 +160,7 @@ fn lower_sketch(
                     label: item.label().to_owned(),
                 })?;
             parents.push(parent);
-            before.push(*p);
+            before.push(p.clone());
         }
         if parents != item.parents() {
             return Err(LowerError::NestingChanged {
@@ -174,6 +174,7 @@ fn lower_sketch(
         let at = p.at();
         match p.kind() {
             ProfileKind::Rect { w, h } => {
+                let (w, h) = (*w, *h);
                 let (x, y) = at;
                 // each line's index is where it lands in the sketch
                 let [l0, l1, l2, l3] = [
@@ -207,8 +208,63 @@ fn lower_sketch(
                     c: at,
                     r: Mm(d / 2.0),
                 });
-                cons.push(Cons::Diameter(circle, Mm(d)));
+                cons.push(Cons::Diameter(circle, Mm(*d)));
                 cons.extend(pin(circle, Pos::Centre, at));
+            }
+            // a chain, each element in order where it lands; each meets the
+            // next end to start; a line's start pinned where it was written,
+            // an arc's centre and diameter (its ends are where it meets)
+            ProfileKind::Chain(segs) => {
+                let first = geom.len();
+                let n = segs.len();
+                // the end of the chain each element starts and ends at, as
+                // the kernel numbers the points of a counter-clockwise arc
+                let ends = |s: &Seg| match s {
+                    Seg::Line { .. } | Seg::Arc { ccw: true, .. } => (Start, End),
+                    Seg::Arc { ccw: false, .. } => (End, Start),
+                };
+                for s in segs.iter() {
+                    let g = geom.len();
+                    match *s {
+                        Seg::Line { a, b } => {
+                            geom.push(Geom::Line { a, b });
+                            cons.extend(pin(g, Start, a));
+                        }
+                        Seg::Arc { c, r, a, b, ccw } => {
+                            let angle = |q: (f64, f64)| (q.1 - c.1).atan2(q.0 - c.0);
+                            let (from, to) = if ccw {
+                                (angle(a), angle(b))
+                            } else {
+                                (angle(b), angle(a))
+                            };
+                            // the kernel runs an arc counter-clockwise from its first angle
+                            let to = if to <= from {
+                                to + std::f64::consts::TAU
+                            } else {
+                                to
+                            };
+                            geom.push(Geom::Arc {
+                                c,
+                                r: Mm(r),
+                                from,
+                                to,
+                            });
+                            cons.push(Cons::Diameter(g, Mm(2.0 * r)));
+                            cons.extend(pin(g, Pos::Centre, c));
+                        }
+                    }
+                }
+                for (k, s) in segs.iter().enumerate() {
+                    let next = k.saturating_add(1).checked_rem(n).unwrap_or(0);
+                    let (_, end) = ends(s);
+                    let (start, _) = segs.get(next).map_or((Start, End), ends);
+                    cons.push(Cons::Coincident(
+                        first.saturating_add(k),
+                        end,
+                        first.saturating_add(next),
+                        start,
+                    ));
+                }
             }
         }
     }

@@ -43,21 +43,27 @@
 (word linear
   :inputs [(feature solid)]
   :outputs [(solid solid)]
-  :named [(count count) (spacing length) (along axis)]
+  :also-inputs [[(element element) (count count)]]
+  :also-outputs [[]]
+  :named [(spacing length) (along axis)]
+  :optional [(count count)]
   :labels true
   :binds pattern
   :op pattern-linear
-  :gloss "repeat a feature in a row, count off at the spacing, along x or y"
+  :gloss "repeat a feature in a row, count off at the spacing, along x or y; in a sketch, a named circle the count given, its copies named by its name and index"
   :example "hole1 linear :count 2 off :spacing 80 mm :along x :as row")
 
 (word polar
   :inputs [(feature solid)]
   :outputs [(solid solid)]
-  :named [(count count) (about axis)]
+  :also-inputs [[(element element) (count count)]]
+  :also-outputs [[]]
+  :named [(about axis)]
+  :optional [(count count)]
   :labels true
   :binds pattern
   :op pattern-polar
-  :gloss "repeat a feature in a circle, count off, about z (the sketch's normal through its origin) or a datum axis"
+  :gloss "repeat a feature in a circle, count off, about z (the sketch's normal through its origin) or a datum axis; in a sketch, a named circle or arc the count given about z, its copies named by its name and index, arcs ringed round meeting each other"
   :example "hole1 polar :count 6 off :about spindle :as bolts")
 
 (word fillet

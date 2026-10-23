@@ -328,6 +328,13 @@ pub enum ProblemKind {
         view: String,
         over: Vec<cad_board::api::OffSheet>,
     },
+    /// A profile drawn element by element that does not make one (T4.2): a
+    /// chain that does not join or close, an arc no repeat rings round, a
+    /// repeat of what it cannot repeat; the word, and why.
+    Profile {
+        word: String,
+        why: String,
+    },
     /// An interface an assembly exposes outward is not what the instance's
     /// part offers there: another kind, nominal or fit.
     ExposedMismatch {
@@ -418,6 +425,7 @@ impl ProblemKind {
             ProblemKind::ExposedMismatch { .. } => "C0076",
             ProblemKind::Bom(_) => "C0077",
             ProblemKind::AssemblyDrawing { .. } => "C0078",
+            ProblemKind::Profile { .. } => "C0079",
             // the checker's red pencil: a warning, its own letter
             ProblemKind::OffSheet { .. } => "W0001",
             ProblemKind::Mate { code, .. } => code,
@@ -456,6 +464,7 @@ impl ProblemKind {
             | ProblemKind::ExposedMismatch { .. }
             | ProblemKind::Bom(_)
             | ProblemKind::AssemblyDrawing { .. }
+            | ProblemKind::Profile { .. }
             | ProblemKind::Mate { .. }
             | ProblemKind::UnknownWord(_)
             | ProblemKind::StackUnderflow { .. }
@@ -551,6 +560,7 @@ impl ProblemKind {
             ),
             ProblemKind::Bom(why) => format!("`bom`: {why}"),
             ProblemKind::AssemblyDrawing { word, why } => format!("`{word}`: {why}"),
+            ProblemKind::Profile { word, why } => format!("`{word}`: {why}"),
             ProblemKind::OffSheet { view, over } => format!(
                 "`{view}`, as the board predicts it at its scale, runs {}: a larger sheet, a smaller scale or another place",
                 over.iter()

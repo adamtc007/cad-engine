@@ -37,9 +37,26 @@
 (word circle
   :inputs [(centre point2) (d diameter)]
   :outputs []
+  :labels true
   :op circle
-  :gloss "draw a circle of diameter d about the point in the open sketch"
+  :gloss "draw a circle of diameter d about the point in the open sketch, and name it if :as says"
   :example "12 mm 10 mm at Ø10 mm circle")
+
+(word line
+  :inputs [(from point2) (to point2)]
+  :outputs []
+  :labels true
+  :op line
+  :gloss "draw a line between two points in the open sketch, from where the line before it ended; lines close into a profile where the last ends at the first's start"
+  :example "40 mm 0 mm at 40 mm 120 mm at line :as journal-2")
+
+(word arc
+  :inputs [(centre point2) (d diameter)]
+  :outputs []
+  :labels true
+  :op arc
+  :gloss "draw an arc of the circle of diameter d about the point, its ends where it meets the arcs beside it once a repeat rings it round"
+  :example "0 mm -4 mm at Ø48 mm arc :as lobe")
 
 (word origin
   :inputs []

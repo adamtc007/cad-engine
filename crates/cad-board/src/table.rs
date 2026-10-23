@@ -191,6 +191,8 @@ impl core::Record for Record {
 pub enum Fact {
     /// A profile of a sketch, with the one it is a hole in.
     Profile(ProfileShape, Option<usize>),
+    /// An element of a sketch, in the order made.
+    Element(crate::element::SketchElement),
     Solved(i64),
     State(FeatureState),
     Cut(Cut),
@@ -226,9 +228,9 @@ pub enum Fact {
 impl core::Fact for Fact {
     type Record = Record;
 
-    /// Two facts of one sort replace each other; profiles never do.
+    /// Two facts of one sort replace each other; profiles and elements never do.
     fn replaces(&self, other: &Fact) -> bool {
-        !matches!(self, Fact::Profile(..))
+        !matches!(self, Fact::Profile(..) | Fact::Element(_))
             && std::mem::discriminant(self) == std::mem::discriminant(other)
     }
 
@@ -238,6 +240,7 @@ impl core::Fact for Fact {
     fn rank(&self) -> u8 {
         match self {
             Fact::Profile(..) => 0,
+            Fact::Element(_) => 0,
             Fact::Solved(_) => 1,
             Fact::State(_) => 2,
             Fact::Cut(_) => 3,
@@ -270,6 +273,7 @@ impl core::Fact for Fact {
     fn tier(&self) -> Tier {
         match self {
             Fact::Profile(..)
+            | Fact::Element(_)
             | Fact::Cut(_)
             | Fact::Pattern(_)
             | Fact::Frame(_)

@@ -5,6 +5,7 @@
 
 use crate::board::{Board, BoardError, Facts, FeatureState};
 use crate::delta::ProfileShape;
+use crate::element::{ElementGeom, ElementKind, SketchElement};
 use crate::footprint::{Footprint, Region};
 use crate::frame::Frame;
 use crate::kinds::{ConstraintKind::*, EdgeKind, FeatureKind, SketchGeometryKind};
@@ -65,6 +66,10 @@ pub fn plate_declared() -> Result<Board, BoardError> {
     let hole = b.add_feature("hole", FeatureKind::Pocket);
     b.add_profile(outline, ProfileShape::Polygon { sides: 4 })?;
     b.add_profile(bore, ProfileShape::Circle)?;
+    for e in outline_elements() {
+        b.add_element(outline, e)?;
+    }
+    b.add_element(bore, bore_element())?;
     b.link(EdgeKind::ProfileOf, outline, pad)?;
     b.link(EdgeKind::BaseOf, pad, hole)?;
     b.link(EdgeKind::ProfileOf, bore, hole)?;
@@ -73,6 +78,37 @@ pub fn plate_declared() -> Result<Board, BoardError> {
     b.set_frame(bore, Frame::xy(10.0))?;
     b.set_footprint(hole, hole_footprint())?;
     Ok(b)
+}
+
+/// The outline's four sides, as the checker draws a 40 x 20 rectangle at the
+/// origin: each a line of the one profile, named by its place.
+pub fn outline_elements() -> Vec<SketchElement> {
+    let c = [[0.0, 0.0], [40.0, 0.0], [40.0, 20.0], [0.0, 20.0]];
+    c.iter()
+        .zip(c.iter().cycle().skip(1))
+        .zip(1..)
+        .map(|((a, b), place)| {
+            SketchElement::new(
+                ElementKind::Line,
+                place,
+                1,
+                Some(ElementGeom::Line { a: *a, b: *b }),
+            )
+        })
+        .collect()
+}
+
+/// The bore's one circle, Ø10 about (12, 10).
+pub fn bore_element() -> SketchElement {
+    SketchElement::new(
+        ElementKind::Circle,
+        1,
+        1,
+        Some(ElementGeom::Circle {
+            c: [12.0, 10.0],
+            r: 5.0,
+        }),
+    )
 }
 
 /// The plate with the facts its T0 rehearsal returned.

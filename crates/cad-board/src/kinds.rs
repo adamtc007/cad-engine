@@ -563,8 +563,10 @@ impl EdgeKind {
 /// The board core's edge kinds for CAD: which carry dependence, and which
 /// way. A sketch is the profile of the feature that rests on it; a node rests
 /// on what it references, on what it depends on (a pattern's source, the pad
-/// a cut is blind into, a value carried past a query) and on the cuts it
-/// crosses. The base a feature is built on is the order, not a dependence.
+/// a cut is blind into, a value carried past a query), on the cuts it
+/// crosses, and on what it is attached to (a sketch on a datum rests on the
+/// datum, the datum on the face it was made from: cad-core-001 ruling 7).
+/// The base a feature is built on is the order, not a dependence.
 impl board_core::api::EdgeKind for EdgeKind {
     const ALL: &'static [EdgeKind] = &EdgeKind::ALL;
 
@@ -575,12 +577,12 @@ impl board_core::api::EdgeKind for EdgeKind {
             EdgeKind::DependsOn
             | EdgeKind::ReferencesFace
             | EdgeKind::ReferencesEdge
-            | EdgeKind::Crosses => Some(Dependence::FromOnTo),
+            | EdgeKind::Crosses
+            | EdgeKind::AttachedTo => Some(Dependence::FromOnTo),
             EdgeKind::LiesInFrame
             | EdgeKind::Bounds
             | EdgeKind::UsesGeometry
             | EdgeKind::Orientation
-            | EdgeKind::AttachedTo
             | EdgeKind::Constrains
             | EdgeKind::BaseOf
             | EdgeKind::Contains

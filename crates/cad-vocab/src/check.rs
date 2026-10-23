@@ -514,12 +514,12 @@ pub(crate) fn world_axis(d: Vec3) -> Option<(usize, f64)> {
 
 /// A profile drawn in `frame`, in the two world axes `a` and `b` of the plane it
 /// lies in; `None` for a rectangle whose sides do not run along them.
-pub(crate) fn in_world(p: Profile, frame: Frame, a: usize, b: usize) -> Option<Profile> {
+pub(crate) fn in_world(p: &Profile, frame: Frame, a: usize, b: usize) -> Option<Profile> {
     let (x, y) = p.at;
-    match p.kind {
+    match &p.kind {
         ProfileKind::Circle { d } => {
             let c = frame.point(x, y);
-            Some(Profile::circle((*c.get(a)?, *c.get(b)?), d))
+            Some(Profile::circle((*c.get(a)?, *c.get(b)?), *d))
         }
         ProfileKind::Rect { w, h } => {
             let along = |d: Vec3| world_axis(d).is_some_and(|(i, _)| i == a || i == b);
@@ -534,6 +534,22 @@ pub(crate) fn in_world(p: Profile, frame: Frame, a: usize, b: usize) -> Option<P
                 (a1 - a0).abs(),
                 (b1 - b0).abs(),
             ))
+        }
+        // a chain, each point carried into the two world axes; turned over
+        // where they run the other way round from the sketch's own
+        ProfileKind::Chain(_) => {
+            let (u, v) = (frame.u(), frame.v());
+            let (ua, ub, va, vb) = (*u.get(a)?, *u.get(b)?, *v.get(a)?, *v.get(b)?);
+            let det = ua * vb - ub * va;
+            if (det.abs() - 1.0).abs() > 1e-9 {
+                return None;
+            }
+            let o = frame.point(0.0, 0.0);
+            let (oa, ob) = (*o.get(a)?, *o.get(b)?);
+            p.mapped(
+                |(px, py)| (oa + px * ua + py * va, ob + px * ub + py * vb),
+                det < 0.0,
+            )
         }
     }
 }
@@ -556,13 +572,25 @@ pub(crate) fn footprint(
     let outlines = outlines
         .iter()
         .map(|p| {
-            in_world(*p, frame, a, b).map(|w| match w.kind {
+            in_world(p, frame, a, b).map(|w| match &w.kind {
                 ProfileKind::Rect { w: width, h } => Region::Rect {
                     corner: w.at,
-                    w: width,
-                    h,
+                    w: *width,
+                    h: *h,
                 },
-                ProfileKind::Circle { d } => Region::Circle { centre: w.at, d },
+                ProfileKind::Circle { d } => Region::Circle {
+                    centre: w.at,
+                    d: *d,
+                },
+                // a chain's footprint is the box it fills (boxes over-approximate)
+                ProfileKind::Chain(_) => {
+                    let (lo, hi) = w.bounds();
+                    Region::Rect {
+                        corner: lo,
+                        w: hi.0 - lo.0,
+                        h: hi.1 - lo.1,
+                    }
+                }
             })
         })
         .collect::<Option<Vec<Region>>>()?;
@@ -649,8 +677,7 @@ impl BasePad {
 /// Every profile, drawn in `frame`, lies strictly inside the face's region.
 pub(crate) fn within(face: &EntryFace, frame: Frame, profiles: &[Profile]) -> bool {
     profiles.iter().all(|p| {
-        in_world(*p, frame, face.a, face.b)
-            .is_some_and(|w| face.region.iter().any(|r| w.inside(*r)))
+        in_world(p, frame, face.a, face.b).is_some_and(|w| face.region.iter().any(|r| w.inside(r)))
     })
 }
 
@@ -742,6 +769,8 @@ pub(crate) enum Value {
     View(ViewId),
     /// The assembly the file makes, as `assembly` gives it.
     Assembly,
+    /// An element of the open sketch, by its place among what it has drawn.
+    Element(usize),
     /// A typed unknown (`? mm`, Law 12), written at the place given: what
     /// takes it type-checks, and holds a query on the board.
     Pending(Loc),
@@ -912,6 +941,29 @@ pub(crate) struct Open {
     /// Where the circle whose diameter is that `?` is centred, if it is: a
     /// point of the sketch, or the centre of a face.
     pub(crate) hole_centre: Option<HoleCentre>,
+    /// The elements drawn in it, in the order drawn (T4.2).
+    pub(crate) drawn: Vec<Drawn>,
+    /// The lines of the chain being drawn, by their place in `drawn`, until
+    /// it closes into a profile.
+    pub(crate) chain: Vec<usize>,
+    /// The datum plane it is drawn on, if it is: what it is attached to and
+    /// rests on (cad-core-001 ruling 7).
+    pub(crate) datum: Option<DatumId>,
+}
+
+/// An element drawn in the open sketch: what it is, where it lies where the
+/// numbers say, its name, the set and index a repeat gave it, the profile it
+/// bounds once that profile is made, and an arc's circle until a repeat
+/// rings it round.
+#[derive(Clone, Debug)]
+pub(crate) struct Drawn {
+    pub(crate) kind: cad_board::api::ElementKind,
+    pub(crate) geom: Option<cad_board::api::ElementGeom>,
+    pub(crate) name: Option<String>,
+    pub(crate) set: Option<(String, u32)>,
+    pub(crate) profile: Option<usize>,
+    pub(crate) seed: Option<((f64, f64), f64)>,
+    pub(crate) loc: Loc,
 }
 
 /// The centre of a circle whose diameter is not yet given.
@@ -1305,6 +1357,27 @@ pub(crate) fn rect_dof(d: SketchDof, at_origin: bool) -> Result<SketchDof, Unsup
         .constraint(DistanceX, 1)
         .constraint(DistanceY, 1);
     Ok(pin(d, at_origin))
+}
+
+/// A chain of lines closed round its corners: each line's four, less a
+/// coincidence at each corner and each corner pinned (T4.2).
+pub(crate) fn chain_dof(d: SketchDof, corners: &[(f64, f64)]) -> Result<SketchDof, Unsupported> {
+    let n = u32::try_from(corners.len()).unwrap_or(u32::MAX);
+    let d = d
+        .geometry(SketchGeometryKind::Line, n)?
+        .constraint(ConstraintKind::Coincident, n);
+    Ok(corners.iter().fold(d, |d, c| pin(d, *c == (0.0, 0.0))))
+}
+
+/// A ring of arcs: each arc's five, less its centre pinned and its diameter,
+/// and a coincidence where each meets the next (T4.2).
+pub(crate) fn ring_dof(d: SketchDof, at_origin: &[bool]) -> Result<SketchDof, Unsupported> {
+    let n = u32::try_from(at_origin.len()).unwrap_or(u32::MAX);
+    let d = d
+        .geometry(SketchGeometryKind::Arc, n)?
+        .constraint(ConstraintKind::Diameter, n)
+        .constraint(ConstraintKind::Coincident, n);
+    Ok(at_origin.iter().fold(d, |d, o| pin(d, *o)))
 }
 
 pub(crate) fn circle_dof(d: SketchDof, at_origin: bool) -> Result<SketchDof, Unsupported> {
@@ -1975,6 +2048,19 @@ impl<'a> Machine<'a> {
             self.validate_named(w, (&[], &[]), false, &named, loc);
             self.stack.push(slot);
             self.last = None;
+        } else if let Some(at) = self.open.as_ref().and_then(|o| {
+            o.drawn.iter().position(|d| {
+                d.name.as_deref() == Some(w.as_str())
+                    || d.set.as_ref().is_some_and(|(s, k)| s == w && *k == 1)
+            })
+        }) {
+            // an element of the sketch being drawn, by its name
+            self.validate_named(w, (&[], &[]), false, &named, loc);
+            self.stack.push(Slot {
+                ty: Ty::Element,
+                value: Value::Element(at),
+            });
+            self.last = None;
         } else {
             self.problem(ProblemKind::UnknownWord(w.clone()), loc);
         }
@@ -2210,6 +2296,9 @@ impl<'a> Machine<'a> {
         };
         let e = match alt {
             Some((i, inputs)) => {
+                // a repeat in the sketch rules nothing on the board: its
+                // contract is the sketch's (T4.2)
+                let in_sketch = inputs.iter().any(|p| p.ty == Ty::Element);
                 also = Entry {
                     signature: Signature {
                         inputs: inputs.clone(),
@@ -2220,6 +2309,7 @@ impl<'a> Machine<'a> {
                             .unwrap_or_else(|| e.signature.outputs.clone()),
                         ..e.signature.clone()
                     },
+                    binds: if in_sketch { None } else { e.binds },
                     ..e.clone()
                 };
                 &also
@@ -2294,7 +2384,7 @@ impl<'a> Machine<'a> {
         if outputs.is_none() {
             match e.op {
                 // what follows a failed profile or sketch belongs to it
-                Op::Rect | Op::Circle => {
+                Op::Rect | Op::Circle | Op::Line | Op::Arc => {
                     if let Some(open) = self.open.as_mut() {
                         open.broken = true;
                     }
@@ -2472,7 +2562,9 @@ impl<'a> Machine<'a> {
             Op::OpenSketch => self.open_sketch(e, args, loc, name, named),
             Op::CloseSketch => self.close_sketch(e, args, loc),
             Op::Rect => self.rect(e, args, loc),
-            Op::Circle => self.circle(e, args, loc),
+            Op::Circle => self.circle(e, args, loc, label),
+            Op::Line => self.line(e, args, loc, label),
+            Op::Arc => self.arc(e, args, loc, label),
             Op::Pad => self.pad(e, args, loc, label),
             Op::Pocket => self.pocket(e, args, loc, label),
             Op::Linear => self.pattern(e, false, label, args, named, loc),

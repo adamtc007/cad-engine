@@ -394,7 +394,8 @@ impl Machine<'_> {
             .profiles
             .iter()
             .zip(&base.parents)
-            .filter_map(|(p, parent)| parent.is_none().then_some(*p))
+            .filter(|(_, parent)| parent.is_none())
+            .map(|(p, _)| p.clone())
             .collect();
         Some(BasePad {
             bottom: base.offset,
@@ -423,13 +424,13 @@ impl Machine<'_> {
             .profiles
             .iter()
             .map(|p| match p.centre_of {
-                None => Some(*p),
+                None => Some(p.clone()),
                 Some(r) => match self.board.resolution(r)? {
                     Resolution::Resolved(set) => match set.faces() {
                         [face] => Some(Profile {
                             at: frame.local(face.centre),
                             centre_of: None,
-                            ..*p
+                            ..p.clone()
                         }),
                         _ => None,
                     },
@@ -532,7 +533,7 @@ impl Machine<'_> {
                         return None;
                     }
                     if parent.is_none() {
-                        out.push(*p);
+                        out.push(p.clone());
                     }
                 }
                 Some((frame, out))
@@ -561,7 +562,7 @@ impl Machine<'_> {
             rest = later;
             Some((a, later))
         })
-        .all(|(a, later)| later.iter().all(|b| a.apart(*b)));
+        .all(|(a, later)| later.iter().all(|b| a.apart(b)));
         apart && pad.inside(frame, &all).is_some()
     }
 
@@ -598,9 +599,24 @@ impl Machine<'_> {
         named: &[Named],
         loc: Loc,
     ) -> Option<Vec<Value>> {
+        if args.len() == 2 {
+            return self.repeat(e, polar, args, named, loc);
+        }
         let [repeated] = args else {
             return None;
         };
+        // a feature's copies are counted (`:count`): only a repeat in the
+        // sketch takes its count from the stack
+        if !named.iter().any(|n| n.key == "count") {
+            self.problem(
+                ProblemKind::NamedValue {
+                    word: e.name.clone(),
+                    key: "count".to_owned(),
+                    why: NamedWhy::Missing,
+                },
+                loc,
+            );
+        }
         self.labelled = true;
         let bind = label.as_ref().map(|n| self.path(n));
         if let Some(path) = &bind
@@ -933,7 +949,7 @@ impl Machine<'_> {
         let Some(face) = pad.entry(frame) else {
             return unknown;
         };
-        let Some(centre) = in_world(*circle, frame, face.a, face.b).map(|w| w.at) else {
+        let Some(centre) = in_world(circle, frame, face.a, face.b).map(|w| w.at) else {
             return unknown;
         };
         let room = face

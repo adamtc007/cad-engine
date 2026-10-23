@@ -30,6 +30,11 @@ pub(crate) enum Op {
     CloseSketch,
     Rect,
     Circle,
+    /// `line`: a line of a chain in the open sketch (T4.2).
+    Line,
+    /// `arc`: an arc of a ring in the open sketch, its ends where a repeat
+    /// meets it with its neighbours (T4.2).
+    Arc,
     Pad,
     Pocket,
     /// `centre-of`: the centre of a face, as a point in the sketch.
@@ -120,6 +125,8 @@ impl Op {
             "close-sketch" => Some(Op::CloseSketch),
             "rect" => Some(Op::Rect),
             "circle" => Some(Op::Circle),
+            "line" => Some(Op::Line),
+            "arc" => Some(Op::Arc),
             "pad" => Some(Op::Pad),
             "pocket" => Some(Op::Pocket),
             "centre-of" => Some(Op::CentreOf),
@@ -562,11 +569,13 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 50] = [
+    const BASE: [&str; 52] = [
         "sketch",
         "end-sketch",
         "rect",
         "circle",
+        "line",
+        "arc",
         "pad",
         "pocket",
         "through",
@@ -689,7 +698,8 @@ mod tests {
 
     /// Ruling 3: features take an optional `:as <name>`, and so do datums, which are
     /// board nodes used by name (`polar :about spindle`), interfaces, parts
-    /// made in files of their own, placeholder parts, instances, mates and the drawing's sheets, views and dimensions; the other words do not.
+    /// made in files of their own, placeholder parts, instances, mates and the drawing's sheets, views and dimensions;
+    /// and the sketch's elements, named in their sketch (T4.2: `:as journal-2`); the other words do not.
     #[test]
     fn only_features_and_datums_take_a_label() {
         let l = base();
@@ -703,14 +713,17 @@ mod tests {
         assert_eq!(
             labelled,
             vec![
+                "arc",
                 "axis-through",
                 "balloon",
                 "bom-table",
                 "chamfer",
+                "circle",
                 "dimension",
                 "expose",
                 "fillet",
                 "instance",
+                "line",
                 "linear",
                 "mate",
                 "mid-plane",
@@ -742,6 +755,8 @@ mod tests {
             "end-sketch",
             "rect",
             "circle",
+            "line",
+            "arc",
             "through",
             "to-depth",
             "up-to",

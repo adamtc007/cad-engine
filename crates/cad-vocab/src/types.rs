@@ -122,10 +122,13 @@ pub enum Ty {
     /// A balloon's item in the bill of materials: `auto` (the bill's), or a
     /// count (`2 off`) the bill must agree with: only as a named value.
     Item,
+    /// An element of the sketch being drawn, by the name `:as` gave it
+    /// (`lobe`): what a repeat in the sketch takes (T4.2).
+    Element,
 }
 
 impl Ty {
-    pub(crate) const ALL: [Ty; 38] = [
+    pub(crate) const ALL: [Ty; 39] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -164,6 +167,7 @@ impl Ty {
         Ty::Rotation,
         Ty::Assembly,
         Ty::Item,
+        Ty::Element,
     ];
 
     pub(crate) fn name(self) -> &'static str {
@@ -206,6 +210,7 @@ impl Ty {
             Ty::Rotation => "rotation",
             Ty::Assembly => "assembly",
             Ty::Item => "item",
+            Ty::Element => "element",
         }
     }
 
@@ -271,7 +276,8 @@ impl Ty {
             | Ty::Instance
             | Ty::Point3
             | Ty::Rotation
-            | Ty::Assembly => None,
+            | Ty::Assembly
+            | Ty::Element => None,
         }
     }
 

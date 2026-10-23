@@ -13,8 +13,23 @@ pub enum Pos {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Geom {
-    Line { a: (f64, f64), b: (f64, f64) },
-    Circle { c: (f64, f64), r: Mm },
+    Line {
+        a: (f64, f64),
+        b: (f64, f64),
+    },
+    Circle {
+        c: (f64, f64),
+        r: Mm,
+    },
+    /// An arc of the circle about `c` of radius `r`, counter-clockwise from
+    /// the angle `from` to `to`, in radians from the sketch's x axis: where
+    /// the solver starts it, its ends then held by the constraints.
+    Arc {
+        c: (f64, f64),
+        r: Mm,
+        from: f64,
+        to: f64,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]

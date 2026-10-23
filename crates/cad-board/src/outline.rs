@@ -30,6 +30,45 @@ pub(crate) fn id_of(key: Key) -> String {
 }
 
 /// How an element set reads: the feature whose shape it is of, its names.
+/// A sketch's elements as the outline's atoms, in place order: each by its
+/// name in the sketch's scope, the instances a repeat made held by their set
+/// (`lobe` holds `1` … `5`, read `bore.lobe.3`).
+fn element_atoms(elements: &[&crate::element::SketchElement]) -> Vec<Entry> {
+    let atom = |e: &crate::element::SketchElement, name: String| {
+        Entry::new(name, e.kind().name()).fact("profile", e.profile().to_string())
+    };
+    // each element alone, or the set it is in, in the order first met
+    let mut groups: Vec<(Option<String>, Vec<Entry>)> = Vec::new();
+    for e in elements {
+        match e.set() {
+            Some((set, index)) => {
+                let member = atom(e, index.to_string());
+                match groups.iter_mut().find(|(s, _)| s.as_deref() == Some(set)) {
+                    Some((_, members)) => members.push(member),
+                    None => groups.push((Some(set.to_owned()), vec![member])),
+                }
+            }
+            None => groups.push((None, vec![atom(e, e.label())])),
+        }
+    }
+    groups
+        .into_iter()
+        .flat_map(|(set, members)| match set {
+            Some(name) => {
+                let kind = members.first().map_or("element", Entry::kind).to_owned();
+                let n = members.len();
+                vec![
+                    Entry::new(name, kind)
+                        .opening()
+                        .fact("instances", n.to_string())
+                        .holding(members),
+                ]
+            }
+            None => members,
+        })
+        .collect()
+}
+
 fn elements(board: &Board, set: &ElementSet) -> String {
     let names: Vec<&str> = set.names().iter().map(ElementName::as_str).collect();
     format!(
@@ -144,7 +183,17 @@ impl Outlines<Cad> for Board {
                 named(name, "view")
             }
             Record::Dimension(d) => named(d.name(), "dimension"),
-            Record::Part(p) => named(p.name(), "part").map(Entry::opening),
+            // a part is transparent in its instance's scope: what it holds
+            // is named in the instance's (`cap-1.seat`, as the language
+            // writes `cap-1 interface seat`; cad-core-001 ruling 3); a part
+            // no instance holds opens a scope of its own
+            Record::Part(p) => {
+                let held = self
+                    .table
+                    .edges(crate::kinds::EdgeKind::InstanceOf)
+                    .any(|e| e.to() == key);
+                named(p.name(), "part").map(|e| if held { e } else { e.opening() })
+            }
             Record::Instance(i) => named(i.name(), "instance").map(Entry::opening),
             Record::Mate(m) => named(m.name(), "mate"),
             Record::Bom(b) => named(b.name(), "bom"),
@@ -163,11 +212,29 @@ impl Outlines<Cad> for Board {
         };
         match row.record() {
             Record::History(HistoryNode::Sketch { .. }) => {
+                let elements: Vec<&crate::element::SketchElement> = row
+                    .facts()
+                    .iter()
+                    .filter_map(|f| {
+                        if let Fact::Element(e) = f {
+                            Some(e)
+                        } else {
+                            None
+                        }
+                    })
+                    .collect();
+                if !elements.is_empty() {
+                    return element_atoms(&elements);
+                }
                 let mut out = Vec::new();
-                for (p, f) in row.facts().iter().enumerate() {
-                    let Fact::Profile(shape, _) = f else {
-                        continue;
-                    };
+                let profiles = row.facts().iter().filter_map(|f| {
+                    if let Fact::Profile(shape, _) = f {
+                        Some(shape)
+                    } else {
+                        None
+                    }
+                });
+                for (p, shape) in profiles.enumerate() {
                     let (kind, n) = match shape {
                         ProfileShape::Polygon { sides } => ("line", *sides),
                         ProfileShape::Circle => ("circle", 1),
@@ -325,6 +392,7 @@ impl Outlines<Cad> for Board {
                 Fact::Settled(n) => put("settled", n.saturating_add(1).to_string()),
                 Fact::Pending(q) => put("pending", q.missing.clone()),
                 Fact::Profile(..)
+                | Fact::Element(_)
                 | Fact::Cut(_)
                 | Fact::Pattern(_)
                 | Fact::Frame(_)

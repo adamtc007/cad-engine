@@ -190,6 +190,9 @@ pub cad_vocab::api::ProblemKind::OrphanComment
 pub cad_vocab::api::ProblemKind::PartFile
 pub cad_vocab::api::ProblemKind::PartFile::file: alloc::string::String
 pub cad_vocab::api::ProblemKind::PartFile::why: alloc::string::String
+pub cad_vocab::api::ProblemKind::Profile
+pub cad_vocab::api::ProblemKind::Profile::why: alloc::string::String
+pub cad_vocab::api::ProblemKind::Profile::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::ProfilesOverlap
 pub cad_vocab::api::ProblemKind::ReferenceRefused
 pub cad_vocab::api::ProblemKind::ReferenceRefused::detail: alloc::string::String
@@ -258,6 +261,7 @@ pub fn cad_vocab::api::ProblemKind::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_vocab::api::ProblemKind
 pub fn cad_vocab::api::ProblemKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub enum cad_vocab::api::ProfileKind
+pub cad_vocab::api::ProfileKind::Chain(alloc::rcs::rc::Rc<[cad_vocab::api::Seg]>)
 pub cad_vocab::api::ProfileKind::Circle
 pub cad_vocab::api::ProfileKind::Circle::d: f64
 pub cad_vocab::api::ProfileKind::Rect
@@ -269,7 +273,23 @@ impl core::cmp::PartialEq for cad_vocab::api::ProfileKind
 pub fn cad_vocab::api::ProfileKind::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_vocab::api::ProfileKind
 pub fn cad_vocab::api::ProfileKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_vocab::api::ProfileKind
+pub enum cad_vocab::api::Seg
+pub cad_vocab::api::Seg::Arc
+pub cad_vocab::api::Seg::Arc::a: (f64, f64)
+pub cad_vocab::api::Seg::Arc::b: (f64, f64)
+pub cad_vocab::api::Seg::Arc::c: (f64, f64)
+pub cad_vocab::api::Seg::Arc::ccw: bool
+pub cad_vocab::api::Seg::Arc::r: f64
+pub cad_vocab::api::Seg::Line
+pub cad_vocab::api::Seg::Line::a: (f64, f64)
+pub cad_vocab::api::Seg::Line::b: (f64, f64)
+impl core::clone::Clone for cad_vocab::api::Seg
+pub fn cad_vocab::api::Seg::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_vocab::api::Seg
+pub fn cad_vocab::api::Seg::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::Seg
+pub fn cad_vocab::api::Seg::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_vocab::api::Seg
 pub enum cad_vocab::api::Select
 pub cad_vocab::api::Select::Around
 pub cad_vocab::api::Select::BottomOf
@@ -314,6 +334,7 @@ pub cad_vocab::api::Ty::Diameter
 pub cad_vocab::api::Ty::DimensionKind
 pub cad_vocab::api::Ty::DimensionSide
 pub cad_vocab::api::Ty::Edges
+pub cad_vocab::api::Ty::Element
 pub cad_vocab::api::Ty::Envelope
 pub cad_vocab::api::Ty::ExportFormat
 pub cad_vocab::api::Ty::Faces
@@ -484,11 +505,11 @@ pub struct cad_vocab::api::Profile
 impl cad_vocab::api::Profile
 pub fn cad_vocab::api::Profile::at(&self) -> (f64, f64)
 pub fn cad_vocab::api::Profile::centre_of(&self) -> core::option::Option<cad_board::select::RefId>
-pub fn cad_vocab::api::Profile::kind(&self) -> cad_vocab::api::ProfileKind
+pub fn cad_vocab::api::Profile::kind(&self) -> &cad_vocab::api::ProfileKind
 impl cad_vocab::api::Profile
 pub fn cad_vocab::api::Profile::circle((f64, f64), f64) -> cad_vocab::api::Profile
-pub fn cad_vocab::api::Profile::place(self, &[cad_vocab::api::Profile], &[core::option::Option<usize>]) -> core::result::Result<core::option::Option<usize>, cad_vocab::api::Misplaced>
-pub fn cad_vocab::api::Profile::placed(self, (f64, f64)) -> cad_vocab::api::Profile
+pub fn cad_vocab::api::Profile::place(&self, &[cad_vocab::api::Profile], &[core::option::Option<usize>]) -> core::result::Result<core::option::Option<usize>, cad_vocab::api::Misplaced>
+pub fn cad_vocab::api::Profile::placed(&self, (f64, f64)) -> cad_vocab::api::Profile
 pub fn cad_vocab::api::Profile::rect((f64, f64), f64, f64) -> cad_vocab::api::Profile
 impl core::clone::Clone for cad_vocab::api::Profile
 pub fn cad_vocab::api::Profile::clone(&self) -> Self
@@ -496,7 +517,6 @@ impl core::cmp::PartialEq for cad_vocab::api::Profile
 pub fn cad_vocab::api::Profile::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_vocab::api::Profile
 pub fn cad_vocab::api::Profile::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_vocab::api::Profile
 pub struct cad_vocab::api::Program
 impl cad_vocab::api::Program
 pub fn cad_vocab::api::Program::complete(&self) -> bool

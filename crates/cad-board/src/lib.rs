@@ -32,6 +32,7 @@ mod datum;
 mod delta;
 mod dof;
 mod drawing;
+mod element;
 mod footprint;
 mod frame;
 mod interface;
@@ -78,6 +79,7 @@ pub mod api {
         Unmeasurable, View, ViewEdge, ViewGeometry, ViewGroup, ViewId, ViewVertex, resolve_between,
         resolve_in_view,
     };
+    pub use crate::element::{ElementGeom, ElementKind, SketchElement};
     pub use crate::footprint::{Footprint, Region};
     pub use crate::frame::{Frame, FrameOrigin, NoFrame, face_frame};
     pub use crate::interface::{
@@ -108,6 +110,9 @@ pub mod api {
     /// (feature `test-fixtures`, enabled only as a dev-dependency).
     #[cfg(any(test, feature = "test-fixtures"))]
     pub mod fixtures {
-        pub use crate::plate::{HOLE_EULER, PAD_EULER, hole_footprint, plate, plate_declared};
+        pub use crate::plate::{
+            HOLE_EULER, PAD_EULER, bore_element, hole_footprint, outline_elements, plate,
+            plate_declared,
+        };
     }
 }

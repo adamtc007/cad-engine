@@ -486,6 +486,9 @@ pub enum NodeFact {
         shape: ProfileShape,
         hole_in: Option<usize>,
     },
+    /// An element of a sketch, in the order made (T4.2): the outline's atom,
+    /// and what the faces swept from it are named by.
+    Element(crate::element::SketchElement),
     Cut(Cut),
     Pattern(Pattern),
     Frame(Frame),
@@ -650,6 +653,12 @@ impl Board {
                 }
                 Fact::Profile(shape, hole_in)
             }
+            NodeFact::Element(e) => {
+                if !sketch {
+                    return Err(BoardError::NotASketch(id));
+                }
+                Fact::Element(e)
+            }
             NodeFact::Cut(c) => {
                 self.feature_kind(id)?;
                 Fact::Cut(c)
@@ -671,6 +680,20 @@ impl Board {
             }
             NodeFact::Pending(q) => Fact::Pending(q),
         })
+    }
+
+    /// The elements of a sketch, in place order (T4.2).
+    pub fn elements(&self, sketch: NodeId) -> Vec<&crate::element::SketchElement> {
+        self.facts(sketch.key())
+            .iter()
+            .filter_map(|f| {
+                if let Fact::Element(e) = f {
+                    Some(e)
+                } else {
+                    None
+                }
+            })
+            .collect()
     }
 
     /// The profiles of a sketch, each with the one it is a hole in.
@@ -2084,6 +2107,15 @@ impl Board {
     pub fn add_profile(&mut self, id: NodeId, shape: ProfileShape) -> Result<(), BoardError> {
         let hole_in = (!self.profiles_of(id).is_empty()).then_some(0);
         self.record_fact(id, NodeFact::Profile { shape, hole_in })
+    }
+
+    /// Add an element to a sketch, as the checker records one (T4.2).
+    pub fn add_element(
+        &mut self,
+        id: NodeId,
+        element: crate::element::SketchElement,
+    ) -> Result<(), BoardError> {
+        self.record_fact(id, NodeFact::Element(element))
     }
 
     pub fn set_frame(&mut self, sketch: NodeId, frame: Frame) -> Result<(), BoardError> {
