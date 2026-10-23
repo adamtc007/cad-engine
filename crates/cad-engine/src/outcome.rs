@@ -434,6 +434,10 @@ pub struct Outcome {
     /// Each part file's own tree, by the file as the design names it, from
     /// its own build: what the outline grafts under the part.
     pub(crate) parts: Vec<(String, Entry)>,
+    /// The candidates of every reference still Ambiguous once the kernel has
+    /// said what the shape is, lettered, with the selectors that pick each
+    /// (V&S Selection, layer 3).
+    pub(crate) candidates: Vec<crate::candidates::Candidate>,
 }
 
 /// A build's kernel calls (cad-asm-003 rulings 4 and 5): the calls made and
@@ -577,6 +581,13 @@ impl Outcome {
     /// How many times the source was checked.
     pub fn rounds(&self) -> usize {
         self.rounds
+    }
+
+    /// The candidates of every reference still Ambiguous, lettered A, B, C
+    /// …, each with the selectors that would pick it alone: what `render`
+    /// balloons on a view, and what is written back as the answer.
+    pub fn candidates(&self) -> &[crate::candidates::Candidate] {
+        &self.candidates
     }
 
     /// The picture drawn, where one was asked for.

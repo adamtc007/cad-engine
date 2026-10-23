@@ -130,6 +130,16 @@ pub enum Select {
     /// The faces a feature swept from an element of its sketch, or a set of
     /// them: exactly one (`face-of`) or all (`faces-of`).
     Swept(bool),
+    /// The edges where faces of a set meet each other.
+    RidgesOf,
+    /// The edges where two sets of faces meet.
+    Between,
+    /// Of a set, the face nearest a face or a datum.
+    Nearest,
+    /// Of a set, the face of the largest (`true`) or smallest area.
+    Extreme(bool),
+    /// Of a set, the `:nth` face counting out from a face.
+    Nth,
 }
 
 impl Op {
@@ -171,6 +181,12 @@ impl Op {
             "select-walls" => Some(Op::Select(Select::WallsOf)),
             "select-face-of" => Some(Op::Select(Select::Swept(true))),
             "select-faces-of" => Some(Op::Select(Select::Swept(false))),
+            "select-ridges" => Some(Op::Select(Select::RidgesOf)),
+            "select-between" => Some(Op::Select(Select::Between)),
+            "select-nearest" => Some(Op::Select(Select::Nearest)),
+            "select-largest" => Some(Op::Select(Select::Extreme(true))),
+            "select-smallest" => Some(Op::Select(Select::Extreme(false))),
+            "select-nth" => Some(Op::Select(Select::Nth)),
             "revolve" => Some(Op::Revolve),
             "groove" => Some(Op::Groove),
             "turn-shoulder" => Some(Op::Shoulder),
@@ -592,7 +608,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 60] = [
+    const BASE: [&str; 66] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -653,6 +669,12 @@ mod tests {
         "groove",
         "face-of",
         "faces-of",
+        "ridges-of",
+        "between",
+        "nearest",
+        "largest",
+        "smallest",
+        "from",
     ];
 
     #[test]

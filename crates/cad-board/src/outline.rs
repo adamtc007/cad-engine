@@ -117,6 +117,34 @@ impl Board {
     }
 
     /// The reference an outline node resolves through, for one that does.
+    /// An interface's own resolution, at the finished piece, once it has one.
+    fn finished(
+        &self,
+        key: Key,
+    ) -> Option<&crate::reference::Resolution<crate::select::ElementSet>> {
+        match self.table.get(key)?.record() {
+            Record::Interface(_) => match self.table.resolution(key)? {
+                crate::table::Resolved::Elements(r) => Some(r),
+                crate::table::Resolved::Frame(_) | crate::table::Resolved::InView(_) => None,
+            },
+            Record::History(_)
+            | Record::Reference(_)
+            | Record::Datum(_)
+            | Record::Sheet(_)
+            | Record::ViewGroup(_)
+            | Record::View(_)
+            | Record::Dimension(_)
+            | Record::Export(_)
+            | Record::Part(_)
+            | Record::Instance(_)
+            | Record::Mate(_)
+            | Record::Choice(_)
+            | Record::Bom(_)
+            | Record::Balloon(_)
+            | Record::BomTable(_) => None,
+        }
+    }
+
     fn reference_of(&self, key: Key) -> Option<RefId> {
         match self.table.get(key)?.record() {
             Record::Interface(i) => Some(i.reference),
@@ -354,8 +382,8 @@ impl Outlines<Cad> for Board {
             | Record::BomTable(_) => {}
         }
         if let Some(set) = self
-            .reference_of(key)
-            .and_then(|r| self.resolution(r))
+            .finished(key)
+            .or_else(|| self.reference_of(key).and_then(|r| self.resolution(r)))
             .and_then(|r| match r {
                 crate::reference::Resolution::Resolved(set) => Some(set),
                 crate::reference::Resolution::Ambiguous(_)
@@ -414,8 +442,15 @@ impl Outlines<Cad> for Board {
         out
     }
 
-    /// Where an interface or datum's reference stands, or the node's own.
+    /// Where an interface or datum's reference stands, or the node's own:
+    /// an interface's own, where it has one, since it is a claim about the
+    /// finished piece and resolved there; its reference was resolved where
+    /// it was made (a face a later edit removes is Lost there, not Resolved
+    /// where it was swept).
     fn standing(&self, key: Key) -> Option<board_core::api::Standing> {
+        if let Some(own) = self.finished(key) {
+            return Some(own.standing());
+        }
         match self.reference_of(key) {
             Some(r) => self
                 .resolution(r)

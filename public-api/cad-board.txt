@@ -735,6 +735,17 @@ pub fn cad_board::api::Mating::fmt(&self, &mut core::fmt::Formatter<'_>) -> core
 impl core::hash::Hash for cad_board::api::Mating
 pub fn cad_board::api::Mating::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::Mating
+pub enum cad_board::api::Near
+pub cad_board::api::Near::Datum(cad_board::api::DatumId)
+pub cad_board::api::Near::Faces(cad_board::api::RefId)
+impl core::clone::Clone for cad_board::api::Near
+pub fn cad_board::api::Near::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Near
+impl core::cmp::PartialEq for cad_board::api::Near
+pub fn cad_board::api::Near::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Near
+pub fn cad_board::api::Near::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Near
 pub enum cad_board::api::NoFrame
 pub cad_board::api::NoFrame::NoSuchCorner(cad_board::api::FrameOrigin)
 pub cad_board::api::NoFrame::NotPlanar
@@ -974,11 +985,16 @@ pub fn cad_board::api::Reaction::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::Reaction
 pub enum cad_board::api::RefExpr
 pub cad_board::api::RefExpr::Around(cad_board::api::NodeId)
+pub cad_board::api::RefExpr::Between(cad_board::api::RefId, cad_board::api::RefId)
 pub cad_board::api::RefExpr::BottomOf(cad_board::api::NodeId)
 pub cad_board::api::RefExpr::EdgesOf(cad_board::api::RefId)
 pub cad_board::api::RefExpr::Exposed(cad_board::api::InstanceId)
+pub cad_board::api::RefExpr::Extreme(cad_board::api::RefId, bool)
 pub cad_board::api::RefExpr::Facing(cad_board::api::NodeId, cad_board::api::Side)
 pub cad_board::api::RefExpr::Filter(cad_board::api::RefId, cad_board::api::Orientation)
+pub cad_board::api::RefExpr::Nearest(cad_board::api::RefId, cad_board::api::Near)
+pub cad_board::api::RefExpr::Nth(cad_board::api::RefId, cad_board::api::RefId, u32)
+pub cad_board::api::RefExpr::RidgesOf(cad_board::api::RefId)
 pub cad_board::api::RefExpr::SidesOf(cad_board::api::NodeId)
 pub cad_board::api::RefExpr::Swept
 pub cad_board::api::RefExpr::Swept::count: u32
@@ -1264,6 +1280,7 @@ pub cad_board::api::Word::Assembly
 pub cad_board::api::Word::AxisThrough
 pub cad_board::api::Word::BackOf
 pub cad_board::api::Word::Balloon
+pub cad_board::api::Word::Between
 pub cad_board::api::Word::Bom
 pub cad_board::api::Word::BomTable
 pub cad_board::api::Word::BottomOf
@@ -1276,15 +1293,18 @@ pub cad_board::api::Word::Expose
 pub cad_board::api::Word::FaceOf
 pub cad_board::api::Word::FacesOf
 pub cad_board::api::Word::Fillet
+pub cad_board::api::Word::From
 pub cad_board::api::Word::FrontOf
 pub cad_board::api::Word::Groove
 pub cad_board::api::Word::Ground
 pub cad_board::api::Word::Horizontal
 pub cad_board::api::Word::Instance
 pub cad_board::api::Word::Interface
+pub cad_board::api::Word::Largest
 pub cad_board::api::Word::LeftOf
 pub cad_board::api::Word::Mate
 pub cad_board::api::Word::MidPlane
+pub cad_board::api::Word::Nearest
 pub cad_board::api::Word::Pad
 pub cad_board::api::Word::Part
 pub cad_board::api::Word::Pattern
@@ -1292,11 +1312,13 @@ pub cad_board::api::Word::Place
 pub cad_board::api::Word::PlaneAt
 pub cad_board::api::Word::Pocket
 pub cad_board::api::Word::Revolve
+pub cad_board::api::Word::RidgesOf
 pub cad_board::api::Word::RightOf
 pub cad_board::api::Word::SectionView
 pub cad_board::api::Word::Sheet
 pub cad_board::api::Word::SidesOf
 pub cad_board::api::Word::Sketch
+pub cad_board::api::Word::Smallest
 pub cad_board::api::Word::Tbd
 pub cad_board::api::Word::TopOf
 pub cad_board::api::Word::Vertical
@@ -3081,6 +3103,7 @@ pub const cad_board::api::RIGID_PART_DOF: u32
 pub fn cad_board::api::constraint_table() -> alloc::vec::Vec<(cad_board::api::ConstraintKind, u32)>
 pub fn cad_board::api::face_frame(&cad_board::api::FaceInfo, &cad_board::api::Shape, cad_board::api::FrameOrigin) -> core::result::Result<cad_board::api::Frame, cad_board::api::NoFrame>
 pub fn cad_board::api::mate_table() -> alloc::vec::Vec<(cad_board::api::MateKind, u32)>
+pub fn cad_board::api::picks(&cad_board::api::Board, cad_board::api::RefId, &cad_board::api::Topology) -> alloc::vec::Vec<(usize, alloc::string::String)>
 pub fn cad_board::api::postcondition(cad_board::api::Facts, &[cad_board::api::Step]) -> core::result::Result<cad_board::api::Facts, cad_board::api::Gap>
 pub fn cad_board::api::postcondition_on(cad_board::api::Facts, &[cad_board::api::Step], cad_board::api::KernelProfile) -> core::result::Result<cad_board::api::Facts, cad_board::api::Gap>
 pub fn cad_board::api::resolve(&cad_board::api::Board, cad_board::api::RefId, &cad_board::api::Topology) -> board_core::resolution::Resolution<cad_board::api::ElementSet>

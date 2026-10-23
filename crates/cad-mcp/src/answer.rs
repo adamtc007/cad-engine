@@ -273,6 +273,15 @@ pub(crate) fn build(o: &Outcome) -> Value {
         "unpredicted": o.unpredicted(),
         "settled": o.settled(),
         "legal_moves": moves(o.legal_moves()),
+        // a reference still Ambiguous: its candidates, lettered as `render`
+        // balloons them, each with the selectors that pick it alone, the
+        // text to write back (V&S Selection, layer 3)
+        "candidates": o.candidates().iter().map(|c| json!({
+            "letter": c.letter(),
+            "reference": c.reference(),
+            "elements": c.elements(),
+            "picks": c.picks(),
+        })).collect::<Vec<_>>(),
         "interfaces": o.interfaces().iter().map(interface).collect::<Vec<_>>(),
         "queries": o.queries().iter().map(query).collect::<Vec<_>>(),
         "dimensions": o.dimensions().iter().map(dimension).collect::<Vec<_>>(),

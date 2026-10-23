@@ -121,8 +121,61 @@
 
 (word faces-of
   :inputs [(element element)]
+  :also-inputs [[(feature solid)]]
   :outputs [(faces faces)]
+  :also-outputs [[(faces faces)]]
   :op select-faces-of
   :binds faces-of
-  :gloss "the faces a feature swept from an element of its sketch, or from each of a set a repeat made"
+  :gloss "the faces a feature swept from an element of its sketch, or from each of a set a repeat made; of a feature, from every element of its sketch"
   :example "shell.lobe faces-of")
+
+(word ridges-of
+  :inputs [(faces faces)]
+  :outputs [(edges edges)]
+  :op select-ridges
+  :binds ridges-of
+  :gloss "the edges where faces of the set meet each other: the ridges between lobes"
+  :example "shell.lobe faces-of ridges-of")
+
+(word between
+  :inputs [(a faces) (b faces)]
+  :outputs [(edges edges)]
+  :op select-between
+  :binds between
+  :gloss "the edges where two sets of faces meet"
+  :example "shell.lobe.2 face-of shell.lobe.3 face-of between")
+
+(word nearest
+  :inputs [(faces faces) (to faces)]
+  :also-inputs [[(faces faces) (to axis)] [(faces faces) (to plane)]]
+  :outputs [(faces faces)]
+  :also-outputs [[(faces faces)] [(faces faces)]]
+  :op select-nearest
+  :binds nearest
+  :gloss "of the faces, the one nearest a face (an end) or a datum; faces as near as each other are candidates"
+  :example "spindle.collar faces-of spindle.chuck-end face-of nearest")
+
+(word largest
+  :inputs [(faces faces)]
+  :outputs [(faces faces)]
+  :op select-largest
+  :binds largest
+  :gloss "of the faces, the one of the largest area; faces as large as each other are candidates"
+  :example "spindle faces-of largest")
+
+(word smallest
+  :inputs [(faces faces)]
+  :outputs [(faces faces)]
+  :op select-smallest
+  :binds smallest
+  :gloss "of the faces, the one of the smallest area; faces as small as each other are candidates"
+  :example "spindle faces-of smallest")
+
+(word from
+  :inputs [(faces faces) (end faces)]
+  :outputs [(faces faces)]
+  :named [(nth count)]
+  :op select-nth
+  :binds from
+  :gloss "of the faces, the nth counting out from an end, the nearest first; faces as far as each other are candidates"
+  :example "spindle.shoulder faces-of spindle.tail face-of from :nth 2 off")

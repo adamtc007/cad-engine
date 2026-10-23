@@ -277,10 +277,16 @@ pub enum Word {
     Groove,
     FaceOf,
     FacesOf,
+    RidgesOf,
+    Between,
+    Nearest,
+    Largest,
+    Smallest,
+    From,
 }
 
 impl Word {
-    pub(crate) const ALL: [Word; 44] = [
+    pub(crate) const ALL: [Word; 50] = [
         Word::Sketch,
         Word::Pad,
         Word::Pocket,
@@ -325,6 +331,12 @@ impl Word {
         Word::Groove,
         Word::FaceOf,
         Word::FacesOf,
+        Word::RidgesOf,
+        Word::Between,
+        Word::Nearest,
+        Word::Largest,
+        Word::Smallest,
+        Word::From,
     ];
 
     pub fn gloss(self) -> &'static str {
@@ -373,6 +385,12 @@ impl Word {
             Word::Groove => "turn a profile about an axis and cut it away",
             Word::FaceOf => "name the one face swept from an element",
             Word::FacesOf => "name the faces swept from an element or a set",
+            Word::RidgesOf => "name the edges where faces of a set meet",
+            Word::Between => "name the edges where two sets of faces meet",
+            Word::Nearest => "pick the face of a set nearest an end or a datum",
+            Word::Largest => "pick the largest face of a set",
+            Word::Smallest => "pick the smallest face of a set",
+            Word::From => "pick the nth face of a set counting from an end",
         }
     }
 
@@ -423,6 +441,12 @@ impl Word {
             Word::Groove => "groove",
             Word::FaceOf => "face-of",
             Word::FacesOf => "faces-of",
+            Word::RidgesOf => "ridges-of",
+            Word::Between => "between",
+            Word::Nearest => "nearest",
+            Word::Largest => "largest",
+            Word::Smallest => "smallest",
+            Word::From => "from",
         }
     }
 }
@@ -815,6 +839,25 @@ impl Board {
                     return Err(BoardError::StaleReference(e));
                 }
             }
+            // the turner's selectors narrow sets made at this tip
+            RefExpr::RidgesOf(a)
+            | RefExpr::Extreme(a, _)
+            | RefExpr::Nearest(a, crate::select::Near::Datum(_)) => {
+                let was = self.ref_at(a).ok_or(BoardError::UnknownReference(a))?;
+                if self.tip(was) != self.tip(at) {
+                    return Err(BoardError::StaleReference(a));
+                }
+            }
+            RefExpr::Between(a, b)
+            | RefExpr::Nth(a, b, _)
+            | RefExpr::Nearest(a, crate::select::Near::Faces(b)) => {
+                for e in [a, b] {
+                    let was = self.ref_at(e).ok_or(BoardError::UnknownReference(e))?;
+                    if self.tip(was) != self.tip(at) {
+                        return Err(BoardError::StaleReference(e));
+                    }
+                }
+            }
         }
         Ok(())
     }
@@ -833,7 +876,12 @@ impl Board {
             | RefExpr::Filter(..)
             | RefExpr::WallsOf(_)
             | RefExpr::Around(_)
-            | RefExpr::Swept { .. } => None,
+            | RefExpr::Swept { .. }
+            | RefExpr::RidgesOf(_)
+            | RefExpr::Between(..)
+            | RefExpr::Nearest(..)
+            | RefExpr::Extreme(..)
+            | RefExpr::Nth(..) => None,
         }
     }
 
@@ -1388,22 +1436,52 @@ impl Board {
                 count,
                 one,
             }) => {
-                let element = self
+                let elements = self
                     .profile_sketch(feature)
                     .map(|s| self.elements(s))
-                    .and_then(|es| {
-                        es.iter()
-                            .find(|e| e.place() == first)
-                            .map(|e| match (count > 1, e.set()) {
-                                (true, Some((set, _))) => set.to_owned(),
-                                (true, None) | (false, _) => e.label(),
-                            })
+                    .unwrap_or_default();
+                let all = count > 1 && usize::try_from(count).is_ok_and(|n| n == elements.len());
+                let element = elements
+                    .iter()
+                    .find(|e| e.place() == first)
+                    .map(|e| match (count > 1, e.set()) {
+                        (true, Some((set, _))) => set.to_owned(),
+                        (true, None) | (false, _) => e.label(),
                     })
                     .unwrap_or_else(|| "?".to_owned());
                 let word = if one { "face-of" } else { "faces-of" };
-                format!("{}.{element} {word}", name(feature))
+                if all {
+                    // every element of its sketch: the feature's faces
+                    format!("{} {word}", name(feature))
+                } else {
+                    format!("{}.{element} {word}", name(feature))
+                }
             }
             Some(RefExpr::EdgesOf(r)) => format!("{} edges-of", self.describe_ref(r)),
+            Some(RefExpr::RidgesOf(r)) => format!("{} ridges-of", self.describe_ref(r)),
+            Some(RefExpr::Between(a, b)) => {
+                format!("{} {} between", self.describe_ref(a), self.describe_ref(b))
+            }
+            Some(RefExpr::Nearest(r, near)) => {
+                let to = match near {
+                    crate::select::Near::Faces(t) => self.describe_ref(t),
+                    crate::select::Near::Datum(d) => self
+                        .get(d)
+                        .map_or("?", crate::datum::Datum::name)
+                        .to_owned(),
+                };
+                format!("{} {to} nearest", self.describe_ref(r))
+            }
+            Some(RefExpr::Extreme(r, largest)) => format!(
+                "{} {}",
+                self.describe_ref(r),
+                if largest { "largest" } else { "smallest" }
+            ),
+            Some(RefExpr::Nth(r, from, n)) => format!(
+                "{} {} from :nth {n} off",
+                self.describe_ref(r),
+                self.describe_ref(from)
+            ),
             Some(RefExpr::Tbd(p)) => format!("{} (tbd)", self.part_name(p).unwrap_or("?")),
             Some(RefExpr::Exposed(i)) => format!(
                 "{} (exposed)",
@@ -2075,7 +2153,15 @@ impl Board {
                         .collect(),
                 ),
             },
-            Word::EdgesOf | Word::Vertical | Word::Horizontal => match self.acted_on(at) {
+            Word::EdgesOf
+            | Word::Vertical
+            | Word::Horizontal
+            | Word::RidgesOf
+            | Word::Between
+            | Word::Nearest
+            | Word::Largest
+            | Word::Smallest
+            | Word::From => match self.acted_on(at) {
                 Some(tip) => legal(vec![tip]),
                 None if !self.iter::<PartId>().is_empty() => legal(vec![]),
                 None => Verdict::Illegal(self.no_solid(at)),

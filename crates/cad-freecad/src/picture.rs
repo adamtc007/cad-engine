@@ -14,15 +14,21 @@ use std::process::Command;
 /// What to draw: a page, or one view, by the label the build gave its kernel
 /// object (an item of a projection group is named by its group, and labelled).
 /// A page names the views and dimensions on it, which the GUI must have drawn
-/// before the page is written.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// before the page is written. A view may carry marks: a candidate's letter
+/// ballooned where it is in the view (its own coordinates, unscaled, about
+/// the centre it is drawn about), the view drawn at `scale`.
+#[derive(Clone, Debug, PartialEq)]
 pub enum Picture {
     Page {
         page: String,
         views: Vec<String>,
         dims: Vec<String>,
     },
-    View(String),
+    View {
+        view: String,
+        marks: Vec<(String, [f64; 2])>,
+        scale: f64,
+    },
 }
 
 /// What was drawn: by the GUI's renderer or headless, rasterised by which
@@ -118,13 +124,14 @@ pub fn render_png(fcstd: &Path, what: &Picture, png: &Path) -> Result<Rendered, 
             };
             (true, retried, rasteriser)
         }
-        Picture::View(view) => {
+        Picture::View { view, marks, scale } => {
             let (fragment, svg) = (dir.join("picture.fragment"), dir.join("picture.svg"));
             let script = dir.join("picture.py");
             std::fs::write(&script, view_script(&fcstd, view, &fragment)).map_err(RunError::Io)?;
             run_headless(&script)?;
             let g = std::fs::read_to_string(&fragment).map_err(RunError::Io)?;
-            std::fs::write(&svg, standalone(&g)).map_err(RunError::Io)?;
+            let ballooned = format!("{g}{}", balloons(marks, *scale));
+            std::fs::write(&svg, standalone(&ballooned)).map_err(RunError::Io)?;
             let rasteriser = match from_svg(&svg, png) {
                 Some(r) => r?,
                 None => {
@@ -228,6 +235,30 @@ fn view_script(fcstd: &Path, view: &str, fragment: &Path) -> String {
     );
     emitln!(w, "print('RESULT done=True', flush=True)");
     s
+}
+
+/// Each mark as a balloon: a circle with its letter, where the mark is in
+/// the view as its SVG draws it (scaled, and y down: the kernel's view
+/// coordinates have y up).
+fn balloons(marks: &[(String, [f64; 2])], scale: f64) -> String {
+    if marks.is_empty() {
+        return String::new();
+    }
+    let mut g = String::from(
+        "<g id=\"candidates\" stroke=\"#c00000\" stroke-width=\"0.5\" font-family=\"sans-serif\">\n",
+    );
+    for (letter, [x, y]) in marks {
+        let (cx, cy) = (x * scale, -y * scale);
+        let _ = std::fmt::Write::write_fmt(
+            &mut g,
+            format_args!(
+                "<circle id=\"candidate-{letter}\" cx=\"{cx:.3}\" cy=\"{cy:.3}\" r=\"4\" fill=\"#ffffff\"/><text x=\"{cx:.3}\" y=\"{:.3}\" font-size=\"5\" text-anchor=\"middle\" fill=\"#c00000\" stroke=\"none\">{letter}</text>\n",
+                cy + 1.75
+            ),
+        );
+    }
+    g.push_str("</g>\n");
+    g
 }
 
 /// The view's SVG group made a document of its own: square about the view's

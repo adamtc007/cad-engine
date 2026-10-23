@@ -490,7 +490,24 @@ impl core::Stored<Cad, Board> for RefId {
             | RefExpr::WallsOf(f)
             | RefExpr::Around(f)
             | RefExpr::Swept { feature: f, .. } => Some(f.key()),
-            RefExpr::EdgesOf(r) | RefExpr::Filter(r, _) => Some(r.key()),
+            RefExpr::EdgesOf(r)
+            | RefExpr::Filter(r, _)
+            | RefExpr::RidgesOf(r)
+            | RefExpr::Extreme(r, _) => Some(r.key()),
+            RefExpr::Between(a, b)
+            | RefExpr::Nth(a, b, _)
+            | RefExpr::Nearest(a, crate::select::Near::Faces(b)) => {
+                return vec![
+                    (EdgeKind::DependsOn, a.key()),
+                    (EdgeKind::DependsOn, b.key()),
+                ];
+            }
+            RefExpr::Nearest(a, crate::select::Near::Datum(d)) => {
+                return vec![
+                    (EdgeKind::DependsOn, a.key()),
+                    (EdgeKind::DependsOn, d.key()),
+                ];
+            }
             RefExpr::Tbd(_) | RefExpr::Exposed(_) => None,
         };
         of.map(|k| (EdgeKind::DependsOn, k)).into_iter().collect()

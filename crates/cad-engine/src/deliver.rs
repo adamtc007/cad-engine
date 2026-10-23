@@ -125,7 +125,29 @@ pub fn render(
             };
             (page, Executor::Gui)
         }
-        (false, true) => (Picture::View(object_name(name)), Executor::Headless),
+        (false, true) => {
+            // an Ambiguous reference's candidates ballooned where each is
+            // in the view (V&S Selection, layer 3)
+            let marks = o
+                .candidates
+                .iter()
+                .filter_map(|c| c.mark(name).map(|p| (c.letter().to_owned(), p)))
+                .collect();
+            let scale = board
+                .iter::<ViewId>()
+                .into_iter()
+                .filter_map(|v| board.get(v))
+                .find(|v| v.name() == name)
+                .map_or(1.0, |v| v.scale());
+            (
+                Picture::View {
+                    view: object_name(name),
+                    marks,
+                    scale,
+                },
+                Executor::Headless,
+            )
+        }
         (false, false) => {
             o.status = Status::Failed;
             o.failures.push(Failure::Export {

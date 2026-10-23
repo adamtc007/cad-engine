@@ -335,6 +335,17 @@ pub enum ProblemKind {
         word: String,
         why: String,
     },
+    /// A name given with a dot in it: the dot is qualification's and a
+    /// set's index's (`profile.journal-2`, `lobe.3`), so a user name may not
+    /// contain one (V&S naming rules).
+    DottedName(String),
+    /// A name that is another spelling of one in use (`journal_1` or
+    /// `journal1` beside `journal-1`): a warning, the names distinct, but a
+    /// second spelling of one name is a slip worth seeing.
+    NearDuplicate {
+        name: String,
+        existing: String,
+    },
     /// An interface an assembly exposes outward is not what the instance's
     /// part offers there: another kind, nominal or fit.
     ExposedMismatch {
@@ -426,6 +437,8 @@ impl ProblemKind {
             ProblemKind::Bom(_) => "C0077",
             ProblemKind::AssemblyDrawing { .. } => "C0078",
             ProblemKind::Profile { .. } => "C0079",
+            ProblemKind::DottedName(_) => "C0080",
+            ProblemKind::NearDuplicate { .. } => "W0002",
             // the checker's red pencil: a warning, its own letter
             ProblemKind::OffSheet { .. } => "W0001",
             ProblemKind::Mate { code, .. } => code,
@@ -444,7 +457,8 @@ impl ProblemKind {
         match self {
             ProblemKind::LongDefinition { .. }
             | ProblemKind::Unpredicted { .. }
-            | ProblemKind::OffSheet { .. } => DiagnosticSeverity::Warning,
+            | ProblemKind::OffSheet { .. }
+            | ProblemKind::NearDuplicate { .. } => DiagnosticSeverity::Warning,
             // not an error: the word waits for the kernel to say what the word before it made
             ProblemKind::Illegal {
                 why: Why::Unpredicted(_),
@@ -465,6 +479,7 @@ impl ProblemKind {
             | ProblemKind::Bom(_)
             | ProblemKind::AssemblyDrawing { .. }
             | ProblemKind::Profile { .. }
+            | ProblemKind::DottedName(_)
             | ProblemKind::Mate { .. }
             | ProblemKind::UnknownWord(_)
             | ProblemKind::StackUnderflow { .. }
@@ -561,6 +576,12 @@ impl ProblemKind {
             ProblemKind::Bom(why) => format!("`bom`: {why}"),
             ProblemKind::AssemblyDrawing { word, why } => format!("`{word}`: {why}"),
             ProblemKind::Profile { word, why } => format!("`{word}`: {why}"),
+            ProblemKind::DottedName(name) => format!(
+                "the name `{name}` has a dot in it: the dot qualifies a name (`profile.journal-2`) and indexes a set (`lobe.3`), so a name may not contain one"
+            ),
+            ProblemKind::NearDuplicate { name, existing } => format!(
+                "the name `{name}` is another spelling of `{existing}`: one thing is one name, and two things are named apart"
+            ),
             ProblemKind::OffSheet { view, over } => format!(
                 "`{view}`, as the board predicts it at its scale, runs {}: a larger sheet, a smaller scale or another place",
                 over.iter()

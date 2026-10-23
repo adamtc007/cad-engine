@@ -96,7 +96,8 @@ pub mod api {
     pub use crate::mate::{FitReport, Mate, MateEnd, MateId, MateRefusal, Mating};
     pub use crate::reference::{Binding, Candidates, LostReason, Query, Rebind, Resolution};
     pub use crate::select::{
-        ElementSet, Orientation, RefExpr, RefId, Side, resolve, resolve_at, shapes_read,
+        ElementSet, Near, Orientation, RefExpr, RefId, Side, picks, resolve, resolve_at,
+        shapes_read,
     };
     pub use crate::solve::{Mobility, NECESSARY_NOT_SUFFICIENT};
     pub use crate::table::{Cad, HistoryNode, NodeKind, Reference};

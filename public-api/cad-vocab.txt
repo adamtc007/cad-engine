@@ -108,6 +108,7 @@ pub cad_vocab::api::ProblemKind::DimensionNotInView
 pub cad_vocab::api::ProblemKind::DimensionNotInView::detail: alloc::string::String
 pub cad_vocab::api::ProblemKind::DimensionNotInView::dimension: alloc::string::String
 pub cad_vocab::api::ProblemKind::DimensionNotInView::reference: alloc::string::String
+pub cad_vocab::api::ProblemKind::DottedName(alloc::string::String)
 pub cad_vocab::api::ProblemKind::EmptySketch(alloc::string::String)
 pub cad_vocab::api::ProblemKind::ExportPath
 pub cad_vocab::api::ProblemKind::ExportPath::path: alloc::string::String
@@ -157,6 +158,9 @@ pub cad_vocab::api::ProblemKind::NamedValue
 pub cad_vocab::api::ProblemKind::NamedValue::key: alloc::string::String
 pub cad_vocab::api::ProblemKind::NamedValue::why: cad_vocab::api::NamedWhy
 pub cad_vocab::api::ProblemKind::NamedValue::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::NearDuplicate
+pub cad_vocab::api::ProblemKind::NearDuplicate::existing: alloc::string::String
+pub cad_vocab::api::ProblemKind::NearDuplicate::name: alloc::string::String
 pub cad_vocab::api::ProblemKind::NestedDefinition
 pub cad_vocab::api::ProblemKind::NoOpenSketch
 pub cad_vocab::api::ProblemKind::NoOpenSketch::word: alloc::string::String
@@ -292,10 +296,15 @@ pub fn cad_vocab::api::Seg::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::f
 impl core::marker::Copy for cad_vocab::api::Seg
 pub enum cad_vocab::api::Select
 pub cad_vocab::api::Select::Around
+pub cad_vocab::api::Select::Between
 pub cad_vocab::api::Select::BottomOf
 pub cad_vocab::api::Select::EdgesOf
+pub cad_vocab::api::Select::Extreme(bool)
 pub cad_vocab::api::Select::Facing(cad_board::select::Side)
 pub cad_vocab::api::Select::Filter(cad_board::select::Orientation)
+pub cad_vocab::api::Select::Nearest
+pub cad_vocab::api::Select::Nth
+pub cad_vocab::api::Select::RidgesOf
 pub cad_vocab::api::Select::SidesOf
 pub cad_vocab::api::Select::Swept(bool)
 pub cad_vocab::api::Select::TopOf

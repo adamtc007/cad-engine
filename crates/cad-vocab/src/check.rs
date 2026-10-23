@@ -1045,6 +1045,23 @@ pub(crate) fn named_text(named: &[Named], key: &str) -> Option<String> {
     })
 }
 
+/// Whether two names are two spellings of one: equal but for case and the
+/// joiners `-` and `_`, where more than case differs (that is C0039's):
+/// `journal_1`, `journal1` and `Journal-1` beside `journal-1`. A word
+/// inflected (`bore`, `bored`) is another name.
+pub(crate) fn spelled_near(a: &str, b: &str) -> bool {
+    if a == b || a.to_lowercase() == b.to_lowercase() {
+        return false;
+    }
+    let squash = |s: &str| -> String {
+        s.chars()
+            .filter(|c| *c != '-' && *c != '_')
+            .flat_map(char::to_lowercase)
+            .collect()
+    };
+    squash(a) == squash(b)
+}
+
 pub(crate) fn named_num(named: &[Named], key: &str) -> Option<f64> {
     named.iter().find_map(|n| match &n.value {
         NamedValue::Lit(l) if n.key == key => l.value,
@@ -1473,6 +1490,32 @@ impl<'a> Machine<'a> {
                 name: path.to_owned(),
                 existing: existing.to_owned(),
             })
+    }
+
+    /// A name in use that `name` is another spelling of, if one is: the
+    /// same but for case and the joiners `-` and `_`, where more than case
+    /// differs (that is C0039's).
+    pub(crate) fn near_duplicate(&self, name: &str) -> Option<String> {
+        let drawn = self.drawing_names();
+        let elements: Vec<&str> = self
+            .open
+            .iter()
+            .flat_map(|o| o.drawn.iter())
+            .filter_map(|d| {
+                d.name
+                    .as_deref()
+                    .or(d.set.as_ref().map(|(s, _)| s.as_str()))
+            })
+            .collect();
+        self.names
+            .keys()
+            .map(String::as_str)
+            .chain(self.board.names())
+            .chain(drawn.iter().copied())
+            .chain(elements)
+            .map(|n| n.rsplit('.').next().unwrap_or(n))
+            .find(|n| spelled_near(name, n))
+            .map(str::to_owned)
     }
 
     /// The names of the sheets, views and dimensions drawn so far: one
@@ -2045,6 +2088,21 @@ impl<'a> Machine<'a> {
             | NamedValue::Turn(..)
             | NamedValue::Skip => None,
         });
+        // the naming rules (V&S Selection): the dot is qualification's, and a
+        // second spelling of a name in use is flagged
+        let given = name
+            .as_ref()
+            .filter(|_| entry.is_some_and(|e| e.takes_name))
+            .map(|(n, at)| (n.clone(), *at))
+            .into_iter()
+            .chain(label.clone().map(|l| (l, loc)));
+        for (n, at) in given {
+            if n.contains('.') {
+                self.problem(ProblemKind::DottedName(n), at);
+            } else if let Some(existing) = self.near_duplicate(&n) {
+                self.problem(ProblemKind::NearDuplicate { name: n, existing }, at);
+            }
+        }
         if let Some(entry) = entry {
             self.exec(entry, loc, &named, name);
             self.follow_choices(made, label);
@@ -2054,6 +2112,15 @@ impl<'a> Machine<'a> {
         } else if let Some(slot) = self.names.get(&self.path(w)).cloned() {
             self.validate_named(w, (&[], &[]), false, &named, loc);
             self.stack.push(slot);
+            self.last = None;
+        } else if let Some(value) = self.qualified_site(w) {
+            // an interface of an instance's part, through the instance: the
+            // part transparent in its instance's scope (cad-core-001 ruling 3)
+            self.validate_named(w, (&[], &[]), false, &named, loc);
+            self.stack.push(Slot {
+                ty: Ty::Interface,
+                value,
+            });
             self.last = None;
         } else if let Some(value) = self.swept_element(w) {
             // an element a feature swept, by the feature's name and its own
@@ -2080,6 +2147,20 @@ impl<'a> Machine<'a> {
             self.problem(ProblemKind::UnknownWord(w.clone()), loc);
         }
         j
+    }
+
+    /// `cap-1.seat`: the interface `seat` the part of instance `cap-1`
+    /// offers, as `cap-1 interface seat` writes it (cad-core-001 ruling 3).
+    pub(crate) fn qualified_site(&self, w: &str) -> Option<Value> {
+        let (head, interface) = w.split_once('.')?;
+        let Some(Value::Instance(id)) = self.names.get(&self.path(head)).map(|s| &s.value) else {
+            return None;
+        };
+        let offers = self.offers_of(*id)?;
+        offers
+            .iter()
+            .any(|o| o.name == interface)
+            .then(|| Value::Site(*id, interface.to_owned()))
     }
 
     /// An element of a sketch a feature was made from, named in the
@@ -2679,7 +2760,7 @@ impl<'a> Machine<'a> {
             Op::SectionView => self.section_view(e, args, named, label, loc),
             Op::Dimension => self.dimension(e, args, named, label, loc),
             Op::Export => self.export(args, named, loc),
-            Op::Select(sel) => self.select(e, sel, args, loc),
+            Op::Select(sel) => self.select(e, sel, args, named, loc),
             Op::CentreOf => self.centre_of(e, args, loc),
             Op::Fillet => self.local(e, FeatureKind::Fillet, label, args, loc),
             Op::Chamfer => self.local(e, FeatureKind::Chamfer, label, args, loc),

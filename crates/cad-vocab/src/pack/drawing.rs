@@ -250,7 +250,12 @@ impl Machine<'_> {
             | Select::Around
             | Select::Facing(cad_board::api::Side::Back | cad_board::api::Side::Left)
             | Select::WallsOf
-            | Select::Swept(_) => return Value::Poison,
+            | Select::Swept(_)
+            | Select::RidgesOf
+            | Select::Between
+            | Select::Nearest
+            | Select::Extreme(_)
+            | Select::Nth => return Value::Poison,
         };
         match self.board.group_item(*id, side) {
             Some(v) => Value::View(v),

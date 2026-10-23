@@ -159,7 +159,21 @@ pub(crate) fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outc
         rehearsal: None,
         budget: BudgetFacts::default(),
         parts: Vec::new(),
+        candidates: Vec::new(),
     }
+}
+
+/// An outcome with the candidates of every reference still Ambiguous, in
+/// the shapes and views the kernel reported (V&S Selection, layer 3).
+fn with_candidates(
+    mut o: Outcome,
+    shapes: Option<&Topology>,
+    views: &cad_vocab::api::Views,
+) -> Outcome {
+    if let Some(t) = shapes {
+        o.candidates = crate::candidates::candidates(&o.board, t, views);
+    }
+    o
 }
 
 /// A failure before any source was checked.
@@ -188,6 +202,7 @@ pub(crate) fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
         rehearsal: None,
         budget: BudgetFacts::default(),
         parts: Vec::new(),
+        candidates: Vec::new(),
     }
 }
 
@@ -499,7 +514,11 @@ pub(crate) fn rounds(
         // Refusals that rest only on an unpredicted base are the kernel's to settle.
         let only_gaps = errors.iter().all(is_gap_refusal);
         if !errors.is_empty() && !only_gaps {
-            return failed(rep, vec![Failure::Check(errors)], round);
+            return with_candidates(
+                failed(rep, vec![Failure::Check(errors)], round),
+                shapes.as_ref(),
+                &views,
+            );
         }
         // A word that works on edges can only be lowered once the kernel has
         // said which edges they are, so run what comes before it first.
@@ -547,7 +566,13 @@ pub(crate) fn rounds(
         let cut = held.map_or(cut, |h| cut.min(h));
         let mut body = match lower_prefix(rep.board(), rep.program(), cut) {
             Ok(b) => b,
-            Err(e) => return failed(rep, vec![Failure::Lower(e)], round),
+            Err(e) => {
+                return with_candidates(
+                    failed(rep, vec![Failure::Lower(e)], round),
+                    shapes.as_ref(),
+                    &views,
+                );
+            }
         };
         // The features the program made, with the objects the kernel built for them.
         let labels: Vec<&str> = rep
@@ -596,7 +621,7 @@ pub(crate) fn rounds(
         };
         let mut report = match run(&body) {
             Ok(r) => r,
-            Err(f) => return failed(rep, vec![f], round),
+            Err(f) => return with_candidates(failed(rep, vec![f], round), shapes.as_ref(), &views),
         };
         let tip_valid = report.get("body.valid").is_some_and(|v| v == "True")
             && report.get("body.solids").is_some_and(|v| v == "1");
@@ -614,7 +639,9 @@ pub(crate) fn rounds(
                 .collect();
             report = match run(&body) {
                 Ok(r) => r,
-                Err(f) => return failed(rep, vec![f], round),
+                Err(f) => {
+                    return with_candidates(failed(rep, vec![f], round), shapes.as_ref(), &views);
+                }
             };
         }
         for (l, f) in labels.iter().zip(&body.features) {
@@ -721,7 +748,7 @@ pub(crate) fn rounds(
             }
         }
         if !failures.is_empty() {
-            return failed(rep, failures, round);
+            return with_candidates(failed(rep, failures, round), shapes.as_ref(), &views);
         }
         // References are resolved against the shapes the kernel built, so the
         // source is checked again with them; a reference that is Ambiguous or
@@ -808,11 +835,19 @@ pub(crate) fn rounds(
                 .skip(cut)
                 .map(|l| (*l).to_owned())
                 .collect();
-            return failed(rep, vec![Failure::Unsettled(waiting)], round);
+            return with_candidates(
+                failed(rep, vec![Failure::Unsettled(waiting)], round),
+                shapes.as_ref(),
+                &views,
+            );
         }
         if !errors.is_empty() {
             // refused for a gap, and the kernel had nothing new to say about it
-            return failed(rep, vec![Failure::Check(errors)], round);
+            return with_candidates(
+                failed(rep, vec![Failure::Check(errors)], round),
+                shapes.as_ref(),
+                &views,
+            );
         }
         // a dimension the kernel has not drawn in its view never reached it;
         // one waiting on a value is a query, listed, not a failure
@@ -829,7 +864,11 @@ pub(crate) fn rounds(
             .filter_map(|d| rep.board().get(d).map(|d| d.name().to_owned()))
             .collect();
         if !waiting.is_empty() {
-            return failed(rep, vec![Failure::Unsettled(waiting)], round);
+            return with_candidates(
+                failed(rep, vec![Failure::Unsettled(waiting)], round),
+                shapes.as_ref(),
+                &views,
+            );
         }
         let dof = sketch_dofs(&rep, &body, &report);
         let mut board = rep.board().clone();
@@ -981,7 +1020,7 @@ pub(crate) fn rounds(
                 .map(|(_, t)| t.clone());
             d.label = label_at.iter().find(|(n, _)| *n == d.name).map(|(_, l)| *l);
         }
-        return Outcome {
+        let done = Outcome {
             status,
             failures: Vec::new(),
             legal_moves: legal_moves(&board),
@@ -1005,7 +1044,10 @@ pub(crate) fn rounds(
             rehearsal: None,
             budget: BudgetFacts::default(),
             parts: Vec::new(),
+            candidates: Vec::new(),
         };
+        let shown = done.topology.clone();
+        return with_candidates(done, shown.as_ref(), &views);
     }
     let pending: Vec<String> = known.keys().cloned().collect();
     let failures = vec![Failure::Unsettled(pending)];

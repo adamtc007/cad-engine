@@ -251,3 +251,167 @@ washer.bore face-of
         Some(Resolution::Resolved(set)) if matches!(set.faces(), [f] if f.inward)
     ));
 }
+
+/// The turner's selectors, over sets already named: `largest`, `nearest`
+/// an end, `from :nth` an end; a split face asked for as one is two
+/// candidates, and `nearest` an end picks one of them. The ridges of the
+/// five-lobe hole are where its lobes meet, and `between` two lobes is one.
+const SELECTED: &str = "\
+\\ A collar cut in two by a groove, named by the turner's words.
+xy sketch profile :at 0 mm
+  origin Ø40 mm shoulder :as chuck-end
+  40 mm journal :as journal-1
+  Ø60 mm shoulder :as shoulder-1
+  50 mm journal :as collar
+  Ø0 mm shoulder :as tail
+  origin line
+end-sketch
+profile revolve :about x :as spindle
+xy sketch ring :at 0 mm
+  60 mm 25 mm at 64 mm 25 mm at line
+  64 mm 25 mm at 64 mm 31 mm at line
+  64 mm 31 mm at 60 mm 31 mm at line
+  60 mm 31 mm at 60 mm 25 mm at line
+end-sketch
+ring groove :about x :as gash
+spindle.collar face-of
+spindle.collar faces-of spindle.tail face-of nearest
+spindle faces-of largest
+spindle faces-of spindle.chuck-end face-of from :nth 2 off
+";
+
+#[test]
+fn the_turners_selectors_pick_one_face_or_say_which_they_cannot() {
+    let o = built("selected", SELECTED);
+    let b = o.board();
+    let refs: Vec<RefId> = b.iter::<RefId>();
+    let named = |r: RefId| b.describe_ref(r);
+    // the collar asked for as one face: the groove split it, two candidates
+    let collar = refs
+        .iter()
+        .find(|r| named(**r) == "spindle.collar face-of")
+        .unwrap();
+    assert!(
+        matches!(b.resolution(*collar), Some(Resolution::Ambiguous(c)) if c.as_slice().len() == 2),
+        "{:?}",
+        b.resolution(*collar)
+    );
+    let one = |text: &str| {
+        let r = refs
+            .iter()
+            .find(|r| named(**r) == text)
+            .unwrap_or_else(|| panic!("{text}"));
+        match b.resolution(*r) {
+            Some(Resolution::Resolved(set)) => match set.faces() {
+                [f] => f.clone(),
+                many => panic!("{text}: {many:?}"),
+            },
+            other => panic!("{text}: {other:?}"),
+        }
+    };
+    // of the collar's two pieces, the one nearer the tail: past the groove
+    let near_tail = one("spindle.collar faces-of spindle.tail face-of nearest");
+    assert!(near_tail.centre[0] > 64.0, "{near_tail:?}");
+    // counting out from the chuck end: the end itself, then journal-1
+    let second = one("spindle faces-of spindle.chuck-end face-of from :nth 2 off");
+    assert!(
+        matches!(second.surface, Surface::Cylinder { radius, .. } if (radius - 20.0).abs() < 1e-6),
+        "{second:?}"
+    );
+    // the largest face: journal-1 (Ø40 over 40, 5027 mm²), not the collar's
+    // piece past the groove (Ø60 over 26, 4901 mm²)
+    let largest = one("spindle faces-of largest");
+    assert_eq!(largest.name, second.name);
+}
+
+#[test]
+fn the_ridges_of_a_lobed_hole_are_where_its_lobes_meet() {
+    let src = "\
+\\ A five-lobe bearing shell: an Ø80 disc 40 long, its bore five arcs rung round.
+xy sketch section :at 0 mm
+  origin Ø80 mm circle :as rim
+  0 mm -4 mm at Ø48 mm arc :as lobe
+  lobe 5 off polar :about z
+end-sketch
+section 40 mm pad :as shell
+shell.lobe faces-of
+shell.lobe faces-of ridges-of
+shell.lobe.2 face-of shell.lobe.3 face-of between
+";
+    let o = built("ridges", src);
+    let b = o.board();
+    let refs: Vec<RefId> = b.iter::<RefId>();
+    let count = |r: RefId| match b.resolution(r) {
+        Some(Resolution::Resolved(set)) => set.faces().len() + set.edges().len(),
+        other => panic!("{}: {other:?}", b.describe_ref(r)),
+    };
+    let find = |text: &str| *refs.iter().find(|r| b.describe_ref(**r) == text).unwrap();
+    assert_eq!(count(find("shell.lobe faces-of")), 5);
+    assert_eq!(count(find("shell.lobe faces-of ridges-of")), 5);
+    assert_eq!(
+        count(find("shell.lobe.2 face-of shell.lobe.3 face-of between")),
+        1
+    );
+}
+
+/// Candidates on a picture (V&S Selection, layer 3): the collar asked for
+/// as one face is two candidates, lettered A and B; each has the selector
+/// that picks it alone (nearest the chuck end, nearest the tail), and the
+/// front view rendered balloons both, A nearer the chuck end than B.
+#[test]
+fn an_ambiguous_face_is_ballooned_and_each_candidate_has_its_selector() {
+    use cad_engine::api::{Persistent, render};
+    let src = format!(
+        "{SELECTED}sheet :size A3 :as drawing\nspindle drawing view :from front :scale 1:1 :at 200 mm 150 mm :as side\n"
+    );
+    let out = Path::new("target/turned-out/candidates");
+    let png = out.join("side.png");
+    let _ = std::fs::create_dir_all(out);
+    let o = render(&src, &Persistent::new(), out, "side", &png);
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    let c = o.candidates();
+    assert_eq!(c.len(), 2, "{c:?}");
+    assert_eq!(
+        (c[0].letter(), c[1].letter(), c[0].reference()),
+        ("A", "B", "spindle.collar face-of")
+    );
+    let picks = |k: usize| c[k].picks().join(" | ");
+    let (a, b) = (picks(0), picks(1));
+    let (chuck, tail) = (
+        "spindle.collar faces-of spindle.chuck-end face-of nearest",
+        "spindle.collar faces-of spindle.tail face-of nearest",
+    );
+    assert!(
+        (a.contains(chuck) && b.contains(tail)) || (a.contains(tail) && b.contains(chuck)),
+        "A: {a}\nB: {b}"
+    );
+    // written back, each pick resolves to its candidate alone
+    for (k, pick) in [(0, c[0].picks()[0].clone()), (1, c[1].picks()[0].clone())] {
+        let o = built(&format!("pick-{k}"), &format!("{SELECTED}{pick}\n"));
+        let b = o.board();
+        let r = *b.iter::<RefId>().last().unwrap();
+        match b.resolution(r) {
+            Some(Resolution::Resolved(set)) => {
+                let names: Vec<String> =
+                    set.names().iter().map(|n| n.as_str().to_owned()).collect();
+                assert_eq!(names, c[k].elements(), "{pick}");
+            }
+            other => panic!("{pick}: {other:?}"),
+        }
+    }
+    // the balloons: both in the view, where each candidate is along the axis
+    let svg = std::fs::read_to_string(out.join("picture.svg")).unwrap();
+    assert!(
+        svg.contains("candidate-A") && svg.contains("candidate-B"),
+        "{svg}"
+    );
+    let (ma, mb) = (c[0].mark("side").unwrap(), c[1].mark("side").unwrap());
+    assert!((ma[0] - mb[0]).abs() > 20.0, "{ma:?} {mb:?}");
+    assert!(std::fs::read(&png).unwrap().starts_with(b"\x89PNG"));
+}

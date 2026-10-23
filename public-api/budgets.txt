@@ -4,8 +4,8 @@
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
 board-core 165 # cad-core-001 step 8: the outline — Entry, Outline (tree, text, JSON, path_of), Outlines, Standing, Phase, Collision, Table::keys and all_edges, EdgeKind::nests
-cad-board 295 # cad-core-002 step 2: Turned::new (revolve's delta inputs, for the catalogue), Swept::new and Swept::of_tool (a face's history source, read by cad-freecad)
-cad-engine 39 # cad-core-001 step 8: Outcome::outline and Outcome::locate
+cad-board 296 # cad-core-002 step 3: picks, the selectors that would pick each candidate of an Ambiguous reference (V&S Selection, layer 3)
+cad-engine 45 # cad-core-002 step 3: Candidate (letter, reference, elements, picks, mark in a view) and Outcome::candidates
 cad-freecad 17 # cad-asm-004 step 3: render_assembly
 cad-lower 6 # cad-core-000 step 1: Feature::name, the object name a build tells the report to give in full (Body::in_full)
 cad-mcp 12 # cad-core-001 step 8: the outline tool

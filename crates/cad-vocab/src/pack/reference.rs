@@ -3,13 +3,13 @@
 //! each does: a reference made at a cursor, resolved where the facts allow.
 
 use cad_board::api::{
-    BoardError, Frame, FrameOrigin, NoFrame, RefExpr, RefId, Reference, Resolution, Surface,
-    TopologyKind, face_frame, resolve_at,
+    BoardError, Frame, FrameOrigin, Near, NoFrame, NodeId, RefExpr, RefId, Reference, Resolution,
+    Surface, TopologyKind, face_frame, resolve_at,
 };
 use cad_board::api::{Ops, Order};
 
 use crate::lexicon::{Entry, Select};
-use crate::problem::ProblemKind;
+use crate::problem::{NamedWhy, ProblemKind};
 use crate::types::{Loc, Ty};
 
 use crate::check::*;
@@ -135,6 +135,7 @@ impl Machine<'_> {
         e: &Entry,
         sel: Select,
         args: &[Slot],
+        named: &[Named],
         loc: Loc,
     ) -> Option<Vec<Value>> {
         if self.mode == Mode::Infer {
@@ -150,6 +151,12 @@ impl Machine<'_> {
         if arg.ty == Ty::Views {
             return Some(vec![self.group_item(sel, &arg.value, loc)]);
         }
+        if let Some(expr) = self.turner(e, sel, args, named, loc) {
+            return match expr {
+                Some(expr) => self.add_ref(e, sel, expr, loc),
+                None => Some(vec![Value::Unknown]),
+            };
+        }
         let inner = match sel {
             Select::EdgesOf => arg.value.faces(),
             Select::Filter(_) => arg.value.edges(),
@@ -159,7 +166,12 @@ impl Machine<'_> {
             | Select::Around
             | Select::WallsOf
             | Select::Facing(_)
-            | Select::Swept(_) => None,
+            | Select::Swept(_)
+            | Select::RidgesOf
+            | Select::Between
+            | Select::Nearest
+            | Select::Extreme(_)
+            | Select::Nth => None,
         };
         if let Some(inner) = inner
             && let Some(why) = self.board.ref_refusal(inner)
@@ -190,6 +202,16 @@ impl Machine<'_> {
                     first,
                     count,
                     one,
+                },
+                // all the faces a feature swept from its sketch
+                Value::Solid(feature) if !one => match self.swept_all(feature) {
+                    Some((first, count)) => RefExpr::Swept {
+                        feature,
+                        first,
+                        count,
+                        one,
+                    },
+                    None => return Some(vec![Value::Unknown]),
                 },
                 Value::Element(_) => {
                     // drawn, not yet swept: nothing has its faces
@@ -235,11 +257,22 @@ impl Machine<'_> {
                 | Select::WallsOf
                 | Select::Facing(_)
                 | Select::EdgesOf
-                | Select::Filter(_),
+                | Select::Filter(_)
+                | Select::RidgesOf
+                | Select::Between
+                | Select::Nearest
+                | Select::Extreme(_)
+                | Select::Nth,
                 _,
                 _,
             ) => return Some(vec![Value::Unknown]),
         };
+        self.add_ref(e, sel, expr, loc)
+    }
+
+    /// A reference made at the tip and pushed as a handle, resolved where
+    /// the facts allow; or the problem that it may not be made.
+    fn add_ref(&mut self, e: &Entry, sel: Select, expr: RefExpr, loc: Loc) -> Option<Vec<Value>> {
         let at = end(&self.board);
         match self.board.add(Reference::new(expr, at)) {
             Ok(id) => {
@@ -253,7 +286,13 @@ impl Machine<'_> {
                     | RefExpr::WallsOf(f)
                     | RefExpr::Facing(f, _)
                     | RefExpr::Swept { feature: f, .. } => self.board.blocked_by(f),
-                    RefExpr::EdgesOf(r) | RefExpr::Filter(r, _) => match self.board.resolution(r) {
+                    RefExpr::EdgesOf(r)
+                    | RefExpr::Filter(r, _)
+                    | RefExpr::RidgesOf(r)
+                    | RefExpr::Between(r, _)
+                    | RefExpr::Nearest(r, _)
+                    | RefExpr::Extreme(r, _)
+                    | RefExpr::Nth(r, _, _) => match self.board.resolution(r) {
                         Some(Resolution::Pending(q)) => Some(q.clone()),
                         Some(
                             Resolution::Resolved(_)
@@ -293,6 +332,11 @@ impl Machine<'_> {
                 let expected = match sel {
                     Select::Around => "a pocket or a hole",
                     Select::Swept(_) => "a pad, a pocket, a revolve or a groove",
+                    Select::RidgesOf
+                    | Select::Between
+                    | Select::Nearest
+                    | Select::Extreme(_)
+                    | Select::Nth => "faces resolved at the tip",
                     Select::WallsOf => "a pocket or a hole, or a pattern of one",
                     Select::TopOf
                     | Select::BottomOf
@@ -326,5 +370,93 @@ impl Machine<'_> {
                 None
             }
         }
+    }
+
+    /// The turner's selectors (T4.2), over sets already made: `ridges-of`,
+    /// `between`, `nearest`, `largest`, `smallest` and `from :nth`; `None`
+    /// for any other selector, `Some(None)` where an operand has no value
+    /// to refer to. An operand refused (Ambiguous, Lost) refuses the word.
+    fn turner(
+        &mut self,
+        e: &Entry,
+        sel: Select,
+        args: &[Slot],
+        named: &[Named],
+        loc: Loc,
+    ) -> Option<Option<RefExpr>> {
+        let faces = |i: usize| args.get(i).and_then(|a| a.value.faces());
+        let operands: Vec<RefId> = (0..args.len()).filter_map(faces).collect();
+        for r in &operands {
+            if let Some(why) = self.board.ref_refusal(*r) {
+                self.problem(
+                    ProblemKind::ReferenceRefused {
+                        word: e.name.clone(),
+                        reference: self.board.describe_ref(*r),
+                        why,
+                        detail: self.board.describe_resolution(*r),
+                    },
+                    loc,
+                );
+                return Some(None);
+            }
+        }
+        let datum = args.get(1).and_then(|a| a.value.datum());
+        Some(match sel {
+            Select::RidgesOf => faces(0).map(RefExpr::RidgesOf),
+            Select::Between => faces(0).zip(faces(1)).map(|(a, b)| RefExpr::Between(a, b)),
+            Select::Nearest => match (faces(0), faces(1), datum) {
+                (Some(a), Some(b), _) => Some(RefExpr::Nearest(a, Near::Faces(b))),
+                (Some(a), None, Some(d)) => Some(RefExpr::Nearest(a, Near::Datum(d))),
+                (Some(_) | None, Some(_) | None, Some(_) | None) => None,
+            },
+            Select::Extreme(largest) => faces(0).map(|a| RefExpr::Extreme(a, largest)),
+            Select::Nth => {
+                let n = named_num(named, "nth")
+                    .filter(|n| *n >= 1.0 && n.fract() == 0.0)
+                    .and_then(|n| format!("{n}").parse::<u32>().ok());
+                match (faces(0), faces(1), n) {
+                    (Some(a), Some(b), Some(n)) => Some(RefExpr::Nth(a, b, n)),
+                    (Some(_) | None, Some(_) | None, None) => {
+                        self.problem(
+                            ProblemKind::NamedValue {
+                                word: e.name.clone(),
+                                key: "nth".to_owned(),
+                                why: NamedWhy::Missing,
+                            },
+                            loc,
+                        );
+                        return Some(None);
+                    }
+                    (Some(_) | None, Some(_) | None, Some(_)) => None,
+                }
+            }
+            Select::TopOf
+            | Select::BottomOf
+            | Select::SidesOf
+            | Select::Around
+            | Select::WallsOf
+            | Select::Facing(_)
+            | Select::EdgesOf
+            | Select::Filter(_)
+            | Select::Swept(_) => return None,
+        })
+    }
+
+    /// The places of every element of the sketch a feature was made from.
+    fn swept_all(&self, feature: NodeId) -> Option<(u32, u32)> {
+        let label = self.board.label(feature)?;
+        let sketch = self.program.items().iter().find_map(|i| match i {
+            crate::program::Item::Feature(f) if f.label() == label => self.board.find(f.profile()),
+            crate::program::Item::Feature(_) | crate::program::Item::Sketch(_) => None,
+        })?;
+        let places: Vec<u32> = self
+            .board
+            .elements(sketch)
+            .iter()
+            .map(|e| e.place())
+            .collect();
+        let first = *places.first()?;
+        let count = u32::try_from(places.len()).ok()?;
+        Some((first, count))
     }
 }

@@ -13,8 +13,10 @@
 
 use crate::assembly::InstanceId;
 use crate::board::{Board, Cursor, FeatureState, NodeId, PartId, TurnAxis};
+use crate::datum::DatumId;
 use crate::element::{ElementGeom, SketchElement};
 use crate::frame::{Frame, add, scale, sub};
+use crate::kinds::DatumKind;
 use crate::kinds::{FeatureKind, TopologyKind};
 use crate::reference::{LostReason, Resolution};
 use crate::topology::{
@@ -22,7 +24,7 @@ use crate::topology::{
     near,
 };
 use crate::turned::{Sweeps, sweep};
-use board_core::api::Order;
+use board_core::api::{Ops, Order};
 
 /// A reference on the board.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -82,6 +84,23 @@ pub enum RefExpr {
         count: u32,
         one: bool,
     },
+    /// The edges where two faces of a set meet: the ridges between lobes.
+    RidgesOf(RefId),
+    /// The edges where two sets of faces meet each other.
+    Between(RefId, RefId),
+    /// Of a set of faces, the one nearest a face or a datum.
+    Nearest(RefId, Near),
+    /// Of a set of faces, the one of the largest (`true`) or the smallest area.
+    Extreme(RefId, bool),
+    /// Of a set of faces, the `n`th counting out from a face, from one.
+    Nth(RefId, RefId, u32),
+}
+
+/// What `nearest` measures from: the faces of a reference (an end), or a datum.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Near {
+    Faces(RefId),
+    Datum(DatumId),
 }
 
 /// The sides of a part as a drawing names them: the front faces −y, the right +x.
@@ -125,8 +144,15 @@ impl RefExpr {
             | RefExpr::WallsOf(_)
             | RefExpr::Tbd(_)
             | RefExpr::Exposed(_)
-            | RefExpr::Swept { .. } => TopologyKind::Face,
-            RefExpr::EdgesOf(_) | RefExpr::Filter(..) | RefExpr::Around(_) => TopologyKind::Edge,
+            | RefExpr::Swept { .. }
+            | RefExpr::Nearest(..)
+            | RefExpr::Extreme(..)
+            | RefExpr::Nth(..) => TopologyKind::Face,
+            RefExpr::EdgesOf(_)
+            | RefExpr::Filter(..)
+            | RefExpr::Around(_)
+            | RefExpr::RidgesOf(_)
+            | RefExpr::Between(..) => TopologyKind::Edge,
         }
     }
 
@@ -138,6 +164,9 @@ impl RefExpr {
                 | RefExpr::BottomOf(_)
                 | RefExpr::Facing(..)
                 | RefExpr::Swept { one: true, .. }
+                | RefExpr::Nearest(..)
+                | RefExpr::Extreme(..)
+                | RefExpr::Nth(..)
         )
     }
 }
@@ -250,7 +279,12 @@ pub fn resolve_at(board: &Board, id: RefId, at: Cursor, topology: &Topology) -> 
         | RefExpr::Filter(..)
         | RefExpr::WallsOf(_)
         | RefExpr::Around(_)
-        | RefExpr::Swept { .. } => board
+        | RefExpr::Swept { .. }
+        | RefExpr::RidgesOf(_)
+        | RefExpr::Between(..)
+        | RefExpr::Nearest(..)
+        | RefExpr::Extreme(..)
+        | RefExpr::Nth(..) => board
             .producer(id)
             .and_then(|f| board.blocked_by(f))
             .or_else(|| board.tip(at).and_then(|t| board.blocked_by(t))),
@@ -331,6 +365,256 @@ pub fn resolve_at(board: &Board, id: RefId, at: Cursor, topology: &Topology) -> 
             };
             faces_swept(board, expr, feature, (first, count), own, base, base_shape)
         }
+        RefExpr::RidgesOf(inner) => {
+            let Some(faces) = inner_set(board, topology, inner, at, TopologyKind::Face) else {
+                return lost(LostReason::InputNotResolved);
+            };
+            meeting(base, base_shape, |e| {
+                e.faces.iter().filter(|f| faces.names.contains(f)).count() >= 2
+            })
+        }
+        RefExpr::Between(a, b) => {
+            let (Some(a), Some(b)) = (
+                inner_set(board, topology, a, at, TopologyKind::Face),
+                inner_set(board, topology, b, at, TopologyKind::Face),
+            ) else {
+                return lost(LostReason::InputNotResolved);
+            };
+            meeting(base, base_shape, |e| {
+                e.faces.iter().any(|f| a.names.contains(f))
+                    && e.faces.iter().any(|f| b.names.contains(f))
+            })
+        }
+        RefExpr::Nearest(inner, near) => {
+            let Some(faces) = inner_set(board, topology, inner, at, TopologyKind::Face) else {
+                return lost(LostReason::InputNotResolved);
+            };
+            let Some(from) = measure(board, topology, near, at) else {
+                return lost(LostReason::InputNotResolved);
+            };
+            nth_by(&faces, 1, |f| from.distance(f.centre))
+        }
+        RefExpr::Extreme(inner, largest) => {
+            let Some(faces) = inner_set(board, topology, inner, at, TopologyKind::Face) else {
+                return lost(LostReason::InputNotResolved);
+            };
+            nth_by(&faces, 1, |f| if largest { -f.area } else { f.area })
+        }
+        RefExpr::Nth(inner, from, n) => {
+            let Some(faces) = inner_set(board, topology, inner, at, TopologyKind::Face) else {
+                return lost(LostReason::InputNotResolved);
+            };
+            let Some(from) = measure(board, topology, Near::Faces(from), at) else {
+                return lost(LostReason::InputNotResolved);
+            };
+            nth_by(&faces, n, |f| from.distance(f.centre))
+        }
+    }
+}
+
+// ---- picks: the selector that picks each candidate ----------------------------
+
+/// For a reference that resolved Ambiguous, the selectors that would have
+/// picked each candidate uniquely, as source text (V&S Selection, layer 3:
+/// the answer is written back as a selector, never as a pick): of the set
+/// the reference narrows (`spindle.collar faces-of` for `spindle.collar
+/// face-of`), the largest or the smallest, the one nearest an element of
+/// the feature's sketch, or the nth from it. Each is the candidate's index
+/// and the text; a candidate no selector picks alone has none (it is asked
+/// for by its balloon). Only a reference to faces swept from elements has a
+/// set to narrow.
+pub fn picks(board: &Board, id: RefId, topology: &Topology) -> Vec<(usize, String)> {
+    let Some(at) = board.ref_at(id) else {
+        return Vec::new();
+    };
+    let Some(Resolution::Ambiguous(candidates)) = board.resolution(id) else {
+        return Vec::new();
+    };
+    let Some(RefExpr::Swept {
+        feature,
+        first,
+        count,
+        ..
+    }) = board.ref_expr(id)
+    else {
+        return Vec::new();
+    };
+    let candidates: Vec<&ElementSet> = candidates.as_slice().iter().collect();
+    let (Some(base), Some(own)) = (board.tip(at), shape_of(board, topology, feature)) else {
+        return Vec::new();
+    };
+    let Some(base_shape) = shape_of(board, topology, base) else {
+        return Vec::new();
+    };
+    let set_text = board
+        .describe_ref(id)
+        .strip_suffix(" face-of")
+        .map(|t| format!("{t} faces-of"));
+    let Some(set_text) = set_text else {
+        return Vec::new();
+    };
+    // the set the candidates are of: every face swept from those elements
+    let set = faces_swept(
+        board,
+        RefExpr::Swept {
+            feature,
+            first,
+            count,
+            one: false,
+        },
+        feature,
+        (first, count),
+        own,
+        base,
+        base_shape,
+    );
+    let Resolution::Resolved(set) = set else {
+        return Vec::new();
+    };
+    let which = |picked: &Outcome| -> Option<usize> {
+        let Resolution::Resolved(one) = picked else {
+            return None;
+        };
+        candidates.iter().position(|c| c.names == one.names)
+    };
+    let mut out: Vec<(usize, String)> = Vec::new();
+    let mut note = |picked: Outcome, text: String| {
+        if let Some(k) = which(&picked)
+            && !out.iter().any(|(c, t)| *c == k && *t == text)
+        {
+            out.push((k, text));
+        }
+    };
+    note(nth_by(&set, 1, |f| -f.area), format!("{set_text} largest"));
+    note(nth_by(&set, 1, |f| f.area), format!("{set_text} smallest"));
+    // the ends a turner counts from: every named element of the sketch
+    // whose face is one face at the tip
+    let name = board.label(feature).unwrap_or("?").to_owned();
+    let elements = board
+        .profile_sketch(feature)
+        .map(|s| board.elements(s))
+        .unwrap_or_default();
+    for e in elements
+        .iter()
+        .filter(|e| e.name().is_some() || e.set().is_some())
+    {
+        let end = faces_swept(
+            board,
+            RefExpr::Swept {
+                feature,
+                first: e.place(),
+                count: 1,
+                one: true,
+            },
+            feature,
+            (e.place(), 1),
+            own,
+            base,
+            base_shape,
+        );
+        let Resolution::Resolved(end) = end else {
+            continue;
+        };
+        if set.names.iter().any(|n| end.names.contains(n)) {
+            continue;
+        }
+        let from = From::Points(end.faces.iter().map(|f| f.centre).collect());
+        let end_text = format!("{name}.{} face-of", e.label());
+        note(
+            nth_by(&set, 1, |f| from.distance(f.centre)),
+            format!("{set_text} {end_text} nearest"),
+        );
+        for n in 2..=u32::try_from(candidates.len()).unwrap_or(0) {
+            note(
+                nth_by(&set, n, |f| from.distance(f.centre)),
+                format!("{set_text} {end_text} from :nth {n} off"),
+            );
+        }
+    }
+    out
+}
+
+// ---- the turner's selectors ---------------------------------------------------
+
+/// The edges of the base's shape `meets` holds of: where faces meet.
+fn meeting(base: NodeId, base_shape: &Shape, meets: impl Fn(&EdgeInfo) -> bool) -> Outcome {
+    let edges: Vec<EdgeInfo> = base_shape
+        .edges
+        .iter()
+        .filter(|e| meets(e))
+        .cloned()
+        .collect();
+    non_empty(ElementSet::of_edges(base, edges))
+}
+
+/// What a distance is measured from: the centres of faces, a plane or a line.
+enum From {
+    Points(Vec<Vec3>),
+    Plane(Vec3, Vec3),
+    Line(Vec3, Vec3),
+}
+
+impl From {
+    fn distance(&self, p: Vec3) -> f64 {
+        match self {
+            From::Points(ps) => ps
+                .iter()
+                .map(|q| {
+                    let d = sub(p, *q);
+                    dot(d, d).sqrt()
+                })
+                .fold(f64::INFINITY, f64::min),
+            From::Plane(o, n) => dot(sub(p, *o), *n).abs(),
+            From::Line(o, a) => off_line(*o, *a, p),
+        }
+    }
+}
+
+/// What `near` measures from at `at`: the resolved faces' centres, or a
+/// datum's plane or axis.
+fn measure(board: &Board, topology: &Topology, near: Near, at: Cursor) -> Option<From> {
+    match near {
+        Near::Faces(r) => {
+            let set = inner_set(board, topology, r, at, TopologyKind::Face)?;
+            Some(From::Points(set.faces.iter().map(|f| f.centre).collect()))
+        }
+        Near::Datum(d) => {
+            let frame = board.datum_frame(d)?;
+            match Ops::get(board, d)?.kind {
+                DatumKind::Plane => Some(From::Plane(frame.origin, frame.n)),
+                DatumKind::Axis => Some(From::Line(frame.origin, frame.n)),
+                DatumKind::Origin | DatumKind::CoordinateSystem => {
+                    Some(From::Points(vec![frame.origin]))
+                }
+            }
+        }
+    }
+}
+
+/// The `n`th of a set's faces, by `key` from the least, one face: faces the
+/// key cannot tell apart at that place are candidates, never one picked.
+fn nth_by(faces: &ElementSet, n: u32, key: impl Fn(&FaceInfo) -> f64) -> Outcome {
+    let mut keyed: Vec<(f64, &FaceInfo)> = faces.faces.iter().map(|f| (key(f), f)).collect();
+    keyed.sort_by(|a, b| a.0.total_cmp(&b.0));
+    // the faces grouped by key, ties together
+    let mut groups: Vec<Vec<&FaceInfo>> = Vec::new();
+    let mut last: Option<f64> = None;
+    for (k, f) in keyed {
+        match (last, groups.last_mut()) {
+            (Some(l), Some(g)) if close(l, k) => g.push(f),
+            (Some(_) | None, Some(_) | None) => groups.push(vec![f]),
+        }
+        last = Some(k);
+    }
+    let at = usize::try_from(n).ok().and_then(|n| n.checked_sub(1));
+    match at.and_then(|i| groups.get(i)) {
+        None => lost(LostReason::NoMatch),
+        Some(group) => Resolution::from_matches(
+            group
+                .iter()
+                .map(|f| ElementSet::of_faces(faces.base, vec![(*f).clone()]))
+                .collect(),
+        ),
     }
 }
 
@@ -363,8 +647,20 @@ pub fn shapes_read(board: &Board, id: RefId) -> Vec<NodeId> {
                     .and_then(|root| board.tip(crate::board::before(root))),
             );
         }
-        Some(RefExpr::EdgesOf(inner) | RefExpr::Filter(inner, _)) => {
+        Some(
+            RefExpr::EdgesOf(inner)
+            | RefExpr::Filter(inner, _)
+            | RefExpr::RidgesOf(inner)
+            | RefExpr::Extreme(inner, _)
+            | RefExpr::Nearest(inner, Near::Datum(_)),
+        ) => {
             read.extend(shapes_read(board, inner));
+        }
+        Some(
+            RefExpr::Between(a, b) | RefExpr::Nth(a, b, _) | RefExpr::Nearest(a, Near::Faces(b)),
+        ) => {
+            read.extend(shapes_read(board, a));
+            read.extend(shapes_read(board, b));
         }
         Some(RefExpr::Tbd(_) | RefExpr::Exposed(_)) | None => {}
     }
@@ -420,7 +716,12 @@ fn faces_of_sweep(
         | RefExpr::Around(_)
         | RefExpr::Tbd(_)
         | RefExpr::Exposed(_)
-        | RefExpr::Swept { .. } => Origin::Lateral,
+        | RefExpr::Swept { .. }
+        | RefExpr::RidgesOf(_)
+        | RefExpr::Between(..)
+        | RefExpr::Nearest(..)
+        | RefExpr::Extreme(..)
+        | RefExpr::Nth(..) => Origin::Lateral,
     };
     // a side is one of the swept faces: the ones that face that way
     let facing = |f: &FaceInfo| match expr {
@@ -436,7 +737,12 @@ fn faces_of_sweep(
         | RefExpr::Around(_)
         | RefExpr::Tbd(_)
         | RefExpr::Exposed(_)
-        | RefExpr::Swept { .. } => true,
+        | RefExpr::Swept { .. }
+        | RefExpr::RidgesOf(_)
+        | RefExpr::Between(..)
+        | RefExpr::Nearest(..)
+        | RefExpr::Extreme(..)
+        | RefExpr::Nth(..) => true,
     };
     let by_origin: Vec<FaceInfo> = own
         .faces
@@ -501,7 +807,12 @@ fn faces_by_geometry(expr: RefExpr, own: &Shape) -> Vec<FaceInfo> {
         | RefExpr::Around(_)
         | RefExpr::Tbd(_)
         | RefExpr::Exposed(_)
-        | RefExpr::Swept { .. } => Vec::new(),
+        | RefExpr::Swept { .. }
+        | RefExpr::RidgesOf(_)
+        | RefExpr::Between(..)
+        | RefExpr::Nearest(..)
+        | RefExpr::Extreme(..)
+        | RefExpr::Nth(..) => Vec::new(),
     }
 }
 

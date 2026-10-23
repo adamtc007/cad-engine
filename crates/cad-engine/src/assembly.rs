@@ -293,6 +293,7 @@ pub(crate) fn build(
         rehearsal: crate::rehearse::merged(rehearsals, budget),
         budget: crate::outcome::BudgetFacts::default(),
         parts: trees,
+        candidates: Vec::new(),
     }
 }
 

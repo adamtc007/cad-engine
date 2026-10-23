@@ -161,6 +161,19 @@ pub fn cad_engine::api::BudgetFacts::default() -> Self
 impl core::fmt::Debug for cad_engine::api::BudgetFacts
 pub fn cad_engine::api::BudgetFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_engine::api::BudgetFacts
+pub struct cad_engine::api::Candidate
+impl cad_engine::api::Candidate
+pub fn cad_engine::api::Candidate::elements(&self) -> &[alloc::string::String]
+pub fn cad_engine::api::Candidate::letter(&self) -> &str
+pub fn cad_engine::api::Candidate::mark(&self, &str) -> core::option::Option<[f64; 2]>
+pub fn cad_engine::api::Candidate::picks(&self) -> &[alloc::string::String]
+pub fn cad_engine::api::Candidate::reference(&self) -> &str
+impl core::clone::Clone for cad_engine::api::Candidate
+pub fn cad_engine::api::Candidate::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_engine::api::Candidate
+pub fn cad_engine::api::Candidate::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_engine::api::Candidate
+pub fn cad_engine::api::Candidate::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::ChoiceFacts
 pub cad_engine::api::ChoiceFacts::alternatives: alloc::vec::Vec<alloc::string::String>
 pub cad_engine::api::ChoiceFacts::chosen: core::option::Option<usize>
@@ -336,6 +349,7 @@ impl cad_engine::api::Outcome
 pub fn cad_engine::api::Outcome::assembly(&self) -> core::option::Option<&cad_engine::api::AssemblyFacts>
 pub fn cad_engine::api::Outcome::board(&self) -> &cad_board::board::Board
 pub fn cad_engine::api::Outcome::budget(&self) -> cad_engine::api::BudgetFacts
+pub fn cad_engine::api::Outcome::candidates(&self) -> &[cad_engine::api::Candidate]
 pub fn cad_engine::api::Outcome::dimensions(&self) -> &[cad_engine::api::DimensionFacts]
 pub fn cad_engine::api::Outcome::dof(&self) -> &[cad_engine::api::SketchDof]
 pub fn cad_engine::api::Outcome::errored(&self) -> &[cad_vocab::check::ErroredSketch]

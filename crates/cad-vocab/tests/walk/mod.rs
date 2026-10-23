@@ -427,7 +427,13 @@ impl Kind {
             | Word::Revolve
             | Word::Groove
             | Word::FaceOf
-            | Word::FacesOf => return None,
+            | Word::FacesOf
+            | Word::RidgesOf
+            | Word::Between
+            | Word::Nearest
+            | Word::Largest
+            | Word::Smallest
+            | Word::From => return None,
         })
     }
 }
