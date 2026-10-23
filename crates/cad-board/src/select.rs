@@ -1127,10 +1127,20 @@ fn faces_swept(
         .copied()
         .filter(|e| e.place() >= first && e.place() < last)
         .collect();
-    // stage one: what the kernel's history says each face was swept from
+    // stage one: what the kernel's history says each face was swept from;
+    // a pad's or a pocket's cap is named by the sketch's first edge too, so
+    // only a face the element map tags as swept (lateral, or a cut's wall)
+    // is an element's there
+    let prism = matches!(
+        board.feature_kind(feature),
+        Ok(FeatureKind::Pad | FeatureKind::Pocket)
+    );
     let from_history = |f: &FaceInfo| -> Option<u32> {
         let src = f.source.as_ref()?;
         if src.tool() || src.sketch() != sketch_label {
+            return None;
+        }
+        if prism && !matches!(f.origin, Origin::Lateral | Origin::Cut) {
             return None;
         }
         match src.corner() {

@@ -73,7 +73,7 @@ fn swept(text: &str, objects: &[(String, String)]) -> Option<Swept> {
         .map(|(l, _)| l.clone())?;
     let geometry = name.strip_suffix(";SKT")?.strip_prefix('g')?;
     let digits: String = geometry.chars().take_while(char::is_ascii_digit).collect();
-    let element: u32 = digits.parse().ok()?;
+    let n: u32 = digits.parse().ok()?;
     let corner = match geometry.get(digits.len()..)?.strip_prefix('v') {
         None => None,
         Some(v) => match v.chars().next()? {
@@ -81,6 +81,16 @@ fn swept(text: &str, objects: &[(String, String)]) -> Option<Swept> {
             '2' => Some(true),
             _ => return None,
         },
+    };
+    // FreeCAD 1.1.4 writes a face generated from an edge (`;:G;`) with the
+    // element's index in decimal digits read back as hexadecimal: element 10
+    // is `g16`, 12 `g18` (found on the spindle, cad-core-002); a corner's is
+    // as written. Undone here, the mapping's to know (Law 13); a decode
+    // that were wrong would disagree with the geometry, and the reference
+    // would be Ambiguous, never wrongly Resolved.
+    let element = match corner {
+        Some(_) => n,
+        None => format!("{n:x}").parse().ok()?,
     };
     Some(Swept::new(sketch, element, corner))
 }
@@ -341,6 +351,22 @@ mod tests {
             Some(Swept::new("profile", 2, Some(true)))
         );
         assert_eq!(swept(":Face4", &objects), Some(Swept::of_tool()));
+        // a generated face past the ninth element: its index re-read as hex
+        assert_eq!(
+            swept("profile:g16;SKT", &objects),
+            Some(Swept::new("profile", 10, None))
+        );
+        assert_eq!(
+            swept("profile:g22;SKT", &objects),
+            Some(Swept::new("profile", 16, None))
+        );
+        // a corner's index is as written
+        assert_eq!(
+            swept("profile:g10v22;SKT", &objects),
+            Some(Swept::new("profile", 10, Some(true)))
+        );
+        // digits that are no hex reading of a decimal index: no source
+        assert_eq!(swept("profile:g26;SKT", &objects), None);
         // a hashed name of an earlier shape, an unknown object: no source
         assert_eq!(swept(":#17:7;:G;RVL;:He5a:7,F", &objects), None);
         assert_eq!(swept("other:g3;SKT", &objects), None);

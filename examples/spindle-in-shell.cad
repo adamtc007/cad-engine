@@ -1,0 +1,18 @@
+\ The pair (T4.2): the spindle's journal-1 running in the five-lobe shell's bore, its shoulder-1 seated on the shell's end face. The journal in the bore is a cylindrical joint (four freedoms); with the shoulder on the end face it is a revolute (five): the spindle free only to turn.
+part "bearing-shell.cad" :as shell                                         ( -- part )
+part "spindle.cad" :as spindle                                             ( -- part )
+shell instance :as shell-1                                                 ( part -- instance )
+shell-1 ground                                                             ( instance -- )
+spindle instance :as spindle-1                                             ( part -- instance )
+spindle-1.bearing-1 shell-1.bearing mate :as running                       ( interface interface -- )
+spindle-1.seat-1-face shell-1.end-face mate :as seated                     ( interface interface -- )
+
+\ The drawing: the bill of materials; the pair on one A3 sheet at 1:2, a balloon on each instance, the bill as a table.
+\ Written out as DXF headless.
+bom                                                                                         ( -- )
+sheet :size A3 :title "Spindle in shell" :number "SP-ASM-001" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+assembly drawing views :from front right :scale 1:2 :at 140 mm 170 mm :as pair-views       ( assembly sheet -- views )
+shell-1 pair-views front-of balloon :item auto :as shell-balloon                           ( instance view -- )
+spindle-1 pair-views front-of balloon :item auto :as spindle-balloon                       ( instance view -- )
+drawing bom-table :at 120 mm 45 mm :as parts-list                                           ( sheet -- )
+drawing export :as dxf :to spindle-in-shell.dxf                                             ( sheet -- )

@@ -1,0 +1,18 @@
+\ The five-lobe bearing shell (T4.2; V&S Selection, the worked example): an Ø80 shell 40 long whose bore is one arc rung round five times, lobe.1 to lobe.5, each its own cylinder on its own axis 4 off the shell's, meeting its neighbours at five ridges; the bore exposed as one interface over the five faces, its nominal the circle inscribed in them, Ø40 H7, checked against their geometry.
+xy sketch section :at 0 mm                                                  ( plane -- sketch )
+  origin Ø80 mm circle :as rim                                              ( point2 d -- )
+  0 mm -4 mm at Ø48 mm arc :as lobe                                         ( point2 d -- )
+  lobe 5 off polar :about z                                                 ( element count -- )
+end-sketch                                                                  ( sketch -- )
+section 40 mm pad :as shell                                                 ( sketch length -- solid )
+shell.lobe faces-of expose :kind bore :nominal Ø40 mm :fit H7 :as bearing   ( faces -- interface )
+shell top-of expose :kind face :as end-face                                 ( faces -- interface )
+shell.rim face-of expose :kind journal :nominal Ø80 mm :as outside          ( faces -- interface )
+
+\ The drawing: the shell on one A4 sheet, its end view and its side at 1:1; the rim Ø80 and a lobe's R24 on the end view.
+\ Written out as DXF headless.
+sheet :size A4 :title "Bearing shell" :number "BS-001" :drawn-by "cad-engine" :as drawing
+shell drawing views :from top front :scale 1:1 :at 62 mm 140 mm :as shell-views
+shell.rim face-of shell-views top-of dimension :kind diameter :offset 30 mm 45 mm :as rim-diameter
+shell.lobe.1 face-of shell-views top-of dimension :kind radius :offset -30 mm -30 mm :as lobe-radius
+drawing export :as dxf :to bearing-shell.dxf

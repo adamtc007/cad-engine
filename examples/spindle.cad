@@ -1,0 +1,82 @@
+\ The lathe spindle (T4.2): turned from one profile about its axis, tail to nose: the drive, keyed; the thread section, its relief turned by a groove; journal-1, Ø40 × 40, undercut at the root of shoulder-1; the body; journal-2, Ø40 × 40 like journal-1, told apart by where each was swept from, not by where it is; the flange with its bolt circle; the nose taper, and in the nose end the drive slots. Every journal and shoulder exposed.
+xy sketch profile :at 0 mm                                         ( plane -- sketch )
+  origin Ø30 mm shoulder :as tail-end                              ( point2 d -- point2 )
+  30 mm journal :as drive                                          ( point2 length -- point2 )
+  Ø36 mm shoulder :as thread-shoulder                              ( point2 d -- point2 )
+  25 mm journal :as thread                                         ( point2 length -- point2 )
+  Ø40 mm shoulder :as journal-1-shoulder                           ( point2 d -- point2 )
+  40 mm journal :as journal-1                                      ( point2 length -- point2 )
+  relief :depth 1 mm :width 3 mm :as undercut                      ( point2 -- point2 )
+  Ø50 mm shoulder :as shoulder-1                                   ( point2 d -- point2 )
+  120 mm journal :as body                                          ( point2 length -- point2 )
+  Ø40 mm shoulder :as shoulder-2                                   ( point2 d -- point2 )
+  40 mm journal :as journal-2                                      ( point2 length -- point2 )
+  Ø110 mm shoulder :as flange-back                                 ( point2 d -- point2 )
+  20 mm journal :as flange-rim                                     ( point2 length -- point2 )
+  Ø60 mm shoulder :as flange-face                                  ( point2 d -- point2 )
+  taper :to Ø50 mm :over 30 mm :as nose                            ( point2 -- point2 )
+  Ø0 mm shoulder :as nose-end                                      ( point2 d -- point2 )
+  origin line :as axis                                             ( point2 point2 -- )
+end-sketch                                                         ( sketch -- )
+profile revolve :about x :as spindle                               ( sketch -- solid )
+
+\ The thread relief: a ring turned away at the thread's inner end, 1.5 under it and 4 wide.
+xy sketch thread-relief :at 0 mm                                   ( plane -- sketch )
+  51 mm 16.5 mm at 55 mm 16.5 mm at line :as floor                 ( point2 point2 -- )
+  55 mm 16.5 mm at 55 mm 19 mm at line                             ( point2 point2 -- )
+  55 mm 19 mm at 51 mm 19 mm at line                               ( point2 point2 -- )
+  51 mm 19 mm at 51 mm 16.5 mm at line :as wall                    ( point2 point2 -- )
+end-sketch                                                         ( sketch -- )
+thread-relief groove :about x :as relieved                         ( sketch -- solid )
+
+\ The keyway in the drive: 8 wide, 20 long, 4 deep from the drive's top.
+xy sketch keyway :at 15 mm                                         ( plane -- sketch )
+  5 mm -4 mm at 20 mm 8 mm rect                                    ( point2 w h -- )
+end-sketch                                                         ( sketch -- )
+keyway 4 mm to-depth pocket :as keyed                              ( sketch terminator -- solid )
+
+\ The flange's bolt circle: 8 holes Ø8 on a Ø84 pitch circle, through the flange.
+spindle.flange-face face-of sketch bolts :at 0 mm                  ( faces -- sketch )
+  42 mm 0 mm at Ø8 mm circle :as bolt                              ( point2 d -- )
+  bolt 8 off polar :about z                                        ( element count -- )
+end-sketch                                                         ( sketch -- )
+bolts through pocket :as bolted                                    ( sketch terminator -- solid )
+
+\ The drive slots in the nose end: 24 slots 6 × 2, 3 deep, from r 13 to 19.
+spindle.nose-end face-of sketch slot :at 0 mm                      ( faces -- sketch )
+  13 mm -1 mm at 6 mm 2 mm rect                                    ( point2 w h -- )
+end-sketch                                                         ( sketch -- )
+slot 3 mm to-depth pocket :as slotted                              ( sketch terminator -- solid )
+slotted polar :count 24 off :about z :as drive-slots               ( solid -- solid )
+
+\ What the spindle offers: every journal and every shoulder.
+spindle.drive face-of expose :kind journal :nominal Ø30 mm :as drive-journal                    ( faces -- interface )
+spindle.thread face-of expose :kind journal :nominal Ø36 mm :as thread-journal                  ( faces -- interface )
+spindle.journal-1 face-of expose :kind journal :nominal Ø40 mm :fit g6 :as bearing-1             ( faces -- interface )
+spindle.body face-of expose :kind journal :nominal Ø50 mm :as body-journal                      ( faces -- interface )
+spindle.journal-2 face-of expose :kind journal :nominal Ø40 mm :fit g6 :as bearing-2             ( faces -- interface )
+spindle.flange-rim face-of expose :kind journal :nominal Ø110 mm :as flange-journal             ( faces -- interface )
+spindle.thread-shoulder face-of expose :kind shoulder :nominal Ø36 mm :as thread-step           ( faces -- interface )
+spindle.journal-1-shoulder face-of expose :kind shoulder :nominal Ø40 mm :as journal-1-step     ( faces -- interface )
+spindle.shoulder-1 face-of expose :kind shoulder :nominal Ø50 mm :as seat-1                     ( faces -- interface )
+spindle.shoulder-2 face-of expose :kind shoulder :nominal Ø50 mm :as seat-2                     ( faces -- interface )
+spindle.flange-back face-of expose :kind shoulder :nominal Ø110 mm :as flange-back-step         ( faces -- interface )
+spindle.flange-face face-of expose :kind shoulder :nominal Ø110 mm :as flange-front-step        ( faces -- interface )
+spindle.shoulder-1 face-of expose :kind face :as seat-1-face                                    ( faces -- interface )
+
+\ The drawing: the finished spindle on one A3 sheet, a third-angle group at 1:2 and a section through its axis on the
+\ plane midway between the keyway's sides; the drawing office's dimensions: the journals Ø40 and the body Ø50 and the
+\ flange Ø110 in the section, the keyway's 20 on the top view, the bolt circle's 84 across on the end view. The lengths
+\ along the axis are an explicit gap (Law 8): a shoulder is a circle the views draw edge-on, and the board's projection
+\ carries no ends for one (cad-core-002). Written out as DXF headless.
+sheet :size A3 :title "Spindle" :number "SP-001" :drawn-by "cad-engine" :as drawing
+drive-slots drawing views :from front top right :scale 1:2 :at 130 mm 150 mm :as spindle-views
+keyed.1 face-of keyed.3 face-of mid-plane :as centre-plane
+spindle-views top-of section-view :through centre-plane :from below :scale 1:2 :at 130 mm 60 mm :as section-a
+spindle.journal-1 face-of section-a dimension :kind diameter :offset -60 mm 30 mm :as journal-1-diameter
+spindle.journal-2 face-of section-a dimension :kind diameter :offset 30 mm 30 mm :as journal-2-diameter
+spindle.body face-of section-a dimension :kind diameter :offset -10 mm 35 mm :as body-diameter
+spindle.flange-rim face-of section-a dimension :kind diameter :offset 75 mm 40 mm :as flange-diameter
+keyed.1 face-of spindle-views top-of dimension :kind distance-x :offset 0 mm 25 mm :as keyway-length
+bolted walls-of spindle-views right-of dimension :kind distance-y :offset 60 mm 0 mm :as bolt-circle
+drawing export :as dxf :to spindle.dxf
