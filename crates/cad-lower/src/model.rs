@@ -152,6 +152,20 @@ pub enum Feature {
         angle: f64,
         occurrences: u32,
     },
+    /// Turn the sketch a full turn about its horizontal (`X`) or vertical
+    /// (`Y`) axis into a solid.
+    Revolution {
+        name: String,
+        sketch: usize,
+        about: Along,
+    },
+    /// Turn the sketch a full turn about its horizontal or vertical axis and
+    /// cut it away.
+    Groove {
+        name: String,
+        sketch: usize,
+        about: Along,
+    },
     /// Repeat the named feature by each row in turn: a grid when there are two.
     GridPattern {
         name: String,
@@ -173,7 +187,9 @@ impl Feature {
             | Feature::Chamfer { name, .. }
             | Feature::LinearPattern { name, .. }
             | Feature::PolarPattern { name, .. }
-            | Feature::GridPattern { name, .. } => name,
+            | Feature::GridPattern { name, .. }
+            | Feature::Revolution { name, .. }
+            | Feature::Groove { name, .. } => name,
         }
     }
 }

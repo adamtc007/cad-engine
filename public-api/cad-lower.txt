@@ -95,6 +95,10 @@ pub cad_lower::api::Feature::GridPattern::direction: usize
 pub cad_lower::api::Feature::GridPattern::name: alloc::string::String
 pub cad_lower::api::Feature::GridPattern::original: alloc::string::String
 pub cad_lower::api::Feature::GridPattern::rows: alloc::vec::Vec<cad_lower::api::Row>
+pub cad_lower::api::Feature::Groove
+pub cad_lower::api::Feature::Groove::about: cad_lower::api::Along
+pub cad_lower::api::Feature::Groove::name: alloc::string::String
+pub cad_lower::api::Feature::Groove::sketch: usize
 pub cad_lower::api::Feature::LinearPattern
 pub cad_lower::api::Feature::LinearPattern::along: cad_lower::api::Along
 pub cad_lower::api::Feature::LinearPattern::direction: usize
@@ -125,6 +129,10 @@ pub cad_lower::api::Feature::PolarPattern::direction: usize
 pub cad_lower::api::Feature::PolarPattern::name: alloc::string::String
 pub cad_lower::api::Feature::PolarPattern::occurrences: u32
 pub cad_lower::api::Feature::PolarPattern::original: alloc::string::String
+pub cad_lower::api::Feature::Revolution
+pub cad_lower::api::Feature::Revolution::about: cad_lower::api::Along
+pub cad_lower::api::Feature::Revolution::name: alloc::string::String
+pub cad_lower::api::Feature::Revolution::sketch: usize
 impl cad_lower::api::Feature
 pub fn cad_lower::api::Feature::name(&self) -> &str
 impl core::clone::Clone for cad_lower::api::Feature

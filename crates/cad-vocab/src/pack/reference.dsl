@@ -110,3 +110,19 @@
   :binds centre-of
   :gloss "the centre of mass of one planar face (a hole in it moves it), as a point in the sketch being drawn"
   :example "block top-of centre-of Ø40 mm circle")
+
+(word face-of
+  :inputs [(element element)]
+  :outputs [(faces faces)]
+  :op select-face-of
+  :binds face-of
+  :gloss "the one face a feature swept from an element of its sketch, the element named in the feature's scope"
+  :example "spindle.journal-2 face-of")
+
+(word faces-of
+  :inputs [(element element)]
+  :outputs [(faces faces)]
+  :op select-faces-of
+  :binds faces-of
+  :gloss "the faces a feature swept from an element of its sketch, or from each of a set a repeat made"
+  :example "shell.lobe faces-of")

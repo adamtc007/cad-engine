@@ -212,7 +212,7 @@ async fn vocabulary_serves_every_word_with_signature_gloss_and_example() {
     let mut c = Client::start().await;
     let all = c.call("vocabulary", json!({})).await;
     let words = all["words"].as_array().unwrap();
-    assert_eq!(words.len(), 52);
+    assert_eq!(words.len(), 60);
     for w in words {
         for key in ["word", "domain", "signature", "gloss", "example"] {
             assert!(w[key].as_str().is_some_and(|s| !s.is_empty()), "{w}");

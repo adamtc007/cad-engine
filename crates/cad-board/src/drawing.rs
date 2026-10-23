@@ -1319,7 +1319,7 @@ pub fn resolve_in_view(
             Surface::Plane { normal, .. } => {
                 (dot(normal, view.direction()).abs() - 1.0).abs() <= TOL
             }
-            Surface::Cylinder { .. } | Surface::Other => false,
+            Surface::Cylinder { .. } | Surface::Cone { .. } | Surface::Other => false,
         },
         _ => false,
     };
@@ -2219,6 +2219,8 @@ mod tests {
             area: n * n,
             origin: Origin::Other,
             inward: false,
+            bounds: None,
+            source: None,
         };
         let faces = vec![
             face(1, [0.0, -1.0, 0.0], [25.0, 0.0, 25.0]),
@@ -2819,6 +2821,8 @@ mod tests {
             area: 0.0,
             origin: Origin::Other,
             inward: true,
+            bounds: None,
+            source: None,
         };
         let rim = |i: usize, z: f64| EdgeInfo {
             name: name(&format!("Edge{i}")),
@@ -3162,6 +3166,8 @@ mod tests {
                 area: 0.0,
                 origin: Origin::Other,
                 inward: true,
+                bounds: None,
+                source: None,
             });
         }
         let shape = Shape {

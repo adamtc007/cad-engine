@@ -98,6 +98,18 @@ pub(crate) enum Op {
     Dimension,
     /// `export`: a sheet written to a file.
     Export,
+    /// `revolve`: a profile turned a full turn about the sketch's x or y axis.
+    Revolve,
+    /// `groove`: a profile turned about an axis and cut away.
+    Groove,
+    /// `shoulder`: a line square to the turning axis, from the pen to a diameter.
+    Shoulder,
+    /// `journal`: a line along the turning axis, from the pen, so long.
+    Journal,
+    /// `taper`: a line slanted from the pen to a diameter over a length.
+    Taper,
+    /// `relief`: an undercut from the pen, so deep and so wide.
+    Relief,
     /// A semantic reference to the realised topology of a feature.
     Select(Select),
 }
@@ -115,6 +127,9 @@ pub enum Select {
     Facing(Side),
     /// The walls a pocket cuts round its profile.
     WallsOf,
+    /// The faces a feature swept from an element of its sketch, or a set of
+    /// them: exactly one (`face-of`) or all (`faces-of`).
+    Swept(bool),
 }
 
 impl Op {
@@ -154,6 +169,14 @@ impl Op {
             "select-left" => Some(Op::Select(Select::Facing(Side::Left))),
             "select-right" => Some(Op::Select(Select::Facing(Side::Right))),
             "select-walls" => Some(Op::Select(Select::WallsOf)),
+            "select-face-of" => Some(Op::Select(Select::Swept(true))),
+            "select-faces-of" => Some(Op::Select(Select::Swept(false))),
+            "revolve" => Some(Op::Revolve),
+            "groove" => Some(Op::Groove),
+            "turn-shoulder" => Some(Op::Shoulder),
+            "turn-journal" => Some(Op::Journal),
+            "turn-taper" => Some(Op::Taper),
+            "turn-relief" => Some(Op::Relief),
             "expose" => Some(Op::Expose),
             "tbd" => Some(Op::Tbd),
             "part" => Some(Op::Part),
@@ -569,7 +592,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 52] = [
+    const BASE: [&str; 60] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -622,6 +645,14 @@ mod tests {
         "assembly",
         "balloon",
         "bom-table",
+        "shoulder",
+        "journal",
+        "taper",
+        "relief",
+        "revolve",
+        "groove",
+        "face-of",
+        "faces-of",
     ];
 
     #[test]
@@ -722,7 +753,9 @@ mod tests {
                 "dimension",
                 "expose",
                 "fillet",
+                "groove",
                 "instance",
+                "journal",
                 "line",
                 "linear",
                 "mate",
@@ -732,8 +765,12 @@ mod tests {
                 "plane-at",
                 "pocket",
                 "polar",
+                "relief",
+                "revolve",
                 "section-view",
                 "sheet",
+                "shoulder",
+                "taper",
                 "tbd",
                 "view",
                 "views"
@@ -757,6 +794,10 @@ mod tests {
             "circle",
             "line",
             "arc",
+            "shoulder",
+            "journal",
+            "taper",
+            "relief",
             "through",
             "to-depth",
             "up-to",

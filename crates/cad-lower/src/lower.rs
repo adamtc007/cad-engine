@@ -10,7 +10,7 @@ use std::collections::HashSet;
 use cad_board::api::{
     BalloonId, Board, BomItemFacts, BomTableId, DatumId, DatumKind, DimensionId, DimensionKind,
     ExportFormat, ExportId, Exported, FaceInfo, FeatureKind, FeatureState, GroupId, GroupSlot,
-    RefId, Resolution, SectionSide, SheetId, SheetSize, SketchState, Surface, ViewId,
+    RefId, Resolution, SectionSide, SheetId, SheetSize, SketchState, Surface, TurnAxis, ViewId,
 };
 use cad_vocab::api::{
     Axis, FeatureItem, Item, PatternItem, PatternKind, ProfileKind, Program, Seg, SketchItem,
@@ -309,10 +309,30 @@ fn lower_feature(
             depth: Mm(depth),
         }),
         (FeatureKind::Pocket, None) => Ok(Feature::PocketThrough { name, sketch }),
+        (FeatureKind::Revolve | FeatureKind::Groove, _) if item.turn().is_some() => {
+            let about = match item.turn() {
+                Some(TurnAxis::Y) => Along::Y,
+                Some(TurnAxis::X) | None => Along::X,
+            };
+            Ok(if item.kind() == FeatureKind::Revolve {
+                Feature::Revolution {
+                    name,
+                    sketch,
+                    about,
+                }
+            } else {
+                Feature::Groove {
+                    name,
+                    sketch,
+                    about,
+                }
+            })
+        }
         (
             FeatureKind::Pad
             | FeatureKind::Hole
             | FeatureKind::Revolve
+            | FeatureKind::Groove
             | FeatureKind::Loft
             | FeatureKind::Sweep
             | FeatureKind::Fillet
@@ -447,6 +467,7 @@ fn lower_local(board: &Board, item: &FeatureItem, name: String) -> Result<Featur
         | FeatureKind::Pocket
         | FeatureKind::Hole
         | FeatureKind::Revolve
+        | FeatureKind::Groove
         | FeatureKind::Loft
         | FeatureKind::Sweep
         | FeatureKind::Fillet

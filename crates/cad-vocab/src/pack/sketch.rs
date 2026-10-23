@@ -19,6 +19,15 @@ use crate::types::{Loc, Plane, Ty};
 
 use crate::check::*;
 
+/// The turner's words, each a line or lines from the pen.
+#[derive(Clone, Copy)]
+pub(crate) enum Turn {
+    Shoulder,
+    Journal,
+    Taper,
+    Relief,
+}
+
 /// Where a repeat in a sketch puts each copy from the one before.
 #[derive(Clone, Copy)]
 enum Step {
@@ -388,6 +397,26 @@ impl Machine<'_> {
             }
             return None;
         };
+        self.line_from(e, (start, stop), label, None, loc)?;
+        Some(Vec::new())
+    }
+
+    /// A line from `start` to `stop` in the open sketch, named by `label`,
+    /// or the `k`th of the set `set` names: the next of the chain being
+    /// drawn, or the first of a new one, closing the chain into a profile
+    /// where it ends at the chain's start.
+    fn line_from(
+        &mut self,
+        e: &Entry,
+        (start, stop): ((f64, f64), (f64, f64)),
+        label: Option<String>,
+        set: Option<(&str, u32)>,
+        loc: Loc,
+    ) -> Option<()> {
+        let refused = |why: String| ProblemKind::Profile {
+            word: e.name.clone(),
+            why,
+        };
         if dist(start, stop) <= 1e-7 {
             self.problem(
                 refused(format!(
@@ -408,14 +437,34 @@ impl Machine<'_> {
             return None;
         };
         // the next of the chain starts where the one before ended
-        let last = open
-            .chain
-            .last()
-            .and_then(|k| open.drawn.get(*k))
-            .and_then(|d| match d.geom {
-                Some(ElementGeom::Line { b: ended, .. }) => Some((ended[0], ended[1])),
-                Some(ElementGeom::Arc { .. } | ElementGeom::Circle { .. }) | None => None,
-            });
+        let line_of = |k: Option<&usize>| {
+            k.and_then(|k| open.drawn.get(*k))
+                .and_then(|d| match d.geom {
+                    Some(ElementGeom::Line { a, b }) => Some(((a[0], a[1]), (b[0], b[1]))),
+                    Some(ElementGeom::Arc { .. } | ElementGeom::Circle { .. }) | None => None,
+                })
+        };
+        let before = line_of(open.chain.last());
+        let last = before.map(|(_, ended)| ended);
+        // one line drawn on along the line before it, or along the chain's
+        // first where it closes the chain, is one face to the kernel, not
+        // two: a line is drawn once (each element sweeps one face)
+        let along = |(p, q): ((f64, f64), (f64, f64))| {
+            let (u, v) = ((q.0 - p.0, q.1 - p.1), (stop.0 - start.0, stop.1 - start.1));
+            (u.0 * v.1 - u.1 * v.0).abs() <= 1e-9 * (u.0.hypot(u.1) * v.0.hypot(v.1)).max(1.0)
+        };
+        let opening = line_of(open.chain.first());
+        let closes = opening.is_some_and(|(s0, _)| dist(s0, stop) <= 1e-7);
+        if before.is_some_and(along) || (closes && opening.is_some_and(along)) {
+            self.problem(
+                refused(format!(
+                    "the line from ({}, {}) runs on along the line it meets: draw it as one line, once",
+                    start.0, start.1
+                )),
+                loc,
+            );
+            return None;
+        }
         if let Some(end) = last
             && dist(end, start) > 1e-7
         {
@@ -439,6 +488,11 @@ impl Machine<'_> {
             None,
             loc,
         );
+        if let Some((set, k)) = set
+            && let Some(d) = self.open.as_mut().and_then(|o| o.drawn.get_mut(i))
+        {
+            d.set = Some((set.to_owned(), k));
+        }
         let sketch = self.open.as_mut()?;
         sketch.chain.push(i);
         let chain = sketch.chain.clone();
@@ -454,10 +508,10 @@ impl Machine<'_> {
             })
             .collect();
         let Some(first) = segs.first().map(|s| s.start()) else {
-            return Some(Vec::new());
+            return Some(());
         };
         if dist(first, stop) > 1e-7 {
-            return Some(Vec::new());
+            return Some(());
         }
         // closed: the chain is a profile
         sketch.chain.clear();
@@ -482,7 +536,113 @@ impl Machine<'_> {
                 }
             }
         }
-        Some(Vec::new())
+        Some(())
+    }
+
+    /// The turner's words (T4.2): a turned profile drawn as the turner reads
+    /// it, the axis along the sketch's x, the pen where the last line ended.
+    /// `shoulder` a line square to the axis to a diameter (Ø0 is the axis);
+    /// `journal` a line along it, so long, at the diameter the pen is at;
+    /// `taper` a slanted line to a diameter over a length; `relief` an
+    /// undercut, in so deep and along so wide, two lines named by its name
+    /// and 1 and 2, the word after it rising out of it (a shoulder: the
+    /// undercut at its root). Each is lines, so revolve's delta is theirs:
+    /// none needs a delta of its own.
+    pub(crate) fn turned(
+        &mut self,
+        e: &Entry,
+        op: Turn,
+        args: &[Slot],
+        named: &[Named],
+        loc: Loc,
+        label: Option<String>,
+    ) -> Option<Vec<Value>> {
+        if self.mode == Mode::Infer {
+            return Some(vec![Value::Unknown]);
+        }
+        if args.iter().any(|a| a.value.is_poison()) {
+            return Some(vec![Value::Poison]);
+        }
+        let refuse = |m: &mut Self, why: &str| {
+            m.problem(
+                ProblemKind::Profile {
+                    word: e.name.clone(),
+                    why: why.to_owned(),
+                },
+                loc,
+            );
+        };
+        let Some((x, y)) = args.first().and_then(|a| a.value.point()) else {
+            refuse(
+                self,
+                "a turned profile is drawn on from a point given: a point not given yet has no place for the next line to start (an explicit gap, Law 8)",
+            );
+            return None;
+        };
+        let number = args.get(1).and_then(|a| a.value.num());
+        let ends: Vec<(f64, f64)> = match op {
+            Turn::Shoulder => match number {
+                Some(d) if d >= 0.0 => vec![(x, d / 2.0)],
+                Some(_) | None => {
+                    refuse(self, "a shoulder runs to a diameter given, Ø0 for the axis");
+                    return None;
+                }
+            },
+            Turn::Journal => {
+                if !args
+                    .get(1)
+                    .is_some_and(|l| self.positive(&e.name, "length", l, loc))
+                {
+                    return None;
+                }
+                let Some(len) = number else {
+                    refuse(self, "a journal runs a length given");
+                    return None;
+                };
+                vec![(x + len, y)]
+            }
+            Turn::Taper => match (named_num(named, "to"), named_num(named, "over")) {
+                (Some(d), Some(over)) if d >= 0.0 && over > 0.0 => vec![(x + over, d / 2.0)],
+                (Some(_) | None, Some(_) | None) => {
+                    refuse(
+                        self,
+                        "a taper runs to a diameter given over a length given: `:to Ø30 mm :over 20 mm`",
+                    );
+                    return None;
+                }
+            },
+            // the wall in and the floor: what follows rises out of it (a
+            // shoulder, the undercut at its root)
+            Turn::Relief => match (named_num(named, "depth"), named_num(named, "width")) {
+                (Some(depth), Some(width)) if depth > 0.0 && width > 0.0 && depth < y => {
+                    vec![(x, y - depth), (x + width, y - depth)]
+                }
+                (Some(_) | None, Some(_) | None) => {
+                    refuse(
+                        self,
+                        "a relief is cut in so deep and along so wide, both given, short of the axis: `:depth 1 mm :width 3 mm`",
+                    );
+                    return None;
+                }
+            },
+        };
+        let many = ends.len() > 1;
+        // a relief's three lines are a set, named by its name and index
+        let set = match (many, label) {
+            (true, Some(name)) => {
+                let name = self.element_name(Some(name), loc)?;
+                (None, name)
+            }
+            (true, None) => (None, None),
+            (false, label) => (label, None),
+        };
+        let mut from = (x, y);
+        for (k, to) in (1u32..).zip(ends) {
+            let in_set = set.1.as_deref().map(|n| (n, k));
+            self.line_from(e, (from, to), set.0.clone(), in_set, loc)?;
+            from = to;
+        }
+        Some(vec![Value::Point(from.0, from.1)])
     }
 
     /// `arc`: an arc of the circle about a point, its ends where it meets
@@ -1206,6 +1366,7 @@ impl Machine<'_> {
             | Value::View(_)
             | Value::Assembly
             | Value::Element(_)
+            | Value::Swept(..)
             | Value::Views(_)
             | Value::Pending(_)
             | Value::Unknown

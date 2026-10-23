@@ -49,6 +49,7 @@ mod select;
 mod solve;
 mod table;
 mod topology;
+mod turned;
 
 pub mod api {
     pub use crate::assembly::{
@@ -61,13 +62,14 @@ pub mod api {
     };
     pub use crate::board::{
         Board, BoardError, Checked, Cut, Facts, FeatureState, NodeFact, NodeId, NodeState, PartId,
-        Pattern, SketchState, Verdict, Why, Word,
+        Pattern, SketchState, TurnAxis, Verdict, Why, Word,
     };
     pub use crate::bom::{Bom, BomId, BomItemFacts};
     pub use crate::choice::{ChoiceFact, ChoiceId, ChoicePoint, IN_FLIGHT};
     pub use crate::datum::{Datum, DatumId};
     pub use crate::delta::{
-        Delta, Gap, KernelProfile, Operation, ProfileShape, Step, postcondition, postcondition_on,
+        Delta, Gap, KernelProfile, Operation, ProfileShape, Step, Turned, postcondition,
+        postcondition_on,
     };
     pub use crate::dof::{
         GeometryDof, MateKind, RIGID_PART_DOF, constraint_table, mate_table, sketch_geometry_table,
@@ -99,7 +101,8 @@ pub mod api {
     pub use crate::solve::{Mobility, NECESSARY_NOT_SUFFICIENT};
     pub use crate::table::{Cad, HistoryNode, NodeKind, Reference};
     pub use crate::topology::{
-        Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology, Vec3, VertexInfo,
+        Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Swept, Topology, Vec3,
+        VertexInfo,
     };
     /// The board core's operations, order and moves, on the board.
     pub use board_core::api::{

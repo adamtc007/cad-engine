@@ -249,7 +249,8 @@ impl Machine<'_> {
             | Select::Filter(_)
             | Select::Around
             | Select::Facing(cad_board::api::Side::Back | cad_board::api::Side::Left)
-            | Select::WallsOf => return Value::Poison,
+            | Select::WallsOf
+            | Select::Swept(_) => return Value::Poison,
         };
         match self.board.group_item(*id, side) {
             Some(v) => Value::View(v),

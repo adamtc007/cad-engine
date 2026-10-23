@@ -22,6 +22,8 @@ mod interface;
 mod reference;
 mod sketch;
 
+pub(crate) use sketch::Turn;
+
 /// A pack of the lexicon, by the board layer its words act on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Pack {
@@ -123,7 +125,7 @@ mod tests {
             .map(|w| w.name)
             .collect();
         assert_eq!(all, base);
-        assert_eq!(base.len(), 52);
+        assert_eq!(base.len(), 60);
     }
 
     /// `vocabulary` serves one pack, or all of them.
@@ -150,6 +152,6 @@ mod tests {
             ]
         );
         assert!(lexicon.vocabulary(Some("nonesuch")).is_empty());
-        assert_eq!(lexicon.vocabulary(None).len(), 52);
+        assert_eq!(lexicon.vocabulary(None).len(), 60);
     }
 }

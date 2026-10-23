@@ -12,12 +12,16 @@
 //! and nothing re-binds a reference to a different set.
 
 use crate::assembly::InstanceId;
-use crate::board::{Board, Cursor, FeatureState, NodeId, PartId};
+use crate::board::{Board, Cursor, FeatureState, NodeId, PartId, TurnAxis};
+use crate::element::{ElementGeom, SketchElement};
+use crate::frame::{Frame, add, scale, sub};
 use crate::kinds::{FeatureKind, TopologyKind};
 use crate::reference::{LostReason, Resolution};
 use crate::topology::{
-    Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology, UP, Vec3, dot, near,
+    Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Swept, Topology, UP, Vec3, dot,
+    near,
 };
+use crate::turned::{Sweeps, sweep};
 use board_core::api::Order;
 
 /// A reference on the board.
@@ -68,6 +72,16 @@ pub enum RefExpr {
     /// outward (`cap-1 interface top expose`): what it is, the instance's part
     /// says, placed where the instance is; it resolves to no topology here.
     Exposed(InstanceId),
+    /// The faces a feature swept from elements of its sketch (T4.2): the
+    /// `count` elements from place `first` (an element, or a set a repeat
+    /// made), each face named by the element it was swept from; `one` where
+    /// the word asks for exactly one face (`face-of`).
+    Swept {
+        feature: NodeId,
+        first: u32,
+        count: u32,
+        one: bool,
+    },
 }
 
 /// The sides of a part as a drawing names them: the front faces −y, the right +x.
@@ -110,7 +124,8 @@ impl RefExpr {
             | RefExpr::Facing(..)
             | RefExpr::WallsOf(_)
             | RefExpr::Tbd(_)
-            | RefExpr::Exposed(_) => TopologyKind::Face,
+            | RefExpr::Exposed(_)
+            | RefExpr::Swept { .. } => TopologyKind::Face,
             RefExpr::EdgesOf(_) | RefExpr::Filter(..) | RefExpr::Around(_) => TopologyKind::Edge,
         }
     }
@@ -119,7 +134,10 @@ impl RefExpr {
     fn single(self) -> bool {
         matches!(
             self,
-            RefExpr::TopOf(_) | RefExpr::BottomOf(_) | RefExpr::Facing(..)
+            RefExpr::TopOf(_)
+                | RefExpr::BottomOf(_)
+                | RefExpr::Facing(..)
+                | RefExpr::Swept { one: true, .. }
         )
     }
 }
@@ -231,7 +249,8 @@ pub fn resolve_at(board: &Board, id: RefId, at: Cursor, topology: &Topology) -> 
         | RefExpr::EdgesOf(_)
         | RefExpr::Filter(..)
         | RefExpr::WallsOf(_)
-        | RefExpr::Around(_) => board
+        | RefExpr::Around(_)
+        | RefExpr::Swept { .. } => board
             .producer(id)
             .and_then(|f| board.blocked_by(f))
             .or_else(|| board.tip(at).and_then(|t| board.blocked_by(t))),
@@ -301,6 +320,17 @@ pub fn resolve_at(board: &Board, id: RefId, at: Cursor, topology: &Topology) -> 
             };
             rim_of_cut(f, n, own, base, base_shape)
         }
+        RefExpr::Swept {
+            feature,
+            first,
+            count,
+            ..
+        } => {
+            let Some(own) = shape_of(board, topology, feature) else {
+                return lost(LostReason::ProducerGone);
+            };
+            faces_swept(board, expr, feature, (first, count), own, base, base_shape)
+        }
     }
 }
 
@@ -322,7 +352,8 @@ pub fn shapes_read(board: &Board, id: RefId) -> Vec<NodeId> {
             | RefExpr::BottomOf(f)
             | RefExpr::SidesOf(f)
             | RefExpr::Facing(f, _)
-            | RefExpr::Around(f),
+            | RefExpr::Around(f)
+            | RefExpr::Swept { feature: f, .. },
         ) => read.push(f),
         Some(RefExpr::WallsOf(f)) => {
             read.push(f);
@@ -388,7 +419,8 @@ fn faces_of_sweep(
         | RefExpr::WallsOf(_)
         | RefExpr::Around(_)
         | RefExpr::Tbd(_)
-        | RefExpr::Exposed(_) => Origin::Lateral,
+        | RefExpr::Exposed(_)
+        | RefExpr::Swept { .. } => Origin::Lateral,
     };
     // a side is one of the swept faces: the ones that face that way
     let facing = |f: &FaceInfo| match expr {
@@ -403,7 +435,8 @@ fn faces_of_sweep(
         | RefExpr::WallsOf(_)
         | RefExpr::Around(_)
         | RefExpr::Tbd(_)
-        | RefExpr::Exposed(_) => true,
+        | RefExpr::Exposed(_)
+        | RefExpr::Swept { .. } => true,
     };
     let by_origin: Vec<FaceInfo> = own
         .faces
@@ -435,7 +468,7 @@ fn faces_by_geometry(expr: RefExpr, own: &Shape) -> Vec<FaceInfo> {
     let level = |faces: Vec<&FaceInfo>| -> Vec<FaceInfo> {
         let height = |f: &FaceInfo| match f.surface {
             Surface::Plane { offset, .. } => offset,
-            Surface::Cylinder { .. } | Surface::Other => f64::NEG_INFINITY,
+            Surface::Cylinder { .. } | Surface::Cone { .. } | Surface::Other => f64::NEG_INFINITY,
         };
         // the plane furthest out the way it faces (offset = normal · point)
         let best = faces
@@ -458,7 +491,7 @@ fn faces_by_geometry(expr: RefExpr, own: &Shape) -> Vec<FaceInfo> {
             .filter(|f| match f.surface {
                 Surface::Plane { normal, .. } => horizontal_normal(normal),
                 Surface::Cylinder { axis, .. } => near(dot(axis, UP).abs(), 1.0),
-                Surface::Other => false,
+                Surface::Cone { .. } | Surface::Other => false,
             })
             .cloned()
             .collect(),
@@ -467,7 +500,8 @@ fn faces_by_geometry(expr: RefExpr, own: &Shape) -> Vec<FaceInfo> {
         | RefExpr::WallsOf(_)
         | RefExpr::Around(_)
         | RefExpr::Tbd(_)
-        | RefExpr::Exposed(_) => Vec::new(),
+        | RefExpr::Exposed(_)
+        | RefExpr::Swept { .. } => Vec::new(),
     }
 }
 
@@ -520,6 +554,387 @@ fn carry_faces(
     ))
 }
 
+// ---- faces swept from elements ----------------------------------------------
+
+/// How near a reported number must be to the predicted one: a face's box is
+/// the kernel's, which may be looser than the face.
+const LOOSE: f64 = 1e-3;
+
+/// What a face swept from an element is, in the world: turned about the
+/// axis through `origin` along `axis`, or swept along the sketch's normal.
+#[derive(Clone, Copy, Debug)]
+enum Expect {
+    Turned {
+        origin: Vec3,
+        axis: Vec3,
+        sweeps: Sweeps,
+    },
+    Swept {
+        frame: Frame,
+        geom: ElementGeom,
+    },
+}
+
+fn close(a: f64, b: f64) -> bool {
+    (a - b).abs() <= LOOSE
+}
+
+/// The distance of `q` from the line through `p` along the unit `a`.
+fn off_line(p: Vec3, a: Vec3, q: Vec3) -> f64 {
+    let d = sub(q, p);
+    let t = dot(d, a);
+    let perp = sub(d, scale(a, t));
+    dot(perp, perp).sqrt()
+}
+
+/// How far along `axis` from `origin` a face's box runs, where the report
+/// gives its box (over all eight corners: exact for a box square to the axis).
+fn span(face: &FaceInfo, origin: Vec3, axis: Vec3) -> Option<(f64, f64)> {
+    let [lo, hi] = face.bounds?;
+    let corners = (0..8u8).map(|k| {
+        let pick = |bit: u8, i: usize| {
+            let (l, h) = (lo.get(i).copied(), hi.get(i).copied());
+            if k & bit == 0 { l } else { h }
+        };
+        [pick(1, 0), pick(2, 1), pick(4, 2)]
+    });
+    let along: Vec<f64> = corners
+        .map(|c| match c {
+            [Some(x), Some(y), Some(z)] => Some(dot(sub([x, y, z], origin), axis)),
+            [_, _, _] => None,
+        })
+        .collect::<Option<Vec<f64>>>()?;
+    let min = along.iter().copied().fold(f64::INFINITY, f64::min);
+    let max = along.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    Some((min, max))
+}
+
+impl Expect {
+    /// Whether a face of the producer's own shape is the one this element
+    /// sweeps: the surface it predicts, and where the report gives the box,
+    /// the span along the axis.
+    fn fits(self, face: &FaceInfo) -> bool {
+        match self {
+            Expect::Turned {
+                origin,
+                axis,
+                sweeps,
+            } => {
+                let spans = |from: f64, to: f64| {
+                    span(face, origin, axis).is_none_or(|(lo, hi)| close(lo, from) && close(hi, to))
+                };
+                match (sweeps, face.surface) {
+                    (
+                        Sweeps::Cylinder { r, from, to },
+                        Surface::Cylinder {
+                            axis: b,
+                            radius,
+                            point,
+                        },
+                    ) => {
+                        close(dot(axis, b).abs(), 1.0)
+                            && close(radius, r)
+                            && off_line(origin, axis, point) <= LOOSE
+                            && spans(from, to)
+                    }
+                    (Sweeps::Cone { a, b }, Surface::Cone { axis: c, point, .. }) => {
+                        close(dot(axis, c).abs(), 1.0)
+                            && off_line(origin, axis, point) <= LOOSE
+                            && spans(a.0.min(b.0), a.0.max(b.0))
+                    }
+                    (
+                        Sweeps::Annulus { at, .. } | Sweeps::Disc { at, .. },
+                        Surface::Plane { normal, offset },
+                    ) => {
+                        close(dot(axis, normal).abs(), 1.0)
+                            && close(dot(normal, add(origin, scale(axis, at))), offset)
+                    }
+                    (
+                        Sweeps::Nothing,
+                        Surface::Plane { .. }
+                        | Surface::Cylinder { .. }
+                        | Surface::Cone { .. }
+                        | Surface::Other,
+                    )
+                    | (
+                        Sweeps::Cylinder { .. },
+                        Surface::Plane { .. } | Surface::Cone { .. } | Surface::Other,
+                    )
+                    | (
+                        Sweeps::Cone { .. },
+                        Surface::Plane { .. } | Surface::Cylinder { .. } | Surface::Other,
+                    )
+                    | (
+                        Sweeps::Annulus { .. } | Sweeps::Disc { .. },
+                        Surface::Cylinder { .. } | Surface::Cone { .. } | Surface::Other,
+                    ) => false,
+                }
+            }
+            Expect::Swept { frame, geom } => {
+                let n = frame.n;
+                match (geom, face.surface) {
+                    (ElementGeom::Line { a, b }, Surface::Plane { normal, offset }) => {
+                        let (p, q) = (frame.point(a[0], a[1]), frame.point(b[0], b[1]));
+                        close(dot(normal, n), 0.0)
+                            && close(dot(normal, p), offset)
+                            && close(dot(normal, q), offset)
+                    }
+                    (
+                        ElementGeom::Arc { c, r, .. } | ElementGeom::Circle { c, r },
+                        Surface::Cylinder {
+                            axis,
+                            radius,
+                            point,
+                        },
+                    ) => {
+                        close(dot(axis, n).abs(), 1.0)
+                            && close(radius, r)
+                            && off_line(frame.point(c[0], c[1]), n, point) <= LOOSE
+                    }
+                    (
+                        ElementGeom::Line { .. },
+                        Surface::Cylinder { .. } | Surface::Cone { .. } | Surface::Other,
+                    )
+                    | (
+                        ElementGeom::Arc { .. } | ElementGeom::Circle { .. },
+                        Surface::Plane { .. } | Surface::Cone { .. } | Surface::Other,
+                    ) => false,
+                }
+            }
+        }
+    }
+
+    /// Whether the face is of the kind the element sweeps: what picks, of
+    /// the two elements that meet at a corner the kernel names a face by,
+    /// the one it was swept from.
+    fn kind_fits(self, face: &FaceInfo) -> bool {
+        let planar = matches!(face.surface, Surface::Plane { .. });
+        let round = matches!(face.surface, Surface::Cylinder { .. });
+        let conic = matches!(face.surface, Surface::Cone { .. });
+        match self {
+            Expect::Turned { sweeps, .. } => match sweeps {
+                Sweeps::Nothing => false,
+                Sweeps::Cylinder { .. } => round,
+                Sweeps::Cone { .. } => conic,
+                Sweeps::Annulus { .. } | Sweeps::Disc { .. } => planar,
+            },
+            Expect::Swept { geom, .. } => match geom {
+                ElementGeom::Line { .. } => planar,
+                ElementGeom::Arc { .. } | ElementGeom::Circle { .. } => round,
+            },
+        }
+    }
+}
+
+/// What the element sweeps in `feature`'s world, where its numbers are
+/// given: about the axis a revolve or a groove turns about, or along the
+/// normal of the sketch a pad or a pocket sweeps.
+fn expect(board: &Board, feature: NodeId, e: &SketchElement) -> Option<Expect> {
+    let sketch = board.profile_sketch(feature)?;
+    let frame = board.frame(sketch)?;
+    let geom = e.geom()?;
+    match board.feature_kind(feature).ok()? {
+        FeatureKind::Revolve | FeatureKind::Groove => {
+            let turn = board.turn(feature)?;
+            let axis = match turn {
+                TurnAxis::X => frame.u,
+                TurnAxis::Y => frame.v,
+            };
+            Some(Expect::Turned {
+                origin: frame.origin,
+                axis,
+                sweeps: sweep(e, turn).ok()?,
+            })
+        }
+        FeatureKind::Pad | FeatureKind::Pocket => Some(Expect::Swept { frame, geom }),
+        FeatureKind::Loft
+        | FeatureKind::Sweep
+        | FeatureKind::Hole
+        | FeatureKind::Fillet
+        | FeatureKind::Chamfer
+        | FeatureKind::Pattern
+        | FeatureKind::Mirror => None,
+    }
+}
+
+/// Which element of its profile a face the kernel names by a corner was
+/// swept from: the element the corner is an end of, or the one it meets
+/// there, whichever sweeps a face of its kind.
+fn by_corner(
+    board: &Board,
+    feature: NodeId,
+    elements: &[&SketchElement],
+    named: u32,
+    at_end: bool,
+    face: &FaceInfo,
+) -> Option<u32> {
+    let e = elements.iter().find(|e| e.place() == named)?;
+    let ring: Vec<&&SketchElement> = elements
+        .iter()
+        .filter(|o| o.profile() == e.profile())
+        .collect();
+    let k = ring.iter().position(|o| o.place() == named)?;
+    let n = ring.len();
+    let other = if at_end {
+        k.checked_add(1).and_then(|j| j.checked_rem(n))
+    } else {
+        k.checked_add(n.saturating_sub(1))
+            .and_then(|j| j.checked_rem(n))
+    }
+    .and_then(|j| ring.get(j))?;
+    [*e, **other]
+        .into_iter()
+        .find(|c| expect(board, feature, c).is_some_and(|x| x.kind_fits(face)))
+        .map(SketchElement::place)
+}
+
+/// The faces `feature` swept from its sketch's elements at places `first`
+/// on (`count` of them): stage one the kernel's history (each face's
+/// source), stage two the geometry each element sweeps; they must agree,
+/// and the faces are carried to the base by surface and box. A cut's
+/// history says only which faces are its own (it stops at the tool shape):
+/// there the geometry's faces must be among them.
+fn faces_swept(
+    board: &Board,
+    expr: RefExpr,
+    feature: NodeId,
+    (first, count): (u32, u32),
+    own: &Shape,
+    base: NodeId,
+    base_shape: &Shape,
+) -> Outcome {
+    let Some(sketch) = board.profile_sketch(feature) else {
+        return lost(LostReason::InputNotResolved);
+    };
+    let Some(sketch_label) = board.label(sketch) else {
+        return lost(LostReason::InputNotResolved);
+    };
+    let elements = board.elements(sketch);
+    let last = first.saturating_add(count);
+    let wanted: Vec<&SketchElement> = elements
+        .iter()
+        .copied()
+        .filter(|e| e.place() >= first && e.place() < last)
+        .collect();
+    // stage one: what the kernel's history says each face was swept from
+    let from_history = |f: &FaceInfo| -> Option<u32> {
+        let src = f.source.as_ref()?;
+        if src.tool() || src.sketch() != sketch_label {
+            return None;
+        }
+        match src.corner() {
+            None => Some(src.element()),
+            Some(at_end) => by_corner(board, feature, &elements, src.element(), at_end, f),
+        }
+    };
+    let by_history: Vec<FaceInfo> = own
+        .faces
+        .iter()
+        .filter(|f| from_history(f).is_some_and(|p| p >= first && p < last))
+        .cloned()
+        .collect();
+    // stage two: the faces each element sweeps, by geometry
+    let expected: Vec<Expect> = wanted
+        .iter()
+        .filter_map(|e| expect(board, feature, e))
+        .collect();
+    let by_geometry: Vec<FaceInfo> = own
+        .faces
+        .iter()
+        .filter(|f| expected.iter().any(|x| x.fits(f)))
+        .cloned()
+        .collect();
+    // a cut's history says only which faces are its own: the geometry's
+    // faces must be among them
+    let own_faces: Vec<FaceInfo> = own
+        .faces
+        .iter()
+        .filter(|f| f.source.as_ref().is_some_and(Swept::tool))
+        .cloned()
+        .collect();
+    let a = ElementSet::of_faces(feature, by_history);
+    let b = ElementSet::of_faces(feature, by_geometry);
+    if a.is_empty() && b.is_empty() {
+        return lost(LostReason::NoMatch);
+    }
+    let cut = matches!(
+        board.feature_kind(feature),
+        Ok(FeatureKind::Groove | FeatureKind::Pocket)
+    );
+    let agree = if cut && a.is_empty() {
+        b.names
+            .iter()
+            .all(|n| own_faces.iter().any(|f| &f.name == n))
+    } else {
+        a == b
+    };
+    if !agree {
+        return Resolution::from_matches(vec![a, b]);
+    }
+    carry_swept(expr.single(), &b.faces, feature, base, base_shape)
+}
+
+/// Whether two boxes meet, give or take the kernel's looseness.
+fn boxes_meet(a: [Vec3; 2], b: [Vec3; 2]) -> bool {
+    let [alo, ahi] = a;
+    let [blo, bhi] = b;
+    alo.iter()
+        .zip(ahi.iter())
+        .zip(blo.iter().zip(bhi.iter()))
+        .all(|((al, ah), (bl, bh))| *al <= bh + LOOSE && *bl <= ah + LOOSE)
+}
+
+/// Carry faces swept from elements to the base's shape: on the same
+/// surface, and where both boxes are given, where the face was (two
+/// journals of one size lie on one cylinder; their boxes are apart). A face
+/// a later cut split is its pieces; asked for one face, they are candidates:
+/// ambiguous, never one picked.
+fn carry_swept(
+    single: bool,
+    faces: &[FaceInfo],
+    producer: NodeId,
+    base: NodeId,
+    base_shape: &Shape,
+) -> Outcome {
+    let matches_of = |f: &FaceInfo| -> Vec<FaceInfo> {
+        base_shape
+            .faces
+            .iter()
+            .filter(|g| {
+                if producer == base {
+                    g.name == f.name
+                } else {
+                    g.surface.same(&f.surface)
+                        && match (g.bounds, f.bounds) {
+                            (Some(x), Some(y)) => boxes_meet(x, y),
+                            (Some(_) | None, None) | (None, Some(_)) => true,
+                        }
+                }
+            })
+            .cloned()
+            .collect()
+    };
+    let per_face: Vec<Vec<FaceInfo>> = faces.iter().map(matches_of).collect();
+    if per_face.iter().any(Vec::is_empty) {
+        return lost(LostReason::NoMatch);
+    }
+    // a face a later cut split is its pieces: all of them where all the
+    // element's faces are asked for, candidates where one is
+    let split = per_face.iter().any(|m| m.len() > 1);
+    if single && (split || per_face.len() > 1) {
+        let all: Vec<ElementSet> = per_face
+            .into_iter()
+            .flatten()
+            .map(|g| ElementSet::of_faces(base, vec![g]))
+            .collect();
+        return Resolution::from_matches(all);
+    }
+    Resolution::Resolved(ElementSet::of_faces(
+        base,
+        per_face.into_iter().flatten().collect(),
+    ))
+}
+
 // ---- edges ------------------------------------------------------------------
 
 fn edges_of_faces(faces: &ElementSet, base: NodeId, base_shape: &Shape) -> Outcome {
@@ -537,7 +952,7 @@ fn edges_of_faces(faces: &ElementSet, base: NodeId, base_shape: &Shape) -> Outco
         let on_plane = |p: [f64; 3]| {
             planar.iter().any(|s| match s {
                 Surface::Plane { normal, offset } => near(dot(*normal, p), *offset),
-                Surface::Cylinder { .. } | Surface::Other => false,
+                Surface::Cylinder { .. } | Surface::Cone { .. } | Surface::Other => false,
             })
         };
         let by_geometry: Vec<EdgeInfo> = base_shape
@@ -550,7 +965,7 @@ fn edges_of_faces(faces: &ElementSet, base: NodeId, base_shape: &Shape) -> Outco
                     Surface::Plane { normal, offset } => {
                         near(dot(*normal, centre), *offset) && near(dot(*normal, axis).abs(), 1.0)
                     }
-                    Surface::Cylinder { .. } | Surface::Other => false,
+                    Surface::Cylinder { .. } | Surface::Cone { .. } | Surface::Other => false,
                 }),
                 Curve::Other => false,
             })
@@ -638,7 +1053,7 @@ fn rim_of_cut(producer: NodeId, n: Vec3, own: &Shape, base: NodeId, base_shape: 
         own.face(f).is_some_and(|f| match f.surface {
             Surface::Plane { normal, .. } => near(dot(normal, n), 0.0),
             Surface::Cylinder { axis, .. } => near(dot(axis, n).abs(), 1.0),
-            Surface::Other => false,
+            Surface::Cone { .. } | Surface::Other => false,
         })
     };
     let by_geometry: Vec<EdgeInfo> = own
@@ -710,7 +1125,7 @@ fn walls_of_cut(
     let wall = |f: &FaceInfo| match f.surface {
         Surface::Plane { normal, .. } => near(dot(normal, n), 0.0),
         Surface::Cylinder { axis, .. } => near(dot(axis, n).abs(), 1.0),
-        Surface::Other => false,
+        Surface::Cone { .. } | Surface::Other => false,
     };
     let by_origin: Vec<FaceInfo> = own
         .faces
@@ -772,6 +1187,8 @@ mod tests {
             area: 1.0,
             origin,
             inward: false,
+            bounds: None,
+            source: None,
         }
     }
 

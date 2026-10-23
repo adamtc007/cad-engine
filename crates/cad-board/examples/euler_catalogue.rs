@@ -20,7 +20,7 @@
 
 use cad_board::api::{
     Euler, Facts, FeatureKind, Gap, KernelProfile, Number, Operation, ProfileShape, Reaction, Step,
-    postcondition_on,
+    Turned, postcondition_on,
 };
 
 /// Nothing yet: what a first pad is made from.
@@ -287,6 +287,55 @@ fn main() {
         "contact decides; the kernel settles it",
         "cad-vocab-002",
     );
+    // a revolve from nothing: each element of the profile sweeps one face
+    // by its kind, so its entry is the profile's, element by element
+    // (cad-core-002): the shaft of two journals and its body, and what each
+    // element adds to a profile, with its corner off the axis
+    let revolve = |t: Turned| vec![Step::Revolve(t)];
+    let shaft = Turned::new(3, 2, 2, 6, true);
+    row(
+        "revolve from nothing",
+        "a turned profile on the axis: 3 lines along it, 2 shoulders, 2 ends",
+        &or_gap(entry(EMPTY, &revolve(shaft)).map(fixed)),
+        "one profile, lines only, on one side of the axis, touching it; a full turn",
+        "1.1.4 (the stepped shaft), cad-core-002",
+    );
+    let more = |with: Turned| match (entry(EMPTY, &revolve(shaft)), entry(EMPTY, &revolve(with))) {
+        (Ok(a), Ok(b)) => fixed(std::array::from_fn(|i| b[i] - a[i])),
+        (Err(g), _) | (_, Err(g)) => gap(g),
+    };
+    for (class, with, verified) in [
+        (
+            "each line along the axis off it (a cylinder), with its corner",
+            Turned::new(4, 2, 2, 7, true),
+            "1.1.4 (the stepped shaft, the collar), cad-core-002",
+        ),
+        (
+            "each slanted line off it (a cone), with its corner",
+            Turned::new(4, 2, 2, 7, true),
+            "1.1.4 (the nose taper), cad-core-002",
+        ),
+        (
+            "each line square to it off it (an annulus), with its corner",
+            Turned::new(3, 3, 2, 7, true),
+            "1.1.4 (the shoulders, the relief's wall), cad-core-002",
+        ),
+    ] {
+        row(
+            "revolve from nothing",
+            class,
+            &more(with),
+            "added to the profile's entry; a line on the axis adds nothing, a line from it (an end) is a disc",
+            verified,
+        );
+    }
+    row(
+        "revolve from nothing",
+        "a ring clear of the axis (4 lines)",
+        &or_gap(entry(EMPTY, &revolve(Turned::new(2, 2, 0, 4, false))).map(fixed)),
+        "the profile touching the axis nowhere: a hole through the middle",
+        "1.1.4 (the washer), cad-core-002",
+    );
     // decided before any delta is asked for, by the checker
     for (operation, class, decision, verified) in [
         (
@@ -318,6 +367,24 @@ fn main() {
             "ring",
             "refused at check (would split the solid, C0045)",
             "ruling on cad-ref-002",
+        ),
+        (
+            "revolve",
+            "an arc, a circle, or a slanted line from the axis (a cone to a point)",
+            "gap: `NotModelled`, the kernel settles",
+            "cad-core-002",
+        ),
+        (
+            "revolve onto a solid, or a groove",
+            "any",
+            "gap: `NeedsRehearsal(BooleanWithBase)`, the kernel settles (a groove's footprint is the box about the axis its profile turns through)",
+            "1.1.4 (the collar's groove), cad-core-002",
+        ),
+        (
+            "revolve",
+            "a profile across the axis, or two lines run on along one line",
+            "refused at check (no solid of revolution; one line drawn once, C0079)",
+            "cad-core-002",
         ),
     ] {
         row(
@@ -356,6 +423,12 @@ fn main() {
             "circle in a circle",
             BOX,
             ring,
+        ),
+        (
+            "revolve from nothing (the stepped shaft)",
+            "3 cylinders, 2 annuli, 2 discs",
+            EMPTY,
+            revolve(shaft),
         ),
     ] {
         println!(

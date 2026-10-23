@@ -4,8 +4,8 @@
 //! the board, its base, its delta's inputs, and where it takes material away.
 
 use cad_board::api::{
-    Cut, Datum, DatumId, EdgeKind, FeatureKind, FeatureState, Footprint, Frame, Gap, NodeFact,
-    NodeId, Number, Pattern, Query, Reference, Resolution,
+    Cut, Datum, DatumId, EdgeKind, ElementGeom, FeatureKind, FeatureState, Footprint, Frame, Gap,
+    NodeFact, NodeId, Number, Pattern, Query, Reference, Region, Resolution, TurnAxis,
 };
 use cad_board::api::{Ops, Order};
 
@@ -56,6 +56,93 @@ impl Machine<'_> {
             None => Reach::Pocket(terminator.value.terminator()),
         };
         self.feature(e, loc, FeatureKind::Pocket, label, sketch, reach)
+    }
+
+    /// `revolve`, `groove`: the profile turned a full turn about the
+    /// sketch's x or y axis (`:about x`), made a solid or cut away.
+    pub(crate) fn revolve(
+        &mut self,
+        e: &Entry,
+        kind: FeatureKind,
+        args: &[Slot],
+        named: &[Named],
+        loc: Loc,
+        label: Option<String>,
+    ) -> Option<Vec<Value>> {
+        let [sketch] = args else {
+            return None;
+        };
+        let refused = |why| ProblemKind::NamedValue {
+            word: e.name.clone(),
+            key: "about".to_owned(),
+            why,
+        };
+        let axis = match named_name(named, "about") {
+            Some("x") => TurnAxis::X,
+            Some("y") => TurnAxis::Y,
+            Some(other) => {
+                // z is the sketch's normal: a profile turned about it is no solid
+                self.problem(refused(NamedWhy::NotAnAxis(other.to_owned())), loc);
+                return None;
+            }
+            None => {
+                self.problem(refused(NamedWhy::Missing), loc);
+                return None;
+            }
+        };
+        self.feature(e, loc, kind, label, sketch, Reach::Turn(axis))
+    }
+
+    /// Where a groove takes material away: the box about the axis its
+    /// profile turns through, as far out as the profile reaches; a box
+    /// over-approximates the ring, so a cut near it is the kernel's to say.
+    pub(crate) fn groove_footprint(&self, sketch: NodeId, axis: TurnAxis) -> Option<Footprint> {
+        let frame = self.board.frame(sketch)?;
+        let elements = self.board.elements(sketch);
+        let mut along = (f64::INFINITY, f64::NEG_INFINITY);
+        let mut out: f64 = 0.0;
+        for e in &elements {
+            let ElementGeom::Line { a, b } = e.geom()? else {
+                return None;
+            };
+            for p in [a, b] {
+                let [u, v] = p;
+                let (t, r) = match axis {
+                    TurnAxis::X => (u, v),
+                    TurnAxis::Y => (v, u),
+                };
+                along = (along.0.min(t), along.1.max(t));
+                out = out.max(r.abs());
+            }
+        }
+        // the world axis the sketch's axis lies along, and where it crosses
+        // the plane square to it
+        let dir = match axis {
+            TurnAxis::X => frame.u(),
+            TurnAxis::Y => frame.v(),
+        };
+        let world = dir.iter().position(|c| (c.abs() - 1.0).abs() < 1e-9)?;
+        let o = frame.origin();
+        let start = o.get(world).copied()?;
+        let rest: Vec<f64> = o
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| *i != world)
+            .map(|(_, c)| *c)
+            .collect();
+        let [c0, c1] = rest.as_slice() else {
+            return None;
+        };
+        let sign = dir.get(world).copied()?.signum();
+        let (s0, s1) = (start + sign * along.0, start + sign * along.1);
+        Footprint::new(
+            world,
+            (s0.min(s1), s0.max(s1)),
+            vec![Region::Circle {
+                centre: (*c0, *c1),
+                d: 2.0 * out,
+            }],
+        )
     }
 
     pub(crate) fn blind_depth(&mut self, e: &Entry, args: &[Slot], loc: Loc) -> Option<Vec<Value>> {
@@ -114,6 +201,7 @@ impl Machine<'_> {
             | FeatureKind::Pad
             | FeatureKind::Pocket
             | FeatureKind::Revolve
+            | FeatureKind::Groove
             | FeatureKind::Loft
             | FeatureKind::Sweep
             | FeatureKind::Hole
@@ -228,6 +316,7 @@ impl Machine<'_> {
                 edges: Some(reference),
                 up_to: None,
                 pattern: None,
+                turn: None,
             }));
         }
         if let Some(path) = bind {
@@ -277,6 +366,7 @@ impl Machine<'_> {
                         FeatureKind::Pocket | FeatureKind::Hole => bounded(),
                         FeatureKind::Pattern
                         | FeatureKind::Revolve
+                        | FeatureKind::Groove
                         | FeatureKind::Loft
                         | FeatureKind::Sweep
                         | FeatureKind::Mirror => false,
@@ -289,6 +379,7 @@ impl Machine<'_> {
                 | FeatureKind::Hole
                 | FeatureKind::Pattern
                 | FeatureKind::Revolve
+                | FeatureKind::Groove
                 | FeatureKind::Loft
                 | FeatureKind::Sweep
                 | FeatureKind::Mirror => true,
@@ -823,6 +914,7 @@ impl Machine<'_> {
                     count,
                     kind,
                 }),
+                turn: None,
             }));
         }
         if let Some(path) = bind {
@@ -1026,6 +1118,11 @@ impl Machine<'_> {
             }
             Reach::Pocket(t) => (None, t, None),
             Reach::Pending(what, at) => (None, None, Some((what, at))),
+            Reach::Turn(_) => (None, None, None),
+        };
+        let turn = match reach {
+            Reach::Turn(axis) => Some(axis),
+            Reach::Pad(_) | Reach::Pocket(_) | Reach::Pending(..) => None,
         };
         self.labelled = true;
         let bind = label.as_ref().map(|n| self.path(n));
@@ -1085,6 +1182,19 @@ impl Machine<'_> {
         if let Err(err) = linked {
             self.board_problem(err, loc);
             return None;
+        }
+        if let Some(axis) = turn {
+            if let Err(err) = self.board.record_fact(id, NodeFact::Turn(axis)) {
+                self.board_problem(err, loc);
+                return None;
+            }
+            if kind == FeatureKind::Groove
+                && let Some(fp) = self.groove_footprint(sketch, axis)
+                && let Err(err) = self.board.record_fact(id, NodeFact::Footprint(fp))
+            {
+                self.board_problem(err, loc);
+                return None;
+            }
         }
         if let Some((what, at)) = hole
             && !self.hold(
@@ -1167,7 +1277,8 @@ impl Machine<'_> {
         match (self.sketch_labels.get(&sketch), kind, length) {
             _ if waits => self.program.complete = false,
             (Some(sketch_label), FeatureKind::Pad, Some(_))
-            | (Some(sketch_label), FeatureKind::Pocket, _) => {
+            | (Some(sketch_label), FeatureKind::Pocket, _)
+            | (Some(sketch_label), FeatureKind::Revolve | FeatureKind::Groove, _) => {
                 self.program.items.push(Item::Feature(FeatureItem {
                     label: name,
                     kind,
@@ -1177,6 +1288,7 @@ impl Machine<'_> {
                     edges: None,
                     up_to,
                     pattern: None,
+                    turn,
                 }));
             }
             _ => self.program.complete = false,

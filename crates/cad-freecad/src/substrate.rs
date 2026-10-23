@@ -38,6 +38,11 @@ pub(crate) const RECIPES: &[(&str, &[&str])] = &[
         "PartDesign::Pocket",
         &["Profile", "Type", "Length", "UpToFace"],
     ),
+    (
+        "PartDesign::Revolution",
+        &["Profile", "ReferenceAxis", "Angle"],
+    ),
+    ("PartDesign::Groove", &["Profile", "ReferenceAxis", "Angle"]),
     ("PartDesign::Fillet", &["Base", "Radius"]),
     ("PartDesign::Chamfer", &["Base", "Size"]),
     (

@@ -197,6 +197,8 @@ pub enum Fact {
     State(FeatureState),
     Cut(Cut),
     Pattern(Pattern),
+    /// The axis a revolve or a groove turns about.
+    Turn(crate::board::TurnAxis),
     Frame(Frame),
     Footprint(Footprint),
     /// The node holds a value not yet given (Law 12).
@@ -245,6 +247,7 @@ impl core::Fact for Fact {
             Fact::State(_) => 2,
             Fact::Cut(_) => 3,
             Fact::Pattern(_) => 4,
+            Fact::Turn(_) => 4,
             Fact::Frame(_) => 5,
             Fact::Footprint(_) => 6,
             Fact::Pending(_) => 7,
@@ -276,6 +279,7 @@ impl core::Fact for Fact {
             | Fact::Element(_)
             | Fact::Cut(_)
             | Fact::Pattern(_)
+            | Fact::Turn(_)
             | Fact::Frame(_)
             | Fact::Footprint(_)
             | Fact::Pending(_)
@@ -484,7 +488,8 @@ impl core::Stored<Cad, Board> for RefId {
             | RefExpr::SidesOf(f)
             | RefExpr::Facing(f, _)
             | RefExpr::WallsOf(f)
-            | RefExpr::Around(f) => Some(f.key()),
+            | RefExpr::Around(f)
+            | RefExpr::Swept { feature: f, .. } => Some(f.key()),
             RefExpr::EdgesOf(r) | RefExpr::Filter(r, _) => Some(r.key()),
             RefExpr::Tbd(_) | RefExpr::Exposed(_) => None,
         };

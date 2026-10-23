@@ -227,6 +227,12 @@ pub enum Step {
     /// strictly inside the cut's outline, swept from the floor up to the face
     /// the cut entered. Needs the cut's own steps beside it.
     Island { shape: ProfileShape },
+    /// A profile turned a full turn about an axis in its plane, from nothing
+    /// (T4.2): each element sweeps one face, a corner off the axis one circle.
+    ///
+    /// Verified against the kernel (FreeCAD 1.1.4, 2026-10-23) on the spindle
+    /// and a ring (`cad-engine/tests/turned.rs`).
+    Revolve(Turned),
     /// Transform: `instances` copies in total of a feature whose delta was
     /// `source`, copies disjoint from each other.
     ///
@@ -234,6 +240,65 @@ pub enum Step {
     /// pattern of the through hole on the plate
     /// (`cad-freecad/tests/rehearsal.rs`).
     Transform { source: Delta, instances: u32 },
+}
+
+/// What a revolve's one profile is made of, about its axis (T4.2): the
+/// elements that sweep a periodic face (a line along the axis off it sweeps
+/// a cylinder, a slanted line a cone, each with its seam), the lines square
+/// to the axis that sweep a plane bounded by two circles (an annulus) or,
+/// from the axis, by one (a disc); the corners off the axis, each sweeping a
+/// circle with its vertex; and whether the profile touches the axis (a line
+/// on it sweeps nothing; a profile clear of it sweeps a ring, genus one).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Turned {
+    pub(crate) periodic: u32,
+    pub(crate) annuli: u32,
+    pub(crate) discs: u32,
+    pub(crate) corners: u32,
+    pub(crate) touches: bool,
+}
+
+impl Turned {
+    /// A profile of `periodic` lines sweeping a cylinder or a cone, `annuli`
+    /// and `discs` lines square to the axis, `corners` corners off it, and
+    /// touching it or not.
+    pub fn new(periodic: u32, annuli: u32, discs: u32, corners: u32, touches: bool) -> Turned {
+        Turned {
+            periodic,
+            annuli,
+            discs,
+            corners,
+            touches,
+        }
+    }
+}
+
+/// The solid a profile turns out, from nothing: V the corners off the axis,
+/// E their circles and a seam for each periodic face, F a face for each
+/// element off the axis, L one loop for each periodic face and disc and two
+/// for each annulus; one shell, and a ring's genus where the profile is
+/// clear of the axis. Euler–Poincaré: V − E + F − (L − F) = 2 − 2G, each
+/// periodic face adding +1 − 1 to F and E and an annulus' second loop
+/// balanced by the two corners it ends at.
+fn turned(t: Turned, profile: KernelProfile) -> Result<Delta, Gap> {
+    let c = |n: u32| i32::try_from(n).map_err(|_| Gap::Underflow);
+    let (p, a, d, v) = (c(t.periodic)?, c(t.annuli)?, c(t.discs)?, c(t.corners)?);
+    let sum = |xs: &[i32]| {
+        xs.iter()
+            .try_fold(0i32, |acc, x| acc.checked_add(*x))
+            .ok_or(Gap::Underflow)
+    };
+    let two_a = a.checked_mul(2).ok_or(Gap::Underflow)?;
+    let walls = profile.per_periodic_wall().times(p)?;
+    Delta::new(
+        v,
+        sum(&[v, p])?,
+        sum(&[p, a, d])?,
+        sum(&[p, two_a, d])?,
+        1,
+        if t.touches { 0 } else { 1 },
+    )
+    .plus(walls)
 }
 
 /// Why a delta is not predicted. Never a guess: the kernel is the oracle here.
@@ -374,6 +439,7 @@ impl Step {
             Step::Boolean { .. } => Reaction::BooleanWithBase,
             Step::LocalOp { .. } => Reaction::LocalOperation,
             Step::InteriorThrough { .. } | Step::Island { .. } => Reaction::BooleanWithBase,
+            Step::Revolve(_) => Reaction::SweepProfile,
             Step::Transform { .. } => Reaction::Transform,
         }
     }
@@ -417,6 +483,10 @@ impl Step {
                 ISOLATED_EDGE_LOCAL_OP.times(k)
             }
             Step::InteriorThrough { shape } => through_cut(shape),
+            Step::Revolve(t) => match before.solids {
+                0 => turned(t, profile),
+                _ => Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase)),
+            },
             Step::Island { shape } => island(shape),
             Step::Transform { source, instances } => {
                 let k = i32::try_from(instances).map_err(|_| Gap::Underflow)?;

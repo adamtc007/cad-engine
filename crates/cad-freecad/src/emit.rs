@@ -134,6 +134,30 @@ fn emit_feature(w: &mut String, f: &Feature) {
             emitln!(w, "f.Profile = sk[{sketch}]");
             emitln!(w, "f.Length = {:?}", length.0);
         }
+        Feature::Revolution {
+            name,
+            sketch,
+            about,
+        }
+        | Feature::Groove {
+            name,
+            sketch,
+            about,
+        } => {
+            let kind = if matches!(f, Feature::Revolution { .. }) {
+                "PartDesign::Revolution"
+            } else {
+                "PartDesign::Groove"
+            };
+            let axis = match about {
+                Along::X => "H_Axis",
+                Along::Y => "V_Axis",
+            };
+            emitln!(w, "f = body.newObject('{kind}', '{name}')");
+            emitln!(w, "f.Profile = sk[{sketch}]");
+            emitln!(w, "f.ReferenceAxis = (sk[{sketch}], ['{axis}'])");
+            emitln!(w, "f.Angle = 360.0");
+        }
         Feature::PocketThrough { name, sketch } => {
             emitln!(w, "f = body.newObject('PartDesign::Pocket', '{name}')");
             emitln!(w, "f.Profile = sk[{sketch}]");
@@ -746,6 +770,13 @@ def N(f):
 def B(f):
     if type(f.Surface).__name__ != 'Plane': return V(f.CenterOfMass)
     return V(Part.Face(f.OuterWire).CenterOfMass)
+ids = {x.ID: x.Name for x in doc.Objects}
+def H(sh, ns):
+    for n in ns:
+        try: h = sh.getElementHistory(n)
+        except Exception: h = None
+        if h: return f"{ids.get(h[0], '')}:{h[1]}"
+    return ""
 for s in sk:
     R(f"sketch.{s.Name}.solve", s.solve())
     R(f"sketch.{s.Name}.fully_constrained", bool(s.FullyConstrained))
@@ -773,7 +804,9 @@ for o in full:
         inv.setdefault(v, []).append(k)
     for i, f in enumerate(sh.Faces, 1):
         u = f.Surface
-        R(f"topo.{o.Name}.Face{i}", "|".join([type(u).__name__, N(f), V(f.CenterOfMass), B(f), repr(f.Area), V(getattr(u, 'Axis', App.Vector())), repr(getattr(u, 'Radius', 0.0)), V(getattr(u, 'Center', getattr(u, 'Position', App.Vector()))), V(f.valueAt(0, 0)), " ".join(inv.get(f"Face{i}", []))]))
+        m = inv.get(f"Face{i}", [])
+        b = f.BoundBox
+        R(f"topo.{o.Name}.Face{i}", "|".join([type(u).__name__, N(f), V(f.CenterOfMass), B(f), repr(f.Area), V(getattr(u, 'Axis', App.Vector())), repr(getattr(u, 'Radius', 0.0)), V(getattr(u, 'Center', getattr(u, 'Position', App.Vector()))), V(f.valueAt(0, 0)), " ".join(m), V(App.Vector(b.XMin, b.YMin, b.ZMin)), V(App.Vector(b.XMax, b.YMax, b.ZMax)), repr(getattr(u, 'SemiAngle', 0.0)), H(sh, m)]))
     bound = {}
     for j, g in enumerate(sh.Faces, 1):
         for a in g.Edges:

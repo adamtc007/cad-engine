@@ -22,8 +22,8 @@ use cad_board::api::{
     Board, ConstraintKind, Cursor, DatumId, DatumKind, DimensionId, Envelope, Facts, FeatureKind,
     Footprint, Frame, FrameOrigin, GroupId, GroupSlot, InstanceId, InterfaceId, Mate, MateId,
     NodeFact, NodeId, PartFacts, PartId, PartInterface, Placement, ProfileShape, Projection, Query,
-    RefId, Region, Resolution, SheetId, SketchDof, SketchGeometryKind, Topology, Unsupported, Vec3,
-    Verdict, ViewGeometry, ViewId,
+    RefId, Region, Resolution, SheetId, SketchDof, SketchGeometryKind, Topology, TurnAxis,
+    Unsupported, Vec3, Verdict, ViewGeometry, ViewId,
 };
 use dsl_diagnostics::DiagnosticSeverity;
 #[cfg(any(test, feature = "test-fixtures"))]
@@ -31,6 +31,7 @@ use dsl_diagnostics::{Diagnostic, DiagnosticBag};
 
 use crate::geom::{Profile, ProfileKind};
 use crate::lexicon::{Entry, Lexicon, Op};
+use crate::pack::Turn;
 use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
 use crate::program::{Axis, PatternKind, Program};
 use crate::reader::{self, StackComment, Token, TokenKind};
@@ -730,6 +731,8 @@ pub(crate) enum Reach {
     Pocket(Option<Terminator>),
     /// Given as `?` (Law 12): what it is (`length`, `depth`) and where.
     Pending(&'static str, Loc),
+    /// A revolve's or a groove's axis: a full turn about it.
+    Turn(TurnAxis),
 }
 
 #[derive(Clone, Debug)]
@@ -771,6 +774,10 @@ pub(crate) enum Value {
     Assembly,
     /// An element of the open sketch, by its place among what it has drawn.
     Element(usize),
+    /// Elements a feature swept, by the feature and the places of the
+    /// elements in its sketch (`spindle.journal-2`, `shell.lobe`): what
+    /// `face-of` and `faces-of` name the faces of.
+    Swept(NodeId, u32, u32),
     /// A typed unknown (`? mm`, Law 12), written at the place given: what
     /// takes it type-checks, and holds a query on the board.
     Pending(Loc),
@@ -2048,6 +2055,14 @@ impl<'a> Machine<'a> {
             self.validate_named(w, (&[], &[]), false, &named, loc);
             self.stack.push(slot);
             self.last = None;
+        } else if let Some(value) = self.swept_element(w) {
+            // an element a feature swept, by the feature's name and its own
+            self.validate_named(w, (&[], &[]), false, &named, loc);
+            self.stack.push(Slot {
+                ty: Ty::Element,
+                value,
+            });
+            self.last = None;
         } else if let Some(at) = self.open.as_ref().and_then(|o| {
             o.drawn.iter().position(|d| {
                 d.name.as_deref() == Some(w.as_str())
@@ -2065,6 +2080,61 @@ impl<'a> Machine<'a> {
             self.problem(ProblemKind::UnknownWord(w.clone()), loc);
         }
         j
+    }
+
+    /// An element of a sketch a feature was made from, named in the
+    /// feature's scope or the sketch's (`spindle.journal-2`,
+    /// `profile.journal-2`, `shell.lobe`, `shell.lobe.3`, `outline.4`): the
+    /// feature, and the places of the element, or of a set's elements.
+    pub(crate) fn swept_element(&self, w: &str) -> Option<Value> {
+        let (head, element) = w.split_once('.')?;
+        // the feature and the sketch it was made from, as the program has them
+        let made = |f: &crate::program::FeatureItem| -> Option<(NodeId, NodeId)> {
+            let feature = self.board.find(f.label())?;
+            let sketch = self.board.find(f.profile())?;
+            Some((feature, sketch))
+        };
+        let features = self.program.items.iter().filter_map(|i| {
+            if let crate::program::Item::Feature(f) = i {
+                Some(f)
+            } else {
+                None
+            }
+        });
+        let (feature, sketch) = match self.names.get(&self.path(head)).map(|s| &s.value) {
+            Some(Value::Solid(f)) => {
+                let label = self.board.label(*f)?;
+                features
+                    .clone()
+                    .find(|i| i.label() == label)
+                    .and_then(made)?
+            }
+            Some(Value::Sketch(s)) => {
+                let label = self.board.label(*s)?;
+                features
+                    .clone()
+                    .find(|i| i.profile() == label)
+                    .and_then(made)?
+            }
+            Some(_) | None => return None,
+        };
+        let elements = self.board.elements(sketch);
+        if let Some(e) = elements.iter().find(|e| e.label() == element) {
+            return Some(Value::Swept(feature, e.place(), 1));
+        }
+        let set: Vec<u32> = elements
+            .iter()
+            .filter(|e| e.set().is_some_and(|(s, _)| s == element))
+            .map(|e| e.place())
+            .collect();
+        let first = *set.first()?;
+        let count = u32::try_from(set.len()).ok()?;
+        // a set's elements were drawn one after another
+        let contiguous = set
+            .iter()
+            .zip(first..)
+            .all(|(place, expected)| *place == expected);
+        contiguous.then_some(Value::Swept(feature, first, count))
     }
 
     /// Check the named values given to a word against what it declares.
@@ -2384,7 +2454,14 @@ impl<'a> Machine<'a> {
         if outputs.is_none() {
             match e.op {
                 // what follows a failed profile or sketch belongs to it
-                Op::Rect | Op::Circle | Op::Line | Op::Arc => {
+                Op::Rect
+                | Op::Circle
+                | Op::Line
+                | Op::Arc
+                | Op::Shoulder
+                | Op::Journal
+                | Op::Taper
+                | Op::Relief => {
                     if let Some(open) = self.open.as_mut() {
                         open.broken = true;
                     }
@@ -2399,6 +2476,8 @@ impl<'a> Machine<'a> {
                 | Op::CloseSketch
                 | Op::Pad
                 | Op::Pocket
+                | Op::Revolve
+                | Op::Groove
                 | Op::PushOrigin
                 | Op::MakePoint
                 | Op::Through
@@ -2564,6 +2643,12 @@ impl<'a> Machine<'a> {
             Op::Rect => self.rect(e, args, loc),
             Op::Circle => self.circle(e, args, loc, label),
             Op::Line => self.line(e, args, loc, label),
+            Op::Shoulder => self.turned(e, Turn::Shoulder, args, named, loc, label),
+            Op::Journal => self.turned(e, Turn::Journal, args, named, loc, label),
+            Op::Taper => self.turned(e, Turn::Taper, args, named, loc, label),
+            Op::Relief => self.turned(e, Turn::Relief, args, named, loc, label),
+            Op::Revolve => self.revolve(e, FeatureKind::Revolve, args, named, loc, label),
+            Op::Groove => self.revolve(e, FeatureKind::Groove, args, named, loc, label),
             Op::Arc => self.arc(e, args, loc, label),
             Op::Pad => self.pad(e, args, loc, label),
             Op::Pocket => self.pocket(e, args, loc, label),
@@ -4153,6 +4238,8 @@ mod tests {
             area: 1.0,
             origin,
             inward: false,
+            bounds: None,
+            source: None,
         };
         let mut faces = vec![
             face("Face1", [0.0, -1.0, 0.0], [20.0, 0.0, 5.0], Origin::Lateral),

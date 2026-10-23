@@ -51,7 +51,7 @@ impl Machine<'_> {
             let detail = match set.faces() {
                 [only] => match only.surface {
                     Surface::Plane { .. } => None,
-                    Surface::Cylinder { .. } | Surface::Other => {
+                    Surface::Cylinder { .. } | Surface::Cone { .. } | Surface::Other => {
                         Some("it is not planar".to_owned())
                     }
                 },
@@ -158,7 +158,8 @@ impl Machine<'_> {
             | Select::SidesOf
             | Select::Around
             | Select::WallsOf
-            | Select::Facing(_) => None,
+            | Select::Facing(_)
+            | Select::Swept(_) => None,
         };
         if let Some(inner) = inner
             && let Some(why) = self.board.ref_refusal(inner)
@@ -183,6 +184,48 @@ impl Machine<'_> {
             (Select::WallsOf, Some(f), _) => RefExpr::WallsOf(f),
             (Select::EdgesOf, _, Some(r)) => RefExpr::EdgesOf(r),
             (Select::Filter(o), _, Some(r)) => RefExpr::Filter(r, o),
+            (Select::Swept(one), _, _) => match arg.value {
+                Value::Swept(feature, first, count) => RefExpr::Swept {
+                    feature,
+                    first,
+                    count,
+                    one,
+                },
+                Value::Element(_) => {
+                    // drawn, not yet swept: nothing has its faces
+                    self.problem(
+                        ProblemKind::RefersTo {
+                            word: e.name.clone(),
+                            name: "an element of the open sketch".to_owned(),
+                            expected: "an element a feature swept, named in its scope (`spindle.journal-1`)",
+                        },
+                        loc,
+                    );
+                    return None;
+                }
+                Value::Num(_)
+                | Value::Point(..)
+                | Value::Terminator(_)
+                | Value::Plane(_)
+                | Value::OpenSketch
+                | Value::Sketch(_)
+                | Value::Solid(_)
+                | Value::Centre(_)
+                | Value::Faces(_)
+                | Value::Edges(_)
+                | Value::Datum(_)
+                | Value::Interface(_)
+                | Value::Part(_)
+                | Value::Instance(_)
+                | Value::Site(..)
+                | Value::Sheet(_)
+                | Value::Views(_)
+                | Value::View(_)
+                | Value::Assembly
+                | Value::Pending(_)
+                | Value::Unknown
+                | Value::Poison => return Some(vec![Value::Unknown]),
+            },
             // the operand has no value to refer to (an unknown stand-in)
             (
                 Select::TopOf
@@ -208,7 +251,8 @@ impl Machine<'_> {
                     | RefExpr::SidesOf(f)
                     | RefExpr::Around(f)
                     | RefExpr::WallsOf(f)
-                    | RefExpr::Facing(f, _) => self.board.blocked_by(f),
+                    | RefExpr::Facing(f, _)
+                    | RefExpr::Swept { feature: f, .. } => self.board.blocked_by(f),
                     RefExpr::EdgesOf(r) | RefExpr::Filter(r, _) => match self.board.resolution(r) {
                         Some(Resolution::Pending(q)) => Some(q.clone()),
                         Some(
@@ -248,6 +292,7 @@ impl Machine<'_> {
             Err(BoardError::NotASweep(n)) | Err(BoardError::NotACut(n)) => {
                 let expected = match sel {
                     Select::Around => "a pocket or a hole",
+                    Select::Swept(_) => "a pad, a pocket, a revolve or a groove",
                     Select::WallsOf => "a pocket or a hole, or a pattern of one",
                     Select::TopOf
                     | Select::BottomOf

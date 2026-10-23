@@ -726,10 +726,20 @@ pub(crate) fn rounds(
         // References are resolved against the shapes the kernel built, so the
         // source is checked again with them; a reference that is Ambiguous or
         // Lost then refuses the words that consume it.
+        // and the sketches, which a face's history names (T4.2)
+        let sketches = rep.program().items().iter().filter_map(|i| match i {
+            Item::Sketch(s) => Some(s.label()),
+            Item::Feature(_) => None,
+        });
         let objects: Vec<(String, String)> = labels
             .iter()
             .zip(&body.features)
             .map(|(l, f)| ((*l).to_owned(), f.name().to_owned()))
+            .chain(
+                sketches
+                    .zip(&body.sketches)
+                    .map(|(l, s)| (l.to_owned(), s.name.clone())),
+            )
             .collect();
         let unresolved = rep.board().iter::<RefId>().iter().any(|r| {
             rep.board().resolution(*r).is_none()

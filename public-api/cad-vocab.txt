@@ -297,6 +297,7 @@ pub cad_vocab::api::Select::EdgesOf
 pub cad_vocab::api::Select::Facing(cad_board::select::Side)
 pub cad_vocab::api::Select::Filter(cad_board::select::Orientation)
 pub cad_vocab::api::Select::SidesOf
+pub cad_vocab::api::Select::Swept(bool)
 pub cad_vocab::api::Select::TopOf
 pub cad_vocab::api::Select::WallsOf
 impl core::clone::Clone for cad_vocab::api::Select
@@ -405,6 +406,7 @@ pub fn cad_vocab::api::FeatureItem::label(&self) -> &str
 pub fn cad_vocab::api::FeatureItem::length(&self) -> core::option::Option<f64>
 pub fn cad_vocab::api::FeatureItem::pattern(&self) -> core::option::Option<&cad_vocab::api::PatternItem>
 pub fn cad_vocab::api::FeatureItem::profile(&self) -> &str
+pub fn cad_vocab::api::FeatureItem::turn(&self) -> core::option::Option<cad_board::board::TurnAxis>
 pub fn cad_vocab::api::FeatureItem::up_to(&self) -> core::option::Option<cad_board::select::RefId>
 impl core::clone::Clone for cad_vocab::api::FeatureItem
 pub fn cad_vocab::api::FeatureItem::clone(&self) -> Self

@@ -430,6 +430,7 @@ impl core::marker::Copy for cad_board::api::Exported
 pub enum cad_board::api::FeatureKind
 pub cad_board::api::FeatureKind::Chamfer
 pub cad_board::api::FeatureKind::Fillet
+pub cad_board::api::FeatureKind::Groove
 pub cad_board::api::FeatureKind::Hole
 pub cad_board::api::FeatureKind::Loft
 pub cad_board::api::FeatureKind::Mirror
@@ -439,7 +440,7 @@ pub cad_board::api::FeatureKind::Pocket
 pub cad_board::api::FeatureKind::Revolve
 pub cad_board::api::FeatureKind::Sweep
 impl cad_board::api::FeatureKind
-pub const cad_board::api::FeatureKind::ALL: [cad_board::api::FeatureKind; 10]
+pub const cad_board::api::FeatureKind::ALL: [cad_board::api::FeatureKind; 11]
 pub fn cad_board::api::FeatureKind::depends_on(self, cad_board::api::Number) -> bool
 pub fn cad_board::api::FeatureKind::reactions(self) -> &'static [cad_board::api::Reaction]
 impl core::clone::Clone for cad_board::api::FeatureKind
@@ -755,6 +756,7 @@ pub cad_board::api::NodeFact::Pending(board_core::resolution::Query)
 pub cad_board::api::NodeFact::Profile
 pub cad_board::api::NodeFact::Profile::hole_in: core::option::Option<usize>
 pub cad_board::api::NodeFact::Profile::shape: cad_board::api::ProfileShape
+pub cad_board::api::NodeFact::Turn(cad_board::api::TurnAxis)
 impl core::clone::Clone for cad_board::api::NodeFact
 pub fn cad_board::api::NodeFact::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_board::api::NodeFact
@@ -978,6 +980,11 @@ pub cad_board::api::RefExpr::Exposed(cad_board::api::InstanceId)
 pub cad_board::api::RefExpr::Facing(cad_board::api::NodeId, cad_board::api::Side)
 pub cad_board::api::RefExpr::Filter(cad_board::api::RefId, cad_board::api::Orientation)
 pub cad_board::api::RefExpr::SidesOf(cad_board::api::NodeId)
+pub cad_board::api::RefExpr::Swept
+pub cad_board::api::RefExpr::Swept::count: u32
+pub cad_board::api::RefExpr::Swept::feature: cad_board::api::NodeId
+pub cad_board::api::RefExpr::Swept::first: u32
+pub cad_board::api::RefExpr::Swept::one: bool
 pub cad_board::api::RefExpr::Tbd(cad_board::api::PartId)
 pub cad_board::api::RefExpr::TopOf(cad_board::api::NodeId)
 pub cad_board::api::RefExpr::WallsOf(cad_board::api::NodeId)
@@ -1102,6 +1109,7 @@ pub cad_board::api::Step::Island
 pub cad_board::api::Step::Island::shape: cad_board::api::ProfileShape
 pub cad_board::api::Step::LocalOp
 pub cad_board::api::Step::LocalOp::edges: u32
+pub cad_board::api::Step::Revolve(cad_board::api::Turned)
 pub cad_board::api::Step::Sweep
 pub cad_board::api::Step::Sweep::op: cad_board::api::Operation
 pub cad_board::api::Step::Sweep::shape: cad_board::api::ProfileShape
@@ -1120,6 +1128,11 @@ impl core::fmt::Debug for cad_board::api::Step
 pub fn cad_board::api::Step::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::Step
 pub enum cad_board::api::Surface
+pub cad_board::api::Surface::Cone
+pub cad_board::api::Surface::Cone::axis: cad_board::api::Vec3
+pub cad_board::api::Surface::Cone::half_angle: f64
+pub cad_board::api::Surface::Cone::point: cad_board::api::Vec3
+pub cad_board::api::Surface::Cone::radius: f64
 pub cad_board::api::Surface::Cylinder
 pub cad_board::api::Surface::Cylinder::axis: cad_board::api::Vec3
 pub cad_board::api::Surface::Cylinder::point: cad_board::api::Vec3
@@ -1191,6 +1204,17 @@ pub fn cad_board::api::TopologyKind::fmt(&self, &mut core::fmt::Formatter<'_>) -
 impl core::hash::Hash for cad_board::api::TopologyKind
 pub fn cad_board::api::TopologyKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::TopologyKind
+pub enum cad_board::api::TurnAxis
+pub cad_board::api::TurnAxis::X
+pub cad_board::api::TurnAxis::Y
+impl core::clone::Clone for cad_board::api::TurnAxis
+pub fn cad_board::api::TurnAxis::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::TurnAxis
+impl core::cmp::PartialEq for cad_board::api::TurnAxis
+pub fn cad_board::api::TurnAxis::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::TurnAxis
+pub fn cad_board::api::TurnAxis::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::TurnAxis
 pub enum cad_board::api::Unmeasurable
 pub cad_board::api::Unmeasurable::BetweenNeedsAnAxis
 pub cad_board::api::Unmeasurable::EdgeCount(usize)
@@ -1249,8 +1273,11 @@ pub cad_board::api::Word::Dimension
 pub cad_board::api::Word::EdgesOf
 pub cad_board::api::Word::Export
 pub cad_board::api::Word::Expose
+pub cad_board::api::Word::FaceOf
+pub cad_board::api::Word::FacesOf
 pub cad_board::api::Word::Fillet
 pub cad_board::api::Word::FrontOf
+pub cad_board::api::Word::Groove
 pub cad_board::api::Word::Ground
 pub cad_board::api::Word::Horizontal
 pub cad_board::api::Word::Instance
@@ -1264,6 +1291,7 @@ pub cad_board::api::Word::Pattern
 pub cad_board::api::Word::Place
 pub cad_board::api::Word::PlaneAt
 pub cad_board::api::Word::Pocket
+pub cad_board::api::Word::Revolve
 pub cad_board::api::Word::RightOf
 pub cad_board::api::Word::SectionView
 pub cad_board::api::Word::Sheet
@@ -2239,10 +2267,12 @@ impl core::marker::Copy for cad_board::api::ExportId
 pub struct cad_board::api::FaceInfo
 pub cad_board::api::FaceInfo::area: f64
 pub cad_board::api::FaceInfo::boundary: cad_board::api::Vec3
+pub cad_board::api::FaceInfo::bounds: core::option::Option<[cad_board::api::Vec3; 2]>
 pub cad_board::api::FaceInfo::centre: cad_board::api::Vec3
 pub cad_board::api::FaceInfo::inward: bool
 pub cad_board::api::FaceInfo::name: cad_board::api::ElementName
 pub cad_board::api::FaceInfo::origin: cad_board::api::Origin
+pub cad_board::api::FaceInfo::source: core::option::Option<cad_board::api::Swept>
 pub cad_board::api::FaceInfo::surface: cad_board::api::Surface
 impl core::clone::Clone for cad_board::api::FaceInfo
 pub fn cad_board::api::FaceInfo::clone(&self) -> Self
@@ -2873,6 +2903,17 @@ impl core::cmp::PartialEq for cad_board::api::SubAssemblyFacts
 pub fn cad_board::api::SubAssemblyFacts::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::SubAssemblyFacts
 pub fn cad_board::api::SubAssemblyFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::Swept
+impl cad_board::api::Swept
+pub fn cad_board::api::Swept::new(impl core::convert::Into<alloc::string::String>, u32, core::option::Option<bool>) -> cad_board::api::Swept
+pub fn cad_board::api::Swept::of_tool() -> cad_board::api::Swept
+impl core::clone::Clone for cad_board::api::Swept
+pub fn cad_board::api::Swept::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Swept
+impl core::cmp::PartialEq for cad_board::api::Swept
+pub fn cad_board::api::Swept::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Swept
+pub fn cad_board::api::Swept::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::TitleBlock
 pub cad_board::api::TitleBlock::date: core::option::Option<alloc::string::String>
 pub cad_board::api::TitleBlock::drawn_by: core::option::Option<alloc::string::String>
@@ -2902,6 +2943,17 @@ impl core::default::Default for cad_board::api::Topology
 pub fn cad_board::api::Topology::default() -> Self
 impl core::fmt::Debug for cad_board::api::Topology
 pub fn cad_board::api::Topology::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::Turned
+impl cad_board::api::Turned
+pub fn cad_board::api::Turned::new(u32, u32, u32, u32, bool) -> cad_board::api::Turned
+impl core::clone::Clone for cad_board::api::Turned
+pub fn cad_board::api::Turned::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Turned
+impl core::cmp::PartialEq for cad_board::api::Turned
+pub fn cad_board::api::Turned::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Turned
+pub fn cad_board::api::Turned::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Turned
 pub struct cad_board::api::Unsupported(_)
 impl cad_board::api::Unsupported
 pub fn cad_board::api::Unsupported::kind(self) -> cad_board::api::SketchGeometryKind

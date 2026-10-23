@@ -393,6 +393,7 @@ impl Outlines<Cad> for Board {
                 Fact::Pending(q) => put("pending", q.missing.clone()),
                 Fact::Profile(..)
                 | Fact::Element(_)
+                | Fact::Turn(_)
                 | Fact::Cut(_)
                 | Fact::Pattern(_)
                 | Fact::Frame(_)

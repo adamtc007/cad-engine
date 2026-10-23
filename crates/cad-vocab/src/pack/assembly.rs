@@ -429,6 +429,7 @@ impl Machine<'_> {
             | Value::View(_)
             | Value::Assembly
             | Value::Element(_)
+            | Value::Swept(..)
             | Value::Views(_)
             | Value::Pending(_)
             | Value::Unknown

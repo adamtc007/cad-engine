@@ -80,7 +80,23 @@ pub enum Surface {
         radius: f64,
         point: Vec3,
     },
+    /// A cone about `axis` through `point`, of radius `radius` there, its
+    /// side at `half_angle` (radians) to the axis: a taper.
+    Cone {
+        axis: Vec3,
+        radius: f64,
+        point: Vec3,
+        half_angle: f64,
+    },
     Other,
+}
+
+/// Whether `q` lies on the line through `p` along the unit direction `a`.
+fn on_line(p: Vec3, a: Vec3, q: Vec3) -> bool {
+    let d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
+    let t = dot(d, a);
+    let perp = [d[0] - t * a[0], d[1] - t * a[1], d[2] - t * a[2]];
+    near3(perp, [0.0; 3])
 }
 
 impl Surface {
@@ -110,16 +126,52 @@ impl Surface {
             ) => {
                 // parallel axes, one radius, and the second axis point on the first axis
                 let along = dot(*a, *b).abs();
+                near(along, 1.0) && near(*r, *s) && on_line(*p, *a, *q)
+            }
+            (
+                Surface::Cone {
+                    axis: a,
+                    radius: r,
+                    point: p,
+                    half_angle: h,
+                },
+                Surface::Cone {
+                    axis: b,
+                    radius: s,
+                    point: q,
+                    half_angle: k,
+                },
+            ) => {
+                // one axis line and one opening; the radius at the second's
+                // point is what the first's side reaches there
                 let d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
                 let t = dot(d, *a);
-                let perp = [d[0] - t * a[0], d[1] - t * a[1], d[2] - t * a[2]];
-                near(along, 1.0) && near(*r, *s) && near3(perp, [0.0; 3])
+                let same_way = dot(*a, *b) > 0.0;
+                let reach = r + t * h.tan();
+                near(dot(*a, *b).abs(), 1.0)
+                    && on_line(*p, *a, *q)
+                    && near(h.abs(), k.abs())
+                    && (near(reach, *s) || (!same_way && near(r - t * h.tan(), *s)))
             }
-            (Surface::Plane { .. }, Surface::Cylinder { .. } | Surface::Other)
-            | (Surface::Cylinder { .. }, Surface::Plane { .. } | Surface::Other)
-            | (Surface::Other, Surface::Plane { .. } | Surface::Cylinder { .. } | Surface::Other) => {
-                false
-            }
+            (
+                Surface::Plane { .. },
+                Surface::Cylinder { .. } | Surface::Cone { .. } | Surface::Other,
+            )
+            | (
+                Surface::Cylinder { .. },
+                Surface::Plane { .. } | Surface::Cone { .. } | Surface::Other,
+            )
+            | (
+                Surface::Cone { .. },
+                Surface::Plane { .. } | Surface::Cylinder { .. } | Surface::Other,
+            )
+            | (
+                Surface::Other,
+                Surface::Plane { .. }
+                | Surface::Cylinder { .. }
+                | Surface::Cone { .. }
+                | Surface::Other,
+            ) => false,
         }
     }
 }
@@ -140,6 +192,69 @@ pub struct FaceInfo {
     /// The material lies outside the surface: a cylinder that is the wall of a
     /// hole, not a shaft. False for a plane.
     pub inward: bool,
+    /// The least and greatest corners of the box it fills, where the
+    /// report gives them: what carries it to a later shape where another
+    /// face lies on the same surface (two journals of one size).
+    pub bounds: Option<[Vec3; 2]>,
+    /// The element of the producing feature's sketch the kernel says it was
+    /// swept from (its element map's history), where it says (T4.2).
+    pub source: Option<Swept>,
+}
+
+/// What the kernel's history says a face was swept from: the sketch (its
+/// board label) and the element of it, counted from one in the sketch's
+/// place order; or a corner where two elements meet, given as one of them
+/// and which of its ends (`true` its end): a plane a revolve sweeps is named
+/// by the circle its corner sweeps. Or, for a cut, only that the face is
+/// the cut's own: the kernel's history of it stops at the cut's tool shape
+/// (FreeCAD 1.1.4 keeps no history from the tool to the sketch).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Swept {
+    sketch: String,
+    element: u32,
+    corner: Option<bool>,
+    tool: bool,
+}
+
+impl Swept {
+    /// Swept from `element` of `sketch`, or from the corner at its end
+    /// (`Some(true)`) or start (`Some(false)`).
+    pub fn new(sketch: impl Into<String>, element: u32, corner: Option<bool>) -> Swept {
+        Swept {
+            sketch: sketch.into(),
+            element,
+            corner,
+            tool: false,
+        }
+    }
+
+    /// A face of the cut's own, from its tool shape, the element not said.
+    pub fn of_tool() -> Swept {
+        Swept {
+            sketch: String::new(),
+            element: 0,
+            corner: None,
+            tool: true,
+        }
+    }
+
+    /// The sketch's board label.
+    pub(crate) fn sketch(&self) -> &str {
+        &self.sketch
+    }
+
+    pub(crate) fn element(&self) -> u32 {
+        self.element
+    }
+
+    pub(crate) fn corner(&self) -> Option<bool> {
+        self.corner
+    }
+
+    /// Whether it says only that the face is the cut's own.
+    pub(crate) fn tool(&self) -> bool {
+        self.tool
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

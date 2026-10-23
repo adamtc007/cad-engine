@@ -23,6 +23,7 @@ use crate::reference::{LostReason, Query, Resolution};
 use crate::select::{ElementSet, Orientation, RefExpr, RefId, cuts, sweeps};
 use crate::table::{Cad, Fact, HistoryNode, Key, NodeKind, Record, Reference, Table};
 use crate::topology::{Curve, Vec3, near3};
+use crate::turned::turned_profile;
 pub(crate) use board_core::api::Cursor;
 use board_core::api::{Handle, Holds, Moves, Ops, Order};
 
@@ -272,10 +273,14 @@ pub enum Word {
     Assembly,
     Balloon,
     BomTable,
+    Revolve,
+    Groove,
+    FaceOf,
+    FacesOf,
 }
 
 impl Word {
-    pub(crate) const ALL: [Word; 40] = [
+    pub(crate) const ALL: [Word; 44] = [
         Word::Sketch,
         Word::Pad,
         Word::Pocket,
@@ -316,6 +321,10 @@ impl Word {
         Word::Assembly,
         Word::Balloon,
         Word::BomTable,
+        Word::Revolve,
+        Word::Groove,
+        Word::FaceOf,
+        Word::FacesOf,
     ];
 
     pub fn gloss(self) -> &'static str {
@@ -360,6 +369,10 @@ impl Word {
             Word::Assembly => "take the assembly the file makes, to draw",
             Word::Balloon => "label an instance's item in a view of the assembly",
             Word::BomTable => "draw the bill of materials on a sheet",
+            Word::Revolve => "turn a profile about an axis into a solid",
+            Word::Groove => "turn a profile about an axis and cut it away",
+            Word::FaceOf => "name the one face swept from an element",
+            Word::FacesOf => "name the faces swept from an element or a set",
         }
     }
 
@@ -406,6 +419,10 @@ impl Word {
             Word::Assembly => "assembly",
             Word::Balloon => "balloon",
             Word::BomTable => "bom-table",
+            Word::Revolve => "revolve",
+            Word::Groove => "groove",
+            Word::FaceOf => "face-of",
+            Word::FacesOf => "faces-of",
         }
     }
 }
@@ -491,6 +508,8 @@ pub enum NodeFact {
     Element(crate::element::SketchElement),
     Cut(Cut),
     Pattern(Pattern),
+    /// The axis a revolve or a groove turns about.
+    Turn(TurnAxis),
     Frame(Frame),
     Footprint(Footprint),
     Pending(Query),
@@ -530,6 +549,14 @@ impl Pattern {
             disjoint,
         }
     }
+}
+
+/// Which of its sketch's own axes a revolve or a groove turns its profile
+/// about (T4.2): the sketch's x axis, or its y.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TurnAxis {
+    X,
+    Y,
 }
 
 /// How far a pocket goes. A pocket not listed on the board goes through.
@@ -668,6 +695,15 @@ impl Board {
                 self.feature_kind(p.source)?;
                 Fact::Pattern(p)
             }
+            NodeFact::Turn(a) => {
+                if !matches!(
+                    self.feature_kind(id)?,
+                    FeatureKind::Revolve | FeatureKind::Groove
+                ) {
+                    return Err(BoardError::NotAFeature(id));
+                }
+                Fact::Turn(a)
+            }
             NodeFact::Frame(f) => {
                 if !sketch {
                     return Err(BoardError::NotASketch(id));
@@ -749,6 +785,30 @@ impl Board {
                     return Err(BoardError::NotACut(f));
                 }
             }
+            RefExpr::Swept {
+                feature: f,
+                first,
+                count,
+                ..
+            } => {
+                if !matches!(
+                    feature(self, f)?,
+                    FeatureKind::Pad
+                        | FeatureKind::Pocket
+                        | FeatureKind::Revolve
+                        | FeatureKind::Groove
+                ) {
+                    return Err(BoardError::NotASweep(f));
+                }
+                let places: Vec<u32> = self
+                    .profile_sketch(f)
+                    .map(|s| self.elements(s).iter().map(|e| e.place()).collect())
+                    .unwrap_or_default();
+                let last = first.saturating_add(count);
+                if count == 0 || (first..last).any(|p| !places.contains(&p)) {
+                    return Err(BoardError::NotASweep(f));
+                }
+            }
             RefExpr::EdgesOf(e) | RefExpr::Filter(e, _) => {
                 let was = self.ref_at(e).ok_or(BoardError::UnknownReference(e))?;
                 if self.tip(was) != self.tip(at) {
@@ -772,7 +832,8 @@ impl Board {
             | RefExpr::EdgesOf(_)
             | RefExpr::Filter(..)
             | RefExpr::WallsOf(_)
-            | RefExpr::Around(_) => None,
+            | RefExpr::Around(_)
+            | RefExpr::Swept { .. } => None,
         }
     }
 
@@ -1321,6 +1382,27 @@ impl Board {
             Some(RefExpr::Around(f)) => format!("{} around", name(f)),
             Some(RefExpr::WallsOf(f)) => format!("{} walls-of", name(f)),
             Some(RefExpr::Facing(f, side)) => format!("{} {}", name(f), side.word()),
+            Some(RefExpr::Swept {
+                feature,
+                first,
+                count,
+                one,
+            }) => {
+                let element = self
+                    .profile_sketch(feature)
+                    .map(|s| self.elements(s))
+                    .and_then(|es| {
+                        es.iter()
+                            .find(|e| e.place() == first)
+                            .map(|e| match (count > 1, e.set()) {
+                                (true, Some((set, _))) => set.to_owned(),
+                                (true, None) | (false, _) => e.label(),
+                            })
+                    })
+                    .unwrap_or_else(|| "?".to_owned());
+                let word = if one { "face-of" } else { "faces-of" };
+                format!("{}.{element} {word}", name(feature))
+            }
             Some(RefExpr::EdgesOf(r)) => format!("{} edges-of", self.describe_ref(r)),
             Some(RefExpr::Tbd(p)) => format!("{} (tbd)", self.part_name(p).unwrap_or("?")),
             Some(RefExpr::Exposed(i)) => format!(
@@ -1473,7 +1555,11 @@ impl Board {
                 Cut::Unknown => return Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase)),
             },
             FeatureKind::Pattern => return self.pattern_op(id),
-            FeatureKind::Revolve | FeatureKind::Loft | FeatureKind::Sweep | FeatureKind::Mirror => {
+            FeatureKind::Revolve => return self.revolution(id),
+            // a turned cut takes from a solid of revolution what its contact
+            // with it says: the kernel's to settle (Law 14)
+            FeatureKind::Groove => return Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase)),
+            FeatureKind::Loft | FeatureKind::Sweep | FeatureKind::Mirror => {
                 return Err(Gap::NotModelled);
             }
             FeatureKind::Fillet | FeatureKind::Chamfer => return self.local_op(id),
@@ -1523,6 +1609,35 @@ impl Board {
             return Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase));
         }
         postcondition(before, &steps)
+    }
+
+    /// The axis a revolve or a groove turns about.
+    pub(crate) fn turn(&self, feature: NodeId) -> Option<TurnAxis> {
+        self.facts(feature.key()).iter().find_map(|f| {
+            if let Fact::Turn(a) = f {
+                Some(*a)
+            } else {
+                None
+            }
+        })
+    }
+
+    /// A revolve: its one profile turned a full turn about its sketch's x or
+    /// y axis, each element sweeping one face by its kind (T4.2): along the
+    /// axis off it a cylinder, slanted a cone, square to it an annulus or
+    /// from the axis a disc; on the axis nothing. An arc, a slanted line
+    /// from the axis (a point), a profile with holes or a revolve onto a
+    /// solid is the kernel's to say.
+    fn revolution(&self, id: NodeId) -> Result<Facts, Gap> {
+        let axis = self.turn(id).ok_or(Gap::NotModelled)?;
+        let sketch = self.profile_sketch(id).ok_or(Gap::NoProfile)?;
+        match self.profiles_of(sketch).as_slice() {
+            [(_, None)] => {}
+            [] => return Err(Gap::NoProfile),
+            _ => return Err(Gap::ManyProfiles),
+        }
+        let turned = turned_profile(&self.elements(sketch), axis)?;
+        postcondition(self.facts_before(id)?, &[Step::Revolve(turned)])
     }
 
     /// A pattern: `instances − 1` more copies of what its source added, each
@@ -1909,7 +2024,33 @@ impl Board {
                 Some(p) => legal(vec![p]),
                 None => Verdict::Illegal(Why::NoFreeProfile),
             },
-            Word::Pocket => match (self.acted_on(at), self.free_profile(at)) {
+            Word::Revolve => match self.free_profile(at) {
+                Some(p) => legal(vec![p]),
+                None => Verdict::Illegal(Why::NoFreeProfile),
+            },
+            Word::FaceOf | Word::FacesOf => {
+                let swept: Vec<NodeId> = (0..at.index().min(self.table.ordered_len()))
+                    .map(NodeId)
+                    .filter(|f| {
+                        self.stands(*f, at)
+                            && self.feature_kind(*f).is_ok_and(|k| {
+                                matches!(
+                                    k,
+                                    FeatureKind::Pad
+                                        | FeatureKind::Pocket
+                                        | FeatureKind::Revolve
+                                        | FeatureKind::Groove
+                                )
+                            })
+                    })
+                    .collect();
+                if swept.is_empty() {
+                    Verdict::Illegal(Why::NoFace)
+                } else {
+                    legal(swept)
+                }
+            }
+            Word::Pocket | Word::Groove => match (self.acted_on(at), self.free_profile(at)) {
                 (None, _) => Verdict::Illegal(self.no_solid(at)),
                 (Some(_), None) => Verdict::Illegal(Why::NoFreeProfile),
                 (Some(tip), Some(p)) => legal(vec![tip, p]),

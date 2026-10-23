@@ -19,6 +19,26 @@
   :gloss "cut a sketch into the solid as far as the terminator says"
   :example "bore through pocket :as hole")
 
+(word revolve
+  :inputs [(sketch sketch)]
+  :outputs [(solid solid)]
+  :named [(about axis)]
+  :labels true
+  :binds revolve
+  :op revolve
+  :gloss "turn a fully constrained profile a full turn about the sketch's x or y axis into a solid"
+  :example "profile revolve :about x :as spindle")
+
+(word groove
+  :inputs [(sketch sketch)]
+  :outputs [(solid solid)]
+  :named [(about axis)]
+  :labels true
+  :binds groove
+  :op groove
+  :gloss "turn a fully constrained profile a full turn about the sketch's x or y axis and cut it from the solid"
+  :example "relief-cut groove :about x :as thread-relief")
+
 (word through
   :inputs []
   :outputs [(terminator terminator)]

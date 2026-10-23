@@ -50,6 +50,40 @@
   :gloss "draw a line between two points in the open sketch, from where the line before it ended; lines close into a profile where the last ends at the first's start"
   :example "40 mm 0 mm at 40 mm 120 mm at line :as journal-2")
 
+(word shoulder
+  :inputs [(pen point2) (d diameter)]
+  :outputs [(pen point2)]
+  :labels true
+  :op turn-shoulder
+  :gloss "in a turned profile, its axis along x: a line square to the axis from the pen to the diameter given, Ø0 being the axis; the pen left at its end"
+  :example "origin Ø40 mm shoulder :as end-face")
+
+(word journal
+  :inputs [(pen point2) (length length)]
+  :outputs [(pen point2)]
+  :labels true
+  :op turn-journal
+  :gloss "in a turned profile: a line along the axis from the pen, the length given, at the diameter the pen is at; the pen left at its end"
+  :example "60 mm journal :as journal-1")
+
+(word taper
+  :inputs [(pen point2)]
+  :outputs [(pen point2)]
+  :named [(to diameter) (over length)]
+  :labels true
+  :op turn-taper
+  :gloss "in a turned profile: a line slanted from the pen to the diameter given over the length given along the axis; the pen left at its end"
+  :example "taper :to Ø30 mm :over 20 mm :as nose")
+
+(word relief
+  :inputs [(pen point2)]
+  :outputs [(pen point2)]
+  :named [(depth length) (width length)]
+  :labels true
+  :op turn-relief
+  :gloss "in a turned profile: an undercut from the pen, in as deep as given and along as wide, the word after it rising out of it (a shoulder: the undercut at its root); two lines named by its name and 1 and 2"
+  :example "relief :depth 1 mm :width 3 mm :as undercut")
+
 (word arc
   :inputs [(centre point2) (d diameter)]
   :outputs []

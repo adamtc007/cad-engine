@@ -613,6 +613,8 @@ Read from FreeCAD `871850d`: each type the lowering creates (the recipe table in
 | `PartDesign::Plane` | Plane > Datum > Feature > AttachExtension | `MapMode` (AttachExtension, PropertyEnumeration), `Placement` (GeoFeature, PropertyPlacement) | `5e37cad4c995` | `b1ac971c9ffb` |
 | `PartDesign::Pad` | Pad > FeatureExtrude > ProfileBased > FeatureAddSub > FeatureRefine > Feature > Feature > PreviewExtension | `Profile` (ProfileBased, PropertyLinkSub), `Length` (FeatureExtrude, PropertyLength) | `6e35a0ea4d41` | `1fd801ba505c` |
 | `PartDesign::Pocket` | Pocket > FeatureExtrude > ProfileBased > FeatureAddSub > FeatureRefine > Feature > Feature > PreviewExtension | `Profile` (ProfileBased, PropertyLinkSub), `Type` (FeatureExtrude, PropertyEnumeration), `Length` (FeatureExtrude, PropertyLength), `UpToFace` (ProfileBased, PropertyLinkSub) | `4e09d4b18413` | `28056ab4ada2` |
+| `PartDesign::Revolution` | Revolution > Revolved > ProfileBased > FeatureAddSub > FeatureRefine > Feature > Feature > PreviewExtension | `Profile` (ProfileBased, PropertyLinkSub), `ReferenceAxis` (Revolved, PropertyLinkSub), `Angle` (Revolved, PropertyAngle) | `5753f73a7216` | `5a93e8bd8280` |
+| `PartDesign::Groove` | Groove > Revolved > ProfileBased > FeatureAddSub > FeatureRefine > Feature > Feature > PreviewExtension | `Profile` (ProfileBased, PropertyLinkSub), `ReferenceAxis` (Revolved, PropertyLinkSub), `Angle` (Revolved, PropertyAngle) | `cf4895f3e6cf` | `3f054a9e6441` |
 | `PartDesign::Fillet` | Fillet > DressUp > FeatureAddSub > FeatureRefine > Feature > Feature > PreviewExtension | `Base` (DressUp, PropertyLinkSub), `Radius` (Fillet, PropertyQuantityConstraint) | `c75ffb49d5e1` | `6db2a07bc805` |
 | `PartDesign::Chamfer` | Chamfer > DressUp > FeatureAddSub > FeatureRefine > Feature > Feature > PreviewExtension | `Base` (DressUp, PropertyLinkSub), `Size` (Chamfer, PropertyQuantityConstraint) | `b35edb4f2115` | `4f18b235f4ae` |
 | `PartDesign::LinearPattern` | LinearPattern > Transformed > LinearPatternExtension > FeatureRefine > Feature > Feature > PreviewExtension | `Originals` (Transformed, PropertyLinkList), `Direction` (LinearPatternExtension, PropertyLinkSub), `Mode` (LinearPatternExtension, PropertyEnumeration), `Offset` (LinearPatternExtension, PropertyLength), `Occurrences` (LinearPatternExtension, PropertyIntegerConstraint) | `743f43bb40eb` | `8929b311bc29` |
@@ -683,11 +685,19 @@ Computed by `crates/cad-board/examples/euler_catalogue.rs` from the board's own 
 | fillet / chamfer | 2 isolated straight edges | (+4,+6,+2,+2,0,0) | OCCT (seam edge on a periodic face) | convex edges between planar faces, no two sharing a vertex | 1.1.4, cad-vocab-002, cad-ref-001 |
 | linear / polar pattern | any pocket | (copies − 1) × the source's entry: (+2,+3,+1,+3,0,+1) for 2 of a through hole | OCCT (seam edge on a periodic face) | copies disjoint from each other and inside the face | 1.1.4, cad-vocab-002, cad-ref-002 |
 | pad onto an existing solid | any | gap: `NeedsRehearsal(BooleanWithBase)` | OCCT (seam edge on a periodic face) | contact decides; the kernel settles it | cad-vocab-002 |
+| revolve from nothing | a turned profile on the axis: 3 lines along it, 2 shoulders, 2 ends | (+6,+9,+7,+9,+1,0) | OCCT (seam edge on a periodic face) | one profile, lines only, on one side of the axis, touching it; a full turn | 1.1.4 (the stepped shaft), cad-core-002 |
+| revolve from nothing | each line along the axis off it (a cylinder), with its corner | (+1,+2,+1,+1,0,0) | OCCT (seam edge on a periodic face) | added to the profile's entry; a line on the axis adds nothing, a line from it (an end) is a disc | 1.1.4 (the stepped shaft, the collar), cad-core-002 |
+| revolve from nothing | each slanted line off it (a cone), with its corner | (+1,+2,+1,+1,0,0) | OCCT (seam edge on a periodic face) | added to the profile's entry; a line on the axis adds nothing, a line from it (an end) is a disc | 1.1.4 (the nose taper), cad-core-002 |
+| revolve from nothing | each line square to it off it (an annulus), with its corner | (+1,+1,+1,+2,0,0) | OCCT (seam edge on a periodic face) | added to the profile's entry; a line on the axis adds nothing, a line from it (an end) is a disc | 1.1.4 (the shoulders, the relief's wall), cad-core-002 |
+| revolve from nothing | a ring clear of the axis (4 lines) | (+4,+6,+4,+6,+1,+1) | OCCT (seam edge on a periodic face) | the profile touching the axis nowhere: a hole through the middle | 1.1.4 (the washer), cad-core-002 |
 | fillet / chamfer | edges meeting at a vertex | gap: the kernel settles (observed (+3,+5,+2,+2,0,0) for two on the plate) | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | 1.1.4, cad-vocab-002 |
 | chamfer / fillet | circular edge | gap: the kernel settles (observed (+1,+2,+1,+1,0,0) on the housing) | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | 1.1.4, cad-ref-001 |
 | through cut | a profile reaching the edge of the pad (a notch) | gap: the kernel settles (observed (+4,+6,+2,+2,0,0) for a corner notch) | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | 1.1.4, cad-ref-005 |
 | a cut crossing an earlier cut or a dress-up | any | gap: `NeedsRehearsal`, the crossing named | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | cad-ref-003, cad-ref-004 |
 | through cut by a ring | ring | refused at check (would split the solid, C0045) | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | ruling on cad-ref-002 |
+| revolve | an arc, a circle, or a slanted line from the axis (a cone to a point) | gap: `NotModelled`, the kernel settles | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | cad-core-002 |
+| revolve onto a solid, or a groove | any | gap: `NeedsRehearsal(BooleanWithBase)`, the kernel settles (a groove's footprint is the box about the axis its profile turns through) | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | 1.1.4 (the collar's groove), cad-core-002 |
+| revolve | a profile across the axis, or two lines run on along one line | refused at check (no solid of revolution; one line drawn once, C0079) | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | cad-core-002 |
 
 The kernel profile (ruled 2026-10-22, receipt cad-core-001): the entries above assume OCCT (seam edge on a periodic face); the board predicts with it. Under a profile with no seam on a periodic face (Parasolid, ShapeManager) the same features would count as below, an edge fewer and a loop more for each cylinder wall (a prism counts alike under both). Written out from the board's own delta functions (`postcondition_on`); not verified on a kernel.
 
@@ -698,6 +708,7 @@ The kernel profile (ruled 2026-10-22, receipt cad-core-001): the entries above a
 | through cut (a bore) | circle | (+2,+2,+1,+4,0,+1) | no seam on a periodic face (Parasolid, ShapeManager) | unverified |
 | blind cut | circle | (+2,+2,+2,+4,0,0) | no seam on a periodic face (Parasolid, ShapeManager) | unverified |
 | blind cut by a ring (a groove) | circle in a circle | (+4,+4,+4,+8,0,0) | no seam on a periodic face (Parasolid, ShapeManager) | unverified |
+| revolve from nothing (the stepped shaft) | 3 cylinders, 2 annuli, 2 discs | (+6,+6,+7,+12,+1,0) | no seam on a periodic face (Parasolid, ShapeManager) | unverified |
 
 The reactions, and the numbers each one's delta depends on (`Reaction::depends_on`, cad-ref-004 ruling 2): a number not listed changes no count of the reaction within the shape class its word sets out, so a `?` there is carried on the counts before it, within the bound the class sets (`holds_while`).
 
@@ -715,6 +726,7 @@ Feature kinds and the reactions they reduce to (the kinds table, layer 5):
 | Pad | SweepProfile, BooleanWithBase | nothing |
 | Pocket | SweepProfile, BooleanWithBase | nothing |
 | Revolve | SweepProfile, BooleanWithBase | nothing |
+| Groove | SweepProfile, BooleanWithBase | nothing |
 | Loft | SweepProfile, BooleanWithBase | nothing |
 | Sweep | SweepProfile, BooleanWithBase | nothing |
 | Hole | SweepProfile, BooleanWithBase | nothing |

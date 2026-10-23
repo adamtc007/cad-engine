@@ -5,7 +5,7 @@
 //! number that reaches the kernel is recomputed (V&S law 3). Each item carries
 //! the board label of the node it belongs to.
 
-use cad_board::api::{DatumKind, FeatureKind, RefId};
+use cad_board::api::{DatumKind, FeatureKind, RefId, TurnAxis};
 
 use crate::geom::Profile;
 
@@ -70,6 +70,8 @@ pub struct FeatureItem {
     pub(crate) up_to: Option<RefId>,
     /// What a pattern repeats.
     pub(crate) pattern: Option<PatternItem>,
+    /// The sketch axis a revolve or a groove turns about.
+    pub(crate) turn: Option<TurnAxis>,
 }
 
 impl FeatureItem {
@@ -106,6 +108,11 @@ impl FeatureItem {
     /// What a pattern repeats.
     pub fn pattern(&self) -> Option<&PatternItem> {
         self.pattern.as_ref()
+    }
+
+    /// The sketch axis a revolve or a groove turns about.
+    pub fn turn(&self) -> Option<TurnAxis> {
+        self.turn
     }
 }
 

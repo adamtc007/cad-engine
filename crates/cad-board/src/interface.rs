@@ -330,7 +330,7 @@ fn rounds(set: &ElementSet) -> Option<Vec<Round>> {
                     radius,
                     inward: Some(f.inward),
                 }),
-                Surface::Plane { .. } | Surface::Other => None,
+                Surface::Plane { .. } | Surface::Cone { .. } | Surface::Other => None,
             })
             .collect()
     } else {

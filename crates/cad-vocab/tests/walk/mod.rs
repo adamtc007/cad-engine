@@ -423,7 +423,11 @@ impl Kind {
             | Word::Bom
             | Word::Assembly
             | Word::Balloon
-            | Word::BomTable => return None,
+            | Word::BomTable
+            | Word::Revolve
+            | Word::Groove
+            | Word::FaceOf
+            | Word::FacesOf => return None,
         })
     }
 }

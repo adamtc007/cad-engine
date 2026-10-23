@@ -263,6 +263,8 @@ mod tests {
             area: 1.0,
             origin: Origin::Lateral,
             inward: false,
+            bounds: None,
+            source: None,
         };
         let edges = (0..4)
             .map(|i| EdgeInfo {

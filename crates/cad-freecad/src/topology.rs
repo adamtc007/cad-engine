@@ -9,7 +9,7 @@
 //! else of the kernel's naming leaves this crate.
 
 use cad_board::api::{
-    Curve, Curve2, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology, Vec3,
+    Curve, Curve2, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Swept, Topology, Vec3,
     VertexInfo, ViewEdge, ViewGeometry, ViewVertex,
 };
 
@@ -51,7 +51,41 @@ fn edge_origin(names: &str) -> Origin {
     }
 }
 
-fn face(name: &str, value: &str) -> Option<FaceInfo> {
+/// The sketch element a face's history names, from the kernel's line for
+/// it (`profile:g3;SKT`, `profile:g2v22;SKT`): the board label of the
+/// sketch the history reaches (`objects` pairs labels with object names),
+/// the element's place (the kernel's geometry number, which lowering keeps
+/// in the board's place order) and, for a corner, which of its ends.
+fn swept(text: &str, objects: &[(String, String)]) -> Option<Swept> {
+    let (object, name) = text.split_once(':')?;
+    // a cut's own face: its history stops at the tool shape (no object), at
+    // one of the tool's faces
+    if object.is_empty()
+        && name
+            .strip_prefix("Face")
+            .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+    {
+        return Some(Swept::of_tool());
+    }
+    let sketch = objects
+        .iter()
+        .find(|(_, o)| o == object)
+        .map(|(l, _)| l.clone())?;
+    let geometry = name.strip_suffix(";SKT")?.strip_prefix('g')?;
+    let digits: String = geometry.chars().take_while(char::is_ascii_digit).collect();
+    let element: u32 = digits.parse().ok()?;
+    let corner = match geometry.get(digits.len()..)?.strip_prefix('v') {
+        None => None,
+        Some(v) => match v.chars().next()? {
+            '1' => Some(false),
+            '2' => Some(true),
+            _ => return None,
+        },
+    };
+    Some(Swept::new(sketch, element, corner))
+}
+
+fn face(name: &str, value: &str, objects: &[(String, String)]) -> Option<FaceInfo> {
     let f: Vec<&str> = value.split('|').collect();
     let [
         kind,
@@ -64,9 +98,21 @@ fn face(name: &str, value: &str) -> Option<FaceInfo> {
         point,
         at,
         names,
+        rest @ ..,
     ] = f.as_slice()
     else {
         return None;
+    };
+    // a report that gives each face's box, a cone's half-angle and the
+    // history's source (T4.2), or one from before that does not
+    let (bounds, half_angle, source) = match rest {
+        [lo, hi, semi, src] => (
+            Some([vec3(lo)?, vec3(hi)?]),
+            semi.parse::<f64>().ok()?,
+            swept(src, objects),
+        ),
+        [] => (None, 0.0, None),
+        _ => return None,
     };
     let (normal, centre, boundary, axis, point, at) = (
         vec3(normal)?,
@@ -76,14 +122,14 @@ fn face(name: &str, value: &str) -> Option<FaceInfo> {
         vec3(point)?,
         vec3(at)?,
     );
-    // a cylinder whose normal at a point on it faces its axis has the material
-    // outside it: the wall of a hole
+    // a cylinder or a cone whose normal at a point on it faces its axis has
+    // the material outside it: the wall of a hole
     let radial = {
         let d = [at[0] - point[0], at[1] - point[1], at[2] - point[2]];
         let t = dot(d, axis);
         [d[0] - t * axis[0], d[1] - t * axis[1], d[2] - t * axis[2]]
     };
-    let inward = *kind == "Cylinder" && dot(radial, normal) < 0.0;
+    let inward = matches!(*kind, "Cylinder" | "Cone") && dot(radial, normal) < 0.0;
     let surface = match *kind {
         "Plane" => Surface::Plane {
             normal,
@@ -93,6 +139,12 @@ fn face(name: &str, value: &str) -> Option<FaceInfo> {
             axis,
             radius: radius.parse().ok()?,
             point,
+        },
+        "Cone" => Surface::Cone {
+            axis,
+            radius: radius.parse().ok()?,
+            point,
+            half_angle,
         },
         _ => Surface::Other,
     };
@@ -104,6 +156,8 @@ fn face(name: &str, value: &str) -> Option<FaceInfo> {
         area: area.parse().ok()?,
         origin: face_origin(names),
         inward,
+        bounds,
+        source,
     })
 }
 
@@ -162,7 +216,7 @@ fn frame_at(report: &Report, key: &str) -> Option<Frame> {
 }
 
 /// The shape of one kernel object, if the report holds every line of it well formed.
-fn shape(report: &Report, object: &str) -> Option<Shape> {
+fn shape(report: &Report, object: &str, objects: &[(String, String)]) -> Option<Shape> {
     let prefix = format!("topo.{object}.");
     let mut out = Shape::default();
     let mut seen = false;
@@ -172,7 +226,7 @@ fn shape(report: &Report, object: &str) -> Option<Shape> {
         };
         seen = true;
         if name.starts_with("Face") {
-            out.faces.push(face(name, value)?);
+            out.faces.push(face(name, value, objects)?);
         } else if name.starts_with("Edge") {
             out.edges.push(edge(name, value)?);
         } else if name.starts_with("Vertex") {
@@ -186,12 +240,13 @@ fn shape(report: &Report, object: &str) -> Option<Shape> {
 }
 
 /// The topology of each feature, keyed by its board label. `objects` pairs a
-/// board label with the kernel object built for it. A feature the report has
-/// no (or a malformed) shape for is left out, and the board calls it gone.
+/// board label with the kernel object built for it (the sketches too, which a
+/// face's history names). A feature the report has no (or a malformed) shape
+/// for is left out, and the board calls it gone.
 pub fn topology(report: &Report, objects: &[(String, String)]) -> Topology {
     let mut t = Topology::new();
     for (label, object) in objects {
-        if let Some(s) = shape(report, object) {
+        if let Some(s) = shape(report, object, objects) {
             t.insert(label.clone(), s);
         }
     }
@@ -268,6 +323,33 @@ mod tests {
         assert_eq!(edge_origin("#b:1;:H126e,E"), Origin::Other);
     }
 
+    /// The history a face's report line ends with names the sketch object
+    /// and the element (`g3`), or a corner of one (`g2v2`, its end), or for
+    /// a cut only its tool's face; the object is read back as its label.
+    #[test]
+    fn a_faces_source_is_read_from_its_history() {
+        let objects = [
+            ("profile".to_owned(), "profile".to_owned()),
+            ("spindle".to_owned(), "spindle".to_owned()),
+        ];
+        assert_eq!(
+            swept("profile:g3;SKT", &objects),
+            Some(Swept::new("profile", 3, None))
+        );
+        assert_eq!(
+            swept("profile:g2v2;SKT", &objects),
+            Some(Swept::new("profile", 2, Some(true)))
+        );
+        assert_eq!(swept(":Face4", &objects), Some(Swept::of_tool()));
+        // a hashed name of an earlier shape, an unknown object: no source
+        assert_eq!(swept(":#17:7;:G;RVL;:He5a:7,F", &objects), None);
+        assert_eq!(swept("other:g3;SKT", &objects), None);
+        let line = "Cylinder|0.0,0.0,1.0|30.0,0.0,0.0|30.0,0.0,0.0|7539.8|1.0,0.0,0.0|20.0|0.0,0.0,0.0|0.0,20.0,0.0|Face2;:G;RVL|0.0,-20.0,-20.0|60.0,20.0,20.0|0.0|profile:g3;SKT";
+        let f = face("Face2", line, &objects).unwrap();
+        assert_eq!(f.source, Some(Swept::new("profile", 3, None)));
+        assert_eq!(f.bounds, Some([[0.0, -20.0, -20.0], [60.0, 20.0, 20.0]]));
+    }
+
     #[test]
     fn a_face_and_an_edge_are_read_from_their_lines() {
         let r = report(&[
@@ -299,8 +381,8 @@ mod tests {
         // FreeCAD 1.1.4 on a Ø40 bore: the normal at (80, 40, 0) is -x, toward the axis at x = 60
         let bore = "Cylinder|-1.0,-0.0,-0.0|60.0,40.0,30.0|60.0,40.0,30.0|7539.8|0.0,0.0,1.0|20.0|60.0,40.0,60.0|80.0,40.0,0.0|#23:1;:M;CUT;:H-c66:7,F";
         let shaft = "Cylinder|1.0,0.0,0.0|0.0,0.0,15.0|0.0,0.0,15.0|1884.9|0.0,0.0,1.0|10.0|0.0,0.0,0.0|10.0,0.0,0.0|#1:1;:H1,F";
-        assert!(face("Face7", bore).unwrap().inward);
-        assert!(!face("Face1", shaft).unwrap().inward);
+        assert!(face("Face7", bore, &[]).unwrap().inward);
+        assert!(!face("Face1", shaft, &[]).unwrap().inward);
     }
 
     #[test]

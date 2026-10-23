@@ -300,6 +300,9 @@ pub enum FeatureKind {
     Pad,
     Pocket,
     Revolve,
+    /// A revolve that cuts: a profile turned about an axis and taken away
+    /// (T4.2: the thread relief).
+    Groove,
     Loft,
     Sweep,
     Hole,
@@ -372,10 +375,11 @@ impl Reaction {
 }
 
 impl FeatureKind {
-    pub const ALL: [FeatureKind; 10] = [
+    pub const ALL: [FeatureKind; 11] = [
         FeatureKind::Pad,
         FeatureKind::Pocket,
         FeatureKind::Revolve,
+        FeatureKind::Groove,
         FeatureKind::Loft,
         FeatureKind::Sweep,
         FeatureKind::Hole,
@@ -392,6 +396,7 @@ impl FeatureKind {
             FeatureKind::Pad
             | FeatureKind::Pocket
             | FeatureKind::Revolve
+            | FeatureKind::Groove
             | FeatureKind::Loft
             | FeatureKind::Sweep
             | FeatureKind::Hole => &[SweepProfile, BooleanWithBase],

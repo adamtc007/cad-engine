@@ -193,7 +193,7 @@ fn geometry(kind: InterfaceKind, set: &ElementSet, shape: &Shape) -> Option<Inte
             radius,
             point,
         } => Some((point, axis, radius)),
-        Surface::Plane { .. } | Surface::Other => None,
+        Surface::Plane { .. } | Surface::Cone { .. } | Surface::Other => None,
     };
     let circles = || {
         set.edges().iter().filter_map(|e| match e.curve {
