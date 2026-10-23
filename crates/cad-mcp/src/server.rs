@@ -25,8 +25,12 @@ use crate::answer;
 #[derive(Debug, Deserialize, JsonSchema)]
 pub(crate) struct VocabularyArgs {
     /// Only the words of this pack (`sketch`, `feature`, `datum`, `reference`,
-    /// `interface`, `assembly` or `drawing`); all words if omitted.
+    /// `interface`, `assembly` or `drawing`, or a file's own, by its name);
+    /// all words if omitted.
     pub(crate) domain: Option<String>,
+    /// A `.cad` source file whose own definitions are served too, under the
+    /// file's name as their pack (`housing.cad`'s under `housing`).
+    pub(crate) path: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -247,13 +251,33 @@ fn lexicon() -> Result<Lexicon, McpError> {
 #[tool_router]
 impl CadServer {
     #[tool(
-        description = "The words of the language, each with signature, gloss and example. Optional domain: one pack of sketch, feature, datum, reference, interface, assembly or drawing."
+        description = "The words of the language, each with signature, gloss and example. Optional domain: one pack of sketch, feature, datum, reference, interface, assembly or drawing. Optional path: a .cad file whose own definitions are served as well, under the file's name as their pack."
     )]
     async fn vocabulary(
         &self,
         Parameters(args): Parameters<VocabularyArgs>,
     ) -> Result<String, McpError> {
-        let words = lexicon()?.vocabulary(args.domain.as_deref());
+        let lexicon = lexicon()?;
+        let mut words = lexicon.vocabulary(args.domain.as_deref());
+        if let Some(path) = &args.path {
+            let path = self.paths.resolve(path)?;
+            let src = read_source(&path)?;
+            let pack = path
+                .file_stem()
+                .map(|s| s.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let report = check_design(
+                &src,
+                &lexicon,
+                path.parent().unwrap_or_else(|| Path::new(".")),
+            );
+            words.extend(
+                report
+                    .vocabulary(&pack)
+                    .into_iter()
+                    .filter(|w| args.domain.as_deref().is_none_or(|d| w.domain == d)),
+            );
+        }
         Ok(text(&answer::vocabulary(&words)))
     }
 

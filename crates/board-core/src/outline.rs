@@ -94,6 +94,15 @@ pub struct Entry {
     path: String,
     /// A node held a second time: the path it was printed at in full.
     same: Option<String>,
+    /// Its children are shown when it is asked for, not in a tree above it.
+    collapsed: bool,
+    /// The scope it is named in, where that is not the one it is held in
+    /// (a sketch made in the design, padded inside a definition's use),
+    /// from the root of its board's tree.
+    scope: Option<String>,
+    /// What it holds is another board's tree (`graft`): a scope its nodes
+    /// give from their own root is taken from here.
+    grafted: bool,
 }
 
 impl Entry {
@@ -110,12 +119,29 @@ impl Entry {
             children: Vec::new(),
             path: String::new(),
             same: None,
+            collapsed: false,
+            scope: None,
+            grafted: false,
         }
     }
 
     /// Its children are named inside it.
     pub fn opening(mut self) -> Entry {
         self.opens = true;
+        self
+    }
+
+    /// Its children are shown when it is asked for: the text of a tree above
+    /// it prints its line alone, with how many it holds (a use of a
+    /// definition, its expansion beneath).
+    pub fn collapsed(mut self) -> Entry {
+        self.collapsed = true;
+        self
+    }
+
+    /// It is named in `scope` (`""` for its board's root), wherever it is held.
+    pub fn scoped(mut self, scope: impl Into<String>) -> Entry {
+        self.scope = Some(scope.into());
         self
     }
 
@@ -160,6 +186,7 @@ impl Entry {
             e
         }
         self.children = children.into_iter().map(|c| under(prefix, c)).collect();
+        self.grafted = true;
         self
     }
 
@@ -188,6 +215,13 @@ impl Entry {
             .into_iter()
             .map(|c| c.settling(realised))
             .collect();
+        // a collapsed node has no facts of its own: it stands as what it holds
+        if self.collapsed
+            && !self.children.is_empty()
+            && self.children.iter().all(|c| c.phase == Phase::Settled)
+        {
+            self.phase = Phase::Settled;
+        }
         self
     }
 
@@ -288,7 +322,7 @@ impl Outline {
         let mut seen: BTreeMap<String, (Option<String>, String)> = BTreeMap::new();
         let mut first: BTreeMap<String, String> = BTreeMap::new();
         for c in &mut root.children {
-            place(c, "", &root.name, &mut seen, &mut first)?;
+            place(c, ("", ""), &root.name, &mut seen, &mut first)?;
         }
         Ok(Outline { root })
     }
@@ -319,7 +353,8 @@ impl Outline {
     /// The tree as text: one node a line, indented by depth, with its
     /// path, kind, state and facts.
     pub fn text(&self, path: &str) -> Option<String> {
-        fn line(e: &Entry, depth: usize, out: &mut String) {
+        // `asked`: the node the text is read from, shown open even if collapsed
+        fn line(e: &Entry, depth: usize, asked: bool, out: &mut String) {
             let indent = "  ".repeat(depth);
             let shown = if e.path.is_empty() { &e.name } else { &e.path };
             let _ = write!(out, "{indent}{shown}  {}", e.kind);
@@ -334,14 +369,18 @@ impl Outline {
             for (k, v) in &e.facts {
                 let _ = write!(out, "  {k}={v}");
             }
+            if e.collapsed && !asked {
+                let _ = writeln!(out, "  [{} inside]", e.children.len());
+                return;
+            }
             out.push('\n');
             for c in &e.children {
-                line(c, depth.saturating_add(1), out);
+                line(c, depth.saturating_add(1), false, out);
             }
         }
         let e = self.at(path)?;
         let mut out = String::new();
-        line(e, 0, &mut out);
+        line(e, 0, true, &mut out);
         Some(out)
     }
 
@@ -363,6 +402,9 @@ impl Outline {
                 return;
             }
             let _ = write!(out, ",\"phase\":{}", quoted(e.phase.name()));
+            if e.collapsed {
+                out.push_str(",\"collapsed\":true");
+            }
             match e.standing {
                 Some(s) => {
                     let _ = write!(out, ",\"standing\":{}", quoted(s.name()));
@@ -411,15 +453,25 @@ fn quoted(s: &str) -> String {
     out
 }
 
-/// Give `e` and what it holds their paths inside `scope` (the path of the
-/// scope it is named in, `""` for the design's), refusing a collision.
+/// Give `e` and what it holds their paths inside the scope `at` gives (the
+/// path of the scope it is held in, `""` for the design's, and of the root
+/// of its board's tree, where a node that states its own scope is named
+/// from), refusing a collision.
 fn place(
     e: &mut Entry,
-    scope: &str,
+    at: (&str, &str),
     under: &str,
     seen: &mut BTreeMap<String, (Option<String>, String)>,
     first: &mut BTreeMap<String, String>,
 ) -> Result<(), Collision> {
+    let (scope, root) = at;
+    let scope = match e.scope.as_deref() {
+        None => scope.to_owned(),
+        Some("") => root.to_owned(),
+        Some(s) if root.is_empty() => s.to_owned(),
+        Some(s) => format!("{root}.{s}"),
+    };
+    let scope = scope.as_str();
     if e.name.is_empty() {
         return Err(Collision::Unnamed {
             kind: e.kind.clone(),
@@ -437,18 +489,18 @@ fn place(
         });
     }
     if let Some(id) = &e.id
-        && let Some(at) = first.get(id)
+        && let Some(printed) = first.get(id)
     {
         // held a second time: at a path of its own, pointing at the first
-        if *at != e.path {
-            e.same = Some(at.clone());
+        if *printed != e.path {
+            e.same = Some(printed.clone());
             e.children.clear();
             e.facts.clear();
             return claim(e, seen);
         }
         // the same node at the same path (a sketch two features take as
         // their profile): printed once
-        e.same = Some(at.clone());
+        e.same = Some(printed.clone());
         e.children.clear();
         e.facts.clear();
         return Ok(());
@@ -463,7 +515,9 @@ fn place(
         scope.to_owned()
     };
     for c in &mut e.children {
-        place(c, &inner, &e.path, seen, first)?;
+        // a grafted board's tree is rooted where it is grafted
+        let root = if e.grafted { inner.as_str() } else { root };
+        place(c, (&inner, root), &e.path, seen, first)?;
     }
     Ok(())
 }
@@ -704,5 +758,39 @@ mod tests {
         assert_eq!(c2.same(), Some("c1.cap"));
         assert!(c2.children().is_empty());
         assert_eq!(o.path_of("cap.cad/i/0"), Some("c1.cap.seat"));
+    }
+
+    /// A collapsed node prints its line alone in a tree above it and opens
+    /// when it is asked for; a node that states its scope is named there,
+    /// from its board's root (the design, or where its tree is grafted),
+    /// wherever it is held.
+    #[test]
+    fn a_collapsed_node_opens_when_asked_and_a_stated_scope_is_from_the_root() {
+        let used = |root: &str| {
+            Entry::new("left", "slab")
+                .opening()
+                .collapsed()
+                .holding([Entry::new("top", "pad").holding([Entry::new("b", "sketch").scoped("")])])
+                .scoped(root)
+        };
+        let o = Outline::of(Entry::new("d", "design").holding([used("")])).unwrap();
+        assert_eq!(
+            o.text("").unwrap(),
+            "d  design  predicted\n  left  slab  predicted  [1 inside]\n"
+        );
+        assert_eq!(
+            o.text("left").unwrap(),
+            "left  slab  predicted\n  left.top  pad  predicted\n    b  sketch  predicted\n"
+        );
+        assert!(o.json("").unwrap().contains("\"collapsed\":true"));
+        // grafted under an instance, the same tree is named from there
+        let o = Outline::of(
+            Entry::new("asm", "design").holding([Entry::new("c1", "instance")
+                .opening()
+                .holding([Entry::new("p", "part").graft("p.cad", vec![used("")])])]),
+        )
+        .unwrap();
+        assert_eq!(o.at("c1.b").map(Entry::kind), Some("sketch"));
+        assert_eq!(o.at("c1.left.top").map(Entry::kind), Some("pad"));
     }
 }

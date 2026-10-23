@@ -398,7 +398,6 @@ impl ProblemKind {
             ProblemKind::IncompleteDefinition { .. } => "C0011",
             ProblemKind::SignatureMismatch { .. } => "C0012",
             ProblemKind::TooManyInputs { .. } => "C0013",
-            ProblemKind::LongDefinition { .. } => "C0014",
             ProblemKind::NestedDefinition => "C0015",
             ProblemKind::StrayDefinitionEnd => "C0016",
             ProblemKind::UnterminatedDefinition => "C0017",
@@ -446,6 +445,8 @@ impl ProblemKind {
             ProblemKind::DottedName(_) => "C0080",
             ProblemKind::Boolean { .. } => "C0081",
             ProblemKind::NearDuplicate { .. } => "W0002",
+            // rule 11: a long definition is factored, but the source is sound
+            ProblemKind::LongDefinition { .. } => "W0003",
             // the checker's red pencil: a warning, its own letter
             ProblemKind::OffSheet { .. } => "W0001",
             ProblemKind::Mate { code, .. } => code,
@@ -680,8 +681,8 @@ impl ProblemKind {
                 let what = match missing {
                     Missing::Name => "a name",
                     Missing::Signature => "a signature `( ... -- ... )`",
-                    Missing::Gloss => "a one-line gloss `\\ ...`",
-                    Missing::Example => "an example `\\ example: ...`",
+                    Missing::Gloss => "a one-line gloss `gloss \"...\"`",
+                    Missing::Example => "an example `example \"...\"` after its gloss",
                 };
                 format!("the definition `{word}` has no {what}; the reader refuses it")
             }

@@ -33,6 +33,7 @@ mod delta;
 mod dof;
 mod drawing;
 mod element;
+mod expansion;
 mod footprint;
 mod frame;
 mod interface;
@@ -83,6 +84,7 @@ pub mod api {
         resolve_in_view,
     };
     pub use crate::element::{ElementGeom, ElementKind, SketchElement};
+    pub use crate::expansion::{Expansion, ExpansionId, Mark};
     pub use crate::footprint::{Footprint, Region};
     pub use crate::frame::{Frame, FrameOrigin, NoFrame, face_frame};
     pub use crate::interface::{

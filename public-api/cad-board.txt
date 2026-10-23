@@ -89,6 +89,7 @@ pub cad_board::api::BoardError::UnknownBom(cad_board::api::BomId)
 pub cad_board::api::BoardError::UnknownBomTable(cad_board::api::BomTableId)
 pub cad_board::api::BoardError::UnknownChoice(cad_board::api::ChoiceId)
 pub cad_board::api::BoardError::UnknownDatum(cad_board::api::DatumId)
+pub cad_board::api::BoardError::UnknownExpansion(cad_board::api::ExpansionId)
 pub cad_board::api::BoardError::UnknownExport(cad_board::api::ExportId)
 pub cad_board::api::BoardError::UnknownInstance(cad_board::api::InstanceId)
 pub cad_board::api::BoardError::UnknownInterface(cad_board::api::InterfaceId)
@@ -801,6 +802,7 @@ pub cad_board::api::NodeKind::BomTable
 pub cad_board::api::NodeKind::Choice
 pub cad_board::api::NodeKind::Datum
 pub cad_board::api::NodeKind::Dimension
+pub cad_board::api::NodeKind::Expansion
 pub cad_board::api::NodeKind::Export
 pub cad_board::api::NodeKind::Feature
 pub cad_board::api::NodeKind::Instance
@@ -1499,6 +1501,9 @@ impl cad_board::api::Board
 pub fn cad_board::api::Board::bill(&self, impl core::convert::Into<alloc::string::String>) -> cad_board::api::Bom
 pub fn cad_board::api::Board::bom_item(&self, cad_board::api::InstanceId) -> core::option::Option<u32>
 impl cad_board::api::Board
+pub fn cad_board::api::Board::expanded(&mut self, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>, &cad_board::api::Mark) -> core::result::Result<cad_board::api::ExpansionId, cad_board::api::BoardError>
+pub fn cad_board::api::Board::mark(&self) -> cad_board::api::Mark
+impl cad_board::api::Board
 pub fn cad_board::api::Board::locate(&self, cad_board::api::NodeId, &cad_board::api::ElementName) -> alloc::string::String
 pub fn cad_board::api::Board::tree_with(&self, &str, &dyn core::ops::function::Fn(&str) -> core::option::Option<alloc::vec::Vec<board_core::outline::Entry>>, &dyn core::ops::function::Fn(&str) -> bool) -> board_core::outline::Entry
 impl cad_board::api::Board
@@ -1545,6 +1550,10 @@ pub fn cad_board::api::DimensionId::edges(&cad_board::api::Board, &cad_board::ap
 pub fn cad_board::api::DimensionId::fact(&cad_board::api::Board, Self, cad_board::api::DimensionFact) -> core::result::Result<cad_board::table::Fact, cad_board::api::BoardError>
 pub fn cad_board::api::DimensionId::resolve(&cad_board::api::Board, Self, &board_core::resolution::Resolution<cad_board::api::InView>) -> core::result::Result<alloc::vec::Vec<cad_board::table::Fact>, cad_board::api::BoardError>
 pub fn cad_board::api::DimensionId::unknown(self) -> cad_board::api::BoardError
+impl board_core::handle::Stored<cad_board::api::Cad, cad_board::api::Board> for cad_board::api::ExpansionId
+pub fn cad_board::api::ExpansionId::edges(&cad_board::api::Board, &cad_board::api::Expansion) -> alloc::vec::Vec<(cad_board::api::EdgeKind, board_core::table::Key<cad_board::api::NodeKind>)>
+pub fn cad_board::api::ExpansionId::fact(&cad_board::api::Board, Self, core::convert::Infallible) -> core::result::Result<cad_board::table::Fact, cad_board::api::BoardError>
+pub fn cad_board::api::ExpansionId::unknown(self) -> cad_board::api::BoardError
 impl board_core::handle::Stored<cad_board::api::Cad, cad_board::api::Board> for cad_board::api::ExportId
 pub fn cad_board::api::ExportId::admit(&cad_board::api::Board, &cad_board::api::Export) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::ExportId::fact(&cad_board::api::Board, Self, core::convert::Infallible) -> core::result::Result<cad_board::table::Fact, cad_board::api::BoardError>
@@ -1800,6 +1809,17 @@ pub fn cad_board::api::DimensionId::record(&cad_board::table::Record) -> core::o
 pub fn cad_board::api::DimensionId::resolution(&cad_board::table::Resolved) -> core::option::Option<&board_core::resolution::Resolution<cad_board::api::InView>>
 pub fn cad_board::api::DimensionId::wrap(cad_board::api::Dimension) -> cad_board::table::Record
 pub fn cad_board::api::DimensionId::wrap_resolution(board_core::resolution::Resolution<cad_board::api::InView>) -> core::option::Option<cad_board::table::Resolved>
+impl board_core::handle::Handle<cad_board::api::Cad> for cad_board::api::ExpansionId
+pub type cad_board::api::ExpansionId::Fact = never
+pub type cad_board::api::ExpansionId::Record = cad_board::api::Expansion
+pub type cad_board::api::ExpansionId::Resolved = never
+pub fn cad_board::api::ExpansionId::at(usize) -> Self
+pub fn cad_board::api::ExpansionId::key(self) -> board_core::table::Key<cad_board::api::NodeKind>
+pub fn cad_board::api::ExpansionId::keys(&board_core::table::Table<cad_board::api::Cad>) -> alloc::vec::Vec<board_core::table::Key<cad_board::api::NodeKind>>
+pub fn cad_board::api::ExpansionId::record(&cad_board::table::Record) -> core::option::Option<&cad_board::api::Expansion>
+pub fn cad_board::api::ExpansionId::resolution(&cad_board::table::Resolved) -> core::option::Option<&board_core::resolution::Resolution<core::convert::Infallible>>
+pub fn cad_board::api::ExpansionId::wrap(cad_board::api::Expansion) -> cad_board::table::Record
+pub fn cad_board::api::ExpansionId::wrap_resolution(board_core::resolution::Resolution<core::convert::Infallible>) -> core::option::Option<cad_board::table::Resolved>
 impl board_core::handle::Handle<cad_board::api::Cad> for cad_board::api::ExportId
 pub type cad_board::api::ExportId::Fact = never
 pub type cad_board::api::ExportId::Record = cad_board::api::Export
@@ -1928,6 +1948,8 @@ impl board_core::handle::Node<cad_board::api::Cad> for cad_board::api::Datum
 pub type cad_board::api::Datum::Id = cad_board::api::DatumId
 impl board_core::handle::Node<cad_board::api::Cad> for cad_board::api::Dimension
 pub type cad_board::api::Dimension::Id = cad_board::api::DimensionId
+impl board_core::handle::Node<cad_board::api::Cad> for cad_board::api::Expansion
+pub type cad_board::api::Expansion::Id = cad_board::api::ExpansionId
 impl board_core::handle::Node<cad_board::api::Cad> for cad_board::api::Export
 pub type cad_board::api::Export::Id = cad_board::api::ExportId
 impl board_core::handle::Node<cad_board::api::Cad> for cad_board::api::HistoryNode
@@ -1976,6 +1998,10 @@ pub fn cad_board::api::DimensionId::edges(&cad_board::api::Board, &cad_board::ap
 pub fn cad_board::api::DimensionId::fact(&cad_board::api::Board, Self, cad_board::api::DimensionFact) -> core::result::Result<cad_board::table::Fact, cad_board::api::BoardError>
 pub fn cad_board::api::DimensionId::resolve(&cad_board::api::Board, Self, &board_core::resolution::Resolution<cad_board::api::InView>) -> core::result::Result<alloc::vec::Vec<cad_board::table::Fact>, cad_board::api::BoardError>
 pub fn cad_board::api::DimensionId::unknown(self) -> cad_board::api::BoardError
+impl board_core::handle::Stored<cad_board::api::Cad, cad_board::api::Board> for cad_board::api::ExpansionId
+pub fn cad_board::api::ExpansionId::edges(&cad_board::api::Board, &cad_board::api::Expansion) -> alloc::vec::Vec<(cad_board::api::EdgeKind, board_core::table::Key<cad_board::api::NodeKind>)>
+pub fn cad_board::api::ExpansionId::fact(&cad_board::api::Board, Self, core::convert::Infallible) -> core::result::Result<cad_board::table::Fact, cad_board::api::BoardError>
+pub fn cad_board::api::ExpansionId::unknown(self) -> cad_board::api::BoardError
 impl board_core::handle::Stored<cad_board::api::Cad, cad_board::api::Board> for cad_board::api::ExportId
 pub fn cad_board::api::ExportId::admit(&cad_board::api::Board, &cad_board::api::Export) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::ExportId::fact(&cad_board::api::Board, Self, core::convert::Infallible) -> core::result::Result<cad_board::table::Fact, cad_board::api::BoardError>
@@ -2295,6 +2321,45 @@ pub fn cad_board::api::Euler::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::Euler
 pub fn cad_board::api::Euler::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::Euler
+pub struct cad_board::api::Expansion
+impl board_core::handle::Node<cad_board::api::Cad> for cad_board::api::Expansion
+pub type cad_board::api::Expansion::Id = cad_board::api::ExpansionId
+impl core::clone::Clone for cad_board::api::Expansion
+pub fn cad_board::api::Expansion::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Expansion
+pub fn cad_board::api::Expansion::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Expansion
+pub fn cad_board::api::Expansion::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::ExpansionId(_)
+impl board_core::handle::Handle<cad_board::api::Cad> for cad_board::api::ExpansionId
+pub type cad_board::api::ExpansionId::Fact = never
+pub type cad_board::api::ExpansionId::Record = cad_board::api::Expansion
+pub type cad_board::api::ExpansionId::Resolved = never
+pub fn cad_board::api::ExpansionId::at(usize) -> Self
+pub fn cad_board::api::ExpansionId::key(self) -> board_core::table::Key<cad_board::api::NodeKind>
+pub fn cad_board::api::ExpansionId::keys(&board_core::table::Table<cad_board::api::Cad>) -> alloc::vec::Vec<board_core::table::Key<cad_board::api::NodeKind>>
+pub fn cad_board::api::ExpansionId::record(&cad_board::table::Record) -> core::option::Option<&cad_board::api::Expansion>
+pub fn cad_board::api::ExpansionId::resolution(&cad_board::table::Resolved) -> core::option::Option<&board_core::resolution::Resolution<core::convert::Infallible>>
+pub fn cad_board::api::ExpansionId::wrap(cad_board::api::Expansion) -> cad_board::table::Record
+pub fn cad_board::api::ExpansionId::wrap_resolution(board_core::resolution::Resolution<core::convert::Infallible>) -> core::option::Option<cad_board::table::Resolved>
+impl board_core::handle::Stored<cad_board::api::Cad, cad_board::api::Board> for cad_board::api::ExpansionId
+pub fn cad_board::api::ExpansionId::edges(&cad_board::api::Board, &cad_board::api::Expansion) -> alloc::vec::Vec<(cad_board::api::EdgeKind, board_core::table::Key<cad_board::api::NodeKind>)>
+pub fn cad_board::api::ExpansionId::fact(&cad_board::api::Board, Self, core::convert::Infallible) -> core::result::Result<cad_board::table::Fact, cad_board::api::BoardError>
+pub fn cad_board::api::ExpansionId::unknown(self) -> cad_board::api::BoardError
+impl core::clone::Clone for cad_board::api::ExpansionId
+pub fn cad_board::api::ExpansionId::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::ExpansionId
+impl core::cmp::Ord for cad_board::api::ExpansionId
+pub fn cad_board::api::ExpansionId::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for cad_board::api::ExpansionId
+pub fn cad_board::api::ExpansionId::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for cad_board::api::ExpansionId
+pub fn cad_board::api::ExpansionId::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for cad_board::api::ExpansionId
+pub fn cad_board::api::ExpansionId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::ExpansionId
+pub fn cad_board::api::ExpansionId::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::ExpansionId
 pub struct cad_board::api::Export
 impl cad_board::api::Export
 pub fn cad_board::api::Export::format(&self) -> cad_board::api::ExportFormat
@@ -2563,6 +2628,13 @@ pub fn cad_board::api::InterfaceId::fmt(&self, &mut core::fmt::Formatter<'_>) ->
 impl core::hash::Hash for cad_board::api::InterfaceId
 pub fn cad_board::api::InterfaceId::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::InterfaceId
+pub struct cad_board::api::Mark(_)
+impl core::clone::Clone for cad_board::api::Mark
+pub fn cad_board::api::Mark::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Mark
+pub fn cad_board::api::Mark::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Mark
+pub fn cad_board::api::Mark::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::Mate
 impl cad_board::api::Mate
 pub fn cad_board::api::Mate::ends(&self) -> &[cad_board::api::MateEnd; 2]

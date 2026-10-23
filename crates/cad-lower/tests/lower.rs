@@ -134,7 +134,7 @@ fn a_rectangle_off_the_origin_is_pinned_by_two_offsets() {
 /// Object names are safe: a scoped label has no dot.
 #[test]
 fn scoped_labels_become_safe_object_names() {
-    let src = ": slab ( -- sketch )\n  \\ the slab\n  \\ example: slab :as base\n  xy sketch b :at 0 mm origin 40 mm 20 mm rect end-sketch b ;\nslab :as left\nleft 3 mm pad\n";
+    let src = ": slab ( -- sketch )\n  gloss \"the slab\" example \"slab :as base\"\n  xy sketch b :at 0 mm origin 40 mm 20 mm rect end-sketch b ;\nslab :as left\nleft 3 mm pad\n";
     let r = checked(src);
     let b = lower(r.board(), r.program()).expect("lowers");
     assert_eq!(b.sketches[0].name, "left_b");

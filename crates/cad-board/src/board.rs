@@ -202,6 +202,7 @@ pub enum BoardError {
     },
     UnknownBalloon(crate::balloon::BalloonId),
     UnknownBomTable(crate::balloon::BomTableId),
+    UnknownExpansion(crate::expansion::ExpansionId),
     /// The kernel reports a balloon elsewhere than the board placed it: its
     /// tip and bubble placed (none yet), and as reported.
     BalloonMoved {

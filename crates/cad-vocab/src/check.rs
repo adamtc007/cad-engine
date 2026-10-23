@@ -30,7 +30,7 @@ use dsl_diagnostics::DiagnosticSeverity;
 use dsl_diagnostics::{Diagnostic, DiagnosticBag};
 
 use crate::geom::{Profile, ProfileKind};
-use crate::lexicon::{Entry, Lexicon, Op};
+use crate::lexicon::{Entry, Lexicon, Op, Vocab};
 use crate::pack::Turn;
 use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
 use crate::program::{Axis, PatternKind, Program};
@@ -62,6 +62,9 @@ pub struct Report {
     /// The interfaces left on the stack: what the part exposes, by identity.
     pub(crate) exposed: Vec<InterfaceId>,
     pub(crate) problems: Vec<Problem>,
+    /// The words the source defined, in the order written, as `vocabulary`
+    /// serves them (their pack given at [`Report::vocabulary`]).
+    pub(crate) definitions: Vec<Vocab>,
     #[cfg(any(test, feature = "test-fixtures"))]
     pub(crate) stack: Vec<Ty>,
     /// Builds the board could not predict and `known` does not cover: the
@@ -294,6 +297,19 @@ impl ErroredSketch {
 }
 
 impl Report {
+    /// The source's own words (rule 11: signature, gloss and example, as
+    /// the base words'), served under `pack`: the file's own name, its
+    /// scope (a definition is not shared beyond its file).
+    pub fn vocabulary(&self, pack: &str) -> Vec<Vocab> {
+        self.definitions
+            .iter()
+            .map(|v| Vocab {
+                domain: pack.to_owned(),
+                ..v.clone()
+            })
+            .collect()
+    }
+
     pub fn has_errors(&self) -> bool {
         self.problems
             .iter()
@@ -449,7 +465,21 @@ fn run_all<'a>(
     m.finish();
     let mut problems = m.problems;
     problems.sort_by_key(|p| (p.loc.line, p.loc.col));
+    let definitions = m
+        .defined
+        .iter()
+        .filter_map(|n| m.defs.get(n))
+        .map(|d| Vocab {
+            name: d.name.clone(),
+            signature: d.signature.render(),
+            gloss: d.gloss.clone(),
+            example: d.example.clone(),
+            binds: None,
+            domain: String::new(),
+        })
+        .collect();
     Report {
+        definitions,
         board: m.board,
         #[cfg(any(test, feature = "test-fixtures"))]
         solids: m.stack.iter().filter_map(|s| s.value.solid()).collect(),
@@ -1246,6 +1276,8 @@ pub(crate) fn named_hole(named: &[Named]) -> Option<(&str, Ty, Loc)> {
 pub(crate) struct Definition {
     pub(crate) name: String,
     pub(crate) signature: Signature,
+    pub(crate) gloss: String,
+    pub(crate) example: String,
     pub(crate) body: Vec<Token>,
     /// The body makes sketches or features, so a call needs `:as <name>`.
     pub(crate) labelled: bool,
@@ -1265,6 +1297,8 @@ pub(crate) struct Machine<'a> {
     /// Inputs a definition body reached for below its own values, deepest first.
     pub(crate) inferred: Vec<Ty>,
     pub(crate) defs: HashMap<String, Rc<Definition>>,
+    /// The definitions this source made, in the order written.
+    pub(crate) defined: Vec<String>,
     pub(crate) names: HashMap<String, Slot>,
     pub(crate) open: Option<Open>,
     pub(crate) last: Option<Last>,
@@ -1422,6 +1456,7 @@ impl<'a> Machine<'a> {
             stack: Vec::new(),
             inferred: Vec::new(),
             defs,
+            defined: Vec::new(),
             names: HashMap::new(),
             open: None,
             last: None,
@@ -2636,6 +2671,9 @@ impl<'a> Machine<'a> {
         }
         self.labelled |= def.labelled;
         let scoped = label.is_some();
+        // a use named in the source is a node of the outline, holding what
+        // its expansion makes; a placeholder's is not
+        let used = bind.clone().map(|path| (path, self.board.mark()));
         if let Some(n) = label {
             self.scope.push(n);
         }
@@ -2645,6 +2683,11 @@ impl<'a> Machine<'a> {
         self.depth = self.depth.saturating_sub(1);
         if scoped {
             self.scope.pop();
+        }
+        if let Some((path, mark)) = used
+            && let Err(e) = self.board.expanded(path, def.name.clone(), &mark)
+        {
+            self.board_problem(e, loc);
         }
         if let (Some(path), [_]) = (bind, def.signature.outputs.as_slice())
             && let Some(top) = self.stack.last().cloned()
@@ -2797,7 +2840,7 @@ impl<'a> Machine<'a> {
 
     // ---- definitions --------------------------------------------------------
 
-    /// `: name ( sig ) \ gloss \ example: ... body ;` Returns the index after `;`.
+    /// `: name ( sig ) gloss "…" example "…" body ;` Returns the index after `;`.
     pub(crate) fn define(&mut self, toks: &[Token], i: usize) -> usize {
         let Some((first, rest)) = toks.get(i..).and_then(<[Token]>::split_first) else {
             return toks.len();
@@ -2843,31 +2886,31 @@ impl<'a> Machine<'a> {
             self.problem(incomplete(Missing::Signature), *name_loc);
             return;
         };
-        let gloss = match header.get(2) {
-            Some(Token {
-                kind: TokenKind::Comment(c),
-                ..
-            }) if !c.is_empty() && !c.starts_with("example:") => Some(c),
+        // `gloss "…"` and `example "…"`, each a keyword and its text, in that order
+        let text = |at: usize, key: &str| match header.get(at..) {
+            Some(
+                [
+                    Token {
+                        kind: TokenKind::Word(w),
+                        ..
+                    },
+                    Token {
+                        kind: TokenKind::Text(t),
+                        ..
+                    },
+                    ..,
+                ],
+            ) if w == key && !t.trim().is_empty() => Some(t.clone()),
             Some(_) | None => None,
         };
-        if gloss.is_none() {
+        let Some(gloss) = text(2, "gloss") else {
             self.problem(incomplete(Missing::Gloss), *name_loc);
             return;
-        }
-        let example = match header.get(3) {
-            Some(Token {
-                kind: TokenKind::Comment(c),
-                ..
-            }) => c
-                .strip_prefix("example:")
-                .map(str::trim)
-                .filter(|rest| !rest.is_empty()),
-            Some(_) | None => None,
         };
-        if example.is_none() {
+        let Some(example) = text(4, "example") else {
             self.problem(incomplete(Missing::Example), *name_loc);
             return;
-        }
+        };
         let types = |items: &[String]| -> Result<Vec<Ty>, String> {
             items
                 .iter()
@@ -2905,7 +2948,7 @@ impl<'a> Machine<'a> {
             return;
         }
         let mut body = Vec::new();
-        for t in header.iter().skip(4) {
+        for t in header.iter().skip(6) {
             match &t.kind {
                 TokenKind::Comment(_) => {}
                 TokenKind::DefStart => self.problem(ProblemKind::NestedDefinition, t.loc),
@@ -2965,11 +3008,14 @@ impl<'a> Machine<'a> {
             );
             return;
         }
+        self.defined.push(name.clone());
         self.defs.insert(
             name.clone(),
             Rc::new(Definition {
                 name: name.clone(),
                 signature: declared,
+                gloss,
+                example,
                 body,
                 labelled,
             }),
@@ -3300,8 +3346,8 @@ mod tests {
 
     // ---- ruling 6: names inside definitions are scoped ----------------------------------
 
-    const BLANK: &str = ": outline-40 ( -- sketch )\n  \\ the 40 x 20 outline-40 outline\n  \\ example: outline-40 :as base\n  xy sketch b :at 0 mm origin 40 mm 20 mm rect end-sketch b ;\n";
-    const SLAB: &str = ": slab ( -- solid )\n  \\ a 40 x 20 slab, 10 thick\n  \\ example: slab :as base\n  outline-40 :as b 10 mm pad ;\n";
+    const BLANK: &str = ": outline-40 ( -- sketch )\n  gloss \"the 40 x 20 outline-40 outline\" example \"outline-40 :as base\"\n  xy sketch b :at 0 mm origin 40 mm 20 mm rect end-sketch b ;\n";
+    const SLAB: &str = ": slab ( -- solid )\n  gloss \"a 40 x 20 slab, 10 thick\" example \"slab :as base\"\n  outline-40 :as b 10 mm pad ;\n";
 
     #[test]
     fn a_definition_checks_and_is_usable() {
@@ -3321,7 +3367,7 @@ mod tests {
                 word: "outline-40".into()
             }]
         );
-        assert_eq!(at(&r), vec![(5, 1)]);
+        assert_eq!(at(&r), vec![(4, 1)]);
         assert_eq!(r.board.names(), vec!["_1.b", "pad"]);
     }
 
@@ -3353,7 +3399,7 @@ mod tests {
     #[test]
     fn a_definition_calling_a_naming_definition_must_say_as_too() {
         let r = run(&format!(
-            "{BLANK}: bad ( -- solid )\n  \\ forgets the name\n  \\ example: bad\n  outline-40 10 mm pad ;\n"
+            "{BLANK}: bad ( -- solid )\n  gloss \"forgets the name\" example \"bad\"\n  outline-40 10 mm pad ;\n"
         ));
         assert!(kinds(&r).contains(&ProblemKind::NameRequired {
             word: "outline-40".into()
@@ -3376,10 +3422,10 @@ mod tests {
 
     #[test]
     fn a_definition_that_makes_nothing_takes_no_as() {
-        let src = ": points ( -- point2 )\n  \\ the origin\n  \\ example: points\n  origin ;\npoints :as x\n";
+        let src = ": points ( -- point2 )\n  gloss \"the origin\" example \"points\"\n  origin ;\npoints :as x\n";
         assert!(has(src, named("points", "as", NamedWhy::Unknown)));
         let plain = run(
-            ": points ( -- point2 )\n  \\ the origin\n  \\ example: points\n  origin ;\npoints\n",
+            ": points ( -- point2 )\n  gloss \"the origin\" example \"points\"\n  origin ;\npoints\n",
         );
         assert!(plain.is_clean(), "{:?}", plain.problems);
         assert_eq!(plain.stack, vec![Ty::Point2]);
@@ -3391,7 +3437,7 @@ mod tests {
     #[test]
     fn a_definition_without_an_example_is_refused() {
         let r = run(
-            ": outline-40 ( -- sketch )\n  \\ the outline-40\n  xy sketch b :at 0 mm origin 40 mm 20 mm rect end-sketch b ;\noutline-40 :as x\n",
+            ": outline-40 ( -- sketch )\n  gloss \"the outline-40\"\n  xy sketch b :at 0 mm origin 40 mm 20 mm rect end-sketch b ;\noutline-40 :as x\n",
         );
         assert_eq!(
             kinds(&r),
@@ -3408,7 +3454,7 @@ mod tests {
 
     #[test]
     fn a_definition_without_a_gloss_or_signature_is_refused() {
-        let no_gloss = run(": w ( -- point2 )\n  \\ example: w\n  origin ;\n");
+        let no_gloss = run(": w ( -- point2 )\n  example \"w\"\n  origin ;\n");
         assert_eq!(
             kinds(&no_gloss),
             vec![ProblemKind::IncompleteDefinition {
@@ -3416,7 +3462,16 @@ mod tests {
                 missing: Missing::Gloss
             }]
         );
-        let no_sig = run(": w\n  \\ a word\n  \\ example: w\n  origin ;\n");
+        // a comment is not a gloss: what the reader serves is written as one
+        let commented = run(": w ( -- point2 )\n  \\ a word\n  \\ example: w\n  origin ;\n");
+        assert_eq!(
+            kinds(&commented),
+            vec![ProblemKind::IncompleteDefinition {
+                word: "w".into(),
+                missing: Missing::Gloss
+            }]
+        );
+        let no_sig = run(": w\n  gloss \"a word\" example \"w\"\n  origin ;\n");
         assert_eq!(
             kinds(&no_sig),
             vec![ProblemKind::IncompleteDefinition {
@@ -3424,7 +3479,7 @@ mod tests {
                 missing: Missing::Signature
             }]
         );
-        let empty_example = run(": w ( -- point2 )\n  \\ a word\n  \\ example:\n  origin ;\n");
+        let empty_example = run(": w ( -- point2 )\n  gloss \"a word\" example \"\"\n  origin ;\n");
         assert_eq!(
             kinds(&empty_example),
             vec![ProblemKind::IncompleteDefinition {
@@ -3438,7 +3493,7 @@ mod tests {
     #[test]
     fn a_signature_that_disagrees_with_its_body_is_refused() {
         let r = run(
-            ": outline-40 ( -- solid )\n  \\ the outline-40\n  \\ example: outline-40 :as x\n  xy sketch b :at 0 mm origin 40 mm 20 mm rect end-sketch b ;\noutline-40 :as x\n",
+            ": outline-40 ( -- solid )\n  gloss \"the outline-40\" example \"outline-40 :as x\"\n  xy sketch b :at 0 mm origin 40 mm 20 mm rect end-sketch b ;\noutline-40 :as x\n",
         );
         assert_eq!(
             kinds(&r),
@@ -3457,11 +3512,12 @@ mod tests {
     #[test]
     fn inputs_are_inferred_from_the_body() {
         let ok = run(
-            ": thick ( sketch length -- solid )\n  \\ pad it\n  \\ example: outline 5 mm thick :as slab\n  pad ;\n",
+            ": thick ( sketch length -- solid )\n  gloss \"pad it\" example \"outline 5 mm thick :as slab\"\n  pad ;\n",
         );
         assert!(ok.is_clean(), "{:?}", ok.problems);
-        let wrong =
-            run(": thick ( length -- solid )\n  \\ pad it\n  \\ example: 5 mm thick\n  pad ;\n");
+        let wrong = run(
+            ": thick ( length -- solid )\n  gloss \"pad it\" example \"5 mm thick\"\n  pad ;\n",
+        );
         assert!(matches!(
             kinds(&wrong).as_slice(),
             [ProblemKind::SignatureMismatch { .. }]
@@ -3472,7 +3528,7 @@ mod tests {
     #[test]
     fn a_definition_with_three_kinds_of_input_is_refused() {
         let r = run(
-            ": three ( length angle sketch -- )\n  \\ eats three kinds\n  \\ example: three\n  rect ;\n",
+            ": three ( length angle sketch -- )\n  gloss \"eats three kinds\" example \"three\"\n  rect ;\n",
         );
         assert_eq!(
             kinds(&r),
@@ -3487,7 +3543,7 @@ mod tests {
     #[test]
     fn a_like_unit_group_is_not_too_many_inputs() {
         let r = run(
-            ": lens ( length length length -- )\n  \\ eats three lengths\n  \\ example: lens\n  origin ;\n",
+            ": lens ( length length length -- )\n  gloss \"eats three lengths\" example \"lens\"\n  origin ;\n",
         );
         assert!(
             !kinds(&r)
@@ -3496,7 +3552,7 @@ mod tests {
         );
         // two kinds, however many of each, are fine too
         let two = run(
-            ": mix ( length length point2 -- )\n  \\ w h anchor\n  \\ example: mix\n  origin ;\n",
+            ": mix ( length length point2 -- )\n  gloss \"w h anchor\" example \"mix\"\n  origin ;\n",
         );
         assert!(
             !kinds(&two)
@@ -3507,12 +3563,12 @@ mod tests {
 
     #[test]
     fn a_definition_names_types_not_labels() {
-        let r = run(": w ( -- thing )\n  \\ a word\n  \\ example: w\n  origin ;\n");
+        let r = run(": w ( -- thing )\n  gloss \"a word\" example \"w\"\n  origin ;\n");
         assert!(matches!(
             kinds(&r).as_slice(),
             [ProblemKind::BadStackComment(_)]
         ));
-        let plane = run(": p ( -- plane )\n  \\ the plane\n  \\ example: p\n  xy ;\np\n");
+        let plane = run(": p ( -- plane )\n  gloss \"the plane\" example \"p\"\n  xy ;\np\n");
         assert!(plane.is_clean(), "{:?}", plane.problems);
         assert_eq!(plane.stack, vec![Ty::Plane]);
     }
@@ -3521,7 +3577,7 @@ mod tests {
     #[test]
     fn a_long_definition_is_a_warning() {
         let r = run(
-            ": eight ( -- point2 point2 point2 point2 point2 point2 point2 point2 )\n  \\ eight origins\n  \\ example: eight\n  origin origin origin origin origin origin origin origin ;\neight\n",
+            ": eight ( -- point2 point2 point2 point2 point2 point2 point2 point2 )\n  gloss \"eight origins\" example \"eight\"\n  origin origin origin origin origin origin origin origin ;\neight\n",
         );
         assert_eq!(
             kinds(&r),
@@ -3530,6 +3586,7 @@ mod tests {
                 words: 8
             }]
         );
+        assert_eq!(r.problems[0].kind.code(), "W0003");
         assert!(!r.has_errors());
         assert!(!r.is_clean());
         assert_eq!(r.stack.len(), 8);
@@ -3537,7 +3594,7 @@ mod tests {
 
     #[test]
     fn definitions_cannot_nest_or_dangle() {
-        let nested = run(": a ( -- point2 )\n  \\ g\n  \\ example: a\n  : b origin ; ;\n");
+        let nested = run(": a ( -- point2 )\n  gloss \"g\" example \"a\"\n  : b origin ; ;\n");
         assert!(!nested.problems.is_empty());
         assert_eq!(kinds(&run(";\n")), vec![ProblemKind::StrayDefinitionEnd]);
         assert_eq!(
@@ -3548,7 +3605,7 @@ mod tests {
 
     #[test]
     fn a_definition_cannot_take_a_word_or_name_already_used() {
-        let r = run(": pad ( -- point2 )\n  \\ g\n  \\ example: pad\n  origin ;\n");
+        let r = run(": pad ( -- point2 )\n  gloss \"g\" example \"pad\"\n  origin ;\n");
         assert_eq!(kinds(&r), vec![ProblemKind::ReservedName("pad".into())]);
     }
 
@@ -4965,7 +5022,7 @@ mod tests {
     /// `Anchor` is retired: a definition cannot name it.
     #[test]
     fn anchor_is_retired() {
-        let r = run(": w ( -- anchor )\n  \\ a word\n  \\ example: w\n  origin ;\n");
+        let r = run(": w ( -- anchor )\n  gloss \"a word\" example \"w\"\n  origin ;\n");
         assert!(matches!(
             kinds(&r).as_slice(),
             [ProblemKind::BadStackComment(_)]

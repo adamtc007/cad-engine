@@ -273,6 +273,28 @@ async fn vocabulary_serves_one_pack() {
     assert!(words.iter().all(|w| w["domain"] == "assembly"), "{r}");
 }
 
+/// With a file, `vocabulary` serves that file's own definitions too, under
+/// the file's name as their pack (T4.3 step 3; rule 11).
+#[tokio::test]
+async fn vocabulary_serves_a_files_definitions_under_its_name() {
+    let path = scratch(
+        "bracket.cad",
+        ": slab ( sketch -- solid )\n  gloss \"the profile padded 10 thick\" example \"outline slab :as left\"\n  10 mm pad :as top ;\n",
+    );
+    let mut c = Client::start().await;
+    let r = c
+        .call("vocabulary", json!({ "path": path, "domain": "bracket" }))
+        .await;
+    let words = r["words"].as_array().unwrap();
+    assert_eq!(words.len(), 1, "{r}");
+    assert_eq!(words[0]["word"], "slab");
+    assert_eq!(words[0]["signature"], "( sketch -- solid )");
+    assert_eq!(words[0]["gloss"], "the profile padded 10 thick");
+    assert_eq!(words[0]["example"], "outline slab :as left");
+    let all = c.call("vocabulary", json!({ "path": path })).await;
+    assert_eq!(all["words"].as_array().unwrap().len(), 74, "{all}");
+}
+
 #[tokio::test]
 async fn check_of_the_plate_is_clean_with_both_sketches_fully_constrained() {
     let mut c = Client::start().await;

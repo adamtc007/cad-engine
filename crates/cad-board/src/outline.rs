@@ -141,7 +141,8 @@ impl Board {
             | Record::Choice(_)
             | Record::Bom(_)
             | Record::Balloon(_)
-            | Record::BomTable(_) => None,
+            | Record::BomTable(_)
+            | Record::Expansion(_) => None,
         }
     }
 
@@ -162,7 +163,8 @@ impl Board {
             | Record::Choice(_)
             | Record::Bom(_)
             | Record::Balloon(_)
-            | Record::BomTable(_) => None,
+            | Record::BomTable(_)
+            | Record::Expansion(_) => None,
         }
     }
 
@@ -189,13 +191,24 @@ impl Board {
 
 impl Outlines<Cad> for Board {
     fn member(&self, key: Key) -> Option<Entry> {
-        let named = |name: &str, kind: &str| Some(Entry::new(name, kind).of(id_of(key)));
+        // a node made in a definition's expansion is named in its use's scope
+        let named = |name: &str, kind: &str| {
+            let local = self.local(name).map_or(name, |(_, n)| n);
+            Some(Entry::new(local, kind).of(id_of(key)))
+        };
+        // the history and the uses are named in the design or a use, where
+        // they were made, wherever they are held (a sketch made outside a
+        // use and padded inside it is the design's)
+        let made = |name: &str, kind: &str| {
+            let scope = self.local(name).map(|(s, _)| s).unwrap_or_default();
+            named(name, kind).map(|e| e.scoped(scope))
+        };
         match self.table.get(key)?.record() {
             Record::History(HistoryNode::Sketch { name, .. }) => {
-                named(name, "sketch").map(Entry::opening)
+                made(name, "sketch").map(Entry::opening)
             }
             Record::History(HistoryNode::Feature { name, kind }) => {
-                named(name, &format!("{kind:?}").to_lowercase())
+                made(name, &format!("{kind:?}").to_lowercase())
             }
             Record::Datum(d) => named(d.name(), "datum"),
             Record::Interface(i) => named(i.name(), "interface"),
@@ -227,6 +240,9 @@ impl Outlines<Cad> for Board {
             Record::Bom(b) => named(b.name(), "bom"),
             Record::Balloon(b) => named(b.name(), "balloon"),
             Record::BomTable(t) => named(t.name(), "bom-table"),
+            // a use of a definition: of its word, what it made inside it, shut
+            // until it is asked for
+            Record::Expansion(e) => made(e.name(), e.word()).map(|e| e.opening().collapsed()),
             // a choice point is its step's, and shows on it
             Record::Reference(_) | Record::Export(_) | Record::Choice(_) => None,
         }
@@ -310,7 +326,8 @@ impl Outlines<Cad> for Board {
             | Record::Choice(_)
             | Record::Bom(_)
             | Record::Balloon(_)
-            | Record::BomTable(_) => Vec::new(),
+            | Record::BomTable(_)
+            | Record::Expansion(_) => Vec::new(),
         }
     }
 
@@ -379,7 +396,8 @@ impl Outlines<Cad> for Board {
             | Record::Choice(_)
             | Record::Bom(_)
             | Record::Balloon(_)
-            | Record::BomTable(_) => {}
+            | Record::BomTable(_)
+            | Record::Expansion(_) => {}
         }
         if let Some(set) = self
             .finished(key)
@@ -497,7 +515,8 @@ impl Outlines<Cad> for Board {
             | Record::Choice(_)
             | Record::Bom(_)
             | Record::Balloon(_)
-            | Record::BomTable(_) => {
+            | Record::BomTable(_)
+            | Record::Expansion(_) => {
                 row.resolution().is_some()
                     || row
                         .facts()

@@ -3,10 +3,10 @@
 # line per crate, the number and one short reason for the last change. The
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
-board-core 165 # cad-core-001 step 8: the outline — Entry, Outline (tree, text, JSON, path_of), Outlines, Standing, Phase, Collision, Table::keys and all_edges, EdgeKind::nests
-cad-board 299 # cad-core-003 step 2: Board::body_tips and Board::operands, what a boolean may take and took, for the checker's judgement
+board-core 167 # cad-core-003 step 3: Entry::collapsed and Entry::scoped, a use of a definition shut until asked for and a node named where it was made
+cad-board 301 # cad-core-003 step 3: Board::mark and Board::expanded, a use of a definition recorded as the node holding its expansion
 cad-engine 46 # cad-core-002 step 6: Outcome::liveness, the liveness ledger beside the three (LivenessFacts, a *Facts record)
 cad-freecad 17 # cad-asm-004 step 3: render_assembly
 cad-lower 6 # cad-core-000 step 1: Feature::name, the object name a build tells the report to give in full (Body::in_full)
 cad-mcp 12 # cad-core-001 step 8: the outline tool
-cad-vocab 71 # cad-core-003 step 2: FeatureItem::blank and FeatureItem::operands, a body of its own and a boolean's two, for lowering
+cad-vocab 72 # cad-core-003 step 3: Report::vocabulary, a file's own definitions served under its name

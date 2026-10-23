@@ -55,6 +55,7 @@ pub enum NodeKind {
     Bom,
     Balloon,
     BomTable,
+    Expansion,
 }
 
 /// Sketches and features are numbered by their place in the history (the
@@ -77,7 +78,8 @@ impl core::Kind for NodeKind {
             | NodeKind::Choice
             | NodeKind::Bom
             | NodeKind::Balloon
-            | NodeKind::BomTable => false,
+            | NodeKind::BomTable
+            | NodeKind::Expansion => false,
         }
     }
 }
@@ -154,6 +156,7 @@ pub enum Record {
     Bom(Bom),
     Balloon(Balloon),
     BomTable(BomTable),
+    Expansion(crate::expansion::Expansion),
 }
 
 impl core::Record for Record {
@@ -178,6 +181,7 @@ impl core::Record for Record {
             Record::Bom(_) => NodeKind::Bom,
             Record::Balloon(_) => NodeKind::Balloon,
             Record::BomTable(_) => NodeKind::BomTable,
+            Record::Expansion(_) => NodeKind::Expansion,
         }
     }
 }
@@ -581,7 +585,8 @@ impl core::Handle<Cad> for NodeId {
             | Record::Choice(_)
             | Record::Bom(_)
             | Record::Balloon(_)
-            | Record::BomTable(_) => None,
+            | Record::BomTable(_)
+            | Record::Expansion(_) => None,
         }
     }
     unresolved!();

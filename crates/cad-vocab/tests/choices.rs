@@ -214,7 +214,7 @@ block sides-of edges-of vertical 4 mm :or 2 mm fillet :as corners
             .contains("`:at` takes one value")
     );
     let r = check(
-        ": rounded ( edges -- solid )\n  \\ the edges rounded\n  \\ example: block sides-of edges-of rounded\n  5 mm :or 3 mm fillet ;\n",
+        ": rounded ( edges -- solid )\n  gloss \"the edges rounded\" example \"block sides-of edges-of rounded\"\n  5 mm :or 3 mm fillet ;\n",
         &lexicon(),
     );
     assert!(codes(&r).contains(&"C0074"), "{:?}", r.problems());

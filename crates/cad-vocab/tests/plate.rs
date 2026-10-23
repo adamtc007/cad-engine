@@ -265,7 +265,7 @@ fn as_binds_the_identity_of_the_feature() {
 
 #[test]
 fn a_definition_binds_the_identity_of_its_result() {
-    let src = ": outline-40 ( -- sketch )\n  \\ the outline-40\n  \\ example: outline-40 :as base\n  xy sketch b :at 0 mm origin 40 mm 20 mm rect end-sketch b ;\n: slab ( -- solid )\n  \\ a slab\n  \\ example: slab :as left\n  outline-40 :as s 3 mm pad :as top ;\nslab :as left\nleft\n";
+    let src = ": outline-40 ( -- sketch )\n  gloss \"the outline-40\" example \"outline-40 :as base\"\n  xy sketch b :at 0 mm origin 40 mm 20 mm rect end-sketch b ;\n: slab ( -- solid )\n  gloss \"a slab\" example \"slab :as left\"\n  outline-40 :as s 3 mm pad :as top ;\nslab :as left\nleft\n";
     let r = check(src, &lexicon());
     assert!(r.is_clean(), "{:?}", r.problems());
     let top = r.board().find("left.top").expect("left.top");

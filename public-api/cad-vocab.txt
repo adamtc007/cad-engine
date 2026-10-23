@@ -591,6 +591,7 @@ pub fn cad_vocab::api::Report::views_off_sheet(&self, &cad_board::assembly::Boun
 impl cad_vocab::api::Report
 pub fn cad_vocab::api::Report::has_errors(&self) -> bool
 pub fn cad_vocab::api::Report::is_clean(&self) -> bool
+pub fn cad_vocab::api::Report::vocabulary(&self, &str) -> alloc::vec::Vec<cad_vocab::api::Vocab>
 impl core::fmt::Debug for cad_vocab::api::Report
 pub fn cad_vocab::api::Report::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_vocab::api::SketchItem

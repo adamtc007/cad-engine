@@ -241,6 +241,7 @@ pub fn board_core::api::Edge<S>::fmt(&self, &mut core::fmt::Formatter<'_>) -> co
 pub struct board_core::api::Entry
 impl board_core::api::Entry
 pub fn board_core::api::Entry::children(&self) -> &[board_core::api::Entry]
+pub fn board_core::api::Entry::collapsed(self) -> board_core::api::Entry
 pub fn board_core::api::Entry::fact(self, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>) -> board_core::api::Entry
 pub fn board_core::api::Entry::facts(&self) -> &[(alloc::string::String, alloc::string::String)]
 pub fn board_core::api::Entry::graft(self, &str, alloc::vec::Vec<board_core::api::Entry>) -> board_core::api::Entry
@@ -254,6 +255,7 @@ pub fn board_core::api::Entry::opening(self) -> board_core::api::Entry
 pub fn board_core::api::Entry::path(&self) -> &str
 pub fn board_core::api::Entry::phase(&self) -> board_core::api::Phase
 pub fn board_core::api::Entry::same(&self) -> core::option::Option<&str>
+pub fn board_core::api::Entry::scoped(self, impl core::convert::Into<alloc::string::String>) -> board_core::api::Entry
 pub fn board_core::api::Entry::settled(self, bool) -> board_core::api::Entry
 pub fn board_core::api::Entry::settling(self, &dyn core::ops::function::Fn(&str) -> bool) -> board_core::api::Entry
 pub fn board_core::api::Entry::standing(&self) -> core::option::Option<board_core::api::Standing>
