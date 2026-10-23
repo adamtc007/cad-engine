@@ -283,10 +283,11 @@ pub enum Word {
     Largest,
     Smallest,
     From,
+    FilletOf,
 }
 
 impl Word {
-    pub(crate) const ALL: [Word; 50] = [
+    pub(crate) const ALL: [Word; 51] = [
         Word::Sketch,
         Word::Pad,
         Word::Pocket,
@@ -337,6 +338,7 @@ impl Word {
         Word::Largest,
         Word::Smallest,
         Word::From,
+        Word::FilletOf,
     ];
 
     pub fn gloss(self) -> &'static str {
@@ -391,6 +393,7 @@ impl Word {
             Word::Largest => "pick the largest face of a set",
             Word::Smallest => "pick the smallest face of a set",
             Word::From => "pick the nth face of a set counting from an end",
+            Word::FilletOf => "name the faces a fillet or a chamfer made",
         }
     }
 
@@ -447,6 +450,7 @@ impl Word {
             Word::Largest => "largest",
             Word::Smallest => "smallest",
             Word::From => "from",
+            Word::FilletOf => "fillet-of",
         }
     }
 }
@@ -803,6 +807,14 @@ impl Board {
                     return Err(BoardError::NotACut(f));
                 }
             }
+            RefExpr::DressedBy(f) => {
+                if !matches!(
+                    feature(self, f)?,
+                    FeatureKind::Fillet | FeatureKind::Chamfer
+                ) {
+                    return Err(BoardError::NotASweep(f));
+                }
+            }
             RefExpr::WallsOf(f) => {
                 feature(self, f)?;
                 if self.cut_root(f).is_none() {
@@ -881,7 +893,8 @@ impl Board {
             | RefExpr::Between(..)
             | RefExpr::Nearest(..)
             | RefExpr::Extreme(..)
-            | RefExpr::Nth(..) => None,
+            | RefExpr::Nth(..)
+            | RefExpr::DressedBy(_) => None,
         }
     }
 
@@ -1429,6 +1442,7 @@ impl Board {
             Some(RefExpr::SidesOf(f)) => format!("{} sides-of", name(f)),
             Some(RefExpr::Around(f)) => format!("{} around", name(f)),
             Some(RefExpr::WallsOf(f)) => format!("{} walls-of", name(f)),
+            Some(RefExpr::DressedBy(f)) => format!("{} fillet-of", name(f)),
             Some(RefExpr::Facing(f, side)) => format!("{} {}", name(f), side.word()),
             Some(RefExpr::Swept {
                 feature,
@@ -2106,6 +2120,22 @@ impl Board {
                 Some(p) => legal(vec![p]),
                 None => Verdict::Illegal(Why::NoFreeProfile),
             },
+            Word::FilletOf => {
+                let dressed: Vec<NodeId> = (0..at.index().min(self.table.ordered_len()))
+                    .map(NodeId)
+                    .filter(|f| {
+                        self.stands(*f, at)
+                            && self.feature_kind(*f).is_ok_and(|k| {
+                                matches!(k, FeatureKind::Fillet | FeatureKind::Chamfer)
+                            })
+                    })
+                    .collect();
+                if dressed.is_empty() {
+                    Verdict::Illegal(Why::NoFace)
+                } else {
+                    legal(dressed)
+                }
+            }
             Word::FaceOf | Word::FacesOf => {
                 let swept: Vec<NodeId> = (0..at.index().min(self.table.ordered_len()))
                     .map(NodeId)

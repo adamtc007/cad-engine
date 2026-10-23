@@ -171,7 +171,8 @@ impl Machine<'_> {
             | Select::Between
             | Select::Nearest
             | Select::Extreme(_)
-            | Select::Nth => None,
+            | Select::Nth
+            | Select::DressedBy => None,
         };
         if let Some(inner) = inner
             && let Some(why) = self.board.ref_refusal(inner)
@@ -194,6 +195,7 @@ impl Machine<'_> {
             (Select::Around, Some(f), _) => RefExpr::Around(f),
             (Select::Facing(side), Some(f), _) => RefExpr::Facing(f, side),
             (Select::WallsOf, Some(f), _) => RefExpr::WallsOf(f),
+            (Select::DressedBy, Some(f), _) => RefExpr::DressedBy(f),
             (Select::EdgesOf, _, Some(r)) => RefExpr::EdgesOf(r),
             (Select::Filter(o), _, Some(r)) => RefExpr::Filter(r, o),
             (Select::Swept(one), _, _) => match arg.value {
@@ -262,7 +264,8 @@ impl Machine<'_> {
                 | Select::Between
                 | Select::Nearest
                 | Select::Extreme(_)
-                | Select::Nth,
+                | Select::Nth
+                | Select::DressedBy,
                 _,
                 _,
             ) => return Some(vec![Value::Unknown]),
@@ -285,7 +288,8 @@ impl Machine<'_> {
                     | RefExpr::Around(f)
                     | RefExpr::WallsOf(f)
                     | RefExpr::Facing(f, _)
-                    | RefExpr::Swept { feature: f, .. } => self.board.blocked_by(f),
+                    | RefExpr::Swept { feature: f, .. }
+                    | RefExpr::DressedBy(f) => self.board.blocked_by(f),
                     RefExpr::EdgesOf(r)
                     | RefExpr::Filter(r, _)
                     | RefExpr::RidgesOf(r)
@@ -331,6 +335,7 @@ impl Machine<'_> {
             Err(BoardError::NotASweep(n)) | Err(BoardError::NotACut(n)) => {
                 let expected = match sel {
                     Select::Around => "a pocket or a hole",
+                    Select::DressedBy => "a fillet or a chamfer",
                     Select::Swept(_) => "a pad, a pocket, a revolve or a groove",
                     Select::RidgesOf
                     | Select::Between
@@ -438,7 +443,8 @@ impl Machine<'_> {
             | Select::Facing(_)
             | Select::EdgesOf
             | Select::Filter(_)
-            | Select::Swept(_) => return None,
+            | Select::Swept(_)
+            | Select::DressedBy => return None,
         })
     }
 

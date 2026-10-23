@@ -65,6 +65,8 @@ pub enum Origin {
     EndRim,
     /// Made by a cut.
     Cut,
+    /// Made by a dress-up: a fillet's round, a chamfer's bevel (T4.2).
+    Dressed,
     Other,
 }
 

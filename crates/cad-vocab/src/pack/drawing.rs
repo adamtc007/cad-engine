@@ -255,7 +255,8 @@ impl Machine<'_> {
             | Select::Between
             | Select::Nearest
             | Select::Extreme(_)
-            | Select::Nth => return Value::Poison,
+            | Select::Nth
+            | Select::DressedBy => return Value::Poison,
         };
         match self.board.group_item(*id, side) {
             Some(v) => Value::View(v),

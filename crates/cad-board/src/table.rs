@@ -489,7 +489,8 @@ impl core::Stored<Cad, Board> for RefId {
             | RefExpr::Facing(f, _)
             | RefExpr::WallsOf(f)
             | RefExpr::Around(f)
-            | RefExpr::Swept { feature: f, .. } => Some(f.key()),
+            | RefExpr::Swept { feature: f, .. }
+            | RefExpr::DressedBy(f) => Some(f.key()),
             RefExpr::EdgesOf(r)
             | RefExpr::Filter(r, _)
             | RefExpr::RidgesOf(r)

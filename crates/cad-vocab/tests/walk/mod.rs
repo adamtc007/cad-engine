@@ -433,7 +433,8 @@ impl Kind {
             | Word::Nearest
             | Word::Largest
             | Word::Smallest
-            | Word::From => return None,
+            | Word::From
+            | Word::FilletOf => return None,
         })
     }
 }

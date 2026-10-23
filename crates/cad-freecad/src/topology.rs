@@ -26,7 +26,9 @@ fn dot(a: Vec3, b: Vec3) -> f64 {
 }
 
 fn face_origin(names: &str) -> Origin {
-    if names.contains("CUT") {
+    if names.contains(":G;FLT") || names.contains(":G;CHF") {
+        Origin::Dressed
+    } else if names.contains("CUT") {
         Origin::Cut
     } else if names.contains(";FAC;") {
         Origin::StartCap
@@ -327,6 +329,10 @@ mod tests {
         assert_eq!(face_origin("#d:2;:G;XTR;:H126e:7,F"), Origin::Lateral);
         assert_eq!(face_origin("#23:1;:M;CUT;:H-77a:7,F"), Origin::Cut);
         assert_eq!(face_origin("#16:1;:H779,F"), Origin::Other);
+        // a fillet's round and a chamfer's bevel; a face a chamfer only trimmed is not one
+        assert_eq!(face_origin("#13a:1;:G;FLT;:H104e:7,F"), Origin::Dressed);
+        assert_eq!(face_origin("#17d:1;:G;CHF;:H104f:7,F"), Origin::Dressed);
+        assert_eq!(face_origin("#17e:1;:M;CHF;:H104f:7,F"), Origin::Other);
         assert_eq!(edge_origin("#16:1;:U;XTR;:H126e:7,E"), Origin::EndRim);
         assert_eq!(edge_origin("#f:1;:G;XTR;:H126e:7,E"), Origin::Lateral);
         assert_eq!(edge_origin("#1d:1;:M;CUT;:H-77a:7,E"), Origin::Cut);

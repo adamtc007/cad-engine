@@ -872,6 +872,7 @@ pub fn cad_board::api::Orientation::fmt(&self, &mut core::fmt::Formatter<'_>) ->
 impl core::marker::Copy for cad_board::api::Orientation
 pub enum cad_board::api::Origin
 pub cad_board::api::Origin::Cut
+pub cad_board::api::Origin::Dressed
 pub cad_board::api::Origin::EndCap
 pub cad_board::api::Origin::EndRim
 pub cad_board::api::Origin::Lateral
@@ -987,6 +988,7 @@ pub enum cad_board::api::RefExpr
 pub cad_board::api::RefExpr::Around(cad_board::api::NodeId)
 pub cad_board::api::RefExpr::Between(cad_board::api::RefId, cad_board::api::RefId)
 pub cad_board::api::RefExpr::BottomOf(cad_board::api::NodeId)
+pub cad_board::api::RefExpr::DressedBy(cad_board::api::NodeId)
 pub cad_board::api::RefExpr::EdgesOf(cad_board::api::RefId)
 pub cad_board::api::RefExpr::Exposed(cad_board::api::InstanceId)
 pub cad_board::api::RefExpr::Extreme(cad_board::api::RefId, bool)
@@ -1293,6 +1295,7 @@ pub cad_board::api::Word::Expose
 pub cad_board::api::Word::FaceOf
 pub cad_board::api::Word::FacesOf
 pub cad_board::api::Word::Fillet
+pub cad_board::api::Word::FilletOf
 pub cad_board::api::Word::From
 pub cad_board::api::Word::FrontOf
 pub cad_board::api::Word::Groove

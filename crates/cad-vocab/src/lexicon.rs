@@ -140,6 +140,8 @@ pub enum Select {
     Extreme(bool),
     /// Of a set, the `:nth` face counting out from a face.
     Nth,
+    /// The faces a fillet or a chamfer made.
+    DressedBy,
 }
 
 impl Op {
@@ -187,6 +189,7 @@ impl Op {
             "select-largest" => Some(Op::Select(Select::Extreme(true))),
             "select-smallest" => Some(Op::Select(Select::Extreme(false))),
             "select-nth" => Some(Op::Select(Select::Nth)),
+            "select-dressed" => Some(Op::Select(Select::DressedBy)),
             "revolve" => Some(Op::Revolve),
             "groove" => Some(Op::Groove),
             "turn-shoulder" => Some(Op::Shoulder),
@@ -608,7 +611,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 66] = [
+    const BASE: [&str; 67] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -675,6 +678,7 @@ mod tests {
         "largest",
         "smallest",
         "from",
+        "fillet-of",
     ];
 
     #[test]

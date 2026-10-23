@@ -179,3 +179,11 @@
   :binds from
   :gloss "of the faces, the nth counting out from an end, the nearest first; faces as far as each other are candidates"
   :example "spindle.shoulder faces-of spindle.tail face-of from :nth 2 off")
+
+(word fillet-of
+  :inputs [(dressed solid)]
+  :outputs [(faces faces)]
+  :op select-dressed
+  :binds fillet-of
+  :gloss "the faces a fillet or a chamfer made: its rounds, or its bevels"
+  :example "corners fillet-of")

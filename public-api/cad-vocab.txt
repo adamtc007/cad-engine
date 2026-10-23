@@ -298,6 +298,7 @@ pub enum cad_vocab::api::Select
 pub cad_vocab::api::Select::Around
 pub cad_vocab::api::Select::Between
 pub cad_vocab::api::Select::BottomOf
+pub cad_vocab::api::Select::DressedBy
 pub cad_vocab::api::Select::EdgesOf
 pub cad_vocab::api::Select::Extreme(bool)
 pub cad_vocab::api::Select::Facing(cad_board::select::Side)

@@ -94,6 +94,8 @@ pub enum RefExpr {
     Extreme(RefId, bool),
     /// Of a set of faces, the `n`th counting out from a face, from one.
     Nth(RefId, RefId, u32),
+    /// The faces a fillet or a chamfer made: its rounds, its bevels.
+    DressedBy(NodeId),
 }
 
 /// What `nearest` measures from: the faces of a reference (an end), or a datum.
@@ -147,7 +149,8 @@ impl RefExpr {
             | RefExpr::Swept { .. }
             | RefExpr::Nearest(..)
             | RefExpr::Extreme(..)
-            | RefExpr::Nth(..) => TopologyKind::Face,
+            | RefExpr::Nth(..)
+            | RefExpr::DressedBy(_) => TopologyKind::Face,
             RefExpr::EdgesOf(_)
             | RefExpr::Filter(..)
             | RefExpr::Around(_)
@@ -284,7 +287,8 @@ pub fn resolve_at(board: &Board, id: RefId, at: Cursor, topology: &Topology) -> 
         | RefExpr::Between(..)
         | RefExpr::Nearest(..)
         | RefExpr::Extreme(..)
-        | RefExpr::Nth(..) => board
+        | RefExpr::Nth(..)
+        | RefExpr::DressedBy(_) => board
             .producer(id)
             .and_then(|f| board.blocked_by(f))
             .or_else(|| board.tip(at).and_then(|t| board.blocked_by(t))),
@@ -364,6 +368,16 @@ pub fn resolve_at(board: &Board, id: RefId, at: Cursor, topology: &Topology) -> 
                 return lost(LostReason::ProducerGone);
             };
             faces_swept(board, expr, feature, (first, count), own, base, base_shape)
+        }
+        RefExpr::DressedBy(f) => {
+            let Some(own) = shape_of(board, topology, f) else {
+                return lost(LostReason::ProducerGone);
+            };
+            let before = board
+                .tip(crate::board::before(f))
+                .and_then(|b| shape_of(board, topology, b));
+            let chamfer = matches!(board.feature_kind(f), Ok(FeatureKind::Chamfer));
+            faces_dressed(f, chamfer, own, before, base, base_shape)
         }
         RefExpr::RidgesOf(inner) => {
             let Some(faces) = inner_set(board, topology, inner, at, TopologyKind::Face) else {
@@ -534,6 +548,50 @@ pub fn picks(board: &Board, id: RefId, topology: &Topology) -> Vec<(usize, Strin
     out
 }
 
+// ---- the faces a dress-up made ------------------------------------------------
+
+/// The faces a fillet (`chamfer` false) or a chamfer made: stage one the
+/// element map's tag (a face it generated, `FLT` or `CHF`), stage two the
+/// geometry (a face on no surface of the shape it dressed: a fillet's a
+/// cylinder or a blend, a chamfer's a plane or a cone); they must agree, and
+/// the faces are carried to the base as swept faces are.
+fn faces_dressed(
+    feature: NodeId,
+    chamfer: bool,
+    own: &Shape,
+    before: Option<&Shape>,
+    base: NodeId,
+    base_shape: &Shape,
+) -> Outcome {
+    let by_tag: Vec<FaceInfo> = own
+        .faces
+        .iter()
+        .filter(|f| f.origin == Origin::Dressed)
+        .cloned()
+        .collect();
+    let fits = |f: &FaceInfo| match f.surface {
+        Surface::Plane { .. } | Surface::Cone { .. } => chamfer,
+        Surface::Cylinder { .. } | Surface::Other => !chamfer,
+    };
+    let new =
+        |f: &FaceInfo| before.is_none_or(|b| !b.faces.iter().any(|g| g.surface.same(&f.surface)));
+    let by_geometry: Vec<FaceInfo> = own
+        .faces
+        .iter()
+        .filter(|f| fits(f) && new(f))
+        .cloned()
+        .collect();
+    let a = ElementSet::of_faces(feature, by_tag);
+    let b = ElementSet::of_faces(feature, by_geometry);
+    if a.is_empty() && b.is_empty() {
+        return lost(LostReason::NoMatch);
+    }
+    if a != b {
+        return Resolution::from_matches(vec![a, b]);
+    }
+    carry_swept(false, &a.faces, feature, base, base_shape)
+}
+
 // ---- the turner's selectors ---------------------------------------------------
 
 /// The edges of the base's shape `meets` holds of: where faces meet.
@@ -639,7 +697,7 @@ pub fn shapes_read(board: &Board, id: RefId) -> Vec<NodeId> {
             | RefExpr::Around(f)
             | RefExpr::Swept { feature: f, .. },
         ) => read.push(f),
-        Some(RefExpr::WallsOf(f)) => {
+        Some(RefExpr::WallsOf(f) | RefExpr::DressedBy(f)) => {
             read.push(f);
             read.extend(
                 board
@@ -721,7 +779,8 @@ fn faces_of_sweep(
         | RefExpr::Between(..)
         | RefExpr::Nearest(..)
         | RefExpr::Extreme(..)
-        | RefExpr::Nth(..) => Origin::Lateral,
+        | RefExpr::Nth(..)
+        | RefExpr::DressedBy(_) => Origin::Lateral,
     };
     // a side is one of the swept faces: the ones that face that way
     let facing = |f: &FaceInfo| match expr {
@@ -742,7 +801,8 @@ fn faces_of_sweep(
         | RefExpr::Between(..)
         | RefExpr::Nearest(..)
         | RefExpr::Extreme(..)
-        | RefExpr::Nth(..) => true,
+        | RefExpr::Nth(..)
+        | RefExpr::DressedBy(_) => true,
     };
     let by_origin: Vec<FaceInfo> = own
         .faces
@@ -812,7 +872,8 @@ fn faces_by_geometry(expr: RefExpr, own: &Shape) -> Vec<FaceInfo> {
         | RefExpr::Between(..)
         | RefExpr::Nearest(..)
         | RefExpr::Extreme(..)
-        | RefExpr::Nth(..) => Vec::new(),
+        | RefExpr::Nth(..)
+        | RefExpr::DressedBy(_) => Vec::new(),
     }
 }
 
