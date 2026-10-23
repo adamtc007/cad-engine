@@ -40,13 +40,14 @@
   gloss "a 12 mm T-slot across the centre of the face: the throat 8 deep, the undercut 22 wide 6 below it" example "plate top-of t-slot :as slot-1"
   throat :as neck floor-of undercut :as foot ;
 
-\ ---- dovetail: a dovetail slot 16 at the mouth, 24 at the floor, through; its mouth 10 above the face's centre, in the top of a 20 mm plate's front or right face (where the face's v is up)
+\ ---- dovetail: a dovetail slot 16 at the mouth, 24 at the floor, through; its mouth 11 above the face's centre and its floor 3, in the top of a 20 mm plate's front or right face (where the face's v is up)
+\ Its flanks rise 8 over 4: FreeCAD 1.1.4's sketch solver gives a corner of a 9-over-4 flank to the last bit differently from run to run (cad-core-003).
 : dovetail-flanks ( -- point2 )
   gloss "the floor's left end, the flank up to the mouth, across it, and the flank down" example "dovetail-flanks"
-  -12 mm 2 mm at taper :to Ø22 mm :over 4 mm 16 mm journal taper :to Ø4 mm :over 4 mm ;
+  -12 mm 3 mm at taper :to Ø22 mm :over 4 mm 16 mm journal taper :to Ø6 mm :over 4 mm ;
 : dovetail-outline ( faces -- sketch )
-  gloss "a dovetail's section, its mouth 10 above the face's centre: 16 at the mouth, 24 at the floor 2 above it" example "plate right-of dovetail-outline :as section"
-  sketch section :at 0 mm dovetail-flanks -12 mm 2 mm at line end-sketch section ;
+  gloss "a dovetail's section, its mouth 11 above the face's centre: 16 at the mouth, 24 at the floor 3 above it" example "plate right-of dovetail-outline :as section"
+  sketch section :at 0 mm dovetail-flanks -12 mm 3 mm at line end-sketch section ;
 : dovetail ( faces -- solid )
-  gloss "a dovetail slot cut through from the face, its mouth 10 above the face's centre, 16 at the mouth and 24 at the floor" example "plate right-of dovetail :as slide"
+  gloss "a dovetail slot cut through from the face, its mouth 11 above the face's centre, 16 at the mouth and 24 at the floor" example "plate right-of dovetail :as slide"
   dovetail-outline :as section through pocket :as slot ;

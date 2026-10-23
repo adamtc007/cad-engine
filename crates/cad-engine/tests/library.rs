@@ -51,14 +51,14 @@ fn counterbore(depth: f64) -> f64 {
 }
 
 /// The plate: 160 x 100 x 20, less the T-slot (throat 12 x 8, undercut 22
-/// x 6, 100 long), the dovetail across it (16 at the mouth, 24 at the
-/// floor 8 down, the mouth 1 above the top: 160 long), less the dovetail's
-/// share of the throat it crosses, and four counterbores.
+/// x 6, 100 long), the dovetail across it (24 at the floor 7 down, its
+/// flanks rising 8 over 4 to a mouth 1 above the top: 160 long), less the
+/// dovetail's share of the throat it crosses, and four counterbores.
 #[test]
 fn the_fixture_plate_is_its_shop_words() {
     let o = built("fixture-plate");
-    let at_top = 24.0 - 8.0 * 8.0 / 9.0;
-    let dovetail = (24.0 + at_top) / 2.0 * 8.0;
+    let at_top = 24.0 - 2.0 * 7.0 / 2.0;
+    let dovetail = (24.0 + at_top) / 2.0 * 7.0;
     let want = 160.0 * 100.0 * 20.0 - (12.0 * 8.0 + 22.0 * 6.0) * 100.0 - dovetail * 160.0
         + dovetail * 12.0
         - 4.0 * counterbore(20.0);
