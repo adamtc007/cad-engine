@@ -20,6 +20,7 @@ mod datum;
 mod drawing;
 mod feature;
 mod interface;
+mod library;
 mod reference;
 mod sketch;
 
@@ -42,11 +43,13 @@ pub(crate) enum Pack {
     Assembly,
     /// Layer 9: sheets, views, sections, dimensions and exports.
     Drawing,
+    /// The lexicon's own: words defined in files of their own, brought in.
+    Library,
 }
 
 impl Pack {
     /// Every pack, in the order the lexicon serves its words.
-    pub(crate) const ALL: [Pack; 7] = [
+    pub(crate) const ALL: [Pack; 8] = [
         Pack::Sketch,
         Pack::Feature,
         Pack::Datum,
@@ -54,6 +57,7 @@ impl Pack {
         Pack::Interface,
         Pack::Assembly,
         Pack::Drawing,
+        Pack::Library,
     ];
 
     /// Its name, and the domain its words are served under.
@@ -66,6 +70,7 @@ impl Pack {
             Pack::Interface => "interface",
             Pack::Assembly => "assembly",
             Pack::Drawing => "drawing",
+            Pack::Library => "library",
         }
     }
 
@@ -79,6 +84,7 @@ impl Pack {
             Pack::Interface => include_str!("pack/interface.dsl"),
             Pack::Assembly => include_str!("pack/assembly.dsl"),
             Pack::Drawing => include_str!("pack/drawing.dsl"),
+            Pack::Library => include_str!("pack/library.dsl"),
         }
     }
 }
@@ -126,7 +132,7 @@ mod tests {
             .map(|w| w.name)
             .collect();
         assert_eq!(all, base);
-        assert_eq!(base.len(), 73);
+        assert_eq!(base.len(), 74);
     }
 
     /// `vocabulary` serves one pack, or all of them.
@@ -153,6 +159,6 @@ mod tests {
             ]
         );
         assert!(lexicon.vocabulary(Some("nonesuch")).is_empty());
-        assert_eq!(lexicon.vocabulary(None).len(), 73);
+        assert_eq!(lexicon.vocabulary(None).len(), 74);
     }
 }

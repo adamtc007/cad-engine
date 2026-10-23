@@ -1,0 +1,224 @@
+//! The shop library (T4.3 step 4; V&S Lexicon model, derived words):
+//! `library "shop.cad"` brings a file of definitions into a design's scope
+//! by their names, read beside it and content-hashed as a part is. The
+//! fixture plate and the housing are built from its words, and the kernel's
+//! volume is the one the words say; a definition changed in the library
+//! changes the content hash of every step it expands to and of nothing
+//! else; what cannot be brought in is refused, saying why (C0082).
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
+use std::collections::BTreeMap;
+use std::f64::consts::PI;
+use std::path::{Path, PathBuf};
+
+use cad_board::api::{Hash, Order};
+use cad_engine::api::{Outcome, Status, build_file, check_design};
+use cad_vocab::api::Lexicon;
+
+fn examples() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples")
+}
+
+fn built(name: &str) -> Outcome {
+    let o = build_file(
+        &examples().join(format!("{name}.cad")),
+        &Path::new("target/library-out").join(name),
+    );
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{name}: {:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    o
+}
+
+/// An M6 counterbore from a face `depth` thick: the head Ø11 6.5 deep, the
+/// shank Ø6.6 through the rest.
+fn counterbore(depth: f64) -> f64 {
+    PI * 5.5_f64.powi(2) * 6.5 + PI * 3.3_f64.powi(2) * (depth - 6.5)
+}
+
+/// The plate: 160 x 100 x 20, less the T-slot (throat 12 x 8, undercut 22
+/// x 6, 100 long), the dovetail across it (16 at the mouth, 24 at the
+/// floor 8 down, the mouth 1 above the top: 160 long), less the dovetail's
+/// share of the throat it crosses, and four counterbores.
+#[test]
+fn the_fixture_plate_is_its_shop_words() {
+    let o = built("fixture-plate");
+    let at_top = 24.0 - 8.0 * 8.0 / 9.0;
+    let dovetail = (24.0 + at_top) / 2.0 * 8.0;
+    let want = 160.0 * 100.0 * 20.0 - (12.0 * 8.0 + 22.0 * 6.0) * 100.0 - dovetail * 160.0
+        + dovetail * 12.0
+        - 4.0 * counterbore(20.0);
+    let volume = o.kernel().unwrap().volume;
+    assert!((volume - want).abs() < 1e-3, "{volume} {want}");
+    // each use is one node of its word; asked for, the steps it made
+    let t = o.outline("fixture-plate").unwrap();
+    for (path, word) in [
+        ("slot", "t-slot"),
+        ("slide", "dovetail"),
+        ("bolt-1", "counterbore"),
+        ("slot.neck", "throat"),
+        ("slot.foot", "undercut"),
+        ("bolt-1.head", "head-recess"),
+    ] {
+        assert_eq!(t.at(path).map(|e| e.kind()), Some(word), "{path}");
+    }
+    assert_eq!(t.at("slot.neck.cut-in").map(|e| e.kind()), Some("pocket"));
+    // the library's words are served under its name
+    let r = check_design(
+        &std::fs::read_to_string(examples().join("fixture-plate.cad")).unwrap(),
+        &Lexicon::base().unwrap(),
+        &examples(),
+    );
+    let served: Vec<(String, String)> = r
+        .vocabulary("fixture-plate")
+        .into_iter()
+        .map(|w| (w.name, w.domain))
+        .collect();
+    for w in ["bearing-seat", "counterbore", "t-slot", "dovetail"] {
+        assert!(
+            served.contains(&(w.to_owned(), "shop".to_owned())),
+            "{w}: {served:?}"
+        );
+    }
+}
+
+/// The housing: 120 x 80 x 60, less a 6204's seat (Ø47 14 deep) and two
+/// counterbores through its 60.
+#[test]
+fn the_housing_is_its_shop_words() {
+    let o = built("spindle-housing-shop");
+    let want = 120.0 * 80.0 * 60.0 - PI * 23.5_f64.powi(2) * 14.0 - 2.0 * counterbore(60.0);
+    let volume = o.kernel().unwrap().volume;
+    assert!((volume - want).abs() < 1e-3, "{volume} {want}");
+    let t = o.outline("spindle-housing-shop").unwrap();
+    assert_eq!(t.at("seat").map(|e| e.kind()), Some("bearing-seat"));
+    assert_eq!(t.at("bolt-2").map(|e| e.kind()), Some("counterbore"));
+}
+
+/// Each step's content hash, by its label.
+fn hashes(dir: &Path) -> (BTreeMap<String, Hash>, Option<Hash>) {
+    let src = std::fs::read_to_string(dir.join("fixture-plate.cad")).unwrap();
+    let r = check_design(&src, &Lexicon::base().unwrap(), dir);
+    assert!(!r.has_errors(), "{:?}", r.problems());
+    let b = r.board();
+    let steps = b
+        .steps()
+        .into_iter()
+        .zip(b.content_hashes())
+        .filter_map(|(n, h)| b.label(n).map(|l| (l.to_owned(), h)))
+        .collect();
+    (steps, r.libraries()[0].1)
+}
+
+/// The counterbore's head let in 7 deep, not 6.5: the library's hash
+/// changes, and so does every step a counterbore made and nothing else.
+#[test]
+fn a_changed_definition_changes_what_depends_on_it_and_nothing_else() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("library-hash");
+    std::fs::create_dir_all(&dir).unwrap();
+    for f in ["fixture-plate.cad", "shop.cad"] {
+        std::fs::copy(examples().join(f), dir.join(f)).unwrap();
+    }
+    let (before, lib_before) = hashes(&dir);
+    let shop = std::fs::read_to_string(dir.join("shop.cad")).unwrap();
+    std::fs::write(
+        dir.join("shop.cad"),
+        shop.replace(
+            "  6.5 mm to-depth pocket :as recess ;",
+            "  7 mm to-depth pocket :as recess ;",
+        ),
+    )
+    .unwrap();
+    let (after, lib_after) = hashes(&dir);
+    assert!(lib_before.is_some() && lib_before != lib_after);
+    assert_eq!(
+        before.keys().collect::<Vec<_>>(),
+        after.keys().collect::<Vec<_>>()
+    );
+    let changed: Vec<&str> = before
+        .iter()
+        .filter(|(l, h)| after.get(*l) != Some(h))
+        .map(|(l, _)| l.as_str())
+        .collect();
+    assert!(!changed.is_empty());
+    assert!(
+        changed
+            .iter()
+            .all(|l| l.starts_with("bolt-") || l.starts_with("head-")),
+        "{changed:?}"
+    );
+    for kept in [
+        "plate",
+        "slot.neck.cut-in",
+        "slot.foot.cut-in",
+        "slide.slot",
+    ] {
+        assert_eq!(before.get(kept), after.get(kept), "{kept}");
+    }
+    assert!(changed.contains(&"bolt-1.head.recess"));
+}
+
+/// What cannot be brought in is refused, saying why.
+#[test]
+fn a_library_that_cannot_be_brought_in_is_refused() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("library-refused");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("loose.cad"),
+        ": w ( -- point2 )\n  gloss \"a point\" example \"w\"\n  origin ;\nxy sketch s :at 0 mm origin 5 mm 5 mm rect end-sketch\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("shop.cad"),
+        std::fs::read_to_string(examples().join("shop.cad")).unwrap(),
+    )
+    .unwrap();
+    let refused = |src: &str, why: &str| {
+        let r = check_design(src, &Lexicon::base().unwrap(), &dir);
+        assert!(
+            r.problems()
+                .iter()
+                .any(|p| p.kind.code() == "C0082" && p.kind.message().contains(why)),
+            "{why}: {:?}",
+            r.problems()
+        );
+    };
+    refused("library \"missing.cad\"\n", "was not read");
+    refused("library \"/etc/shop.cad\"\n", "relative to the file");
+    refused("library \"loose.cad\"\n", "definitions and nothing else");
+    refused(
+        ": counterbore ( -- point2 )\n  gloss \"mine\" example \"counterbore\"\n  origin ;\nlibrary \"shop.cad\"\n",
+        "`counterbore` is a word here already",
+    );
+    refused(
+        "library \"shop.cad\"\nlibrary \"shop.cad\"\n",
+        "in scope already",
+    );
+    // before it is named, its words are not in scope
+    let r = check_design(
+        "xy sketch s :at 0 mm origin 50 mm 50 mm rect end-sketch\ns 20 mm pad :as p\np top-of bearing-seat :as seat\nlibrary \"shop.cad\"\n",
+        &Lexicon::base().unwrap(),
+        &dir,
+    );
+    assert!(
+        r.problems()
+            .iter()
+            .any(|p| p.kind.code() == "C0004" && p.kind.message().contains("bearing-seat")),
+        "{:?}",
+        r.problems()
+    );
+}

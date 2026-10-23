@@ -735,12 +735,25 @@ fn faces_floor(
         return lost(LostReason::KindChanged);
     }
     let level = dot(frame.n, frame.origin) - (hi - lo);
+    // a face at the floor's level inside the cut's outlines: another cut's
+    // floor at the same depth beside it is not this one's
+    let (u, v) = crate::footprint::Footprint::plane(print.axis);
+    let inside = |c: crate::topology::Vec3| {
+        let (Some(cu), Some(cv)) = (c.get(u), c.get(v)) else {
+            return false;
+        };
+        print.outlines.iter().any(|r| {
+            let ((u0, v0), (u1, v1)) = r.bounds();
+            (u0 - 1e-6..=u1 + 1e-6).contains(cu) && (v0 - 1e-6..=v1 + 1e-6).contains(cv)
+        })
+    };
     let by_geometry: Vec<FaceInfo> = own
         .faces
         .iter()
         .filter(|f| {
             matches!(f.surface, Surface::Plane { normal, offset }
                 if close(dot(normal, frame.n), 1.0) && close(offset, level))
+                && inside(f.centre)
         })
         .cloned()
         .collect();

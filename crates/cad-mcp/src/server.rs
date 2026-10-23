@@ -25,7 +25,8 @@ use crate::answer;
 #[derive(Debug, Deserialize, JsonSchema)]
 pub(crate) struct VocabularyArgs {
     /// Only the words of this pack (`sketch`, `feature`, `datum`, `reference`,
-    /// `interface`, `assembly` or `drawing`, or a file's own, by its name);
+    /// `interface`, `assembly`, `drawing` or `library`, a file's own by its
+    /// name, or a library's it brings in by the library's);
     /// all words if omitted.
     pub(crate) domain: Option<String>,
     /// A `.cad` source file whose own definitions are served too, under the
@@ -251,7 +252,7 @@ fn lexicon() -> Result<Lexicon, McpError> {
 #[tool_router]
 impl CadServer {
     #[tool(
-        description = "The words of the language, each with signature, gloss and example. Optional domain: one pack of sketch, feature, datum, reference, interface, assembly or drawing. Optional path: a .cad file whose own definitions are served as well, under the file's name as their pack."
+        description = "The words of the language, each with signature, gloss and example. Optional domain: one pack of sketch, feature, datum, reference, interface, assembly, drawing or library. Optional path: a .cad file whose own definitions are served as well, under the file's name as their pack, and the definitions of each library it brings in (`library \"shop.cad\"`) under the library's name."
     )]
     async fn vocabulary(
         &self,

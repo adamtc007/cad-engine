@@ -1,0 +1,52 @@
+\ The shop library: the workshop's own words, each a drawing-office action on a face, defined once and brought into a design with `library "shop.cad"`.
+\ A sketch on a face has its origin at the face's centre. Each word is factored into the steps a machinist would name; none is longer than seven words.
+
+\ ---- bearing-seat: the seat a 6204 bearing (Ø47 outside) is pressed into
+: seat-circle ( faces -- sketch )
+  gloss "a Ø47 circle at the centre of the face, sketched on it" example "housing top-of seat-circle :as ring"
+  sketch ring :at 0 mm origin Ø47 mm circle end-sketch ring ;
+: bearing-seat ( faces -- solid )
+  gloss "a seat for a 6204 bearing bored 14 deep at the centre of the face" example "housing top-of bearing-seat :as seat"
+  seat-circle :as ring 14 mm to-depth pocket :as seat ;
+
+\ ---- counterbore: a cap screw's head let in below the face, its shank on through
+: head-recess ( sketch -- solid )
+  gloss "the head's circle bored 6.5 deep, an M6 cap screw's" example "head-1 head-recess :as head"
+  6.5 mm to-depth pocket :as recess ;
+: shank-circle ( faces -- sketch )
+  gloss "a Ø6.6 clearance circle for M6 at the centre of the face" example "head floor-of shank-circle :as shank"
+  sketch shank :at 0 mm origin Ø6.6 mm circle end-sketch shank ;
+: shank-hole ( faces -- solid )
+  gloss "an M6 clearance hole through from the centre of the face" example "head floor-of shank-hole :as hole"
+  shank-circle :as shank through pocket :as hole ;
+: counterbore ( sketch -- solid )
+  gloss "the head's circle bored 6.5 deep, then Ø6.6 through from the centre of its floor: an M6 counterbore" example "head-1 counterbore :as bolt-1"
+  head-recess :as head floor-of shank-hole :as shank ;
+
+\ ---- t-slot: a 12 mm T-slot 100 long across the face's centre, the throat 8 deep, the foot 22 wide and 6 below it
+: throat-outline ( faces -- sketch )
+  gloss "the 12 wide throat of a T-slot, 100 long, across the centre of the face" example "plate top-of throat-outline :as mouth"
+  sketch mouth :at 0 mm -6 mm -50 mm at 12 mm 100 mm rect end-sketch mouth ;
+: throat ( faces -- solid )
+  gloss "a T-slot's throat cut 8 deep across the centre of the face" example "plate top-of throat :as neck"
+  throat-outline :as mouth 8 mm to-depth pocket :as cut-in ;
+: undercut-outline ( faces -- sketch )
+  gloss "the 22 wide undercut of a T-slot, 100 long, across the centre of the face" example "neck floor-of undercut-outline :as foot"
+  sketch foot :at 0 mm -11 mm -50 mm at 22 mm 100 mm rect end-sketch foot ;
+: undercut ( faces -- solid )
+  gloss "a T-slot's undercut cut 6 below the throat's floor, 22 wide" example "neck floor-of undercut :as foot"
+  undercut-outline :as foot 6 mm to-depth pocket :as cut-in ;
+: t-slot ( faces -- solid )
+  gloss "a 12 mm T-slot across the centre of the face: the throat 8 deep, the undercut 22 wide 6 below it" example "plate top-of t-slot :as slot-1"
+  throat :as neck floor-of undercut :as foot ;
+
+\ ---- dovetail: a dovetail slot 16 at the mouth, 24 at the floor, through; its mouth 10 above the face's centre, in the top of a 20 mm plate's front or right face (where the face's v is up)
+: dovetail-flanks ( -- point2 )
+  gloss "the floor's left end, the flank up to the mouth, across it, and the flank down" example "dovetail-flanks"
+  -12 mm 2 mm at taper :to Ø22 mm :over 4 mm 16 mm journal taper :to Ø4 mm :over 4 mm ;
+: dovetail-outline ( faces -- sketch )
+  gloss "a dovetail's section, its mouth 10 above the face's centre: 16 at the mouth, 24 at the floor 2 above it" example "plate right-of dovetail-outline :as section"
+  sketch section :at 0 mm dovetail-flanks -12 mm 2 mm at line end-sketch section ;
+: dovetail ( faces -- solid )
+  gloss "a dovetail slot cut through from the face, its mouth 10 above the face's centre, 16 at the mouth and 24 at the floor" example "plate right-of dovetail :as slide"
+  dovetail-outline :as section through pocket :as slot ;

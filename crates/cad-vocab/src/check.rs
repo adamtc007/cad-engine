@@ -63,8 +63,12 @@ pub struct Report {
     pub(crate) exposed: Vec<InterfaceId>,
     pub(crate) problems: Vec<Problem>,
     /// The words the source defined, in the order written, as `vocabulary`
-    /// serves them (their pack given at [`Report::vocabulary`]).
+    /// serves them (their pack given at [`Report::vocabulary`]), then the
+    /// words its libraries brought in, each under its library's name.
     pub(crate) definitions: Vec<Vocab>,
+    /// The libraries the source names, in order, each with the content hash
+    /// of the source it was read from (`None` for one not read).
+    pub(crate) libraries: Vec<(String, Option<cad_board::api::Hash>)>,
     #[cfg(any(test, feature = "test-fixtures"))]
     pub(crate) stack: Vec<Ty>,
     /// Builds the board could not predict and `known` does not cover: the
@@ -304,10 +308,21 @@ impl Report {
         self.definitions
             .iter()
             .map(|v| Vocab {
-                domain: pack.to_owned(),
+                domain: if v.domain.is_empty() {
+                    pack.to_owned()
+                } else {
+                    v.domain.clone()
+                },
                 ..v.clone()
             })
             .collect()
+    }
+
+    /// The libraries the source names (`library "<file>"`), in order, as
+    /// written, each with the content hash of what was read from it: what
+    /// to read beside the design, and what its build depends on.
+    pub fn libraries(&self) -> &[(String, Option<cad_board::api::Hash>)] {
+        &self.libraries
     }
 
     pub fn has_errors(&self) -> bool {
@@ -468,6 +483,7 @@ fn run_all<'a>(
     let definitions = m
         .defined
         .iter()
+        .chain(&m.brought)
         .filter_map(|n| m.defs.get(n))
         .map(|d| Vocab {
             name: d.name.clone(),
@@ -475,11 +491,12 @@ fn run_all<'a>(
             gloss: d.gloss.clone(),
             example: d.example.clone(),
             binds: None,
-            domain: String::new(),
+            domain: d.library.clone().unwrap_or_default(),
         })
         .collect();
     Report {
         definitions,
+        libraries: m.libraries,
         board: m.board,
         #[cfg(any(test, feature = "test-fixtures"))]
         solids: m.stack.iter().filter_map(|s| s.value.solid()).collect(),
@@ -1199,14 +1216,25 @@ pub(crate) fn envelope_of(lits: &[Literal]) -> Option<Envelope> {
 /// Why a file cannot be a part's: a part is named by a relative `.cad` file
 /// (relative to the file that names it).
 pub(crate) fn part_file_refusal(file: &str) -> Option<String> {
+    file_refusal(file, "part")
+}
+
+/// Why `file` cannot be the file a `what` reads (a part, a library): it is
+/// a relative `.cad` path, or refused (cad-asm-001 ruling 4).
+pub(crate) fn file_refusal(file: &str, what: &str) -> Option<String> {
     if file.starts_with('/') || file.starts_with('~') || file.contains('\\') {
-        return Some("a part's file is relative to the file that names it".to_owned());
+        return Some(format!(
+            "a {what}'s file is relative to the file that names it"
+        ));
     }
     if file.split('/').any(str::is_empty) {
-        return Some("a part's file has no empty part in its path".to_owned());
+        return Some(format!("a {what}'s file has no empty part in its path"));
     }
     if !file.ends_with(".cad") || file.rsplit('/').next() == Some(".cad") {
-        return Some("a part is made in a `.cad` file".to_owned());
+        return Some(match what {
+            "part" => "a part is made in a `.cad` file".to_owned(),
+            _ => format!("a {what} is a `.cad` file"),
+        });
     }
     None
 }
@@ -1273,6 +1301,7 @@ pub(crate) fn named_hole(named: &[Named]) -> Option<(&str, Ty, Loc)> {
     })
 }
 
+#[derive(Clone)]
 pub(crate) struct Definition {
     pub(crate) name: String,
     pub(crate) signature: Signature,
@@ -1281,6 +1310,9 @@ pub(crate) struct Definition {
     pub(crate) body: Vec<Token>,
     /// The body makes sketches or features, so a call needs `:as <name>`.
     pub(crate) labelled: bool,
+    /// The library it was brought in from, by its pack name; `None` for the
+    /// design's own.
+    pub(crate) library: Option<String>,
 }
 
 pub(crate) struct Last {
@@ -1299,6 +1331,10 @@ pub(crate) struct Machine<'a> {
     pub(crate) defs: HashMap<String, Rc<Definition>>,
     /// The definitions this source made, in the order written.
     pub(crate) defined: Vec<String>,
+    /// The libraries named, in order, each with its content hash once read.
+    pub(crate) libraries: Vec<(String, Option<cad_board::api::Hash>)>,
+    /// The definitions the libraries brought in, in order.
+    pub(crate) brought: Vec<String>,
     pub(crate) names: HashMap<String, Slot>,
     pub(crate) open: Option<Open>,
     pub(crate) last: Option<Last>,
@@ -1457,6 +1493,8 @@ impl<'a> Machine<'a> {
             inferred: Vec::new(),
             defs,
             defined: Vec::new(),
+            libraries: Vec::new(),
+            brought: Vec::new(),
             names: HashMap::new(),
             open: None,
             last: None,
@@ -2611,6 +2649,7 @@ impl<'a> Machine<'a> {
                 | Op::Expose
                 | Op::Tbd
                 | Op::Part
+                | Op::Library
                 | Op::Instance
                 | Op::Place
                 | Op::InterfaceOf
@@ -2679,8 +2718,15 @@ impl<'a> Machine<'a> {
         }
         // one level per definition expanding, bounded by the definitions: never saturates
         self.depth = self.depth.saturating_add(1);
+        let raised = self.problems.len();
         self.run(&def.body);
         self.depth = self.depth.saturating_sub(1);
+        // a library's body is in another file: what it raises is the call's
+        if def.library.is_some() {
+            for p in self.problems.iter_mut().skip(raised) {
+                p.loc = loc;
+            }
+        }
         if scoped {
             self.scope.pop();
         }
@@ -2794,6 +2840,10 @@ impl<'a> Machine<'a> {
             Op::Expose => self.expose(e, args, named, label, loc),
             Op::Tbd => self.tbd(e, name, named, label, loc),
             Op::Part => self.part(e, name, label, loc),
+            Op::Library => {
+                self.library(name, loc);
+                Some(Vec::new())
+            }
             Op::Instance => self.instance(e, args, label, loc),
             Op::Place => self.place(args, named, loc),
             Op::InterfaceOf => self.interface_of(e, args, name, loc),
@@ -2981,14 +3031,24 @@ impl<'a> Machine<'a> {
                 *name_loc,
             );
         }
+        // the body runs on the inputs declared, their values unknown, so a
+        // word with another set of inputs takes the one declared (`sketch`
+        // on a face); what it reaches for below them is inferred
         let mut sub = Machine::new(self.lex, Mode::Infer, self.defs.clone());
+        sub.stack = inputs
+            .iter()
+            .map(|ty| Slot {
+                ty: *ty,
+                value: Value::Unknown,
+            })
+            .collect();
         sub.run(&body);
         sub.finish();
         let sub_failed = sub
             .problems
             .iter()
             .any(|p| p.kind.severity() == DiagnosticSeverity::Error);
-        let got_in = sub.inferred.clone();
+        let got_in: Vec<Ty> = sub.inferred.iter().chain(&inputs).copied().collect();
         let got_out: Vec<Ty> = sub.stack.iter().map(|s| s.ty).collect();
         let labelled = sub.labelled;
         self.problems.append(&mut sub.problems);
@@ -3018,6 +3078,7 @@ impl<'a> Machine<'a> {
                 example,
                 body,
                 labelled,
+                library: None,
             }),
         );
     }

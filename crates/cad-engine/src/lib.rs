@@ -29,6 +29,7 @@ mod cache;
 mod candidates;
 mod deliver;
 mod kernel;
+mod library;
 mod outcome;
 mod parts;
 mod rehearse;

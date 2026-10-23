@@ -27,7 +27,7 @@ use cad_board::api::{Ops, Order};
 use std::path::Path;
 
 use cad_board::api::{Board, ChoiceFact, ChoiceId, NodeId};
-use cad_vocab::api::{Choose, Report};
+use cad_vocab::api::{Choose, Lexicon, Report};
 
 use crate::build::{is_gap_refusal, rounds};
 use crate::cache::{Budget, Counted};
@@ -195,6 +195,7 @@ fn next(at: &[usize], counts: &[usize], moving: &[usize], reset: &[usize]) -> Op
 pub(crate) fn rehearse(
     source: &str,
     first: &Report,
+    lexicon: &Lexicon,
     part: Option<&str>,
     kernel: &dyn Kernel,
     out_dir: &Path,
@@ -208,7 +209,13 @@ pub(crate) fn rehearse(
         .iter()
         .any(|p| p.is_error() && !is_gap_refusal(p));
     if ps.is_empty() || refused {
-        return rounds(source, &Choose::new(), &budget.fork(kernel), out_dir);
+        return rounds(
+            source,
+            lexicon,
+            &Choose::new(),
+            &budget.fork(kernel),
+            out_dir,
+        );
     }
     budget.rehearsing();
     let counts: Vec<usize> = ps.iter().map(|p| p.alternatives.len()).collect();
@@ -227,7 +234,7 @@ pub(crate) fn rehearse(
             .and_then(|p| p.iter().zip(&at).position(|(a, b)| a != b))
             .unwrap_or(0);
         let counted = budget.fork(kernel);
-        let mut o = rounds(source, &at, &counted, out_dir);
+        let mut o = rounds(source, lexicon, &at, &counted, out_dir);
         let taken: Vec<String> = ps
             .iter()
             .zip(&at)

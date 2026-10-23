@@ -93,15 +93,20 @@ pub(crate) fn build(
         // a part's choice points are settled in its own build, never across
         // the sub-assembly boundary; the budget is the whole build's
         let sub = assemblies.contains(pf.file());
+        // the part's own libraries, read beside its own file
+        let at = base.join(pf.file());
+        let own_base = at.parent().unwrap_or(base);
+        let mut own = check(src, lexicon);
+        let own_lexicon = crate::library::with_libraries(&own, own_base);
+        let own_lexicon = own_lexicon.as_ref().unwrap_or(lexicon);
+        own = check(src, own_lexicon);
         let o = if sub {
             // a sub-assembly: built as an assembly of its own, its parts read
             // relative to it
-            let at = base.join(pf.file());
-            let own_base = at.parent().unwrap_or(base);
             build(
                 src,
-                &check(src, lexicon),
-                lexicon,
+                &own,
+                own_lexicon,
                 own_base,
                 kernel,
                 &part_dir(out_dir, pf.file()),
@@ -110,7 +115,8 @@ pub(crate) fn build(
         } else {
             rehearse(
                 src,
-                &check(src, lexicon),
+                &own,
+                own_lexicon,
                 Some(pf.file()),
                 kernel,
                 &part_dir(out_dir, pf.file()),
@@ -489,7 +495,13 @@ fn read_drawing(
 /// closes a loop is found before any kernel runs. A part file that cannot be
 /// read leaves its interfaces unknown here; its build says why.
 pub fn check_design(source: &str, lexicon: &Lexicon, base: &Path) -> Checked {
-    let first = check(source, lexicon);
+    let mut first = check(source, lexicon);
+    // the libraries it names, read beside it
+    let read = crate::library::with_libraries(&first, base);
+    let lexicon = read.as_ref().unwrap_or(lexicon);
+    if read.is_some() {
+        first = check(source, lexicon);
+    }
     if first.part_files().is_empty() {
         return first;
     }
@@ -560,7 +572,13 @@ fn read_parts(first: &Checked, lexicon: &Lexicon, base: &Path, within: &[PathBuf
                 continue;
             }
         };
-        let own = check(&src, lexicon);
+        let own_base = path.parent().unwrap_or(base);
+        let mut own = check(&src, lexicon);
+        let own_lexicon = crate::library::with_libraries(&own, own_base);
+        let lexicon = own_lexicon.as_ref().unwrap_or(lexicon);
+        if own_lexicon.is_some() {
+            own = check(&src, lexicon);
+        }
         if is_assembly(&own) {
             let at = std::fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
             if within.contains(&at) {
@@ -573,7 +591,6 @@ fn read_parts(first: &Checked, lexicon: &Lexicon, base: &Path, within: &[PathBuf
             }
             let mut inside = within.to_vec();
             inside.push(at);
-            let own_base = path.parent().unwrap_or(base);
             let theirs = read_parts(&own, lexicon, own_base, &inside);
             if !theirs.failures.is_empty() {
                 read.failures.push(failure(

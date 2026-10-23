@@ -146,9 +146,13 @@ fn face(name: &str, value: &str, objects: &[(String, String)]) -> Option<FaceInf
         .and_then(|src| src.split_once(':'))
         .and_then(|(object, _)| objects.iter().find(|(_, o)| o == object))
         .map(|(label, _)| label.clone());
+    let nearest = face_origin(steps.split_whitespace().next().unwrap_or(""));
     let origin = match face_origin(names) {
         // the nearest step of the history says what the face is
-        Origin::Other if own => face_origin(steps.split_whitespace().next().unwrap_or("")),
+        Origin::Other if own => nearest,
+        // a cap the cut modified where it meets an edge of the solid (a
+        // pocket from edge to edge: its floor) is still the cut's cap
+        Origin::Cut if own && matches!(nearest, Origin::StartCap | Origin::EndCap) => nearest,
         tagged @ (Origin::StartCap
         | Origin::EndCap
         | Origin::Lateral

@@ -1,0 +1,24 @@
+\ A fixture plate 160 x 100 x 20 from the shop library: a T-slot across its top, a dovetail slide through it from its right end, crossing the slot, and four M6 counterbores to hold it down, sketched on the plane of its top (the slot divides the top in two).
+library "shop.cad"
+xy sketch outline :at 0 mm
+  origin 160 mm 100 mm rect
+end-sketch
+outline 20 mm pad :as plate
+plate top-of t-slot :as slot
+plate right-of dovetail :as slide
+xy sketch head-1 :at 20 mm
+  15 mm 15 mm at Ø11 mm circle
+end-sketch
+head-1 counterbore :as bolt-1
+xy sketch head-2 :at 20 mm
+  145 mm 15 mm at Ø11 mm circle
+end-sketch
+head-2 counterbore :as bolt-2
+xy sketch head-3 :at 20 mm
+  15 mm 85 mm at Ø11 mm circle
+end-sketch
+head-3 counterbore :as bolt-3
+xy sketch head-4 :at 20 mm
+  145 mm 85 mm at Ø11 mm circle
+end-sketch
+head-4 counterbore :as bolt-4

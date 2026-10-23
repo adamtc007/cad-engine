@@ -249,7 +249,10 @@ impl Machine<'_> {
             );
             return None;
         }
-        if open.profiles.is_empty() {
+        // a definition's body is inferred for its types, its geometry
+        // unknown (a turned line's pen is not placed); its expansion is
+        // checked in full where it is used
+        if open.profiles.is_empty() && self.mode == Mode::Check {
             self.problem(ProblemKind::EmptySketch(open.name), loc);
             return None;
         }

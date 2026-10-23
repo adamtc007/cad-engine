@@ -142,6 +142,9 @@ pub cad_vocab::api::ProblemKind::InterfaceMismatch::expected: alloc::string::Str
 pub cad_vocab::api::ProblemKind::InterfaceMismatch::found: alloc::string::String
 pub cad_vocab::api::ProblemKind::InterfaceMismatch::interface: alloc::string::String
 pub cad_vocab::api::ProblemKind::InterfaceMismatch::kind: &'static str
+pub cad_vocab::api::ProblemKind::Library
+pub cad_vocab::api::ProblemKind::Library::file: alloc::string::String
+pub cad_vocab::api::ProblemKind::Library::why: alloc::string::String
 pub cad_vocab::api::ProblemKind::LongDefinition
 pub cad_vocab::api::ProblemKind::LongDefinition::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::LongDefinition::words: usize
@@ -433,6 +436,7 @@ impl core::fmt::Debug for cad_vocab::api::FeatureItem
 pub fn cad_vocab::api::FeatureItem::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_vocab::api::Lexicon
 impl cad_vocab::api::Lexicon
+pub fn cad_vocab::api::Lexicon::add_library(&mut self, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>)
 pub fn cad_vocab::api::Lexicon::base() -> core::result::Result<cad_vocab::api::Lexicon, cad_vocab::api::LexiconError>
 pub fn cad_vocab::api::Lexicon::vocabulary(&self, core::option::Option<&str>) -> alloc::vec::Vec<cad_vocab::api::Vocab>
 impl core::fmt::Debug for cad_vocab::api::Lexicon
@@ -591,6 +595,7 @@ pub fn cad_vocab::api::Report::views_off_sheet(&self, &cad_board::assembly::Boun
 impl cad_vocab::api::Report
 pub fn cad_vocab::api::Report::has_errors(&self) -> bool
 pub fn cad_vocab::api::Report::is_clean(&self) -> bool
+pub fn cad_vocab::api::Report::libraries(&self) -> &[(alloc::string::String, core::option::Option<board_core::hash::Hash>)]
 pub fn cad_vocab::api::Report::vocabulary(&self, &str) -> alloc::vec::Vec<cad_vocab::api::Vocab>
 impl core::fmt::Debug for cad_vocab::api::Report
 pub fn cad_vocab::api::Report::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result

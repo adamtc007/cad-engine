@@ -85,10 +85,18 @@ fn design(
         Err(e) => return failed_without_a_check(vec![Failure::Lexicon(format!("{e:?}"))]),
     };
     let started = std::time::Instant::now();
-    let first = check(source, &lexicon);
+    let mut first = check(source, &lexicon);
+    // the libraries it names, read beside it, in scope from where it names them
+    let lexicon = match crate::library::with_libraries(&first, base) {
+        Some(l) => {
+            first = check(source, &l);
+            l
+        }
+        None => lexicon,
+    };
     // an assembly names parts made in files of their own, or places instances
     let mut o = if first.part_files().is_empty() && first.board().iter::<InstanceId>().is_empty() {
-        rehearse(source, &first, None, kernel, out_dir, budget)
+        rehearse(source, &first, &lexicon, None, kernel, out_dir, budget)
     } else {
         crate::assembly::build(source, &first, &lexicon, base, kernel, out_dir, budget)
     };
@@ -493,14 +501,11 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
 /// plays it; the first of each where it names none).
 pub(crate) fn rounds(
     source: &str,
+    lexicon: &Lexicon,
     choose: &Choose,
     kernel: &Counted<'_>,
     out_dir: &Path,
 ) -> Outcome {
-    let lexicon = match Lexicon::base() {
-        Ok(l) => l,
-        Err(e) => return failed_without_a_check(vec![Failure::Lexicon(format!("{e:?}"))]),
-    };
     let mut known = Known::new();
     // the shapes the kernel reported, once references have asked for them, and
     // how many nodes of the history they cover
@@ -521,7 +526,7 @@ pub(crate) fn rounds(
             nodes: covered,
             views: &views,
         });
-        let rep = check_chosen(source, &lexicon, &known, oracle, choose);
+        let rep = check_chosen(source, lexicon, &known, oracle, choose);
         limit = limit.max(rep.program().items().len().saturating_add(2));
         let errors: Vec<Problem> = rep
             .problems()

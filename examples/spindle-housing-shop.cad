@@ -1,0 +1,15 @@
+\ The spindle housing 120 x 80 x 60 from the shop library: a 6204 bearing seat in its top, and two M6 counterbores to bolt it down.
+library "shop.cad"
+xy sketch block :at 0 mm
+  origin 120 mm 80 mm rect
+end-sketch
+block 60 mm pad :as housing
+housing top-of bearing-seat :as seat
+housing top-of sketch head-1 :at 0 mm
+  -45 mm 0 mm at Ø11 mm circle
+end-sketch
+head-1 counterbore :as bolt-1
+housing top-of sketch head-2 :at 0 mm
+  45 mm 0 mm at Ø11 mm circle
+end-sketch
+head-2 counterbore :as bolt-2

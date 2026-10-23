@@ -5,7 +5,7 @@
 //! verbatim; this module reads them into [`Entry`] values and refuses a word
 //! with no signature, gloss or example (AGENTS rule 11).
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use cad_board::api::{Orientation, Side, Word};
 #[cfg(test)]
@@ -72,6 +72,8 @@ pub(crate) enum Op {
     /// `part`: a part made in a file of its own, its recorded facts brought
     /// onto the board, never its history.
     Part,
+    /// `library`: a file of definitions brought into scope by their names.
+    Library,
     /// `instance`: an instance of a part on the assembly (layer 8).
     Instance,
     /// `place`: where an instance is.
@@ -213,6 +215,7 @@ impl Op {
             "expose" => Some(Op::Expose),
             "tbd" => Some(Op::Tbd),
             "part" => Some(Op::Part),
+            "library" => Some(Op::Library),
             "instance" => Some(Op::Instance),
             "place" => Some(Op::Place),
             "interface" => Some(Op::InterfaceOf),
@@ -321,6 +324,9 @@ pub struct Lexicon {
     bag: AtomBag,
     entries: Vec<Entry>,
     index: HashMap<String, usize>,
+    /// The library files read for a design, by the file as written: their
+    /// source, for `library` to bring their definitions into scope.
+    libraries: BTreeMap<String, String>,
 }
 
 fn slot<'a>(atom: &'a RawAtom, key: &str) -> Option<&'a RawValue> {
@@ -512,6 +518,7 @@ impl Lexicon {
             bag,
             entries,
             index,
+            libraries: BTreeMap::new(),
         })
     }
 
@@ -547,6 +554,7 @@ impl Lexicon {
             .bag,
             entries,
             index,
+            libraries: BTreeMap::new(),
         })
     }
 
@@ -560,6 +568,18 @@ impl Lexicon {
     #[cfg(test)]
     pub(crate) fn bag(&self) -> &AtomBag {
         &self.bag
+    }
+
+    /// The library in `file` (as a design names it) read, its `source` for
+    /// `library "<file>"` to bring into scope: the base words with a
+    /// design's libraries beside them, never in a pack of the base.
+    pub fn add_library(&mut self, file: impl Into<String>, source: impl Into<String>) {
+        self.libraries.insert(file.into(), source.into());
+    }
+
+    /// The source of the library read from `file`, if it was.
+    pub(crate) fn library(&self, file: &str) -> Option<&str> {
+        self.libraries.get(file).map(String::as_str)
     }
 
     pub(crate) fn get(&self, name: &str) -> Option<&Entry> {
@@ -625,7 +645,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 73] = [
+    const BASE: [&str; 74] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -699,6 +719,7 @@ mod tests {
         "fuse",
         "cut",
         "common",
+        "library",
     ];
 
     #[test]
@@ -854,6 +875,8 @@ mod tests {
             "origin",
             "at",
             "xy",
+            // the lexicon's own: it brings words into scope, and makes nothing
+            "library",
         ];
         for e in l.entries() {
             let name = e.name.as_str();
