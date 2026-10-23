@@ -131,6 +131,56 @@ impl Delta {
     }
 }
 
+/// The conventions of a kernel's boundary representation that an Euler delta
+/// assumes (ruled 2026-10-22 in conversation, recorded on receipt
+/// cad-core-001): the catalogue's counts are OCCT's, and a kernel that
+/// represents a periodic face otherwise counts the same feature differently.
+/// The board predicts with the profile in use; no word depends on it (Law 13).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KernelProfile {
+    /// OCCT, FreeCAD's kernel: a periodic face (a cylinder's wall) is cut by
+    /// a seam edge, so its boundary is one loop, and each circle has a vertex
+    /// where the seam meets it.
+    Occt,
+    /// A periodic face with no seam (Parasolid, ShapeManager): each circle is
+    /// a closed edge with one vertex, and a cylinder's wall is bounded by a
+    /// loop at each end. Written out, not verified on a kernel.
+    Unseamed,
+}
+
+impl KernelProfile {
+    /// The profile the board predicts with: the kernel it builds on.
+    pub const IN_USE: KernelProfile = KernelProfile::Occt;
+
+    /// Every profile the catalogue knows.
+    pub const ALL: [KernelProfile; 2] = [KernelProfile::Occt, KernelProfile::Unseamed];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            KernelProfile::Occt => "OCCT (seam edge on a periodic face)",
+            KernelProfile::Unseamed => "no seam on a periodic face (Parasolid, ShapeManager)",
+        }
+    }
+
+    /// Whether its deltas were verified against a kernel.
+    pub fn verified(self) -> bool {
+        match self {
+            KernelProfile::Occt => true,
+            KernelProfile::Unseamed => false,
+        }
+    }
+
+    /// What one periodic wall changes from OCCT's counts: without its seam,
+    /// an edge fewer and a loop more (Euler–Poincaré holds either way: the
+    /// difference is −(−1) − (+1) = 0).
+    fn per_periodic_wall(self) -> Delta {
+        match self {
+            KernelProfile::Occt => Delta::ZERO,
+            KernelProfile::Unseamed => Delta::new(0, -1, 0, 1, 0, 0),
+        }
+    }
+}
+
 /// The shape class of a profile.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ProfileShape {
@@ -236,7 +286,7 @@ fn per_side(a: i32, n: i32, b: i32) -> Result<i32, Gap> {
 }
 
 /// The solid a profile sweeps out, from nothing: a prism, or a cylinder with its seam.
-fn tool_solid(shape: ProfileShape) -> Result<Delta, Gap> {
+fn tool_solid(shape: ProfileShape, profile: KernelProfile) -> Result<Delta, Gap> {
     Ok(match polygon_sides(shape)? {
         Some(n) => Delta::new(
             per_side(2, n, 0)?,
@@ -246,13 +296,13 @@ fn tool_solid(shape: ProfileShape) -> Result<Delta, Gap> {
             1,
             0,
         ),
-        None => Delta::new(2, 3, 3, 3, 1, 0),
+        None => Delta::new(2, 3, 3, 3, 1, 0).plus(profile.per_periodic_wall())?,
     })
 }
 
 /// A through-cut by a profile strictly inside both end faces: the end faces
 /// each gain an inner loop, the walls are new faces, the genus rises by one.
-fn through_cut(shape: ProfileShape) -> Result<Delta, Gap> {
+fn through_cut(shape: ProfileShape, profile: KernelProfile) -> Result<Delta, Gap> {
     Ok(match polygon_sides(shape)? {
         Some(n) => Delta::new(
             per_side(2, n, 0)?,
@@ -262,7 +312,7 @@ fn through_cut(shape: ProfileShape) -> Result<Delta, Gap> {
             0,
             1,
         ),
-        None => Delta::new(2, 3, 1, 3, 0, 1),
+        None => Delta::new(2, 3, 1, 3, 0, 1).plus(profile.per_periodic_wall())?,
     })
 }
 
@@ -276,7 +326,7 @@ fn through_cut(shape: ProfileShape) -> Result<Delta, Gap> {
 /// face). For a circle the rims are one edge each and the seam is the third:
 /// (2,3,2,3,0,0). Euler–Poincaré on the box: V − E + F − (L − F) = 2 holds
 /// before and after.
-fn blind_cut(shape: ProfileShape) -> Result<Delta, Gap> {
+fn blind_cut(shape: ProfileShape, profile: KernelProfile) -> Result<Delta, Gap> {
     Ok(match polygon_sides(shape)? {
         Some(n) => Delta::new(
             per_side(2, n, 0)?,
@@ -286,7 +336,7 @@ fn blind_cut(shape: ProfileShape) -> Result<Delta, Gap> {
             0,
             0,
         ),
-        None => Delta::new(2, 3, 2, 3, 0, 0),
+        None => Delta::new(2, 3, 2, 3, 0, 0).plus(profile.per_periodic_wall())?,
     })
 }
 
@@ -299,8 +349,8 @@ fn blind_cut(shape: ProfileShape) -> Result<Delta, Gap> {
 /// out. So a blind ring of a circle in a circle is (4,6,4,6,0,0) on the box:
 /// floor, two walls, their rims and seams, the island's top; Euler–Poincaré
 /// holds, 12 − 18 + 10 − (12 − 10) = 2.
-fn island(shape: ProfileShape) -> Result<Delta, Gap> {
-    blind_cut(shape)
+fn island(shape: ProfileShape, profile: KernelProfile) -> Result<Delta, Gap> {
+    blind_cut(shape, profile)
 }
 
 /// One filleted convex edge: its end vertices each split in two, the edge is
@@ -328,8 +378,18 @@ impl Step {
         }
     }
 
-    /// The predicted change in the facts, given the facts before the step.
+    /// The predicted change in the facts, given the facts before the step,
+    /// on the kernel in use.
     pub fn delta(self, before: Facts) -> Result<Delta, Gap> {
+        self.delta_on(before, KernelProfile::IN_USE)
+    }
+
+    /// The predicted change on a kernel of the given profile.
+    pub fn delta_on(self, before: Facts, profile: KernelProfile) -> Result<Delta, Gap> {
+        let tool_solid = |s| tool_solid(s, profile);
+        let through_cut = |s| through_cut(s, profile);
+        let blind_cut = |s| blind_cut(s, profile);
+        let island = |s| island(s, profile);
         match self {
             Step::Sweep { shape, op } => match op {
                 Operation::Additive => tool_solid(shape),
@@ -374,9 +434,20 @@ impl Step {
 /// Every step is judged against the base the word started from, so a sweep's
 /// own solid is not mistaken for the base its boolean acts on.
 pub fn postcondition(before: Facts, steps: &[Step]) -> Result<Facts, Gap> {
+    postcondition_on(before, steps, KernelProfile::IN_USE)
+}
+
+/// The postcondition on a kernel of the given profile.
+pub fn postcondition_on(
+    before: Facts,
+    steps: &[Step],
+    profile: KernelProfile,
+) -> Result<Facts, Gap> {
     steps
         .iter()
-        .try_fold(Delta::ZERO, |sum, step| sum.plus(step.delta(before)?))?
+        .try_fold(Delta::ZERO, |sum, step| {
+            sum.plus(step.delta_on(before, profile)?)
+        })?
         .apply(before)
 }
 
@@ -437,6 +508,38 @@ mod tests {
                 op: SubtractiveThrough,
             },
         ]
+    }
+
+    /// The kernel profile (ruled 2026-10-22): a boss and a bore under a
+    /// profile with no seam on a periodic face are written out as what they
+    /// would be, an edge fewer and a loop more per cylinder wall, and balance
+    /// as OCCT's do; a prism has no periodic face and counts alike under both.
+    /// The board predicts with OCCT's.
+    #[test]
+    fn a_kernel_profile_without_seams_counts_each_cylinder_wall_differently() {
+        let unseamed = |before, steps: &[Step]| {
+            postcondition_on(before, steps, KernelProfile::Unseamed).unwrap()
+        };
+        let boss = unseamed(NOTHING, &pad(Circle));
+        assert_eq!(boss, facts(2, 2, 3, 4, 1, 0));
+        assert_eq!(boss.euler.check(), Ledger::Balanced);
+        let block = postcondition(NOTHING, &pad(Polygon { sides: 4 })).unwrap();
+        let bored = unseamed(block, &pocket(Circle));
+        assert_eq!(bored, facts(10, 14, 7, 10, 1, 1));
+        assert_eq!(bored.euler.check(), Ledger::Balanced);
+        assert_eq!(
+            postcondition(block, &pocket(Circle)),
+            Ok(facts(10, 15, 7, 9, 1, 1))
+        );
+        for n in 3..=8 {
+            let prism = pad(Polygon { sides: n });
+            assert_eq!(
+                postcondition_on(NOTHING, &prism, KernelProfile::Unseamed),
+                postcondition(NOTHING, &prism)
+            );
+        }
+        assert_eq!(KernelProfile::IN_USE, KernelProfile::Occt);
+        assert!(KernelProfile::Occt.verified() && !KernelProfile::Unseamed.verified());
     }
 
     /// Pad of a 4-gon from nothing predicts the box (8,12,6,6,1,0).

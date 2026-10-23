@@ -666,27 +666,37 @@ The catalogue of operations and their Euler entries, generated from `crates/cad-
 
 Computed by `crates/cad-board/examples/euler_catalogue.rs` from the board's own delta functions: each entry is `postcondition(before, steps) − before` (from nothing for a pad, on a box for a cut), an n-gon's the linear form in n those give, checked at n = 3 to 8.
 
-| Operation | Shape class | Entry (V,E,F,L,S,G) | Conditions | Verified |
+| Operation | Shape class | Entry (V,E,F,L,S,G) | Kernel profile | Conditions | Verified |
+| --- | --- | --- | --- | --- | --- |
+| pad from nothing | n-gon | (+2n,+3n,+n+2,+n+2,+1,0) | OCCT (seam edge on a periodic face) | closed profile, no base | kernel 1.1.4 (n = 4), cad-board-001-R2 |
+| pad from nothing | circle | (+2,+3,+3,+3,+1,0) | OCCT (seam edge on a periodic face) | closed profile, no base; the cylinder's seam counted | 1.1.4 (the tube's pad), cad-vocab-002 |
+| pad with holes in its profile | circle inside the outline | (+2,+3,+1,+3,0,+1) | OCCT (seam edge on a periodic face) | added per hole to the outline's pad; each hole strictly inside the outline and apart | 1.1.4 (two-hole slab, tube), cad-vocab-002 |
+| pad with holes in its profile | n-gon inside the outline | (+2n,+3n,+n,+n+2,0,+1) | OCCT (seam edge on a periodic face) | as above | 1.1.4 (frame), cad-vocab-002 |
+| through cut | circle | (+2,+3,+1,+3,0,+1) | OCCT (seam edge on a periodic face) | one solid; the profile strictly inside both end faces; seam counted | 1.1.4, cad-board-001-R2 |
+| through cut | n-gon | (+2n,+3n,+n,+n+2,0,+1) | OCCT (seam edge on a periodic face) | as above | 1.1.4, cad-ref-002 |
+| k disjoint through cuts, one pocket | circles | k × (+2,+3,+1,+3,0,+1) | OCCT (seam edge on a periodic face) | outlines apart | 1.1.4, cad-ref-002 |
+| blind cut | circle | (+2,+3,+2,+3,0,0) | OCCT (seam edge on a periodic face) | one solid; depth short of the far face; inside the face it enters | 1.1.4, cad-ref-002 |
+| blind cut | n-gon | (+2n,+3n,+n+1,+n+2,0,0) | OCCT (seam edge on a periodic face) | as above | 1.1.4, cad-ref-002 |
+| blind cut by a ring (a groove) | circle in a circle | (+4,+6,+4,+6,0,0) | OCCT (seam edge on a periodic face) | the blind cut of the outer plus the island the inner leaves standing (the island has the blind cut's numbers) | 1.1.4 (Ø40/Ø20, 20 deep), cad-ref-003 |
+| fillet / chamfer | 1 isolated straight edge | (+2,+3,+1,+1,0,0) | OCCT (seam edge on a periodic face) | convex edges between planar faces, no two sharing a vertex | 1.1.4, cad-vocab-002, cad-ref-001 |
+| fillet / chamfer | 2 isolated straight edges | (+4,+6,+2,+2,0,0) | OCCT (seam edge on a periodic face) | convex edges between planar faces, no two sharing a vertex | 1.1.4, cad-vocab-002, cad-ref-001 |
+| linear / polar pattern | any pocket | (copies − 1) × the source's entry: (+2,+3,+1,+3,0,+1) for 2 of a through hole | OCCT (seam edge on a periodic face) | copies disjoint from each other and inside the face | 1.1.4, cad-vocab-002, cad-ref-002 |
+| pad onto an existing solid | any | gap: `NeedsRehearsal(BooleanWithBase)` | OCCT (seam edge on a periodic face) | contact decides; the kernel settles it | cad-vocab-002 |
+| fillet / chamfer | edges meeting at a vertex | gap: the kernel settles (observed (+3,+5,+2,+2,0,0) for two on the plate) | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | 1.1.4, cad-vocab-002 |
+| chamfer / fillet | circular edge | gap: the kernel settles (observed (+1,+2,+1,+1,0,0) on the housing) | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | 1.1.4, cad-ref-001 |
+| through cut | a profile reaching the edge of the pad (a notch) | gap: the kernel settles (observed (+4,+6,+2,+2,0,0) for a corner notch) | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | 1.1.4, cad-ref-005 |
+| a cut crossing an earlier cut or a dress-up | any | gap: `NeedsRehearsal`, the crossing named | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | cad-ref-003, cad-ref-004 |
+| through cut by a ring | ring | refused at check (would split the solid, C0045) | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | ruling on cad-ref-002 |
+
+The kernel profile (ruled 2026-10-22, receipt cad-core-001): the entries above assume OCCT (seam edge on a periodic face); the board predicts with it. Under a profile with no seam on a periodic face (Parasolid, ShapeManager) the same features would count as below, an edge fewer and a loop more for each cylinder wall (a prism counts alike under both). Written out from the board's own delta functions (`postcondition_on`); not verified on a kernel.
+
+| Operation | Shape class | Entry (V,E,F,L,S,G) | Kernel profile | Verified |
 | --- | --- | --- | --- | --- |
-| pad from nothing | n-gon | (+2n,+3n,+n+2,+n+2,+1,0) | closed profile, no base | kernel 1.1.4 (n = 4), cad-board-001-R2 |
-| pad from nothing | circle | (+2,+3,+3,+3,+1,0) | closed profile, no base; the cylinder's seam counted | 1.1.4 (the tube's pad), cad-vocab-002 |
-| pad with holes in its profile | circle inside the outline | (+2,+3,+1,+3,0,+1) | added per hole to the outline's pad; each hole strictly inside the outline and apart | 1.1.4 (two-hole slab, tube), cad-vocab-002 |
-| pad with holes in its profile | n-gon inside the outline | (+2n,+3n,+n,+n+2,0,+1) | as above | 1.1.4 (frame), cad-vocab-002 |
-| through cut | circle | (+2,+3,+1,+3,0,+1) | one solid; the profile strictly inside both end faces; seam counted | 1.1.4, cad-board-001-R2 |
-| through cut | n-gon | (+2n,+3n,+n,+n+2,0,+1) | as above | 1.1.4, cad-ref-002 |
-| k disjoint through cuts, one pocket | circles | k × (+2,+3,+1,+3,0,+1) | outlines apart | 1.1.4, cad-ref-002 |
-| blind cut | circle | (+2,+3,+2,+3,0,0) | one solid; depth short of the far face; inside the face it enters | 1.1.4, cad-ref-002 |
-| blind cut | n-gon | (+2n,+3n,+n+1,+n+2,0,0) | as above | 1.1.4, cad-ref-002 |
-| blind cut by a ring (a groove) | circle in a circle | (+4,+6,+4,+6,0,0) | the blind cut of the outer plus the island the inner leaves standing (the island has the blind cut's numbers) | 1.1.4 (Ø40/Ø20, 20 deep), cad-ref-003 |
-| fillet / chamfer | 1 isolated straight edge | (+2,+3,+1,+1,0,0) | convex edges between planar faces, no two sharing a vertex | 1.1.4, cad-vocab-002, cad-ref-001 |
-| fillet / chamfer | 2 isolated straight edges | (+4,+6,+2,+2,0,0) | convex edges between planar faces, no two sharing a vertex | 1.1.4, cad-vocab-002, cad-ref-001 |
-| linear / polar pattern | any pocket | (copies − 1) × the source's entry: (+2,+3,+1,+3,0,+1) for 2 of a through hole | copies disjoint from each other and inside the face | 1.1.4, cad-vocab-002, cad-ref-002 |
-| pad onto an existing solid | any | gap: `NeedsRehearsal(BooleanWithBase)` | contact decides; the kernel settles it | cad-vocab-002 |
-| fillet / chamfer | edges meeting at a vertex | gap: the kernel settles (observed (+3,+5,+2,+2,0,0) for two on the plate) | decided by the checker before a delta is asked | 1.1.4, cad-vocab-002 |
-| chamfer / fillet | circular edge | gap: the kernel settles (observed (+1,+2,+1,+1,0,0) on the housing) | decided by the checker before a delta is asked | 1.1.4, cad-ref-001 |
-| through cut | a profile reaching the edge of the pad (a notch) | gap: the kernel settles (observed (+4,+6,+2,+2,0,0) for a corner notch) | decided by the checker before a delta is asked | 1.1.4, cad-ref-005 |
-| a cut crossing an earlier cut or a dress-up | any | gap: `NeedsRehearsal`, the crossing named | decided by the checker before a delta is asked | cad-ref-003, cad-ref-004 |
-| through cut by a ring | ring | refused at check (would split the solid, C0045) | decided by the checker before a delta is asked | ruling on cad-ref-002 |
+| pad from nothing (a boss) | circle | (+2,+2,+3,+4,+1,0) | no seam on a periodic face (Parasolid, ShapeManager) | unverified |
+| pad with holes in its profile | circle inside the outline | (+2,+2,+1,+4,0,+1) | no seam on a periodic face (Parasolid, ShapeManager) | unverified |
+| through cut (a bore) | circle | (+2,+2,+1,+4,0,+1) | no seam on a periodic face (Parasolid, ShapeManager) | unverified |
+| blind cut | circle | (+2,+2,+2,+4,0,0) | no seam on a periodic face (Parasolid, ShapeManager) | unverified |
+| blind cut by a ring (a groove) | circle in a circle | (+4,+4,+4,+8,0,0) | no seam on a periodic face (Parasolid, ShapeManager) | unverified |
 
 The reactions, and the numbers each one's delta depends on (`Reaction::depends_on`, cad-ref-004 ruling 2): a number not listed changes no count of the reaction within the shape class its word sets out, so a `?` there is carried on the counts before it, within the bound the class sets (`holds_while`).
 

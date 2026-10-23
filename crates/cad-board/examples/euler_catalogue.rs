@@ -19,7 +19,8 @@
 )] // AGENTS rule 7: test code
 
 use cad_board::api::{
-    Euler, Facts, FeatureKind, Gap, Number, Operation, ProfileShape, Reaction, Step, postcondition,
+    Euler, Facts, FeatureKind, Gap, KernelProfile, Number, Operation, ProfileShape, Reaction, Step,
+    postcondition_on,
 };
 
 /// Nothing yet: what a first pad is made from.
@@ -57,7 +58,12 @@ fn counts(f: Facts) -> Counts {
 
 /// The change the steps predict from `before`, or the gap that stops them.
 fn entry(before: Facts, steps: &[Step]) -> Result<Counts, Gap> {
-    let after = postcondition(before, steps)?;
+    entry_on(before, steps, KernelProfile::IN_USE)
+}
+
+/// As `entry`, on a kernel of the given profile.
+fn entry_on(before: Facts, steps: &[Step], profile: KernelProfile) -> Result<Counts, Gap> {
+    let after = postcondition_on(before, steps, profile)?;
     let (a, b) = (counts(after), counts(before));
     Ok(std::array::from_fn(|i| a[i] - b[i]))
 }
@@ -122,8 +128,10 @@ fn or_gap(r: Result<String, Gap>) -> String {
     r.unwrap_or_else(gap)
 }
 
+/// A row computed on the kernel profile in use, which it names.
 fn row(operation: &str, class: &str, entry: &str, conditions: &str, verified: &str) {
-    println!("| {operation} | {class} | {entry} | {conditions} | {verified} |");
+    let profile = KernelProfile::IN_USE.name();
+    println!("| {operation} | {class} | {entry} | {profile} | {conditions} | {verified} |");
 }
 
 fn main() {
@@ -136,8 +144,10 @@ fn main() {
     let through = sweep(SubtractiveThrough);
     let blind = sweep(SubtractiveBlind);
 
-    println!("| Operation | Shape class | Entry (V,E,F,L,S,G) | Conditions | Verified |");
-    println!("| --- | --- | --- | --- | --- |");
+    println!(
+        "| Operation | Shape class | Entry (V,E,F,L,S,G) | Kernel profile | Conditions | Verified |"
+    );
+    println!("| --- | --- | --- | --- | --- | --- |");
     row(
         "pad from nothing",
         "n-gon",
@@ -316,6 +326,47 @@ fn main() {
             decision,
             "decided by the checker before a delta is asked",
             verified,
+        );
+    }
+    // the same circles under a profile with no seams: written out, unverified
+    println!();
+    println!(
+        "The kernel profile (ruled 2026-10-22, receipt cad-core-001): the entries above assume {}; the board predicts with it. Under a profile with {} the same features would count as below, an edge fewer and a loop more for each cylinder wall (a prism counts alike under both). Written out from the board's own delta functions (`postcondition_on`); not verified on a kernel.",
+        KernelProfile::IN_USE.name(),
+        KernelProfile::Unseamed.name()
+    );
+    println!();
+    println!("| Operation | Shape class | Entry (V,E,F,L,S,G) | Kernel profile | Verified |");
+    println!("| --- | --- | --- | --- | --- |");
+    let unseamed = KernelProfile::Unseamed;
+    let mut ring = blind(circle);
+    ring.push(Step::Island { shape: circle });
+    for (operation, class, before, steps) in [
+        ("pad from nothing (a boss)", "circle", EMPTY, pad(circle)),
+        (
+            "pad with holes in its profile",
+            "circle inside the outline",
+            EMPTY,
+            vec![Step::InteriorThrough { shape: circle }],
+        ),
+        ("through cut (a bore)", "circle", BOX, through(circle)),
+        ("blind cut", "circle", BOX, blind(circle)),
+        (
+            "blind cut by a ring (a groove)",
+            "circle in a circle",
+            BOX,
+            ring,
+        ),
+    ] {
+        println!(
+            "| {operation} | {class} | {} | {} | {} |",
+            or_gap(entry_on(before, &steps, unseamed).map(fixed)),
+            unseamed.name(),
+            if unseamed.verified() {
+                "verified"
+            } else {
+                "unverified"
+            }
         );
     }
     println!();

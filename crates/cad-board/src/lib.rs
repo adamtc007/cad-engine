@@ -64,7 +64,9 @@ pub mod api {
     pub use crate::bom::{Bom, BomId, BomItemFacts};
     pub use crate::choice::{ChoiceFact, ChoiceId, ChoicePoint, IN_FLIGHT};
     pub use crate::datum::{Datum, DatumId};
-    pub use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
+    pub use crate::delta::{
+        Delta, Gap, KernelProfile, Operation, ProfileShape, Step, postcondition, postcondition_on,
+    };
     pub use crate::dof::{
         GeometryDof, MateKind, RIGID_PART_DOF, constraint_table, mate_table, sketch_geometry_table,
     };
