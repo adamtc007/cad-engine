@@ -42,7 +42,8 @@ pub mod api {
     pub use crate::outcome::{
         AssemblyDofFacts, AssemblyFacts, BalloonFacts, BudgetFacts, ChoiceFacts, DimensionFacts,
         Executor, ExportFacts, Failure, FeatureFacts, ForkFacts, InstanceDofFacts, InstanceFacts,
-        InterfaceFacts, InterferenceFacts, KernelFacts, MateFacts, Move, Outcome, RehearsalFacts,
-        RenderFacts, SketchDof, Source, Status, SubstrateFacts, dimensions, interfaces,
+        InterfaceFacts, InterferenceFacts, KernelFacts, LivenessFacts, MateFacts, Move, Outcome,
+        RehearsalFacts, RenderFacts, SketchDof, Source, Status, SubstrateFacts, dimensions,
+        interfaces,
     };
 }

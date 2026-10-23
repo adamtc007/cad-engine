@@ -1016,6 +1016,17 @@ async fn build_of_the_headstock_answers_with_mates_mobility_and_the_fit() {
         "{r}"
     );
     assert!(r["repeated_rounds"].as_u64().is_some(), "{r}");
+    // the liveness ledger beside the three (T4.2): the pending spindle's
+    // journal is pending, nothing Lost or Ambiguous, the calls stated
+    let l = &r["liveness"];
+    assert_eq!(
+        (l["lost"].as_u64(), l["ambiguous"].as_u64()),
+        (Some(0), Some(0)),
+        "{l}"
+    );
+    assert!(l["resolved"].as_u64().is_some_and(|n| n > 0), "{l}");
+    assert!(l["kernel_calls"].as_u64().is_some_and(|n| n > 0), "{l}");
+    assert!(l["wall_clock_ms"].as_u64().is_some(), "{l}");
     let a = &r["assembly"];
     let mates = a["mates"].as_array().unwrap();
     assert_eq!(mates.len(), 5, "{a}");

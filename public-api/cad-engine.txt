@@ -322,6 +322,23 @@ impl core::cmp::PartialEq for cad_engine::api::KernelFacts
 pub fn cad_engine::api::KernelFacts::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::KernelFacts
 pub fn cad_engine::api::KernelFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_engine::api::LivenessFacts
+pub cad_engine::api::LivenessFacts::ambiguous: u32
+pub cad_engine::api::LivenessFacts::kernel_calls: u32
+pub cad_engine::api::LivenessFacts::lost: u32
+pub cad_engine::api::LivenessFacts::needs_rehearsal: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>
+pub cad_engine::api::LivenessFacts::pending: u32
+pub cad_engine::api::LivenessFacts::resolved: u32
+pub cad_engine::api::LivenessFacts::wall_clock_ms: u64
+impl core::clone::Clone for cad_engine::api::LivenessFacts
+pub fn cad_engine::api::LivenessFacts::clone(&self) -> Self
+impl core::cmp::Eq for cad_engine::api::LivenessFacts
+impl core::cmp::PartialEq for cad_engine::api::LivenessFacts
+pub fn cad_engine::api::LivenessFacts::eq(&self, &Self) -> bool
+impl core::default::Default for cad_engine::api::LivenessFacts
+pub fn cad_engine::api::LivenessFacts::default() -> Self
+impl core::fmt::Debug for cad_engine::api::LivenessFacts
+pub fn cad_engine::api::LivenessFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::MateFacts
 pub cad_engine::api::MateFacts::ends: [alloc::string::String; 2]
 pub cad_engine::api::MateFacts::fit: core::option::Option<alloc::string::String>
@@ -360,6 +377,7 @@ pub fn cad_engine::api::Outcome::instances(&self) -> &[cad_engine::api::Instance
 pub fn cad_engine::api::Outcome::interfaces(&self) -> &[cad_engine::api::InterfaceFacts]
 pub fn cad_engine::api::Outcome::kernel(&self) -> core::option::Option<&cad_engine::api::KernelFacts>
 pub fn cad_engine::api::Outcome::legal_moves(&self) -> &[cad_engine::api::Move]
+pub fn cad_engine::api::Outcome::liveness(&self) -> &cad_engine::api::LivenessFacts
 pub fn cad_engine::api::Outcome::locate(&self, &str, &str) -> core::option::Option<alloc::string::String>
 pub fn cad_engine::api::Outcome::outline(&self, &str) -> core::result::Result<board_core::outline::Outline, board_core::outline::Collision>
 pub fn cad_engine::api::Outcome::problems(&self) -> &[cad_vocab::problem::Problem]

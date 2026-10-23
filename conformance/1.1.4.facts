@@ -5,15 +5,15 @@ bearing-cap	body.solids	1
 bearing-cap	body.valid	true
 bearing-cap	body.volume	122134.5151
 bearing-cap	fcstd.Document.xml	3cf391dce37a14e5
-bearing-cap	fcstd.Part.Shape.Map.txt	8bf54c6193221ab2
+bearing-cap	fcstd.Part.Shape.Map.txt	dad210fe58f1a7aa
 bearing-cap	fcstd.Part.Shape.brp	15a5cf2d7b186655
-bearing-cap	fcstd.StringHasher.Table.txt	a397105dd1321820
+bearing-cap	fcstd.StringHasher.Table.txt	8419bc3f8cd56730
 bearing-cap	fcstd.bolts.InternalShape.brp	cbf29ce484222325
 bearing-cap	fcstd.bolts.Shape.Map.txt	a74fcdc99aa303c7
 bearing-cap	fcstd.bolts.Shape.brp	0d302bd9b83ff331
 bearing-cap	fcstd.bored.AddSubShape.Map.txt	a955f7948218f4d0
 bearing-cap	fcstd.bored.AddSubShape.brp	8f7b2f11545bbfd7
-bearing-cap	fcstd.bored.Shape.Map.txt	7ae1af01c6ee9644
+bearing-cap	fcstd.bored.Shape.Map.txt	e70605328bc1bdc4
 bearing-cap	fcstd.bored.Shape.brp	69340fb187d9f876
 bearing-cap	fcstd.bored.SuppressedShape.brp	cbf29ce484222325
 bearing-cap	fcstd.centre.InternalShape.brp	cbf29ce484222325
@@ -21,7 +21,7 @@ bearing-cap	fcstd.centre.Shape.Map.txt	aff3e6f3651fdb9a
 bearing-cap	fcstd.centre.Shape.brp	c1a3beedf8a81b45
 bearing-cap	fcstd.holes.AddSubShape.Map.txt	f22f8cdb297d8a5a
 bearing-cap	fcstd.holes.AddSubShape.brp	ce77ae121f8a304c
-bearing-cap	fcstd.holes.Shape.Map.txt	c2990a491d867c17
+bearing-cap	fcstd.holes.Shape.Map.txt	b5d36b6e98c52b13
 bearing-cap	fcstd.holes.Shape.brp	3d70c1bbcd6bbc38
 bearing-cap	fcstd.holes.SuppressedShape.brp	cbf29ce484222325
 bearing-cap	fcstd.outline.InternalShape.brp	cbf29ce484222325
@@ -40,6 +40,7 @@ bearing-cap	interface.bore	resolved to Face10
 bearing-cap	interface.seat	resolved to Face4
 bearing-cap	interface.top	resolved to Face5
 bearing-cap	kernel_budget	2/200 shared 0 repeated 1
+bearing-cap	liveness	resolved 10 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 bearing-cap	status	built
 bearing-shell	body.bbox	80.0000,80.0000,40.0000
 bearing-shell	body.solids	1
@@ -70,6 +71,7 @@ bearing-shell	interface.bearing	resolved to Face2 Face3 Face4 Face5 Face6
 bearing-shell	interface.end-face	resolved to Face8
 bearing-shell	interface.outside	resolved to Face1
 bearing-shell	kernel_budget	2/200 shared 0 repeated 0
+bearing-shell	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 bearing-shell	status	built
 cube-drawing	body.bbox	50.0000,50.0000,50.0000
 cube-drawing	body.solids	1
@@ -99,6 +101,7 @@ cube-drawing	fcstd.width.SavedGeometry.0.brp	cd1fc536f0d576cd
 cube-drawing	fcstd.width.SavedGeometry.1.brp	5b7e863f06f9a81e
 cube-drawing	feature.cube	predicted (8,12,6,6,1,0) solids 1
 cube-drawing	kernel_budget	2/200 shared 0 repeated 0
+cube-drawing	liveness	resolved 2 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 cube-drawing	status	built
 headstock	assembly	4 instances, volume 731455.6007, dof AssemblyDofFacts { instances: 4, grounded: 1, removed: 12, mobility: 6, pending: 1, after: [("cap-1-seated", 15), ("cap-1-bolted", 12), ("cap-2-seated", 9), ("cap-2-bolted", 6), ("spindle-in-bore", 6)], each: [InstanceDofFacts { name: "housing-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cap-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cap-2", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 headstock	body.bbox	120.0000,225.0000,315.0000
@@ -123,15 +126,15 @@ headstock	fcstd.Assembly.FCStd.ScaleList3	e4bc59d9252bfa4d
 headstock	fcstd.Assembly.FCStd.seat_centres.SavedGeometry.0.brp	8496e6b64adeeb3c
 headstock	fcstd.Assembly.FCStd.seat_centres.SavedGeometry.1.brp	96dc914ba4df88b5
 headstock	fcstd.bearing-cap/Part.FCStd.Document.xml	3cf391dce37a14e5
-headstock	fcstd.bearing-cap/Part.FCStd.Part.Shape.Map.txt	8bf54c6193221ab2
+headstock	fcstd.bearing-cap/Part.FCStd.Part.Shape.Map.txt	dad210fe58f1a7aa
 headstock	fcstd.bearing-cap/Part.FCStd.Part.Shape.brp	15a5cf2d7b186655
-headstock	fcstd.bearing-cap/Part.FCStd.StringHasher.Table.txt	a397105dd1321820
+headstock	fcstd.bearing-cap/Part.FCStd.StringHasher.Table.txt	8419bc3f8cd56730
 headstock	fcstd.bearing-cap/Part.FCStd.bolts.InternalShape.brp	cbf29ce484222325
 headstock	fcstd.bearing-cap/Part.FCStd.bolts.Shape.Map.txt	a74fcdc99aa303c7
 headstock	fcstd.bearing-cap/Part.FCStd.bolts.Shape.brp	0d302bd9b83ff331
 headstock	fcstd.bearing-cap/Part.FCStd.bored.AddSubShape.Map.txt	a955f7948218f4d0
 headstock	fcstd.bearing-cap/Part.FCStd.bored.AddSubShape.brp	8f7b2f11545bbfd7
-headstock	fcstd.bearing-cap/Part.FCStd.bored.Shape.Map.txt	7ae1af01c6ee9644
+headstock	fcstd.bearing-cap/Part.FCStd.bored.Shape.Map.txt	e70605328bc1bdc4
 headstock	fcstd.bearing-cap/Part.FCStd.bored.Shape.brp	69340fb187d9f876
 headstock	fcstd.bearing-cap/Part.FCStd.bored.SuppressedShape.brp	cbf29ce484222325
 headstock	fcstd.bearing-cap/Part.FCStd.centre.InternalShape.brp	cbf29ce484222325
@@ -139,7 +142,7 @@ headstock	fcstd.bearing-cap/Part.FCStd.centre.Shape.Map.txt	aff3e6f3651fdb9a
 headstock	fcstd.bearing-cap/Part.FCStd.centre.Shape.brp	c1a3beedf8a81b45
 headstock	fcstd.bearing-cap/Part.FCStd.holes.AddSubShape.Map.txt	f22f8cdb297d8a5a
 headstock	fcstd.bearing-cap/Part.FCStd.holes.AddSubShape.brp	ce77ae121f8a304c
-headstock	fcstd.bearing-cap/Part.FCStd.holes.Shape.Map.txt	c2990a491d867c17
+headstock	fcstd.bearing-cap/Part.FCStd.holes.Shape.Map.txt	b5d36b6e98c52b13
 headstock	fcstd.bearing-cap/Part.FCStd.holes.Shape.brp	3d70c1bbcd6bbc38
 headstock	fcstd.bearing-cap/Part.FCStd.holes.SuppressedShape.brp	cbf29ce484222325
 headstock	fcstd.bearing-cap/Part.FCStd.outline.InternalShape.brp	cbf29ce484222325
@@ -153,7 +156,7 @@ headstock	fcstd.bearing-cap/Part.FCStd.plate.SuppressedShape.brp	cbf29ce48422232
 headstock	fcstd.spindle-housing-interfaces/Part.FCStd.Document.xml	c3559d1757ba5d58
 headstock	fcstd.spindle-housing-interfaces/Part.FCStd.Part.Shape.Map.txt	47ddb44c38ae6a43
 headstock	fcstd.spindle-housing-interfaces/Part.FCStd.Part.Shape.brp	d73873a4f1692a4f
-headstock	fcstd.spindle-housing-interfaces/Part.FCStd.StringHasher.Table.txt	7d0b5184a2c5b7fa
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.StringHasher.Table.txt	f357e727bf0cf9da
 headstock	fcstd.spindle-housing-interfaces/Part.FCStd.block.AddSubShape.Map.txt	00a12442944d6cca
 headstock	fcstd.spindle-housing-interfaces/Part.FCStd.block.AddSubShape.brp	cd73f728d21892ea
 headstock	fcstd.spindle-housing-interfaces/Part.FCStd.block.Shape.Map.txt	8a9f73ed463437d0
@@ -164,7 +167,7 @@ headstock	fcstd.spindle-housing-interfaces/Part.FCStd.bolts.Shape.Map.txt	a74fcd
 headstock	fcstd.spindle-housing-interfaces/Part.FCStd.bolts.Shape.brp	1b9da2d5aae41907
 headstock	fcstd.spindle-housing-interfaces/Part.FCStd.bored.AddSubShape.Map.txt	a955f7948218f4d0
 headstock	fcstd.spindle-housing-interfaces/Part.FCStd.bored.AddSubShape.brp	59856d3eb6408e14
-headstock	fcstd.spindle-housing-interfaces/Part.FCStd.bored.Shape.Map.txt	7ae1af01c6ee9644
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.bored.Shape.Map.txt	e70605328bc1bdc4
 headstock	fcstd.spindle-housing-interfaces/Part.FCStd.bored.Shape.brp	02257a7c17ca578b
 headstock	fcstd.spindle-housing-interfaces/Part.FCStd.bored.SuppressedShape.brp	cbf29ce484222325
 headstock	fcstd.spindle-housing-interfaces/Part.FCStd.centre.InternalShape.brp	cbf29ce484222325
@@ -179,7 +182,7 @@ headstock	fcstd.spindle-housing-interfaces/Part.FCStd.footprint.Shape.Map.txt	b2
 headstock	fcstd.spindle-housing-interfaces/Part.FCStd.footprint.Shape.brp	c8a6ae787505796e
 headstock	fcstd.spindle-housing-interfaces/Part.FCStd.holes.AddSubShape.Map.txt	f22f8cdb297d8a5a
 headstock	fcstd.spindle-housing-interfaces/Part.FCStd.holes.AddSubShape.brp	eecf664b34814daa
-headstock	fcstd.spindle-housing-interfaces/Part.FCStd.holes.Shape.Map.txt	88bcc05cf4bfa25f
+headstock	fcstd.spindle-housing-interfaces/Part.FCStd.holes.Shape.Map.txt	3c093a0c430e65bb
 headstock	fcstd.spindle-housing-interfaces/Part.FCStd.holes.Shape.brp	23871425a7d4dc9d
 headstock	fcstd.spindle-housing-interfaces/Part.FCStd.holes.SuppressedShape.brp	cbf29ce484222325
 headstock	fcstd.spindle-housing-interfaces/Part.FCStd.lead_in.AddSubShape.brp	cbf29ce484222325
@@ -201,6 +204,8 @@ headstock	interference.housing-1.cap-1	0.0000 interferes false
 headstock	interference.housing-1.cap-2	0.0000 interferes false
 headstock	interference.housing-1.spindle-1	clear by bounds
 headstock	kernel_budget	8/200 shared 0 repeated 2
+headstock	liveness	resolved 24 ambiguous 0 lost 0 pending 2 needs-rehearsal 1
+headstock	needs-rehearsal.housing.lead-in	NeedsRehearsal(LocalOperation)
 headstock	status	partial
 headstock-parts	assembly	4 instances, volume 731455.6007, dof AssemblyDofFacts { instances: 4, grounded: 0, removed: 0, mobility: 24, pending: 0, after: [], each: [InstanceDofFacts { name: "housing-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }, InstanceDofFacts { name: "cap-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }, InstanceDofFacts { name: "cap-2", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 headstock-parts	body.bbox	520.0000,225.0000,300.0000
@@ -217,15 +222,15 @@ headstock-parts	fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
 headstock-parts	fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
 headstock-parts	fcstd.Assembly.FCStd.ScaleList3	e4bc59d9252bfa4d
 headstock-parts	fcstd.bearing-cap/Part.FCStd.Document.xml	3cf391dce37a14e5
-headstock-parts	fcstd.bearing-cap/Part.FCStd.Part.Shape.Map.txt	8bf54c6193221ab2
+headstock-parts	fcstd.bearing-cap/Part.FCStd.Part.Shape.Map.txt	dad210fe58f1a7aa
 headstock-parts	fcstd.bearing-cap/Part.FCStd.Part.Shape.brp	15a5cf2d7b186655
-headstock-parts	fcstd.bearing-cap/Part.FCStd.StringHasher.Table.txt	a397105dd1321820
+headstock-parts	fcstd.bearing-cap/Part.FCStd.StringHasher.Table.txt	8419bc3f8cd56730
 headstock-parts	fcstd.bearing-cap/Part.FCStd.bolts.InternalShape.brp	cbf29ce484222325
 headstock-parts	fcstd.bearing-cap/Part.FCStd.bolts.Shape.Map.txt	a74fcdc99aa303c7
 headstock-parts	fcstd.bearing-cap/Part.FCStd.bolts.Shape.brp	0d302bd9b83ff331
 headstock-parts	fcstd.bearing-cap/Part.FCStd.bored.AddSubShape.Map.txt	a955f7948218f4d0
 headstock-parts	fcstd.bearing-cap/Part.FCStd.bored.AddSubShape.brp	8f7b2f11545bbfd7
-headstock-parts	fcstd.bearing-cap/Part.FCStd.bored.Shape.Map.txt	7ae1af01c6ee9644
+headstock-parts	fcstd.bearing-cap/Part.FCStd.bored.Shape.Map.txt	e70605328bc1bdc4
 headstock-parts	fcstd.bearing-cap/Part.FCStd.bored.Shape.brp	69340fb187d9f876
 headstock-parts	fcstd.bearing-cap/Part.FCStd.bored.SuppressedShape.brp	cbf29ce484222325
 headstock-parts	fcstd.bearing-cap/Part.FCStd.centre.InternalShape.brp	cbf29ce484222325
@@ -233,7 +238,7 @@ headstock-parts	fcstd.bearing-cap/Part.FCStd.centre.Shape.Map.txt	aff3e6f3651fdb
 headstock-parts	fcstd.bearing-cap/Part.FCStd.centre.Shape.brp	c1a3beedf8a81b45
 headstock-parts	fcstd.bearing-cap/Part.FCStd.holes.AddSubShape.Map.txt	f22f8cdb297d8a5a
 headstock-parts	fcstd.bearing-cap/Part.FCStd.holes.AddSubShape.brp	ce77ae121f8a304c
-headstock-parts	fcstd.bearing-cap/Part.FCStd.holes.Shape.Map.txt	c2990a491d867c17
+headstock-parts	fcstd.bearing-cap/Part.FCStd.holes.Shape.Map.txt	b5d36b6e98c52b13
 headstock-parts	fcstd.bearing-cap/Part.FCStd.holes.Shape.brp	3d70c1bbcd6bbc38
 headstock-parts	fcstd.bearing-cap/Part.FCStd.holes.SuppressedShape.brp	cbf29ce484222325
 headstock-parts	fcstd.bearing-cap/Part.FCStd.outline.InternalShape.brp	cbf29ce484222325
@@ -247,7 +252,7 @@ headstock-parts	fcstd.bearing-cap/Part.FCStd.plate.SuppressedShape.brp	cbf29ce48
 headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.Document.xml	c3559d1757ba5d58
 headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.Part.Shape.Map.txt	47ddb44c38ae6a43
 headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.Part.Shape.brp	d73873a4f1692a4f
-headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.StringHasher.Table.txt	7d0b5184a2c5b7fa
+headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.StringHasher.Table.txt	f357e727bf0cf9da
 headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.block.AddSubShape.Map.txt	00a12442944d6cca
 headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.block.AddSubShape.brp	cd73f728d21892ea
 headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.block.Shape.Map.txt	8a9f73ed463437d0
@@ -258,7 +263,7 @@ headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.bolts.Shape.Map.txt	
 headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.bolts.Shape.brp	1b9da2d5aae41907
 headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.bored.AddSubShape.Map.txt	a955f7948218f4d0
 headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.bored.AddSubShape.brp	59856d3eb6408e14
-headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.bored.Shape.Map.txt	7ae1af01c6ee9644
+headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.bored.Shape.Map.txt	e70605328bc1bdc4
 headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.bored.Shape.brp	02257a7c17ca578b
 headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.bored.SuppressedShape.brp	cbf29ce484222325
 headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.centre.InternalShape.brp	cbf29ce484222325
@@ -273,7 +278,7 @@ headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.footprint.Shape.Map.
 headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.footprint.Shape.brp	c8a6ae787505796e
 headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.holes.AddSubShape.Map.txt	f22f8cdb297d8a5a
 headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.holes.AddSubShape.brp	eecf664b34814daa
-headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.holes.Shape.Map.txt	88bcc05cf4bfa25f
+headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.holes.Shape.Map.txt	3c093a0c430e65bb
 headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.holes.Shape.brp	23871425a7d4dc9d
 headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.holes.SuppressedShape.brp	cbf29ce484222325
 headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.lead_in.AddSubShape.brp	cbf29ce484222325
@@ -294,6 +299,8 @@ headstock-parts	interference.housing-1.cap-1	clear by bounds
 headstock-parts	interference.housing-1.cap-2	clear by bounds
 headstock-parts	interference.housing-1.spindle-1	clear by bounds
 headstock-parts	kernel_budget	7/200 shared 0 repeated 2
+headstock-parts	liveness	resolved 24 ambiguous 0 lost 0 pending 2 needs-rehearsal 1
+headstock-parts	needs-rehearsal.housing.lead-in	NeedsRehearsal(LocalOperation)
 headstock-parts	status	partial
 lathe-stub	assembly	2 instances, volume 731455.6008, dof AssemblyDofFacts { instances: 2, grounded: 1, removed: 0, mobility: 6, pending: 1, after: [("on-the-bed", 6)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 lathe-stub	body.bbox	1000.0000,225.0000,415.0000
@@ -316,13 +323,14 @@ lathe-stub	instance.headstock-1	headstock ok bbox Some(([40.0, -0.0, 100.0], [16
 lathe-stub	interface.top	pending: the part itself: `bed` is tbd (`bed`)
 lathe-stub	interference.bed-1.headstock-1	0.0000 interferes false
 lathe-stub	kernel_budget	10/200 shared 0 repeated 2
+lathe-stub	liveness	resolved 0 ambiguous 0 lost 0 pending 4 needs-rehearsal 0
 lathe-stub	status	partial
 plate	body.bbox	40.0000,20.0000,10.0000
 plate	body.solids	1
 plate	body.valid	true
 plate	body.volume	7214.6018
 plate	fcstd.Document.xml	89ad49626e7a877a
-plate	fcstd.Part.Shape.Map.txt	04d9dcdb46f92841
+plate	fcstd.Part.Shape.Map.txt	5979acef634a4f15
 plate	fcstd.Part.Shape.brp	bd5aa848804bd114
 plate	fcstd.StringHasher.Table.txt	9830d4756e815a62
 plate	fcstd.bore.InternalShape.brp	cbf29ce484222325
@@ -330,7 +338,7 @@ plate	fcstd.bore.Shape.Map.txt	aff3e6f3651fdb9a
 plate	fcstd.bore.Shape.brp	472f1b6ad53f5db4
 plate	fcstd.hole.AddSubShape.Map.txt	a955f7948218f4d0
 plate	fcstd.hole.AddSubShape.brp	e84652fa820a6dad
-plate	fcstd.hole.Shape.Map.txt	973c03193dbf74f0
+plate	fcstd.hole.Shape.Map.txt	e4415ab00e6190f0
 plate	fcstd.hole.Shape.brp	0183edb98e16d245
 plate	fcstd.hole.SuppressedShape.brp	cbf29ce484222325
 plate	fcstd.outline.InternalShape.brp	cbf29ce484222325
@@ -344,6 +352,7 @@ plate	fcstd.pad.SuppressedShape.brp	cbf29ce484222325
 plate	feature.hole	predicted (10,15,7,9,1,1) solids 1
 plate	feature.pad	predicted (8,12,6,6,1,0) solids 1
 plate	kernel_budget	1/200 shared 0 repeated 0
+plate	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 plate	status	built
 spindle	body.bbox	308.0000,110.0000,110.0000
 spindle	body.solids	1
@@ -369,14 +378,14 @@ spindle	fcstd.Part.Shape.Map.txt	d2dd0b9b1cf28d9b
 spindle	fcstd.Part.Shape.brp	bbb3f915bff25ed6
 spindle	fcstd.SpacingPattern	eca4c7251670a56a
 spindle	fcstd.Spacings	708863256df9b825
-spindle	fcstd.StringHasher.Table.txt	376417a1f3d5b7a1
+spindle	fcstd.StringHasher.Table.txt	06b5e8bf99d9dcf4
 spindle	fcstd.body_diameter.SavedGeometry.0.brp	76f5a6e855215939
 spindle	fcstd.body_diameter.SavedGeometry.1.brp	11bc8c3c1b1f57ae
 spindle	fcstd.bolt_circle.SavedGeometry.0.brp	14a343637b5b0d0b
 spindle	fcstd.bolt_circle.SavedGeometry.1.brp	18d3af31a81a30d9
 spindle	fcstd.bolted.AddSubShape.Map.txt	d8ab57ac0120f00a
 spindle	fcstd.bolted.AddSubShape.brp	00539806cebe2847
-spindle	fcstd.bolted.Shape.Map.txt	c9021869b8b0ea69
+spindle	fcstd.bolted.Shape.Map.txt	f20a25c0cafb4e17
 spindle	fcstd.bolted.Shape.brp	9b664246bc15cd62
 spindle	fcstd.bolted.SuppressedShape.brp	cbf29ce484222325
 spindle	fcstd.bolts.InternalShape.brp	cbf29ce484222325
@@ -394,7 +403,7 @@ spindle	fcstd.journal_2_diameter.SavedGeometry.0.brp	ca6f9387a04523d4
 spindle	fcstd.journal_2_diameter.SavedGeometry.1.brp	b6eabca678cd83cb
 spindle	fcstd.keyed.AddSubShape.Map.txt	8aba7df1e109bc2d
 spindle	fcstd.keyed.AddSubShape.brp	df9ebdf171fdde8f
-spindle	fcstd.keyed.Shape.Map.txt	29d543efb314513b
+spindle	fcstd.keyed.Shape.Map.txt	f1f3d59e8c70805d
 spindle	fcstd.keyed.Shape.brp	0a981024fee93d39
 spindle	fcstd.keyed.SuppressedShape.brp	cbf29ce484222325
 spindle	fcstd.keyway.InternalShape.brp	cbf29ce484222325
@@ -404,9 +413,9 @@ spindle	fcstd.keyway_length.SavedGeometry.0.brp	6e9f446f2134ceb7
 spindle	fcstd.profile.InternalShape.brp	cbf29ce484222325
 spindle	fcstd.profile.Shape.Map.txt	35ecb29f323a21f3
 spindle	fcstd.profile.Shape.brp	2311bac0dec4045c
-spindle	fcstd.relieved.AddSubShape.Map.txt	8c5db25657410279
+spindle	fcstd.relieved.AddSubShape.Map.txt	e28fa1ec40ef4a24
 spindle	fcstd.relieved.AddSubShape.brp	07850c14303f6706
-spindle	fcstd.relieved.Shape.Map.txt	7a8a8d68e9ac009b
+spindle	fcstd.relieved.Shape.Map.txt	25487415898763d8
 spindle	fcstd.relieved.Shape.brp	6f27ea8dd84d3bc2
 spindle	fcstd.relieved.SuppressedShape.brp	cbf29ce484222325
 spindle	fcstd.simple.svg	09130648a6a0f641
@@ -418,9 +427,9 @@ spindle	fcstd.slotted.AddSubShape.brp	fc0983f8fa587f39
 spindle	fcstd.slotted.Shape.Map.txt	be47e3012f54feb1
 spindle	fcstd.slotted.Shape.brp	f60f91b4b4a1965f
 spindle	fcstd.slotted.SuppressedShape.brp	cbf29ce484222325
-spindle	fcstd.spindle.AddSubShape.Map.txt	9b8a3d5a324f8b54
+spindle	fcstd.spindle.AddSubShape.Map.txt	315e9353df7fd76f
 spindle	fcstd.spindle.AddSubShape.brp	ca25ce634bf85c92
-spindle	fcstd.spindle.Shape.Map.txt	a60801fa56896fc4
+spindle	fcstd.spindle.Shape.Map.txt	21650ec4448338b3
 spindle	fcstd.spindle.Shape.brp	415f57633eded136
 spindle	fcstd.spindle.SuppressedShape.brp	cbf29ce484222325
 spindle	fcstd.thread_relief.InternalShape.brp	cbf29ce484222325
@@ -446,15 +455,21 @@ spindle	interface.seat-2	resolved to Face11
 spindle	interface.thread-journal	resolved to Face8
 spindle	interface.thread-step	resolved to Face10
 spindle	kernel_budget	5/200 shared 0 repeated 0
+spindle	liveness	resolved 36 ambiguous 0 lost 0 pending 0 needs-rehearsal 5
+spindle	needs-rehearsal.bolted	NeedsRehearsal(BooleanWithBase)
+spindle	needs-rehearsal.drive-slots	NeedsRehearsal(Transform)
+spindle	needs-rehearsal.keyed	NeedsRehearsal(BooleanWithBase)
+spindle	needs-rehearsal.relieved	NeedsRehearsal(BooleanWithBase)
+spindle	needs-rehearsal.slotted	NeedsRehearsal(BooleanWithBase)
 spindle	status	built
 spindle-housing	body.bbox	120.0000,80.0000,60.0000
 spindle-housing	body.solids	1
 spindle-housing	body.valid	true
 spindle-housing	body.volume	488538.0605
 spindle-housing	fcstd.Document.xml	40ad3bb957e41697
-spindle-housing	fcstd.Part.Shape.Map.txt	110f937dd10ddbcc
+spindle-housing	fcstd.Part.Shape.Map.txt	4526e39c9e02a308
 spindle-housing	fcstd.Part.Shape.brp	c47d20735023408a
-spindle-housing	fcstd.StringHasher.Table.txt	acb55c85c4c9456f
+spindle-housing	fcstd.StringHasher.Table.txt	540926ba598e2cef
 spindle-housing	fcstd.block.InternalShape.brp	cbf29ce484222325
 spindle-housing	fcstd.block.Shape.Map.txt	b224c5fbfef0d9db
 spindle-housing	fcstd.block.Shape.brp	c8a6ae787505796e
@@ -472,7 +487,7 @@ spindle-housing	fcstd.bolt4.Shape.Map.txt	a7a430795d25e2a4
 spindle-housing	fcstd.bolt4.Shape.brp	51e5adeb85f0c27b
 spindle-housing	fcstd.bore.AddSubShape.Map.txt	a955f7948218f4d0
 spindle-housing	fcstd.bore.AddSubShape.brp	b59eea442458eb9e
-spindle-housing	fcstd.bore.Shape.Map.txt	7ae1af01c6ee9644
+spindle-housing	fcstd.bore.Shape.Map.txt	e70605328bc1bdc4
 spindle-housing	fcstd.bore.Shape.brp	59e7d55aa614d6c9
 spindle-housing	fcstd.bore.SuppressedShape.brp	cbf29ce484222325
 spindle-housing	fcstd.centre.InternalShape.brp	cbf29ce484222325
@@ -480,22 +495,22 @@ spindle-housing	fcstd.centre.Shape.Map.txt	aff3e6f3651fdb9a
 spindle-housing	fcstd.centre.Shape.brp	b5370f3854c73793
 spindle-housing	fcstd.hole1.AddSubShape.Map.txt	84f990feb98ae49f
 spindle-housing	fcstd.hole1.AddSubShape.brp	07bf884f42d36377
-spindle-housing	fcstd.hole1.Shape.Map.txt	6794d5179cfd267c
+spindle-housing	fcstd.hole1.Shape.Map.txt	0bf12fed1d9bd718
 spindle-housing	fcstd.hole1.Shape.brp	d63812b3e4734b9b
 spindle-housing	fcstd.hole1.SuppressedShape.brp	cbf29ce484222325
 spindle-housing	fcstd.hole2.AddSubShape.Map.txt	bec48b5f772de430
 spindle-housing	fcstd.hole2.AddSubShape.brp	e340100a32a85f76
-spindle-housing	fcstd.hole2.Shape.Map.txt	440448dc1fabb267
+spindle-housing	fcstd.hole2.Shape.Map.txt	5c2a8f00afe951a3
 spindle-housing	fcstd.hole2.Shape.brp	12f511b22d433ba3
 spindle-housing	fcstd.hole2.SuppressedShape.brp	cbf29ce484222325
 spindle-housing	fcstd.hole3.AddSubShape.Map.txt	d8979aa840ddca55
 spindle-housing	fcstd.hole3.AddSubShape.brp	dd9841ede1b88c43
-spindle-housing	fcstd.hole3.Shape.Map.txt	320c8d76f9700150
+spindle-housing	fcstd.hole3.Shape.Map.txt	e6117630999c3714
 spindle-housing	fcstd.hole3.Shape.brp	87159dccad722bcc
 spindle-housing	fcstd.hole3.SuppressedShape.brp	cbf29ce484222325
 spindle-housing	fcstd.hole4.AddSubShape.Map.txt	1136338caaba7e59
 spindle-housing	fcstd.hole4.AddSubShape.brp	67004d475f2c07b7
-spindle-housing	fcstd.hole4.Shape.Map.txt	b43012527cf1067f
+spindle-housing	fcstd.hole4.Shape.Map.txt	fc85384dbb302be3
 spindle-housing	fcstd.hole4.Shape.brp	03fb5480d1b5b256
 spindle-housing	fcstd.hole4.SuppressedShape.brp	cbf29ce484222325
 spindle-housing	fcstd.pad.AddSubShape.Map.txt	00a12442944d6cca
@@ -510,13 +525,14 @@ spindle-housing	feature.hole3	predicted (16,24,10,18,1,4) solids 1
 spindle-housing	feature.hole4	predicted (18,27,11,21,1,5) solids 1
 spindle-housing	feature.pad	predicted (8,12,6,6,1,0) solids 1
 spindle-housing	kernel_budget	1/200 shared 0 repeated 0
+spindle-housing	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 spindle-housing	status	built
 spindle-housing-blind	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-blind	body.solids	1
 spindle-housing-blind	body.valid	true
 spindle-housing-blind	body.volume	513670.8018
 spindle-housing-blind	fcstd.Document.xml	19e29603177e641e
-spindle-housing-blind	fcstd.Part.Shape.Map.txt	555dcaba5ccdee3f
+spindle-housing-blind	fcstd.Part.Shape.Map.txt	f38bf52250612963
 spindle-housing-blind	fcstd.Part.Shape.brp	5429c6f2ca3ef005
 spindle-housing-blind	fcstd.StringHasher.Table.txt	8f809afcb5212037
 spindle-housing-blind	fcstd.block.InternalShape.brp	cbf29ce484222325
@@ -535,7 +551,7 @@ spindle-housing-blind	fcstd.centre.Shape.Map.txt	aff3e6f3651fdb9a
 spindle-housing-blind	fcstd.centre.Shape.brp	b5370f3854c73793
 spindle-housing-blind	fcstd.holes.AddSubShape.Map.txt	48fa31d14666c1f4
 spindle-housing-blind	fcstd.holes.AddSubShape.brp	eecf664b34814daa
-spindle-housing-blind	fcstd.holes.Shape.Map.txt	6ed983e7f2e4d547
+spindle-housing-blind	fcstd.holes.Shape.Map.txt	c347fa5cbbce76af
 spindle-housing-blind	fcstd.holes.Shape.brp	73d20f010308d43c
 spindle-housing-blind	fcstd.holes.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-blind	fcstd.pad.AddSubShape.Map.txt	00a12442944d6cca
@@ -547,6 +563,7 @@ spindle-housing-blind	feature.bore	predicted (10,15,8,9,1,0) solids 1
 spindle-housing-blind	feature.holes	predicted (18,27,12,21,1,4) solids 1
 spindle-housing-blind	feature.pad	predicted (8,12,6,6,1,0) solids 1
 spindle-housing-blind	kernel_budget	1/200 shared 0 repeated 0
+spindle-housing-blind	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 spindle-housing-blind	status	built
 spindle-housing-choice	body.bbox	160.0000,100.0000,60.0000
 spindle-housing-choice	body.solids	1
@@ -554,7 +571,7 @@ spindle-housing-choice	body.valid	true
 spindle-housing-choice	body.volume	549813.8111
 spindle-housing-choice	choice.flange-edges	Some("3 mm") of ["5 mm", "3 mm"], refuted [("5 mm", "the kernel's body is not one valid solid from `flange-edges` on (valid False, solids 2)")]
 spindle-housing-choice	fcstd.Document.xml	272cbc6e7df7d6c1
-spindle-housing-choice	fcstd.Part.Shape.Map.txt	fa5b481e05fb87ad
+spindle-housing-choice	fcstd.Part.Shape.Map.txt	84c8da2cf2cf81ed
 spindle-housing-choice	fcstd.Part.Shape.brp	0f77fffaa656e63e
 spindle-housing-choice	fcstd.StringHasher.Table.txt	56839f1fa49edf80
 spindle-housing-choice	fcstd.base.InternalShape.brp	cbf29ce484222325
@@ -567,7 +584,7 @@ spindle-housing-choice	fcstd.block.Shape.brp	38c7121ad1decf22
 spindle-housing-choice	fcstd.block.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-choice	fcstd.bore.AddSubShape.Map.txt	9469639f32afc2da
 spindle-housing-choice	fcstd.bore.AddSubShape.brp	dc33a7ede18e2948
-spindle-housing-choice	fcstd.bore.Shape.Map.txt	6b41f3fe2b3c116f
+spindle-housing-choice	fcstd.bore.Shape.Map.txt	67fafec796e7b0db
 spindle-housing-choice	fcstd.bore.Shape.brp	ebc1be0f838c7b7e
 spindle-housing-choice	fcstd.bore.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-choice	fcstd.centre.InternalShape.brp	cbf29ce484222325
@@ -592,6 +609,9 @@ spindle-housing-choice	feature.flange-edges	settled (16,28,14,14,1,0) solids 1
 spindle-housing-choice	fork.0	["5 mm"] verified false chosen false realised refuted Some("the kernel's body is not one valid solid from `flange-edges` on (valid False, solids 2)") volume None calls 3 shared 0
 spindle-housing-choice	fork.1	["3 mm"] verified true chosen true realised refuted None volume Some("549813.8111") calls 1 shared 1
 spindle-housing-choice	kernel_budget	4/50 shared 1 repeated 1
+spindle-housing-choice	liveness	resolved 3 ambiguous 0 lost 0 pending 0 needs-rehearsal 2
+spindle-housing-choice	needs-rehearsal.block	NeedsRehearsal(BooleanWithBase)
+spindle-housing-choice	needs-rehearsal.flange-edges	NeedsRehearsal(LocalOperation)
 spindle-housing-choice	rehearsal_budget	4/50
 spindle-housing-choice	status	built
 spindle-housing-drawing	body.bbox	120.0000,80.0000,60.0000
@@ -616,7 +636,7 @@ spindle-housing-drawing	fcstd.Document.xml	9cefe1b7130299b8
 spindle-housing-drawing	fcstd.FCPAT.pat	2fc9cf25753df5a4
 spindle-housing-drawing	fcstd.Part.Shape.Map.txt	47ddb44c38ae6a43
 spindle-housing-drawing	fcstd.Part.Shape.brp	defb7e05de5983f6
-spindle-housing-drawing	fcstd.StringHasher.Table.txt	7d0b5184a2c5b7fa
+spindle-housing-drawing	fcstd.StringHasher.Table.txt	f357e727bf0cf9da
 spindle-housing-drawing	fcstd.block.AddSubShape.Map.txt	00a12442944d6cca
 spindle-housing-drawing	fcstd.block.AddSubShape.brp	cd73f728d21892ea
 spindle-housing-drawing	fcstd.block.Shape.Map.txt	8a9f73ed463437d0
@@ -633,7 +653,7 @@ spindle-housing-drawing	fcstd.bore_diameter.SavedGeometry.0.brp	48066a2187cfcc1b
 spindle-housing-drawing	fcstd.bore_diameter.SavedGeometry.1.brp	cb6b022ffd57f59a
 spindle-housing-drawing	fcstd.bored.AddSubShape.Map.txt	a955f7948218f4d0
 spindle-housing-drawing	fcstd.bored.AddSubShape.brp	59856d3eb6408e14
-spindle-housing-drawing	fcstd.bored.Shape.Map.txt	7ae1af01c6ee9644
+spindle-housing-drawing	fcstd.bored.Shape.Map.txt	e70605328bc1bdc4
 spindle-housing-drawing	fcstd.bored.Shape.brp	02257a7c17ca578b
 spindle-housing-drawing	fcstd.bored.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-drawing	fcstd.centre.InternalShape.brp	cbf29ce484222325
@@ -649,7 +669,7 @@ spindle-housing-drawing	fcstd.footprint.Shape.Map.txt	b224c5fbfef0d9db
 spindle-housing-drawing	fcstd.footprint.Shape.brp	c8a6ae787505796e
 spindle-housing-drawing	fcstd.holes.AddSubShape.Map.txt	f22f8cdb297d8a5a
 spindle-housing-drawing	fcstd.holes.AddSubShape.brp	eecf664b34814daa
-spindle-housing-drawing	fcstd.holes.Shape.Map.txt	88bcc05cf4bfa25f
+spindle-housing-drawing	fcstd.holes.Shape.Map.txt	3c093a0c430e65bb
 spindle-housing-drawing	fcstd.holes.Shape.brp	23871425a7d4dc9d
 spindle-housing-drawing	fcstd.holes.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-drawing	fcstd.lead_in.AddSubShape.brp	cbf29ce484222325
@@ -672,6 +692,8 @@ spindle-housing-drawing	interface.bore	resolved to Face15
 spindle-housing-drawing	interface.feet	resolved to Face11 Face12 Face13 Face14
 spindle-housing-drawing	interface.top	resolved to Face1
 spindle-housing-drawing	kernel_budget	6/200 shared 0 repeated 0
+spindle-housing-drawing	liveness	resolved 20 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
+spindle-housing-drawing	needs-rehearsal.lead-in	NeedsRehearsal(LocalOperation)
 spindle-housing-drawing	status	built
 spindle-housing-dressed	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-dressed	body.solids	1
@@ -680,7 +702,7 @@ spindle-housing-dressed	body.volume	487186.5705
 spindle-housing-dressed	fcstd.Document.xml	c35f42db488a754b
 spindle-housing-dressed	fcstd.Part.Shape.Map.txt	56c58f529d7be93f
 spindle-housing-dressed	fcstd.Part.Shape.brp	1286fd66fefb565e
-spindle-housing-dressed	fcstd.StringHasher.Table.txt	0d7126981868e9ce
+spindle-housing-dressed	fcstd.StringHasher.Table.txt	991e4e9d591b18f0
 spindle-housing-dressed	fcstd.block.AddSubShape.Map.txt	00a12442944d6cca
 spindle-housing-dressed	fcstd.block.AddSubShape.brp	cd73f728d21892ea
 spindle-housing-dressed	fcstd.block.Shape.Map.txt	8a9f73ed463437d0
@@ -700,7 +722,7 @@ spindle-housing-dressed	fcstd.bolt4.Shape.Map.txt	a7a430795d25e2a4
 spindle-housing-dressed	fcstd.bolt4.Shape.brp	51e5adeb85f0c27b
 spindle-housing-dressed	fcstd.bore.AddSubShape.Map.txt	a955f7948218f4d0
 spindle-housing-dressed	fcstd.bore.AddSubShape.brp	59856d3eb6408e14
-spindle-housing-dressed	fcstd.bore.Shape.Map.txt	7ae1af01c6ee9644
+spindle-housing-dressed	fcstd.bore.Shape.Map.txt	e70605328bc1bdc4
 spindle-housing-dressed	fcstd.bore.Shape.brp	02257a7c17ca578b
 spindle-housing-dressed	fcstd.bore.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-dressed	fcstd.centre.InternalShape.brp	cbf29ce484222325
@@ -715,22 +737,22 @@ spindle-housing-dressed	fcstd.footprint.Shape.Map.txt	b224c5fbfef0d9db
 spindle-housing-dressed	fcstd.footprint.Shape.brp	c8a6ae787505796e
 spindle-housing-dressed	fcstd.hole1.AddSubShape.Map.txt	84f990feb98ae49f
 spindle-housing-dressed	fcstd.hole1.AddSubShape.brp	07bf884f42d36377
-spindle-housing-dressed	fcstd.hole1.Shape.Map.txt	6794d5179cfd267c
+spindle-housing-dressed	fcstd.hole1.Shape.Map.txt	0bf12fed1d9bd718
 spindle-housing-dressed	fcstd.hole1.Shape.brp	8175d1861591c815
 spindle-housing-dressed	fcstd.hole1.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-dressed	fcstd.hole2.AddSubShape.Map.txt	bec48b5f772de430
 spindle-housing-dressed	fcstd.hole2.AddSubShape.brp	e340100a32a85f76
-spindle-housing-dressed	fcstd.hole2.Shape.Map.txt	440448dc1fabb267
+spindle-housing-dressed	fcstd.hole2.Shape.Map.txt	5c2a8f00afe951a3
 spindle-housing-dressed	fcstd.hole2.Shape.brp	af01992bd9f4da25
 spindle-housing-dressed	fcstd.hole2.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-dressed	fcstd.hole3.AddSubShape.Map.txt	d8979aa840ddca55
 spindle-housing-dressed	fcstd.hole3.AddSubShape.brp	dd9841ede1b88c43
-spindle-housing-dressed	fcstd.hole3.Shape.Map.txt	320c8d76f9700150
+spindle-housing-dressed	fcstd.hole3.Shape.Map.txt	e6117630999c3714
 spindle-housing-dressed	fcstd.hole3.Shape.brp	695585a14a040e7a
 spindle-housing-dressed	fcstd.hole3.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-dressed	fcstd.hole4.AddSubShape.Map.txt	1136338caaba7e59
 spindle-housing-dressed	fcstd.hole4.AddSubShape.brp	67004d475f2c07b7
-spindle-housing-dressed	fcstd.hole4.Shape.Map.txt	ac3a84b3106e8e2b
+spindle-housing-dressed	fcstd.hole4.Shape.Map.txt	b070f0f12abbc65f
 spindle-housing-dressed	fcstd.hole4.Shape.brp	a3d034432de81ff8
 spindle-housing-dressed	fcstd.hole4.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-dressed	fcstd.lead_in.AddSubShape.brp	cbf29ce484222325
@@ -746,6 +768,8 @@ spindle-housing-dressed	feature.hole3	predicted (16,24,10,18,1,4) solids 1
 spindle-housing-dressed	feature.hole4	predicted (18,27,11,21,1,5) solids 1
 spindle-housing-dressed	feature.lead-in	settled (27,41,16,26,1,5) solids 1
 spindle-housing-dressed	kernel_budget	4/200 shared 0 repeated 1
+spindle-housing-dressed	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
+spindle-housing-dressed	needs-rehearsal.lead-in	NeedsRehearsal(LocalOperation)
 spindle-housing-dressed	status	built
 spindle-housing-interfaces	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-interfaces	body.solids	1
@@ -754,7 +778,7 @@ spindle-housing-interfaces	body.volume	487186.5705
 spindle-housing-interfaces	fcstd.Document.xml	c3559d1757ba5d58
 spindle-housing-interfaces	fcstd.Part.Shape.Map.txt	47ddb44c38ae6a43
 spindle-housing-interfaces	fcstd.Part.Shape.brp	d73873a4f1692a4f
-spindle-housing-interfaces	fcstd.StringHasher.Table.txt	7d0b5184a2c5b7fa
+spindle-housing-interfaces	fcstd.StringHasher.Table.txt	f357e727bf0cf9da
 spindle-housing-interfaces	fcstd.block.AddSubShape.Map.txt	00a12442944d6cca
 spindle-housing-interfaces	fcstd.block.AddSubShape.brp	cd73f728d21892ea
 spindle-housing-interfaces	fcstd.block.Shape.Map.txt	8a9f73ed463437d0
@@ -765,7 +789,7 @@ spindle-housing-interfaces	fcstd.bolts.Shape.Map.txt	a74fcdc99aa303c7
 spindle-housing-interfaces	fcstd.bolts.Shape.brp	1b9da2d5aae41907
 spindle-housing-interfaces	fcstd.bored.AddSubShape.Map.txt	a955f7948218f4d0
 spindle-housing-interfaces	fcstd.bored.AddSubShape.brp	59856d3eb6408e14
-spindle-housing-interfaces	fcstd.bored.Shape.Map.txt	7ae1af01c6ee9644
+spindle-housing-interfaces	fcstd.bored.Shape.Map.txt	e70605328bc1bdc4
 spindle-housing-interfaces	fcstd.bored.Shape.brp	02257a7c17ca578b
 spindle-housing-interfaces	fcstd.bored.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-interfaces	fcstd.centre.InternalShape.brp	cbf29ce484222325
@@ -780,7 +804,7 @@ spindle-housing-interfaces	fcstd.footprint.Shape.Map.txt	b224c5fbfef0d9db
 spindle-housing-interfaces	fcstd.footprint.Shape.brp	c8a6ae787505796e
 spindle-housing-interfaces	fcstd.holes.AddSubShape.Map.txt	f22f8cdb297d8a5a
 spindle-housing-interfaces	fcstd.holes.AddSubShape.brp	eecf664b34814daa
-spindle-housing-interfaces	fcstd.holes.Shape.Map.txt	88bcc05cf4bfa25f
+spindle-housing-interfaces	fcstd.holes.Shape.Map.txt	3c093a0c430e65bb
 spindle-housing-interfaces	fcstd.holes.Shape.brp	23871425a7d4dc9d
 spindle-housing-interfaces	fcstd.holes.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-interfaces	fcstd.lead_in.AddSubShape.brp	cbf29ce484222325
@@ -797,13 +821,15 @@ spindle-housing-interfaces	interface.bottom	resolved to Face16
 spindle-housing-interfaces	interface.feet	resolved to Face11 Face12 Face13 Face14
 spindle-housing-interfaces	interface.top	resolved to Face1
 spindle-housing-interfaces	kernel_budget	4/200 shared 0 repeated 1
+spindle-housing-interfaces	liveness	resolved 14 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
+spindle-housing-interfaces	needs-rehearsal.lead-in	NeedsRehearsal(LocalOperation)
 spindle-housing-interfaces	status	built
 spindle-housing-joined	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-joined	body.solids	1
 spindle-housing-joined	body.valid	true
 spindle-housing-joined	body.volume	488538.0605
 spindle-housing-joined	fcstd.Document.xml	b949af3228e34832
-spindle-housing-joined	fcstd.Part.Shape.Map.txt	80c14c8dcfc43411
+spindle-housing-joined	fcstd.Part.Shape.Map.txt	07ec7763dd643a89
 spindle-housing-joined	fcstd.Part.Shape.brp	a789f417115845d2
 spindle-housing-joined	fcstd.StringHasher.Table.txt	0796a4d53747e2bb
 spindle-housing-joined	fcstd.block.InternalShape.brp	cbf29ce484222325
@@ -814,7 +840,7 @@ spindle-housing-joined	fcstd.cuts.Shape.Map.txt	c8f30e3fa9843762
 spindle-housing-joined	fcstd.cuts.Shape.brp	ca4f9f22bd0fccf0
 spindle-housing-joined	fcstd.holes.AddSubShape.Map.txt	7e2e63819b31b55e
 spindle-housing-joined	fcstd.holes.AddSubShape.brp	8889fab82822a20b
-spindle-housing-joined	fcstd.holes.Shape.Map.txt	8446272546d6eff2
+spindle-housing-joined	fcstd.holes.Shape.Map.txt	6cabd5f1e85b88be
 spindle-housing-joined	fcstd.holes.Shape.brp	040cd9e051e4d38e
 spindle-housing-joined	fcstd.holes.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-joined	fcstd.pad.AddSubShape.Map.txt	00a12442944d6cca
@@ -825,13 +851,14 @@ spindle-housing-joined	fcstd.pad.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-joined	feature.holes	predicted (18,27,11,21,1,5) solids 1
 spindle-housing-joined	feature.pad	predicted (8,12,6,6,1,0) solids 1
 spindle-housing-joined	kernel_budget	1/200 shared 0 repeated 0
+spindle-housing-joined	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 spindle-housing-joined	status	built
 spindle-housing-patterned	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-patterned	body.solids	1
 spindle-housing-patterned	body.valid	true
 spindle-housing-patterned	body.volume	488538.0605
 spindle-housing-patterned	fcstd.Document.xml	80c601a9b76897ad
-spindle-housing-patterned	fcstd.Part.Shape.Map.txt	42c64d66423699c8
+spindle-housing-patterned	fcstd.Part.Shape.Map.txt	28b238bd87e91244
 spindle-housing-patterned	fcstd.Part.Shape.brp	542cdd74fced9749
 spindle-housing-patterned	fcstd.SpacingPattern	eca4c7251670a56a
 spindle-housing-patterned	fcstd.SpacingPattern2	eca4c7251670a56a
@@ -842,7 +869,7 @@ spindle-housing-patterned	fcstd.SpacingPattern6	eca4c7251670a56a
 spindle-housing-patterned	fcstd.Spacings	9244f05dec6e5f2d
 spindle-housing-patterned	fcstd.Spacings1	9244f05dec6e5f2d
 spindle-housing-patterned	fcstd.Spacings2	9244f05dec6e5f2d
-spindle-housing-patterned	fcstd.StringHasher.Table.txt	3dd270cbc9bf755c
+spindle-housing-patterned	fcstd.StringHasher.Table.txt	05500b67244b3744
 spindle-housing-patterned	fcstd.block.InternalShape.brp	cbf29ce484222325
 spindle-housing-patterned	fcstd.block.Shape.Map.txt	b224c5fbfef0d9db
 spindle-housing-patterned	fcstd.block.Shape.brp	c8a6ae787505796e
@@ -851,7 +878,7 @@ spindle-housing-patterned	fcstd.bolt.Shape.Map.txt	a2ab1460c3c2d77e
 spindle-housing-patterned	fcstd.bolt.Shape.brp	ad22312a17f8f1bf
 spindle-housing-patterned	fcstd.bore.AddSubShape.Map.txt	a955f7948218f4d0
 spindle-housing-patterned	fcstd.bore.AddSubShape.brp	b59eea442458eb9e
-spindle-housing-patterned	fcstd.bore.Shape.Map.txt	7ae1af01c6ee9644
+spindle-housing-patterned	fcstd.bore.Shape.Map.txt	e70605328bc1bdc4
 spindle-housing-patterned	fcstd.bore.Shape.brp	59e7d55aa614d6c9
 spindle-housing-patterned	fcstd.bore.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-patterned	fcstd.centre.InternalShape.brp	cbf29ce484222325
@@ -859,10 +886,10 @@ spindle-housing-patterned	fcstd.centre.Shape.Map.txt	aff3e6f3651fdb9a
 spindle-housing-patterned	fcstd.centre.Shape.brp	b5370f3854c73793
 spindle-housing-patterned	fcstd.hole1.AddSubShape.Map.txt	84f990feb98ae49f
 spindle-housing-patterned	fcstd.hole1.AddSubShape.brp	07bf884f42d36377
-spindle-housing-patterned	fcstd.hole1.Shape.Map.txt	6794d5179cfd267c
+spindle-housing-patterned	fcstd.hole1.Shape.Map.txt	0bf12fed1d9bd718
 spindle-housing-patterned	fcstd.hole1.Shape.brp	d63812b3e4734b9b
 spindle-housing-patterned	fcstd.hole1.SuppressedShape.brp	cbf29ce484222325
-spindle-housing-patterned	fcstd.holes.Shape.Map.txt	c1b392479bbcaade
+spindle-housing-patterned	fcstd.holes.Shape.Map.txt	2644feaff12b9872
 spindle-housing-patterned	fcstd.holes.Shape.brp	b79908cd1f791feb
 spindle-housing-patterned	fcstd.holes.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-patterned	fcstd.holes_0.Shape.brp	cbf29ce484222325
@@ -874,7 +901,7 @@ spindle-housing-patterned	fcstd.pad.AddSubShape.brp	cd73f728d21892ea
 spindle-housing-patterned	fcstd.pad.Shape.Map.txt	8a9f73ed463437d0
 spindle-housing-patterned	fcstd.pad.Shape.brp	5538edf3c78ba5bd
 spindle-housing-patterned	fcstd.pad.SuppressedShape.brp	cbf29ce484222325
-spindle-housing-patterned	fcstd.row.Shape.Map.txt	3e1de85cf691ddc3
+spindle-housing-patterned	fcstd.row.Shape.Map.txt	ecc2496602b63b0b
 spindle-housing-patterned	fcstd.row.Shape.brp	a2164fb738cecabf
 spindle-housing-patterned	fcstd.row.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-patterned	feature.bore	predicted (10,15,7,9,1,1) solids 1
@@ -883,6 +910,7 @@ spindle-housing-patterned	feature.holes	predicted (18,27,11,21,1,5) solids 1
 spindle-housing-patterned	feature.pad	predicted (8,12,6,6,1,0) solids 1
 spindle-housing-patterned	feature.row	predicted (14,21,9,15,1,3) solids 1
 spindle-housing-patterned	kernel_budget	1/200 shared 0 repeated 0
+spindle-housing-patterned	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 spindle-housing-patterned	status	built
 spindle-in-shell	assembly	2 instances, volume 787267.7111, dof AssemblyDofFacts { instances: 2, grounded: 1, removed: 5, mobility: 1, pending: 0, after: [("running", 2), ("seated", 1)], each: [InstanceDofFacts { name: "shell-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about the axis"], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 spindle-in-shell	body.bbox	110.0000,110.0000,308.0000
@@ -926,14 +954,14 @@ spindle-in-shell	fcstd.spindle/Part.FCStd.Part.Shape.Map.txt	d2dd0b9b1cf28d9b
 spindle-in-shell	fcstd.spindle/Part.FCStd.Part.Shape.brp	bbb3f915bff25ed6
 spindle-in-shell	fcstd.spindle/Part.FCStd.SpacingPattern	eca4c7251670a56a
 spindle-in-shell	fcstd.spindle/Part.FCStd.Spacings	708863256df9b825
-spindle-in-shell	fcstd.spindle/Part.FCStd.StringHasher.Table.txt	376417a1f3d5b7a1
+spindle-in-shell	fcstd.spindle/Part.FCStd.StringHasher.Table.txt	06b5e8bf99d9dcf4
 spindle-in-shell	fcstd.spindle/Part.FCStd.body_diameter.SavedGeometry.0.brp	76f5a6e855215939
 spindle-in-shell	fcstd.spindle/Part.FCStd.body_diameter.SavedGeometry.1.brp	11bc8c3c1b1f57ae
 spindle-in-shell	fcstd.spindle/Part.FCStd.bolt_circle.SavedGeometry.0.brp	14a343637b5b0d0b
 spindle-in-shell	fcstd.spindle/Part.FCStd.bolt_circle.SavedGeometry.1.brp	18d3af31a81a30d9
 spindle-in-shell	fcstd.spindle/Part.FCStd.bolted.AddSubShape.Map.txt	d8ab57ac0120f00a
 spindle-in-shell	fcstd.spindle/Part.FCStd.bolted.AddSubShape.brp	00539806cebe2847
-spindle-in-shell	fcstd.spindle/Part.FCStd.bolted.Shape.Map.txt	c9021869b8b0ea69
+spindle-in-shell	fcstd.spindle/Part.FCStd.bolted.Shape.Map.txt	f20a25c0cafb4e17
 spindle-in-shell	fcstd.spindle/Part.FCStd.bolted.Shape.brp	9b664246bc15cd62
 spindle-in-shell	fcstd.spindle/Part.FCStd.bolted.SuppressedShape.brp	cbf29ce484222325
 spindle-in-shell	fcstd.spindle/Part.FCStd.bolts.InternalShape.brp	cbf29ce484222325
@@ -951,7 +979,7 @@ spindle-in-shell	fcstd.spindle/Part.FCStd.journal_2_diameter.SavedGeometry.0.brp
 spindle-in-shell	fcstd.spindle/Part.FCStd.journal_2_diameter.SavedGeometry.1.brp	b6eabca678cd83cb
 spindle-in-shell	fcstd.spindle/Part.FCStd.keyed.AddSubShape.Map.txt	8aba7df1e109bc2d
 spindle-in-shell	fcstd.spindle/Part.FCStd.keyed.AddSubShape.brp	df9ebdf171fdde8f
-spindle-in-shell	fcstd.spindle/Part.FCStd.keyed.Shape.Map.txt	29d543efb314513b
+spindle-in-shell	fcstd.spindle/Part.FCStd.keyed.Shape.Map.txt	f1f3d59e8c70805d
 spindle-in-shell	fcstd.spindle/Part.FCStd.keyed.Shape.brp	0a981024fee93d39
 spindle-in-shell	fcstd.spindle/Part.FCStd.keyed.SuppressedShape.brp	cbf29ce484222325
 spindle-in-shell	fcstd.spindle/Part.FCStd.keyway.InternalShape.brp	cbf29ce484222325
@@ -961,9 +989,9 @@ spindle-in-shell	fcstd.spindle/Part.FCStd.keyway_length.SavedGeometry.0.brp	6e9f
 spindle-in-shell	fcstd.spindle/Part.FCStd.profile.InternalShape.brp	cbf29ce484222325
 spindle-in-shell	fcstd.spindle/Part.FCStd.profile.Shape.Map.txt	35ecb29f323a21f3
 spindle-in-shell	fcstd.spindle/Part.FCStd.profile.Shape.brp	2311bac0dec4045c
-spindle-in-shell	fcstd.spindle/Part.FCStd.relieved.AddSubShape.Map.txt	3781e70dcb9d0292
+spindle-in-shell	fcstd.spindle/Part.FCStd.relieved.AddSubShape.Map.txt	e28fa1ec40ef4a24
 spindle-in-shell	fcstd.spindle/Part.FCStd.relieved.AddSubShape.brp	07850c14303f6706
-spindle-in-shell	fcstd.spindle/Part.FCStd.relieved.Shape.Map.txt	7a8a8d68e9ac009b
+spindle-in-shell	fcstd.spindle/Part.FCStd.relieved.Shape.Map.txt	25487415898763d8
 spindle-in-shell	fcstd.spindle/Part.FCStd.relieved.Shape.brp	6f27ea8dd84d3bc2
 spindle-in-shell	fcstd.spindle/Part.FCStd.relieved.SuppressedShape.brp	cbf29ce484222325
 spindle-in-shell	fcstd.spindle/Part.FCStd.simple.svg	09130648a6a0f641
@@ -975,9 +1003,9 @@ spindle-in-shell	fcstd.spindle/Part.FCStd.slotted.AddSubShape.brp	fc0983f8fa587f
 spindle-in-shell	fcstd.spindle/Part.FCStd.slotted.Shape.Map.txt	be47e3012f54feb1
 spindle-in-shell	fcstd.spindle/Part.FCStd.slotted.Shape.brp	f60f91b4b4a1965f
 spindle-in-shell	fcstd.spindle/Part.FCStd.slotted.SuppressedShape.brp	cbf29ce484222325
-spindle-in-shell	fcstd.spindle/Part.FCStd.spindle.AddSubShape.Map.txt	be9d5132802b1299
+spindle-in-shell	fcstd.spindle/Part.FCStd.spindle.AddSubShape.Map.txt	315e9353df7fd76f
 spindle-in-shell	fcstd.spindle/Part.FCStd.spindle.AddSubShape.brp	ca25ce634bf85c92
-spindle-in-shell	fcstd.spindle/Part.FCStd.spindle.Shape.Map.txt	75106ea2a7c473c9
+spindle-in-shell	fcstd.spindle/Part.FCStd.spindle.Shape.Map.txt	21650ec4448338b3
 spindle-in-shell	fcstd.spindle/Part.FCStd.spindle.Shape.brp	415f57633eded136
 spindle-in-shell	fcstd.spindle/Part.FCStd.spindle.SuppressedShape.brp	cbf29ce484222325
 spindle-in-shell	fcstd.spindle/Part.FCStd.thread_relief.InternalShape.brp	cbf29ce484222325
@@ -987,4 +1015,10 @@ spindle-in-shell	instance.shell-1	shell ok bbox Some(([-40.0, -40.0, 0.0], [40.0
 spindle-in-shell	instance.spindle-1	spindle ok bbox Some(([-55.0, -55.0, -58.0], [55.0, 55.0, 250.0])) volume Some(637574.9671)
 spindle-in-shell	interference.shell-1.spindle-1	0.0000 interferes false
 spindle-in-shell	kernel_budget	9/200 shared 0 repeated 0
+spindle-in-shell	liveness	resolved 44 ambiguous 0 lost 0 pending 0 needs-rehearsal 5
+spindle-in-shell	needs-rehearsal.spindle.bolted	NeedsRehearsal(BooleanWithBase)
+spindle-in-shell	needs-rehearsal.spindle.drive-slots	NeedsRehearsal(Transform)
+spindle-in-shell	needs-rehearsal.spindle.keyed	NeedsRehearsal(BooleanWithBase)
+spindle-in-shell	needs-rehearsal.spindle.relieved	NeedsRehearsal(BooleanWithBase)
+spindle-in-shell	needs-rehearsal.spindle.slotted	NeedsRehearsal(BooleanWithBase)
 spindle-in-shell	status	built

@@ -123,10 +123,13 @@ fn normalise(name: &str, bytes: &[u8], ids: &[u64]) -> String {
                     rest = after;
                 } else {
                     out.push_str(&format!(":H{sign}#{k}"));
+                    // the number after it is hexadecimal (`:7`, `:18`, `:2a`:
+                    // a revolve's run to `:9e`, cad-core-002)
+                    let hex = |c: char| c.is_ascii_digit() || ('a'..='f').contains(&c);
                     rest = match after.strip_prefix(':') {
-                        Some(w) if w.starts_with(|c: char| c.is_ascii_digit()) => {
+                        Some(w) if w.starts_with(hex) => {
                             out.push_str(":#");
-                            w.trim_start_matches(|c: char| c.is_ascii_digit())
+                            w.trim_start_matches(hex)
                         }
                         _ => after,
                     };
@@ -136,7 +139,9 @@ fn normalise(name: &str, bytes: &[u8], ids: &[u64]) -> String {
             text = out;
         }
     }
-    // a numbered element-map line: `count kind n id flag ;names` (fourth field)
+    // a numbered element-map line: `count kind n id flag ;names` (fourth
+    // field), the id negative for a feature's tool shape (a revolve's, a
+    // groove's: `-id`, cad-core-002)
     text.lines()
         .map(|line| {
             let fields: Vec<&str> = line.splitn(6, ' ').collect();
@@ -145,11 +150,15 @@ fn normalise(name: &str, bytes: &[u8], ids: &[u64]) -> String {
                     if [a, b, c, e].iter().all(|f| f.parse::<u64>().is_ok())
                         && rest.starts_with(';') =>
                 {
-                    let id = id
+                    let (sign, digits) = match id.strip_prefix('-') {
+                        Some(d) => ("-", d),
+                        None => ("", *id),
+                    };
+                    let id = digits
                         .parse::<u64>()
                         .ok()
                         .and_then(|n| ids.iter().position(|i| *i == n))
-                        .map_or_else(|| (*id).to_owned(), |k| format!("#{k}"));
+                        .map_or_else(|| (*id).to_owned(), |k| format!("{sign}#{k}"));
                     format!("{a} {b} {c} {id} {e} {rest}\n")
                 }
                 _ => format!("{line}\n"),

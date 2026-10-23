@@ -206,6 +206,23 @@ fn facts_of(o: &Outcome, out: &Path) -> Built {
             format!("{:.4},{:.4},{:.4}", k.bbox[0], k.bbox[1], k.bbox[2]),
         );
     }
+    // the liveness ledger (T4.2): the standings and the steps the kernel
+    // settled, never the wall-clock (a fact of the machine, not the build)
+    let l = o.liveness();
+    f.insert(
+        "liveness".to_owned(),
+        format!(
+            "resolved {} ambiguous {} lost {} pending {} needs-rehearsal {}",
+            l.resolved,
+            l.ambiguous,
+            l.lost,
+            l.pending,
+            l.needs_rehearsal.len()
+        ),
+    );
+    for (step, why) in &l.needs_rehearsal {
+        f.insert(format!("needs-rehearsal.{step}"), why.clone());
+    }
     for d in o.dimensions() {
         f.insert(
             format!("dimension.{}", d.name),

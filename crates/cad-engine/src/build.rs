@@ -21,8 +21,8 @@ use cad_vocab::api::{
 use crate::cache::{Budget, Counted};
 use crate::kernel::{Kernel, Persistent};
 use crate::outcome::{
-    BudgetFacts, Executor, ExportFacts, Failure, FeatureFacts, KernelFacts, Move, Outcome,
-    SketchDof, Source, Status, SubstrateFacts, dimensions, interfaces,
+    BudgetFacts, Executor, ExportFacts, Failure, FeatureFacts, KernelFacts, LivenessFacts, Move,
+    Outcome, SketchDof, Source, Status, SubstrateFacts, dimensions, interfaces,
 };
 use crate::rehearse::rehearse;
 
@@ -84,6 +84,7 @@ fn design(
         Ok(l) => l,
         Err(e) => return failed_without_a_check(vec![Failure::Lexicon(format!("{e:?}"))]),
     };
+    let started = std::time::Instant::now();
     let first = check(source, &lexicon);
     // an assembly names parts made in files of their own, or places instances
     let mut o = if first.part_files().is_empty() && first.board().iter::<InstanceId>().is_empty() {
@@ -102,6 +103,18 @@ fn design(
         repeated,
         kept: budget.kept(),
     };
+    // the liveness ledger: its own, and an assembly's parts' (put there by
+    // the assembly's build), with the whole build's kernel calls and time
+    let parts = std::mem::take(&mut o.liveness);
+    let mut liveness = LivenessFacts::of(&o.board, &o.settled);
+    liveness.resolved = liveness.resolved.saturating_add(parts.resolved);
+    liveness.ambiguous = liveness.ambiguous.saturating_add(parts.ambiguous);
+    liveness.lost = liveness.lost.saturating_add(parts.lost);
+    liveness.pending = liveness.pending.saturating_add(parts.pending);
+    liveness.needs_rehearsal.extend(parts.needs_rehearsal);
+    liveness.kernel_calls = used;
+    liveness.wall_clock_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+    o.liveness = liveness;
     if budget.exceeded()
         && !o
             .failures
@@ -160,6 +173,7 @@ pub(crate) fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outc
         budget: BudgetFacts::default(),
         parts: Vec::new(),
         candidates: Vec::new(),
+        liveness: LivenessFacts::default(),
     }
 }
 
@@ -203,6 +217,7 @@ pub(crate) fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
         budget: BudgetFacts::default(),
         parts: Vec::new(),
         candidates: Vec::new(),
+        liveness: LivenessFacts::default(),
     }
 }
 
@@ -1045,6 +1060,7 @@ pub(crate) fn rounds(
             budget: BudgetFacts::default(),
             parts: Vec::new(),
             candidates: Vec::new(),
+            liveness: LivenessFacts::default(),
         };
         let shown = done.topology.clone();
         return with_candidates(done, shown.as_ref(), &views);

@@ -302,6 +302,21 @@ pub(crate) fn build(o: &Outcome) -> Value {
         // every build's kernel calls against its budget, and the rounds
         // answered from an earlier run of the same content (cad-asm-003
         // rulings 4 and 5)
+        // the liveness ledger beside the three (T4.2): how the references
+        // and interfaces stand, the steps the kernel settled and why, the
+        // kernel calls and the wall-clock
+        "liveness": json!({
+            "resolved": o.liveness().resolved,
+            "ambiguous": o.liveness().ambiguous,
+            "lost": o.liveness().lost,
+            "pending": o.liveness().pending,
+            "needs_rehearsal": o.liveness().needs_rehearsal.iter().map(|(step, why)| json!({
+                "step": step,
+                "why": why,
+            })).collect::<Vec<_>>(),
+            "kernel_calls": o.liveness().kernel_calls,
+            "wall_clock_ms": o.liveness().wall_clock_ms,
+        }),
         "kernel_budget": format!("{}/{}", o.budget().used, o.budget().limit),
         "shared_rounds": o.budget().shared,
         "repeated_rounds": o.budget().repeated,

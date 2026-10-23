@@ -36,8 +36,8 @@ use crate::cache::Budget;
 use crate::kernel::Kernel;
 use crate::outcome::{
     AssemblyDofFacts, AssemblyFacts, BalloonFacts, ExportFacts, Failure, InstanceDofFacts,
-    InstanceFacts, InterferenceFacts, KernelFacts, MateFacts, Outcome, Status, dimensions,
-    interfaces,
+    InstanceFacts, InterferenceFacts, KernelFacts, LivenessFacts, MateFacts, Outcome, Status,
+    dimensions, interfaces,
 };
 use crate::parts::{part_dir, part_facts, sub_facts};
 use crate::rehearse::rehearse;
@@ -69,6 +69,7 @@ pub(crate) fn build(
     }
     let mut parts = Parts::new();
     let mut built: BTreeMap<&str, Status> = BTreeMap::new();
+    let mut part_liveness = LivenessFacts::default();
     let mut rehearsals = Vec::new();
     // a sub-assembly's own open questions, its tbd parts among them, listed
     // in the parent nested under the name it is known by (`headstock.spindle`,
@@ -126,6 +127,9 @@ pub(crate) fn build(
                 ..q.clone()
             }));
         }
+        // the part's own liveness, its steps named by the part
+        part_liveness =
+            part_liveness.with_part(pf.name(), &LivenessFacts::of(&o.board, &o.settled));
         built.insert(pf.file(), o.status());
         trees.push((pf.file().to_owned(), o.tree(pf.name())));
         let facts = if sub {
@@ -294,6 +298,7 @@ pub(crate) fn build(
         budget: crate::outcome::BudgetFacts::default(),
         parts: trees,
         candidates: Vec::new(),
+        liveness: part_liveness,
     }
 }
 

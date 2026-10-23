@@ -3,7 +3,7 @@
 use cad_board::api::Ops;
 use cad_board::api::{
     Board, BomItemFacts, BoundingBox, Collision, DimensionId, ElementName, Entry, Facts,
-    InterfaceId, Outline, Placement, Resolution, Topology, Word,
+    InterfaceId, Outline, Placement, RefId, Resolution, Standing, Topology, Word,
 };
 use cad_freecad::api::Counts;
 use cad_lower::api::LowerError;
@@ -438,6 +438,82 @@ pub struct Outcome {
     /// said what the shape is, lettered, with the selectors that pick each
     /// (V&S Selection, layer 3).
     pub(crate) candidates: Vec<crate::candidates::Candidate>,
+    /// The liveness ledger, beside the three (T4.2).
+    pub(crate) liveness: LivenessFacts,
+}
+
+/// The liveness ledger (T4.2; V&S, the T4 entry gate), beside the three:
+/// how the build's references and interfaces stand once the kernel has said
+/// what the shape is, Resolved, Ambiguous, Lost or Pending; the steps the
+/// board could not predict and the kernel settled, each by its label and
+/// why (bounded, and explained step by step); the kernel calls made and the
+/// wall-clock the build took. An assembly's counts its parts' own builds
+/// with its own, a part's steps named by the part.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct LivenessFacts {
+    pub resolved: u32,
+    pub ambiguous: u32,
+    pub lost: u32,
+    pub pending: u32,
+    pub needs_rehearsal: Vec<(String, String)>,
+    pub kernel_calls: u32,
+    pub wall_clock_ms: u64,
+}
+
+impl LivenessFacts {
+    /// The references and interfaces of `board`, and the steps of `settled`
+    /// (the features the kernel settled), each with the gap the board met.
+    pub(crate) fn of(board: &Board, settled: &[String]) -> LivenessFacts {
+        let mut out = LivenessFacts::default();
+        let mut count = |s: Option<Standing>| match s {
+            Some(Standing::Resolved) => {
+                out.resolved = out.resolved.saturating_add(1);
+            }
+            Some(Standing::Ambiguous) => {
+                out.ambiguous = out.ambiguous.saturating_add(1);
+            }
+            Some(Standing::Lost) => out.lost = out.lost.saturating_add(1),
+            Some(Standing::Pending) => {
+                out.pending = out.pending.saturating_add(1);
+            }
+            None => {}
+        };
+        for r in board.iter::<RefId>() {
+            count(board.resolution(r).map(Resolution::standing));
+        }
+        for i in board.iter::<InterfaceId>() {
+            count(board.resolution(i).map(Resolution::standing));
+        }
+        out.needs_rehearsal = settled
+            .iter()
+            .map(|label| {
+                let why = board
+                    .find(label)
+                    .map(|id| match board.postcondition(id) {
+                        Err(gap) => format!("{gap:?}"),
+                        Ok(_) => "settled by the kernel".to_owned(),
+                    })
+                    .unwrap_or_default();
+                (label.clone(), why)
+            })
+            .collect();
+        out
+    }
+
+    /// These and a part's, its steps named by the part.
+    pub(crate) fn with_part(mut self, part: &str, other: &LivenessFacts) -> LivenessFacts {
+        self.resolved = self.resolved.saturating_add(other.resolved);
+        self.ambiguous = self.ambiguous.saturating_add(other.ambiguous);
+        self.lost = self.lost.saturating_add(other.lost);
+        self.pending = self.pending.saturating_add(other.pending);
+        self.needs_rehearsal.extend(
+            other
+                .needs_rehearsal
+                .iter()
+                .map(|(l, why)| (format!("{part}.{l}"), why.clone())),
+        );
+        self
+    }
 }
 
 /// A build's kernel calls (cad-asm-003 rulings 4 and 5): the calls made and
@@ -581,6 +657,12 @@ impl Outcome {
     /// How many times the source was checked.
     pub fn rounds(&self) -> usize {
         self.rounds
+    }
+
+    /// The liveness ledger: how the references and interfaces stand, the
+    /// steps the kernel settled and why, the kernel calls and the wall-clock.
+    pub fn liveness(&self) -> &LivenessFacts {
+        &self.liveness
     }
 
     /// The candidates of every reference still Ambiguous, lettered A, B, C
