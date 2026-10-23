@@ -5,6 +5,8 @@ Living copy: https://claude.ai/code/artifact/ff1bdedc-62c8-4634-93d1-d6345953e99
 
 ## Intent
 
+**This framework is AI, intent-based CAD draughting: it leverages existing CAD engines to make the moves, and the AI assists the end designer to draught up faster and more effectively** (Adam, 2026-10-23). Everything below is in service of that sentence; a feature that does not make a designer's intent land on a snapshot faster, more safely or more legibly is out of scope.
+
 Design and implement a DSL lexicon that covers mechanical design in FreeCAD end to end: parts, interfaces, assemblies and drawings. The proving case is a centre lathe designed top-down as sub-assemblies, from assembly intent to a native CAD assembly. The DSL is the program; a Rust runtime executes it. FreeCAD's Python and C++ sit below the DSL as the execution substrate, never as the place where design intent lives.
 
 The lexicon is domain vocabulary for mechanical design: sketches, constraints, features, patterns, assemblies, drawings. Words compose into larger words, so a shop's own vocabulary (a dovetail, a T-slot, a bearing seat) is built from the base lexicon rather than coded by hand.
