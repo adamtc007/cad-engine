@@ -544,6 +544,13 @@ pub(crate) fn rounds(
                 &views,
             );
         }
+        // nothing drawn and nothing made (a library of definitions): nothing
+        // for the kernel to run, and nothing it could say
+        if rep.program().items().is_empty() {
+            let mut o = failed(rep, Vec::new(), round);
+            o.status = Status::Built;
+            return o;
+        }
         // A word that works on edges can only be lowered once the kernel has
         // said which edges they are, so run what comes before it first.
         let cut = rep

@@ -96,6 +96,13 @@ fn the_fixture_plate_is_its_shop_words() {
     }
 }
 
+/// The library itself, built as a design, makes nothing: no kernel run.
+#[test]
+fn the_library_alone_builds_nothing() {
+    let o = built("shop");
+    assert!(o.features().is_empty() && o.kernel().is_none());
+}
+
 /// The housing: 120 x 80 x 60, less a 6204's seat (Ø47 14 deep) and two
 /// counterbores through its 60.
 #[test]
