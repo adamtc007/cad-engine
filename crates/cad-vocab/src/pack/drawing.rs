@@ -253,10 +253,12 @@ impl Machine<'_> {
             | Select::Swept(_)
             | Select::RidgesOf
             | Select::Between
+            | Select::Union
             | Select::Nearest
             | Select::Extreme(_)
             | Select::Nth
-            | Select::DressedBy => return Value::Poison,
+            | Select::DressedBy
+            | Select::FloorOf => return Value::Poison,
         };
         match self.board.group_item(*id, side) {
             Some(v) => Value::View(v),

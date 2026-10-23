@@ -58,6 +58,7 @@ pub cad_board::api::BoardError::ExportFormat::of: cad_board::api::Exported
 pub cad_board::api::BoardError::GroupSides(alloc::vec::Vec<cad_board::api::Projection>)
 pub cad_board::api::BoardError::MadePart(cad_board::api::PartId)
 pub cad_board::api::BoardError::Mate(cad_board::api::MateRefusal)
+pub cad_board::api::BoardError::NoFloor(cad_board::api::NodeId)
 pub cad_board::api::BoardError::NoSuchAlternative
 pub cad_board::api::BoardError::NoSuchAlternative::alternative: usize
 pub cad_board::api::BoardError::NoSuchAlternative::choice: cad_board::api::ChoiceId
@@ -994,6 +995,7 @@ pub cad_board::api::RefExpr::Exposed(cad_board::api::InstanceId)
 pub cad_board::api::RefExpr::Extreme(cad_board::api::RefId, bool)
 pub cad_board::api::RefExpr::Facing(cad_board::api::NodeId, cad_board::api::Side)
 pub cad_board::api::RefExpr::Filter(cad_board::api::RefId, cad_board::api::Orientation)
+pub cad_board::api::RefExpr::FloorOf(cad_board::api::NodeId)
 pub cad_board::api::RefExpr::Nearest(cad_board::api::RefId, cad_board::api::Near)
 pub cad_board::api::RefExpr::Nth(cad_board::api::RefId, cad_board::api::RefId, u32)
 pub cad_board::api::RefExpr::RidgesOf(cad_board::api::RefId)
@@ -1005,6 +1007,7 @@ pub cad_board::api::RefExpr::Swept::first: u32
 pub cad_board::api::RefExpr::Swept::one: bool
 pub cad_board::api::RefExpr::Tbd(cad_board::api::PartId)
 pub cad_board::api::RefExpr::TopOf(cad_board::api::NodeId)
+pub cad_board::api::RefExpr::Union(cad_board::api::RefId, cad_board::api::RefId)
 pub cad_board::api::RefExpr::WallsOf(cad_board::api::NodeId)
 impl cad_board::api::RefExpr
 pub fn cad_board::api::RefExpr::kind(self) -> cad_board::api::TopologyKind
@@ -1121,6 +1124,9 @@ pub enum cad_board::api::Step
 pub cad_board::api::Step::Boolean
 pub cad_board::api::Step::Boolean::op: cad_board::api::Operation
 pub cad_board::api::Step::Boolean::shape: cad_board::api::ProfileShape
+pub cad_board::api::Step::Groove
+pub cad_board::api::Step::Groove::from: cad_board::api::Turned
+pub cad_board::api::Step::Groove::to: cad_board::api::Turned
 pub cad_board::api::Step::InteriorThrough
 pub cad_board::api::Step::InteriorThrough::shape: cad_board::api::ProfileShape
 pub cad_board::api::Step::Island
@@ -1131,6 +1137,8 @@ pub cad_board::api::Step::Revolve(cad_board::api::Turned)
 pub cad_board::api::Step::Sweep
 pub cad_board::api::Step::Sweep::op: cad_board::api::Operation
 pub cad_board::api::Step::Sweep::shape: cad_board::api::ProfileShape
+pub cad_board::api::Step::Touch
+pub cad_board::api::Step::Touch::arcs: u32
 pub cad_board::api::Step::Transform
 pub cad_board::api::Step::Transform::instances: u32
 pub cad_board::api::Step::Transform::source: cad_board::api::Delta
@@ -1296,6 +1304,7 @@ pub cad_board::api::Word::FaceOf
 pub cad_board::api::Word::FacesOf
 pub cad_board::api::Word::Fillet
 pub cad_board::api::Word::FilletOf
+pub cad_board::api::Word::FloorOf
 pub cad_board::api::Word::From
 pub cad_board::api::Word::FrontOf
 pub cad_board::api::Word::Groove
@@ -1324,6 +1333,7 @@ pub cad_board::api::Word::Sketch
 pub cad_board::api::Word::Smallest
 pub cad_board::api::Word::Tbd
 pub cad_board::api::Word::TopOf
+pub cad_board::api::Word::Union
 pub cad_board::api::Word::Vertical
 pub cad_board::api::Word::View
 pub cad_board::api::Word::Views
@@ -2821,6 +2831,7 @@ pub fn cad_board::api::Section::fmt(&self, &mut core::fmt::Formatter<'_>) -> cor
 pub struct cad_board::api::Shape
 pub cad_board::api::Shape::edges: alloc::vec::Vec<cad_board::api::EdgeInfo>
 pub cad_board::api::Shape::faces: alloc::vec::Vec<cad_board::api::FaceInfo>
+pub cad_board::api::Shape::tool: alloc::vec::Vec<cad_board::api::FaceInfo>
 pub cad_board::api::Shape::vertices: alloc::vec::Vec<cad_board::api::VertexInfo>
 impl core::clone::Clone for cad_board::api::Shape
 pub fn cad_board::api::Shape::clone(&self) -> Self
@@ -2933,7 +2944,7 @@ pub fn cad_board::api::SubAssemblyFacts::fmt(&self, &mut core::fmt::Formatter<'_
 pub struct cad_board::api::Swept
 impl cad_board::api::Swept
 pub fn cad_board::api::Swept::new(impl core::convert::Into<alloc::string::String>, u32, core::option::Option<bool>) -> cad_board::api::Swept
-pub fn cad_board::api::Swept::of_tool() -> cad_board::api::Swept
+pub fn cad_board::api::Swept::of_tool(u32) -> cad_board::api::Swept
 impl core::clone::Clone for cad_board::api::Swept
 pub fn cad_board::api::Swept::clone(&self) -> Self
 impl core::cmp::Eq for cad_board::api::Swept

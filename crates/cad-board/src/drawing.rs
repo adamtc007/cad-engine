@@ -2264,6 +2264,7 @@ mod tests {
             faces,
             edges,
             vertices,
+            tool: Vec::new(),
         }
     }
 
@@ -2847,6 +2848,7 @@ mod tests {
             faces: vec![face],
             edges: vec![rim(1, 0.0), rim(2, 60.0), seam],
             vertices: vec![],
+            tool: Vec::new(),
         }
     }
 
@@ -3174,6 +3176,7 @@ mod tests {
             faces: faces.clone(),
             edges,
             vertices: vec![],
+            tool: Vec::new(),
         };
         let walls = ElementSet::of_faces(NodeId(1), faces);
         let view = View::new(

@@ -17,7 +17,7 @@
 )] // AGENTS rule 7: test code
 
 use cad_board::api::{Ops, RefId, Resolution, Surface};
-use cad_engine::api::{Outcome, Status, build};
+use cad_engine::api::{Outcome, Source, Status, build};
 use std::path::Path;
 
 fn built(name: &str, src: &str) -> Outcome {
@@ -103,9 +103,10 @@ fn a_turned_shaft_is_its_elements_and_each_face_is_named_by_one() {
 
 /// A taper, a relief and a groove: the taper a cone, the relief two faces
 /// named `undercut.1` and `undercut.2` (the shoulder rising out of it), all
-/// predicted; the groove (a ring cut
-/// from the solid) is the kernel's to count, and its faces too are named by
-/// their elements. Faces named before the groove are carried past it.
+/// predicted; the groove (a ring cut from the solid) predicted from the
+/// half-section (T4.3), and its faces named by their elements through the
+/// tool shape's faces the kernel's history stops at (cad-core-002 ruling
+/// 2). Faces named before the groove are carried past it.
 const TURNED: &str = "\
 \\ A shaft with a nose taper, a relief before the shoulder and a groove.
 xy sketch profile :at 0 mm
@@ -156,6 +157,48 @@ fn a_taper_a_relief_and_a_groove_are_named_by_their_elements() {
     let floor = set(refs[3]);
     assert!(
         matches!(floor.as_slice(), [f] if matches!(f.surface, Surface::Cylinder { radius, .. } if (radius - 25.0).abs() < 1e-6))
+    );
+    assert_eq!(
+        o.features()
+            .iter()
+            .find(|f| f.label == "gash")
+            .map(|f| f.source),
+        Some(Source::Predicted)
+    );
+}
+
+/// The groove's own faces by its elements, through the tool shape: each
+/// wall is the plane its line sweeps, at its end; the line outside the
+/// material sweeps nothing of the result, so it names nothing (Lost, the
+/// kernel's history and the geometry agreeing).
+#[test]
+fn a_grooves_faces_are_its_elements_through_its_tool() {
+    let src = TURNED.replace(
+        "gash.1 face-of\n",
+        "gash.1 face-of\ngash.2 face-of\ngash.4 face-of\ngash.outer faces-of\n",
+    );
+    let o = built("groove-faces", &src);
+    let b = o.board();
+    let refs: Vec<RefId> = b.iter::<RefId>();
+    let wall = |r: RefId| match b.resolution(r) {
+        Some(Resolution::Resolved(set)) => match set.faces() {
+            [f] => {
+                assert!(
+                    matches!(f.surface, Surface::Plane { normal, .. } if normal[0].abs() > 0.99),
+                    "{f:?}"
+                );
+                f.centre[0]
+            }
+            other => panic!("{other:?}"),
+        },
+        other => panic!("{}: {other:?}", b.describe_ref(r)),
+    };
+    assert!((wall(refs[4]) - 84.0).abs() < 1e-6);
+    assert!((wall(refs[5]) - 80.0).abs() < 1e-6);
+    assert!(
+        matches!(b.resolution(refs[6]), Some(Resolution::Lost(_))),
+        "{}",
+        b.describe_resolution(refs[6])
     );
 }
 

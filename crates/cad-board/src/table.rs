@@ -490,12 +490,14 @@ impl core::Stored<Cad, Board> for RefId {
             | RefExpr::WallsOf(f)
             | RefExpr::Around(f)
             | RefExpr::Swept { feature: f, .. }
-            | RefExpr::DressedBy(f) => Some(f.key()),
+            | RefExpr::DressedBy(f)
+            | RefExpr::FloorOf(f) => Some(f.key()),
             RefExpr::EdgesOf(r)
             | RefExpr::Filter(r, _)
             | RefExpr::RidgesOf(r)
             | RefExpr::Extreme(r, _) => Some(r.key()),
             RefExpr::Between(a, b)
+            | RefExpr::Union(a, b)
             | RefExpr::Nth(a, b, _)
             | RefExpr::Nearest(a, crate::select::Near::Faces(b)) => {
                 return vec![

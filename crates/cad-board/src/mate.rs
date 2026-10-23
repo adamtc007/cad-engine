@@ -1,8 +1,9 @@
 //! Mates (V&S: The board, layer 8; Validity is tiered: "mates reference
 //! interfaces, and interfaces reference topology"; "Do two interfaces fit").
 //! A mate joins two instances, each at an interface its part offers, and is
-//! one of the kind pairs: a journal in a bore, a face on a face, a bolt circle
-//! on a bolt circle, a bolt pattern on a bolt pattern, an axis on an axis.
+//! one of the kind pairs: a journal in a bore, a face (or a shoulder) on a
+//! face, a bolt circle on a bolt circle, a bolt pattern on a bolt pattern,
+//! an axis on an axis.
 //! Whether the two fit is static: the kinds pair, the nominals match, the
 //! holes' count and spacing match, and a journal in a bore reports its fit
 //! from the ISO 286 classes. Assembly never touches a raw face.
@@ -63,7 +64,9 @@ impl Mating {
         match (a, b) {
             (Journal, Bore) => Some((Mating::JournalInBore, true)),
             (Bore, Journal) => Some((Mating::JournalInBore, false)),
-            (Face, Face) => Some((Mating::FaceOnFace, true)),
+            // a shoulder is a plane square to its axis: on a face, planar
+            // (cad-core-002 ruling 7)
+            (Face | Shoulder, Face) | (Face, Shoulder) => Some((Mating::FaceOnFace, true)),
             (BoltCircle, BoltCircle) => Some((Mating::BoltCircles, true)),
             (BoltPattern, BoltPattern) => Some((Mating::BoltPatterns, true)),
             (Axis, Axis) => Some((Mating::AxisOnAxis, true)),
@@ -516,7 +519,8 @@ mod tests {
         assert!(r.message().contains("a face does not mate with a bore"));
         for (a, b) in [
             (InterfaceKind::Bore, InterfaceKind::Bore),
-            (InterfaceKind::Shoulder, InterfaceKind::Face),
+            (InterfaceKind::Shoulder, InterfaceKind::Bore),
+            (InterfaceKind::Shoulder, InterfaceKind::Shoulder),
             (InterfaceKind::BoltCircle, InterfaceKind::BoltPattern),
             (InterfaceKind::Axis, InterfaceKind::Journal),
         ] {
@@ -524,6 +528,18 @@ mod tests {
         }
         let f = Mate::new("m", end(0, face.clone()), end(0, face)).unwrap_err();
         assert_eq!(f, MateRefusal::SameInstance);
+    }
+
+    /// A shoulder sits on a face as a face does, either way round: planar.
+    #[test]
+    fn a_shoulder_on_a_face_is_a_face_on_a_face() {
+        for (a, b) in [
+            (InterfaceKind::Shoulder, InterfaceKind::Face),
+            (InterfaceKind::Face, InterfaceKind::Shoulder),
+        ] {
+            assert_eq!(Mating::of(a, b), Some((Mating::FaceOnFace, true)));
+        }
+        assert_eq!(Mating::FaceOnFace.joint(), MateKind::Planar);
     }
 
     /// A face on a face and an axis on an axis: no size to match.

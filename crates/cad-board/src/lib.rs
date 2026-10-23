@@ -45,6 +45,7 @@ mod outline;
 mod plate;
 mod reference;
 mod rigid;
+mod section;
 mod select;
 mod solve;
 mod table;

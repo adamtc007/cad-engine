@@ -240,6 +240,22 @@ pub enum Step {
     /// pattern of the through hole on the plate
     /// (`cad-freecad/tests/rehearsal.rs`).
     Transform { source: Delta, instances: u32 },
+    /// A groove into a solid of revolution about its own axis, drawn on the
+    /// revolve's plane (T4.3 step 1): the solid is the half-section with the
+    /// groove's box taken away, turned; the kernel refines what runs on in
+    /// one line into one face. The change is the difference of the two
+    /// turnings, `from` the section before, `to` after.
+    ///
+    /// Verified against the kernel (FreeCAD 1.1.4, 2026-10-23) on the
+    /// spindle's thread relief (`cad-engine/tests/lathe.rs`).
+    Groove { from: Turned, to: Turned },
+    /// A cut from the side into a cylinder, its sketch on the plane that
+    /// touches the cylinder along a line across the profile: the kernel
+    /// leaves a vertex where that line meets the rim, splitting `arcs` edges.
+    ///
+    /// Verified against the kernel (FreeCAD 1.1.4, 2026-10-23) on the
+    /// spindle's keyway, two end-wall arcs (`cad-engine/tests/lathe.rs`).
+    Touch { arcs: u32 },
 }
 
 /// What a revolve's one profile is made of, about its axis (T4.2): the
@@ -441,6 +457,7 @@ impl Step {
             Step::InteriorThrough { .. } | Step::Island { .. } => Reaction::BooleanWithBase,
             Step::Revolve(_) => Reaction::SweepProfile,
             Step::Transform { .. } => Reaction::Transform,
+            Step::Groove { .. } | Step::Touch { .. } => Reaction::BooleanWithBase,
         }
     }
 
@@ -488,6 +505,14 @@ impl Step {
                 _ => Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase)),
             },
             Step::Island { shape } => island(shape),
+            Step::Groove { from, to } => {
+                solid_of(before)?;
+                turned(to, profile)?.plus(turned(from, profile)?.times(-1)?)
+            }
+            Step::Touch { arcs } => {
+                let k = i32::try_from(arcs).map_err(|_| Gap::Underflow)?;
+                Ok(Delta::new(k, k, 0, 0, 0, 0))
+            }
             Step::Transform { source, instances } => {
                 let k = i32::try_from(instances).map_err(|_| Gap::Underflow)?;
                 // the copies besides the one it repeats

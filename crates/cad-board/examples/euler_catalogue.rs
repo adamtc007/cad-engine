@@ -336,6 +336,92 @@ fn main() {
         "the profile touching the axis nowhere: a hole through the middle",
         "1.1.4 (the washer), cad-core-002",
     );
+    // cuts into a solid of revolution, judged against its half-section
+    // (cad-core-003 step 1, cad-core-002 ruling 5): a groove is the section
+    // less its box turned; a prism the faces its band of radii meets
+    let lathe =
+        postcondition_on(EMPTY, &revolve(shaft), KernelProfile::IN_USE).expect("the shaft turns");
+    let lathe_cut =
+        "no earlier cut crossing (a through cut's footprint bounded at the face it leaves by)";
+    for (class, to, verified) in [
+        (
+            "a box at a shoulder, its far wall running on into it",
+            Turned::new(4, 3, 2, 8, true),
+            "1.1.4 (the spindle's thread relief), cad-core-003",
+        ),
+        (
+            "a box clear of both ends of a cylinder",
+            Turned::new(5, 4, 2, 10, true),
+            "1.1.4 (the test shaft's body, the collar), cad-core-003",
+        ),
+    ] {
+        row(
+            "groove into a revolve",
+            class,
+            &or_gap(entry(lathe, &[Step::Groove { from: shaft, to }]).map(fixed)),
+            &format!(
+                "the half-section less the groove's box, turned, less the half-section turned: four lines square to and along the axis, on the revolve's plane and side, about its axis; clear of the profile's ends and of the axis; open to the outside between its walls; what then runs on in one line is one face (refined); {lathe_cut}"
+            ),
+            verified,
+        );
+    }
+    let square = "each outline's radii strictly inside the face square to the axis it enters (an annulus, or a disc for one about the axis), the material behind it";
+    for (class, entry_text, conditions, verified) in [
+        (
+            "circle, blind",
+            or_gap(entry(lathe, &blind(circle)).map(fixed)),
+            format!("{square} to the floor; {lathe_cut}"),
+            "1.1.4 (the test shaft's centre drill), cad-core-003",
+        ),
+        (
+            "n-gon, blind",
+            or_gap(in_n(lathe, blind)),
+            "as above".to_owned(),
+            "1.1.4 (n = 4, the spindle's drive slot), cad-core-003",
+        ),
+        (
+            "circle, through",
+            or_gap(entry(lathe, &through(circle)).map(fixed)),
+            format!(
+                "{square} up to a face square to the axis covering the radii it leaves by, nothing beyond; {lathe_cut}"
+            ),
+            "1.1.4 (the spindle's bolt circle, 8 holes), cad-core-003",
+        ),
+        (
+            "n-gon, through",
+            or_gap(in_n(lathe, through)),
+            "as above".to_owned(),
+            "not verified (the n-gon through a pad's, cad-ref-002)",
+        ),
+    ] {
+        row(
+            "cut into a revolve, square to its axis",
+            class,
+            &entry_text,
+            &conditions,
+            verified,
+        );
+    }
+    let side = "a rectangle along the axis, into one cylinder strictly inside its span along the axis, its floor's corners inside the cylinder, the material under it to the floor, clear of the seam's half-plane (the revolve's own plane, the profile's side)";
+    let rect = ProfileShape::Polygon { sides: 4 };
+    row(
+        "cut into a revolve from the side (a keyway)",
+        "rectangle, its sketch clear of the cylinder",
+        &or_gap(entry(lathe, &blind(rect)).map(fixed)),
+        &format!("{side}; {lathe_cut}"),
+        "1.1.4 (the test shaft's keyway; a keyway 1 above the drive, probed), cad-core-003",
+    );
+    let mut touching = blind(rect);
+    touching.push(Step::Touch { arcs: 2 });
+    row(
+        "cut into a revolve from the side (a keyway)",
+        "rectangle, its sketch on the plane touching the cylinder",
+        &or_gap(entry(lathe, &touching).map(fixed)),
+        &format!(
+            "as above, the line of contact across the profile: the kernel leaves a vertex where it meets each end wall's arc; {lathe_cut}"
+        ),
+        "1.1.4 (the spindle's keyway), cad-core-003",
+    );
     // decided before any delta is asked for, by the checker
     for (operation, class, decision, verified) in [
         (
@@ -375,10 +461,16 @@ fn main() {
             "cad-core-002",
         ),
         (
-            "revolve onto a solid, or a groove",
-            "any",
+            "revolve onto a solid; a groove or a cut into a revolve the half-section cannot place",
+            "any other (a sketch cutting the cylinder it opens through, a groove at an end or closed inside, a cut over the seam or between faces)",
             "gap: `NeedsRehearsal(BooleanWithBase)`, the kernel settles (a groove's footprint is the box about the axis its profile turns through)",
-            "1.1.4 (the collar's groove), cad-core-002",
+            "1.1.4 (a keyway sketched below the body's top), cad-core-003",
+        ),
+        (
+            "pattern of a cut into a revolve",
+            "copies turned off the world's axes",
+            "gap: `NeedsRehearsal(Transform)`, the kernel settles: a footprint holds outlines along the world's axes only, so the copies are not judged",
+            "1.1.4 (the spindle's 24 drive slots), cad-core-003",
         ),
         (
             "revolve",

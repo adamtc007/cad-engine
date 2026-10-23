@@ -743,6 +743,15 @@ pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
         .map(|n| format!("doc.getObject({})", py_str(n)))
         .collect();
     emitln!(w, "full = [{}]", full.join(", "));
+    // a groove's tool shape keeps no history to its sketch: its faces are
+    // reported, which a cut face's history stops at (cad-core-002 ruling 2)
+    let tools: Vec<String> = b
+        .features
+        .iter()
+        .filter(|f| matches!(f, Feature::Groove { .. }) && b.in_full.iter().any(|n| n == f.name()))
+        .map(|f| format!("doc.getObject({})", py_str(f.name())))
+        .collect();
+    emitln!(w, "tools = [{}]", tools.join(", "));
     // the features whose own validity is read: the body's (the tip's) is read
     // every round (cad-core-000 ruling 1)
     let checked: Vec<String> = b
@@ -775,8 +784,8 @@ def H(sh, ns):
     for n in ns:
         try: h = sh.getElementHistory(n)
         except Exception: h = None
-        if h: return f"{ids.get(h[0], '')}:{h[1]}"
-    return ""
+        if h: return f"{ids.get(h[0], '')}:{h[1]}|{' '.join(h[2])}"
+    return "|"
 for s in sk:
     R(f"sketch.{s.Name}.solve", s.solve())
     R(f"sketch.{s.Name}.fully_constrained", bool(s.FullyConstrained))
@@ -817,6 +826,15 @@ for o in full:
         R(f"topo.{o.Name}.Edge{i}", "|".join([type(c).__name__, V(e.Vertexes[0].Point), V(e.Vertexes[-1].Point), V(getattr(c, 'Center', App.Vector())), V(getattr(c, 'Axis', App.Vector())), repr(getattr(c, 'Radius', 0.0)), " ".join(f"Face{j}" for j in adj), " ".join(inv.get(f"Edge{i}", []))]))
     for i, x in enumerate(sh.Vertexes, 1):
         R(f"topo.{o.Name}.Vertex{i}", V(x.Point))
+for o in tools:
+    t = o.AddSubShape
+    ti = {}
+    for k, v in t.ElementMap.items():
+        ti.setdefault(v, []).append(k)
+    for i, f in enumerate(t.Faces, 1):
+        u = f.Surface
+        b = f.BoundBox
+        R(f"tool.{o.Name}.Face{i}", "|".join([type(u).__name__, N(f), V(f.CenterOfMass), B(f), repr(f.Area), V(getattr(u, 'Axis', App.Vector())), repr(getattr(u, 'Radius', 0.0)), V(getattr(u, 'Center', getattr(u, 'Position', App.Vector()))), V(f.valueAt(0, 0)), " ".join(ti.get(f"Face{i}", [])), V(App.Vector(b.XMin, b.YMin, b.ZMin)), V(App.Vector(b.XMax, b.YMax, b.ZMax)), repr(getattr(u, 'SemiAngle', 0.0)), "|"]))
 v = App.Version()
 R("kernel.version", f"{v[0]}.{v[1]}.{v[2]}")
 shp = body.Shape

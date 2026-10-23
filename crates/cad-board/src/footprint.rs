@@ -51,7 +51,7 @@ fn dist(a: (f64, f64), b: (f64, f64)) -> f64 {
 
 impl Region {
     /// The bounding box: lowest corner and highest.
-    fn bounds(self) -> ((f64, f64), (f64, f64)) {
+    pub(crate) fn bounds(self) -> ((f64, f64), (f64, f64)) {
         match self {
             Region::Rect { corner, w, h } => (corner, (corner.0 + w, corner.1 + h)),
             Region::Circle { centre, d } => {
@@ -119,7 +119,7 @@ impl Footprint {
     }
 
     /// The other two world axes, in order.
-    fn plane(axis: usize) -> (usize, usize) {
+    pub(crate) fn plane(axis: usize) -> (usize, usize) {
         match axis {
             0 => (1, 2),
             1 => (0, 2),

@@ -63,11 +63,11 @@ fn swept(text: &str, objects: &[(String, String)]) -> Option<Swept> {
     // a cut's own face: its history stops at the tool shape (no object), at
     // one of the tool's faces
     if object.is_empty()
-        && name
+        && let Some(n) = name
             .strip_prefix("Face")
-            .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+            .filter(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
     {
-        return Some(Swept::of_tool());
+        return Some(Swept::of_tool(n.parse().ok()?));
     }
     let sketch = objects
         .iter()
@@ -117,14 +117,38 @@ fn face(name: &str, value: &str, objects: &[(String, String)]) -> Option<FaceInf
     };
     // a report that gives each face's box, a cone's half-angle and the
     // history's source (T4.2), or one from before that does not
-    let (bounds, half_angle, source) = match rest {
+    // and the names the history passes through (T4.3), where it gives them
+    let (bounds, half_angle, source, steps) = match rest {
         [lo, hi, semi, src] => (
             Some([vec3(lo)?, vec3(hi)?]),
             semi.parse::<f64>().ok()?,
             swept(src, objects),
+            "",
         ),
-        [] => (None, 0.0, None),
+        [lo, hi, semi, src, steps] => (
+            Some([vec3(lo)?, vec3(hi)?]),
+            semi.parse::<f64>().ok()?,
+            swept(src, objects),
+            *steps,
+        ),
+        [] => (None, 0.0, None, ""),
         _ => return None,
+    };
+    // the kernel's refine renames a feature's own faces, its tags left in
+    // the history it passes through: a face whose history starts at a
+    // sketch is the feature's own, and takes its origin from there (faces
+    // carried from before start at the shape they were fused into)
+    let own = source.is_some() && rest.get(3).is_some_and(|src| !src.starts_with(':'));
+    let origin = match face_origin(names) {
+        // the nearest step of the history says what the face is
+        Origin::Other if own => face_origin(steps.split_whitespace().next().unwrap_or("")),
+        tagged @ (Origin::StartCap
+        | Origin::EndCap
+        | Origin::Lateral
+        | Origin::EndRim
+        | Origin::Cut
+        | Origin::Dressed
+        | Origin::Other) => tagged,
     };
     let (normal, centre, boundary, axis, point, at) = (
         vec3(normal)?,
@@ -166,7 +190,7 @@ fn face(name: &str, value: &str, objects: &[(String, String)]) -> Option<FaceInf
         centre,
         boundary,
         area: area.parse().ok()?,
-        origin: face_origin(names),
+        origin,
         inward,
         bounds,
         source,
@@ -232,6 +256,16 @@ fn shape(report: &Report, object: &str, objects: &[(String, String)]) -> Option<
     let prefix = format!("topo.{object}.");
     let mut out = Shape::default();
     let mut seen = false;
+    // a groove's tool shape, face by face, where the report gives it
+    let tool = format!("tool.{object}.");
+    for (key, value) in report.range(tool.clone()..) {
+        let Some(name) = key.strip_prefix(&tool) else {
+            break;
+        };
+        if name.starts_with("Face") {
+            out.tool.push(face(name, value, objects)?);
+        }
+    }
     for (key, value) in report.range(prefix.clone()..) {
         let Some(name) = key.strip_prefix(&prefix) else {
             break;
@@ -356,7 +390,7 @@ mod tests {
             swept("profile:g2v2;SKT", &objects),
             Some(Swept::new("profile", 2, Some(true)))
         );
-        assert_eq!(swept(":Face4", &objects), Some(Swept::of_tool()));
+        assert_eq!(swept(":Face4", &objects), Some(Swept::of_tool(4)));
         // a generated face past the ninth element: its index re-read as hex
         assert_eq!(
             swept("profile:g16;SKT", &objects),

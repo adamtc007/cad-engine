@@ -115,6 +115,7 @@ fn the_building_half_of_the_script_holds_no_logic() {
             "f.Occurrences = ",
             // which objects the report gives in full: told, not decided
             "full = [",
+            "tools = [",
             "chk = [",
         ];
         assert!(
@@ -664,6 +665,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
             "tv.Y = ",
             "tb.append(",
             "full = [",
+            "tools = [",
             "chk = [",
         ];
         assert!(

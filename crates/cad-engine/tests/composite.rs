@@ -130,3 +130,96 @@ fn the_mate_solver_takes_the_lobed_bore_as_one_site() {
     assert_eq!(a.mates.len(), 1);
     assert_eq!((a.dof.removed, a.dof.mobility), (4, 2), "{:?}", a.dof);
 }
+
+const STAND: &str = "\
+\\ A stand: a block with a foot near each end, the feet's tops one seat.
+xy sketch outline :at 0 mm
+  origin 100 mm 40 mm rect
+end-sketch
+outline 20 mm pad :as block
+xy sketch left :at 20 mm
+  5 mm 5 mm at 15 mm 30 mm rect
+end-sketch
+left 10 mm pad :as left-foot
+xy sketch right :at 20 mm
+  80 mm 5 mm at 15 mm 30 mm rect
+end-sketch
+right 10 mm pad :as right-foot
+left-foot top-of right-foot top-of union expose :kind face :as seat
+";
+
+const LID: &str = "\
+\\ A lid, 100 by 40 by 5.
+xy sketch outline :at 0 mm
+  origin 100 mm 40 mm rect
+end-sketch
+outline 5 mm pad :as lid
+lid bottom-of expose :kind face :as underside
+";
+
+const SEATED: &str = "\
+\\ The lid on the stand's two feet.
+part \"stand.cad\" :as stand
+part \"lid.cad\" :as lid
+stand instance :as stand-1
+stand-1 ground
+lid instance :as lid-1
+lid-1.underside stand-1.seat mate :as seated
+";
+
+/// Two coplanar faces of two pads as one seat (T4.3 step 1, cad-core-002
+/// deviation 16 carried): `a b union` makes the face set, the interface
+/// takes the plane they share, and the lid seated on it is one planar
+/// mate (three freedoms removed: it may slide and turn on the seat).
+#[test]
+fn two_feet_are_one_seat_end_to_end() {
+    let dir = Path::new("target/composite-out/seated");
+    std::fs::create_dir_all(dir).unwrap();
+    std::fs::write(dir.join("stand.cad"), STAND).unwrap();
+    std::fs::write(dir.join("lid.cad"), LID).unwrap();
+    std::fs::write(dir.join("seated.cad"), SEATED).unwrap();
+    let o = build_file_with(
+        &dir.join("seated.cad"),
+        &Persistent::new(),
+        &dir.join("out"),
+    );
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    let b = o.board();
+    let stand = b
+        .iter::<PartId>()
+        .into_iter()
+        .filter_map(|p| b.get(p))
+        .find(|p| p.name() == "stand")
+        .unwrap();
+    let PartSource::Made {
+        facts: Some(facts), ..
+    } = stand.source()
+    else {
+        panic!("{stand:?}");
+    };
+    let seat = facts.interfaces.iter().find(|i| i.name == "seat").unwrap();
+    let Some(InterfaceGeometry::Plane(site)) = &seat.geometry else {
+        panic!("{seat:?}");
+    };
+    assert!(
+        (site.origin[2] - 30.0).abs() < 1e-6 && (site.normal[2] - 1.0).abs() < 1e-9,
+        "{site:?}"
+    );
+    let a = o.assembly().unwrap();
+    assert_eq!(
+        a.mates.iter().map(|m| m.state).collect::<Vec<_>>(),
+        ["solved"]
+    );
+    assert_eq!((a.dof.removed, a.dof.mobility), (3, 3), "{:?}", a.dof);
+    // the stand's own build: the seat is the two feet's tops
+    let o = build(STAND, Path::new("target/composite-out/stand"));
+    let seat = o.interfaces().iter().find(|i| i.name == "seat").unwrap();
+    assert!(seat.resolved, "{seat:?}");
+    assert_eq!(seat.resolution.matches("Face").count(), 2, "{seat:?}");
+}

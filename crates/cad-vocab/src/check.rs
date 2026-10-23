@@ -4349,6 +4349,7 @@ mod tests {
                 faces,
                 edges: Vec::new(),
                 vertices: Vec::new(),
+                tool: Vec::new(),
             },
         );
         t

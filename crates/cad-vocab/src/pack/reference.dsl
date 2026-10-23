@@ -187,3 +187,19 @@
   :binds fillet-of
   :gloss "the faces a fillet or a chamfer made: its rounds, or its bevels"
   :example "corners fillet-of")
+
+(word floor-of
+  :inputs [(cut solid)]
+  :outputs [(faces faces)]
+  :op select-floor
+  :binds floor-of
+  :gloss "the floor of a blind pocket or hole: the face at its depth, looking back out of it"
+  :example "keyed floor-of")
+
+(word union
+  :inputs [(faces faces) (more faces)]
+  :outputs [(faces faces)]
+  :op select-union
+  :binds union
+  :gloss "two sets of faces as one: a seat of several faces, one site"
+  :example "left-foot top-of right-foot top-of union")

@@ -169,10 +169,12 @@ impl Machine<'_> {
             | Select::Swept(_)
             | Select::RidgesOf
             | Select::Between
+            | Select::Union
             | Select::Nearest
             | Select::Extreme(_)
             | Select::Nth
-            | Select::DressedBy => None,
+            | Select::DressedBy
+            | Select::FloorOf => None,
         };
         if let Some(inner) = inner
             && let Some(why) = self.board.ref_refusal(inner)
@@ -196,6 +198,7 @@ impl Machine<'_> {
             (Select::Facing(side), Some(f), _) => RefExpr::Facing(f, side),
             (Select::WallsOf, Some(f), _) => RefExpr::WallsOf(f),
             (Select::DressedBy, Some(f), _) => RefExpr::DressedBy(f),
+            (Select::FloorOf, Some(f), _) => RefExpr::FloorOf(f),
             (Select::EdgesOf, _, Some(r)) => RefExpr::EdgesOf(r),
             (Select::Filter(o), _, Some(r)) => RefExpr::Filter(r, o),
             (Select::Swept(one), _, _) => match arg.value {
@@ -262,10 +265,12 @@ impl Machine<'_> {
                 | Select::Filter(_)
                 | Select::RidgesOf
                 | Select::Between
+                | Select::Union
                 | Select::Nearest
                 | Select::Extreme(_)
                 | Select::Nth
-                | Select::DressedBy,
+                | Select::DressedBy
+                | Select::FloorOf,
                 _,
                 _,
             ) => return Some(vec![Value::Unknown]),
@@ -289,11 +294,13 @@ impl Machine<'_> {
                     | RefExpr::WallsOf(f)
                     | RefExpr::Facing(f, _)
                     | RefExpr::Swept { feature: f, .. }
-                    | RefExpr::DressedBy(f) => self.board.blocked_by(f),
+                    | RefExpr::DressedBy(f)
+                    | RefExpr::FloorOf(f) => self.board.blocked_by(f),
                     RefExpr::EdgesOf(r)
                     | RefExpr::Filter(r, _)
                     | RefExpr::RidgesOf(r)
                     | RefExpr::Between(r, _)
+                    | RefExpr::Union(r, _)
                     | RefExpr::Nearest(r, _)
                     | RefExpr::Extreme(r, _)
                     | RefExpr::Nth(r, _, _) => match self.board.resolution(r) {
@@ -332,13 +339,15 @@ impl Machine<'_> {
                     | TopologyKind::Compound => Value::Edges(id),
                 }])
             }
-            Err(BoardError::NotASweep(n)) | Err(BoardError::NotACut(n)) => {
+            Err(BoardError::NotASweep(n) | BoardError::NotACut(n) | BoardError::NoFloor(n)) => {
                 let expected = match sel {
                     Select::Around => "a pocket or a hole",
                     Select::DressedBy => "a fillet or a chamfer",
+                    Select::FloorOf => "a blind pocket or a blind hole",
                     Select::Swept(_) => "a pad, a pocket, a revolve or a groove",
                     Select::RidgesOf
                     | Select::Between
+                    | Select::Union
                     | Select::Nearest
                     | Select::Extreme(_)
                     | Select::Nth => "faces resolved at the tip",
@@ -409,6 +418,7 @@ impl Machine<'_> {
         Some(match sel {
             Select::RidgesOf => faces(0).map(RefExpr::RidgesOf),
             Select::Between => faces(0).zip(faces(1)).map(|(a, b)| RefExpr::Between(a, b)),
+            Select::Union => faces(0).zip(faces(1)).map(|(a, b)| RefExpr::Union(a, b)),
             Select::Nearest => match (faces(0), faces(1), datum) {
                 (Some(a), Some(b), _) => Some(RefExpr::Nearest(a, Near::Faces(b))),
                 (Some(a), None, Some(d)) => Some(RefExpr::Nearest(a, Near::Datum(d))),
@@ -444,7 +454,8 @@ impl Machine<'_> {
             | Select::EdgesOf
             | Select::Filter(_)
             | Select::Swept(_)
-            | Select::DressedBy => return None,
+            | Select::DressedBy
+            | Select::FloorOf => return None,
         })
     }
 

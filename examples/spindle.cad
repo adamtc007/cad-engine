@@ -62,7 +62,6 @@ spindle.shoulder-1 face-of expose :kind shoulder :nominal Ø50 mm :as seat-1    
 spindle.shoulder-2 face-of expose :kind shoulder :nominal Ø50 mm :as seat-2                     ( faces -- interface )
 spindle.flange-back face-of expose :kind shoulder :nominal Ø110 mm :as flange-back-step         ( faces -- interface )
 spindle.flange-face face-of expose :kind shoulder :nominal Ø110 mm :as flange-front-step        ( faces -- interface )
-spindle.shoulder-1 face-of expose :kind face :as seat-1-face                                    ( faces -- interface )
 
 \ The drawing: the finished spindle on one A3 sheet, a third-angle group at 1:2 and a section through its axis on the
 \ plane midway between the keyway's sides; the drawing office's dimensions: the journals Ø40 and the body Ø50 and the

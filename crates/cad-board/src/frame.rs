@@ -281,6 +281,7 @@ mod tests {
             faces: vec![face],
             edges,
             vertices: Vec::new(),
+            tool: Vec::new(),
         }
     }
 

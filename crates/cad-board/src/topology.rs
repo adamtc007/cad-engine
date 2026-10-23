@@ -102,6 +102,25 @@ fn on_line(p: Vec3, a: Vec3, q: Vec3) -> bool {
 }
 
 impl Surface {
+    /// The same surface whichever side of it faces out: a cut's face is its
+    /// tool's face turned over.
+    pub(crate) fn same_either_side(&self, other: &Surface) -> bool {
+        if let (
+            Surface::Plane {
+                normal: a,
+                offset: x,
+            },
+            Surface::Plane {
+                normal: b,
+                offset: y,
+            },
+        ) = (self, other)
+        {
+            return near3(*a, b.map(|c| -c)) && near(*x, -*y) || self.same(other);
+        }
+        self.same(other)
+    }
+
     pub(crate) fn same(&self, other: &Surface) -> bool {
         match (self, other) {
             (
@@ -230,11 +249,12 @@ impl Swept {
         }
     }
 
-    /// A face of the cut's own, from its tool shape, the element not said.
-    pub fn of_tool() -> Swept {
+    /// A face of the cut's own, from face `face` of its tool shape (counted
+    /// from 1): the element is the one that face is the sweep of.
+    pub fn of_tool(face: u32) -> Swept {
         Swept {
             sketch: String::new(),
-            element: 0,
+            element: face,
             corner: None,
             tool: true,
         }
@@ -320,6 +340,10 @@ pub struct Shape {
     pub faces: Vec<FaceInfo>,
     pub edges: Vec<EdgeInfo>,
     pub vertices: Vec<VertexInfo>,
+    /// A groove's tool shape, face by face (T4.3 step 1, cad-core-002
+    /// ruling 2): the faces a cut face's history stops at, each the face
+    /// one element of the groove's sketch sweeps alone.
+    pub tool: Vec<FaceInfo>,
 }
 
 impl Shape {

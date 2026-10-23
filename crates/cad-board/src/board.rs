@@ -20,10 +20,11 @@ use crate::interface::{InterfaceId, Mismatch};
 use crate::kinds::{EdgeKind, FeatureKind, Reaction, SketchGeometryKind, TopologyKind};
 use crate::ledger::{AssemblyDof, Euler, Ledger, SketchDof, Unsupported};
 use crate::reference::{LostReason, Query, Resolution};
+use crate::section::{Lathe, OnTurned, Section as HalfSection};
 use crate::select::{ElementSet, Orientation, RefExpr, RefId, cuts, sweeps};
 use crate::table::{Cad, Fact, HistoryNode, Key, NodeKind, Record, Reference, Table};
-use crate::topology::{Curve, Vec3, near3};
-use crate::turned::turned_profile;
+use crate::topology::{Curve, TOL, Vec3, near3};
+use crate::turned::{about, turned_profile};
 pub(crate) use board_core::api::Cursor;
 use board_core::api::{Handle, Holds, Moves, Ops, Order};
 
@@ -136,6 +137,8 @@ pub enum BoardError {
     NotASweep(NodeId),
     /// `around` asks a pocket or a hole.
     NotACut(NodeId),
+    /// `floor-of` asks a blind cut: one through has no floor.
+    NoFloor(NodeId),
     UnknownReference(RefId),
     /// A reference was made at an earlier tip than the word using it acts on:
     /// the shape it was resolved in is no longer the shape being changed.
@@ -284,10 +287,12 @@ pub enum Word {
     Smallest,
     From,
     FilletOf,
+    FloorOf,
+    Union,
 }
 
 impl Word {
-    pub(crate) const ALL: [Word; 51] = [
+    pub(crate) const ALL: [Word; 53] = [
         Word::Sketch,
         Word::Pad,
         Word::Pocket,
@@ -339,6 +344,8 @@ impl Word {
         Word::Smallest,
         Word::From,
         Word::FilletOf,
+        Word::FloorOf,
+        Word::Union,
     ];
 
     pub fn gloss(self) -> &'static str {
@@ -394,6 +401,8 @@ impl Word {
             Word::Smallest => "pick the smallest face of a set",
             Word::From => "pick the nth face of a set counting from an end",
             Word::FilletOf => "name the faces a fillet or a chamfer made",
+            Word::FloorOf => "name the floor of a blind cut",
+            Word::Union => "join two sets of faces into one site",
         }
     }
 
@@ -451,6 +460,8 @@ impl Word {
             Word::Smallest => "smallest",
             Word::From => "from",
             Word::FilletOf => "fillet-of",
+            Word::FloorOf => "floor-of",
+            Word::Union => "union",
         }
     }
 }
@@ -651,6 +662,7 @@ impl Board {
             self.feature_kind(node),
             Ok(FeatureKind::Pocket
                 | FeatureKind::Hole
+                | FeatureKind::Groove
                 | FeatureKind::Pattern
                 | FeatureKind::Fillet
                 | FeatureKind::Chamfer)
@@ -740,7 +752,7 @@ impl Board {
             }
             NodeFact::Footprint(f) => {
                 self.feature_kind(id)?;
-                Fact::Footprint(f)
+                Fact::Footprint(self.within_lathe(id, f))
             }
             NodeFact::Pending(q) => Fact::Pending(q),
         })
@@ -815,6 +827,12 @@ impl Board {
                     return Err(BoardError::NotASweep(f));
                 }
             }
+            RefExpr::FloorOf(f) => {
+                feature(self, f)?;
+                if !self.floored(f) {
+                    return Err(BoardError::NoFloor(f));
+                }
+            }
             RefExpr::WallsOf(f) => {
                 feature(self, f)?;
                 if self.cut_root(f).is_none() {
@@ -861,6 +879,7 @@ impl Board {
                 }
             }
             RefExpr::Between(a, b)
+            | RefExpr::Union(a, b)
             | RefExpr::Nth(a, b, _)
             | RefExpr::Nearest(a, crate::select::Near::Faces(b)) => {
                 for e in [a, b] {
@@ -891,10 +910,12 @@ impl Board {
             | RefExpr::Swept { .. }
             | RefExpr::RidgesOf(_)
             | RefExpr::Between(..)
+            | RefExpr::Union(..)
             | RefExpr::Nearest(..)
             | RefExpr::Extreme(..)
             | RefExpr::Nth(..)
-            | RefExpr::DressedBy(_) => None,
+            | RefExpr::DressedBy(_)
+            | RefExpr::FloorOf(_) => None,
         }
     }
 
@@ -977,14 +998,8 @@ impl Board {
         (0..id.0)
             .map(NodeId)
             .filter(|f| {
-                matches!(
-                    self.feature_kind(*f),
-                    Ok(FeatureKind::Pocket
-                        | FeatureKind::Hole
-                        | FeatureKind::Pattern
-                        | FeatureKind::Fillet
-                        | FeatureKind::Chamfer)
-                ) && !repeated.contains(f)
+                self.is_cut(*f)
+                    && !repeated.contains(f)
                     && !matches!(
                         self.feature_state(*f, before(id)),
                         Some(FeatureState::Suppressed)
@@ -1443,6 +1458,7 @@ impl Board {
             Some(RefExpr::Around(f)) => format!("{} around", name(f)),
             Some(RefExpr::WallsOf(f)) => format!("{} walls-of", name(f)),
             Some(RefExpr::DressedBy(f)) => format!("{} fillet-of", name(f)),
+            Some(RefExpr::FloorOf(f)) => format!("{} floor-of", name(f)),
             Some(RefExpr::Facing(f, side)) => format!("{} {}", name(f), side.word()),
             Some(RefExpr::Swept {
                 feature,
@@ -1475,6 +1491,9 @@ impl Board {
             Some(RefExpr::RidgesOf(r)) => format!("{} ridges-of", self.describe_ref(r)),
             Some(RefExpr::Between(a, b)) => {
                 format!("{} {} between", self.describe_ref(a), self.describe_ref(b))
+            }
+            Some(RefExpr::Union(a, b)) => {
+                format!("{} {} union", self.describe_ref(a), self.describe_ref(b))
             }
             Some(RefExpr::Nearest(r, near)) => {
                 let to = match near {
@@ -1639,6 +1658,13 @@ impl Board {
     /// of the feature set is a gap until its delta is derived.
     pub fn postcondition(&self, id: NodeId) -> Result<Facts, Gap> {
         let kind = self.feature_kind(id).map_err(|_| Gap::NotModelled)?;
+        // a cut into a solid of revolution is judged against its
+        // half-section, never against the outline of a pad it does not have
+        if matches!(kind, FeatureKind::Pocket | FeatureKind::Hole)
+            && let Some(lathe) = self.lathe(id)
+        {
+            return self.turned_cut(id, lathe);
+        }
         let op = match kind {
             FeatureKind::Pad => Operation::Additive,
             FeatureKind::Pocket | FeatureKind::Hole => match self.cut(id) {
@@ -1648,9 +1674,9 @@ impl Board {
             },
             FeatureKind::Pattern => return self.pattern_op(id),
             FeatureKind::Revolve => return self.revolution(id),
-            // a turned cut takes from a solid of revolution what its contact
-            // with it says: the kernel's to settle (Law 14)
-            FeatureKind::Groove => return Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase)),
+            // a turned cut takes its box from the solid's half-section where
+            // the section can say what it meets; else the kernel's (Law 14)
+            FeatureKind::Groove => return self.groove_op(id),
             FeatureKind::Loft | FeatureKind::Sweep | FeatureKind::Mirror => {
                 return Err(Gap::NotModelled);
             }
@@ -1703,6 +1729,251 @@ impl Board {
         postcondition(before, &steps)
     }
 
+    /// A pocket or a hole that may stop short of the far side, so has a
+    /// floor: all but one proved through (by its terminator or its depth
+    /// against a pad, or by the half-section on a solid of revolution).
+    /// Where the board cannot say, it is allowed and the kernel's shape
+    /// says (Law 14): a floor that is not there is Lost, never guessed.
+    pub(crate) fn floored(&self, feature: NodeId) -> bool {
+        if !matches!(
+            self.feature_kind(feature),
+            Ok(FeatureKind::Pocket | FeatureKind::Hole)
+        ) {
+            return false;
+        }
+        let judged = self
+            .lathe(feature)
+            .flatten()
+            .and_then(|l| self.on_turned(feature, feature, &l));
+        match judged {
+            Some(OnTurned::Through) => false,
+            Some(OnTurned::Blind | OnTurned::Tangent) => true,
+            None => self.cut(feature) != Cut::Through,
+        }
+    }
+
+    /// The solid of revolution a feature cuts into (T4.3 step 1): `Some`
+    /// where the history rests on a revolve, with what the board can say of
+    /// it there: its half-section with every groove before the feature taken
+    /// away, or `None` where something before it (a pad, a dress-up, a groove
+    /// the section cannot place) leaves the section unsaid.
+    pub(crate) fn lathe(&self, id: NodeId) -> Option<Option<Lathe>> {
+        let at = before(id);
+        let mut features = (0..id.0).map(NodeId).filter(|n| {
+            matches!(self.get(*n), Some(HistoryNode::Feature { .. }))
+                && !matches!(self.feature_state(*n, at), Some(FeatureState::Suppressed))
+        });
+        let first = features.next()?;
+        if self.feature_kind(first) != Ok(FeatureKind::Revolve) {
+            return None;
+        }
+        let rest: Vec<NodeId> = features.collect();
+        Some(self.lathe_of(first).and_then(|mut lathe| {
+            for f in rest {
+                match self.feature_kind(f).ok()? {
+                    FeatureKind::Pocket | FeatureKind::Hole | FeatureKind::Pattern => {}
+                    FeatureKind::Groove => {
+                        let (along, out) = self.groove_box(&lathe, f)?;
+                        lathe.section = lathe.section.grooved(along, out)?;
+                    }
+                    FeatureKind::Pad
+                    | FeatureKind::Revolve
+                    | FeatureKind::Loft
+                    | FeatureKind::Sweep
+                    | FeatureKind::Fillet
+                    | FeatureKind::Chamfer
+                    | FeatureKind::Mirror => return None,
+                }
+            }
+            Some(lathe)
+        }))
+    }
+
+    /// A through cut into a solid of revolution takes material only between
+    /// the face it enters and the one it leaves by: its footprint bounded
+    /// there, where the half-section says so (beyond is clear).
+    fn within_lathe(&self, id: NodeId, print: Footprint) -> Footprint {
+        if !matches!(
+            self.feature_kind(id),
+            Ok(FeatureKind::Pocket | FeatureKind::Hole)
+        ) {
+            return print;
+        }
+        let span = self
+            .lathe(id)
+            .flatten()
+            .zip(self.profile_sketch(id).and_then(|s| self.frame(s)))
+            .and_then(|(l, frame)| l.taken(&frame, &print));
+        match span {
+            Some(span) => Footprint { span, ..print },
+            None => print,
+        }
+    }
+
+    /// A revolve's solid in the world: its profile's half-section, the
+    /// world axis its sketch axis runs along, the seam's half-plane.
+    fn lathe_of(&self, revolve: NodeId) -> Option<Lathe> {
+        let turn = self.turn(revolve)?;
+        let sketch = self.profile_sketch(revolve)?;
+        let frame = self.frame(sketch)?;
+        let starts: Vec<(f64, f64)> = self
+            .elements(sketch)
+            .iter()
+            .map(|e| match e.geom()? {
+                crate::element::ElementGeom::Line { a, .. } => Some(about(turn, a)),
+                crate::element::ElementGeom::Arc { .. }
+                | crate::element::ElementGeom::Circle { .. } => None,
+            })
+            .collect::<Option<_>>()?;
+        let side = if starts.iter().all(|p| p.1 > -TOL) {
+            1.0
+        } else if starts.iter().all(|p| p.1 < TOL) {
+            -1.0
+        } else {
+            return None;
+        };
+        let (dir, out) = match turn {
+            TurnAxis::X => (frame.u(), frame.v()),
+            TurnAxis::Y => (frame.v(), frame.u()),
+        };
+        let (axis, sign) = dir
+            .iter()
+            .enumerate()
+            .find(|(_, c)| (c.abs() - 1.0).abs() <= TOL)
+            .map(|(i, c)| (i, c.signum()))?;
+        Some(Lathe {
+            section: HalfSection::of(&starts)?,
+            origin: frame.origin(),
+            axis,
+            sign,
+            seam: out.map(|c| c * side),
+            frame,
+            turn,
+            side,
+        })
+    }
+
+    /// A groove's box about the axis, along and out: four lines square and
+    /// along it, drawn on the revolve's own sketch plane on the profile's
+    /// side and turned about the same axis; anything else the section does
+    /// not take.
+    fn groove_box(&self, lathe: &Lathe, groove: NodeId) -> Option<((f64, f64), (f64, f64))> {
+        if self.turn(groove)? != lathe.turn {
+            return None;
+        }
+        let sketch = self.profile_sketch(groove)?;
+        let frame = self.frame(sketch)?;
+        if !(near3(frame.origin(), lathe.frame.origin())
+            && near3(frame.u(), lathe.frame.u())
+            && near3(frame.v(), lathe.frame.v()))
+        {
+            return None;
+        }
+        let elements = self.elements(sketch);
+        let mut ends = Vec::new();
+        for e in &elements {
+            let crate::element::ElementGeom::Line { a, b } = e.geom()? else {
+                return None;
+            };
+            let (p, q) = (about(lathe.turn, a), about(lathe.turn, b));
+            // square to the axis or along it
+            if (p.0 - q.0).abs() > TOL && (p.1 - q.1).abs() > TOL {
+                return None;
+            }
+            ends.push((p.0, p.1 * lathe.side));
+        }
+        if elements.len() != 4 {
+            return None;
+        }
+        let along = ends
+            .iter()
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), p| {
+                (l.min(p.0), h.max(p.0))
+            });
+        let out = ends
+            .iter()
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), p| {
+                (l.min(p.1), h.max(p.1))
+            });
+        // every end a corner of the box: a rectangle
+        let corner = |p: &(f64, f64)| {
+            ((p.0 - along.0).abs() <= TOL || (p.0 - along.1).abs() <= TOL)
+                && ((p.1 - out.0).abs() <= TOL || (p.1 - out.1).abs() <= TOL)
+        };
+        (ends.iter().all(corner) && out.0 > TOL).then_some((along, out))
+    }
+
+    /// A pocket or hole into a solid of revolution: what the half-section
+    /// says it is, each outline cut as into a pad's face; the kernel's where
+    /// it cannot say.
+    fn turned_cut(&self, id: NodeId, lathe: Option<Lathe>) -> Result<Facts, Gap> {
+        let rehearse = Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase));
+        let Some(class) = lathe.and_then(|l| self.on_turned(id, id, &l)) else {
+            return rehearse;
+        };
+        let profiles = self.profiles(id);
+        if profiles.is_empty() {
+            return Err(Gap::NoProfile);
+        }
+        if profiles.iter().any(|(_, parent)| parent.is_some()) {
+            return rehearse;
+        }
+        let op = match class {
+            OnTurned::Through => Operation::SubtractiveThrough,
+            OnTurned::Blind | OnTurned::Tangent => Operation::SubtractiveBlind,
+        };
+        let mut steps: Vec<Step> = profiles
+            .iter()
+            .flat_map(|(shape, _)| {
+                [
+                    Step::Sweep { shape: *shape, op },
+                    Step::Boolean { shape: *shape, op },
+                ]
+            })
+            .collect();
+        if class == OnTurned::Tangent {
+            steps.push(Step::Touch { arcs: 2 });
+        }
+        let before = self.facts_before(id)?;
+        if self.crossing(id).is_some() {
+            return rehearse;
+        }
+        postcondition(before, &steps)
+    }
+
+    /// What the half-section says a cut is: the footprint of `print`, from
+    /// the sketch of the cut at its root `root`.
+    fn on_turned(&self, root: NodeId, print: NodeId, lathe: &Lathe) -> Option<OnTurned> {
+        let frame = self.frame(self.profile_sketch(root)?)?;
+        lathe.judge(&frame, self.footprint(print)?)
+    }
+
+    /// A groove into a solid of revolution about its own axis: the solid
+    /// with the groove's box taken from its half-section, turned.
+    fn groove_op(&self, id: NodeId) -> Result<Facts, Gap> {
+        let rehearse = Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase));
+        let Some(Some(lathe)) = self.lathe(id) else {
+            return rehearse;
+        };
+        let Some((along, out)) = self.groove_box(&lathe, id) else {
+            return rehearse;
+        };
+        let Some(after) = lathe.section.grooved(along, out) else {
+            return rehearse;
+        };
+        let before = self.facts_before(id)?;
+        if self.crossing(id).is_some() {
+            return rehearse;
+        }
+        postcondition(
+            before,
+            &[Step::Groove {
+                from: lathe.section.turned()?,
+                to: after.turned()?,
+            }],
+        )
+    }
+
     /// The axis a revolve or a groove turns about.
     pub(crate) fn turn(&self, feature: NodeId) -> Option<TurnAxis> {
         self.facts(feature.key()).iter().find_map(|f| {
@@ -1741,6 +2012,18 @@ impl Board {
         let p = self.pattern(id).ok_or(Gap::NotModelled)?;
         if !p.disjoint || self.tip(before(id)) != Some(p.source) {
             return Err(Gap::NeedsRehearsal(Reaction::Transform));
+        }
+        // on a solid of revolution every copy must be what the one it
+        // repeats is, judged against the section the same way
+        if let Some(lathe) = self.lathe(id) {
+            let root = self.cut_root(id);
+            let judged = lathe.zip(root).and_then(|(l, r)| {
+                let own = self.on_turned(r, r, &l)?;
+                (self.on_turned(r, id, &l)? == own).then_some(())
+            });
+            if judged.is_none() {
+                return Err(Gap::NeedsRehearsal(Reaction::Transform));
+            }
         }
         let source = self.added_by(p.source, before(id))?;
         let before = self.facts_before(id)?;
@@ -2136,6 +2419,17 @@ impl Board {
                     legal(dressed)
                 }
             }
+            Word::FloorOf => {
+                let blind: Vec<NodeId> = (0..at.index().min(self.table.ordered_len()))
+                    .map(NodeId)
+                    .filter(|f| self.stands(*f, at) && self.floored(*f))
+                    .collect();
+                if blind.is_empty() {
+                    Verdict::Illegal(Why::NoFace)
+                } else {
+                    legal(blind)
+                }
+            }
             Word::FaceOf | Word::FacesOf => {
                 let swept: Vec<NodeId> = (0..at.index().min(self.table.ordered_len()))
                     .map(NodeId)
@@ -2188,6 +2482,7 @@ impl Board {
             | Word::Horizontal
             | Word::RidgesOf
             | Word::Between
+            | Word::Union
             | Word::Nearest
             | Word::Largest
             | Word::Smallest

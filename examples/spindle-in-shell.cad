@@ -5,7 +5,7 @@ shell instance :as shell-1                                                 ( par
 shell-1 ground                                                             ( instance -- )
 spindle instance :as spindle-1                                             ( part -- instance )
 spindle-1.bearing-1 shell-1.bearing mate :as running                       ( interface interface -- )
-spindle-1.seat-1-face shell-1.end-face mate :as seated                     ( interface interface -- )
+spindle-1.seat-1 shell-1.end-face mate :as seated                          ( interface interface -- )
 
 \ The drawing: the bill of materials; the pair on one A3 sheet at 1:2, a balloon on each instance, the bill as a table.
 \ Written out as DXF headless.

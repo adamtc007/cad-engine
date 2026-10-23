@@ -272,6 +272,7 @@ fn pad_shape() -> Shape {
         faces,
         edges,
         vertices: Vec::new(),
+        tool: Vec::new(),
     }
 }
 

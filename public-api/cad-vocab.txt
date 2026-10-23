@@ -303,12 +303,14 @@ pub cad_vocab::api::Select::EdgesOf
 pub cad_vocab::api::Select::Extreme(bool)
 pub cad_vocab::api::Select::Facing(cad_board::select::Side)
 pub cad_vocab::api::Select::Filter(cad_board::select::Orientation)
+pub cad_vocab::api::Select::FloorOf
 pub cad_vocab::api::Select::Nearest
 pub cad_vocab::api::Select::Nth
 pub cad_vocab::api::Select::RidgesOf
 pub cad_vocab::api::Select::SidesOf
 pub cad_vocab::api::Select::Swept(bool)
 pub cad_vocab::api::Select::TopOf
+pub cad_vocab::api::Select::Union
 pub cad_vocab::api::Select::WallsOf
 impl core::clone::Clone for cad_vocab::api::Select
 pub fn cad_vocab::api::Select::clone(&self) -> Self

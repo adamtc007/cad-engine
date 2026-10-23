@@ -430,11 +430,13 @@ impl Kind {
             | Word::FacesOf
             | Word::RidgesOf
             | Word::Between
+            | Word::Union
             | Word::Nearest
             | Word::Largest
             | Word::Smallest
             | Word::From
-            | Word::FilletOf => return None,
+            | Word::FilletOf
+            | Word::FloorOf => return None,
         })
     }
 }

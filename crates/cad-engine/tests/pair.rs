@@ -62,7 +62,7 @@ fn the_spindle_is_its_elements_with_every_journal_and_shoulder_exposed() {
     let spindle = o.features().iter().find(|f| f.label == "spindle").unwrap();
     assert_eq!(spindle.facts.euler.faces, 17);
     // every journal and every shoulder exposed and resolved at the finished piece
-    assert_eq!(o.interfaces().len(), 13);
+    assert_eq!(o.interfaces().len(), 12);
     for i in o.interfaces() {
         assert!(i.resolved, "{}: {}", i.name, i.resolution);
     }

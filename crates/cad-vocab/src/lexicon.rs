@@ -142,6 +142,10 @@ pub enum Select {
     Nth,
     /// The faces a fillet or a chamfer made.
     DressedBy,
+    /// The floor of a blind cut.
+    FloorOf,
+    /// Two sets of faces as one.
+    Union,
 }
 
 impl Op {
@@ -190,6 +194,8 @@ impl Op {
             "select-smallest" => Some(Op::Select(Select::Extreme(false))),
             "select-nth" => Some(Op::Select(Select::Nth)),
             "select-dressed" => Some(Op::Select(Select::DressedBy)),
+            "select-floor" => Some(Op::Select(Select::FloorOf)),
+            "select-union" => Some(Op::Select(Select::Union)),
             "revolve" => Some(Op::Revolve),
             "groove" => Some(Op::Groove),
             "turn-shoulder" => Some(Op::Shoulder),
@@ -611,7 +617,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 67] = [
+    const BASE: [&str; 69] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -679,6 +685,8 @@ mod tests {
         "smallest",
         "from",
         "fillet-of",
+        "floor-of",
+        "union",
     ];
 
     #[test]

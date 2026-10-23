@@ -134,11 +134,13 @@ fn the_liveness_gate_holds_on_every_row() {
     let mut table = String::from(
         "| Row | Resolved | Ambiguous | Lost | Pending | NeedsRehearsal | Kernel calls | Wall-clock | Steps the kernel settled, and why |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n",
     );
-    // (a) the spindle alone: its groove, its keyway, its bolt holes and its
-    // slots are cuts into a solid the kernel shapes (five steps at most)
+    // (a) the spindle alone: its groove, keyway, bolt holes and slots are
+    // judged against its half-section (cad-core-003; five steps were the
+    // kernel's at cad-core-002); the pattern of slots, its copies turned
+    // off the world's axes, is the one step left to it
     let a = built("a", "spindle.cad", &example("spindle.cad"));
     row(&mut table, "(a) the spindle alone", a.liveness());
-    holds("(a)", a.liveness(), 5);
+    holds("(a)", a.liveness(), 1);
 
     // (b) the two identical journals, and the same with the body 20 longer:
     // each journal stays the face of its own element, journal-2 moving with
@@ -198,7 +200,7 @@ fn the_liveness_gate_holds_on_every_row() {
         );
     let d = built("d", "spindle.cad", &edited);
     row(&mut table, "(d) a mid-history edit", d.liveness());
-    holds("(d)", d.liveness(), 5);
+    holds("(d)", d.liveness(), 1);
     assert_eq!(d.interfaces().len(), a.interfaces().len());
     for i in d.interfaces() {
         assert!(i.resolved, "(d) {}: {}", i.name, i.resolution);
@@ -229,7 +231,7 @@ fn the_liveness_gate_holds_on_every_row() {
         &example("spindle-in-shell.cad"),
     );
     row(&mut table, "(e) the pair mated", e.liveness());
-    holds("(e)", e.liveness(), 5);
+    holds("(e)", e.liveness(), 1);
     let mobility = e.assembly().unwrap().dof.mobility;
     assert_eq!(mobility, 1);
 
