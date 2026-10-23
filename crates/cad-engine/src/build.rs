@@ -300,8 +300,11 @@ fn sketch_dofs(rep: &Report, body: &Body, r: &KernelReport) -> Vec<SketchDof> {
         .collect()
 }
 
-/// The failures in the kernel's health report for the body just run.
-fn health(body: &Body, r: &KernelReport) -> Vec<Failure> {
+/// The failures in the kernel's health report for the body just run; each
+/// feature is held to the solids the board predicts it makes (one, but for
+/// a fuse of two apart: two, T4.3), the body to its tip's.
+fn health(body: &Body, r: &KernelReport, predicted: &BTreeMap<String, u32>) -> Vec<Failure> {
+    let solids_of = |name: &str| predicted.get(name).copied().unwrap_or(1).to_string();
     let mut out = Vec::new();
     for s in &body.sketches {
         let solve = r
@@ -389,17 +392,18 @@ fn health(body: &Body, r: &KernelReport) -> Vec<Failure> {
     let first_invalid = body.features.iter().map(Feature::name).find_map(|name| {
         let valid = r.get(&format!("feature.{name}.valid"))?.clone();
         let solids = r.get(&format!("feature.{name}.solids"))?.clone();
-        (valid != "True" || solids != "1").then(|| (name.to_owned(), valid, solids))
+        (valid != "True" || solids != solids_of(name)).then(|| (name.to_owned(), valid, solids))
     });
     let body_valid = r.get("body.valid").cloned().unwrap_or_default();
     let body_solids = r.get("body.solids").cloned().unwrap_or_default();
+    let tip = body.features.last().map(Feature::name).unwrap_or_default();
     match first_invalid {
         Some((at, valid, solids)) => out.push(Failure::Body {
             valid,
             solids,
             at: Some(at),
         }),
-        None if body_valid != "True" || body_solids != "1" => out.push(Failure::Body {
+        None if body_valid != "True" || body_solids != solids_of(tip) => out.push(Failure::Body {
             valid: body_valid,
             solids: body_solids,
             at: None,
@@ -638,8 +642,33 @@ pub(crate) fn rounds(
             Ok(r) => r,
             Err(f) => return with_candidates(failed(rep, vec![f], round), shapes.as_ref(), &views),
         };
+        // the solids the board predicts each feature makes, by object name
+        let solids: BTreeMap<String, u32> = labels
+            .iter()
+            .zip(&body.features)
+            .filter_map(|(l, f)| {
+                let id = rep.board().find(l)?;
+                match rep
+                    .board()
+                    .feature_state(id, rep.board().cursors().last()?)?
+                {
+                    FeatureState::Built(facts) => Some((f.name().to_owned(), facts.solids)),
+                    FeatureState::Declared
+                    | FeatureState::Unpredicted(_)
+                    | FeatureState::Failed(_)
+                    | FeatureState::Suppressed => None,
+                }
+            })
+            .collect();
+        let tip_solids = body
+            .features
+            .last()
+            .and_then(|f| solids.get(f.name()))
+            .copied()
+            .unwrap_or(1)
+            .to_string();
         let tip_valid = report.get("body.valid").is_some_and(|v| v == "True")
-            && report.get("body.solids").is_some_and(|v| v == "1");
+            && report.get("body.solids").is_some_and(|v| *v == tip_solids);
         if let Some(h) = labels.last().and_then(|l| hashes.get(l)) {
             kernel.record_validity(out_dir, *h, tip_valid);
         }
@@ -669,7 +698,7 @@ pub(crate) fn rounds(
         }
         // a refutation is placed at the step by its label on the board, not
         // the kernel's object name
-        let unhealthy: Vec<Failure> = health(&body, &report)
+        let unhealthy: Vec<Failure> = health(&body, &report, &solids)
             .into_iter()
             .map(|mut f| {
                 if let Failure::Body {

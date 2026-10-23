@@ -37,6 +37,10 @@ pub(crate) enum Op {
     Arc,
     Pad,
     Pocket,
+    /// `blank`: a pad on nothing, a body of its own (T4.3).
+    Blank,
+    /// `fuse`, `cut`, `common`: two solids made one (T4.3).
+    Boolean(cad_board::api::SolidOp),
     /// `centre-of`: the centre of a face, as a point in the sketch.
     CentreOf,
     /// Round or bevel the edges a reference names.
@@ -159,6 +163,10 @@ impl Op {
             "line" => Some(Op::Line),
             "arc" => Some(Op::Arc),
             "pad" => Some(Op::Pad),
+            "blank" => Some(Op::Blank),
+            "fuse" => Some(Op::Boolean(cad_board::api::SolidOp::Fuse)),
+            "cut" => Some(Op::Boolean(cad_board::api::SolidOp::Cut)),
+            "common" => Some(Op::Boolean(cad_board::api::SolidOp::Common)),
             "pocket" => Some(Op::Pocket),
             "centre-of" => Some(Op::CentreOf),
             "fillet" => Some(Op::Fillet),
@@ -617,7 +625,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 69] = [
+    const BASE: [&str; 73] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -687,6 +695,10 @@ mod tests {
         "fillet-of",
         "floor-of",
         "union",
+        "blank",
+        "fuse",
+        "cut",
+        "common",
     ];
 
     #[test]
@@ -781,12 +793,16 @@ mod tests {
                 "arc",
                 "axis-through",
                 "balloon",
+                "blank",
                 "bom-table",
                 "chamfer",
                 "circle",
+                "common",
+                "cut",
                 "dimension",
                 "expose",
                 "fillet",
+                "fuse",
                 "groove",
                 "instance",
                 "journal",

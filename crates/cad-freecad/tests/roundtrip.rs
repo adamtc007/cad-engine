@@ -17,6 +17,7 @@ use std::path::Path;
 fn plate() -> Body {
     Body {
         datums: Vec::new(),
+        bodies: Vec::new(),
         drawing: Drawing::default(),
         in_full: vec!["Pad".into(), "Hole".into()],
         valid_of: vec!["Pad".into(), "Hole".into()],

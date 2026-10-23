@@ -83,6 +83,8 @@ fn the_building_half_of_the_script_holds_no_logic() {
             "V = ",
             "doc = ",
             "body = ",
+            "bodies = [body]",
+            "ops = []",
             "sk = []",
             "dm = []",
             "pg = []",
@@ -117,6 +119,17 @@ fn the_building_half_of_the_script_holds_no_logic() {
             "full = [",
             "tools = [",
             "chk = [",
+            // a body the history starts, and a solid operation (T4.3)
+            "body = doc.addObject('PartDesign::Body', ",
+            "body.BaseFeature = ",
+            "xy = [f for f in body.Origin.OriginFeatures",
+            "bodies.append(body)",
+            "f = doc.addObject('Part::",
+            "f.Shapes = ",
+            "f.Base = ",
+            "f.Tool = ",
+            "f.Refine = ",
+            "ops.append(f)",
         ];
         assert!(
             known.iter().any(|k| line.starts_with(k)),
@@ -134,6 +147,7 @@ fn a_datum_axis_is_placed_by_numbers_and_a_turn_names_it() {
         in_full: Vec::new(),
         valid_of: Vec::new(),
         name: "Part".into(),
+        bodies: Vec::new(),
         datums: vec![Datum {
             name: "spindle".into(),
             shape: DatumShape::Line,
@@ -190,6 +204,7 @@ fn dress_ups_are_emitted_as_the_base_the_edges_and_the_number() {
         in_full: Vec::new(),
         valid_of: Vec::new(),
         datums: Vec::new(),
+        bodies: Vec::new(),
         drawing: Drawing::default(),
         name: "Part".into(),
         sketches: Vec::new(),
@@ -238,6 +253,7 @@ fn a_sketch_on_a_face_is_made_after_its_base_and_placed_by_its_frame() {
         in_full: Vec::new(),
         valid_of: Vec::new(),
         datums: Vec::new(),
+        bodies: Vec::new(),
         drawing: Drawing::default(),
         name: "Part".into(),
         sketches: vec![
@@ -283,6 +299,7 @@ fn a_blind_pocket_is_a_length_and_an_up_to_pocket_names_its_resolved_face() {
         in_full: Vec::new(),
         valid_of: Vec::new(),
         datums: Vec::new(),
+        bodies: Vec::new(),
         drawing: Drawing::default(),
         name: "Part".into(),
         sketches: vec![
@@ -324,6 +341,7 @@ fn patterns_are_emitted_as_the_original_the_direction_and_the_numbers() {
         in_full: Vec::new(),
         valid_of: Vec::new(),
         datums: Vec::new(),
+        bodies: Vec::new(),
         drawing: Drawing::default(),
         name: "Part".into(),
         sketches: vec![
@@ -414,6 +432,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
         valid_of: Vec::new(),
         name: "Part".into(),
         datums: Vec::new(),
+        bodies: Vec::new(),
         sketches: vec![Sketch::rectangle("outline", Mm(0.0), Mm(50.0), Mm(50.0))],
         features: vec![Feature::Pad {
             name: "cube".into(),

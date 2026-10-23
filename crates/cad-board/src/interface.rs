@@ -693,6 +693,7 @@ mod tests {
             inward,
             bounds: None,
             source: None,
+            from: None,
         }
     }
 

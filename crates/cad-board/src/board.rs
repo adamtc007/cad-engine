@@ -289,10 +289,14 @@ pub enum Word {
     FilletOf,
     FloorOf,
     Union,
+    Blank,
+    Fuse,
+    Cut,
+    Common,
 }
 
 impl Word {
-    pub(crate) const ALL: [Word; 53] = [
+    pub(crate) const ALL: [Word; 57] = [
         Word::Sketch,
         Word::Pad,
         Word::Pocket,
@@ -346,6 +350,10 @@ impl Word {
         Word::FilletOf,
         Word::FloorOf,
         Word::Union,
+        Word::Blank,
+        Word::Fuse,
+        Word::Cut,
+        Word::Common,
     ];
 
     pub fn gloss(self) -> &'static str {
@@ -403,6 +411,10 @@ impl Word {
             Word::FilletOf => "name the faces a fillet or a chamfer made",
             Word::FloorOf => "name the floor of a blind cut",
             Word::Union => "join two sets of faces into one site",
+            Word::Blank => "raise a solid of its own from a profile, on nothing",
+            Word::Fuse => "make two solids one",
+            Word::Cut => "take one solid away from another",
+            Word::Common => "keep what two solids have in common",
         }
     }
 
@@ -462,6 +474,10 @@ impl Word {
             Word::FilletOf => "fillet-of",
             Word::FloorOf => "floor-of",
             Word::Union => "union",
+            Word::Blank => "blank",
+            Word::Fuse => "fuse",
+            Word::Cut => "cut",
+            Word::Common => "common",
         }
     }
 }
@@ -552,6 +568,10 @@ pub enum NodeFact {
     Frame(Frame),
     Footprint(Footprint),
     Pending(Query),
+    /// A pad on nothing: a new body's first solid, its own piece (T4.3).
+    Blank,
+    /// A boolean's operation, and how its two solids lie.
+    Boolean(SolidOp, Meeting),
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -596,6 +616,38 @@ impl Pattern {
 pub enum TurnAxis {
     X,
     Y,
+}
+
+/// A solid operation (T4.3; V&S Lexicon model, solid ops): on two bodies'
+/// tips, outside any history, the history going on from its result.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SolidOp {
+    /// The two made one.
+    Fuse,
+    /// The tool taken away from the base.
+    Cut,
+    /// What the two have in common.
+    Common,
+}
+
+/// How a boolean's two solids lie, as far as the numbers written say: what
+/// its delta is predicted from, or that it is not.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Meeting {
+    /// Their boxes strictly apart: nothing of one touches the other.
+    Apart,
+    /// The tool strictly inside the base's material.
+    Inside,
+    /// The base strictly inside the tool's material.
+    Around,
+    /// The tool, a prism, through the base as a through cut goes: its
+    /// profile strictly inside both the faces it passes.
+    Through,
+    /// The tool, a prism, into the base from one face as a blind cut goes:
+    /// its profile strictly inside that face, its end short of the far one.
+    Blind,
+    /// Anything else: they meet, and the kernel says how (Law 14).
+    Unknown,
 }
 
 /// How far a pocket goes. A pocket not listed on the board goes through.
@@ -665,7 +717,8 @@ impl Board {
                 | FeatureKind::Groove
                 | FeatureKind::Pattern
                 | FeatureKind::Fillet
-                | FeatureKind::Chamfer)
+                | FeatureKind::Chamfer
+                | FeatureKind::Boolean)
         )
     }
 
@@ -755,6 +808,18 @@ impl Board {
                 Fact::Footprint(self.within_lathe(id, f))
             }
             NodeFact::Pending(q) => Fact::Pending(q),
+            NodeFact::Blank => {
+                if self.feature_kind(id)? != FeatureKind::Pad {
+                    return Err(BoardError::NotAFeature(id));
+                }
+                Fact::Blank
+            }
+            NodeFact::Boolean(op, meeting) => {
+                if self.feature_kind(id)? != FeatureKind::Boolean {
+                    return Err(BoardError::NotAFeature(id));
+                }
+                Fact::Boolean(op, meeting)
+            }
         })
     }
 
@@ -825,6 +890,11 @@ impl Board {
                     FeatureKind::Fillet | FeatureKind::Chamfer
                 ) {
                     return Err(BoardError::NotASweep(f));
+                }
+            }
+            RefExpr::Made(op) => {
+                if feature(self, op)? != FeatureKind::Boolean {
+                    return Err(BoardError::NotACut(op));
                 }
             }
             RefExpr::FloorOf(f) => {
@@ -911,6 +981,7 @@ impl Board {
             | RefExpr::RidgesOf(_)
             | RefExpr::Between(..)
             | RefExpr::Union(..)
+            | RefExpr::Made(_)
             | RefExpr::Nearest(..)
             | RefExpr::Extreme(..)
             | RefExpr::Nth(..)
@@ -1495,6 +1566,10 @@ impl Board {
             Some(RefExpr::Union(a, b)) => {
                 format!("{} {} union", self.describe_ref(a), self.describe_ref(b))
             }
+            Some(RefExpr::Made(op)) => match self.operands(op) {
+                Some((a, b)) => format!("{} {} between", name(a), name(b)),
+                None => format!("{} between", name(op)),
+            },
             Some(RefExpr::Nearest(r, near)) => {
                 let to = match near {
                     crate::select::Near::Faces(t) => self.describe_ref(t),
@@ -1615,7 +1690,7 @@ impl Board {
     /// The facts a feature starts from: those of the tip before it, or nothing.
     fn facts_before(&self, id: NodeId) -> Result<Facts, Gap> {
         let at = before(id);
-        match self.tip(at) {
+        match Order::base(self, id) {
             None => Ok(Facts {
                 solids: 0,
                 euler: Euler {
@@ -1681,6 +1756,7 @@ impl Board {
                 return Err(Gap::NotModelled);
             }
             FeatureKind::Fillet | FeatureKind::Chamfer => return self.local_op(id),
+            FeatureKind::Boolean => return self.boolean_op(id),
         };
         let profiles = self.profiles(id);
         if profiles.is_empty() {
@@ -1758,11 +1834,16 @@ impl Board {
     /// away, or `None` where something before it (a pad, a dress-up, a groove
     /// the section cannot place) leaves the section unsaid.
     pub(crate) fn lathe(&self, id: NodeId) -> Option<Option<Lathe>> {
-        let at = before(id);
-        let mut features = (0..id.0).map(NodeId).filter(|n| {
-            matches!(self.get(*n), Some(HistoryNode::Feature { .. }))
-                && !matches!(self.feature_state(*n, at), Some(FeatureState::Suppressed))
-        });
+        // the features of its own body, from the first, through the base
+        // each rests on (a blank starts a body; a boolean's base is its own)
+        let mut chain = Vec::new();
+        let mut at = Order::base(self, id);
+        while let Some(f) = at {
+            chain.push(f);
+            at = Order::base(self, f);
+        }
+        chain.reverse();
+        let mut features = chain.into_iter();
         let first = features.next()?;
         if self.feature_kind(first) != Ok(FeatureKind::Revolve) {
             return None;
@@ -1782,7 +1863,8 @@ impl Board {
                     | FeatureKind::Sweep
                     | FeatureKind::Fillet
                     | FeatureKind::Chamfer
-                    | FeatureKind::Mirror => return None,
+                    | FeatureKind::Mirror
+                    | FeatureKind::Boolean => return None,
                 }
             }
             Some(lathe)
@@ -1974,6 +2056,165 @@ impl Board {
         )
     }
 
+    /// Whether a pad stands on nothing: a new body's first solid.
+    pub(crate) fn blank(&self, feature: NodeId) -> bool {
+        self.facts(feature.key()).contains(&Fact::Blank)
+    }
+
+    /// A boolean's operation and how its two solids lie.
+    pub(crate) fn boolean(&self, feature: NodeId) -> Option<(SolidOp, Meeting)> {
+        self.facts(feature.key()).iter().find_map(|f| {
+            if let Fact::Boolean(op, m) = f {
+                Some((*op, *m))
+            } else {
+                None
+            }
+        })
+    }
+
+    /// A boolean's base and tool: the solids it was made of (`base-of`,
+    /// `tool-of`).
+    pub fn operands(&self, feature: NodeId) -> Option<(NodeId, NodeId)> {
+        let from = |kind: EdgeKind| {
+            self.table
+                .edges(kind)
+                .find(|e| e.to() == feature.key())
+                .and_then(|e| match e.from() {
+                    Key::Ordered(s) => Some(NodeId(s)),
+                    Key::Node(..) => None,
+                })
+        };
+        if self.feature_kind(feature) != Ok(FeatureKind::Boolean) {
+            return None;
+        }
+        Some((from(EdgeKind::BaseOf)?, from(EdgeKind::ToolOf)?))
+    }
+
+    /// The solids that end their bodies at `at`: no standing feature rests on
+    /// them, and no boolean took them (what a boolean may take).
+    pub fn body_tips(&self, at: Cursor) -> Vec<NodeId> {
+        let features: Vec<NodeId> = (0..at.index().min(self.table.ordered_len()))
+            .map(NodeId)
+            .filter(|f| {
+                matches!(self.get(*f), Some(HistoryNode::Feature { .. })) && self.stands(*f, at)
+            })
+            .collect();
+        features
+            .iter()
+            .copied()
+            .filter(|f| {
+                !features.iter().any(|g| {
+                    Order::base(self, *g) == Some(*f)
+                        || self.operands(*g).is_some_and(|(_, t)| t == *f)
+                })
+            })
+            .collect()
+    }
+
+    /// A boolean's postcondition, from how its two solids lie: apart, a
+    /// fuse is both (two solids) and a cut or a common leaves the base or
+    /// nothing; one strictly inside the other, a fuse is the outer, a common
+    /// the inner, and a cut of a tool inside leaves a void (its faces a
+    /// second shell); a prism through the base or into it is the through or
+    /// the blind cut of its profile. The rest is the kernel's to say.
+    fn boolean_op(&self, id: NodeId) -> Result<Facts, Gap> {
+        let rehearse = Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase));
+        let (Some((op, meeting)), Some((base, tool))) = (self.boolean(id), self.operands(id))
+        else {
+            return Err(Gap::NotModelled);
+        };
+        let at = before(id);
+        let built = |f: NodeId| match self.feature_state(f, at) {
+            Some(FeatureState::Built(facts)) => Ok(*facts),
+            Some(FeatureState::Unpredicted(gap)) => Err(*gap),
+            Some(FeatureState::Declared | FeatureState::Failed(_) | FeatureState::Suppressed)
+            | None => Err(Gap::BaseNotBuilt),
+        };
+        let (a, b) = (built(base)?, built(tool)?);
+        let both = |shells: u32| -> Result<Facts, Gap> {
+            let add = |x: u32, y: u32| x.checked_add(y).ok_or(Gap::Underflow);
+            Ok(Facts {
+                solids: match op {
+                    SolidOp::Fuse => add(a.solids, b.solids)?,
+                    SolidOp::Cut | SolidOp::Common => a.solids,
+                },
+                euler: Euler {
+                    vertices: add(a.euler.vertices, b.euler.vertices)?,
+                    edges: add(a.euler.edges, b.euler.edges)?,
+                    faces: add(a.euler.faces, b.euler.faces)?,
+                    loops: add(a.euler.loops, b.euler.loops)?,
+                    shells,
+                    genus: add(a.euler.genus, b.euler.genus)?,
+                },
+            })
+        };
+        let shells = a
+            .euler
+            .shells
+            .checked_add(b.euler.shells)
+            .ok_or(Gap::Underflow)?;
+        let facts = match (op, meeting) {
+            (SolidOp::Fuse, Meeting::Apart) => both(shells)?,
+            // a void: the tool's faces turned inward, a second shell
+            (SolidOp::Cut, Meeting::Inside) => both(shells)?,
+            (SolidOp::Fuse, Meeting::Inside)
+            | (SolidOp::Cut, Meeting::Apart)
+            | (SolidOp::Common, Meeting::Around) => a,
+            (SolidOp::Fuse, Meeting::Around) | (SolidOp::Common, Meeting::Inside) => b,
+            (SolidOp::Cut, Meeting::Through | Meeting::Blind) => {
+                return self.tool_cut(id, tool, meeting, a);
+            }
+            (SolidOp::Cut, Meeting::Around)
+            | (SolidOp::Common, Meeting::Apart)
+            | (_, Meeting::Unknown)
+            | (SolidOp::Fuse | SolidOp::Common, Meeting::Through | Meeting::Blind) => {
+                return rehearse;
+            }
+        };
+        // what the base held where the tool lies is the base's own pad,
+        // unless a cut before crosses the tool's footprint
+        if !matches!(meeting, Meeting::Apart) && self.crossing(id).is_some() {
+            return rehearse;
+        }
+        Ok(facts)
+    }
+
+    /// A prism tool cut through the base or into it: its pad's profiles cut
+    /// as a through or a blind pocket would, a cut before crossing its
+    /// footprint the kernel's to say.
+    fn tool_cut(
+        &self,
+        id: NodeId,
+        tool: NodeId,
+        meeting: Meeting,
+        base: Facts,
+    ) -> Result<Facts, Gap> {
+        let op = match meeting {
+            Meeting::Through => Operation::SubtractiveThrough,
+            Meeting::Blind => Operation::SubtractiveBlind,
+            Meeting::Apart | Meeting::Inside | Meeting::Around | Meeting::Unknown => {
+                return Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase));
+            }
+        };
+        let profiles = self.profiles(tool);
+        if profiles.is_empty() || profiles.iter().any(|(_, parent)| parent.is_some()) {
+            return Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase));
+        }
+        let steps: Vec<Step> = profiles
+            .iter()
+            .flat_map(|(shape, _)| {
+                [
+                    Step::Sweep { shape: *shape, op },
+                    Step::Boolean { shape: *shape, op },
+                ]
+            })
+            .collect();
+        if self.crossing(id).is_some() {
+            return Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase));
+        }
+        postcondition(base, &steps)
+    }
+
     /// The axis a revolve or a groove turns about.
     pub(crate) fn turn(&self, feature: NodeId) -> Option<TurnAxis> {
         self.facts(feature.key()).iter().find_map(|f| {
@@ -2010,7 +2251,7 @@ impl Board {
     /// kernel is asked.
     fn pattern_op(&self, id: NodeId) -> Result<Facts, Gap> {
         let p = self.pattern(id).ok_or(Gap::NotModelled)?;
-        if !p.disjoint || self.tip(before(id)) != Some(p.source) {
+        if !p.disjoint || Order::base(self, id) != Some(p.source) {
             return Err(Gap::NeedsRehearsal(Reaction::Transform));
         }
         // on a solid of revolution every copy must be what the one it
@@ -2399,10 +2640,19 @@ impl Board {
                 Some(p) => legal(vec![p]),
                 None => Verdict::Illegal(Why::NoFreeProfile),
             },
-            Word::Revolve => match self.free_profile(at) {
+            Word::Revolve | Word::Blank => match self.free_profile(at) {
                 Some(p) => legal(vec![p]),
                 None => Verdict::Illegal(Why::NoFreeProfile),
             },
+            // two solids each at the end of its body
+            Word::Fuse | Word::Cut | Word::Common => {
+                let tips = self.body_tips(at);
+                if tips.len() >= 2 {
+                    legal(tips)
+                } else {
+                    Verdict::Illegal(Why::NoSolid)
+                }
+            }
             Word::FilletOf => {
                 let dressed: Vec<NodeId> = (0..at.index().min(self.table.ordered_len()))
                     .map(NodeId)
@@ -2620,10 +2870,16 @@ impl Order<Cad> for Board {
         }
     }
 
+    /// What a feature is built on: the tip before it; nothing for a
+    /// blank, which starts a body; a boolean's own base, which it names.
     fn base(&self, step: NodeId) -> Option<NodeId> {
         match self.get(step)? {
             HistoryNode::Sketch { .. } => None,
-            HistoryNode::Feature { .. } => self.tip(before(step)),
+            HistoryNode::Feature { .. } if self.blank(step) => None,
+            HistoryNode::Feature { .. } => match self.operands(step) {
+                Some((base, _)) => Some(base),
+                None => self.tip(before(step)),
+            },
         }
     }
 

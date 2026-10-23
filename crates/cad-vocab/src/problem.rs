@@ -335,6 +335,12 @@ pub enum ProblemKind {
         word: String,
         why: String,
     },
+    /// A boolean refused (T4.3): what it would make no solid of, or a solid
+    /// it may not take; the word, and why.
+    Boolean {
+        word: String,
+        why: String,
+    },
     /// A name given with a dot in it: the dot is qualification's and a
     /// set's index's (`profile.journal-2`, `lobe.3`), so a user name may not
     /// contain one (V&S naming rules).
@@ -438,6 +444,7 @@ impl ProblemKind {
             ProblemKind::AssemblyDrawing { .. } => "C0078",
             ProblemKind::Profile { .. } => "C0079",
             ProblemKind::DottedName(_) => "C0080",
+            ProblemKind::Boolean { .. } => "C0081",
             ProblemKind::NearDuplicate { .. } => "W0002",
             // the checker's red pencil: a warning, its own letter
             ProblemKind::OffSheet { .. } => "W0001",
@@ -479,6 +486,7 @@ impl ProblemKind {
             | ProblemKind::Bom(_)
             | ProblemKind::AssemblyDrawing { .. }
             | ProblemKind::Profile { .. }
+            | ProblemKind::Boolean { .. }
             | ProblemKind::DottedName(_)
             | ProblemKind::Mate { .. }
             | ProblemKind::UnknownWord(_)
@@ -576,6 +584,7 @@ impl ProblemKind {
             ProblemKind::Bom(why) => format!("`bom`: {why}"),
             ProblemKind::AssemblyDrawing { word, why } => format!("`{word}`: {why}"),
             ProblemKind::Profile { word, why } => format!("`{word}`: {why}"),
+            ProblemKind::Boolean { word, why } => format!("`{word}`: {why}"),
             ProblemKind::DottedName(name) => format!(
                 "the name `{name}` has a dot in it: the dot qualifies a name (`profile.journal-2`) and indexes a set (`lobe.3`), so a name may not contain one"
             ),

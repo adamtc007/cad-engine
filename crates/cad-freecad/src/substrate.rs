@@ -26,7 +26,7 @@ use std::path::{Path, PathBuf};
 /// FreeCAD's App-side source; the emitter's every creation and property is in
 /// it (checked by the test below on every example's script).
 pub(crate) const RECIPES: &[(&str, &[&str])] = &[
-    ("PartDesign::Body", &["Tip"]),
+    ("PartDesign::Body", &["Tip", "BaseFeature"]),
     (
         "Sketcher::SketchObject",
         &["AttachmentSupport", "MapMode", "AttachmentOffset"],
@@ -43,6 +43,9 @@ pub(crate) const RECIPES: &[(&str, &[&str])] = &[
         &["Profile", "ReferenceAxis", "Angle"],
     ),
     ("PartDesign::Groove", &["Profile", "ReferenceAxis", "Angle"]),
+    ("Part::MultiFuse", &["Shapes", "Refine"]),
+    ("Part::Cut", &["Base", "Tool", "Refine"]),
+    ("Part::MultiCommon", &["Shapes", "Refine"]),
     ("PartDesign::Fillet", &["Base", "Radius"]),
     ("PartDesign::Chamfer", &["Base", "Size"]),
     (

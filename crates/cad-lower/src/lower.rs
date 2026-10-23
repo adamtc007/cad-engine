@@ -10,17 +10,18 @@ use std::collections::HashSet;
 use cad_board::api::{
     BalloonId, Board, BomItemFacts, BomTableId, DatumId, DatumKind, DimensionId, DimensionKind,
     ExportFormat, ExportId, Exported, FaceInfo, FeatureKind, FeatureState, GroupId, GroupSlot,
-    RefId, Resolution, SectionSide, SheetId, SheetSize, SketchState, Surface, TurnAxis, ViewId,
+    RefId, Resolution, SectionSide, SheetId, SheetSize, SketchState, SolidOp, Surface, TurnAxis,
+    ViewId,
 };
 use cad_vocab::api::{
     Axis, FeatureItem, Item, PatternItem, PatternKind, ProfileKind, Program, Seg, SketchItem,
 };
 
 use crate::model::{
-    Along, Body, Cons, Datum, DatumShape, Dim, DimKind, DimText, Drawing, ExportKind, Feature,
-    Geom, GroupItem, ItemKind, Looking, Measured, Mm, Page, PageBalloon, PageExport, PageSize,
-    PageTable, PartView, Placement, Pos, ProjGroup, Row, SectionCut, Sketch, SolidExport,
-    SolidFormat,
+    Along, Body, BodyStart, BooleanOp, Cons, Datum, DatumShape, Dim, DimKind, DimText, Drawing,
+    ExportKind, Feature, Geom, GroupItem, ItemKind, Looking, Measured, Mm, Page, PageBalloon,
+    PageExport, PageSize, PageTable, PartView, Placement, Pos, ProjGroup, Row, SectionCut, Sketch,
+    SolidExport, SolidFormat,
 };
 
 /// Why a checked program was not lowered.
@@ -282,6 +283,24 @@ fn lower_sketch(
     })
 }
 
+/// The sketch a feature takes as its profile, by index.
+fn feature_sketch(f: &Feature) -> Option<usize> {
+    match f {
+        Feature::Pad { sketch, .. }
+        | Feature::PocketThrough { sketch, .. }
+        | Feature::PocketBlind { sketch, .. }
+        | Feature::PocketUpTo { sketch, .. }
+        | Feature::Revolution { sketch, .. }
+        | Feature::Groove { sketch, .. } => Some(*sketch),
+        Feature::Fillet { .. }
+        | Feature::Chamfer { .. }
+        | Feature::LinearPattern { .. }
+        | Feature::PolarPattern { .. }
+        | Feature::GridPattern { .. }
+        | Feature::Boolean { .. } => None,
+    }
+}
+
 fn lower_feature(
     board: &Board,
     item: &FeatureItem,
@@ -338,7 +357,8 @@ fn lower_feature(
             | FeatureKind::Fillet
             | FeatureKind::Chamfer
             | FeatureKind::Pattern
-            | FeatureKind::Mirror,
+            | FeatureKind::Mirror
+            | FeatureKind::Boolean,
             _,
         ) => Err(LowerError::Unsupported {
             label: item.label().to_owned(),
@@ -472,7 +492,8 @@ fn lower_local(board: &Board, item: &FeatureItem, name: String) -> Result<Featur
         | FeatureKind::Sweep
         | FeatureKind::Fillet
         | FeatureKind::Pattern
-        | FeatureKind::Mirror => Feature::Fillet {
+        | FeatureKind::Mirror
+        | FeatureKind::Boolean => Feature::Fillet {
             name,
             base,
             edges,
@@ -921,6 +942,7 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
     }
     let end = board.cursors().last().unwrap_or_else(|| board.start());
     let mut used = HashSet::new();
+    let mut bodies: Vec<BodyStart> = Vec::new();
     let mut sketches: Vec<Sketch> = Vec::new();
     let mut index: Vec<(String, usize)> = Vec::new();
     let mut features = Vec::new();
@@ -977,6 +999,35 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
                 if f.kind() == FeatureKind::Pattern {
                     features.push(lower_pattern(program, f, name, &index)?);
                     continue;
+                }
+                // a boolean, on its two operands' objects; the history goes
+                // on in a body of its own whose base is what it makes (T4.3)
+                if let Some((op, base, tool)) = f.operands() {
+                    let op = match op {
+                        SolidOp::Fuse => BooleanOp::Fuse,
+                        SolidOp::Cut => BooleanOp::Cut,
+                        SolidOp::Common => BooleanOp::Common,
+                    };
+                    features.push(Feature::Boolean {
+                        name: name.clone(),
+                        op,
+                        base: object_name(base),
+                        tool: object_name(tool),
+                    });
+                    bodies.push(BodyStart {
+                        at: features.len(),
+                        name: format!("{name}_body"),
+                        base: Some(name),
+                    });
+                    continue;
+                }
+                // a blank starts a body of its own, on nothing
+                if f.blank() {
+                    bodies.push(BodyStart {
+                        at: features.len(),
+                        name: format!("{name}_body"),
+                        base: None,
+                    });
                 }
                 let sketch = index
                     .iter()
@@ -1049,6 +1100,16 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
     } else {
         Drawing::default()
     };
+    // a sketch is made in the body of the feature that takes it: where it
+    // was written before that body began, it is made as the body begins
+    for (k, f) in features.iter().enumerate() {
+        let start = bodies.iter().rev().find(|b| b.at <= k).map(|b| b.at);
+        if let (Some(start), Some(s)) = (start, feature_sketch(f))
+            && let Some(sketch) = sketches.get_mut(s)
+        {
+            sketch.after = sketch.after.max(start);
+        }
+    }
     let in_full: Vec<String> = features.iter().map(|f| f.name().to_owned()).collect();
     let valid_of = in_full.clone();
     Ok(Body {
@@ -1056,6 +1117,7 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
         sketches,
         features,
         datums,
+        bodies,
         drawing,
         in_full,
         valid_of,

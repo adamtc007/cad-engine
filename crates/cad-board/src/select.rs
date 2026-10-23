@@ -99,6 +99,10 @@ pub enum RefExpr {
     FloorOf(NodeId),
     /// Two sets of faces as one: a composite site (a seat of several faces).
     Union(RefId, RefId),
+    /// The faces a boolean kept of its tool (`a b between` of two solids,
+    /// T4.3): a cut's walls where the tool went, a fuse's or a common's
+    /// faces from the tool.
+    Made(NodeId),
 }
 
 /// What `nearest` measures from: the faces of a reference (an end), or a datum.
@@ -155,7 +159,8 @@ impl RefExpr {
             | RefExpr::Nth(..)
             | RefExpr::DressedBy(_)
             | RefExpr::FloorOf(_)
-            | RefExpr::Union(..) => TopologyKind::Face,
+            | RefExpr::Union(..)
+            | RefExpr::Made(_) => TopologyKind::Face,
             RefExpr::EdgesOf(_)
             | RefExpr::Filter(..)
             | RefExpr::Around(_)
@@ -291,6 +296,7 @@ pub fn resolve_at(board: &Board, id: RefId, at: Cursor, topology: &Topology) -> 
         | RefExpr::RidgesOf(_)
         | RefExpr::Between(..)
         | RefExpr::Union(..)
+        | RefExpr::Made(_)
         | RefExpr::Nearest(..)
         | RefExpr::Extreme(..)
         | RefExpr::Nth(..)
@@ -414,6 +420,22 @@ pub fn resolve_at(board: &Board, id: RefId, at: Cursor, topology: &Topology) -> 
                 e.faces.iter().any(|f| a.names.contains(f))
                     && e.faces.iter().any(|f| b.names.contains(f))
             })
+        }
+        RefExpr::Made(op) => {
+            let Some(own) = shape_of(board, topology, op) else {
+                return lost(LostReason::ProducerGone);
+            };
+            let Some((of, tool)) = board.operands(op) else {
+                return lost(LostReason::InputNotResolved);
+            };
+            let (Some(label), Some(tool_shape), Some(of_shape)) = (
+                board.label(tool),
+                shape_of(board, topology, tool),
+                shape_of(board, topology, of),
+            ) else {
+                return lost(LostReason::InputNotResolved);
+            };
+            faces_made(op, own, label, tool_shape, of_shape, base, base_shape)
         }
         RefExpr::Union(a, b) => {
             let (Some(a), Some(b)) = (
@@ -624,6 +646,54 @@ fn faces_dressed(
     carry_swept(false, &a.faces, feature, base, base_shape)
 }
 
+// ---- a boolean's faces from its tool -------------------------------------------
+
+/// The faces a boolean kept of its tool: stage one the kernel's history (a
+/// face whose history names the tool first), stage two the geometry (a face
+/// on a surface of the tool's, where it was in the tool, on none of the
+/// base's); they must agree, and the faces are carried to the base of the
+/// reference as swept faces are.
+fn faces_made(
+    op: NodeId,
+    own: &Shape,
+    tool: &str,
+    tool_shape: &Shape,
+    of_shape: &Shape,
+    base: NodeId,
+    base_shape: &Shape,
+) -> Outcome {
+    let by_history: Vec<FaceInfo> = own
+        .faces
+        .iter()
+        .filter(|f| f.from.as_deref() == Some(tool))
+        .cloned()
+        .collect();
+    let on = |shape: &Shape, f: &FaceInfo| {
+        shape.faces.iter().any(|g| {
+            g.surface.same_either_side(&f.surface)
+                && match (g.bounds, f.bounds) {
+                    (Some(a), Some(b)) => boxes_meet(a, b),
+                    (None, _) | (_, None) => true,
+                }
+        })
+    };
+    let by_geometry: Vec<FaceInfo> = own
+        .faces
+        .iter()
+        .filter(|f| on(tool_shape, f) && !on(of_shape, f))
+        .cloned()
+        .collect();
+    let a = ElementSet::of_faces(op, by_history);
+    let b = ElementSet::of_faces(op, by_geometry);
+    if a.is_empty() && b.is_empty() {
+        return lost(LostReason::NoMatch);
+    }
+    if a != b {
+        return Resolution::from_matches(vec![a, b]);
+    }
+    carry_swept(false, &a.faces, op, base, base_shape)
+}
+
 // ---- the floor of a blind cut ------------------------------------------------
 
 /// The floor of a blind pocket or hole: stage one the kernel's history (a
@@ -785,6 +855,13 @@ pub fn shapes_read(board: &Board, id: RefId) -> Vec<NodeId> {
         Some(RefExpr::Around(f) | RefExpr::Swept { feature: f, .. } | RefExpr::FloorOf(f)) => {
             read.push(f);
         }
+        // a boolean's faces from its tool: its own shape, the tool's, the base's
+        Some(RefExpr::Made(op)) => {
+            read.push(op);
+            if let Some((of, tool)) = board.operands(op) {
+                read.extend([of, tool]);
+            }
+        }
         // a cap, a side or a dress-up's face is one the feature made: what
         // was there before it is read too, to tell (T4.3)
         Some(
@@ -882,6 +959,7 @@ fn faces_of_sweep(
         | RefExpr::RidgesOf(_)
         | RefExpr::Between(..)
         | RefExpr::Union(..)
+        | RefExpr::Made(_)
         | RefExpr::Nearest(..)
         | RefExpr::Extreme(..)
         | RefExpr::Nth(..)
@@ -906,6 +984,7 @@ fn faces_of_sweep(
         | RefExpr::RidgesOf(_)
         | RefExpr::Between(..)
         | RefExpr::Union(..)
+        | RefExpr::Made(_)
         | RefExpr::Nearest(..)
         | RefExpr::Extreme(..)
         | RefExpr::Nth(..)
@@ -983,6 +1062,7 @@ fn faces_by_geometry(expr: RefExpr, own: &Shape) -> Vec<FaceInfo> {
         | RefExpr::RidgesOf(_)
         | RefExpr::Between(..)
         | RefExpr::Union(..)
+        | RefExpr::Made(_)
         | RefExpr::Nearest(..)
         | RefExpr::Extreme(..)
         | RefExpr::Nth(..)
@@ -1246,7 +1326,8 @@ fn expect(board: &Board, feature: NodeId, e: &SketchElement) -> Option<Expect> {
         | FeatureKind::Fillet
         | FeatureKind::Chamfer
         | FeatureKind::Pattern
-        | FeatureKind::Mirror => None,
+        | FeatureKind::Mirror
+        | FeatureKind::Boolean => None,
     }
 }
 
@@ -1708,6 +1789,7 @@ mod tests {
             inward: false,
             bounds: None,
             source: None,
+            from: None,
         }
     }
 

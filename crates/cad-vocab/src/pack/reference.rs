@@ -6,7 +6,7 @@ use cad_board::api::{
     BoardError, Frame, FrameOrigin, Near, NoFrame, NodeId, RefExpr, RefId, Reference, Resolution,
     Surface, TopologyKind, face_frame, resolve_at,
 };
-use cad_board::api::{Ops, Order};
+use cad_board::api::{FeatureKind, HistoryNode, Ops, Order};
 
 use crate::lexicon::{Entry, Select};
 use crate::problem::{NamedWhy, ProblemKind};
@@ -295,7 +295,8 @@ impl Machine<'_> {
                     | RefExpr::Facing(f, _)
                     | RefExpr::Swept { feature: f, .. }
                     | RefExpr::DressedBy(f)
-                    | RefExpr::FloorOf(f) => self.board.blocked_by(f),
+                    | RefExpr::FloorOf(f)
+                    | RefExpr::Made(f) => self.board.blocked_by(f),
                     RefExpr::EdgesOf(r)
                     | RefExpr::Filter(r, _)
                     | RefExpr::RidgesOf(r)
@@ -417,7 +418,34 @@ impl Machine<'_> {
         let datum = args.get(1).and_then(|a| a.value.datum());
         Some(match sel {
             Select::RidgesOf => faces(0).map(RefExpr::RidgesOf),
-            Select::Between => faces(0).zip(faces(1)).map(|(a, b)| RefExpr::Between(a, b)),
+            Select::Between => match (args.first(), args.get(1)) {
+                // of two solids: the faces the boolean made of them kept of the tool
+                (Some(a), Some(b)) if a.value.solid().is_some() || b.value.solid().is_some() => {
+                    let (Some(a), Some(b)) = (a.value.solid(), b.value.solid()) else {
+                        return Some(None);
+                    };
+                    match self.made_of(a, b) {
+                        Some(op) => Some(RefExpr::Made(op)),
+                        None => {
+                            self.problem(
+                                ProblemKind::Boolean {
+                                    word: e.name.clone(),
+                                    why: format!(
+                                        "no boolean was made of `{}` and `{}`",
+                                        self.board.label(a).unwrap_or("?"),
+                                        self.board.label(b).unwrap_or("?")
+                                    ),
+                                },
+                                loc,
+                            );
+                            return Some(None);
+                        }
+                    }
+                }
+                (Some(_) | None, Some(_) | None) => {
+                    faces(0).zip(faces(1)).map(|(a, b)| RefExpr::Between(a, b))
+                }
+            },
             Select::Union => faces(0).zip(faces(1)).map(|(a, b)| RefExpr::Union(a, b)),
             Select::Nearest => match (faces(0), faces(1), datum) {
                 (Some(a), Some(b), _) => Some(RefExpr::Nearest(a, Near::Faces(b))),
@@ -457,6 +485,26 @@ impl Machine<'_> {
             | Select::DressedBy
             | Select::FloorOf => return None,
         })
+    }
+
+    /// The boolean made of `base` and `tool`, in that order, if one was.
+    fn made_of(&self, base: NodeId, tool: NodeId) -> Option<NodeId> {
+        let ops: Vec<NodeId> = self
+            .board
+            .steps()
+            .into_iter()
+            .filter(|n| {
+                matches!(
+                    self.board.get(*n),
+                    Some(HistoryNode::Feature {
+                        kind: FeatureKind::Boolean,
+                        ..
+                    })
+                )
+            })
+            .collect();
+        ops.into_iter()
+            .find(|op| self.board.operands(*op) == Some((base, tool)))
     }
 
     /// The places of every element of the sketch a feature was made from.

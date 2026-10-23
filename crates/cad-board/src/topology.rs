@@ -220,6 +220,10 @@ pub struct FaceInfo {
     /// The element of the producing feature's sketch the kernel says it was
     /// swept from (its element map's history), where it says (T4.2).
     pub source: Option<Swept>,
+    /// The feature the kernel's history of it names first, by its board
+    /// label, where it names one: a boolean's face, the solid it came from
+    /// (T4.3).
+    pub from: Option<String>,
 }
 
 /// What the kernel's history says a face was swept from: the sketch (its

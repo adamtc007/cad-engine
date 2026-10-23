@@ -72,6 +72,10 @@ pub struct FeatureItem {
     pub(crate) pattern: Option<PatternItem>,
     /// The sketch axis a revolve or a groove turns about.
     pub(crate) turn: Option<TurnAxis>,
+    /// A pad on nothing: the first solid of a body of its own (T4.3).
+    pub(crate) blank: bool,
+    /// A boolean's operation, its base and its tool, by board label (T4.3).
+    pub(crate) operands: Option<(cad_board::api::SolidOp, String, String)>,
 }
 
 impl FeatureItem {
@@ -87,6 +91,19 @@ impl FeatureItem {
     /// The board label of the sketch it takes as its profile.
     pub fn profile(&self) -> &str {
         &self.profile
+    }
+
+    /// Whether it is a pad on nothing: the first solid of a body of its
+    /// own, lowered in a body of its own (T4.3).
+    pub fn blank(&self) -> bool {
+        self.blank
+    }
+
+    /// A boolean's operation, its base and its tool, by board label (T4.3).
+    pub fn operands(&self) -> Option<(cad_board::api::SolidOp, &str, &str)> {
+        self.operands
+            .as_ref()
+            .map(|(op, a, b)| (*op, a.as_str(), b.as_str()))
     }
 
     /// The pad length in mm, or the radius or length of a fillet or chamfer, or

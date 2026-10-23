@@ -173,6 +173,32 @@ pub enum Feature {
         direction: usize,
         rows: Vec<Row>,
     },
+    /// Two solids made one by a solid operation, outside any body: the
+    /// named features, each its body's tip (T4.3).
+    Boolean {
+        name: String,
+        op: BooleanOp,
+        base: String,
+        tool: String,
+    },
+}
+
+/// A solid operation's kind (T4.3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BooleanOp {
+    Fuse,
+    Cut,
+    Common,
+}
+
+/// A body the history starts, after the first: at the feature index `at`,
+/// named `name`, on the feature `base` where it goes on from a boolean
+/// (T4.3); a blank's starts on nothing.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BodyStart {
+    pub at: usize,
+    pub name: String,
+    pub base: Option<String>,
 }
 
 impl Feature {
@@ -189,7 +215,8 @@ impl Feature {
             | Feature::PolarPattern { name, .. }
             | Feature::GridPattern { name, .. }
             | Feature::Revolution { name, .. }
-            | Feature::Groove { name, .. } => name,
+            | Feature::Groove { name, .. }
+            | Feature::Boolean { name, .. } => name,
         }
     }
 }
@@ -234,6 +261,9 @@ pub struct Body {
     pub sketches: Vec<Sketch>,
     pub features: Vec<Feature>,
     pub datums: Vec<Datum>,
+    /// The bodies the history starts after the first, in order (T4.3): a
+    /// blank's, and the one a boolean's history goes on in.
+    pub bodies: Vec<BodyStart>,
     /// The drawing of the body: made after the history, of the finished part.
     pub drawing: Drawing,
     /// The features whose topology the run reports in full (faces, edges and

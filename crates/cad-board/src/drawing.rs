@@ -2221,6 +2221,7 @@ mod tests {
             inward: false,
             bounds: None,
             source: None,
+            from: None,
         };
         let faces = vec![
             face(1, [0.0, -1.0, 0.0], [25.0, 0.0, 25.0]),
@@ -2824,6 +2825,7 @@ mod tests {
             inward: true,
             bounds: None,
             source: None,
+            from: None,
         };
         let rim = |i: usize, z: f64| EdgeInfo {
             name: name(&format!("Edge{i}")),
@@ -3170,6 +3172,7 @@ mod tests {
                 inward: true,
                 bounds: None,
                 source: None,
+                from: None,
             });
         }
         let shape = Shape {

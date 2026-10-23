@@ -419,6 +419,11 @@ impl Outlines<Cad> for Board {
                 Fact::Measured(Some(v)) => put("measured", format!("{v}")),
                 Fact::Settled(n) => put("settled", n.saturating_add(1).to_string()),
                 Fact::Pending(q) => put("pending", q.missing.clone()),
+                Fact::Blank => put("body", "its own".to_owned()),
+                Fact::Boolean(op, meeting) => {
+                    put("op", format!("{op:?}").to_lowercase());
+                    put("meeting", format!("{meeting:?}").to_lowercase());
+                }
                 Fact::Profile(..)
                 | Fact::Element(_)
                 | Fact::Turn(_)

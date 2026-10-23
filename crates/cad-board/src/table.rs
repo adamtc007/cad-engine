@@ -203,6 +203,10 @@ pub enum Fact {
     Footprint(Footprint),
     /// The node holds a value not yet given (Law 12).
     Pending(Query),
+    /// A pad on nothing: a new body's first solid (T4.3).
+    Blank,
+    /// A boolean's operation, and how its two solids lie (T4.3).
+    Boolean(crate::board::SolidOp, crate::board::Meeting),
     /// What checking an interface against its resolution found; `None` once
     /// it is resolved again.
     Check(Option<Result<(), Mismatch>>),
@@ -248,6 +252,7 @@ impl core::Fact for Fact {
             Fact::Cut(_) => 3,
             Fact::Pattern(_) => 4,
             Fact::Turn(_) => 4,
+            Fact::Blank | Fact::Boolean(..) => 4,
             Fact::Frame(_) => 5,
             Fact::Footprint(_) => 6,
             Fact::Pending(_) => 7,
@@ -280,6 +285,8 @@ impl core::Fact for Fact {
             | Fact::Cut(_)
             | Fact::Pattern(_)
             | Fact::Turn(_)
+            | Fact::Blank
+            | Fact::Boolean(..)
             | Fact::Frame(_)
             | Fact::Footprint(_)
             | Fact::Pending(_)
@@ -491,7 +498,8 @@ impl core::Stored<Cad, Board> for RefId {
             | RefExpr::Around(f)
             | RefExpr::Swept { feature: f, .. }
             | RefExpr::DressedBy(f)
-            | RefExpr::FloorOf(f) => Some(f.key()),
+            | RefExpr::FloorOf(f)
+            | RefExpr::Made(f) => Some(f.key()),
             RefExpr::EdgesOf(r)
             | RefExpr::Filter(r, _)
             | RefExpr::RidgesOf(r)

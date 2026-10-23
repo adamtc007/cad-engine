@@ -139,6 +139,13 @@ fn face(name: &str, value: &str, objects: &[(String, String)]) -> Option<FaceInf
     // sketch is the feature's own, and takes its origin from there (faces
     // carried from before start at the shape they were fused into)
     let own = source.is_some() && rest.get(3).is_some_and(|src| !src.starts_with(':'));
+    // the object the history names first, by its board label (a boolean's
+    // face: the solid it came from, T4.3)
+    let from = rest
+        .get(3)
+        .and_then(|src| src.split_once(':'))
+        .and_then(|(object, _)| objects.iter().find(|(_, o)| o == object))
+        .map(|(label, _)| label.clone());
     let origin = match face_origin(names) {
         // the nearest step of the history says what the face is
         Origin::Other if own => face_origin(steps.split_whitespace().next().unwrap_or("")),
@@ -194,6 +201,7 @@ fn face(name: &str, value: &str, objects: &[(String, String)]) -> Option<FaceInf
         inward,
         bounds,
         source,
+        from,
     })
 }
 

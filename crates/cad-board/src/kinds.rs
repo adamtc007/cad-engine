@@ -310,6 +310,10 @@ pub enum FeatureKind {
     Chamfer,
     Pattern,
     Mirror,
+    /// A solid operation (T4.3): two solids fused, one cut from the other, or
+    /// what they have in common; outside any body's history, the history
+    /// going on from its result.
+    Boolean,
 }
 
 /// The four reactions every feature reduces to (Shah and Mäntylä 1995).
@@ -375,7 +379,7 @@ impl Reaction {
 }
 
 impl FeatureKind {
-    pub const ALL: [FeatureKind; 11] = [
+    pub const ALL: [FeatureKind; 12] = [
         FeatureKind::Pad,
         FeatureKind::Pocket,
         FeatureKind::Revolve,
@@ -387,6 +391,7 @@ impl FeatureKind {
         FeatureKind::Chamfer,
         FeatureKind::Pattern,
         FeatureKind::Mirror,
+        FeatureKind::Boolean,
     ];
 
     /// The reactions a feature is compounded from, in the order they happen.
@@ -402,6 +407,7 @@ impl FeatureKind {
             | FeatureKind::Hole => &[SweepProfile, BooleanWithBase],
             FeatureKind::Fillet | FeatureKind::Chamfer => &[LocalOperation],
             FeatureKind::Pattern | FeatureKind::Mirror => &[Transform, BooleanWithBase],
+            FeatureKind::Boolean => &[BooleanWithBase],
         }
     }
 
@@ -483,10 +489,13 @@ pub enum EdgeKind {
     Identifies,
     /// A table draws a bill of materials on a sheet.
     Tabulates,
+    /// A solid is the tool of a boolean: what is fused on, cut away or kept
+    /// in common with the base (T4.3).
+    ToolOf,
 }
 
 impl EdgeKind {
-    pub const ALL: [EdgeKind; 23] = [
+    pub const ALL: [EdgeKind; 24] = [
         EdgeKind::DependsOn,
         EdgeKind::LiesInFrame,
         EdgeKind::Bounds,
@@ -510,6 +519,7 @@ impl EdgeKind {
         EdgeKind::ChoiceFor,
         EdgeKind::Identifies,
         EdgeKind::Tabulates,
+        EdgeKind::ToolOf,
     ];
 
     /// The layer whose table row declares the edge.
@@ -524,7 +534,8 @@ impl EdgeKind {
             | EdgeKind::BaseOf
             | EdgeKind::ReferencesFace
             | EdgeKind::ReferencesEdge
-            | EdgeKind::Crosses => Layer::Feature,
+            | EdgeKind::Crosses
+            | EdgeKind::ToolOf => Layer::Feature,
             EdgeKind::Contains | EdgeKind::Tip => Layer::Body,
             EdgeKind::Exposes => Layer::Interface,
             EdgeKind::InstanceOf | EdgeKind::MatesWith => Layer::Assembly,
@@ -560,7 +571,8 @@ impl EdgeKind {
             | EdgeKind::SectionOf
             | EdgeKind::ChoiceFor
             | EdgeKind::Identifies
-            | EdgeKind::Tabulates => false,
+            | EdgeKind::Tabulates
+            | EdgeKind::ToolOf => false,
         }
     }
 }
@@ -578,7 +590,7 @@ impl board_core::api::EdgeKind for EdgeKind {
     fn carries_dependence(self) -> Option<board_core::api::Dependence> {
         use board_core::api::Dependence;
         match self {
-            EdgeKind::ProfileOf => Some(Dependence::ToOnFrom),
+            EdgeKind::ProfileOf | EdgeKind::ToolOf => Some(Dependence::ToOnFrom),
             EdgeKind::DependsOn
             | EdgeKind::ReferencesFace
             | EdgeKind::ReferencesEdge
@@ -610,7 +622,7 @@ impl board_core::api::EdgeKind for EdgeKind {
     fn nests(self) -> Option<board_core::api::Nesting> {
         use board_core::api::Nesting;
         match self {
-            EdgeKind::ProfileOf => Some(Nesting::ToHoldsFrom),
+            EdgeKind::ProfileOf | EdgeKind::ToolOf => Some(Nesting::ToHoldsFrom),
             EdgeKind::Exposes | EdgeKind::InstanceOf | EdgeKind::Contains => {
                 Some(Nesting::FromHoldsTo)
             }

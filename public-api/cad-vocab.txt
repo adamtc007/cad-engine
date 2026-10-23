@@ -94,6 +94,9 @@ pub cad_vocab::api::ProblemKind::BadUnit(alloc::string::String)
 pub cad_vocab::api::ProblemKind::BareNumber
 pub cad_vocab::api::ProblemKind::Board(alloc::string::String)
 pub cad_vocab::api::ProblemKind::Bom(alloc::string::String)
+pub cad_vocab::api::ProblemKind::Boolean
+pub cad_vocab::api::ProblemKind::Boolean::why: alloc::string::String
+pub cad_vocab::api::ProblemKind::Boolean::word: alloc::string::String
 pub cad_vocab::api::ProblemKind::ChoicesInFlight
 pub cad_vocab::api::ProblemKind::ChoicesInFlight::in_flight: alloc::vec::Vec<alloc::string::String>
 pub cad_vocab::api::ProblemKind::ChoicesInFlight::third: alloc::string::String
@@ -412,10 +415,12 @@ impl core::fmt::Debug for cad_vocab::api::ErroredSketch
 pub fn cad_vocab::api::ErroredSketch::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_vocab::api::FeatureItem
 impl cad_vocab::api::FeatureItem
+pub fn cad_vocab::api::FeatureItem::blank(&self) -> bool
 pub fn cad_vocab::api::FeatureItem::edges(&self) -> core::option::Option<cad_board::select::RefId>
 pub fn cad_vocab::api::FeatureItem::kind(&self) -> cad_board::kinds::FeatureKind
 pub fn cad_vocab::api::FeatureItem::label(&self) -> &str
 pub fn cad_vocab::api::FeatureItem::length(&self) -> core::option::Option<f64>
+pub fn cad_vocab::api::FeatureItem::operands(&self) -> core::option::Option<(cad_board::board::SolidOp, &str, &str)>
 pub fn cad_vocab::api::FeatureItem::pattern(&self) -> core::option::Option<&cad_vocab::api::PatternItem>
 pub fn cad_vocab::api::FeatureItem::profile(&self) -> &str
 pub fn cad_vocab::api::FeatureItem::turn(&self) -> core::option::Option<cad_board::board::TurnAxis>

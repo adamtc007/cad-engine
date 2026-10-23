@@ -11,6 +11,18 @@ pub fn cad_lower::api::Along::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::Along
 pub fn cad_lower::api::Along::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_lower::api::Along
+pub enum cad_lower::api::BooleanOp
+pub cad_lower::api::BooleanOp::Common
+pub cad_lower::api::BooleanOp::Cut
+pub cad_lower::api::BooleanOp::Fuse
+impl core::clone::Clone for cad_lower::api::BooleanOp
+pub fn cad_lower::api::BooleanOp::clone(&self) -> Self
+impl core::cmp::Eq for cad_lower::api::BooleanOp
+impl core::cmp::PartialEq for cad_lower::api::BooleanOp
+pub fn cad_lower::api::BooleanOp::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::BooleanOp
+pub fn cad_lower::api::BooleanOp::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_lower::api::BooleanOp
 pub enum cad_lower::api::Cons
 pub cad_lower::api::Cons::AtOrigin(usize, cad_lower::api::Pos)
 pub cad_lower::api::Cons::Coincident(usize, cad_lower::api::Pos, usize, cad_lower::api::Pos)
@@ -80,6 +92,11 @@ impl core::fmt::Debug for cad_lower::api::ExportKind
 pub fn cad_lower::api::ExportKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_lower::api::ExportKind
 pub enum cad_lower::api::Feature
+pub cad_lower::api::Feature::Boolean
+pub cad_lower::api::Feature::Boolean::base: alloc::string::String
+pub cad_lower::api::Feature::Boolean::name: alloc::string::String
+pub cad_lower::api::Feature::Boolean::op: cad_lower::api::BooleanOp
+pub cad_lower::api::Feature::Boolean::tool: alloc::string::String
 pub cad_lower::api::Feature::Chamfer
 pub cad_lower::api::Feature::Chamfer::base: alloc::string::String
 pub cad_lower::api::Feature::Chamfer::edges: alloc::vec::Vec<alloc::string::String>
@@ -316,6 +333,7 @@ pub fn cad_lower::api::Assembly::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::Assembly
 pub fn cad_lower::api::Assembly::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_lower::api::Body
+pub cad_lower::api::Body::bodies: alloc::vec::Vec<cad_lower::api::BodyStart>
 pub cad_lower::api::Body::datums: alloc::vec::Vec<cad_lower::api::Datum>
 pub cad_lower::api::Body::drawing: cad_lower::api::Drawing
 pub cad_lower::api::Body::features: alloc::vec::Vec<cad_lower::api::Feature>
@@ -329,6 +347,16 @@ impl core::cmp::PartialEq for cad_lower::api::Body
 pub fn cad_lower::api::Body::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::Body
 pub fn cad_lower::api::Body::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_lower::api::BodyStart
+pub cad_lower::api::BodyStart::at: usize
+pub cad_lower::api::BodyStart::base: core::option::Option<alloc::string::String>
+pub cad_lower::api::BodyStart::name: alloc::string::String
+impl core::clone::Clone for cad_lower::api::BodyStart
+pub fn cad_lower::api::BodyStart::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::BodyStart
+pub fn cad_lower::api::BodyStart::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::BodyStart
+pub fn cad_lower::api::BodyStart::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_lower::api::Datum
 pub cad_lower::api::Datum::after: usize
 pub cad_lower::api::Datum::name: alloc::string::String

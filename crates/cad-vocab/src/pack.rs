@@ -15,6 +15,7 @@
 //! pack is its domain, the one `vocabulary` serves it under.
 
 mod assembly;
+mod boolean;
 mod datum;
 mod drawing;
 mod feature;
@@ -125,7 +126,7 @@ mod tests {
             .map(|w| w.name)
             .collect();
         assert_eq!(all, base);
-        assert_eq!(base.len(), 69);
+        assert_eq!(base.len(), 73);
     }
 
     /// `vocabulary` serves one pack, or all of them.
@@ -152,6 +153,6 @@ mod tests {
             ]
         );
         assert!(lexicon.vocabulary(Some("nonesuch")).is_empty());
-        assert_eq!(lexicon.vocabulary(None).len(), 69);
+        assert_eq!(lexicon.vocabulary(None).len(), 73);
     }
 }

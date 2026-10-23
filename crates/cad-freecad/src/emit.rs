@@ -123,8 +123,53 @@ fn emit_datum(w: &mut String, d: &Datum) {
     emitln!(w, "dm.append(d)");
 }
 
+/// A body the history starts (T4.3): the next features are made in it, on
+/// the feature it goes on from, if any; it hangs off its own XY plane.
+fn emit_body(w: &mut String, b: &BodyStart) {
+    emitln!(w, "body = doc.addObject('PartDesign::Body', '{}')", b.name);
+    if let Some(base) = &b.base {
+        emitln!(w, "body.BaseFeature = doc.getObject('{base}')");
+    }
+    emitln!(
+        w,
+        "xy = [f for f in body.Origin.OriginFeatures if f.Role == 'XY_Plane'][0]"
+    );
+    emitln!(w, "bodies.append(body)");
+}
+
 fn emit_feature(w: &mut String, f: &Feature) {
     match f {
+        Feature::Boolean {
+            name,
+            op,
+            base,
+            tool,
+        } => {
+            match op {
+                BooleanOp::Fuse => {
+                    emitln!(w, "f = doc.addObject('Part::MultiFuse', '{name}')");
+                    emitln!(
+                        w,
+                        "f.Shapes = [doc.getObject('{base}'), doc.getObject('{tool}')]"
+                    );
+                }
+                BooleanOp::Common => {
+                    emitln!(w, "f = doc.addObject('Part::MultiCommon', '{name}')");
+                    emitln!(
+                        w,
+                        "f.Shapes = [doc.getObject('{base}'), doc.getObject('{tool}')]"
+                    );
+                }
+                BooleanOp::Cut => {
+                    emitln!(w, "f = doc.addObject('Part::Cut', '{name}')");
+                    emitln!(w, "f.Base = doc.getObject('{base}')");
+                    emitln!(w, "f.Tool = doc.getObject('{tool}')");
+                }
+            }
+            // refined, as PartDesign's features are
+            emitln!(w, "f.Refine = True");
+            emitln!(w, "ops.append(f)");
+        }
         Feature::Pad {
             name,
             sketch,
@@ -711,6 +756,8 @@ pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
         w,
         "xy = [f for f in body.Origin.OriginFeatures if f.Role == 'XY_Plane'][0]"
     );
+    emitln!(w, "bodies = [body]");
+    emitln!(w, "ops = []");
     emitln!(w, "sk = []");
     emitln!(w, "dm = []");
     emitln!(w, "pg = []");
@@ -724,6 +771,9 @@ pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
     // History order: a sketch is made after the features before it, so a sketch
     // on a face finds the feature that owns the face.
     for k in 0..=b.features.len() {
+        for start in b.bodies.iter().filter(|started| started.at == k) {
+            emit_body(w, start);
+        }
         for d in b.datums.iter().filter(|d| d.after == k) {
             emit_datum(w, d);
         }
@@ -793,8 +843,8 @@ for s in sk:
     R(f"sketch.{s.Name}.frame", "|".join([V(s.Placement.Base), V(s.Placement.Rotation.multVec(App.Vector(1, 0, 0))), V(s.Placement.Rotation.multVec(App.Vector(0, 1, 0)))]))
 for d in dm:
     R(f"datum.{d.Name}.frame", "|".join([V(d.Placement.Base), V(d.Placement.Rotation.multVec(App.Vector(1, 0, 0))), V(d.Placement.Rotation.multVec(App.Vector(0, 1, 0)))]))
-for o in body.Group:
-    if o.TypeId.startswith('PartDesign::') and hasattr(o, 'Shape') and o not in dm:
+for o in [x for bd in bodies for x in bd.Group if x.TypeId.startswith('PartDesign::')] + ops:
+    if hasattr(o, 'Shape') and o not in dm:
         bad = [x for x in o.State if x in ("Invalid", "Error", "Touched")]
         R(f"feature.{o.Name}.state", "|".join(bad) or "ok")
         sh = o.Shape

@@ -343,9 +343,10 @@ pub cad_board::api::EdgeKind::ReferencesFace
 pub cad_board::api::EdgeKind::SectionOf
 pub cad_board::api::EdgeKind::Tabulates
 pub cad_board::api::EdgeKind::Tip
+pub cad_board::api::EdgeKind::ToolOf
 pub cad_board::api::EdgeKind::UsesGeometry
 impl cad_board::api::EdgeKind
-pub const cad_board::api::EdgeKind::ALL: [cad_board::api::EdgeKind; 23]
+pub const cad_board::api::EdgeKind::ALL: [cad_board::api::EdgeKind; 24]
 pub fn cad_board::api::EdgeKind::crosses_tiers(self) -> bool
 pub fn cad_board::api::EdgeKind::layer(self) -> cad_board::api::Layer
 impl board_core::schema::EdgeKind for cad_board::api::EdgeKind
@@ -429,6 +430,7 @@ impl core::fmt::Debug for cad_board::api::Exported
 pub fn cad_board::api::Exported::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::Exported
 pub enum cad_board::api::FeatureKind
+pub cad_board::api::FeatureKind::Boolean
 pub cad_board::api::FeatureKind::Chamfer
 pub cad_board::api::FeatureKind::Fillet
 pub cad_board::api::FeatureKind::Groove
@@ -441,7 +443,7 @@ pub cad_board::api::FeatureKind::Pocket
 pub cad_board::api::FeatureKind::Revolve
 pub cad_board::api::FeatureKind::Sweep
 impl cad_board::api::FeatureKind
-pub const cad_board::api::FeatureKind::ALL: [cad_board::api::FeatureKind; 11]
+pub const cad_board::api::FeatureKind::ALL: [cad_board::api::FeatureKind; 12]
 pub fn cad_board::api::FeatureKind::depends_on(self, cad_board::api::Number) -> bool
 pub fn cad_board::api::FeatureKind::reactions(self) -> &'static [cad_board::api::Reaction]
 impl core::clone::Clone for cad_board::api::FeatureKind
@@ -736,6 +738,21 @@ pub fn cad_board::api::Mating::fmt(&self, &mut core::fmt::Formatter<'_>) -> core
 impl core::hash::Hash for cad_board::api::Mating
 pub fn cad_board::api::Mating::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::Mating
+pub enum cad_board::api::Meeting
+pub cad_board::api::Meeting::Apart
+pub cad_board::api::Meeting::Around
+pub cad_board::api::Meeting::Blind
+pub cad_board::api::Meeting::Inside
+pub cad_board::api::Meeting::Through
+pub cad_board::api::Meeting::Unknown
+impl core::clone::Clone for cad_board::api::Meeting
+pub fn cad_board::api::Meeting::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::Meeting
+impl core::cmp::PartialEq for cad_board::api::Meeting
+pub fn cad_board::api::Meeting::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Meeting
+pub fn cad_board::api::Meeting::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Meeting
 pub enum cad_board::api::Near
 pub cad_board::api::Near::Datum(cad_board::api::DatumId)
 pub cad_board::api::Near::Faces(cad_board::api::RefId)
@@ -759,6 +776,8 @@ impl core::fmt::Debug for cad_board::api::NoFrame
 pub fn cad_board::api::NoFrame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::NoFrame
 pub enum cad_board::api::NodeFact
+pub cad_board::api::NodeFact::Blank
+pub cad_board::api::NodeFact::Boolean(cad_board::api::SolidOp, cad_board::api::Meeting)
 pub cad_board::api::NodeFact::Cut(cad_board::api::Cut)
 pub cad_board::api::NodeFact::Element(cad_board::api::SketchElement)
 pub cad_board::api::NodeFact::Footprint(cad_board::api::Footprint)
@@ -996,6 +1015,7 @@ pub cad_board::api::RefExpr::Extreme(cad_board::api::RefId, bool)
 pub cad_board::api::RefExpr::Facing(cad_board::api::NodeId, cad_board::api::Side)
 pub cad_board::api::RefExpr::Filter(cad_board::api::RefId, cad_board::api::Orientation)
 pub cad_board::api::RefExpr::FloorOf(cad_board::api::NodeId)
+pub cad_board::api::RefExpr::Made(cad_board::api::NodeId)
 pub cad_board::api::RefExpr::Nearest(cad_board::api::RefId, cad_board::api::Near)
 pub cad_board::api::RefExpr::Nth(cad_board::api::RefId, cad_board::api::RefId, u32)
 pub cad_board::api::RefExpr::RidgesOf(cad_board::api::RefId)
@@ -1120,6 +1140,18 @@ pub fn cad_board::api::SketchState::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::SketchState
 pub fn cad_board::api::SketchState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::SketchState
+pub enum cad_board::api::SolidOp
+pub cad_board::api::SolidOp::Common
+pub cad_board::api::SolidOp::Cut
+pub cad_board::api::SolidOp::Fuse
+impl core::clone::Clone for cad_board::api::SolidOp
+pub fn cad_board::api::SolidOp::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::SolidOp
+impl core::cmp::PartialEq for cad_board::api::SolidOp
+pub fn cad_board::api::SolidOp::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::SolidOp
+pub fn cad_board::api::SolidOp::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::SolidOp
 pub enum cad_board::api::Step
 pub cad_board::api::Step::Boolean
 pub cad_board::api::Step::Boolean::op: cad_board::api::Operation
@@ -1291,11 +1323,14 @@ pub cad_board::api::Word::AxisThrough
 pub cad_board::api::Word::BackOf
 pub cad_board::api::Word::Balloon
 pub cad_board::api::Word::Between
+pub cad_board::api::Word::Blank
 pub cad_board::api::Word::Bom
 pub cad_board::api::Word::BomTable
 pub cad_board::api::Word::BottomOf
 pub cad_board::api::Word::CentreOf
 pub cad_board::api::Word::Chamfer
+pub cad_board::api::Word::Common
+pub cad_board::api::Word::Cut
 pub cad_board::api::Word::Dimension
 pub cad_board::api::Word::EdgesOf
 pub cad_board::api::Word::Export
@@ -1307,6 +1342,7 @@ pub cad_board::api::Word::FilletOf
 pub cad_board::api::Word::FloorOf
 pub cad_board::api::Word::From
 pub cad_board::api::Word::FrontOf
+pub cad_board::api::Word::Fuse
 pub cad_board::api::Word::Groove
 pub cad_board::api::Word::Ground
 pub cad_board::api::Word::Horizontal
@@ -1425,6 +1461,7 @@ pub fn cad_board::api::Board::add_section_view(&mut self, impl core::convert::In
 pub fn cad_board::api::Board::add_sketch(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::SketchDof) -> cad_board::api::NodeId
 pub fn cad_board::api::Board::add_view_group(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::SheetId, cad_board::api::NodeId, &[cad_board::api::Projection], f64, [f64; 2]) -> core::result::Result<cad_board::api::GroupId, cad_board::api::BoardError>
 pub fn cad_board::api::Board::assembly_dof(&self) -> cad_board::api::AssemblyDof
+pub fn cad_board::api::Board::body_tips(&self, board_core::order::Cursor) -> alloc::vec::Vec<cad_board::api::NodeId>
 pub fn cad_board::api::Board::crossing(&self, cad_board::api::NodeId) -> core::option::Option<cad_board::api::NodeId>
 pub fn cad_board::api::Board::cursor_after(&self, &str) -> core::option::Option<board_core::order::Cursor>
 pub fn cad_board::api::Board::datum_frame(&self, cad_board::api::DatumId) -> core::option::Option<cad_board::api::Frame>
@@ -1446,6 +1483,7 @@ pub fn cad_board::api::Board::label(&self, cad_board::api::NodeId) -> core::opti
 pub fn cad_board::api::Board::names(&self) -> alloc::vec::Vec<&str>
 pub fn cad_board::api::Board::new() -> Self
 pub fn cad_board::api::Board::offer_through(&self, cad_board::api::InterfaceId) -> core::option::Option<cad_board::api::PartInterface>
+pub fn cad_board::api::Board::operands(&self, cad_board::api::NodeId) -> core::option::Option<(cad_board::api::NodeId, cad_board::api::NodeId)>
 pub fn cad_board::api::Board::part_of(&self, cad_board::api::InstanceId) -> core::option::Option<cad_board::api::PartId>
 pub fn cad_board::api::Board::postcondition(&self, cad_board::api::NodeId) -> core::result::Result<cad_board::api::Facts, cad_board::api::Gap>
 pub fn cad_board::api::Board::predict_instance(&self, cad_board::api::InstanceId) -> core::option::Option<cad_board::api::Prediction>
@@ -2306,6 +2344,7 @@ pub cad_board::api::FaceInfo::area: f64
 pub cad_board::api::FaceInfo::boundary: cad_board::api::Vec3
 pub cad_board::api::FaceInfo::bounds: core::option::Option<[cad_board::api::Vec3; 2]>
 pub cad_board::api::FaceInfo::centre: cad_board::api::Vec3
+pub cad_board::api::FaceInfo::from: core::option::Option<alloc::string::String>
 pub cad_board::api::FaceInfo::inward: bool
 pub cad_board::api::FaceInfo::name: cad_board::api::ElementName
 pub cad_board::api::FaceInfo::origin: cad_board::api::Origin

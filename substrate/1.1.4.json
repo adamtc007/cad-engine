@@ -65,6 +65,20 @@
    "Width": "App::PropertyLength",
    "_ElementMapVersion": "App::PropertyString"
   },
+  "Part::Cut": {
+   "Base": "App::PropertyLink",
+   "ExpressionEngine": "App::PropertyExpressionEngine",
+   "History": "Part::PropertyShapeHistory",
+   "Label": "App::PropertyString",
+   "Label2": "App::PropertyString",
+   "Placement": "App::PropertyPlacement",
+   "Refine": "App::PropertyBool",
+   "Shape": "Part::PropertyPartShape",
+   "ShapeMaterial": "Materials::PropertyMaterial",
+   "Tool": "App::PropertyLink",
+   "Visibility": "App::PropertyBool",
+   "_ElementMapVersion": "App::PropertyString"
+  },
   "Part::Cylinder": {
    "Angle": "App::PropertyAngle",
    "AttacherEngine": "App::PropertyEnumeration [Engine 3D, Engine Plane, Engine Line, Engine Point]",
@@ -84,6 +98,33 @@
    "SecondAngle": "App::PropertyAngle",
    "Shape": "Part::PropertyPartShape",
    "ShapeMaterial": "Materials::PropertyMaterial",
+   "Visibility": "App::PropertyBool",
+   "_ElementMapVersion": "App::PropertyString"
+  },
+  "Part::MultiCommon": {
+   "Behavior": "App::PropertyEnumeration [CommonOfAllShapes, CommonOfFirstAndRest]",
+   "ExpressionEngine": "App::PropertyExpressionEngine",
+   "History": "Part::PropertyShapeHistory",
+   "Label": "App::PropertyString",
+   "Label2": "App::PropertyString",
+   "Placement": "App::PropertyPlacement",
+   "Refine": "App::PropertyBool",
+   "Shape": "Part::PropertyPartShape",
+   "ShapeMaterial": "Materials::PropertyMaterial",
+   "Shapes": "App::PropertyLinkList",
+   "Visibility": "App::PropertyBool",
+   "_ElementMapVersion": "App::PropertyString"
+  },
+  "Part::MultiFuse": {
+   "ExpressionEngine": "App::PropertyExpressionEngine",
+   "History": "Part::PropertyShapeHistory",
+   "Label": "App::PropertyString",
+   "Label2": "App::PropertyString",
+   "Placement": "App::PropertyPlacement",
+   "Refine": "App::PropertyBool",
+   "Shape": "Part::PropertyPartShape",
+   "ShapeMaterial": "Materials::PropertyMaterial",
+   "Shapes": "App::PropertyLinkList",
    "Visibility": "App::PropertyBool",
    "_ElementMapVersion": "App::PropertyString"
   },

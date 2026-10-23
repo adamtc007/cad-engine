@@ -59,8 +59,8 @@ for s in sk:
     R(f"sketch.{s.Name}.frame", "|".join([V(s.Placement.Base), V(s.Placement.Rotation.multVec(App.Vector(1, 0, 0))), V(s.Placement.Rotation.multVec(App.Vector(0, 1, 0)))]))
 for d in dm:
     R(f"datum.{d.Name}.frame", "|".join([V(d.Placement.Base), V(d.Placement.Rotation.multVec(App.Vector(1, 0, 0))), V(d.Placement.Rotation.multVec(App.Vector(0, 1, 0)))]))
-for o in body.Group:
-    if o.TypeId.startswith('PartDesign::') and hasattr(o, 'Shape') and o not in dm:
+for o in [x for bd in bodies for x in bd.Group if x.TypeId.startswith('PartDesign::')] + ops:
+    if hasattr(o, 'Shape') and o not in dm:
         bad = [x for x in o.State if x in ("Invalid", "Error", "Touched")]
         R(f"feature.{o.Name}.state", "|".join(bad) or "ok")
         sh = o.Shape

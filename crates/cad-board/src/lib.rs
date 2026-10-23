@@ -62,8 +62,8 @@ pub mod api {
         BUBBLE_OFFSET, Balloon, BalloonFact, BalloonId, BomTable, BomTableId,
     };
     pub use crate::board::{
-        Board, BoardError, Checked, Cut, Facts, FeatureState, NodeFact, NodeId, NodeState, PartId,
-        Pattern, SketchState, TurnAxis, Verdict, Why, Word,
+        Board, BoardError, Checked, Cut, Facts, FeatureState, Meeting, NodeFact, NodeId, NodeState,
+        PartId, Pattern, SketchState, SolidOp, TurnAxis, Verdict, Why, Word,
     };
     pub use crate::bom::{Bom, BomId, BomItemFacts};
     pub use crate::choice::{ChoiceFact, ChoiceId, ChoicePoint, IN_FLIGHT};

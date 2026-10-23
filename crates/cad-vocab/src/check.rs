@@ -733,6 +733,8 @@ pub(crate) enum Reach {
     Pending(&'static str, Loc),
     /// A revolve's or a groove's axis: a full turn about it.
     Turn(TurnAxis),
+    /// A blank's length, if known: a pad on nothing (T4.3).
+    Blank(Option<f64>),
 }
 
 #[derive(Clone, Debug)]
@@ -2556,6 +2558,8 @@ impl<'a> Machine<'a> {
                 Op::PushPlane(_)
                 | Op::CloseSketch
                 | Op::Pad
+                | Op::Blank
+                | Op::Boolean(_)
                 | Op::Pocket
                 | Op::Revolve
                 | Op::Groove
@@ -2732,6 +2736,8 @@ impl<'a> Machine<'a> {
             Op::Groove => self.revolve(e, FeatureKind::Groove, args, named, loc, label),
             Op::Arc => self.arc(e, args, loc, label),
             Op::Pad => self.pad(e, args, loc, label),
+            Op::Blank => self.blank(e, args, loc, label),
+            Op::Boolean(op) => self.boolean(e, op, args, loc, label),
             Op::Pocket => self.pocket(e, args, loc, label),
             Op::Linear => self.pattern(e, false, label, args, named, loc),
             Op::Polar => self.pattern(e, true, label, args, named, loc),
@@ -3052,7 +3058,7 @@ mod tests {
     const OUTLINE: &str = "xy sketch outline :at 0 mm origin 40 mm 20 mm rect end-sketch\n";
     const BORE: &str = "xy sketch bore :at 10 mm 12 mm 10 mm at Ø10 mm circle end-sketch\n";
     /// A 10 × 5 rectangle strictly inside the 40 × 20 outline.
-    const CUT: &str = "xy sketch cut :at 10 mm 5 mm 5 mm at 10 mm 5 mm rect end-sketch\n";
+    const CUT: &str = "xy sketch notch :at 10 mm 5 mm 5 mm at 10 mm 5 mm rect end-sketch\n";
 
     #[test]
     fn the_plate_checks_clean() {
@@ -3294,12 +3300,12 @@ mod tests {
 
     // ---- ruling 6: names inside definitions are scoped ----------------------------------
 
-    const BLANK: &str = ": blank ( -- sketch )\n  \\ the 40 x 20 blank outline\n  \\ example: blank :as base\n  xy sketch b :at 0 mm origin 40 mm 20 mm rect end-sketch b ;\n";
-    const SLAB: &str = ": slab ( -- solid )\n  \\ a 40 x 20 slab, 10 thick\n  \\ example: slab :as base\n  blank :as b 10 mm pad ;\n";
+    const BLANK: &str = ": outline-40 ( -- sketch )\n  \\ the 40 x 20 outline-40 outline\n  \\ example: outline-40 :as base\n  xy sketch b :at 0 mm origin 40 mm 20 mm rect end-sketch b ;\n";
+    const SLAB: &str = ": slab ( -- solid )\n  \\ a 40 x 20 slab, 10 thick\n  \\ example: slab :as base\n  outline-40 :as b 10 mm pad ;\n";
 
     #[test]
     fn a_definition_checks_and_is_usable() {
-        let r = run(&format!("{BLANK}blank :as base 10 mm pad\n"));
+        let r = run(&format!("{BLANK}outline-40 :as base 10 mm pad\n"));
         assert!(r.is_clean(), "{:?}", r.problems);
         assert_eq!(r.stack, vec![Ty::Solid]);
         assert_eq!(r.board.names(), vec!["base.b", "pad"]);
@@ -3308,11 +3314,11 @@ mod tests {
     /// Red: a definition that makes sketches or features needs `:as` at the call.
     #[test]
     fn calling_a_naming_definition_without_as_is_an_error_with_a_span() {
-        let r = run(&format!("{BLANK}blank 10 mm pad\n"));
+        let r = run(&format!("{BLANK}outline-40 10 mm pad\n"));
         assert_eq!(
             kinds(&r),
             vec![ProblemKind::NameRequired {
-                word: "blank".into()
+                word: "outline-40".into()
             }]
         );
         assert_eq!(at(&r), vec![(5, 1)]);
@@ -3347,23 +3353,23 @@ mod tests {
     #[test]
     fn a_definition_calling_a_naming_definition_must_say_as_too() {
         let r = run(&format!(
-            "{BLANK}: bad ( -- solid )\n  \\ forgets the name\n  \\ example: bad\n  blank 10 mm pad ;\n"
+            "{BLANK}: bad ( -- solid )\n  \\ forgets the name\n  \\ example: bad\n  outline-40 10 mm pad ;\n"
         ));
         assert!(kinds(&r).contains(&ProblemKind::NameRequired {
-            word: "blank".into()
+            word: "outline-40".into()
         }));
     }
 
     #[test]
     fn the_same_as_twice_collides_on_the_inner_name() {
-        let r = run(&format!("{BLANK}blank :as a\nblank :as a\n"));
+        let r = run(&format!("{BLANK}outline-40 :as a\noutline-40 :as a\n"));
         assert_eq!(kinds(&r), vec![ProblemKind::NameTaken("a".into())]);
     }
 
     #[test]
     fn a_scoped_name_is_reachable_by_its_path() {
-        let r = run(&format!("{BLANK}blank :as a\na.b 10 mm pad\n"));
-        // `blank` leaves a sketch; `a.b` is another reference to it
+        let r = run(&format!("{BLANK}outline-40 :as a\na.b 10 mm pad\n"));
+        // `outline-40` leaves a sketch; `a.b` is another reference to it
         assert!(r.is_clean(), "{:?}", r.problems);
         assert_eq!(r.board.names(), vec!["a.b", "pad"]);
     }
@@ -3385,16 +3391,16 @@ mod tests {
     #[test]
     fn a_definition_without_an_example_is_refused() {
         let r = run(
-            ": blank ( -- sketch )\n  \\ the blank\n  xy sketch b :at 0 mm origin 40 mm 20 mm rect end-sketch b ;\nblank :as x\n",
+            ": outline-40 ( -- sketch )\n  \\ the outline-40\n  xy sketch b :at 0 mm origin 40 mm 20 mm rect end-sketch b ;\noutline-40 :as x\n",
         );
         assert_eq!(
             kinds(&r),
             vec![
                 ProblemKind::IncompleteDefinition {
-                    word: "blank".into(),
+                    word: "outline-40".into(),
                     missing: Missing::Example
                 },
-                ProblemKind::UnknownWord("blank".into()),
+                ProblemKind::UnknownWord("outline-40".into()),
             ]
         );
         assert_eq!(at(&r)[0], (1, 3));
@@ -3432,20 +3438,20 @@ mod tests {
     #[test]
     fn a_signature_that_disagrees_with_its_body_is_refused() {
         let r = run(
-            ": blank ( -- solid )\n  \\ the blank\n  \\ example: blank :as x\n  xy sketch b :at 0 mm origin 40 mm 20 mm rect end-sketch b ;\nblank :as x\n",
+            ": outline-40 ( -- solid )\n  \\ the outline-40\n  \\ example: outline-40 :as x\n  xy sketch b :at 0 mm origin 40 mm 20 mm rect end-sketch b ;\noutline-40 :as x\n",
         );
         assert_eq!(
             kinds(&r),
             vec![
                 ProblemKind::SignatureMismatch {
-                    word: "blank".into(),
+                    word: "outline-40".into(),
                     declared: "( -- solid )".into(),
                     inferred: "( -- sketch )".into()
                 },
-                ProblemKind::UnknownWord("blank".into()),
+                ProblemKind::UnknownWord("outline-40".into()),
             ]
         );
-        assert_eq!(at(&r)[0], (1, 9));
+        assert_eq!(at(&r)[0], (1, 14));
     }
 
     #[test]
@@ -3796,11 +3802,11 @@ mod tests {
     #[test]
     fn disjoint_circles_in_one_pocket_compose_k_holes() {
         let r = run(&format!(
-            "{OUTLINE}outline 10 mm pad\nxy sketch holes :at 10 mm\n  10 mm 10 mm at Ø4 mm circle\n  20 mm 10 mm at Ø4 mm circle\n  30 mm 10 mm at Ø4 mm circle\nend-sketch\nholes through pocket :as cut\n"
+            "{OUTLINE}outline 10 mm pad\nxy sketch holes :at 10 mm\n  10 mm 10 mm at Ø4 mm circle\n  20 mm 10 mm at Ø4 mm circle\n  30 mm 10 mm at Ø4 mm circle\nend-sketch\nholes through pocket :as holed\n"
         ));
         assert!(r.is_clean(), "{:?}", r.problems);
         // box (8,12,6,6,1,0) plus three cuts
-        assert_eq!(facts_of(&r, "cut"), counts(14, 21, 9, 15, 1, 3));
+        assert_eq!(facts_of(&r, "holed"), counts(14, 21, 9, 15, 1, 3));
     }
 
     /// A pocket through the solid by a ring would cut its core free: refused at
@@ -3874,16 +3880,20 @@ mod tests {
     fn to_depth_is_blind_short_of_the_far_face_and_through_at_it() {
         let src = |d: &str| {
             format!(
-                "{OUTLINE}outline 10 mm pad\nxy sketch b :at 10 mm 12 mm 10 mm at Ø10 mm circle end-sketch\nb {d} to-depth pocket :as cut\n"
+                "{OUTLINE}outline 10 mm pad\nxy sketch b :at 10 mm 12 mm 10 mm at Ø10 mm circle end-sketch\nb {d} to-depth pocket :as holed\n"
             )
         };
         let blind = run(&src("4 mm"));
         assert!(blind.is_clean(), "{:?}", blind.problems);
-        assert_eq!(facts_of(&blind, "cut"), counts(10, 15, 8, 9, 1, 0));
+        assert_eq!(facts_of(&blind, "holed"), counts(10, 15, 8, 9, 1, 0));
         for d in ["10 mm", "12 mm"] {
             let through = run(&src(d));
             assert!(through.is_clean(), "{:?}", through.problems);
-            assert_eq!(facts_of(&through, "cut"), counts(10, 15, 7, 9, 1, 1), "{d}");
+            assert_eq!(
+                facts_of(&through, "holed"),
+                counts(10, 15, 7, 9, 1, 1),
+                "{d}"
+            );
         }
     }
 
@@ -4112,7 +4122,7 @@ mod tests {
     fn a_pocket_after_an_unpredicted_pad_waits_with_it() {
         let gap = Gap::NeedsRehearsal(Reaction::BooleanWithBase);
         let r = run(&format!(
-            "{OUTLINE}{BORE}{CUT}outline 10 mm pad\nbore 5 mm pad :as second\ncut through pocket\n"
+            "{OUTLINE}{BORE}{CUT}outline 10 mm pad\nbore 5 mm pad :as second\nnotch through pocket\n"
         ));
         assert_eq!(
             kinds(&r),
@@ -4129,7 +4139,7 @@ mod tests {
                 },
             ]
         );
-        assert_eq!(at(&r), vec![(5, 11), (6, 13)]);
+        assert_eq!(at(&r), vec![(5, 11), (6, 15)]);
         assert!(!r.has_errors());
         assert_eq!(r.unpredicted, 2);
     }
@@ -4145,7 +4155,7 @@ mod tests {
     #[test]
     fn a_polygon_through_pocket_is_predicted() {
         let r = run(&format!(
-            "{OUTLINE}outline 10 mm pad\n{CUT}cut through pocket\n"
+            "{OUTLINE}outline 10 mm pad\n{CUT}notch through pocket\n"
         ));
         assert!(r.is_clean(), "{:?}", r.problems);
         assert_eq!(r.unpredicted, 0);
@@ -4156,11 +4166,11 @@ mod tests {
     #[test]
     fn a_through_pocket_that_reaches_the_edge_is_the_kernels_to_say() {
         for notch in [
-            "xy sketch cut :at 10 mm origin 10 mm 5 mm rect end-sketch\n",
-            "xy sketch cut :at 10 mm 35 mm 15 mm at 10 mm 10 mm rect end-sketch\n",
+            "xy sketch notch :at 10 mm origin 10 mm 5 mm rect end-sketch\n",
+            "xy sketch notch :at 10 mm 35 mm 15 mm at 10 mm 10 mm rect end-sketch\n",
         ] {
             let r = run(&format!(
-                "{OUTLINE}outline 10 mm pad\n{notch}cut through pocket\n"
+                "{OUTLINE}outline 10 mm pad\n{notch}notch through pocket\n"
             ));
             assert_eq!(r.unpredicted, 1, "{notch}: {:?}", r.problems);
             assert!(
@@ -4321,6 +4331,7 @@ mod tests {
             inward: false,
             bounds: None,
             source: None,
+            from: None,
         };
         let mut faces = vec![
             face("Face1", [0.0, -1.0, 0.0], [20.0, 0.0, 5.0], Origin::Lateral),
@@ -4722,22 +4733,22 @@ mod tests {
             ] {
                 let r = with_oracle(
                     &format!(
-                        "{BLOCK}block {word} sketch s :at 0 mm\n  origin Ø4 mm circle\nend-sketch\ns {depth} to-depth pocket :as cut\n"
+                        "{BLOCK}block {word} sketch s :at 0 mm\n  origin Ø4 mm circle\nend-sketch\ns {depth} to-depth pocket :as holed\n"
                     ),
                     &block_shapes(1),
                 );
                 assert!(r.is_clean(), "{word} {depth}: {:?}", r.problems);
-                assert_eq!(facts_of(&r, "cut"), want, "{word} {depth}");
+                assert_eq!(facts_of(&r, "holed"), want, "{word} {depth}");
             }
         }
         // a hole that reaches the edge of the side is the kernel's to say
         let r = with_oracle(
             &format!(
-                "{BLOCK}block front-of sketch s :at 0 mm\n  18 mm 0 mm at Ø4 mm circle\nend-sketch\ns 5 mm to-depth pocket :as cut\n"
+                "{BLOCK}block front-of sketch s :at 0 mm\n  18 mm 0 mm at Ø4 mm circle\nend-sketch\ns 5 mm to-depth pocket :as holed\n"
             ),
             &block_shapes(1),
         );
-        assert_eq!(facts_of(&r, "cut"), None);
+        assert_eq!(facts_of(&r, "holed"), None);
     }
 
     #[test]

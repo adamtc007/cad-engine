@@ -139,10 +139,12 @@
 
 (word between
   :inputs [(a faces) (b faces)]
+  :also-inputs [[(base solid) (tool solid)]]
+  :also-outputs [[(faces faces)]]
   :outputs [(edges edges)]
   :op select-between
   :binds between
-  :gloss "the edges where two sets of faces meet"
+  :gloss "the edges where two sets of faces meet; of two solids, the faces their boolean kept of the second (a cut's walls where the tool went)"
   :example "shell.lobe.2 face-of shell.lobe.3 face-of between")
 
 (word nearest

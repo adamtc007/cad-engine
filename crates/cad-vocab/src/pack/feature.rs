@@ -206,7 +206,8 @@ impl Machine<'_> {
             | FeatureKind::Sweep
             | FeatureKind::Hole
             | FeatureKind::Pattern
-            | FeatureKind::Mirror => "radius",
+            | FeatureKind::Mirror
+            | FeatureKind::Boolean => "radius",
         };
         if !self.positive(&e.name, operand, size, loc) {
             return None;
@@ -317,6 +318,8 @@ impl Machine<'_> {
                 up_to: None,
                 pattern: None,
                 turn: None,
+                blank: false,
+                operands: None,
             }));
         }
         if let Some(path) = bind {
@@ -369,7 +372,8 @@ impl Machine<'_> {
                         | FeatureKind::Groove
                         | FeatureKind::Loft
                         | FeatureKind::Sweep
-                        | FeatureKind::Mirror => false,
+                        | FeatureKind::Mirror
+                        | FeatureKind::Boolean => false,
                     }
             }
             (None, Some(_)) => match kind {
@@ -382,7 +386,8 @@ impl Machine<'_> {
                 | FeatureKind::Groove
                 | FeatureKind::Loft
                 | FeatureKind::Sweep
-                | FeatureKind::Mirror => true,
+                | FeatureKind::Mirror
+                | FeatureKind::Boolean => true,
             },
             (Some(_), Some(_)) | (None, None) => false,
         }
@@ -456,6 +461,15 @@ impl Machine<'_> {
     /// pattern is judged against. `None` where there is more than one pad, or
     /// where a number is the kernel's (a face, the centre of a face).
     pub(crate) fn base_pad(&self) -> Option<BasePad> {
+        // the body the history is in: its tip and the base each rests on,
+        // so a blank's or a boolean's body is judged on its own (T4.3)
+        let mut body = Vec::new();
+        let mut at = self.board.tip(end(&self.board));
+        while let Some(f) = at {
+            body.push(f);
+            at = Order::base(&self.board, f);
+        }
+        let mine = |n: Option<NodeId>| body.is_empty() || n.is_some_and(|n| body.contains(&n));
         // the pads written: lowered, with their length, or held on a `?` length
         let lowered = self.program.items.iter().filter_map(|i| match i {
             Item::Feature(f) if f.kind == FeatureKind::Pad => Some((
@@ -470,6 +484,9 @@ impl Machine<'_> {
             .held_pads
             .iter()
             .map(|(n, profile)| (profile.as_str(), None, Some(*n), Some(*n)));
+        let lowered: Vec<_> = lowered.filter(|(_, _, _, n)| mine(*n)).collect();
+        let waiting: Vec<_> = waiting.filter(|(_, _, _, n)| mine(*n)).collect();
+        let (lowered, waiting) = (lowered.into_iter(), waiting.into_iter());
         let mut pads = lowered.chain(waiting);
         let (Some((profile, length, held, node)), None) = (pads.next(), pads.next()) else {
             return None;
@@ -915,6 +932,8 @@ impl Machine<'_> {
                     kind,
                 }),
                 turn: None,
+                blank: false,
+                operands: None,
             }));
         }
         if let Some(path) = bind {
@@ -1112,7 +1131,7 @@ impl Machine<'_> {
         reach: Reach,
     ) -> Option<Vec<Value>> {
         let (length, terminator, hole) = match reach {
-            Reach::Pad(length) => (length, None, None),
+            Reach::Pad(length) | Reach::Blank(length) => (length, None, None),
             Reach::Pocket(Some(Terminator::Depth(d))) => {
                 (Some(d), Some(Terminator::Depth(d)), None)
             }
@@ -1122,8 +1141,10 @@ impl Machine<'_> {
         };
         let turn = match reach {
             Reach::Turn(axis) => Some(axis),
-            Reach::Pad(_) | Reach::Pocket(_) | Reach::Pending(..) => None,
+            Reach::Pad(_) | Reach::Pocket(_) | Reach::Pending(..) | Reach::Blank(_) => None,
         };
+        // a blank stands on nothing: a body of its own (T4.3)
+        let blank = matches!(reach, Reach::Blank(_));
         self.labelled = true;
         let bind = label.as_ref().map(|n| self.path(n));
         if let Some(path) = &bind
@@ -1174,11 +1195,18 @@ impl Machine<'_> {
             );
             return None;
         }
-        let tip = self.board.tip(end(&self.board));
+        let tip = self.board.tip(end(&self.board)).filter(|_| !blank);
         let id = self.board.add_feature(name.clone(), kind);
         let linked = tip
             .map_or(Ok(()), |t| self.board.link(EdgeKind::BaseOf, t, id))
-            .and_then(|()| self.board.link(EdgeKind::ProfileOf, sketch, id));
+            .and_then(|()| self.board.link(EdgeKind::ProfileOf, sketch, id))
+            .and_then(|()| {
+                if blank {
+                    self.board.record_fact(id, NodeFact::Blank)
+                } else {
+                    Ok(())
+                }
+            });
         if let Err(err) = linked {
             self.board_problem(err, loc);
             return None;
@@ -1289,6 +1317,8 @@ impl Machine<'_> {
                     up_to,
                     pattern: None,
                     turn,
+                    blank,
+                    operands: None,
                 }));
             }
             _ => self.program.complete = false,

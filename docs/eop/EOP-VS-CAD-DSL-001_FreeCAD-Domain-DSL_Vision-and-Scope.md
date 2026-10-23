@@ -609,7 +609,7 @@ Read from FreeCAD `871850d`: each type the lowering creates (the recipe table in
 
 | Lowering target | Class chain (App C++; the core `App` classes are hashed, not listed) | The lowering sets (declared in) | Set hash | Chain hash |
 | --- | --- | --- | --- | --- |
-| `PartDesign::Body` | Body > BodyBase > Feature | `Tip` (BodyBase, PropertyLink) | `0eec07ffbb3f` | `43af54f21c3d` |
+| `PartDesign::Body` | Body > BodyBase > Feature | `Tip` (BodyBase, PropertyLink), `BaseFeature` (BodyBase, PropertyLink) | `2d29e70b430e` (changed, was `0eec07ffbb3f`) | `43af54f21c3d` |
 | `Sketcher::SketchObject` | SketchObject > Part2DObject > Feature > AttachExtension | `AttachmentSupport` (AttachExtension, PropertyLinkSubList), `MapMode` (AttachExtension, PropertyEnumeration), `AttachmentOffset` (AttachExtension, PropertyPlacement) | `3d93997e9210` | `744470fec57a` |
 | `PartDesign::Line` | Line > Datum > Feature > AttachExtension | `MapMode` (AttachExtension, PropertyEnumeration), `Placement` (GeoFeature, PropertyPlacement) | `b93e45a4ffad` | `05f9a95d79e3` |
 | `PartDesign::Plane` | Plane > Datum > Feature > AttachExtension | `MapMode` (AttachExtension, PropertyEnumeration), `Placement` (GeoFeature, PropertyPlacement) | `5e37cad4c995` | `b1ac971c9ffb` |
@@ -617,6 +617,9 @@ Read from FreeCAD `871850d`: each type the lowering creates (the recipe table in
 | `PartDesign::Pocket` | Pocket > FeatureExtrude > ProfileBased > FeatureAddSub > FeatureRefine > Feature > Feature > PreviewExtension | `Profile` (ProfileBased, PropertyLinkSub), `Type` (FeatureExtrude, PropertyEnumeration), `Length` (FeatureExtrude, PropertyLength), `UpToFace` (ProfileBased, PropertyLinkSub) | `4e09d4b18413` | `28056ab4ada2` |
 | `PartDesign::Revolution` | Revolution > Revolved > ProfileBased > FeatureAddSub > FeatureRefine > Feature > Feature > PreviewExtension | `Profile` (ProfileBased, PropertyLinkSub), `ReferenceAxis` (Revolved, PropertyLinkSub), `Angle` (Revolved, PropertyAngle) | `5753f73a7216` | `5a93e8bd8280` |
 | `PartDesign::Groove` | Groove > Revolved > ProfileBased > FeatureAddSub > FeatureRefine > Feature > Feature > PreviewExtension | `Profile` (ProfileBased, PropertyLinkSub), `ReferenceAxis` (Revolved, PropertyLinkSub), `Angle` (Revolved, PropertyAngle) | `cf4895f3e6cf` | `3f054a9e6441` |
+| `Part::MultiFuse` | MultiFuse > Feature | `Shapes` (MultiFuse, PropertyLinkList), `Refine` (MultiFuse, PropertyBool) | `c7d95cacc1fd` | `706195457c53` |
+| `Part::Cut` | Cut > Boolean > Feature | `Base` (Boolean, PropertyLink), `Tool` (Boolean, PropertyLink), `Refine` (Boolean, PropertyBool) | `0377b6458bc9` | `fbb4b628ab32` |
+| `Part::MultiCommon` | MultiCommon > Feature | `Shapes` (MultiCommon, PropertyLinkList), `Refine` (MultiCommon, PropertyBool) | `afc1d3a00ba5` | `2e08d1739330` |
 | `PartDesign::Fillet` | Fillet > DressUp > FeatureAddSub > FeatureRefine > Feature > Feature > PreviewExtension | `Base` (DressUp, PropertyLinkSub), `Radius` (Fillet, PropertyQuantityConstraint) | `c75ffb49d5e1` | `6db2a07bc805` |
 | `PartDesign::Chamfer` | Chamfer > DressUp > FeatureAddSub > FeatureRefine > Feature > Feature > PreviewExtension | `Base` (DressUp, PropertyLinkSub), `Size` (Chamfer, PropertyQuantityConstraint) | `b35edb4f2115` | `4f18b235f4ae` |
 | `PartDesign::LinearPattern` | LinearPattern > Transformed > LinearPatternExtension > FeatureRefine > Feature > Feature > PreviewExtension | `Originals` (Transformed, PropertyLinkList), `Direction` (LinearPatternExtension, PropertyLinkSub), `Mode` (LinearPatternExtension, PropertyEnumeration), `Offset` (LinearPatternExtension, PropertyLength), `Occurrences` (LinearPatternExtension, PropertyIntegerConstraint) | `743f43bb40eb` | `8929b311bc29` |
@@ -687,6 +690,13 @@ Computed by `crates/cad-board/examples/euler_catalogue.rs` from the board's own 
 | fillet / chamfer | 2 isolated straight edges | (+4,+6,+2,+2,0,0) | OCCT (seam edge on a periodic face) | convex edges between planar faces, no two sharing a vertex | 1.1.4, cad-vocab-002, cad-ref-001 |
 | linear / polar pattern | any pocket | (copies − 1) × the source's entry: (+2,+3,+1,+3,0,+1) for 2 of a through hole | OCCT (seam edge on a periodic face) | copies disjoint from each other and inside the face | 1.1.4, cad-vocab-002, cad-ref-002 |
 | pad onto an existing solid | any | gap: `NeedsRehearsal(BooleanWithBase)` | OCCT (seam edge on a periodic face) | contact decides; the kernel settles it | cad-vocab-002 |
+| fuse | A and B apart | A + B, two solids (read back as two) | OCCT (seam edge on a periodic face) | their boxes strictly apart; each the last made of its body; how they lie judged from their pads' prisms | 1.1.4 (the housing and a block apart), cad-core-003 |
+| fuse | B strictly inside A, or A inside B | the outer's own: 0, or B − A | OCCT (seam edge on a periodic face) | the inner's box strictly inside the outer's first pad, apart from all it had added; each the last made of its body; how they lie judged from their pads' prisms | not verified (the common's and the cut's, below) |
+| common | B strictly inside A | B − A: B's own | OCCT (seam edge on a periodic face) | as above; each the last made of its body; how they lie judged from their pads' prisms | 1.1.4 (a block inside the housing), cad-core-003 |
+| cut | B strictly inside A (a void) | B's counts added, a second shell | OCCT (seam edge on a periodic face) | as above; each the last made of its body; how they lie judged from their pads' prisms | 1.1.4 (a block inside the housing), cad-core-003 |
+| cut | A and B apart | 0 | OCCT (seam edge on a periodic face) | their boxes strictly apart; each the last made of its body; how they lie judged from their pads' prisms | not verified |
+| cut | B a prism through A's first pad | the through cut of B's profile: (+2,+3,+1,+3,0,+1) for a circle | OCCT (seam edge on a periodic face) | along A's pad's axis, B's outline strictly inside A's, beyond both its faces, apart from all A had added; no earlier cut crossing B; each the last made of its body; how they lie judged from their pads' prisms | 1.1.4 (the dowel through the bossed housing), cad-core-003 |
+| cut | B a prism into A's first pad from one face | the blind cut of B's profile: (+2,+3,+2,+3,0,0) for a circle | OCCT (seam edge on a periodic face) | as above, beyond one face and ending short of the other; each the last made of its body; how they lie judged from their pads' prisms | not verified (the blind pocket's, cad-ref-002) |
 | revolve from nothing | a turned profile on the axis: 3 lines along it, 2 shoulders, 2 ends | (+6,+9,+7,+9,+1,0) | OCCT (seam edge on a periodic face) | one profile, lines only, on one side of the axis, touching it; a full turn | 1.1.4 (the stepped shaft), cad-core-002 |
 | revolve from nothing | each line along the axis off it (a cylinder), with its corner | (+1,+2,+1,+1,0,0) | OCCT (seam edge on a periodic face) | added to the profile's entry; a line on the axis adds nothing, a line from it (an end) is a disc | 1.1.4 (the stepped shaft, the collar), cad-core-002 |
 | revolve from nothing | each slanted line off it (a cone), with its corner | (+1,+2,+1,+1,0,0) | OCCT (seam edge on a periodic face) | added to the profile's entry; a line on the axis adds nothing, a line from it (an end) is a disc | 1.1.4 (the nose taper), cad-core-002 |
@@ -707,6 +717,8 @@ Computed by `crates/cad-board/examples/euler_catalogue.rs` from the board's own 
 | through cut by a ring | ring | refused at check (would split the solid, C0045) | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | ruling on cad-ref-002 |
 | revolve | an arc, a circle, or a slanted line from the axis (a cone to a point) | gap: `NotModelled`, the kernel settles | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | cad-core-002 |
 | revolve onto a solid; a groove or a cut into a revolve the half-section cannot place | any other (a sketch cutting the cylinder it opens through, a groove at an end or closed inside, a cut over the seam or between faces) | gap: `NeedsRehearsal(BooleanWithBase)`, the kernel settles (a groove's footprint is the box about the axis its profile turns through) | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | 1.1.4 (a keyway sketched below the body's top), cad-core-003 |
+| fuse / cut / common | any other (A and B meeting: a boss on a face, a tool across a face) | gap: `NeedsRehearsal(BooleanWithBase)`, the kernel settles | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | 1.1.4 (the boss on the housing), cad-core-003 |
+| cut, B holding A; common, A and B apart | nothing would be left | refused at check (C0081) | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | cad-core-003 |
 | pattern of a cut into a revolve | copies turned off the world's axes | gap: `NeedsRehearsal(Transform)`, the kernel settles: a footprint holds outlines along the world's axes only, so the copies are not judged | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | 1.1.4 (the spindle's 24 drive slots), cad-core-003 |
 | revolve | a profile across the axis, or two lines run on along one line | refused at check (no solid of revolution; one line drawn once, C0079) | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | cad-core-002 |
 
@@ -745,5 +757,6 @@ Feature kinds and the reactions they reduce to (the kinds table, layer 5):
 | Chamfer | LocalOperation | nothing |
 | Pattern | Transform, BooleanWithBase | count |
 | Mirror | Transform, BooleanWithBase | count |
+| Boolean | BooleanWithBase | nothing |
 
 <!-- END GENERATED by scripts/euler-catalogue.py -->

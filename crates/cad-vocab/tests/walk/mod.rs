@@ -436,7 +436,11 @@ impl Kind {
             | Word::Smallest
             | Word::From
             | Word::FilletOf
-            | Word::FloorOf => return None,
+            | Word::FloorOf
+            | Word::Blank
+            | Word::Fuse
+            | Word::Cut
+            | Word::Common => return None,
         })
     }
 }

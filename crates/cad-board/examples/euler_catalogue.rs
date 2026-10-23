@@ -287,6 +287,72 @@ fn main() {
         "contact decides; the kernel settles it",
         "cad-vocab-002",
     );
+    // solid operations (cad-core-003 step 2): Part's, on two bodies' tips;
+    // judged from how the two lie, the base A and the tool B
+    let lie = "each the last made of its body; how they lie judged from their pads' prisms";
+    for (operation, class, entry_text, conditions, verified) in [
+        (
+            "fuse",
+            "A and B apart",
+            "A + B, two solids (read back as two)".to_owned(),
+            format!("their boxes strictly apart; {lie}"),
+            "1.1.4 (the housing and a block apart), cad-core-003",
+        ),
+        (
+            "fuse",
+            "B strictly inside A, or A inside B",
+            "the outer's own: 0, or B − A".to_owned(),
+            format!(
+                "the inner's box strictly inside the outer's first pad, apart from all it had added; {lie}"
+            ),
+            "not verified (the common's and the cut's, below)",
+        ),
+        (
+            "common",
+            "B strictly inside A",
+            "B − A: B's own".to_owned(),
+            format!("as above; {lie}"),
+            "1.1.4 (a block inside the housing), cad-core-003",
+        ),
+        (
+            "cut",
+            "B strictly inside A (a void)",
+            "B's counts added, a second shell".to_owned(),
+            format!("as above; {lie}"),
+            "1.1.4 (a block inside the housing), cad-core-003",
+        ),
+        (
+            "cut",
+            "A and B apart",
+            "0".to_owned(),
+            format!("their boxes strictly apart; {lie}"),
+            "not verified",
+        ),
+        (
+            "cut",
+            "B a prism through A's first pad",
+            format!(
+                "the through cut of B's profile: {} for a circle",
+                or_gap(entry(BOX, &through(circle)).map(fixed))
+            ),
+            format!(
+                "along A's pad's axis, B's outline strictly inside A's, beyond both its faces, apart from all A had added; no earlier cut crossing B; {lie}"
+            ),
+            "1.1.4 (the dowel through the bossed housing), cad-core-003",
+        ),
+        (
+            "cut",
+            "B a prism into A's first pad from one face",
+            format!(
+                "the blind cut of B's profile: {} for a circle",
+                or_gap(entry(BOX, &blind(circle)).map(fixed))
+            ),
+            format!("as above, beyond one face and ending short of the other; {lie}"),
+            "not verified (the blind pocket's, cad-ref-002)",
+        ),
+    ] {
+        row(operation, class, &entry_text, &conditions, verified);
+    }
     // a revolve from nothing: each element of the profile sweeps one face
     // by its kind, so its entry is the profile's, element by element
     // (cad-core-002): the shaft of two journals and its body, and what each
@@ -465,6 +531,18 @@ fn main() {
             "any other (a sketch cutting the cylinder it opens through, a groove at an end or closed inside, a cut over the seam or between faces)",
             "gap: `NeedsRehearsal(BooleanWithBase)`, the kernel settles (a groove's footprint is the box about the axis its profile turns through)",
             "1.1.4 (a keyway sketched below the body's top), cad-core-003",
+        ),
+        (
+            "fuse / cut / common",
+            "any other (A and B meeting: a boss on a face, a tool across a face)",
+            "gap: `NeedsRehearsal(BooleanWithBase)`, the kernel settles",
+            "1.1.4 (the boss on the housing), cad-core-003",
+        ),
+        (
+            "cut, B holding A; common, A and B apart",
+            "nothing would be left",
+            "refused at check (C0081)",
+            "cad-core-003",
         ),
         (
             "pattern of a cut into a revolve",

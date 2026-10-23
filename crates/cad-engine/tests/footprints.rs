@@ -112,7 +112,7 @@ const RING: &str = "xy sketch ring :at 60 mm\n  60 mm 40 mm at Ø40 mm circle\n 
 #[test]
 fn a_ring_through_the_solid_is_refused_at_check() {
     let o = build(
-        &format!("{BLOCK}{RING}ring through pocket :as cut\n"),
+        &format!("{BLOCK}{RING}ring through pocket :as holed\n"),
         &dir("footprint-ring-through"),
     );
     assert_eq!(o.status(), Status::Failed);
