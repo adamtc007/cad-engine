@@ -347,6 +347,9 @@ pub enum Gap {
     /// A value it depends on is not given yet (`?`, Law 12): an open question,
     /// counted, never a guess.
     NeedsValue,
+    /// A solid read from a file (T4.3): it has no delta, what it holds is
+    /// the kernel's to say (Law 14).
+    Imported,
 }
 
 fn polygon_sides(shape: ProfileShape) -> Result<Option<i32>, Gap> {

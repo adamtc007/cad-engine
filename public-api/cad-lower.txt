@@ -116,6 +116,10 @@ pub cad_lower::api::Feature::Groove
 pub cad_lower::api::Feature::Groove::about: cad_lower::api::Along
 pub cad_lower::api::Feature::Groove::name: alloc::string::String
 pub cad_lower::api::Feature::Groove::sketch: usize
+pub cad_lower::api::Feature::Import
+pub cad_lower::api::Feature::Import::hash: alloc::string::String
+pub cad_lower::api::Feature::Import::name: alloc::string::String
+pub cad_lower::api::Feature::Import::path: alloc::string::String
 pub cad_lower::api::Feature::LinearPattern
 pub cad_lower::api::Feature::LinearPattern::along: cad_lower::api::Along
 pub cad_lower::api::Feature::LinearPattern::direction: usize
@@ -596,6 +600,7 @@ impl core::fmt::Debug for cad_lower::api::SolidExport
 pub fn cad_lower::api::SolidExport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub const cad_lower::api::BODY: &str
 pub const cad_lower::api::CONTAINER: &str
+pub fn cad_lower::api::finished_body(&cad_vocab::program::Program) -> alloc::string::String
 pub fn cad_lower::api::lower(&cad_board::board::Board, &cad_vocab::program::Program) -> core::result::Result<cad_lower::api::Body, cad_lower::api::LowerError>
 pub fn cad_lower::api::lower_assembly(&cad_board::board::Board, &cad_vocab::program::Program, &alloc::collections::btree::map::BTreeMap<alloc::string::String, cad_lower::api::PartDocument>) -> core::result::Result<cad_lower::api::Assembly, cad_lower::api::LowerError>
 pub fn cad_lower::api::lower_prefix(&cad_board::board::Board, &cad_vocab::program::Program, usize) -> core::result::Result<cad_lower::api::Body, cad_lower::api::LowerError>

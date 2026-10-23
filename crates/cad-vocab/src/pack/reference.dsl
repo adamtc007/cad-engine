@@ -198,6 +198,39 @@
   :gloss "the floor of a blind pocket or hole: the face at its depth, looking back out of it"
   :example "keyed floor-of")
 
+(word cylinders
+  :inputs [(faces faces)]
+  :outputs [(faces faces)]
+  :op select-cylinders
+  :binds cylinders
+  :gloss "of the faces, the cylinders: a bore's wall, a spigot's, a flange's rim"
+  :example "cap faces-of cylinders largest")
+
+(word planes
+  :inputs [(faces faces)]
+  :outputs [(faces faces)]
+  :op select-planes
+  :binds planes
+  :gloss "of the faces, the planes: a seat, an end, a shoulder"
+  :example "cap faces-of planes largest")
+
+(word of-diameter
+  :inputs [(faces faces) (d diameter)]
+  :outputs [(faces faces)]
+  :op select-of-diameter
+  :binds of-diameter
+  :gloss "of the faces, the cylinders of the diameter given"
+  :example "cap faces-of Ø40 mm of-diameter")
+
+(word adopt
+  :inputs [(faces faces)]
+  :outputs [(faces faces)]
+  :labels true
+  :op adopt
+  :binds adopt
+  :gloss "name faces of an imported solid by :as, in the import's scope (`cap.od`): what the selectors before it found, found again by them whenever the file changes, Resolved or Lost by name"
+  :example "cap faces-of Ø40 mm of-diameter adopt :as od")
+
 (word union
   :inputs [(faces faces) (more faces)]
   :outputs [(faces faces)]

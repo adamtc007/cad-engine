@@ -45,6 +45,8 @@ pub(crate) const RECIPES: &[(&str, &[&str])] = &[
     ("PartDesign::Groove", &["Profile", "ReferenceAxis", "Angle"]),
     ("Part::MultiFuse", &["Shapes", "Refine"]),
     ("Part::Cut", &["Base", "Tool", "Refine"]),
+    // an import (T4.3): the shape `Part.read` gives, set on a plain feature
+    ("Part::Feature", &["Shape"]),
     ("Part::MultiCommon", &["Shapes", "Refine"]),
     ("PartDesign::Fillet", &["Base", "Radius"]),
     ("PartDesign::Chamfer", &["Base", "Size"]),

@@ -101,6 +101,16 @@
    "Visibility": "App::PropertyBool",
    "_ElementMapVersion": "App::PropertyString"
   },
+  "Part::Feature": {
+   "ExpressionEngine": "App::PropertyExpressionEngine",
+   "Label": "App::PropertyString",
+   "Label2": "App::PropertyString",
+   "Placement": "App::PropertyPlacement",
+   "Shape": "Part::PropertyPartShape",
+   "ShapeMaterial": "Materials::PropertyMaterial",
+   "Visibility": "App::PropertyBool",
+   "_ElementMapVersion": "App::PropertyString"
+  },
   "Part::MultiCommon": {
    "Behavior": "App::PropertyEnumeration [CommonOfAllShapes, CommonOfFirstAndRest]",
    "ExpressionEngine": "App::PropertyExpressionEngine",

@@ -56,6 +56,7 @@ pub enum NodeKind {
     Balloon,
     BomTable,
     Expansion,
+    Adopted,
 }
 
 /// Sketches and features are numbered by their place in the history (the
@@ -79,7 +80,8 @@ impl core::Kind for NodeKind {
             | NodeKind::Bom
             | NodeKind::Balloon
             | NodeKind::BomTable
-            | NodeKind::Expansion => false,
+            | NodeKind::Expansion
+            | NodeKind::Adopted => false,
         }
     }
 }
@@ -157,6 +159,7 @@ pub enum Record {
     Balloon(Balloon),
     BomTable(BomTable),
     Expansion(crate::expansion::Expansion),
+    Adopted(crate::adopt::Adopted),
 }
 
 impl core::Record for Record {
@@ -182,6 +185,7 @@ impl core::Record for Record {
             Record::Balloon(_) => NodeKind::Balloon,
             Record::BomTable(_) => NodeKind::BomTable,
             Record::Expansion(_) => NodeKind::Expansion,
+            Record::Adopted(_) => NodeKind::Adopted,
         }
     }
 }
@@ -211,6 +215,8 @@ pub enum Fact {
     Blank,
     /// A boolean's operation, and how its two solids lie (T4.3).
     Boolean(crate::board::SolidOp, crate::board::Meeting),
+    /// An import's file, by the content hash of what was read (T4.3).
+    Imported(board_core::api::Hash),
     /// What checking an interface against its resolution found; `None` once
     /// it is resolved again.
     Check(Option<Result<(), Mismatch>>),
@@ -256,7 +262,7 @@ impl core::Fact for Fact {
             Fact::Cut(_) => 3,
             Fact::Pattern(_) => 4,
             Fact::Turn(_) => 4,
-            Fact::Blank | Fact::Boolean(..) => 4,
+            Fact::Blank | Fact::Boolean(..) | Fact::Imported(_) => 4,
             Fact::Frame(_) => 5,
             Fact::Footprint(_) => 6,
             Fact::Pending(_) => 7,
@@ -291,6 +297,7 @@ impl core::Fact for Fact {
             | Fact::Turn(_)
             | Fact::Blank
             | Fact::Boolean(..)
+            | Fact::Imported(_)
             | Fact::Frame(_)
             | Fact::Footprint(_)
             | Fact::Pending(_)
@@ -503,11 +510,14 @@ impl core::Stored<Cad, Board> for RefId {
             | RefExpr::Swept { feature: f, .. }
             | RefExpr::DressedBy(f)
             | RefExpr::FloorOf(f)
-            | RefExpr::Made(f) => Some(f.key()),
+            | RefExpr::Made(f)
+            | RefExpr::Imported(f) => Some(f.key()),
             RefExpr::EdgesOf(r)
             | RefExpr::Filter(r, _)
             | RefExpr::RidgesOf(r)
-            | RefExpr::Extreme(r, _) => Some(r.key()),
+            | RefExpr::Extreme(r, _)
+            | RefExpr::OfKind(r, _)
+            | RefExpr::OfDiameter(r, _) => Some(r.key()),
             RefExpr::Between(a, b)
             | RefExpr::Union(a, b)
             | RefExpr::Nth(a, b, _)
@@ -586,7 +596,8 @@ impl core::Handle<Cad> for NodeId {
             | Record::Bom(_)
             | Record::Balloon(_)
             | Record::BomTable(_)
-            | Record::Expansion(_) => None,
+            | Record::Expansion(_)
+            | Record::Adopted(_) => None,
         }
     }
     unresolved!();

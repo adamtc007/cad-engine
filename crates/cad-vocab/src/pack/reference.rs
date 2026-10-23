@@ -170,6 +170,8 @@ impl Machine<'_> {
             | Select::RidgesOf
             | Select::Between
             | Select::Union
+            | Select::Kind(_)
+            | Select::OfDiameter
             | Select::Nearest
             | Select::Extreme(_)
             | Select::Nth
@@ -208,6 +210,19 @@ impl Machine<'_> {
                     count,
                     one,
                 },
+                // every face of a solid read from a file: it swept nothing
+                Value::Solid(feature)
+                    if !one
+                        && matches!(
+                            self.board.get(feature),
+                            Some(HistoryNode::Feature {
+                                kind: FeatureKind::Import,
+                                ..
+                            })
+                        ) =>
+                {
+                    RefExpr::Imported(feature)
+                }
                 // all the faces a feature swept from its sketch
                 Value::Solid(feature) if !one => match self.swept_all(feature) {
                     Some((first, count)) => RefExpr::Swept {
@@ -266,6 +281,8 @@ impl Machine<'_> {
                 | Select::RidgesOf
                 | Select::Between
                 | Select::Union
+                | Select::Kind(_)
+                | Select::OfDiameter
                 | Select::Nearest
                 | Select::Extreme(_)
                 | Select::Nth
@@ -296,7 +313,8 @@ impl Machine<'_> {
                     | RefExpr::Swept { feature: f, .. }
                     | RefExpr::DressedBy(f)
                     | RefExpr::FloorOf(f)
-                    | RefExpr::Made(f) => self.board.blocked_by(f),
+                    | RefExpr::Made(f)
+                    | RefExpr::Imported(f) => self.board.blocked_by(f),
                     RefExpr::EdgesOf(r)
                     | RefExpr::Filter(r, _)
                     | RefExpr::RidgesOf(r)
@@ -304,6 +322,8 @@ impl Machine<'_> {
                     | RefExpr::Union(r, _)
                     | RefExpr::Nearest(r, _)
                     | RefExpr::Extreme(r, _)
+                    | RefExpr::OfKind(r, _)
+                    | RefExpr::OfDiameter(r, _)
                     | RefExpr::Nth(r, _, _) => match self.board.resolution(r) {
                         Some(Resolution::Pending(q)) => Some(q.clone()),
                         Some(
@@ -349,6 +369,8 @@ impl Machine<'_> {
                     Select::RidgesOf
                     | Select::Between
                     | Select::Union
+                    | Select::Kind(_)
+                    | Select::OfDiameter
                     | Select::Nearest
                     | Select::Extreme(_)
                     | Select::Nth => "faces resolved at the tip",
@@ -453,6 +475,16 @@ impl Machine<'_> {
                 (Some(_) | None, Some(_) | None, Some(_) | None) => None,
             },
             Select::Extreme(largest) => faces(0).map(|a| RefExpr::Extreme(a, largest)),
+            Select::Kind(kind) => faces(0).map(|a| RefExpr::OfKind(a, kind)),
+            // the diameter to the micrometre, a whole number
+            Select::OfDiameter => faces(0)
+                .zip(
+                    args.get(1)
+                        .and_then(|d| d.value.num())
+                        .filter(|d| *d > 0.0)
+                        .and_then(|d| format!("{:.0}", d * 1000.0).parse::<u64>().ok()),
+                )
+                .map(|(a, d)| RefExpr::OfDiameter(a, d)),
             Select::Nth => {
                 let n = named_num(named, "nth")
                     .filter(|n| *n >= 1.0 && n.fract() == 0.0)

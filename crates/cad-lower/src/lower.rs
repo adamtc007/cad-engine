@@ -72,6 +72,23 @@ pub enum LowerError {
     NoPartDocument { file: String },
 }
 
+/// The body the history ends in, by its object name: the one the last
+/// blank, boolean or import starts (`<label>_body`, as the lowering names
+/// it), else the first (`Part`). What an assembly links a part by (T4.3).
+pub fn finished_body(program: &Program) -> String {
+    program
+        .items()
+        .iter()
+        .rev()
+        .find_map(|i| match i {
+            Item::Feature(f) if f.blank() || f.operands().is_some() || f.import().is_some() => {
+                Some(format!("{}_body", object_name(f.label())))
+            }
+            Item::Feature(_) | Item::Sketch(_) => None,
+        })
+        .unwrap_or_else(|| crate::assembly::BODY.to_owned())
+}
+
 /// A label made safe as an object name: letters, digits and `_`.
 /// The name of the kernel object a board name lowers to: its letters, digits
 /// and underscores, anything else an underscore, and never starting with a digit.
@@ -297,7 +314,8 @@ fn feature_sketch(f: &Feature) -> Option<usize> {
         | Feature::LinearPattern { .. }
         | Feature::PolarPattern { .. }
         | Feature::GridPattern { .. }
-        | Feature::Boolean { .. } => None,
+        | Feature::Boolean { .. }
+        | Feature::Import { .. } => None,
     }
 }
 
@@ -358,7 +376,8 @@ fn lower_feature(
             | FeatureKind::Chamfer
             | FeatureKind::Pattern
             | FeatureKind::Mirror
-            | FeatureKind::Boolean,
+            | FeatureKind::Boolean
+            | FeatureKind::Import,
             _,
         ) => Err(LowerError::Unsupported {
             label: item.label().to_owned(),
@@ -493,7 +512,8 @@ fn lower_local(board: &Board, item: &FeatureItem, name: String) -> Result<Featur
         | FeatureKind::Fillet
         | FeatureKind::Pattern
         | FeatureKind::Mirror
-        | FeatureKind::Boolean => Feature::Fillet {
+        | FeatureKind::Boolean
+        | FeatureKind::Import => Feature::Fillet {
             name,
             base,
             edges,
@@ -1013,6 +1033,21 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
                         op,
                         base: object_name(base),
                         tool: object_name(tool),
+                    });
+                    bodies.push(BodyStart {
+                        at: features.len(),
+                        name: format!("{name}_body"),
+                        base: Some(name),
+                    });
+                    continue;
+                }
+                // a solid read from a file, outside any body; the history goes
+                // on in a body of its own whose base it is (T4.3)
+                if let Some((path, hash)) = f.import() {
+                    features.push(Feature::Import {
+                        name: name.clone(),
+                        path: path.to_owned(),
+                        hash: hash.to_owned(),
                     });
                     bodies.push(BodyStart {
                         at: features.len(),

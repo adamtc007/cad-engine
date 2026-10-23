@@ -26,7 +26,7 @@ pub mod api {
         Assembly, BODY, CONTAINER, Link, LinkTarget, PartDocument, Placeholder, PlaceholderShape,
         lower_assembly,
     };
-    pub use crate::lower::{LowerError, lower, lower_prefix, object_name};
+    pub use crate::lower::{LowerError, finished_body, lower, lower_prefix, object_name};
     pub use crate::model::{
         Along, Body, BodyStart, BooleanOp, Cons, Datum, DatumShape, Dim, DimKind, DimText, Drawing,
         ExportKind, Feature, Geom, GroupItem, ItemKind, Looking, Measured, Mm, Page, PageBalloon,

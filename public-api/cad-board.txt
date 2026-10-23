@@ -84,6 +84,7 @@ pub cad_board::api::BoardError::SolverBelowLedger::ledger: i64
 pub cad_board::api::BoardError::SolverBelowLedger::node: cad_board::api::NodeId
 pub cad_board::api::BoardError::SolverBelowLedger::solver: i64
 pub cad_board::api::BoardError::StaleReference(cad_board::api::RefId)
+pub cad_board::api::BoardError::UnknownAdopted(cad_board::api::AdoptedId)
 pub cad_board::api::BoardError::UnknownBalloon(cad_board::api::BalloonId)
 pub cad_board::api::BoardError::UnknownBom(cad_board::api::BomId)
 pub cad_board::api::BoardError::UnknownBomTable(cad_board::api::BomTableId)
@@ -430,12 +431,24 @@ pub fn cad_board::api::Exported::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::Exported
 pub fn cad_board::api::Exported::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::Exported
+pub enum cad_board::api::FaceKind
+pub cad_board::api::FaceKind::Cylinder
+pub cad_board::api::FaceKind::Plane
+impl core::clone::Clone for cad_board::api::FaceKind
+pub fn cad_board::api::FaceKind::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::FaceKind
+impl core::cmp::PartialEq for cad_board::api::FaceKind
+pub fn cad_board::api::FaceKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::FaceKind
+pub fn cad_board::api::FaceKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::FaceKind
 pub enum cad_board::api::FeatureKind
 pub cad_board::api::FeatureKind::Boolean
 pub cad_board::api::FeatureKind::Chamfer
 pub cad_board::api::FeatureKind::Fillet
 pub cad_board::api::FeatureKind::Groove
 pub cad_board::api::FeatureKind::Hole
+pub cad_board::api::FeatureKind::Import
 pub cad_board::api::FeatureKind::Loft
 pub cad_board::api::FeatureKind::Mirror
 pub cad_board::api::FeatureKind::Pad
@@ -444,7 +457,7 @@ pub cad_board::api::FeatureKind::Pocket
 pub cad_board::api::FeatureKind::Revolve
 pub cad_board::api::FeatureKind::Sweep
 impl cad_board::api::FeatureKind
-pub const cad_board::api::FeatureKind::ALL: [cad_board::api::FeatureKind; 12]
+pub const cad_board::api::FeatureKind::ALL: [cad_board::api::FeatureKind; 13]
 pub fn cad_board::api::FeatureKind::depends_on(self, cad_board::api::Number) -> bool
 pub fn cad_board::api::FeatureKind::reactions(self) -> &'static [cad_board::api::Reaction]
 impl core::clone::Clone for cad_board::api::FeatureKind
@@ -490,6 +503,7 @@ impl core::marker::Copy for cad_board::api::FrameOrigin
 pub enum cad_board::api::Gap
 pub cad_board::api::Gap::BaseNotBuilt
 pub cad_board::api::Gap::DegenerateProfile
+pub cad_board::api::Gap::Imported
 pub cad_board::api::Gap::ManyProfiles
 pub cad_board::api::Gap::ManySolids
 pub cad_board::api::Gap::NeedsReference
@@ -783,6 +797,7 @@ pub cad_board::api::NodeFact::Cut(cad_board::api::Cut)
 pub cad_board::api::NodeFact::Element(cad_board::api::SketchElement)
 pub cad_board::api::NodeFact::Footprint(cad_board::api::Footprint)
 pub cad_board::api::NodeFact::Frame(cad_board::api::Frame)
+pub cad_board::api::NodeFact::Imported(board_core::hash::Hash)
 pub cad_board::api::NodeFact::Pattern(cad_board::api::Pattern)
 pub cad_board::api::NodeFact::Pending(board_core::resolution::Query)
 pub cad_board::api::NodeFact::Profile
@@ -796,6 +811,7 @@ pub fn cad_board::api::NodeFact::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::NodeFact
 pub fn cad_board::api::NodeFact::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub enum cad_board::api::NodeKind
+pub cad_board::api::NodeKind::Adopted
 pub cad_board::api::NodeKind::Balloon
 pub cad_board::api::NodeKind::Bom
 pub cad_board::api::NodeKind::BomTable
@@ -1017,9 +1033,12 @@ pub cad_board::api::RefExpr::Extreme(cad_board::api::RefId, bool)
 pub cad_board::api::RefExpr::Facing(cad_board::api::NodeId, cad_board::api::Side)
 pub cad_board::api::RefExpr::Filter(cad_board::api::RefId, cad_board::api::Orientation)
 pub cad_board::api::RefExpr::FloorOf(cad_board::api::NodeId)
+pub cad_board::api::RefExpr::Imported(cad_board::api::NodeId)
 pub cad_board::api::RefExpr::Made(cad_board::api::NodeId)
 pub cad_board::api::RefExpr::Nearest(cad_board::api::RefId, cad_board::api::Near)
 pub cad_board::api::RefExpr::Nth(cad_board::api::RefId, cad_board::api::RefId, u32)
+pub cad_board::api::RefExpr::OfDiameter(cad_board::api::RefId, u64)
+pub cad_board::api::RefExpr::OfKind(cad_board::api::RefId, cad_board::api::FaceKind)
 pub cad_board::api::RefExpr::RidgesOf(cad_board::api::RefId)
 pub cad_board::api::RefExpr::SidesOf(cad_board::api::NodeId)
 pub cad_board::api::RefExpr::Swept
@@ -1319,6 +1338,7 @@ impl core::fmt::Debug for cad_board::api::Why
 pub fn cad_board::api::Why::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::Why
 pub enum cad_board::api::Word
+pub cad_board::api::Word::Adopt
 pub cad_board::api::Word::Around
 pub cad_board::api::Word::Assembly
 pub cad_board::api::Word::AxisThrough
@@ -1333,6 +1353,7 @@ pub cad_board::api::Word::CentreOf
 pub cad_board::api::Word::Chamfer
 pub cad_board::api::Word::Common
 pub cad_board::api::Word::Cut
+pub cad_board::api::Word::Cylinders
 pub cad_board::api::Word::Dimension
 pub cad_board::api::Word::EdgesOf
 pub cad_board::api::Word::Export
@@ -1348,6 +1369,7 @@ pub cad_board::api::Word::Fuse
 pub cad_board::api::Word::Groove
 pub cad_board::api::Word::Ground
 pub cad_board::api::Word::Horizontal
+pub cad_board::api::Word::Import
 pub cad_board::api::Word::Instance
 pub cad_board::api::Word::Interface
 pub cad_board::api::Word::Largest
@@ -1355,11 +1377,13 @@ pub cad_board::api::Word::LeftOf
 pub cad_board::api::Word::Mate
 pub cad_board::api::Word::MidPlane
 pub cad_board::api::Word::Nearest
+pub cad_board::api::Word::OfDiameter
 pub cad_board::api::Word::Pad
 pub cad_board::api::Word::Part
 pub cad_board::api::Word::Pattern
 pub cad_board::api::Word::Place
 pub cad_board::api::Word::PlaneAt
+pub cad_board::api::Word::Planes
 pub cad_board::api::Word::Pocket
 pub cad_board::api::Word::Revolve
 pub cad_board::api::Word::RidgesOf
@@ -1387,6 +1411,48 @@ pub fn cad_board::api::Word::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::Word
 pub fn cad_board::api::Word::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::Word
+pub struct cad_board::api::Adopted
+impl cad_board::api::Adopted
+pub fn cad_board::api::Adopted::new(impl core::convert::Into<alloc::string::String>, cad_board::api::NodeId, cad_board::api::RefId) -> cad_board::api::Adopted
+impl board_core::handle::Node<cad_board::api::Cad> for cad_board::api::Adopted
+pub type cad_board::api::Adopted::Id = cad_board::api::AdoptedId
+impl core::clone::Clone for cad_board::api::Adopted
+pub fn cad_board::api::Adopted::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Adopted
+pub fn cad_board::api::Adopted::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Adopted
+pub fn cad_board::api::Adopted::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::AdoptedId(_)
+impl board_core::handle::Handle<cad_board::api::Cad> for cad_board::api::AdoptedId
+pub type cad_board::api::AdoptedId::Fact = never
+pub type cad_board::api::AdoptedId::Record = cad_board::api::Adopted
+pub type cad_board::api::AdoptedId::Resolved = never
+pub fn cad_board::api::AdoptedId::at(usize) -> Self
+pub fn cad_board::api::AdoptedId::key(self) -> board_core::table::Key<cad_board::api::NodeKind>
+pub fn cad_board::api::AdoptedId::keys(&board_core::table::Table<cad_board::api::Cad>) -> alloc::vec::Vec<board_core::table::Key<cad_board::api::NodeKind>>
+pub fn cad_board::api::AdoptedId::record(&cad_board::table::Record) -> core::option::Option<&cad_board::api::Adopted>
+pub fn cad_board::api::AdoptedId::resolution(&cad_board::table::Resolved) -> core::option::Option<&board_core::resolution::Resolution<core::convert::Infallible>>
+pub fn cad_board::api::AdoptedId::wrap(cad_board::api::Adopted) -> cad_board::table::Record
+pub fn cad_board::api::AdoptedId::wrap_resolution(board_core::resolution::Resolution<core::convert::Infallible>) -> core::option::Option<cad_board::table::Resolved>
+impl board_core::handle::Stored<cad_board::api::Cad, cad_board::api::Board> for cad_board::api::AdoptedId
+pub fn cad_board::api::AdoptedId::admit(&cad_board::api::Board, &cad_board::api::Adopted) -> core::result::Result<(), cad_board::api::BoardError>
+pub fn cad_board::api::AdoptedId::fact(&cad_board::api::Board, Self, core::convert::Infallible) -> core::result::Result<cad_board::table::Fact, cad_board::api::BoardError>
+pub fn cad_board::api::AdoptedId::incoming(&cad_board::api::Board, &cad_board::api::Adopted) -> alloc::vec::Vec<(cad_board::api::EdgeKind, board_core::table::Key<cad_board::api::NodeKind>)>
+pub fn cad_board::api::AdoptedId::unknown(self) -> cad_board::api::BoardError
+impl core::clone::Clone for cad_board::api::AdoptedId
+pub fn cad_board::api::AdoptedId::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::AdoptedId
+impl core::cmp::Ord for cad_board::api::AdoptedId
+pub fn cad_board::api::AdoptedId::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for cad_board::api::AdoptedId
+pub fn cad_board::api::AdoptedId::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for cad_board::api::AdoptedId
+pub fn cad_board::api::AdoptedId::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for cad_board::api::AdoptedId
+pub fn cad_board::api::AdoptedId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::AdoptedId
+pub fn cad_board::api::AdoptedId::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::AdoptedId
 pub struct cad_board::api::AssemblyDof
 impl cad_board::api::AssemblyDof
 pub fn cad_board::api::AssemblyDof::check(self) -> cad_board::api::Ledger
@@ -1504,6 +1570,8 @@ impl cad_board::api::Board
 pub fn cad_board::api::Board::expanded(&mut self, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>, &cad_board::api::Mark) -> core::result::Result<cad_board::api::ExpansionId, cad_board::api::BoardError>
 pub fn cad_board::api::Board::mark(&self) -> cad_board::api::Mark
 impl cad_board::api::Board
+pub fn cad_board::api::Board::import_of(&self, cad_board::api::RefId) -> core::option::Option<cad_board::api::NodeId>
+impl cad_board::api::Board
 pub fn cad_board::api::Board::locate(&self, cad_board::api::NodeId, &cad_board::api::ElementName) -> alloc::string::String
 pub fn cad_board::api::Board::tree_with(&self, &str, &dyn core::ops::function::Fn(&str) -> core::option::Option<alloc::vec::Vec<board_core::outline::Entry>>, &dyn core::ops::function::Fn(&str) -> bool) -> board_core::outline::Entry
 impl cad_board::api::Board
@@ -1520,6 +1588,11 @@ pub fn cad_board::api::Board::admit_edge(&self, cad_board::api::EdgeKind, board_
 pub fn cad_board::api::Board::does_not_resolve() -> cad_board::api::BoardError
 pub fn cad_board::api::Board::table(&self) -> &board_core::table::Table<cad_board::api::Cad>
 pub fn cad_board::api::Board::table_mut(&mut self) -> &mut board_core::table::Table<cad_board::api::Cad>
+impl board_core::handle::Stored<cad_board::api::Cad, cad_board::api::Board> for cad_board::api::AdoptedId
+pub fn cad_board::api::AdoptedId::admit(&cad_board::api::Board, &cad_board::api::Adopted) -> core::result::Result<(), cad_board::api::BoardError>
+pub fn cad_board::api::AdoptedId::fact(&cad_board::api::Board, Self, core::convert::Infallible) -> core::result::Result<cad_board::table::Fact, cad_board::api::BoardError>
+pub fn cad_board::api::AdoptedId::incoming(&cad_board::api::Board, &cad_board::api::Adopted) -> alloc::vec::Vec<(cad_board::api::EdgeKind, board_core::table::Key<cad_board::api::NodeKind>)>
+pub fn cad_board::api::AdoptedId::unknown(self) -> cad_board::api::BoardError
 impl board_core::handle::Stored<cad_board::api::Cad, cad_board::api::Board> for cad_board::api::BalloonId
 pub fn cad_board::api::BalloonId::admit(&cad_board::api::Board, &cad_board::api::Balloon) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::BalloonId::edges(&cad_board::api::Board, &cad_board::api::Balloon) -> alloc::vec::Vec<(cad_board::api::EdgeKind, board_core::table::Key<cad_board::api::NodeKind>)>
@@ -1743,6 +1816,17 @@ impl core::fmt::Debug for cad_board::api::BoundingBox
 pub fn cad_board::api::BoundingBox::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::BoundingBox
 pub struct cad_board::api::Cad
+impl board_core::handle::Handle<cad_board::api::Cad> for cad_board::api::AdoptedId
+pub type cad_board::api::AdoptedId::Fact = never
+pub type cad_board::api::AdoptedId::Record = cad_board::api::Adopted
+pub type cad_board::api::AdoptedId::Resolved = never
+pub fn cad_board::api::AdoptedId::at(usize) -> Self
+pub fn cad_board::api::AdoptedId::key(self) -> board_core::table::Key<cad_board::api::NodeKind>
+pub fn cad_board::api::AdoptedId::keys(&board_core::table::Table<cad_board::api::Cad>) -> alloc::vec::Vec<board_core::table::Key<cad_board::api::NodeKind>>
+pub fn cad_board::api::AdoptedId::record(&cad_board::table::Record) -> core::option::Option<&cad_board::api::Adopted>
+pub fn cad_board::api::AdoptedId::resolution(&cad_board::table::Resolved) -> core::option::Option<&board_core::resolution::Resolution<core::convert::Infallible>>
+pub fn cad_board::api::AdoptedId::wrap(cad_board::api::Adopted) -> cad_board::table::Record
+pub fn cad_board::api::AdoptedId::wrap_resolution(board_core::resolution::Resolution<core::convert::Infallible>) -> core::option::Option<cad_board::table::Resolved>
 impl board_core::handle::Handle<cad_board::api::Cad> for cad_board::api::BalloonId
 pub type cad_board::api::BalloonId::Fact = cad_board::api::BalloonFact
 pub type cad_board::api::BalloonId::Record = cad_board::api::Balloon
@@ -1936,6 +2020,8 @@ pub fn cad_board::api::Board::admit_edge(&self, cad_board::api::EdgeKind, board_
 pub fn cad_board::api::Board::does_not_resolve() -> cad_board::api::BoardError
 pub fn cad_board::api::Board::table(&self) -> &board_core::table::Table<cad_board::api::Cad>
 pub fn cad_board::api::Board::table_mut(&mut self) -> &mut board_core::table::Table<cad_board::api::Cad>
+impl board_core::handle::Node<cad_board::api::Cad> for cad_board::api::Adopted
+pub type cad_board::api::Adopted::Id = cad_board::api::AdoptedId
 impl board_core::handle::Node<cad_board::api::Cad> for cad_board::api::Balloon
 pub type cad_board::api::Balloon::Id = cad_board::api::BalloonId
 impl board_core::handle::Node<cad_board::api::Cad> for cad_board::api::Bom
@@ -1968,6 +2054,11 @@ impl board_core::handle::Node<cad_board::api::Cad> for cad_board::api::Sheet
 pub type cad_board::api::Sheet::Id = cad_board::api::SheetId
 impl board_core::handle::Node<cad_board::api::Cad> for cad_board::api::View
 pub type cad_board::api::View::Id = cad_board::api::ViewId
+impl board_core::handle::Stored<cad_board::api::Cad, cad_board::api::Board> for cad_board::api::AdoptedId
+pub fn cad_board::api::AdoptedId::admit(&cad_board::api::Board, &cad_board::api::Adopted) -> core::result::Result<(), cad_board::api::BoardError>
+pub fn cad_board::api::AdoptedId::fact(&cad_board::api::Board, Self, core::convert::Infallible) -> core::result::Result<cad_board::table::Fact, cad_board::api::BoardError>
+pub fn cad_board::api::AdoptedId::incoming(&cad_board::api::Board, &cad_board::api::Adopted) -> alloc::vec::Vec<(cad_board::api::EdgeKind, board_core::table::Key<cad_board::api::NodeKind>)>
+pub fn cad_board::api::AdoptedId::unknown(self) -> cad_board::api::BoardError
 impl board_core::handle::Stored<cad_board::api::Cad, cad_board::api::Board> for cad_board::api::BalloonId
 pub fn cad_board::api::BalloonId::admit(&cad_board::api::Board, &cad_board::api::Balloon) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::BalloonId::edges(&cad_board::api::Board, &cad_board::api::Balloon) -> alloc::vec::Vec<(cad_board::api::EdgeKind, board_core::table::Key<cad_board::api::NodeKind>)>

@@ -139,6 +139,14 @@ fn emit_body(w: &mut String, b: &BodyStart) {
 
 fn emit_feature(w: &mut String, f: &Feature) {
     match f {
+        // a solid read from a file, outside any body: transport, the file's
+        // content named by its hash so a changed file is a changed script
+        Feature::Import { name, path, hash } => {
+            emitln!(w, "f = doc.addObject('Part::Feature', '{name}')");
+            emitln!(w, "# content blake3 {hash}");
+            emitln!(w, "f.Shape = Part.read({path:?})");
+            emitln!(w, "ops.append(f)");
+        }
         Feature::Boolean {
             name,
             op,

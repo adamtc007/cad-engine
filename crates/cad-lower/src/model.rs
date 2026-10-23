@@ -181,6 +181,14 @@ pub enum Feature {
         base: String,
         tool: String,
     },
+    /// A solid read from a file, outside any body, with no history (T4.3):
+    /// the file at `path`, read as it was hashed (`hash`, in hex, so a
+    /// changed file is a changed document).
+    Import {
+        name: String,
+        path: String,
+        hash: String,
+    },
 }
 
 /// A solid operation's kind (T4.3).
@@ -193,7 +201,7 @@ pub enum BooleanOp {
 
 /// A body the history starts, after the first: at the feature index `at`,
 /// named `name`, on the feature `base` where it goes on from a boolean
-/// (T4.3); a blank's starts on nothing.
+/// or an import (T4.3); a blank's starts on nothing.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BodyStart {
     pub at: usize,
@@ -216,7 +224,8 @@ impl Feature {
             | Feature::GridPattern { name, .. }
             | Feature::Revolution { name, .. }
             | Feature::Groove { name, .. }
-            | Feature::Boolean { name, .. } => name,
+            | Feature::Boolean { name, .. }
+            | Feature::Import { name, .. } => name,
         }
     }
 }

@@ -74,6 +74,10 @@ pub(crate) enum Op {
     Part,
     /// `library`: a file of definitions brought into scope by their names.
     Library,
+    /// `import`: a solid read from a file, a body of its own (T4.3).
+    Import,
+    /// `adopt`: a name for faces of an import (T4.3).
+    Adopt,
     /// `instance`: an instance of a part on the assembly (layer 8).
     Instance,
     /// `place`: where an instance is.
@@ -152,6 +156,10 @@ pub enum Select {
     FloorOf,
     /// Two sets of faces as one.
     Union,
+    /// Of a set, the faces of a kind of surface (T4.3).
+    Kind(cad_board::api::FaceKind),
+    /// Of a set, the cylinders of a diameter (T4.3).
+    OfDiameter,
 }
 
 impl Op {
@@ -206,6 +214,13 @@ impl Op {
             "select-dressed" => Some(Op::Select(Select::DressedBy)),
             "select-floor" => Some(Op::Select(Select::FloorOf)),
             "select-union" => Some(Op::Select(Select::Union)),
+            "select-cylinders" => {
+                Some(Op::Select(Select::Kind(cad_board::api::FaceKind::Cylinder)))
+            }
+            "select-planes" => Some(Op::Select(Select::Kind(cad_board::api::FaceKind::Plane))),
+            "select-of-diameter" => Some(Op::Select(Select::OfDiameter)),
+            "adopt" => Some(Op::Adopt),
+            "import" => Some(Op::Import),
             "revolve" => Some(Op::Revolve),
             "groove" => Some(Op::Groove),
             "turn-shoulder" => Some(Op::Shoulder),
@@ -327,6 +342,9 @@ pub struct Lexicon {
     /// The library files read for a design, by the file as written: their
     /// source, for `library` to bring their definitions into scope.
     libraries: BTreeMap<String, String>,
+    /// The files a design imports, by the file as written: where each was
+    /// read from and the content hash of what was read (T4.3).
+    imports: BTreeMap<String, (String, cad_board::api::Hash)>,
 }
 
 fn slot<'a>(atom: &'a RawAtom, key: &str) -> Option<&'a RawValue> {
@@ -519,6 +537,7 @@ impl Lexicon {
             entries,
             index,
             libraries: BTreeMap::new(),
+            imports: BTreeMap::new(),
         })
     }
 
@@ -555,6 +574,7 @@ impl Lexicon {
             entries,
             index,
             libraries: BTreeMap::new(),
+            imports: BTreeMap::new(),
         })
     }
 
@@ -575,6 +595,22 @@ impl Lexicon {
     /// design's libraries beside them, never in a pack of the base.
     pub fn add_library(&mut self, file: impl Into<String>, source: impl Into<String>) {
         self.libraries.insert(file.into(), source.into());
+    }
+
+    /// The file `file` (as a design names it) read from `path`, its content
+    /// hashed, for `import "<file>"` to bring in (T4.3).
+    pub fn add_import(
+        &mut self,
+        file: impl Into<String>,
+        path: impl Into<String>,
+        hash: cad_board::api::Hash,
+    ) {
+        self.imports.insert(file.into(), (path.into(), hash));
+    }
+
+    /// Where the import `file` was read from and the hash of what was read.
+    pub(crate) fn import(&self, file: &str) -> Option<(&str, cad_board::api::Hash)> {
+        self.imports.get(file).map(|(p, h)| (p.as_str(), *h))
     }
 
     /// The source of the library read from `file`, if it was.
@@ -645,7 +681,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 74] = [
+    const BASE: [&str; 79] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -720,6 +756,11 @@ mod tests {
         "cut",
         "common",
         "library",
+        "import",
+        "cylinders",
+        "planes",
+        "of-diameter",
+        "adopt",
     ];
 
     #[test]
@@ -811,6 +852,7 @@ mod tests {
         assert_eq!(
             labelled,
             vec![
+                "adopt",
                 "arc",
                 "axis-through",
                 "balloon",
@@ -825,6 +867,7 @@ mod tests {
                 "fillet",
                 "fuse",
                 "groove",
+                "import",
                 "instance",
                 "journal",
                 "line",

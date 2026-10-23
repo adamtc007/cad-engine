@@ -192,7 +192,8 @@ impl Machine<'_> {
                 FeatureKind::Revolve
                 | FeatureKind::Loft
                 | FeatureKind::Sweep
-                | FeatureKind::Mirror => return None,
+                | FeatureKind::Mirror
+                | FeatureKind::Import => return None,
             }
         }
         (!out.is_empty()).then_some(out)
@@ -439,6 +440,7 @@ impl Machine<'_> {
                 turn: None,
                 blank: false,
                 operands,
+                import: None,
             }));
         }
         if let Some(path) = bind {

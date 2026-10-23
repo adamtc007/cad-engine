@@ -19,6 +19,16 @@
   :gloss "raise a solid of its own from a fully constrained sketch, on nothing: a new piece, its body apart"
   :example "pin-end 30 mm blank :as dowel")
 
+(word import
+  :inputs []
+  :outputs [(solid solid)]
+  :file true
+  :labels true
+  :binds import
+  :op import
+  :gloss "a solid read from the STEP file named, relative to this one, and named by :as: a body of its own with no history, its faces named only by adopting them; its content is hashed as a part's is"
+  :example "import \"cap.step\" :as cap")
+
 (word fuse
   :inputs [(base solid) (tool solid)]
   :outputs [(solid solid)]

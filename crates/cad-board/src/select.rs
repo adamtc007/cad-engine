@@ -103,6 +103,21 @@ pub enum RefExpr {
     /// T4.3): a cut's walls where the tool went, a fuse's or a common's
     /// faces from the tool.
     Made(NodeId),
+    /// Every face of a solid read from a file (T4.3): it has no history to
+    /// name them by, so they are adopted by the geometric selectors.
+    Imported(NodeId),
+    /// Of a set of faces, those of a kind of surface: the cylinders, the planes.
+    OfKind(RefId, FaceKind),
+    /// Of a set of faces, the cylinders of a diameter, in micrometres (a
+    /// whole number, so the expression stays comparable).
+    OfDiameter(RefId, u64),
+}
+
+/// The kinds of surface `cylinders` and `planes` keep.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FaceKind {
+    Plane,
+    Cylinder,
 }
 
 /// What `nearest` measures from: the faces of a reference (an end), or a datum.
@@ -160,7 +175,10 @@ impl RefExpr {
             | RefExpr::DressedBy(_)
             | RefExpr::FloorOf(_)
             | RefExpr::Union(..)
-            | RefExpr::Made(_) => TopologyKind::Face,
+            | RefExpr::Made(_)
+            | RefExpr::Imported(_)
+            | RefExpr::OfKind(..)
+            | RefExpr::OfDiameter(..) => TopologyKind::Face,
             RefExpr::EdgesOf(_)
             | RefExpr::Filter(..)
             | RefExpr::Around(_)
@@ -301,7 +319,10 @@ pub fn resolve_at(board: &Board, id: RefId, at: Cursor, topology: &Topology) -> 
         | RefExpr::Extreme(..)
         | RefExpr::Nth(..)
         | RefExpr::DressedBy(_)
-        | RefExpr::FloorOf(_) => board
+        | RefExpr::FloorOf(_)
+        | RefExpr::Imported(_)
+        | RefExpr::OfKind(..)
+        | RefExpr::OfDiameter(..) => board
             .producer(id)
             .and_then(|f| board.blocked_by(f))
             .or_else(|| board.tip(at).and_then(|t| board.blocked_by(t))),
@@ -452,6 +473,40 @@ pub fn resolve_at(board: &Board, id: RefId, at: Cursor, topology: &Topology) -> 
                 }
             }
             Resolution::Resolved(ElementSet::of_faces(base, faces))
+        }
+        // an import's faces, every one: carried to the piece as it stands
+        RefExpr::Imported(f) => {
+            let Some(own) = shape_of(board, topology, f) else {
+                return lost(LostReason::ProducerGone);
+            };
+            carry_swept(false, &own.faces, f, base, base_shape)
+        }
+        RefExpr::OfKind(inner, kind) => {
+            let Some(faces) = inner_set(board, topology, inner, at, TopologyKind::Face) else {
+                return lost(LostReason::InputNotResolved);
+            };
+            keeping(faces, |f| match (kind, f.surface) {
+                (FaceKind::Plane, Surface::Plane { .. })
+                | (FaceKind::Cylinder, Surface::Cylinder { .. }) => true,
+                (
+                    FaceKind::Plane | FaceKind::Cylinder,
+                    Surface::Plane { .. }
+                    | Surface::Cylinder { .. }
+                    | Surface::Cone { .. }
+                    | Surface::Other,
+                ) => false,
+            })
+        }
+        RefExpr::OfDiameter(inner, micrometres) => {
+            let Some(faces) = inner_set(board, topology, inner, at, TopologyKind::Face) else {
+                return lost(LostReason::InputNotResolved);
+            };
+            // to the micrometre the expression holds the diameter to
+            let d = f64::from(u32::try_from(micrometres).unwrap_or(u32::MAX)) / 1000.0;
+            keeping(
+                faces,
+                |f| matches!(f.surface, Surface::Cylinder { radius, .. } if (2.0 * radius - d).abs() < 5e-4),
+            )
         }
         RefExpr::Nearest(inner, near) => {
             let Some(faces) = inner_set(board, topology, inner, at, TopologyKind::Face) else {
@@ -770,6 +825,12 @@ fn faces_floor(
 
 // ---- the turner's selectors ---------------------------------------------------
 
+/// The faces of a resolved set `keep` holds of; Lost where none does.
+fn keeping(set: ElementSet, keep: impl Fn(&FaceInfo) -> bool) -> Outcome {
+    let faces: Vec<FaceInfo> = set.faces.into_iter().filter(|f| keep(f)).collect();
+    non_empty(ElementSet::of_faces(set.base, faces))
+}
+
 /// The edges of the base's shape `meets` holds of: where faces meet.
 fn meeting(base: NodeId, base_shape: &Shape, meets: impl Fn(&EdgeInfo) -> bool) -> Outcome {
     let edges: Vec<EdgeInfo> = base_shape
@@ -865,7 +926,12 @@ pub fn shapes_read(board: &Board, id: RefId) -> Vec<NodeId> {
         .filter_map(|at| board.tip(at))
         .collect();
     match board.ref_expr(id) {
-        Some(RefExpr::Around(f) | RefExpr::Swept { feature: f, .. } | RefExpr::FloorOf(f)) => {
+        Some(
+            RefExpr::Around(f)
+            | RefExpr::Swept { feature: f, .. }
+            | RefExpr::FloorOf(f)
+            | RefExpr::Imported(f),
+        ) => {
             read.push(f);
         }
         // a boolean's faces from its tool: its own shape, the tool's, the base's
@@ -900,6 +966,8 @@ pub fn shapes_read(board: &Board, id: RefId) -> Vec<NodeId> {
             | RefExpr::Filter(inner, _)
             | RefExpr::RidgesOf(inner)
             | RefExpr::Extreme(inner, _)
+            | RefExpr::OfKind(inner, _)
+            | RefExpr::OfDiameter(inner, _)
             | RefExpr::Nearest(inner, Near::Datum(_)),
         ) => {
             read.extend(shapes_read(board, inner));
@@ -977,7 +1045,10 @@ fn faces_of_sweep(
         | RefExpr::Extreme(..)
         | RefExpr::Nth(..)
         | RefExpr::DressedBy(_)
-        | RefExpr::FloorOf(_) => Origin::Lateral,
+        | RefExpr::FloorOf(_)
+        | RefExpr::Imported(_)
+        | RefExpr::OfKind(..)
+        | RefExpr::OfDiameter(..) => Origin::Lateral,
     };
     // a side is one of the swept faces: the ones that face that way
     let facing = |f: &FaceInfo| match expr {
@@ -1002,7 +1073,10 @@ fn faces_of_sweep(
         | RefExpr::Extreme(..)
         | RefExpr::Nth(..)
         | RefExpr::DressedBy(_)
-        | RefExpr::FloorOf(_) => true,
+        | RefExpr::FloorOf(_)
+        | RefExpr::Imported(_)
+        | RefExpr::OfKind(..)
+        | RefExpr::OfDiameter(..) => true,
     };
     let by_origin: Vec<FaceInfo> = own
         .faces
@@ -1080,7 +1154,10 @@ fn faces_by_geometry(expr: RefExpr, own: &Shape) -> Vec<FaceInfo> {
         | RefExpr::Extreme(..)
         | RefExpr::Nth(..)
         | RefExpr::DressedBy(_)
-        | RefExpr::FloorOf(_) => Vec::new(),
+        | RefExpr::FloorOf(_)
+        | RefExpr::Imported(_)
+        | RefExpr::OfKind(..)
+        | RefExpr::OfDiameter(..) => Vec::new(),
     }
 }
 
@@ -1340,7 +1417,8 @@ fn expect(board: &Board, feature: NodeId, e: &SketchElement) -> Option<Expect> {
         | FeatureKind::Chamfer
         | FeatureKind::Pattern
         | FeatureKind::Mirror
-        | FeatureKind::Boolean => None,
+        | FeatureKind::Boolean
+        | FeatureKind::Import => None,
     }
 }
 

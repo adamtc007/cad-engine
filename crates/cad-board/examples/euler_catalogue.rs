@@ -545,6 +545,12 @@ fn main() {
             "cad-core-003",
         ),
         (
+            "import",
+            "any (a solid read from a STEP file, with no history)",
+            "gap: `Imported`, the kernel reads the file's counts; a cut into it is the kernel's to count too (`NeedsRehearsal(BooleanWithBase)`: it has no pad whose outline holds the cut)",
+            "1.1.4 (the turned cap, V6 E9 F6 L9 S1 G1), cad-core-003",
+        ),
+        (
             "pattern of a cut into a revolve",
             "copies turned off the world's axes",
             "gap: `NeedsRehearsal(Transform)`, the kernel settles: a footprint holds outlines along the world's axes only, so the copies are not judged",

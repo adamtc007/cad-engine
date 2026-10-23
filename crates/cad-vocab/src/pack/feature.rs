@@ -207,7 +207,8 @@ impl Machine<'_> {
             | FeatureKind::Hole
             | FeatureKind::Pattern
             | FeatureKind::Mirror
-            | FeatureKind::Boolean => "radius",
+            | FeatureKind::Boolean
+            | FeatureKind::Import => "radius",
         };
         if !self.positive(&e.name, operand, size, loc) {
             return None;
@@ -320,6 +321,7 @@ impl Machine<'_> {
                 turn: None,
                 blank: false,
                 operands: None,
+                import: None,
             }));
         }
         if let Some(path) = bind {
@@ -373,7 +375,8 @@ impl Machine<'_> {
                         | FeatureKind::Loft
                         | FeatureKind::Sweep
                         | FeatureKind::Mirror
-                        | FeatureKind::Boolean => false,
+                        | FeatureKind::Boolean
+                        | FeatureKind::Import => false,
                     }
             }
             (None, Some(_)) => match kind {
@@ -387,7 +390,8 @@ impl Machine<'_> {
                 | FeatureKind::Loft
                 | FeatureKind::Sweep
                 | FeatureKind::Mirror
-                | FeatureKind::Boolean => true,
+                | FeatureKind::Boolean
+                | FeatureKind::Import => true,
             },
             (Some(_), Some(_)) | (None, None) => false,
         }
@@ -934,6 +938,7 @@ impl Machine<'_> {
                 turn: None,
                 blank: false,
                 operands: None,
+                import: None,
             }));
         }
         if let Some(path) = bind {
@@ -1319,6 +1324,7 @@ impl Machine<'_> {
                     turn,
                     blank,
                     operands: None,
+                    import: None,
                 }));
             }
             _ => self.program.complete = false,

@@ -440,7 +440,12 @@ impl Kind {
             | Word::Blank
             | Word::Fuse
             | Word::Cut
-            | Word::Common => return None,
+            | Word::Common
+            | Word::Import
+            | Word::Cylinders
+            | Word::Planes
+            | Word::OfDiameter
+            | Word::Adopt => return None,
         })
     }
 }

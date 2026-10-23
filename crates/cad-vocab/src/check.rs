@@ -69,6 +69,8 @@ pub struct Report {
     /// The libraries the source names, in order, each with the content hash
     /// of the source it was read from (`None` for one not read).
     pub(crate) libraries: Vec<(String, Option<cad_board::api::Hash>)>,
+    /// The files the source imports, as written, in order (T4.3).
+    pub(crate) imports: Vec<String>,
     #[cfg(any(test, feature = "test-fixtures"))]
     pub(crate) stack: Vec<Ty>,
     /// Builds the board could not predict and `known` does not cover: the
@@ -325,6 +327,12 @@ impl Report {
         &self.libraries
     }
 
+    /// The files the source imports (`import "<file>"`), in order, as
+    /// written: what to read beside the design (T4.3).
+    pub fn imports(&self) -> &[String] {
+        &self.imports
+    }
+
     pub fn has_errors(&self) -> bool {
         self.problems
             .iter()
@@ -497,6 +505,7 @@ fn run_all<'a>(
     Report {
         definitions,
         libraries: m.libraries,
+        imports: m.imports,
         board: m.board,
         #[cfg(any(test, feature = "test-fixtures"))]
         solids: m.stack.iter().filter_map(|s| s.value.solid()).collect(),
@@ -1335,6 +1344,8 @@ pub(crate) struct Machine<'a> {
     pub(crate) libraries: Vec<(String, Option<cad_board::api::Hash>)>,
     /// The definitions the libraries brought in, in order.
     pub(crate) brought: Vec<String>,
+    /// The files the source imports, as written, in order (T4.3).
+    pub(crate) imports: Vec<String>,
     pub(crate) names: HashMap<String, Slot>,
     pub(crate) open: Option<Open>,
     pub(crate) last: Option<Last>,
@@ -1495,6 +1506,7 @@ impl<'a> Machine<'a> {
             defined: Vec::new(),
             libraries: Vec::new(),
             brought: Vec::new(),
+            imports: Vec::new(),
             names: HashMap::new(),
             open: None,
             last: None,
@@ -2650,6 +2662,8 @@ impl<'a> Machine<'a> {
                 | Op::Tbd
                 | Op::Part
                 | Op::Library
+                | Op::Import
+                | Op::Adopt
                 | Op::Instance
                 | Op::Place
                 | Op::InterfaceOf
@@ -2844,6 +2858,8 @@ impl<'a> Machine<'a> {
                 self.library(name, loc);
                 Some(Vec::new())
             }
+            Op::Import => self.import(e, name, label, loc),
+            Op::Adopt => self.adopt(e, args, label, loc),
             Op::Instance => self.instance(e, args, label, loc),
             Op::Place => self.place(args, named, loc),
             Op::InterfaceOf => self.interface_of(e, args, name, loc),

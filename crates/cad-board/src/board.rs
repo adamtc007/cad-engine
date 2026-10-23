@@ -203,6 +203,7 @@ pub enum BoardError {
     UnknownBalloon(crate::balloon::BalloonId),
     UnknownBomTable(crate::balloon::BomTableId),
     UnknownExpansion(crate::expansion::ExpansionId),
+    UnknownAdopted(crate::adopt::AdoptedId),
     /// The kernel reports a balloon elsewhere than the board placed it: its
     /// tip and bubble placed (none yet), and as reported.
     BalloonMoved {
@@ -294,10 +295,15 @@ pub enum Word {
     Fuse,
     Cut,
     Common,
+    Import,
+    Cylinders,
+    Planes,
+    OfDiameter,
+    Adopt,
 }
 
 impl Word {
-    pub(crate) const ALL: [Word; 57] = [
+    pub(crate) const ALL: [Word; 62] = [
         Word::Sketch,
         Word::Pad,
         Word::Pocket,
@@ -355,6 +361,11 @@ impl Word {
         Word::Fuse,
         Word::Cut,
         Word::Common,
+        Word::Import,
+        Word::Cylinders,
+        Word::Planes,
+        Word::OfDiameter,
+        Word::Adopt,
     ];
 
     pub fn gloss(self) -> &'static str {
@@ -416,6 +427,11 @@ impl Word {
             Word::Fuse => "make two solids one",
             Word::Cut => "take one solid away from another",
             Word::Common => "keep what two solids have in common",
+            Word::Import => "bring in a solid read from a file, a body of its own",
+            Word::Cylinders => "keep the cylinders of a set of faces",
+            Word::Planes => "keep the planes of a set of faces",
+            Word::OfDiameter => "keep the cylinders of a set of a diameter",
+            Word::Adopt => "name faces of an imported solid",
         }
     }
 
@@ -479,6 +495,11 @@ impl Word {
             Word::Fuse => "fuse",
             Word::Cut => "cut",
             Word::Common => "common",
+            Word::Import => "import",
+            Word::Cylinders => "cylinders",
+            Word::Planes => "planes",
+            Word::OfDiameter => "of-diameter",
+            Word::Adopt => "adopt",
         }
     }
 }
@@ -534,7 +555,8 @@ fn undecided(gap: Gap) -> bool {
         | Gap::NeedsReference
         | Gap::ManyProfiles
         | Gap::NotModelled
-        | Gap::BaseNotBuilt => true,
+        | Gap::BaseNotBuilt
+        | Gap::Imported => true,
         Gap::DegenerateProfile
         | Gap::NoProfile
         | Gap::NoBaseSolid
@@ -573,6 +595,9 @@ pub enum NodeFact {
     Blank,
     /// A boolean's operation, and how its two solids lie.
     Boolean(SolidOp, Meeting),
+    /// An import's file, by the content hash of what was read from it: a
+    /// changed file is a changed step (T4.3).
+    Imported(board_core::api::Hash),
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -821,6 +846,12 @@ impl Board {
                 }
                 Fact::Boolean(op, meeting)
             }
+            NodeFact::Imported(hash) => {
+                if self.feature_kind(id)? != FeatureKind::Import {
+                    return Err(BoardError::NotAFeature(id));
+                }
+                Fact::Imported(hash)
+            }
         })
     }
 
@@ -898,6 +929,11 @@ impl Board {
                     return Err(BoardError::NotACut(op));
                 }
             }
+            RefExpr::Imported(f) => {
+                if feature(self, f)? != FeatureKind::Import {
+                    return Err(BoardError::NotASweep(f));
+                }
+            }
             RefExpr::FloorOf(f) => {
                 feature(self, f)?;
                 if !self.floored(f) {
@@ -943,6 +979,8 @@ impl Board {
             // the turner's selectors narrow sets made at this tip
             RefExpr::RidgesOf(a)
             | RefExpr::Extreme(a, _)
+            | RefExpr::OfKind(a, _)
+            | RefExpr::OfDiameter(a, _)
             | RefExpr::Nearest(a, crate::select::Near::Datum(_)) => {
                 let was = self.ref_at(a).ok_or(BoardError::UnknownReference(a))?;
                 if self.tip(was) != self.tip(at) {
@@ -987,7 +1025,10 @@ impl Board {
             | RefExpr::Extreme(..)
             | RefExpr::Nth(..)
             | RefExpr::DressedBy(_)
-            | RefExpr::FloorOf(_) => None,
+            | RefExpr::FloorOf(_)
+            | RefExpr::Imported(_)
+            | RefExpr::OfKind(..)
+            | RefExpr::OfDiameter(..) => None,
         }
     }
 
@@ -1581,6 +1622,20 @@ impl Board {
                 };
                 format!("{} {to} nearest", self.describe_ref(r))
             }
+            Some(RefExpr::Imported(f)) => format!("{} faces-of", name(f)),
+            Some(RefExpr::OfKind(r, kind)) => format!(
+                "{} {}",
+                self.describe_ref(r),
+                match kind {
+                    crate::select::FaceKind::Plane => "planes",
+                    crate::select::FaceKind::Cylinder => "cylinders",
+                }
+            ),
+            Some(RefExpr::OfDiameter(r, micrometres)) => format!(
+                "{} Ø{} mm of-diameter",
+                self.describe_ref(r),
+                f64::from(u32::try_from(micrometres).unwrap_or(u32::MAX)) / 1000.0
+            ),
             Some(RefExpr::Extreme(r, largest)) => format!(
                 "{} {}",
                 self.describe_ref(r),
@@ -1758,6 +1813,8 @@ impl Board {
             }
             FeatureKind::Fillet | FeatureKind::Chamfer => return self.local_op(id),
             FeatureKind::Boolean => return self.boolean_op(id),
+            // read, not made: the kernel says what the file holds
+            FeatureKind::Import => return Err(Gap::Imported),
         };
         let profiles = self.profiles(id);
         if profiles.is_empty() {
@@ -1865,7 +1922,8 @@ impl Board {
                     | FeatureKind::Fillet
                     | FeatureKind::Chamfer
                     | FeatureKind::Mirror
-                    | FeatureKind::Boolean => return None,
+                    | FeatureKind::Boolean
+                    | FeatureKind::Import => return None,
                 }
             }
             Some(lathe)
@@ -2060,6 +2118,11 @@ impl Board {
     /// Whether a pad stands on nothing: a new body's first solid.
     pub(crate) fn blank(&self, feature: NodeId) -> bool {
         self.facts(feature.key()).contains(&Fact::Blank)
+    }
+
+    /// Whether a feature is a solid read from a file: a new body's first.
+    pub(crate) fn imported(&self, feature: NodeId) -> bool {
+        self.feature_kind(feature) == Ok(FeatureKind::Import)
     }
 
     /// A boolean's operation and how its two solids lie.
@@ -2641,6 +2704,8 @@ impl Board {
                 Some(p) => legal(vec![p]),
                 None => Verdict::Illegal(Why::NoFreeProfile),
             },
+            // a file read: nothing on the board before it is needed
+            Word::Import => legal(vec![]),
             Word::Revolve | Word::Blank => match self.free_profile(at) {
                 Some(p) => legal(vec![p]),
                 None => Verdict::Illegal(Why::NoFreeProfile),
@@ -2681,6 +2746,18 @@ impl Board {
                     legal(blind)
                 }
             }
+            // a name for faces of an import, and only of one
+            Word::Adopt => {
+                let read: Vec<NodeId> = (0..at.index().min(self.table.ordered_len()))
+                    .map(NodeId)
+                    .filter(|f| self.stands(*f, at) && self.imported(*f))
+                    .collect();
+                if read.is_empty() {
+                    Verdict::Illegal(Why::NoFace)
+                } else {
+                    legal(read)
+                }
+            }
             Word::FaceOf | Word::FacesOf => {
                 let swept: Vec<NodeId> = (0..at.index().min(self.table.ordered_len()))
                     .map(NodeId)
@@ -2693,6 +2770,7 @@ impl Board {
                                         | FeatureKind::Pocket
                                         | FeatureKind::Revolve
                                         | FeatureKind::Groove
+                                        | FeatureKind::Import
                                 )
                             })
                     })
@@ -2737,6 +2815,9 @@ impl Board {
             | Word::Nearest
             | Word::Largest
             | Word::Smallest
+            | Word::Cylinders
+            | Word::Planes
+            | Word::OfDiameter
             | Word::From => match self.acted_on(at) {
                 Some(tip) => legal(vec![tip]),
                 None if !self.iter::<PartId>().is_empty() => legal(vec![]),
@@ -2876,7 +2957,7 @@ impl Order<Cad> for Board {
     fn base(&self, step: NodeId) -> Option<NodeId> {
         match self.get(step)? {
             HistoryNode::Sketch { .. } => None,
-            HistoryNode::Feature { .. } if self.blank(step) => None,
+            HistoryNode::Feature { .. } if self.blank(step) || self.imported(step) => None,
             HistoryNode::Feature { .. } => match self.operands(step) {
                 Some((base, _)) => Some(base),
                 None => self.tip(before(step)),

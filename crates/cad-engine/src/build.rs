@@ -6,8 +6,8 @@ use std::path::Path;
 
 use cad_board::api::{
     Board, BoardError, BoundingBox, Datum, DatumId, DimensionFact, DimensionId, Euler, ExportId,
-    Exported, Facts, FeatureState, Hash, InstanceId, RefId, Reference, Resolution, Topology,
-    ViewId, Why, shapes_read,
+    Exported, Facts, FeatureState, Hash, InstanceId, InterfaceId, RefId, Reference, Resolution,
+    Topology, ViewId, Why, shapes_read,
 };
 use cad_freecad::api::{
     Frame, Report as KernelReport, RunError, counts, datum_frame, dimension_value, frame, topology,
@@ -825,7 +825,17 @@ pub(crate) fn rounds(
                     .map(Reference::at)
                     .is_some_and(|at| at.index() <= cut)
         });
-        if unresolved {
+        // an interface is resolved at the finished piece, once the shapes
+        // cover it: where every reference resolved before the history ran
+        // to its end (an import's adopted faces), the shapes are taken now
+        let interfaces_wait = cut == rep.program().items().len()
+            && covered < cut
+            && rep
+                .board()
+                .iter::<InterfaceId>()
+                .iter()
+                .any(|i| rep.board().resolution(*i).is_none());
+        if unresolved || interfaces_wait {
             shapes = Some(topology(&report, &objects));
             covered = cut;
         }
@@ -867,7 +877,7 @@ pub(crate) fn rounds(
             last = Some(rep);
             continue;
         }
-        if !learned.is_empty() || unresolved {
+        if !learned.is_empty() || unresolved || interfaces_wait {
             known.extend(learned);
             last = Some(rep);
             continue;

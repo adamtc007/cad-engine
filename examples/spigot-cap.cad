@@ -1,0 +1,10 @@
+\ A turned bearing cap: a Ø40 spigot 10 long that sits in the housing's bore, a Ø70 flange 6 thick that closes it, and a Ø20 bore through for the shaft. The fixture the import is tested with is this, exported as STEP.
+xy sketch profile :at 0 mm
+  0 mm 10 mm at Ø40 mm shoulder :as spigot-end
+  10 mm journal :as spigot
+  Ø70 mm shoulder :as shoulder
+  6 mm journal :as flange
+  Ø20 mm shoulder :as front
+  0 mm 10 mm at line :as bore
+end-sketch
+profile revolve :about x :as cap

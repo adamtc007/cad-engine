@@ -23,6 +23,7 @@
     )
 )]
 
+mod adopt;
 mod assembly;
 mod balloon;
 mod board;
@@ -54,6 +55,7 @@ mod topology;
 mod turned;
 
 pub mod api {
+    pub use crate::adopt::{Adopted, AdoptedId};
     pub use crate::assembly::{
         BoundingBox, CylinderSite, Envelope, Instance, InstanceFact, InstanceId, InterfaceGeometry,
         Part, PartFacts, PartInterface, PartSource, Placement, PlaneSite, Prediction,
@@ -99,7 +101,7 @@ pub mod api {
     pub use crate::mate::{FitReport, Mate, MateEnd, MateId, MateRefusal, Mating};
     pub use crate::reference::{Binding, Candidates, LostReason, Query, Rebind, Resolution};
     pub use crate::select::{
-        ElementSet, Near, Orientation, RefExpr, RefId, Side, picks, resolve, resolve_at,
+        ElementSet, FaceKind, Near, Orientation, RefExpr, RefId, Side, picks, resolve, resolve_at,
         shapes_read,
     };
     pub use crate::solve::{Mobility, NECESSARY_NOT_SUFFICIENT};

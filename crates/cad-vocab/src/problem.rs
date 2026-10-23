@@ -347,6 +347,12 @@ pub enum ProblemKind {
         file: String,
         why: String,
     },
+    /// `import "<file>"` or `adopt` that cannot be made: the file as
+    /// written (or the word), and why (T4.3).
+    Import {
+        file: String,
+        why: String,
+    },
     /// A name given with a dot in it: the dot is qualification's and a
     /// set's index's (`profile.journal-2`, `lobe.3`), so a user name may not
     /// contain one (V&S naming rules).
@@ -451,6 +457,7 @@ impl ProblemKind {
             ProblemKind::DottedName(_) => "C0080",
             ProblemKind::Boolean { .. } => "C0081",
             ProblemKind::Library { .. } => "C0082",
+            ProblemKind::Import { .. } => "C0083",
             ProblemKind::NearDuplicate { .. } => "W0002",
             // rule 11: a long definition is factored, but the source is sound
             ProblemKind::LongDefinition { .. } => "W0003",
@@ -496,6 +503,7 @@ impl ProblemKind {
             | ProblemKind::Profile { .. }
             | ProblemKind::Boolean { .. }
             | ProblemKind::Library { .. }
+            | ProblemKind::Import { .. }
             | ProblemKind::DottedName(_)
             | ProblemKind::Mate { .. }
             | ProblemKind::UnknownWord(_)
@@ -595,6 +603,7 @@ impl ProblemKind {
             ProblemKind::Profile { word, why } => format!("`{word}`: {why}"),
             ProblemKind::Boolean { word, why } => format!("`{word}`: {why}"),
             ProblemKind::Library { file, why } => format!("library \"{file}\": {why}"),
+            ProblemKind::Import { file, why } => format!("import \"{file}\": {why}"),
             ProblemKind::DottedName(name) => format!(
                 "the name `{name}` has a dot in it: the dot qualifies a name (`profile.journal-2`) and indexes a set (`lobe.3`), so a name may not contain one"
             ),

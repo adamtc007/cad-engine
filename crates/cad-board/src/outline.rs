@@ -142,13 +142,15 @@ impl Board {
             | Record::Bom(_)
             | Record::Balloon(_)
             | Record::BomTable(_)
-            | Record::Expansion(_) => None,
+            | Record::Expansion(_)
+            | Record::Adopted(_) => None,
         }
     }
 
     fn reference_of(&self, key: Key) -> Option<RefId> {
         match self.table.get(key)?.record() {
             Record::Interface(i) => Some(i.reference),
+            Record::Adopted(a) => Some(a.reference),
             Record::Datum(d) => d.from,
             Record::History(_)
             | Record::Reference(_)
@@ -207,6 +209,11 @@ impl Outlines<Cad> for Board {
             Record::History(HistoryNode::Sketch { name, .. }) => {
                 made(name, "sketch").map(Entry::opening)
             }
+            // an import holds the names adopted for its faces, named in it
+            Record::History(HistoryNode::Feature {
+                name,
+                kind: crate::kinds::FeatureKind::Import,
+            }) => made(name, "import").map(Entry::opening),
             Record::History(HistoryNode::Feature { name, kind }) => {
                 made(name, &format!("{kind:?}").to_lowercase())
             }
@@ -243,6 +250,15 @@ impl Outlines<Cad> for Board {
             // a use of a definition: of its word, what it made inside it, shut
             // until it is asked for
             Record::Expansion(e) => made(e.name(), e.word()).map(|e| e.opening().collapsed()),
+            // a name adopted for an import's faces is the import's: `cap.od` is `od` in it
+            Record::Adopted(a) => {
+                let local = self
+                    .label(a.import)
+                    .and_then(|i| a.name().strip_prefix(i))
+                    .and_then(|n| n.strip_prefix('.'))
+                    .unwrap_or(a.name());
+                Some(Entry::new(local, "adopted").of(id_of(key)))
+            }
             // a choice point is its step's, and shows on it
             Record::Reference(_) | Record::Export(_) | Record::Choice(_) => None,
         }
@@ -327,7 +343,8 @@ impl Outlines<Cad> for Board {
             | Record::Bom(_)
             | Record::Balloon(_)
             | Record::BomTable(_)
-            | Record::Expansion(_) => Vec::new(),
+            | Record::Expansion(_)
+            | Record::Adopted(_) => Vec::new(),
         }
     }
 
@@ -397,7 +414,8 @@ impl Outlines<Cad> for Board {
             | Record::Bom(_)
             | Record::Balloon(_)
             | Record::BomTable(_)
-            | Record::Expansion(_) => {}
+            | Record::Expansion(_)
+            | Record::Adopted(_) => {}
         }
         if let Some(set) = self
             .finished(key)
@@ -438,6 +456,8 @@ impl Outlines<Cad> for Board {
                 Fact::Settled(n) => put("settled", n.saturating_add(1).to_string()),
                 Fact::Pending(q) => put("pending", q.missing.clone()),
                 Fact::Blank => put("body", "its own".to_owned()),
+                // the file's content, as it was read: the first twelve hex digits
+                Fact::Imported(h) => put("file", h.hex().chars().take(12).collect()),
                 Fact::Boolean(op, meeting) => {
                     put("op", format!("{op:?}").to_lowercase());
                     put("meeting", format!("{meeting:?}").to_lowercase());
@@ -500,7 +520,7 @@ impl Outlines<Cad> for Board {
                 p.source(),
                 crate::assembly::PartSource::Made { facts: Some(_), .. }
             ),
-            Record::Interface(_) | Record::Datum(_) => self
+            Record::Interface(_) | Record::Datum(_) | Record::Adopted(_) => self
                 .reference_of(key)
                 .and_then(|r| self.resolution(r))
                 .is_some(),

@@ -609,7 +609,7 @@ Read from FreeCAD `871850d`: each type the lowering creates (the recipe table in
 
 | Lowering target | Class chain (App C++; the core `App` classes are hashed, not listed) | The lowering sets (declared in) | Set hash | Chain hash |
 | --- | --- | --- | --- | --- |
-| `PartDesign::Body` | Body > BodyBase > Feature | `Tip` (BodyBase, PropertyLink), `BaseFeature` (BodyBase, PropertyLink) | `2d29e70b430e` (changed, was `0eec07ffbb3f`) | `43af54f21c3d` |
+| `PartDesign::Body` | Body > BodyBase > Feature | `Tip` (BodyBase, PropertyLink), `BaseFeature` (BodyBase, PropertyLink) | `2d29e70b430e` | `43af54f21c3d` |
 | `Sketcher::SketchObject` | SketchObject > Part2DObject > Feature > AttachExtension | `AttachmentSupport` (AttachExtension, PropertyLinkSubList), `MapMode` (AttachExtension, PropertyEnumeration), `AttachmentOffset` (AttachExtension, PropertyPlacement) | `3d93997e9210` | `744470fec57a` |
 | `PartDesign::Line` | Line > Datum > Feature > AttachExtension | `MapMode` (AttachExtension, PropertyEnumeration), `Placement` (GeoFeature, PropertyPlacement) | `b93e45a4ffad` | `05f9a95d79e3` |
 | `PartDesign::Plane` | Plane > Datum > Feature > AttachExtension | `MapMode` (AttachExtension, PropertyEnumeration), `Placement` (GeoFeature, PropertyPlacement) | `5e37cad4c995` | `b1ac971c9ffb` |
@@ -619,6 +619,7 @@ Read from FreeCAD `871850d`: each type the lowering creates (the recipe table in
 | `PartDesign::Groove` | Groove > Revolved > ProfileBased > FeatureAddSub > FeatureRefine > Feature > Feature > PreviewExtension | `Profile` (ProfileBased, PropertyLinkSub), `ReferenceAxis` (Revolved, PropertyLinkSub), `Angle` (Revolved, PropertyAngle) | `cf4895f3e6cf` | `3f054a9e6441` |
 | `Part::MultiFuse` | MultiFuse > Feature | `Shapes` (MultiFuse, PropertyLinkList), `Refine` (MultiFuse, PropertyBool) | `c7d95cacc1fd` | `706195457c53` |
 | `Part::Cut` | Cut > Boolean > Feature | `Base` (Boolean, PropertyLink), `Tool` (Boolean, PropertyLink), `Refine` (Boolean, PropertyBool) | `0377b6458bc9` | `fbb4b628ab32` |
+| `Part::Feature` | Feature | `Shape` (Feature, PropertyPartShape) | `4ffd5da18ba3` | `10bd3cf2a12c` |
 | `Part::MultiCommon` | MultiCommon > Feature | `Shapes` (MultiCommon, PropertyLinkList), `Refine` (MultiCommon, PropertyBool) | `afc1d3a00ba5` | `2e08d1739330` |
 | `PartDesign::Fillet` | Fillet > DressUp > FeatureAddSub > FeatureRefine > Feature > Feature > PreviewExtension | `Base` (DressUp, PropertyLinkSub), `Radius` (Fillet, PropertyQuantityConstraint) | `c75ffb49d5e1` | `6db2a07bc805` |
 | `PartDesign::Chamfer` | Chamfer > DressUp > FeatureAddSub > FeatureRefine > Feature > Feature > PreviewExtension | `Base` (DressUp, PropertyLinkSub), `Size` (Chamfer, PropertyQuantityConstraint) | `b35edb4f2115` | `4f18b235f4ae` |
@@ -719,6 +720,7 @@ Computed by `crates/cad-board/examples/euler_catalogue.rs` from the board's own 
 | revolve onto a solid; a groove or a cut into a revolve the half-section cannot place | any other (a sketch cutting the cylinder it opens through, a groove at an end or closed inside, a cut over the seam or between faces) | gap: `NeedsRehearsal(BooleanWithBase)`, the kernel settles (a groove's footprint is the box about the axis its profile turns through) | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | 1.1.4 (a keyway sketched below the body's top), cad-core-003 |
 | fuse / cut / common | any other (A and B meeting: a boss on a face, a tool across a face) | gap: `NeedsRehearsal(BooleanWithBase)`, the kernel settles | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | 1.1.4 (the boss on the housing), cad-core-003 |
 | cut, B holding A; common, A and B apart | nothing would be left | refused at check (C0081) | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | cad-core-003 |
+| import | any (a solid read from a STEP file, with no history) | gap: `Imported`, the kernel reads the file's counts; a cut into it is the kernel's to count too (`NeedsRehearsal(BooleanWithBase)`: it has no pad whose outline holds the cut) | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | 1.1.4 (the turned cap, V6 E9 F6 L9 S1 G1), cad-core-003 |
 | pattern of a cut into a revolve | copies turned off the world's axes | gap: `NeedsRehearsal(Transform)`, the kernel settles: a footprint holds outlines along the world's axes only, so the copies are not judged | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | 1.1.4 (the spindle's 24 drive slots), cad-core-003 |
 | revolve | a profile across the axis, or two lines run on along one line | refused at check (no solid of revolution; one line drawn once, C0079) | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | cad-core-002 |
 
@@ -758,5 +760,6 @@ Feature kinds and the reactions they reduce to (the kinds table, layer 5):
 | Pattern | Transform, BooleanWithBase | count |
 | Mirror | Transform, BooleanWithBase | count |
 | Boolean | BooleanWithBase | nothing |
+| Import |  | nothing |
 
 <!-- END GENERATED by scripts/euler-catalogue.py -->

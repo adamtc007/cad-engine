@@ -1,19 +1,23 @@
-//! The libraries a design names (`library "shop.cad"`; T4.3 step 4), read
-//! beside it, relative to the file that names them and inside the project,
-//! and handed to the checker with the lexicon: its definitions in scope by
-//! their names. A file that cannot be read is left out, and the check says
-//! the library was not read.
+//! The files a design reads beside it (T4.3): the libraries it names
+//! (`library "shop.cad"`, step 4), their definitions in scope by their
+//! names, and the files it imports (`import "cap.step"`, step 5), each by
+//! where it was read from and the content hash of what was read; relative
+//! to the file that names them and inside the project, and handed to the
+//! checker with the lexicon. A file that cannot be read is left out, and
+//! the check says it was not read.
 
 use std::path::Path;
 
+use cad_board::api::Hash;
 use cad_vocab::api::{Lexicon, Report};
 
 use crate::assembly::outside_the_project;
 
-/// The lexicon with the libraries `first` names read from beside `base`;
-/// `None` where it names none, and the lexicon it was checked with serves.
+/// The lexicon with the libraries and imports `first` names read from
+/// beside `base`; `None` where it names none, and the lexicon it was
+/// checked with serves.
 pub(crate) fn with_libraries(first: &Report, base: &Path) -> Option<Lexicon> {
-    if first.libraries().is_empty() {
+    if first.libraries().is_empty() && first.imports().is_empty() {
         return None;
     }
     let mut lexicon = Lexicon::base().ok()?;
@@ -24,6 +28,15 @@ pub(crate) fn with_libraries(first: &Report, base: &Path) -> Option<Lexicon> {
         }
         if let Ok(source) = std::fs::read_to_string(&path) {
             lexicon.add_library(file.clone(), source);
+        }
+    }
+    for file in first.imports() {
+        let path = base.join(file);
+        if outside_the_project(base, &path).is_some() {
+            continue;
+        }
+        if let (Ok(bytes), Ok(at)) = (std::fs::read(&path), std::fs::canonicalize(&path)) {
+            lexicon.add_import(file.clone(), at.to_string_lossy(), Hash::of(&bytes));
         }
     }
     Some(lexicon)

@@ -254,6 +254,8 @@ impl Machine<'_> {
             | Select::RidgesOf
             | Select::Between
             | Select::Union
+            | Select::Kind(_)
+            | Select::OfDiameter
             | Select::Nearest
             | Select::Extreme(_)
             | Select::Nth

@@ -1,0 +1,181 @@
+//! Import and adoption (T4.3 step 5; V&S Selection, adoption): `import
+//! "cap.step" :as cap` brings in a solid read from a file, a body of its own
+//! with no history, read beside the design and handed in with the lexicon,
+//! its content hashed so a changed file is a changed step. Its faces have no
+//! names until the design adopts them: the geometric selectors find them
+//! (`cap faces-of Ø40 mm of-diameter`), and `adopt :as od` names what they
+//! found in the import's scope (`cap.od`), found again by them whenever the
+//! file changes, Resolved or Lost by name (Law 10).
+
+use crate::check::{Machine, Mode, Slot, Value, file_refusal};
+use crate::lexicon::Entry;
+use crate::problem::ProblemKind;
+use crate::program::{FeatureItem, Item};
+use crate::types::{Loc, Ty};
+use cad_board::api::{Adopted, FeatureKind, NodeFact, Ops};
+
+impl Machine<'_> {
+    fn import_refused(&mut self, file: &str, why: String, at: Loc) {
+        self.problem(
+            ProblemKind::Import {
+                file: file.to_owned(),
+                why,
+            },
+            at,
+        );
+    }
+
+    /// `import "<file>" :as <name>`: the solid the file holds, a body of its
+    /// own, its counts the kernel's to say; refused with why where the file
+    /// is not a relative STEP path or was not read.
+    pub(crate) fn import(
+        &mut self,
+        e: &Entry,
+        file: Option<(String, Loc)>,
+        label: Option<String>,
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        self.labelled = true;
+        let Some((file, at)) = file else {
+            self.import_refused(
+                "",
+                "write the file it reads after it, in quotes: `import \"cap.step\" :as cap`"
+                    .to_owned(),
+                loc,
+            );
+            return None;
+        };
+        // a STEP file, relative to the file that names it
+        let as_cad = file
+            .strip_suffix(".step")
+            .or_else(|| file.strip_suffix(".stp"))
+            .map(|stem| format!("{stem}.cad"));
+        let Some(as_cad) = as_cad else {
+            self.import_refused(
+                &file,
+                "an import is read from a `.step` file".to_owned(),
+                at,
+            );
+            return None;
+        };
+        if let Some(why) = file_refusal(&as_cad, "import") {
+            self.import_refused(&file, why, at);
+            return None;
+        }
+        let Some(label) = label else {
+            self.problem(
+                ProblemKind::NameRequired {
+                    word: e.name.clone(),
+                },
+                loc,
+            );
+            return None;
+        };
+        let name = self.path(&label);
+        if let Some(clash) = self.clash(&name) {
+            self.problem(clash, loc);
+            return None;
+        }
+        if self.mode == Mode::Infer {
+            return Some(vec![Value::Unknown]);
+        }
+        if !self.imports.contains(&file) {
+            self.imports.push(file.clone());
+        }
+        let Some((path, hash)) = self.lex.import(&file) else {
+            self.import_refused(
+                &file,
+                "it was not read: an import is read beside the file that names it, when the file is checked or built"
+                    .to_owned(),
+                at,
+            );
+            return None;
+        };
+        let path = path.to_owned();
+        let id = self.board.add_feature(name.clone(), FeatureKind::Import);
+        if let Err(err) = self.board.record_fact(id, NodeFact::Imported(hash)) {
+            self.board_problem(err, loc);
+            return None;
+        }
+        self.settle(id, &name, e, loc)?;
+        self.names.insert(
+            name.clone(),
+            Slot {
+                ty: Ty::Solid,
+                value: Value::Solid(id),
+            },
+        );
+        self.program.items.push(Item::Feature(FeatureItem {
+            label: name,
+            kind: FeatureKind::Import,
+            profile: String::new(),
+            length: None,
+            edges: None,
+            up_to: None,
+            pattern: None,
+            turn: None,
+            blank: false,
+            operands: None,
+            import: Some((path, hash.hex())),
+        }));
+        Some(vec![Value::Solid(id)])
+    }
+
+    /// `adopt :as <name>`: the faces the selectors before it found of an
+    /// import, named in its scope; refused where they are not an import's.
+    pub(crate) fn adopt(
+        &mut self,
+        e: &Entry,
+        args: &[Slot],
+        label: Option<String>,
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        let [faces] = args else {
+            return None;
+        };
+        if self.mode == Mode::Infer {
+            return Some(vec![Value::Unknown]);
+        }
+        if faces.value.is_poison() {
+            return Some(vec![Value::Poison]);
+        }
+        let Some(r) = faces.value.faces() else {
+            return Some(vec![Value::Unknown]);
+        };
+        let Some(import) = self.board.import_of(r) else {
+            self.import_refused(
+                &e.name,
+                "it names faces of an import: a solid designed here has its faces named by the words that made it"
+                    .to_owned(),
+                loc,
+            );
+            return None;
+        };
+        let Some(label) = label else {
+            self.problem(
+                ProblemKind::NameRequired {
+                    word: e.name.clone(),
+                },
+                loc,
+            );
+            return None;
+        };
+        let path = format!("{}.{label}", self.board.label(import).unwrap_or("?"));
+        if let Some(clash) = self.clash(&path) {
+            self.problem(clash, loc);
+            return None;
+        }
+        if let Err(err) = self.board.add(Adopted::new(path.clone(), import, r)) {
+            self.board_problem(err, loc);
+            return None;
+        }
+        self.names.insert(
+            path,
+            Slot {
+                ty: Ty::Faces,
+                value: Value::Faces(r),
+            },
+        );
+        Some(vec![Value::Faces(r)])
+    }
+}

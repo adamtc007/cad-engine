@@ -314,6 +314,9 @@ pub enum FeatureKind {
     /// what they have in common; outside any body's history, the history
     /// going on from its result.
     Boolean,
+    /// A solid read from a file (T4.3: a STEP), with no history: a body of
+    /// its own, its faces named only by adoption.
+    Import,
 }
 
 /// The four reactions every feature reduces to (Shah and Mäntylä 1995).
@@ -379,7 +382,7 @@ impl Reaction {
 }
 
 impl FeatureKind {
-    pub const ALL: [FeatureKind; 12] = [
+    pub const ALL: [FeatureKind; 13] = [
         FeatureKind::Pad,
         FeatureKind::Pocket,
         FeatureKind::Revolve,
@@ -392,6 +395,7 @@ impl FeatureKind {
         FeatureKind::Pattern,
         FeatureKind::Mirror,
         FeatureKind::Boolean,
+        FeatureKind::Import,
     ];
 
     /// The reactions a feature is compounded from, in the order they happen.
@@ -408,6 +412,8 @@ impl FeatureKind {
             FeatureKind::Fillet | FeatureKind::Chamfer => &[LocalOperation],
             FeatureKind::Pattern | FeatureKind::Mirror => &[Transform, BooleanWithBase],
             FeatureKind::Boolean => &[BooleanWithBase],
+            // read, not made: no reaction, the file's counts the kernel's to say
+            FeatureKind::Import => &[],
         }
     }
 
@@ -713,8 +719,15 @@ mod tests {
 
     #[test]
     fn every_feature_reduces_to_known_reactions() {
+        // every feature made reduces to them; a solid read from a file is
+        // not made, and reduces to none (T4.3)
         for k in FeatureKind::ALL {
-            assert!(!k.reactions().is_empty(), "{k:?} has no reaction");
+            assert_eq!(
+                k.reactions().is_empty(),
+                k == FeatureKind::Import,
+                "{k:?}: {:?}",
+                k.reactions()
+            );
         }
         assert_eq!(
             FeatureKind::Pad.reactions(),

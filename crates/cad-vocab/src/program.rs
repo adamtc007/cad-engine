@@ -76,6 +76,9 @@ pub struct FeatureItem {
     pub(crate) blank: bool,
     /// A boolean's operation, its base and its tool, by board label (T4.3).
     pub(crate) operands: Option<(cad_board::api::SolidOp, String, String)>,
+    /// An import's file: where it was read from, and the content hash of
+    /// what was read, in hex (T4.3).
+    pub(crate) import: Option<(String, String)>,
 }
 
 impl FeatureItem {
@@ -97,6 +100,12 @@ impl FeatureItem {
     /// own, lowered in a body of its own (T4.3).
     pub fn blank(&self) -> bool {
         self.blank
+    }
+
+    /// An import's file, where it was read from, and the content hash of
+    /// what was read, in hex (T4.3).
+    pub fn import(&self) -> Option<(&str, &str)> {
+        self.import.as_ref().map(|(p, h)| (p.as_str(), h.as_str()))
     }
 
     /// A boolean's operation, its base and its tool, by board label (T4.3).

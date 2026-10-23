@@ -77,6 +77,8 @@ pub(crate) fn build(
     let mut nested: Vec<cad_vocab::api::QueryItem> = Vec::new();
     // each part file's own tree, for the outline to graft under its part
     let mut trees = Vec::new();
+    // the body each part's history ends in, which its instances link
+    let mut finished: BTreeMap<&str, String> = BTreeMap::new();
     for pf in first.part_files() {
         let Some(src) = sources.get(pf.file()) else {
             continue;
@@ -100,6 +102,7 @@ pub(crate) fn build(
         let own_lexicon = crate::library::with_libraries(&own, own_base);
         let own_lexicon = own_lexicon.as_ref().unwrap_or(lexicon);
         own = check(src, own_lexicon);
+        finished.insert(pf.file(), cad_lower::api::finished_body(own.program()));
         let o = if sub {
             // a sub-assembly: built as an assembly of its own, its parts read
             // relative to it
@@ -180,14 +183,20 @@ pub(crate) fn build(
             .map(|(f, facts)| {
                 let dir = part_dir(Path::new(""), f);
                 let (document, body) = match facts.assembly {
-                    Some(_) => ("Assembly.FCStd", CONTAINER),
-                    None => ("Part.FCStd", BODY),
+                    Some(_) => ("Assembly.FCStd", CONTAINER.to_owned()),
+                    None => (
+                        "Part.FCStd",
+                        finished
+                            .get(f.as_str())
+                            .cloned()
+                            .unwrap_or_else(|| BODY.to_owned()),
+                    ),
                 };
                 (
                     f.clone(),
                     PartDocument {
                         document: dir.join(document).to_string_lossy().into_owned(),
-                        body: body.to_owned(),
+                        body,
                     },
                 )
             })

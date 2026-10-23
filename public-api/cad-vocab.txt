@@ -128,6 +128,9 @@ pub cad_vocab::api::ProblemKind::FitNotForKind::kind: &'static str
 pub cad_vocab::api::ProblemKind::Illegal
 pub cad_vocab::api::ProblemKind::Illegal::why: cad_board::board::Why
 pub cad_vocab::api::ProblemKind::Illegal::word: alloc::string::String
+pub cad_vocab::api::ProblemKind::Import
+pub cad_vocab::api::ProblemKind::Import::file: alloc::string::String
+pub cad_vocab::api::ProblemKind::Import::why: alloc::string::String
 pub cad_vocab::api::ProblemKind::IncompleteDefinition
 pub cad_vocab::api::ProblemKind::IncompleteDefinition::missing: cad_vocab::api::Missing
 pub cad_vocab::api::ProblemKind::IncompleteDefinition::word: alloc::string::String
@@ -310,8 +313,10 @@ pub cad_vocab::api::Select::Extreme(bool)
 pub cad_vocab::api::Select::Facing(cad_board::select::Side)
 pub cad_vocab::api::Select::Filter(cad_board::select::Orientation)
 pub cad_vocab::api::Select::FloorOf
+pub cad_vocab::api::Select::Kind(cad_board::select::FaceKind)
 pub cad_vocab::api::Select::Nearest
 pub cad_vocab::api::Select::Nth
+pub cad_vocab::api::Select::OfDiameter
 pub cad_vocab::api::Select::RidgesOf
 pub cad_vocab::api::Select::SidesOf
 pub cad_vocab::api::Select::Swept(bool)
@@ -420,6 +425,7 @@ pub struct cad_vocab::api::FeatureItem
 impl cad_vocab::api::FeatureItem
 pub fn cad_vocab::api::FeatureItem::blank(&self) -> bool
 pub fn cad_vocab::api::FeatureItem::edges(&self) -> core::option::Option<cad_board::select::RefId>
+pub fn cad_vocab::api::FeatureItem::import(&self) -> core::option::Option<(&str, &str)>
 pub fn cad_vocab::api::FeatureItem::kind(&self) -> cad_board::kinds::FeatureKind
 pub fn cad_vocab::api::FeatureItem::label(&self) -> &str
 pub fn cad_vocab::api::FeatureItem::length(&self) -> core::option::Option<f64>
@@ -436,6 +442,7 @@ impl core::fmt::Debug for cad_vocab::api::FeatureItem
 pub fn cad_vocab::api::FeatureItem::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_vocab::api::Lexicon
 impl cad_vocab::api::Lexicon
+pub fn cad_vocab::api::Lexicon::add_import(&mut self, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>, board_core::hash::Hash)
 pub fn cad_vocab::api::Lexicon::add_library(&mut self, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>)
 pub fn cad_vocab::api::Lexicon::base() -> core::result::Result<cad_vocab::api::Lexicon, cad_vocab::api::LexiconError>
 pub fn cad_vocab::api::Lexicon::vocabulary(&self, core::option::Option<&str>) -> alloc::vec::Vec<cad_vocab::api::Vocab>
@@ -594,6 +601,7 @@ pub fn cad_vocab::api::Report::unpredicted(&self) -> usize
 pub fn cad_vocab::api::Report::views_off_sheet(&self, &cad_board::assembly::BoundingBox) -> alloc::vec::Vec<cad_vocab::api::Problem>
 impl cad_vocab::api::Report
 pub fn cad_vocab::api::Report::has_errors(&self) -> bool
+pub fn cad_vocab::api::Report::imports(&self) -> &[alloc::string::String]
 pub fn cad_vocab::api::Report::is_clean(&self) -> bool
 pub fn cad_vocab::api::Report::libraries(&self) -> &[(alloc::string::String, core::option::Option<board_core::hash::Hash>)]
 pub fn cad_vocab::api::Report::vocabulary(&self, &str) -> alloc::vec::Vec<cad_vocab::api::Vocab>
