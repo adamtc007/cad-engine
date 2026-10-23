@@ -211,7 +211,11 @@ fn geometry(kind: InterfaceKind, set: &ElementSet, shape: &Shape) -> Option<Inte
                 let (c, axis, r) = circles().next()?;
                 cylinder(c, axis, r, circles().map(|(centre, _, _)| centre))
             } else {
-                let (point, axis, r) = round(faces.first()?)?;
+                // the one circle the faces make: a lobed bore's is the
+                // circle inscribed in its lobes (a composite interface, T4.2)
+                let (point, axis, r) = set
+                    .one_circle(kind == InterfaceKind::Bore)
+                    .or_else(|| faces.first().and_then(round))?;
                 let bounds: Vec<Vec3> = faces
                     .iter()
                     .flat_map(|f| bounding_points(shape, &f.name))
@@ -237,19 +241,32 @@ fn geometry(kind: InterfaceKind, set: &ElementSet, shape: &Shape) -> Option<Inte
             Some(InterfaceGeometry::Holes(holes))
         }
         InterfaceKind::Face | InterfaceKind::Shoulder => {
-            let [only] = faces else {
+            // one face, or a seat of several on one plane (checked so): the
+            // plane, from the faces' outlines' centroid weighed by area
+            let first = faces.first()?;
+            let Surface::Plane { normal, .. } = first.surface else {
                 return None;
             };
-            let Surface::Plane { normal, .. } = only.surface else {
-                return None;
+            let area: f64 = faces.iter().map(|f| f.area).sum();
+            let origin = if faces.len() == 1 || area <= 0.0 {
+                first.boundary
+            } else {
+                let w = faces.iter().fold([0.0; 3], |a, f| {
+                    [
+                        a[0] + f.boundary[0] * f.area,
+                        a[1] + f.boundary[1] * f.area,
+                        a[2] + f.boundary[2] * f.area,
+                    ]
+                });
+                [w[0] / area, w[1] / area, w[2] / area]
             };
             Some(InterfaceGeometry::Plane(PlaneSite {
-                origin: only.boundary,
+                origin,
                 normal,
                 outline: shape
                     .edges
                     .iter()
-                    .filter(|e| e.faces.contains(&only.name))
+                    .filter(|e| faces.iter().any(|f| e.faces.contains(&f.name)))
                     .map(|e| e.curve)
                     .collect(),
             }))

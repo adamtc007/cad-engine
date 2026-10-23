@@ -354,6 +354,91 @@ fn rounds(set: &ElementSet) -> Option<Vec<Round>> {
 }
 
 /// Whether two rounds share one axis line.
+/// The one circle round faces make as a bore or a journal: faces on one
+/// axis of one radius, that cylinder; and a bore of three or more faces on
+/// parallel axes round a centre (lobes, T4.2), the circle inscribed in them
+/// about their axes' centre: as far out as the nearest of them reaches
+/// toward it, each its radius less its axis's distance from the centre.
+/// Its point on the axis, the axis, and the radius.
+fn one_circle(rounds: &[Round], inside: bool) -> Result<(Vec3, Vec3, f64), Mismatch> {
+    let not_one = || Mismatch {
+        expected: "one cylinder".to_owned(),
+        found: format!(
+            "{} cylinders on different axes or of different sizes",
+            rounds.len()
+        ),
+    };
+    let first = rounds.first().ok_or_else(not_one)?;
+    if rounds
+        .iter()
+        .all(|r| coaxial(first, r) && near(r.radius, first.radius))
+    {
+        return Ok((first.point, first.axis, first.radius));
+    }
+    let parallel = rounds
+        .iter()
+        .all(|r| (dot(r.axis, first.axis).abs() - 1.0).abs() < 1e-6);
+    if !(inside && parallel && rounds.len() >= 3) {
+        return Err(not_one());
+    }
+    // the axes where they cross the plane square to them through the first
+    let on_plane: Vec<Vec3> = rounds
+        .iter()
+        .map(|r| {
+            let t = dot(sub(r.point, first.point), first.axis);
+            sub(
+                r.point,
+                [first.axis[0] * t, first.axis[1] * t, first.axis[2] * t],
+            )
+        })
+        .collect();
+    let n = f64::from(u32::try_from(on_plane.len()).map_err(|_| not_one())?);
+    let sum = on_plane
+        .iter()
+        .fold([0.0; 3], |a, p| [a[0] + p[0], a[1] + p[1], a[2] + p[2]]);
+    let centre = [sum[0] / n, sum[1] / n, sum[2] / n];
+    let radius = rounds
+        .iter()
+        .zip(&on_plane)
+        .map(|(r, p)| {
+            let d = sub(*p, centre);
+            r.radius - dot(d, d).sqrt()
+        })
+        .fold(f64::INFINITY, f64::min);
+    if radius > 0.0 {
+        Ok((centre, first.axis, radius))
+    } else {
+        Err(not_one())
+    }
+}
+
+/// The plane planar faces share, if they share one: its normal and offset.
+fn common_plane(set: &ElementSet) -> Option<(Vec3, f64)> {
+    let planes: Vec<(Vec3, f64)> = set
+        .faces
+        .iter()
+        .map(|f| match f.surface {
+            Surface::Plane { normal, offset } => Some((normal, offset)),
+            Surface::Cylinder { .. } | Surface::Cone { .. } | Surface::Other => None,
+        })
+        .collect::<Option<Vec<_>>>()?;
+    let (n, o) = *planes.first()?;
+    planes
+        .iter()
+        .all(|(m, p)| (dot(*m, n) - 1.0).abs() < 1e-6 && near(*p, o))
+        .then_some((n, o))
+}
+
+impl ElementSet {
+    /// The one circle its round faces make as a bore (`inside`) or a
+    /// journal: one cylinder's, or the circle inscribed in a lobed bore
+    /// (a composite interface, T4.2); its point on the axis, the axis and
+    /// the radius. `None` where they make no one circle.
+    pub fn one_circle(&self, inside: bool) -> Option<(Vec3, Vec3, f64)> {
+        one_circle(&rounds(self)?, inside).ok()
+    }
+}
+
 fn coaxial(a: &Round, b: &Round) -> bool {
     let d = sub(b.point, a.point);
     let t = dot(d, a.axis);
@@ -457,11 +542,12 @@ impl Interface {
     pub fn check(&self, set: &ElementSet, largest_circle: Option<f64>) -> Result<(), Mismatch> {
         let kind = self.kind.name();
         match self.kind {
-            InterfaceKind::Face => match set.faces.as_slice() {
-                [only] if matches!(only.surface, Surface::Plane { .. }) => Ok(()),
-                _ => mismatch(
-                    "one planar face",
-                    format!("{} elements, not one plane", set.names.len()),
+            // a seat of several faces is their common plane (T4.2)
+            InterfaceKind::Face => match common_plane(set) {
+                Some(_) => Ok(()),
+                None => mismatch(
+                    "one plane",
+                    format!("{} elements, not on one plane", set.names.len()),
                 ),
             },
             InterfaceKind::Shoulder => {
@@ -489,12 +575,12 @@ impl Interface {
             }
             InterfaceKind::Bore | InterfaceKind::Journal => {
                 let rounds = rounds(set).unwrap_or_default();
-                let Some(first) = rounds.first() else {
+                if rounds.is_empty() {
                     return mismatch(
                         format!("the cylinder of a {kind}"),
                         "a face or edge that is not round",
                     );
-                };
+                }
                 let inside = self.kind == InterfaceKind::Bore;
                 if rounds.iter().any(|r| r.inward.is_some_and(|i| i != inside)) {
                     return mismatch(
@@ -506,19 +592,8 @@ impl Interface {
                         },
                     );
                 }
-                if !rounds
-                    .iter()
-                    .all(|r| coaxial(first, r) && near(r.radius, first.radius))
-                {
-                    return mismatch(
-                        "one cylinder",
-                        format!(
-                            "{} cylinders on different axes or of different sizes",
-                            rounds.len()
-                        ),
-                    );
-                }
-                self.size(2.0 * first.radius)
+                let (_, _, radius) = one_circle(&rounds, inside)?;
+                self.size(2.0 * radius)
             }
             InterfaceKind::BoltCircle | InterfaceKind::BoltPattern => {
                 let rounds = rounds(set).unwrap_or_default();
@@ -605,6 +680,95 @@ mod tests {
         let feet = [(20.0, 15.0), (100.0, 15.0), (20.0, 65.0), (100.0, 65.0)];
         assert_eq!(on_rectangle(&feet, 50.0, 80.0), Ok(()));
         assert!(on_rectangle(&feet, 90.0, 50.0).is_err());
+    }
+
+    fn face(name: &str, surface: Surface, inward: bool) -> crate::topology::FaceInfo {
+        crate::topology::FaceInfo {
+            name: crate::topology::ElementName::new(name),
+            surface,
+            centre: [0.0; 3],
+            boundary: [0.0; 3],
+            area: 1.0,
+            origin: crate::topology::Origin::Lateral,
+            inward,
+            bounds: None,
+            source: None,
+        }
+    }
+
+    fn sized(kind: InterfaceKind, d: f64) -> Interface {
+        Interface::new("i".into(), kind, RefId(0), Some(d), None, None)
+    }
+
+    /// A composite interface (T4.2): five lobes of Ø48, their axes 4 out
+    /// from the centre, are one bore whose nominal is the circle inscribed
+    /// in them, Ø40; a journal of lobes, or two lobes, is not one circle.
+    #[test]
+    fn a_lobed_bore_is_one_bore_of_its_inscribed_circle() {
+        let lobes: Vec<_> = (0..5)
+            .map(|k| {
+                let a = (f64::from(k) * 72.0 - 90.0).to_radians();
+                face(
+                    &format!("Face{k}"),
+                    Surface::Cylinder {
+                        axis: [0.0, 0.0, 1.0],
+                        radius: 24.0,
+                        point: [4.0 * a.cos(), 4.0 * a.sin(), 0.0],
+                    },
+                    true,
+                )
+            })
+            .collect();
+        let set = ElementSet::of_faces(crate::board::NodeId(0), lobes.clone());
+        assert_eq!(sized(InterfaceKind::Bore, 40.0).check(&set, None), Ok(()));
+        let (centre, _, r) = set.one_circle(true).unwrap();
+        assert!(near(r, 20.0) && centre.iter().all(|c| c.abs() < 1e-9));
+        assert_eq!(
+            sized(InterfaceKind::Bore, 42.0).check(&set, None),
+            mismatch("Ø42", "Ø40")
+        );
+        let two = ElementSet::of_faces(crate::board::NodeId(0), lobes[..2].to_vec());
+        assert!(sized(InterfaceKind::Bore, 40.0).check(&two, None).is_err());
+        let outside: Vec<_> = lobes
+            .into_iter()
+            .map(|mut f| {
+                f.inward = false;
+                f
+            })
+            .collect();
+        let journal = ElementSet::of_faces(crate::board::NodeId(0), outside);
+        assert!(
+            sized(InterfaceKind::Journal, 40.0)
+                .check(&journal, None)
+                .is_err()
+        );
+    }
+
+    /// A seat of several faces is their common plane; faces on two planes
+    /// are not one seat.
+    #[test]
+    fn a_seat_of_several_faces_is_their_common_plane() {
+        let plane = |offset: f64| Surface::Plane {
+            normal: [0.0, 0.0, 1.0],
+            offset,
+        };
+        let seat = Interface::new("s".into(), InterfaceKind::Face, RefId(0), None, None, None);
+        let two = ElementSet::of_faces(
+            crate::board::NodeId(0),
+            vec![
+                face("Face1", plane(10.0), false),
+                face("Face2", plane(10.0), false),
+            ],
+        );
+        assert_eq!(seat.check(&two, None), Ok(()));
+        let stepped = ElementSet::of_faces(
+            crate::board::NodeId(0),
+            vec![
+                face("Face1", plane(10.0), false),
+                face("Face2", plane(12.0), false),
+            ],
+        );
+        assert!(seat.check(&stepped, None).is_err());
     }
 
     #[test]

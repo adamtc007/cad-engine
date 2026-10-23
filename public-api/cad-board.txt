@@ -2206,6 +2206,8 @@ pub fn cad_board::api::ElementSet::base(&self) -> cad_board::api::NodeId
 pub fn cad_board::api::ElementSet::edges(&self) -> &[cad_board::api::EdgeInfo]
 pub fn cad_board::api::ElementSet::faces(&self) -> &[cad_board::api::FaceInfo]
 pub fn cad_board::api::ElementSet::names(&self) -> &[cad_board::api::ElementName]
+impl cad_board::api::ElementSet
+pub fn cad_board::api::ElementSet::one_circle(&self, bool) -> core::option::Option<(cad_board::api::Vec3, cad_board::api::Vec3, f64)>
 impl core::clone::Clone for cad_board::api::ElementSet
 pub fn cad_board::api::ElementSet::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_board::api::ElementSet
