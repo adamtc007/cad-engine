@@ -1,0 +1,13 @@
+[package]
+name = "board-core"
+description = "The board engine, domain-agnostic (V&S: DAG requirements; AGENTS rule 16): one typed table of rows and typed edges over a schema, the resolution type, the order and its cursor, the generic queries over dependence, and the three traits a domain implements (Schema, Oracle, Order). Knows no domain."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

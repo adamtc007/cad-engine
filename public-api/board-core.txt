@@ -1,0 +1,336 @@
+pub mod board_core
+pub mod board_core::api
+pub enum board_core::api::Dependence
+pub board_core::api::Dependence::FromOnTo
+pub board_core::api::Dependence::ToOnFrom
+impl core::clone::Clone for board_core::api::Dependence
+pub fn board_core::api::Dependence::clone(&self) -> Self
+impl core::cmp::Eq for board_core::api::Dependence
+impl core::cmp::PartialEq for board_core::api::Dependence
+pub fn board_core::api::Dependence::eq(&self, &Self) -> bool
+impl core::fmt::Debug for board_core::api::Dependence
+pub fn board_core::api::Dependence::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for board_core::api::Dependence
+pub enum board_core::api::Key<K>
+pub board_core::api::Key::Node(K, usize)
+pub board_core::api::Key::Ordered(usize)
+impl<K> board_core::api::Key<K>
+pub fn board_core::api::Key<K>::index(self) -> usize
+impl<K: core::clone::Clone> core::clone::Clone for board_core::api::Key<K>
+pub fn board_core::api::Key<K>::clone(&self) -> Self
+impl<K: core::cmp::Eq> core::cmp::Eq for board_core::api::Key<K>
+impl<K: core::cmp::Ord> core::cmp::Ord for board_core::api::Key<K>
+pub fn board_core::api::Key<K>::cmp(&self, &Self) -> core::cmp::Ordering
+impl<K: core::cmp::PartialEq> core::cmp::PartialEq for board_core::api::Key<K>
+pub fn board_core::api::Key<K>::eq(&self, &Self) -> bool
+impl<K: core::cmp::PartialEq> core::marker::StructuralPartialEq for board_core::api::Key<K>
+impl<K: core::cmp::PartialOrd> core::cmp::PartialOrd for board_core::api::Key<K>
+pub fn board_core::api::Key<K>::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl<K: core::fmt::Debug> core::fmt::Debug for board_core::api::Key<K>
+pub fn board_core::api::Key<K>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<K: core::hash::Hash> core::hash::Hash for board_core::api::Key<K>
+pub fn board_core::api::Key<K>::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl<K: core::marker::Copy> core::marker::Copy for board_core::api::Key<K>
+pub enum board_core::api::LostReason
+pub board_core::api::LostReason::InputNotResolved
+pub board_core::api::LostReason::KindChanged
+pub board_core::api::LostReason::NoMatch
+pub board_core::api::LostReason::ProducerGone
+impl core::clone::Clone for board_core::api::LostReason
+pub fn board_core::api::LostReason::clone(&self) -> Self
+impl core::cmp::Eq for board_core::api::LostReason
+impl core::cmp::PartialEq for board_core::api::LostReason
+pub fn board_core::api::LostReason::eq(&self, &Self) -> bool
+impl core::fmt::Debug for board_core::api::LostReason
+pub fn board_core::api::LostReason::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for board_core::api::LostReason
+pub fn board_core::api::LostReason::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for board_core::api::LostReason
+pub enum board_core::api::Rebind<T>
+pub board_core::api::Rebind::Ambiguous
+pub board_core::api::Rebind::Ambiguous::candidates: board_core::api::Candidates<T>
+pub board_core::api::Rebind::Ambiguous::was: T
+pub board_core::api::Rebind::Held(board_core::api::Binding<T>)
+pub board_core::api::Rebind::Lost
+pub board_core::api::Rebind::Lost::reason: board_core::api::LostReason
+pub board_core::api::Rebind::Lost::was: T
+pub board_core::api::Rebind::Moved
+pub board_core::api::Rebind::Moved::now: T
+pub board_core::api::Rebind::Moved::was: T
+pub board_core::api::Rebind::Pending
+pub board_core::api::Rebind::Pending::query: board_core::api::Query
+pub board_core::api::Rebind::Pending::was: T
+impl<T: core::clone::Clone> core::clone::Clone for board_core::api::Rebind<T>
+pub fn board_core::api::Rebind<T>::clone(&self) -> Self
+impl<T: core::cmp::Eq> core::cmp::Eq for board_core::api::Rebind<T>
+impl<T: core::cmp::PartialEq> core::cmp::PartialEq for board_core::api::Rebind<T>
+pub fn board_core::api::Rebind<T>::eq(&self, &Self) -> bool
+impl<T: core::cmp::PartialEq> core::marker::StructuralPartialEq for board_core::api::Rebind<T>
+impl<T: core::fmt::Debug> core::fmt::Debug for board_core::api::Rebind<T>
+pub fn board_core::api::Rebind<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum board_core::api::Resolution<T>
+pub board_core::api::Resolution::Ambiguous(board_core::api::Candidates<T>)
+pub board_core::api::Resolution::Lost(board_core::api::LostReason)
+pub board_core::api::Resolution::Pending(board_core::api::Query)
+pub board_core::api::Resolution::Resolved(T)
+impl<T: core::cmp::PartialEq> board_core::api::Resolution<T>
+pub fn board_core::api::Resolution<T>::from_matches(alloc::vec::Vec<T>) -> Self
+impl<T: core::clone::Clone> core::clone::Clone for board_core::api::Resolution<T>
+pub fn board_core::api::Resolution<T>::clone(&self) -> Self
+impl<T: core::cmp::Eq> core::cmp::Eq for board_core::api::Resolution<T>
+impl<T: core::cmp::PartialEq> core::cmp::PartialEq for board_core::api::Resolution<T>
+pub fn board_core::api::Resolution<T>::eq(&self, &Self) -> bool
+impl<T: core::cmp::PartialEq> core::marker::StructuralPartialEq for board_core::api::Resolution<T>
+impl<T: core::fmt::Debug> core::fmt::Debug for board_core::api::Resolution<T>
+pub fn board_core::api::Resolution<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum board_core::api::Tier
+pub board_core::api::Tier::Oracle
+pub board_core::api::Tier::Source
+impl core::clone::Clone for board_core::api::Tier
+pub fn board_core::api::Tier::clone(&self) -> Self
+impl core::cmp::Eq for board_core::api::Tier
+impl core::cmp::Ord for board_core::api::Tier
+pub fn board_core::api::Tier::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for board_core::api::Tier
+pub fn board_core::api::Tier::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for board_core::api::Tier
+pub fn board_core::api::Tier::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for board_core::api::Tier
+pub fn board_core::api::Tier::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for board_core::api::Tier
+pub fn board_core::api::Tier::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for board_core::api::Tier
+pub enum board_core::api::Validity
+pub board_core::api::Validity::Analyzer
+pub board_core::api::Validity::FeatureHealth
+pub board_core::api::Validity::RegenerationOnly
+impl core::clone::Clone for board_core::api::Validity
+pub fn board_core::api::Validity::clone(&self) -> Self
+impl core::cmp::Eq for board_core::api::Validity
+impl core::cmp::PartialEq for board_core::api::Validity
+pub fn board_core::api::Validity::eq(&self, &Self) -> bool
+impl core::fmt::Debug for board_core::api::Validity
+pub fn board_core::api::Validity::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for board_core::api::Validity
+pub fn board_core::api::Validity::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for board_core::api::Validity
+pub enum board_core::api::Verdict<Why, Step>
+pub board_core::api::Verdict::Illegal(Why)
+pub board_core::api::Verdict::Legal
+pub board_core::api::Verdict::Legal::depends_on: alloc::vec::Vec<Step>
+impl<Why: core::clone::Clone, Step: core::clone::Clone> core::clone::Clone for board_core::api::Verdict<Why, Step>
+pub fn board_core::api::Verdict<Why, Step>::clone(&self) -> Self
+impl<Why: core::cmp::Eq, Step: core::cmp::Eq> core::cmp::Eq for board_core::api::Verdict<Why, Step>
+impl<Why: core::cmp::PartialEq, Step: core::cmp::PartialEq> core::cmp::PartialEq for board_core::api::Verdict<Why, Step>
+pub fn board_core::api::Verdict<Why, Step>::eq(&self, &Self) -> bool
+impl<Why: core::cmp::PartialEq, Step: core::cmp::PartialEq> core::marker::StructuralPartialEq for board_core::api::Verdict<Why, Step>
+impl<Why: core::fmt::Debug, Step: core::fmt::Debug> core::fmt::Debug for board_core::api::Verdict<Why, Step>
+pub fn board_core::api::Verdict<Why, Step>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct board_core::api::Binding<T>
+impl<T: core::cmp::PartialEq> board_core::api::Binding<T>
+pub fn board_core::api::Binding<T>::bind(board_core::api::Resolution<T>) -> core::result::Result<Self, board_core::api::Resolution<T>>
+pub fn board_core::api::Binding<T>::rebind(self, board_core::api::Resolution<T>) -> board_core::api::Rebind<T>
+impl<T: core::clone::Clone> core::clone::Clone for board_core::api::Binding<T>
+pub fn board_core::api::Binding<T>::clone(&self) -> Self
+impl<T: core::cmp::Eq> core::cmp::Eq for board_core::api::Binding<T>
+impl<T: core::cmp::PartialEq> core::cmp::PartialEq for board_core::api::Binding<T>
+pub fn board_core::api::Binding<T>::eq(&self, &Self) -> bool
+impl<T: core::cmp::PartialEq> core::marker::StructuralPartialEq for board_core::api::Binding<T>
+impl<T: core::fmt::Debug> core::fmt::Debug for board_core::api::Binding<T>
+pub fn board_core::api::Binding<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct board_core::api::Candidates<T>(_)
+impl<T> board_core::api::Candidates<T>
+pub fn board_core::api::Candidates<T>::as_slice(&self) -> &[T]
+impl<T: core::clone::Clone> core::clone::Clone for board_core::api::Candidates<T>
+pub fn board_core::api::Candidates<T>::clone(&self) -> Self
+impl<T: core::cmp::Eq> core::cmp::Eq for board_core::api::Candidates<T>
+impl<T: core::cmp::PartialEq> core::cmp::PartialEq for board_core::api::Candidates<T>
+pub fn board_core::api::Candidates<T>::eq(&self, &Self) -> bool
+impl<T: core::cmp::PartialEq> core::marker::StructuralPartialEq for board_core::api::Candidates<T>
+impl<T: core::fmt::Debug> core::fmt::Debug for board_core::api::Candidates<T>
+pub fn board_core::api::Candidates<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct board_core::api::Cursor(_)
+impl board_core::api::Cursor
+pub fn board_core::api::Cursor::index(self) -> usize
+pub fn board_core::api::Cursor::new(usize) -> board_core::api::Cursor
+impl core::clone::Clone for board_core::api::Cursor
+pub fn board_core::api::Cursor::clone(&self) -> Self
+impl core::cmp::Eq for board_core::api::Cursor
+impl core::cmp::Ord for board_core::api::Cursor
+pub fn board_core::api::Cursor::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for board_core::api::Cursor
+pub fn board_core::api::Cursor::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for board_core::api::Cursor
+pub fn board_core::api::Cursor::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for board_core::api::Cursor
+pub fn board_core::api::Cursor::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for board_core::api::Cursor
+pub fn board_core::api::Cursor::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for board_core::api::Cursor
+pub struct board_core::api::Edge<S: board_core::api::Schema>
+impl<S: board_core::api::Schema> board_core::api::Edge<S>
+pub fn board_core::api::Edge<S>::from(&self) -> board_core::api::Key<<S as board_core::api::Schema>::Kind>
+pub fn board_core::api::Edge<S>::kind(&self) -> <S as board_core::api::Schema>::EdgeKind
+pub fn board_core::api::Edge<S>::to(&self) -> board_core::api::Key<<S as board_core::api::Schema>::Kind>
+impl<S: core::clone::Clone + board_core::api::Schema> core::clone::Clone for board_core::api::Edge<S> where <S as board_core::api::Schema>::EdgeKind: core::clone::Clone, <S as board_core::api::Schema>::Kind: core::clone::Clone
+pub fn board_core::api::Edge<S>::clone(&self) -> Self
+impl<S: core::cmp::PartialEq + board_core::api::Schema> core::cmp::PartialEq for board_core::api::Edge<S> where <S as board_core::api::Schema>::EdgeKind: core::cmp::PartialEq, <S as board_core::api::Schema>::Kind: core::cmp::PartialEq
+pub fn board_core::api::Edge<S>::eq(&self, &Self) -> bool
+impl<S: core::cmp::PartialEq + board_core::api::Schema> core::marker::StructuralPartialEq for board_core::api::Edge<S> where <S as board_core::api::Schema>::EdgeKind: core::cmp::PartialEq, <S as board_core::api::Schema>::Kind: core::cmp::PartialEq
+impl<S: core::fmt::Debug + board_core::api::Schema> core::fmt::Debug for board_core::api::Edge<S> where <S as board_core::api::Schema>::EdgeKind: core::fmt::Debug, <S as board_core::api::Schema>::Kind: core::fmt::Debug
+pub fn board_core::api::Edge<S>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct board_core::api::Query
+pub board_core::api::Query::kind: &'static str
+pub board_core::api::Query::missing: alloc::string::String
+pub board_core::api::Query::node: alloc::string::String
+impl core::clone::Clone for board_core::api::Query
+pub fn board_core::api::Query::clone(&self) -> Self
+impl core::cmp::Eq for board_core::api::Query
+impl core::cmp::PartialEq for board_core::api::Query
+pub fn board_core::api::Query::eq(&self, &Self) -> bool
+impl core::fmt::Debug for board_core::api::Query
+pub fn board_core::api::Query::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for board_core::api::Query
+pub fn board_core::api::Query::hash<__H: core::hash::Hasher>(&self, &mut __H)
+pub struct board_core::api::Row<S: board_core::api::Schema>
+impl<S: board_core::api::Schema> board_core::api::Row<S>
+pub fn board_core::api::Row<S>::facts(&self) -> &[<S as board_core::api::Schema>::Fact]
+pub fn board_core::api::Row<S>::record(&self) -> &<S as board_core::api::Schema>::Record
+pub fn board_core::api::Row<S>::resolution(&self) -> core::option::Option<&<S as board_core::api::Schema>::Resolved>
+impl<S: core::clone::Clone + board_core::api::Schema> core::clone::Clone for board_core::api::Row<S> where <S as board_core::api::Schema>::Record: core::clone::Clone, <S as board_core::api::Schema>::Fact: core::clone::Clone, <S as board_core::api::Schema>::Resolved: core::clone::Clone
+pub fn board_core::api::Row<S>::clone(&self) -> Self
+impl<S: core::cmp::PartialEq + board_core::api::Schema> core::cmp::PartialEq for board_core::api::Row<S> where <S as board_core::api::Schema>::Record: core::cmp::PartialEq, <S as board_core::api::Schema>::Fact: core::cmp::PartialEq, <S as board_core::api::Schema>::Resolved: core::cmp::PartialEq
+pub fn board_core::api::Row<S>::eq(&self, &Self) -> bool
+impl<S: core::cmp::PartialEq + board_core::api::Schema> core::marker::StructuralPartialEq for board_core::api::Row<S> where <S as board_core::api::Schema>::Record: core::cmp::PartialEq, <S as board_core::api::Schema>::Fact: core::cmp::PartialEq, <S as board_core::api::Schema>::Resolved: core::cmp::PartialEq
+impl<S: core::fmt::Debug + board_core::api::Schema> core::fmt::Debug for board_core::api::Row<S> where <S as board_core::api::Schema>::Record: core::fmt::Debug, <S as board_core::api::Schema>::Fact: core::fmt::Debug, <S as board_core::api::Schema>::Resolved: core::fmt::Debug
+pub fn board_core::api::Row<S>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct board_core::api::Table<S: board_core::api::Schema>
+impl<S: board_core::api::Schema> board_core::api::Table<S>
+pub fn board_core::api::Table<S>::add(&mut self, <S as board_core::api::Schema>::Record) -> board_core::api::Key<<S as board_core::api::Schema>::Kind>
+pub fn board_core::api::Table<S>::edges(&self, <S as board_core::api::Schema>::EdgeKind) -> impl core::iter::traits::iterator::Iterator<Item = &board_core::api::Edge<S>> + '_
+pub fn board_core::api::Table<S>::get(&self, board_core::api::Key<<S as board_core::api::Schema>::Kind>) -> core::option::Option<&board_core::api::Row<S>>
+pub fn board_core::api::Table<S>::iter(&self, <S as board_core::api::Schema>::Kind) -> impl core::iter::traits::iterator::Iterator<Item = board_core::api::Key<<S as board_core::api::Schema>::Kind>> + '_
+pub fn board_core::api::Table<S>::link(&mut self, <S as board_core::api::Schema>::EdgeKind, board_core::api::Key<<S as board_core::api::Schema>::Kind>, board_core::api::Key<<S as board_core::api::Schema>::Kind>)
+pub fn board_core::api::Table<S>::new() -> Self
+pub fn board_core::api::Table<S>::ordered_len(&self) -> usize
+pub fn board_core::api::Table<S>::record_fact(&mut self, board_core::api::Key<<S as board_core::api::Schema>::Kind>, <S as board_core::api::Schema>::Fact) -> bool
+pub fn board_core::api::Table<S>::relink(&mut self, <S as board_core::api::Schema>::EdgeKind, board_core::api::Key<<S as board_core::api::Schema>::Kind>, &[board_core::api::Key<<S as board_core::api::Schema>::Kind>])
+pub fn board_core::api::Table<S>::resolution(&self, board_core::api::Key<<S as board_core::api::Schema>::Kind>) -> core::option::Option<&<S as board_core::api::Schema>::Resolved>
+pub fn board_core::api::Table<S>::rests_on(&self, board_core::api::Key<<S as board_core::api::Schema>::Kind>) -> alloc::vec::Vec<board_core::api::Key<<S as board_core::api::Schema>::Kind>>
+pub fn board_core::api::Table<S>::set_resolution(&mut self, board_core::api::Key<<S as board_core::api::Schema>::Kind>, <S as board_core::api::Schema>::Resolved) -> bool
+impl<S: board_core::api::Schema> core::default::Default for board_core::api::Table<S>
+pub fn board_core::api::Table<S>::default() -> Self
+impl<S: core::clone::Clone + board_core::api::Schema> core::clone::Clone for board_core::api::Table<S> where <S as board_core::api::Schema>::Kind: core::clone::Clone
+pub fn board_core::api::Table<S>::clone(&self) -> Self
+impl<S: core::cmp::PartialEq + board_core::api::Schema> core::cmp::PartialEq for board_core::api::Table<S> where <S as board_core::api::Schema>::Kind: core::cmp::PartialEq
+pub fn board_core::api::Table<S>::eq(&self, &Self) -> bool
+impl<S: core::cmp::PartialEq + board_core::api::Schema> core::marker::StructuralPartialEq for board_core::api::Table<S> where <S as board_core::api::Schema>::Kind: core::cmp::PartialEq
+impl<S: core::fmt::Debug + board_core::api::Schema> core::fmt::Debug for board_core::api::Table<S> where <S as board_core::api::Schema>::Kind: core::fmt::Debug
+pub fn board_core::api::Table<S>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub trait board_core::api::EdgeKind: core::marker::Copy + core::cmp::Eq + core::fmt::Debug + 'static
+pub const board_core::api::EdgeKind::ALL: &'static [Self]
+pub fn board_core::api::EdgeKind::carries_dependence(self) -> core::option::Option<board_core::api::Dependence>
+pub trait board_core::api::Fact: core::clone::Clone + core::fmt::Debug + core::cmp::PartialEq + core::marker::Sized
+pub type board_core::api::Fact::Record
+pub fn board_core::api::Fact::apply(self, &mut Self::Record) -> core::option::Option<Self>
+pub fn board_core::api::Fact::query(&self) -> core::option::Option<&board_core::api::Query>
+pub fn board_core::api::Fact::rank(&self) -> u8
+pub fn board_core::api::Fact::replaces(&self, &Self) -> bool
+pub fn board_core::api::Fact::tier(&self) -> board_core::api::Tier
+pub trait board_core::api::Handle<S: board_core::api::Schema>: core::marker::Copy
+pub type board_core::api::Handle::Fact
+pub type board_core::api::Handle::Record
+pub type board_core::api::Handle::Resolved
+pub fn board_core::api::Handle::at(usize) -> Self
+pub fn board_core::api::Handle::key(self) -> board_core::api::Key<<S as board_core::api::Schema>::Kind>
+pub fn board_core::api::Handle::keys(&board_core::api::Table<S>) -> alloc::vec::Vec<board_core::api::Key<<S as board_core::api::Schema>::Kind>>
+pub fn board_core::api::Handle::record(&<S as board_core::api::Schema>::Record) -> core::option::Option<&Self::Record>
+pub fn board_core::api::Handle::resolution(&<S as board_core::api::Schema>::Resolved) -> core::option::Option<&board_core::api::Resolution<Self::Resolved>>
+pub fn board_core::api::Handle::wrap(Self::Record) -> <S as board_core::api::Schema>::Record
+pub fn board_core::api::Handle::wrap_resolution(board_core::api::Resolution<Self::Resolved>) -> core::option::Option<<S as board_core::api::Schema>::Resolved>
+pub trait board_core::api::Holds<S: board_core::api::Schema>: core::marker::Sized
+pub type board_core::api::Holds::Error
+pub fn board_core::api::Holds::admit_edge(&self, <S as board_core::api::Schema>::EdgeKind, board_core::api::Key<<S as board_core::api::Schema>::Kind>, board_core::api::Key<<S as board_core::api::Schema>::Kind>) -> core::result::Result<(), Self::Error>
+pub fn board_core::api::Holds::does_not_resolve() -> Self::Error
+pub fn board_core::api::Holds::table(&self) -> &board_core::api::Table<S>
+pub fn board_core::api::Holds::table_mut(&mut self) -> &mut board_core::api::Table<S>
+pub trait board_core::api::Kind: core::marker::Copy + core::cmp::Ord + core::hash::Hash + core::fmt::Debug + 'static
+pub fn board_core::api::Kind::ordered(self) -> bool
+pub trait board_core::api::Moves<S: board_core::api::Schema>: board_core::api::Order<S>
+pub type board_core::api::Moves::Why
+pub type board_core::api::Moves::Word: core::marker::Copy + 'static
+pub const board_core::api::Moves::WORDS: &'static [Self::Word]
+pub fn board_core::api::Moves::legal_moves(&self, board_core::api::Cursor) -> alloc::vec::Vec<(Self::Word, alloc::vec::Vec<Self::Step>)>
+pub fn board_core::api::Moves::moves(&self, board_core::api::Cursor) -> alloc::vec::Vec<(Self::Word, board_core::api::Verdict<Self::Why, Self::Step>)>
+pub fn board_core::api::Moves::verdict(&self, Self::Word, board_core::api::Cursor) -> board_core::api::Verdict<Self::Why, Self::Step>
+pub trait board_core::api::Node<S: board_core::api::Schema>: core::marker::Sized
+pub type board_core::api::Node::Id: board_core::api::Handle<S, Record = Self>
+pub trait board_core::api::Ops<S: board_core::api::Schema>: board_core::api::Holds<S>
+pub fn board_core::api::Ops::add<N: board_core::api::Node<S>>(&mut self, N) -> core::result::Result<<N as board_core::api::Node>::Id, Self::Error> where <N as board_core::api::Node>::Id: board_core::api::Stored<S, Self>
+pub fn board_core::api::Ops::edges(&self, <S as board_core::api::Schema>::EdgeKind) -> impl core::iter::traits::iterator::Iterator<Item = &board_core::api::Edge<S>>
+pub fn board_core::api::Ops::get<H: board_core::api::Handle<S>>(&self, H) -> core::option::Option<&<H as board_core::api::Handle>::Record>
+pub fn board_core::api::Ops::iter<H: board_core::api::Handle<S>>(&self) -> alloc::vec::Vec<H>
+pub fn board_core::api::Ops::link<A: board_core::api::Stored<S, Self>, B: board_core::api::Stored<S, Self>>(&mut self, <S as board_core::api::Schema>::EdgeKind, A, B) -> core::result::Result<(), Self::Error>
+pub fn board_core::api::Ops::record_fact<H: board_core::api::Stored<S, Self>>(&mut self, H, <H as board_core::api::Handle>::Fact) -> core::result::Result<(), Self::Error>
+pub fn board_core::api::Ops::resolution<H: board_core::api::Handle<S>>(&self, H) -> core::option::Option<&board_core::api::Resolution<<H as board_core::api::Handle>::Resolved>>
+pub fn board_core::api::Ops::set_resolution<H: board_core::api::Stored<S, Self>>(&mut self, H, board_core::api::Resolution<<H as board_core::api::Handle>::Resolved>) -> core::result::Result<(), Self::Error>
+impl<S: board_core::api::Schema, B: board_core::api::Holds<S>> board_core::api::Ops<S> for B
+pub fn B::add<N: board_core::api::Node<S>>(&mut self, N) -> core::result::Result<<N as board_core::api::Node>::Id, Self::Error> where <N as board_core::api::Node>::Id: board_core::api::Stored<S, Self>
+pub fn B::edges(&self, <S as board_core::api::Schema>::EdgeKind) -> impl core::iter::traits::iterator::Iterator<Item = &board_core::api::Edge<S>>
+pub fn B::get<H: board_core::api::Handle<S>>(&self, H) -> core::option::Option<&<H as board_core::api::Handle>::Record>
+pub fn B::iter<H: board_core::api::Handle<S>>(&self) -> alloc::vec::Vec<H>
+pub fn B::link<A: board_core::api::Stored<S, Self>, B: board_core::api::Stored<S, Self>>(&mut self, <S as board_core::api::Schema>::EdgeKind, A, B) -> core::result::Result<(), Self::Error>
+pub fn B::record_fact<H: board_core::api::Stored<S, Self>>(&mut self, H, <H as board_core::api::Handle>::Fact) -> core::result::Result<(), Self::Error>
+pub fn B::resolution<H: board_core::api::Handle<S>>(&self, H) -> core::option::Option<&board_core::api::Resolution<<H as board_core::api::Handle>::Resolved>>
+pub fn B::set_resolution<H: board_core::api::Stored<S, Self>>(&mut self, H, board_core::api::Resolution<<H as board_core::api::Handle>::Resolved>) -> core::result::Result<(), Self::Error>
+pub trait board_core::api::Oracle<S: board_core::api::Schema, B: board_core::api::Order<S>>
+pub type board_core::api::Oracle::Error
+pub fn board_core::api::Oracle::realise(&mut self, &B, board_core::api::Cursor) -> core::result::Result<alloc::vec::Vec<(board_core::api::Key<<S as board_core::api::Schema>::Kind>, <S as board_core::api::Schema>::Fact)>, Self::Error>
+pub fn board_core::api::Oracle::resolve(&self, &B, board_core::api::Key<<S as board_core::api::Schema>::Kind>, board_core::api::Cursor) -> core::option::Option<<S as board_core::api::Schema>::Resolved>
+pub fn board_core::api::Oracle::validity(&self) -> board_core::api::Validity
+pub trait board_core::api::Order<S: board_core::api::Schema>: board_core::api::Holds<S>
+pub type board_core::api::Order::State
+pub type board_core::api::Order::Step: board_core::api::Handle<S> + core::cmp::Eq + core::cmp::Ord + core::fmt::Debug
+pub fn board_core::api::Order::after(Self::Step) -> board_core::api::Cursor
+pub fn board_core::api::Order::base(&self, Self::Step) -> core::option::Option<Self::Step>
+pub fn board_core::api::Order::before(Self::Step) -> board_core::api::Cursor
+pub fn board_core::api::Order::blocked_by(&self, Self::Step) -> core::option::Option<board_core::api::Query>
+pub fn board_core::api::Order::blocked_upstream(&self, Self::Step) -> core::option::Option<board_core::api::Query>
+pub fn board_core::api::Order::cursors(&self) -> impl core::iter::traits::iterator::Iterator<Item = board_core::api::Cursor>
+pub fn board_core::api::Order::dependents(&self, Self::Step) -> alloc::vec::Vec<Self::Step>
+pub fn board_core::api::Order::depends_on(&self, Self::Step) -> alloc::vec::Vec<Self::Step>
+pub fn board_core::api::Order::first_blocked(&self) -> core::option::Option<Self::Step>
+pub fn board_core::api::Order::live_through(&self, Self::Step) -> Self::Step
+pub fn board_core::api::Order::made_at(&self, board_core::api::Key<<S as board_core::api::Schema>::Kind>) -> core::option::Option<board_core::api::Cursor>
+pub fn board_core::api::Order::pending(&self, Self::Step) -> core::option::Option<&board_core::api::Query>
+pub fn board_core::api::Order::producer<H: board_core::api::Handle<S>>(&self, H) -> core::option::Option<Self::Step>
+pub fn board_core::api::Order::queries(&self) -> alloc::vec::Vec<(Self::Step, &board_core::api::Query)>
+pub fn board_core::api::Order::resolves_at<H: board_core::api::Handle<S>>(&self, H) -> core::option::Option<board_core::api::Cursor>
+pub fn board_core::api::Order::settled(&self, Self::Step, board_core::api::Cursor) -> bool
+pub fn board_core::api::Order::stands(&self, Self::Step, board_core::api::Cursor) -> bool
+pub fn board_core::api::Order::start(&self) -> board_core::api::Cursor
+pub fn board_core::api::Order::state_at(&self, Self::Step, board_core::api::Cursor) -> core::option::Option<Self::State>
+pub fn board_core::api::Order::steps(&self) -> alloc::vec::Vec<Self::Step>
+pub fn board_core::api::Order::tip(&self, board_core::api::Cursor) -> core::option::Option<Self::Step>
+pub fn board_core::api::Order::visible(&self, Self::Step, board_core::api::Cursor) -> bool
+pub trait board_core::api::Record: core::clone::Clone + core::fmt::Debug + core::cmp::PartialEq
+pub type board_core::api::Record::Kind: board_core::api::Kind
+pub fn board_core::api::Record::kind(&self) -> Self::Kind
+pub trait board_core::api::Resolved: core::clone::Clone + core::fmt::Debug + core::cmp::PartialEq
+pub fn board_core::api::Resolved::query(&self) -> core::option::Option<&board_core::api::Query>
+pub trait board_core::api::Schema: core::clone::Clone + core::fmt::Debug + core::default::Default + core::cmp::PartialEq + 'static
+pub type board_core::api::Schema::EdgeKind: board_core::api::EdgeKind
+pub type board_core::api::Schema::Fact: board_core::api::Fact<Record = Self::Record>
+pub type board_core::api::Schema::Kind: board_core::api::Kind
+pub type board_core::api::Schema::Record: board_core::api::Record<Kind = Self::Kind>
+pub type board_core::api::Schema::Resolved: board_core::api::Resolved
+pub trait board_core::api::Stored<S: board_core::api::Schema, B: board_core::api::Holds<S>>: board_core::api::Handle<S>
+pub fn board_core::api::Stored::added(&mut B, Self)
+pub fn board_core::api::Stored::admit(&B, &Self::Record) -> core::result::Result<(), <B as board_core::api::Holds>::Error>
+pub fn board_core::api::Stored::edges(&B, &Self::Record) -> alloc::vec::Vec<(<S as board_core::api::Schema>::EdgeKind, board_core::api::Key<<S as board_core::api::Schema>::Kind>)>
+pub fn board_core::api::Stored::fact(&B, Self, Self::Fact) -> core::result::Result<<S as board_core::api::Schema>::Fact, <B as board_core::api::Holds>::Error>
+pub fn board_core::api::Stored::incoming(&B, &Self::Record) -> alloc::vec::Vec<(<S as board_core::api::Schema>::EdgeKind, board_core::api::Key<<S as board_core::api::Schema>::Kind>)>
+pub fn board_core::api::Stored::initial(&B, &Self::Record) -> core::option::Option<<S as board_core::api::Schema>::Resolved>
+pub fn board_core::api::Stored::recorded(&mut B, Self)
+pub fn board_core::api::Stored::resolve(&B, Self, &board_core::api::Resolution<Self::Resolved>) -> core::result::Result<alloc::vec::Vec<<S as board_core::api::Schema>::Fact>, <B as board_core::api::Holds>::Error>
+pub fn board_core::api::Stored::unknown(self) -> <B as board_core::api::Holds>::Error
