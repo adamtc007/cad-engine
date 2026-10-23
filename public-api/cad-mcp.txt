@@ -8,6 +8,7 @@ pub fn cad_mcp::api::CadServer::check_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::export_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::interfaces_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::legal_moves_tool_attr() -> rmcp::model::tool::Tool
+pub fn cad_mcp::api::CadServer::outline_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::queries_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::render_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::vocabulary_tool_attr() -> rmcp::model::tool::Tool

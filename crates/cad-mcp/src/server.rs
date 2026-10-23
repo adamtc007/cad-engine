@@ -46,6 +46,19 @@ pub(crate) struct LegalMovesArgs {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
+pub(crate) struct OutlineArgs {
+    /// Path of a `.cad` source file, absolute or relative to the server's working directory.
+    pub(crate) path: String,
+    /// The scope path of the node to read from (`cap-1.cap`, `outline.3`); the whole design
+    /// if omitted.
+    pub(crate) at: Option<String>,
+    /// A kernel element to locate, as `feature:Element` (`lead-in:Face15`): the answer's
+    /// `located` is the path of the named node that holds it, else of the feature whose
+    /// shape it is in.
+    pub(crate) element: Option<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
 pub(crate) struct ExportArgs {
     /// Path of a `.cad` source file, absolute or relative to the server's working directory.
     pub(crate) path: String,
@@ -286,6 +299,33 @@ impl CadServer {
     }
 
     #[tool(
+        description = "The design's outline, built in the headless kernel: its taxonomy as one tree (assembly, instances, parts, features, sketches, down to the sketch elements; interfaces, mates and the drawing's nodes at their levels), every node with its scope path, kind, phase (predicted or settled), standing (Resolved, Ambiguous, Lost or Pending, for a node that resolves) and the facts the kernel returned; a part made in a file of its own holds that file's own tree, and a part held a second time points at the first (`same`). As JSON (`outline`) and as text (`text`), from the path `at` if given. With `element` (`feature:Element`), `located` is that kernel element's path. A tree that cannot be printed unambiguously (two nodes at one path) is refused, naming the path. The first call on any design."
+    )]
+    async fn outline(&self, Parameters(args): Parameters<OutlineArgs>) -> Result<String, McpError> {
+        let path = self.paths.resolve(&args.path)?;
+        read_source(&path)?;
+        let design = path
+            .file_stem()
+            .map_or_else(|| "design".to_owned(), |s| s.to_string_lossy().into_owned());
+        let dir = scratch()?;
+        let run_in = dir.clone();
+        let kernel = self.kernel.0.clone();
+        let outcome = tokio::task::spawn_blocking(move || {
+            cad_engine::api::build_file_with(&path, &*kernel, &run_in)
+        })
+        .await
+        .map_err(|e| fault(format!("build task: {e}")))?;
+        let answer = answer::outline(
+            &outcome,
+            &design,
+            args.at.as_deref().unwrap_or(""),
+            args.element.as_deref(),
+        );
+        let _ = std::fs::remove_dir_all(Path::new(&dir));
+        Ok(text(&answer?))
+    }
+
+    #[tool(
         description = "The interfaces a .cad file's part offers, built in the headless kernel: each with its kind, nominal, fit class, the reference it resolves through, and its resolution (Resolved, Ambiguous or Lost, and whether the topology is of its kind and size). For an assembly, its parts too, each with the interfaces it brought and their geometry in the part's frame (a tbd part, its envelope)."
     )]
     async fn interfaces(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
@@ -420,7 +460,7 @@ impl ServerHandler for CadServer {
             .with_server_info(Implementation::new("cad-mcp", env!("CARGO_PKG_VERSION")))
             .with_instructions(
                 "Tools over .cad source files, which they never write. Call vocabulary first to learn \
-                 the words, then check, build, interfaces, bom, queries and legal_moves with a file path; \
+                 the words and outline first on any design, then check, build, interfaces, bom, queries and legal_moves with a file path; \
                  export writes the design to the file named by to, and render draws a sheet or a \
                  view as a PNG.",
             )

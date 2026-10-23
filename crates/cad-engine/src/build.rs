@@ -158,6 +158,7 @@ pub(crate) fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outc
         assembly: None,
         rehearsal: None,
         budget: BudgetFacts::default(),
+        parts: Vec::new(),
     }
 }
 
@@ -186,6 +187,7 @@ pub(crate) fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
         assembly: None,
         rehearsal: None,
         budget: BudgetFacts::default(),
+        parts: Vec::new(),
     }
 }
 
@@ -992,6 +994,7 @@ pub(crate) fn rounds(
             assembly: None,
             rehearsal: None,
             budget: BudgetFacts::default(),
+            parts: Vec::new(),
         };
     }
     let pending: Vec<String> = known.keys().cloned().collect();

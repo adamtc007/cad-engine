@@ -338,6 +338,14 @@ pub enum Resolved {
 }
 
 impl core::Resolved for Resolved {
+    fn standing(&self) -> core::Standing {
+        match self {
+            Resolved::Elements(r) => r.standing(),
+            Resolved::Frame(r) => r.standing(),
+            Resolved::InView(r) => r.standing(),
+        }
+    }
+
     /// An open question (Law 12): what it resolves in waits on a value.
     fn query(&self) -> Option<&Query> {
         match self {

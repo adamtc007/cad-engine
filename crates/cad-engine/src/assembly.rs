@@ -74,6 +74,8 @@ pub(crate) fn build(
     // in the parent nested under the name it is known by (`headstock.spindle`,
     // cad-asm-004 ruling 6), at the `part` word that brings it in
     let mut nested: Vec<cad_vocab::api::QueryItem> = Vec::new();
+    // each part file's own tree, for the outline to graft under its part
+    let mut trees = Vec::new();
     for pf in first.part_files() {
         let Some(src) = sources.get(pf.file()) else {
             continue;
@@ -125,6 +127,7 @@ pub(crate) fn build(
             }));
         }
         built.insert(pf.file(), o.status());
+        trees.push((pf.file().to_owned(), o.tree(pf.name())));
         let facts = if sub {
             sub_facts(&o, src)
         } else {
@@ -150,7 +153,9 @@ pub(crate) fn build(
         failures.insert(0, Failure::Check(errors));
     }
     if !failures.is_empty() {
-        return failed(rep, failures, 1);
+        let mut o = failed(rep, failures, 1);
+        o.parts = trees;
+        return o;
     }
     // the assembly's own document: a link per instance, run in the kernel,
     // and what it reports of each held against the board's prediction
@@ -287,6 +292,7 @@ pub(crate) fn build(
         assembly,
         rehearsal: crate::rehearse::merged(rehearsals, budget),
         budget: crate::outcome::BudgetFacts::default(),
+        parts: trees,
     }
 }
 

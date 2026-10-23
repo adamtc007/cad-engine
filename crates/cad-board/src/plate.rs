@@ -5,7 +5,7 @@
 
 use crate::board::{Board, BoardError, Facts, FeatureState};
 use crate::delta::ProfileShape;
-use crate::footprint::{Footprint, Outline};
+use crate::footprint::{Footprint, Region};
 use crate::frame::Frame;
 use crate::kinds::{ConstraintKind::*, EdgeKind, FeatureKind, SketchGeometryKind};
 use crate::ledger::{Euler, SketchDof};
@@ -36,7 +36,7 @@ pub fn hole_footprint() -> Footprint {
     Footprint {
         axis: 2,
         span: (f64::NEG_INFINITY, f64::INFINITY),
-        outlines: vec![Outline::Circle {
+        outlines: vec![Region::Circle {
             centre: (12.0, 10.0),
             d: 10.0,
         }],

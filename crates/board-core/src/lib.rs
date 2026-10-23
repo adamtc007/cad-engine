@@ -31,6 +31,7 @@ mod hash;
 mod moves;
 mod oracle;
 mod order;
+mod outline;
 mod resolution;
 mod schema;
 mod table;
@@ -43,6 +44,7 @@ pub mod api {
     pub use crate::moves::{Moves, Verdict};
     pub use crate::oracle::{Oracle, Validity};
     pub use crate::order::{Cursor, Order};
+    pub use crate::outline::{Collision, Entry, Nesting, Outline, Outlines, Own, Phase, Standing};
     pub use crate::resolution::{Binding, Candidates, LostReason, Query, Rebind, Resolution};
     pub use crate::schema::{Dependence, EdgeKind, Fact, Kind, Record, Resolved, Schema, Tier};
     pub use crate::table::{Edge, Key, Row, Table};

@@ -17,7 +17,7 @@ use crate::topology::{Curve, EdgeInfo, TOL, all3};
 
 /// A profile's outline in the two world axes square to a footprint's axis.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Outline {
+pub enum Region {
     Rect { corner: (f64, f64), w: f64, h: f64 },
     Circle { centre: (f64, f64), d: f64 },
 }
@@ -29,14 +29,14 @@ pub struct Footprint {
     pub(crate) axis: usize,
     /// From and to along the axis; a cut through all is unbounded.
     pub(crate) span: (f64, f64),
-    pub(crate) outlines: Vec<Outline>,
+    pub(crate) outlines: Vec<Region>,
 }
 
 impl Footprint {
     /// The material a cut along world axis `axis` (0, 1 or 2 for x, y, z)
     /// takes away between `span`'s ends, through `outlines`; `None` for an
     /// axis the world does not have.
-    pub fn new(axis: usize, span: (f64, f64), outlines: Vec<Outline>) -> Option<Footprint> {
+    pub fn new(axis: usize, span: (f64, f64), outlines: Vec<Region>) -> Option<Footprint> {
         (axis < 3).then_some(Footprint {
             axis,
             span,
@@ -49,12 +49,12 @@ fn dist(a: (f64, f64), b: (f64, f64)) -> f64 {
     (a.0 - b.0).hypot(a.1 - b.1)
 }
 
-impl Outline {
+impl Region {
     /// The bounding box: lowest corner and highest.
     fn bounds(self) -> ((f64, f64), (f64, f64)) {
         match self {
-            Outline::Rect { corner, w, h } => (corner, (corner.0 + w, corner.1 + h)),
-            Outline::Circle { centre, d } => {
+            Region::Rect { corner, w, h } => (corner, (corner.0 + w, corner.1 + h)),
+            Region::Circle { centre, d } => {
                 let r = d / 2.0;
                 ((centre.0 - r, centre.1 - r), (centre.0 + r, centre.1 + r))
             }
@@ -62,20 +62,20 @@ impl Outline {
     }
 
     /// Whether the two lie strictly apart: touching is not apart.
-    pub(crate) fn apart(self, other: Outline) -> bool {
+    pub(crate) fn apart(self, other: Region) -> bool {
         match (self, other) {
-            (Outline::Circle { centre: a, d: da }, Outline::Circle { centre: b, d: db }) => {
+            (Region::Circle { centre: a, d: da }, Region::Circle { centre: b, d: db }) => {
                 dist(a, b) > da / 2.0 + db / 2.0 + TOL
             }
-            (Outline::Circle { centre, d }, Outline::Rect { corner, w, h })
-            | (Outline::Rect { corner, w, h }, Outline::Circle { centre, d }) => {
+            (Region::Circle { centre, d }, Region::Rect { corner, w, h })
+            | (Region::Rect { corner, w, h }, Region::Circle { centre, d }) => {
                 let nearest = (
                     centre.0.clamp(corner.0, corner.0 + w),
                     centre.1.clamp(corner.1, corner.1 + h),
                 );
                 dist(centre, nearest) > d / 2.0 + TOL
             }
-            (Outline::Rect { .. }, Outline::Rect { .. }) => {
+            (Region::Rect { .. }, Region::Rect { .. }) => {
                 let ((a0, a1), (a2, a3)) = self.bounds();
                 let ((b0, b1), (b2, b3)) = other.bounds();
                 a2 < b0 - TOL || b2 < a0 - TOL || a3 < b1 - TOL || b3 < a1 - TOL
@@ -105,7 +105,7 @@ impl Footprint {
                 [a[0].max(b[0]), a[1].max(b[1]), a[2].max(b[2])],
             );
             span = (span.0.min(lo[2] - by), span.1.max(hi[2] + by));
-            outlines.push(Outline::Rect {
+            outlines.push(Region::Rect {
                 corner: (lo[0] - by, lo[1] - by),
                 w: hi[0] - lo[0] + 2.0 * by,
                 h: hi[1] - lo[1] + 2.0 * by,
@@ -179,7 +179,7 @@ mod tests {
         Footprint {
             axis: 2,
             span: (f64::NEG_INFINITY, f64::INFINITY),
-            outlines: vec![Outline::Circle {
+            outlines: vec![Region::Circle {
                 centre: (60.0, 40.0),
                 d: 40.0,
             }],
@@ -190,7 +190,7 @@ mod tests {
         Footprint {
             axis: 2,
             span: (f64::NEG_INFINITY, f64::INFINITY),
-            outlines: vec![Outline::Circle {
+            outlines: vec![Region::Circle {
                 centre: (x, y),
                 d: 8.0,
             }],
@@ -210,7 +210,7 @@ mod tests {
         let top = Footprint {
             axis: 2,
             span: (50.0, 60.0),
-            outlines: vec![Outline::Circle {
+            outlines: vec![Region::Circle {
                 centre: (60.0, 40.0),
                 d: 40.0,
             }],
@@ -233,7 +233,7 @@ mod tests {
         let side = |x: f64, depth: f64| Footprint {
             axis: 1,
             span: (0.0, depth),
-            outlines: vec![Outline::Circle {
+            outlines: vec![Region::Circle {
                 centre: (x, 30.0),
                 d: 10.0,
             }],
@@ -244,17 +244,17 @@ mod tests {
 
     #[test]
     fn rectangles_touching_are_not_apart() {
-        let a = Outline::Rect {
+        let a = Region::Rect {
             corner: (0.0, 0.0),
             w: 5.0,
             h: 5.0,
         };
-        assert!(!a.apart(Outline::Rect {
+        assert!(!a.apart(Region::Rect {
             corner: (5.0, 0.0),
             w: 5.0,
             h: 5.0
         }));
-        assert!(a.apart(Outline::Rect {
+        assert!(a.apart(Region::Rect {
             corner: (6.0, 0.0),
             w: 5.0,
             h: 5.0

@@ -2,8 +2,8 @@
 
 use cad_board::api::Ops;
 use cad_board::api::{
-    Board, BomItemFacts, BoundingBox, DimensionId, Facts, InterfaceId, Placement, Resolution,
-    Topology, Word,
+    Board, BomItemFacts, BoundingBox, Collision, DimensionId, ElementName, Entry, Facts,
+    InterfaceId, Outline, Placement, Resolution, Topology, Word,
 };
 use cad_freecad::api::Counts;
 use cad_lower::api::LowerError;
@@ -431,6 +431,9 @@ pub struct Outcome {
     /// The build's kernel calls against its budget, and the rounds answered
     /// from earlier runs.
     pub(crate) budget: BudgetFacts,
+    /// Each part file's own tree, by the file as the design names it, from
+    /// its own build: what the outline grafts under the part.
+    pub(crate) parts: Vec<(String, Entry)>,
 }
 
 /// A build's kernel calls (cad-asm-003 rulings 4 and 5): the calls made and
@@ -613,6 +616,45 @@ impl Outcome {
 
     /// The build's kernel calls against its budget, and the rounds
     /// answered from earlier runs.
+    /// The design's outline (V&S: The outline), `design` its root's name:
+    /// every node with its scope path, kind, state and the facts the kernel
+    /// returned, each part made in a file of its own holding that file's
+    /// own outline; refused where the tree cannot be printed unambiguously.
+    pub fn outline(&self, design: &str) -> Result<Outline, Collision> {
+        Outline::of(self.tree(design))
+    }
+
+    /// The reverse lookup (V&S: The outline): the outline node a kernel
+    /// element of the shape of `feature` is located at, as its id (for
+    /// `Outline::path_of`): the named node whose resolution holds it, else
+    /// the feature whose shape it is in. `None` for no feature so labelled.
+    pub fn locate(&self, feature: &str, element: &str) -> Option<String> {
+        let base = self.board.find(feature)?;
+        Some(self.board.locate(base, &ElementName::new(element)))
+    }
+
+    /// The design's tree, unchecked, for a design that names this one.
+    pub(crate) fn tree(&self, design: &str) -> Entry {
+        // what the kernel ran: each feature it reported, each sketch it solved
+        let realised = |label: &str| {
+            self.features.iter().any(|f| f.label == label)
+                || self
+                    .dof
+                    .iter()
+                    .any(|d| d.label == label && d.solver.is_some())
+        };
+        self.board.tree_with(
+            design,
+            &|file| {
+                self.parts
+                    .iter()
+                    .find(|(f, _)| f == file)
+                    .map(|(_, e)| e.children().to_vec())
+            },
+            &realised,
+        )
+    }
+
     pub fn budget(&self) -> BudgetFacts {
         self.budget
     }

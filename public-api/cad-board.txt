@@ -2,15 +2,21 @@ pub mod cad_board
 pub mod cad_board::api
 pub use cad_board::api::Binding
 pub use cad_board::api::Candidates
+pub use cad_board::api::Collision
 pub use cad_board::api::Cursor
+pub use cad_board::api::Entry
 pub use cad_board::api::Hash
 pub use cad_board::api::LostReason
 pub use cad_board::api::Moves
 pub use cad_board::api::Ops
 pub use cad_board::api::Order
+pub use cad_board::api::Outline
+pub use cad_board::api::Outlines
+pub use cad_board::api::Phase
 pub use cad_board::api::Query
 pub use cad_board::api::Rebind
 pub use cad_board::api::Resolution
+pub use cad_board::api::Standing
 pub enum cad_board::api::BalloonFact
 pub cad_board::api::BalloonFact::Placed
 pub cad_board::api::BalloonFact::Placed::bubble: [f64; 2]
@@ -344,6 +350,7 @@ pub fn cad_board::api::EdgeKind::layer(self) -> cad_board::api::Layer
 impl board_core::schema::EdgeKind for cad_board::api::EdgeKind
 pub const cad_board::api::EdgeKind::ALL: &'static [cad_board::api::EdgeKind]
 pub fn cad_board::api::EdgeKind::carries_dependence(self) -> core::option::Option<board_core::schema::Dependence>
+pub fn cad_board::api::EdgeKind::nests(self) -> core::option::Option<board_core::outline::Nesting>
 impl core::clone::Clone for cad_board::api::EdgeKind
 pub fn cad_board::api::EdgeKind::clone(&self) -> Self
 impl core::cmp::Eq for cad_board::api::EdgeKind
@@ -832,21 +839,6 @@ pub fn cad_board::api::Origin::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::Origin
 pub fn cad_board::api::Origin::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::Origin
-pub enum cad_board::api::Outline
-pub cad_board::api::Outline::Circle
-pub cad_board::api::Outline::Circle::centre: (f64, f64)
-pub cad_board::api::Outline::Circle::d: f64
-pub cad_board::api::Outline::Rect
-pub cad_board::api::Outline::Rect::corner: (f64, f64)
-pub cad_board::api::Outline::Rect::h: f64
-pub cad_board::api::Outline::Rect::w: f64
-impl core::clone::Clone for cad_board::api::Outline
-pub fn cad_board::api::Outline::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_board::api::Outline
-pub fn cad_board::api::Outline::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_board::api::Outline
-pub fn cad_board::api::Outline::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_board::api::Outline
 pub enum cad_board::api::PartSource
 pub cad_board::api::PartSource::Made
 pub cad_board::api::PartSource::Made::facts: core::option::Option<cad_board::api::PartFacts>
@@ -966,6 +958,21 @@ pub fn cad_board::api::RefExpr::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::RefExpr
 pub fn cad_board::api::RefExpr::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::RefExpr
+pub enum cad_board::api::Region
+pub cad_board::api::Region::Circle
+pub cad_board::api::Region::Circle::centre: (f64, f64)
+pub cad_board::api::Region::Circle::d: f64
+pub cad_board::api::Region::Rect
+pub cad_board::api::Region::Rect::corner: (f64, f64)
+pub cad_board::api::Region::Rect::h: f64
+pub cad_board::api::Region::Rect::w: f64
+impl core::clone::Clone for cad_board::api::Region
+pub fn cad_board::api::Region::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Region
+pub fn cad_board::api::Region::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Region
+pub fn cad_board::api::Region::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::Region
 pub enum cad_board::api::SectionSide
 pub cad_board::api::SectionSide::Above
 pub cad_board::api::SectionSide::Below
@@ -1357,6 +1364,9 @@ impl cad_board::api::Board
 pub fn cad_board::api::Board::bill(&self, impl core::convert::Into<alloc::string::String>) -> cad_board::api::Bom
 pub fn cad_board::api::Board::bom_item(&self, cad_board::api::InstanceId) -> core::option::Option<u32>
 impl cad_board::api::Board
+pub fn cad_board::api::Board::locate(&self, cad_board::api::NodeId, &cad_board::api::ElementName) -> alloc::string::String
+pub fn cad_board::api::Board::tree_with(&self, &str, &dyn core::ops::function::Fn(&str) -> core::option::Option<alloc::vec::Vec<board_core::outline::Entry>>, &dyn core::ops::function::Fn(&str) -> bool) -> board_core::outline::Entry
+impl cad_board::api::Board
 pub fn cad_board::api::Board::mate_pending(&self, &cad_board::api::Mate) -> bool
 pub fn cad_board::api::Board::mobility(&self) -> alloc::vec::Vec<cad_board::api::Mobility>
 pub fn cad_board::api::Board::mobility_after_each_mate(&self) -> alloc::vec::Vec<(cad_board::api::MateId, i64)>
@@ -1445,6 +1455,7 @@ impl board_core::handle::Stored<cad_board::api::Cad, cad_board::api::Board> for 
 pub fn cad_board::api::ViewId::admit(&cad_board::api::Board, &cad_board::api::View) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::ViewId::edges(&cad_board::api::Board, &cad_board::api::View) -> alloc::vec::Vec<(cad_board::api::EdgeKind, board_core::table::Key<cad_board::api::NodeKind>)>
 pub fn cad_board::api::ViewId::fact(&cad_board::api::Board, Self, cad_board::api::ViewGeometry) -> core::result::Result<cad_board::table::Fact, cad_board::api::BoardError>
+pub fn cad_board::api::ViewId::incoming(&cad_board::api::Board, &cad_board::api::View) -> alloc::vec::Vec<(cad_board::api::EdgeKind, board_core::table::Key<cad_board::api::NodeKind>)>
 pub fn cad_board::api::ViewId::unknown(self) -> cad_board::api::BoardError
 impl board_core::moves::Moves<cad_board::api::Cad> for cad_board::api::Board
 pub type cad_board::api::Board::Why = cad_board::api::Why
@@ -1458,6 +1469,12 @@ pub fn cad_board::api::Board::base(&self, cad_board::api::NodeId) -> core::optio
 pub fn cad_board::api::Board::made_at(&self, board_core::table::Key<cad_board::api::NodeKind>) -> core::option::Option<board_core::order::Cursor>
 pub fn cad_board::api::Board::stands(&self, cad_board::api::NodeId, board_core::order::Cursor) -> bool
 pub fn cad_board::api::Board::state_at(&self, cad_board::api::NodeId, board_core::order::Cursor) -> core::option::Option<cad_board::api::NodeState>
+impl board_core::outline::Outlines<cad_board::api::Cad> for cad_board::api::Board
+pub fn cad_board::api::Board::atoms(&self, board_core::table::Key<cad_board::api::NodeKind>) -> alloc::vec::Vec<board_core::outline::Entry>
+pub fn cad_board::api::Board::has_settled(&self, board_core::table::Key<cad_board::api::NodeKind>) -> bool
+pub fn cad_board::api::Board::member(&self, board_core::table::Key<cad_board::api::NodeKind>) -> core::option::Option<board_core::outline::Entry>
+pub fn cad_board::api::Board::shown(&self, board_core::table::Key<cad_board::api::NodeKind>) -> alloc::vec::Vec<(alloc::string::String, alloc::string::String)>
+pub fn cad_board::api::Board::standing(&self, board_core::table::Key<cad_board::api::NodeKind>) -> core::option::Option<board_core::outline::Standing>
 impl core::clone::Clone for cad_board::api::Board
 pub fn cad_board::api::Board::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_board::api::Board
@@ -1869,6 +1886,7 @@ impl board_core::handle::Stored<cad_board::api::Cad, cad_board::api::Board> for 
 pub fn cad_board::api::ViewId::admit(&cad_board::api::Board, &cad_board::api::View) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::ViewId::edges(&cad_board::api::Board, &cad_board::api::View) -> alloc::vec::Vec<(cad_board::api::EdgeKind, board_core::table::Key<cad_board::api::NodeKind>)>
 pub fn cad_board::api::ViewId::fact(&cad_board::api::Board, Self, cad_board::api::ViewGeometry) -> core::result::Result<cad_board::table::Fact, cad_board::api::BoardError>
+pub fn cad_board::api::ViewId::incoming(&cad_board::api::Board, &cad_board::api::View) -> alloc::vec::Vec<(cad_board::api::EdgeKind, board_core::table::Key<cad_board::api::NodeKind>)>
 pub fn cad_board::api::ViewId::unknown(self) -> cad_board::api::BoardError
 impl board_core::moves::Moves<cad_board::api::Cad> for cad_board::api::Board
 pub type cad_board::api::Board::Why = cad_board::api::Why
@@ -1882,6 +1900,12 @@ pub fn cad_board::api::Board::base(&self, cad_board::api::NodeId) -> core::optio
 pub fn cad_board::api::Board::made_at(&self, board_core::table::Key<cad_board::api::NodeKind>) -> core::option::Option<board_core::order::Cursor>
 pub fn cad_board::api::Board::stands(&self, cad_board::api::NodeId, board_core::order::Cursor) -> bool
 pub fn cad_board::api::Board::state_at(&self, cad_board::api::NodeId, board_core::order::Cursor) -> core::option::Option<cad_board::api::NodeState>
+impl board_core::outline::Outlines<cad_board::api::Cad> for cad_board::api::Board
+pub fn cad_board::api::Board::atoms(&self, board_core::table::Key<cad_board::api::NodeKind>) -> alloc::vec::Vec<board_core::outline::Entry>
+pub fn cad_board::api::Board::has_settled(&self, board_core::table::Key<cad_board::api::NodeKind>) -> bool
+pub fn cad_board::api::Board::member(&self, board_core::table::Key<cad_board::api::NodeKind>) -> core::option::Option<board_core::outline::Entry>
+pub fn cad_board::api::Board::shown(&self, board_core::table::Key<cad_board::api::NodeKind>) -> alloc::vec::Vec<(alloc::string::String, alloc::string::String)>
+pub fn cad_board::api::Board::standing(&self, board_core::table::Key<cad_board::api::NodeKind>) -> core::option::Option<board_core::outline::Standing>
 impl board_core::schema::Schema for cad_board::api::Cad
 pub type cad_board::api::Cad::EdgeKind = cad_board::api::EdgeKind
 pub type cad_board::api::Cad::Fact = cad_board::table::Fact
@@ -2230,7 +2254,7 @@ pub fn cad_board::api::FitReport::fmt(&self, &mut core::fmt::Formatter<'_>) -> c
 impl core::marker::Copy for cad_board::api::FitReport
 pub struct cad_board::api::Footprint
 impl cad_board::api::Footprint
-pub fn cad_board::api::Footprint::new(usize, (f64, f64), alloc::vec::Vec<cad_board::api::Outline>) -> core::option::Option<cad_board::api::Footprint>
+pub fn cad_board::api::Footprint::new(usize, (f64, f64), alloc::vec::Vec<cad_board::api::Region>) -> core::option::Option<cad_board::api::Footprint>
 impl core::clone::Clone for cad_board::api::Footprint
 pub fn cad_board::api::Footprint::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_board::api::Footprint
@@ -2920,6 +2944,7 @@ impl board_core::handle::Stored<cad_board::api::Cad, cad_board::api::Board> for 
 pub fn cad_board::api::ViewId::admit(&cad_board::api::Board, &cad_board::api::View) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::ViewId::edges(&cad_board::api::Board, &cad_board::api::View) -> alloc::vec::Vec<(cad_board::api::EdgeKind, board_core::table::Key<cad_board::api::NodeKind>)>
 pub fn cad_board::api::ViewId::fact(&cad_board::api::Board, Self, cad_board::api::ViewGeometry) -> core::result::Result<cad_board::table::Fact, cad_board::api::BoardError>
+pub fn cad_board::api::ViewId::incoming(&cad_board::api::Board, &cad_board::api::View) -> alloc::vec::Vec<(cad_board::api::EdgeKind, board_core::table::Key<cad_board::api::NodeKind>)>
 pub fn cad_board::api::ViewId::unknown(self) -> cad_board::api::BoardError
 impl core::clone::Clone for cad_board::api::ViewId
 pub fn cad_board::api::ViewId::clone(&self) -> Self

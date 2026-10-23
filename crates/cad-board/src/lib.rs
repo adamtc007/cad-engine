@@ -39,6 +39,7 @@ mod iso286;
 mod kinds;
 mod ledger;
 mod mate;
+mod outline;
 #[cfg(any(test, feature = "test-fixtures"))]
 mod plate;
 mod reference;
@@ -77,7 +78,7 @@ pub mod api {
         Unmeasurable, View, ViewEdge, ViewGeometry, ViewGroup, ViewId, ViewVertex, resolve_between,
         resolve_in_view,
     };
-    pub use crate::footprint::{Footprint, Outline};
+    pub use crate::footprint::{Footprint, Region};
     pub use crate::frame::{Frame, FrameOrigin, NoFrame, face_frame};
     pub use crate::interface::{
         FIT_CLASSES, Fit, Interface, InterfaceId, InterfaceKind, Layout, Mismatch,
@@ -99,7 +100,9 @@ pub mod api {
         Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology, Vec3, VertexInfo,
     };
     /// The board core's operations, order and moves, on the board.
-    pub use board_core::api::{Cursor, Hash, Moves, Ops, Order};
+    pub use board_core::api::{
+        Collision, Cursor, Entry, Hash, Moves, Ops, Order, Outline, Outlines, Phase, Standing,
+    };
 
     /// The plate T1.1 built by hand, for the tests of the crates above
     /// (feature `test-fixtures`, enabled only as a dev-dependency).

@@ -346,6 +346,8 @@ pub fn cad_engine::api::Outcome::instances(&self) -> &[cad_engine::api::Instance
 pub fn cad_engine::api::Outcome::interfaces(&self) -> &[cad_engine::api::InterfaceFacts]
 pub fn cad_engine::api::Outcome::kernel(&self) -> core::option::Option<&cad_engine::api::KernelFacts>
 pub fn cad_engine::api::Outcome::legal_moves(&self) -> &[cad_engine::api::Move]
+pub fn cad_engine::api::Outcome::locate(&self, &str, &str) -> core::option::Option<alloc::string::String>
+pub fn cad_engine::api::Outcome::outline(&self, &str) -> core::result::Result<board_core::outline::Outline, board_core::outline::Collision>
 pub fn cad_engine::api::Outcome::problems(&self) -> &[cad_vocab::problem::Problem]
 pub fn cad_engine::api::Outcome::queries(&self) -> &[cad_vocab::check::QueryItem]
 pub fn cad_engine::api::Outcome::rehearsal(&self) -> core::option::Option<&cad_engine::api::RehearsalFacts>

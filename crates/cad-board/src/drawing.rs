@@ -2091,6 +2091,13 @@ impl board_core::api::Stored<crate::table::Cad, crate::board::Board> for ViewId 
         }
         edges
     }
+    /// A view laid out by a projection group is one the group `contains`.
+    fn incoming(_: &crate::board::Board, view: &View) -> Vec<(EdgeKind, Key)> {
+        view.group
+            .map(|(g, _)| (EdgeKind::Contains, g.key()))
+            .into_iter()
+            .collect()
+    }
     /// What the kernel reported of the view once it computed it.
     fn fact(_: &Board, _: Self, geometry: ViewGeometry) -> Result<Fact, BoardError> {
         Ok(Fact::Geometry(geometry))

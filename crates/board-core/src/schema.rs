@@ -5,6 +5,7 @@
 use std::fmt::Debug;
 use std::hash::Hash;
 
+use crate::outline::{Nesting, Standing};
 use crate::resolution::Query;
 
 /// Where a fact comes from (V&S DAG requirements, "two graphs, one bridge"):
@@ -65,6 +66,9 @@ pub trait Resolved: Clone + Debug + PartialEq {
     fn query(&self) -> Option<&Query> {
         None
     }
+
+    /// Where it stands: Resolved, Ambiguous, Lost or Pending.
+    fn standing(&self) -> Standing;
 }
 
 /// Which end of an edge depends on the other, for an edge that carries
@@ -86,6 +90,12 @@ pub trait EdgeKind: Copy + Eq + Debug + 'static {
     /// generic queries (dependents, live-through, what blocks a step, a
     /// node's content hash) follow.
     fn carries_dependence(self) -> Option<Dependence>;
+
+    /// Whether an edge of this kind places one node inside another in the
+    /// outline (the taxonomy), and which holds which.
+    fn nests(self) -> Option<Nesting> {
+        None
+    }
 }
 
 /// A domain's board, as data. The bounds on the schema itself are for the

@@ -1641,7 +1641,7 @@ impl Board {
     }
 
     /// The nodes of the history, in order.
-    fn history(&self) -> impl Iterator<Item = (NodeId, &HistoryNode)> + '_ {
+    pub(crate) fn history(&self) -> impl Iterator<Item = (NodeId, &HistoryNode)> + '_ {
         (0..self.table.ordered_len()).filter_map(|i| Some((NodeId(i), self.get(NodeId(i))?)))
     }
 

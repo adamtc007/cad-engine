@@ -176,6 +176,20 @@ impl<S: Schema> Table<S> {
         })
     }
 
+    /// Every row: the order's, then each other kind's in turn.
+    pub fn keys(&self) -> impl Iterator<Item = Key<S::Kind>> + '_ {
+        (0..self.ordered.len()).map(Key::Ordered).chain(
+            self.kinds
+                .iter()
+                .flat_map(|(k, rows)| (0..rows.len()).map(|i| Key::Node(*k, i))),
+        )
+    }
+
+    /// Every edge, by kind in `EdgeKind::ALL` order.
+    pub fn all_edges(&self) -> impl Iterator<Item = &Edge<S>> + '_ {
+        self.edges.iter()
+    }
+
     /// How many rows the order holds.
     pub fn ordered_len(&self) -> usize {
         self.ordered.len()

@@ -3,10 +3,10 @@
 # line per crate, the number and one short reason for the last change. The
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
-board-core 127 # cad-core-001 step 3: content addressing — Hash (of, from_bytes, as_bytes, hex), Order::content_hash and content_hashes
-cad-board 278 # cad-core-001 step 4: the kernel profile for Euler deltas — KernelProfile::name and verified, Step::delta_on, postcondition_on (274 after step 2)
-cad-engine 37 # cad-core-001 step 2: word_name gone (Word::name is the board's)
+board-core 165 # cad-core-001 step 8: the outline — Entry, Outline (tree, text, JSON, path_of), Outlines, Standing, Phase, Collision, Table::keys and all_edges, EdgeKind::nests
+cad-board 281 # cad-core-001 step 8: the outline — Board::tree_with (parts grafted), Board::locate (the reverse lookup), ViewId::incoming (a group contains its views)
+cad-engine 39 # cad-core-001 step 8: Outcome::outline and Outcome::locate
 cad-freecad 17 # cad-asm-004 step 3: render_assembly
 cad-lower 6 # cad-core-000 step 1: Feature::name, the object name a build tells the report to give in full (Body::in_full)
-cad-mcp 11 # cad-asm-004 step 2: the bom tool
+cad-mcp 12 # cad-core-001 step 8: the outline tool
 cad-vocab 68 # cad-asm-006 step 1: Report::views_off_sheet, a part's views held against their sheet once its box is a fact

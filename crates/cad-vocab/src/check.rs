@@ -21,9 +21,9 @@ use std::rc::Rc;
 use cad_board::api::{
     Board, ConstraintKind, Cursor, DatumId, DatumKind, DimensionId, Envelope, Facts, FeatureKind,
     Footprint, Frame, FrameOrigin, GroupId, GroupSlot, InstanceId, InterfaceId, Mate, MateId,
-    NodeFact, NodeId, Outline, PartFacts, PartId, PartInterface, Placement, ProfileShape,
-    Projection, Query, RefId, Resolution, SheetId, SketchDof, SketchGeometryKind, Topology,
-    Unsupported, Vec3, Verdict, ViewGeometry, ViewId,
+    NodeFact, NodeId, PartFacts, PartId, PartInterface, Placement, ProfileShape, Projection, Query,
+    RefId, Region, Resolution, SheetId, SketchDof, SketchGeometryKind, Topology, Unsupported, Vec3,
+    Verdict, ViewGeometry, ViewId,
 };
 use dsl_diagnostics::DiagnosticSeverity;
 #[cfg(any(test, feature = "test-fixtures"))]
@@ -557,15 +557,15 @@ pub(crate) fn footprint(
         .iter()
         .map(|p| {
             in_world(*p, frame, a, b).map(|w| match w.kind {
-                ProfileKind::Rect { w: width, h } => Outline::Rect {
+                ProfileKind::Rect { w: width, h } => Region::Rect {
                     corner: w.at,
                     w: width,
                     h,
                 },
-                ProfileKind::Circle { d } => Outline::Circle { centre: w.at, d },
+                ProfileKind::Circle { d } => Region::Circle { centre: w.at, d },
             })
         })
-        .collect::<Option<Vec<Outline>>>()?;
+        .collect::<Option<Vec<Region>>>()?;
     let c = *frame.origin().get(k)?;
     let span = match depth {
         None => (f64::NEG_INFINITY, f64::INFINITY),

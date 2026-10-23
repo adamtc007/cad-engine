@@ -696,6 +696,45 @@ pub(crate) fn base64(bytes: &[u8]) -> String {
     out
 }
 
+/// The outline (V&S: The outline) from `at`, as JSON and text, with the
+/// path of `element` (`feature:Element`) where one is asked; refused, naming
+/// the path, where the tree cannot be printed unambiguously.
+pub(crate) fn outline(
+    o: &Outcome,
+    design: &str,
+    at: &str,
+    element: Option<&str>,
+) -> Result<Value, rmcp::ErrorData> {
+    let invalid = |m: String| rmcp::ErrorData::invalid_params(m, None);
+    let tree = o
+        .outline(design)
+        .map_err(|c| invalid(format!("the outline is refused: {c}")))?;
+    let (Some(json), Some(text)) = (tree.json(at), tree.text(at)) else {
+        return Err(invalid(format!("no node at `{at}` in the outline")));
+    };
+    let located = match element {
+        Some(e) => {
+            let (feature, name) = e
+                .split_once(':')
+                .ok_or_else(|| invalid(format!("`{e}` is not `feature:Element`")))?;
+            let id = o
+                .locate(feature, name)
+                .ok_or_else(|| invalid(format!("no feature `{feature}`")))?;
+            tree.path_of(&id).map(str::to_owned)
+        }
+        None => None,
+    };
+    let outline: Value = serde_json::from_str(&json)
+        .map_err(|e| rmcp::ErrorData::internal_error(format!("outline JSON: {e}"), None))?;
+    Ok(json!({
+        "status": status(o.status()),
+        "failures": o.failures().iter().map(failure).collect::<Vec<_>>(),
+        "outline": outline,
+        "text": text,
+        "located": located,
+    }))
+}
+
 #[cfg(test)]
 mod base64_tests {
     use super::base64;

@@ -5,8 +5,9 @@
 use std::convert::Infallible;
 
 use crate::api::{
-    Cursor, Dependence, EdgeKind, Fact, Handle, Holds, Key, Kind, Moves, Ops, Oracle, Order, Query,
-    Record, Resolution, Resolved, Schema, Stored, Table, Tier, Validity, Verdict,
+    Cursor, Dependence, EdgeKind, Entry, Fact, Handle, Holds, Key, Kind, Moves, Nesting, Ops,
+    Oracle, Order, Outlines, Query, Record, Resolution, Resolved, Schema, Standing, Stored, Table,
+    Tier, Validity, Verdict,
 };
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -98,6 +99,9 @@ impl Fact for Note {
 pub(crate) struct ToyResolved(pub(crate) Resolution<u32>);
 
 impl Resolved for ToyResolved {
+    fn standing(&self) -> Standing {
+        self.0.standing()
+    }
     fn query(&self) -> Option<&Query> {
         match &self.0 {
             Resolution::Pending(q) => Some(q),
@@ -125,6 +129,13 @@ impl EdgeKind for Link {
             Link::Feeds => Some(Dependence::ToOnFrom),
             Link::Uses | Link::Of => Some(Dependence::FromOnTo),
             Link::Next => None,
+        }
+    }
+    /// A step holds the references made of it.
+    fn nests(self) -> Option<Nesting> {
+        match self {
+            Link::Of => Some(Nesting::ToHoldsFrom),
+            Link::Feeds | Link::Uses | Link::Next => None,
         }
     }
 }
@@ -352,6 +363,32 @@ impl Oracle<Toy, ToyBoard> for Rules {
                 u32::try_from(version.index()).unwrap_or(u32::MAX),
             ))),
             Key::Node(ToyKind::Step, _) | Key::Ordered(_) => None,
+        }
+    }
+}
+
+/// A step is named by its own name and holds its references; a reference
+/// is named by its place, and holds one element.
+impl Outlines<Toy> for ToyBoard {
+    fn member(&self, key: Key<ToyKind>) -> Option<Entry> {
+        match key {
+            Key::Ordered(i) => self.get(StepId(i)).map(|s| {
+                Entry::new(s.0.clone(), "step")
+                    .opening()
+                    .of(format!("step/{i}"))
+            }),
+            Key::Node(ToyKind::Ref, i) => Some(
+                Entry::new(format!("r{i}"), "ref")
+                    .opening()
+                    .of(format!("ref/{i}")),
+            ),
+            Key::Node(ToyKind::Step, _) => None,
+        }
+    }
+    fn atoms(&self, key: Key<ToyKind>) -> Vec<Entry> {
+        match key {
+            Key::Node(ToyKind::Ref, _) => vec![Entry::new("1", "element")],
+            Key::Node(ToyKind::Step, _) | Key::Ordered(_) => Vec::new(),
         }
     }
 }

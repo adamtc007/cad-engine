@@ -127,7 +127,7 @@ fn scratch(name: &str, text: &str) -> String {
 }
 
 #[tokio::test]
-async fn it_lists_exactly_its_nine_tools() {
+async fn it_lists_exactly_its_ten_tools() {
     let mut c = Client::start().await;
     let r = c.request("tools/list", json!({})).await;
     let mut names: Vec<&str> = r["result"]["tools"]
@@ -146,6 +146,7 @@ async fn it_lists_exactly_its_nine_tools() {
             "export",
             "interfaces",
             "legal_moves",
+            "outline",
             "queries",
             "render",
             "vocabulary"
@@ -1225,4 +1226,37 @@ async fn a_path_outside_the_project_is_an_error_answer_read_or_write() {
         .call("check", json!({ "path": "examples/plate.cad" }))
         .await;
     assert_eq!(r["ok"], true, "{r}");
+}
+
+/// `outline` (T4.1 step 8, ruled 2026-10-23) builds the design and answers
+/// with its taxonomy: the plate's features, sketches and elements, each
+/// with its path and state; from a path; the reverse lookup of a hole face.
+#[tokio::test]
+async fn outline_reads_the_plate_as_its_tree_and_locates_a_face() {
+    let mut c = Client::start().await;
+    let r = c.call("outline", json!({ "path": plate() })).await;
+    assert_eq!(r["status"], "built", "{r}");
+    let tops: Vec<&str> = r["outline"]["children"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| n["path"].as_str().unwrap())
+        .collect();
+    assert_eq!(tops, ["pad", "hole"]);
+    assert_eq!(r["outline"]["phase"], "settled");
+    assert!(
+        r["text"]
+            .as_str()
+            .unwrap()
+            .contains("bore.1  circle  settled"),
+        "{r}"
+    );
+    let r = c
+        .call(
+            "outline",
+            json!({ "path": plate(), "at": "outline", "element": "hole:Face7" }),
+        )
+        .await;
+    assert_eq!(r["outline"]["children"].as_array().unwrap().len(), 4, "{r}");
+    assert_eq!(r["located"], "hole");
 }

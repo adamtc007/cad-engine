@@ -149,7 +149,7 @@ mod tests {
         crate::footprint::Footprint::new(
             2,
             (f64::NEG_INFINITY, f64::INFINITY),
-            vec![crate::footprint::Outline::Circle {
+            vec![crate::footprint::Region::Circle {
                 centre: (x, 10.0),
                 d: 4.0,
             }],

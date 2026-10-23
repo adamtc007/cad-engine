@@ -1,5 +1,23 @@
 pub mod board_core
 pub mod board_core::api
+pub enum board_core::api::Collision
+pub board_core::api::Collision::Dotted
+pub board_core::api::Collision::Dotted::path: alloc::string::String
+pub board_core::api::Collision::Path
+pub board_core::api::Collision::Path::kinds: [alloc::string::String; 2]
+pub board_core::api::Collision::Path::path: alloc::string::String
+pub board_core::api::Collision::Unnamed
+pub board_core::api::Collision::Unnamed::kind: alloc::string::String
+pub board_core::api::Collision::Unnamed::under: alloc::string::String
+impl core::clone::Clone for board_core::api::Collision
+pub fn board_core::api::Collision::clone(&self) -> Self
+impl core::cmp::Eq for board_core::api::Collision
+impl core::cmp::PartialEq for board_core::api::Collision
+pub fn board_core::api::Collision::eq(&self, &Self) -> bool
+impl core::fmt::Debug for board_core::api::Collision
+pub fn board_core::api::Collision::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for board_core::api::Collision
+pub fn board_core::api::Collision::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub enum board_core::api::Dependence
 pub board_core::api::Dependence::FromOnTo
 pub board_core::api::Dependence::ToOnFrom
@@ -46,6 +64,30 @@ pub fn board_core::api::LostReason::fmt(&self, &mut core::fmt::Formatter<'_>) ->
 impl core::hash::Hash for board_core::api::LostReason
 pub fn board_core::api::LostReason::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for board_core::api::LostReason
+pub enum board_core::api::Nesting
+pub board_core::api::Nesting::FromHoldsTo
+pub board_core::api::Nesting::ToHoldsFrom
+impl core::clone::Clone for board_core::api::Nesting
+pub fn board_core::api::Nesting::clone(&self) -> Self
+impl core::cmp::Eq for board_core::api::Nesting
+impl core::cmp::PartialEq for board_core::api::Nesting
+pub fn board_core::api::Nesting::eq(&self, &Self) -> bool
+impl core::fmt::Debug for board_core::api::Nesting
+pub fn board_core::api::Nesting::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for board_core::api::Nesting
+pub enum board_core::api::Phase
+pub board_core::api::Phase::Predicted
+pub board_core::api::Phase::Settled
+impl board_core::api::Phase
+pub fn board_core::api::Phase::name(self) -> &'static str
+impl core::clone::Clone for board_core::api::Phase
+pub fn board_core::api::Phase::clone(&self) -> Self
+impl core::cmp::Eq for board_core::api::Phase
+impl core::cmp::PartialEq for board_core::api::Phase
+pub fn board_core::api::Phase::eq(&self, &Self) -> bool
+impl core::fmt::Debug for board_core::api::Phase
+pub fn board_core::api::Phase::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for board_core::api::Phase
 pub enum board_core::api::Rebind<T>
 pub board_core::api::Rebind::Ambiguous
 pub board_core::api::Rebind::Ambiguous::candidates: board_core::api::Candidates<T>
@@ -75,6 +117,8 @@ pub board_core::api::Resolution::Pending(board_core::api::Query)
 pub board_core::api::Resolution::Resolved(T)
 impl<T: core::cmp::PartialEq> board_core::api::Resolution<T>
 pub fn board_core::api::Resolution<T>::from_matches(alloc::vec::Vec<T>) -> Self
+impl<T> board_core::api::Resolution<T>
+pub fn board_core::api::Resolution<T>::standing(&self) -> board_core::api::Standing
 impl<T: core::clone::Clone> core::clone::Clone for board_core::api::Resolution<T>
 pub fn board_core::api::Resolution<T>::clone(&self) -> Self
 impl<T: core::cmp::Eq> core::cmp::Eq for board_core::api::Resolution<T>
@@ -83,6 +127,21 @@ pub fn board_core::api::Resolution<T>::eq(&self, &Self) -> bool
 impl<T: core::cmp::PartialEq> core::marker::StructuralPartialEq for board_core::api::Resolution<T>
 impl<T: core::fmt::Debug> core::fmt::Debug for board_core::api::Resolution<T>
 pub fn board_core::api::Resolution<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum board_core::api::Standing
+pub board_core::api::Standing::Ambiguous
+pub board_core::api::Standing::Lost
+pub board_core::api::Standing::Pending
+pub board_core::api::Standing::Resolved
+impl board_core::api::Standing
+pub fn board_core::api::Standing::name(self) -> &'static str
+impl core::clone::Clone for board_core::api::Standing
+pub fn board_core::api::Standing::clone(&self) -> Self
+impl core::cmp::Eq for board_core::api::Standing
+impl core::cmp::PartialEq for board_core::api::Standing
+pub fn board_core::api::Standing::eq(&self, &Self) -> bool
+impl core::fmt::Debug for board_core::api::Standing
+pub fn board_core::api::Standing::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for board_core::api::Standing
 pub enum board_core::api::Tier
 pub board_core::api::Tier::Oracle
 pub board_core::api::Tier::Source
@@ -179,6 +238,32 @@ pub fn board_core::api::Edge<S>::eq(&self, &Self) -> bool
 impl<S: core::cmp::PartialEq + board_core::api::Schema> core::marker::StructuralPartialEq for board_core::api::Edge<S> where <S as board_core::api::Schema>::EdgeKind: core::cmp::PartialEq, <S as board_core::api::Schema>::Kind: core::cmp::PartialEq
 impl<S: core::fmt::Debug + board_core::api::Schema> core::fmt::Debug for board_core::api::Edge<S> where <S as board_core::api::Schema>::EdgeKind: core::fmt::Debug, <S as board_core::api::Schema>::Kind: core::fmt::Debug
 pub fn board_core::api::Edge<S>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct board_core::api::Entry
+impl board_core::api::Entry
+pub fn board_core::api::Entry::children(&self) -> &[board_core::api::Entry]
+pub fn board_core::api::Entry::fact(self, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>) -> board_core::api::Entry
+pub fn board_core::api::Entry::facts(&self) -> &[(alloc::string::String, alloc::string::String)]
+pub fn board_core::api::Entry::graft(self, &str, alloc::vec::Vec<board_core::api::Entry>) -> board_core::api::Entry
+pub fn board_core::api::Entry::grafting(self, &board_core::api::Own<'_>) -> board_core::api::Entry
+pub fn board_core::api::Entry::holding(self, impl core::iter::traits::collect::IntoIterator<Item = board_core::api::Entry>) -> board_core::api::Entry
+pub fn board_core::api::Entry::kind(&self) -> &str
+pub fn board_core::api::Entry::name(&self) -> &str
+pub fn board_core::api::Entry::new(impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>) -> board_core::api::Entry
+pub fn board_core::api::Entry::of(self, impl core::convert::Into<alloc::string::String>) -> board_core::api::Entry
+pub fn board_core::api::Entry::opening(self) -> board_core::api::Entry
+pub fn board_core::api::Entry::path(&self) -> &str
+pub fn board_core::api::Entry::phase(&self) -> board_core::api::Phase
+pub fn board_core::api::Entry::same(&self) -> core::option::Option<&str>
+pub fn board_core::api::Entry::settled(self, bool) -> board_core::api::Entry
+pub fn board_core::api::Entry::settling(self, &dyn core::ops::function::Fn(&str) -> bool) -> board_core::api::Entry
+pub fn board_core::api::Entry::standing(&self) -> core::option::Option<board_core::api::Standing>
+pub fn board_core::api::Entry::standing_as(self, core::option::Option<board_core::api::Standing>) -> board_core::api::Entry
+impl core::clone::Clone for board_core::api::Entry
+pub fn board_core::api::Entry::clone(&self) -> Self
+impl core::cmp::PartialEq for board_core::api::Entry
+pub fn board_core::api::Entry::eq(&self, &Self) -> bool
+impl core::fmt::Debug for board_core::api::Entry
+pub fn board_core::api::Entry::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct board_core::api::Hash(_)
 impl board_core::api::Hash
 pub fn board_core::api::Hash::as_bytes(&self) -> &[u8; 32]
@@ -199,6 +284,20 @@ pub fn board_core::api::Hash::fmt(&self, &mut core::fmt::Formatter<'_>) -> core:
 impl core::hash::Hash for board_core::api::Hash
 pub fn board_core::api::Hash::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for board_core::api::Hash
+pub struct board_core::api::Outline
+impl board_core::api::Outline
+pub fn board_core::api::Outline::at(&self, &str) -> core::option::Option<&board_core::api::Entry>
+pub fn board_core::api::Outline::json(&self, &str) -> core::option::Option<alloc::string::String>
+pub fn board_core::api::Outline::of(board_core::api::Entry) -> core::result::Result<board_core::api::Outline, board_core::api::Collision>
+pub fn board_core::api::Outline::path_of(&self, &str) -> core::option::Option<&str>
+pub fn board_core::api::Outline::root(&self) -> &board_core::api::Entry
+pub fn board_core::api::Outline::text(&self, &str) -> core::option::Option<alloc::string::String>
+impl core::clone::Clone for board_core::api::Outline
+pub fn board_core::api::Outline::clone(&self) -> Self
+impl core::cmp::PartialEq for board_core::api::Outline
+pub fn board_core::api::Outline::eq(&self, &Self) -> bool
+impl core::fmt::Debug for board_core::api::Outline
+pub fn board_core::api::Outline::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct board_core::api::Query
 pub board_core::api::Query::kind: &'static str
 pub board_core::api::Query::missing: alloc::string::String
@@ -227,9 +326,11 @@ pub fn board_core::api::Row<S>::fmt(&self, &mut core::fmt::Formatter<'_>) -> cor
 pub struct board_core::api::Table<S: board_core::api::Schema>
 impl<S: board_core::api::Schema> board_core::api::Table<S>
 pub fn board_core::api::Table<S>::add(&mut self, <S as board_core::api::Schema>::Record) -> board_core::api::Key<<S as board_core::api::Schema>::Kind>
+pub fn board_core::api::Table<S>::all_edges(&self) -> impl core::iter::traits::iterator::Iterator<Item = &board_core::api::Edge<S>> + '_
 pub fn board_core::api::Table<S>::edges(&self, <S as board_core::api::Schema>::EdgeKind) -> impl core::iter::traits::iterator::Iterator<Item = &board_core::api::Edge<S>> + '_
 pub fn board_core::api::Table<S>::get(&self, board_core::api::Key<<S as board_core::api::Schema>::Kind>) -> core::option::Option<&board_core::api::Row<S>>
 pub fn board_core::api::Table<S>::iter(&self, <S as board_core::api::Schema>::Kind) -> impl core::iter::traits::iterator::Iterator<Item = board_core::api::Key<<S as board_core::api::Schema>::Kind>> + '_
+pub fn board_core::api::Table<S>::keys(&self) -> impl core::iter::traits::iterator::Iterator<Item = board_core::api::Key<<S as board_core::api::Schema>::Kind>> + '_
 pub fn board_core::api::Table<S>::link(&mut self, <S as board_core::api::Schema>::EdgeKind, board_core::api::Key<<S as board_core::api::Schema>::Kind>, board_core::api::Key<<S as board_core::api::Schema>::Kind>)
 pub fn board_core::api::Table<S>::new() -> Self
 pub fn board_core::api::Table<S>::ordered_len(&self) -> usize
@@ -250,6 +351,7 @@ pub fn board_core::api::Table<S>::fmt(&self, &mut core::fmt::Formatter<'_>) -> c
 pub trait board_core::api::EdgeKind: core::marker::Copy + core::cmp::Eq + core::fmt::Debug + 'static
 pub const board_core::api::EdgeKind::ALL: &'static [Self]
 pub fn board_core::api::EdgeKind::carries_dependence(self) -> core::option::Option<board_core::api::Dependence>
+pub fn board_core::api::EdgeKind::nests(self) -> core::option::Option<board_core::api::Nesting>
 pub trait board_core::api::Fact: core::clone::Clone + core::fmt::Debug + core::cmp::PartialEq + core::marker::Sized
 pub type board_core::api::Fact::Record
 pub fn board_core::api::Fact::apply(self, &mut Self::Record) -> core::option::Option<Self>
@@ -335,11 +437,20 @@ pub fn board_core::api::Order::state_at(&self, Self::Step, board_core::api::Curs
 pub fn board_core::api::Order::steps(&self) -> alloc::vec::Vec<Self::Step>
 pub fn board_core::api::Order::tip(&self, board_core::api::Cursor) -> core::option::Option<Self::Step>
 pub fn board_core::api::Order::visible(&self, Self::Step, board_core::api::Cursor) -> bool
+pub trait board_core::api::Outlines<S: board_core::api::Schema>: board_core::api::Holds<S>
+pub fn board_core::api::Outlines::atoms(&self, board_core::api::Key<<S as board_core::api::Schema>::Kind>) -> alloc::vec::Vec<board_core::api::Entry>
+pub fn board_core::api::Outlines::has_settled(&self, board_core::api::Key<<S as board_core::api::Schema>::Kind>) -> bool
+pub fn board_core::api::Outlines::member(&self, board_core::api::Key<<S as board_core::api::Schema>::Kind>) -> core::option::Option<board_core::api::Entry>
+pub fn board_core::api::Outlines::outline(&self, &str) -> core::result::Result<board_core::api::Outline, board_core::api::Collision>
+pub fn board_core::api::Outlines::shown(&self, board_core::api::Key<<S as board_core::api::Schema>::Kind>) -> alloc::vec::Vec<(alloc::string::String, alloc::string::String)>
+pub fn board_core::api::Outlines::standing(&self, board_core::api::Key<<S as board_core::api::Schema>::Kind>) -> core::option::Option<board_core::api::Standing>
+pub fn board_core::api::Outlines::tree(&self, &str) -> board_core::api::Entry
 pub trait board_core::api::Record: core::clone::Clone + core::fmt::Debug + core::cmp::PartialEq
 pub type board_core::api::Record::Kind: board_core::api::Kind
 pub fn board_core::api::Record::kind(&self) -> Self::Kind
 pub trait board_core::api::Resolved: core::clone::Clone + core::fmt::Debug + core::cmp::PartialEq
 pub fn board_core::api::Resolved::query(&self) -> core::option::Option<&board_core::api::Query>
+pub fn board_core::api::Resolved::standing(&self) -> board_core::api::Standing
 pub trait board_core::api::Schema: core::clone::Clone + core::fmt::Debug + core::default::Default + core::cmp::PartialEq + 'static
 pub type board_core::api::Schema::EdgeKind: board_core::api::EdgeKind
 pub type board_core::api::Schema::Fact: board_core::api::Fact<Record = Self::Record>
@@ -356,3 +467,4 @@ pub fn board_core::api::Stored::initial(&B, &Self::Record) -> core::option::Opti
 pub fn board_core::api::Stored::recorded(&mut B, Self)
 pub fn board_core::api::Stored::resolve(&B, Self, &board_core::api::Resolution<Self::Resolved>) -> core::result::Result<alloc::vec::Vec<<S as board_core::api::Schema>::Fact>, <B as board_core::api::Holds>::Error>
 pub fn board_core::api::Stored::unknown(self) -> <B as board_core::api::Holds>::Error
+pub type board_core::api::Own<'a> = (dyn core::ops::function::Fn(&str) -> core::option::Option<(alloc::string::String, alloc::vec::Vec<board_core::api::Entry>)> + 'a)

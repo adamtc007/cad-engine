@@ -596,6 +596,38 @@ impl board_core::api::EdgeKind for EdgeKind {
             | EdgeKind::Tabulates => None,
         }
     }
+
+    /// The taxonomy the outline reads (V&S: The outline): a feature holds
+    /// its profile, a part what it exposes, an instance its part; `contains`
+    /// is declared for the levels a later layer nests.
+    fn nests(self) -> Option<board_core::api::Nesting> {
+        use board_core::api::Nesting;
+        match self {
+            EdgeKind::ProfileOf => Some(Nesting::ToHoldsFrom),
+            EdgeKind::Exposes | EdgeKind::InstanceOf | EdgeKind::Contains => {
+                Some(Nesting::FromHoldsTo)
+            }
+            EdgeKind::DependsOn
+            | EdgeKind::ReferencesFace
+            | EdgeKind::ReferencesEdge
+            | EdgeKind::Crosses
+            | EdgeKind::LiesInFrame
+            | EdgeKind::Bounds
+            | EdgeKind::UsesGeometry
+            | EdgeKind::Orientation
+            | EdgeKind::AttachedTo
+            | EdgeKind::Constrains
+            | EdgeKind::BaseOf
+            | EdgeKind::Tip
+            | EdgeKind::MatesWith
+            | EdgeKind::Projects
+            | EdgeKind::Annotates
+            | EdgeKind::SectionOf
+            | EdgeKind::ChoiceFor
+            | EdgeKind::Identifies
+            | EdgeKind::Tabulates => None,
+        }
+    }
 }
 
 #[cfg(test)]
