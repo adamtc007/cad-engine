@@ -9,6 +9,7 @@ use crate::footprint::{Footprint, Outline};
 use crate::frame::Frame;
 use crate::kinds::{ConstraintKind::*, EdgeKind, FeatureKind, SketchGeometryKind};
 use crate::ledger::{Euler, SketchDof};
+use board_core::api::Ops;
 
 /// Euler counts of the padded box.
 pub const PAD_EULER: Euler = Euler {
@@ -94,6 +95,7 @@ mod tests {
     use crate::board::{Checked, Cursor, NodeId, SketchState, Verdict, Why, Word};
     use crate::delta::Gap;
     use crate::ledger::Ledger;
+    use board_core::api::{Moves, Ops, Order};
 
     type R = Result<(), BoardError>;
 
@@ -160,15 +162,67 @@ mod tests {
         Ok(())
     }
 
+    /// The feature layer's words along the plate: a dress-up wherever a
+    /// solid is (its phrase names its edges).
     #[test]
     fn legal_moves_along_the_plate() -> R {
         let b = plate()?;
         use Word::*;
-        assert_eq!(words(&b, b.start()), vec![Sketch]);
-        assert_eq!(words(&b, at(&b, "outline")), vec![Sketch, Pad]);
-        assert_eq!(words(&b, at(&b, "pad")), vec![Sketch]);
-        assert_eq!(words(&b, at(&b, "bore")), vec![Sketch, Pad, Pocket]);
-        assert_eq!(words(&b, at(&b, "hole")), vec![Sketch, Pattern]);
+        let features = |c: Cursor| -> Vec<Word> {
+            words(&b, c)
+                .into_iter()
+                .filter(|w| matches!(w, Sketch | Pad | Pocket | Fillet | Chamfer | Pattern))
+                .collect()
+        };
+        assert_eq!(features(b.start()), vec![Sketch]);
+        assert_eq!(features(at(&b, "outline")), vec![Sketch, Pad]);
+        assert_eq!(features(at(&b, "pad")), vec![Sketch, Fillet, Chamfer]);
+        assert_eq!(
+            features(at(&b, "bore")),
+            vec![Sketch, Pad, Pocket, Fillet, Chamfer]
+        );
+        assert_eq!(
+            features(at(&b, "hole")),
+            vec![Sketch, Fillet, Chamfer, Pattern]
+        );
+        Ok(())
+    }
+
+    /// Every layer's words are ruled on the board (cad-core-000 ruling 4):
+    /// what is legal at the end of the plate, and what each rests on; the
+    /// faces a sweep has are the board's to say.
+    #[test]
+    fn legal_moves_cover_every_layer() -> R {
+        let b = plate()?;
+        use Word::*;
+        let end = b.cursors().last().expect("end");
+        let (pad, hole) = (id(&b, "pad"), id(&b, "hole"));
+        let moves = b.legal_moves(end);
+        let on = |w: Word| moves.iter().find(|(m, _)| *m == w).map(|(_, d)| d.clone());
+        assert_eq!(on(TopOf), Some(vec![pad]));
+        assert_eq!(on(BottomOf), Some(vec![pad]));
+        assert_eq!(on(WallsOf), Some(vec![hole]));
+        assert_eq!(on(Sheet), Some(vec![]));
+        assert_eq!(on(Expose), Some(vec![hole]));
+        // one rectangle drawn square to z: its walls face the four sides
+        assert_eq!(on(FrontOf), Some(vec![pad]));
+        for w in [
+            View,
+            Views,
+            SectionView,
+            Dimension,
+            Instance,
+            Mate,
+            Bom,
+            Balloon,
+            BomTable,
+        ] {
+            assert_eq!(on(w), None, "{w:?}");
+        }
+        assert_eq!(b.verdict(View, end), Verdict::Illegal(Why::NoSheet));
+        assert_eq!(b.verdict(Mate, end), Verdict::Illegal(Why::NoInstance));
+        assert_eq!(b.verdict(TopOf, b.start()), Verdict::Illegal(Why::NoFace));
+        assert!(Word::ALL.iter().all(|w| !w.name().is_empty()));
         Ok(())
     }
 
@@ -250,36 +304,28 @@ mod tests {
         Ok(())
     }
 
-    /// Fillet is never legal on the plate: no edge reference exists.
+    /// A fillet is legal wherever there is a solid to round: its phrase
+    /// names the edges (`… edges-of … fillet`), so the verdict does not wait
+    /// for a reference to exist (cad-core-000 ruling 4); it rests on the tip.
     #[test]
-    fn fillet_is_never_legal_on_the_plate() -> R {
+    fn a_fillet_is_legal_wherever_there_is_a_solid() -> R {
         let b = plate()?;
         for c in b.cursors() {
-            match b.verdict(Word::Fillet, c) {
-                Verdict::Illegal(Why::NoSolid | Why::NoEdgeReference) => {}
-                v @ (Verdict::Legal { .. }
-                | Verdict::Illegal(
-                    Why::NoFreeProfile
-                    | Why::NothingToRepeat
-                    | Why::Unpredicted(_)
-                    | Why::ReferenceAmbiguous(_)
-                    | Why::ReferenceLost(..),
-                )) => {
-                    panic!("{c:?}: {v:?}")
-                }
-            }
-            if b.solid(c).is_some() {
-                assert_eq!(
+            match b.solid(c) {
+                Some((tip, _)) => assert_eq!(
                     b.verdict(Word::Fillet, c),
-                    Verdict::Illegal(Why::NoEdgeReference)
-                );
+                    Verdict::Legal {
+                        depends_on: vec![tip]
+                    }
+                ),
+                None => assert_eq!(b.verdict(Word::Fillet, c), Verdict::Illegal(Why::NoSolid)),
             }
         }
         Ok(())
     }
 
-    /// Control for the fillet test: the precondition is the reference, not the word.
-    /// An ambiguous edge reference still does not admit it; a resolved one does.
+    /// An edge reference made at the tip is what the verdict rests on too; an
+    /// ambiguous one is not (consuming it is refused where it is consumed).
     #[test]
     fn fillet_follows_the_edge_reference() -> R {
         use crate::board::ElementId;
@@ -291,7 +337,9 @@ mod tests {
         b.reference(pad, Edge, Resolution::from_matches(vec![e(1), e(5)]))?;
         assert_eq!(
             b.verdict(Word::Fillet, at(&b, "pad")),
-            Verdict::Illegal(Why::NoEdgeReference)
+            Verdict::Legal {
+                depends_on: vec![pad]
+            }
         );
         b.reference(pad, Edge, Resolution::from_matches(vec![e(1)]))?;
         assert_eq!(
@@ -599,10 +647,12 @@ mod tests {
                 depends_on: vec![second, cut]
             }
         );
-        // a dress-up waits on its edges' reference, not on the base
+        // a dress-up after it is legal too, and waits with it
         assert_eq!(
             b.verdict(Word::Fillet, end),
-            Verdict::Illegal(Why::NoEdgeReference)
+            Verdict::Legal {
+                depends_on: vec![second]
+            }
         );
         // a base the rules know is wrong is refused with what is wrong with it
         let mut known = plate()?;

@@ -7,13 +7,15 @@
 //! on the assembly board can reference them. A `tbd` part brings its name, its
 //! envelope if declared and the interfaces it declares (Law 12).
 
+use board_core::api::Handle;
 use std::convert::Infallible;
 
 use crate::board::{Board, BoardError, PartId};
 use crate::interface::{Fit, InterfaceKind, Layout};
 use crate::kinds::EdgeKind;
-use crate::table::{Fact, Handle, Key, Node, Stored, no_facts, stored_common, unresolved};
+use crate::table::{Fact, Key, no_facts};
 use crate::topology::{Curve, Vec3, all3, zip3};
+use board_core::api::Ops;
 
 /// An axis-aligned box: its least and greatest corners, in mm.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -500,24 +502,29 @@ impl Instance {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct InstanceId(pub(crate) usize);
 
-impl Stored for PartId {
-    stored_common!(PartId, Part, Part, BoardError::UnknownPart);
+impl board_core::api::Stored<crate::table::Cad, crate::board::Board> for PartId {
+    fn unknown(self) -> crate::board::BoardError {
+        BoardError::UnknownPart(self)
+    }
     no_facts!();
-    unresolved!();
 }
 
-impl Handle for PartId {
+impl board_core::api::Handle<crate::table::Cad> for PartId {
     type Record = Part;
     type Fact = Infallible;
     type Resolved = Infallible;
+    crate::table::handle_common!(PartId, Part, Part);
+    crate::table::unresolved!();
 }
 
-impl Node for Part {
+impl board_core::api::Node<crate::table::Cad> for Part {
     type Id = PartId;
 }
 
-impl Stored for InstanceId {
-    stored_common!(InstanceId, Instance, Instance, BoardError::UnknownInstance);
+impl board_core::api::Stored<crate::table::Cad, crate::board::Board> for InstanceId {
+    fn unknown(self) -> crate::board::BoardError {
+        BoardError::UnknownInstance(self)
+    }
     fn admit(board: &Board, record: &Instance) -> Result<(), BoardError> {
         board
             .get(record.part)
@@ -525,7 +532,7 @@ impl Stored for InstanceId {
         Ok(())
     }
     /// An instance is an `instance-of` its part.
-    fn edges(record: &Instance) -> Vec<(EdgeKind, Key)> {
+    fn edges(_: &crate::board::Board, record: &Instance) -> Vec<(EdgeKind, Key)> {
         vec![(EdgeKind::InstanceOf, record.part.key())]
     }
     /// Where the instance is (`place`), or that it is fixed there (`ground`).
@@ -538,16 +545,17 @@ impl Stored for InstanceId {
             }
         })
     }
-    unresolved!();
 }
 
-impl Handle for InstanceId {
+impl board_core::api::Handle<crate::table::Cad> for InstanceId {
     type Record = Instance;
     type Fact = InstanceFact;
     type Resolved = Infallible;
+    crate::table::handle_common!(InstanceId, Instance, Instance);
+    crate::table::unresolved!();
 }
 
-impl Node for Instance {
+impl board_core::api::Node<crate::table::Cad> for Instance {
     type Id = InstanceId;
 }
 
@@ -590,6 +598,7 @@ pub(crate) fn placed(envelope: BoundingBox, at: &Placement) -> BoundingBox {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use board_core::api::{Ops, Order};
 
     #[test]
     fn an_envelope_is_a_box_from_the_origin_or_a_cylinder_on_z() {
@@ -730,7 +739,8 @@ mod tests {
         use crate::board::Board;
         use crate::interface::{Interface, InterfaceId};
         use crate::select::RefExpr;
-        use crate::table::{Reference, Stored};
+        use crate::table::Reference;
+        use board_core::api::Handle;
         let mut b = Board::new();
         let housing = b.add_part(Part::made("housing", "housing.cad", None));
         let spindle = b.add_part(Part::tbd("spindle", None));
@@ -743,7 +753,7 @@ mod tests {
         let instance_of: Vec<_> = b.table.edges(EdgeKind::InstanceOf).collect();
         assert_eq!(instance_of.len(), 2);
         assert_eq!(
-            (instance_of[0].from, instance_of[0].to),
+            (instance_of[0].from(), instance_of[0].to()),
             (h1.key(), housing.key())
         );
         let at = b.start();
@@ -762,7 +772,7 @@ mod tests {
         assert_eq!(b.exposed(housing), Vec::<InterfaceId>::new());
         let exposes: Vec<_> = b.table.edges(EdgeKind::Exposes).collect();
         assert_eq!(
-            (exposes[0].from, exposes[0].to),
+            (exposes[0].from(), exposes[0].to()),
             (spindle.key(), journal.key())
         );
     }

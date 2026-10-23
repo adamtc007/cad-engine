@@ -446,4 +446,3 @@ pub fn cad_engine::api::dimensions(&cad_board::board::Board) -> alloc::vec::Vec<
 pub fn cad_engine::api::export(&str, &dyn cad_engine::api::Kernel, &std::path::Path, &str, &str) -> cad_engine::api::Outcome
 pub fn cad_engine::api::interfaces(&cad_board::board::Board) -> alloc::vec::Vec<cad_engine::api::InterfaceFacts>
 pub fn cad_engine::api::render(&str, &dyn cad_engine::api::Kernel, &std::path::Path, &str, &std::path::Path) -> cad_engine::api::Outcome
-pub fn cad_engine::api::word_name(cad_board::board::Word) -> &'static str

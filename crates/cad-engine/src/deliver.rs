@@ -3,6 +3,7 @@
 //! it needs and saying which (V&S Appendix A: a page as SVG or PDF is the
 //! GUI's renderer's; everything else is headless).
 
+use cad_board::api::Ops;
 use std::path::Path;
 
 use cad_board::api::{SheetId, ViewId};

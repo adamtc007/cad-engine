@@ -11,9 +11,10 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
+use cad_board::api::Order;
 use cad_board::api::{Facts, Word};
 use cad_engine::api::{
-    Failure, Headless, Kernel, Outcome, SketchDof, Source, Status, build, build_with, word_name,
+    Failure, Headless, Kernel, Outcome, SketchDof, Source, Status, build, build_with,
 };
 use cad_freecad::api::{Report, RunError};
 use cad_lower::api::Body;
@@ -33,7 +34,7 @@ fn dir(name: &str) -> std::path::PathBuf {
 }
 
 fn moves(o: &Outcome) -> Vec<&'static str> {
-    o.legal_moves().iter().map(|m| word_name(m.word)).collect()
+    o.legal_moves().iter().map(|m| m.word.name()).collect()
 }
 
 fn facts_of(o: &Outcome, label: &str) -> Option<Facts> {
@@ -68,12 +69,34 @@ fn the_plate_builds_with_nothing_unpredicted() {
     );
 }
 
+/// The feature layer's words among the legal moves.
+fn feature_moves(o: &Outcome) -> Vec<&'static str> {
+    moves(o)
+        .into_iter()
+        .filter(|w| ["sketch", "pad", "pocket", "fillet", "chamfer", "pattern"].contains(w))
+        .collect()
+}
+
 /// The plate leaves no sketch free, so a pocket is not legal at its end; the
-/// board says so. Add one free sketch and it is.
+/// board says so. Add one free sketch and it is. A dress-up is legal on the
+/// solid (its phrase names the edges), and every layer's words are ruled on
+/// (cad-core-000 ruling 4).
 #[test]
 fn legal_moves_at_the_end_follow_the_board() {
     let o = build(PLATE, &dir("plate-end"));
-    assert_eq!(moves(&o), vec!["sketch", "pattern"]);
+    assert_eq!(
+        feature_moves(&o),
+        vec!["sketch", "fillet", "chamfer", "pattern"]
+    );
+    let all = moves(&o);
+    for w in [
+        "top-of", "walls-of", "plane-at", "expose", "sheet", "export",
+    ] {
+        assert!(all.contains(&w), "{w}: {all:?}");
+    }
+    for w in ["view", "dimension", "instance", "mate", "bom"] {
+        assert!(!all.contains(&w), "{w}: {all:?}");
+    }
 
     let spare =
         format!("{PLATE}xy sketch spare :at 10 mm\n  5 mm 5 mm at Ø2 mm circle\nend-sketch\n");
@@ -82,7 +105,7 @@ fn legal_moves_at_the_end_follow_the_board() {
     let m = moves(&o);
     assert!(m.contains(&"pocket"), "{m:?}");
     assert!(m.contains(&"pad"), "{m:?}");
-    assert!(!m.contains(&"fillet"), "no edge reference exists: {m:?}");
+    assert!(m.contains(&"fillet"), "its phrase names the edges: {m:?}");
     // and pocket says what it rests on
     let pocket = o
         .legal_moves()
@@ -227,7 +250,10 @@ fn a_kernel_that_does_not_run_is_a_typed_failure() {
         [Failure::Kernel(m)] if m.contains("no kernel here")
     ));
     // the board is still the checker's, and still answers
-    assert_eq!(moves(&o), vec!["sketch", "pattern"]);
+    assert_eq!(
+        feature_moves(&o),
+        vec!["sketch", "fillet", "chamfer", "pattern"]
+    );
 }
 
 #[test]

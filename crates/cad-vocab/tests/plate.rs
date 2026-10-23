@@ -12,6 +12,7 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
+use cad_board::api::Ops;
 use cad_board::api::fixtures::{HOLE_EULER, PAD_EULER, hole_footprint, plate, plate_declared};
 use cad_board::api::{
     Board, ConstraintKind::*, EdgeKind, Facts, FeatureKind, FeatureState, Frame, ProfileShape,

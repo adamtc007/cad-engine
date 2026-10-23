@@ -13,6 +13,7 @@
 //! Grübler–Kutzbach is necessary, not sufficient: a ledger that balances
 //! says the counts are right, not that the mates can be met together.
 
+use board_core::api::{Handle, Ops};
 use std::collections::BTreeMap;
 
 use crate::assembly::{InstanceId, InterfaceGeometry, PartSource};
@@ -24,7 +25,7 @@ use crate::rigid::{
     Mat, across, add, angle_about, apply, compose, length, of_placement, onto, parallel, scale,
     sub, to_placement, turn, unit,
 };
-use crate::table::{Fact, Stored};
+use crate::table::Fact;
 use crate::topology::{Vec3, dot};
 
 /// What the report says of the ledger: the counts are necessary, not sufficient.

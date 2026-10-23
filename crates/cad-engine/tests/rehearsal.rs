@@ -19,6 +19,7 @@
 )] // AGENTS rule 7: test code
 
 use cad_board::api::ChoiceId;
+use cad_board::api::Ops;
 use cad_engine::api::{Failure, Outcome, Persistent, Status, build_file_within};
 use std::path::Path;
 

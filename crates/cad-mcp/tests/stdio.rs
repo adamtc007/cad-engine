@@ -307,8 +307,12 @@ async fn check_reports_line_and_column_of_an_error() {
     assert!(!d["message"].as_str().unwrap().is_empty());
 }
 
+/// At the end of the plate the feature layer offers a new sketch, a dress-up
+/// (its phrase names the edges) or a pattern, and every other layer's words
+/// are ruled on too (cad-core-000 ruling 4): a face of the pad, the hole's
+/// walls, a sheet; nothing needing a view or an instance.
 #[tokio::test]
-async fn legal_moves_at_the_end_of_the_plate_is_a_new_sketch_or_a_pattern() {
+async fn legal_moves_at_the_end_of_the_plate_cover_every_layer() {
     let mut c = Client::start().await;
     let r = c.call("legal_moves", json!({ "path": plate() })).await;
     assert_eq!(r["cursor"], "end");
@@ -318,7 +322,18 @@ async fn legal_moves_at_the_end_of_the_plate_is_a_new_sketch_or_a_pattern() {
         .iter()
         .map(|m| m["word"].as_str().unwrap())
         .collect();
-    assert_eq!(words, ["sketch", "pattern"], "{r}");
+    let features: Vec<&str> = words
+        .iter()
+        .copied()
+        .filter(|w| ["sketch", "pad", "pocket", "fillet", "chamfer", "pattern"].contains(w))
+        .collect();
+    assert_eq!(features, ["sketch", "fillet", "chamfer", "pattern"], "{r}");
+    for w in ["top-of", "walls-of", "sheet"] {
+        assert!(words.contains(&w), "{w}: {r}");
+    }
+    for w in ["view", "mate"] {
+        assert!(!words.contains(&w), "{w}: {r}");
+    }
 }
 
 #[tokio::test]

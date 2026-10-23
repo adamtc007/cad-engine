@@ -12,8 +12,10 @@ use crate::board::{Board, BoardError};
 use crate::kinds::EdgeKind;
 use crate::reference::Resolution;
 use crate::select::{ElementSet, RefExpr, RefId};
-use crate::table::{Fact, Handle, Key, Node, Stored, resolves, stored_common};
+use crate::table::{Fact, Key};
 use crate::topology::{Curve, Surface, Vec3, dot, near};
+use board_core::api::Handle;
+use board_core::api::Ops;
 
 /// What an interface is for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -233,13 +235,10 @@ impl Interface {
     }
 }
 
-impl Stored for InterfaceId {
-    stored_common!(
-        InterfaceId,
-        Interface,
-        Interface,
-        BoardError::UnknownInterface
-    );
+impl board_core::api::Stored<crate::table::Cad, crate::board::Board> for InterfaceId {
+    fn unknown(self) -> crate::board::BoardError {
+        BoardError::UnknownInterface(self)
+    }
     fn admit(board: &Board, record: &Interface) -> Result<(), BoardError> {
         board
             .get(record.reference)
@@ -257,7 +256,6 @@ impl Stored for InterfaceId {
     fn fact(_: &Board, _: Self, check: Result<(), Mismatch>) -> Result<Fact, BoardError> {
         Ok(Fact::Check(Some(check)))
     }
-    resolves!(Elements, ElementSet);
     /// What an interface's reference resolved to at the tip: an interface is
     /// a claim about the finished piece, whatever cursor it was made at
     /// (cad-ref-003 ruling 5). A check made before is dropped.
@@ -266,13 +264,15 @@ impl Stored for InterfaceId {
     }
 }
 
-impl Handle for InterfaceId {
+impl board_core::api::Handle<crate::table::Cad> for InterfaceId {
     type Record = Interface;
     type Fact = Result<(), Mismatch>;
     type Resolved = ElementSet;
+    crate::table::handle_common!(InterfaceId, Interface, Interface);
+    crate::table::resolves!(Elements, ElementSet);
 }
 
-impl Node for Interface {
+impl board_core::api::Node<crate::table::Cad> for Interface {
     type Id = InterfaceId;
 }
 

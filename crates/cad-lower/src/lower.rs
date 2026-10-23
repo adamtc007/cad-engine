@@ -4,6 +4,7 @@
 //! (the far corners of a rectangle, the radius of a circle), which the solver
 //! then moves to satisfy the constraints. Nothing here asks the kernel.
 
+use cad_board::api::{Ops, Order};
 use std::collections::HashSet;
 
 use cad_board::api::{

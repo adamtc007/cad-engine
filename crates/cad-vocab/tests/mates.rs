@@ -17,6 +17,7 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
+use cad_board::api::Ops;
 use cad_board::api::{BoundingBox, PartFacts};
 use cad_board::api::{Fit, InstanceId, InterfaceKind, MateId, Mating, PartInterface};
 use cad_vocab::api::{Lexicon, Offers, Parts, Report, check, check_assembly};

@@ -455,6 +455,9 @@ pub enum EdgeKind {
     BaseOf,
     ReferencesFace,
     ReferencesEdge,
+    /// A cut or dress-up crosses, or may cross, an earlier one: their
+    /// footprints touch or overlap, or one has none to rule it out.
+    Crosses,
     Contains,
     Tip,
     /// A part exposes an interface.
@@ -478,7 +481,7 @@ pub enum EdgeKind {
 }
 
 impl EdgeKind {
-    pub const ALL: [EdgeKind; 22] = [
+    pub const ALL: [EdgeKind; 23] = [
         EdgeKind::DependsOn,
         EdgeKind::LiesInFrame,
         EdgeKind::Bounds,
@@ -490,6 +493,7 @@ impl EdgeKind {
         EdgeKind::BaseOf,
         EdgeKind::ReferencesFace,
         EdgeKind::ReferencesEdge,
+        EdgeKind::Crosses,
         EdgeKind::Contains,
         EdgeKind::Tip,
         EdgeKind::Exposes,
@@ -514,7 +518,8 @@ impl EdgeKind {
             EdgeKind::ProfileOf
             | EdgeKind::BaseOf
             | EdgeKind::ReferencesFace
-            | EdgeKind::ReferencesEdge => Layer::Feature,
+            | EdgeKind::ReferencesEdge
+            | EdgeKind::Crosses => Layer::Feature,
             EdgeKind::Contains | EdgeKind::Tip => Layer::Body,
             EdgeKind::Exposes => Layer::Interface,
             EdgeKind::InstanceOf | EdgeKind::MatesWith => Layer::Assembly,
@@ -539,6 +544,7 @@ impl EdgeKind {
             | EdgeKind::Constrains
             | EdgeKind::ProfileOf
             | EdgeKind::BaseOf
+            | EdgeKind::Crosses
             | EdgeKind::Contains
             | EdgeKind::Tip
             | EdgeKind::Exposes
@@ -550,6 +556,44 @@ impl EdgeKind {
             | EdgeKind::ChoiceFor
             | EdgeKind::Identifies
             | EdgeKind::Tabulates => false,
+        }
+    }
+}
+
+/// The board core's edge kinds for CAD: which carry dependence, and which
+/// way. A sketch is the profile of the feature that rests on it; a node rests
+/// on what it references, on what it depends on (a pattern's source, the pad
+/// a cut is blind into, a value carried past a query) and on the cuts it
+/// crosses. The base a feature is built on is the order, not a dependence.
+impl board_core::api::EdgeKind for EdgeKind {
+    const ALL: &'static [EdgeKind] = &EdgeKind::ALL;
+
+    fn carries_dependence(self) -> Option<board_core::api::Dependence> {
+        use board_core::api::Dependence;
+        match self {
+            EdgeKind::ProfileOf => Some(Dependence::ToOnFrom),
+            EdgeKind::DependsOn
+            | EdgeKind::ReferencesFace
+            | EdgeKind::ReferencesEdge
+            | EdgeKind::Crosses => Some(Dependence::FromOnTo),
+            EdgeKind::LiesInFrame
+            | EdgeKind::Bounds
+            | EdgeKind::UsesGeometry
+            | EdgeKind::Orientation
+            | EdgeKind::AttachedTo
+            | EdgeKind::Constrains
+            | EdgeKind::BaseOf
+            | EdgeKind::Contains
+            | EdgeKind::Tip
+            | EdgeKind::Exposes
+            | EdgeKind::InstanceOf
+            | EdgeKind::MatesWith
+            | EdgeKind::Projects
+            | EdgeKind::Annotates
+            | EdgeKind::SectionOf
+            | EdgeKind::ChoiceFor
+            | EdgeKind::Identifies
+            | EdgeKind::Tabulates => None,
         }
     }
 }

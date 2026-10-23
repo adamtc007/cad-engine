@@ -6,6 +6,7 @@ use cad_board::api::{
     BoardError, Frame, FrameOrigin, NoFrame, RefExpr, RefId, Reference, Resolution, Surface,
     TopologyKind, face_frame, resolve_at,
 };
+use cad_board::api::{Ops, Order};
 
 use crate::lexicon::{Entry, Select};
 use crate::problem::ProblemKind;

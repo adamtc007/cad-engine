@@ -23,6 +23,7 @@
 //! choice point it was at. Every fork is kept in the outcome with its facts,
 //! the chosen one marked (the proof-carrying runbook).
 
+use cad_board::api::{Ops, Order};
 use std::path::Path;
 
 use cad_board::api::{Board, ChoiceFact, ChoiceId, NodeId};

@@ -809,7 +809,14 @@ fn why_text(why: Why) -> &'static str {
         Why::Unpredicted(_) => {
             "the base feature's result cannot be predicted, so there is no solid until the kernel is asked"
         }
-        Why::NoEdgeReference => "no edge reference resolves",
+        Why::NoFace => "no sweep has the face it names",
+        Why::NoCut => "no cut leaves the walls or the rim it names",
+        Why::NoSheet => "there is no sheet to draw on",
+        Why::NoView => "there is no view to draw on",
+        Why::NoPart => "there is no part to take an instance of",
+        Why::NoInstance => "there is no instance",
+        Why::NoBom => "there is no bill of materials",
+        Why::OneBom => "an assembly has one bill of materials, and it is written already",
         Why::NothingToRepeat => "the last feature cannot be repeated",
         Why::ReferenceAmbiguous(_) => "the reference it consumes names several candidates",
         Why::ReferenceLost(..) => "the reference it consumes no longer resolves",

@@ -21,10 +21,10 @@ use crate::kinds::{EdgeKind, FeatureKind, Reaction, SketchGeometryKind, Topology
 use crate::ledger::{AssemblyDof, Euler, Ledger, SketchDof, Unsupported};
 use crate::reference::{LostReason, Query, Resolution};
 use crate::select::{ElementSet, Orientation, RefExpr, RefId, cuts, sweeps};
-use crate::table::{
-    Fact, Handle, HistoryNode, Key, Node, NodeKind, Record, Reference, Stored, Table,
-};
+use crate::table::{Cad, Fact, HistoryNode, Key, NodeKind, Record, Reference, Table};
 use crate::topology::{Curve, Vec3, near3};
+pub(crate) use board_core::api::Cursor;
+use board_core::api::{Handle, Holds, Moves, Ops, Order};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct NodeId(pub(crate) usize);
@@ -83,26 +83,22 @@ struct TopologyReference {
     resolution: Resolution<ElementId>,
 }
 
-/// A position in the history: after the first `n` nodes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Cursor(usize);
+/// The cursor just before a node: what it was made on.
+pub(crate) fn before(id: NodeId) -> Cursor {
+    Cursor::new(id.0)
+}
 
-impl Cursor {
-    /// The cursor just before a node: what it was made on.
-    pub(crate) fn before(id: NodeId) -> Cursor {
-        Cursor(id.0)
-    }
+/// The cursor just after a node. A node's place is less than the history's
+/// length, so one more cannot pass `usize`.
+pub(crate) fn after(id: NodeId) -> Cursor {
+    Cursor::new(id.0.saturating_add(1))
+}
 
-    /// The cursor just after a node. A node's place is less than the
-    /// history's length, so one more cannot pass `usize`.
-    pub(crate) fn after(id: NodeId) -> Cursor {
-        Cursor(id.0.saturating_add(1))
-    }
-
-    /// How many nodes of the history lie before the cursor.
-    pub fn index(self) -> usize {
-        self.0
-    }
+/// A step's state at a cursor (`Order::state_at`): a sketch's or a feature's.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum NodeState {
+    Sketch(SketchState),
+    Feature(FeatureState),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -228,8 +224,12 @@ pub enum Checked {
     NoFacts,
 }
 
-/// The four-word stub lexicon of T1.1. Signatures and examples arrive with
-/// the reader (T1.2); the gloss is here.
+/// The words the board rules on: every word of the lexicon that puts a node
+/// on the board or records on one, each with its precondition over the
+/// board (`Moves::verdict`). The words that only make a value the stack
+/// holds (a plane, a point, a profile in the sketch being drawn, a
+/// terminator) are ruled by their signature alone: there is nothing on the
+/// board for them to need.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Word {
     Sketch,
@@ -238,16 +238,84 @@ pub enum Word {
     Fillet,
     Chamfer,
     Pattern,
+    TopOf,
+    BottomOf,
+    SidesOf,
+    FrontOf,
+    BackOf,
+    LeftOf,
+    RightOf,
+    WallsOf,
+    Around,
+    EdgesOf,
+    Vertical,
+    Horizontal,
+    CentreOf,
+    AxisThrough,
+    PlaneAt,
+    MidPlane,
+    Expose,
+    Sheet,
+    View,
+    Views,
+    SectionView,
+    Dimension,
+    Export,
+    Tbd,
+    Part,
+    Instance,
+    Place,
+    Interface,
+    Mate,
+    Ground,
+    Bom,
+    Assembly,
+    Balloon,
+    BomTable,
 }
 
 impl Word {
-    pub(crate) const ALL: [Word; 6] = [
+    pub(crate) const ALL: [Word; 40] = [
         Word::Sketch,
         Word::Pad,
         Word::Pocket,
         Word::Fillet,
         Word::Chamfer,
         Word::Pattern,
+        Word::TopOf,
+        Word::BottomOf,
+        Word::SidesOf,
+        Word::FrontOf,
+        Word::BackOf,
+        Word::LeftOf,
+        Word::RightOf,
+        Word::WallsOf,
+        Word::Around,
+        Word::EdgesOf,
+        Word::Vertical,
+        Word::Horizontal,
+        Word::CentreOf,
+        Word::AxisThrough,
+        Word::PlaneAt,
+        Word::MidPlane,
+        Word::Expose,
+        Word::Sheet,
+        Word::View,
+        Word::Views,
+        Word::SectionView,
+        Word::Dimension,
+        Word::Export,
+        Word::Tbd,
+        Word::Part,
+        Word::Instance,
+        Word::Place,
+        Word::Interface,
+        Word::Mate,
+        Word::Ground,
+        Word::Bom,
+        Word::Assembly,
+        Word::Balloon,
+        Word::BomTable,
     ];
 
     pub fn gloss(self) -> &'static str {
@@ -258,6 +326,86 @@ impl Word {
             Word::Fillet => "round the referenced edges of the solid",
             Word::Chamfer => "bevel the referenced edges of the solid",
             Word::Pattern => "repeat a feature of the solid",
+            Word::TopOf => "name the far face of a sweep",
+            Word::BottomOf => "name the face a sweep starts from",
+            Word::SidesOf => "name the walls of a sweep",
+            Word::FrontOf => "name the face of a sweep that faces the front",
+            Word::BackOf => "name the face of a sweep that faces the back",
+            Word::LeftOf => "name the face of a sweep that faces left",
+            Word::RightOf => "name the face of a sweep that faces right",
+            Word::WallsOf => "name the walls a cut leaves",
+            Word::Around => "name the rim a cut leaves",
+            Word::EdgesOf => "name the edges of the faces referenced",
+            Word::Vertical => "keep the edges along the build direction",
+            Word::Horizontal => "keep the edges across the build direction",
+            Word::CentreOf => "place a point at a face's centre",
+            Word::AxisThrough => "make a datum axis through a point",
+            Word::PlaneAt => "make a datum plane off a face",
+            Word::MidPlane => "make a datum plane midway between two faces",
+            Word::Expose => "offer a mating site of the part",
+            Word::Sheet => "start a drawing sheet",
+            Word::View => "draw a view of the solid on a sheet",
+            Word::Views => "draw a projection group of the solid on a sheet",
+            Word::SectionView => "draw a section cut from a view",
+            Word::Dimension => "dimension what a view shows",
+            Word::Export => "write a sheet or the solid to a file",
+            Word::Tbd => "declare a placeholder part by its interfaces",
+            Word::Part => "bring in a part made in its own file",
+            Word::Instance => "place an instance of a part",
+            Word::Place => "say where an instance is",
+            Word::Interface => "name an interface of an instance's part",
+            Word::Mate => "join two instances at an interface of each",
+            Word::Ground => "fix an instance where it is",
+            Word::Bom => "list the instances by part",
+            Word::Assembly => "take the assembly the file makes, to draw",
+            Word::Balloon => "label an instance's item in a view of the assembly",
+            Word::BomTable => "draw the bill of materials on a sheet",
+        }
+    }
+
+    /// The lexicon's word for it (`linear` and `polar` are both `pattern`).
+    pub fn name(self) -> &'static str {
+        match self {
+            Word::Sketch => "sketch",
+            Word::Pad => "pad",
+            Word::Pocket => "pocket",
+            Word::Fillet => "fillet",
+            Word::Chamfer => "chamfer",
+            Word::Pattern => "pattern",
+            Word::TopOf => "top-of",
+            Word::BottomOf => "bottom-of",
+            Word::SidesOf => "sides-of",
+            Word::FrontOf => "front-of",
+            Word::BackOf => "back-of",
+            Word::LeftOf => "left-of",
+            Word::RightOf => "right-of",
+            Word::WallsOf => "walls-of",
+            Word::Around => "around",
+            Word::EdgesOf => "edges-of",
+            Word::Vertical => "vertical",
+            Word::Horizontal => "horizontal",
+            Word::CentreOf => "centre-of",
+            Word::AxisThrough => "axis-through",
+            Word::PlaneAt => "plane-at",
+            Word::MidPlane => "mid-plane",
+            Word::Expose => "expose",
+            Word::Sheet => "sheet",
+            Word::View => "view",
+            Word::Views => "views",
+            Word::SectionView => "section-view",
+            Word::Dimension => "dimension",
+            Word::Export => "export",
+            Word::Tbd => "tbd",
+            Word::Part => "part",
+            Word::Instance => "instance",
+            Word::Place => "place",
+            Word::Interface => "interface",
+            Word::Mate => "mate",
+            Word::Ground => "ground",
+            Word::Bom => "bom",
+            Word::Assembly => "assembly",
+            Word::Balloon => "balloon",
+            Word::BomTable => "bom-table",
         }
     }
 }
@@ -272,8 +420,22 @@ pub enum Why {
     /// The base feature's result could not be predicted, so there is no solid
     /// to act on until the kernel is asked: the gap, never `NoSolid`.
     Unpredicted(Gap),
-    /// No edge reference resolves at the cursor.
-    NoEdgeReference,
+    /// No sweep at the cursor has the face the word names.
+    NoFace,
+    /// No cut at the cursor leaves the walls or the rim the word names.
+    NoCut,
+    /// There is no sheet to draw on.
+    NoSheet,
+    /// There is no view to cut, dimension or label.
+    NoView,
+    /// There is no part to place an instance of.
+    NoPart,
+    /// There is no instance, or not the two a mate joins.
+    NoInstance,
+    /// There is no bill of materials to draw or label from.
+    NoBom,
+    /// An assembly has one bill of materials, and it is written already.
+    OneBom,
     /// The last feature is not one that can be repeated (a pocket, or a
     /// pattern of one).
     NothingToRepeat,
@@ -283,14 +445,9 @@ pub enum Why {
     ReferenceLost(RefId, LostReason),
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Verdict {
-    /// Legal, with the nodes whose state the verdict depends on.
-    Legal {
-        depends_on: Vec<NodeId>,
-    },
-    Illegal(Why),
-}
+/// A word's contract at a cursor: legal, with the nodes whose state the
+/// verdict depends on, or illegal and why.
+pub type Verdict = board_core::api::Verdict<Why, NodeId>;
 
 /// Whether a feature left unpredicted by `gap` is one the rules cannot
 /// decide and the kernel settles (Law 14): a boolean with its base or a
@@ -389,106 +546,6 @@ impl Board {
         Board::default()
     }
 
-    /// Put a node on the board (AGENTS rule 16: one of the table's six
-    /// operations), once its layer has checked it may be: its handle. The
-    /// edges a record names (a view `projects` a solid, a dimension
-    /// `annotates` a view, a datum is `attached-to` a face, an instance is an
-    /// `instance-of` its part, a tbd part `exposes` an interface offered on
-    /// it) are made with it.
-    pub fn add<N: Node>(&mut self, record: N) -> Result<N::Id, BoardError> {
-        <N::Id as Stored>::admit(self, &record)?;
-        let edges = <N::Id as Stored>::edges(&record);
-        let incoming = <N::Id as Stored>::incoming(self, &record);
-        let initial = <N::Id as Stored>::initial(self, &record);
-        let key = self.table.add(<N::Id as Stored>::wrap(record));
-        for (kind, to) in edges {
-            self.table.link(kind, key, to);
-        }
-        for (kind, from) in incoming {
-            self.table.link(kind, from, key);
-        }
-        if let Some(r) = initial {
-            self.table.set_resolution(key, r);
-        }
-        Ok(<N::Id as Stored>::at(key.index()))
-    }
-
-    /// The record a node was declared with, as its layer reads it.
-    pub fn get<H: Handle>(&self, id: H) -> Option<&H::Record> {
-        H::record(&self.table.get(id.key())?.record)
-    }
-
-    /// The nodes of the handle's kind, in the order made (sketches and
-    /// features in history order).
-    pub fn iter<H: Handle>(&self) -> Vec<H> {
-        H::keys(&self.table)
-            .into_iter()
-            .map(|k| H::at(k.index()))
-            .collect()
-    }
-
-    /// Record a fact on a node, once its layer has checked it: a sketch's
-    /// profile, a pocket's depth, an interface's check against its topology,
-    /// what a view shows, a sheet's title block, where an instance is.
-    pub fn record_fact<H: Handle>(&mut self, id: H, fact: H::Fact) -> Result<(), BoardError> {
-        if self.table.get(id.key()).is_none() {
-            return Err(id.unknown());
-        }
-        let fact = H::fact(self, id, fact)?;
-        self.table.record_fact(id.key(), fact);
-        Ok(())
-    }
-
-    /// What a node resolved to, once an oracle has spoken.
-    pub fn resolution<H: Handle>(&self, id: H) -> Option<&Resolution<H::Resolved>> {
-        H::resolution(self.table.resolution(id.key())?)
-    }
-
-    /// Record what a node resolved to, once its layer has checked it may be
-    /// (Law 10: a reference or datum resolved once is never bound elsewhere).
-    /// What the new resolution makes stale is forgotten: an interface's
-    /// check, a dimension's value read back.
-    pub fn set_resolution<H: Handle>(
-        &mut self,
-        id: H,
-        resolution: Resolution<H::Resolved>,
-    ) -> Result<(), BoardError> {
-        if self.table.get(id.key()).is_none() {
-            return Err(id.unknown());
-        }
-        let stale = H::resolve(self, id, &resolution)?;
-        let resolved = H::wrap_resolution(resolution).ok_or(BoardError::DoesNotResolve)?;
-        self.table.set_resolution(id.key(), resolved);
-        for f in stale {
-            self.table.record_fact(id.key(), f);
-        }
-        Ok(())
-    }
-
-    /// A typed edge between two nodes that are on the board. A fillet or
-    /// chamfer `references-edge` the reference it works on; a node
-    /// `references-face` the faces it is drawn on or placed by.
-    pub fn link<A: Handle, B: Handle>(
-        &mut self,
-        kind: EdgeKind,
-        from: A,
-        to: B,
-    ) -> Result<(), BoardError> {
-        if self.table.get(from.key()).is_none() {
-            return Err(from.unknown());
-        }
-        if self.table.get(to.key()).is_none() {
-            return Err(to.unknown());
-        }
-        if kind == EdgeKind::ReferencesEdge
-            && let Key::History(f) = from.key()
-        {
-            self.feature_kind(NodeId(f))?;
-        }
-        self.table.link(kind, from.key(), to.key());
-        Ok(())
-    }
-
     /// Append a sketch whose geometry and constraints add up to `dof` (a node
     /// of the history, which the board takes as it is: `add` with no check).
     pub fn add_sketch(&mut self, name: impl Into<String>, dof: SketchDof) -> NodeId {
@@ -502,29 +559,81 @@ impl Board {
         )
     }
 
-    /// Append a feature of a kind to the history.
+    /// Append a feature of a kind to the history (as `add`, with the
+    /// crossings a cut or dress-up has until its footprint says otherwise).
     pub fn add_feature(&mut self, name: impl Into<String>, kind: FeatureKind) -> NodeId {
-        NodeId(
+        let id = NodeId(
             self.table
                 .add(Record::History(HistoryNode::Feature {
                     name: name.into(),
                     kind,
                 }))
                 .index(),
-        )
+        );
+        self.relink_crossings(id);
+        id
     }
 
     /// The facts recorded on a node.
     fn facts(&self, key: Key) -> &[Fact] {
-        self.table.get(key).map_or(&[][..], |r| r.facts.as_slice())
+        self.table.get(key).map_or(&[][..], |r| r.facts())
     }
 
     /// The node an edge of a kind runs to from `from`, the first made.
     fn edge_from(&self, kind: EdgeKind, from: Key) -> Option<Key> {
         self.table
             .edges(kind)
-            .find(|e| e.from == from)
-            .map(|e| e.to)
+            .find(|e| e.from() == from)
+            .map(|e| e.to())
+    }
+
+    /// A cut or a dress-up: what has a footprint to cross.
+    pub(crate) fn is_cut(&self, node: NodeId) -> bool {
+        matches!(
+            self.feature_kind(node),
+            Ok(FeatureKind::Pocket
+                | FeatureKind::Hole
+                | FeatureKind::Pattern
+                | FeatureKind::Fillet
+                | FeatureKind::Chamfer)
+        )
+    }
+
+    /// The `crosses` edges of a cut or dress-up and of every one after it
+    /// (cad-asm-003 ruling 2's footprint crossing, as edges): each earlier
+    /// cut whose footprint touches or overlaps its own, or either without
+    /// one, so it cannot be ruled out.
+    pub(crate) fn relink_crossings(&mut self, from: NodeId) {
+        for n in (from.0..self.table.ordered_len()).map(NodeId) {
+            let crossed: Vec<Key> = if self.is_cut(n) {
+                let own = self.footprint(n);
+                (0..n.0)
+                    .map(NodeId)
+                    .filter(|f| {
+                        self.is_cut(*f)
+                            && match (own, self.footprint(*f)) {
+                                (Some(a), Some(b)) => a.crosses(b),
+                                (None, _) | (_, None) => true,
+                            }
+                    })
+                    .map(NodeId::key)
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            self.table.relink(EdgeKind::Crosses, n.key(), &crossed);
+        }
+    }
+
+    /// What a node's facts make it depend on, as edges: a pattern
+    /// `depends-on` the feature it repeats; a footprint narrows what it, and
+    /// what comes after it, crosses.
+    pub(crate) fn derive_dependence(&mut self, id: NodeId) {
+        if let Some(p) = self.pattern(id) {
+            self.table
+                .link(EdgeKind::DependsOn, id.key(), p.source.key());
+        }
+        self.relink_crossings(id);
     }
 
     /// The fact to record on a sketch or feature, once checked.
@@ -732,7 +841,7 @@ impl Board {
                         | FeatureKind::Chamfer)
                 ) && !repeated.contains(f)
                     && !matches!(
-                        self.feature_state(*f, Cursor(id.0)),
+                        self.feature_state(*f, before(id)),
                         Some(FeatureState::Suppressed)
                     )
             })
@@ -740,72 +849,6 @@ impl Board {
                 (Some(a), Some(b)) => a.crosses(b),
                 (None, _) | (_, None) => true,
             })
-    }
-
-    /// The query a node holds itself, if it holds one.
-    pub fn pending(&self, node: NodeId) -> Option<&Query> {
-        self.facts(node.key()).iter().find_map(|f| {
-            if let Fact::Pending(q) = f {
-                Some(q)
-            } else {
-                None
-            }
-        })
-    }
-
-    /// The query a node waits on: its own, its sketch's, a reference's it is
-    /// made from, or one the solid it is built on waits on.
-    pub fn blocked_by(&self, node: NodeId) -> Option<Query> {
-        self.pending(node)
-            .cloned()
-            .or_else(|| self.blocked_upstream(node))
-    }
-
-    /// The query a node waits on through what it is made from, not its own.
-    pub fn blocked_upstream(&self, node: NodeId) -> Option<Query> {
-        let waiting = |r: RefId| match self.resolution(r) {
-            Some(Resolution::Pending(q)) => Some(q.clone()),
-            Some(Resolution::Resolved(_) | Resolution::Ambiguous(_) | Resolution::Lost(_))
-            | None => None,
-        };
-        let own = self
-            .table
-            .edges(EdgeKind::ReferencesFace)
-            .filter(|e| e.from == node.key())
-            .find_map(|e| match e.to {
-                Key::Node(NodeKind::Reference, r) => waiting(RefId(r)),
-                Key::Node(..) | Key::History(_) => None,
-            });
-        if own.is_some() {
-            return own;
-        }
-        match self.get(node)? {
-            HistoryNode::Sketch { .. } => None,
-            HistoryNode::Feature { .. } => self
-                .profile_sketch(node)
-                .and_then(|s| self.blocked_by(s))
-                .or_else(|| self.feature_edges(node).and_then(waiting))
-                .or_else(|| {
-                    self.tip(Cursor(node.0))
-                        .and_then(|base| self.blocked_by(base))
-                }),
-        }
-    }
-
-    /// The first node of the history that waits on a query: what comes before
-    /// it is all determined, and can be built.
-    pub fn first_blocked(&self) -> Option<NodeId> {
-        (0..self.table.history_len())
-            .map(NodeId)
-            .find(|n| self.blocked_by(*n).is_some())
-    }
-
-    /// Every query on the board, in history order.
-    pub fn queries(&self) -> Vec<(NodeId, &Query)> {
-        (0..self.table.history_len())
-            .map(NodeId)
-            .filter_map(|n| self.pending(n).map(|q| (n, q)))
-            .collect()
     }
 
     /// A third-angle projection group of `projects` on `sheet`: an item for
@@ -870,7 +913,7 @@ impl Board {
             items: Vec::new(),
         }));
         if let Some(p) = projects {
-            self.table.link(EdgeKind::Projects, key, Key::History(p.0));
+            self.table.link(EdgeKind::Projects, key, Key::Ordered(p.0));
         }
         let id = GroupId(key.index());
         let mut items = Vec::with_capacity(from.len());
@@ -1091,7 +1134,7 @@ impl Board {
     pub fn part_of(&self, id: InstanceId) -> Option<PartId> {
         match self.edge_from(EdgeKind::InstanceOf, id.key())? {
             Key::Node(NodeKind::Part, p) => Some(PartId(p)),
-            Key::Node(..) | Key::History(_) => None,
+            Key::Node(..) | Key::Ordered(_) => None,
         }
     }
 
@@ -1100,10 +1143,10 @@ impl Board {
     pub fn exposed(&self, part: PartId) -> Vec<InterfaceId> {
         self.table
             .edges(EdgeKind::Exposes)
-            .filter(|e| e.from == part.key())
-            .filter_map(|e| match e.to {
+            .filter(|e| e.from() == part.key())
+            .filter_map(|e| match e.to() {
                 Key::Node(NodeKind::Interface, i) => Some(InterfaceId(i)),
-                Key::Node(..) | Key::History(_) => None,
+                Key::Node(..) | Key::Ordered(_) => None,
             })
             .collect()
     }
@@ -1188,9 +1231,9 @@ impl Board {
     pub(crate) fn profile_sketch(&self, feature: NodeId) -> Option<NodeId> {
         self.table
             .edges(EdgeKind::ProfileOf)
-            .find(|e| e.to == feature.key())
-            .and_then(|e| match e.from {
-                Key::History(s) => Some(NodeId(s)),
+            .find(|e| e.to() == feature.key())
+            .and_then(|e| match e.from() {
+                Key::Ordered(s) => Some(NodeId(s)),
                 Key::Node(..) => None,
             })
     }
@@ -1220,7 +1263,7 @@ impl Board {
     pub(crate) fn feature_edges(&self, feature: NodeId) -> Option<RefId> {
         match self.edge_from(EdgeKind::ReferencesEdge, feature.key())? {
             Key::Node(NodeKind::Reference, r) => Some(RefId(r)),
-            Key::Node(..) | Key::History(_) => None,
+            Key::Node(..) | Key::Ordered(_) => None,
         }
     }
 
@@ -1272,34 +1315,6 @@ impl Board {
         }
     }
 
-    /// Where a reference is resolved: where it was made; but made past a
-    /// value not yet given, where the determined feature it asks of was made
-    /// (ruling 2 on cad-ref-006). A reference into a node that waits stays
-    /// where it was made, and resolving it there is Pending.
-    pub fn resolves_at(&self, id: RefId) -> Option<Cursor> {
-        let at = self.ref_at(id)?;
-        let past = self.first_blocked().is_some_and(|b| b.0 < at.0);
-        match self.ref_producer(id) {
-            Some(f) if past && self.blocked_by(f).is_none() => Some(Cursor::after(f)),
-            Some(_) | None => Some(at),
-        }
-    }
-
-    /// The feature a reference was ultimately made from: none for a tbd
-    /// part's or an instance's.
-    pub fn ref_producer(&self, id: RefId) -> Option<NodeId> {
-        match self.ref_expr(id)? {
-            RefExpr::TopOf(f)
-            | RefExpr::BottomOf(f)
-            | RefExpr::SidesOf(f)
-            | RefExpr::Facing(f, _)
-            | RefExpr::WallsOf(f)
-            | RefExpr::Around(f) => Some(f),
-            RefExpr::EdgesOf(r) | RefExpr::Filter(r, _) => self.ref_producer(r),
-            RefExpr::Tbd(_) | RefExpr::Exposed(_) => None,
-        }
-    }
-
     /// What became of a reference, in words: `resolved to Face6`, `ambiguous: Face6 or Face7`,
     /// `lost: its producer `bore` is gone or suppressed`; `not resolved yet` before an oracle spoke;
     /// `exposed from `cap-2`` for an instance's interface an assembly exposes outward.
@@ -1339,10 +1354,7 @@ impl Board {
                     .join(" or ")
             ),
             Some(Resolution::Lost(reason)) => {
-                let producer = self
-                    .ref_producer(id)
-                    .and_then(|p| self.label(p))
-                    .unwrap_or("?");
+                let producer = self.producer(id).and_then(|p| self.label(p)).unwrap_or("?");
                 match reason {
                     LostReason::NoMatch => {
                         format!("lost: nothing in the shape matches (made from `{producer}`)")
@@ -1386,7 +1398,7 @@ impl Board {
 
     /// The facts a feature starts from: those of the tip before it, or nothing.
     fn facts_before(&self, id: NodeId) -> Result<Facts, Gap> {
-        let at = Cursor(id.0);
+        let at = before(id);
         match self.tip(at) {
             None => Ok(Facts {
                 solids: 0,
@@ -1414,9 +1426,9 @@ impl Board {
     fn profiles(&self, id: NodeId) -> Vec<(ProfileShape, Option<usize>)> {
         self.table
             .edges(EdgeKind::ProfileOf)
-            .filter(|e| e.to == id.key())
-            .find_map(|e| match e.from {
-                Key::History(s) => match self.get(NodeId(s))? {
+            .filter(|e| e.to() == id.key())
+            .find_map(|e| match e.from() {
+                Key::Ordered(s) => match self.get(NodeId(s))? {
                     HistoryNode::Sketch { .. } => Some(self.profiles_of(NodeId(s))),
                     HistoryNode::Feature { .. } => None,
                 },
@@ -1497,10 +1509,10 @@ impl Board {
     /// kernel is asked.
     fn pattern_op(&self, id: NodeId) -> Result<Facts, Gap> {
         let p = self.pattern(id).ok_or(Gap::NotModelled)?;
-        if !p.disjoint || self.tip(Cursor(id.0)) != Some(p.source) {
+        if !p.disjoint || self.tip(before(id)) != Some(p.source) {
             return Err(Gap::NeedsRehearsal(Reaction::Transform));
         }
-        let source = self.added_by(p.source, Cursor(id.0))?;
+        let source = self.added_by(p.source, before(id))?;
         let before = self.facts_before(id)?;
         if self.crossing(id).is_some() {
             return Err(Gap::NeedsRehearsal(Reaction::Transform));
@@ -1527,7 +1539,7 @@ impl Board {
             Some(FeatureState::Declared | FeatureState::Failed(_) | FeatureState::Suppressed)
             | None => Err(Gap::BaseNotBuilt),
         };
-        let before = match self.tip(Cursor(root.0)) {
+        let before = match self.tip(before(root)) {
             None => Facts {
                 solids: 0,
                 euler: Euler {
@@ -1630,7 +1642,7 @@ impl Board {
 
     /// The nodes of the history, in order.
     fn history(&self) -> impl Iterator<Item = (NodeId, &HistoryNode)> + '_ {
-        (0..self.table.history_len()).filter_map(|i| Some((NodeId(i), self.get(NodeId(i))?)))
+        (0..self.table.ordered_len()).filter_map(|i| Some((NodeId(i), self.get(NodeId(i))?)))
     }
 
     pub fn find(&self, name: &str) -> Option<NodeId> {
@@ -1663,21 +1675,8 @@ impl Board {
         self.history().map(|(_, n)| n.name()).collect()
     }
 
-    pub fn start(&self) -> Cursor {
-        Cursor(0)
-    }
-
     pub fn cursor_after(&self, name: &str) -> Option<Cursor> {
-        self.find(name).map(Cursor::after)
-    }
-
-    /// Every cursor from the start to the end of the history.
-    pub fn cursors(&self) -> impl Iterator<Item = Cursor> {
-        (0..=self.table.history_len()).map(Cursor)
-    }
-
-    fn visible(&self, id: NodeId, at: Cursor) -> bool {
-        id.0 < at.0
+        self.find(name).map(after)
     }
 
     /// A sketch's state at the cursor; `None` if it is not a sketch or not yet in the history.
@@ -1695,8 +1694,8 @@ impl Board {
                     }
                 });
                 let consumed = self.table.edges(EdgeKind::ProfileOf).any(|e| {
-                    e.from == id.key()
-                        && matches!(e.to, Key::History(f) if self.visible(NodeId(f), at))
+                    e.from() == id.key()
+                        && matches!(e.to(), Key::Ordered(f) if self.visible(NodeId(f), at))
                 });
                 Some(match (consumed, solver_dof) {
                     (true, _) => SketchState::Consumed,
@@ -1734,22 +1733,6 @@ impl Board {
             ),
             HistoryNode::Sketch { .. } => None,
         }
-    }
-
-    /// The tip at the cursor: the last feature that is not suppressed.
-    pub fn tip(&self, at: Cursor) -> Option<NodeId> {
-        (0..at.0.min(self.table.history_len()))
-            .rev()
-            .map(NodeId)
-            .find(|id| match self.feature_state(*id, at) {
-                Some(FeatureState::Suppressed) | None => false,
-                Some(
-                    FeatureState::Declared
-                    | FeatureState::Built(_)
-                    | FeatureState::Unpredicted(_)
-                    | FeatureState::Failed(_),
-                ) => true,
-            })
     }
 
     /// The single solid at the cursor, with the tip that produced it.
@@ -1798,7 +1781,7 @@ impl Board {
 
     /// The latest fully constrained sketch not yet consumed at the cursor.
     fn free_profile(&self, at: Cursor) -> Option<NodeId> {
-        (0..at.0.min(self.table.history_len()))
+        (0..at.index().min(self.table.ordered_len()))
             .rev()
             .map(NodeId)
             .find(|id| self.sketch_state(*id, at) == Some(SketchState::FullyConstrained))
@@ -1835,8 +1818,67 @@ impl Board {
             .map(|r| r.producer)
     }
 
-    /// A word's contract evaluated at the cursor.
-    pub fn verdict(&self, word: Word, at: Cursor) -> Verdict {
+    /// A word that needs a node of a kind on the board: legal once there is one.
+    fn some<H: Handle<Cad>>(&self, why: Why) -> Verdict {
+        if self.iter::<H>().is_empty() {
+            Verdict::Illegal(why)
+        } else {
+            Verdict::Legal {
+                depends_on: Vec::new(),
+            }
+        }
+    }
+
+    /// A word that names a face of a sweep: legal where a sweep stands at
+    /// the cursor, resting on those `has` says have the face (the board
+    /// telling a move generator which faces exist, cad-core-000 ruling 4).
+    fn faces(&self, at: Cursor, has: impl Fn(NodeId) -> bool) -> Verdict {
+        let swept: Vec<NodeId> = (0..at.index().min(self.table.ordered_len()))
+            .map(NodeId)
+            .filter(|f| self.stands(*f, at) && self.feature_kind(*f).is_ok_and(sweeps))
+            .collect();
+        // with no sweep, a placeholder part's faces or a projection group's
+        // views are what the word names (`spindle front-of`, `views top-of`)
+        if swept.is_empty() {
+            return if self.iter::<PartId>().is_empty() && self.iter::<GroupId>().is_empty() {
+                Verdict::Illegal(Why::NoFace)
+            } else {
+                Verdict::Legal {
+                    depends_on: Vec::new(),
+                }
+            };
+        }
+        Verdict::Legal {
+            depends_on: swept.into_iter().filter(|f| has(*f)).collect(),
+        }
+    }
+
+    /// A sweep made from nothing: its start face is a face of the solid (a
+    /// pad onto a solid fuses its start into the face below, the kernel's to
+    /// say).
+    fn made_from_nothing(&self, f: NodeId) -> bool {
+        self.tip(before(f)).is_none()
+    }
+
+    /// A sweep of one four-sided outline drawn square to z: its walls face
+    /// front, back, left and right.
+    fn squared(&self, f: NodeId) -> bool {
+        let Some(sketch) = self.profile_sketch(f) else {
+            return false;
+        };
+        let profiles = self.profiles_of(sketch);
+        let square_to_z = self
+            .frame(sketch)
+            .is_some_and(|fr| (fr.n()[2].abs() - 1.0).abs() < crate::topology::TOL);
+        square_to_z
+            && matches!(
+                profiles.as_slice(),
+                [(ProfileShape::Polygon { sides: 4 }, None)]
+            )
+    }
+
+    /// A word's contract evaluated at the cursor (`Moves::verdict`).
+    fn word_verdict(&self, word: Word, at: Cursor) -> Verdict {
         let legal = |depends_on: Vec<NodeId>| Verdict::Legal { depends_on };
         match word {
             Word::Sketch => legal(vec![]),
@@ -1858,31 +1900,176 @@ impl Board {
                 },
                 None => Verdict::Illegal(self.no_solid(at)),
             },
-            Word::Fillet | Word::Chamfer => match (self.acted_on(at), self.edge_reference(at)) {
-                (None, _) => Verdict::Illegal(self.no_solid(at)),
-                (Some(_), None) => Verdict::Illegal(Why::NoEdgeReference),
-                (Some(tip), Some(r)) => legal(vec![tip, r]),
+            // the phrase before it names the edges (`… edges-of … fillet`):
+            // the reference is checked as it is made, and where one is already
+            // made at this tip the verdict rests on it too
+            Word::Fillet | Word::Chamfer => match self.acted_on(at) {
+                None => Verdict::Illegal(self.no_solid(at)),
+                Some(tip) => legal(
+                    std::iter::once(tip)
+                        .chain(self.edge_reference(at))
+                        .collect(),
+                ),
+            },
+            Word::EdgesOf | Word::Vertical | Word::Horizontal => match self.acted_on(at) {
+                Some(tip) => legal(vec![tip]),
+                None if !self.iter::<PartId>().is_empty() => legal(vec![]),
+                None => Verdict::Illegal(self.no_solid(at)),
+            },
+            // a face of a sweep: legal wherever a sweep is (a reference that
+            // finds nothing is Lost when it is resolved, Law 10, never refused
+            // here), resting on the sweeps known to have that face
+            Word::TopOf | Word::SidesOf | Word::CentreOf | Word::PlaneAt | Word::MidPlane => {
+                self.faces(at, |_| true)
+            }
+            Word::BottomOf => self.faces(at, |f| self.made_from_nothing(f)),
+            Word::FrontOf | Word::BackOf | Word::LeftOf | Word::RightOf => {
+                self.faces(at, |f| self.squared(f))
+            }
+            Word::WallsOf | Word::Around => {
+                let cut: Vec<NodeId> = (0..at.index().min(self.table.ordered_len()))
+                    .map(NodeId)
+                    .filter(|f| self.stands(*f, at) && self.cut_root(*f).is_some())
+                    .collect();
+                if cut.is_empty() {
+                    Verdict::Illegal(Why::NoCut)
+                } else {
+                    legal(cut)
+                }
+            }
+            Word::AxisThrough | Word::Sheet | Word::Tbd | Word::Part => legal(vec![]),
+            Word::Expose => match self.tip(at) {
+                Some(tip) => legal(vec![tip]),
+                None if !self.iter::<PartId>().is_empty() => legal(vec![]),
+                None => Verdict::Illegal(Why::NoSolid),
+            },
+            Word::View | Word::Views => match (self.iter::<SheetId>().is_empty(), self.tip(at)) {
+                (true, _) => Verdict::Illegal(Why::NoSheet),
+                (false, Some(tip)) => legal(vec![tip]),
+                (false, None) if !self.iter::<InstanceId>().is_empty() => legal(vec![]),
+                (false, None) => Verdict::Illegal(Why::NoSolid),
+            },
+            Word::SectionView | Word::Dimension => self.some::<ViewId>(Why::NoView),
+            Word::Export => match (self.iter::<SheetId>().is_empty(), self.tip(at)) {
+                (_, Some(tip)) => legal(vec![tip]),
+                (false, None) => legal(vec![]),
+                (true, None) => Verdict::Illegal(Why::NoSolid),
+            },
+            Word::Instance => self.some::<PartId>(Why::NoPart),
+            Word::Place | Word::Interface | Word::Mate | Word::Ground | Word::Assembly => {
+                self.some::<InstanceId>(Why::NoInstance)
+            }
+            Word::Bom => match (
+                self.iter::<InstanceId>().is_empty(),
+                self.iter::<crate::bom::BomId>().is_empty(),
+            ) {
+                (true, _) => Verdict::Illegal(Why::NoInstance),
+                (false, false) => Verdict::Illegal(Why::OneBom),
+                (false, true) => legal(vec![]),
+            },
+            // its item may be given or the bill's (`:item auto`, which needs one)
+            Word::Balloon => match (
+                self.iter::<InstanceId>().is_empty(),
+                self.iter::<ViewId>().is_empty(),
+            ) {
+                (true, _) => Verdict::Illegal(Why::NoInstance),
+                (false, true) => Verdict::Illegal(Why::NoView),
+                (false, false) => legal(vec![]),
+            },
+            Word::BomTable => match (
+                self.iter::<crate::bom::BomId>().is_empty(),
+                self.iter::<SheetId>().is_empty(),
+            ) {
+                (true, _) => Verdict::Illegal(Why::NoBom),
+                (false, true) => Verdict::Illegal(Why::NoSheet),
+                (false, false) => legal(vec![]),
             },
         }
     }
+}
 
-    /// Every word with its verdict at the cursor.
-    pub(crate) fn moves(&self, at: Cursor) -> Vec<(Word, Verdict)> {
-        Word::ALL
-            .iter()
-            .map(|w| (*w, self.verdict(*w, at)))
-            .collect()
+/// The board holds the core's one table of CAD's schema.
+impl Holds<Cad> for Board {
+    type Error = BoardError;
+
+    fn table(&self) -> &Table {
+        &self.table
     }
 
-    /// The lexicon filtered by preconditions at the cursor.
-    pub fn legal_moves(&self, at: Cursor) -> Vec<(Word, Vec<NodeId>)> {
-        self.moves(at)
-            .into_iter()
-            .filter_map(|(w, v)| match v {
-                Verdict::Legal { depends_on } => Some((w, depends_on)),
-                Verdict::Illegal(_) => None,
-            })
-            .collect()
+    fn table_mut(&mut self) -> &mut Table {
+        &mut self.table
+    }
+
+    fn does_not_resolve() -> BoardError {
+        BoardError::DoesNotResolve
+    }
+
+    /// A fillet or chamfer `references-edge` the reference it works on; a
+    /// node `references-face` the faces it is drawn on or placed by.
+    fn admit_edge(&self, kind: EdgeKind, from: Key, _: Key) -> Result<(), BoardError> {
+        if kind == EdgeKind::ReferencesEdge
+            && let Key::Ordered(f) = from
+        {
+            self.feature_kind(NodeId(f))?;
+        }
+        Ok(())
+    }
+}
+
+/// The feature history is the board's order: a feature stands at the tip
+/// unless it is suppressed; a feature is built on the tip before it, a
+/// sketch on nothing; a reference was made at its cursor.
+impl Order<Cad> for Board {
+    type Step = NodeId;
+    type State = NodeState;
+
+    fn state_at(&self, step: NodeId, at: Cursor) -> Option<NodeState> {
+        match self.get(step)? {
+            HistoryNode::Sketch { .. } => self.sketch_state(step, at).map(NodeState::Sketch),
+            HistoryNode::Feature { .. } => self
+                .feature_state(step, at)
+                .cloned()
+                .map(NodeState::Feature),
+        }
+    }
+
+    fn stands(&self, step: NodeId, at: Cursor) -> bool {
+        match self.feature_state(step, at) {
+            Some(FeatureState::Suppressed) | None => false,
+            Some(
+                FeatureState::Declared
+                | FeatureState::Built(_)
+                | FeatureState::Unpredicted(_)
+                | FeatureState::Failed(_),
+            ) => true,
+        }
+    }
+
+    fn base(&self, step: NodeId) -> Option<NodeId> {
+        match self.get(step)? {
+            HistoryNode::Sketch { .. } => None,
+            HistoryNode::Feature { .. } => self.tip(before(step)),
+        }
+    }
+
+    fn made_at(&self, key: Key) -> Option<Cursor> {
+        match key {
+            Key::Node(NodeKind::Reference, r) => self.ref_at(RefId(r)),
+            Key::Node(..) | Key::Ordered(_) => None,
+        }
+    }
+}
+
+/// The words the board rules on, and their preconditions (the checker asks
+/// the same verdict).
+impl Moves<Cad> for Board {
+    type Word = Word;
+    type Why = Why;
+
+    const WORDS: &'static [Word] = &Word::ALL;
+
+    fn verdict(&self, word: Word, at: Cursor) -> Verdict {
+        self.word_verdict(word, at)
     }
 }
 

@@ -4,6 +4,7 @@
 //! Lost with it (Law 10). A datum made from a point in a plane is resolved as
 //! it is made: its numbers are the tokens.
 
+use board_core::api::Handle;
 use std::convert::Infallible;
 
 use crate::board::{Board, BoardError, Cursor};
@@ -11,7 +12,8 @@ use crate::frame::Frame;
 use crate::kinds::{DatumKind, EdgeKind};
 use crate::reference::Resolution;
 use crate::select::RefId;
-use crate::table::{Fact, Handle, Key, Node, Stored, no_facts, resolves, stored_common};
+use crate::table::{Fact, Key, no_facts};
+use board_core::api::Ops;
 
 /// A datum on the board.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -50,15 +52,17 @@ impl Datum {
     }
 }
 
-impl Stored for DatumId {
-    stored_common!(DatumId, Datum, Datum, BoardError::UnknownDatum);
+impl board_core::api::Stored<crate::table::Cad, crate::board::Board> for DatumId {
+    fn unknown(self) -> crate::board::BoardError {
+        BoardError::UnknownDatum(self)
+    }
     fn admit(board: &Board, record: &Datum) -> Result<(), BoardError> {
         if let Some(r) = record.from {
             board.get(r).ok_or(BoardError::UnknownReference(r))?;
         }
         Ok(())
     }
-    fn edges(record: &Datum) -> Vec<(EdgeKind, Key)> {
+    fn edges(_: &crate::board::Board, record: &Datum) -> Vec<(EdgeKind, Key)> {
         record
             .from
             .map(|r| (EdgeKind::AttachedTo, r.key()))
@@ -66,7 +70,6 @@ impl Stored for DatumId {
             .collect()
     }
     no_facts!();
-    resolves!(Frame, Frame);
     /// A datum resolved to one place is never put in another (Law 10).
     fn resolve(
         board: &Board,
@@ -82,12 +85,14 @@ impl Stored for DatumId {
     }
 }
 
-impl Handle for DatumId {
+impl board_core::api::Handle<crate::table::Cad> for DatumId {
     type Record = Datum;
     type Fact = Infallible;
     type Resolved = Frame;
+    crate::table::handle_common!(DatumId, Datum, Datum);
+    crate::table::resolves!(Frame, Frame);
 }
 
-impl Node for Datum {
+impl board_core::api::Node<crate::table::Cad> for Datum {
     type Id = DatumId;
 }

@@ -7,6 +7,7 @@
 //! nothing is written (cad-asm-001 ruling 2). Each link is placed as the
 //! board says. Names no kernel.
 
+use cad_board::api::Ops;
 use std::collections::BTreeMap;
 
 use std::collections::HashSet;

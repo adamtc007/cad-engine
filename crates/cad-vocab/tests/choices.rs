@@ -18,6 +18,7 @@
 )] // AGENTS rule 7: test code
 
 use cad_board::api::{ChoiceId, ChoicePoint};
+use cad_board::api::{Ops, Order};
 use cad_vocab::api::{Item, Known, Lexicon, Report, TokenKind, check, check_chosen, read};
 
 fn lexicon() -> Lexicon {
@@ -303,4 +304,34 @@ outline 60 mm pad :as block
         "{:?}",
         crossing.problems()
     );
+}
+
+/// A pocket judged blind against the pad it goes into `depends-on` that pad,
+/// even drawn on a plane of its own: its class is the pad's to keep, so a
+/// choice on the pad is live through it (cad-asm-005 ruling 2, as edges).
+#[test]
+fn a_blind_pocket_depends_on_the_pad_it_goes_into() {
+    let src = "xy sketch outline :at 0 mm\n  origin 60 mm 40 mm rect\nend-sketch\noutline 20 mm pad :as plate\nxy sketch spot :at 20 mm\n  30 mm 20 mm at Ø8 mm circle\nend-sketch\nspot 5 mm to-depth pocket :as recess\n";
+    let r = check(src, &lexicon());
+    assert!(!r.has_errors(), "{:?}", r.problems());
+    let b = r.board();
+    let (plate, recess) = (b.find("plate").unwrap(), b.find("recess").unwrap());
+    // its own sketch, and the pad
+    assert_eq!(b.depends_on(recess), [plate, b.find("spot").unwrap()]);
+    assert_eq!(b.dependents(plate), [recess]);
+}
+
+/// A through hole carried past a pad whose length is `?` holds while the
+/// pad's top stays below its sketch: it `depends-on` the pad whose value it is
+/// carried past (the carried value, as an edge).
+#[test]
+fn a_cut_carried_past_a_value_depends_on_the_step_that_waits() {
+    let src = "xy sketch outline :at 0 mm\n  origin 60 mm 40 mm rect\nend-sketch\noutline ? mm pad :as plate\nxy sketch spot :at 30 mm\n  30 mm 20 mm at Ø8 mm circle\nend-sketch\nspot through pocket :as hole\n";
+    let r = check(src, &lexicon());
+    assert!(!r.has_errors(), "{:?}", r.problems());
+    let b = r.board();
+    let (plate, hole) = (b.find("plate").unwrap(), b.find("hole").unwrap());
+    assert_eq!(b.depends_on(hole), [plate, b.find("spot").unwrap()]);
+    assert_eq!(b.dependents(plate), [hole]);
+    assert_eq!(b.blocked_by(hole).map(|q| q.node), Some("plate".to_owned()));
 }

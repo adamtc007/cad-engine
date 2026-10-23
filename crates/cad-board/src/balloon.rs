@@ -17,6 +17,7 @@
 //! balloon the kernel has moved is a fact to report, not a balloon to move
 //! (Law 6).
 
+use board_core::api::Handle;
 use std::convert::Infallible;
 
 use crate::assembly::InstanceId;
@@ -24,8 +25,9 @@ use crate::board::{Board, BoardError};
 use crate::bom::BomId;
 use crate::drawing::{Curve2, SheetId, ViewGeometry, ViewId};
 use crate::kinds::EdgeKind;
-use crate::table::{Fact, Handle, Key, Node, Stored, no_facts, stored_common, unresolved};
+use crate::table::{Fact, Key, no_facts};
 use crate::topology::{ElementName, Vec3, dot};
+use board_core::api::Ops;
 
 /// How far a balloon's bubble stands from its leader's tip, up and to the
 /// right, in mm on the sheet: as the GUI places one.
@@ -120,8 +122,10 @@ pub enum BalloonFact {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct BalloonId(pub(crate) usize);
 
-impl Stored for BalloonId {
-    stored_common!(BalloonId, Balloon, Balloon, BoardError::UnknownBalloon);
+impl board_core::api::Stored<crate::table::Cad, crate::board::Board> for BalloonId {
+    fn unknown(self) -> crate::board::BoardError {
+        BoardError::UnknownBalloon(self)
+    }
     /// Its view and its instance are on the board.
     fn admit(board: &Board, b: &Balloon) -> Result<(), BoardError> {
         board.get(b.view).ok_or(BoardError::NoSuchView(b.view))?;
@@ -131,7 +135,7 @@ impl Stored for BalloonId {
         Ok(())
     }
     /// A balloon annotates its view and identifies its instance.
-    fn edges(b: &Balloon) -> Vec<(EdgeKind, Key)> {
+    fn edges(_: &crate::board::Board, b: &Balloon) -> Vec<(EdgeKind, Key)> {
         vec![
             (EdgeKind::Annotates, b.view.key()),
             (EdgeKind::Identifies, b.instance.key()),
@@ -161,16 +165,17 @@ impl Stored for BalloonId {
             }
         })
     }
-    unresolved!();
 }
 
-impl Handle for BalloonId {
+impl board_core::api::Handle<crate::table::Cad> for BalloonId {
     type Record = Balloon;
     type Fact = BalloonFact;
     type Resolved = Infallible;
+    crate::table::handle_common!(BalloonId, Balloon, Balloon);
+    crate::table::unresolved!();
 }
 
-impl Node for Balloon {
+impl board_core::api::Node<crate::table::Cad> for Balloon {
     type Id = BalloonId;
 }
 
@@ -217,8 +222,10 @@ impl BomTable {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct BomTableId(pub(crate) usize);
 
-impl Stored for BomTableId {
-    stored_common!(BomTableId, BomTable, BomTable, BoardError::UnknownBomTable);
+impl board_core::api::Stored<crate::table::Cad, crate::board::Board> for BomTableId {
+    fn unknown(self) -> crate::board::BoardError {
+        BoardError::UnknownBomTable(self)
+    }
     /// Its sheet and its bill are on the board.
     fn admit(board: &Board, t: &BomTable) -> Result<(), BoardError> {
         board.get(t.sheet).ok_or(BoardError::NoSuchSheet(t.sheet))?;
@@ -226,20 +233,21 @@ impl Stored for BomTableId {
         Ok(())
     }
     /// A table tabulates its bill.
-    fn edges(t: &BomTable) -> Vec<(EdgeKind, Key)> {
+    fn edges(_: &crate::board::Board, t: &BomTable) -> Vec<(EdgeKind, Key)> {
         vec![(EdgeKind::Tabulates, t.bom.key())]
     }
     no_facts!();
-    unresolved!();
 }
 
-impl Handle for BomTableId {
+impl board_core::api::Handle<crate::table::Cad> for BomTableId {
     type Record = BomTable;
     type Fact = Infallible;
     type Resolved = Infallible;
+    crate::table::handle_common!(BomTableId, BomTable, BomTable);
+    crate::table::unresolved!();
 }
 
-impl Node for BomTable {
+impl board_core::api::Node<crate::table::Cad> for BomTable {
     type Id = BomTableId;
 }
 

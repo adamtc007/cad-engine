@@ -171,15 +171,8 @@ impl Op {
 }
 
 fn binding(name: &str) -> Option<Word> {
-    match name {
-        "sketch" => Some(Word::Sketch),
-        "pad" => Some(Word::Pad),
-        "pocket" => Some(Word::Pocket),
-        "fillet" => Some(Word::Fillet),
-        "chamfer" => Some(Word::Chamfer),
-        "pattern" => Some(Word::Pattern),
-        _ => None,
-    }
+    use cad_board::api::{Board, Moves};
+    Board::WORDS.iter().copied().find(|w| w.name() == name)
 }
 
 /// A word of the lexicon, read from its atom.
@@ -742,16 +735,34 @@ mod tests {
         assert_eq!(binds("sketch"), Some(Word::Sketch));
         assert_eq!(binds("pad"), Some(Word::Pad));
         assert_eq!(binds("pocket"), Some(Word::Pocket));
-        for w in [
+        // the words that only make a value the stack holds are ruled by their
+        // signature alone; every other word is the board's to rule on, by its
+        // own name (cad-core-000 ruling 4)
+        let stack = [
             "end-sketch",
             "rect",
             "circle",
             "through",
+            "to-depth",
+            "up-to",
             "origin",
             "at",
             "xy",
-        ] {
-            assert_eq!(binds(w), None, "{w}");
+        ];
+        for e in l.entries() {
+            let name = e.name.as_str();
+            match binds(name) {
+                None => assert!(stack.contains(&name), "{name} binds nothing"),
+                Some(w) => {
+                    assert!(!stack.contains(&name), "{name}");
+                    let own = if matches!(name, "linear" | "polar") {
+                        "pattern"
+                    } else {
+                        name
+                    };
+                    assert_eq!(w.name(), own);
+                }
+            }
         }
     }
 

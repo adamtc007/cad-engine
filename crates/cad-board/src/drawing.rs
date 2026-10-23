@@ -20,10 +20,9 @@ use crate::frame::{cross, sub};
 use crate::kinds::EdgeKind;
 use crate::reference::{LostReason, Resolution};
 use crate::select::ElementSet;
-use crate::table::{
-    Fact, Handle, Key, Node, Stored, no_facts, resolves, stored_common, unresolved,
-};
+use crate::table::{Fact, Key, no_facts};
 use crate::topology::{Curve, EdgeInfo, ElementName, Shape, Surface, TOL, Vec3, dot};
+use board_core::api::{Handle, Ops};
 
 /// A sheet on the board.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -2029,40 +2028,48 @@ pub enum DimensionFact {
     Value(f64),
 }
 
-impl Stored for SheetId {
-    stored_common!(SheetId, Sheet, Sheet, BoardError::NoSuchSheet);
+impl board_core::api::Stored<crate::table::Cad, crate::board::Board> for SheetId {
+    fn unknown(self) -> crate::board::BoardError {
+        BoardError::NoSuchSheet(self)
+    }
     /// The sheet's title block (`sheet :title :number :drawn-by`).
     fn fact(_: &Board, _: Self, title_block: TitleBlock) -> Result<Fact, BoardError> {
         Ok(Fact::TitleBlock(title_block))
     }
-    unresolved!();
 }
 
-impl Handle for SheetId {
+impl board_core::api::Handle<crate::table::Cad> for SheetId {
     type Record = Sheet;
     type Fact = TitleBlock;
     type Resolved = Infallible;
+    crate::table::handle_common!(SheetId, Sheet, Sheet);
+    crate::table::unresolved!();
 }
 
-impl Node for Sheet {
+impl board_core::api::Node<crate::table::Cad> for Sheet {
     type Id = SheetId;
 }
 
-impl Stored for GroupId {
-    stored_common!(GroupId, ViewGroup, ViewGroup, BoardError::NoSuchGroup);
+impl board_core::api::Stored<crate::table::Cad, crate::board::Board> for GroupId {
+    fn unknown(self) -> crate::board::BoardError {
+        BoardError::NoSuchGroup(self)
+    }
     no_facts!();
-    unresolved!();
 }
 
 /// A group is made with its items by `Board::add_view_group`.
-impl Handle for GroupId {
+impl board_core::api::Handle<crate::table::Cad> for GroupId {
     type Record = ViewGroup;
     type Fact = Infallible;
     type Resolved = Infallible;
+    crate::table::handle_common!(GroupId, ViewGroup, ViewGroup);
+    crate::table::unresolved!();
 }
 
-impl Stored for ViewId {
-    stored_common!(ViewId, View, View, BoardError::NoSuchView);
+impl board_core::api::Stored<crate::table::Cad, crate::board::Board> for ViewId {
+    fn unknown(self) -> crate::board::BoardError {
+        BoardError::NoSuchView(self)
+    }
     /// A view projects a feature of the history onto a sheet already made.
     fn admit(board: &Board, view: &View) -> Result<(), BoardError> {
         if let Some(p) = view.projects {
@@ -2073,7 +2080,7 @@ impl Stored for ViewId {
         }
         Ok(())
     }
-    fn edges(view: &View) -> Vec<(EdgeKind, Key)> {
+    fn edges(_: &crate::board::Board, view: &View) -> Vec<(EdgeKind, Key)> {
         let mut edges: Vec<(EdgeKind, Key)> = view
             .projects
             .map(|p| (EdgeKind::Projects, p.key()))
@@ -2088,26 +2095,24 @@ impl Stored for ViewId {
     fn fact(_: &Board, _: Self, geometry: ViewGeometry) -> Result<Fact, BoardError> {
         Ok(Fact::Geometry(geometry))
     }
-    unresolved!();
 }
 
-impl Handle for ViewId {
+impl board_core::api::Handle<crate::table::Cad> for ViewId {
     type Record = View;
     type Fact = ViewGeometry;
     type Resolved = Infallible;
+    crate::table::handle_common!(ViewId, View, View);
+    crate::table::unresolved!();
 }
 
-impl Node for View {
+impl board_core::api::Node<crate::table::Cad> for View {
     type Id = ViewId;
 }
 
-impl Stored for DimensionId {
-    stored_common!(
-        DimensionId,
-        Dimension,
-        Dimension,
-        BoardError::NoSuchDimension
-    );
+impl board_core::api::Stored<crate::table::Cad, crate::board::Board> for DimensionId {
+    fn unknown(self) -> crate::board::BoardError {
+        BoardError::NoSuchDimension(self)
+    }
     fn admit(board: &Board, d: &Dimension) -> Result<(), BoardError> {
         if board.get(d.view).is_none() {
             return Err(BoardError::NoSuchView(d.view));
@@ -2124,13 +2129,12 @@ impl Stored for DimensionId {
         }
         Ok(())
     }
-    fn edges(d: &Dimension) -> Vec<(EdgeKind, Key)> {
+    fn edges(_: &crate::board::Board, d: &Dimension) -> Vec<(EdgeKind, Key)> {
         vec![(EdgeKind::Annotates, d.view.key())]
     }
     fn fact(board: &Board, id: Self, fact: DimensionFact) -> Result<Fact, BoardError> {
         board.dimension_fact(id, fact)
     }
-    resolves!(InView, InView);
     /// What the reference resolved to in the view: the second resolution
     /// step, view-side. Resolving again elsewhere forgets a value read back.
     fn resolve(
@@ -2146,32 +2150,37 @@ impl Stored for DimensionId {
     }
 }
 
-impl Handle for DimensionId {
+impl board_core::api::Handle<crate::table::Cad> for DimensionId {
     type Record = Dimension;
     type Fact = DimensionFact;
     type Resolved = InView;
+    crate::table::handle_common!(DimensionId, Dimension, Dimension);
+    crate::table::resolves!(InView, InView);
 }
 
-impl Node for Dimension {
+impl board_core::api::Node<crate::table::Cad> for Dimension {
     type Id = DimensionId;
 }
 
-impl Stored for ExportId {
-    stored_common!(ExportId, Export, Export, BoardError::UnknownExport);
+impl board_core::api::Stored<crate::table::Cad, crate::board::Board> for ExportId {
+    fn unknown(self) -> crate::board::BoardError {
+        BoardError::UnknownExport(self)
+    }
     fn admit(board: &Board, e: &Export) -> Result<(), BoardError> {
         board.admit_export(e)
     }
     no_facts!();
-    unresolved!();
 }
 
-impl Handle for ExportId {
+impl board_core::api::Handle<crate::table::Cad> for ExportId {
     type Record = Export;
     type Fact = Infallible;
     type Resolved = Infallible;
+    crate::table::handle_common!(ExportId, Export, Export);
+    crate::table::unresolved!();
 }
 
-impl Node for Export {
+impl board_core::api::Node<crate::table::Cad> for Export {
     type Id = ExportId;
 }
 
@@ -2180,6 +2189,7 @@ mod tests {
     use super::*;
     use crate::select::ElementSet;
     use crate::topology::{FaceInfo, Origin, VertexInfo};
+    use board_core::api::Order;
 
     fn name(s: &str) -> ElementName {
         ElementName::new(s)

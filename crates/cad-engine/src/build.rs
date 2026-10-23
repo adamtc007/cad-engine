@@ -1,5 +1,6 @@
 //! The loop: check, lower, execute, compare, record, check again.
 
+use cad_board::api::{Moves, Ops, Order};
 use std::collections::BTreeSet;
 use std::path::Path;
 

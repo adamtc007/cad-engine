@@ -4,15 +4,16 @@ use cad_board::api::{
     Board, BomItemFacts, BoundingBox, ChoiceId, Cursor, CylinderSite, Euler, Facts, InstanceId,
     InterfaceGeometry, PartId, PartSource, RefId, Resolution, Word,
 };
+use cad_board::api::{Moves, Ops};
 use cad_engine::api::{
     AssemblyFacts, ChoiceFacts, DimensionFacts, Executor, Failure, ForkFacts, InstanceFacts,
-    InterfaceFacts, Move, Outcome, SketchDof, Source, Status, word_name,
+    InterfaceFacts, Move, Outcome, SketchDof, Source, Status,
 };
 use cad_vocab::api::{ErroredSketch, Problem, QUERY_CODE, QueryItem, Vocab};
 use serde_json::{Map, Value, json};
 
 pub(crate) fn word(w: Word) -> &'static str {
-    word_name(w)
+    w.name()
 }
 
 pub(crate) fn vocabulary(words: &[Vocab]) -> Value {

@@ -9,7 +9,8 @@
 
 use crate::board::{Board, BoardError, NodeId};
 use crate::kinds::EdgeKind;
-use crate::table::{Fact, Handle, Key, Node, Stored, stored_common, unresolved};
+use crate::table::{Fact, Key};
+use board_core::api::{Handle, Ops};
 
 /// The most choice points in flight at once: a third before the first two
 /// are settled is refused (≤ 9 forks, a runbook a reader can follow).
@@ -81,8 +82,10 @@ pub enum ChoiceFact {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct ChoiceId(pub(crate) usize);
 
-impl Stored for ChoiceId {
-    stored_common!(ChoiceId, Choice, ChoicePoint, BoardError::UnknownChoice);
+impl board_core::api::Stored<crate::table::Cad, crate::board::Board> for ChoiceId {
+    fn unknown(self) -> crate::board::BoardError {
+        BoardError::UnknownChoice(self)
+    }
     /// Its step is on the board.
     fn admit(board: &Board, record: &ChoicePoint) -> Result<(), BoardError> {
         board
@@ -91,7 +94,7 @@ impl Stored for ChoiceId {
         Ok(())
     }
     /// A choice point is a `choice-for` its step.
-    fn edges(record: &ChoicePoint) -> Vec<(EdgeKind, Key)> {
+    fn edges(_: &crate::board::Board, record: &ChoicePoint) -> Vec<(EdgeKind, Key)> {
         vec![(EdgeKind::ChoiceFor, record.step.key())]
     }
     /// Settled by one of its own alternatives, never another.
@@ -106,102 +109,23 @@ impl Stored for ChoiceId {
         }
         Ok(Fact::Settled(n))
     }
-    unresolved!();
 }
 
-impl Handle for ChoiceId {
+impl board_core::api::Handle<crate::table::Cad> for ChoiceId {
     type Record = ChoicePoint;
     type Fact = ChoiceFact;
     type Resolved = std::convert::Infallible;
+    crate::table::handle_common!(ChoiceId, Choice, ChoicePoint);
+    crate::table::unresolved!();
 }
 
-impl Node for ChoicePoint {
+impl board_core::api::Node<crate::table::Cad> for ChoicePoint {
     type Id = ChoiceId;
 }
 
 /// Apply a settled fact to the record.
 pub(crate) fn settle(c: &mut ChoicePoint, n: usize) {
     c.settled = Some(n);
-}
-
-impl Board {
-    /// The steps of the history `node` rests on directly, by the board's
-    /// own dependency edges (cad-asm-003 ruling 2): the sketch it is made
-    /// from (`profile-of`); the step that made a face or edge it references
-    /// (`references-face`, `references-edge`); the feature a pattern repeats;
-    /// and, for a cut or dress-up, each earlier one whose footprint it
-    /// crosses, or may (one without a footprint cannot be ruled out). The
-    /// base a feature is built on is history order, not a dependency: a
-    /// step's choice is not carried by every step after it.
-    fn rests_on(&self, node: NodeId) -> Vec<NodeId> {
-        let key = node.key();
-        let history = |k: Key| match k {
-            Key::History(i) => Some(NodeId(i)),
-            Key::Node(..) => None,
-        };
-        let mut on: Vec<NodeId> = self
-            .table
-            .edges(EdgeKind::ProfileOf)
-            .filter(|e| e.to == key)
-            .filter_map(|e| history(e.from))
-            .collect();
-        for kind in [EdgeKind::ReferencesFace, EdgeKind::ReferencesEdge] {
-            on.extend(self.table.edges(kind).filter(|e| e.from == key).filter_map(
-                |e| match e.to {
-                    Key::Node(crate::table::NodeKind::Reference, r) => {
-                        self.ref_producer(crate::select::RefId(r))
-                    }
-                    Key::Node(..) | Key::History(_) => None,
-                },
-            ));
-        }
-        on.extend(self.pattern(node).map(|p| p.source));
-        if self.is_cut(node) {
-            let own = self.footprint(node);
-            on.extend((0..node.0).map(NodeId).filter(|f| {
-                self.is_cut(*f)
-                    && match (own, self.footprint(*f)) {
-                        (Some(a), Some(b)) => a.crosses(b),
-                        (None, _) | (_, None) => true,
-                    }
-            }));
-        }
-        on.retain(|n| *n < node);
-        on
-    }
-
-    /// A cut or a dress-up: what has a footprint to cross.
-    fn is_cut(&self, node: NodeId) -> bool {
-        matches!(
-            self.feature_kind(node),
-            Ok(crate::kinds::FeatureKind::Pocket
-                | crate::kinds::FeatureKind::Hole
-                | crate::kinds::FeatureKind::Pattern
-                | crate::kinds::FeatureKind::Fillet
-                | crate::kinds::FeatureKind::Chamfer)
-        )
-    }
-
-    /// The steps of the history that depend on `step`, directly or through
-    /// others, in history order: what must verify before a choice point at
-    /// `step` is settled (the staircase).
-    pub fn dependents(&self, step: NodeId) -> Vec<NodeId> {
-        let mut reached = vec![step];
-        for n in (step.0.saturating_add(1)..self.table.history_len()).map(NodeId) {
-            if self.rests_on(n).iter().any(|d| reached.contains(d)) {
-                reached.push(n);
-            }
-        }
-        reached.retain(|n| *n != step);
-        reached
-    }
-
-    /// The last step of the history a choice point at `step` is live
-    /// through: its own step, or the last of its dependents. At a later
-    /// step past it, it has settled; at one up to it, it is in flight.
-    pub fn live_through(&self, step: NodeId) -> NodeId {
-        self.dependents(step).last().copied().unwrap_or(step)
-    }
 }
 
 #[cfg(test)]
@@ -219,6 +143,51 @@ mod tests {
             })
             .unwrap();
         (b, step)
+    }
+
+    fn circle(x: f64) -> crate::footprint::Footprint {
+        crate::footprint::Footprint::new(
+            2,
+            (f64::NEG_INFINITY, f64::INFINITY),
+            vec![crate::footprint::Outline::Circle {
+                centre: (x, 10.0),
+                d: 4.0,
+            }],
+        )
+        .unwrap()
+    }
+
+    /// Dependence is edges (cad-asm-005 ruling 2; cad-asm-006 OQ5): a cut
+    /// `crosses` every earlier cut until its footprint narrows it to those it
+    /// meets; a pattern `depends-on` what it repeats; so what depends on a
+    /// step is the core's query over the table, whatever order the facts came.
+    #[test]
+    fn crossings_and_a_patterns_source_are_edges_and_dependents_follow_them() {
+        use crate::board::{NodeFact, Pattern};
+        use board_core::api::Order;
+        let mut b = Board::new();
+        let pad = b.add_feature("pad", FeatureKind::Pad);
+        let a = b.add_feature("a", FeatureKind::Pocket);
+        let c = b.add_feature("c", FeatureKind::Pocket);
+        // no footprint on `c` yet: it may cross `a`
+        assert_eq!(b.dependents(a), [c]);
+        b.record_fact(a, NodeFact::Footprint(circle(10.0))).unwrap();
+        b.record_fact(c, NodeFact::Footprint(circle(30.0))).unwrap();
+        // apart: neither rests on the other
+        assert_eq!(b.dependents(a), []);
+        let d = b.add_feature("d", FeatureKind::Pocket);
+        b.record_fact(d, NodeFact::Footprint(circle(11.0))).unwrap();
+        assert_eq!(b.dependents(a), [d]);
+        let p = b.add_feature("p", FeatureKind::Pattern);
+        b.record_fact(p, NodeFact::Pattern(Pattern::new(c, 3, true)))
+            .unwrap();
+        b.record_fact(p, NodeFact::Footprint(circle(60.0))).unwrap();
+        assert_eq!(b.dependents(c), [p]);
+        assert_eq!(b.live_through(c), p);
+        assert_eq!(b.dependents(pad), []);
+        // the edges are on the table, kind by kind
+        assert_eq!(b.table.edges(EdgeKind::Crosses).count(), 1);
+        assert_eq!(b.table.edges(EdgeKind::DependsOn).count(), 1);
     }
 
     /// A choice point holds the author's two or three alternatives and the

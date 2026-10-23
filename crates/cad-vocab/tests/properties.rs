@@ -37,6 +37,7 @@ use cad_board::api::{
     Board, Cursor, Euler, FeatureState, InterfaceGeometry, MateId, MateKind, Mating, Placement,
     RefId, Resolution, Vec3, mate_table,
 };
+use cad_board::api::{Ops, Order};
 use cad_vocab::api::{Lexicon, ProblemKind, Report, check};
 use std::sync::OnceLock;
 

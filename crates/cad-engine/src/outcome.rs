@@ -1,5 +1,6 @@
 //! What `build` returns: structured, with nothing left to parse.
 
+use cad_board::api::Ops;
 use cad_board::api::{
     Board, BomItemFacts, BoundingBox, DimensionId, Facts, InterfaceId, Placement, Resolution,
     Topology, Word,
@@ -696,15 +697,4 @@ pub fn interfaces(board: &Board) -> Vec<InterfaceFacts> {
             })
         })
         .collect()
-}
-
-pub fn word_name(w: Word) -> &'static str {
-    match w {
-        Word::Sketch => "sketch",
-        Word::Pad => "pad",
-        Word::Pocket => "pocket",
-        Word::Fillet => "fillet",
-        Word::Chamfer => "chamfer",
-        Word::Pattern => "pattern",
-    }
 }

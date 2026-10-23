@@ -33,6 +33,12 @@ hand_written_fns() {
       target = head; sub(/.* for /, "", target)
       next
     }
+    # an associated type of the trait impl being read (`pub type T::Fact = …`)
+    # does not end it; any other item does
+    /^pub type / {
+      t = $0; sub(/^pub type /, "", t); sub(/[ <=].*/, "", t); towner = t; sub(/::[^:]*$/, "", towner)
+      if (in_trait && towner == target) next
+    }
     /^pub (struct|enum|mod|type|trait|const|static|use) / { in_trait = 0 }
     /^pub (const )?(async )?(unsafe )?fn / {
       path = $0; sub(/^pub (const )?(async )?(unsafe )?fn /, "", path); sub(/[(<].*/, "", path)

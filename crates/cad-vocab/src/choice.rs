@@ -12,6 +12,7 @@
 //! build, never across the sub-assembly boundary.
 
 use cad_board::api::{ChoicePoint, IN_FLIGHT};
+use cad_board::api::{Ops, Order};
 
 use crate::check::{Machine, Mode, ReadChoice, Slot, Value};
 use crate::problem::ProblemKind;

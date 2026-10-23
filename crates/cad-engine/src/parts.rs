@@ -6,6 +6,7 @@
 //! to, in the part's frame. Nothing here re-reads the part's history: the
 //! geometry is read from the shapes the part's own last round reported.
 
+use cad_board::api::Ops;
 use std::path::{Path, PathBuf};
 
 use cad_board::api::{

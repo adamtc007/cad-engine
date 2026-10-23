@@ -58,7 +58,7 @@ pub mod api {
         BUBBLE_OFFSET, Balloon, BalloonFact, BalloonId, BomTable, BomTableId,
     };
     pub use crate::board::{
-        Board, BoardError, Checked, Cursor, Cut, Facts, FeatureState, NodeFact, NodeId, PartId,
+        Board, BoardError, Checked, Cut, Facts, FeatureState, NodeFact, NodeId, NodeState, PartId,
         Pattern, SketchState, Verdict, Why, Word,
     };
     pub use crate::bom::{Bom, BomId, BomItemFacts};
@@ -92,10 +92,12 @@ pub mod api {
         ElementSet, Orientation, RefExpr, RefId, Side, resolve, resolve_at, shapes_read,
     };
     pub use crate::solve::{Mobility, NECESSARY_NOT_SUFFICIENT};
-    pub use crate::table::{Handle, HistoryNode, Node, Reference};
+    pub use crate::table::{Cad, HistoryNode, NodeKind, Reference};
     pub use crate::topology::{
         Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology, Vec3, VertexInfo,
     };
+    /// The board core's operations, order and moves, on the board.
+    pub use board_core::api::{Cursor, Moves, Ops, Order};
 
     /// The plate T1.1 built by hand, for the tests of the crates above
     /// (feature `test-fixtures`, enabled only as a dev-dependency).

@@ -7,6 +7,7 @@ use cad_board::api::{
     Cut, Datum, DatumId, EdgeKind, FeatureKind, FeatureState, Footprint, Frame, Gap, NodeFact,
     NodeId, Number, Pattern, Query, Reference, Resolution,
 };
+use cad_board::api::{Ops, Order};
 
 use crate::geom::Profile;
 use crate::lexicon::{Entry, Op};
@@ -366,17 +367,20 @@ impl Machine<'_> {
     pub(crate) fn base_pad(&self) -> Option<BasePad> {
         // the pads written: lowered, with their length, or held on a `?` length
         let lowered = self.program.items.iter().filter_map(|i| match i {
-            Item::Feature(f) if f.kind == FeatureKind::Pad => {
-                Some((f.profile.as_str(), f.length, None))
-            }
+            Item::Feature(f) if f.kind == FeatureKind::Pad => Some((
+                f.profile.as_str(),
+                f.length,
+                None,
+                self.board.find(&f.label),
+            )),
             Item::Feature(_) | Item::Sketch(_) => None,
         });
         let waiting = self
             .held_pads
             .iter()
-            .map(|(n, profile)| (profile.as_str(), None, Some(*n)));
+            .map(|(n, profile)| (profile.as_str(), None, Some(*n), Some(*n)));
         let mut pads = lowered.chain(waiting);
-        let (Some((profile, length, held)), None) = (pads.next(), pads.next()) else {
+        let (Some((profile, length, held, node)), None) = (pads.next(), pads.next()) else {
             return None;
         };
         let base = self.sketch_item(profile)?;
@@ -397,6 +401,7 @@ impl Machine<'_> {
             top: length.map(|l| base.offset + l),
             outlines,
             held,
+            node,
         })
     }
 
@@ -1107,6 +1112,32 @@ impl Machine<'_> {
             {
                 self.board_problem(err, loc);
                 return None;
+            }
+            // what the cut is was judged against the pad it goes into (its
+            // depth against the material behind the face), or carried past a
+            // value another step waits on: it `depends-on` that step
+            // (cad-asm-005 ruling 2, as edges)
+            let judged = matches!(
+                (terminator, hole, cut),
+                (Some(Terminator::Depth(_)), _, Cut::Blind | Cut::Through)
+                    | (_, Some(_), Cut::Blind)
+            );
+            let on: Vec<NodeId> = judged
+                .then(|| self.base_pad().and_then(|p| p.node))
+                .flatten()
+                .into_iter()
+                .chain(
+                    bound
+                        .as_ref()
+                        .map(|(m, _)| *m)
+                        .filter(|m| *m != id && *m != sketch),
+                )
+                .collect();
+            for m in on {
+                if let Err(err) = self.board.link(EdgeKind::DependsOn, id, m) {
+                    self.board_problem(err, loc);
+                    return None;
+                }
             }
             self.bounds.extend(bound);
         }

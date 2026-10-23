@@ -8,6 +8,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+board-core.workspace = true
 
 [features]
 # The hand-built plate (api::fixtures), for other crates' tests only.

@@ -18,6 +18,7 @@ use crate::reference::{LostReason, Resolution};
 use crate::topology::{
     Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology, UP, Vec3, dot, near,
 };
+use board_core::api::Order;
 
 /// A reference on the board.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -231,7 +232,7 @@ pub fn resolve_at(board: &Board, id: RefId, at: Cursor, topology: &Topology) -> 
         | RefExpr::Filter(..)
         | RefExpr::WallsOf(_)
         | RefExpr::Around(_) => board
-            .ref_producer(id)
+            .producer(id)
             .and_then(|f| board.blocked_by(f))
             .or_else(|| board.tip(at).and_then(|t| board.blocked_by(t))),
     };
@@ -280,7 +281,7 @@ pub fn resolve_at(board: &Board, id: RefId, at: Cursor, topology: &Topology) -> 
             };
             // the shape it cut: the tip before the cut
             let before = board
-                .tip(Cursor::before(root))
+                .tip(crate::board::before(root))
                 .and_then(|b| shape_of(board, topology, b));
             walls_of_cut(f, n, own, before, base, base_shape)
         }
@@ -328,7 +329,7 @@ pub fn shapes_read(board: &Board, id: RefId) -> Vec<NodeId> {
             read.extend(
                 board
                     .cut_root(f)
-                    .and_then(|root| board.tip(Cursor::before(root))),
+                    .and_then(|root| board.tip(crate::board::before(root))),
             );
         }
         Some(RefExpr::EdgesOf(inner) | RefExpr::Filter(inner, _)) => {
@@ -752,6 +753,7 @@ mod tests {
     use crate::kinds::FeatureKind;
     use crate::plate::plate;
     use crate::reference::{Binding, Rebind};
+    use board_core::api::{Moves, Order};
 
     fn n(s: &str) -> ElementName {
         ElementName::new(s)
@@ -1294,33 +1296,42 @@ mod tests {
         assert_eq!(p.board.postcondition(id), Err(Gap::NeedsReference));
     }
 
-    /// Fillet and chamfer become legal words once an edge reference exists at the tip, and not before.
+    /// Fillet and chamfer are legal on a solid (their phrase names the
+    /// edges); an edge reference live at the tip is what they rest on too,
+    /// and a lost one is not.
     #[test]
-    fn fillet_and_chamfer_follow_a_live_edge_reference() {
+    fn fillet_and_chamfer_rest_on_a_live_edge_reference() {
         let mut p = standard();
         let end = p.end;
+        let tip = p.board.tip(end).unwrap();
         for w in [Word::Fillet, Word::Chamfer] {
             assert_eq!(
                 p.board.verdict(w, end),
-                Verdict::Illegal(Why::NoEdgeReference)
+                Verdict::Legal {
+                    depends_on: vec![tip]
+                }
             );
         }
         let hole = p.hole;
         let (rim, r) = ask(&mut p, RefExpr::Around(hole));
         for w in [Word::Fillet, Word::Chamfer] {
-            assert!(
-                matches!(p.board.verdict(w, end), Verdict::Legal { .. }),
+            assert_eq!(
+                p.board.verdict(w, end),
+                Verdict::Legal {
+                    depends_on: vec![tip, tip]
+                },
                 "{w:?}"
             );
         }
-        // an ambiguous or lost one does not admit them
         p.board
             .record_resolution(rim, Resolution::Lost(LostReason::NoMatch))
             .unwrap();
         let _ = r;
         assert_eq!(
             p.board.verdict(Word::Chamfer, end),
-            Verdict::Illegal(Why::NoEdgeReference)
+            Verdict::Legal {
+                depends_on: vec![tip]
+            }
         );
     }
 }

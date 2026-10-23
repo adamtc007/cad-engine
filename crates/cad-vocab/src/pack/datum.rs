@@ -2,6 +2,7 @@
 //! (`datum.dsl`), and what each does: a datum attached to what it is made
 //! from, resolved where that is.
 
+use cad_board::api::Ops;
 use cad_board::api::{
     Datum, DatumId, DatumKind, Frame, FrameOrigin, LostReason, Query, RefId, Resolution,
 };

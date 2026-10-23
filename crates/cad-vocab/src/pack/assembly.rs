@@ -4,9 +4,10 @@
 //! instances at their parts' interfaces (V&S: Validity is tiered, "mates
 //! reference interfaces, and interfaces reference topology").
 
+use cad_board::api::Ops;
 use cad_board::api::{
-    BoardError, BomId, Fit, Instance, InstanceFact, InstanceId, Interface, InterfaceKind, Mate,
-    MateEnd, MateId, MateRefusal, Part, PartInterface, PartSource, Query, RefExpr, Reference,
+    BoardError, Fit, Instance, InstanceFact, InstanceId, Interface, InterfaceKind, Mate, MateEnd,
+    MateId, MateRefusal, Part, PartInterface, PartSource, Query, RefExpr, Reference,
 };
 
 use crate::lexicon::Entry;
@@ -579,17 +580,7 @@ impl Machine<'_> {
         if self.mode != Mode::Check {
             return Some(Vec::new());
         }
-        let why = if self.board.iter::<InstanceId>().is_empty() {
-            Some("a bill of materials lists an assembly's instances, and there is none before it")
-        } else if !self.board.iter::<BomId>().is_empty() {
-            Some("an assembly has one bill of materials, and it is written already")
-        } else {
-            None
-        };
-        if let Some(why) = why {
-            self.problem(ProblemKind::Bom(why.to_owned()), loc);
-            return None;
-        }
+        // none before it, or one already, the board refused (`Word::Bom`)
         let bill = self.board.bill("bom");
         if let Err(err) = self.board.add(bill) {
             self.board_problem(err, loc);
@@ -602,17 +593,8 @@ impl Machine<'_> {
     /// instances where they are placed. With none before it there is nothing
     /// to draw.
     pub(crate) fn assembly(&mut self, e: &Entry, loc: Loc) -> Option<Vec<Value>> {
-        if self.mode == Mode::Check && self.board.iter::<InstanceId>().is_empty() {
-            self.problem(
-                ProblemKind::AssemblyDrawing {
-                    word: e.name.clone(),
-                    why: "an assembly is drawn from its instances, and there is none before it"
-                        .to_owned(),
-                },
-                loc,
-            );
-            return Some(vec![Value::Poison]);
-        }
+        // with no instance before it, the board refused it (`Word::Assembly`)
+        let _ = (e, loc);
         Some(vec![Value::Assembly])
     }
 

@@ -9,6 +9,8 @@
 //! queries over the table. What stands at the tip, and what a step is built
 //! on, are the domain's.
 
+use std::collections::BTreeSet;
+
 use crate::handle::{Handle, Holds};
 use crate::resolution::Query;
 use crate::schema::{Fact, Resolved, Schema};
@@ -181,32 +183,25 @@ pub trait Order<S: Schema>: Holds<S> {
 
     /// The query a step waits on: its own, or one upstream of it.
     fn blocked_by(&self, step: Self::Step) -> Option<Query> {
-        self.pending(step)
-            .cloned()
-            .or_else(|| self.blocked_upstream(step))
+        waits(self, step.key(), &mut BTreeSet::new(), &mut BTreeSet::new())
     }
 
     /// The query a step waits on through what it rests on, not its own: a
     /// step it depends on that waits, a node it depends on whose resolution
     /// is an open question, or what it is built on.
     fn blocked_upstream(&self, step: Self::Step) -> Option<Query> {
-        let table = self.table();
-        table
-            .rests_on(step.key())
-            .into_iter()
-            .find_map(|k| match k {
-                Key::Ordered(i) => self.blocked_by(Self::Step::at(i)),
-                Key::Node(..) => table.resolution(k).and_then(Resolved::query).cloned(),
-            })
-            .or_else(|| self.base(step).and_then(|b| self.blocked_by(b)))
+        let mut seen = BTreeSet::from([step.key()]);
+        upstream(self, step.key(), &mut seen, &mut BTreeSet::new())
     }
 
     /// The first step of the order that waits on a query: what comes before
     /// it is all determined.
     fn first_blocked(&self) -> Option<Self::Step> {
+        // what is clean for one step is clean for every step after it
+        let mut clean = BTreeSet::new();
         self.steps()
             .into_iter()
-            .find(|s| self.blocked_by(*s).is_some())
+            .find(|s| waits(self, s.key(), &mut BTreeSet::new(), &mut clean).is_some())
     }
 
     /// Every query a step holds, in order.
@@ -228,6 +223,56 @@ pub trait Order<S: Schema>: Holds<S> {
             Some(_) | None => Some(at),
         }
     }
+}
+
+/// The first query a step waits on, its own first, in the order the
+/// dependence edges and then its base are followed; each node is visited
+/// once (`seen`), and a node found to wait on nothing is not visited again
+/// (`clean`): dependence through crossings reaches one node by many paths.
+fn waits<S: Schema, B: Order<S>>(
+    board: &B,
+    key: Key<S::Kind>,
+    seen: &mut BTreeSet<Key<S::Kind>>,
+    clean: &mut BTreeSet<Key<S::Kind>>,
+) -> Option<Query> {
+    if clean.contains(&key) || !seen.insert(key) {
+        return None;
+    }
+    let own = board
+        .table()
+        .get(key)
+        .and_then(|r| r.facts().iter().find_map(Fact::query))
+        .cloned();
+    let found = own.or_else(|| upstream(board, key, seen, clean));
+    if found.is_none() {
+        clean.insert(key);
+    }
+    found
+}
+
+/// What a step waits on through what it rests on and what it is built on.
+fn upstream<S: Schema, B: Order<S>>(
+    board: &B,
+    key: Key<S::Kind>,
+    seen: &mut BTreeSet<Key<S::Kind>>,
+    clean: &mut BTreeSet<Key<S::Kind>>,
+) -> Option<Query> {
+    let table = board.table();
+    for k in table.rests_on(key) {
+        let q = match k {
+            Key::Ordered(_) => waits(board, k, seen, clean),
+            Key::Node(..) => table.resolution(k).and_then(Resolved::query).cloned(),
+        };
+        if q.is_some() {
+            return q;
+        }
+    }
+    let Key::Ordered(i) = key else {
+        return None;
+    };
+    board
+        .base(B::Step::at(i))
+        .and_then(|b| waits(board, b.key(), seen, clean))
 }
 
 #[cfg(test)]
@@ -305,6 +350,26 @@ mod tests {
         b.set_resolution(r, Resolution::Pending(q("hole"))).unwrap();
         b.link(Link::Uses, s[0], r).unwrap();
         assert_eq!(b.blocked_by(s[0]), Some(q("hole")));
+    }
+
+    /// Dependence that reaches one step by many paths (every cut crossing
+    /// every earlier one) is followed once per step: forty steps each resting
+    /// on all before them answer at once (a recursion over paths would not
+    /// finish).
+    #[test]
+    fn dense_dependence_is_followed_once_per_step() {
+        let (mut b, s) = board(40);
+        for (i, later) in s.iter().enumerate() {
+            for earlier in &s[..i] {
+                b.link(Link::Feeds, *earlier, *later).unwrap();
+            }
+        }
+        assert_eq!(b.blocked_by(s[39]), None);
+        assert_eq!(b.first_blocked(), None);
+        b.record_fact(s[0], Note::Pending(q("s0"))).unwrap();
+        assert_eq!(b.blocked_by(s[39]), Some(q("s0")));
+        assert_eq!(b.first_blocked(), Some(s[0]));
+        assert_eq!(b.dependents(s[0]).len(), 39);
     }
 
     /// A reference made past a value not yet given is resolved just after

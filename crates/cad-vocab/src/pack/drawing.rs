@@ -2,6 +2,7 @@
 //! `dimension` and `export` (`drawing.dsl`), and what each does: sheets, the
 //! views that project solids onto them and the dimensions that annotate them.
 
+use cad_board::api::Ops;
 use cad_board::api::{
     Balloon, BalloonFact, BoardError, BomId, BomTable, Datum, Dimension, DimensionFact,
     DimensionId, DimensionKind, DimensionSide, Export, ExportFormat, Exported, Measure, Projection,
@@ -573,16 +574,8 @@ impl Machine<'_> {
         else {
             return Some(vec![]);
         };
-        let Some(&bom) = self.board.iter::<BomId>().first() else {
-            self.problem(
-                ProblemKind::AssemblyDrawing {
-                    word: e.name.clone(),
-                    why: "a table draws the bill of materials, and there is none before it: write `bom` first".to_owned(),
-                },
-                loc,
-            );
-            return None;
-        };
+        // with none before it, the board refused it (`Word::BomTable`)
+        let &bom = self.board.iter::<BomId>().first()?;
         if let Err(err) = self.board.add(BomTable::new(path, sheet, bom, [x, y])) {
             self.board_problem(err, loc);
             return None;

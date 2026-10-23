@@ -2,6 +2,7 @@
 //! source files and never write one; `export` writes only the file it is
 //! told to, `render` only returns a picture.
 
+use cad_board::api::Order;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};

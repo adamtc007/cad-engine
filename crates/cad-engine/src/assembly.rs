@@ -13,6 +13,7 @@
 //! placed where its instances are. Its mates are not solved again here, and
 //! its instances are not addressable from above.
 
+use cad_board::api::Ops;
 use std::collections::BTreeMap;
 use std::path::Path;
 

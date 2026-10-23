@@ -22,6 +22,7 @@
 
 mod common;
 
+use cad_board::api::Ops;
 use cad_board::api::Placement;
 use cad_engine::api::{Failure, Outcome, Persistent, Status, build_file_with, check_design};
 use cad_vocab::api::Lexicon;

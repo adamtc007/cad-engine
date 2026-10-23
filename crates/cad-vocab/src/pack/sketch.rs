@@ -2,6 +2,7 @@
 //! `origin` and `at` (`sketch.dsl`), and what each does: the open sketch, its
 //! profiles and their DoF, and the sketch put on the board when it closes.
 
+use cad_board::api::Ops;
 use cad_board::api::{
     Datum, EdgeKind, Frame, FrameOrigin, NoFrame, NodeFact, NodeId, ProfileShape, Query,
     Resolution, SketchDof, SketchState, Unsupported,

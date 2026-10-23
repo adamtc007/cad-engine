@@ -7,6 +7,7 @@
   :outputs [(faces faces)]
   :also-outputs [[(view view)]]
   :op select-top
+  :binds top-of
   :gloss "the face a pad ends on; of a projection group, its top view"
   :example "block top-of")
 
@@ -14,6 +15,7 @@
   :inputs [(feature solid)]
   :outputs [(faces faces)]
   :op select-bottom
+  :binds bottom-of
   :gloss "the face a pad starts from"
   :example "block bottom-of")
 
@@ -21,6 +23,7 @@
   :inputs [(feature solid)]
   :outputs [(faces faces)]
   :op select-sides
+  :binds sides-of
   :gloss "the faces a pad sweeps out round its profile"
   :example "block sides-of")
 
@@ -30,6 +33,7 @@
   :outputs [(faces faces)]
   :also-outputs [[(view view)]]
   :op select-front
+  :binds front-of
   :gloss "the one side of a pad that faces the front, -y; of a projection group, its front view"
   :example "block front-of")
 
@@ -37,6 +41,7 @@
   :inputs [(feature solid)]
   :outputs [(faces faces)]
   :op select-back
+  :binds back-of
   :gloss "the one side of a pad that faces the back, +y"
   :example "block back-of")
 
@@ -44,6 +49,7 @@
   :inputs [(feature solid)]
   :outputs [(faces faces)]
   :op select-left
+  :binds left-of
   :gloss "the one side of a pad that faces left, -x"
   :example "block left-of")
 
@@ -53,6 +59,7 @@
   :outputs [(faces faces)]
   :also-outputs [[(view view)]]
   :op select-right
+  :binds right-of
   :gloss "the one side of a pad that faces right, +x; of a projection group, its right view"
   :example "block right-of")
 
@@ -60,6 +67,7 @@
   :inputs [(feature solid)]
   :outputs [(faces faces)]
   :op select-walls
+  :binds walls-of
   :gloss "the faces a pocket cuts round its profile: the wall of a bore"
   :example "bore walls-of")
 
@@ -67,6 +75,7 @@
   :inputs [(faces faces)]
   :outputs [(edges edges)]
   :op select-edges
+  :binds edges-of
   :gloss "the edges that bound those faces"
   :example "block sides-of edges-of")
 
@@ -74,6 +83,7 @@
   :inputs [(edges edges)]
   :outputs [(edges edges)]
   :op select-vertical
+  :binds vertical
   :gloss "keep the edges that run up the build axis"
   :example "block sides-of edges-of vertical")
 
@@ -81,6 +91,7 @@
   :inputs [(edges edges)]
   :outputs [(edges edges)]
   :op select-horizontal
+  :binds horizontal
   :gloss "keep the edges that run across the build axis"
   :example "block top-of edges-of horizontal")
 
@@ -88,6 +99,7 @@
   :inputs [(feature solid)]
   :outputs [(edges edges)]
   :op select-around
+  :binds around
   :gloss "the rim a pocket leaves on the face it enters"
   :example "bore around")
 
@@ -95,5 +107,6 @@
   :inputs [(face faces)]
   :outputs [(centre point2)]
   :op centre-of
+  :binds centre-of
   :gloss "the centre of mass of one planar face (a hole in it moves it), as a point in the sketch being drawn"
   :example "block top-of centre-of Ø40 mm circle")

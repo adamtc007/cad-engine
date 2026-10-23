@@ -10,7 +10,8 @@ use std::convert::Infallible;
 
 use crate::assembly::{InstanceId, PartSource};
 use crate::board::{Board, BoardError, PartId};
-use crate::table::{Handle, Node, Stored, no_facts, stored_common, unresolved};
+use crate::table::no_facts;
+use board_core::api::Ops;
 
 /// One item of a bill of materials: its number, the part's name, the file
 /// it is made in (`None` for a tbd part), how many of it the assembly holds,
@@ -49,19 +50,22 @@ impl Bom {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct BomId(pub(crate) usize);
 
-impl Stored for BomId {
-    stored_common!(BomId, Bom, Bom, BoardError::UnknownBom);
+impl board_core::api::Stored<crate::table::Cad, crate::board::Board> for BomId {
+    fn unknown(self) -> crate::board::BoardError {
+        BoardError::UnknownBom(self)
+    }
     no_facts!();
-    unresolved!();
 }
 
-impl Handle for BomId {
+impl board_core::api::Handle<crate::table::Cad> for BomId {
     type Record = Bom;
     type Fact = Infallible;
     type Resolved = Infallible;
+    crate::table::handle_common!(BomId, Bom, Bom);
+    crate::table::unresolved!();
 }
 
-impl Node for Bom {
+impl board_core::api::Node<crate::table::Cad> for Bom {
     type Id = BomId;
 }
 

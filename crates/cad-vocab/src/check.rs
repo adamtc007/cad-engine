@@ -14,6 +14,7 @@
 //! Nothing is hidden state. A word's inputs are on the stack; its named
 //! values (`:at 10 mm`, `:as hole`) follow it and belong to it.
 
+use cad_board::api::{Moves, Ops, Order};
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
@@ -481,6 +482,9 @@ pub(crate) struct BasePad {
     pub(crate) outlines: Vec<Profile>,
     /// The pad, if its length is `?`: the node a bound on it is the query of.
     pub(crate) held: Option<NodeId>,
+    /// The pad's node on the board, once it is there: what a cut's depth is
+    /// judged against depends on it.
+    pub(crate) node: Option<NodeId>,
 }
 
 /// A face of the base pad a sketch lies on, facing out the way the sketch
@@ -2252,7 +2256,7 @@ impl<'a> Machine<'a> {
             }
             ok = false;
         } else if self.mode == Mode::Check
-            && let Some(w) = e.binds
+            && let Some(w) = e.binds.filter(|w| ruled_before_operands(*w))
             && let Verdict::Illegal(why) = self.board.verdict(w, end(&self.board))
         {
             if !poisoned {
@@ -2267,6 +2271,18 @@ impl<'a> Machine<'a> {
             ok = false;
         }
         let args = self.pop_args(&e.name, &e.signature.inputs, loc);
+        // every other word the board rules on is asked once its operands have
+        // their types: the board's precondition, the one legal_moves offers by
+        if ok
+            && !poisoned
+            && args.is_some()
+            && self.mode == Mode::Check
+            && let Some(w) = e.binds.filter(|w| !ruled_before_operands(*w))
+            && let Verdict::Illegal(why) = self.board.verdict(w, end(&self.board))
+        {
+            self.problem(refusal(&e.name, w, why), loc);
+            ok = false;
+        }
         let outputs = match (ok, args) {
             (true, Some(args)) => self.effect(e, &args, loc, name, label, named),
             (false, Some(_)) | (true | false, None) => None,
@@ -2693,6 +2709,45 @@ impl<'a> Machine<'a> {
     }
 }
 
+/// The feature layer's words are ruled on before their operands are taken:
+/// what they act on is the board's state at the cursor (a free profile, the
+/// solid), not only what the stack holds.
+fn ruled_before_operands(w: cad_board::api::Word) -> bool {
+    use cad_board::api::Word;
+    matches!(
+        w,
+        Word::Sketch | Word::Pad | Word::Pocket | Word::Fillet | Word::Chamfer | Word::Pattern
+    )
+}
+
+/// What the checker says of a word the board refuses: the refusal a word of
+/// the assembly and its drawing has always said, else the board's own why.
+fn refusal(word: &str, w: cad_board::api::Word, why: cad_board::api::Why) -> ProblemKind {
+    use cad_board::api::{Why, Word};
+    let drawing = |text: &str| ProblemKind::AssemblyDrawing {
+        word: word.to_owned(),
+        why: text.to_owned(),
+    };
+    match (w, why) {
+        (Word::Bom, Why::NoInstance) => ProblemKind::Bom(
+            "a bill of materials lists an assembly's instances, and there is none before it"
+                .to_owned(),
+        ),
+        (Word::Bom, Why::OneBom) => ProblemKind::Bom(
+            "an assembly has one bill of materials, and it is written already".to_owned(),
+        ),
+        (Word::Assembly, Why::NoInstance) => {
+            drawing("an assembly is drawn from its instances, and there is none before it")
+        }
+        (Word::BomTable, Why::NoBom) => drawing(
+            "a table draws the bill of materials, and there is none before it: write `bom` first",
+        ),
+        (_, other) => ProblemKind::Illegal {
+            word: word.to_owned(),
+            why: other,
+        },
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

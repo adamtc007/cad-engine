@@ -55,6 +55,7 @@ semantic-decision-contracts = { git = "https://github.com/adamtc007/dsl", tag = 
 sem-os-walk                 = { git = "https://github.com/adamtc007/dsl", tag = "eop/ca-reuse-001-walk-3" }
 
 # ---- in-workspace ---------------------------------------------------------------
+board-core  = { path = "crates/board-core" }
 cad-board   = { path = "crates/cad-board" }
 cad-lower   = { path = "crates/cad-lower" }
 cad-vocab   = { path = "crates/cad-vocab" }

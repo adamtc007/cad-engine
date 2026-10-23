@@ -6,12 +6,12 @@
 //! refuses is taken back and the next tried. It stops at a depth or when
 //! nothing is legal. Deterministic by seed.
 //!
-//! The board's `legal_moves` rules on the feature layer's six words (sketch,
-//! pad, pocket, pattern, fillet, chamfer); the other layers' words (datums,
-//! interfaces, the drawing, the assembly) are offered where the values their
-//! signatures take are on the board, and the checker is their judge. A fillet
-//! or chamfer refused only for want of an edge reference is offered: its own
-//! phrase selects the edges.
+//! The board's `legal_moves` rules on every word that acts on the board
+//! (cad-core-000 ruling 4): the feature layer's, the datums', the
+//! interfaces', the drawing's; what it offers is what the walk tries, and the
+//! checker asks the board the same verdict. The board also says which faces
+//! each sweep has (a face word's verdict rests on the sweeps that have it): the
+//! walk draws on those, sized from what it drew.
 //!
 //! One file, test support only (AGENTS rule 14: never in `api`): the
 //! property tests include it, and so does `cad-engine/examples/generate.rs`.
@@ -31,9 +31,9 @@
 )] // AGENTS rule 7: test code
 
 use cad_board::api::{
-    BoundingBox, CylinderSite, FIT_CLASSES, InterfaceGeometry, PartFacts, PlaneSite, Verdict, Why,
-    Word,
+    BoundingBox, CylinderSite, FIT_CLASSES, InterfaceGeometry, PartFacts, PlaneSite, Verdict, Word,
 };
+use cad_board::api::{Moves, Order};
 use cad_vocab::api::{Lexicon, Offers, Parts, Report, check, check_assembly};
 use std::collections::BTreeMap;
 
@@ -259,6 +259,9 @@ struct Base {
     h: i64,
 }
 
+/// A pad drawn: its name, across, deep, high, and its top's origin and height.
+type PadDrawn = (String, i64, i64, i64, Option<(i64, i64, i64)>);
+
 /// What the walk knows of the part it is drawing, beside the board.
 #[derive(Clone, Debug, Default)]
 struct Part {
@@ -291,6 +294,9 @@ struct Part {
     /// Every sketch on the xy plane, and no dress-up: what lowers with no
     /// kernel, which a face's frame and an edge's name need.
     xy_only: bool,
+    /// Each pad drawn: its name, its size (across, deep, high) and, for one
+    /// whose frame lies along x and y, its top's origin and height.
+    pads: Vec<PadDrawn>,
 }
 
 /// An interface the part offers, as the walk drew it.
@@ -375,72 +381,144 @@ impl Kind {
         }
     }
 
-    fn of(w: Word) -> Kind {
-        match w {
+    /// The walk's move for a board word, where it makes one.
+    fn of(w: Word) -> Option<Kind> {
+        Some(match w {
             Word::Sketch => Kind::Sketch,
             Word::Pad => Kind::Pad,
             Word::Pocket => Kind::Pocket,
             Word::Pattern => Kind::Pattern,
             Word::Fillet => Kind::Fillet,
             Word::Chamfer => Kind::Chamfer,
-        }
+            Word::PlaneAt => Kind::PlaneAt,
+            Word::MidPlane => Kind::MidPlane,
+            Word::AxisThrough => Kind::AxisThrough,
+            Word::Expose => Kind::Expose,
+            Word::Sheet => Kind::Sheet,
+            Word::Views => Kind::Views,
+            Word::View => Kind::View,
+            Word::SectionView => Kind::Section,
+            Word::Dimension => Kind::Dimension,
+            Word::Export => Kind::Export,
+            Word::TopOf
+            | Word::BottomOf
+            | Word::SidesOf
+            | Word::FrontOf
+            | Word::BackOf
+            | Word::LeftOf
+            | Word::RightOf
+            | Word::WallsOf
+            | Word::Around
+            | Word::EdgesOf
+            | Word::Vertical
+            | Word::Horizontal
+            | Word::CentreOf
+            | Word::Tbd
+            | Word::Part
+            | Word::Instance
+            | Word::Place
+            | Word::Interface
+            | Word::Mate
+            | Word::Ground
+            | Word::Bom
+            | Word::Assembly
+            | Word::Balloon
+            | Word::BomTable => return None,
+        })
     }
 }
 
-const BOARD_WORDS: [Word; 6] = [
-    Word::Sketch,
-    Word::Pad,
-    Word::Pocket,
-    Word::Pattern,
-    Word::Fillet,
-    Word::Chamfer,
-];
-
-const LAYER_MOVES: [Kind; 10] = [
-    Kind::PlaneAt,
-    Kind::MidPlane,
-    Kind::AxisThrough,
-    Kind::Expose,
-    Kind::Sheet,
-    Kind::Views,
-    Kind::View,
-    Kind::Section,
-    Kind::Dimension,
-    Kind::Export,
-];
-
-/// The moves the board allows at the end of the program, as kinds: its six
-/// words where it rules them legal (a fillet or chamfer wanting only an edge
-/// reference too: its phrase selects the edges), and the other layers' moves.
+/// The moves the board allows at the end of the program, as the walk's kinds.
 fn offered(rep: &Report) -> Vec<Kind> {
     let b = rep.board();
     let end = b.cursors().last().unwrap_or_else(|| b.start());
-    let mut ks: Vec<Kind> = BOARD_WORDS
-        .iter()
-        .filter(|w| match b.verdict(**w, end) {
-            Verdict::Legal { .. } => true,
-            Verdict::Illegal(Why::NoEdgeReference) => true,
-            Verdict::Illegal(_) => false,
-        })
-        .map(|w| Kind::of(*w))
-        .collect();
-    ks.extend(LAYER_MOVES);
+    let mut ks: Vec<Kind> = Vec::new();
+    for (w, _) in b.legal_moves(end) {
+        if let Some(k) = Kind::of(w)
+            && !ks.contains(&k)
+        {
+            ks.push(k);
+        }
+    }
     ks
 }
 
-/// The board words the board refuses at the end of `rep`, with why.
+/// The faces the board says each sweep has at the end of `rep`, by the
+/// feature's name and the word that names the face.
+fn faces_offered(rep: &Report) -> Vec<(String, &'static str)> {
+    let b = rep.board();
+    let end = b.cursors().last().unwrap_or_else(|| b.start());
+    let mut faces = Vec::new();
+    for (w, on) in b.legal_moves(end) {
+        if !matches!(
+            w,
+            Word::TopOf
+                | Word::BottomOf
+                | Word::FrontOf
+                | Word::BackOf
+                | Word::LeftOf
+                | Word::RightOf
+        ) {
+            continue;
+        }
+        for f in on {
+            if let Some(name) = b.label(f) {
+                faces.push((name.to_owned(), w.name()));
+            }
+        }
+    }
+    faces
+}
+
+/// The walk's words the board refuses at the end of `rep`, with why.
 fn refused_by_the_board(rep: &Report) -> Vec<String> {
     let b = rep.board();
     let end = b.cursors().last().unwrap_or_else(|| b.start());
-    BOARD_WORDS
-        .iter()
-        .filter_map(|w| match b.verdict(*w, end) {
-            Verdict::Illegal(why) if why != Why::NoEdgeReference => {
-                Some(format!("{} {why:?}", Kind::of(*w).word()))
-            }
-            Verdict::Illegal(_) | Verdict::Legal { .. } => None,
+    b.moves(end)
+        .into_iter()
+        .filter_map(|(w, v)| match (Kind::of(w), v) {
+            (Some(k), Verdict::Illegal(why)) => Some(format!("{} {why:?}", k.word())),
+            (Some(_) | None, Verdict::Illegal(_) | Verdict::Legal { .. }) => None,
         })
         .collect()
+}
+
+impl Part {
+    /// The faces the board says exist that the walk has not drawn on yet,
+    /// each sized from the pad it is of: a pad's start face as its top, its
+    /// back as its front, its left as its right (each face's frame along its
+    /// longest edge, as the board makes it).
+    fn take_faces(&mut self, offered: &[(String, &'static str)]) {
+        for (of, side) in offered {
+            if self.faces.iter().any(|f| f.of == *of && f.side == *side) {
+                continue;
+            }
+            let Some((_, w, d, h, _)) = self.pads.iter().find(|p| p.0 == *of).cloned() else {
+                continue;
+            };
+            let (fw, fh, depth) = match *side {
+                "bottom-of" => (w, d, h),
+                "front-of" | "back-of" => (w, h, d),
+                "left-of" | "right-of" => (d, h, w),
+                _ => continue,
+            };
+            let margin = if self.base.as_ref().is_some_and(|b| b.name == *of) {
+                3
+            } else {
+                2
+            };
+            self.faces.push(Face {
+                of: of.clone(),
+                side,
+                w: fw,
+                h: fh,
+                depth,
+                margin,
+                used: Vec::new(),
+                flat: None,
+            });
+        }
+    }
 }
 
 /// The kinds offered, in the order the walk tries them: drawn one by one
@@ -505,6 +583,9 @@ fn walk_part(
 ) -> (Walk, Report) {
     let mut rep = check(&walk.source(), lexicon);
     while walk.steps.len() < depth {
+        if !state.xy_only {
+            state.take_faces(&faces_offered(&rep));
+        }
         let mut kinds = offered(&rep);
         if state.xy_only {
             kinds.retain(|k| !matches!(k, Kind::Fillet | Kind::Chamfer));
@@ -581,18 +662,82 @@ fn sketch(p: &mut Part, rng: &mut Rng) -> Option<String> {
             "xy sketch {name} :at 0 mm\n  {corner} {w} mm {d} mm rect\nend-sketch\n"
         ));
     };
-    // a face to draw on, the flat ones (the tops of pads) most often
+    // a face to draw on, the flat ones (the tops of pads) most often; one
+    // full, the next, through every face the board says the part has
     let flat: Vec<usize> = (0..p.faces.len())
         .filter(|i| p.faces[*i].flat.is_some())
         .collect();
-    let i = if p.xy_only {
-        0
-    } else if rng.chance(95) && !flat.is_empty() {
-        *rng.pick(&flat)
+    let mut order: Vec<usize> = if p.xy_only {
+        vec![0]
     } else {
-        rng.below(p.faces.len())
+        let mut first = flat.clone();
+        let mut rest: Vec<usize> = (0..p.faces.len()).filter(|i| !flat.contains(i)).collect();
+        rng.shuffle(&mut first);
+        rng.shuffle(&mut rest);
+        if rng.chance(95) {
+            first.extend(rest);
+            first
+        } else {
+            rest.extend(first);
+            rest
+        }
     };
-    let face = p.faces.get(i)?.clone();
+    order.truncate(p.faces.len());
+    let mut found = None;
+    for i in order {
+        let face = p.faces[i].clone();
+        if let Some(c) = place_cut(&face, &base, p, rng) {
+            found = Some((i, face, c));
+            break;
+        }
+    }
+    let (i, face, cut) = found?;
+    // on the base's top, now and then drawn on the xy plane at its height
+    let xy = face.flat == Some((0, 0, base.h))
+        && face.of == base.name
+        && !matches!(cut, Cut::Centre { .. })
+        && (p.xy_only || rng.chance(10));
+    let mut s = if xy {
+        format!("xy sketch {name} :at {} mm\n", base.h)
+    } else {
+        format!(
+            "{} {} sketch {name} :from lower-left :at 0 mm\n",
+            face.of, face.side
+        )
+    };
+    match cut {
+        Cut::Circle { x, y, d } => s.push_str(&format!("  {x} mm {y} mm at Ø{d} mm circle\n")),
+        Cut::Rect { x, y, w, h } => {
+            s.push_str(&format!("  {x} mm {y} mm at {w} mm {h} mm rect\n"));
+        }
+        Cut::Bolts {
+            x,
+            y,
+            across,
+            by,
+            d,
+        } => {
+            for (dx, dy) in [(0, 0), (across, 0), (0, by), (across, by)] {
+                s.push_str(&format!(
+                    "  {} mm {} mm at Ø{d} mm circle\n",
+                    x + dx,
+                    y + dy
+                ));
+            }
+        }
+        Cut::Centre { d } => s.push_str(&format!(
+            "  {} {} centre-of Ø{d} mm circle\n",
+            face.of, face.side
+        )),
+    }
+    s.push_str("end-sketch\n");
+    p.free = Some((name, Drawn::On { face: i, cut, xy }));
+    Some(s)
+}
+
+/// A cut that fits on the face clear of what is there, tried a dozen times;
+/// none where the face has no room.
+fn place_cut(face: &Face, base: &Base, p: &Part, rng: &mut Rng) -> Option<Cut> {
     let room = (face.w.min(face.h) - 2 * face.margin).max(0);
     if room < 6 {
         return None;
@@ -660,48 +805,7 @@ fn sketch(p: &mut Part, rng: &mut Rng) -> Option<String> {
             break;
         }
     }
-    let cut = cut?;
-    // on the base's top, now and then drawn on the xy plane at its height
-    let xy = face.flat == Some((0, 0, base.h))
-        && face.of == base.name
-        && !matches!(cut, Cut::Centre { .. })
-        && (p.xy_only || rng.chance(10));
-    let mut s = if xy {
-        format!("xy sketch {name} :at {} mm\n", base.h)
-    } else {
-        format!(
-            "{} {} sketch {name} :from lower-left :at 0 mm\n",
-            face.of, face.side
-        )
-    };
-    match cut {
-        Cut::Circle { x, y, d } => s.push_str(&format!("  {x} mm {y} mm at Ø{d} mm circle\n")),
-        Cut::Rect { x, y, w, h } => {
-            s.push_str(&format!("  {x} mm {y} mm at {w} mm {h} mm rect\n"));
-        }
-        Cut::Bolts {
-            x,
-            y,
-            across,
-            by,
-            d,
-        } => {
-            for (dx, dy) in [(0, 0), (across, 0), (0, by), (across, by)] {
-                s.push_str(&format!(
-                    "  {} mm {} mm at Ø{d} mm circle\n",
-                    x + dx,
-                    y + dy
-                ));
-            }
-        }
-        Cut::Centre { d } => s.push_str(&format!(
-            "  {} {} centre-of Ø{d} mm circle\n",
-            face.of, face.side
-        )),
-    }
-    s.push_str("end-sketch\n");
-    p.free = Some((name, Drawn::On { face: i, cut, xy }));
-    Some(s)
+    cut
 }
 
 fn pad(p: &mut Part, rng: &mut Rng) -> Option<String> {
@@ -748,6 +852,7 @@ fn pad(p: &mut Part, rng: &mut Rng) -> Option<String> {
                 d,
                 h,
             });
+            p.pads.push((name.clone(), w, d, h, Some((0, 0, h))));
             p.tip = Some(name.clone());
             p.tip_cut = None;
             Some(format!("{sk} {h} mm pad :as {name}\n"))
@@ -768,6 +873,8 @@ fn pad(p: &mut Part, rng: &mut Rng) -> Option<String> {
                     used: Vec::new(),
                     flat: Some((ox + x, oy + y, z + l)),
                 });
+                p.pads
+                    .push((name.clone(), w, h, l, Some((ox + x, oy + y, z + l))));
             }
             p.tip = Some(name.clone());
             p.tip_cut = None;

@@ -1,21 +1,23 @@
-//! The board's one table (AGENTS rule 16; V&S DAG requirements, rows 1 and
-//! 3): every node of every layer is a row of one kind, holding the record its
-//! layer declared, the facts recorded on it since, and its resolution once an
-//! oracle has spoken; the typed edges between rows are one edge list over an
-//! [`EdgeKind`]. The history (the sketches and features in the order made) is
-//! an order inside the table over a subset of its rows.
+//! The board's schema for mechanical design (AGENTS rule 16; V&S DAG
+//! requirements, rows 1 and 3): the kinds of node the core's one table holds
+//! (the row tag), the record each kind is declared with, the facts recorded
+//! on a node after it was made (each of its tier), what a node resolves to,
+//! and the typed handles that reach them. The storage, the six operations
+//! and the queries over dependence and the order are `board-core`'s.
 //!
 //! The layer modules keep their record types, deltas and checks; none owns
-//! storage. A node is reached through a typed handle ([`Handle`]): the
-//! handle's type names the kind, so `get` hands back the layer's own record.
+//! storage. A node is reached through a typed handle: the handle's type
+//! names the kind, so `get` hands back the layer's own record.
 
-use std::collections::BTreeMap;
 use std::convert::Infallible;
+
+use board_core::api as core;
+use board_core::api::Tier;
 
 use crate::assembly::Placement;
 use crate::assembly::{Instance, Part};
 use crate::balloon::{Balloon, BomTable};
-use crate::board::{Cursor, Cut, FeatureState, NodeId, Pattern};
+use crate::board::{Board, BoardError, Cursor, Cut, FeatureState, NodeId, Pattern};
 use crate::bom::Bom;
 use crate::choice::ChoicePoint;
 use crate::datum::Datum;
@@ -32,9 +34,10 @@ use crate::mate::Mate;
 use crate::reference::{Query, Resolution};
 use crate::select::{ElementSet, RefExpr, RefId};
 
-/// The kinds of node the table holds, one per record type.
+/// The kinds of node the board holds, one per record type: the core's row
+/// tag for CAD.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub(crate) enum NodeKind {
+pub enum NodeKind {
     Sketch,
     Feature,
     Reference,
@@ -54,10 +57,10 @@ pub(crate) enum NodeKind {
     BomTable,
 }
 
-impl NodeKind {
-    /// Sketches and features are numbered by their place in the history;
-    /// every other kind by its place among the nodes of its kind.
-    fn in_history(self) -> bool {
+/// Sketches and features are numbered by their place in the history (the
+/// order); every other kind by its place among the nodes of its kind.
+impl core::Kind for NodeKind {
+    fn ordered(self) -> bool {
         match self {
             NodeKind::Sketch | NodeKind::Feature => true,
             NodeKind::Reference
@@ -79,22 +82,23 @@ impl NodeKind {
     }
 }
 
-/// A row of the table, by the place its handle numbers: in the history, or
-/// among the nodes of its kind.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub(crate) enum Key {
-    History(usize),
-    Node(NodeKind, usize),
+/// The board's schema: CAD's kinds, records, facts, resolutions and edges.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Cad;
+
+impl core::Schema for Cad {
+    type Kind = NodeKind;
+    type Record = Record;
+    type Fact = Fact;
+    type Resolved = Resolved;
+    type EdgeKind = EdgeKind;
 }
 
-impl Key {
-    /// The place it names.
-    pub(crate) fn index(self) -> usize {
-        match self {
-            Key::History(i) | Key::Node(_, i) => i,
-        }
-    }
-}
+/// A row of the table, by the place its handle numbers.
+pub(crate) type Key = core::Key<NodeKind>;
+
+/// The one table, of CAD's schema.
+pub(crate) type Table = core::Table<Cad>;
 
 /// A node of the history as it was declared: a sketch whose geometry and
 /// constraints add up to `dof`, or a feature of a kind.
@@ -130,9 +134,10 @@ impl Reference {
     }
 }
 
-/// What a row holds: the record its layer declared.
+/// What a row holds: the record its layer declared. Reached only through
+/// the typed handles (not re-exported).
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Record {
+pub enum Record {
     History(HistoryNode),
     Reference(Reference),
     Datum(Datum),
@@ -151,7 +156,9 @@ pub(crate) enum Record {
     BomTable(BomTable),
 }
 
-impl Record {
+impl core::Record for Record {
+    type Kind = NodeKind;
+
     fn kind(&self) -> NodeKind {
         match self {
             Record::History(HistoryNode::Sketch { .. }) => NodeKind::Sketch,
@@ -178,9 +185,10 @@ impl Record {
 /// A fact recorded on a node after it was made: by the source (a sketch's
 /// profiles, a pocket's depth, a sheet's title block, where an instance is)
 /// or by an oracle (a solver's freedom, a feature's built state, what a view
-/// shows). One of each, but profiles, which accumulate in order.
+/// shows). One of each, but profiles, which accumulate in order. Recorded
+/// only through the typed handles' checks (not re-exported).
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Fact {
+pub enum Fact {
     /// A profile of a sketch, with the one it is a hole in.
     Profile(ProfileShape, Option<usize>),
     Solved(i64),
@@ -215,7 +223,9 @@ pub(crate) enum Fact {
     BalloonReported([f64; 2], [f64; 2]),
 }
 
-impl Fact {
+impl core::Fact for Fact {
+    type Record = Record;
+
     /// Two facts of one sort replace each other; profiles never do.
     fn replaces(&self, other: &Fact) -> bool {
         !matches!(self, Fact::Profile(..))
@@ -249,27 +259,42 @@ impl Fact {
             Fact::BalloonReported(..) => 19,
         }
     }
-}
 
-/// A resolution of one of the three kinds that resolve.
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Resolved {
-    Elements(Resolution<ElementSet>),
-    Frame(Resolution<Frame>),
-    InView(Resolution<InView>),
-}
+    /// Given by the source (a profile, a cut's depth, a pattern, a sketch's
+    /// plane, a footprint, a hole, a title block, where an instance is, a
+    /// group's layout, the alternative a choice settled by), or the realised
+    /// tier's: what the kernel or a solver said (a sketch's freedom, a
+    /// feature's state, a check against topology, what a view shows, a value
+    /// read back, where a stub or a balloon is drawn and reported, where the
+    /// mate solver placed an instance).
+    fn tier(&self) -> Tier {
+        match self {
+            Fact::Profile(..)
+            | Fact::Cut(_)
+            | Fact::Pattern(_)
+            | Fact::Frame(_)
+            | Fact::Footprint(_)
+            | Fact::Pending(_)
+            | Fact::TitleBlock(_)
+            | Fact::Placement(_)
+            | Fact::Ground
+            | Fact::Items(_)
+            | Fact::Settled(_) => Tier::Source,
+            Fact::Solved(_)
+            | Fact::State(_)
+            | Fact::Check(_)
+            | Fact::Geometry(_)
+            | Fact::Measured(_)
+            | Fact::Stub(_)
+            | Fact::Placed(_)
+            | Fact::BalloonPlaced(..)
+            | Fact::BalloonReported(..) => Tier::Oracle,
+        }
+    }
 
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Row {
-    pub(crate) record: Record,
-    pub(crate) facts: Vec<Fact>,
-    pub(crate) resolution: Option<Resolved>,
-}
-
-impl Row {
     /// The record's own fields a fact sets, where the record carries it.
-    fn apply(&mut self, fact: Fact) {
-        match (&mut self.record, fact) {
+    fn apply(self, record: &mut Record) -> Option<Fact> {
+        match (record, self) {
             (Record::Sheet(s), Fact::TitleBlock(t)) => s.title_block = t,
             (Record::Instance(i), Fact::Placement(p)) => {
                 i.placement = p;
@@ -289,230 +314,38 @@ impl Row {
             (Record::Balloon(b), Fact::BalloonReported(tip, bubble)) => {
                 b.reported = Some((tip, bubble));
             }
-            (_, fact) => match self.facts.iter_mut().find(|f| fact.replaces(f)) {
-                Some(f) => *f = fact,
-                None => {
-                    let at = self
-                        .facts
-                        .iter()
-                        .position(|f| f.rank() > fact.rank())
-                        .unwrap_or(self.facts.len());
-                    self.facts.insert(at, fact);
-                }
-            },
+            (_, fact) => return Some(fact),
         }
-    }
-}
-
-/// A typed edge between two rows.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Edge {
-    pub(crate) kind: EdgeKind,
-    pub(crate) from: Key,
-    pub(crate) to: Key,
-}
-
-/// The table: its rows, each numbered where its handle says, and its edges.
-/// Rows of different kinds, and edges of different kinds, are not ordered
-/// against each other: two boards holding the same nodes, facts and edges
-/// are equal whatever order the layers were written in.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct Table {
-    /// The sketches and features, in history order: a handle's place here.
-    history: Vec<Row>,
-    /// The rows of each other kind, in the order made.
-    kinds: BTreeMap<NodeKind, Vec<Row>>,
-    /// The edges, by kind in `EdgeKind::ALL` order, each kind's in the order made.
-    edges: Vec<Edge>,
-}
-
-impl Table {
-    fn rows(&self, key: Key) -> Option<&Row> {
-        match key {
-            Key::History(i) => self.history.get(i),
-            Key::Node(kind, i) => self.kinds.get(&kind)?.get(i),
-        }
-    }
-
-    fn rows_mut(&mut self, key: Key) -> Option<&mut Row> {
-        match key {
-            Key::History(i) => self.history.get_mut(i),
-            Key::Node(kind, i) => self.kinds.get_mut(&kind)?.get_mut(i),
-        }
-    }
-
-    /// Put a node on the table; its handle's place.
-    pub(crate) fn add(&mut self, record: Record) -> Key {
-        let kind = record.kind();
-        let row = Row {
-            record,
-            facts: Vec::new(),
-            resolution: None,
-        };
-        if kind.in_history() {
-            self.history.push(row);
-            Key::History(self.history.len().saturating_sub(1))
-        } else {
-            let list = self.kinds.entry(kind).or_default();
-            list.push(row);
-            Key::Node(kind, list.len().saturating_sub(1))
-        }
-    }
-
-    pub(crate) fn get(&self, key: Key) -> Option<&Row> {
-        self.rows(key)
-    }
-
-    /// The nodes of a kind, in the order made (sketches and features in
-    /// history order).
-    pub(crate) fn iter(&self, kind: NodeKind) -> impl Iterator<Item = Key> + '_ {
-        let (list, history) = if kind.in_history() {
-            (self.history.as_slice(), true)
-        } else {
-            (self.kinds.get(&kind).map_or(&[][..], Vec::as_slice), false)
-        };
-        list.iter().enumerate().filter_map(move |(i, row)| {
-            (row.record.kind() == kind).then_some(if history {
-                Key::History(i)
-            } else {
-                Key::Node(kind, i)
-            })
-        })
-    }
-
-    /// Record a fact on a node: `false` if there is no such node.
-    pub(crate) fn record_fact(&mut self, key: Key, fact: Fact) -> bool {
-        let Some(row) = self.rows_mut(key) else {
-            return false;
-        };
-        row.apply(fact);
-        true
-    }
-
-    pub(crate) fn resolution(&self, key: Key) -> Option<&Resolved> {
-        self.get(key)?.resolution.as_ref()
-    }
-
-    /// Record a node's resolution: `false` if there is no such node.
-    pub(crate) fn set_resolution(&mut self, key: Key, resolution: Resolved) -> bool {
-        let Some(row) = self.rows_mut(key) else {
-            return false;
-        };
-        row.resolution = Some(resolution);
-        true
-    }
-
-    /// How many nodes the history holds.
-    pub(crate) fn history_len(&self) -> usize {
-        self.history.len()
-    }
-
-    pub(crate) fn link(&mut self, kind: EdgeKind, from: Key, to: Key) {
-        let rank = |k: EdgeKind| EdgeKind::ALL.iter().position(|e| *e == k);
-        let at = self
-            .edges
-            .iter()
-            .position(|e| rank(e.kind) > rank(kind))
-            .unwrap_or(self.edges.len());
-        self.edges.insert(at, Edge { kind, from, to });
-    }
-
-    /// The edges of a kind, in the order made.
-    pub(crate) fn edges(&self, kind: EdgeKind) -> impl Iterator<Item = &Edge> + '_ {
-        self.edges.iter().filter(move |e| e.kind == kind)
-    }
-}
-
-/// A handle on a node of one kind: its type names the kind, the record the
-/// layer declared it with, the facts recorded on it after and what it
-/// resolves to (`Infallible` where a kind takes no facts or does not resolve).
-/// Implemented by the board's ids only.
-#[allow(private_bounds)] // sealed: `Stored` is the crate's own, so no other crate implements a handle
-pub trait Handle: Stored {
-    type Record;
-    type Fact;
-    type Resolved;
-}
-
-/// A record that makes a node of one kind: its handle.
-pub trait Node: Sized {
-    type Id: Handle<Record = Self>;
-}
-
-/// How a handle reaches its rows, and its layer's checks. The checks are the
-/// layer module's; the board calls them before it changes the table.
-pub(crate) trait Stored: Copy {
-    fn key(self) -> Key;
-    /// The handle at a place its kind numbers.
-    fn at(index: usize) -> Self;
-    /// The nodes the handle numbers, in order.
-    fn keys(table: &Table) -> Vec<Key>;
-    fn unknown(self) -> crate::board::BoardError;
-    fn wrap(record: <Self as Handle>::Record) -> Record
-    where
-        Self: Handle;
-    fn record(record: &Record) -> Option<&<Self as Handle>::Record>
-    where
-        Self: Handle;
-    /// Whether the record may be put on the board as it stands.
-    fn admit(
-        _board: &crate::board::Board,
-        _record: &<Self as Handle>::Record,
-    ) -> Result<(), crate::board::BoardError>
-    where
-        Self: Handle,
-    {
-        Ok(())
-    }
-    /// The edges a node of this kind has from the moment it is made.
-    fn edges(_record: &<Self as Handle>::Record) -> Vec<(EdgeKind, Key)>
-    where
-        Self: Handle,
-    {
-        Vec::new()
-    }
-    /// The edges to a node of this kind from others, from the moment it is
-    /// made: a tbd part `exposes` the interfaces offered on it.
-    fn incoming(
-        _board: &crate::board::Board,
-        _record: &<Self as Handle>::Record,
-    ) -> Vec<(EdgeKind, Key)>
-    where
-        Self: Handle,
-    {
-        Vec::new()
-    }
-    /// What a node of this kind resolves to from the moment it is made.
-    fn initial(_board: &crate::board::Board, _record: &<Self as Handle>::Record) -> Option<Resolved>
-    where
-        Self: Handle,
-    {
         None
     }
-    /// The fact to record, once the layer has checked it.
-    fn fact(
-        board: &crate::board::Board,
-        id: Self,
-        fact: <Self as Handle>::Fact,
-    ) -> Result<Fact, crate::board::BoardError>
-    where
-        Self: Handle;
-    fn wrap_resolution(resolution: Resolution<<Self as Handle>::Resolved>) -> Option<Resolved>
-    where
-        Self: Handle;
-    fn resolution(resolved: &Resolved) -> Option<&Resolution<<Self as Handle>::Resolved>>
-    where
-        Self: Handle;
-    /// Whether the resolution may be recorded, and the facts it makes stale.
-    fn resolve(
-        _board: &crate::board::Board,
-        _id: Self,
-        _resolution: &Resolution<<Self as Handle>::Resolved>,
-    ) -> Result<Vec<Fact>, crate::board::BoardError>
-    where
-        Self: Handle,
-    {
-        Ok(Vec::new())
+
+    /// A value not yet given (Law 12).
+    fn query(&self) -> Option<&Query> {
+        if let Fact::Pending(q) = self {
+            Some(q)
+        } else {
+            None
+        }
+    }
+}
+
+/// A resolution of one of the three kinds that resolve (not re-exported).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Resolved {
+    Elements(Resolution<ElementSet>),
+    Frame(Resolution<Frame>),
+    InView(Resolution<InView>),
+}
+
+impl core::Resolved for Resolved {
+    /// An open question (Law 12): what it resolves in waits on a value.
+    fn query(&self) -> Option<&Query> {
+        match self {
+            Resolved::Elements(Resolution::Pending(q))
+            | Resolved::Frame(Resolution::Pending(q))
+            | Resolved::InView(Resolution::Pending(q)) => Some(q),
+            Resolved::Elements(_) | Resolved::Frame(_) | Resolved::InView(_) => None,
+        }
     }
 }
 
@@ -534,9 +367,9 @@ pub(crate) fn no_resolution(resolution: Resolution<Infallible>) -> Option<Resolv
     }
 }
 
-/// The `Stored` items every kind numbered among its own has alike.
-macro_rules! stored_common {
-    ($id:ident, $kind:ident, $record:ident, $unknown:expr) => {
+/// The `Handle` items every kind numbered among its own has alike.
+macro_rules! handle_common {
+    ($id:ident, $kind:ident, $record:ident) => {
         fn key(self) -> crate::table::Key {
             crate::table::Key::Node(crate::table::NodeKind::$kind, self.0)
         }
@@ -545,9 +378,6 @@ macro_rules! stored_common {
         }
         fn keys(table: &crate::table::Table) -> Vec<crate::table::Key> {
             crate::table::keys_of(table, crate::table::NodeKind::$kind)
-        }
-        fn unknown(self) -> crate::board::BoardError {
-            $unknown(self)
         }
         fn wrap(record: $record) -> crate::table::Record {
             crate::table::Record::$kind(record)
@@ -561,7 +391,7 @@ macro_rules! stored_common {
         }
     };
 }
-pub(crate) use stored_common;
+pub(crate) use handle_common;
 
 /// `Stored::fact` for a kind that takes no fact.
 macro_rules! no_facts {
@@ -577,7 +407,7 @@ macro_rules! no_facts {
 }
 pub(crate) use no_facts;
 
-/// `Stored`'s resolution items for a kind that does not resolve.
+/// `Handle`'s resolution items for a kind that does not resolve.
 macro_rules! unresolved {
     () => {
         fn wrap_resolution(
@@ -594,7 +424,7 @@ macro_rules! unresolved {
 }
 pub(crate) use unresolved;
 
-/// `Stored`'s resolution items for a kind that resolves to `$t`, held as
+/// `Handle`'s resolution items for a kind that resolves to `$t`, held as
 /// `Resolved::$variant`.
 macro_rules! resolves {
     ($variant:ident, $t:ty) => {
@@ -616,62 +446,75 @@ macro_rules! resolves {
 }
 pub(crate) use resolves;
 
-impl Stored for RefId {
-    stored_common!(
-        RefId,
-        Reference,
-        Reference,
-        crate::board::BoardError::UnknownReference
-    );
-    fn admit(
-        board: &crate::board::Board,
-        record: &Reference,
-    ) -> Result<(), crate::board::BoardError> {
+impl core::Handle<Cad> for RefId {
+    type Record = Reference;
+    type Fact = Infallible;
+    type Resolved = ElementSet;
+    handle_common!(RefId, Reference, Reference);
+    resolves!(Elements, ElementSet);
+}
+
+impl core::Stored<Cad, Board> for RefId {
+    fn unknown(self) -> BoardError {
+        BoardError::UnknownReference(self)
+    }
+    fn admit(board: &Board, record: &Reference) -> Result<(), BoardError> {
         board.admit_reference(record)
     }
-    fn initial(board: &crate::board::Board, record: &Reference) -> Option<Resolved> {
+    /// A reference `depends-on` what it is made of: the feature it asks, or
+    /// the reference it narrows. One into a placeholder part or an instance
+    /// rests on no step of the history.
+    fn edges(_: &Board, record: &Reference) -> Vec<(EdgeKind, Key)> {
+        use core::Handle;
+        let of = match record.expr {
+            RefExpr::TopOf(f)
+            | RefExpr::BottomOf(f)
+            | RefExpr::SidesOf(f)
+            | RefExpr::Facing(f, _)
+            | RefExpr::WallsOf(f)
+            | RefExpr::Around(f) => Some(f.key()),
+            RefExpr::EdgesOf(r) | RefExpr::Filter(r, _) => Some(r.key()),
+            RefExpr::Tbd(_) | RefExpr::Exposed(_) => None,
+        };
+        of.map(|k| (EdgeKind::DependsOn, k)).into_iter().collect()
+    }
+    fn initial(board: &Board, record: &Reference) -> Option<Resolved> {
         board.initial_reference(record).map(Resolved::Elements)
     }
     no_facts!();
-    resolves!(Elements, ElementSet);
     /// A reference resolved once is not bound again to a different set: that
     /// is a `SilentRebind`. Resolving again to the same thing is accepted.
     fn resolve(
-        board: &crate::board::Board,
+        board: &Board,
         id: Self,
         resolution: &Resolution<ElementSet>,
-    ) -> Result<Vec<Fact>, crate::board::BoardError> {
+    ) -> Result<Vec<Fact>, BoardError> {
+        use core::Ops;
         if let Some(Resolution::Resolved(was)) = board.resolution(id)
             && *resolution != Resolution::Resolved(was.clone())
         {
-            return Err(crate::board::BoardError::SilentRebind(id));
+            return Err(BoardError::SilentRebind(id));
         }
         Ok(Vec::new())
     }
 }
 
-impl Handle for RefId {
-    type Record = Reference;
-    type Fact = Infallible;
-    type Resolved = ElementSet;
-}
-
-impl Node for Reference {
+impl core::Node<Cad> for Reference {
     type Id = RefId;
 }
 
-impl Stored for NodeId {
+impl core::Handle<Cad> for NodeId {
+    type Record = HistoryNode;
+    type Fact = crate::board::NodeFact;
+    type Resolved = Infallible;
     fn key(self) -> Key {
-        Key::History(self.0)
+        Key::Ordered(self.0)
     }
     fn at(index: usize) -> Self {
         NodeId(index)
     }
     fn keys(table: &Table) -> Vec<Key> {
-        (0..table.history_len()).map(Key::History).collect()
-    }
-    fn unknown(self) -> crate::board::BoardError {
-        crate::board::BoardError::UnknownNode(self)
+        (0..table.ordered_len()).map(Key::Ordered).collect()
     }
     fn wrap(record: HistoryNode) -> Record {
         Record::History(record)
@@ -696,22 +539,28 @@ impl Stored for NodeId {
             | Record::BomTable(_) => None,
         }
     }
-    fn fact(
-        board: &crate::board::Board,
-        id: Self,
-        fact: crate::board::NodeFact,
-    ) -> Result<Fact, crate::board::BoardError> {
-        board.node_fact(id, fact)
-    }
     unresolved!();
 }
 
-impl Handle for NodeId {
-    type Record = HistoryNode;
-    type Fact = crate::board::NodeFact;
-    type Resolved = Infallible;
+impl core::Stored<Cad, Board> for NodeId {
+    fn unknown(self) -> BoardError {
+        BoardError::UnknownNode(self)
+    }
+    /// A cut or dress-up crosses every earlier one until its footprint says
+    /// otherwise.
+    fn added(board: &mut Board, id: Self) {
+        board.relink_crossings(id);
+    }
+    fn fact(board: &Board, id: Self, fact: crate::board::NodeFact) -> Result<Fact, BoardError> {
+        board.node_fact(id, fact)
+    }
+    /// A pattern `depends-on` what it repeats; a footprint narrows what this
+    /// cut, and every later one, crosses.
+    fn recorded(board: &mut Board, id: Self) {
+        board.derive_dependence(id);
+    }
 }
 
-impl Node for HistoryNode {
+impl core::Node<Cad> for HistoryNode {
     type Id = NodeId;
 }

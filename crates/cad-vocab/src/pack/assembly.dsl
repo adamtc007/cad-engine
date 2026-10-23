@@ -8,6 +8,7 @@
   :names true
   :labels true
   :op tbd
+  :binds tbd
   :gloss "a part not yet designed, named by :as: it offers interfaces by kind and nominal and nothing else, and takes the :envelope declared (Ø d and a length, a cylinder on its z axis; or three lengths, a box), if one is"
   :example "tbd part :as spindle :envelope Ø50 mm 300 mm")
 
@@ -17,6 +18,7 @@
   :file true
   :labels true
   :op part
+  :binds part
   :gloss "a part made in the file named, relative to this one, and named by :as: built there as its own design, it brings its envelope, its volume and its interfaces with their geometry, and nothing of its history"
   :example "part \"spindle-housing-interfaces.cad\" :as housing")
 
@@ -25,6 +27,7 @@
   :outputs [(instance instance)]
   :labels true
   :op instance
+  :binds instance
   :gloss "put the part on the assembly once, named by :as, where its own frame is until it is placed"
   :example "cap instance :as cap-1")
 
@@ -34,6 +37,7 @@
   :named [(at point3)]
   :optional [(rotate rotation)]
   :op place
+  :binds place
   :gloss "set where the instance is: its part turned :rotate about x, y or z through its own origin by an angle, then moved :at x y z"
   :example "cap-1 place :at 0 mm 0 mm 80 mm :rotate x 180 deg")
 
@@ -42,6 +46,7 @@
   :outputs [(interface interface)]
   :names true
   :op interface
+  :binds interface
   :gloss "the interface named after it that the instance's part offers, as the part declares it: what a mate joins"
   :example "housing-1 interface bore")
 
@@ -50,6 +55,7 @@
   :outputs []
   :labels true
   :op mate
+  :binds mate
   :gloss "join two instances at an interface of each, named by :as: a journal in a bore of its nominal (the fit reported), a face on a face, a bolt circle or pattern on its like, an axis on an axis"
   :example "spindle-1 interface journal housing-1 interface bore mate :as spindle-in-bore")
 
@@ -57,6 +63,7 @@
   :inputs [(instance instance)]
   :outputs []
   :op ground
+  :binds ground
   :gloss "fix the instance where it is placed: the assembly is placed from its mates outward from it"
   :example "housing-1 ground")
 
@@ -64,6 +71,7 @@
   :inputs []
   :outputs []
   :op bom
+  :binds bom
   :gloss "the bill of materials: the instances made so far collected by part, an item each in the order of its first instance, with the part's name, its file, how many, made or tbd, and its volume each; a sub-assembly one item, its own bill nested"
   :example "bom")
 
@@ -71,5 +79,6 @@
   :inputs []
   :outputs [(assembly assembly)]
   :op assembly
+  :binds assembly
   :gloss "the assembly this file makes, its instances where they are placed, as one shape to draw on a sheet"
   :example "assembly drawing views :from front top right :scale 1:2 :at 90 mm 140 mm :as headstock-views")

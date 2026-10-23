@@ -16,6 +16,7 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
+use cad_board::api::Ops;
 use cad_board::api::{BomId, ChoiceId, SheetId};
 use cad_vocab::api::{Lexicon, Report, check, check_chosen};
 

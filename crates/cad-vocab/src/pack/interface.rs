@@ -6,6 +6,7 @@ use cad_board::api::{
     ElementSet, Fit, Interface, InterfaceKind, Layout, Query, RefExpr, Reference, Resolution,
     Topology, resolve_at,
 };
+use cad_board::api::{Ops, Order};
 
 use crate::lexicon::Entry;
 use crate::problem::{NamedWhy, ProblemKind};
@@ -375,7 +376,7 @@ impl Machine<'_> {
         // interface's faces are of: what the kernel's facts verify it against
         let step = self
             .board
-            .ref_producer(reference)
+            .producer(reference)
             .and_then(|f| self.board.label(f))
             .map(str::to_owned);
         self.place_named_choice(step, &scoped);

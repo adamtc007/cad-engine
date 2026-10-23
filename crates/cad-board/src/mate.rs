@@ -13,8 +13,10 @@ use crate::dof::MateKind;
 use crate::interface::{Fit, InterfaceKind, Layout};
 use crate::iso286::limits;
 use crate::kinds::EdgeKind;
-use crate::table::{Handle, Key, Node, Stored, no_facts, stored_common, unresolved};
+use crate::table::{Key, no_facts};
 use crate::topology::near;
+use board_core::api::Handle;
+use board_core::api::Ops;
 
 /// How two interfaces mate, by their kinds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -384,8 +386,10 @@ fn journal_in_bore(
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct MateId(pub(crate) usize);
 
-impl Stored for MateId {
-    stored_common!(MateId, Mate, Mate, BoardError::UnknownMate);
+impl board_core::api::Stored<crate::table::Cad, crate::board::Board> for MateId {
+    fn unknown(self) -> crate::board::BoardError {
+        BoardError::UnknownMate(self)
+    }
     /// Its instances are on the board, and the ledger takes it: no pair
     /// over-constrained, no loop closed.
     fn admit(board: &Board, record: &Mate) -> Result<(), BoardError> {
@@ -397,7 +401,7 @@ impl Stored for MateId {
         board.admit_mate(record).map_err(BoardError::Mate)
     }
     /// A mate `mates-with` each instance it joins.
-    fn edges(record: &Mate) -> Vec<(EdgeKind, Key)> {
+    fn edges(_: &crate::board::Board, record: &Mate) -> Vec<(EdgeKind, Key)> {
         record
             .ends
             .iter()
@@ -405,16 +409,17 @@ impl Stored for MateId {
             .collect()
     }
     no_facts!();
-    unresolved!();
 }
 
-impl Handle for MateId {
+impl board_core::api::Handle<crate::table::Cad> for MateId {
     type Record = Mate;
     type Fact = std::convert::Infallible;
     type Resolved = std::convert::Infallible;
+    crate::table::handle_common!(MateId, Mate, Mate);
+    crate::table::unresolved!();
 }
 
-impl Node for Mate {
+impl board_core::api::Node<crate::table::Cad> for Mate {
     type Id = MateId;
 }
 
