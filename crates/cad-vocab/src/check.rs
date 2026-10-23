@@ -2273,9 +2273,13 @@ impl<'a> Machine<'a> {
         let args = self.pop_args(&e.name, &e.signature.inputs, loc);
         // every other word the board rules on is asked once its operands have
         // their types: the board's precondition, the one legal_moves offers by
+        // (a stand-in left by a word refused before says nothing of the board)
         if ok
             && !poisoned
-            && args.is_some()
+            && args.as_ref().is_some_and(|a| {
+                a.iter()
+                    .all(|s| !matches!(s.value, Value::Poison | Value::Unknown))
+            })
             && self.mode == Mode::Check
             && let Some(w) = e.binds.filter(|w| !ruled_before_operands(*w))
             && let Verdict::Illegal(why) = self.board.verdict(w, end(&self.board))

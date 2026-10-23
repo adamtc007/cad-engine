@@ -534,6 +534,10 @@ fn read_parts(first: &Checked, lexicon: &Lexicon, base: &Path, within: &[PathBuf
             failures: its_own,
         };
         let path = base.join(pf.file());
+        if let Some(why) = outside_the_project(base, &path) {
+            read.failures.push(failure(why, Vec::new()));
+            continue;
+        }
         let src = match std::fs::read_to_string(&path) {
             Ok(s) => s,
             Err(e) => {
@@ -881,4 +885,26 @@ fn facts_of(instances: &[InstanceFacts], a: &AssemblyFacts, r: &Report) -> Kerne
         stderr: r.get("kernel.stderr").cloned().unwrap_or_default(),
         substrate: substrate_facts(r),
     }
+}
+
+/// Why a part file a design names may not be read: it lies outside the
+/// design's project (cad-core-000 ruling 2, as the server's tool paths are):
+/// the nearest of the design's directory and its ancestors holding `.git`,
+/// else `Cargo.toml`, else the directory itself. `None` for a file inside it,
+/// or one not there to read (that refusal is the read's).
+pub(crate) fn outside_the_project(base: &Path, part: &Path) -> Option<String> {
+    let base = std::fs::canonicalize(base).ok()?;
+    let at = std::fs::canonicalize(part).ok()?;
+    let root = [".git", "Cargo.toml"]
+        .iter()
+        .find_map(|marker| base.ancestors().find(|d| d.join(marker).exists()))
+        .unwrap_or(&base)
+        .to_path_buf();
+    (!at.starts_with(&root)).then(|| {
+        format!(
+            "{} is outside the project ({}): a design reads parts only inside it",
+            part.display(),
+            root.display()
+        )
+    })
 }

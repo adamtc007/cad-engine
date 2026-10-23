@@ -65,7 +65,10 @@ is given, read (`check`, `build`, `interfaces`, `legal_moves`, `bom`, `queries`,
 source) or written (`export`'s `to`), absolute or relative, must lie inside the project root once
 `.` and `..` are taken out and links followed; one outside it is an error answer (`invalid_params`,
 "… is outside the project (…)"), nothing is read or written, and the root does not move. The part
-files an assembly names are read beside it by the engine and are not confined by the server.
+files an assembly names are read beside it by the engine, which confines them the same way
+(cad-core-000 ruling 2): each must lie inside the design's own project root (the nearest ancestor
+of the design with `.git`, else `Cargo.toml`) once links are followed, or the build fails with a
+`part` failure saying "… is outside the project (…)" and the part is not read.
 
 A line on stdin that is not JSON at all, or that nests past the reader's limit, gets no answer:
 rmcp's transport drops it, where JSON-RPC asks for a -32700 parse error. That framing is rmcp's,
