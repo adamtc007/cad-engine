@@ -3,6 +3,7 @@ pub mod cad_board::api
 pub use cad_board::api::Binding
 pub use cad_board::api::Candidates
 pub use cad_board::api::Cursor
+pub use cad_board::api::Hash
 pub use cad_board::api::LostReason
 pub use cad_board::api::Moves
 pub use cad_board::api::Ops

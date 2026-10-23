@@ -63,6 +63,10 @@ cad-engine  = { path = "crates/cad-engine" }
 cad-freecad = { path = "crates/cad-freecad" }
 cad-mcp     = { path = "crates/cad-mcp" }
 
+# ---- content addressing (V&S DAG requirements: a node's hash over its content and its
+# dependencies' hashes keys the facts cache; cad-asm-001 ruling 8, cad-asm-005 ruling 1: blake3) ----
+blake3 = "1.8"
+
 # ---- the MCP server (T1.4 step 3): rmcp pinned exactly; the rest is what it needs ----
 rmcp       = { version = "=3.5.1", default-features = false, features = ["server", "macros", "transport-io"] }
 schemars   = "1.0"

@@ -296,6 +296,7 @@ pub(crate) fn build(o: &Outcome) -> Value {
         "kernel_budget": format!("{}/{}", o.budget().used, o.budget().limit),
         "shared_rounds": o.budget().shared,
         "repeated_rounds": o.budget().repeated,
+        "kept_rounds": o.budget().kept,
         "rounds": o.rounds(),
     })
 }

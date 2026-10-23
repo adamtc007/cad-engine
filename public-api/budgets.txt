@@ -3,7 +3,7 @@
 # line per crate, the number and one short reason for the last change. The
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
-board-core 121 # cad-core-001 step 1: the core extracted (table, handles, resolution, order and its queries, moves, oracle); trait methods count
+board-core 127 # cad-core-001 step 3: content addressing — Hash (of, from_bytes, as_bytes, hex), Order::content_hash and content_hashes
 cad-board 274 # cad-core-001 step 2: on board-core — the six operations, the order and its queries, legal_moves are the core traits' (−33)
 cad-engine 37 # cad-core-001 step 2: word_name gone (Word::name is the board's)
 cad-freecad 17 # cad-asm-004 step 3: render_assembly

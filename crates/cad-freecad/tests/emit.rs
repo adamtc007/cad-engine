@@ -115,6 +115,7 @@ fn the_building_half_of_the_script_holds_no_logic() {
             "f.Occurrences = ",
             // which objects the report gives in full: told, not decided
             "full = [",
+            "chk = [",
         ];
         assert!(
             known.iter().any(|k| line.starts_with(k)),
@@ -130,6 +131,7 @@ fn a_datum_axis_is_placed_by_numbers_and_a_turn_names_it() {
     use cad_lower::api::{Body, Datum, DatumShape, Drawing, Feature, Mm, Placement, Sketch};
     let b = Body {
         in_full: Vec::new(),
+        valid_of: Vec::new(),
         name: "Part".into(),
         datums: vec![Datum {
             name: "spindle".into(),
@@ -185,6 +187,7 @@ fn dress_ups_are_emitted_as_the_base_the_edges_and_the_number() {
     use cad_lower::api::{Body, Drawing, Feature, Mm};
     let b = Body {
         in_full: Vec::new(),
+        valid_of: Vec::new(),
         datums: Vec::new(),
         drawing: Drawing::default(),
         name: "Part".into(),
@@ -232,6 +235,7 @@ fn a_sketch_on_a_face_is_made_after_its_base_and_placed_by_its_frame() {
     seat.after = 1;
     let b = Body {
         in_full: Vec::new(),
+        valid_of: Vec::new(),
         datums: Vec::new(),
         drawing: Drawing::default(),
         name: "Part".into(),
@@ -276,6 +280,7 @@ fn a_blind_pocket_is_a_length_and_an_up_to_pocket_names_its_resolved_face() {
     use cad_lower::api::{Body, Drawing, Feature, Mm, Sketch};
     let b = Body {
         in_full: Vec::new(),
+        valid_of: Vec::new(),
         datums: Vec::new(),
         drawing: Drawing::default(),
         name: "Part".into(),
@@ -316,6 +321,7 @@ fn patterns_are_emitted_as_the_original_the_direction_and_the_numbers() {
     use cad_lower::api::{Along, Body, Drawing, Feature, Mm, Row, Sketch};
     let b = Body {
         in_full: Vec::new(),
+        valid_of: Vec::new(),
         datums: Vec::new(),
         drawing: Drawing::default(),
         name: "Part".into(),
@@ -404,6 +410,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
     };
     let b = Body {
         in_full: Vec::new(),
+        valid_of: Vec::new(),
         name: "Part".into(),
         datums: Vec::new(),
         sketches: vec![Sketch::rectangle("outline", Mm(0.0), Mm(50.0), Mm(50.0))],
@@ -657,6 +664,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
             "tv.Y = ",
             "tb.append(",
             "full = [",
+            "chk = [",
         ];
         assert!(
             known.iter().any(|k| line.starts_with(k)),

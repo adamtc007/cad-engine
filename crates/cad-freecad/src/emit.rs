@@ -715,6 +715,14 @@ pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
         .map(|n| format!("doc.getObject({})", py_str(n)))
         .collect();
     emitln!(w, "full = [{}]", full.join(", "));
+    // the features whose own validity is read: the body's (the tip's) is read
+    // every round (cad-core-000 ruling 1)
+    let checked: Vec<String> = b
+        .valid_of
+        .iter()
+        .map(|n| format!("doc.getObject({})", py_str(n)))
+        .collect();
+    emitln!(w, "chk = [{}]", checked.join(", "));
 
     // Report: one RESULT line per fact, parsed back on the Rust side. A planar
     // face's outline centroid (B) is read from a face made of its outer wire:
@@ -752,7 +760,8 @@ for o in body.Group:
         R(f"feature.{o.Name}.wires", len(sh.Wires))
         R(f"feature.{o.Name}.shells", len(sh.Shells))
         R(f"feature.{o.Name}.solids", len(sh.Solids))
-        R(f"feature.{o.Name}.valid", (not sh.isNull()) and sh.isValid())
+        if o in chk:
+            R(f"feature.{o.Name}.valid", (not sh.isNull()) and sh.isValid())
 for o in full:
     sh = o.Shape
     inv = {}

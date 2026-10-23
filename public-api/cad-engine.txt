@@ -146,6 +146,7 @@ pub fn cad_engine::api::BalloonFacts::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::BalloonFacts
 pub fn cad_engine::api::BalloonFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::BudgetFacts
+pub cad_engine::api::BudgetFacts::kept: u32
 pub cad_engine::api::BudgetFacts::limit: u32
 pub cad_engine::api::BudgetFacts::repeated: u32
 pub cad_engine::api::BudgetFacts::shared: u32

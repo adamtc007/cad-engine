@@ -1,13 +1,13 @@
 //! The loop: check, lower, execute, compare, record, check again.
 
 use cad_board::api::{Moves, Ops, Order};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use cad_board::api::{
     Board, BoardError, BoundingBox, Datum, DatumId, DimensionFact, DimensionId, Euler, ExportId,
-    Exported, Facts, FeatureState, InstanceId, RefId, Reference, Resolution, Topology, ViewId, Why,
-    shapes_read,
+    Exported, Facts, FeatureState, Hash, InstanceId, RefId, Reference, Resolution, Topology,
+    ViewId, Why, shapes_read,
 };
 use cad_freecad::api::{
     Frame, Report as KernelReport, RunError, counts, datum_frame, dimension_value, frame, topology,
@@ -18,7 +18,7 @@ use cad_vocab::api::{
     Choose, Item, Known, Lexicon, Oracle, Problem, ProblemKind, Report, Views, check, check_chosen,
 };
 
-use crate::cache::Budget;
+use crate::cache::{Budget, Counted};
 use crate::kernel::{Kernel, Persistent};
 use crate::outcome::{
     BudgetFacts, Executor, ExportFacts, Failure, FeatureFacts, KernelFacts, Move, Outcome,
@@ -100,6 +100,7 @@ fn design(
         limit,
         shared,
         repeated,
+        kept: budget.kept(),
     };
     if budget.exceeded()
         && !o
@@ -457,7 +458,7 @@ pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome 
 pub(crate) fn rounds(
     source: &str,
     choose: &Choose,
-    kernel: &dyn Kernel,
+    kernel: &Counted<'_>,
     out_dir: &Path,
 ) -> Outcome {
     let lexicon = match Lexicon::base() {
@@ -574,13 +575,54 @@ pub(crate) fn rounds(
             .filter(|(l, name)| referenced.contains(**l) || tip.as_ref() == Some(name))
             .map(|(_, name)| name)
             .collect();
-        let report = match kernel.run(&body, out_dir) {
-            Ok(r) => r,
-            Err(RunError::SubstrateDrift(drift)) => {
-                return failed(rep, vec![Failure::SubstrateDrift(drift)], round);
-            }
-            Err(e) => return failed(rep, vec![Failure::Kernel(e.to_string())], round),
+        // validity (cad-core-000 ruling 1, Law 14 as amended): the tip's,
+        // the body's own shape, is read every round; a feature's own only
+        // where the tip is not valid, a round that places the step, and then
+        // only one whose content has not been seen valid
+        let hashes: BTreeMap<&str, Hash> = rep
+            .board()
+            .steps()
+            .into_iter()
+            .zip(rep.board().content_hashes())
+            .filter_map(|(n, h)| rep.board().label(n).map(|l| (l, h)))
+            .collect();
+        body.valid_of = Vec::new();
+        let run = |b: &Body| match kernel.run(b, out_dir) {
+            Ok(r) => Ok(r),
+            Err(RunError::SubstrateDrift(drift)) => Err(Failure::SubstrateDrift(drift)),
+            Err(e) => Err(Failure::Kernel(e.to_string())),
         };
+        let mut report = match run(&body) {
+            Ok(r) => r,
+            Err(f) => return failed(rep, vec![f], round),
+        };
+        let tip_valid = report.get("body.valid").is_some_and(|v| v == "True")
+            && report.get("body.solids").is_some_and(|v| v == "1");
+        if let Some(h) = labels.last().and_then(|l| hashes.get(l)) {
+            kernel.record_validity(out_dir, *h, tip_valid);
+        }
+        if !tip_valid && !body.features.is_empty() {
+            body.valid_of = labels
+                .iter()
+                .zip(&body.features)
+                .filter(|(l, _)| {
+                    hashes.get(**l).and_then(|h| kernel.validity(out_dir, *h)) != Some(true)
+                })
+                .map(|(_, f)| f.name().to_owned())
+                .collect();
+            report = match run(&body) {
+                Ok(r) => r,
+                Err(f) => return failed(rep, vec![f], round),
+            };
+        }
+        for (l, f) in labels.iter().zip(&body.features) {
+            if let (Some(h), Some(v)) = (
+                hashes.get(*l),
+                report.get(&format!("feature.{}.valid", f.name())),
+            ) {
+                kernel.record_validity(out_dir, *h, v == "True");
+            }
+        }
         // a refutation is placed at the step by its label on the board, not
         // the kernel's object name
         let unhealthy: Vec<Failure> = health(&body, &report)

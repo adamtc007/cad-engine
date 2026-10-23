@@ -5,18 +5,32 @@
 //! Every build has a budget: 200 kernel calls by default, 50 while it
 //! rehearses at choice points, either overridden by `CAD_REHEARSAL_BUDGET`
 //! or `build_file_within`; it is always reported as used/limit, and past it
-//! the build fails saying so. A run is kept by its key, the hash of the
-//! lowered body (or assembly) with the substrate's schema hash it ran on
-//! (V&S DAG requirements, content addressing; FNV-1a 64 until the board
-//! core takes a proper hash, cad-asm-001 ruling 8), and the directory it
-//! wrote its files to: a round that asks again of the same content in the
-//! same place is answered from that run, not recomputed (one source, one
-//! kernel, one result), and counted as shared (a fork before it ran it) or
-//! repeated (its own earlier round did). A different directory is a
-//! different run: the files must be written there.
+//! the build fails saying so. A run is kept by its key, the BLAKE3 hash of
+//! the lowered body (or assembly), itself a function of the board's content
+//! hashes, with the substrate's schema hash it ran on (V&S DAG requirements,
+//! content addressing; cad-asm-001 ruling 8), and the directory it wrote its
+//! files to: a round that asks again of the same content in the same place
+//! is answered from that run, not recomputed (one source, one kernel, one
+//! result), and counted as shared (a fork before it ran it) or repeated (its
+//! own earlier round did). A different directory is a different run: the
+//! files must be written there.
+//!
+//! With `CAD_RUN_CACHE=on` a run also outlives its build, on disk beside
+//! what it wrote (`<out>/.cad-runs/<key>.run`): a later build asking the same
+//! content on the same schema in the same place is answered from it, counted
+//! as kept, while every file the run wrote is still there with its digest.
+//! Off by default, so that a build's kernel calls are its own and tests and
+//! conformance count them alike.
+//!
+//! A feature's validity is a fact of its content (cad-core-000 ruling 1,
+//! Law 14 as amended): it is read once per content hash and kept by it, here
+//! and, with the run cache on, on disk.
 
 use std::cell::{Cell, RefCell};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+
+use cad_board::api::Hash;
 
 use cad_freecad::api::{Report as KernelReport, RunError};
 use cad_lower::api::{Assembly, Body};
@@ -41,9 +55,14 @@ pub(crate) struct Budget {
     exceeded: Cell<bool>,
     shared: Cell<u32>,
     repeated: Cell<u32>,
+    kept: Cell<u32>,
     forks: Cell<usize>,
     schema: RefCell<Option<String>>,
     runs: RefCell<Vec<Run>>,
+    /// Whether runs and validity are kept on disk (`CAD_RUN_CACHE=on`).
+    disk: bool,
+    /// Each feature's validity by its content hash, by the directory built into.
+    valid: RefCell<BTreeMap<PathBuf, BTreeMap<Hash, bool>>>,
 }
 
 impl Budget {
@@ -60,10 +79,77 @@ impl Budget {
             exceeded: Cell::new(false),
             shared: Cell::new(0),
             repeated: Cell::new(0),
+            kept: Cell::new(0),
             forks: Cell::new(0),
             schema: RefCell::new(None),
             runs: RefCell::new(Vec::new()),
+            disk: std::env::var("CAD_RUN_CACHE").is_ok_and(|v| v.trim() == "on"),
+            valid: RefCell::new(BTreeMap::new()),
         }
+    }
+
+    /// The same budget, keeping runs on disk whatever `CAD_RUN_CACHE` says.
+    #[cfg(test)]
+    pub(crate) fn kept_on_disk(mut self) -> Budget {
+        self.disk = true;
+        self
+    }
+
+    /// The rounds answered from a run an earlier build kept on disk.
+    pub(crate) fn kept(&self) -> u32 {
+        self.kept.get()
+    }
+
+    /// What is known of a feature's validity by its content hash, in `dir`.
+    pub(crate) fn validity(&self, dir: &Path, h: Hash) -> Option<bool> {
+        self.load_validity(dir);
+        self.valid.borrow().get(dir)?.get(&h).copied()
+    }
+
+    /// A feature's validity as read, by its content hash, in `dir`.
+    pub(crate) fn record_validity(&self, dir: &Path, h: Hash, valid: bool) {
+        self.load_validity(dir);
+        let fresh = self
+            .valid
+            .borrow_mut()
+            .entry(dir.to_path_buf())
+            .or_default()
+            .insert(h, valid)
+            != Some(valid);
+        if fresh && self.disk {
+            let lines: String = self
+                .valid
+                .borrow()
+                .get(dir)
+                .map(|m| {
+                    m.iter()
+                        .map(|(k, v)| format!("{} {v}\n", k.hex()))
+                        .collect()
+                })
+                .unwrap_or_default();
+            let at = kept_dir(dir);
+            // a validity not kept is read again: never a wrong answer
+            let _ =
+                std::fs::create_dir_all(&at).and_then(|()| std::fs::write(at.join("valid"), lines));
+        }
+    }
+
+    /// The validity kept on disk for `dir`, read once.
+    fn load_validity(&self, dir: &Path) {
+        if !self.disk || self.valid.borrow().contains_key(dir) {
+            return;
+        }
+        let mut m = BTreeMap::new();
+        if let Ok(text) = std::fs::read_to_string(kept_dir(dir).join("valid")) {
+            for line in text.lines() {
+                if let Some((h, v)) = line.split_once(' ')
+                    && let Some(h) = from_hex(h)
+                {
+                    m.insert(h, v == "true");
+                }
+            }
+        }
+        self.valid.borrow_mut().insert(dir.to_path_buf(), m);
     }
 
     /// What `CAD_REHEARSAL_BUDGET` says (a whole number), else the default
@@ -125,7 +211,7 @@ impl Budget {
 /// wrote to, the content itself (a key is confirmed against it), what the
 /// kernel reported, and the fork that ran it.
 struct Run {
-    key: u64,
+    key: Hash,
     schema: String,
     dir: PathBuf,
     content: String,
@@ -133,14 +219,146 @@ struct Run {
     fork: usize,
 }
 
-/// FNV-1a 64 over the text.
-fn hash(text: &str) -> u64 {
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for b in text.bytes() {
-        h ^= u64::from(b);
-        h = h.wrapping_mul(0x0100_0000_01b3);
+/// Where a directory's runs are kept on disk.
+fn kept_dir(dir: &Path) -> PathBuf {
+    dir.join(".cad-runs")
+}
+
+/// A hash from its 64 hex digits.
+fn from_hex(hex: &str) -> Option<Hash> {
+    if hex.len() != 64 {
+        return None;
     }
-    h
+    let mut bytes = [0u8; 32];
+    for (i, b) in bytes.iter_mut().enumerate() {
+        let at = i.checked_mul(2)?;
+        *b = u8::from_str_radix(hex.get(at..at.checked_add(2)?)?, 16).ok()?;
+    }
+    Some(Hash::from_bytes(bytes))
+}
+
+/// Every file under `dir` but the kept runs, by its path relative to `dir`,
+/// with its length and when it was last written.
+fn files(dir: &Path) -> BTreeMap<PathBuf, (u64, std::time::SystemTime)> {
+    let mut out = BTreeMap::new();
+    let mut todo = vec![dir.to_path_buf()];
+    while let Some(d) = todo.pop() {
+        let Ok(entries) = std::fs::read_dir(&d) else {
+            continue;
+        };
+        for e in entries.flatten() {
+            let p = e.path();
+            if p == kept_dir(dir) {
+                continue;
+            }
+            match e.metadata() {
+                Ok(m) if m.is_dir() => todo.push(p),
+                Ok(m) => {
+                    if let (Ok(rel), Ok(t)) = (p.strip_prefix(dir), m.modified()) {
+                        out.insert(rel.to_path_buf(), (m.len(), t));
+                    }
+                }
+                Err(_) => {}
+            }
+        }
+    }
+    out
+}
+
+/// The BLAKE3 digest of a file's bytes, if it can be read.
+fn digest(path: &Path) -> Option<Hash> {
+    std::fs::read(path).ok().map(|b| Hash::of(&b))
+}
+
+/// A report value as one line of a kept run.
+fn escape(v: &str) -> String {
+    v.replace('\\', "\\\\")
+        .replace('\n', "\\n")
+        .replace('\t', "\\t")
+}
+
+fn unescape(v: &str) -> String {
+    let mut out = String::with_capacity(v.len());
+    let mut chars = v.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('n') => out.push('\n'),
+            Some('t') => out.push('\t'),
+            Some(other) => out.push(other),
+            None => {}
+        }
+    }
+    out
+}
+
+/// A run kept on disk: the schema it ran on, the files it wrote with their
+/// digests, and what the kernel reported.
+struct Kept {
+    schema: String,
+    files: Vec<(PathBuf, Hash)>,
+    report: KernelReport,
+}
+
+impl Kept {
+    fn write(&self, at: &Path) -> std::io::Result<()> {
+        let mut text = format!("schema {}\n", escape(&self.schema));
+        for (p, h) in &self.files {
+            text.push_str(&format!(
+                "file {}\t{}\n",
+                escape(&p.to_string_lossy()),
+                h.hex()
+            ));
+        }
+        for (k, v) in &self.report {
+            text.push_str(&format!("fact {}\t{}\n", escape(k), escape(v)));
+        }
+        if let Some(parent) = at.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(at, text)
+    }
+
+    fn read(at: &Path) -> Option<Kept> {
+        let text = std::fs::read_to_string(at).ok()?;
+        let mut kept = Kept {
+            schema: String::new(),
+            files: Vec::new(),
+            report: KernelReport::new(),
+        };
+        for line in text.lines() {
+            let (tag, rest) = line.split_once(' ')?;
+            match tag {
+                "schema" => kept.schema = unescape(rest),
+                "file" => {
+                    let (p, h) = rest.split_once('\t')?;
+                    kept.files.push((PathBuf::from(unescape(p)), from_hex(h)?));
+                }
+                "fact" => {
+                    let (k, v) = rest.split_once('\t')?;
+                    kept.report.insert(unescape(k), unescape(v));
+                }
+                _ => return None,
+            }
+        }
+        Some(kept)
+    }
+
+    /// Whether every file it wrote is still there as it wrote it.
+    fn current(&self, dir: &Path) -> bool {
+        self.files
+            .iter()
+            .all(|(p, h)| digest(&dir.join(p)) == Some(*h))
+    }
+}
+
+/// The schema the installed kernel runs on, without running a body (probed
+/// once per version and cached by cad-freecad).
+fn live_schema() -> Option<String> {
+    cad_freecad::api::substrate(false).ok().map(|s| s.schema)
 }
 
 /// The kernel as one fork sees it: each call counted against the budget, a
@@ -155,6 +373,16 @@ pub(crate) struct Counted<'a> {
 }
 
 impl Counted<'_> {
+    /// What is known of a feature's validity by its content hash, in `dir`.
+    pub(crate) fn validity(&self, dir: &Path, h: Hash) -> Option<bool> {
+        self.budget.validity(dir, h)
+    }
+
+    /// A feature's validity as read, by its content hash, in `dir`.
+    pub(crate) fn record_validity(&self, dir: &Path, h: Hash, valid: bool) {
+        self.budget.record_validity(dir, h, valid);
+    }
+
     /// Its calls made, and its rounds served shared and repeated.
     pub(crate) fn counts(&self) -> (u32, u32, u32) {
         (self.calls.get(), self.shared.get(), self.repeated.get())
@@ -169,7 +397,7 @@ impl Counted<'_> {
         dir: &Path,
         run: &dyn Fn() -> Result<KernelReport, RunError>,
     ) -> Result<KernelReport, RunError> {
-        let key = hash(&content);
+        let key = Hash::of(content.as_bytes());
         let schema = self.budget.schema.borrow().clone();
         if let Some(r) = self.budget.runs.borrow().iter().find(|r| {
             r.key == key
@@ -186,6 +414,29 @@ impl Counted<'_> {
             all.set(all.get().saturating_add(1));
             return Ok(r.report.clone());
         }
+        let kept_at = kept_dir(dir).join(format!("{}.run", key.hex()));
+        if self.budget.disk
+            && let Some(kept) = Kept::read(&kept_at)
+            && schema
+                .clone()
+                .or_else(live_schema)
+                .is_some_and(|s| s == kept.schema)
+            && kept.current(dir)
+        {
+            self.budget
+                .kept
+                .set(self.budget.kept.get().saturating_add(1));
+            *self.budget.schema.borrow_mut() = Some(kept.schema.clone());
+            self.budget.runs.borrow_mut().push(Run {
+                key,
+                schema: kept.schema,
+                dir: dir.to_path_buf(),
+                content,
+                report: kept.report.clone(),
+                fork: self.fork,
+            });
+            return Ok(kept.report);
+        }
         if self.budget.used.get() >= self.budget.limit() {
             self.budget.exceeded.set(true);
             return Err(RunError::Incomplete(
@@ -196,8 +447,25 @@ impl Counted<'_> {
             .used
             .set(self.budget.used.get().saturating_add(1));
         self.calls.set(self.calls.get().saturating_add(1));
+        let before = self.budget.disk.then(|| files(dir));
         let report = run()?;
         let ran_on = report.get("substrate.schema").cloned().unwrap_or_default();
+        if let Some(before) = before {
+            // the files this run wrote: new, or changed since before it
+            let written = files(dir)
+                .into_iter()
+                .filter(|(p, m)| before.get(p) != Some(m))
+                .filter_map(|(p, _)| digest(&dir.join(&p)).map(|h| (p, h)))
+                .collect();
+            let kept = Kept {
+                schema: ran_on.clone(),
+                files: written,
+                report: report.clone(),
+            };
+            // a run not kept is run again: never a wrong answer
+            let _ = kept.write(&kept_at);
+        }
+
         *self.budget.schema.borrow_mut() = Some(ran_on.clone());
         self.budget.runs.borrow_mut().push(Run {
             key,
@@ -288,6 +556,62 @@ mod tests {
         assert!(second.run(&body("Third"), a).is_err());
         assert!(budget.exceeded());
         assert_eq!(budget.served(), (1, 1));
+    }
+
+    /// A kernel that writes a document into the directory and reports the
+    /// installed kernel's schema, counting its calls.
+    struct Writes(Cell<u32>, String);
+
+    impl Kernel for Writes {
+        fn run(&self, body: &Body, dir: &Path) -> Result<Report, RunError> {
+            self.0.set(self.0.get() + 1);
+            std::fs::create_dir_all(dir).unwrap();
+            std::fs::write(dir.join("Part.FCStd"), format!("{body:?}")).unwrap();
+            let mut r = Report::new();
+            r.insert("substrate.schema".to_owned(), self.1.clone());
+            r.insert("body.note".to_owned(), "a\tb\nc".to_owned());
+            Ok(r)
+        }
+    }
+
+    /// With the run cache on disk, a later build of the same content into
+    /// the same place on the same schema is answered from the run kept there
+    /// (no call), while the document it wrote is as it wrote it; a document
+    /// changed since is run again. Validity is kept by content hash too.
+    #[test]
+    fn a_run_kept_on_disk_answers_a_later_build_while_its_files_are_unchanged() {
+        let Some(schema) = live_schema() else {
+            return; // no kernel installed: nothing to key a kept run by
+        };
+        let dir = std::env::temp_dir().join(format!("cad-runs-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let k = Writes(Cell::new(0), schema);
+        let first = Budget::new(5).kept_on_disk();
+        let r1 = first.fork(&k).run(&body("Part"), &dir).unwrap();
+        assert_eq!(k.0.get(), 1);
+        // a later build, in a fresh budget
+        let later = Budget::new(5).kept_on_disk();
+        let r2 = later.fork(&k).run(&body("Part"), &dir).unwrap();
+        assert_eq!((k.0.get(), later.kept(), later.used().0), (1, 1, 0));
+        assert_eq!(
+            r1, r2,
+            "the report as the kernel gave it, tabs and newlines too"
+        );
+        // the document changed under it: run again
+        std::fs::write(dir.join("Part.FCStd"), "edited").unwrap();
+        let again = Budget::new(5).kept_on_disk();
+        again.fork(&k).run(&body("Part"), &dir).unwrap();
+        assert_eq!((k.0.get(), again.kept()), (2, 0));
+        // without the cache on, a fresh budget runs it
+        let off = Budget::new(5);
+        off.fork(&k).run(&body("Part"), &dir).unwrap();
+        assert_eq!(k.0.get(), 3);
+        // a feature's validity by its content hash outlives the build too
+        let h = Hash::of(b"a feature");
+        first.record_validity(&dir, h, true);
+        assert_eq!(Budget::new(5).kept_on_disk().validity(&dir, h), Some(true));
+        assert_eq!(Budget::new(5).validity(&dir, h), None);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// The default is 200, or 50 once the build rehearses; a number given

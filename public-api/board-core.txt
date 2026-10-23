@@ -179,6 +179,26 @@ pub fn board_core::api::Edge<S>::eq(&self, &Self) -> bool
 impl<S: core::cmp::PartialEq + board_core::api::Schema> core::marker::StructuralPartialEq for board_core::api::Edge<S> where <S as board_core::api::Schema>::EdgeKind: core::cmp::PartialEq, <S as board_core::api::Schema>::Kind: core::cmp::PartialEq
 impl<S: core::fmt::Debug + board_core::api::Schema> core::fmt::Debug for board_core::api::Edge<S> where <S as board_core::api::Schema>::EdgeKind: core::fmt::Debug, <S as board_core::api::Schema>::Kind: core::fmt::Debug
 pub fn board_core::api::Edge<S>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct board_core::api::Hash(_)
+impl board_core::api::Hash
+pub fn board_core::api::Hash::as_bytes(&self) -> &[u8; 32]
+pub fn board_core::api::Hash::from_bytes([u8; 32]) -> board_core::api::Hash
+pub fn board_core::api::Hash::hex(&self) -> alloc::string::String
+pub fn board_core::api::Hash::of(&[u8]) -> board_core::api::Hash
+impl core::clone::Clone for board_core::api::Hash
+pub fn board_core::api::Hash::clone(&self) -> Self
+impl core::cmp::Eq for board_core::api::Hash
+impl core::cmp::Ord for board_core::api::Hash
+pub fn board_core::api::Hash::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for board_core::api::Hash
+pub fn board_core::api::Hash::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for board_core::api::Hash
+pub fn board_core::api::Hash::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for board_core::api::Hash
+pub fn board_core::api::Hash::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for board_core::api::Hash
+pub fn board_core::api::Hash::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for board_core::api::Hash
 pub struct board_core::api::Query
 pub board_core::api::Query::kind: &'static str
 pub board_core::api::Query::missing: alloc::string::String
@@ -296,6 +316,8 @@ pub fn board_core::api::Order::base(&self, Self::Step) -> core::option::Option<S
 pub fn board_core::api::Order::before(Self::Step) -> board_core::api::Cursor
 pub fn board_core::api::Order::blocked_by(&self, Self::Step) -> core::option::Option<board_core::api::Query>
 pub fn board_core::api::Order::blocked_upstream(&self, Self::Step) -> core::option::Option<board_core::api::Query>
+pub fn board_core::api::Order::content_hash<H: board_core::api::Handle<S>>(&self, H) -> board_core::api::Hash
+pub fn board_core::api::Order::content_hashes(&self) -> alloc::vec::Vec<board_core::api::Hash>
 pub fn board_core::api::Order::cursors(&self) -> impl core::iter::traits::iterator::Iterator<Item = board_core::api::Cursor>
 pub fn board_core::api::Order::dependents(&self, Self::Step) -> alloc::vec::Vec<Self::Step>
 pub fn board_core::api::Order::depends_on(&self, Self::Step) -> alloc::vec::Vec<Self::Step>

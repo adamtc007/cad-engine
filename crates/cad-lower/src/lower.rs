@@ -972,7 +972,8 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
     } else {
         Drawing::default()
     };
-    let in_full = features.iter().map(|f| f.name().to_owned()).collect();
+    let in_full: Vec<String> = features.iter().map(|f| f.name().to_owned()).collect();
+    let valid_of = in_full.clone();
     Ok(Body {
         name: "Part".to_owned(),
         sketches,
@@ -980,5 +981,6 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
         datums,
         drawing,
         in_full,
+        valid_of,
     })
 }

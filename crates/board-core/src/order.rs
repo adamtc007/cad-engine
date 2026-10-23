@@ -12,6 +12,7 @@
 use std::collections::BTreeSet;
 
 use crate::handle::{Handle, Holds};
+use crate::hash::{Hash, Hashes};
 use crate::resolution::Query;
 use crate::schema::{Fact, Resolved, Schema};
 use crate::table::Key;
@@ -210,6 +211,18 @@ pub trait Order<S: Schema>: Holds<S> {
             .into_iter()
             .filter_map(|s| self.pending(s).map(|q| (s, q)))
             .collect()
+    }
+
+    /// A node's content hash: its record, its source facts, what it rests on
+    /// and what it is built on, by BLAKE3 (V&S DAG requirements).
+    fn content_hash<H: Handle<S>>(&self, id: H) -> Hash {
+        Hashes::new(self).of(id.key())
+    }
+
+    /// The content hash of every step of the order, in order, each computed once.
+    fn content_hashes(&self) -> Vec<Hash> {
+        let mut h = Hashes::new(self);
+        self.steps().into_iter().map(|s| h.of(s.key())).collect()
     }
 
     /// Where a node made at a cursor is resolved: where it was made; but made

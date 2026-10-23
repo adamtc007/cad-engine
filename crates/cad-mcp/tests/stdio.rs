@@ -1090,7 +1090,7 @@ async fn build_of_a_design_with_a_choice_point_carries_the_choices() {
         .map(|f| (f["verified"] == json!(true), f["chosen"] == json!(true)))
         .collect();
     assert_eq!(forks, [(false, false), (true, true)]);
-    assert_eq!(r["rehearsal_budget"], "3/50");
+    assert_eq!(r["rehearsal_budget"], "4/50");
     // a design with no choice point answers as it did
     let r = c.call("build", json!({ "path": plate() })).await;
     assert!(

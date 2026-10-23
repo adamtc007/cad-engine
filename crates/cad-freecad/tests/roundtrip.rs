@@ -19,6 +19,7 @@ fn plate() -> Body {
         datums: Vec::new(),
         drawing: Drawing::default(),
         in_full: vec!["Pad".into(), "Hole".into()],
+        valid_of: vec!["Pad".into(), "Hole".into()],
         name: "Plate".into(),
         sketches: vec![
             Sketch::rectangle("Outline", Mm(0.0), Mm(40.0), Mm(20.0)),

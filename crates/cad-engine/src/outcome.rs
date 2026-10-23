@@ -443,6 +443,9 @@ pub struct BudgetFacts {
     pub limit: u32,
     pub shared: u32,
     pub repeated: u32,
+    /// Rounds answered from a run an earlier build kept on disk
+    /// (`CAD_RUN_CACHE=on`).
+    pub kept: u32,
 }
 
 /// What rehearsal did at a design's choice points (V&S: Planning and

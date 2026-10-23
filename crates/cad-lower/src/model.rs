@@ -210,6 +210,12 @@ pub struct Body {
     /// by counts (cad-asm-007 ruling 5). Lowering names every feature; a
     /// build narrows it to the tip and what the board's references read.
     pub in_full: Vec<String>,
+    /// The features whose own shape's validity the run reads, by object name
+    /// (cad-core-000 ruling 1, Law 14 as amended): the body's shape, the tip,
+    /// is read every round. Lowering names every feature; a build asks none
+    /// while the tip is valid, and, where it is not, each whose content it
+    /// has not seen valid.
+    pub valid_of: Vec<String>,
 }
 
 /// A sheet size; the template of that size is the executor's to find.

@@ -97,7 +97,7 @@ pub mod api {
         Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology, Vec3, VertexInfo,
     };
     /// The board core's operations, order and moves, on the board.
-    pub use board_core::api::{Cursor, Moves, Ops, Order};
+    pub use board_core::api::{Cursor, Hash, Moves, Ops, Order};
 
     /// The plate T1.1 built by hand, for the tests of the crates above
     /// (feature `test-fixtures`, enabled only as a dev-dependency).

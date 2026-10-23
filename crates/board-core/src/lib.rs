@@ -27,6 +27,7 @@
 )]
 
 mod handle;
+mod hash;
 mod moves;
 mod oracle;
 mod order;
@@ -38,6 +39,7 @@ mod toy;
 
 pub mod api {
     pub use crate::handle::{Handle, Holds, Node, Ops, Stored};
+    pub use crate::hash::Hash;
     pub use crate::moves::{Moves, Verdict};
     pub use crate::oracle::{Oracle, Validity};
     pub use crate::order::{Cursor, Order};

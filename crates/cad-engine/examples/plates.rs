@@ -9,6 +9,9 @@
 //!     cargo run --release -p cad-engine --example plates -- --face --check 10
 //!
 //! `--check` checks each without the kernel and lists what the checker says.
+//! `--again` builds each a second time into the same directory, unchanged:
+//! with `CAD_RUN_CACHE=on` the second is answered from the runs the first
+//! kept on disk (cad-core-001 step 3).
 //!
 //! Each build's last script is left in `target/plates/<seats>/`.
 
@@ -77,13 +80,15 @@ fn plate(seats: usize, on_face: bool) -> String {
 }
 
 fn main() {
-    let (mut on_face, mut check_only) = (false, false);
+    let (mut on_face, mut check_only, mut again) = (false, false, false);
     let mut sizes = Vec::new();
     for a in std::env::args().skip(1) {
         if a == "--face" {
             on_face = true;
         } else if a == "--check" {
             check_only = true;
+        } else if a == "--again" {
+            again = true;
         } else {
             sizes.push(a.parse::<usize>().expect("a number of seats"));
         }
@@ -112,29 +117,35 @@ fn main() {
             .join("../../target/plates")
             .join(seats.to_string());
         let _ = std::fs::remove_dir_all(&out);
-        let kernel = Timed(RefCell::new(Vec::new()), Persistent::new());
-        let started = Instant::now();
-        let o = build_with(&plate(seats, on_face), &kernel, &out);
-        let total = started.elapsed();
-        let rounds = kernel.0.borrow();
-        let in_kernel: Duration = rounds.iter().sum();
-        let each: Vec<String> = rounds
-            .iter()
-            .map(|t| format!("{:.2}", t.as_secs_f64()))
-            .collect();
-        println!(
-            "plates: {seats} seats{}: {:?} in {} rounds, {:.2} s ({:.2} s in the kernel: {} s)",
-            if on_face { " on the face" } else { "" },
-            o.status(),
-            o.rounds(),
-            total.as_secs_f64(),
-            in_kernel.as_secs_f64(),
-            each.join(" + ")
-        );
-        for f in o.failures() {
-            println!("  failure: {f:?}");
+        for pass in 0..(1 + usize::from(again)) {
+            let kernel = Timed(RefCell::new(Vec::new()), Persistent::new());
+            let started = Instant::now();
+            let o = build_with(&plate(seats, on_face), &kernel, &out);
+            let total = started.elapsed();
+            let rounds = kernel.0.borrow();
+            let in_kernel: Duration = rounds.iter().sum();
+            let each: Vec<String> = rounds
+                .iter()
+                .map(|t| format!("{:.2}", t.as_secs_f64()))
+                .collect();
+            let b = o.budget();
+            println!(
+                "plates: {seats} seats{}{}: {:?} in {} rounds, {:.2} s ({:.2} s in the kernel: {} s; calls {}, kept {})",
+                if on_face { " on the face" } else { "" },
+                if pass > 0 { ", again" } else { "" },
+                o.status(),
+                o.rounds(),
+                total.as_secs_f64(),
+                in_kernel.as_secs_f64(),
+                each.join(" + "),
+                b.used,
+                b.kept
+            );
+            for f in o.failures() {
+                println!("  failure: {f:?}");
+            }
+            failed |= o.status() != Status::Built;
         }
-        failed |= o.status() != Status::Built;
     }
     std::process::exit(i32::from(failed));
 }

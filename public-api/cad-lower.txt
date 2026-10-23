@@ -309,6 +309,7 @@ pub cad_lower::api::Body::features: alloc::vec::Vec<cad_lower::api::Feature>
 pub cad_lower::api::Body::in_full: alloc::vec::Vec<alloc::string::String>
 pub cad_lower::api::Body::name: alloc::string::String
 pub cad_lower::api::Body::sketches: alloc::vec::Vec<cad_lower::api::Sketch>
+pub cad_lower::api::Body::valid_of: alloc::vec::Vec<alloc::string::String>
 impl core::clone::Clone for cad_lower::api::Body
 pub fn cad_lower::api::Body::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_lower::api::Body
