@@ -18,7 +18,7 @@ the outcomes' JSON, the receipts, the sources), never the board. The
 outcomes come from `target/release/cad-mcp`, the server the designer uses,
 so the register reads what Sage reads.
 
-Inputs, all overridable:
+Inputs, all overridable for the fixture corpus (scripts/test_register.py):
   --facts     conformance/1.1.4.facts
   --corpus    target/register/corpus      (<example>.build.json, .outline.json,
                                             vocabulary.json)

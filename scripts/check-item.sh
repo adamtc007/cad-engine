@@ -7,4 +7,5 @@ scripts/check-all.sh
 scripts/conformance.sh
 scripts/substrate-map.py --check
 scripts/euler-catalogue.py --check
+python3 -I scripts/test_register.py
 echo "check-item: green"
