@@ -11,6 +11,7 @@ none of them.
     scripts/register.py report             read the corpus and print the
                                            corpus numbers and the five
                                            patterns' tables (markdown)
+    scripts/register.py proposals --out F  write the proposals file
 
 Python, not a cad-engine example: it reads records (the conformance facts,
 the outcomes' JSON, the receipts, the sources), never the board. The
@@ -997,6 +998,9 @@ def pattern_c(corpus):
             continue
         fits = [(e, [h for h in hits if e[0](shape, operands(h[1])) and private(corpus.sources[h[0]], h[1])]) for e in NAMES]
         fits = [(e, hs) for e, hs in fits if hs]
+        if not fits and hits[0][1][-1].maker in corpus.sources[hits[0][0]].all_defs:
+            unruled.append(Unruled("c", what, f"a derived word's use: the sketch handed to `{hits[0][1][-1].maker}` could be its input (a point, `:at`), a change to its signature, not a new word", keys))
+            continue
         if not fits:
             unruled.append(Unruled("c", what, "evidence without a word: no drawing-office action names it (a sequence, not yet a word)", keys))
             continue
@@ -1065,7 +1069,9 @@ def pattern_d(corpus):
         proposals.append(
             Proposal(
                 "d",
-                "rehearsal budget split by word class, in proportion to each class's undecided steps; `legal_moves` lists a class decided at the intent tier before one undecided in half its steps or more",
+                "rehearsal budget split by word class, in proportion to each class's undecided steps (this corpus: "
+                + ", ".join(f"{c} {shares[c]:.0%}" for c in sorted(shares, key=lambda c: -shares[c]) if shares[c])
+                + "); `legal_moves` lists a class decided at the intent tier before one undecided in half its steps or more",
                 "a word class whose steps are settled or refuted in ≥ 50% of ≥ 3 steps over ≥ 2 families (" + ", ".join(f"{c} {table[c]['undecided']:.0%} of {table[c]['steps']}" for c in sorted(risky)) + "); the split recomputed by the register at each tranche exit, ruled before it is used",
                 "; ".join(f"{c}: {r['settled']} settled + {r['refuted']} refuted of {r['steps']}" for c, r in sorted(table.items()) if r["settled"] + r["refuted"]),
                 "budget (rehearsal) and `legal_moves` ordering",
@@ -1271,21 +1277,77 @@ def report(corpus):
     return "\n".join(out) + "\n", res, n
 
 
+
+def thin_md(corpus, n):
+    """What the corpus is too thin to say, computed from it."""
+    settled = defaultdict(set)
+    for s in corpus.steps:
+        if s.source == "settled":
+            settled[s.cls()].add(s.blank)
+    one = sum(1 for f in settled.values() if len(f) < 2)
+    fam = Counter(src.blank for src in corpus.sources.values())
+    big, size = fam.most_common(1)[0] if fam else (None, 0)
+    on_big = sorted(nm for nm, src in corpus.sources.items() if src.blank == big)
+    small = sorted(c for c, r in run_risk(corpus).items() if r["steps"] <= 4)
+    return [
+        f"- {n['settled']} settled steps in {len(settled)} classes, {one} of them standing in one family only: a promotion from those would be a frequency of one history (pattern a).",
+        f"- {n['refutations']} refutation{'s' if n['refutations'] != 1 else ''}: a check rule needs one to recur (pattern b); the generator's tier-3 differential run is the volume source and is not run in this item.",
+        f"- References Ambiguous {n['references'].get('Ambiguous', 0)}, Lost {n['references'].get('Lost', 0)} of {sum(n['references'].values())} (the liveness ledger over the facts: ambiguous {n['liveness'].get('ambiguous', 0)}, lost {n['liveness'].get('lost', 0)}): nothing can cluster (pattern e).",
+        f"- {len(small)} word classes have four steps or fewer ({', '.join(f'`{c}`' for c in small)}): the risk table (d) ranks them, it does not measure them.",
+        f"- {len(fam)} families over {len(corpus.sources)} files; the largest, {size} designs on one blank ({', '.join(on_big)}): a count by design overstates independence, and the family column says by how much.",
+    ]
+
+
+def run_risk(corpus):
+    return pattern_d(corpus)[2]
+
+
+def proposals_file(corpus, res, n, commit=None):
+    commit = commit or subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    per = Counter(p.pattern for p in res["proposals"])
+    head = [
+        "# EOP-REGISTER-CAD-001 v0.1 — The register's first run",
+        "",
+        "Parent: EOP-DISPATCH-CAD-T4 v0.1 (T4.4); EOP-VS-CAD-DSL-001 \"The register\" (the five patterns, the two safety rules), Law 14, Law 10, \"The outline\", Appendix B. Receipt: cad-core-004.",
+        "",
+        f"Written by `scripts/register.py proposals` at `{commit}` over the corpus below: `conformance/1.1.4.facts`, every example's outcome rebuilt headless once through the MCP server (`build` and `outline`), the receipts in `~/eop-inbox/done/cad-*.md`, and `examples/*.cad` with the shop library. Execution layer, not intent (AGENTS rule 13).",
+        "",
+        "**Nothing here is applied.** Each row is a proposal with the runbooks (the facts' keys, the source lines, the receipts' items) that support it; the owner rules on each in the Ruling column, as on a receipt. **A proposal is a stated condition the ledger or checker could verify, never a frequency** (V&S, the register's second rule): a count the register cannot state a condition for is listed under \"Evidence the register does not propose\", with why. The register never feeds `legal_moves` without a ruling in between. A second run is written as v0.2 beside this one, never over it, so the rulings here stand.",
+        "",
+        f"Proposals: {len(res['proposals'])} ({', '.join(f'({k}) {per[k]}' for k in 'abcde')}); evidence not proposed: {len(res['unruled'])}.",
+        "",
+        "## Scoreboard (proposals)",
+        "",
+    ]
+    body = proposals_md(res)
+    body += ["", "## Evidence the register does not propose", ""] + unruled_md(res)
+    body += ["", "## Risk by word class (pattern d)", "", "A step's word class is the pack and word that made it (a step made inside a derived word is its base word's). Undecided is settled or refuted; the share is of every undecided step in the corpus.", ""] + risk_md(res)
+    body += ["", "## References by shape (pattern e)", "", "A reference's shape is its words with the names dropped.", ""] + refs_md(res)
+    body += ["", ""] + corpus_md(n)
+    body += ["", "## What the corpus is too thin to say", ""] + thin_md(corpus, n)
+    return "\n".join(head + body) + "\n"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["collect", "report"])
+    ap.add_argument("command", choices=["collect", "report", "proposals"])
     ap.add_argument("--facts", default=str(ROOT / "conformance" / "1.1.4.facts"))
     ap.add_argument("--corpus", default=str(ROOT / "target" / "register" / "corpus"))
     ap.add_argument("--receipts", default=str(Path.home() / "eop-inbox" / "done"))
     ap.add_argument("--examples", default=str(ROOT / "examples"))
     ap.add_argument("--vs", default=str(next(ROOT.glob("docs/eop/EOP-VS-CAD-DSL-001*.md"), "")))
+    ap.add_argument("--out")
     args = ap.parse_args()
     if args.command == "collect":
         collect(args)
         return
     corpus = Corpus(args.facts, args.corpus, args.receipts, args.examples, args.vs)
     text, res, n = report(corpus)
-    sys.stdout.write(text)
+    if args.command == "report":
+        sys.stdout.write(text)
+    else:
+        Path(args.out).write_text(proposals_file(corpus, res, n))
+        print(f"register: {len(res['proposals'])} proposals, {len(res['unruled'])} unruled, to {args.out}", file=sys.stderr)
 
 
 if __name__ == "__main__":
