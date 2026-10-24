@@ -160,5 +160,5 @@ fn the_headstock_is_billed_ballooned_and_dimensioned() {
     assert!(Path::new("target/headstock-layout-out/drawn/headstock.dxf").is_file());
     // what it stands on the bed by, exposed outward as the housing has them
     let names: Vec<&str> = o.interfaces().iter().map(|i| i.name.as_str()).collect();
-    assert_eq!(names, ["base", "feet"]);
+    assert_eq!(names, ["base", "feet", "drive-end"]);
 }

@@ -5,7 +5,7 @@
 \ by a second path: a closed loop, which the solver does not place (Law 8: an explicit gap, refused when it is made,
 \ cad-core-005). The spindle is placed from the drive-end shell alone; its journal-2 lies in the nose-end shell's bore
 \ by the layout, which the build's interference check confirms. The housing's bottom and its holding-down bolts are
-\ exposed outward: what the headstock stands on the bed's seat by.
+\ exposed outward, what the headstock stands on the bed's seat by, and the spindle's drive journal, what it is driven by.
 part "headstock-housing.cad" :as housing                                    ( -- part )
 part "bearing-shell.cad" :as lobed-shell                                    ( -- part )
 part "spindle.cad" :as lathe-spindle                                        ( -- part )
@@ -30,6 +30,7 @@ cap-2.seat housing-1.nose-end mate :as cap-2-seated                         ( in
 cap-2.bolts housing-1.nose-cap-bolts mate :as cap-2-bolted                  ( interface interface -- )
 housing-1.bottom expose :kind face :as base                                 ( interface -- interface )
 housing-1.feet expose :kind bolt-pattern :as feet                           ( interface -- interface )
+spindle-1.drive-journal expose :kind journal :as drive-end                  ( interface -- interface )
 
 \ The drawing: the bill of materials; the headstock on one A3 sheet as a third-angle group at 1:2, a balloon on each
 \ instance showing its item, the bill as a table; the housing's length between the caps' seats on the front view and
