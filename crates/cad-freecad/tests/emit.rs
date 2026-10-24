@@ -590,6 +590,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
                 text: "3".into(),
                 tbd: true,
             }],
+            own: Vec::new(),
             tables: vec![PageTable {
                 name: "parts_list".into(),
                 page: "drawing".into(),

@@ -154,17 +154,17 @@ fn the_headstock_is_drawn_with_its_balloons_table_and_length() {
 }
 
 /// cad-core-006 ruling 3: a balloon on an instance the view draws no edge
-/// of (a shell inside the housing, in the front view) is refused once the
-/// view is drawn, with its reason; never a tip at the board's predicted
-/// centre naming no edge. (In the end view an edge of the cap's lies in the
-/// shell's box and is taken for the shell's: the box rule's, receipt
-/// cad-core-007.)
+/// of (a shell inside the housing) is refused once the view is drawn, with
+/// its reason; never a tip at the board's predicted centre naming no edge.
+/// In the end view an edge of the cap's lies in the shell's box, and the box
+/// rule took it for the shell's (receipt cad-core-007, open question 4); by
+/// the kernel's drawing of each instance alone (cad-core-007 ruling 4) it is
+/// the cap's, and the shell's balloon there is refused as in the front view.
 #[test]
 fn a_balloon_on_an_instance_with_no_visible_edge_is_refused() {
     let anchor = "spindle-1 headstock-views front-of balloon";
     assert!(HEADSTOCK.contains(anchor));
-    {
-        let view = "front-of";
+    for view in ["front-of", "right-of"] {
         let src = HEADSTOCK.replace(
             anchor,
             &format!(

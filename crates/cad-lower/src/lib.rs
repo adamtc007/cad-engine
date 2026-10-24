@@ -40,7 +40,8 @@ pub mod api {
     pub mod drawing {
         pub use crate::model::{
             Dim, DimKind, DimText, Drawing, ExportKind, GroupItem, ItemKind, Looking, Measured,
-            Page, PageBalloon, PageExport, PageSize, PageTable, PartView, ProjGroup, SectionCut,
+            OwnDrawing, Page, PageBalloon, PageExport, PageSize, PageTable, PartView, ProjGroup,
+            SectionCut,
         };
     }
 

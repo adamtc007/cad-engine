@@ -187,6 +187,7 @@ pub cad_lower::api::drawing::Drawing::balloons: alloc::vec::Vec<cad_lower::api::
 pub cad_lower::api::drawing::Drawing::dims: alloc::vec::Vec<cad_lower::api::drawing::Dim>
 pub cad_lower::api::drawing::Drawing::exports: alloc::vec::Vec<cad_lower::api::drawing::PageExport>
 pub cad_lower::api::drawing::Drawing::groups: alloc::vec::Vec<cad_lower::api::drawing::ProjGroup>
+pub cad_lower::api::drawing::Drawing::own: alloc::vec::Vec<cad_lower::api::drawing::OwnDrawing>
 pub cad_lower::api::drawing::Drawing::pages: alloc::vec::Vec<cad_lower::api::drawing::Page>
 pub cad_lower::api::drawing::Drawing::solid_exports: alloc::vec::Vec<cad_lower::api::part::SolidExport>
 pub cad_lower::api::drawing::Drawing::tables: alloc::vec::Vec<cad_lower::api::drawing::PageTable>
@@ -208,6 +209,16 @@ impl core::cmp::PartialEq for cad_lower::api::drawing::GroupItem
 pub fn cad_lower::api::drawing::GroupItem::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::drawing::GroupItem
 pub fn cad_lower::api::drawing::GroupItem::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_lower::api::drawing::OwnDrawing
+pub cad_lower::api::drawing::OwnDrawing::instance: alloc::string::String
+pub cad_lower::api::drawing::OwnDrawing::link: alloc::string::String
+pub cad_lower::api::drawing::OwnDrawing::view: alloc::string::String
+impl core::clone::Clone for cad_lower::api::drawing::OwnDrawing
+pub fn cad_lower::api::drawing::OwnDrawing::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::drawing::OwnDrawing
+pub fn cad_lower::api::drawing::OwnDrawing::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::drawing::OwnDrawing
+pub fn cad_lower::api::drawing::OwnDrawing::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_lower::api::drawing::Page
 pub cad_lower::api::drawing::Page::date: alloc::string::String
 pub cad_lower::api::drawing::Page::drawn_by: alloc::string::String

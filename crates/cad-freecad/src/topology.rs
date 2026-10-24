@@ -333,10 +333,44 @@ pub fn topology(report: &Report, objects: &[(String, String)]) -> Topology {
 /// own geometry (`Edge0`, `Vertex0`, ...), as a dimension's 2D references name them.
 pub fn view_geometry(r: &Report, name: &str) -> Option<ViewGeometry> {
     let centre = vec3(r.get(&format!("view.{name}.centre"))?)?;
+    let edges = view_edges(r, &format!("view.{name}"))?;
+    // each instance drawn alone as the view draws it (cad-core-007 ruling 4)
+    let prefix = format!("own.{name}.");
+    let mut own = Vec::new();
+    for (key, value) in r.range(prefix.clone()..) {
+        let Some(rest) = key.strip_prefix(&prefix) else {
+            break;
+        };
+        if let Some(instance) = rest.strip_suffix(".centre") {
+            own.push((
+                instance.to_owned(),
+                vec3(value)?,
+                view_edges(r, &format!("{prefix}{instance}"))?,
+            ));
+        }
+    }
+    let mut vertices = Vec::new();
+    for i in 0.. {
+        let key = format!("Vertex{i}");
+        let Some(at) = r.get(&format!("view.{name}.{key}")) else {
+            break;
+        };
+        let at = vec3(at)?;
+        vertices.push(ViewVertex::new(ElementName::new(key), [at[0], at[1]]));
+    }
+    Some(own.into_iter().fold(
+        ViewGeometry::new(centre, edges, vertices),
+        |g, (i, c, e)| g.with_own(i, c, e),
+    ))
+}
+
+/// The edges reported under `at` (`view.<name>`, `own.<view>.<instance>`),
+/// `Edge0` on, each a line, a circle or another curve in the view's plane.
+fn view_edges(r: &Report, at: &str) -> Option<Vec<ViewEdge>> {
     let mut edges = Vec::new();
     for i in 0.. {
         let key = format!("Edge{i}");
-        let Some(line) = r.get(&format!("view.{name}.{key}")) else {
+        let Some(line) = r.get(&format!("{at}.{key}")) else {
             break;
         };
         let f: Vec<&str> = line.split('|').collect();
@@ -357,16 +391,7 @@ pub fn view_geometry(r: &Report, name: &str) -> Option<ViewGeometry> {
         };
         edges.push(ViewEdge::new(ElementName::new(key), curve));
     }
-    let mut vertices = Vec::new();
-    for i in 0.. {
-        let key = format!("Vertex{i}");
-        let Some(at) = r.get(&format!("view.{name}.{key}")) else {
-            break;
-        };
-        let at = vec3(at)?;
-        vertices.push(ViewVertex::new(ElementName::new(key), [at[0], at[1]]));
-    }
-    Some(ViewGeometry::new(centre, edges, vertices))
+    Some(edges)
 }
 
 /// The value the kernel shows for the dimension object `name`, in mm.

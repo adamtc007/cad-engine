@@ -24,9 +24,9 @@ use cad_vocab::api::program::{
 
 use crate::model::{
     Along, Body, BodyStart, BooleanOp, Cons, Datum, DatumShape, Dim, DimKind, DimText, Drawing,
-    ExportKind, Feature, Geom, GroupItem, ItemKind, Looking, Measured, Mm, Page, PageBalloon,
-    PageExport, PageSize, PageTable, PartView, Placement, Pos, ProjGroup, Row, SectionCut, Sketch,
-    SolidExport, SolidFormat,
+    ExportKind, Feature, Geom, GroupItem, ItemKind, Looking, Measured, Mm, OwnDrawing, Page,
+    PageBalloon, PageExport, PageSize, PageTable, PartView, Placement, Pos, ProjGroup, Row,
+    SectionCut, Sketch, SolidExport, SolidFormat,
 };
 
 /// Why a checked program was not lowered.
@@ -798,6 +798,41 @@ pub(crate) fn lower_drawing(
                 .and_then(|p| board.get(p))
                 .is_some_and(cad_board::api::assembly::Part::is_tbd),
         });
+    }
+    // each instance drawn alone in each view a balloon is in, so a balloon's
+    // edge is the kernel's of its instance (cad-core-007 ruling 4)
+    let mut ballooned: Vec<cad_board::api::drawing::ViewId> = board
+        .iter::<BalloonId>()
+        .into_iter()
+        .filter_map(|b| board.get(b).map(|b| b.view()))
+        .collect();
+    ballooned.sort();
+    ballooned.dedup();
+    for view in ballooned {
+        let Some(v) = board.get(view) else {
+            continue;
+        };
+        for i in board.iter::<cad_board::api::assembly::InstanceId>() {
+            let Some(instance) = board.get(i) else {
+                continue;
+            };
+            let drawn = board
+                .part_of(i)
+                .and_then(|p| board.get(p))
+                .is_some_and(|p| {
+                    !matches!(
+                        p.source(),
+                        cad_board::api::assembly::PartSource::Tbd { envelope: None }
+                    )
+                });
+            if drawn {
+                drawing.own.push(OwnDrawing {
+                    view: object_name(v.name()),
+                    instance: instance.name().to_owned(),
+                    link: object_name(instance.name()),
+                });
+            }
+        }
     }
     for id in board.iter::<BomTableId>() {
         let Some(t) = board.get(id) else {

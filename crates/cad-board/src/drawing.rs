@@ -704,6 +704,7 @@ mod tests {
                 vertex(2, [h, -h]),
                 vertex(3, [h, h]),
             ],
+            own: Vec::new(),
         };
         (
             View::new("v", SheetId(0), NodeId(1), p, scale, [100.0, 100.0]),
@@ -1312,6 +1313,7 @@ mod tests {
                 vertex(2, [half, 30.0]),
                 vertex(4, [-half, 30.0]),
             ],
+            own: Vec::new(),
         };
         (view, geometry)
     }
@@ -1419,6 +1421,7 @@ mod tests {
                 vertex(5, [60.0, 0.0, 20.0]),
                 vertex(6, [60.0, 0.0, -20.0]),
             ],
+            own: Vec::new(),
         };
         (view, geometry)
     }
@@ -1682,6 +1685,7 @@ mod tests {
                 vertex(4, [0.0, -30.0]),
                 vertex(5, [0.0, 30.0]),
             ],
+            own: Vec::new(),
         };
         b.record_view_geometry(view, geometry.clone())
             .expect("drawn");
@@ -1784,6 +1788,7 @@ mod tests {
                     ]
                 })
                 .collect(),
+            own: Vec::new(),
         };
         let across = resolved(resolve_in_view(
             &view,

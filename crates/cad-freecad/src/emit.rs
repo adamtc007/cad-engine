@@ -714,6 +714,91 @@ for k, b in bl:
     R(f"balloon.{k}.text", b.Text)
 "#;
 
+/// Each instance drawn alone as a view of the assembly draws it
+/// (cad-core-007 ruling 4), in a document of its own that is never saved:
+/// its placed shape, a view of it with the view's direction, x direction
+/// and scale, and for a section the cut on the section's plane from that
+/// view; then each one's centre and edges, as the view's are read. The
+/// board attributes a balloon's edge by them.
+fn emit_own(w: &mut String, d: &Drawing) {
+    let Some(page) = d.pages.first() else {
+        return;
+    };
+    if d.own.is_empty() {
+        return;
+    }
+    let v3 = |a: [f64; 3]| format!("V({:?},{:?},{:?})", a[0], a[1], a[2]);
+    let template = crate::run::templates().join(template_file(page.size));
+    emitln!(w, "ad = App.newDocument('own')");
+    emitln!(
+        w,
+        "t = ad.addObject('TechDraw::DrawSVGTemplate', 'own_template')"
+    );
+    emitln!(w, "t.Template = {:?}", template.to_string_lossy());
+    emitln!(w, "op = ad.addObject('TechDraw::DrawPage', 'own_page')");
+    emitln!(w, "op.Template = t");
+    emitln!(w, "own = []");
+    let look = |out: &mut String, x: &str, v: &PartView| {
+        emitln!(out, "{x}.Direction = {}", v3(v.direction));
+        emitln!(out, "{x}.XDirection = {}", v3(v.x_direction));
+        emitln!(out, "{x}.ScaleType = 'Custom'");
+        emitln!(out, "{x}.Scale = {:?}", v.scale);
+    };
+    for (k, o) in d.own.iter().enumerate() {
+        let Some(view) = d.views.iter().find(|v| v.name == o.view) else {
+            continue;
+        };
+        // the view a section is cut from looks as the section's base does
+        let base = view
+            .section
+            .as_ref()
+            .and_then(|s| d.views.iter().find(|v| v.name == s.base))
+            .unwrap_or(view);
+        emitln!(w, "s = ad.addObject('Part::Feature', 'own{k}')");
+        emitln!(w, "s.Shape = Part.getShape(doc.getObject('{}'))", o.link);
+        emitln!(
+            w,
+            "b = ad.addObject('TechDraw::DrawViewPart', 'own{k}_view')"
+        );
+        emitln!(w, "b.Source = [s]");
+        look(w, "b", base);
+        emitln!(w, "op.addView(b)");
+        match &view.section {
+            Some(cut) => {
+                emitln!(
+                    w,
+                    "c = ad.addObject('TechDraw::DrawViewSection', 'own{k}_cut')"
+                );
+                emitln!(w, "c.BaseView = b");
+                emitln!(w, "c.Source = [s]");
+                emitln!(w, "c.SectionNormal = {}", v3(cut.normal));
+                emitln!(w, "c.SectionOrigin = {}", v3(cut.origin));
+                emitln!(w, "c.SectionDirection = '{}'", looking(cut.looking));
+                look(w, "c", view);
+                emitln!(w, "op.addView(c)");
+                emitln!(w, "own.append(('{}', '{}', c))", o.view, o.instance);
+            }
+            None => emitln!(w, "own.append(('{}', '{}', b))", o.view, o.instance),
+        }
+    }
+    w.push_str(OWN_REPORT);
+    emitln!(w, "App.closeDocument('own')");
+}
+
+/// The report of each instance drawn alone: its centre and every edge, as a
+/// view's are read (`DRAWING_REPORT`).
+const OWN_REPORT: &str = r#"ad.recompute()
+for k, i, v in own:
+    R(f"own.{k}.{i}.centre", P(v.getGeometricCenter()))
+    n = 0
+    while True:
+        try: e = v.getEdgeByIndex(n)
+        except Exception: break
+        c = e.Curve
+        R(f"own.{k}.{i}.Edge{n}", "|".join([type(c).__name__, P(e.Vertexes[0].Point), P(e.Vertexes[-1].Point), P(getattr(c, 'Center', App.Vector())), repr(getattr(c, 'Radius', 0.0))]))
+        n += 1
+"#;
+
 /// A headless run keeps no backup of a document it saves over (cad-asm-004
 /// ruling 5): a two-round build would otherwise leave the first round's as
 /// `.FCBak` beside the second. A parameter set is configuration, not logic;
@@ -1080,6 +1165,7 @@ def S(o): return "|".join([x for x in o.State if x in ("Invalid", "Error", "Touc
     if !a.drawing.pages.is_empty() {
         emitln!(w, "def P(p): return f\"{{p.x!r}},{{p.y!r}},{{p.z!r}}\"");
         w.push_str(DRAWING_REPORT);
+        emit_own(w, &a.drawing);
     }
     emitln!(w, "v = App.Version()");
     emitln!(w, "R('kernel.version', f\"{{v[0]}}.{{v[1]}}.{{v[2]}}\")");

@@ -69,6 +69,19 @@ pub struct ViewGeometry {
     pub(crate) centre: Vec3,
     pub(crate) edges: Vec<ViewEdge>,
     pub(crate) vertices: Vec<ViewVertex>,
+    /// Each instance drawn alone as the view draws it, where the kernel was
+    /// asked (cad-core-007 ruling 4): what a balloon's edge is attributed by.
+    pub(crate) own: Vec<OwnEdges>,
+}
+
+/// An instance drawn alone as a view draws it: its label, the centre of its
+/// drawing in the assembly's frame, and the edges of it, in coordinates about
+/// that centre.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct OwnEdges {
+    pub(crate) instance: String,
+    pub(crate) centre: Vec3,
+    pub(crate) edges: Vec<ViewEdge>,
 }
 
 impl ViewEdge {
@@ -93,7 +106,25 @@ impl ViewGeometry {
             centre,
             edges,
             vertices,
+            own: Vec::new(),
         }
+    }
+
+    /// The view with an instance drawn alone as it draws it (cad-core-007
+    /// ruling 4): the instance's label, the centre of that drawing in the
+    /// assembly's frame, and its edges about that centre.
+    pub fn with_own(
+        mut self,
+        instance: String,
+        centre: Vec3,
+        edges: Vec<ViewEdge>,
+    ) -> ViewGeometry {
+        self.own.push(OwnEdges {
+            instance,
+            centre,
+            edges,
+        });
+        self
     }
 
     /// The view's centre, in the solid's frame.

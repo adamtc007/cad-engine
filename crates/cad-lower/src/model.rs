@@ -454,6 +454,17 @@ pub struct PageBalloon {
     pub tbd: bool,
 }
 
+/// An instance drawn alone, as the view `view` of the assembly draws it
+/// (its direction, scale and section the view's): `instance` its label,
+/// `link` the object it is in the document. What the kernel draws of it is
+/// the edges a balloon on it may be on (cad-core-007 ruling 4).
+#[derive(Clone, Debug, PartialEq)]
+pub struct OwnDrawing {
+    pub view: String,
+    pub instance: String,
+    pub link: String,
+}
+
 /// The bill of materials as a table on a page: the cells of its sheet of
 /// cells (`A1` and its content as the sheet reads it: text, quoted), the
 /// last cell the table shows, each column's width (in the sheet's pixels),
@@ -515,6 +526,10 @@ pub struct Drawing {
     pub dims: Vec<Dim>,
     /// An assembly drawing's balloons, placed, and its bill of materials tables.
     pub balloons: Vec<PageBalloon>,
+    /// Each instance drawn alone as each view a balloon is in draws it, so
+    /// a balloon's edge is the kernel's of its instance (cad-core-007 ruling
+    /// 4).
+    pub own: Vec<OwnDrawing>,
     pub tables: Vec<PageTable>,
     pub exports: Vec<PageExport>,
     pub solid_exports: Vec<SolidExport>,
