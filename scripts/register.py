@@ -9,7 +9,8 @@ none of them.
                                            are the outcomes' JSON), into
                                            target/register/corpus/
     scripts/register.py report             read the corpus and print the
-                                           corpus numbers (markdown)
+                                           corpus numbers and the five
+                                           patterns' tables (markdown)
 
 Python, not a cad-engine example: it reads records (the conformance facts,
 the outcomes' JSON, the receipts, the sources), never the board. The
@@ -22,6 +23,11 @@ Inputs, all overridable:
                                             vocabulary.json)
   --receipts  ~/eop-inbox/done            (cad-*.md)
   --examples  examples                    (*.cad)
+
+Two rules make the loop safe (V&S): nothing here is applied; and a proposal
+is a stated condition the ledger or checker could verify, never a frequency.
+A frequency the script cannot state a condition for is printed as
+"evidence without a rule" and not proposed.
 """
 
 import argparse
@@ -556,6 +562,599 @@ class Corpus:
 
 
 
+# ---------------------------------------------------------------- the patterns
+
+
+class Proposal:
+    """A proposal: what it would change, the condition it states, the
+    evidence beside it. `lands` is where it would land if ruled."""
+
+    def __init__(self, pattern, proposal, condition, evidence, lands, support):
+        self.id = None
+        self.pattern, self.proposal, self.condition = pattern, proposal, condition
+        self.evidence, self.lands, self.support = evidence, lands, support
+
+
+class Unruled:
+    """Evidence the register found and does not propose: a frequency
+    without a stateable condition, or a condition too thin to stand."""
+
+    def __init__(self, pattern, what, why, support):
+        self.pattern, self.what, self.why, self.support = pattern, what, why, support
+
+
+PLACED = {
+    "floor-of": "the floor of the cut before it",
+    "top-of": "the top of the solid it goes into",
+    "xy": "a datum plane",
+    "face-of": "a face named by provenance",
+    "right-of": "the solid's right face",
+    "a-named-face": "a face named by the author (adopted or exposed)",
+}
+RIDER = {
+    "floor-of": "its outline strictly inside that floor, the floor's cut blind and apart from every other earlier cut",
+    "top-of": "its outline strictly inside that face",
+    "face-of": "its outline strictly inside that face",
+    "right-of": "its outline strictly inside that face",
+    "a-named-face": "its outline strictly inside that face",
+}
+EXTENT = {
+    "through": "through to the far side",
+    "to-depth": "to a depth short of the far side",
+}
+
+
+def condition_text(s):
+    """A class's condition as the checker would test it, from its
+    attributes: nothing here is inferred from a count."""
+    prof = "a circle" if s.profile == "circle" else f"a profile of {s.profile}"
+    bits = [f"a {s.kind} of {prof}" if s.profile not in ("-", "?") else f"a {s.kind}"]
+    if s.extent in EXTENT:
+        bits.append(EXTENT[s.extent])
+    elif s.extent not in ("-", "?"):
+        bits.append(f"on {s.extent}")
+    if s.placed not in ("-", "?"):
+        bits.append("sketched on " + PLACED.get(s.placed, s.placed))
+        if s.placed in RIDER:
+            bits.append(RIDER[s.placed])
+    bits.append(f"into {s.onto}")
+    return ", ".join(bits)
+
+
+def support(receipts, terms):
+    """Receipt items (deviations, open questions) naming every one of
+    `terms`: the text beside a proposal, never its proof."""
+    out = []
+    for rid, got in receipts.items():
+        for kind in ("deviations", "questions"):
+            for n, item in enumerate(got[kind], 1):
+                low = item.lower()
+                if all(t.lower() in low for t in terms):
+                    out.append(f"{rid} {kind[:3]} {n}")
+    return out
+
+
+def facts_keys(steps):
+    return [f"{s.example} feature.{s.label}" for s in steps]
+
+
+def pattern_a(corpus):
+    """(a) A step class always settled with the same delta under the same
+    stated conditions → an Appendix B row with its condition."""
+    proposals, unruled = [], []
+    settled = [s for s in corpus.steps if s.source == "settled"]
+    groups = defaultdict(list)
+    for s in settled:
+        groups[s.cls()].append(s)
+    proposed = set()
+    for cls, ss in sorted(groups.items(), key=lambda kv: (-len(kv[1]), str(kv[0]))):
+        first = ss[0]
+        deltas = sorted({s.delta for s in ss})
+        designs = sorted({s.example for s in ss})
+        families = sorted({s.blank for s in ss})
+        what = f"{first.kind} `{first.why}`: {len(ss)} settled in {', '.join(designs)} with {', '.join(fmt_delta(d) for d in deltas)}"
+        keys = facts_keys(ss)
+        if first.why == "Imported":
+            unruled.append(Unruled("a", what, "an import's counts are its file's: there is no source to predict them from", keys))
+        elif not first.stated():
+            unruled.append(Unruled("a", what, "evidence without a rule: the register cannot state the class (" + ", ".join(f"{k}={v}" for k, v in zip(("kind", "profile", "extent", "placed", "onto", "why"), cls) if v in (None, "?")) + " unknown)", keys))
+        elif len(deltas) > 1:
+            unruled.append(Unruled("a", what, "evidence without a rule: one stated class, more than one delta, so a condition is missing from the class", keys))
+        elif len(families) < 2 and fmt_delta(deltas[0]) in corpus.observed:
+            unruled.append(Unruled("a", what, f"too thin: one family ({len(designs)} design{'s' if len(designs) > 1 else ''} on one blank); Appendix B already records {fmt_delta(deltas[0])} observed for its gap row", keys))
+        elif len(families) < 2:
+            thin = "one design" if len(designs) == 1 else f"one family ({len(designs)} designs on one blank, one history copied)"
+            unruled.append(Unruled("a", what, f"too thin: {thin}; wants a second history", keys))
+        else:
+            proposed.add(cls)
+            terms = first.defs[:1] or [first.kind]
+            proposals.append(
+                Proposal(
+                    "a",
+                    "Appendix B row: " + " ".join(
+                        x for x in (
+                            first.kind,
+                            first.extent if first.extent != "-" else "",
+                            f"of {first.profile}" if first.profile != "-" else "",
+                            f"on {first.placed}" if first.placed != "-" else "",
+                        ) if x
+                    ) + f" → {fmt_delta(deltas[0])}, promoted from `{first.why}` to predicted",
+                    condition_text(first),
+                    f"{len(ss)} steps settled {fmt_delta(deltas[0])}, {len(designs)} designs ({', '.join(designs)}), {len(families)} families; no step of the class settled otherwise",
+                    "Appendix B",
+                    keys + support(corpus.receipts, terms),
+                )
+            )
+    # a delta recurring over steps of one kind in several families, where
+    # no class holding it was proposed: a frequency, not a rule
+    by = defaultdict(list)
+    for s in settled:
+        if s.cls() not in proposed and s.why != "Imported":
+            by[(s.kind, s.delta)].append(s)
+    for (kind, delta), ss in sorted(by.items(), key=lambda kv: str(kv[0])):
+        classes = {s.cls() for s in ss}
+        if len({s.blank for s in ss}) >= 2 and len(classes) >= 2:
+            unruled.append(
+                Unruled(
+                    "a",
+                    f"{kind} settled {fmt_delta(delta)} {len(ss)} times in {len(classes)} classes",
+                    "evidence without a rule: the delta recurs but no stated condition is common to its steps",
+                    facts_keys(ss),
+                )
+            )
+    return proposals, unruled
+
+
+def literal_mm(tok):
+    m = re.match(r"^(?:Ø|R)?(-?[0-9.]+)$", tok)
+    return float(m.group(1)) if m else None
+
+
+def dressup_across_a_wall(corpus, src, st, value):
+    """A dress-up on both horizontal edges of a pad's sides (`P sides-of
+    edges-of horizontal r fillet`): the side is the pad's length t tall, so
+    the two roundings meet when r ≥ t/2. Returns (key, holds, text)."""
+    if st is None or st.maker not in ("fillet", "chamfer"):
+        return None
+    if not {"sides-of", "edges-of", "horizontal"} <= set(st.words):
+        return None
+    root = st.first_name(src.words)
+    pad = next((s for s in src.statements if s.label == root and s.maker == "pad"), None)
+    if pad is None:
+        return None
+    t = [x for _, x in pad.toks]
+    lengths = [literal_mm(a) for a, b in zip(t, t[1:]) if b == "mm" and literal_mm(a) is not None]
+    r = literal_mm(value.split()[0]) if value else None
+    if not lengths or r is None:
+        return None
+    wall = lengths[-1]
+    return (
+        f"{st.maker} across a wall",
+        r >= wall / 2,
+        f"a {st.maker} of size r on both horizontal edges of a pad's sides, the pad t long: refused where r ≥ t/2 (the two roundings meet across the side)",
+        f"r {r:g}, t {wall:g}",
+    )
+
+
+TEMPLATES = [dressup_across_a_wall]
+
+
+def pattern_b(corpus):
+    """(b) Refutations recurring with a describable precondition → a check
+    rule, the condition stated so the checker could enforce it."""
+    proposals, unruled = [], []
+    groups = defaultdict(lambda: {"refuted": [], "survived": [], "text": None})
+    for ref in corpus.refutations:
+        src = corpus.sources.get(ref["example"])
+        st, _ = find_statement(src, ref["step"]) if src else (None, [])
+        hit = None
+        for t in TEMPLATES:
+            hit = t(corpus, src, st, ref["alternative"]) if src else None
+            if hit:
+                break
+        key = f"{ref['example']} choice.{ref['step']} {ref['alternative']}"
+        if not hit:
+            unruled.append(Unruled("b", f"{key}: {ref['why']}", "evidence without a rule: no precondition the register can state from the source", [key]))
+            continue
+        g = groups[hit[0]]
+        g["text"] = hit[2]
+        g["refuted"].append((key, hit[1], hit[3]))
+        # the alternatives the kernel built, under the same template
+        for alt in ref["choice"]["alternatives"]:
+            if alt == ref["choice"].get("chosen"):
+                h = TEMPLATES[TEMPLATES.index(t)](corpus, src, st, alt)
+                if h:
+                    g["survived"].append((f"{ref['example']} choice.{ref['step']} {alt}", h[1], h[3]))
+    for name, g in sorted(groups.items()):
+        held = all(h for _, h, _ in g["refuted"])
+        clean = not any(h for _, h, _ in g["survived"])
+        ev = "; ".join(f"{k} refuted ({v})" for k, _, v in g["refuted"]) + "".join(
+            f"; {k} built ({v})" for k, _, v in g["survived"]
+        )
+        keys = [k for k, _, _ in g["refuted"] + g["survived"]]
+        if not held or not clean:
+            unruled.append(Unruled("b", f"{name}: {ev}", "contradicted: the condition does not separate what was refuted from what was built", keys))
+        elif len(g["refuted"]) < 2:
+            unruled.append(Unruled("b", f"{name}: {ev}", f"one refutation: the condition is stated ({g['text']}) and separates it from the survivor, but it has not recurred", keys + support(corpus.receipts, ["fillet", "refut"])))
+        else:
+            proposals.append(
+                Proposal(
+                    "b",
+                    f"check rule: {name}",
+                    g["text"],
+                    f"{len(g['refuted'])} refutations, each meeting the condition; {len(g['survived'])} built alternatives, none meeting it: {ev}",
+                    "check rule (a C-code)",
+                    keys + support(corpus.receipts, ["fillet", "refut"]),
+                )
+            )
+    return proposals, unruled
+
+
+def squash(words):
+    """A sketch's element run with its repeats folded: `at circle at
+    circle` → `(at circle)+`."""
+    w = list(words)
+    for n in (2, 3, 1):
+        out, i = [], 0
+        while i < len(w):
+            run = w[i : i + n]
+            j = i + n
+            reps = 1
+            while len(run) == n and w[j : j + n] == run:
+                j += n
+                reps += 1
+            if reps > 1:
+                out.append("(" + " ".join(run) + ")+")
+                i = j
+            else:
+                out.append(w[i])
+                i += 1
+        w = out
+    return w
+
+
+def units(src, scope):
+    """The units of a scope a derived word could factor: a sketch with the
+    feature that consumes it, or one feature statement on its own."""
+    out, used = [], set()
+    for k, st in enumerate(scope):
+        if k in used:
+            continue
+        if st.sketch is not None:
+            for j in range(k + 1, len(scope)):
+                nxt = scope[j]
+                name = nxt.first_name(src.words)
+                if name == st.sketch or (name is None and j == k + 1 and nxt.sketch is None):
+                    used.update((k, j))
+                    out.append((st, nxt))
+                    break
+        elif st.maker in MAKERS or st.maker in src.all_defs:
+            out.append((st,))
+    return out
+
+
+def unit_shape(unit, src):
+    """A unit's words, its repeats folded; the words that place its sketch
+    dropped, since they are the derived word's input, not its body."""
+    parts = []
+    for st in unit:
+        ws = list(st.words)
+        if st.sketch is not None and "sketch" in ws:
+            ws = ws[ws.index("sketch") :]
+        parts.append(" ".join(squash(ws)))
+    return " | ".join(parts)
+
+
+def expand_shape(name, src, depth=0):
+    """A definition's body as unit shapes."""
+    if depth > 8 or name not in src.bodies:
+        return [name]
+    return [unit_shape(u, src) for u in units(src, src.bodies[name])]
+
+
+ELEMENTS = {"circle", "rect", "arc", "line", "shoulder", "journal", "taper", "relief"}
+
+
+def operands(unit):
+    """A unit's operands by role, as written: where its sketch is placed,
+    the points, diameters and sizes of its elements, the feature's length."""
+    ops = {"place": "", "offset": None, "points": [], "d": [], "wh": [], "length": None}
+    sk = unit[0] if unit[0].sketch is not None else None
+    if sk is not None:
+        t = [x for _, x in sk.toks]
+        k = t.index("sketch")
+        ops["place"] = " ".join(t[:k])
+        body = t[k + 2 :]
+        if body[:1] == [":at"]:
+            ops["offset"] = " ".join(body[1:3])
+            body = body[3:]
+        group = []
+        for x in body:
+            if x in ELEMENTS:
+                g = [y for y in group if y != "end-sketch"]
+                if x == "circle":
+                    d = [i for i, y in enumerate(g) if y.startswith("Ø")]
+                    if d:
+                        ops["d"].append(" ".join(g[d[0] : d[0] + 2]))
+                        g = g[: d[0]]
+                elif x == "rect":
+                    ops["wh"].append(" ".join(g[-4:]))
+                    g = g[:-4]
+                pt = [y for y in g if y != "at"]
+                ops["points"].append(" ".join(pt) if pt else "origin")
+                group = []
+            elif x == ":as":
+                group = ["<as>"]
+            elif group[:1] == ["<as>"]:
+                group = []
+            else:
+                group.append(x)
+    feat = unit[-1]
+    t = [x for _, x in feat.toks]
+    lens = [f"{a} mm" for a, b in zip(t, t[1:]) if b == "mm" and literal_mm(a) is not None]
+    if lens:
+        ops["length"] = lens[-1]
+    ops["label"] = feat.label
+    return ops
+
+
+def drill_use(o):
+    at = " ".join(f"{p} at" if p not in ("origin",) and "centre-of" not in p else p for p in o["points"])
+    place = o["place"] + (f" :at {o['offset']}" if o["place"] == "xy" and o["offset"] else "")
+    return f"{place} {at} drill-through :dia {o['d'][0]} :as {o['label']}"
+
+
+def bore_use(o):
+    at = " ".join(f"{p} at" if p != "origin" and "centre-of" not in p else p for p in o["points"])
+    place = o["place"] + (f" :at {o['offset']}" if o["place"] == "xy" and o["offset"] else "")
+    return f"{place} {at} blind-bore :dia {o['d'][0]} :depth {o['length']} :as {o['label']}"
+
+
+# A derived word's name: a drawing-office action, by what the unit makes.
+# A unit with no entry is evidence without a word, never named by the
+# script. Each entry: the test on the shape and its operands, the name,
+# its signature (rule 11: more than two heterogeneous inputs take named
+# values), the gloss, and the use rewritten with it, to read aloud.
+NAMES = [
+    (lambda sh, o: sh == "sketch origin rect end-sketch | pad" and o["place"] == "xy" and o["offset"] == "0 mm",
+     "stock", "( w h t -- solid )",
+     "a block of stock w by h, t thick, squared on the base plane at the origin",
+     lambda o: f"{o['wh'][0]} {o['length']} stock :as {o['label']}"),
+    (lambda sh, o: re.fullmatch(r"sketch (\(at circle\)\+|at circle|\S+ centre-of circle) end-sketch \| through pocket", sh) is not None,
+     "drill-through", "( faces point2… :dia d -- solid )",
+     "holes Ø d drilled through from the face at the points",
+     drill_use),
+    (lambda sh, o: re.fullmatch(r"sketch (\(at circle\)\+|at circle|origin circle|\S+ centre-of circle) end-sketch \| to-depth pocket", sh) is not None and o["length"] is not None,
+     "blind-bore", "( faces point2… :dia d :depth length -- solid )",
+     "holes Ø d bored to the depth from the face at the points",
+     bore_use),
+    (lambda sh, o: sh == "sides-of edges-of vertical fillet",
+     "round-corners", "( solid r -- solid )",
+     "the corners of the block rounded r: the vertical edges of its sides",
+     lambda o: f"<solid> {o['length']} round-corners :as {o['label']}"),
+]
+
+
+def private(src, unit):
+    """A unit a word can take whole: its sketch, and the sketch's elements,
+    referred to by nothing outside it."""
+    sk = unit[0].sketch
+    if sk is None:
+        return True
+    inside = {id(st) for st in unit}
+    for scope in [src.statements] + list(src.bodies.values()):
+        for st in scope:
+            if id(st) in inside:
+                continue
+            for _, x in st.toks:
+                if x == sk or x.startswith(sk + "."):
+                    return False
+    return True
+
+
+def heterogeneous(sig):
+    """Positional inputs of more than one kind (rule 11): a like-unit group
+    (w h t; point2…) counts once; a named value (`:dia d`) not at all."""
+    ins = sig.strip("()").split("--")[0].split()
+    pos, skip = [], False
+    for x in ins:
+        if skip:
+            skip = False
+            continue
+        if x.startswith(":"):
+            skip = True
+            continue
+        pos.append("length" if x in ("w", "h", "t", "d", "r", "length") else x.rstrip("…"))
+    return len(set(pos))
+
+
+def pattern_c(corpus):
+    """(c) The same word sequence across designs → a derived word."""
+    proposals, unruled = [], []
+    occ = defaultdict(list)
+    for name, src in corpus.sources.items():
+        scopes = [src.statements] + [src.bodies[d] for d in src.defs]
+        for scope in scopes:
+            for unit in units(src, scope):
+                shape = unit_shape(unit, src)
+                if len(shape.replace("|", " ").split()) >= 3:
+                    occ[shape].append((name, unit))
+    defined = {}
+    for name, src in corpus.sources.items():
+        for d in src.defs:
+            for sh in expand_shape(d, src):
+                defined.setdefault(sh, d)
+    named = defaultdict(list)
+    for shape, hits in sorted(occ.items(), key=lambda kv: (-len({n for n, _ in kv[1]}), kv[0])):
+        designs = sorted({n for n, _ in hits})
+        if len(designs) < 2:
+            continue
+        families = sorted({corpus.sources[n].blank for n in designs})
+        keys = [f"{n} line {u[0].line}" for n, u in hits]
+        what = f"`{shape}`: {len(hits)} times in {len(designs)} designs ({', '.join(designs)}), {len(families)} families"
+        if shape in defined:
+            unruled.append(Unruled("c", what, f"already a word: `{defined[shape]}` expands to it", keys))
+            continue
+        fits = [(e, [h for h in hits if e[0](shape, operands(h[1])) and private(corpus.sources[h[0]], h[1])]) for e in NAMES]
+        fits = [(e, hs) for e, hs in fits if hs]
+        if not fits:
+            unruled.append(Unruled("c", what, "evidence without a word: no drawing-office action names it (a sequence, not yet a word)", keys))
+            continue
+        e, hs = fits[0]
+        if len({n for n, _ in hs}) < 2:
+            unruled.append(Unruled("c", what, f"named `{e[1]}` only where its condition holds, and that is one design", keys))
+            continue
+        named[e[1]].append((shape, hs, e))
+    for nm, shapes in named.items():
+        e = shapes[0][2]
+        hits = [h for _, hs, _ in shapes for h in hs]
+        designs = sorted({n for n, _ in hits})
+        families = sorted({corpus.sources[n].blank for n in designs})
+        uses = []
+        for n, u in hits:
+            o = operands(u)
+            said = " ".join(x for st in u for _, x in st.toks)
+            if not any(x[0] == n for x in uses):
+                uses.append((n, said, e[4](o)))
+        written = "; ".join(f"`{sh}`" for sh, _, _ in shapes)
+        if any(u[0].sketch is not None for _, u in hits):
+            written += ", where the sketch and its elements are referred to by nothing else"
+        het = heterogeneous(e[2])
+        proposals.append(
+            Proposal(
+                "c",
+                f"pack word `{nm} {e[2]}`: {e[3]}",
+                f"what it factors: {written}; heterogeneous positional inputs {het} (rule 11 allows two); read aloud: "
+                + " / ".join(f"{n}: `{said}` becomes `{new}`" for n, said, new in uses[:2]),
+                f"{len(hits)} uses in {len(designs)} designs ({', '.join(designs)}), {len(families)} famil{'y' if len(families) == 1 else 'ies'}",
+                "pack word (shop library)",
+                [f"{n} line {u[0].line}" for n, u in hits],
+            )
+        )
+    return proposals, unruled
+
+
+def pattern_d(corpus):
+    """(d) Realised risk by word class → a rehearsal budget allocation and
+    `legal_moves` ordering."""
+    table = defaultdict(lambda: {"steps": 0, "predicted": 0, "settled": 0, "refuted": 0, "why": Counter(), "families": set(), "keys": []})
+    for s in corpus.steps:
+        cls = f"{corpus.packs.get(s.word, '?')}/{s.word}"
+        row = table[cls]
+        row["steps"] += 1
+        row[s.source] += 1
+        row["families"].add(s.blank)
+        if s.source == "settled":
+            row["why"][s.why] += 1
+            row["keys"].append(f"{s.example} feature.{s.label}")
+    for ref in corpus.refutations:
+        src = corpus.sources.get(ref["example"])
+        st, _ = find_statement(src, ref["step"]) if src else (None, [])
+        cls = f"{corpus.packs.get(st.maker if st else '?', '?')}/{st.maker if st else '?'}"
+        table[cls]["refuted"] += 1
+        table[cls]["keys"].append(f"{ref['example']} choice.{ref['step']}")
+    total = sum(r["settled"] + r["refuted"] for r in table.values())
+    proposals, unruled = [], []
+    shares = {}
+    for cls, r in sorted(table.items()):
+        undecided = r["settled"] + r["refuted"]
+        r["undecided"] = undecided / r["steps"] if r["steps"] else 0
+        shares[cls] = undecided / total if total else 0
+    risky = [c for c, r in table.items() if r["undecided"] >= 0.5 and len(r["families"]) >= 2 and r["steps"] >= 3]
+    if risky:
+        proposals.append(
+            Proposal(
+                "d",
+                "rehearsal budget split by word class, in proportion to each class's undecided steps; `legal_moves` lists a class decided at the intent tier before one undecided in half its steps or more",
+                "a word class whose steps are settled or refuted in ≥ 50% of ≥ 3 steps over ≥ 2 families (" + ", ".join(f"{c} {table[c]['undecided']:.0%} of {table[c]['steps']}" for c in sorted(risky)) + "); the split recomputed by the register at each tranche exit, ruled before it is used",
+                "; ".join(f"{c}: {r['settled']} settled + {r['refuted']} refuted of {r['steps']}" for c, r in sorted(table.items()) if r["settled"] + r["refuted"]),
+                "budget (rehearsal) and `legal_moves` ordering",
+                [k for c in sorted(risky) for k in table[c]["keys"]],
+            )
+        )
+    else:
+        unruled.append(Unruled("d", "no word class undecided in half its steps over two families", "too thin", []))
+    return proposals, unruled, table, shares
+
+
+def ref_shape(desc):
+    """A reference's shape: its words, the names in it dropped."""
+    return " ".join(w for w in desc.split() if w in VOCAB_WORDS) or "(a name)"
+
+
+VOCAB_WORDS = set()
+
+
+def pattern_e(corpus):
+    """(e) Ambiguous or Lost clustering on a reference shape → a naming or
+    provenance proposal; and a tree the outline refused (a collision)."""
+    VOCAB_WORDS.clear()
+    VOCAB_WORDS.update(corpus.packs)
+    table = defaultdict(Counter)
+    where = defaultdict(set)
+    for name, b in corpus.builds.items():
+        for r in b.get("references", []):
+            sh = ref_shape(r["reference"])
+            table[sh][r["state"]] += 1
+            if r["state"] in ("Ambiguous", "Lost"):
+                where[sh].add(name)
+    proposals, unruled = [], []
+    for sh, c in sorted(table.items()):
+        bad = c["Ambiguous"] + c["Lost"]
+        if bad >= 2 and len(where[sh]) >= 2:
+            proposals.append(
+                Proposal(
+                    "e",
+                    f"provenance for `{sh}`: name what it points at where it is made",
+                    f"a reference of the shape `{sh}`: Ambiguous or Lost in {bad} of {sum(c.values())}",
+                    f"{dict(c)} in {', '.join(sorted(where[sh]))}",
+                    "provenance",
+                    sorted(where[sh]),
+                )
+            )
+        elif bad:
+            unruled.append(Unruled("e", f"`{sh}`: {dict(c)}", "one design: not a cluster", sorted(where[sh])))
+    for name, o in sorted(corpus.outlines.items()):
+        why = o.get("refused")
+        m = re.search(r"two nodes answer to `([^`]+)`: (.+)$", why or "")
+        if not m:
+            continue
+        path, what = m.group(1), m.group(2)
+        proposals.append(
+            Proposal(
+                "e",
+                f"check rule (naming): refuse at check what the outline refuses at `{path}`",
+                f"in an assembly, a part named N (`part \"…\" :as N`) whose own file labels a node N: in the instance's transparent scope (cad-core-001 ruling 3) `<instance>.N` answers to both ({what}); one name is one node within a scope (V&S naming rules), so `check` refuses it with the two spans, as the outline does today only when it is asked",
+                f"{name}: the outline refused (`{why}`) while the build is `{corpus.builds.get(name, {}).get('status')}`; the build and the conformance facts do not see it",
+                "check rule (naming) / provenance",
+                [f"{name} outline"] + support(corpus.receipts, ["transparent"]),
+            )
+        )
+    return proposals, unruled, table
+
+
+def run(corpus):
+    """Every pattern over the corpus: proposals numbered, the unruled kept."""
+    pa, ua = pattern_a(corpus)
+    pb, ub = pattern_b(corpus)
+    pc, uc = pattern_c(corpus)
+    pd, ud, risk, shares = pattern_d(corpus)
+    pe, ue, refs = pattern_e(corpus)
+    proposals = pa + pb + pc + pd + pe
+    seq = Counter()
+    for p in proposals:
+        seq[p.pattern] += 1
+        p.id = f"REG-{p.pattern.upper()}{seq[p.pattern]}"
+    return {
+        "proposals": proposals,
+        "unruled": ua + ub + uc + ud + ue,
+        "risk": risk,
+        "shares": shares,
+        "refs": refs,
+    }
+
+
+
 # ---------------------------------------------------------------- the output
 
 
@@ -633,8 +1232,43 @@ def corpus_md(n):
     return out
 
 
+def proposals_md(res):
+    out = ["| Id | Pattern | Proposal | Condition | Evidence | Would change | Supported by | Ruling |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for p in res["proposals"]:
+        sup = ", ".join(p.support[:8]) + (f" (+{len(p.support) - 8})" if len(p.support) > 8 else "")
+        out.append(f"| {p.id} | ({p.pattern}) | {cell(p.proposal)} | {cell(p.condition)} | {cell(p.evidence)} | {p.lands} | {cell(sup)} | |")
+    return out
+
+
+def unruled_md(res):
+    out = ["| Pattern | What the corpus shows | Why it is not proposed |", "| --- | --- | --- |"]
+    for u in res["unruled"]:
+        out.append(f"| ({u.pattern}) | {cell(u.what)} | {cell(u.why)} |")
+    return out
+
+
+def risk_md(res):
+    out = ["| Word class | Steps | Predicted | Settled | Refuted | Undecided | Share of the undecided | Why undecided |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for c, r in sorted(res["risk"].items(), key=lambda kv: -kv[1]["steps"]):
+        out.append(f"| `{c}` | {r['steps']} | {r['predicted']} | {r['settled']} | {r['refuted']} | {r['undecided']:.0%} | {res['shares'][c]:.0%} | {', '.join(f'{k} {v}' for k, v in r['why'].items())} |")
+    return out
+
+
+def refs_md(res):
+    out = ["| Reference shape | Resolved | Ambiguous | Lost | Pending | Unresolved |", "| --- | --- | --- | --- | --- | --- |"]
+    for sh, c in sorted(res["refs"].items(), key=lambda kv: -sum(kv[1].values())):
+        out.append(f"| `{sh}` | {c['Resolved']} | {c['Ambiguous']} | {c['Lost']} | {c['Pending']} | {c['Unresolved']} |")
+    return out
+
+
 def report(corpus):
-    return "\n".join(corpus_md(numbers(corpus))) + "\n"
+    res = run(corpus)
+    n = numbers(corpus)
+    out = corpus_md(n) + ["", "## Proposals", ""] + proposals_md(res)
+    out += ["", "## Evidence the register does not propose", ""] + unruled_md(res)
+    out += ["", "## Risk by word class (d)", ""] + risk_md(res)
+    out += ["", "## References by shape (e)", ""] + refs_md(res)
+    return "\n".join(out) + "\n", res, n
 
 
 def main():
@@ -650,7 +1284,8 @@ def main():
         collect(args)
         return
     corpus = Corpus(args.facts, args.corpus, args.receipts, args.examples, args.vs)
-    sys.stdout.write(report(corpus))
+    text, res, n = report(corpus)
+    sys.stdout.write(text)
 
 
 if __name__ == "__main__":
