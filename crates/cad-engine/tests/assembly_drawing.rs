@@ -25,6 +25,11 @@
 
 mod common;
 
+use cad_board::api::{
+    assembly::{InstanceId, InterfaceGeometry},
+    core::Ops,
+    drawing::ViewId,
+};
 use cad_engine::api::{
     build::{Persistent, build_file_with, check_design},
     outcome::{Executor, Failure, Outcome, Status},
@@ -210,7 +215,7 @@ fn a_balloon_on_an_instance_with_no_visible_edge_is_refused() {
 /// plane. Each refused with its reason, after the mates have placed it.
 #[test]
 fn a_section_through_an_interface_is_cut_on_its_plane_or_refused_with_why() {
-    let written = "headstock-views front-of section-view :through spindle-1 interface bearing-1";
+    let written = "headstock-views front-of section-view :through shell-1 interface bearing";
     assert!(HEADSTOCK.contains(written));
     let refused = |name: &str, through: &str, from: &str| {
         let src = HEADSTOCK.replace(
@@ -231,8 +236,10 @@ fn a_section_through_an_interface_is_cut_on_its_plane_or_refused_with_why() {
             .flatten()
             .collect::<Vec<_>>()
     };
-    // the dotted path is the same plane: built, no refusal
-    assert!(refused("dotted", "spindle-1.bearing-1", "below").is_empty());
+    // the dotted path is the same plane, and the journal the shell's bore
+    // runs on is cut as the bore is: built, no refusal
+    assert!(refused("dotted", "shell-1.bearing", "below").is_empty());
+    assert!(refused("journal", "spindle-1 interface bearing-1", "below").is_empty());
     let along = refused("along", "spindle-1 interface bearing-1", "left");
     assert!(
         along.iter().any(|m| m.contains("`spindle-1 interface bearing-1` is a cylinder whose axis is not square to the way the section looks from the left")),
@@ -243,6 +250,66 @@ fn a_section_through_an_interface_is_cut_on_its_plane_or_refused_with_why() {
         bolts.iter().any(|m| m
             .contains("`cap-1 interface bolts` is a pattern of holes, which gives no one plane")),
         "{bolts:?}"
+    );
+}
+
+/// cad-core-008 ruling 4 (T5.1): a composite interface carries a datum of
+/// its own, the axis of the circle inscribed in its lobes (V&S, composite
+/// interfaces), so a section is cut through the shell's own `bearing`, its
+/// five lobes one bore, rather than through the spindle's journal; the
+/// shells ballooned in it. The example is written so from T5.1 (receipt
+/// cad-core-009: it was cut so already at `4943258`, the datum the
+/// composite's part build gives since T4.2).
+#[test]
+fn a_section_through_a_composite_interface_is_cut_on_its_inscribed_circles_axis() {
+    let written = "headstock-views front-of section-view :through shell-1 interface bearing";
+    assert!(HEADSTOCK.contains(written));
+    let (o, _) = built("composite");
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    // the datum: the inscribed circle, Ø40, not a lobe's Ø48 on its own axis
+    let b = o.board();
+    let shell = b
+        .iter::<InstanceId>()
+        .into_iter()
+        .find(|i| b.get(*i).is_some_and(|i| i.name() == "shell-1"))
+        .unwrap();
+    let Some(InterfaceGeometry::Cylinder(datum)) = b.interface_at(shell, "bearing") else {
+        panic!("{:?}", b.interface_at(shell, "bearing"));
+    };
+    assert!((datum.diameter - 40.0).abs() < 1e-6, "{datum:?}");
+    // the section's plane through that axis
+    let origin = b
+        .iter::<ViewId>()
+        .into_iter()
+        .filter_map(|v| b.get(v))
+        .find(|v| v.name() == "bearing-section")
+        .and_then(|v| v.section()?.origin())
+        .unwrap();
+    let d = [0, 1, 2].map(|k| origin[k] - datum.point[k]);
+    let t: f64 = (0..3).map(|k| d[k] * datum.direction[k]).sum();
+    let off: f64 = (0..3)
+        .map(|k| (d[k] - t * datum.direction[k]).powi(2))
+        .sum::<f64>()
+        .sqrt();
+    assert!(off < 1e-6, "{origin:?} off the axis of {datum:?} by {off}");
+    let a = o.assembly().unwrap();
+    let shells: Vec<(&str, &str)> = a
+        .balloons
+        .iter()
+        .filter(|b| b.instance.starts_with("shell"))
+        .map(|b| (b.instance.as_str(), b.view.as_str()))
+        .collect();
+    assert_eq!(
+        shells,
+        [
+            ("shell-1", "bearing-section"),
+            ("shell-2", "bearing-section")
+        ]
+    );
+    assert!(
+        a.balloons.iter().all(|b| b.edge.is_some()),
+        "{:?}",
+        a.balloons
     );
 }
 

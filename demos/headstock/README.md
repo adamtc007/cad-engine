@@ -30,8 +30,9 @@ Each part is made in a file of its own (`headstock-housing.cad`, `bearing-shell.
   one. Five pairs are clear by their bounds alone.
 - The bill lists five parts with the shell counted twice. A balloon is drawn on each instance: the housing, the spindle
   and the two caps in the front view. The shells are inside the housing and show no edge in either view, so a balloon
-  on one there is refused; the front view is cut through the spindle's journal (`:through spindle-1 interface
-  bearing-1`), and the shells are ballooned in that section, where the cut draws them.
+  on one there is refused; the front view is cut through the drive-end shell's own bore (`:through shell-1 interface
+  bearing`: five lobes, one interface, its datum the axis of the circle inscribed in them), and the shells are
+  ballooned in that section, where the cut draws them.
 - The housing's length between the caps' seats (220) and the centre height (110) are read back from the drawing.
 
 ## What to look at
