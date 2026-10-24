@@ -145,7 +145,7 @@ impl Machine<'_> {
     }
 
     /// A feature's kind, if it is a feature.
-    fn kind_of(&self, id: NodeId) -> Option<FeatureKind> {
+    pub(crate) fn kind_of(&self, id: NodeId) -> Option<FeatureKind> {
         match self.board.get(id)? {
             HistoryNode::Feature { kind, .. } => Some(*kind),
             HistoryNode::Sketch { .. } => None,

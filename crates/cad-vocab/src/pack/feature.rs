@@ -289,6 +289,10 @@ impl Machine<'_> {
                 size.value
                     .num()
                     .map_or(Ok(()), |by| self.board.set_dress_footprint(id, by))
+            })
+            .and_then(|()| {
+                self.dressed(reference, size.value.num())
+                    .map_or(Ok(()), |d| self.board.record_fact(id, NodeFact::Dressed(d)))
             });
         if let Err(err) = linked {
             self.board_problem(err, loc);
@@ -398,6 +402,95 @@ impl Machine<'_> {
             },
             (Some(_), Some(_)) | (None, None) => false,
         }
+    }
+
+    /// Where a pad of `sketch`, `length` long, stands, if it stands on a face
+    /// of the one pad before it (REG-A4 of register v0.2, under the REG-A1
+    /// conditions): one outline and no hole, on the face and facing out of
+    /// it, strictly inside it. Whether it is apart from every cut and
+    /// dress-up before it is the board's to judge by this footprint.
+    pub(crate) fn boss(&self, sketch: NodeId, length: f64) -> Option<Footprint> {
+        let label = self.sketch_labels.get(&sketch)?;
+        let item = self.sketch_item(label)?;
+        if item.profiles.len() != 1 || item.parents.iter().any(Option::is_some) {
+            return None;
+        }
+        let pad = self.base_pad()?;
+        if pad.held.is_some() || length <= 0.0 {
+            return None;
+        }
+        let (frame, outlines) = self.outlines_of(label)?;
+        pad.inside(frame, &outlines)?;
+        standing(frame, &outlines, length)
+    }
+
+    /// Whether a pocket of `sketch`, `depth` deep, is a blind cut into a face
+    /// of an import (REG-A5 of register v0.2, under the REG-A1 conditions):
+    /// the sketch on one planar face of a body that begins with an import,
+    /// its outlines circles with no holes, each strictly inside the face and
+    /// its cylinder clear of every other face of the kernel's shape.
+    pub(crate) fn blind_into_import(
+        &self,
+        sketch: NodeId,
+        frame: Frame,
+        outlines: &[Profile],
+        depth: f64,
+    ) -> bool {
+        let Some(item) = self
+            .sketch_labels
+            .get(&sketch)
+            .and_then(|l| self.sketch_item(l))
+        else {
+            return false;
+        };
+        let Some(Resolution::Resolved(set)) = item.support.and_then(|f| self.board.resolution(f))
+        else {
+            return false;
+        };
+        let ([face], false) = (set.faces(), item.parents.iter().any(Option::is_some)) else {
+            return false;
+        };
+        let mut root = set.base();
+        while let Some(b) = Order::base(&self.board, root) {
+            root = b;
+        }
+        if self.kind_of(root) != Some(FeatureKind::Import) {
+            return false;
+        }
+        let Some(shape) = self
+            .board
+            .label(set.base())
+            .and_then(|l| self.oracle?.topology.shape(l))
+        else {
+            return false;
+        };
+        let circles: Option<Vec<_>> = outlines
+            .iter()
+            .map(|p| match p.kind {
+                crate::geom::ProfileKind::Circle { d } => {
+                    Some((frame.point(p.at.0, p.at.1), d / 2.0))
+                }
+                crate::geom::ProfileKind::Rect { .. } | crate::geom::ProfileKind::Chain(_) => None,
+            })
+            .collect();
+        circles.is_some_and(|c| crate::dressed::blind_into(face, shape, &c, depth))
+    }
+
+    /// What a dress-up's edges are, on the kernel's shape of the solid they
+    /// were found in (T5.0): `None` until the kernel has shaped it.
+    pub(crate) fn dressed(
+        &self,
+        reference: cad_board::api::select::RefId,
+        by: Option<f64>,
+    ) -> Option<cad_board::api::board::Dressed> {
+        let Some(Resolution::Resolved(set)) = self.board.resolution(reference) else {
+            return None;
+        };
+        let shape = self
+            .board
+            .label(set.base())
+            .and_then(|l| self.oracle?.topology.shape(l))?;
+        Some(crate::dressed::dress(set.edges(), shape, by))
     }
 
     /// Record what the board predicts a new feature makes, or that it cannot;
@@ -994,7 +1087,13 @@ impl Machine<'_> {
                     return (Cut::Unknown, None);
                 }
                 let Some((pad, n)) = pad.and_then(|p| p.held.map(|n| (p, n))) else {
-                    return (Cut::Through, None);
+                    // through only where the profile is judged inside the
+                    // faces it passes (gen-33, cad-core-007 ruling 1)
+                    return if notch == Some(false) {
+                        (Cut::Through, None)
+                    } else {
+                        (Cut::Unknown, None)
+                    };
                 };
                 let Some((frame, _)) = outlines() else {
                     return (Cut::Unknown, None);
@@ -1019,6 +1118,13 @@ impl Machine<'_> {
             Some(Terminator::UpTo(_)) => return (Cut::Unknown, None),
             Some(Terminator::Depth(d)) => d,
         };
+        // into a face of an import, where its shape says the material is
+        // there (REG-A5)
+        if let (None, Some((frame, outlines))) = (self.base_pad(), outlines())
+            && self.blind_into_import(sketch, frame, &outlines, depth)
+        {
+            return (Cut::Blind, None);
+        }
         let (Some(pad), Some((frame, outlines))) = (self.base_pad(), outlines()) else {
             return (Cut::Unknown, None);
         };
@@ -1248,6 +1354,22 @@ impl Machine<'_> {
             && let Some(sketch_label) = self.sketch_labels.get(&sketch)
         {
             self.held_pads.push((id, sketch_label.clone()));
+        }
+        // a pad standing on a face of the one pad before it (REG-A4)
+        if kind == FeatureKind::Pad
+            && hole.is_none()
+            && !blank
+            && tip.is_some()
+            && let Some(print) = length.and_then(|l| self.boss(sketch, l))
+        {
+            let recorded = self
+                .board
+                .record_fact(id, NodeFact::Footprint(print))
+                .and_then(|()| self.board.record_fact(id, NodeFact::Boss));
+            if let Err(err) = recorded {
+                self.board_problem(err, loc);
+                return None;
+            }
         }
         if kind == FeatureKind::Pocket {
             let held = self

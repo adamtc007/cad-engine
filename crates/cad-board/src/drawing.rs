@@ -630,6 +630,7 @@ mod tests {
             bounds: None,
             source: None,
             from: None,
+            carved: false,
         };
         let faces = vec![
             face(1, [0.0, -1.0, 0.0], [25.0, 0.0, 25.0]),
@@ -1234,6 +1235,7 @@ mod tests {
             bounds: None,
             source: None,
             from: None,
+            carved: false,
         };
         let rim = |i: usize, z: f64| EdgeInfo {
             name: name(&format!("Edge{i}")),
@@ -1332,6 +1334,7 @@ mod tests {
             bounds: None,
             source: None,
             from: None,
+            carved: false,
         };
         let circle = |i: usize, x: f64, r: f64, face: &str| EdgeInfo {
             name: name(&format!("Edge{i}")),
@@ -1733,6 +1736,7 @@ mod tests {
                 bounds: None,
                 source: None,
                 from: None,
+                carved: false,
             });
         }
         let shape = Shape {

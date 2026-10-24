@@ -301,7 +301,7 @@ fn hand_volume(h: f64) -> f64 {
 }
 
 #[test]
-fn the_corners_are_predicted_and_the_rim_is_settled_by_the_kernel() {
+fn the_corners_and_the_rim_are_predicted() {
     let o = build(&housing(60, DRESS), &dir("dress"));
     assert_eq!(
         o.status(),
@@ -328,9 +328,10 @@ fn the_corners_are_predicted_and_the_rim_is_settled_by_the_kernel() {
         ),
         (18, 27, 11, 13, 1)
     );
-    // the chamfer of a circle is not a count the board derives: the kernel's word is recorded
+    // the chamfer of the bore's rim, one full circle strictly inside the top
+    // and apart from the corners: (1,2,1,1) more (REG-A2, T5.0), and the kernel agrees
     let lead_in = by_label("lead-in");
-    assert_eq!(lead_in.source, Source::Settled);
+    assert_eq!(lead_in.source, Source::Predicted);
     assert_eq!(
         (
             lead_in.facts.euler.vertices,
@@ -341,7 +342,7 @@ fn the_corners_are_predicted_and_the_rim_is_settled_by_the_kernel() {
         ),
         (19, 29, 12, 14, 1)
     );
-    assert_eq!(o.settled(), vec!["lead-in".to_owned()]);
+    assert!(o.settled().is_empty(), "{:?}", o.settled());
     let k = o.kernel().unwrap();
     assert!(k.valid && k.solids == 1);
     assert!(

@@ -224,6 +224,11 @@ pub struct FaceInfo {
     /// label, where it names one: a boolean's face, the solid it came from
     /// (T4.3).
     pub from: Option<String>,
+    /// Made by a cut's tool or by a dress-up at some step of its history,
+    /// here or carried from before (T5.0, cad-core-007 ruling 1): a cut's
+    /// own wall or floor, a round, a bevel. A face a cut only changed (a
+    /// pad's top that gained a hole) is not.
+    pub carved: bool,
 }
 
 /// What the kernel's history says a face was swept from: the sketch (its

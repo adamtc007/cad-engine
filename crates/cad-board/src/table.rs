@@ -31,7 +31,7 @@ use crate::interface::{Interface, Mismatch};
 use crate::kinds::{EdgeKind, FeatureKind};
 use crate::ledger::SketchDof;
 use crate::mate::Mate;
-use crate::operand::{Cut, Pattern};
+use crate::operand::{Cut, Dressed, Pattern};
 use crate::reference::{Query, Resolution};
 use crate::select::{ElementSet, RefExpr, RefId};
 
@@ -205,6 +205,11 @@ pub enum Fact {
     Solved(i64),
     State(FeatureState),
     Cut(Cut),
+    /// What a dress-up's edges are, judged on the kernel's shape (T5.0).
+    Dressed(Dressed),
+    /// A pad standing on a face of the one pad before it, its outline
+    /// strictly inside that face (REG-A4, T5.0).
+    Boss,
     Pattern(Pattern),
     /// The axis a revolve or a groove turns about.
     Turn(crate::operand::TurnAxis),
@@ -260,7 +265,7 @@ impl core::Fact for Fact {
             Fact::Element(_) => 0,
             Fact::Solved(_) => 1,
             Fact::State(_) => 2,
-            Fact::Cut(_) => 3,
+            Fact::Cut(_) | Fact::Dressed(_) | Fact::Boss => 3,
             Fact::Pattern(_) => 4,
             Fact::Turn(_) => 4,
             Fact::Blank | Fact::Boolean(..) | Fact::Imported(_) => 4,
@@ -294,6 +299,8 @@ impl core::Fact for Fact {
             Fact::Profile(..)
             | Fact::Element(_)
             | Fact::Cut(_)
+            | Fact::Dressed(_)
+            | Fact::Boss
             | Fact::Pattern(_)
             | Fact::Turn(_)
             | Fact::Blank

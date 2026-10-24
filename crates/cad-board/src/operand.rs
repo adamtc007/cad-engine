@@ -67,6 +67,32 @@ pub enum Meeting {
     Unknown,
 }
 
+/// What a fillet's or chamfer's edges are, judged by the checker on the
+/// kernel's shape of the solid before it (T5.0: REG-A1–A3 of register v0.2
+/// under the REG-A1 conditions; cad-core-007 ruling 1): the class its delta
+/// is predicted by, or that it is the kernel's to say.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Dressed {
+    /// Straight edges, no two meeting, none touching a face a cut or a
+    /// dress-up made.
+    Isolated,
+    /// `loops` closed loops of straight edges, `edges` in all, each loop
+    /// round one planar face, every edge convex between two planes, the
+    /// loops apart by more than the size, none touching a face a cut or a
+    /// dress-up made.
+    Loops { loops: u32, edges: u32 },
+    /// One full circle on a planar face, the rim of the wall of a hole it
+    /// bounds, strictly inside the face by more than the size, and touching
+    /// no other face a cut or a dress-up made.
+    Rim,
+    /// An edge that ends on, or lies on, a face an earlier cut or dress-up
+    /// made (ruling 1): the kernel's to say until the case is catalogued.
+    OnEarlier,
+    /// Anything else: edges that meet otherwise, a curve, a circle that is
+    /// not a rim, a size not given.
+    Other,
+}
+
 /// How far a pocket goes. A pocket not listed on the board goes through.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Cut {

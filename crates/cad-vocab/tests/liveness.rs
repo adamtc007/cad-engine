@@ -81,7 +81,9 @@ fn a_face_sketch_after_an_undecided_cut_is_legal_and_waits() {
         .iter()
         .filter(|p| p.kind.code() == "C0034")
         .collect();
-    assert_eq!(waiting.len(), 2, "{:?}", r.problems());
+    // all three wait: the first too, since before the kernel has framed the
+    // face the board cannot judge its circle inside it (T5.0, gen-33)
+    assert_eq!(waiting.len(), 3, "{:?}", r.problems());
     for k in 0..3 {
         assert!(r.board().find(&format!("bolted-{k}")).is_some());
     }

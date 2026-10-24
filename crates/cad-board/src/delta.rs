@@ -220,6 +220,26 @@ pub enum Step {
     /// outside it: the kernel gives other counts there, and the delta does not
     /// predict them.
     LocalOp { edges: u32 },
+    /// Local operation on closed loops of straight edges, `edges` in all,
+    /// each loop round one planar face and every edge convex between two
+    /// planes (T5.0, REG-A1 and REG-A3 of register v0.2): each corner of a
+    /// loop splits in two, so a loop of n adds n vertices, the n edges
+    /// along the new face's far side and the n across its corners, and n
+    /// faces. Verified against the kernel (FreeCAD 1.1.4, 2026-10-24): a
+    /// chamfer round a pad's top, a fillet round both ends of its sides
+    /// (`cad-engine/tests/catalogue.rs`).
+    Loops { edges: u32 },
+    /// A chamfer of a hole's rim, one full circle on a planar face (T5.0,
+    /// REG-A2): the bevel is a face, its far circle an edge, and the seam
+    /// meets that circle in a vertex and runs on across the bevel in a
+    /// second edge. Verified against the kernel (FreeCAD 1.1.4,
+    /// 2026-10-24) on the spindle housing's lead-in.
+    Rim,
+    /// A pad standing on a planar face of the solid, its outline strictly
+    /// inside the face (T5.0, REG-A4): what a blind cut of the profile is,
+    /// turned outward, as an island is. Verified against the kernel
+    /// (FreeCAD 1.1.4, 2026-10-24) on the choice example's block.
+    Boss { shape: ProfileShape },
     /// A profile inside the swept outline: it sweeps to a through hole in the
     /// solid the outline makes. Needs no base; the outline's solid is its base.
     InteriorThrough { shape: ProfileShape },
@@ -456,7 +476,8 @@ impl Step {
         match self {
             Step::Sweep { .. } => Reaction::SweepProfile,
             Step::Boolean { .. } => Reaction::BooleanWithBase,
-            Step::LocalOp { .. } => Reaction::LocalOperation,
+            Step::LocalOp { .. } | Step::Loops { .. } | Step::Rim => Reaction::LocalOperation,
+            Step::Boss { .. } => Reaction::BooleanWithBase,
             Step::InteriorThrough { .. } | Step::Island { .. } => Reaction::BooleanWithBase,
             Step::Revolve(_) => Reaction::SweepProfile,
             Step::Transform { .. } => Reaction::Transform,
@@ -501,6 +522,19 @@ impl Step {
                 solid_of(before)?;
                 let k = i32::try_from(edges).map_err(|_| Gap::Underflow)?;
                 ISOLATED_EDGE_LOCAL_OP.times(k)
+            }
+            Step::Loops { edges } => {
+                solid_of(before)?;
+                let n = i32::try_from(edges).map_err(|_| Gap::Underflow)?;
+                Delta::new(1, 2, 1, 1, 0, 0).times(n)
+            }
+            Step::Rim => {
+                solid_of(before)?;
+                Ok(Delta::new(1, 2, 1, 1, 0, 0))
+            }
+            Step::Boss { shape } => {
+                solid_of(before)?;
+                island(shape)
             }
             Step::InteriorThrough { shape } => through_cut(shape),
             Step::Revolve(t) => match before.solids {

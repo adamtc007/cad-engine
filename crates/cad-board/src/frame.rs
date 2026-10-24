@@ -266,6 +266,7 @@ mod tests {
             bounds: None,
             source: None,
             from: None,
+            carved: false,
         };
         let edges = (0..4)
             .map(|i| EdgeInfo {

@@ -1884,6 +1884,7 @@ mod tests {
             bounds: None,
             source: None,
             from: None,
+            carved: false,
         }
     }
 
@@ -2359,9 +2360,10 @@ mod tests {
 
     // ---- fillet and chamfer: the postcondition from the resolved edges -------
 
-    use crate::board::Facts;
+    use crate::board::{Facts, NodeFact};
     use crate::delta::Gap;
     use crate::kinds::Reaction;
+    use crate::operand::Dressed;
 
     /// The plate after its hole, then a dress-up of the edges reference `edges`.
     fn dressed(p: &mut Plate, kind: FeatureKind, edges: RefId) -> NodeId {
@@ -2416,8 +2418,37 @@ mod tests {
                 (1..=4).map(|i| n(&format!("Edge{i}"))).collect()
             });
             let id = dressed(&mut p, kind, r);
+            // the checker's judgement on the kernel's shape, and the reach
+            p.board
+                .record_fact(id, NodeFact::Dressed(Dressed::Isolated))
+                .unwrap();
+            p.board.set_dress_footprint(id, 1.0).unwrap();
             // the plate with its hole is (10,15,7,9,1,1); four isolated edges add (2,3,1,1) each
             assert_eq!(p.board.postcondition(id), Ok(facts(18, 27, 11, 13, 1, 1)));
+        }
+    }
+
+    /// T5.0 (cad-core-007 ruling 1): the board predicts a dress-up by what
+    /// the checker judged its edges to be on the kernel's shape: not judged,
+    /// or judged to touch a face an earlier cut or dress-up made, it is the
+    /// kernel's to say, isolated or not.
+    #[test]
+    fn a_dress_up_not_judged_or_on_an_earlier_face_is_the_kernels() {
+        for judged in [None, Some(Dressed::OnEarlier), Some(Dressed::Other)] {
+            let mut p = standard();
+            let r = resolved_edges(&mut p, |_| {
+                (1..=4).map(|i| n(&format!("Edge{i}"))).collect()
+            });
+            let id = dressed(&mut p, FeatureKind::Fillet, r);
+            if let Some(d) = judged {
+                p.board.record_fact(id, NodeFact::Dressed(d)).unwrap();
+            }
+            p.board.set_dress_footprint(id, 1.0).unwrap();
+            assert_eq!(
+                p.board.postcondition(id),
+                Err(Gap::NeedsRehearsal(Reaction::LocalOperation)),
+                "{judged:?}"
+            );
         }
     }
 

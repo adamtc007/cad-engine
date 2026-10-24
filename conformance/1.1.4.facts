@@ -881,8 +881,7 @@ headstock-parts	interference.housing-1.cap-1	clear by bounds
 headstock-parts	interference.housing-1.cap-2	clear by bounds
 headstock-parts	interference.housing-1.spindle-1	clear by bounds
 headstock-parts	kernel_budget	7/200 shared 0 repeated 2
-headstock-parts	liveness	resolved 24 ambiguous 0 lost 0 pending 2 needs-rehearsal 1
-headstock-parts	needs-rehearsal.housing.lead-in	NeedsRehearsal(LocalOperation)
+headstock-parts	liveness	resolved 24 ambiguous 0 lost 0 pending 2 needs-rehearsal 0
 headstock-parts	status	partial
 lathe	assembly	6 instances, volume 23361806.6426, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 6, mobility: 24, pending: 4, after: [("on-the-seat", 27), ("bolted-down", 24), ("tailstock-on-the-way", 24), ("carriage-on-the-way", 24), ("feed-in-the-track", 24), ("driven", 24)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "tailstock-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }, InstanceDofFacts { name: "carriage-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }, InstanceDofFacts { name: "feed-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }, InstanceDofFacts { name: "drive-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 lathe	body.bbox	830.0000,240.0000,360.0000
@@ -1137,14 +1136,13 @@ spigot-cap-import	fcstd.doweled_spot_spot.InternalShape.brp	cbf29ce484222325
 spigot-cap-import	fcstd.doweled_spot_spot.Shape.Map.txt	ff78477b29545d8a
 spigot-cap-import	fcstd.doweled_spot_spot.Shape.brp	4ee4469d5d14bc12
 spigot-cap-import	feature.cap	settled (6,9,6,9,1,1) solids 1
-spigot-cap-import	feature.doweled.hole	settled (8,12,8,12,1,1) solids 1
+spigot-cap-import	feature.doweled.hole	predicted (8,12,8,12,1,1) solids 1
 spigot-cap-import	interface.front	resolved to Face4
 spigot-cap-import	interface.id	resolved to Face2
 spigot-cap-import	interface.od	resolved to Face3
 spigot-cap-import	kernel_budget	2/200 shared 0 repeated 1
-spigot-cap-import	liveness	resolved 12 ambiguous 0 lost 0 pending 0 needs-rehearsal 2
+spigot-cap-import	liveness	resolved 12 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 spigot-cap-import	needs-rehearsal.cap	Imported
-spigot-cap-import	needs-rehearsal.doweled.hole	NeedsRehearsal(BooleanWithBase)
 spigot-cap-import	status	built
 spindle	body.bbox	308.0000,110.0000,110.0000
 spindle	body.solids	1
@@ -1397,16 +1395,15 @@ spindle-housing-choice	fcstd.flange_edges.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-choice	fcstd.footprint.InternalShape.brp	cbf29ce484222325
 spindle-housing-choice	fcstd.footprint.Shape.Map.txt	f3b973c706e6852b
 spindle-housing-choice	fcstd.footprint.Shape.brp	060d09f1dbaaf382
-spindle-housing-choice	feature.block	settled (24,40,19,20,1,0) solids 1
-spindle-housing-choice	feature.bore	predicted (26,43,20,23,1,1) solids 1
+spindle-housing-choice	feature.block	predicted (24,40,19,20,1,0) solids 1
+spindle-housing-choice	feature.bore	settled (26,43,20,23,1,1) solids 1
 spindle-housing-choice	feature.flange	predicted (8,12,6,6,1,0) solids 1
-spindle-housing-choice	feature.flange-edges	settled (16,28,14,14,1,0) solids 1
+spindle-housing-choice	feature.flange-edges	predicted (16,28,14,14,1,0) solids 1
 spindle-housing-choice	fork.0	["5 mm"] verified false chosen false realised refuted Some("the kernel's body is not one valid solid from `flange-edges` on (valid False, solids 2)") volume None calls 3 shared 0
 spindle-housing-choice	fork.1	["3 mm"] verified true chosen true realised refuted None volume Some("549813.8111") calls 1 shared 1
 spindle-housing-choice	kernel_budget	4/50 shared 1 repeated 1
-spindle-housing-choice	liveness	resolved 3 ambiguous 0 lost 0 pending 0 needs-rehearsal 2
-spindle-housing-choice	needs-rehearsal.block	NeedsRehearsal(BooleanWithBase)
-spindle-housing-choice	needs-rehearsal.flange-edges	NeedsRehearsal(LocalOperation)
+spindle-housing-choice	liveness	resolved 3 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
+spindle-housing-choice	needs-rehearsal.bore	NeedsRehearsal(BooleanWithBase)
 spindle-housing-choice	rehearsal_budget	4/50
 spindle-housing-choice	status	built
 spindle-housing-drawing	body.bbox	120.0000,80.0000,60.0000
@@ -1482,13 +1479,12 @@ spindle-housing-drawing	feature.block	predicted (8,12,6,6,1,0) solids 1
 spindle-housing-drawing	feature.bored	predicted (10,15,7,9,1,1) solids 1
 spindle-housing-drawing	feature.corners	predicted (26,39,15,25,1,5) solids 1
 spindle-housing-drawing	feature.holes	predicted (18,27,11,21,1,5) solids 1
-spindle-housing-drawing	feature.lead-in	settled (27,41,16,26,1,5) solids 1
+spindle-housing-drawing	feature.lead-in	predicted (27,41,16,26,1,5) solids 1
 spindle-housing-drawing	interface.bore	resolved to Face15
 spindle-housing-drawing	interface.feet	resolved to Face11 Face12 Face13 Face14
 spindle-housing-drawing	interface.top	resolved to Face1
 spindle-housing-drawing	kernel_budget	6/200 shared 0 repeated 0
-spindle-housing-drawing	liveness	resolved 20 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
-spindle-housing-drawing	needs-rehearsal.lead-in	NeedsRehearsal(LocalOperation)
+spindle-housing-drawing	liveness	resolved 20 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 spindle-housing-drawing	status	built
 spindle-housing-dressed	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-dressed	body.solids	1
@@ -1561,10 +1557,9 @@ spindle-housing-dressed	feature.hole1	predicted (12,18,8,12,1,2) solids 1
 spindle-housing-dressed	feature.hole2	predicted (14,21,9,15,1,3) solids 1
 spindle-housing-dressed	feature.hole3	predicted (16,24,10,18,1,4) solids 1
 spindle-housing-dressed	feature.hole4	predicted (18,27,11,21,1,5) solids 1
-spindle-housing-dressed	feature.lead-in	settled (27,41,16,26,1,5) solids 1
-spindle-housing-dressed	kernel_budget	4/200 shared 0 repeated 1
-spindle-housing-dressed	liveness	resolved 5 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
-spindle-housing-dressed	needs-rehearsal.lead-in	NeedsRehearsal(LocalOperation)
+spindle-housing-dressed	feature.lead-in	predicted (27,41,16,26,1,5) solids 1
+spindle-housing-dressed	kernel_budget	4/200 shared 0 repeated 0
+spindle-housing-dressed	liveness	resolved 5 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 spindle-housing-dressed	status	built
 spindle-housing-interfaces	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-interfaces	body.solids	1
@@ -1610,14 +1605,13 @@ spindle-housing-interfaces	feature.block	predicted (8,12,6,6,1,0) solids 1
 spindle-housing-interfaces	feature.bored	predicted (10,15,7,9,1,1) solids 1
 spindle-housing-interfaces	feature.corners	predicted (26,39,15,25,1,5) solids 1
 spindle-housing-interfaces	feature.holes	predicted (18,27,11,21,1,5) solids 1
-spindle-housing-interfaces	feature.lead-in	settled (27,41,16,26,1,5) solids 1
+spindle-housing-interfaces	feature.lead-in	predicted (27,41,16,26,1,5) solids 1
 spindle-housing-interfaces	interface.bore	resolved to Face15
 spindle-housing-interfaces	interface.bottom	resolved to Face16
 spindle-housing-interfaces	interface.feet	resolved to Face11 Face12 Face13 Face14
 spindle-housing-interfaces	interface.top	resolved to Face1
 spindle-housing-interfaces	kernel_budget	4/200 shared 0 repeated 1
-spindle-housing-interfaces	liveness	resolved 14 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
-spindle-housing-interfaces	needs-rehearsal.lead-in	NeedsRehearsal(LocalOperation)
+spindle-housing-interfaces	liveness	resolved 14 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 spindle-housing-interfaces	status	built
 spindle-housing-joined	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-joined	body.solids	1

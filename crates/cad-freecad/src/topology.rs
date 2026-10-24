@@ -149,6 +149,12 @@ fn face(name: &str, value: &str, objects: &[(String, String)]) -> Option<FaceInf
         .and_then(|src| src.split_once(':'))
         .and_then(|(object, _)| objects.iter().find(|(_, o)| o == object))
         .map(|(label, _)| label.clone());
+    // a cut's own face carries the tool's tag, negative, where the cut made
+    // it; carried into a later shape it is renamed, the step kept in its
+    // history: so the name and every step are read
+    let carved = std::iter::once(*names)
+        .chain(steps.split_whitespace())
+        .any(carved_by);
     let nearest = face_origin(steps.split_whitespace().next().unwrap_or(""));
     let origin = match face_origin(names) {
         // the nearest step of the history says what the face is
@@ -209,7 +215,15 @@ fn face(name: &str, value: &str, objects: &[(String, String)]) -> Option<FaceInf
         bounds,
         source,
         from,
+        carved,
     })
+}
+
+/// Whether a step of a face's history is a cut's tool face (`CUT` with the
+/// tool's negative tag: a face the cut only changed keeps its own, positive)
+/// or a dress-up's round or bevel.
+fn carved_by(step: &str) -> bool {
+    step.contains("CUT;:H-") || step.contains(":G;FLT") || step.contains(":G;CHF")
 }
 
 fn edge(name: &str, value: &str) -> Option<EdgeInfo> {

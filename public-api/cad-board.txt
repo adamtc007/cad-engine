@@ -641,6 +641,22 @@ pub fn cad_board::api::board::Cut::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::board::Cut
 pub fn cad_board::api::board::Cut::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::board::Cut
+pub enum cad_board::api::board::Dressed
+pub cad_board::api::board::Dressed::Isolated
+pub cad_board::api::board::Dressed::Loops
+pub cad_board::api::board::Dressed::Loops::edges: u32
+pub cad_board::api::board::Dressed::Loops::loops: u32
+pub cad_board::api::board::Dressed::OnEarlier
+pub cad_board::api::board::Dressed::Other
+pub cad_board::api::board::Dressed::Rim
+impl core::clone::Clone for cad_board::api::board::Dressed
+pub fn cad_board::api::board::Dressed::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::board::Dressed
+impl core::cmp::PartialEq for cad_board::api::board::Dressed
+pub fn cad_board::api::board::Dressed::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::board::Dressed
+pub fn cad_board::api::board::Dressed::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::board::Dressed
 pub enum cad_board::api::board::FeatureState
 pub cad_board::api::board::FeatureState::Built(cad_board::api::board::Facts)
 pub cad_board::api::board::FeatureState::Declared
@@ -687,7 +703,9 @@ impl core::marker::Copy for cad_board::api::board::Meeting
 pub enum cad_board::api::board::NodeFact
 pub cad_board::api::board::NodeFact::Blank
 pub cad_board::api::board::NodeFact::Boolean(cad_board::api::board::SolidOp, cad_board::api::board::Meeting)
+pub cad_board::api::board::NodeFact::Boss
 pub cad_board::api::board::NodeFact::Cut(cad_board::api::board::Cut)
+pub cad_board::api::board::NodeFact::Dressed(cad_board::api::board::Dressed)
 pub cad_board::api::board::NodeFact::Element(cad_board::api::shape::SketchElement)
 pub cad_board::api::board::NodeFact::Footprint(cad_board::api::shape::Footprint)
 pub cad_board::api::board::NodeFact::Frame(cad_board::api::shape::Frame)
@@ -2744,6 +2762,8 @@ pub enum cad_board::api::ledger::Step
 pub cad_board::api::ledger::Step::Boolean
 pub cad_board::api::ledger::Step::Boolean::op: cad_board::api::ledger::Operation
 pub cad_board::api::ledger::Step::Boolean::shape: cad_board::api::ledger::ProfileShape
+pub cad_board::api::ledger::Step::Boss
+pub cad_board::api::ledger::Step::Boss::shape: cad_board::api::ledger::ProfileShape
 pub cad_board::api::ledger::Step::Groove
 pub cad_board::api::ledger::Step::Groove::from: cad_board::api::ledger::Turned
 pub cad_board::api::ledger::Step::Groove::to: cad_board::api::ledger::Turned
@@ -2753,7 +2773,10 @@ pub cad_board::api::ledger::Step::Island
 pub cad_board::api::ledger::Step::Island::shape: cad_board::api::ledger::ProfileShape
 pub cad_board::api::ledger::Step::LocalOp
 pub cad_board::api::ledger::Step::LocalOp::edges: u32
+pub cad_board::api::ledger::Step::Loops
+pub cad_board::api::ledger::Step::Loops::edges: u32
 pub cad_board::api::ledger::Step::Revolve(cad_board::api::ledger::Turned)
+pub cad_board::api::ledger::Step::Rim
 pub cad_board::api::ledger::Step::Sweep
 pub cad_board::api::ledger::Step::Sweep::op: cad_board::api::ledger::Operation
 pub cad_board::api::ledger::Step::Sweep::shape: cad_board::api::ledger::ProfileShape
@@ -3258,6 +3281,7 @@ pub struct cad_board::api::shape::FaceInfo
 pub cad_board::api::shape::FaceInfo::area: f64
 pub cad_board::api::shape::FaceInfo::boundary: cad_board::api::shape::Vec3
 pub cad_board::api::shape::FaceInfo::bounds: core::option::Option<[cad_board::api::shape::Vec3; 2]>
+pub cad_board::api::shape::FaceInfo::carved: bool
 pub cad_board::api::shape::FaceInfo::centre: cad_board::api::shape::Vec3
 pub cad_board::api::shape::FaceInfo::from: core::option::Option<alloc::string::String>
 pub cad_board::api::shape::FaceInfo::inward: bool

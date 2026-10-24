@@ -181,8 +181,8 @@ fn main() {
         "through cut",
         "circle",
         &or_gap(entry(BOX, &through(circle)).map(fixed)),
-        "one solid; the profile strictly inside both end faces; seam counted",
-        "1.1.4, cad-board-001-R2",
+        "one solid; the profile strictly inside both end faces, judged against the one pad the history rests on (through more than one pad, or on a face the kernel has not framed yet, it is the kernel's: gen-33, cad-core-007 ruling 1); seam counted",
+        "1.1.4, cad-board-001-R2; cad-core-008",
     );
     row(
         "through cut",
@@ -250,10 +250,42 @@ fn main() {
                 if k == 1 { "" } else { "s" }
             ),
             &or_gap(entry(BOX, &[Step::LocalOp { edges: k }]).map(fixed)),
-            "convex edges between planar faces, no two sharing a vertex",
-            "1.1.4, cad-vocab-002, cad-ref-001",
+            "convex edges between planar faces, no two sharing a vertex; none ending on or lying on a face a cut or a dress-up made (gen-58, cad-core-007 ruling 1); apart from every earlier cut and dress-up",
+            "1.1.4, cad-vocab-002, cad-ref-001; cad-core-008",
         );
     }
+    // closed loops (T5.0, register v0.2 REG-A1 and REG-A3): a loop of n
+    // edges round one face, each corner splitting in two
+    let loops = |per: u32| {
+        move |s: ProfileShape| match s {
+            ProfileShape::Polygon { sides } => vec![Step::Loops { edges: per * sides }],
+            ProfileShape::Circle => Vec::new(),
+        }
+    };
+    let loop_conditions = "every edge a line, convex between two planes, the loop round one planar face; no edge touching a face a cut or a dress-up made; apart from every earlier cut and dress-up";
+    row(
+        "chamfer",
+        "a loop of n straight edges round one planar face (a pad's top)",
+        &or_gap(in_n(BOX, loops(1))),
+        loop_conditions,
+        "1.1.4 (n = 4, the flange's top), register v0.2 REG-A1, cad-core-008",
+    );
+    row(
+        "fillet",
+        "two such loops of n, both ends of a prism's sides",
+        &or_gap(in_n(BOX, loops(2))),
+        &format!(
+            "{loop_conditions}; the two loops apart by more than the radius each way (2r < t, the pad t long): at r ≥ t/2 the roundings meet across the side, the kernel's"
+        ),
+        "1.1.4 (n = 4, the flange 8 long at r 3), register v0.2 REG-A3, cad-core-008",
+    );
+    row(
+        "chamfer",
+        "a hole's rim: one full circle between a plane and the hole's wall",
+        &or_gap(entry(BOX, &[Step::Rim]).map(fixed)),
+        "written round the cut (`around`); the circle strictly inside the face by more than the size (every other edge of the face beyond the bevel's reach), the wall longer than the size; touching no face a cut or a dress-up made but its own wall; apart from every other earlier cut and dress-up",
+        "1.1.4 (the spindle housing's lead-in), register v0.2 REG-A2, cad-core-008",
+    );
     // a pattern of a through hole: copies of its delta, the original once
     let hole = Step::Boolean {
         shape: circle,
@@ -290,12 +322,36 @@ fn main() {
         "copies disjoint from each other and inside the face",
         "1.1.4, cad-vocab-002, cad-ref-002",
     );
+    // a boss (T5.0, register v0.2 REG-A4): the blind cut turned out
+    let boss = |s: ProfileShape| vec![Step::Boss { shape: s }];
+    let boss_conditions = "one outline and no hole, sketched on a face of the one pad before it and facing out of it, strictly inside that face; apart from every cut and dress-up before it";
+    row(
+        "pad onto an existing solid (a boss)",
+        "n-gon standing on a face",
+        &or_gap(in_n(BOX, boss)),
+        boss_conditions,
+        "1.1.4 (n = 4, the choice example's block), register v0.2 REG-A4, cad-core-008",
+    );
+    row(
+        "pad onto an existing solid (a boss)",
+        "circle standing on a face",
+        &or_gap(entry(BOX, &boss(circle)).map(fixed)),
+        boss_conditions,
+        "not verified (the blind circle's, cad-ref-002)",
+    );
     row(
         "pad onto an existing solid",
-        "any",
+        "any other",
         &or_gap(entry(BOX, &pad(circle)).map(fixed)),
         "contact decides; the kernel settles it",
         "cad-vocab-002",
+    );
+    row(
+        "blind cut into an import's face",
+        "circle",
+        &or_gap(entry(BOX, &blind(circle)).map(fixed)),
+        "the sketch on one planar face of a body an import begins; circles, no hole; each strictly inside the face (clear of its edges, inside by parity) and its cylinder, to the depth, clear of every other face of the kernel's shape",
+        "1.1.4 (the spigot cap's dowel), register v0.2 REG-A5, cad-core-008",
     );
     // solid operations (cad-core-003 step 2): Part's, on two bodies' tips;
     // judged from how the two lie, the base A and the tool B
@@ -508,7 +564,7 @@ fn main() {
         ),
         (
             "chamfer / fillet",
-            "circular edge",
+            "circular edge, but a chamfer of a hole's rim (above)",
             "gap: the kernel settles (observed (+1,+2,+1,+1,0,0) on the housing)",
             "1.1.4, cad-ref-001",
         ),
@@ -557,7 +613,7 @@ fn main() {
         (
             "import",
             "any (a solid read from a STEP file, with no history)",
-            "gap: `Imported`, the kernel reads the file's counts; a cut into it is the kernel's to count too (`NeedsRehearsal(BooleanWithBase)`: it has no pad whose outline holds the cut)",
+            "gap: `Imported`, the kernel reads the file's counts; a cut into it is the kernel's to count too (`NeedsRehearsal(BooleanWithBase)`: it has no pad whose outline holds the cut), but a blind circle into a planar face of it (above)",
             "1.1.4 (the turned cap, V6 E9 F6 L9 S1 G1), cad-core-003",
         ),
         (

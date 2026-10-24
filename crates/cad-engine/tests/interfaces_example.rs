@@ -36,13 +36,14 @@ fn the_dressed_housing_with_its_interfaces_checks_builds_and_resolves() {
         o.failures(),
         o.problems()
     );
-    // the kernel settled the lead-in (a chamfer of a circle); everything else was predicted and agreed
+    // everything was predicted and agreed, the lead-in (a chamfer of the
+    // bore's rim, REG-A2, T5.0) too
     assert_eq!(o.unpredicted(), 0);
-    assert_eq!(o.settled(), ["lead-in"]);
+    assert!(o.settled().is_empty(), "{:?}", o.settled());
     assert!(
-        o.features().iter().all(
-            |f| f.label == "lead-in" || f.source == cad_engine::api::outcome::Source::Predicted
-        )
+        o.features()
+            .iter()
+            .all(|f| f.source == cad_engine::api::outcome::Source::Predicted)
     );
     let names: Vec<&str> = o.interfaces().iter().map(|i| i.name.as_str()).collect();
     assert_eq!(names, ["bore", "top", "feet", "bottom"]);

@@ -126,7 +126,7 @@ fn legal_moves_at_the_end_follow_the_board() {
 // ---- the loop: a feature the board cannot predict -----------------------------------
 
 #[test]
-fn a_pad_onto_a_solid_is_settled_by_the_kernel_and_the_pocket_after_it_is_predicted() {
+fn a_pad_onto_a_solid_and_the_pocket_after_it_are_settled_by_the_kernel() {
     // as the checker alone sees it: the pad is unpredicted, and the pocket on
     // it is legal and waits with it (cad-asm-007 ruling 7), never refused
     let lexicon = Lexicon::base().expect("lexicon");
@@ -144,13 +144,14 @@ fn a_pad_onto_a_solid_is_settled_by_the_kernel_and_the_pocket_after_it_is_predic
     let o = build(BOSS, &dir("boss"));
     assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
     assert_eq!(o.rounds(), 2);
-    assert_eq!(o.settled(), vec!["lug".to_owned()]);
+    assert_eq!(o.settled(), vec!["lug".to_owned(), "hole".to_owned()]);
     assert_eq!(o.unpredicted(), 0);
     let source = |l: &str| o.features().iter().find(|f| f.label == l).map(|f| f.source);
     assert_eq!(source("plate"), Some(Source::Predicted));
     assert_eq!(source("lug"), Some(Source::Settled));
-    // the pocket was predicted from the facts the kernel gave for the pad, and the kernel agreed
-    assert_eq!(source("hole"), Some(Source::Predicted));
+    // through a solid of two pads the board cannot judge the pocket's circle
+    // inside both faces it passes: the kernel's too (T5.0, gen-33)
+    assert_eq!(source("hole"), Some(Source::Settled));
     assert_eq!(o.kernel().map(|k| k.solids), Some(1));
     // the board now holds the kernel's facts for the pad
     let lug = o.board().find("lug").expect("lug");

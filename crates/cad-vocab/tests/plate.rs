@@ -314,15 +314,15 @@ fn known_facts_settle_an_unpredicted_feature() {
         },
     );
     let r = check_with(BOSS, &lexicon(), &known);
-    assert!(r.is_clean(), "{:?}", r.problems());
+    assert!(!r.has_errors(), "{:?}", r.problems());
     assert_eq!(r.settled(), vec!["lug".to_owned()]);
-    assert_eq!(r.unpredicted(), 0);
-    // the pocket was predicted from the facts given
-    let hole = r.board().find("hole").expect("hole");
-    let at = r.board().cursor_after("hole").expect("cursor");
+    // the pocket no longer waits on the lug, but on its own faces: through
+    // a solid of two pads the board cannot judge its circle inside both
+    // faces it passes, so it is the kernel's (T5.0, gen-33)
+    assert_eq!(r.unpredicted(), 1);
     assert!(matches!(
-        r.board().feature_state(hole, at),
-        Some(cad_board::api::board::FeatureState::Built(f)) if f.euler.genus == 1 && f.euler.vertices == 20
+        r.problems(),
+        [p] if matches!(&p.kind, ProblemKind::Unpredicted { word, crossing: None, .. } if word == "pocket")
     ));
 }
 

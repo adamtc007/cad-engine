@@ -19,7 +19,7 @@ use crate::frame::Frame;
 use crate::interface::{InterfaceId, Mismatch};
 use crate::kinds::{EdgeKind, FeatureKind, Reaction, SketchGeometryKind, TopologyKind};
 use crate::ledger::{AssemblyDof, Euler, Ledger, SketchDof, Unsupported};
-use crate::operand::{Cut, Meeting, Pattern, SolidOp, TurnAxis};
+use crate::operand::{Cut, Dressed, Meeting, Pattern, SolidOp, TurnAxis};
 use crate::reference::{LostReason, Query, Resolution};
 use crate::section::{Lathe, OnTurned, Section as HalfSection};
 use crate::select::{ElementSet, Orientation, RefExpr, RefId, cuts, sweeps};
@@ -274,6 +274,13 @@ pub enum NodeFact {
     /// and what the faces swept from it are named by.
     Element(crate::element::SketchElement),
     Cut(Cut),
+    /// What a fillet's or chamfer's edges are, judged on the kernel's shape
+    /// of the solid before it (T5.0).
+    Dressed(Dressed),
+    /// A pad standing on a face of the one pad before it, its outline
+    /// strictly inside that face, apart from every cut and dress-up before
+    /// it (REG-A4, T5.0).
+    Boss,
     Pattern(Pattern),
     /// The axis a revolve or a groove turns about.
     Turn(TurnAxis),
@@ -422,6 +429,21 @@ impl Board {
             NodeFact::Cut(c) => {
                 self.feature_kind(id)?;
                 Fact::Cut(c)
+            }
+            NodeFact::Dressed(d) => {
+                if !matches!(
+                    self.feature_kind(id)?,
+                    FeatureKind::Fillet | FeatureKind::Chamfer
+                ) {
+                    return Err(BoardError::NotAFeature(id));
+                }
+                Fact::Dressed(d)
+            }
+            NodeFact::Boss => {
+                if self.feature_kind(id)? != FeatureKind::Pad {
+                    return Err(BoardError::NotAFeature(id));
+                }
+                Fact::Boss
             }
             NodeFact::Pattern(p) => {
                 self.feature_kind(id)?;
@@ -651,6 +673,24 @@ impl Board {
             .iter()
             .find_map(|f| if let Fact::Cut(c) = f { Some(*c) } else { None })
             .unwrap_or(Cut::Through)
+    }
+
+    /// What a dress-up's edges were judged to be, where they were.
+    pub(crate) fn dressed(&self, dress: NodeId) -> Option<Dressed> {
+        self.facts(dress.key()).iter().find_map(|f| {
+            if let Fact::Dressed(d) = f {
+                Some(*d)
+            } else {
+                None
+            }
+        })
+    }
+
+    /// Whether a pad was judged to stand on a face of the pad before it.
+    pub(crate) fn boss(&self, pad: NodeId) -> bool {
+        self.facts(pad.key())
+            .iter()
+            .any(|f| matches!(f, Fact::Boss))
     }
 
     /// The frame of a sketch, once it is known.
@@ -1482,6 +1522,17 @@ impl Board {
         if profiles.is_empty() {
             return Err(Gap::NoProfile);
         }
+        // a pad standing on a face, its one outline strictly inside it and
+        // apart from every cut and dress-up before it (REG-A4)
+        if kind == FeatureKind::Pad && self.boss(id) {
+            let [(shape, None)] = profiles.as_slice() else {
+                return Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase));
+            };
+            if self.crossing(id).is_some() {
+                return Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase));
+            }
+            return postcondition(self.facts_before(id)?, &[Step::Boss { shape: *shape }]);
+        }
         // the sketch is a set of outlines, each with its holes; the word composes
         // the delta of each group, and a group the board cannot derive is a gap
         let mut steps = Vec::new();
@@ -2096,9 +2147,17 @@ impl Board {
         Ok(Delta::between(before, built(feature)?))
     }
 
-    /// A fillet or chamfer: `n` isolated line edges change the counts by `n`
-    /// local operations (verified, `cad-freecad/tests/rehearsal.rs`). Anything
-    /// else (a circle, edges that meet at a vertex) is the kernel's to say.
+    /// A fillet or chamfer, by what its edges were judged to be on the
+    /// kernel's shape of the solid before it (T5.0): `n` isolated line edges
+    /// change the counts by `n` local operations (verified,
+    /// `cad-freecad/tests/rehearsal.rs`); a chamfer round one planar face,
+    /// or a fillet round both ends of a prism's sides, by its loops
+    /// (REG-A1, REG-A3); a chamfer of a hole's rim by the rim (REG-A2).
+    /// Each apart from every earlier cut and dress-up, by footprint and by
+    /// the faces it touches (cad-core-007 ruling 1), the rim's own cut
+    /// aside. Anything else (a circle not a rim, edges that meet otherwise,
+    /// an edge ending on a face an earlier cut or dress-up made) is the
+    /// kernel's to say.
     fn local_op(&self, id: NodeId) -> Result<Facts, Gap> {
         let reference = self.feature_edges(id).ok_or(Gap::NotModelled)?;
         let set = match self.resolution(reference) {
@@ -2108,28 +2167,62 @@ impl Board {
                 return Err(Gap::NeedsReference);
             }
         };
-        let lines: Vec<(crate::topology::Vec3, crate::topology::Vec3)> = set
-            .edges
-            .iter()
-            .filter_map(|e| match e.curve {
-                Curve::Line { from, to } => Some((from, to)),
-                Curve::Circle { .. } | Curve::Other => None,
-            })
-            .collect();
-        let meet = |a: &(crate::topology::Vec3, crate::topology::Vec3),
-                    b: &(crate::topology::Vec3, crate::topology::Vec3)| {
-            near3(a.0, b.0) || near3(a.0, b.1) || near3(a.1, b.0) || near3(a.1, b.1)
+        let rehearse = Err(Gap::NeedsRehearsal(Reaction::LocalOperation));
+        let kind = self.feature_kind(id).map_err(|_| Gap::NotModelled)?;
+        let step = match self.dressed(id) {
+            Some(Dressed::Isolated) => {
+                let lines: Vec<(crate::topology::Vec3, crate::topology::Vec3)> = set
+                    .edges
+                    .iter()
+                    .filter_map(|e| match e.curve {
+                        Curve::Line { from, to } => Some((from, to)),
+                        Curve::Circle { .. } | Curve::Other => None,
+                    })
+                    .collect();
+                let meet =
+                    |a: &(crate::topology::Vec3, crate::topology::Vec3),
+                     b: &(crate::topology::Vec3, crate::topology::Vec3)| {
+                        near3(a.0, b.0) || near3(a.0, b.1) || near3(a.1, b.0) || near3(a.1, b.1)
+                    };
+                let isolated = lines.len() == set.edges.len()
+                    && lines
+                        .iter()
+                        .enumerate()
+                        .all(|(i, a)| lines.iter().skip(i.saturating_add(1)).all(|b| !meet(a, b)));
+                if !isolated || lines.is_empty() {
+                    return rehearse;
+                }
+                let edges = u32::try_from(lines.len()).map_err(|_| Gap::Underflow)?;
+                Step::LocalOp { edges }
+            }
+            // the classes the register's v0.2 found and the owner ruled:
+            // a chamfer round one face, a fillet round both ends of the sides
+            Some(Dressed::Loops { loops, edges })
+                if matches!(
+                    (kind, loops),
+                    (FeatureKind::Chamfer, 1) | (FeatureKind::Fillet, 2)
+                ) && usize::try_from(edges).ok() == Some(set.edges.len()) =>
+            {
+                Step::Loops { edges }
+            }
+            // the rim of the cut it is written round (`around`), apart from
+            // every other cut and dress-up before it
+            Some(Dressed::Rim) if kind == FeatureKind::Chamfer && set.edges.len() == 1 => {
+                let Some(RefExpr::Around(cut)) = self.ref_expr(reference) else {
+                    return rehearse;
+                };
+                if !self.is_cut(cut) || self.crossing_past(id, &[cut]).is_some() {
+                    return rehearse;
+                }
+                return postcondition(self.facts_before(id)?, &[Step::Rim]);
+            }
+            Some(Dressed::Loops { .. } | Dressed::Rim | Dressed::OnEarlier | Dressed::Other)
+            | None => return rehearse,
         };
-        let isolated = lines.len() == set.edges.len()
-            && lines
-                .iter()
-                .enumerate()
-                .all(|(i, a)| lines.iter().skip(i.saturating_add(1)).all(|b| !meet(a, b)));
-        if !isolated || lines.is_empty() {
-            return Err(Gap::NeedsRehearsal(Reaction::LocalOperation));
+        if self.crossing(id).is_some() {
+            return rehearse;
         }
-        let edges = u32::try_from(lines.len()).map_err(|_| Gap::Underflow)?;
-        postcondition(self.facts_before(id)?, &[Step::LocalOp { edges }])
+        postcondition(self.facts_before(id)?, &[step])
     }
 
     /// Record the kernel's verdict on a feature. Built facts must balance

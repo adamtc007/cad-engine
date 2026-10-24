@@ -694,6 +694,7 @@ mod tests {
             bounds: None,
             source: None,
             from: None,
+            carved: false,
         }
     }
 

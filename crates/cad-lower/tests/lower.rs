@@ -238,6 +238,7 @@ fn pad_shape() -> Shape {
         bounds: None,
         source: None,
         from: None,
+        carved: false,
     };
     let faces = vec![
         plane("Face1", [0.0, -1.0, 0.0], 0.0, Origin::Lateral),

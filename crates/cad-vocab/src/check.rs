@@ -637,13 +637,37 @@ pub(crate) fn footprint(
     outlines: &[Profile],
     depth: Option<f64>,
 ) -> Option<Footprint> {
+    let (k, sign, c, regions) = world_regions(frame, outlines)?;
+    let span = match depth {
+        None => (f64::NEG_INFINITY, f64::INFINITY),
+        Some(d) if sign > 0.0 => (c - d, c),
+        Some(d) => (c, c + d),
+    };
+    Footprint::new(k, span, regions)
+}
+
+/// What a pad drawn in `frame` stands in: its outlines, from the sketch
+/// plane out along its normal by `length` (REG-A4).
+pub(crate) fn standing(frame: Frame, outlines: &[Profile], length: f64) -> Option<Footprint> {
+    let (k, sign, c, regions) = world_regions(frame, outlines)?;
+    let span = if sign > 0.0 {
+        (c, c + length)
+    } else {
+        (c - length, c)
+    };
+    Footprint::new(k, span, regions)
+}
+
+/// The world axis a frame's normal runs along, which way, where its plane
+/// lies along it, and its outlines in the other two axes.
+fn world_regions(frame: Frame, outlines: &[Profile]) -> Option<(usize, f64, f64, Vec<Region>)> {
     let (k, sign) = world_axis(frame.n())?;
     let (a, b) = match k {
         0 => (1, 2),
         1 => (0, 2),
         _ => (0, 1),
     };
-    let outlines = outlines
+    let regions = outlines
         .iter()
         .map(|p| {
             in_world(p, frame, a, b).map(|w| match &w.kind {
@@ -669,12 +693,7 @@ pub(crate) fn footprint(
         })
         .collect::<Option<Vec<Region>>>()?;
     let c = *frame.origin().get(k)?;
-    let span = match depth {
-        None => (f64::NEG_INFINITY, f64::INFINITY),
-        Some(d) if sign > 0.0 => (c - d, c),
-        Some(d) => (c, c + d),
-    };
-    Footprint::new(k, span, outlines)
+    Some((k, sign, c, regions))
 }
 
 impl BasePad {
@@ -3477,6 +3496,16 @@ mod tests {
         r.problems.iter().map(|p| p.kind.clone()).collect()
     }
 
+    /// The problems but the notes that a step is the kernel's to say: a
+    /// through cut on a face the kernel has not framed yet is one (T5.0,
+    /// gen-33: not judged inside its faces, so not predicted).
+    fn decided(r: &Report) -> Vec<ProblemKind> {
+        kinds(r)
+            .into_iter()
+            .filter(|k| !matches!(k, ProblemKind::Unpredicted { .. }))
+            .collect()
+    }
+
     fn has(src: &str, kind: ProblemKind) -> bool {
         kinds(&run(src)).contains(&kind)
     }
@@ -3495,6 +3524,8 @@ mod tests {
 
     const OUTLINE: &str = "xy sketch outline :at 0 mm origin 40 mm 20 mm rect end-sketch\n";
     const BORE: &str = "xy sketch bore :at 10 mm 12 mm 10 mm at Ø10 mm circle end-sketch\n";
+    /// A Ø10 circle on the outline's top reaching past its left edge.
+    const OVERHANG: &str = "xy sketch bore :at 10 mm 3 mm 10 mm at Ø10 mm circle end-sketch\n";
     /// A 10 × 5 rectangle strictly inside the 40 × 20 outline.
     const CUT: &str = "xy sketch notch :at 10 mm 5 mm 5 mm at 10 mm 5 mm rect end-sketch\n";
 
@@ -3797,7 +3828,7 @@ mod tests {
         let r = run(&format!(
             "{SPOT}{DRILL}{PLATE}plate top-of drill :centre 10 mm 5 mm :dia Ø6 mm :as h\n"
         ));
-        assert!(r.is_clean(), "{:?}", r.problems);
+        assert!(decided(&r).is_empty(), "{:?}", r.problems);
         assert_eq!(r.stack, vec![Ty::Solid, Ty::Solid]);
         assert_eq!(r.board.names(), vec!["o", "plate", "h.s.s", "h.hole"]);
         let sketch = r.board.find("h.s.s").unwrap();
@@ -3840,7 +3871,7 @@ mod tests {
             vec![named("dia", NamedWhy::Missing)]
         );
         assert_eq!(
-            kinds(&call(":centre 10 mm 5 mm :dia Ø6 mm :depth 4 mm")),
+            decided(&call(":centre 10 mm 5 mm :dia Ø6 mm :depth 4 mm")),
             vec![named("depth", NamedWhy::Unknown)]
         );
         assert_eq!(
@@ -3890,7 +3921,7 @@ mod tests {
         let r = run(&format!(
             "{SPOTS}{DRILLS}{PLATE}plate top-of drills :centres -20 mm 0 mm 0 mm 10 mm 20 mm 0 mm :dia Ø6 mm :as h\n"
         ));
-        assert!(r.is_clean(), "{:?}", r.problems);
+        assert!(decided(&r).is_empty(), "{:?}", r.problems);
         assert_eq!(r.board.names(), vec!["o", "plate", "h.s.s", "h.hole"]);
         let sketch = r.board.find("h.s.s").unwrap();
         let centres: Vec<[f64; 2]> = r
@@ -3915,7 +3946,7 @@ mod tests {
         let one = run(&format!(
             "{SPOTS}{DRILLS}{PLATE}plate top-of drills :centres 5 mm 5 mm :dia Ø6 mm :as h\n"
         ));
-        assert!(one.is_clean(), "{:?}", one.problems);
+        assert!(decided(&one).is_empty(), "{:?}", one.problems);
         assert_eq!(
             one.board.elements(one.board.find("h.s.s").unwrap()).len(),
             1
@@ -3956,7 +3987,7 @@ mod tests {
             ["two points are the same"]
         );
         assert_eq!(why(&call("10 mm 5 deg")), ["each coordinate is a length"]);
-        assert!(call("10 mm 5 mm 20 mm 5 mm").is_clean());
+        assert!(decided(&call("10 mm 5 mm 20 mm 5 mm")).is_empty());
         // none given: the key has no value
         assert!(!call("").is_clean());
     }
@@ -4729,12 +4760,13 @@ mod tests {
         assert!(kinds(&r).contains(&ProblemKind::SketchStillOpen));
     }
 
-    /// Law 8: a pad onto an existing solid cannot be predicted from the counts.
-    /// It is reported and counted, never silent.
+    /// Law 8: a pad onto an existing solid that reaches past the face it
+    /// stands on cannot be predicted from the counts. It is reported and
+    /// counted, never silent.
     #[test]
     fn a_second_pad_is_unpredicted_and_counted() {
         let r = run(&format!(
-            "{OUTLINE}{BORE}outline 10 mm pad\nbore 5 mm pad :as second\n"
+            "{OUTLINE}{OVERHANG}outline 10 mm pad\nbore 5 mm pad :as second\n"
         ));
         assert_eq!(r.unpredicted, 1);
         assert!(matches!(
@@ -4744,6 +4776,29 @@ mod tests {
         assert!(!r.has_errors());
     }
 
+    /// REG-A4 (register v0.2, T5.0): a pad standing on the top of the pad
+    /// before it, its one outline strictly inside the top and apart from
+    /// every cut before it, is the blind cut of its profile turned out:
+    /// a Ø10 boss on the 40 × 20 × 10 plate adds (2,3,2,3,0,0).
+    #[test]
+    fn a_boss_strictly_inside_the_top_is_predicted() {
+        let r = run(&format!(
+            "{OUTLINE}{BORE}outline 10 mm pad\nbore 5 mm pad :as second\n"
+        ));
+        assert!(r.is_clean(), "{:?}", r.problems);
+        let second = r.board.find("second").unwrap();
+        let facts = r.board.postcondition(second).unwrap();
+        assert_eq!(
+            (
+                facts.euler.vertices,
+                facts.euler.edges,
+                facts.euler.faces,
+                facts.euler.loops
+            ),
+            (10, 15, 8, 9)
+        );
+    }
+
     /// cad-asm-007 ruling 7 (was ruling 8): a word that acts on the solid of a
     /// base the rules cannot decide is legal and waits for the kernel with it:
     /// unpredicted, counted and reported, never refused and never `NoSolid`.
@@ -4751,7 +4806,7 @@ mod tests {
     fn a_pocket_after_an_unpredicted_pad_waits_with_it() {
         let gap = Gap::NeedsRehearsal(Reaction::BooleanWithBase);
         let r = run(&format!(
-            "{OUTLINE}{BORE}{CUT}outline 10 mm pad\nbore 5 mm pad :as second\nnotch through pocket\n"
+            "{OUTLINE}{OVERHANG}{CUT}outline 10 mm pad\nbore 5 mm pad :as second\nnotch through pocket\n"
         ));
         assert_eq!(
             kinds(&r),
@@ -4961,6 +5016,7 @@ mod tests {
             bounds: None,
             source: None,
             from: None,
+            carved: false,
         };
         let mut faces = vec![
             face("Face1", [0.0, -1.0, 0.0], [20.0, 0.0, 5.0], Origin::Lateral),

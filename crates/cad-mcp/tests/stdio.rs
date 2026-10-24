@@ -776,10 +776,11 @@ async fn the_dressed_housing_checks_without_errors_and_builds() {
     // no kernel yet: the references are symbolic, and the words that wait on them say so, as warnings
     assert_eq!(k["ok"], true, "{k}");
     assert_eq!(k["errors"], 0);
-    // `check` has no kernel: the bolt holes drawn on the block's top after the
-    // bore (they may cross it), the fillet and the chamfer of a circle are
+    // `check` has no kernel: the bore on the block's top not yet framed (so
+    // its circle is not judged inside the face, T5.0), the bolt holes after
+    // it (they may cross it), the fillet and the chamfer of a circle are
     // undecided here, legal and waiting (cad-asm-007 ruling 7); `build` settles them
-    assert_eq!(k["unpredicted"], 6, "{k}");
+    assert_eq!(k["unpredicted"], 7, "{k}");
     let sev: Vec<&str> = k["diagnostics"]
         .as_array()
         .unwrap()
@@ -808,7 +809,8 @@ async fn the_dressed_housing_checks_without_errors_and_builds() {
     let b = c.call("build", json!({ "path": dressed() })).await;
     assert_eq!(b["status"], "built", "{b}");
     assert_eq!(b["unpredicted"], 0);
-    assert_eq!(b["settled"], json!(["lead-in"]));
+    // the lead-in, a chamfer of the bore's rim, is predicted (REG-A2, T5.0)
+    assert_eq!(b["settled"], json!([]));
     let pi = std::f64::consts::PI;
     let expect =
         576000.0 - 24000.0 * pi - 3840.0 * pi - 100.0 * (1.0 - pi / 4.0) * 60.0 - pi * 61.0 / 3.0;
@@ -821,7 +823,7 @@ async fn the_dressed_housing_checks_without_errors_and_builds() {
         .iter()
         .find(|f| f["feature"] == "lead-in")
         .unwrap();
-    assert_eq!(lead_in["source"], "settled");
+    assert_eq!(lead_in["source"], "predicted");
 }
 
 /// A plate whose hole's diameter is not given, and a cover not yet designed.

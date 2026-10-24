@@ -25,9 +25,9 @@ If you have the GUI renderer set up, you can add: *"Render the sheet."*
 
 - **The section through the bore's axis.** The diameter is dimensioned there, on the cut, where a draughtsman would
   put it.
-- **The lead-in chamfer.** It is the one feature the board did not predict: a chamfer on a circle is the kernel's to
-  count. The board says so before the build (`NeedsRehearsal(LocalOperation)`), and the build settles it from
-  FreeCAD's report. Every other feature was predicted and FreeCAD agreed.
+- **The lead-in chamfer.** Until T5.0 it was the one feature the board did not predict. The register found it settled
+  alike in every housing, and the owner ruled the row: a chamfer of a hole's rim, strictly inside the face and apart
+  from every other cut and dress-up, adds (+1,+2,+1,+1,0,0). Every feature is now predicted, and FreeCAD agreed.
 - **The source's dimension lines.** For example, `block top-of housing-views top-of dimension :kind distance-x`. A
   dimension is written against the faces it is between, never against a view's edge numbers.
 
@@ -40,7 +40,7 @@ If you have the GUI renderer set up, you can add: *"Render the sheet."*
 | bore Ø (in the section) | 40, drawn `⌀40.00 mm` |
 | overall length × width × height | 120 × 80 × 60, each drawn as predicted |
 | bolt pattern | 80 × 50, centre to centre |
-| features | block, bored, holes, corners predicted; lead-in settled, (27, 41, 16, 26, 1, 5) |
+| features | block, bored, holes, corners and lead-in predicted; the lead-in (27, 41, 16, 26, 1, 5) |
 | liveness | 20 resolved, 0 ambiguous, 0 lost |
 
 As the build records them, which `demos/run.sh` and `cad-mcp demo` hold the build to:
@@ -52,7 +52,7 @@ dimension.bore-diameter	Some(40.0) drawn Some("⌀40.00 mm")
 dimension.overall-length	Some(120.0) drawn Some("120.00 mm")
 dimension.overall-height	Some(60.0) drawn Some("60.00 mm")
 dimension.bolts-across	Some(80.0) drawn Some("80.00 mm")
-feature.lead-in	settled (27,41,16,26,1,5) solids 1
+feature.lead-in	predicted (27,41,16,26,1,5) solids 1
 interface.bore	resolved to Face15
 ```
 

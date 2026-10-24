@@ -466,6 +466,8 @@ impl Outlines<Cad> for Board {
                 | Fact::Element(_)
                 | Fact::Turn(_)
                 | Fact::Cut(_)
+                | Fact::Dressed(_)
+                | Fact::Boss
                 | Fact::Pattern(_)
                 | Fact::Frame(_)
                 | Fact::Footprint(_)

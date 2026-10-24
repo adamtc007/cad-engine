@@ -24,6 +24,7 @@
 
 mod check;
 mod choice;
+mod dressed;
 mod geom;
 mod lexicon;
 mod pack;
