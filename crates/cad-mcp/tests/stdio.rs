@@ -996,8 +996,8 @@ async fn an_assemblys_build_carries_its_instances_and_interfaces_its_parts() {
     assert_eq!(r["interfaces"][0]["interface"], "journal");
 }
 
-/// The mated headstock, drawn (T3.4; examples/headstock-capped.cad), beside its parts: a copy without the
-/// SVG and PDF exports, which would start the GUI renderer.
+/// The mated headstock, drawn (T3.4; examples/headstock.cad since T4.6
+/// step 0), beside every example's file, in a directory of the test's own.
 fn headstock_mated() -> String {
     let examples = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples");
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target/mcp-headstock");
@@ -1008,21 +1008,19 @@ fn headstock_mated() -> String {
         std::fs::write(&tmp, text).unwrap();
         std::fs::rename(&tmp, dir.join(name)).unwrap();
     };
-    for f in ["spindle-housing-interfaces.cad", "bearing-cap.cad"] {
-        put(f, std::fs::read_to_string(examples.join(f)).unwrap());
+    for e in std::fs::read_dir(&examples).unwrap() {
+        let p = e.unwrap().path();
+        if p.extension().is_some_and(|x| x == "cad") {
+            let name = p.file_name().unwrap().to_string_lossy().into_owned();
+            put(&name, std::fs::read_to_string(&p).unwrap());
+        }
     }
-    let src = std::fs::read_to_string(examples.join("headstock-capped.cad")).unwrap();
-    let headless: String = src
-        .lines()
-        .filter(|l| !l.contains("export :as svg") && !l.contains("export :as pdf"))
-        .map(|l| format!("{l}\n"))
-        .collect();
-    put("headstock.cad", headless);
     dir.join("headstock.cad").to_string_lossy().into_owned()
 }
 
-/// The build answer for the mated headstock (T3.2 step 5) carries the mates
-/// with their states and the fit, the mobility after every mate and each
+/// The build answer for the mated headstock (T3.2 step 5; the lathe's
+/// headstock since T4.6 step 0) carries the mates with their states and the
+/// fit, the mobility after every mate and each
 /// instance's freedoms, and the interference clear by bounds or asked; the
 /// check answer checks the mates against the parts' own files.
 #[tokio::test]
@@ -1037,7 +1035,7 @@ async fn build_of_the_headstock_answers_with_mates_mobility_and_the_fit() {
         .collect();
     assert!(errors.is_empty(), "{checked}");
     let r = c.call("build", json!({ "path": headstock_mated() })).await;
-    assert_eq!(r["status"], "partial", "{r}");
+    assert_eq!(r["status"], "built", "{r}");
     // every build reports its kernel calls against its budget, and the
     // rounds answered from an earlier run (cad-asm-003 rulings 4 and 5)
     assert!(
@@ -1047,8 +1045,8 @@ async fn build_of_the_headstock_answers_with_mates_mobility_and_the_fit() {
         "{r}"
     );
     assert!(r["repeated_rounds"].as_u64().is_some(), "{r}");
-    // the liveness ledger beside the three (T4.2): the pending spindle's
-    // journal is pending, nothing Lost or Ambiguous, the calls stated
+    // the liveness ledger beside the three (T4.2): nothing Lost or
+    // Ambiguous, the calls stated
     let l = &r["liveness"];
     assert_eq!(
         (l["lost"].as_u64(), l["ambiguous"].as_u64()),
@@ -1060,31 +1058,31 @@ async fn build_of_the_headstock_answers_with_mates_mobility_and_the_fit() {
     assert!(l["wall_clock_ms"].as_u64().is_some(), "{l}");
     let a = &r["assembly"];
     let mates = a["mates"].as_array().unwrap();
-    assert_eq!(mates.len(), 5, "{a}");
-    assert_eq!(mates[0]["mate"], "cap-1-seated");
+    assert_eq!(mates.len(), 10, "{a}");
+    assert_eq!(mates[0]["mate"], "shell-1-seated");
     assert_eq!(mates[0]["mating"], "face-on-face");
-    assert_eq!(mates[0]["state"], "solved");
-    assert_eq!(mates[4]["state"], "pending");
+    assert!(mates.iter().all(|m| m["state"] == "solved"), "{a}");
+    assert_eq!(mates[4]["mate"], "running");
     assert!(
         mates[4]["fit"]
             .as_str()
-            .is_some_and(|f| f.contains("H7") && f.contains("open")),
+            .is_some_and(|f| f.contains("H7/g6") && f.contains("clearance")),
         "{a}"
     );
-    assert_eq!(a["dof"]["mobility"], 6);
+    assert_eq!(a["dof"]["mobility"], 1);
     let after: Vec<i64> = a["dof"]["after"]
         .as_array()
         .unwrap()
         .iter()
         .map(|m| m["mobility"].as_i64().unwrap())
         .collect();
-    assert_eq!(after, [15, 12, 9, 6, 6]);
-    let spindle = &a["dof"]["each"][3];
+    assert_eq!(after, [27, 24, 21, 18, 14, 13, 10, 7, 4, 1]);
+    let spindle = &a["dof"]["each"][5];
     assert_eq!(
         (spindle["instance"].as_str(), spindle["dof"].as_i64()),
-        (Some("spindle-1"), Some(6))
+        (Some("spindle-1"), Some(1))
     );
-    assert_eq!(spindle["pending"], true);
+    assert_eq!(spindle["pending"], false);
     assert!(
         a["dof"]["note"]
             .as_str()
@@ -1202,13 +1200,13 @@ fn the_rehearsal_budget_is_read_from_the_environment() {
 }
 
 /// `bom` (T3.4 step 2) builds an assembly and answers with its bill of
-/// materials: the headstock's parts by first instance, the caps counted, the
-/// made parts' volumes from their own builds, the tbd spindle with none.
+/// materials: the headstock's parts by first instance, the shells counted,
+/// the made parts' volumes from their own builds, each with its file.
 #[tokio::test]
 async fn bom_lists_the_headstocks_parts_by_first_instance() {
     let mut c = Client::start().await;
     let r = c.call("bom", json!({ "path": headstock_mated() })).await;
-    assert_eq!(r["status"], "partial", "{r}");
+    assert_eq!(r["status"], "built", "{r}");
     // the headstock writes `bom` (T3.4 step 4): the bill is the one recorded
     assert_eq!(r["recorded"], true);
     let items = r["bom"].as_array().expect("items");
@@ -1227,13 +1225,14 @@ async fn bom_lists_the_headstocks_parts_by_first_instance() {
         rows,
         [
             (1, "housing", 1, false),
-            (2, "cap", 2, false),
-            (3, "spindle", 1, true)
+            (2, "lobed-shell", 2, false),
+            (3, "lathe-spindle", 1, false),
+            (4, "drive-cap", 1, false),
+            (5, "nose-cap", 1, false)
         ]
     );
-    assert!(items[0]["volume"].as_f64().unwrap() > 0.0);
-    assert!(items[2]["volume"].is_null());
-    assert_eq!(items[2]["file"], Value::Null);
+    assert!(items.iter().all(|i| i["volume"].as_f64().unwrap() > 0.0));
+    assert_eq!(items[1]["file"], "bearing-shell.cad");
 }
 
 /// The server reads and writes only inside the project (cad-asm-007 ruling

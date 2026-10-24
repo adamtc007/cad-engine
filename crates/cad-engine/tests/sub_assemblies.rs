@@ -3,8 +3,8 @@
 //! headstock as an assembly of its own, into its own directory, and brings it
 //! onto this board as one unit with what its build recorded: the box its
 //! links fill, its made parts' volume, how many instances it holds, its
-//! mobility, and the interfaces it exposes outward (`cap-2 interface
-//! bolt-holes expose`), placed where its instances are, in its own frame. Its
+//! mobility, and the interfaces it exposes outward (`cap-2.bolts expose`),
+//! placed where its instances are, in its own frame. Its
 //! mates are not solved again; its instances are not addressable from above.
 //! It lowers to a link to its own document's container of links, and a tbd
 //! part inside it makes the whole Partial.
@@ -27,12 +27,12 @@ use cad_engine::api::{Failure, Outcome, Persistent, Status, build_file_with, che
 use cad_vocab::api::Lexicon;
 use std::path::{Path, PathBuf};
 
-const HOUSING: &str = include_str!("../../../examples/spindle-housing-interfaces.cad");
-const CAP: &str = include_str!("../../../examples/bearing-cap.cad");
-const HEADSTOCK: &str = include_str!("../../../examples/headstock-capped.cad");
+const EXAMPLES: &str = "../../examples";
+const HEADSTOCK: &str = include_str!("../../../examples/headstock.cad");
 
-/// The headstock mated, above its drawing (T3.4 step 4; its own `base`
-/// exposed outward): what these tests add to.
+/// The headstock mated, above its drawing (examples/headstock.cad since T4.6
+/// step 0; its own `base`, `feet` and `drive-end` exposed outward): what
+/// these tests add to.
 fn mated() -> &'static str {
     HEADSTOCK
         .split("\n\\ The drawing")
@@ -40,15 +40,21 @@ fn mated() -> &'static str {
         .expect("the mated headstock")
 }
 
-/// The headstock, exposing outward the housing's bore, the lower cap's bolt
-/// holes (that cap is turned over), the tbd spindle's journal, and a face to
-/// stand it by.
+/// The headstock with a tbd chuck on the spindle's nose (its mate pending,
+/// placed by hand clear meanwhile), exposing outward the spindle's second
+/// journal, the nose cap's bolt holes (that cap is turned to face along the
+/// bore), the chuck's register and the drive end's face.
 fn headstock() -> String {
     format!(
-        "{}\nhousing-1 interface bore expose :kind bore :as spindle-bore\n\
-         cap-2 interface bolt-holes expose :kind bolt-pattern :as hold-down\n\
-         spindle-1 interface journal expose :kind journal :as spindle-journal\n\
-         housing-1 interface bottom expose :kind face :as underside\n",
+        "{}\ntbd part :as chuck :envelope Ø150 mm 80 mm\n\
+         chuck expose :kind bore :nominal Ø110 mm :as register\n\
+         chuck instance :as chuck-1\n\
+         chuck-1 place :at 260 mm 80 mm 110 mm :rotate y 90 deg\n\
+         chuck-1.register spindle-1.flange-journal mate :as chuck-on-the-nose\n\
+         spindle-1.bearing-2 expose :kind journal :as nose-journal\n\
+         cap-2.bolts expose :kind bolt-circle :as nose-cap-bolts\n\
+         chuck-1.register expose :kind bore :as chuck-register\n\
+         housing-1.drive-end expose :kind face :as drive-face\n",
         mated()
     )
 }
@@ -61,22 +67,23 @@ bed expose :kind face :as top
 headstock instance :as headstock-1
 bed instance :as bed-1
 bed-1 ground
-headstock-1 place :at 0 mm 0 mm 115 mm
-headstock-1 interface underside bed-1 interface top mate :as on-the-bed
+headstock-1 place :at 0 mm 0 mm 100 mm
+headstock-1 interface base bed-1 interface top mate :as on-the-bed
 ";
 
-/// A scratch design directory holding the headstock and its parts, and a
-/// top-level assembly.
+/// A scratch design directory holding every example's file, the headstock
+/// (`headstock` its source) and a top-level assembly.
 fn design(name: &str, headstock: &str, top: &str) -> (PathBuf, PathBuf) {
     let dir = Path::new("target/engine-out/sub-assemblies").join(name);
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    for (f, src) in [
-        ("spindle-housing-interfaces.cad", HOUSING),
-        ("bearing-cap.cad", CAP),
-        ("headstock.cad", headstock),
-        ("lathe.cad", top),
-    ] {
+    for e in std::fs::read_dir(EXAMPLES).unwrap() {
+        let p = e.unwrap().path();
+        if p.extension().is_some_and(|x| x == "cad") {
+            std::fs::copy(&p, dir.join(p.file_name().unwrap())).unwrap();
+        }
+    }
+    for (f, src) in [("headstock.cad", headstock), ("lathe.cad", top)] {
         std::fs::write(dir.join(f), src).unwrap();
     }
     (dir.join("lathe.cad"), dir.join("out"))
@@ -100,10 +107,11 @@ fn near(a: [f64; 3], b: [f64; 3]) -> bool {
     a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-6)
 }
 
-/// The headstock comes up as one unit: its facts are its own build's (four
-/// instances, mobility 6, the spindle's envelope its placeholder volume, the
-/// three made parts' volume), the interfaces it exposes are placed where its
-/// instances are, and the whole is Partial for the tbd spindle and bed.
+/// The headstock comes up as one unit: its facts are its own build's (seven
+/// instances, mobility 7: the spindle's turn and the pending chuck's six, the
+/// chuck's envelope its placeholder volume, the made parts' volume), the
+/// interfaces it exposes are placed where its instances are, and the whole is
+/// Partial for the tbd chuck and bed.
 #[test]
 fn a_sub_assembly_comes_up_as_one_unit_with_its_recorded_facts() {
     let (path, out) = design("unit", &headstock(), LATHE);
@@ -112,32 +120,33 @@ fn a_sub_assembly_comes_up_as_one_unit_with_its_recorded_facts() {
     assert!(o.failures().is_empty());
     let f = facts(&o, "headstock");
     let a = f.assembly.as_ref().expect("a sub-assembly's facts");
-    assert_eq!(a.instances, 4);
-    assert_eq!(a.mobility, 6);
-    let spindle = std::f64::consts::PI * 25.0 * 25.0 * 300.0;
-    assert!(
-        (a.placeholders - spindle).abs() < 1e-3,
-        "{}",
-        a.placeholders
-    );
-    // the made parts' volume: the housing and two caps, as each built alone
+    assert_eq!(a.instances, 7);
+    assert_eq!(a.mobility, 7);
+    let chuck = std::f64::consts::PI * 75.0 * 75.0 * 80.0;
+    assert!((a.placeholders - chuck).abs() < 1e-3, "{}", a.placeholders);
+    // the made parts' volume: the housing, two shells, the spindle and the
+    // two caps, as each built alone
     let alone = |file: &str| {
-        let src = std::fs::read_to_string(path.parent().unwrap().join(file)).unwrap();
         let dir = out.with_file_name(format!("alone-{file}"));
         let _ = std::fs::remove_dir_all(&dir);
-        let o = cad_engine::api::build_with(&src, &Persistent::new(), &dir);
+        let o = cad_engine::api::build_file(&path.with_file_name(file), &dir);
         o.kernel().unwrap().volume
     };
-    let made = alone("spindle-housing-interfaces.cad") + 2.0 * alone("bearing-cap.cad");
+    let made = alone("headstock-housing.cad")
+        + 2.0 * alone("bearing-shell.cad")
+        + alone("spindle.cad")
+        + alone("drive-cap.cad")
+        + alone("nose-cap.cad");
     assert!(
         (f.volume - made).abs() < 1e-3,
         "{} against {made}",
         f.volume
     );
-    // the box its links fill, the spindle's envelope among them
-    assert!(near(f.envelope.min, [0.0, 0.0, -15.0]), "{:?}", f.envelope);
+    // the box its links fill, from the spindle's drive end to the chuck's
+    // envelope past its nose
+    assert!(near(f.envelope.min, [-58.0, 0.0, 0.0]), "{:?}", f.envelope);
     assert!(
-        near(f.envelope.max, [120.0, 225.0, 300.0]),
+        near(f.envelope.max, [340.0, 160.0, 200.0]),
         "{:?}",
         f.envelope
     );
@@ -146,48 +155,49 @@ fn a_sub_assembly_comes_up_as_one_unit_with_its_recorded_facts() {
         named,
         [
             "base",
-            "spindle-bore",
-            "hold-down",
-            "spindle-journal",
-            "underside"
+            "feet",
+            "drive-end",
+            "nose-journal",
+            "nose-cap-bolts",
+            "chuck-register",
+            "drive-face"
         ]
     );
-    // the lower cap's outer face, the headstock's own `base`: turned over
-    // with the cap, facing down at its underside
+    // the housing's bottom, the headstock's own `base`: facing down
     match &f.interfaces[0].geometry {
         Some(InterfaceGeometry::Plane(p)) => {
-            assert!(near(p.origin, [60.0, 40.0, -15.0]), "{p:?}");
+            assert!(near(p.origin, [110.0, 80.0, 0.0]), "{p:?}");
             assert!(near(p.normal, [0.0, 0.0, -1.0]));
         }
         other => panic!("{other:?}"),
     }
-    // the bore where the grounded housing has it (59 long: the lead-in's
-    // chamfer takes the last millimetre)
-    match &f.interfaces[1].geometry {
+    // the spindle's second journal where the solver put the spindle: on the
+    // bore's axis, 160 to 200 along the housing, in the nose-end shell
+    match &f.interfaces[3].geometry {
         Some(InterfaceGeometry::Cylinder(c)) => {
-            assert!(near(c.point, [60.0, 40.0, 0.0]), "{c:?}");
-            assert!(near(c.direction, [0.0, 0.0, 1.0]));
-            assert_eq!((c.diameter, c.length), (40.0, 59.0));
+            assert!(near(c.point, [160.0, 80.0, 110.0]), "{c:?}");
+            assert!(near(c.direction, [1.0, 0.0, 0.0]));
+            assert_eq!((c.diameter, c.length), (40.0, 40.0));
         }
         other => panic!("{other:?}"),
     }
-    // the turned-over cap's holes: (x, y, z) to (x, 80 − y, −z), each read
-    // from its least end along the axis again
-    match &f.interfaces[2].geometry {
+    // the nose cap's holes, turned with the cap to run along the bore: on
+    // Ø132 about the axis, each read from its least end
+    match &f.interfaces[4].geometry {
         Some(InterfaceGeometry::Holes(hs)) => {
             assert_eq!(hs.len(), 4);
             assert!(
                 hs.iter()
-                    .any(|h| near(h.point, [20.0, 65.0, -15.0])
-                        && near(h.direction, [0.0, 0.0, 1.0])),
+                    .any(|h| near(h.point, [220.0, 80.0, 176.0])
+                        && near(h.direction, [1.0, 0.0, 0.0])),
                 "{hs:?}"
             );
-            assert!(hs.iter().all(|h| (h.length - 15.0).abs() < 1e-9));
+            assert!(hs.iter().all(|h| (h.length - 10.0).abs() < 1e-9));
         }
         other => panic!("{other:?}"),
     }
     // a tbd part's interface has no geometry, from above as inside
-    assert_eq!(f.interfaces[3].geometry, None);
+    assert_eq!(f.interfaces[5].geometry, None);
     // from above it is one rigid unit: two instances, nothing of its own mates
     let asm = o.assembly().expect("the lathe's facts");
     assert_eq!(asm.instances, 2);
@@ -195,7 +205,7 @@ fn a_sub_assembly_comes_up_as_one_unit_with_its_recorded_facts() {
     assert_eq!(mates, ["on-the-bed"]);
     assert_eq!(asm.mates[0].state, "pending");
     assert_eq!(asm.dof.mobility, 6);
-    // the total is of made parts: the headstock's, not its spindle's envelope
+    // the total is of made parts: the headstock's, not its chuck's envelope
     assert!((asm.volume - made).abs() < 1e-3, "{}", asm.volume);
     let link = o
         .instances()
@@ -203,9 +213,13 @@ fn a_sub_assembly_comes_up_as_one_unit_with_its_recorded_facts() {
         .find(|i| i.name == "headstock-1")
         .unwrap();
     assert!(
-        (link.volume.unwrap() - (made + spindle)).abs() < 1e-3,
+        (link.volume.unwrap() - (made + chuck)).abs() < 1e-3,
         "{link:?}"
     );
+    // the headstock's own tbd chuck is listed, nested under the name the
+    // lathe knows it by (cad-asm-004 ruling 6)
+    let queries: Vec<&str> = o.queries().iter().map(|q| q.node.as_str()).collect();
+    assert_eq!(queries, ["bed", "headstock.chuck"]);
     // the bed's top touches the headstock's underside: asked, and clear
     assert!(
         o.assembly()
@@ -243,9 +257,17 @@ fn a_sub_assembly_is_a_link_to_its_own_documents_container() {
             .any(|l| l == "a = doc.addObject('App::LinkGroup', 'Assembly')")
     );
     assert!(own.contains(
-        "a.ElementList = [doc.getObject('housing_1'), doc.getObject('cap_1'), doc.getObject('cap_2'), doc.getObject('spindle_1')]"
-    ));
-    for l in ["housing_1", "cap_1", "cap_2", "spindle_1"] {
+        "a.ElementList = [doc.getObject('housing_1'), doc.getObject('shell_1'), doc.getObject('shell_2'), doc.getObject('spindle_1'), doc.getObject('cap_1'), doc.getObject('cap_2'), doc.getObject('chuck_1')]"
+    ), "{own}");
+    for l in [
+        "housing_1",
+        "shell_1",
+        "shell_2",
+        "spindle_1",
+        "cap_1",
+        "cap_2",
+        "chuck_1",
+    ] {
         assert!(!py.contains(&format!("'{l}'")), "{l} in:\n{py}");
     }
 }
@@ -256,7 +278,8 @@ fn a_sub_assembly_is_a_link_to_its_own_documents_container() {
 #[test]
 fn a_sub_assemblys_instances_are_not_addressable_from_above() {
     let lex = Lexicon::base().unwrap();
-    let asking = format!("{LATHE}headstock-1 interface bore bed-1 interface top mate :as bored\n");
+    let asking =
+        format!("{LATHE}headstock-1 interface nose-end bed-1 interface top mate :as on-its-end\n");
     let (path, _) = design("hidden", &headstock(), &asking);
     let rep = check_design(
         &std::fs::read_to_string(&path).unwrap(),
@@ -270,7 +293,7 @@ fn a_sub_assemblys_instances_are_not_addressable_from_above() {
         .unwrap_or_else(|| panic!("{:?}", rep.problems()));
     let m = refused.kind.message();
     assert!(
-        m.contains("bore") && m.contains("spindle-bore") && m.contains("underside"),
+        m.contains("nose-end") && m.contains("drive-face") && m.contains("nose-journal"),
         "{m}"
     );
     let naming = format!("{LATHE}cap-1 ground\n");
@@ -298,22 +321,22 @@ fn what_a_sub_assembly_exposes_is_its_instances_interface_as_it_is() {
     let lex = Lexicon::base().unwrap();
     for (line, code, says) in [
         (
-            "housing-1 interface bore expose :kind journal :as wrong-kind\n",
+            "spindle-1.bearing-2 expose :kind bore :as wrong-kind\n",
             "C0076",
-            "that is a bore, not a journal",
+            "that is a journal, not a bore",
         ),
         (
-            "housing-1 interface bore expose :kind bore :nominal Ø42 mm :as wrong-size\n",
+            "spindle-1.bearing-2 expose :kind journal :nominal Ø42 mm :as wrong-size\n",
             "C0076",
             "its nominal is Ø40 mm, not Ø42 mm",
         ),
         (
-            "housing-1 interface bore expose :kind bore :fit H8 :as wrong-fit\n",
+            "spindle-1.bearing-2 expose :kind journal :fit h6 :as wrong-fit\n",
             "C0076",
-            "its fit is H7, not H8",
+            "its fit is g6, not h6",
         ),
         (
-            "cap-1 interface bolt-holes expose :kind bolt-pattern :count 4 off :as laid-again\n",
+            "cap-1.bolts expose :kind bolt-circle :count 4 off :as laid-again\n",
             "C0010",
             "the layout is carried",
         ),
@@ -351,11 +374,18 @@ fn what_a_sub_assembly_exposes_is_its_instances_interface_as_it_is() {
 /// The headstock's parts' interfaces, as their own files declare them.
 fn offers(lex: &Lexicon) -> cad_vocab::api::Offers {
     let mut o = cad_vocab::api::Offers::new();
-    for (f, src) in [
-        ("spindle-housing-interfaces.cad", HOUSING),
-        ("bearing-cap.cad", CAP),
+    for f in [
+        "headstock-housing.cad",
+        "bearing-shell.cad",
+        "spindle.cad",
+        "drive-cap.cad",
+        "nose-cap.cad",
     ] {
-        o.insert(f.to_owned(), cad_vocab::api::check(src, lex).offers());
+        let src = std::fs::read_to_string(Path::new(EXAMPLES).join(f)).unwrap();
+        o.insert(
+            f.to_owned(),
+            check_design(&src, lex, Path::new(EXAMPLES)).offers(),
+        );
     }
     o
 }

@@ -1,7 +1,8 @@
-//! The bill of materials, built (T3.4 step 2): `bom` on the headstock lists
-//! its instances by part with each made part's volume from its own build (a
-//! tbd part's none), and the build's answer carries it; a lathe that holds
-//! the headstock as a sub-assembly lists it as one item with its own bill
+//! The bill of materials, built (T3.4 step 2; on the lathe's headstock and
+//! the lathe since T4.6 step 0): `bom` on the headstock lists its instances
+//! by part with each made part's volume from its own build (a tbd part's
+//! none), and the build's answer carries it; the lathe, which holds the
+//! headstock as a sub-assembly, lists it as one item with its own bill
 //! nested one level. An interface's `:nominal` written as a choice point is
 //! settled by the kernel's facts: the bore is checked of its size at the tip,
 //! and the alternative it is not is refuted there.
@@ -18,48 +19,20 @@
 )] // AGENTS rule 7: test code
 
 use cad_board::api::BomItemFacts;
-use cad_engine::api::{Persistent, Status, build_file_with, build_file_within, build_with};
+use cad_engine::api::{Persistent, Status, build_file_with, build_file_within};
 use std::path::{Path, PathBuf};
 
 const HOUSING: &str = include_str!("../../../examples/spindle-housing-interfaces.cad");
-const CAP: &str = include_str!("../../../examples/bearing-cap.cad");
-const HEADSTOCK: &str = include_str!("../../../examples/headstock-capped.cad");
 
-fn design(name: &str, headstock: &str, top: Option<&str>) -> (PathBuf, PathBuf) {
-    let dir = Path::new("target/engine-out/bom").join(name);
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    for (f, src) in [
-        ("spindle-housing-interfaces.cad", HOUSING),
-        ("bearing-cap.cad", CAP),
-        ("headstock.cad", headstock),
-    ] {
-        std::fs::write(dir.join(f), src).unwrap();
-    }
-    let path = match top {
-        Some(src) => {
-            std::fs::write(dir.join("lathe.cad"), src).unwrap();
-            dir.join("lathe.cad")
-        }
-        None => dir.join("headstock.cad"),
-    };
-    (path, dir.join("out"))
+fn examples() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples")
 }
 
-/// The example as the gate builds it: its drawing's SVG and PDF, which only
-/// the GUI renderer writes, left out.
-fn headless(src: &str) -> String {
-    src.lines()
-        .filter(|l| !l.contains("export :as svg") && !l.contains("export :as pdf"))
-        .map(|l| format!("{l}\n"))
-        .collect()
-}
-
-fn volume_alone(src: &str, name: &str) -> f64 {
-    let out = Path::new("target/engine-out/bom/alone").join(name);
+/// An example's file built where it is, into an output directory of its own.
+fn example(file: &str, out: &str) -> cad_engine::api::Outcome {
+    let out = Path::new("target/engine-out/bom").join(out);
     let _ = std::fs::remove_dir_all(&out);
-    let o = build_with(src, &Persistent::new(), &out);
-    o.kernel().unwrap().volume
+    build_file_with(&examples().join(file), &Persistent::new(), &out)
 }
 
 fn rows(bom: &[BomItemFacts]) -> Vec<(u32, &str, u32, bool, bool)> {
@@ -68,59 +41,64 @@ fn rows(bom: &[BomItemFacts]) -> Vec<(u32, &str, u32, bool, bool)> {
         .collect()
 }
 
-/// The headstock's bill: the housing, two caps, the tbd spindle; each made
-/// part's volume its own build's.
+/// The headstock's five parts, as its bill lists them.
+const HEADSTOCK_ROWS: [(u32, &str, u32, bool, bool); 5] = [
+    (1, "housing", 1, false, true),
+    (2, "lobed-shell", 2, false, true),
+    (3, "lathe-spindle", 1, false, true),
+    (4, "drive-cap", 1, false, true),
+    (5, "nose-cap", 1, false, true),
+];
+
+/// The headstock's bill (examples/headstock.cad, since T4.6 step 0): the
+/// housing, the shell twice, the spindle and the two caps; each part's
+/// volume its own build's.
 #[test]
 fn the_headstocks_bill_lists_its_parts_with_their_volumes() {
-    let (path, out) = design("headstock", &headless(HEADSTOCK), None);
-    let o = build_file_with(&path, &Persistent::new(), &out);
-    assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
+    let o = example("headstock.cad", "headstock");
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
     let bom = o.assembly().unwrap().bom.as_ref().expect("the bill");
-    assert_eq!(
-        rows(bom),
-        [
-            (1, "housing", 1, false, true),
-            (2, "cap", 2, false, true),
-            (3, "spindle", 1, true, false),
-        ]
-    );
-    assert!((bom[0].volume.unwrap() - volume_alone(HOUSING, "housing")).abs() < 1e-3);
-    assert!((bom[1].volume.unwrap() - volume_alone(CAP, "cap")).abs() < 1e-3);
-    assert_eq!(bom[1].file.as_deref(), Some("bearing-cap.cad"));
-    assert_eq!(bom[2].file, None);
+    assert_eq!(rows(bom), HEADSTOCK_ROWS);
+    for (i, file) in [
+        "headstock-housing.cad",
+        "bearing-shell.cad",
+        "spindle.cad",
+        "drive-cap.cad",
+        "nose-cap.cad",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        assert_eq!(bom[i].file.as_deref(), Some(file));
+        let alone = example(file, &format!("alone-{file}"))
+            .kernel()
+            .unwrap()
+            .volume;
+        assert!((bom[i].volume.unwrap() - alone).abs() < 1e-3, "{file}");
+    }
     assert!(bom.iter().all(|i| i.nested.is_empty()));
 }
 
-/// From above, the headstock is one item, its own bill nested one level.
+/// From above (examples/lathe.cad), the headstock is one item, its own bill
+/// nested one level; a tbd part's item has no volume and no file.
 #[test]
 fn a_sub_assembly_is_one_item_with_its_bill_nested() {
-    let headstock = headless(HEADSTOCK);
-    let lathe = "part \"headstock.cad\" :as headstock
-tbd part :as bed :envelope 1000 mm 200 mm 100 mm
-bed expose :kind face :as top
-bed instance :as bed-1
-bed-1 ground
-headstock instance :as headstock-1
-headstock-1 place :at 0 mm 0 mm 115 mm
-headstock-1 interface base bed-1 interface top mate :as on-the-bed
-bom
-";
-    let (path, out) = design("lathe", &headstock, Some(lathe));
-    let o = build_file_with(&path, &Persistent::new(), &out);
+    let o = example("lathe.cad", "lathe");
     assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
     let bom = o.assembly().unwrap().bom.as_ref().expect("the bill");
     assert_eq!(
         rows(bom),
-        [(1, "bed", 1, true, false), (2, "headstock", 1, false, true)]
-    );
-    assert_eq!(
-        rows(&bom[1].nested),
         [
-            (1, "housing", 1, false, true),
-            (2, "cap", 2, false, true),
-            (3, "spindle", 1, true, false),
+            (1, "lathe-bed", 1, false, true),
+            (2, "headstock", 1, false, true),
+            (3, "tailstock", 1, true, false),
+            (4, "carriage", 1, true, false),
+            (5, "feed", 1, true, false),
+            (6, "drive", 1, true, false),
         ]
     );
+    assert!(bom[2..].iter().all(|i| i.file.is_none()));
+    assert_eq!(rows(&bom[1].nested), HEADSTOCK_ROWS);
     // the headstock's volume each is its made parts'
     let made: f64 = bom[1]
         .nested

@@ -62,16 +62,29 @@ fn a_second_spelling_of_a_name_is_warned() {
 }
 
 /// `cap-1.seat` is `cap-1 interface seat`: the part is transparent in its
-/// instance's scope (cad-core-001 ruling 3), and the capped headstock checks the
-/// same either way, its mates and their DoF alike.
+/// instance's scope (cad-core-001 ruling 3), and the headstock checks the
+/// same either way, its mates and their DoF alike (on examples/headstock.cad,
+/// written dotted, since T4.6 step 0).
 #[test]
 fn an_instances_interface_is_named_through_the_instance() {
-    let worded = std::fs::read_to_string("../../examples/headstock-capped.cad").unwrap();
-    let dotted = worded
-        .replace("cap-1 interface seat", "cap-1.seat")
-        .replace("housing-1 interface top", "housing-1.top")
-        .replace("cap-2 interface seat", "cap-2.seat")
-        .replace("housing-1 interface bottom", "housing-1.bottom");
+    let dotted = std::fs::read_to_string("../../examples/headstock.cad").unwrap();
+    let worded = dotted
+        .replace(
+            "cap-1.seat housing-1.drive-end",
+            "cap-1 interface seat housing-1 interface drive-end",
+        )
+        .replace(
+            "cap-2.seat housing-1.nose-end",
+            "cap-2 interface seat housing-1 interface nose-end",
+        )
+        .replace(
+            "spindle-1.bearing-1 shell-1.bearing",
+            "spindle-1 interface bearing-1 shell-1 interface bearing",
+        )
+        .replace(
+            "housing-1.bottom expose",
+            "housing-1 interface bottom expose",
+        );
     assert_ne!(worded, dotted);
     let lexicon = Lexicon::base().unwrap();
     let in_dir =
@@ -83,6 +96,7 @@ fn an_instances_interface_is_named_through_the_instance() {
             .map(|p| p.kind.code())
             .collect::<Vec<_>>()
     };
+    assert!(problems(&a).is_empty(), "{:?}", a.problems());
     assert_eq!(problems(&a), problems(&b));
     use cad_board::api::{MateId, Ops};
     let mates = |r: &cad_vocab::api::Report| {
@@ -94,7 +108,7 @@ fn an_instances_interface_is_named_through_the_instance() {
             .collect::<Vec<_>>()
     };
     assert_eq!(mates(&a), mates(&b));
-    assert_eq!(mates(&a).len(), 5);
+    assert_eq!(mates(&a).len(), 10);
 }
 
 /// A name is write-once: the journal exposed as `j2` is the face swept from

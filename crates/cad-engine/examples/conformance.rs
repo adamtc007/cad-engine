@@ -551,13 +551,17 @@ fn main() {
         let mut text = format!(
             "# conformance facts: every examples/*.cad built on {header}\n# example\tkey\tvalue (scripts/conformance.sh --record)\n"
         );
-        // without --gui the drawn artefacts were not drawn: their facts stay as recorded
+        // without --gui the drawn artefacts were not drawn: their facts stay as
+        // recorded, for the examples there still are (a retired example's go
+        // with it, T4.6 step 0)
         let mut all: BTreeMap<(String, String), String> = if gui {
             BTreeMap::new()
         } else {
             read_facts(&path)
                 .into_iter()
-                .filter(|((_, k), _)| is_gui(k))
+                .filter(|((e, k), _)| {
+                    is_gui(k) && root().join("examples").join(format!("{e}.cad")).is_file()
+                })
                 .collect()
         };
         for l in &lines {
