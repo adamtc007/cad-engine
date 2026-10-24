@@ -1544,6 +1544,7 @@ def numbers(corpus):
         "deviations": sum(len(r["deviations"]) for r in corpus.receipts.values()),
         "questions": sum(len(r["questions"]) for r in corpus.receipts.values()),
         "disagree": disagree,
+        "from_records": corpus.sourceless,
     }
 
 
@@ -1561,8 +1562,13 @@ def corpus_md(n):
     out.append(f"- **Refutations:** {n['refutations']}")
     out.append("- **References by standing** (the outcomes' reference list): " + ", ".join(f"{k} {v}" for k, v in sorted(n["references"].items())) + "; the liveness ledger summed over the facts: " + ", ".join(f"{k} {v}" for k, v in n["liveness"].items()))
     out.append(f"- **Receipts:** {n['receipts']}, with {n['deviations']} deviations and {n['questions']} open questions read as text")
-    out.append(f"- **Words used** ({len(n['words'])} of the {n['vocabulary']} base words, {sum(n['words'].values())} uses; {len(n['derived'])} derived words, {sum(n['derived'].values())} uses): " + ", ".join(f"`{w}` {c}" for w, c in n["words"].most_common()) + "; derived: " + ", ".join(f"`{w}` {c}" for w, c in n["derived"].most_common()))
-    out.append("- **Base words no example uses:** " + ", ".join(f"`{w}`" for w in n["unused"]))
+    if n.get("from_records"):
+        out.append(f"- **Words the records name** (no source read: each step's word and its selector words; a sketch's own words are not in a record), {len(n['words'])} of the {n['vocabulary']} base words, {sum(n['words'].values())} uses: " + ", ".join(f"`{w}` {c}" for w, c in n["words"].most_common()))
+        out.append("- **Base words no record names:** " + ", ".join(f"`{w}`" for w in n["unused"]))
+    else:
+        out.append(f"- **Words used** ({len(n['words'])} of the {n['vocabulary']} base words, {sum(n['words'].values())} uses; {len(n['derived'])} derived words, {sum(n['derived'].values())} uses): " + ", ".join(f"`{w}` {c}" for w, c in n["words"].most_common()) + "; derived: " + ", ".join(f"`{w}` {c}" for w, c in n["derived"].most_common()))
+    if not n.get("from_records"):
+        out.append("- **Base words no example uses:** " + ", ".join(f"`{w}`" for w in n["unused"]))
     if n["disagree"]:
         out.append("- **Facts and outcomes disagree:** " + "; ".join(n["disagree"]))
     else:
