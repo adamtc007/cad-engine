@@ -35,6 +35,11 @@ bearing-cap	fcstd.plate.SuppressedShape.brp	cbf29ce484222325
 bearing-cap	feature.bored	predicted (10,15,7,9,1,1) solids 1
 bearing-cap	feature.holes	predicted (18,27,11,21,1,5) solids 1
 bearing-cap	feature.plate	predicted (8,12,6,6,1,0) solids 1
+bearing-cap	inspect.agrees	yes
+bearing-cap	inspect.counts	(18,27,11,21,1,5) solids 1
+bearing-cap	inspect.faces	cylinder 5, plane 6
+bearing-cap	inspect.seams	5
+bearing-cap	inspect.volume	122134.5151
 bearing-cap	interface.bolt-holes	resolved to Face11 Face7 Face8 Face9
 bearing-cap	interface.bore	resolved to Face10
 bearing-cap	interface.seat	resolved to Face4
@@ -76,6 +81,11 @@ bearing-shell	fcstd.shell.Shape.brp	740bfbb62863fe93
 bearing-shell	fcstd.shell.SuppressedShape.brp	cbf29ce484222325
 bearing-shell	feature.bolted	predicted (20,30,12,22,1,5) solids 1
 bearing-shell	feature.shell	predicted (12,18,8,10,1,1) solids 1
+bearing-shell	inspect.agrees	yes
+bearing-shell	inspect.counts	(20,30,12,22,1,5) solids 1
+bearing-shell	inspect.faces	cylinder 10, plane 2
+bearing-shell	inspect.seams	5
+bearing-shell	inspect.volume	144218.8330
 bearing-shell	interface.bearing	resolved to Face5 Face6 Face7 Face8 Face9
 bearing-shell	interface.bolts	resolved to Face10 Face11 Face12 Face4
 bearing-shell	interface.end-face	resolved to Face3
@@ -189,6 +199,11 @@ bed	feature.rear-rail	settled (16,24,10,10,1,0) solids 1
 bed	feature.right-foot	settled (24,36,14,14,1,0) solids 1
 bed	feature.seat-block	settled (30,46,17,18,1,1) solids 1
 bed	feature.tapped.hole	settled (38,58,25,30,1,1) solids 1
+bed	inspect.agrees	yes
+bed	inspect.counts	(38,58,25,30,1,1) solids 1
+bed	inspect.faces	cylinder 4, plane 21
+bed	inspect.seams	4
+bed	inspect.volume	16166194.4610
 bed	interface.feet	resolved to Face1 Face8
 bed	interface.front-way	resolved to Face10
 bed	interface.rear-way	resolved to Face13
@@ -231,6 +246,11 @@ cube-drawing	fcstd.outline.Shape.brp	b08f2cd6cf87b926
 cube-drawing	fcstd.width.SavedGeometry.0.brp	9061c2210e8b0722
 cube-drawing	fcstd.width.SavedGeometry.1.brp	9bbfedc21fcf4aaf
 cube-drawing	feature.cube	predicted (8,12,6,6,1,0) solids 1
+cube-drawing	inspect.agrees	yes
+cube-drawing	inspect.counts	(8,12,6,6,1,0) solids 1
+cube-drawing	inspect.faces	plane 6
+cube-drawing	inspect.seams	0
+cube-drawing	inspect.volume	125000.0000
 cube-drawing	kernel_budget	2/200 shared 0 repeated 0
 cube-drawing	liveness	resolved 2 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 cube-drawing	status	built
@@ -260,6 +280,11 @@ drive-cap	fcstd.disc.Shape.Map.txt	06781d7a2f125b35
 drive-cap	fcstd.disc.Shape.brp	86ee7cadb046ba43
 drive-cap	feature.bolted	predicted (12,18,8,18,1,5) solids 1
 drive-cap	feature.cover	predicted (4,6,4,6,1,1) solids 1
+drive-cap	inspect.agrees	yes
+drive-cap	inspect.counts	(12,18,8,18,1,5) solids 1
+drive-cap	inspect.faces	cylinder 6, plane 2
+drive-cap	inspect.seams	6
+drive-cap	inspect.volume	97874.4342
 drive-cap	interface.bolts	resolved to Face4 Face5 Face7 Face8
 drive-cap	interface.seat	resolved to Face2
 drive-cap	kernel_budget	1/200 shared 0 repeated 1
@@ -381,6 +406,11 @@ fixture-plate	feature.plate	predicted (8,12,6,6,1,0) solids 1
 fixture-plate	feature.slide.slot	settled (44,68,26,26,1,0) solids 1
 fixture-plate	feature.slot.foot.cut-in	settled (28,44,18,18,1,0) solids 1
 fixture-plate	feature.slot.neck.cut-in	settled (16,24,10,10,1,0) solids 1
+fixture-plate	inspect.agrees	yes
+fixture-plate	inspect.counts	(60,92,38,50,1,4) solids 1
+fixture-plate	inspect.faces	cylinder 8, plane 30
+fixture-plate	inspect.seams	8
+fixture-plate	inspect.volume	271643.6924
 fixture-plate	kernel_budget	8/200 shared 0 repeated 0
 fixture-plate	liveness	resolved 7 ambiguous 0 lost 0 pending 0 needs-rehearsal 3
 fixture-plate	needs-rehearsal.slide.slot	NeedsRehearsal(BooleanWithBase)
@@ -642,6 +672,31 @@ headstock	fcstd.spindle/Part.FCStd.spindle.SuppressedShape.brp	cbf29ce484222325
 headstock	fcstd.spindle/Part.FCStd.thread_relief.InternalShape.brp	cbf29ce484222325
 headstock	fcstd.spindle/Part.FCStd.thread_relief.Shape.Map.txt	f3b973c706e6852b
 headstock	fcstd.spindle/Part.FCStd.thread_relief.Shape.brp	6169d52da0b90a04
+headstock	inspect.bearing-shell.agrees	yes
+headstock	inspect.bearing-shell.counts	(20,30,12,22,1,5) solids 1
+headstock	inspect.bearing-shell.faces	cylinder 10, plane 2
+headstock	inspect.bearing-shell.seams	5
+headstock	inspect.bearing-shell.volume	144218.8330
+headstock	inspect.drive-cap.agrees	yes
+headstock	inspect.drive-cap.counts	(12,18,8,18,1,5) solids 1
+headstock	inspect.drive-cap.faces	cylinder 6, plane 2
+headstock	inspect.drive-cap.seams	6
+headstock	inspect.drive-cap.volume	97874.4342
+headstock	inspect.headstock-housing.agrees	yes
+headstock	inspect.headstock-housing.counts	(56,84,49,78,1,5) solids 1
+headstock	inspect.headstock-housing.faces	cylinder 24, plane 25
+headstock	inspect.headstock-housing.seams	24
+headstock	inspect.headstock-housing.volume	6027417.9408
+headstock	inspect.nose-cap.agrees	yes
+headstock	inspect.nose-cap.counts	(12,18,8,18,1,5) solids 1
+headstock	inspect.nose-cap.faces	cylinder 6, plane 2
+headstock	inspect.nose-cap.seams	6
+headstock	inspect.nose-cap.volume	144307.1736
+headstock	inspect.spindle.agrees	yes
+headstock	inspect.spindle.counts	(236,353,152,201,1,8) solids 1
+headstock	inspect.spindle.faces	cone 1, cylinder 16, plane 135
+headstock	inspect.spindle.seams	17
+headstock	inspect.spindle.volume	637574.9671
 headstock	instance.cap-1	drive-cap ok bbox Some(([-10.0, 20.0, 50.0], [0.0, 140.0, 170.0])) volume Some(97874.4342)
 headstock	instance.cap-2	nose-cap ok bbox Some(([220.0, 5.0, 35.0], [230.0, 155.0, 185.0])) volume Some(144307.1736)
 headstock	instance.housing-1	housing ok bbox Some(([-0.0, 0.0, 0.0], [220.0, 160.0, 200.0])) volume Some(6027417.9408)
@@ -773,6 +828,11 @@ headstock-housing	feature.flange-room.hole	settled (30,45,28,39,1,0) solids 1
 headstock-housing	feature.nose-cap-tapped	predicted (46,69,44,63,1,0) solids 1
 headstock-housing	feature.nose-seat.hole	predicted (12,18,10,12,1,0) solids 1
 headstock-housing	feature.nose-tapped	settled (28,42,26,36,1,0) solids 1
+headstock-housing	inspect.agrees	yes
+headstock-housing	inspect.counts	(56,84,49,78,1,5) solids 1
+headstock-housing	inspect.faces	cylinder 24, plane 25
+headstock-housing	inspect.seams	24
+headstock-housing	inspect.volume	6027417.9408
 headstock-housing	interface.bottom	resolved to Face4
 headstock-housing	interface.drive-cap-bolts	resolved to Face10 Face11 Face7 Face8
 headstock-housing	interface.drive-end	resolved to Face2
@@ -871,6 +931,16 @@ headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.lead_in.Shape.brp	47
 headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.lead_in.SuppressedShape.brp	cbf29ce484222325
 headstock-parts	fcstd.tbd-spindle.FCStd.Document.xml	b15a673fce705c5e
 headstock-parts	fcstd.tbd-spindle.FCStd.Envelope.Shape.brp	a44d5358afb7096a
+headstock-parts	inspect.bearing-cap.agrees	yes
+headstock-parts	inspect.bearing-cap.counts	(18,27,11,21,1,5) solids 1
+headstock-parts	inspect.bearing-cap.faces	cylinder 5, plane 6
+headstock-parts	inspect.bearing-cap.seams	5
+headstock-parts	inspect.bearing-cap.volume	122134.5151
+headstock-parts	inspect.spindle-housing-interfaces.agrees	yes
+headstock-parts	inspect.spindle-housing-interfaces.counts	(27,41,16,26,1,5) solids 1
+headstock-parts	inspect.spindle-housing-interfaces.faces	cone 1, cylinder 9, plane 6
+headstock-parts	inspect.spindle-housing-interfaces.seams	6
+headstock-parts	inspect.spindle-housing-interfaces.volume	487186.5705
 headstock-parts	instance.cap-1	cap ok bbox Some(([200.0, 0.0, 0.0], [320.0, 80.0, 15.0])) volume Some(122134.5151)
 headstock-parts	instance.cap-2	cap ok bbox Some(([400.0, 0.0, 0.0], [520.0, 80.0, 15.0])) volume Some(122134.5151)
 headstock-parts	instance.housing-1	housing ok bbox Some(([-0.0, -0.0, 0.0], [120.0, 80.0, 60.0])) volume Some(487186.5705)
@@ -999,6 +1069,11 @@ lathe	fcstd.tbd-feed.FCStd.Document.xml	8026ad7100ece1be
 lathe	fcstd.tbd-feed.FCStd.Envelope.Shape.brp	03e0d777496eb0cd
 lathe	fcstd.tbd-tailstock.FCStd.Document.xml	d1297dd028e187d8
 lathe	fcstd.tbd-tailstock.FCStd.Envelope.Shape.brp	91e23b27ed846bb7
+lathe	inspect.bed.agrees	yes
+lathe	inspect.bed.counts	(38,58,25,30,1,1) solids 1
+lathe	inspect.bed.faces	cylinder 4, plane 21
+lathe	inspect.bed.seams	4
+lathe	inspect.bed.volume	16166194.4610
 lathe	instance.bed-1	lathe-bed ok bbox Some(([0.0, 0.0, 0.0], [600.0, 240.0, 160.0])) volume Some(16166194.461)
 lathe	instance.carriage-1	carriage ok bbox Some(([280.0, 0.0, 140.0], [400.0, 240.0, 200.0])) volume Some(1728000.0)
 lathe	instance.drive-1	drive ok bbox Some(([-230.0, 40.0, 190.0], [-70.0, 200.0, 350.0])) volume Some(4096000.0)
@@ -1059,6 +1134,11 @@ nose-cap	fcstd.disc.Shape.Map.txt	06781d7a2f125b35
 nose-cap	fcstd.disc.Shape.brp	0a100d7d136580a2
 nose-cap	feature.bolted	predicted (12,18,8,18,1,5) solids 1
 nose-cap	feature.cover	predicted (4,6,4,6,1,1) solids 1
+nose-cap	inspect.agrees	yes
+nose-cap	inspect.counts	(12,18,8,18,1,5) solids 1
+nose-cap	inspect.faces	cylinder 6, plane 2
+nose-cap	inspect.seams	6
+nose-cap	inspect.volume	144307.1736
 nose-cap	interface.bolts	resolved to Face4 Face5 Face7 Face8
 nose-cap	interface.seat	resolved to Face2
 nose-cap	kernel_budget	1/200 shared 0 repeated 1
@@ -1090,6 +1170,11 @@ plate	fcstd.pad.Shape.brp	34bb6dae394bd70f
 plate	fcstd.pad.SuppressedShape.brp	cbf29ce484222325
 plate	feature.hole	predicted (10,15,7,9,1,1) solids 1
 plate	feature.pad	predicted (8,12,6,6,1,0) solids 1
+plate	inspect.agrees	yes
+plate	inspect.counts	(10,15,7,9,1,1) solids 1
+plate	inspect.faces	cylinder 1, plane 6
+plate	inspect.seams	1
+plate	inspect.volume	7214.6018
 plate	kernel_budget	1/200 shared 0 repeated 0
 plate	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 plate	status	built
@@ -1113,6 +1198,11 @@ spigot-cap	fcstd.profile.InternalShape.brp	cbf29ce484222325
 spigot-cap	fcstd.profile.Shape.Map.txt	4dbde3df6dc7100a
 spigot-cap	fcstd.profile.Shape.brp	8e2277cb920577a3
 spigot-cap	feature.cap	predicted (6,9,6,9,1,1) solids 1
+spigot-cap	inspect.agrees	yes
+spigot-cap	inspect.counts	(6,9,6,9,1,1) solids 1
+spigot-cap	inspect.faces	cylinder 3, plane 3
+spigot-cap	inspect.seams	3
+spigot-cap	inspect.volume	30630.5284
 spigot-cap	kernel_budget	1/200 shared 0 repeated 0
 spigot-cap	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 spigot-cap	status	built
@@ -1139,6 +1229,11 @@ spigot-cap-import	fcstd.doweled_spot_spot.Shape.Map.txt	ff78477b29545d8a
 spigot-cap-import	fcstd.doweled_spot_spot.Shape.brp	4ee4469d5d14bc12
 spigot-cap-import	feature.cap	settled (6,9,6,9,1,1) solids 1
 spigot-cap-import	feature.doweled.hole	predicted (8,12,8,12,1,1) solids 1
+spigot-cap-import	inspect.agrees	yes
+spigot-cap-import	inspect.counts	(8,12,8,12,1,1) solids 1
+spigot-cap-import	inspect.faces	cylinder 4, plane 4
+spigot-cap-import	inspect.seams	4
+spigot-cap-import	inspect.volume	30517.4310
 spigot-cap-import	interface.front	resolved to Face4
 spigot-cap-import	interface.id	resolved to Face2
 spigot-cap-import	interface.od	resolved to Face3
@@ -1241,6 +1336,11 @@ spindle	feature.keyed	predicted (28,41,24,33,1,0) solids 1
 spindle	feature.relieved	predicted (18,27,19,27,1,0) solids 1
 spindle	feature.slotted	predicted (52,77,37,63,1,8) solids 1
 spindle	feature.spindle	predicted (16,24,17,24,1,0) solids 1
+spindle	inspect.agrees	yes
+spindle	inspect.counts	(236,353,152,201,1,8) solids 1
+spindle	inspect.faces	cone 1, cylinder 16, plane 135
+spindle	inspect.seams	17
+spindle	inspect.volume	637574.9671
 spindle	interface.bearing-1	resolved to Face1
 spindle	interface.bearing-2	resolved to Face13
 spindle	interface.body-journal	resolved to Face9
@@ -1319,6 +1419,11 @@ spindle-housing	feature.hole2	predicted (14,21,9,15,1,3) solids 1
 spindle-housing	feature.hole3	predicted (16,24,10,18,1,4) solids 1
 spindle-housing	feature.hole4	predicted (18,27,11,21,1,5) solids 1
 spindle-housing	feature.pad	predicted (8,12,6,6,1,0) solids 1
+spindle-housing	inspect.agrees	yes
+spindle-housing	inspect.counts	(18,27,11,21,1,5) solids 1
+spindle-housing	inspect.faces	cylinder 5, plane 6
+spindle-housing	inspect.seams	5
+spindle-housing	inspect.volume	488538.0605
 spindle-housing	kernel_budget	1/200 shared 0 repeated 0
 spindle-housing	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 spindle-housing	status	built
@@ -1357,6 +1462,11 @@ spindle-housing-blind	fcstd.housing.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-blind	feature.bore.hole	predicted (10,15,8,9,1,0) solids 1
 spindle-housing-blind	feature.holes	predicted (18,27,12,21,1,4) solids 1
 spindle-housing-blind	feature.housing	predicted (8,12,6,6,1,0) solids 1
+spindle-housing-blind	inspect.agrees	yes
+spindle-housing-blind	inspect.counts	(18,27,12,21,1,4) solids 1
+spindle-housing-blind	inspect.faces	cylinder 5, plane 7
+spindle-housing-blind	inspect.seams	5
+spindle-housing-blind	inspect.volume	513670.8018
 spindle-housing-blind	kernel_budget	2/200 shared 0 repeated 0
 spindle-housing-blind	liveness	resolved 1 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 spindle-housing-blind	status	built
@@ -1403,6 +1513,11 @@ spindle-housing-choice	feature.flange	predicted (8,12,6,6,1,0) solids 1
 spindle-housing-choice	feature.flange-edges	predicted (16,28,14,14,1,0) solids 1
 spindle-housing-choice	fork.0	["5 mm"] verified false chosen false intent refuted Some("refused at check: `flange-edges`, a `fillet` of r 5 mm round both ends of the sides of `flange`, t 8 mm long: r/t 0.625 ≥ 0.5, so the two roundings meet across the wall and the kernel refuses it (REG-B1): give a radius under half the wall, or round one end") volume None calls 0 shared 0
 spindle-housing-choice	fork.1	["3 mm"] verified true chosen true realised refuted None volume Some("549813.8111") calls 2 shared 0
+spindle-housing-choice	inspect.agrees	yes
+spindle-housing-choice	inspect.counts	(26,43,20,23,1,1) solids 1
+spindle-housing-choice	inspect.faces	cylinder 9, plane 11
+spindle-housing-choice	inspect.seams	1
+spindle-housing-choice	inspect.volume	549813.8111
 spindle-housing-choice	kernel_budget	2/50 shared 0 repeated 1
 spindle-housing-choice	liveness	resolved 3 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 spindle-housing-choice	needs-rehearsal.bore	NeedsRehearsal(BooleanWithBase)
@@ -1482,6 +1597,11 @@ spindle-housing-drawing	feature.bored	predicted (10,15,7,9,1,1) solids 1
 spindle-housing-drawing	feature.corners	predicted (26,39,15,25,1,5) solids 1
 spindle-housing-drawing	feature.holes	predicted (18,27,11,21,1,5) solids 1
 spindle-housing-drawing	feature.lead-in	predicted (27,41,16,26,1,5) solids 1
+spindle-housing-drawing	inspect.agrees	yes
+spindle-housing-drawing	inspect.counts	(27,41,16,26,1,5) solids 1
+spindle-housing-drawing	inspect.faces	cone 1, cylinder 9, plane 6
+spindle-housing-drawing	inspect.seams	6
+spindle-housing-drawing	inspect.volume	487186.5705
 spindle-housing-drawing	interface.bore	resolved to Face15
 spindle-housing-drawing	interface.feet	resolved to Face11 Face12 Face13 Face14
 spindle-housing-drawing	interface.top	resolved to Face1
@@ -1560,6 +1680,11 @@ spindle-housing-dressed	feature.hole2	predicted (14,21,9,15,1,3) solids 1
 spindle-housing-dressed	feature.hole3	predicted (16,24,10,18,1,4) solids 1
 spindle-housing-dressed	feature.hole4	predicted (18,27,11,21,1,5) solids 1
 spindle-housing-dressed	feature.lead-in	predicted (27,41,16,26,1,5) solids 1
+spindle-housing-dressed	inspect.agrees	yes
+spindle-housing-dressed	inspect.counts	(27,41,16,26,1,5) solids 1
+spindle-housing-dressed	inspect.faces	cone 1, cylinder 9, plane 6
+spindle-housing-dressed	inspect.seams	6
+spindle-housing-dressed	inspect.volume	487186.5705
 spindle-housing-dressed	kernel_budget	4/200 shared 0 repeated 0
 spindle-housing-dressed	liveness	resolved 5 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 spindle-housing-dressed	status	built
@@ -1608,6 +1733,11 @@ spindle-housing-interfaces	feature.bored	predicted (10,15,7,9,1,1) solids 1
 spindle-housing-interfaces	feature.corners	predicted (26,39,15,25,1,5) solids 1
 spindle-housing-interfaces	feature.holes	predicted (18,27,11,21,1,5) solids 1
 spindle-housing-interfaces	feature.lead-in	predicted (27,41,16,26,1,5) solids 1
+spindle-housing-interfaces	inspect.agrees	yes
+spindle-housing-interfaces	inspect.counts	(27,41,16,26,1,5) solids 1
+spindle-housing-interfaces	inspect.faces	cone 1, cylinder 9, plane 6
+spindle-housing-interfaces	inspect.seams	6
+spindle-housing-interfaces	inspect.volume	487186.5705
 spindle-housing-interfaces	interface.bore	resolved to Face15
 spindle-housing-interfaces	interface.bottom	resolved to Face16
 spindle-housing-interfaces	interface.feet	resolved to Face11 Face12 Face13 Face14
@@ -1641,6 +1771,11 @@ spindle-housing-joined	fcstd.pad.Shape.brp	f6ad59484a51d8e5
 spindle-housing-joined	fcstd.pad.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-joined	feature.holes	predicted (18,27,11,21,1,5) solids 1
 spindle-housing-joined	feature.pad	predicted (8,12,6,6,1,0) solids 1
+spindle-housing-joined	inspect.agrees	yes
+spindle-housing-joined	inspect.counts	(18,27,11,21,1,5) solids 1
+spindle-housing-joined	inspect.faces	cylinder 5, plane 6
+spindle-housing-joined	inspect.seams	5
+spindle-housing-joined	inspect.volume	488538.0605
 spindle-housing-joined	kernel_budget	1/200 shared 0 repeated 0
 spindle-housing-joined	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 spindle-housing-joined	status	built
@@ -1700,6 +1835,11 @@ spindle-housing-patterned	feature.hole1.hole	predicted (12,18,8,12,1,2) solids 1
 spindle-housing-patterned	feature.holes	predicted (18,27,11,21,1,5) solids 1
 spindle-housing-patterned	feature.housing	predicted (8,12,6,6,1,0) solids 1
 spindle-housing-patterned	feature.row	predicted (14,21,9,15,1,3) solids 1
+spindle-housing-patterned	inspect.agrees	yes
+spindle-housing-patterned	inspect.counts	(18,27,11,21,1,5) solids 1
+spindle-housing-patterned	inspect.faces	cylinder 5, plane 6
+spindle-housing-patterned	inspect.seams	5
+spindle-housing-patterned	inspect.volume	488538.0605
 spindle-housing-patterned	kernel_budget	3/200 shared 0 repeated 0
 spindle-housing-patterned	liveness	resolved 2 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 spindle-housing-patterned	status	built
@@ -1744,6 +1884,11 @@ spindle-housing-plugged	fcstd.plug.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-plugged	fcstd.plug_outline.InternalShape.brp	cbf29ce484222325
 spindle-housing-plugged	fcstd.plug_outline.Shape.Map.txt	e9464b1a5ee4a10e
 spindle-housing-plugged	fcstd.plug_outline.Shape.brp	fedd419db942e985
+spindle-housing-plugged	inspect.agrees	yes
+spindle-housing-plugged	inspect.counts	(24,36,14,22,1,4) solids 1
+spindle-housing-plugged	inspect.faces	cylinder 8, plane 6
+spindle-housing-plugged	inspect.seams	4
+spindle-housing-plugged	inspect.volume	562648.6732
 spindle-housing-plugged	interface.bottom	resolved to Face9
 spindle-housing-plugged	interface.feet	resolved to Face10 Face11 Face12 Face13
 spindle-housing-plugged	interface.top	resolved to Face14
@@ -1813,6 +1958,11 @@ spindle-housing-shop	feature.bolt-2.head.recess	predicted (16,24,13,18,1,1) soli
 spindle-housing-shop	feature.bolt-2.shank.hole	predicted (18,27,14,21,1,2) solids 1
 spindle-housing-shop	feature.housing	predicted (8,12,6,6,1,0) solids 1
 spindle-housing-shop	feature.seat.seat	predicted (10,15,8,9,1,0) solids 1
+spindle-housing-shop	inspect.agrees	yes
+spindle-housing-shop	inspect.counts	(18,27,14,21,1,2) solids 1
+spindle-housing-shop	inspect.faces	cylinder 5, plane 9
+spindle-housing-shop	inspect.seams	5
+spindle-housing-shop	inspect.volume	546814.6671
 spindle-housing-shop	kernel_budget	6/200 shared 0 repeated 0
 spindle-housing-shop	liveness	resolved 5 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 spindle-housing-shop	status	built
@@ -1929,6 +2079,16 @@ spindle-in-shell	fcstd.spindle/Part.FCStd.spindle.SuppressedShape.brp	cbf29ce484
 spindle-in-shell	fcstd.spindle/Part.FCStd.thread_relief.InternalShape.brp	cbf29ce484222325
 spindle-in-shell	fcstd.spindle/Part.FCStd.thread_relief.Shape.Map.txt	f3b973c706e6852b
 spindle-in-shell	fcstd.spindle/Part.FCStd.thread_relief.Shape.brp	6169d52da0b90a04
+spindle-in-shell	inspect.bearing-shell.agrees	yes
+spindle-in-shell	inspect.bearing-shell.counts	(20,30,12,22,1,5) solids 1
+spindle-in-shell	inspect.bearing-shell.faces	cylinder 10, plane 2
+spindle-in-shell	inspect.bearing-shell.seams	5
+spindle-in-shell	inspect.bearing-shell.volume	144218.8330
+spindle-in-shell	inspect.spindle.agrees	yes
+spindle-in-shell	inspect.spindle.counts	(236,353,152,201,1,8) solids 1
+spindle-in-shell	inspect.spindle.faces	cone 1, cylinder 16, plane 135
+spindle-in-shell	inspect.spindle.seams	17
+spindle-in-shell	inspect.spindle.volume	637574.9671
 spindle-in-shell	instance.shell-1	lobed-shell ok bbox Some(([-40.0, -40.0, 0.0], [40.0, 40.0, 40.0])) volume Some(144218.833)
 spindle-in-shell	instance.spindle-1	lathe-spindle ok bbox Some(([-55.0, -55.0, -58.0], [55.0, 55.0, 250.0])) volume Some(637574.9671)
 spindle-in-shell	interference.shell-1.spindle-1	0.0000 interferes false

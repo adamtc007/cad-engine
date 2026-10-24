@@ -497,13 +497,7 @@ fn documents(o: &Outcome) -> Vec<String> {
     for id in b.iter::<PartId>() {
         match b.get(id).map(|p| (p.name(), p.source())) {
             Some((_, PartSource::Made { file, .. })) => {
-                let dir: Vec<&str> = file
-                    .strip_suffix(".cad")
-                    .unwrap_or(file.as_str())
-                    .split('/')
-                    .map(|c| if c == ".." { "up" } else { c })
-                    .collect();
-                docs.push(format!("{}/Part.FCStd", dir.join("/")));
+                docs.push(format!("{}/Part.FCStd", part_document_dir(file)));
             }
             Some((name, PartSource::Tbd { .. })) => {
                 docs.push(format!("tbd-{}.FCStd", name.replace('-', "_")));
@@ -512,6 +506,187 @@ fn documents(o: &Outcome) -> Vec<String> {
         }
     }
     docs
+}
+
+/// What the kernel's report says of a solid, as `inspect_facts` holds a
+/// STEP file's reading against it: the tip's counts, its faces' kinds where
+/// the report shaped it, its volume.
+struct Reported {
+    counts: Option<cad_board::api::board::Facts>,
+    kinds: Option<Vec<&'static str>>,
+    volume: Option<f64>,
+}
+
+/// A count of each kind, `cylinder 1, plane 6`.
+fn tally<'a>(kinds: impl Iterator<Item = &'a str>) -> String {
+    let mut n: BTreeMap<&str, usize> = BTreeMap::new();
+    for k in kinds {
+        let c = n.entry(k).or_insert(0);
+        *c = c.saturating_add(1);
+    }
+    n.iter()
+        .map(|(k, c)| format!("{k} {c}"))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// The STEP the run exported, read by cad-inspect, the kernel-neutral
+/// reader (V&S "Snapshot and intent"; T5.2): its counts, face kinds,
+/// volume and seams under `key`, and whether they agree with the kernel's
+/// own report (`agrees`: `yes`, or `no:` and each fact that differs). A
+/// torus or a sphere is `other` beside the report, which names only
+/// planes, cylinders and cones.
+fn inspected(key: &str, step: &Path, said: &Reported, f: &mut BTreeMap<String, String>) {
+    let Ok(text) = std::fs::read_to_string(step) else {
+        return;
+    };
+    let i = match cad_inspect::api::inspect(&text) {
+        Ok(i) => i,
+        Err(e) => {
+            f.insert(format!("{key}.refused"), e.to_string());
+            return;
+        }
+    };
+    let c = i.counts;
+    let genus = c.genus.map_or_else(|| "?".to_owned(), |g| g.to_string());
+    f.insert(
+        format!("{key}.counts"),
+        format!(
+            "({},{},{},{},{},{genus}) solids {}",
+            c.vertices, c.edges, c.faces, c.loops, c.shells, c.solids
+        ),
+    );
+    f.insert(
+        format!("{key}.faces"),
+        tally(i.faces.iter().map(|x| x.kind.name())),
+    );
+    f.insert(
+        format!("{key}.volume"),
+        i.volume.map_or_else(
+            || format!("unmeasured: {}", i.unmeasured.clone().unwrap_or_default()),
+            |v| format!("{v:.4}"),
+        ),
+    );
+    f.insert(format!("{key}.seams"), i.seams.to_string());
+    let mut differ = Vec::new();
+    if let Some(k) = said.counts {
+        let e = k.euler;
+        let same = (
+            e.vertices,
+            e.edges,
+            e.faces,
+            e.loops,
+            e.shells,
+            Some(e.genus),
+            k.solids,
+        ) == (
+            c.vertices, c.edges, c.faces, c.loops, c.shells, c.genus, c.solids,
+        );
+        if !same {
+            differ.push(format!(
+                "counts: the report's ({},{},{},{},{},{}) solids {}",
+                e.vertices, e.edges, e.faces, e.loops, e.shells, e.genus, k.solids
+            ));
+        }
+    }
+    if let Some(kinds) = &said.kinds {
+        let mine = tally(i.faces.iter().map(|x| match x.kind {
+            cad_inspect::api::FaceKind::Plane => "plane",
+            cad_inspect::api::FaceKind::Cylinder => "cylinder",
+            cad_inspect::api::FaceKind::Cone => "cone",
+            cad_inspect::api::FaceKind::Torus
+            | cad_inspect::api::FaceKind::Sphere
+            | cad_inspect::api::FaceKind::Other => "other",
+        }));
+        let theirs = tally(kinds.iter().copied());
+        if mine != theirs {
+            differ.push(format!("faces: the report's {theirs}"));
+        }
+    }
+    if let (Some(v), Some(mine)) = (said.volume, i.volume) {
+        // the report gives four places
+        if (v - mine).abs() > 1e-4 + 1e-9 * v.abs() {
+            differ.push(format!("volume: the report's {v:.4}"));
+        }
+    }
+    f.insert(
+        format!("{key}.agrees"),
+        if differ.is_empty() {
+            "yes".to_owned()
+        } else {
+            format!("no: {}", differ.join("; "))
+        },
+    );
+}
+
+/// Each STEP file the build exported read by cad-inspect: a part's
+/// `Part.step` (`inspect.*`), and an assembly's, each made part's in its
+/// own directory (`inspect.<dir>.*`), each against what the kernel reported.
+fn inspect_facts(o: &Outcome, out: &Path, f: &mut BTreeMap<String, String>) {
+    use cad_board::api::shape::Surface;
+    let tip = o.features().last();
+    let kinds = tip
+        .and_then(|t| o.topology.as_ref()?.shape(&t.label))
+        .map(|s| {
+            s.faces
+                .iter()
+                .map(|x| match x.surface {
+                    Surface::Plane { .. } => "plane",
+                    Surface::Cylinder { .. } => "cylinder",
+                    Surface::Cone { .. } => "cone",
+                    Surface::Other => "other",
+                })
+                .collect()
+        });
+    inspected(
+        "inspect",
+        &out.join("Part.step"),
+        &Reported {
+            counts: tip.map(|t| t.facts),
+            kinds,
+            volume: o.kernel().map(|k| k.volume),
+        },
+        f,
+    );
+    let b = o.board();
+    for id in b.iter::<PartId>() {
+        let Some(p) = b.get(id) else {
+            continue;
+        };
+        let PartSource::Made { file, facts } = p.source() else {
+            continue;
+        };
+        // a sub-assembly's document is an assembly's; its parts are its own
+        if facts.as_ref().is_some_and(|x| x.assembly.is_some()) {
+            continue;
+        }
+        let dir = part_document_dir(file);
+        inspected(
+            &format!("inspect.{dir}"),
+            &out.join(&dir).join("Part.step"),
+            &Reported {
+                counts: o
+                    .part_features()
+                    .iter()
+                    .rev()
+                    .find(|(part, _)| part == p.name())
+                    .map(|(_, x)| x.facts),
+                kinds: None,
+                volume: facts.as_ref().map(|x| x.volume),
+            },
+            f,
+        );
+    }
+}
+
+/// The directory a made part's documents are in, under the assembly's.
+fn part_document_dir(file: &str) -> String {
+    file.strip_suffix(".cad")
+        .unwrap_or(file)
+        .split('/')
+        .map(|c| if c == ".." { "up" } else { c })
+        .collect::<Vec<_>>()
+        .join("/")
 }
 
 /// The outputs, as the V&S's "same document": each `.FCStd` entry by entry,
@@ -555,6 +730,7 @@ pub fn conformance_facts(o: &Outcome, out: &Path) -> ConformanceFacts {
     assembly_facts(o, &mut f);
     budget_facts(o, &mut f);
     output_facts(o, out, &mut f);
+    inspect_facts(o, out, &mut f);
     ConformanceFacts {
         facts: f,
         predicted,

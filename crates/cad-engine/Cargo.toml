@@ -12,6 +12,8 @@ cad-board.workspace = true
 cad-vocab.workspace = true
 cad-lower.workspace = true
 cad-freecad.workspace = true
+# the kernel-neutral STEP reader, the realised tier's second source (T5.2)
+cad-inspect.workspace = true
 
 [dev-dependencies]
 # the board's per-layer calls the tests read it through (test-fixtures only)
