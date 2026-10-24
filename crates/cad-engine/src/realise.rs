@@ -49,6 +49,80 @@ impl<'a> Kernelled<'a> {
     }
 }
 
+/// The STEP the kernel exported as the board's oracle, the realised tier's
+/// second source (V&S "Snapshot and intent"; T5.2 step 4): each realise is
+/// the same run as `Kernelled`'s, but its fact is read by cad-inspect from
+/// the STEP file the run wrote, never from the report: the counts of the
+/// round's tip, the body a STEP file holds. What is not in a STEP file is
+/// not taken from it: validity stays the kernel's, and the shapes references
+/// resolve on and the views are the report's still.
+pub(crate) struct Stepped<'r, 'a> {
+    inner: &'r mut Kernelled<'a>,
+}
+
+impl<'r, 'a> Stepped<'r, 'a> {
+    pub(crate) fn new(inner: &'r mut Kernelled<'a>) -> Stepped<'r, 'a> {
+        Stepped { inner }
+    }
+}
+
+/// A STEP file's counts as the board's facts, where they balance.
+pub(crate) fn stepped(text: &str) -> Result<Facts, String> {
+    let i = cad_inspect::api::inspect(text).map_err(|e| e.to_string())?;
+    let c = i.counts;
+    Ok(Facts {
+        solids: c.solids,
+        euler: Euler {
+            vertices: c.vertices,
+            edges: c.edges,
+            faces: c.faces,
+            loops: c.loops,
+            shells: c.shells,
+            genus: c.genus.ok_or("its counts do not balance to a genus")?,
+        },
+    })
+}
+
+impl<'a> Oracle<Cad, Board> for Stepped<'_, 'a> {
+    type Input = Round<'a>;
+    type Error = RunError;
+
+    /// A STEP file says nothing of validity: only whether the run failed.
+    fn validity(&self) -> Validity {
+        Validity::RegenerationOnly
+    }
+
+    /// The body run, and a fact for the round's tip read from the STEP the
+    /// run wrote (`<body>.step`); none for the features before it, which a
+    /// STEP file does not hold.
+    fn realise(
+        &mut self,
+        board: &Board,
+        input: &Round<'a>,
+        upto: Cursor,
+    ) -> Result<Realised<Cad>, RunError> {
+        self.inner.realise(board, input, upto)?;
+        let (Some(label), Some(_)) = (input.labels.last(), input.body.features.last()) else {
+            return Ok(Vec::new());
+        };
+        let path = self.inner.out_dir.join(format!("{}.step", input.body.name));
+        let text = std::fs::read_to_string(&path).map_err(RunError::Io)?;
+        let facts = stepped(&text).map_err(|why| {
+            RunError::Incomplete(format!("the STEP it exported, {}: {why}", path.display()))
+        })?;
+        Ok(board
+            .find(label)
+            .filter(|id| board.visible(*id, upto))
+            .and_then(|id| board.built_fact(id, facts).ok())
+            .into_iter()
+            .collect())
+    }
+
+    fn resolve(&self, _: &Board, _: Key<NodeKind>, _: Cursor) -> Option<<Cad as Schema>::Resolved> {
+        None
+    }
+}
+
 /// A feature's counts as the kernel reported them for its object `name`,
 /// where they balance into a genus.
 pub(crate) fn reported(report: &KernelReport, name: &str) -> Option<Facts> {

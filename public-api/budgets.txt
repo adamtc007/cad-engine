@@ -5,7 +5,7 @@
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
 board-core 167 # cad-core-003 step 3: Entry::collapsed and Entry::scoped, a use of a definition shut until asked for and a node named where it was made
 cad-board 316 # cad-core-009 step 2: Board::wall_across, the pad whose wall a fillet goes across, what check rule REG-B1 judges r/t by
-cad-engine 61 # cad-core-010 step 1: Outcome::part_features, an assembly's parts' steps with their records (cad-core-009 ruling 1)
+cad-engine 62 # cad-core-010 step 4: build_file_from_step, a build whose realised facts are read from the STEP each run exports (cad-inspect behind the oracle)
 cad-freecad 18 # cad-core-007 step 1: kernel_version, the substrate probe's version, which names a conformance report when no build reached the kernel (cad-core-006 ruling 7)
 cad-inspect 2 # cad-core-010 step 2: inspect, a STEP file read as facts, and FaceKind::name (the crate is new)
 cad-lower 7 # cad-core-003 step 5: finished_body, the body a part's history ends in, which its instances link

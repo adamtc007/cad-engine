@@ -66,6 +66,9 @@ pub(crate) struct Budget {
     runs: RefCell<Vec<Run>>,
     /// Whether runs and validity are kept on disk (`CAD_RUN_CACHE=on`).
     disk: bool,
+    /// Whether each round's facts are read from the STEP the run exported,
+    /// not from the kernel's report (T5.2 step 4).
+    from_step: bool,
     /// Each feature's validity by its content hash, by the directory built into.
     valid: RefCell<BTreeMap<PathBuf, BTreeMap<Hash, bool>>>,
 }
@@ -89,6 +92,7 @@ impl Budget {
             schema: RefCell::new(None),
             runs: RefCell::new(Vec::new()),
             disk: std::env::var("CAD_RUN_CACHE").is_ok_and(|v| v.trim() == "on"),
+            from_step: false,
             valid: RefCell::new(BTreeMap::new()),
         }
     }
@@ -104,6 +108,13 @@ impl Budget {
     /// (the MCP server's, cad-core-001 ruling 5).
     pub(crate) fn kept_unless_off(mut self) -> Budget {
         self.disk = std::env::var("CAD_RUN_CACHE").map_or(true, |v| v.trim() != "off");
+        self
+    }
+
+    /// The same budget, each round's facts read from the STEP the run
+    /// exported (T5.2 step 4).
+    pub(crate) fn facts_from_step(mut self) -> Budget {
+        self.from_step = true;
         self
     }
 
@@ -412,6 +423,11 @@ pub(crate) struct Counted<'a> {
 }
 
 impl Counted<'_> {
+    /// Whether the build's facts are read from the STEP each run exported.
+    pub(crate) fn facts_from_step(&self) -> bool {
+        self.budget.from_step
+    }
+
     /// What is known of a feature's validity by its content hash, in `dir`.
     pub(crate) fn validity(&self, dir: &Path, h: Hash) -> Option<bool> {
         self.budget.validity(dir, h)

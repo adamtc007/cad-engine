@@ -57,6 +57,15 @@ pub fn build_file_with(path: &Path, kernel: &dyn Kernel, out_dir: &Path) -> Outc
     file(path, kernel, out_dir, &Budget::from_env())
 }
 
+/// As `build_file_with`, each round's facts read from the STEP the run
+/// exported, by cad-inspect, not from the kernel's report (V&S "Snapshot and
+/// intent"; T5.2 step 4): a round ends at the first step the board cannot
+/// predict, so each such step is a round's tip and its facts the STEP's; a
+/// predicted step before the tip stands on the tip's agreeing.
+pub fn build_file_from_step(path: &Path, kernel: &dyn Kernel, out_dir: &Path) -> Outcome {
+    file(path, kernel, out_dir, &Budget::from_env().facts_from_step())
+}
+
 /// As `build_file_with`, its runs kept on disk beside what they wrote and
 /// answered from there by a later build of the same content, unless
 /// `CAD_RUN_CACHE=off`: the MCP server's (cad-core-001 ruling 5), which
@@ -813,6 +822,31 @@ pub(crate) fn rounds(
                 .count()
         });
         let cut = held.map_or(cut, |h| cut.min(h));
+        // facts from STEP: a STEP file holds the round's tip alone, so the
+        // round ends at the first step the board cannot predict
+        let end_now = rep
+            .board()
+            .cursors()
+            .last()
+            .unwrap_or_else(|| rep.board().start());
+        let cut = if kernel.facts_from_step() {
+            rep.program()
+                .items()
+                .iter()
+                .take(cut)
+                .position(|item| match item {
+                    Item::Feature(f) => rep.board().find(f.label()).is_some_and(|id| {
+                        matches!(
+                            rep.board().feature_state(id, end_now),
+                            Some(FeatureState::Unpredicted(_))
+                        )
+                    }),
+                    Item::Sketch(_) => false,
+                })
+                .map_or(cut, |at| at.saturating_add(1))
+        } else {
+            cut
+        };
         let mut body = match lower_prefix(rep.board(), rep.program(), cut) {
             Ok(b) => b,
             Err(e) => {
@@ -881,14 +915,16 @@ pub(crate) fn rounds(
             .last()
             .unwrap_or_else(|| rep.board().start());
         let mut realiser = Kernelled::new(kernel, out_dir);
-        let realised = match realiser.realise(
-            rep.board(),
-            &Round {
-                body: &body,
-                labels: &labels,
-            },
-            upto,
-        ) {
+        let round_input = Round {
+            body: &body,
+            labels: &labels,
+        };
+        let realised = if kernel.facts_from_step() {
+            crate::realise::Stepped::new(&mut realiser).realise(rep.board(), &round_input, upto)
+        } else {
+            realiser.realise(rep.board(), &round_input, upto)
+        };
+        let realised = match realised {
             Ok(r) => r,
             Err(e) => {
                 return with_candidates(
@@ -1008,8 +1044,26 @@ pub(crate) fn rounds(
         let mut learned = Known::new();
         for (label, f) in labels.iter().zip(&body.features) {
             let name = f.name();
-            // what the oracle realised of it; where it realised nothing, why
-            let Some(reported) = built.get(label).copied() else {
+            // what the oracle realised of it; where it realised nothing, why.
+            // From STEP, a predicted step before the round's tip has no fact
+            // of its own: it stands on the tip's agreeing
+            let before_tip = labels.last() != Some(label);
+            let predicted_before_tip = || {
+                rep.board()
+                    .find(label)
+                    .and_then(|id| match rep.board().feature_state(id, end) {
+                        Some(FeatureState::Built(p)) => Some(*p),
+                        Some(
+                            FeatureState::Declared
+                            | FeatureState::Unpredicted(_)
+                            | FeatureState::Failed(_)
+                            | FeatureState::Suppressed,
+                        )
+                        | None => None,
+                    })
+                    .filter(|_| kernel.facts_from_step() && before_tip)
+            };
+            let Some(reported) = built.get(label).copied().or_else(predicted_before_tip) else {
                 match counts(&report, name) {
                     None => failures.push(Failure::NoCounts {
                         label: (*label).to_owned(),
