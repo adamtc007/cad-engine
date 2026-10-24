@@ -14,12 +14,12 @@ pub(crate) fn record(name: &str, o: &Outcome, out: &Path) {
     };
     std::fs::create_dir_all(&dir).unwrap();
     let mut facts = conformance_facts(o, out).facts;
-    for f in o.features() {
+    for (at, f) in o.features().iter().enumerate() {
         let r = &f.record;
         facts.insert(
             format!("record.{}", f.label),
             format!(
-                "kind {} | profile {} | extent {} | placed {} | length {}",
+                "at {at} | kind {} | profile {} | extent {} | placed {} | length {}",
                 r.kind(),
                 r.profile(),
                 r.extent(),

@@ -554,38 +554,44 @@ fn step_record(
             }
         },
     );
-    let extent = feature.map_or("-", |f| match f.kind() {
-        FeatureKind::Pocket if f.up_to().is_some() => "up-to",
-        FeatureKind::Pocket if f.length().is_some() => "to-depth",
-        FeatureKind::Pocket => "through",
-        FeatureKind::Fillet | FeatureKind::Chamfer => "edges",
-        FeatureKind::Pattern => match f.pattern().map(cad_vocab::api::program::PatternItem::kind) {
-            Some(cad_vocab::api::program::PatternKind::Linear { .. }) => "linear",
-            Some(cad_vocab::api::program::PatternKind::Polar { .. }) => "polar",
-            None => "-",
+    // the selector words of a reference, not the feature they start from
+    let words = |r: cad_board::api::select::RefId| {
+        let all = board.describe_ref(r);
+        all.split_once(' ')
+            .map_or_else(|| all.clone(), |(_, w)| w.to_owned())
+    };
+    let extent = feature.map_or_else(
+        || "-".to_owned(),
+        |f| match f.kind() {
+            FeatureKind::Pocket if f.up_to().is_some() => "up-to".to_owned(),
+            FeatureKind::Pocket if f.length().is_some() => "to-depth".to_owned(),
+            FeatureKind::Pocket => "through".to_owned(),
+            // a dress-up's edges as its selector names them
+            FeatureKind::Fillet | FeatureKind::Chamfer => f
+                .edges()
+                .map_or_else(|| "edges".to_owned(), |e| format!("edges {}", words(e))),
+            FeatureKind::Pattern => {
+                match f.pattern().map(cad_vocab::api::program::PatternItem::kind) {
+                    Some(cad_vocab::api::program::PatternKind::Linear { .. }) => "linear",
+                    Some(cad_vocab::api::program::PatternKind::Polar { .. }) => "polar",
+                    None => "-",
+                }
+                .to_owned()
+            }
+            FeatureKind::Pad
+            | FeatureKind::Revolve
+            | FeatureKind::Groove
+            | FeatureKind::Loft
+            | FeatureKind::Sweep
+            | FeatureKind::Hole
+            | FeatureKind::Mirror
+            | FeatureKind::Boolean
+            | FeatureKind::Import => "-".to_owned(),
         },
-        FeatureKind::Pad
-        | FeatureKind::Revolve
-        | FeatureKind::Groove
-        | FeatureKind::Loft
-        | FeatureKind::Sweep
-        | FeatureKind::Hole
-        | FeatureKind::Mirror
-        | FeatureKind::Boolean
-        | FeatureKind::Import => "-",
-    });
-    // the selector words, not the feature they start from
+    );
     let placed = match sketch {
         None => "-".to_owned(),
-        Some(s) => s.support().map_or_else(
-            || "plane".to_owned(),
-            |r| {
-                let words = board.describe_ref(r);
-                words
-                    .split_once(' ')
-                    .map_or(words.clone(), |(_, w)| w.to_owned())
-            },
-        ),
+        Some(s) => s.support().map_or_else(|| "plane".to_owned(), words),
     };
     crate::outcome::StepRecord {
         kind: feature.map_or_else(
@@ -593,7 +599,7 @@ fn step_record(
             |f| format!("{:?}", f.kind()).to_lowercase(),
         ),
         profile,
-        extent: extent.to_owned(),
+        extent,
         placed,
         length: feature.and_then(cad_vocab::api::program::FeatureItem::length),
     }

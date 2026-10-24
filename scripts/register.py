@@ -532,8 +532,85 @@ def read_observed(vs):
     return set(re.findall(r"observed (\([-+0-9,]+\))", text))
 
 
+def read_tests(path):
+    """The tests' corpus (cad-core-004 ruling 4): each `<name>.facts` a test
+    wrote under CAD_CORPUS, in the conformance format, each step's record
+    beside its facts (`record.<step>`, ruling 5). name → key → value."""
+    out = {}
+    if path and Path(path).is_dir():
+        for f in sorted(Path(path).glob("*.facts")):
+            for name, v in read_facts(f).items():
+                out[name] = v
+    return out
+
+
+def record_of(value):
+    """`at 3 | kind pad | profile 4 line | …` → {'at': '3', 'kind': 'pad', …}."""
+    out = {}
+    for part in value.split(" | "):
+        k, _, v = part.partition(" ")
+        out[k] = v
+    return out
+
+
+def test_steps(name, facts):
+    """A test outcome's steps in history order, from its records (the board's
+    word for each step's class, ruling 5) and its features' facts."""
+    recs = sorted(
+        ((record_of(v), k[len("record."):]) for k, v in facts.items() if k.startswith("record.")),
+        key=lambda r: int(r[0].get("at", "0")),
+    )
+    steps, prev = [], None
+    for rec, label in recs:
+        fact = facts.get("feature." + label, "")
+        m = re.match(r"(\w+) \((\d+),(\d+),(\d+),(\d+),(\d+),(\d+)\)", fact)
+        if not m:
+            continue
+        here = tuple(int(x) for x in m.groups()[1:])
+        fresh = prev is None or rec.get("kind") == "import"
+        delta = here if fresh else tuple(a - b for a, b in zip(here, prev.counts))
+        nr = facts.get("needs-rehearsal." + label)
+        steps.append(
+            Step(
+                example=name,
+                label=label,
+                kind=rec.get("kind", "?"),
+                word="?",
+                defs=[],
+                source=m.group(1),
+                counts=here,
+                delta=delta,
+                why=nr if nr else "predicted",
+                profile=rec.get("profile", "?"),
+                extent=rec.get("extent", "?"),
+                placed=rec.get("placed", "?"),
+                onto="nothing" if fresh else f"{prev.kind} {prev.extent} of {prev.profile}".replace(" - ", " ").replace(" of -", ""),
+                # a generated design is a history of its own; an edited one is
+                # its family's (the spindle's twenty edits are one history)
+                blank=name if name.startswith("gen-") else re.sub(r"-\d+$", "", name),
+            )
+        )
+        prev = steps[-1]
+    return steps
+
+
+def test_refutations(name, facts):
+    """A test outcome's choices' refutations: `choice.<step>` is
+    `Some("3 mm") of ["5 mm", "3 mm"], refuted [("5 mm", "why")]`."""
+    out = []
+    for k, v in facts.items():
+        if not k.startswith("choice."):
+            continue
+        chosen = re.match(r'Some\("([^"]*)"\)', v)
+        alts = re.findall(r'"([^"]*)"', v.split(", refuted")[0].split(" of ", 1)[-1])
+        choice = {"step": k[len("choice."):], "alternatives": alts, "chosen": chosen.group(1) if chosen else None}
+        for alt, why in re.findall(r'\("([^"]*)", "((?:[^"\\]|\\.)*)"\)', v.split(", refuted", 1)[-1]):
+            out.append({"example": name, "step": choice["step"], "choice": choice, "alternative": alt, "why": why})
+    return out
+
+
 class Corpus:
-    def __init__(self, facts, corpus, receipts, examples, vs=None):
+    def __init__(self, facts, corpus, receipts, examples, vs=None, tests=None):
         self.observed = read_observed(vs)
         self.facts = read_facts(facts)
         self.receipts = read_receipts(receipts)
@@ -561,7 +638,14 @@ class Corpus:
         self.steps = []
         for name, b in self.builds.items():
             self.steps += build_steps(name, b, self.outlines[name], self.sources.get(name))
+        # the tests' outcomes (cad-core-004 ruling 4): the tier-3 differential
+        # run's generated designs, the spindle's edits, the choices, the import
+        self.tests = read_tests(tests)
+        for name, f in self.tests.items():
+            self.steps += test_steps(name, f)
         self.refutations = []
+        for name, f in self.tests.items():
+            self.refutations += test_refutations(name, f)
         for name, b in self.builds.items():
             for c in b.get("choices") or []:
                 for r in c.get("refutations", []):
@@ -1203,7 +1287,24 @@ def numbers(corpus):
         for s in steps
         if corpus.facts.get(s.example) and corpus.facts[s.example].get("feature." + s.label, "").split()[:1] != [s.source]
     ]
+    t = corpus.tests
+    t_live = Counter()
+    for v in t.values():
+        for k, n in re.findall(r"(\w[\w-]*) (\d+)", v.get("liveness", "")):
+            t_live[k] += int(n)
+    t_steps = [s for s in steps if s.example in t]
+    tests = {
+        "outcomes": len(t),
+        "status": dict(Counter(v.get("status") for v in t.values())),
+        "steps": len(t_steps),
+        "predicted": sum(1 for s in t_steps if s.source == "predicted"),
+        "settled": sum(1 for s in t_steps if s.source == "settled"),
+        "liveness": dict(t_live),
+        "contradicted": sorted(f"{n} {k[len('contradicted.'):]}: {v}" for n, v2 in t.items() for k, v in v2.items() if k.startswith("contradicted.")),
+        "families": dict(Counter(re.sub(r"-\d+$", "", n) for n in t)),
+    }
     return {
+        "tests": tests,
         "builds": sum(status.values()),
         "status": dict(status),
         "instances": instances,
@@ -1235,6 +1336,9 @@ def corpus_md(n):
     out = ["## The corpus", ""]
     out.append(f"- **Builds:** {n['builds']} examples ({', '.join(f'{v} {k}' for k, v in sorted(n['status'].items()))}), {n['instances']} part instances built inside assemblies, {n['forks']} rehearsal forks played; {n['kernel_calls'][0]} kernel calls in all, the most against its budget {n['kernel_calls'][1]}")
     out.append(f"- **Steps:** {n['steps']} ({n['predicted']} predicted, {n['settled']} settled by the kernel); NeedsRehearsal in the facts (assemblies' parts included): " + ", ".join(f"{k} {v}" for k, v in sorted(n["needs_rehearsal"].items())))
+    t = n["tests"]
+    if t["outcomes"]:
+        out.append(f"- **The tests' corpus** (`CAD_CORPUS`, cad-core-004 ruling 4): {t['outcomes']} outcomes ({', '.join(f'{v} {k}' for k, v in sorted(t['families'].items()))}; {', '.join(f'{v} {k}' for k, v in sorted(t['status'].items()))}); {t['steps']} steps ({t['predicted']} predicted, {t['settled']} settled by the kernel), each step's class from its record (ruling 5); the liveness ledger summed: " + ", ".join(f"{k} {v}" for k, v in t["liveness"].items()) + f"; {len(t['contradicted'])} contradictions" + (": " + "; ".join(t["contradicted"]) if t["contradicted"] else ""))
     out.append(f"- **Refutations:** {n['refutations']}")
     out.append("- **References by standing** (the outcomes' reference list): " + ", ".join(f"{k} {v}" for k, v in sorted(n["references"].items())) + "; the liveness ledger summed over the facts: " + ", ".join(f"{k} {v}" for k, v in n["liveness"].items()))
     out.append(f"- **Receipts:** {n['receipts']}, with {n['deviations']} deviations and {n['questions']} open questions read as text")
@@ -1300,7 +1404,7 @@ def thin_md(corpus, n):
     small = sorted(c for c, r in run_risk(corpus).items() if r["steps"] <= 4)
     return [
         f"- {n['settled']} settled steps in {len(settled)} classes, {one} of them standing in one family only: a promotion from those would be a frequency of one history (pattern a).",
-        f"- {n['refutations']} refutation{'s' if n['refutations'] != 1 else ''}: a check rule needs one to recur (pattern b); the generator's tier-3 differential run is the volume source and is not run in this item.",
+        f"- {n['refutations']} refutation{'s' if n['refutations'] != 1 else ''}: a check rule needs one to recur (pattern b); the generator's tier-3 differential run is the volume source" + (", read here from the tests' corpus." if corpus.tests else " and is not run in this item."),
         f"- References Ambiguous {n['references'].get('Ambiguous', 0)}, Lost {n['references'].get('Lost', 0)} of {sum(n['references'].values())} (the liveness ledger over the facts: ambiguous {n['liveness'].get('ambiguous', 0)}, lost {n['liveness'].get('lost', 0)}): nothing can cluster (pattern e).",
         f"- {len(small)} word classes have four steps or fewer ({', '.join(f'`{c}`' for c in small)}): the risk table (d) ranks them, it does not measure them.",
         f"- {len(fam)} families over {len(corpus.sources)} files; the largest, {size} designs on one blank ({', '.join(on_big)}): a count by design overstates independence, and the family column says by how much.",
@@ -1311,13 +1415,25 @@ def run_risk(corpus):
     return pattern_d(corpus)[2]
 
 
-def proposals_file(corpus, res, n, commit=None):
+RUNS = {
+    "0.1": ("first run", "(T4.4)", "cad-core-004", ""),
+    "0.2": (
+        "second run",
+        "(the T4 exit)",
+        "cad-core-007",
+        " The second run reads the tests' corpus beside the examples (`CAD_CORPUS`, cad-core-004 ruling 4): the tier-3 differential run's generated designs, the spindle's twenty edits, the choices and the import, each step's class from the record the board writes (ruling 5). Its ids are its own: v0.1's rulings stand as ruled.",
+    ),
+}
+
+
+def proposals_file(corpus, res, n, commit=None, version="0.1"):
     commit = commit or subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     per = Counter(p.pattern for p in res["proposals"])
+    which, item, receipt, more = RUNS[version]
     head = [
-        "# EOP-REGISTER-CAD-001 v0.1 — The register's first run",
+        f"# EOP-REGISTER-CAD-001 v{version} — The register's {which}",
         "",
-        "Parent: EOP-DISPATCH-CAD-T4 v0.1 (T4.4); EOP-VS-CAD-DSL-001 \"The register\" (the five patterns, the two safety rules), Law 14, Law 10, \"The outline\", Appendix B. Receipt: cad-core-004.",
+        f"Parent: EOP-DISPATCH-CAD-T4 v0.1 {item}; EOP-VS-CAD-DSL-001 \"The register\" (the five patterns, the two safety rules), Law 14, Law 10, \"The outline\", Appendix B. Receipt: {receipt}.{more}",
         "",
         f"Written by `scripts/register.py proposals` at `{commit}` over the corpus below: `conformance/1.1.4.facts`, every example's outcome rebuilt headless once through the MCP server (`build` and `outline`), the receipts in `~/eop-inbox/done/cad-*.md`, and `examples/*.cad` with the shop library. Execution layer, not intent (AGENTS rule 13).",
         "",
@@ -1345,17 +1461,19 @@ def main():
     ap.add_argument("--receipts", default=str(Path.home() / "eop-inbox" / "done"))
     ap.add_argument("--examples", default=str(ROOT / "examples"))
     ap.add_argument("--vs", default=str(next(ROOT.glob("docs/eop/EOP-VS-CAD-DSL-001*.md"), "")))
+    ap.add_argument("--tests", default=os.environ.get("CAD_CORPUS") or str(ROOT / "target" / "register" / "tests"))
     ap.add_argument("--out")
+    ap.add_argument("--version", default="0.1", choices=sorted(RUNS))
     args = ap.parse_args()
     if args.command == "collect":
         collect(args)
         return
-    corpus = Corpus(args.facts, args.corpus, args.receipts, args.examples, args.vs)
+    corpus = Corpus(args.facts, args.corpus, args.receipts, args.examples, args.vs, args.tests)
     text, res, n = report(corpus)
     if args.command == "report":
         sys.stdout.write(text)
     else:
-        Path(args.out).write_text(proposals_file(corpus, res, n))
+        Path(args.out).write_text(proposals_file(corpus, res, n, version=args.version))
         print(f"register: {len(res['proposals'])} proposals, {len(res['unruled'])} unruled, to {args.out}", file=sys.stderr)
 
 

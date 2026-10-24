@@ -69,8 +69,9 @@ impl StepRecord {
         &self.profile
     }
 
-    /// How far it goes: `through`, `to-depth`, `up-to`, `edges` for a
-    /// dress-up, the pattern's kind for a pattern, `-` otherwise.
+    /// How far it goes: `through`, `to-depth`, `up-to`; for a dress-up
+    /// `edges` and the selector words naming them (`edges sides-of edges-of
+    /// vertical`); the pattern's kind for a pattern; `-` otherwise.
     pub fn extent(&self) -> &str {
         &self.extent
     }
