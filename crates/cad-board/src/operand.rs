@@ -85,6 +85,13 @@ pub enum Dressed {
     /// bounds, strictly inside the face by more than the size, and touching
     /// no other face a cut or a dress-up made.
     Rim,
+    /// `edges` straight edges, no two meeting, each with its own two faces
+    /// planes no cut or dress-up made, ending at one end on two bevels (the
+    /// corner of a chamfer round a face) and at the other on planes no cut
+    /// or dress-up made (T5.1, register v0.3 REG-A2). Which chamfer, and
+    /// that every earlier cut is apart from the edges, is the board's to
+    /// judge.
+    OnBevels { edges: u32 },
     /// An edge that ends on, or lies on, a face an earlier cut or dress-up
     /// made (ruling 1): the kernel's to say until the case is catalogued.
     OnEarlier,

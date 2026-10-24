@@ -235,6 +235,14 @@ pub enum Step {
     /// second edge. Verified against the kernel (FreeCAD 1.1.4,
     /// 2026-10-24) on the spindle housing's lead-in.
     Rim,
+    /// Local operation on `edges` straight edges, no two meeting, each
+    /// ending at one end on the corner of a chamfer round one planar face
+    /// and at the other on three planes (T5.1, register v0.3 REG-A2): the
+    /// round runs on into the two bevels there, so each edge adds a vertex
+    /// and an edge more than an isolated one. Verified against the kernel
+    /// (FreeCAD 1.1.4, 2026-10-24): a pad's vertical edges filleted after
+    /// its top was chamfered round (`cad-engine/tests/catalogue.rs`).
+    OnBevels { edges: u32 },
     /// A pad standing on a planar face of the solid, its outline strictly
     /// inside the face (T5.0, REG-A4): what a blind cut of the profile is,
     /// turned outward, as an island is. Verified against the kernel
@@ -476,7 +484,9 @@ impl Step {
         match self {
             Step::Sweep { .. } => Reaction::SweepProfile,
             Step::Boolean { .. } => Reaction::BooleanWithBase,
-            Step::LocalOp { .. } | Step::Loops { .. } | Step::Rim => Reaction::LocalOperation,
+            Step::LocalOp { .. } | Step::Loops { .. } | Step::Rim | Step::OnBevels { .. } => {
+                Reaction::LocalOperation
+            }
             Step::Boss { .. } => Reaction::BooleanWithBase,
             Step::InteriorThrough { .. } | Step::Island { .. } => Reaction::BooleanWithBase,
             Step::Revolve(_) => Reaction::SweepProfile,
@@ -527,6 +537,11 @@ impl Step {
                 solid_of(before)?;
                 let n = i32::try_from(edges).map_err(|_| Gap::Underflow)?;
                 Delta::new(1, 2, 1, 1, 0, 0).times(n)
+            }
+            Step::OnBevels { edges } => {
+                solid_of(before)?;
+                let n = i32::try_from(edges).map_err(|_| Gap::Underflow)?;
+                Delta::new(3, 4, 1, 1, 0, 0).times(n)
             }
             Step::Rim => {
                 solid_of(before)?;

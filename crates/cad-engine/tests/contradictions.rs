@@ -49,11 +49,14 @@ fn holds(src: &str, name: &str, step: &str) -> (Outcome, Source) {
 /// the kernel has spoken, a face sketch on a face with no lower-left corner,
 /// which T5.0 step 3 takes up): a fillet of the block's vertical edges after a
 /// chamfer of its top: each edge ends on a chamfer's face. At `b109a22`
-/// predicted (20,32,14,14,1,0), the kernel (24,36,14,14,1,0).
+/// predicted (20,32,14,14,1,0), the kernel (24,36,14,14,1,0); the kernel's
+/// from T5.0; predicted and agreed from T5.1, the class catalogued (register
+/// v0.3 REG-A2: the sides after the top is chamfered round, (+3,+4,+1,+1)
+/// an edge).
 #[test]
 fn gen_4_is_the_kernels_or_agreed() {
     let (_, source) = holds(GEN_4, "gen-4", "ft4");
-    assert_eq!(source, Source::Settled);
+    assert_eq!(source, Source::Predicted);
 }
 
 const GEN_4: &str = r#"xy sketch sk1 :at 0 mm

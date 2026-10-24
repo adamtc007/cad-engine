@@ -476,6 +476,68 @@ impl Machine<'_> {
         circles.is_some_and(|c| crate::dressed::blind_into(face, shape, &c, depth))
     }
 
+    /// A sketch of one circle drawn on one planar face of `tip`, the solid
+    /// the step goes into, on the kernel's shape of it (T5.1, register v0.3
+    /// as ruled on cad-core-008): the face, the shape, the circle's centre
+    /// and radius there, and the sketch's frame and outline. `None` until
+    /// the kernel has shaped it, where the sketch's face is of another
+    /// solid than the tip, or where it holds anything else.
+    fn circle_on_face(&self, sketch: NodeId, tip: Option<NodeId>) -> Option<OnFace<'_>> {
+        let label = self.sketch_labels.get(&sketch)?;
+        let item = self.sketch_item(label)?;
+        if item.parents.iter().any(Option::is_some) {
+            return None;
+        }
+        let Resolution::Resolved(set) = self.board.resolution(item.support?)? else {
+            return None;
+        };
+        let [face] = set.faces() else {
+            return None;
+        };
+        if Some(set.base()) != tip {
+            return None;
+        }
+        let shape = self
+            .board
+            .label(set.base())
+            .and_then(|l| self.oracle?.topology.shape(l))?;
+        let (frame, outlines) = self.outlines_of(label)?;
+        let [circle] = outlines.as_slice() else {
+            return None;
+        };
+        let crate::geom::ProfileKind::Circle { d } = circle.kind else {
+            return None;
+        };
+        let centre = frame.point(circle.at.0, circle.at.1);
+        Some(OnFace {
+            face,
+            shape,
+            centre,
+            r: d / 2.0,
+            frame,
+            outlines,
+        })
+    }
+
+    /// A through pocket of one circle judged on the kernel's shape (REG-A1
+    /// as ruled): its footprint, entry to exit, where it leaves by one plane
+    /// face with nothing else in its way.
+    fn through_clear(&self, sketch: NodeId, tip: Option<NodeId>) -> Option<Footprint> {
+        let on = self.circle_on_face(sketch, tip)?;
+        let depth = crate::dressed::through_from(on.face, on.shape, on.centre, on.r)?;
+        footprint(on.frame, &on.outlines, Some(depth))
+    }
+
+    /// A boss of one circle judged on the kernel's shape (REG-A3 as ruled):
+    /// where it stands, `length` out of a planar face, strictly inside it,
+    /// with nothing else in its way.
+    fn boss_clear(&self, sketch: NodeId, tip: Option<NodeId>, length: f64) -> Option<Footprint> {
+        let on = self.circle_on_face(sketch, tip)?;
+        crate::dressed::stands_on(on.face, on.shape, on.centre, on.r, length)
+            .then(|| standing(on.frame, &on.outlines, length))
+            .flatten()
+    }
+
     /// What a dress-up's edges are, on the kernel's shape of the solid they
     /// were found in (T5.0): `None` until the kernel has shaped it.
     pub(crate) fn dressed(
@@ -1362,11 +1424,21 @@ impl Machine<'_> {
             && hole.is_none()
             && let Some(l) = length
         {
-            let boss = if !blank && tip.is_some() {
-                self.boss(sketch, l)
+            // judged on the kernel's shape first (REG-A3), then on the pad
+            // before it (REG-A4)
+            let clear = if !blank && tip.is_some() {
+                self.boss_clear(sketch, tip, l)
             } else {
                 None
             };
+            let judged = clear.is_some();
+            let boss = clear.or_else(|| {
+                if !blank && tip.is_some() {
+                    self.boss(sketch, l)
+                } else {
+                    None
+                }
+            });
             let stood = boss.is_some();
             let print = boss.or_else(|| {
                 let (frame, outlines) = self.outlines_of(self.sketch_labels.get(&sketch)?)?;
@@ -1382,6 +1454,13 @@ impl Machine<'_> {
                     } else {
                         Ok(())
                     }
+                })
+                .and_then(|()| {
+                    if judged {
+                        self.board.record_fact(id, NodeFact::Clear)
+                    } else {
+                        Ok(())
+                    }
                 });
             if let Err(err) = recorded {
                 self.board_problem(err, loc);
@@ -1394,14 +1473,28 @@ impl Machine<'_> {
                 .iter()
                 .find(|(n, _)| *n == sketch)
                 .map(|(_, item)| item.clone());
-            let (print, cut, bound) = match (hole, held) {
-                (None, Some(item)) => self.held_cut(sketch, &item, terminator, &name),
-                (None, None) => {
+            // a circle through, judged on the kernel's shape (REG-A1 as
+            // ruled on cad-core-008): through, entry to exit
+            let clear = match (hole, &held, terminator) {
+                (None, None, Some(Terminator::Through) | None) => self.through_clear(sketch, tip),
+                (None, None, Some(Terminator::Depth(_) | Terminator::UpTo(_)))
+                | (None, Some(_), _)
+                | (Some(_), _, _) => None,
+            };
+            let on_shape = clear.is_some();
+            let (print, cut, bound) = match (hole, held, clear) {
+                (None, None, Some(print)) => (Some(print), Cut::Through, None),
+                (None, Some(item), _) => self.held_cut(sketch, &item, terminator, &name),
+                (None, None, None) => {
                     let (cut, bound) = self.pocket_cut(sketch, terminator, &name);
                     (self.pocket_footprint(sketch, terminator), cut, bound)
                 }
-                (Some(_), _) => self.held_depth(id, sketch, &name),
+                (Some(_), _, _) => self.held_depth(id, sketch, &name),
             };
+            if on_shape && let Err(err) = self.board.record_fact(id, NodeFact::Clear) {
+                self.board_problem(err, loc);
+                return None;
+            }
             if let Some(fp) = print
                 && let Err(err) = self.board.record_fact(id, NodeFact::Footprint(fp))
             {
@@ -1482,4 +1575,16 @@ impl Machine<'_> {
         }
         Some(vec![Value::Solid(id)])
     }
+}
+
+/// A sketch of one circle on a planar face, on the kernel's shape of the
+/// solid the step goes into (T5.1): what a through cut or a boss of it is
+/// judged by.
+struct OnFace<'a> {
+    face: &'a cad_board::api::shape::FaceInfo,
+    shape: &'a cad_board::api::shape::Shape,
+    centre: [f64; 3],
+    r: f64,
+    frame: Frame,
+    outlines: Vec<Profile>,
 }

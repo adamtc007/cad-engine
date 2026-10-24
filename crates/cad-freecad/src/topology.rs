@@ -154,6 +154,11 @@ fn face(name: &str, value: &str, objects: &[(String, String)]) -> Option<FaceInf
     // history: so the name and every step are read
     let carved = std::iter::once(*names)
         .chain(steps.split_whitespace())
+        .chain(
+            rest.get(3)
+                .and_then(|src| src.split_once(':'))
+                .map(|(_, n)| n),
+        )
         .any(carved_by);
     let nearest = face_origin(steps.split_whitespace().next().unwrap_or(""));
     let origin = match face_origin(names) {
@@ -281,6 +286,30 @@ fn frame_at(report: &Report, key: &str) -> Option<Frame> {
 }
 
 /// The shape of one kernel object, if the report holds every line of it well formed.
+/// What a face of a shape was carried from: the board label of the earlier
+/// object its history names and the element map's name for it there.
+type CarriedFrom = Option<(String, String)>;
+
+/// A face's own names in the element map, and what it was carried from.
+type Lineage = (Vec<String>, CarriedFrom);
+
+/// A face's own names in the element map, and what it was carried from.
+fn lineage(value: &str, objects: &[(String, String)]) -> Lineage {
+    let f: Vec<&str> = value.split('|').collect();
+    let names = f
+        .get(9)
+        .map(|n| n.split_whitespace().map(str::to_owned).collect())
+        .unwrap_or_default();
+    let from = f
+        .get(13)
+        .and_then(|src| src.split_once(':'))
+        .and_then(|(object, mapped)| {
+            let (label, _) = objects.iter().find(|(_, o)| o == object)?;
+            Some((label.clone(), mapped.to_owned()))
+        });
+    (names, from)
+}
+
 fn shape(report: &Report, object: &str, objects: &[(String, String)]) -> Option<Shape> {
     let prefix = format!("topo.{object}.");
     let mut out = Shape::default();
@@ -318,12 +347,65 @@ fn shape(report: &Report, object: &str, objects: &[(String, String)]) -> Option<
 /// board label with the kernel object built for it (the sketches too, which a
 /// face's history names). A feature the report has no (or a malformed) shape
 /// for is left out, and the board calls it gone.
+///
+/// A face is carved where a cut's tool or a dress-up made it at any step of
+/// its history (T5.0); the kernel's history of a face names one step back,
+/// so a face carried through later features is carved where the face it was
+/// carried from was (T5.1: a chamfer's bevels after a cut).
 pub fn topology(report: &Report, objects: &[(String, String)]) -> Topology {
-    let mut t = Topology::new();
+    let mut shapes: Vec<(String, Shape, Vec<Lineage>)> = Vec::new();
     for (label, object) in objects {
         if let Some(s) = shape(report, object, objects) {
-            t.insert(label.clone(), s);
+            let prefix = format!("topo.{object}.");
+            let lines = s
+                .faces
+                .iter()
+                .map(|f| {
+                    report
+                        .get(&format!("{prefix}{}", f.name.as_str()))
+                        .map(|v| lineage(v, objects))
+                        .unwrap_or_default()
+                })
+                .collect();
+            shapes.push((label.clone(), s, lines));
         }
+    }
+    // each pass carries the mark one step further down the history
+    for _ in 0..shapes.len() {
+        let found: Vec<(usize, usize)> = shapes
+            .iter()
+            .enumerate()
+            .flat_map(|(i, (_, s, lines))| {
+                s.faces
+                    .iter()
+                    .zip(lines)
+                    .enumerate()
+                    .filter(|(_, (f, _))| !f.carved)
+                    .filter_map(move |(j, (_, (_, from)))| from.as_ref().map(|w| (i, j, w)))
+            })
+            .filter(|(_, _, (label, mapped))| {
+                shapes.iter().any(|(l, s, lines)| {
+                    l == label
+                        && s.faces
+                            .iter()
+                            .zip(lines)
+                            .any(|(f, (names, _))| f.carved && names.contains(mapped))
+                })
+            })
+            .map(|(i, j, _)| (i, j))
+            .collect();
+        if found.is_empty() {
+            break;
+        }
+        for (i, j) in found {
+            if let Some(f) = shapes.get_mut(i).and_then(|(_, s, _)| s.faces.get_mut(j)) {
+                f.carved = true;
+            }
+        }
+    }
+    let mut t = Topology::new();
+    for (label, s, _) in shapes {
+        t.insert(label, s);
     }
     t
 }

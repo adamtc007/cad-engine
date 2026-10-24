@@ -181,7 +181,7 @@ fn main() {
         "through cut",
         "circle",
         &or_gap(entry(BOX, &through(circle)).map(fixed)),
-        "one solid; the profile strictly inside both end faces, judged against the one pad the history rests on (through more than one pad, or on a face the kernel has not framed yet, it is the kernel's: gen-33, cad-core-007 ruling 1); seam counted",
+        "one solid; the profile strictly inside both end faces, judged against the one pad the history rests on (through more than one pad, or on a face the kernel has not framed yet, it is the kernel's: gen-33, cad-core-007 ruling 1, but a circle judged on the kernel's shape, below); seam counted",
         "1.1.4, cad-board-001-R2; cad-core-008",
     );
     row(
@@ -190,6 +190,18 @@ fn main() {
         &or_gap(in_n(BOX, through)),
         "as above",
         "1.1.4, cad-ref-002",
+    );
+    // T5.1 (register v0.3 REG-A1/A4–A8, one row as ruled on cad-core-008):
+    // judged on the kernel's shape, whatever came before
+    let framed = "sketched on a framed plane face of the solid it goes into, its one circle strictly inside the face as the kernel shaped it (clear of every edge, an arc a fillet left cleared by its whole circle; inside by parity)";
+    row(
+        "through cut",
+        "circle on a framed plane face, judged on the kernel's shape",
+        &or_gap(entry(BOX, &through(circle)).map(fixed)),
+        &format!(
+            "{framed}; leaving by one plane face, the nearest behind it facing the other way, the circle strictly inside that too; no other face meeting the cylinder from the entry on, past the exit too; apart from every earlier cut (a dress-up's change to the faces is in the shape judged); the face's name is not a condition"
+        ),
+        "1.1.4 (each side of a chamfered and filleted block, and a bossed one: `cad-engine/tests/catalogue.rs`), register v0.3 REG-A1/A4–A8, cad-core-009",
     );
     // k disjoint cuts in one pocket: the steps of each, summed
     let one = entry(BOX, &through(circle));
@@ -286,6 +298,18 @@ fn main() {
         "written round the cut (`around`); the circle strictly inside the face by more than the size (every other edge of the face beyond the bevel's reach), the wall longer than the size; touching no face a cut or a dress-up made but its own wall; apart from every other earlier cut and dress-up",
         "1.1.4 (the spindle housing's lead-in), register v0.2 REG-A2, cad-core-008",
     );
+    // T5.1 (register v0.3 REG-A2): the sides after the top is chamfered round
+    let on_bevels = |s: ProfileShape| match s {
+        ProfileShape::Polygon { sides } => vec![Step::OnBevels { edges: sides }],
+        ProfileShape::Circle => Vec::new(),
+    };
+    row(
+        "fillet",
+        "n straight edges of a prism's sides, each ending on a corner of a chamfer round its top",
+        &or_gap(in_n(BOX, on_bevels)),
+        "lines, no two meeting, each between two planes no cut or dress-up made, ending at one end on two bevels and at the other on planes no cut or dress-up made; every dress-up the round meets a chamfer of one loop, predicted; every earlier cut apart from the edges filleted (else the kernel's)",
+        "1.1.4 (n = 4, r under and over the bevel's size), register v0.3 REG-A2, cad-core-009",
+    );
     // a pattern of a through hole: copies of its delta, the original once
     let hole = Step::Boolean {
         shape: circle,
@@ -338,6 +362,15 @@ fn main() {
         &or_gap(entry(BOX, &boss(circle)).map(fixed)),
         boss_conditions,
         "not verified (the blind circle's, cad-ref-002)",
+    );
+    row(
+        "pad onto an existing solid (a boss)",
+        "circle on a framed plane face, judged on the kernel's shape",
+        &or_gap(entry(BOX, &boss(circle)).map(fixed)),
+        &format!(
+            "{framed}; no other face meeting the cylinder it stands in; apart from every earlier cut (a dress-up's change to the faces is in the shape judged)"
+        ),
+        "1.1.4 (on the front, a side and the bottom of a chamfered and filleted block: `cad-engine/tests/catalogue.rs`), register v0.3 REG-A3, cad-core-009",
     );
     row(
         "pad onto an existing solid",

@@ -161,3 +161,158 @@ fn a_blind_hole_into_an_imports_face_is_predicted() {
         (Source::Predicted, [2, 3, 2, 3, 0, 0])
     );
 }
+
+// ---- T5.1: register v0.3 as ruled on cad-core-008 ---------------------------
+
+/// A pad 30 long, its top chamfered round and its vertical edges filleted:
+/// every face but the top and bottom carved or changed by a dress-up.
+const DRESSED: &str = "\
+xy sketch base :at 0 mm
+  origin 120 mm 60 mm rect
+end-sketch
+base 30 mm pad :as block
+block top-of edges-of horizontal 2 mm chamfer :as bevel
+block sides-of edges-of vertical 3 mm fillet :as round
+";
+
+/// REG-A1/A4–A8, one row: a circle pocketed through, sketched on a framed
+/// plane face (by its centre, as the generated designs place it), strictly
+/// inside it, exiting through one plane face, apart from every earlier cut,
+/// is predicted (+2,+3,+1,+3,0,+1) whichever face it is sketched on; the
+/// dress-ups that changed the faces' edges are not cuts.
+#[test]
+fn a_circle_through_a_framed_face_is_predicted_whatever_the_face() {
+    for side in ["back-of", "front-of", "left-of", "right-of", "bottom-of"] {
+        let src = format!(
+            "{DRESSED}block {side} sketch hole :at 0 mm
+  block {side} centre-of Ø6 mm circle
+end-sketch
+hole through pocket :as bore
+"
+        );
+        let o = agreed(build(&src, &out(&format!("through-{side}"))));
+        assert_eq!(
+            step(&o, "bore"),
+            (Source::Predicted, [2, 3, 1, 3, 0, 1]),
+            "{side}"
+        );
+    }
+}
+
+/// The same circle into a solid that stands on more than one pad (a boss
+/// below it, apart from the hole): still one plane face in, one out.
+#[test]
+fn a_circle_through_a_face_of_a_bossed_block_is_predicted() {
+    let src = format!(
+        "{DRESSED}block front-of sketch spigot :at 0 mm
+  block front-of centre-of Ø10 mm circle
+end-sketch
+spigot 12 mm pad :as boss
+block top-of sketch hole :at 0 mm
+  30 mm 20 mm at Ø6 mm circle
+end-sketch
+hole through pocket :as bore
+"
+    );
+    let o = agreed(build(&src, &out("through-bossed")));
+    assert_eq!(step(&o, "bore"), (Source::Predicted, [2, 3, 1, 3, 0, 1]));
+}
+
+/// Not apart from an earlier cut (REG-A9, rejected: two holes meeting are
+/// the kernel's to count), or reaching past its face (the front's frame at
+/// its centre, 60 mm from its end): still the kernel's.
+#[test]
+fn a_circle_through_meeting_an_earlier_cut_is_the_kernels() {
+    let src = format!(
+        "{DRESSED}block top-of sketch first :at 0 mm
+  block top-of centre-of Ø20 mm circle
+end-sketch
+first through pocket :as one
+block front-of sketch second :at 0 mm
+  block front-of centre-of Ø6 mm circle
+end-sketch
+second through pocket :as two
+"
+    );
+    let o = agreed(build(&src, &out("through-meeting")));
+    assert_eq!(step(&o, "two").0, Source::Settled);
+    let src = format!(
+        "{DRESSED}block front-of sketch hole :at 0 mm
+  59 mm 0 mm at Ø6 mm circle
+end-sketch
+hole through pocket :as bore
+"
+    );
+    let o = agreed(build(&src, &out("through-past")));
+    assert_eq!(step(&o, "bore").0, Source::Settled);
+}
+
+/// REG-A3: a boss, a circle padded strictly inside a framed plane face,
+/// apart from every earlier cut, is predicted (+2,+3,+2,+3,0,0): gen-11's
+/// and gen-57's, on a face a fillet changed.
+#[test]
+fn a_circular_boss_on_a_framed_face_is_predicted() {
+    for side in ["front-of", "left-of", "bottom-of"] {
+        let src = format!(
+            "{DRESSED}block {side} sketch spigot :at 0 mm
+  block {side} centre-of Ø10 mm circle
+end-sketch
+spigot 12 mm pad :as boss
+"
+        );
+        let o = agreed(build(&src, &out(&format!("boss-{side}"))));
+        assert_eq!(
+            step(&o, "boss"),
+            (Source::Predicted, [2, 3, 2, 3, 0, 0]),
+            "{side}"
+        );
+    }
+    // reaching past the face it stands on: the kernel's
+    let src = format!(
+        "{DRESSED}block front-of sketch spigot :at 0 mm
+  block front-of centre-of Ø40 mm circle
+end-sketch
+spigot 12 mm pad :as boss
+"
+    );
+    let o = agreed(build(&src, &out("boss-over")));
+    assert_eq!(step(&o, "boss").0, Source::Settled);
+}
+
+/// REG-A2: the vertical edges of a pad whose top was chamfered round, each
+/// ending on the bevel's corner, filleted with every earlier cut apart from
+/// them: (+3,+4,+1,+1,0,0) an edge, at a radius under and over the bevel's.
+#[test]
+fn a_fillet_of_the_sides_after_the_top_is_chamfered_is_predicted() {
+    let bevelled = "\
+xy sketch base :at 0 mm
+  origin 120 mm 60 mm rect
+end-sketch
+base 30 mm pad :as block
+block top-of edges-of horizontal 2 mm chamfer :as bevel
+block top-of sketch hole :at 0 mm
+  block top-of centre-of Ø12 mm circle
+end-sketch
+hole through pocket :as bore
+";
+    for r in ["1 mm", "3 mm"] {
+        let src = format!("{bevelled}block sides-of edges-of vertical {r} fillet :as round\n");
+        let o = agreed(build(&src, &out(&format!("round-{}", &r[..1]))));
+        assert_eq!(
+            step(&o, "round"),
+            (Source::Predicted, [12, 16, 4, 4, 0, 0]),
+            "{r}"
+        );
+    }
+    // an earlier cut not apart from the edges (a hole by a corner, the top's
+    // frame at its centre): the board leaves the fillet to the kernel
+    let near = bevelled.replace(
+        "block top-of centre-of Ø12 mm circle",
+        "56 mm 26 mm at Ø4 mm circle",
+    );
+    let src = format!("{near}block sides-of edges-of vertical 3 mm fillet :as round\n");
+    let o = build(&src, &out("round-near"));
+    let board = o.board();
+    let round = board.find("round").expect("the fillet is on the board");
+    assert!(board.postcondition(round).is_err(), "{:?}", o.features());
+}

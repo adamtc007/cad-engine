@@ -210,6 +210,8 @@ pub enum Fact {
     /// A pad standing on a face of the one pad before it, its outline
     /// strictly inside that face (REG-A4, T5.0).
     Boss,
+    /// A cut or a pad judged clear on the kernel's shape (T5.1).
+    Clear,
     Pattern(Pattern),
     /// The axis a revolve or a groove turns about.
     Turn(crate::operand::TurnAxis),
@@ -268,7 +270,7 @@ impl core::Fact for Fact {
             Fact::Element(_) => 0,
             Fact::Solved(_) => 1,
             Fact::State(_) => 2,
-            Fact::Cut(_) | Fact::Dressed(_) | Fact::Boss => 3,
+            Fact::Cut(_) | Fact::Dressed(_) | Fact::Boss | Fact::Clear => 3,
             Fact::Pattern(_) => 4,
             Fact::Turn(_) => 4,
             Fact::Blank | Fact::Boolean(..) | Fact::Imported(_) => 4,
@@ -304,6 +306,7 @@ impl core::Fact for Fact {
             | Fact::Cut(_)
             | Fact::Dressed(_)
             | Fact::Boss
+            | Fact::Clear
             | Fact::Pattern(_)
             | Fact::Turn(_)
             | Fact::Blank

@@ -281,6 +281,14 @@ pub enum NodeFact {
     /// strictly inside that face, apart from every cut and dress-up before
     /// it (REG-A4, T5.0).
     Boss,
+    /// A cut or a pad of one circle judged on the kernel's shape of the
+    /// solid before it (T5.1, register v0.3 REG-A1/A3 as ruled on
+    /// cad-core-008): sketched on a framed plane face, strictly inside it,
+    /// a through cut leaving by one plane face and a boss standing out of
+    /// it, no other face meeting what it takes away or adds. A dress-up
+    /// that changed the face's edges is in the shape it was judged on, so
+    /// it is judged apart from the earlier cuts alone.
+    Clear,
     Pattern(Pattern),
     /// The axis a revolve or a groove turns about.
     Turn(TurnAxis),
@@ -444,6 +452,15 @@ impl Board {
                     return Err(BoardError::NotAFeature(id));
                 }
                 Fact::Boss
+            }
+            NodeFact::Clear => {
+                if !matches!(
+                    self.feature_kind(id)?,
+                    FeatureKind::Pad | FeatureKind::Pocket | FeatureKind::Hole
+                ) {
+                    return Err(BoardError::NotAFeature(id));
+                }
+                Fact::Clear
             }
             NodeFact::Pattern(p) => {
                 self.feature_kind(id)?;
@@ -693,6 +710,13 @@ impl Board {
             .any(|f| matches!(f, Fact::Boss))
     }
 
+    /// Whether a cut or a pad was judged clear on the kernel's shape (T5.1).
+    pub(crate) fn clear(&self, feature: NodeId) -> bool {
+        self.facts(feature.key())
+            .iter()
+            .any(|f| matches!(f, Fact::Clear))
+    }
+
     /// The frame of a sketch, once it is known.
     pub fn frame(&self, sketch: NodeId) -> Option<Frame> {
         self.facts(sketch.key()).iter().find_map(|f| {
@@ -767,10 +791,20 @@ impl Board {
     /// As `crossing`, past the cuts in `past`: those the cut is not judged
     /// against.
     fn crossing_past(&self, id: NodeId, past: &[NodeId]) -> Option<NodeId> {
+        self.crossings(id, past).next()
+    }
+
+    /// The earlier cuts and dress-ups a cut crosses or may, past those in
+    /// `past`, first made first.
+    fn crossings<'a>(
+        &'a self,
+        id: NodeId,
+        past: &'a [NodeId],
+    ) -> impl Iterator<Item = NodeId> + 'a {
         let own = self.footprint(id);
         (0..id.0)
             .map(NodeId)
-            .filter(|f| {
+            .filter(move |f| {
                 self.is_cut(*f)
                     && !past.contains(f)
                     && !matches!(
@@ -778,10 +812,24 @@ impl Board {
                         Some(FeatureState::Suppressed)
                     )
             })
-            .find(|f| match (own, self.footprint(*f)) {
+            .filter(move |f| match (own, self.footprint(*f)) {
                 (Some(a), Some(b)) => a.crosses(b),
                 (None, _) | (_, None) => true,
             })
+    }
+
+    /// As `crossing`, of the earlier cuts alone: what a step judged clear on
+    /// the kernel's shape is still judged apart from (T5.1), a dress-up's
+    /// change to the faces being in the shape it was judged on.
+    fn crossing_cut(&self, id: NodeId) -> Option<NodeId> {
+        self.crossings(id, &[]).find(|f| !self.is_dress_up(*f))
+    }
+
+    fn is_dress_up(&self, node: NodeId) -> bool {
+        matches!(
+            self.feature_kind(node),
+            Ok(FeatureKind::Fillet | FeatureKind::Chamfer)
+        )
     }
 
     /// A third-angle projection group of `projects` on `sheet`: an item for
@@ -1553,7 +1601,12 @@ impl Board {
             let [(shape, None)] = profiles.as_slice() else {
                 return Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase));
             };
-            if self.crossing(id).is_some() {
+            let crossed = if self.clear(id) {
+                self.crossing_cut(id)
+            } else {
+                self.crossing(id)
+            };
+            if crossed.is_some() {
                 return Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase));
             }
             return postcondition(self.facts_before(id)?, &[Step::Boss { shape: *shape }]);
@@ -1598,6 +1651,7 @@ impl Board {
         // a circle on through from a blind circular cut's floor (REG-A1)
         let crossed = match self.on_floor(id) {
             Some(floor) => self.crossing_past(id, &[floor]),
+            None if self.clear(id) => self.crossing_cut(id),
             None => self.crossing(id),
         };
         if op != Operation::Additive && crossed.is_some() {
@@ -2241,7 +2295,33 @@ impl Board {
                 }
                 return postcondition(self.facts_before(id)?, &[Step::Rim]);
             }
-            Some(Dressed::Loops { .. } | Dressed::Rim | Dressed::OnEarlier | Dressed::Other)
+            // a pad's sides after its top was chamfered round (REG-A2 of
+            // register v0.3): every dress-up the round meets that chamfer,
+            // predicted, and every earlier cut apart from the edges
+            Some(Dressed::OnBevels { edges })
+                if kind == FeatureKind::Fillet
+                    && usize::try_from(edges).ok() == Some(set.edges.len()) =>
+            {
+                let mut met = self.crossings(id, &[]).peekable();
+                met.peek()
+                    .ok_or(Gap::NeedsRehearsal(Reaction::LocalOperation))?;
+                let bevels = met.all(|f| {
+                    self.feature_kind(f) == Ok(FeatureKind::Chamfer)
+                        && matches!(self.dressed(f), Some(Dressed::Loops { loops: 1, .. }))
+                        && self.postcondition(f).is_ok()
+                });
+                if !bevels {
+                    return rehearse;
+                }
+                return postcondition(self.facts_before(id)?, &[Step::OnBevels { edges }]);
+            }
+            Some(
+                Dressed::Loops { .. }
+                | Dressed::Rim
+                | Dressed::OnBevels { .. }
+                | Dressed::OnEarlier
+                | Dressed::Other,
+            )
             | None => return rehearse,
         };
         if self.crossing(id).is_some() {

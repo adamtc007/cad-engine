@@ -646,6 +646,8 @@ pub cad_board::api::board::Dressed::Isolated
 pub cad_board::api::board::Dressed::Loops
 pub cad_board::api::board::Dressed::Loops::edges: u32
 pub cad_board::api::board::Dressed::Loops::loops: u32
+pub cad_board::api::board::Dressed::OnBevels
+pub cad_board::api::board::Dressed::OnBevels::edges: u32
 pub cad_board::api::board::Dressed::OnEarlier
 pub cad_board::api::board::Dressed::Other
 pub cad_board::api::board::Dressed::Rim
@@ -704,6 +706,7 @@ pub enum cad_board::api::board::NodeFact
 pub cad_board::api::board::NodeFact::Blank
 pub cad_board::api::board::NodeFact::Boolean(cad_board::api::board::SolidOp, cad_board::api::board::Meeting)
 pub cad_board::api::board::NodeFact::Boss
+pub cad_board::api::board::NodeFact::Clear
 pub cad_board::api::board::NodeFact::Cut(cad_board::api::board::Cut)
 pub cad_board::api::board::NodeFact::Dressed(cad_board::api::board::Dressed)
 pub cad_board::api::board::NodeFact::Element(cad_board::api::shape::SketchElement)
@@ -2779,6 +2782,8 @@ pub cad_board::api::ledger::Step::LocalOp
 pub cad_board::api::ledger::Step::LocalOp::edges: u32
 pub cad_board::api::ledger::Step::Loops
 pub cad_board::api::ledger::Step::Loops::edges: u32
+pub cad_board::api::ledger::Step::OnBevels
+pub cad_board::api::ledger::Step::OnBevels::edges: u32
 pub cad_board::api::ledger::Step::Revolve(cad_board::api::ledger::Turned)
 pub cad_board::api::ledger::Step::Rim
 pub cad_board::api::ledger::Step::Sweep

@@ -149,7 +149,7 @@ pub(crate) fn dress(edges: &[EdgeInfo], shape: &Shape, by: Option<f64>) -> Dress
                 return Dressed::Other;
             };
             if f.carved && rim.as_ref().is_none_or(|(wall, _)| wall.name != f.name) {
-                return Dressed::OnEarlier;
+                return on_bevels(edges, shape).unwrap_or(Dressed::OnEarlier);
             }
         }
     }
@@ -182,6 +182,52 @@ pub(crate) fn dress(edges: &[EdgeInfo], shape: &Shape, by: Option<f64>) -> Dress
     }
     by.and_then(|by| loops(edges, shape, by))
         .unwrap_or(Dressed::Other)
+}
+
+/// Straight edges, no two meeting, each between two planes no cut or
+/// dress-up made, ending at one end on exactly two carved planes (a
+/// chamfer's two bevels at a corner) and at the other on planes no cut or
+/// dress-up made (T5.1, REG-A2): `OnBevels`, or `None`.
+fn on_bevels(edges: &[EdgeInfo], shape: &Shape) -> Option<Dressed> {
+    let plane =
+        |n: &ElementName| face(shape, n).filter(|f| matches!(f.surface, Surface::Plane { .. }));
+    let mut seen: Vec<(Vec3, Vec3)> = Vec::new();
+    for e in edges {
+        let Curve::Line { from, to } = e.curve else {
+            return None;
+        };
+        let meets = |p: Vec3| seen.iter().any(|(a, b)| near3(*a, p) || near3(*b, p));
+        if meets(from) || meets(to) {
+            return None;
+        }
+        seen.push((from, to));
+        let own: Vec<&FaceInfo> = e.faces.iter().map(plane).collect::<Option<_>>()?;
+        if own.len() != 2 || own.iter().any(|f| f.carved) {
+            return None;
+        }
+        // the faces met at each end, past the edge's own two
+        let at = |p: Vec3| -> Option<Vec<&FaceInfo>> {
+            let mut met: Vec<&ElementName> = shape
+                .edges
+                .iter()
+                .filter(|g| ends(g, shape).iter().any(|q| near3(*q, p)))
+                .flat_map(|g| g.faces.iter())
+                .filter(|n| !e.faces.contains(n))
+                .collect();
+            met.sort_by(|a, b| a.as_str().cmp(b.as_str()));
+            met.dedup();
+            met.into_iter().map(plane).collect()
+        };
+        let (a, b) = (at(from)?, at(to)?);
+        let bevels = |m: &[&FaceInfo]| m.len() == 2 && m.iter().all(|f| f.carved);
+        let plain = |m: &[&FaceInfo]| !m.is_empty() && m.iter().all(|f| !f.carved);
+        if !((bevels(&a) && plain(&b)) || (plain(&a) && bevels(&b))) {
+            return None;
+        }
+    }
+    Some(Dressed::OnBevels {
+        edges: u32::try_from(edges.len()).ok()?,
+    })
 }
 
 /// The hole's wall a full circle bounds (a cylinder about the circle's
@@ -363,10 +409,79 @@ pub(crate) fn blind_into(
         })
 }
 
+/// How deep a through hole of the circle of centre `c` and radius `r` on
+/// the planar face `entry` of `shape` goes before it leaves the solid (T5.1,
+/// register v0.3 REG-A1 as ruled on cad-core-008): the circle strictly
+/// inside the face; the nearest plane behind it facing the other way that
+/// holds the circle strictly inside it, the one face it leaves by; and no
+/// other face meeting the cylinder from the entry on, past the exit too,
+/// as a cut through all would go. `None` otherwise.
+pub(crate) fn through_from(entry: &FaceInfo, shape: &Shape, c: Vec3, r: f64) -> Option<f64> {
+    let Surface::Plane { normal: n, offset } = entry.surface else {
+        return None;
+    };
+    if (dot(n, c) - offset).abs() > TOL || !inside_face(entry, shape, c, r) {
+        return None;
+    }
+    let (exit, depth) = shape
+        .faces
+        .iter()
+        .filter(|g| g.name != entry.name)
+        .filter_map(|g| match g.surface {
+            Surface::Plane {
+                normal: m,
+                offset: o,
+            } if (dot(m, n) + 1.0).abs() <= TOL => {
+                let d = o - dot(m, c);
+                let there = [c[0] - d * n[0], c[1] - d * n[1], c[2] - d * n[2]];
+                (d > TOL && inside_face(g, shape, there, r)).then_some((g, d))
+            }
+            Surface::Plane { .. }
+            | Surface::Cylinder { .. }
+            | Surface::Cone { .. }
+            | Surface::Other => None,
+        })
+        .min_by(|a, b| a.1.total_cmp(&b.1))?;
+    // through all: nothing past the exit either
+    let all = depth + BEYOND;
+    shape
+        .faces
+        .iter()
+        .filter(|g| g.name != entry.name && g.name != exit.name)
+        .all(|g| clear_of(g, c, r, n, all))
+        .then_some(depth)
+}
+
+/// How far past its exit a cut through all is held clear of the shape: more
+/// than any part the board draws.
+const BEYOND: f64 = 1.0e5;
+
+/// Whether a boss of the circle of centre `c` and radius `r` on the planar
+/// face `entry` of `shape`, standing `length` out of it, adds to the solid
+/// as the catalogue's boss (T5.1, REG-A3 as ruled): the circle strictly
+/// inside the face, and no other face meeting the cylinder it stands in.
+pub(crate) fn stands_on(entry: &FaceInfo, shape: &Shape, c: Vec3, r: f64, length: f64) -> bool {
+    let Surface::Plane { normal: n, offset } = entry.surface else {
+        return false;
+    };
+    let out = [-n[0], -n[1], -n[2]];
+    length > TOL
+        && (dot(n, c) - offset).abs() <= TOL
+        && inside_face(entry, shape, c, r)
+        && shape
+            .faces
+            .iter()
+            .filter(|g| g.name != entry.name)
+            .all(|g| clear_of(g, c, r, out, length))
+}
+
 /// Whether a circle of centre `c` and radius `r` on the plane of `entry`
 /// lies strictly inside it: clear of every edge bounding it, and inside
 /// its boundary by parity (a ray from the centre crosses the boundary an
-/// odd number of times; a full circle round the centre once). An arc or a
+/// odd number of times; a full circle round the centre once). An arc on
+/// the boundary (a corner a fillet rounded, T5.1) is cleared by its whole
+/// circle, and the ray is one that misses every arc's disc, so an arc
+/// crosses it nowhere; where no such ray is found it is not judged. A
 /// curve on its boundary is not judged.
 fn inside_face(entry: &FaceInfo, shape: &Shape, c: Vec3, r: f64) -> bool {
     let Surface::Plane { normal: n, .. } = entry.surface else {
@@ -380,15 +495,52 @@ fn inside_face(entry: &FaceInfo, shape: &Shape, c: Vec3, r: f64) -> bool {
     if boundary.is_empty() {
         return false;
     }
-    // a ray in the face's plane, from the centre
+    // two axes in the face's plane
     let seed = if n[0].abs() < 0.9 {
         [1.0, 0.0, 0.0]
     } else {
         [0.0, 1.0, 0.0]
     };
     let along = dot(seed, n);
-    let ray = sub(seed, [along * n[0], along * n[1], along * n[2]]);
-    let ray = ray.map(|v| v / norm(ray));
+    let u = sub(seed, [along * n[0], along * n[1], along * n[2]]);
+    let u = u.map(|v| v / norm(u));
+    let w = [
+        n[1] * u[2] - n[2] * u[1],
+        n[2] * u[0] - n[0] * u[2],
+        n[0] * u[1] - n[1] * u[0],
+    ];
+    let arcs: Vec<(Vec3, f64)> = boundary
+        .iter()
+        .filter_map(|e| match e.curve {
+            Curve::Circle { centre, radius, .. } if !full_circle(e, shape) => {
+                Some((centre, radius))
+            }
+            Curve::Circle { .. } | Curve::Line { .. } | Curve::Other => None,
+        })
+        .collect();
+    // a ray in the face's plane, from the centre, missing every arc's disc
+    let misses = |ray: Vec3| {
+        arcs.iter().all(|(centre, radius)| {
+            let d = sub(*centre, c);
+            let t = dot(d, ray);
+            let off = norm(sub(d, [t * ray[0], t * ray[1], t * ray[2]]));
+            t < -radius - TOL || off > radius + TOL
+        })
+    };
+    let Some(ray) = (0..RAYS)
+        .map(|k| {
+            let a = std::f64::consts::TAU * f64::from(k) / f64::from(RAYS);
+            let (s, co) = a.sin_cos();
+            [
+                co * u[0] + s * w[0],
+                co * u[1] + s * w[1],
+                co * u[2] + s * w[2],
+            ]
+        })
+        .find(|ray| misses(*ray))
+    else {
+        return false;
+    };
     let mut crossings = 0usize;
     for e in boundary {
         match e.curve {
@@ -401,14 +553,11 @@ fn inside_face(entry: &FaceInfo, shape: &Shape, c: Vec3, r: f64) -> bool {
                 }
             }
             Curve::Circle { centre, radius, .. } => {
-                if !full_circle(e, shape) {
-                    return false;
-                }
                 let d = norm(sub(c, centre));
                 if (d - radius).abs() <= r + TOL {
                     return false;
                 }
-                if d < radius {
+                if full_circle(e, shape) && d < radius {
                     crossings = crossings.saturating_add(1);
                 }
             }
@@ -417,6 +566,9 @@ fn inside_face(entry: &FaceInfo, shape: &Shape, c: Vec3, r: f64) -> bool {
     }
     crossings % 2 == 1
 }
+
+/// How many directions a ray from a circle's centre is tried in.
+const RAYS: u32 = 16;
 
 fn segment_distance(p: Vec3, a: Vec3, b: Vec3) -> f64 {
     let ab = sub(b, a);
