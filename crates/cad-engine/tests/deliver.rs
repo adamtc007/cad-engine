@@ -26,6 +26,15 @@ fn dir(name: &str) -> PathBuf {
     d
 }
 
+/// `source` written as the design `design.cad` in a directory of its own.
+fn design(name: &str, source: &str) -> PathBuf {
+    let d = Path::new("target/engine-out/designs").join(name);
+    std::fs::create_dir_all(&d).unwrap();
+    let p = d.join("design.cad");
+    std::fs::write(&p, source).unwrap();
+    p
+}
+
 /// The housing: the block, its Ø40 bore, four Ø8 bolt holes on 80 × 50 in one pocket.
 const HOUSING: &str = "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nfootprint 60 mm pad :as block\nxy sketch centre :at 60 mm\n  60 mm 40 mm at Ø40 mm circle\nend-sketch\ncentre through pocket :as bored\nxy sketch bolts :at 60 mm\n  20 mm 15 mm at Ø8 mm circle\n  100 mm 15 mm at Ø8 mm circle\n  20 mm 65 mm at Ø8 mm circle\n  100 mm 65 mm at Ø8 mm circle\nend-sketch\nbolts through pocket :as holes\n";
 
@@ -88,7 +97,13 @@ fn a_sheet_is_not_written_as_a_model_nor_a_solid_as_a_drawing() {
 #[test]
 fn export_writes_the_finished_part_or_the_one_sheet() {
     let out = dir("deliver-export");
-    let o = export(HOUSING, &Persistent::new(), &out, "step", "design.step");
+    let o = export(
+        &design("housing", HOUSING),
+        &Persistent::new(),
+        &out,
+        "step",
+        "design.step",
+    );
     assert_eq!(
         o.status(),
         Status::Built,
@@ -103,7 +118,7 @@ fn export_writes_the_finished_part_or_the_one_sheet() {
     );
     assert!(out.join("design.step").is_file());
     let o = export(
-        HOUSING,
+        &design("housing", HOUSING),
         &Persistent::new(),
         &dir("deliver-export-nosheet"),
         "dxf",
@@ -124,8 +139,11 @@ fn render_draws_a_view_headless_as_a_png() {
     let out = dir("deliver-render-view");
     let png = out.join("plan.png");
     let o = render(
-        &format!(
-            "{HOUSING}sheet :size A4 :as drawing\nholes drawing view :from top :scale 1:2 :at 100 mm 120 mm :as plan\n"
+        &design(
+            "housing-plan",
+            &format!(
+                "{HOUSING}sheet :size A4 :as drawing\nholes drawing view :from top :scale 1:2 :at 100 mm 120 mm :as plan\n"
+            ),
         ),
         &Persistent::new(),
         &out,
@@ -147,11 +165,43 @@ fn render_draws_a_view_headless_as_a_png() {
     eprintln!("rendered {r:?}");
     // a name that is no sheet or view is refused
     let o = render(
-        HOUSING,
+        &design("housing", HOUSING),
         &Persistent::new(),
         &dir("deliver-render-none"),
         "nowhere",
         &png,
     );
     assert_eq!(o.status(), Status::Failed);
+}
+
+/// cad-core-003 ruling 2: `export` and `render` read what a design names
+/// (its library here, `library "shop.cad"`) relative to the design's file,
+/// as `build_file` does, wherever they are run from.
+#[test]
+fn export_and_render_read_what_a_design_names_beside_its_file() {
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/spindle-housing-shop.cad");
+    let o = export(
+        &path,
+        &Persistent::new(),
+        &dir("deliver-export-library"),
+        "step",
+        "design.step",
+    );
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    assert!(Path::new("target/engine-out/deliver-export-library/design.step").is_file());
+    let out = dir("deliver-render-library");
+    let o = render(
+        &path,
+        &Persistent::new(),
+        &out,
+        "nowhere",
+        &out.join("x.png"),
+    );
+    // built from beside its file: refused only for the name, no sheet or view
+    assert!(
+        format!("{:?}", o.failures()).contains("no sheet or view named `nowhere`"),
+        "{:?}",
+        o.failures()
+    );
 }

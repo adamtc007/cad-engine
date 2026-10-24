@@ -896,6 +896,8 @@ pub fn cad_board::api::board::Board::add_sketch(&mut self, impl core::convert::I
 pub fn cad_board::api::board::Board::add_view_group(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::drawing::SheetId, cad_board::api::board::NodeId, &[cad_board::api::drawing::Projection], f64, [f64; 2]) -> core::result::Result<cad_board::api::drawing::GroupId, cad_board::api::board::BoardError>
 pub fn cad_board::api::board::Board::assembly_dof(&self) -> cad_board::api::ledger::AssemblyDof
 pub fn cad_board::api::board::Board::body_tips(&self, board_core::order::Cursor) -> alloc::vec::Vec<cad_board::api::board::NodeId>
+pub fn cad_board::api::board::Board::built_counts(&cad_board::table::Fact) -> core::option::Option<cad_board::api::board::Facts>
+pub fn cad_board::api::board::Board::built_fact(&self, cad_board::api::board::NodeId, cad_board::api::board::Facts) -> core::result::Result<(board_core::table::Key<cad_board::api::board::NodeKind>, cad_board::table::Fact), cad_board::api::board::BoardError>
 pub fn cad_board::api::board::Board::crossing(&self, cad_board::api::board::NodeId) -> core::option::Option<cad_board::api::board::NodeId>
 pub fn cad_board::api::board::Board::cursor_after(&self, &str) -> core::option::Option<board_core::order::Cursor>
 pub fn cad_board::api::board::Board::datum_frame(&self, cad_board::api::select::DatumId) -> core::option::Option<cad_board::api::shape::Frame>
@@ -1624,14 +1626,20 @@ pub mod cad_board::api::core
 pub use cad_board::api::core::Collision
 pub use cad_board::api::core::Cursor
 pub use cad_board::api::core::Entry
+pub use cad_board::api::core::Handle
 pub use cad_board::api::core::Hash
+pub use cad_board::api::core::Key
 pub use cad_board::api::core::Moves
 pub use cad_board::api::core::Ops
+pub use cad_board::api::core::Oracle
 pub use cad_board::api::core::Order
 pub use cad_board::api::core::Outline
 pub use cad_board::api::core::Outlines
 pub use cad_board::api::core::Phase
+pub use cad_board::api::core::Realised
+pub use cad_board::api::core::Schema
 pub use cad_board::api::core::Standing
+pub use cad_board::api::core::Validity
 pub mod cad_board::api::drawing
 pub enum cad_board::api::drawing::BalloonFact
 pub cad_board::api::drawing::BalloonFact::Placed

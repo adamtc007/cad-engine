@@ -34,11 +34,57 @@ pub enum Source {
     Settled,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct FeatureFacts {
     pub label: String,
     pub facts: Facts,
     pub source: Source,
+    /// The step's class and conditions, as the board holds them
+    /// (cad-core-004 ruling 5).
+    pub record: StepRecord,
+}
+
+/// A step's class and conditions, written by the board that already knows
+/// them, so the register reads them and parses no source (cad-core-004
+/// ruling 5): the kind of feature, its profile's elements, how far it goes,
+/// where its profile was sketched, and its length.
+#[derive(Clone, Debug, PartialEq)]
+pub struct StepRecord {
+    pub(crate) kind: String,
+    pub(crate) profile: String,
+    pub(crate) extent: String,
+    pub(crate) placed: String,
+    pub(crate) length: Option<f64>,
+}
+
+impl StepRecord {
+    /// The kind of feature: `pad`, `pocket`, `revolve`, `fillet`, ….
+    pub fn kind(&self) -> &str {
+        &self.kind
+    }
+
+    /// Its profile's elements by kind, `circle`, `4 line`, `1 arc 1 circle`;
+    /// `-` for a step with no sketch.
+    pub fn profile(&self) -> &str {
+        &self.profile
+    }
+
+    /// How far it goes: `through`, `to-depth`, `up-to`, `edges` for a
+    /// dress-up, the pattern's kind for a pattern, `-` otherwise.
+    pub fn extent(&self) -> &str {
+        &self.extent
+    }
+
+    /// The selector words its sketch was placed by (`top-of`), `plane` for a
+    /// sketch on a plane, `-` for a step with no sketch.
+    pub fn placed(&self) -> &str {
+        &self.placed
+    }
+
+    /// The pad's length, a dress-up's size or a blind pocket's depth, mm.
+    pub fn length(&self) -> Option<f64> {
+        self.length
+    }
 }
 
 /// What the kernel said of the body as a whole.

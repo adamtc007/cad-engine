@@ -117,6 +117,25 @@ impl Machine<'_> {
             );
             return;
         }
+        // its own warnings, once here: how many of each code, the detail in
+        // the library's own check (cad-core-003 ruling 4)
+        let mut codes: Vec<(&'static str, usize)> = Vec::new();
+        for p in sub.problems.iter().filter(|p| !p.is_error()) {
+            let code = p.kind.code();
+            match codes.iter_mut().find(|(c, _)| *c == code) {
+                Some((_, n)) => *n = n.saturating_add(1),
+                None => codes.push((code, 1)),
+            }
+        }
+        if !codes.is_empty() {
+            self.problem(
+                ProblemKind::LibraryWarnings {
+                    file: file.clone(),
+                    codes,
+                },
+                at,
+            );
+        }
         let pack = file
             .rsplit('/')
             .next()

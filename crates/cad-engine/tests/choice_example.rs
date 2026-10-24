@@ -20,6 +20,7 @@
 )] // AGENTS rule 7: test code
 
 mod common;
+mod corpus;
 
 use cad_engine::api::{
     build::{Persistent, build_file_within},
@@ -57,6 +58,7 @@ fn variant(name: &str, src: &str, budget: u32) -> Outcome {
 #[test]
 fn the_example_settles_three_millimetres() {
     let o = example("a", 50);
+    corpus::record("choice-example", &o, &out("a"));
     assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
     assert!(o.problems().is_empty(), "{:?}", o.problems());
     let r = o.rehearsal().unwrap();
@@ -88,6 +90,7 @@ fn two_choice_points_in_flight_settle_independently_and_a_third_is_refused() {
     let src = std::fs::read_to_string(EXAMPLE).unwrap();
     let two = src.replace("at Ø40 mm circle", "at Ø40 mm :or Ø42 mm circle");
     let o = variant("b", &two, 50);
+    corpus::record("choice-two-in-flight", &o, &out("b"));
     assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
     let r = o.rehearsal().unwrap();
     let chosen: Vec<(&str, Option<&str>)> = r

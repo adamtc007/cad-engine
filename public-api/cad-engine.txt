@@ -40,12 +40,13 @@ pub fn cad_engine::api::build::Persistent::run(&self, &cad_lower::model::Body, &
 pub fn cad_engine::api::build::Persistent::run_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::build::build(&str, &std::path::Path) -> cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::build::build_file(&std::path::Path, &std::path::Path) -> cad_engine::api::outcome::Outcome
+pub fn cad_engine::api::build::build_file_kept(&std::path::Path, &dyn cad_engine::api::build::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::build::build_file_with(&std::path::Path, &dyn cad_engine::api::build::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::build::build_file_within(&std::path::Path, &dyn cad_engine::api::build::Kernel, &std::path::Path, u32) -> cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::build::build_with(&str, &dyn cad_engine::api::build::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::build::check_design(&str, &cad_vocab::lexicon::Lexicon, &std::path::Path) -> cad_vocab::check::Report
-pub fn cad_engine::api::build::export(&str, &dyn cad_engine::api::build::Kernel, &std::path::Path, &str, &str) -> cad_engine::api::outcome::Outcome
-pub fn cad_engine::api::build::render(&str, &dyn cad_engine::api::build::Kernel, &std::path::Path, &str, &std::path::Path) -> cad_engine::api::outcome::Outcome
+pub fn cad_engine::api::build::export(&std::path::Path, &dyn cad_engine::api::build::Kernel, &std::path::Path, &str, &str) -> cad_engine::api::outcome::Outcome
+pub fn cad_engine::api::build::render(&std::path::Path, &dyn cad_engine::api::build::Kernel, &std::path::Path, &str, &std::path::Path) -> cad_engine::api::outcome::Outcome
 pub mod cad_engine::api::conformance
 pub struct cad_engine::api::conformance::ConformanceFacts
 pub cad_engine::api::conformance::ConformanceFacts::contradicted: usize
@@ -297,10 +298,10 @@ pub fn cad_engine::api::outcome::ExportFacts::fmt(&self, &mut core::fmt::Formatt
 pub struct cad_engine::api::outcome::FeatureFacts
 pub cad_engine::api::outcome::FeatureFacts::facts: cad_board::board::Facts
 pub cad_engine::api::outcome::FeatureFacts::label: alloc::string::String
+pub cad_engine::api::outcome::FeatureFacts::record: cad_engine::api::outcome::StepRecord
 pub cad_engine::api::outcome::FeatureFacts::source: cad_engine::api::outcome::Source
 impl core::clone::Clone for cad_engine::api::outcome::FeatureFacts
 pub fn cad_engine::api::outcome::FeatureFacts::clone(&self) -> Self
-impl core::cmp::Eq for cad_engine::api::outcome::FeatureFacts
 impl core::cmp::PartialEq for cad_engine::api::outcome::FeatureFacts
 pub fn cad_engine::api::outcome::FeatureFacts::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::outcome::FeatureFacts
@@ -496,6 +497,19 @@ impl core::cmp::PartialEq for cad_engine::api::outcome::SketchDof
 pub fn cad_engine::api::outcome::SketchDof::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::outcome::SketchDof
 pub fn cad_engine::api::outcome::SketchDof::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_engine::api::outcome::StepRecord
+impl cad_engine::api::outcome::StepRecord
+pub fn cad_engine::api::outcome::StepRecord::extent(&self) -> &str
+pub fn cad_engine::api::outcome::StepRecord::kind(&self) -> &str
+pub fn cad_engine::api::outcome::StepRecord::length(&self) -> core::option::Option<f64>
+pub fn cad_engine::api::outcome::StepRecord::placed(&self) -> &str
+pub fn cad_engine::api::outcome::StepRecord::profile(&self) -> &str
+impl core::clone::Clone for cad_engine::api::outcome::StepRecord
+pub fn cad_engine::api::outcome::StepRecord::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_engine::api::outcome::StepRecord
+pub fn cad_engine::api::outcome::StepRecord::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_engine::api::outcome::StepRecord
+pub fn cad_engine::api::outcome::StepRecord::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::outcome::SubstrateFacts
 pub cad_engine::api::outcome::SubstrateFacts::chain_drift: alloc::vec::Vec<alloc::string::String>
 pub cad_engine::api::outcome::SubstrateFacts::drift: alloc::vec::Vec<alloc::string::String>

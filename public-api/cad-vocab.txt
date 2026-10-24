@@ -107,6 +107,9 @@ pub cad_vocab::api::check::ProblemKind::InterfaceMismatch::kind: &'static str
 pub cad_vocab::api::check::ProblemKind::Library
 pub cad_vocab::api::check::ProblemKind::Library::file: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::Library::why: alloc::string::String
+pub cad_vocab::api::check::ProblemKind::LibraryWarnings
+pub cad_vocab::api::check::ProblemKind::LibraryWarnings::codes: alloc::vec::Vec<(&'static str, usize)>
+pub cad_vocab::api::check::ProblemKind::LibraryWarnings::file: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::LongDefinition
 pub cad_vocab::api::check::ProblemKind::LongDefinition::word: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::LongDefinition::words: usize

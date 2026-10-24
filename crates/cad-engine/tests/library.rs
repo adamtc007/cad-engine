@@ -232,3 +232,39 @@ fn a_library_that_cannot_be_brought_in_is_refused() {
         r.problems()
     );
 }
+
+/// cad-core-003 ruling 4: a library's own warnings are shown once, at the
+/// design's `library` line, as a count and the codes, the library's file
+/// named for the detail; checking the library alone shows each (here a
+/// definition of more than about seven words, W0003, twice).
+#[test]
+fn a_librarys_warnings_are_summarised_once_at_its_line() {
+    let long = ": long-seat ( faces -- solid )\n  gloss \"a seat\" example \"block top-of long-seat :as seat\"\n  sketch ring :at 0 mm origin Ø47 mm circle end-sketch ring 14 mm to-depth pocket :as seat ;\n";
+    let lib = format!("{long}{}", long.replace("long-seat", "long-bore"));
+    let dir = Path::new("target/engine-out/library-warnings");
+    std::fs::create_dir_all(dir).unwrap();
+    std::fs::write(dir.join("long.cad"), &lib).unwrap();
+    let alone = cad_vocab::api::check::check(&lib, &Lexicon::base().unwrap());
+    let own: Vec<&str> = alone
+        .problems()
+        .iter()
+        .filter(|p| !p.is_error())
+        .map(|p| p.kind.code())
+        .collect();
+    assert_eq!(own, ["W0003", "W0003"], "{:?}", alone.problems());
+    let src = "library \"long.cad\"\nxy sketch base :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nbase 60 mm pad :as block\nblock top-of long-seat :as seat\nblock top-of long-bore :as bore\n";
+    let r = check_design(src, &Lexicon::base().unwrap(), dir);
+    // the library's, once at its line; none of them repeated (the pockets'
+    // C0034 are the design's own)
+    let codes: Vec<(&str, u32)> = r
+        .problems()
+        .iter()
+        .filter(|p| p.kind.code().starts_with('W'))
+        .map(|p| (p.kind.code(), p.loc.line))
+        .collect();
+    assert_eq!(codes, [("W0004", 1)], "{:?}", r.problems());
+    assert_eq!(
+        r.problems()[0].kind.message(),
+        "library \"long.cad\": 2 warnings of its own (W0003 ×2); check `long.cad` for each"
+    );
+}

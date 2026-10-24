@@ -232,9 +232,17 @@ fn renumbered_map_line(line: &str, ids: &[u64]) -> String {
 ///   its `<Object>` lines, never a sketch geometry's `id`). Each becomes its
 ///   object's place in the document, so a changed reference still shows;
 /// * the width a nested tag carries after it (`:H<id>:<width>`), renumbered
-///   with the id (cad-ref-007 ruling 1), written `:H#k:#`.
+///   with the id (cad-ref-007 ruling 1), written `:H#k:#`;
+/// * in a shape's BREP, every coordinate rounded to 1e-9 (cad-core-003
+///   ruling 5): the solver's run-to-run noise is below 1e-15, and a real
+///   change of geometry is not.
 fn normalise(name: &str, bytes: &[u8], ids: &[u64]) -> String {
     let text = String::from_utf8_lossy(bytes).into_owned();
+    let text = if name.ends_with(".brp") {
+        rounded_brep(&text)
+    } else {
+        text
+    };
     let mut out = String::with_capacity(text.len());
     if name == "Document.xml" {
         // an object's id is on its own `<Object …>` lines only: a sketch's
@@ -260,6 +268,37 @@ fn normalise(name: &str, bytes: &[u8], ids: &[u64]) -> String {
         .lines()
         .map(|line| renumbered_map_line(line, ids))
         .collect()
+}
+
+/// A BREP's text with every real number in it rounded to 1e-9 and written
+/// one way (no trailing zeros, no `-0`); its integers (the topology's
+/// indices and counts) as they are.
+fn rounded_brep(text: &str) -> String {
+    let real = |t: &str| {
+        if !t.contains(['.', 'e', 'E']) {
+            return None;
+        }
+        let v: f64 = t.parse().ok()?;
+        let r = (v * 1e9).round() / 1e9;
+        let s = format!("{r:.9}");
+        let s = s.trim_end_matches('0').trim_end_matches('.');
+        Some(if s == "-0" {
+            "0".to_owned()
+        } else {
+            s.to_owned()
+        })
+    };
+    let mut out = String::with_capacity(text.len());
+    for line in text.split_inclusive('\n') {
+        let (body, end) = line.strip_suffix('\n').map_or((line, ""), |b| (b, "\n"));
+        let words: Vec<String> = body
+            .split(' ')
+            .map(|t| real(t).unwrap_or_else(|| t.to_owned()))
+            .collect();
+        out.push_str(&words.join(" "));
+        out.push_str(end);
+    }
+    out
 }
 
 /// A `.FCStd`'s entries by name, each normalised: what two builds of one
@@ -572,6 +611,22 @@ pub fn differences(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// cad-core-003 ruling 5: a shape's coordinates are rounded to 1e-9
+    /// before hashing, so noise far below it is not a change and a change
+    /// of geometry is; the topology's integers are untouched.
+    #[test]
+    fn a_breps_coordinates_are_rounded_to_a_nanometre_before_hashing() {
+        let a = "1 0 0 0 1 0\n2 120.00000000000001 -1.7763568394002505e-15 60 1e-07\n";
+        let b = "1 0 0 0 1 0\n2 120 0 60.000000000000007 1.0000000000000001e-07\n";
+        let moved = "1 0 0 0 1 0\n2 120.000001 0 60 1e-07\n";
+        let n = |t: &str| normalise("Part.Shape.brp", t.as_bytes(), &[]);
+        assert_eq!(n(a), n(b));
+        assert_eq!(n(a), "1 0 0 0 1 0\n2 120 0 60 0.0000001\n");
+        assert_ne!(n(a), n(moved));
+        // only a shape's BREP: any other entry keeps its numbers as written
+        assert_eq!(normalise("Document.xml", a.as_bytes(), &[]), a);
+    }
 
     #[test]
     fn a_pdfs_dates_and_ids_are_masked_in_place() {

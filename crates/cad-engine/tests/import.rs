@@ -18,6 +18,8 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
+mod corpus;
+
 use std::f64::consts::PI;
 use std::path::{Path, PathBuf};
 
@@ -173,6 +175,7 @@ fn an_imported_cap_is_adopted_exposed_mated_and_cut_and_a_changed_file_is_report
     };
     assert_ne!(file(&before), file(&after));
     assert_eq!(o.liveness().lost, 1);
+    corpus::record("cap-import-changed", &o, &dir.join("out-80"));
     // printed for the receipt: the Lost report, a name a line
     for (name, s) in &report {
         println!("{name} {}", s.name());

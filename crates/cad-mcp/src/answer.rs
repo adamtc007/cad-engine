@@ -261,6 +261,14 @@ pub(crate) fn build(o: &Outcome) -> Value {
             "feature": f.label,
             "facts": facts(f.facts),
             "source": match f.source { Source::Predicted => "predicted", Source::Settled => "settled" },
+            // the step's class and conditions (cad-core-004 ruling 5)
+            "record": {
+                "kind": f.record.kind(),
+                "profile": f.record.profile(),
+                "extent": f.record.extent(),
+                "placed": f.record.placed(),
+                "length": f.record.length(),
+            },
         })).collect::<Vec<_>>(),
         "volume": o.kernel().map(|k| k.volume),
         "bbox": o.kernel().map(|k| k.bbox),

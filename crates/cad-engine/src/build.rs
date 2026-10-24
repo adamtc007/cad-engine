@@ -1,6 +1,6 @@
 //! The loop: check, lower, execute, compare, record, check again.
 
-use cad_board::api::core::{Moves, Ops, Order};
+use cad_board::api::core::{Handle, Moves, Ops, Oracle as _, Order};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -9,7 +9,6 @@ use cad_board::api::{
     board::{Board, BoardError, Facts, FeatureState, Reference, Why},
     core::Hash,
     drawing::{DimensionFact, DimensionId, ExportId, Exported, ViewId},
-    ledger::Euler,
     select::{Datum, DatumId, RefId, Resolution, shapes_read},
     shape::Topology,
 };
@@ -33,6 +32,7 @@ use crate::outcome::{
     BudgetFacts, Executor, ExportFacts, Failure, FeatureFacts, KernelFacts, LivenessFacts, Move,
     Outcome, SketchDof, Source, Status, SubstrateFacts, dimensions, interfaces,
 };
+use crate::realise::{Kernelled, Round};
 use crate::rehearse::rehearse;
 
 /// Rounds of check, run and record before giving up on settling, at the
@@ -57,6 +57,14 @@ pub fn build_file_with(path: &Path, kernel: &dyn Kernel, out_dir: &Path) -> Outc
     file(path, kernel, out_dir, &Budget::from_env())
 }
 
+/// As `build_file_with`, its runs kept on disk beside what they wrote and
+/// answered from there by a later build of the same content, unless
+/// `CAD_RUN_CACHE=off`: the MCP server's (cad-core-001 ruling 5), which
+/// builds a design into a directory of its own across calls.
+pub fn build_file_kept(path: &Path, kernel: &dyn Kernel, out_dir: &Path) -> Outcome {
+    file(path, kernel, out_dir, &Budget::from_env().kept_unless_off())
+}
+
 /// As `build_file_with`, rehearsing the choice points within `budget`
 /// kernel calls, whatever `CAD_REHEARSAL_BUDGET` says.
 pub fn build_file_within(path: &Path, kernel: &dyn Kernel, out_dir: &Path, budget: u32) -> Outcome {
@@ -64,19 +72,30 @@ pub fn build_file_within(path: &Path, kernel: &dyn Kernel, out_dir: &Path, budge
 }
 
 fn file(path: &Path, kernel: &dyn Kernel, out_dir: &Path, budget: &Budget) -> Outcome {
-    match std::fs::read_to_string(path) {
-        Ok(source) => design(
-            &source,
-            path.parent().unwrap_or_else(|| Path::new(".")),
-            kernel,
-            out_dir,
-            budget,
-        ),
-        Err(e) => failed_without_a_check(vec![Failure::Read {
+    match read_design(path) {
+        Ok(source) => design(&source, base_of(path), kernel, out_dir, budget),
+        Err(o) => *o,
+    }
+}
+
+/// The source of the design at `path`, or the outcome that it cannot be read.
+pub(crate) fn read_design(path: &Path) -> Result<String, Box<Outcome>> {
+    std::fs::read_to_string(path).map_err(|e| {
+        Box::new(failed_without_a_check(vec![Failure::Read {
             path: path.display().to_string(),
             why: e.to_string(),
-        }]),
-    }
+        }]))
+    })
+}
+
+/// Where what a design at `path` names (parts, libraries, imports) is read from.
+pub(crate) fn base_of(path: &Path) -> &Path {
+    path.parent().unwrap_or_else(|| Path::new("."))
+}
+
+/// Build `source` as the design in `base`: what it names read from there.
+pub(crate) fn build_in(source: &str, base: &Path, kernel: &dyn Kernel, out_dir: &Path) -> Outcome {
+    design(source, base, kernel, out_dir, &Budget::from_env())
 }
 
 /// A design: a part, built in rounds; or an assembly (one that names parts
@@ -497,6 +516,89 @@ pub(crate) fn is_gap_refusal(p: &Problem) -> bool {
     )
 }
 
+/// The class and conditions of the step `label` as the board and the
+/// program hold them (cad-core-004 ruling 5).
+fn step_record(
+    board: &cad_board::api::board::Board,
+    program: &cad_vocab::api::program::Program,
+    label: &str,
+) -> crate::outcome::StepRecord {
+    use cad_board::api::kinds::FeatureKind;
+    let feature = program.items().iter().find_map(|i| match i {
+        Item::Feature(f) if f.label() == label => Some(f),
+        Item::Feature(_) | Item::Sketch(_) => None,
+    });
+    let sketch = feature.and_then(|f| {
+        program.items().iter().find_map(|i| match i {
+            Item::Sketch(s) if s.label() == f.profile() => Some(s),
+            Item::Sketch(_) | Item::Feature(_) => None,
+        })
+    });
+    let profile = sketch.and_then(|s| board.find(s.label())).map_or_else(
+        || "-".to_owned(),
+        |id| {
+            let mut kinds: BTreeMap<String, usize> = BTreeMap::new();
+            for e in board.elements(id) {
+                let k = format!("{:?}", e.kind()).to_lowercase();
+                let n = kinds.entry(k).or_insert(0);
+                *n = n.saturating_add(1);
+            }
+            let each: Vec<String> = kinds
+                .into_iter()
+                .map(|(k, n)| if n > 1 { format!("{n} {k}") } else { k })
+                .collect();
+            if each.is_empty() {
+                "empty".to_owned()
+            } else {
+                each.join(" ")
+            }
+        },
+    );
+    let extent = feature.map_or("-", |f| match f.kind() {
+        FeatureKind::Pocket if f.up_to().is_some() => "up-to",
+        FeatureKind::Pocket if f.length().is_some() => "to-depth",
+        FeatureKind::Pocket => "through",
+        FeatureKind::Fillet | FeatureKind::Chamfer => "edges",
+        FeatureKind::Pattern => match f.pattern().map(cad_vocab::api::program::PatternItem::kind) {
+            Some(cad_vocab::api::program::PatternKind::Linear { .. }) => "linear",
+            Some(cad_vocab::api::program::PatternKind::Polar { .. }) => "polar",
+            None => "-",
+        },
+        FeatureKind::Pad
+        | FeatureKind::Revolve
+        | FeatureKind::Groove
+        | FeatureKind::Loft
+        | FeatureKind::Sweep
+        | FeatureKind::Hole
+        | FeatureKind::Mirror
+        | FeatureKind::Boolean
+        | FeatureKind::Import => "-",
+    });
+    // the selector words, not the feature they start from
+    let placed = match sketch {
+        None => "-".to_owned(),
+        Some(s) => s.support().map_or_else(
+            || "plane".to_owned(),
+            |r| {
+                let words = board.describe_ref(r);
+                words
+                    .split_once(' ')
+                    .map_or(words.clone(), |(_, w)| w.to_owned())
+            },
+        ),
+    };
+    crate::outcome::StepRecord {
+        kind: feature.map_or_else(
+            || "?".to_owned(),
+            |f| format!("{:?}", f.kind()).to_lowercase(),
+        ),
+        profile,
+        extent: extent.to_owned(),
+        placed,
+        length: feature.and_then(cad_vocab::api::program::FeatureItem::length),
+    }
+}
+
 /// Build with a given kernel. Each round checks the source with the facts
 /// recorded so far; the kernel is asked about what the checker produced; what
 /// it says of a feature the board could not predict is recorded, and the
@@ -654,14 +756,59 @@ pub(crate) fn rounds(
             .filter_map(|(n, h)| rep.board().label(n).map(|l| (l, h)))
             .collect();
         body.valid_of = Vec::new();
-        let run = |b: &Body| match kernel.run(b, out_dir) {
-            Ok(r) => Ok(r),
-            Err(RunError::SubstrateDrift(drift)) => Err(Failure::SubstrateDrift(drift)),
-            Err(e) => Err(Failure::Kernel(e.to_string())),
+        let failure = |e: RunError| {
+            let said = e.to_string();
+            if let RunError::SubstrateDrift(drift) = e {
+                Failure::SubstrateDrift(drift)
+            } else {
+                Failure::Kernel(said)
+            }
         };
-        let mut report = match run(&body) {
+        let run = |b: &Body| kernel.run(b, out_dir).map_err(failure);
+        // the round's kernel call is the board's oracle realising its
+        // history up to the cut (cad-core-001 ruling 1): a fact for each
+        // feature the kernel built, and the report it read them from
+        let upto = rep
+            .board()
+            .cursors()
+            .last()
+            .unwrap_or_else(|| rep.board().start());
+        let mut realiser = Kernelled::new(kernel, out_dir);
+        let realised = match realiser.realise(
+            rep.board(),
+            &Round {
+                body: &body,
+                labels: &labels,
+            },
+            upto,
+        ) {
             Ok(r) => r,
-            Err(f) => return with_candidates(failed(rep, vec![f], round), shapes.as_ref(), &views),
+            Err(e) => {
+                return with_candidates(
+                    failed(rep, vec![failure(e)], round),
+                    shapes.as_ref(),
+                    &views,
+                );
+            }
+        };
+        let built: BTreeMap<&str, Facts> = labels
+            .iter()
+            .filter_map(|l| {
+                let id = rep.board().find(l)?;
+                let (_, fact) = realised.iter().find(|(k, _)| *k == id.key())?;
+                Some((*l, Board::built_counts(fact)?))
+            })
+            .collect();
+        let Some(mut report) = realiser.take_report() else {
+            return with_candidates(
+                failed(
+                    rep,
+                    vec![Failure::Kernel("the kernel reported nothing".to_owned())],
+                    round,
+                ),
+                shapes.as_ref(),
+                &views,
+            );
         };
         // the solids the board predicts each feature makes, by object name
         let solids: BTreeMap<String, u32> = labels
@@ -754,29 +901,18 @@ pub(crate) fn rounds(
         let mut learned = Known::new();
         for (label, f) in labels.iter().zip(&body.features) {
             let name = f.name();
-            let Some(c) = counts(&report, name) else {
-                failures.push(Failure::NoCounts {
-                    label: (*label).to_owned(),
-                });
+            // what the oracle realised of it; where it realised nothing, why
+            let Some(reported) = built.get(label).copied() else {
+                match counts(&report, name) {
+                    None => failures.push(Failure::NoCounts {
+                        label: (*label).to_owned(),
+                    }),
+                    Some(c) => failures.push(Failure::Unbalanced {
+                        label: (*label).to_owned(),
+                        counts: c,
+                    }),
+                }
                 continue;
-            };
-            let Some(genus) = c.genus() else {
-                failures.push(Failure::Unbalanced {
-                    label: (*label).to_owned(),
-                    counts: c,
-                });
-                continue;
-            };
-            let reported = Facts {
-                solids: c.solids,
-                euler: Euler {
-                    vertices: c.vertices,
-                    edges: c.edges,
-                    faces: c.faces,
-                    loops: c.wires,
-                    shells: c.shells,
-                    genus,
-                },
             };
             let state = rep
                 .board()
@@ -787,6 +923,7 @@ pub(crate) fn rounds(
                     let settled = rep.settled().iter().any(|s| s == label);
                     features.push(FeatureFacts {
                         label: (*label).to_owned(),
+                        record: step_record(rep.board(), rep.program(), label),
                         facts: reported,
                         source: if settled {
                             Source::Settled

@@ -341,6 +341,7 @@ impl Moves<Toy> for ToyBoard {
 pub(crate) struct Rules;
 
 impl Oracle<Toy, ToyBoard> for Rules {
+    type Input = ();
     type Error = Infallible;
     fn validity(&self) -> Validity {
         Validity::RegenerationOnly
@@ -348,6 +349,7 @@ impl Oracle<Toy, ToyBoard> for Rules {
     fn realise(
         &mut self,
         board: &ToyBoard,
+        _: &(),
         upto: Cursor,
     ) -> Result<Vec<(Key<ToyKind>, Note)>, Infallible> {
         Ok(board

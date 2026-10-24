@@ -418,7 +418,9 @@ fn an_ambiguous_face_is_ballooned_and_each_candidate_has_its_selector() {
     let out = Path::new("target/turned-out/candidates");
     let png = out.join("side.png");
     let _ = std::fs::create_dir_all(out);
-    let o = render(&src, &Persistent::new(), out, "side", &png);
+    let path = out.join("design.cad");
+    std::fs::write(&path, &src).unwrap();
+    let o = render(&path, &Persistent::new(), out, "side", &png);
     assert_eq!(
         o.status(),
         Status::Built,

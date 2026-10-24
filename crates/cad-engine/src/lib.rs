@@ -33,6 +33,7 @@ mod kernel;
 mod library;
 mod outcome;
 mod parts;
+mod realise;
 mod rehearse;
 
 pub mod api {
@@ -43,7 +44,9 @@ pub mod api {
     /// or rendered from it.
     pub mod build {
         pub use crate::assembly::check_design;
-        pub use crate::build::{build, build_file, build_file_with, build_file_within, build_with};
+        pub use crate::build::{
+            build, build_file, build_file_kept, build_file_with, build_file_within, build_with,
+        };
         pub use crate::deliver::{export, render};
         pub use crate::kernel::{Headless, Kernel, Persistent};
     }
@@ -56,7 +59,7 @@ pub mod api {
             DimensionFacts, Executor, ExportFacts, Failure, FeatureFacts, ForkFacts,
             InstanceDofFacts, InstanceFacts, InterfaceFacts, InterferenceFacts, KernelFacts,
             LivenessFacts, MateFacts, Move, Outcome, RehearsalFacts, RenderFacts, SketchDof,
-            Source, Status, SubstrateFacts, dimensions, interfaces,
+            Source, Status, StepRecord, SubstrateFacts, dimensions, interfaces,
         };
     }
 

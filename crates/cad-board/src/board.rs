@@ -2173,6 +2173,29 @@ impl Board {
         self.get(id).ok_or(BoardError::UnknownNode(id))
     }
 
+    /// The fact an oracle realises of a feature the kernel built, `facts`
+    /// its counts, typed for the board (cad-core-001 ruling 1): on the
+    /// feature's node, of the oracle's tier; refused for a node that is not
+    /// a feature, or counts that do not balance.
+    pub fn built_fact(&self, id: NodeId, facts: Facts) -> Result<(Key, Fact), BoardError> {
+        self.feature_kind(id)?;
+        let ledger = facts.euler.check();
+        if ledger != Ledger::Balanced {
+            return Err(BoardError::EulerLedger { node: id, ledger });
+        }
+        Ok((id.key(), Fact::State(FeatureState::Built(facts))))
+    }
+
+    /// The counts a fact an oracle realised says a feature was built with;
+    /// `None` for any other fact.
+    pub fn built_counts(fact: &Fact) -> Option<Facts> {
+        if let Fact::State(FeatureState::Built(facts)) = fact {
+            Some(*facts)
+        } else {
+            None
+        }
+    }
+
     /// Whether a step is of a class the register found undecided at the
     /// intent tier, so rehearsal plays it last (REG-D1; `FeatureKind::undecided`).
     pub fn undecided(&self, step: NodeId) -> bool {

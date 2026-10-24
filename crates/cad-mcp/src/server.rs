@@ -88,6 +88,10 @@ pub struct CadServer {
     tool_router: ToolRouter<Self>,
     paths: Arc<Paths>,
     kernel: Held,
+    /// Whether a design is built into a directory of its own with the disk
+    /// cache on (the server's, cad-core-001 ruling 5), or into a scratch
+    /// directory each call with it as `CAD_RUN_CACHE` says (the tests').
+    kept: bool,
 }
 
 /// The one headless worker the server holds across calls (cad-asm-000
@@ -199,11 +203,18 @@ impl Default for CadServer {
 }
 
 impl CadServer {
+    /// The server: a relative path from the working directory, each design
+    /// built into a directory of its own with the disk cache on.
     pub fn new() -> Self {
-        Self::with_cwd(std::env::current_dir().unwrap_or_default())
+        Self {
+            kept: true,
+            ..Self::with_cwd(std::env::current_dir().unwrap_or_default())
+        }
     }
 
-    /// A server that falls back to `cwd` for a relative path.
+    /// A server that falls back to `cwd` for a relative path, building each
+    /// call in a scratch directory, the disk cache as `CAD_RUN_CACHE` says
+    /// (off unless it is on: the tests' server, cad-core-001 ruling 5).
     pub fn with_cwd(cwd: PathBuf) -> Self {
         Self {
             tool_router: Self::tool_router(),
@@ -212,6 +223,7 @@ impl CadServer {
                 root: Mutex::new(None),
             }),
             kernel: Held::default(),
+            kept: false,
         }
     }
 }
@@ -243,6 +255,43 @@ fn scratch() -> Result<PathBuf, McpError> {
     ));
     std::fs::create_dir_all(&dir).map_err(|e| fault(format!("scratch directory: {e}")))?;
     Ok(dir)
+}
+
+/// The directory a design is built into across calls, its own by its path,
+/// kept so that the runs kept on disk beside what they wrote answer a later
+/// call of the same content (cad-core-001 ruling 5), and the lock a build in
+/// it holds.
+fn kept_dir(path: &Path) -> PathBuf {
+    let key = cad_board::api::core::Hash::of(path.to_string_lossy().as_bytes());
+    std::env::temp_dir()
+        .join("cad-mcp-builds")
+        .join(key.hex().get(..16).unwrap_or("design"))
+}
+
+/// One build at a time in a design's kept directory.
+static KEPT: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// The design at `path` built: into its kept directory with the disk cache
+/// on where the server keeps, else into a scratch directory, removed after.
+fn build_kept(
+    kernel: &dyn cad_engine::api::build::Kernel,
+    path: &Path,
+    kept: bool,
+) -> Result<cad_engine::api::outcome::Outcome, McpError> {
+    if kept {
+        let _one = KEPT
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        return Ok(cad_engine::api::build::build_file_kept(
+            path,
+            kernel,
+            &kept_dir(path),
+        ));
+    }
+    let dir = scratch()?;
+    let o = cad_engine::api::build::build_file_with(path, kernel, &dir);
+    let _ = std::fs::remove_dir_all(&dir);
+    Ok(o)
 }
 
 fn lexicon() -> Result<Lexicon, McpError> {
@@ -309,18 +358,13 @@ impl CadServer {
     async fn build(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
         let path = self.paths.resolve(&args.path)?;
         read_source(&path)?;
-        let dir = scratch()?;
-        let run_in = dir.clone();
         // from its file: the parts an assembly names are read beside it
         let kernel = self.kernel.0.clone();
-        let outcome = tokio::task::spawn_blocking(move || {
-            cad_engine::api::build::build_file_with(&path, &*kernel, &run_in)
-        })
-        .await
-        .map_err(|e| fault(format!("build task: {e}")))?;
-        let answer = text(&answer::build(&outcome));
-        let _ = std::fs::remove_dir_all(Path::new(&dir));
-        Ok(answer)
+        let kept = self.kept;
+        let outcome = tokio::task::spawn_blocking(move || build_kept(&*kernel, &path, kept))
+            .await
+            .map_err(|e| fault(format!("build task: {e}")))??;
+        Ok(text(&answer::build(&outcome)))
     }
 
     #[tool(
@@ -332,21 +376,17 @@ impl CadServer {
         let design = path
             .file_stem()
             .map_or_else(|| "design".to_owned(), |s| s.to_string_lossy().into_owned());
-        let dir = scratch()?;
-        let run_in = dir.clone();
         let kernel = self.kernel.0.clone();
-        let outcome = tokio::task::spawn_blocking(move || {
-            cad_engine::api::build::build_file_with(&path, &*kernel, &run_in)
-        })
-        .await
-        .map_err(|e| fault(format!("build task: {e}")))?;
+        let kept = self.kept;
+        let outcome = tokio::task::spawn_blocking(move || build_kept(&*kernel, &path, kept))
+            .await
+            .map_err(|e| fault(format!("build task: {e}")))??;
         let answer = answer::outline(
             &outcome,
             &design,
             args.at.as_deref().unwrap_or(""),
             args.element.as_deref(),
         );
-        let _ = std::fs::remove_dir_all(Path::new(&dir));
         Ok(text(&answer?))
     }
 
@@ -356,17 +396,12 @@ impl CadServer {
     async fn interfaces(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
         let path = self.paths.resolve(&args.path)?;
         read_source(&path)?;
-        let dir = scratch()?;
-        let run_in = dir.clone();
         let kernel = self.kernel.0.clone();
-        let outcome = tokio::task::spawn_blocking(move || {
-            cad_engine::api::build::build_file_with(&path, &*kernel, &run_in)
-        })
-        .await
-        .map_err(|e| fault(format!("build task: {e}")))?;
-        let answer = text(&answer::interfaces(&outcome));
-        let _ = std::fs::remove_dir_all(Path::new(&dir));
-        Ok(answer)
+        let kept = self.kept;
+        let outcome = tokio::task::spawn_blocking(move || build_kept(&*kernel, &path, kept))
+            .await
+            .map_err(|e| fault(format!("build task: {e}")))??;
+        Ok(text(&answer::interfaces(&outcome)))
     }
 
     #[tool(
@@ -401,7 +436,8 @@ impl CadServer {
         description = "Build a .cad file and write the design out: format step, stl or fcstd writes the finished part (headless), dxf the one sheet (headless), svg or pdf the one sheet (the GUI's renderer); to is the file to write. Returns the build's status and the export's facts: what was written, by which executor, how many bytes."
     )]
     async fn export(&self, Parameters(args): Parameters<ExportArgs>) -> Result<String, McpError> {
-        let src = read_source(&self.paths.resolve(&args.path)?)?;
+        let path = self.paths.resolve(&args.path)?;
+        read_source(&path)?;
         let to = self.paths.resolve(&args.to)?;
         let dir = scratch()?;
         let run_in = dir.clone();
@@ -409,7 +445,7 @@ impl CadServer {
         let (format, written) = (args.format.clone(), file.clone());
         let kernel = self.kernel.0.clone();
         let outcome = tokio::task::spawn_blocking(move || {
-            cad_engine::api::build::export(&src, &*kernel, &run_in, &format, &written)
+            cad_engine::api::build::export(&path, &*kernel, &run_in, &format, &written)
         })
         .await
         .map_err(|e| fault(format!("export task: {e}")))?;
@@ -429,14 +465,15 @@ impl CadServer {
         &self,
         Parameters(args): Parameters<RenderArgs>,
     ) -> Result<CallToolResult, McpError> {
-        let src = read_source(&self.paths.resolve(&args.path)?)?;
+        let path = self.paths.resolve(&args.path)?;
+        read_source(&path)?;
         let dir = scratch()?;
         let run_in = dir.clone();
         let png = dir.join("picture.png");
         let at = png.clone();
         let kernel = self.kernel.0.clone();
         let outcome = tokio::task::spawn_blocking(move || {
-            cad_engine::api::build::render(&src, &*kernel, &run_in, &args.name, &at)
+            cad_engine::api::build::render(&path, &*kernel, &run_in, &args.name, &at)
         })
         .await
         .map_err(|e| fault(format!("render task: {e}")))?;
@@ -455,17 +492,12 @@ impl CadServer {
     async fn bom(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
         let path = self.paths.resolve(&args.path)?;
         read_source(&path)?;
-        let dir = scratch()?;
-        let run_in = dir.clone();
         let kernel = self.kernel.0.clone();
-        let outcome = tokio::task::spawn_blocking(move || {
-            cad_engine::api::build::build_file_with(&path, &*kernel, &run_in)
-        })
-        .await
-        .map_err(|e| fault(format!("build task: {e}")))?;
-        let answer = text(&answer::bom(&outcome));
-        let _ = std::fs::remove_dir_all(Path::new(&dir));
-        Ok(answer)
+        let kept = self.kept;
+        let outcome = tokio::task::spawn_blocking(move || build_kept(&*kernel, &path, kept))
+            .await
+            .map_err(|e| fault(format!("build task: {e}")))??;
+        Ok(text(&answer::bom(&outcome)))
     }
 
     #[tool(

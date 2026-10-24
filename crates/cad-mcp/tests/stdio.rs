@@ -31,12 +31,19 @@ impl Client {
     }
 
     async fn start_in(cwd: PathBuf) -> Client {
+        Client::serving(CadServer::with_cwd(cwd)).await
+    }
+
+    /// The binary's server: each design built into a directory of its own,
+    /// the disk cache on.
+    async fn start_kept() -> Client {
+        Client::serving(CadServer::new()).await
+    }
+
+    async fn serving(server: CadServer) -> Client {
         let (server_end, client_end) = tokio::io::duplex(1 << 16);
         tokio::spawn(async move {
-            let running = CadServer::with_cwd(cwd)
-                .serve(server_end)
-                .await
-                .expect("serve");
+            let running = server.serve(server_end).await.expect("serve");
             let _ = running.waiting().await;
         });
         let (r, w) = tokio::io::split(client_end);
@@ -1172,6 +1179,8 @@ fn the_rehearsal_budget_is_read_from_the_environment() {
     use std::io::{BufRead, Write};
     let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_cad-mcp"))
         .env("CAD_REHEARSAL_BUDGET", "1")
+        // the binary keeps its runs on disk; a test counts its own calls
+        .env("CAD_RUN_CACHE", "off")
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::null())
@@ -1307,4 +1316,21 @@ async fn outline_reads_the_plate_as_its_tree_and_locates_a_face() {
         .await;
     assert_eq!(r["outline"]["children"].as_array().unwrap().len(), 4, "{r}");
     assert_eq!(r["located"], "hole");
+}
+
+/// cad-core-001 ruling 5: the server's disk cache is on. A design built
+/// twice is built into a directory of its own, and the second build is
+/// answered from the runs the first kept there: no kernel call.
+#[tokio::test]
+async fn the_servers_builds_are_answered_from_disk() {
+    let mut c = Client::start_kept().await;
+    let first = c.call("build", json!({ "path": plate() })).await;
+    assert_eq!(first["status"], "built", "{first}");
+    let again = c.call("build", json!({ "path": plate() })).await;
+    assert_eq!(again["status"], "built", "{again}");
+    assert!(
+        again["kernel_budget"].as_str().unwrap().starts_with("0/"),
+        "{again}"
+    );
+    assert!(again["kept_rounds"].as_u64().unwrap() >= 1, "{again}");
 }

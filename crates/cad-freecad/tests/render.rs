@@ -74,8 +74,11 @@ fn a_sheet_renders_as_a_png_through_the_gui_renderer() {
     let out = Path::new("target/fc-out/render-png");
     let _ = std::fs::remove_dir_all(out);
     let png = out.join("drawing.png");
+    let design = Path::new("target/fc-out/designs").join("cube.cad");
+    std::fs::create_dir_all(design.parent().unwrap()).unwrap();
+    std::fs::write(&design, CUBE).unwrap();
     let o = cad_engine::api::build::render(
-        CUBE,
+        &design,
         &cad_engine::api::build::Persistent::new(),
         out,
         "drawing",
@@ -211,8 +214,11 @@ fn the_housing_drawing_renders_as_svg_and_pdf() {
     let pdf = std::fs::read(out.join("housing.pdf")).expect("the PDF");
     assert!(pdf.starts_with(b"%PDF"));
     let png = out.join("housing.png");
+    let design = Path::new("target/fc-out/designs").join("housing_drawing.cad");
+    std::fs::create_dir_all(design.parent().unwrap()).unwrap();
+    std::fs::write(&design, HOUSING_DRAWING).unwrap();
     let o = cad_engine::api::build::render(
-        HOUSING_DRAWING,
+        &design,
         &cad_engine::api::build::Persistent::new(),
         &out.join("png"),
         "drawing",

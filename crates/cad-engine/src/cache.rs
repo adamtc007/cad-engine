@@ -16,11 +16,16 @@
 //! files must be written there.
 //!
 //! With `CAD_RUN_CACHE=on` a run also outlives its build, on disk beside
-//! what it wrote (`<out>/.cad-runs/<key>.run`): a later build asking the same
+//! what it wrote: its report in `<out>/.cad-runs/<key>.run`, and the files it
+//! wrote kept in a directory of their own, `<out>/.cad-runs/<key>/`, keyed by
+//! the round's hash (cad-core-001 ruling 2). A later build asking the same
 //! content on the same schema in the same place is answered from it, counted
-//! as kept, while every file the run wrote is still there with its digest.
-//! Off by default, so that a build's kernel calls are its own and tests and
-//! conformance count them alike.
+//! as kept, while every kept file is there with its digest, and the files are
+//! put back where the run wrote them: so every round of a multi-round build
+//! is answered from disk, though a later round wrote over an earlier one's
+//! document. Off by default, so that a build's kernel calls are its own and
+//! tests and conformance count them alike; on for the MCP server
+//! (cad-core-001 ruling 5; `Budget::kept_unless_off`).
 //!
 //! A feature's validity is a fact of its content (cad-core-000 ruling 1,
 //! Law 14 as amended): it is read once per content hash and kept by it, here
@@ -92,6 +97,13 @@ impl Budget {
     #[cfg(test)]
     pub(crate) fn kept_on_disk(mut self) -> Budget {
         self.disk = true;
+        self
+    }
+
+    /// The same budget, keeping runs on disk unless `CAD_RUN_CACHE=off`
+    /// (the MCP server's, cad-core-001 ruling 5).
+    pub(crate) fn kept_unless_off(mut self) -> Budget {
+        self.disk = std::env::var("CAD_RUN_CACHE").map_or(true, |v| v.trim() != "off");
         self
     }
 
@@ -296,7 +308,7 @@ fn unescape(v: &str) -> String {
 }
 
 /// A run kept on disk: the schema it ran on, the files it wrote with their
-/// digests, and what the kernel reported.
+/// digests (kept in the round's own directory), and what the kernel reported.
 struct Kept {
     schema: String,
     files: Vec<(PathBuf, Hash)>,
@@ -347,12 +359,39 @@ impl Kept {
         Some(kept)
     }
 
-    /// Whether every file it wrote is still there as it wrote it.
-    fn current(&self, dir: &Path) -> bool {
+    /// Whether every file it wrote is kept in `round` as it wrote it.
+    fn current(&self, round: &Path) -> bool {
         self.files
             .iter()
-            .all(|(p, h)| digest(&dir.join(p)) == Some(*h))
+            .all(|(p, h)| digest(&round.join(p)) == Some(*h))
     }
+
+    /// Its files put back into `dir` from `round`, where they differ.
+    fn restore(&self, round: &Path, dir: &Path) -> std::io::Result<()> {
+        for (p, h) in &self.files {
+            let to = dir.join(p);
+            if digest(&to) == Some(*h) {
+                continue;
+            }
+            if let Some(parent) = to.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            std::fs::copy(round.join(p), &to)?;
+        }
+        Ok(())
+    }
+}
+
+/// The files a run wrote into `dir`, kept in `round`.
+fn keep_files(files: &[(PathBuf, Hash)], dir: &Path, round: &Path) -> std::io::Result<()> {
+    for (p, _) in files {
+        let to = round.join(p);
+        if let Some(parent) = to.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::copy(dir.join(p), to)?;
+    }
+    Ok(())
 }
 
 /// The schema the installed kernel runs on, without running a body (probed
@@ -415,13 +454,15 @@ impl Counted<'_> {
             return Ok(r.report.clone());
         }
         let kept_at = kept_dir(dir).join(format!("{}.run", key.hex()));
+        let round = kept_dir(dir).join(key.hex());
         if self.budget.disk
             && let Some(kept) = Kept::read(&kept_at)
             && schema
                 .clone()
                 .or_else(live_schema)
                 .is_some_and(|s| s == kept.schema)
-            && kept.current(dir)
+            && kept.current(&round)
+            && kept.restore(&round, dir).is_ok()
         {
             self.budget
                 .kept
@@ -463,7 +504,10 @@ impl Counted<'_> {
                 report: report.clone(),
             };
             // a run not kept is run again: never a wrong answer
-            let _ = kept.write(&kept_at);
+            let _ = std::fs::remove_dir_all(&round);
+            if keep_files(&kept.files, dir, &round).is_ok() {
+                let _ = kept.write(&kept_at);
+            }
         }
 
         *self.budget.schema.borrow_mut() = Some(ran_on.clone());
@@ -597,11 +641,23 @@ mod tests {
             r1, r2,
             "the report as the kernel gave it, tabs and newlines too"
         );
-        // the document changed under it: run again
-        std::fs::write(dir.join("Part.FCStd"), "edited").unwrap();
+        // the document written over by a later round: answered from the
+        // round's own directory, the document put back as the round wrote it
+        std::fs::write(dir.join("Part.FCStd"), "written over").unwrap();
         let again = Budget::new(5).kept_on_disk();
         again.fork(&k).run(&body("Part"), &dir).unwrap();
-        assert_eq!((k.0.get(), again.kept()), (2, 0));
+        assert_eq!((k.0.get(), again.kept()), (1, 1));
+        assert_eq!(
+            std::fs::read_to_string(dir.join("Part.FCStd")).unwrap(),
+            format!("{:?}", body("Part"))
+        );
+        // a kept file changed in the round's directory: run again
+        let round =
+            kept_dir(&dir).join(Hash::of(format!("body {:?}", body("Part")).as_bytes()).hex());
+        std::fs::write(round.join("Part.FCStd"), "edited").unwrap();
+        let edited = Budget::new(5).kept_on_disk();
+        edited.fork(&k).run(&body("Part"), &dir).unwrap();
+        assert_eq!((k.0.get(), edited.kept()), (2, 0));
         // without the cache on, a fresh budget runs it
         let off = Budget::new(5);
         off.fork(&k).run(&body("Part"), &dir).unwrap();
@@ -611,6 +667,38 @@ mod tests {
         first.record_validity(&dir, h, true);
         assert_eq!(Budget::new(5).kept_on_disk().validity(&dir, h), Some(true));
         assert_eq!(Budget::new(5).validity(&dir, h), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// cad-core-001 ruling 2: a build of two rounds into one directory, the
+    /// second writing over the first's document, is answered from disk in
+    /// both rounds by a later build, each round from its own directory.
+    #[test]
+    fn every_round_of_a_multi_round_build_is_answered_from_disk() {
+        let Some(schema) = live_schema() else {
+            return; // no kernel installed: nothing to key a kept run by
+        };
+        let dir = std::env::temp_dir().join(format!("cad-rounds-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let k = Writes(Cell::new(0), schema);
+        let first = Budget::new(5).kept_on_disk();
+        let fork = first.fork(&k);
+        fork.run(&body("Round1"), &dir).unwrap();
+        fork.run(&body("Round2"), &dir).unwrap();
+        assert_eq!(k.0.get(), 2);
+        let later = Budget::new(5).kept_on_disk();
+        let fork = later.fork(&k);
+        fork.run(&body("Round1"), &dir).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(dir.join("Part.FCStd")).unwrap(),
+            format!("{:?}", body("Round1"))
+        );
+        fork.run(&body("Round2"), &dir).unwrap();
+        assert_eq!((k.0.get(), later.kept(), later.used().0), (2, 2, 0));
+        assert_eq!(
+            std::fs::read_to_string(dir.join("Part.FCStd")).unwrap(),
+            format!("{:?}", body("Round2"))
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -157,6 +157,12 @@ pub enum ProblemKind {
         word: String,
         words: usize,
     },
+    /// A library's own warnings, shown once at the design's `library` line:
+    /// how many of each code (cad-core-003 ruling 4).
+    LibraryWarnings {
+        file: String,
+        codes: Vec<(&'static str, usize)>,
+    },
     NestedDefinition,
     StrayDefinitionEnd,
     UnterminatedDefinition,
@@ -483,6 +489,7 @@ impl ProblemKind {
             ProblemKind::NearDuplicate { .. } => "W0002",
             // rule 11: a long definition is factored, but the source is sound
             ProblemKind::LongDefinition { .. } => "W0003",
+            ProblemKind::LibraryWarnings { .. } => "W0004",
             // the checker's red pencil: a warning, its own letter
             ProblemKind::OffSheet { .. } => "W0001",
             ProblemKind::Mate { code, .. } => code,
@@ -500,6 +507,7 @@ impl ProblemKind {
     pub(crate) fn severity(&self) -> DiagnosticSeverity {
         match self {
             ProblemKind::LongDefinition { .. }
+            | ProblemKind::LibraryWarnings { .. }
             | ProblemKind::Unpredicted { .. }
             | ProblemKind::OffSheet { .. }
             | ProblemKind::NearDuplicate { .. } => DiagnosticSeverity::Warning,
@@ -759,6 +767,15 @@ impl ProblemKind {
             ),
             ProblemKind::LongDefinition { word, words } => {
                 format!("`{word}` is {words} words long; factor it (about seven at most)")
+            }
+            ProblemKind::LibraryWarnings { file, codes } => {
+                let count: usize = codes.iter().map(|(_, n)| n).sum();
+                let each: Vec<String> = codes.iter().map(|(c, n)| format!("{c} ×{n}")).collect();
+                format!(
+                    "library \"{file}\": {count} warning{} of its own ({}); check `{file}` for each",
+                    if count == 1 { "" } else { "s" },
+                    each.join(", ")
+                )
             }
             ProblemKind::NestedDefinition => "definitions do not nest".to_owned(),
             ProblemKind::StrayDefinitionEnd => "`;` with no definition open".to_owned(),

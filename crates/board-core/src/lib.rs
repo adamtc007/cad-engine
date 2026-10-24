@@ -42,7 +42,7 @@ pub mod api {
     pub use crate::handle::{Handle, Holds, Node, Ops, Stored};
     pub use crate::hash::Hash;
     pub use crate::moves::{Moves, Verdict};
-    pub use crate::oracle::{Oracle, Validity};
+    pub use crate::oracle::{Oracle, Realised, Validity};
     pub use crate::order::{Cursor, Order};
     pub use crate::outline::{Collision, Entry, Nesting, Outline, Outlines, Own, Phase, Standing};
     pub use crate::resolution::{Binding, Candidates, LostReason, Query, Rebind, Resolution};

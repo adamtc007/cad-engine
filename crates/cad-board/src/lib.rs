@@ -165,7 +165,8 @@ pub mod api {
     /// The board core's operations, order and moves, on the board.
     pub mod core {
         pub use board_core::api::{
-            Collision, Cursor, Entry, Hash, Moves, Ops, Order, Outline, Outlines, Phase, Standing,
+            Collision, Cursor, Entry, Handle, Hash, Key, Moves, Ops, Oracle, Order, Outline,
+            Outlines, Phase, Realised, Schema, Standing, Validity,
         };
     }
 

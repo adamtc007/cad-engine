@@ -11,12 +11,13 @@ use cad_freecad::api::{Picture, render_png};
 use cad_lower::api::lower::object_name;
 use cad_vocab::api::{check::check, lexicon::Lexicon, program::Item};
 
-use crate::build::{build_with, failed_without_a_check};
+use crate::build::{base_of, build_in, failed_without_a_check, read_design};
 use crate::kernel::Kernel;
 use crate::outcome::{Executor, Failure, Outcome, RenderFacts, Status};
 
-/// Build `source` in `out_dir` and write the design out as `format` to
-/// `file`, inside `out_dir`: a solid format (step, stl, fcstd) writes the
+/// Build the design at `path` in `out_dir` (the parts, libraries and imports
+/// it names read relative to it, cad-core-003 ruling 2) and write it out as
+/// `format` to `file`, inside `out_dir`: a solid format (step, stl, fcstd) writes the
 /// finished part, the history's last feature; a sheet format (dxf, svg, pdf)
 /// the source's one sheet. The export is the `export` word, run on the
 /// source with it appended (in memory: the source file is not touched), so it
@@ -24,12 +25,17 @@ use crate::outcome::{Executor, Failure, Outcome, RenderFacts, Status};
 /// last export. Built with `kernel` (one held across calls, as the MCP
 /// server holds its worker).
 pub fn export(
-    source: &str,
+    path: &Path,
     kernel: &dyn Kernel,
     out_dir: &Path,
     format: &str,
     file: &str,
 ) -> Outcome {
+    let source = match read_design(path) {
+        Ok(s) => s,
+        Err(o) => return *o,
+    };
+    let source = source.as_str();
     let refused = |detail: String| {
         failed_without_a_check(vec![Failure::Export {
             path: file.to_owned(),
@@ -67,8 +73,9 @@ pub fn export(
         )),
     };
     match target {
-        Ok(target) => build_with(
+        Ok(target) => build_in(
             &format!("{source}\n{target} export :as {format} :to {file}\n"),
+            base_of(path),
             kernel,
             out_dir,
         ),
@@ -76,18 +83,16 @@ pub fn export(
     }
 }
 
-/// Build `source` in `out_dir` and draw the sheet or view `name` as a PNG at
+/// Build the design at `path` in `out_dir` (what it names read relative to
+/// it) and draw the sheet or view `name` as a PNG at
 /// `png`: a sheet by the GUI's renderer, a view by its own projection,
 /// headless. The outcome is the build's, with the picture's facts; a name
 /// that is neither, or a picture not drawn, fails it. Built with `kernel`.
-pub fn render(
-    source: &str,
-    kernel: &dyn Kernel,
-    out_dir: &Path,
-    name: &str,
-    png: &Path,
-) -> Outcome {
-    let mut o = build_with(source, kernel, out_dir);
+pub fn render(path: &Path, kernel: &dyn Kernel, out_dir: &Path, name: &str, png: &Path) -> Outcome {
+    let mut o = match read_design(path) {
+        Ok(source) => build_in(&source, base_of(path), kernel, out_dir),
+        Err(o) => return *o,
+    };
     if !matches!(o.status, Status::Built | Status::Partial) {
         return o;
     }

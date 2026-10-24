@@ -24,21 +24,29 @@ pub enum Validity {
     RegenerationOnly,
 }
 
+/// What an oracle realised: each fact on its node, every one of the
+/// `Oracle` tier.
+pub type Realised<S> = Vec<(Key<<S as Schema>::Kind>, <S as Schema>::Fact)>;
+
 /// A domain's oracle for board `B`.
 pub trait Oracle<S: Schema, B: Order<S>> {
+    /// What the domain hands it beside the board to realise (cad-core-001
+    /// ruling 1): for CAD the lowered program, for CA the event and its
+    /// terms, for UBO the documents; `()` where the board is enough.
+    type Input: ?Sized;
     type Error;
 
     /// What it can say of validity.
     fn validity(&self) -> Validity;
 
-    /// The realised facts of the steps up to the cursor, each on its node;
-    /// every one of the `Oracle` tier.
-    #[allow(clippy::type_complexity)] // a node's key and a fact, spelled out
+    /// The realised facts of the steps up to the cursor, each on its node,
+    /// from `input` beside the board.
     fn realise(
         &mut self,
         board: &B,
+        input: &Self::Input,
         upto: Cursor,
-    ) -> Result<Vec<(Key<S::Kind>, S::Fact)>, Self::Error>;
+    ) -> Result<Realised<S>, Self::Error>;
 
     /// What a node resolves to in the realised tier at a version (the
     /// shape at that cursor); `None` for a node that does not resolve.
@@ -60,7 +68,7 @@ mod tests {
         let r = b.add(ToyRef(a, Cursor::new(1))).unwrap();
         let mut o = Rules;
         assert_eq!(o.validity(), Validity::RegenerationOnly);
-        let facts = o.realise(&b, Cursor::new(1)).unwrap();
+        let facts = o.realise(&b, &(), Cursor::new(1)).unwrap();
         assert_eq!(facts, [(Key::Ordered(0), Note::Built)]);
         assert!(facts.iter().all(|(_, f)| f.tier() == Tier::Oracle));
         assert_eq!(

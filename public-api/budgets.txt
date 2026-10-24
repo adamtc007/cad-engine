@@ -4,8 +4,8 @@
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
 board-core 167 # cad-core-003 step 3: Entry::collapsed and Entry::scoped, a use of a definition shut until asked for and a node named where it was made
-cad-board 310 # cad-core-007 step 2: Mate::pressed (the pressed mate word, fixed), Board::redundant_mates and Board::verify (a mate closing a loop verified against the tree's placement, Consistent/Inconsistent, never used to place)
-cad-engine 51 # cad-core-007 step 1: conformance_facts, differences, normalised_document and read_facts (the conformance facts moved from the runner into the library, so cad-mcp demo compares a release with its packed facts), and Persistent::undrawn (a worker that never starts the GUI renderer)
+cad-board 312 # cad-core-007 step 5: Board::built_fact and Board::built_counts, the typed fact constructors an oracle realises a built feature with (cad-core-001 ruling 1)
+cad-engine 57 # cad-core-007 step 5: build_file_kept (the MCP server's builds, the disk cache on, cad-core-001 ruling 5) and StepRecord's kind, profile, extent, placed and length (each step's class and conditions, cad-core-004 ruling 5)
 cad-freecad 18 # cad-core-007 step 1: kernel_version, the substrate probe's version, which names a conformance report when no build reached the kernel (cad-core-006 ruling 7)
 cad-lower 7 # cad-core-003 step 5: finished_body, the body a part's history ends in, which its instances link
 cad-mcp 12 # cad-core-001 step 8: the outline tool

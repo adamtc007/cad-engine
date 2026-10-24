@@ -34,6 +34,7 @@ A frequency the script cannot state a condition for is printed as
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -49,12 +50,16 @@ class Server:
     """The MCP server over stdio: one worker held across every call."""
 
     def __init__(self, binary):
+        # the server keeps its runs on disk; the register counts every
+        # build's own kernel calls (cad-core-001 ruling 5: off for the corpus)
+        env = dict(os.environ, CAD_RUN_CACHE="off")
         self.p = subprocess.Popen(
             [str(binary)],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             text=True,
             cwd=ROOT,
+            env=env,
         )
         self.next = 0
         self.call_raw(
@@ -487,7 +492,11 @@ def build_steps(name, build, outline, src):
     for f in build.get("features", []):
         label = f["feature"]
         node = idx.get(label)
-        kind = node.get("kind") if node else "?"
+        # the step's class as the board wrote it (cad-core-004 ruling 5);
+        # an outcome without one (an older corpus, the fixtures) is read
+        # from the source as before
+        record = f.get("record")
+        kind = record["kind"] if record else (node.get("kind") if node else "?")
         st, chain = find_statement(src, label) if src else (None, [])
         here = counts(f["facts"])
         fresh = prev is None or kind == "import" or (st is not None and "blank" in st.words)
@@ -503,9 +512,9 @@ def build_steps(name, build, outline, src):
                 counts=here,
                 delta=delta,
                 why=why.get(label, "predicted"),
-                profile=profile_of(node, idx),
-                extent=extent_of(st),
-                placed=placement(src, chain) if st else "?",
+                profile=record["profile"] if record else profile_of(node, idx),
+                extent=record["extent"] if record else extent_of(st),
+                placed=record["placed"] if record else (placement(src, chain) if st else "?"),
                 onto="nothing" if fresh else f"{prev.kind} {prev.extent} of {prev.profile}".replace(" - ", " ").replace(" of -", ""),
                 blank=src.blank if src else "?",
             )

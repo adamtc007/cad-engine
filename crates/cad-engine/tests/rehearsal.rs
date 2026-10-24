@@ -18,6 +18,8 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
+mod corpus;
+
 use cad_board::api::board::ChoiceId;
 use cad_board::api::core::Ops;
 use cad_engine::api::{
@@ -58,6 +60,11 @@ fn build(name: &str, src: &str, budget: u32) -> Outcome {
 #[test]
 fn a_choice_settles_by_the_first_alternative_that_verifies() {
     let o = build("settles", &housing("5 mm :or 3 mm"), 50);
+    corpus::record(
+        "rehearsal-settles",
+        &o,
+        Path::new("target/engine-out/rehearsal/settles"),
+    );
     assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
     let r = o.rehearsal().expect("rehearsed");
     let c = &r.choices[0];
@@ -112,6 +119,11 @@ fn a_choice_settles_by_the_first_alternative_that_verifies() {
 #[test]
 fn a_choice_with_no_survivor_fails_naming_each_refutation() {
     let o = build("no-survivor", &housing("5 mm :or 6 mm"), 50);
+    corpus::record(
+        "rehearsal-no-survivor",
+        &o,
+        Path::new("target/engine-out/rehearsal/no-survivor"),
+    );
     assert_eq!(o.status(), Status::Failed);
     let [
         Failure::NoSurvivor {

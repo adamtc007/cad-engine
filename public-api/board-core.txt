@@ -409,7 +409,8 @@ pub fn B::resolution<H: board_core::api::Handle<S>>(&self, H) -> core::option::O
 pub fn B::set_resolution<H: board_core::api::Stored<S, Self>>(&mut self, H, board_core::api::Resolution<<H as board_core::api::Handle>::Resolved>) -> core::result::Result<(), Self::Error>
 pub trait board_core::api::Oracle<S: board_core::api::Schema, B: board_core::api::Order<S>>
 pub type board_core::api::Oracle::Error
-pub fn board_core::api::Oracle::realise(&mut self, &B, board_core::api::Cursor) -> core::result::Result<alloc::vec::Vec<(board_core::api::Key<<S as board_core::api::Schema>::Kind>, <S as board_core::api::Schema>::Fact)>, Self::Error>
+pub type board_core::api::Oracle::Input: ?core::marker::Sized
+pub fn board_core::api::Oracle::realise(&mut self, &B, &Self::Input, board_core::api::Cursor) -> core::result::Result<board_core::api::Realised<S>, Self::Error>
 pub fn board_core::api::Oracle::resolve(&self, &B, board_core::api::Key<<S as board_core::api::Schema>::Kind>, board_core::api::Cursor) -> core::option::Option<<S as board_core::api::Schema>::Resolved>
 pub fn board_core::api::Oracle::validity(&self) -> board_core::api::Validity
 pub trait board_core::api::Order<S: board_core::api::Schema>: board_core::api::Holds<S>
@@ -470,3 +471,4 @@ pub fn board_core::api::Stored::recorded(&mut B, Self)
 pub fn board_core::api::Stored::resolve(&B, Self, &board_core::api::Resolution<Self::Resolved>) -> core::result::Result<alloc::vec::Vec<<S as board_core::api::Schema>::Fact>, <B as board_core::api::Holds>::Error>
 pub fn board_core::api::Stored::unknown(self) -> <B as board_core::api::Holds>::Error
 pub type board_core::api::Own<'a> = (dyn core::ops::function::Fn(&str) -> core::option::Option<(alloc::string::String, alloc::vec::Vec<board_core::api::Entry>)> + 'a)
+pub type board_core::api::Realised<S> = alloc::vec::Vec<(board_core::api::Key<<S as board_core::api::Schema>::Kind>, <S as board_core::api::Schema>::Fact)>
