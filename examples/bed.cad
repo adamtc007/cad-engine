@@ -1,0 +1,68 @@
+\ The lathe's bed (T4.5): a cast bed section 600 long and 240 across, its base 80 deep standing 30 up on two feet, a
+\ rail along each side whose top is a way (60 wide, the front way and the rear way, 140 up), the tailstock's track the
+\ floor between the rails (120 across), and at the left end the headstock's seat, a block 220 long across both rails,
+\ 20 proud of the ways, with four tapped holes for the headstock's feet (placed from the seat's centre in its own
+\ frame, whose first axis runs across the bed). The ways are the datum every other
+\ sub-assembly mates to. The frame: x along the bed from its left end, y across it from the front, z up from the floor.
+library "shop.cad"
+xy sketch footprint :at 30 mm                                       ( plane -- sketch )
+  origin 600 mm 240 mm rect                                         ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+footprint 80 mm pad :as bed                                         ( sketch length -- solid )
+
+\ The rails, one along each side, their tops the ways.
+xy sketch front-rail-outline :at 110 mm                             ( plane -- sketch )
+  0 mm 0 mm at 600 mm 60 mm rect                                    ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+front-rail-outline 30 mm pad :as front-rail                         ( sketch length -- solid )
+xy sketch rear-rail-outline :at 110 mm                              ( plane -- sketch )
+  0 mm 180 mm at 600 mm 60 mm rect                                  ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+rear-rail-outline 30 mm pad :as rear-rail                           ( sketch length -- solid )
+
+\ The feet, one under each end.
+xy sketch left-foot-outline :at 0 mm                                ( plane -- sketch )
+  0 mm 0 mm at 100 mm 240 mm rect                                   ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+left-foot-outline 30 mm pad :as left-foot                           ( sketch length -- solid )
+xy sketch right-foot-outline :at 0 mm                               ( plane -- sketch )
+  500 mm 0 mm at 100 mm 240 mm rect                                 ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+right-foot-outline 30 mm pad :as right-foot                         ( sketch length -- solid )
+
+\ The headstock's seat: a block across both rails at the left end, and four holes tapped M12 (Ø10.2, 30 deep) on
+\ 180 x 136, the headstock's feet.
+xy sketch seat-outline :at 140 mm                                   ( plane -- sketch )
+  0 mm 0 mm at 220 mm 240 mm rect                                   ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+seat-outline 20 mm pad :as seat-block                               ( sketch length -- solid )
+seat-block top-of blind-bore :centre -68 mm -90 mm :dia Ø10.2 mm :depth 30 mm :as tapped-1   ( faces -- solid )
+seat-block top-of blind-bore :centre -68 mm 90 mm :dia Ø10.2 mm :depth 30 mm :as tapped-2    ( faces -- solid )
+seat-block top-of blind-bore :centre 68 mm -90 mm :dia Ø10.2 mm :depth 30 mm :as tapped-3    ( faces -- solid )
+seat-block top-of blind-bore :centre 68 mm 90 mm :dia Ø10.2 mm :depth 30 mm :as tapped-4     ( faces -- solid )
+
+\ What the bed offers: the two ways, the track, the seat and its holes, the feet it stands on.
+front-rail top-of expose :kind face :as front-way                                         ( faces -- interface )
+rear-rail top-of expose :kind face :as rear-way                                           ( faces -- interface )
+bed top-of expose :kind face :as track                                                    ( faces -- interface )
+seat-block top-of expose :kind face :as seat                                              ( faces -- interface )
+tapped-1 walls-of tapped-2 walls-of union tapped-3 walls-of union tapped-4 walls-of union expose :kind bolt-pattern :nominal Ø10.2 mm :count 4 off :across 180 mm :by 136 mm :as seat-bolts  ( faces -- interface )
+left-foot bottom-of right-foot bottom-of union expose :kind face :as feet                  ( faces -- interface )
+
+\ The drawing: the bed on one A3 sheet, a third-angle group at 1:5 and a section across the ways on the plane midway
+\ along the bed, seen from its right end; the drawing office's dimensions: overall 600 long, 240 across, 160 high;
+\ the seat 220 long, its holes 180 x 136 on the top view; across the end, each way 60 wide and the track 120 between
+\ the rails. Written out as DXF headless.
+sheet :size A3 :title "Bed" :number "BD-001" :drawn-by "cad-engine" :as drawing
+tapped-4 drawing views :from front top right :scale 1:5 :at 120 mm 110 mm :as bed-views
+bed left-of bed right-of mid-plane :as across-the-ways
+bed-views front-of section-view :through across-the-ways :from right :scale 1:5 :at 330 mm 200 mm :as section-a
+bed front-of bed-views front-of dimension :kind distance-x :offset 0 mm -28 mm :as overall-length
+bed right-of bed-views right-of dimension :kind distance-x :offset 0 mm -28 mm :as overall-width
+left-foot bottom-of seat-block top-of union bed-views front-of dimension :kind distance-y :offset -72 mm 0 mm :as overall-height
+seat-block top-of bed-views top-of dimension :kind distance-x :offset -38 mm -34 mm :as seat-length
+tapped-1 walls-of tapped-2 walls-of union tapped-3 walls-of union tapped-4 walls-of union bed-views top-of dimension :kind distance-x :on above :offset -38 mm 34 mm :as seat-bolts-across
+tapped-1 walls-of tapped-2 walls-of union tapped-3 walls-of union tapped-4 walls-of union bed-views top-of dimension :kind distance-y :on left :offset -75 mm 0 mm :as seat-bolts-by
+front-rail top-of bed-views right-of dimension :kind distance-x :offset -14 mm 24 mm :as way-width
+bed top-of bed-views right-of dimension :kind distance-x :offset 0 mm 32 mm :as track-width
+drawing export :as dxf :to bed.dxf
