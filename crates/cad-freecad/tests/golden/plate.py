@@ -1,9 +1,14 @@
+# Written by cad-engine from a .cad design: do not edit; edit the design and build again.
+# The script decides nothing (Law 3): every name, number and choice in it was fixed before it was written.
 import FreeCAD as App, Part, Sketcher, Import
 App.ParamGet('User parameter:BaseApp/Preferences/Document').SetBool('CreateBackupFiles', False)
 V = App.Vector
+# The part: one object or one property per line, in the design's history order.
 doc = App.newDocument('rt')
 body = doc.addObject('PartDesign::Body', 'Plate')
 xy = [f for f in body.Origin.OriginFeatures if f.Role == 'XY_Plane'][0]
+# What the facts below are read from, filled as each is made: sketches, datums, pages, view groups,
+# views, dimensions, balloons and tables.
 bodies = [body]
 ops = []
 sk = []
@@ -54,14 +59,15 @@ full = [doc.getObject('pad'), doc.getObject('hole')]
 tools = []
 chk = [doc.getObject('pad'), doc.getObject('hole')]
 doc.recompute()
+# The facts, read back: one RESULT line each, which cad-freecad parses and the board holds against its predictions.
 def R(k, v): print(f"RESULT {k}={v}", flush=True)
-def V(p): return f"{p.x!r},{p.y!r},{p.z!r}"
+def P(p): return f"{p.x!r},{p.y!r},{p.z!r}"
 def N(f):
-    try: return V(f.normalAt(0, 0))
+    try: return P(f.normalAt(0, 0))
     except Exception: return "0.0,0.0,0.0"
 def B(f):
-    if type(f.Surface).__name__ != 'Plane': return V(f.CenterOfMass)
-    return V(Part.Face(f.OuterWire).CenterOfMass)
+    if type(f.Surface).__name__ != 'Plane': return P(f.CenterOfMass)
+    return P(Part.Face(f.OuterWire).CenterOfMass)
 ids = {x.ID: x.Name for x in doc.Objects}
 def H(sh, ns):
     for n in ns:
@@ -73,9 +79,9 @@ for s in sk:
     R(f"sketch.{s.Name}.solve", s.solve())
     R(f"sketch.{s.Name}.fully_constrained", bool(s.FullyConstrained))
     R(f"sketch.{s.Name}.dof", s.DoF)
-    R(f"sketch.{s.Name}.frame", "|".join([V(s.Placement.Base), V(s.Placement.Rotation.multVec(App.Vector(1, 0, 0))), V(s.Placement.Rotation.multVec(App.Vector(0, 1, 0)))]))
+    R(f"sketch.{s.Name}.frame", "|".join([P(s.Placement.Base), P(s.Placement.Rotation.multVec(App.Vector(1, 0, 0))), P(s.Placement.Rotation.multVec(App.Vector(0, 1, 0)))]))
 for d in dm:
-    R(f"datum.{d.Name}.frame", "|".join([V(d.Placement.Base), V(d.Placement.Rotation.multVec(App.Vector(1, 0, 0))), V(d.Placement.Rotation.multVec(App.Vector(0, 1, 0)))]))
+    R(f"datum.{d.Name}.frame", "|".join([P(d.Placement.Base), P(d.Placement.Rotation.multVec(App.Vector(1, 0, 0))), P(d.Placement.Rotation.multVec(App.Vector(0, 1, 0)))]))
 for o in [x for bd in bodies for x in bd.Group if x.TypeId.startswith('PartDesign::')] + ops:
     if hasattr(o, 'Shape') and o not in dm:
         bad = [x for x in o.State if x in ("Invalid", "Error", "Touched")]
@@ -98,7 +104,7 @@ for o in full:
         u = f.Surface
         m = inv.get(f"Face{i}", [])
         b = f.BoundBox
-        R(f"topo.{o.Name}.Face{i}", "|".join([type(u).__name__, N(f), V(f.CenterOfMass), B(f), repr(f.Area), V(getattr(u, 'Axis', App.Vector())), repr(getattr(u, 'Radius', 0.0)), V(getattr(u, 'Center', getattr(u, 'Position', App.Vector()))), V(f.valueAt(0, 0)), " ".join(m), V(App.Vector(b.XMin, b.YMin, b.ZMin)), V(App.Vector(b.XMax, b.YMax, b.ZMax)), repr(getattr(u, 'SemiAngle', 0.0)), H(sh, m)]))
+        R(f"topo.{o.Name}.Face{i}", "|".join([type(u).__name__, N(f), P(f.CenterOfMass), B(f), repr(f.Area), P(getattr(u, 'Axis', App.Vector())), repr(getattr(u, 'Radius', 0.0)), P(getattr(u, 'Center', getattr(u, 'Position', App.Vector()))), P(f.valueAt(0, 0)), " ".join(m), P(App.Vector(b.XMin, b.YMin, b.ZMin)), P(App.Vector(b.XMax, b.YMax, b.ZMax)), repr(getattr(u, 'SemiAngle', 0.0)), H(sh, m)]))
     bound = {}
     for j, g in enumerate(sh.Faces, 1):
         for a in g.Edges:
@@ -106,9 +112,9 @@ for o in full:
     for i, e in enumerate(sh.Edges, 1):
         c = e.Curve
         adj = sorted({j for j, a in bound.get(e.hashCode(), []) if a.isSame(e)})
-        R(f"topo.{o.Name}.Edge{i}", "|".join([type(c).__name__, V(e.Vertexes[0].Point), V(e.Vertexes[-1].Point), V(getattr(c, 'Center', App.Vector())), V(getattr(c, 'Axis', App.Vector())), repr(getattr(c, 'Radius', 0.0)), " ".join(f"Face{j}" for j in adj), " ".join(inv.get(f"Edge{i}", []))]))
+        R(f"topo.{o.Name}.Edge{i}", "|".join([type(c).__name__, P(e.Vertexes[0].Point), P(e.Vertexes[-1].Point), P(getattr(c, 'Center', App.Vector())), P(getattr(c, 'Axis', App.Vector())), repr(getattr(c, 'Radius', 0.0)), " ".join(f"Face{j}" for j in adj), " ".join(inv.get(f"Edge{i}", []))]))
     for i, x in enumerate(sh.Vertexes, 1):
-        R(f"topo.{o.Name}.Vertex{i}", V(x.Point))
+        R(f"topo.{o.Name}.Vertex{i}", P(x.Point))
 for o in tools:
     t = o.AddSubShape
     ti = {}
@@ -117,7 +123,7 @@ for o in tools:
     for i, f in enumerate(t.Faces, 1):
         u = f.Surface
         b = f.BoundBox
-        R(f"tool.{o.Name}.Face{i}", "|".join([type(u).__name__, N(f), V(f.CenterOfMass), B(f), repr(f.Area), V(getattr(u, 'Axis', App.Vector())), repr(getattr(u, 'Radius', 0.0)), V(getattr(u, 'Center', getattr(u, 'Position', App.Vector()))), V(f.valueAt(0, 0)), " ".join(ti.get(f"Face{i}", [])), V(App.Vector(b.XMin, b.YMin, b.ZMin)), V(App.Vector(b.XMax, b.YMax, b.ZMax)), repr(getattr(u, 'SemiAngle', 0.0)), "|"]))
+        R(f"tool.{o.Name}.Face{i}", "|".join([type(u).__name__, N(f), P(f.CenterOfMass), B(f), repr(f.Area), P(getattr(u, 'Axis', App.Vector())), repr(getattr(u, 'Radius', 0.0)), P(getattr(u, 'Center', getattr(u, 'Position', App.Vector()))), P(f.valueAt(0, 0)), " ".join(ti.get(f"Face{i}", [])), P(App.Vector(b.XMin, b.YMin, b.ZMin)), P(App.Vector(b.XMax, b.YMax, b.ZMax)), repr(getattr(u, 'SemiAngle', 0.0)), "|"]))
 v = App.Version()
 R("kernel.version", f"{v[0]}.{v[1]}.{v[2]}")
 shp = body.Shape
@@ -137,20 +143,20 @@ for k, x in pg + gr + vw + dd + bl + tb:
 for k, g in gr:
     R(f"view.{k}.at", f"{float(g.X):.4f},{float(g.Y):.4f}")
 for k, v in vw:
-    R(f"view.{k}.centre", V(v.getGeometricCenter()))
+    R(f"view.{k}.centre", P(v.getGeometricCenter()))
     R(f"view.{k}.at", f"{float(v.X):.4f},{float(v.Y):.4f}")
     i = 0
     while True:
         try: e = v.getEdgeByIndex(i)
         except Exception: break
         c = e.Curve
-        R(f"view.{k}.Edge{i}", "|".join([type(c).__name__, V(e.Vertexes[0].Point), V(e.Vertexes[-1].Point), V(getattr(c, 'Center', App.Vector())), repr(getattr(c, 'Radius', 0.0))]))
+        R(f"view.{k}.Edge{i}", "|".join([type(c).__name__, P(e.Vertexes[0].Point), P(e.Vertexes[-1].Point), P(getattr(c, 'Center', App.Vector())), repr(getattr(c, 'Radius', 0.0))]))
         i += 1
     i = 0
     while True:
         try: x = v.getVertexByIndex(i)
         except Exception: break
-        R(f"view.{k}.Vertex{i}", V(x.Point))
+        R(f"view.{k}.Vertex{i}", P(x.Point))
         i += 1
 for k, m in dd:
     R(f"dim.{k}.value", repr(m.getRawValue()))

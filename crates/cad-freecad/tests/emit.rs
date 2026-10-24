@@ -78,6 +78,8 @@ fn the_building_half_of_the_script_holds_no_logic() {
     for line in building.lines() {
         let known = [
             "import ",
+            // a comment for the reader: what the script is, and what each half does
+            "# ",
             // configuration, not logic: no backup of a document saved over
             "App.ParamGet('User parameter:BaseApp/Preferences/Document').SetBool('CreateBackupFiles', False)",
             "V = ",
@@ -686,6 +688,8 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
             "full = [",
             "tools = [",
             "chk = [",
+            // a comment for the reader
+            "# ",
         ];
         assert!(
             known.iter().any(|k| line.starts_with(k)),
