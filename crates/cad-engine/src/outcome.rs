@@ -506,6 +506,11 @@ pub struct Outcome {
     /// Each part file's own tree, by the file as the design names it, from
     /// its own build: what the outline grafts under the part.
     pub(crate) parts: Vec<(String, Entry)>,
+    /// An assembly's parts' own steps, each with its record, under the
+    /// names of the parts that hold it, outermost first (`headstock.housing`;
+    /// cad-core-009 ruling 1): a part file's once, by the first part made
+    /// of it.
+    pub(crate) part_features: Vec<(String, FeatureFacts)>,
     /// The candidates of every reference still Ambiguous once the kernel has
     /// said what the shape is, lettered, with the selectors that pick each
     /// (V&S Selection, layer 3).
@@ -693,6 +698,13 @@ impl Outcome {
 
     pub fn features(&self) -> &[FeatureFacts] {
         &self.features
+    }
+
+    /// An assembly's parts' own steps, each with its record, under the
+    /// names of the parts that hold it (`headstock.housing`), so the register
+    /// reads a part's steps as it reads a design's (cad-core-009 ruling 1).
+    pub fn part_features(&self) -> &[(String, FeatureFacts)] {
+        &self.part_features
     }
 
     pub fn kernel(&self) -> Option<&KernelFacts> {

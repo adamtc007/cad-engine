@@ -1428,6 +1428,35 @@ def outline_levels(outline, records):
     return levels, bodies
 
 
+def part_records(outline, build):
+    """The records of an assembly's parts' steps (cad-core-009 ruling 1), by
+    each step's path in the outline: a part's steps are its build's
+    `part_features`, under the names of the parts that hold them, each
+    labelled as in its own part; in the outline they hang under an
+    instance of the part, their paths the instance's then the label."""
+    by = {(f["part"], f["feature"]): f.get("record") or {} for f in build.get("part_features", [])}
+    out = {}
+
+    def walk(node, parts, prefix):
+        for c in node.get("children", []):
+            if c.get("same"):
+                continue
+            k, path = c.get("kind"), c.get("path") or ""
+            if k == "instance":
+                walk(c, parts, path + ".")
+            elif k == "part":
+                walk(c, parts + [c.get("name")], prefix)
+            else:
+                if parts and k in FEATURES and path.startswith(prefix):
+                    rec = by.get((".".join(parts), path[len(prefix):]))
+                    if rec is not None:
+                        out[path] = rec
+                walk(c, parts, prefix)
+
+    walk((outline or {}).get("outline") or {}, [], "")
+    return out
+
+
 def pattern_c_outline(corpus):
     """(c) from v0.4 (cad-core-008 ruling 1): the same word sequence across
     designs, read from the outline (the board's tree), each unit's class
@@ -1441,6 +1470,7 @@ def pattern_c_outline(corpus):
     for name, outline in sorted(corpus.outlines.items()):
         b = corpus.builds.get(name, {})
         records = {f["feature"]: f.get("record") or {} for f in b.get("features", [])}
+        records.update(part_records(outline, b))
         levels, bodies = outline_levels(outline, records)
         for body, word in bodies.items():
             if body:

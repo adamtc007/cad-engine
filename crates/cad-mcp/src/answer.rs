@@ -13,7 +13,7 @@ use cad_board::api::{
 };
 use cad_engine::api::outcome::{
     AssemblyFacts, ChoiceFacts, DimensionFacts, Executor, Failure, ForkFacts, InstanceFacts,
-    InterfaceFacts, Move, Outcome, SketchDof, Source, Status,
+    InterfaceFacts, Move, Outcome, SketchDof, Source, Status, StepRecord,
 };
 use cad_vocab::api::{
     check::{ErroredSketch, Problem, QUERY_CODE, QueryItem},
@@ -246,6 +246,21 @@ fn failure(f: &Failure) -> Value {
     Value::Object(v)
 }
 
+/// A step's class and conditions (cad-core-004 ruling 5).
+fn record(r: &StepRecord) -> Value {
+    json!({
+        "kind": r.kind(),
+        "profile": r.profile(),
+        "extent": r.extent(),
+        "placed": r.placed(),
+        "length": r.length(),
+        // the ratios across a wall (cad-core-007 ruling 6)
+        "across_wall": r.across_wall(),
+        "depth_over_thickness": r.depth_over_thickness(),
+        "hole_over_wall": r.hole_over_wall(),
+    })
+}
+
 fn moves(ms: &[Move]) -> Vec<Value> {
     ms.iter()
         .map(|m| json!({ "word": word(m.word), "depends_on": m.depends_on }))
@@ -263,17 +278,15 @@ pub(crate) fn build(o: &Outcome) -> Value {
             "facts": facts(f.facts),
             "source": match f.source { Source::Predicted => "predicted", Source::Settled => "settled" },
             // the step's class and conditions (cad-core-004 ruling 5)
-            "record": {
-                "kind": f.record.kind(),
-                "profile": f.record.profile(),
-                "extent": f.record.extent(),
-                "placed": f.record.placed(),
-                "length": f.record.length(),
-                // the ratios across a wall (cad-core-007 ruling 6)
-                "across_wall": f.record.across_wall(),
-                "depth_over_thickness": f.record.depth_over_thickness(),
-                "hole_over_wall": f.record.hole_over_wall(),
-            },
+            "record": record(&f.record),
+        })).collect::<Vec<_>>(),
+        // an assembly's parts' own steps, each under the names of the parts
+        // that hold it (cad-core-009 ruling 1)
+        "part_features": o.part_features().iter().map(|(part, f)| json!({
+            "part": part,
+            "feature": f.label,
+            "source": match f.source { Source::Predicted => "predicted", Source::Settled => "settled" },
+            "record": record(&f.record),
         })).collect::<Vec<_>>(),
         "volume": o.kernel().map(|k| k.volume),
         "bbox": o.kernel().map(|k| k.bbox),

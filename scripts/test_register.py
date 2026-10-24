@@ -530,6 +530,40 @@ class Register(unittest.TestCase):
         self.assertEqual(sorted(p.proposal.split("`")[1].split()[0] for p in res["proposals"] if p.pattern == "c"), ["blind-bore", "stock"])
         self.assertEqual([(p.pattern, [r["id"] for r in b]) for p, b in res["subtracted"]], [("c", ["REG-C2"])])
 
+    def test_an_assemblys_parts_steps_are_read_from_their_records(self):
+        """cad-core-009 ruling 1: a part built inside an assembly carries
+        its steps' records in the build answer, so its units are classed
+        like a design's own; without them they stay `?`."""
+        rec = lambda kind, extent, profile: {"kind": kind, "extent": extent, "profile": profile, "placed": "-"}
+        node = lambda label, kind, path, children=(), **kw: {"kind": kind, "name": label, "path": path, "children": list(children), **kw}
+        # an instance of a sub-assembly holding an instance of a part, and a
+        # second instance of the sub-assembly the outline marks the same
+        outline = {"outline": node("lathe", "design", "", [
+            node("head-1", "instance", "head-1", [
+                node("head", "part", "head-1.head", [
+                    node("box-1", "instance", "head-1.box-1", [
+                        node("box", "part", "head-1.box-1.box", [
+                            node("block", "pad", "head-1.box-1.block"),
+                            node("bore", "drill-through", "head-1.box-1.bore", [node("hole", "pocket", "head-1.box-1.bore.hole")], collapsed=True),
+                        ]),
+                    ]),
+                ]),
+            ]),
+            node("head-2", "instance", "head-2", [node("head", "part", "head-2.head", same="head-1.head")]),
+        ])}
+        build = {"features": [], "part_features": [
+            {"part": "head.box", "feature": "block", "record": rec("pad", "-", "4 line")},
+            {"part": "head.box", "feature": "bore.hole", "record": rec("pocket", "through", "circle")},
+        ]}
+        got = register.part_records(outline, build)
+        self.assertEqual(sorted(got), ["head-1.box-1.block", "head-1.box-1.bore.hole"])
+        self.assertEqual(got["head-1.box-1.bore.hole"]["extent"], "through")
+        levels, _ = register.outline_levels(outline, got)
+        self.assertEqual([[t for _, t, _ in seq] for _, seq in levels], [["pocket through of circle"], ["pad of 4 line"]])
+        # without the records: the units the register cannot class
+        levels, _ = register.outline_levels(outline, {})
+        self.assertTrue(all("?" in t.split() for _, seq in levels for _, t, _ in seq), levels)
+
 
 if __name__ == "__main__":
     unittest.main()

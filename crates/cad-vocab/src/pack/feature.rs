@@ -364,20 +364,43 @@ impl Machine<'_> {
         edges: cad_board::api::select::RefId,
         r: Option<f64>,
     ) -> Option<ProblemKind> {
-        let pad = self.board.wall_across(edges)?;
-        let wall = self.board.label(pad)?;
-        let t = self.program.items.iter().find_map(|i| match i {
-            Item::Feature(f) if f.label == wall && f.kind == FeatureKind::Pad => f.length,
-            Item::Feature(_) | Item::Sketch(_) => None,
-        })?;
         let r = r?;
+        let named = self.board.wall_across(edges).and_then(|pad| {
+            let wall = self.board.label(pad)?;
+            let t = self.program.items.iter().find_map(|i| match i {
+                Item::Feature(f) if f.label == wall && f.kind == FeatureKind::Pad => f.length,
+                Item::Feature(_) | Item::Sketch(_) => None,
+            })?;
+            Some((wall.to_owned(), t))
+        });
+        // edges named any other way, on the kernel's shape once it has
+        // given it (cad-core-009 ruling 2): the face they bound on both
+        // sides, the step that made it
+        let (wall, t) = match named {
+            Some(w) => w,
+            None => {
+                let Some(Resolution::Resolved(set)) = self.board.resolution(edges) else {
+                    return None;
+                };
+                let shape = self
+                    .board
+                    .label(set.base())
+                    .and_then(|l| self.oracle?.topology.shape(l))?;
+                let (face, t) = crate::dressed::wall_between(set.edges(), shape)?;
+                let wall = match &face.from {
+                    Some(from) => format!("{from}'s face {}", face.name.as_str()),
+                    None => format!("the face {}", face.name.as_str()),
+                };
+                (wall, t)
+            }
+        };
         let ratio = r / t;
         (t > 0.0 && ratio >= 0.5).then(|| ProblemKind::FilletAcrossWall {
             word: word.to_owned(),
             step: step.to_owned(),
-            wall: wall.to_owned(),
+            wall,
             r: format!("{r} mm"),
-            t: format!("{t} mm"),
+            t: format!("{} mm", (t * 1e6).round() / 1e6),
             ratio: format!("{}", (ratio * 1e4).round() / 1e4),
         })
     }

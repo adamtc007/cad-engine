@@ -18,7 +18,7 @@
 )] // AGENTS rule 7: test code
 
 use cad_engine::api::{
-    build::build,
+    build::{Persistent, build, build_file_with},
     outcome::{Outcome, Status, StepRecord},
 };
 use std::path::Path;
@@ -121,4 +121,47 @@ bore through pocket :as bored
     assert!(near(got, [None, None, Some(0.5)]), "{got:?}");
     let got = ratios(record(&o, "bored"));
     assert!(near(got, [None, None, None]), "{got:?}");
+}
+
+fn example(file: &str) -> Outcome {
+    let o = build_file_with(
+        &Path::new("../../examples").join(file),
+        &Persistent::new(),
+        &Path::new("target/records-out").join(file.trim_end_matches(".cad")),
+    );
+    assert_eq!(o.status(), Status::Built, "{file}: {:?}", o.failures());
+    o
+}
+
+/// cad-core-009 ruling 1: an assembly's parts carry their steps' records in
+/// the build answer, under the part's name, each the record its own file's
+/// build gives it, so the register reads a part inside an assembly as it
+/// reads the part alone.
+#[test]
+fn an_assemblys_parts_carry_their_step_records() {
+    let pair = example("spindle-in-shell.cad");
+    assert!(pair.features().is_empty(), "{:?}", pair.features());
+    for (part, file) in [
+        ("lobed-shell", "bearing-shell.cad"),
+        ("lathe-spindle", "spindle.cad"),
+    ] {
+        let alone = example(file);
+        let inside: Vec<(&str, &StepRecord)> = pair
+            .part_features()
+            .iter()
+            .filter(|(p, _)| p == part)
+            .map(|(_, f)| (f.label.as_str(), &f.record))
+            .collect();
+        let own: Vec<(&str, &StepRecord)> = alone
+            .features()
+            .iter()
+            .map(|f| (f.label.as_str(), &f.record))
+            .collect();
+        assert!(!own.is_empty(), "{file}");
+        assert_eq!(inside, own, "{part}");
+    }
+    assert_eq!(
+        pair.part_features().len(),
+        example("bearing-shell.cad").features().len() + example("spindle.cad").features().len()
+    );
 }

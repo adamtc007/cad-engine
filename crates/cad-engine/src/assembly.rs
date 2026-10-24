@@ -90,6 +90,9 @@ pub(crate) fn build(
     let mut trees = Vec::new();
     // the body each part's history ends in, which its instances link
     let mut finished: BTreeMap<&str, String> = BTreeMap::new();
+    // each part's own steps with their records, a sub-assembly's parts'
+    // under its name (cad-core-009 ruling 1)
+    let mut part_features: Vec<(String, crate::outcome::FeatureFacts)> = Vec::new();
     for pf in first.part_files() {
         let Some(src) = sources.get(pf.file()) else {
             continue;
@@ -159,6 +162,16 @@ pub(crate) fn build(
             part_liveness.with_part(pf.name(), &LivenessFacts::of(&o.board, &o.settled));
         built.insert(pf.file(), o.status());
         trees.push((pf.file().to_owned(), o.tree(pf.name())));
+        part_features.extend(
+            o.features()
+                .iter()
+                .map(|f| (pf.name().to_owned(), f.clone())),
+        );
+        part_features.extend(
+            o.part_features()
+                .iter()
+                .map(|(within, f)| (format!("{}.{within}", pf.name()), f.clone())),
+        );
         let facts = if sub {
             sub_facts(&o, src)
         } else {
@@ -186,6 +199,7 @@ pub(crate) fn build(
     if !failures.is_empty() {
         let mut o = failed(rep, failures, 1);
         o.parts = trees;
+        o.part_features = part_features;
         return o;
     }
     // the assembly's own document: a link per instance, run in the kernel,
@@ -330,6 +344,7 @@ pub(crate) fn build(
         rehearsal: crate::rehearse::merged(rehearsals, budget),
         budget: crate::outcome::BudgetFacts::default(),
         parts: trees,
+        part_features,
         candidates: Vec::new(),
         liveness: part_liveness,
     }

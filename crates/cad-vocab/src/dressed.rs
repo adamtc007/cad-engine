@@ -184,6 +184,73 @@ pub(crate) fn dress(edges: &[EdgeInfo], shape: &Shape, by: Option<f64>) -> Dress
         .unwrap_or(Dressed::Other)
 }
 
+/// The narrowest wall a fillet's `edges` go round both ends of, on the
+/// kernel's `shape` (REG-B1 as ruled on cad-core-009, ruling 2: however the
+/// edges are named): a face two of the edges bound on opposite sides, two
+/// parallel lines on a plane or two coaxial circles on a cylinder, with
+/// how far apart they are across it, the wall's thickness `t`.
+pub(crate) fn wall_between<'s>(
+    edges: &[EdgeInfo],
+    shape: &'s Shape,
+) -> Option<(&'s FaceInfo, f64)> {
+    let mut best: Option<(&FaceInfo, f64)> = None;
+    for (i, a) in edges.iter().enumerate() {
+        for b in edges.iter().skip(i.saturating_add(1)) {
+            for name in a.faces.iter().filter(|n| b.faces.contains(n)) {
+                let Some(f) = face(shape, name) else {
+                    continue;
+                };
+                let t = match (a.curve, b.curve, f.surface) {
+                    (
+                        Curve::Line { from, to },
+                        Curve::Line { from: p, to: q },
+                        Surface::Plane { .. },
+                    ) => {
+                        let d = sub(to, from);
+                        let e = sub(q, p);
+                        let (ld, le) = (norm(d), norm(e));
+                        if ld <= TOL
+                            || le <= TOL
+                            || (dot(d, e).abs() - ld * le).abs() > TOL * ld * le
+                        {
+                            continue;
+                        }
+                        // the distance from the second line to the first
+                        let w = sub(p, from);
+                        let along = dot(w, d) / (ld * ld);
+                        norm(sub(w, [along * d[0], along * d[1], along * d[2]]))
+                    }
+                    (
+                        Curve::Circle {
+                            centre: c, axis: x, ..
+                        },
+                        Curve::Circle {
+                            centre: k, axis: y, ..
+                        },
+                        Surface::Cylinder { axis: w, .. },
+                    ) => {
+                        let gap = sub(k, c);
+                        let along = dot(gap, w);
+                        let off = sub(gap, [along * w[0], along * w[1], along * w[2]]);
+                        if (dot(x, w).abs() - 1.0).abs() > TOL
+                            || (dot(y, w).abs() - 1.0).abs() > TOL
+                            || norm(off) > TOL
+                        {
+                            continue;
+                        }
+                        along.abs()
+                    }
+                    (Curve::Line { .. } | Curve::Circle { .. } | Curve::Other, _, _) => continue,
+                };
+                if t > TOL && best.is_none_or(|(_, least)| t < least) {
+                    best = Some((f, t));
+                }
+            }
+        }
+    }
+    best
+}
+
 /// Straight edges, no two meeting, each between two planes no cut or
 /// dress-up made, ending at one end on exactly two carved planes (a
 /// chamfer's two bevels at a corner) and at the other on planes no cut or

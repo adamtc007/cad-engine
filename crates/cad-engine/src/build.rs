@@ -208,6 +208,7 @@ pub(crate) fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outc
         rehearsal: None,
         budget: BudgetFacts::default(),
         parts: Vec::new(),
+        part_features: Vec::new(),
         candidates: Vec::new(),
         liveness: LivenessFacts::default(),
     }
@@ -252,6 +253,7 @@ pub(crate) fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
         rehearsal: None,
         budget: BudgetFacts::default(),
         parts: Vec::new(),
+        part_features: Vec::new(),
         candidates: Vec::new(),
         liveness: LivenessFacts::default(),
     }
@@ -1361,6 +1363,7 @@ pub(crate) fn rounds(
             rehearsal: None,
             budget: BudgetFacts::default(),
             parts: Vec::new(),
+            part_features: Vec::new(),
             candidates: Vec::new(),
             liveness: LivenessFacts::default(),
         };
