@@ -1854,6 +1854,105 @@ pub fn resolve_between(
     }
 }
 
+/// A line of a view: each end in the solid and in the view.
+type Cut = [(Vec3, [f64; 2]); 2];
+
+/// Whether a view's edge is a line lying along the segment `ab`, within it.
+fn lies_in(curve: &Curve2, [a, b]: [[f64; 2]; 2], tol: f64) -> bool {
+    let Curve2::Line { from, to } = *curve else {
+        return false;
+    };
+    let d = [b[0] - a[0], b[1] - a[1]];
+    let len = d[0].hypot(d[1]);
+    if len <= tol {
+        return false;
+    }
+    let on = |p: [f64; 2]| {
+        let w = [p[0] - a[0], p[1] - a[1]];
+        let t = (w[0] * d[0] + w[1] * d[1]) / len;
+        let off = (w[0] * d[1] - w[1] * d[0]).abs() / len;
+        off <= tol && t >= -tol && t <= len + tol
+    };
+    on(from) && on(to)
+}
+
+/// The line a face seen edge-on in a section, on the plane through `origin`
+/// with normal `n`, is cut along (T4.5, cad-core-002
+/// ruling 4): a turned shoulder or end, square to the cut, bounded by circles
+/// about its own normal. Each circle seen edge-on projects as a line whose
+/// ends are computed: its centre brought onto the plane, and as far either
+/// way across the axis as the circle reaches there. The face is cut between
+/// its outer circle's ends and its inner's, on each side of the axis: the
+/// half the dimension is placed on (`side`, by default the lower end along
+/// the line), or for a disc the whole of it. `None` where its circles do not
+/// reach the plane; refused where it has no circle about its normal.
+fn edge_on_cut(
+    shape: &Shape,
+    face: &ElementName,
+    normal: Vec3,
+    (n, origin): (Vec3, Vec3),
+    side: Option<DimensionSide>,
+    at: &dyn Fn(Vec3) -> [f64; 2],
+    tol: f64,
+) -> Result<Option<Cut>, Unmeasurable> {
+    let circles: Vec<(Vec3, f64)> = boundary(shape, face)
+        .filter_map(|e| match e.curve {
+            Curve::Circle {
+                centre,
+                axis,
+                radius,
+            } if (dot(axis, normal).abs() - 1.0).abs() <= TOL => Some((centre, radius)),
+            Curve::Circle { .. } | Curve::Line { .. } | Curve::Other => None,
+        })
+        .collect();
+    let Some(&(c, outer)) = circles.iter().max_by(|a, b| a.1.total_cmp(&b.1)) else {
+        return Err(Unmeasurable::NotCut);
+    };
+    let inner = circles
+        .iter()
+        .filter(|(o, _)| crate::topology::near3(*o, c))
+        .map(|(_, r)| *r)
+        .fold(outer, f64::min);
+    let off = dot(sub(c, origin), n);
+    if off.abs() >= outer - tol {
+        return Ok(None);
+    }
+    let reach = |r: f64| {
+        if off.abs() < r - tol {
+            (r * r - off * off).sqrt()
+        } else {
+            0.0
+        }
+    };
+    let (big, small) = (reach(outer), reach(inner));
+    let foot = sub(c, [n[0] * off, n[1] * off, n[2] * off]);
+    let across = cross(n, normal);
+    let point = |k: f64| {
+        let q = [
+            foot[0] + across[0] * k,
+            foot[1] + across[1] * k,
+            foot[2] + across[2] * k,
+        ];
+        (q, at(q))
+    };
+    if small <= tol || (inner - outer).abs() <= tol {
+        return Ok(Some([point(-big), point(big)]));
+    }
+    // the half on the side placed: along the line, the lower end by default
+    let [(_, a), (_, b)] = [point(-big), point(big)];
+    let run = usize::from((b[1] - a[1]).abs() >= (b[0] - a[0]).abs());
+    let (axis, high) = side.map_or((run, false), DimensionSide::end);
+    if axis != run {
+        return Err(Unmeasurable::SideNotAlongTheLines);
+    }
+    let lower_first = coord(a, run) <= coord(b, run);
+    Ok(Some(if lower_first != high {
+        [point(-big), point(-small)]
+    } else {
+        [point(small), point(big)]
+    }))
+}
+
 fn resolve_in_section(
     view: &View,
     section: &Section,
@@ -1874,7 +1973,25 @@ fn resolve_in_section(
         return Err(Unmeasurable::NotCut);
     }
     let mut lines: Vec<[(Vec3, [f64; 2]); 2]> = Vec::new();
+    // which of the lines are faces seen edge-on, whose cut the view may draw
+    // in pieces (a slot let into an end face)
+    let mut edge_on: Vec<bool> = Vec::new();
     for f in set.faces() {
+        // a face square to the cut (a turned shoulder or end): seen edge-on
+        if let Surface::Plane { normal, .. } = f.surface
+            && dot(normal, n).abs() <= TOL
+        {
+            let Some(origin) = section.origin else {
+                return Ok(Resolution::Lost(LostReason::NoMatch));
+            };
+            let Some(line) = edge_on_cut(shape, &f.name, normal, (n, origin), side, &at, tol)?
+            else {
+                return Ok(Resolution::Lost(LostReason::NoMatch));
+            };
+            lines.push(line);
+            edge_on.push(true);
+            continue;
+        }
         let Surface::Cylinder {
             axis,
             radius,
@@ -1917,13 +2034,22 @@ fn resolve_in_section(
             let a = add(add(foot, scaled(across, k)), scaled(axis, t0));
             let b = add(add(foot, scaled(across, k)), scaled(axis, t1));
             lines.push([(a, at(a)), (b, at(b))]);
+            edge_on.push(false);
         }
     }
-    // each line the cut shows is drawn: one of the view's edges lies on it
-    // (the feet, not the lines, are what the dimension is drawn on)
-    for [(_, a), (_, b)] in &lines {
+    // each line the cut shows is drawn: one of the view's edges lies on it,
+    // or for a face seen edge-on, in it (the feet, not the lines, are what
+    // the dimension is drawn on)
+    for ([(_, a), (_, b)], whole) in lines.iter().zip(edge_on.iter().map(|e| !e)) {
         let line = Curve2::Line { from: *a, to: *b };
-        if !geometry.edges.iter().any(|e| e.curve.same(&line, tol)) {
+        let drawn = geometry.edges.iter().any(|e| {
+            if whole {
+                e.curve.same(&line, tol)
+            } else {
+                lies_in(&e.curve, [*a, *b], tol)
+            }
+        });
+        if !drawn {
             return Ok(Resolution::Lost(LostReason::NoMatch));
         }
     }
@@ -2904,6 +3030,158 @@ mod tests {
             ],
         };
         (view, geometry)
+    }
+
+    /// A stepped shaft along x, Ø40 to x = 60 and Ø50 on to x = 120: its step
+    /// (an annulus between r 20 and 25) and its far end (a disc of r 25), each
+    /// a plane face square to the axis bounded by circles about it.
+    fn stepped() -> Shape {
+        let plane = |n: &str, x: f64| FaceInfo {
+            name: name(n),
+            surface: Surface::Plane {
+                normal: [1.0, 0.0, 0.0],
+                offset: x,
+            },
+            centre: [x, 0.0, 0.0],
+            boundary: [x, 0.0, 0.0],
+            area: 0.0,
+            origin: Origin::Other,
+            inward: false,
+            bounds: None,
+            source: None,
+            from: None,
+        };
+        let circle = |i: usize, x: f64, r: f64, face: &str| EdgeInfo {
+            name: name(&format!("Edge{i}")),
+            curve: Curve::Circle {
+                centre: [x, 0.0, 0.0],
+                axis: [1.0, 0.0, 0.0],
+                radius: r,
+            },
+            faces: vec![name(face)],
+            origin: Origin::Other,
+        };
+        Shape {
+            faces: vec![plane("Face3", 60.0), plane("Face5", 120.0)],
+            edges: vec![
+                circle(1, 60.0, 20.0, "Face3"),
+                circle(2, 60.0, 25.0, "Face3"),
+                circle(3, 120.0, 25.0, "Face5"),
+            ],
+            vertices: vec![],
+            tool: Vec::new(),
+        }
+    }
+
+    /// The shaft cut on y = 0 (through its axis), seen from below its top
+    /// view, as the kernel draws the cut: the step's two halves and the end
+    /// whole, each line's ends a vertex.
+    fn section_of_shaft() -> (View, ViewGeometry) {
+        let base = View::new(
+            "plan",
+            SheetId(0),
+            NodeId(1),
+            Projection::Top,
+            1.0,
+            [70.0, 150.0],
+        );
+        let (direction, x_direction) = SectionSide::Below.frame(&base);
+        let mut view = View::new(
+            "cut",
+            SheetId(0),
+            NodeId(1),
+            Projection::Top,
+            1.0,
+            [200.0, 150.0],
+        );
+        view.section = Some(Section {
+            base: ViewId(0),
+            origin: Some([0.0, 0.0, 0.0]),
+            normal: direction,
+            side: SectionSide::Below,
+            x_direction,
+        });
+        let centre = [60.0, 0.0, 0.0];
+        let at = |q: Vec3| {
+            [
+                dot(sub(q, centre), view.x_direction()),
+                dot(sub(q, centre), view.y_direction()),
+            ]
+        };
+        let line = |i: usize, a: Vec3, b: Vec3| ViewEdge {
+            name: name(&format!("Edge{i}")),
+            curve: Curve2::Line {
+                from: at(a),
+                to: at(b),
+            },
+        };
+        let vertex = |i: usize, q: Vec3| ViewVertex {
+            name: name(&format!("Vertex{i}")),
+            at: at(q),
+        };
+        let geometry = ViewGeometry {
+            centre,
+            edges: vec![
+                line(1, [60.0, 0.0, 20.0], [60.0, 0.0, 25.0]),
+                line(2, [60.0, 0.0, -25.0], [60.0, 0.0, -20.0]),
+                line(3, [120.0, 0.0, -25.0], [120.0, 0.0, 25.0]),
+            ],
+            vertices: vec![
+                vertex(1, [60.0, 0.0, 25.0]),
+                vertex(2, [60.0, 0.0, -25.0]),
+                vertex(3, [120.0, 0.0, 25.0]),
+                vertex(4, [120.0, 0.0, -25.0]),
+                vertex(5, [60.0, 0.0, 20.0]),
+                vertex(6, [60.0, 0.0, -20.0]),
+            ],
+        };
+        (view, geometry)
+    }
+
+    /// A shoulder and an end seen edge-on in a section through the axis (T4.5,
+    /// cad-core-002 ruling 4): each circle projects as a line whose ends are
+    /// computed, the face cut between them; the length between the step and
+    /// the end is 60, drawn at the feet below the axis by default and above it
+    /// when placed there; a face whose circles miss the plane is Lost.
+    #[test]
+    fn a_shoulder_seen_edge_on_in_a_section_is_cut_where_its_circles_reach() {
+        let shape = stepped();
+        let both = ElementSet::of_faces(NodeId(1), shape.faces.clone());
+        let (view, geometry) = section_of_shaft();
+        let below = resolved(resolve_in_view(
+            &view,
+            &geometry,
+            DimensionKind::DistanceX,
+            &both,
+            &shape,
+        ));
+        assert!((below.value() - 60.0).abs() < 1e-9, "{}", below.value());
+        let above = Measure {
+            kind: DimensionKind::DistanceX,
+            side: Some(DimensionSide::Above),
+        };
+        let above = resolved(resolve_in_view(&view, &geometry, above, &both, &shape));
+        assert!((above.value() - 60.0).abs() < 1e-9);
+        let (b, a) = (names(below.view_refs()), names(above.view_refs()));
+        assert_ne!(b, a);
+        assert_eq!(b.len(), 2);
+        assert_eq!(a.len(), 2);
+        // the view does not draw the step's half where the board says: Lost
+        let (view, mut geometry) = section_of_shaft();
+        geometry.edges.retain(|e| e.name.as_str() != "Edge2");
+        assert_eq!(
+            resolve_in_view(&view, &geometry, DimensionKind::DistanceX, &both, &shape),
+            Ok(Resolution::Lost(LostReason::NoMatch))
+        );
+        // cut on y = 30, past the shaft's radius: nothing to cut
+        let (mut view, geometry) = section_of_shaft();
+        if let Some(s) = view.section.as_mut() {
+            s.origin = Some([0.0, 30.0, 0.0]);
+        }
+        assert_eq!(
+            resolve_in_view(&view, &geometry, DimensionKind::DistanceX, &both, &shape),
+            Ok(Resolution::Lost(LostReason::NoMatch))
+        );
     }
 
     /// A section through the bore's axis cuts it in two lines Ø40 apart, a

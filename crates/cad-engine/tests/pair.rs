@@ -103,7 +103,8 @@ fn the_spindle_is_its_elements_with_every_journal_and_shoulder_exposed() {
         one.centre[0] < 100.0 && two.centre[0] > 200.0,
         "{one:?} {two:?}"
     );
-    drawn_as_predicted(&o, 6);
+    // six as before, and the body's length and the overall length in the section (T4.5)
+    drawn_as_predicted(&o, 8);
 }
 
 #[test]

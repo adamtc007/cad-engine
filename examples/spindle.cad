@@ -65,9 +65,10 @@ spindle.flange-face face-of expose :kind shoulder :nominal Ø110 mm :as flange-f
 
 \ The drawing: the finished spindle on one A3 sheet, a third-angle group at 1:2 and a section through its axis on the
 \ plane midway between the keyway's sides; the drawing office's dimensions: the journals Ø40 and the body Ø50 and the
-\ flange Ø110 in the section, the keyway's 20 on the top view, the bolt circle's 84 across on the end view. The lengths
-\ along the axis are an explicit gap (Law 8): a shoulder is a circle the views draw edge-on, and the board's projection
-\ carries no ends for one (cad-core-002). Written out as DXF headless.
+\ flange Ø110 in the section, the keyway's 20 on the top view, the bolt circle's 84 across on the end view; along the
+\ axis in the section, the body's length shoulder to shoulder (the bearings' spacing) and the overall length, end to
+\ end: a shoulder seen edge-on is cut where its circles reach, each projected as a line with its ends computed
+\ (cad-core-002 ruling 4). Written out as DXF headless.
 sheet :size A3 :title "Spindle" :number "SP-001" :drawn-by "cad-engine" :as drawing
 drive-slots drawing views :from front top right :scale 1:2 :at 130 mm 150 mm :as spindle-views
 keyed.1 face-of keyed.3 face-of mid-plane :as centre-plane
@@ -76,6 +77,8 @@ spindle.journal-1 face-of section-a dimension :kind diameter :offset -60 mm 30 m
 spindle.journal-2 face-of section-a dimension :kind diameter :offset 30 mm 30 mm :as journal-2-diameter
 spindle.body face-of section-a dimension :kind diameter :offset -10 mm 35 mm :as body-diameter
 spindle.flange-rim face-of section-a dimension :kind diameter :offset 75 mm 40 mm :as flange-diameter
+spindle.shoulder-1 face-of spindle.shoulder-2 face-of union section-a dimension :kind distance-x :offset 4 mm -30 mm :as body-length
+spindle.tail-end face-of spindle.nose-end face-of union section-a dimension :kind distance-x :offset 0 mm -42 mm :as overall-length
 keyed.1 face-of spindle-views top-of dimension :kind distance-x :offset 0 mm 25 mm :as keyway-length
 bolted walls-of spindle-views right-of dimension :kind distance-y :offset 60 mm 0 mm :as bolt-circle
 drawing export :as dxf :to spindle.dxf
