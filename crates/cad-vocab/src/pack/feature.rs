@@ -1355,17 +1355,34 @@ impl Machine<'_> {
         {
             self.held_pads.push((id, sketch_label.clone()));
         }
-        // a pad standing on a face of the one pad before it (REG-A4)
+        // a pad's prism, where its sketch's frame and outlines give it (what
+        // a face sketch's frame is stated from, T5.0); and whether it stands
+        // on a face of the one pad before it (REG-A4)
         if kind == FeatureKind::Pad
             && hole.is_none()
-            && !blank
-            && tip.is_some()
-            && let Some(print) = length.and_then(|l| self.boss(sketch, l))
+            && let Some(l) = length
         {
-            let recorded = self
-                .board
-                .record_fact(id, NodeFact::Footprint(print))
-                .and_then(|()| self.board.record_fact(id, NodeFact::Boss));
+            let boss = if !blank && tip.is_some() {
+                self.boss(sketch, l)
+            } else {
+                None
+            };
+            let stood = boss.is_some();
+            let print = boss.or_else(|| {
+                let (frame, outlines) = self.outlines_of(self.sketch_labels.get(&sketch)?)?;
+                standing(frame, &outlines, l)
+            });
+            let recorded = print
+                .map_or(Ok(()), |p| {
+                    self.board.record_fact(id, NodeFact::Footprint(p))
+                })
+                .and_then(|()| {
+                    if stood {
+                        self.board.record_fact(id, NodeFact::Boss)
+                    } else {
+                        Ok(())
+                    }
+                });
             if let Err(err) = recorded {
                 self.board_problem(err, loc);
                 return None;

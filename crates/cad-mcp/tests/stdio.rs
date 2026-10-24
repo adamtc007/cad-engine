@@ -368,6 +368,33 @@ async fn legal_moves_at_the_end_of_the_plate_cover_every_layer() {
     }
 }
 
+/// cad-core-007 ruling 2: `legal_moves` says of each face a sketch may be
+/// drawn on whether the board states its frame. The plate's top is framed
+/// from its prism, its lower-left corner at the origin 10 up, 40 by 20; once
+/// the block's corners are rounded the board cannot frame its top (the
+/// kernel's face has no lower-left corner), so that face sketch is
+/// `needs-rehearsal`, not a move the kernel then refuses.
+#[tokio::test]
+async fn legal_moves_state_each_faces_frame_or_that_it_needs_rehearsal() {
+    let mut c = Client::start().await;
+    let r = c.call("legal_moves", json!({ "path": plate() })).await;
+    let faces = r["faces"].as_array().unwrap();
+    let top = faces.iter().find(|f| f["face"] == "pad top-of").unwrap();
+    assert_eq!(top["frame"]["origin"], json!([0.0, 0.0, 10.0]), "{r}");
+    assert_eq!(top["frame"]["u"], json!([1.0, 0.0, 0.0]), "{r}");
+    assert_eq!(top["frame"]["size"], json!([40.0, 20.0]), "{r}");
+    let src = "xy sketch s :at 0 mm\n  origin 60 mm 40 mm rect\nend-sketch\ns 20 mm pad :as block\nblock sides-of edges-of vertical 5 mm fillet :as corners\n";
+    let r = c
+        .call(
+            "legal_moves",
+            json!({ "path": scratch("rounded.cad", src) }),
+        )
+        .await;
+    let faces = r["faces"].as_array().unwrap();
+    let top = faces.iter().find(|f| f["face"] == "block top-of").unwrap();
+    assert_eq!(top["frame"], "needs-rehearsal", "{r}");
+}
+
 #[tokio::test]
 async fn legal_moves_after_the_first_sketch_allows_pad_and_not_pocket_or_fillet() {
     let mut c = Client::start().await;

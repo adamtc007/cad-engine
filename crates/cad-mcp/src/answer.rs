@@ -9,6 +9,7 @@ use cad_board::api::{
     core::{Cursor, Standing},
     ledger::Euler,
     select::{RefId, Resolution},
+    shape::FrameOrigin,
 };
 use cad_engine::api::outcome::{
     AssemblyFacts, ChoiceFacts, DimensionFacts, Executor, Failure, ForkFacts, InstanceFacts,
@@ -634,6 +635,7 @@ pub(crate) fn legal_moves(
     let mut v = Map::new();
     v.insert("cursor".to_owned(), json!(label));
     v.insert("legal_moves".to_owned(), json!(moves(&ms)));
+    v.insert("faces".to_owned(), json!(sketch_faces(board, at)));
     // a cursor inside a hole: the words that would fill it
     if let Some(q) = hole {
         v.insert("fills".to_owned(), query(q));
@@ -667,6 +669,45 @@ pub(crate) fn legal_moves(
         );
     }
     Value::Object(v)
+}
+
+/// Each face a sketch may be drawn on at the cursor (cad-core-007 ruling
+/// 2), with the frame the board states for it from its lower-left corner,
+/// or `needs-rehearsal` where it cannot: such a face is the kernel's to
+/// frame, and a sketch on it can be placed only by what the kernel says
+/// (`centre-of`).
+fn sketch_faces(board: &Board, at: Cursor) -> Vec<Value> {
+    let mut out = Vec::new();
+    for (w, on) in board.legal_moves(at) {
+        if !matches!(
+            w,
+            Word::TopOf
+                | Word::BottomOf
+                | Word::FrontOf
+                | Word::BackOf
+                | Word::LeftOf
+                | Word::RightOf
+        ) {
+            continue;
+        }
+        for sweep in on {
+            let Some(name) = board.label(sweep) else {
+                continue;
+            };
+            let frame = match board.sketch_frame(sweep, w, FrameOrigin::LowerLeft, at) {
+                Some((f, size)) => json!({
+                    "from": "lower-left",
+                    "origin": f.origin(),
+                    "u": f.u(),
+                    "v": f.v(),
+                    "size": size,
+                }),
+                None => json!("needs-rehearsal"),
+            };
+            out.push(json!({ "face": format!("{name} {}", w.name()), "frame": frame }));
+        }
+    }
+    out
 }
 
 fn executor(e: Executor) -> &'static str {

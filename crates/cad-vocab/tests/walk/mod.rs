@@ -34,6 +34,7 @@ use cad_board::api::core::{Moves, Order};
 use cad_board::api::{
     assembly::{BoundingBox, CylinderSite, FIT_CLASSES, InterfaceGeometry, PartFacts, PlaneSite},
     board::{Verdict, Word},
+    shape::FrameOrigin,
 };
 use cad_vocab::api::{
     check::{Offers, Parts, Report, check, check_assembly},
@@ -195,6 +196,9 @@ struct Face {
     used: Vec<Area>,
     /// For a face whose frame lies along x and y: its origin's x, y and its height.
     flat: Option<(i64, i64, i64)>,
+    /// Whether the board states the face's frame from its lower-left corner
+    /// (cad-core-007 ruling 2): only then is a sketch drawn on it.
+    framed: bool,
 }
 
 impl Face {
@@ -542,7 +546,54 @@ impl Part {
                 margin,
                 used: Vec::new(),
                 flat: None,
+                framed: false,
             });
+        }
+    }
+
+    /// Each face the walk may draw on, framed as the board states it from
+    /// source (cad-core-007 ruling 2): sized in the board's frame (along the
+    /// face's longer edge, as the kernel's face will be), flat where that
+    /// frame runs along x and y; a face the board cannot frame is not drawn
+    /// on, being the kernel's to frame (`NeedsRehearsal`), never a move the
+    /// kernel then refuses.
+    fn frame_faces(&mut self, rep: &Report) {
+        let b = rep.board();
+        let end = b.cursors().last().unwrap_or_else(|| b.start());
+        for f in &mut self.faces {
+            let word = match f.side {
+                "top-of" => Word::TopOf,
+                "bottom-of" => Word::BottomOf,
+                "front-of" => Word::FrontOf,
+                "back-of" => Word::BackOf,
+                "left-of" => Word::LeftOf,
+                "right-of" => Word::RightOf,
+                _ => {
+                    f.framed = false;
+                    continue;
+                }
+            };
+            let stated = b
+                .find(&f.of)
+                .and_then(|id| b.sketch_frame(id, word, FrameOrigin::LowerLeft, end));
+            let Some((frame, [w, h])) = stated else {
+                f.framed = false;
+                f.flat = None;
+                continue;
+            };
+            let near = |a: [f64; 3], b: [f64; 3]| (0..3).all(|i| (a[i] - b[i]).abs() < 1e-9);
+            let o = frame.origin();
+            f.framed = true;
+            f.w = w.round() as i64;
+            f.h = h.round() as i64;
+            f.flat =
+                (near(frame.u(), [1.0, 0.0, 0.0]) && near(frame.v(), [0.0, 1.0, 0.0])).then(|| {
+                    (
+                        o[0].round() as i64,
+                        o[1].round() as i64,
+                        o[2].round() as i64,
+                    )
+                });
         }
     }
 }
@@ -611,6 +662,7 @@ fn walk_part(
     while walk.steps.len() < depth {
         if !state.xy_only {
             state.take_faces(&faces_offered(&rep));
+            state.frame_faces(&rep);
         }
         let mut kinds = offered(&rep);
         if state.xy_only {
@@ -691,7 +743,7 @@ fn sketch(p: &mut Part, rng: &mut Rng) -> Option<String> {
     // a face to draw on, the flat ones (the tops of pads) most often; one
     // full, the next, through every face the board says the part has
     let flat: Vec<usize> = (0..p.faces.len())
-        .filter(|i| p.faces[*i].flat.is_some())
+        .filter(|i| p.faces[*i].flat.is_some() && p.faces[*i].framed)
         .collect();
     let mut order: Vec<usize> = if p.xy_only {
         vec![0]
@@ -712,7 +764,14 @@ fn sketch(p: &mut Part, rng: &mut Rng) -> Option<String> {
     let mut found = None;
     for i in order {
         let face = p.faces[i].clone();
-        if let Some(c) = place_cut(&face, &base, p, rng) {
+        // a face the board cannot frame takes only what needs no frame: a
+        // circle at its centre, the kernel's to place (NeedsRehearsal)
+        let cut = if face.framed || p.xy_only {
+            place_cut(&face, &base, p, rng)
+        } else {
+            centre_cut(&face, rng)
+        };
+        if let Some(c) = cut {
             found = Some((i, face, c));
             break;
         }
@@ -725,11 +784,13 @@ fn sketch(p: &mut Part, rng: &mut Rng) -> Option<String> {
         && (p.xy_only || rng.chance(10));
     let mut s = if xy {
         format!("xy sketch {name} :at {} mm\n", base.h)
-    } else {
+    } else if face.framed || p.xy_only {
         format!(
             "{} {} sketch {name} :from lower-left :at 0 mm\n",
             face.of, face.side
         )
+    } else {
+        format!("{} {} sketch {name} :at 0 mm\n", face.of, face.side)
     };
     match cut {
         Cut::Circle { x, y, d } => s.push_str(&format!("  {x} mm {y} mm at Ø{d} mm circle\n")),
@@ -759,6 +820,19 @@ fn sketch(p: &mut Part, rng: &mut Rng) -> Option<String> {
     s.push_str("end-sketch\n");
     p.free = Some((name, Drawn::On { face: i, cut, xy }));
     Some(s)
+}
+
+/// On a face the board cannot frame (cad-core-007 ruling 2): one small
+/// circle about its centre of mass, which the kernel places, where nothing
+/// is drawn on the face yet; none otherwise.
+fn centre_cut(face: &Face, rng: &mut Rng) -> Option<Cut> {
+    let room = (face.w.min(face.h) - 2 * face.margin).max(0);
+    if !face.used.is_empty() || room < 6 {
+        return None;
+    }
+    Some(Cut::Centre {
+        d: rng.int(2, (room * 3 / 10).max(2)),
+    })
 }
 
 /// A cut that fits on the face clear of what is there, tried a dozen times;
@@ -850,6 +924,7 @@ fn pad(p: &mut Part, rng: &mut Rng) -> Option<String> {
                     margin: 3,
                     used: Vec::new(),
                     flat: Some((0, 0, h)),
+                    framed: false,
                 },
                 Face {
                     of: name.clone(),
@@ -860,6 +935,7 @@ fn pad(p: &mut Part, rng: &mut Rng) -> Option<String> {
                     margin: 3,
                     used: Vec::new(),
                     flat: None,
+                    framed: false,
                 },
                 Face {
                     of: name.clone(),
@@ -870,6 +946,7 @@ fn pad(p: &mut Part, rng: &mut Rng) -> Option<String> {
                     margin: 3,
                     used: Vec::new(),
                     flat: None,
+                    framed: false,
                 },
             ];
             p.base = Some(Base {
@@ -898,6 +975,7 @@ fn pad(p: &mut Part, rng: &mut Rng) -> Option<String> {
                     margin: 2,
                     used: Vec::new(),
                     flat: Some((ox + x, oy + y, z + l)),
+                    framed: false,
                 });
                 p.pads
                     .push((name.clone(), w, h, l, Some((ox + x, oy + y, z + l))));
@@ -1452,6 +1530,7 @@ fn made_part(
         margin: 3,
         used: Vec::new(),
         flat: Some((0, 0, h)),
+        framed: false,
     };
     p.faces = vec![
         top,
@@ -1464,6 +1543,7 @@ fn made_part(
             margin: 3,
             used: Vec::new(),
             flat: None,
+            framed: false,
         },
         Face {
             of: "base".to_owned(),
@@ -1474,6 +1554,7 @@ fn made_part(
             margin: 3,
             used: Vec::new(),
             flat: None,
+            framed: false,
         },
     ];
     p.tip = Some("base".to_owned());

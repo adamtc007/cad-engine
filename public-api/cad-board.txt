@@ -971,6 +971,8 @@ pub fn cad_board::api::board::Board::verify(&self, cad_board::api::assembly::Mat
 impl cad_board::api::board::Board
 pub fn cad_board::api::board::Board::off_sheet(&self, cad_board::api::drawing::ViewId, core::option::Option<&cad_board::api::assembly::BoundingBox>) -> alloc::vec::Vec<cad_board::api::drawing::OffSheet>
 impl cad_board::api::board::Board
+pub fn cad_board::api::board::Board::sketch_frame(&self, cad_board::api::board::NodeId, cad_board::api::board::Word, cad_board::api::shape::FrameOrigin, board_core::order::Cursor) -> core::option::Option<(cad_board::api::shape::Frame, [f64; 2])>
+impl cad_board::api::board::Board
 pub fn cad_board::api::board::Board::solve(&mut self) -> core::result::Result<alloc::vec::Vec<cad_board::api::assembly::InstanceId>, (cad_board::api::assembly::MateId, cad_board::api::assembly::MateRefusal)>
 impl board_core::handle::Holds<cad_board::api::board::Cad> for cad_board::api::board::Board
 pub type cad_board::api::board::Board::Error = cad_board::api::board::BoardError

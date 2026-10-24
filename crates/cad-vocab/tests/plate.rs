@@ -14,7 +14,8 @@
 
 use cad_board::api::core::Ops;
 use cad_board::api::fixtures::{
-    HOLE_EULER, PAD_EULER, bore_element, hole_footprint, outline_elements, plate, plate_declared,
+    HOLE_EULER, PAD_EULER, bore_element, hole_footprint, outline_elements, pad_footprint, plate,
+    plate_declared,
 };
 use cad_board::api::{
     board::{Board, Facts, FeatureState},
@@ -143,6 +144,7 @@ fn by_hand() -> Result<Board, cad_board::api::board::BoardError> {
     b.set_frame(outline, Frame::xy(0.0))?;
     let pad = b.add_feature("pad", FeatureKind::Pad);
     b.link(EdgeKind::ProfileOf, outline, pad)?;
+    b.set_footprint(pad, pad_footprint())?;
     b.record_build(
         pad,
         FeatureState::Built(Facts {

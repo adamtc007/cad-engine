@@ -37,6 +37,7 @@ mod element;
 mod expansion;
 mod footprint;
 mod frame;
+mod framing;
 mod interface;
 mod iso286;
 mod kinds;
@@ -175,8 +176,8 @@ pub mod api {
     #[cfg(any(test, feature = "test-fixtures"))]
     pub mod fixtures {
         pub use crate::plate::{
-            HOLE_EULER, PAD_EULER, bore_element, hole_footprint, outline_elements, plate,
-            plate_declared,
+            HOLE_EULER, PAD_EULER, bore_element, hole_footprint, outline_elements, pad_footprint,
+            plate, plate_declared,
         };
     }
 }

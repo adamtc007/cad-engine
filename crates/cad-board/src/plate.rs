@@ -44,6 +44,20 @@ pub fn hole_footprint() -> Footprint {
     }
 }
 
+/// The prism the plate's pad stands in: 40 × 20 from the origin, 0 to 10
+/// along z (T5.0: what a face sketch's frame is stated from).
+pub fn pad_footprint() -> Footprint {
+    Footprint {
+        axis: 2,
+        span: (0.0, 10.0),
+        outlines: vec![Region::Rect {
+            corner: (0.0, 0.0),
+            w: 40.0,
+            h: 20.0,
+        }],
+    }
+}
+
 /// The plate as declared, before anything is solved or built.
 pub fn plate_declared() -> Result<Board, BoardError> {
     let rectangle = SketchDof::default()
@@ -76,6 +90,7 @@ pub fn plate_declared() -> Result<Board, BoardError> {
     // the outline on the XY plane, the bore on the top of the pad
     b.set_frame(outline, Frame::xy(0.0))?;
     b.set_frame(bore, Frame::xy(10.0))?;
+    b.set_footprint(pad, pad_footprint())?;
     b.set_footprint(hole, hole_footprint())?;
     Ok(b)
 }
