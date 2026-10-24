@@ -46,7 +46,7 @@ use std::time::Instant;
 /// offers them.
 const PARTS: [(&str, &str, Option<&str>, Option<&str>); 10] = [
     ("bearing-cap.cad", "cap", Some("seat"), Some("bolt-holes")),
-    ("cube-drawing.cad", "cube", None, None),
+    ("cube-drawing.cad", "block", None, None),
     ("plate.cad", "plate", None, None),
     ("spindle-housing.cad", "housing", None, None),
     ("spindle-housing-blind.cad", "blind", None, None),
@@ -118,6 +118,8 @@ fn design(dir: &Path) -> PathBuf {
             .collect();
         std::fs::write(dir.join(file), headless).unwrap();
     }
+    // the shop library the housings bring in, read beside them (T4.3)
+    std::fs::copy(Path::new("../../examples/shop.cad"), dir.join("shop.cad")).unwrap();
     let path = dir.join("volume.cad");
     std::fs::write(&path, assembly()).unwrap();
     path
