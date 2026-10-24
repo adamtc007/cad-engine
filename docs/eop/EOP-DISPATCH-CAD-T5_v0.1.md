@@ -1,0 +1,26 @@
+# EOP-DISPATCH-CAD-T5 — the second substrate: Fusion 360
+
+- **Version:** v0.1 (2026-10-24)
+- **Intent document:** `docs/eop/EOP-VS-CAD-DSL-001_…md` — Intent; Law 13 (the lexicon names moves, not kernel calls); "Snapshot and intent" (STEP/.brp as the kernel-neutral fact source); "Substrate change detection"; the T5 row of "How this is built".
+- **Owner ruling (Adam, 2026-10-24): the second substrate is Fusion 360**, through an add-in transport — local, Python API, the same dumb-transport shape as FreeCAD; `BRepBody.isValid` and the full B-rep exposed. Onshape is not pursued. Fusion is installed on the Mac (`~/Library/Application Support/Autodesk/webdeploy/production/<hash>/Autodesk Fusion.app`).
+- **Predecessor:** EOP-DISPATCH-CAD-T4 (T4 closed 2026-10-24, cad-core-007; T5.0 and T5.1 close-outs closed, cad-core-008/009).
+- **Rules that bind:** AGENTS rules 3 (tiered gates), 7, 12 (carrier clause), 14 (hygiene, clusters), 15 (owner's files), 16 (packaging). Sessions do not push. Nothing from ob-poc. No `#[allow]`. The lexicon stays at 80 words: T5 adds no word — that is the point.
+- **Exit evidence (V&S T5 row):** the plate, the housing and the headstock built on Fusion from unchanged source; every word unchanged (Law 13 proven, not asserted); conformance recorded against two substrates with one facts file per kernel.
+
+## Scoreboard
+
+| Item | Scope | Status | Receipt |
+|---|---|---|---|
+| T5.2 — `cad-inspect` | The kernel-neutral realised-tier oracle: a STEP (AP214/AP242) reader in Rust (`cad-inspect` crate, `pub mod api;`), no OCCT, no Python: topology counts (V/E/F/S, genus), face kinds (plane/cylinder/cone/torus/sphere/other) with their parameters, bounding box, volume by divergence over the faces where the geometry allows and "unmeasured" where it does not — never a guess; element identity by content hash of the face's canonical geometry. Held to FreeCAD today: every committed example's exported STEP read by `cad-inspect` agrees with the Python report on counts and face kinds (a conformance fact per example); differences are Appendix A rows or defects. Red-then-green on hand-made STEP fixtures first. Carry-overs from cad-core-009: an assembly's parts carry their step records in the build answer; REG-B1 judges any both-ends edge set on the kernel's shape | open | cad-core-010 |
+| T5.3 — the Fusion transport | A Fusion add-in (Python, under `substrate/fusion/`) that is dumb in the FreeCAD sense: it receives the emitted script over a local socket, executes it in Fusion's API, and returns the report — no decisions in the add-in (Law 3). Pinned Fusion version recorded as the substrate probe does for FreeCAD (`substrate/fusion-<version>.json`); headless is not available in Fusion, so the add-in runs in a live Fusion with the transport's timeouts and crash handling the same shape as `cad-freecad`'s worker; the GUI race lessons of Appendix A applied up front. Spike first: the plate's pad and hole through the transport, facts back, before the emitter is general | blocked by T5.2 | |
+| T5.4 — the Fusion emitter and kernel profile | `cad-fusion` crate beside `cad-freecad`, the same `Oracle` trait, emitting Fusion API Python from the lowered document model; the **kernel profile** for Parasolid (Fusion's kernel): no seam edges on periodic faces, so the Euler deltas of Appendix B differ from OCCT's by the seam terms — the profile is a table, catalogued row by row from the same generated designs, never inferred; `isValid` as the validity read; element identity through `cad-inspect` where Fusion's own entity tokens do not survive a rebuild | blocked by T5.3 | |
+| T5.5 — two substrates in conformance | `scripts/conformance.sh --substrate fusion`; one facts file per kernel (`conformance/fusion-<version>.facts`); the plate, the housings, the spindle, the bearing shell, the headstock built on both from unchanged `.cad` source; the facts the two must share (the board's: counts under each profile, volumes to tolerance, interfaces, liveness) and the facts that are each kernel's (digests); Appendix A gains the Fusion section; the register reads both corpora | blocked by T5.4 | |
+| T5 exit | **tollgate**: check-exit over both substrates; every word unchanged (a diff of `cad-vocab` packs against `1f2a2ee` is empty but for check rules the register earned); the three parts built on Fusion from unchanged source with Lost 0 / Ambiguous 0; the volume and differential runs on both; README gains the second substrate | blocked by T5.5 | |
+
+## Standing rulings for this dispatch
+
+1. **Law 13 is proven by diff, not by claim:** if a `.cad` file has to change to build on Fusion, that is a halt and a question — the word is wrong, not the file.
+2. **The add-in decides nothing.** Any logic beyond "execute what you were sent and report" belongs in `cad-fusion`.
+3. **Fusion runs live; the tollgate alone drives it.** check-step and check-item never start Fusion; conformance against Fusion is check-exit's, as the GUI tests are for FreeCAD.
+4. **The kernel profile is catalogued, never inferred** — a Parasolid delta earns its row the way an OCCT delta did (Appendix B conditions, generated designs, the register).
+5. **A finding does not change the plan; a ruling does.**
