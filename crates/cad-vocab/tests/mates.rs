@@ -300,7 +300,7 @@ cap-1 interface bolt-holes housing-1 interface feet mate :as cap-bolted
 
 /// A loop, an instance reachable from the ground by two mate paths, is made:
 /// the second path's mate is redundant, verified once the parts are built
-/// (cad-core-005 ruling 3; C0070 retired). Red: a pair whose mates make no
+/// (cad-core-005 ruling 3; C0070 now the verification's refusal). Red: a pair whose mates make no
 /// joint the solver places is refused (C0071).
 #[test]
 fn a_mate_closing_a_loop_is_made_and_verified_not_placed_by() {

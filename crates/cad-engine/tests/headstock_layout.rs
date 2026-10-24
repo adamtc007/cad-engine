@@ -120,7 +120,7 @@ fn the_headstock_leaves_the_spindle_free_only_to_turn() {
 /// the housing: made, and verified where the tree placed the spindle, never
 /// placed by (cad-core-005 ruling 3); the mobility is the tree's. Red: a mate
 /// closing a loop that the tree's placement does not meet (the spindle's
-/// nose-side seat against the nose cap's, 60 apart) is refused, C0074.
+/// nose-side seat against the nose cap's, 60 apart) is refused, C0070.
 #[test]
 fn the_second_bearing_closes_a_loop_and_is_verified_not_placed_by() {
     let src = std::fs::read_to_string(examples().join("headstock.cad")).unwrap();
@@ -150,7 +150,7 @@ fn the_second_bearing_closes_a_loop_and_is_verified_not_placed_by() {
     let [Failure::Check(problems)] = o.failures() else {
         panic!("{:?}", o.failures());
     };
-    assert_eq!(problems[0].kind.code(), "C0074");
+    assert_eq!(problems[0].kind.code(), "C0070");
     let m = problems[0].kind.message();
     assert!(
         m.contains("mate `against-the-cap`") && m.contains("the two faces are 60.000 mm apart"),

@@ -415,7 +415,7 @@ pub(crate) fn mate_problem(what: String, refusal: &MateRefusal) -> ProblemKind {
             MateRefusal::Unsolved { .. } => "C0071",
             MateRefusal::PlacedTwice { .. } => "C0072",
             MateRefusal::Unmet { .. } => "C0073",
-            MateRefusal::Inconsistent { .. } => "C0074",
+            MateRefusal::Inconsistent { .. } => "C0070",
         },
         why: refusal.message(),
     }
