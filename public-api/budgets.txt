@@ -4,7 +4,7 @@
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
 board-core 167 # cad-core-003 step 3: Entry::collapsed and Entry::scoped, a use of a definition shut until asked for and a node named where it was made
-cad-board 315 # cad-core-008 step 5: ViewGeometry::with_own, each instance drawn alone as a view of the assembly draws it, what a balloon's edge is attributed by (cad-core-007 ruling 4)
+cad-board 316 # cad-core-009 step 2: Board::wall_across, the pad whose wall a fillet goes across, what check rule REG-B1 judges r/t by
 cad-engine 60 # cad-core-008 step 6: StepRecord's across_wall, depth_over_thickness and hole_over_wall (the ratios across a wall the register reads, cad-core-007 ruling 6)
 cad-freecad 18 # cad-core-007 step 1: kernel_version, the substrate probe's version, which names a conformance report when no build reached the kernel (cad-core-006 ruling 7)
 cad-lower 7 # cad-core-003 step 5: finished_body, the body a part's history ends in, which its instances link

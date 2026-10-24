@@ -1364,7 +1364,7 @@ spindle-housing-choice	body.bbox	160.0000,100.0000,60.0000
 spindle-housing-choice	body.solids	1
 spindle-housing-choice	body.valid	true
 spindle-housing-choice	body.volume	549813.8111
-spindle-housing-choice	choice.flange-edges	Some("3 mm") of ["5 mm", "3 mm"], refuted [("5 mm", "the kernel's body is not one valid solid from `flange-edges` on (valid False, solids 2)")]
+spindle-housing-choice	choice.flange-edges	Some("3 mm") of ["5 mm", "3 mm"], refuted [("5 mm", "refused at check: `flange-edges`, a `fillet` of r 5 mm round both ends of the sides of `flange`, t 8 mm long: r/t 0.625 ≥ 0.5, so the two roundings meet across the wall and the kernel refuses it (REG-B1): give a radius under half the wall, or round one end")]
 spindle-housing-choice	fcstd.Document.xml	272cbc6e7df7d6c1
 spindle-housing-choice	fcstd.Part.Shape.Map.txt	84c8da2cf2cf81ed
 spindle-housing-choice	fcstd.Part.Shape.brp	f38447fc69949296
@@ -1401,12 +1401,12 @@ spindle-housing-choice	feature.block	predicted (24,40,19,20,1,0) solids 1
 spindle-housing-choice	feature.bore	settled (26,43,20,23,1,1) solids 1
 spindle-housing-choice	feature.flange	predicted (8,12,6,6,1,0) solids 1
 spindle-housing-choice	feature.flange-edges	predicted (16,28,14,14,1,0) solids 1
-spindle-housing-choice	fork.0	["5 mm"] verified false chosen false realised refuted Some("the kernel's body is not one valid solid from `flange-edges` on (valid False, solids 2)") volume None calls 3 shared 0
-spindle-housing-choice	fork.1	["3 mm"] verified true chosen true realised refuted None volume Some("549813.8111") calls 1 shared 1
-spindle-housing-choice	kernel_budget	4/50 shared 1 repeated 1
+spindle-housing-choice	fork.0	["5 mm"] verified false chosen false intent refuted Some("refused at check: `flange-edges`, a `fillet` of r 5 mm round both ends of the sides of `flange`, t 8 mm long: r/t 0.625 ≥ 0.5, so the two roundings meet across the wall and the kernel refuses it (REG-B1): give a radius under half the wall, or round one end") volume None calls 0 shared 0
+spindle-housing-choice	fork.1	["3 mm"] verified true chosen true realised refuted None volume Some("549813.8111") calls 2 shared 0
+spindle-housing-choice	kernel_budget	2/50 shared 0 repeated 1
 spindle-housing-choice	liveness	resolved 3 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 spindle-housing-choice	needs-rehearsal.bore	NeedsRehearsal(BooleanWithBase)
-spindle-housing-choice	rehearsal_budget	4/50
+spindle-housing-choice	rehearsal_budget	2/50
 spindle-housing-choice	status	built
 spindle-housing-drawing	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-drawing	body.solids	1

@@ -516,6 +516,12 @@ pub(crate) fn is_gap_refusal(p: &Problem) -> bool {
     )
 }
 
+/// A check rule's refusal of a value as written (REG-B1, T5.1): at a
+/// choice point it refutes the alternative that gives it, in its fork.
+pub(crate) fn is_value_refusal(p: &Problem) -> bool {
+    matches!(p.kind, ProblemKind::FilletAcrossWall { .. })
+}
+
 /// The class and conditions of the step `label` as the board and the
 /// program hold them (cad-core-004 ruling 5).
 fn step_record(

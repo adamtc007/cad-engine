@@ -1164,7 +1164,7 @@ async fn build_of_a_design_with_a_choice_point_carries_the_choices() {
         choice["refutations"][0]["refuted_by"]
             .as_str()
             .unwrap()
-            .contains("not one valid solid"),
+            .contains("REG-B1"),
         "{r}"
     );
     let forks: Vec<(bool, bool)> = r["forks"]
@@ -1174,7 +1174,8 @@ async fn build_of_a_design_with_a_choice_point_carries_the_choices() {
         .map(|f| (f["verified"] == json!(true), f["chosen"] == json!(true)))
         .collect();
     assert_eq!(forks, [(false, false), (true, true)]);
-    assert_eq!(r["rehearsal_budget"], "4/50");
+    // the 5 mm fork refused at check (REG-B1, T5.1): no kernel call (was 4/50)
+    assert_eq!(r["rehearsal_budget"], "2/50");
     // a design with no choice point answers as it did
     let r = c.call("build", json!({ "path": plate() })).await;
     assert!(

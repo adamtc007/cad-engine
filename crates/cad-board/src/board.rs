@@ -1311,6 +1311,26 @@ impl Board {
         }
     }
 
+    /// The pad whose wall a dress-up of `edges` goes across (check rule
+    /// REG-B1 of register v0.3, T5.1): the edges of the pad's sides at both
+    /// its ends, the sides' edges across the build direction or all of them,
+    /// so the rounding at one end meets the other's across the wall.
+    pub fn wall_across(&self, edges: RefId) -> Option<NodeId> {
+        let expr = self.ref_expr(edges)?;
+        let ends = if let RefExpr::Filter(inner, Orientation::Horizontal) = expr {
+            self.ref_expr(inner)?
+        } else {
+            expr
+        };
+        let RefExpr::EdgesOf(faces) = ends else {
+            return None;
+        };
+        let RefExpr::SidesOf(pad) = self.ref_expr(faces)? else {
+            return None;
+        };
+        (self.feature_kind(pad) == Ok(FeatureKind::Pad)).then_some(pad)
+    }
+
     pub(crate) fn ref_expr(&self, id: RefId) -> Option<RefExpr> {
         self.get(id).map(|r| r.expr)
     }

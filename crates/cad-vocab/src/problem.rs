@@ -315,6 +315,18 @@ pub enum ProblemKind {
         path: String,
         why: String,
     },
+    /// A fillet round both ends of a pad's sides whose radius is half the
+    /// pad's length or more: the two roundings meet across the wall (check
+    /// rule REG-B1 of register v0.3, T5.1), r/t the step record's ratio.
+    FilletAcrossWall {
+        word: String,
+        /// The fillet's label.
+        step: String,
+        wall: String,
+        r: String,
+        t: String,
+        ratio: String,
+    },
     /// A pocket through the solid by a ring would cut the core free: two solids.
     WouldSplitSolid {
         word: String,
@@ -486,6 +498,7 @@ impl ProblemKind {
             ProblemKind::Library { .. } => "C0082",
             ProblemKind::Import { .. } => "C0083",
             ProblemKind::PartNameInItsFile { .. } => "C0084",
+            ProblemKind::FilletAcrossWall { .. } => "C0085",
             ProblemKind::NearDuplicate { .. } => "W0002",
             // rule 11: a long definition is factored, but the source is sound
             ProblemKind::LongDefinition { .. } => "W0003",
@@ -568,6 +581,7 @@ impl ProblemKind {
             | ProblemKind::EmptySketch(_)
             | ProblemKind::NotACount { .. }
             | ProblemKind::WouldSplitSolid { .. }
+            | ProblemKind::FilletAcrossWall { .. }
             | ProblemKind::FitNotForKind { .. }
             | ProblemKind::InterfaceMismatch { .. }
             | ProblemKind::InterfaceLost { .. }
@@ -914,6 +928,16 @@ impl ProblemKind {
             }
             ProblemKind::WouldSplitSolid { word, sketch } => format!(
                 "`{word}` through the solid by `{sketch}` would cut the core of the ring free, leaving two solids; cut it to a depth (a groove) or draw the ring as two pockets"
+            ),
+            ProblemKind::FilletAcrossWall {
+                word,
+                step,
+                wall,
+                r,
+                t,
+                ratio,
+            } => format!(
+                "`{step}`, a `{word}` of r {r} round both ends of the sides of `{wall}`, t {t} long: r/t {ratio} ≥ 0.5, so the two roundings meet across the wall and the kernel refuses it (REG-B1): give a radius under half the wall, or round one end"
             ),
             ProblemKind::Board(e) => format!("the board refused: {e}"),
         }

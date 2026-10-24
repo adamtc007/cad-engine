@@ -104,8 +104,9 @@ fn a_chamfer_of_a_holes_rim_is_predicted() {
 
 /// REG-A3: a fillet round both ends of a pad's sides, the two loops apart
 /// (2r < t), is predicted (+8,+16,+8,+8,0,0); at r ≥ t/2 the roundings meet
-/// across the side and it stays the kernel's (the choice example's 5 mm,
-/// refuted there).
+/// across the side, which the kernel refuses (the choice example's 5 mm,
+/// refuted there; 4 mm on 8 refused by FreeCAD 1.1.4 too, 2026-10-24): the
+/// kernel's to say until T5.1, refused at check from then (REG-B1, C0085).
 #[test]
 fn a_fillet_round_both_ends_is_predicted_while_the_roundings_stay_apart() {
     let fillet =
@@ -114,11 +115,10 @@ fn a_fillet_round_both_ends_is_predicted_while_the_roundings_stay_apart() {
     assert_eq!(step(&o, "edges"), (Source::Predicted, [8, 16, 8, 8, 0, 0]));
     let o = build(&fillet("4 mm"), &out("fillet-4"));
     assert!(
-        o.features()
-            .iter()
-            .all(|f| f.label != "edges" || f.source == Source::Settled),
+        o.failures().iter().any(|f| matches!(f, Failure::Check(p)
+            if p.iter().any(|p| p.kind.code() == "C0085"))),
         "{:?}",
-        o.features()
+        o.failures()
     );
 }
 

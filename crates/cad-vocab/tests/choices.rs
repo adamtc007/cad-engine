@@ -132,7 +132,15 @@ centre through pocket :as bore
 "
     );
     let r = check(&src, &lexicon());
-    assert!(!r.has_errors(), "{:?}", r.problems());
+    // the first alternative, 5 mm on the 8 mm flange, is refused at check
+    // (REG-B1, T5.1): a fork's to refute; nothing else is
+    assert!(
+        r.problems()
+            .iter()
+            .all(|p| !p.is_error() || p.kind.code() == "C0085"),
+        "{:?}",
+        r.problems()
+    );
     let cs = choices(&r);
     let summary: Vec<(&str, &str, &[f64], Option<&str>)> = cs
         .iter()
@@ -201,7 +209,7 @@ block sides-of edges-of vertical 4 mm :or 2 mm fillet :as corners
     assert!(
         r.problems()
             .iter()
-            .all(|p| p.kind.code() == "C0075" || !p.is_error() || p.kind.code() == "C0007"),
+            .all(|p| matches!(p.kind.code(), "C0075" | "C0007" | "C0085") || !p.is_error()),
         "{:?}",
         r.problems()
     );

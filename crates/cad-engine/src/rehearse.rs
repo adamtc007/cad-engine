@@ -28,11 +28,11 @@ use std::path::Path;
 
 use cad_board::api::board::{Board, ChoiceFact, ChoiceId, NodeId};
 use cad_vocab::api::{
-    check::{Choose, Report},
+    check::{Choose, ProblemKind, Report},
     lexicon::Lexicon,
 };
 
-use crate::build::{is_gap_refusal, rounds};
+use crate::build::{is_gap_refusal, is_value_refusal, rounds};
 use crate::cache::{Budget, Counted};
 use crate::kernel::Kernel;
 use crate::outcome::{ChoiceFacts, Failure, ForkFacts, Outcome, RehearsalFacts, Status};
@@ -154,8 +154,22 @@ fn failed_at(board: &Board, f: &Failure) -> Option<NodeId> {
         | Failure::Body {
             at: Some(feature), ..
         } => feature,
+        // a check rule's refusal of a value names its step (REG-B1)
+        Failure::Check(problems) => {
+            let mut steps = problems.iter().filter(|p| p.is_error()).map(|p| {
+                if let ProblemKind::FilletAcrossWall { step, .. } = &p.kind {
+                    Some(step)
+                } else {
+                    None
+                }
+            });
+            let first = steps.next()??;
+            return steps
+                .all(|s| s == Some(first))
+                .then(|| board.find(first))
+                .flatten();
+        }
         Failure::Lexicon(_)
-        | Failure::Check(_)
         | Failure::Lower(_)
         | Failure::Kernel(_)
         | Failure::SubstrateDrift(_)
@@ -217,11 +231,13 @@ pub(crate) fn rehearse(
 ) -> Outcome {
     let ps = points(first.board());
     // nothing to rehearse, or refused at check before any fork (a third
-    // choice point in flight among them): built, or refused, as it stands
+    // choice point in flight among them): built, or refused, as it stands;
+    // a check rule on a value an alternative gives (REG-B1) refutes that
+    // alternative in its fork, at check, before the kernel is asked
     let refused = first
         .problems()
         .iter()
-        .any(|p| p.is_error() && !is_gap_refusal(p));
+        .any(|p| p.is_error() && !is_gap_refusal(p) && !is_value_refusal(p));
     if ps.is_empty() || refused {
         return rounds(
             source,

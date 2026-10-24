@@ -953,6 +953,7 @@ pub fn cad_board::api::board::Board::sketch_dof(&self, cad_board::api::board::No
 pub fn cad_board::api::board::Board::sketch_state(&self, cad_board::api::board::NodeId, board_core::order::Cursor) -> core::option::Option<cad_board::api::board::SketchState>
 pub fn cad_board::api::board::Board::standing(&self, cad_board::api::select::RefId) -> core::option::Option<board_core::outline::Standing>
 pub fn cad_board::api::board::Board::undecided(&self, cad_board::api::board::NodeId) -> bool
+pub fn cad_board::api::board::Board::wall_across(&self, cad_board::api::select::RefId) -> core::option::Option<cad_board::api::board::NodeId>
 impl cad_board::api::board::Board
 pub fn cad_board::api::board::Board::balloon_place(&self, cad_board::api::drawing::ViewId, &cad_board::api::drawing::ViewGeometry, cad_board::api::assembly::InstanceId) -> core::option::Option<([f64; 2], [f64; 2], core::option::Option<cad_board::api::shape::ElementName>)>
 impl cad_board::api::board::Board

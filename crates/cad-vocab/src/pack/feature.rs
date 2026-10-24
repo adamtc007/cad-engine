@@ -280,6 +280,14 @@ impl Machine<'_> {
             self.problem(problem, loc);
             return None;
         }
+        // a fillet across a wall at half its thickness or more (REG-B1):
+        // refused, the step still on the board, so a choice point that sized
+        // it is there for the alternative that does not
+        if kind == FeatureKind::Fillet
+            && let Some(problem) = self.across_wall(&e.name, &name, reference, size.value.num())
+        {
+            self.problem(problem, loc);
+        }
         let tip = self.board.tip(at);
         let id = self.board.add_feature(name.clone(), kind);
         let linked = tip
@@ -341,6 +349,37 @@ impl Machine<'_> {
             );
         }
         Some(vec![Value::Solid(id)])
+    }
+
+    /// Check rule REG-B1 (register v0.3, accepted on cad-core-008): a fillet
+    /// of radius `r` round both ends of the sides of a pad `t` long is
+    /// refused where r/t ≥ 0.5, the step record's ratio across the wall (the
+    /// radius over the length of the pad the edges start from): the two
+    /// roundings meet across the wall. A radius or a length not given is
+    /// not judged.
+    fn across_wall(
+        &self,
+        word: &str,
+        step: &str,
+        edges: cad_board::api::select::RefId,
+        r: Option<f64>,
+    ) -> Option<ProblemKind> {
+        let pad = self.board.wall_across(edges)?;
+        let wall = self.board.label(pad)?;
+        let t = self.program.items.iter().find_map(|i| match i {
+            Item::Feature(f) if f.label == wall && f.kind == FeatureKind::Pad => f.length,
+            Item::Feature(_) | Item::Sketch(_) => None,
+        })?;
+        let r = r?;
+        let ratio = r / t;
+        (t > 0.0 && ratio >= 0.5).then(|| ProblemKind::FilletAcrossWall {
+            word: word.to_owned(),
+            step: step.to_owned(),
+            wall: wall.to_owned(),
+            r: format!("{r} mm"),
+            t: format!("{t} mm"),
+            ratio: format!("{}", (ratio * 1e4).round() / 1e4),
+        })
     }
 
     /// Whether a step that waits on a `?` is predicted all the same: the

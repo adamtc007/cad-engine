@@ -84,7 +84,8 @@ fn a_choice_settles_by_the_first_alternative_that_verifies() {
     );
     assert_eq!(c.refutations.len(), 1);
     assert_eq!(c.refutations[0].0, "5 mm");
-    assert!(c.refutations[0].1.contains("not one valid solid"), "{c:?}");
+    // refused at check from T5.1 (REG-B1), the kernel never asked
+    assert!(c.refutations[0].1.contains("REG-B1"), "{c:?}");
     let forks: Vec<(&[String], bool, bool, &str)> = r
         .forks
         .iter()
@@ -93,7 +94,7 @@ fn a_choice_settles_by_the_first_alternative_that_verifies() {
     assert_eq!(
         forks,
         [
-            (&["5 mm".to_owned()][..], false, false, "realised"),
+            (&["5 mm".to_owned()][..], false, false, "intent"),
             (&["3 mm".to_owned()][..], true, true, "realised"),
         ]
     );
@@ -105,8 +106,9 @@ fn a_choice_settles_by_the_first_alternative_that_verifies() {
             .iter()
             .any(|f| f.label == "flange-edges")
     );
-    // the second fork shares the prefix the first ran: one round served, not recomputed
-    assert_eq!(r.forks[1].shared, 1);
+    // the first fork was refused at check and ran no round (REG-B1, T5.1),
+    // so the second has no prefix to share (until then: one round served)
+    assert_eq!((r.forks[0].kernel_calls, r.forks[1].shared), (0, 0));
     let calls: u32 = r.forks.iter().map(|f| f.kernel_calls).sum();
     assert_eq!(r.budget, (calls, 50));
     let b = o.board();

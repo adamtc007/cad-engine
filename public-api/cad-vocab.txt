@@ -80,6 +80,13 @@ pub cad_vocab::api::check::ProblemKind::ExposedMismatch::instance: alloc::string
 pub cad_vocab::api::check::ProblemKind::ExposedMismatch::interface: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::ExposedMismatch::through: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::ExposedMismatch::why: alloc::string::String
+pub cad_vocab::api::check::ProblemKind::FilletAcrossWall
+pub cad_vocab::api::check::ProblemKind::FilletAcrossWall::r: alloc::string::String
+pub cad_vocab::api::check::ProblemKind::FilletAcrossWall::ratio: alloc::string::String
+pub cad_vocab::api::check::ProblemKind::FilletAcrossWall::step: alloc::string::String
+pub cad_vocab::api::check::ProblemKind::FilletAcrossWall::t: alloc::string::String
+pub cad_vocab::api::check::ProblemKind::FilletAcrossWall::wall: alloc::string::String
+pub cad_vocab::api::check::ProblemKind::FilletAcrossWall::word: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::FitNotForKind
 pub cad_vocab::api::check::ProblemKind::FitNotForKind::fit: &'static str
 pub cad_vocab::api::check::ProblemKind::FitNotForKind::interface: alloc::string::String
