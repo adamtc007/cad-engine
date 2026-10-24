@@ -43,6 +43,8 @@ struct Point {
     through: NodeId,
     step_name: String,
     alternatives: Vec<String>,
+    /// Its step is of a class the register found undecided (REG-D1).
+    undecided: bool,
 }
 
 /// An alternative as the source writes it: `5 mm`, `Ø40 mm`, `30 deg`, `4 off`.
@@ -72,6 +74,7 @@ fn points(board: &Board) -> Vec<Point> {
                     .iter()
                     .map(|v| written(c.unit(), *v))
                     .collect(),
+                undecided: board.undecided(c.step()),
             })
         })
         .collect();
@@ -165,6 +168,14 @@ fn failed_at(board: &Board, f: &Failure) -> Option<NodeId> {
         | Failure::RehearsalBudget { .. } => return None,
     };
     board.find(label)
+}
+
+/// The forks of a decided class are played first: of the choice points
+/// moving, an undecided class's turn slowest and a decided class's fastest
+/// (the odometer's last is its fastest), in written order within each
+/// (REG-D1).
+fn decided_fastest(moving: &mut [usize], undecided: &[bool]) {
+    moving.sort_by_key(|k| undecided.get(*k).is_some_and(|u| !u));
 }
 
 /// The next fork after `at`: the choice points `moving` (in written order)
@@ -275,7 +286,7 @@ pub(crate) fn rehearse(
         let open: Vec<usize> = (0..ps.len())
             .filter(|k| !settled.get(*k).copied().unwrap_or(true))
             .collect();
-        let answering: Vec<usize> = match step {
+        let mut answering: Vec<usize> = match step {
             Some(s) => {
                 for k in &open {
                     if let (Some(p), Some(done)) = (ps.get(*k), settled.get_mut(*k))
@@ -303,6 +314,8 @@ pub(crate) fn rehearse(
             }
             None => open.clone(),
         };
+        let undecided: Vec<bool> = ps.iter().map(|p| p.undecided).collect();
+        decided_fastest(&mut answering, &undecided);
         for k in &answering {
             if let Some(slot) = at
                 .get(*k)
@@ -442,6 +455,23 @@ mod tests {
         assert_eq!(next(&[0], &[2], &[0], &[]), Some(vec![1]));
         // the first settled at its second alternative; the second moves on
         assert_eq!(next(&[1, 0], &counts, &[1], &[]), Some(vec![1, 1]));
+    }
+
+    /// A fillet's choice point written after a pocket's, both answering for
+    /// a refutation: the pocket's alternatives are played first, the fillet
+    /// turning slowest (REG-D1).
+    #[test]
+    fn a_decided_class_is_played_before_an_undecided_one() {
+        // the pocket's choice point written first, the fillet's second
+        let mut moving = vec![0, 1];
+        decided_fastest(&mut moving, &[false, true]);
+        assert_eq!(moving, [1, 0]);
+        // the pocket's alternatives first, the fillet's held
+        assert_eq!(next(&[0, 0], &[2, 2], &moving, &[]), Some(vec![1, 0]));
+        // two of a kind keep their written order
+        let mut moving = vec![0, 1];
+        decided_fastest(&mut moving, &[false, false]);
+        assert_eq!(moving, [0, 1]);
     }
 
     #[test]

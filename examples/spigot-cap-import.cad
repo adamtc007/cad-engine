@@ -1,4 +1,5 @@
 \ The turned bearing cap brought in as a STEP file (spigot-cap.step, exported from spigot-cap.cad by `cap export :as step`): no history, a body of its own, its faces named only by adopting them; its spigot, bore and front exposed, and a dowel hole let into its front.
+library "shop.cad"
 import "spigot-cap.step" :as cap
 cap faces-of Ø40 mm of-diameter adopt :as od           ( faces -- faces )
 cap faces-of Ø20 mm of-diameter adopt :as id           ( faces -- faces )
@@ -7,7 +8,4 @@ cap faces-of Ø70 mm of-diameter adopt :as flange       ( faces -- faces )
 cap.od expose :kind journal :nominal Ø40 mm :as od
 cap.id expose :kind bore :nominal Ø20 mm :fit H7 :as id
 cap.front expose :kind face :as front
-cap.front sketch dowel :at 0 mm
-  25 mm 0 mm at Ø6 mm circle
-end-sketch
-dowel 4 mm to-depth pocket :as doweled
+cap.front blind-bore :centre 25 mm 0 mm :dia Ø6 mm :depth 4 mm :as doweled

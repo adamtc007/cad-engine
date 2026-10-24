@@ -50,6 +50,16 @@ fn dist(a: (f64, f64), b: (f64, f64)) -> f64 {
 }
 
 impl Region {
+    /// Whether a circle lies strictly inside another: touching is not inside.
+    pub(crate) fn strictly_in(self, outer: Region) -> bool {
+        match (self, outer) {
+            (Region::Circle { centre: a, d: da }, Region::Circle { centre: b, d: db }) => {
+                dist(a, b) + da / 2.0 < db / 2.0 - TOL
+            }
+            (Region::Circle { .. } | Region::Rect { .. }, _) => false,
+        }
+    }
+
     /// The bounding box: lowest corner and highest.
     pub(crate) fn bounds(self) -> ((f64, f64), (f64, f64)) {
         match self {

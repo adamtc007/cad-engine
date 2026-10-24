@@ -1561,6 +1561,8 @@ pub fn cad_board::api::Board::ref_refusal(&self, cad_board::api::RefId) -> core:
 pub fn cad_board::api::Board::set_dress_footprint(&mut self, cad_board::api::NodeId, f64) -> core::result::Result<(), cad_board::api::BoardError>
 pub fn cad_board::api::Board::sketch_dof(&self, cad_board::api::NodeId) -> core::option::Option<cad_board::api::SketchDof>
 pub fn cad_board::api::Board::sketch_state(&self, cad_board::api::NodeId, board_core::order::Cursor) -> core::option::Option<cad_board::api::SketchState>
+pub fn cad_board::api::Board::standing(&self, cad_board::api::RefId) -> core::option::Option<board_core::outline::Standing>
+pub fn cad_board::api::Board::undecided(&self, cad_board::api::NodeId) -> bool
 impl cad_board::api::Board
 pub fn cad_board::api::Board::balloon_place(&self, cad_board::api::ViewId, &cad_board::api::ViewGeometry, cad_board::api::InstanceId) -> core::option::Option<([f64; 2], [f64; 2], core::option::Option<cad_board::api::ElementName>)>
 impl cad_board::api::Board
@@ -1678,6 +1680,7 @@ impl board_core::moves::Moves<cad_board::api::Cad> for cad_board::api::Board
 pub type cad_board::api::Board::Why = cad_board::api::Why
 pub type cad_board::api::Board::Word = cad_board::api::Word
 pub const cad_board::api::Board::WORDS: &'static [cad_board::api::Word]
+pub fn cad_board::api::Board::legal_moves(&self, board_core::order::Cursor) -> alloc::vec::Vec<(cad_board::api::Word, alloc::vec::Vec<cad_board::api::NodeId>)>
 pub fn cad_board::api::Board::verdict(&self, cad_board::api::Word, board_core::order::Cursor) -> cad_board::api::Verdict
 impl board_core::order::Order<cad_board::api::Cad> for cad_board::api::Board
 pub type cad_board::api::Board::State = cad_board::api::NodeState
@@ -2144,6 +2147,7 @@ impl board_core::moves::Moves<cad_board::api::Cad> for cad_board::api::Board
 pub type cad_board::api::Board::Why = cad_board::api::Why
 pub type cad_board::api::Board::Word = cad_board::api::Word
 pub const cad_board::api::Board::WORDS: &'static [cad_board::api::Word]
+pub fn cad_board::api::Board::legal_moves(&self, board_core::order::Cursor) -> alloc::vec::Vec<(cad_board::api::Word, alloc::vec::Vec<cad_board::api::NodeId>)>
 pub fn cad_board::api::Board::verdict(&self, cad_board::api::Word, board_core::order::Cursor) -> cad_board::api::Verdict
 impl board_core::order::Order<cad_board::api::Cad> for cad_board::api::Board
 pub type cad_board::api::Board::State = cad_board::api::NodeState

@@ -232,6 +232,15 @@ fn main() {
         "the blind cut of the outer plus the island the inner leaves standing (the island has the blind cut's numbers)",
         "1.1.4 (Ø40/Ø20, 20 deep), cad-ref-003",
     );
+    // a counterbore: the blind circle, then a circle on through from its floor
+    let recessed = postcondition_on(BOX, &blind(circle), KernelProfile::IN_USE);
+    row(
+        "through cut from a blind cut's floor (a counterbore's shank)",
+        "circle on the floor of a blind circle",
+        &or_gap(recessed.and_then(|r| entry(r, &through(circle))).map(fixed)),
+        "a pocket or hole of one circle, through, sketched on the floor of the cut before it (`floor-of`), its outline strictly inside that floor; the floor's cut blind, of one circle, predicted, and apart from every cut before it; anything else the shank crosses is the kernel's",
+        "1.1.4 (the fixture plate's 4 and the shop housing's 2 shanks), cad-core-004 REG-A1, cad-core-005",
+    );
     for k in [1, 2] {
         row(
             "fillet / chamfer",

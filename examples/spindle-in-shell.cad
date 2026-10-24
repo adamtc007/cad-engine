@@ -1,9 +1,9 @@
-\ The pair (T4.2): the spindle's journal-1 running in the five-lobe shell's bore, its shoulder-1 seated on the shell's end face. The journal in the bore is a cylindrical joint (four freedoms); with the shoulder on the end face it is a revolute (five): the spindle free only to turn.
-part "bearing-shell.cad" :as shell                                         ( -- part )
-part "spindle.cad" :as spindle                                             ( -- part )
-shell instance :as shell-1                                                 ( part -- instance )
+\ The pair (T4.2): the spindle's journal-1 running in the five-lobe shell's bore, its shoulder-1 seated on the shell's end face. The parts are named apart from what their own files name (`shell`, `spindle`), since an instance's scope holds both (REG-E1). The journal in the bore is a cylindrical joint (four freedoms); with the shoulder on the end face it is a revolute (five): the spindle free only to turn.
+part "bearing-shell.cad" :as lobed-shell                                   ( -- part )
+part "spindle.cad" :as lathe-spindle                                       ( -- part )
+lobed-shell instance :as shell-1                                           ( part -- instance )
 shell-1 ground                                                             ( instance -- )
-spindle instance :as spindle-1                                             ( part -- instance )
+lathe-spindle instance :as spindle-1                                       ( part -- instance )
 spindle-1.bearing-1 shell-1.bearing mate :as running                       ( interface interface -- )
 spindle-1.seat-1 shell-1.end-face mate :as seated                          ( interface interface -- )
 

@@ -15,7 +15,7 @@
 )] // AGENTS rule 7: test code
 
 use cad_board::api::{Ops, RefId, Resolution, Surface};
-use cad_engine::api::{Status, build};
+use cad_engine::api::{Status, build_file};
 use std::path::Path;
 
 /// The housing's four corners rounded: four cylinders of R5, each a face
@@ -25,7 +25,12 @@ use std::path::Path;
 fn the_faces_a_fillet_and_a_chamfer_made() {
     let src = std::fs::read_to_string("../../examples/spindle-housing-dressed.cad").unwrap();
     let src = format!("{src}\ncorners fillet-of\nlead-in fillet-of\n");
-    let o = build(&src, Path::new("target/dressed-out/housing"));
+    // beside the shop library it reads (`drill-through`)
+    let dir = Path::new("target/dressed-out/housing");
+    std::fs::create_dir_all(dir).unwrap();
+    std::fs::copy("../../examples/shop.cad", dir.join("shop.cad")).unwrap();
+    std::fs::write(dir.join("dressed.cad"), src).unwrap();
+    let o = build_file(&dir.join("dressed.cad"), &dir.join("out"));
     assert_eq!(
         o.status(),
         Status::Built,

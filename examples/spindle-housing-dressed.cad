@@ -1,12 +1,10 @@
-\ Spindle housing 120 x 80 x 60, dressed: the bore is placed from the block's top face, its rim chamfered, the four corners rounded.
+\ Spindle housing 120 x 80 x 60, dressed: the bore is placed from the block's top face, drilled through with the shop's word, its rim chamfered, the four corners rounded.
+library "shop.cad"
 xy sketch footprint :at 0 mm            ( plane -- sketch )
   origin 120 mm 80 mm rect              ( point2 w h -- )
 end-sketch                              ( sketch -- )
 footprint 60 mm pad :as block           ( sketch length -- solid )
-block top-of sketch centre :at 0 mm     ( faces -- sketch )
-  block top-of centre-of Ø40 mm circle  ( point2 d -- )
-end-sketch                              ( sketch -- )
-centre through pocket :as bore          ( sketch terminator -- solid )
+block top-of drill-through :centre 0 mm 0 mm :dia Ø40 mm :as bore    ( faces -- solid )
 xy sketch bolt1 :at 60 mm               ( plane -- sketch )
   20 mm 15 mm at Ø8 mm circle           ( point2 d -- )
 end-sketch                              ( sketch -- )

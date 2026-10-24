@@ -214,11 +214,11 @@ fn a_partial_part_or_a_tbd_part_makes_the_assembly_partial() {
     let (path, out) = design(
         "partial",
         &[("block.cad", block)],
-        "part \"block.cad\" :as block\ntbd part :as spindle :envelope Ø50 mm 300 mm\nspindle expose :kind journal :nominal Ø40 mm :as journal\n",
+        "part \"block.cad\" :as slab\ntbd part :as spindle :envelope Ø50 mm 300 mm\nspindle expose :kind journal :nominal Ø40 mm :as journal\n",
     );
     let o = build_file_with(&path, &Persistent::new(), &out);
     assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
-    let f = facts(&o, "block").expect("the block's facts");
+    let f = facts(&o, "slab").expect("the block's facts");
     assert!(!f.complete);
     assert!(near(f.envelope.max, [40.0, 20.0, 10.0]), "{:?}", f.envelope);
     assert!((f.volume - 8000.0).abs() < 1e-6);

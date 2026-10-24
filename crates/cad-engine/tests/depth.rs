@@ -13,15 +13,13 @@
 )] // AGENTS rule 7: test code
 
 use cad_board::api::{Resolution, Why};
-use cad_engine::api::{Outcome, Source, Status, build};
+use cad_engine::api::{Outcome, Source, Status, build, build_file};
 use cad_vocab::api::ProblemKind;
 use std::path::Path;
 
 fn dir(name: &str) -> std::path::PathBuf {
     Path::new("target/engine-out").join(name)
 }
-
-const BLIND: &str = include_str!("../../../examples/spindle-housing-blind.cad");
 
 const BLOCK: &str = "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nfootprint 60 mm pad :as block\n";
 
@@ -46,7 +44,11 @@ fn source_of(o: &Outcome, label: &str) -> Source {
 
 #[test]
 fn a_blind_bore_is_predicted_to_the_kernels_counts_and_the_volume_is_the_hand_value() {
-    let o = build(BLIND, &dir("blind"));
+    // read beside the shop library (`blind-bore`)
+    let o = build_file(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/spindle-housing-blind.cad"),
+        &dir("blind"),
+    );
     assert_eq!(
         o.status(),
         Status::Built,
@@ -56,9 +58,9 @@ fn a_blind_bore_is_predicted_to_the_kernels_counts_and_the_volume_is_the_hand_va
     );
     assert_eq!(o.unpredicted(), 0);
     assert!(o.settled().is_empty());
-    assert_eq!(source_of(&o, "bore"), Source::Predicted);
+    assert_eq!(source_of(&o, "bore.hole"), Source::Predicted);
     // the box (8,12,6,6,1,0) and a blind circle: a floor and a wall, genus unchanged
-    assert_eq!(euler(&o, "bore"), (10, 15, 8, 9, 1, 0));
+    assert_eq!(euler(&o, "bore.hole"), (10, 15, 8, 9, 1, 0));
     // then four through holes
     assert_eq!(source_of(&o, "holes"), Source::Predicted);
     assert_eq!(euler(&o, "holes"), (18, 27, 12, 21, 1, 4));

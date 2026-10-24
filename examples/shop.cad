@@ -1,5 +1,5 @@
 \ The shop library: the workshop's own words, each a drawing-office action on a face, defined once and brought into a design with `library "shop.cad"`.
-\ A sketch on a face has its origin at the face's centre. Each word is factored into the steps a machinist would name; none is longer than seven words.
+\ A sketch on a face has its origin at the face's centre. Each word is factored into the steps a machinist would name; none is longer than seven words. A named value (`:dia Ø8 mm`) is the caller's, written after the word, and stands in its body where its key is written.
 
 \ ---- bearing-seat: the seat a 6204 bearing (Ø47 outside) is pressed into
 : seat-circle ( faces -- sketch )
@@ -8,6 +8,17 @@
 : bearing-seat ( faces -- solid )
   gloss "a seat for a 6204 bearing bored 14 deep at the centre of the face" example "housing top-of bearing-seat :as seat"
   seat-circle :as ring 14 mm to-depth pocket :as seat ;
+
+\ ---- drill-through and blind-bore (REG-C2, REG-C4, ruled 2026-10-24): a hole at a point of the face, measured from its centre, drilled through or bored to a depth
+: hole-circle ( faces :centre point2 :dia diameter -- sketch )
+  gloss "a circle Ø dia at centre, measured from the face's centre, sketched on the face" example "plate top-of hole-circle :centre 0 mm 0 mm :dia Ø8 mm :as spot"
+  sketch spot :at 0 mm centre dia circle end-sketch spot ;
+: drill-through ( faces :centre point2 :dia diameter -- solid )
+  gloss "a hole Ø dia drilled through from the face at centre, measured from the face's centre" example "plate top-of drill-through :centre 0 mm 0 mm :dia Ø40 mm :as bored"
+  hole-circle :centre centre :dia dia :as spot through pocket :as hole ;
+: blind-bore ( faces :centre point2 :dia diameter :depth length -- solid )
+  gloss "a hole Ø dia bored depth deep into the face at centre, measured from the face's centre" example "cap.front blind-bore :centre 25 mm 0 mm :dia Ø6 mm :depth 4 mm :as doweled"
+  hole-circle :centre centre :dia dia :as spot depth to-depth pocket :as hole ;
 
 \ ---- counterbore: a cap screw's head let in below the face, its shank on through
 : head-recess ( sketch -- solid )

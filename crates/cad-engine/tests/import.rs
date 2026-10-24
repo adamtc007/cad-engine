@@ -60,10 +60,10 @@ dowel 4 mm to-depth pocket :as doweled
 /// The housing grounded, the cap's spigot in its bore.
 const ASSEMBLY: &str = "\
 part \"spindle-housing-interfaces.cad\" :as housing
-part \"cap-import.cad\" :as cap
+part \"cap-import.cad\" :as spigot-cap
 housing instance :as housing-1
 housing-1 ground
-cap instance :as cap-1
+spigot-cap instance :as cap-1
 cap-1 interface od housing-1 interface bore mate :as cap-in-bore
 ";
 

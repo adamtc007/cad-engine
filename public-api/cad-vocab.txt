@@ -203,6 +203,11 @@ pub cad_vocab::api::ProblemKind::OrphanComment
 pub cad_vocab::api::ProblemKind::PartFile
 pub cad_vocab::api::ProblemKind::PartFile::file: alloc::string::String
 pub cad_vocab::api::ProblemKind::PartFile::why: alloc::string::String
+pub cad_vocab::api::ProblemKind::PartNameInItsFile
+pub cad_vocab::api::ProblemKind::PartNameInItsFile::at: cad_vocab::api::Loc
+pub cad_vocab::api::ProblemKind::PartNameInItsFile::file: alloc::string::String
+pub cad_vocab::api::ProblemKind::PartNameInItsFile::name: alloc::string::String
+pub cad_vocab::api::ProblemKind::PartNameInItsFile::what: alloc::string::String
 pub cad_vocab::api::ProblemKind::Profile
 pub cad_vocab::api::ProblemKind::Profile::why: alloc::string::String
 pub cad_vocab::api::ProblemKind::Profile::word: alloc::string::String
@@ -605,6 +610,7 @@ pub fn cad_vocab::api::Report::imports(&self) -> &[alloc::string::String]
 pub fn cad_vocab::api::Report::is_clean(&self) -> bool
 pub fn cad_vocab::api::Report::libraries(&self) -> &[(alloc::string::String, core::option::Option<board_core::hash::Hash>)]
 pub fn cad_vocab::api::Report::vocabulary(&self, &str) -> alloc::vec::Vec<cad_vocab::api::Vocab>
+pub fn cad_vocab::api::Report::with_problem(self, cad_vocab::api::Problem) -> cad_vocab::api::Report
 impl core::fmt::Debug for cad_vocab::api::Report
 pub fn cad_vocab::api::Report::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_vocab::api::SketchItem
@@ -630,6 +636,7 @@ pub fn cad_vocab::api::StackComment::fmt(&self, &mut core::fmt::Formatter<'_>) -
 pub struct cad_vocab::api::Token
 impl cad_vocab::api::Token
 pub fn cad_vocab::api::Token::kind(&self) -> &cad_vocab::api::TokenKind
+pub fn cad_vocab::api::Token::loc(&self) -> cad_vocab::api::Loc
 impl core::clone::Clone for cad_vocab::api::Token
 pub fn cad_vocab::api::Token::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_vocab::api::Token

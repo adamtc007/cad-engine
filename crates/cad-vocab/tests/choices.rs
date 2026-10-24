@@ -225,8 +225,15 @@ block sides-of edges-of vertical 4 mm :or 2 mm fillet :as corners
 #[test]
 fn a_design_with_no_choice_point_is_unchanged() {
     let src = std::fs::read_to_string("../../examples/spindle-housing-dressed.cad").unwrap();
-    let plain = check(&src, &lexicon());
-    let chosen = check_chosen(&src, &lexicon(), &Known::new(), None, &vec![1, 2]);
+    // with the shop library it reads (`drill-through`)
+    let mut lexicon = lexicon();
+    lexicon.add_library(
+        "shop.cad",
+        std::fs::read_to_string("../../examples/shop.cad").unwrap(),
+    );
+    let plain = check(&src, &lexicon);
+    let chosen = check_chosen(&src, &lexicon, &Known::new(), None, &vec![1, 2]);
+    assert!(!plain.has_errors(), "{:?}", plain.problems());
     assert!(choices(&plain).is_empty());
     assert_eq!(plain.board(), chosen.board());
     assert_eq!(plain.program(), chosen.program());

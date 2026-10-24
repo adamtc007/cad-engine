@@ -35,7 +35,7 @@ use crate::pack::Turn;
 use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
 use crate::program::{Axis, PatternKind, Program};
 use crate::reader::{self, StackComment, Token, TokenKind};
-use crate::types::{Literal, Loc, Param, Plane, Signature, Terminator, Ty};
+use crate::types::{Literal, Loc, Param, Plane, Signature, Terminator, Ty, Unit};
 // what the tests below name, which the machine itself no longer does
 #[cfg(test)]
 use crate::program::Item;
@@ -333,6 +333,14 @@ impl Report {
         &self.imports
     }
 
+    /// The report with a problem found beside the source, in a file it
+    /// names (a part's own file, REG-E1), in its place among the rest.
+    pub fn with_problem(mut self, problem: Problem) -> Report {
+        self.problems.push(problem);
+        self.problems.sort_by_key(|p| (p.loc.line, p.loc.col));
+        self
+    }
+
     pub fn has_errors(&self) -> bool {
         self.problems
             .iter()
@@ -495,7 +503,7 @@ fn run_all<'a>(
         .filter_map(|n| m.defs.get(n))
         .map(|d| Vocab {
             name: d.name.clone(),
-            signature: d.signature.render(),
+            signature: d.signature.render_named(),
             gloss: d.gloss.clone(),
             example: d.example.clone(),
             binds: None,
@@ -1310,6 +1318,104 @@ pub(crate) fn named_hole(named: &[Named]) -> Option<(&str, Ty, Loc)> {
     })
 }
 
+/// A definition's named values from its signature's `:key type` items:
+/// `None` where one is malformed, of a type no literal is written in, or
+/// written twice.
+fn named_params(items: &[String]) -> Option<Vec<Param>> {
+    let mut params: Vec<Param> = Vec::new();
+    for pair in items.chunks(2) {
+        let [key, ty] = pair else {
+            return None;
+        };
+        let label = key.strip_prefix(':').filter(|k| !k.is_empty())?;
+        let ty = Ty::parse(ty).filter(|t| {
+            matches!(
+                t,
+                Ty::Length | Ty::Diameter | Ty::Angle | Ty::Count | Ty::Point2
+            )
+        })?;
+        if params.iter().any(|p| p.label == label) {
+            return None;
+        }
+        params.push(Param {
+            label: label.to_owned(),
+            ty,
+        });
+    }
+    Some(params)
+}
+
+/// The literals a named value of `ty` is written in, each unknown (`? mm`).
+fn unknown_literals(ty: Ty) -> Vec<Literal> {
+    let lit = |unit, diameter| Literal {
+        value: None,
+        unit,
+        diameter,
+    };
+    if ty == Ty::Point2 {
+        vec![lit(Unit::Mm, false), lit(Unit::Mm, false)]
+    } else if ty == Ty::Angle {
+        vec![lit(Unit::Deg, false)]
+    } else if ty == Ty::Count {
+        vec![lit(Unit::Off, false)]
+    } else {
+        vec![lit(Unit::Mm, ty == Ty::Diameter)]
+    }
+}
+
+/// The literals the caller gave a named value, if given and of its type.
+fn given_literals(p: &Param, named: &[Named]) -> Option<Vec<Literal>> {
+    match (&named.iter().find(|n| n.key == p.label)?.value, p.ty) {
+        (NamedValue::Pair(a, b), Ty::Point2) if a.ty() == Ty::Length && b.ty() == Ty::Length => {
+            Some(vec![*a, *b])
+        }
+        (NamedValue::Lit(l), ty) if ty != Ty::Point2 && ty.takes(l.ty()) => Some(vec![*l]),
+        (
+            NamedValue::Pair(..)
+            | NamedValue::Lit(_)
+            | NamedValue::Name(_)
+            | NamedValue::Names(_)
+            | NamedValue::Text(_)
+            | NamedValue::Lits(_)
+            | NamedValue::Turn(..)
+            | NamedValue::Skip,
+            _,
+        ) => None,
+    }
+}
+
+/// A definition's body with each named value written where its key is: the
+/// literals given, a point2 made of its two (`a b at`) except as a named
+/// value passed on (`:centre centre`), where the two stand alone.
+fn bound(body: &[Token], values: &[(String, Vec<Literal>)], loc: Loc) -> Vec<Token> {
+    let mut out = Vec::with_capacity(body.len());
+    let mut after_key = false;
+    for t in body {
+        let value = if let TokenKind::Word(w) = &t.kind {
+            values.iter().find(|(k, _)| k == w)
+        } else {
+            None
+        };
+        match value {
+            Some((_, lits)) => {
+                out.extend(lits.iter().map(|l| Token {
+                    kind: TokenKind::Literal(*l),
+                    loc,
+                }));
+                if lits.len() == 2 && !after_key {
+                    out.push(Token {
+                        kind: TokenKind::Word("at".to_owned()),
+                        loc,
+                    });
+                }
+            }
+            None => out.push(t.clone()),
+        }
+        after_key = matches!(t.kind, TokenKind::Named(_));
+    }
+    out
+}
+
 #[derive(Clone)]
 pub(crate) struct Definition {
     pub(crate) name: String,
@@ -2031,6 +2137,11 @@ impl<'a> Machine<'a> {
                     .iter()
                     .chain(&e.optional)
                     .any(|p| p.label == *key && p.ty == Ty::Position)
+            }) || def.as_ref().is_some_and(|d| {
+                d.signature
+                    .named
+                    .iter()
+                    .any(|p| p.label == *key && p.ty == Ty::Point2)
             });
             let pair_value = match (toks.get(after(j, 1)), toks.get(after(j, 2))) {
                 (
@@ -2366,7 +2477,7 @@ impl<'a> Machine<'a> {
                             );
                         }
                     }
-                    (NamedValue::Pair(a, b), Ty::Position) => {
+                    (NamedValue::Pair(a, b), Ty::Position | Ty::Point2) => {
                         for l in [a, b] {
                             if l.ty() != Ty::Length {
                                 self.problem(
@@ -2696,7 +2807,31 @@ impl<'a> Machine<'a> {
     /// A call of a definition: its body runs here. One that makes sketches or
     /// features is called `:as <name>`, and what it makes is `<name>.<inner>`.
     pub(crate) fn call(&mut self, def: &Rc<Definition>, loc: Loc, named: &[Named]) {
-        self.validate_named(&def.name, (&[], &[]), def.labelled, named, loc);
+        self.validate_named(
+            &def.name,
+            (&def.signature.named, &[]),
+            def.labelled,
+            named,
+            loc,
+        );
+        // each named value the caller wrote, standing where the body names
+        // it; one missing or of the wrong type is refused above, and nothing
+        // is made
+        let given: Option<Vec<(String, Vec<Literal>)>> = def
+            .signature
+            .named
+            .iter()
+            .map(|p| given_literals(p, named).map(|ls| (p.label.clone(), ls)))
+            .collect();
+        let Some(given) = given else {
+            self.push_outputs(&def.signature, None);
+            return;
+        };
+        let body = if given.is_empty() {
+            def.body.clone()
+        } else {
+            bound(&def.body, &given, loc)
+        };
         let mut label = label_of(named).filter(|_| def.labelled);
         if def.labelled && label.is_none() {
             self.problem(
@@ -2733,7 +2868,7 @@ impl<'a> Machine<'a> {
         // one level per definition expanding, bounded by the definitions: never saturates
         self.depth = self.depth.saturating_add(1);
         let raised = self.problems.len();
-        self.run(&def.body);
+        self.run(&body);
         self.depth = self.depth.saturating_sub(1);
         // a library's body is in another file: what it raises is the call's
         if def.library.is_some() {
@@ -2983,7 +3118,24 @@ impl<'a> Machine<'a> {
                 .map(|s| Ty::parse(s).ok_or_else(|| s.clone()))
                 .collect()
         };
-        let (Ok(inputs), Ok(outputs)) = (types(&sc.inputs), types(&sc.outputs)) else {
+        // the inputs, then its named values: `:key type` each (REG-C2)
+        let split = sc
+            .inputs
+            .iter()
+            .position(|s| s.starts_with(':'))
+            .unwrap_or(sc.inputs.len());
+        let (positional, keyed) = sc.inputs.split_at(split);
+        let Some(params) = named_params(keyed) else {
+            self.problem(
+                ProblemKind::BadStackComment(
+                    "a definition's named values follow its inputs, each `:key type` with a type a literal is written in (length, diameter, angle, count) or a point2, its key written once"
+                        .to_owned(),
+                ),
+                *sig_loc,
+            );
+            return;
+        };
+        let (Ok(inputs), Ok(outputs)) = (types(positional), types(&sc.outputs)) else {
             self.problem(
                 ProblemKind::BadStackComment(
                     "a definition's signature names types: length, angle, diameter, point2, terminator, plane, sketch, solid"
@@ -2998,6 +3150,16 @@ impl<'a> Machine<'a> {
             || self.names.contains_key(name)
         {
             self.problem(ProblemKind::ReservedName(name.clone()), *name_loc);
+            return;
+        }
+        // a named value's key is a word of the body: never one with a meaning
+        if let Some(taken) = params.iter().find(|p| {
+            p.label == *name
+                || self.lex.get(&p.label).is_some()
+                || self.defs.contains_key(&p.label)
+                || self.names.contains_key(&p.label)
+        }) {
+            self.problem(ProblemKind::ReservedName(taken.label.clone()), *sig_loc);
             return;
         }
         let mut kinds = inputs.clone();
@@ -3034,9 +3196,12 @@ impl<'a> Machine<'a> {
                 | TokenKind::DefEnd => body.push(t.clone()),
             }
         }
+        // a named value written in the body stands for the caller's literal
         let words = body
             .iter()
-            .filter(|t| matches!(t.kind, TokenKind::Word(_)))
+            .filter(
+                |t| matches!(&t.kind, TokenKind::Word(w) if !params.iter().any(|p| p.label == *w)),
+            )
             .count();
         if words > LONG_DEFINITION {
             self.problem(
@@ -3058,7 +3223,12 @@ impl<'a> Machine<'a> {
                 value: Value::Unknown,
             })
             .collect();
-        sub.run(&body);
+        // its named values unknown, of their types (Law 12), where written
+        let unknowns: Vec<(String, Vec<Literal>)> = params
+            .iter()
+            .map(|p| (p.label.clone(), unknown_literals(p.ty)))
+            .collect();
+        sub.run(&bound(&body, &unknowns, *sig_loc));
         sub.finish();
         let sub_failed = sub
             .problems
@@ -3072,7 +3242,7 @@ impl<'a> Machine<'a> {
             return;
         }
         let inferred = Signature::of_types(&got_in, &got_out);
-        let declared = Signature::of_types(&inputs, &outputs);
+        let mut declared = Signature::of_types(&inputs, &outputs);
         if inferred != declared {
             self.problem(
                 ProblemKind::SignatureMismatch {
@@ -3084,6 +3254,7 @@ impl<'a> Machine<'a> {
             );
             return;
         }
+        declared.named = params;
         self.defined.push(name.clone());
         self.defs.insert(
             name.clone(),
@@ -3464,6 +3635,101 @@ mod tests {
             [ProblemKind::Unpredicted { word, .. }] if word == "pad"
         ));
         assert_eq!(r.unpredicted, 1);
+    }
+
+    // ---- named values of a definition (REG-C2, REG-C4; rule 11) -------------------------
+
+    const PLATE: &str =
+        "xy sketch o :at 0 mm\n  origin 60 mm 40 mm rect\nend-sketch\no 20 mm pad :as plate\n";
+    const SPOT: &str = ": spot ( faces :centre point2 :dia diameter -- sketch )\n  gloss \"a circle Ø dia at centre on the face\" example \"plate top-of spot :centre 0 mm 0 mm :dia Ø6 mm :as s\"\n  sketch s :at 0 mm centre dia circle end-sketch s ;\n";
+    const DRILL: &str = ": drill ( faces :centre point2 :dia diameter -- solid )\n  gloss \"a hole Ø dia through at centre\" example \"plate top-of drill :centre 0 mm 0 mm :dia Ø6 mm :as h\"\n  spot :centre centre :dia dia :as s through pocket :as hole ;\n";
+
+    /// A definition's named values are its caller's, written after it as a
+    /// base word's are, and stand in its body where their names are written:
+    /// the circle drawn where `:centre` says, the size `:dia` says, passed on
+    /// by name to a definition inside it.
+    #[test]
+    fn a_definitions_named_values_stand_where_its_body_names_them() {
+        let r = run(&format!(
+            "{SPOT}{DRILL}{PLATE}plate top-of drill :centre 10 mm 5 mm :dia Ø6 mm :as h\n"
+        ));
+        assert!(r.is_clean(), "{:?}", r.problems);
+        assert_eq!(r.stack, vec![Ty::Solid, Ty::Solid]);
+        assert_eq!(r.board.names(), vec!["o", "plate", "h.s.s", "h.hole"]);
+        let sketch = r.board.find("h.s.s").unwrap();
+        let circle = r.board.elements(sketch);
+        assert!(
+            matches!(
+                circle.as_slice(),
+                [e] if e.geom() == Some(cad_board::api::ElementGeom::Circle { c: [10.0, 5.0], r: 3.0 })
+            ),
+            "{circle:?}"
+        );
+    }
+
+    /// The signature shows them, as the source writes them.
+    #[test]
+    fn a_definitions_named_values_are_served_in_its_signature() {
+        let r = run(&format!("{SPOT}{DRILL}"));
+        let drill = r.definitions.iter().find(|v| v.name == "drill").unwrap();
+        assert_eq!(
+            drill.signature,
+            "( faces :centre point2 :dia diameter -- solid )"
+        );
+    }
+
+    /// Red: a named value missing, unknown, of the wrong type, or given twice.
+    #[test]
+    fn a_definitions_named_values_are_checked_at_the_call() {
+        let call = |tail: &str| {
+            run(&format!(
+                "{SPOT}{DRILL}{PLATE}plate top-of drill {tail} :as h\n"
+            ))
+        };
+        let named = |key: &str, why| ProblemKind::NamedValue {
+            word: "drill".into(),
+            key: key.into(),
+            why,
+        };
+        assert_eq!(
+            kinds(&call(":centre 10 mm 5 mm")),
+            vec![named("dia", NamedWhy::Missing)]
+        );
+        assert_eq!(
+            kinds(&call(":centre 10 mm 5 mm :dia Ø6 mm :depth 4 mm")),
+            vec![named("depth", NamedWhy::Unknown)]
+        );
+        assert_eq!(
+            kinds(&call(":centre 10 mm 5 mm :dia 6 mm")),
+            vec![named(
+                "dia",
+                NamedWhy::Wrong {
+                    expected: Ty::Diameter,
+                    found: Ty::Length
+                }
+            )]
+        );
+    }
+
+    /// Red: a named value's name is a word of its own in the body, so it may
+    /// not be a word the lexicon or the design already has; and named values
+    /// are not inputs: three of them leave the inputs one kind.
+    #[test]
+    fn a_named_values_name_must_be_free_and_does_not_count_as_an_input() {
+        let r = run(
+            ": w ( faces :circle diameter -- sketch )\n  gloss \"a word\" example \"w\"\n  sketch s :at 0 mm origin circle circle end-sketch s ;\n",
+        );
+        assert_eq!(kinds(&r), vec![ProblemKind::ReservedName("circle".into())]);
+        let bore = ": bore ( faces :centre point2 :dia diameter :depth length -- solid )\n  gloss \"a hole bored to a depth\" example \"plate top-of bore :centre 0 mm 0 mm :dia Ø6 mm :depth 4 mm :as b\"\n  spot :centre centre :dia dia :as s depth to-depth pocket :as hole ;\n";
+        let r = run(&format!(
+            "{SPOT}{bore}{PLATE}plate top-of bore :centre 0 mm 0 mm :dia Ø6 mm :depth 4 mm :as b\n"
+        ));
+        // the cut on a face waits on the kernel for its frame: not an error
+        assert!(
+            !r.problems.iter().any(Problem::is_error),
+            "{:?}",
+            r.problems
+        );
     }
 
     #[test]

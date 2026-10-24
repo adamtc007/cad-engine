@@ -12,7 +12,7 @@
 )] // AGENTS rule 7: test code
 
 use cad_board::api::Gap;
-use cad_engine::api::{Outcome, Source, Status, build};
+use cad_engine::api::{Outcome, Source, Status, build, build_file};
 use cad_vocab::api::ProblemKind;
 use std::path::Path;
 
@@ -20,7 +20,6 @@ fn dir(name: &str) -> std::path::PathBuf {
     Path::new("target/engine-out").join(name)
 }
 
-const PATTERNED: &str = include_str!("../../../examples/spindle-housing-patterned.cad");
 const FIVE: &str = include_str!("../../../examples/spindle-housing.cad");
 
 const DISC: &str = "xy sketch disc :at 0 mm\n  origin Ø100 mm circle\nend-sketch\ndisc 20 mm pad :as plate\nxy sketch h :at 20 mm\n  30 mm 10 mm at Ø8 mm circle\nend-sketch\nh through pocket :as hole\n";
@@ -46,7 +45,11 @@ fn source_of(o: &Outcome, label: &str) -> Source {
 
 #[test]
 fn one_hole_patterned_two_by_two_is_predicted_and_equals_the_five_pocket_part() {
-    let o = build(PATTERNED, &dir("patterned"));
+    // read beside the shop library (`drill-through`)
+    let o = build_file(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/spindle-housing-patterned.cad"),
+        &dir("patterned"),
+    );
     assert_eq!(
         o.status(),
         Status::Built,
@@ -56,11 +59,11 @@ fn one_hole_patterned_two_by_two_is_predicted_and_equals_the_five_pocket_part() 
     );
     assert_eq!(o.unpredicted(), 0);
     assert!(o.settled().is_empty());
-    for l in ["bore", "hole1", "row", "holes"] {
+    for l in ["bore.hole", "hole1.hole", "row", "holes"] {
         assert_eq!(source_of(&o, l), Source::Predicted, "{l}");
     }
     // the hole: one more through cut (2,3,1,3,0,1) on the bore; the row doubles it; the grid doubles the row
-    assert_eq!(euler(&o, "hole1"), (12, 18, 8, 12, 1, 2));
+    assert_eq!(euler(&o, "hole1.hole"), (12, 18, 8, 12, 1, 2));
     assert_eq!(euler(&o, "row"), (14, 21, 9, 15, 1, 3));
     assert_eq!(euler(&o, "holes"), (18, 27, 11, 21, 1, 5));
     let five = build(FIVE, &dir("five-for-patterns"));

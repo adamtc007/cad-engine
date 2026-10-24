@@ -337,6 +337,25 @@ impl Signature {
         )
     }
 
+    /// `( faces :centre point2 :dia diameter -- solid )`: as `render`, with
+    /// the named values after the inputs, as a definition writes them.
+    pub(crate) fn render_named(&self) -> String {
+        let inputs: Vec<String> = self
+            .inputs
+            .iter()
+            .map(|p| p.label.clone())
+            .chain(
+                self.named
+                    .iter()
+                    .flat_map(|p| [format!(":{}", p.label), p.ty.name().to_owned()]),
+            )
+            .collect();
+        render_effect(
+            inputs.iter().map(String::as_str),
+            self.outputs.iter().map(|p| p.label.as_str()),
+        )
+    }
+
     /// Whether a stack comment describes this signature: the same arity, and
     /// each item names the parameter by its label or by its type.
     pub(crate) fn matches_comment(&self, inputs: &[String], outputs: &[String]) -> bool {

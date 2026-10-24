@@ -478,8 +478,9 @@ impl LivenessFacts {
             }
             None => {}
         };
+        // a re-exposed interface stands as its instance's part's does (OQ6)
         for r in board.iter::<RefId>() {
-            count(board.resolution(r).map(Resolution::standing));
+            count(board.standing(r));
         }
         for i in board.iter::<InterfaceId>() {
             count(board.resolution(i).map(Resolution::standing));

@@ -199,7 +199,8 @@ mod tests {
     }
 
     /// The feature layer's words along the plate: a dress-up wherever a
-    /// solid is (its phrase names its edges).
+    /// solid is (its phrase names its edges); the fillet, a class the
+    /// register found undecided, after the decided ones (REG-D1).
     #[test]
     fn legal_moves_along_the_plate() -> R {
         let b = plate()?;
@@ -212,15 +213,28 @@ mod tests {
         };
         assert_eq!(features(b.start()), vec![Sketch]);
         assert_eq!(features(at(&b, "outline")), vec![Sketch, Pad]);
-        assert_eq!(features(at(&b, "pad")), vec![Sketch, Fillet, Chamfer]);
+        assert_eq!(features(at(&b, "pad")), vec![Sketch, Chamfer, Fillet]);
         assert_eq!(
             features(at(&b, "bore")),
-            vec![Sketch, Pad, Pocket, Fillet, Chamfer]
+            vec![Sketch, Pad, Pocket, Chamfer, Fillet]
         );
         assert_eq!(
             features(at(&b, "hole")),
-            vec![Sketch, Fillet, Chamfer, Pattern]
+            vec![Sketch, Chamfer, Pattern, Fillet]
         );
+        // every undecided class's word after every decided one, at every cursor
+        for c in b.cursors() {
+            let ws = words(&b, c);
+            let first = ws
+                .iter()
+                .position(|w| w.makes().is_some_and(FeatureKind::undecided));
+            assert!(
+                first.is_none_or(|i| ws[i..]
+                    .iter()
+                    .all(|w| w.makes().is_some_and(FeatureKind::undecided))),
+                "{ws:?}"
+            );
+        }
         Ok(())
     }
 

@@ -49,6 +49,11 @@ impl Token {
     pub fn kind(&self) -> &TokenKind {
         &self.kind
     }
+
+    /// Where the token is written.
+    pub fn loc(&self) -> Loc {
+        self.loc
+    }
 }
 
 #[derive(Debug, Default)]

@@ -27,8 +27,8 @@ use cad_board::api::{
 use cad_freecad::api::{Report, RunError, dimension_value, view_geometry};
 use cad_lower::api::{Assembly, BODY, CONTAINER, LinkTarget, PartDocument, lower_assembly};
 use cad_vocab::api::{
-    Lexicon, Offers, Parts, Problem, Report as Checked, Views, check, check_assembly,
-    check_assembly_drawn,
+    Lexicon, Loc, Offers, Parts, Problem, ProblemKind, Report as Checked, Token, TokenKind, Views,
+    check, check_assembly, check_assembly_drawn,
 };
 
 use crate::build::{bounds, failed, is_gap_refusal, legal_moves, substrate_facts, write_exports};
@@ -61,7 +61,10 @@ pub(crate) fn build(
         mut failures,
     } = read_parts(first, lexicon, base, &[]);
     if failures.is_empty() {
-        let rep = check_assembly(source, lexicon, &Parts::new(), &offers);
+        let rep = names_taken(first, &sources).into_iter().fold(
+            check_assembly(source, lexicon, &Parts::new(), &offers),
+            Checked::with_problem,
+        );
         let errors = check_errors(&rep);
         if !errors.is_empty() {
             return failed(rep, vec![Failure::Check(errors)], 1);
@@ -514,8 +517,83 @@ pub fn check_design(source: &str, lexicon: &Lexicon, base: &Path) -> Checked {
     if first.part_files().is_empty() {
         return first;
     }
-    let offers = read_parts(&first, lexicon, base, &[]).offers;
-    check_assembly(source, lexicon, &Parts::new(), &offers)
+    let parts = read_parts(&first, lexicon, base, &[]);
+    names_taken(&first, &parts.sources).into_iter().fold(
+        check_assembly(source, lexicon, &Parts::new(), &parts.offers),
+        Checked::with_problem,
+    )
+}
+
+/// Each part named N whose own file labels a node N at its own top level
+/// (REG-E1, cad-core-004; V&S naming rules): the instance's scope is
+/// transparent (cad-core-001 ruling 3), so `<instance>.N` would answer to the
+/// part and to that node. Refused at the `part` word, with where the part's
+/// file labels the other and what it is.
+fn names_taken(first: &Checked, sources: &BTreeMap<String, String>) -> Vec<Problem> {
+    first
+        .part_files()
+        .iter()
+        .filter_map(|pf| {
+            let (at, what) = labels(sources.get(pf.file())?)
+                .into_iter()
+                .find_map(|(n, at, what)| (n == pf.name()).then_some((at, what)))?;
+            Some(Problem {
+                kind: ProblemKind::PartNameInItsFile {
+                    name: pf.name().to_owned(),
+                    file: pf.file().to_owned(),
+                    what,
+                    at,
+                },
+                loc: pf.loc(),
+            })
+        })
+        .collect()
+}
+
+/// The names a design labels at its own top level, each where it is written
+/// and what labels it: `:as <name>` after a word (`pad`, `expose` as an
+/// interface, a definition's use), and a sketch's own name. A definition's
+/// body and an open sketch's elements are scopes of their own and left out.
+fn labels(src: &str) -> Vec<(String, Loc, String)> {
+    let read = cad_vocab::api::read(src);
+    let toks = read.tokens();
+    let word = |k: usize| match toks.get(k).map(Token::kind) {
+        Some(TokenKind::Word(w)) => Some(w.as_str()),
+        Some(_) | None => None,
+    };
+    let named = |k: usize| matches!(toks.get(k).map(Token::kind), Some(TokenKind::Named(_)));
+    let mut out = Vec::new();
+    let (mut in_def, mut in_sketch) = (false, false);
+    for (i, t) in toks.iter().enumerate() {
+        let next = i.saturating_add(1);
+        if matches!(t.kind(), TokenKind::DefStart) {
+            in_def = true;
+        } else if matches!(t.kind(), TokenKind::DefEnd) {
+            in_def = false;
+        } else if in_def {
+            continue;
+        } else if word(i) == Some("sketch") {
+            in_sketch = true;
+            if let (Some(n), Some(at)) = (word(next), toks.get(next)) {
+                out.push((n.to_owned(), at.loc(), "sketch".to_owned()));
+            }
+        } else if word(i) == Some("end-sketch") {
+            in_sketch = false;
+        } else if !in_sketch
+            && matches!(t.kind(), TokenKind::Named(k) if k == "as")
+            && let (Some(n), Some(at)) = (word(next), toks.get(next))
+        {
+            // the word the `:as` belongs to: the last before it that is not
+            // a named value's
+            let what = (0..i)
+                .rev()
+                .find(|k| word(*k).is_some() && !k.checked_sub(1).is_some_and(named))
+                .and_then(word)
+                .map_or("node", |w| if w == "expose" { "interface" } else { w });
+            out.push((n.to_owned(), at.loc(), what.to_owned()));
+        }
+    }
+    out
 }
 
 /// Whether a checked design is an assembly: it names parts made in files of

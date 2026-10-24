@@ -13,7 +13,7 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_engine::api::{Headless, Kernel, Source, Status, build_with};
+use cad_engine::api::{Headless, Kernel, Source, Status, build_file_with, build_with};
 use cad_freecad::api::{Report, RunError};
 use cad_lower::api::Body;
 use std::cell::RefCell;
@@ -79,9 +79,11 @@ fn a_history_without_references_reports_only_its_tip_in_full() {
 /// are in full beside the tip, the rest by counts, and it builds as before.
 #[test]
 fn what_the_references_read_is_reported_in_full_and_the_rest_by_counts() {
-    let src = include_str!("../../../examples/spindle-housing-dressed.cad");
+    // read beside the shop library (`drill-through`)
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/spindle-housing-dressed.cad");
     let kernel = Kept::default();
-    let o = build_with(src, &kernel, Path::new("target/report-out/dressed"));
+    let o = build_file_with(&path, &kernel, Path::new("target/report-out/dressed"));
     assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
     let rounds = kernel.0.borrow();
     reported_as_told(&rounds);

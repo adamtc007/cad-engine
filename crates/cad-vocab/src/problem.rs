@@ -347,6 +347,17 @@ pub enum ProblemKind {
         file: String,
         why: String,
     },
+    /// A part named N whose own file labels a node N (REG-E1, cad-core-004):
+    /// in an instance's scope, which is transparent (cad-core-001 ruling 3),
+    /// `<instance>.N` would answer to both, and one name is one node. The
+    /// problem is at the `part` word; `at` is where the part's file labels
+    /// the other, `what` what that is.
+    PartNameInItsFile {
+        name: String,
+        file: String,
+        what: String,
+        at: Loc,
+    },
     /// `import "<file>"` or `adopt` that cannot be made: the file as
     /// written (or the word), and why (T4.3).
     Import {
@@ -458,6 +469,7 @@ impl ProblemKind {
             ProblemKind::Boolean { .. } => "C0081",
             ProblemKind::Library { .. } => "C0082",
             ProblemKind::Import { .. } => "C0083",
+            ProblemKind::PartNameInItsFile { .. } => "C0084",
             ProblemKind::NearDuplicate { .. } => "W0002",
             // rule 11: a long definition is factored, but the source is sound
             ProblemKind::LongDefinition { .. } => "W0003",
@@ -503,6 +515,7 @@ impl ProblemKind {
             | ProblemKind::Profile { .. }
             | ProblemKind::Boolean { .. }
             | ProblemKind::Library { .. }
+            | ProblemKind::PartNameInItsFile { .. }
             | ProblemKind::Import { .. }
             | ProblemKind::DottedName(_)
             | ProblemKind::Mate { .. }
@@ -604,6 +617,22 @@ impl ProblemKind {
             ProblemKind::Boolean { word, why } => format!("`{word}`: {why}"),
             ProblemKind::Library { file, why } => format!("library \"{file}\": {why}"),
             ProblemKind::Import { file, why } => format!("import \"{file}\": {why}"),
+            ProblemKind::PartNameInItsFile {
+                name,
+                file,
+                what,
+                at,
+            } => {
+                let a = if what.starts_with(['a', 'e', 'i', 'o', 'u']) {
+                    "an"
+                } else {
+                    "a"
+                };
+                format!(
+                    "the part `{name}` has the name of {a} {what} in its own file (\"{file}\" line {}, column {}): an instance's scope holds both, so `<instance>.{name}` would answer to two nodes; one name is one node, so rename the part or the {what}",
+                    at.line, at.col
+                )
+            }
             ProblemKind::DottedName(name) => format!(
                 "the name `{name}` has a dot in it: the dot qualifies a name (`profile.journal-2`) and indexes a set (`lobe.3`), so a name may not contain one"
             ),

@@ -350,7 +350,8 @@ async fn legal_moves_at_the_end_of_the_plate_cover_every_layer() {
         .copied()
         .filter(|w| ["sketch", "pad", "pocket", "fillet", "chamfer", "pattern"].contains(w))
         .collect();
-    assert_eq!(features, ["sketch", "fillet", "chamfer", "pattern"], "{r}");
+    // the fillet, a class the register found undecided, after the rest (REG-D1)
+    assert_eq!(features, ["sketch", "chamfer", "pattern", "fillet"], "{r}");
     for w in ["top-of", "walls-of", "sheet"] {
         assert!(words.contains(&w), "{w}: {r}");
     }
@@ -784,9 +785,17 @@ async fn the_dressed_housing_checks_without_errors_and_builds() {
         .iter()
         .map(|s| s["sketch"].as_str().unwrap())
         .collect();
+    // the bore's sketch is the shop word's, in the use's scope (`drill-through :as bore`)
     assert_eq!(
         names,
-        ["footprint", "centre", "bolt1", "bolt2", "bolt3", "bolt4"]
+        [
+            "footprint",
+            "bore.spot.spot",
+            "bolt1",
+            "bolt2",
+            "bolt3",
+            "bolt4"
+        ]
     );
     let b = c.call("build", json!({ "path": dressed() })).await;
     assert_eq!(b["status"], "built", "{b}");

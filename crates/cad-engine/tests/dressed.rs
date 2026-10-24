@@ -13,7 +13,7 @@
 )] // AGENTS rule 7: test code
 
 use cad_board::api::{Binding, Curve, Rebind, Resolution};
-use cad_engine::api::{Outcome, Source, Status, build};
+use cad_engine::api::{Outcome, Source, Status, build, build_file};
 use std::path::Path;
 
 fn dir(name: &str) -> std::path::PathBuf {
@@ -27,6 +27,17 @@ fn resolution(o: &Outcome, id: usize) -> &Resolution<cad_board::api::ElementSet>
 }
 
 const DRESSED: &str = include_str!("../../../examples/spindle-housing-dressed.cad");
+
+/// The dressed housing, as written or edited, built from a file beside the
+/// shop library it reads (`drill-through`).
+fn build_dressed(src: &str, name: &str) -> Outcome {
+    let d = dir(name);
+    std::fs::create_dir_all(&d).unwrap();
+    let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    std::fs::copy(examples.join("shop.cad"), d.join("shop.cad")).unwrap();
+    std::fs::write(d.join("dressed.cad"), src).unwrap();
+    build_file(&d.join("dressed.cad"), &d.join("out"))
+}
 
 /// The dressed housing, h high, by hand: the block, less the Ø40 bore, less four Ø8 bolt
 /// holes (all through, so each takes a cylinder of the full height), less the four corner
@@ -59,7 +70,7 @@ fn rim_centre(o: &Outcome) -> [f64; 3] {
 
 #[test]
 fn the_dressed_housing_builds_with_its_bore_placed_from_the_top_face() {
-    let o = build(DRESSED, &dir("dressed"));
+    let o = build_dressed(DRESSED, "dressed");
     assert_eq!(
         o.status(),
         Status::Built,
@@ -77,12 +88,18 @@ fn the_dressed_housing_builds_with_its_bore_placed_from_the_top_face() {
     };
     // predicted and borne out by the kernel: the block, the bore, the four bolt holes, the four corners
     for l in [
-        "block", "bore", "hole1", "hole2", "hole3", "hole4", "corners",
+        "block",
+        "bore.hole",
+        "hole1",
+        "hole2",
+        "hole3",
+        "hole4",
+        "corners",
     ] {
         assert_eq!(by_label(l).source, Source::Predicted, "{l}");
     }
     assert_eq!(e("block"), (8, 12, 6, 6, 1, 0));
-    assert_eq!(e("bore"), (10, 15, 7, 9, 1, 1));
+    assert_eq!(e("bore.hole"), (10, 15, 7, 9, 1, 1));
     assert_eq!(e("hole4"), (18, 27, 11, 21, 1, 5));
     assert_eq!(e("corners"), (26, 39, 15, 25, 1, 5));
     // the chamfer of a circle is the kernel's to say
@@ -111,8 +128,8 @@ fn the_dressed_housing_builds_with_its_bore_placed_from_the_top_face() {
 fn the_bore_follows_the_face_it_was_placed_on_when_the_block_grows() {
     let taller = DRESSED.replace(" 60 mm", " 75 mm");
     assert_ne!(taller, DRESSED);
-    let was = build(DRESSED, &dir("dressed-60"));
-    let now = build(&taller, &dir("dressed-75"));
+    let was = build_dressed(DRESSED, "dressed-60");
+    let now = build_dressed(&taller, "dressed-75");
     assert_eq!(
         (was.status(), now.status()),
         (Status::Built, Status::Built),

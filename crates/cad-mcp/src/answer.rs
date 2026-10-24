@@ -2,7 +2,7 @@
 
 use cad_board::api::{
     Board, BomItemFacts, BoundingBox, ChoiceId, Cursor, CylinderSite, Euler, Facts, InstanceId,
-    InterfaceGeometry, PartId, PartSource, RefId, Resolution, Word,
+    InterfaceGeometry, PartId, PartSource, RefId, Resolution, Standing, Word,
 };
 use cad_board::api::{Moves, Ops};
 use cad_engine::api::{
@@ -92,7 +92,14 @@ pub(crate) fn references(board: &Board) -> Vec<Value> {
         .into_iter()
         .map(|id| {
             let (state, elements) = match board.resolution(id) {
-                None => ("Unresolved", Value::Null),
+                // a re-exposed interface stands as its instance's part's does
+                None => match board.standing(id) {
+                    Some(Standing::Resolved) => ("Resolved", Value::Null),
+                    Some(Standing::Ambiguous) => ("Ambiguous", Value::Null),
+                    Some(Standing::Lost) => ("Lost", Value::Null),
+                    Some(Standing::Pending) => ("Pending", Value::Null),
+                    None => ("Unresolved", Value::Null),
+                },
                 Some(Resolution::Resolved(s)) => (
                     "Resolved",
                     json!(s.names().iter().map(|n| n.as_str()).collect::<Vec<_>>()),

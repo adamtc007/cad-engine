@@ -435,6 +435,21 @@ impl Word {
         }
     }
 
+    /// The feature a word of the feature layer makes, if it makes one.
+    pub(crate) fn makes(self) -> Option<FeatureKind> {
+        [
+            (Word::Pad, FeatureKind::Pad),
+            (Word::Pocket, FeatureKind::Pocket),
+            (Word::Fillet, FeatureKind::Fillet),
+            (Word::Chamfer, FeatureKind::Chamfer),
+            (Word::Pattern, FeatureKind::Pattern),
+            (Word::Revolve, FeatureKind::Revolve),
+            (Word::Groove, FeatureKind::Groove),
+        ]
+        .into_iter()
+        .find_map(|(w, k)| (w == self).then_some(k))
+    }
+
     /// The lexicon's word for it (`linear` and `polar` are both `pattern`).
     pub fn name(self) -> &'static str {
         match self {
@@ -1107,12 +1122,18 @@ impl Board {
             repeated.push(p.source);
             root = p.source;
         }
+        self.crossing_past(id, &repeated)
+    }
+
+    /// As `crossing`, past the cuts in `past`: those the cut is not judged
+    /// against.
+    fn crossing_past(&self, id: NodeId, past: &[NodeId]) -> Option<NodeId> {
         let own = self.footprint(id);
         (0..id.0)
             .map(NodeId)
             .filter(|f| {
                 self.is_cut(*f)
-                    && !repeated.contains(f)
+                    && !past.contains(f)
                     && !matches!(
                         self.feature_state(*f, before(id)),
                         Some(FeatureState::Suppressed)
@@ -1424,6 +1445,44 @@ impl Board {
             .collect()
     }
 
+    /// Where a reference stands: as it resolved, or, for an interface an
+    /// assembly exposes from an instance (`cap-2 interface top expose`), as
+    /// the instance's part's does (cad-core-004 OQ6, ruled 2026-10-24): a
+    /// placeholder's is pending, its question; a made part's is resolved
+    /// where its own build resolved and checked it (its geometry recorded),
+    /// lost where that build was complete and left it unresolved, pending
+    /// where the build was partial. None before an oracle spoke, or before
+    /// the part's facts are on the board.
+    pub fn standing(&self, id: RefId) -> Option<board_core::api::Standing> {
+        use board_core::api::Standing;
+        if let Some(r) = self.resolution(id) {
+            return Some(r.standing());
+        }
+        let RefExpr::Exposed(instance) = self.ref_expr(id)? else {
+            return None;
+        };
+        let through = self
+            .iter::<InterfaceId>()
+            .into_iter()
+            .filter_map(|i| self.get(i))
+            .find(|i| i.reference == id)?
+            .through
+            .clone()?;
+        let part = self.get(self.part_of(instance)?)?;
+        match part.source() {
+            PartSource::Tbd { .. } => Some(Standing::Pending),
+            PartSource::Made { facts, .. } => {
+                let facts = facts.as_ref()?;
+                let theirs = facts.interfaces.iter().find(|o| o.name == through)?;
+                Some(match (&theirs.geometry, facts.complete) {
+                    (Some(_), _) => Standing::Resolved,
+                    (None, true) => Standing::Lost,
+                    (None, false) => Standing::Pending,
+                })
+            }
+        }
+    }
+
     /// What an interface an assembly exposes outward offers (`cap-1
     /// interface top expose`): the instance's part's interface, under the
     /// assembly's name for it, its geometry placed where the instance is,
@@ -1682,10 +1741,14 @@ impl Board {
             // part's, resolved in that part's own build
             None => {
                 if let Some(RefExpr::Exposed(i)) = self.ref_expr(id) {
-                    format!(
-                        "exposed from `{}`",
-                        self.get(i).map(|x| x.name()).unwrap_or_default()
-                    )
+                    let from = self.get(i).map(|x| x.name()).unwrap_or_default();
+                    match self.standing(id) {
+                        Some(s) => format!(
+                            "exposed from `{from}`: {} in its part's own build",
+                            s.name().to_lowercase()
+                        ),
+                        None => format!("exposed from `{from}`"),
+                    }
                 } else {
                     "not resolved yet".to_owned()
                 }
@@ -1856,11 +1919,71 @@ impl Board {
             return Err(Gap::ManyProfiles);
         }
         let before = self.facts_before(id)?;
-        // a cut that meets an earlier one is not the sum of the two
-        if op != Operation::Additive && self.crossing(id).is_some() {
+        // a cut that meets an earlier one is not the sum of the two, but for
+        // a circle on through from a blind circular cut's floor (REG-A1)
+        let crossed = match self.on_floor(id) {
+            Some(floor) => self.crossing_past(id, &[floor]),
+            None => self.crossing(id),
+        };
+        if op != Operation::Additive && crossed.is_some() {
             return Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase));
         }
         postcondition(before, &steps)
+    }
+
+    /// The blind cut whose floor a through cut starts from, where the
+    /// board can say what the two make (REG-A1, cad-core-004; Appendix B):
+    /// a pocket or hole of one circle, through, sketched on the floor of the
+    /// cut before it (`floor-of`), its outline strictly inside that floor;
+    /// the floor's cut blind, of one circle, predicted, and apart from every
+    /// cut before it. The two together are a counterbore, and the second adds
+    /// what a through hole adds: the floor is a face the hole leaves by the
+    /// pad's far face from, as a through hole from the top would. Anything
+    /// else it crosses is still the kernel's to say.
+    fn on_floor(&self, id: NodeId) -> Option<NodeId> {
+        let one_circle =
+            |f: NodeId| matches!(self.profiles(f).as_slice(), [(ProfileShape::Circle, None)]);
+        let cut = |f: NodeId| {
+            matches!(
+                self.feature_kind(f),
+                Ok(FeatureKind::Pocket | FeatureKind::Hole)
+            )
+        };
+        if !cut(id) || self.cut(id) != Cut::Through || !one_circle(id) {
+            return None;
+        }
+        let sketch = self.profile_sketch(id)?;
+        let floor = self
+            .table
+            .edges(EdgeKind::ReferencesFace)
+            .filter(|e| e.from() == sketch.key())
+            .find_map(|e| match e.to() {
+                Key::Node(NodeKind::Reference, r) => {
+                    if let RefExpr::FloorOf(f) = self.ref_expr(RefId(r))? {
+                        Some(f)
+                    } else {
+                        None
+                    }
+                }
+                Key::Node(..) | Key::Ordered(_) => None,
+            })?;
+        let inside = match (self.footprint(id), self.footprint(floor)) {
+            (Some(own), Some(theirs)) if own.axis == theirs.axis => own.outlines.iter().all(|a| {
+                theirs
+                    .outlines
+                    .iter()
+                    .any(|b| crate::footprint::Region::strictly_in(*a, *b))
+            }),
+            _ => false,
+        };
+        (inside
+            && cut(floor)
+            && floor < id
+            && self.cut(floor) == Cut::Blind
+            && one_circle(floor)
+            && self.postcondition(floor).is_ok()
+            && self.crossing(floor).is_none())
+        .then_some(floor)
     }
 
     /// A pocket or a hole that may stop short of the far side, so has a
@@ -2451,6 +2574,12 @@ impl Board {
         self.get(id).ok_or(BoardError::UnknownNode(id))
     }
 
+    /// Whether a step is of a class the register found undecided at the
+    /// intent tier, so rehearsal plays it last (REG-D1; `FeatureKind::undecided`).
+    pub fn undecided(&self, step: NodeId) -> bool {
+        self.feature_kind(step).is_ok_and(FeatureKind::undecided)
+    }
+
     pub(crate) fn feature_kind(&self, id: NodeId) -> Result<FeatureKind, BoardError> {
         match self.node(id)? {
             HistoryNode::Feature { kind, .. } => Ok(*kind),
@@ -2983,6 +3112,21 @@ impl Moves<Cad> for Board {
 
     fn verdict(&self, word: Word, at: Cursor) -> Verdict {
         self.word_verdict(word, at)
+    }
+
+    /// The words legal at the cursor, those of a class the register found
+    /// undecided after the rest, each group in the lexicon's order (REG-D1).
+    fn legal_moves(&self, at: Cursor) -> Vec<(Word, Vec<NodeId>)> {
+        let mut moves: Vec<(Word, Vec<NodeId>)> = self
+            .moves(at)
+            .into_iter()
+            .filter_map(|(w, v)| match v {
+                Verdict::Legal { depends_on } => Some((w, depends_on)),
+                Verdict::Illegal(_) => None,
+            })
+            .collect();
+        moves.sort_by_key(|(w, _)| w.makes().is_some_and(FeatureKind::undecided));
+        moves
     }
 }
 

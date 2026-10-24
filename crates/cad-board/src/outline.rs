@@ -495,9 +495,7 @@ impl Outlines<Cad> for Board {
             return Some(own.standing());
         }
         match self.reference_of(key) {
-            Some(r) => self
-                .resolution(r)
-                .map(crate::reference::Resolution::standing),
+            Some(r) => self.standing(r),
             None => self
                 .table
                 .resolution(key)

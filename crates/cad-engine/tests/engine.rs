@@ -80,13 +80,14 @@ fn feature_moves(o: &Outcome) -> Vec<&'static str> {
 /// The plate leaves no sketch free, so a pocket is not legal at its end; the
 /// board says so. Add one free sketch and it is. A dress-up is legal on the
 /// solid (its phrase names the edges), and every layer's words are ruled on
-/// (cad-core-000 ruling 4).
+/// (cad-core-000 ruling 4). The fillet, a class the register found
+/// undecided, is listed after the decided ones (REG-D1).
 #[test]
 fn legal_moves_at_the_end_follow_the_board() {
     let o = build(PLATE, &dir("plate-end"));
     assert_eq!(
         feature_moves(&o),
-        vec!["sketch", "fillet", "chamfer", "pattern"]
+        vec!["sketch", "chamfer", "pattern", "fillet"]
     );
     let all = moves(&o);
     for w in [
@@ -252,7 +253,7 @@ fn a_kernel_that_does_not_run_is_a_typed_failure() {
     // the board is still the checker's, and still answers
     assert_eq!(
         feature_moves(&o),
-        vec!["sketch", "fillet", "chamfer", "pattern"]
+        vec!["sketch", "chamfer", "pattern", "fillet"]
     );
 }
 

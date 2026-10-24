@@ -74,11 +74,11 @@ pin.journal face-of expose :kind journal :nominal Ø40 mm :fit g6 :as journal
 
 const PAIR: &str = "\
 \\ The pin's journal in the shell's lobed bore.
-part \"shell.cad\" :as shell
-part \"pin.cad\" :as pin
-shell instance :as shell-1
+part \"shell.cad\" :as lobed-shell
+part \"pin.cad\" :as turned-pin
+lobed-shell instance :as shell-1
 shell-1 ground
-pin instance :as pin-1
+turned-pin instance :as pin-1
 pin-1.journal shell-1.bearing mate :as running
 ";
 
@@ -105,7 +105,7 @@ fn the_mate_solver_takes_the_lobed_bore_as_one_site() {
         .iter::<PartId>()
         .into_iter()
         .filter_map(|p| b.get(p))
-        .find(|p| p.name() == "shell")
+        .find(|p| p.name() == "lobed-shell")
         .unwrap();
     let PartSource::Made {
         facts: Some(facts), ..
@@ -160,10 +160,10 @@ lid bottom-of expose :kind face :as underside
 const SEATED: &str = "\
 \\ The lid on the stand's two feet.
 part \"stand.cad\" :as stand
-part \"lid.cad\" :as lid
+part \"lid.cad\" :as cover
 stand instance :as stand-1
 stand-1 ground
-lid instance :as lid-1
+cover instance :as lid-1
 lid-1.underside stand-1.seat mate :as seated
 ";
 

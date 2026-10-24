@@ -16,7 +16,7 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_engine::api::build;
+use cad_engine::api::{build, check_design};
 use cad_vocab::api::{Lexicon, check};
 use std::path::Path;
 
@@ -134,5 +134,65 @@ away groove :about x :as turned-down
         o.problems().iter().any(|p| p.kind.code() == "C0050"),
         "{:?}",
         o.problems()
+    );
+}
+
+/// Red, REG-E1 (cad-core-004; accepted 2026-10-24): a part named N whose own
+/// file labels a node N is refused at check (C0084), at the `part` word, with
+/// where the part's file labels the other and what it is: the instance's
+/// scope is transparent (cad-core-001 ruling 3), so `shell-1.shell` would
+/// answer to the part and to its pad. Named apart, the pair checks.
+#[test]
+fn a_part_named_as_a_node_of_its_own_file_is_refused() {
+    let dir = Path::new("target/naming-out/part-names");
+    std::fs::create_dir_all(dir).unwrap();
+    std::fs::write(
+        dir.join("shell.cad"),
+        "xy sketch section :at 0 mm\n  origin Ø80 mm circle :as rim\n  origin Ø40 mm circle\nend-sketch\nsection 40 mm pad :as shell\nshell top-of expose :kind face :as end-face\n",
+    )
+    .unwrap();
+    let pair = |name: &str| {
+        format!("part \"shell.cad\" :as {name}\n{name} instance :as shell-1\nshell-1 ground\n")
+    };
+    let lexicon = Lexicon::base().unwrap();
+    let r = check_design(&pair("shell"), &lexicon, dir);
+    let taken: Vec<_> = r
+        .problems()
+        .iter()
+        .filter(|p| p.kind.code() == "C0084")
+        .collect();
+    assert_eq!(taken.len(), 1, "{:?}", r.problems());
+    assert_eq!(taken[0].loc.line, 1);
+    let message = taken[0].kind.message();
+    assert!(
+        message.contains("a pad") && message.contains("line 5, column 23"),
+        "{message}"
+    );
+    // an interface's name is in the instance's scope too
+    let r = check_design(&pair("end-face"), &lexicon, dir);
+    assert!(
+        r.problems()
+            .iter()
+            .any(|p| p.kind.code() == "C0084" && p.kind.message().contains("an interface")),
+        "{:?}",
+        r.problems()
+    );
+    // a sketch's element is in the sketch's scope, not the file's
+    let r = check_design(&pair("rim"), &lexicon, dir);
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let r = check_design(&pair("lobed-shell"), &lexicon, dir);
+    assert!(r.is_clean(), "{:?}", r.problems());
+}
+
+/// The committed pair is named apart: it checks clean, and its outline prints.
+#[test]
+fn the_spindle_in_its_shell_is_named_apart() {
+    let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    let src = std::fs::read_to_string(examples.join("spindle-in-shell.cad")).unwrap();
+    let r = check_design(&src, &Lexicon::base().unwrap(), &examples);
+    assert!(
+        !r.problems().iter().any(|p| p.is_error()),
+        "{:?}",
+        r.problems()
     );
 }

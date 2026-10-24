@@ -382,6 +382,17 @@ impl Reaction {
 }
 
 impl FeatureKind {
+    /// A class the register found undecided at the intent tier (settled or
+    /// refuted) in half its steps or more, over three steps or more in two
+    /// families or more: `legal_moves` lists it after the decided ones and
+    /// rehearsal turns its choice points slowest (REG-D1, cad-core-004,
+    /// accepted 2026-10-24 as ordering, not a split budget). The list is
+    /// the register's, recomputed at each tranche exit and ruled before it
+    /// changes here.
+    pub(crate) fn undecided(self) -> bool {
+        matches!(self, FeatureKind::Fillet)
+    }
+
     pub const ALL: [FeatureKind; 13] = [
         FeatureKind::Pad,
         FeatureKind::Pocket,
