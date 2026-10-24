@@ -425,8 +425,6 @@ headstock	body.volume	7195612.1817
 headstock	dimension.centre-height	Some(110.0) drawn Some("110.00 mm")
 headstock	dimension.housing-length	Some(220.0) drawn Some("220.00 mm")
 headstock	export.headstock.dxf	75d8bc931419e080
-headstock	export.headstock.pdf	86180dd777b81014
-headstock	export.headstock.svg	a4f121251a9a3bf0
 headstock	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 headstock	fcstd.Assembly.FCStd.BoxCorners	50749d6be96d7caa
 headstock	fcstd.Assembly.FCStd.BoxCorners1	c33c35ba85a4a3a3
@@ -1766,6 +1764,54 @@ spindle-housing-patterned	feature.row	predicted (14,21,9,15,1,3) solids 1
 spindle-housing-patterned	kernel_budget	3/200 shared 0 repeated 0
 spindle-housing-patterned	liveness	resolved 2 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 spindle-housing-patterned	status	built
+spindle-housing-plugged	failure.0	Check([Problem { kind: ReferenceRefused { word: "chamfer", reference: "bored around", why: ReferenceLost(RefId(5), NoMatch), detail: "lost: nothing in the shape matches (made from `bored`)" }, loc: Loc { line: 26, col: 19, end_line: 26, end_col: 26 } }, Problem { kind: ReferenceRefused { word: "expose", reference: "bored walls-of", why: ReferenceLost(RefId(6), NoMatch), detail: "lost: nothing in the shape matches (made from `bored`)" }, loc: Loc { line: 27, col: 16, end_line: 27, end_col: 22 } }])
+spindle-housing-plugged	fcstd.Document.xml	5b7adbd81ede3079
+spindle-housing-plugged	fcstd.Part.Shape.Map.txt	8490aff706e3bb54
+spindle-housing-plugged	fcstd.Part.Shape.brp	c17c17022e99170e
+spindle-housing-plugged	fcstd.StringHasher.Table.txt	e97937f33fe173ad
+spindle-housing-plugged	fcstd.block.AddSubShape.Map.txt	00a12442944d6cca
+spindle-housing-plugged	fcstd.block.AddSubShape.brp	cd73f728d21892ea
+spindle-housing-plugged	fcstd.block.Shape.Map.txt	8a9f73ed463437d0
+spindle-housing-plugged	fcstd.block.Shape.brp	5538edf3c78ba5bd
+spindle-housing-plugged	fcstd.block.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-plugged	fcstd.bolts.InternalShape.brp	cbf29ce484222325
+spindle-housing-plugged	fcstd.bolts.Shape.Map.txt	a74fcdc99aa303c7
+spindle-housing-plugged	fcstd.bolts.Shape.brp	1b9da2d5aae41907
+spindle-housing-plugged	fcstd.bored.AddSubShape.Map.txt	a955f7948218f4d0
+spindle-housing-plugged	fcstd.bored.AddSubShape.brp	59856d3eb6408e14
+spindle-housing-plugged	fcstd.bored.Shape.Map.txt	e70605328bc1bdc4
+spindle-housing-plugged	fcstd.bored.Shape.brp	02257a7c17ca578b
+spindle-housing-plugged	fcstd.bored.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-plugged	fcstd.centre.InternalShape.brp	cbf29ce484222325
+spindle-housing-plugged	fcstd.centre.Shape.Map.txt	aff3e6f3651fdb9a
+spindle-housing-plugged	fcstd.centre.Shape.brp	b914bc4c291b68b1
+spindle-housing-plugged	fcstd.corners.AddSubShape.brp	cbf29ce484222325
+spindle-housing-plugged	fcstd.corners.Shape.Map.txt	c54ed924b5dbe5f8
+spindle-housing-plugged	fcstd.corners.Shape.brp	ea264ede8eb3e65d
+spindle-housing-plugged	fcstd.corners.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-plugged	fcstd.footprint.InternalShape.brp	cbf29ce484222325
+spindle-housing-plugged	fcstd.footprint.Shape.Map.txt	b224c5fbfef0d9db
+spindle-housing-plugged	fcstd.footprint.Shape.brp	c8a6ae787505796e
+spindle-housing-plugged	fcstd.holes.AddSubShape.Map.txt	f22f8cdb297d8a5a
+spindle-housing-plugged	fcstd.holes.AddSubShape.brp	eecf664b34814daa
+spindle-housing-plugged	fcstd.holes.Shape.Map.txt	3c093a0c430e65bb
+spindle-housing-plugged	fcstd.holes.Shape.brp	23871425a7d4dc9d
+spindle-housing-plugged	fcstd.holes.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-plugged	fcstd.plug.AddSubShape.Map.txt	9a0487fe419e0c35
+spindle-housing-plugged	fcstd.plug.AddSubShape.brp	959885fe043e3143
+spindle-housing-plugged	fcstd.plug.Shape.Map.txt	61da0a4203c5d6ef
+spindle-housing-plugged	fcstd.plug.Shape.brp	3a88d3547b27edc4
+spindle-housing-plugged	fcstd.plug.SuppressedShape.brp	cbf29ce484222325
+spindle-housing-plugged	fcstd.plug_outline.InternalShape.brp	cbf29ce484222325
+spindle-housing-plugged	fcstd.plug_outline.Shape.Map.txt	e9464b1a5ee4a10e
+spindle-housing-plugged	fcstd.plug_outline.Shape.brp	e86302e21bced5fd
+spindle-housing-plugged	interface.bottom	resolved to Face9
+spindle-housing-plugged	interface.feet	resolved to Face10 Face11 Face12 Face13
+spindle-housing-plugged	interface.top	resolved to Face14
+spindle-housing-plugged	kernel_budget	3/200 shared 0 repeated 0
+spindle-housing-plugged	liveness	resolved 11 ambiguous 0 lost 2 pending 0 needs-rehearsal 1
+spindle-housing-plugged	needs-rehearsal.plug	NeedsRehearsal(BooleanWithBase)
+spindle-housing-plugged	status	failed
 spindle-housing-shop	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-shop	body.solids	1
 spindle-housing-shop	body.valid	true

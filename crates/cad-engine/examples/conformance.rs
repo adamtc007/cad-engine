@@ -552,16 +552,19 @@ fn main() {
             "# conformance facts: every examples/*.cad built on {header}\n# example\tkey\tvalue (scripts/conformance.sh --record)\n"
         );
         // without --gui the drawn artefacts were not drawn: their facts stay as
-        // recorded, for the examples there still are (a retired example's go
-        // with it, T4.6 step 0)
+        // recorded, for each drawing an example still asks for (a retired
+        // example's, or an export it no longer writes, go with it; T4.6)
+        let asks = |e: &str, k: &str| {
+            let file = k.trim_start_matches("export.");
+            std::fs::read_to_string(root().join("examples").join(format!("{e}.cad")))
+                .is_ok_and(|src| src.contains(&format!(":to {file}")))
+        };
         let mut all: BTreeMap<(String, String), String> = if gui {
             BTreeMap::new()
         } else {
             read_facts(&path)
                 .into_iter()
-                .filter(|((e, k), _)| {
-                    is_gui(k) && root().join("examples").join(format!("{e}.cad")).is_file()
-                })
+                .filter(|((e, k), _)| is_gui(k) && asks(e, k))
                 .collect()
         };
         for l in &lines {

@@ -1,0 +1,50 @@
+# Demo: the spindle housing and its drawing
+
+A spindle housing 120 × 80 × 60: a Ø40 bore through it, four Ø8 holding-down holes, its vertical corners rounded R5 and
+the bore's rim chamfered 1 mm. It offers three interfaces (the bore, its top and its feet), and is drawn on one ISO A4
+sheet with the drawing office's dimensions. The source is
+[`examples/spindle-housing-drawing.cad`](../../examples/spindle-housing-drawing.cad).
+
+## What to say to Sage
+
+> Open `examples/spindle-housing-drawing.cad`. Build it, then tell me each dimension on the drawing: what the board
+> said it would be, and what FreeCAD measured.
+
+If you have the GUI renderer set up, you can add: *"Render the sheet."*
+
+## What to expect
+
+- `build` answers `built`, and the DXF is written headless.
+- Every dimension comes back twice, with the same number both times. One is the board's number for it (`predicted`).
+  The other is the value TechDraw drew (`measured`). They are the same number because the dimension is checked, not
+  trusted. A dimension whose drawn value differed would be refused (`DimensionMismatch`) rather than drawn wrong.
+- The three interfaces are each resolved to the faces that make them: the bore to Face15, the top to Face1, and the
+  feet to Faces 11–14.
+
+## What to look at
+
+- **The section through the bore's axis.** The diameter is dimensioned there, on the cut, where a draughtsman would
+  put it.
+- **The lead-in chamfer.** It is the one feature the board did not predict: a chamfer on a circle is the kernel's to
+  count. The board says so before the build (`NeedsRehearsal(LocalOperation)`), and the build settles it from
+  FreeCAD's report. Every other feature was predicted and FreeCAD agreed.
+- **The source's dimension lines.** For example, `block top-of housing-views top-of dimension :kind distance-x`. A
+  dimension is written against the faces it is between, never against a view's edge numbers.
+
+## The facts the build reports
+
+| Fact | Value |
+| --- | --- |
+| status | `built` |
+| volume | 487186.5705 mm³ |
+| bore Ø (in the section) | 40, drawn `⌀40.00 mm` |
+| overall length × width × height | 120 × 80 × 60, each drawn as predicted |
+| bolt pattern | 80 × 50, centre to centre |
+| features | block, bored, holes, corners predicted; lead-in settled, (27, 41, 16, 26, 1, 5) |
+| liveness | 20 resolved, 0 ambiguous, 0 lost |
+
+## Run it
+
+```
+demos/run.sh spindle-housing-drawing
+```

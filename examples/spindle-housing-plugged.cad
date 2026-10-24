@@ -1,0 +1,30 @@
+\ The broken-reference demo (T4.6): spindle-housing-interfaces.cad with one edit, a plug padded back into the bore
+\ before the chamfer that dresses its rim. The bore's rim is gone from the shape, so `bored around` (the chamfer's
+\ reference) and `bored walls-of` (the bore interface's) are Lost, each with its reason, and the chamfer and the
+\ interface are refused before they run (Law 10: never a silent re-bind). The build fails; that is the demo.
+xy sketch footprint :at 0 mm            ( plane -- sketch )
+  origin 120 mm 80 mm rect              ( point2 w h -- )
+end-sketch                              ( sketch -- )
+footprint 60 mm pad :as block           ( sketch length -- solid )
+block top-of sketch centre :at 0 mm     ( faces -- sketch )
+  block top-of centre-of Ø40 mm circle  ( point2 d -- )
+end-sketch                              ( sketch -- )
+centre through pocket :as bored         ( sketch terminator -- solid )
+xy sketch bolts :at 60 mm               ( plane -- sketch )
+  20 mm 15 mm at Ø8 mm circle           ( point2 d -- )
+  100 mm 15 mm at Ø8 mm circle          ( point2 d -- )
+  20 mm 65 mm at Ø8 mm circle           ( point2 d -- )
+  100 mm 65 mm at Ø8 mm circle          ( point2 d -- )
+end-sketch                              ( sketch -- )
+bolts through pocket :as holes          ( sketch terminator -- solid )
+block sides-of edges-of vertical 5 mm fillet :as corners    ( edges length -- solid )
+\ The edit: a plug Ø40, the bore's own size on its own centre, padded up through the block.
+xy sketch plug-outline :at 0 mm                                     ( plane -- sketch )
+  60 mm 40 mm at Ø40 mm circle                                     ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+plug-outline 60 mm pad :as plug                                     ( sketch length -- solid )
+bored around 1 mm chamfer :as lead-in                       ( edges length -- solid )
+bored walls-of expose :kind bore :nominal Ø40 mm :fit H7 :as bore                                      ( faces -- interface )
+block top-of expose :kind face :as top                                                                 ( faces -- interface )
+holes walls-of expose :kind bolt-pattern :nominal Ø8 mm :count 4 off :across 80 mm :by 50 mm :as feet  ( faces -- interface )
+block bottom-of expose :kind face :as bottom                                                           ( faces -- interface )

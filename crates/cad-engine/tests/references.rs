@@ -583,3 +583,69 @@ fn a_sketch_the_kernel_places_elsewhere_is_a_typed_failure_naming_it() {
         other => panic!("{other:?}"),
     }
 }
+
+/// The broken-reference demo (T4.6 step 1), examples/spindle-housing-plugged.cad:
+/// the housing with a plug padded back into the bore before the chamfer, on
+/// the real kernel. Before the kernel speaks, `check` can only say the kernel
+/// will be needed; once it has, the rim the chamfer was written on and the
+/// walls the bore interface names are each Lost, nothing in the shape matching
+/// what `bored` made, and the chamfer and the interface are refused before they
+/// run: nothing is re-bound to the plug's faces on the same axis.
+#[test]
+fn the_plugged_housings_rim_and_walls_are_lost_and_nothing_is_re_bound() {
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/spindle-housing-plugged.cad");
+    let src = std::fs::read_to_string(&path).unwrap();
+    let lexicon = cad_vocab::api::Lexicon::base().unwrap();
+    let r = cad_engine::api::check_design(&src, &lexicon, path.parent().unwrap());
+    assert!(!r.has_errors(), "{:?}", r.problems());
+    assert!(
+        r.problems().iter().all(|p| p.kind.code() == "C0034"),
+        "{:?}",
+        r.problems()
+    );
+    let o = cad_engine::api::build_file(&path, &dir("plugged"));
+    assert_eq!(o.status(), Status::Failed);
+    let refused: Vec<(&str, &str, &Why, &str)> = match o.failures() {
+        [Failure::Check(problems)] => problems
+            .iter()
+            .filter_map(|p| {
+                if let ProblemKind::ReferenceRefused {
+                    word,
+                    reference,
+                    why,
+                    detail,
+                } = &p.kind
+                {
+                    Some((word.as_str(), reference.as_str(), why, detail.as_str()))
+                } else {
+                    None
+                }
+            })
+            .collect(),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(refused.len(), 2, "{:?}", o.failures());
+    for ((word, reference, why, detail), (w, r)) in refused
+        .iter()
+        .zip([("chamfer", "bored around"), ("expose", "bored walls-of")])
+    {
+        assert_eq!((*word, *reference), (w, r));
+        assert!(
+            matches!(why, Why::ReferenceLost(_, LostReason::NoMatch)),
+            "{why:?}"
+        );
+        assert!(
+            detail.contains("nothing in the shape matches") && detail.contains("`bored`"),
+            "{detail}"
+        );
+    }
+    // no chamfer was made, and the bore is not offered
+    assert!(!o.board().names().contains(&"lead-in"));
+    assert!(
+        o.interfaces()
+            .iter()
+            .all(|i| i.name != "bore" || !i.resolved)
+    );
+    assert_eq!(o.liveness().lost, 2);
+}
