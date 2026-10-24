@@ -29,7 +29,7 @@ use cad_vocab::api::Lexicon;
 use std::path::{Path, PathBuf};
 
 const EXAMPLES: &str = "../../examples";
-const HEADSTOCK: &str = include_str!("../../../examples/headstock.cad");
+const HEADSTOCK: &str = include_str!("../../../examples/headstock-capped.cad");
 
 /// The example as the gate builds it: its drawing's SVG and PDF, which only
 /// the GUI renderer writes, left out.

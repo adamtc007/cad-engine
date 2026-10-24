@@ -80,8 +80,8 @@ fn a_design_not_yet_built_is_predicted() {
 /// at; a tbd part's interface is Pending.
 #[test]
 fn an_assembly_reads_down_through_each_parts_own_file() {
-    let o = example("headstock");
-    let t = o.outline("headstock").unwrap();
+    let o = example("headstock-capped");
+    let t = o.outline("headstock-capped").unwrap();
     let cap = t.at("cap-1.cap").unwrap();
     assert_eq!((cap.kind(), cap.phase()), ("part", Phase::Settled));
     assert!(

@@ -1,0 +1,75 @@
+\ The headstock's housing (T4.5): a block 220 long, 160 across and 200 high, bored along its length for the spindle,
+\ the bore's axis 110 up and on its centre line; at each end a counterbore Ø80 40 deep that a bearing shell is seated in
+\ and bolted to, at the nose end first a recess Ø114 20 deep the spindle's flange turns in; the spindle passes between
+\ them through Ø56. Each end face takes a cap, bolted on a pitch circle outside the counterbores; the housing stands on
+\ its bottom, held down by four bolts through it on 180 x 136. Its frame: x along the bore from the drive end, y across,
+\ z up from the bottom.
+library "shop.cad"
+xy sketch footprint :at 0 mm                                        ( plane -- sketch )
+  origin 220 mm 160 mm rect                                         ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+footprint 200 mm pad :as casting                                    ( sketch length -- solid )
+
+\ The seats first, each its axis 10 above its end face's centre: the drive end's, and at the nose end the second
+\ shell's, 60 in from the end; the flange's recess over its first 20 after the shells' bolts; then the bore through
+\ between them.
+casting left-of blind-bore :centre 10 mm 0 mm :dia Ø80 mm :depth 40 mm :as drive-seat   ( faces -- solid )
+casting right-of blind-bore :centre 10 mm 0 mm :dia Ø80 mm :depth 60 mm :as nose-seat   ( faces -- solid )
+\ Each shell's bolts: four M6 tapped 12 deep (Ø5) on a Ø70 pitch circle in its seat's floor; at the nose end turned a
+\ quarter's 3-4-5 (36.87°) from the drive end's, so no hole there lies on one here (a cut's walls are the cylinders it
+\ made that the solid had not: two holes on one line are one cylinder twice, cad-core-005), drawn on the end face and
+\ run 72 in, through the seat to 12 past its floor.
+drive-seat floor-of sketch drive-bolts :at 0 mm                    ( faces -- sketch )
+  35 mm 0 mm at Ø5 mm circle                                        ( point2 d -- )
+  0 mm 35 mm at Ø5 mm circle                                        ( point2 d -- )
+  -35 mm 0 mm at Ø5 mm circle                                       ( point2 d -- )
+  0 mm -35 mm at Ø5 mm circle                                       ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+drive-bolts 12 mm to-depth pocket :as drive-tapped                  ( sketch terminator -- solid )
+casting right-of sketch nose-bolts :at 0 mm                        ( faces -- sketch )
+  38 mm 21 mm at Ø5 mm circle                                       ( point2 d -- )
+  -11 mm 28 mm at Ø5 mm circle                                      ( point2 d -- )
+  -18 mm -21 mm at Ø5 mm circle                                     ( point2 d -- )
+  31 mm -28 mm at Ø5 mm circle                                      ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+nose-bolts 72 mm to-depth pocket :as nose-tapped                    ( sketch terminator -- solid )
+\ The flange's recess over the nose seat's first 20.
+casting right-of blind-bore :centre 10 mm 0 mm :dia Ø114 mm :depth 20 mm :as flange-room ( faces -- solid )
+\ Each cap's bolts, about the bore's axis: at the drive end four M6 on Ø100, at the nose end four M8 (Ø6.8) on Ø132,
+\ each 12 deep.
+casting left-of sketch drive-cap-holes :at 0 mm                    ( faces -- sketch )
+  60 mm 0 mm at Ø5 mm circle                                        ( point2 d -- )
+  10 mm 50 mm at Ø5 mm circle                                       ( point2 d -- )
+  -40 mm 0 mm at Ø5 mm circle                                       ( point2 d -- )
+  10 mm -50 mm at Ø5 mm circle                                      ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+drive-cap-holes 12 mm to-depth pocket :as drive-cap-tapped          ( sketch terminator -- solid )
+casting right-of sketch nose-cap-holes :at 0 mm                    ( faces -- sketch )
+  76 mm 0 mm at Ø6.8 mm circle                                      ( point2 d -- )
+  10 mm 66 mm at Ø6.8 mm circle                                     ( point2 d -- )
+  -56 mm 0 mm at Ø6.8 mm circle                                     ( point2 d -- )
+  10 mm -66 mm at Ø6.8 mm circle                                    ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+nose-cap-holes 12 mm to-depth pocket :as nose-cap-tapped            ( sketch terminator -- solid )
+\ The bore through between the seats, Ø56 (the spindle's body is Ø50).
+casting left-of drill-through :centre 10 mm 0 mm :dia Ø56 mm :as bore                   ( faces -- solid )
+\ The holding-down bolts' holes, Ø13 through from the top, on 180 x 136.
+xy sketch holding-down :at 200 mm                                   ( plane -- sketch )
+  20 mm 12 mm at Ø13 mm circle                                      ( point2 d -- )
+  200 mm 12 mm at Ø13 mm circle                                     ( point2 d -- )
+  20 mm 148 mm at Ø13 mm circle                                     ( point2 d -- )
+  200 mm 148 mm at Ø13 mm circle                                    ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+holding-down through pocket :as feet-holes                          ( sketch terminator -- solid )
+
+\ What the housing offers: each shell's seat and bolts, each cap's face and bolts, its bottom and its feet.
+drive-seat floor-of expose :kind face :as drive-shell-seat                                                          ( faces -- interface )
+drive-tapped walls-of expose :kind bolt-circle :nominal Ø5 mm :count 4 off :pcd Ø70 mm :as drive-shell-bolts         ( faces -- interface )
+nose-seat floor-of expose :kind face :as nose-shell-seat                                                            ( faces -- interface )
+nose-tapped walls-of expose :kind bolt-circle :nominal Ø5 mm :count 4 off :pcd Ø70 mm :as nose-shell-bolts           ( faces -- interface )
+casting left-of expose :kind face :as drive-end                                                                     ( faces -- interface )
+drive-cap-tapped walls-of expose :kind bolt-circle :nominal Ø5 mm :count 4 off :pcd Ø100 mm :as drive-cap-bolts      ( faces -- interface )
+casting right-of expose :kind face :as nose-end                                                                     ( faces -- interface )
+nose-cap-tapped walls-of expose :kind bolt-circle :nominal Ø6.8 mm :count 4 off :pcd Ø132 mm :as nose-cap-bolts      ( faces -- interface )
+casting bottom-of expose :kind face :as bottom                                                                      ( faces -- interface )
+feet-holes walls-of expose :kind bolt-pattern :nominal Ø13 mm :count 4 off :across 180 mm :by 136 mm :as feet        ( faces -- interface )

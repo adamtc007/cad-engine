@@ -996,7 +996,7 @@ async fn an_assemblys_build_carries_its_instances_and_interfaces_its_parts() {
     assert_eq!(r["interfaces"][0]["interface"], "journal");
 }
 
-/// The mated headstock, drawn (T3.4), beside its parts: a copy without the
+/// The mated headstock, drawn (T3.4; examples/headstock-capped.cad), beside its parts: a copy without the
 /// SVG and PDF exports, which would start the GUI renderer.
 fn headstock_mated() -> String {
     let examples = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples");
@@ -1011,7 +1011,7 @@ fn headstock_mated() -> String {
     for f in ["spindle-housing-interfaces.cad", "bearing-cap.cad"] {
         put(f, std::fs::read_to_string(examples.join(f)).unwrap());
     }
-    let src = std::fs::read_to_string(examples.join("headstock.cad")).unwrap();
+    let src = std::fs::read_to_string(examples.join("headstock-capped.cad")).unwrap();
     let headless: String = src
         .lines()
         .filter(|l| !l.contains("export :as svg") && !l.contains("export :as pdf"))

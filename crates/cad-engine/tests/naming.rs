@@ -62,11 +62,11 @@ fn a_second_spelling_of_a_name_is_warned() {
 }
 
 /// `cap-1.seat` is `cap-1 interface seat`: the part is transparent in its
-/// instance's scope (cad-core-001 ruling 3), and the headstock checks the
+/// instance's scope (cad-core-001 ruling 3), and the capped headstock checks the
 /// same either way, its mates and their DoF alike.
 #[test]
 fn an_instances_interface_is_named_through_the_instance() {
-    let worded = std::fs::read_to_string("../../examples/headstock.cad").unwrap();
+    let worded = std::fs::read_to_string("../../examples/headstock-capped.cad").unwrap();
     let dotted = worded
         .replace("cap-1 interface seat", "cap-1.seat")
         .replace("housing-1 interface top", "housing-1.top")

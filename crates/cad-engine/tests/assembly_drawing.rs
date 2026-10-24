@@ -31,7 +31,7 @@ use std::path::{Path, PathBuf};
 
 const HOUSING: &str = include_str!("../../../examples/spindle-housing-interfaces.cad");
 const CAP: &str = include_str!("../../../examples/bearing-cap.cad");
-const HEADSTOCK: &str = include_str!("../../../examples/headstock.cad");
+const HEADSTOCK: &str = include_str!("../../../examples/headstock-capped.cad");
 
 const LATHE: &str = include_str!("../../../examples/lathe-stub.cad");
 
@@ -53,7 +53,7 @@ fn design(name: &str, headstock: &str, top: &str) -> (PathBuf, PathBuf) {
     for (f, src) in [
         ("spindle-housing-interfaces.cad", HOUSING.to_owned()),
         ("bearing-cap.cad", CAP.to_owned()),
-        ("headstock.cad", headstock.to_owned()),
+        ("headstock-capped.cad", headstock.to_owned()),
         ("lathe-stub.cad", headless(LATHE)),
     ] {
         std::fs::write(dir.join(f), src).unwrap();
@@ -61,9 +61,9 @@ fn design(name: &str, headstock: &str, top: &str) -> (PathBuf, PathBuf) {
     (dir.join(top), dir.join("out"))
 }
 
-/// examples/headstock.cad, headless, built.
+/// examples/headstock-capped.cad, headless, built.
 fn built(name: &str) -> (Outcome, PathBuf) {
-    let (path, out) = design(name, &headless(HEADSTOCK), "headstock.cad");
+    let (path, out) = design(name, &headless(HEADSTOCK), "headstock-capped.cad");
     let o = build_file_with(&path, &Persistent::new(), &out);
     (o, out)
 }
@@ -160,7 +160,7 @@ fn a_balloon_on_an_instance_drawn_as_nothing_is_refused() {
         "tbd part :as spindle",
     );
     assert_ne!(headstock, HEADSTOCK);
-    let (path, out) = design("nothing", &headless(&headstock), "headstock.cad");
+    let (path, out) = design("nothing", &headless(&headstock), "headstock-capped.cad");
     let o = build_file_with(&path, &Persistent::new(), &out);
     let why: Vec<String> = o
         .failures()
@@ -243,7 +243,7 @@ fn the_lathe_stubs_documents_are_byte_stable() {
         assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
     }
     let root = Path::new("target/engine-out/assembly-drawing");
-    for doc in ["out/Assembly.FCStd", "out/headstock/Assembly.FCStd"] {
+    for doc in ["out/Assembly.FCStd", "out/headstock-capped/Assembly.FCStd"] {
         assert_eq!(
             common::normalised(&root.join("lathe-a").join(doc)),
             common::normalised(&root.join("lathe-b").join(doc)),
@@ -258,7 +258,7 @@ fn the_lathe_stubs_documents_are_byte_stable() {
 #[ignore = "starts the GUI renderer: run with --ignored"]
 fn the_examples_drawings_are_rendered_by_the_gui() {
     for (name, top, stem) in [
-        ("rendered", "headstock.cad", "headstock"),
+        ("rendered", "headstock-capped.cad", "headstock"),
         ("rendered-lathe", "lathe-stub.cad", "lathe-stub"),
     ] {
         let (path, out) = design(name, HEADSTOCK, top);
@@ -296,7 +296,7 @@ fn a_view_over_the_title_block_is_a_warning_at_check() {
             ":at 60 mm 110 mm :as headstock-views",
         );
     assert_ne!(a4, HEADSTOCK);
-    let (path, _) = design("a4", &headless(&a4), "headstock.cad");
+    let (path, _) = design("a4", &headless(&a4), "headstock-capped.cad");
     let r = check_design(&headless(&a4), &lexicon, path.parent().unwrap());
     let red: Vec<String> = r
         .problems()
@@ -325,7 +325,7 @@ fn a_view_over_the_title_block_is_a_warning_at_check() {
         .collect();
     assert_eq!(built.len(), 1, "{built:?}");
     assert!(built[0].contains("`headstock-views.right`"), "{built:?}");
-    let (path, _) = design("a3", &headless(HEADSTOCK), "headstock.cad");
+    let (path, _) = design("a3", &headless(HEADSTOCK), "headstock-capped.cad");
     let r = check_design(&headless(HEADSTOCK), &lexicon, path.parent().unwrap());
     assert!(
         r.problems().iter().all(|p| p.kind.code() != "W0001"),

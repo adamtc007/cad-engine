@@ -1,5 +1,5 @@
 \ A lathe stub (T3.4): the headstock brought in as a sub-assembly, one unit with its own facts, on a tbd bed with an envelope; the bed grounded, the headstock's base mated face-on-face to the bed's top, pending until the bed is designed, placed by hand on it meanwhile; the bill with the headstock's own nested; a sheet with a balloon on each and the bill as a table.
-part "headstock.cad" :as headstock                                          ( -- part )
+part "headstock-capped.cad" :as headstock                                          ( -- part )
 tbd part :as bed :envelope 1000 mm 200 mm 100 mm                            ( -- part )
 bed expose :kind face :as top                                               ( part -- interface )
 bed instance :as bed-1                                                      ( part -- instance )

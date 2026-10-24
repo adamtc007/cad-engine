@@ -1,0 +1,16 @@
+\ The headstock's nose-end cap (T4.5): a disc Ø150, 10 thick, bolted over the flange's recess at the nose end of the
+\ housing on four M8 on a Ø132 pitch circle; the spindle's nose passes through its Ø62 clearance.
+xy sketch disc :at 0 mm                                             ( plane -- sketch )
+  origin Ø150 mm circle :as rim                                     ( point2 d -- )
+  origin Ø62 mm circle :as clearance                                ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+disc 10 mm pad :as cover                                            ( sketch length -- solid )
+xy sketch bolt-holes :at 10 mm                                      ( plane -- sketch )
+  66 mm 0 mm at Ø8.4 mm circle                                      ( point2 d -- )
+  0 mm 66 mm at Ø8.4 mm circle                                      ( point2 d -- )
+  -66 mm 0 mm at Ø8.4 mm circle                                     ( point2 d -- )
+  0 mm -66 mm at Ø8.4 mm circle                                     ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+bolt-holes through pocket :as bolted                                ( sketch terminator -- solid )
+cover bottom-of expose :kind face :as seat                                                    ( faces -- interface )
+bolted walls-of expose :kind bolt-circle :nominal Ø8.4 mm :count 4 off :pcd Ø132 mm :as bolts  ( faces -- interface )

@@ -1,0 +1,16 @@
+\ The headstock's drive-end cap (T4.5): a disc Ø120, 10 thick, bolted over the drive end of the housing's bore on four
+\ M6 on a Ø100 pitch circle; the spindle's drive end passes through its Ø42 clearance.
+xy sketch disc :at 0 mm                                             ( plane -- sketch )
+  origin Ø120 mm circle :as rim                                     ( point2 d -- )
+  origin Ø42 mm circle :as clearance                                ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+disc 10 mm pad :as cover                                            ( sketch length -- solid )
+xy sketch bolt-holes :at 10 mm                                      ( plane -- sketch )
+  50 mm 0 mm at Ø6.6 mm circle                                      ( point2 d -- )
+  0 mm 50 mm at Ø6.6 mm circle                                      ( point2 d -- )
+  -50 mm 0 mm at Ø6.6 mm circle                                     ( point2 d -- )
+  0 mm -50 mm at Ø6.6 mm circle                                     ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+bolt-holes through pocket :as bolted                                ( sketch terminator -- solid )
+cover bottom-of expose :kind face :as seat                                                    ( faces -- interface )
+bolted walls-of expose :kind bolt-circle :nominal Ø6.6 mm :count 4 off :pcd Ø100 mm :as bolts  ( faces -- interface )

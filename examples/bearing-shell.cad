@@ -5,9 +5,19 @@ xy sketch section :at 0 mm                                                  ( pl
   lobe 5 off polar :about z                                                 ( element count -- )
 end-sketch                                                                  ( sketch -- )
 section 40 mm pad :as shell                                                 ( sketch length -- solid )
+\ Its bolts (T4.5): four M6 clearance holes Ø6.6 through on a Ø70 pitch circle, clear of the lobes (which reach 28 from
+\ the axis), so the shell is bolted to the seat it is pressed into.
+xy sketch bolt-holes :at 40 mm                                              ( plane -- sketch )
+  35 mm 0 mm at Ø6.6 mm circle                                              ( point2 d -- )
+  0 mm 35 mm at Ø6.6 mm circle                                              ( point2 d -- )
+  -35 mm 0 mm at Ø6.6 mm circle                                             ( point2 d -- )
+  0 mm -35 mm at Ø6.6 mm circle                                             ( point2 d -- )
+end-sketch                                                                  ( sketch -- )
+bolt-holes through pocket :as bolted                                        ( sketch terminator -- solid )
 shell.lobe faces-of expose :kind bore :nominal Ø40 mm :fit H7 :as bearing   ( faces -- interface )
 shell top-of expose :kind face :as end-face                                 ( faces -- interface )
 shell.rim face-of expose :kind journal :nominal Ø80 mm :as outside          ( faces -- interface )
+bolted walls-of expose :kind bolt-circle :nominal Ø6.6 mm :count 4 off :pcd Ø70 mm :as bolts  ( faces -- interface )
 
 \ The drawing: the shell on one A4 sheet, its end view and its side at 1:1; the rim Ø80 and a lobe's R24 on the end view.
 \ Written out as DXF headless.

@@ -1,31 +1,50 @@
-\ The headstock mated (T3.2): the spindle housing grounded; a bearing cap seated on its top and one under its bottom, each bolted through the feet, where the solver puts them; the tbd spindle's journal in the bore, pending until it is designed, laid out clear meanwhile. The lower cap's outer face is exposed outward, the face the headstock stands on.
-part "spindle-housing-interfaces.cad" :as housing                          ( -- part )
-part "bearing-cap.cad" :as cap                                              ( -- part )
-tbd part :as spindle :envelope Ø50 mm 300 mm                                ( -- part )
-spindle expose :kind journal :nominal Ø40 mm :as journal                    ( part -- interface )
+\ The headstock (T4.5): the housing grounded; a five-lobe bearing shell seated in each end of its bore and bolted to the
+\ seat's floor (face and bolt circle: fixed); the spindle running in the drive-end shell, its journal-1 in the lobed bore
+\ and its shoulder-1 on the shell's end (revolute: the spindle free only to turn); a cap bolted over each end (fixed).
+\ The spindle's journal-2 runs in the nose-end shell too, and a mate saying so would join the spindle to the housing
+\ by a second path: a closed loop, which the solver does not place (Law 8: an explicit gap, refused when it is made,
+\ cad-core-005). The spindle is placed from the drive-end shell alone; its journal-2 lies in the nose-end shell's bore
+\ by the layout, which the build's interference check confirms. The housing's bottom and its holding-down bolts are
+\ exposed outward: what the headstock stands on the bed's seat by.
+part "headstock-housing.cad" :as housing                                    ( -- part )
+part "bearing-shell.cad" :as lobed-shell                                    ( -- part )
+part "spindle.cad" :as lathe-spindle                                        ( -- part )
+part "drive-cap.cad" :as drive-cap                                          ( -- part )
+part "nose-cap.cad" :as nose-cap                                            ( -- part )
 housing instance :as housing-1                                              ( part -- instance )
 housing-1 ground                                                            ( instance -- )
-cap instance :as cap-1                                                      ( part -- instance )
-cap instance :as cap-2                                                      ( part -- instance )
-spindle instance :as spindle-1                                              ( part -- instance )
-spindle-1 place :at 60 mm 200 mm 0 mm                                       ( instance -- instance )
-cap-1 interface seat housing-1 interface top mate :as cap-1-seated          ( interface interface -- )
-cap-1 interface bolt-holes housing-1 interface feet mate :as cap-1-bolted   ( interface interface -- )
-cap-2 interface seat housing-1 interface bottom mate :as cap-2-seated       ( interface interface -- )
-cap-2 interface bolt-holes housing-1 interface feet mate :as cap-2-bolted   ( interface interface -- )
-spindle-1 interface journal housing-1 interface bore mate :as spindle-in-bore  ( interface interface -- )
-cap-2 interface top expose :kind face :as base                             ( interface -- interface )
+lobed-shell instance :as shell-1                                            ( part -- instance )
+lobed-shell instance :as shell-2                                            ( part -- instance )
+lathe-spindle instance :as spindle-1                                        ( part -- instance )
+drive-cap instance :as cap-1                                                ( part -- instance )
+nose-cap instance :as cap-2                                                 ( part -- instance )
+shell-1.end-face housing-1.drive-shell-seat mate :as shell-1-seated         ( interface interface -- )
+shell-1.bolts housing-1.drive-shell-bolts mate :as shell-1-bolted           ( interface interface -- )
+shell-2.end-face housing-1.nose-shell-seat mate :as shell-2-seated          ( interface interface -- )
+shell-2.bolts housing-1.nose-shell-bolts mate :as shell-2-bolted            ( interface interface -- )
+spindle-1.bearing-1 shell-1.bearing mate :as running                        ( interface interface -- )
+spindle-1.seat-1 shell-1.end-face mate :as located                          ( interface interface -- )
+cap-1.seat housing-1.drive-end mate :as cap-1-seated                        ( interface interface -- )
+cap-1.bolts housing-1.drive-cap-bolts mate :as cap-1-bolted                 ( interface interface -- )
+cap-2.seat housing-1.nose-end mate :as cap-2-seated                         ( interface interface -- )
+cap-2.bolts housing-1.nose-cap-bolts mate :as cap-2-bolted                  ( interface interface -- )
+housing-1.bottom expose :kind face :as base                                 ( interface -- interface )
+housing-1.feet expose :kind bolt-pattern :as feet                           ( interface -- interface )
 
-\ The drawing (T3.4): the bill of materials; the assembly's links on one A3 sheet as a third-angle group at 1:2, a balloon on each instance showing its item (the tbd spindle's square), the bill as a table, the caps' seats dimensioned centre to centre; DXF headless, SVG and PDF by the GUI.
+\ The drawing: the bill of materials; the headstock on one A3 sheet as a third-angle group at 1:2, a balloon on each
+\ instance showing its item, the bill as a table; the housing's length between the caps' seats on the front view and
+\ the centre height (the bottom to the spindle's axis) on the end view (the bearings' spacing is inside the housing:
+\ the view draws no vertex there, so it is the spindle drawing's, body-length). DXF headless.
 bom                                                                                       ( -- )
-sheet :size A3 :title "Headstock" :number "SH-ASM-001" :revision "A" :date "2026-10-22" :drawn-by "cad-engine" :as drawing  ( -- sheet )
-assembly drawing views :from front right :scale 1:2 :at 100 mm 165 mm :as headstock-views ( assembly sheet -- views )
+sheet :size A3 :title "Headstock" :number "SH-ASM-001" :revision "B" :date "2026-10-24" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+assembly drawing views :from front right :scale 1:2 :at 120 mm 175 mm :as headstock-views ( assembly sheet -- views )
 housing-1 headstock-views front-of balloon :item auto :as housing-balloon                ( instance view -- )
+shell-1 headstock-views front-of balloon :item auto :as shell-1-balloon                  ( instance view -- )
+shell-2 headstock-views front-of balloon :item auto :as shell-2-balloon                  ( instance view -- )
+spindle-1 headstock-views front-of balloon :item auto :as spindle-balloon                ( instance view -- )
 cap-1 headstock-views front-of balloon :item auto :as cap-1-balloon                      ( instance view -- )
 cap-2 headstock-views front-of balloon :item auto :as cap-2-balloon                      ( instance view -- )
-spindle-1 headstock-views front-of balloon :item auto :as spindle-balloon                ( instance view -- )
 drawing bom-table :at 120 mm 45 mm :as parts-list                                         ( sheet -- )
-cap-1 interface seat cap-2 interface seat headstock-views front-of dimension :kind distance-y :offset -45 mm -56 mm :as seat-centres  ( interface interface view -- )
+cap-1.seat cap-2.seat headstock-views front-of dimension :kind distance-x :offset 0 mm -62 mm :as housing-length  ( interface interface view -- )
+housing-1.bottom spindle-1.bearing-1 headstock-views right-of dimension :kind distance-y :offset 50 mm 0 mm :as centre-height  ( interface interface view -- )
 drawing export :as dxf :to headstock.dxf                                                  ( sheet -- )
-drawing export :as svg :to headstock.svg                                                  ( sheet -- )
-drawing export :as pdf :to headstock.pdf                                                  ( sheet -- )

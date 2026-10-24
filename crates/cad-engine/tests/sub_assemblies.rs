@@ -29,7 +29,7 @@ use std::path::{Path, PathBuf};
 
 const HOUSING: &str = include_str!("../../../examples/spindle-housing-interfaces.cad");
 const CAP: &str = include_str!("../../../examples/bearing-cap.cad");
-const HEADSTOCK: &str = include_str!("../../../examples/headstock.cad");
+const HEADSTOCK: &str = include_str!("../../../examples/headstock-capped.cad");
 
 /// The headstock mated, above its drawing (T3.4 step 4; its own `base`
 /// exposed outward): what these tests add to.

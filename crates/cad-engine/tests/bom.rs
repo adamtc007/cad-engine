@@ -23,7 +23,7 @@ use std::path::{Path, PathBuf};
 
 const HOUSING: &str = include_str!("../../../examples/spindle-housing-interfaces.cad");
 const CAP: &str = include_str!("../../../examples/bearing-cap.cad");
-const HEADSTOCK: &str = include_str!("../../../examples/headstock.cad");
+const HEADSTOCK: &str = include_str!("../../../examples/headstock-capped.cad");
 
 fn design(name: &str, headstock: &str, top: Option<&str>) -> (PathBuf, PathBuf) {
     let dir = Path::new("target/engine-out/bom").join(name);
