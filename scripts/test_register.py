@@ -390,23 +390,145 @@ class Register(unittest.TestCase):
         self.assertNotIn("| REG-A1 |", text)
         self.assertIn("parses no source", text)
 
-    def test_the_written_v0_3_re_proposes_nothing_v0_1_or_v0_2_ruled(self):
-        """The register's own file (docs/eop, written by `proposals --version
-        0.3`): a proposal there that a ruled register already ruled is a
-        defect in the register (cad-core-007 ruling 5)."""
+    def written_re_proposes_nothing_ruled(self, version, before, least):
+        """The register's own file (docs/eop, written by `proposals
+        --version`): a proposal there that a ruled register already ruled is
+        a defect in the register (cad-core-007 ruling 5)."""
         eop = register.ROOT / "docs" / "eop"
-        v3 = eop / "EOP-REGISTER-CAD-001_v0.3.md"
-        if not v3.exists():
-            self.skipTest("v0.3 not written yet")
-        ruled = {r["ident"]: r for r in register.read_ruled([eop / "EOP-REGISTER-CAD-001_v0.1.md", eop / "EOP-REGISTER-CAD-001_v0.2.md"])}
-        self.assertGreaterEqual(len(ruled), 10)
+        mine = eop / f"EOP-REGISTER-CAD-001_v{version}.md"
+        if not mine.exists():
+            self.skipTest(f"v{version} not written yet")
+        ruled = {r["ident"]: r for r in register.read_ruled([eop / f"EOP-REGISTER-CAD-001_v{v}.md" for v in before])}
+        self.assertGreaterEqual(len(ruled), least)
         again = []
-        for line in v3.read_text().splitlines():
+        for line in mine.read_text().splitlines():
             if line.startswith("| REG-"):
                 c = register.cells(line)
                 if register.ident(c[1].strip("()"), c[2]) in ruled:
                     again.append(f"{c[0]}: {c[2]}")
         self.assertEqual(again, [])
+
+    def test_the_written_v0_3_re_proposes_nothing_v0_1_or_v0_2_ruled(self):
+        self.written_re_proposes_nothing_ruled("0.3", ["0.1", "0.2"], 10)
+
+    # ------------------------------------------------ v0.4 (cad-core-009)
+
+    def test_the_written_v0_4_re_proposes_nothing_v0_1_to_v0_3_ruled(self):
+        self.written_re_proposes_nothing_ruled("0.4", ["0.1", "0.2", "0.3"], 20)
+
+    def six(self):
+        """v0.3's six through-circle rows (REG-A1, A4–A8), each two designs
+        of its own family: a circle pocketed through, settled
+        (+2,+3,+1,+3,0,+1), sketched on a plane or on a face, into a pad, a
+        fillet or a boss."""
+        before = {
+            "pad": None,
+            "fillet": ("round", "fillet", [], "predicted", (16, 24, 10, 10, 0, 0), None,
+                       record("fillet", extent="edges sides-of edges-of vertical", length=3)),
+            "boss": ("spigot", "pad", ["circle"], "predicted", (2, 3, 2, 3, 0, 0), None,
+                     record("pad", "circle", placed="front-of", length=5)),
+        }
+        classes = [("plane", "pad"), ("back-of", "fillet"), ("back-of", "boss"),
+                   ("bottom-of", "boss"), ("left-of", "fillet"), ("right-of", "fillet")]
+        designs = {}
+        for k, (placed, onto) in enumerate(classes):
+            for j in range(2):
+                steps, records = [], {}
+                if before[onto]:
+                    *step, rec = before[onto]
+                    steps.append(tuple(step))
+                    records[step[0]] = rec
+                steps.append(("bore", "pocket", ["circle"], "settled", (2, 3, 1, 3, 0, 1), "NeedsRehearsal(BooleanWithBase)"))
+                records["bore"] = record("pocket", "circle", "through", placed, hole=0.2)
+                designs[f"t{k}-{j}"] = design(40 + 10 * k, 30 + 5 * j, 10 + j, steps=steps, records=records)
+        return designs
+
+    def test_v0_4_merges_proposals_equal_up_to_the_face_into_one(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = self.root = Path(tmp.name)
+        write(tmp.name, self.six(), sourceless=True)
+        read = lambda v: register.Corpus(root / "facts", root / "corpus", root / "receipts", root / "examples", sourceless=True, version=v)
+        # v0.3 as it was: six rows
+        v3 = [p for p in register.run(read("0.3"))["proposals"] if p.pattern == "a"]
+        self.assertEqual(len(v3), 6, "\n".join(p.proposal for p in v3))
+        # v0.4: one row, its faces and what it went into stated, no condition
+        res = register.run(read("0.4"))
+        a = [p for p in res["proposals"] if p.pattern == "a"]
+        self.assertEqual(len(a), 1, "\n".join(p.proposal for p in a))
+        m = a[0]
+        self.assertEqual(m.proposal, "Appendix B row: pocket through of circle on a plane face → (+2,+3,+1,+3,0,+1), promoted from `NeedsRehearsal(BooleanWithBase)` to predicted")
+        for part in ("sketched on a plane face (", "back-of", "bottom-of", "left-of", "the solid's right face", "a datum plane",
+                     "into any of: fillet edges sides-of edges-of vertical; pad of 4 line; pad of circle", "merged from 6 proposals"):
+            self.assertIn(part, m.condition)
+        self.assertIn("12 steps settled (+2,+3,+1,+3,0,+1), 12 designs", m.evidence)
+        self.assertEqual(len(m.members), 6)
+        # the six ruled (v0.3's Ruling column): the merged row is subtracted
+        ruled = register.read_ruled([self.ruled_file([(f"REG-A{i}", "a", p.proposal, "accepted as one row") for i, p in enumerate(v3, 1)])])
+        res = register.run(read("0.4"), ruled)
+        self.assertFalse(any(p.pattern == "a" for p in res["proposals"]))
+        self.assertEqual([(p.pattern, len(before)) for p, before in res["subtracted"] if p.pattern == "a"], [("a", 6)])
+        # five of the six ruled: the sixth is not, so the row stands
+        ruled = register.read_ruled([self.ruled_file([(f"REG-A{i}", "a", p.proposal, "accepted") for i, p in enumerate(v3[:5], 1)])])
+        self.assertEqual(len([p for p in register.run(read("0.4"), ruled)["proposals"] if p.pattern == "a"]), 1)
+
+    def outlined(self):
+        """Two designs whose outlines hold a circle drilled through at the
+        design's level, and a counterbore inside a derived word in one and
+        written out in the other two; their sources are not designs."""
+        def node(path, kind, elements=(), collapsed=False, children=()):
+            kids = [{"kind": "sketch", "path": f"{path}-sk", "children": [{"kind": e} for e in elements]}] if elements else []
+            n = {"kind": kind, "path": path, "children": kids + list(children)}
+            if collapsed:
+                n["collapsed"] = True
+            return n
+
+        designs, outlines = {}, {}
+        for name, word in (("u-plate", True), ("v-plate", False), ("w-plate", False)):
+            steps = [("hole", "pocket", ["circle"], "predicted", (2, 3, 1, 3, 0, 1), None),
+                     ("recess", "pocket", ["circle"], "predicted", (2, 3, 2, 3, 0, 0), None),
+                     ("shank", "pocket", ["circle"], "predicted", (2, 3, 1, 3, 0, 1), None)]
+            records = {"hole": record("pocket", "circle", "through", "top-of"),
+                       "recess": record("pocket", "circle", "to-depth", "top-of", 2),
+                       "shank": record("pocket", "circle", "through", "floor-of")}
+            designs[name] = design(50, 40, 10, steps=steps, records=records)
+            pair = [node("recess", "pocket", ["circle"]), node("shank", "pocket", ["circle"])]
+            kids = [node("block", "pad", ["line"] * 4), node("hole", "pocket", ["circle"])]
+            kids += [node("cb", "counterbore", collapsed=True, children=pair)] if word else pair
+            outlines[name] = {"outline": {"kind": "design", "path": "", "children": kids}}
+        return designs, outlines
+
+    def test_v0_4_runs_pattern_c_from_the_outline_and_parses_no_source(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = self.root = Path(tmp.name)
+        designs, outlines = self.outlined()
+        write(tmp.name, designs, outlines, sourceless=True)
+        for f in (root / "examples").glob("*.cad"):
+            f.write_text("this is not a design ( and would not tokenise")
+        read = lambda: register.Corpus(root / "facts", root / "corpus", root / "receipts", root / "examples", sourceless=True, version="0.4")
+        corpus = read()
+        self.assertEqual(corpus.sources, {})
+        res = register.run(corpus)
+        c = {p.proposal.split("`")[1].split()[0]: p for p in res["proposals"] if p.pattern == "c"}
+        # the block, the circle drilled through and the one bored blind:
+        # words the shop names, each in two designs or more
+        self.assertEqual(sorted(c), ["blind-bore", "drill-through", "stock"], [u.what for u in res["unruled"] if u.pattern == "c"])
+        c = [c["drill-through"]]
+        self.assertIn("`drill-through ( faces point2… :dia d -- solid )`", c[0].proposal)
+        self.assertIn("`pocket through of circle`", c[0].condition)
+        self.assertIn("no source", c[0].condition)
+        self.assertIn("in 3 designs (u-plate, v-plate, w-plate)", c[0].evidence)
+        # the counterbore written out is the derived word's body
+        cb = [u for u in res["unruled"] if u.pattern == "c" and u.what.startswith("`pocket to-depth of circle | pocket through of circle`")]
+        self.assertEqual(len(cb), 1, [u.what for u in res["unruled"]])
+        self.assertIn("already a word: `counterbore` expands to it", cb[0].why)
+        self.assertFalse(any(u.pattern == "c" and u.what.startswith("not run") for u in res["unruled"]))
+        # ruled before (v0.2's REG-C2, a library word): subtracted
+        ruled = register.read_ruled([self.ruled_file([("REG-C2", "c", c[0].proposal, "library word, not base")])])
+        res = register.run(read(), ruled)
+        self.assertEqual(sorted(p.proposal.split("`")[1].split()[0] for p in res["proposals"] if p.pattern == "c"), ["blind-bore", "stock"])
+        self.assertEqual([(p.pattern, [r["id"] for r in b]) for p, b in res["subtracted"]], [("c", ["REG-C2"])])
 
 
 if __name__ == "__main__":

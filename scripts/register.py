@@ -690,9 +690,12 @@ def test_refutations(name, facts):
 
 
 class Corpus:
-    def __init__(self, facts, corpus, receipts, examples, vs=None, tests=None, sourceless=False):
+    def __init__(self, facts, corpus, receipts, examples, vs=None, tests=None, sourceless=False, version=None):
         # v0.3 (cad-core-007 ruling 6): no source read; `examples` unused
         self.sourceless = sourceless
+        # the run: from v0.4 (cad-core-008 rulings 1, 6) proposals equal up to
+        # the face are merged, and (c) reads the outline's word sequences
+        self.version = float(version) if version else (0.3 if sourceless else 0.1)
         self.observed = read_observed(vs)
         self.facts = read_facts(facts)
         self.receipts = read_receipts(receipts)
@@ -766,6 +769,8 @@ PLACED = {
     "floor-of": "the floor of the cut before it",
     "top-of": "the top of the solid it goes into",
     "xy": "a datum plane",
+    # the record's word for a sketch on a plane, not a face (cad-core-004 ruling 5)
+    "plane": "a datum plane",
     "face-of": "a face named by provenance",
     "right-of": "the solid's right face",
     "a-named-face": "a face named by the author (adopted or exposed)",
@@ -864,6 +869,9 @@ def pattern_a(corpus):
                     keys + support(corpus.receipts, terms),
                 )
             )
+            proposals[-1].steps = ss
+    if corpus.version >= 0.4:
+        proposals = merge_faces(proposals)
     # a delta recurring over steps of one kind in several families, where
     # no class holding it was proposed: a frequency, not a rule
     by = defaultdict(list)
@@ -882,6 +890,57 @@ def pattern_a(corpus):
                 )
             )
     return proposals, unruled
+
+
+def merge_faces(proposals):
+    """Pattern (a)'s proposals equal up to the face (v0.4, cad-core-008
+    ruling 6: the face's name is not a condition): one class but for where
+    its sketch lies and what it went into, one delta, is one row. Each
+    member's ident is kept, so the merged row is subtracted where every
+    member was ruled."""
+    groups, order = defaultdict(list), []
+    for p in proposals:
+        f = p.steps[0]
+        key = (f.kind, f.profile, f.extent, f.why, f.delta)
+        if key not in groups:
+            order.append(key)
+        groups[key].append(p)
+    out = []
+    for key in order:
+        ps = groups[key]
+        if len(ps) == 1:
+            out.append(ps[0])
+            continue
+        kind, profile, extent, why, delta = key
+        ss = [s for p in ps for s in p.steps]
+        designs = sorted({s.example for s in ss})
+        families = sorted({s.blank for s in ss})
+        placed = sorted({s.placed for s in ss})
+        onto = sorted({s.onto for s in ss})
+        f = ss[0]
+        prof = "a circle" if profile == "circle" else f"a profile of {profile}"
+        bits = [f"a {kind} of {prof}" if profile not in ("-", "?") else f"a {kind}"]
+        if extent in EXTENT:
+            bits.append(EXTENT[extent])
+        elif extent not in ("-", "?"):
+            bits.append(f"on {extent}")
+        bits.append("sketched on a plane face (" + ", ".join(PLACED.get(x, x) for x in placed) + "), its outline strictly inside that face")
+        bits.append("into any of: " + "; ".join(onto))
+        bits.append(f"merged from {len(ps)} proposals equal up to the face: the face's name is not a condition (cad-core-008 ruling 6)")
+        m = Proposal(
+            "a",
+            "Appendix B row: " + " ".join(
+                x for x in (kind, extent if extent != "-" else "", f"of {profile}" if profile != "-" else "", "on a plane face") if x
+            ) + f" → {fmt_delta(delta)}, promoted from `{why}` to predicted",
+            ", ".join(bits),
+            f"{len(ss)} steps settled {fmt_delta(delta)}, {len(designs)} designs ({', '.join(designs)}), {len(families)} families; no step of the class settled otherwise",
+            "Appendix B",
+            list(dict.fromkeys(k for p in ps for k in p.support)),
+        )
+        m.steps = ss
+        m.members = [ident("a", p.proposal) for p in ps]
+        out.append(m)
+    return out
 
 
 def literal_mm(tok):
@@ -1211,6 +1270,8 @@ def heterogeneous(sig):
 def pattern_c(corpus):
     """(c) The same word sequence across designs → a derived word."""
     proposals, unruled = [], []
+    if corpus.version >= 0.4:
+        return pattern_c_outline(corpus)
     if corpus.sourceless:
         # a word sequence is the source's own text: from v0.3 the register
         # reads none (cad-core-007 ruling 6), so (c) is not run
@@ -1277,6 +1338,158 @@ def pattern_c(corpus):
                 f"{len(hits)} uses in {len(designs)} designs ({', '.join(designs)}), {len(families)} famil{'y' if len(families) == 1 else 'ies'}",
                 "pack word (shop library)",
                 [f"{n} line {u[0].line}" for n, u in hits],
+            )
+        )
+    return proposals, unruled
+
+
+FEATURES = {"pad", "pocket", "fillet", "chamfer", "revolve", "groove", "pattern", "hole", "loft", "sweep", "mirror", "boolean", "import"}
+
+# A derived word's name from the outline (v0.4): the units the source-read
+# names took, as the board's tree and the step records give them. The test,
+# the name (its signature and gloss are NAMES'), on a unit's token and its
+# place in its level.
+OUTLINE_NAMES = [
+    (lambda t, first, placed: first and placed == "plane" and t == "pad of 4 line", "stock"),
+    (lambda t, first, placed: re.fullmatch(r"pocket through of (\d+ )?circle", t) is not None, "drill-through"),
+    (lambda t, first, placed: re.fullmatch(r"pocket to-depth of (\d+ )?circle", t) is not None, "blind-bore"),
+    (lambda t, first, placed: t == "fillet edges sides-of edges-of vertical", "round-corners"),
+]
+
+
+def profile_from(node):
+    """A feature node's profile from its sketch's elements in the outline:
+    `4 line`, `circle`, `2 circle` (as the record writes it)."""
+    kinds = Counter()
+    for c in node.get("children", []):
+        if c.get("kind") == "sketch":
+            for e in c.get("children", []):
+                kinds[e.get("kind", "?")] += 1
+    return " ".join(f"{n} {k}" if n > 1 else k for k, n in sorted(kinds.items())) or "-"
+
+
+def unit_token(node, records):
+    """A feature node as a word of the outline's sequence: its kind, its
+    extent and profile from its record where the build has one, else from
+    the tree. Where its sketch lies, beside it."""
+    rec = records.get(node.get("path")) or records.get(node.get("name"))
+    if rec is None:
+        # a step with no record (a part's, built inside an assembly): its
+        # extent is not known, and is not guessed
+        return " ".join([node.get("kind", "?"), "?", "of", profile_from(node)]), "?"
+    kind = rec.get("kind") or node.get("kind", "?")
+    extent = rec.get("extent", "-")
+    profile = rec.get("profile") or profile_from(node)
+    words = [kind]
+    if extent not in ("-", "?", None):
+        words.append(extent)
+    if profile not in ("-", "?", None):
+        words += ["of", profile]
+    return " ".join(words), rec.get("placed", "?")
+
+
+def outline_levels(outline, records):
+    """The outline's word sequences: each level of the board's tree (a
+    design's, a part's, a derived word's body) as its feature units in
+    history order, and each derived word's body (its kind, a collapsed
+    node's) as the shape it expands to."""
+    levels, bodies = [], {}
+
+    def flat(node):
+        out = []
+        for c in node.get("children", []):
+            if c.get("same"):
+                continue
+            if c.get("kind") in FEATURES:
+                out.append(unit_token(c, records)[0])
+            elif c.get("collapsed"):
+                out += flat(c)
+        return out
+
+    def walk(node, inside):
+        seq = []
+        for c in node.get("children", []):
+            if c.get("same"):
+                continue
+            k = c.get("kind")
+            if k in FEATURES:
+                tok, placed = unit_token(c, records)
+                seq.append((c.get("path"), tok, placed))
+            elif c.get("collapsed"):
+                bodies.setdefault(" | ".join(flat(c)), k)
+                walk(c, k)
+            elif k not in ("sketch", "interface", "dimension", "view", "view-group", "balloon", "sheet", "bom", "bom-table", "mate", "datum"):
+                walk(c, inside)
+        if seq:
+            levels.append((inside, seq))
+
+    root = (outline or {}).get("outline") or {}
+    walk(root, None)
+    return levels, bodies
+
+
+def pattern_c_outline(corpus):
+    """(c) from v0.4 (cad-core-008 ruling 1): the same word sequence across
+    designs, read from the outline (the board's tree), each unit's class
+    from its step's record, so no source is parsed. A sequence is one unit
+    or two in a row at one level outside a derived word; a derived word's
+    body (a collapsed node) is what it expands to. Named by the units the
+    source-read names took; whether a unit's sketch is referred to by
+    anything else is the source's to say, and is not judged here."""
+    proposals, unruled = [], []
+    occ, defined = defaultdict(list), {}
+    for name, outline in sorted(corpus.outlines.items()):
+        b = corpus.builds.get(name, {})
+        records = {f["feature"]: f.get("record") or {} for f in b.get("features", [])}
+        levels, bodies = outline_levels(outline, records)
+        for body, word in bodies.items():
+            if body:
+                defined.setdefault(body, word)
+        for inside, seq in levels:
+            if inside is not None:
+                continue
+            for i, (path, tok, placed) in enumerate(seq):
+                occ[tok].append((name, path, i == 0, placed))
+                if i + 1 < len(seq):
+                    occ[f"{tok} | {seq[i + 1][1]}"].append((name, path, False, placed))
+    named = defaultdict(list)
+    for shape, hits in sorted(occ.items(), key=lambda kv: (-len({h[0] for h in kv[1]}), kv[0])):
+        designs = sorted({h[0] for h in hits})
+        if len(designs) < 2 or len(shape.replace("|", " ").split()) < 3:
+            continue
+        families = sorted({family_of(n, corpus.builds.get(n, {}), corpus.facts) for n in designs})
+        keys = [f"{n} outline {p}" for n, p, _, _ in hits]
+        what = f"`{shape}`: {len(hits)} times in {len(designs)} designs ({', '.join(designs)}), {len(families)} families"
+        if "?" in shape.split():
+            unruled.append(Unruled("c", what, "evidence without a record: a step of a part built inside an assembly carries no record in the build, so its class is not known (`?`)", keys))
+            continue
+        if shape in defined:
+            unruled.append(Unruled("c", what, f"already a word: `{defined[shape]}` expands to it", keys))
+            continue
+        fits = [(nm, [h for h in hits if test(shape, h[2], h[3])]) for test, nm in OUTLINE_NAMES]
+        fits = [(nm, hs) for nm, hs in fits if hs]
+        if not fits:
+            unruled.append(Unruled("c", what, "evidence without a word: no drawing-office action names it (a sequence, not yet a word)", keys))
+            continue
+        nm, hs = fits[0]
+        if len({h[0] for h in hs}) < 2:
+            unruled.append(Unruled("c", what, f"named `{nm}` only where its condition holds, and that is one design", keys))
+            continue
+        named[nm].append((shape, hs))
+    for nm, shapes in named.items():
+        e = next(x for x in NAMES if x[1] == nm)
+        hits = [h for _, hs in shapes for h in hs]
+        designs = sorted({h[0] for h in hits})
+        families = sorted({family_of(n, corpus.builds.get(n, {}), corpus.facts) for n in designs})
+        proposals.append(
+            Proposal(
+                "c",
+                f"pack word `{nm} {e[2]}`: {e[3]}",
+                "what it factors, read from the outline and the step records: " + "; ".join(f"`{sh}`" for sh, _ in shapes)
+                + f"; heterogeneous positional inputs {heterogeneous(e[2])} (rule 11 allows two); whether its sketch is referred to by anything else is not read (no source)",
+                f"{len(hits)} uses in {len(designs)} designs ({', '.join(designs)}), {len(families)} famil{'y' if len(families) == 1 else 'ies'}",
+                "pack word (shop library)",
+                [f"{n} outline {p}" for n, p, _, _ in hits],
             )
         )
     return proposals, unruled
@@ -1450,6 +1663,11 @@ def run(corpus, ruled=()):
     proposals, subtracted = [], []
     for p in pa + pb + pc + pd + pe:
         before = known.get(ident(p.pattern, p.proposal))
+        members = getattr(p, "members", None)
+        if not before and members and all(m in known for m in members):
+            # a merged row whose every member was ruled (v0.4)
+            before = [r for m in members for r in known[m]]
+            before = [r for i, r in enumerate(before) if r not in before[:i]]
         if before:
             subtracted.append((p, before))
         else:
@@ -1665,6 +1883,12 @@ RUNS = {
         "cad-core-008",
         " The third run parses no source (cad-core-007 ruling 6): each step's class, its conditions and its ratios across a wall (r/t, depth over thickness, hole diameter over wall) are the record the board writes, a design's family is the kernel's shape of its first solid (its hash in the facts), and pattern (c), whose evidence is the source's text, is not run. It subtracts every proposal v0.1 and v0.2 ruled (ruling 5): one proposed again is listed under \"Ruled before\" with its ruling and takes no id, and a ruled proposal re-proposed is a failure of `scripts/test_register.py`. Its ids are its own.",
     ),
+    "0.4": (
+        "fourth run",
+        "(T5.1)",
+        "cad-core-009",
+        " The fourth run parses no source, as the third (cad-core-007 ruling 6), and runs pattern (c) again from the outline's word sequences (cad-core-008 ruling 1): each level of the board's tree, a unit a feature node with its class from its step's record, a derived word's body the collapsed node it is. Proposals of pattern (a) equal up to the face (where the sketch lies and what it went into) are merged into one row (ruling 6: the face's name is not a condition). It subtracts every proposal v0.1, v0.2 and v0.3 ruled; a merged row is subtracted where every proposal merged into it was ruled. Its ids are its own.",
+    ),
 }
 
 
@@ -1718,7 +1942,7 @@ def main():
         collect(args)
         return
     sourceless = float(args.version) >= 0.3
-    corpus = Corpus(args.facts, args.corpus, args.receipts, args.examples, args.vs, args.tests, sourceless)
+    corpus = Corpus(args.facts, args.corpus, args.receipts, args.examples, args.vs, args.tests, sourceless, args.version)
     ruled = []
     if sourceless:
         earlier = args.ruled if args.ruled is not None else [
