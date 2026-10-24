@@ -33,15 +33,15 @@ housing-1.feet expose :kind bolt-pattern :as feet                           ( in
 spindle-1.drive-journal expose :kind journal :as drive-end                  ( interface -- interface )
 
 \ The drawing: the bill of materials; the headstock on one A3 sheet as a third-angle group at 1:2, a balloon on each
-\ instance showing its item, the bill as a table; the housing's length between the caps' seats on the front view and
-\ the centre height (the bottom to the spindle's axis) on the end view (the bearings' spacing is inside the housing:
-\ the view draws no vertex there, so it is the spindle drawing's, body-length). DXF headless.
+\ instance the views show, its item, the bill as a table; the housing's length between the caps' seats on the front view
+\ and the centre height (the bottom to the spindle's axis) on the end view (the bearings' spacing is inside the housing:
+\ the view draws no vertex there, so it is the spindle drawing's, body-length). The shells are inside the housing and
+\ show no edge in either view: a balloon on one is refused (cad-core-006 ruling 3), and a section that cuts them is not
+\ yet a word of an assembly's drawing, so they are in the bill and the table, not ballooned. DXF headless.
 bom                                                                                       ( -- )
 sheet :size A3 :title "Headstock" :number "SH-ASM-001" :revision "B" :date "2026-10-24" :drawn-by "cad-engine" :as drawing  ( -- sheet )
 assembly drawing views :from front right :scale 1:2 :at 120 mm 175 mm :as headstock-views ( assembly sheet -- views )
 housing-1 headstock-views front-of balloon :item auto :as housing-balloon                ( instance view -- )
-shell-1 headstock-views front-of balloon :item auto :as shell-1-balloon                  ( instance view -- )
-shell-2 headstock-views front-of balloon :item auto :as shell-2-balloon                  ( instance view -- )
 spindle-1 headstock-views front-of balloon :item auto :as spindle-balloon                ( instance view -- )
 cap-1 headstock-views front-of balloon :item auto :as cap-1-balloon                      ( instance view -- )
 cap-2 headstock-views front-of balloon :item auto :as cap-2-balloon                      ( instance view -- )

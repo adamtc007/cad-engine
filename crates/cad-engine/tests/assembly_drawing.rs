@@ -81,8 +81,6 @@ fn the_headstock_is_drawn_with_its_balloons_table_and_length() {
         balloons,
         [
             ("housing-balloon", "housing-1", 1),
-            ("shell-1-balloon", "shell-1", 2),
-            ("shell-2-balloon", "shell-2", 2),
             ("spindle-balloon", "spindle-1", 3),
             ("cap-1-balloon", "cap-1", 4),
             ("cap-2-balloon", "cap-2", 5),
@@ -124,7 +122,7 @@ fn the_headstock_is_drawn_with_its_balloons_table_and_length() {
     ] {
         assert!(doc.contains(ty), "{ty}");
     }
-    assert_eq!(doc.matches("type=\"TechDraw::DrawViewBalloon\"").count(), 6);
+    assert_eq!(doc.matches("type=\"TechDraw::DrawViewBalloon\"").count(), 4);
     // two rounds, the document saved over once: no backup is left beside it
     // (cad-asm-004 ruling 5)
     let backups: Vec<String> = std::fs::read_dir(&out)
@@ -135,23 +133,62 @@ fn the_headstock_is_drawn_with_its_balloons_table_and_length() {
         .collect();
     assert!(backups.is_empty(), "{backups:?}");
     // each balloon on an edge of its own instance the view draws (cad-asm-004
-    // ruling 3); the shells, inside the housing, have none drawn
-    let edged: Vec<(&str, bool)> = a
-        .balloons
-        .iter()
-        .map(|b| (b.instance.as_str(), b.edge.is_some()))
-        .collect();
-    assert_eq!(
-        edged,
-        [
-            ("housing-1", true),
-            ("shell-1", false),
-            ("shell-2", false),
-            ("spindle-1", true),
-            ("cap-1", true),
-            ("cap-2", true),
-        ]
+    // ruling 3; the shells, inside the housing, are not ballooned:
+    // `a_balloon_on_an_instance_with_no_visible_edge_is_refused`)
+    assert!(
+        a.balloons.iter().all(|b| b.edge.is_some()),
+        "{:?}",
+        a.balloons
     );
+}
+
+/// cad-core-006 ruling 3: a balloon on an instance the view draws no edge
+/// of (a shell inside the housing, in the front view) is refused once the
+/// view is drawn, with its reason; never a tip at the board's predicted
+/// centre naming no edge. (In the end view an edge of the cap's lies in the
+/// shell's box and is taken for the shell's: the box rule's, receipt
+/// cad-core-007.)
+#[test]
+fn a_balloon_on_an_instance_with_no_visible_edge_is_refused() {
+    let anchor = "spindle-1 headstock-views front-of balloon";
+    assert!(HEADSTOCK.contains(anchor));
+    {
+        let view = "front-of";
+        let src = HEADSTOCK.replace(
+            anchor,
+            &format!(
+                "shell-1 headstock-views {view} balloon :item auto :as shell-1-balloon\n{anchor}"
+            ),
+        );
+        let (path, out) = design(&format!("hidden-{view}"), &src, "headstock.cad");
+        let o = build_file_with(&path, &Persistent::new(), &out);
+        assert_eq!(o.status(), Status::Failed, "{view}");
+        let why: Vec<String> = o
+            .failures()
+            .iter()
+            .filter_map(|f| {
+                if let Failure::Check(p) = f {
+                    Some(
+                        p.iter()
+                            .map(|p| (p.kind.code(), p.kind.message()))
+                            .collect::<Vec<_>>(),
+                    )
+                } else {
+                    None
+                }
+            })
+            .flatten()
+            .map(|(code, m)| format!("{code} {m}"))
+            .collect();
+        assert_eq!(
+            why,
+            [format!(
+                "C0078 `balloon`: `shell-1` has no visible edge in `headstock-views.{}`: it is inside or behind what the view draws, so its tip has nothing of it to touch (a section that cuts it draws it)",
+                view.trim_end_matches("-of")
+            )],
+            "{view}"
+        );
+    }
 }
 
 /// A tbd part with no envelope is drawn as nothing: a balloon on it has

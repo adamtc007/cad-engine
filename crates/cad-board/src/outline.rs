@@ -503,8 +503,10 @@ impl Outlines<Cad> for Board {
         }
     }
 
-    /// An instance the solver placed; a made part its own build gave facts
-    /// for; an interface or datum whose reference resolved; any other node
+    /// An instance the solver placed, and a mate that placed it or was
+    /// verified met; a made part its own build gave facts for; an interface
+    /// or datum whose reference resolved; a group whose views were all
+    /// drawn; any other node
     /// the realised tier has spoken on, but the history: what the board
     /// holds of a sketch or feature is its prediction or the kernel's fact,
     /// and only the engine knows which (`tree_with`).
@@ -523,13 +525,33 @@ impl Outlines<Cad> for Board {
                 .and_then(|r| self.resolution(r))
                 .is_some(),
             Record::History(_) => false,
+            // a mate is settled where the solver placed the instance it
+            // holds, or, closing a loop, where it was verified met
+            // (cad-core-006 ruling 5)
+            Record::Mate(_) => self
+                .iter::<crate::mate::MateId>()
+                .into_iter()
+                .find(|m| m.key() == key)
+                .is_some_and(|m| self.mate_settled(m)),
+            // a group of views is drawn when every view in it is
+            Record::ViewGroup(_) => {
+                let views: Vec<Key> = self
+                    .iter::<crate::drawing::ViewId>()
+                    .into_iter()
+                    .filter(|v| {
+                        self.get(*v)
+                            .and_then(|v| v.group)
+                            .is_some_and(|(g, _)| g.key() == key)
+                    })
+                    .map(Handle::key)
+                    .collect();
+                !views.is_empty() && views.into_iter().all(|v| self.has_settled(v))
+            }
             Record::Reference(_)
             | Record::Sheet(_)
-            | Record::ViewGroup(_)
             | Record::View(_)
             | Record::Dimension(_)
             | Record::Export(_)
-            | Record::Mate(_)
             | Record::Choice(_)
             | Record::Bom(_)
             | Record::Balloon(_)

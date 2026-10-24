@@ -49,7 +49,7 @@ The top of it:
 
 ```
 lathe  design  predicted
-  lathe-views  view-group  predicted
+  lathe-views  view-group  settled
   bed-1  instance  predicted  grounded=true
     bed-1.lathe-bed  part  settled  file=bed.cad  complete=true  volume=16166194.461
   headstock-1  instance  settled  at=0,40,160  axis=0,0,1  angle=0
@@ -63,7 +63,10 @@ lathe  design  predicted
     feed-1.feed  part  predicted  source=tbd
   drive-1  instance  predicted  at=-230,40,190  axis=0,0,1  angle=0
     drive-1.drive  part  predicted  source=tbd
-  on-the-seat  mate …
+  on-the-seat  mate  settled
+  bolted-down  mate  settled
+  tailstock-on-the-way  mate  predicted
+  …
 ```
 
 Ask Sage for `outline` at `tailstock-1.base`. It is `Pending`: the question the tailstock's design will answer.

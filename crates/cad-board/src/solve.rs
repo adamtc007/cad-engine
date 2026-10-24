@@ -303,6 +303,15 @@ impl Board {
         Ok(())
     }
 
+    /// The mate placed the instance it holds (the solver solved that
+    /// instance by it), or it closes a loop and was verified met there.
+    pub(crate) fn mate_settled(&self, id: MateId) -> bool {
+        self.mobility()
+            .iter()
+            .any(|m| m.mates().contains(&id) && self.get(m.instance()).is_some_and(|i| i.solved()))
+            || self.verify(id) == Some(Verification::Consistent)
+    }
+
     /// The mates the tree does not place by: each joins two instances the
     /// tree joins already, by another path (a closed loop). Verified, never
     /// used to place, never counted in the ledger.

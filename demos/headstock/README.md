@@ -28,7 +28,9 @@ Each part is made in a file of its own (`headstock-housing.cad`, `bearing-shell.
   moves.
 - **No pair interferes.** Each pair whose boxes overlap is asked of the kernel, and the common volume is 0 for every
   one. Five pairs are clear by their bounds alone.
-- The bill lists five parts with the shell counted twice, and a balloon is drawn on each of the six instances.
+- The bill lists five parts with the shell counted twice. A balloon is drawn on each instance the views show: the
+  housing, the spindle and the two caps. The shells are inside the housing and show no edge in either view, so a
+  balloon on one is refused. They are in the bill and the table.
 - The housing's length between the caps' seats (220) and the centre height (110) are read back from the drawing.
 
 ## What to look at

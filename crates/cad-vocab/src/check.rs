@@ -1824,6 +1824,7 @@ impl<'a> Machine<'a> {
         self.resolve_interfaces();
         self.solve_mates();
         self.views_on_their_sheets();
+        self.record_drawn_views();
         self.resolve_assembly_drawing();
         self.record_choices();
         if self.mode == Mode::Check {
@@ -2459,12 +2460,17 @@ impl<'a> Machine<'a> {
 
     /// `cap-1.seat`: the interface `seat` the part of instance `cap-1`
     /// offers, as `cap-1 interface seat` writes it (cad-core-001 ruling 3).
+    /// Of a made part whose file this check has not read (it could not be),
+    /// unknown, as the worded form has it: the part's failure is its own,
+    /// and the reference adds nothing to it (cad-core-006 ruling 6).
     pub(crate) fn qualified_site(&self, w: &str) -> Option<Value> {
         let (head, interface) = w.split_once('.')?;
         let Some(Value::Instance(id)) = self.names.get(&self.path(head)).map(|s| &s.value) else {
             return None;
         };
-        let offers = self.offers_of(*id)?;
+        let Some(offers) = self.offers_of(*id) else {
+            return Some(Value::Unknown);
+        };
         offers
             .iter()
             .any(|o| o.name == interface)

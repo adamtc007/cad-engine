@@ -407,3 +407,38 @@ fn a_sub_assemblys_documents_are_byte_stable() {
         );
     }
 }
+
+/// cad-core-006 ruling 6: a reference into a part that could not be read
+/// adds nothing beyond the part's own failure, dotted (`headstock-1.base`)
+/// as worded (`headstock-1 interface base`): one failure per unreadable part.
+#[test]
+fn a_dotted_reference_into_an_unreadable_part_is_as_quiet_as_the_worded_one() {
+    let lex = Lexicon::base().unwrap();
+    let looping = format!("{}part \"headstock.cad\" :as again\n", headstock());
+    let worded = "headstock-1 interface base bed-1 interface top mate :as on-the-bed\n";
+    assert!(LATHE.ends_with(worded));
+    let dotted = LATHE.replace(worded, "headstock-1.base bed-1.top mate :as on-the-bed\n");
+    let codes = |name: &str, top: &str| {
+        let (path, _) = design(name, &looping, top);
+        let rep = check_design(
+            &std::fs::read_to_string(&path).unwrap(),
+            &lex,
+            path.parent().unwrap(),
+        );
+        rep.problems()
+            .iter()
+            .map(|p| (p.kind.code(), p.kind.message()))
+            .collect::<Vec<_>>()
+    };
+    let (w, d) = (codes("quiet-worded", LATHE), codes("quiet-dotted", &dotted));
+    // the check reads nothing of the part, so says nothing of it; the build
+    // fails on the part alone
+    assert_eq!(w, []);
+    assert_eq!(d, w);
+    let (path, out) = design("quiet-dotted-build", &looping, &dotted);
+    let o = build_file_with(&path, &Persistent::new(), &out);
+    let [Failure::Part { why, .. }] = o.failures() else {
+        panic!("{:?}", o.failures());
+    };
+    assert_eq!(why, "its own parts could not be read");
+}

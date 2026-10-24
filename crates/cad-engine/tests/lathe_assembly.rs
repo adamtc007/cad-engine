@@ -19,7 +19,7 @@
 
 mod common;
 
-use cad_board::api::Standing;
+use cad_board::api::{Phase, Standing};
 use cad_engine::api::{Outcome, Persistent, Status, build_file_with, check_design};
 use cad_vocab::api::Lexicon;
 use std::path::{Path, PathBuf};
@@ -114,6 +114,20 @@ fn the_lathe_builds_what_is_determined_and_waits_on_the_rest() {
         "{text}"
     );
     assert!(text.contains("spindle-1"), "{text}");
+    // a solved mate is settled in the outline, a pending one is not, and so
+    // is a drawn view (cad-core-006 ruling 5)
+    for (path, phase) in [
+        ("on-the-seat", Phase::Settled),
+        ("bolted-down", Phase::Settled),
+        ("tailstock-on-the-way", Phase::Predicted),
+        ("driven", Phase::Predicted),
+        // a view the kernel drew is settled, whether or not anything is
+        // dimensioned or ballooned on it, and its group with it
+        ("lathe-views.right", Phase::Settled),
+        ("lathe-views", Phase::Settled),
+    ] {
+        assert_eq!(t.at(path).map(|e| e.phase()), Some(phase), "{path}: {text}");
+    }
 }
 
 #[test]

@@ -644,6 +644,27 @@ impl Machine<'_> {
                         );
                         continue;
                     };
+                    // a tip names the edge it is on, never a predicted
+                    // centre; a section that cuts the instance draws its edges
+                    // (cad-core-006 ruling 3)
+                    if edge.is_none() {
+                        let name = self
+                            .board
+                            .get(b.instance())
+                            .map(|i| i.name().to_owned())
+                            .unwrap_or_default();
+                        self.problem(
+                            ProblemKind::AssemblyDrawing {
+                                word: "balloon".to_owned(),
+                                why: format!(
+                                    "`{name}` has no visible edge in `{}`: it is inside or behind what the view draws, so its tip has nothing of it to touch (a section that cuts it draws it)",
+                                    v.name()
+                                ),
+                            },
+                            loc,
+                        );
+                        continue;
+                    }
                     if let Err(err) = self
                         .board
                         .record_fact(id, BalloonFact::Placed { tip, bubble, edge })
@@ -790,6 +811,27 @@ impl Machine<'_> {
             return None;
         }
         Some(vec![])
+    }
+
+    /// Every view the kernel drew is a fact on the board, asked of by a
+    /// dimension or a balloon or not: a drawn view is settled in the outline
+    /// (cad-core-006 ruling 5).
+    pub(crate) fn record_drawn_views(&mut self) {
+        let Some(oracle) = self.oracle else {
+            return;
+        };
+        for (view, loc) in self.sheet_views.clone() {
+            let Some(geometry) = self
+                .board
+                .get(view)
+                .and_then(|v| oracle.views.get(v.name()))
+            else {
+                continue;
+            };
+            if let Err(err) = self.board.record_fact(view, geometry.clone()) {
+                self.board_problem(err, loc);
+            }
+        }
     }
 
     /// Resolve a dimension in its view, once the kernel has drawn the view and

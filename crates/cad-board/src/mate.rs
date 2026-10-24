@@ -418,7 +418,7 @@ impl board_core::api::Stored<crate::table::Cad, crate::board::Board> for MateId 
         BoardError::UnknownMate(self)
     }
     /// Its instances are on the board, and the ledger takes it: no pair
-    /// over-constrained, no loop closed.
+    /// over-constrained (a loop it closes is verified, not refused).
     fn admit(board: &Board, record: &Mate) -> Result<(), BoardError> {
         for end in record.ends.iter() {
             board

@@ -267,3 +267,30 @@ fn what_the_ledger_or_the_fit_refuses_is_refused_before_anything_is_built() {
         );
     }
 }
+
+/// cad-core-006 ruling 5: in the outline, a mate the solver placed its
+/// instance by is settled, and so is the loop-closing `running-2`, verified
+/// met; a view the kernel drew is settled, and its group with it.
+#[test]
+fn a_solved_mate_and_a_drawn_view_are_settled_in_the_outline() {
+    let o = build("settled");
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    let t = o.outline("headstock").unwrap();
+    let text = t.text("").unwrap();
+    for path in [
+        "shell-1-seated",
+        "running",
+        "located",
+        "running-2",
+        "cap-2-bolted",
+        "headstock-views",
+        "headstock-views.front",
+        "headstock-views.right",
+    ] {
+        assert_eq!(
+            t.at(path).map(|e| e.phase()),
+            Some(cad_board::api::Phase::Settled),
+            "{path}: {text}"
+        );
+    }
+}
