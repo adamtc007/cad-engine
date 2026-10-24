@@ -563,6 +563,12 @@ fn main() {
             "1.1.4, cad-vocab-002",
         ),
         (
+            "fillet / chamfer",
+            "edges ending on, or lying on, a face an earlier cut or dress-up made",
+            "gap: `NeedsRehearsal(LocalOperation)` until its delta is catalogued (cad-core-007 ruling 1: allow and verify, never allow and assume); a face's history says what made it",
+            "1.1.4 (tier 3, seed 20261024: gen-4, gen-6, gen-58 contradicted at b109a22; a chamfer round a top after its corners are rounded), cad-core-008",
+        ),
+        (
             "chamfer / fillet",
             "circular edge, but a chamfer of a hole's rim (above)",
             "gap: the kernel settles (observed (+1,+2,+1,+1,0,0) on the housing)",

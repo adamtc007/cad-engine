@@ -3,10 +3,9 @@
 //! inside the face, apart from every earlier dress-up and cut), each held on
 //! the real kernel: the step the register found settled alike is now
 //! predicted, and the kernel agrees. Red at `b109a22`, where each was
-//! `NeedsRehearsal`; green once its row landed (V&S Appendix B). And the two
-//! tier-3 contradictions ruled catalogue bugs (cad-core-007 ruling 1),
-//! gen-33 and gen-58, kept as fixtures: each is the kernel's to say now, and
-//! nothing the board predicts there is contradicted.
+//! `NeedsRehearsal`; green once its row landed (V&S Appendix B). The four
+//! tier-3 contradictions, two of them ruled catalogue bugs fixed with these
+//! rows, are `contradictions.rs`.
 
 #![allow(
     clippy::unwrap_used,
@@ -161,51 +160,4 @@ fn a_blind_hole_into_an_imports_face_is_predicted() {
         step(&o, "doweled.hole"),
         (Source::Predicted, [2, 3, 2, 3, 0, 0])
     );
-}
-
-/// gen-33 (tier 3, seed 20261024): a through pocket on the block's top
-/// after a boss. With two pads the board cannot judge the rectangle
-/// inside both faces it passes (here, in the top's own frame along its
-/// longer edge, it lies off the block): the through cut's row does not
-/// hold, and the kernel says. Predicted at `b109a22` and contradicted.
-#[test]
-fn gen_33_a_through_pocket_after_a_boss_is_the_kernels() {
-    let src = "\
-xy sketch sk1 :at 0 mm
-  origin 87 mm 179 mm rect
-end-sketch
-sk1 70 mm pad :as ft2
-ft2 top-of sketch sk3 :from lower-left :at 0 mm
-  18 mm 83 mm at Ø11 mm circle
-end-sketch
-sk3 19 mm pad :as ft5
-ft2 top-of sketch sk6 :from lower-left :at 0 mm
-  42 mm 140 mm at 25 mm 23 mm rect
-end-sketch
-sk6 through pocket :as ft7
-";
-    let o = agreed(build(src, &out("gen-33")));
-    assert_eq!(step(&o, "ft7").0, Source::Settled);
-}
-
-/// gen-58 (tier 3, seed 20261024): the vertical edges of a block filleted
-/// after a pocket that runs off its top, so that some of them lie on the
-/// pocket's walls. An edge on a face a cut made is the kernel's to say
-/// (cad-core-007 ruling 1): settled, not contradicted. Predicted at
-/// `b109a22` (four isolated edges) and contradicted (+2 V, +2 E).
-#[test]
-fn gen_58_a_fillet_whose_edges_lie_on_a_pockets_walls_is_the_kernels() {
-    let src = "\
-xy sketch sk1 :at 0 mm
-  origin 120 mm 159 mm rect
-end-sketch
-sk1 23 mm pad :as ft2
-ft2 top-of sketch sk3 :from lower-left :at 0 mm
-  69 mm 54 mm at 29 mm 71 mm rect
-end-sketch
-sk3 14 mm to-depth pocket :as ft4
-ft2 sides-of edges-of vertical 10 mm fillet :as ft5
-";
-    let o = agreed(build(src, &out("gen-58")));
-    assert_eq!(step(&o, "ft5").0, Source::Settled);
 }
