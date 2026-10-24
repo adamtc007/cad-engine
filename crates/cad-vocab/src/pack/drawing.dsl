@@ -41,7 +41,7 @@
   :labels true
   :op drawing-section
   :binds section-view
-  :gloss "cut the view :through a datum plane and draw the cut seen :from the left, right, above or below of the view, square on, at a :scale, centred :at x y, and name it"
+  :gloss "cut the view :through a datum plane (in a view of the assembly, an instance's interface: `:through shell-1 interface bearing` cuts through a bore's or a journal's axis, or on a face's plane) and draw the cut seen :from the left, right, above or below of the view, square on, at a :scale, centred :at x y, and name it"
   :example "plan section-view :through centre-plane :from below :scale 1:2 :at 200 mm 150 mm :as section-a")
 
 (word dimension

@@ -181,9 +181,18 @@ fn the_headstock_is_billed_ballooned_and_dimensioned() {
             ("nose-cap", 1)
         ]
     );
-    // a balloon on each instance the views show: the shells, inside the
-    // housing, show no edge (cad-core-006 ruling 3)
-    assert_eq!(a.balloons.len(), 4, "{:?}", a.balloons);
+    // a balloon on each instance: the shells, inside the housing, show no
+    // edge in the group's views (cad-core-006 ruling 3) and are ballooned in
+    // the section through the spindle's axis (cad-core-007 ruling 3)
+    assert_eq!(a.balloons.len(), 6, "{:?}", a.balloons);
+    assert!(
+        a.balloons
+            .iter()
+            .filter(|b| b.instance.starts_with("shell"))
+            .all(|b| b.view == "bearing-section" && b.edge.is_some()),
+        "{:?}",
+        a.balloons
+    );
     for (name, v) in [("housing-length", 220.0), ("centre-height", 110.0)] {
         let d = o.dimensions().iter().find(|d| d.name == name).unwrap();
         assert_eq!((d.predicted, d.measured), (Some(v), Some(v)), "{d:?}");

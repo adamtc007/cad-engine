@@ -237,6 +237,9 @@ pub enum Fact {
     Ground,
     /// Where the mate solver placed the instance.
     Placed(Placement),
+    /// A point of a section's cut plane, placed after its word: a plane
+    /// from an instance's interface, once the mates have placed it (T5.0).
+    SectionPlane(crate::topology::Vec3),
     /// The views a projection group laid out.
     Items(Vec<ViewId>),
     /// The alternative a choice point was settled by.
@@ -280,7 +283,7 @@ impl core::Fact for Fact {
             Fact::Placement(_) => 13,
             Fact::Items(_) => 14,
             Fact::Ground => 15,
-            Fact::Placed(_) => 16,
+            Fact::Placed(_) | Fact::SectionPlane(_) => 16,
             Fact::Settled(_) => 17,
             Fact::BalloonPlaced(..) => 18,
             Fact::BalloonReported(..) => 19,
@@ -321,6 +324,7 @@ impl core::Fact for Fact {
             | Fact::Measured(_)
             | Fact::Stub(_)
             | Fact::Placed(_)
+            | Fact::SectionPlane(_)
             | Fact::BalloonPlaced(..)
             | Fact::BalloonReported(..) => Tier::Oracle,
         }
@@ -340,6 +344,11 @@ impl core::Fact for Fact {
                 i.solved = true;
             }
             (Record::ViewGroup(g), Fact::Items(items)) => g.items = items,
+            (Record::View(v), Fact::SectionPlane(origin)) => {
+                if let Some(s) = v.section.as_mut() {
+                    s.origin = Some(origin);
+                }
+            }
             (Record::Choice(c), Fact::Settled(n)) => crate::choice::settle(c, n),
             (Record::Balloon(b), Fact::BalloonPlaced(tip, bubble, edge)) => {
                 b.placed = Some((tip, bubble));

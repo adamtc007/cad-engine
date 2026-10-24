@@ -4,7 +4,7 @@
 
 use cad_board::api::core::Ops;
 use cad_board::api::{
-    assembly::BomId,
+    assembly::{BomId, InstanceId, InterfaceGeometry},
     board::BoardError,
     drawing::{
         Balloon, BalloonFact, BomTable, Dimension, DimensionFact, DimensionId, DimensionKind,
@@ -303,63 +303,88 @@ impl Machine<'_> {
         let path = self.drawing_label(e, label, loc)?;
         let made = match self.mode {
             Mode::Infer => None,
-            Mode::Check => {
+            Mode::Check => 'made: {
                 let base = args.first()?.value.view();
-                let through = named_name(named, "through").and_then(|n| self.datum_plane(n));
+                let through_name = named_name(named, "through");
+                let through = through_name.and_then(|n| self.datum_plane(n));
+                // or a datum plane from an instance's interface, in a view of
+                // the assembly (cad-core-007 ruling 3): `:through shell-1
+                // interface bearing`, read as `shell-1.bearing`
+                let interface = through_name
+                    .filter(|_| through.is_none())
+                    .and_then(|n| n.split_once('.'))
+                    .and_then(|(instance, name)| {
+                        let id =
+                            self.board.iter::<InstanceId>().into_iter().find(|i| {
+                                self.board.get(*i).is_some_and(|x| x.name() == instance)
+                            })?;
+                        Some((id, name.to_owned()))
+                    });
                 let side =
                     named_name(named, "from").and_then(cad_board::api::drawing::SectionSide::parse);
                 let scale = named_num(named, "scale");
                 let at = named_pair(named, "at");
-                match (base, through, side, scale, at) {
-                    (Some(base), Some(plane), Some(side), Some(scale), Some((x, y))) => {
-                        let placed = match self.board.resolution(plane) {
-                            Some(Resolution::Resolved(f)) => Some((f.origin(), f.n())),
-                            Some(Resolution::Ambiguous(_) | Resolution::Lost(_)) => {
-                                let detail =
-                                    self.board.get(plane).and_then(Datum::from).map_or_else(
-                                        || "its plane did not resolve".to_owned(),
-                                        |f| self.board.describe_resolution(f),
-                                    );
-                                self.problem(
-                                    ProblemKind::SectionPlane {
-                                        section: path,
-                                        detail: format!("its plane is not placed: {detail}"),
-                                    },
-                                    loc,
-                                );
-                                return None;
-                            }
-                            Some(Resolution::Pending(_)) | None => None,
-                        };
-                        match self.board.add_section_view(
-                            path.clone(),
-                            base,
-                            placed,
-                            side,
-                            scale,
-                            [x, y],
-                        ) {
-                            Ok(id) => Some(id),
-                            Err(BoardError::SectionNotSquare { .. }) => {
-                                self.problem(
-                                    ProblemKind::SectionPlane {
-                                        section: path,
-                                        detail: format!(
-                                            "seen from the {} of its view it is not seen square on: the plane's normal does not run the way it looks",
-                                            side.name()
-                                        ),
-                                    },
-                                    loc,
-                                );
-                                return None;
-                            }
-                            Err(err) => {
-                                self.board_problem(err, loc);
-                                return None;
-                            }
+                let (Some(base), Some(side), Some(scale), Some((x, y))) = (base, side, scale, at)
+                else {
+                    break 'made None;
+                };
+                let placed = match (through, &interface) {
+                    (Some(plane), _) => match self.board.resolution(plane) {
+                        Some(Resolution::Resolved(f)) => Some((f.origin(), f.n())),
+                        Some(Resolution::Ambiguous(_) | Resolution::Lost(_)) => {
+                            let detail = self.board.get(plane).and_then(Datum::from).map_or_else(
+                                || "its plane did not resolve".to_owned(),
+                                |f| self.board.describe_resolution(f),
+                            );
+                            self.problem(
+                                ProblemKind::SectionPlane {
+                                    section: path,
+                                    detail: format!("its plane is not placed: {detail}"),
+                                },
+                                loc,
+                            );
+                            return None;
                         }
+                        Some(Resolution::Pending(_)) | None => None,
+                    },
+                    // placed once the mates have placed the instance
+                    (None, Some(_)) => None,
+                    (None, None) => break 'made None,
+                };
+                match self
+                    .board
+                    .add_section_view(path.clone(), base, placed, side, scale, [x, y])
+                {
+                    Ok(id) => {
+                        if let Some((instance, interface)) = interface {
+                            self.sections_through.push(SectionThrough {
+                                section: id,
+                                base,
+                                side,
+                                instance,
+                                interface,
+                                loc,
+                            });
+                        }
+                        Some(id)
                     }
-                    _ => None,
+                    Err(BoardError::SectionNotSquare { .. }) => {
+                        self.problem(
+                            ProblemKind::SectionPlane {
+                                section: path,
+                                detail: format!(
+                                    "seen from the {} of its view it is not seen square on: the plane's normal does not run the way it looks",
+                                    side.name()
+                                ),
+                            },
+                            loc,
+                        );
+                        return None;
+                    }
+                    Err(err) => {
+                        self.board_problem(err, loc);
+                        return None;
+                    }
                 }
             }
         };
@@ -372,6 +397,98 @@ impl Machine<'_> {
             },
         );
         Some(vec![value])
+    }
+
+    /// Each section cut on an instance's interface, its plane placed now the
+    /// mates have placed the instance (cad-core-007 ruling 3); one whose
+    /// interface gives no plane is refused, and one whose part is not built
+    /// yet stays unplaced, drawn once it is.
+    pub(crate) fn place_sections(&mut self) {
+        if self.mode != Mode::Check {
+            return;
+        }
+        for s in std::mem::take(&mut self.sections_through) {
+            let built = self
+                .board
+                .part_of(s.instance)
+                .and_then(|p| self.board.get(p))
+                .is_some_and(|p| {
+                    matches!(
+                        p.source(),
+                        cad_board::api::assembly::PartSource::Made { facts: Some(_), .. }
+                    )
+                });
+            if !built {
+                continue;
+            }
+            let name = self
+                .board
+                .get(s.section)
+                .map(|v| v.name().to_owned())
+                .unwrap_or_default();
+            let placed = self
+                .interface_plane(s.base, s.side, s.instance, &s.interface)
+                .and_then(|(origin, normal)| {
+                    self.board
+                        .place_section(s.section, origin, normal)
+                        .map_err(|_| {
+                            format!(
+                                "seen from the {} of its view it is not seen square on: the interface's plane does not run the way it looks",
+                                s.side.name()
+                            )
+                        })
+                });
+            if let Err(detail) = placed {
+                self.problem(
+                    ProblemKind::SectionPlane {
+                        section: name,
+                        detail,
+                    },
+                    s.loc,
+                );
+            }
+        }
+    }
+
+    /// The plane a section of a view of the assembly is cut on, from an
+    /// instance's interface where the mates have placed it (cad-core-007
+    /// ruling 3): a bore's or a journal's, the plane through its axis square
+    /// to the way the section looks; a face's, its own plane. Why not, in
+    /// words, where it has none.
+    fn interface_plane(
+        &self,
+        base: cad_board::api::drawing::ViewId,
+        side: cad_board::api::drawing::SectionSide,
+        instance: InstanceId,
+        name: &str,
+    ) -> Result<(Vec3, Vec3), String> {
+        let view = self
+            .board
+            .get(base)
+            .ok_or_else(|| "its view is not drawn".to_owned())?;
+        let (looks, _) = side.frame(view);
+        let who = self.board.get(instance).map_or("?", |i| i.name());
+        match self.board.interface_at(instance, name) {
+            Some(InterfaceGeometry::Cylinder(c)) => {
+                let along = c.direction[0] * looks[0]
+                    + c.direction[1] * looks[1]
+                    + c.direction[2] * looks[2];
+                if along.abs() > 1e-9 {
+                    return Err(format!(
+                        "`{who} interface {name}` is a cylinder whose axis is not square to the way the section looks from the {}: no plane through its axis is seen square on",
+                        side.name()
+                    ));
+                }
+                Ok((c.point, looks))
+            }
+            Some(InterfaceGeometry::Plane(p)) => Ok((p.origin, p.normal)),
+            Some(InterfaceGeometry::Holes(_)) => Err(format!(
+                "`{who} interface {name}` is a pattern of holes, which gives no one plane"
+            )),
+            None => Err(format!(
+                "`{who} interface {name}` has no geometry yet (a tbd part's, or one its part's build left unresolved, or no such interface)"
+            )),
+        }
     }
 
     /// `dimension`: what a reference names, as a view shows it. The reference

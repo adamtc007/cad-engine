@@ -85,11 +85,20 @@ fn the_headstock_is_drawn_with_its_balloons_table_and_length() {
             ("spindle-balloon", "spindle-1", 3),
             ("cap-1-balloon", "cap-1", 4),
             ("cap-2-balloon", "cap-2", 5),
+            ("shell-1-balloon", "shell-1", 2),
+            ("shell-2-balloon", "shell-2", 2),
         ]
     );
-    // the bubble 20 mm up and right on the sheet: 40 in the view at 1:2
+    // the shells in the section through the spindle's axis, where the cut
+    // draws them (cad-core-007 ruling 3); the rest in the front view; the
+    // bubble 20 mm up and right on the sheet: 40 in the view at 1:2
     for b in &a.balloons {
-        assert_eq!(b.view, "headstock-views.front");
+        let view = if b.instance.starts_with("shell") {
+            "bearing-section"
+        } else {
+            "headstock-views.front"
+        };
+        assert_eq!(b.view, view, "{b:?}");
         assert!((b.bubble[0] - b.tip[0] - 40.0).abs() < 1e-6, "{b:?}");
         assert!((b.bubble[1] - b.tip[1] - 40.0).abs() < 1e-6, "{b:?}");
     }
@@ -118,12 +127,13 @@ fn the_headstock_is_drawn_with_its_balloons_table_and_length() {
     let doc = common::normalised(&out.join("Assembly.FCStd"))["Document.xml"].clone();
     for ty in [
         "TechDraw::DrawViewBalloon",
+        "TechDraw::DrawViewSection",
         "TechDraw::DrawViewSpreadsheet",
         "Spreadsheet::Sheet",
     ] {
         assert!(doc.contains(ty), "{ty}");
     }
-    assert_eq!(doc.matches("type=\"TechDraw::DrawViewBalloon\"").count(), 4);
+    assert_eq!(doc.matches("type=\"TechDraw::DrawViewBalloon\"").count(), 6);
     // two rounds, the document saved over once: no backup is left beside it
     // (cad-asm-004 ruling 5)
     let backups: Vec<String> = std::fs::read_dir(&out)
@@ -134,7 +144,7 @@ fn the_headstock_is_drawn_with_its_balloons_table_and_length() {
         .collect();
     assert!(backups.is_empty(), "{backups:?}");
     // each balloon on an edge of its own instance the view draws (cad-asm-004
-    // ruling 3; the shells, inside the housing, are not ballooned:
+    // ruling 3; the shells, inside the housing, only in the section:
     // `a_balloon_on_an_instance_with_no_visible_edge_is_refused`)
     assert!(
         a.balloons.iter().all(|b| b.edge.is_some()),
@@ -190,6 +200,50 @@ fn a_balloon_on_an_instance_with_no_visible_edge_is_refused() {
             "{view}"
         );
     }
+}
+
+/// cad-core-007 ruling 3: a section of a view of the assembly is cut on an
+/// instance's interface, `:through <instance> interface <name>` (as
+/// `<instance>.<name>`, the same plane); a journal's plane runs through its
+/// axis, square to the way the section looks, so seen from the left of the
+/// front view, along the axis, there is none; a bolt circle gives no one
+/// plane. Each refused with its reason, after the mates have placed it.
+#[test]
+fn a_section_through_an_interface_is_cut_on_its_plane_or_refused_with_why() {
+    let written = "headstock-views front-of section-view :through spindle-1 interface bearing-1";
+    assert!(HEADSTOCK.contains(written));
+    let refused = |name: &str, through: &str, from: &str| {
+        let src = HEADSTOCK.replace(
+            &format!("{written} :from below"),
+            &format!("headstock-views front-of section-view :through {through} :from {from}"),
+        );
+        let (path, out) = design(name, &src, "headstock.cad");
+        let o = build_file_with(&path, &Persistent::new(), &out);
+        o.failures()
+            .iter()
+            .filter_map(|f| {
+                if let Failure::Check(p) = f {
+                    Some(p.iter().map(|p| p.kind.message()).collect::<Vec<_>>())
+                } else {
+                    None
+                }
+            })
+            .flatten()
+            .collect::<Vec<_>>()
+    };
+    // the dotted path is the same plane: built, no refusal
+    assert!(refused("dotted", "spindle-1.bearing-1", "below").is_empty());
+    let along = refused("along", "spindle-1 interface bearing-1", "left");
+    assert!(
+        along.iter().any(|m| m.contains("`spindle-1 interface bearing-1` is a cylinder whose axis is not square to the way the section looks from the left")),
+        "{along:?}"
+    );
+    let bolts = refused("bolts", "cap-1 interface bolts", "below");
+    assert!(
+        bolts.iter().any(|m| m
+            .contains("`cap-1 interface bolts` is a pattern of holes, which gives no one plane")),
+        "{bolts:?}"
+    );
 }
 
 /// A tbd part with no envelope is drawn as nothing: a balloon on it has

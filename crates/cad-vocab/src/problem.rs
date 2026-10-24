@@ -734,7 +734,7 @@ impl ProblemKind {
                     ty.names().map(|n| n.join(", ")).unwrap_or_default()
                 ),
                 NamedWhy::NotAPlane(given) => format!(
-                    "`:{key}` of `{word}` takes the name of a datum plane (`plane-at` or `mid-plane`), found `{given}`"
+                    "`:{key}` of `{word}` takes the name of a datum plane (`plane-at` or `mid-plane`), or in an assembly an instance's interface (`shell-1 interface bearing`), found `{given}`"
                 ),
                 NamedWhy::NotACorner(given) => format!(
                     "`:{key}` of `{word}` takes `centre`, `lower-left`, `lower-right`, `upper-left` or `upper-right`, found `{given}`"

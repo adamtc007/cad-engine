@@ -1613,6 +1613,10 @@ pub(crate) struct Machine<'a> {
     /// views of the assembly, and where: placed and resolved once the mates
     /// have placed the instances.
     pub(crate) assembly_drawn: Vec<(AssemblyDrawn, Loc)>,
+    /// The sections cut on an instance's interface (cad-core-007 ruling 3),
+    /// each with the instance and the interface's name, and where: their
+    /// planes placed once the mates have placed the instances.
+    pub(crate) sections_through: Vec<SectionThrough>,
     /// Each view put on a sheet, where the source made it: held against its
     /// sheet once the instances are placed (cad-asm-004 ruling 7).
     pub(crate) sheet_views: Vec<(cad_board::api::drawing::ViewId, Loc)>,
@@ -1633,6 +1637,18 @@ pub(crate) struct Machine<'a> {
 pub(crate) enum AssemblyDrawn {
     Balloon(cad_board::api::drawing::BalloonId),
     Between(DimensionId),
+}
+
+/// A section cut on an instance's interface: the section, the view it is
+/// cut from and the side it is seen from, the instance and the interface,
+/// and where the source cut it.
+pub(crate) struct SectionThrough {
+    pub(crate) section: cad_board::api::drawing::ViewId,
+    pub(crate) base: cad_board::api::drawing::ViewId,
+    pub(crate) side: cad_board::api::drawing::SectionSide,
+    pub(crate) instance: cad_board::api::assembly::InstanceId,
+    pub(crate) interface: String,
+    pub(crate) loc: Loc,
 }
 
 /// A choice point as it was read: its alternatives, where, and the value it
@@ -1748,6 +1764,7 @@ impl<'a> Machine<'a> {
             offers: Rc::new(Offers::new()),
             mated_at: Vec::new(),
             assembly_drawn: Vec::new(),
+            sections_through: Vec::new(),
             sheet_views: Vec::new(),
             part_files: Vec::new(),
             choose: Rc::new(Choose::new()),
@@ -1851,6 +1868,7 @@ impl<'a> Machine<'a> {
         }
         self.resolve_interfaces();
         self.solve_mates();
+        self.place_sections();
         self.views_on_their_sheets();
         self.record_drawn_views();
         self.resolve_assembly_drawing();
@@ -2335,6 +2353,44 @@ impl<'a> Machine<'a> {
                     continue;
                 }
             }
+            // a plane from an instance's interface (cad-core-007 ruling 3):
+            // `:through shell-1 interface bearing`, read as `shell-1.bearing`
+            let plane = entry.is_some_and(|e| {
+                e.signature
+                    .named
+                    .iter()
+                    .chain(&e.optional)
+                    .any(|p| p.label == *key && p.ty == Ty::Plane)
+            });
+            if plane
+                && let (
+                    Some(Token {
+                        kind: TokenKind::Word(instance),
+                        ..
+                    }),
+                    Some(Token {
+                        kind: TokenKind::Word(word),
+                        ..
+                    }),
+                    Some(Token {
+                        kind: TokenKind::Word(interface),
+                        loc: l,
+                    }),
+                ) = (
+                    toks.get(after(j, 1)),
+                    toks.get(after(j, 2)),
+                    toks.get(after(j, 3)),
+                )
+                && word == "interface"
+            {
+                named.push(Named {
+                    key: key.clone(),
+                    value: NamedValue::Name(format!("{instance}.{interface}")),
+                    loc: key_loc.through(*l),
+                });
+                j = after(j, 4);
+                continue;
+            }
             let value = match toks.get(after(j, 1)) {
                 Some(Token {
                     kind: TokenKind::Word(n),
@@ -2606,7 +2662,16 @@ impl<'a> Machine<'a> {
                         }
                     }
                     (NamedValue::Name(n), Ty::Plane) => {
-                        if self.datum_plane(n).is_none() {
+                        // a datum plane, or an instance's interface (`shell-1
+                        // interface bearing`, cad-core-007 ruling 3), whose
+                        // plane the word that takes it places
+                        let instance = n.split_once('.').is_some_and(|(i, _)| {
+                            self.board
+                                .iter::<cad_board::api::assembly::InstanceId>()
+                                .into_iter()
+                                .any(|x| self.board.get(x).is_some_and(|x| x.name() == i))
+                        });
+                        if self.datum_plane(n).is_none() && !instance {
                             self.problem(problem(NamedWhy::NotAPlane(n.clone())), g.loc);
                         }
                     }

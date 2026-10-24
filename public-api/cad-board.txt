@@ -939,6 +939,7 @@ pub fn cad_board::api::board::Board::new() -> Self
 pub fn cad_board::api::board::Board::offer_through(&self, cad_board::api::assembly::InterfaceId) -> core::option::Option<cad_board::api::assembly::PartInterface>
 pub fn cad_board::api::board::Board::operands(&self, cad_board::api::board::NodeId) -> core::option::Option<(cad_board::api::board::NodeId, cad_board::api::board::NodeId)>
 pub fn cad_board::api::board::Board::part_of(&self, cad_board::api::assembly::InstanceId) -> core::option::Option<cad_board::api::board::PartId>
+pub fn cad_board::api::board::Board::place_section(&mut self, cad_board::api::drawing::ViewId, cad_board::api::shape::Vec3, cad_board::api::shape::Vec3) -> core::result::Result<(), cad_board::api::board::BoardError>
 pub fn cad_board::api::board::Board::postcondition(&self, cad_board::api::board::NodeId) -> core::result::Result<cad_board::api::board::Facts, cad_board::api::ledger::Gap>
 pub fn cad_board::api::board::Board::predict_instance(&self, cad_board::api::assembly::InstanceId) -> core::option::Option<cad_board::api::assembly::Prediction>
 pub fn cad_board::api::board::Board::record_build(&mut self, cad_board::api::board::NodeId, cad_board::api::board::FeatureState) -> core::result::Result<cad_board::api::board::Checked, cad_board::api::board::BoardError>

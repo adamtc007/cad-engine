@@ -479,6 +479,7 @@ impl Outlines<Cad> for Board {
                 | Fact::Placement(_)
                 | Fact::Ground
                 | Fact::Placed(_)
+                | Fact::SectionPlane(_)
                 | Fact::Items(_)
                 | Fact::BalloonPlaced(..)
                 | Fact::BalloonReported(..) => {}

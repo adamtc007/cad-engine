@@ -903,6 +903,31 @@ impl Board {
         self.add(view)
     }
 
+    /// Place a section's cut plane where its word could not (cad-core-007
+    /// ruling 3: a plane from an instance's interface, placed once the mates
+    /// have placed the instance): through `origin`, its normal square to the
+    /// way the section looks, or refused as `add_section_view` refuses one.
+    pub fn place_section(
+        &mut self,
+        view: ViewId,
+        origin: Vec3,
+        normal: Vec3,
+    ) -> Result<(), BoardError> {
+        let direction = self
+            .get(view)
+            .and_then(|v| v.section.as_ref())
+            .ok_or(BoardError::NoSuchView(view))?
+            .normal;
+        let along = crate::topology::dot(normal, direction);
+        let length = crate::topology::dot(normal, normal).sqrt();
+        if ((along.abs() / length) - 1.0).abs() > crate::topology::TOL {
+            return Err(BoardError::SectionNotSquare { normal, direction });
+        }
+        self.table
+            .record_fact(view.key(), Fact::SectionPlane(origin));
+        Ok(())
+    }
+
     /// The item of a group that draws one side, if the group has it.
     pub fn group_item(&self, id: GroupId, side: Projection) -> Option<ViewId> {
         self.get(id)?
