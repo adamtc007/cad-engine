@@ -108,7 +108,7 @@ fn an_instances_interface_is_named_through_the_instance() {
             .collect::<Vec<_>>()
     };
     assert_eq!(mates(&a), mates(&b));
-    assert_eq!(mates(&a).len(), 10);
+    assert_eq!(mates(&a).len(), 11);
 }
 
 /// A name is write-once: the journal exposed as `j2` is the face swept from

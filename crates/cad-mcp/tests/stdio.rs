@@ -212,7 +212,7 @@ async fn vocabulary_serves_every_word_with_signature_gloss_and_example() {
     let mut c = Client::start().await;
     let all = c.call("vocabulary", json!({})).await;
     let words = all["words"].as_array().unwrap();
-    assert_eq!(words.len(), 79);
+    assert_eq!(words.len(), 80);
     for w in words {
         for key in ["word", "domain", "signature", "gloss", "example"] {
             assert!(w[key].as_str().is_some_and(|s| !s.is_empty()), "{w}");
@@ -265,6 +265,7 @@ async fn vocabulary_serves_one_pack() {
             "place",
             "interface",
             "mate",
+            "pressed",
             "ground",
             "bom",
             "assembly"
@@ -292,7 +293,7 @@ async fn vocabulary_serves_a_files_definitions_under_its_name() {
     assert_eq!(words[0]["gloss"], "the profile padded 10 thick");
     assert_eq!(words[0]["example"], "outline slab :as left");
     let all = c.call("vocabulary", json!({ "path": path })).await;
-    assert_eq!(all["words"].as_array().unwrap().len(), 80, "{all}");
+    assert_eq!(all["words"].as_array().unwrap().len(), 81, "{all}");
 }
 
 #[tokio::test]
@@ -1058,10 +1059,16 @@ async fn build_of_the_headstock_answers_with_mates_mobility_and_the_fit() {
     assert!(l["wall_clock_ms"].as_u64().is_some(), "{l}");
     let a = &r["assembly"];
     let mates = a["mates"].as_array().unwrap();
-    assert_eq!(mates.len(), 10, "{a}");
+    assert_eq!(mates.len(), 11, "{a}");
     assert_eq!(mates[0]["mate"], "shell-1-seated");
     assert_eq!(mates[0]["mating"], "face-on-face");
-    assert!(mates.iter().all(|m| m["state"] == "solved"), "{a}");
+    assert!(
+        mates
+            .iter()
+            .all(|m| m["state"] == "solved"
+                || (m["mate"] == "running-2" && m["state"] == "consistent")),
+        "{a}"
+    );
     assert_eq!(mates[4]["mate"], "running");
     assert!(
         mates[4]["fit"]
@@ -1076,7 +1083,7 @@ async fn build_of_the_headstock_answers_with_mates_mobility_and_the_fit() {
         .iter()
         .map(|m| m["mobility"].as_i64().unwrap())
         .collect();
-    assert_eq!(after, [27, 24, 21, 18, 14, 13, 10, 7, 4, 1]);
+    assert_eq!(after, [27, 24, 21, 18, 14, 13, 13, 10, 7, 4, 1]);
     let spindle = &a["dof"]["each"][5];
     assert_eq!(
         (spindle["instance"].as_str(), spindle["dof"].as_i64()),

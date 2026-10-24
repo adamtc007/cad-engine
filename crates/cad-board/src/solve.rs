@@ -7,8 +7,11 @@
 //! axis with a face on the same pair is a revolute joint (5), a bolt layout
 //! with its seat face a fixed one (6) (V&S: Joints by mate pair). Anything
 //! else on one pair is over-constrained, or not yet solved (Law 8). A mate
-//! between two instances already joined through others closes a loop, and
-//! loops are not yet solved: an explicit gap, refused when it is made.
+//! between two instances already joined through others closes a loop: the
+//! tree places from its first path (nearest the ground, then in board
+//! order) and the redundant mate is verified against that placement,
+//! reported Consistent or Inconsistent, never used to place and never
+//! counted (cad-core-005 ruling 3).
 //!
 //! Grübler–Kutzbach is necessary, not sufficient: a ledger that balances
 //! says the counts are right, not that the mates can be met together.
@@ -42,6 +45,9 @@ pub(crate) fn joint(matings: &[Mating]) -> Result<MateKind, Combine> {
         [one] => return Ok(one.joint()),
         _ if face_and(JournalInBore) || face_and(AxisOnAxis) => return Ok(MateKind::Revolute),
         _ if face_and(BoltPatterns) || face_and(BoltCircles) => return Ok(MateKind::Fixed),
+        // a journal pressed in against a shoulder: the face locates it along
+        // the axis, and it is fixed either way
+        _ if face_and(Pressed) => return Ok(MateKind::Fixed),
         _ => {}
     }
     let removes = matings
@@ -280,7 +286,6 @@ impl Board {
                 Err(why) => Err(self.over(a, b, &matings, why)),
             };
         }
-        let groups = Groups::new(self, &mates);
         let grounded = |i: InstanceId| self.get(i).is_some_and(crate::assembly::Instance::grounded);
         if grounded(a) && grounded(b) {
             return Err(MateRefusal::OverConstrained {
@@ -292,18 +297,47 @@ impl Board {
                 ),
             });
         }
-        if groups.group(a).is_some() && groups.group(a) == groups.group(b) {
-            return Err(MateRefusal::ClosedLoop {
-                a: self.instance_name(a),
-                b: self.instance_name(b),
-                through: if groups.grounded(a) {
-                    "other mates and the ground"
-                } else {
-                    "other mates"
-                },
-            });
-        }
+        // a mate between two instances joined already (one group) closes a
+        // loop: it is made, and verified once the tree has placed them,
+        // never placed by (`redundant_mates`, `verify`)
         Ok(())
+    }
+
+    /// The mates the tree does not place by: each joins two instances the
+    /// tree joins already, by another path (a closed loop). Verified, never
+    /// used to place, never counted in the ledger.
+    pub fn redundant_mates(&self) -> Vec<MateId> {
+        let used: Vec<MateId> = self
+            .mobility()
+            .iter()
+            .flat_map(|m| m.mates().to_vec())
+            .collect();
+        self.iter::<MateId>()
+            .into_iter()
+            .filter(|m| !used.contains(m))
+            .collect()
+    }
+
+    /// A mate verified against where its two instances are (cad-core-005
+    /// ruling 3): whether its two interfaces, placed, meet as the mate says;
+    /// `None` while either is not placed (grounded, placed by hand or by the
+    /// solver), waits on a tbd part, or has no geometry yet.
+    pub fn verify(&self, id: MateId) -> Option<Verification> {
+        let mate = self.get(id)?;
+        if self.mate_pending(mate) {
+            return None;
+        }
+        let placed = |e: &crate::mate::MateEnd| {
+            let i = self.get(e.instance())?;
+            if !(i.grounded() || i.placed() || i.solved()) {
+                return None;
+            }
+            let g = e.interface().geometry.as_ref()?;
+            let p = i.placement();
+            site(g, of_placement(&p), p.at())
+        };
+        let [a, b] = mate.ends();
+        Some(meet(&placed(a)?, &placed(b)?))
     }
 
     fn over(&self, a: InstanceId, b: InstanceId, matings: &[Mating], why: Combine) -> MateRefusal {
@@ -441,6 +475,97 @@ enum Site {
     Plane { origin: Vec3, normal: Vec3 },
     Axis { point: Vec3, direction: Vec3 },
     Holes { points: Vec<Vec3>, direction: Vec3 },
+}
+
+/// A redundant mate, verified: its interfaces meet where the tree placed
+/// their instances, or why not (cad-core-005 ruling 3).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Verification {
+    Consistent,
+    Inconsistent(String),
+}
+
+/// How near, in mm (and in the cosine of an angle), two placed interfaces
+/// must meet for a redundant mate to be met.
+const VERIFY_TOL: f64 = 1e-6;
+
+/// Whether two placed sites meet as their mate says: two axes are one line;
+/// two faces lie in one plane, facing each other; two hole layouts have their
+/// holes on one another's axes.
+fn meet(a: &Site, b: &Site) -> Verification {
+    let off_line = |p: Vec3, q: Vec3, d: Vec3| length(across(sub(q, p), d));
+    let parallel_to = |d: Vec3, e: Vec3| (dot(d, e).abs() - 1.0).abs() < VERIFY_TOL;
+    match (a, b) {
+        (
+            Site::Axis {
+                point: p,
+                direction: d,
+            },
+            Site::Axis {
+                point: q,
+                direction: e,
+            },
+        ) => {
+            if !parallel_to(*d, *e) {
+                Verification::Inconsistent("the two axes are not parallel".to_owned())
+            } else if off_line(*p, *q, *d) > VERIFY_TOL {
+                Verification::Inconsistent(format!(
+                    "the two axes are {:.3} mm apart",
+                    off_line(*p, *q, *d)
+                ))
+            } else {
+                Verification::Consistent
+            }
+        }
+        (
+            Site::Plane {
+                origin: o,
+                normal: n,
+            },
+            Site::Plane {
+                origin: p,
+                normal: m,
+            },
+        ) => {
+            let gap = dot(sub(*p, *o), *n).abs();
+            if (dot(*n, *m) + 1.0).abs() > VERIFY_TOL {
+                Verification::Inconsistent("the two faces do not face each other".to_owned())
+            } else if gap > VERIFY_TOL {
+                Verification::Inconsistent(format!("the two faces are {gap:.3} mm apart"))
+            } else {
+                Verification::Consistent
+            }
+        }
+        (
+            Site::Holes {
+                points: ps,
+                direction: d,
+            },
+            Site::Holes {
+                points: qs,
+                direction: e,
+            },
+        ) => {
+            let all_met = ps.len() == qs.len()
+                && ps
+                    .iter()
+                    .all(|p| qs.iter().any(|q| off_line(*p, *q, *d) < VERIFY_TOL));
+            if !parallel_to(*d, *e) {
+                Verification::Inconsistent("the two layouts' holes are not parallel".to_owned())
+            } else if !all_met {
+                Verification::Inconsistent("a hole is off the hole it is bolted to".to_owned())
+            } else {
+                Verification::Consistent
+            }
+        }
+        (Site::Axis { .. }, Site::Plane { .. } | Site::Holes { .. })
+        | (Site::Plane { .. }, Site::Axis { .. } | Site::Holes { .. })
+        | (Site::Holes { .. }, Site::Axis { .. } | Site::Plane { .. }) => {
+            Verification::Inconsistent(
+                "its two interfaces resolved to geometry of two kinds".to_owned(),
+            )
+        }
+    }
 }
 
 /// An interface's geometry placed by a rotation and a move.

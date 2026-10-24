@@ -910,11 +910,12 @@ pub(crate) fn mates(board: &Board) -> Vec<MateFacts> {
         let name = board.get(e.instance()).map_or("?", |i| i.name());
         format!("{name}.{}", e.interface().name)
     };
+    let redundant = board.redundant_mates();
     board
         .iter::<MateId>()
         .into_iter()
-        .filter_map(|id| board.get(id))
-        .map(|m| {
+        .filter_map(|id| board.get(id).map(|m| (id, m)))
+        .map(|(id, m)| {
             let [a, b] = m.ends();
             MateFacts {
                 name: m.name().to_owned(),
@@ -924,6 +925,13 @@ pub(crate) fn mates(board: &Board) -> Vec<MateFacts> {
                     "pending"
                 } else if solved.contains(&m.name()) {
                     "solved"
+                } else if redundant.contains(&id) {
+                    // closing a loop: verified, never placed by (cad-core-005 ruling 3)
+                    match board.verify(id) {
+                        Some(cad_board::api::Verification::Consistent) => "consistent",
+                        Some(cad_board::api::Verification::Inconsistent(_)) => "inconsistent",
+                        None => "unverified",
+                    }
                 } else {
                     "mated"
                 },

@@ -1176,6 +1176,10 @@ struct Projected {
     depth: f64,
     ends: Option<[(Vec3, [f64; 2]); 2]>,
     length: f64,
+    /// A line the board computed, not one of the solid's edges: a turned
+    /// face seen edge-on, its circles projected (cad-core-005 ruling 7). Its
+    /// ends are no vertices of the solid, so it is measured in the view.
+    computed: bool,
 }
 
 fn project(e: &EdgeInfo, view: &View, centre: Vec3, tol: f64) -> Option<Projected> {
@@ -1200,6 +1204,7 @@ fn project(e: &EdgeInfo, view: &View, centre: Vec3, tol: f64) -> Option<Projecte
                 depth: dot(mid, d),
                 ends: Some([(from, a), (to, b)]),
                 length: dot(span, span).sqrt(),
+                computed: false,
             })
         }
         // a circle is drawn as a circle only seen square on; edge-on it is a line
@@ -1217,9 +1222,101 @@ fn project(e: &EdgeInfo, view: &View, centre: Vec3, tol: f64) -> Option<Projecte
             depth: dot(c, d),
             ends: None,
             length: 0.0,
+            computed: false,
         }),
         Curve::Circle { .. } | Curve::Other => None,
     }
+}
+
+/// A turned face (a shoulder, an end) seen edge-on in a general view, as the
+/// view draws it: a line across the axis, as far either way as its circles
+/// reach (each circle's centre as far either way as its radius, square to the
+/// axis in the plane of the view), its ends computed (cad-core-005 ruling 7,
+/// as sections have it since T4.5). A slot or a bolt hole in the face lies
+/// within its outer circle and draws nothing further. `None` for any other
+/// face: one not plane, not seen edge-on, with no circle about its normal,
+/// with straight edges reaching past its circles, or with a boundary the
+/// report draws no curve of.
+fn turned_edge_on(
+    shape: &Shape,
+    face: &crate::topology::FaceInfo,
+    view: &View,
+    centre: Vec3,
+) -> Option<Projected> {
+    let Surface::Plane { normal, .. } = face.surface else {
+        return None;
+    };
+    let d = view.direction();
+    if dot(normal, d).abs() > TOL {
+        return None;
+    }
+    let across = cross(normal, d);
+    let k = dot(across, across).sqrt();
+    if k <= TOL {
+        return None;
+    }
+    let u = [across[0] / k, across[1] / k, across[2] / k];
+    // each edge's reach along the line across, from a point on the face: a
+    // circle's and a line's apart, for the face is turned only if its circles
+    // reach as far as anything in its boundary
+    let mut origin: Option<Vec3> = None;
+    let mut circles: Vec<(f64, f64)> = Vec::new();
+    let mut lines: Vec<(f64, f64)> = Vec::new();
+    for e in boundary(shape, &face.name) {
+        let at = *origin.get_or_insert(match e.curve {
+            Curve::Circle { centre: c, .. } => c,
+            Curve::Line { from, .. } => from,
+            Curve::Other => return None,
+        });
+        match e.curve {
+            Curve::Circle {
+                centre: c,
+                axis,
+                radius,
+            } if (dot(axis, normal).abs() - 1.0).abs() <= TOL => {
+                let s = dot(sub(c, at), u);
+                circles.push((s - radius, s + radius));
+            }
+            Curve::Line { from, to } => {
+                let (s, t) = (dot(sub(from, at), u), dot(sub(to, at), u));
+                lines.push((s.min(t), s.max(t)));
+            }
+            Curve::Circle { .. } | Curve::Other => return None,
+        }
+    }
+    let origin = origin?;
+    let extent = |reach: &[(f64, f64)]| {
+        reach
+            .iter()
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), &(a, b)| {
+                (lo.min(a), hi.max(b))
+            })
+    };
+    let ((low, high), (line_low, line_high)) = (extent(&circles), extent(&lines));
+    // a face whose straight edges reach its ends (a block's top with holes in
+    // it) is drawn by those edges, which are the solid's
+    if circles.is_empty() || line_low < low - TOL || line_high > high + TOL {
+        return None;
+    }
+    let (x, y) = (view.x_direction(), view.y_direction());
+    let at = |q: Vec3| [dot(sub(q, centre), x), dot(sub(q, centre), y)];
+    let end = |s: f64| {
+        let q = [
+            origin[0] + u[0] * s,
+            origin[1] + u[1] * s,
+            origin[2] + u[2] * s,
+        ];
+        (q, at(q))
+    };
+    let (a, b) = (end(low), end(high));
+    Some(Projected {
+        edge: face.name.clone(),
+        curve: Curve2::Line { from: a.1, to: b.1 },
+        depth: dot(origin, d),
+        ends: Some([a, b]),
+        length: high - low,
+        computed: true,
+    })
 }
 
 /// The edges of `shape` that bound the face named.
@@ -1361,8 +1458,10 @@ pub fn resolve_in_view(
             [] => set.edges().iter().filter_map(project).collect(),
             faces => faces
                 .iter()
-                .flat_map(|f| boundary(shape, &f.name))
-                .filter_map(project)
+                .flat_map(|f| match turned_edge_on(shape, f, view, centre) {
+                    Some(line) => vec![line],
+                    None => boundary(shape, &f.name).filter_map(project).collect(),
+                })
                 .collect(),
         }
     };
@@ -1549,6 +1648,44 @@ pub fn resolve_in_view(
         (_, many) => return Err(Unmeasurable::EdgeCount(many.len())),
     };
     let base = set.base();
+    // a line the board computed has no vertex of the solid at its feet: the
+    // dimension is measured in the view, on the view's vertices alone
+    if shown.iter().flatten().any(|q| q.computed) {
+        if picks.iter().any(|p| p.view.is_empty()) {
+            return Ok(Resolution::Lost(LostReason::NoMatch));
+        }
+        let mut candidates = vec![Vec::new()];
+        for p in &picks {
+            candidates = candidates
+                .into_iter()
+                .flat_map(|c: Vec<ElementName>| {
+                    p.view.iter().map(move |v| {
+                        let mut c = c.clone();
+                        c.push(v.clone());
+                        c
+                    })
+                })
+                .collect();
+        }
+        let mut found: Vec<InView> = candidates
+            .into_iter()
+            .map(|view_refs| InView {
+                view_refs,
+                base: Some(base),
+                refs: Vec::new(),
+                value,
+                drawn_as: kind,
+            })
+            .collect();
+        return Ok(if found.len() == 1 {
+            match found.pop() {
+                Some(one) => Resolution::Resolved(one),
+                None => Resolution::Lost(LostReason::NoMatch),
+            }
+        } else {
+            Resolution::from_matches(found)
+        });
+    }
     if picks
         .iter()
         .any(|p| p.view.is_empty() || p.solid.is_empty())

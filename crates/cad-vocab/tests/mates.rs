@@ -295,11 +295,12 @@ cap-1 interface bolt-holes housing-1 interface feet mate :as cap-bolted
     assert!(r.problems()[0].kind.message().contains("both grounded"));
 }
 
-/// Red: a loop, an instance reachable from the ground by two mate paths, is
-/// an explicit gap refused at check (C0070); so is a pair whose mates make no
-/// joint the solver places (C0071).
+/// A loop, an instance reachable from the ground by two mate paths, is made:
+/// the second path's mate is redundant, verified once the parts are built
+/// (cad-core-005 ruling 3; C0070 retired). Red: a pair whose mates make no
+/// joint the solver places is refused (C0071).
 #[test]
-fn a_closed_loop_is_not_yet_solved() {
+fn a_mate_closing_a_loop_is_made_and_verified_not_placed_by() {
     let r = assembly(
         "housing-1 ground
 cap-1 interface seat housing-1 interface top mate :as cap-on-top
@@ -307,9 +308,23 @@ shaft-1 interface journal housing-1 interface bore mate :as shaft-in-bore
 shaft-1 interface journal cap-1 interface bore mate :as shaft-in-cap
 ",
     );
-    assert_eq!(codes(&r), ["C0070"], "{:?}", r.problems());
-    let m = r.problems()[0].kind.message();
-    assert!(m.contains("not yet solved: closed loops"), "{m}");
+    // made (cad-core-005 ruling 3): the tree places the shaft from its first
+    // path, the housing's bore; the cap's bore is the redundant mate, which
+    // nothing is placed by and which, before the parts are built, is not yet
+    // verified (no geometry)
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let b = r.board();
+    let redundant: Vec<&str> = b
+        .redundant_mates()
+        .into_iter()
+        .filter_map(|m| b.get(m).map(|m| m.name()))
+        .collect();
+    assert_eq!(redundant, ["shaft-in-cap"]);
+    assert!(
+        b.redundant_mates()
+            .into_iter()
+            .all(|m| b.verify(m).is_none())
+    );
     let r = assembly(
         "cap-1 interface seat housing-1 interface top mate :as a\ncap-1 interface seat housing-1 interface top mate :as b\n",
     );
@@ -453,4 +468,46 @@ fn a_mate_on_an_unresolved_interface_of_a_made_part_is_pending() {
         "housing-1 ground\nshaft-1 interface journal housing-1 interface bore mate :as shaft-in-bore\n",
     );
     assert!(r.queries().iter().all(|q| q.node != "shaft-in-bore"));
+}
+
+/// `pressed` (cad-core-005 OQ2): a journal pressed into a bore of its
+/// nominal is a fixed joint, its fit reported as a running one's is; the
+/// shaft has nothing left against the housing. Red: a pair that is not a
+/// journal and a bore is refused, naming `mate` for it.
+#[test]
+fn a_journal_pressed_into_a_bore_is_fixed() {
+    let r = assembly(
+        "housing-1 ground
+shaft-1 interface journal housing-1 interface bore pressed :as shaft-pressed-in
+",
+    );
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let b = r.board();
+    let mates: Vec<_> = b
+        .iter::<MateId>()
+        .into_iter()
+        .map(|m| b.get(m).unwrap())
+        .collect();
+    assert_eq!(mates.len(), 1);
+    assert_eq!(mates[0].mating(), Mating::Pressed);
+    assert_eq!(mates[0].mating().name(), "journal-pressed-in-bore");
+    assert_eq!(mates[0].mating().joint(), cad_board::api::MateKind::Fixed);
+    assert!(mates[0].fit().is_some());
+    let shaft = b
+        .mobility()
+        .into_iter()
+        .find(|m| b.get(m.instance()).is_some_and(|i| i.name() == "shaft-1"))
+        .unwrap();
+    assert_eq!(shaft.dof(), 0);
+    let r = assembly(
+        "housing-1 ground
+cap-1 interface seat housing-1 interface top pressed :as cap-pressed
+",
+    );
+    assert_eq!(codes(&r), ["C0066"]);
+    let m = r.problems()[0].kind.message();
+    assert!(
+        m.contains("`pressed` presses a journal into a bore") && m.contains("`mate`"),
+        "{m}"
+    );
 }

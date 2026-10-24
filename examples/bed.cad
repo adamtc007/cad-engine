@@ -31,22 +31,18 @@ end-sketch                                                          ( sketch -- 
 right-foot-outline 30 mm pad :as right-foot                         ( sketch length -- solid )
 
 \ The headstock's seat: a block across both rails at the left end, and four holes tapped M12 (Ø10.2, 30 deep) on
-\ 180 x 136, the headstock's feet.
+\ 180 x 136, the headstock's feet: one blind bore at four centres (the shop's `:centres`, a pattern in one sketch).
 xy sketch seat-outline :at 140 mm                                   ( plane -- sketch )
   0 mm 0 mm at 220 mm 240 mm rect                                   ( point2 w h -- )
 end-sketch                                                          ( sketch -- )
 seat-outline 20 mm pad :as seat-block                               ( sketch length -- solid )
-seat-block top-of blind-bore :centre -68 mm -90 mm :dia Ø10.2 mm :depth 30 mm :as tapped-1   ( faces -- solid )
-seat-block top-of blind-bore :centre -68 mm 90 mm :dia Ø10.2 mm :depth 30 mm :as tapped-2    ( faces -- solid )
-seat-block top-of blind-bore :centre 68 mm -90 mm :dia Ø10.2 mm :depth 30 mm :as tapped-3    ( faces -- solid )
-seat-block top-of blind-bore :centre 68 mm 90 mm :dia Ø10.2 mm :depth 30 mm :as tapped-4     ( faces -- solid )
-
+seat-block top-of blind-bore :centres -68 mm -90 mm -68 mm 90 mm 68 mm -90 mm 68 mm 90 mm :dia Ø10.2 mm :depth 30 mm :as tapped   ( faces -- solid )
 \ What the bed offers: the two ways, the track, the seat and its holes, the feet it stands on.
 front-rail top-of expose :kind face :as front-way                                         ( faces -- interface )
 rear-rail top-of expose :kind face :as rear-way                                           ( faces -- interface )
 bed top-of expose :kind face :as track                                                    ( faces -- interface )
 seat-block top-of expose :kind face :as seat                                              ( faces -- interface )
-tapped-1 walls-of tapped-2 walls-of union tapped-3 walls-of union tapped-4 walls-of union expose :kind bolt-pattern :nominal Ø10.2 mm :count 4 off :across 180 mm :by 136 mm :as seat-bolts  ( faces -- interface )
+tapped walls-of expose :kind bolt-pattern :nominal Ø10.2 mm :count 4 off :across 180 mm :by 136 mm :as seat-bolts  ( faces -- interface )
 left-foot bottom-of right-foot bottom-of union expose :kind face :as feet                  ( faces -- interface )
 
 \ The drawing: the bed on one A3 sheet, a third-angle group at 1:5 and a section across the ways on the plane midway
@@ -54,15 +50,15 @@ left-foot bottom-of right-foot bottom-of union expose :kind face :as feet       
 \ the seat 220 long, its holes 180 x 136 on the top view; across the end, each way 60 wide and the track 120 between
 \ the rails. Written out as DXF headless.
 sheet :size A3 :title "Bed" :number "BD-001" :drawn-by "cad-engine" :as drawing
-tapped-4 drawing views :from front top right :scale 1:5 :at 120 mm 110 mm :as bed-views
+tapped drawing views :from front top right :scale 1:5 :at 120 mm 110 mm :as bed-views
 bed left-of bed right-of mid-plane :as across-the-ways
 bed-views front-of section-view :through across-the-ways :from right :scale 1:5 :at 330 mm 200 mm :as section-a
 bed front-of bed-views front-of dimension :kind distance-x :offset 0 mm -28 mm :as overall-length
 bed right-of bed-views right-of dimension :kind distance-x :offset 0 mm -28 mm :as overall-width
 left-foot bottom-of seat-block top-of union bed-views front-of dimension :kind distance-y :on right :offset 72 mm 0 mm :as overall-height
 seat-block top-of bed-views top-of dimension :kind distance-x :offset -38 mm -34 mm :as seat-length
-tapped-1 walls-of tapped-2 walls-of union tapped-3 walls-of union tapped-4 walls-of union bed-views top-of dimension :kind distance-x :on above :offset -38 mm 34 mm :as seat-bolts-across
-tapped-1 walls-of tapped-2 walls-of union tapped-3 walls-of union tapped-4 walls-of union bed-views top-of dimension :kind distance-y :on left :offset -75 mm 0 mm :as seat-bolts-by
+tapped walls-of bed-views top-of dimension :kind distance-x :on above :offset -38 mm 34 mm :as seat-bolts-across
+tapped walls-of bed-views top-of dimension :kind distance-y :on left :offset -75 mm 0 mm :as seat-bolts-by
 front-rail top-of bed-views right-of dimension :kind distance-x :offset -14 mm 24 mm :as way-width
 bed top-of bed-views right-of dimension :kind distance-x :offset 0 mm 32 mm :as track-width
 drawing export :as dxf :to bed.dxf

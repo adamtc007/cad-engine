@@ -39,6 +39,10 @@ pub enum NamedWhy {
     NotACorner(String),
     /// A datum plane was asked for and the name given is not one.
     NotAPlane(String),
+    /// A list of points, as a definition's `[point2…]` takes, that is not
+    /// one: why (none given, an odd number of lengths, one not a length, two
+    /// the same).
+    NotAPointList(String),
     /// The word given is not one of those the value takes.
     NotOneOf {
         given: String,
@@ -392,14 +396,14 @@ pub(crate) fn mate_problem(what: String, refusal: &MateRefusal) -> ProblemKind {
         what,
         code: match refusal {
             MateRefusal::SameInstance => "C0065",
-            MateRefusal::Kinds { .. } => "C0066",
+            MateRefusal::Kinds { .. } | MateRefusal::NotPressed { .. } => "C0066",
             MateRefusal::Nominal { .. } => "C0067",
             MateRefusal::Layout { .. } => "C0068",
             MateRefusal::OverConstrained { .. } => "C0069",
-            MateRefusal::ClosedLoop { .. } => "C0070",
             MateRefusal::Unsolved { .. } => "C0071",
             MateRefusal::PlacedTwice { .. } => "C0072",
             MateRefusal::Unmet { .. } => "C0073",
+            MateRefusal::Inconsistent { .. } => "C0074",
         },
         why: refusal.message(),
     }
@@ -687,6 +691,9 @@ impl ProblemKind {
                 NamedWhy::Unknown => format!("`{word}` takes no `:{key}`"),
                 NamedWhy::NotAnEnvelope => format!(
                     "`:{key}` of `{word}` is a diameter and a length (`Ø50 mm 300 mm`, a cylinder on the part's z axis) or three lengths (`100 mm 80 mm 20 mm`, a box along x, y and z), from the part's origin"
+                ),
+                NamedWhy::NotAPointList(why) => format!(
+                    "`:{key}` of `{word}` is one or more points, each two lengths (`:{key} 0 mm 0 mm 20 mm 0 mm`), no two the same: {why}"
                 ),
                 NamedWhy::NotAPoint3 => format!(
                     "`:{key}` of `{word}` is three lengths, x y z in the assembly's frame (`:{key} 0 mm 0 mm 80 mm`), each given"

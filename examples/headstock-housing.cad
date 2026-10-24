@@ -13,12 +13,12 @@ footprint 200 mm pad :as casting                                    ( sketch len
 \ The seats first, each its axis 10 above its end face's centre: the drive end's, and at the nose end the second
 \ shell's, 60 in from the end; the flange's recess over its first 20 after the shells' bolts; then the bore through
 \ between them.
-casting left-of blind-bore :centre 10 mm 0 mm :dia Ø80 mm :depth 40 mm :as drive-seat   ( faces -- solid )
-casting right-of blind-bore :centre 10 mm 0 mm :dia Ø80 mm :depth 60 mm :as nose-seat   ( faces -- solid )
-\ Each shell's bolts: four M6 tapped 12 deep (Ø5) on a Ø70 pitch circle in its seat's floor; at the nose end turned a
-\ quarter's 3-4-5 (36.87°) from the drive end's, so no hole there lies on one here (a cut's walls are the cylinders it
-\ made that the solid had not: two holes on one line are one cylinder twice, cad-core-005), drawn on the end face and
-\ run 72 in, through the seat to 12 past its floor.
+casting left-of blind-bore :centres 10 mm 0 mm :dia Ø80 mm :depth 40 mm :as drive-seat   ( faces -- solid )
+casting right-of blind-bore :centres 10 mm 0 mm :dia Ø80 mm :depth 60 mm :as nose-seat   ( faces -- solid )
+\ Each shell's bolts: four M6 tapped 12 deep (Ø5) on a Ø70 pitch circle in its seat's floor, the nose end's on the drive
+\ end's lines, so each nose hole is coaxial with a drive hole and the same size (a cut's walls are the faces its own step
+\ made, by the kernel's history: cad-core-005 ruling 4); drawn on the end face and run 72 in, through the seat to 12
+\ past its floor.
 drive-seat floor-of sketch drive-bolts :at 0 mm                    ( faces -- sketch )
   35 mm 0 mm at Ø5 mm circle                                        ( point2 d -- )
   0 mm 35 mm at Ø5 mm circle                                        ( point2 d -- )
@@ -27,14 +27,14 @@ drive-seat floor-of sketch drive-bolts :at 0 mm                    ( faces -- sk
 end-sketch                                                          ( sketch -- )
 drive-bolts 12 mm to-depth pocket :as drive-tapped                  ( sketch terminator -- solid )
 casting right-of sketch nose-bolts :at 0 mm                        ( faces -- sketch )
-  38 mm 21 mm at Ø5 mm circle                                       ( point2 d -- )
-  -11 mm 28 mm at Ø5 mm circle                                      ( point2 d -- )
-  -18 mm -21 mm at Ø5 mm circle                                     ( point2 d -- )
-  31 mm -28 mm at Ø5 mm circle                                      ( point2 d -- )
+  45 mm 0 mm at Ø5 mm circle                                        ( point2 d -- )
+  10 mm 35 mm at Ø5 mm circle                                       ( point2 d -- )
+  -25 mm 0 mm at Ø5 mm circle                                       ( point2 d -- )
+  10 mm -35 mm at Ø5 mm circle                                      ( point2 d -- )
 end-sketch                                                          ( sketch -- )
 nose-bolts 72 mm to-depth pocket :as nose-tapped                    ( sketch terminator -- solid )
 \ The flange's recess over the nose seat's first 20.
-casting right-of blind-bore :centre 10 mm 0 mm :dia Ø114 mm :depth 20 mm :as flange-room ( faces -- solid )
+casting right-of blind-bore :centres 10 mm 0 mm :dia Ø114 mm :depth 20 mm :as flange-room ( faces -- solid )
 \ Each cap's bolts, about the bore's axis: at the drive end four M6 on Ø100, at the nose end four M8 (Ø6.8) on Ø132,
 \ each 12 deep.
 casting left-of sketch drive-cap-holes :at 0 mm                    ( faces -- sketch )
@@ -52,7 +52,7 @@ casting right-of sketch nose-cap-holes :at 0 mm                    ( faces -- sk
 end-sketch                                                          ( sketch -- )
 nose-cap-holes 12 mm to-depth pocket :as nose-cap-tapped            ( sketch terminator -- solid )
 \ The bore through between the seats, Ø56 (the spindle's body is Ø50).
-casting left-of drill-through :centre 10 mm 0 mm :dia Ø56 mm :as bore                   ( faces -- solid )
+casting left-of drill-through :centres 10 mm 0 mm :dia Ø56 mm :as bore                   ( faces -- solid )
 \ The holding-down bolts' holes, Ø13 through from the top, on 180 x 136.
 xy sketch holding-down :at 200 mm                                   ( plane -- sketch )
   20 mm 12 mm at Ø13 mm circle                                      ( point2 d -- )

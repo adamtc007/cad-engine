@@ -1331,7 +1331,7 @@ fn named_params(items: &[String]) -> Option<Vec<Param>> {
         let ty = Ty::parse(ty).filter(|t| {
             matches!(
                 t,
-                Ty::Length | Ty::Diameter | Ty::Angle | Ty::Count | Ty::Point2
+                Ty::Length | Ty::Diameter | Ty::Angle | Ty::Count | Ty::Point2 | Ty::Points
             )
         })?;
         if params.iter().any(|p| p.label == label) {
@@ -1352,7 +1352,7 @@ fn unknown_literals(ty: Ty) -> Vec<Literal> {
         unit,
         diameter,
     };
-    if ty == Ty::Point2 {
+    if matches!(ty, Ty::Point2 | Ty::Points) {
         vec![lit(Unit::Mm, false), lit(Unit::Mm, false)]
     } else if ty == Ty::Angle {
         vec![lit(Unit::Deg, false)]
@@ -1363,9 +1363,43 @@ fn unknown_literals(ty: Ty) -> Vec<Literal> {
     }
 }
 
+/// The keys of a signature's lists of points.
+fn lists_of(sig: &Signature) -> Vec<&str> {
+    sig.named
+        .iter()
+        .filter(|p| p.ty == Ty::Points)
+        .map(|p| p.label.as_str())
+        .collect()
+}
+
+/// A list of points as written, `x y x y …`: each two lengths, at least one,
+/// no two the same (cad-core-005 ruling 1); else why not.
+pub(crate) fn points_of(ls: &[Literal]) -> Result<Vec<(Literal, Literal)>, &'static str> {
+    if ls.is_empty() {
+        return Err("none is given");
+    }
+    if ls.iter().any(|l| l.ty() != Ty::Length) {
+        return Err("each coordinate is a length");
+    }
+    let mut points: Vec<(Literal, Literal)> = Vec::new();
+    let mut it = ls.chunks(2);
+    for pair in &mut it {
+        let [x, y] = pair else {
+            return Err("an odd number of lengths is given");
+        };
+        let same = |a: &Literal, b: &Literal| a.value.is_some() && a.value == b.value;
+        if points.iter().any(|(px, py)| same(px, x) && same(py, y)) {
+            return Err("two points are the same");
+        }
+        points.push((*x, *y));
+    }
+    Ok(points)
+}
+
 /// The literals the caller gave a named value, if given and of its type.
 fn given_literals(p: &Param, named: &[Named]) -> Option<Vec<Literal>> {
     match (&named.iter().find(|n| n.key == p.label)?.value, p.ty) {
+        (NamedValue::Lits(ls), Ty::Points) if points_of(ls).is_ok() => Some(ls.clone()),
         (NamedValue::Pair(a, b), Ty::Point2) if a.ty() == Ty::Length && b.ty() == Ty::Length => {
             Some(vec![*a, *b])
         }
@@ -1386,32 +1420,78 @@ fn given_literals(p: &Param, named: &[Named]) -> Option<Vec<Literal>> {
 
 /// A definition's body with each named value written where its key is: the
 /// literals given, a point2 made of its two (`a b at`) except as a named
-/// value passed on (`:centre centre`), where the two stand alone.
-fn bound(body: &[Token], values: &[(String, Vec<Literal>)], loc: Loc) -> Vec<Token> {
+/// value passed on (`:centre centre`), where the two stand alone. A list of
+/// points (`lists` names its keys) passed on stands as its literals; where it
+/// stands as a point, the word that takes it (the next word not itself a
+/// named value's key) is said once per point, each with its point (`a b at`)
+/// and the words between: a pattern's repeats, labelled by place.
+fn bound(
+    body: &[Token],
+    values: &[(String, Vec<Literal>)],
+    lists: &[&str],
+    loc: Loc,
+) -> Vec<Token> {
+    let lit = |l: &Literal| Token {
+        kind: TokenKind::Literal(*l),
+        loc,
+    };
+    let at = || Token {
+        kind: TokenKind::Word("at".to_owned()),
+        loc,
+    };
+    let value_of = |t: &Token| match &t.kind {
+        TokenKind::Word(w) => values.iter().find(|(k, _)| k == w),
+        TokenKind::Literal(_)
+        | TokenKind::Choice(_)
+        | TokenKind::BareNumber
+        | TokenKind::Named(_)
+        | TokenKind::Text(_)
+        | TokenKind::Comment(_)
+        | TokenKind::Stack(_)
+        | TokenKind::DefStart
+        | TokenKind::DefEnd => None,
+    };
+    // one token, its named value written in
+    let one = |t: &Token, after_key: bool, out: &mut Vec<Token>| match value_of(t) {
+        Some((_, lits)) => {
+            out.extend(lits.iter().map(lit));
+            if lits.len() == 2 && !after_key {
+                out.push(at());
+            }
+        }
+        None => out.push(t.clone()),
+    };
     let mut out = Vec::with_capacity(body.len());
     let mut after_key = false;
-    for t in body {
-        let value = if let TokenKind::Word(w) = &t.kind {
-            values.iter().find(|(k, _)| k == w)
-        } else {
-            None
-        };
-        match value {
-            Some((_, lits)) => {
-                out.extend(lits.iter().map(|l| Token {
-                    kind: TokenKind::Literal(*l),
-                    loc,
-                }));
-                if lits.len() == 2 && !after_key {
-                    out.push(Token {
-                        kind: TokenKind::Word("at".to_owned()),
-                        loc,
-                    });
+    let mut i = 0usize;
+    while let Some(t) = body.get(i) {
+        let list = value_of(t).filter(|(k, _)| lists.contains(&k.as_str()));
+        match list {
+            Some((_, lits)) if !after_key => {
+                // the word that takes the point, and what is between
+                let rest = body.get(i.saturating_add(1)..).unwrap_or_default();
+                let n = rest
+                    .iter()
+                    .position(|r| matches!(r.kind, TokenKind::Word(_)) && value_of(r).is_none())
+                    .map_or(rest.len(), |k| k.saturating_add(1));
+                let said = rest.get(..n).unwrap_or_default();
+                for pair in lits.chunks(2) {
+                    out.extend(pair.iter().map(lit));
+                    out.push(at());
+                    let mut key_before = false;
+                    for r in said {
+                        one(r, key_before, &mut out);
+                        key_before = matches!(r.kind, TokenKind::Named(_));
+                    }
                 }
+                i = i.saturating_add(1).saturating_add(n);
+                after_key = false;
+                continue;
             }
-            None => out.push(t.clone()),
+            Some(_) | None => one(t, after_key, &mut out),
         }
         after_key = matches!(t.kind, TokenKind::Named(_));
+        i = i.saturating_add(1);
     }
     out
 }
@@ -2131,6 +2211,36 @@ impl<'a> Machine<'a> {
                 j = after(j, 3);
                 continue;
             }
+            // a definition's list of points: as many lengths as follow
+            let points = def.as_ref().is_some_and(|d| {
+                d.signature
+                    .named
+                    .iter()
+                    .any(|p| p.label == *key && p.ty == Ty::Points)
+            });
+            if points {
+                let mut k = after(j, 1);
+                let mut lits = Vec::new();
+                let mut last = *key_loc;
+                while let Some(Token {
+                    kind: TokenKind::Literal(l),
+                    loc: l_loc,
+                }) = toks.get(k)
+                {
+                    lits.push(*l);
+                    last = *l_loc;
+                    k = after(k, 1);
+                }
+                if !lits.is_empty() {
+                    named.push(Named {
+                        key: key.clone(),
+                        value: NamedValue::Lits(lits),
+                        loc: key_loc.through(last),
+                    });
+                    j = k;
+                    continue;
+                }
+            }
             let pair = entry.is_some_and(|e| {
                 e.signature
                     .named
@@ -2491,6 +2601,11 @@ impl<'a> Machine<'a> {
                             }
                         }
                     }
+                    (NamedValue::Lits(ls), Ty::Points) => {
+                        if let Err(why) = points_of(ls) {
+                            self.problem(problem(NamedWhy::NotAPointList(why.to_owned())), g.loc);
+                        }
+                    }
                     (NamedValue::Lits(ls), Ty::Envelope) => {
                         if envelope_of(ls).is_none() {
                             self.problem(problem(NamedWhy::NotAnEnvelope), g.loc);
@@ -2779,6 +2894,7 @@ impl<'a> Machine<'a> {
                 | Op::Place
                 | Op::InterfaceOf
                 | Op::Mate
+                | Op::Pressed
                 | Op::Ground
                 | Op::Bom
                 | Op::Assembly
@@ -2830,7 +2946,7 @@ impl<'a> Machine<'a> {
         let body = if given.is_empty() {
             def.body.clone()
         } else {
-            bound(&def.body, &given, loc)
+            bound(&def.body, &given, &lists_of(&def.signature), loc)
         };
         let mut label = label_of(named).filter(|_| def.labelled);
         if def.labelled && label.is_none() {
@@ -2998,7 +3114,8 @@ impl<'a> Machine<'a> {
             Op::Instance => self.instance(e, args, label, loc),
             Op::Place => self.place(args, named, loc),
             Op::InterfaceOf => self.interface_of(e, args, name, loc),
-            Op::Mate => self.mate(e, args, label, loc),
+            Op::Mate => self.mate(e, args, label, loc, false),
+            Op::Pressed => self.mate(e, args, label, loc, true),
             Op::Ground => self.ground(args, loc),
             Op::Bom => self.bom(loc),
             Op::Assembly => self.assembly(e, loc),
@@ -3228,7 +3345,12 @@ impl<'a> Machine<'a> {
             .iter()
             .map(|p| (p.label.clone(), unknown_literals(p.ty)))
             .collect();
-        sub.run(&bound(&body, &unknowns, *sig_loc));
+        let lists: Vec<&str> = params
+            .iter()
+            .filter(|p| p.ty == Ty::Points)
+            .map(|p| p.label.as_str())
+            .collect();
+        sub.run(&bound(&body, &unknowns, &lists, *sig_loc));
         sub.finish();
         let sub_failed = sub
             .problems
@@ -3730,6 +3852,91 @@ mod tests {
             "{:?}",
             r.problems
         );
+    }
+
+    // ---- a list of points (cad-core-005 ruling 1) -------------------------------------
+
+    const SPOTS: &str = ": spots ( faces :centres [point2…] :dia diameter -- sketch )\n  gloss \"a circle Ø dia at each of the centres on the face\" example \"plate top-of spots :centres 0 mm 0 mm :dia Ø6 mm :as s\"\n  sketch s :at 0 mm centres dia circle end-sketch s ;\n";
+    const DRILLS: &str = ": drills ( faces :centres [point2…] :dia diameter -- solid )\n  gloss \"holes Ø dia through at each of the centres\" example \"plate top-of drills :centres 0 mm 0 mm :dia Ø6 mm :as h\"\n  spots :centres centres :dia dia :as s through pocket :as hole ;\n";
+
+    /// `:centres` takes one or more points: the word that takes a point in
+    /// the body (`circle`) is said once per point, the circles labelled by
+    /// their place in the one sketch, `s.1` … `s.n`; passed on by name, the
+    /// list goes whole; and the signature shows the list as written.
+    #[test]
+    fn a_list_of_points_draws_the_word_once_per_point() {
+        let r = run(&format!(
+            "{SPOTS}{DRILLS}{PLATE}plate top-of drills :centres -20 mm 0 mm 0 mm 10 mm 20 mm 0 mm :dia Ø6 mm :as h\n"
+        ));
+        assert!(r.is_clean(), "{:?}", r.problems);
+        assert_eq!(r.board.names(), vec!["o", "plate", "h.s.s", "h.hole"]);
+        let sketch = r.board.find("h.s.s").unwrap();
+        let centres: Vec<[f64; 2]> = r
+            .board
+            .elements(sketch)
+            .iter()
+            .filter_map(|e| {
+                if let Some(cad_board::api::ElementGeom::Circle { c, r: 3.0 }) = e.geom() {
+                    Some(c)
+                } else {
+                    None
+                }
+            })
+            .collect();
+        assert_eq!(centres, [[-20.0, 0.0], [0.0, 10.0], [20.0, 0.0]]);
+        let drills = r.definitions.iter().find(|v| v.name == "drills").unwrap();
+        assert_eq!(
+            drills.signature,
+            "( faces :centres [point2…] :dia diameter -- solid )"
+        );
+        // one point is a list of one
+        let one = run(&format!(
+            "{SPOTS}{DRILLS}{PLATE}plate top-of drills :centres 5 mm 5 mm :dia Ø6 mm :as h\n"
+        ));
+        assert!(one.is_clean(), "{:?}", one.problems);
+        assert_eq!(
+            one.board.elements(one.board.find("h.s.s").unwrap()).len(),
+            1
+        );
+    }
+
+    /// Red: the list's rule: at least one point, each two lengths, no two the
+    /// same.
+    #[test]
+    fn a_list_of_points_is_checked_at_the_call() {
+        let call = |centres: &str| {
+            run(&format!(
+                "{SPOTS}{DRILLS}{PLATE}plate top-of drills :centres {centres} :dia Ø6 mm :as h\n"
+            ))
+        };
+        let why = |r: &Report| -> Vec<String> {
+            r.problems
+                .iter()
+                .filter_map(|p| {
+                    if let ProblemKind::NamedValue {
+                        why: NamedWhy::NotAPointList(w),
+                        ..
+                    } = &p.kind
+                    {
+                        Some(w.clone())
+                    } else {
+                        None
+                    }
+                })
+                .collect()
+        };
+        assert_eq!(
+            why(&call("10 mm 5 mm 20 mm")),
+            ["an odd number of lengths is given"]
+        );
+        assert_eq!(
+            why(&call("10 mm 5 mm 10 mm 5 mm")),
+            ["two points are the same"]
+        );
+        assert_eq!(why(&call("10 mm 5 deg")), ["each coordinate is a length"]);
+        assert!(call("10 mm 5 mm 20 mm 5 mm").is_clean());
+        // none given: the key has no value
+        assert!(!call("").is_clean());
     }
 
     #[test]

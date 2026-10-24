@@ -2,10 +2,10 @@
 //! the housing grounded; a five-lobe shell seated and bolted in each end of
 //! its bore (fixed); the spindle running in the drive-end shell (revolute);
 //! a cap bolted over each end (fixed). Mobility 1: the spindle turns. The
-//! spindle's second journal in the nose-end shell would close a loop, which
-//! the solver does not place: refused when it is written (Law 8), and the
-//! layout puts the journal in that shell's bore regardless, which the
-//! interference check confirms.
+//! spindle's second journal in the nose-end shell closes a loop: the tree
+//! places the spindle from the drive-end shell and the second bearing is
+//! verified against that placement, consistent, never used to place
+//! (cad-core-005 ruling 3); the interference check agrees.
 
 #![allow(
     clippy::unwrap_used,
@@ -76,7 +76,14 @@ fn the_headstock_leaves_the_spindle_free_only_to_turn() {
     assert_eq!(free, [("spindle-1", 1)]);
     let spindle = a.dof.each.iter().find(|i| i.name == "spindle-1").unwrap();
     assert_eq!(spindle.freedoms, ["about the axis"]);
-    assert!(a.mates.iter().all(|m| m.state == "solved"), "{:?}", a.mates);
+    // every mate solved, but the second bearing: verified, consistent
+    let states: Vec<(&str, &str)> = a
+        .mates
+        .iter()
+        .filter(|m| m.state != "solved")
+        .map(|m| (m.name.as_str(), m.state))
+        .collect();
+    assert_eq!(states, [("running-2", "consistent")], "{:?}", a.mates);
     // the joints: each shell and each cap fixed, the spindle revolute
     let joint = |m: &str| a.mates.iter().find(|x| x.name == m).unwrap().mating;
     assert_eq!(joint("running"), "journal-in-bore");
@@ -107,24 +114,43 @@ fn the_headstock_leaves_the_spindle_free_only_to_turn() {
 }
 
 /// The second journal mated into the nose-end shell closes a loop through
-/// the housing: refused when it is written, the loop named (Law 8).
+/// the housing: made, and verified where the tree placed the spindle, never
+/// placed by (cad-core-005 ruling 3); the mobility is the tree's. Red: a mate
+/// closing a loop that the tree's placement does not meet (the spindle's
+/// nose-side seat against the nose cap's, 60 apart) is refused, C0074.
 #[test]
-fn the_second_bearing_is_a_closed_loop_the_solver_refuses() {
+fn the_second_bearing_closes_a_loop_and_is_verified_not_placed_by() {
     let src = std::fs::read_to_string(examples().join("headstock.cad")).unwrap();
-    let looped = src.replace(
-        "spindle-1.seat-1 shell-1.end-face mate :as located",
-        "spindle-1.seat-1 shell-1.end-face mate :as located\nspindle-1.bearing-2 shell-2.bearing mate :as running-2",
+    assert!(src.contains("spindle-1.bearing-2 shell-2.bearing mate :as running-2"));
+    let o = built("verified");
+    let a = o.assembly().unwrap();
+    let running = a.mates.iter().find(|m| m.name == "running-2").unwrap();
+    assert_eq!(
+        (running.mating, running.state),
+        ("journal-in-bore", "consistent")
     );
-    assert_ne!(looped, src);
-    let dir = project("headstock-loop", &looped);
+    // never counted: the ledger is the tree's, unchanged by it
+    let after: Vec<(&str, i64)> = a.dof.after.iter().map(|(m, n)| (m.as_str(), *n)).collect();
+    assert!(
+        after.contains(&("located", 13)) && after.contains(&("running-2", 13)),
+        "{after:?}"
+    );
+    assert_eq!(a.dof.mobility, 1);
+    let wrong = src.replace(
+        "spindle-1.bearing-2 shell-2.bearing mate :as running-2",
+        "spindle-1.bearing-2 shell-2.bearing mate :as running-2\nspindle-1.seat-2 cap-2.seat mate :as against-the-cap",
+    );
+    assert_ne!(wrong, src);
+    let dir = project("headstock-loop", &wrong);
     let o = build_file(&dir.join("headstock.cad"), &dir.join("out"));
     assert_eq!(o.status(), Status::Failed);
     let [Failure::Check(problems)] = o.failures() else {
         panic!("{:?}", o.failures());
     };
+    assert_eq!(problems[0].kind.code(), "C0074");
     let m = problems[0].kind.message();
     assert!(
-        m.contains("closed loops") && m.contains("`spindle-1` and `shell-2` are joined already"),
+        m.contains("mate `against-the-cap`") && m.contains("the two faces are 60.000 mm apart"),
         "{m}"
     );
 }

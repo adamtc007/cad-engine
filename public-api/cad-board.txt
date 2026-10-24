@@ -697,10 +697,8 @@ impl core::hash::Hash for cad_board::api::MateKind
 pub fn cad_board::api::MateKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::MateKind
 pub enum cad_board::api::MateRefusal
-pub cad_board::api::MateRefusal::ClosedLoop
-pub cad_board::api::MateRefusal::ClosedLoop::a: alloc::string::String
-pub cad_board::api::MateRefusal::ClosedLoop::b: alloc::string::String
-pub cad_board::api::MateRefusal::ClosedLoop::through: &'static str
+pub cad_board::api::MateRefusal::Inconsistent
+pub cad_board::api::MateRefusal::Inconsistent::why: alloc::string::String
 pub cad_board::api::MateRefusal::Kinds
 pub cad_board::api::MateRefusal::Kinds::a: cad_board::api::InterfaceKind
 pub cad_board::api::MateRefusal::Kinds::b: cad_board::api::InterfaceKind
@@ -712,6 +710,9 @@ pub cad_board::api::MateRefusal::Nominal
 pub cad_board::api::MateRefusal::Nominal::bore: f64
 pub cad_board::api::MateRefusal::Nominal::fit: alloc::string::String
 pub cad_board::api::MateRefusal::Nominal::journal: f64
+pub cad_board::api::MateRefusal::NotPressed
+pub cad_board::api::MateRefusal::NotPressed::a: cad_board::api::InterfaceKind
+pub cad_board::api::MateRefusal::NotPressed::b: cad_board::api::InterfaceKind
 pub cad_board::api::MateRefusal::OverConstrained
 pub cad_board::api::MateRefusal::OverConstrained::instance: alloc::string::String
 pub cad_board::api::MateRefusal::OverConstrained::why: alloc::string::String
@@ -736,6 +737,7 @@ pub cad_board::api::Mating::BoltCircles
 pub cad_board::api::Mating::BoltPatterns
 pub cad_board::api::Mating::FaceOnFace
 pub cad_board::api::Mating::JournalInBore
+pub cad_board::api::Mating::Pressed
 impl cad_board::api::Mating
 pub fn cad_board::api::Mating::joint(self) -> cad_board::api::MateKind
 pub fn cad_board::api::Mating::name(self) -> &'static str
@@ -1314,6 +1316,15 @@ pub fn cad_board::api::Unmeasurable::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::Unmeasurable
 pub fn cad_board::api::Unmeasurable::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::Unmeasurable
+pub enum cad_board::api::Verification
+pub cad_board::api::Verification::Consistent
+pub cad_board::api::Verification::Inconsistent(alloc::string::String)
+impl core::clone::Clone for cad_board::api::Verification
+pub fn cad_board::api::Verification::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::Verification
+pub fn cad_board::api::Verification::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::Verification
+pub fn cad_board::api::Verification::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub enum cad_board::api::Why
 pub cad_board::api::Why::NoBom
 pub cad_board::api::Why::NoCut
@@ -1580,6 +1591,8 @@ impl cad_board::api::Board
 pub fn cad_board::api::Board::mate_pending(&self, &cad_board::api::Mate) -> bool
 pub fn cad_board::api::Board::mobility(&self) -> alloc::vec::Vec<cad_board::api::Mobility>
 pub fn cad_board::api::Board::mobility_after_each_mate(&self) -> alloc::vec::Vec<(cad_board::api::MateId, i64)>
+pub fn cad_board::api::Board::redundant_mates(&self) -> alloc::vec::Vec<cad_board::api::MateId>
+pub fn cad_board::api::Board::verify(&self, cad_board::api::MateId) -> core::option::Option<cad_board::api::Verification>
 impl cad_board::api::Board
 pub fn cad_board::api::Board::off_sheet(&self, cad_board::api::ViewId, core::option::Option<&cad_board::api::BoundingBox>) -> alloc::vec::Vec<cad_board::api::OffSheet>
 impl cad_board::api::Board
@@ -2737,6 +2750,7 @@ pub fn cad_board::api::Mate::fit(&self) -> core::option::Option<&core::result::R
 pub fn cad_board::api::Mate::mating(&self) -> cad_board::api::Mating
 pub fn cad_board::api::Mate::name(&self) -> &str
 pub fn cad_board::api::Mate::new(impl core::convert::Into<alloc::string::String>, cad_board::api::MateEnd, cad_board::api::MateEnd) -> core::result::Result<cad_board::api::Mate, cad_board::api::MateRefusal>
+pub fn cad_board::api::Mate::pressed(impl core::convert::Into<alloc::string::String>, cad_board::api::MateEnd, cad_board::api::MateEnd) -> core::result::Result<cad_board::api::Mate, cad_board::api::MateRefusal>
 impl board_core::handle::Node<cad_board::api::Cad> for cad_board::api::Mate
 pub type cad_board::api::Mate::Id = cad_board::api::MateId
 impl core::clone::Clone for cad_board::api::Mate

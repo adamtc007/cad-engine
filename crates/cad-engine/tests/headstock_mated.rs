@@ -43,7 +43,7 @@ fn the_headstock_checks_clean() {
     let r = check_design(HEADSTOCK, &lexicon, Path::new(EXAMPLES));
     assert!(r.is_clean(), "{:?}", r.problems());
     // the mates are on the board, checked against the parts' own files
-    assert_eq!(r.board().iter::<cad_board::api::MateId>().len(), 10);
+    assert_eq!(r.board().iter::<cad_board::api::MateId>().len(), 11);
     assert!(r.queries().is_empty(), "{:?}", r.queries());
     // nothing is placed before the parts are built: there is no geometry
     assert!(
@@ -108,8 +108,15 @@ fn the_headstock_is_placed_by_its_mates() {
     ));
     assert!(o.instances().iter().all(|i| i.state == "ok"));
     let a = o.assembly().expect("the assembly's facts");
-    // the mates: every one solved; the running journal's fit stated
-    assert!(a.mates.iter().all(|m| m.state == "solved"), "{:?}", a.mates);
+    // the mates: every one solved but the second bearing, which closes a
+    // loop and is verified (consistent); the running journal's fit stated
+    assert!(
+        a.mates
+            .iter()
+            .all(|m| m.state == "solved" || (m.name == "running-2" && m.state == "consistent")),
+        "{:?}",
+        a.mates
+    );
     let running = a.mates.iter().find(|m| m.name == "running").unwrap();
     assert_eq!(
         running.fit.as_deref(),
@@ -134,7 +141,7 @@ fn the_headstock_is_placed_by_its_mates() {
         ]
     );
     let after: Vec<i64> = a.dof.after.iter().map(|m| m.1).collect();
-    assert_eq!(after, [27, 24, 21, 18, 14, 13, 10, 7, 4, 1]);
+    assert_eq!(after, [27, 24, 21, 18, 14, 13, 13, 10, 7, 4, 1]);
     assert_eq!(
         (a.dof.mobility, a.dof.grounded, a.dof.removed, a.dof.pending),
         (1, 1, 29, 0)
@@ -208,8 +215,9 @@ fn variant(name: &str, top: &str, src: &str) -> (PathBuf, PathBuf) {
     (path, dir.join("out"))
 }
 
-/// Red: an over-constrained variant, a loop and a journal of the wrong
-/// nominal are each refused at check, by code, before any part is built.
+/// Red: an over-constrained variant, a face pair `pressed` and a journal of
+/// the wrong nominal are each refused at check, by code, before any part is
+/// built.
 #[test]
 fn what_the_ledger_or_the_fit_refuses_is_refused_before_anything_is_built() {
     let lexicon = Lexicon::base().expect("lexicon");
@@ -222,11 +230,11 @@ fn what_the_ledger_or_the_fit_refuses_is_refused_before_anything_is_built() {
             "over-constrained",
         ),
         (
-            "loop",
+            "pressed-faces",
             "headstock.cad",
-            format!("{HEADSTOCK}spindle-1.bearing-2 shell-2.bearing mate :as running-2\n"),
-            "C0070",
-            "not yet solved: closed loops",
+            format!("{HEADSTOCK}cap-1.seat housing-1.drive-end pressed :as cap-1-pressed\n"),
+            "C0066",
+            "`pressed` presses a journal into a bore",
         ),
         (
             "wrong-nominal",

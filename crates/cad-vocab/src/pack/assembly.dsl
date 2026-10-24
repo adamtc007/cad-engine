@@ -59,6 +59,15 @@
   :gloss "join two instances at an interface of each, named by :as: a journal in a bore of its nominal (the fit reported), a face on a face, a bolt circle or pattern on its like, an axis on an axis"
   :example "spindle-1 interface journal housing-1 interface bore mate :as spindle-in-bore")
 
+(word pressed
+  :inputs [(first interface) (second interface)]
+  :outputs []
+  :labels true
+  :op pressed
+  :binds mate
+  :gloss "press a journal into a bore of its nominal, named by :as: the two are one piece, a fixed joint, the fit reported"
+  :example "bearing-1 interface bore spindle-1 interface journal pressed :as bearing-on")
+
 (word ground
   :inputs [(instance instance)]
   :outputs []

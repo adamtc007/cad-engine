@@ -283,7 +283,7 @@ impl CadServer {
     }
 
     #[tool(
-        description = "Check a .cad file: diagnostics with line and column (each hole in the design, a `?` or a `tbd`, as an info diagnostic at its span, code Q0001), the queries list, and the degrees of freedom of each sketch. An assembly's mates are checked against the interfaces its parts' own files (beside it) declare: the fit, the DoF ledger, closed loops. Runs no kernel."
+        description = "Check a .cad file: diagnostics with line and column (each hole in the design, a `?` or a `tbd`, as an info diagnostic at its span, code Q0001), the queries list, and the degrees of freedom of each sketch. An assembly's mates are checked against the interfaces its parts' own files (beside it) declare: the fit and the DoF ledger (a mate closing a loop is verified once the parts are built). Runs no kernel."
     )]
     async fn check(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
         let path = self.paths.resolve(&args.path)?;

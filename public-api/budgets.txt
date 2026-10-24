@@ -4,7 +4,7 @@
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
 board-core 167 # cad-core-003 step 3: Entry::collapsed and Entry::scoped, a use of a definition shut until asked for and a node named where it was made
-cad-board 307 # cad-core-005 step 1: Board::standing (a re-exposed interface stands as its instance's part's, OQ6), Board::undecided and the Moves::legal_moves override (REG-D1: undecided classes after the decided)
+cad-board 310 # cad-core-007 step 2: Mate::pressed (the pressed mate word, fixed), Board::redundant_mates and Board::verify (a mate closing a loop verified against the tree's placement, Consistent/Inconsistent, never used to place)
 cad-engine 51 # cad-core-007 step 1: conformance_facts, differences, normalised_document and read_facts (the conformance facts moved from the runner into the library, so cad-mcp demo compares a release with its packed facts), and Persistent::undrawn (a worker that never starts the GUI renderer)
 cad-freecad 18 # cad-core-007 step 1: kernel_version, the substrate probe's version, which names a conformance report when no build reached the kernel (cad-core-006 ruling 7)
 cad-lower 7 # cad-core-003 step 5: finished_body, the body a part's history ends in, which its instances link

@@ -8,4 +8,4 @@ cap faces-of Ø70 mm of-diameter adopt :as flange       ( faces -- faces )
 cap.od expose :kind journal :nominal Ø40 mm :as od
 cap.id expose :kind bore :nominal Ø20 mm :fit H7 :as id
 cap.front expose :kind face :as front
-cap.front blind-bore :centre 25 mm 0 mm :dia Ø6 mm :depth 4 mm :as doweled
+cap.front blind-bore :centres 25 mm 0 mm :dia Ø6 mm :depth 4 mm :as doweled

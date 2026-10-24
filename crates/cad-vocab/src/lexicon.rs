@@ -86,6 +86,8 @@ pub(crate) enum Op {
     InterfaceOf,
     /// `mate`: two instances joined at an interface of each.
     Mate,
+    /// `pressed`: a journal in a bore, fixed (cad-core-005 OQ2).
+    Pressed,
     /// `ground`: an instance fixed where it is.
     Ground,
     /// `bom`: the bill of materials, the instances made so far by part.
@@ -235,6 +237,7 @@ impl Op {
             "place" => Some(Op::Place),
             "interface" => Some(Op::InterfaceOf),
             "mate" => Some(Op::Mate),
+            "pressed" => Some(Op::Pressed),
             "ground" => Some(Op::Ground),
             "bom" => Some(Op::Bom),
             "assembly" => Some(Op::Assembly),
@@ -681,7 +684,7 @@ mod tests {
         }
     }
 
-    const BASE: [&str; 79] = [
+    const BASE: [&str; 80] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -729,6 +732,7 @@ mod tests {
         "place",
         "interface",
         "mate",
+        "pressed",
         "ground",
         "bom",
         "assembly",
@@ -879,6 +883,7 @@ mod tests {
                 "plane-at",
                 "pocket",
                 "polar",
+                "pressed",
                 "relief",
                 "revolve",
                 "section-view",
@@ -927,10 +932,11 @@ mod tests {
                 None => assert!(stack.contains(&name), "{name} binds nothing"),
                 Some(w) => {
                     assert!(!stack.contains(&name), "{name}");
-                    let own = if matches!(name, "linear" | "polar") {
-                        "pattern"
-                    } else {
-                        name
+                    // a pattern's two words, and a pressed journal a mate
+                    let own = match name {
+                        "linear" | "polar" => "pattern",
+                        "pressed" => "mate",
+                        other => other,
                     };
                     assert_eq!(w.name(), own);
                 }

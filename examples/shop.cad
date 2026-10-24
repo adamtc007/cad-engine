@@ -9,16 +9,16 @@
   gloss "a seat for a 6204 bearing bored 14 deep at the centre of the face" example "housing top-of bearing-seat :as seat"
   seat-circle :as ring 14 mm to-depth pocket :as seat ;
 
-\ ---- drill-through and blind-bore (REG-C2, REG-C4, ruled 2026-10-24): a hole at a point of the face, measured from its centre, drilled through or bored to a depth
-: hole-circle ( faces :centre point2 :dia diameter -- sketch )
-  gloss "a circle Ø dia at centre, measured from the face's centre, sketched on the face" example "plate top-of hole-circle :centre 0 mm 0 mm :dia Ø8 mm :as spot"
-  sketch spot :at 0 mm centre dia circle end-sketch spot ;
-: drill-through ( faces :centre point2 :dia diameter -- solid )
-  gloss "a hole Ø dia drilled through from the face at centre, measured from the face's centre" example "plate top-of drill-through :centre 0 mm 0 mm :dia Ø40 mm :as bored"
-  hole-circle :centre centre :dia dia :as spot through pocket :as hole ;
-: blind-bore ( faces :centre point2 :dia diameter :depth length -- solid )
-  gloss "a hole Ø dia bored depth deep into the face at centre, measured from the face's centre" example "cap.front blind-bore :centre 25 mm 0 mm :dia Ø6 mm :depth 4 mm :as doweled"
-  hole-circle :centre centre :dia dia :as spot depth to-depth pocket :as hole ;
+\ ---- drill-through and blind-bore (REG-C2, REG-C4, ruled 2026-10-24): holes at points of the face, each measured from its centre, drilled through or bored to a depth; one point or a pattern of them (`:centres`, cad-core-005 ruling 1), each circle labelled by its place, `spot.1` … `spot.n`
+: hole-circle ( faces :centres [point2…] :dia diameter -- sketch )
+  gloss "a circle Ø dia at each of the centres, measured from the face's centre, sketched on the face" example "plate top-of hole-circle :centres 0 mm 0 mm :dia Ø8 mm :as spot"
+  sketch spot :at 0 mm centres dia circle end-sketch spot ;
+: drill-through ( faces :centres [point2…] :dia diameter -- solid )
+  gloss "holes Ø dia drilled through from the face at each of the centres, measured from the face's centre" example "plate top-of drill-through :centres -20 mm 0 mm 20 mm 0 mm :dia Ø8 mm :as bored"
+  hole-circle :centres centres :dia dia :as spot through pocket :as hole ;
+: blind-bore ( faces :centres [point2…] :dia diameter :depth length -- solid )
+  gloss "holes Ø dia bored depth deep into the face at each of the centres, measured from the face's centre" example "cap.front blind-bore :centres 25 mm 0 mm :dia Ø6 mm :depth 4 mm :as doweled"
+  hole-circle :centres centres :dia dia :as spot depth to-depth pocket :as hole ;
 
 \ ---- counterbore: a cap screw's head let in below the face, its shank on through
 : head-recess ( sketch -- solid )

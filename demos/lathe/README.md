@@ -80,8 +80,8 @@ Ask Sage for `outline` at `tailstock-1.base`. It is `Pending`: the question the 
 | mobility | 24, with 4 instances pending |
 | interference | none |
 | bill | lathe-bed, headstock (5 nested), and tailstock, carriage, feed, drive (tbd) |
-| liveness | 51 resolved, 0 ambiguous, 0 lost, 8 pending |
-| kernel calls | 28 of 200 |
+| liveness | 30 resolved, 0 ambiguous, 0 lost, 8 pending |
+| kernel calls | 25 of 200 |
 
 As the build records them, which `demos/run.sh` and `cad-mcp demo` hold the build to:
 
@@ -92,7 +92,7 @@ interface.base	pending: the part itself: `tailstock` is tbd (`tailstock`)
 interface.saddle	pending: the part itself: `carriage` is tbd (`carriage`)
 interface.mount	pending: the part itself: `feed` is tbd (`feed`)
 interface.pulley	pending: the part itself: `drive` is tbd (`drive`)
-liveness	resolved 51 ambiguous 0 lost 0 pending 8 needs-rehearsal 9
+liveness	resolved 30 ambiguous 0 lost 0 pending 8 needs-rehearsal 6
 ```
 
 ## Run it

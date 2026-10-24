@@ -104,7 +104,7 @@ pub mod api {
         ElementSet, FaceKind, Near, Orientation, RefExpr, RefId, Side, picks, resolve, resolve_at,
         shapes_read,
     };
-    pub use crate::solve::{Mobility, NECESSARY_NOT_SUFFICIENT};
+    pub use crate::solve::{Mobility, NECESSARY_NOT_SUFFICIENT, Verification};
     pub use crate::table::{Cad, HistoryNode, NodeKind, Reference};
     pub use crate::topology::{
         Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Swept, Topology, Vec3,

@@ -125,10 +125,15 @@ pub enum Ty {
     /// An element of the sketch being drawn, by the name `:as` gave it
     /// (`lobe`): what a repeat in the sketch takes (T4.2).
     Element,
+    /// One or more points in the sketch plane, each two lengths, no two the
+    /// same (`:centres 20 mm 12 mm 200 mm 12 mm`): only as a definition's
+    /// named value, where the word that takes it is said once per point,
+    /// each use labelled `name.1` … `name.n` (cad-core-005 ruling 1).
+    Points,
 }
 
 impl Ty {
-    pub(crate) const ALL: [Ty; 39] = [
+    pub(crate) const ALL: [Ty; 40] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -168,6 +173,7 @@ impl Ty {
         Ty::Assembly,
         Ty::Item,
         Ty::Element,
+        Ty::Points,
     ];
 
     pub(crate) fn name(self) -> &'static str {
@@ -211,6 +217,7 @@ impl Ty {
             Ty::Assembly => "assembly",
             Ty::Item => "item",
             Ty::Element => "element",
+            Ty::Points => "[point2…]",
         }
     }
 
@@ -277,7 +284,8 @@ impl Ty {
             | Ty::Point3
             | Ty::Rotation
             | Ty::Assembly
-            | Ty::Element => None,
+            | Ty::Element
+            | Ty::Points => None,
         }
     }
 

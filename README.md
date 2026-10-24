@@ -149,9 +149,8 @@ absorbed. The schema FreeCAD exposes is pinned in `substrate/1.1.4.json` and che
 
 **Known limits** (each an explicit gap in the V&S, Law 8):
 
-- A redundant mate that closes a loop (the spindle's second bearing) is refused, not solved or verified yet.
-- A turned part's lengths are drawn in sections only. Its edge-on circles are not projected in general views yet.
-- Two equal coaxial holes read as one cylinder. One of them has to be turned off the other's line.
+- A redundant mate that closes a loop (the spindle's second bearing) is verified against where the tree placed its
+  instances, Consistent or Inconsistent. It never places anything: the solver places by the tree alone.
 - A dimension on a planar cut in a section (a wall's thickness) is refused.
 - Tested on macOS (arm64) with FreeCAD 1.1.4 only. The GUI renderer (SVG, PDF, PNG) is macOS-tested only.
   FreeCAD 26.3 conformance waits for a binary.

@@ -32,6 +32,9 @@ pub enum Mating {
     BoltPatterns,
     /// An axis on an axis: they share a line.
     AxisOnAxis,
+    /// A journal pressed into a bore of its nominal: they share an axis and
+    /// are one piece, a fixed joint (cad-core-005 OQ2).
+    Pressed,
 }
 
 impl Mating {
@@ -42,15 +45,17 @@ impl Mating {
             Mating::BoltCircles => "bolt-circle-on-bolt-circle",
             Mating::BoltPatterns => "bolt-pattern-on-bolt-pattern",
             Mating::AxisOnAxis => "axis-on-axis",
+            Mating::Pressed => "journal-pressed-in-bore",
         }
     }
 
     /// The joint it makes alone, by the mate table (V&S: Joints by mate
     /// pair): a journal in a bore and an axis on an axis are cylindrical, a
     /// face on a face planar, a bolt layout prismatic (the slide along the
-    /// holes remains).
+    /// holes remains), a journal pressed into a bore fixed.
     pub fn joint(self) -> MateKind {
         match self {
+            Mating::Pressed => MateKind::Fixed,
             Mating::JournalInBore | Mating::AxisOnAxis => MateKind::Cylindrical,
             Mating::FaceOnFace => MateKind::Planar,
             Mating::BoltCircles | Mating::BoltPatterns => MateKind::Prismatic,
@@ -156,6 +161,8 @@ pub enum MateRefusal {
     SameInstance,
     /// The kinds make no pair of the table.
     Kinds { a: InterfaceKind, b: InterfaceKind },
+    /// `pressed` is a journal pressed into a bore; these kinds are not one.
+    NotPressed { a: InterfaceKind, b: InterfaceKind },
     /// A journal in a bore of another nominal; the fit, as far as it is
     /// declared, named.
     Nominal {
@@ -171,13 +178,6 @@ pub enum MateRefusal {
     },
     /// The mates would take an instance below no freedom (the ledger, Law 9).
     OverConstrained { instance: String, why: String },
-    /// The mate joins two instances already joined through other mates (or
-    /// the ground): a closed loop, which is not yet solved (Law 8).
-    ClosedLoop {
-        a: String,
-        b: String,
-        through: &'static str,
-    },
     /// The mates on one pair count to six or fewer but make no joint the
     /// solver places: not yet solved (Law 8).
     Unsolved { matings: String },
@@ -185,6 +185,9 @@ pub enum MateRefusal {
     PlacedTwice { instance: String },
     /// The mates on one pair cannot be met together, by their geometry.
     Unmet { why: String },
+    /// A redundant mate (one closing a loop), verified against where the
+    /// tree placed its instances, is not met there (cad-core-005 ruling 3).
+    Inconsistent { why: String },
 }
 
 impl MateRefusal {
@@ -195,6 +198,11 @@ impl MateRefusal {
             }
             MateRefusal::Kinds { a, b } => format!(
                 "a {} does not mate with a {}: the pairs are journal in bore, face on face, bolt circle on bolt circle, bolt pattern on bolt pattern, axis on axis",
+                a.name(),
+                b.name()
+            ),
+            MateRefusal::NotPressed { a, b } => format!(
+                "`pressed` presses a journal into a bore: a {} and a {} are not one (`mate` joins them)",
                 a.name(),
                 b.name()
             ),
@@ -212,9 +220,6 @@ impl MateRefusal {
             MateRefusal::OverConstrained { instance, why } => {
                 format!("over-constrained, `{instance}` below 0: {why}")
             }
-            MateRefusal::ClosedLoop { a, b, through } => format!(
-                "not yet solved: closed loops. `{a}` and `{b}` are joined already, through {through}; a mate between them closes a loop, which the solver does not place (an explicit gap)"
-            ),
             MateRefusal::Unsolved { matings } => format!(
                 "not yet solved: {matings} on one pair make no joint of the mate table the solver places (an explicit gap)"
             ),
@@ -222,6 +227,9 @@ impl MateRefusal {
                 "`{instance}` is placed by hand and by its mates: a mated instance is placed by the solver from the grounded one, so `place` it only where it is grounded or the first of its group"
             ),
             MateRefusal::Unmet { why } => format!("its mates cannot be met together: {why}"),
+            MateRefusal::Inconsistent { why } => format!(
+                "it closes a loop, so it is verified against where the tree placed its instances, not placed by, and it is not met there: {why}"
+            ),
         }
     }
 }
@@ -292,7 +300,7 @@ impl Mate {
             b: y.kind,
         })?;
         let fit = match mating {
-            Mating::JournalInBore => {
+            Mating::JournalInBore | Mating::Pressed => {
                 let (journal, bore) = if bore_second { (x, y) } else { (y, x) };
                 Some(journal_in_bore(journal, bore)?)
             }
@@ -316,6 +324,22 @@ impl Mate {
             mating,
             fit,
         })
+    }
+
+    /// A journal pressed into a bore (`pressed`, cad-core-005 OQ2): the
+    /// journal-in-bore mate, a fixed joint; any other pair of kinds is
+    /// refused as `mate` refuses it.
+    pub fn pressed(name: impl Into<String>, a: MateEnd, b: MateEnd) -> Result<Mate, MateRefusal> {
+        let mut m = Mate::new(name, a, b)?;
+        if m.mating != Mating::JournalInBore {
+            let [x, y] = &*m.ends;
+            return Err(MateRefusal::NotPressed {
+                a: x.offer.kind,
+                b: y.offer.kind,
+            });
+        }
+        m.mating = Mating::Pressed;
+        Ok(m)
     }
 
     pub fn name(&self) -> &str {

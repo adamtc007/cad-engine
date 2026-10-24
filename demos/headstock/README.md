@@ -18,11 +18,12 @@ Each part is made in a file of its own (`headstock-housing.cad`, `bearing-shell.
 
 ## What to expect
 
-- `check` is clean. All ten mates are checked against the interfaces the parts' own files declare, before any part
+- `check` is clean. All eleven mates are checked against the interfaces the parts' own files declare, before any part
   is built. The fit of the spindle's journal in the shell is named: Ø40 H7/g6, a clearance fit, 9 to 50 µm.
 - `build` builds each part as its own design, then solves the mates outward from the grounded housing. It answers
   `built`.
-- **Mobility 1.** The DoF ledger shows the mobility after every mate: 27, 24, 21, 18, 14, 13, 10, 7, 4, 1. At the
+- **Mobility 1.** The DoF ledger shows the mobility after every mate: 27, 24, 21, 18, 14, 13, 13, 10, 7, 4, 1 (the
+  second 13 is the second bearing, which closes a loop and removes nothing). At the
   end, every shell and cap has 0 left, and the spindle has 1: *about the axis*. The spindle turns, and nothing else
   moves.
 - **No pair interferes.** Each pair whose boxes overlap is asked of the kernel, and the common volume is 0 for every
@@ -32,10 +33,11 @@ Each part is made in a file of its own (`headstock-housing.cad`, `bearing-shell.
 
 ## What to look at
 
-- **The second bearing.** The spindle's second journal runs in the nose-end shell too. A mate saying so would close a
-  loop through the housing, which the solver does not place (an explicit gap, Law 8): it refuses it, naming the loop.
-  So the spindle is placed from the drive-end shell alone. Its second journal lies in the nose-end shell by the
-  layout, and the interference check confirms this: the common volume there is 0.
+- **The second bearing.** The spindle's second journal runs in the nose-end shell too, and `running-2` says so. That
+  mate closes a loop through the housing. The solver places nothing by it (an explicit gap, Law 8): the spindle is
+  placed from the drive-end shell alone. Once the parts are built, `running-2` is verified against where the tree
+  placed them, and its state is `consistent`: the journal's axis is the shell's. The interference check agrees:
+  the common volume there is 0.
 - **What the headstock exposes outward**: `base`, `feet` and `drive-end`. These are the faces and the journal the
   lathe mates it by. From above, the headstock is one unit, and its instances are not addressable.
 - **Each part's own build** under the output directory (`headstock-housing/`, `spindle/`, …). Each is a part document

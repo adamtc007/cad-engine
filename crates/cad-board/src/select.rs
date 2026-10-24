@@ -1802,9 +1802,12 @@ fn rim_of_cut(producer: NodeId, n: Vec3, own: &Shape, base: NodeId, base_shape: 
 }
 
 /// The walls a cut made: faces square to the face it entered (cylinders along
-/// `n`, planes across it). Stage one: the faces the kernel says the cut made;
-/// stage two: the walls in its shape that were not in the shape it cut. Carried
-/// to the base's shape by surface.
+/// `n`, planes across it), counted by history (cad-core-005 ruling 4): the
+/// faces the kernel's element history says the cut's own step made, so the
+/// second of two equal coaxial holes has walls of its own though its
+/// cylinder is the first's surface. Where the kernel's history names none,
+/// the walls in its shape that were not in the shape it cut. Carried to the
+/// base's shape by surface.
 fn walls_of_cut(
     producer: NodeId,
     n: Vec3,
@@ -1834,13 +1837,11 @@ fn walls_of_cut(
         .collect();
     let a = ElementSet::of_faces(producer, by_origin);
     let b = ElementSet::of_faces(producer, by_geometry);
-    if a.is_empty() && b.is_empty() {
+    let walls = if a.is_empty() { b } else { a };
+    if walls.is_empty() {
         return lost(LostReason::NoMatch);
     }
-    if a != b {
-        return Resolution::from_matches(vec![a, b]);
-    }
-    carry_faces(false, &a.faces, producer, base, base_shape)
+    carry_faces(false, &walls.faces, producer, base, base_shape)
 }
 
 /// A reference's feature kind is what it can be asked of.
@@ -1890,6 +1891,53 @@ mod tests {
             curve: Curve::Line { from, to },
             faces: faces.iter().map(|f| n(f)).collect(),
             origin,
+        }
+    }
+
+    /// cad-core-005 ruling 4: two equal coaxial holes, the second cut after
+    /// the first. Its walls lie on the first's cylinder, which the shape it
+    /// cut has already, so a reading by geometry finds none of its own; the
+    /// kernel's history says which faces its own step made, and those are
+    /// its walls, the first hole's not among them.
+    #[test]
+    fn the_second_of_two_coaxial_holes_has_walls_of_its_own_by_history() {
+        let hole = Surface::Cylinder {
+            axis: [1.0, 0.0, 0.0],
+            radius: 2.5,
+            point: [0.0, 115.0, 110.0],
+        };
+        let wall = |name: &str, origin, from: f64| FaceInfo {
+            inward: true,
+            bounds: Some([[from, 112.5, 107.5], [from + 12.0, 117.5, 112.5]]),
+            ..face(name, hole, origin)
+        };
+        let shape = |faces: Vec<FaceInfo>| Shape {
+            faces,
+            edges: Vec::new(),
+            vertices: Vec::new(),
+            tool: Vec::new(),
+        };
+        let before = shape(vec![wall("Face7", Origin::Lateral, 40.0)]);
+        let after = shape(vec![
+            wall("Face7", Origin::Lateral, 40.0),
+            wall("Face9", Origin::Cut, 148.0),
+        ]);
+        let producer = NodeId(3);
+        match walls_of_cut(
+            producer,
+            [1.0, 0.0, 0.0],
+            &after,
+            Some(&before),
+            producer,
+            &after,
+        ) {
+            Resolution::Resolved(set) => {
+                let names: Vec<&str> = set.faces().iter().map(|f| f.name.as_str()).collect();
+                assert_eq!(names, ["Face9"]);
+            }
+            other @ (Resolution::Ambiguous(_) | Resolution::Lost(_) | Resolution::Pending(_)) => {
+                panic!("{other:?}")
+            }
         }
     }
 

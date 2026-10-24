@@ -7,7 +7,7 @@
 use cad_board::api::Ops;
 use cad_board::api::{
     BoardError, Fit, Instance, InstanceFact, InstanceId, Interface, InterfaceKind, Mate, MateEnd,
-    MateId, MateRefusal, Part, PartInterface, PartSource, Query, RefExpr, Reference,
+    MateId, MateRefusal, Part, PartInterface, PartSource, Query, RefExpr, Reference, Verification,
 };
 
 use crate::lexicon::Entry;
@@ -438,13 +438,15 @@ impl Machine<'_> {
     }
 
     /// `mate :as <name>`: two instances joined at an interface of each, if
-    /// the interfaces fit (V&S: Validity is tiered, "Do two interfaces fit").
+    /// the interfaces fit (V&S: Validity is tiered, "Do two interfaces fit");
+    /// `pressed`, a journal pressed into a bore, fixed.
     pub(crate) fn mate(
         &mut self,
         e: &Entry,
         args: &[Slot],
         label: Option<String>,
         loc: Loc,
+        pressed: bool,
     ) -> Option<Vec<Value>> {
         self.labelled = true;
         let Some(label) = label else {
@@ -495,7 +497,12 @@ impl Machine<'_> {
                 }
             })
             .collect();
-        let mate = match Mate::new(name.clone(), a, b) {
+        let made = if pressed {
+            Mate::pressed(name.clone(), a, b)
+        } else {
+            Mate::new(name.clone(), a, b)
+        };
+        let mate = match made {
             Ok(m) => m,
             Err(refusal) => {
                 self.problem(mate_problem(format!("mate `{name}`"), &refusal), loc);
@@ -563,6 +570,17 @@ impl Machine<'_> {
             let what = self.mate_what(mate);
             if let Some(loc) = at(self, mate) {
                 self.problem(mate_problem(what, &refusal), loc);
+            }
+            return;
+        }
+        // each mate closing a loop, verified where the tree placed its
+        // instances (cad-core-005 ruling 3): one not met there is refused
+        for mate in self.board.redundant_mates() {
+            if let Some(Verification::Inconsistent(why)) = self.board.verify(mate) {
+                let what = self.mate_what(mate);
+                if let Some(loc) = at(self, mate) {
+                    self.problem(mate_problem(what, &MateRefusal::Inconsistent { why }), loc);
+                }
             }
         }
     }
