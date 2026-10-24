@@ -22,8 +22,9 @@ conformance suite for a FreeCAD version. Each one has a README that says:
 On a Mac with FreeCAD 1.1.4 in `/Applications` (or `FREECADCMD` set):
 
 ```
-demos/run.sh plate        # one demo
+demos/run.sh plate        # one demo, in the source tree
 demos/run.sh all          # all six, as scripts/check-item.sh runs them
+./cad-mcp demo all        # from an unpacked release: the binary, examples/, demos/, conformance/
 ```
 
 Each run:

@@ -187,6 +187,20 @@ impl core::cmp::PartialEq for cad_engine::api::ChoiceFacts
 pub fn cad_engine::api::ChoiceFacts::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::ChoiceFacts
 pub fn cad_engine::api::ChoiceFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_engine::api::ConformanceFacts
+pub cad_engine::api::ConformanceFacts::contradicted: usize
+pub cad_engine::api::ConformanceFacts::facts: alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>
+pub cad_engine::api::ConformanceFacts::predicted: usize
+pub cad_engine::api::ConformanceFacts::settled: usize
+impl core::clone::Clone for cad_engine::api::ConformanceFacts
+pub fn cad_engine::api::ConformanceFacts::clone(&self) -> Self
+impl core::cmp::Eq for cad_engine::api::ConformanceFacts
+impl core::cmp::PartialEq for cad_engine::api::ConformanceFacts
+pub fn cad_engine::api::ConformanceFacts::eq(&self, &Self) -> bool
+impl core::default::Default for cad_engine::api::ConformanceFacts
+pub fn cad_engine::api::ConformanceFacts::default() -> Self
+impl core::fmt::Debug for cad_engine::api::ConformanceFacts
+pub fn cad_engine::api::ConformanceFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::DimensionFacts
 pub cad_engine::api::DimensionFacts::kind: &'static str
 pub cad_engine::api::DimensionFacts::label: core::option::Option<(f64, f64)>
@@ -217,6 +231,17 @@ impl core::cmp::PartialEq for cad_engine::api::ExportFacts
 pub fn cad_engine::api::ExportFacts::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::ExportFacts
 pub fn cad_engine::api::ExportFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_engine::api::FactDifferenceFacts
+pub cad_engine::api::FactDifferenceFacts::baseline: core::option::Option<alloc::string::String>
+pub cad_engine::api::FactDifferenceFacts::key: alloc::string::String
+pub cad_engine::api::FactDifferenceFacts::now: core::option::Option<alloc::string::String>
+impl core::clone::Clone for cad_engine::api::FactDifferenceFacts
+pub fn cad_engine::api::FactDifferenceFacts::clone(&self) -> Self
+impl core::cmp::Eq for cad_engine::api::FactDifferenceFacts
+impl core::cmp::PartialEq for cad_engine::api::FactDifferenceFacts
+pub fn cad_engine::api::FactDifferenceFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_engine::api::FactDifferenceFacts
+pub fn cad_engine::api::FactDifferenceFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::FeatureFacts
 pub cad_engine::api::FeatureFacts::facts: cad_board::board::Facts
 pub cad_engine::api::FeatureFacts::label: alloc::string::String
@@ -395,6 +420,7 @@ pub fn cad_engine::api::Outcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> co
 pub struct cad_engine::api::Persistent
 impl cad_engine::api::Persistent
 pub fn cad_engine::api::Persistent::new() -> cad_engine::api::Persistent
+pub fn cad_engine::api::Persistent::undrawn() -> cad_engine::api::Persistent
 impl cad_engine::api::Kernel for cad_engine::api::Persistent
 pub fn cad_engine::api::Persistent::draws(&self) -> bool
 pub fn cad_engine::api::Persistent::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
@@ -402,7 +428,7 @@ pub fn cad_engine::api::Persistent::render_assembly(&self, &cad_lower::assembly:
 pub fn cad_engine::api::Persistent::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 pub fn cad_engine::api::Persistent::run_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
 impl core::default::Default for cad_engine::api::Persistent
-pub fn cad_engine::api::Persistent::default() -> Self
+pub fn cad_engine::api::Persistent::default() -> cad_engine::api::Persistent
 pub struct cad_engine::api::RehearsalFacts
 pub cad_engine::api::RehearsalFacts::budget: (u32, u32)
 pub cad_engine::api::RehearsalFacts::choices: alloc::vec::Vec<cad_engine::api::ChoiceFacts>
@@ -477,7 +503,11 @@ pub fn cad_engine::api::build_file_with(&std::path::Path, &dyn cad_engine::api::
 pub fn cad_engine::api::build_file_within(&std::path::Path, &dyn cad_engine::api::Kernel, &std::path::Path, u32) -> cad_engine::api::Outcome
 pub fn cad_engine::api::build_with(&str, &dyn cad_engine::api::Kernel, &std::path::Path) -> cad_engine::api::Outcome
 pub fn cad_engine::api::check_design(&str, &cad_vocab::lexicon::Lexicon, &std::path::Path) -> cad_vocab::check::Report
+pub fn cad_engine::api::conformance_facts(&cad_engine::api::Outcome, &std::path::Path) -> cad_engine::api::ConformanceFacts
+pub fn cad_engine::api::differences(&alloc::collections::btree::map::BTreeMap<(alloc::string::String, alloc::string::String), alloc::string::String>, &str, &alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>, bool) -> alloc::vec::Vec<cad_engine::api::FactDifferenceFacts>
 pub fn cad_engine::api::dimensions(&cad_board::board::Board) -> alloc::vec::Vec<cad_engine::api::DimensionFacts>
 pub fn cad_engine::api::export(&str, &dyn cad_engine::api::Kernel, &std::path::Path, &str, &str) -> cad_engine::api::Outcome
 pub fn cad_engine::api::interfaces(&cad_board::board::Board) -> alloc::vec::Vec<cad_engine::api::InterfaceFacts>
+pub fn cad_engine::api::normalised_document(&std::path::Path) -> core::result::Result<alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>, core::io::error::Error>
+pub fn cad_engine::api::read_facts(&str) -> alloc::collections::btree::map::BTreeMap<(alloc::string::String, alloc::string::String), alloc::string::String>
 pub fn cad_engine::api::render(&str, &dyn cad_engine::api::Kernel, &std::path::Path, &str, &std::path::Path) -> cad_engine::api::Outcome

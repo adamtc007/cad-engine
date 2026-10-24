@@ -53,13 +53,11 @@ fn pinned_settings(c: &mut Command) -> Result<(), std::io::Error> {
 /// A fresh copy in the cache of the settings file `name` pinned under
 /// `substrate/`.
 fn pinned_copy(name: &str) -> Result<PathBuf, std::io::Error> {
-    // where the pins are (`CAD_SUBSTRATE_DIR` may name another place for
-    // the schemas), else the repository's own
-    let pinned = std::fs::read(crate::substrate::pinned_dir().join(name)).or_else(|_| {
-        std::fs::read(
-            Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../../substrate")
-                .join(name),
+    // compiled in, or `CAD_SUBSTRATE_DIR`'s in development
+    let (_, pinned) = crate::substrate::pinned(name).ok_or_else(|| {
+        std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            format!("no pinned {name} (compiled in, or under CAD_SUBSTRATE_DIR)"),
         )
     })?;
     let dir = crate::substrate::cache_dir();

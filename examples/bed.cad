@@ -59,7 +59,7 @@ bed left-of bed right-of mid-plane :as across-the-ways
 bed-views front-of section-view :through across-the-ways :from right :scale 1:5 :at 330 mm 200 mm :as section-a
 bed front-of bed-views front-of dimension :kind distance-x :offset 0 mm -28 mm :as overall-length
 bed right-of bed-views right-of dimension :kind distance-x :offset 0 mm -28 mm :as overall-width
-left-foot bottom-of seat-block top-of union bed-views front-of dimension :kind distance-y :offset -72 mm 0 mm :as overall-height
+left-foot bottom-of seat-block top-of union bed-views front-of dimension :kind distance-y :on right :offset 72 mm 0 mm :as overall-height
 seat-block top-of bed-views top-of dimension :kind distance-x :offset -38 mm -34 mm :as seat-length
 tapped-1 walls-of tapped-2 walls-of union tapped-3 walls-of union tapped-4 walls-of union bed-views top-of dimension :kind distance-x :on above :offset -38 mm 34 mm :as seat-bolts-across
 tapped-1 walls-of tapped-2 walls-of union tapped-3 walls-of union tapped-4 walls-of union bed-views top-of dimension :kind distance-y :on left :offset -75 mm 0 mm :as seat-bolts-by

@@ -58,6 +58,17 @@ plate  design  settled
 | hole | predicted, (10, 15, 7, 9, 1, 1) |
 | kernel calls | 1 of 200 |
 
+As the build records them, which `demos/run.sh` and `cad-mcp demo` hold the build to:
+
+```facts
+example	plate
+status	built
+body.volume	7214.6018
+feature.pad	predicted (8,12,6,6,1,0) solids 1
+feature.hole	predicted (10,15,7,9,1,1) solids 1
+kernel_budget	1/200 shared 0 repeated 0
+```
+
 ## Run it
 
 ```

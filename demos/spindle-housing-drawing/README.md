@@ -43,6 +43,19 @@ If you have the GUI renderer set up, you can add: *"Render the sheet."*
 | features | block, bored, holes, corners predicted; lead-in settled, (27, 41, 16, 26, 1, 5) |
 | liveness | 20 resolved, 0 ambiguous, 0 lost |
 
+As the build records them, which `demos/run.sh` and `cad-mcp demo` hold the build to:
+
+```facts
+example	spindle-housing-drawing
+status	built
+dimension.bore-diameter	Some(40.0) drawn Some("⌀40.00 mm")
+dimension.overall-length	Some(120.0) drawn Some("120.00 mm")
+dimension.overall-height	Some(60.0) drawn Some("60.00 mm")
+dimension.bolts-across	Some(80.0) drawn Some("80.00 mm")
+feature.lead-in	settled (27,41,16,26,1,5) solids 1
+interface.bore	resolved to Face15
+```
+
 ## Run it
 
 ```

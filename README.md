@@ -39,14 +39,14 @@ conformance report. In Zed's `settings.json`:
 "context_servers": {
   "cad-mcp": {
     "command": "/path/to/cad-engine-0.1.0-macos-arm64/cad-mcp",
-    "args": [],
-    "env": { "CAD_SUBSTRATE_DIR": "/path/to/cad-engine-0.1.0-macos-arm64/substrate" }
+    "args": []
   }
 }
 ```
 
-`CAD_SUBSTRATE_DIR` tells the binary where the pinned FreeCAD schema and the engine's own FreeCAD settings are. Every
-FreeCAD process runs on those settings, never on yours.
+The pinned FreeCAD schema and the engine's own FreeCAD settings are compiled into the binary (`substrate/` holds the
+same files, for reading). Every FreeCAD process runs on those settings, never on yours. To check the install, run a
+demo from the unpacked directory: `./cad-mcp demo plate` (or `all`).
 
 **From source.** Rust 1.95 or later:
 
@@ -119,8 +119,8 @@ f.Length = 10.0
 ## The demos
 
 Six canned, tested designs are in [`demos/`](demos/README.md). Each has a README with what to say to Sage, what to
-expect, what to look at, and the facts the build reports. `demos/run.sh <name>` builds one headless and compares its
-facts with the conformance baseline.
+expect, what to look at, and the facts the build reports. `demos/run.sh <name>` (in the source tree) or
+`cad-mcp demo <name>` (from a release) builds one headless and compares its facts with the conformance baseline.
 
 | Demo | Shows |
 | --- | --- |
@@ -153,8 +153,6 @@ absorbed. The schema FreeCAD exposes is pinned in `substrate/1.1.4.json` and che
 - A turned part's lengths are drawn in sections only. Its edge-on circles are not projected in general views yet.
 - Two equal coaxial holes read as one cylinder. One of them has to be turned off the other's line.
 - A dimension on a planar cut in a section (a wall's thickness) is refused.
-- A height or width drawn between two lines whose ends lie apart is refused rather than drawn. TechDraw measures a
-  true distance between the two points, not their distance along the axis, and the board refuses the mismatch.
 - Tested on macOS (arm64) with FreeCAD 1.1.4 only. The GUI renderer (SVG, PDF, PNG) is macOS-tested only.
   FreeCAD 26.3 conformance waits for a binary.
 

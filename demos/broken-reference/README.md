@@ -57,6 +57,14 @@ lead-in."*
 | liveness | 11 resolved, 0 ambiguous, 2 lost |
 | kernel calls | 3 of 200 |
 
+As the build records them, which `demos/run.sh` and `cad-mcp demo` hold the build to:
+
+```facts
+example	spindle-housing-plugged
+status	failed
+liveness	resolved 11 ambiguous 0 lost 2 pending 0 needs-rehearsal 1
+```
+
 ## Run it
 
 ```

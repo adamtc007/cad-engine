@@ -726,11 +726,23 @@ pub(crate) fn lower_drawing(
             }
             None => String::new(),
         };
+        // a distance across or up the view between two vertices is measured
+        // in the view, along its axis, as the board's number is: TechDraw's
+        // true DistanceX/Y is the 3D length between the two (Appendix A,
+        // cad-core-006 ruling 1)
+        let along_the_axis = matches!(
+            in_view.drawn_as(),
+            DimensionKind::DistanceX | DimensionKind::DistanceY
+        ) && in_view.view_refs().len() == 2
+            && in_view
+                .view_refs()
+                .iter()
+                .all(|n| n.as_str().starts_with("Vertex"));
         drawing.dims.push(Dim {
             name: claim(d.name())?,
             page: page_of(view.sheet()).unwrap_or_default(),
             view: object_name(view.name()),
-            measured: if in_view.projected() {
+            measured: if in_view.projected() || along_the_axis {
                 Measured::Projected
             } else {
                 Measured::True

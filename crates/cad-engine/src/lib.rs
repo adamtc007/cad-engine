@@ -27,6 +27,7 @@ mod assembly;
 mod build;
 mod cache;
 mod candidates;
+mod conformance;
 mod deliver;
 mod kernel;
 mod library;
@@ -38,6 +39,10 @@ pub mod api {
     pub use crate::assembly::check_design;
     pub use crate::build::{build, build_file, build_file_with, build_file_within, build_with};
     pub use crate::candidates::Candidate;
+    pub use crate::conformance::{
+        ConformanceFacts, FactDifferenceFacts, conformance_facts, differences, normalised_document,
+        read_facts,
+    };
     pub use crate::deliver::{export, render};
     pub use crate::kernel::{Headless, Kernel, Persistent};
     pub use crate::outcome::{

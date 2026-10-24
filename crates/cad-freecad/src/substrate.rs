@@ -176,12 +176,54 @@ pub(crate) fn cache_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from(".cache/cad-engine"))
 }
 
-/// Where the pinned schemas are: `substrate/` in the repository, or
-/// `CAD_SUBSTRATE_DIR`.
-pub(crate) fn pinned_dir() -> PathBuf {
-    std::env::var_os("CAD_SUBSTRATE_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../substrate"))
+/// The pins, compiled in (cad-core-006 ruling 4): each pinned schema by its
+/// file name under `substrate/`, and the engine's own FreeCAD settings. A
+/// binary carries what it was built with and reads nothing of the machine it
+/// was built on.
+const PINS: [(&str, &[u8]); 3] = [
+    (
+        "1.1.4.json",
+        include_bytes!("../../../substrate/1.1.4.json"),
+    ),
+    (
+        "headless-user.cfg",
+        include_bytes!("../../../substrate/headless-user.cfg"),
+    ),
+    (
+        "headless-system.cfg",
+        include_bytes!("../../../substrate/headless-system.cfg"),
+    ),
+];
+
+/// The development override: `CAD_SUBSTRATE_DIR` names a directory whose
+/// files are read in place of the compiled pins (a schema being reviewed
+/// before it is committed). Unset in a release.
+fn override_dir() -> Option<PathBuf> {
+    std::env::var_os("CAD_SUBSTRATE_DIR").map(PathBuf::from)
+}
+
+/// A pinned file by its name under `substrate/`: where it is said to be (the
+/// override's file, or `substrate/<name>` for one compiled in) and its bytes.
+/// Under the override a schema is the override's alone (one it lacks is not
+/// pinned, so a missing pin can be tested); the settings fall back to the
+/// compiled-in ones.
+pub(crate) fn pinned(name: &str) -> Option<(PathBuf, Vec<u8>)> {
+    let compiled = || {
+        PINS.iter()
+            .find(|(n, _)| *n == name)
+            .map(|(n, b)| (Path::new("substrate").join(n), b.to_vec()))
+    };
+    match override_dir() {
+        Some(dir) => {
+            let path = dir.join(name);
+            match std::fs::read(&path) {
+                Ok(bytes) => Some((std::fs::canonicalize(&path).unwrap_or(path), bytes)),
+                Err(_) if name.ends_with(".json") => None,
+                Err(_) => compiled(),
+            }
+        }
+        None => compiled(),
+    }
 }
 
 /// The headless binary as a file: its path, size and modification time,
@@ -226,9 +268,12 @@ print('RESULT done=True', flush=True)
     )
 }
 
-fn read_schema(path: &Path) -> Result<Live, RunError> {
-    let text = std::fs::read_to_string(path).map_err(RunError::Io)?;
-    let v: Value = serde_json::from_str(&text)
+fn read_schema_file(path: &Path) -> Result<Live, RunError> {
+    read_schema(path, &std::fs::read(path).map_err(RunError::Io)?)
+}
+
+fn read_schema(path: &Path, text: &[u8]) -> Result<Live, RunError> {
+    let v: Value = serde_json::from_slice(text)
         .map_err(|e| RunError::Incomplete(format!("{}: {e}", path.display())))?;
     let s = |k: &str| {
         v.get(k)
@@ -283,7 +328,7 @@ fn live() -> Result<Live, RunError> {
             let cached = dir.join(format!("schema-{v}.json"));
             // a cache probed before the lowering made a type it makes now is
             // probed again (T3.1 added the assembly's types)
-            if let Ok(live) = read_schema(&cached)
+            if let Ok(live) = read_schema_file(&cached)
                 && RECIPES.iter().all(|(t, _)| live.types.contains_key(*t))
             {
                 return Ok(live);
@@ -305,7 +350,7 @@ fn live() -> Result<Live, RunError> {
     let ran = run_headless(&script);
     let _ = std::fs::remove_file(&script);
     ran?;
-    let live = read_schema(&tmp)?;
+    let live = read_schema_file(&tmp)?;
     // written whole, then renamed: a build beside this one reads all or nothing
     let cached = dir.join(format!("schema-{}.json", live.freecad));
     std::fs::rename(&tmp, &cached).map_err(RunError::Io)?;
@@ -430,8 +475,8 @@ pub(crate) fn touched(py: &str) -> Vec<&'static str> {
 /// A version with no pinned schema drifts by that alone, at the set level.
 pub(crate) fn check(types: &[&str]) -> Result<(Substrate, Drift), RunError> {
     let live = live()?;
-    let path = pinned_dir().join(format!("{}.json", live.freecad));
-    let path = std::fs::canonicalize(&path).unwrap_or(path);
+    let name = format!("{}.json", live.freecad);
+    let found = pinned(&name);
     // a property the lowering sets that the binary does not have is drift
     // whatever is pinned
     let unset = types.iter().flat_map(|t| {
@@ -445,22 +490,22 @@ pub(crate) fn check(types: &[&str]) -> Result<(Substrate, Drift), RunError> {
             })
     });
     let unset: Vec<String> = unset.collect();
-    let (pinned, mut drifted) = if path.is_file() {
-        let pinned = read_schema(&path)?;
-        let d = drift(&live.types, &pinned.types, types);
-        (Some(path), d)
-    } else {
-        (
+    let (pinned, mut drifted) = match found {
+        Some((path, bytes)) => {
+            let pinned = read_schema(&path, &bytes)?;
+            let d = drift(&live.types, &pinned.types, types);
+            (Some(path), d)
+        }
+        None => (
             None,
             Drift {
                 set: vec![format!(
-                    "FreeCAD {} has no pinned schema ({})",
-                    live.freecad,
-                    path.display()
+                    "FreeCAD {} has no pinned schema (substrate/{name})",
+                    live.freecad
                 )],
                 chain: Vec::new(),
             },
-        )
+        ),
     };
     drifted.set.extend(unset);
     Ok((
@@ -476,15 +521,25 @@ pub(crate) fn check(types: &[&str]) -> Result<(Substrate, Drift), RunError> {
     ))
 }
 
+/// The installed kernel's version, from the substrate probe (cached per
+/// binary): what a conformance report is named by, whether or not any build
+/// reached the kernel (cad-core-006 ruling 7).
+pub fn kernel_version() -> Result<String, RunError> {
+    live().map(|l| l.freecad)
+}
+
 /// The installed FreeCAD as a substrate: its version, revision, OCCT and
 /// schema hash, probed once per version; and, with `pin`, its live schema
-/// written as the pinned one (`substrate/<version>.json`), for review.
+/// written as the pinned one for review, into `CAD_SUBSTRATE_DIR` or else
+/// `substrate/` under the working directory (the repository's, where the
+/// example is run); it is compiled in by the next build.
 pub fn substrate(pin: bool) -> Result<Substrate, RunError> {
     let (mut s, _) = check(&[])?;
     if pin {
+        let dir = override_dir().unwrap_or_else(|| PathBuf::from("substrate"));
         let from = cache_dir().join(format!("schema-{}.json", s.freecad));
-        let to = pinned_dir().join(format!("{}.json", s.freecad));
-        std::fs::create_dir_all(pinned_dir()).map_err(RunError::Io)?;
+        let to = dir.join(format!("{}.json", s.freecad));
+        std::fs::create_dir_all(&dir).map_err(RunError::Io)?;
         std::fs::copy(&from, &to).map_err(RunError::Io)?;
         s.pinned = Some(to);
     }
@@ -494,6 +549,27 @@ pub fn substrate(pin: bool) -> Result<Substrate, RunError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The pins are compiled in (cad-core-006 ruling 4): each is the
+    /// committed file, byte for byte, and named as `substrate/<name>`.
+    #[test]
+    fn the_pins_are_compiled_in_as_committed() {
+        for (name, bytes) in PINS {
+            let file = std::fs::read(
+                Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../substrate")
+                    .join(name),
+            )
+            .unwrap();
+            assert_eq!(bytes, file.as_slice(), "{name}");
+        }
+        if override_dir().is_none() {
+            let (path, bytes) = pinned("1.1.4.json").unwrap();
+            assert_eq!(path, Path::new("substrate/1.1.4.json"));
+            assert_eq!(bytes.as_slice(), PINS[0].1);
+            assert!(pinned("26.3.json").is_none());
+        }
+    }
 
     fn schema(rows: &[(&str, &str, &str)]) -> Schema {
         let mut s = Schema::new();

@@ -76,3 +76,10 @@ tokio      = { version = "1", features = ["rt-multi-thread", "macros", "io-util"
 
 [profile.release]
 debug = 1
+
+# The release binary (cad-core-006, T4 exit): the release profile without its
+# line tables and symbols, built by scripts/release.sh and signed by the owner.
+[profile.dist]
+inherits = "release"
+debug = false
+strip = true

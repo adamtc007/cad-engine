@@ -55,6 +55,16 @@ Each part is made in a file of its own (`headstock-housing.cad`, `bearing-shell.
 | liveness | 89 resolved, 0 ambiguous, 0 lost |
 | kernel calls | 20 of 200 (3 rounds repeated from an earlier run) |
 
+As the build records them, which `demos/run.sh` and `cad-mcp demo` hold the build to:
+
+```facts
+example	headstock
+status	built
+dimension.housing-length	Some(220.0) drawn Some("220.00 mm")
+dimension.centre-height	Some(110.0) drawn Some("110.00 mm")
+liveness	resolved 89 ambiguous 0 lost 0 pending 0 needs-rehearsal 6
+```
+
 ## Run it
 
 ```

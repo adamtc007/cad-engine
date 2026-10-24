@@ -39,6 +39,15 @@ The source is [`examples/spindle-housing-choice.cad`](../../examples/spindle-hou
 | rehearsal budget | 4/50 |
 | volume | 549813.8111 mm³ |
 
+As the build records them, which `demos/run.sh` and `cad-mcp demo` hold the build to:
+
+```facts
+example	spindle-housing-choice
+status	built
+choice.flange-edges	Some("3 mm") of ["5 mm", "3 mm"], refuted [("5 mm", "the kernel's body is not one valid solid from `flange-edges` on (valid False, solids 2)")]
+rehearsal_budget	4/50
+```
+
 ## Run it
 
 ```

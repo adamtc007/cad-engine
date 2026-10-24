@@ -95,7 +95,7 @@ bed	dimension.seat-bolts-by	Some(136.0) drawn Some("136.00 mm")
 bed	dimension.seat-length	Some(220.0) drawn Some("220.00 mm")
 bed	dimension.track-width	Some(120.0) drawn Some("120.00 mm")
 bed	dimension.way-width	Some(60.0) drawn Some("60.00 mm")
-bed	export.bed.dxf	47cc38a109b3f9a5
+bed	export.bed.dxf	72c446f59eb1d35d
 bed	fcstd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 bed	fcstd.BoxCorners	08f5814c57018e4b
 bed	fcstd.BoxCorners1	3e45685fc91647e1
@@ -105,7 +105,7 @@ bed	fcstd.BoxCorners4	7fd43e246a6303bb
 bed	fcstd.BoxCorners5	7fd43e246a6303bb
 bed	fcstd.BoxCorners6	3e45685fc91647e1
 bed	fcstd.BoxCorners7	3e45685fc91647e1
-bed	fcstd.Document.xml	d1183a82d48f2630
+bed	fcstd.Document.xml	88d9cd66645303a1
 bed	fcstd.FCPAT.pat	2fc9cf25753df5a4
 bed	fcstd.Part.Shape.Map.txt	3c4616f1ffa8f5a0
 bed	fcstd.Part.Shape.brp	1e6e4eeaa459fd4e
@@ -135,12 +135,12 @@ bed	fcstd.left_foot.SuppressedShape.brp	cbf29ce484222325
 bed	fcstd.left_foot_outline.InternalShape.brp	cbf29ce484222325
 bed	fcstd.left_foot_outline.Shape.Map.txt	bed97fd07a00f6e5
 bed	fcstd.left_foot_outline.Shape.brp	b76117316f4fe1b2
-bed	fcstd.overall_height.SavedGeometry.0.brp	cd1fc536f0d576cd
-bed	fcstd.overall_height.SavedGeometry.1.brp	3f3253940c28cbfe
-bed	fcstd.overall_length.SavedGeometry.0.brp	cd1fc536f0d576cd
-bed	fcstd.overall_length.SavedGeometry.1.brp	a36021da799f3a3f
-bed	fcstd.overall_width.SavedGeometry.0.brp	ef0197126c599ff5
-bed	fcstd.overall_width.SavedGeometry.1.brp	a36021da799f3a3f
+bed	fcstd.overall_height.SavedGeometry.0.brp	0e89c80b883976a8
+bed	fcstd.overall_height.SavedGeometry.1.brp	0766e5943f7737f3
+bed	fcstd.overall_length.SavedGeometry.0.brp	5fd5fd02bc8e819b
+bed	fcstd.overall_length.SavedGeometry.1.brp	ea5be8827307be86
+bed	fcstd.overall_width.SavedGeometry.0.brp	35aa7dbf44021554
+bed	fcstd.overall_width.SavedGeometry.1.brp	0f9eae07fdb2b85d
 bed	fcstd.rear_rail.AddSubShape.Map.txt	4ab490ac55a8a670
 bed	fcstd.rear_rail.AddSubShape.brp	780e7db759b3059b
 bed	fcstd.rear_rail.Shape.Map.txt	87c9fe637e365595
@@ -166,8 +166,8 @@ bed	fcstd.seat_bolts_across.SavedGeometry.0.brp	c01327192ff55521
 bed	fcstd.seat_bolts_across.SavedGeometry.1.brp	1dcf680bf083e25f
 bed	fcstd.seat_bolts_by.SavedGeometry.0.brp	fb169cc354bea1ae
 bed	fcstd.seat_bolts_by.SavedGeometry.1.brp	c01327192ff55521
-bed	fcstd.seat_length.SavedGeometry.0.brp	3f3253940c28cbfe
-bed	fcstd.seat_length.SavedGeometry.1.brp	5816fd086ad00d1e
+bed	fcstd.seat_length.SavedGeometry.0.brp	f23e6c485e79e664
+bed	fcstd.seat_length.SavedGeometry.1.brp	d6aaaa8c202d87c1
 bed	fcstd.seat_outline.InternalShape.brp	cbf29ce484222325
 bed	fcstd.seat_outline.Shape.Map.txt	3f3babf3505017ad
 bed	fcstd.seat_outline.Shape.brp	f71dd4444e35f3bf
@@ -244,7 +244,7 @@ cube-drawing	export.cube-drawing.dxf	57dae33de6c19590
 cube-drawing	fcstd.A4_Landscape_ISO5457_minimal.svg	321c177c5f6e5fd5
 cube-drawing	fcstd.BoxCorners	c58f877dd42439d7
 cube-drawing	fcstd.BoxCorners1	33a00c37216bdfa5
-cube-drawing	fcstd.Document.xml	b4344c348a2707b9
+cube-drawing	fcstd.Document.xml	fc7cc2e325887c6e
 cube-drawing	fcstd.Part.Shape.Map.txt	40152b6fb99eca18
 cube-drawing	fcstd.Part.Shape.brp	f15f3572dd4480ae
 cube-drawing	fcstd.StringHasher.Table.txt	db0bf3606f05adcc
@@ -253,13 +253,13 @@ cube-drawing	fcstd.cube.AddSubShape.brp	6ba77df0a35c5ddf
 cube-drawing	fcstd.cube.Shape.Map.txt	52136b3181541c62
 cube-drawing	fcstd.cube.Shape.brp	deb397de241e3856
 cube-drawing	fcstd.cube.SuppressedShape.brp	cbf29ce484222325
-cube-drawing	fcstd.height.SavedGeometry.0.brp	5b7e863f06f9a81e
-cube-drawing	fcstd.height.SavedGeometry.1.brp	3036e15a5a4ef1b3
+cube-drawing	fcstd.height.SavedGeometry.0.brp	69dce30a62b404bf
+cube-drawing	fcstd.height.SavedGeometry.1.brp	1cc5f8e98190a136
 cube-drawing	fcstd.outline.InternalShape.brp	cbf29ce484222325
 cube-drawing	fcstd.outline.Shape.Map.txt	b224c5fbfef0d9db
 cube-drawing	fcstd.outline.Shape.brp	a19e26ab04ba5e76
-cube-drawing	fcstd.width.SavedGeometry.0.brp	cd1fc536f0d576cd
-cube-drawing	fcstd.width.SavedGeometry.1.brp	5b7e863f06f9a81e
+cube-drawing	fcstd.width.SavedGeometry.0.brp	a0a586b1d2d728fc
+cube-drawing	fcstd.width.SavedGeometry.1.brp	740f658a59a38d69
 cube-drawing	feature.cube	predicted (8,12,6,6,1,0) solids 1
 cube-drawing	kernel_budget	2/200 shared 0 repeated 0
 cube-drawing	liveness	resolved 2 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
@@ -943,7 +943,7 @@ lathe	fcstd.bed/Part.FCStd.BoxCorners4	7fd43e246a6303bb
 lathe	fcstd.bed/Part.FCStd.BoxCorners5	7fd43e246a6303bb
 lathe	fcstd.bed/Part.FCStd.BoxCorners6	3e45685fc91647e1
 lathe	fcstd.bed/Part.FCStd.BoxCorners7	3e45685fc91647e1
-lathe	fcstd.bed/Part.FCStd.Document.xml	d1183a82d48f2630
+lathe	fcstd.bed/Part.FCStd.Document.xml	88d9cd66645303a1
 lathe	fcstd.bed/Part.FCStd.FCPAT.pat	2fc9cf25753df5a4
 lathe	fcstd.bed/Part.FCStd.Part.Shape.Map.txt	3c4616f1ffa8f5a0
 lathe	fcstd.bed/Part.FCStd.Part.Shape.brp	1e6e4eeaa459fd4e
@@ -973,12 +973,12 @@ lathe	fcstd.bed/Part.FCStd.left_foot.SuppressedShape.brp	cbf29ce484222325
 lathe	fcstd.bed/Part.FCStd.left_foot_outline.InternalShape.brp	cbf29ce484222325
 lathe	fcstd.bed/Part.FCStd.left_foot_outline.Shape.Map.txt	bed97fd07a00f6e5
 lathe	fcstd.bed/Part.FCStd.left_foot_outline.Shape.brp	b76117316f4fe1b2
-lathe	fcstd.bed/Part.FCStd.overall_height.SavedGeometry.0.brp	cd1fc536f0d576cd
-lathe	fcstd.bed/Part.FCStd.overall_height.SavedGeometry.1.brp	3f3253940c28cbfe
-lathe	fcstd.bed/Part.FCStd.overall_length.SavedGeometry.0.brp	cd1fc536f0d576cd
-lathe	fcstd.bed/Part.FCStd.overall_length.SavedGeometry.1.brp	a36021da799f3a3f
-lathe	fcstd.bed/Part.FCStd.overall_width.SavedGeometry.0.brp	ef0197126c599ff5
-lathe	fcstd.bed/Part.FCStd.overall_width.SavedGeometry.1.brp	a36021da799f3a3f
+lathe	fcstd.bed/Part.FCStd.overall_height.SavedGeometry.0.brp	0e89c80b883976a8
+lathe	fcstd.bed/Part.FCStd.overall_height.SavedGeometry.1.brp	0766e5943f7737f3
+lathe	fcstd.bed/Part.FCStd.overall_length.SavedGeometry.0.brp	5fd5fd02bc8e819b
+lathe	fcstd.bed/Part.FCStd.overall_length.SavedGeometry.1.brp	ea5be8827307be86
+lathe	fcstd.bed/Part.FCStd.overall_width.SavedGeometry.0.brp	35aa7dbf44021554
+lathe	fcstd.bed/Part.FCStd.overall_width.SavedGeometry.1.brp	0f9eae07fdb2b85d
 lathe	fcstd.bed/Part.FCStd.rear_rail.AddSubShape.Map.txt	4ab490ac55a8a670
 lathe	fcstd.bed/Part.FCStd.rear_rail.AddSubShape.brp	780e7db759b3059b
 lathe	fcstd.bed/Part.FCStd.rear_rail.Shape.Map.txt	87c9fe637e365595
@@ -1004,8 +1004,8 @@ lathe	fcstd.bed/Part.FCStd.seat_bolts_across.SavedGeometry.0.brp	c01327192ff5552
 lathe	fcstd.bed/Part.FCStd.seat_bolts_across.SavedGeometry.1.brp	1dcf680bf083e25f
 lathe	fcstd.bed/Part.FCStd.seat_bolts_by.SavedGeometry.0.brp	fb169cc354bea1ae
 lathe	fcstd.bed/Part.FCStd.seat_bolts_by.SavedGeometry.1.brp	c01327192ff55521
-lathe	fcstd.bed/Part.FCStd.seat_length.SavedGeometry.0.brp	3f3253940c28cbfe
-lathe	fcstd.bed/Part.FCStd.seat_length.SavedGeometry.1.brp	5816fd086ad00d1e
+lathe	fcstd.bed/Part.FCStd.seat_length.SavedGeometry.0.brp	f23e6c485e79e664
+lathe	fcstd.bed/Part.FCStd.seat_length.SavedGeometry.1.brp	d6aaaa8c202d87c1
 lathe	fcstd.bed/Part.FCStd.seat_outline.InternalShape.brp	cbf29ce484222325
 lathe	fcstd.bed/Part.FCStd.seat_outline.Shape.Map.txt	3f3babf3505017ad
 lathe	fcstd.bed/Part.FCStd.seat_outline.Shape.brp	f71dd4444e35f3bf
@@ -1484,7 +1484,7 @@ spindle-housing-drawing	fcstd.BoxCorners2	668662eeef2a62c3
 spindle-housing-drawing	fcstd.BoxCorners3	f58c811b19a00776
 spindle-housing-drawing	fcstd.BoxCorners4	668662eeef2a62c3
 spindle-housing-drawing	fcstd.BoxCorners5	668662eeef2a62c3
-spindle-housing-drawing	fcstd.Document.xml	9cefe1b7130299b8
+spindle-housing-drawing	fcstd.Document.xml	23f0a4e16953a218
 spindle-housing-drawing	fcstd.FCPAT.pat	2fc9cf25753df5a4
 spindle-housing-drawing	fcstd.Part.Shape.Map.txt	47ddb44c38ae6a43
 spindle-housing-drawing	fcstd.Part.Shape.brp	defb7e05de5983f6
@@ -1528,12 +1528,12 @@ spindle-housing-drawing	fcstd.lead_in.AddSubShape.brp	cbf29ce484222325
 spindle-housing-drawing	fcstd.lead_in.Shape.Map.txt	98212a9cf00f3fe1
 spindle-housing-drawing	fcstd.lead_in.Shape.brp	93682fd654e04ca4
 spindle-housing-drawing	fcstd.lead_in.SuppressedShape.brp	cbf29ce484222325
-spindle-housing-drawing	fcstd.overall_height.SavedGeometry.0.brp	996766729e84fb52
-spindle-housing-drawing	fcstd.overall_height.SavedGeometry.1.brp	43bcb9645b0c48b4
-spindle-housing-drawing	fcstd.overall_length.SavedGeometry.0.brp	089cf31f3ed3fc5e
-spindle-housing-drawing	fcstd.overall_length.SavedGeometry.1.brp	9339224fc9c66b45
-spindle-housing-drawing	fcstd.overall_width.SavedGeometry.0.brp	43bcb9645b0c48b4
-spindle-housing-drawing	fcstd.overall_width.SavedGeometry.1.brp	550cadae8fe996e6
+spindle-housing-drawing	fcstd.overall_height.SavedGeometry.0.brp	f3c6047c9aa8905e
+spindle-housing-drawing	fcstd.overall_height.SavedGeometry.1.brp	c5fefa9f35cdeb3f
+spindle-housing-drawing	fcstd.overall_length.SavedGeometry.0.brp	4c5f65a4df6dd6e7
+spindle-housing-drawing	fcstd.overall_length.SavedGeometry.1.brp	028f6c979b803c1e
+spindle-housing-drawing	fcstd.overall_width.SavedGeometry.0.brp	dc8b2fd2ca7577ef
+spindle-housing-drawing	fcstd.overall_width.SavedGeometry.1.brp	ed3eae58925c1dae
 spindle-housing-drawing	fcstd.simple.svg	09130648a6a0f641
 spindle-housing-drawing	feature.block	predicted (8,12,6,6,1,0) solids 1
 spindle-housing-drawing	feature.bored	predicted (10,15,7,9,1,1) solids 1

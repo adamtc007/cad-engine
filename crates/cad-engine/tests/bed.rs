@@ -17,7 +17,7 @@
 )] // AGENTS rule 7: test code
 
 use cad_board::api::{InterfaceId, Ops, Resolution, Surface};
-use cad_engine::api::{Failure, Status, build_file};
+use cad_engine::api::{Status, build_file};
 use std::path::{Path, PathBuf};
 
 fn examples() -> PathBuf {
@@ -103,31 +103,25 @@ fn the_bed_offers_its_ways_seat_track_and_feet_and_is_drawn() {
     assert!(out.join("bed.dxf").is_file());
 }
 
-/// T4.6 step 0 (OQ5): why the overall height, drawn elsewhere, read 200 or
-/// 412 against the board's 160. The board draws a dimension between two
-/// lines at each line's own end on the side it is drawn (ruling 2 on
-/// cad-ref-005), and a true DistanceY in TechDraw is the 3D length between
-/// its references, not their distance up the view (Appendix A, proposed).
-/// So the reading is the length between the two ends the board chose:
-/// on the front view's right, the seat's top ends at 220 along the bed and
-/// the left foot's bottom at 100, 120 apart across the view; in the right
-/// view, the seat's end and the right foot's are 380 apart along the line
-/// of sight. Each is refused, the board's number standing.
+/// T4.6 step 0 (OQ5), and its remedy (cad-core-006 ruling 1): the overall
+/// height drawn on the front view's right (as bed.cad has it now) or in the
+/// right view, between lines whose ends lie apart: at the seat's top the end
+/// is 220 along the bed and at the left foot's bottom 100, 120 apart across
+/// the view; in the right view the seat's end and the right foot's are 380
+/// apart along the line of sight. A true DistanceY in TechDraw is the 3D
+/// length between its references (Appendix A), which read 200 and 412.31 and
+/// were refused; a distance up the view between two vertices is lowered
+/// Projected, measured along the view's axis, and reads the board's 160.
 #[test]
-fn a_height_between_lines_that_end_apart_reads_their_length_and_is_refused() {
+fn a_height_between_lines_that_end_apart_is_measured_along_the_views_axis() {
     let src = std::fs::read_to_string(examples().join("bed.cad")).unwrap();
-    let line = "left-foot bottom-of seat-block top-of union bed-views front-of dimension :kind distance-y :offset -72 mm 0 mm :as overall-height";
+    let line = "left-foot bottom-of seat-block top-of union bed-views front-of dimension :kind distance-y :on right :offset 72 mm 0 mm :as overall-height";
     assert!(src.contains(line));
-    for (case, moved, apart) in [
-        (
-            "front-right",
-            "left-foot bottom-of seat-block top-of union bed-views front-of dimension :kind distance-y :on right :offset 72 mm 0 mm :as overall-height",
-            220.0 - 100.0,
-        ),
+    for (case, moved) in [
+        ("front-right", line),
         (
             "right-view",
             "right-foot bottom-of seat-block top-of union bed-views right-of dimension :kind distance-y :offset 40 mm 0 mm :as overall-height",
-            600.0 - 220.0,
         ),
     ] {
         let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("bed-height-{case}"));
@@ -136,32 +130,31 @@ fn a_height_between_lines_that_end_apart_reads_their_length_and_is_refused() {
         std::fs::copy(examples().join("shop.cad"), dir.join("shop.cad")).unwrap();
         std::fs::write(dir.join("bed.cad"), src.replace(line, moved)).unwrap();
         let o = build_file(&dir.join("bed.cad"), &dir.join("out"));
-        assert_eq!(o.status(), Status::Failed, "{case}");
+        assert_eq!(o.status(), Status::Built, "{case}: {:?}", o.failures());
         let d = o
             .dimensions()
             .iter()
             .find(|d| d.name == "overall-height")
             .unwrap();
-        assert_eq!(d.predicted, Some(160.0), "{case}: {d:?}");
         assert!(
-            d.refs.iter().all(|r| r.starts_with("Vertex")),
+            d.view_refs.iter().all(|r| r.starts_with("Vertex")),
             "{case}: {d:?}"
         );
-        let [
-            Failure::DimensionMismatch {
-                predicted,
-                reported,
-                ..
-            },
-        ] = o.failures()
-        else {
-            panic!("{case}: {:?}", o.failures());
-        };
-        assert_eq!(*predicted, 160.0, "{case}");
-        let length = f64::hypot(apart, 160.0);
-        assert!(
-            (reported - length).abs() < 1e-6,
-            "{case}: {reported} {length}"
+        assert_eq!(
+            (d.predicted, d.measured),
+            (Some(160.0), Some(160.0)),
+            "{case}: {d:?}"
         );
+        // lowered in the view: the script sets the measure, and reads no solid for it
+        let py = std::fs::read_to_string(dir.join("out/Part.py")).unwrap();
+        let (_, after) = py
+            .split_once("addObject('TechDraw::DrawViewDimension', 'overall_height')")
+            .unwrap();
+        let (block, _) = after.split_once(".addView(m)").unwrap();
+        assert!(
+            block.contains("m.MeasureType = 'Projected'"),
+            "{case}: {block}"
+        );
+        assert!(!block.contains("References3D"), "{case}: {block}");
     }
 }

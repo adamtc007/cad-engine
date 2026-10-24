@@ -3,14 +3,16 @@
 #
 #   scripts/release.sh
 #
-# 1. builds cad-mcp in release, locked, and checks that it links nothing of
+# 1. builds cad-mcp in the stripped `dist` profile, locked, and checks that it links nothing of
 #    FreeCAD or Python (otool -L: system libraries only);
 # 2. runs conformance on the installed FreeCAD against conformance/1.1.4.facts
 #    and refuses to package if any fact differs;
 # 3. stages the binary, examples/, demos/, substrate/, conformance/ (the facts and
 #    this run's report), the README, the licences and the server's page, with the
 #    release notes filled in from scripts/release-notes.template.md;
-# 4. writes target/dist/cad-engine-<version>-macos-<arch>.tar.gz and its SHA-256.
+# 4. writes target/package/cad-engine-<version>-macos-<arch>.tar.gz and its SHA-256;
+# 5. runs every demo from the staged tree (`cad-mcp demo all`), as a reader of the
+#    tarball would, against the packed facts.
 #
 # It stops at the artefact. Signing and notarising the binary, the release notes'
 # own words and the tag are the owner's steps: nothing here signs, tags or pushes.
@@ -20,7 +22,7 @@ cd "$(dirname "$0")/.."
 version=$(awk -F'"' '/^\[workspace.package\]/ { p = 1 } p && /^version/ { print $2; exit }' Cargo.toml)
 arch=$(uname -m)
 name="cad-engine-$version-macos-$arch"
-dist=target/dist
+dist=target/package
 stage="$dist/$name"
 commit=$(git rev-parse --short HEAD)
 # an artefact of a tree with changes in it says so in its notes
@@ -30,8 +32,8 @@ if [[ -n "$(git status --porcelain)" ]]; then
 fi
 
 echo "release: building cad-mcp $version at $commit"
-cargo build --release --locked -p cad-mcp
-bin=target/release/cad-mcp
+cargo build --profile dist --locked -p cad-mcp
+bin=target/dist/cad-mcp
 
 # No linking against FreeCAD (or its Python): it is run as a separate program.
 libs=$(otool -L "$bin" | tail -n +2 | awk '{ print $1 }')
@@ -77,6 +79,14 @@ for k in ("VERSION", "COMMIT", "RUSTC", "MACOS", "ARCH", "FREECAD", "OCCT"):
 t = t.replace("{{CONFORMANCE}}", r)
 open(sys.argv[2], "w").write(t)
 ' scripts/release-notes.template.md "$stage/RELEASE-NOTES.md"
+
+# the demos from the staged tree, with its own binary and its packed facts
+echo "release: the demos, from the staged tree"
+(cd "$stage" && ./cad-mcp demo all) >"$dist/$name.demos.txt" 2>&1 || {
+  echo "release: a demo is red from the staged tree; see $dist/$name.demos.txt" >&2
+  exit 1
+}
+grep '^demo:' "$dist/$name.demos.txt" | sed 's/^/  /'
 
 tarball="$dist/$name.tar.gz"
 tar -C "$dist" -czf "$tarball" "$name"

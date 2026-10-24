@@ -40,33 +40,12 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-#[path = "../tests/common/mod.rs"]
-mod common;
-
-use cad_board::api::PartSource;
-use cad_engine::api::{Failure, Kernel, Outcome, Persistent, Source, Status, build_file_with};
-use cad_freecad::api::{Report, RunError};
-use cad_lower::api::{Assembly, Body};
+use cad_engine::api::{
+    Persistent, Status, build_file_with, conformance_facts, differences, read_facts,
+};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
-
-/// The headless kernel, drawing nothing with the GUI renderer.
-struct Headless(Persistent);
-
-impl Kernel for Headless {
-    fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
-        self.0.run(body, out_dir)
-    }
-
-    fn run_assembly(&self, a: &Assembly, out_dir: &Path) -> Result<Report, RunError> {
-        self.0.run_assembly(a, out_dir)
-    }
-
-    fn draws(&self) -> bool {
-        false
-    }
-}
 
 /// A fact about a GUI-rendered artefact: claimed only under `--gui`.
 fn is_gui(key: &str) -> bool {
@@ -76,46 +55,6 @@ fn is_gui(key: &str) -> bool {
 fn root() -> PathBuf {
     let r = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     std::fs::canonicalize(&r).unwrap_or(r)
-}
-
-/// FNV-1a, 64 bits, as hex: a digest to compare, not a seal.
-/// A PDF with what Qt's writer makes up afresh on every run masked, and
-/// nothing else: the creation and modification dates (the info dictionary's
-/// and the XMP packet's), the XMP document id and the trailer's `/ID` (both
-/// a random UUID). Each value is overwritten in place, its length kept.
-fn pdf_normalised(bytes: &[u8]) -> Vec<u8> {
-    const FIELDS: [(&[u8], u8); 7] = [
-        (b"/CreationDate (", b')'),
-        (b"/ModDate (", b')'),
-        (b"xmp:CreateDate=\"", b'"'),
-        (b"xmp:ModifyDate=\"", b'"'),
-        (b"xmp:MetadataDate=\"", b'"'),
-        (b"xmpMM:DocumentID=\"", b'"'),
-        (b"/ID [", b']'),
-    ];
-    let mut out = bytes.to_vec();
-    for (marker, end) in FIELDS {
-        let mut at = 0;
-        while let Some(i) = out[at..].windows(marker.len()).position(|w| w == marker) {
-            let start = at + i + marker.len();
-            let stop = out[start..]
-                .iter()
-                .position(|b| *b == end)
-                .map_or(out.len(), |n| start + n);
-            out[start..stop].fill(b'#');
-            at = stop;
-        }
-    }
-    out
-}
-
-fn digest(bytes: &[u8]) -> String {
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for b in bytes {
-        h ^= u64::from(*b);
-        h = h.wrapping_mul(0x0100_0000_01b3);
-    }
-    format!("{h:016x}")
 }
 
 /// Each example by name and path: built from its file, so the parts an
@@ -144,235 +83,6 @@ fn status(s: Status) -> &'static str {
         Status::Partial => "partial",
         Status::Failed => "failed",
     }
-}
-
-/// The facts of one build of one example, by key, and how its features went.
-struct Built {
-    facts: BTreeMap<String, String>,
-    predicted: usize,
-    settled: usize,
-    contradicted: usize,
-}
-
-fn facts_of(o: &Outcome, out: &Path) -> Built {
-    let mut f = BTreeMap::new();
-    f.insert("status".to_owned(), status(o.status()).to_owned());
-    let (mut predicted, mut settled, mut contradicted) = (0, 0, 0);
-    for feat in o.features() {
-        let e = feat.facts.euler;
-        let source = match feat.source {
-            Source::Predicted => {
-                predicted += 1;
-                "predicted"
-            }
-            Source::Settled => {
-                settled += 1;
-                "settled"
-            }
-        };
-        f.insert(
-            format!("feature.{}", feat.label),
-            format!(
-                "{source} ({},{},{},{},{},{}) solids {}",
-                e.vertices, e.edges, e.faces, e.loops, e.shells, e.genus, feat.facts.solids
-            ),
-        );
-    }
-    for (i, failure) in o.failures().iter().enumerate() {
-        if let Failure::Mismatch {
-            feature,
-            predicted,
-            reported,
-        } = failure
-        {
-            contradicted += 1;
-            f.insert(
-                format!("contradicted.{feature}"),
-                format!(
-                    "predicted {:?}, the kernel {:?}",
-                    predicted.euler, reported.euler
-                ),
-            );
-        } else {
-            f.insert(format!("failure.{i}"), format!("{failure:?}"));
-        }
-    }
-    if let Some(k) = o.kernel() {
-        f.insert("body.valid".to_owned(), k.valid.to_string());
-        f.insert("body.solids".to_owned(), k.solids.to_string());
-        f.insert("body.volume".to_owned(), format!("{:.4}", k.volume));
-        f.insert(
-            "body.bbox".to_owned(),
-            format!("{:.4},{:.4},{:.4}", k.bbox[0], k.bbox[1], k.bbox[2]),
-        );
-    }
-    // the liveness ledger (T4.2): the standings and the steps the kernel
-    // settled, never the wall-clock (a fact of the machine, not the build)
-    let l = o.liveness();
-    f.insert(
-        "liveness".to_owned(),
-        format!(
-            "resolved {} ambiguous {} lost {} pending {} needs-rehearsal {}",
-            l.resolved,
-            l.ambiguous,
-            l.lost,
-            l.pending,
-            l.needs_rehearsal.len()
-        ),
-    );
-    for (step, why) in &l.needs_rehearsal {
-        f.insert(format!("needs-rehearsal.{step}"), why.clone());
-    }
-    for d in o.dimensions() {
-        f.insert(
-            format!("dimension.{}", d.name),
-            format!("{:?} drawn {:?}", d.measured, d.text),
-        );
-    }
-    for i in o.interfaces() {
-        f.insert(format!("interface.{}", i.name), i.resolution.clone());
-    }
-    // an assembly: each instance's link, the whole, and its own ledgers
-    for i in o.instances() {
-        f.insert(
-            format!("instance.{}", i.name),
-            format!(
-                "{} {} bbox {:?} volume {:?}",
-                i.part,
-                i.state,
-                i.bbox.map(|b| (b.min, b.max)),
-                i.volume
-            ),
-        );
-    }
-    if let Some(a) = o.assembly() {
-        f.insert(
-            "assembly".to_owned(),
-            format!(
-                "{} instances, volume {:.4}, dof {:?}",
-                a.instances, a.volume, a.dof
-            ),
-        );
-        for x in &a.interference {
-            f.insert(
-                format!("interference.{}.{}", x.a, x.b),
-                match x.volume {
-                    Some(v) => format!("{v:.4} interferes {}", x.interferes),
-                    None => "clear by bounds".to_owned(),
-                },
-            );
-        }
-    }
-    // every build's kernel calls against its budget, and the rounds the
-    // content-addressed cache answered
-    let b = o.budget();
-    f.insert(
-        "kernel_budget".to_owned(),
-        format!(
-            "{}/{} shared {} repeated {}",
-            b.used, b.limit, b.shared, b.repeated
-        ),
-    );
-    // rehearsal at the choice points: each settled, every fork with its facts
-    if let Some(r) = o.rehearsal() {
-        f.insert(
-            "rehearsal_budget".to_owned(),
-            format!("{}/{}", r.budget.0, r.budget.1),
-        );
-        for c in &r.choices {
-            f.insert(
-                format!("choice.{}", c.name),
-                format!(
-                    "{:?} of {:?}, refuted {:?}",
-                    c.chosen.and_then(|n| c.alternatives.get(n)),
-                    c.alternatives,
-                    c.refutations
-                ),
-            );
-        }
-        for (n, k) in r.forks.iter().enumerate() {
-            f.insert(
-                format!("fork.{n}"),
-                format!(
-                    "{:?} verified {} chosen {} {} refuted {:?} volume {:?} calls {} shared {}",
-                    k.alternatives,
-                    k.verified,
-                    k.chosen,
-                    k.tier,
-                    k.refutation,
-                    k.volume.map(|v| format!("{v:.4}")),
-                    k.kernel_calls,
-                    k.shared
-                ),
-            );
-        }
-    }
-    // the outputs, as the V&S's "same document": the .FCStd entry by entry,
-    // normalised; each file written out, byte for byte
-    let fcstd = out.join("Part.FCStd");
-    if fcstd.is_file() {
-        for (name, text) in common::normalised(&fcstd) {
-            f.insert(format!("fcstd.{name}"), digest(text.as_bytes()));
-        }
-    }
-    // an assembly's own document, its placeholders' and its parts' own
-    let mut docs: Vec<String> = vec!["Assembly.FCStd".to_owned()];
-    for id in o.board().parts() {
-        match o.board().part(id).map(|p| (p.name(), p.source())) {
-            Some((_, PartSource::Made { file, .. })) => {
-                let dir: Vec<&str> = file
-                    .strip_suffix(".cad")
-                    .unwrap_or(file)
-                    .split('/')
-                    .map(|c| if c == ".." { "up" } else { c })
-                    .collect();
-                docs.push(format!("{}/Part.FCStd", dir.join("/")));
-            }
-            Some((name, PartSource::Tbd { .. })) => {
-                docs.push(format!("tbd-{}.FCStd", name.replace('-', "_")));
-            }
-            None => {}
-        }
-    }
-    for doc in docs {
-        let path = out.join(&doc);
-        if path.is_file() {
-            for (name, text) in common::normalised(&path) {
-                f.insert(format!("fcstd.{doc}.{name}"), digest(text.as_bytes()));
-            }
-        }
-    }
-    for e in o.exports() {
-        if let Ok(bytes) = std::fs::read(out.join(&e.path)) {
-            let bytes = if e.format == "pdf" {
-                pdf_normalised(&bytes)
-            } else {
-                bytes
-            };
-            f.insert(format!("export.{}", e.path), digest(&bytes));
-        }
-    }
-    Built {
-        facts: f,
-        predicted,
-        settled,
-        contradicted,
-    }
-}
-
-fn read_facts(path: &Path) -> BTreeMap<(String, String), String> {
-    std::fs::read_to_string(path)
-        .unwrap_or_default()
-        .lines()
-        .filter(|l| !l.starts_with('#'))
-        .filter_map(|l| {
-            let mut parts = l.splitn(3, '\t');
-            Some((
-                (parts.next()?.to_owned(), parts.next()?.to_owned()),
-                parts.next()?.to_owned(),
-            ))
-        })
-        .collect()
 }
 
 /// The machine's one-minute load average, where it can be read (`sysctl
@@ -425,7 +135,9 @@ fn main() {
     let work = root().join("target/conformance");
     let mut lines = Vec::new();
     let mut table = Vec::new();
-    let mut version = String::from("unknown");
+    // the version from the substrate probe (cad-core-006 ruling 7): a run
+    // whose builds all fail before the kernel reports still knows it
+    let version = cad_freecad::api::kernel_version().unwrap_or_else(|_| String::from("unknown"));
     let mut header = String::new();
     let mut unstable = Vec::new();
     let mut timings = Vec::new();
@@ -447,7 +159,7 @@ fn main() {
             let o = if gui {
                 build_file_with(&path, &Persistent::new(), &out)
             } else {
-                build_file_with(&path, &Headless(Persistent::new()), &out)
+                build_file_with(&path, &Persistent::undrawn(), &out)
             };
             timings.push((name.clone(), started.elapsed()));
             // the run's own report: its status and every failure in full
@@ -458,7 +170,6 @@ fn main() {
             let _ = std::fs::create_dir_all(&out);
             let _ = std::fs::write(out.join("run.txt"), &run);
             if let Some(s) = o.kernel().and_then(|k| k.substrate.clone()) {
-                version = s.kernel.clone();
                 header = format!(
                     "kernel {} ({}), OCCT {}, set hash {}, chain hash {}, pinned {}{}{}",
                     s.kernel,
@@ -486,7 +197,7 @@ fn main() {
                     }
                 );
             }
-            let b = facts_of(&o, &out);
+            let b = conformance_facts(&o, &out);
             match &first {
                 None => {
                     table.push((name.clone(), b.predicted, b.settled, b.contradicted));
@@ -562,7 +273,7 @@ fn main() {
         let mut all: BTreeMap<(String, String), String> = if gui {
             BTreeMap::new()
         } else {
-            read_facts(&path)
+            read_facts(&std::fs::read_to_string(&path).unwrap_or_default())
                 .into_iter()
                 .filter(|((e, k), _)| is_gui(k) && asks(e, k))
                 .collect()
@@ -589,23 +300,19 @@ fn main() {
         );
         return;
     }
-    // the drawn artefacts are claimed only under --gui
-    let base: BTreeMap<(String, String), String> =
-        read_facts(&facts_dir.join(format!("{baseline}.facts")))
-            .into_iter()
-            .filter(|((_, k), _)| gui || !is_gui(k))
-            .filter(|((e, _), _)| only.as_ref().is_none_or(|o| o == e))
-            .collect();
-    let live: BTreeMap<(String, String), String> = lines
-        .iter()
-        .filter_map(|l| {
+    let base = read_facts(
+        &std::fs::read_to_string(facts_dir.join(format!("{baseline}.facts"))).unwrap_or_default(),
+    );
+    let live: BTreeMap<String, BTreeMap<String, String>> =
+        lines.iter().fold(BTreeMap::new(), |mut m, l| {
             let mut p = l.splitn(3, '\t');
-            Some((
-                (p.next()?.to_owned(), p.next()?.to_owned()),
-                p.next()?.to_owned(),
-            ))
-        })
-        .collect();
+            if let (Some(e), Some(k), Some(v)) = (p.next(), p.next(), p.next()) {
+                m.entry(e.to_owned())
+                    .or_insert_with(BTreeMap::new)
+                    .insert(k.to_owned(), v.to_owned());
+            }
+            m
+        });
     let mut report = String::new();
     writeln!(
         report,
@@ -630,26 +337,19 @@ fn main() {
     writeln!(report, "| --- | --- | --- | --- | --- |").unwrap();
     let mut differing = Vec::new();
     for (name, p, s, c) in &table {
-        let keys: std::collections::BTreeSet<&String> = base
-            .keys()
-            .chain(live.keys())
-            .filter(|(e, _)| e == name)
-            .map(|(_, k)| k)
-            .collect();
-        let mut n = 0;
-        for key in keys {
-            let k = (name.clone(), key.clone());
-            let (was, now) = (base.get(&k), live.get(&k));
-            if was != now {
-                n += 1;
-                differing.push(format!(
-                    "| {name} | `{key}` | {} | {} |",
-                    was.map_or("—".to_owned(), |v| format!("`{v}`")),
-                    now.map_or("—".to_owned(), |v| format!("`{v}`"))
-                ));
-            }
+        // the drawn artefacts are claimed only under --gui
+        let d = differences(&base, name, live.get(name).unwrap_or(&BTreeMap::new()), gui);
+        for x in &d {
+            differing.push(format!(
+                "| {name} | `{}` | {} | {} |",
+                x.key,
+                x.baseline
+                    .as_ref()
+                    .map_or("—".to_owned(), |v| format!("`{v}`")),
+                x.now.as_ref().map_or("—".to_owned(), |v| format!("`{v}`"))
+            ));
         }
-        writeln!(report, "| {name} | {p} | {s} | {c} | {n} |").unwrap();
+        writeln!(report, "| {name} | {p} | {s} | {c} | {} |", d.len()).unwrap();
     }
     writeln!(report).unwrap();
     if differing.is_empty() {
