@@ -269,6 +269,10 @@ pub(crate) fn build(o: &Outcome) -> Value {
                 "extent": f.record.extent(),
                 "placed": f.record.placed(),
                 "length": f.record.length(),
+                // the ratios across a wall (cad-core-007 ruling 6)
+                "across_wall": f.record.across_wall(),
+                "depth_over_thickness": f.record.depth_over_thickness(),
+                "hole_over_wall": f.record.hole_over_wall(),
             },
         })).collect::<Vec<_>>(),
         "volume": o.kernel().map(|k| k.volume),

@@ -5,7 +5,7 @@
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
 board-core 167 # cad-core-003 step 3: Entry::collapsed and Entry::scoped, a use of a definition shut until asked for and a node named where it was made
 cad-board 315 # cad-core-008 step 5: ViewGeometry::with_own, each instance drawn alone as a view of the assembly draws it, what a balloon's edge is attributed by (cad-core-007 ruling 4)
-cad-engine 57 # cad-core-007 step 5: build_file_kept (the MCP server's builds, the disk cache on, cad-core-001 ruling 5) and StepRecord's kind, profile, extent, placed and length (each step's class and conditions, cad-core-004 ruling 5)
+cad-engine 60 # cad-core-008 step 6: StepRecord's across_wall, depth_over_thickness and hole_over_wall (the ratios across a wall the register reads, cad-core-007 ruling 6)
 cad-freecad 18 # cad-core-007 step 1: kernel_version, the substrate probe's version, which names a conformance report when no build reached the kernel (cad-core-006 ruling 7)
 cad-lower 7 # cad-core-003 step 5: finished_body, the body a part's history ends in, which its instances link
 cad-mcp 12 # cad-core-001 step 8: the outline tool

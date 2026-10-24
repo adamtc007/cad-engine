@@ -55,6 +55,9 @@ pub struct StepRecord {
     pub(crate) extent: String,
     pub(crate) placed: String,
     pub(crate) length: Option<f64>,
+    pub(crate) across_wall: Option<f64>,
+    pub(crate) depth_over_thickness: Option<f64>,
+    pub(crate) hole_over_wall: Option<f64>,
 }
 
 impl StepRecord {
@@ -85,6 +88,24 @@ impl StepRecord {
     /// The pad's length, a dress-up's size or a blind pocket's depth, mm.
     pub fn length(&self) -> Option<f64> {
         self.length
+    }
+
+    /// A dress-up's size over the wall its edges go across, r/t: the
+    /// length of the pad its edges are selected from (cad-core-007 ruling 6).
+    pub fn across_wall(&self) -> Option<f64> {
+        self.across_wall
+    }
+
+    /// A blind pocket's depth over the thickness under the face it is
+    /// sketched on: the pad's length, or what a blind cut left of it.
+    pub fn depth_over_thickness(&self) -> Option<f64> {
+        self.depth_over_thickness
+    }
+
+    /// A pocket of circles only: the largest circle's diameter over the
+    /// thickness of the wall it is cut into.
+    pub fn hole_over_wall(&self) -> Option<f64> {
+        self.hole_over_wall
     }
 }
 

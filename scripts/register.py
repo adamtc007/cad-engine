@@ -12,6 +12,8 @@ none of them.
                                            corpus numbers and the five
                                            patterns' tables (markdown)
     scripts/register.py proposals --out F  write the proposals file
+                                           (--version 0.3: from the records
+                                           alone, the ruled subtracted)
 
 Python, not a cad-engine example: it reads records (the conformance facts,
 the outcomes' JSON, the receipts, the sources), never the board. The
@@ -24,6 +26,12 @@ Inputs, all overridable for the fixture corpus (scripts/test_register.py):
                                             vocabulary.json)
   --receipts  ~/eop-inbox/done            (cad-*.md)
   --examples  examples                    (*.cad)
+
+From v0.3 (cad-core-007 rulings 5, 6) the register parses no source: each
+step's class, its conditions and its ratios across a wall are the record the
+board writes (`StepRecord`), a design's family is the kernel's shape of its
+first solid (its hash in the facts), and every proposal a ruled register
+(v0.1, v0.2: the Ruling column) has ruled is subtracted, never re-proposed.
 
 Two rules make the loop safe (V&S): nothing here is applied; and a proposal
 is a stated condition the ledger or checker could verify, never a frequency.
@@ -370,6 +378,9 @@ class Step:
     kind, the profile, the extent, where it was sketched, what it went into."""
 
     def __init__(self, **kw):
+        # the record's size and ratios across a wall (cad-core-007 ruling 6),
+        # none where the board holds none or the source was read instead
+        self.length = self.across = self.depth = self.hole = None
         self.__dict__.update(kw)
 
     def cls(self):
@@ -484,6 +495,71 @@ def extent_of(st):
     return ext[0] if ext else "-"
 
 
+def ratio(x):
+    """A record's ratio: a number, or None where the board holds none."""
+    if x in (None, "-", "?", ""):
+        return None
+    return float(x)
+
+
+def word_of(record):
+    """The base word that made a step, from its record: a pattern's kind
+    (`linear`, `polar`) or the feature's."""
+    kind = record.get("kind", "?")
+    return record.get("extent", "?") if kind == "pattern" else kind
+
+
+def family_of(name, build, facts):
+    """A design's family without its source (v0.3): the kernel's shape of its
+    first solid, the hash the facts hold for that feature's added shape (or
+    its shape, an import's). Designs on one blank make one shape: a step
+    copied between them is one history. A design with no solid, or no hash,
+    is a family of its own."""
+    fs = build.get("features") or []
+    if not fs:
+        return f"{name} (no solid)"
+    label = fs[0]["feature"]
+    f = facts.get(name, {})
+    return f.get(f"fcstd.{label}.AddSubShape.brp") or f.get(f"fcstd.{label}.Shape.brp") or f"{name} (no shape)"
+
+
+def record_steps(name, build, family):
+    """The steps of one build from the records alone (v0.3): nothing read
+    from the source."""
+    why = {r["step"]: r["why"] for r in build.get("liveness", {}).get("needs_rehearsal", [])}
+    steps, prev = [], None
+    for f in build.get("features", []):
+        rec = f.get("record") or {}
+        kind = rec.get("kind", "?")
+        here = counts(f["facts"])
+        fresh = prev is None or kind == "import"
+        delta = here if fresh else tuple(a - b for a, b in zip(here, prev.counts))
+        steps.append(
+            Step(
+                example=name,
+                label=f["feature"],
+                kind=kind,
+                word=word_of(rec),
+                defs=[],
+                source=f["source"],
+                counts=here,
+                delta=delta,
+                why=why.get(f["feature"], "predicted"),
+                profile=rec.get("profile", "?"),
+                extent=rec.get("extent", "?"),
+                placed=rec.get("placed", "?"),
+                length=ratio(rec.get("length")),
+                across=ratio(rec.get("across_wall")),
+                depth=ratio(rec.get("depth_over_thickness")),
+                hole=ratio(rec.get("hole_over_wall")),
+                onto="nothing" if fresh else f"{prev.kind} {prev.extent} of {prev.profile}".replace(" - ", " ").replace(" of -", ""),
+                blank=family,
+            )
+        )
+        prev = steps[-1]
+    return steps
+
+
 def build_steps(name, build, outline, src):
     """The steps of one build, in history order."""
     idx = outline_index(outline)
@@ -553,7 +629,7 @@ def record_of(value):
     return out
 
 
-def test_steps(name, facts):
+def test_steps(name, facts, sourceless=False):
     """A test outcome's steps in history order, from its records (the board's
     word for each step's class, ruling 5) and its features' facts."""
     recs = sorted(
@@ -575,7 +651,7 @@ def test_steps(name, facts):
                 example=name,
                 label=label,
                 kind=rec.get("kind", "?"),
-                word="?",
+                word=word_of(rec) if sourceless else "?",
                 defs=[],
                 source=m.group(1),
                 counts=here,
@@ -584,6 +660,10 @@ def test_steps(name, facts):
                 profile=rec.get("profile", "?"),
                 extent=rec.get("extent", "?"),
                 placed=rec.get("placed", "?"),
+                length=ratio(rec.get("length")),
+                across=ratio(rec.get("across-wall")),
+                depth=ratio(rec.get("depth-over-thickness")),
+                hole=ratio(rec.get("hole-over-wall")),
                 onto="nothing" if fresh else f"{prev.kind} {prev.extent} of {prev.profile}".replace(" - ", " ").replace(" of -", ""),
                 # a generated design is a history of its own; an edited one is
                 # its family's (the spindle's twenty edits are one history)
@@ -610,7 +690,9 @@ def test_refutations(name, facts):
 
 
 class Corpus:
-    def __init__(self, facts, corpus, receipts, examples, vs=None, tests=None):
+    def __init__(self, facts, corpus, receipts, examples, vs=None, tests=None, sourceless=False):
+        # v0.3 (cad-core-007 ruling 6): no source read; `examples` unused
+        self.sourceless = sourceless
         self.observed = read_observed(vs)
         self.facts = read_facts(facts)
         self.receipts = read_receipts(receipts)
@@ -618,7 +700,7 @@ class Corpus:
         vocab = json.load(open(cdir / "vocabulary.json"))["words"]
         self.packs = {w["word"]: w["domain"] for w in vocab}
         base = set(self.packs)
-        texts = {p.stem: p.read_text() for p in sorted(Path(examples).glob("*.cad"))}
+        texts = {} if sourceless else {p.stem: p.read_text() for p in sorted(Path(examples).glob("*.cad"))}
         libs = {}
         for name, text in texts.items():
             for lib in re.findall(r'library "([^"]+)"', text):
@@ -637,12 +719,15 @@ class Corpus:
             self.outlines[name] = json.load(open(o)) if o.exists() else {}
         self.steps = []
         for name, b in self.builds.items():
-            self.steps += build_steps(name, b, self.outlines[name], self.sources.get(name))
+            if sourceless:
+                self.steps += record_steps(name, b, family_of(name, b, self.facts))
+            else:
+                self.steps += build_steps(name, b, self.outlines[name], self.sources.get(name))
         # the tests' outcomes (cad-core-004 ruling 4): the tier-3 differential
         # run's generated designs, the spindle's edits, the choices, the import
         self.tests = read_tests(tests)
         for name, f in self.tests.items():
-            self.steps += test_steps(name, f)
+            self.steps += test_steps(name, f, sourceless)
         self.refutations = []
         for name, f in self.tests.items():
             self.refutations += test_refutations(name, f)
@@ -833,22 +918,83 @@ def dressup_across_a_wall(corpus, src, st, value):
 TEMPLATES = [dressup_across_a_wall]
 
 
+def across_a_wall(step, value):
+    """The same condition read from the record (v0.3): the step's size r over
+    the wall it goes across, r/t, as the board wrote it; an alternative's
+    r' stands at r'/t. Returns (key, holds, text, evidence) as the source
+    template does."""
+    if step is None or step.kind not in ("fillet", "chamfer"):
+        return None
+    if not {"sides-of", "edges-of", "horizontal"} <= set(step.extent.split()):
+        return None
+    alt = literal_mm(value.split()[0]) if value else None
+    if step.across is None or not step.length or alt is None:
+        return None
+    wall = step.length / step.across
+    return (
+        f"{step.kind} across a wall",
+        alt / wall >= 0.5,
+        f"a {step.kind} of size r on both horizontal edges of a pad's sides, the pad t long: refused where r ≥ t/2, r/t ≥ 0.5 (the two roundings meet across the side), r/t the record's ratio across the wall",
+        f"r {alt:g}, t {wall:g}",
+    )
+
+
+def blind_through_the_wall(step, value):
+    """A blind pocket at least as deep as the wall under it goes through it:
+    refused where depth/t ≥ 1, depth/t the record's ratio."""
+    if step is None or step.kind != "pocket" or step.extent != "to-depth":
+        return None
+    alt = literal_mm(value.split()[0]) if value else None
+    if step.depth is None or not step.length or alt is None:
+        return None
+    wall = step.length / step.depth
+    return (
+        "pocket through its wall",
+        alt / wall >= 1.0,
+        "a blind pocket of depth d into a wall t thick: refused where d/t ≥ 1 (it is not blind), d/t the record's depth over thickness",
+        f"d {alt:g}, t {wall:g}",
+    )
+
+
+RECORD_TEMPLATES = [across_a_wall, blind_through_the_wall]
+
+
+def step_at(corpus, example, label):
+    return next((s for s in corpus.steps if s.example == example and s.label == label), None)
+
+
+def match(corpus, ref, value):
+    """The template a refutation meets, and its reading of `value`: from the
+    source to v0.2, from the step's record from v0.3."""
+    if corpus.sourceless:
+        st = step_at(corpus, ref["example"], ref["step"])
+        for t in RECORD_TEMPLATES:
+            hit = t(st, value)
+            if hit:
+                return hit
+        return None
+    src = corpus.sources.get(ref["example"])
+    if not src:
+        return None
+    st, _ = find_statement(src, ref["step"])
+    for t in TEMPLATES:
+        hit = t(corpus, src, st, value)
+        if hit:
+            return hit
+    return None
+
+
 def pattern_b(corpus):
     """(b) Refutations recurring with a describable precondition → a check
     rule, the condition stated so the checker could enforce it."""
     proposals, unruled = [], []
     groups = defaultdict(lambda: {"refuted": [], "survived": [], "text": None})
     for ref in corpus.refutations:
-        src = corpus.sources.get(ref["example"])
-        st, _ = find_statement(src, ref["step"]) if src else (None, [])
-        hit = None
-        for t in TEMPLATES:
-            hit = t(corpus, src, st, ref["alternative"]) if src else None
-            if hit:
-                break
+        hit = match(corpus, ref, ref["alternative"])
         key = f"{ref['example']} choice.{ref['step']} {ref['alternative']}"
         if not hit:
-            unruled.append(Unruled("b", f"{key}: {ref['why']}", "evidence without a rule: no precondition the register can state from the source", [key]))
+            whence = "the step's record" if corpus.sourceless else "the source"
+            unruled.append(Unruled("b", f"{key}: {ref['why']}", f"evidence without a rule: no precondition the register can state from {whence}", [key]))
             continue
         g = groups[hit[0]]
         g["text"] = hit[2]
@@ -856,8 +1002,8 @@ def pattern_b(corpus):
         # the alternatives the kernel built, under the same template
         for alt in ref["choice"]["alternatives"]:
             if alt == ref["choice"].get("chosen"):
-                h = TEMPLATES[TEMPLATES.index(t)](corpus, src, st, alt)
-                if h:
+                h = match(corpus, ref, alt)
+                if h and h[0] == hit[0]:
                     g["survived"].append((f"{ref['example']} choice.{ref['step']} {alt}", h[1], h[3]))
     for name, g in sorted(groups.items()):
         held = all(h for _, h, _ in g["refuted"])
@@ -1065,6 +1211,11 @@ def heterogeneous(sig):
 def pattern_c(corpus):
     """(c) The same word sequence across designs → a derived word."""
     proposals, unruled = [], []
+    if corpus.sourceless:
+        # a word sequence is the source's own text: from v0.3 the register
+        # reads none (cad-core-007 ruling 6), so (c) is not run
+        unruled.append(Unruled("c", "not run: a derived word is a sequence of the source's words, and v0.3 parses no source", "cad-core-007 ruling 6; every (c) proposal of v0.1 and v0.2 is ruled (REG-C1–C4)", []))
+        return proposals, unruled
     occ = defaultdict(list)
     for name, src in corpus.sources.items():
         scopes = [src.statements] + [src.bodies[d] for d in src.defs]
@@ -1145,9 +1296,14 @@ def pattern_d(corpus):
             row["why"][s.why] += 1
             row["keys"].append(f"{s.example} feature.{s.label}")
     for ref in corpus.refutations:
-        src = corpus.sources.get(ref["example"])
-        st, _ = find_statement(src, ref["step"]) if src else (None, [])
-        cls = f"{corpus.packs.get(st.maker if st else '?', '?')}/{st.maker if st else '?'}"
+        if corpus.sourceless:
+            st = step_at(corpus, ref["example"], ref["step"])
+            w = st.word if st else "?"
+        else:
+            src = corpus.sources.get(ref["example"])
+            st, _ = find_statement(src, ref["step"]) if src else (None, [])
+            w = st.maker if st else "?"
+        cls = f"{corpus.packs.get(w, '?')}/{w}"
         table[cls]["refuted"] += 1
         table[cls]["keys"].append(f"{ref['example']} choice.{ref['step']}")
     total = sum(r["settled"] + r["refuted"] for r in table.values())
@@ -1232,20 +1388,79 @@ def pattern_e(corpus):
     return proposals, unruled, table
 
 
-def run(corpus):
-    """Every pattern over the corpus: proposals numbered, the unruled kept."""
+def cells(line):
+    """A markdown table row's cells, a `\\|` inside a cell kept."""
+    parts = re.split(r"(?<!\\)\|", line.strip())
+    return [c.strip() for c in parts[1:-1]]
+
+
+def ident(pattern, proposal):
+    """What a proposal proposes, whatever this corpus counted beside it: an
+    Appendix B row's class (its delta dropped), a check rule's or a
+    provenance's text, a pack word's name, a budget's rule (its shares
+    dropped). Two runs proposing one thing have one ident."""
+    t = " ".join(proposal.replace("\\|", "|").split())
+    if pattern == "a":
+        t = t.split(" →")[0]
+    elif pattern == "c":
+        m = re.match(r"pack word `([^ `]+)", t)
+        t = m.group(1) if m else t
+    elif pattern == "d":
+        t = t.split(" (this corpus")[0]
+    return (pattern, t)
+
+
+def read_ruled(paths):
+    """Every proposal a ruled register has a ruling for (cad-core-007 ruling
+    5): its run, id, ident and the owner's words in its Ruling column."""
+    out = []
+    for path in paths:
+        path = Path(path)
+        if not path.exists():
+            continue
+        m = re.search(r"_v([0-9.]+)\.md$", path.name)
+        version = m.group(1) if m else path.name
+        for line in path.read_text().splitlines():
+            if not line.startswith("| REG-"):
+                continue
+            c = cells(line)
+            if len(c) < 8 or not c[-1]:
+                continue
+            out.append({
+                "version": version,
+                "id": c[0],
+                "ident": ident(c[1].strip("()"), c[2]),
+                "ruling": c[-1],
+            })
+    return out
+
+
+def run(corpus, ruled=()):
+    """Every pattern over the corpus: proposals numbered, the unruled kept;
+    a proposal a ruled register already ruled is subtracted, listed with
+    its ruling, and takes no id (cad-core-007 ruling 5)."""
     pa, ua = pattern_a(corpus)
     pb, ub = pattern_b(corpus)
     pc, uc = pattern_c(corpus)
     pd, ud, risk, shares = pattern_d(corpus)
     pe, ue, refs = pattern_e(corpus)
-    proposals = pa + pb + pc + pd + pe
+    known = {}
+    for r in ruled:
+        known.setdefault(r["ident"], []).append(r)
+    proposals, subtracted = [], []
+    for p in pa + pb + pc + pd + pe:
+        before = known.get(ident(p.pattern, p.proposal))
+        if before:
+            subtracted.append((p, before))
+        else:
+            proposals.append(p)
     seq = Counter()
     for p in proposals:
         seq[p.pattern] += 1
         p.id = f"REG-{p.pattern.upper()}{seq[p.pattern]}"
     return {
         "proposals": proposals,
+        "subtracted": subtracted,
         "unruled": ua + ub + uc + ud + ue,
         "risk": risk,
         "shares": shares,
@@ -1272,6 +1487,10 @@ def numbers(corpus):
     limit = max((int(u) / int(m), f"{u}/{m}") for u, m in budgets if int(m))[1] if budgets else "0/0"
     refs = Counter(r["state"] for b in corpus.builds.values() for r in b.get("references", []))
     words = Counter()
+    if corpus.sourceless:
+        # the words the records name: the step's word, its selector words
+        for s in corpus.steps:
+            words.update(w for w in [s.word, *s.extent.split(), *s.placed.split()] if w in corpus.packs)
     for src in corpus.sources.values():
         for scope in [src.statements] + [src.bodies[d] for d in src.defs]:
             for st in scope:
@@ -1359,6 +1578,13 @@ def proposals_md(res):
     return out
 
 
+def subtracted_md(res):
+    out = ["| Proposed again | Ruled at | Ruling |", "| --- | --- | --- |"]
+    for p, before in res["subtracted"]:
+        out.append(f"| ({p.pattern}) {cell(p.proposal)} | {', '.join(f'v{r['version']} {r['id']}' for r in before)} | {cell(' / '.join(r['ruling'] for r in before))} |")
+    return out
+
+
 def unruled_md(res):
     out = ["| Pattern | What the corpus shows | Why it is not proposed |", "| --- | --- | --- |"]
     for u in res["unruled"]:
@@ -1380,8 +1606,8 @@ def refs_md(res):
     return out
 
 
-def report(corpus):
-    res = run(corpus)
+def report(corpus, ruled=()):
+    res = run(corpus, ruled)
     n = numbers(corpus)
     out = corpus_md(n) + ["", "## Proposals", ""] + proposals_md(res)
     out += ["", "## Evidence the register does not propose", ""] + unruled_md(res)
@@ -1398,16 +1624,20 @@ def thin_md(corpus, n):
         if s.source == "settled":
             settled[s.cls()].add(s.blank)
     one = sum(1 for f in settled.values() if len(f) < 2)
-    fam = Counter(src.blank for src in corpus.sources.values())
+    if corpus.sourceless:
+        blanks = {s.example: s.blank for s in corpus.steps}
+    else:
+        blanks = {nm: src.blank for nm, src in corpus.sources.items()}
+    fam = Counter(blanks.values())
     big, size = fam.most_common(1)[0] if fam else (None, 0)
-    on_big = sorted(nm for nm, src in corpus.sources.items() if src.blank == big)
+    on_big = sorted(nm for nm, b in blanks.items() if b == big)
     small = sorted(c for c, r in run_risk(corpus).items() if r["steps"] <= 4)
     return [
         f"- {n['settled']} settled steps in {len(settled)} classes, {one} of them standing in one family only: a promotion from those would be a frequency of one history (pattern a).",
         f"- {n['refutations']} refutation{'s' if n['refutations'] != 1 else ''}: a check rule needs one to recur (pattern b); the generator's tier-3 differential run is the volume source" + (", read here from the tests' corpus." if corpus.tests else " and is not run in this item."),
         f"- References Ambiguous {n['references'].get('Ambiguous', 0)}, Lost {n['references'].get('Lost', 0)} of {sum(n['references'].values())} (the liveness ledger over the facts: ambiguous {n['liveness'].get('ambiguous', 0)}, lost {n['liveness'].get('lost', 0)}): nothing can cluster (pattern e).",
         f"- {len(small)} word classes have four steps or fewer ({', '.join(f'`{c}`' for c in small)}): the risk table (d) ranks them, it does not measure them.",
-        f"- {len(fam)} families over {len(corpus.sources)} files; the largest, {size} designs on one blank ({', '.join(on_big)}): a count by design overstates independence, and the family column says by how much.",
+        f"- {len(fam)} families over {len(blanks)} designs; the largest, {size} designs on one blank ({', '.join(on_big)}): a count by design overstates independence, and the family column says by how much.",
     ]
 
 
@@ -1423,6 +1653,12 @@ RUNS = {
         "cad-core-007",
         " The second run reads the tests' corpus beside the examples (`CAD_CORPUS`, cad-core-004 ruling 4): the tier-3 differential run's generated designs, the spindle's twenty edits, the choices and the import, each step's class from the record the board writes (ruling 5). Its ids are its own: v0.1's rulings stand as ruled.",
     ),
+    "0.3": (
+        "third run",
+        "(T5.0)",
+        "cad-core-008",
+        " The third run parses no source (cad-core-007 ruling 6): each step's class, its conditions and its ratios across a wall (r/t, depth over thickness, hole diameter over wall) are the record the board writes, a design's family is the kernel's shape of its first solid (its hash in the facts), and pattern (c), whose evidence is the source's text, is not run. It subtracts every proposal v0.1 and v0.2 ruled (ruling 5): one proposed again is listed under \"Ruled before\" with its ruling and takes no id, and a ruled proposal re-proposed is a failure of `scripts/test_register.py`. Its ids are its own.",
+    ),
 }
 
 
@@ -1435,16 +1671,22 @@ def proposals_file(corpus, res, n, commit=None, version="0.1"):
         "",
         f"Parent: EOP-DISPATCH-CAD-T4 v0.1 {item}; EOP-VS-CAD-DSL-001 \"The register\" (the five patterns, the two safety rules), Law 14, Law 10, \"The outline\", Appendix B. Receipt: {receipt}.{more}",
         "",
-        f"Written by `scripts/register.py proposals` at `{commit}` over the corpus below: `conformance/1.1.4.facts`, every example's outcome rebuilt headless once through the MCP server (`build` and `outline`), the receipts in `~/eop-inbox/done/cad-*.md`, and `examples/*.cad` with the shop library. Execution layer, not intent (AGENTS rule 13).",
+        f"Written by `scripts/register.py proposals` at `{commit}` over the corpus below: `conformance/1.1.4.facts`, every example's outcome rebuilt headless once through the MCP server (`build` and `outline`), the receipts in `~/eop-inbox/done/cad-*.md`, and "
+        + ("the tests' corpus; no source is read (the examples are built by `collect`, never parsed)" if corpus.sourceless else "`examples/*.cad` with the shop library")
+        + ". Execution layer, not intent (AGENTS rule 13).",
         "",
-        "**Nothing here is applied.** Each row is a proposal with the runbooks (the facts' keys, the source lines, the receipts' items) that support it; the owner rules on each in the Ruling column, as on a receipt. **A proposal is a stated condition the ledger or checker could verify, never a frequency** (V&S, the register's second rule): a count the register cannot state a condition for is listed under \"Evidence the register does not propose\", with why. The register never feeds `legal_moves` without a ruling in between. A second run is written as v0.2 beside this one, never over it, so the rulings here stand.",
+        "**Nothing here is applied.** Each row is a proposal with the runbooks (the facts' keys, the source lines, the receipts' items) that support it; the owner rules on each in the Ruling column, as on a receipt. **A proposal is a stated condition the ledger or checker could verify, never a frequency** (V&S, the register's second rule): a count the register cannot state a condition for is listed under \"Evidence the register does not propose\", with why. The register never feeds `legal_moves` without a ruling in between. "
+        + ("The next run is written beside this one, never over it, so the rulings here stand; what they rule is subtracted from it." if corpus.sourceless else "A second run is written as v0.2 beside this one, never over it, so the rulings here stand."),
         "",
-        f"Proposals: {len(res['proposals'])} ({', '.join(f'({k}) {per[k]}' for k in 'abcde')}); evidence not proposed: {len(res['unruled'])}.",
+        f"Proposals: {len(res['proposals'])} ({', '.join(f'({k}) {per[k]}' for k in 'abcde')}); evidence not proposed: {len(res['unruled'])}"
+        + (f"; ruled before and subtracted: {len(res['subtracted'])}." if corpus.sourceless else "."),
         "",
         "## Scoreboard (proposals)",
         "",
     ]
     body = proposals_md(res)
+    if corpus.sourceless:
+        body += ["", "## Ruled before (subtracted)", "", "Proposals this run found again that a ruled register already ruled (cad-core-007 ruling 5): the ruling stands, so they are not proposed.", ""] + subtracted_md(res)
     body += ["", "## Evidence the register does not propose", ""] + unruled_md(res)
     body += ["", "## Risk by word class (pattern d)", "", "A step's word class is the pack and word that made it (a step made inside a derived word is its base word's). Undecided is settled or refuted; the share is of every undecided step in the corpus.", ""] + risk_md(res)
     body += ["", "## References by shape (pattern e)", "", "A reference's shape is its words with the names dropped.", ""] + refs_md(res)
@@ -1464,17 +1706,25 @@ def main():
     ap.add_argument("--tests", default=os.environ.get("CAD_CORPUS") or str(ROOT / "target" / "register" / "tests"))
     ap.add_argument("--out")
     ap.add_argument("--version", default="0.1", choices=sorted(RUNS))
+    ap.add_argument("--ruled", nargs="*", help="the ruled registers to subtract (from v0.3: every earlier version in docs/eop)")
     args = ap.parse_args()
     if args.command == "collect":
         collect(args)
         return
-    corpus = Corpus(args.facts, args.corpus, args.receipts, args.examples, args.vs, args.tests)
-    text, res, n = report(corpus)
+    sourceless = float(args.version) >= 0.3
+    corpus = Corpus(args.facts, args.corpus, args.receipts, args.examples, args.vs, args.tests, sourceless)
+    ruled = []
+    if sourceless:
+        earlier = args.ruled if args.ruled is not None else [
+            ROOT / "docs" / "eop" / f"EOP-REGISTER-CAD-001_v{v}.md" for v in sorted(RUNS) if float(v) < float(args.version)
+        ]
+        ruled = read_ruled(earlier)
+    text, res, n = report(corpus, ruled)
     if args.command == "report":
         sys.stdout.write(text)
     else:
         Path(args.out).write_text(proposals_file(corpus, res, n, version=args.version))
-        print(f"register: {len(res['proposals'])} proposals, {len(res['unruled'])} unruled, to {args.out}", file=sys.stderr)
+        print(f"register: {len(res['proposals'])} proposals, {len(res['unruled'])} unruled, {len(res['subtracted'])} ruled before, to {args.out}", file=sys.stderr)
 
 
 if __name__ == "__main__":

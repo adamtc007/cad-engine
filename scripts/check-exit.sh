@@ -18,8 +18,9 @@ cargo test --release -p cad-engine --test spindle_edits -- --ignored --nocapture
 # tier 3, the differential run: generated legal designs built, every
 # prediction held against the kernel, the undecided fraction measured
 cargo test --release -p cad-engine --test differential -- --ignored --nocapture
-# the register's next run over the examples and the tests' corpus (v0.2,
-# written beside the ruled v0.1, never over it; nothing applied)
+# the register's next run over the examples' outcomes and the tests' corpus
+# (v0.3: from the records, no source parsed, the ruled v0.1 and v0.2
+# subtracted; written beside them, never over them; nothing applied)
 python3 -I scripts/register.py collect
-python3 -I scripts/register.py proposals --version 0.2 --out target/register/EOP-REGISTER-CAD-001_v0.2.md
+python3 -I scripts/register.py proposals --version 0.3 --out target/register/EOP-REGISTER-CAD-001_v0.3.md
 echo "check-exit: green"

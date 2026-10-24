@@ -593,6 +593,96 @@ fn step_record(
         None => "-".to_owned(),
         Some(s) => s.support().map_or_else(|| "plane".to_owned(), words),
     };
+    // the ratios across a wall (cad-core-007 ruling 6), each over the
+    // thickness of the wall the reference starts from: a pad's length, or
+    // under a blind cut's floor, what the cut leaves of the pad it went into
+    let named = |l: &str| {
+        program.items().iter().find_map(|i| match i {
+            Item::Feature(f) if f.label() == l => Some(f),
+            Item::Feature(_) | Item::Sketch(_) => None,
+        })
+    };
+    let sketched_on = |f: &cad_vocab::api::program::FeatureItem| {
+        program.items().iter().find_map(|i| match i {
+            Item::Sketch(s) if s.label() == f.profile() => s.support(),
+            Item::Sketch(_) | Item::Feature(_) => None,
+        })
+    };
+    let root = |r: cad_board::api::select::RefId| {
+        let all = board.describe_ref(r);
+        all.split_once(' ').map(|(f, _)| f.to_owned())
+    };
+    let thickness = |r: cad_board::api::select::RefId| {
+        let f = named(&root(r)?)?;
+        let t = match f.kind() {
+            FeatureKind::Pad => f.length(),
+            FeatureKind::Pocket if f.up_to().is_none() => {
+                let pad = named(&root(sketched_on(f)?)?)?;
+                match pad.kind() {
+                    FeatureKind::Pad => Some(pad.length()? - f.length()?),
+                    FeatureKind::Pocket
+                    | FeatureKind::Revolve
+                    | FeatureKind::Groove
+                    | FeatureKind::Loft
+                    | FeatureKind::Sweep
+                    | FeatureKind::Hole
+                    | FeatureKind::Fillet
+                    | FeatureKind::Chamfer
+                    | FeatureKind::Pattern
+                    | FeatureKind::Mirror
+                    | FeatureKind::Boolean
+                    | FeatureKind::Import => None,
+                }
+            }
+            FeatureKind::Pocket
+            | FeatureKind::Revolve
+            | FeatureKind::Groove
+            | FeatureKind::Loft
+            | FeatureKind::Sweep
+            | FeatureKind::Hole
+            | FeatureKind::Fillet
+            | FeatureKind::Chamfer
+            | FeatureKind::Pattern
+            | FeatureKind::Mirror
+            | FeatureKind::Boolean
+            | FeatureKind::Import => None,
+        }?;
+        (t > 0.0).then_some(t)
+    };
+    let over = |x: Option<f64>, r: Option<cad_board::api::select::RefId>| Some(x? / thickness(r?)?);
+    let support = sketch.and_then(cad_vocab::api::program::SketchItem::support);
+    let across_wall = feature.and_then(|f| match f.kind() {
+        FeatureKind::Fillet | FeatureKind::Chamfer => over(f.length(), f.edges()),
+        FeatureKind::Pad
+        | FeatureKind::Pocket
+        | FeatureKind::Revolve
+        | FeatureKind::Groove
+        | FeatureKind::Loft
+        | FeatureKind::Sweep
+        | FeatureKind::Hole
+        | FeatureKind::Pattern
+        | FeatureKind::Mirror
+        | FeatureKind::Boolean
+        | FeatureKind::Import => None,
+    });
+    let pocket = feature.filter(|f| f.kind() == FeatureKind::Pocket);
+    let depth_over_thickness = pocket
+        .filter(|f| f.up_to().is_none())
+        .and_then(|f| over(f.length(), support));
+    // the largest circle of a profile of circles only
+    let diameter = sketch.and_then(|s| board.find(s.label())).and_then(|id| {
+        board
+            .elements(id)
+            .iter()
+            .try_fold(None, |d: Option<f64>, e| match e.geom()? {
+                cad_board::api::shape::ElementGeom::Circle { r, .. } => {
+                    Some(Some(d.map_or(2.0 * r, |d| d.max(2.0 * r))))
+                }
+                cad_board::api::shape::ElementGeom::Line { .. }
+                | cad_board::api::shape::ElementGeom::Arc { .. } => None,
+            })?
+    });
+    let hole_over_wall = pocket.and_then(|_| over(diameter, support));
     crate::outcome::StepRecord {
         kind: feature.map_or_else(
             || "?".to_owned(),
@@ -602,6 +692,9 @@ fn step_record(
         extent,
         placed,
         length: feature.and_then(cad_vocab::api::program::FeatureItem::length),
+        across_wall,
+        depth_over_thickness,
+        hole_over_wall,
     }
 }
 

@@ -499,7 +499,10 @@ impl core::fmt::Debug for cad_engine::api::outcome::SketchDof
 pub fn cad_engine::api::outcome::SketchDof::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::outcome::StepRecord
 impl cad_engine::api::outcome::StepRecord
+pub fn cad_engine::api::outcome::StepRecord::across_wall(&self) -> core::option::Option<f64>
+pub fn cad_engine::api::outcome::StepRecord::depth_over_thickness(&self) -> core::option::Option<f64>
 pub fn cad_engine::api::outcome::StepRecord::extent(&self) -> &str
+pub fn cad_engine::api::outcome::StepRecord::hole_over_wall(&self) -> core::option::Option<f64>
 pub fn cad_engine::api::outcome::StepRecord::kind(&self) -> &str
 pub fn cad_engine::api::outcome::StepRecord::length(&self) -> core::option::Option<f64>
 pub fn cad_engine::api::outcome::StepRecord::placed(&self) -> &str
