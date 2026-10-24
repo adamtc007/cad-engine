@@ -1,0 +1,81 @@
+pub mod cad_inspect
+pub mod cad_inspect::api
+pub enum cad_inspect::api::FaceKind
+pub cad_inspect::api::FaceKind::Cone
+pub cad_inspect::api::FaceKind::Cylinder
+pub cad_inspect::api::FaceKind::Other
+pub cad_inspect::api::FaceKind::Plane
+pub cad_inspect::api::FaceKind::Sphere
+pub cad_inspect::api::FaceKind::Torus
+impl cad_inspect::api::FaceKind
+pub fn cad_inspect::api::FaceKind::name(self) -> &'static str
+impl core::clone::Clone for cad_inspect::api::FaceKind
+pub fn cad_inspect::api::FaceKind::clone(&self) -> Self
+impl core::cmp::Eq for cad_inspect::api::FaceKind
+impl core::cmp::PartialEq for cad_inspect::api::FaceKind
+pub fn cad_inspect::api::FaceKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_inspect::api::FaceKind
+pub fn cad_inspect::api::FaceKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_inspect::api::FaceKind
+pub fn cad_inspect::api::FaceKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_inspect::api::FaceKind
+pub enum cad_inspect::api::InspectError
+pub cad_inspect::api::InspectError::Entity
+pub cad_inspect::api::InspectError::Entity::id: core::option::Option<u64>
+pub cad_inspect::api::InspectError::Entity::why: alloc::string::String
+pub cad_inspect::api::InspectError::Syntax
+pub cad_inspect::api::InspectError::Syntax::line: usize
+pub cad_inspect::api::InspectError::Syntax::why: alloc::string::String
+pub cad_inspect::api::InspectError::TooLarge(alloc::string::String)
+impl core::clone::Clone for cad_inspect::api::InspectError
+pub fn cad_inspect::api::InspectError::clone(&self) -> Self
+impl core::cmp::Eq for cad_inspect::api::InspectError
+impl core::cmp::PartialEq for cad_inspect::api::InspectError
+pub fn cad_inspect::api::InspectError::eq(&self, &Self) -> bool
+impl core::error::Error for cad_inspect::api::InspectError
+impl core::fmt::Debug for cad_inspect::api::InspectError
+pub fn cad_inspect::api::InspectError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for cad_inspect::api::InspectError
+pub fn cad_inspect::api::InspectError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_inspect::api::CountFacts
+pub cad_inspect::api::CountFacts::edges: u32
+pub cad_inspect::api::CountFacts::faces: u32
+pub cad_inspect::api::CountFacts::genus: core::option::Option<u32>
+pub cad_inspect::api::CountFacts::loops: u32
+pub cad_inspect::api::CountFacts::shells: u32
+pub cad_inspect::api::CountFacts::solids: u32
+pub cad_inspect::api::CountFacts::vertices: u32
+impl core::clone::Clone for cad_inspect::api::CountFacts
+pub fn cad_inspect::api::CountFacts::clone(&self) -> Self
+impl core::cmp::Eq for cad_inspect::api::CountFacts
+impl core::cmp::PartialEq for cad_inspect::api::CountFacts
+pub fn cad_inspect::api::CountFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_inspect::api::CountFacts
+pub fn cad_inspect::api::CountFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_inspect::api::CountFacts
+pub struct cad_inspect::api::FaceFacts
+pub cad_inspect::api::FaceFacts::identity: alloc::string::String
+pub cad_inspect::api::FaceFacts::kind: cad_inspect::api::FaceKind
+pub cad_inspect::api::FaceFacts::parameters: alloc::vec::Vec<f64>
+impl core::clone::Clone for cad_inspect::api::FaceFacts
+pub fn cad_inspect::api::FaceFacts::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_inspect::api::FaceFacts
+pub fn cad_inspect::api::FaceFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_inspect::api::FaceFacts
+pub fn cad_inspect::api::FaceFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_inspect::api::InspectFacts
+pub cad_inspect::api::InspectFacts::bounds: core::option::Option<[f64; 6]>
+pub cad_inspect::api::InspectFacts::bulging: bool
+pub cad_inspect::api::InspectFacts::counts: cad_inspect::api::CountFacts
+pub cad_inspect::api::InspectFacts::faces: alloc::vec::Vec<cad_inspect::api::FaceFacts>
+pub cad_inspect::api::InspectFacts::schema: alloc::string::String
+pub cad_inspect::api::InspectFacts::seams: u32
+pub cad_inspect::api::InspectFacts::unmeasured: core::option::Option<alloc::string::String>
+pub cad_inspect::api::InspectFacts::volume: core::option::Option<f64>
+impl core::clone::Clone for cad_inspect::api::InspectFacts
+pub fn cad_inspect::api::InspectFacts::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_inspect::api::InspectFacts
+pub fn cad_inspect::api::InspectFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_inspect::api::InspectFacts
+pub fn cad_inspect::api::InspectFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub fn cad_inspect::api::inspect(&str) -> core::result::Result<cad_inspect::api::InspectFacts, cad_inspect::api::InspectError>

@@ -1,0 +1,15 @@
+[package]
+name = "cad-inspect"
+description = "The kernel-neutral realised-tier reader: a STEP (ISO 10303-21, AP214/AP242) file's solid read in Rust, running no kernel and no interpreter: its topology counts, face kinds with their parameters, bounding box, volume where exact, and each face's identity by content. (V&S Snapshot and intent.)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# a face's identity is a content hash, the workspace's (cad-asm-005 ruling 1)
+blake3.workspace = true
+
+[lints]
+workspace = true

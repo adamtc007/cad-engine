@@ -8,7 +8,7 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 scripts/check-public-api-ratchet.sh
 # Pure crates in full (no kernel).
-cargo test -p board-core -p cad-board -p cad-vocab -p cad-lower
+cargo test -p board-core -p cad-board -p cad-vocab -p cad-lower -p cad-inspect
 # Kernel smoke: the plate round trip, the emitter's no-logic and golden tests, the rule-8 scan.
 cargo test -p cad-freecad --test roundtrip --test emit --test rule8 --test properties
 # The engine's smoke: the plate and one example (the tests the item touched are run by the session
