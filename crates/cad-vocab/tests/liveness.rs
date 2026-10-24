@@ -17,7 +17,7 @@
 
 mod walk;
 
-use cad_vocab::api::{Lexicon, check};
+use cad_vocab::api::{check::check, lexicon::Lexicon};
 
 /// Seed 18 stopped at 32 moves: past a boolean with its base the board
 /// refused pocket, pattern, fillet and chamfer (`NeedsRehearsal`).

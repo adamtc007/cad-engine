@@ -12,8 +12,8 @@
 )] // AGENTS rule 7: test code
 
 use cad_freecad::api::body_to_python;
-use cad_lower::api::lower;
-use cad_vocab::api::{Lexicon, check};
+use cad_lower::api::lower::lower;
+use cad_vocab::api::{check::check, lexicon::Lexicon};
 
 const PLATE: &str = include_str!("../../../examples/plate.cad");
 const GOLDEN: &str = "tests/golden/plate.py";
@@ -144,7 +144,10 @@ fn the_building_half_of_the_script_holds_no_logic() {
 /// a turn about it names it.
 #[test]
 fn a_datum_axis_is_placed_by_numbers_and_a_turn_names_it() {
-    use cad_lower::api::{Body, Datum, DatumShape, Drawing, Feature, Mm, Placement, Sketch};
+    use cad_lower::api::{
+        drawing::Drawing,
+        part::{Body, Datum, DatumShape, Feature, Mm, Placement, Sketch},
+    };
     let b = Body {
         in_full: Vec::new(),
         valid_of: Vec::new(),
@@ -201,7 +204,10 @@ fn a_datum_axis_is_placed_by_numbers_and_a_turn_names_it() {
 /// names, the number. No logic and no edge that was not named.
 #[test]
 fn dress_ups_are_emitted_as_the_base_the_edges_and_the_number() {
-    use cad_lower::api::{Body, Drawing, Feature, Mm};
+    use cad_lower::api::{
+        drawing::Drawing,
+        part::{Body, Feature, Mm},
+    };
     let b = Body {
         in_full: Vec::new(),
         valid_of: Vec::new(),
@@ -241,7 +247,10 @@ fn dress_ups_are_emitted_as_the_base_the_edges_and_the_number() {
 /// A sketch on a face is made after the feature that owns the face, and placed by its frame.
 #[test]
 fn a_sketch_on_a_face_is_made_after_its_base_and_placed_by_its_frame() {
-    use cad_lower::api::{Body, Drawing, Feature, Mm, Placement, Sketch};
+    use cad_lower::api::{
+        drawing::Drawing,
+        part::{Body, Feature, Mm, Placement, Sketch},
+    };
     let mut seat = Sketch::circle("seat", Mm(2.0), Mm(20.0), Mm(10.0), Mm(2.0));
     // the front of the block: facing -y, drawn along x with v up
     seat.frame = Placement {
@@ -296,7 +305,10 @@ fn a_sketch_on_a_face_is_made_after_its_base_and_placed_by_its_frame() {
 
 #[test]
 fn a_blind_pocket_is_a_length_and_an_up_to_pocket_names_its_resolved_face() {
-    use cad_lower::api::{Body, Drawing, Feature, Mm, Sketch};
+    use cad_lower::api::{
+        drawing::Drawing,
+        part::{Body, Feature, Mm, Sketch},
+    };
     let b = Body {
         in_full: Vec::new(),
         valid_of: Vec::new(),
@@ -338,7 +350,10 @@ fn a_blind_pocket_is_a_length_and_an_up_to_pocket_names_its_resolved_face() {
 
 #[test]
 fn patterns_are_emitted_as_the_original_the_direction_and_the_numbers() {
-    use cad_lower::api::{Along, Body, Drawing, Feature, Mm, Row, Sketch};
+    use cad_lower::api::{
+        drawing::Drawing,
+        part::{Along, Body, Feature, Mm, Row, Sketch},
+    };
     let b = Body {
         in_full: Vec::new(),
         valid_of: Vec::new(),
@@ -425,9 +440,11 @@ fn patterns_are_emitted_as_the_original_the_direction_and_the_numbers() {
 #[test]
 fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
     use cad_lower::api::{
-        Body, Dim, DimKind, DimText, Drawing, ExportKind, Feature, GroupItem, ItemKind, Looking,
-        Measured, Mm, Page, PageBalloon, PageExport, PageSize, PageTable, PartView, ProjGroup,
-        SectionCut, Sketch, SolidExport, SolidFormat,
+        drawing::{
+            Dim, DimKind, DimText, Drawing, ExportKind, GroupItem, ItemKind, Looking, Measured,
+            Page, PageBalloon, PageExport, PageSize, PageTable, PartView, ProjGroup, SectionCut,
+        },
+        part::{Body, Feature, Mm, Sketch, SolidExport, SolidFormat},
     };
     let b = Body {
         in_full: Vec::new(),

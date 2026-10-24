@@ -14,8 +14,14 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_engine::api::{Outcome, Source, Status, build};
-use cad_vocab::api::{Lexicon, NamedWhy, ProblemKind, check};
+use cad_engine::api::{
+    build::build,
+    outcome::{Outcome, Source, Status},
+};
+use cad_vocab::api::{
+    check::{NamedWhy, ProblemKind, check},
+    lexicon::Lexicon,
+};
 use std::path::Path;
 
 fn dir(name: &str) -> std::path::PathBuf {
@@ -31,7 +37,7 @@ fn open_bore() -> String {
     src
 }
 
-fn interface<'a>(o: &'a Outcome, name: &str) -> &'a cad_engine::api::InterfaceFacts {
+fn interface<'a>(o: &'a Outcome, name: &str) -> &'a cad_engine::api::outcome::InterfaceFacts {
     o.interfaces()
         .iter()
         .find(|i| i.name == name)
@@ -136,14 +142,14 @@ fn the_housing_with_its_bore_open_predicts_the_bolt_holes_and_holds_what_the_dia
     for name in ["bored", "holes", "corners"] {
         assert_eq!(
             state(name),
-            Some(cad_board::api::FeatureState::Built(facts(name))),
+            Some(cad_board::api::board::FeatureState::Built(facts(name))),
             "{name}"
         );
     }
     assert_eq!(
         state("lead-in"),
-        Some(cad_board::api::FeatureState::Unpredicted(
-            cad_board::api::Gap::NeedsValue
+        Some(cad_board::api::board::FeatureState::Unpredicted(
+            cad_board::api::ledger::Gap::NeedsValue
         ))
     );
     let [q] = o.queries() else {
@@ -168,8 +174,8 @@ fn the_housing_with_its_bore_open_predicts_the_bolt_holes_and_holds_what_the_dia
     let holes = b.find("holes").expect("holes");
     assert_eq!(
         b.feature_state(holes, b.cursor_after("holes").expect("cursor")),
-        Some(&cad_board::api::FeatureState::Unpredicted(
-            cad_board::api::Gap::NeedsValue
+        Some(&cad_board::api::board::FeatureState::Unpredicted(
+            cad_board::api::ledger::Gap::NeedsValue
         ))
     );
 }

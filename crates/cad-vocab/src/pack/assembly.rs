@@ -4,10 +4,14 @@
 //! instances at their parts' interfaces (V&S: Validity is tiered, "mates
 //! reference interfaces, and interfaces reference topology").
 
-use cad_board::api::Ops;
+use cad_board::api::core::Ops;
 use cad_board::api::{
-    BoardError, Fit, Instance, InstanceFact, InstanceId, Interface, InterfaceKind, Mate, MateEnd,
-    MateId, MateRefusal, Part, PartInterface, PartSource, Query, RefExpr, Reference, Verification,
+    assembly::{
+        Fit, Instance, InstanceFact, InstanceId, Interface, InterfaceKind, Mate, MateEnd, MateId,
+        MateRefusal, Part, PartInterface, PartSource, Verification,
+    },
+    board::{BoardError, Reference},
+    select::{Query, RefExpr},
 };
 
 use crate::lexicon::Entry;
@@ -588,7 +592,9 @@ impl Machine<'_> {
     fn mate_what(&self, mate: MateId) -> String {
         format!(
             "mate `{}`",
-            self.board.get(mate).map_or("?", cad_board::api::Mate::name)
+            self.board
+                .get(mate)
+                .map_or("?", cad_board::api::assembly::Mate::name)
         )
     }
 

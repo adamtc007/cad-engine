@@ -16,9 +16,12 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::Ops;
-use cad_board::api::{BomId, ChoiceId, SheetId};
-use cad_vocab::api::{Lexicon, Report, check, check_chosen};
+use cad_board::api::core::Ops;
+use cad_board::api::{assembly::BomId, board::ChoiceId, drawing::SheetId};
+use cad_vocab::api::{
+    check::{Report, check, check_chosen},
+    lexicon::Lexicon,
+};
 
 const PARTS: &str = include_str!("../../../examples/headstock-parts.cad");
 const HOUSING: &str = include_str!("../../../examples/spindle-housing-interfaces.cad");

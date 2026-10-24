@@ -17,7 +17,7 @@
 
 mod common;
 
-use cad_engine::api::{Status, build};
+use cad_engine::api::{build::build, outcome::Status};
 use std::path::Path;
 
 const SOURCE: &str = include_str!("../../../examples/spindle-housing-drawing.cad");

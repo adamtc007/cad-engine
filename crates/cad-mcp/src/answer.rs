@@ -1,15 +1,23 @@
 //! The answers, shaped as JSON values from the typed results.
 
+use cad_board::api::core::{Moves, Ops};
 use cad_board::api::{
-    Board, BomItemFacts, BoundingBox, ChoiceId, Cursor, CylinderSite, Euler, Facts, InstanceId,
-    InterfaceGeometry, PartId, PartSource, RefId, Resolution, Standing, Word,
+    assembly::{
+        BomItemFacts, BoundingBox, CylinderSite, InstanceId, InterfaceGeometry, PartSource,
+    },
+    board::{Board, ChoiceId, Facts, PartId, Word},
+    core::{Cursor, Standing},
+    ledger::Euler,
+    select::{RefId, Resolution},
 };
-use cad_board::api::{Moves, Ops};
-use cad_engine::api::{
+use cad_engine::api::outcome::{
     AssemblyFacts, ChoiceFacts, DimensionFacts, Executor, Failure, ForkFacts, InstanceFacts,
     InterfaceFacts, Move, Outcome, SketchDof, Source, Status,
 };
-use cad_vocab::api::{ErroredSketch, Problem, QUERY_CODE, QueryItem, Vocab};
+use cad_vocab::api::{
+    check::{ErroredSketch, Problem, QUERY_CODE, QueryItem},
+    lexicon::Vocab,
+};
 use serde_json::{Map, Value, json};
 
 pub(crate) fn word(w: Word) -> &'static str {

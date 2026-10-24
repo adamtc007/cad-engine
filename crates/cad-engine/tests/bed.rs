@@ -16,8 +16,8 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::{InterfaceId, Ops, Resolution, Surface};
-use cad_engine::api::{Status, build_file};
+use cad_board::api::{assembly::InterfaceId, core::Ops, select::Resolution, shape::Surface};
+use cad_engine::api::{build::build_file, outcome::Status};
 use std::path::{Path, PathBuf};
 
 fn examples() -> PathBuf {

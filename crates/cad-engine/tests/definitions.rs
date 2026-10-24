@@ -18,9 +18,12 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::{Outlines, Phase};
-use cad_engine::api::{Status, build, check_design};
-use cad_vocab::api::Lexicon;
+use cad_board::api::core::{Outlines, Phase};
+use cad_engine::api::{
+    build::{build, check_design},
+    outcome::Status,
+};
+use cad_vocab::api::lexicon::Lexicon;
 use std::path::Path;
 
 const BRACKET: &str = "\

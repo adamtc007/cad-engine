@@ -3,11 +3,14 @@
 //! `fillet` and `chamfer` (`feature.dsl`), and what each does: the feature on
 //! the board, its base, its delta's inputs, and where it takes material away.
 
+use cad_board::api::core::{Ops, Order};
 use cad_board::api::{
-    Cut, Datum, DatumId, EdgeKind, ElementGeom, FeatureKind, FeatureState, Footprint, Frame, Gap,
-    NodeFact, NodeId, Number, Pattern, Query, Reference, Region, Resolution, TurnAxis,
+    board::{Cut, FeatureState, NodeFact, NodeId, Pattern, Reference, TurnAxis},
+    kinds::{EdgeKind, FeatureKind, Number},
+    ledger::Gap,
+    select::{Datum, DatumId, Query, Resolution},
+    shape::{ElementGeom, Footprint, Frame, Region},
 };
-use cad_board::api::{Ops, Order};
 
 use crate::geom::Profile;
 use crate::lexicon::{Entry, Op};

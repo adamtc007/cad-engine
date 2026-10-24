@@ -21,8 +21,11 @@
 use std::f64::consts::PI;
 use std::path::{Path, PathBuf};
 
-use cad_board::api::Standing;
-use cad_engine::api::{Outcome, Status, build, build_file};
+use cad_board::api::core::Standing;
+use cad_engine::api::{
+    build::{build, build_file},
+    outcome::{Outcome, Status},
+};
 
 fn examples() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples")
@@ -160,7 +163,7 @@ fn an_imported_cap_is_adopted_exposed_mated_and_cut_and_a_changed_file_is_report
     );
     // a changed file is a changed step: its hash is the file's
     let after = o.outline("cap-import").unwrap();
-    let file = |t: &cad_board::api::Outline| {
+    let file = |t: &cad_board::api::core::Outline| {
         t.at("cap")
             .unwrap()
             .facts()
@@ -182,7 +185,11 @@ fn what_cannot_be_imported_or_adopted_is_refused() {
     let dir = project("import-refused");
     export_cap("Ø70 mm", &dir.join("cap.step"));
     let check = |src: &str| {
-        cad_engine::api::check_design(src, &cad_vocab::api::Lexicon::base().unwrap(), &dir)
+        cad_engine::api::build::check_design(
+            src,
+            &cad_vocab::api::lexicon::Lexicon::base().unwrap(),
+            &dir,
+        )
     };
     let refused = |src: &str, why: &str| {
         let r = check(src);

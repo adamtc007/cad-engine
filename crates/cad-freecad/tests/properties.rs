@@ -22,8 +22,8 @@
 mod walk;
 
 use cad_freecad::api::body_to_python;
-use cad_lower::api::lower;
-use cad_vocab::api::{Lexicon, check};
+use cad_lower::api::lower::lower;
+use cad_vocab::api::{check::check, lexicon::Lexicon};
 use std::collections::BTreeMap;
 
 const SEED: u64 = 20_261_022;

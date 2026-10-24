@@ -15,8 +15,14 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_engine::api::{DimensionFacts, Executor, Failure, Outcome, Status, build};
-use cad_vocab::api::{Lexicon, ProblemKind, check};
+use cad_engine::api::{
+    build::build,
+    outcome::{DimensionFacts, Executor, Failure, Outcome, Status},
+};
+use cad_vocab::api::{
+    check::{ProblemKind, check},
+    lexicon::Lexicon,
+};
 use std::path::Path;
 
 fn dir(name: &str) -> std::path::PathBuf {
@@ -171,7 +177,7 @@ fn a_side_across_the_lines_is_refused_at_check() {
     );
 }
 
-fn check_problems(o: &Outcome) -> &[cad_vocab::api::Problem] {
+fn check_problems(o: &Outcome) -> &[cad_vocab::api::check::Problem] {
     let [Failure::Check(problems)] = o.failures() else {
         panic!("{:?}", o.failures());
     };

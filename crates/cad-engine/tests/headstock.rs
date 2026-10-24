@@ -18,8 +18,11 @@
 
 mod common;
 
-use cad_engine::api::{Persistent, Status, build_file_with, build_with};
-use cad_vocab::api::{Lexicon, check};
+use cad_engine::api::{
+    build::{Persistent, build_file_with, build_with},
+    outcome::Status,
+};
+use cad_vocab::api::{check::check, lexicon::Lexicon};
 use std::path::Path;
 
 const EXAMPLES: &str = "../../examples";
@@ -74,13 +77,13 @@ fn the_headstocks_parts_check_clean_and_build_partial_with_four_instances() {
         .find(|p| p.name() == "cap")
         .expect("cap");
     match cap.source() {
-        cad_board::api::PartSource::Made { facts: Some(f), .. } => {
+        cad_board::api::assembly::PartSource::Made { facts: Some(f), .. } => {
             let named: Vec<&str> = f.interfaces.iter().map(|i| i.name.as_str()).collect();
             assert_eq!(named, ["bore", "seat", "top", "bolt-holes"]);
             assert!(f.interfaces.iter().all(|i| i.geometry.is_some()));
         }
-        other @ (cad_board::api::PartSource::Made { .. }
-        | cad_board::api::PartSource::Tbd { .. }) => {
+        other @ (cad_board::api::assembly::PartSource::Made { .. }
+        | cad_board::api::assembly::PartSource::Tbd { .. }) => {
             panic!("{other:?}")
         }
     }

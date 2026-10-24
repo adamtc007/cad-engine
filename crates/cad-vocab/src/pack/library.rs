@@ -14,7 +14,7 @@ use crate::problem::ProblemKind;
 use crate::reader;
 use crate::reader::TokenKind;
 use crate::types::Loc;
-use cad_board::api::Hash;
+use cad_board::api::core::Hash;
 
 impl Machine<'_> {
     /// `library "<file>"`: its definitions in scope by their names, served

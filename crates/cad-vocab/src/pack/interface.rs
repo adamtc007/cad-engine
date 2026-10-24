@@ -2,11 +2,13 @@
 //! an interface on the board, checked against what its reference resolves to
 //! at the tip.
 
+use cad_board::api::core::{Ops, Order};
 use cad_board::api::{
-    ElementSet, Fit, Interface, InterfaceKind, Layout, Query, RefExpr, Reference, Resolution,
-    Topology, resolve_at,
+    assembly::{Fit, Interface, InterfaceKind, Layout},
+    board::Reference,
+    select::{ElementSet, Query, RefExpr, Resolution, resolve_at},
+    shape::Topology,
 };
-use cad_board::api::{Ops, Order};
 
 use crate::lexicon::Entry;
 use crate::problem::{NamedWhy, ProblemKind};
@@ -105,8 +107,10 @@ impl Machine<'_> {
             .iter()
             .filter(|e| e.faces.contains(&face.name))
             .filter_map(|e| match e.curve {
-                cad_board::api::Curve::Circle { radius, .. } => Some(2.0 * radius),
-                cad_board::api::Curve::Line { .. } | cad_board::api::Curve::Other => None,
+                cad_board::api::shape::Curve::Circle { radius, .. } => Some(2.0 * radius),
+                cad_board::api::shape::Curve::Line { .. } | cad_board::api::shape::Curve::Other => {
+                    None
+                }
             })
             .reduce(f64::max)
     }

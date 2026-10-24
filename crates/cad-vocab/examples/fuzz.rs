@@ -24,7 +24,7 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_vocab::api::{Lexicon, check, read};
+use cad_vocab::api::{check::check, lexicon::Lexicon, read::read};
 use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;

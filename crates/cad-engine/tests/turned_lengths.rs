@@ -17,7 +17,10 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_engine::api::{DimensionFacts, Outcome, Status, build_file};
+use cad_engine::api::{
+    build::build_file,
+    outcome::{DimensionFacts, Outcome, Status},
+};
 use std::path::Path;
 
 fn dimension<'a>(o: &'a Outcome, name: &str) -> &'a DimensionFacts {

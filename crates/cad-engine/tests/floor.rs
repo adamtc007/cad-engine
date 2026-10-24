@@ -16,8 +16,15 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::{Ops, RefId, Resolution, Surface};
-use cad_engine::api::{Outcome, Status, build};
+use cad_board::api::{
+    core::Ops,
+    select::{RefId, Resolution},
+    shape::Surface,
+};
+use cad_engine::api::{
+    build::build,
+    outcome::{Outcome, Status},
+};
 use std::path::Path;
 
 fn built(name: &str, src: &str) -> Outcome {
@@ -127,7 +134,7 @@ drilled floor-of
 /// A cut through has no floor: refused at check, with what it asks for.
 #[test]
 fn a_through_cut_has_no_floor() {
-    let r = cad_vocab::api::check(
+    let r = cad_vocab::api::check::check(
         "\
 xy sketch outline :at 0 mm
   origin 80 mm 60 mm rect
@@ -139,7 +146,7 @@ end-sketch
 bore through pocket :as holed
 holed floor-of
 ",
-        &cad_vocab::api::Lexicon::base().unwrap(),
+        &cad_vocab::api::lexicon::Lexicon::base().unwrap(),
     );
     assert!(
         r.problems()

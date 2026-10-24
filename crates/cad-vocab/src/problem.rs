@@ -1,7 +1,13 @@
 //! Problems found while reading and checking: typed kinds, each with a code,
 //! a severity and a message, each carrying a source location.
 
-use cad_board::api::{Gap, MateRefusal, SketchGeometryKind, SketchState, Unmeasurable, Why};
+use cad_board::api::{
+    assembly::MateRefusal,
+    board::{SketchState, Why},
+    drawing::Unmeasurable,
+    kinds::SketchGeometryKind,
+    ledger::Gap,
+};
 #[cfg(any(test, feature = "test-fixtures"))]
 use dsl_diagnostics::Diagnostic;
 use dsl_diagnostics::DiagnosticSeverity;
@@ -330,7 +336,7 @@ pub enum ProblemKind {
     /// ruling 7).
     OffSheet {
         view: String,
-        over: Vec<cad_board::api::OffSheet>,
+        over: Vec<cad_board::api::drawing::OffSheet>,
     },
     /// A profile drawn element by element that does not make one (T4.2): a
     /// chain that does not join or close, an arc no repeat rings round, a
@@ -647,8 +653,8 @@ impl ProblemKind {
                 "`{view}`, as the board predicts it at its scale, runs {}: a larger sheet, a smaller scale or another place",
                 over.iter()
                     .map(|o| match o {
-                        cad_board::api::OffSheet::TitleBlock => "over the title block",
-                        cad_board::api::OffSheet::Frame => "out of the drawing space",
+                        cad_board::api::drawing::OffSheet::TitleBlock => "over the title block",
+                        cad_board::api::drawing::OffSheet::Frame => "out of the drawing space",
                     })
                     .collect::<Vec<_>>()
                     .join(" and ")

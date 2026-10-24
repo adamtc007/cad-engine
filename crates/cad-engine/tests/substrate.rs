@@ -18,7 +18,10 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_engine::api::{Failure, Status, build};
+use cad_engine::api::{
+    build::build,
+    outcome::{Failure, Status},
+};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 

@@ -3,7 +3,11 @@
 #   * the root exposes `pub mod api` and nothing else;
 #   * `cargo public-api` equals the reviewed baseline public-api/<crate>.txt;
 #   * the hand-written functions (free and inherent; a trait's methods are the
-#     trait's) are within the crate's budget in public-api/budgets.txt.
+#     trait's) are within the crate's budget in public-api/budgets.txt;
+#   * the clusters (2026-10-23): the names each source module contributes to
+#     `api` are reported, a module past 12 with a review line, and a crate past
+#     40 names must reach them through groups (`api::drawing::…`), never flat
+#     (scripts/public-api-clusters.py).
 # Surface growth is a reviewed diff: regenerate the baseline with
 # scripts/update-public-api-baselines.sh and, past the budget, raise the budget
 # line in the same commit with the reason beside it.
@@ -34,5 +38,7 @@ for c in $(crates); do
   fi
   summary+="$c $fns/${budget:-?}  "
 done
+clusters=$(python3 -I "$ROOT/scripts/public-api-clusters.py" "$ROOT") || failures+="the clusters:"$'\n'"$clusters"$'\n'
 [ -z "$failures" ] || die "$failures"
+printf 'public-api clusters, names each source module contributes to `api`:\n%s\n' "$clusters"
 echo "public-api: roots are \`pub mod api\` only; surfaces equal their baselines; fns within budget ($summary)"

@@ -27,7 +27,7 @@
 #[path = "../../cad-vocab/tests/walk/mod.rs"]
 mod walk;
 
-use cad_vocab::api::Lexicon;
+use cad_vocab::api::lexicon::Lexicon;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 

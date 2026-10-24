@@ -17,8 +17,11 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::{InterfaceId, Ops, Resolution, Surface};
-use cad_engine::api::{Outcome, Persistent, Status, build_file_with};
+use cad_board::api::{assembly::InterfaceId, core::Ops, select::Resolution, shape::Surface};
+use cad_engine::api::{
+    build::{Persistent, build_file_with},
+    outcome::{Outcome, Status},
+};
 use std::path::Path;
 
 fn built(file: &str) -> Outcome {

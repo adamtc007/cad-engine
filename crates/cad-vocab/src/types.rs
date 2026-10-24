@@ -248,7 +248,7 @@ impl Ty {
                 "face",
                 "axis",
             ]),
-            Ty::Fit => Some(&cad_board::api::FIT_CLASSES),
+            Ty::Fit => Some(&cad_board::api::assembly::FIT_CLASSES),
             Ty::Projection | Ty::Projections => Some(&["front", "top", "right"]),
             Ty::SheetSize => Some(&["A4", "A3"]),
             Ty::DimensionKind => {
@@ -447,7 +447,7 @@ pub(crate) enum Terminator {
     /// To a depth, in mm, from the sketch plane into the solid.
     Depth(f64),
     /// Up to a face, named by the reference.
-    UpTo(cad_board::api::RefId),
+    UpTo(cad_board::api::select::RefId),
 }
 
 /// A count read from source (`2 off`): a whole number of at least one that a

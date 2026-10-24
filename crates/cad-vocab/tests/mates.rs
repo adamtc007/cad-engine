@@ -17,10 +17,13 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::Ops;
-use cad_board::api::{BoundingBox, PartFacts};
-use cad_board::api::{Fit, InstanceId, InterfaceKind, MateId, Mating, PartInterface};
-use cad_vocab::api::{Lexicon, Offers, Parts, Report, check, check_assembly};
+use cad_board::api::assembly::{BoundingBox, PartFacts};
+use cad_board::api::assembly::{Fit, InstanceId, InterfaceKind, MateId, Mating, PartInterface};
+use cad_board::api::core::Ops;
+use cad_vocab::api::{
+    check::{Offers, Parts, Report, check, check_assembly},
+    lexicon::Lexicon,
+};
 
 fn lexicon() -> Lexicon {
     Lexicon::base().expect("lexicon")
@@ -491,7 +494,10 @@ shaft-1 interface journal housing-1 interface bore pressed :as shaft-pressed-in
     assert_eq!(mates.len(), 1);
     assert_eq!(mates[0].mating(), Mating::Pressed);
     assert_eq!(mates[0].mating().name(), "journal-pressed-in-bore");
-    assert_eq!(mates[0].mating().joint(), cad_board::api::MateKind::Fixed);
+    assert_eq!(
+        mates[0].mating().joint(),
+        cad_board::api::ledger::MateKind::Fixed
+    );
     assert!(mates[0].fit().is_some());
     let shaft = b
         .mobility()

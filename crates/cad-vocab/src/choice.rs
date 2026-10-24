@@ -11,8 +11,8 @@
 //! naming them. A part file's choice points are settled in that part's own
 //! build, never across the sub-assembly boundary.
 
-use cad_board::api::{ChoicePoint, IN_FLIGHT};
-use cad_board::api::{Ops, Order};
+use cad_board::api::board::{ChoicePoint, IN_FLIGHT};
+use cad_board::api::core::{Ops, Order};
 
 use crate::check::{Machine, Mode, ReadChoice, Slot, Value};
 use crate::problem::ProblemKind;
@@ -117,7 +117,7 @@ impl Machine<'_> {
             return;
         }
         // each recorded: its name and the last step it is live through
-        let mut recorded: Vec<(String, Option<cad_board::api::NodeId>)> = Vec::new();
+        let mut recorded: Vec<(String, Option<cad_board::api::board::NodeId>)> = Vec::new();
         for read in std::mem::take(&mut self.choices_read) {
             let Some(owner) = read.step.clone() else {
                 self.problem(
@@ -132,7 +132,7 @@ impl Machine<'_> {
             let step = self.board.find(&owner);
             let on_step = self
                 .board
-                .iter::<cad_board::api::ChoiceId>()
+                .iter::<cad_board::api::board::ChoiceId>()
                 .into_iter()
                 .filter(|c| self.board.get(*c).is_some_and(|c| Some(c.step()) == step))
                 .count();

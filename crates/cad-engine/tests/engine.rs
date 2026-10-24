@@ -11,14 +11,18 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::Order;
-use cad_board::api::{Facts, Word};
+use cad_board::api::board::{Facts, Word};
+use cad_board::api::core::Order;
 use cad_engine::api::{
-    Failure, Headless, Kernel, Outcome, SketchDof, Source, Status, build, build_with,
+    build::{Headless, Kernel, build, build_with},
+    outcome::{Failure, Outcome, SketchDof, Source, Status},
 };
 use cad_freecad::api::{Report, RunError};
-use cad_lower::api::Body;
-use cad_vocab::api::{Lexicon, ProblemKind, check};
+use cad_lower::api::part::Body;
+use cad_vocab::api::{
+    check::{ProblemKind, check},
+    lexicon::Lexicon,
+};
 use std::path::Path;
 
 const PLATE: &str = include_str!("../../../examples/plate.cad");
@@ -131,7 +135,7 @@ fn a_pad_onto_a_solid_is_settled_by_the_kernel_and_the_pocket_after_it_is_predic
     assert!(!alone.problems().iter().any(|p| matches!(
         p.kind,
         ProblemKind::Illegal {
-            why: cad_board::api::Why::Unpredicted(_),
+            why: cad_board::api::board::Why::Unpredicted(_),
             ..
         }
     )));
@@ -153,7 +157,7 @@ fn a_pad_onto_a_solid_is_settled_by_the_kernel_and_the_pocket_after_it_is_predic
     let end = o.board().cursors().last().expect("end");
     assert!(matches!(
         o.board().feature_state(lug, end),
-        Some(cad_board::api::FeatureState::Built(f)) if Some(*f) == facts_of(&o, "lug")
+        Some(cad_board::api::board::FeatureState::Built(f)) if Some(*f) == facts_of(&o, "lug")
     ));
     println!(
         "boss: Lug {:?}\n      Hole {:?}",

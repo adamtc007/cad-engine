@@ -5,9 +5,9 @@
 //! it sweeps is the geometric half of resolving `face-of` (the kernel's
 //! history is the other half, and they must agree).
 
-use crate::board::TurnAxis;
 use crate::delta::{Gap, Turned};
 use crate::element::{ElementGeom, SketchElement};
+use crate::operand::TurnAxis;
 use crate::topology::TOL;
 
 /// What one element sweeps, about the axis: positions along the axis from

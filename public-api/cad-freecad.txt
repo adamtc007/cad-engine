@@ -100,5 +100,5 @@ pub fn cad_freecad::api::run(&cad_lower::model::Body, &std::path::Path) -> core:
 pub fn cad_freecad::api::run_assembly(&cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::api::Report, cad_freecad::api::RunError>
 pub fn cad_freecad::api::substrate(bool) -> core::result::Result<cad_freecad::api::Substrate, cad_freecad::api::RunError>
 pub fn cad_freecad::api::topology(&cad_freecad::api::Report, &[(alloc::string::String, alloc::string::String)]) -> cad_board::topology::Topology
-pub fn cad_freecad::api::view_geometry(&cad_freecad::api::Report, &str) -> core::option::Option<cad_board::drawing::ViewGeometry>
+pub fn cad_freecad::api::view_geometry(&cad_freecad::api::Report, &str) -> core::option::Option<cad_board::drawing::in_view::ViewGeometry>
 pub type cad_freecad::api::Report = alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>

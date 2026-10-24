@@ -13,8 +13,8 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_engine::api::{Status, build};
-use cad_vocab::api::{Lexicon, check};
+use cad_engine::api::{build::build, outcome::Status};
+use cad_vocab::api::{check::check, lexicon::Lexicon};
 use std::path::Path;
 
 fn dir(name: &str) -> std::path::PathBuf {
@@ -40,9 +40,9 @@ fn the_dressed_housing_with_its_interfaces_checks_builds_and_resolves() {
     assert_eq!(o.unpredicted(), 0);
     assert_eq!(o.settled(), ["lead-in"]);
     assert!(
-        o.features()
-            .iter()
-            .all(|f| f.label == "lead-in" || f.source == cad_engine::api::Source::Predicted)
+        o.features().iter().all(
+            |f| f.label == "lead-in" || f.source == cad_engine::api::outcome::Source::Predicted
+        )
     );
     let names: Vec<&str> = o.interfaces().iter().map(|i| i.name.as_str()).collect();
     assert_eq!(names, ["bore", "top", "feet", "bottom"]);

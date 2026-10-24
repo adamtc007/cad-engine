@@ -14,7 +14,10 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_engine::api::{Outcome, Status, build};
+use cad_engine::api::{
+    build::build,
+    outcome::{Outcome, Status},
+};
 use std::path::{Path, PathBuf};
 
 fn dir(name: &str) -> PathBuf {
@@ -112,7 +115,10 @@ fn given_the_value_the_same_source_draws_40_and_regenerates_byte_stable() {
 /// listed under the bore's query, and the query's diagnostic names it.
 #[test]
 fn check_lists_the_dimension_under_the_query_it_waits_on() {
-    let r = cad_vocab::api::check(HOUSING, &cad_vocab::api::Lexicon::base().expect("lexicon"));
+    let r = cad_vocab::api::check::check(
+        HOUSING,
+        &cad_vocab::api::lexicon::Lexicon::base().expect("lexicon"),
+    );
     assert!(r.is_clean(), "{:?}", r.problems());
     let [q] = r.queries() else {
         panic!("{:?}", r.queries());

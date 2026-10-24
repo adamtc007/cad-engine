@@ -3,13 +3,13 @@
 //! it needs and saying which (V&S Appendix A: a page as SVG or PDF is the
 //! GUI's renderer's; everything else is headless).
 
-use cad_board::api::Ops;
+use cad_board::api::core::Ops;
 use std::path::Path;
 
-use cad_board::api::{SheetId, ViewId};
+use cad_board::api::drawing::{SheetId, ViewId};
 use cad_freecad::api::{Picture, render_png};
-use cad_lower::api::object_name;
-use cad_vocab::api::{Item, Lexicon, check};
+use cad_lower::api::lower::object_name;
+use cad_vocab::api::{check::check, lexicon::Lexicon, program::Item};
 
 use crate::build::{build_with, failed_without_a_check};
 use crate::kernel::Kernel;

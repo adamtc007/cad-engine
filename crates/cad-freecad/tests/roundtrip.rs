@@ -9,7 +9,7 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_lower::api::*;
+use cad_lower::api::{drawing::*, part::*};
 use std::f64::consts::PI;
 use std::path::Path;
 

@@ -26,10 +26,13 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_engine::api::{Kernel, Persistent, Status, build_with};
+use cad_engine::api::{
+    build::{Kernel, Persistent, build_with},
+    outcome::Status,
+};
 use cad_freecad::api::{Report, RunError};
-use cad_lower::api::Body;
-use cad_vocab::api::{Lexicon, check};
+use cad_lower::api::part::Body;
+use cad_vocab::api::{check::check, lexicon::Lexicon};
 use std::cell::RefCell;
 use std::path::Path;
 use std::time::{Duration, Instant};

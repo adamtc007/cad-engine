@@ -13,8 +13,10 @@ use crate::problem::ProblemKind;
 use crate::program::{FeatureItem, Item};
 use crate::types::{Loc, Ty};
 use cad_board::api::{
-    EdgeKind, FeatureKind, Footprint, HistoryNode, Meeting, NodeFact, NodeId, Ops, Order, Region,
-    SolidOp,
+    board::{HistoryNode, Meeting, NodeFact, NodeId, SolidOp},
+    core::{Ops, Order},
+    kinds::{EdgeKind, FeatureKind},
+    shape::{Footprint, Region},
 };
 
 /// The material a pad makes, in the world: along world axis `k` over

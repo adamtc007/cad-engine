@@ -21,9 +21,12 @@ use std::collections::BTreeMap;
 use std::f64::consts::PI;
 use std::path::{Path, PathBuf};
 
-use cad_board::api::{Hash, Order};
-use cad_engine::api::{Outcome, Status, build_file, check_design};
-use cad_vocab::api::Lexicon;
+use cad_board::api::core::{Hash, Order};
+use cad_engine::api::{
+    build::{build_file, check_design},
+    outcome::{Outcome, Status},
+};
+use cad_vocab::api::lexicon::Lexicon;
 
 fn examples() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples")

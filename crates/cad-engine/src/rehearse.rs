@@ -23,11 +23,14 @@
 //! choice point it was at. Every fork is kept in the outcome with its facts,
 //! the chosen one marked (the proof-carrying runbook).
 
-use cad_board::api::{Ops, Order};
+use cad_board::api::core::{Ops, Order};
 use std::path::Path;
 
-use cad_board::api::{Board, ChoiceFact, ChoiceId, NodeId};
-use cad_vocab::api::{Choose, Lexicon, Report};
+use cad_board::api::board::{Board, ChoiceFact, ChoiceId, NodeId};
+use cad_vocab::api::{
+    check::{Choose, Report},
+    lexicon::Lexicon,
+};
 
 use crate::build::{is_gap_refusal, rounds};
 use crate::cache::{Budget, Counted};

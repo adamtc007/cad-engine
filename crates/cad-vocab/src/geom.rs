@@ -11,8 +11,8 @@
 //! is below what a drawing gives (`ALONG`).
 
 #[cfg(test)]
-use cad_board::api::ProfileShape;
-use cad_board::api::RefId;
+use cad_board::api::ledger::ProfileShape;
+use cad_board::api::select::RefId;
 use std::rc::Rc;
 
 /// Strictness of "inside" and "apart", in mm: touching is neither. This is the

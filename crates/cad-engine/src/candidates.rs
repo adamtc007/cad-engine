@@ -6,7 +6,11 @@
 //! source as a selector, never as a pick.
 
 use cad_board::api::{
-    Board, Curve, ElementSet, Ops, RefId, Resolution, Topology, Vec3, ViewGeometry, ViewId, picks,
+    board::Board,
+    core::Ops,
+    drawing::{ViewGeometry, ViewId},
+    select::{ElementSet, RefId, Resolution, picks},
+    shape::{Curve, Topology, Vec3},
 };
 use std::collections::BTreeMap;
 

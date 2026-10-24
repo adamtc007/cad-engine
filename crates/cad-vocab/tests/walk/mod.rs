@@ -30,11 +30,15 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
+use cad_board::api::core::{Moves, Order};
 use cad_board::api::{
-    BoundingBox, CylinderSite, FIT_CLASSES, InterfaceGeometry, PartFacts, PlaneSite, Verdict, Word,
+    assembly::{BoundingBox, CylinderSite, FIT_CLASSES, InterfaceGeometry, PartFacts, PlaneSite},
+    board::{Verdict, Word},
 };
-use cad_board::api::{Moves, Order};
-use cad_vocab::api::{Lexicon, Offers, Parts, Report, check, check_assembly};
+use cad_vocab::api::{
+    check::{Offers, Parts, Report, check, check_assembly},
+    lexicon::Lexicon,
+};
 use std::collections::BTreeMap;
 
 /// A seeded generator (splitmix64): the same seed, the same programs.
@@ -1709,10 +1713,10 @@ pub(crate) fn assembly(seed: u64, depth: usize, lexicon: &Lexicon) -> Assembly {
                 kind: kind_name(i.kind),
                 nominal: i.nominal.map(|n| n.round() as i64),
                 layout: i.layout.as_ref().and_then(|l| match l {
-                    cad_board::api::Layout::Pattern { across, by, .. } => {
+                    cad_board::api::assembly::Layout::Pattern { across, by, .. } => {
                         Some((across.round() as i64, by.round() as i64))
                     }
-                    cad_board::api::Layout::Circle { .. } => None,
+                    cad_board::api::assembly::Layout::Circle { .. } => None,
                 }),
             })
             .collect();
@@ -1786,8 +1790,8 @@ pub(crate) fn assembly(seed: u64, depth: usize, lexicon: &Lexicon) -> Assembly {
     }
 }
 
-fn kind_name(k: cad_board::api::InterfaceKind) -> &'static str {
-    use cad_board::api::InterfaceKind::*;
+fn kind_name(k: cad_board::api::assembly::InterfaceKind) -> &'static str {
+    use cad_board::api::assembly::InterfaceKind::*;
     match k {
         Journal => "journal",
         Bore => "bore",

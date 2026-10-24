@@ -26,7 +26,8 @@
 mod common;
 
 use cad_engine::api::{
-    Executor, Failure, Outcome, Persistent, Status, build_file_with, check_design,
+    build::{Persistent, build_file_with, check_design},
+    outcome::{Executor, Failure, Outcome, Status},
 };
 use std::path::{Path, PathBuf};
 
@@ -242,7 +243,7 @@ fn the_drawn_headstocks_document_is_byte_stable() {
 #[test]
 fn the_lathe_holds_the_headstock_as_one_item_among_pending_sub_assemblies() {
     let (path, _) = design("lathe-check", LATHE, "lathe.cad");
-    let lexicon = cad_vocab::api::Lexicon::base().unwrap();
+    let lexicon = cad_vocab::api::lexicon::Lexicon::base().unwrap();
     let r = check_design(LATHE, &lexicon, path.parent().unwrap());
     assert!(r.is_clean(), "{:?}", r.problems());
     let queries: Vec<&str> = r.queries().iter().map(|q| q.node.as_str()).collect();
@@ -361,7 +362,7 @@ fn the_examples_drawings_are_rendered_by_the_gui() {
 /// example has it, nothing is said.
 #[test]
 fn a_view_over_the_title_block_is_a_warning_at_check() {
-    let lexicon = cad_vocab::api::Lexicon::base().unwrap();
+    let lexicon = cad_vocab::api::lexicon::Lexicon::base().unwrap();
     let a4 = LATHE.replace("sheet :size A3", "sheet :size A4").replace(
         ":scale 1:5 :at 130 mm 150 mm :as lathe-views",
         ":scale 1:10 :at 65 mm 50 mm :as lathe-views",

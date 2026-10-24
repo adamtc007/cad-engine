@@ -7,13 +7,16 @@
 //! nothing is written (cad-asm-001 ruling 2). Each link is placed as the
 //! board says. Names no kernel.
 
-use cad_board::api::Ops;
+use cad_board::api::core::Ops;
 use std::collections::BTreeMap;
 
 use std::collections::HashSet;
 
-use cad_board::api::{Board, Envelope, InstanceId, PartSource};
-use cad_vocab::api::Program;
+use cad_board::api::{
+    assembly::{Envelope, InstanceId, PartSource},
+    board::Board,
+};
+use cad_vocab::api::program::Program;
 
 use crate::lower::{LowerError, lower_drawing, object_name};
 use crate::model::Drawing;

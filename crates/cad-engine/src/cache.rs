@@ -30,10 +30,10 @@ use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use cad_board::api::Hash;
+use cad_board::api::core::Hash;
 
 use cad_freecad::api::{Report as KernelReport, RunError};
-use cad_lower::api::{Assembly, Body};
+use cad_lower::api::{assembly::Assembly, part::Body};
 
 use crate::kernel::Kernel;
 
@@ -523,12 +523,12 @@ mod tests {
     }
 
     fn body(name: &str) -> Body {
-        let lexicon = cad_vocab::api::Lexicon::base().unwrap();
-        let r = cad_vocab::api::check(
+        let lexicon = cad_vocab::api::lexicon::Lexicon::base().unwrap();
+        let r = cad_vocab::api::check::check(
             "xy sketch s :at 0 mm\n  origin 10 mm 10 mm rect\nend-sketch\ns 5 mm pad :as p\n",
             &lexicon,
         );
-        let mut b = cad_lower::api::lower(r.board(), r.program()).unwrap();
+        let mut b = cad_lower::api::lower::lower(r.board(), r.program()).unwrap();
         b.name = name.to_owned();
         b
     }

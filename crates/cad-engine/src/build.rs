@@ -1,21 +1,30 @@
 //! The loop: check, lower, execute, compare, record, check again.
 
-use cad_board::api::{Moves, Ops, Order};
+use cad_board::api::core::{Moves, Ops, Order};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use cad_board::api::{
-    Board, BoardError, BoundingBox, Datum, DatumId, DimensionFact, DimensionId, Euler, ExportId,
-    Exported, Facts, FeatureState, Hash, InstanceId, InterfaceId, RefId, Reference, Resolution,
-    Topology, ViewId, Why, shapes_read,
+    assembly::{BoundingBox, InstanceId, InterfaceId},
+    board::{Board, BoardError, Facts, FeatureState, Reference, Why},
+    core::Hash,
+    drawing::{DimensionFact, DimensionId, ExportId, Exported, ViewId},
+    ledger::Euler,
+    select::{Datum, DatumId, RefId, Resolution, shapes_read},
+    shape::Topology,
 };
 use cad_freecad::api::{
     Frame, Report as KernelReport, RunError, counts, datum_frame, dimension_value, frame, topology,
     view_geometry,
 };
-use cad_lower::api::{Body, Feature, lower_prefix, object_name};
+use cad_lower::api::{
+    lower::{lower_prefix, object_name},
+    part::{Body, Feature},
+};
 use cad_vocab::api::{
-    Choose, Item, Known, Lexicon, Oracle, Problem, ProblemKind, Report, Views, check, check_chosen,
+    check::{Choose, Known, Oracle, Problem, ProblemKind, Report, Views, check, check_chosen},
+    lexicon::Lexicon,
+    program::Item,
 };
 
 use crate::cache::{Budget, Counted};
@@ -190,7 +199,7 @@ pub(crate) fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outc
 fn with_candidates(
     mut o: Outcome,
     shapes: Option<&Topology>,
-    views: &cad_vocab::api::Views,
+    views: &cad_vocab::api::check::Views,
 ) -> Outcome {
     if let Some(t) = shapes {
         o.candidates = crate::candidates::candidates(&o.board, t, views);

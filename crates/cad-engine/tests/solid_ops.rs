@@ -19,8 +19,15 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::{Ops, RefId, Resolution, Surface};
-use cad_engine::api::{Outcome, Source, Status, build};
+use cad_board::api::{
+    core::Ops,
+    select::{RefId, Resolution},
+    shape::Surface,
+};
+use cad_engine::api::{
+    build::build,
+    outcome::{Outcome, Source, Status},
+};
 use std::path::Path;
 
 fn built(name: &str, src: &str) -> Outcome {
@@ -180,9 +187,9 @@ housing inner {op} :as made
 /// solid as its body ends.
 #[test]
 fn what_leaves_nothing_is_refused() {
-    let lexicon = cad_vocab::api::Lexicon::base().unwrap();
+    let lexicon = cad_vocab::api::lexicon::Lexicon::base().unwrap();
     let refused = |src: &str, why: &str| {
-        let r = cad_vocab::api::check(src, &lexicon);
+        let r = cad_vocab::api::check::check(src, &lexicon);
         assert!(
             r.problems()
                 .iter()

@@ -14,7 +14,10 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_engine::api::{Failure, Status, build_file};
+use cad_engine::api::{
+    build::build_file,
+    outcome::{Failure, Status},
+};
 use std::path::{Path, PathBuf};
 
 const PART: &str = include_str!("../../../examples/bearing-cap.cad");

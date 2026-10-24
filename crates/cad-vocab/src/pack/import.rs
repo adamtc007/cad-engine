@@ -12,7 +12,7 @@ use crate::lexicon::Entry;
 use crate::problem::ProblemKind;
 use crate::program::{FeatureItem, Item};
 use crate::types::{Loc, Ty};
-use cad_board::api::{Adopted, FeatureKind, NodeFact, Ops};
+use cad_board::api::{board::NodeFact, core::Ops, kinds::FeatureKind, select::Adopted};
 
 impl Machine<'_> {
     fn import_refused(&mut self, file: &str, why: String, at: Loc) {

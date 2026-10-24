@@ -5,10 +5,13 @@
 //! A repeat in the sketch (`lobe 5 off polar :about z`) is the feature
 //! pack's word with an element in place of a feature (T4.2).
 
-use cad_board::api::Ops;
+use cad_board::api::core::Ops;
 use cad_board::api::{
-    Datum, EdgeKind, ElementGeom, ElementKind, Frame, FrameOrigin, NoFrame, NodeFact, NodeId,
-    ProfileShape, Query, Resolution, SketchDof, SketchElement, SketchState, Unsupported,
+    board::{NodeFact, NodeId, SketchState},
+    kinds::EdgeKind,
+    ledger::{ProfileShape, SketchDof, Unsupported},
+    select::{Datum, Query, Resolution},
+    shape::{ElementGeom, ElementKind, Frame, FrameOrigin, NoFrame, SketchElement},
 };
 
 use crate::geom::{Misplaced, Profile, Seg, crossings, dist};

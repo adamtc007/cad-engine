@@ -15,8 +15,11 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_engine::api::{DimensionFacts, Failure, Outcome, Status, build};
-use cad_vocab::api::{Lexicon, check};
+use cad_engine::api::{
+    build::build,
+    outcome::{DimensionFacts, Failure, Outcome, Status},
+};
+use cad_vocab::api::{check::check, lexicon::Lexicon};
 use std::path::Path;
 
 fn dir(name: &str) -> std::path::PathBuf {

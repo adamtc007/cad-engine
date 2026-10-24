@@ -11,7 +11,7 @@
 //! and ids masked. Each is compared as a digest.
 
 use crate::outcome::{Failure, Outcome, Source, Status};
-use cad_board::api::{Ops, PartId, PartSource};
+use cad_board::api::{assembly::PartSource, board::PartId, core::Ops};
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::Command;

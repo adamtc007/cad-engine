@@ -8,8 +8,8 @@
 
 use std::path::Path;
 
-use cad_board::api::Hash;
-use cad_vocab::api::{Lexicon, Report};
+use cad_board::api::core::Hash;
+use cad_vocab::api::{check::Report, lexicon::Lexicon};
 
 use crate::assembly::outside_the_project;
 

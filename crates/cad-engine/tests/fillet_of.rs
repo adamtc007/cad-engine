@@ -14,8 +14,12 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::{Ops, RefId, Resolution, Surface};
-use cad_engine::api::{Status, build_file};
+use cad_board::api::{
+    core::Ops,
+    select::{RefId, Resolution},
+    shape::Surface,
+};
+use cad_engine::api::{build::build_file, outcome::Status};
 use std::path::Path;
 
 /// The housing's four corners rounded: four cylinders of R5, each a face
@@ -60,9 +64,9 @@ fn the_faces_a_fillet_and_a_chamfer_made() {
         matches!(bevel.as_slice(), [f] if matches!(f.surface, Surface::Cone { .. })),
         "{bevel:?}"
     );
-    let refused = cad_vocab::api::check(
+    let refused = cad_vocab::api::check::check(
         "xy sketch s :at 0 mm\n  origin 10 mm 10 mm rect\nend-sketch\ns 5 mm pad :as p\np fillet-of\n",
-        &cad_vocab::api::Lexicon::base().unwrap(),
+        &cad_vocab::api::lexicon::Lexicon::base().unwrap(),
     );
     // no fillet or chamfer stands: the word is illegal there
     assert!(

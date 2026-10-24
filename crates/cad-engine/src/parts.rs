@@ -6,12 +6,17 @@
 //! to, in the part's frame. Nothing here re-reads the part's history: the
 //! geometry is read from the shapes the part's own last round reported.
 
-use cad_board::api::Ops;
+use cad_board::api::core::Ops;
 use std::path::{Path, PathBuf};
 
 use cad_board::api::{
-    Board, BomId, Curve, CylinderSite, ElementSet, InterfaceGeometry, InterfaceId, InterfaceKind,
-    PartFacts, PartInterface, PlaneSite, Resolution, Shape, SubAssemblyFacts, Surface, Vec3,
+    assembly::{
+        BomId, CylinderSite, InterfaceGeometry, InterfaceId, InterfaceKind, PartFacts,
+        PartInterface, PlaneSite, SubAssemblyFacts,
+    },
+    board::Board,
+    select::{ElementSet, Resolution},
+    shape::{Curve, Shape, Surface, Vec3},
 };
 
 use crate::outcome::{Outcome, Status};
@@ -136,7 +141,7 @@ fn signed(a: Vec3) -> Vec3 {
 
 /// The points that bound a face along its surface: its edges' ends, and the
 /// centres of its circular edges.
-fn bounding_points(shape: &Shape, face: &cad_board::api::ElementName) -> Vec<Vec3> {
+fn bounding_points(shape: &Shape, face: &cad_board::api::shape::ElementName) -> Vec<Vec3> {
     shape
         .edges
         .iter()
@@ -187,7 +192,7 @@ fn cylinder(
 /// so a bore's faces are one cylinder, a face's one plane.
 fn geometry(kind: InterfaceKind, set: &ElementSet, shape: &Shape) -> Option<InterfaceGeometry> {
     let faces = set.faces();
-    let round = |f: &cad_board::api::FaceInfo| match f.surface {
+    let round = |f: &cad_board::api::shape::FaceInfo| match f.surface {
         Surface::Cylinder {
             axis,
             radius,

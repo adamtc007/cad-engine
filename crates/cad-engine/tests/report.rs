@@ -13,9 +13,12 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_engine::api::{Headless, Kernel, Source, Status, build_file_with, build_with};
+use cad_engine::api::{
+    build::{Headless, Kernel, build_file_with, build_with},
+    outcome::{Source, Status},
+};
 use cad_freecad::api::{Report, RunError};
-use cad_lower::api::Body;
+use cad_lower::api::part::Body;
 use std::cell::RefCell;
 use std::path::Path;
 

@@ -18,8 +18,11 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::BomItemFacts;
-use cad_engine::api::{Persistent, Status, build_file_with, build_file_within};
+use cad_board::api::assembly::BomItemFacts;
+use cad_engine::api::{
+    build::{Persistent, build_file_with, build_file_within},
+    outcome::Status,
+};
 use std::path::{Path, PathBuf};
 
 const HOUSING: &str = include_str!("../../../examples/spindle-housing-interfaces.cad");
@@ -29,7 +32,7 @@ fn examples() -> PathBuf {
 }
 
 /// An example's file built where it is, into an output directory of its own.
-fn example(file: &str, out: &str) -> cad_engine::api::Outcome {
+fn example(file: &str, out: &str) -> cad_engine::api::outcome::Outcome {
     let out = Path::new("target/engine-out/bom").join(out);
     let _ = std::fs::remove_dir_all(&out);
     build_file_with(&examples().join(file), &Persistent::new(), &out)

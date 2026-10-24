@@ -33,8 +33,11 @@
 
 mod common;
 
-use cad_engine::api::{Persistent, Status, build, build_file_with, check_design};
-use cad_vocab::api::Lexicon;
+use cad_engine::api::{
+    build::{Persistent, build, build_file_with, check_design},
+    outcome::Status,
+};
+use cad_vocab::api::lexicon::Lexicon;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -230,7 +233,7 @@ fn six_independent_choice_points_build_and_three_dependent_are_refused() {
         b.repeated
     );
     let lexicon = Lexicon::base().unwrap();
-    let chained = cad_vocab::api::check(&pockets(3, false), &lexicon);
+    let chained = cad_vocab::api::check::check(&pockets(3, false), &lexicon);
     let refused: Vec<String> = chained
         .problems()
         .iter()

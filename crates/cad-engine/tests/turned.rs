@@ -16,8 +16,15 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::{Ops, RefId, Resolution, Surface};
-use cad_engine::api::{Outcome, Source, Status, build};
+use cad_board::api::{
+    core::Ops,
+    select::{RefId, Resolution},
+    shape::Surface,
+};
+use cad_engine::api::{
+    build::build,
+    outcome::{Outcome, Source, Status},
+};
 use std::path::Path;
 
 fn built(name: &str, src: &str) -> Outcome {
@@ -87,7 +94,7 @@ fn a_turned_shaft_is_its_elements_and_each_face_is_named_by_one() {
     let (j1, j2, s1, e2) = (face(refs[0]), face(refs[1]), face(refs[2]), face(refs[3]));
     assert_eq!(b.describe_ref(refs[1]), "spindle.journal-2 face-of");
     assert_ne!(j1.name, j2.name, "two journals, two faces");
-    let axis_r = |f: &cad_board::api::FaceInfo| {
+    let axis_r = |f: &cad_board::api::shape::FaceInfo| {
         let Surface::Cylinder { axis, radius, .. } = f.surface else {
             panic!("{:?}", f.surface);
         };
@@ -95,7 +102,7 @@ fn a_turned_shaft_is_its_elements_and_each_face_is_named_by_one() {
     };
     assert_eq!(axis_r(&j1), axis_r(&j2), "one cylinder");
     assert!(matches!(j1.surface, Surface::Cylinder { radius, .. } if (radius - 20.0).abs() < 1e-6));
-    let x = |f: &cad_board::api::FaceInfo| f.centre[0];
+    let x = |f: &cad_board::api::shape::FaceInfo| f.centre[0];
     assert!(x(&j1) < 60.0 && x(&j2) > 140.0, "each where it was swept");
     assert!(matches!(s1.surface, Surface::Plane { normal, .. } if normal[0].abs() > 0.99));
     assert!((x(&s1) - 60.0).abs() < 1e-6 && (x(&e2) - 200.0).abs() < 1e-6);
@@ -247,7 +254,8 @@ outline.back face-of
 #[test]
 fn what_is_not_turned_or_not_swept_is_refused() {
     let codes = |src: &str| {
-        let r = cad_vocab::api::check(src, &cad_vocab::api::Lexicon::base().unwrap());
+        let r =
+            cad_vocab::api::check::check(src, &cad_vocab::api::lexicon::Lexicon::base().unwrap());
         r.problems()
             .iter()
             .map(|p| p.kind.code())
@@ -403,7 +411,7 @@ shell.lobe.2 face-of shell.lobe.3 face-of between
 /// front view rendered balloons both, A nearer the chuck end than B.
 #[test]
 fn an_ambiguous_face_is_ballooned_and_each_candidate_has_its_selector() {
-    use cad_engine::api::{Persistent, render};
+    use cad_engine::api::build::{Persistent, render};
     let src = format!(
         "{SELECTED}sheet :size A3 :as drawing\nspindle drawing view :from front :scale 1:1 :at 200 mm 150 mm :as side\n"
     );

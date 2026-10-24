@@ -21,7 +21,10 @@
 
 mod common;
 
-use cad_engine::api::{Failure, Outcome, Persistent, Status, build_file_within};
+use cad_engine::api::{
+    build::{Persistent, build_file_within},
+    outcome::{Failure, Outcome, Status},
+};
 use std::path::{Path, PathBuf};
 
 const EXAMPLE: &str = "../../examples/spindle-housing-choice.cad";

@@ -7,7 +7,10 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use cad_board::api::{Orientation, Side, Word};
+use cad_board::api::{
+    board::Word,
+    select::{Orientation, Side},
+};
 #[cfg(test)]
 use dsl_ast::AtomBag;
 use dsl_ast::AtomParser;
@@ -40,7 +43,7 @@ pub(crate) enum Op {
     /// `blank`: a pad on nothing, a body of its own (T4.3).
     Blank,
     /// `fuse`, `cut`, `common`: two solids made one (T4.3).
-    Boolean(cad_board::api::SolidOp),
+    Boolean(cad_board::api::board::SolidOp),
     /// `centre-of`: the centre of a face, as a point in the sketch.
     CentreOf,
     /// Round or bevel the edges a reference names.
@@ -159,7 +162,7 @@ pub enum Select {
     /// Two sets of faces as one.
     Union,
     /// Of a set, the faces of a kind of surface (T4.3).
-    Kind(cad_board::api::FaceKind),
+    Kind(cad_board::api::select::FaceKind),
     /// Of a set, the cylinders of a diameter (T4.3).
     OfDiameter,
 }
@@ -176,9 +179,9 @@ impl Op {
             "arc" => Some(Op::Arc),
             "pad" => Some(Op::Pad),
             "blank" => Some(Op::Blank),
-            "fuse" => Some(Op::Boolean(cad_board::api::SolidOp::Fuse)),
-            "cut" => Some(Op::Boolean(cad_board::api::SolidOp::Cut)),
-            "common" => Some(Op::Boolean(cad_board::api::SolidOp::Common)),
+            "fuse" => Some(Op::Boolean(cad_board::api::board::SolidOp::Fuse)),
+            "cut" => Some(Op::Boolean(cad_board::api::board::SolidOp::Cut)),
+            "common" => Some(Op::Boolean(cad_board::api::board::SolidOp::Common)),
             "pocket" => Some(Op::Pocket),
             "centre-of" => Some(Op::CentreOf),
             "fillet" => Some(Op::Fillet),
@@ -216,10 +219,12 @@ impl Op {
             "select-dressed" => Some(Op::Select(Select::DressedBy)),
             "select-floor" => Some(Op::Select(Select::FloorOf)),
             "select-union" => Some(Op::Select(Select::Union)),
-            "select-cylinders" => {
-                Some(Op::Select(Select::Kind(cad_board::api::FaceKind::Cylinder)))
-            }
-            "select-planes" => Some(Op::Select(Select::Kind(cad_board::api::FaceKind::Plane))),
+            "select-cylinders" => Some(Op::Select(Select::Kind(
+                cad_board::api::select::FaceKind::Cylinder,
+            ))),
+            "select-planes" => Some(Op::Select(Select::Kind(
+                cad_board::api::select::FaceKind::Plane,
+            ))),
             "select-of-diameter" => Some(Op::Select(Select::OfDiameter)),
             "adopt" => Some(Op::Adopt),
             "import" => Some(Op::Import),
@@ -255,7 +260,7 @@ impl Op {
 }
 
 fn binding(name: &str) -> Option<Word> {
-    use cad_board::api::{Board, Moves};
+    use cad_board::api::{board::Board, core::Moves};
     Board::WORDS.iter().copied().find(|w| w.name() == name)
 }
 
@@ -347,7 +352,7 @@ pub struct Lexicon {
     libraries: BTreeMap<String, String>,
     /// The files a design imports, by the file as written: where each was
     /// read from and the content hash of what was read (T4.3).
-    imports: BTreeMap<String, (String, cad_board::api::Hash)>,
+    imports: BTreeMap<String, (String, cad_board::api::core::Hash)>,
 }
 
 fn slot<'a>(atom: &'a RawAtom, key: &str) -> Option<&'a RawValue> {
@@ -606,13 +611,13 @@ impl Lexicon {
         &mut self,
         file: impl Into<String>,
         path: impl Into<String>,
-        hash: cad_board::api::Hash,
+        hash: cad_board::api::core::Hash,
     ) {
         self.imports.insert(file.into(), (path.into(), hash));
     }
 
     /// Where the import `file` was read from and the hash of what was read.
-    pub(crate) fn import(&self, file: &str) -> Option<(&str, cad_board::api::Hash)> {
+    pub(crate) fn import(&self, file: &str) -> Option<(&str, cad_board::api::core::Hash)> {
         self.imports.get(file).map(|(p, h)| (p.as_str(), *h))
     }
 

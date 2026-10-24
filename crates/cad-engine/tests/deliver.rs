@@ -13,8 +13,11 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_engine::api::{Executor, Persistent, Status, build, export, render};
-use cad_vocab::api::{Lexicon, check};
+use cad_engine::api::{
+    build::{Persistent, build, export, render},
+    outcome::{Executor, Status},
+};
+use cad_vocab::api::{check::check, lexicon::Lexicon};
 use std::path::{Path, PathBuf};
 
 fn dir(name: &str) -> PathBuf {

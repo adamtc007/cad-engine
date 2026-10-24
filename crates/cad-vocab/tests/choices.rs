@@ -17,9 +17,14 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::{ChoiceId, ChoicePoint};
-use cad_board::api::{Ops, Order};
-use cad_vocab::api::{Item, Known, Lexicon, Report, TokenKind, check, check_chosen, read};
+use cad_board::api::board::{ChoiceId, ChoicePoint};
+use cad_board::api::core::{Ops, Order};
+use cad_vocab::api::{
+    check::{Known, Report, check, check_chosen},
+    lexicon::Lexicon,
+    program::Item,
+    read::{TokenKind, read},
+};
 
 fn lexicon() -> Lexicon {
     Lexicon::base().expect("lexicon")

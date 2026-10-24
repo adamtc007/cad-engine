@@ -1,13 +1,17 @@
 //! What `build` returns: structured, with nothing left to parse.
 
-use cad_board::api::Ops;
+use cad_board::api::core::Ops;
 use cad_board::api::{
-    Board, BomItemFacts, BoundingBox, Collision, DimensionId, ElementName, Entry, Facts,
-    InterfaceId, Outline, Placement, RefId, Resolution, Standing, Topology, Word,
+    assembly::{BomItemFacts, BoundingBox, InterfaceId, Placement},
+    board::{Board, Facts, Word},
+    core::{Collision, Entry, Outline, Standing},
+    drawing::DimensionId,
+    select::{RefId, Resolution},
+    shape::{ElementName, Topology},
 };
 use cad_freecad::api::Counts;
-use cad_lower::api::LowerError;
-use cad_vocab::api::{ErroredSketch, Problem, QueryItem};
+use cad_lower::api::lower::LowerError;
+use cad_vocab::api::check::{ErroredSketch, Problem, QueryItem};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Status {
@@ -762,7 +766,7 @@ pub fn dimensions(board: &Board) -> Vec<DimensionFacts> {
         .filter_map(|id| {
             let d = board.get(id)?;
             let view = board.get(d.annotates())?.name().to_owned();
-            let names = |v: &[cad_board::api::ElementName]| {
+            let names = |v: &[cad_board::api::shape::ElementName]| {
                 v.iter().map(|n| n.as_str().to_owned()).collect::<Vec<_>>()
             };
             let (resolution, view_refs, refs, predicted) = match board.resolution(id) {

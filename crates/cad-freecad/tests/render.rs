@@ -14,7 +14,10 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_engine::api::{Executor, Status, build};
+use cad_engine::api::{
+    build::build,
+    outcome::{Executor, Status},
+};
 use std::path::Path;
 
 /// The cube as a third-angle projection group, front, top and right.
@@ -71,9 +74,9 @@ fn a_sheet_renders_as_a_png_through_the_gui_renderer() {
     let out = Path::new("target/fc-out/render-png");
     let _ = std::fs::remove_dir_all(out);
     let png = out.join("drawing.png");
-    let o = cad_engine::api::render(
+    let o = cad_engine::api::build::render(
         CUBE,
-        &cad_engine::api::Persistent::new(),
+        &cad_engine::api::build::Persistent::new(),
         out,
         "drawing",
         &png,
@@ -208,9 +211,9 @@ fn the_housing_drawing_renders_as_svg_and_pdf() {
     let pdf = std::fs::read(out.join("housing.pdf")).expect("the PDF");
     assert!(pdf.starts_with(b"%PDF"));
     let png = out.join("housing.png");
-    let o = cad_engine::api::render(
+    let o = cad_engine::api::build::render(
         HOUSING_DRAWING,
-        &cad_engine::api::Persistent::new(),
+        &cad_engine::api::build::Persistent::new(),
         &out.join("png"),
         "drawing",
         &png,

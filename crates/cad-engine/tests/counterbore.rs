@@ -18,7 +18,10 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_engine::api::{Outcome, Status, build, build_file};
+use cad_engine::api::{
+    build::{build, build_file},
+    outcome::{Outcome, Status},
+};
 use std::path::{Path, PathBuf};
 
 fn examples() -> PathBuf {

@@ -128,9 +128,10 @@ pub fn plate() -> Result<Board, BoardError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::board::{Checked, Cursor, NodeId, SketchState, Verdict, Why, Word};
+    use crate::board::{Checked, Cursor, NodeId, SketchState};
     use crate::delta::Gap;
     use crate::ledger::Ledger;
+    use crate::word::{Verdict, Why, Word};
     use board_core::api::{Moves, Ops, Order};
 
     type R = Result<(), BoardError>;

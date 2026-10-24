@@ -18,9 +18,12 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::ChoiceId;
-use cad_board::api::Ops;
-use cad_engine::api::{Failure, Outcome, Persistent, Status, build_file_within};
+use cad_board::api::board::ChoiceId;
+use cad_board::api::core::Ops;
+use cad_engine::api::{
+    build::{Persistent, build_file_within},
+    outcome::{Failure, Outcome, Status},
+};
 use std::path::Path;
 
 /// A housing on a flange 8 mm thick, the flange's edges rounded: a round

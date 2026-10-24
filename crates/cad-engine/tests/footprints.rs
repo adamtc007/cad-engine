@@ -14,8 +14,14 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_engine::api::{Failure, Outcome, Source, Status, build};
-use cad_vocab::api::{Lexicon, ProblemKind, check};
+use cad_engine::api::{
+    build::build,
+    outcome::{Failure, Outcome, Source, Status},
+};
+use cad_vocab::api::{
+    check::{ProblemKind, check},
+    lexicon::Lexicon,
+};
 use std::f64::consts::PI;
 use std::path::Path;
 
@@ -26,7 +32,7 @@ fn dir(name: &str) -> std::path::PathBuf {
 const BLOCK: &str = "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nfootprint 60 mm pad :as block\n";
 const BORE: &str = "xy sketch centre :at 60 mm\n  60 mm 40 mm at Ø40 mm circle\nend-sketch\ncentre through pocket :as bore\n";
 
-fn feature<'a>(o: &'a Outcome, label: &str) -> &'a cad_engine::api::FeatureFacts {
+fn feature<'a>(o: &'a Outcome, label: &str) -> &'a cad_engine::api::outcome::FeatureFacts {
     o.features()
         .iter()
         .find(|f| f.label == label)

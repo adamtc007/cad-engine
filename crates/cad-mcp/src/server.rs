@@ -2,14 +2,14 @@
 //! source files and never write one; `export` writes only the file it is
 //! told to, `render` only returns a picture.
 
-use cad_board::api::Order;
+use cad_board::api::core::Order;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use cad_board::api::Cursor;
-use cad_engine::api::check_design;
-use cad_vocab::api::{Lexicon, check as check_source};
+use cad_board::api::core::Cursor;
+use cad_engine::api::build::check_design;
+use cad_vocab::api::{check::check as check_source, lexicon::Lexicon};
 use rmcp::{
     ErrorData as McpError, ServerHandler,
     handler::server::{router::tool::ToolRouter, wrapper::Parameters},
@@ -95,7 +95,7 @@ pub struct CadServer {
 /// it; it is stopped after five minutes idle and started again, and started
 /// again after a protocol error, each said in the answer's `worker`.
 #[derive(Clone, Default)]
-struct Held(Arc<cad_engine::api::Persistent>);
+struct Held(Arc<cad_engine::api::build::Persistent>);
 
 impl std::fmt::Debug for Held {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -314,7 +314,7 @@ impl CadServer {
         // from its file: the parts an assembly names are read beside it
         let kernel = self.kernel.0.clone();
         let outcome = tokio::task::spawn_blocking(move || {
-            cad_engine::api::build_file_with(&path, &*kernel, &run_in)
+            cad_engine::api::build::build_file_with(&path, &*kernel, &run_in)
         })
         .await
         .map_err(|e| fault(format!("build task: {e}")))?;
@@ -336,7 +336,7 @@ impl CadServer {
         let run_in = dir.clone();
         let kernel = self.kernel.0.clone();
         let outcome = tokio::task::spawn_blocking(move || {
-            cad_engine::api::build_file_with(&path, &*kernel, &run_in)
+            cad_engine::api::build::build_file_with(&path, &*kernel, &run_in)
         })
         .await
         .map_err(|e| fault(format!("build task: {e}")))?;
@@ -360,7 +360,7 @@ impl CadServer {
         let run_in = dir.clone();
         let kernel = self.kernel.0.clone();
         let outcome = tokio::task::spawn_blocking(move || {
-            cad_engine::api::build_file_with(&path, &*kernel, &run_in)
+            cad_engine::api::build::build_file_with(&path, &*kernel, &run_in)
         })
         .await
         .map_err(|e| fault(format!("build task: {e}")))?;
@@ -409,11 +409,11 @@ impl CadServer {
         let (format, written) = (args.format.clone(), file.clone());
         let kernel = self.kernel.0.clone();
         let outcome = tokio::task::spawn_blocking(move || {
-            cad_engine::api::export(&src, &*kernel, &run_in, &format, &written)
+            cad_engine::api::build::export(&src, &*kernel, &run_in, &format, &written)
         })
         .await
         .map_err(|e| fault(format!("export task: {e}")))?;
-        if outcome.status() != cad_engine::api::Status::Failed {
+        if outcome.status() != cad_engine::api::outcome::Status::Failed {
             std::fs::copy(dir.join(&file), &to)
                 .map_err(|e| fault(format!("cannot write {}: {e}", to.display())))?;
         }
@@ -436,7 +436,7 @@ impl CadServer {
         let at = png.clone();
         let kernel = self.kernel.0.clone();
         let outcome = tokio::task::spawn_blocking(move || {
-            cad_engine::api::render(&src, &*kernel, &run_in, &args.name, &at)
+            cad_engine::api::build::render(&src, &*kernel, &run_in, &args.name, &at)
         })
         .await
         .map_err(|e| fault(format!("render task: {e}")))?;
@@ -459,7 +459,7 @@ impl CadServer {
         let run_in = dir.clone();
         let kernel = self.kernel.0.clone();
         let outcome = tokio::task::spawn_blocking(move || {
-            cad_engine::api::build_file_with(&path, &*kernel, &run_in)
+            cad_engine::api::build::build_file_with(&path, &*kernel, &run_in)
         })
         .await
         .map_err(|e| fault(format!("build task: {e}")))?;

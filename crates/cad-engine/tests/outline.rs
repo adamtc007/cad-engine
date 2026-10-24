@@ -16,8 +16,11 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::{Phase, Standing};
-use cad_engine::api::{Outcome, Status, build, build_file};
+use cad_board::api::core::{Phase, Standing};
+use cad_engine::api::{
+    build::{build, build_file},
+    outcome::{Outcome, Status},
+};
 use std::path::Path;
 
 fn example(name: &str) -> Outcome {
@@ -60,12 +63,12 @@ fn the_plate_reads_as_its_feature_tree_with_the_kernels_facts() {
 #[test]
 fn a_design_not_yet_built_is_predicted() {
     let src = include_str!("../../../examples/plate.cad");
-    let checked = cad_engine::api::check_design(
+    let checked = cad_engine::api::build::check_design(
         src,
-        &cad_vocab::api::Lexicon::base().unwrap(),
+        &cad_vocab::api::lexicon::Lexicon::base().unwrap(),
         Path::new("."),
     );
-    use cad_board::api::Outlines;
+    use cad_board::api::core::Outlines;
     let t = checked.board().outline("plate").unwrap();
     assert_eq!(t.root().phase(), Phase::Predicted);
     assert_eq!(t.at("hole").unwrap().phase(), Phase::Predicted);
@@ -145,7 +148,7 @@ fn a_second_name_in_one_scope_never_reaches_the_printer() {
     assert!(
         o.problems()
             .iter()
-            .any(|p| matches!(p.kind, cad_vocab::api::ProblemKind::NameTaken(_))),
+            .any(|p| matches!(p.kind, cad_vocab::api::check::ProblemKind::NameTaken(_))),
         "{:?}",
         o.problems()
     );

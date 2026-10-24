@@ -19,10 +19,13 @@
 
 mod common;
 
-use cad_board::api::BoundingBox;
-use cad_engine::api::{Failure, Kernel, Outcome, Persistent, Status, build_file_with, build_with};
+use cad_board::api::assembly::BoundingBox;
+use cad_engine::api::{
+    build::{Kernel, Persistent, build_file_with, build_with},
+    outcome::{Failure, Outcome, Status},
+};
 use cad_freecad::api::{Report, RunError};
-use cad_lower::api::{Assembly, Body};
+use cad_lower::api::{assembly::Assembly, part::Body};
 use std::path::{Path, PathBuf};
 
 const HOUSING: &str = include_str!("../../../examples/spindle-housing-interfaces.cad");
@@ -205,7 +208,7 @@ fn an_assembly_that_makes_features_of_its_own_is_an_explicit_gap() {
         matches!(
             o.failures(),
             [Failure::Lower(
-                cad_lower::api::LowerError::MixedDesign { .. }
+                cad_lower::api::lower::LowerError::MixedDesign { .. }
             )]
         ),
         "{:?}",

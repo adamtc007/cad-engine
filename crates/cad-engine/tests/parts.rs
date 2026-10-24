@@ -17,9 +17,10 @@
 
 mod common;
 
-use cad_board::api::{InterfaceGeometry, InterfaceKind, PartFacts, PartSource};
+use cad_board::api::assembly::{InterfaceGeometry, InterfaceKind, PartFacts, PartSource};
 use cad_engine::api::{
-    Failure, Headless, Outcome, Persistent, Status, build_file_with, build_with,
+    build::{Headless, Persistent, build_file_with, build_with},
+    outcome::{Failure, Outcome, Status},
 };
 use std::path::{Path, PathBuf};
 

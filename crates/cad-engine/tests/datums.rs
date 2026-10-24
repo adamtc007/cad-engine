@@ -12,8 +12,11 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::Resolution;
-use cad_engine::api::{Outcome, Source, Status, build};
+use cad_board::api::select::Resolution;
+use cad_engine::api::{
+    build::build,
+    outcome::{Outcome, Source, Status},
+};
 use std::f64::consts::PI;
 use std::path::Path;
 

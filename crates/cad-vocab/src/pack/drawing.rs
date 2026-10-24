@@ -2,12 +2,17 @@
 //! `dimension` and `export` (`drawing.dsl`), and what each does: sheets, the
 //! views that project solids onto them and the dimensions that annotate them.
 
-use cad_board::api::Ops;
+use cad_board::api::core::Ops;
 use cad_board::api::{
-    Balloon, BalloonFact, BoardError, BomId, BomTable, Datum, Dimension, DimensionFact,
-    DimensionId, DimensionKind, DimensionSide, Export, ExportFormat, Exported, Measure, Projection,
-    Query, Resolution, Sheet, SheetSize, TitleBlock, Unmeasurable, Vec3, View, resolve_between,
-    resolve_in_view,
+    assembly::BomId,
+    board::BoardError,
+    drawing::{
+        Balloon, BalloonFact, BomTable, Dimension, DimensionFact, DimensionId, DimensionKind,
+        DimensionSide, Export, ExportFormat, Exported, Measure, Projection, Sheet, SheetSize,
+        TitleBlock, Unmeasurable, View, resolve_between, resolve_in_view,
+    },
+    select::{Datum, Query, Resolution},
+    shape::Vec3,
 };
 
 use crate::lexicon::{Entry, Select};
@@ -240,15 +245,17 @@ impl Machine<'_> {
             return Value::Unknown;
         };
         let side = match sel {
-            Select::Facing(cad_board::api::Side::Front) => Projection::Front,
+            Select::Facing(cad_board::api::select::Side::Front) => Projection::Front,
             Select::TopOf => Projection::Top,
-            Select::Facing(cad_board::api::Side::Right) => Projection::Right,
+            Select::Facing(cad_board::api::select::Side::Right) => Projection::Right,
             Select::BottomOf
             | Select::SidesOf
             | Select::EdgesOf
             | Select::Filter(_)
             | Select::Around
-            | Select::Facing(cad_board::api::Side::Back | cad_board::api::Side::Left)
+            | Select::Facing(
+                cad_board::api::select::Side::Back | cad_board::api::select::Side::Left,
+            )
             | Select::WallsOf
             | Select::Swept(_)
             | Select::RidgesOf
@@ -299,7 +306,8 @@ impl Machine<'_> {
             Mode::Check => {
                 let base = args.first()?.value.view();
                 let through = named_name(named, "through").and_then(|n| self.datum_plane(n));
-                let side = named_name(named, "from").and_then(cad_board::api::SectionSide::parse);
+                let side =
+                    named_name(named, "from").and_then(cad_board::api::drawing::SectionSide::parse);
                 let scale = named_num(named, "scale");
                 let at = named_pair(named, "at");
                 match (base, through, side, scale, at) {
@@ -482,7 +490,12 @@ impl Machine<'_> {
 
     /// Whether a view is of the assembly; a word that draws on one says so
     /// where it is not.
-    fn of_the_assembly(&mut self, e: &Entry, view: cad_board::api::ViewId, loc: Loc) -> bool {
+    fn of_the_assembly(
+        &mut self,
+        e: &Entry,
+        view: cad_board::api::drawing::ViewId,
+        loc: Loc,
+    ) -> bool {
         if self.board.get(view).is_some_and(|v| v.projects().is_none()) {
             return true;
         }
@@ -681,7 +694,7 @@ impl Machine<'_> {
         &mut self,
         id: DimensionId,
         view: &View,
-        geometry: &cad_board::api::ViewGeometry,
+        geometry: &cad_board::api::drawing::ViewGeometry,
         loc: Loc,
     ) {
         let Some(d) = self.board.get(id).cloned() else {
@@ -690,7 +703,7 @@ impl Machine<'_> {
         let Some(ends) = d.interfaces() else {
             return;
         };
-        let name_of = |m: &Self, (i, n): (cad_board::api::InstanceId, &str)| {
+        let name_of = |m: &Self, (i, n): (cad_board::api::assembly::InstanceId, &str)| {
             format!("{} interface {n}", m.board.get(i).map_or("?", |i| i.name()))
         };
         let described = format!("{} and {}", name_of(self, ends[0]), name_of(self, ends[1]));
@@ -934,7 +947,7 @@ impl Machine<'_> {
     /// know the axis, or the view sees it end-on (both points one place).
     pub(crate) fn stub(
         &mut self,
-        d: &cad_board::api::Dimension,
+        d: &cad_board::api::drawing::Dimension,
         q: &Query,
     ) -> Option<[[f64; 2]; 2]> {
         let oracle = self.oracle?;

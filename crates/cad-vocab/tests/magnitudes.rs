@@ -17,7 +17,7 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_vocab::api::{Lexicon, check};
+use cad_vocab::api::{check::check, lexicon::Lexicon};
 
 fn codes(src: &str) -> Vec<(&'static str, String)> {
     check(src, &Lexicon::base().expect("lexicon"))

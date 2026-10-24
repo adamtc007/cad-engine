@@ -20,8 +20,11 @@
 
 mod common;
 
-use cad_engine::api::{Executor, Outcome, Status, build};
-use cad_vocab::api::{Lexicon, check};
+use cad_engine::api::{
+    build::build,
+    outcome::{Executor, Outcome, Status},
+};
+use cad_vocab::api::{check::check, lexicon::Lexicon};
 use common::normalised;
 use std::path::{Path, PathBuf};
 

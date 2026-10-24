@@ -13,7 +13,7 @@
 //! placed where its instances are. Its mates are not solved again here, and
 //! its instances are not addressable from above.
 
-use cad_board::api::Ops;
+use cad_board::api::core::Ops;
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -21,14 +21,22 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use cad_board::api::{
-    BalloonFact, BalloonId, Board, BoardError, BomId, BoundingBox, DimensionFact, DimensionId,
-    InstanceId, MateId, NECESSARY_NOT_SUFFICIENT, PartSource, Resolution, SheetId, ViewId,
+    assembly::{BomId, BoundingBox, InstanceId, MateId, NECESSARY_NOT_SUFFICIENT, PartSource},
+    board::{Board, BoardError},
+    drawing::{BalloonFact, BalloonId, DimensionFact, DimensionId, SheetId, ViewId},
+    select::Resolution,
 };
 use cad_freecad::api::{Report, RunError, dimension_value, view_geometry};
-use cad_lower::api::{Assembly, BODY, CONTAINER, LinkTarget, PartDocument, lower_assembly};
+use cad_lower::api::assembly::{
+    Assembly, BODY, CONTAINER, LinkTarget, PartDocument, lower_assembly,
+};
 use cad_vocab::api::{
-    Lexicon, Loc, Offers, Parts, Problem, ProblemKind, Report as Checked, Token, TokenKind, Views,
-    check, check_assembly, check_assembly_drawn,
+    check::{
+        Offers, Parts, Problem, ProblemKind, Report as Checked, Views, check, check_assembly,
+        check_assembly_drawn,
+    },
+    lexicon::Lexicon,
+    read::{Loc, Token, TokenKind},
 };
 
 use crate::build::{bounds, failed, is_gap_refusal, legal_moves, substrate_facts, write_exports};
@@ -77,7 +85,7 @@ pub(crate) fn build(
     // a sub-assembly's own open questions, its tbd parts among them, listed
     // in the parent nested under the name it is known by (`headstock.spindle`,
     // cad-asm-004 ruling 6), at the `part` word that brings it in
-    let mut nested: Vec<cad_vocab::api::QueryItem> = Vec::new();
+    let mut nested: Vec<cad_vocab::api::check::QueryItem> = Vec::new();
     // each part file's own tree, for the outline to graft under its part
     let mut trees = Vec::new();
     // the body each part's history ends in, which its instances link
@@ -105,7 +113,10 @@ pub(crate) fn build(
         let own_lexicon = crate::library::with_libraries(&own, own_base);
         let own_lexicon = own_lexicon.as_ref().unwrap_or(lexicon);
         own = check(src, own_lexicon);
-        finished.insert(pf.file(), cad_lower::api::finished_body(own.program()));
+        finished.insert(
+            pf.file(),
+            cad_lower::api::lower::finished_body(own.program()),
+        );
         let o = if sub {
             // a sub-assembly: built as an assembly of its own, its parts read
             // relative to it
@@ -133,11 +144,15 @@ pub(crate) fn build(
             rehearsals.push(r.clone());
         }
         if sub {
-            nested.extend(o.queries().iter().map(|q| cad_vocab::api::QueryItem {
-                node: format!("{}.{}", pf.name(), q.node),
-                loc: pf.loc(),
-                ..q.clone()
-            }));
+            nested.extend(
+                o.queries()
+                    .iter()
+                    .map(|q| cad_vocab::api::check::QueryItem {
+                        node: format!("{}.{}", pf.name(), q.node),
+                        loc: pf.loc(),
+                        ..q.clone()
+                    }),
+            );
         }
         // the part's own liveness, its steps named by the part
         part_liveness =
@@ -391,7 +406,7 @@ fn read_drawing(
         }
     }
     // the dimensions lowered: those Resolved in their views, in the board's order
-    let lowered: Vec<(DimensionId, &cad_lower::api::Dim)> = board
+    let lowered: Vec<(DimensionId, &cad_lower::api::drawing::Dim)> = board
         .iter::<DimensionId>()
         .into_iter()
         .filter(|id| matches!(board.resolution(*id), Some(Resolution::Resolved(_))))
@@ -433,7 +448,7 @@ fn read_drawing(
         }
     }
     // the balloons lowered: those the board placed, in its order
-    let balloons: Vec<(BalloonId, &cad_lower::api::PageBalloon)> = board
+    let balloons: Vec<(BalloonId, &cad_lower::api::drawing::PageBalloon)> = board
         .iter::<BalloonId>()
         .into_iter()
         .filter(|id| board.get(*id).is_some_and(|b| b.placed().is_some()))
@@ -555,7 +570,7 @@ fn names_taken(first: &Checked, sources: &BTreeMap<String, String>) -> Vec<Probl
 /// interface, a definition's use), and a sketch's own name. A definition's
 /// body and an open sketch's elements are scopes of their own and left out.
 fn labels(src: &str) -> Vec<(String, Loc, String)> {
-    let read = cad_vocab::api::read(src);
+    let read = cad_vocab::api::read::read(src);
     let toks = read.tokens();
     let word = |k: usize| match toks.get(k).map(Token::kind) {
         Some(TokenKind::Word(w)) => Some(w.as_str()),
@@ -835,7 +850,7 @@ fn read(
     }
     // interference, a pair at a time, of the links with a shape: clear by
     // bounds where the lowering held their boxes apart, else the kernel's
-    let shaped: Vec<(&cad_lower::api::Link, bool)> = asm
+    let shaped: Vec<(&cad_lower::api::assembly::Link, bool)> = asm
         .links
         .iter()
         .map(|l| (l, matches!(l.target, LinkTarget::Placeholder(_))))
@@ -906,7 +921,7 @@ pub(crate) fn mates(board: &Board) -> Vec<MateFacts> {
         .flat_map(|m| m.mates().to_vec())
         .filter_map(|id| board.get(id).map(|m| m.name()))
         .collect();
-    let end = |e: &cad_board::api::MateEnd| {
+    let end = |e: &cad_board::api::assembly::MateEnd| {
         let name = board.get(e.instance()).map_or("?", |i| i.name());
         format!("{name}.{}", e.interface().name)
     };
@@ -928,8 +943,10 @@ pub(crate) fn mates(board: &Board) -> Vec<MateFacts> {
                 } else if redundant.contains(&id) {
                     // closing a loop: verified, never placed by (cad-core-005 ruling 3)
                     match board.verify(id) {
-                        Some(cad_board::api::Verification::Consistent) => "consistent",
-                        Some(cad_board::api::Verification::Inconsistent(_)) => "inconsistent",
+                        Some(cad_board::api::assembly::Verification::Consistent) => "consistent",
+                        Some(cad_board::api::assembly::Verification::Inconsistent(_)) => {
+                            "inconsistent"
+                        }
                         None => "unverified",
                     }
                 } else {

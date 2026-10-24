@@ -16,8 +16,8 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_engine::api::{build, check_design};
-use cad_vocab::api::{Lexicon, check};
+use cad_engine::api::build::{build, check_design};
+use cad_vocab::api::{check::check, lexicon::Lexicon};
 use std::path::Path;
 
 fn codes(src: &str) -> Vec<&'static str> {
@@ -87,10 +87,11 @@ fn an_instances_interface_is_named_through_the_instance() {
         );
     assert_ne!(worded, dotted);
     let lexicon = Lexicon::base().unwrap();
-    let in_dir =
-        |src: &str| cad_engine::api::check_design(src, &lexicon, Path::new("../../examples"));
+    let in_dir = |src: &str| {
+        cad_engine::api::build::check_design(src, &lexicon, Path::new("../../examples"))
+    };
     let (a, b) = (in_dir(&worded), in_dir(&dotted));
-    let problems = |r: &cad_vocab::api::Report| {
+    let problems = |r: &cad_vocab::api::check::Report| {
         r.problems()
             .iter()
             .map(|p| p.kind.code())
@@ -98,8 +99,8 @@ fn an_instances_interface_is_named_through_the_instance() {
     };
     assert!(problems(&a).is_empty(), "{:?}", a.problems());
     assert_eq!(problems(&a), problems(&b));
-    use cad_board::api::{MateId, Ops};
-    let mates = |r: &cad_vocab::api::Report| {
+    use cad_board::api::{assembly::MateId, core::Ops};
+    let mates = |r: &cad_vocab::api::check::Report| {
         let board = r.board();
         board
             .iter::<MateId>()

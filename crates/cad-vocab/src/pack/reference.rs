@@ -3,10 +3,16 @@
 //! each does: a reference made at a cursor, resolved where the facts allow.
 
 use cad_board::api::{
-    BoardError, Frame, FrameOrigin, Near, NoFrame, NodeId, RefExpr, RefId, Reference, Resolution,
-    Surface, TopologyKind, face_frame, resolve_at,
+    board::HistoryNode,
+    core::{Ops, Order},
+    kinds::FeatureKind,
 };
-use cad_board::api::{FeatureKind, HistoryNode, Ops, Order};
+use cad_board::api::{
+    board::{BoardError, NodeId, Reference},
+    kinds::TopologyKind,
+    select::{Near, RefExpr, RefId, Resolution, resolve_at},
+    shape::{Frame, FrameOrigin, NoFrame, Surface, face_frame},
+};
 
 use crate::lexicon::{Entry, Select};
 use crate::problem::{NamedWhy, ProblemKind};

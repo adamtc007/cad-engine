@@ -163,7 +163,8 @@ mod tests {
     /// step is the core's query over the table, whatever order the facts came.
     #[test]
     fn crossings_and_a_patterns_source_are_edges_and_dependents_follow_them() {
-        use crate::board::{NodeFact, Pattern};
+        use crate::board::NodeFact;
+        use crate::operand::Pattern;
         use board_core::api::Order;
         let mut b = Board::new();
         let pad = b.add_feature("pad", FeatureKind::Pad);

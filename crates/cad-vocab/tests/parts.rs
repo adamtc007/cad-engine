@@ -15,8 +15,11 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::{BoundingBox, Envelope, PartFacts, PartSource};
-use cad_vocab::api::{Lexicon, Offers, Parts, Report, check, check_assembly};
+use cad_board::api::assembly::{BoundingBox, Envelope, PartFacts, PartSource};
+use cad_vocab::api::{
+    check::{Offers, Parts, Report, check, check_assembly},
+    lexicon::Lexicon,
+};
 
 fn lexicon() -> Lexicon {
     Lexicon::base().expect("lexicon")
@@ -177,7 +180,7 @@ fn a_tbd_part_takes_an_envelope_a_cylinder_or_a_box() {
 /// sets where it is, `:at x y z` and `:rotate` about x, y or z (T3.1 step 3).
 #[test]
 fn an_instance_is_where_its_part_is_until_it_is_placed() {
-    use cad_board::api::Placement;
+    use cad_board::api::assembly::Placement;
     let src = format!(
         "{HOUSING}housing instance :as housing-1\nhousing instance :as housing-2\nhousing-2 place :at 200 mm 0 mm 80 mm :rotate x 180 deg\n"
     );

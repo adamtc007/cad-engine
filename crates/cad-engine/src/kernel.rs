@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use cad_freecad::api::{Report, RunError, Session, render, render_assembly, run, run_assembly};
-use cad_lower::api::{Assembly, Body};
+use cad_lower::api::{assembly::Assembly, part::Body};
 
 pub trait Kernel {
     fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError>;

@@ -22,10 +22,13 @@
 
 mod common;
 
-use cad_board::api::Ops;
-use cad_board::api::Placement;
-use cad_engine::api::{Failure, Outcome, Persistent, Status, build_file_with, check_design};
-use cad_vocab::api::Lexicon;
+use cad_board::api::assembly::Placement;
+use cad_board::api::core::Ops;
+use cad_engine::api::{
+    build::{Persistent, build_file_with, check_design},
+    outcome::{Failure, Outcome, Status},
+};
+use cad_vocab::api::lexicon::Lexicon;
 use std::path::{Path, PathBuf};
 
 const EXAMPLES: &str = "../../examples";
@@ -43,12 +46,15 @@ fn the_headstock_checks_clean() {
     let r = check_design(HEADSTOCK, &lexicon, Path::new(EXAMPLES));
     assert!(r.is_clean(), "{:?}", r.problems());
     // the mates are on the board, checked against the parts' own files
-    assert_eq!(r.board().iter::<cad_board::api::MateId>().len(), 11);
+    assert_eq!(
+        r.board().iter::<cad_board::api::assembly::MateId>().len(),
+        11
+    );
     assert!(r.queries().is_empty(), "{:?}", r.queries());
     // nothing is placed before the parts are built: there is no geometry
     assert!(
         r.board()
-            .iter::<cad_board::api::InstanceId>()
+            .iter::<cad_board::api::assembly::InstanceId>()
             .iter()
             .all(|i| !r.board().get(*i).unwrap().solved())
     );
@@ -289,7 +295,7 @@ fn a_solved_mate_and_a_drawn_view_are_settled_in_the_outline() {
     ] {
         assert_eq!(
             t.at(path).map(|e| e.phase()),
-            Some(cad_board::api::Phase::Settled),
+            Some(cad_board::api::core::Phase::Settled),
             "{path}: {text}"
         );
     }

@@ -16,7 +16,10 @@
 
 mod common;
 
-use cad_engine::api::{Headless, Persistent, Status, build_with};
+use cad_engine::api::{
+    build::{Headless, Persistent, build_with},
+    outcome::Status,
+};
 use std::path::Path;
 
 const PLATE: &str = include_str!("../../../examples/plate.cad");
@@ -48,7 +51,10 @@ fn the_rounds_after_the_first_reuse_the_worker() {
 #[test]
 fn a_rounds_stderr_is_in_the_build_facts() {
     for (name, kernel) in [
-        ("worker", &Persistent::new() as &dyn cad_engine::api::Kernel),
+        (
+            "worker",
+            &Persistent::new() as &dyn cad_engine::api::build::Kernel,
+        ),
         ("per-run", &Headless),
     ] {
         let out = Path::new("target/engine-out/worker-stderr").join(name);

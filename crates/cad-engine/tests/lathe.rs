@@ -18,7 +18,10 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_engine::api::{Outcome, Persistent, Source, Status, build, build_file_with};
+use cad_engine::api::{
+    build::{Persistent, build, build_file_with},
+    outcome::{Outcome, Source, Status},
+};
 use std::path::Path;
 
 fn source(o: &Outcome, label: &str) -> Source {

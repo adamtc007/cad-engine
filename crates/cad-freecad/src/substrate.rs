@@ -665,7 +665,7 @@ mod tests {
     /// and every property it sets on one is in it.
     #[test]
     fn every_creation_and_property_the_emitter_writes_is_in_the_recipes() {
-        let lexicon = cad_vocab::api::Lexicon::base().expect("lexicon");
+        let lexicon = cad_vocab::api::lexicon::Lexicon::base().expect("lexicon");
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
         let mut seen = 0;
         for entry in std::fs::read_dir(dir).expect("examples") {
@@ -674,8 +674,8 @@ mod tests {
                 continue;
             }
             let src = std::fs::read_to_string(&path).expect("source");
-            let r = cad_vocab::api::check(&src, &lexicon);
-            let Ok(body) = cad_lower::api::lower(r.board(), r.program()) else {
+            let r = cad_vocab::api::check::check(&src, &lexicon);
+            let Ok(body) = cad_lower::api::lower::lower(r.board(), r.program()) else {
                 continue;
             };
             let py = crate::emit::body_to_python(&body, "/tmp/x.FCStd", "/tmp/x.step");

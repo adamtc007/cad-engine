@@ -11,9 +11,12 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::Gap;
-use cad_engine::api::{Outcome, Source, Status, build, build_file};
-use cad_vocab::api::ProblemKind;
+use cad_board::api::ledger::Gap;
+use cad_engine::api::{
+    build::{build, build_file},
+    outcome::{Outcome, Source, Status},
+};
+use cad_vocab::api::check::ProblemKind;
 use std::path::Path;
 
 fn dir(name: &str) -> std::path::PathBuf {
@@ -105,7 +108,10 @@ fn a_polar_pattern_of_six_holes_about_the_origin_is_predicted() {
 #[test]
 fn copies_that_would_touch_are_a_gap() {
     let src = format!("{PATTERNED_BASE}hole1 linear :count 2 off :spacing 6 mm :along x :as row\n");
-    let r = cad_vocab::api::check(&src, &cad_vocab::api::Lexicon::base().expect("lexicon"));
+    let r = cad_vocab::api::check::check(
+        &src,
+        &cad_vocab::api::lexicon::Lexicon::base().expect("lexicon"),
+    );
     assert!(
         r.problems().iter().any(|p| matches!(
             p.kind,

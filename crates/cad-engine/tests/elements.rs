@@ -16,8 +16,11 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_engine::api::{Outcome, Status, build};
-use cad_vocab::api::ProblemKind;
+use cad_engine::api::{
+    build::build,
+    outcome::{Outcome, Status},
+};
+use cad_vocab::api::check::ProblemKind;
 use std::path::Path;
 
 fn built(name: &str, src: &str) -> Outcome {
@@ -132,7 +135,8 @@ fn a_ring_of_arcs_is_a_lobed_hole_counted_as_its_elements() {
 #[test]
 fn what_makes_no_profile_is_refused() {
     let refused = |src: &str| {
-        let r = cad_vocab::api::check(src, &cad_vocab::api::Lexicon::base().unwrap());
+        let r =
+            cad_vocab::api::check::check(src, &cad_vocab::api::lexicon::Lexicon::base().unwrap());
         r.problems()
             .iter()
             .filter(|p| matches!(p.kind, ProblemKind::Profile { .. }))
@@ -153,9 +157,12 @@ fn what_makes_no_profile_is_refused() {
 /// face it was made from, so the cut drawn there depends on the pad.
 #[test]
 fn a_sketch_on_a_datum_rests_on_the_datum() {
-    use cad_board::api::{EdgeKind, Ops, Order};
+    use cad_board::api::{
+        core::{Ops, Order},
+        kinds::EdgeKind,
+    };
     let src = "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nfootprint 60 mm pad :as block\nblock top-of 10 mm plane-at :as above\nabove sketch lug :at 0 mm\n  30 mm 0 mm at Ø6 mm circle\nend-sketch\nlug through pocket :as hole\n";
-    let r = cad_vocab::api::check(src, &cad_vocab::api::Lexicon::base().unwrap());
+    let r = cad_vocab::api::check::check(src, &cad_vocab::api::lexicon::Lexicon::base().unwrap());
     let b = r.board();
     let (lug, block, hole) = (
         b.find("lug").unwrap(),

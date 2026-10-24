@@ -22,15 +22,38 @@ mod lower;
 mod model;
 
 pub mod api {
-    pub use crate::assembly::{
-        Assembly, BODY, CONTAINER, Link, LinkTarget, PartDocument, Placeholder, PlaceholderShape,
-        lower_assembly,
-    };
-    pub use crate::lower::{LowerError, finished_body, lower, lower_prefix, object_name};
-    pub use crate::model::{
-        Along, Body, BodyStart, BooleanOp, Cons, Datum, DatumShape, Dim, DimKind, DimText, Drawing,
-        ExportKind, Feature, Geom, GroupItem, ItemKind, Looking, Measured, Mm, Page, PageBalloon,
-        PageExport, PageSize, PageTable, PartView, Placement, Pos, ProjGroup, Row, SectionCut,
-        Sketch, SolidExport, SolidFormat,
-    };
+    //! The lowering's surface, grouped by layer (AGENTS rule 14, clusters):
+    //! the part's document model, its drawing's, the assembly's, and the
+    //! lowering itself.
+
+    /// The part document: the body, its sketches, datums and features, the
+    /// placements and lengths they are given, and the solids exported.
+    pub mod part {
+        pub use crate::model::{
+            Along, Body, BodyStart, BooleanOp, Cons, Datum, DatumShape, Feature, Geom, Mm,
+            Placement, Pos, Row, Sketch, SolidExport, SolidFormat,
+        };
+    }
+
+    /// The drawing: pages, their views and groups, sections, dimensions,
+    /// balloons, tables and what is exported from a page.
+    pub mod drawing {
+        pub use crate::model::{
+            Dim, DimKind, DimText, Drawing, ExportKind, GroupItem, ItemKind, Looking, Measured,
+            Page, PageBalloon, PageExport, PageSize, PageTable, PartView, ProjGroup, SectionCut,
+        };
+    }
+
+    /// The assembly document: each part's own, linked and placed.
+    pub mod assembly {
+        pub use crate::assembly::{
+            Assembly, BODY, CONTAINER, Link, LinkTarget, PartDocument, Placeholder,
+            PlaceholderShape, lower_assembly,
+        };
+    }
+
+    /// The board lowered to the document model.
+    pub mod lower {
+        pub use crate::lower::{LowerError, finished_body, lower, lower_prefix, object_name};
+    }
 }

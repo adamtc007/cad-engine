@@ -18,9 +18,15 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::Ops;
-use cad_board::api::{BalloonId, BomId, BomTableId};
-use cad_vocab::api::{Lexicon, Report, check};
+use cad_board::api::core::Ops;
+use cad_board::api::{
+    assembly::BomId,
+    drawing::{BalloonId, BomTableId},
+};
+use cad_vocab::api::{
+    check::{Report, check},
+    lexicon::Lexicon,
+};
 
 const PARTS: &str = include_str!("../../../examples/headstock-parts.cad");
 

@@ -5,7 +5,11 @@
 //! number that reaches the kernel is recomputed (V&S law 3). Each item carries
 //! the board label of the node it belongs to.
 
-use cad_board::api::{DatumKind, FeatureKind, RefId, TurnAxis};
+use cad_board::api::{
+    board::TurnAxis,
+    kinds::{DatumKind, FeatureKind},
+    select::RefId,
+};
 
 use crate::geom::Profile;
 
@@ -75,7 +79,7 @@ pub struct FeatureItem {
     /// A pad on nothing: the first solid of a body of its own (T4.3).
     pub(crate) blank: bool,
     /// A boolean's operation, its base and its tool, by board label (T4.3).
-    pub(crate) operands: Option<(cad_board::api::SolidOp, String, String)>,
+    pub(crate) operands: Option<(cad_board::api::board::SolidOp, String, String)>,
     /// An import's file: where it was read from, and the content hash of
     /// what was read, in hex (T4.3).
     pub(crate) import: Option<(String, String)>,
@@ -109,7 +113,7 @@ impl FeatureItem {
     }
 
     /// A boolean's operation, its base and its tool, by board label (T4.3).
-    pub fn operands(&self) -> Option<(cad_board::api::SolidOp, &str, &str)> {
+    pub fn operands(&self) -> Option<(cad_board::api::board::SolidOp, &str, &str)> {
         self.operands
             .as_ref()
             .map(|(op, a, b)| (*op, a.as_str(), b.as_str()))

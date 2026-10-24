@@ -1,7 +1,7 @@
 //! Lowers the typed model to FreeCAD Python. The emitted script is deliberately
 //! dumb: create objects, set properties, recompute, report. No logic lives in it.
 
-use cad_lower::api::*;
+use cad_lower::api::{assembly::*, drawing::*, part::*};
 use std::fmt::Write;
 use std::path::Path;
 

@@ -19,8 +19,9 @@
 )] // AGENTS rule 7: test code
 
 use cad_board::api::{
-    Euler, Facts, FeatureKind, Gap, KernelProfile, Number, Operation, ProfileShape, Reaction, Step,
-    Turned, postcondition_on,
+    board::Facts,
+    kinds::{FeatureKind, Number, Reaction},
+    ledger::{Euler, Gap, KernelProfile, Operation, ProfileShape, Step, Turned, postcondition_on},
 };
 
 /// Nothing yet: what a first pad is made from.

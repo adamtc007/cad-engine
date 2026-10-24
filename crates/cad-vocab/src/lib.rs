@@ -33,17 +33,36 @@ mod reader;
 mod types;
 
 pub mod api {
-    pub use crate::check::{
-        Choose, ErroredSketch, Known, Offers, Oracle, PartFile, Parts, QUERY_CODE, QueryItem,
-        Report, Views, check, check_assembly, check_assembly_drawn, check_chosen, check_resolved,
-        check_with,
-    };
-    pub use crate::geom::{Misplaced, Profile, ProfileKind, Seg};
-    pub use crate::lexicon::{Lexicon, LexiconError, Select, Vocab};
-    pub use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
-    pub use crate::program::{
-        Axis, DatumItem, FeatureItem, Item, PatternItem, PatternKind, Program, SketchItem,
-    };
-    pub use crate::reader::{Read, StackComment, Token, TokenKind, read};
-    pub use crate::types::{Literal, Loc, Plane, Ty};
+    //! The vocabulary's surface, grouped (AGENTS rule 14, clusters): reading
+    //! source, the lexicon, the checked program, and the check.
+
+    /// Source read into tokens, and the types and literals it is checked in.
+    pub mod read {
+        pub use crate::reader::{Read, StackComment, Token, TokenKind, read};
+        pub use crate::types::{Literal, Loc, Plane, Ty};
+    }
+
+    /// The words, their packs and what is served of them.
+    pub mod lexicon {
+        pub use crate::lexicon::{Lexicon, LexiconError, Select, Vocab};
+    }
+
+    /// The program a check makes of the source, and the profiles of its
+    /// sketches.
+    pub mod program {
+        pub use crate::geom::{Misplaced, Profile, ProfileKind, Seg};
+        pub use crate::program::{
+            Axis, DatumItem, FeatureItem, Item, PatternItem, PatternKind, Program, SketchItem,
+        };
+    }
+
+    /// The check: its entry points, what it is given and what it reports.
+    pub mod check {
+        pub use crate::check::{
+            Choose, ErroredSketch, Known, Offers, Oracle, PartFile, Parts, QUERY_CODE, QueryItem,
+            Report, Views, check, check_assembly, check_assembly_drawn, check_chosen,
+            check_resolved, check_with,
+        };
+        pub use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
+    }
 }

@@ -14,16 +14,21 @@
 //! Nothing is hidden state. A word's inputs are on the stack; its named
 //! values (`:at 10 mm`, `:as hole`) follow it and belong to it.
 
-use cad_board::api::{Moves, Ops, Order};
+use cad_board::api::core::{Moves, Ops, Order};
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
 use cad_board::api::{
-    Board, ConstraintKind, Cursor, DatumId, DatumKind, DimensionId, Envelope, Facts, FeatureKind,
-    Footprint, Frame, FrameOrigin, GroupId, GroupSlot, InstanceId, InterfaceId, Mate, MateId,
-    NodeFact, NodeId, PartFacts, PartId, PartInterface, Placement, ProfileShape, Projection, Query,
-    RefId, Region, Resolution, SheetId, SketchDof, SketchGeometryKind, Topology, TurnAxis,
-    Unsupported, Vec3, Verdict, ViewGeometry, ViewId,
+    assembly::{
+        Envelope, InstanceId, InterfaceId, Mate, MateId, PartFacts, PartInterface, Placement,
+    },
+    board::{Board, Facts, NodeFact, NodeId, PartId, TurnAxis, Verdict},
+    core::Cursor,
+    drawing::{DimensionId, GroupId, GroupSlot, Projection, SheetId, ViewGeometry, ViewId},
+    kinds::{ConstraintKind, DatumKind, FeatureKind, SketchGeometryKind},
+    ledger::{ProfileShape, SketchDof, Unsupported},
+    select::{DatumId, Query, RefId, Resolution},
+    shape::{Footprint, Frame, FrameOrigin, Region, Topology, Vec3},
 };
 use dsl_diagnostics::DiagnosticSeverity;
 #[cfg(any(test, feature = "test-fixtures"))]
@@ -40,7 +45,7 @@ use crate::types::{Literal, Loc, Param, Plane, Signature, Terminator, Ty, Unit};
 #[cfg(test)]
 use crate::program::Item;
 #[cfg(test)]
-use cad_board::api::{FeatureState, SketchState};
+use cad_board::api::board::{FeatureState, SketchState};
 
 /// Words about this long are factored (V&S: Vocabulary discipline).
 pub(crate) const LONG_DEFINITION: usize = 7;
@@ -68,7 +73,7 @@ pub struct Report {
     pub(crate) definitions: Vec<Vocab>,
     /// The libraries the source names, in order, each with the content hash
     /// of the source it was read from (`None` for one not read).
-    pub(crate) libraries: Vec<(String, Option<cad_board::api::Hash>)>,
+    pub(crate) libraries: Vec<(String, Option<cad_board::api::core::Hash>)>,
     /// The files the source imports, as written, in order (T4.3).
     pub(crate) imports: Vec<String>,
     #[cfg(any(test, feature = "test-fixtures"))]
@@ -89,7 +94,7 @@ pub struct Report {
     pub(crate) part_files: Vec<PartFile>,
     /// Each view put on a sheet, where the source made it: held against its
     /// sheet again once the part's box is a fact.
-    pub(crate) sheet_views: Vec<(cad_board::api::ViewId, Loc)>,
+    pub(crate) sheet_views: Vec<(cad_board::api::drawing::ViewId, Loc)>,
 }
 
 /// A part made in a file of its own, as `part` names it: the file as written
@@ -248,7 +253,11 @@ impl Report {
         if self.board.iter::<InstanceId>().is_empty() {
             return ids
                 .into_iter()
-                .filter_map(|i| self.board.get(i).map(cad_board::api::Interface::offer))
+                .filter_map(|i| {
+                    self.board
+                        .get(i)
+                        .map(cad_board::api::assembly::Interface::offer)
+                })
                 .collect();
         }
         ids.into_iter()
@@ -266,7 +275,7 @@ impl Report {
     /// the part's box as the kernel reported it (cad-asm-005 ruling 3): a
     /// warning naming each overlap (W0001), as the check gives for a view of
     /// an assembly before anything is built.
-    pub fn views_off_sheet(&self, solid: &cad_board::api::BoundingBox) -> Vec<Problem> {
+    pub fn views_off_sheet(&self, solid: &cad_board::api::assembly::BoundingBox) -> Vec<Problem> {
         self.sheet_views
             .iter()
             .filter_map(|(view, loc)| {
@@ -323,7 +332,7 @@ impl Report {
     /// The libraries the source names (`library "<file>"`), in order, as
     /// written, each with the content hash of what was read from it: what
     /// to read beside the design, and what its build depends on.
-    pub fn libraries(&self) -> &[(String, Option<cad_board::api::Hash>)] {
+    pub fn libraries(&self) -> &[(String, Option<cad_board::api::core::Hash>)] {
         &self.libraries
     }
 
@@ -1030,8 +1039,8 @@ pub(crate) struct Open {
 /// rings it round.
 #[derive(Clone, Debug)]
 pub(crate) struct Drawn {
-    pub(crate) kind: cad_board::api::ElementKind,
-    pub(crate) geom: Option<cad_board::api::ElementGeom>,
+    pub(crate) kind: cad_board::api::shape::ElementKind,
+    pub(crate) geom: Option<cad_board::api::shape::ElementGeom>,
     pub(crate) name: Option<String>,
     pub(crate) set: Option<(String, u32)>,
     pub(crate) profile: Option<usize>,
@@ -1527,7 +1536,7 @@ pub(crate) struct Machine<'a> {
     /// The definitions this source made, in the order written.
     pub(crate) defined: Vec<String>,
     /// The libraries named, in order, each with its content hash once read.
-    pub(crate) libraries: Vec<(String, Option<cad_board::api::Hash>)>,
+    pub(crate) libraries: Vec<(String, Option<cad_board::api::core::Hash>)>,
     /// The definitions the libraries brought in, in order.
     pub(crate) brought: Vec<String>,
     /// The files the source imports, as written, in order (T4.3).
@@ -1587,7 +1596,7 @@ pub(crate) struct Machine<'a> {
     pub(crate) assembly_drawn: Vec<(AssemblyDrawn, Loc)>,
     /// Each view put on a sheet, where the source made it: held against its
     /// sheet once the instances are placed (cad-asm-004 ruling 7).
-    pub(crate) sheet_views: Vec<(cad_board::api::ViewId, Loc)>,
+    pub(crate) sheet_views: Vec<(cad_board::api::drawing::ViewId, Loc)>,
     /// The parts `part` named, in the order written.
     pub(crate) part_files: Vec<PartFile>,
     /// The alternative to take at each choice point, in written order; the
@@ -1603,7 +1612,7 @@ pub(crate) struct Machine<'a> {
 /// What an assembly drawing waits on the mates for.
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum AssemblyDrawn {
-    Balloon(cad_board::api::BalloonId),
+    Balloon(cad_board::api::drawing::BalloonId),
     Between(DimensionId),
 }
 
@@ -3402,8 +3411,8 @@ impl<'a> Machine<'a> {
 /// The feature layer's words are ruled on before their operands are taken:
 /// what they act on is the board's state at the cursor (a free profile, the
 /// solid), not only what the stack holds.
-fn ruled_before_operands(w: cad_board::api::Word) -> bool {
-    use cad_board::api::Word;
+fn ruled_before_operands(w: cad_board::api::board::Word) -> bool {
+    use cad_board::api::board::Word;
     matches!(
         w,
         Word::Sketch | Word::Pad | Word::Pocket | Word::Fillet | Word::Chamfer | Word::Pattern
@@ -3412,8 +3421,12 @@ fn ruled_before_operands(w: cad_board::api::Word) -> bool {
 
 /// What the checker says of a word the board refuses: the refusal a word of
 /// the assembly and its drawing has always said, else the board's own why.
-fn refusal(word: &str, w: cad_board::api::Word, why: cad_board::api::Why) -> ProblemKind {
-    use cad_board::api::{Why, Word};
+fn refusal(
+    word: &str,
+    w: cad_board::api::board::Word,
+    why: cad_board::api::board::Why,
+) -> ProblemKind {
+    use cad_board::api::board::{Why, Word};
     let drawing = |text: &str| ProblemKind::AssemblyDrawing {
         word: word.to_owned(),
         why: text.to_owned(),
@@ -3442,8 +3455,11 @@ fn refusal(word: &str, w: cad_board::api::Word, why: cad_board::api::Why) -> Pro
 mod tests {
     use super::*;
     use cad_board::api::{
-        ElementName, FaceInfo, Facts, Gap, LostReason, Operation, Origin, Reaction, Shape, Step,
-        Surface, Topology, Why, postcondition,
+        board::{Facts, Why},
+        kinds::Reaction,
+        ledger::{Gap, Operation, Step, postcondition},
+        select::LostReason,
+        shape::{ElementName, FaceInfo, Origin, Shape, Surface, Topology},
     };
 
     fn lex() -> Lexicon {
@@ -3789,7 +3805,7 @@ mod tests {
         assert!(
             matches!(
                 circle.as_slice(),
-                [e] if e.geom() == Some(cad_board::api::ElementGeom::Circle { c: [10.0, 5.0], r: 3.0 })
+                [e] if e.geom() == Some(cad_board::api::shape::ElementGeom::Circle { c: [10.0, 5.0], r: 3.0 })
             ),
             "{circle:?}"
         );
@@ -3882,7 +3898,7 @@ mod tests {
             .elements(sketch)
             .iter()
             .filter_map(|e| {
-                if let Some(cad_board::api::ElementGeom::Circle { c, r: 3.0 }) = e.geom() {
+                if let Some(cad_board::api::shape::ElementGeom::Circle { c, r: 3.0 }) = e.geom() {
                     Some(c)
                 } else {
                     None
@@ -4276,7 +4292,7 @@ mod tests {
     fn counts(v: u32, e: u32, f: u32, l: u32, s: u32, g: u32) -> Option<Facts> {
         Some(Facts {
             solids: s,
-            euler: cad_board::api::Euler {
+            euler: cad_board::api::ledger::Euler {
                 vertices: v,
                 edges: e,
                 faces: f,
@@ -5191,9 +5207,9 @@ mod tests {
         let mut edges = Vec::new();
         for i in 0..4 {
             let (a, b) = (corners[i], corners[(i + 1) % 4]);
-            edges.push(cad_board::api::EdgeInfo {
+            edges.push(cad_board::api::shape::EdgeInfo {
                 name: ElementName::new(format!("Edge{}", 1 + i)),
-                curve: cad_board::api::Curve::Line {
+                curve: cad_board::api::shape::Curve::Line {
                     from: [a[0], a[1], 10.0],
                     to: [b[0], b[1], 10.0],
                 },

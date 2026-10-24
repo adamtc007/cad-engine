@@ -12,17 +12,23 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::{Binding, Curve, Rebind, Resolution};
-use cad_engine::api::{Outcome, Source, Status, build, build_file};
+use cad_board::api::{
+    select::{Binding, Rebind, Resolution},
+    shape::Curve,
+};
+use cad_engine::api::{
+    build::{build, build_file},
+    outcome::{Outcome, Source, Status},
+};
 use std::path::Path;
 
 fn dir(name: &str) -> std::path::PathBuf {
     Path::new("target/engine-out").join(name)
 }
 
-fn resolution(o: &Outcome, id: usize) -> &Resolution<cad_board::api::ElementSet> {
+fn resolution(o: &Outcome, id: usize) -> &Resolution<cad_board::api::select::ElementSet> {
     o.board()
-        .ref_resolution(cad_board::api::RefId::from_index(id))
+        .ref_resolution(cad_board::api::select::RefId::from_index(id))
         .unwrap_or_else(|| panic!("reference {id} was not resolved: {:?}", o.failures()))
 }
 

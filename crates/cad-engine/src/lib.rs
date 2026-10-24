@@ -36,20 +36,36 @@ mod parts;
 mod rehearse;
 
 pub mod api {
-    pub use crate::assembly::check_design;
-    pub use crate::build::{build, build_file, build_file_with, build_file_within, build_with};
-    pub use crate::candidates::Candidate;
-    pub use crate::conformance::{
-        ConformanceFacts, FactDifferenceFacts, conformance_facts, differences, normalised_document,
-        read_facts,
-    };
-    pub use crate::deliver::{export, render};
-    pub use crate::kernel::{Headless, Kernel, Persistent};
-    pub use crate::outcome::{
-        AssemblyDofFacts, AssemblyFacts, BalloonFacts, BudgetFacts, ChoiceFacts, DimensionFacts,
-        Executor, ExportFacts, Failure, FeatureFacts, ForkFacts, InstanceDofFacts, InstanceFacts,
-        InterfaceFacts, InterferenceFacts, KernelFacts, LivenessFacts, MateFacts, Move, Outcome,
-        RehearsalFacts, RenderFacts, SketchDof, Source, Status, SubstrateFacts, dimensions,
-        interfaces,
-    };
+    //! The engine's surface, grouped (AGENTS rule 14, clusters): building a
+    //! design, what a build answers, and conformance.
+
+    /// Checking and building a design, on a kernel, and what is exported
+    /// or rendered from it.
+    pub mod build {
+        pub use crate::assembly::check_design;
+        pub use crate::build::{build, build_file, build_file_with, build_file_within, build_with};
+        pub use crate::deliver::{export, render};
+        pub use crate::kernel::{Headless, Kernel, Persistent};
+    }
+
+    /// What a build answers: the outcome and its facts records.
+    pub mod outcome {
+        pub use crate::candidates::Candidate;
+        pub use crate::outcome::{
+            AssemblyDofFacts, AssemblyFacts, BalloonFacts, BudgetFacts, ChoiceFacts,
+            DimensionFacts, Executor, ExportFacts, Failure, FeatureFacts, ForkFacts,
+            InstanceDofFacts, InstanceFacts, InterfaceFacts, InterferenceFacts, KernelFacts,
+            LivenessFacts, MateFacts, Move, Outcome, RehearsalFacts, RenderFacts, SketchDof,
+            Source, Status, SubstrateFacts, dimensions, interfaces,
+        };
+    }
+
+    /// An example's facts as conformance records them, and how two records
+    /// differ.
+    pub mod conformance {
+        pub use crate::conformance::{
+            ConformanceFacts, FactDifferenceFacts, conformance_facts, differences,
+            normalised_document, read_facts,
+        };
+    }
 }

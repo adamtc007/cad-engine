@@ -17,7 +17,7 @@ use board_core::api::Tier;
 use crate::assembly::Placement;
 use crate::assembly::{Instance, Part};
 use crate::balloon::{Balloon, BomTable};
-use crate::board::{Board, BoardError, Cursor, Cut, FeatureState, NodeId, Pattern};
+use crate::board::{Board, BoardError, Cursor, FeatureState, NodeId};
 use crate::bom::Bom;
 use crate::choice::ChoicePoint;
 use crate::datum::Datum;
@@ -31,6 +31,7 @@ use crate::interface::{Interface, Mismatch};
 use crate::kinds::{EdgeKind, FeatureKind};
 use crate::ledger::SketchDof;
 use crate::mate::Mate;
+use crate::operand::{Cut, Pattern};
 use crate::reference::{Query, Resolution};
 use crate::select::{ElementSet, RefExpr, RefId};
 
@@ -206,7 +207,7 @@ pub enum Fact {
     Cut(Cut),
     Pattern(Pattern),
     /// The axis a revolve or a groove turns about.
-    Turn(crate::board::TurnAxis),
+    Turn(crate::operand::TurnAxis),
     Frame(Frame),
     Footprint(Footprint),
     /// The node holds a value not yet given (Law 12).
@@ -214,7 +215,7 @@ pub enum Fact {
     /// A pad on nothing: a new body's first solid (T4.3).
     Blank,
     /// A boolean's operation, and how its two solids lie (T4.3).
-    Boolean(crate::board::SolidOp, crate::board::Meeting),
+    Boolean(crate::operand::SolidOp, crate::operand::Meeting),
     /// An import's file, by the content hash of what was read (T4.3).
     Imported(board_core::api::Hash),
     /// What checking an interface against its resolution found; `None` once

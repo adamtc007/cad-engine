@@ -41,7 +41,9 @@
 )] // AGENTS rule 7: test code
 
 use cad_engine::api::{
-    Persistent, Status, build_file_with, conformance_facts, differences, read_facts,
+    build::{Persistent, build_file_with},
+    conformance::{conformance_facts, differences, read_facts},
+    outcome::Status,
 };
 use std::collections::BTreeMap;
 use std::fmt::Write;

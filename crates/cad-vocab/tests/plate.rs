@@ -12,15 +12,21 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::Ops;
+use cad_board::api::core::Ops;
 use cad_board::api::fixtures::{
     HOLE_EULER, PAD_EULER, bore_element, hole_footprint, outline_elements, plate, plate_declared,
 };
 use cad_board::api::{
-    Board, ConstraintKind::*, EdgeKind, Facts, FeatureKind, FeatureState, Frame, ProfileShape,
-    SketchDof, SketchGeometryKind,
+    board::{Board, Facts, FeatureState},
+    kinds::{ConstraintKind::*, EdgeKind, FeatureKind, SketchGeometryKind},
+    ledger::{ProfileShape, SketchDof},
+    shape::Frame,
 };
-use cad_vocab::api::{Lexicon, StackComment, TokenKind, Ty, check, read};
+use cad_vocab::api::{
+    check::check,
+    lexicon::Lexicon,
+    read::{StackComment, TokenKind, Ty, read},
+};
 
 const PLATE: &str = include_str!("../../../examples/plate.cad");
 
@@ -113,7 +119,7 @@ fn the_example_yields_cad_boards_plate_strictly() {
 
 /// The same board, built here with cad-board's own API, so the equality above
 /// does not rest on `plate()` alone.
-fn by_hand() -> Result<Board, cad_board::api::BoardError> {
+fn by_hand() -> Result<Board, cad_board::api::board::BoardError> {
     let rectangle = SketchDof::default()
         .geometry(SketchGeometryKind::Line, 4)?
         .constraint(Coincident, 4)
@@ -192,7 +198,7 @@ fn the_example_uses_the_plane_comment_on_both_sketch_lines() {
 /// under the label of its board node.
 #[test]
 fn the_example_retains_its_numbers() {
-    use cad_vocab::api::{Item, Profile};
+    use cad_vocab::api::program::{Item, Profile};
     let r = check(PLATE, &lexicon());
     assert!(r.program().complete());
     let [
@@ -279,8 +285,8 @@ const BOSS: &str = "xy sketch base :at 0 mm\n  origin 40 mm 20 mm rect\nend-sket
 /// predicted (before them it waits with it, legal: cad-asm-007 ruling 7).
 #[test]
 fn known_facts_settle_an_unpredicted_feature() {
-    use cad_board::api::{Euler, Facts};
-    use cad_vocab::api::{Known, ProblemKind, check_with};
+    use cad_board::api::{board::Facts, ledger::Euler};
+    use cad_vocab::api::check::{Known, ProblemKind, check_with};
     let alone = check(BOSS, &lexicon());
     assert_eq!(alone.unpredicted(), 2);
     assert!(alone.settled().is_empty());
@@ -316,15 +322,15 @@ fn known_facts_settle_an_unpredicted_feature() {
     let at = r.board().cursor_after("hole").expect("cursor");
     assert!(matches!(
         r.board().feature_state(hole, at),
-        Some(cad_board::api::FeatureState::Built(f)) if f.euler.genus == 1 && f.euler.vertices == 20
+        Some(cad_board::api::board::FeatureState::Built(f)) if f.euler.genus == 1 && f.euler.vertices == 20
     ));
 }
 
 /// Facts for a feature the board can predict are not taken in its place.
 #[test]
 fn known_facts_do_not_override_a_prediction() {
-    use cad_board::api::{Euler, Facts};
-    use cad_vocab::api::{Known, check_with};
+    use cad_board::api::{board::Facts, ledger::Euler};
+    use cad_vocab::api::check::{Known, check_with};
     let mut known = Known::new();
     known.insert(
         "pad".to_owned(),

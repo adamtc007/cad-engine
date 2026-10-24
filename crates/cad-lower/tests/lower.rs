@@ -12,11 +12,17 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::{Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology};
-use cad_lower::api::{
-    Body, Cons, Feature, Geom, LowerError, Mm, Placement, Pos, lower, lower_prefix,
+use cad_board::api::shape::{
+    Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology,
 };
-use cad_vocab::api::{Known, Lexicon, Oracle, Report, Views, check, check_resolved};
+use cad_lower::api::{
+    lower::{LowerError, lower, lower_prefix},
+    part::{Body, Cons, Feature, Geom, Mm, Placement, Pos},
+};
+use cad_vocab::api::{
+    check::{Known, Oracle, Report, Views, check, check_resolved},
+    lexicon::Lexicon,
+};
 
 const PLATE: &str = include_str!("../../../examples/plate.cad");
 
@@ -192,7 +198,9 @@ fn an_unpredicted_pad_still_lowers() {
 #[test]
 fn a_sketch_that_is_not_fully_constrained_is_refused() {
     use cad_board::api::{
-        Board, ConstraintKind::Coincident, ProfileShape, SketchDof, SketchGeometryKind, SketchState,
+        board::{Board, SketchState},
+        kinds::{ConstraintKind::Coincident, SketchGeometryKind},
+        ledger::{ProfileShape, SketchDof},
     };
     let dof = SketchDof::default()
         .geometry(SketchGeometryKind::Line, 4)

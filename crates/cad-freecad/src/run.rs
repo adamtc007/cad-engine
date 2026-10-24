@@ -1,5 +1,9 @@
 use crate::emit::{assembly_to_python, body_to_python, primer, render_to_python};
-use cad_lower::api::{Assembly, Body, Drawing, ExportKind};
+use cad_lower::api::{
+    assembly::Assembly,
+    drawing::{Drawing, ExportKind},
+    part::Body,
+};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;

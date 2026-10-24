@@ -13,12 +13,17 @@
 )] // AGENTS rule 7: test code
 
 use cad_board::api::{
-    Binding, Board, Curve, ElementSet, LostReason, Rebind, RefId, Resolution, Surface, Why,
+    board::{Board, Why},
+    select::{Binding, ElementSet, LostReason, Rebind, RefId, Resolution},
+    shape::{Curve, Surface},
 };
-use cad_engine::api::{Failure, Headless, Kernel, Outcome, Source, Status, build, build_with};
+use cad_engine::api::{
+    build::{Headless, Kernel, build, build_with},
+    outcome::{Failure, Outcome, Source, Status},
+};
 use cad_freecad::api::{Report, RunError};
-use cad_lower::api::Body;
-use cad_vocab::api::ProblemKind;
+use cad_lower::api::part::Body;
+use cad_vocab::api::check::ProblemKind;
 use std::path::Path;
 
 fn dir(name: &str) -> std::path::PathBuf {
@@ -506,7 +511,7 @@ fn a_bore_drawn_from_the_top_face_lands_at_its_centre() {
     );
     // the same bore the plane-placed housing has, predicted as before
     let bore = o.features().iter().find(|f| f.label == "bore").unwrap();
-    assert_eq!(bore.source, cad_engine::api::Source::Predicted);
+    assert_eq!(bore.source, cad_engine::api::outcome::Source::Predicted);
     let rim = o.board().refs().into_iter().last().unwrap();
     let Some(Resolution::Resolved(s)) = o.board().ref_resolution(rim) else {
         panic!("{:?}", o.board().ref_resolution(rim));
@@ -596,15 +601,15 @@ fn the_plugged_housings_rim_and_walls_are_lost_and_nothing_is_re_bound() {
     let path =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/spindle-housing-plugged.cad");
     let src = std::fs::read_to_string(&path).unwrap();
-    let lexicon = cad_vocab::api::Lexicon::base().unwrap();
-    let r = cad_engine::api::check_design(&src, &lexicon, path.parent().unwrap());
+    let lexicon = cad_vocab::api::lexicon::Lexicon::base().unwrap();
+    let r = cad_engine::api::build::check_design(&src, &lexicon, path.parent().unwrap());
     assert!(!r.has_errors(), "{:?}", r.problems());
     assert!(
         r.problems().iter().all(|p| p.kind.code() == "C0034"),
         "{:?}",
         r.problems()
     );
-    let o = cad_engine::api::build_file(&path, &dir("plugged"));
+    let o = cad_engine::api::build::build_file(&path, &dir("plugged"));
     assert_eq!(o.status(), Status::Failed);
     let refused: Vec<(&str, &str, &Why, &str)> = match o.failures() {
         [Failure::Check(problems)] => problems

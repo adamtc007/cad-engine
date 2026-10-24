@@ -18,10 +18,16 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::{Euler, Facts, Operation, ProfileShape, Step, postcondition};
+use cad_board::api::{
+    board::Facts,
+    ledger::{Euler, Operation, ProfileShape, Step, postcondition},
+};
 use cad_freecad::api::{Report, counts, run};
-use cad_lower::api::{Along, Body, Feature, Mm, lower};
-use cad_vocab::api::{Lexicon, check};
+use cad_lower::api::{
+    lower::lower,
+    part::{Along, Body, Feature, Mm},
+};
+use cad_vocab::api::{check::check, lexicon::Lexicon};
 use std::path::Path;
 
 const PLATE: &str = include_str!("../../../examples/plate.cad");

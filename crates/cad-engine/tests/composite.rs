@@ -15,8 +15,15 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::{InterfaceGeometry, Ops, PartId, PartSource};
-use cad_engine::api::{Persistent, Status, build, build_file_with};
+use cad_board::api::{
+    assembly::{InterfaceGeometry, PartSource},
+    board::PartId,
+    core::Ops,
+};
+use cad_engine::api::{
+    build::{Persistent, build, build_file_with},
+    outcome::Status,
+};
 use std::path::Path;
 
 const SHELL: &str = "\

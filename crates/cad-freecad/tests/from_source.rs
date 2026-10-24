@@ -13,10 +13,13 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_board::api::{Euler, Facts, FeatureState};
+use cad_board::api::{
+    board::{Facts, FeatureState},
+    ledger::Euler,
+};
 use cad_freecad::api::{Report, counts, run};
-use cad_lower::api::{Body, lower};
-use cad_vocab::api::{Lexicon, check};
+use cad_lower::api::{lower::lower, part::Body};
+use cad_vocab::api::{check::check, lexicon::Lexicon};
 use std::f64::consts::PI;
 use std::path::Path;
 
@@ -30,7 +33,7 @@ fn num(r: &Report, k: &str) -> f64 {
 }
 
 /// Read, check, lower and run `src` as a body named `name`.
-fn rehearse(src: &str, name: &str) -> (cad_vocab::api::Report, Report) {
+fn rehearse(src: &str, name: &str) -> (cad_vocab::api::check::Report, Report) {
     let lexicon = Lexicon::base().expect("the base lexicon");
     let checked = check(src, &lexicon);
     assert!(checked.is_clean(), "{:?}", checked.problems());
@@ -41,7 +44,7 @@ fn rehearse(src: &str, name: &str) -> (cad_vocab::api::Report, Report) {
 }
 
 /// The facts the board predicted for a feature.
-fn predicted(checked: &cad_vocab::api::Report, label: &str) -> Facts {
+fn predicted(checked: &cad_vocab::api::check::Report, label: &str) -> Facts {
     let id = checked.board().find(label).expect("feature on the board");
     let at = checked.board().cursor_after(label).expect("cursor");
     match checked.board().feature_state(id, at) {

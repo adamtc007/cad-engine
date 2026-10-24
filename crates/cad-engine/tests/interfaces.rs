@@ -14,8 +14,14 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_engine::api::{Failure, Outcome, Status, build};
-use cad_vocab::api::{Lexicon, ProblemKind, check};
+use cad_engine::api::{
+    build::build,
+    outcome::{Failure, Outcome, Status},
+};
+use cad_vocab::api::{
+    check::{ProblemKind, check},
+    lexicon::Lexicon,
+};
 use std::path::Path;
 
 fn dir(name: &str) -> std::path::PathBuf {
@@ -29,7 +35,7 @@ const BORE: &str = "bored walls-of expose :kind bore :nominal Ø40 mm :fit H7 :a
 const TOP: &str = "block top-of expose :kind face :as top\n";
 const FEET: &str = "holes walls-of expose :kind bolt-pattern :nominal Ø8 mm :count 4 off :across 80 mm :by 50 mm :as feet\n";
 
-fn interface<'a>(o: &'a Outcome, name: &str) -> &'a cad_engine::api::InterfaceFacts {
+fn interface<'a>(o: &'a Outcome, name: &str) -> &'a cad_engine::api::outcome::InterfaceFacts {
     o.interfaces()
         .iter()
         .find(|i| i.name == name)

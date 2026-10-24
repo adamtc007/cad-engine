@@ -9,10 +9,10 @@
 //! takes) must lie where the section says what it meets. Anything the
 //! section cannot place is the kernel's to say (Law 14).
 
-use crate::board::TurnAxis;
 use crate::delta::{Gap, Turned};
 use crate::footprint::{Footprint, Region};
 use crate::frame::Frame;
+use crate::operand::TurnAxis;
 use crate::topology::{TOL, Vec3};
 
 /// A point of the half-section: along the axis, out from it.

@@ -33,12 +33,19 @@
 
 mod walk;
 
+use cad_board::api::core::{Ops, Order};
 use cad_board::api::{
-    Board, Cursor, Euler, FeatureState, InterfaceGeometry, MateId, MateKind, Mating, Placement,
-    RefId, Resolution, Vec3, mate_table,
+    assembly::{InterfaceGeometry, MateId, Mating, Placement},
+    board::{Board, FeatureState},
+    core::Cursor,
+    ledger::{Euler, MateKind, mate_table},
+    select::{RefId, Resolution},
+    shape::Vec3,
 };
-use cad_board::api::{Ops, Order};
-use cad_vocab::api::{Lexicon, ProblemKind, Report, check};
+use cad_vocab::api::{
+    check::{ProblemKind, Report, check},
+    lexicon::Lexicon,
+};
 use std::sync::OnceLock;
 
 /// The seed the gate's programs are walked from, and how many of each.
@@ -356,7 +363,7 @@ fn joint_violations(seed: u64, a: &walk::Assembly) -> (Vec<String>, usize) {
                 let matings: Vec<Mating> = m
                     .mates()
                     .iter()
-                    .filter_map(|id| b.get(*id).map(cad_board::api::Mate::mating))
+                    .filter_map(|id| b.get(*id).map(cad_board::api::assembly::Mate::mating))
                     .collect();
                 match joint_of(&matings) {
                     Some(j) => {
@@ -447,7 +454,7 @@ fn misfit(b: &Board, id: MateId) -> Option<String> {
     let ends = m.ends();
     let placed = |i: usize| {
         b.get(ends[i].instance())
-            .map(cad_board::api::Instance::placement)
+            .map(cad_board::api::assembly::Instance::placement)
     };
     let (p0, p1) = (placed(0)?, placed(1)?);
     let (g0, g1) = (
@@ -517,7 +524,7 @@ fn solver_violations(seed: u64, a: &walk::Assembly) -> (Vec<String>, usize) {
             let Some(m) = b.get(id) else { continue };
             let placed_by_solver = m.ends().iter().any(|e| {
                 b.get(e.instance())
-                    .is_some_and(cad_board::api::Instance::solved)
+                    .is_some_and(cad_board::api::assembly::Instance::solved)
             });
             if b.mate_pending(m) || !placed_by_solver {
                 continue;

@@ -12,12 +12,13 @@
 //! and nothing re-binds a reference to a different set.
 
 use crate::assembly::InstanceId;
-use crate::board::{Board, Cursor, FeatureState, NodeId, PartId, TurnAxis};
+use crate::board::{Board, Cursor, FeatureState, NodeId, PartId};
 use crate::datum::DatumId;
 use crate::element::{ElementGeom, SketchElement};
 use crate::frame::{Frame, add, scale, sub};
 use crate::kinds::DatumKind;
 use crate::kinds::{FeatureKind, TopologyKind};
+use crate::operand::TurnAxis;
 use crate::reference::{LostReason, Resolution};
 use crate::topology::{
     Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology, UP, Vec3, dot, near,
@@ -1856,10 +1857,11 @@ pub(crate) fn cuts(kind: FeatureKind) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::board::{BoardError, Cursor, Verdict, Why, Word};
+    use crate::board::{BoardError, Cursor};
     use crate::kinds::FeatureKind;
     use crate::plate::plate;
     use crate::reference::{Binding, Rebind};
+    use crate::word::{Verdict, Why, Word};
     use board_core::api::{Moves, Order};
 
     fn n(s: &str) -> ElementName {

@@ -42,6 +42,7 @@ mod iso286;
 mod kinds;
 mod ledger;
 mod mate;
+mod operand;
 mod outline;
 #[cfg(any(test, feature = "test-fixtures"))]
 mod plate;
@@ -53,67 +54,120 @@ mod solve;
 mod table;
 mod topology;
 mod turned;
+mod word;
 
 pub mod api {
-    pub use crate::adopt::{Adopted, AdoptedId};
-    pub use crate::assembly::{
-        BoundingBox, CylinderSite, Envelope, Instance, InstanceFact, InstanceId, InterfaceGeometry,
-        Part, PartFacts, PartInterface, PartSource, Placement, PlaneSite, Prediction,
-        SubAssemblyFacts,
-    };
-    pub use crate::balloon::{
-        BUBBLE_OFFSET, Balloon, BalloonFact, BalloonId, BomTable, BomTableId,
-    };
-    pub use crate::board::{
-        Board, BoardError, Checked, Cut, Facts, FeatureState, Meeting, NodeFact, NodeId, NodeState,
-        PartId, Pattern, SketchState, SolidOp, TurnAxis, Verdict, Why, Word,
-    };
-    pub use crate::bom::{Bom, BomId, BomItemFacts};
-    pub use crate::choice::{ChoiceFact, ChoiceId, ChoicePoint, IN_FLIGHT};
-    pub use crate::datum::{Datum, DatumId};
-    pub use crate::delta::{
-        Delta, Gap, KernelProfile, Operation, ProfileShape, Step, Turned, postcondition,
-        postcondition_on,
-    };
-    pub use crate::dof::{
-        GeometryDof, MateKind, RIGID_PART_DOF, constraint_table, mate_table, sketch_geometry_table,
-    };
-    pub use crate::drawing::{
-        Curve2, Dimension, DimensionFact, DimensionId, DimensionKind, DimensionSide, Export,
-        ExportFormat, ExportId, Exported, GroupId, GroupSlot, InView, Measure, OffSheet,
-        Projection, Section, SectionSide, Sheet, SheetId, SheetSize, Stub, TitleBlock,
-        Unmeasurable, View, ViewEdge, ViewGeometry, ViewGroup, ViewId, ViewVertex, resolve_between,
-        resolve_in_view,
-    };
-    pub use crate::element::{ElementGeom, ElementKind, SketchElement};
-    pub use crate::expansion::{Expansion, ExpansionId, Mark};
-    pub use crate::footprint::{Footprint, Region};
-    pub use crate::frame::{Frame, FrameOrigin, NoFrame, face_frame};
-    pub use crate::interface::{
-        FIT_CLASSES, Fit, Interface, InterfaceId, InterfaceKind, Layout, Mismatch,
-    };
-    pub use crate::kinds::{
-        BodyKind, ConstraintKind, CurveKind, DatumKind, DrawingKind, EdgeKind, FeatureKind, Layer,
-        Number, PlacementKind, QuantityKind, Reaction, SketchGeometryKind, SurfaceKind, Tier,
-        TopologyKind,
-    };
-    pub use crate::ledger::{AssemblyDof, Euler, Ledger, SketchDof, Unsupported};
-    pub use crate::mate::{FitReport, Mate, MateEnd, MateId, MateRefusal, Mating};
-    pub use crate::reference::{Binding, Candidates, LostReason, Query, Rebind, Resolution};
-    pub use crate::select::{
-        ElementSet, FaceKind, Near, Orientation, RefExpr, RefId, Side, picks, resolve, resolve_at,
-        shapes_read,
-    };
-    pub use crate::solve::{Mobility, NECESSARY_NOT_SUFFICIENT, Verification};
-    pub use crate::table::{Cad, HistoryNode, NodeKind, Reference};
-    pub use crate::topology::{
-        Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Swept, Topology, Vec3,
-        VertexInfo,
-    };
+    //! The board's surface, grouped by layer (AGENTS rule 14, clusters): the
+    //! board and its history, the ledgers, the kinds, the kernel's report of
+    //! a shape, references and selection, the assembly, the drawing, and the
+    //! board core's operations.
+
+    /// The board: its nodes and history, the words it rules on, what an
+    /// operation is given, the choice points and the expansions of
+    /// definitions.
+    pub mod board {
+        pub use crate::board::{
+            Board, BoardError, Checked, Facts, FeatureState, NodeFact, NodeId, NodeState, PartId,
+            SketchState,
+        };
+        pub use crate::choice::{ChoiceFact, ChoiceId, ChoicePoint, IN_FLIGHT};
+        pub use crate::expansion::{Expansion, ExpansionId, Mark};
+        pub use crate::operand::{Cut, Meeting, Pattern, SolidOp, TurnAxis};
+        pub use crate::table::{Cad, HistoryNode, NodeKind, Reference};
+        pub use crate::word::{Verdict, Why, Word};
+    }
+
+    /// The three ledgers (Law 9): the Euler delta per reaction, the sketch's
+    /// degrees of freedom, the assembly's.
+    pub mod ledger {
+        pub use crate::delta::{
+            Delta, Gap, KernelProfile, Operation, ProfileShape, Step, Turned, postcondition,
+            postcondition_on,
+        };
+        pub use crate::dof::{
+            GeometryDof, MateKind, RIGID_PART_DOF, constraint_table, mate_table,
+            sketch_geometry_table,
+        };
+        pub use crate::ledger::{AssemblyDof, Euler, Ledger, SketchDof, Unsupported};
+    }
+
+    /// The closed kinds every layer is typed by.
+    pub mod kinds {
+        pub use crate::kinds::{
+            BodyKind, ConstraintKind, CurveKind, DatumKind, DrawingKind, EdgeKind, FeatureKind,
+            Layer, Number, PlacementKind, QuantityKind, Reaction, SketchGeometryKind, SurfaceKind,
+            Tier, TopologyKind,
+        };
+    }
+
+    /// A shape as the kernel reports it, the sketch elements it is swept
+    /// from, the frames on its faces and the footprints of its features.
+    pub mod shape {
+        pub use crate::element::{ElementGeom, ElementKind, SketchElement};
+        pub use crate::footprint::{Footprint, Region};
+        pub use crate::frame::{Frame, FrameOrigin, NoFrame, face_frame};
+        pub use crate::topology::{
+            Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Swept, Topology, Vec3,
+            VertexInfo,
+        };
+    }
+
+    /// References and their resolution (Law 10), the selectors, datums and
+    /// an import's adopted faces.
+    pub mod select {
+        pub use crate::adopt::{Adopted, AdoptedId};
+        pub use crate::datum::{Datum, DatumId};
+        pub use crate::reference::{Binding, Candidates, LostReason, Query, Rebind, Resolution};
+        pub use crate::select::{
+            ElementSet, FaceKind, Near, Orientation, RefExpr, RefId, Side, picks, resolve,
+            resolve_at, shapes_read,
+        };
+    }
+
+    /// Parts, instances and their interfaces, the mates and their solve, the
+    /// bill of materials.
+    pub mod assembly {
+        pub use crate::assembly::{
+            BoundingBox, CylinderSite, Envelope, Instance, InstanceFact, InstanceId,
+            InterfaceGeometry, Part, PartFacts, PartInterface, PartSource, Placement, PlaneSite,
+            Prediction, SubAssemblyFacts,
+        };
+        pub use crate::bom::{Bom, BomId, BomItemFacts};
+        pub use crate::interface::{
+            FIT_CLASSES, Fit, Interface, InterfaceId, InterfaceKind, Layout, Mismatch,
+        };
+        pub use crate::mate::{FitReport, Mate, MateEnd, MateId, MateRefusal, Mating};
+        pub use crate::solve::{Mobility, NECESSARY_NOT_SUFFICIENT, Verification};
+    }
+
+    /// Layer 9: sheets, views, dimensions, a reference resolved in a view,
+    /// balloons and the bill's table.
+    pub mod drawing {
+        pub use crate::balloon::{
+            BUBBLE_OFFSET, Balloon, BalloonFact, BalloonId, BomTable, BomTableId,
+        };
+        pub use crate::drawing::dimension::{
+            Dimension, DimensionFact, DimensionId, DimensionKind, DimensionSide, Measure,
+        };
+        pub use crate::drawing::in_view::{
+            Curve2, InView, Stub, Unmeasurable, ViewEdge, ViewGeometry, ViewVertex,
+            resolve_between, resolve_in_view,
+        };
+        pub use crate::drawing::sheet::{
+            Export, ExportFormat, ExportId, Exported, OffSheet, Sheet, SheetId, SheetSize,
+            TitleBlock,
+        };
+        pub use crate::drawing::{
+            GroupId, GroupSlot, Projection, Section, SectionSide, View, ViewGroup, ViewId,
+        };
+    }
+
     /// The board core's operations, order and moves, on the board.
-    pub use board_core::api::{
-        Collision, Cursor, Entry, Hash, Moves, Ops, Order, Outline, Outlines, Phase, Standing,
-    };
+    pub mod core {
+        pub use board_core::api::{
+            Collision, Cursor, Entry, Hash, Moves, Ops, Order, Outline, Outlines, Phase, Standing,
+        };
+    }
 
     /// The plate T1.1 built by hand, for the tests of the crates above
     /// (feature `test-fixtures`, enabled only as a dev-dependency).

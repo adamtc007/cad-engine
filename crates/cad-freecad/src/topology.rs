@@ -9,8 +9,11 @@
 //! else of the kernel's naming leaves this crate.
 
 use cad_board::api::{
-    Curve, Curve2, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Swept, Topology, Vec3,
-    VertexInfo, ViewEdge, ViewGeometry, ViewVertex,
+    drawing::{Curve2, ViewEdge, ViewGeometry, ViewVertex},
+    shape::{
+        Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Swept, Topology, Vec3,
+        VertexInfo,
+    },
 };
 
 use crate::run::Report;

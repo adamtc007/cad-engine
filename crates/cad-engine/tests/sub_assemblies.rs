@@ -22,9 +22,12 @@
 
 mod common;
 
-use cad_board::api::{InterfaceGeometry, PartFacts, PartSource};
-use cad_engine::api::{Failure, Outcome, Persistent, Status, build_file_with, check_design};
-use cad_vocab::api::Lexicon;
+use cad_board::api::assembly::{InterfaceGeometry, PartFacts, PartSource};
+use cad_engine::api::{
+    build::{Persistent, build_file_with, check_design},
+    outcome::{Failure, Outcome, Status},
+};
+use cad_vocab::api::lexicon::Lexicon;
 use std::path::{Path, PathBuf};
 
 const EXAMPLES: &str = "../../examples";
@@ -129,7 +132,7 @@ fn a_sub_assembly_comes_up_as_one_unit_with_its_recorded_facts() {
     let alone = |file: &str| {
         let dir = out.with_file_name(format!("alone-{file}"));
         let _ = std::fs::remove_dir_all(&dir);
-        let o = cad_engine::api::build_file(&path.with_file_name(file), &dir);
+        let o = cad_engine::api::build::build_file(&path.with_file_name(file), &dir);
         o.kernel().unwrap().volume
     };
     let made = alone("headstock-housing.cad")
@@ -341,10 +344,10 @@ fn what_a_sub_assembly_exposes_is_its_instances_interface_as_it_is() {
             "the layout is carried",
         ),
     ] {
-        let rep = cad_vocab::api::check_assembly(
+        let rep = cad_vocab::api::check::check_assembly(
             &format!("{}\n{line}", mated()),
             &lex,
-            &cad_vocab::api::Parts::new(),
+            &cad_vocab::api::check::Parts::new(),
             &offers(&lex),
         );
         assert!(
@@ -372,8 +375,8 @@ fn what_a_sub_assembly_exposes_is_its_instances_interface_as_it_is() {
 }
 
 /// The headstock's parts' interfaces, as their own files declare them.
-fn offers(lex: &Lexicon) -> cad_vocab::api::Offers {
-    let mut o = cad_vocab::api::Offers::new();
+fn offers(lex: &Lexicon) -> cad_vocab::api::check::Offers {
+    let mut o = cad_vocab::api::check::Offers::new();
     for f in [
         "headstock-housing.cad",
         "bearing-shell.cad",

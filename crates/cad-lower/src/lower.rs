@@ -4,16 +4,21 @@
 //! (the far corners of a rectangle, the radius of a circle), which the solver
 //! then moves to satisfy the constraints. Nothing here asks the kernel.
 
-use cad_board::api::{Ops, Order};
+use cad_board::api::core::{Ops, Order};
 use std::collections::HashSet;
 
 use cad_board::api::{
-    BalloonId, Board, BomItemFacts, BomTableId, DatumId, DatumKind, DimensionId, DimensionKind,
-    ExportFormat, ExportId, Exported, FaceInfo, FeatureKind, FeatureState, GroupId, GroupSlot,
-    RefId, Resolution, SectionSide, SheetId, SheetSize, SketchState, SolidOp, Surface, TurnAxis,
-    ViewId,
+    assembly::BomItemFacts,
+    board::{Board, FeatureState, SketchState, SolidOp, TurnAxis},
+    drawing::{
+        BalloonId, BomTableId, DimensionId, DimensionKind, ExportFormat, ExportId, Exported,
+        GroupId, GroupSlot, SectionSide, SheetId, SheetSize, ViewId,
+    },
+    kinds::{DatumKind, FeatureKind},
+    select::{DatumId, RefId, Resolution},
+    shape::{FaceInfo, Surface},
 };
-use cad_vocab::api::{
+use cad_vocab::api::program::{
     Axis, FeatureItem, Item, PatternItem, PatternKind, ProfileKind, Program, Seg, SketchItem,
 };
 
@@ -791,7 +796,7 @@ pub(crate) fn lower_drawing(
             tbd: board
                 .part_of(b.instance())
                 .and_then(|p| board.get(p))
-                .is_some_and(cad_board::api::Part::is_tbd),
+                .is_some_and(cad_board::api::assembly::Part::is_tbd),
         });
     }
     for id in board.iter::<BomTableId>() {
@@ -1099,7 +1104,7 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
         let id = board
             .iter::<DatumId>()
             .into_iter()
-            .find(|id| board.get(*id).map(cad_board::api::Datum::name) == Some(d.label()))
+            .find(|id| board.get(*id).map(cad_board::api::select::Datum::name) == Some(d.label()))
             .ok_or_else(unresolved)?;
         let Some(f) = board.datum_frame(id) else {
             if d.before() == count && board.resolution(id).is_none() {

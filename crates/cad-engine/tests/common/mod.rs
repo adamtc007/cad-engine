@@ -8,6 +8,6 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 pub(crate) fn normalised(fcstd: &Path) -> BTreeMap<String, String> {
-    cad_engine::api::normalised_document(fcstd)
+    cad_engine::api::conformance::normalised_document(fcstd)
         .unwrap_or_else(|e| panic!("{}: {e}", fcstd.display()))
 }

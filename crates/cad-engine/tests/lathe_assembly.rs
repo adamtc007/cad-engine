@@ -19,9 +19,12 @@
 
 mod common;
 
-use cad_board::api::{Phase, Standing};
-use cad_engine::api::{Outcome, Persistent, Status, build_file_with, check_design};
-use cad_vocab::api::Lexicon;
+use cad_board::api::core::{Phase, Standing};
+use cad_engine::api::{
+    build::{Persistent, build_file_with, check_design},
+    outcome::{Outcome, Status},
+};
+use cad_vocab::api::lexicon::Lexicon;
 use std::path::{Path, PathBuf};
 
 fn examples() -> PathBuf {
