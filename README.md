@@ -38,9 +38,9 @@ conformance report. In Zed's `settings.json`:
 ```json
 "context_servers": {
   "cad-mcp": {
-    "command": "/path/to/cad-engine-0.1.0/cad-mcp",
+    "command": "/path/to/cad-engine-0.1.0-macos-arm64/cad-mcp",
     "args": [],
-    "env": { "CAD_SUBSTRATE_DIR": "/path/to/cad-engine-0.1.0/substrate" }
+    "env": { "CAD_SUBSTRATE_DIR": "/path/to/cad-engine-0.1.0-macos-arm64/substrate" }
   }
 }
 ```
