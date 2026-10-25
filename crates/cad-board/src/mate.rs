@@ -11,7 +11,7 @@
 use crate::assembly::{InstanceId, PartInterface};
 use crate::board::{Board, BoardError};
 use crate::dof::MateKind;
-use crate::interface::{Fit, InterfaceKind, Layout};
+use crate::interface::{Fit, InterfaceKind, Layout, Thread};
 use crate::iso286::limits;
 use crate::kinds::EdgeKind;
 use crate::table::{Key, no_facts};
@@ -35,6 +35,10 @@ pub enum Mating {
     /// A journal pressed into a bore of its nominal: they share an axis and
     /// are one piece, a fixed joint (cad-core-005 OQ2).
     Pressed,
+    /// A threaded journal in a bore threaded alike: they share an axis, and
+    /// the turn about it carries the travel along it by the lead, a helical
+    /// joint (T6.3, the helical row).
+    Threaded,
 }
 
 impl Mating {
@@ -46,16 +50,19 @@ impl Mating {
             Mating::BoltPatterns => "bolt-pattern-on-bolt-pattern",
             Mating::AxisOnAxis => "axis-on-axis",
             Mating::Pressed => "journal-pressed-in-bore",
+            Mating::Threaded => "journal-threaded-in-bore",
         }
     }
 
     /// The joint it makes alone, by the mate table (V&S: Joints by mate
     /// pair): a journal in a bore and an axis on an axis are cylindrical, a
     /// face on a face planar, a bolt layout prismatic (the slide along the
-    /// holes remains), a journal pressed into a bore fixed.
+    /// holes remains), a journal pressed into a bore fixed, a threaded
+    /// journal in a bore threaded alike helical.
     pub fn joint(self) -> MateKind {
         match self {
             Mating::Pressed => MateKind::Fixed,
+            Mating::Threaded => MateKind::Screw,
             Mating::JournalInBore | Mating::AxisOnAxis => MateKind::Cylindrical,
             Mating::FaceOnFace => MateKind::Planar,
             Mating::BoltCircles | Mating::BoltPatterns => MateKind::Prismatic,
@@ -163,6 +170,9 @@ pub enum MateRefusal {
     Kinds { a: InterfaceKind, b: InterfaceKind },
     /// `pressed` is a journal pressed into a bore; these kinds are not one.
     NotPressed { a: InterfaceKind, b: InterfaceKind },
+    /// A threaded journal in a bore threaded otherwise (T6.3): both
+    /// designations named.
+    Threads { journal: String, bore: String },
     /// A journal in a bore of another nominal; the fit, as far as it is
     /// declared, named.
     Nominal {
@@ -213,6 +223,9 @@ impl MateRefusal {
             MateRefusal::Nominal { journal, bore, fit } => format!(
                 "a Ø{journal} journal does not run in a Ø{bore} bore ({fit}): a journal in a bore is of its nominal"
             ),
+            MateRefusal::Threads { journal, bore } => format!(
+                "a {journal} thread does not run in a {bore} one: a threaded journal in a threaded bore is of its thread, form, diameter and pitch"
+            ),
             MateRefusal::Layout {
                 mating,
                 expected,
@@ -249,6 +262,8 @@ pub struct Mate {
     ends: Box<[MateEnd; 2]>,
     mating: Mating,
     fit: Option<Result<FitReport, String>>,
+    /// A threaded journal in a threaded bore: the thread they share.
+    thread: Option<Thread>,
 }
 
 /// An interface's class, as a fit's report names it.
@@ -306,9 +321,11 @@ impl Mate {
             a: x.kind,
             b: y.kind,
         })?;
+        let mut thread = None;
         let fit = match mating {
-            Mating::JournalInBore | Mating::Pressed => {
+            Mating::JournalInBore | Mating::Pressed | Mating::Threaded => {
                 let (journal, bore) = if bore_second { (x, y) } else { (y, x) };
+                thread = threads(journal, bore)?;
                 Some(journal_in_bore(journal, bore)?)
             }
             Mating::BoltCircles | Mating::BoltPatterns => {
@@ -328,8 +345,14 @@ impl Mate {
         Ok(Mate {
             name: name.into(),
             ends: Box::new([a, b]),
-            mating,
+            // both threaded: the helical row
+            mating: if thread.is_some() {
+                Mating::Threaded
+            } else {
+                mating
+            },
             fit,
+            thread,
         })
     }
 
@@ -338,7 +361,7 @@ impl Mate {
     /// refused as `mate` refuses it.
     pub fn pressed(name: impl Into<String>, a: MateEnd, b: MateEnd) -> Result<Mate, MateRefusal> {
         let mut m = Mate::new(name, a, b)?;
-        if m.mating != Mating::JournalInBore {
+        if !matches!(m.mating, Mating::JournalInBore | Mating::Threaded) {
             let [x, y] = &*m.ends;
             return Err(MateRefusal::NotPressed {
                 a: x.offer.kind,
@@ -346,6 +369,7 @@ impl Mate {
             });
         }
         m.mating = Mating::Pressed;
+        m.thread = None;
         Ok(m)
     }
 
@@ -367,6 +391,25 @@ impl Mate {
     /// any other pair.
     pub fn fit(&self) -> Option<&Result<FitReport, String>> {
         self.fit.as_ref()
+    }
+
+    /// A threaded journal in a threaded bore: the thread they share, whose
+    /// pitch couples the turn to the travel; `None` for any other mate.
+    pub fn thread(&self) -> Option<Thread> {
+        self.thread
+    }
+}
+
+/// A journal in a bore, both threaded: their thread, which must be one; one
+/// or neither threaded, none (a thread may pass through a plain bore).
+fn threads(journal: &PartInterface, bore: &PartInterface) -> Result<Option<Thread>, MateRefusal> {
+    match (journal.thread, bore.thread) {
+        (Some(j), Some(b)) if j == b => Ok(Some(j)),
+        (Some(j), Some(b)) => Err(MateRefusal::Threads {
+            journal: j.designation(),
+            bore: b.designation(),
+        }),
+        (Some(_), None) | (None, Some(_) | None) => Ok(None),
     }
 }
 
@@ -467,6 +510,7 @@ mod tests {
             kind,
             nominal,
             fit: fit.and_then(Fit::parse),
+            thread: None,
             layout: None,
             geometry: None,
         }
@@ -531,6 +575,49 @@ mod tests {
             }
         );
         assert!(r.message().contains("H7/g6"), "{}", r.message());
+    }
+
+    /// The helical row (T6.3): a threaded journal in a bore threaded alike
+    /// is a helical joint, the thread on the mate; one threaded in a plain
+    /// bore runs in it as a journal does; red, threads that differ are
+    /// refused, both named.
+    #[test]
+    fn a_thread_in_a_thread_alike_is_helical_and_threads_that_differ_are_refused() {
+        let threaded = |kind, t: &str| PartInterface {
+            thread: Some(Thread::parse(t).unwrap()),
+            ..offer(kind, Some(16.0), None)
+        };
+        let screw = threaded(InterfaceKind::Journal, "Tr16x4");
+        let m = Mate::new(
+            "m",
+            end(0, screw.clone()),
+            end(1, threaded(InterfaceKind::Bore, "Tr16x4")),
+        )
+        .unwrap();
+        assert_eq!(m.mating(), Mating::Threaded);
+        assert_eq!(m.mating().joint(), MateKind::Screw);
+        assert_eq!(m.thread().map(Thread::pitch), Some(4.0));
+        let plain = offer(InterfaceKind::Bore, Some(16.0), None);
+        let m = Mate::new("m", end(0, screw.clone()), end(1, plain)).unwrap();
+        assert_eq!((m.mating(), m.thread()), (Mating::JournalInBore, None));
+        let r = Mate::new(
+            "m",
+            end(1, threaded(InterfaceKind::Bore, "M16x2")),
+            end(0, screw),
+        )
+        .unwrap_err();
+        assert_eq!(
+            r,
+            MateRefusal::Threads {
+                journal: "Tr16x4".to_owned(),
+                bore: "M16x2".to_owned()
+            }
+        );
+        assert!(
+            r.message().contains("Tr16x4") && r.message().contains("M16x2"),
+            "{}",
+            r.message()
+        );
     }
 
     /// Red: kinds that make no pair are refused naming both; and a mate is

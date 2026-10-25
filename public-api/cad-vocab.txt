@@ -25,6 +25,9 @@ pub cad_vocab::api::check::NamedWhy::NotAPlane(alloc::string::String)
 pub cad_vocab::api::check::NamedWhy::NotAPoint3
 pub cad_vocab::api::check::NamedWhy::NotAPointList(alloc::string::String)
 pub cad_vocab::api::check::NamedWhy::NotARotation
+pub cad_vocab::api::check::NamedWhy::NotAThread
+pub cad_vocab::api::check::NamedWhy::NotAThread::given: alloc::string::String
+pub cad_vocab::api::check::NamedWhy::NotAThread::why: alloc::string::String
 pub cad_vocab::api::check::NamedWhy::NotAnAxis(alloc::string::String)
 pub cad_vocab::api::check::NamedWhy::NotAnEnvelope
 pub cad_vocab::api::check::NamedWhy::NotForTbd
@@ -627,6 +630,7 @@ pub cad_vocab::api::read::Ty::Sketch
 pub cad_vocab::api::read::Ty::Solid
 pub cad_vocab::api::read::Ty::Terminator
 pub cad_vocab::api::read::Ty::Text
+pub cad_vocab::api::read::Ty::Thread
 pub cad_vocab::api::read::Ty::View
 pub cad_vocab::api::read::Ty::Views
 impl core::clone::Clone for cad_vocab::api::read::Ty

@@ -160,7 +160,14 @@ fn the_tailstock_slides_on_the_rear_way_on_centre_with_the_spindle() {
         .dof
         .each
         .iter()
-        .map(|i| (i.name.as_str(), i.dof, i.freedoms.clone(), i.pending))
+        .map(|i| {
+            (
+                i.name.as_str(),
+                i.dof,
+                i.freedoms.iter().map(String::as_str).collect(),
+                i.pending,
+            )
+        })
         .collect();
     let any = vec![
         "along x", "along y", "along z", "about x", "about y", "about z",
@@ -236,7 +243,11 @@ fn the_carriage_slides_on_the_front_way_clear_of_the_tailstock() {
     let a = o.assembly().unwrap();
     let c = a.dof.each.iter().find(|i| i.name == "carriage-1").unwrap();
     assert_eq!(
-        (c.dof, c.freedoms.clone(), c.pending),
+        (
+            c.dof,
+            c.freedoms.iter().map(String::as_str).collect::<Vec<_>>(),
+            c.pending
+        ),
         (1, vec!["along x"], false)
     );
     let at = |n: &str| o.instances().iter().find(|i| i.name == n).unwrap();

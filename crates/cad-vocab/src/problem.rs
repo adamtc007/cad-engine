@@ -64,6 +64,12 @@ pub enum NamedWhy {
     NotARotation,
     /// An instance's interface exposed outward carries its part's layout.
     Carried,
+    /// A thread was asked for and the word given is not a designation, or
+    /// not the interface's (T6.3): what was given, and why.
+    NotAThread {
+        given: String,
+        why: String,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -427,6 +433,7 @@ pub(crate) fn mate_problem(what: String, refusal: &MateRefusal) -> ProblemKind {
             MateRefusal::Unsolved { .. } => "C0071",
             MateRefusal::PlacedTwice { .. } => "C0072",
             MateRefusal::PlacedOff { .. } => "C0086",
+            MateRefusal::Threads { .. } => "C0087",
             MateRefusal::Unmet { .. } => "C0073",
             MateRefusal::Inconsistent { .. } => "C0070",
         },
@@ -743,6 +750,9 @@ impl ProblemKind {
                 NamedWhy::NotAnAxis(given) => {
                     format!("`:{key}` of `{word}` takes `x`, `y` or `z`, found `{given}`")
                 }
+                NamedWhy::NotAThread { given, why } => format!(
+                    "`:{key}` of `{word}` takes a thread, `M<major>x<pitch>` (ISO metric, `M16x2`) or `Tr<major>x<pitch>` (trapezoidal, `Tr16x4`), in mm, found `{given}`: {why}"
+                ),
                 NamedWhy::NotOneOf { given, ty } => format!(
                     "`:{key}` of `{word}` takes a {} ({}), found `{given}`",
                     ty.name(),

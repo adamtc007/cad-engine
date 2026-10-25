@@ -2399,7 +2399,8 @@ impl<'a> Machine<'a> {
                     || entry.is_some_and(|e| {
                         e.signature.named.iter().chain(&e.optional).any(|p| {
                             p.label == *key
-                                && (p.ty.names().is_some() || matches!(p.ty, Ty::Path | Ty::Plane))
+                                && (p.ty.names().is_some()
+                                    || matches!(p.ty, Ty::Path | Ty::Plane | Ty::Thread))
                         })
                     }) =>
                 {
@@ -2783,6 +2784,17 @@ impl<'a> Machine<'a> {
                                 problem(NamedWhy::NotOneOf {
                                     given: n.clone(),
                                     ty,
+                                }),
+                                g.loc,
+                            );
+                        }
+                    }
+                    (NamedValue::Name(n), Ty::Thread) => {
+                        if let Err(why) = cad_board::api::assembly::Thread::parse(n) {
+                            self.problem(
+                                problem(NamedWhy::NotAThread {
+                                    given: n.clone(),
+                                    why: why.to_owned(),
                                 }),
                                 g.loc,
                             );

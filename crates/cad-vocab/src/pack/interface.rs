@@ -4,7 +4,7 @@
 
 use cad_board::api::core::{Ops, Order};
 use cad_board::api::{
-    assembly::{Fit, Interface, InterfaceKind, Layout},
+    assembly::{Fit, Interface, InterfaceKind, Layout, Thread},
     board::Reference,
     select::{ElementSet, Query, RefExpr, Resolution, resolve_at},
     shape::Topology,
@@ -216,6 +216,8 @@ impl Machine<'_> {
         // the kind was checked with the named values; what it needs is checked here
         let kind = named_name(named, "kind").and_then(InterfaceKind::parse)?;
         let fit = named_name(named, "fit").and_then(Fit::parse);
+        // the designation was checked with the named values (T6.3)
+        let thread = named_name(named, "thread").and_then(|t| Thread::parse(t).ok());
         let nominal = named.iter().find_map(|n| match &n.value {
             NamedValue::Lit(l) if n.key == "nominal" => Some(*l),
             NamedValue::Lit(_)
@@ -260,6 +262,36 @@ impl Machine<'_> {
         for key in needs {
             if !named.iter().any(|n| n.key == *key) {
                 wrong.push(named_problem(key, NamedWhy::Missing));
+            }
+        }
+        // a thread is a journal's or a bore's, at its major diameter
+        if let Some(t) = thread {
+            match (kind, tbd, nominal.and_then(|l| l.value)) {
+                (_, Some(_), _) => wrong.push(named_problem("thread", NamedWhy::NotForTbd)),
+                (InterfaceKind::Journal | InterfaceKind::Bore, None, Some(d))
+                    if (d - t.major()).abs() > 1e-9 =>
+                {
+                    wrong.push(named_problem(
+                        "thread",
+                        NamedWhy::NotAThread {
+                            given: t.designation(),
+                            why: format!(
+                                "its major diameter is Ø{}, and the interface's nominal Ø{d}",
+                                t.major()
+                            ),
+                        },
+                    ));
+                }
+                (InterfaceKind::Journal | InterfaceKind::Bore, None, _) => {}
+                (
+                    InterfaceKind::Shoulder
+                    | InterfaceKind::BoltCircle
+                    | InterfaceKind::BoltPattern
+                    | InterfaceKind::Face
+                    | InterfaceKind::Axis,
+                    None,
+                    _,
+                ) => wrong.push(named_problem("thread", NamedWhy::Unknown)),
             }
         }
         if tbd.is_some() {
@@ -367,7 +399,8 @@ impl Machine<'_> {
             nominal.and_then(|l| l.value),
             fit,
             layout,
-        );
+        )
+        .with_thread(thread);
         let id = match self.board.add(interface) {
             Ok(id) => id,
             Err(err) => {

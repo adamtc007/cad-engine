@@ -326,7 +326,7 @@ impl core::fmt::Debug for cad_engine::api::outcome::ForkFacts
 pub fn cad_engine::api::outcome::ForkFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::outcome::InstanceDofFacts
 pub cad_engine::api::outcome::InstanceDofFacts::dof: u32
-pub cad_engine::api::outcome::InstanceDofFacts::freedoms: alloc::vec::Vec<&'static str>
+pub cad_engine::api::outcome::InstanceDofFacts::freedoms: alloc::vec::Vec<alloc::string::String>
 pub cad_engine::api::outcome::InstanceDofFacts::name: alloc::string::String
 pub cad_engine::api::outcome::InstanceDofFacts::pending: bool
 impl core::clone::Clone for cad_engine::api::outcome::InstanceDofFacts

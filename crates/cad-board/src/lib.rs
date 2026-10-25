@@ -135,7 +135,7 @@ pub mod api {
         };
         pub use crate::bom::{Bom, BomId, BomItemFacts};
         pub use crate::interface::{
-            FIT_CLASSES, Fit, Interface, InterfaceId, InterfaceKind, Layout, Mismatch,
+            FIT_CLASSES, Fit, Interface, InterfaceId, InterfaceKind, Layout, Mismatch, Thread,
         };
         pub use crate::mate::{FitReport, Mate, MateEnd, MateId, MateRefusal, Mating};
         pub use crate::solve::{Mobility, NECESSARY_NOT_SUFFICIENT, Verification};

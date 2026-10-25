@@ -9,7 +9,9 @@
 //! whose normals are not parallel a prismatic one (5), the slide along the
 //! line their planes meet in, and a journal or axis with a face along it (a
 //! key on a flat) a prismatic one, free along the axis only (cad-core-012
-//! ruling 3, T6.2). Anything
+//! ruling 3, T6.2); a threaded journal in a bore threaded alike a helical
+//! one (5), the turn about the axis carrying the travel along it by the lead
+//! (T6.3). Anything
 //! else on one pair is over-constrained, or not yet solved (Law 8). A mate
 //! between two instances already joined through others closes a loop: the
 //! tree places from its first path (nearest the ground, then in board
@@ -162,10 +164,12 @@ enum Slide {
 
 /// What the mates on a pair would slide by, were they prismatic.
 fn slide(matings: &[Mating]) -> Slide {
-    if matings
-        .iter()
-        .any(|m| matches!(m, Mating::JournalInBore | Mating::AxisOnAxis))
-    {
+    if matings.iter().any(|m| {
+        matches!(
+            m,
+            Mating::JournalInBore | Mating::AxisOnAxis | Mating::Threaded
+        )
+    }) {
         Slide::Axis
     } else if matings.iter().all(|m| *m == Mating::FaceOnFace) {
         Slide::Faces
@@ -179,9 +183,32 @@ fn slide(matings: &[Mating]) -> Slide {
 /// a planar joint's by the face it seats on (the tailstock on the way: along
 /// x, along y, about z), a cylindrical, revolute or keyed one's by its axis,
 /// a slide on two faces by the line they meet in (T6.1, cad-core-012 rulings
-/// 1 and 2); a bolt layout alone's along the holes.
-fn freedoms(joint: Option<MateKind>, line: Option<Vec3>, slide: Slide) -> &'static [&'static str] {
+/// 1 and 2); a bolt layout alone's along the holes; a helical one's along
+/// its axis by its lead per turn about it (T6.3).
+fn freedoms(
+    joint: Option<MateKind>,
+    line: Option<Vec3>,
+    slide: Slide,
+    lead: Option<f64>,
+) -> Vec<String> {
     let axis = line.and_then(frame_axis);
+    if let (Some(MateKind::Screw), Some(lead)) = (joint, lead) {
+        let along = match axis {
+            Some(0) => "x",
+            Some(1) => "y",
+            Some(2) => "z",
+            Some(_) | None => "the axis",
+        };
+        return vec![format!("along {along} by {lead} mm per turn about {along}")];
+    }
+    named(joint, axis, slide)
+        .iter()
+        .map(|f| (*f).to_owned())
+        .collect()
+}
+
+/// The freedoms a joint leaves, by its kind and the frame axis its line is.
+fn named(joint: Option<MateKind>, axis: Option<usize>, slide: Slide) -> &'static [&'static str] {
     match joint {
         None => &[
             "along x", "along y", "along z", "about x", "about y", "about z",
@@ -251,6 +278,8 @@ pub struct Mobility {
     line: Option<Vec3>,
     /// What a prismatic joint slides by.
     slide: Slide,
+    /// A helical joint's lead, in mm per turn: its thread's pitch.
+    lead: Option<f64>,
 }
 
 impl Mobility {
@@ -270,11 +299,11 @@ impl Mobility {
     }
 
     /// The freedoms it has left, named.
-    pub fn freedoms(&self) -> &'static [&'static str] {
+    pub fn freedoms(&self) -> Vec<String> {
         match (self.grounded, self.pending) {
-            (true, _) => &[],
-            (false, true) => freedoms(None, None, Slide::Holes),
-            (false, false) => freedoms(self.joint, self.line, self.slide),
+            (true, _) => Vec::new(),
+            (false, true) => freedoms(None, None, Slide::Holes, None),
+            (false, false) => freedoms(self.joint, self.line, self.slide, self.lead),
         }
     }
 
@@ -557,6 +586,7 @@ impl Board {
                     mates: Vec::new(),
                     line: None,
                     slide: Slide::Holes,
+                    lead: None,
                 },
             );
             order.push(root);
@@ -588,6 +618,7 @@ impl Board {
                             mates: on.clone(),
                             line: joint.and_then(|j| self.line(parent, &ms, j, slide)),
                             slide,
+                            lead: ms.iter().find_map(|m| m.thread()).map(|t| t.pitch()),
                         },
                     );
                     order.push(child);
@@ -640,16 +671,14 @@ impl Board {
         });
         match (joint, slide) {
             (MateKind::Planar, _) => normals.first().copied(),
-            (MateKind::Cylindrical | MateKind::Revolute, _)
+            (MateKind::Cylindrical | MateKind::Revolute | MateKind::Screw, _)
             | (MateKind::Prismatic, Slide::Axis) => axis,
             (MateKind::Prismatic, Slide::Faces) => match normals.as_slice() {
                 [a, b] => unit(cross(*a, *b)),
                 _ => None,
             },
             (MateKind::Prismatic, Slide::Holes)
-            | (MateKind::Fixed | MateKind::Screw | MateKind::Ball | MateKind::PointOnPlane, _) => {
-                None
-            }
+            | (MateKind::Fixed | MateKind::Ball | MateKind::PointOnPlane, _) => None,
         }
     }
 
@@ -1106,6 +1135,7 @@ mod tests {
             kind: InterfaceKind::Face,
             nominal: None,
             fit: None,
+            thread: None,
             layout: None,
             geometry: Some(InterfaceGeometry::Plane(PlaneSite {
                 origin,
@@ -1131,6 +1161,7 @@ mod tests {
             kind: InterfaceKind::BoltPattern,
             nominal: Some(8.0),
             fit: None,
+            thread: None,
             layout: Some(Layout::Pattern {
                 count: 4,
                 across: 80.0,
@@ -1150,6 +1181,7 @@ mod tests {
             kind,
             nominal: Some(40.0),
             fit: None,
+            thread: None,
             layout: None,
             geometry: Some(InterfaceGeometry::Cylinder(CylinderSite {
                 diameter: 40.0,
@@ -1249,7 +1281,7 @@ mod tests {
         mate(&mut b, "shaft-in-bore", (s, "journal"), (h, "bore"));
         // a cylindrical joint's freedoms named in the frame's axes where its
         // axis is one (cad-core-012 ruling 2)
-        assert_eq!(free(&b, s), (2, vec!["along z", "about z"]));
+        assert_eq!(free(&b, s), (2, strings(&["along z", "about z"])));
         assert_eq!(b.solve().unwrap(), [c1, c2, s]);
         let at = |i: InstanceId| b.get(i).unwrap().placement();
         assert_eq!(
@@ -1321,7 +1353,7 @@ mod tests {
         assert_eq!(m.joint(), Some(MateKind::Planar));
         assert_eq!(
             (m.dof(), m.freedoms()),
-            (3, &["along x", "along y", "about z"][..])
+            (3, strings(&["along x", "along y", "about z"]))
         );
         // not placed by hand: its freedoms at zero from its frame
         b.solve().unwrap();
@@ -1386,7 +1418,7 @@ mod tests {
         assert_eq!(cap_1.joint(), Some(MateKind::Prismatic));
         assert_eq!(
             (cap_1.dof(), cap_1.freedoms()),
-            (1, &["along the holes"][..])
+            (1, strings(&["along the holes"]))
         );
         assert_eq!(b.solve().unwrap(), [c]);
         assert_eq!(
@@ -1470,13 +1502,17 @@ mod tests {
     }
 
     /// The freedom left to one instance, named, and its dof.
-    fn free(b: &Board, i: InstanceId) -> (u32, Vec<&'static str>) {
+    fn free(b: &Board, i: InstanceId) -> (u32, Vec<String>) {
         let m = b
             .mobility()
             .into_iter()
             .find(|m| m.instance() == i)
             .unwrap();
-        (m.dof(), m.freedoms().to_vec())
+        (m.dof(), m.freedoms())
+    }
+
+    fn strings(names: &[&str]) -> Vec<String> {
+        names.iter().map(|n| (*n).to_owned()).collect()
     }
 
     /// Row (i), a tongue in a track (the tailstock, T6.2): its underside on
@@ -1519,7 +1555,7 @@ mod tests {
         };
         let mut b = Board::new();
         let base_1 = way(&mut b, 170.0);
-        assert_eq!(free(&b, base_1), (1, vec!["along x"]));
+        assert_eq!(free(&b, base_1), (1, strings(&["along x"])));
         // from its frame: moved 10 across onto the rail and 140 up onto the way
         b.solve().unwrap();
         assert_eq!(
@@ -1573,7 +1609,7 @@ mod tests {
         b.record_fact(s_1, InstanceFact::Ground).unwrap();
         mate(&mut b, "on-the-floor", (x_1, "under"), (s_1, "floor"));
         mate(&mut b, "on-the-flank", (x_1, "flank"), (s_1, "flank"));
-        assert_eq!(free(&b, x_1), (1, vec!["along y"]));
+        assert_eq!(free(&b, x_1), (1, strings(&["along y"])));
         b.solve().unwrap();
         // up 3 onto the floor, and across so the flank meets the flank
         let at = b.get(x_1).unwrap().placement();
@@ -1611,6 +1647,60 @@ mod tests {
         mate(&mut b, "on-the-flank", (x_1, "flank"), (s_1, "flank"));
         let (_, why) = b.solve().unwrap_err();
         assert!(why.message().contains("another angle"), "{}", why.message());
+    }
+
+    /// The helical row (T6.3), a nut on a leadscrew: the screw grounded, its
+    /// threaded span Tr16x4 along x, the nut's threaded bore on it: one
+    /// freedom, the travel along x coupled to the turn about x by the lead,
+    /// named so; placed on the axis, the travel at zero from its frame.
+    #[test]
+    fn a_nut_on_a_screw_travels_by_the_lead_per_turn() {
+        let along_x = |name: &str, kind, point: Vec3| PartInterface {
+            thread: Some(crate::interface::Thread::parse("Tr16x4").unwrap()),
+            nominal: Some(16.0),
+            geometry: Some(InterfaceGeometry::Cylinder(CylinderSite {
+                direction: [1.0, 0.0, 0.0],
+                diameter: 16.0,
+                ..cylinder(point, 480.0)
+            })),
+            ..journal(name, kind, point)
+        };
+        let mut b = Board::new();
+        let screw = made(
+            &mut b,
+            "screw",
+            vec![along_x(
+                "screw",
+                InterfaceKind::Journal,
+                [60.0, 120.0, 126.0],
+            )],
+            [600.0, 16.0, 16.0],
+        );
+        let nut = made(
+            &mut b,
+            "nut",
+            vec![along_x("nut", InterfaceKind::Bore, [0.0, 20.0, 14.0])],
+            [40.0, 40.0, 28.0],
+        );
+        let screw_1 = b.add_instance("screw-1", screw).unwrap();
+        let nut_1 = b.add_instance("nut-1", nut).unwrap();
+        b.record_fact(screw_1, InstanceFact::Ground).unwrap();
+        mate(&mut b, "on-the-screw", (nut_1, "nut"), (screw_1, "screw"));
+        let m = b
+            .mobility()
+            .into_iter()
+            .find(|m| m.instance() == nut_1)
+            .unwrap();
+        assert_eq!(m.joint(), Some(MateKind::Screw));
+        assert_eq!(
+            free(&b, nut_1),
+            (1, strings(&["along x by 4 mm per turn about x"]))
+        );
+        b.solve().unwrap();
+        assert_eq!(
+            b.get(nut_1).unwrap().placement(),
+            Placement::new([0.0, 100.0, 112.0], [0.0, 0.0, 1.0], 0.0)
+        );
     }
 
     /// Row (ii), a key on a flat (the quill, T6.2): a journal in its bore and
@@ -1655,7 +1745,7 @@ mod tests {
         };
         let mut b = Board::new();
         let q = keyed(&mut b, 16.0);
-        assert_eq!(free(&b, q), (1, vec!["along x"]));
+        assert_eq!(free(&b, q), (1, strings(&["along x"])));
         b.solve().unwrap();
         assert_eq!(
             b.get(q).unwrap().placement(),

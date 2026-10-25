@@ -159,7 +159,13 @@ fn the_carriage_leaves_the_cross_slide_only_its_travel() {
         .each
         .iter()
         .filter(|i| i.dof > 0)
-        .map(|i| (i.name.as_str(), i.dof, i.freedoms.clone()))
+        .map(|i| {
+            (
+                i.name.as_str(),
+                i.dof,
+                i.freedoms.iter().map(String::as_str).collect(),
+            )
+        })
         .collect();
     assert_eq!(free, [("cross-slide-1", 1, vec!["along y"])]);
     assert_eq!(a.dof.mobility, 1, "{:?}", a.dof);

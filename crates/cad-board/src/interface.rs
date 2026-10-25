@@ -137,6 +137,70 @@ impl Fit {
     }
 }
 
+/// A thread's designation (T6.3, the ruling on cad-core-014): ISO metric
+/// `M16x2` or trapezoidal `Tr16x4`, its major diameter and its pitch in mm,
+/// single start, so the lead is the pitch. The helix is not modelled (Law 8):
+/// the geometry is a plain cylinder at the major diameter, and the thread is
+/// this nominal on the journal or bore that carries it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Thread {
+    trapezoidal: bool,
+    major: f64,
+    pitch: f64,
+}
+
+impl Thread {
+    /// The designation written, or why it is not one: `M` or `Tr`, the major
+    /// diameter, `x`, the pitch, each more than 0.
+    pub fn parse(designation: &str) -> Result<Thread, &'static str> {
+        let (trapezoidal, rest) = match designation.strip_prefix("Tr") {
+            Some(rest) => (true, rest),
+            None => match designation.strip_prefix('M') {
+                Some(rest) => (false, rest),
+                None => return Err("a thread is ISO metric (`M`) or trapezoidal (`Tr`)"),
+            },
+        };
+        let number = |s: &str| {
+            s.parse::<f64>()
+                .ok()
+                .filter(|v| v.is_finite() && s.starts_with(|c: char| c.is_ascii_digit()))
+        };
+        let Some((major, pitch)) = rest
+            .split_once('x')
+            .and_then(|(m, p)| number(m).zip(number(p)))
+        else {
+            return Err("its major diameter and its pitch are numbers in mm, `x` between them");
+        };
+        if major <= 0.0 {
+            return Err("its major diameter is more than 0");
+        }
+        if pitch <= 0.0 {
+            return Err("its pitch is more than 0");
+        }
+        Ok(Thread {
+            trapezoidal,
+            major,
+            pitch,
+        })
+    }
+
+    /// As the drawing office writes it: `Tr16x4`.
+    pub fn designation(self) -> String {
+        let form = if self.trapezoidal { "Tr" } else { "M" };
+        format!("{form}{}x{}", self.major, self.pitch)
+    }
+
+    /// The major diameter, in mm: the cylinder's.
+    pub fn major(self) -> f64 {
+        self.major
+    }
+
+    /// The pitch, in mm; single start, so the travel per turn (the lead).
+    pub fn pitch(self) -> f64 {
+        self.pitch
+    }
+}
+
 /// An interface on the board.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct InterfaceId(pub(crate) usize);
@@ -151,6 +215,8 @@ pub struct Interface {
     /// The nominal diameter, in mm, for a kind sized by one.
     pub(crate) nominal: Option<f64>,
     pub(crate) fit: Option<Fit>,
+    /// For a journal or bore: the thread it carries, if it is threaded.
+    pub(crate) thread: Option<Thread>,
     /// For a bolt circle or pattern: where its holes are.
     pub(crate) layout: Option<Layout>,
     /// Exposed outward by an assembly: the name of the interface of the
@@ -175,9 +241,15 @@ impl Interface {
             reference,
             nominal,
             fit,
+            thread: None,
             layout,
             through: None,
         }
+    }
+
+    /// The interface, threaded (a journal or bore: the check says which).
+    pub fn with_thread(self, thread: Option<Thread>) -> Interface {
+        Interface { thread, ..self }
     }
 
     /// An assembly's interface, named `name`, that is the interface `of` its
@@ -195,6 +267,7 @@ impl Interface {
             reference,
             nominal: of.nominal,
             fit: of.fit,
+            thread: of.thread,
             layout: of.layout,
             through: Some(of.name.clone()),
         }
@@ -229,6 +302,7 @@ impl Interface {
             kind: self.kind,
             nominal: self.nominal,
             fit: self.fit,
+            thread: self.thread,
             layout: self.layout,
             geometry: None,
         }
@@ -638,6 +712,34 @@ impl Interface {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A thread is `M` or `Tr`, its major diameter, `x`, its pitch (T6.3);
+    /// anything else is refused saying what one is, and a pitch of 0 too.
+    #[test]
+    fn a_thread_is_read_from_its_designation() {
+        let tr = Thread::parse("Tr16x4").unwrap();
+        assert_eq!((tr.major(), tr.pitch()), (16.0, 4.0));
+        assert_eq!(tr.designation(), "Tr16x4");
+        let m = Thread::parse("M16x1.5").unwrap();
+        assert_eq!(
+            (m.major(), m.pitch(), m.designation()),
+            (16.0, 1.5, "M16x1.5".to_owned())
+        );
+        assert_ne!(Thread::parse("M16x4"), Ok(tr));
+        for (bad, why) in [
+            ("UNC16x4", "metric"),
+            ("Acme16x4", "trapezoidal"),
+            ("M16", "`x` between"),
+            ("Trx4", "`x` between"),
+            ("M16x-2", "`x` between"),
+            ("M16xfine", "`x` between"),
+            ("Tr16x0", "pitch is more than 0"),
+            ("M0x2", "major diameter is more than 0"),
+        ] {
+            let e = Thread::parse(bad).unwrap_err();
+            assert!(e.contains(why), "{bad}: {e}");
+        }
+    }
 
     #[test]
     fn the_fit_table_holds_the_common_classes() {

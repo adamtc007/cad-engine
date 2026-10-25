@@ -130,10 +130,13 @@ pub enum Ty {
     /// named value, where the word that takes it is said once per point,
     /// each use labelled `name.1` … `name.n` (cad-core-005 ruling 1).
     Points,
+    /// A thread's designation, ISO metric `M16x2` or trapezoidal `Tr16x4`
+    /// (T6.3): only as a named value.
+    Thread,
 }
 
 impl Ty {
-    pub(crate) const ALL: [Ty; 40] = [
+    pub(crate) const ALL: [Ty; 41] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -174,6 +177,7 @@ impl Ty {
         Ty::Item,
         Ty::Element,
         Ty::Points,
+        Ty::Thread,
     ];
 
     pub(crate) fn name(self) -> &'static str {
@@ -218,6 +222,7 @@ impl Ty {
             Ty::Item => "item",
             Ty::Element => "element",
             Ty::Points => "[point2…]",
+            Ty::Thread => "thread",
         }
     }
 
@@ -285,7 +290,8 @@ impl Ty {
             | Ty::Rotation
             | Ty::Assembly
             | Ty::Element
-            | Ty::Points => None,
+            | Ty::Points
+            | Ty::Thread => None,
         }
     }
 

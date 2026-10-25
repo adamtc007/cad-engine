@@ -48,6 +48,7 @@ fn offers() -> Offers {
             kind: InterfaceKind::Journal,
             nominal: Some(40.0),
             fit: Fit::parse("g6"),
+            thread: None,
             layout: None,
             geometry: None,
         }],

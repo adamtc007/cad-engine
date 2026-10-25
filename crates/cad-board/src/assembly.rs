@@ -11,7 +11,7 @@ use board_core::api::Handle;
 use std::convert::Infallible;
 
 use crate::board::{Board, BoardError, PartId};
-use crate::interface::{Fit, InterfaceKind, Layout};
+use crate::interface::{Fit, InterfaceKind, Layout, Thread};
 use crate::kinds::EdgeKind;
 use crate::table::{Fact, Key, no_facts};
 use crate::topology::{Curve, Vec3, all3, zip3};
@@ -248,6 +248,8 @@ pub struct PartInterface {
     pub kind: InterfaceKind,
     pub nominal: Option<f64>,
     pub fit: Option<Fit>,
+    /// A journal's or bore's thread, if it is threaded (T6.3).
+    pub thread: Option<Thread>,
     pub layout: Option<Layout>,
     pub geometry: Option<InterfaceGeometry>,
 }

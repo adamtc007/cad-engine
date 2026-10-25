@@ -1005,7 +1005,7 @@ pub(crate) fn ledger(board: &Board) -> AssemblyDofFacts {
             .map(|m| InstanceDofFacts {
                 name: name(m.instance()),
                 dof: m.dof(),
-                freedoms: m.freedoms().to_vec(),
+                freedoms: m.freedoms(),
                 pending: m.pending(),
             })
             .collect(),

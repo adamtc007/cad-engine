@@ -1,0 +1,97 @@
+//! The feed (T6.3): the leadscrew, its two bearing blocks and the half-nut,
+//! each its own file, built on the kernel; and before them the helical row
+//! on two small parts, a threaded rod and a nut, built and mated.
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
+use cad_engine::api::{
+    build::build_file,
+    outcome::{Outcome, Status},
+};
+use std::path::Path;
+
+/// `files` written to a scratch directory of their own, and `top` built.
+fn scratch(name: &str, files: &[(&str, &str)], top: &str) -> Outcome {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    for (file, src) in files {
+        std::fs::write(dir.join(file), src).unwrap();
+    }
+    build_file(&dir.join(top), &dir.join("out"))
+}
+
+const ROD: &str = "xy sketch profile :at 0 mm
+  origin Ø16 mm shoulder :as end-1
+  100 mm journal :as span
+  Ø0 mm shoulder :as end-2
+  origin line :as axis
+end-sketch
+profile revolve :about x :as rod
+rod.span face-of expose :kind journal :nominal Ø16 mm :thread Tr16x4 :as screw
+";
+
+const NUT: &str = "xy sketch outline :at -15 mm
+  0 mm -15 mm at 20 mm 30 mm rect
+end-sketch
+outline 30 mm pad :as block
+block left-of sketch hole :from lower-left :at 0 mm
+  15 mm 15 mm at Ø16 mm circle
+end-sketch
+hole through pocket :as bored
+bored walls-of expose :kind bore :nominal Ø16 mm :thread Tr16x4 :as nut
+";
+
+const ON_THE_ROD: &str = "part \"rod.cad\" :as small-rod
+part \"nut.cad\" :as small-nut
+small-rod instance :as rod-1
+rod-1 ground
+small-nut instance :as nut-1
+nut-1.nut rod-1.screw mate :as on-the-rod
+";
+
+/// The helical row on the kernel: a rod turned Ø16 and threaded Tr16x4 over
+/// its span, a nut bored Ø16 through and threaded alike, each built (the
+/// thread a plain cylinder at the major diameter, Law 8); the nut on the
+/// rod: a threaded journal in a threaded bore, mobility 1, the nut's one
+/// freedom its travel along x by the lead per turn about x; placed on the
+/// rod's axis, its travel at zero from its frame.
+#[test]
+fn a_nut_on_a_threaded_rod_travels_by_the_lead_per_turn() {
+    let o = scratch(
+        "helical",
+        &[
+            ("rod.cad", ROD),
+            ("nut.cad", NUT),
+            ("on-the-rod.cad", ON_THE_ROD),
+        ],
+        "on-the-rod.cad",
+    );
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    let a = o.assembly().unwrap();
+    let m = &a.mates[0];
+    assert_eq!((m.mating, m.state), ("journal-threaded-in-bore", "solved"));
+    let nut = a.dof.each.iter().find(|i| i.name == "nut-1").unwrap();
+    assert_eq!(
+        (nut.dof, nut.freedoms.clone()),
+        (1, vec!["along x by 4 mm per turn about x".to_owned()])
+    );
+    assert_eq!(a.dof.mobility, 1);
+    let at = o.instances().iter().find(|i| i.name == "nut-1").unwrap();
+    assert_eq!(at.placement.at(), [0.0, 0.0, 0.0]);
+}

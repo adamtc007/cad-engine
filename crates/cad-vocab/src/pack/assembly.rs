@@ -8,7 +8,7 @@ use cad_board::api::core::Ops;
 use cad_board::api::{
     assembly::{
         Fit, Instance, InstanceFact, InstanceId, Interface, InterfaceKind, Mate, MateEnd, MateId,
-        MateRefusal, Part, PartInterface, PartSource, Verification,
+        MateRefusal, Part, PartInterface, PartSource, Thread, Verification,
     },
     board::{BoardError, Reference},
     select::{Query, RefExpr},
@@ -303,6 +303,14 @@ impl Machine<'_> {
             wrong.push(mismatch(match of.fit {
                 Some(o) => format!("its fit is {}, not {}", o.class(), f.class()),
                 None => format!("it has no fit, and {} is written", f.class()),
+            }));
+        }
+        if let Some(t) = named_name(named, "thread").and_then(|t| Thread::parse(t).ok())
+            && of.thread != Some(t)
+        {
+            wrong.push(mismatch(match of.thread {
+                Some(o) => format!("its thread is {}, not {}", o.designation(), t.designation()),
+                None => format!("it is not threaded, and {} is written", t.designation()),
             }));
         }
         for key in ["count", "pcd", "at", "across", "by"] {

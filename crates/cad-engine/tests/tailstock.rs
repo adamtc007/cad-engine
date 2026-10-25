@@ -169,7 +169,13 @@ fn the_tailstock_leaves_the_quill_its_feed_and_the_screw_its_turn() {
         .each
         .iter()
         .filter(|i| i.dof > 0)
-        .map(|i| (i.name.as_str(), i.dof, i.freedoms.clone()))
+        .map(|i| {
+            (
+                i.name.as_str(),
+                i.dof,
+                i.freedoms.iter().map(String::as_str).collect(),
+            )
+        })
         .collect();
     assert_eq!(
         free,

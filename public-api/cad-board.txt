@@ -83,6 +83,9 @@ pub cad_board::api::assembly::MateRefusal::PlacedOff::why: alloc::string::String
 pub cad_board::api::assembly::MateRefusal::PlacedTwice
 pub cad_board::api::assembly::MateRefusal::PlacedTwice::instance: alloc::string::String
 pub cad_board::api::assembly::MateRefusal::SameInstance
+pub cad_board::api::assembly::MateRefusal::Threads
+pub cad_board::api::assembly::MateRefusal::Threads::bore: alloc::string::String
+pub cad_board::api::assembly::MateRefusal::Threads::journal: alloc::string::String
 pub cad_board::api::assembly::MateRefusal::Unmet
 pub cad_board::api::assembly::MateRefusal::Unmet::why: alloc::string::String
 pub cad_board::api::assembly::MateRefusal::Unsolved
@@ -102,6 +105,7 @@ pub cad_board::api::assembly::Mating::BoltPatterns
 pub cad_board::api::assembly::Mating::FaceOnFace
 pub cad_board::api::assembly::Mating::JournalInBore
 pub cad_board::api::assembly::Mating::Pressed
+pub cad_board::api::assembly::Mating::Threaded
 impl cad_board::api::assembly::Mating
 pub fn cad_board::api::assembly::Mating::joint(self) -> cad_board::api::ledger::MateKind
 pub fn cad_board::api::assembly::Mating::name(self) -> &'static str
@@ -320,6 +324,7 @@ pub fn cad_board::api::assembly::Interface::new(alloc::string::String, cad_board
 pub fn cad_board::api::assembly::Interface::nominal(&self) -> core::option::Option<f64>
 pub fn cad_board::api::assembly::Interface::offer(&self) -> cad_board::api::assembly::PartInterface
 pub fn cad_board::api::assembly::Interface::reference(&self) -> cad_board::api::select::RefId
+pub fn cad_board::api::assembly::Interface::with_thread(self, core::option::Option<cad_board::api::assembly::Thread>) -> cad_board::api::assembly::Interface
 impl board_core::handle::Node<cad_board::api::board::Cad> for cad_board::api::assembly::Interface
 pub type cad_board::api::assembly::Interface::Id = cad_board::api::assembly::InterfaceId
 impl core::clone::Clone for cad_board::api::assembly::Interface
@@ -368,6 +373,7 @@ pub fn cad_board::api::assembly::Mate::mating(&self) -> cad_board::api::assembly
 pub fn cad_board::api::assembly::Mate::name(&self) -> &str
 pub fn cad_board::api::assembly::Mate::new(impl core::convert::Into<alloc::string::String>, cad_board::api::assembly::MateEnd, cad_board::api::assembly::MateEnd) -> core::result::Result<cad_board::api::assembly::Mate, cad_board::api::assembly::MateRefusal>
 pub fn cad_board::api::assembly::Mate::pressed(impl core::convert::Into<alloc::string::String>, cad_board::api::assembly::MateEnd, cad_board::api::assembly::MateEnd) -> core::result::Result<cad_board::api::assembly::Mate, cad_board::api::assembly::MateRefusal>
+pub fn cad_board::api::assembly::Mate::thread(&self) -> core::option::Option<cad_board::api::assembly::Thread>
 impl board_core::handle::Node<cad_board::api::board::Cad> for cad_board::api::assembly::Mate
 pub type cad_board::api::assembly::Mate::Id = cad_board::api::assembly::MateId
 impl core::clone::Clone for cad_board::api::assembly::Mate
@@ -431,7 +437,7 @@ pub fn cad_board::api::assembly::Mismatch::fmt(&self, &mut core::fmt::Formatter<
 pub struct cad_board::api::assembly::Mobility
 impl cad_board::api::assembly::Mobility
 pub fn cad_board::api::assembly::Mobility::dof(&self) -> u32
-pub fn cad_board::api::assembly::Mobility::freedoms(&self) -> &'static [&'static str]
+pub fn cad_board::api::assembly::Mobility::freedoms(&self) -> alloc::vec::Vec<alloc::string::String>
 pub fn cad_board::api::assembly::Mobility::instance(&self) -> cad_board::api::assembly::InstanceId
 pub fn cad_board::api::assembly::Mobility::mates(&self) -> &[cad_board::api::assembly::MateId]
 pub fn cad_board::api::assembly::Mobility::parent(&self) -> core::option::Option<cad_board::api::assembly::InstanceId>
@@ -477,6 +483,7 @@ pub cad_board::api::assembly::PartInterface::kind: cad_board::api::assembly::Int
 pub cad_board::api::assembly::PartInterface::layout: core::option::Option<cad_board::api::assembly::Layout>
 pub cad_board::api::assembly::PartInterface::name: alloc::string::String
 pub cad_board::api::assembly::PartInterface::nominal: core::option::Option<f64>
+pub cad_board::api::assembly::PartInterface::thread: core::option::Option<cad_board::api::assembly::Thread>
 impl core::clone::Clone for cad_board::api::assembly::PartInterface
 pub fn cad_board::api::assembly::PartInterface::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_board::api::assembly::PartInterface
@@ -531,6 +538,19 @@ impl core::cmp::PartialEq for cad_board::api::assembly::SubAssemblyFacts
 pub fn cad_board::api::assembly::SubAssemblyFacts::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::assembly::SubAssemblyFacts
 pub fn cad_board::api::assembly::SubAssemblyFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::assembly::Thread
+impl cad_board::api::assembly::Thread
+pub fn cad_board::api::assembly::Thread::designation(self) -> alloc::string::String
+pub fn cad_board::api::assembly::Thread::major(self) -> f64
+pub fn cad_board::api::assembly::Thread::parse(&str) -> core::result::Result<cad_board::api::assembly::Thread, &'static str>
+pub fn cad_board::api::assembly::Thread::pitch(self) -> f64
+impl core::clone::Clone for cad_board::api::assembly::Thread
+pub fn cad_board::api::assembly::Thread::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::assembly::Thread
+pub fn cad_board::api::assembly::Thread::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::assembly::Thread
+pub fn cad_board::api::assembly::Thread::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::assembly::Thread
 pub const cad_board::api::assembly::FIT_CLASSES: [&str; 34]
 pub const cad_board::api::assembly::NECESSARY_NOT_SUFFICIENT: &str
 pub mod cad_board::api::board

@@ -393,7 +393,7 @@ pub struct AssemblyDofFacts {
 pub struct InstanceDofFacts {
     pub name: String,
     pub dof: u32,
-    pub freedoms: Vec<&'static str>,
+    pub freedoms: Vec<String>,
     pub pending: bool,
 }
 
