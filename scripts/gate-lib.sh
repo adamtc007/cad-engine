@@ -18,6 +18,12 @@ if [[ "${CAD_RUN_CACHE:-}" != off ]]; then
       echo Cargo.lock; } | LC_ALL=C sort | xargs shasum -a 256 | shasum -a 256 | cut -d' ' -f1)
   export CAD_RUN_CACHE_DIR CAD_RUN_CACHE_SALT
 fi
+# cad-mcp's tests run without the shared store: they test the server's own worker, started once
+# and reused (cad-asm-000 ruling 4), and its kept directory answering a second build
+# (cad-core-001 ruling 5), and a store hit would answer past both.
+UNSTORED_CRATES=(cad-mcp)
+unstored() { env -u CAD_RUN_CACHE_DIR -u CAD_RUN_CACHE_SALT "$@"; }
+is_unstored() { [[ " ${UNSTORED_CRATES[*]} " == *" $1 "* ]]; }
 GATE_NAMES=()
 GATE_SECS=()
 GATE_FAILED=()

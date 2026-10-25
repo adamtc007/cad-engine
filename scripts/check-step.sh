@@ -57,11 +57,13 @@ while read -r -u 3 kind rest; do
       args=(); for c in "${words[@]}"; do args+=(-p "$c"); done
       stage "pure: ${words[*]}" cargo test --profile "$GATE_PROFILE" "${args[@]}" ;;
     crate)
-      stage "crate: ${words[0]}" cargo test --profile "$GATE_PROFILE" -p "${words[0]}" ;;
+      run=(); is_unstored "${words[0]}" && run=(unstored)
+      stage "crate: ${words[0]}" ${run[@]+"${run[@]}"} cargo test --profile "$GATE_PROFILE" -p "${words[0]}" ;;
     tests)
+      run=(); is_unstored "${words[0]}" && run=(unstored)
       args=(); for t in "${words[@]:1}"; do args+=(--test "$t"); done
       stage "${words[0]}: $((${#words[@]} - 1)) test file(s)" \
-        cargo test --profile "$GATE_PROFILE" -p "${words[0]}" "${args[@]}" ;;
+        ${run[@]+"${run[@]}"} cargo test --profile "$GATE_PROFILE" -p "${words[0]}" "${args[@]}" ;;
     check-map) ;; # the impact-map stage above
     self-test)
       if [[ ${words[0]} == syntax ]]; then
