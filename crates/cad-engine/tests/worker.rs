@@ -97,11 +97,21 @@ fn the_worker_gives_what_the_per_run_kernel_gives() {
         );
         for file in ["Part.step", "spindle-housing-drawing.dxf"] {
             if let (Ok(x), Ok(y)) = (std::fs::read(a.join(file)), std::fs::read(b.join(file))) {
-                // a STEP file carries a timestamp line; compare the rest
+                // a STEP file carries a timestamp line; and the id OCCT gives
+                // each step's product's usage is a counter the process keeps
+                // across exports, as FreeCAD's object ids are (V&S "What the
+                // same document means"): compare the rest
                 let body = |v: &[u8]| {
                     String::from_utf8_lossy(v)
                         .lines()
                         .filter(|l| !l.starts_with("FILE_NAME"))
+                        .map(|l| match l.split_once("NEXT_ASSEMBLY_USAGE_OCCURRENCE('") {
+                            Some((head, tail)) => format!(
+                                "{head}NEXT_ASSEMBLY_USAGE_OCCURRENCE('{}",
+                                tail.split_once('\'').map_or(tail, |(_, rest)| rest)
+                            ),
+                            None => l.to_owned(),
+                        })
                         .collect::<Vec<_>>()
                         .join("\n")
                 };
