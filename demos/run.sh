@@ -32,7 +32,7 @@ run_one() {
   ex=$(example_of "$demo") || { echo "demos: no demo \`$demo\` (${DEMOS[*]})" >&2; return 2; }
   echo "== $demo (examples/$ex.cad)"
   local ok=0
-  cargo run -q --release -p cad-engine --example conformance -- --only "$ex" || ok=1
+  cargo run -q --profile test-release -p cad-engine --example conformance -- --only "$ex" || ok=1
   echo "-- the build's facts (the baseline's, every one compared above)"
   awk -F'\t' -v ex="$ex" '$1 == ex && $2 !~ /^(fcstd|interference|export)\./' "$FACTS" | cut -f2- | cut -c1-200
   # the README's facts, each the baseline's: with nothing differing, the build's

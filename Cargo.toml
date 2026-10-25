@@ -79,6 +79,13 @@ tokio      = { version = "1", features = ["rt-multi-thread", "macros", "io-util"
 [profile.release]
 debug = 1
 
+# The one profile every gate test runs in (AGENTS rule 3 (a), cad-te-001): release, with the
+# overflow checks and debug assertions a debug build would have given the tests.
+[profile.test-release]
+inherits = "release"
+overflow-checks = true
+debug-assertions = true
+
 # The release binary (cad-core-006, T4 exit): the release profile without its
 # line tables and symbols, built by scripts/release.sh and signed by the owner.
 [profile.dist]

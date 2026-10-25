@@ -22,7 +22,7 @@
 # target/conformance/<version>-vs-1.1.4.md. Tranche exit only, never inline.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-run() { cargo run -q --release -p cad-engine --example conformance -- "$@"; }
+run() { cargo run -q --profile test-release -p cad-engine --example conformance -- "$@"; }
 run "$@"
 status=$?
 if [[ -n "${FREECAD_NEXT:-}" && " $* " != *" --record "* && " $* " != *" --repeat "* ]]; then

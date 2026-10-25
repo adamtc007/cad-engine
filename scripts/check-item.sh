@@ -4,10 +4,11 @@
 # checks. No GUI, no repeats, no fuzz, no volume (those are check-exit).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-scripts/check-all.sh
-scripts/conformance.sh
-demos/run.sh all
-scripts/substrate-map.py --check
-scripts/euler-catalogue.py --check
-python3 -I scripts/test_register.py
+source scripts/gate-lib.sh
+stage check-all scripts/check-all.sh
+stage conformance scripts/conformance.sh
+stage demos demos/run.sh all
+stage substrate-map scripts/substrate-map.py --check
+stage euler-catalogue scripts/euler-catalogue.py --check
+stage register-test python3 -I scripts/test_register.py
 echo "check-item: green"
