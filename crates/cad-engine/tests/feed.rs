@@ -13,6 +13,8 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
+mod common;
+
 use cad_board::api::assembly::InterfaceId;
 use cad_board::api::core::Ops;
 use cad_engine::api::{
@@ -209,5 +211,123 @@ fn the_half_nut_is_threaded_to_the_screw_and_bolted_to_the_seat() {
     assert_eq!(
         threads(&o)[2],
         ("nut".to_owned(), Some("Tr16x4".to_owned()))
+    );
+}
+
+fn assembled(out: &str) -> Outcome {
+    let o = build_file(
+        &examples().join("feed.cad"),
+        &Path::new("target/feed-out").join(out),
+    );
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    o
+}
+
+/// The two blocks grounded where they are bolted, the screw running in the
+/// left by its journal and held along its axis by its thread's start (a
+/// journal and a face across it: revolute), its journal in the right a loop
+/// mate verified, not solved; the half-nut on the screw by the helical row.
+/// Mobility 2: `screw-1 about x`, and `nut-1 along x by 4 mm per turn about
+/// x`, the travel the screw's turn gives it (standing ruling 4); every mate
+/// solved or verified, nothing interfering, the nut at its place on the
+/// thread, x 320, and the screw where its thread's start puts it, x 10.
+#[test]
+fn the_feed_turns_the_screw_and_the_nut_travels_by_its_lead() {
+    let o = assembled("mobility");
+    let a = o.assembly().unwrap();
+    assert_eq!(a.instances, 4);
+    let free: Vec<(&str, u32, Vec<&str>)> = a
+        .dof
+        .each
+        .iter()
+        .filter(|i| i.dof > 0)
+        .map(|i| {
+            (
+                i.name.as_str(),
+                i.dof,
+                i.freedoms.iter().map(String::as_str).collect(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        free,
+        [
+            ("screw-1", 1, vec!["about x"]),
+            ("nut-1", 1, vec!["along x by 4 mm per turn about x"])
+        ]
+    );
+    assert_eq!(a.dof.mobility, 2, "{:?}", a.dof);
+    let state = |m: &str| a.mates.iter().find(|x| x.name == m).unwrap().state;
+    assert_eq!(
+        ["running-left", "held", "running-right", "on-the-screw"].map(state),
+        ["solved", "solved", "consistent", "solved"]
+    );
+    let joint = |m: &str| a.mates.iter().find(|x| x.name == m).unwrap().mating;
+    assert_eq!(joint("on-the-screw"), "journal-threaded-in-bore");
+    assert!(
+        a.interference.iter().all(|i| !i.interferes),
+        "{:?}",
+        a.interference
+    );
+    let at = |n: &str| o.instances().iter().find(|i| i.name == n).unwrap();
+    assert_eq!(at("screw-1").placement.at(), [10.0, 120.0, 126.0]);
+    assert_eq!(at("nut-1").placement.at(), [320.0, 120.0, 126.0]);
+    assert_eq!(at("right-block-1").placement.at(), [540.0, 120.0, 126.0]);
+    let names: Vec<&str> = o.interfaces().iter().map(|i| i.name.as_str()).collect();
+    assert_eq!(
+        names,
+        [
+            "left-foot",
+            "left-bolts",
+            "right-foot",
+            "right-bolts",
+            "nut-seat",
+            "nut-bolts",
+            "handwheel-end"
+        ]
+    );
+}
+
+/// The bill: three parts, the block two off; a balloon on each instance; the
+/// section through the screw's axis; the centre's height and the seat's
+/// above the feet, read back; DXF.
+#[test]
+fn the_feed_is_billed_ballooned_sectioned_and_dimensioned() {
+    let o = assembled("drawn");
+    let a = o.assembly().unwrap();
+    let bill: Vec<(&str, u32)> = a
+        .bom
+        .as_ref()
+        .unwrap()
+        .iter()
+        .map(|i| (i.part.as_str(), i.count))
+        .collect();
+    assert_eq!(
+        bill,
+        [
+            ("feed-bearing-block", 2),
+            ("feed-leadscrew", 1),
+            ("feed-half-nut", 1)
+        ]
+    );
+    assert_eq!(a.balloons.len(), 4, "{:?}", a.balloons);
+    for (name, v) in [("centre-height", 16.0), ("seat-height", 30.0)] {
+        let d = o.dimensions().iter().find(|d| d.name == name).unwrap();
+        assert_eq!((d.predicted, d.measured), (Some(v), Some(v)), "{d:?}");
+    }
+    assert!(Path::new("target/feed-out/drawn/feed.dxf").is_file());
+    let doc = common::normalised(Path::new("target/feed-out/drawn/Assembly.FCStd"));
+    assert!(
+        doc.get("Document.xml").is_some_and(
+            |x| x.contains(r#"type="TechDraw::DrawViewSection" name="screw_section""#)
+        ),
+        "{:?}",
+        doc.keys()
     );
 }

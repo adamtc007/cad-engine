@@ -1,0 +1,56 @@
+\ The lathe's feed (T6.3), a sub-assembly drawn in the lathe's frame (x along the bed from its left end, y across it
+\ from the front, z up from the floor), so in the lathe it stands where it is drawn: the leadscrew on the line the
+\ carriage's half-nut seat sets, y 120, its axis z 126 between the track's floor (110) and the seat (140); two bearing
+\ blocks bolted into the track, the left at x 20 to 60 under the headstock's seat block, the right at x 540 to 580; the
+\ screw's thread from x 60 to 540; and the half-nut on it, under the carriage's boss at x 320 to 360.
+\ The left block is grounded; the right is placed along the track and grounded too, as it is bolted down by the same
+\ track the left is (the lathe bolts the feed in by the left block's foot and bolts; the right's, on that one pair,
+\ would take it past fixed, so they stand as its place). The screw runs in the left block by its journal and is held
+\ along its axis by its thread's start on that block's inner face (a journal and a face across it: revolute, its one
+\ freedom about x); its journal in the right block closes a loop, and that mate is verified, not solved, as the
+\ headstock's second bearing is. The half-nut is on the screw by the helical row (a threaded journal in a bore threaded
+\ alike, Tr16x4): one freedom, along x by 4 mm per turn about x; its place, x 320, is its nominal along that freedom,
+\ so it sits on the thread 260 from its start. The helix is not modelled (Law 8): where along a turn the nut is, is
+\ not a fact the model has.
+part "feed-bearing-block.cad" :as feed-bearing-block                         ( -- part )
+part "feed-leadscrew.cad" :as feed-leadscrew                               ( -- part )
+part "feed-half-nut.cad" :as feed-half-nut                                 ( -- part )
+feed-bearing-block instance :as left-block-1                                ( part -- instance )
+left-block-1 place :at 20 mm 120 mm 126 mm                                  ( instance -- instance )
+left-block-1 ground                                                         ( instance -- )
+feed-bearing-block instance :as right-block-1                               ( part -- instance )
+right-block-1 place :at 540 mm 120 mm 126 mm                                ( instance -- instance )
+right-block-1 ground                                                        ( instance -- )
+feed-leadscrew instance :as screw-1                                         ( part -- instance )
+feed-half-nut instance :as nut-1                                           ( part -- instance )
+nut-1 place :at 320 mm 120 mm 126 mm                                        ( instance -- instance )
+screw-1.journal-left left-block-1.bore mate :as running-left                ( interface interface -- )
+screw-1.thread-start left-block-1.thrust-face mate :as held                 ( interface interface -- )
+screw-1.journal-right right-block-1.bore mate :as running-right             ( interface interface -- )
+nut-1.nut screw-1.screw mate :as on-the-screw                               ( interface interface -- )
+\ What the feed offers the lathe: the left block's foot and bolts, where it is bolted into the track; the right's, which
+\ the bed's other pattern meets; the half-nut's seat and bolts, the carriage's; and the handwheel's end.
+left-block-1.foot expose :kind face :as left-foot                           ( interface -- interface )
+left-block-1.bolts expose :kind bolt-pattern :as left-bolts                 ( interface -- interface )
+right-block-1.foot expose :kind face :as right-foot                         ( interface -- interface )
+right-block-1.bolts expose :kind bolt-pattern :as right-bolts               ( interface -- interface )
+nut-1.seat expose :kind face :as nut-seat                                   ( interface -- interface )
+nut-1.bolts expose :kind bolt-pattern :as nut-bolts                         ( interface -- interface )
+screw-1.handwheel-end expose :kind journal :as handwheel-end                ( interface -- interface )
+
+\ The drawing: the bill; the feed on one A3 sheet as a third-angle group at 1:5, a balloon on each instance, and a
+\ section through the screw's axis seen from below the top view, the thread in it; the screw's centre 16 above the
+\ blocks' feet and the nut's seat 30 above them, read back. The lead is not dimensioned: no dimension kind says a
+\ thread's pitch, and the helix is not modelled, so there is no edge to measure it by (recorded). Written out as DXF.
+bom                                                                                       ( -- )
+sheet :size A3 :title "Feed" :number "FD-ASM-001" :revision "A" :date "2026-10-25" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+assembly drawing views :from front top right :scale 1:5 :at 70 mm 230 mm :as feed-views  ( assembly sheet -- views )
+left-block-1 feed-views front-of balloon :item auto :as left-block-balloon               ( instance view -- )
+right-block-1 feed-views front-of balloon :item auto :as right-block-balloon             ( instance view -- )
+screw-1 feed-views front-of balloon :item auto :as screw-balloon                         ( instance view -- )
+nut-1 feed-views front-of balloon :item auto :as nut-balloon                             ( instance view -- )
+feed-views top-of section-view :through screw-1 interface screw :from below :scale 1:2 :at 210 mm 120 mm :as screw-section  ( view -- view )
+drawing bom-table :at 120 mm 45 mm :as parts-list                                         ( sheet -- )
+left-block-1.foot screw-1.screw feed-views right-of dimension :kind distance-y :offset 30 mm 0 mm :as centre-height  ( interface interface view -- )
+left-block-1.foot nut-1.seat feed-views right-of dimension :kind distance-y :offset -30 mm 0 mm :as seat-height     ( interface interface view -- )
+drawing export :as dxf :to feed.dxf                                                       ( sheet -- )

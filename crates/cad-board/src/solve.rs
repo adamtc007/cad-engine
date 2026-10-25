@@ -17,7 +17,9 @@
 //! tree places from its first path (nearest the ground, then in board
 //! order) and the redundant mate is verified against that placement,
 //! reported Consistent or Inconsistent, never used to place and never
-//! counted (cad-core-005 ruling 3).
+//! counted (cad-core-005 ruling 3). A grounded instance is always a root:
+//! two grounded instances a part runs between (the feed's two bearing
+//! blocks) place it from the first, and its mate to the second is verified.
 //!
 //! Grübler–Kutzbach is necessary, not sufficient: a ledger that balances
 //! says the counts are right, not that the mates can be met together.
@@ -600,7 +602,9 @@ impl Board {
                         (_, true) => *x,
                         (false, false) => continue,
                     };
-                    if placed.contains_key(&child) {
+                    // a grounded instance is a root, never a child: a mate
+                    // to it from here closes a loop through the ground (T6.3)
+                    if placed.contains_key(&child) || grounded(child) {
                         continue;
                     }
                     let ms: Vec<&Mate> = on.iter().filter_map(|m| self.get(*m)).collect();
@@ -1647,6 +1651,67 @@ mod tests {
         mate(&mut b, "on-the-flank", (x_1, "flank"), (s_1, "flank"));
         let (_, why) = b.solve().unwrap_err();
         assert!(why.message().contains("another angle"), "{}", why.message());
+    }
+
+    /// Two blocks grounded and a shaft running in both (the feed's
+    /// leadscrew, T6.3): the shaft is the first block's child, by its journal
+    /// and the face across it (revolute), and its journal in the second
+    /// closes a loop through the ground: that mate is redundant, verified,
+    /// never placed by. A grounded instance is a root of the tree, never a
+    /// child of the shaft it holds.
+    #[test]
+    fn a_shaft_in_two_grounded_blocks_is_placed_by_the_first_and_verified_in_the_second() {
+        let along_x = |name: &str, kind, point: Vec3| PartInterface {
+            geometry: Some(InterfaceGeometry::Cylinder(CylinderSite {
+                direction: [1.0, 0.0, 0.0],
+                diameter: 40.0,
+                ..cylinder(point, 40.0)
+            })),
+            ..journal(name, kind, point)
+        };
+        let mut b = Board::new();
+        let block = made(
+            &mut b,
+            "block",
+            vec![
+                along_x("bore", InterfaceKind::Bore, [0.0; 3]),
+                plane("inner", [40.0, 0.0, 0.0], [1.0, 0.0, 0.0]),
+            ],
+            [40.0, 60.0, 28.0],
+        );
+        let shaft = made(
+            &mut b,
+            "shaft",
+            vec![
+                along_x("left", InterfaceKind::Journal, [0.0; 3]),
+                plane("step", [50.0, 0.0, 0.0], [-1.0, 0.0, 0.0]),
+                along_x("right", InterfaceKind::Journal, [530.0, 0.0, 0.0]),
+            ],
+            [580.0, 16.0, 16.0],
+        );
+        let left = b.add_instance("left-1", block).unwrap();
+        let right = b.add_instance("right-1", block).unwrap();
+        let s = b.add_instance("shaft-1", shaft).unwrap();
+        b.record_fact(left, InstanceFact::Ground).unwrap();
+        b.record_fact(
+            right,
+            InstanceFact::Place(Placement::new([520.0, 0.0, 0.0], [0.0, 0.0, 1.0], 0.0)),
+        )
+        .unwrap();
+        b.record_fact(right, InstanceFact::Ground).unwrap();
+        mate(&mut b, "running-left", (s, "left"), (left, "bore"));
+        mate(&mut b, "held", (s, "step"), (left, "inner"));
+        mate(&mut b, "running-right", (s, "right"), (right, "bore"));
+        let tree = b.mobility();
+        let of = |i: InstanceId| tree.iter().find(|m| m.instance() == i).unwrap();
+        assert_eq!((of(right).parent(), of(right).dof()), (None, 0));
+        assert_eq!(of(s).parent(), Some(left));
+        assert_eq!(free(&b, s), (1, strings(&["about x"])));
+        let redundant = b.redundant_mates();
+        assert_eq!(redundant.len(), 1);
+        assert_eq!(b.get(redundant[0]).unwrap().name(), "running-right");
+        assert_eq!(b.solve().unwrap(), [s]);
+        assert_eq!(b.verify(redundant[0]), Some(Verification::Consistent));
     }
 
     /// The helical row (T6.3), a nut on a leadscrew: the screw grounded, its
