@@ -109,3 +109,10 @@ fn the_quill_is_turned_with_a_taper_socket_and_keyed() {
     assert_eq!(socket.kind, "axis");
     assert!(socket.resolution.contains("Edge"), "{socket:?}");
 }
+
+#[test]
+fn the_clamp_screw_is_a_head_on_a_shank() {
+    let want = PI * 100.0 * 12.0 + PI * 16.0 * 100.0;
+    let o = part("tailstock-clamp.cad", want, &["shank", "seat"]);
+    assert_eq!(o.kernel().unwrap().bbox, [112.0, 20.0, 20.0]);
+}

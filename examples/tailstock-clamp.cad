@@ -1,0 +1,17 @@
+\ The tailstock's clamp screw (T6.1): what closes the body's split on the quill, an M8 screw with a knurled head to
+\ turn by hand, turned from one profile about its axis: the head Ø20 × 12, the shank Ø8 × 100, through the body's
+\ Ø8.5 clamp hole from its front to its back, its thread as the spindle's is (a plain diameter named for it, no helix).
+\ Its frame: x along the axis from the head's end. Exposed: the shank's axis, which lines up with the clamp hole's, and
+\ the head's underside, which seats on the body's front.
+\ Its volume by hand: π 10² × 12 + π 4² × 100 = 1200π + 1600π = 2800π = 8796.46 mm³.
+xy sketch profile :at 0 mm                                         ( plane -- sketch )
+  origin Ø20 mm shoulder :as head-end                              ( point2 d -- point2 )
+  12 mm journal :as head                                           ( point2 length -- point2 )
+  Ø8 mm shoulder :as under-head                                    ( point2 d -- point2 )
+  100 mm journal :as shank                                         ( point2 length -- point2 )
+  Ø0 mm shoulder :as shank-end                                     ( point2 d -- point2 )
+  origin line :as axis                                             ( point2 point2 -- )
+end-sketch                                                         ( sketch -- )
+profile revolve :about x :as screw                                 ( sketch -- solid )
+screw.shank face-of expose :kind axis :as shank                                     ( faces -- interface )
+screw.under-head face-of expose :kind shoulder :nominal Ø20 mm :as seat             ( faces -- interface )
