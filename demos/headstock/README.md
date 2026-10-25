@@ -24,7 +24,7 @@ Each part is made in a file of its own (`headstock-housing.cad`, `bearing-shell.
   `built`.
 - **Mobility 1.** The DoF ledger shows the mobility after every mate: 27, 24, 21, 18, 14, 13, 13, 10, 7, 4, 1 (the
   second 13 is the second bearing, which closes a loop and removes nothing). At the
-  end, every shell and cap has 0 left, and the spindle has 1: *about the axis*. The spindle turns, and nothing else
+  end, every shell and cap has 0 left, and the spindle has 1: *about x*, its axis the frame's x. The spindle turns, and nothing else
   moves.
 - **No pair interferes.** Each pair whose boxes overlap is asked of the kernel, and the common volume is 0 for every
   one. Five pairs are clear by their bounds alone.
@@ -54,7 +54,7 @@ Each part is made in a file of its own (`headstock-housing.cad`, `bearing-shell.
 | --- | --- |
 | status | `built` |
 | instances | 6, the housing grounded |
-| mobility | 1 (`spindle-1`, about the axis); 29 degrees of freedom removed |
+| mobility | 1 (`spindle-1`, about x); 29 degrees of freedom removed |
 | interference | none; 10 pairs asked, 5 clear by bounds |
 | bill | housing 1, lobed-shell 2, lathe-spindle 1, drive-cap 1, nose-cap 1 |
 | volume | 7195612.1817 mm³ |

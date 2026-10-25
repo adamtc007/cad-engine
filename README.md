@@ -129,7 +129,7 @@ expect, what to look at, and the facts the build reports. `demos/run.sh <name>` 
 | [spindle-housing-choice](demos/spindle-housing-choice/README.md) | `5 mm :or 3 mm`: the kernel refutes one, under a budget |
 | [broken-reference](demos/broken-reference/README.md) | an edit removes the bore's rim: `Lost` with its reason, never re-bound |
 | [headstock](demos/headstock/README.md) | six instances mated, mobility 1, nothing interfering, the bill |
-| [lathe](demos/lathe/README.md) | the proving case: top-down, the tailstock sliding on its way, three tbd sub-assemblies, `partial`, the outline as the taxonomy |
+| [lathe](demos/lathe/README.md) | the proving case: top-down, the tailstock and the carriage sliding on their ways, two tbd sub-assemblies, `partial`, the outline as the taxonomy |
 
 ## Limits, and what is measured
 

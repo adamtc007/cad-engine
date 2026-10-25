@@ -269,12 +269,14 @@ bed	inspect.step.tapped.hole.volume	16166194.4610
 bed	inspect.volume	16166194.4610
 bed	interface.feet	resolved to Face1 Face8
 bed	interface.front-way	resolved to Face10
+bed	interface.front-way-side	resolved to Face14
 bed	interface.rear-way	resolved to Face13
+bed	interface.rear-way-side	resolved to Face16
 bed	interface.seat	resolved to Face12
 bed	interface.seat-bolts	resolved to Face18 Face19 Face20 Face21
 bed	interface.track	resolved to Face15
 bed	kernel_budget	3/200 shared 0 repeated 0
-bed	liveness	resolved 27 ambiguous 0 lost 0 pending 0 needs-rehearsal 6
+bed	liveness	resolved 31 ambiguous 0 lost 0 pending 0 needs-rehearsal 6
 bed	needs-rehearsal.front-rail	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.left-foot	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.rear-rail	NeedsRehearsal(BooleanWithBase)
@@ -282,6 +284,561 @@ bed	needs-rehearsal.right-foot	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.seat-block	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.tapped.hole	NeedsRehearsal(BooleanWithBase)
 bed	status	built
+carriage	assembly	3 instances, volume 957215.5636, dof AssemblyDofFacts { instances: 3, grounded: 1, removed: 11, mobility: 1, pending: 0, after: [("on-the-floor", 9), ("on-the-flank", 7), ("post-seated", 4), ("post-bolted", 1)], each: [InstanceDofFacts { name: "saddle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "tool-post-1", dof: 0, freedoms: [], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+carriage	body.bbox	120.0000,210.0000,161.0000
+carriage	body.solids	3
+carriage	body.valid	true
+carriage	body.volume	957215.5636
+carriage	dimension.seat-height	Some(118.0) drawn Some("118.00 mm")
+carriage	dimension.slide-height	Some(28.0) drawn Some("28.00 mm")
+carriage	export.carriage.dxf	289d6dd08018a966
+carriage	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
+carriage	fcstd.Assembly.FCStd.BoxCorners	61db942c2d4d0d63
+carriage	fcstd.Assembly.FCStd.BoxCorners1	cd8c7cc3a09b648a
+carriage	fcstd.Assembly.FCStd.Document.xml	52ee9a989b92d3b7
+carriage	fcstd.Assembly.FCStd.FCPAT.pat	2fc9cf25753df5a4
+carriage	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
+carriage	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
+carriage	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
+carriage	fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
+carriage	fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
+carriage	fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
+carriage	fcstd.Assembly.FCStd.seat_height.SavedGeometry.0.brp	3f62a301256e87a8
+carriage	fcstd.Assembly.FCStd.seat_height.SavedGeometry.1.brp	4d69ba0726b7592b
+carriage	fcstd.Assembly.FCStd.simple.svg	09130648a6a0f641
+carriage	fcstd.Assembly.FCStd.slide_height.SavedGeometry.0.brp	aa41430be19a2341
+carriage	fcstd.Assembly.FCStd.slide_height.SavedGeometry.1.brp	eb48e2c86688e578
+carriage	fcstd.carriage-cross-slide/Part.FCStd.Document.xml	90af860beef23bbf
+carriage	fcstd.carriage-cross-slide/Part.FCStd.Part.Shape.Map.txt	2cf155ade8661832
+carriage	fcstd.carriage-cross-slide/Part.FCStd.Part.Shape.brp	8325c213a799a838
+carriage	fcstd.carriage-cross-slide/Part.FCStd.StringHasher.Table.txt	9157dc947d4b891b
+carriage	fcstd.carriage-cross-slide/Part.FCStd.block.AddSubShape.Map.txt	00a12442944d6cca
+carriage	fcstd.carriage-cross-slide/Part.FCStd.block.AddSubShape.brp	0b62788302769cbe
+carriage	fcstd.carriage-cross-slide/Part.FCStd.block.Shape.Map.txt	8a9f73ed463437d0
+carriage	fcstd.carriage-cross-slide/Part.FCStd.block.Shape.brp	36ba2ef0e8b51809
+carriage	fcstd.carriage-cross-slide/Part.FCStd.block.SuppressedShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-cross-slide/Part.FCStd.block_outline.InternalShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-cross-slide/Part.FCStd.block_outline.Shape.Map.txt	b224c5fbfef0d9db
+carriage	fcstd.carriage-cross-slide/Part.FCStd.block_outline.Shape.brp	b134e1df7395db05
+carriage	fcstd.carriage-cross-slide/Part.FCStd.nut_holes.InternalShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-cross-slide/Part.FCStd.nut_holes.Shape.Map.txt	5fb5d97b9135086f
+carriage	fcstd.carriage-cross-slide/Part.FCStd.nut_holes.Shape.brp	44cd5a37f13995d8
+carriage	fcstd.carriage-cross-slide/Part.FCStd.nut_outline.InternalShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-cross-slide/Part.FCStd.nut_outline.Shape.Map.txt	ab908aef841e133f
+carriage	fcstd.carriage-cross-slide/Part.FCStd.nut_outline.Shape.brp	52922fcd8adbc354
+carriage	fcstd.carriage-cross-slide/Part.FCStd.shoulders.InternalShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-cross-slide/Part.FCStd.shoulders.Shape.Map.txt	904c8b1760b712cb
+carriage	fcstd.carriage-cross-slide/Part.FCStd.shoulders.Shape.brp	96d3893b3c4994a8
+carriage	fcstd.carriage-cross-slide/Part.FCStd.t_nut.AddSubShape.Map.txt	e20b0805dde3044a
+carriage	fcstd.carriage-cross-slide/Part.FCStd.t_nut.AddSubShape.brp	20d5580acdd8156b
+carriage	fcstd.carriage-cross-slide/Part.FCStd.t_nut.Shape.Map.txt	f2d2b65c6d031778
+carriage	fcstd.carriage-cross-slide/Part.FCStd.t_nut.Shape.brp	c4df4ab9c2456b20
+carriage	fcstd.carriage-cross-slide/Part.FCStd.t_nut.SuppressedShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-cross-slide/Part.FCStd.tapped.AddSubShape.Map.txt	9e87df5b9d224035
+carriage	fcstd.carriage-cross-slide/Part.FCStd.tapped.AddSubShape.brp	873a3f8654e7ca90
+carriage	fcstd.carriage-cross-slide/Part.FCStd.tapped.Shape.Map.txt	249703192f01408b
+carriage	fcstd.carriage-cross-slide/Part.FCStd.tapped.Shape.brp	879b9667cb2316a4
+carriage	fcstd.carriage-cross-slide/Part.FCStd.tapped.SuppressedShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-cross-slide/Part.FCStd.throat.AddSubShape.Map.txt	c2365ab9547e6711
+carriage	fcstd.carriage-cross-slide/Part.FCStd.throat.AddSubShape.brp	b935ccb0f8f8e6e1
+carriage	fcstd.carriage-cross-slide/Part.FCStd.throat.Shape.Map.txt	0e52cffe27e1b17c
+carriage	fcstd.carriage-cross-slide/Part.FCStd.throat.Shape.brp	5df739abf792c93f
+carriage	fcstd.carriage-cross-slide/Part.FCStd.throat.SuppressedShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-cross-slide/Part.FCStd.throat_outline.InternalShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-cross-slide/Part.FCStd.throat_outline.Shape.Map.txt	5204dcee89a7d92b
+carriage	fcstd.carriage-cross-slide/Part.FCStd.throat_outline.Shape.brp	a72f5a909a181088
+carriage	fcstd.carriage-cross-slide/Part.FCStd.tongued.AddSubShape.Map.txt	6cbafc322d955e5a
+carriage	fcstd.carriage-cross-slide/Part.FCStd.tongued.AddSubShape.brp	79026c9ddc6b67c3
+carriage	fcstd.carriage-cross-slide/Part.FCStd.tongued.Shape.Map.txt	21dc11a926ae79ef
+carriage	fcstd.carriage-cross-slide/Part.FCStd.tongued.Shape.brp	616d3d2e2bace9f0
+carriage	fcstd.carriage-cross-slide/Part.FCStd.tongued.SuppressedShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-cross-slide/Part.FCStd.undercut.AddSubShape.Map.txt	d04ec0f12000d119
+carriage	fcstd.carriage-cross-slide/Part.FCStd.undercut.AddSubShape.brp	66ad513b57797c2d
+carriage	fcstd.carriage-cross-slide/Part.FCStd.undercut.Shape.Map.txt	6035f362a3d07a9c
+carriage	fcstd.carriage-cross-slide/Part.FCStd.undercut.Shape.brp	ae2e7461ec9242a0
+carriage	fcstd.carriage-cross-slide/Part.FCStd.undercut.SuppressedShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-cross-slide/Part.FCStd.undercut_outline.InternalShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-cross-slide/Part.FCStd.undercut_outline.Shape.Map.txt	bed97fd07a00f6e5
+carriage	fcstd.carriage-cross-slide/Part.FCStd.undercut_outline.Shape.brp	458643e80809faf5
+carriage	fcstd.carriage-saddle/Part.FCStd.Document.xml	f6b8b4ceebe0bee7
+carriage	fcstd.carriage-saddle/Part.FCStd.Part.Shape.Map.txt	9d5654cb12c0100c
+carriage	fcstd.carriage-saddle/Part.FCStd.Part.Shape.brp	189bd9d57c09b3a1
+carriage	fcstd.carriage-saddle/Part.FCStd.StringHasher.Table.txt	a66e4712ca41829c
+carriage	fcstd.carriage-saddle/Part.FCStd.boss.AddSubShape.Map.txt	7e16eda6adf0e692
+carriage	fcstd.carriage-saddle/Part.FCStd.boss.AddSubShape.brp	2720c192734e3054
+carriage	fcstd.carriage-saddle/Part.FCStd.boss.Shape.Map.txt	a414a2dd8c0b0456
+carriage	fcstd.carriage-saddle/Part.FCStd.boss.Shape.brp	a92215ef69723c73
+carriage	fcstd.carriage-saddle/Part.FCStd.boss.SuppressedShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-saddle/Part.FCStd.boss_outline.InternalShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-saddle/Part.FCStd.boss_outline.Shape.Map.txt	ab908aef841e133f
+carriage	fcstd.carriage-saddle/Part.FCStd.boss_outline.Shape.brp	32d844b03dedaad6
+carriage	fcstd.carriage-saddle/Part.FCStd.bridge.AddSubShape.Map.txt	9420b04972577d3f
+carriage	fcstd.carriage-saddle/Part.FCStd.bridge.AddSubShape.brp	fc921d499d7553ec
+carriage	fcstd.carriage-saddle/Part.FCStd.bridge.Shape.Map.txt	8e1d62911d227266
+carriage	fcstd.carriage-saddle/Part.FCStd.bridge.Shape.brp	a1e97b54307deca0
+carriage	fcstd.carriage-saddle/Part.FCStd.bridge.SuppressedShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-saddle/Part.FCStd.bridge_outline.InternalShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-saddle/Part.FCStd.bridge_outline.Shape.Map.txt	5204dcee89a7d92b
+carriage	fcstd.carriage-saddle/Part.FCStd.bridge_outline.Shape.brp	b23671cc3fe8b1fd
+carriage	fcstd.carriage-saddle/Part.FCStd.shoe.AddSubShape.Map.txt	00a12442944d6cca
+carriage	fcstd.carriage-saddle/Part.FCStd.shoe.AddSubShape.brp	269270edb09aa392
+carriage	fcstd.carriage-saddle/Part.FCStd.shoe.Shape.Map.txt	8a9f73ed463437d0
+carriage	fcstd.carriage-saddle/Part.FCStd.shoe.Shape.brp	744b6e433eef98c1
+carriage	fcstd.carriage-saddle/Part.FCStd.shoe.SuppressedShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-saddle/Part.FCStd.shoe_outline.InternalShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-saddle/Part.FCStd.shoe_outline.Shape.Map.txt	b224c5fbfef0d9db
+carriage	fcstd.carriage-saddle/Part.FCStd.shoe_outline.Shape.brp	b0ac84057ef6c7cc
+carriage	fcstd.carriage-saddle/Part.FCStd.slide_section_section.InternalShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-saddle/Part.FCStd.slide_section_section.Shape.Map.txt	bed97fd07a00f6e5
+carriage	fcstd.carriage-saddle/Part.FCStd.slide_section_section.Shape.brp	7ecdefe04acaa0de
+carriage	fcstd.carriage-saddle/Part.FCStd.slide_slot.AddSubShape.Map.txt	f3ade70eb5cfce61
+carriage	fcstd.carriage-saddle/Part.FCStd.slide_slot.AddSubShape.brp	04d244afe1db5bfe
+carriage	fcstd.carriage-saddle/Part.FCStd.slide_slot.Shape.Map.txt	deae265ce665201f
+carriage	fcstd.carriage-saddle/Part.FCStd.slide_slot.Shape.brp	8b8b68c5e35c3e75
+carriage	fcstd.carriage-saddle/Part.FCStd.slide_slot.SuppressedShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-saddle/Part.FCStd.tongue.AddSubShape.Map.txt	5c9b741990584b6a
+carriage	fcstd.carriage-saddle/Part.FCStd.tongue.AddSubShape.brp	f7379110ca116de4
+carriage	fcstd.carriage-saddle/Part.FCStd.tongue.Shape.Map.txt	436f24714e44ae9a
+carriage	fcstd.carriage-saddle/Part.FCStd.tongue.Shape.brp	8e0ea827c3be9f25
+carriage	fcstd.carriage-saddle/Part.FCStd.tongue.SuppressedShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-saddle/Part.FCStd.tongue_outline.InternalShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-saddle/Part.FCStd.tongue_outline.Shape.Map.txt	8e15a866c64d5977
+carriage	fcstd.carriage-saddle/Part.FCStd.tongue_outline.Shape.brp	9c5e95ac45504273
+carriage	fcstd.carriage-tool-post/Part.FCStd.Document.xml	67730b2c5eb420e4
+carriage	fcstd.carriage-tool-post/Part.FCStd.Part.Shape.Map.txt	847e3266b9785918
+carriage	fcstd.carriage-tool-post/Part.FCStd.Part.Shape.brp	160cf9b6b058650a
+carriage	fcstd.carriage-tool-post/Part.FCStd.StringHasher.Table.txt	cb42bf6376985f41
+carriage	fcstd.carriage-tool-post/Part.FCStd.block.AddSubShape.Map.txt	00a12442944d6cca
+carriage	fcstd.carriage-tool-post/Part.FCStd.block.AddSubShape.brp	3dbdb12587c01da4
+carriage	fcstd.carriage-tool-post/Part.FCStd.block.Shape.Map.txt	8a9f73ed463437d0
+carriage	fcstd.carriage-tool-post/Part.FCStd.block.Shape.brp	d93701efe8888193
+carriage	fcstd.carriage-tool-post/Part.FCStd.block.SuppressedShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-tool-post/Part.FCStd.block_outline.InternalShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-tool-post/Part.FCStd.block_outline.Shape.Map.txt	b224c5fbfef0d9db
+carriage	fcstd.carriage-tool-post/Part.FCStd.block_outline.Shape.brp	699ed03c32aa3e0a
+carriage	fcstd.carriage-tool-post/Part.FCStd.bolt_holes.InternalShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-tool-post/Part.FCStd.bolt_holes.Shape.Map.txt	36f7ca68c65423c5
+carriage	fcstd.carriage-tool-post/Part.FCStd.bolt_holes.Shape.brp	a36378e420d66346
+carriage	fcstd.carriage-tool-post/Part.FCStd.bolted.AddSubShape.Map.txt	f010413fdbe76329
+carriage	fcstd.carriage-tool-post/Part.FCStd.bolted.AddSubShape.brp	c26d74742b4aa634
+carriage	fcstd.carriage-tool-post/Part.FCStd.bolted.Shape.Map.txt	6199dead6ca80721
+carriage	fcstd.carriage-tool-post/Part.FCStd.bolted.Shape.brp	d72002f43f1f83d1
+carriage	fcstd.carriage-tool-post/Part.FCStd.bolted.SuppressedShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-tool-post/Part.FCStd.step.AddSubShape.Map.txt	5c9b741990584b6a
+carriage	fcstd.carriage-tool-post/Part.FCStd.step.AddSubShape.brp	cef9733cb9502a23
+carriage	fcstd.carriage-tool-post/Part.FCStd.step.Shape.Map.txt	dbf7016e1d014e56
+carriage	fcstd.carriage-tool-post/Part.FCStd.step.Shape.brp	1edb44e8b17d06fb
+carriage	fcstd.carriage-tool-post/Part.FCStd.step.SuppressedShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-tool-post/Part.FCStd.step_outline.InternalShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-tool-post/Part.FCStd.step_outline.Shape.Map.txt	8e15a866c64d5977
+carriage	fcstd.carriage-tool-post/Part.FCStd.step_outline.Shape.brp	1393c93be270ef18
+carriage	fcstd.carriage-tool-post/Part.FCStd.strap_screws.InternalShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-tool-post/Part.FCStd.strap_screws.Shape.Map.txt	13c14444bb743887
+carriage	fcstd.carriage-tool-post/Part.FCStd.strap_screws.Shape.brp	964b9b865e09ba16
+carriage	fcstd.carriage-tool-post/Part.FCStd.strapped.AddSubShape.Map.txt	0d5e8b48d206e1c7
+carriage	fcstd.carriage-tool-post/Part.FCStd.strapped.AddSubShape.brp	9f7373f1d39adeac
+carriage	fcstd.carriage-tool-post/Part.FCStd.strapped.Shape.Map.txt	2db44c12fa2f40ab
+carriage	fcstd.carriage-tool-post/Part.FCStd.strapped.Shape.brp	38923bf67798fa1a
+carriage	fcstd.carriage-tool-post/Part.FCStd.strapped.SuppressedShape.brp	cbf29ce484222325
+carriage	inspect.carriage-cross-slide.agrees	yes
+carriage	inspect.carriage-cross-slide.bbox	60.0000,120.0000,28.0000
+carriage	inspect.carriage-cross-slide.counts	(44,66,28,32,1,0) solids 1
+carriage	inspect.carriage-cross-slide.faces	cylinder 2, plane 26
+carriage	inspect.carriage-cross-slide.seams	2
+carriage	inspect.carriage-cross-slide.step.block.agrees	yes
+carriage	inspect.carriage-cross-slide.step.block.counts	(8,12,6,6,1,0) solids 1
+carriage	inspect.carriage-cross-slide.step.block.faces	plane 6
+carriage	inspect.carriage-cross-slide.step.block.seams	0
+carriage	inspect.carriage-cross-slide.step.block.volume	201600.0000
+carriage	inspect.carriage-cross-slide.step.t-nut.agrees	yes
+carriage	inspect.carriage-cross-slide.step.t-nut.counts	(40,60,24,26,1,0) solids 1
+carriage	inspect.carriage-cross-slide.step.t-nut.faces	plane 24
+carriage	inspect.carriage-cross-slide.step.t-nut.seams	0
+carriage	inspect.carriage-cross-slide.step.t-nut.volume	144400.0000
+carriage	inspect.carriage-cross-slide.step.tapped.agrees	yes
+carriage	inspect.carriage-cross-slide.step.tapped.counts	(44,66,28,32,1,0) solids 1
+carriage	inspect.carriage-cross-slide.step.tapped.faces	cylinder 2, plane 26
+carriage	inspect.carriage-cross-slide.step.tapped.seams	2
+carriage	inspect.carriage-cross-slide.step.tapped.volume	143946.0399
+carriage	inspect.carriage-cross-slide.step.throat.agrees	yes
+carriage	inspect.carriage-cross-slide.step.throat.counts	(24,36,15,16,1,0) solids 1
+carriage	inspect.carriage-cross-slide.step.throat.faces	plane 15
+carriage	inspect.carriage-cross-slide.step.throat.seams	0
+carriage	inspect.carriage-cross-slide.step.throat.volume	153600.0000
+carriage	inspect.carriage-cross-slide.step.tongued.agrees	yes
+carriage	inspect.carriage-cross-slide.step.tongued.counts	(16,24,10,10,1,0) solids 1
+carriage	inspect.carriage-cross-slide.step.tongued.faces	plane 10
+carriage	inspect.carriage-cross-slide.step.tongued.seams	0
+carriage	inspect.carriage-cross-slide.step.tongued.volume	163200.0000
+carriage	inspect.carriage-cross-slide.step.undercut.agrees	yes
+carriage	inspect.carriage-cross-slide.step.undercut.counts	(32,48,19,20,1,0) solids 1
+carriage	inspect.carriage-cross-slide.step.undercut.faces	plane 19
+carriage	inspect.carriage-cross-slide.step.undercut.seams	0
+carriage	inspect.carriage-cross-slide.step.undercut.volume	140400.0000
+carriage	inspect.carriage-cross-slide.volume	143946.0399
+carriage	inspect.carriage-saddle.agrees	yes
+carriage	inspect.carriage-saddle.bbox	120.0000,210.0000,50.0000
+carriage	inspect.carriage-saddle.counts	(36,54,21,22,1,0) solids 1
+carriage	inspect.carriage-saddle.faces	plane 21
+carriage	inspect.carriage-saddle.seams	0
+carriage	inspect.carriage-saddle.step.boss.agrees	yes
+carriage	inspect.carriage-saddle.step.boss.counts	(36,54,21,22,1,0) solids 1
+carriage	inspect.carriage-saddle.step.boss.faces	plane 21
+carriage	inspect.carriage-saddle.step.boss.seams	0
+carriage	inspect.carriage-saddle.step.boss.volume	633865.0000
+carriage	inspect.carriage-saddle.step.bridge.agrees	yes
+carriage	inspect.carriage-saddle.step.bridge.counts	(20,30,12,12,1,0) solids 1
+carriage	inspect.carriage-saddle.step.bridge.faces	plane 12
+carriage	inspect.carriage-saddle.step.bridge.seams	0
+carriage	inspect.carriage-saddle.step.bridge.volume	648000.0000
+carriage	inspect.carriage-saddle.step.shoe.agrees	yes
+carriage	inspect.carriage-saddle.step.shoe.counts	(8,12,6,6,1,0) solids 1
+carriage	inspect.carriage-saddle.step.shoe.faces	plane 6
+carriage	inspect.carriage-saddle.step.shoe.seams	0
+carriage	inspect.carriage-saddle.step.shoe.volume	72000.0000
+carriage	inspect.carriage-saddle.step.slide.slot.agrees	yes
+carriage	inspect.carriage-saddle.step.slide.slot.counts	(28,42,16,16,1,0) solids 1
+carriage	inspect.carriage-saddle.step.slide.slot.faces	plane 16
+carriage	inspect.carriage-saddle.step.slide.slot.seams	0
+carriage	inspect.carriage-saddle.step.slide.slot.volume	617865.0000
+carriage	inspect.carriage-saddle.step.tongue.agrees	yes
+carriage	inspect.carriage-saddle.step.tongue.counts	(12,18,8,8,1,0) solids 1
+carriage	inspect.carriage-saddle.step.tongue.faces	plane 8
+carriage	inspect.carriage-saddle.step.tongue.seams	0
+carriage	inspect.carriage-saddle.step.tongue.volume	144000.0000
+carriage	inspect.carriage-saddle.volume	633865.0000
+carriage	inspect.carriage-tool-post.agrees	yes
+carriage	inspect.carriage-tool-post.bbox	40.0000,60.0000,90.0000
+carriage	inspect.carriage-tool-post.counts	(20,30,14,20,1,2) solids 1
+carriage	inspect.carriage-tool-post.faces	cylinder 4, plane 10
+carriage	inspect.carriage-tool-post.seams	4
+carriage	inspect.carriage-tool-post.step.block.agrees	yes
+carriage	inspect.carriage-tool-post.step.block.counts	(8,12,6,6,1,0) solids 1
+carriage	inspect.carriage-tool-post.step.block.faces	plane 6
+carriage	inspect.carriage-tool-post.step.block.seams	0
+carriage	inspect.carriage-tool-post.step.block.volume	216000.0000
+carriage	inspect.carriage-tool-post.step.bolted.agrees	yes
+carriage	inspect.carriage-tool-post.step.bolted.counts	(16,24,10,14,1,2) solids 1
+carriage	inspect.carriage-tool-post.step.bolted.faces	cylinder 2, plane 8
+carriage	inspect.carriage-tool-post.step.bolted.seams	2
+carriage	inspect.carriage-tool-post.step.bolted.volume	180494.0280
+carriage	inspect.carriage-tool-post.step.step.agrees	yes
+carriage	inspect.carriage-tool-post.step.step.counts	(12,18,8,8,1,0) solids 1
+carriage	inspect.carriage-tool-post.step.step.faces	plane 8
+carriage	inspect.carriage-tool-post.step.step.seams	0
+carriage	inspect.carriage-tool-post.step.step.volume	197600.0000
+carriage	inspect.carriage-tool-post.step.strapped.agrees	yes
+carriage	inspect.carriage-tool-post.step.strapped.counts	(20,30,14,20,1,2) solids 1
+carriage	inspect.carriage-tool-post.step.strapped.faces	cylinder 4, plane 10
+carriage	inspect.carriage-tool-post.step.strapped.seams	4
+carriage	inspect.carriage-tool-post.step.strapped.volume	179404.5237
+carriage	inspect.carriage-tool-post.volume	179404.5237
+carriage	instance.cross-slide-1	carriage-cross-slide ok bbox Some(([30.0, 20.0, 23.0], [90.0, 140.0, 51.0])) volume Some(143946.0399)
+carriage	instance.saddle-1	carriage-saddle ok bbox Some(([0.0, -10.0, -20.0], [120.0, 200.0, 30.0])) volume Some(633865.0)
+carriage	instance.tool-post-1	carriage-tool-post ok bbox Some(([40.0, 40.0, 51.0], [80.0, 100.0, 141.0])) volume Some(179404.5237)
+carriage	interface.nut-seat	exposed from `saddle-1`: resolved in its part's own build
+carriage	interface.saddle	exposed from `saddle-1`: resolved in its part's own build
+carriage	interface.tongue-side	exposed from `saddle-1`: resolved in its part's own build
+carriage	interface.tool-seat	exposed from `tool-post-1`: resolved in its part's own build
+carriage	interference.cross-slide-1.tool-post-1	0.0000 interferes false
+carriage	interference.saddle-1.cross-slide-1	0.0000 interferes false
+carriage	interference.saddle-1.tool-post-1	clear by bounds
+carriage	kernel_budget	7/200 shared 0 repeated 3
+carriage	liveness	resolved 34 ambiguous 0 lost 0 pending 0 needs-rehearsal 10
+carriage	needs-rehearsal.carriage-cross-slide.t-nut	NeedsRehearsal(BooleanWithBase)
+carriage	needs-rehearsal.carriage-cross-slide.tapped	NeedsRehearsal(BooleanWithBase)
+carriage	needs-rehearsal.carriage-cross-slide.tongued	NeedsRehearsal(BooleanWithBase)
+carriage	needs-rehearsal.carriage-cross-slide.undercut	NeedsRehearsal(BooleanWithBase)
+carriage	needs-rehearsal.carriage-saddle.boss	NeedsRehearsal(BooleanWithBase)
+carriage	needs-rehearsal.carriage-saddle.bridge	NeedsRehearsal(BooleanWithBase)
+carriage	needs-rehearsal.carriage-saddle.slide.slot	NeedsRehearsal(BooleanWithBase)
+carriage	needs-rehearsal.carriage-saddle.tongue	NeedsRehearsal(BooleanWithBase)
+carriage	needs-rehearsal.carriage-tool-post.step	NeedsRehearsal(BooleanWithBase)
+carriage	needs-rehearsal.carriage-tool-post.strapped	NeedsRehearsal(BooleanWithBase)
+carriage	status	built
+carriage-cross-slide	body.bbox	60.0000,120.0000,28.0000
+carriage-cross-slide	body.solids	1
+carriage-cross-slide	body.valid	true
+carriage-cross-slide	body.volume	143946.0399
+carriage-cross-slide	fcstd.Document.xml	15c97dd8e796f7e4
+carriage-cross-slide	fcstd.Part.Shape.Map.txt	2cf155ade8661832
+carriage-cross-slide	fcstd.Part.Shape.brp	8325c213a799a838
+carriage-cross-slide	fcstd.StringHasher.Table.txt	9157dc947d4b891b
+carriage-cross-slide	fcstd.block.AddSubShape.Map.txt	00a12442944d6cca
+carriage-cross-slide	fcstd.block.AddSubShape.brp	0b62788302769cbe
+carriage-cross-slide	fcstd.block.Shape.Map.txt	8a9f73ed463437d0
+carriage-cross-slide	fcstd.block.Shape.brp	36ba2ef0e8b51809
+carriage-cross-slide	fcstd.block.SuppressedShape.brp	cbf29ce484222325
+carriage-cross-slide	fcstd.block_outline.InternalShape.brp	cbf29ce484222325
+carriage-cross-slide	fcstd.block_outline.Shape.Map.txt	b224c5fbfef0d9db
+carriage-cross-slide	fcstd.block_outline.Shape.brp	b134e1df7395db05
+carriage-cross-slide	fcstd.nut_holes.InternalShape.brp	cbf29ce484222325
+carriage-cross-slide	fcstd.nut_holes.Shape.Map.txt	5fb5d97b9135086f
+carriage-cross-slide	fcstd.nut_holes.Shape.brp	44cd5a37f13995d8
+carriage-cross-slide	fcstd.nut_outline.InternalShape.brp	cbf29ce484222325
+carriage-cross-slide	fcstd.nut_outline.Shape.Map.txt	ab908aef841e133f
+carriage-cross-slide	fcstd.nut_outline.Shape.brp	52922fcd8adbc354
+carriage-cross-slide	fcstd.shoulders.InternalShape.brp	cbf29ce484222325
+carriage-cross-slide	fcstd.shoulders.Shape.Map.txt	904c8b1760b712cb
+carriage-cross-slide	fcstd.shoulders.Shape.brp	96d3893b3c4994a8
+carriage-cross-slide	fcstd.t_nut.AddSubShape.Map.txt	e20b0805dde3044a
+carriage-cross-slide	fcstd.t_nut.AddSubShape.brp	20d5580acdd8156b
+carriage-cross-slide	fcstd.t_nut.Shape.Map.txt	f2d2b65c6d031778
+carriage-cross-slide	fcstd.t_nut.Shape.brp	c4df4ab9c2456b20
+carriage-cross-slide	fcstd.t_nut.SuppressedShape.brp	cbf29ce484222325
+carriage-cross-slide	fcstd.tapped.AddSubShape.Map.txt	9e87df5b9d224035
+carriage-cross-slide	fcstd.tapped.AddSubShape.brp	873a3f8654e7ca90
+carriage-cross-slide	fcstd.tapped.Shape.Map.txt	249703192f01408b
+carriage-cross-slide	fcstd.tapped.Shape.brp	879b9667cb2316a4
+carriage-cross-slide	fcstd.tapped.SuppressedShape.brp	cbf29ce484222325
+carriage-cross-slide	fcstd.throat.AddSubShape.Map.txt	c2365ab9547e6711
+carriage-cross-slide	fcstd.throat.AddSubShape.brp	b935ccb0f8f8e6e1
+carriage-cross-slide	fcstd.throat.Shape.Map.txt	0e52cffe27e1b17c
+carriage-cross-slide	fcstd.throat.Shape.brp	5df739abf792c93f
+carriage-cross-slide	fcstd.throat.SuppressedShape.brp	cbf29ce484222325
+carriage-cross-slide	fcstd.throat_outline.InternalShape.brp	cbf29ce484222325
+carriage-cross-slide	fcstd.throat_outline.Shape.Map.txt	5204dcee89a7d92b
+carriage-cross-slide	fcstd.throat_outline.Shape.brp	a72f5a909a181088
+carriage-cross-slide	fcstd.tongued.AddSubShape.Map.txt	6cbafc322d955e5a
+carriage-cross-slide	fcstd.tongued.AddSubShape.brp	79026c9ddc6b67c3
+carriage-cross-slide	fcstd.tongued.Shape.Map.txt	21dc11a926ae79ef
+carriage-cross-slide	fcstd.tongued.Shape.brp	616d3d2e2bace9f0
+carriage-cross-slide	fcstd.tongued.SuppressedShape.brp	cbf29ce484222325
+carriage-cross-slide	fcstd.undercut.AddSubShape.Map.txt	d04ec0f12000d119
+carriage-cross-slide	fcstd.undercut.AddSubShape.brp	66ad513b57797c2d
+carriage-cross-slide	fcstd.undercut.Shape.Map.txt	6035f362a3d07a9c
+carriage-cross-slide	fcstd.undercut.Shape.brp	ae2e7461ec9242a0
+carriage-cross-slide	fcstd.undercut.SuppressedShape.brp	cbf29ce484222325
+carriage-cross-slide	fcstd.undercut_outline.InternalShape.brp	cbf29ce484222325
+carriage-cross-slide	fcstd.undercut_outline.Shape.Map.txt	bed97fd07a00f6e5
+carriage-cross-slide	fcstd.undercut_outline.Shape.brp	458643e80809faf5
+carriage-cross-slide	feature.block	predicted (8,12,6,6,1,0) solids 1
+carriage-cross-slide	feature.t-nut	settled (40,60,24,26,1,0) solids 1
+carriage-cross-slide	feature.tapped	settled (44,66,28,32,1,0) solids 1
+carriage-cross-slide	feature.throat	predicted (24,36,15,16,1,0) solids 1
+carriage-cross-slide	feature.tongued	settled (16,24,10,10,1,0) solids 1
+carriage-cross-slide	feature.undercut	settled (32,48,19,20,1,0) solids 1
+carriage-cross-slide	inspect.agrees	yes
+carriage-cross-slide	inspect.bbox	60.0000,120.0000,28.0000
+carriage-cross-slide	inspect.counts	(44,66,28,32,1,0) solids 1
+carriage-cross-slide	inspect.faces	cylinder 2, plane 26
+carriage-cross-slide	inspect.seams	2
+carriage-cross-slide	inspect.step.block.agrees	yes
+carriage-cross-slide	inspect.step.block.counts	(8,12,6,6,1,0) solids 1
+carriage-cross-slide	inspect.step.block.faces	plane 6
+carriage-cross-slide	inspect.step.block.seams	0
+carriage-cross-slide	inspect.step.block.volume	201600.0000
+carriage-cross-slide	inspect.step.t-nut.agrees	yes
+carriage-cross-slide	inspect.step.t-nut.counts	(40,60,24,26,1,0) solids 1
+carriage-cross-slide	inspect.step.t-nut.faces	plane 24
+carriage-cross-slide	inspect.step.t-nut.seams	0
+carriage-cross-slide	inspect.step.t-nut.volume	144400.0000
+carriage-cross-slide	inspect.step.tapped.agrees	yes
+carriage-cross-slide	inspect.step.tapped.counts	(44,66,28,32,1,0) solids 1
+carriage-cross-slide	inspect.step.tapped.faces	cylinder 2, plane 26
+carriage-cross-slide	inspect.step.tapped.seams	2
+carriage-cross-slide	inspect.step.tapped.volume	143946.0399
+carriage-cross-slide	inspect.step.throat.agrees	yes
+carriage-cross-slide	inspect.step.throat.counts	(24,36,15,16,1,0) solids 1
+carriage-cross-slide	inspect.step.throat.faces	plane 15
+carriage-cross-slide	inspect.step.throat.seams	0
+carriage-cross-slide	inspect.step.throat.volume	153600.0000
+carriage-cross-slide	inspect.step.tongued.agrees	yes
+carriage-cross-slide	inspect.step.tongued.counts	(16,24,10,10,1,0) solids 1
+carriage-cross-slide	inspect.step.tongued.faces	plane 10
+carriage-cross-slide	inspect.step.tongued.seams	0
+carriage-cross-slide	inspect.step.tongued.volume	163200.0000
+carriage-cross-slide	inspect.step.undercut.agrees	yes
+carriage-cross-slide	inspect.step.undercut.counts	(32,48,19,20,1,0) solids 1
+carriage-cross-slide	inspect.step.undercut.faces	plane 19
+carriage-cross-slide	inspect.step.undercut.seams	0
+carriage-cross-slide	inspect.step.undercut.volume	140400.0000
+carriage-cross-slide	inspect.volume	143946.0399
+carriage-cross-slide	interface.dovetail	resolved to Face3
+carriage-cross-slide	interface.dovetail-flat	resolved to Face4
+carriage-cross-slide	interface.t-slot	resolved to Face25 Face26
+carriage-cross-slide	interface.top	resolved to Face8
+carriage-cross-slide	kernel_budget	2/200 shared 0 repeated 1
+carriage-cross-slide	liveness	resolved 9 ambiguous 0 lost 0 pending 0 needs-rehearsal 4
+carriage-cross-slide	needs-rehearsal.t-nut	NeedsRehearsal(BooleanWithBase)
+carriage-cross-slide	needs-rehearsal.tapped	NeedsRehearsal(BooleanWithBase)
+carriage-cross-slide	needs-rehearsal.tongued	NeedsRehearsal(BooleanWithBase)
+carriage-cross-slide	needs-rehearsal.undercut	NeedsRehearsal(BooleanWithBase)
+carriage-cross-slide	status	built
+carriage-saddle	body.bbox	120.0000,210.0000,50.0000
+carriage-saddle	body.solids	1
+carriage-saddle	body.valid	true
+carriage-saddle	body.volume	633865.0000
+carriage-saddle	fcstd.Document.xml	f6b8b4ceebe0bee7
+carriage-saddle	fcstd.Part.Shape.Map.txt	9d5654cb12c0100c
+carriage-saddle	fcstd.Part.Shape.brp	189bd9d57c09b3a1
+carriage-saddle	fcstd.StringHasher.Table.txt	a66e4712ca41829c
+carriage-saddle	fcstd.boss.AddSubShape.Map.txt	7e16eda6adf0e692
+carriage-saddle	fcstd.boss.AddSubShape.brp	2720c192734e3054
+carriage-saddle	fcstd.boss.Shape.Map.txt	a414a2dd8c0b0456
+carriage-saddle	fcstd.boss.Shape.brp	a92215ef69723c73
+carriage-saddle	fcstd.boss.SuppressedShape.brp	cbf29ce484222325
+carriage-saddle	fcstd.boss_outline.InternalShape.brp	cbf29ce484222325
+carriage-saddle	fcstd.boss_outline.Shape.Map.txt	ab908aef841e133f
+carriage-saddle	fcstd.boss_outline.Shape.brp	32d844b03dedaad6
+carriage-saddle	fcstd.bridge.AddSubShape.Map.txt	9420b04972577d3f
+carriage-saddle	fcstd.bridge.AddSubShape.brp	fc921d499d7553ec
+carriage-saddle	fcstd.bridge.Shape.Map.txt	8e1d62911d227266
+carriage-saddle	fcstd.bridge.Shape.brp	a1e97b54307deca0
+carriage-saddle	fcstd.bridge.SuppressedShape.brp	cbf29ce484222325
+carriage-saddle	fcstd.bridge_outline.InternalShape.brp	cbf29ce484222325
+carriage-saddle	fcstd.bridge_outline.Shape.Map.txt	5204dcee89a7d92b
+carriage-saddle	fcstd.bridge_outline.Shape.brp	b23671cc3fe8b1fd
+carriage-saddle	fcstd.shoe.AddSubShape.Map.txt	00a12442944d6cca
+carriage-saddle	fcstd.shoe.AddSubShape.brp	269270edb09aa392
+carriage-saddle	fcstd.shoe.Shape.Map.txt	8a9f73ed463437d0
+carriage-saddle	fcstd.shoe.Shape.brp	744b6e433eef98c1
+carriage-saddle	fcstd.shoe.SuppressedShape.brp	cbf29ce484222325
+carriage-saddle	fcstd.shoe_outline.InternalShape.brp	cbf29ce484222325
+carriage-saddle	fcstd.shoe_outline.Shape.Map.txt	b224c5fbfef0d9db
+carriage-saddle	fcstd.shoe_outline.Shape.brp	b0ac84057ef6c7cc
+carriage-saddle	fcstd.slide_section_section.InternalShape.brp	cbf29ce484222325
+carriage-saddle	fcstd.slide_section_section.Shape.Map.txt	bed97fd07a00f6e5
+carriage-saddle	fcstd.slide_section_section.Shape.brp	7ecdefe04acaa0de
+carriage-saddle	fcstd.slide_slot.AddSubShape.Map.txt	f3ade70eb5cfce61
+carriage-saddle	fcstd.slide_slot.AddSubShape.brp	04d244afe1db5bfe
+carriage-saddle	fcstd.slide_slot.Shape.Map.txt	deae265ce665201f
+carriage-saddle	fcstd.slide_slot.Shape.brp	8b8b68c5e35c3e75
+carriage-saddle	fcstd.slide_slot.SuppressedShape.brp	cbf29ce484222325
+carriage-saddle	fcstd.tongue.AddSubShape.Map.txt	5c9b741990584b6a
+carriage-saddle	fcstd.tongue.AddSubShape.brp	f7379110ca116de4
+carriage-saddle	fcstd.tongue.Shape.Map.txt	436f24714e44ae9a
+carriage-saddle	fcstd.tongue.Shape.brp	8e0ea827c3be9f25
+carriage-saddle	fcstd.tongue.SuppressedShape.brp	cbf29ce484222325
+carriage-saddle	fcstd.tongue_outline.InternalShape.brp	cbf29ce484222325
+carriage-saddle	fcstd.tongue_outline.Shape.Map.txt	8e15a866c64d5977
+carriage-saddle	fcstd.tongue_outline.Shape.brp	9c5e95ac45504273
+carriage-saddle	feature.boss	settled (36,54,21,22,1,0) solids 1
+carriage-saddle	feature.bridge	settled (20,30,12,12,1,0) solids 1
+carriage-saddle	feature.shoe	predicted (8,12,6,6,1,0) solids 1
+carriage-saddle	feature.slide.slot	settled (28,42,16,16,1,0) solids 1
+carriage-saddle	feature.tongue	settled (12,18,8,8,1,0) solids 1
+carriage-saddle	inspect.agrees	yes
+carriage-saddle	inspect.bbox	120.0000,210.0000,50.0000
+carriage-saddle	inspect.counts	(36,54,21,22,1,0) solids 1
+carriage-saddle	inspect.faces	plane 21
+carriage-saddle	inspect.seams	0
+carriage-saddle	inspect.step.boss.agrees	yes
+carriage-saddle	inspect.step.boss.counts	(36,54,21,22,1,0) solids 1
+carriage-saddle	inspect.step.boss.faces	plane 21
+carriage-saddle	inspect.step.boss.seams	0
+carriage-saddle	inspect.step.boss.volume	633865.0000
+carriage-saddle	inspect.step.bridge.agrees	yes
+carriage-saddle	inspect.step.bridge.counts	(20,30,12,12,1,0) solids 1
+carriage-saddle	inspect.step.bridge.faces	plane 12
+carriage-saddle	inspect.step.bridge.seams	0
+carriage-saddle	inspect.step.bridge.volume	648000.0000
+carriage-saddle	inspect.step.shoe.agrees	yes
+carriage-saddle	inspect.step.shoe.counts	(8,12,6,6,1,0) solids 1
+carriage-saddle	inspect.step.shoe.faces	plane 6
+carriage-saddle	inspect.step.shoe.seams	0
+carriage-saddle	inspect.step.shoe.volume	72000.0000
+carriage-saddle	inspect.step.slide.slot.agrees	yes
+carriage-saddle	inspect.step.slide.slot.counts	(28,42,16,16,1,0) solids 1
+carriage-saddle	inspect.step.slide.slot.faces	plane 16
+carriage-saddle	inspect.step.slide.slot.seams	0
+carriage-saddle	inspect.step.slide.slot.volume	617865.0000
+carriage-saddle	inspect.step.tongue.agrees	yes
+carriage-saddle	inspect.step.tongue.counts	(12,18,8,8,1,0) solids 1
+carriage-saddle	inspect.step.tongue.faces	plane 8
+carriage-saddle	inspect.step.tongue.seams	0
+carriage-saddle	inspect.step.tongue.volume	144000.0000
+carriage-saddle	inspect.volume	633865.0000
+carriage-saddle	interface.dovetail	resolved to Face5
+carriage-saddle	interface.dovetail-floor	resolved to Face6
+carriage-saddle	interface.nut-seat	resolved to Face21
+carriage-saddle	interface.tongue-side	resolved to Face19
+carriage-saddle	interface.way-face	resolved to Face20
+carriage-saddle	kernel_budget	2/200 shared 0 repeated 1
+carriage-saddle	liveness	resolved 15 ambiguous 0 lost 0 pending 0 needs-rehearsal 4
+carriage-saddle	needs-rehearsal.boss	NeedsRehearsal(BooleanWithBase)
+carriage-saddle	needs-rehearsal.bridge	NeedsRehearsal(BooleanWithBase)
+carriage-saddle	needs-rehearsal.slide.slot	NeedsRehearsal(BooleanWithBase)
+carriage-saddle	needs-rehearsal.tongue	NeedsRehearsal(BooleanWithBase)
+carriage-saddle	status	built
+carriage-tool-post	body.bbox	40.0000,60.0000,90.0000
+carriage-tool-post	body.solids	1
+carriage-tool-post	body.valid	true
+carriage-tool-post	body.volume	179404.5237
+carriage-tool-post	fcstd.Document.xml	67730b2c5eb420e4
+carriage-tool-post	fcstd.Part.Shape.Map.txt	847e3266b9785918
+carriage-tool-post	fcstd.Part.Shape.brp	160cf9b6b058650a
+carriage-tool-post	fcstd.StringHasher.Table.txt	cb42bf6376985f41
+carriage-tool-post	fcstd.block.AddSubShape.Map.txt	00a12442944d6cca
+carriage-tool-post	fcstd.block.AddSubShape.brp	3dbdb12587c01da4
+carriage-tool-post	fcstd.block.Shape.Map.txt	8a9f73ed463437d0
+carriage-tool-post	fcstd.block.Shape.brp	d93701efe8888193
+carriage-tool-post	fcstd.block.SuppressedShape.brp	cbf29ce484222325
+carriage-tool-post	fcstd.block_outline.InternalShape.brp	cbf29ce484222325
+carriage-tool-post	fcstd.block_outline.Shape.Map.txt	b224c5fbfef0d9db
+carriage-tool-post	fcstd.block_outline.Shape.brp	699ed03c32aa3e0a
+carriage-tool-post	fcstd.bolt_holes.InternalShape.brp	cbf29ce484222325
+carriage-tool-post	fcstd.bolt_holes.Shape.Map.txt	36f7ca68c65423c5
+carriage-tool-post	fcstd.bolt_holes.Shape.brp	a36378e420d66346
+carriage-tool-post	fcstd.bolted.AddSubShape.Map.txt	f010413fdbe76329
+carriage-tool-post	fcstd.bolted.AddSubShape.brp	c26d74742b4aa634
+carriage-tool-post	fcstd.bolted.Shape.Map.txt	6199dead6ca80721
+carriage-tool-post	fcstd.bolted.Shape.brp	d72002f43f1f83d1
+carriage-tool-post	fcstd.bolted.SuppressedShape.brp	cbf29ce484222325
+carriage-tool-post	fcstd.step.AddSubShape.Map.txt	5c9b741990584b6a
+carriage-tool-post	fcstd.step.AddSubShape.brp	cef9733cb9502a23
+carriage-tool-post	fcstd.step.Shape.Map.txt	dbf7016e1d014e56
+carriage-tool-post	fcstd.step.Shape.brp	1edb44e8b17d06fb
+carriage-tool-post	fcstd.step.SuppressedShape.brp	cbf29ce484222325
+carriage-tool-post	fcstd.step_outline.InternalShape.brp	cbf29ce484222325
+carriage-tool-post	fcstd.step_outline.Shape.Map.txt	8e15a866c64d5977
+carriage-tool-post	fcstd.step_outline.Shape.brp	1393c93be270ef18
+carriage-tool-post	fcstd.strap_screws.InternalShape.brp	cbf29ce484222325
+carriage-tool-post	fcstd.strap_screws.Shape.Map.txt	13c14444bb743887
+carriage-tool-post	fcstd.strap_screws.Shape.brp	964b9b865e09ba16
+carriage-tool-post	fcstd.strapped.AddSubShape.Map.txt	0d5e8b48d206e1c7
+carriage-tool-post	fcstd.strapped.AddSubShape.brp	9f7373f1d39adeac
+carriage-tool-post	fcstd.strapped.Shape.Map.txt	2db44c12fa2f40ab
+carriage-tool-post	fcstd.strapped.Shape.brp	38923bf67798fa1a
+carriage-tool-post	fcstd.strapped.SuppressedShape.brp	cbf29ce484222325
+carriage-tool-post	feature.block	predicted (8,12,6,6,1,0) solids 1
+carriage-tool-post	feature.bolted	predicted (16,24,10,14,1,2) solids 1
+carriage-tool-post	feature.step	settled (12,18,8,8,1,0) solids 1
+carriage-tool-post	feature.strapped	settled (20,30,14,20,1,2) solids 1
+carriage-tool-post	inspect.agrees	yes
+carriage-tool-post	inspect.bbox	40.0000,60.0000,90.0000
+carriage-tool-post	inspect.counts	(20,30,14,20,1,2) solids 1
+carriage-tool-post	inspect.faces	cylinder 4, plane 10
+carriage-tool-post	inspect.seams	4
+carriage-tool-post	inspect.step.block.agrees	yes
+carriage-tool-post	inspect.step.block.counts	(8,12,6,6,1,0) solids 1
+carriage-tool-post	inspect.step.block.faces	plane 6
+carriage-tool-post	inspect.step.block.seams	0
+carriage-tool-post	inspect.step.block.volume	216000.0000
+carriage-tool-post	inspect.step.bolted.agrees	yes
+carriage-tool-post	inspect.step.bolted.counts	(16,24,10,14,1,2) solids 1
+carriage-tool-post	inspect.step.bolted.faces	cylinder 2, plane 8
+carriage-tool-post	inspect.step.bolted.seams	2
+carriage-tool-post	inspect.step.bolted.volume	180494.0280
+carriage-tool-post	inspect.step.step.agrees	yes
+carriage-tool-post	inspect.step.step.counts	(12,18,8,8,1,0) solids 1
+carriage-tool-post	inspect.step.step.faces	plane 8
+carriage-tool-post	inspect.step.step.seams	0
+carriage-tool-post	inspect.step.step.volume	197600.0000
+carriage-tool-post	inspect.step.strapped.agrees	yes
+carriage-tool-post	inspect.step.strapped.counts	(20,30,14,20,1,2) solids 1
+carriage-tool-post	inspect.step.strapped.faces	cylinder 4, plane 10
+carriage-tool-post	inspect.step.strapped.seams	4
+carriage-tool-post	inspect.step.strapped.volume	179404.5237
+carriage-tool-post	inspect.volume	179404.5237
+carriage-tool-post	interface.foot	resolved to Face4
+carriage-tool-post	interface.t-bolt	resolved to Face10 Face9
+carriage-tool-post	interface.tool-seat	resolved to Face7
+carriage-tool-post	kernel_budget	1/200 shared 0 repeated 1
+carriage-tool-post	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 2
+carriage-tool-post	needs-rehearsal.step	NeedsRehearsal(BooleanWithBase)
+carriage-tool-post	needs-rehearsal.strapped	NeedsRehearsal(BooleanWithBase)
+carriage-tool-post	status	built
 cube-drawing	body.bbox	50.0000,50.0000,50.0000
 cube-drawing	body.solids	1
 cube-drawing	body.valid	true
@@ -558,7 +1115,7 @@ fixture-plate	needs-rehearsal.slide.slot	NeedsRehearsal(BooleanWithBase)
 fixture-plate	needs-rehearsal.slot.foot.cut-in	NeedsRehearsal(BooleanWithBase)
 fixture-plate	needs-rehearsal.slot.neck.cut-in	NeedsRehearsal(BooleanWithBase)
 fixture-plate	status	built
-headstock	assembly	6 instances, volume 7195612.1817, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 29, mobility: 1, pending: 0, after: [("shell-1-seated", 27), ("shell-1-bolted", 24), ("shell-2-seated", 21), ("shell-2-bolted", 18), ("running", 14), ("located", 13), ("running-2", 13), ("cap-1-seated", 10), ("cap-1-bolted", 7), ("cap-2-seated", 4), ("cap-2-bolted", 1)], each: [InstanceDofFacts { name: "housing-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "shell-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "shell-2", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cap-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cap-2", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about the axis"], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+headstock	assembly	6 instances, volume 7195612.1817, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 29, mobility: 1, pending: 0, after: [("shell-1-seated", 27), ("shell-1-bolted", 24), ("shell-2-seated", 21), ("shell-2-bolted", 18), ("running", 14), ("located", 13), ("running-2", 13), ("cap-1-seated", 10), ("cap-1-bolted", 7), ("cap-2-seated", 4), ("cap-2-bolted", 1)], each: [InstanceDofFacts { name: "housing-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "shell-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "shell-2", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cap-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cap-2", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 headstock	body.bbox	308.0000,160.0000,200.0000
 headstock	body.solids	6
 headstock	body.valid	true
@@ -1305,14 +1862,14 @@ headstock-parts	interference.housing-1.spindle-1	clear by bounds
 headstock-parts	kernel_budget	7/200 shared 0 repeated 2
 headstock-parts	liveness	resolved 24 ambiguous 0 lost 0 pending 2 needs-rehearsal 0
 headstock-parts	status	partial
-lathe	assembly	6 instances, volume 26494191.9193, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 9, mobility: 21, pending: 3, after: [("on-the-seat", 27), ("bolted-down", 24), ("tailstock-on-the-way", 21), ("on-centre", 21), ("carriage-on-the-way", 21), ("feed-in-the-track", 21), ("driven", 21)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "tailstock-1", dof: 3, freedoms: ["along x", "along y", "about z"], pending: false }, InstanceDofFacts { name: "carriage-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }, InstanceDofFacts { name: "feed-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }, InstanceDofFacts { name: "drive-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
-lathe	body.bbox	830.0000,240.0000,360.0000
+lathe	assembly	6 instances, volume 27452026.0196, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 16, mobility: 14, pending: 2, after: [("on-the-seat", 27), ("bolted-down", 24), ("tailstock-on-the-way", 21), ("tailstock-on-the-rail", 19), ("on-centre", 19), ("carriage-on-the-way", 16), ("carriage-on-the-rail", 14), ("feed-in-the-track", 14), ("driven", 14)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "tailstock-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "carriage-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "feed-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }, InstanceDofFacts { name: "drive-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+lathe	body.bbox	830.0000,250.0000,360.0000
 lathe	body.solids	6
 lathe	body.valid	true
-lathe	body.volume	26494191.9193
-lathe	export.lathe.dxf	a6a289045f9c3982
+lathe	body.volume	27452026.0196
+lathe	export.lathe.dxf	95e6c1d3f96c7b78
 lathe	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-lathe	fcstd.Assembly.FCStd.Document.xml	f2e1cd8693ed1095
+lathe	fcstd.Assembly.FCStd.Document.xml	eb4a6bf972514f20
 lathe	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
@@ -1411,8 +1968,6 @@ lathe	fcstd.bed/Part.FCStd.tapped_spot_spot.Shape.Map.txt	be0559111b179abd
 lathe	fcstd.bed/Part.FCStd.tapped_spot_spot.Shape.brp	d9dee4817ee7c733
 lathe	fcstd.bed/Part.FCStd.track_width.SavedGeometry.0.brp	fa1a117f8c2436c4
 lathe	fcstd.bed/Part.FCStd.way_width.SavedGeometry.0.brp	98be91d0ab9e56e0
-lathe	fcstd.tbd-carriage.FCStd.Document.xml	f0db10043018ba26
-lathe	fcstd.tbd-carriage.FCStd.Envelope.Shape.brp	1615def729b1a577
 lathe	fcstd.tbd-drive.FCStd.Document.xml	27a2bd3d4a44ca5a
 lathe	fcstd.tbd-drive.FCStd.Envelope.Shape.brp	f1a38d4447c308e7
 lathe	fcstd.tbd-feed.FCStd.Document.xml	8026ad7100ece1be
@@ -1459,14 +2014,13 @@ lathe	inspect.bed.step.tapped.hole.seams	4
 lathe	inspect.bed.step.tapped.hole.volume	16166194.4610
 lathe	inspect.bed.volume	16166194.4610
 lathe	instance.bed-1	lathe-bed ok bbox Some(([0.0, 0.0, 0.0], [600.0, 240.0, 160.0])) volume Some(16166194.461)
-lathe	instance.carriage-1	carriage ok bbox Some(([280.0, 0.0, 140.0], [400.0, 240.0, 200.0])) volume Some(1728000.0)
+lathe	instance.carriage-1	carriage ok bbox Some(([280.0, -10.0, 120.0], [400.0, 200.0, 281.0])) volume Some(957215.5635)
 lathe	instance.drive-1	drive ok bbox Some(([-230.0, 40.0, 190.0], [-70.0, 200.0, 350.0])) volume Some(4096000.0)
 lathe	instance.feed-1	feed ok bbox Some(([40.0, 105.0, 110.0], [580.0, 135.0, 140.0])) volume Some(381703.5074)
 lathe	instance.headstock-1	headstock ok bbox Some(([-58.0, 40.0, 160.0], [250.0, 200.0, 360.0])) volume Some(7195612.1816)
-lathe	instance.tailstock-1	tailstock ok bbox Some(([420.0, 58.0, 120.0], [580.0, 240.0, 330.0])) volume Some(3132385.2767)
+lathe	instance.tailstock-1	tailstock ok bbox Some(([420.0, 58.0, 120.0], [580.0, 240.0, 330.0])) volume Some(3133003.8135)
 lathe	interface.mount	pending: the part itself: `feed` is tbd (`feed`)
 lathe	interface.pulley	pending: the part itself: `drive` is tbd (`drive`)
-lathe	interface.saddle	pending: the part itself: `carriage` is tbd (`carriage`)
 lathe	interference.bed-1.carriage-1	0.0000 interferes false
 lathe	interference.bed-1.drive-1	clear by bounds
 lathe	interference.bed-1.feed-1	0.0000 interferes false
@@ -1482,8 +2036,8 @@ lathe	interference.headstock-1.tailstock-1	clear by bounds
 lathe	interference.tailstock-1.carriage-1	clear by bounds
 lathe	interference.tailstock-1.drive-1	clear by bounds
 lathe	interference.tailstock-1.feed-1	0.0000 interferes false
-lathe	kernel_budget	33/200 shared 0 repeated 7
-lathe	liveness	resolved 34 ambiguous 0 lost 0 pending 6 needs-rehearsal 6
+lathe	kernel_budget	40/200 shared 0 repeated 10
+lathe	liveness	resolved 43 ambiguous 0 lost 0 pending 4 needs-rehearsal 6
 lathe	needs-rehearsal.lathe-bed.front-rail	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.left-foot	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.rear-rail	NeedsRehearsal(BooleanWithBase)
@@ -2650,7 +3204,7 @@ spindle-housing-shop	inspect.volume	546814.6671
 spindle-housing-shop	kernel_budget	6/200 shared 0 repeated 0
 spindle-housing-shop	liveness	resolved 5 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 spindle-housing-shop	status	built
-spindle-in-shell	assembly	2 instances, volume 781793.8001, dof AssemblyDofFacts { instances: 2, grounded: 1, removed: 5, mobility: 1, pending: 0, after: [("running", 2), ("seated", 1)], each: [InstanceDofFacts { name: "shell-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about the axis"], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+spindle-in-shell	assembly	2 instances, volume 781793.8001, dof AssemblyDofFacts { instances: 2, grounded: 1, removed: 5, mobility: 1, pending: 0, after: [("running", 2), ("seated", 1)], each: [InstanceDofFacts { name: "shell-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about z"], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 spindle-in-shell	body.bbox	110.0000,110.0000,308.0000
 spindle-in-shell	body.solids	2
 spindle-in-shell	body.valid	true
@@ -2822,18 +3376,18 @@ spindle-in-shell	kernel_budget	9/200 shared 0 repeated 0
 spindle-in-shell	liveness	resolved 52 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 spindle-in-shell	needs-rehearsal.lathe-spindle.drive-slots	NeedsRehearsal(Transform)
 spindle-in-shell	status	built
-tailstock	assembly	4 instances, volume 3132385.2767, dof AssemblyDofFacts { instances: 4, grounded: 1, removed: 15, mobility: 3, pending: 0, after: [("body-seated", 15), ("body-bolted", 12), ("quill-in-bore", 8), ("screw-in-hole", 4), ("screw-seated", 3)], each: [InstanceDofFacts { name: "base-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "body-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "quill-1", dof: 2, freedoms: ["along the axis", "about the axis"], pending: false }, InstanceDofFacts { name: "screw-1", dof: 1, freedoms: ["about the axis"], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+tailstock	assembly	4 instances, volume 3133003.8135, dof AssemblyDofFacts { instances: 4, grounded: 1, removed: 16, mobility: 2, pending: 0, after: [("body-seated", 15), ("body-bolted", 12), ("quill-in-bore", 8), ("quill-keyed", 7), ("screw-in-hole", 3), ("screw-seated", 2)], each: [InstanceDofFacts { name: "base-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "body-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "quill-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "screw-1", dof: 1, freedoms: ["about y"], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 tailstock	body.bbox	160.0000,182.0000,210.0000
 tailstock	body.solids	4
 tailstock	body.valid	true
-tailstock	body.volume	3132385.2767
+tailstock	body.volume	3133003.8135
 tailstock	dimension.centre-height	Some(130.0) drawn Some("130.00 mm")
 tailstock	dimension.seat-height	Some(50.0) drawn Some("50.00 mm")
-tailstock	export.tailstock.dxf	fa2d20f035ff82d8
+tailstock	export.tailstock.dxf	8c2d5961c4f75822
 tailstock	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 tailstock	fcstd.Assembly.FCStd.BoxCorners	ccbec348f83eb910
 tailstock	fcstd.Assembly.FCStd.BoxCorners1	ccbec348f83eb910
-tailstock	fcstd.Assembly.FCStd.Document.xml	28000035422c5ad1
+tailstock	fcstd.Assembly.FCStd.Document.xml	ad8fd0be757e7711
 tailstock	fcstd.Assembly.FCStd.FCPAT.pat	2fc9cf25753df5a4
 tailstock	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 tailstock	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
@@ -2900,10 +3454,10 @@ tailstock	fcstd.tailstock-base/Part.FCStd.tongue.SuppressedShape.brp	cbf29ce4842
 tailstock	fcstd.tailstock-base/Part.FCStd.tongue_outline.InternalShape.brp	cbf29ce484222325
 tailstock	fcstd.tailstock-base/Part.FCStd.tongue_outline.Shape.Map.txt	8e15a866c64d5977
 tailstock	fcstd.tailstock-base/Part.FCStd.tongue_outline.Shape.brp	a7f30bf25c56e13b
-tailstock	fcstd.tailstock-body/Part.FCStd.Document.xml	4f2086746135cc9e
-tailstock	fcstd.tailstock-body/Part.FCStd.Part.Shape.Map.txt	31800ad47143cbfa
-tailstock	fcstd.tailstock-body/Part.FCStd.Part.Shape.brp	84807bee4832b117
-tailstock	fcstd.tailstock-body/Part.FCStd.StringHasher.Table.txt	a017cf84e67e13bc
+tailstock	fcstd.tailstock-body/Part.FCStd.Document.xml	aa9d30b6b96dabf0
+tailstock	fcstd.tailstock-body/Part.FCStd.Part.Shape.Map.txt	a8ec220caf9d95d1
+tailstock	fcstd.tailstock-body/Part.FCStd.Part.Shape.brp	6257c7a6a0318739
+tailstock	fcstd.tailstock-body/Part.FCStd.StringHasher.Table.txt	2926dcdbb4f12220
 tailstock	fcstd.tailstock-body/Part.FCStd.block.AddSubShape.Map.txt	00a12442944d6cca
 tailstock	fcstd.tailstock-body/Part.FCStd.block.AddSubShape.brp	81176bd5324f8c8e
 tailstock	fcstd.tailstock-body/Part.FCStd.block.Shape.Map.txt	8a9f73ed463437d0
@@ -2912,10 +3466,10 @@ tailstock	fcstd.tailstock-body/Part.FCStd.block.SuppressedShape.brp	cbf29ce48422
 tailstock	fcstd.tailstock-body/Part.FCStd.block_outline.InternalShape.brp	cbf29ce484222325
 tailstock	fcstd.tailstock-body/Part.FCStd.block_outline.Shape.Map.txt	b224c5fbfef0d9db
 tailstock	fcstd.tailstock-body/Part.FCStd.block_outline.Shape.brp	f4ffb71f53871b79
-tailstock	fcstd.tailstock-body/Part.FCStd.bolted.AddSubShape.Map.txt	0c2b6c6cf5f75e22
+tailstock	fcstd.tailstock-body/Part.FCStd.bolted.AddSubShape.Map.txt	976d6078a4676259
 tailstock	fcstd.tailstock-body/Part.FCStd.bolted.AddSubShape.brp	4b570c57eb94f0be
-tailstock	fcstd.tailstock-body/Part.FCStd.bolted.Shape.Map.txt	0dfd5a8844b029b9
-tailstock	fcstd.tailstock-body/Part.FCStd.bolted.Shape.brp	78f3811830b0ccb6
+tailstock	fcstd.tailstock-body/Part.FCStd.bolted.Shape.Map.txt	5f42d593830f263f
+tailstock	fcstd.tailstock-body/Part.FCStd.bolted.Shape.brp	c0f0e516bdff0bdb
 tailstock	fcstd.tailstock-body/Part.FCStd.bolted.SuppressedShape.brp	cbf29ce484222325
 tailstock	fcstd.tailstock-body/Part.FCStd.bore_hole.AddSubShape.Map.txt	a955f7948218f4d0
 tailstock	fcstd.tailstock-body/Part.FCStd.bore_hole.AddSubShape.brp	2d9ef200f042850c
@@ -2933,24 +3487,32 @@ tailstock	fcstd.tailstock-body/Part.FCStd.clamp_hole.AddSubShape.brp	f00d4a230c3
 tailstock	fcstd.tailstock-body/Part.FCStd.clamp_hole.Shape.Map.txt	4c8f2c2abd0e385f
 tailstock	fcstd.tailstock-body/Part.FCStd.clamp_hole.Shape.brp	c569210b5cd636e9
 tailstock	fcstd.tailstock-body/Part.FCStd.clamp_hole.SuppressedShape.brp	cbf29ce484222325
-tailstock	fcstd.tailstock-body/Part.FCStd.flange.AddSubShape.Map.txt	b353b800efdd14e6
+tailstock	fcstd.tailstock-body/Part.FCStd.dog.AddSubShape.Map.txt	b353b800efdd14e6
+tailstock	fcstd.tailstock-body/Part.FCStd.dog.AddSubShape.brp	41aa881cd2237c32
+tailstock	fcstd.tailstock-body/Part.FCStd.dog.Shape.Map.txt	8e40249536b641c2
+tailstock	fcstd.tailstock-body/Part.FCStd.dog.Shape.brp	e9c9b51794a25df0
+tailstock	fcstd.tailstock-body/Part.FCStd.dog.SuppressedShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-body/Part.FCStd.dog_outline.InternalShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-body/Part.FCStd.dog_outline.Shape.Map.txt	ab908aef841e133f
+tailstock	fcstd.tailstock-body/Part.FCStd.dog_outline.Shape.brp	6968c960dd8015af
+tailstock	fcstd.tailstock-body/Part.FCStd.flange.AddSubShape.Map.txt	f6e1ee9ac8119871
 tailstock	fcstd.tailstock-body/Part.FCStd.flange.AddSubShape.brp	154ba09117d57e49
-tailstock	fcstd.tailstock-body/Part.FCStd.flange.Shape.Map.txt	07294d502b74af0f
-tailstock	fcstd.tailstock-body/Part.FCStd.flange.Shape.brp	e23732524940979e
+tailstock	fcstd.tailstock-body/Part.FCStd.flange.Shape.Map.txt	99afd2cf31543b26
+tailstock	fcstd.tailstock-body/Part.FCStd.flange.Shape.brp	312fd7125460a9fd
 tailstock	fcstd.tailstock-body/Part.FCStd.flange.SuppressedShape.brp	cbf29ce484222325
 tailstock	fcstd.tailstock-body/Part.FCStd.flange_bolts.InternalShape.brp	cbf29ce484222325
-tailstock	fcstd.tailstock-body/Part.FCStd.flange_bolts.Shape.Map.txt	21f92f3c85219f81
+tailstock	fcstd.tailstock-body/Part.FCStd.flange_bolts.Shape.Map.txt	be0559111b179abd
 tailstock	fcstd.tailstock-body/Part.FCStd.flange_bolts.Shape.brp	1419faba1e5c5df2
 tailstock	fcstd.tailstock-body/Part.FCStd.flange_outline.InternalShape.brp	cbf29ce484222325
-tailstock	fcstd.tailstock-body/Part.FCStd.flange_outline.Shape.Map.txt	ab908aef841e133f
+tailstock	fcstd.tailstock-body/Part.FCStd.flange_outline.Shape.Map.txt	3f3babf3505017ad
 tailstock	fcstd.tailstock-body/Part.FCStd.flange_outline.Shape.brp	3e98a5645d35fb2b
-tailstock	fcstd.tailstock-body/Part.FCStd.key.AddSubShape.Map.txt	65be09cd22e40710
+tailstock	fcstd.tailstock-body/Part.FCStd.key.AddSubShape.Map.txt	325bf16ae16af49a
 tailstock	fcstd.tailstock-body/Part.FCStd.key.AddSubShape.brp	f267579f5b0731b3
-tailstock	fcstd.tailstock-body/Part.FCStd.key.Shape.Map.txt	be6ecd0657771702
-tailstock	fcstd.tailstock-body/Part.FCStd.key.Shape.brp	e9114ec6d15bfb5d
+tailstock	fcstd.tailstock-body/Part.FCStd.key.Shape.Map.txt	a107ad9f98ca1447
+tailstock	fcstd.tailstock-body/Part.FCStd.key.Shape.brp	c6835ea0a36d1ff0
 tailstock	fcstd.tailstock-body/Part.FCStd.key.SuppressedShape.brp	cbf29ce484222325
 tailstock	fcstd.tailstock-body/Part.FCStd.key_outline.InternalShape.brp	cbf29ce484222325
-tailstock	fcstd.tailstock-body/Part.FCStd.key_outline.Shape.Map.txt	9aa5870d8d052ff1
+tailstock	fcstd.tailstock-body/Part.FCStd.key_outline.Shape.Map.txt	7ff2d4bbd06051df
 tailstock	fcstd.tailstock-body/Part.FCStd.key_outline.Shape.brp	2911fe7a01457a7c
 tailstock	fcstd.tailstock-body/Part.FCStd.split.AddSubShape.Map.txt	dda0e028a58431cb
 tailstock	fcstd.tailstock-body/Part.FCStd.split.AddSubShape.brp	83c8e2dd9f9fe276
@@ -3038,19 +3600,19 @@ tailstock	inspect.tailstock-base.step.tongue.volume	192000.0000
 tailstock	inspect.tailstock-base.volume	1290436.5161
 tailstock	inspect.tailstock-body.agrees	yes
 tailstock	inspect.tailstock-body.bbox	160.0000,120.0000,146.0000
-tailstock	inspect.tailstock-body.counts	(46,69,26,41,1,7) solids 1
-tailstock	inspect.tailstock-body.faces	cylinder 7, plane 19
-tailstock	inspect.tailstock-body.seams	7
+tailstock	inspect.tailstock-body.counts	(56,84,31,46,1,7) solids 1
+tailstock	inspect.tailstock-body.faces	cylinder 7, plane 24
+tailstock	inspect.tailstock-body.seams	8
 tailstock	inspect.tailstock-body.step.block.agrees	yes
 tailstock	inspect.tailstock-body.step.block.counts	(8,12,6,6,1,0) solids 1
 tailstock	inspect.tailstock-body.step.block.faces	plane 6
 tailstock	inspect.tailstock-body.step.block.seams	0
 tailstock	inspect.tailstock-body.step.block.volume	1440000.0000
 tailstock	inspect.tailstock-body.step.bolted.agrees	yes
-tailstock	inspect.tailstock-body.step.bolted.counts	(38,57,21,35,1,7) solids 1
-tailstock	inspect.tailstock-body.step.bolted.faces	cylinder 7, plane 14
-tailstock	inspect.tailstock-body.step.bolted.seams	7
-tailstock	inspect.tailstock-body.step.bolted.volume	1652278.4509
+tailstock	inspect.tailstock-body.step.bolted.counts	(48,72,26,40,1,7) solids 1
+tailstock	inspect.tailstock-body.step.bolted.faces	cylinder 7, plane 19
+tailstock	inspect.tailstock-body.step.bolted.seams	8
+tailstock	inspect.tailstock-body.step.bolted.volume	1652896.9877
 tailstock	inspect.tailstock-body.step.bore.hole.agrees	yes
 tailstock	inspect.tailstock-body.step.bore.hole.counts	(10,15,7,9,1,1) solids 1
 tailstock	inspect.tailstock-body.step.bore.hole.faces	cylinder 1, plane 6
@@ -3061,22 +3623,27 @@ tailstock	inspect.tailstock-body.step.clamp-hole.counts	(22,33,12,17,1,3) solids
 tailstock	inspect.tailstock-body.step.clamp-hole.faces	cylinder 3, plane 9
 tailstock	inspect.tailstock-body.step.clamp-hole.seams	3
 tailstock	inspect.tailstock-body.step.clamp-hole.volume	1278897.0340
+tailstock	inspect.tailstock-body.step.dog.agrees	yes
+tailstock	inspect.tailstock-body.step.dog.counts	(32,48,17,22,1,3) solids 1
+tailstock	inspect.tailstock-body.step.dog.faces	cylinder 3, plane 14
+tailstock	inspect.tailstock-body.step.dog.seams	4
+tailstock	inspect.tailstock-body.step.dog.volume	1279515.5708
 tailstock	inspect.tailstock-body.step.flange.agrees	yes
-tailstock	inspect.tailstock-body.step.flange.counts	(30,45,17,23,1,3) solids 1
-tailstock	inspect.tailstock-body.step.flange.faces	cylinder 3, plane 14
-tailstock	inspect.tailstock-body.step.flange.seams	3
-tailstock	inspect.tailstock-body.step.flange.volume	1662897.0340
+tailstock	inspect.tailstock-body.step.flange.counts	(40,60,22,28,1,3) solids 1
+tailstock	inspect.tailstock-body.step.flange.faces	cylinder 3, plane 19
+tailstock	inspect.tailstock-body.step.flange.seams	4
+tailstock	inspect.tailstock-body.step.flange.volume	1663515.5708
 tailstock	inspect.tailstock-body.step.key.agrees	yes
-tailstock	inspect.tailstock-body.step.key.counts	(46,69,26,41,1,7) solids 1
-tailstock	inspect.tailstock-body.step.key.faces	cylinder 7, plane 19
-tailstock	inspect.tailstock-body.step.key.seams	7
-tailstock	inspect.tailstock-body.step.key.volume	1659958.4509
+tailstock	inspect.tailstock-body.step.key.counts	(56,84,31,46,1,7) solids 1
+tailstock	inspect.tailstock-body.step.key.faces	cylinder 7, plane 24
+tailstock	inspect.tailstock-body.step.key.seams	8
+tailstock	inspect.tailstock-body.step.key.volume	1660576.9877
 tailstock	inspect.tailstock-body.step.split.agrees	yes
 tailstock	inspect.tailstock-body.step.split.counts	(18,27,10,11,1,1) solids 1
 tailstock	inspect.tailstock-body.step.split.faces	cylinder 1, plane 9
 tailstock	inspect.tailstock-body.step.split.seams	1
 tailstock	inspect.tailstock-body.step.split.volume	1284401.3007
-tailstock	inspect.tailstock-body.volume	1659958.4509
+tailstock	inspect.tailstock-body.volume	1660576.9877
 tailstock	inspect.tailstock-clamp.agrees	yes
 tailstock	inspect.tailstock-clamp.bbox	112.0000,20.0000,20.0000
 tailstock	inspect.tailstock-clamp.counts	(4,6,5,6,1,0) solids 1
@@ -3110,12 +3677,13 @@ tailstock	inspect.tailstock-quill.step.quill.seams	1
 tailstock	inspect.tailstock-quill.step.quill.volume	201061.9298
 tailstock	inspect.tailstock-quill.volume	173193.8503
 tailstock	instance.base-1	tailstock-base ok bbox Some(([0.0, 60.0, -20.0], [160.0, 240.0, 50.0])) volume Some(1290436.5161)
-tailstock	instance.body-1	tailstock-body ok bbox Some(([0.0, 60.0, 44.0], [160.0, 180.0, 190.0])) volume Some(1659958.4509)
+tailstock	instance.body-1	tailstock-body ok bbox Some(([0.0, 60.0, 44.0], [160.0, 180.0, 190.0])) volume Some(1660576.9877)
 tailstock	instance.quill-1	tailstock-quill ok bbox Some(([0.0, 100.0, 110.0], [160.0, 140.0, 150.0])) volume Some(173193.8503)
 tailstock	instance.screw-1	clamp-screw ok bbox Some(([30.0, 58.0, 160.0], [50.0, 170.0, 180.0])) volume Some(8796.4594)
 tailstock	interface.base	exposed from `base-1`: resolved in its part's own build
 tailstock	interface.centre	exposed from `quill-1`: resolved in its part's own build
 tailstock	interface.clamp	exposed from `base-1`: resolved in its part's own build
+tailstock	interface.tongue-side	exposed from `base-1`: resolved in its part's own build
 tailstock	interference.base-1.body-1	0.0000 interferes false
 tailstock	interference.base-1.quill-1	clear by bounds
 tailstock	interference.base-1.screw-1	clear by bounds
@@ -3123,7 +3691,7 @@ tailstock	interference.body-1.quill-1	0.0000 interferes false
 tailstock	interference.body-1.screw-1	0.0000 interferes false
 tailstock	interference.quill-1.screw-1	clear by bounds
 tailstock	kernel_budget	8/200 shared 0 repeated 4
-tailstock	liveness	resolved 35 ambiguous 0 lost 0 pending 0 needs-rehearsal 12
+tailstock	liveness	resolved 40 ambiguous 0 lost 0 pending 0 needs-rehearsal 13
 tailstock	needs-rehearsal.tailstock-base.casting	NeedsRehearsal(BooleanWithBase)
 tailstock	needs-rehearsal.tailstock-base.clamped	NeedsRehearsal(BooleanWithBase)
 tailstock	needs-rehearsal.tailstock-base.keyed	NeedsRehearsal(BooleanWithBase)
@@ -3131,6 +3699,7 @@ tailstock	needs-rehearsal.tailstock-base.tapped	NeedsRehearsal(BooleanWithBase)
 tailstock	needs-rehearsal.tailstock-base.tongue	NeedsRehearsal(BooleanWithBase)
 tailstock	needs-rehearsal.tailstock-body.bolted	NeedsRehearsal(BooleanWithBase)
 tailstock	needs-rehearsal.tailstock-body.clamp-hole	NeedsRehearsal(BooleanWithBase)
+tailstock	needs-rehearsal.tailstock-body.dog	NeedsRehearsal(BooleanWithBase)
 tailstock	needs-rehearsal.tailstock-body.flange	NeedsRehearsal(BooleanWithBase)
 tailstock	needs-rehearsal.tailstock-body.key	NeedsRehearsal(BooleanWithBase)
 tailstock	needs-rehearsal.tailstock-body.split	NeedsRehearsal(BooleanWithBase)
@@ -3238,9 +3807,10 @@ tailstock-base	inspect.volume	1290436.5161
 tailstock-base	interface.clamp	resolved to Face11 Face12 Face13 Face14
 tailstock-base	interface.seat	resolved to Face9
 tailstock-base	interface.seat-bolts	resolved to Face15 Face16 Face21 Face22
+tailstock-base	interface.tongue-side	resolved to Face7
 tailstock-base	interface.way-face	resolved to Face6
 tailstock-base	kernel_budget	1/200 shared 0 repeated 1
-tailstock-base	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 5
+tailstock-base	liveness	resolved 10 ambiguous 0 lost 0 pending 0 needs-rehearsal 5
 tailstock-base	needs-rehearsal.casting	NeedsRehearsal(BooleanWithBase)
 tailstock-base	needs-rehearsal.clamped	NeedsRehearsal(BooleanWithBase)
 tailstock-base	needs-rehearsal.keyed	NeedsRehearsal(BooleanWithBase)
@@ -3250,11 +3820,11 @@ tailstock-base	status	built
 tailstock-body	body.bbox	160.0000,120.0000,146.0000
 tailstock-body	body.solids	1
 tailstock-body	body.valid	true
-tailstock-body	body.volume	1659958.4509
-tailstock-body	fcstd.Document.xml	4f2086746135cc9e
-tailstock-body	fcstd.Part.Shape.Map.txt	31800ad47143cbfa
-tailstock-body	fcstd.Part.Shape.brp	84807bee4832b117
-tailstock-body	fcstd.StringHasher.Table.txt	a017cf84e67e13bc
+tailstock-body	body.volume	1660576.9877
+tailstock-body	fcstd.Document.xml	aa9d30b6b96dabf0
+tailstock-body	fcstd.Part.Shape.Map.txt	a8ec220caf9d95d1
+tailstock-body	fcstd.Part.Shape.brp	6257c7a6a0318739
+tailstock-body	fcstd.StringHasher.Table.txt	2926dcdbb4f12220
 tailstock-body	fcstd.block.AddSubShape.Map.txt	00a12442944d6cca
 tailstock-body	fcstd.block.AddSubShape.brp	81176bd5324f8c8e
 tailstock-body	fcstd.block.Shape.Map.txt	8a9f73ed463437d0
@@ -3263,10 +3833,10 @@ tailstock-body	fcstd.block.SuppressedShape.brp	cbf29ce484222325
 tailstock-body	fcstd.block_outline.InternalShape.brp	cbf29ce484222325
 tailstock-body	fcstd.block_outline.Shape.Map.txt	b224c5fbfef0d9db
 tailstock-body	fcstd.block_outline.Shape.brp	f4ffb71f53871b79
-tailstock-body	fcstd.bolted.AddSubShape.Map.txt	0c2b6c6cf5f75e22
+tailstock-body	fcstd.bolted.AddSubShape.Map.txt	976d6078a4676259
 tailstock-body	fcstd.bolted.AddSubShape.brp	4b570c57eb94f0be
-tailstock-body	fcstd.bolted.Shape.Map.txt	0dfd5a8844b029b9
-tailstock-body	fcstd.bolted.Shape.brp	78f3811830b0ccb6
+tailstock-body	fcstd.bolted.Shape.Map.txt	5f42d593830f263f
+tailstock-body	fcstd.bolted.Shape.brp	c0f0e516bdff0bdb
 tailstock-body	fcstd.bolted.SuppressedShape.brp	cbf29ce484222325
 tailstock-body	fcstd.bore_hole.AddSubShape.Map.txt	a955f7948218f4d0
 tailstock-body	fcstd.bore_hole.AddSubShape.brp	2d9ef200f042850c
@@ -3284,24 +3854,32 @@ tailstock-body	fcstd.clamp_hole.AddSubShape.brp	f00d4a230c33ac9e
 tailstock-body	fcstd.clamp_hole.Shape.Map.txt	4c8f2c2abd0e385f
 tailstock-body	fcstd.clamp_hole.Shape.brp	c569210b5cd636e9
 tailstock-body	fcstd.clamp_hole.SuppressedShape.brp	cbf29ce484222325
-tailstock-body	fcstd.flange.AddSubShape.Map.txt	b353b800efdd14e6
+tailstock-body	fcstd.dog.AddSubShape.Map.txt	b353b800efdd14e6
+tailstock-body	fcstd.dog.AddSubShape.brp	41aa881cd2237c32
+tailstock-body	fcstd.dog.Shape.Map.txt	8e40249536b641c2
+tailstock-body	fcstd.dog.Shape.brp	e9c9b51794a25df0
+tailstock-body	fcstd.dog.SuppressedShape.brp	cbf29ce484222325
+tailstock-body	fcstd.dog_outline.InternalShape.brp	cbf29ce484222325
+tailstock-body	fcstd.dog_outline.Shape.Map.txt	ab908aef841e133f
+tailstock-body	fcstd.dog_outline.Shape.brp	6968c960dd8015af
+tailstock-body	fcstd.flange.AddSubShape.Map.txt	f6e1ee9ac8119871
 tailstock-body	fcstd.flange.AddSubShape.brp	154ba09117d57e49
-tailstock-body	fcstd.flange.Shape.Map.txt	07294d502b74af0f
-tailstock-body	fcstd.flange.Shape.brp	e23732524940979e
+tailstock-body	fcstd.flange.Shape.Map.txt	99afd2cf31543b26
+tailstock-body	fcstd.flange.Shape.brp	312fd7125460a9fd
 tailstock-body	fcstd.flange.SuppressedShape.brp	cbf29ce484222325
 tailstock-body	fcstd.flange_bolts.InternalShape.brp	cbf29ce484222325
-tailstock-body	fcstd.flange_bolts.Shape.Map.txt	21f92f3c85219f81
+tailstock-body	fcstd.flange_bolts.Shape.Map.txt	be0559111b179abd
 tailstock-body	fcstd.flange_bolts.Shape.brp	1419faba1e5c5df2
 tailstock-body	fcstd.flange_outline.InternalShape.brp	cbf29ce484222325
-tailstock-body	fcstd.flange_outline.Shape.Map.txt	ab908aef841e133f
+tailstock-body	fcstd.flange_outline.Shape.Map.txt	3f3babf3505017ad
 tailstock-body	fcstd.flange_outline.Shape.brp	3e98a5645d35fb2b
-tailstock-body	fcstd.key.AddSubShape.Map.txt	65be09cd22e40710
+tailstock-body	fcstd.key.AddSubShape.Map.txt	325bf16ae16af49a
 tailstock-body	fcstd.key.AddSubShape.brp	f267579f5b0731b3
-tailstock-body	fcstd.key.Shape.Map.txt	be6ecd0657771702
-tailstock-body	fcstd.key.Shape.brp	e9114ec6d15bfb5d
+tailstock-body	fcstd.key.Shape.Map.txt	a107ad9f98ca1447
+tailstock-body	fcstd.key.Shape.brp	c6835ea0a36d1ff0
 tailstock-body	fcstd.key.SuppressedShape.brp	cbf29ce484222325
 tailstock-body	fcstd.key_outline.InternalShape.brp	cbf29ce484222325
-tailstock-body	fcstd.key_outline.Shape.Map.txt	9aa5870d8d052ff1
+tailstock-body	fcstd.key_outline.Shape.Map.txt	7ff2d4bbd06051df
 tailstock-body	fcstd.key_outline.Shape.brp	2911fe7a01457a7c
 tailstock-body	fcstd.split.AddSubShape.Map.txt	dda0e028a58431cb
 tailstock-body	fcstd.split.AddSubShape.brp	83c8e2dd9f9fe276
@@ -3312,27 +3890,28 @@ tailstock-body	fcstd.split_outline.InternalShape.brp	cbf29ce484222325
 tailstock-body	fcstd.split_outline.Shape.Map.txt	5204dcee89a7d92b
 tailstock-body	fcstd.split_outline.Shape.brp	8bb17f3ce5eda738
 tailstock-body	feature.block	predicted (8,12,6,6,1,0) solids 1
-tailstock-body	feature.bolted	settled (38,57,21,35,1,7) solids 1
+tailstock-body	feature.bolted	settled (48,72,26,40,1,7) solids 1
 tailstock-body	feature.bore.hole	predicted (10,15,7,9,1,1) solids 1
 tailstock-body	feature.clamp-hole	settled (22,33,12,17,1,3) solids 1
-tailstock-body	feature.flange	settled (30,45,17,23,1,3) solids 1
-tailstock-body	feature.key	settled (46,69,26,41,1,7) solids 1
+tailstock-body	feature.dog	settled (32,48,17,22,1,3) solids 1
+tailstock-body	feature.flange	settled (40,60,22,28,1,3) solids 1
+tailstock-body	feature.key	settled (56,84,31,46,1,7) solids 1
 tailstock-body	feature.split	settled (18,27,10,11,1,1) solids 1
 tailstock-body	inspect.agrees	yes
 tailstock-body	inspect.bbox	160.0000,120.0000,146.0000
-tailstock-body	inspect.counts	(46,69,26,41,1,7) solids 1
-tailstock-body	inspect.faces	cylinder 7, plane 19
-tailstock-body	inspect.seams	7
+tailstock-body	inspect.counts	(56,84,31,46,1,7) solids 1
+tailstock-body	inspect.faces	cylinder 7, plane 24
+tailstock-body	inspect.seams	8
 tailstock-body	inspect.step.block.agrees	yes
 tailstock-body	inspect.step.block.counts	(8,12,6,6,1,0) solids 1
 tailstock-body	inspect.step.block.faces	plane 6
 tailstock-body	inspect.step.block.seams	0
 tailstock-body	inspect.step.block.volume	1440000.0000
 tailstock-body	inspect.step.bolted.agrees	yes
-tailstock-body	inspect.step.bolted.counts	(38,57,21,35,1,7) solids 1
-tailstock-body	inspect.step.bolted.faces	cylinder 7, plane 14
-tailstock-body	inspect.step.bolted.seams	7
-tailstock-body	inspect.step.bolted.volume	1652278.4509
+tailstock-body	inspect.step.bolted.counts	(48,72,26,40,1,7) solids 1
+tailstock-body	inspect.step.bolted.faces	cylinder 7, plane 19
+tailstock-body	inspect.step.bolted.seams	8
+tailstock-body	inspect.step.bolted.volume	1652896.9877
 tailstock-body	inspect.step.bore.hole.agrees	yes
 tailstock-body	inspect.step.bore.hole.counts	(10,15,7,9,1,1) solids 1
 tailstock-body	inspect.step.bore.hole.faces	cylinder 1, plane 6
@@ -3343,31 +3922,38 @@ tailstock-body	inspect.step.clamp-hole.counts	(22,33,12,17,1,3) solids 1
 tailstock-body	inspect.step.clamp-hole.faces	cylinder 3, plane 9
 tailstock-body	inspect.step.clamp-hole.seams	3
 tailstock-body	inspect.step.clamp-hole.volume	1278897.0340
+tailstock-body	inspect.step.dog.agrees	yes
+tailstock-body	inspect.step.dog.counts	(32,48,17,22,1,3) solids 1
+tailstock-body	inspect.step.dog.faces	cylinder 3, plane 14
+tailstock-body	inspect.step.dog.seams	4
+tailstock-body	inspect.step.dog.volume	1279515.5708
 tailstock-body	inspect.step.flange.agrees	yes
-tailstock-body	inspect.step.flange.counts	(30,45,17,23,1,3) solids 1
-tailstock-body	inspect.step.flange.faces	cylinder 3, plane 14
-tailstock-body	inspect.step.flange.seams	3
-tailstock-body	inspect.step.flange.volume	1662897.0340
+tailstock-body	inspect.step.flange.counts	(40,60,22,28,1,3) solids 1
+tailstock-body	inspect.step.flange.faces	cylinder 3, plane 19
+tailstock-body	inspect.step.flange.seams	4
+tailstock-body	inspect.step.flange.volume	1663515.5708
 tailstock-body	inspect.step.key.agrees	yes
-tailstock-body	inspect.step.key.counts	(46,69,26,41,1,7) solids 1
-tailstock-body	inspect.step.key.faces	cylinder 7, plane 19
-tailstock-body	inspect.step.key.seams	7
-tailstock-body	inspect.step.key.volume	1659958.4509
+tailstock-body	inspect.step.key.counts	(56,84,31,46,1,7) solids 1
+tailstock-body	inspect.step.key.faces	cylinder 7, plane 24
+tailstock-body	inspect.step.key.seams	8
+tailstock-body	inspect.step.key.volume	1660576.9877
 tailstock-body	inspect.step.split.agrees	yes
 tailstock-body	inspect.step.split.counts	(18,27,10,11,1,1) solids 1
 tailstock-body	inspect.step.split.faces	cylinder 1, plane 9
 tailstock-body	inspect.step.split.seams	1
 tailstock-body	inspect.step.split.volume	1284401.3007
-tailstock-body	inspect.volume	1659958.4509
-tailstock-body	interface.base	resolved to Face21
+tailstock-body	inspect.volume	1660576.9877
+tailstock-body	interface.base	resolved to Face25
 tailstock-body	interface.bolts	resolved to Face15 Face16 Face17 Face18
-tailstock-body	interface.clamp	resolved to Face20 Face6
+tailstock-body	interface.clamp	resolved to Face24 Face6
 tailstock-body	interface.clamp-face	resolved to Face1
+tailstock-body	interface.key-screw	resolved to Face26
 tailstock-body	interface.quill-bore	resolved to Face8
 tailstock-body	kernel_budget	3/200 shared 0 repeated 1
-tailstock-body	liveness	resolved 12 ambiguous 0 lost 0 pending 0 needs-rehearsal 5
+tailstock-body	liveness	resolved 14 ambiguous 0 lost 0 pending 0 needs-rehearsal 6
 tailstock-body	needs-rehearsal.bolted	NeedsRehearsal(BooleanWithBase)
 tailstock-body	needs-rehearsal.clamp-hole	NeedsRehearsal(BooleanWithBase)
+tailstock-body	needs-rehearsal.dog	NeedsRehearsal(BooleanWithBase)
 tailstock-body	needs-rehearsal.flange	NeedsRehearsal(BooleanWithBase)
 tailstock-body	needs-rehearsal.key	NeedsRehearsal(BooleanWithBase)
 tailstock-body	needs-rehearsal.split	NeedsRehearsal(BooleanWithBase)
