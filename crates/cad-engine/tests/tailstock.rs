@@ -14,6 +14,8 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
+mod common;
+
 use cad_engine::api::{
     build::build_file,
     outcome::{Outcome, Status},
@@ -115,4 +117,100 @@ fn the_clamp_screw_is_a_head_on_a_shank() {
     let want = PI * 100.0 * 12.0 + PI * 16.0 * 100.0;
     let o = part("tailstock-clamp.cad", want, &["shank", "seat"]);
     assert_eq!(o.kernel().unwrap().bbox, [112.0, 20.0, 20.0]);
+}
+
+fn assembled(out: &str) -> Outcome {
+    let o = build_file(
+        &examples().join("tailstock.cad"),
+        &Path::new("target/tailstock-out").join(out),
+    );
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    o
+}
+
+/// The base grounded, the body fixed on it, the quill free along and about
+/// its axis in the bore, the clamp screw free to turn: mobility 3, every
+/// mate solved, nothing interfering; the quill's axis 130 above the way.
+#[test]
+fn the_tailstock_leaves_the_quill_its_feed_and_turn_and_the_screw_its_turn() {
+    let o = assembled("mobility");
+    let a = o.assembly().unwrap();
+    assert_eq!(a.instances, 4);
+    let free: Vec<(&str, u32, Vec<&str>)> = a
+        .dof
+        .each
+        .iter()
+        .filter(|i| i.dof > 0)
+        .map(|i| (i.name.as_str(), i.dof, i.freedoms.clone()))
+        .collect();
+    assert_eq!(
+        free,
+        [
+            ("quill-1", 2, vec!["along the axis", "about the axis"]),
+            ("screw-1", 1, vec!["about the axis"])
+        ]
+    );
+    assert_eq!(a.dof.mobility, 3, "{:?}", a.dof);
+    assert!(a.mates.iter().all(|m| m.state == "solved"), "{:?}", a.mates);
+    let joint = |m: &str| a.mates.iter().find(|x| x.name == m).unwrap().mating;
+    assert_eq!(joint("quill-in-bore"), "journal-in-bore");
+    assert_eq!(joint("screw-in-hole"), "axis-on-axis");
+    assert!(
+        a.interference.iter().all(|i| !i.interferes),
+        "{:?}",
+        a.interference
+    );
+    // the body where it was drawn, on the seat; the quill on the bore's axis,
+    // its nose at the base's left end (its freedom along the axis at zero)
+    let at = |n: &str| o.instances().iter().find(|i| i.name == n).unwrap();
+    assert_eq!(at("body-1").placement.at(), [0.0, 0.0, 0.0]);
+    assert_eq!(at("quill-1").placement.at(), [0.0, 120.0, 130.0]);
+    assert_eq!(o.liveness().lost, 0);
+    assert_eq!(o.liveness().ambiguous, 0);
+    let names: Vec<&str> = o.interfaces().iter().map(|i| i.name.as_str()).collect();
+    assert_eq!(names, ["base", "clamp", "centre"]);
+}
+
+/// The bill: four parts; a balloon on each; the section through the quill;
+/// the centre height and the seat's, read back; DXF.
+#[test]
+fn the_tailstock_is_billed_ballooned_sectioned_and_dimensioned() {
+    let o = assembled("drawn");
+    let a = o.assembly().unwrap();
+    let bill: Vec<(&str, u32)> = a
+        .bom
+        .as_ref()
+        .unwrap()
+        .iter()
+        .map(|i| (i.part.as_str(), i.count))
+        .collect();
+    assert_eq!(
+        bill,
+        [
+            ("tailstock-base", 1),
+            ("tailstock-body", 1),
+            ("tailstock-quill", 1),
+            ("clamp-screw", 1)
+        ]
+    );
+    assert_eq!(a.balloons.len(), 4, "{:?}", a.balloons);
+    for (name, v) in [("centre-height", 130.0), ("seat-height", 50.0)] {
+        let d = o.dimensions().iter().find(|d| d.name == name).unwrap();
+        assert_eq!((d.predicted, d.measured), (Some(v), Some(v)), "{d:?}");
+    }
+    assert!(Path::new("target/tailstock-out/drawn/tailstock.dxf").is_file());
+    // the section through the quill, in the document the kernel saved
+    let doc = common::normalised(Path::new("target/tailstock-out/drawn/Assembly.FCStd"));
+    assert!(
+        doc.get("Document.xml")
+            .is_some_and(|x| x.contains(r#"type="TechDraw::DrawViewSection" name="quill_section""#)),
+        "{:?}",
+        doc.keys()
+    );
 }

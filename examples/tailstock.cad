@@ -1,0 +1,44 @@
+\ The tailstock (T6.1): a sub-assembly in the lathe's frame, x along the bed, y across from the front, z up, its own
+\ origin on the rear way at the base's left end (the lathe puts it there at z 140). The base is grounded; the body
+\ seated on its seat and bolted down (face and bolts: fixed); the quill in the body's bore (a journal in a bore:
+\ cylindrical, free along its axis to be fed and about it); the clamp screw through the body's split, its head on the
+\ body's front (an axis on an axis and a face: revolute, free to be turned). The quill's turning is what its keyway is
+\ for: a key in the body bearing on the keyway's floor would leave it only the feed, a joint the mate table does not
+\ name (a journal in a bore with a face along its axis), so it is not written (the dispatch's rule 2: the word is
+\ proposed on cad-core-012). Exposed outward: the base's underside, what the tailstock stands on the way by; its clamp
+\ bolts; and the quill's socket axis, the centre, 130 above the way: on the lathe 270 up, the spindle's height.
+part "tailstock-base.cad" :as tailstock-base                                ( -- part )
+part "tailstock-body.cad" :as tailstock-body                                ( -- part )
+part "tailstock-quill.cad" :as tailstock-quill                                ( -- part )
+part "tailstock-clamp.cad" :as clamp-screw                                  ( -- part )
+tailstock-base instance :as base-1                                          ( part -- instance )
+base-1 ground                                                               ( instance -- )
+tailstock-body instance :as body-1                                          ( part -- instance )
+tailstock-quill instance :as quill-1                                        ( part -- instance )
+clamp-screw instance :as screw-1                                            ( part -- instance )
+body-1.base base-1.seat mate :as body-seated                                ( interface interface -- )
+body-1.bolts base-1.seat-bolts mate :as body-bolted                         ( interface interface -- )
+quill-1.barrel body-1.quill-bore mate :as quill-in-bore                     ( interface interface -- )
+screw-1.shank body-1.clamp mate :as screw-in-hole                           ( interface interface -- )
+screw-1.seat body-1.clamp-face mate :as screw-seated                        ( interface interface -- )
+base-1.way-face expose :kind face :as base                                  ( interface -- interface )
+base-1.clamp expose :kind bolt-pattern :as clamp                            ( interface -- interface )
+quill-1.socket expose :kind axis :as centre                                 ( interface -- interface )
+
+\ The drawing: the bill of materials; the tailstock on one A3 sheet as a third-angle group at 1:2, a balloon on each
+\ instance, the bill as a table; a section through the quill on the vertical plane through its axis, the top view cut
+\ and seen from below (the front), where the socket, the drift, the feed screw's bore and the split are drawn; the
+\ centre height (the way to the quill's axis, 130) and the seat's height above the way (50) on the end view. DXF
+\ headless.
+bom                                                                                       ( -- )
+sheet :size A3 :title "Tailstock" :number "TS-ASM-001" :revision "A" :date "2026-10-25" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+assembly drawing views :from front top right :scale 1:2 :at 90 mm 120 mm :as tailstock-views  ( assembly sheet -- views )
+base-1 tailstock-views front-of balloon :item auto :as base-balloon                      ( instance view -- )
+body-1 tailstock-views front-of balloon :item auto :as body-balloon                      ( instance view -- )
+quill-1 tailstock-views front-of balloon :item auto :as quill-balloon                    ( instance view -- )
+screw-1 tailstock-views front-of balloon :item auto :as screw-balloon                    ( instance view -- )
+tailstock-views top-of section-view :through quill-1 interface barrel :from below :scale 1:2 :at 300 mm 190 mm :as quill-section  ( view -- view )
+drawing bom-table :at 120 mm 40 mm :as parts-list                                         ( sheet -- )
+base-1.way-face quill-1.barrel tailstock-views right-of dimension :kind distance-y :offset 60 mm 0 mm :as centre-height  ( interface interface view -- )
+base-1.way-face body-1.base tailstock-views right-of dimension :kind distance-y :offset -60 mm 0 mm :as seat-height     ( interface interface view -- )
+drawing export :as dxf :to tailstock.dxf                                                  ( sheet -- )
