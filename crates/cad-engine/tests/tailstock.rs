@@ -1,0 +1,78 @@
+//! The tailstock (T6.1), a sub-assembly in the lathe's frame: its parts each
+//! its own file, built on the kernel, the volume the hand value in each
+//! file's header, every interface resolved and of its kind, nothing Lost or
+//! Ambiguous; then the sub-assembly mated, drawn and billed.
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::shadow_unrelated,
+    clippy::as_conversions
+)] // AGENTS rule 7: test code
+
+use cad_engine::api::{
+    build::build_file,
+    outcome::{Outcome, Status},
+};
+use std::f64::consts::PI;
+use std::path::{Path, PathBuf};
+
+fn examples() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples")
+}
+
+/// A part built on the kernel: Built, its volume `want`, its interfaces
+/// `names` each resolved, nothing Lost or Ambiguous.
+fn part(file: &str, want: f64, names: &[&str]) -> Outcome {
+    let o = build_file(
+        &examples().join(file),
+        &Path::new("target/tailstock-out").join(file.trim_end_matches(".cad")),
+    );
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{file}: {:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    let k = o.kernel().unwrap();
+    assert!(
+        (k.volume - want).abs() < 1e-3,
+        "{file}: {} {want}",
+        k.volume
+    );
+    let got: Vec<&str> = o.interfaces().iter().map(|i| i.name.as_str()).collect();
+    assert_eq!(got, names, "{file}");
+    assert!(
+        o.interfaces().iter().all(|i| i.resolved),
+        "{file}: {:?}",
+        o.interfaces()
+    );
+    assert_eq!(
+        (o.liveness().lost, o.liveness().ambiguous),
+        (0, 0),
+        "{file}"
+    );
+    o
+}
+
+#[test]
+fn the_base_rides_the_rear_way_and_seats_the_body() {
+    let want = 96000.0 + 96000.0 + 1_152_000.0
+        - 20480.0
+        - 4.0 * PI * 5.1_f64.powi(2) * 20.0
+        - 4.0 * PI * 6.5_f64.powi(2) * 50.0;
+    let o = part(
+        "tailstock-base.cad",
+        want,
+        &["way-face", "clamp", "seat", "seat-bolts"],
+    );
+    // its frame the tailstock's: the way at z 0, the tongue 20 into the
+    // track, the casting 180 across from y 60 to the bed's back
+    let k = o.kernel().unwrap();
+    assert_eq!(k.bbox, [160.0, 180.0, 70.0]);
+}
