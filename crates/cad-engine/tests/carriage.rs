@@ -14,9 +14,11 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
+mod common;
+
 use cad_engine::api::{
-    build::build_file,
-    outcome::{Outcome, Status},
+    build::{Persistent, build_file, build_file_with},
+    outcome::{Failure, Outcome, Status},
 };
 use std::path::{Path, PathBuf};
 
@@ -125,4 +127,136 @@ fn the_tool_post_seats_its_tool_on_centre() {
     assert_eq!(o.kernel().unwrap().bbox, [40.0, 60.0, 90.0]);
     let kinds: Vec<&str> = o.interfaces().iter().map(|i| i.kind).collect();
     assert_eq!(kinds, ["face", "bolt-circle", "face"]);
+}
+
+fn assembled(out: &str) -> Outcome {
+    let o = build_file(
+        &examples().join("carriage.cad"),
+        &Path::new("target/carriage-out").join(out),
+    );
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    o
+}
+
+/// The saddle grounded, the cross-slide on the dovetail (the flat and a
+/// flank: prismatic, row (i)), the tool post clamped on the T-slot (a face
+/// and a bolt layout: fixed): mobility 1, `cross-slide-1 along y`, the
+/// carriage's real freedom inside it and only that (standing ruling 4);
+/// every mate solved, nothing interfering, each part where it is drawn.
+#[test]
+fn the_carriage_leaves_the_cross_slide_only_its_travel() {
+    let o = assembled("mobility");
+    let a = o.assembly().unwrap();
+    assert_eq!(a.instances, 3);
+    let free: Vec<(&str, u32, Vec<&str>)> = a
+        .dof
+        .each
+        .iter()
+        .filter(|i| i.dof > 0)
+        .map(|i| (i.name.as_str(), i.dof, i.freedoms.clone()))
+        .collect();
+    assert_eq!(free, [("cross-slide-1", 1, vec!["along y"])]);
+    assert_eq!(a.dof.mobility, 1, "{:?}", a.dof);
+    assert!(a.mates.iter().all(|m| m.state == "solved"), "{:?}", a.mates);
+    let joint = |m: &str| a.mates.iter().find(|x| x.name == m).unwrap().mating;
+    assert_eq!(joint("on-the-flank"), "face-on-face");
+    assert_eq!(joint("post-bolted"), "bolt-circle-on-bolt-circle");
+    assert!(
+        a.interference.iter().all(|i| !i.interferes),
+        "{:?}",
+        a.interference
+    );
+    for i in o.instances() {
+        assert_eq!(i.placement.at(), [0.0, 0.0, 0.0], "{}", i.name);
+    }
+    let names: Vec<&str> = o.interfaces().iter().map(|i| i.name.as_str()).collect();
+    assert_eq!(names, ["saddle", "tongue-side", "nut-seat", "tool-seat"]);
+}
+
+/// The bill: three parts; a balloon on each; the section across the
+/// dovetail; the slide's height and the tool's seat, read back; DXF.
+#[test]
+fn the_carriage_is_billed_ballooned_sectioned_and_dimensioned() {
+    let o = assembled("drawn");
+    let a = o.assembly().unwrap();
+    let bill: Vec<(&str, u32)> = a
+        .bom
+        .as_ref()
+        .unwrap()
+        .iter()
+        .map(|i| (i.part.as_str(), i.count))
+        .collect();
+    assert_eq!(
+        bill,
+        [
+            ("carriage-saddle", 1),
+            ("carriage-cross-slide", 1),
+            ("carriage-tool-post", 1)
+        ]
+    );
+    assert_eq!(a.balloons.len(), 3, "{:?}", a.balloons);
+    for (name, v) in [("slide-height", 28.0), ("seat-height", 118.0)] {
+        let d = o.dimensions().iter().find(|d| d.name == name).unwrap();
+        assert_eq!((d.predicted, d.measured), (Some(v), Some(v)), "{d:?}");
+    }
+    assert!(Path::new("target/carriage-out/drawn/carriage.dxf").is_file());
+    let doc = common::normalised(Path::new("target/carriage-out/drawn/Assembly.FCStd"));
+    assert!(
+        doc.get("Document.xml").is_some_and(
+            |x| x.contains(r#"type="TechDraw::DrawViewSection" name="dovetail_section""#)
+        ),
+        "{:?}",
+        doc.keys()
+    );
+}
+
+/// The cross-slide's place by hand is its nominal along the dovetail (40
+/// back: kept, the mates met there); set 5 along the bed, off the flank, it
+/// is refused (C0086), never moved onto it.
+#[test]
+fn the_cross_slide_is_placed_along_its_travel_and_refused_off_it() {
+    let src = std::fs::read_to_string(examples().join("carriage.cad")).unwrap();
+    let after = src
+        .lines()
+        .find(|l| l.starts_with("carriage-tool-post instance :as tool-post-1"))
+        .unwrap();
+    let with = |place: &str| src.replacen(after, &format!("{after}\n{place}"), 1);
+    let o = in_project("back-40", &with("cross-slide-1 place :at 0 mm 40 mm 0 mm"));
+    assert!(o.failures().is_empty(), "{:?}", o.failures());
+    let at = |n: &str| o.instances().iter().find(|i| i.name == n).unwrap();
+    assert_eq!(at("cross-slide-1").placement.at(), [0.0, 40.0, 0.0]);
+    let o = in_project("along-5", &with("cross-slide-1 place :at 5 mm 0 mm 0 mm"));
+    let [Failure::Check(problems)] = o.failures() else {
+        panic!("{:?}", o.failures());
+    };
+    assert_eq!(problems[0].kind.code(), "C0086", "{problems:?}");
+    assert!(
+        problems[0].kind.message().contains("`cross-slide-1`"),
+        "{problems:?}"
+    );
+}
+
+/// The carriage built from `src` in a scratch copy of the examples.
+fn in_project(name: &str, src: &str) -> Outcome {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    for e in std::fs::read_dir(examples()).unwrap() {
+        let p = e.unwrap().path();
+        if p.extension().is_some_and(|x| x == "cad") {
+            std::fs::copy(&p, dir.join(p.file_name().unwrap())).unwrap();
+        }
+    }
+    std::fs::write(dir.join("carriage.cad"), src).unwrap();
+    build_file_with(
+        &dir.join("carriage.cad"),
+        &Persistent::new(),
+        &dir.join("out"),
+    )
 }

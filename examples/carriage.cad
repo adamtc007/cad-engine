@@ -1,0 +1,41 @@
+\ The carriage (T6.2): a sub-assembly in the lathe's frame, x along the bed, y across from the front, z up, its own
+\ origin on the front way at the saddle's left end (the lathe puts it there at z 140). The saddle is grounded; the
+\ cross-slide on its dovetail, the tongue's foot on the slot's floor and its left flank on the slot's (two faces whose
+\ normals cross, the slide along the line they meet in: prismatic, along y, the cross-slide's travel, kept where it is
+\ drawn, its front at y 20); the tool post on the cross-slide's top, bolted into the T-nut in its slot (a face with a
+\ bolt layout: fixed, the post clamped; unclamped, its bolts would leave it the slide along the slot, which the mate
+\ table has no row for while they are slack, so the clamped state is the one modelled). Exposed outward: the saddle's
+\ underside and its tongue's side, what the carriage rides the front way by; the half-nut's seat; and the tool's.
+part "carriage-saddle.cad" :as carriage-saddle                              ( -- part )
+part "carriage-cross-slide.cad" :as carriage-cross-slide                    ( -- part )
+part "carriage-tool-post.cad" :as carriage-tool-post                        ( -- part )
+carriage-saddle instance :as saddle-1                                       ( part -- instance )
+saddle-1 ground                                                             ( instance -- )
+carriage-cross-slide instance :as cross-slide-1                             ( part -- instance )
+carriage-tool-post instance :as tool-post-1                                 ( part -- instance )
+cross-slide-1.dovetail-flat saddle-1.dovetail-floor mate :as on-the-floor  ( interface interface -- )
+cross-slide-1.dovetail saddle-1.dovetail mate :as on-the-flank              ( interface interface -- )
+tool-post-1.foot cross-slide-1.top mate :as post-seated                     ( interface interface -- )
+tool-post-1.t-bolt cross-slide-1.t-slot mate :as post-bolted                ( interface interface -- )
+saddle-1.way-face expose :kind face :as saddle                              ( interface -- interface )
+saddle-1.tongue-side expose :kind face :as tongue-side                      ( interface -- interface )
+saddle-1.nut-seat expose :kind face :as nut-seat                            ( interface -- interface )
+tool-post-1.tool-seat expose :kind face :as tool-seat                       ( interface -- interface )
+
+\ The drawing: the bill; the carriage on one A3 sheet as a third-angle group at 1:2, a balloon on each instance, the
+\ bill as a table; a section across the dovetail at 1:1 on the plane of the tongue's side (y 60), the top view cut and
+\ seen from below (the front), where the dovetail, the tongue in it, the T-slot and its nut are drawn; the slide's
+\ height (the dovetail's floor to the cross-slide's top, 28) on the front view and the tool's seat above the way (118,
+\ a 12 mm tool's top on the centre's 130) on the end view. The dovetail's angle is not dimensioned: a dimension is a
+\ distance or a diameter, no angle (a proposal on cad-core-013). DXF headless.
+bom                                                                                       ( -- )
+sheet :size A3 :title "Carriage" :number "CA-ASM-001" :revision "A" :date "2026-10-25" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+assembly drawing views :from front top right :scale 1:2 :at 100 mm 110 mm :as carriage-views  ( assembly sheet -- views )
+saddle-1 carriage-views front-of balloon :item auto :as saddle-balloon                   ( instance view -- )
+cross-slide-1 carriage-views front-of balloon :item auto :as cross-slide-balloon         ( instance view -- )
+tool-post-1 carriage-views front-of balloon :item auto :as tool-post-balloon             ( instance view -- )
+carriage-views top-of section-view :through saddle-1 interface tongue-side :from below :scale 1:1 :at 300 mm 180 mm :as dovetail-section  ( view -- view )
+drawing bom-table :at 120 mm 40 mm :as parts-list                                         ( sheet -- )
+saddle-1.dovetail-floor cross-slide-1.top carriage-views front-of dimension :kind distance-y :offset 60 mm 0 mm :as slide-height  ( interface interface view -- )
+saddle-1.way-face tool-post-1.tool-seat carriage-views right-of dimension :kind distance-y :offset -60 mm 0 mm :as seat-height     ( interface interface view -- )
+drawing export :as dxf :to carriage.dxf                                                   ( sheet -- )

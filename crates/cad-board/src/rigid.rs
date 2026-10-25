@@ -150,7 +150,8 @@ pub(crate) fn to_placement(m: Mat, at: Vec3) -> Placement {
     let cos = ((r00 + r11 + r22 - 1.0) / 2.0).clamp(-1.0, 1.0);
     let angle = cos.acos();
     // a move to the nanometre: what the board predicts is the same every run
-    let at = at.map(|x| (x * 1e9).round() / 1e9);
+    // (and no move is minus nothing: `+ 0.0` makes −0 plain 0)
+    let at = at.map(|x| (x * 1e9).round() / 1e9 + 0.0);
     if angle < 1e-12 {
         return Placement::new(at, [0.0, 0.0, 1.0], 0.0);
     }
