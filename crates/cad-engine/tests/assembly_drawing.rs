@@ -318,8 +318,8 @@ fn a_section_through_a_composite_interface_is_cut_on_its_inscribed_circles_axis(
 #[test]
 fn a_balloon_on_an_instance_drawn_as_nothing_is_refused() {
     let lathe = LATHE.replace(
-        "tbd part :as carriage :envelope 120 mm 240 mm 60 mm",
-        "tbd part :as carriage",
+        "tbd part :as drive :envelope 160 mm 160 mm 160 mm",
+        "tbd part :as drive",
     );
     assert_ne!(lathe, LATHE);
     let (path, out) = design("nothing", &lathe, "lathe.cad");
@@ -357,11 +357,12 @@ fn the_drawn_headstocks_document_is_byte_stable() {
     );
 }
 
-/// The lathe: clean at check but for its three tbd sub-assemblies' queries
-/// (the headstock and the tailstock have none of their own); Partial; the
-/// headstock bolted on the seat, the tailstock on the rear way, the three
-/// tbd mates pending; the bill with the headstock's and the tailstock's
-/// nested; a balloon on each, its item the bill's; the DXF headless.
+/// The lathe: clean at check but for its two tbd sub-assemblies' queries
+/// (the headstock, the tailstock and the carriage have none of their own);
+/// Partial; the headstock bolted on the seat, the tailstock on the rear way,
+/// the carriage on the front way (T6.2), the two tbd mates pending; the bill
+/// with the headstock's, the tailstock's and the carriage's nested; a
+/// balloon on each, its item the bill's; the DXF headless.
 #[test]
 fn the_lathe_holds_the_headstock_as_one_item_among_pending_sub_assemblies() {
     let (path, _) = design("lathe-check", LATHE, "lathe.cad");
@@ -369,12 +370,12 @@ fn the_lathe_holds_the_headstock_as_one_item_among_pending_sub_assemblies() {
     let r = check_design(LATHE, &lexicon, path.parent().unwrap());
     assert!(r.is_clean(), "{:?}", r.problems());
     let queries: Vec<&str> = r.queries().iter().map(|q| q.node.as_str()).collect();
-    assert_eq!(queries, ["carriage", "feed", "drive"]);
+    assert_eq!(queries, ["feed", "drive"]);
     let (o, _) = lathe("lathe");
     assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
-    // built, the same three: nothing nested asks
+    // built, the same two: nothing nested asks
     let built: Vec<&str> = o.queries().iter().map(|q| q.node.as_str()).collect();
-    assert_eq!(built, ["carriage", "feed", "drive"]);
+    assert_eq!(built, ["feed", "drive"]);
     let a = o.assembly().unwrap();
     let pending: Vec<&str> = a
         .mates
@@ -382,10 +383,7 @@ fn the_lathe_holds_the_headstock_as_one_item_among_pending_sub_assemblies() {
         .filter(|m| m.state == "pending")
         .map(|m| m.name.as_str())
         .collect();
-    assert_eq!(
-        pending,
-        ["carriage-on-the-way", "feed-in-the-track", "driven"]
-    );
+    assert_eq!(pending, ["feed-in-the-track", "driven"]);
     let bom = a.bom.as_ref().unwrap();
     let items: Vec<(u32, &str, bool, usize)> = bom
         .iter()
@@ -397,7 +395,7 @@ fn the_lathe_holds_the_headstock_as_one_item_among_pending_sub_assemblies() {
             (1, "lathe-bed", false, 0),
             (2, "headstock", false, 5),
             (3, "tailstock", false, 4),
-            (4, "carriage", true, 0),
+            (4, "carriage", false, 3),
             (5, "feed", true, 0),
             (6, "drive", true, 0)
         ]

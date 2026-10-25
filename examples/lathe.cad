@@ -3,17 +3,19 @@
 \ tailstock (T6.1, a sub-assembly of its own) stands on the rear way, its tongue against the rear rail's inner side:
 \ two faces whose normals cross, a slide along the bed (T6.2), and its place is where it stands along it, 420 along
 \ the bed (the mates meet it there, 140 up and against the rail); its centre is checked on the spindle's axis, a mate
-\ closing a loop through the bed, verified where the two stand and never placed by. The carriage, the feed and the drive are not designed yet: each a
-\ tbd part that declares the space it takes and the interfaces it will offer, mated where those meet the bed or the
-\ spindle, each mate pending until the part is designed, each placed by hand clear of the others meanwhile (Law 12:
-\ incompleteness is a valid state). The carriage rides the front way; the feed is a leadscrew lying in the track
-\ between the ways; the drive is a pulley on the spindle's drive journal. The frame is the bed's: x along it from its
-\ left end, y across from the front, z up from the floor; the ways are 140 up.
+\ closing a loop through the bed, verified where the two stand and never placed by. The carriage (T6.2, a sub-assembly
+\ of its own) rides the front way, its tongue against the front rail's inner side, a slide along the bed as the
+\ tailstock's, its place where it stands along it, 280 along the bed, 20 clear of the tailstock; its cross-slide's
+\ travel across the bed is its own report's. The feed and the drive are not designed yet: each a tbd part that
+\ declares the space it takes and the interfaces it will offer, mated where those meet the bed or the spindle, each
+\ mate pending until the part is designed, each placed by hand clear of the others meanwhile (Law 12: incompleteness
+\ is a valid state). The feed is a leadscrew lying in the track between the ways; the drive is a pulley on the
+\ spindle's drive journal. The frame is the bed's: x along it from its left end, y across from the front, z up from
+\ the floor; the ways are 140 up.
 part "bed.cad" :as lathe-bed                                                ( -- part )
 part "headstock.cad" :as headstock                                          ( -- part )
 part "tailstock.cad" :as tailstock                                          ( -- part )
-tbd part :as carriage :envelope 120 mm 240 mm 60 mm                         ( -- part )
-carriage expose :kind face :as saddle                                       ( part -- interface )
+part "carriage.cad" :as carriage                                            ( -- part )
 tbd part :as feed :envelope Ø30 mm 540 mm                                   ( -- part )
 feed expose :kind face :as mount                                            ( part -- interface )
 tbd part :as drive :envelope 160 mm 160 mm 160 mm                           ( -- part )
@@ -31,6 +33,7 @@ tailstock-1.centre headstock-1.spindle-axis mate :as on-centre              ( in
 carriage instance :as carriage-1                                            ( part -- instance )
 carriage-1 place :at 280 mm 0 mm 140 mm                                     ( instance -- instance )
 carriage-1.saddle bed-1.front-way mate :as carriage-on-the-way              ( interface interface -- )
+carriage-1.tongue-side bed-1.front-way-side mate :as carriage-on-the-rail   ( interface interface -- )
 feed instance :as feed-1                                                    ( part -- instance )
 feed-1 place :at 40 mm 120 mm 125 mm :rotate y 90 deg                       ( instance -- instance )
 feed-1.mount bed-1.track mate :as feed-in-the-track                         ( interface interface -- )

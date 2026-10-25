@@ -1,10 +1,10 @@
 //! The lathe (T4.5 step 5; V&S Intent, the proving case), examples/lathe.cad:
 //! the bed grounded, the headstock sub-assembly fixed on the bed's seat, the
 //! tailstock sub-assembly (T6.1) on the rear way, free to slide along it, its
-//! centre checked on the spindle's axis; and the carriage, feed and drive
-//! tbd, each declaring the space it takes and its interfaces, mated where
-//! they meet the bed's ways and track or the spindle's drive journal,
-//! pending. It checks clean but for the tbd queries, builds Partial, prints
+//! centre checked on the spindle's axis; the carriage sub-assembly (T6.2) on
+//! the front way, free to slide along it; and the feed and drive tbd, each
+//! declaring the space it takes and its interfaces, mated where they meet
+//! the bed's track or the spindle's drive journal, pending. It checks clean but for the tbd queries, builds Partial, prints
 //! its outline, bills the sub-assemblies nested, balloons every instance,
 //! and its documents are byte-stable.
 
@@ -44,12 +44,12 @@ fn built(out: &str) -> Outcome {
 }
 
 #[test]
-fn the_lathe_checks_clean_but_for_its_three_tbd_sub_assemblies() {
+fn the_lathe_checks_clean_but_for_its_two_tbd_sub_assemblies() {
     let src = std::fs::read_to_string(examples().join("lathe.cad")).unwrap();
     let r = check_design(&src, &Lexicon::base().unwrap(), &examples());
     assert!(r.is_clean(), "{:?}", r.problems());
     let queries: Vec<&str> = r.queries().iter().map(|q| q.node.as_str()).collect();
-    assert_eq!(queries, ["carriage", "feed", "drive"]);
+    assert_eq!(queries, ["feed", "drive"]);
 }
 
 #[test]
@@ -66,7 +66,8 @@ fn the_lathe_builds_what_is_determined_and_waits_on_the_rest() {
             ("tailstock-on-the-way", "solved"),
             ("tailstock-on-the-rail", "solved"),
             ("on-centre", "consistent"),
-            ("carriage-on-the-way", "pending"),
+            ("carriage-on-the-way", "solved"),
+            ("carriage-on-the-rail", "solved"),
             ("feed-in-the-track", "pending"),
             ("driven", "pending"),
         ]
@@ -90,8 +91,9 @@ fn the_lathe_builds_what_is_determined_and_waits_on_the_rest() {
         .filter(|i| i.resolution.starts_with("pending"))
         .map(|i| i.name.as_str())
         .collect();
-    assert_eq!(pending, ["saddle", "mount", "pulley"]);
-    // the bill: the bed, the headstock with its own five nested, and the four tbd
+    assert_eq!(pending, ["mount", "pulley"]);
+    // the bill: the bed, the headstock with its own five nested, the
+    // tailstock with its four, the carriage with its three, and the two tbd
     let bill = a.bom.as_ref().unwrap();
     let items: Vec<(&str, bool, usize)> = bill
         .iter()
@@ -103,7 +105,7 @@ fn the_lathe_builds_what_is_determined_and_waits_on_the_rest() {
             ("lathe-bed", false, 0),
             ("headstock", false, 5),
             ("tailstock", false, 4),
-            ("carriage", true, 0),
+            ("carriage", false, 3),
             ("feed", true, 0),
             ("drive", true, 0)
         ]
@@ -116,7 +118,7 @@ fn the_lathe_builds_what_is_determined_and_waits_on_the_rest() {
     let text = t.text("").unwrap();
     std::fs::write("target/lathe-out/outline.txt", &text).unwrap();
     assert_eq!(
-        t.at("carriage-1.saddle").and_then(|e| e.standing()),
+        t.at("feed-1.mount").and_then(|e| e.standing()),
         Some(Standing::Pending),
         "{text}"
     );
@@ -128,7 +130,9 @@ fn the_lathe_builds_what_is_determined_and_waits_on_the_rest() {
         ("bolted-down", Phase::Settled),
         ("tailstock-on-the-way", Phase::Settled),
         ("on-centre", Phase::Settled),
-        ("carriage-on-the-way", Phase::Predicted),
+        ("carriage-on-the-way", Phase::Settled),
+        ("carriage-on-the-rail", Phase::Settled),
+        ("feed-in-the-track", Phase::Predicted),
         ("driven", Phase::Predicted),
         // a view the kernel drew is settled, whether or not anything is
         // dimensioned or ballooned on it, and its group with it
@@ -167,12 +171,12 @@ fn the_tailstock_slides_on_the_rear_way_on_centre_with_the_spindle() {
             ("bed-1", 0, vec![], false),
             ("headstock-1", 0, vec![], false),
             ("tailstock-1", 1, vec!["along x"], false),
-            ("carriage-1", 6, any.clone(), true),
+            ("carriage-1", 1, vec!["along x"], false),
             ("feed-1", 6, any.clone(), true),
             ("drive-1", 6, any, true),
         ]
     );
-    assert_eq!((a.dof.mobility, a.dof.pending), (19, 3), "{:?}", a.dof);
+    assert_eq!((a.dof.mobility, a.dof.pending), (14, 2), "{:?}", a.dof);
     let at = |n: &str| o.instances().iter().find(|i| i.name == n).unwrap();
     let t = at("tailstock-1");
     assert_eq!(t.placement.at(), [420.0, 0.0, 140.0]);
@@ -216,6 +220,52 @@ fn the_tailstock_slides_on_the_rear_way_on_centre_with_the_spindle() {
         m.contains("`tailstock-1` is placed by hand off its mates") && m.contains("10.000 mm"),
         "{m}"
     );
+}
+
+/// The carriage on the front way (T6.2): its saddle's underside on the way
+/// and its tongue against the front rail's inner side, prismatic by row (i):
+/// `carriage-1 along x` and only that in the lathe's report (the
+/// cross-slide's travel across the bed is the carriage's own report's); its
+/// place, 280 along the bed, kept, the mates meeting it there; its box from
+/// x 280 to 400, 20 clear of the tailstock's and 30 of the headstock's, its
+/// tool post's top 281 up; nothing interferes. Red: set over 10 across, off
+/// the rail, its place is refused (C0086).
+#[test]
+fn the_carriage_slides_on_the_front_way_clear_of_the_tailstock() {
+    let o = built("carriage");
+    let a = o.assembly().unwrap();
+    let c = a.dof.each.iter().find(|i| i.name == "carriage-1").unwrap();
+    assert_eq!(
+        (c.dof, c.freedoms.clone(), c.pending),
+        (1, vec!["along x"], false)
+    );
+    let at = |n: &str| o.instances().iter().find(|i| i.name == n).unwrap();
+    assert_eq!(at("carriage-1").placement.at(), [280.0, 0.0, 140.0]);
+    let bbox = |n: &str| at(n).bbox.unwrap();
+    let (c, t, h) = (bbox("carriage-1"), bbox("tailstock-1"), bbox("headstock-1"));
+    assert_eq!(
+        (c.min, c.max),
+        ([280.0, -10.0, 120.0], [400.0, 200.0, 281.0])
+    );
+    assert_eq!((t.min[0] - c.max[0], c.min[0] - h.max[0]), (20.0, 30.0));
+    assert!(
+        a.interference.iter().all(|i| !i.interferes),
+        "{:?}",
+        a.interference
+    );
+    let src = std::fs::read_to_string(examples().join("lathe.cad")).unwrap();
+    let place = "carriage-1 place :at 280 mm 0 mm 140 mm";
+    assert!(src.contains(place));
+    let o = in_project(
+        "carriage-set-over",
+        &src.replace(place, "carriage-1 place :at 280 mm 10 mm 140 mm"),
+    );
+    let [Failure::Check(problems)] = o.failures() else {
+        panic!("{:?}", o.failures());
+    };
+    assert_eq!(problems[0].kind.code(), "C0086", "{problems:?}");
+    let m = problems[0].kind.message();
+    assert!(m.contains("`carriage-1`") && m.contains("10.000 mm"), "{m}");
 }
 
 /// The lathe built from `src` in a scratch copy of the examples.
