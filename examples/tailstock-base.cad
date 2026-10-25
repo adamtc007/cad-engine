@@ -4,13 +4,13 @@
 \ 140 up) and the track between the rails, its floor 30 below the ways and 120 across (y 60 to 180), the rear rail's
 \ inner side its rear wall; no hole on the way (a tailstock slides), so its clamp bolts reach nothing of the bed's yet.
 \ So: a shoe 60 wide on the way, its underside the way's counterpart; a tongue 20 wide hanging 20 into the track against
-\ the rear rail's inner side, which would locate the base across the bed; the casting over the shoe and the track, 180
+\ the rear rail's inner side, which locates the base across the bed; the casting over the shoe and the track, 180
 \ across and 40 deep, standing 10 clear of the track's edge; on its top the body's seat, with a key slot along y for
 \ the body's key (the body is set over on it, square to the bed, and so set true), four M12 holes tapped for the body's
 \ bolts, and four Ø13 clamp holes through to the way.
 \ Its volume by hand: shoe 160 × 60 × 10 = 96000; tongue 160 × 20 × 30 = 96000; casting 160 × 180 × 40 = 1152000;
 \ less the key slot 16 × 160 × 8 = 20480, the tapped holes 4 × π 5.1² × 20 = 2080.8π, the clamp holes 4 × π 6.5² × 50
-\ = 8450π: 1323520 − 10530.8π = 1290436.44 mm³.
+\ = 8450π: 1323520 − 10530.8π = 1290436.52 mm³.
 xy sketch shoe-outline :at 0 mm                                     ( plane -- sketch )
   0 mm 180 mm at 160 mm 60 mm rect                                  ( point2 w h -- )
 end-sketch                                                          ( sketch -- )
@@ -48,10 +48,10 @@ xy sketch clamp-bolts :at 50 mm                                     ( plane -- s
 end-sketch                                                          ( sketch -- )
 clamp-bolts through pocket :as clamped                              ( sketch terminator -- solid )
 
-\ What the base offers: its underside on the way, the clamp, the seat and its bolts. The tongue's side is not offered:
-\ it is fused with the shoe's where they meet, which the board cannot say before the kernel does (Ambiguous at check),
-\ and no mate the lexicon has would take it (a slide is two faces on one pair: the rule-2 proposal of cad-core-012).
+\ What the base offers: its underside on the way, the clamp, the seat and its bolts; and the tongue's side, against the
+\ rear rail's inner side (T6.2): with the underside on the way, two faces whose normals cross, a slide along the bed.
 shoe bottom-of expose :kind face :as way-face                                                                    ( faces -- interface )
 clamped walls-of expose :kind bolt-pattern :nominal Ø13 mm :count 4 off :across 80 mm :by 30 mm :as clamp       ( faces -- interface )
 casting top-of expose :kind face :as seat                                                                        ( faces -- interface )
 tapped walls-of expose :kind bolt-pattern :nominal Ø10.2 mm :count 4 off :across 136 mm :by 90 mm :as seat-bolts ( faces -- interface )
+tongue back-of expose :kind face :as tongue-side                                                                ( faces -- interface )

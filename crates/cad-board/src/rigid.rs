@@ -28,7 +28,7 @@ pub(crate) fn scale(a: Vec3, k: f64) -> Vec3 {
     a.map(|x| x * k)
 }
 
-fn cross(a: Vec3, b: Vec3) -> Vec3 {
+pub(crate) fn cross(a: Vec3, b: Vec3) -> Vec3 {
     let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
     [a1 * b2 - a2 * b1, a2 * b0 - a0 * b2, a0 * b1 - a1 * b0]
 }

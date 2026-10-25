@@ -51,6 +51,7 @@ fn the_bed_offers_its_ways_seat_track_and_feet_and_is_drawn() {
         [
             "front-way",
             "rear-way",
+            "rear-way-side",
             "track",
             "seat",
             "seat-bolts",

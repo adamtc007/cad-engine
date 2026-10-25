@@ -1,7 +1,8 @@
 //! The tailstock (T6.1), a sub-assembly in the lathe's frame: its parts each
 //! its own file, built on the kernel, the volume the hand value in each
 //! file's header, every interface resolved and of its kind, nothing Lost or
-//! Ambiguous; then the sub-assembly mated, drawn and billed.
+//! Ambiguous; then the sub-assembly mated, drawn and billed. Its tongue and
+//! its quill's key mated by the two prismatic rows (T6.2).
 
 #![allow(
     clippy::unwrap_used,
@@ -71,12 +72,20 @@ fn the_base_rides_the_rear_way_and_seats_the_body() {
     let o = part(
         "tailstock-base.cad",
         want,
-        &["way-face", "clamp", "seat", "seat-bolts"],
+        &["way-face", "clamp", "seat", "seat-bolts", "tongue-side"],
     );
     // its frame the tailstock's: the way at z 0, the tongue 20 into the
     // track, the casting 180 across from y 60 to the bed's back
     let k = o.kernel().unwrap();
     assert_eq!(k.bbox, [160.0, 180.0, 70.0]);
+    // the tongue's side, framed before the kernel speaks though the shoe is
+    // fused on it (T6.2, the board reads a fused pad's side among its own)
+    let side = o
+        .interfaces()
+        .iter()
+        .find(|i| i.name == "tongue-side")
+        .unwrap();
+    assert_eq!(side.kind, "face");
 }
 
 #[test]
@@ -84,15 +93,26 @@ fn the_body_is_bored_for_the_quill_and_split_to_clamp_it() {
     // the split less what the bore took of it, a segment 3 across its top
     let (a, r) = (1.5_f64, 20.0_f64);
     let taken = 40.0 * (a * (r * r - a * a).sqrt() + r * r * (a / r).asin() - 15.0);
+    // the key screw's dog: what of it stands in the bore, the bore's
+    // segment above 16 and 8 across, 20 long (T6.2)
+    let dog = 20.0 * (4.0 * 384.0_f64.sqrt() + 400.0 * 0.2_f64.asin() - 128.0);
     let want = 1_440_000.0 + 384_000.0 + 7680.0
         - PI * 400.0 * 120.0
         - PI * 4.25_f64.powi(2) * 97.0
         - (6600.0 - taken)
-        - 4.0 * PI * 6.5_f64.powi(2) * 20.0;
+        - 4.0 * PI * 6.5_f64.powi(2) * 20.0
+        + dog;
     let o = part(
         "tailstock-body.cad",
         want,
-        &["base", "bolts", "quill-bore", "clamp", "clamp-face"],
+        &[
+            "base",
+            "bolts",
+            "quill-bore",
+            "clamp",
+            "clamp-face",
+            "key-screw",
+        ],
     );
     let k = o.kernel().unwrap();
     assert_eq!(k.bbox, [160.0, 120.0, 146.0]);
@@ -134,11 +154,13 @@ fn assembled(out: &str) -> Outcome {
     o
 }
 
-/// The base grounded, the body fixed on it, the quill free along and about
-/// its axis in the bore, the clamp screw free to turn: mobility 3, every
+/// The base grounded, the body fixed on it, the quill in the bore and keyed
+/// on the key screw's dog (a face along the axis: prismatic, T6.2), free
+/// only to be fed, along x; the clamp screw free to turn, about y: mobility
+/// 2, the tailstock's real freedoms and only those (standing ruling 4), every
 /// mate solved, nothing interfering; the quill's axis 130 above the way.
 #[test]
-fn the_tailstock_leaves_the_quill_its_feed_and_turn_and_the_screw_its_turn() {
+fn the_tailstock_leaves_the_quill_its_feed_and_the_screw_its_turn() {
     let o = assembled("mobility");
     let a = o.assembly().unwrap();
     assert_eq!(a.instances, 4);
@@ -152,14 +174,15 @@ fn the_tailstock_leaves_the_quill_its_feed_and_turn_and_the_screw_its_turn() {
     assert_eq!(
         free,
         [
-            ("quill-1", 2, vec!["along the axis", "about the axis"]),
-            ("screw-1", 1, vec!["about the axis"])
+            ("quill-1", 1, vec!["along x"]),
+            ("screw-1", 1, vec!["about y"])
         ]
     );
-    assert_eq!(a.dof.mobility, 3, "{:?}", a.dof);
+    assert_eq!(a.dof.mobility, 2, "{:?}", a.dof);
     assert!(a.mates.iter().all(|m| m.state == "solved"), "{:?}", a.mates);
     let joint = |m: &str| a.mates.iter().find(|x| x.name == m).unwrap().mating;
     assert_eq!(joint("quill-in-bore"), "journal-in-bore");
+    assert_eq!(joint("quill-keyed"), "face-on-face");
     assert_eq!(joint("screw-in-hole"), "axis-on-axis");
     assert!(
         a.interference.iter().all(|i| !i.interferes),
@@ -174,7 +197,7 @@ fn the_tailstock_leaves_the_quill_its_feed_and_turn_and_the_screw_its_turn() {
     assert_eq!(o.liveness().lost, 0);
     assert_eq!(o.liveness().ambiguous, 0);
     let names: Vec<&str> = o.interfaces().iter().map(|i| i.name.as_str()).collect();
-    assert_eq!(names, ["base", "clamp", "centre"]);
+    assert_eq!(names, ["base", "tongue-side", "clamp", "centre"]);
 }
 
 /// The bill: four parts; a balloon on each; the section through the quill;

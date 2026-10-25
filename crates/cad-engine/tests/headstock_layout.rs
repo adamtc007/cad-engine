@@ -78,7 +78,8 @@ fn the_headstock_leaves_the_spindle_free_only_to_turn() {
         .collect();
     assert_eq!(free, [("spindle-1", 1)]);
     let spindle = a.dof.each.iter().find(|i| i.name == "spindle-1").unwrap();
-    assert_eq!(spindle.freedoms, ["about the axis"]);
+    // named in the frame's axes, its axis along x (cad-core-012 ruling 2)
+    assert_eq!(spindle.freedoms, ["about x"]);
     // every mate solved, but the second bearing: verified, consistent
     let states: Vec<(&str, &str)> = a
         .mates

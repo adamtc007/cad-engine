@@ -137,7 +137,8 @@ fn the_spindle_runs_in_the_shell_free_only_to_turn() {
     );
     assert_eq!((a.dof.removed, a.dof.mobility), (5, 1), "{:?}", a.dof);
     let spindle = a.dof.each.iter().find(|i| i.name == "spindle-1").unwrap();
-    assert_eq!(spindle.freedoms, ["about the axis"]);
+    // named in the frame's axes, its axis along z (cad-core-012 ruling 2)
+    assert_eq!(spindle.freedoms, ["about z"]);
     assert!(
         a.mates[0]
             .fit

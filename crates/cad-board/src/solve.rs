@@ -5,7 +5,11 @@
 //! bore or an axis on an axis 4 (cylindrical), a face on a face 3 (planar), a
 //! bolt layout 5 (prismatic: the slide along the holes remains); a journal or
 //! axis with a face on the same pair is a revolute joint (5), a bolt layout
-//! with its seat face a fixed one (6) (V&S: Joints by mate pair). Anything
+//! with its seat face a fixed one (6) (V&S: Joints by mate pair); two faces
+//! whose normals are not parallel a prismatic one (5), the slide along the
+//! line their planes meet in, and a journal or axis with a face along it (a
+//! key on a flat) a prismatic one, free along the axis only (cad-core-012
+//! ruling 3, T6.2). Anything
 //! else on one pair is over-constrained, or not yet solved (Law 8). A mate
 //! between two instances already joined through others closes a loop: the
 //! tree places from its first path (nearest the ground, then in board
@@ -25,8 +29,8 @@ use crate::dof::{MateKind, RIGID_PART_DOF};
 use crate::interface::InterfaceKind;
 use crate::mate::{Mate, MateId, MateRefusal, Mating};
 use crate::rigid::{
-    Mat, across, add, angle_about, apply, compose, length, of_placement, onto, parallel, scale,
-    sub, to_placement, turn, unit,
+    Mat, across, add, angle_about, apply, compose, cross, length, of_placement, onto, parallel,
+    scale, sub, to_placement, turn, unit,
 };
 use crate::table::Fact;
 use crate::topology::{Vec3, dot};
@@ -34,15 +38,87 @@ use crate::topology::{Vec3, dot};
 /// What the report says of the ledger: the counts are necessary, not sufficient.
 pub const NECESSARY_NOT_SUFFICIENT: &str = "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)";
 
+/// How the second of a pair's two mates lies to the first, where their
+/// geometry is given: a face whose normal crosses the first face's, or a face
+/// along the axis (its normal square to it), runs along a freedom the other
+/// leaves (T6.2); one square to it does not.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Lie {
+    /// Along the freedom the other leaves: the pair slides (prismatic).
+    Along,
+    /// Square to it: a face across an axis (revolute), or two faces parallel.
+    Square,
+    /// Not known yet: a tbd part's, or a part not built.
+    Unknown,
+}
+
+/// How the mates on one pair lie, read from one instance's interfaces (both
+/// in its own frame, so where it is placed does not matter).
+pub(crate) fn lie(mates: &[&Mate]) -> Lie {
+    let Some(of) = mates.first().map(|m| m.ends()[0].instance()) else {
+        return Lie::Unknown;
+    };
+    let mine = |m: &&Mate| {
+        m.ends()
+            .iter()
+            .find(|e| e.instance() == of)
+            .and_then(|e| e.interface().geometry.clone())
+    };
+    // one face mated twice is parallel to itself, its geometry given or not
+    let names: Vec<&str> = mates
+        .iter()
+        .filter_map(|m| m.ends().iter().find(|e| e.instance() == of))
+        .map(|e| e.interface().name.as_str())
+        .collect();
+    if let [a, b] = names.as_slice()
+        && a == b
+    {
+        return Lie::Square;
+    }
+    let normal = |g: &InterfaceGeometry| match g {
+        InterfaceGeometry::Plane(p) => unit(p.normal),
+        InterfaceGeometry::Cylinder(c) => unit(c.direction),
+        InterfaceGeometry::Holes(_) => None,
+    };
+    let Some(gs) = mates.iter().map(mine).collect::<Option<Vec<_>>>() else {
+        return Lie::Unknown;
+    };
+    match gs.as_slice() {
+        [a, b] => match (normal(a), normal(b)) {
+            (Some(x), Some(y)) => {
+                let both_planes = matches!(
+                    (a, b),
+                    (InterfaceGeometry::Plane(_), InterfaceGeometry::Plane(_))
+                );
+                match (both_planes, parallel(x, y), dot(x, y).abs() < VERIFY_TOL) {
+                    (true, false, _) | (false, _, true) => Lie::Along,
+                    (true, true, _) | (false, _, false) => Lie::Square,
+                }
+            }
+            (None, _) | (_, None) => Lie::Unknown,
+        },
+        _ => Lie::Unknown,
+    }
+}
+
 /// The joint the mates on one pair make together, by the mate table: the
 /// removal, or why the pair is refused.
-pub(crate) fn joint(matings: &[Mating]) -> Result<MateKind, Combine> {
+pub(crate) fn joint(matings: &[Mating], lie: Lie) -> Result<MateKind, Combine> {
     use Mating::*;
     let face_and = |other: Mating| {
         matings.len() == 2 && matings.contains(&FaceOnFace) && matings.contains(&other)
     };
     match matings {
         [one] => return Ok(one.joint()),
+        // two faces crossing: the slide along the line their planes meet in
+        // (a tongue in a track, a dovetail); parallel, no joint the solver
+        // places. Not known yet, the row's reading, met or refused when placed
+        [FaceOnFace, FaceOnFace] if lie != Lie::Square => return Ok(MateKind::Prismatic),
+        // a face along the axis (a key on a flat): free along the axis only;
+        // across it, a shoulder on a face (revolute)
+        _ if (face_and(JournalInBore) || face_and(AxisOnAxis)) && lie == Lie::Along => {
+            return Ok(MateKind::Prismatic);
+        }
         _ if face_and(JournalInBore) || face_and(AxisOnAxis) => return Ok(MateKind::Revolute),
         _ if face_and(BoltPatterns) || face_and(BoltCircles) => return Ok(MateKind::Fixed),
         // a journal pressed in against a shoulder: the face locates it along
@@ -75,15 +151,42 @@ fn frame_axis(d: Vec3) -> Option<usize> {
     d.iter().position(|c| (c.abs() - 1.0).abs() < 1e-9)
 }
 
-/// The freedom a joint leaves, named; a planar joint's in the assembly's
-/// axes where the face it seats on is square to one of them (the tailstock on
-/// the way: along x, along y, about z), else by the face (T6.1).
-fn freedoms(joint: Option<MateKind>, seat: Option<Vec3>) -> &'static [&'static str] {
+/// What a prismatic joint slides by: the holes of a bolt layout alone, two
+/// faces crossing, or an axis and a face along it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Slide {
+    Holes,
+    Faces,
+    Axis,
+}
+
+/// What the mates on a pair would slide by, were they prismatic.
+fn slide(matings: &[Mating]) -> Slide {
+    if matings
+        .iter()
+        .any(|m| matches!(m, Mating::JournalInBore | Mating::AxisOnAxis))
+    {
+        Slide::Axis
+    } else if matings.iter().all(|m| *m == Mating::FaceOnFace) {
+        Slide::Faces
+    } else {
+        Slide::Holes
+    }
+}
+
+/// The freedom a joint leaves, named in the assembly's axes where the line
+/// it is named by is one of them, else by the face, the axis or the line:
+/// a planar joint's by the face it seats on (the tailstock on the way: along
+/// x, along y, about z), a cylindrical, revolute or keyed one's by its axis,
+/// a slide on two faces by the line they meet in (T6.1, cad-core-012 rulings
+/// 1 and 2); a bolt layout alone's along the holes.
+fn freedoms(joint: Option<MateKind>, line: Option<Vec3>, slide: Slide) -> &'static [&'static str] {
+    let axis = line.and_then(frame_axis);
     match joint {
         None => &[
             "along x", "along y", "along z", "about x", "about y", "about z",
         ],
-        Some(MateKind::Planar) => match seat.and_then(frame_axis) {
+        Some(MateKind::Planar) => match axis {
             Some(0) => &["along y", "along z", "about x"],
             Some(1) => &["along x", "along z", "about y"],
             Some(2) => &["along x", "along y", "about z"],
@@ -93,10 +196,26 @@ fn freedoms(joint: Option<MateKind>, seat: Option<Vec3>) -> &'static [&'static s
                 "about the face's normal",
             ],
         },
-        Some(MateKind::Cylindrical) => &["along the axis", "about the axis"],
-        Some(MateKind::Revolute) => &["about the axis"],
-        // only a bolt layout alone is prismatic
-        Some(MateKind::Prismatic) => &["along the holes"],
+        Some(MateKind::Cylindrical) => match axis {
+            Some(0) => &["along x", "about x"],
+            Some(1) => &["along y", "about y"],
+            Some(2) => &["along z", "about z"],
+            Some(_) | None => &["along the axis", "about the axis"],
+        },
+        Some(MateKind::Revolute) => match axis {
+            Some(0) => &["about x"],
+            Some(1) => &["about y"],
+            Some(2) => &["about z"],
+            Some(_) | None => &["about the axis"],
+        },
+        Some(MateKind::Prismatic) => match (slide, axis) {
+            (Slide::Holes, _) => &["along the holes"],
+            (Slide::Faces | Slide::Axis, Some(0)) => &["along x"],
+            (Slide::Faces | Slide::Axis, Some(1)) => &["along y"],
+            (Slide::Faces | Slide::Axis, Some(2)) => &["along z"],
+            (Slide::Faces, Some(_) | None) => &["along the line the faces meet in"],
+            (Slide::Axis, Some(_) | None) => &["along the axis"],
+        },
         Some(MateKind::Screw) => &["along and about the axis together"],
         Some(MateKind::Ball) => &["about x", "about y", "about z"],
         Some(MateKind::PointOnPlane) => &[
@@ -126,9 +245,12 @@ pub struct Mobility {
     pending: bool,
     /// The mates between it and its parent, in the order written.
     mates: Vec<MateId>,
-    /// For a planar joint, the normal of the face it seats on, in the
-    /// assembly's frame, where its parent is placed and the face resolved.
-    seat: Option<Vec3>,
+    /// The line its freedoms are named by, in the assembly's frame, where its
+    /// parent is placed and the interfaces resolved: a planar joint's seat
+    /// normal, an axis, or the line two faces meet in.
+    line: Option<Vec3>,
+    /// What a prismatic joint slides by.
+    slide: Slide,
 }
 
 impl Mobility {
@@ -151,8 +273,8 @@ impl Mobility {
     pub fn freedoms(&self) -> &'static [&'static str] {
         match (self.grounded, self.pending) {
             (true, _) => &[],
-            (false, true) => freedoms(None, None),
-            (false, false) => freedoms(self.joint, self.seat),
+            (false, true) => freedoms(None, None, Slide::Holes),
+            (false, false) => freedoms(self.joint, self.line, self.slide),
         }
     }
 
@@ -297,7 +419,9 @@ impl Board {
                 .filter_map(|m| self.get(*m).map(Mate::mating))
                 .collect();
             matings.push(mate.mating());
-            return match joint(&matings) {
+            let mut ms: Vec<&Mate> = on.iter().filter_map(|m| self.get(*m)).collect();
+            ms.push(mate);
+            return match joint(&matings, lie(&ms)) {
                 Ok(_) => Ok(()),
                 Err(why) => Err(self.over(a, b, &matings, why)),
             };
@@ -431,7 +555,8 @@ impl Board {
                     grounded: grounded(root),
                     pending: false,
                     mates: Vec::new(),
-                    seat: None,
+                    line: None,
+                    slide: Slide::Holes,
                 },
             );
             order.push(root);
@@ -450,7 +575,8 @@ impl Board {
                     }
                     let ms: Vec<&Mate> = on.iter().filter_map(|m| self.get(*m)).collect();
                     let matings: Vec<Mating> = ms.iter().map(|m| m.mating()).collect();
-                    let joint = joint(&matings).ok();
+                    let joint = joint(&matings, lie(&ms)).ok();
+                    let slide = slide(&matings);
                     placed.insert(
                         child,
                         Mobility {
@@ -460,9 +586,8 @@ impl Board {
                             grounded: grounded(child),
                             pending: ms.iter().any(|m| self.mate_pending(m)),
                             mates: on.clone(),
-                            seat: (joint == Some(MateKind::Planar))
-                                .then(|| self.seat_normal(parent, &ms))
-                                .flatten(),
+                            line: joint.and_then(|j| self.line(parent, &ms, j, slide)),
+                            slide,
                         },
                     );
                     order.push(child);
@@ -475,25 +600,56 @@ impl Board {
             .collect()
     }
 
-    /// The normal, in the assembly's frame, of the face the parent offers a
-    /// planar joint, where the parent is placed and the face resolved.
-    fn seat_normal(&self, parent: InstanceId, mates: &[&Mate]) -> Option<Vec3> {
+    /// The line, in the assembly's frame, a joint's freedoms are named by,
+    /// from what the parent offers it, where the parent is placed and its
+    /// interfaces resolved: a planar joint's seat normal; a cylindrical,
+    /// revolute or keyed joint's axis; the line a slide's two faces meet in.
+    fn line(
+        &self,
+        parent: InstanceId,
+        mates: &[&Mate],
+        joint: MateKind,
+        slide: Slide,
+    ) -> Option<Vec3> {
         let p = self.get(parent)?;
         if !(p.grounded() || p.placed() || p.solved()) {
             return None;
         }
-        let end = mates
+        let sites: Vec<Site> = mates
             .iter()
-            .filter(|m| m.mating() == Mating::FaceOnFace)
             .flat_map(|m| m.ends())
-            .find(|e| e.instance() == parent)?;
-        match site(
-            end.interface().geometry.as_ref()?,
-            of_placement(&p.placement()),
-            p.placement().at(),
-        )? {
-            Site::Plane { normal, .. } => Some(normal),
-            Site::Axis { .. } | Site::Holes { .. } => None,
+            .filter(|e| e.instance() == parent)
+            .filter_map(|e| {
+                site(
+                    e.interface().geometry.as_ref()?,
+                    of_placement(&p.placement()),
+                    p.placement().at(),
+                )
+            })
+            .collect();
+        let normals: Vec<Vec3> = sites
+            .iter()
+            .filter_map(|s| match s {
+                Site::Plane { normal, .. } => Some(*normal),
+                Site::Axis { .. } | Site::Holes { .. } => None,
+            })
+            .collect();
+        let axis = sites.iter().find_map(|s| match s {
+            Site::Axis { direction, .. } => Some(*direction),
+            Site::Plane { .. } | Site::Holes { .. } => None,
+        });
+        match (joint, slide) {
+            (MateKind::Planar, _) => normals.first().copied(),
+            (MateKind::Cylindrical | MateKind::Revolute, _)
+            | (MateKind::Prismatic, Slide::Axis) => axis,
+            (MateKind::Prismatic, Slide::Faces) => match normals.as_slice() {
+                [a, b] => unit(cross(*a, *b)),
+                _ => None,
+            },
+            (MateKind::Prismatic, Slide::Holes)
+            | (MateKind::Fixed | MateKind::Screw | MateKind::Ball | MateKind::PointOnPlane, _) => {
+                None
+            }
         }
     }
 
@@ -689,19 +845,22 @@ fn unmet(why: impl Into<String>) -> MateRefusal {
 }
 
 /// Where the child of a pair is, from its mates with its parent, in closed
-/// form: the face it seats on fixes a plane and a normal, a journal or axis
-/// an axis and its place square to it, a bolt layout everything the others
-/// leave. Each freedom the mates leave is kept at zero: no turn and no move
-/// the mates do not ask for, from the part's own frame.
+/// form: the face it seats on fixes a plane and a normal, a second face
+/// crossing it the turn about that normal and the move along the second's (a
+/// slide: what is left is the line they meet in), a journal or axis an axis
+/// and its place square to it, a face along that axis the turn about it (a
+/// key on a flat), a bolt layout everything the others leave. Each freedom
+/// the mates leave is kept at zero: no turn and no move the mates do not ask
+/// for, from the part's own frame.
 fn place_pair(ends: &[(Site, InterfaceGeometry)]) -> Result<(Mat, Vec3), MateRefusal> {
     // each mate's two sites: the parent's placed, the child's in its own frame
-    let mut face: Option<(Vec3, Vec3, Vec3, Vec3)> = None;
+    let mut faces: Vec<(Vec3, Vec3, Vec3, Vec3)> = Vec::new();
     let mut axis: Option<(Vec3, Vec3, Vec3, Vec3)> = None;
     let mut holes: Option<(&[Vec3], Vec3, &[crate::assembly::CylinderSite])> = None;
     for (parent, child) in ends {
         match (parent, child) {
             (Site::Plane { origin, normal }, InterfaceGeometry::Plane(c)) => {
-                face = Some((*origin, *normal, c.origin, c.normal));
+                faces.push((*origin, *normal, c.origin, c.normal));
             }
             (Site::Axis { point, direction }, InterfaceGeometry::Cylinder(c)) => {
                 axis = Some((*point, *direction, c.point, c.direction));
@@ -716,6 +875,8 @@ fn place_pair(ends: &[(Site, InterfaceGeometry)]) -> Result<(Mat, Vec3), MateRef
             }
         }
     }
+    let face = faces.first().copied();
+    let second = faces.get(1).copied();
     // the way an axis or the holes run, whichever way is nearer
     let along = |d: Vec3, to: Vec3| {
         if dot(d, to) >= 0.0 {
@@ -726,9 +887,17 @@ fn place_pair(ends: &[(Site, InterfaceGeometry)]) -> Result<(Mat, Vec3), MateRef
     };
     let hole_direction =
         |c: &[crate::assembly::CylinderSite]| c.first().map_or([0.0, 0.0, 1.0], |h| h.direction);
-    // the turn: a face's normal opposed to its seat's; else an axis's or the
-    // holes' along theirs
+    // a face along the axis, its normal square to it: a key on a flat
+    let keyed = match (face, axis) {
+        (Some((_, normal, ..)), Some((_, direction, ..))) => {
+            dot(normal, direction).abs() < VERIFY_TOL
+        }
+        (None, _) | (_, None) => false,
+    };
+    // the turn: a face's normal opposed to its seat's; else (or keyed) an
+    // axis's or the holes' along theirs
     let (mut m, seat) = match (face, axis, holes) {
+        (Some(_), Some((_, direction, _, d)), _) if keyed => (onto(d, along(d, direction)), None),
         (Some((_, normal, _, n)), _, _) => (onto(n, scale(normal, -1.0)), Some(normal)),
         (None, Some((_, direction, _, d)), _) => (onto(d, along(d, direction)), None),
         (None, None, Some((_, direction, c))) => {
@@ -737,12 +906,47 @@ fn place_pair(ends: &[(Site, InterfaceGeometry)]) -> Result<(Mat, Vec3), MateRef
         }
         (None, None, None) => return Err(unmet("no mate to place it by")),
     };
+    // turned about `about` so the child's normal `n` is opposed to `normal`
+    let face_about = |from: Mat, about: Vec3, normal: Vec3, n: Vec3, why: &str| {
+        let to = scale(normal, -1.0);
+        let spin = turn(about, angle_about(across(apply(from, n), about), to, about));
+        let turned = compose(spin, from);
+        if length(sub(apply(turned, n), to)) > VERIFY_TOL {
+            return Err(unmet(why));
+        }
+        Ok(turned)
+    };
+    // a second face across the first: the turn about the first's normal
+    if let (Some((_, n1, ..)), Some((_, n2, _, c2))) = (face, second) {
+        if parallel(n1, n2) {
+            return Err(unmet(
+                "two faces on one pair make a slide where their normals cross, and these are parallel",
+            ));
+        }
+        m = face_about(
+            m,
+            n1,
+            n2,
+            c2,
+            "the two faces meet at another angle than the two they seat on",
+        )?;
+    }
+    // a face along the axis: the turn about the axis
+    if let (true, Some((_, normal, _, n)), Some((_, direction, ..))) = (keyed, face, axis) {
+        m = face_about(
+            m,
+            direction,
+            normal,
+            n,
+            "the face along the axis cannot be turned to face the one it bears on",
+        )?;
+    }
     let mut at = [0.0; 3];
     // an axis across a face: its axis square to the face (a revolute joint)
     if let Some((point, direction, p, d)) = axis {
         if seat.is_some_and(|n| !parallel(n, direction)) || !parallel(apply(m, d), direction) {
             return Err(unmet(
-                "the face is not square to the axis: a journal or axis with a face is the axis across the face",
+                "the face is not square to the axis, nor along it: a journal or axis with a face is the axis across the face, or a key along it",
             ));
         }
         at = across(sub(point, apply(m, p)), direction);
@@ -760,10 +964,35 @@ fn place_pair(ends: &[(Site, InterfaceGeometry)]) -> Result<(Mat, Vec3), MateRef
         m = compose(spin, m);
         at = mv;
     }
-    // the face on its seat: the move along its normal
-    if let Some((origin, normal, o, _)) = face {
-        let gap = dot(sub(add(apply(m, o), at), origin), normal);
-        at = sub(at, scale(normal, gap));
+    let gap = |by: Vec3, (origin, normal, o, _): (Vec3, Vec3, Vec3, Vec3)| {
+        dot(sub(add(apply(m, o), by), origin), normal)
+    };
+    match (face, second) {
+        // two faces on their seats: the move along both normals, in the plane
+        // they span, so the slide along the line they meet in is left at zero
+        (Some(f1), Some(f2)) => {
+            let (n1, n2) = (f1.1, f2.1);
+            let (g1, g2, c) = (gap(at, f1), gap(at, f2), dot(n1, n2));
+            let det = 1.0 - c * c;
+            let a = (c * g2 - g1) / det;
+            let b = (c * g1 - g2) / det;
+            at = add(at, add(scale(n1, a), scale(n2, b)));
+        }
+        // a key on its flat: the axis has placed it, and the face is met there
+        (Some(f), None) if keyed => {
+            let g = gap(at, f);
+            if g.abs() > VERIFY_TOL {
+                return Err(unmet(format!(
+                    "the face along the axis is {:.3} mm off the face it bears on",
+                    g.abs()
+                )));
+            }
+        }
+        // the face on its seat: the move along its normal
+        (Some(f), None) => {
+            at = sub(at, scale(f.1, gap(at, f)));
+        }
+        (None, _) => {}
     }
     Ok((m, at))
 }
@@ -1018,6 +1247,9 @@ mod tests {
         mate(&mut b, "cap-2-seat", (c2, "seat"), (h, "bottom"));
         mate(&mut b, "cap-2-bolts", (c2, "bolt-holes"), (h, "feet"));
         mate(&mut b, "shaft-in-bore", (s, "journal"), (h, "bore"));
+        // a cylindrical joint's freedoms named in the frame's axes where its
+        // axis is one (cad-core-012 ruling 2)
+        assert_eq!(free(&b, s), (2, vec!["along z", "about z"]));
         assert_eq!(b.solve().unwrap(), [c1, c2, s]);
         let at = |i: InstanceId| b.get(i).unwrap().placement();
         assert_eq!(
@@ -1199,25 +1431,239 @@ mod tests {
     #[test]
     fn the_pairs_combine_by_the_mate_table() {
         use Mating::*;
-        assert_eq!(joint(&[JournalInBore]), Ok(MateKind::Cylindrical));
-        assert_eq!(joint(&[FaceOnFace]), Ok(MateKind::Planar));
+        let j = |m: &[Mating]| joint(m, Lie::Unknown);
+        assert_eq!(j(&[JournalInBore]), Ok(MateKind::Cylindrical));
+        assert_eq!(j(&[FaceOnFace]), Ok(MateKind::Planar));
         // a bolt layout alone: prismatic, the slide along the holes left
-        assert_eq!(joint(&[BoltPatterns]), Ok(MateKind::Prismatic));
-        assert_eq!(joint(&[BoltCircles]), Ok(MateKind::Prismatic));
+        assert_eq!(j(&[BoltPatterns]), Ok(MateKind::Prismatic));
+        assert_eq!(j(&[BoltCircles]), Ok(MateKind::Prismatic));
         assert_eq!(MateKind::Prismatic.removes(), 5);
-        assert_eq!(joint(&[AxisOnAxis]), Ok(MateKind::Cylindrical));
+        assert_eq!(j(&[AxisOnAxis]), Ok(MateKind::Cylindrical));
         // a journal and a face on one pair: revolute, 5 in all
-        assert_eq!(joint(&[JournalInBore, FaceOnFace]), Ok(MateKind::Revolute));
-        assert_eq!(joint(&[FaceOnFace, JournalInBore]), Ok(MateKind::Revolute));
+        assert_eq!(j(&[JournalInBore, FaceOnFace]), Ok(MateKind::Revolute));
+        assert_eq!(j(&[FaceOnFace, JournalInBore]), Ok(MateKind::Revolute));
         assert_eq!(MateKind::Revolute.removes(), 5);
         // a face that seats a bolt layout: fixed, 6 in all
-        assert_eq!(joint(&[FaceOnFace, BoltPatterns]), Ok(MateKind::Fixed));
-        // more than six: over-constrained; six or fewer not a joint: a gap
-        assert_eq!(joint(&[JournalInBore, BoltPatterns]), Err(Combine::Over(9)));
+        assert_eq!(j(&[FaceOnFace, BoltPatterns]), Ok(MateKind::Fixed));
+        // more than six: over-constrained
+        assert_eq!(j(&[JournalInBore, BoltPatterns]), Err(Combine::Over(9)));
         assert_eq!(
-            joint(&[FaceOnFace, BoltPatterns, FaceOnFace]),
+            j(&[FaceOnFace, BoltPatterns, FaceOnFace]),
             Err(Combine::Over(11))
         );
-        assert_eq!(joint(&[FaceOnFace, FaceOnFace]), Err(Combine::Unsolved));
+        // the two prismatic rows (T6.2): two faces crossing slide along the
+        // line they meet in, parallel they are no joint; a face along the
+        // axis is a key on a flat, across it a shoulder
+        assert_eq!(j(&[FaceOnFace, FaceOnFace]), Ok(MateKind::Prismatic));
+        assert_eq!(
+            joint(&[FaceOnFace, FaceOnFace], Lie::Along),
+            Ok(MateKind::Prismatic)
+        );
+        assert_eq!(
+            joint(&[FaceOnFace, FaceOnFace], Lie::Square),
+            Err(Combine::Unsolved)
+        );
+        for m in [[JournalInBore, FaceOnFace], [FaceOnFace, AxisOnAxis]] {
+            assert_eq!(joint(&m, Lie::Along), Ok(MateKind::Prismatic));
+            assert_eq!(joint(&m, Lie::Square), Ok(MateKind::Revolute));
+        }
+    }
+
+    /// The freedom left to one instance, named, and its dof.
+    fn free(b: &Board, i: InstanceId) -> (u32, Vec<&'static str>) {
+        let m = b
+            .mobility()
+            .into_iter()
+            .find(|m| m.instance() == i)
+            .unwrap();
+        (m.dof(), m.freedoms().to_vec())
+    }
+
+    /// Row (i), a tongue in a track (the tailstock, T6.2): its underside on
+    /// the way and its tongue's side on the rail's inner side, two faces
+    /// whose normals cross: prismatic, the slide along the line the planes
+    /// meet in, along x. Placed from its frame, both faces met and the slide
+    /// at zero; placed by hand along the slide, kept; off it, refused.
+    #[test]
+    fn a_tongue_against_a_rail_leaves_only_the_slide_along_the_way() {
+        let way = |b: &mut Board, base_at: f64| {
+            let bed = made(
+                b,
+                "bed",
+                vec![
+                    plane("way", [300.0, 210.0, 140.0], [0.0, 0.0, 1.0]),
+                    plane("rail-side", [300.0, 180.0, 125.0], [0.0, -1.0, 0.0]),
+                ],
+                [600.0, 240.0, 140.0],
+            );
+            let base = made(
+                b,
+                "base",
+                vec![
+                    plane("under", [80.0, 210.0, 0.0], [0.0, 0.0, -1.0]),
+                    plane("tongue-side", [80.0, base_at, -10.0], [0.0, 1.0, 0.0]),
+                ],
+                [160.0, 240.0, 50.0],
+            );
+            let bed_1 = b.add_instance("bed-1", bed).unwrap();
+            let base_1 = b.add_instance("base-1", base).unwrap();
+            b.record_fact(bed_1, InstanceFact::Ground).unwrap();
+            mate(b, "on-the-way", (base_1, "under"), (bed_1, "way"));
+            mate(
+                b,
+                "against-the-rail",
+                (base_1, "tongue-side"),
+                (bed_1, "rail-side"),
+            );
+            base_1
+        };
+        let mut b = Board::new();
+        let base_1 = way(&mut b, 170.0);
+        assert_eq!(free(&b, base_1), (1, vec!["along x"]));
+        // from its frame: moved 10 across onto the rail and 140 up onto the way
+        b.solve().unwrap();
+        assert_eq!(
+            b.get(base_1).unwrap().placement(),
+            Placement::new([0.0, 10.0, 140.0], [0.0, 0.0, 1.0], 0.0)
+        );
+        // placed by hand along the slide: kept
+        let mut b = Board::new();
+        let base_1 = way(&mut b, 180.0);
+        let along = Placement::new([420.0, 0.0, 140.0], [0.0, 0.0, 1.0], 0.0);
+        b.record_fact(base_1, InstanceFact::Place(along)).unwrap();
+        assert_eq!(b.solve().unwrap(), [base_1]);
+        assert_eq!(b.get(base_1).unwrap().placement(), along);
+        // red: set over 10 across, off the rail: refused, never moved onto it
+        let mut b = Board::new();
+        let base_1 = way(&mut b, 180.0);
+        let off = Placement::new([420.0, 10.0, 140.0], [0.0, 0.0, 1.0], 0.0);
+        b.record_fact(base_1, InstanceFact::Place(off)).unwrap();
+        let (_, why) = b.solve().unwrap_err();
+        assert!(why.message().contains("10.000 mm"), "{}", why.message());
+    }
+
+    /// Row (i), a dovetail (the cross-slide, T6.2): a flat and an inclined
+    /// flank, their normals crossing in the plane square to y: the slide
+    /// along y, the flank's angle met by the turn the flat leaves.
+    #[test]
+    fn a_dovetail_slides_along_the_line_its_flat_and_flank_meet_in() {
+        let mut b = Board::new();
+        let (s, c) = (2.0 / 5.0_f64.sqrt(), 1.0 / 5.0_f64.sqrt());
+        let saddle = made(
+            &mut b,
+            "saddle",
+            vec![
+                plane("floor", [0.0, 0.0, 3.0], [0.0, 0.0, 1.0]),
+                // the slot's left flank faces into it, right and down
+                plane("flank", [-10.0, 0.0, 7.0], [s, 0.0, -c]),
+            ],
+            [24.0, 100.0, 20.0],
+        );
+        let slide = made(
+            &mut b,
+            "slide",
+            vec![
+                plane("under", [0.0, 50.0, 0.0], [0.0, 0.0, -1.0]),
+                plane("flank", [-10.0, 50.0, 4.0], [-s, 0.0, c]),
+            ],
+            [24.0, 100.0, 20.0],
+        );
+        let s_1 = b.add_instance("saddle-1", saddle).unwrap();
+        let x_1 = b.add_instance("slide-1", slide).unwrap();
+        b.record_fact(s_1, InstanceFact::Ground).unwrap();
+        mate(&mut b, "on-the-floor", (x_1, "under"), (s_1, "floor"));
+        mate(&mut b, "on-the-flank", (x_1, "flank"), (s_1, "flank"));
+        assert_eq!(free(&b, x_1), (1, vec!["along y"]));
+        b.solve().unwrap();
+        // up 3 onto the floor, and across so the flank meets the flank
+        let at = b.get(x_1).unwrap().placement();
+        let (sf, of) = ([s, 0.0, -c], [-10.0, 0.0, 7.0]);
+        let flank = at.apply([-10.0, 50.0, 4.0]);
+        assert!(dot(sub(flank, of), sf).abs() < 1e-9, "{at:?}");
+        assert!(
+            (at.at()[2] - 3.0).abs() < 1e-9 && at.at()[1].abs() < 1e-9,
+            "{at:?}"
+        );
+        // red: a flank at another angle cannot be met
+        let mut b = Board::new();
+        let saddle = made(
+            &mut b,
+            "saddle",
+            vec![
+                plane("floor", [0.0, 0.0, 3.0], [0.0, 0.0, 1.0]),
+                plane("flank", [-10.0, 0.0, 7.0], [s, 0.0, -c]),
+            ],
+            [24.0, 100.0, 20.0],
+        );
+        let steep = made(
+            &mut b,
+            "steep",
+            vec![
+                plane("under", [0.0, 50.0, 0.0], [0.0, 0.0, -1.0]),
+                plane("flank", [-10.0, 50.0, 4.0], [-c, 0.0, s]),
+            ],
+            [24.0, 100.0, 20.0],
+        );
+        let s_1 = b.add_instance("saddle-1", saddle).unwrap();
+        let x_1 = b.add_instance("slide-1", steep).unwrap();
+        b.record_fact(s_1, InstanceFact::Ground).unwrap();
+        mate(&mut b, "on-the-floor", (x_1, "under"), (s_1, "floor"));
+        mate(&mut b, "on-the-flank", (x_1, "flank"), (s_1, "flank"));
+        let (_, why) = b.solve().unwrap_err();
+        assert!(why.message().contains("another angle"), "{}", why.message());
+    }
+
+    /// Row (ii), a key on a flat (the quill, T6.2): a journal in its bore and
+    /// a face along the axis, the key's on the keyway's floor: prismatic,
+    /// free along the axis only, named along x. Placed on the axis with the
+    /// key on the floor; a key that does not reach the floor is refused.
+    #[test]
+    fn a_journal_keyed_on_a_flat_slides_along_its_axis_only() {
+        let keyed = |b: &mut Board, floor: f64| {
+            let along_x = |name: &str, kind, point: Vec3| PartInterface {
+                geometry: Some(InterfaceGeometry::Cylinder(CylinderSite {
+                    direction: [1.0, 0.0, 0.0],
+                    diameter: 40.0,
+                    ..cylinder(point, 120.0)
+                })),
+                ..journal(name, kind, point)
+            };
+            let body = made(
+                b,
+                "body",
+                vec![
+                    along_x("bore", InterfaceKind::Bore, [20.0, 120.0, 130.0]),
+                    plane("key-screw", [110.0, 120.0, 146.0], [0.0, 0.0, -1.0]),
+                ],
+                [160.0, 120.0, 140.0],
+            );
+            let quill = made(
+                b,
+                "quill",
+                vec![
+                    along_x("barrel", InterfaceKind::Journal, [0.0; 3]),
+                    plane("key", [90.0, 0.0, floor], [0.0, 0.0, 1.0]),
+                ],
+                [160.0, 40.0, 40.0],
+            );
+            let body_1 = b.add_instance("body-1", body).unwrap();
+            let quill_1 = b.add_instance("quill-1", quill).unwrap();
+            b.record_fact(body_1, InstanceFact::Ground).unwrap();
+            mate(b, "in-bore", (quill_1, "barrel"), (body_1, "bore"));
+            mate(b, "keyed", (quill_1, "key"), (body_1, "key-screw"));
+            quill_1
+        };
+        let mut b = Board::new();
+        let q = keyed(&mut b, 16.0);
+        assert_eq!(free(&b, q), (1, vec!["along x"]));
+        b.solve().unwrap();
+        assert_eq!(
+            b.get(q).unwrap().placement(),
+            Placement::new([0.0, 120.0, 130.0], [0.0, 0.0, 1.0], 0.0)
+        );
+        let mut b = Board::new();
+        keyed(&mut b, 15.0);
+        let (_, why) = b.solve().unwrap_err();
+        assert!(why.message().contains("1.000 mm off"), "{}", why.message());
     }
 }

@@ -1,9 +1,9 @@
 \ The lathe (T4.5; V&S Intent, the proving case): a centre lathe designed top-down as sub-assemblies. The bed is
 \ grounded; the headstock (a sub-assembly of its own) stands on the bed's seat, bolted down by its feet (fixed); the
-\ tailstock (T6.1, a sub-assembly of its own) stands on the rear way, a face on a face, free to slide along it: the
-\ way leaves it along x, along y and about z, and its place is where it stands along them, 420 along the bed (the
-\ mate meets it there, 140 up); its centre is checked on the spindle's axis, a mate closing a loop through the bed,
-\ verified where the two stand and never placed by. The carriage, the feed and the drive are not designed yet: each a
+\ tailstock (T6.1, a sub-assembly of its own) stands on the rear way, its tongue against the rear rail's inner side:
+\ two faces whose normals cross, a slide along the bed (T6.2), and its place is where it stands along it, 420 along
+\ the bed (the mates meet it there, 140 up and against the rail); its centre is checked on the spindle's axis, a mate
+\ closing a loop through the bed, verified where the two stand and never placed by. The carriage, the feed and the drive are not designed yet: each a
 \ tbd part that declares the space it takes and the interfaces it will offer, mated where those meet the bed or the
 \ spindle, each mate pending until the part is designed, each placed by hand clear of the others meanwhile (Law 12:
 \ incompleteness is a valid state). The carriage rides the front way; the feed is a leadscrew lying in the track
@@ -26,6 +26,7 @@ headstock-1.feet bed-1.seat-bolts mate :as bolted-down                      ( in
 tailstock instance :as tailstock-1                                          ( part -- instance )
 tailstock-1 place :at 420 mm 0 mm 140 mm                                    ( instance -- instance )
 tailstock-1.base bed-1.rear-way mate :as tailstock-on-the-way               ( interface interface -- )
+tailstock-1.tongue-side bed-1.rear-way-side mate :as tailstock-on-the-rail ( interface interface -- )
 tailstock-1.centre headstock-1.spindle-axis mate :as on-centre              ( interface interface -- )
 carriage instance :as carriage-1                                            ( part -- instance )
 carriage-1 place :at 280 mm 0 mm 140 mm                                     ( instance -- instance )

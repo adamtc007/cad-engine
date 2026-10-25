@@ -1,12 +1,11 @@
 \ The tailstock (T6.1): a sub-assembly in the lathe's frame, x along the bed, y across from the front, z up, its own
 \ origin on the rear way at the base's left end (the lathe puts it there at z 140). The base is grounded; the body
-\ seated on its seat and bolted down (face and bolts: fixed); the quill in the body's bore (a journal in a bore:
-\ cylindrical, free along its axis to be fed and about it); the clamp screw through the body's split, its head on the
-\ body's front (an axis on an axis and a face: revolute, free to be turned). The quill's turning is what its keyway is
-\ for: a key in the body bearing on the keyway's floor would leave it only the feed, a joint the mate table does not
-\ name (a journal in a bore with a face along its axis), so it is not written (the dispatch's rule 2: the word is
-\ proposed on cad-core-012). Exposed outward: the base's underside, what the tailstock stands on the way by; its clamp
-\ bolts; and the quill's socket axis, the centre, 130 above the way: on the lathe 270 up, the spindle's height.
+\ seated on its seat and bolted down (face and bolts: fixed); the quill in the body's bore and its keyway on the key
+\ screw's dog in the bore's top (a journal in a bore with a face along its axis, a key on a flat: prismatic, free
+\ along the axis only to be fed, T6.2); the clamp screw through the body's split, its head on the body's front (an
+\ axis on an axis and a face: revolute, free to be turned). Exposed outward: the base's underside, what the tailstock
+\ stands on the way by, and its tongue's side, what holds it against the rear rail (T6.2); its clamp bolts; and the
+\ quill's socket axis, the centre, 130 above the way: on the lathe 270 up, the spindle's height.
 part "tailstock-base.cad" :as tailstock-base                                ( -- part )
 part "tailstock-body.cad" :as tailstock-body                                ( -- part )
 part "tailstock-quill.cad" :as tailstock-quill                                ( -- part )
@@ -19,9 +18,11 @@ clamp-screw instance :as screw-1                                            ( pa
 body-1.base base-1.seat mate :as body-seated                                ( interface interface -- )
 body-1.bolts base-1.seat-bolts mate :as body-bolted                         ( interface interface -- )
 quill-1.barrel body-1.quill-bore mate :as quill-in-bore                     ( interface interface -- )
+quill-1.key body-1.key-screw mate :as quill-keyed                           ( interface interface -- )
 screw-1.shank body-1.clamp mate :as screw-in-hole                           ( interface interface -- )
 screw-1.seat body-1.clamp-face mate :as screw-seated                        ( interface interface -- )
 base-1.way-face expose :kind face :as base                                  ( interface -- interface )
+base-1.tongue-side expose :kind face :as tongue-side                        ( interface -- interface )
 base-1.clamp expose :kind bolt-pattern :as clamp                            ( interface -- interface )
 quill-1.socket expose :kind axis :as centre                                 ( interface -- interface )
 

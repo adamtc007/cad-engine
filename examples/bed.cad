@@ -40,6 +40,8 @@ seat-block top-of blind-bore :centres -68 mm -90 mm -68 mm 90 mm 68 mm -90 mm 68
 \ What the bed offers: the two ways, the track, the seat and its holes, the feet it stands on.
 front-rail top-of expose :kind face :as front-way                                         ( faces -- interface )
 rear-rail top-of expose :kind face :as rear-way                                           ( faces -- interface )
+\ The rear rail's inner side (grown for a later consumer, T6 rule 3: the tailstock's tongue bears on it, T6.2).
+rear-rail front-of expose :kind face :as rear-way-side                                    ( faces -- interface )
 bed top-of expose :kind face :as track                                                    ( faces -- interface )
 seat-block top-of expose :kind face :as seat                                              ( faces -- interface )
 tapped walls-of expose :kind bolt-pattern :nominal Ø10.2 mm :count 4 off :across 180 mm :by 136 mm :as seat-bolts  ( faces -- interface )

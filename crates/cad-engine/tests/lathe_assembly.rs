@@ -64,6 +64,7 @@ fn the_lathe_builds_what_is_determined_and_waits_on_the_rest() {
             ("on-the-seat", "solved"),
             ("bolted-down", "solved"),
             ("tailstock-on-the-way", "solved"),
+            ("tailstock-on-the-rail", "solved"),
             ("on-centre", "consistent"),
             ("carriage-on-the-way", "pending"),
             ("feed-in-the-track", "pending"),
@@ -138,14 +139,15 @@ fn the_lathe_builds_what_is_determined_and_waits_on_the_rest() {
     }
 }
 
-/// The tailstock on the rear way (T6.1, the dispatch's first ruling): the
-/// face on the way leaves it the slide along the way, named in the lathe's
-/// axes, and the report says so; its place is where it stands along them,
-/// 420 along the bed, the mate meeting it there; its centre is on the
-/// spindle's axis, 270 up. Red, unplaced: its freedoms at zero from its
-/// frame, it stands at the bed's end inside the headstock, hidden; set over 10
-/// across: its centre is off the spindle's, refused (C0070). Its box runs
-/// from the clamp screw's head, 58 across.
+/// The tailstock on the rear way (T6.1, the dispatch's first ruling), its
+/// tongue against the rear rail's inner side (T6.2): two faces whose normals
+/// cross, prismatic, the slide along the way named in the lathe's axes,
+/// along x, and only that (standing ruling 4); its place is where it stands
+/// along it, 420 along the bed, the mates meeting it there; its centre is on
+/// the spindle's axis, 270 up. Red, unplaced: its slide at zero from its
+/// frame, it stands at the bed's end inside the headstock, hidden; set over
+/// 10 across: off the rail, its place is refused (C0086) before its centre is
+/// checked. Its box runs from the clamp screw's head, 58 across.
 #[test]
 fn the_tailstock_slides_on_the_rear_way_on_centre_with_the_spindle() {
     let o = built("tailstock");
@@ -164,18 +166,13 @@ fn the_tailstock_slides_on_the_rear_way_on_centre_with_the_spindle() {
         [
             ("bed-1", 0, vec![], false),
             ("headstock-1", 0, vec![], false),
-            (
-                "tailstock-1",
-                3,
-                vec!["along x", "along y", "about z"],
-                false
-            ),
+            ("tailstock-1", 1, vec!["along x"], false),
             ("carriage-1", 6, any.clone(), true),
             ("feed-1", 6, any.clone(), true),
             ("drive-1", 6, any, true),
         ]
     );
-    assert_eq!((a.dof.mobility, a.dof.pending), (21, 3), "{:?}", a.dof);
+    assert_eq!((a.dof.mobility, a.dof.pending), (19, 3), "{:?}", a.dof);
     let at = |n: &str| o.instances().iter().find(|i| i.name == n).unwrap();
     let t = at("tailstock-1");
     assert_eq!(t.placement.at(), [420.0, 0.0, 140.0]);
@@ -213,10 +210,10 @@ fn the_tailstock_slides_on_the_rear_way_on_centre_with_the_spindle() {
     let [Failure::Check(problems)] = o.failures() else {
         panic!("{:?}", o.failures());
     };
-    assert_eq!(problems[0].kind.code(), "C0070");
+    assert_eq!(problems[0].kind.code(), "C0086", "{problems:?}");
     let m = problems[0].kind.message();
     assert!(
-        m.contains("mate `on-centre`") && m.contains("the two axes are 10.000 mm apart"),
+        m.contains("`tailstock-1` is placed by hand off its mates") && m.contains("10.000 mm"),
         "{m}"
     );
 }

@@ -1086,11 +1086,15 @@ fn faces_of_sweep(
         .cloned()
         .collect();
     // stage two: geometry, over the same shape, of the faces the feature
-    // made: not one that was there before it (a foot's top beside another's)
-    let by_geometry: Vec<FaceInfo> = faces_by_geometry(expr, own)
-        .into_iter()
+    // made: not one that was there before it (a foot's top beside another's),
+    // and of those the one furthest out, so a side of a pad fused on a wider
+    // base is not lost behind the base's own (a rail's inner side, T6.2)
+    let made: Vec<&FaceInfo> = own
+        .faces
+        .iter()
         .filter(|f| before.is_none_or(|b| !b.faces.iter().any(|g| was(g, f))))
         .collect();
+    let by_geometry: Vec<FaceInfo> = faces_by_geometry(expr, &made);
     let a = ElementSet::of_faces(producer, by_origin);
     let b = ElementSet::of_faces(producer, by_geometry);
     if a.is_empty() && b.is_empty() {
@@ -1103,10 +1107,10 @@ fn faces_of_sweep(
     carry_faces(expr.single(), &a.faces, producer, base, base_shape)
 }
 
-fn faces_by_geometry(expr: RefExpr, own: &Shape) -> Vec<FaceInfo> {
+fn faces_by_geometry(expr: RefExpr, own: &[&FaceInfo]) -> Vec<FaceInfo> {
     let planes = |dir: Vec3| -> Vec<&FaceInfo> {
-        own.faces
-            .iter()
+        own.iter()
+            .copied()
             .filter(|f| matches!(f.surface, Surface::Plane { normal, .. } if near(dot(normal, dir), 1.0)))
             .collect()
     };
@@ -1131,8 +1135,8 @@ fn faces_by_geometry(expr: RefExpr, own: &Shape) -> Vec<FaceInfo> {
         RefExpr::BottomOf(_) => level(planes([0.0, 0.0, -1.0])),
         RefExpr::Facing(_, side) => level(planes(side.normal())),
         RefExpr::SidesOf(_) => own
-            .faces
             .iter()
+            .copied()
             .filter(|f| match f.surface {
                 Surface::Plane { normal, .. } => horizontal_normal(normal),
                 Surface::Cylinder { axis, .. } => near(dot(axis, UP).abs(), 1.0),
@@ -1937,6 +1941,44 @@ mod tests {
             Resolution::Resolved(set) => {
                 let names: Vec<&str> = set.faces().iter().map(|f| f.name.as_str()).collect();
                 assert_eq!(names, ["Face9"]);
+            }
+            other @ (Resolution::Ambiguous(_) | Resolution::Lost(_) | Resolution::Pending(_)) => {
+                panic!("{other:?}")
+            }
+        }
+    }
+
+    /// A rail fused on a wider base (the bed's rear rail, T6.2): its inner
+    /// side faces the front as the base's own front does, further out. Read
+    /// by geometry among the faces the rail made, it is the rail's side, as
+    /// its history says; not lost behind the base's front (cad-core-012).
+    #[test]
+    fn a_side_of_a_pad_fused_on_a_wider_base_is_its_own() {
+        let shape = |faces: Vec<FaceInfo>| Shape {
+            faces,
+            edges: Vec::new(),
+            vertices: Vec::new(),
+            tool: Vec::new(),
+        };
+        let front = [0.0, -1.0, 0.0];
+        let base_front = face("Face1", plane(front, 0.0), Origin::Other);
+        let before = shape(vec![base_front.clone()]);
+        let after = shape(vec![
+            base_front,
+            face("Face6", plane(front, -180.0), Origin::Lateral),
+        ]);
+        let rail = NodeId(3);
+        match faces_of_sweep(
+            RefExpr::Facing(rail, Side::Front),
+            rail,
+            &after,
+            Some(&before),
+            rail,
+            &after,
+        ) {
+            Resolution::Resolved(set) => {
+                let names: Vec<&str> = set.faces().iter().map(|f| f.name.as_str()).collect();
+                assert_eq!(names, ["Face6"]);
             }
             other @ (Resolution::Ambiguous(_) | Resolution::Lost(_) | Resolution::Pending(_)) => {
                 panic!("{other:?}")
