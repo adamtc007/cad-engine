@@ -5,6 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/gate-lib.sh
+stage "impact map" python3 -I scripts/impact.py --check
 stage check-all scripts/check-all.sh
 stage conformance scripts/conformance.sh
 stage demos demos/run.sh all
