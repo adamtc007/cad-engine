@@ -27,6 +27,17 @@
 //! tests and conformance count them alike; on for the MCP server
 //! (cad-core-001 ruling 5; `Budget::kept_unless_off`).
 //!
+//! With `CAD_RUN_CACHE_DIR` naming a directory (the gate scripts', under
+//! `target/`, never committed; cad-te-001) the runs are kept there instead,
+//! all in one place and keyed by content alone: the key is the hash of the
+//! lowered body or assembly with `CAD_RUN_CACHE_SALT` (a hash of the emitter,
+//! the lowering and the lexicon packs, set by the script), and a run is
+//! answered from it, whatever directory it was first made in, while the
+//! installed FreeCAD's schema (its version and pins) is the one it ran on.
+//! A build answered from there counts its call as made, so a build's budget
+//! and its reported use are the same with the cache warm or cold; it is
+//! counted as kept besides. `CAD_RUN_CACHE=off` turns it off (check-exit).
+//!
 //! A feature's validity is a fact of its content (cad-core-000 ruling 1,
 //! Law 14 as amended): it is read once per content hash and kept by it, here
 //! and, with the run cache on, on disk.
@@ -64,8 +75,11 @@ pub(crate) struct Budget {
     forks: Cell<usize>,
     schema: RefCell<Option<String>>,
     runs: RefCell<Vec<Run>>,
-    /// Whether runs and validity are kept on disk (`CAD_RUN_CACHE=on`).
+    /// Whether runs and validity are kept on disk (`CAD_RUN_CACHE=on`, or a
+    /// store given).
     disk: bool,
+    /// The shared store, if any: its directory and the salt of its keys.
+    store: Option<Store>,
     /// Whether each round's facts are read from the STEP the run exported,
     /// not from the kernel's report (T5.2 step 4).
     from_step: bool,
@@ -80,6 +94,7 @@ impl Budget {
     }
 
     fn with(explicit: Option<u32>) -> Budget {
+        let store = Store::from_env();
         Budget {
             used: Cell::new(0),
             explicit,
@@ -91,7 +106,8 @@ impl Budget {
             forks: Cell::new(0),
             schema: RefCell::new(None),
             runs: RefCell::new(Vec::new()),
-            disk: std::env::var("CAD_RUN_CACHE").is_ok_and(|v| v.trim() == "on"),
+            disk: store.is_some() || std::env::var("CAD_RUN_CACHE").is_ok_and(|v| v.trim() == "on"),
+            store,
             from_step: false,
             valid: RefCell::new(BTreeMap::new()),
         }
@@ -101,6 +117,18 @@ impl Budget {
     #[cfg(test)]
     pub(crate) fn kept_on_disk(mut self) -> Budget {
         self.disk = true;
+        self
+    }
+
+    /// The same budget, keeping runs in the shared store at `root`, keyed
+    /// with `salt`.
+    #[cfg(test)]
+    pub(crate) fn stored_in(mut self, root: &Path, salt: &str) -> Budget {
+        self.disk = true;
+        self.store = Some(Store {
+            root: root.to_path_buf(),
+            salt: salt.to_owned(),
+        });
         self
     }
 
@@ -230,6 +258,29 @@ impl Budget {
     }
 }
 
+/// The shared store of kept runs: where they are, and the salt their keys
+/// are hashed with.
+struct Store {
+    root: PathBuf,
+    salt: String,
+}
+
+impl Store {
+    /// The store `CAD_RUN_CACHE_DIR` names, unless `CAD_RUN_CACHE=off`.
+    fn from_env() -> Option<Store> {
+        if std::env::var("CAD_RUN_CACHE").is_ok_and(|v| v.trim() == "off") {
+            return None;
+        }
+        let root = std::env::var("CAD_RUN_CACHE_DIR")
+            .ok()
+            .filter(|d| !d.is_empty())?;
+        Some(Store {
+            root: PathBuf::from(root),
+            salt: std::env::var("CAD_RUN_CACHE_SALT").unwrap_or_default(),
+        })
+    }
+}
+
 /// A run kept: its content's key, the schema it ran on, the directory it
 /// wrote to, the content itself (a key is confirmed against it), what the
 /// kernel reported, and the fork that ran it.
@@ -342,7 +393,10 @@ impl Kept {
         if let Some(parent) = at.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        std::fs::write(at, text)
+        // written whole or not at all: another test may be reading the store
+        let tmp = at.with_extension(format!("tmp{}", std::process::id()));
+        std::fs::write(&tmp, text)?;
+        std::fs::rename(tmp, at)
     }
 
     fn read(at: &Path) -> Option<Kept> {
@@ -469,9 +523,29 @@ impl Counted<'_> {
             all.set(all.get().saturating_add(1));
             return Ok(r.report.clone());
         }
-        let kept_at = kept_dir(dir).join(format!("{}.run", key.hex()));
-        let round = kept_dir(dir).join(key.hex());
-        if self.budget.disk
+        // where the run is kept: beside what it wrote, or in the shared store
+        // under a key that adds the store's salt
+        let store = self
+            .budget
+            .store
+            .as_ref()
+            .filter(|_| self.kernel.keeps_runs());
+        let (home, id) = match store {
+            Some(s) => (
+                s.root.clone(),
+                Hash::of(format!("{}\n{content}", s.salt).as_bytes()),
+            ),
+            None => (kept_dir(dir), key),
+        };
+        let kept_at = home.join(format!("{}.run", id.hex()));
+        let round = home.join(id.hex());
+        // in the shared store only a kernel that is FreeCAD as it is is kept
+        let disk = if self.budget.store.is_some() {
+            store.is_some()
+        } else {
+            self.budget.disk
+        };
+        if disk
             && let Some(kept) = Kept::read(&kept_at)
             && schema
                 .clone()
@@ -483,6 +557,19 @@ impl Counted<'_> {
             self.budget
                 .kept
                 .set(self.budget.kept.get().saturating_add(1));
+            if store.is_some() {
+                // the call counts as made: the budget is the same warm or cold
+                if self.budget.used.get() >= self.budget.limit() {
+                    self.budget.exceeded.set(true);
+                    return Err(RunError::Incomplete(
+                        "the kernel-call budget is spent".to_owned(),
+                    ));
+                }
+                self.budget
+                    .used
+                    .set(self.budget.used.get().saturating_add(1));
+                self.calls.set(self.calls.get().saturating_add(1));
+            }
             *self.budget.schema.borrow_mut() = Some(kept.schema.clone());
             self.budget.runs.borrow_mut().push(Run {
                 key,
@@ -504,7 +591,7 @@ impl Counted<'_> {
             .used
             .set(self.budget.used.get().saturating_add(1));
         self.calls.set(self.calls.get().saturating_add(1));
-        let before = self.budget.disk.then(|| files(dir));
+        let before = disk.then(|| files(dir));
         let report = run()?;
         let ran_on = report.get("substrate.schema").cloned().unwrap_or_default();
         if let Some(before) = before {
@@ -570,6 +657,15 @@ mod tests {
     use super::*;
     use cad_freecad::api::Report;
 
+    /// A budget of `limit` calls that reads nothing from the environment: the
+    /// gate's shared store (`CAD_RUN_CACHE_DIR`) is not these tests' business.
+    fn plain(limit: u32) -> Budget {
+        let mut b = Budget::new(limit);
+        b.store = None;
+        b.disk = false;
+        b
+    }
+
     /// A kernel that only counts and reports a schema.
     struct Stub(Cell<u32>);
 
@@ -600,7 +696,7 @@ mod tests {
     #[test]
     fn an_unchanged_body_is_answered_from_its_run_and_the_budget_holds() {
         let stub = Stub(Cell::new(0));
-        let budget = Budget::new(3);
+        let budget = plain(3);
         let first = budget.fork(&stub);
         let a = Path::new("/tmp/a");
         first.run(&body("Part"), a).unwrap();
@@ -632,6 +728,10 @@ mod tests {
             r.insert("body.note".to_owned(), "a\tb\nc".to_owned());
             Ok(r)
         }
+
+        fn keeps_runs(&self) -> bool {
+            true
+        }
     }
 
     /// With the run cache on disk, a later build of the same content into
@@ -646,11 +746,11 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("cad-runs-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let k = Writes(Cell::new(0), schema);
-        let first = Budget::new(5).kept_on_disk();
+        let first = plain(5).kept_on_disk();
         let r1 = first.fork(&k).run(&body("Part"), &dir).unwrap();
         assert_eq!(k.0.get(), 1);
         // a later build, in a fresh budget
-        let later = Budget::new(5).kept_on_disk();
+        let later = plain(5).kept_on_disk();
         let r2 = later.fork(&k).run(&body("Part"), &dir).unwrap();
         assert_eq!((k.0.get(), later.kept(), later.used().0), (1, 1, 0));
         assert_eq!(
@@ -660,7 +760,7 @@ mod tests {
         // the document written over by a later round: answered from the
         // round's own directory, the document put back as the round wrote it
         std::fs::write(dir.join("Part.FCStd"), "written over").unwrap();
-        let again = Budget::new(5).kept_on_disk();
+        let again = plain(5).kept_on_disk();
         again.fork(&k).run(&body("Part"), &dir).unwrap();
         assert_eq!((k.0.get(), again.kept()), (1, 1));
         assert_eq!(
@@ -671,18 +771,18 @@ mod tests {
         let round =
             kept_dir(&dir).join(Hash::of(format!("body {:?}", body("Part")).as_bytes()).hex());
         std::fs::write(round.join("Part.FCStd"), "edited").unwrap();
-        let edited = Budget::new(5).kept_on_disk();
+        let edited = plain(5).kept_on_disk();
         edited.fork(&k).run(&body("Part"), &dir).unwrap();
         assert_eq!((k.0.get(), edited.kept()), (2, 0));
         // without the cache on, a fresh budget runs it
-        let off = Budget::new(5);
+        let off = plain(5);
         off.fork(&k).run(&body("Part"), &dir).unwrap();
         assert_eq!(k.0.get(), 3);
         // a feature's validity by its content hash outlives the build too
         let h = Hash::of(b"a feature");
         first.record_validity(&dir, h, true);
-        assert_eq!(Budget::new(5).kept_on_disk().validity(&dir, h), Some(true));
-        assert_eq!(Budget::new(5).validity(&dir, h), None);
+        assert_eq!(plain(5).kept_on_disk().validity(&dir, h), Some(true));
+        assert_eq!(plain(5).validity(&dir, h), None);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -697,12 +797,12 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("cad-rounds-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let k = Writes(Cell::new(0), schema);
-        let first = Budget::new(5).kept_on_disk();
+        let first = plain(5).kept_on_disk();
         let fork = first.fork(&k);
         fork.run(&body("Round1"), &dir).unwrap();
         fork.run(&body("Round2"), &dir).unwrap();
         assert_eq!(k.0.get(), 2);
-        let later = Budget::new(5).kept_on_disk();
+        let later = plain(5).kept_on_disk();
         let fork = later.fork(&k);
         fork.run(&body("Round1"), &dir).unwrap();
         assert_eq!(
@@ -718,6 +818,46 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// cad-te-001: with a shared store, the same content is answered from it
+    /// whatever directory it first ran in, its files put into the new one,
+    /// and the call counted as made, so the budget is the same warm or cold;
+    /// another salt (the emitter or the lexicon changed) is another key.
+    #[test]
+    fn a_run_in_the_shared_store_answers_a_build_in_another_directory() {
+        let Some(schema) = live_schema() else {
+            return; // no kernel installed: nothing to key a kept run by
+        };
+        let pid = std::process::id();
+        let root = std::env::temp_dir().join(format!("cad-store-{pid}"));
+        let (a, b) = (root.join("a"), root.join("b"));
+        let _ = std::fs::remove_dir_all(&root);
+        let store = root.join("store");
+        let k = Writes(Cell::new(0), schema);
+        let cold = plain(5).stored_in(&store, "s1");
+        let r1 = cold.fork(&k).run(&body("Part"), &a).unwrap();
+        assert_eq!((k.0.get(), cold.kept(), cold.used().0), (1, 0, 1));
+        // another directory, another build: no kernel call, one counted
+        let warm = plain(5).stored_in(&store, "s1");
+        let r2 = warm.fork(&k).run(&body("Part"), &b).unwrap();
+        assert_eq!((k.0.get(), warm.kept(), warm.used().0), (1, 1, 1));
+        assert_eq!(r1, r2);
+        assert_eq!(
+            std::fs::read_to_string(b.join("Part.FCStd")).unwrap(),
+            format!("{:?}", body("Part"))
+        );
+        // another body is run; another salt is run
+        warm.fork(&k).run(&body("Other"), &b).unwrap();
+        assert_eq!(k.0.get(), 2);
+        let salted = plain(5).stored_in(&store, "s2");
+        salted.fork(&k).run(&body("Part"), &b).unwrap();
+        assert_eq!((k.0.get(), salted.kept()), (3, 0));
+        // the budget holds on a hit
+        let tight = plain(0).stored_in(&store, "s1");
+        assert!(tight.fork(&k).run(&body("Part"), &b).is_err());
+        assert!(tight.exceeded());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     /// The default is 200, or 50 once the build rehearses; a number given
     /// stands either way.
     #[test]
@@ -726,7 +866,7 @@ mod tests {
         assert_eq!(b.used(), (0, DEFAULT_BUDGET));
         b.rehearsing();
         assert_eq!(b.used(), (0, REHEARSAL_BUDGET));
-        let given = Budget::new(7);
+        let given = plain(7);
         given.rehearsing();
         assert_eq!(given.used(), (0, 7));
     }

@@ -3,6 +3,9 @@
 # repeats for byte stability, the fuzz tiers and the volume runs. Hours are allowed here only.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# every build runs the kernel: the result cache (scripts/gate-lib.sh) is off at an exit
+export CAD_RUN_CACHE=off
+source scripts/gate-lib.sh
 # the tests write their outcomes here, the register's next run reads them
 # (cad-core-004 ruling 4): an import's Lost, a choice's refutations
 export CAD_CORPUS="$PWD/target/register/tests"

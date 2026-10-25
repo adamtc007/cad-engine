@@ -1388,3 +1388,86 @@ pub(crate) fn rounds(
         None => failed_without_a_check(failures),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A design that uses the shop library: a block of the given width with a bearing seat.
+    fn seated(width: u32) -> String {
+        format!(
+            "library \"shop.cad\"\nxy sketch block :at 0 mm\n  origin {width} mm 80 mm rect\nend-sketch\n\
+             block 60 mm pad :as housing\nhousing top-of bearing-seat :as seat\n"
+        )
+    }
+
+    fn plain(height: u32) -> String {
+        format!(
+            "xy sketch block :at 0 mm\n  origin 40 mm 20 mm rect\nend-sketch\nblock {height} mm pad :as plate\n"
+        )
+    }
+
+    /// cad-te-001: with the shared store, a design whose source is unchanged
+    /// is answered from the store; one whose source changed rebuilds alone;
+    /// a change to the library rebuilds the designs that use it and not the
+    /// one that does not.
+    #[test]
+    fn only_what_a_change_reaches_is_rebuilt() {
+        let Some(shop) = std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/shop.cad"),
+        )
+        .ok() else {
+            return;
+        };
+        let root = std::env::temp_dir().join(format!("cad-reuse-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let (src, store) = (root.join("src"), root.join("store"));
+        std::fs::create_dir_all(&src).unwrap();
+        let write = |name: &str, text: &str| std::fs::write(src.join(name), text).unwrap();
+        write("shop.cad", &shop);
+        write("seated-a.cad", &seated(120));
+        write("seated-b.cad", &seated(100));
+        write("plain.cad", &plain(10));
+        let build = |name: &str| {
+            let out = root.join("out").join(name);
+            let _ = std::fs::remove_dir_all(&out);
+            let budget = Budget::new(50).stored_in(&store, "salt");
+            let o = file(&src.join(name), &Persistent::undrawn(), &out, &budget);
+            assert!(o.failures().is_empty(), "{name}: {:?}", o.failures());
+            let b = o.budget();
+            (b.used, b.kept)
+        };
+        // answered whole: every call a hit; rebuilt: some call ran
+        let answered = |n: &str| {
+            let (used, kept) = build(n);
+            used > 0 && used == kept
+        };
+        let rebuilt = |n: &str| {
+            let (used, kept) = build(n);
+            kept < used
+        };
+        let names = ["seated-a.cad", "seated-b.cad", "plain.cad"];
+        // the first time, all are built
+        for n in names {
+            assert!(rebuilt(n), "{n} built");
+        }
+        // the second time, none is
+        for n in names {
+            assert!(answered(n), "{n} answered from the store");
+        }
+        // one design's source changed: it rebuilds, the others are answered
+        write("plain.cad", &plain(12));
+        assert!(rebuilt("plain.cad"), "plain.cad rebuilt");
+        assert!(answered("seated-a.cad") && answered("seated-b.cad"));
+        // the library changed: the designs that use it rebuild, the other is answered
+        assert!(shop.contains("14 mm to-depth pocket"));
+        write(
+            "shop.cad",
+            &shop.replace("14 mm to-depth pocket", "15 mm to-depth pocket"),
+        );
+        assert!(rebuilt("seated-a.cad"), "seated-a.cad rebuilt");
+        assert!(rebuilt("seated-b.cad"), "seated-b.cad rebuilt");
+        assert!(answered("plain.cad"), "plain.cad answered");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}

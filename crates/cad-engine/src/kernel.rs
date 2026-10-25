@@ -35,6 +35,14 @@ pub trait Kernel {
     fn draws(&self) -> bool {
         true
     }
+
+    /// Whether this kernel is FreeCAD as it is, so that a run of the same
+    /// content kept in the shared store (`CAD_RUN_CACHE_DIR`) is what it
+    /// would give. A kernel that wraps, doctors or counts another does not
+    /// say so, and its builds are never answered from the store.
+    fn keeps_runs(&self) -> bool {
+        false
+    }
 }
 
 /// The headless kernel.
@@ -43,6 +51,10 @@ pub struct Headless;
 impl Kernel for Headless {
     fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
         run(body, out_dir)
+    }
+
+    fn keeps_runs(&self) -> bool {
+        true
     }
 }
 
@@ -92,5 +104,9 @@ impl Kernel for Persistent {
 
     fn draws(&self) -> bool {
         self.draws
+    }
+
+    fn keeps_runs(&self) -> bool {
+        true
     }
 }
