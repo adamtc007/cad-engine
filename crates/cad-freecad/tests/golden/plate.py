@@ -167,5 +167,5 @@ for k, b in bl:
     R(f"balloon.{k}.bubble", f"{float(b.X):.4f},{float(b.Y):.4f}")
     R(f"balloon.{k}.text", b.Text)
 doc.saveAs("out/Plate.FCStd")
-Import.export([body], "out/Plate.step")
+Import.export([doc.getObject('pad'), doc.getObject('hole')], "out/Plate.step")
 R('done', True)

@@ -1007,7 +1007,15 @@ R("body.bounds", f"{bb.XMin:.4f},{bb.YMin:.4f},{bb.ZMin:.4f},{bb.XMax:.4f},{bb.Y
     w.push_str(SETTINGS);
     w.push_str(DRAWING_REPORT);
     emitln!(w, "doc.saveAs({fcstd:?})");
-    emitln!(w, "Import.export([body], {step:?})");
+    // the STEP: one file, one solid a step, each the shape its feature made
+    // and named by it, so every step has a fact a STEP reader can read
+    // (cad-core-010 ruling 1)
+    let steps: Vec<String> = b
+        .features
+        .iter()
+        .map(|f| format!("doc.getObject({})", py_str(f.name())))
+        .collect();
+    emitln!(w, "Import.export([{}], {step:?})", steps.join(", "));
     // a page as DXF is written headless, by TechDraw's own App code (Appendix A)
     let out = Path::new(fcstd).parent().unwrap_or_else(|| Path::new("."));
     for e in b

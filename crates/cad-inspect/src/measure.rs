@@ -464,9 +464,27 @@ fn curved(model: &Model, face: &Face, frame: &Frame) -> Result<f64, String> {
         dot(frame.origin, frame.y),
         dot(frame.origin, frame.z),
     ];
-    // a sphere's `v` from the pole its face reaches; both is not read
+    // a sphere's `v` from the pole its face reaches; both is not read but
+    // where the face is the whole sphere, every edge it uses a seam it uses
+    // both ways (or none, a vertex loop alone): x·n over it is 4πr³
     let from = match face.surface {
         Surface::Sphere { radius, .. } => {
+            let mut used: Vec<u64> = face
+                .bounds
+                .iter()
+                .flat_map(|b| b.uses.iter().map(|u| u.edge))
+                .collect();
+            used.sort_unstable();
+            // sorted, each edge twice and no more: pairs alike, pairs apart
+            let whole = used.chunks(2).all(|pair| matches!(pair, [p, q] if p == q))
+                && used
+                    .chunks(2)
+                    .zip(used.chunks(2).skip(1))
+                    .all(|(p, q)| p != q);
+            if whole {
+                let sign = if face.sense { 1.0 } else { -1.0 };
+                return Ok(sign * 4.0 * PI * radius * radius * radius);
+            }
             let mut poles = [false, false];
             for b in &face.bounds {
                 let mut points: Vec<Vec3> = b
@@ -671,6 +689,7 @@ fn moved(model: &Model, o: Vec3) -> Model {
             .solids
             .iter()
             .map(|s| crate::brep::Solid {
+                name: s.name.clone(),
                 shells: s
                     .shells
                     .iter()

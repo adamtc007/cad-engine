@@ -1,8 +1,11 @@
 //! cad-inspect on STEP files written by hand (tests/fixtures/*.step, made by
 //! no kernel; each checked valid by a kernel's own reader when written, with the
 //! volume below): a box, a box with a hole through it, a cylinder with its
-//! seam, and a torus ring with its two. What each says is known from first
-//! principles: its counts and genus by Euler–Poincaré, its faces' kinds and
+//! seam, and a torus ring with its two; and (cad-core-011 step 0) the paths
+//! a kernel without seams is likely to write: a whole sphere with its seam
+//! and one bounded by a vertex loop alone, a solid with a void, a shell
+//! written inward and used reversed, and a file of two named solids. What
+//! each says is known from first principles: its counts and genus by Euler–Poincaré, its faces' kinds and
 //! parameters, its bounding box and its volume in closed form.
 
 #![allow(
@@ -16,7 +19,7 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_inspect::api::{CountFacts, FaceKind, InspectError, InspectFacts, inspect};
+use cad_inspect::api::{CountFacts, FaceKind, InspectError, InspectFacts, inspect, inspect_solids};
 use std::f64::consts::PI;
 
 fn fixture(name: &str) -> String {
@@ -204,4 +207,87 @@ fn a_file_in_metres_is_read_in_millimetres() {
     let b = inspect(&text).unwrap();
     assert!(near(b.volume.unwrap(), 6000.0e9), "{:?}", b.volume);
     boxed(&b, [0.0, 0.0, 0.0, 10.0e3, 20.0e3, 30.0e3]);
+}
+
+/// A whole sphere as a kernel with seams writes it: one face, its one
+/// bound a meridian from pole to pole used both ways; ⁴⁄₃πr³ though the
+/// face reaches both poles (its centre is off the origin).
+#[test]
+fn a_whole_sphere_closed_by_its_seam_is_four_thirds_pi_r_cubed() {
+    let s = read("sphere");
+    assert_eq!(s.counts, counts(2, 1, 1, 1, 0));
+    assert_eq!(kinds(&s), ["sphere"]);
+    assert!(
+        near(s.volume.unwrap(), 4.0 / 3.0 * PI * 1000.0),
+        "{:?} {:?}",
+        s.volume,
+        s.unmeasured
+    );
+    assert_eq!(s.seams, 1);
+    assert!(s.bulging);
+    assert_eq!(s.faces[0].parameters, [5.0, -3.0, 2.0, 10.0]);
+}
+
+/// A whole sphere as a kernel without seams writes it: one face whose
+/// only bound is a vertex loop; no edge, no seam, the same volume.
+#[test]
+fn a_whole_sphere_bounded_by_a_vertex_loop_has_no_edge() {
+    let s = read("vertex-loop");
+    assert_eq!(s.counts, counts(1, 0, 1, 1, 0));
+    assert_eq!(kinds(&s), ["sphere"]);
+    assert!(
+        near(s.volume.unwrap(), 4.0 / 3.0 * PI * 1000.0),
+        "{:?} {:?}",
+        s.volume,
+        s.unmeasured
+    );
+    assert_eq!(s.seams, 0);
+}
+
+/// A cube of 30 with a cube of 10 hollowed from its middle: two shells,
+/// the inner used reversed; its volume the difference.
+#[test]
+fn a_solid_with_a_void_has_two_shells_and_the_difference_of_volumes() {
+    let v = read("void");
+    assert_eq!(
+        v.counts,
+        CountFacts {
+            shells: 2,
+            ..counts(16, 24, 12, 12, 0)
+        }
+    );
+    assert!(v.schema.starts_with("AP242"), "{}", v.schema);
+    assert!(near(v.volume.unwrap(), 27000.0 - 1000.0), "{:?}", v.volume);
+    boxed(&v, [0.0, 0.0, 0.0, 30.0, 30.0, 30.0]);
+}
+
+/// A shell written inward and used reversed is the cube outward: its
+/// volume positive, each plane's normal pointing out.
+#[test]
+fn a_shell_written_inward_and_used_reversed_faces_out() {
+    let c = read("oriented-shell");
+    assert_eq!(c.counts, counts(8, 12, 6, 6, 0));
+    assert!(near(c.volume.unwrap(), 8000.0), "{:?}", c.volume);
+    let top = c
+        .faces
+        .iter()
+        .find(|f| f.parameters[..3] == [0.0, 0.0, 1.0])
+        .unwrap();
+    assert_eq!(top.parameters, [0.0, 0.0, 1.0, 20.0]);
+}
+
+/// A file of two solids, read solid by solid: each named by itself where
+/// it has a name, else by the product it is the shape of.
+#[test]
+fn each_solid_in_a_file_is_read_by_its_name() {
+    let each = inspect_solids(&fixture("steps")).unwrap();
+    let names: Vec<&str> = each.iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(names, ["pad", "hole"]);
+    assert_eq!(each[0].1.counts, counts(8, 12, 6, 6, 0));
+    assert!(near(each[0].1.volume.unwrap(), 1000.0));
+    assert!(near(each[1].1.volume.unwrap(), 125.0));
+    boxed(&each[1].1, [20.0, 0.0, 0.0, 25.0, 5.0, 5.0]);
+    // the file as a whole: both
+    let whole = read("steps");
+    assert_eq!(whole.counts.solids, 2);
 }

@@ -142,8 +142,11 @@ pub(crate) struct Face {
     pub(crate) bounds: Vec<Bound>,
 }
 
+/// A solid: its name (its own where the file gives it one, else the
+/// product's it is the shape of, else empty) and its shells, the outer first.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Solid {
+    pub(crate) name: String,
     pub(crate) shells: Vec<Vec<Face>>,
 }
 
@@ -162,6 +165,33 @@ impl Model {
             .iter()
             .flat_map(|s| s.shells.iter())
             .flat_map(|sh| sh.iter())
+    }
+
+    /// The model of one of its solids alone: that solid, and the vertices
+    /// and edges its faces use.
+    pub(crate) fn only(&self, solid: &Solid) -> Model {
+        let mut m = Model {
+            schema: self.schema.clone(),
+            solids: vec![solid.clone()],
+            ..Model::default()
+        };
+        let faces = solid.shells.iter().flat_map(|sh| sh.iter());
+        for b in faces.flat_map(|f| f.bounds.iter()) {
+            if let Some((v, p)) = b.vertex.and_then(|v| Some((v, self.vertices.get(&v)?))) {
+                m.vertices.insert(v, *p);
+            }
+            for u in &b.uses {
+                if let Some(e) = self.edges.get(&u.edge) {
+                    for v in [e.start, e.end] {
+                        if let Some(p) = self.vertices.get(&v) {
+                            m.vertices.insert(v, *p);
+                        }
+                    }
+                    m.edges.insert(u.edge, e.clone());
+                }
+            }
+        }
+        m
     }
 }
 
@@ -602,6 +632,92 @@ fn schema(ex: &Exchange) -> String {
         .unwrap_or_default()
 }
 
+/// A simple record's text parameter `k`, where it is one and not empty.
+fn text(r: &Record, k: usize) -> Option<&str> {
+    match param(r, k) {
+        Some(Param::Text(t)) if !t.is_empty() => Some(t.as_str()),
+        Some(_) | None => None,
+    }
+}
+
+/// The simple record `id` is, of type `name`.
+fn simple<'e>(ex: &'e Exchange, id: u64, name: &str) -> Option<&'e Record> {
+    match ex.data.get(&id) {
+        Some((Instance::Simple(r), _)) if r.name == name => Some(r),
+        Some(_) | None => None,
+    }
+}
+
+/// A reference parameter `k` of a record.
+fn refer(r: &Record, k: usize) -> Option<u64> {
+    match param(r, k) {
+        Some(Param::Ref(id)) => Some(*id),
+        Some(_) | None => None,
+    }
+}
+
+/// The products the file's shape representations are the shapes of, each
+/// representation by its number: through a `SHAPE_DEFINITION_REPRESENTATION`,
+/// its product definition's shape, definition, formation and product; and a
+/// representation related to one (`SHAPE_REPRESENTATION_RELATIONSHIP`, the
+/// way a writer may put the solids beside the product's shape) takes its
+/// product too.
+fn products(ex: &Exchange) -> BTreeMap<u64, String> {
+    let mut of: BTreeMap<u64, String> = BTreeMap::new();
+    for (i, _) in ex.data.values() {
+        let Instance::Simple(r) = i else {
+            continue;
+        };
+        if r.name != "SHAPE_DEFINITION_REPRESENTATION" {
+            continue;
+        }
+        let name = refer(r, 0)
+            .and_then(|pds| simple(ex, pds, "PRODUCT_DEFINITION_SHAPE"))
+            .and_then(|pds| simple(ex, refer(pds, 2)?, "PRODUCT_DEFINITION"))
+            .and_then(|pd| simple(ex, refer(pd, 2)?, "PRODUCT_DEFINITION_FORMATION"))
+            .and_then(|f| simple(ex, refer(f, 2)?, "PRODUCT"))
+            .and_then(|p| text(p, 1).or_else(|| text(p, 0)));
+        if let (Some(rep), Some(name)) = (refer(r, 1), name) {
+            of.insert(rep, name.to_owned());
+        }
+    }
+    for (i, _) in ex.data.values() {
+        let Instance::Simple(r) = i else {
+            continue;
+        };
+        if r.name != "SHAPE_REPRESENTATION_RELATIONSHIP" {
+            continue;
+        }
+        if let (Some(a), Some(b)) = (refer(r, 2), refer(r, 3)) {
+            for (from, to) in [(a, b), (b, a)] {
+                if let Some(name) = of.get(&from).filter(|_| !of.contains_key(&to)).cloned() {
+                    of.insert(to, name);
+                }
+            }
+        }
+    }
+    of
+}
+
+/// The name of solid `id`: its own, else its product's.
+fn solid_name(ex: &Exchange, of: &BTreeMap<u64, String>, id: u64, r: &Record) -> String {
+    if let Some(own) = text(r, 0) {
+        return own.to_owned();
+    }
+    ex.data
+        .iter()
+        .find_map(|(rep, (i, _))| match i {
+            Instance::Simple(x)
+                if x.name.ends_with("SHAPE_REPRESENTATION")
+                    && matches!(param(x, 1), Some(Param::List(items)) if items.contains(&Param::Ref(id))) =>
+            {
+                of.get(rep).cloned()
+            }
+            Instance::Simple(_) | Instance::Complex(_) => None,
+        })
+        .unwrap_or_default()
+}
+
 /// The model the exchange structure carries.
 pub(crate) fn read(ex: &Exchange) -> Result<Model, EntityError> {
     let (length, angle) = units(ex)?;
@@ -632,15 +748,17 @@ pub(crate) fn read(ex: &Exchange) -> Result<Model, EntityError> {
             why: "no solid (MANIFOLD_SOLID_BREP or BREP_WITH_VOIDS) in the file".to_owned(),
         });
     }
-    for (id, name) in solids {
-        let r = rd.record(id, &[name.as_str()])?;
+    let of = products(ex);
+    for (id, kind) in solids {
+        let r = rd.record(id, &[kind.as_str()])?;
         let mut shells = vec![rd.shell(rd.reference(id, r, 1)?)?];
-        if name == "BREP_WITH_VOIDS" {
+        if kind == "BREP_WITH_VOIDS" {
             for v in rd.refs(id, r, 2)? {
                 shells.push(rd.shell(v)?);
             }
         }
-        rd.model.solids.push(Solid { shells });
+        let name = solid_name(ex, &of, id, r);
+        rd.model.solids.push(Solid { name, shells });
     }
     Ok(rd.model)
 }

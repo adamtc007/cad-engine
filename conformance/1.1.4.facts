@@ -36,9 +36,25 @@ bearing-cap	feature.bored	predicted (10,15,7,9,1,1) solids 1
 bearing-cap	feature.holes	predicted (18,27,11,21,1,5) solids 1
 bearing-cap	feature.plate	predicted (8,12,6,6,1,0) solids 1
 bearing-cap	inspect.agrees	yes
+bearing-cap	inspect.bbox	120.0000,80.0000,15.0000
 bearing-cap	inspect.counts	(18,27,11,21,1,5) solids 1
 bearing-cap	inspect.faces	cylinder 5, plane 6
 bearing-cap	inspect.seams	5
+bearing-cap	inspect.step.bored.agrees	yes
+bearing-cap	inspect.step.bored.counts	(10,15,7,9,1,1) solids 1
+bearing-cap	inspect.step.bored.faces	cylinder 1, plane 6
+bearing-cap	inspect.step.bored.seams	1
+bearing-cap	inspect.step.bored.volume	125150.4441
+bearing-cap	inspect.step.holes.agrees	yes
+bearing-cap	inspect.step.holes.counts	(18,27,11,21,1,5) solids 1
+bearing-cap	inspect.step.holes.faces	cylinder 5, plane 6
+bearing-cap	inspect.step.holes.seams	5
+bearing-cap	inspect.step.holes.volume	122134.5151
+bearing-cap	inspect.step.plate.agrees	yes
+bearing-cap	inspect.step.plate.counts	(8,12,6,6,1,0) solids 1
+bearing-cap	inspect.step.plate.faces	plane 6
+bearing-cap	inspect.step.plate.seams	0
+bearing-cap	inspect.step.plate.volume	144000.0000
 bearing-cap	inspect.volume	122134.5151
 bearing-cap	interface.bolt-holes	resolved to Face11 Face7 Face8 Face9
 bearing-cap	interface.bore	resolved to Face10
@@ -82,9 +98,20 @@ bearing-shell	fcstd.shell.SuppressedShape.brp	cbf29ce484222325
 bearing-shell	feature.bolted	predicted (20,30,12,22,1,5) solids 1
 bearing-shell	feature.shell	predicted (12,18,8,10,1,1) solids 1
 bearing-shell	inspect.agrees	yes
+bearing-shell	inspect.bbox	80.0000,80.0000,40.0000
 bearing-shell	inspect.counts	(20,30,12,22,1,5) solids 1
 bearing-shell	inspect.faces	cylinder 10, plane 2
 bearing-shell	inspect.seams	5
+bearing-shell	inspect.step.bolted.agrees	yes
+bearing-shell	inspect.step.bolted.counts	(20,30,12,22,1,5) solids 1
+bearing-shell	inspect.step.bolted.faces	cylinder 10, plane 2
+bearing-shell	inspect.step.bolted.seams	5
+bearing-shell	inspect.step.bolted.volume	144218.8330
+bearing-shell	inspect.step.shell.agrees	yes
+bearing-shell	inspect.step.shell.counts	(12,18,8,10,1,1) solids 1
+bearing-shell	inspect.step.shell.faces	cylinder 6, plane 2
+bearing-shell	inspect.step.shell.seams	1
+bearing-shell	inspect.step.shell.volume	149692.7440
 bearing-shell	inspect.volume	144218.8330
 bearing-shell	interface.bearing	resolved to Face5 Face6 Face7 Face8 Face9
 bearing-shell	interface.bolts	resolved to Face10 Face11 Face12 Face4
@@ -200,9 +227,45 @@ bed	feature.right-foot	settled (24,36,14,14,1,0) solids 1
 bed	feature.seat-block	settled (30,46,17,18,1,1) solids 1
 bed	feature.tapped.hole	settled (38,58,25,30,1,1) solids 1
 bed	inspect.agrees	yes
+bed	inspect.bbox	600.0000,240.0000,160.0000
 bed	inspect.counts	(38,58,25,30,1,1) solids 1
 bed	inspect.faces	cylinder 4, plane 21
 bed	inspect.seams	4
+bed	inspect.step.bed.agrees	yes
+bed	inspect.step.bed.counts	(8,12,6,6,1,0) solids 1
+bed	inspect.step.bed.faces	plane 6
+bed	inspect.step.bed.seams	0
+bed	inspect.step.bed.volume	11520000.0000
+bed	inspect.step.front-rail.agrees	yes
+bed	inspect.step.front-rail.counts	(12,18,8,8,1,0) solids 1
+bed	inspect.step.front-rail.faces	plane 8
+bed	inspect.step.front-rail.seams	0
+bed	inspect.step.front-rail.volume	12600000.0000
+bed	inspect.step.left-foot.agrees	yes
+bed	inspect.step.left-foot.counts	(20,30,12,12,1,0) solids 1
+bed	inspect.step.left-foot.faces	plane 12
+bed	inspect.step.left-foot.seams	0
+bed	inspect.step.left-foot.volume	14400000.0000
+bed	inspect.step.rear-rail.agrees	yes
+bed	inspect.step.rear-rail.counts	(16,24,10,10,1,0) solids 1
+bed	inspect.step.rear-rail.faces	plane 10
+bed	inspect.step.rear-rail.seams	0
+bed	inspect.step.rear-rail.volume	13680000.0000
+bed	inspect.step.right-foot.agrees	yes
+bed	inspect.step.right-foot.counts	(24,36,14,14,1,0) solids 1
+bed	inspect.step.right-foot.faces	plane 14
+bed	inspect.step.right-foot.seams	0
+bed	inspect.step.right-foot.volume	15120000.0000
+bed	inspect.step.seat-block.agrees	yes
+bed	inspect.step.seat-block.counts	(30,46,17,18,1,1) solids 1
+bed	inspect.step.seat-block.faces	plane 17
+bed	inspect.step.seat-block.seams	0
+bed	inspect.step.seat-block.volume	16176000.0000
+bed	inspect.step.tapped.hole.agrees	yes
+bed	inspect.step.tapped.hole.counts	(38,58,25,30,1,1) solids 1
+bed	inspect.step.tapped.hole.faces	cylinder 4, plane 21
+bed	inspect.step.tapped.hole.seams	4
+bed	inspect.step.tapped.hole.volume	16166194.4610
 bed	inspect.volume	16166194.4610
 bed	interface.feet	resolved to Face1 Face8
 bed	interface.front-way	resolved to Face10
@@ -247,9 +310,15 @@ cube-drawing	fcstd.width.SavedGeometry.0.brp	9061c2210e8b0722
 cube-drawing	fcstd.width.SavedGeometry.1.brp	9bbfedc21fcf4aaf
 cube-drawing	feature.cube	predicted (8,12,6,6,1,0) solids 1
 cube-drawing	inspect.agrees	yes
+cube-drawing	inspect.bbox	50.0000,50.0000,50.0000
 cube-drawing	inspect.counts	(8,12,6,6,1,0) solids 1
 cube-drawing	inspect.faces	plane 6
 cube-drawing	inspect.seams	0
+cube-drawing	inspect.step.cube.agrees	yes
+cube-drawing	inspect.step.cube.counts	(8,12,6,6,1,0) solids 1
+cube-drawing	inspect.step.cube.faces	plane 6
+cube-drawing	inspect.step.cube.seams	0
+cube-drawing	inspect.step.cube.volume	125000.0000
 cube-drawing	inspect.volume	125000.0000
 cube-drawing	kernel_budget	2/200 shared 0 repeated 0
 cube-drawing	liveness	resolved 2 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
@@ -281,9 +350,20 @@ drive-cap	fcstd.disc.Shape.brp	86ee7cadb046ba43
 drive-cap	feature.bolted	predicted (12,18,8,18,1,5) solids 1
 drive-cap	feature.cover	predicted (4,6,4,6,1,1) solids 1
 drive-cap	inspect.agrees	yes
+drive-cap	inspect.bbox	120.0000,120.0000,10.0000
 drive-cap	inspect.counts	(12,18,8,18,1,5) solids 1
 drive-cap	inspect.faces	cylinder 6, plane 2
 drive-cap	inspect.seams	6
+drive-cap	inspect.step.bolted.agrees	yes
+drive-cap	inspect.step.bolted.counts	(12,18,8,18,1,5) solids 1
+drive-cap	inspect.step.bolted.faces	cylinder 6, plane 2
+drive-cap	inspect.step.bolted.seams	6
+drive-cap	inspect.step.bolted.volume	97874.4342
+drive-cap	inspect.step.cover.agrees	yes
+drive-cap	inspect.step.cover.counts	(4,6,4,6,1,1) solids 1
+drive-cap	inspect.step.cover.faces	cylinder 2, plane 2
+drive-cap	inspect.step.cover.seams	2
+drive-cap	inspect.step.cover.volume	99242.9119
 drive-cap	inspect.volume	97874.4342
 drive-cap	interface.bolts	resolved to Face4 Face5 Face7 Face8
 drive-cap	interface.seat	resolved to Face2
@@ -407,9 +487,70 @@ fixture-plate	feature.slide.slot	settled (44,68,26,26,1,0) solids 1
 fixture-plate	feature.slot.foot.cut-in	settled (28,44,18,18,1,0) solids 1
 fixture-plate	feature.slot.neck.cut-in	settled (16,24,10,10,1,0) solids 1
 fixture-plate	inspect.agrees	yes
+fixture-plate	inspect.bbox	160.0000,100.0000,20.0000
 fixture-plate	inspect.counts	(60,92,38,50,1,4) solids 1
 fixture-plate	inspect.faces	cylinder 8, plane 30
 fixture-plate	inspect.seams	8
+fixture-plate	inspect.step.bolt-1.head.recess.agrees	yes
+fixture-plate	inspect.step.bolt-1.head.recess.counts	(46,71,28,29,1,0) solids 1
+fixture-plate	inspect.step.bolt-1.head.recess.faces	cylinder 1, plane 27
+fixture-plate	inspect.step.bolt-1.head.recess.seams	1
+fixture-plate	inspect.step.bolt-1.head.recess.volume	275344.2843
+fixture-plate	inspect.step.bolt-1.shank.hole.agrees	yes
+fixture-plate	inspect.step.bolt-1.shank.hole.counts	(48,74,29,32,1,1) solids 1
+fixture-plate	inspect.step.bolt-1.shank.hole.faces	cylinder 2, plane 27
+fixture-plate	inspect.step.bolt-1.shank.hole.seams	2
+fixture-plate	inspect.step.bolt-1.shank.hole.volume	274882.4231
+fixture-plate	inspect.step.bolt-2.head.recess.agrees	yes
+fixture-plate	inspect.step.bolt-2.head.recess.counts	(50,77,31,35,1,1) solids 1
+fixture-plate	inspect.step.bolt-2.head.recess.faces	cylinder 3, plane 28
+fixture-plate	inspect.step.bolt-2.head.recess.seams	3
+fixture-plate	inspect.step.bolt-2.head.recess.volume	274264.7074
+fixture-plate	inspect.step.bolt-2.shank.hole.agrees	yes
+fixture-plate	inspect.step.bolt-2.shank.hole.counts	(52,80,32,38,1,2) solids 1
+fixture-plate	inspect.step.bolt-2.shank.hole.faces	cylinder 4, plane 28
+fixture-plate	inspect.step.bolt-2.shank.hole.seams	4
+fixture-plate	inspect.step.bolt-2.shank.hole.volume	273802.8462
+fixture-plate	inspect.step.bolt-3.head.recess.agrees	yes
+fixture-plate	inspect.step.bolt-3.head.recess.counts	(54,83,34,41,1,2) solids 1
+fixture-plate	inspect.step.bolt-3.head.recess.faces	cylinder 5, plane 29
+fixture-plate	inspect.step.bolt-3.head.recess.seams	5
+fixture-plate	inspect.step.bolt-3.head.recess.volume	273185.1305
+fixture-plate	inspect.step.bolt-3.shank.hole.agrees	yes
+fixture-plate	inspect.step.bolt-3.shank.hole.counts	(56,86,35,44,1,3) solids 1
+fixture-plate	inspect.step.bolt-3.shank.hole.faces	cylinder 6, plane 29
+fixture-plate	inspect.step.bolt-3.shank.hole.seams	6
+fixture-plate	inspect.step.bolt-3.shank.hole.volume	272723.2693
+fixture-plate	inspect.step.bolt-4.head.recess.agrees	yes
+fixture-plate	inspect.step.bolt-4.head.recess.counts	(58,89,37,47,1,3) solids 1
+fixture-plate	inspect.step.bolt-4.head.recess.faces	cylinder 7, plane 30
+fixture-plate	inspect.step.bolt-4.head.recess.seams	7
+fixture-plate	inspect.step.bolt-4.head.recess.volume	272105.5536
+fixture-plate	inspect.step.bolt-4.shank.hole.agrees	yes
+fixture-plate	inspect.step.bolt-4.shank.hole.counts	(60,92,38,50,1,4) solids 1
+fixture-plate	inspect.step.bolt-4.shank.hole.faces	cylinder 8, plane 30
+fixture-plate	inspect.step.bolt-4.shank.hole.seams	8
+fixture-plate	inspect.step.bolt-4.shank.hole.volume	271643.6924
+fixture-plate	inspect.step.plate.agrees	yes
+fixture-plate	inspect.step.plate.counts	(8,12,6,6,1,0) solids 1
+fixture-plate	inspect.step.plate.faces	plane 6
+fixture-plate	inspect.step.plate.seams	0
+fixture-plate	inspect.step.plate.volume	320000.0000
+fixture-plate	inspect.step.slide.slot.agrees	yes
+fixture-plate	inspect.step.slide.slot.counts	(44,68,26,26,1,0) solids 1
+fixture-plate	inspect.step.slide.slot.faces	plane 26
+fixture-plate	inspect.step.slide.slot.seams	0
+fixture-plate	inspect.step.slide.slot.volume	275962.0000
+fixture-plate	inspect.step.slot.foot.cut-in.agrees	yes
+fixture-plate	inspect.step.slot.foot.cut-in.counts	(28,44,18,18,1,0) solids 1
+fixture-plate	inspect.step.slot.foot.cut-in.faces	plane 18
+fixture-plate	inspect.step.slot.foot.cut-in.seams	0
+fixture-plate	inspect.step.slot.foot.cut-in.volume	297200.0000
+fixture-plate	inspect.step.slot.neck.cut-in.agrees	yes
+fixture-plate	inspect.step.slot.neck.cut-in.counts	(16,24,10,10,1,0) solids 1
+fixture-plate	inspect.step.slot.neck.cut-in.faces	plane 10
+fixture-plate	inspect.step.slot.neck.cut-in.seams	0
+fixture-plate	inspect.step.slot.neck.cut-in.volume	310400.0000
 fixture-plate	inspect.volume	271643.6924
 fixture-plate	kernel_budget	8/200 shared 0 repeated 0
 fixture-plate	liveness	resolved 7 ambiguous 0 lost 0 pending 0 needs-rehearsal 3
@@ -673,29 +814,144 @@ headstock	fcstd.spindle/Part.FCStd.thread_relief.InternalShape.brp	cbf29ce484222
 headstock	fcstd.spindle/Part.FCStd.thread_relief.Shape.Map.txt	f3b973c706e6852b
 headstock	fcstd.spindle/Part.FCStd.thread_relief.Shape.brp	6169d52da0b90a04
 headstock	inspect.bearing-shell.agrees	yes
+headstock	inspect.bearing-shell.bbox	80.0000,80.0000,40.0000
 headstock	inspect.bearing-shell.counts	(20,30,12,22,1,5) solids 1
 headstock	inspect.bearing-shell.faces	cylinder 10, plane 2
 headstock	inspect.bearing-shell.seams	5
+headstock	inspect.bearing-shell.step.bolted.agrees	yes
+headstock	inspect.bearing-shell.step.bolted.counts	(20,30,12,22,1,5) solids 1
+headstock	inspect.bearing-shell.step.bolted.faces	cylinder 10, plane 2
+headstock	inspect.bearing-shell.step.bolted.seams	5
+headstock	inspect.bearing-shell.step.bolted.volume	144218.8330
+headstock	inspect.bearing-shell.step.shell.agrees	yes
+headstock	inspect.bearing-shell.step.shell.counts	(12,18,8,10,1,1) solids 1
+headstock	inspect.bearing-shell.step.shell.faces	cylinder 6, plane 2
+headstock	inspect.bearing-shell.step.shell.seams	1
+headstock	inspect.bearing-shell.step.shell.volume	149692.7440
 headstock	inspect.bearing-shell.volume	144218.8330
 headstock	inspect.drive-cap.agrees	yes
+headstock	inspect.drive-cap.bbox	120.0000,120.0000,10.0000
 headstock	inspect.drive-cap.counts	(12,18,8,18,1,5) solids 1
 headstock	inspect.drive-cap.faces	cylinder 6, plane 2
 headstock	inspect.drive-cap.seams	6
+headstock	inspect.drive-cap.step.bolted.agrees	yes
+headstock	inspect.drive-cap.step.bolted.counts	(12,18,8,18,1,5) solids 1
+headstock	inspect.drive-cap.step.bolted.faces	cylinder 6, plane 2
+headstock	inspect.drive-cap.step.bolted.seams	6
+headstock	inspect.drive-cap.step.bolted.volume	97874.4342
+headstock	inspect.drive-cap.step.cover.agrees	yes
+headstock	inspect.drive-cap.step.cover.counts	(4,6,4,6,1,1) solids 1
+headstock	inspect.drive-cap.step.cover.faces	cylinder 2, plane 2
+headstock	inspect.drive-cap.step.cover.seams	2
+headstock	inspect.drive-cap.step.cover.volume	99242.9119
 headstock	inspect.drive-cap.volume	97874.4342
 headstock	inspect.headstock-housing.agrees	yes
+headstock	inspect.headstock-housing.bbox	220.0000,160.0000,200.0000
 headstock	inspect.headstock-housing.counts	(56,84,49,78,1,5) solids 1
 headstock	inspect.headstock-housing.faces	cylinder 24, plane 25
 headstock	inspect.headstock-housing.seams	24
+headstock	inspect.headstock-housing.step.bore.hole.agrees	yes
+headstock	inspect.headstock-housing.step.bore.hole.counts	(48,72,45,66,1,1) solids 1
+headstock	inspect.headstock-housing.step.bore.hole.faces	cylinder 20, plane 25
+headstock	inspect.headstock-housing.step.bore.hole.seams	20
+headstock	inspect.headstock-housing.step.bore.hole.volume	6133603.7725
+headstock	inspect.headstock-housing.step.casting.agrees	yes
+headstock	inspect.headstock-housing.step.casting.counts	(8,12,6,6,1,0) solids 1
+headstock	inspect.headstock-housing.step.casting.faces	plane 6
+headstock	inspect.headstock-housing.step.casting.seams	0
+headstock	inspect.headstock-housing.step.casting.volume	7040000.0000
+headstock	inspect.headstock-housing.step.drive-cap-tapped.agrees	yes
+headstock	inspect.headstock-housing.step.drive-cap-tapped.counts	(38,57,36,51,1,0) solids 1
+headstock	inspect.headstock-housing.step.drive-cap-tapped.faces	cylinder 15, plane 21
+headstock	inspect.headstock-housing.step.drive-cap-tapped.seams	15
+headstock	inspect.headstock-housing.step.drive-cap-tapped.volume	6430908.0163
+headstock	inspect.headstock-housing.step.drive-seat.hole.agrees	yes
+headstock	inspect.headstock-housing.step.drive-seat.hole.counts	(10,15,8,9,1,0) solids 1
+headstock	inspect.headstock-housing.step.drive-seat.hole.faces	cylinder 1, plane 7
+headstock	inspect.headstock-housing.step.drive-seat.hole.seams	1
+headstock	inspect.headstock-housing.step.drive-seat.hole.volume	6838938.0702
+headstock	inspect.headstock-housing.step.drive-tapped.agrees	yes
+headstock	inspect.headstock-housing.step.drive-tapped.counts	(20,30,18,24,1,0) solids 1
+headstock	inspect.headstock-housing.step.drive-tapped.faces	cylinder 6, plane 12
+headstock	inspect.headstock-housing.step.drive-tapped.seams	6
+headstock	inspect.headstock-housing.step.drive-tapped.volume	6536402.6976
+headstock	inspect.headstock-housing.step.feet-holes.agrees	yes
+headstock	inspect.headstock-housing.step.feet-holes.counts	(56,84,49,78,1,5) solids 1
+headstock	inspect.headstock-housing.step.feet-holes.faces	cylinder 24, plane 25
+headstock	inspect.headstock-housing.step.feet-holes.seams	24
+headstock	inspect.headstock-housing.step.feet-holes.volume	6027417.9408
+headstock	inspect.headstock-housing.step.flange-room.hole.agrees	yes
+headstock	inspect.headstock-housing.step.flange-room.hole.counts	(30,45,28,39,1,0) solids 1
+headstock	inspect.headstock-housing.step.flange-room.hole.faces	cylinder 11, plane 17
+headstock	inspect.headstock-housing.step.flange-room.hole.seams	11
+headstock	inspect.headstock-housing.step.flange-room.hole.volume	6431850.4941
+headstock	inspect.headstock-housing.step.nose-cap-tapped.agrees	yes
+headstock	inspect.headstock-housing.step.nose-cap-tapped.counts	(46,69,44,63,1,0) solids 1
+headstock	inspect.headstock-housing.step.nose-cap-tapped.faces	cylinder 19, plane 25
+headstock	inspect.headstock-housing.step.nose-cap-tapped.seams	19
+headstock	inspect.headstock-housing.step.nose-cap-tapped.volume	6429164.8094
+headstock	inspect.headstock-housing.step.nose-seat.hole.agrees	yes
+headstock	inspect.headstock-housing.step.nose-seat.hole.counts	(12,18,10,12,1,0) solids 1
+headstock	inspect.headstock-housing.step.nose-seat.hole.faces	cylinder 2, plane 8
+headstock	inspect.headstock-housing.step.nose-seat.hole.seams	2
+headstock	inspect.headstock-housing.step.nose-seat.hole.volume	6537345.1754
+headstock	inspect.headstock-housing.step.nose-tapped.agrees	yes
+headstock	inspect.headstock-housing.step.nose-tapped.counts	(28,42,26,36,1,0) solids 1
+headstock	inspect.headstock-housing.step.nose-tapped.faces	cylinder 10, plane 16
+headstock	inspect.headstock-housing.step.nose-tapped.seams	10
+headstock	inspect.headstock-housing.step.nose-tapped.volume	6535460.2198
 headstock	inspect.headstock-housing.volume	6027417.9408
 headstock	inspect.nose-cap.agrees	yes
+headstock	inspect.nose-cap.bbox	150.0000,150.0000,10.0000
 headstock	inspect.nose-cap.counts	(12,18,8,18,1,5) solids 1
 headstock	inspect.nose-cap.faces	cylinder 6, plane 2
 headstock	inspect.nose-cap.seams	6
+headstock	inspect.nose-cap.step.bolted.agrees	yes
+headstock	inspect.nose-cap.step.bolted.counts	(12,18,8,18,1,5) solids 1
+headstock	inspect.nose-cap.step.bolted.faces	cylinder 6, plane 2
+headstock	inspect.nose-cap.step.bolted.seams	6
+headstock	inspect.nose-cap.step.bolted.volume	144307.1736
+headstock	inspect.nose-cap.step.cover.agrees	yes
+headstock	inspect.nose-cap.step.cover.counts	(4,6,4,6,1,1) solids 1
+headstock	inspect.nose-cap.step.cover.faces	cylinder 2, plane 2
+headstock	inspect.nose-cap.step.cover.seams	2
+headstock	inspect.nose-cap.step.cover.volume	146523.8814
 headstock	inspect.nose-cap.volume	144307.1736
 headstock	inspect.spindle.agrees	yes
+headstock	inspect.spindle.bbox	308.0000,110.0000,110.0000
 headstock	inspect.spindle.counts	(236,353,152,201,1,8) solids 1
 headstock	inspect.spindle.faces	cone 1, cylinder 16, plane 135
 headstock	inspect.spindle.seams	17
+headstock	inspect.spindle.step.bolted.agrees	yes
+headstock	inspect.spindle.step.bolted.counts	(44,65,32,57,1,8) solids 1
+headstock	inspect.spindle.step.bolted.faces	cone 1, cylinder 16, plane 15
+headstock	inspect.spindle.step.bolted.seams	17
+headstock	inspect.spindle.step.bolted.volume	638438.9671
+headstock	inspect.spindle.step.drive-slots.agrees	yes
+headstock	inspect.spindle.step.drive-slots.counts	(236,353,152,201,1,8) solids 1
+headstock	inspect.spindle.step.drive-slots.faces	cone 1, cylinder 16, plane 135
+headstock	inspect.spindle.step.drive-slots.seams	17
+headstock	inspect.spindle.step.drive-slots.volume	637574.9671
+headstock	inspect.spindle.step.keyed.agrees	yes
+headstock	inspect.spindle.step.keyed.counts	(28,41,24,33,1,0) solids 1
+headstock	inspect.spindle.step.keyed.faces	cone 1, cylinder 8, plane 15
+headstock	inspect.spindle.step.keyed.seams	9
+headstock	inspect.spindle.step.keyed.volume	646481.4443
+headstock	inspect.spindle.step.relieved.agrees	yes
+headstock	inspect.spindle.step.relieved.counts	(18,27,19,27,1,0) solids 1
+headstock	inspect.spindle.step.relieved.faces	cone 1, cylinder 8, plane 10
+headstock	inspect.spindle.step.relieved.seams	9
+headstock	inspect.spindle.step.relieved.volume	647092.6884
+headstock	inspect.spindle.step.slotted.agrees	yes
+headstock	inspect.spindle.step.slotted.counts	(52,77,37,63,1,8) solids 1
+headstock	inspect.spindle.step.slotted.faces	cone 1, cylinder 16, plane 20
+headstock	inspect.spindle.step.slotted.seams	17
+headstock	inspect.spindle.step.slotted.volume	638402.9671
+headstock	inspect.spindle.step.spindle.agrees	yes
+headstock	inspect.spindle.step.spindle.counts	(16,24,17,24,1,0) solids 1
+headstock	inspect.spindle.step.spindle.faces	cone 1, cylinder 7, plane 9
+headstock	inspect.spindle.step.spindle.seams	8
+headstock	inspect.spindle.step.spindle.volume	647742.9981
 headstock	inspect.spindle.volume	637574.9671
 headstock	instance.cap-1	drive-cap ok bbox Some(([-10.0, 20.0, 50.0], [0.0, 140.0, 170.0])) volume Some(97874.4342)
 headstock	instance.cap-2	nose-cap ok bbox Some(([220.0, 5.0, 35.0], [230.0, 155.0, 185.0])) volume Some(144307.1736)
@@ -829,9 +1085,60 @@ headstock-housing	feature.nose-cap-tapped	predicted (46,69,44,63,1,0) solids 1
 headstock-housing	feature.nose-seat.hole	predicted (12,18,10,12,1,0) solids 1
 headstock-housing	feature.nose-tapped	settled (28,42,26,36,1,0) solids 1
 headstock-housing	inspect.agrees	yes
+headstock-housing	inspect.bbox	220.0000,160.0000,200.0000
 headstock-housing	inspect.counts	(56,84,49,78,1,5) solids 1
 headstock-housing	inspect.faces	cylinder 24, plane 25
 headstock-housing	inspect.seams	24
+headstock-housing	inspect.step.bore.hole.agrees	yes
+headstock-housing	inspect.step.bore.hole.counts	(48,72,45,66,1,1) solids 1
+headstock-housing	inspect.step.bore.hole.faces	cylinder 20, plane 25
+headstock-housing	inspect.step.bore.hole.seams	20
+headstock-housing	inspect.step.bore.hole.volume	6133603.7725
+headstock-housing	inspect.step.casting.agrees	yes
+headstock-housing	inspect.step.casting.counts	(8,12,6,6,1,0) solids 1
+headstock-housing	inspect.step.casting.faces	plane 6
+headstock-housing	inspect.step.casting.seams	0
+headstock-housing	inspect.step.casting.volume	7040000.0000
+headstock-housing	inspect.step.drive-cap-tapped.agrees	yes
+headstock-housing	inspect.step.drive-cap-tapped.counts	(38,57,36,51,1,0) solids 1
+headstock-housing	inspect.step.drive-cap-tapped.faces	cylinder 15, plane 21
+headstock-housing	inspect.step.drive-cap-tapped.seams	15
+headstock-housing	inspect.step.drive-cap-tapped.volume	6430908.0163
+headstock-housing	inspect.step.drive-seat.hole.agrees	yes
+headstock-housing	inspect.step.drive-seat.hole.counts	(10,15,8,9,1,0) solids 1
+headstock-housing	inspect.step.drive-seat.hole.faces	cylinder 1, plane 7
+headstock-housing	inspect.step.drive-seat.hole.seams	1
+headstock-housing	inspect.step.drive-seat.hole.volume	6838938.0702
+headstock-housing	inspect.step.drive-tapped.agrees	yes
+headstock-housing	inspect.step.drive-tapped.counts	(20,30,18,24,1,0) solids 1
+headstock-housing	inspect.step.drive-tapped.faces	cylinder 6, plane 12
+headstock-housing	inspect.step.drive-tapped.seams	6
+headstock-housing	inspect.step.drive-tapped.volume	6536402.6976
+headstock-housing	inspect.step.feet-holes.agrees	yes
+headstock-housing	inspect.step.feet-holes.counts	(56,84,49,78,1,5) solids 1
+headstock-housing	inspect.step.feet-holes.faces	cylinder 24, plane 25
+headstock-housing	inspect.step.feet-holes.seams	24
+headstock-housing	inspect.step.feet-holes.volume	6027417.9408
+headstock-housing	inspect.step.flange-room.hole.agrees	yes
+headstock-housing	inspect.step.flange-room.hole.counts	(30,45,28,39,1,0) solids 1
+headstock-housing	inspect.step.flange-room.hole.faces	cylinder 11, plane 17
+headstock-housing	inspect.step.flange-room.hole.seams	11
+headstock-housing	inspect.step.flange-room.hole.volume	6431850.4941
+headstock-housing	inspect.step.nose-cap-tapped.agrees	yes
+headstock-housing	inspect.step.nose-cap-tapped.counts	(46,69,44,63,1,0) solids 1
+headstock-housing	inspect.step.nose-cap-tapped.faces	cylinder 19, plane 25
+headstock-housing	inspect.step.nose-cap-tapped.seams	19
+headstock-housing	inspect.step.nose-cap-tapped.volume	6429164.8094
+headstock-housing	inspect.step.nose-seat.hole.agrees	yes
+headstock-housing	inspect.step.nose-seat.hole.counts	(12,18,10,12,1,0) solids 1
+headstock-housing	inspect.step.nose-seat.hole.faces	cylinder 2, plane 8
+headstock-housing	inspect.step.nose-seat.hole.seams	2
+headstock-housing	inspect.step.nose-seat.hole.volume	6537345.1754
+headstock-housing	inspect.step.nose-tapped.agrees	yes
+headstock-housing	inspect.step.nose-tapped.counts	(28,42,26,36,1,0) solids 1
+headstock-housing	inspect.step.nose-tapped.faces	cylinder 10, plane 16
+headstock-housing	inspect.step.nose-tapped.seams	10
+headstock-housing	inspect.step.nose-tapped.volume	6535460.2198
 headstock-housing	inspect.volume	6027417.9408
 headstock-housing	interface.bottom	resolved to Face4
 headstock-housing	interface.drive-cap-bolts	resolved to Face10 Face11 Face7 Face8
@@ -932,14 +1239,56 @@ headstock-parts	fcstd.spindle-housing-interfaces/Part.FCStd.lead_in.SuppressedSh
 headstock-parts	fcstd.tbd-spindle.FCStd.Document.xml	b15a673fce705c5e
 headstock-parts	fcstd.tbd-spindle.FCStd.Envelope.Shape.brp	a44d5358afb7096a
 headstock-parts	inspect.bearing-cap.agrees	yes
+headstock-parts	inspect.bearing-cap.bbox	120.0000,80.0000,15.0000
 headstock-parts	inspect.bearing-cap.counts	(18,27,11,21,1,5) solids 1
 headstock-parts	inspect.bearing-cap.faces	cylinder 5, plane 6
 headstock-parts	inspect.bearing-cap.seams	5
+headstock-parts	inspect.bearing-cap.step.bored.agrees	yes
+headstock-parts	inspect.bearing-cap.step.bored.counts	(10,15,7,9,1,1) solids 1
+headstock-parts	inspect.bearing-cap.step.bored.faces	cylinder 1, plane 6
+headstock-parts	inspect.bearing-cap.step.bored.seams	1
+headstock-parts	inspect.bearing-cap.step.bored.volume	125150.4441
+headstock-parts	inspect.bearing-cap.step.holes.agrees	yes
+headstock-parts	inspect.bearing-cap.step.holes.counts	(18,27,11,21,1,5) solids 1
+headstock-parts	inspect.bearing-cap.step.holes.faces	cylinder 5, plane 6
+headstock-parts	inspect.bearing-cap.step.holes.seams	5
+headstock-parts	inspect.bearing-cap.step.holes.volume	122134.5151
+headstock-parts	inspect.bearing-cap.step.plate.agrees	yes
+headstock-parts	inspect.bearing-cap.step.plate.counts	(8,12,6,6,1,0) solids 1
+headstock-parts	inspect.bearing-cap.step.plate.faces	plane 6
+headstock-parts	inspect.bearing-cap.step.plate.seams	0
+headstock-parts	inspect.bearing-cap.step.plate.volume	144000.0000
 headstock-parts	inspect.bearing-cap.volume	122134.5151
 headstock-parts	inspect.spindle-housing-interfaces.agrees	yes
+headstock-parts	inspect.spindle-housing-interfaces.bbox	120.0000,80.0000,60.0000
 headstock-parts	inspect.spindle-housing-interfaces.counts	(27,41,16,26,1,5) solids 1
 headstock-parts	inspect.spindle-housing-interfaces.faces	cone 1, cylinder 9, plane 6
 headstock-parts	inspect.spindle-housing-interfaces.seams	6
+headstock-parts	inspect.spindle-housing-interfaces.step.block.agrees	yes
+headstock-parts	inspect.spindle-housing-interfaces.step.block.counts	(8,12,6,6,1,0) solids 1
+headstock-parts	inspect.spindle-housing-interfaces.step.block.faces	plane 6
+headstock-parts	inspect.spindle-housing-interfaces.step.block.seams	0
+headstock-parts	inspect.spindle-housing-interfaces.step.block.volume	576000.0000
+headstock-parts	inspect.spindle-housing-interfaces.step.bored.agrees	yes
+headstock-parts	inspect.spindle-housing-interfaces.step.bored.counts	(10,15,7,9,1,1) solids 1
+headstock-parts	inspect.spindle-housing-interfaces.step.bored.faces	cylinder 1, plane 6
+headstock-parts	inspect.spindle-housing-interfaces.step.bored.seams	1
+headstock-parts	inspect.spindle-housing-interfaces.step.bored.volume	500601.7763
+headstock-parts	inspect.spindle-housing-interfaces.step.corners.agrees	yes
+headstock-parts	inspect.spindle-housing-interfaces.step.corners.counts	(26,39,15,25,1,5) solids 1
+headstock-parts	inspect.spindle-housing-interfaces.step.corners.faces	cylinder 9, plane 6
+headstock-parts	inspect.spindle-housing-interfaces.step.corners.seams	5
+headstock-parts	inspect.spindle-housing-interfaces.step.corners.volume	487250.4495
+headstock-parts	inspect.spindle-housing-interfaces.step.holes.agrees	yes
+headstock-parts	inspect.spindle-housing-interfaces.step.holes.counts	(18,27,11,21,1,5) solids 1
+headstock-parts	inspect.spindle-housing-interfaces.step.holes.faces	cylinder 5, plane 6
+headstock-parts	inspect.spindle-housing-interfaces.step.holes.seams	5
+headstock-parts	inspect.spindle-housing-interfaces.step.holes.volume	488538.0605
+headstock-parts	inspect.spindle-housing-interfaces.step.lead-in.agrees	yes
+headstock-parts	inspect.spindle-housing-interfaces.step.lead-in.counts	(27,41,16,26,1,5) solids 1
+headstock-parts	inspect.spindle-housing-interfaces.step.lead-in.faces	cone 1, cylinder 9, plane 6
+headstock-parts	inspect.spindle-housing-interfaces.step.lead-in.seams	6
+headstock-parts	inspect.spindle-housing-interfaces.step.lead-in.volume	487186.5705
 headstock-parts	inspect.spindle-housing-interfaces.volume	487186.5705
 headstock-parts	instance.cap-1	cap ok bbox Some(([200.0, 0.0, 0.0], [320.0, 80.0, 15.0])) volume Some(122134.5151)
 headstock-parts	instance.cap-2	cap ok bbox Some(([400.0, 0.0, 0.0], [520.0, 80.0, 15.0])) volume Some(122134.5151)
@@ -1070,9 +1419,45 @@ lathe	fcstd.tbd-feed.FCStd.Envelope.Shape.brp	03e0d777496eb0cd
 lathe	fcstd.tbd-tailstock.FCStd.Document.xml	d1297dd028e187d8
 lathe	fcstd.tbd-tailstock.FCStd.Envelope.Shape.brp	91e23b27ed846bb7
 lathe	inspect.bed.agrees	yes
+lathe	inspect.bed.bbox	600.0000,240.0000,160.0000
 lathe	inspect.bed.counts	(38,58,25,30,1,1) solids 1
 lathe	inspect.bed.faces	cylinder 4, plane 21
 lathe	inspect.bed.seams	4
+lathe	inspect.bed.step.bed.agrees	yes
+lathe	inspect.bed.step.bed.counts	(8,12,6,6,1,0) solids 1
+lathe	inspect.bed.step.bed.faces	plane 6
+lathe	inspect.bed.step.bed.seams	0
+lathe	inspect.bed.step.bed.volume	11520000.0000
+lathe	inspect.bed.step.front-rail.agrees	yes
+lathe	inspect.bed.step.front-rail.counts	(12,18,8,8,1,0) solids 1
+lathe	inspect.bed.step.front-rail.faces	plane 8
+lathe	inspect.bed.step.front-rail.seams	0
+lathe	inspect.bed.step.front-rail.volume	12600000.0000
+lathe	inspect.bed.step.left-foot.agrees	yes
+lathe	inspect.bed.step.left-foot.counts	(20,30,12,12,1,0) solids 1
+lathe	inspect.bed.step.left-foot.faces	plane 12
+lathe	inspect.bed.step.left-foot.seams	0
+lathe	inspect.bed.step.left-foot.volume	14400000.0000
+lathe	inspect.bed.step.rear-rail.agrees	yes
+lathe	inspect.bed.step.rear-rail.counts	(16,24,10,10,1,0) solids 1
+lathe	inspect.bed.step.rear-rail.faces	plane 10
+lathe	inspect.bed.step.rear-rail.seams	0
+lathe	inspect.bed.step.rear-rail.volume	13680000.0000
+lathe	inspect.bed.step.right-foot.agrees	yes
+lathe	inspect.bed.step.right-foot.counts	(24,36,14,14,1,0) solids 1
+lathe	inspect.bed.step.right-foot.faces	plane 14
+lathe	inspect.bed.step.right-foot.seams	0
+lathe	inspect.bed.step.right-foot.volume	15120000.0000
+lathe	inspect.bed.step.seat-block.agrees	yes
+lathe	inspect.bed.step.seat-block.counts	(30,46,17,18,1,1) solids 1
+lathe	inspect.bed.step.seat-block.faces	plane 17
+lathe	inspect.bed.step.seat-block.seams	0
+lathe	inspect.bed.step.seat-block.volume	16176000.0000
+lathe	inspect.bed.step.tapped.hole.agrees	yes
+lathe	inspect.bed.step.tapped.hole.counts	(38,58,25,30,1,1) solids 1
+lathe	inspect.bed.step.tapped.hole.faces	cylinder 4, plane 21
+lathe	inspect.bed.step.tapped.hole.seams	4
+lathe	inspect.bed.step.tapped.hole.volume	16166194.4610
 lathe	inspect.bed.volume	16166194.4610
 lathe	instance.bed-1	lathe-bed ok bbox Some(([0.0, 0.0, 0.0], [600.0, 240.0, 160.0])) volume Some(16166194.461)
 lathe	instance.carriage-1	carriage ok bbox Some(([280.0, 0.0, 140.0], [400.0, 240.0, 200.0])) volume Some(1728000.0)
@@ -1135,9 +1520,20 @@ nose-cap	fcstd.disc.Shape.brp	0a100d7d136580a2
 nose-cap	feature.bolted	predicted (12,18,8,18,1,5) solids 1
 nose-cap	feature.cover	predicted (4,6,4,6,1,1) solids 1
 nose-cap	inspect.agrees	yes
+nose-cap	inspect.bbox	150.0000,150.0000,10.0000
 nose-cap	inspect.counts	(12,18,8,18,1,5) solids 1
 nose-cap	inspect.faces	cylinder 6, plane 2
 nose-cap	inspect.seams	6
+nose-cap	inspect.step.bolted.agrees	yes
+nose-cap	inspect.step.bolted.counts	(12,18,8,18,1,5) solids 1
+nose-cap	inspect.step.bolted.faces	cylinder 6, plane 2
+nose-cap	inspect.step.bolted.seams	6
+nose-cap	inspect.step.bolted.volume	144307.1736
+nose-cap	inspect.step.cover.agrees	yes
+nose-cap	inspect.step.cover.counts	(4,6,4,6,1,1) solids 1
+nose-cap	inspect.step.cover.faces	cylinder 2, plane 2
+nose-cap	inspect.step.cover.seams	2
+nose-cap	inspect.step.cover.volume	146523.8814
 nose-cap	inspect.volume	144307.1736
 nose-cap	interface.bolts	resolved to Face4 Face5 Face7 Face8
 nose-cap	interface.seat	resolved to Face2
@@ -1171,9 +1567,20 @@ plate	fcstd.pad.SuppressedShape.brp	cbf29ce484222325
 plate	feature.hole	predicted (10,15,7,9,1,1) solids 1
 plate	feature.pad	predicted (8,12,6,6,1,0) solids 1
 plate	inspect.agrees	yes
+plate	inspect.bbox	40.0000,20.0000,10.0000
 plate	inspect.counts	(10,15,7,9,1,1) solids 1
 plate	inspect.faces	cylinder 1, plane 6
 plate	inspect.seams	1
+plate	inspect.step.hole.agrees	yes
+plate	inspect.step.hole.counts	(10,15,7,9,1,1) solids 1
+plate	inspect.step.hole.faces	cylinder 1, plane 6
+plate	inspect.step.hole.seams	1
+plate	inspect.step.hole.volume	7214.6018
+plate	inspect.step.pad.agrees	yes
+plate	inspect.step.pad.counts	(8,12,6,6,1,0) solids 1
+plate	inspect.step.pad.faces	plane 6
+plate	inspect.step.pad.seams	0
+plate	inspect.step.pad.volume	8000.0000
 plate	inspect.volume	7214.6018
 plate	kernel_budget	1/200 shared 0 repeated 0
 plate	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
@@ -1199,9 +1606,15 @@ spigot-cap	fcstd.profile.Shape.Map.txt	4dbde3df6dc7100a
 spigot-cap	fcstd.profile.Shape.brp	8e2277cb920577a3
 spigot-cap	feature.cap	predicted (6,9,6,9,1,1) solids 1
 spigot-cap	inspect.agrees	yes
+spigot-cap	inspect.bbox	16.0000,70.0000,70.0000
 spigot-cap	inspect.counts	(6,9,6,9,1,1) solids 1
 spigot-cap	inspect.faces	cylinder 3, plane 3
 spigot-cap	inspect.seams	3
+spigot-cap	inspect.step.cap.agrees	yes
+spigot-cap	inspect.step.cap.counts	(6,9,6,9,1,1) solids 1
+spigot-cap	inspect.step.cap.faces	cylinder 3, plane 3
+spigot-cap	inspect.step.cap.seams	3
+spigot-cap	inspect.step.cap.volume	30630.5284
 spigot-cap	inspect.volume	30630.5284
 spigot-cap	kernel_budget	1/200 shared 0 repeated 0
 spigot-cap	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
@@ -1230,9 +1643,20 @@ spigot-cap-import	fcstd.doweled_spot_spot.Shape.brp	4ee4469d5d14bc12
 spigot-cap-import	feature.cap	settled (6,9,6,9,1,1) solids 1
 spigot-cap-import	feature.doweled.hole	predicted (8,12,8,12,1,1) solids 1
 spigot-cap-import	inspect.agrees	yes
+spigot-cap-import	inspect.bbox	16.0000,70.0000,70.0000
 spigot-cap-import	inspect.counts	(8,12,8,12,1,1) solids 1
 spigot-cap-import	inspect.faces	cylinder 4, plane 4
 spigot-cap-import	inspect.seams	4
+spigot-cap-import	inspect.step.cap.agrees	yes
+spigot-cap-import	inspect.step.cap.counts	(6,9,6,9,1,1) solids 1
+spigot-cap-import	inspect.step.cap.faces	cylinder 3, plane 3
+spigot-cap-import	inspect.step.cap.seams	3
+spigot-cap-import	inspect.step.cap.volume	30630.5284
+spigot-cap-import	inspect.step.doweled.hole.agrees	yes
+spigot-cap-import	inspect.step.doweled.hole.counts	(8,12,8,12,1,1) solids 1
+spigot-cap-import	inspect.step.doweled.hole.faces	cylinder 4, plane 4
+spigot-cap-import	inspect.step.doweled.hole.seams	4
+spigot-cap-import	inspect.step.doweled.hole.volume	30517.4310
 spigot-cap-import	inspect.volume	30517.4310
 spigot-cap-import	interface.front	resolved to Face4
 spigot-cap-import	interface.id	resolved to Face2
@@ -1337,9 +1761,40 @@ spindle	feature.relieved	predicted (18,27,19,27,1,0) solids 1
 spindle	feature.slotted	predicted (52,77,37,63,1,8) solids 1
 spindle	feature.spindle	predicted (16,24,17,24,1,0) solids 1
 spindle	inspect.agrees	yes
+spindle	inspect.bbox	308.0000,110.0000,110.0000
 spindle	inspect.counts	(236,353,152,201,1,8) solids 1
 spindle	inspect.faces	cone 1, cylinder 16, plane 135
 spindle	inspect.seams	17
+spindle	inspect.step.bolted.agrees	yes
+spindle	inspect.step.bolted.counts	(44,65,32,57,1,8) solids 1
+spindle	inspect.step.bolted.faces	cone 1, cylinder 16, plane 15
+spindle	inspect.step.bolted.seams	17
+spindle	inspect.step.bolted.volume	638438.9671
+spindle	inspect.step.drive-slots.agrees	yes
+spindle	inspect.step.drive-slots.counts	(236,353,152,201,1,8) solids 1
+spindle	inspect.step.drive-slots.faces	cone 1, cylinder 16, plane 135
+spindle	inspect.step.drive-slots.seams	17
+spindle	inspect.step.drive-slots.volume	637574.9671
+spindle	inspect.step.keyed.agrees	yes
+spindle	inspect.step.keyed.counts	(28,41,24,33,1,0) solids 1
+spindle	inspect.step.keyed.faces	cone 1, cylinder 8, plane 15
+spindle	inspect.step.keyed.seams	9
+spindle	inspect.step.keyed.volume	646481.4443
+spindle	inspect.step.relieved.agrees	yes
+spindle	inspect.step.relieved.counts	(18,27,19,27,1,0) solids 1
+spindle	inspect.step.relieved.faces	cone 1, cylinder 8, plane 10
+spindle	inspect.step.relieved.seams	9
+spindle	inspect.step.relieved.volume	647092.6884
+spindle	inspect.step.slotted.agrees	yes
+spindle	inspect.step.slotted.counts	(52,77,37,63,1,8) solids 1
+spindle	inspect.step.slotted.faces	cone 1, cylinder 16, plane 20
+spindle	inspect.step.slotted.seams	17
+spindle	inspect.step.slotted.volume	638402.9671
+spindle	inspect.step.spindle.agrees	yes
+spindle	inspect.step.spindle.counts	(16,24,17,24,1,0) solids 1
+spindle	inspect.step.spindle.faces	cone 1, cylinder 7, plane 9
+spindle	inspect.step.spindle.seams	8
+spindle	inspect.step.spindle.volume	647742.9981
 spindle	inspect.volume	637574.9671
 spindle	interface.bearing-1	resolved to Face1
 spindle	interface.bearing-2	resolved to Face13
@@ -1420,9 +1875,40 @@ spindle-housing	feature.hole3	predicted (16,24,10,18,1,4) solids 1
 spindle-housing	feature.hole4	predicted (18,27,11,21,1,5) solids 1
 spindle-housing	feature.pad	predicted (8,12,6,6,1,0) solids 1
 spindle-housing	inspect.agrees	yes
+spindle-housing	inspect.bbox	120.0000,80.0000,60.0000
 spindle-housing	inspect.counts	(18,27,11,21,1,5) solids 1
 spindle-housing	inspect.faces	cylinder 5, plane 6
 spindle-housing	inspect.seams	5
+spindle-housing	inspect.step.bore.agrees	yes
+spindle-housing	inspect.step.bore.counts	(10,15,7,9,1,1) solids 1
+spindle-housing	inspect.step.bore.faces	cylinder 1, plane 6
+spindle-housing	inspect.step.bore.seams	1
+spindle-housing	inspect.step.bore.volume	500601.7763
+spindle-housing	inspect.step.hole1.agrees	yes
+spindle-housing	inspect.step.hole1.counts	(12,18,8,12,1,2) solids 1
+spindle-housing	inspect.step.hole1.faces	cylinder 2, plane 6
+spindle-housing	inspect.step.hole1.seams	2
+spindle-housing	inspect.step.hole1.volume	497585.8474
+spindle-housing	inspect.step.hole2.agrees	yes
+spindle-housing	inspect.step.hole2.counts	(14,21,9,15,1,3) solids 1
+spindle-housing	inspect.step.hole2.faces	cylinder 3, plane 6
+spindle-housing	inspect.step.hole2.seams	3
+spindle-housing	inspect.step.hole2.volume	494569.9184
+spindle-housing	inspect.step.hole3.agrees	yes
+spindle-housing	inspect.step.hole3.counts	(16,24,10,18,1,4) solids 1
+spindle-housing	inspect.step.hole3.faces	cylinder 4, plane 6
+spindle-housing	inspect.step.hole3.seams	4
+spindle-housing	inspect.step.hole3.volume	491553.9895
+spindle-housing	inspect.step.hole4.agrees	yes
+spindle-housing	inspect.step.hole4.counts	(18,27,11,21,1,5) solids 1
+spindle-housing	inspect.step.hole4.faces	cylinder 5, plane 6
+spindle-housing	inspect.step.hole4.seams	5
+spindle-housing	inspect.step.hole4.volume	488538.0605
+spindle-housing	inspect.step.pad.agrees	yes
+spindle-housing	inspect.step.pad.counts	(8,12,6,6,1,0) solids 1
+spindle-housing	inspect.step.pad.faces	plane 6
+spindle-housing	inspect.step.pad.seams	0
+spindle-housing	inspect.step.pad.volume	576000.0000
 spindle-housing	inspect.volume	488538.0605
 spindle-housing	kernel_budget	1/200 shared 0 repeated 0
 spindle-housing	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
@@ -1463,9 +1949,25 @@ spindle-housing-blind	feature.bore.hole	predicted (10,15,8,9,1,0) solids 1
 spindle-housing-blind	feature.holes	predicted (18,27,12,21,1,4) solids 1
 spindle-housing-blind	feature.housing	predicted (8,12,6,6,1,0) solids 1
 spindle-housing-blind	inspect.agrees	yes
+spindle-housing-blind	inspect.bbox	120.0000,80.0000,60.0000
 spindle-housing-blind	inspect.counts	(18,27,12,21,1,4) solids 1
 spindle-housing-blind	inspect.faces	cylinder 5, plane 7
 spindle-housing-blind	inspect.seams	5
+spindle-housing-blind	inspect.step.bore.hole.agrees	yes
+spindle-housing-blind	inspect.step.bore.hole.counts	(10,15,8,9,1,0) solids 1
+spindle-housing-blind	inspect.step.bore.hole.faces	cylinder 1, plane 7
+spindle-housing-blind	inspect.step.bore.hole.seams	1
+spindle-housing-blind	inspect.step.bore.hole.volume	525734.5175
+spindle-housing-blind	inspect.step.holes.agrees	yes
+spindle-housing-blind	inspect.step.holes.counts	(18,27,12,21,1,4) solids 1
+spindle-housing-blind	inspect.step.holes.faces	cylinder 5, plane 7
+spindle-housing-blind	inspect.step.holes.seams	5
+spindle-housing-blind	inspect.step.holes.volume	513670.8018
+spindle-housing-blind	inspect.step.housing.agrees	yes
+spindle-housing-blind	inspect.step.housing.counts	(8,12,6,6,1,0) solids 1
+spindle-housing-blind	inspect.step.housing.faces	plane 6
+spindle-housing-blind	inspect.step.housing.seams	0
+spindle-housing-blind	inspect.step.housing.volume	576000.0000
 spindle-housing-blind	inspect.volume	513670.8018
 spindle-housing-blind	kernel_budget	2/200 shared 0 repeated 0
 spindle-housing-blind	liveness	resolved 1 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
@@ -1514,9 +2016,30 @@ spindle-housing-choice	feature.flange-edges	predicted (16,28,14,14,1,0) solids 1
 spindle-housing-choice	fork.0	["5 mm"] verified false chosen false intent refuted Some("refused at check: `flange-edges`, a `fillet` of r 5 mm round both ends of the sides of `flange`, t 8 mm long: r/t 0.625 ≥ 0.5, so the two roundings meet across the wall and the kernel refuses it (REG-B1): give a radius under half the wall, or round one end") volume None calls 0 shared 0
 spindle-housing-choice	fork.1	["3 mm"] verified true chosen true realised refuted None volume Some("549813.8111") calls 2 shared 0
 spindle-housing-choice	inspect.agrees	yes
+spindle-housing-choice	inspect.bbox	160.0000,100.0000,60.0000
 spindle-housing-choice	inspect.counts	(26,43,20,23,1,1) solids 1
 spindle-housing-choice	inspect.faces	cylinder 9, plane 11
 spindle-housing-choice	inspect.seams	1
+spindle-housing-choice	inspect.step.block.agrees	yes
+spindle-housing-choice	inspect.step.block.counts	(24,40,19,20,1,0) solids 1
+spindle-housing-choice	inspect.step.block.faces	cylinder 8, plane 11
+spindle-housing-choice	inspect.step.block.seams	0
+spindle-housing-choice	inspect.step.block.volume	625212.0348
+spindle-housing-choice	inspect.step.bore.agrees	yes
+spindle-housing-choice	inspect.step.bore.counts	(26,43,20,23,1,1) solids 1
+spindle-housing-choice	inspect.step.bore.faces	cylinder 9, plane 11
+spindle-housing-choice	inspect.step.bore.seams	1
+spindle-housing-choice	inspect.step.bore.volume	549813.8111
+spindle-housing-choice	inspect.step.flange-edges.agrees	yes
+spindle-housing-choice	inspect.step.flange-edges.counts	(16,28,14,14,1,0) solids 1
+spindle-housing-choice	inspect.step.flange-edges.faces	cylinder 8, plane 6
+spindle-housing-choice	inspect.step.flange-edges.seams	0
+spindle-housing-choice	inspect.step.flange-edges.volume	126012.0348
+spindle-housing-choice	inspect.step.flange.agrees	yes
+spindle-housing-choice	inspect.step.flange.counts	(8,12,6,6,1,0) solids 1
+spindle-housing-choice	inspect.step.flange.faces	plane 6
+spindle-housing-choice	inspect.step.flange.seams	0
+spindle-housing-choice	inspect.step.flange.volume	128000.0000
 spindle-housing-choice	inspect.volume	549813.8111
 spindle-housing-choice	kernel_budget	2/50 shared 0 repeated 1
 spindle-housing-choice	liveness	resolved 3 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
@@ -1598,9 +2121,35 @@ spindle-housing-drawing	feature.corners	predicted (26,39,15,25,1,5) solids 1
 spindle-housing-drawing	feature.holes	predicted (18,27,11,21,1,5) solids 1
 spindle-housing-drawing	feature.lead-in	predicted (27,41,16,26,1,5) solids 1
 spindle-housing-drawing	inspect.agrees	yes
+spindle-housing-drawing	inspect.bbox	120.0000,80.0000,60.0000
 spindle-housing-drawing	inspect.counts	(27,41,16,26,1,5) solids 1
 spindle-housing-drawing	inspect.faces	cone 1, cylinder 9, plane 6
 spindle-housing-drawing	inspect.seams	6
+spindle-housing-drawing	inspect.step.block.agrees	yes
+spindle-housing-drawing	inspect.step.block.counts	(8,12,6,6,1,0) solids 1
+spindle-housing-drawing	inspect.step.block.faces	plane 6
+spindle-housing-drawing	inspect.step.block.seams	0
+spindle-housing-drawing	inspect.step.block.volume	576000.0000
+spindle-housing-drawing	inspect.step.bored.agrees	yes
+spindle-housing-drawing	inspect.step.bored.counts	(10,15,7,9,1,1) solids 1
+spindle-housing-drawing	inspect.step.bored.faces	cylinder 1, plane 6
+spindle-housing-drawing	inspect.step.bored.seams	1
+spindle-housing-drawing	inspect.step.bored.volume	500601.7763
+spindle-housing-drawing	inspect.step.corners.agrees	yes
+spindle-housing-drawing	inspect.step.corners.counts	(26,39,15,25,1,5) solids 1
+spindle-housing-drawing	inspect.step.corners.faces	cylinder 9, plane 6
+spindle-housing-drawing	inspect.step.corners.seams	5
+spindle-housing-drawing	inspect.step.corners.volume	487250.4495
+spindle-housing-drawing	inspect.step.holes.agrees	yes
+spindle-housing-drawing	inspect.step.holes.counts	(18,27,11,21,1,5) solids 1
+spindle-housing-drawing	inspect.step.holes.faces	cylinder 5, plane 6
+spindle-housing-drawing	inspect.step.holes.seams	5
+spindle-housing-drawing	inspect.step.holes.volume	488538.0605
+spindle-housing-drawing	inspect.step.lead-in.agrees	yes
+spindle-housing-drawing	inspect.step.lead-in.counts	(27,41,16,26,1,5) solids 1
+spindle-housing-drawing	inspect.step.lead-in.faces	cone 1, cylinder 9, plane 6
+spindle-housing-drawing	inspect.step.lead-in.seams	6
+spindle-housing-drawing	inspect.step.lead-in.volume	487186.5705
 spindle-housing-drawing	inspect.volume	487186.5705
 spindle-housing-drawing	interface.bore	resolved to Face15
 spindle-housing-drawing	interface.feet	resolved to Face11 Face12 Face13 Face14
@@ -1681,9 +2230,50 @@ spindle-housing-dressed	feature.hole3	predicted (16,24,10,18,1,4) solids 1
 spindle-housing-dressed	feature.hole4	predicted (18,27,11,21,1,5) solids 1
 spindle-housing-dressed	feature.lead-in	predicted (27,41,16,26,1,5) solids 1
 spindle-housing-dressed	inspect.agrees	yes
+spindle-housing-dressed	inspect.bbox	120.0000,80.0000,60.0000
 spindle-housing-dressed	inspect.counts	(27,41,16,26,1,5) solids 1
 spindle-housing-dressed	inspect.faces	cone 1, cylinder 9, plane 6
 spindle-housing-dressed	inspect.seams	6
+spindle-housing-dressed	inspect.step.block.agrees	yes
+spindle-housing-dressed	inspect.step.block.counts	(8,12,6,6,1,0) solids 1
+spindle-housing-dressed	inspect.step.block.faces	plane 6
+spindle-housing-dressed	inspect.step.block.seams	0
+spindle-housing-dressed	inspect.step.block.volume	576000.0000
+spindle-housing-dressed	inspect.step.bore.hole.agrees	yes
+spindle-housing-dressed	inspect.step.bore.hole.counts	(10,15,7,9,1,1) solids 1
+spindle-housing-dressed	inspect.step.bore.hole.faces	cylinder 1, plane 6
+spindle-housing-dressed	inspect.step.bore.hole.seams	1
+spindle-housing-dressed	inspect.step.bore.hole.volume	500601.7763
+spindle-housing-dressed	inspect.step.corners.agrees	yes
+spindle-housing-dressed	inspect.step.corners.counts	(26,39,15,25,1,5) solids 1
+spindle-housing-dressed	inspect.step.corners.faces	cylinder 9, plane 6
+spindle-housing-dressed	inspect.step.corners.seams	5
+spindle-housing-dressed	inspect.step.corners.volume	487250.4495
+spindle-housing-dressed	inspect.step.hole1.agrees	yes
+spindle-housing-dressed	inspect.step.hole1.counts	(12,18,8,12,1,2) solids 1
+spindle-housing-dressed	inspect.step.hole1.faces	cylinder 2, plane 6
+spindle-housing-dressed	inspect.step.hole1.seams	2
+spindle-housing-dressed	inspect.step.hole1.volume	497585.8474
+spindle-housing-dressed	inspect.step.hole2.agrees	yes
+spindle-housing-dressed	inspect.step.hole2.counts	(14,21,9,15,1,3) solids 1
+spindle-housing-dressed	inspect.step.hole2.faces	cylinder 3, plane 6
+spindle-housing-dressed	inspect.step.hole2.seams	3
+spindle-housing-dressed	inspect.step.hole2.volume	494569.9184
+spindle-housing-dressed	inspect.step.hole3.agrees	yes
+spindle-housing-dressed	inspect.step.hole3.counts	(16,24,10,18,1,4) solids 1
+spindle-housing-dressed	inspect.step.hole3.faces	cylinder 4, plane 6
+spindle-housing-dressed	inspect.step.hole3.seams	4
+spindle-housing-dressed	inspect.step.hole3.volume	491553.9895
+spindle-housing-dressed	inspect.step.hole4.agrees	yes
+spindle-housing-dressed	inspect.step.hole4.counts	(18,27,11,21,1,5) solids 1
+spindle-housing-dressed	inspect.step.hole4.faces	cylinder 5, plane 6
+spindle-housing-dressed	inspect.step.hole4.seams	5
+spindle-housing-dressed	inspect.step.hole4.volume	488538.0605
+spindle-housing-dressed	inspect.step.lead-in.agrees	yes
+spindle-housing-dressed	inspect.step.lead-in.counts	(27,41,16,26,1,5) solids 1
+spindle-housing-dressed	inspect.step.lead-in.faces	cone 1, cylinder 9, plane 6
+spindle-housing-dressed	inspect.step.lead-in.seams	6
+spindle-housing-dressed	inspect.step.lead-in.volume	487186.5705
 spindle-housing-dressed	inspect.volume	487186.5705
 spindle-housing-dressed	kernel_budget	4/200 shared 0 repeated 0
 spindle-housing-dressed	liveness	resolved 5 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
@@ -1734,9 +2324,35 @@ spindle-housing-interfaces	feature.corners	predicted (26,39,15,25,1,5) solids 1
 spindle-housing-interfaces	feature.holes	predicted (18,27,11,21,1,5) solids 1
 spindle-housing-interfaces	feature.lead-in	predicted (27,41,16,26,1,5) solids 1
 spindle-housing-interfaces	inspect.agrees	yes
+spindle-housing-interfaces	inspect.bbox	120.0000,80.0000,60.0000
 spindle-housing-interfaces	inspect.counts	(27,41,16,26,1,5) solids 1
 spindle-housing-interfaces	inspect.faces	cone 1, cylinder 9, plane 6
 spindle-housing-interfaces	inspect.seams	6
+spindle-housing-interfaces	inspect.step.block.agrees	yes
+spindle-housing-interfaces	inspect.step.block.counts	(8,12,6,6,1,0) solids 1
+spindle-housing-interfaces	inspect.step.block.faces	plane 6
+spindle-housing-interfaces	inspect.step.block.seams	0
+spindle-housing-interfaces	inspect.step.block.volume	576000.0000
+spindle-housing-interfaces	inspect.step.bored.agrees	yes
+spindle-housing-interfaces	inspect.step.bored.counts	(10,15,7,9,1,1) solids 1
+spindle-housing-interfaces	inspect.step.bored.faces	cylinder 1, plane 6
+spindle-housing-interfaces	inspect.step.bored.seams	1
+spindle-housing-interfaces	inspect.step.bored.volume	500601.7763
+spindle-housing-interfaces	inspect.step.corners.agrees	yes
+spindle-housing-interfaces	inspect.step.corners.counts	(26,39,15,25,1,5) solids 1
+spindle-housing-interfaces	inspect.step.corners.faces	cylinder 9, plane 6
+spindle-housing-interfaces	inspect.step.corners.seams	5
+spindle-housing-interfaces	inspect.step.corners.volume	487250.4495
+spindle-housing-interfaces	inspect.step.holes.agrees	yes
+spindle-housing-interfaces	inspect.step.holes.counts	(18,27,11,21,1,5) solids 1
+spindle-housing-interfaces	inspect.step.holes.faces	cylinder 5, plane 6
+spindle-housing-interfaces	inspect.step.holes.seams	5
+spindle-housing-interfaces	inspect.step.holes.volume	488538.0605
+spindle-housing-interfaces	inspect.step.lead-in.agrees	yes
+spindle-housing-interfaces	inspect.step.lead-in.counts	(27,41,16,26,1,5) solids 1
+spindle-housing-interfaces	inspect.step.lead-in.faces	cone 1, cylinder 9, plane 6
+spindle-housing-interfaces	inspect.step.lead-in.seams	6
+spindle-housing-interfaces	inspect.step.lead-in.volume	487186.5705
 spindle-housing-interfaces	inspect.volume	487186.5705
 spindle-housing-interfaces	interface.bore	resolved to Face15
 spindle-housing-interfaces	interface.bottom	resolved to Face16
@@ -1772,9 +2388,20 @@ spindle-housing-joined	fcstd.pad.SuppressedShape.brp	cbf29ce484222325
 spindle-housing-joined	feature.holes	predicted (18,27,11,21,1,5) solids 1
 spindle-housing-joined	feature.pad	predicted (8,12,6,6,1,0) solids 1
 spindle-housing-joined	inspect.agrees	yes
+spindle-housing-joined	inspect.bbox	120.0000,80.0000,60.0000
 spindle-housing-joined	inspect.counts	(18,27,11,21,1,5) solids 1
 spindle-housing-joined	inspect.faces	cylinder 5, plane 6
 spindle-housing-joined	inspect.seams	5
+spindle-housing-joined	inspect.step.holes.agrees	yes
+spindle-housing-joined	inspect.step.holes.counts	(18,27,11,21,1,5) solids 1
+spindle-housing-joined	inspect.step.holes.faces	cylinder 5, plane 6
+spindle-housing-joined	inspect.step.holes.seams	5
+spindle-housing-joined	inspect.step.holes.volume	488538.0605
+spindle-housing-joined	inspect.step.pad.agrees	yes
+spindle-housing-joined	inspect.step.pad.counts	(8,12,6,6,1,0) solids 1
+spindle-housing-joined	inspect.step.pad.faces	plane 6
+spindle-housing-joined	inspect.step.pad.seams	0
+spindle-housing-joined	inspect.step.pad.volume	576000.0000
 spindle-housing-joined	inspect.volume	488538.0605
 spindle-housing-joined	kernel_budget	1/200 shared 0 repeated 0
 spindle-housing-joined	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
@@ -1836,9 +2463,35 @@ spindle-housing-patterned	feature.holes	predicted (18,27,11,21,1,5) solids 1
 spindle-housing-patterned	feature.housing	predicted (8,12,6,6,1,0) solids 1
 spindle-housing-patterned	feature.row	predicted (14,21,9,15,1,3) solids 1
 spindle-housing-patterned	inspect.agrees	yes
+spindle-housing-patterned	inspect.bbox	120.0000,80.0000,60.0000
 spindle-housing-patterned	inspect.counts	(18,27,11,21,1,5) solids 1
 spindle-housing-patterned	inspect.faces	cylinder 5, plane 6
 spindle-housing-patterned	inspect.seams	5
+spindle-housing-patterned	inspect.step.bore.hole.agrees	yes
+spindle-housing-patterned	inspect.step.bore.hole.counts	(10,15,7,9,1,1) solids 1
+spindle-housing-patterned	inspect.step.bore.hole.faces	cylinder 1, plane 6
+spindle-housing-patterned	inspect.step.bore.hole.seams	1
+spindle-housing-patterned	inspect.step.bore.hole.volume	500601.7763
+spindle-housing-patterned	inspect.step.hole1.hole.agrees	yes
+spindle-housing-patterned	inspect.step.hole1.hole.counts	(12,18,8,12,1,2) solids 1
+spindle-housing-patterned	inspect.step.hole1.hole.faces	cylinder 2, plane 6
+spindle-housing-patterned	inspect.step.hole1.hole.seams	2
+spindle-housing-patterned	inspect.step.hole1.hole.volume	497585.8474
+spindle-housing-patterned	inspect.step.holes.agrees	yes
+spindle-housing-patterned	inspect.step.holes.counts	(18,27,11,21,1,5) solids 1
+spindle-housing-patterned	inspect.step.holes.faces	cylinder 5, plane 6
+spindle-housing-patterned	inspect.step.holes.seams	5
+spindle-housing-patterned	inspect.step.holes.volume	488538.0605
+spindle-housing-patterned	inspect.step.housing.agrees	yes
+spindle-housing-patterned	inspect.step.housing.counts	(8,12,6,6,1,0) solids 1
+spindle-housing-patterned	inspect.step.housing.faces	plane 6
+spindle-housing-patterned	inspect.step.housing.seams	0
+spindle-housing-patterned	inspect.step.housing.volume	576000.0000
+spindle-housing-patterned	inspect.step.row.agrees	yes
+spindle-housing-patterned	inspect.step.row.counts	(14,21,9,15,1,3) solids 1
+spindle-housing-patterned	inspect.step.row.faces	cylinder 3, plane 6
+spindle-housing-patterned	inspect.step.row.seams	3
+spindle-housing-patterned	inspect.step.row.volume	494569.9184
 spindle-housing-patterned	inspect.volume	488538.0605
 spindle-housing-patterned	kernel_budget	3/200 shared 0 repeated 0
 spindle-housing-patterned	liveness	resolved 2 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
@@ -1885,6 +2538,7 @@ spindle-housing-plugged	fcstd.plug_outline.InternalShape.brp	cbf29ce484222325
 spindle-housing-plugged	fcstd.plug_outline.Shape.Map.txt	e9464b1a5ee4a10e
 spindle-housing-plugged	fcstd.plug_outline.Shape.brp	fedd419db942e985
 spindle-housing-plugged	inspect.agrees	yes
+spindle-housing-plugged	inspect.bbox	120.0000,80.0000,60.0000
 spindle-housing-plugged	inspect.counts	(24,36,14,22,1,4) solids 1
 spindle-housing-plugged	inspect.faces	cylinder 8, plane 6
 spindle-housing-plugged	inspect.seams	4
@@ -1959,9 +2613,40 @@ spindle-housing-shop	feature.bolt-2.shank.hole	predicted (18,27,14,21,1,2) solid
 spindle-housing-shop	feature.housing	predicted (8,12,6,6,1,0) solids 1
 spindle-housing-shop	feature.seat.seat	predicted (10,15,8,9,1,0) solids 1
 spindle-housing-shop	inspect.agrees	yes
+spindle-housing-shop	inspect.bbox	120.0000,80.0000,60.0000
 spindle-housing-shop	inspect.counts	(18,27,14,21,1,2) solids 1
 spindle-housing-shop	inspect.faces	cylinder 5, plane 9
 spindle-housing-shop	inspect.seams	5
+spindle-housing-shop	inspect.step.bolt-1.head.recess.agrees	yes
+spindle-housing-shop	inspect.step.bolt-1.head.recess.counts	(12,18,10,12,1,0) solids 1
+spindle-housing-shop	inspect.step.bolt-1.head.recess.faces	cylinder 2, plane 8
+spindle-housing-shop	inspect.step.bolt-1.head.recess.seams	2
+spindle-housing-shop	inspect.step.bolt-1.head.recess.volume	551093.0607
+spindle-housing-shop	inspect.step.bolt-1.shank.hole.agrees	yes
+spindle-housing-shop	inspect.step.bolt-1.shank.hole.counts	(14,21,11,15,1,1) solids 1
+spindle-housing-shop	inspect.step.bolt-1.shank.hole.faces	cylinder 3, plane 8
+spindle-housing-shop	inspect.step.bolt-1.shank.hole.seams	3
+spindle-housing-shop	inspect.step.bolt-1.shank.hole.volume	549262.7217
+spindle-housing-shop	inspect.step.bolt-2.head.recess.agrees	yes
+spindle-housing-shop	inspect.step.bolt-2.head.recess.counts	(16,24,13,18,1,1) solids 1
+spindle-housing-shop	inspect.step.bolt-2.head.recess.faces	cylinder 4, plane 9
+spindle-housing-shop	inspect.step.bolt-2.head.recess.seams	4
+spindle-housing-shop	inspect.step.bolt-2.head.recess.volume	548645.0061
+spindle-housing-shop	inspect.step.bolt-2.shank.hole.agrees	yes
+spindle-housing-shop	inspect.step.bolt-2.shank.hole.counts	(18,27,14,21,1,2) solids 1
+spindle-housing-shop	inspect.step.bolt-2.shank.hole.faces	cylinder 5, plane 9
+spindle-housing-shop	inspect.step.bolt-2.shank.hole.seams	5
+spindle-housing-shop	inspect.step.bolt-2.shank.hole.volume	546814.6671
+spindle-housing-shop	inspect.step.housing.agrees	yes
+spindle-housing-shop	inspect.step.housing.counts	(8,12,6,6,1,0) solids 1
+spindle-housing-shop	inspect.step.housing.faces	plane 6
+spindle-housing-shop	inspect.step.housing.seams	0
+spindle-housing-shop	inspect.step.housing.volume	576000.0000
+spindle-housing-shop	inspect.step.seat.seat.agrees	yes
+spindle-housing-shop	inspect.step.seat.seat.counts	(10,15,8,9,1,0) solids 1
+spindle-housing-shop	inspect.step.seat.seat.faces	cylinder 1, plane 7
+spindle-housing-shop	inspect.step.seat.seat.seams	1
+spindle-housing-shop	inspect.step.seat.seat.volume	551710.7764
 spindle-housing-shop	inspect.volume	546814.6671
 spindle-housing-shop	kernel_budget	6/200 shared 0 repeated 0
 spindle-housing-shop	liveness	resolved 5 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
@@ -2080,14 +2765,56 @@ spindle-in-shell	fcstd.spindle/Part.FCStd.thread_relief.InternalShape.brp	cbf29c
 spindle-in-shell	fcstd.spindle/Part.FCStd.thread_relief.Shape.Map.txt	f3b973c706e6852b
 spindle-in-shell	fcstd.spindle/Part.FCStd.thread_relief.Shape.brp	6169d52da0b90a04
 spindle-in-shell	inspect.bearing-shell.agrees	yes
+spindle-in-shell	inspect.bearing-shell.bbox	80.0000,80.0000,40.0000
 spindle-in-shell	inspect.bearing-shell.counts	(20,30,12,22,1,5) solids 1
 spindle-in-shell	inspect.bearing-shell.faces	cylinder 10, plane 2
 spindle-in-shell	inspect.bearing-shell.seams	5
+spindle-in-shell	inspect.bearing-shell.step.bolted.agrees	yes
+spindle-in-shell	inspect.bearing-shell.step.bolted.counts	(20,30,12,22,1,5) solids 1
+spindle-in-shell	inspect.bearing-shell.step.bolted.faces	cylinder 10, plane 2
+spindle-in-shell	inspect.bearing-shell.step.bolted.seams	5
+spindle-in-shell	inspect.bearing-shell.step.bolted.volume	144218.8330
+spindle-in-shell	inspect.bearing-shell.step.shell.agrees	yes
+spindle-in-shell	inspect.bearing-shell.step.shell.counts	(12,18,8,10,1,1) solids 1
+spindle-in-shell	inspect.bearing-shell.step.shell.faces	cylinder 6, plane 2
+spindle-in-shell	inspect.bearing-shell.step.shell.seams	1
+spindle-in-shell	inspect.bearing-shell.step.shell.volume	149692.7440
 spindle-in-shell	inspect.bearing-shell.volume	144218.8330
 spindle-in-shell	inspect.spindle.agrees	yes
+spindle-in-shell	inspect.spindle.bbox	308.0000,110.0000,110.0000
 spindle-in-shell	inspect.spindle.counts	(236,353,152,201,1,8) solids 1
 spindle-in-shell	inspect.spindle.faces	cone 1, cylinder 16, plane 135
 spindle-in-shell	inspect.spindle.seams	17
+spindle-in-shell	inspect.spindle.step.bolted.agrees	yes
+spindle-in-shell	inspect.spindle.step.bolted.counts	(44,65,32,57,1,8) solids 1
+spindle-in-shell	inspect.spindle.step.bolted.faces	cone 1, cylinder 16, plane 15
+spindle-in-shell	inspect.spindle.step.bolted.seams	17
+spindle-in-shell	inspect.spindle.step.bolted.volume	638438.9671
+spindle-in-shell	inspect.spindle.step.drive-slots.agrees	yes
+spindle-in-shell	inspect.spindle.step.drive-slots.counts	(236,353,152,201,1,8) solids 1
+spindle-in-shell	inspect.spindle.step.drive-slots.faces	cone 1, cylinder 16, plane 135
+spindle-in-shell	inspect.spindle.step.drive-slots.seams	17
+spindle-in-shell	inspect.spindle.step.drive-slots.volume	637574.9671
+spindle-in-shell	inspect.spindle.step.keyed.agrees	yes
+spindle-in-shell	inspect.spindle.step.keyed.counts	(28,41,24,33,1,0) solids 1
+spindle-in-shell	inspect.spindle.step.keyed.faces	cone 1, cylinder 8, plane 15
+spindle-in-shell	inspect.spindle.step.keyed.seams	9
+spindle-in-shell	inspect.spindle.step.keyed.volume	646481.4443
+spindle-in-shell	inspect.spindle.step.relieved.agrees	yes
+spindle-in-shell	inspect.spindle.step.relieved.counts	(18,27,19,27,1,0) solids 1
+spindle-in-shell	inspect.spindle.step.relieved.faces	cone 1, cylinder 8, plane 10
+spindle-in-shell	inspect.spindle.step.relieved.seams	9
+spindle-in-shell	inspect.spindle.step.relieved.volume	647092.6884
+spindle-in-shell	inspect.spindle.step.slotted.agrees	yes
+spindle-in-shell	inspect.spindle.step.slotted.counts	(52,77,37,63,1,8) solids 1
+spindle-in-shell	inspect.spindle.step.slotted.faces	cone 1, cylinder 16, plane 20
+spindle-in-shell	inspect.spindle.step.slotted.seams	17
+spindle-in-shell	inspect.spindle.step.slotted.volume	638402.9671
+spindle-in-shell	inspect.spindle.step.spindle.agrees	yes
+spindle-in-shell	inspect.spindle.step.spindle.counts	(16,24,17,24,1,0) solids 1
+spindle-in-shell	inspect.spindle.step.spindle.faces	cone 1, cylinder 7, plane 9
+spindle-in-shell	inspect.spindle.step.spindle.seams	8
+spindle-in-shell	inspect.spindle.step.spindle.volume	647742.9981
 spindle-in-shell	inspect.spindle.volume	637574.9671
 spindle-in-shell	instance.shell-1	lobed-shell ok bbox Some(([-40.0, -40.0, 0.0], [40.0, 40.0, 40.0])) volume Some(144218.833)
 spindle-in-shell	instance.spindle-1	lathe-spindle ok bbox Some(([-55.0, -55.0, -58.0], [55.0, 55.0, 250.0])) volume Some(637574.9671)

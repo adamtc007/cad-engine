@@ -101,9 +101,10 @@ fn a_transport_that_misreports_is_caught_by_the_step() {
     assert_eq!(read.status(), Status::Built, "{:?}", read.failures());
 }
 
-/// A design with steps the board cannot predict: from STEP, each is the
-/// tip of a round of its own, so its facts are a STEP's too, and the build
-/// says what the report's does.
+/// A design with steps the board cannot predict: from STEP, each step's
+/// solid is in the file, so the rounds are the report's own (cad-core-010
+/// ruling 1: no round is cut at an unpredicted step), and the build says
+/// what the report's does.
 #[test]
 fn a_design_the_kernel_settles_is_built_the_same_from_its_step() {
     let kernel = Persistent::new();
@@ -123,7 +124,7 @@ fn a_design_the_kernel_settles_is_built_the_same_from_its_step() {
             .collect::<Vec<_>>()
     };
     assert_eq!(steps(&report), steps(&step));
-    assert!(step.rounds() >= report.rounds());
+    assert_eq!(step.rounds(), report.rounds());
     assert_eq!(
         report.liveness().needs_rehearsal,
         step.liveness().needs_rehearsal

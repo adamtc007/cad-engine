@@ -51,11 +51,11 @@ impl<'a> Kernelled<'a> {
 
 /// The STEP the kernel exported as the board's oracle, the realised tier's
 /// second source (V&S "Snapshot and intent"; T5.2 step 4): each realise is
-/// the same run as `Kernelled`'s, but its fact is read by cad-inspect from
-/// the STEP file the run wrote, never from the report: the counts of the
-/// round's tip, the body a STEP file holds. What is not in a STEP file is
-/// not taken from it: validity stays the kernel's, and the shapes references
-/// resolve on and the views are the report's still.
+/// the same run as `Kernelled`'s, but its facts are read by cad-inspect
+/// from the STEP file the run wrote, never from the report: one solid a
+/// step, each named by its feature (cad-core-010 ruling 1). What is not in a
+/// STEP file is not taken from it: validity stays the kernel's, and the
+/// shapes references resolve on and the views are the report's still.
 pub(crate) struct Stepped<'r, 'a> {
     inner: &'r mut Kernelled<'a>,
 }
@@ -66,9 +66,8 @@ impl<'r, 'a> Stepped<'r, 'a> {
     }
 }
 
-/// A STEP file's counts as the board's facts, where they balance.
-pub(crate) fn stepped(text: &str) -> Result<Facts, String> {
-    let i = cad_inspect::api::inspect(text).map_err(|e| e.to_string())?;
+/// A STEP file's counts of one solid as the board's facts, where they balance.
+fn solid_facts(i: &cad_inspect::api::InspectFacts) -> Result<Facts, String> {
     let c = i.counts;
     Ok(Facts {
         solids: c.solids,
@@ -83,6 +82,16 @@ pub(crate) fn stepped(text: &str) -> Result<Facts, String> {
     })
 }
 
+/// A STEP file's solids, each by its name, as the board's facts: a solid
+/// whose counts do not balance has none.
+pub(crate) fn stepped(text: &str) -> Result<Vec<(String, Option<Facts>)>, String> {
+    let each = cad_inspect::api::inspect_solids(text).map_err(|e| e.to_string())?;
+    Ok(each
+        .iter()
+        .map(|(name, i)| (name.clone(), solid_facts(i).ok()))
+        .collect())
+}
+
 impl<'a> Oracle<Cad, Board> for Stepped<'_, 'a> {
     type Input = Round<'a>;
     type Error = RunError;
@@ -92,9 +101,10 @@ impl<'a> Oracle<Cad, Board> for Stepped<'_, 'a> {
         Validity::RegenerationOnly
     }
 
-    /// The body run, and a fact for the round's tip read from the STEP the
-    /// run wrote (`<body>.step`); none for the features before it, which a
-    /// STEP file does not hold.
+    /// The body run, and a fact for each feature on the board up to `upto`
+    /// read from the solid the STEP the run wrote (`<body>.step`) names by
+    /// its feature; one it holds no solid of, or whose counts do not
+    /// balance, is the round's to report.
     fn realise(
         &mut self,
         board: &Board,
@@ -102,19 +112,23 @@ impl<'a> Oracle<Cad, Board> for Stepped<'_, 'a> {
         upto: Cursor,
     ) -> Result<Realised<Cad>, RunError> {
         self.inner.realise(board, input, upto)?;
-        let (Some(label), Some(_)) = (input.labels.last(), input.body.features.last()) else {
-            return Ok(Vec::new());
-        };
         let path = self.inner.out_dir.join(format!("{}.step", input.body.name));
         let text = std::fs::read_to_string(&path).map_err(RunError::Io)?;
-        let facts = stepped(&text).map_err(|why| {
+        let solids = stepped(&text).map_err(|why| {
             RunError::Incomplete(format!("the STEP it exported, {}: {why}", path.display()))
         })?;
-        Ok(board
-            .find(label)
-            .filter(|id| board.visible(*id, upto))
-            .and_then(|id| board.built_fact(id, facts).ok())
-            .into_iter()
+        Ok(input
+            .labels
+            .iter()
+            .zip(&input.body.features)
+            .filter_map(|(label, f)| {
+                let id = board.find(label).filter(|id| board.visible(*id, upto))?;
+                let facts = solids
+                    .iter()
+                    .find(|(name, _)| name == f.name())
+                    .and_then(|(_, facts)| *facts)?;
+                board.built_fact(id, facts).ok()
+            })
             .collect())
     }
 

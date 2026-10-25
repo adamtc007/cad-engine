@@ -12,6 +12,8 @@
 
 use crate::outcome::{Failure, Outcome, Source, Status};
 use cad_board::api::{assembly::PartSource, board::PartId, core::Ops};
+use cad_inspect::api::InspectFacts;
+use cad_lower::api::lower::object_name;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::Command;
@@ -536,17 +538,7 @@ fn tally<'a>(kinds: impl Iterator<Item = &'a str>) -> String {
 /// own report (`agrees`: `yes`, or `no:` and each fact that differs). A
 /// torus or a sphere is `other` beside the report, which names only
 /// planes, cylinders and cones.
-fn inspected(key: &str, step: &Path, said: &Reported, f: &mut BTreeMap<String, String>) {
-    let Ok(text) = std::fs::read_to_string(step) else {
-        return;
-    };
-    let i = match cad_inspect::api::inspect(&text) {
-        Ok(i) => i,
-        Err(e) => {
-            f.insert(format!("{key}.refused"), e.to_string());
-            return;
-        }
-    };
+fn inspected(key: &str, i: &InspectFacts, said: &Reported, f: &mut BTreeMap<String, String>) {
     let c = i.counts;
     let genus = c.genus.map_or_else(|| "?".to_owned(), |g| g.to_string());
     f.insert(
@@ -619,33 +611,112 @@ fn inspected(key: &str, step: &Path, said: &Reported, f: &mut BTreeMap<String, S
     );
 }
 
+/// A STEP file read by cad-inspect, one solid a step, each by its name
+/// (cad-core-010 ruling 1): the tip's (the body's last step) under
+/// `key`, with its exact box beside the kernel's (`key.bbox`, ruling 3);
+/// each step's under `key.step.<label>`, against the counts the build
+/// holds for it. A file not read is `key.refused`; a step it holds no solid
+/// of, `key.step.<label>.missing`.
+fn inspect_file(
+    key: &str,
+    step: &Path,
+    body: &Reported,
+    steps: &[(&str, Reported)],
+    f: &mut BTreeMap<String, String>,
+) {
+    let Ok(text) = std::fs::read_to_string(step) else {
+        return;
+    };
+    let solids = match cad_inspect::api::inspect_solids(&text) {
+        Ok(s) => s,
+        Err(e) => {
+            f.insert(format!("{key}.refused"), e.to_string());
+            return;
+        }
+    };
+    let of = |label: &str| {
+        let name = object_name(label);
+        solids.iter().find(|(n, _)| *n == name).map(|(_, i)| i)
+    };
+    // the tip: the last step's solid; where the build holds no step (it
+    // failed), the file's last
+    let tip = match steps.last() {
+        Some((label, _)) => of(label),
+        None => solids.last().map(|(_, i)| i),
+    };
+    if let Some(i) = tip {
+        inspected(key, i, body, f);
+        f.insert(
+            format!("{key}.bbox"),
+            i.bounds.map_or_else(
+                || "unmeasured: a curve not boxed exactly".to_owned(),
+                |[x0, y0, z0, x1, y1, z1]| {
+                    format!(
+                        "{:.4},{:.4},{:.4}{}",
+                        x1 - x0,
+                        y1 - y0,
+                        z1 - z0,
+                        if i.bulging { " bulging" } else { "" }
+                    )
+                },
+            ),
+        );
+    }
+    for (label, said) in steps {
+        let at = format!("{key}.step.{label}");
+        match of(label) {
+            Some(i) => inspected(&at, i, said, f),
+            None => {
+                f.insert(format!("{at}.missing"), "no solid of its name".to_owned());
+            }
+        }
+    }
+}
+
+/// The face kinds the report shaped a step with, where it did.
+fn kinds_of(o: &Outcome, label: &str) -> Option<Vec<&'static str>> {
+    use cad_board::api::shape::Surface;
+    o.topology.as_ref()?.shape(label).map(|s| {
+        s.faces
+            .iter()
+            .map(|x| match x.surface {
+                Surface::Plane { .. } => "plane",
+                Surface::Cylinder { .. } => "cylinder",
+                Surface::Cone { .. } => "cone",
+                Surface::Other => "other",
+            })
+            .collect()
+    })
+}
+
 /// Each STEP file the build exported read by cad-inspect: a part's
 /// `Part.step` (`inspect.*`), and an assembly's, each made part's in its
 /// own directory (`inspect.<dir>.*`), each against what the kernel reported.
 fn inspect_facts(o: &Outcome, out: &Path, f: &mut BTreeMap<String, String>) {
-    use cad_board::api::shape::Surface;
+    let steps: Vec<(&str, Reported)> = o
+        .features()
+        .iter()
+        .map(|x| {
+            (
+                x.label.as_str(),
+                Reported {
+                    counts: Some(x.facts),
+                    kinds: kinds_of(o, &x.label),
+                    volume: None,
+                },
+            )
+        })
+        .collect();
     let tip = o.features().last();
-    let kinds = tip
-        .and_then(|t| o.topology.as_ref()?.shape(&t.label))
-        .map(|s| {
-            s.faces
-                .iter()
-                .map(|x| match x.surface {
-                    Surface::Plane { .. } => "plane",
-                    Surface::Cylinder { .. } => "cylinder",
-                    Surface::Cone { .. } => "cone",
-                    Surface::Other => "other",
-                })
-                .collect()
-        });
-    inspected(
+    inspect_file(
         "inspect",
         &out.join("Part.step"),
         &Reported {
             counts: tip.map(|t| t.facts),
-            kinds,
+            kinds: tip.and_then(|t| kinds_of(o, &t.label)),
             volume: o.kernel().map(|k| k.volume),
         },
+        &steps,
         f,
     );
     let b = o.board();
@@ -661,19 +732,30 @@ fn inspect_facts(o: &Outcome, out: &Path, f: &mut BTreeMap<String, String>) {
             continue;
         }
         let dir = part_document_dir(file);
-        inspected(
+        let part_steps: Vec<(&str, Reported)> = o
+            .part_features()
+            .iter()
+            .filter(|(part, _)| part == p.name())
+            .map(|(_, x)| {
+                (
+                    x.label.as_str(),
+                    Reported {
+                        counts: Some(x.facts),
+                        kinds: None,
+                        volume: None,
+                    },
+                )
+            })
+            .collect();
+        inspect_file(
             &format!("inspect.{dir}"),
             &out.join(&dir).join("Part.step"),
             &Reported {
-                counts: o
-                    .part_features()
-                    .iter()
-                    .rev()
-                    .find(|(part, _)| part == p.name())
-                    .map(|(_, x)| x.facts),
+                counts: part_steps.last().and_then(|(_, r)| r.counts),
                 kinds: None,
                 volume: facts.as_ref().map(|x| x.volume),
             },
+            &part_steps,
             f,
         );
     }

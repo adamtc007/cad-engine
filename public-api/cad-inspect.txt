@@ -79,3 +79,4 @@ pub fn cad_inspect::api::InspectFacts::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_inspect::api::InspectFacts
 pub fn cad_inspect::api::InspectFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub fn cad_inspect::api::inspect(&str) -> core::result::Result<cad_inspect::api::InspectFacts, cad_inspect::api::InspectError>
+pub fn cad_inspect::api::inspect_solids(&str) -> core::result::Result<alloc::vec::Vec<(alloc::string::String, cad_inspect::api::InspectFacts)>, cad_inspect::api::InspectError>

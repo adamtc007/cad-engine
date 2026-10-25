@@ -58,3 +58,31 @@ fn an_assemblys_parts_step_exports_are_each_read_and_agree() {
     );
     assert_eq!(f["inspect.spindle.faces"], "cone 1, cylinder 16, plane 135");
 }
+
+#[test]
+fn each_step_of_a_build_is_a_solid_of_its_own_in_the_step_file() {
+    let f = facts("plate.cad");
+    assert_eq!(f["inspect.step.pad.counts"], "(8,12,6,6,1,0) solids 1");
+    assert_eq!(f["inspect.step.pad.faces"], "plane 6");
+    assert_eq!(f["inspect.step.pad.volume"], "8000.0000");
+    assert_eq!(f["inspect.step.pad.agrees"], "yes", "{f:?}");
+    assert_eq!(f["inspect.step.hole.counts"], f["inspect.counts"]);
+    assert_eq!(f["inspect.step.hole.agrees"], "yes", "{f:?}");
+    // a box of planes is exact either way
+    assert_eq!(f["inspect.bbox"], f["body.bbox"]);
+    assert!(!f.keys().any(|k| k.ends_with(".missing")), "{f:?}");
+}
+
+#[test]
+fn each_step_of_an_assemblys_parts_is_read_from_its_step_file() {
+    let f = facts("spindle-in-shell.cad");
+    let steps: Vec<&String> = f
+        .keys()
+        .filter(|k| k.starts_with("inspect.spindle.step.") && k.ends_with(".agrees"))
+        .collect();
+    assert!(steps.len() > 1, "{steps:?}");
+    for k in steps {
+        assert_eq!(f[k], "yes", "{k}");
+    }
+    assert!(f.contains_key("inspect.bearing-shell.bbox"), "{f:?}");
+}

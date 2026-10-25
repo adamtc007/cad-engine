@@ -207,15 +207,29 @@ fn genus(c: &CountFacts) -> Option<u32> {
 
 /// Read a STEP file's text and say what its solid is.
 pub fn inspect(text: &str) -> Result<InspectFacts, InspectError> {
+    facts(&read(text)?)
+}
+
+fn read(text: &str) -> Result<Model, InspectError> {
     let ex = crate::part21::parse(text).map_err(|e| InspectError::Syntax {
         line: e.line,
         why: e.why,
     })?;
-    let model = crate::brep::read(&ex).map_err(|e| InspectError::Entity {
+    crate::brep::read(&ex).map_err(|e| InspectError::Entity {
         id: e.id,
         why: e.why,
-    })?;
-    facts(&model)
+    })
+}
+
+/// Read a STEP file's text and say what each of its solids is, with its
+/// name: its own where it has one, else the product's it is the shape of.
+pub fn inspect_solids(text: &str) -> Result<Vec<(String, InspectFacts)>, InspectError> {
+    let model = read(text)?;
+    model
+        .solids
+        .iter()
+        .map(|s| Ok((s.name.clone(), facts(&model.only(s))?)))
+        .collect()
 }
 
 fn facts(model: &Model) -> Result<InspectFacts, InspectError> {

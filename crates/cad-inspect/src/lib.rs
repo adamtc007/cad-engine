@@ -31,6 +31,6 @@ mod part21;
 pub mod api {
     //! What a STEP file says of its solid, and why it cannot be read.
     pub use crate::inspect::{
-        CountFacts, FaceFacts, FaceKind, InspectError, InspectFacts, inspect,
+        CountFacts, FaceFacts, FaceKind, InspectError, InspectFacts, inspect, inspect_solids,
     };
 }
