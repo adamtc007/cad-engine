@@ -1,2 +1,4 @@
 target/
 **/*.FCBak
+# the port a running cad-transport add-in listens on (T5.3)
+substrate/fusion/port
