@@ -36,7 +36,9 @@
 //! installed FreeCAD's schema (its version and pins) is the one it ran on.
 //! A build answered from there counts its call as made, so a build's budget
 //! and its reported use are the same with the cache warm or cold; it is
-//! counted as kept besides. `CAD_RUN_CACHE=off` turns it off (check-exit).
+//! counted as kept besides. `CAD_RUN_CACHE=off` turns it off (check-exit),
+//! and so does `CAD_SUBSTRATE_DIR`: pins pointed elsewhere are not in the
+//! key, and a run answered from the store would pass by their drift check.
 //!
 //! A feature's validity is a fact of its content (cad-core-000 ruling 1,
 //! Law 14 as amended): it is read once per content hash and kept by it, here
@@ -266,9 +268,12 @@ struct Store {
 }
 
 impl Store {
-    /// The store `CAD_RUN_CACHE_DIR` names, unless `CAD_RUN_CACHE=off`.
+    /// The store `CAD_RUN_CACHE_DIR` names, unless `CAD_RUN_CACHE=off` or
+    /// the pins are pointed elsewhere (`CAD_SUBSTRATE_DIR`).
     fn from_env() -> Option<Store> {
-        if std::env::var("CAD_RUN_CACHE").is_ok_and(|v| v.trim() == "off") {
+        if std::env::var("CAD_RUN_CACHE").is_ok_and(|v| v.trim() == "off")
+            || std::env::var_os("CAD_SUBSTRATE_DIR").is_some()
+        {
             return None;
         }
         let root = std::env::var("CAD_RUN_CACHE_DIR")
