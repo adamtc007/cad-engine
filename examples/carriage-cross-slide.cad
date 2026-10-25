@@ -1,0 +1,63 @@
+\ The carriage's cross-slide (T6.2): the slide that carries the tool post across the bed, on the saddle's dovetail.
+\ Drawn in the carriage's frame where it stands on the saddle (x along the bed, y across from the front, z up from the
+\ way): a block 60 wide on the dovetail's centre (x 30 to 90), 120 long across the bed (y 20 to 140), from the
+\ dovetail's floor 23 up to its top 51; below 31 its shoulders cut away from front to back, leaving the dovetail's
+\ counterpart, a tongue 24 wide at its foot on the floor and 16 at its root, its flanks rising 8 over 4 as the slot's
+\ do (a flank and the flat its foot is: two faces whose normals cross, prismatic, along y); its underside 1 clear of
+\ the saddle's top, so it bears on the dovetail alone. On its top a T-slot along it for the tool post, the shop's
+\ sizes, a 12 throat 8 deep and a 22 undercut 6 below it, 100 long on the top's centre, cut here by two pockets: the
+\ shop's `t-slot` sketches its undercut on the throat's floor, whose frame turns with the floor's longer side, and on
+\ a top longer than the slot it cuts the undercut across the throat (a finding for T6.6). In the undercut the T-nut
+\ the tool post's two bolts are clamped into, 20 wide and 40 long, tapped M10 (Ø8.5) 20 apart along the slot: drawn
+\ a feature of the cross-slide, as clamped it is one with it, resting on the undercut's floor.
+\ Its travel: on a dovetail from 10 in front of the bed to 200, 210 long, the cross-slide 120 long moves from 30
+\ toward the front to 60 back, 90: the tool post's front, at y 100 as drawn, from 50 short of the centre (y 120)
+\ to 40 past it.
+\ Its volume by hand: block 60 × 120 × 28 = 201600; less the shoulders, each (18 + 22) / 2 × 8 = 160 across and 120
+\ long, 38400; the throat 12 × 100 × 8 = 9600; the undercut 22 × 100 × 6 = 13200; and the T-nut 20 × 40 × 5 = 4000,
+\ less its holes 2 × π 4.25² × 4 = 144.5π: 143946.04 mm³.
+xy sketch block-outline :at 23 mm                                   ( plane -- sketch )
+  30 mm 20 mm at 60 mm 120 mm rect                                  ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+block-outline 28 mm pad :as block                                   ( sketch length -- solid )
+
+\ The shoulders, sketched on the block's front from its lower left (x 30, z 23) and cut through to its back.
+block front-of sketch shoulders :from lower-left :at 0 mm           ( faces -- sketch )
+  0 mm 0 mm at 18 mm 0 mm at line :as left-under                    ( point2 point2 -- )
+  18 mm 0 mm at 22 mm 8 mm at line :as left-flank                   ( point2 point2 -- )
+  22 mm 8 mm at 0 mm 8 mm at line :as left-root                     ( point2 point2 -- )
+  0 mm 8 mm at 0 mm 0 mm at line :as left-side                      ( point2 point2 -- )
+  42 mm 0 mm at 60 mm 0 mm at line :as right-under                  ( point2 point2 -- )
+  60 mm 0 mm at 60 mm 8 mm at line :as right-side                   ( point2 point2 -- )
+  60 mm 8 mm at 38 mm 8 mm at line :as right-root                   ( point2 point2 -- )
+  38 mm 8 mm at 42 mm 0 mm at line :as right-flank                  ( point2 point2 -- )
+end-sketch                                                          ( sketch -- )
+shoulders through pocket :as tongued                                ( sketch terminator -- solid )
+
+\ The T-slot along the top: the throat, then the undercut below it.
+xy sketch throat-outline :at 51 mm                                  ( plane -- sketch )
+  54 mm 30 mm at 12 mm 100 mm rect                                  ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+throat-outline 8 mm to-depth pocket :as throat                      ( sketch terminator -- solid )
+xy sketch undercut-outline :at 43 mm                                ( plane -- sketch )
+  49 mm 30 mm at 22 mm 100 mm rect                                  ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+undercut-outline 6 mm to-depth pocket :as undercut                  ( sketch terminator -- solid )
+
+\ The T-nut on the undercut's floor, under the tool post's bolts at y 50 and 70, and its tapped holes.
+xy sketch nut-outline :at 37 mm                                     ( plane -- sketch )
+  50 mm 40 mm at 20 mm 40 mm rect                                   ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+nut-outline 5 mm pad :as t-nut                                      ( sketch length -- solid )
+xy sketch nut-holes :at 42 mm                                       ( plane -- sketch )
+  60 mm 50 mm at Ø8.5 mm circle                                     ( point2 d -- )
+  60 mm 70 mm at Ø8.5 mm circle                                     ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+nut-holes 4 mm to-depth pocket :as tapped                           ( sketch terminator -- solid )
+
+\ What the cross-slide offers: the tongue's left flank and its foot, on the saddle's dovetail; the T-nut's holes, what
+\ the tool post is bolted into in the slot; and its top, what the tool post stands on.
+tongued.left-flank face-of expose :kind face :as dovetail                                         ( faces -- interface )
+block bottom-of expose :kind face :as dovetail-flat                                               ( faces -- interface )
+tapped walls-of expose :kind bolt-circle :nominal Ø8.5 mm :count 2 off :pcd Ø20 mm :as t-slot     ( faces -- interface )
+block top-of expose :kind face :as top                                                            ( faces -- interface )

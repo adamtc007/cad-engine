@@ -87,3 +87,22 @@ fn the_saddle_rides_the_front_way_and_carries_the_dovetail_across_it() {
         assert_eq!(i.kind, "face", "{i:?}");
     }
 }
+
+/// The cross-slide: the dovetail's counterpart under it, its left flank and
+/// its foot framed before the kernel speaks; the T-slot along its top, and in
+/// it the T-nut, clamped, tapped for the tool post's two bolts.
+#[test]
+fn the_cross_slide_rides_the_dovetail_and_carries_the_t_slot() {
+    let shoulders = 2.0 * (18.0 + 22.0) / 2.0 * 8.0 * 120.0;
+    let slot = 12.0 * 100.0 * 8.0 + 22.0 * 100.0 * 6.0;
+    let nut = 20.0 * 40.0 * 5.0 - 2.0 * std::f64::consts::PI * 4.25_f64.powi(2) * 4.0;
+    let want = 60.0 * 120.0 * 28.0 - shoulders - slot + nut;
+    let o = part(
+        "carriage-cross-slide.cad",
+        want,
+        &["dovetail", "dovetail-flat", "t-slot", "top"],
+    );
+    assert_eq!(o.kernel().unwrap().bbox, [60.0, 120.0, 28.0]);
+    let kinds: Vec<&str> = o.interfaces().iter().map(|i| i.kind).collect();
+    assert_eq!(kinds, ["face", "face", "bolt-circle", "face"]);
+}
