@@ -15,7 +15,7 @@ conformance suite for a FreeCAD version. Each one has a README that says:
 | [spindle-housing-choice](spindle-housing-choice/README.md) | `5 mm :or 3 mm`: rehearsal under a kernel budget, the kernel refutes one | built |
 | [broken-reference](broken-reference/README.md) | an edit takes the bore's rim away: Lost with its reason, never re-bound | failed (the demo) |
 | [headstock](headstock/README.md) | six instances mated, mobility 1, no interference, the bill | built |
-| [lathe](lathe/README.md) | the proving case: top-down, four tbd sub-assemblies pending, the outline as the taxonomy | partial |
+| [lathe](lathe/README.md) | the proving case: top-down, the tailstock sliding on its way, three tbd sub-assemblies pending, the outline as the taxonomy | partial |
 
 ## Running them
 

@@ -42,8 +42,9 @@ Each part is made in a file of its own (`headstock-housing.cad`, `bearing-shell.
   placed from the drive-end shell alone. Once the parts are built, `running-2` is verified against where the tree
   placed them, and its state is `consistent`: the journal's axis is the shell's. The interference check agrees:
   the common volume there is 0.
-- **What the headstock exposes outward**: `base`, `feet` and `drive-end`. These are the faces and the journal the
-  lathe mates it by. From above, the headstock is one unit, and its instances are not addressable.
+- **What the headstock exposes outward**: `base`, `feet`, `drive-end` and `spindle-axis`. These are the faces, the
+  journal and the axis the lathe mates it by; the lathe checks the tailstock's centre on `spindle-axis`. From above,
+  the headstock is one unit, and its instances are not addressable.
 - **Each part's own build** under the output directory (`headstock-housing/`, `spindle/`, …). Each is a part document
   the assembly links to.
 
@@ -58,7 +59,7 @@ Each part is made in a file of its own (`headstock-housing.cad`, `bearing-shell.
 | bill | housing 1, lobed-shell 2, lathe-spindle 1, drive-cap 1, nose-cap 1 |
 | volume | 7195612.1817 mm³ |
 | housing length / centre height | 220 / 110, each predicted and measured |
-| liveness | 89 resolved, 0 ambiguous, 0 lost |
+| liveness | 92 resolved, 0 ambiguous, 0 lost |
 | kernel calls | 20 of 200 (3 rounds repeated from an earlier run) |
 
 As the build records them, which `demos/run.sh` and `cad-mcp demo` hold the build to:
@@ -68,7 +69,7 @@ example	headstock
 status	built
 dimension.housing-length	Some(220.0) drawn Some("220.00 mm")
 dimension.centre-height	Some(110.0) drawn Some("110.00 mm")
-liveness	resolved 89 ambiguous 0 lost 0 pending 0 needs-rehearsal 6
+liveness	resolved 92 ambiguous 0 lost 0 pending 0 needs-rehearsal 6
 ```
 
 ## Run it

@@ -962,6 +962,7 @@ headstock	instance.spindle-1	lathe-spindle ok bbox Some(([-58.0, 25.0, 55.0], [2
 headstock	interface.base	exposed from `housing-1`: resolved in its part's own build
 headstock	interface.drive-end	exposed from `spindle-1`: resolved in its part's own build
 headstock	interface.feet	exposed from `housing-1`: resolved in its part's own build
+headstock	interface.spindle-axis	exposed from `spindle-1`: resolved in its part's own build
 headstock	interference.cap-1.cap-2	clear by bounds
 headstock	interference.housing-1.cap-1	0.0000 interferes false
 headstock	interference.housing-1.cap-2	0.0000 interferes false
@@ -978,7 +979,7 @@ headstock	interference.shell-2.spindle-1	0.0000 interferes false
 headstock	interference.spindle-1.cap-1	0.0000 interferes false
 headstock	interference.spindle-1.cap-2	0.0000 interferes false
 headstock	kernel_budget	20/200 shared 0 repeated 3
-headstock	liveness	resolved 89 ambiguous 0 lost 0 pending 0 needs-rehearsal 6
+headstock	liveness	resolved 92 ambiguous 0 lost 0 pending 0 needs-rehearsal 6
 headstock	needs-rehearsal.housing.bore.hole	NeedsRehearsal(BooleanWithBase)
 headstock	needs-rehearsal.housing.drive-tapped	NeedsRehearsal(BooleanWithBase)
 headstock	needs-rehearsal.housing.feet-holes	NeedsRehearsal(BooleanWithBase)
@@ -1304,14 +1305,14 @@ headstock-parts	interference.housing-1.spindle-1	clear by bounds
 headstock-parts	kernel_budget	7/200 shared 0 repeated 2
 headstock-parts	liveness	resolved 24 ambiguous 0 lost 0 pending 2 needs-rehearsal 0
 headstock-parts	status	partial
-lathe	assembly	6 instances, volume 23361806.6426, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 6, mobility: 24, pending: 4, after: [("on-the-seat", 27), ("bolted-down", 24), ("tailstock-on-the-way", 24), ("carriage-on-the-way", 24), ("feed-in-the-track", 24), ("driven", 24)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "tailstock-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }, InstanceDofFacts { name: "carriage-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }, InstanceDofFacts { name: "feed-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }, InstanceDofFacts { name: "drive-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+lathe	assembly	6 instances, volume 26494191.9193, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 9, mobility: 21, pending: 3, after: [("on-the-seat", 27), ("bolted-down", 24), ("tailstock-on-the-way", 21), ("on-centre", 21), ("carriage-on-the-way", 21), ("feed-in-the-track", 21), ("driven", 21)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "tailstock-1", dof: 3, freedoms: ["along x", "along y", "about z"], pending: false }, InstanceDofFacts { name: "carriage-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }, InstanceDofFacts { name: "feed-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }, InstanceDofFacts { name: "drive-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 lathe	body.bbox	830.0000,240.0000,360.0000
 lathe	body.solids	6
 lathe	body.valid	true
-lathe	body.volume	23361806.6426
-lathe	export.lathe.dxf	c9b97eecb14db315
+lathe	body.volume	26494191.9193
+lathe	export.lathe.dxf	a6a289045f9c3982
 lathe	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-lathe	fcstd.Assembly.FCStd.Document.xml	2073b7480764e9f4
+lathe	fcstd.Assembly.FCStd.Document.xml	f2e1cd8693ed1095
 lathe	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
@@ -1416,8 +1417,6 @@ lathe	fcstd.tbd-drive.FCStd.Document.xml	27a2bd3d4a44ca5a
 lathe	fcstd.tbd-drive.FCStd.Envelope.Shape.brp	f1a38d4447c308e7
 lathe	fcstd.tbd-feed.FCStd.Document.xml	8026ad7100ece1be
 lathe	fcstd.tbd-feed.FCStd.Envelope.Shape.brp	03e0d777496eb0cd
-lathe	fcstd.tbd-tailstock.FCStd.Document.xml	d1297dd028e187d8
-lathe	fcstd.tbd-tailstock.FCStd.Envelope.Shape.brp	91e23b27ed846bb7
 lathe	inspect.bed.agrees	yes
 lathe	inspect.bed.bbox	600.0000,240.0000,160.0000
 lathe	inspect.bed.counts	(38,58,25,30,1,1) solids 1
@@ -1464,8 +1463,7 @@ lathe	instance.carriage-1	carriage ok bbox Some(([280.0, 0.0, 140.0], [400.0, 24
 lathe	instance.drive-1	drive ok bbox Some(([-230.0, 40.0, 190.0], [-70.0, 200.0, 350.0])) volume Some(4096000.0)
 lathe	instance.feed-1	feed ok bbox Some(([40.0, 105.0, 110.0], [580.0, 135.0, 140.0])) volume Some(381703.5074)
 lathe	instance.headstock-1	headstock ok bbox Some(([-58.0, 40.0, 160.0], [250.0, 200.0, 360.0])) volume Some(7195612.1816)
-lathe	instance.tailstock-1	tailstock ok bbox Some(([420.0, 20.0, 140.0], [580.0, 220.0, 340.0])) volume Some(6400000.0)
-lathe	interface.base	pending: the part itself: `tailstock` is tbd (`tailstock`)
+lathe	instance.tailstock-1	tailstock ok bbox Some(([420.0, 58.0, 120.0], [580.0, 240.0, 330.0])) volume Some(3132385.2767)
 lathe	interface.mount	pending: the part itself: `feed` is tbd (`feed`)
 lathe	interface.pulley	pending: the part itself: `drive` is tbd (`drive`)
 lathe	interface.saddle	pending: the part itself: `carriage` is tbd (`carriage`)
@@ -1484,8 +1482,8 @@ lathe	interference.headstock-1.tailstock-1	clear by bounds
 lathe	interference.tailstock-1.carriage-1	clear by bounds
 lathe	interference.tailstock-1.drive-1	clear by bounds
 lathe	interference.tailstock-1.feed-1	0.0000 interferes false
-lathe	kernel_budget	25/200 shared 0 repeated 3
-lathe	liveness	resolved 30 ambiguous 0 lost 0 pending 8 needs-rehearsal 6
+lathe	kernel_budget	33/200 shared 0 repeated 7
+lathe	liveness	resolved 34 ambiguous 0 lost 0 pending 6 needs-rehearsal 6
 lathe	needs-rehearsal.lathe-bed.front-rail	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.left-foot	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.rear-rail	NeedsRehearsal(BooleanWithBase)
@@ -1806,10 +1804,11 @@ spindle	interface.flange-journal	resolved to Face21
 spindle	interface.journal-1-step	resolved to Face2
 spindle	interface.seat-1	resolved to Face7
 spindle	interface.seat-2	resolved to Face11
+spindle	interface.spindle-axis	resolved to Face1
 spindle	interface.thread-journal	resolved to Face8
 spindle	interface.thread-step	resolved to Face10
 spindle	kernel_budget	5/200 shared 0 repeated 0
-spindle	liveness	resolved 40 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
+spindle	liveness	resolved 42 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 spindle	needs-rehearsal.drive-slots	NeedsRehearsal(Transform)
 spindle	status	built
 spindle-housing	body.bbox	120.0000,80.0000,60.0000
@@ -2820,6 +2819,653 @@ spindle-in-shell	instance.shell-1	lobed-shell ok bbox Some(([-40.0, -40.0, 0.0],
 spindle-in-shell	instance.spindle-1	lathe-spindle ok bbox Some(([-55.0, -55.0, -58.0], [55.0, 55.0, 250.0])) volume Some(637574.9671)
 spindle-in-shell	interference.shell-1.spindle-1	0.0000 interferes false
 spindle-in-shell	kernel_budget	9/200 shared 0 repeated 0
-spindle-in-shell	liveness	resolved 50 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
+spindle-in-shell	liveness	resolved 52 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 spindle-in-shell	needs-rehearsal.lathe-spindle.drive-slots	NeedsRehearsal(Transform)
 spindle-in-shell	status	built
+tailstock	assembly	4 instances, volume 3132385.2767, dof AssemblyDofFacts { instances: 4, grounded: 1, removed: 15, mobility: 3, pending: 0, after: [("body-seated", 15), ("body-bolted", 12), ("quill-in-bore", 8), ("screw-in-hole", 4), ("screw-seated", 3)], each: [InstanceDofFacts { name: "base-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "body-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "quill-1", dof: 2, freedoms: ["along the axis", "about the axis"], pending: false }, InstanceDofFacts { name: "screw-1", dof: 1, freedoms: ["about the axis"], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+tailstock	body.bbox	160.0000,182.0000,210.0000
+tailstock	body.solids	4
+tailstock	body.valid	true
+tailstock	body.volume	3132385.2767
+tailstock	dimension.centre-height	Some(130.0) drawn Some("130.00 mm")
+tailstock	dimension.seat-height	Some(50.0) drawn Some("50.00 mm")
+tailstock	export.tailstock.dxf	fa2d20f035ff82d8
+tailstock	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
+tailstock	fcstd.Assembly.FCStd.BoxCorners	ccbec348f83eb910
+tailstock	fcstd.Assembly.FCStd.BoxCorners1	ccbec348f83eb910
+tailstock	fcstd.Assembly.FCStd.Document.xml	28000035422c5ad1
+tailstock	fcstd.Assembly.FCStd.FCPAT.pat	2fc9cf25753df5a4
+tailstock	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
+tailstock	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
+tailstock	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
+tailstock	fcstd.Assembly.FCStd.PlacementList3	e4bc59d9252bfa4d
+tailstock	fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
+tailstock	fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
+tailstock	fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
+tailstock	fcstd.Assembly.FCStd.ScaleList3	e4bc59d9252bfa4d
+tailstock	fcstd.Assembly.FCStd.centre_height.SavedGeometry.0.brp	8ebc00d2855f25a7
+tailstock	fcstd.Assembly.FCStd.centre_height.SavedGeometry.1.brp	cd23e48056e2ccbc
+tailstock	fcstd.Assembly.FCStd.seat_height.SavedGeometry.0.brp	8ebc00d2855f25a7
+tailstock	fcstd.Assembly.FCStd.seat_height.SavedGeometry.1.brp	5ce5030caa015b5c
+tailstock	fcstd.Assembly.FCStd.simple.svg	09130648a6a0f641
+tailstock	fcstd.tailstock-base/Part.FCStd.Document.xml	b2ec5d4432e7d273
+tailstock	fcstd.tailstock-base/Part.FCStd.Part.Shape.Map.txt	afb04b2422720b36
+tailstock	fcstd.tailstock-base/Part.FCStd.Part.Shape.brp	4039ad30b8c74064
+tailstock	fcstd.tailstock-base/Part.FCStd.StringHasher.Table.txt	fdac4f6cbe6e10ca
+tailstock	fcstd.tailstock-base/Part.FCStd.body_bolts.InternalShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-base/Part.FCStd.body_bolts.Shape.Map.txt	3793c30b73e3dfe3
+tailstock	fcstd.tailstock-base/Part.FCStd.body_bolts.Shape.brp	551a12d08718a278
+tailstock	fcstd.tailstock-base/Part.FCStd.casting.AddSubShape.Map.txt	9420b04972577d3f
+tailstock	fcstd.tailstock-base/Part.FCStd.casting.AddSubShape.brp	4626ba8a79939020
+tailstock	fcstd.tailstock-base/Part.FCStd.casting.Shape.Map.txt	1f32a3be6f5c597d
+tailstock	fcstd.tailstock-base/Part.FCStd.casting.Shape.brp	1f9c2652264635ce
+tailstock	fcstd.tailstock-base/Part.FCStd.casting.SuppressedShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-base/Part.FCStd.casting_outline.InternalShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-base/Part.FCStd.casting_outline.Shape.Map.txt	5204dcee89a7d92b
+tailstock	fcstd.tailstock-base/Part.FCStd.casting_outline.Shape.brp	452fa564f27c933f
+tailstock	fcstd.tailstock-base/Part.FCStd.clamp_bolts.InternalShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-base/Part.FCStd.clamp_bolts.Shape.Map.txt	21f92f3c85219f81
+tailstock	fcstd.tailstock-base/Part.FCStd.clamp_bolts.Shape.brp	0dcd83d4a60af394
+tailstock	fcstd.tailstock-base/Part.FCStd.clamped.AddSubShape.Map.txt	f221e17199220c5d
+tailstock	fcstd.tailstock-base/Part.FCStd.clamped.AddSubShape.brp	602cf9cd60747524
+tailstock	fcstd.tailstock-base/Part.FCStd.clamped.Shape.Map.txt	d480682d6fb74daa
+tailstock	fcstd.tailstock-base/Part.FCStd.clamped.Shape.brp	82bec71087b20393
+tailstock	fcstd.tailstock-base/Part.FCStd.clamped.SuppressedShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-base/Part.FCStd.key_slot.InternalShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-base/Part.FCStd.key_slot.Shape.Map.txt	bed97fd07a00f6e5
+tailstock	fcstd.tailstock-base/Part.FCStd.key_slot.Shape.brp	f85f4cc6beca02ff
+tailstock	fcstd.tailstock-base/Part.FCStd.keyed.AddSubShape.Map.txt	f6fb8edfa91b929e
+tailstock	fcstd.tailstock-base/Part.FCStd.keyed.AddSubShape.brp	cfc23f82630c36df
+tailstock	fcstd.tailstock-base/Part.FCStd.keyed.Shape.Map.txt	1fbee256afab1b35
+tailstock	fcstd.tailstock-base/Part.FCStd.keyed.Shape.brp	0265993892aea88f
+tailstock	fcstd.tailstock-base/Part.FCStd.keyed.SuppressedShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-base/Part.FCStd.shoe.AddSubShape.Map.txt	00a12442944d6cca
+tailstock	fcstd.tailstock-base/Part.FCStd.shoe.AddSubShape.brp	57162b113b5a324c
+tailstock	fcstd.tailstock-base/Part.FCStd.shoe.Shape.Map.txt	8a9f73ed463437d0
+tailstock	fcstd.tailstock-base/Part.FCStd.shoe.Shape.brp	162de37d7d28553b
+tailstock	fcstd.tailstock-base/Part.FCStd.shoe.SuppressedShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-base/Part.FCStd.shoe_outline.InternalShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-base/Part.FCStd.shoe_outline.Shape.Map.txt	b224c5fbfef0d9db
+tailstock	fcstd.tailstock-base/Part.FCStd.shoe_outline.Shape.brp	bcfda7287d0d679c
+tailstock	fcstd.tailstock-base/Part.FCStd.tapped.AddSubShape.Map.txt	91f0e1affeaa78ee
+tailstock	fcstd.tailstock-base/Part.FCStd.tapped.AddSubShape.brp	36f855276acb8846
+tailstock	fcstd.tailstock-base/Part.FCStd.tapped.Shape.Map.txt	6c82f18b6edb984f
+tailstock	fcstd.tailstock-base/Part.FCStd.tapped.Shape.brp	7844740a7ed48087
+tailstock	fcstd.tailstock-base/Part.FCStd.tapped.SuppressedShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-base/Part.FCStd.tongue.AddSubShape.Map.txt	5c9b741990584b6a
+tailstock	fcstd.tailstock-base/Part.FCStd.tongue.AddSubShape.brp	6819adfe44a9b147
+tailstock	fcstd.tailstock-base/Part.FCStd.tongue.Shape.Map.txt	8526e0ed235b56cd
+tailstock	fcstd.tailstock-base/Part.FCStd.tongue.Shape.brp	239dba856aa869e3
+tailstock	fcstd.tailstock-base/Part.FCStd.tongue.SuppressedShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-base/Part.FCStd.tongue_outline.InternalShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-base/Part.FCStd.tongue_outline.Shape.Map.txt	8e15a866c64d5977
+tailstock	fcstd.tailstock-base/Part.FCStd.tongue_outline.Shape.brp	a7f30bf25c56e13b
+tailstock	fcstd.tailstock-body/Part.FCStd.Document.xml	4f2086746135cc9e
+tailstock	fcstd.tailstock-body/Part.FCStd.Part.Shape.Map.txt	31800ad47143cbfa
+tailstock	fcstd.tailstock-body/Part.FCStd.Part.Shape.brp	84807bee4832b117
+tailstock	fcstd.tailstock-body/Part.FCStd.StringHasher.Table.txt	a017cf84e67e13bc
+tailstock	fcstd.tailstock-body/Part.FCStd.block.AddSubShape.Map.txt	00a12442944d6cca
+tailstock	fcstd.tailstock-body/Part.FCStd.block.AddSubShape.brp	81176bd5324f8c8e
+tailstock	fcstd.tailstock-body/Part.FCStd.block.Shape.Map.txt	8a9f73ed463437d0
+tailstock	fcstd.tailstock-body/Part.FCStd.block.Shape.brp	91d341d9bdfd87cf
+tailstock	fcstd.tailstock-body/Part.FCStd.block.SuppressedShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-body/Part.FCStd.block_outline.InternalShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-body/Part.FCStd.block_outline.Shape.Map.txt	b224c5fbfef0d9db
+tailstock	fcstd.tailstock-body/Part.FCStd.block_outline.Shape.brp	f4ffb71f53871b79
+tailstock	fcstd.tailstock-body/Part.FCStd.bolted.AddSubShape.Map.txt	0c2b6c6cf5f75e22
+tailstock	fcstd.tailstock-body/Part.FCStd.bolted.AddSubShape.brp	4b570c57eb94f0be
+tailstock	fcstd.tailstock-body/Part.FCStd.bolted.Shape.Map.txt	0dfd5a8844b029b9
+tailstock	fcstd.tailstock-body/Part.FCStd.bolted.Shape.brp	78f3811830b0ccb6
+tailstock	fcstd.tailstock-body/Part.FCStd.bolted.SuppressedShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-body/Part.FCStd.bore_hole.AddSubShape.Map.txt	a955f7948218f4d0
+tailstock	fcstd.tailstock-body/Part.FCStd.bore_hole.AddSubShape.brp	2d9ef200f042850c
+tailstock	fcstd.tailstock-body/Part.FCStd.bore_hole.Shape.Map.txt	80f8b26bdf4efa1b
+tailstock	fcstd.tailstock-body/Part.FCStd.bore_hole.Shape.brp	b510b2cf12b4dd9d
+tailstock	fcstd.tailstock-body/Part.FCStd.bore_hole.SuppressedShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-body/Part.FCStd.bore_spot_spot.InternalShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-body/Part.FCStd.bore_spot_spot.Shape.Map.txt	aff3e6f3651fdb9a
+tailstock	fcstd.tailstock-body/Part.FCStd.bore_spot_spot.Shape.brp	ef6950ab85a5f597
+tailstock	fcstd.tailstock-body/Part.FCStd.clamp_circle.InternalShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-body/Part.FCStd.clamp_circle.Shape.Map.txt	2000e3493ec3561c
+tailstock	fcstd.tailstock-body/Part.FCStd.clamp_circle.Shape.brp	45a5edbd89bef6a4
+tailstock	fcstd.tailstock-body/Part.FCStd.clamp_hole.AddSubShape.Map.txt	fdd123f552a4af3c
+tailstock	fcstd.tailstock-body/Part.FCStd.clamp_hole.AddSubShape.brp	f00d4a230c33ac9e
+tailstock	fcstd.tailstock-body/Part.FCStd.clamp_hole.Shape.Map.txt	4c8f2c2abd0e385f
+tailstock	fcstd.tailstock-body/Part.FCStd.clamp_hole.Shape.brp	c569210b5cd636e9
+tailstock	fcstd.tailstock-body/Part.FCStd.clamp_hole.SuppressedShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-body/Part.FCStd.flange.AddSubShape.Map.txt	b353b800efdd14e6
+tailstock	fcstd.tailstock-body/Part.FCStd.flange.AddSubShape.brp	154ba09117d57e49
+tailstock	fcstd.tailstock-body/Part.FCStd.flange.Shape.Map.txt	07294d502b74af0f
+tailstock	fcstd.tailstock-body/Part.FCStd.flange.Shape.brp	e23732524940979e
+tailstock	fcstd.tailstock-body/Part.FCStd.flange.SuppressedShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-body/Part.FCStd.flange_bolts.InternalShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-body/Part.FCStd.flange_bolts.Shape.Map.txt	21f92f3c85219f81
+tailstock	fcstd.tailstock-body/Part.FCStd.flange_bolts.Shape.brp	1419faba1e5c5df2
+tailstock	fcstd.tailstock-body/Part.FCStd.flange_outline.InternalShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-body/Part.FCStd.flange_outline.Shape.Map.txt	ab908aef841e133f
+tailstock	fcstd.tailstock-body/Part.FCStd.flange_outline.Shape.brp	3e98a5645d35fb2b
+tailstock	fcstd.tailstock-body/Part.FCStd.key.AddSubShape.Map.txt	65be09cd22e40710
+tailstock	fcstd.tailstock-body/Part.FCStd.key.AddSubShape.brp	f267579f5b0731b3
+tailstock	fcstd.tailstock-body/Part.FCStd.key.Shape.Map.txt	be6ecd0657771702
+tailstock	fcstd.tailstock-body/Part.FCStd.key.Shape.brp	e9114ec6d15bfb5d
+tailstock	fcstd.tailstock-body/Part.FCStd.key.SuppressedShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-body/Part.FCStd.key_outline.InternalShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-body/Part.FCStd.key_outline.Shape.Map.txt	9aa5870d8d052ff1
+tailstock	fcstd.tailstock-body/Part.FCStd.key_outline.Shape.brp	2911fe7a01457a7c
+tailstock	fcstd.tailstock-body/Part.FCStd.split.AddSubShape.Map.txt	dda0e028a58431cb
+tailstock	fcstd.tailstock-body/Part.FCStd.split.AddSubShape.brp	83c8e2dd9f9fe276
+tailstock	fcstd.tailstock-body/Part.FCStd.split.Shape.Map.txt	338a1e669cad16c5
+tailstock	fcstd.tailstock-body/Part.FCStd.split.Shape.brp	23d3a503b1785bac
+tailstock	fcstd.tailstock-body/Part.FCStd.split.SuppressedShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-body/Part.FCStd.split_outline.InternalShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-body/Part.FCStd.split_outline.Shape.Map.txt	5204dcee89a7d92b
+tailstock	fcstd.tailstock-body/Part.FCStd.split_outline.Shape.brp	8bb17f3ce5eda738
+tailstock	fcstd.tailstock-clamp/Part.FCStd.Document.xml	67ab49006c28da64
+tailstock	fcstd.tailstock-clamp/Part.FCStd.Part.Shape.Map.txt	8887de1884b75ae7
+tailstock	fcstd.tailstock-clamp/Part.FCStd.Part.Shape.brp	054580eacc210b30
+tailstock	fcstd.tailstock-clamp/Part.FCStd.StringHasher.Table.txt	d8bce7ac5dfefb40
+tailstock	fcstd.tailstock-clamp/Part.FCStd.profile.InternalShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-clamp/Part.FCStd.profile.Shape.Map.txt	4dbde3df6dc7100a
+tailstock	fcstd.tailstock-clamp/Part.FCStd.profile.Shape.brp	17a2ad8b20eb53c4
+tailstock	fcstd.tailstock-clamp/Part.FCStd.screw.AddSubShape.Map.txt	45ce334aa146b373
+tailstock	fcstd.tailstock-clamp/Part.FCStd.screw.AddSubShape.brp	0e555ac135cac6e2
+tailstock	fcstd.tailstock-clamp/Part.FCStd.screw.Shape.Map.txt	eb10fbc0014ee3e3
+tailstock	fcstd.tailstock-clamp/Part.FCStd.screw.Shape.brp	172140148a579dc6
+tailstock	fcstd.tailstock-clamp/Part.FCStd.screw.SuppressedShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-quill/Part.FCStd.Document.xml	fadbce4b52a30fd9
+tailstock	fcstd.tailstock-quill/Part.FCStd.Part.Shape.Map.txt	dbd4ee9f1af7127b
+tailstock	fcstd.tailstock-quill/Part.FCStd.Part.Shape.brp	b877b0b3975390dd
+tailstock	fcstd.tailstock-quill/Part.FCStd.StringHasher.Table.txt	9ba29a9910ba190c
+tailstock	fcstd.tailstock-quill/Part.FCStd.bored.AddSubShape.Map.txt	291cd8711d987f3c
+tailstock	fcstd.tailstock-quill/Part.FCStd.bored.AddSubShape.brp	c310b3c5c93886d4
+tailstock	fcstd.tailstock-quill/Part.FCStd.bored.Shape.Map.txt	8a5cd7faace57463
+tailstock	fcstd.tailstock-quill/Part.FCStd.bored.Shape.brp	d20c301757ef60c1
+tailstock	fcstd.tailstock-quill/Part.FCStd.bored.SuppressedShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-quill/Part.FCStd.bores.InternalShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-quill/Part.FCStd.bores.Shape.Map.txt	3a19ac0c9e27d9fa
+tailstock	fcstd.tailstock-quill/Part.FCStd.bores.Shape.brp	b706a3de6d4e8215
+tailstock	fcstd.tailstock-quill/Part.FCStd.keyed.AddSubShape.Map.txt	8a54af74c6c478f5
+tailstock	fcstd.tailstock-quill/Part.FCStd.keyed.AddSubShape.brp	c0bd4e6400a7cbd4
+tailstock	fcstd.tailstock-quill/Part.FCStd.keyed.Shape.Map.txt	9fc3dd6bf2dad55b
+tailstock	fcstd.tailstock-quill/Part.FCStd.keyed.Shape.brp	0acd39ccd800bd24
+tailstock	fcstd.tailstock-quill/Part.FCStd.keyed.SuppressedShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-quill/Part.FCStd.keyway.InternalShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-quill/Part.FCStd.keyway.Shape.Map.txt	475bf5cc5e0d7e8d
+tailstock	fcstd.tailstock-quill/Part.FCStd.keyway.Shape.brp	42a611fa31a0b9ae
+tailstock	fcstd.tailstock-quill/Part.FCStd.profile.InternalShape.brp	cbf29ce484222325
+tailstock	fcstd.tailstock-quill/Part.FCStd.profile.Shape.Map.txt	b224c5fbfef0d9db
+tailstock	fcstd.tailstock-quill/Part.FCStd.profile.Shape.brp	06e2ae85a4a2d0a8
+tailstock	fcstd.tailstock-quill/Part.FCStd.quill.AddSubShape.Map.txt	c55dfdf9878d973a
+tailstock	fcstd.tailstock-quill/Part.FCStd.quill.AddSubShape.brp	988c39402d307aba
+tailstock	fcstd.tailstock-quill/Part.FCStd.quill.Shape.Map.txt	087fe91eab2bec2a
+tailstock	fcstd.tailstock-quill/Part.FCStd.quill.Shape.brp	e54949616a553f3b
+tailstock	fcstd.tailstock-quill/Part.FCStd.quill.SuppressedShape.brp	cbf29ce484222325
+tailstock	inspect.tailstock-base.agrees	yes
+tailstock	inspect.tailstock-base.bbox	160.0000,180.0000,70.0000
+tailstock	inspect.tailstock-base.counts	(40,60,27,40,1,4) solids 1
+tailstock	inspect.tailstock-base.faces	cylinder 8, plane 19
+tailstock	inspect.tailstock-base.seams	8
+tailstock	inspect.tailstock-base.step.casting.agrees	yes
+tailstock	inspect.tailstock-base.step.casting.counts	(16,24,10,10,1,0) solids 1
+tailstock	inspect.tailstock-base.step.casting.faces	plane 10
+tailstock	inspect.tailstock-base.step.casting.seams	0
+tailstock	inspect.tailstock-base.step.casting.volume	1344000.0000
+tailstock	inspect.tailstock-base.step.clamped.agrees	yes
+tailstock	inspect.tailstock-base.step.clamped.counts	(40,60,27,40,1,4) solids 1
+tailstock	inspect.tailstock-base.step.clamped.faces	cylinder 8, plane 19
+tailstock	inspect.tailstock-base.step.clamped.seams	8
+tailstock	inspect.tailstock-base.step.clamped.volume	1290436.5161
+tailstock	inspect.tailstock-base.step.keyed.agrees	yes
+tailstock	inspect.tailstock-base.step.keyed.counts	(24,36,15,16,1,0) solids 1
+tailstock	inspect.tailstock-base.step.keyed.faces	plane 15
+tailstock	inspect.tailstock-base.step.keyed.seams	0
+tailstock	inspect.tailstock-base.step.keyed.volume	1323520.0000
+tailstock	inspect.tailstock-base.step.shoe.agrees	yes
+tailstock	inspect.tailstock-base.step.shoe.counts	(8,12,6,6,1,0) solids 1
+tailstock	inspect.tailstock-base.step.shoe.faces	plane 6
+tailstock	inspect.tailstock-base.step.shoe.seams	0
+tailstock	inspect.tailstock-base.step.shoe.volume	96000.0000
+tailstock	inspect.tailstock-base.step.tapped.agrees	yes
+tailstock	inspect.tailstock-base.step.tapped.counts	(32,48,23,28,1,0) solids 1
+tailstock	inspect.tailstock-base.step.tapped.faces	cylinder 4, plane 19
+tailstock	inspect.tailstock-base.step.tapped.seams	4
+tailstock	inspect.tailstock-base.step.tapped.volume	1316982.9740
+tailstock	inspect.tailstock-base.step.tongue.agrees	yes
+tailstock	inspect.tailstock-base.step.tongue.counts	(12,18,8,8,1,0) solids 1
+tailstock	inspect.tailstock-base.step.tongue.faces	plane 8
+tailstock	inspect.tailstock-base.step.tongue.seams	0
+tailstock	inspect.tailstock-base.step.tongue.volume	192000.0000
+tailstock	inspect.tailstock-base.volume	1290436.5161
+tailstock	inspect.tailstock-body.agrees	yes
+tailstock	inspect.tailstock-body.bbox	160.0000,120.0000,146.0000
+tailstock	inspect.tailstock-body.counts	(46,69,26,41,1,7) solids 1
+tailstock	inspect.tailstock-body.faces	cylinder 7, plane 19
+tailstock	inspect.tailstock-body.seams	7
+tailstock	inspect.tailstock-body.step.block.agrees	yes
+tailstock	inspect.tailstock-body.step.block.counts	(8,12,6,6,1,0) solids 1
+tailstock	inspect.tailstock-body.step.block.faces	plane 6
+tailstock	inspect.tailstock-body.step.block.seams	0
+tailstock	inspect.tailstock-body.step.block.volume	1440000.0000
+tailstock	inspect.tailstock-body.step.bolted.agrees	yes
+tailstock	inspect.tailstock-body.step.bolted.counts	(38,57,21,35,1,7) solids 1
+tailstock	inspect.tailstock-body.step.bolted.faces	cylinder 7, plane 14
+tailstock	inspect.tailstock-body.step.bolted.seams	7
+tailstock	inspect.tailstock-body.step.bolted.volume	1652278.4509
+tailstock	inspect.tailstock-body.step.bore.hole.agrees	yes
+tailstock	inspect.tailstock-body.step.bore.hole.counts	(10,15,7,9,1,1) solids 1
+tailstock	inspect.tailstock-body.step.bore.hole.faces	cylinder 1, plane 6
+tailstock	inspect.tailstock-body.step.bore.hole.seams	1
+tailstock	inspect.tailstock-body.step.bore.hole.volume	1289203.5526
+tailstock	inspect.tailstock-body.step.clamp-hole.agrees	yes
+tailstock	inspect.tailstock-body.step.clamp-hole.counts	(22,33,12,17,1,3) solids 1
+tailstock	inspect.tailstock-body.step.clamp-hole.faces	cylinder 3, plane 9
+tailstock	inspect.tailstock-body.step.clamp-hole.seams	3
+tailstock	inspect.tailstock-body.step.clamp-hole.volume	1278897.0340
+tailstock	inspect.tailstock-body.step.flange.agrees	yes
+tailstock	inspect.tailstock-body.step.flange.counts	(30,45,17,23,1,3) solids 1
+tailstock	inspect.tailstock-body.step.flange.faces	cylinder 3, plane 14
+tailstock	inspect.tailstock-body.step.flange.seams	3
+tailstock	inspect.tailstock-body.step.flange.volume	1662897.0340
+tailstock	inspect.tailstock-body.step.key.agrees	yes
+tailstock	inspect.tailstock-body.step.key.counts	(46,69,26,41,1,7) solids 1
+tailstock	inspect.tailstock-body.step.key.faces	cylinder 7, plane 19
+tailstock	inspect.tailstock-body.step.key.seams	7
+tailstock	inspect.tailstock-body.step.key.volume	1659958.4509
+tailstock	inspect.tailstock-body.step.split.agrees	yes
+tailstock	inspect.tailstock-body.step.split.counts	(18,27,10,11,1,1) solids 1
+tailstock	inspect.tailstock-body.step.split.faces	cylinder 1, plane 9
+tailstock	inspect.tailstock-body.step.split.seams	1
+tailstock	inspect.tailstock-body.step.split.volume	1284401.3007
+tailstock	inspect.tailstock-body.volume	1659958.4509
+tailstock	inspect.tailstock-clamp.agrees	yes
+tailstock	inspect.tailstock-clamp.bbox	112.0000,20.0000,20.0000
+tailstock	inspect.tailstock-clamp.counts	(4,6,5,6,1,0) solids 1
+tailstock	inspect.tailstock-clamp.faces	cylinder 2, plane 3
+tailstock	inspect.tailstock-clamp.seams	2
+tailstock	inspect.tailstock-clamp.step.screw.agrees	yes
+tailstock	inspect.tailstock-clamp.step.screw.counts	(4,6,5,6,1,0) solids 1
+tailstock	inspect.tailstock-clamp.step.screw.faces	cylinder 2, plane 3
+tailstock	inspect.tailstock-clamp.step.screw.seams	2
+tailstock	inspect.tailstock-clamp.step.screw.volume	8796.4594
+tailstock	inspect.tailstock-clamp.volume	8796.4594
+tailstock	inspect.tailstock-quill.agrees	yes
+tailstock	inspect.tailstock-quill.bbox	160.0000,40.0000,40.0000
+tailstock	inspect.tailstock-quill.counts	(18,26,13,18,1,1) solids 1
+tailstock	inspect.tailstock-quill.faces	cone 1, cylinder 3, plane 9
+tailstock	inspect.tailstock-quill.seams	4
+tailstock	inspect.tailstock-quill.step.bored.agrees	yes
+tailstock	inspect.tailstock-quill.step.bored.counts	(8,12,8,12,1,1) solids 1
+tailstock	inspect.tailstock-quill.step.bored.faces	cone 1, cylinder 3, plane 4
+tailstock	inspect.tailstock-quill.step.bored.seams	4
+tailstock	inspect.tailstock-quill.step.bored.volume	176286.5343
+tailstock	inspect.tailstock-quill.step.keyed.agrees	yes
+tailstock	inspect.tailstock-quill.step.keyed.counts	(18,26,13,18,1,1) solids 1
+tailstock	inspect.tailstock-quill.step.keyed.faces	cone 1, cylinder 3, plane 9
+tailstock	inspect.tailstock-quill.step.keyed.seams	4
+tailstock	inspect.tailstock-quill.step.keyed.volume	173193.8503
+tailstock	inspect.tailstock-quill.step.quill.agrees	yes
+tailstock	inspect.tailstock-quill.step.quill.counts	(2,3,3,3,1,0) solids 1
+tailstock	inspect.tailstock-quill.step.quill.faces	cylinder 1, plane 2
+tailstock	inspect.tailstock-quill.step.quill.seams	1
+tailstock	inspect.tailstock-quill.step.quill.volume	201061.9298
+tailstock	inspect.tailstock-quill.volume	173193.8503
+tailstock	instance.base-1	tailstock-base ok bbox Some(([0.0, 60.0, -20.0], [160.0, 240.0, 50.0])) volume Some(1290436.5161)
+tailstock	instance.body-1	tailstock-body ok bbox Some(([0.0, 60.0, 44.0], [160.0, 180.0, 190.0])) volume Some(1659958.4509)
+tailstock	instance.quill-1	tailstock-quill ok bbox Some(([0.0, 100.0, 110.0], [160.0, 140.0, 150.0])) volume Some(173193.8503)
+tailstock	instance.screw-1	clamp-screw ok bbox Some(([30.0, 58.0, 160.0], [50.0, 170.0, 180.0])) volume Some(8796.4594)
+tailstock	interface.base	exposed from `base-1`: resolved in its part's own build
+tailstock	interface.centre	exposed from `quill-1`: resolved in its part's own build
+tailstock	interface.clamp	exposed from `base-1`: resolved in its part's own build
+tailstock	interference.base-1.body-1	0.0000 interferes false
+tailstock	interference.base-1.quill-1	clear by bounds
+tailstock	interference.base-1.screw-1	clear by bounds
+tailstock	interference.body-1.quill-1	0.0000 interferes false
+tailstock	interference.body-1.screw-1	0.0000 interferes false
+tailstock	interference.quill-1.screw-1	clear by bounds
+tailstock	kernel_budget	8/200 shared 0 repeated 4
+tailstock	liveness	resolved 35 ambiguous 0 lost 0 pending 0 needs-rehearsal 12
+tailstock	needs-rehearsal.tailstock-base.casting	NeedsRehearsal(BooleanWithBase)
+tailstock	needs-rehearsal.tailstock-base.clamped	NeedsRehearsal(BooleanWithBase)
+tailstock	needs-rehearsal.tailstock-base.keyed	NeedsRehearsal(BooleanWithBase)
+tailstock	needs-rehearsal.tailstock-base.tapped	NeedsRehearsal(BooleanWithBase)
+tailstock	needs-rehearsal.tailstock-base.tongue	NeedsRehearsal(BooleanWithBase)
+tailstock	needs-rehearsal.tailstock-body.bolted	NeedsRehearsal(BooleanWithBase)
+tailstock	needs-rehearsal.tailstock-body.clamp-hole	NeedsRehearsal(BooleanWithBase)
+tailstock	needs-rehearsal.tailstock-body.flange	NeedsRehearsal(BooleanWithBase)
+tailstock	needs-rehearsal.tailstock-body.key	NeedsRehearsal(BooleanWithBase)
+tailstock	needs-rehearsal.tailstock-body.split	NeedsRehearsal(BooleanWithBase)
+tailstock	needs-rehearsal.tailstock-quill.bored	NeedsRehearsal(BooleanWithBase)
+tailstock	needs-rehearsal.tailstock-quill.keyed	NeedsRehearsal(BooleanWithBase)
+tailstock	status	built
+tailstock-base	body.bbox	160.0000,180.0000,70.0000
+tailstock-base	body.solids	1
+tailstock-base	body.valid	true
+tailstock-base	body.volume	1290436.5161
+tailstock-base	fcstd.Document.xml	b2ec5d4432e7d273
+tailstock-base	fcstd.Part.Shape.Map.txt	afb04b2422720b36
+tailstock-base	fcstd.Part.Shape.brp	4039ad30b8c74064
+tailstock-base	fcstd.StringHasher.Table.txt	fdac4f6cbe6e10ca
+tailstock-base	fcstd.body_bolts.InternalShape.brp	cbf29ce484222325
+tailstock-base	fcstd.body_bolts.Shape.Map.txt	3793c30b73e3dfe3
+tailstock-base	fcstd.body_bolts.Shape.brp	551a12d08718a278
+tailstock-base	fcstd.casting.AddSubShape.Map.txt	9420b04972577d3f
+tailstock-base	fcstd.casting.AddSubShape.brp	4626ba8a79939020
+tailstock-base	fcstd.casting.Shape.Map.txt	1f32a3be6f5c597d
+tailstock-base	fcstd.casting.Shape.brp	1f9c2652264635ce
+tailstock-base	fcstd.casting.SuppressedShape.brp	cbf29ce484222325
+tailstock-base	fcstd.casting_outline.InternalShape.brp	cbf29ce484222325
+tailstock-base	fcstd.casting_outline.Shape.Map.txt	5204dcee89a7d92b
+tailstock-base	fcstd.casting_outline.Shape.brp	452fa564f27c933f
+tailstock-base	fcstd.clamp_bolts.InternalShape.brp	cbf29ce484222325
+tailstock-base	fcstd.clamp_bolts.Shape.Map.txt	21f92f3c85219f81
+tailstock-base	fcstd.clamp_bolts.Shape.brp	0dcd83d4a60af394
+tailstock-base	fcstd.clamped.AddSubShape.Map.txt	f221e17199220c5d
+tailstock-base	fcstd.clamped.AddSubShape.brp	602cf9cd60747524
+tailstock-base	fcstd.clamped.Shape.Map.txt	d480682d6fb74daa
+tailstock-base	fcstd.clamped.Shape.brp	82bec71087b20393
+tailstock-base	fcstd.clamped.SuppressedShape.brp	cbf29ce484222325
+tailstock-base	fcstd.key_slot.InternalShape.brp	cbf29ce484222325
+tailstock-base	fcstd.key_slot.Shape.Map.txt	bed97fd07a00f6e5
+tailstock-base	fcstd.key_slot.Shape.brp	f85f4cc6beca02ff
+tailstock-base	fcstd.keyed.AddSubShape.Map.txt	f6fb8edfa91b929e
+tailstock-base	fcstd.keyed.AddSubShape.brp	cfc23f82630c36df
+tailstock-base	fcstd.keyed.Shape.Map.txt	1fbee256afab1b35
+tailstock-base	fcstd.keyed.Shape.brp	0265993892aea88f
+tailstock-base	fcstd.keyed.SuppressedShape.brp	cbf29ce484222325
+tailstock-base	fcstd.shoe.AddSubShape.Map.txt	00a12442944d6cca
+tailstock-base	fcstd.shoe.AddSubShape.brp	57162b113b5a324c
+tailstock-base	fcstd.shoe.Shape.Map.txt	8a9f73ed463437d0
+tailstock-base	fcstd.shoe.Shape.brp	162de37d7d28553b
+tailstock-base	fcstd.shoe.SuppressedShape.brp	cbf29ce484222325
+tailstock-base	fcstd.shoe_outline.InternalShape.brp	cbf29ce484222325
+tailstock-base	fcstd.shoe_outline.Shape.Map.txt	b224c5fbfef0d9db
+tailstock-base	fcstd.shoe_outline.Shape.brp	bcfda7287d0d679c
+tailstock-base	fcstd.tapped.AddSubShape.Map.txt	91f0e1affeaa78ee
+tailstock-base	fcstd.tapped.AddSubShape.brp	36f855276acb8846
+tailstock-base	fcstd.tapped.Shape.Map.txt	6c82f18b6edb984f
+tailstock-base	fcstd.tapped.Shape.brp	7844740a7ed48087
+tailstock-base	fcstd.tapped.SuppressedShape.brp	cbf29ce484222325
+tailstock-base	fcstd.tongue.AddSubShape.Map.txt	5c9b741990584b6a
+tailstock-base	fcstd.tongue.AddSubShape.brp	6819adfe44a9b147
+tailstock-base	fcstd.tongue.Shape.Map.txt	8526e0ed235b56cd
+tailstock-base	fcstd.tongue.Shape.brp	239dba856aa869e3
+tailstock-base	fcstd.tongue.SuppressedShape.brp	cbf29ce484222325
+tailstock-base	fcstd.tongue_outline.InternalShape.brp	cbf29ce484222325
+tailstock-base	fcstd.tongue_outline.Shape.Map.txt	8e15a866c64d5977
+tailstock-base	fcstd.tongue_outline.Shape.brp	a7f30bf25c56e13b
+tailstock-base	feature.casting	settled (16,24,10,10,1,0) solids 1
+tailstock-base	feature.clamped	settled (40,60,27,40,1,4) solids 1
+tailstock-base	feature.keyed	settled (24,36,15,16,1,0) solids 1
+tailstock-base	feature.shoe	predicted (8,12,6,6,1,0) solids 1
+tailstock-base	feature.tapped	settled (32,48,23,28,1,0) solids 1
+tailstock-base	feature.tongue	settled (12,18,8,8,1,0) solids 1
+tailstock-base	inspect.agrees	yes
+tailstock-base	inspect.bbox	160.0000,180.0000,70.0000
+tailstock-base	inspect.counts	(40,60,27,40,1,4) solids 1
+tailstock-base	inspect.faces	cylinder 8, plane 19
+tailstock-base	inspect.seams	8
+tailstock-base	inspect.step.casting.agrees	yes
+tailstock-base	inspect.step.casting.counts	(16,24,10,10,1,0) solids 1
+tailstock-base	inspect.step.casting.faces	plane 10
+tailstock-base	inspect.step.casting.seams	0
+tailstock-base	inspect.step.casting.volume	1344000.0000
+tailstock-base	inspect.step.clamped.agrees	yes
+tailstock-base	inspect.step.clamped.counts	(40,60,27,40,1,4) solids 1
+tailstock-base	inspect.step.clamped.faces	cylinder 8, plane 19
+tailstock-base	inspect.step.clamped.seams	8
+tailstock-base	inspect.step.clamped.volume	1290436.5161
+tailstock-base	inspect.step.keyed.agrees	yes
+tailstock-base	inspect.step.keyed.counts	(24,36,15,16,1,0) solids 1
+tailstock-base	inspect.step.keyed.faces	plane 15
+tailstock-base	inspect.step.keyed.seams	0
+tailstock-base	inspect.step.keyed.volume	1323520.0000
+tailstock-base	inspect.step.shoe.agrees	yes
+tailstock-base	inspect.step.shoe.counts	(8,12,6,6,1,0) solids 1
+tailstock-base	inspect.step.shoe.faces	plane 6
+tailstock-base	inspect.step.shoe.seams	0
+tailstock-base	inspect.step.shoe.volume	96000.0000
+tailstock-base	inspect.step.tapped.agrees	yes
+tailstock-base	inspect.step.tapped.counts	(32,48,23,28,1,0) solids 1
+tailstock-base	inspect.step.tapped.faces	cylinder 4, plane 19
+tailstock-base	inspect.step.tapped.seams	4
+tailstock-base	inspect.step.tapped.volume	1316982.9740
+tailstock-base	inspect.step.tongue.agrees	yes
+tailstock-base	inspect.step.tongue.counts	(12,18,8,8,1,0) solids 1
+tailstock-base	inspect.step.tongue.faces	plane 8
+tailstock-base	inspect.step.tongue.seams	0
+tailstock-base	inspect.step.tongue.volume	192000.0000
+tailstock-base	inspect.volume	1290436.5161
+tailstock-base	interface.clamp	resolved to Face11 Face12 Face13 Face14
+tailstock-base	interface.seat	resolved to Face9
+tailstock-base	interface.seat-bolts	resolved to Face15 Face16 Face21 Face22
+tailstock-base	interface.way-face	resolved to Face6
+tailstock-base	kernel_budget	1/200 shared 0 repeated 1
+tailstock-base	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 5
+tailstock-base	needs-rehearsal.casting	NeedsRehearsal(BooleanWithBase)
+tailstock-base	needs-rehearsal.clamped	NeedsRehearsal(BooleanWithBase)
+tailstock-base	needs-rehearsal.keyed	NeedsRehearsal(BooleanWithBase)
+tailstock-base	needs-rehearsal.tapped	NeedsRehearsal(BooleanWithBase)
+tailstock-base	needs-rehearsal.tongue	NeedsRehearsal(BooleanWithBase)
+tailstock-base	status	built
+tailstock-body	body.bbox	160.0000,120.0000,146.0000
+tailstock-body	body.solids	1
+tailstock-body	body.valid	true
+tailstock-body	body.volume	1659958.4509
+tailstock-body	fcstd.Document.xml	4f2086746135cc9e
+tailstock-body	fcstd.Part.Shape.Map.txt	31800ad47143cbfa
+tailstock-body	fcstd.Part.Shape.brp	84807bee4832b117
+tailstock-body	fcstd.StringHasher.Table.txt	a017cf84e67e13bc
+tailstock-body	fcstd.block.AddSubShape.Map.txt	00a12442944d6cca
+tailstock-body	fcstd.block.AddSubShape.brp	81176bd5324f8c8e
+tailstock-body	fcstd.block.Shape.Map.txt	8a9f73ed463437d0
+tailstock-body	fcstd.block.Shape.brp	91d341d9bdfd87cf
+tailstock-body	fcstd.block.SuppressedShape.brp	cbf29ce484222325
+tailstock-body	fcstd.block_outline.InternalShape.brp	cbf29ce484222325
+tailstock-body	fcstd.block_outline.Shape.Map.txt	b224c5fbfef0d9db
+tailstock-body	fcstd.block_outline.Shape.brp	f4ffb71f53871b79
+tailstock-body	fcstd.bolted.AddSubShape.Map.txt	0c2b6c6cf5f75e22
+tailstock-body	fcstd.bolted.AddSubShape.brp	4b570c57eb94f0be
+tailstock-body	fcstd.bolted.Shape.Map.txt	0dfd5a8844b029b9
+tailstock-body	fcstd.bolted.Shape.brp	78f3811830b0ccb6
+tailstock-body	fcstd.bolted.SuppressedShape.brp	cbf29ce484222325
+tailstock-body	fcstd.bore_hole.AddSubShape.Map.txt	a955f7948218f4d0
+tailstock-body	fcstd.bore_hole.AddSubShape.brp	2d9ef200f042850c
+tailstock-body	fcstd.bore_hole.Shape.Map.txt	80f8b26bdf4efa1b
+tailstock-body	fcstd.bore_hole.Shape.brp	b510b2cf12b4dd9d
+tailstock-body	fcstd.bore_hole.SuppressedShape.brp	cbf29ce484222325
+tailstock-body	fcstd.bore_spot_spot.InternalShape.brp	cbf29ce484222325
+tailstock-body	fcstd.bore_spot_spot.Shape.Map.txt	aff3e6f3651fdb9a
+tailstock-body	fcstd.bore_spot_spot.Shape.brp	ef6950ab85a5f597
+tailstock-body	fcstd.clamp_circle.InternalShape.brp	cbf29ce484222325
+tailstock-body	fcstd.clamp_circle.Shape.Map.txt	2000e3493ec3561c
+tailstock-body	fcstd.clamp_circle.Shape.brp	45a5edbd89bef6a4
+tailstock-body	fcstd.clamp_hole.AddSubShape.Map.txt	fdd123f552a4af3c
+tailstock-body	fcstd.clamp_hole.AddSubShape.brp	f00d4a230c33ac9e
+tailstock-body	fcstd.clamp_hole.Shape.Map.txt	4c8f2c2abd0e385f
+tailstock-body	fcstd.clamp_hole.Shape.brp	c569210b5cd636e9
+tailstock-body	fcstd.clamp_hole.SuppressedShape.brp	cbf29ce484222325
+tailstock-body	fcstd.flange.AddSubShape.Map.txt	b353b800efdd14e6
+tailstock-body	fcstd.flange.AddSubShape.brp	154ba09117d57e49
+tailstock-body	fcstd.flange.Shape.Map.txt	07294d502b74af0f
+tailstock-body	fcstd.flange.Shape.brp	e23732524940979e
+tailstock-body	fcstd.flange.SuppressedShape.brp	cbf29ce484222325
+tailstock-body	fcstd.flange_bolts.InternalShape.brp	cbf29ce484222325
+tailstock-body	fcstd.flange_bolts.Shape.Map.txt	21f92f3c85219f81
+tailstock-body	fcstd.flange_bolts.Shape.brp	1419faba1e5c5df2
+tailstock-body	fcstd.flange_outline.InternalShape.brp	cbf29ce484222325
+tailstock-body	fcstd.flange_outline.Shape.Map.txt	ab908aef841e133f
+tailstock-body	fcstd.flange_outline.Shape.brp	3e98a5645d35fb2b
+tailstock-body	fcstd.key.AddSubShape.Map.txt	65be09cd22e40710
+tailstock-body	fcstd.key.AddSubShape.brp	f267579f5b0731b3
+tailstock-body	fcstd.key.Shape.Map.txt	be6ecd0657771702
+tailstock-body	fcstd.key.Shape.brp	e9114ec6d15bfb5d
+tailstock-body	fcstd.key.SuppressedShape.brp	cbf29ce484222325
+tailstock-body	fcstd.key_outline.InternalShape.brp	cbf29ce484222325
+tailstock-body	fcstd.key_outline.Shape.Map.txt	9aa5870d8d052ff1
+tailstock-body	fcstd.key_outline.Shape.brp	2911fe7a01457a7c
+tailstock-body	fcstd.split.AddSubShape.Map.txt	dda0e028a58431cb
+tailstock-body	fcstd.split.AddSubShape.brp	83c8e2dd9f9fe276
+tailstock-body	fcstd.split.Shape.Map.txt	338a1e669cad16c5
+tailstock-body	fcstd.split.Shape.brp	23d3a503b1785bac
+tailstock-body	fcstd.split.SuppressedShape.brp	cbf29ce484222325
+tailstock-body	fcstd.split_outline.InternalShape.brp	cbf29ce484222325
+tailstock-body	fcstd.split_outline.Shape.Map.txt	5204dcee89a7d92b
+tailstock-body	fcstd.split_outline.Shape.brp	8bb17f3ce5eda738
+tailstock-body	feature.block	predicted (8,12,6,6,1,0) solids 1
+tailstock-body	feature.bolted	settled (38,57,21,35,1,7) solids 1
+tailstock-body	feature.bore.hole	predicted (10,15,7,9,1,1) solids 1
+tailstock-body	feature.clamp-hole	settled (22,33,12,17,1,3) solids 1
+tailstock-body	feature.flange	settled (30,45,17,23,1,3) solids 1
+tailstock-body	feature.key	settled (46,69,26,41,1,7) solids 1
+tailstock-body	feature.split	settled (18,27,10,11,1,1) solids 1
+tailstock-body	inspect.agrees	yes
+tailstock-body	inspect.bbox	160.0000,120.0000,146.0000
+tailstock-body	inspect.counts	(46,69,26,41,1,7) solids 1
+tailstock-body	inspect.faces	cylinder 7, plane 19
+tailstock-body	inspect.seams	7
+tailstock-body	inspect.step.block.agrees	yes
+tailstock-body	inspect.step.block.counts	(8,12,6,6,1,0) solids 1
+tailstock-body	inspect.step.block.faces	plane 6
+tailstock-body	inspect.step.block.seams	0
+tailstock-body	inspect.step.block.volume	1440000.0000
+tailstock-body	inspect.step.bolted.agrees	yes
+tailstock-body	inspect.step.bolted.counts	(38,57,21,35,1,7) solids 1
+tailstock-body	inspect.step.bolted.faces	cylinder 7, plane 14
+tailstock-body	inspect.step.bolted.seams	7
+tailstock-body	inspect.step.bolted.volume	1652278.4509
+tailstock-body	inspect.step.bore.hole.agrees	yes
+tailstock-body	inspect.step.bore.hole.counts	(10,15,7,9,1,1) solids 1
+tailstock-body	inspect.step.bore.hole.faces	cylinder 1, plane 6
+tailstock-body	inspect.step.bore.hole.seams	1
+tailstock-body	inspect.step.bore.hole.volume	1289203.5526
+tailstock-body	inspect.step.clamp-hole.agrees	yes
+tailstock-body	inspect.step.clamp-hole.counts	(22,33,12,17,1,3) solids 1
+tailstock-body	inspect.step.clamp-hole.faces	cylinder 3, plane 9
+tailstock-body	inspect.step.clamp-hole.seams	3
+tailstock-body	inspect.step.clamp-hole.volume	1278897.0340
+tailstock-body	inspect.step.flange.agrees	yes
+tailstock-body	inspect.step.flange.counts	(30,45,17,23,1,3) solids 1
+tailstock-body	inspect.step.flange.faces	cylinder 3, plane 14
+tailstock-body	inspect.step.flange.seams	3
+tailstock-body	inspect.step.flange.volume	1662897.0340
+tailstock-body	inspect.step.key.agrees	yes
+tailstock-body	inspect.step.key.counts	(46,69,26,41,1,7) solids 1
+tailstock-body	inspect.step.key.faces	cylinder 7, plane 19
+tailstock-body	inspect.step.key.seams	7
+tailstock-body	inspect.step.key.volume	1659958.4509
+tailstock-body	inspect.step.split.agrees	yes
+tailstock-body	inspect.step.split.counts	(18,27,10,11,1,1) solids 1
+tailstock-body	inspect.step.split.faces	cylinder 1, plane 9
+tailstock-body	inspect.step.split.seams	1
+tailstock-body	inspect.step.split.volume	1284401.3007
+tailstock-body	inspect.volume	1659958.4509
+tailstock-body	interface.base	resolved to Face21
+tailstock-body	interface.bolts	resolved to Face15 Face16 Face17 Face18
+tailstock-body	interface.clamp	resolved to Face20 Face6
+tailstock-body	interface.clamp-face	resolved to Face1
+tailstock-body	interface.quill-bore	resolved to Face8
+tailstock-body	kernel_budget	3/200 shared 0 repeated 1
+tailstock-body	liveness	resolved 12 ambiguous 0 lost 0 pending 0 needs-rehearsal 5
+tailstock-body	needs-rehearsal.bolted	NeedsRehearsal(BooleanWithBase)
+tailstock-body	needs-rehearsal.clamp-hole	NeedsRehearsal(BooleanWithBase)
+tailstock-body	needs-rehearsal.flange	NeedsRehearsal(BooleanWithBase)
+tailstock-body	needs-rehearsal.key	NeedsRehearsal(BooleanWithBase)
+tailstock-body	needs-rehearsal.split	NeedsRehearsal(BooleanWithBase)
+tailstock-body	status	built
+tailstock-clamp	body.bbox	112.0000,20.0000,20.0000
+tailstock-clamp	body.solids	1
+tailstock-clamp	body.valid	true
+tailstock-clamp	body.volume	8796.4594
+tailstock-clamp	fcstd.Document.xml	67ab49006c28da64
+tailstock-clamp	fcstd.Part.Shape.Map.txt	8887de1884b75ae7
+tailstock-clamp	fcstd.Part.Shape.brp	054580eacc210b30
+tailstock-clamp	fcstd.StringHasher.Table.txt	d8bce7ac5dfefb40
+tailstock-clamp	fcstd.profile.InternalShape.brp	cbf29ce484222325
+tailstock-clamp	fcstd.profile.Shape.Map.txt	4dbde3df6dc7100a
+tailstock-clamp	fcstd.profile.Shape.brp	17a2ad8b20eb53c4
+tailstock-clamp	fcstd.screw.AddSubShape.Map.txt	45ce334aa146b373
+tailstock-clamp	fcstd.screw.AddSubShape.brp	0e555ac135cac6e2
+tailstock-clamp	fcstd.screw.Shape.Map.txt	eb10fbc0014ee3e3
+tailstock-clamp	fcstd.screw.Shape.brp	172140148a579dc6
+tailstock-clamp	fcstd.screw.SuppressedShape.brp	cbf29ce484222325
+tailstock-clamp	feature.screw	predicted (4,6,5,6,1,0) solids 1
+tailstock-clamp	inspect.agrees	yes
+tailstock-clamp	inspect.bbox	112.0000,20.0000,20.0000
+tailstock-clamp	inspect.counts	(4,6,5,6,1,0) solids 1
+tailstock-clamp	inspect.faces	cylinder 2, plane 3
+tailstock-clamp	inspect.seams	2
+tailstock-clamp	inspect.step.screw.agrees	yes
+tailstock-clamp	inspect.step.screw.counts	(4,6,5,6,1,0) solids 1
+tailstock-clamp	inspect.step.screw.faces	cylinder 2, plane 3
+tailstock-clamp	inspect.step.screw.seams	2
+tailstock-clamp	inspect.step.screw.volume	8796.4594
+tailstock-clamp	inspect.volume	8796.4594
+tailstock-clamp	interface.seat	resolved to Face3
+tailstock-clamp	interface.shank	resolved to Face4
+tailstock-clamp	kernel_budget	1/200 shared 0 repeated 1
+tailstock-clamp	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+tailstock-clamp	status	built
+tailstock-quill	body.bbox	160.0000,40.0000,40.0000
+tailstock-quill	body.solids	1
+tailstock-quill	body.valid	true
+tailstock-quill	body.volume	173193.8503
+tailstock-quill	fcstd.Document.xml	fadbce4b52a30fd9
+tailstock-quill	fcstd.Part.Shape.Map.txt	dbd4ee9f1af7127b
+tailstock-quill	fcstd.Part.Shape.brp	b877b0b3975390dd
+tailstock-quill	fcstd.StringHasher.Table.txt	9ba29a9910ba190c
+tailstock-quill	fcstd.bored.AddSubShape.Map.txt	291cd8711d987f3c
+tailstock-quill	fcstd.bored.AddSubShape.brp	c310b3c5c93886d4
+tailstock-quill	fcstd.bored.Shape.Map.txt	8a5cd7faace57463
+tailstock-quill	fcstd.bored.Shape.brp	d20c301757ef60c1
+tailstock-quill	fcstd.bored.SuppressedShape.brp	cbf29ce484222325
+tailstock-quill	fcstd.bores.InternalShape.brp	cbf29ce484222325
+tailstock-quill	fcstd.bores.Shape.Map.txt	3a19ac0c9e27d9fa
+tailstock-quill	fcstd.bores.Shape.brp	b706a3de6d4e8215
+tailstock-quill	fcstd.keyed.AddSubShape.Map.txt	8a54af74c6c478f5
+tailstock-quill	fcstd.keyed.AddSubShape.brp	c0bd4e6400a7cbd4
+tailstock-quill	fcstd.keyed.Shape.Map.txt	9fc3dd6bf2dad55b
+tailstock-quill	fcstd.keyed.Shape.brp	0acd39ccd800bd24
+tailstock-quill	fcstd.keyed.SuppressedShape.brp	cbf29ce484222325
+tailstock-quill	fcstd.keyway.InternalShape.brp	cbf29ce484222325
+tailstock-quill	fcstd.keyway.Shape.Map.txt	475bf5cc5e0d7e8d
+tailstock-quill	fcstd.keyway.Shape.brp	42a611fa31a0b9ae
+tailstock-quill	fcstd.profile.InternalShape.brp	cbf29ce484222325
+tailstock-quill	fcstd.profile.Shape.Map.txt	b224c5fbfef0d9db
+tailstock-quill	fcstd.profile.Shape.brp	06e2ae85a4a2d0a8
+tailstock-quill	fcstd.quill.AddSubShape.Map.txt	c55dfdf9878d973a
+tailstock-quill	fcstd.quill.AddSubShape.brp	988c39402d307aba
+tailstock-quill	fcstd.quill.Shape.Map.txt	087fe91eab2bec2a
+tailstock-quill	fcstd.quill.Shape.brp	e54949616a553f3b
+tailstock-quill	fcstd.quill.SuppressedShape.brp	cbf29ce484222325
+tailstock-quill	feature.bored	settled (8,12,8,12,1,1) solids 1
+tailstock-quill	feature.keyed	settled (18,26,13,18,1,1) solids 1
+tailstock-quill	feature.quill	predicted (2,3,3,3,1,0) solids 1
+tailstock-quill	inspect.agrees	yes
+tailstock-quill	inspect.bbox	160.0000,40.0000,40.0000
+tailstock-quill	inspect.counts	(18,26,13,18,1,1) solids 1
+tailstock-quill	inspect.faces	cone 1, cylinder 3, plane 9
+tailstock-quill	inspect.seams	4
+tailstock-quill	inspect.step.bored.agrees	yes
+tailstock-quill	inspect.step.bored.counts	(8,12,8,12,1,1) solids 1
+tailstock-quill	inspect.step.bored.faces	cone 1, cylinder 3, plane 4
+tailstock-quill	inspect.step.bored.seams	4
+tailstock-quill	inspect.step.bored.volume	176286.5343
+tailstock-quill	inspect.step.keyed.agrees	yes
+tailstock-quill	inspect.step.keyed.counts	(18,26,13,18,1,1) solids 1
+tailstock-quill	inspect.step.keyed.faces	cone 1, cylinder 3, plane 9
+tailstock-quill	inspect.step.keyed.seams	4
+tailstock-quill	inspect.step.keyed.volume	173193.8503
+tailstock-quill	inspect.step.quill.agrees	yes
+tailstock-quill	inspect.step.quill.counts	(2,3,3,3,1,0) solids 1
+tailstock-quill	inspect.step.quill.faces	cylinder 1, plane 2
+tailstock-quill	inspect.step.quill.seams	1
+tailstock-quill	inspect.step.quill.volume	201061.9298
+tailstock-quill	inspect.volume	173193.8503
+tailstock-quill	interface.barrel	resolved to Face2
+tailstock-quill	interface.key	resolved to Face11
+tailstock-quill	interface.socket	resolved to Edge2
+tailstock-quill	kernel_budget	1/200 shared 0 repeated 1
+tailstock-quill	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 2
+tailstock-quill	needs-rehearsal.bored	NeedsRehearsal(BooleanWithBase)
+tailstock-quill	needs-rehearsal.keyed	NeedsRehearsal(BooleanWithBase)
+tailstock-quill	status	built
