@@ -77,8 +77,9 @@ pub(crate) struct Budget {
     forks: Cell<usize>,
     schema: RefCell<Option<String>>,
     runs: RefCell<Vec<Run>>,
-    /// Whether runs and validity are kept on disk (`CAD_RUN_CACHE=on`, or a
-    /// store given).
+    /// Whether runs and validity are kept on disk beside the build
+    /// (`CAD_RUN_CACHE=on`); the shared store keeps runs only, and only a
+    /// kernel's that keeps runs.
     disk: bool,
     /// The shared store, if any: its directory and the salt of its keys.
     store: Option<Store>,
@@ -108,7 +109,7 @@ impl Budget {
             forks: Cell::new(0),
             schema: RefCell::new(None),
             runs: RefCell::new(Vec::new()),
-            disk: store.is_some() || std::env::var("CAD_RUN_CACHE").is_ok_and(|v| v.trim() == "on"),
+            disk: std::env::var("CAD_RUN_CACHE").is_ok_and(|v| v.trim() == "on"),
             store,
             from_step: false,
             valid: RefCell::new(BTreeMap::new()),
@@ -126,7 +127,6 @@ impl Budget {
     /// with `salt`.
     #[cfg(test)]
     pub(crate) fn stored_in(mut self, root: &Path, salt: &str) -> Budget {
-        self.disk = true;
         self.store = Some(Store {
             root: root.to_path_buf(),
             salt: salt.to_owned(),
