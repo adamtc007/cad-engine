@@ -18,21 +18,35 @@ if [[ "${CAD_RUN_CACHE:-}" != off ]]; then
       echo Cargo.lock; } | LC_ALL=C sort | xargs shasum -a 256 | shasum -a 256 | cut -d' ' -f1)
   export CAD_RUN_CACHE_DIR CAD_RUN_CACHE_SALT
 fi
-GATE_STAGES=()
+GATE_NAMES=()
+GATE_SECS=()
+GATE_FAILED=()
 GATE_START=$SECONDS
 
 stage() {
   local name=$1 began=$SECONDS rc=0
   shift
   "$@" || rc=$?
-  GATE_STAGES+=("$(printf '%-34s %5d s%s' "$name" $((SECONDS - began)) "$([[ $rc -ne 0 ]] && echo '  FAILED')")")
+  GATE_NAMES+=("$name")
+  GATE_SECS+=($((SECONDS - began)))
+  GATE_FAILED+=($rc)
   return $rc
 }
 
+# The table, then the one line a receipt quotes:
+#   <tier> total: Ns, K stages, F failed; slowest: <stage> Ns, <stage> Ns, <stage> Ns
 gate_table() {
-  local line
-  echo "---- stage timing ($(basename "$0"))"
-  for line in "${GATE_STAGES[@]}"; do echo "  $line"; done
-  printf '  %-34s %5d s\n' total $((SECONDS - GATE_START))
+  local i failed=0 tier slowest
+  tier=$(basename "$0" .sh)
+  echo "---- stage timing ($tier)"
+  for i in "${!GATE_NAMES[@]}"; do
+    printf '  %-44s %5d s%s\n' "${GATE_NAMES[$i]}" "${GATE_SECS[$i]}" \
+      "$([[ ${GATE_FAILED[$i]} -ne 0 ]] && echo '  FAILED')"
+    [[ ${GATE_FAILED[$i]} -ne 0 ]] && failed=$((failed + 1))
+  done
+  printf '  %-44s %5d s\n' total $((SECONDS - GATE_START))
+  slowest=$(for i in "${!GATE_NAMES[@]}"; do printf '%s\t%s\n' "${GATE_SECS[$i]}" "${GATE_NAMES[$i]}"; done |
+    sort -rn | head -3 | awk -F'\t' '{printf "%s%s %ds", (NR > 1 ? ", " : ""), $2, $1}')
+  echo "$tier total: $((SECONDS - GATE_START))s, ${#GATE_NAMES[@]} stages, $failed failed; slowest: ${slowest:-none}"
 }
 trap gate_table EXIT
