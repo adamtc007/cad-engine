@@ -106,3 +106,23 @@ fn the_cross_slide_rides_the_dovetail_and_carries_the_t_slot() {
     let kinds: Vec<&str> = o.interfaces().iter().map(|i| i.kind).collect();
     assert_eq!(kinds, ["face", "face", "bolt-circle", "face"]);
 }
+
+/// The tool post: a block on the cross-slide's top, its two bolts' holes on
+/// the T-nut's, a step at its front whose floor is the tool's seat, 118 up,
+/// so a 12 mm tool's top is at the centre's height, 130 above the way.
+#[test]
+fn the_tool_post_seats_its_tool_on_centre() {
+    let pi = std::f64::consts::PI;
+    let want = 40.0 * 60.0 * 90.0
+        - 40.0 * 20.0 * 23.0
+        - 2.0 * pi * 5.5_f64.powi(2) * 90.0
+        - 2.0 * pi * 3.4_f64.powi(2) * 15.0;
+    let o = part(
+        "carriage-tool-post.cad",
+        want,
+        &["foot", "t-bolt", "tool-seat"],
+    );
+    assert_eq!(o.kernel().unwrap().bbox, [40.0, 60.0, 90.0]);
+    let kinds: Vec<&str> = o.interfaces().iter().map(|i| i.kind).collect();
+    assert_eq!(kinds, ["face", "bolt-circle", "face"]);
+}
