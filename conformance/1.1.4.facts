@@ -123,7 +123,7 @@ bearing-shell	status	built
 bed	body.bbox	600.0000,240.0000,160.0000
 bed	body.solids	1
 bed	body.valid	true
-bed	body.volume	16166194.4610
+bed	body.volume	16161836.4437
 bed	dimension.overall-height	Some(160.0) drawn Some("160.00 mm")
 bed	dimension.overall-length	Some(600.0) drawn Some("600.00 mm")
 bed	dimension.overall-width	Some(240.0) drawn Some("240.00 mm")
@@ -132,7 +132,7 @@ bed	dimension.seat-bolts-by	Some(136.0) drawn Some("136.00 mm")
 bed	dimension.seat-length	Some(220.0) drawn Some("220.00 mm")
 bed	dimension.track-width	Some(120.0) drawn Some("120.00 mm")
 bed	dimension.way-width	Some(60.0) drawn Some("60.00 mm")
-bed	export.bed.dxf	72c446f59eb1d35d
+bed	export.bed.dxf	53a32da9a8329783
 bed	fcstd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 bed	fcstd.BoxCorners	08f5814c57018e4b
 bed	fcstd.BoxCorners1	3e45685fc91647e1
@@ -142,11 +142,11 @@ bed	fcstd.BoxCorners4	7fd43e246a6303bb
 bed	fcstd.BoxCorners5	7fd43e246a6303bb
 bed	fcstd.BoxCorners6	3e45685fc91647e1
 bed	fcstd.BoxCorners7	3e45685fc91647e1
-bed	fcstd.Document.xml	dcd91b22a93ad385
+bed	fcstd.Document.xml	9fdf1d2baa916398
 bed	fcstd.FCPAT.pat	2fc9cf25753df5a4
-bed	fcstd.Part.Shape.Map.txt	96c552f7f3eeda04
-bed	fcstd.Part.Shape.brp	6d9d19c0d3a4dec6
-bed	fcstd.StringHasher.Table.txt	08a022f75984fe1e
+bed	fcstd.Part.Shape.Map.txt	82ae080e3708750a
+bed	fcstd.Part.Shape.brp	7aba83ebe6100bf4
+bed	fcstd.StringHasher.Table.txt	6c99fdc80fe40e95
 bed	fcstd.across_the_ways.Shape.brp	5f6f0bcc7a7435e7
 bed	fcstd.bed.AddSubShape.Map.txt	00a12442944d6cca
 bed	fcstd.bed.AddSubShape.brp	0bfc9a6d85e78930
@@ -172,6 +172,14 @@ bed	fcstd.left_foot.SuppressedShape.brp	cbf29ce484222325
 bed	fcstd.left_foot_outline.InternalShape.brp	cbf29ce484222325
 bed	fcstd.left_foot_outline.Shape.Map.txt	bed97fd07a00f6e5
 bed	fcstd.left_foot_outline.Shape.brp	5aa64ff0bb32c22e
+bed	fcstd.left_track_tapped_hole.AddSubShape.Map.txt	5d97807f3cdade08
+bed	fcstd.left_track_tapped_hole.AddSubShape.brp	35353269e4945f81
+bed	fcstd.left_track_tapped_hole.Shape.Map.txt	d1f846b3996b21cf
+bed	fcstd.left_track_tapped_hole.Shape.brp	0b653116ca52fb02
+bed	fcstd.left_track_tapped_hole.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.left_track_tapped_spot_spot.InternalShape.brp	cbf29ce484222325
+bed	fcstd.left_track_tapped_spot_spot.Shape.Map.txt	6bcc34ec6a692b83
+bed	fcstd.left_track_tapped_spot_spot.Shape.brp	617b8457c68241be
 bed	fcstd.overall_height.SavedGeometry.0.brp	125b4deda2b3efde
 bed	fcstd.overall_height.SavedGeometry.1.brp	4a9a07e6e87137e5
 bed	fcstd.overall_length.SavedGeometry.0.brp	b3d3d6ce03df149d
@@ -194,6 +202,14 @@ bed	fcstd.right_foot.SuppressedShape.brp	cbf29ce484222325
 bed	fcstd.right_foot_outline.InternalShape.brp	cbf29ce484222325
 bed	fcstd.right_foot_outline.Shape.Map.txt	ab908aef841e133f
 bed	fcstd.right_foot_outline.Shape.brp	8a9f9b698768ef58
+bed	fcstd.right_track_tapped_hole.AddSubShape.Map.txt	10873cab4ae8f462
+bed	fcstd.right_track_tapped_hole.AddSubShape.brp	ce58ad969f4adaa1
+bed	fcstd.right_track_tapped_hole.Shape.Map.txt	e3c19a77d0baf5f3
+bed	fcstd.right_track_tapped_hole.Shape.brp	fec9c9d8739fce83
+bed	fcstd.right_track_tapped_hole.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.right_track_tapped_spot_spot.InternalShape.brp	cbf29ce484222325
+bed	fcstd.right_track_tapped_spot_spot.Shape.Map.txt	3642e5feb2a69791
+bed	fcstd.right_track_tapped_spot_spot.Shape.brp	8bcb30a0feed2dfe
 bed	fcstd.seat_block.AddSubShape.Map.txt	110ac838b3cd8979
 bed	fcstd.seat_block.AddSubShape.brp	d8b610c88fac7d89
 bed	fcstd.seat_block.Shape.Map.txt	6c88bba9b3342358
@@ -211,26 +227,28 @@ bed	fcstd.seat_outline.Shape.brp	327e59275ac20b9f
 bed	fcstd.simple.svg	09130648a6a0f641
 bed	fcstd.tapped_hole.AddSubShape.Map.txt	87cfa2c9878b58b1
 bed	fcstd.tapped_hole.AddSubShape.brp	618c467d0ea8272f
-bed	fcstd.tapped_hole.Shape.Map.txt	1c404922c9241f2e
+bed	fcstd.tapped_hole.Shape.Map.txt	c016b94f83d8fd42
 bed	fcstd.tapped_hole.Shape.brp	dae3eeaeeac99251
 bed	fcstd.tapped_hole.SuppressedShape.brp	cbf29ce484222325
 bed	fcstd.tapped_spot_spot.InternalShape.brp	cbf29ce484222325
 bed	fcstd.tapped_spot_spot.Shape.Map.txt	be0559111b179abd
 bed	fcstd.tapped_spot_spot.Shape.brp	d9dee4817ee7c733
-bed	fcstd.track_width.SavedGeometry.0.brp	fa1a117f8c2436c4
-bed	fcstd.way_width.SavedGeometry.0.brp	98be91d0ab9e56e0
+bed	fcstd.track_width.SavedGeometry.0.brp	576a8fb66f699875
+bed	fcstd.way_width.SavedGeometry.0.brp	82e9fbc4a62a6be8
 bed	feature.bed	predicted (8,12,6,6,1,0) solids 1
 bed	feature.front-rail	settled (12,18,8,8,1,0) solids 1
 bed	feature.left-foot	settled (20,30,12,12,1,0) solids 1
+bed	feature.left-track-tapped.hole	settled (46,70,33,42,1,1) solids 1
 bed	feature.rear-rail	settled (16,24,10,10,1,0) solids 1
 bed	feature.right-foot	settled (24,36,14,14,1,0) solids 1
+bed	feature.right-track-tapped.hole	settled (54,82,41,54,1,1) solids 1
 bed	feature.seat-block	settled (30,46,17,18,1,1) solids 1
 bed	feature.tapped.hole	settled (38,58,25,30,1,1) solids 1
 bed	inspect.agrees	yes
 bed	inspect.bbox	600.0000,240.0000,160.0000
-bed	inspect.counts	(38,58,25,30,1,1) solids 1
-bed	inspect.faces	cylinder 4, plane 21
-bed	inspect.seams	4
+bed	inspect.counts	(54,82,41,54,1,1) solids 1
+bed	inspect.faces	cylinder 12, plane 29
+bed	inspect.seams	12
 bed	inspect.step.bed.agrees	yes
 bed	inspect.step.bed.counts	(8,12,6,6,1,0) solids 1
 bed	inspect.step.bed.faces	plane 6
@@ -246,6 +264,11 @@ bed	inspect.step.left-foot.counts	(20,30,12,12,1,0) solids 1
 bed	inspect.step.left-foot.faces	plane 12
 bed	inspect.step.left-foot.seams	0
 bed	inspect.step.left-foot.volume	14400000.0000
+bed	inspect.step.left-track-tapped.hole.agrees	yes
+bed	inspect.step.left-track-tapped.hole.counts	(46,70,33,42,1,1) solids 1
+bed	inspect.step.left-track-tapped.hole.faces	cylinder 8, plane 25
+bed	inspect.step.left-track-tapped.hole.seams	8
+bed	inspect.step.left-track-tapped.hole.volume	16164015.4523
 bed	inspect.step.rear-rail.agrees	yes
 bed	inspect.step.rear-rail.counts	(16,24,10,10,1,0) solids 1
 bed	inspect.step.rear-rail.faces	plane 10
@@ -256,6 +279,11 @@ bed	inspect.step.right-foot.counts	(24,36,14,14,1,0) solids 1
 bed	inspect.step.right-foot.faces	plane 14
 bed	inspect.step.right-foot.seams	0
 bed	inspect.step.right-foot.volume	15120000.0000
+bed	inspect.step.right-track-tapped.hole.agrees	yes
+bed	inspect.step.right-track-tapped.hole.counts	(54,82,41,54,1,1) solids 1
+bed	inspect.step.right-track-tapped.hole.faces	cylinder 12, plane 29
+bed	inspect.step.right-track-tapped.hole.seams	12
+bed	inspect.step.right-track-tapped.hole.volume	16161836.4437
 bed	inspect.step.seat-block.agrees	yes
 bed	inspect.step.seat-block.counts	(30,46,17,18,1,1) solids 1
 bed	inspect.step.seat-block.faces	plane 17
@@ -266,36 +294,40 @@ bed	inspect.step.tapped.hole.counts	(38,58,25,30,1,1) solids 1
 bed	inspect.step.tapped.hole.faces	cylinder 4, plane 21
 bed	inspect.step.tapped.hole.seams	4
 bed	inspect.step.tapped.hole.volume	16166194.4610
-bed	inspect.volume	16166194.4610
+bed	inspect.volume	16161836.4437
 bed	interface.feet	resolved to Face1 Face8
 bed	interface.front-way	resolved to Face10
 bed	interface.front-way-side	resolved to Face14
+bed	interface.left-track-bolts	resolved to Face22 Face23 Face26 Face27
 bed	interface.rear-way	resolved to Face13
 bed	interface.rear-way-side	resolved to Face16
+bed	interface.right-track-bolts	resolved to Face24 Face25 Face28 Face29
 bed	interface.seat	resolved to Face12
 bed	interface.seat-bolts	resolved to Face18 Face19 Face20 Face21
 bed	interface.track	resolved to Face15
-bed	kernel_budget	3/200 shared 0 repeated 0
-bed	liveness	resolved 31 ambiguous 0 lost 0 pending 0 needs-rehearsal 6
+bed	kernel_budget	5/200 shared 0 repeated 0
+bed	liveness	resolved 37 ambiguous 0 lost 0 pending 0 needs-rehearsal 8
 bed	needs-rehearsal.front-rail	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.left-foot	NeedsRehearsal(BooleanWithBase)
+bed	needs-rehearsal.left-track-tapped.hole	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.rear-rail	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.right-foot	NeedsRehearsal(BooleanWithBase)
+bed	needs-rehearsal.right-track-tapped.hole	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.seat-block	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.tapped.hole	NeedsRehearsal(BooleanWithBase)
 bed	status	built
-carriage	assembly	3 instances, volume 957215.5636, dof AssemblyDofFacts { instances: 3, grounded: 1, removed: 11, mobility: 1, pending: 0, after: [("on-the-floor", 9), ("on-the-flank", 7), ("post-seated", 4), ("post-bolted", 1)], each: [InstanceDofFacts { name: "saddle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "tool-post-1", dof: 0, freedoms: [], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+carriage	assembly	3 instances, volume 956273.0858, dof AssemblyDofFacts { instances: 3, grounded: 1, removed: 11, mobility: 1, pending: 0, after: [("on-the-floor", 9), ("on-the-flank", 7), ("post-seated", 4), ("post-bolted", 1)], each: [InstanceDofFacts { name: "saddle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "tool-post-1", dof: 0, freedoms: [], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 carriage	body.bbox	120.0000,210.0000,161.0000
 carriage	body.solids	3
 carriage	body.valid	true
-carriage	body.volume	957215.5636
+carriage	body.volume	956273.0858
 carriage	dimension.seat-height	Some(118.0) drawn Some("118.00 mm")
 carriage	dimension.slide-height	Some(28.0) drawn Some("28.00 mm")
 carriage	export.carriage.dxf	98969a70bc833ef0
 carriage	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 carriage	fcstd.Assembly.FCStd.BoxCorners	61db942c2d4d0d63
 carriage	fcstd.Assembly.FCStd.BoxCorners1	cd8c7cc3a09b648a
-carriage	fcstd.Assembly.FCStd.Document.xml	52ee9a989b92d3b7
+carriage	fcstd.Assembly.FCStd.Document.xml	ab785d86511f9e97
 carriage	fcstd.Assembly.FCStd.FCPAT.pat	2fc9cf25753df5a4
 carriage	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 carriage	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
@@ -360,13 +392,13 @@ carriage	fcstd.carriage-cross-slide/Part.FCStd.undercut.SuppressedShape.brp	cbf2
 carriage	fcstd.carriage-cross-slide/Part.FCStd.undercut_outline.InternalShape.brp	cbf29ce484222325
 carriage	fcstd.carriage-cross-slide/Part.FCStd.undercut_outline.Shape.Map.txt	bed97fd07a00f6e5
 carriage	fcstd.carriage-cross-slide/Part.FCStd.undercut_outline.Shape.brp	458643e80809faf5
-carriage	fcstd.carriage-saddle/Part.FCStd.Document.xml	f6b8b4ceebe0bee7
-carriage	fcstd.carriage-saddle/Part.FCStd.Part.Shape.Map.txt	9d5654cb12c0100c
-carriage	fcstd.carriage-saddle/Part.FCStd.Part.Shape.brp	189bd9d57c09b3a1
-carriage	fcstd.carriage-saddle/Part.FCStd.StringHasher.Table.txt	a66e4712ca41829c
+carriage	fcstd.carriage-saddle/Part.FCStd.Document.xml	0cb01fcf7c9303b6
+carriage	fcstd.carriage-saddle/Part.FCStd.Part.Shape.Map.txt	3641c2a5485e0756
+carriage	fcstd.carriage-saddle/Part.FCStd.Part.Shape.brp	c138490d835115e4
+carriage	fcstd.carriage-saddle/Part.FCStd.StringHasher.Table.txt	ebd055ff2ec488e4
 carriage	fcstd.carriage-saddle/Part.FCStd.boss.AddSubShape.Map.txt	7e16eda6adf0e692
 carriage	fcstd.carriage-saddle/Part.FCStd.boss.AddSubShape.brp	2720c192734e3054
-carriage	fcstd.carriage-saddle/Part.FCStd.boss.Shape.Map.txt	a414a2dd8c0b0456
+carriage	fcstd.carriage-saddle/Part.FCStd.boss.Shape.Map.txt	c6b72a1397ee1626
 carriage	fcstd.carriage-saddle/Part.FCStd.boss.Shape.brp	a92215ef69723c73
 carriage	fcstd.carriage-saddle/Part.FCStd.boss.SuppressedShape.brp	cbf29ce484222325
 carriage	fcstd.carriage-saddle/Part.FCStd.boss_outline.InternalShape.brp	cbf29ce484222325
@@ -380,6 +412,14 @@ carriage	fcstd.carriage-saddle/Part.FCStd.bridge.SuppressedShape.brp	cbf29ce4842
 carriage	fcstd.carriage-saddle/Part.FCStd.bridge_outline.InternalShape.brp	cbf29ce484222325
 carriage	fcstd.carriage-saddle/Part.FCStd.bridge_outline.Shape.Map.txt	5204dcee89a7d92b
 carriage	fcstd.carriage-saddle/Part.FCStd.bridge_outline.Shape.brp	b23671cc3fe8b1fd
+carriage	fcstd.carriage-saddle/Part.FCStd.nut_tapped_hole.AddSubShape.Map.txt	6867b1de99939b8f
+carriage	fcstd.carriage-saddle/Part.FCStd.nut_tapped_hole.AddSubShape.brp	f21ae7dce235ca50
+carriage	fcstd.carriage-saddle/Part.FCStd.nut_tapped_hole.Shape.Map.txt	988fff0ac4bbdb06
+carriage	fcstd.carriage-saddle/Part.FCStd.nut_tapped_hole.Shape.brp	b9b20ef300246fd3
+carriage	fcstd.carriage-saddle/Part.FCStd.nut_tapped_hole.SuppressedShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-saddle/Part.FCStd.nut_tapped_spot_spot.InternalShape.brp	cbf29ce484222325
+carriage	fcstd.carriage-saddle/Part.FCStd.nut_tapped_spot_spot.Shape.Map.txt	21f92f3c85219f81
+carriage	fcstd.carriage-saddle/Part.FCStd.nut_tapped_spot_spot.Shape.brp	44d0bf31c472cb88
 carriage	fcstd.carriage-saddle/Part.FCStd.shoe.AddSubShape.Map.txt	00a12442944d6cca
 carriage	fcstd.carriage-saddle/Part.FCStd.shoe.AddSubShape.brp	269270edb09aa392
 carriage	fcstd.carriage-saddle/Part.FCStd.shoe.Shape.Map.txt	8a9f73ed463437d0
@@ -478,9 +518,9 @@ carriage	inspect.carriage-cross-slide.step.undercut.volume	140400.0000
 carriage	inspect.carriage-cross-slide.volume	143946.0399
 carriage	inspect.carriage-saddle.agrees	yes
 carriage	inspect.carriage-saddle.bbox	120.0000,210.0000,50.0000
-carriage	inspect.carriage-saddle.counts	(36,54,21,22,1,0) solids 1
-carriage	inspect.carriage-saddle.faces	plane 21
-carriage	inspect.carriage-saddle.seams	0
+carriage	inspect.carriage-saddle.counts	(44,66,29,34,1,0) solids 1
+carriage	inspect.carriage-saddle.faces	cylinder 4, plane 25
+carriage	inspect.carriage-saddle.seams	4
 carriage	inspect.carriage-saddle.step.boss.agrees	yes
 carriage	inspect.carriage-saddle.step.boss.counts	(36,54,21,22,1,0) solids 1
 carriage	inspect.carriage-saddle.step.boss.faces	plane 21
@@ -491,6 +531,11 @@ carriage	inspect.carriage-saddle.step.bridge.counts	(20,30,12,12,1,0) solids 1
 carriage	inspect.carriage-saddle.step.bridge.faces	plane 12
 carriage	inspect.carriage-saddle.step.bridge.seams	0
 carriage	inspect.carriage-saddle.step.bridge.volume	648000.0000
+carriage	inspect.carriage-saddle.step.nut-tapped.hole.agrees	yes
+carriage	inspect.carriage-saddle.step.nut-tapped.hole.counts	(44,66,29,34,1,0) solids 1
+carriage	inspect.carriage-saddle.step.nut-tapped.hole.faces	cylinder 4, plane 25
+carriage	inspect.carriage-saddle.step.nut-tapped.hole.seams	4
+carriage	inspect.carriage-saddle.step.nut-tapped.hole.volume	632922.5222
 carriage	inspect.carriage-saddle.step.shoe.agrees	yes
 carriage	inspect.carriage-saddle.step.shoe.counts	(8,12,6,6,1,0) solids 1
 carriage	inspect.carriage-saddle.step.shoe.faces	plane 6
@@ -506,7 +551,7 @@ carriage	inspect.carriage-saddle.step.tongue.counts	(12,18,8,8,1,0) solids 1
 carriage	inspect.carriage-saddle.step.tongue.faces	plane 8
 carriage	inspect.carriage-saddle.step.tongue.seams	0
 carriage	inspect.carriage-saddle.step.tongue.volume	144000.0000
-carriage	inspect.carriage-saddle.volume	633865.0000
+carriage	inspect.carriage-saddle.volume	632922.5222
 carriage	inspect.carriage-tool-post.agrees	yes
 carriage	inspect.carriage-tool-post.bbox	40.0000,60.0000,90.0000
 carriage	inspect.carriage-tool-post.counts	(20,30,14,20,1,2) solids 1
@@ -534,8 +579,9 @@ carriage	inspect.carriage-tool-post.step.strapped.seams	4
 carriage	inspect.carriage-tool-post.step.strapped.volume	179404.5237
 carriage	inspect.carriage-tool-post.volume	179404.5237
 carriage	instance.cross-slide-1	carriage-cross-slide ok bbox Some(([30.0, 20.0, 23.0], [90.0, 140.0, 51.0])) volume Some(143946.0399)
-carriage	instance.saddle-1	carriage-saddle ok bbox Some(([0.0, -10.0, -20.0], [120.0, 200.0, 30.0])) volume Some(633865.0)
+carriage	instance.saddle-1	carriage-saddle ok bbox Some(([0.0, -10.0, -20.0], [120.0, 200.0, 30.0])) volume Some(632922.5222)
 carriage	instance.tool-post-1	carriage-tool-post ok bbox Some(([40.0, 40.0, 51.0], [80.0, 100.0, 141.0])) volume Some(179404.5237)
+carriage	interface.nut-bolts	exposed from `saddle-1`: resolved in its part's own build
 carriage	interface.nut-seat	exposed from `saddle-1`: resolved in its part's own build
 carriage	interface.saddle	exposed from `saddle-1`: resolved in its part's own build
 carriage	interface.tongue-side	exposed from `saddle-1`: resolved in its part's own build
@@ -543,14 +589,15 @@ carriage	interface.tool-seat	exposed from `tool-post-1`: resolved in its part's 
 carriage	interference.cross-slide-1.tool-post-1	0.0000 interferes false
 carriage	interference.saddle-1.cross-slide-1	0.0000 interferes false
 carriage	interference.saddle-1.tool-post-1	clear by bounds
-carriage	kernel_budget	7/200 shared 0 repeated 3
-carriage	liveness	resolved 34 ambiguous 0 lost 0 pending 0 needs-rehearsal 10
+carriage	kernel_budget	8/200 shared 0 repeated 3
+carriage	liveness	resolved 38 ambiguous 0 lost 0 pending 0 needs-rehearsal 11
 carriage	needs-rehearsal.carriage-cross-slide.t-nut	NeedsRehearsal(BooleanWithBase)
 carriage	needs-rehearsal.carriage-cross-slide.tapped	NeedsRehearsal(BooleanWithBase)
 carriage	needs-rehearsal.carriage-cross-slide.tongued	NeedsRehearsal(BooleanWithBase)
 carriage	needs-rehearsal.carriage-cross-slide.undercut	NeedsRehearsal(BooleanWithBase)
 carriage	needs-rehearsal.carriage-saddle.boss	NeedsRehearsal(BooleanWithBase)
 carriage	needs-rehearsal.carriage-saddle.bridge	NeedsRehearsal(BooleanWithBase)
+carriage	needs-rehearsal.carriage-saddle.nut-tapped.hole	NeedsRehearsal(BooleanWithBase)
 carriage	needs-rehearsal.carriage-saddle.slide.slot	NeedsRehearsal(BooleanWithBase)
 carriage	needs-rehearsal.carriage-saddle.tongue	NeedsRehearsal(BooleanWithBase)
 carriage	needs-rehearsal.carriage-tool-post.step	NeedsRehearsal(BooleanWithBase)
@@ -668,14 +715,14 @@ carriage-cross-slide	status	built
 carriage-saddle	body.bbox	120.0000,210.0000,50.0000
 carriage-saddle	body.solids	1
 carriage-saddle	body.valid	true
-carriage-saddle	body.volume	633865.0000
-carriage-saddle	fcstd.Document.xml	f6b8b4ceebe0bee7
-carriage-saddle	fcstd.Part.Shape.Map.txt	9d5654cb12c0100c
-carriage-saddle	fcstd.Part.Shape.brp	189bd9d57c09b3a1
-carriage-saddle	fcstd.StringHasher.Table.txt	a66e4712ca41829c
+carriage-saddle	body.volume	632922.5222
+carriage-saddle	fcstd.Document.xml	0cb01fcf7c9303b6
+carriage-saddle	fcstd.Part.Shape.Map.txt	3641c2a5485e0756
+carriage-saddle	fcstd.Part.Shape.brp	c138490d835115e4
+carriage-saddle	fcstd.StringHasher.Table.txt	ebd055ff2ec488e4
 carriage-saddle	fcstd.boss.AddSubShape.Map.txt	7e16eda6adf0e692
 carriage-saddle	fcstd.boss.AddSubShape.brp	2720c192734e3054
-carriage-saddle	fcstd.boss.Shape.Map.txt	a414a2dd8c0b0456
+carriage-saddle	fcstd.boss.Shape.Map.txt	c6b72a1397ee1626
 carriage-saddle	fcstd.boss.Shape.brp	a92215ef69723c73
 carriage-saddle	fcstd.boss.SuppressedShape.brp	cbf29ce484222325
 carriage-saddle	fcstd.boss_outline.InternalShape.brp	cbf29ce484222325
@@ -689,6 +736,14 @@ carriage-saddle	fcstd.bridge.SuppressedShape.brp	cbf29ce484222325
 carriage-saddle	fcstd.bridge_outline.InternalShape.brp	cbf29ce484222325
 carriage-saddle	fcstd.bridge_outline.Shape.Map.txt	5204dcee89a7d92b
 carriage-saddle	fcstd.bridge_outline.Shape.brp	b23671cc3fe8b1fd
+carriage-saddle	fcstd.nut_tapped_hole.AddSubShape.Map.txt	6867b1de99939b8f
+carriage-saddle	fcstd.nut_tapped_hole.AddSubShape.brp	f21ae7dce235ca50
+carriage-saddle	fcstd.nut_tapped_hole.Shape.Map.txt	988fff0ac4bbdb06
+carriage-saddle	fcstd.nut_tapped_hole.Shape.brp	b9b20ef300246fd3
+carriage-saddle	fcstd.nut_tapped_hole.SuppressedShape.brp	cbf29ce484222325
+carriage-saddle	fcstd.nut_tapped_spot_spot.InternalShape.brp	cbf29ce484222325
+carriage-saddle	fcstd.nut_tapped_spot_spot.Shape.Map.txt	21f92f3c85219f81
+carriage-saddle	fcstd.nut_tapped_spot_spot.Shape.brp	44d0bf31c472cb88
 carriage-saddle	fcstd.shoe.AddSubShape.Map.txt	00a12442944d6cca
 carriage-saddle	fcstd.shoe.AddSubShape.brp	269270edb09aa392
 carriage-saddle	fcstd.shoe.Shape.Map.txt	8a9f73ed463437d0
@@ -715,14 +770,15 @@ carriage-saddle	fcstd.tongue_outline.Shape.Map.txt	8e15a866c64d5977
 carriage-saddle	fcstd.tongue_outline.Shape.brp	9c5e95ac45504273
 carriage-saddle	feature.boss	settled (36,54,21,22,1,0) solids 1
 carriage-saddle	feature.bridge	settled (20,30,12,12,1,0) solids 1
+carriage-saddle	feature.nut-tapped.hole	settled (44,66,29,34,1,0) solids 1
 carriage-saddle	feature.shoe	predicted (8,12,6,6,1,0) solids 1
 carriage-saddle	feature.slide.slot	settled (28,42,16,16,1,0) solids 1
 carriage-saddle	feature.tongue	settled (12,18,8,8,1,0) solids 1
 carriage-saddle	inspect.agrees	yes
 carriage-saddle	inspect.bbox	120.0000,210.0000,50.0000
-carriage-saddle	inspect.counts	(36,54,21,22,1,0) solids 1
-carriage-saddle	inspect.faces	plane 21
-carriage-saddle	inspect.seams	0
+carriage-saddle	inspect.counts	(44,66,29,34,1,0) solids 1
+carriage-saddle	inspect.faces	cylinder 4, plane 25
+carriage-saddle	inspect.seams	4
 carriage-saddle	inspect.step.boss.agrees	yes
 carriage-saddle	inspect.step.boss.counts	(36,54,21,22,1,0) solids 1
 carriage-saddle	inspect.step.boss.faces	plane 21
@@ -733,6 +789,11 @@ carriage-saddle	inspect.step.bridge.counts	(20,30,12,12,1,0) solids 1
 carriage-saddle	inspect.step.bridge.faces	plane 12
 carriage-saddle	inspect.step.bridge.seams	0
 carriage-saddle	inspect.step.bridge.volume	648000.0000
+carriage-saddle	inspect.step.nut-tapped.hole.agrees	yes
+carriage-saddle	inspect.step.nut-tapped.hole.counts	(44,66,29,34,1,0) solids 1
+carriage-saddle	inspect.step.nut-tapped.hole.faces	cylinder 4, plane 25
+carriage-saddle	inspect.step.nut-tapped.hole.seams	4
+carriage-saddle	inspect.step.nut-tapped.hole.volume	632922.5222
 carriage-saddle	inspect.step.shoe.agrees	yes
 carriage-saddle	inspect.step.shoe.counts	(8,12,6,6,1,0) solids 1
 carriage-saddle	inspect.step.shoe.faces	plane 6
@@ -748,16 +809,18 @@ carriage-saddle	inspect.step.tongue.counts	(12,18,8,8,1,0) solids 1
 carriage-saddle	inspect.step.tongue.faces	plane 8
 carriage-saddle	inspect.step.tongue.seams	0
 carriage-saddle	inspect.step.tongue.volume	144000.0000
-carriage-saddle	inspect.volume	633865.0000
+carriage-saddle	inspect.volume	632922.5222
 carriage-saddle	interface.dovetail	resolved to Face5
 carriage-saddle	interface.dovetail-floor	resolved to Face6
+carriage-saddle	interface.nut-bolts	resolved to Face22 Face23 Face24 Face25
 carriage-saddle	interface.nut-seat	resolved to Face21
 carriage-saddle	interface.tongue-side	resolved to Face19
 carriage-saddle	interface.way-face	resolved to Face20
-carriage-saddle	kernel_budget	2/200 shared 0 repeated 1
-carriage-saddle	liveness	resolved 15 ambiguous 0 lost 0 pending 0 needs-rehearsal 4
+carriage-saddle	kernel_budget	3/200 shared 0 repeated 1
+carriage-saddle	liveness	resolved 18 ambiguous 0 lost 0 pending 0 needs-rehearsal 5
 carriage-saddle	needs-rehearsal.boss	NeedsRehearsal(BooleanWithBase)
 carriage-saddle	needs-rehearsal.bridge	NeedsRehearsal(BooleanWithBase)
+carriage-saddle	needs-rehearsal.nut-tapped.hole	NeedsRehearsal(BooleanWithBase)
 carriage-saddle	needs-rehearsal.slide.slot	NeedsRehearsal(BooleanWithBase)
 carriage-saddle	needs-rehearsal.tongue	NeedsRehearsal(BooleanWithBase)
 carriage-saddle	status	built
@@ -927,6 +990,371 @@ drive-cap	interface.seat	resolved to Face2
 drive-cap	kernel_budget	1/200 shared 0 repeated 1
 drive-cap	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 drive-cap	status	built
+feed	assembly	4 instances, volume 254080.7624, dof AssemblyDofFacts { instances: 4, grounded: 2, removed: 10, mobility: 2, pending: 0, after: [("running-left", 8), ("held", 7), ("running-right", 7), ("on-the-screw", 2)], each: [InstanceDofFacts { name: "left-block-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "screw-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "nut-1", dof: 1, freedoms: ["along x by 4 mm per turn about x"], pending: false }, InstanceDofFacts { name: "right-block-1", dof: 0, freedoms: [], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+feed	body.bbox	610.0000,60.0000,30.0000
+feed	body.solids	4
+feed	body.valid	true
+feed	body.volume	254080.7624
+feed	dimension.centre-height	Some(16.0) drawn Some("16.00 mm")
+feed	dimension.seat-height	Some(30.0) drawn Some("30.00 mm")
+feed	export.feed.dxf	119f992343e50438
+feed	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
+feed	fcstd.Assembly.FCStd.BoxCorners	5552486625c9f4f1
+feed	fcstd.Assembly.FCStd.BoxCorners1	5552486625c9f4f1
+feed	fcstd.Assembly.FCStd.Document.xml	0a460b37f7e65f55
+feed	fcstd.Assembly.FCStd.FCPAT.pat	2fc9cf25753df5a4
+feed	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
+feed	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
+feed	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
+feed	fcstd.Assembly.FCStd.PlacementList3	e4bc59d9252bfa4d
+feed	fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
+feed	fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
+feed	fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
+feed	fcstd.Assembly.FCStd.ScaleList3	e4bc59d9252bfa4d
+feed	fcstd.Assembly.FCStd.centre_height.SavedGeometry.0.brp	a57fef9d48d63ccb
+feed	fcstd.Assembly.FCStd.centre_height.SavedGeometry.1.brp	0bf825806c857dab
+feed	fcstd.Assembly.FCStd.seat_height.SavedGeometry.0.brp	a57fef9d48d63ccb
+feed	fcstd.Assembly.FCStd.seat_height.SavedGeometry.1.brp	ddedfff7b598b379
+feed	fcstd.Assembly.FCStd.simple.svg	09130648a6a0f641
+feed	fcstd.feed-bearing-block/Part.FCStd.Document.xml	899c80ab6df058a3
+feed	fcstd.feed-bearing-block/Part.FCStd.Part.Shape.Map.txt	c9591bcf674c7637
+feed	fcstd.feed-bearing-block/Part.FCStd.Part.Shape.brp	70d4a1df0010e5fe
+feed	fcstd.feed-bearing-block/Part.FCStd.StringHasher.Table.txt	a8af93e409bc2186
+feed	fcstd.feed-bearing-block/Part.FCStd.block.AddSubShape.Map.txt	00a12442944d6cca
+feed	fcstd.feed-bearing-block/Part.FCStd.block.AddSubShape.brp	52fd4d52c450228e
+feed	fcstd.feed-bearing-block/Part.FCStd.block.Shape.Map.txt	8a9f73ed463437d0
+feed	fcstd.feed-bearing-block/Part.FCStd.block.Shape.brp	d4a6cba17a4ced5d
+feed	fcstd.feed-bearing-block/Part.FCStd.block.SuppressedShape.brp	cbf29ce484222325
+feed	fcstd.feed-bearing-block/Part.FCStd.bolt_holes.InternalShape.brp	cbf29ce484222325
+feed	fcstd.feed-bearing-block/Part.FCStd.bolt_holes.Shape.Map.txt	a74fcdc99aa303c7
+feed	fcstd.feed-bearing-block/Part.FCStd.bolt_holes.Shape.brp	fc5b94df2cde6286
+feed	fcstd.feed-bearing-block/Part.FCStd.bolted.AddSubShape.Map.txt	f32e135b2dfb7873
+feed	fcstd.feed-bearing-block/Part.FCStd.bolted.AddSubShape.brp	02811b2dcd4a1452
+feed	fcstd.feed-bearing-block/Part.FCStd.bolted.Shape.Map.txt	973ee871fa6f4d28
+feed	fcstd.feed-bearing-block/Part.FCStd.bolted.Shape.brp	1ba1ad55047349d4
+feed	fcstd.feed-bearing-block/Part.FCStd.bolted.SuppressedShape.brp	cbf29ce484222325
+feed	fcstd.feed-bearing-block/Part.FCStd.bored.AddSubShape.Map.txt	a684684c30f5d93c
+feed	fcstd.feed-bearing-block/Part.FCStd.bored.AddSubShape.brp	58af581062caa272
+feed	fcstd.feed-bearing-block/Part.FCStd.bored.Shape.Map.txt	8d593b92014e79aa
+feed	fcstd.feed-bearing-block/Part.FCStd.bored.Shape.brp	5af29a6606524b36
+feed	fcstd.feed-bearing-block/Part.FCStd.bored.SuppressedShape.brp	cbf29ce484222325
+feed	fcstd.feed-bearing-block/Part.FCStd.bores.InternalShape.brp	cbf29ce484222325
+feed	fcstd.feed-bearing-block/Part.FCStd.bores.Shape.Map.txt	8e15a866c64d5977
+feed	fcstd.feed-bearing-block/Part.FCStd.bores.Shape.brp	9df5e117424561ad
+feed	fcstd.feed-bearing-block/Part.FCStd.outline.InternalShape.brp	cbf29ce484222325
+feed	fcstd.feed-bearing-block/Part.FCStd.outline.Shape.Map.txt	b224c5fbfef0d9db
+feed	fcstd.feed-bearing-block/Part.FCStd.outline.Shape.brp	2b244262a9c8bbee
+feed	fcstd.feed-half-nut/Part.FCStd.Document.xml	661c9824563d7354
+feed	fcstd.feed-half-nut/Part.FCStd.Part.Shape.Map.txt	c9591bcf674c7637
+feed	fcstd.feed-half-nut/Part.FCStd.Part.Shape.brp	c8fbd5ccfb480170
+feed	fcstd.feed-half-nut/Part.FCStd.StringHasher.Table.txt	a8af93e409bc2186
+feed	fcstd.feed-half-nut/Part.FCStd.block.AddSubShape.Map.txt	00a12442944d6cca
+feed	fcstd.feed-half-nut/Part.FCStd.block.AddSubShape.brp	357d4161ee45a64e
+feed	fcstd.feed-half-nut/Part.FCStd.block.Shape.Map.txt	8a9f73ed463437d0
+feed	fcstd.feed-half-nut/Part.FCStd.block.Shape.brp	69a793c72594c28d
+feed	fcstd.feed-half-nut/Part.FCStd.block.SuppressedShape.brp	cbf29ce484222325
+feed	fcstd.feed-half-nut/Part.FCStd.bolt_holes.InternalShape.brp	cbf29ce484222325
+feed	fcstd.feed-half-nut/Part.FCStd.bolt_holes.Shape.Map.txt	a74fcdc99aa303c7
+feed	fcstd.feed-half-nut/Part.FCStd.bolt_holes.Shape.brp	7e6b3643101d47cb
+feed	fcstd.feed-half-nut/Part.FCStd.bolted.AddSubShape.Map.txt	f32e135b2dfb7873
+feed	fcstd.feed-half-nut/Part.FCStd.bolted.AddSubShape.brp	95ed2b83afeeaacd
+feed	fcstd.feed-half-nut/Part.FCStd.bolted.Shape.Map.txt	973ee871fa6f4d28
+feed	fcstd.feed-half-nut/Part.FCStd.bolted.Shape.brp	5cb70192c7d51a1f
+feed	fcstd.feed-half-nut/Part.FCStd.bolted.SuppressedShape.brp	cbf29ce484222325
+feed	fcstd.feed-half-nut/Part.FCStd.bored.AddSubShape.Map.txt	a684684c30f5d93c
+feed	fcstd.feed-half-nut/Part.FCStd.bored.AddSubShape.brp	0208a0a4f64200ae
+feed	fcstd.feed-half-nut/Part.FCStd.bored.Shape.Map.txt	8d593b92014e79aa
+feed	fcstd.feed-half-nut/Part.FCStd.bored.Shape.brp	83aeb5e760eb8382
+feed	fcstd.feed-half-nut/Part.FCStd.bored.SuppressedShape.brp	cbf29ce484222325
+feed	fcstd.feed-half-nut/Part.FCStd.bores.InternalShape.brp	cbf29ce484222325
+feed	fcstd.feed-half-nut/Part.FCStd.bores.Shape.Map.txt	8e15a866c64d5977
+feed	fcstd.feed-half-nut/Part.FCStd.bores.Shape.brp	0fa562af54ba9e07
+feed	fcstd.feed-half-nut/Part.FCStd.outline.InternalShape.brp	cbf29ce484222325
+feed	fcstd.feed-half-nut/Part.FCStd.outline.Shape.Map.txt	b224c5fbfef0d9db
+feed	fcstd.feed-half-nut/Part.FCStd.outline.Shape.brp	3d3a8c28ef3a4f6c
+feed	fcstd.feed-leadscrew/Part.FCStd.Document.xml	ba94e392495aa688
+feed	fcstd.feed-leadscrew/Part.FCStd.Part.Shape.Map.txt	01ff82b25f422a04
+feed	fcstd.feed-leadscrew/Part.FCStd.Part.Shape.brp	d04dfb054354d152
+feed	fcstd.feed-leadscrew/Part.FCStd.StringHasher.Table.txt	bd53e16be3b50576
+feed	fcstd.feed-leadscrew/Part.FCStd.flat.InternalShape.brp	cbf29ce484222325
+feed	fcstd.feed-leadscrew/Part.FCStd.flat.Shape.Map.txt	f3b973c706e6852b
+feed	fcstd.feed-leadscrew/Part.FCStd.flat.Shape.brp	4e95fda70f70817f
+feed	fcstd.feed-leadscrew/Part.FCStd.flatted.AddSubShape.Map.txt	7516b16074600bcc
+feed	fcstd.feed-leadscrew/Part.FCStd.flatted.AddSubShape.brp	365c938e02336e4d
+feed	fcstd.feed-leadscrew/Part.FCStd.flatted.Shape.Map.txt	db2462ea917636ec
+feed	fcstd.feed-leadscrew/Part.FCStd.flatted.Shape.brp	f072365ee8685b48
+feed	fcstd.feed-leadscrew/Part.FCStd.flatted.SuppressedShape.brp	cbf29ce484222325
+feed	fcstd.feed-leadscrew/Part.FCStd.leadscrew.AddSubShape.Map.txt	01e47e253bed071c
+feed	fcstd.feed-leadscrew/Part.FCStd.leadscrew.AddSubShape.brp	bd4daf8f69d588b0
+feed	fcstd.feed-leadscrew/Part.FCStd.leadscrew.Shape.Map.txt	8bbea314b607c964
+feed	fcstd.feed-leadscrew/Part.FCStd.leadscrew.Shape.brp	76d1429eb49a2cb6
+feed	fcstd.feed-leadscrew/Part.FCStd.leadscrew.SuppressedShape.brp	cbf29ce484222325
+feed	fcstd.feed-leadscrew/Part.FCStd.profile.InternalShape.brp	cbf29ce484222325
+feed	fcstd.feed-leadscrew/Part.FCStd.profile.Shape.Map.txt	bf3fa799baedd063
+feed	fcstd.feed-leadscrew/Part.FCStd.profile.Shape.brp	29ef1c0d299310f8
+feed	inspect.feed-bearing-block.agrees	yes
+feed	inspect.feed-bearing-block.bbox	40.0000,60.0000,28.0000
+feed	inspect.feed-bearing-block.counts	(18,27,11,21,1,5) solids 1
+feed	inspect.feed-bearing-block.faces	cylinder 5, plane 6
+feed	inspect.feed-bearing-block.seams	5
+feed	inspect.feed-bearing-block.step.block.agrees	yes
+feed	inspect.feed-bearing-block.step.block.counts	(8,12,6,6,1,0) solids 1
+feed	inspect.feed-bearing-block.step.block.faces	plane 6
+feed	inspect.feed-bearing-block.step.block.seams	0
+feed	inspect.feed-bearing-block.step.block.volume	67200.0000
+feed	inspect.feed-bearing-block.step.bolted.agrees	yes
+feed	inspect.feed-bearing-block.step.bolted.counts	(18,27,11,21,1,5) solids 1
+feed	inspect.feed-bearing-block.step.bolted.faces	cylinder 5, plane 6
+feed	inspect.feed-bearing-block.step.bolted.seams	5
+feed	inspect.feed-bearing-block.step.bolted.volume	55550.9744
+feed	inspect.feed-bearing-block.step.bored.agrees	yes
+feed	inspect.feed-bearing-block.step.bored.counts	(10,15,7,9,1,1) solids 1
+feed	inspect.feed-bearing-block.step.bored.faces	cylinder 1, plane 6
+feed	inspect.feed-bearing-block.step.bored.seams	1
+feed	inspect.feed-bearing-block.step.bored.volume	62676.1066
+feed	inspect.feed-bearing-block.volume	55550.9744
+feed	inspect.feed-half-nut.agrees	yes
+feed	inspect.feed-half-nut.bbox	40.0000,40.0000,28.0000
+feed	inspect.feed-half-nut.counts	(18,27,11,21,1,5) solids 1
+feed	inspect.feed-half-nut.faces	cylinder 5, plane 6
+feed	inspect.feed-half-nut.seams	5
+feed	inspect.feed-half-nut.step.block.agrees	yes
+feed	inspect.feed-half-nut.step.block.counts	(8,12,6,6,1,0) solids 1
+feed	inspect.feed-half-nut.step.block.faces	plane 6
+feed	inspect.feed-half-nut.step.block.seams	0
+feed	inspect.feed-half-nut.step.block.volume	44800.0000
+feed	inspect.feed-half-nut.step.bolted.agrees	yes
+feed	inspect.feed-half-nut.step.bolted.counts	(18,27,11,21,1,5) solids 1
+feed	inspect.feed-half-nut.step.bolted.faces	cylinder 5, plane 6
+feed	inspect.feed-half-nut.step.bolted.seams	5
+feed	inspect.feed-half-nut.step.bolted.volume	32925.7851
+feed	inspect.feed-half-nut.step.bored.agrees	yes
+feed	inspect.feed-half-nut.step.bored.counts	(10,15,7,9,1,1) solids 1
+feed	inspect.feed-half-nut.step.bored.faces	cylinder 1, plane 6
+feed	inspect.feed-half-nut.step.bored.seams	1
+feed	inspect.feed-half-nut.step.bored.volume	36757.5228
+feed	inspect.feed-half-nut.volume	32925.7851
+feed	inspect.feed-leadscrew.agrees	yes
+feed	inspect.feed-leadscrew.bbox	610.0000,16.0000,16.0000
+feed	inspect.feed-leadscrew.counts	(16,21,10,13,1,0) solids 1
+feed	inspect.feed-leadscrew.faces	cylinder 4, plane 6
+feed	inspect.feed-leadscrew.seams	3
+feed	inspect.feed-leadscrew.step.flatted.agrees	yes
+feed	inspect.feed-leadscrew.step.flatted.counts	(16,21,10,13,1,0) solids 1
+feed	inspect.feed-leadscrew.step.flatted.faces	cylinder 4, plane 6
+feed	inspect.feed-leadscrew.step.flatted.seams	3
+feed	inspect.feed-leadscrew.step.flatted.volume	110053.0285
+feed	inspect.feed-leadscrew.step.leadscrew.agrees	yes
+feed	inspect.feed-leadscrew.step.leadscrew.counts	(8,12,9,12,1,0) solids 1
+feed	inspect.feed-leadscrew.step.leadscrew.faces	cylinder 4, plane 5
+feed	inspect.feed-leadscrew.step.leadscrew.seams	4
+feed	inspect.feed-leadscrew.step.leadscrew.volume	110175.6544
+feed	inspect.feed-leadscrew.volume	110053.0285
+feed	instance.left-block-1	feed-bearing-block ok bbox Some(([20.0, 90.0, 110.0], [60.0, 150.0, 138.0])) volume Some(55550.9744)
+feed	instance.nut-1	feed-half-nut ok bbox Some(([320.0, 100.0, 112.0], [360.0, 140.0, 140.0])) volume Some(32925.7851)
+feed	instance.right-block-1	feed-bearing-block ok bbox Some(([540.0, 90.0, 110.0], [580.0, 150.0, 138.0])) volume Some(55550.9744)
+feed	instance.screw-1	feed-leadscrew ok bbox Some(([10.0, 112.0, 118.0], [620.0, 128.0, 134.0])) volume Some(110053.0285)
+feed	interface.handwheel-end	exposed from `screw-1`: resolved in its part's own build
+feed	interface.left-bolts	exposed from `left-block-1`: resolved in its part's own build
+feed	interface.left-foot	exposed from `left-block-1`: resolved in its part's own build
+feed	interface.nut-bolts	exposed from `nut-1`: resolved in its part's own build
+feed	interface.nut-seat	exposed from `nut-1`: resolved in its part's own build
+feed	interface.right-bolts	exposed from `right-block-1`: resolved in its part's own build
+feed	interface.right-foot	exposed from `right-block-1`: resolved in its part's own build
+feed	interference.left-block-1.nut-1	clear by bounds
+feed	interference.left-block-1.right-block-1	clear by bounds
+feed	interference.left-block-1.screw-1	0.0000 interferes false
+feed	interference.right-block-1.nut-1	clear by bounds
+feed	interference.right-block-1.screw-1	0.0000 interferes false
+feed	interference.screw-1.nut-1	0.0000 interferes false
+feed	kernel_budget	5/200 shared 0 repeated 3
+feed	liveness	resolved 31 ambiguous 0 lost 0 pending 0 needs-rehearsal 5
+feed	needs-rehearsal.feed-bearing-block.bolted	NeedsRehearsal(BooleanWithBase)
+feed	needs-rehearsal.feed-bearing-block.bored	NeedsRehearsal(BooleanWithBase)
+feed	needs-rehearsal.feed-half-nut.bolted	NeedsRehearsal(BooleanWithBase)
+feed	needs-rehearsal.feed-half-nut.bored	NeedsRehearsal(BooleanWithBase)
+feed	needs-rehearsal.feed-leadscrew.flatted	NeedsRehearsal(BooleanWithBase)
+feed	status	built
+feed-bearing-block	body.bbox	40.0000,60.0000,28.0000
+feed-bearing-block	body.solids	1
+feed-bearing-block	body.valid	true
+feed-bearing-block	body.volume	55550.9744
+feed-bearing-block	fcstd.Document.xml	899c80ab6df058a3
+feed-bearing-block	fcstd.Part.Shape.Map.txt	c9591bcf674c7637
+feed-bearing-block	fcstd.Part.Shape.brp	70d4a1df0010e5fe
+feed-bearing-block	fcstd.StringHasher.Table.txt	a8af93e409bc2186
+feed-bearing-block	fcstd.block.AddSubShape.Map.txt	00a12442944d6cca
+feed-bearing-block	fcstd.block.AddSubShape.brp	52fd4d52c450228e
+feed-bearing-block	fcstd.block.Shape.Map.txt	8a9f73ed463437d0
+feed-bearing-block	fcstd.block.Shape.brp	d4a6cba17a4ced5d
+feed-bearing-block	fcstd.block.SuppressedShape.brp	cbf29ce484222325
+feed-bearing-block	fcstd.bolt_holes.InternalShape.brp	cbf29ce484222325
+feed-bearing-block	fcstd.bolt_holes.Shape.Map.txt	a74fcdc99aa303c7
+feed-bearing-block	fcstd.bolt_holes.Shape.brp	fc5b94df2cde6286
+feed-bearing-block	fcstd.bolted.AddSubShape.Map.txt	f32e135b2dfb7873
+feed-bearing-block	fcstd.bolted.AddSubShape.brp	02811b2dcd4a1452
+feed-bearing-block	fcstd.bolted.Shape.Map.txt	973ee871fa6f4d28
+feed-bearing-block	fcstd.bolted.Shape.brp	1ba1ad55047349d4
+feed-bearing-block	fcstd.bolted.SuppressedShape.brp	cbf29ce484222325
+feed-bearing-block	fcstd.bored.AddSubShape.Map.txt	a684684c30f5d93c
+feed-bearing-block	fcstd.bored.AddSubShape.brp	58af581062caa272
+feed-bearing-block	fcstd.bored.Shape.Map.txt	8d593b92014e79aa
+feed-bearing-block	fcstd.bored.Shape.brp	5af29a6606524b36
+feed-bearing-block	fcstd.bored.SuppressedShape.brp	cbf29ce484222325
+feed-bearing-block	fcstd.bores.InternalShape.brp	cbf29ce484222325
+feed-bearing-block	fcstd.bores.Shape.Map.txt	8e15a866c64d5977
+feed-bearing-block	fcstd.bores.Shape.brp	9df5e117424561ad
+feed-bearing-block	fcstd.outline.InternalShape.brp	cbf29ce484222325
+feed-bearing-block	fcstd.outline.Shape.Map.txt	b224c5fbfef0d9db
+feed-bearing-block	fcstd.outline.Shape.brp	2b244262a9c8bbee
+feed-bearing-block	feature.block	predicted (8,12,6,6,1,0) solids 1
+feed-bearing-block	feature.bolted	settled (18,27,11,21,1,5) solids 1
+feed-bearing-block	feature.bored	settled (10,15,7,9,1,1) solids 1
+feed-bearing-block	inspect.agrees	yes
+feed-bearing-block	inspect.bbox	40.0000,60.0000,28.0000
+feed-bearing-block	inspect.counts	(18,27,11,21,1,5) solids 1
+feed-bearing-block	inspect.faces	cylinder 5, plane 6
+feed-bearing-block	inspect.seams	5
+feed-bearing-block	inspect.step.block.agrees	yes
+feed-bearing-block	inspect.step.block.counts	(8,12,6,6,1,0) solids 1
+feed-bearing-block	inspect.step.block.faces	plane 6
+feed-bearing-block	inspect.step.block.seams	0
+feed-bearing-block	inspect.step.block.volume	67200.0000
+feed-bearing-block	inspect.step.bolted.agrees	yes
+feed-bearing-block	inspect.step.bolted.counts	(18,27,11,21,1,5) solids 1
+feed-bearing-block	inspect.step.bolted.faces	cylinder 5, plane 6
+feed-bearing-block	inspect.step.bolted.seams	5
+feed-bearing-block	inspect.step.bolted.volume	55550.9744
+feed-bearing-block	inspect.step.bored.agrees	yes
+feed-bearing-block	inspect.step.bored.counts	(10,15,7,9,1,1) solids 1
+feed-bearing-block	inspect.step.bored.faces	cylinder 1, plane 6
+feed-bearing-block	inspect.step.bored.seams	1
+feed-bearing-block	inspect.step.bored.volume	62676.1066
+feed-bearing-block	inspect.volume	55550.9744
+feed-bearing-block	interface.bolts	resolved to Face10 Face11 Face8 Face9
+feed-bearing-block	interface.bore	resolved to Face7
+feed-bearing-block	interface.foot	resolved to Face4
+feed-bearing-block	interface.thrust-face	resolved to Face3
+feed-bearing-block	kernel_budget	1/200 shared 0 repeated 1
+feed-bearing-block	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 2
+feed-bearing-block	needs-rehearsal.bolted	NeedsRehearsal(BooleanWithBase)
+feed-bearing-block	needs-rehearsal.bored	NeedsRehearsal(BooleanWithBase)
+feed-bearing-block	status	built
+feed-half-nut	body.bbox	40.0000,40.0000,28.0000
+feed-half-nut	body.solids	1
+feed-half-nut	body.valid	true
+feed-half-nut	body.volume	32925.7851
+feed-half-nut	fcstd.Document.xml	661c9824563d7354
+feed-half-nut	fcstd.Part.Shape.Map.txt	c9591bcf674c7637
+feed-half-nut	fcstd.Part.Shape.brp	c8fbd5ccfb480170
+feed-half-nut	fcstd.StringHasher.Table.txt	a8af93e409bc2186
+feed-half-nut	fcstd.block.AddSubShape.Map.txt	00a12442944d6cca
+feed-half-nut	fcstd.block.AddSubShape.brp	357d4161ee45a64e
+feed-half-nut	fcstd.block.Shape.Map.txt	8a9f73ed463437d0
+feed-half-nut	fcstd.block.Shape.brp	69a793c72594c28d
+feed-half-nut	fcstd.block.SuppressedShape.brp	cbf29ce484222325
+feed-half-nut	fcstd.bolt_holes.InternalShape.brp	cbf29ce484222325
+feed-half-nut	fcstd.bolt_holes.Shape.Map.txt	a74fcdc99aa303c7
+feed-half-nut	fcstd.bolt_holes.Shape.brp	7e6b3643101d47cb
+feed-half-nut	fcstd.bolted.AddSubShape.Map.txt	f32e135b2dfb7873
+feed-half-nut	fcstd.bolted.AddSubShape.brp	95ed2b83afeeaacd
+feed-half-nut	fcstd.bolted.Shape.Map.txt	973ee871fa6f4d28
+feed-half-nut	fcstd.bolted.Shape.brp	5cb70192c7d51a1f
+feed-half-nut	fcstd.bolted.SuppressedShape.brp	cbf29ce484222325
+feed-half-nut	fcstd.bored.AddSubShape.Map.txt	a684684c30f5d93c
+feed-half-nut	fcstd.bored.AddSubShape.brp	0208a0a4f64200ae
+feed-half-nut	fcstd.bored.Shape.Map.txt	8d593b92014e79aa
+feed-half-nut	fcstd.bored.Shape.brp	83aeb5e760eb8382
+feed-half-nut	fcstd.bored.SuppressedShape.brp	cbf29ce484222325
+feed-half-nut	fcstd.bores.InternalShape.brp	cbf29ce484222325
+feed-half-nut	fcstd.bores.Shape.Map.txt	8e15a866c64d5977
+feed-half-nut	fcstd.bores.Shape.brp	0fa562af54ba9e07
+feed-half-nut	fcstd.outline.InternalShape.brp	cbf29ce484222325
+feed-half-nut	fcstd.outline.Shape.Map.txt	b224c5fbfef0d9db
+feed-half-nut	fcstd.outline.Shape.brp	3d3a8c28ef3a4f6c
+feed-half-nut	feature.block	predicted (8,12,6,6,1,0) solids 1
+feed-half-nut	feature.bolted	settled (18,27,11,21,1,5) solids 1
+feed-half-nut	feature.bored	settled (10,15,7,9,1,1) solids 1
+feed-half-nut	inspect.agrees	yes
+feed-half-nut	inspect.bbox	40.0000,40.0000,28.0000
+feed-half-nut	inspect.counts	(18,27,11,21,1,5) solids 1
+feed-half-nut	inspect.faces	cylinder 5, plane 6
+feed-half-nut	inspect.seams	5
+feed-half-nut	inspect.step.block.agrees	yes
+feed-half-nut	inspect.step.block.counts	(8,12,6,6,1,0) solids 1
+feed-half-nut	inspect.step.block.faces	plane 6
+feed-half-nut	inspect.step.block.seams	0
+feed-half-nut	inspect.step.block.volume	44800.0000
+feed-half-nut	inspect.step.bolted.agrees	yes
+feed-half-nut	inspect.step.bolted.counts	(18,27,11,21,1,5) solids 1
+feed-half-nut	inspect.step.bolted.faces	cylinder 5, plane 6
+feed-half-nut	inspect.step.bolted.seams	5
+feed-half-nut	inspect.step.bolted.volume	32925.7851
+feed-half-nut	inspect.step.bored.agrees	yes
+feed-half-nut	inspect.step.bored.counts	(10,15,7,9,1,1) solids 1
+feed-half-nut	inspect.step.bored.faces	cylinder 1, plane 6
+feed-half-nut	inspect.step.bored.seams	1
+feed-half-nut	inspect.step.bored.volume	36757.5228
+feed-half-nut	inspect.volume	32925.7851
+feed-half-nut	interface.bolts	resolved to Face10 Face11 Face8 Face9
+feed-half-nut	interface.nut	resolved to Face7
+feed-half-nut	interface.seat	resolved to Face5
+feed-half-nut	kernel_budget	1/200 shared 0 repeated 1
+feed-half-nut	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 2
+feed-half-nut	needs-rehearsal.bolted	NeedsRehearsal(BooleanWithBase)
+feed-half-nut	needs-rehearsal.bored	NeedsRehearsal(BooleanWithBase)
+feed-half-nut	status	built
+feed-leadscrew	body.bbox	610.0000,16.0000,16.0000
+feed-leadscrew	body.solids	1
+feed-leadscrew	body.valid	true
+feed-leadscrew	body.volume	110053.0285
+feed-leadscrew	fcstd.Document.xml	ba94e392495aa688
+feed-leadscrew	fcstd.Part.Shape.Map.txt	01ff82b25f422a04
+feed-leadscrew	fcstd.Part.Shape.brp	d04dfb054354d152
+feed-leadscrew	fcstd.StringHasher.Table.txt	bd53e16be3b50576
+feed-leadscrew	fcstd.flat.InternalShape.brp	cbf29ce484222325
+feed-leadscrew	fcstd.flat.Shape.Map.txt	f3b973c706e6852b
+feed-leadscrew	fcstd.flat.Shape.brp	4e95fda70f70817f
+feed-leadscrew	fcstd.flatted.AddSubShape.Map.txt	7516b16074600bcc
+feed-leadscrew	fcstd.flatted.AddSubShape.brp	365c938e02336e4d
+feed-leadscrew	fcstd.flatted.Shape.Map.txt	db2462ea917636ec
+feed-leadscrew	fcstd.flatted.Shape.brp	f072365ee8685b48
+feed-leadscrew	fcstd.flatted.SuppressedShape.brp	cbf29ce484222325
+feed-leadscrew	fcstd.leadscrew.AddSubShape.Map.txt	01e47e253bed071c
+feed-leadscrew	fcstd.leadscrew.AddSubShape.brp	bd4daf8f69d588b0
+feed-leadscrew	fcstd.leadscrew.Shape.Map.txt	8bbea314b607c964
+feed-leadscrew	fcstd.leadscrew.Shape.brp	76d1429eb49a2cb6
+feed-leadscrew	fcstd.leadscrew.SuppressedShape.brp	cbf29ce484222325
+feed-leadscrew	fcstd.profile.InternalShape.brp	cbf29ce484222325
+feed-leadscrew	fcstd.profile.Shape.Map.txt	bf3fa799baedd063
+feed-leadscrew	fcstd.profile.Shape.brp	29ef1c0d299310f8
+feed-leadscrew	feature.flatted	settled (16,21,10,13,1,0) solids 1
+feed-leadscrew	feature.leadscrew	predicted (8,12,9,12,1,0) solids 1
+feed-leadscrew	inspect.agrees	yes
+feed-leadscrew	inspect.bbox	610.0000,16.0000,16.0000
+feed-leadscrew	inspect.counts	(16,21,10,13,1,0) solids 1
+feed-leadscrew	inspect.faces	cylinder 4, plane 6
+feed-leadscrew	inspect.seams	3
+feed-leadscrew	inspect.step.flatted.agrees	yes
+feed-leadscrew	inspect.step.flatted.counts	(16,21,10,13,1,0) solids 1
+feed-leadscrew	inspect.step.flatted.faces	cylinder 4, plane 6
+feed-leadscrew	inspect.step.flatted.seams	3
+feed-leadscrew	inspect.step.flatted.volume	110053.0285
+feed-leadscrew	inspect.step.leadscrew.agrees	yes
+feed-leadscrew	inspect.step.leadscrew.counts	(8,12,9,12,1,0) solids 1
+feed-leadscrew	inspect.step.leadscrew.faces	cylinder 4, plane 5
+feed-leadscrew	inspect.step.leadscrew.seams	4
+feed-leadscrew	inspect.step.leadscrew.volume	110175.6544
+feed-leadscrew	inspect.volume	110053.0285
+feed-leadscrew	interface.handwheel-end	resolved to Face10
+feed-leadscrew	interface.journal-left	resolved to Face2
+feed-leadscrew	interface.journal-right	resolved to Face6
+feed-leadscrew	interface.screw	resolved to Face4
+feed-leadscrew	interface.thread-start	resolved to Face3
+feed-leadscrew	kernel_budget	1/200 shared 0 repeated 1
+feed-leadscrew	liveness	resolved 10 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
+feed-leadscrew	needs-rehearsal.flatted	NeedsRehearsal(BooleanWithBase)
+feed-leadscrew	status	built
 fixture-plate	body.bbox	160.0000,100.0000,20.0000
 fixture-plate	body.solids	1
 fixture-plate	body.valid	true
@@ -1862,14 +2290,14 @@ headstock-parts	interference.housing-1.spindle-1	clear by bounds
 headstock-parts	kernel_budget	7/200 shared 0 repeated 2
 headstock-parts	liveness	resolved 24 ambiguous 0 lost 0 pending 2 needs-rehearsal 0
 headstock-parts	status	partial
-lathe	assembly	6 instances, volume 27452026.0196, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 16, mobility: 14, pending: 2, after: [("on-the-seat", 27), ("bolted-down", 24), ("tailstock-on-the-way", 21), ("tailstock-on-the-rail", 19), ("on-centre", 19), ("carriage-on-the-way", 16), ("carriage-on-the-rail", 14), ("feed-in-the-track", 14), ("driven", 14)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "tailstock-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "carriage-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "feed-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }, InstanceDofFacts { name: "drive-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
-lathe	body.bbox	830.0000,250.0000,360.0000
+lathe	assembly	6 instances, volume 27700806.2870, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 22, mobility: 8, pending: 1, after: [("on-the-seat", 27), ("bolted-down", 24), ("tailstock-on-the-way", 21), ("tailstock-on-the-rail", 19), ("on-centre", 19), ("carriage-on-the-way", 16), ("carriage-on-the-rail", 14), ("feed-in-the-track", 11), ("feed-bolted-down", 8), ("nut-on-the-carriage", 8), ("nut-bolted", 8), ("driven", 8)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "tailstock-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "carriage-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "feed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "drive-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+lathe	body.bbox	850.0000,250.0000,360.0000
 lathe	body.solids	6
 lathe	body.valid	true
-lathe	body.volume	27452026.0196
-lathe	export.lathe.dxf	7daa37e335b8875c
+lathe	body.volume	27700806.2870
+lathe	export.lathe.dxf	e23779e4b92cc560
 lathe	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-lathe	fcstd.Assembly.FCStd.Document.xml	eb4a6bf972514f20
+lathe	fcstd.Assembly.FCStd.Document.xml	efb45ce173f4eff4
 lathe	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
@@ -1891,11 +2319,11 @@ lathe	fcstd.bed/Part.FCStd.BoxCorners4	7fd43e246a6303bb
 lathe	fcstd.bed/Part.FCStd.BoxCorners5	7fd43e246a6303bb
 lathe	fcstd.bed/Part.FCStd.BoxCorners6	3e45685fc91647e1
 lathe	fcstd.bed/Part.FCStd.BoxCorners7	3e45685fc91647e1
-lathe	fcstd.bed/Part.FCStd.Document.xml	dcd91b22a93ad385
+lathe	fcstd.bed/Part.FCStd.Document.xml	9fdf1d2baa916398
 lathe	fcstd.bed/Part.FCStd.FCPAT.pat	2fc9cf25753df5a4
-lathe	fcstd.bed/Part.FCStd.Part.Shape.Map.txt	96c552f7f3eeda04
-lathe	fcstd.bed/Part.FCStd.Part.Shape.brp	6d9d19c0d3a4dec6
-lathe	fcstd.bed/Part.FCStd.StringHasher.Table.txt	08a022f75984fe1e
+lathe	fcstd.bed/Part.FCStd.Part.Shape.Map.txt	82ae080e3708750a
+lathe	fcstd.bed/Part.FCStd.Part.Shape.brp	7aba83ebe6100bf4
+lathe	fcstd.bed/Part.FCStd.StringHasher.Table.txt	6c99fdc80fe40e95
 lathe	fcstd.bed/Part.FCStd.across_the_ways.Shape.brp	5f6f0bcc7a7435e7
 lathe	fcstd.bed/Part.FCStd.bed.AddSubShape.Map.txt	00a12442944d6cca
 lathe	fcstd.bed/Part.FCStd.bed.AddSubShape.brp	0bfc9a6d85e78930
@@ -1921,6 +2349,14 @@ lathe	fcstd.bed/Part.FCStd.left_foot.SuppressedShape.brp	cbf29ce484222325
 lathe	fcstd.bed/Part.FCStd.left_foot_outline.InternalShape.brp	cbf29ce484222325
 lathe	fcstd.bed/Part.FCStd.left_foot_outline.Shape.Map.txt	bed97fd07a00f6e5
 lathe	fcstd.bed/Part.FCStd.left_foot_outline.Shape.brp	5aa64ff0bb32c22e
+lathe	fcstd.bed/Part.FCStd.left_track_tapped_hole.AddSubShape.Map.txt	5d97807f3cdade08
+lathe	fcstd.bed/Part.FCStd.left_track_tapped_hole.AddSubShape.brp	35353269e4945f81
+lathe	fcstd.bed/Part.FCStd.left_track_tapped_hole.Shape.Map.txt	d1f846b3996b21cf
+lathe	fcstd.bed/Part.FCStd.left_track_tapped_hole.Shape.brp	0b653116ca52fb02
+lathe	fcstd.bed/Part.FCStd.left_track_tapped_hole.SuppressedShape.brp	cbf29ce484222325
+lathe	fcstd.bed/Part.FCStd.left_track_tapped_spot_spot.InternalShape.brp	cbf29ce484222325
+lathe	fcstd.bed/Part.FCStd.left_track_tapped_spot_spot.Shape.Map.txt	6bcc34ec6a692b83
+lathe	fcstd.bed/Part.FCStd.left_track_tapped_spot_spot.Shape.brp	617b8457c68241be
 lathe	fcstd.bed/Part.FCStd.overall_height.SavedGeometry.0.brp	125b4deda2b3efde
 lathe	fcstd.bed/Part.FCStd.overall_height.SavedGeometry.1.brp	4a9a07e6e87137e5
 lathe	fcstd.bed/Part.FCStd.overall_length.SavedGeometry.0.brp	b3d3d6ce03df149d
@@ -1943,6 +2379,14 @@ lathe	fcstd.bed/Part.FCStd.right_foot.SuppressedShape.brp	cbf29ce484222325
 lathe	fcstd.bed/Part.FCStd.right_foot_outline.InternalShape.brp	cbf29ce484222325
 lathe	fcstd.bed/Part.FCStd.right_foot_outline.Shape.Map.txt	ab908aef841e133f
 lathe	fcstd.bed/Part.FCStd.right_foot_outline.Shape.brp	8a9f9b698768ef58
+lathe	fcstd.bed/Part.FCStd.right_track_tapped_hole.AddSubShape.Map.txt	10873cab4ae8f462
+lathe	fcstd.bed/Part.FCStd.right_track_tapped_hole.AddSubShape.brp	ce58ad969f4adaa1
+lathe	fcstd.bed/Part.FCStd.right_track_tapped_hole.Shape.Map.txt	e3c19a77d0baf5f3
+lathe	fcstd.bed/Part.FCStd.right_track_tapped_hole.Shape.brp	fec9c9d8739fce83
+lathe	fcstd.bed/Part.FCStd.right_track_tapped_hole.SuppressedShape.brp	cbf29ce484222325
+lathe	fcstd.bed/Part.FCStd.right_track_tapped_spot_spot.InternalShape.brp	cbf29ce484222325
+lathe	fcstd.bed/Part.FCStd.right_track_tapped_spot_spot.Shape.Map.txt	3642e5feb2a69791
+lathe	fcstd.bed/Part.FCStd.right_track_tapped_spot_spot.Shape.brp	8bcb30a0feed2dfe
 lathe	fcstd.bed/Part.FCStd.seat_block.AddSubShape.Map.txt	110ac838b3cd8979
 lathe	fcstd.bed/Part.FCStd.seat_block.AddSubShape.brp	d8b610c88fac7d89
 lathe	fcstd.bed/Part.FCStd.seat_block.Shape.Map.txt	6c88bba9b3342358
@@ -1960,23 +2404,21 @@ lathe	fcstd.bed/Part.FCStd.seat_outline.Shape.brp	327e59275ac20b9f
 lathe	fcstd.bed/Part.FCStd.simple.svg	09130648a6a0f641
 lathe	fcstd.bed/Part.FCStd.tapped_hole.AddSubShape.Map.txt	87cfa2c9878b58b1
 lathe	fcstd.bed/Part.FCStd.tapped_hole.AddSubShape.brp	618c467d0ea8272f
-lathe	fcstd.bed/Part.FCStd.tapped_hole.Shape.Map.txt	1c404922c9241f2e
+lathe	fcstd.bed/Part.FCStd.tapped_hole.Shape.Map.txt	c016b94f83d8fd42
 lathe	fcstd.bed/Part.FCStd.tapped_hole.Shape.brp	dae3eeaeeac99251
 lathe	fcstd.bed/Part.FCStd.tapped_hole.SuppressedShape.brp	cbf29ce484222325
 lathe	fcstd.bed/Part.FCStd.tapped_spot_spot.InternalShape.brp	cbf29ce484222325
 lathe	fcstd.bed/Part.FCStd.tapped_spot_spot.Shape.Map.txt	be0559111b179abd
 lathe	fcstd.bed/Part.FCStd.tapped_spot_spot.Shape.brp	d9dee4817ee7c733
-lathe	fcstd.bed/Part.FCStd.track_width.SavedGeometry.0.brp	fa1a117f8c2436c4
-lathe	fcstd.bed/Part.FCStd.way_width.SavedGeometry.0.brp	98be91d0ab9e56e0
+lathe	fcstd.bed/Part.FCStd.track_width.SavedGeometry.0.brp	576a8fb66f699875
+lathe	fcstd.bed/Part.FCStd.way_width.SavedGeometry.0.brp	82e9fbc4a62a6be8
 lathe	fcstd.tbd-drive.FCStd.Document.xml	27a2bd3d4a44ca5a
 lathe	fcstd.tbd-drive.FCStd.Envelope.Shape.brp	f1a38d4447c308e7
-lathe	fcstd.tbd-feed.FCStd.Document.xml	8026ad7100ece1be
-lathe	fcstd.tbd-feed.FCStd.Envelope.Shape.brp	03e0d777496eb0cd
 lathe	inspect.bed.agrees	yes
 lathe	inspect.bed.bbox	600.0000,240.0000,160.0000
-lathe	inspect.bed.counts	(38,58,25,30,1,1) solids 1
-lathe	inspect.bed.faces	cylinder 4, plane 21
-lathe	inspect.bed.seams	4
+lathe	inspect.bed.counts	(54,82,41,54,1,1) solids 1
+lathe	inspect.bed.faces	cylinder 12, plane 29
+lathe	inspect.bed.seams	12
 lathe	inspect.bed.step.bed.agrees	yes
 lathe	inspect.bed.step.bed.counts	(8,12,6,6,1,0) solids 1
 lathe	inspect.bed.step.bed.faces	plane 6
@@ -1992,6 +2434,11 @@ lathe	inspect.bed.step.left-foot.counts	(20,30,12,12,1,0) solids 1
 lathe	inspect.bed.step.left-foot.faces	plane 12
 lathe	inspect.bed.step.left-foot.seams	0
 lathe	inspect.bed.step.left-foot.volume	14400000.0000
+lathe	inspect.bed.step.left-track-tapped.hole.agrees	yes
+lathe	inspect.bed.step.left-track-tapped.hole.counts	(46,70,33,42,1,1) solids 1
+lathe	inspect.bed.step.left-track-tapped.hole.faces	cylinder 8, plane 25
+lathe	inspect.bed.step.left-track-tapped.hole.seams	8
+lathe	inspect.bed.step.left-track-tapped.hole.volume	16164015.4523
 lathe	inspect.bed.step.rear-rail.agrees	yes
 lathe	inspect.bed.step.rear-rail.counts	(16,24,10,10,1,0) solids 1
 lathe	inspect.bed.step.rear-rail.faces	plane 10
@@ -2002,6 +2449,11 @@ lathe	inspect.bed.step.right-foot.counts	(24,36,14,14,1,0) solids 1
 lathe	inspect.bed.step.right-foot.faces	plane 14
 lathe	inspect.bed.step.right-foot.seams	0
 lathe	inspect.bed.step.right-foot.volume	15120000.0000
+lathe	inspect.bed.step.right-track-tapped.hole.agrees	yes
+lathe	inspect.bed.step.right-track-tapped.hole.counts	(54,82,41,54,1,1) solids 1
+lathe	inspect.bed.step.right-track-tapped.hole.faces	cylinder 12, plane 29
+lathe	inspect.bed.step.right-track-tapped.hole.seams	12
+lathe	inspect.bed.step.right-track-tapped.hole.volume	16161836.4437
 lathe	inspect.bed.step.seat-block.agrees	yes
 lathe	inspect.bed.step.seat-block.counts	(30,46,17,18,1,1) solids 1
 lathe	inspect.bed.step.seat-block.faces	plane 17
@@ -2012,14 +2464,13 @@ lathe	inspect.bed.step.tapped.hole.counts	(38,58,25,30,1,1) solids 1
 lathe	inspect.bed.step.tapped.hole.faces	cylinder 4, plane 21
 lathe	inspect.bed.step.tapped.hole.seams	4
 lathe	inspect.bed.step.tapped.hole.volume	16166194.4610
-lathe	inspect.bed.volume	16166194.4610
-lathe	instance.bed-1	lathe-bed ok bbox Some(([0.0, 0.0, 0.0], [600.0, 240.0, 160.0])) volume Some(16166194.461)
-lathe	instance.carriage-1	carriage ok bbox Some(([280.0, -10.0, 120.0], [400.0, 200.0, 281.0])) volume Some(957215.5635)
+lathe	inspect.bed.volume	16161836.4437
+lathe	instance.bed-1	lathe-bed ok bbox Some(([0.0, 0.0, 0.0], [600.0, 240.0, 160.0])) volume Some(16161836.4437)
+lathe	instance.carriage-1	carriage ok bbox Some(([280.0, -10.0, 120.0], [400.0, 200.0, 281.0])) volume Some(956273.0857)
 lathe	instance.drive-1	drive ok bbox Some(([-230.0, 40.0, 190.0], [-70.0, 200.0, 350.0])) volume Some(4096000.0)
-lathe	instance.feed-1	feed ok bbox Some(([40.0, 105.0, 110.0], [580.0, 135.0, 140.0])) volume Some(381703.5074)
+lathe	instance.feed-1	feed ok bbox Some(([10.0, 90.0, 110.0], [620.0, 150.0, 140.0])) volume Some(254080.7625)
 lathe	instance.headstock-1	headstock ok bbox Some(([-58.0, 40.0, 160.0], [250.0, 200.0, 360.0])) volume Some(7195612.1816)
 lathe	instance.tailstock-1	tailstock ok bbox Some(([420.0, 58.0, 120.0], [580.0, 240.0, 330.0])) volume Some(3133003.8135)
-lathe	interface.mount	pending: the part itself: `feed` is tbd (`feed`)
 lathe	interface.pulley	pending: the part itself: `drive` is tbd (`drive`)
 lathe	interference.bed-1.carriage-1	0.0000 interferes false
 lathe	interference.bed-1.drive-1	clear by bounds
@@ -2036,12 +2487,14 @@ lathe	interference.headstock-1.tailstock-1	clear by bounds
 lathe	interference.tailstock-1.carriage-1	clear by bounds
 lathe	interference.tailstock-1.drive-1	clear by bounds
 lathe	interference.tailstock-1.feed-1	0.0000 interferes false
-lathe	kernel_budget	40/200 shared 0 repeated 10
-lathe	liveness	resolved 43 ambiguous 0 lost 0 pending 4 needs-rehearsal 6
+lathe	kernel_budget	48/200 shared 0 repeated 13
+lathe	liveness	resolved 57 ambiguous 0 lost 0 pending 2 needs-rehearsal 8
 lathe	needs-rehearsal.lathe-bed.front-rail	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.left-foot	NeedsRehearsal(BooleanWithBase)
+lathe	needs-rehearsal.lathe-bed.left-track-tapped.hole	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.rear-rail	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.right-foot	NeedsRehearsal(BooleanWithBase)
+lathe	needs-rehearsal.lathe-bed.right-track-tapped.hole	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.seat-block	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.tapped.hole	NeedsRehearsal(BooleanWithBase)
 lathe	status	partial
