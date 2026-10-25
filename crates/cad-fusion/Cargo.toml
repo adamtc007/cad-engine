@@ -1,0 +1,20 @@
+[package]
+name = "cad-fusion"
+description = "The second substrate's transport: sends a script to the cad-transport add-in in a live Fusion over a localhost socket and decodes what it reports; a Fusion oracle for the board. The only crate that knows Fusion exists. (T5.3; V&S Substrate change detection.)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+cad-board = { workspace = true }
+# the add-in's replies are JSON lines (the workspace's own, as cad-freecad's probe)
+serde_json = { workspace = true }
+
+[dev-dependencies]
+cad-inspect = { workspace = true }
+cad-vocab = { workspace = true }
+
+[lints]
+workspace = true

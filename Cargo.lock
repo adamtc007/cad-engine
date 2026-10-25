@@ -91,6 +91,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "cad-fusion"
+version = "0.1.0"
+dependencies = [
+ "cad-board",
+ "cad-inspect",
+ "cad-vocab",
+ "serde_json",
+]
+
+[[package]]
 name = "cad-inspect"
 version = "0.1.0"
 dependencies = [

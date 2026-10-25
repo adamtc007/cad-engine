@@ -62,6 +62,7 @@ cad-vocab   = { path = "crates/cad-vocab" }
 cad-engine  = { path = "crates/cad-engine" }
 cad-freecad = { path = "crates/cad-freecad" }
 cad-inspect = { path = "crates/cad-inspect" }
+cad-fusion  = { path = "crates/cad-fusion" }
 cad-mcp     = { path = "crates/cad-mcp" }
 
 # ---- content addressing (V&S DAG requirements: a node's hash over its content and its

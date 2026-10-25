@@ -11,6 +11,9 @@ scripts/check-item.sh
 scripts/conformance.sh --repeat 3 --gui
 FREECAD_GUI=1 cargo test -p cad-freecad --test render
 cargo test -p cad-engine --test assembly_drawing -- --ignored
+# the spike through a live Fusion (T5.3): skipped, saying why, unless the
+# cad-transport add-in is running (its port file) and CAD_FUSION=1
+CAD_FUSION="${CAD_FUSION:-1}" cargo test -p cad-fusion --test fusion -- --ignored --nocapture
 cargo run --release -p cad-vocab --example fuzz -- "${FUZZ_SECONDS:-600}" "${FUZZ_SEED:-$(date +%Y%m%d)}"
 cargo test --release -p cad-engine --test volume -- --ignored --nocapture
 # the bounded volume run: the spindle edited twenty times, its liveness each time

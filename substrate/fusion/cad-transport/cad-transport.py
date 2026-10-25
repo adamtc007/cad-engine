@@ -151,8 +151,12 @@ def listen(sock):
             conn, _ = sock.accept()
         except OSError:
             return
-        # one connection at a time: requests are run one at a time anyway
-        serve(conn)
+        # one connection at a time: requests are run one at a time anyway;
+        # a client that goes away mid-request ends its connection, not the add-in
+        try:
+            serve(conn)
+        except OSError:
+            pass
 
 
 def run(context):
