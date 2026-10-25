@@ -95,3 +95,17 @@ fn the_body_is_bored_for_the_quill_and_split_to_clamp_it() {
     let k = o.kernel().unwrap();
     assert_eq!(k.bbox, [160.0, 120.0, 146.0]);
 }
+
+#[test]
+fn the_quill_is_turned_with_a_taper_socket_and_keyed() {
+    let socket = PI * 76.0 / 3.0 * (8.9_f64.powi(2) + 8.9 * 7.0 + 7.0_f64.powi(2));
+    let keyway = 100.0 * (4.0 * 384.0_f64.sqrt() + 400.0 * 0.2_f64.asin() - 128.0);
+    let want = PI * 400.0 * 160.0 - socket - PI * 25.0 * 44.0 - PI * 49.0 * 40.0 - keyway;
+    let o = part("tailstock-quill.cad", want, &["barrel", "socket", "key"]);
+    let k = o.kernel().unwrap();
+    assert_eq!(k.bbox, [160.0, 40.0, 40.0]);
+    // the socket's axis is the one circle its cone meets the nose in
+    let socket = o.interfaces().iter().find(|i| i.name == "socket").unwrap();
+    assert_eq!(socket.kind, "axis");
+    assert!(socket.resolution.contains("Edge"), "{socket:?}");
+}

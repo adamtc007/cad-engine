@@ -1,0 +1,44 @@
+\ The tailstock's quill (T6.1): turned from one profile about its axis, nose to tail, a Ø40 barrel 160 long; in its
+\ nose a taper socket for a centre, turned out with the cone words the spindle's nose uses (`taper :to :over`); behind
+\ the socket a Ø10 drift hole; at the tail a bore for the feed screw, its thread as the spindle's is (a plain diameter
+\ named for the thread, Ø14 the M16's tapping size; the helix is not modelled); and a keyway 8 wide along the top of
+\ the barrel against its turning in the body. Its frame: x along the axis from the nose, the nose toward the headstock.
+\ The socket: Ø17.8 at the mouth to Ø14 over 76, a taper of 1 in 20 on the diameter: a Morse No. 2's (Ø17.780 at the
+\ gauge line, 1 in 20.020, 75 to 80 deep), rounded so the cone's numbers stay whole tenths and a centre or a drill
+\ chuck's arbor for the spindle's own MT2-sized work goes in it; the spindle has no socket, so nothing else fixes it.
+\ Its volume by hand: the barrel π 20² × 160 = 64000π; less the socket, a frustum π 76/3 (8.9² + 8.9 × 7 + 7²) =
+\ 4826.2533π; the drift π 5² × 44 = 1100π; the thread bore π 7² × 40 = 1960π; the keyway, 100 long, the barrel's segment
+\ above 16 and 8 across, 100 (4 √384 + 400 asin 0.2 − 128) = 3092.684: 173193.85 mm³.
+xy sketch profile :at 0 mm                                         ( plane -- sketch )
+  origin Ø40 mm shoulder :as nose-end                              ( point2 d -- point2 )
+  160 mm journal :as barrel                                        ( point2 length -- point2 )
+  Ø0 mm shoulder :as tail-end                                      ( point2 d -- point2 )
+  origin line :as axis                                             ( point2 point2 -- )
+end-sketch                                                         ( sketch -- )
+profile revolve :about x :as quill                                 ( sketch -- solid )
+
+\ The bores, turned out of the barrel from 1 before the nose to 1 past the tail: the socket, the drift, the thread.
+xy sketch bores :at 0 mm                                           ( plane -- sketch )
+  -1 mm 0 mm at Ø17.8 mm shoulder :as mouth                        ( point2 d -- point2 )
+  1 mm journal :as lead                                            ( point2 length -- point2 )
+  taper :to Ø14 mm :over 76 mm :as socket                          ( point2 -- point2 )
+  Ø10 mm shoulder :as socket-end                                   ( point2 d -- point2 )
+  44 mm journal :as drift                                          ( point2 length -- point2 )
+  Ø14 mm shoulder :as thread-end                                   ( point2 d -- point2 )
+  41 mm journal :as thread                                         ( point2 length -- point2 )
+  Ø0 mm shoulder :as past-tail                                     ( point2 d -- point2 )
+  -1 mm 0 mm at line :as bore-axis                                 ( point2 point2 -- )
+end-sketch                                                         ( sketch -- )
+bores groove :about x :as bored                                    ( sketch -- solid )
+
+\ The keyway along the top of the barrel: 8 wide, 100 long from 40 behind the nose, 4 deep from the top.
+xy sketch keyway :at 20 mm                                         ( plane -- sketch )
+  40 mm -4 mm at 100 mm 8 mm rect                                  ( point2 w h -- )
+end-sketch                                                         ( sketch -- )
+keyway 4 mm to-depth pocket :as keyed                              ( sketch terminator -- solid )
+
+\ What the quill offers: its barrel, the socket's axis (the circle where the socket meets the nose), and the keyway's
+\ floor, the flat a key in the body would bear on.
+quill.barrel face-of expose :kind journal :nominal Ø40 mm :fit h6 :as barrel                      ( faces -- interface )
+quill.nose-end face-of bored.socket face-of between expose :kind axis :as socket                  ( edges -- interface )
+keyed floor-of expose :kind face :as key                                                          ( faces -- interface )
