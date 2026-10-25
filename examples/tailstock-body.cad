@@ -1,0 +1,57 @@
+\ The tailstock's body (T6.1): a block on a foot flange, bored along x for the quill, its nose end (toward the
+\ headstock, x 0) split down into the bore and clamped across the split by a screw. Drawn in the tailstock's frame
+\ where it stands on the base, so its own frame is the base's: the flange's underside on the seat 50 up, the quill's
+\ bore Ø40 H7 on y 120 and z 130, where the spindle's axis is when the tailstock is on the way (z 130 above the way,
+\ which is 140 up: 270 from the floor, the headstock's seat 160 up and its bore 110 above that; y 120, the headstock's
+\ 40 and half its 160). Four Ø13 holes through the flange on 136 × 90, the base's tapped holes'; a key 16 wide under
+\ the flange runs in the base's key slot.
+\ Its volume by hand: block 120 × 100 × 120 = 1440000; flange 160 × 120 × 20 = 384000; key 16 × 80 × 6 = 7680; less
+\ the bore π 20² × 120 = 48000π; the split 40 × 3 × 55 = 6600 less what the bore took of it, 40 (1.5 √397.75 + 400
+\ asin 0.075 − 15) = 1797.748; the clamp hole π 4.25² × 100 less its 3 across the split, π 4.25² × 97; the flange's
+\ holes 4 × π 6.5² × 20 = 3380π: 1659958.45 mm³.
+library "shop.cad"
+xy sketch block-outline :at 70 mm                                   ( plane -- sketch )
+  20 mm 70 mm at 120 mm 100 mm rect                                 ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+block-outline 120 mm pad :as block                                  ( sketch length -- solid )
+
+\ The quill's bore, Ø40 through along x from the block's nose end, on its centre.
+block left-of drill-through :centres 0 mm 0 mm :dia Ø40 mm :as bore           ( faces -- solid )
+
+\ The clamp: the block's nose end is the clamp's boss, the block split down into the bore 3 wide, and a Ø8.5 hole (M8
+\ clearance) across the split through the block from its front, 20 above the bore.
+xy sketch split-outline :at 190 mm                                  ( plane -- sketch )
+  20 mm 118.5 mm at 40 mm 3 mm rect                                 ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+split-outline 55 mm to-depth pocket :as split                       ( sketch terminator -- solid )
+block front-of sketch clamp-circle :from lower-left :at 0 mm        ( faces -- sketch )
+  20 mm 100 mm at Ø8.5 mm circle                                    ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+clamp-circle through pocket :as clamp-hole                          ( sketch terminator -- solid )
+
+\ The foot flange under the block, and its bolts, Ø13 through on 136 × 90.
+xy sketch flange-outline :at 50 mm                                  ( plane -- sketch )
+  0 mm 60 mm at 160 mm 120 mm rect                                  ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+flange-outline 20 mm pad :as flange                                 ( sketch length -- solid )
+xy sketch flange-bolts :at 70 mm                                    ( plane -- sketch )
+  12 mm 75 mm at Ø13 mm circle                                      ( point2 d -- )
+  148 mm 75 mm at Ø13 mm circle                                     ( point2 d -- )
+  12 mm 165 mm at Ø13 mm circle                                     ( point2 d -- )
+  148 mm 165 mm at Ø13 mm circle                                    ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+flange-bolts through pocket :as bolted                              ( sketch terminator -- solid )
+
+\ The key under the flange, 16 wide and 80 long along y, 6 down into the base's slot.
+xy sketch key-outline :at 44 mm                                     ( plane -- sketch )
+  72 mm 80 mm at 16 mm 80 mm rect                                   ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+key-outline 6 mm pad :as key                                        ( sketch length -- solid )
+
+\ What the body offers: its underside and bolts to the base, the quill's bore, the clamp's hole and the face its screw
+\ seats on.
+flange bottom-of expose :kind face :as base                                                                  ( faces -- interface )
+bolted walls-of expose :kind bolt-pattern :nominal Ø13 mm :count 4 off :across 136 mm :by 90 mm :as bolts    ( faces -- interface )
+bore walls-of expose :kind bore :nominal Ø40 mm :fit H7 :as quill-bore                                       ( faces -- interface )
+clamp-hole walls-of expose :kind axis :as clamp                                                              ( faces -- interface )
+block front-of expose :kind face :as clamp-face                                                               ( faces -- interface )

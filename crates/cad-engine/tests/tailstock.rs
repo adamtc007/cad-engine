@@ -76,3 +76,22 @@ fn the_base_rides_the_rear_way_and_seats_the_body() {
     let k = o.kernel().unwrap();
     assert_eq!(k.bbox, [160.0, 180.0, 70.0]);
 }
+
+#[test]
+fn the_body_is_bored_for_the_quill_and_split_to_clamp_it() {
+    // the split less what the bore took of it, a segment 3 across its top
+    let (a, r) = (1.5_f64, 20.0_f64);
+    let taken = 40.0 * (a * (r * r - a * a).sqrt() + r * r * (a / r).asin() - 15.0);
+    let want = 1_440_000.0 + 384_000.0 + 7680.0
+        - PI * 400.0 * 120.0
+        - PI * 4.25_f64.powi(2) * 97.0
+        - (6600.0 - taken)
+        - 4.0 * PI * 6.5_f64.powi(2) * 20.0;
+    let o = part(
+        "tailstock-body.cad",
+        want,
+        &["base", "bolts", "quill-bore", "clamp", "clamp-face"],
+    );
+    let k = o.kernel().unwrap();
+    assert_eq!(k.bbox, [160.0, 120.0, 146.0]);
+}
