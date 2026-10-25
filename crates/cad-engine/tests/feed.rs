@@ -194,3 +194,20 @@ fn the_bearing_block_is_bored_for_a_journal_and_bolted_through() {
     let kinds: Vec<&str> = o.interfaces().iter().map(|i| i.kind).collect();
     assert_eq!(kinds, ["face", "bolt-pattern", "bore", "face"]);
 }
+
+/// The half-nut: a block bored through to the screw's thread, Tr16x4, its
+/// top the saddle's seat's counterpart and four bolts through it into the
+/// boss; 6 of wall over the thread and 6 under it.
+#[test]
+fn the_half_nut_is_threaded_to_the_screw_and_bolted_to_the_seat() {
+    let pi = std::f64::consts::PI;
+    let want = 40.0 * 40.0 * 28.0 - pi * 64.0 * 40.0 - 4.0 * pi * 3.3_f64.powi(2) * 28.0;
+    let o = part("feed-half-nut.cad", want, &["seat", "bolts", "nut"]);
+    assert_eq!(o.kernel().unwrap().bbox, [40.0, 40.0, 28.0]);
+    let kinds: Vec<&str> = o.interfaces().iter().map(|i| i.kind).collect();
+    assert_eq!(kinds, ["face", "bolt-pattern", "bore"]);
+    assert_eq!(
+        threads(&o)[2],
+        ("nut".to_owned(), Some("Tr16x4".to_owned()))
+    );
+}

@@ -1,0 +1,38 @@
+\ The feed's half-nut (T6.3): the block the leadscrew drives the carriage by, bolted under the saddle's boss (its
+\ `nut-seat`) and threaded on the screw. 40 along the screw, 40 across and 28 high, bored through along its length to
+\ the screw's thread, Tr16x4 (a plain Ø16 bore, the thread its nominal: the helix is not modelled, Law 8), with four
+\ bolt holes Ø6.6 (M6 clearance) from its top through to its underside, 28 by 28. Modelled whole, as the nut the
+\ carriage is engaged on; the split and the lever that opens it are not drawn.
+\ Drawn in its own frame with the bore on its x axis: from x 0 to 40, y −20 to 20, z −14 to 14. In the lathe its top
+\ is the seat's counterpart at z 140 and the bore's axis at z 126, the leadscrew's, so the wall is 6 over the thread
+\ and 6 under it, its underside at 112, 2 above the track's floor.
+\ Its volume by hand: 40 × 40 × 28 = 44800, less the bore π 8² × 40 = 2560π and the bolt holes 4 × π 3.3² × 28 =
+\ 1219.68π: 44800 − 3779.68π = 32925.7851 mm³.
+xy sketch outline :at -14 mm                                       ( plane -- sketch )
+  0 mm -20 mm at 40 mm 40 mm rect                                  ( point2 w h -- )
+end-sketch                                                         ( sketch -- )
+outline 28 mm pad :as block                                        ( sketch length -- solid )
+
+\ The thread's bore, turned out end to end.
+xy sketch bores :at 0 mm                                           ( plane -- sketch )
+  origin Ø16 mm shoulder :as mouth                                 ( point2 d -- point2 )
+  40 mm journal :as thread                                         ( point2 length -- point2 )
+  Ø0 mm shoulder :as far-end                                       ( point2 d -- point2 )
+  origin line :as bore-axis                                        ( point2 point2 -- )
+end-sketch                                                         ( sketch -- )
+bores groove :about x :as bored                                    ( sketch -- solid )
+
+\ The bolt holes, from the top through to the underside, either side of the bore.
+xy sketch bolt-holes :at 14 mm                                     ( plane -- sketch )
+  6 mm -14 mm at Ø6.6 mm circle                                    ( point2 d -- )
+  34 mm -14 mm at Ø6.6 mm circle                                   ( point2 d -- )
+  6 mm 14 mm at Ø6.6 mm circle                                     ( point2 d -- )
+  34 mm 14 mm at Ø6.6 mm circle                                    ( point2 d -- )
+end-sketch                                                         ( sketch -- )
+bolt-holes through pocket :as bolted                               ( sketch terminator -- solid )
+
+\ What the half-nut offers: its top, on the saddle's nut-seat, and its bolts into the boss; and its threaded bore, on
+\ the leadscrew's span.
+block top-of expose :kind face :as seat                                                                  ( faces -- interface )
+bolted walls-of expose :kind bolt-pattern :nominal Ø6.6 mm :count 4 off :across 28 mm :by 28 mm :as bolts   ( faces -- interface )
+bored.thread face-of expose :kind bore :nominal Ø16 mm :thread Tr16x4 :as nut                            ( faces -- interface )

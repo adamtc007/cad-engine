@@ -70,7 +70,9 @@ fn the_saddle_rides_the_front_way_and_carries_the_dovetail_across_it() {
     // the dovetail where it cuts the bridge: 24 at its floor, 17 at the
     // bridge's top 7 above, through the bridge's 210
     let slot = (24.0 + 17.0) / 2.0 * 7.0 * 210.0;
-    let want = 72000.0 + 72000.0 + 504_000.0 + 16000.0 - slot;
+    // and the half-nut's four tapped holes, Ø5 12 deep (T6.3)
+    let tapped = 4.0 * std::f64::consts::PI * 2.5_f64.powi(2) * 12.0;
+    let want = 72000.0 + 72000.0 + 504_000.0 + 16000.0 - slot - tapped;
     let o = part(
         "carriage-saddle.cad",
         want,
@@ -80,14 +82,17 @@ fn the_saddle_rides_the_front_way_and_carries_the_dovetail_across_it() {
             "dovetail",
             "dovetail-floor",
             "nut-seat",
+            "nut-bolts",
         ],
     );
     // the tongue 20 into the track, the bridge 10 in front of the bed and
     // to 200 across it, its top 30 above the way
     assert_eq!(o.kernel().unwrap().bbox, [120.0, 210.0, 50.0]);
-    for i in o.interfaces() {
-        assert_eq!(i.kind, "face", "{i:?}");
-    }
+    let kinds: Vec<&str> = o.interfaces().iter().map(|i| i.kind).collect();
+    assert_eq!(
+        kinds,
+        ["face", "face", "face", "face", "face", "bolt-pattern"]
+    );
 }
 
 /// The cross-slide: the dovetail's counterpart under it, its left flank and
@@ -182,7 +187,16 @@ fn the_carriage_leaves_the_cross_slide_only_its_travel() {
         assert_eq!(i.placement.at(), [0.0, 0.0, 0.0], "{}", i.name);
     }
     let names: Vec<&str> = o.interfaces().iter().map(|i| i.name.as_str()).collect();
-    assert_eq!(names, ["saddle", "tongue-side", "nut-seat", "tool-seat"]);
+    assert_eq!(
+        names,
+        [
+            "saddle",
+            "tongue-side",
+            "nut-seat",
+            "nut-bolts",
+            "tool-seat"
+        ]
+    );
 }
 
 /// The bill: three parts; a balloon on each; the section across the

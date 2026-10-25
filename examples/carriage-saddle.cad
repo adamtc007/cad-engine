@@ -12,7 +12,8 @@
 \ the tailstock's place (from 420).
 \ Its volume by hand: shoe 120 × 60 × 10 = 72000; tongue 120 × 20 × 30 = 72000; bridge 120 × 210 × 20 = 504000; boss
 \ 40 × 40 × 10 = 16000; less the dovetail where it cuts the bridge, from its floor 23 up to the bridge's top 30, 24
-\ wide at the floor and 17 at the top (its flanks rise 8 over 4), (24 + 17) / 2 × 7 × 210 = 30135: 633865 mm³.
+\ wide at the floor and 17 at the top (its flanks rise 8 over 4), (24 + 17) / 2 × 7 × 210 = 30135: 633865 mm³; and since
+\ T6.3 the half-nut's four tapped holes, 4 × π 2.5² × 12 = 300π: 632922.5222 mm³.
 library "shop.cad"
 xy sketch shoe-outline :at 0 mm                                     ( plane -- sketch )
   0 mm 0 mm at 120 mm 60 mm rect                                    ( point2 w h -- )
@@ -36,6 +37,9 @@ xy sketch boss-outline :at 0 mm                                     ( plane -- s
   40 mm 100 mm at 40 mm 40 mm rect                                  ( point2 w h -- )
 end-sketch                                                          ( sketch -- )
 boss-outline 10 mm pad :as boss                                     ( sketch length -- solid )
+\ The half-nut's bolts, tapped M6 (Ø5, 12 deep) up into the boss from its underside, 28 by 28 on its centre (grown for
+\ a later consumer, T6 rule 3: the feed's half-nut is bolted to the seat, T6.3).
+boss bottom-of blind-bore :centres -14 mm -14 mm -14 mm 14 mm 14 mm -14 mm 14 mm 14 mm :dia Ø5 mm :depth 12 mm :as nut-tapped   ( faces -- solid )
 
 \ What the saddle offers: its underside on the way and its tongue's side on the rail; the dovetail's left flank and its
 \ floor, the two faces the cross-slide bears on (the flank nearer the boss's left side; the floor the wall nearest the
@@ -47,3 +51,5 @@ tongue front-of expose :kind face :as tongue-side                               
 slide walls-of boss left-of nearest expose :kind face :as dovetail                ( faces -- interface )
 slide walls-of boss bottom-of nearest expose :kind face :as dovetail-floor        ( faces -- interface )
 boss bottom-of expose :kind face :as nut-seat                                     ( faces -- interface )
+\ The half-nut's bolts into the seat (grown for a later consumer, T6 rule 3: the feed, T6.3).
+nut-tapped walls-of expose :kind bolt-pattern :nominal Ø5 mm :count 4 off :across 28 mm :by 28 mm :as nut-bolts   ( faces -- interface )

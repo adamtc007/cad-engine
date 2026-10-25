@@ -20,6 +20,7 @@ tool-post-1.t-bolt cross-slide-1.t-slot mate :as post-bolted                ( in
 saddle-1.way-face expose :kind face :as saddle                              ( interface -- interface )
 saddle-1.tongue-side expose :kind face :as tongue-side                      ( interface -- interface )
 saddle-1.nut-seat expose :kind face :as nut-seat                            ( interface -- interface )
+saddle-1.nut-bolts expose :kind bolt-pattern :as nut-bolts                  ( interface -- interface )
 tool-post-1.tool-seat expose :kind face :as tool-seat                       ( interface -- interface )
 
 \ The drawing: the bill; the carriage on one A3 sheet as a third-angle group at 1:2, a balloon on each instance, the
