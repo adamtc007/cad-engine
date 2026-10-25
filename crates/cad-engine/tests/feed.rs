@@ -13,11 +13,65 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
+use cad_board::api::assembly::InterfaceId;
+use cad_board::api::core::Ops;
 use cad_engine::api::{
     build::build_file,
     outcome::{Outcome, Status},
 };
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+fn examples() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples")
+}
+
+/// A part built on the kernel: Built, its volume `want`, its interfaces
+/// `names` each resolved, nothing Lost or Ambiguous.
+fn part(file: &str, want: f64, names: &[&str]) -> Outcome {
+    let o = build_file(
+        &examples().join(file),
+        &Path::new("target/feed-out").join(file.trim_end_matches(".cad")),
+    );
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{file}: {:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    let k = o.kernel().unwrap();
+    assert!(
+        (k.volume - want).abs() < 1e-3,
+        "{file}: {} {want}",
+        k.volume
+    );
+    let got: Vec<&str> = o.interfaces().iter().map(|i| i.name.as_str()).collect();
+    assert_eq!(got, names, "{file}");
+    assert!(
+        o.interfaces().iter().all(|i| i.resolved),
+        "{file}: {:?}",
+        o.interfaces()
+    );
+    assert_eq!(
+        (o.liveness().lost, o.liveness().ambiguous),
+        (0, 0),
+        "{file}"
+    );
+    o
+}
+
+/// Each interface's thread, by name, as the part offers it.
+fn threads(o: &Outcome) -> Vec<(String, Option<String>)> {
+    let b = o.board();
+    b.iter::<InterfaceId>()
+        .into_iter()
+        .filter_map(|id| b.get(id))
+        .map(|i| {
+            let offer = i.offer();
+            (offer.name, offer.thread.map(|t| t.designation()))
+        })
+        .collect()
+}
 
 /// `files` written to a scratch directory of their own, and `top` built.
 fn scratch(name: &str, files: &[(&str, &str)], top: &str) -> Outcome {
@@ -94,4 +148,32 @@ fn a_nut_on_a_threaded_rod_travels_by_the_lead_per_turn() {
     assert_eq!(a.dof.mobility, 1);
     let at = o.instances().iter().find(|i| i.name == "nut-1").unwrap();
     assert_eq!(at.placement.at(), [0.0, 0.0, 0.0]);
+}
+
+/// The leadscrew: turned Ø12 journals at each end, the Tr16x4 span between
+/// them, the thread's start the shoulder that holds it along its axis, the
+/// handwheel's end Ø10 with its flat; the thread on the span alone, its
+/// geometry the plain Ø16 cylinder (Law 8).
+#[test]
+fn the_leadscrew_is_turned_and_threaded_over_its_span() {
+    let pi = std::f64::consts::PI;
+    let segment = 25.0 * 0.8_f64.acos() - 4.0 * 3.0;
+    let want = pi * (36.0 * 50.0 + 64.0 * 480.0 + 36.0 * 50.0 + 25.0 * 30.0) - segment * 30.0;
+    let o = part(
+        "feed-leadscrew.cad",
+        want,
+        &[
+            "journal-left",
+            "thread-start",
+            "screw",
+            "journal-right",
+            "handwheel-end",
+        ],
+    );
+    assert_eq!(o.kernel().unwrap().bbox, [610.0, 16.0, 16.0]);
+    let threaded: Vec<(String, Option<String>)> = threads(&o)
+        .into_iter()
+        .filter(|(_, t)| t.is_some())
+        .collect();
+    assert_eq!(threaded, [("screw".to_owned(), Some("Tr16x4".to_owned()))]);
 }
