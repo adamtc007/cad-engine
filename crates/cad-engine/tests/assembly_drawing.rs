@@ -318,8 +318,8 @@ fn a_section_through_a_composite_interface_is_cut_on_its_inscribed_circles_axis(
 #[test]
 fn a_balloon_on_an_instance_drawn_as_nothing_is_refused() {
     let lathe = LATHE.replace(
-        "tbd part :as tailstock :envelope 160 mm 200 mm 200 mm",
-        "tbd part :as tailstock",
+        "tbd part :as carriage :envelope 120 mm 240 mm 60 mm",
+        "tbd part :as carriage",
     );
     assert_ne!(lathe, LATHE);
     let (path, out) = design("nothing", &lathe, "lathe.cad");
@@ -357,9 +357,10 @@ fn the_drawn_headstocks_document_is_byte_stable() {
     );
 }
 
-/// The lathe: clean at check but for its four tbd sub-assemblies' queries
-/// (the headstock has none of its own now); Partial; the headstock bolted
-/// on the seat, the four tbd mates pending; the bill with the headstock's
+/// The lathe: clean at check but for its three tbd sub-assemblies' queries
+/// (the headstock and the tailstock have none of their own); Partial; the
+/// headstock bolted on the seat, the tailstock on the rear way, the three
+/// tbd mates pending; the bill with the headstock's and the tailstock's
 /// nested; a balloon on each, its item the bill's; the DXF headless.
 #[test]
 fn the_lathe_holds_the_headstock_as_one_item_among_pending_sub_assemblies() {
@@ -368,12 +369,12 @@ fn the_lathe_holds_the_headstock_as_one_item_among_pending_sub_assemblies() {
     let r = check_design(LATHE, &lexicon, path.parent().unwrap());
     assert!(r.is_clean(), "{:?}", r.problems());
     let queries: Vec<&str> = r.queries().iter().map(|q| q.node.as_str()).collect();
-    assert_eq!(queries, ["tailstock", "carriage", "feed", "drive"]);
+    assert_eq!(queries, ["carriage", "feed", "drive"]);
     let (o, _) = lathe("lathe");
     assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
-    // built, the same four: nothing nested asks
+    // built, the same three: nothing nested asks
     let built: Vec<&str> = o.queries().iter().map(|q| q.node.as_str()).collect();
-    assert_eq!(built, ["tailstock", "carriage", "feed", "drive"]);
+    assert_eq!(built, ["carriage", "feed", "drive"]);
     let a = o.assembly().unwrap();
     let pending: Vec<&str> = a
         .mates
@@ -383,12 +384,7 @@ fn the_lathe_holds_the_headstock_as_one_item_among_pending_sub_assemblies() {
         .collect();
     assert_eq!(
         pending,
-        [
-            "tailstock-on-the-way",
-            "carriage-on-the-way",
-            "feed-in-the-track",
-            "driven"
-        ]
+        ["carriage-on-the-way", "feed-in-the-track", "driven"]
     );
     let bom = a.bom.as_ref().unwrap();
     let items: Vec<(u32, &str, bool, usize)> = bom
@@ -400,7 +396,7 @@ fn the_lathe_holds_the_headstock_as_one_item_among_pending_sub_assemblies() {
         [
             (1, "lathe-bed", false, 0),
             (2, "headstock", false, 5),
-            (3, "tailstock", true, 0),
+            (3, "tailstock", false, 4),
             (4, "carriage", true, 0),
             (5, "feed", true, 0),
             (6, "drive", true, 0)
@@ -435,7 +431,11 @@ fn the_lathes_documents_are_byte_stable() {
         assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
     }
     let root = Path::new("target/engine-out/assembly-drawing");
-    for doc in ["out/Assembly.FCStd", "out/headstock/Assembly.FCStd"] {
+    for doc in [
+        "out/Assembly.FCStd",
+        "out/headstock/Assembly.FCStd",
+        "out/tailstock/Assembly.FCStd",
+    ] {
         assert_eq!(
             common::normalised(&root.join("lathe-a").join(doc)),
             common::normalised(&root.join("lathe-b").join(doc)),

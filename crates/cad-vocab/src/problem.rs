@@ -426,6 +426,7 @@ pub(crate) fn mate_problem(what: String, refusal: &MateRefusal) -> ProblemKind {
             MateRefusal::OverConstrained { .. } => "C0069",
             MateRefusal::Unsolved { .. } => "C0071",
             MateRefusal::PlacedTwice { .. } => "C0072",
+            MateRefusal::PlacedOff { .. } => "C0086",
             MateRefusal::Unmet { .. } => "C0073",
             MateRefusal::Inconsistent { .. } => "C0070",
         },

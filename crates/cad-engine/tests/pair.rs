@@ -64,8 +64,9 @@ fn the_spindle_is_its_elements_with_every_journal_and_shoulder_exposed() {
     // the revolve predicted, the kernel agreeing: 16 elements off the axis
     let spindle = o.features().iter().find(|f| f.label == "spindle").unwrap();
     assert_eq!(spindle.facts.euler.faces, 17);
-    // every journal and every shoulder exposed and resolved at the finished piece
-    assert_eq!(o.interfaces().len(), 12);
+    // every journal and every shoulder exposed and resolved at the finished
+    // piece, and its axis (T6.1, for the tailstock's centre)
+    assert_eq!(o.interfaces().len(), 13);
     for i in o.interfaces() {
         assert!(i.resolved, "{}: {}", i.name, i.resolution);
     }

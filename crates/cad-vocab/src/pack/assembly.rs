@@ -533,7 +533,9 @@ impl Machine<'_> {
 
     /// Place the mated instances (Law 7), once every word has run: outward
     /// from the ground, each from its mates, by the board's solver. An
-    /// instance placed by hand and by its mates is refused (C0072); a pair
+    /// instance placed by hand and by mates that leave it no freedom is
+    /// refused (C0072); one placed by hand where its mates leave a freedom
+    /// keeps its place, refused if the mates do not meet there (C0086); a pair
     /// whose mates cannot be met together by their geometry is refused at
     /// its first mate (C0073). Before the parts are built there is no
     /// geometry, and nothing is placed.
@@ -550,9 +552,12 @@ impl Machine<'_> {
             let Some(i) = self.board.get(m.instance()) else {
                 continue;
             };
+            // where the mates leave a freedom, the place is its nominal
+            // (T6.1): the solver keeps it, and refuses it off the mates (C0086)
             if m.parent().is_some()
                 && !m.pending()
                 && i.placed()
+                && m.dof() == 0
                 && let Some(first) = m.mates().first()
             {
                 twice.push((*first, i.name().to_owned()));

@@ -77,6 +77,9 @@ pub cad_board::api::assembly::MateRefusal::NotPressed::b: cad_board::api::assemb
 pub cad_board::api::assembly::MateRefusal::OverConstrained
 pub cad_board::api::assembly::MateRefusal::OverConstrained::instance: alloc::string::String
 pub cad_board::api::assembly::MateRefusal::OverConstrained::why: alloc::string::String
+pub cad_board::api::assembly::MateRefusal::PlacedOff
+pub cad_board::api::assembly::MateRefusal::PlacedOff::instance: alloc::string::String
+pub cad_board::api::assembly::MateRefusal::PlacedOff::why: alloc::string::String
 pub cad_board::api::assembly::MateRefusal::PlacedTwice
 pub cad_board::api::assembly::MateRefusal::PlacedTwice::instance: alloc::string::String
 pub cad_board::api::assembly::MateRefusal::SameInstance

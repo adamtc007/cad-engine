@@ -83,7 +83,8 @@ fn the_headstocks_bill_lists_its_parts_with_their_volumes() {
 }
 
 /// From above (examples/lathe.cad), the headstock is one item, its own bill
-/// nested one level; a tbd part's item has no volume and no file.
+/// nested one level, and so is the tailstock (T6.1); a tbd part's item has
+/// no volume and no file.
 #[test]
 fn a_sub_assembly_is_one_item_with_its_bill_nested() {
     let o = example("lathe.cad", "lathe");
@@ -94,13 +95,15 @@ fn a_sub_assembly_is_one_item_with_its_bill_nested() {
         [
             (1, "lathe-bed", 1, false, true),
             (2, "headstock", 1, false, true),
-            (3, "tailstock", 1, true, false),
+            (3, "tailstock", 1, false, true),
             (4, "carriage", 1, true, false),
             (5, "feed", 1, true, false),
             (6, "drive", 1, true, false),
         ]
     );
-    assert!(bom[2..].iter().all(|i| i.file.is_none()));
+    assert!(bom[3..].iter().all(|i| i.file.is_none()));
+    assert_eq!(bom[2].file.as_deref(), Some("tailstock.cad"));
+    assert_eq!(bom[2].nested.len(), 4);
     assert_eq!(rows(&bom[1].nested), HEADSTOCK_ROWS);
     // the headstock's volume each is its made parts'
     let made: f64 = bom[1]

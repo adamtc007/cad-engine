@@ -31,6 +31,8 @@ cap-2.bolts housing-1.nose-cap-bolts mate :as cap-2-bolted                  ( in
 housing-1.bottom expose :kind face :as base                                 ( interface -- interface )
 housing-1.feet expose :kind bolt-pattern :as feet                           ( interface -- interface )
 spindle-1.drive-journal expose :kind journal :as drive-end                  ( interface -- interface )
+\ The spindle's axis (grown for a later consumer, T6 rule 3: the lathe checks the tailstock's centre on it, T6.1).
+spindle-1.spindle-axis expose :kind axis :as spindle-axis                   ( interface -- interface )
 
 \ The drawing: the bill of materials; the headstock on one A3 sheet as a third-angle group at 1:2, a balloon on each
 \ instance the views show, its item, the bill as a table; the housing's length between the caps' seats on the front view

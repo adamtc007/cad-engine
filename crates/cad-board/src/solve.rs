@@ -69,17 +69,30 @@ pub(crate) enum Combine {
     Unsolved,
 }
 
-/// The freedom a joint leaves, named.
-fn freedoms(joint: Option<MateKind>) -> &'static [&'static str] {
+/// The frame's axis a direction lies along, if it lies along one: 0, 1 or 2
+/// for x, y or z.
+fn frame_axis(d: Vec3) -> Option<usize> {
+    d.iter().position(|c| (c.abs() - 1.0).abs() < 1e-9)
+}
+
+/// The freedom a joint leaves, named; a planar joint's in the assembly's
+/// axes where the face it seats on is square to one of them (the tailstock on
+/// the way: along x, along y, about z), else by the face (T6.1).
+fn freedoms(joint: Option<MateKind>, seat: Option<Vec3>) -> &'static [&'static str] {
     match joint {
         None => &[
             "along x", "along y", "along z", "about x", "about y", "about z",
         ],
-        Some(MateKind::Planar) => &[
-            "along the face",
-            "along the face, square to that",
-            "about the face's normal",
-        ],
+        Some(MateKind::Planar) => match seat.and_then(frame_axis) {
+            Some(0) => &["along y", "along z", "about x"],
+            Some(1) => &["along x", "along z", "about y"],
+            Some(2) => &["along x", "along y", "about z"],
+            Some(_) | None => &[
+                "along the face",
+                "along the face, square to that",
+                "about the face's normal",
+            ],
+        },
         Some(MateKind::Cylindrical) => &["along the axis", "about the axis"],
         Some(MateKind::Revolute) => &["about the axis"],
         // only a bolt layout alone is prismatic
@@ -113,6 +126,9 @@ pub struct Mobility {
     pending: bool,
     /// The mates between it and its parent, in the order written.
     mates: Vec<MateId>,
+    /// For a planar joint, the normal of the face it seats on, in the
+    /// assembly's frame, where its parent is placed and the face resolved.
+    seat: Option<Vec3>,
 }
 
 impl Mobility {
@@ -135,8 +151,8 @@ impl Mobility {
     pub fn freedoms(&self) -> &'static [&'static str] {
         match (self.grounded, self.pending) {
             (true, _) => &[],
-            (false, true) => freedoms(None),
-            (false, false) => freedoms(self.joint),
+            (false, true) => freedoms(None, None),
+            (false, false) => freedoms(self.joint, self.seat),
         }
     }
 
@@ -415,6 +431,7 @@ impl Board {
                     grounded: grounded(root),
                     pending: false,
                     mates: Vec::new(),
+                    seat: None,
                 },
             );
             order.push(root);
@@ -433,15 +450,19 @@ impl Board {
                     }
                     let ms: Vec<&Mate> = on.iter().filter_map(|m| self.get(*m)).collect();
                     let matings: Vec<Mating> = ms.iter().map(|m| m.mating()).collect();
+                    let joint = joint(&matings).ok();
                     placed.insert(
                         child,
                         Mobility {
                             instance: child,
                             parent: Some(parent),
-                            joint: joint(&matings).ok(),
+                            joint,
                             grounded: grounded(child),
                             pending: ms.iter().any(|m| self.mate_pending(m)),
                             mates: on.clone(),
+                            seat: (joint == Some(MateKind::Planar))
+                                .then(|| self.seat_normal(parent, &ms))
+                                .flatten(),
                         },
                     );
                     order.push(child);
@@ -452,6 +473,28 @@ impl Board {
             .into_iter()
             .filter_map(|i| placed.remove(&i))
             .collect()
+    }
+
+    /// The normal, in the assembly's frame, of the face the parent offers a
+    /// planar joint, where the parent is placed and the face resolved.
+    fn seat_normal(&self, parent: InstanceId, mates: &[&Mate]) -> Option<Vec3> {
+        let p = self.get(parent)?;
+        if !(p.grounded() || p.placed() || p.solved()) {
+            return None;
+        }
+        let end = mates
+            .iter()
+            .filter(|m| m.mating() == Mating::FaceOnFace)
+            .flat_map(|m| m.ends())
+            .find(|e| e.instance() == parent)?;
+        match site(
+            end.interface().geometry.as_ref()?,
+            of_placement(&p.placement()),
+            p.placement().at(),
+        )? {
+            Site::Plane { normal, .. } => Some(normal),
+            Site::Axis { .. } | Site::Holes { .. } => None,
+        }
     }
 
     /// Each instance in the mate tree, outward from the ground: what holds
@@ -495,8 +538,11 @@ pub enum Verification {
 }
 
 /// How near, in mm (and in the cosine of an angle), two placed interfaces
-/// must meet for a redundant mate to be met.
+/// must meet for a redundant mate to be met, or a place by hand on its mates.
 const VERIFY_TOL: f64 = 1e-6;
+
+/// No turn.
+const IDENTITY: Mat = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
 
 /// Whether two placed sites meet as their mate says: two axes are one line;
 /// two faces lie in one plane, facing each other; two hole layouts have their
@@ -741,6 +787,13 @@ impl Board {
             let Some(p) = self.get(parent) else {
                 continue;
             };
+            // placed by hand as well (where its mates leave it a freedom; the
+            // check refuses it elsewhere, C0072): its place is the nominal for
+            // those freedoms, and its mates are met there or it is refused
+            let by_hand = self
+                .get(m.instance())
+                .filter(|i| i.placed())
+                .map(crate::assembly::Instance::placement);
             let (pm, pat) = (of_placement(&p.placement()), p.placement().at());
             let mut ends = Vec::new();
             for id in m.mates() {
@@ -759,15 +812,49 @@ impl Board {
                 };
                 let s = site(pg, pm, pat)
                     .ok_or((*id, unmet("an interface's geometry has no direction")))?;
-                ends.push((s, cg.clone()));
+                ends.push((
+                    s,
+                    by_hand
+                        .as_ref()
+                        .map_or_else(|| cg.clone(), |h| cg.placed(h)),
+                ));
             }
             // geometry not given yet: placed when the parts are built
             if ends.len() != m.mates().len() {
                 continue;
             }
             let (rot, at) = place_pair(&ends).map_err(|r| (first, r))?;
+            let placement = match by_hand {
+                Some(h) => {
+                    let still = rot
+                        .iter()
+                        .zip(IDENTITY)
+                        .all(|(r, i)| r.iter().zip(i).all(|(a, b)| (a - b).abs() < VERIFY_TOL));
+                    if !still || length(at) > VERIFY_TOL {
+                        return Err((
+                            first,
+                            MateRefusal::PlacedOff {
+                                instance: self.instance_name(m.instance()),
+                                why: if still {
+                                    format!(
+                                        "its mates would move it {:.3} mm, by {:.3} {:.3} {:.3}",
+                                        length(at),
+                                        at[0],
+                                        at[1],
+                                        at[2]
+                                    )
+                                } else {
+                                    "its mates would turn it".to_owned()
+                                },
+                            },
+                        ));
+                    }
+                    h
+                }
+                None => to_placement(rot, at),
+            };
             self.table
-                .record_fact(m.instance().key(), Fact::Placed(to_placement(rot, at)));
+                .record_fact(m.instance().key(), Fact::Placed(placement));
             solved.push(m.instance());
         }
         Ok(solved)
@@ -964,6 +1051,77 @@ mod tests {
             Placement::new([60.0, 40.0, 0.0], [0.0, 0.0, 1.0], 0.0)
         );
         assert!(b.get(c2).unwrap().solved() && !b.get(h).unwrap().solved());
+    }
+
+    /// A face on a face is planar: the tailstock on the way (T6.1). Its
+    /// freedoms are named in the assembly's axes where the way is square to
+    /// one, along x, along y and about z; placed by hand as well, its place
+    /// is the nominal along them, kept where the face meets the way, and
+    /// refused where it does not (C0086 at the check).
+    #[test]
+    fn a_face_on_a_way_slides_along_it_from_where_it_is_placed() {
+        let way = |b: &mut Board| {
+            let bed = made(
+                b,
+                "bed",
+                vec![plane("way", [300.0, 210.0, 140.0], [0.0, 0.0, 1.0])],
+                [600.0, 240.0, 140.0],
+            );
+            let base = made(
+                b,
+                "base",
+                vec![plane("under", [80.0, 210.0, 0.0], [0.0, 0.0, -1.0])],
+                [160.0, 240.0, 50.0],
+            );
+            let bed_1 = b.add_instance("bed-1", bed).unwrap();
+            let base_1 = b.add_instance("base-1", base).unwrap();
+            b.record_fact(bed_1, InstanceFact::Ground).unwrap();
+            mate(b, "on-the-way", (base_1, "under"), (bed_1, "way"));
+            base_1
+        };
+        let mut b = Board::new();
+        let base_1 = way(&mut b);
+        let m = b
+            .mobility()
+            .into_iter()
+            .find(|m| m.instance() == base_1)
+            .unwrap();
+        assert_eq!(m.joint(), Some(MateKind::Planar));
+        assert_eq!(
+            (m.dof(), m.freedoms()),
+            (3, &["along x", "along y", "about z"][..])
+        );
+        // not placed by hand: its freedoms at zero from its frame
+        b.solve().unwrap();
+        assert_eq!(
+            b.get(base_1).unwrap().placement(),
+            Placement::new([0.0, 0.0, 140.0], [0.0, 0.0, 1.0], 0.0)
+        );
+        // placed by hand along them: kept
+        let mut b = Board::new();
+        let base_1 = way(&mut b);
+        let along = Placement::new([420.0, 0.0, 140.0], [0.0, 0.0, 1.0], 0.0);
+        b.record_fact(base_1, InstanceFact::Place(along)).unwrap();
+        assert_eq!(b.solve().unwrap(), [base_1]);
+        let i = b.get(base_1).unwrap();
+        assert!(i.placed() && i.solved());
+        assert_eq!(i.placement(), along);
+        // placed off the way: refused, never moved onto it
+        let mut b = Board::new();
+        let base_1 = way(&mut b);
+        let off = Placement::new([420.0, 0.0, 150.0], [0.0, 0.0, 1.0], 0.0);
+        b.record_fact(base_1, InstanceFact::Place(off)).unwrap();
+        let (_, why) = b.solve().unwrap_err();
+        assert!(
+            matches!(&why, MateRefusal::PlacedOff { instance, .. } if instance == "base-1"),
+            "{why:?}"
+        );
+        assert!(why.message().contains("10.000 mm"), "{}", why.message());
+        let turned = Placement::new([420.0, 0.0, 140.0], [1.0, 0.0, 0.0], 90.0);
+        let mut b = Board::new();
+        let base_1 = way(&mut b);
+        b.record_fact(base_1, InstanceFact::Place(turned)).unwrap();
+        assert!(b.solve().unwrap_err().1.message().contains("turn it"));
     }
 
     /// A bolt layout alone is prismatic (ruling 1 on cad-asm-002): the holes

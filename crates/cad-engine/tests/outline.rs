@@ -113,7 +113,7 @@ fn an_assembly_reads_down_through_each_parts_own_file() {
     assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
     let t = o.outline("lathe").unwrap();
     assert_eq!(
-        t.at("tailstock-1.base").unwrap().standing(),
+        t.at("carriage-1.saddle").unwrap().standing(),
         Some(Standing::Pending)
     );
 }

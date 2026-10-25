@@ -181,8 +181,12 @@ pub enum MateRefusal {
     /// The mates on one pair count to six or fewer but make no joint the
     /// solver places: not yet solved (Law 8).
     Unsolved { matings: String },
-    /// The instance is placed by hand (`place`) and by its mates.
+    /// The instance is placed by hand (`place`) and by its mates, which
+    /// leave it no freedom.
     PlacedTwice { instance: String },
+    /// The instance is placed by hand where its mates, which leave it a
+    /// freedom, do not put it (T6.1).
+    PlacedOff { instance: String, why: String },
     /// The mates on one pair cannot be met together, by their geometry.
     Unmet { why: String },
     /// A redundant mate (one closing a loop), verified against where the
@@ -224,7 +228,10 @@ impl MateRefusal {
                 "not yet solved: {matings} on one pair make no joint of the mate table the solver places (an explicit gap)"
             ),
             MateRefusal::PlacedTwice { instance } => format!(
-                "`{instance}` is placed by hand and by its mates: a mated instance is placed by the solver from the grounded one, so `place` it only where it is grounded or the first of its group"
+                "`{instance}` is placed by hand and by its mates: a mated instance is placed by the solver from the grounded one, so `place` it only where it is grounded, the first of its group, or where its mates leave it a freedom"
+            ),
+            MateRefusal::PlacedOff { instance, why } => format!(
+                "`{instance}` is placed by hand off its mates: a mated instance's place says where it is along the freedoms its mates leave, and must lie where its mates put it, and {why}"
             ),
             MateRefusal::Unmet { why } => format!("its mates cannot be met together: {why}"),
             MateRefusal::Inconsistent { why } => format!(
