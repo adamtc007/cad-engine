@@ -1,0 +1,49 @@
+\ The carriage's saddle (T6.2): the casting that rides the bed's front way and carries the cross-slide across it. Its
+\ frame is the carriage's: x along the bed from the saddle's left end (the end toward the headstock), y across from the
+\ bed's front as the lathe's y is, z up from the way, so the carriage stands on the front way at the lathe's z 140. What
+\ the bed offers it: the front way (y 0 to 60, 140 up) and the front rail's inner side (y 60), the track's side of it.
+\ So: a shoe 60 wide on the way, its underside the way's counterpart; a tongue 20 wide hanging 20 into the track
+\ against the front rail's inner side, which locates the saddle across the bed, so that with the shoe on the way it is
+\ left only the slide along it (two faces whose normals cross: prismatic, along x); over them the bridge, a plate 20
+\ thick reaching across the bed from 10 in front of it to 200, 10 clear of the rear way, and through it from front to
+\ back the shop's dovetail, the cross-slide's way across the bed; under the bridge over the track a boss, its underside
+\ the seat for the half-nut the feed will bring (T6.3), the leadscrew lying in the track under it. 120 long: the
+\ length the lathe's tbd carriage declared, within the 200 the bed leaves between the headstock's seat (to x 220) and
+\ the tailstock's place (from 420).
+\ Its volume by hand: shoe 120 × 60 × 10 = 72000; tongue 120 × 20 × 30 = 72000; bridge 120 × 210 × 20 = 504000; boss
+\ 40 × 40 × 10 = 16000; less the dovetail where it cuts the bridge, from its floor 23 up to the bridge's top 30, 24
+\ wide at the floor and 17 at the top (its flanks rise 8 over 4), (24 + 17) / 2 × 7 × 210 = 30135: 633865 mm³.
+library "shop.cad"
+xy sketch shoe-outline :at 0 mm                                     ( plane -- sketch )
+  0 mm 0 mm at 120 mm 60 mm rect                                    ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+shoe-outline 10 mm pad :as shoe                                     ( sketch length -- solid )
+xy sketch tongue-outline :at -20 mm                                 ( plane -- sketch )
+  0 mm 60 mm at 120 mm 20 mm rect                                   ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+tongue-outline 30 mm pad :as tongue                                 ( sketch length -- solid )
+xy sketch bridge-outline :at 10 mm                                  ( plane -- sketch )
+  0 mm -10 mm at 120 mm 210 mm rect                                 ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+bridge-outline 20 mm pad :as bridge                                 ( sketch length -- solid )
+
+\ The dovetail across the bridge, cut through from its front: the shop's, on the front face's centre (x 60, z 20), its
+\ floor 3 above that, 23 up and 24 wide (x 48 to 72), its mouth 16 wide at 31, a mm above the bridge's top.
+bridge front-of dovetail :as slide                                  ( faces -- solid )
+
+\ The half-nut's seat: a boss under the bridge over the track, 40 square on y 120, the leadscrew's line.
+xy sketch boss-outline :at 0 mm                                     ( plane -- sketch )
+  40 mm 100 mm at 40 mm 40 mm rect                                  ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+boss-outline 10 mm pad :as boss                                     ( sketch length -- solid )
+
+\ What the saddle offers: its underside on the way and its tongue's side on the rail; the dovetail's left flank and its
+\ floor, the two faces the cross-slide bears on (the flank nearer the boss's left side; the floor the wall nearest the
+\ boss's underside; the right flank is where a gib would be); and the half-nut's seat. The seat is a face, not a bore:
+\ the half-nut is a part of its own that the leadscrew's axis locates and the seat holds, so the screw's line is closed
+\ through the bed by a mate verified, not set twice.
+shoe bottom-of expose :kind face :as way-face                                     ( faces -- interface )
+tongue front-of expose :kind face :as tongue-side                                 ( faces -- interface )
+slide walls-of boss left-of nearest expose :kind face :as dovetail                ( faces -- interface )
+slide walls-of boss bottom-of nearest expose :kind face :as dovetail-floor        ( faces -- interface )
+boss bottom-of expose :kind face :as nut-seat                                     ( faces -- interface )
