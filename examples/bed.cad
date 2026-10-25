@@ -37,6 +37,12 @@ xy sketch seat-outline :at 140 mm                                   ( plane -- s
 end-sketch                                                          ( sketch -- )
 seat-outline 20 mm pad :as seat-block                               ( sketch length -- solid )
 seat-block top-of blind-bore :centres -68 mm -90 mm -68 mm 90 mm 68 mm -90 mm 68 mm 90 mm :dia Ø10.2 mm :depth 30 mm :as tapped   ( faces -- solid )
+\ The feed's bearing blocks' bolts, tapped M8 (Ø6.8, 15 deep) into the track's floor, 24 along by 48 across, one pattern
+\ under each block: the left's centred at x 40, the right's at x 560, both on the leadscrew's line, y 120 (grown for a
+\ later consumer, T6 rule 3: the feed is bolted into the track, T6.3). Placed from the track's centre (300, 120), its
+\ first axis along the bed.
+bed top-of blind-bore :centres -272 mm -24 mm -272 mm 24 mm -248 mm -24 mm -248 mm 24 mm :dia Ø6.8 mm :depth 15 mm :as left-track-tapped    ( faces -- solid )
+bed top-of blind-bore :centres 248 mm -24 mm 248 mm 24 mm 272 mm -24 mm 272 mm 24 mm :dia Ø6.8 mm :depth 15 mm :as right-track-tapped      ( faces -- solid )
 \ What the bed offers: the two ways, the track, the seat and its holes, the feet it stands on.
 front-rail top-of expose :kind face :as front-way                                         ( faces -- interface )
 \ The front rail's inner side (grown for a later consumer, T6 rule 3: the carriage's tongue bears on it, T6.2).
@@ -45,6 +51,9 @@ rear-rail top-of expose :kind face :as rear-way                                 
 \ The rear rail's inner side (grown for a later consumer, T6 rule 3: the tailstock's tongue bears on it, T6.2).
 rear-rail front-of expose :kind face :as rear-way-side                                    ( faces -- interface )
 bed top-of expose :kind face :as track                                                    ( faces -- interface )
+\ The feed's bolt patterns in the track (grown for a later consumer, T6 rule 3: the bearing blocks, T6.3).
+left-track-tapped walls-of expose :kind bolt-pattern :nominal Ø6.8 mm :count 4 off :across 24 mm :by 48 mm :as left-track-bolts    ( faces -- interface )
+right-track-tapped walls-of expose :kind bolt-pattern :nominal Ø6.8 mm :count 4 off :across 24 mm :by 48 mm :as right-track-bolts  ( faces -- interface )
 seat-block top-of expose :kind face :as seat                                              ( faces -- interface )
 tapped walls-of expose :kind bolt-pattern :nominal Ø10.2 mm :count 4 off :across 180 mm :by 136 mm :as seat-bolts  ( faces -- interface )
 left-foot bottom-of right-foot bottom-of union expose :kind face :as feet                  ( faces -- interface )

@@ -177,3 +177,20 @@ fn the_leadscrew_is_turned_and_threaded_over_its_span() {
         .collect();
     assert_eq!(threaded, [("screw".to_owned(), Some("Tr16x4".to_owned()))]);
 }
+
+/// The bearing block: a block bored Ø12 H7 along its length for a journal
+/// of the screw, its foot on the track and four bolts through it, its inner
+/// end the face the screw's thread-start bears on.
+#[test]
+fn the_bearing_block_is_bored_for_a_journal_and_bolted_through() {
+    let pi = std::f64::consts::PI;
+    let want = 40.0 * 60.0 * 28.0 - pi * 36.0 * 40.0 - 4.0 * pi * 4.5_f64.powi(2) * 28.0;
+    let o = part(
+        "feed-bearing-block.cad",
+        want,
+        &["foot", "bolts", "bore", "thrust-face"],
+    );
+    assert_eq!(o.kernel().unwrap().bbox, [40.0, 60.0, 28.0]);
+    let kinds: Vec<&str> = o.interfaces().iter().map(|i| i.kind).collect();
+    assert_eq!(kinds, ["face", "bolt-pattern", "bore", "face"]);
+}

@@ -1,0 +1,38 @@
+\ The feed's bearing block (T6.3), one at each end of the leadscrew, bolted into the bed's track: a block 40 along the
+\ screw, 60 across the track and 28 high, bored Ø12 H7 through along its length for a journal of the screw (g6: a
+\ running fit), and four bolt holes Ø9 (M8 clearance) through it from its top to its foot, 24 along by 48 across.
+\ Drawn in its own frame with the bore on its x axis, so the bore is turned out about it: the block from x 0 to 40,
+\ y −30 to 30, its foot at z −16 and its top at 12. In the lathe the foot stands on the track's floor (z 110), so the
+\ bore's axis is at z 126, the leadscrew's, with 6 of wall over the bore and 10 under it; the top, at 138, is 2 under
+\ the headstock's seat block where the left block stands beneath it.
+\ Its volume by hand: 40 × 60 × 28 = 67200, less the bore π 6² × 40 = 1440π and the bolt holes 4 × π 4.5² × 28 = 2268π:
+\ 67200 − 3708π = 55550.9744 mm³.
+xy sketch outline :at -16 mm                                       ( plane -- sketch )
+  0 mm -30 mm at 40 mm 60 mm rect                                  ( point2 w h -- )
+end-sketch                                                         ( sketch -- )
+outline 28 mm pad :as block                                        ( sketch length -- solid )
+
+\ The bore, turned out end to end.
+xy sketch bores :at 0 mm                                           ( plane -- sketch )
+  origin Ø12 mm shoulder :as mouth                                 ( point2 d -- point2 )
+  40 mm journal :as bore                                           ( point2 length -- point2 )
+  Ø0 mm shoulder :as far-end                                       ( point2 d -- point2 )
+  origin line :as bore-axis                                        ( point2 point2 -- )
+end-sketch                                                         ( sketch -- )
+bores groove :about x :as bored                                    ( sketch -- solid )
+
+\ The bolt holes, from the top through to the foot.
+xy sketch bolt-holes :at 12 mm                                     ( plane -- sketch )
+  8 mm -24 mm at Ø9 mm circle                                      ( point2 d -- )
+  32 mm -24 mm at Ø9 mm circle                                     ( point2 d -- )
+  8 mm 24 mm at Ø9 mm circle                                       ( point2 d -- )
+  32 mm 24 mm at Ø9 mm circle                                      ( point2 d -- )
+end-sketch                                                         ( sketch -- )
+bolt-holes through pocket :as bolted                               ( sketch terminator -- solid )
+
+\ What the block offers: its foot on the track and its bolts into it; the bore a journal of the screw runs in; and its
+\ end at +x, the face the screw's thread-start bears on where the block is the left one (the inner end).
+block bottom-of expose :kind face :as foot                                                      ( faces -- interface )
+bolted walls-of expose :kind bolt-pattern :nominal Ø9 mm :count 4 off :across 24 mm :by 48 mm :as bolts   ( faces -- interface )
+bored.bore face-of expose :kind bore :nominal Ø12 mm :fit H7 :as bore                            ( faces -- interface )
+block right-of expose :kind face :as thrust-face                                                ( faces -- interface )
