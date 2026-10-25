@@ -357,12 +357,13 @@ fn the_drawn_headstocks_document_is_byte_stable() {
     );
 }
 
-/// The lathe: clean at check but for its two tbd sub-assemblies' queries
-/// (the headstock, the tailstock and the carriage have none of their own);
+/// The lathe: clean at check but for its tbd drive's query (the headstock,
+/// the tailstock, the carriage and the feed have none of their own);
 /// Partial; the headstock bolted on the seat, the tailstock on the rear way,
-/// the carriage on the front way (T6.2), the two tbd mates pending; the bill
-/// with the headstock's, the tailstock's and the carriage's nested; a
-/// balloon on each, its item the bill's; the DXF headless.
+/// the carriage on the front way (T6.2), the feed in the track (T6.3), the
+/// tbd's mate pending; the bill with the headstock's, the tailstock's, the
+/// carriage's and the feed's nested; a balloon on each, its item the bill's;
+/// the DXF headless.
 #[test]
 fn the_lathe_holds_the_headstock_as_one_item_among_pending_sub_assemblies() {
     let (path, _) = design("lathe-check", LATHE, "lathe.cad");
@@ -370,12 +371,12 @@ fn the_lathe_holds_the_headstock_as_one_item_among_pending_sub_assemblies() {
     let r = check_design(LATHE, &lexicon, path.parent().unwrap());
     assert!(r.is_clean(), "{:?}", r.problems());
     let queries: Vec<&str> = r.queries().iter().map(|q| q.node.as_str()).collect();
-    assert_eq!(queries, ["feed", "drive"]);
+    assert_eq!(queries, ["drive"]);
     let (o, _) = lathe("lathe");
     assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
-    // built, the same two: nothing nested asks
+    // built, the same one: nothing nested asks
     let built: Vec<&str> = o.queries().iter().map(|q| q.node.as_str()).collect();
-    assert_eq!(built, ["feed", "drive"]);
+    assert_eq!(built, ["drive"]);
     let a = o.assembly().unwrap();
     let pending: Vec<&str> = a
         .mates
@@ -383,7 +384,7 @@ fn the_lathe_holds_the_headstock_as_one_item_among_pending_sub_assemblies() {
         .filter(|m| m.state == "pending")
         .map(|m| m.name.as_str())
         .collect();
-    assert_eq!(pending, ["feed-in-the-track", "driven"]);
+    assert_eq!(pending, ["driven"]);
     let bom = a.bom.as_ref().unwrap();
     let items: Vec<(u32, &str, bool, usize)> = bom
         .iter()
@@ -396,7 +397,7 @@ fn the_lathe_holds_the_headstock_as_one_item_among_pending_sub_assemblies() {
             (2, "headstock", false, 5),
             (3, "tailstock", false, 4),
             (4, "carriage", false, 3),
-            (5, "feed", true, 0),
+            (5, "feed", false, 3),
             (6, "drive", true, 0)
         ]
     );
@@ -474,17 +475,20 @@ fn the_examples_drawings_are_rendered_by_the_gui() {
 }
 
 /// A view is held against its sheet at check (cad-asm-004 ruling 7): the
-/// lathe on A4 at 1:10, its group at 65, 50, puts its right view over the
+/// lathe on A4 at 1:10, its group at 90, 20, puts its right view over the
 /// title block, a warning naming it (W0001) before anything is built (from
-/// what is predicted then: the tbd parts' envelopes; a made part's box is its
-/// own build's) and again in the build, with every part's box; on A3, as the
-/// example has it, nothing is said.
+/// what is predicted then: the tbd drive's envelope, the one tbd left since
+/// the feed was designed at T6.3, which moved the group from 65, 50; a made
+/// part's box is its own build's) and again in the build, with every part's
+/// box (which there puts the front and top over it too: the board's boxes at
+/// check are the drive's alone); on A3, as the example has it, nothing is
+/// said.
 #[test]
 fn a_view_over_the_title_block_is_a_warning_at_check() {
     let lexicon = cad_vocab::api::lexicon::Lexicon::base().unwrap();
     let a4 = LATHE.replace("sheet :size A3", "sheet :size A4").replace(
         ":scale 1:5 :at 130 mm 150 mm :as lathe-views",
-        ":scale 1:10 :at 65 mm 50 mm :as lathe-views",
+        ":scale 1:10 :at 90 mm 20 mm :as lathe-views",
     );
     assert_ne!(a4, LATHE);
     let (path, _) = design("a4", &a4, "lathe.cad");
@@ -514,8 +518,10 @@ fn a_view_over_the_title_block_is_a_warning_at_check() {
         .filter(|p| p.kind.code() == "W0001")
         .map(|p| p.kind.message())
         .collect();
-    assert_eq!(built.len(), 1, "{built:?}");
-    assert!(built[0].contains("`lathe-views.right`"), "{built:?}");
+    assert!(
+        built.iter().any(|w| w.contains("`lathe-views.right`")),
+        "{built:?}"
+    );
     let (path, _) = design("a3", LATHE, "lathe.cad");
     let r = check_design(LATHE, &lexicon, path.parent().unwrap());
     assert!(

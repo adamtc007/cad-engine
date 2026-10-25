@@ -6,18 +6,23 @@
 \ closing a loop through the bed, verified where the two stand and never placed by. The carriage (T6.2, a sub-assembly
 \ of its own) rides the front way, its tongue against the front rail's inner side, a slide along the bed as the
 \ tailstock's, its place where it stands along it, 280 along the bed, 20 clear of the tailstock; its cross-slide's
-\ travel across the bed is its own report's. The feed and the drive are not designed yet: each a tbd part that
-\ declares the space it takes and the interfaces it will offer, mated where those meet the bed or the spindle, each
-\ mate pending until the part is designed, each placed by hand clear of the others meanwhile (Law 12: incompleteness
-\ is a valid state). The feed is a leadscrew lying in the track between the ways; the drive is a pulley on the
-\ spindle's drive journal. The frame is the bed's: x along it from its left end, y across from the front, z up from
-\ the floor; the ways are 140 up.
+\ travel across the bed is its own report's. The feed (T6.3, a sub-assembly of its own, drawn in this frame) lies in
+\ the track between the ways: its left bearing block's foot on the track's floor and bolted down (fixed), the
+\ leadscrew on y 120 at z 126, and its half-nut's seat on the carriage's nut-seat, bolted to it (fixed). That closes a
+\ loop (the carriage on the bed, the nut on the carriage, the feed on the bed), so the nut's two mates are verified
+\ where the carriage stands at x 280, never placed by: the nut is at x 320 to 360 under the boss, on the thread 260
+\ from its start. The carriage's slide along the bed is the screw's turn through the nut, 4 mm per turn, and that
+\ coupling is the feed's own report's (`nut-1 along x by 4 mm per turn about x`). The right block's bolts meet the
+\ bed's other pattern where the feed is drawn; on the one pair the left's already fix, they are not a second mate. The
+\ drive is not designed yet: a tbd part that declares the space it takes and the interface it will offer, mated where
+\ that meets the spindle, the mate pending until the part is designed, placed by hand clear of the others meanwhile
+\ (Law 12: incompleteness is a valid state), a pulley on the spindle's drive journal. The frame is the bed's: x along
+\ it from its left end, y across from the front, z up from the floor; the ways are 140 up.
 part "bed.cad" :as lathe-bed                                                ( -- part )
 part "headstock.cad" :as headstock                                          ( -- part )
 part "tailstock.cad" :as tailstock                                          ( -- part )
 part "carriage.cad" :as carriage                                            ( -- part )
-tbd part :as feed :envelope Ø30 mm 540 mm                                   ( -- part )
-feed expose :kind face :as mount                                            ( part -- interface )
+part "feed.cad" :as feed                                                    ( -- part )
 tbd part :as drive :envelope 160 mm 160 mm 160 mm                           ( -- part )
 drive expose :kind bore :nominal Ø30 mm :as pulley                          ( part -- interface )
 lathe-bed instance :as bed-1                                                ( part -- instance )
@@ -35,8 +40,10 @@ carriage-1 place :at 280 mm 0 mm 140 mm                                     ( in
 carriage-1.saddle bed-1.front-way mate :as carriage-on-the-way              ( interface interface -- )
 carriage-1.tongue-side bed-1.front-way-side mate :as carriage-on-the-rail   ( interface interface -- )
 feed instance :as feed-1                                                    ( part -- instance )
-feed-1 place :at 40 mm 120 mm 125 mm :rotate y 90 deg                       ( instance -- instance )
-feed-1.mount bed-1.track mate :as feed-in-the-track                         ( interface interface -- )
+feed-1.left-foot bed-1.track mate :as feed-in-the-track                     ( interface interface -- )
+feed-1.left-bolts bed-1.left-track-bolts mate :as feed-bolted-down          ( interface interface -- )
+feed-1.nut-seat carriage-1.nut-seat mate :as nut-on-the-carriage            ( interface interface -- )
+feed-1.nut-bolts carriage-1.nut-bolts mate :as nut-bolted                   ( interface interface -- )
 drive instance :as drive-1                                                  ( part -- instance )
 drive-1 place :at -230 mm 40 mm 190 mm                                      ( instance -- instance )
 drive-1.pulley headstock-1.drive-end mate :as driven                        ( interface interface -- )
