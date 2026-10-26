@@ -62,6 +62,9 @@ impl core::fmt::Debug for cad_board::api::assembly::Layout
 pub fn cad_board::api::assembly::Layout::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::assembly::Layout
 pub enum cad_board::api::assembly::MateRefusal
+pub cad_board::api::assembly::MateRefusal::BeltOpen
+pub cad_board::api::assembly::MateRefusal::BeltOpen::a: alloc::string::String
+pub cad_board::api::assembly::MateRefusal::BeltOpen::b: alloc::string::String
 pub cad_board::api::assembly::MateRefusal::Inconsistent
 pub cad_board::api::assembly::MateRefusal::Inconsistent::why: alloc::string::String
 pub cad_board::api::assembly::MateRefusal::Kinds
@@ -345,6 +348,7 @@ impl core::marker::Copy for cad_board::api::assembly::InstanceId
 pub struct cad_board::api::assembly::Interface
 impl cad_board::api::assembly::Interface
 pub fn cad_board::api::assembly::Interface::check(&self, &cad_board::api::select::ElementSet, core::option::Option<f64>) -> core::result::Result<(), cad_board::api::assembly::Mismatch>
+pub fn cad_board::api::assembly::Interface::check_pitch(&self, &cad_board::api::select::ElementSet, &cad_board::api::shape::Shape) -> core::result::Result<(), cad_board::api::assembly::Mismatch>
 impl cad_board::api::assembly::Interface
 pub fn cad_board::api::assembly::Interface::exposing(alloc::string::String, cad_board::api::select::RefId, &cad_board::api::assembly::PartInterface) -> cad_board::api::assembly::Interface
 pub fn cad_board::api::assembly::Interface::fit(&self) -> core::option::Option<cad_board::api::assembly::Fit>

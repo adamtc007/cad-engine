@@ -460,8 +460,23 @@ impl Board {
     pub(crate) fn admit_mate(&self, mate: &Mate) -> Result<(), MateRefusal> {
         let [a, b] = mate.ends();
         let (a, b) = (a.instance(), b.instance());
+        // a belt closes a loop: its ends joined already, by other mates or
+        // the ground (cad-core-016 ruling 3)
         if mate.belt().is_some() {
-            return Ok(());
+            let others: Vec<MateId> = self
+                .iter::<MateId>()
+                .into_iter()
+                .filter(|m| self.get(*m).is_some_and(|m| m.belt().is_none()))
+                .collect();
+            let g = Groups::new(self, &others);
+            return if g.group(a).is_some() && g.group(a) == g.group(b) {
+                Ok(())
+            } else {
+                Err(MateRefusal::BeltOpen {
+                    a: self.instance_name(a),
+                    b: self.instance_name(b),
+                })
+            };
         }
         let mates = self.iter::<MateId>();
         let pairs = self.pairs(&mates);
@@ -1986,6 +2001,59 @@ mod tests {
                 "the two faces are 2.000 mm apart".to_owned()
             ))
         );
+    }
+
+    /// A belt that closes no loop (T6.6, cad-core-016 ruling 3): the motor
+    /// not yet mated to the frame its spindle turns in, the belt between
+    /// the two would be the only thing holding the motor, and a belt holds
+    /// nothing; refused at check, saying to write it after the mates that
+    /// join its ends. Written after them, it is made.
+    #[test]
+    fn a_belt_that_closes_no_loop_is_refused() {
+        let mut b = Board::new();
+        let pitch = |name: &str, normal: Vec3, pcd: f64| PartInterface {
+            layout: Some(Layout::Pitch { pcd }),
+            ..plane(name, [0.0, 0.0, 30.0], normal)
+        };
+        let frame = made(
+            &mut b,
+            "frame",
+            vec![
+                journal("bore-a", InterfaceKind::Bore, [0.0, 0.0, 0.0]),
+                journal("bore-b", InterfaceKind::Bore, [150.0, 0.0, 0.0]),
+                plane("top", [0.0, 0.0, 60.0], [0.0, 0.0, 1.0]),
+            ],
+            [200.0, 80.0, 60.0],
+        );
+        let shaft = |b: &mut Board, name: &str, groove: PartInterface| {
+            made(
+                b,
+                name,
+                vec![
+                    journal("journal", InterfaceKind::Journal, [0.0; 3]),
+                    plane("shoulder", [0.0, 0.0, 0.0], [0.0, 0.0, -1.0]),
+                    groove,
+                ],
+                [1.0, 1.0, 1.0],
+            )
+        };
+        let a = shaft(&mut b, "spindle", pitch("groove", [0.0, 0.0, 1.0], 120.0));
+        let m = shaft(&mut b, "motor", pitch("groove", [0.0, 0.0, -1.0], 60.0));
+        let f = b.add_instance("frame-1", frame).unwrap();
+        let a = b.add_instance("spindle-1", a).unwrap();
+        let m = b.add_instance("motor-1", m).unwrap();
+        b.record_fact(f, InstanceFact::Ground).unwrap();
+        mate(&mut b, "a-in", (a, "journal"), (f, "bore-a"));
+        mate(&mut b, "a-on", (a, "shoulder"), (f, "top"));
+        let belt = Mate::new("belted", offer(&b, a, "groove"), offer(&b, m, "groove")).unwrap();
+        let Err(crate::board::BoardError::Mate(why)) = b.add(belt.clone()) else {
+            panic!("a belt on an unmated motor was made");
+        };
+        assert!(matches!(why, MateRefusal::BeltOpen { .. }), "{why:?}");
+        assert!(why.message().contains("`motor-1`"), "{}", why.message());
+        mate(&mut b, "m-in", (m, "journal"), (f, "bore-b"));
+        mate(&mut b, "m-on", (m, "shoulder"), (f, "top"));
+        b.add(belt).unwrap();
     }
 
     /// A second fastening on a pair fixed already (cad-core-014 ruling 3,

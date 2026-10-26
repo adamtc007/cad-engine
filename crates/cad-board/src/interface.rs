@@ -13,7 +13,7 @@ use crate::kinds::EdgeKind;
 use crate::reference::Resolution;
 use crate::select::{ElementSet, RefExpr, RefId};
 use crate::table::{Fact, Key};
-use crate::topology::{Curve, Surface, Vec3, dot, near};
+use crate::topology::{Curve, Shape, Surface, Vec3, dot, near};
 use board_core::api::Handle;
 use board_core::api::Ops;
 
@@ -622,6 +622,60 @@ fn on_circle(at: &[(f64, f64)], pcd: f64, first: Option<f64>) -> Result<(), Mism
 }
 
 impl Interface {
+    /// For a face carrying a groove's pitch circle (`:pcd`, the belt row):
+    /// whether `shape`, the solid the face is of, has the groove there, a
+    /// cylinder of the pitch circle's diameter about the face's normal,
+    /// through the face's centre, running across the face's plane (the
+    /// groove's floor; T6.6, cad-core-016). Any other interface: `Ok`.
+    pub fn check_pitch(&self, set: &ElementSet, shape: &Shape) -> Result<(), Mismatch> {
+        let Some(Layout::Pitch { pcd }) = self.layout else {
+            return Ok(());
+        };
+        let (Some((normal, _)), Some(face)) = (common_plane(set), set.faces.first()) else {
+            return Ok(());
+        };
+        let floors = shape.faces.iter().any(|f| {
+            let Surface::Cylinder {
+                axis,
+                radius,
+                point,
+            } = f.surface
+            else {
+                return false;
+            };
+            let off = sub(face.centre, point);
+            let t = dot(off, axis);
+            let perp = sub(off, [axis[0] * t, axis[1] * t, axis[2] * t]);
+            let along: Vec<f64> = shape
+                .edges
+                .iter()
+                .filter(|e| e.faces.contains(&f.name))
+                .flat_map(|e| match e.curve {
+                    Curve::Circle { centre, .. } => vec![dot(sub(centre, point), axis)],
+                    Curve::Line { from, to } => {
+                        vec![dot(sub(from, point), axis), dot(sub(to, point), axis)]
+                    }
+                    Curve::Other => Vec::new(),
+                })
+                .collect();
+            let lo = along.iter().copied().fold(f64::INFINITY, f64::min);
+            let hi = along.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            near(2.0 * radius, pcd)
+                && near(dot(axis, normal).abs(), 1.0)
+                && dot(perp, perp).sqrt() <= 1e-6
+                && lo - 1e-6 <= t
+                && t <= hi + 1e-6
+        });
+        if floors {
+            Ok(())
+        } else {
+            mismatch(
+                format!("a groove's floor {} across the face's plane", diameter(pcd)),
+                "no groove of that diameter about the face's normal",
+            )
+        }
+    }
+
     /// Whether the topology the reference resolved to is of the interface's
     /// kind and size. `largest_circle`, for a shoulder, is the diameter of the
     /// largest circle bounding its face, which the caller reads from the shape.

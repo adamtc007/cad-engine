@@ -45,9 +45,14 @@ impl Machine<'_> {
                 continue;
             }
             let checked = match &resolution {
-                Resolution::Resolved(set) => {
-                    Some(interface.check(set, self.largest_circle(set, topology)))
-                }
+                Resolution::Resolved(set) => Some(
+                    interface
+                        .check(set, self.largest_circle(set, topology))
+                        .and_then(|()| match self.shape_of(set, topology) {
+                            Some(shape) => interface.check_pitch(set, shape),
+                            None => Ok(()),
+                        }),
+                ),
                 Resolution::Ambiguous(_) | Resolution::Lost(_) | Resolution::Pending(_) => None,
             };
             let recorded = self.board.set_resolution(id, resolution).and_then(|()| {
@@ -90,6 +95,16 @@ impl Machine<'_> {
                 );
             }
         }
+    }
+
+    /// The shape of the feature a resolved set's names belong to, as the
+    /// oracle reported it.
+    fn shape_of<'t>(
+        &self,
+        set: &ElementSet,
+        topology: &'t Topology,
+    ) -> Option<&'t cad_board::api::shape::Shape> {
+        self.board.label(set.base()).and_then(|l| topology.shape(l))
     }
 
     /// The diameter of the largest circle bounding a resolved face, from the

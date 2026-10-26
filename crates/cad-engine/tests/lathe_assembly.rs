@@ -262,6 +262,31 @@ fn motor_volumes() -> (f64, f64) {
     (stator, rotor)
 }
 
+/// A face's pitch circle is the groove's (T6.6, cad-core-016): the face
+/// carrying `:pcd` lies across the floor of a groove of that diameter about
+/// its normal. The pulley's Ø120 is its groove's floor; Ø118, a pitch circle
+/// no groove of the pulley has, is refused at check, naming the interface.
+#[test]
+fn a_faces_pitch_circle_is_held_to_its_grooves_floor() {
+    let src = std::fs::read_to_string(examples().join("drive-pulley.cad")).unwrap();
+    let at = ":kind face :pcd Ø120 mm :as groove";
+    assert!(src.contains(at));
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("pitch-off-the-floor");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("drive-pulley.cad"),
+        src.replace(at, ":kind face :pcd Ø118 mm :as groove"),
+    )
+    .unwrap();
+    let o = cad_engine::api::build::build_file(&dir.join("drive-pulley.cad"), &dir.join("out"));
+    let [Failure::Check(problems)] = o.failures() else {
+        panic!("{:?}", o.failures());
+    };
+    let m = problems[0].kind.message();
+    assert!(m.contains("`groove`") && m.contains("Ø118"), "{m}");
+}
+
 /// The fixture builds each body and exports it, then imports the two into
 /// one design, whose STEP is a file of two bodies, each named by its
 /// import; the committed `motor.step` is what it makes: each body imported

@@ -188,6 +188,10 @@ pub enum MateRefusal {
     },
     /// The mates would take an instance below no freedom (the ledger, Law 9).
     OverConstrained { instance: String, why: String },
+    /// A belt between two instances not joined already by other mates or
+    /// the ground: it would close no loop, and a belt holds nothing (T6.6,
+    /// cad-core-016 ruling 3).
+    BeltOpen { a: String, b: String },
     /// The mates on one pair count to six or fewer but make no joint the
     /// solver places: not yet solved (Law 8).
     Unsolved { matings: String },
@@ -222,6 +226,9 @@ impl MateRefusal {
             ),
             MateRefusal::Nominal { journal, bore, fit } => format!(
                 "a Ø{journal} journal does not run in a Ø{bore} bore ({fit}): a journal in a bore is of its nominal"
+            ),
+            MateRefusal::BeltOpen { a, b } => format!(
+                "a belt couples two turns and holds nothing: `{a}` and `{b}` are not joined by other mates or the ground, so it would close no loop; mate each where it turns first, and write the belt after them"
             ),
             MateRefusal::Threads { journal, bore } => format!(
                 "a {journal} thread does not run in a {bore} one: a threaded journal in a threaded bore is of its thread, form, diameter and pitch"
