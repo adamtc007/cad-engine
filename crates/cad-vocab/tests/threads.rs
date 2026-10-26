@@ -183,3 +183,37 @@ fn a_nut_mates_on_a_screw_of_its_thread_and_is_refused_on_another() {
         p.kind.message()
     );
 }
+
+/// cad-core-017 F5: a thread's callout in a part's own view, or in a
+/// section of it, is refused at check, saying why: the callout is an
+/// assembly view's, on an instance's threaded interface (T6.6); a part's
+/// view dimensions the faces it draws, and draws no designation (a Law 8
+/// row, proposed).
+#[test]
+fn a_thread_callout_in_a_parts_own_view_is_refused_saying_why() {
+    let part = "xy sketch profile :at 0 mm
+  origin Ø16 mm shoulder :as start
+  100 mm journal :as span
+  Ø0 mm shoulder :as end
+  origin line :as axis
+end-sketch
+profile revolve :about x :as screw
+screw.span face-of expose :kind journal :nominal Ø16 mm :thread Tr16x4 :as thread
+sheet :size A4 :as drawing
+screw drawing views :from front top right :scale 1:1 :at 80 mm 120 mm :as screw-views
+";
+    for tail in [
+        "thread screw-views front-of dimension :kind thread :as callout",
+        "screw.span face-of screw-views front-of dimension :kind thread :as callout",
+    ] {
+        let r = check(&format!("{part}{tail}\n"), &Lexicon::base().unwrap());
+        let messages: Vec<String> = r.problems().iter().map(|p| p.kind.message()).collect();
+        assert!(
+            messages
+                .iter()
+                .any(|m| m.contains("`callout`") && m.contains("in a view of the assembly")),
+            "{tail}: {messages:?}"
+        );
+        assert!(r.board().dimensions().is_empty(), "{tail}");
+    }
+}

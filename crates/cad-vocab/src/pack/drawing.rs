@@ -514,6 +514,20 @@ impl Machine<'_> {
         if let Value::Site(i, n) = &reference.value {
             return self.dimension_on_interface(e, (*i, n.clone()), shown, named, path, loc);
         }
+        // a part's own interface in its own view: a callout is an assembly
+        // view's, on an instance's (cad-core-017 F5: refused, not dropped)
+        if matches!(reference.value, Value::Interface(_)) {
+            let kind = named_name(named, "kind").and_then(DimensionKind::parse)?;
+            self.problem(
+                ProblemKind::Unmeasurable {
+                    dimension: path,
+                    kind: kind.name(),
+                    why: Unmeasurable::NoCallout,
+                },
+                loc,
+            );
+            return None;
+        }
         let (Some(reference), Some(view)) = (
             reference.value.faces().or_else(|| reference.value.edges()),
             shown.value.view(),
@@ -533,6 +547,18 @@ impl Machine<'_> {
             return None;
         }
         let kind = named_name(named, "kind").and_then(DimensionKind::parse)?;
+        // a part's faces carry no designation: refused here, not at the kernel
+        if kind == DimensionKind::Thread {
+            self.problem(
+                ProblemKind::Unmeasurable {
+                    dimension: path,
+                    kind: kind.name(),
+                    why: Unmeasurable::NoCallout,
+                },
+                loc,
+            );
+            return None;
+        }
         let side = named_name(named, "on").and_then(DimensionSide::parse);
         // a side is an end of the lines a dimension across or up is drawn between
         if let Some(side) = side

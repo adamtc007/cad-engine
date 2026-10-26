@@ -176,3 +176,47 @@ fn the_cube_drawing_builds_with_its_dimensions_read_from_the_kernel_and_regenera
     assert_ne!(normalised(&other.join("Part.FCStd")), a);
     assert_ne!(dxf(&other), dxf(&first));
 }
+
+/// cad-core-017 F4: the angle between two edges in a part's view, drawn by
+/// the kernel. A plate of a trapezoid's outline seen from the top: its base
+/// and its slope, two faces the top view draws as lines, rising 30 over 20;
+/// predicted from the view and read back as TechDraw measures it.
+#[test]
+fn an_angle_between_two_edges_of_a_parts_view_is_read_back() {
+    let src = "xy sketch outline :at 0 mm
+  0 mm 0 mm at 60 mm 0 mm at line :as base
+  60 mm 0 mm at 40 mm 30 mm at line :as slope
+  40 mm 30 mm at 0 mm 30 mm at line
+  0 mm 30 mm at 0 mm 0 mm at line
+end-sketch
+outline 10 mm pad :as plate
+sheet :size A4 :as drawing
+plate drawing views :from front top right :scale 1:1 :at 80 mm 120 mm :as plate-views
+plate.base face-of plate.slope face-of union plate-views top-of dimension :kind angle :as slope-angle
+";
+    let out = dir("part-angle");
+    let _ = std::fs::remove_dir_all(&out);
+    let o = build(src, &out);
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    let d = o
+        .dimensions()
+        .iter()
+        .find(|d| d.name == "slope-angle")
+        .expect("the angle");
+    let rise = 30f64.atan2(20.0).to_degrees();
+    let (p, m) = (
+        d.predicted.expect("predicted"),
+        d.measured.expect("measured"),
+    );
+    assert!(
+        (p - rise).abs() < 1e-9 || (p - (180.0 - rise)).abs() < 1e-9,
+        "{d:?}"
+    );
+    assert!((m - p).abs() < 1e-6, "{d:?}");
+}
