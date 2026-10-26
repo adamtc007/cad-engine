@@ -825,6 +825,59 @@ fn the_belt_couples_the_spindles_turn_to_the_drives_by_the_pitch_circles() {
     );
 }
 
+/// Standing ruling 4, the proof of the machine (T6.5): the lathe's report,
+/// nested through its sub-assemblies, names exactly the machine's freedoms
+/// and nothing else: the tailstock along the bed; the carriage along it,
+/// driven by the leadscrew's turn through the half-nut; the spindle about
+/// its axis, driven by the belt from the motor's rotor; the quill along its
+/// bore; the cross-slide across the bed; the tailstock's clamp screw about
+/// its axis; the leadscrew about its axis; and the rotor about its own. Each
+/// driven freedom is counted once, at its driver: six. Any other line is a
+/// missing mate and any line short an over-constraint, both red: the
+/// tailstock off its rail is planar, and the report says so.
+#[test]
+fn the_lathes_report_names_exactly_the_machines_freedoms() {
+    let report = |o: &Outcome| -> (Vec<(String, u32)>, u32) {
+        let n = &o.assembly().unwrap().dof.nested;
+        (
+            n.iter().map(|l| (l.line(), l.dof)).collect(),
+            n.iter().map(|l| l.dof).sum(),
+        )
+    };
+    let want: Vec<(String, u32)> = [
+        (
+            "headstock-1's spindle-1 about x by 0.5 per turn of drive-1's motor-1's rotor-1 about x",
+            0,
+        ),
+        ("tailstock-1 along x", 1),
+        ("tailstock-1's quill-1 along x", 1),
+        ("tailstock-1's screw-1 about y", 1),
+        (
+            "carriage-1 along x, by 4 mm per turn of feed-1's screw-1 about x",
+            0,
+        ),
+        ("carriage-1's cross-slide-1 along y", 1),
+        ("feed-1's screw-1 about x", 1),
+        ("drive-1's motor-1's rotor-1 about x", 1),
+    ]
+    .iter()
+    .map(|(l, n)| ((*l).to_owned(), *n))
+    .collect();
+    assert_eq!(report(&built("ruling-4")), (want.clone(), 6));
+    // red: the tailstock's tongue off its rail, a mate missing: planar
+    let src = std::fs::read_to_string(examples().join("lathe.cad")).unwrap();
+    let rail = "tailstock-1.tongue-side bed-1.rear-way-side mate :as tailstock-on-the-rail ( interface interface -- )\n";
+    assert!(src.contains(rail));
+    let o = in_project("tailstock-off-the-rail", &src.replace(rail, ""));
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    let (got, _) = report(&o);
+    assert_ne!(got, want);
+    assert!(
+        got.contains(&("tailstock-1 along x, along y, about z".to_owned(), 3)),
+        "{got:?}"
+    );
+}
+
 /// The lathe built from `src` in a scratch copy of the examples.
 fn in_project(name: &str, src: &str) -> Outcome {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
