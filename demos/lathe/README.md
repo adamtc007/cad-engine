@@ -170,15 +170,15 @@ Ask Sage for `outline` at `belted`. It is settled: the two grooves were found in
 | mobility | 2 at the lathe's level (`tailstock-1` along x, `carriage-1` along x); 6 read down through the sub-assemblies, eight freedoms named, the spindle and the carriage driven |
 | interference | none, at home and over the slides' travels |
 | bill | lathe-bed, headstock (5 nested), tailstock (4 nested), carriage (3 nested), feed (3 nested), drive (3 nested), drive-pulley, drive-key |
-| liveness | 85 resolved, 0 ambiguous, 0 lost, 0 pending |
-| kernel calls | 59 of 200 |
+| liveness | 83 resolved, 0 ambiguous, 0 lost, 0 pending |
+| kernel calls | 62 of 200 |
 
 As the build records them, which `demos/run.sh` and `cad-mcp demo` hold the build to:
 
 ```facts
 example	lathe
 status	built
-liveness	resolved 85 ambiguous 0 lost 0 pending 0 needs-rehearsal 13
+liveness	resolved 83 ambiguous 0 lost 0 pending 0 needs-rehearsal 13
 ```
 
 ## Run it

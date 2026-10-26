@@ -1919,7 +1919,16 @@ RUNS = {
         "cad-core-009",
         " The fourth run parses no source, as the third (cad-core-007 ruling 6), and runs pattern (c) again from the outline's word sequences (cad-core-008 ruling 1): each level of the board's tree, a unit a feature node with its class from its step's record, a derived word's body the collapsed node it is. Proposals of pattern (a) equal up to the face (where the sketch lies and what it went into) are merged into one row (ruling 6: the face's name is not a condition). It subtracts every proposal v0.1, v0.2 and v0.3 ruled; a merged row is subtracted where every proposal merged into it was ruled. Its ids are its own.",
     ),
+    "0.5": (
+        "fifth run",
+        "(T6.5)",
+        "cad-core-016",
+        " The fifth run reads as the fourth over the complete lathe: every example the T6 sub-assemblies added (the tailstock's, the carriage's, the feed's, the drive's and the motor's parts), and the tests' corpus, whose bounded volume run is now the lathe's twenty edits across its sub-assemblies (T6.5), not the spindle's. It subtracts every proposal v0.1 to v0.4 ruled. Its ids are its own.",
+    ),
 }
+
+# the dispatch each run was made under
+DISPATCH = {"0.5": "EOP-DISPATCH-CAD-T6 v0.1"}
 
 
 def proposals_file(corpus, res, n, commit=None, version="0.1"):
@@ -1929,7 +1938,7 @@ def proposals_file(corpus, res, n, commit=None, version="0.1"):
     head = [
         f"# EOP-REGISTER-CAD-001 v{version} — The register's {which}",
         "",
-        f"Parent: EOP-DISPATCH-CAD-T4 v0.1 {item}; EOP-VS-CAD-DSL-001 \"The register\" (the five patterns, the two safety rules), Law 14, Law 10, \"The outline\", Appendix B. Receipt: {receipt}.{more}",
+        f"Parent: {DISPATCH.get(version, 'EOP-DISPATCH-CAD-T4 v0.1')} {item}; EOP-VS-CAD-DSL-001 \"The register\" (the five patterns, the two safety rules), Law 14, Law 10, \"The outline\", Appendix B. Receipt: {receipt}.{more}",
         "",
         f"Written by `scripts/register.py proposals` at `{commit}` over the corpus below: `conformance/1.1.4.facts`, every example's outcome rebuilt headless once through the MCP server (`build` and `outline`), the receipts in `~/eop-inbox/done/cad-*.md`, and "
         + ("the tests' corpus; no source is read (the examples are built by `collect`, never parsed)" if corpus.sourceless else "`examples/*.cad` with the shop library")

@@ -333,7 +333,7 @@ bed	needs-rehearsal.right-track-tapped.hole	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.seat-block	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.tapped.hole	NeedsRehearsal(BooleanWithBase)
 bed	status	built
-carriage	assembly	3 instances, volume 956273.0858, dof AssemblyDofFacts { instances: 3, grounded: 1, removed: 11, mobility: 1, pending: 0, after: [("on-the-floor", 9), ("on-the-flank", 7), ("post-seated", 4), ("post-bolted", 1)], each: [InstanceDofFacts { name: "saddle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "tool-post-1", dof: 0, freedoms: [], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+carriage	assembly	3 instances, volume 956273.0858, dof AssemblyDofFacts { instances: 3, grounded: 1, removed: 11, mobility: 1, pending: 0, after: [("on-the-floor", 9), ("on-the-flank", 7), ("post-seated", 4), ("post-bolted", 1)], each: [InstanceDofFacts { name: "saddle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "tool-post-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "cross-slide-1", against: None, freedoms: ["along y"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 carriage	body.bbox	120.0000,210.0000,161.0000
 carriage	body.solids	3
 carriage	body.valid	true
@@ -960,14 +960,14 @@ cube-drawing	inspect.volume	125000.0000
 cube-drawing	kernel_budget	2/200 shared 0 repeated 0
 cube-drawing	liveness	resolved 2 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 cube-drawing	status	built
-drive	assembly	3 instances, volume 1320926.5665, dof AssemblyDofFacts { instances: 3, grounded: 1, removed: 12, mobility: 0, pending: 0, after: [("motor-seated", 9), ("motor-bolted", 6), ("pulley-on", 0), ("pulley-keyed", 0)], each: [InstanceDofFacts { name: "mount-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "motor-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "pulley-1", dof: 0, freedoms: [], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+drive	assembly	3 instances, volume 1321247.0089, dof AssemblyDofFacts { instances: 3, grounded: 1, removed: 12, mobility: 0, pending: 0, after: [("motor-seated", 9), ("motor-bolted", 6), ("pulley-on", 0), ("pulley-keyed", 0)], each: [InstanceDofFacts { name: "mount-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "motor-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "pulley-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "motor-1's rotor-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 drive	body.bbox	204.0000,160.0000,166.0000
 drive	body.solids	3
 drive	body.valid	true
-drive	body.volume	1320926.5665
-drive	export.drive.dxf	04647f0b87dc594c
+drive	body.volume	1321247.0089
+drive	export.drive.dxf	377c3ebb6a3b273a
 drive	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-drive	fcstd.Assembly.FCStd.Document.xml	9f743a35893dbd39
+drive	fcstd.Assembly.FCStd.Document.xml	c9cb19f58d972dcb
 drive	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 drive	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 drive	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
@@ -1070,14 +1070,6 @@ drive	fcstd.motor-pulley/Part.FCStd.recessed.SuppressedShape.brp	cbf29ce48422232
 drive	fcstd.motor-pulley/Part.FCStd.vee.InternalShape.brp	cbf29ce484222325
 drive	fcstd.motor-pulley/Part.FCStd.vee.Shape.Map.txt	76b03ec50f4f40fb
 drive	fcstd.motor-pulley/Part.FCStd.vee.Shape.brp	884d7251b42d3749
-drive	fcstd.motor/Part.FCStd.BaseFeature.Shape.Map.txt	fddcd5e2f97405e5
-drive	fcstd.motor/Part.FCStd.BaseFeature.Shape.brp	b61f9524e967c2dd
-drive	fcstd.motor/Part.FCStd.BaseFeature.SuppressedShape.brp	cbf29ce484222325
-drive	fcstd.motor/Part.FCStd.Document.xml	89f34109c5bbc4d6
-drive	fcstd.motor/Part.FCStd.Part.Shape.brp	cbf29ce484222325
-drive	fcstd.motor/Part.FCStd.motor.Shape.brp	b61f9524e967c2dd
-drive	fcstd.motor/Part.FCStd.motor_body.Shape.Map.txt	2481694dc3b2daa8
-drive	fcstd.motor/Part.FCStd.motor_body.Shape.brp	20cf234e330a9315
 drive	inspect.drive-mount.agrees	yes
 drive	inspect.drive-mount.bbox	72.0000,160.0000,166.0000
 drive	inspect.drive-mount.counts	(42,63,23,41,1,9) solids 1
@@ -1145,18 +1137,7 @@ drive	inspect.motor-pulley.step.recessed.faces	cylinder 4, plane 4
 drive	inspect.motor-pulley.step.recessed.seams	4
 drive	inspect.motor-pulley.step.recessed.volume	53636.4114
 drive	inspect.motor-pulley.volume	39519.1024
-drive	inspect.motor.agrees	yes
-drive	inspect.motor.bbox	162.0000,120.0000,120.0000
-drive	inspect.motor.counts	(22,33,16,27,1,4) solids 1
-drive	inspect.motor.faces	cylinder 7, plane 9
-drive	inspect.motor.seams	7
-drive	inspect.motor.step.motor.agrees	yes
-drive	inspect.motor.step.motor.counts	(22,33,16,27,1,4) solids 1
-drive	inspect.motor.step.motor.faces	cylinder 7, plane 9
-drive	inspect.motor.step.motor.seams	7
-drive	inspect.motor.step.motor.volume	741019.8513
-drive	inspect.motor.volume	741019.8513
-drive	instance.motor-1	drive-motor ok bbox Some(([-204.0, 60.0, 60.0], [-42.0, 180.0, 180.0])) volume Some(741019.8513)
+drive	instance.motor-1	drive-motor ok bbox Some(([-204.0, 60.0, 60.0], [-42.0, 180.0, 180.0])) volume Some(741340.2937)
 drive	instance.mount-1	mount ok bbox Some(([-72.0, 40.0, 30.0], [0.0, 200.0, 196.0])) volume Some(540387.6128)
 drive	instance.pulley-1	motor-pulley ok bbox Some(([-58.0, 82.0, 82.0], [-44.0, 158.0, 158.0])) volume Some(39519.1024)
 drive	interface.motor-groove	exposed from `pulley-1`: resolved in its part's own build
@@ -1166,9 +1147,8 @@ drive	interface.shaft	exposed from `motor-1`: resolved in its part's own build
 drive	interference.motor-1.pulley-1	0.0000 interferes false
 drive	interference.mount-1.motor-1	0.0000 interferes false
 drive	interference.mount-1.pulley-1	0.0000 interferes false
-drive	kernel_budget	8/200 shared 0 repeated 3
-drive	liveness	resolved 37 ambiguous 0 lost 0 pending 0 needs-rehearsal 10
-drive	needs-rehearsal.drive-motor.motor	Imported
+drive	kernel_budget	11/200 shared 0 repeated 4
+drive	liveness	resolved 25 ambiguous 0 lost 0 pending 0 needs-rehearsal 9
 drive	needs-rehearsal.motor-pulley.bored	NeedsRehearsal(BooleanWithBase)
 drive	needs-rehearsal.motor-pulley.grooved	NeedsRehearsal(BooleanWithBase)
 drive	needs-rehearsal.motor-pulley.keyed	NeedsRehearsal(BooleanWithBase)
@@ -1458,15 +1438,14 @@ drive-pulley	inspect.volume	136363.4534
 drive-pulley	interface.bore	resolved to Face17
 drive-pulley	interface.groove	resolved to Face5
 drive-pulley	interface.key-side	resolved to Face13
-drive-pulley	interface.pitch	resolved to Face6
 drive-pulley	kernel_budget	1/200 shared 0 repeated 1
-drive-pulley	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 4
+drive-pulley	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 4
 drive-pulley	needs-rehearsal.bored	NeedsRehearsal(BooleanWithBase)
 drive-pulley	needs-rehearsal.grooved	NeedsRehearsal(BooleanWithBase)
 drive-pulley	needs-rehearsal.keyed	NeedsRehearsal(BooleanWithBase)
 drive-pulley	needs-rehearsal.recessed	NeedsRehearsal(BooleanWithBase)
 drive-pulley	status	built
-feed	assembly	4 instances, volume 254080.7624, dof AssemblyDofFacts { instances: 4, grounded: 2, removed: 10, mobility: 2, pending: 0, after: [("running-left", 8), ("held", 7), ("running-right", 7), ("on-the-screw", 2)], each: [InstanceDofFacts { name: "left-block-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "screw-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "nut-1", dof: 1, freedoms: ["along x by 4 mm per turn about x"], pending: false }, InstanceDofFacts { name: "right-block-1", dof: 0, freedoms: [], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+feed	assembly	4 instances, volume 254080.7624, dof AssemblyDofFacts { instances: 4, grounded: 2, removed: 10, mobility: 2, pending: 0, after: [("running-left", 8), ("held", 7), ("running-right", 7), ("on-the-screw", 2)], each: [InstanceDofFacts { name: "left-block-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "screw-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "nut-1", dof: 1, freedoms: ["along x by 4 mm per turn about x"], pending: false }, InstanceDofFacts { name: "right-block-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "screw-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "nut-1", against: Some("screw-1"), freedoms: ["along x by 4 mm per turn about x"], dof: 1, lead: Some(4.0), driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 feed	body.bbox	610.0000,60.0000,30.0000
 feed	body.solids	4
 feed	body.valid	true
@@ -1774,6 +1753,7 @@ feed-half-nut	inspect.step.bored.volume	36757.5228
 feed-half-nut	inspect.volume	32925.7851
 feed-half-nut	interface.bolts	resolved to Face10 Face11 Face8 Face9
 feed-half-nut	interface.nut	resolved to Face7
+feed-half-nut	interface.nut.thread	Tr16x4
 feed-half-nut	interface.seat	resolved to Face5
 feed-half-nut	kernel_budget	1/200 shared 0 repeated 1
 feed-half-nut	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 2
@@ -1826,6 +1806,7 @@ feed-leadscrew	interface.handwheel-end	resolved to Face10
 feed-leadscrew	interface.journal-left	resolved to Face2
 feed-leadscrew	interface.journal-right	resolved to Face6
 feed-leadscrew	interface.screw	resolved to Face4
+feed-leadscrew	interface.screw.thread	Tr16x4
 feed-leadscrew	interface.thread-start	resolved to Face3
 feed-leadscrew	kernel_budget	1/200 shared 0 repeated 1
 feed-leadscrew	liveness	resolved 10 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
@@ -2019,7 +2000,7 @@ fixture-plate	needs-rehearsal.slide.slot	NeedsRehearsal(BooleanWithBase)
 fixture-plate	needs-rehearsal.slot.foot.cut-in	NeedsRehearsal(BooleanWithBase)
 fixture-plate	needs-rehearsal.slot.neck.cut-in	NeedsRehearsal(BooleanWithBase)
 fixture-plate	status	built
-headstock	assembly	6 instances, volume 7195612.1817, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 29, mobility: 1, pending: 0, after: [("shell-1-seated", 27), ("shell-1-bolted", 24), ("shell-2-seated", 21), ("shell-2-bolted", 18), ("running", 14), ("located", 13), ("running-2", 13), ("cap-1-seated", 10), ("cap-1-bolted", 7), ("cap-2-seated", 4), ("cap-2-bolted", 1)], each: [InstanceDofFacts { name: "housing-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "shell-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "shell-2", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cap-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cap-2", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+headstock	assembly	6 instances, volume 7195612.1817, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 29, mobility: 1, pending: 0, after: [("shell-1-seated", 27), ("shell-1-bolted", 24), ("shell-2-seated", 21), ("shell-2-bolted", 18), ("running", 14), ("located", 13), ("running-2", 13), ("cap-1-seated", 10), ("cap-1-bolted", 7), ("cap-2-seated", 4), ("cap-2-bolted", 1)], each: [InstanceDofFacts { name: "housing-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "shell-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "shell-2", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cap-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cap-2", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }], nested: [FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 headstock	body.bbox	308.0000,160.0000,200.0000
 headstock	body.solids	6
 headstock	body.valid	true
@@ -2623,7 +2604,7 @@ headstock-housing	needs-rehearsal.feet-holes	NeedsRehearsal(BooleanWithBase)
 headstock-housing	needs-rehearsal.flange-room.hole	NeedsRehearsal(BooleanWithBase)
 headstock-housing	needs-rehearsal.nose-tapped	NeedsRehearsal(BooleanWithBase)
 headstock-housing	status	built
-headstock-parts	assembly	4 instances, volume 731455.6007, dof AssemblyDofFacts { instances: 4, grounded: 0, removed: 0, mobility: 24, pending: 0, after: [], each: [InstanceDofFacts { name: "housing-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }, InstanceDofFacts { name: "cap-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }, InstanceDofFacts { name: "cap-2", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+headstock-parts	assembly	4 instances, volume 731455.6007, dof AssemblyDofFacts { instances: 4, grounded: 0, removed: 0, mobility: 24, pending: 0, after: [], each: [InstanceDofFacts { name: "housing-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }, InstanceDofFacts { name: "cap-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }, InstanceDofFacts { name: "cap-2", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }], nested: [FreedomFacts { body: "housing-1", against: None, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], dof: 6, lead: None, driven: None }, FreedomFacts { body: "cap-1", against: None, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], dof: 6, lead: None, driven: None }, FreedomFacts { body: "cap-2", against: None, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], dof: 6, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], dof: 6, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 headstock-parts	body.bbox	520.0000,225.0000,300.0000
 headstock-parts	body.solids	4
 headstock-parts	body.valid	true
@@ -2769,14 +2750,14 @@ headstock-parts	interference.housing-1.spindle-1	clear by bounds
 headstock-parts	kernel_budget	7/200 shared 0 repeated 2
 headstock-parts	liveness	resolved 24 ambiguous 0 lost 0 pending 2 needs-rehearsal 0
 headstock-parts	status	partial
-lathe	assembly	8 instances, volume 29151045.0244, dof AssemblyDofFacts { instances: 8, grounded: 1, removed: 40, mobility: 2, pending: 0, after: [("on-the-seat", 39), ("bolted-down", 36), ("tailstock-on-the-way", 33), ("tailstock-on-the-rail", 31), ("on-centre", 31), ("carriage-on-the-way", 28), ("carriage-on-the-rail", 26), ("feed-in-the-track", 23), ("feed-bolted-down", 20), ("nut-on-the-carriage", 20), ("nut-bolted", 20), ("drive-on-the-end", 17), ("drive-bolted", 14), ("driven", 8), ("belted", 8), ("key-seated", 5), ("key-sided", 3), ("key-home", 2), ("keyed", 2)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "tailstock-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "carriage-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "feed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "drive-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "drive-pulley-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "key-1", dof: 0, freedoms: [], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+lathe	assembly	8 instances, volume 29151365.4669, dof AssemblyDofFacts { instances: 8, grounded: 1, removed: 40, mobility: 2, pending: 0, after: [("on-the-seat", 39), ("bolted-down", 36), ("tailstock-on-the-way", 33), ("tailstock-on-the-rail", 31), ("on-centre", 31), ("carriage-on-the-way", 28), ("carriage-on-the-rail", 26), ("feed-in-the-track", 23), ("feed-bolted-down", 20), ("feed-bolted-right", 20), ("nut-on-the-carriage", 20), ("nut-bolted", 20), ("drive-on-the-end", 17), ("drive-bolted", 14), ("driven", 8), ("belted", 8), ("key-seated", 5), ("key-sided", 3), ("key-home", 2), ("keyed", 2)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "tailstock-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "carriage-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "feed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "drive-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "drive-pulley-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "key-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "headstock-1's spindle-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "0.5", driver: "drive-1's motor-1's rotor-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "tailstock-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "tailstock-1's quill-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "tailstock-1's screw-1", against: None, freedoms: ["about y"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "carriage-1", against: None, freedoms: ["along x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "4 mm", driver: "feed-1's screw-1", about: Some("about x"), belt: false }) }, FreedomFacts { body: "carriage-1's cross-slide-1", against: None, freedoms: ["along y"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "feed-1's screw-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "drive-1's motor-1's rotor-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 lathe	body.bbox	824.0000,250.0000,360.0000
 lathe	body.solids	8
 lathe	body.valid	true
-lathe	body.volume	29151045.0244
+lathe	body.volume	29151365.4669
 lathe	export.lathe.dxf	06ce70f02e60e558
 lathe	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-lathe	fcstd.Assembly.FCStd.Document.xml	84d083bac00ee894
+lathe	fcstd.Assembly.FCStd.Document.xml	4a18e53a59ab3de0
 lathe	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
@@ -3059,7 +3040,7 @@ lathe	inspect.drive-pulley.step.recessed.volume	163202.5968
 lathe	inspect.drive-pulley.volume	136363.4534
 lathe	instance.bed-1	lathe-bed ok bbox Some(([0.0, 0.0, 0.0], [600.0, 240.0, 160.0])) volume Some(16153665.1612)
 lathe	instance.carriage-1	carriage ok bbox Some(([280.0, -10.0, 120.0], [400.0, 200.0, 281.0])) volume Some(956273.0857)
-lathe	instance.drive-1	drive ok bbox Some(([-204.0, 40.0, 30.0], [0.0, 200.0, 196.0])) volume Some(1320926.5665)
+lathe	instance.drive-1	drive ok bbox Some(([-204.0, 40.0, 30.0], [0.0, 200.0, 196.0])) volume Some(1321247.009)
 lathe	instance.drive-pulley-1	drive-pulley ok bbox Some(([-58.0, 52.0, 202.0], [-28.0, 188.0, 338.0])) volume Some(136363.4534)
 lathe	instance.feed-1	feed ok bbox Some(([10.0, 90.0, 110.0], [620.0, 150.0, 140.0])) volume Some(254080.7625)
 lathe	instance.headstock-1	headstock ok bbox Some(([-58.0, 40.0, 160.0], [250.0, 200.0, 360.0])) volume Some(7195612.1816)
@@ -3093,8 +3074,8 @@ lathe	interference.tailstock-1.drive-1	clear by bounds
 lathe	interference.tailstock-1.drive-pulley-1	clear by bounds
 lathe	interference.tailstock-1.feed-1	0.0000 interferes false
 lathe	interference.tailstock-1.key-1	clear by bounds
-lathe	kernel_budget	59/200 shared 0 repeated 18
-lathe	liveness	resolved 85 ambiguous 0 lost 0 pending 0 needs-rehearsal 13
+lathe	kernel_budget	62/200 shared 0 repeated 19
+lathe	liveness	resolved 83 ambiguous 0 lost 0 pending 0 needs-rehearsal 13
 lathe	needs-rehearsal.drive-pulley.bored	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.drive-pulley.grooved	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.drive-pulley.keyed	NeedsRehearsal(BooleanWithBase)
@@ -3109,37 +3090,67 @@ lathe	needs-rehearsal.lathe-bed.right-track-tapped.hole	NeedsRehearsal(BooleanWi
 lathe	needs-rehearsal.lathe-bed.seat-block	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.tapped.hole	NeedsRehearsal(BooleanWithBase)
 lathe	status	built
+motor	assembly	2 instances, volume 741340.2938, dof AssemblyDofFacts { instances: 2, grounded: 1, removed: 5, mobility: 1, pending: 0, after: [("runs-in", 2), ("rotor-seated", 1)], each: [InstanceDofFacts { name: "stator-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "rotor-1", dof: 1, freedoms: ["about x"], pending: false }], nested: [FreedomFacts { body: "rotor-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 motor	body.bbox	162.0000,120.0000,120.0000
-motor	body.solids	1
+motor	body.solids	2
 motor	body.valid	true
-motor	body.volume	741019.8513
-motor	fcstd.BaseFeature.Shape.Map.txt	fddcd5e2f97405e5
-motor	fcstd.BaseFeature.Shape.brp	b61f9524e967c2dd
-motor	fcstd.BaseFeature.SuppressedShape.brp	cbf29ce484222325
-motor	fcstd.Document.xml	89f34109c5bbc4d6
-motor	fcstd.Part.Shape.brp	cbf29ce484222325
-motor	fcstd.motor.Shape.brp	b61f9524e967c2dd
-motor	fcstd.motor_body.Shape.Map.txt	2481694dc3b2daa8
-motor	fcstd.motor_body.Shape.brp	20cf234e330a9315
-motor	feature.motor	settled (22,33,16,27,1,4) solids 1
-motor	inspect.agrees	yes
-motor	inspect.bbox	162.0000,120.0000,120.0000
-motor	inspect.counts	(22,33,16,27,1,4) solids 1
-motor	inspect.faces	cylinder 7, plane 9
-motor	inspect.seams	7
-motor	inspect.step.motor.agrees	yes
-motor	inspect.step.motor.counts	(22,33,16,27,1,4) solids 1
-motor	inspect.step.motor.faces	cylinder 7, plane 9
-motor	inspect.step.motor.seams	7
-motor	inspect.step.motor.volume	741019.8513
-motor	inspect.volume	741019.8513
-motor	interface.flange	resolved to Face9
-motor	interface.flange-bolts	resolved to Face5 Face6 Face7 Face8
-motor	interface.key	resolved to Face14
-motor	interface.shaft	resolved to Face10
-motor	kernel_budget	1/200 shared 0 repeated 1
-motor	liveness	resolved 14 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
-motor	needs-rehearsal.motor	Imported
+motor	body.volume	741340.2938
+motor	export.motor.dxf	ec36b0950f414bf3
+motor	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
+motor	fcstd.Assembly.FCStd.Document.xml	7a54252fbc9f25d2
+motor	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
+motor	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
+motor	fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
+motor	fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
+motor	fcstd.motor-rotor/Part.FCStd.BaseFeature.Shape.Map.txt	c036dbb18298d91f
+motor	fcstd.motor-rotor/Part.FCStd.BaseFeature.Shape.brp	cd2a0f1875507b2b
+motor	fcstd.motor-rotor/Part.FCStd.BaseFeature.SuppressedShape.brp	cbf29ce484222325
+motor	fcstd.motor-rotor/Part.FCStd.Document.xml	b3a905c4ff6ca228
+motor	fcstd.motor-rotor/Part.FCStd.Part.Shape.brp	cbf29ce484222325
+motor	fcstd.motor-rotor/Part.FCStd.rotor.Shape.brp	cd2a0f1875507b2b
+motor	fcstd.motor-rotor/Part.FCStd.rotor_body.Shape.Map.txt	e9184faa448f707a
+motor	fcstd.motor-rotor/Part.FCStd.rotor_body.Shape.brp	e688efd636ef78b4
+motor	fcstd.motor-stator/Part.FCStd.BaseFeature.Shape.Map.txt	697ffe8c9abdde2e
+motor	fcstd.motor-stator/Part.FCStd.BaseFeature.Shape.brp	905848e735d7b108
+motor	fcstd.motor-stator/Part.FCStd.BaseFeature.SuppressedShape.brp	cbf29ce484222325
+motor	fcstd.motor-stator/Part.FCStd.Document.xml	a50f58d247650bec
+motor	fcstd.motor-stator/Part.FCStd.Part.Shape.brp	cbf29ce484222325
+motor	fcstd.motor-stator/Part.FCStd.stator.Shape.brp	905848e735d7b108
+motor	fcstd.motor-stator/Part.FCStd.stator_body.Shape.Map.txt	92d692bd35a7e17b
+motor	fcstd.motor-stator/Part.FCStd.stator_body.Shape.brp	0bbc495ed01d63be
+motor	inspect.motor-rotor.agrees	yes
+motor	inspect.motor-rotor.bbox	42.0000,20.0000,20.0000
+motor	inspect.motor-rotor.counts	(14,21,12,15,1,0) solids 1
+motor	inspect.motor-rotor.faces	cylinder 3, plane 9
+motor	inspect.motor-rotor.seams	3
+motor	inspect.motor-rotor.step.rotor.agrees	yes
+motor	inspect.motor-rotor.step.rotor.counts	(14,21,12,15,1,0) solids 1
+motor	inspect.motor-rotor.step.rotor.faces	cylinder 3, plane 9
+motor	inspect.motor-rotor.step.rotor.seams	3
+motor	inspect.motor-rotor.step.rotor.volume	6518.6305
+motor	inspect.motor-rotor.volume	6518.6305
+motor	inspect.motor-stator.agrees	yes
+motor	inspect.motor-stator.bbox	132.0000,120.0000,120.0000
+motor	inspect.motor-stator.counts	(14,21,11,21,1,4) solids 1
+motor	inspect.motor-stator.faces	cylinder 7, plane 4
+motor	inspect.motor-stator.seams	7
+motor	inspect.motor-stator.step.stator.agrees	yes
+motor	inspect.motor-stator.step.stator.counts	(14,21,11,21,1,4) solids 1
+motor	inspect.motor-stator.step.stator.faces	cylinder 7, plane 4
+motor	inspect.motor-stator.step.stator.seams	7
+motor	inspect.motor-stator.step.stator.volume	734821.6633
+motor	inspect.motor-stator.volume	734821.6633
+motor	instance.rotor-1	motor-rotor ok bbox Some(([-84.0, -10.0, -10.0], [-42.0, 10.0, 10.0])) volume Some(6518.6305)
+motor	instance.stator-1	motor-stator ok bbox Some(([-204.0, -60.0, -60.0], [-72.0, 60.0, 60.0])) volume Some(734821.6633)
+motor	interface.flange	exposed from `stator-1`: resolved in its part's own build
+motor	interface.flange-bolts	exposed from `stator-1`: resolved in its part's own build
+motor	interface.key	exposed from `rotor-1`: resolved in its part's own build
+motor	interface.shaft	exposed from `rotor-1`: resolved in its part's own build
+motor	interference.stator-1.rotor-1	0.0000 interferes false
+motor	kernel_budget	4/200 shared 0 repeated 2
+motor	liveness	resolved 28 ambiguous 0 lost 0 pending 0 needs-rehearsal 2
+motor	needs-rehearsal.motor-rotor.rotor	Imported
+motor	needs-rehearsal.motor-stator.stator	Imported
 motor	status	built
 motor-pulley	body.bbox	14.0000,76.0000,76.0000
 motor-pulley	body.solids	1
@@ -3228,14 +3239,76 @@ motor-pulley	inspect.volume	39519.1024
 motor-pulley	interface.bore	resolved to Face15
 motor-pulley	interface.groove	resolved to Face11
 motor-pulley	interface.key-side	resolved to Face5
-motor-pulley	interface.pitch	resolved to Face8
 motor-pulley	kernel_budget	1/200 shared 0 repeated 1
-motor-pulley	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 4
+motor-pulley	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 4
 motor-pulley	needs-rehearsal.bored	NeedsRehearsal(BooleanWithBase)
 motor-pulley	needs-rehearsal.grooved	NeedsRehearsal(BooleanWithBase)
 motor-pulley	needs-rehearsal.keyed	NeedsRehearsal(BooleanWithBase)
 motor-pulley	needs-rehearsal.recessed	NeedsRehearsal(BooleanWithBase)
 motor-pulley	status	built
+motor-rotor	body.bbox	42.0000,20.0000,20.0000
+motor-rotor	body.solids	1
+motor-rotor	body.valid	true
+motor-rotor	body.volume	6518.6305
+motor-rotor	fcstd.BaseFeature.Shape.Map.txt	c036dbb18298d91f
+motor-rotor	fcstd.BaseFeature.Shape.brp	cd2a0f1875507b2b
+motor-rotor	fcstd.BaseFeature.SuppressedShape.brp	cbf29ce484222325
+motor-rotor	fcstd.Document.xml	b3a905c4ff6ca228
+motor-rotor	fcstd.Part.Shape.brp	cbf29ce484222325
+motor-rotor	fcstd.rotor.Shape.brp	cd2a0f1875507b2b
+motor-rotor	fcstd.rotor_body.Shape.Map.txt	e9184faa448f707a
+motor-rotor	fcstd.rotor_body.Shape.brp	e688efd636ef78b4
+motor-rotor	feature.rotor	settled (14,21,12,15,1,0) solids 1
+motor-rotor	inspect.agrees	yes
+motor-rotor	inspect.bbox	42.0000,20.0000,20.0000
+motor-rotor	inspect.counts	(14,21,12,15,1,0) solids 1
+motor-rotor	inspect.faces	cylinder 3, plane 9
+motor-rotor	inspect.seams	3
+motor-rotor	inspect.step.rotor.agrees	yes
+motor-rotor	inspect.step.rotor.counts	(14,21,12,15,1,0) solids 1
+motor-rotor	inspect.step.rotor.faces	cylinder 3, plane 9
+motor-rotor	inspect.step.rotor.seams	3
+motor-rotor	inspect.step.rotor.volume	6518.6305
+motor-rotor	inspect.volume	6518.6305
+motor-rotor	interface.collar	resolved to Face3
+motor-rotor	interface.journal	resolved to Face2
+motor-rotor	interface.key	resolved to Face10
+motor-rotor	interface.shaft	resolved to Face6
+motor-rotor	kernel_budget	1/200 shared 0 repeated 1
+motor-rotor	liveness	resolved 14 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
+motor-rotor	needs-rehearsal.rotor	Imported
+motor-rotor	status	built
+motor-stator	body.bbox	132.0000,120.0000,120.0000
+motor-stator	body.solids	1
+motor-stator	body.valid	true
+motor-stator	body.volume	734821.6633
+motor-stator	fcstd.BaseFeature.Shape.Map.txt	697ffe8c9abdde2e
+motor-stator	fcstd.BaseFeature.Shape.brp	905848e735d7b108
+motor-stator	fcstd.BaseFeature.SuppressedShape.brp	cbf29ce484222325
+motor-stator	fcstd.Document.xml	a50f58d247650bec
+motor-stator	fcstd.Part.Shape.brp	cbf29ce484222325
+motor-stator	fcstd.stator.Shape.brp	905848e735d7b108
+motor-stator	fcstd.stator_body.Shape.Map.txt	92d692bd35a7e17b
+motor-stator	fcstd.stator_body.Shape.brp	0bbc495ed01d63be
+motor-stator	feature.stator	settled (14,21,11,21,1,4) solids 1
+motor-stator	inspect.agrees	yes
+motor-stator	inspect.bbox	132.0000,120.0000,120.0000
+motor-stator	inspect.counts	(14,21,11,21,1,4) solids 1
+motor-stator	inspect.faces	cylinder 7, plane 4
+motor-stator	inspect.seams	7
+motor-stator	inspect.step.stator.agrees	yes
+motor-stator	inspect.step.stator.counts	(14,21,11,21,1,4) solids 1
+motor-stator	inspect.step.stator.faces	cylinder 7, plane 4
+motor-stator	inspect.step.stator.seams	7
+motor-stator	inspect.step.stator.volume	734821.6633
+motor-stator	inspect.volume	734821.6633
+motor-stator	interface.bore	resolved to Face10
+motor-stator	interface.flange	resolved to Face9
+motor-stator	interface.flange-bolts	resolved to Face5 Face6 Face7 Face8
+motor-stator	kernel_budget	1/200 shared 0 repeated 1
+motor-stator	liveness	resolved 10 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
+motor-stator	needs-rehearsal.stator	Imported
+motor-stator	status	built
 nose-cap	body.bbox	150.0000,150.0000,10.0000
 nose-cap	body.solids	1
 nose-cap	body.valid	true
@@ -4398,7 +4471,7 @@ spindle-housing-shop	inspect.volume	546814.6671
 spindle-housing-shop	kernel_budget	6/200 shared 0 repeated 0
 spindle-housing-shop	liveness	resolved 5 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 spindle-housing-shop	status	built
-spindle-in-shell	assembly	2 instances, volume 781793.8001, dof AssemblyDofFacts { instances: 2, grounded: 1, removed: 5, mobility: 1, pending: 0, after: [("running", 2), ("seated", 1)], each: [InstanceDofFacts { name: "shell-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about z"], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+spindle-in-shell	assembly	2 instances, volume 781793.8001, dof AssemblyDofFacts { instances: 2, grounded: 1, removed: 5, mobility: 1, pending: 0, after: [("running", 2), ("seated", 1)], each: [InstanceDofFacts { name: "shell-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about z"], pending: false }], nested: [FreedomFacts { body: "spindle-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 spindle-in-shell	body.bbox	110.0000,110.0000,308.0000
 spindle-in-shell	body.solids	2
 spindle-in-shell	body.valid	true
@@ -4570,7 +4643,7 @@ spindle-in-shell	kernel_budget	9/200 shared 0 repeated 0
 spindle-in-shell	liveness	resolved 58 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 spindle-in-shell	needs-rehearsal.lathe-spindle.drive-slots	NeedsRehearsal(Transform)
 spindle-in-shell	status	built
-tailstock	assembly	4 instances, volume 3133003.8135, dof AssemblyDofFacts { instances: 4, grounded: 1, removed: 16, mobility: 2, pending: 0, after: [("body-seated", 15), ("body-bolted", 12), ("quill-in-bore", 8), ("quill-keyed", 7), ("screw-in-hole", 3), ("screw-seated", 2)], each: [InstanceDofFacts { name: "base-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "body-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "quill-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "screw-1", dof: 1, freedoms: ["about y"], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+tailstock	assembly	4 instances, volume 3133003.8135, dof AssemblyDofFacts { instances: 4, grounded: 1, removed: 16, mobility: 2, pending: 0, after: [("body-seated", 15), ("body-bolted", 12), ("quill-in-bore", 8), ("quill-keyed", 7), ("screw-in-hole", 3), ("screw-seated", 2)], each: [InstanceDofFacts { name: "base-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "body-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "quill-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "screw-1", dof: 1, freedoms: ["about y"], pending: false }], nested: [FreedomFacts { body: "quill-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "screw-1", against: None, freedoms: ["about y"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 tailstock	body.bbox	160.0000,182.0000,210.0000
 tailstock	body.solids	4
 tailstock	body.valid	true

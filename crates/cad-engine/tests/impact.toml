@@ -206,6 +206,10 @@ files = []
 examples = ["bearing-shell.cad", "bed.cad", "carriage-cross-slide.cad", "carriage-saddle.cad", "carriage-tool-post.cad", "carriage.cad", "drive-cap.cad", "drive-key.cad", "drive-mount.cad", "drive-pulley.cad", "drive.cad", "feed-bearing-block.cad", "feed-half-nut.cad", "feed-leadscrew.cad", "feed.cad", "headstock-housing.cad", "headstock.cad", "lathe.cad", "motor-pulley.cad", "motor-rotor.cad", "motor-rotor.step", "motor-stator.cad", "motor-stator.step", "motor.cad", "nose-cap.cad", "shop.cad", "spindle.cad", "tailstock-base.cad", "tailstock-body.cad", "tailstock-clamp.cad", "tailstock-quill.cad", "tailstock.cad"]
 files = ["crates/cad-engine/tests/common/"]
 
+[tests."cad-engine/lathe_edits"]
+examples = ["bearing-shell.cad", "bed.cad", "carriage-cross-slide.cad", "carriage-saddle.cad", "carriage-tool-post.cad", "carriage.cad", "drive-cap.cad", "drive-key.cad", "drive-mount.cad", "drive-pulley.cad", "drive.cad", "feed-bearing-block.cad", "feed-half-nut.cad", "feed-leadscrew.cad", "feed.cad", "headstock-housing.cad", "headstock.cad", "lathe.cad", "motor-pulley.cad", "motor-rotor.cad", "motor-rotor.step", "motor-stator.cad", "motor-stator.step", "motor.cad", "nose-cap.cad", "shop.cad", "spindle.cad", "tailstock-base.cad", "tailstock-body.cad", "tailstock-clamp.cad", "tailstock-quill.cad", "tailstock.cad"]
+files = ["crates/cad-engine/tests/corpus/"]
+
 [tests."cad-engine/library"]
 examples = ["fixture-plate.cad", "plate.cad", "shop.cad", "spindle-housing-shop.cad"]
 files = []
@@ -265,10 +269,6 @@ files = []
 [tests."cad-engine/solid_ops"]
 examples = []
 files = ["crates/cad-engine/tests/common/"]
-
-[tests."cad-engine/spindle_edits"]
-examples = ["spindle.cad"]
-files = ["crates/cad-engine/tests/corpus/"]
 
 [tests."cad-engine/sub_assemblies"]
 examples = ["bearing-shell.cad", "bed.cad", "carriage-cross-slide.cad", "carriage-saddle.cad", "carriage-tool-post.cad", "carriage.cad", "drive-cap.cad", "drive-key.cad", "drive-mount.cad", "drive-pulley.cad", "drive.cad", "feed-bearing-block.cad", "feed-half-nut.cad", "feed-leadscrew.cad", "feed.cad", "headstock-housing.cad", "headstock.cad", "lathe.cad", "motor-pulley.cad", "motor-rotor.cad", "motor-rotor.step", "motor-stator.cad", "motor-stator.step", "motor.cad", "nose-cap.cad", "shop.cad", "spindle.cad", "tailstock-base.cad", "tailstock-body.cad", "tailstock-clamp.cad", "tailstock-quill.cad", "tailstock.cad"]

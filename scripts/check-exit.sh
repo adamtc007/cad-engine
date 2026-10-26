@@ -19,8 +19,8 @@ stage "assembly drawing (ignored)" cargo test --profile "$GATE_PROFILE" -p cad-e
 stage "fusion spike" env CAD_FUSION="${CAD_FUSION:-1}" cargo test --profile "$GATE_PROFILE" -p cad-fusion --test fusion -- --ignored --nocapture
 stage fuzz cargo run --release -p cad-vocab --example fuzz -- "${FUZZ_SECONDS:-600}" "${FUZZ_SEED:-$(date +%Y%m%d)}"
 stage volume cargo test --release -p cad-engine --test volume -- --ignored --nocapture
-# the bounded volume run: the spindle edited twenty times, its liveness each time
-stage "spindle edits" cargo test --release -p cad-engine --test spindle_edits -- --ignored --nocapture
+# the bounded volume run: the lathe edited twenty times across its sub-assemblies, its liveness each time (T6.5)
+stage "lathe edits" cargo test --release -p cad-engine --test lathe_edits -- --ignored --nocapture
 # tier 3, the differential run: generated legal designs built, every
 # prediction held against the kernel, the undecided fraction measured
 stage differential cargo test --release -p cad-engine --test differential -- --ignored --nocapture

@@ -193,6 +193,9 @@ def reach(paths, m):
         if rel.startswith("tests/"):
             stem = Path(rel).stem
             if rel.count("/") == 1 and rel.endswith(".rs"):
+                # a test file removed (or renamed away) is no test to run
+                if not (ROOT / p).is_file():
+                    continue
                 if cs[owner]["pure"]:
                     whole.add(owner)
                 else:
@@ -288,6 +291,9 @@ def self_test():
     expect("documents: nothing runs", not r["crates"] and not r["tests"] and not r["self_tests"])
     r = reach(["crates/cad-engine/tests/feed.rs"], m)
     expect("a touched test file runs by name", r["tests"] == {"cad-engine": {"feed"}} and not r["crates"])
+    r = reach(["crates/cad-engine/tests/no_such_test.rs", "crates/cad-engine/tests/feed.rs"], m)
+    expect("a removed test file is no test to run (cad-core-016: spindle_edits renamed)",
+           r["tests"] == {"cad-engine": {"feed"}} and not r["crates"])
 
     print(f"impact --self-test: {'red, ' + str(len(fails)) + ' failed' if fails else 'green'}")
     return 1 if fails else 0
