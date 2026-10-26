@@ -101,11 +101,12 @@ fn the_drive_mount_is_a_foot_a_base_and_a_motor_plate() {
     assert_eq!(o.kernel().unwrap().bbox, [72.0, 160.0, 166.0]);
 }
 
-/// The width of a keyway's floor over a bore of radius `r`, from the bore up
-/// to `top`, `half` either side of the top: the rectangle less the circle's
-/// segment under it.
-fn keyway_area(half: f64, r: f64, top: f64) -> f64 {
-    2.0 * half * top - (half * (r * r - half * half).sqrt() + r * r * (half / r).asin())
+/// The area a keyway takes across a bore of radius `r`, from `lo` to `hi`
+/// across it and from the bore up to `top`: the rectangle less the circle's
+/// part under it.
+fn keyway_area(lo: f64, hi: f64, r: f64, top: f64) -> f64 {
+    let under = |y: f64| 0.5 * (y * (r * r - y * y).sqrt() + r * r * (y / r).asin());
+    (hi - lo) * top - (under(hi) - under(lo))
 }
 
 /// The volume a V-groove takes from a rim, its floor `floor` wide at radius
@@ -130,14 +131,14 @@ fn the_pulleys_share_a_groove_and_face_each_other_in_its_plane() {
             - 15.0_f64.powi(2) * 30.0
             - (54.0_f64.powi(2) - 25.0_f64.powi(2)) * 7.0)
         - vee(60.0, 68.0, 4.0)
-        - keyway_area(4.0, 15.0, 18.3) * 30.0;
+        - keyway_area(-4.0, 4.0, 15.0, 18.3) * 30.0;
     let spindle = drive_part("drive-pulley.cad", want, &names);
     let want = pi
         * (38.0_f64.powi(2) * 14.0
             - 7.0_f64.powi(2) * 14.0
             - (24.0_f64.powi(2) - 15.0_f64.powi(2)) * 7.0)
         - vee(30.0, 38.0, 4.0)
-        - keyway_area(2.5, 7.0, 9.3) * 14.0;
+        - keyway_area(-3.5, 1.5, 7.0, 9.3) * 14.0;
     let motor = drive_part("motor-pulley.cad", want, &names);
     for (o, pitch, bore) in [(&spindle, 120.0, 30.0), (&motor, 60.0, 14.0)] {
         let i = o.interfaces();
@@ -187,6 +188,87 @@ fn the_key_is_a_part_with_three_seating_faces_and_a_driving_side() {
         &["seat", "side", "end", "drive-side"],
     );
     assert_eq!(o.kernel().unwrap().bbox, [20.0, 8.0, 7.0]);
+}
+
+/// The placeholder motor (T6.4), a test fixture and not a part of ours: a
+/// body Ø80 × 120, a flange Ø120 × 12 with four holes tapped M10 (Ø8.5) on a
+/// Ø100 pitch circle, a shaft Ø14 × 30 toward the bed, its flange's face at
+/// x −72, and a key 5 wide on the shaft standing 2 above it, set 1 off the
+/// shaft's centre line. Exported as STEP, it is `examples/motor.step`.
+const MOTOR: &str = "\
+xy sketch profile :at 0 mm
+  -204 mm 0 mm at Ø80 mm shoulder :as back
+  120 mm journal :as body
+  Ø120 mm shoulder :as flange-back
+  12 mm journal :as flange-rim
+  Ø14 mm shoulder :as flange-face
+  30 mm journal :as shaft
+  Ø0 mm shoulder :as shaft-end
+  -204 mm 0 mm at line :as axis
+end-sketch
+profile revolve :about x :as motor
+motor.flange-face face-of sketch bolts :at 0 mm
+  50 mm 0 mm at Ø8.5 mm circle :as bolt
+  bolt 4 off polar :about z
+end-sketch
+bolts 12 mm to-depth pocket :as bolted
+xy sketch key-outline :at 4 mm
+  -64 mm -3.5 mm at 20 mm 5 mm rect
+end-sketch
+key-outline 5 mm pad :as keyed
+keyed export :as step :to motor.step
+";
+
+/// The fixture builds the motor and exports it; the committed
+/// `examples/motor.step` is what it makes: imported, the same solid, its
+/// volume the hand value (the key less what stands inside the shaft).
+/// `CAD_WRITE_MOTOR=1` writes the fixture's file over the committed one.
+#[test]
+fn the_placeholder_motor_is_the_fixtures() {
+    let pi = std::f64::consts::PI;
+    let out = Path::new("target/drive-out/motor-fixture");
+    let o = cad_engine::api::build::build(MOTOR, out);
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    let made = out.join("motor.step");
+    if std::env::var_os("CAD_WRITE_MOTOR").is_some() {
+        std::fs::copy(&made, examples().join("motor.step")).unwrap();
+    }
+    let key = 20.0 * keyway_area(-3.5, 1.5, 7.0, 9.0);
+    let want = pi * (40.0_f64.powi(2) * 120.0 + 60.0_f64.powi(2) * 12.0 + 7.0_f64.powi(2) * 30.0)
+        - 4.0 * pi * 4.25_f64.powi(2) * 12.0
+        + key;
+    let k = o.kernel().unwrap();
+    assert!((k.volume - want).abs() < 1e-3, "{} {want}", k.volume);
+    for (n, step) in [made, examples().join("motor.step")].iter().enumerate() {
+        let dir = out.join(format!("imported-{n}"));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::copy(step, dir.join("motor.step")).unwrap();
+        std::fs::write(dir.join("motor.cad"), "import \"motor.step\" :as motor\n").unwrap();
+        let o = cad_engine::api::build::build_file(&dir.join("motor.cad"), &dir.join("out"));
+        assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+        let i = o.kernel().unwrap();
+        assert!((i.volume - want).abs() < 1e-3, "{step:?}: {}", i.volume);
+        assert_eq!(i.bbox, [162.0, 120.0, 120.0], "{step:?}");
+    }
+}
+
+/// The motor adopted (T6.4): its shaft Ø14 k6, its flange's face, its
+/// flange's four holes on Ø100, and its key's side nearer the shaft, each
+/// named once by the geometric selectors and offered as an interface.
+#[test]
+fn the_motor_is_imported_and_its_faces_adopted() {
+    let pi = std::f64::consts::PI;
+    let want = pi * (40.0_f64.powi(2) * 120.0 + 60.0_f64.powi(2) * 12.0 + 7.0_f64.powi(2) * 30.0)
+        - 4.0 * pi * 4.25_f64.powi(2) * 12.0
+        + 20.0 * keyway_area(-3.5, 1.5, 7.0, 9.0);
+    let o = drive_part(
+        "motor.cad",
+        want,
+        &["shaft", "flange", "flange-bolts", "key"],
+    );
+    let kinds: Vec<&str> = o.interfaces().iter().map(|i| i.kind).collect();
+    assert_eq!(kinds, ["journal", "face", "bolt-circle", "face"]);
+    assert_eq!(o.interfaces()[0].fit, Some("k6"));
 }
 
 #[test]

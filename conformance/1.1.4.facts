@@ -2769,13 +2769,45 @@ lathe	needs-rehearsal.lathe-bed.right-track-tapped.hole	NeedsRehearsal(BooleanWi
 lathe	needs-rehearsal.lathe-bed.seat-block	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.tapped.hole	NeedsRehearsal(BooleanWithBase)
 lathe	status	partial
+motor	body.bbox	162.0000,120.0000,120.0000
+motor	body.solids	1
+motor	body.valid	true
+motor	body.volume	741019.8513
+motor	fcstd.BaseFeature.Shape.Map.txt	fddcd5e2f97405e5
+motor	fcstd.BaseFeature.Shape.brp	b61f9524e967c2dd
+motor	fcstd.BaseFeature.SuppressedShape.brp	cbf29ce484222325
+motor	fcstd.Document.xml	89f34109c5bbc4d6
+motor	fcstd.Part.Shape.brp	cbf29ce484222325
+motor	fcstd.motor.Shape.brp	b61f9524e967c2dd
+motor	fcstd.motor_body.Shape.Map.txt	2481694dc3b2daa8
+motor	fcstd.motor_body.Shape.brp	20cf234e330a9315
+motor	feature.motor	settled (22,33,16,27,1,4) solids 1
+motor	inspect.agrees	yes
+motor	inspect.bbox	162.0000,120.0000,120.0000
+motor	inspect.counts	(22,33,16,27,1,4) solids 1
+motor	inspect.faces	cylinder 7, plane 9
+motor	inspect.seams	7
+motor	inspect.step.motor.agrees	yes
+motor	inspect.step.motor.counts	(22,33,16,27,1,4) solids 1
+motor	inspect.step.motor.faces	cylinder 7, plane 9
+motor	inspect.step.motor.seams	7
+motor	inspect.step.motor.volume	741019.8513
+motor	inspect.volume	741019.8513
+motor	interface.flange	resolved to Face9
+motor	interface.flange-bolts	resolved to Face5 Face6 Face7 Face8
+motor	interface.key	resolved to Face14
+motor	interface.shaft	resolved to Face10
+motor	kernel_budget	1/200 shared 0 repeated 1
+motor	liveness	resolved 14 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
+motor	needs-rehearsal.motor	Imported
+motor	status	built
 motor-pulley	body.bbox	14.0000,76.0000,76.0000
 motor-pulley	body.solids	1
 motor-pulley	body.valid	true
-motor-pulley	body.volume	39524.4919
-motor-pulley	fcstd.Document.xml	3aa021dc4324a29c
+motor-pulley	body.volume	39519.1024
+motor-pulley	fcstd.Document.xml	a08852f0a6311853
 motor-pulley	fcstd.Part.Shape.Map.txt	eb358e8a0fd07f64
-motor-pulley	fcstd.Part.Shape.brp	4bfc0127d26504a1
+motor-pulley	fcstd.Part.Shape.brp	071075d276de6c13
 motor-pulley	fcstd.StringHasher.Table.txt	22f1366a9d3617e5
 motor-pulley	fcstd.bored.AddSubShape.Map.txt	a684684c30f5d93c
 motor-pulley	fcstd.bored.AddSubShape.brp	5c07b45c3dbd967a
@@ -2791,13 +2823,13 @@ motor-pulley	fcstd.grooved.Shape.Map.txt	347100a61df91058
 motor-pulley	fcstd.grooved.Shape.brp	d1079766bd7a343b
 motor-pulley	fcstd.grooved.SuppressedShape.brp	cbf29ce484222325
 motor-pulley	fcstd.keyed.AddSubShape.Map.txt	52f7dc23457daefb
-motor-pulley	fcstd.keyed.AddSubShape.brp	2fa54c45ffccfcbe
+motor-pulley	fcstd.keyed.AddSubShape.brp	8f2e649039898986
 motor-pulley	fcstd.keyed.Shape.Map.txt	8b9841fcbb848dd5
-motor-pulley	fcstd.keyed.Shape.brp	620bf8cb7c331478
+motor-pulley	fcstd.keyed.Shape.brp	520e31b4b0dbfa3a
 motor-pulley	fcstd.keyed.SuppressedShape.brp	cbf29ce484222325
 motor-pulley	fcstd.keyway.InternalShape.brp	cbf29ce484222325
 motor-pulley	fcstd.keyway.Shape.Map.txt	8db0cf19d181cfd3
-motor-pulley	fcstd.keyway.Shape.brp	12ea10af5c658ae0
+motor-pulley	fcstd.keyway.Shape.brp	ed5959684d58b886
 motor-pulley	fcstd.profile.InternalShape.brp	cbf29ce484222325
 motor-pulley	fcstd.profile.Shape.Map.txt	b224c5fbfef0d9db
 motor-pulley	fcstd.profile.Shape.brp	120414529c687141
@@ -2841,7 +2873,7 @@ motor-pulley	inspect.step.keyed.agrees	yes
 motor-pulley	inspect.step.keyed.counts	(20,31,15,19,1,1) solids 1
 motor-pulley	inspect.step.keyed.faces	cone 2, cylinder 6, plane 7
 motor-pulley	inspect.step.keyed.seams	7
-motor-pulley	inspect.step.keyed.volume	39524.4919
+motor-pulley	inspect.step.keyed.volume	39519.1024
 motor-pulley	inspect.step.pulley.agrees	yes
 motor-pulley	inspect.step.pulley.counts	(2,3,3,3,1,0) solids 1
 motor-pulley	inspect.step.pulley.faces	cylinder 1, plane 2
@@ -2852,7 +2884,7 @@ motor-pulley	inspect.step.recessed.counts	(8,12,8,12,1,1) solids 1
 motor-pulley	inspect.step.recessed.faces	cylinder 4, plane 4
 motor-pulley	inspect.step.recessed.seams	4
 motor-pulley	inspect.step.recessed.volume	53636.4114
-motor-pulley	inspect.volume	39524.4919
+motor-pulley	inspect.volume	39519.1024
 motor-pulley	interface.bore	resolved to Face15
 motor-pulley	interface.groove	resolved to Face11
 motor-pulley	interface.key-side	resolved to Face5

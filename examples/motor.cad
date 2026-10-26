@@ -1,0 +1,17 @@
+\ The drive's motor (T6.4): a supplier's motor brought in as a STEP file with no history, its faces named only by
+\ adopting them (V&S "Imported parts: adoption"). The file here is a placeholder made by a test fixture (lathe_assembly
+\ `the_placeholder_motor_is_the_fixtures`), not a part of ours: a body Ø80 × 120, a flange Ø120 × 12 with four holes
+\ tapped M10 (Ø8.5) on a Ø100 pitch circle, and a shaft Ø14 × 30 with a key 5 wide standing 2 above it, set 1 off the
+\ shaft's centre line so its two sides are told apart by how near each is to the shaft. Its frame is the drive's: the
+\ shaft on x, toward the bed, the flange's face at x −72.
+\ Adopted and named: the shaft (its one Ø14 face), the flange's face (the largest plane), the flange's holes (its Ø8.5
+\ faces), and the key's side nearer the shaft (the one the pulley's keyway bears on).
+import "motor.step" :as motor
+motor faces-of Ø14 mm of-diameter adopt :as shaft                       ( faces -- faces )
+motor faces-of planes largest adopt :as flange-face                     ( faces -- faces )
+motor faces-of Ø8.5 mm of-diameter adopt :as flange-holes               ( faces -- faces )
+motor faces-of planes motor.shaft nearest adopt :as key-side            ( faces -- faces )
+motor.shaft expose :kind journal :nominal Ø14 mm :fit k6 :as shaft                                                     ( faces -- interface )
+motor.flange-face expose :kind face :as flange                                                                       ( faces -- interface )
+motor.flange-holes expose :kind bolt-circle :nominal Ø8.5 mm :count 4 off :pcd Ø100 mm :at 0 deg :as flange-bolts     ( faces -- interface )
+motor.key-side expose :kind face :as key                                                                             ( faces -- interface )

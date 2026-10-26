@@ -4,10 +4,10 @@
 \ deep); its floor, Ø60, the pitch circle. The hub, Ø30, and the rim are joined by a web, x −58 to −51, so the recess
 \ between them opens toward the bed and the web's face toward it is in the groove's mid-plane, facing the spindle
 \ pulley's: the groove as an interface (`expose` takes faces, not a datum plane). The bore Ø14 H7 with a keyway 5 wide
-\ at its top, 2.3 into the hub, the motor's key's.
+\ at its top, 2.3 into the hub, set 1 off the bore's centre line as the motor's key is (y −3.5 to 1.5).
 \ Its volume by hand: π 38² × 14, less the bore π 7² × 14, the recess π (24² − 15²) × 7 and the groove ∫ 2πr (r − 26) dr
 \ from 30 to 38 = 4437.3333π: 12635.6667π = 39696.1094; less the keyway, 5 wide from the bore (a chord's segment under
-\ it) to 9.3, 12.2590 × 14 = 171.6257: 39524.4919 mm³.
+\ it) to 9.3, 12.6439 × 14 = 177.0151: 39519.1024 mm³.
 xy sketch profile :at 0 mm                                         ( plane -- sketch )
   -58 mm 0 mm at Ø76 mm shoulder :as rim-end                       ( point2 d -- point2 )
   14 mm journal :as rim                                            ( point2 length -- point2 )
@@ -43,9 +43,9 @@ xy sketch vee :at 0 mm                                             ( plane -- sk
 end-sketch                                                         ( sketch -- )
 vee groove :about x :as grooved                                    ( sketch -- solid )
 
-\ The keyway at the top of the bore, the pulley's length, from the bore up to 9.3.
+\ The keyway at the top of the bore, the pulley's length, from the bore up to 9.3, its side at y 1.5 the key's.
 xy sketch keyway :at 9.3 mm                                        ( plane -- sketch )
-  -58 mm -2.5 mm at 14 mm 5 mm rect                                ( point2 w h -- )
+  -58 mm -3.5 mm at 14 mm 5 mm rect                                ( point2 w h -- )
 end-sketch                                                         ( sketch -- )
 keyway 3.3 mm to-depth pocket :as keyed                            ( sketch terminator -- solid )
 
