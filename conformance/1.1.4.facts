@@ -127,12 +127,13 @@ bed	body.volume	16153665.1612
 bed	dimension.overall-height	Some(160.0) drawn Some("160.00 mm")
 bed	dimension.overall-length	Some(600.0) drawn Some("600.00 mm")
 bed	dimension.overall-width	Some(240.0) drawn Some("240.00 mm")
+bed	dimension.rail-wall	Some(60.0) drawn Some("60.00 mm")
 bed	dimension.seat-bolts-across	Some(180.0) drawn Some("180.00 mm")
 bed	dimension.seat-bolts-by	Some(136.0) drawn Some("136.00 mm")
 bed	dimension.seat-length	Some(220.0) drawn Some("220.00 mm")
 bed	dimension.track-width	Some(120.0) drawn Some("120.00 mm")
 bed	dimension.way-width	Some(60.0) drawn Some("60.00 mm")
-bed	export.bed.dxf	53a32da9a8329783
+bed	export.bed.dxf	57d7c3c536e15d0e
 bed	fcstd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 bed	fcstd.BoxCorners	08f5814c57018e4b
 bed	fcstd.BoxCorners1	3e45685fc91647e1
@@ -142,7 +143,8 @@ bed	fcstd.BoxCorners4	7fd43e246a6303bb
 bed	fcstd.BoxCorners5	7fd43e246a6303bb
 bed	fcstd.BoxCorners6	3e45685fc91647e1
 bed	fcstd.BoxCorners7	3e45685fc91647e1
-bed	fcstd.Document.xml	d8e1f30c1dd007ee
+bed	fcstd.BoxCorners8	0c3bf49e1afa6cbb
+bed	fcstd.Document.xml	9a91d7fe77d95679
 bed	fcstd.FCPAT.pat	2fc9cf25753df5a4
 bed	fcstd.Part.Shape.Map.txt	6af8928d93901dba
 bed	fcstd.Part.Shape.brp	f9bcfc9dcac800bc
@@ -194,6 +196,8 @@ bed	fcstd.overall_length.SavedGeometry.0.brp	b3d3d6ce03df149d
 bed	fcstd.overall_length.SavedGeometry.1.brp	00308c332b93de20
 bed	fcstd.overall_width.SavedGeometry.0.brp	fdf7e37785c09848
 bed	fcstd.overall_width.SavedGeometry.1.brp	bf4ce30d8ed84169
+bed	fcstd.rail_wall.SavedGeometry.0.brp	21d580d5bc41fff6
+bed	fcstd.rail_wall.SavedGeometry.1.brp	8f7c780a923c6126
 bed	fcstd.rear_rail.AddSubShape.Map.txt	4ab490ac55a8a670
 bed	fcstd.rear_rail.AddSubShape.brp	fa0b112f58c79a6b
 bed	fcstd.rear_rail.Shape.Map.txt	87c9fe637e365595
@@ -321,8 +325,8 @@ bed	interface.right-track-bolts	resolved to Face30 Face31 Face34 Face35
 bed	interface.seat	resolved to Face12
 bed	interface.seat-bolts	resolved to Face22 Face23 Face24 Face25
 bed	interface.track	resolved to Face17
-bed	kernel_budget	6/200 shared 0 repeated 0
-bed	liveness	resolved 42 ambiguous 0 lost 0 pending 0 needs-rehearsal 9
+bed	kernel_budget	7/200 shared 0 repeated 0
+bed	liveness	resolved 45 ambiguous 0 lost 0 pending 0 needs-rehearsal 9
 bed	needs-rehearsal.end-tapped.hole	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.front-rail	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.left-foot	NeedsRehearsal(BooleanWithBase)
@@ -338,13 +342,15 @@ carriage	body.bbox	120.0000,210.0000,161.0000
 carriage	body.solids	3
 carriage	body.valid	true
 carriage	body.volume	956273.0858
+carriage	dimension.dovetail-angle	Some(63.43494882292201) drawn Some("63.43°")
 carriage	dimension.seat-height	Some(118.0) drawn Some("118.00 mm")
 carriage	dimension.slide-height	Some(28.0) drawn Some("28.00 mm")
-carriage	export.carriage.dxf	98969a70bc833ef0
+carriage	export.carriage.dxf	5eb957ef0baa2bef
 carriage	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 carriage	fcstd.Assembly.FCStd.BoxCorners	61db942c2d4d0d63
 carriage	fcstd.Assembly.FCStd.BoxCorners1	cd8c7cc3a09b648a
-carriage	fcstd.Assembly.FCStd.Document.xml	ab785d86511f9e97
+carriage	fcstd.Assembly.FCStd.BoxCorners2	61db942c2d4d0d63
+carriage	fcstd.Assembly.FCStd.Document.xml	a8d7bf0cc87c4b46
 carriage	fcstd.Assembly.FCStd.FCPAT.pat	2fc9cf25753df5a4
 carriage	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 carriage	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
@@ -352,6 +358,8 @@ carriage	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
 carriage	fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
 carriage	fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
 carriage	fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
+carriage	fcstd.Assembly.FCStd.dovetail_angle.SavedGeometry.0.brp	af76dc6f7d42a204
+carriage	fcstd.Assembly.FCStd.dovetail_angle.SavedGeometry.1.brp	8e7f06ae8e2651dc
 carriage	fcstd.Assembly.FCStd.seat_height.SavedGeometry.0.brp	3f62a301256e87a8
 carriage	fcstd.Assembly.FCStd.seat_height.SavedGeometry.1.brp	4d69ba0726b7592b
 carriage	fcstd.Assembly.FCStd.simple.svg	09130648a6a0f641
@@ -604,7 +612,9 @@ carriage	interface.saddle	exposed from `saddle-1`: resolved in its part's own bu
 carriage	interface.tongue-side	exposed from `saddle-1`: resolved in its part's own build
 carriage	interface.tool-seat	exposed from `tool-post-1`: resolved in its part's own build
 carriage	interference.cross-slide-1.tool-post-1	0.0000 interferes false
+carriage	interference.cross-slide-1.tool-post-1.distance	0.0000 touching true
 carriage	interference.saddle-1.cross-slide-1	0.0000 interferes false
+carriage	interference.saddle-1.cross-slide-1.distance	0.0000 touching true
 carriage	interference.saddle-1.tool-post-1	clear by bounds
 carriage	kernel_budget	8/200 shared 0 repeated 3
 carriage	liveness	resolved 38 ambiguous 0 lost 0 pending 0 needs-rehearsal 11
@@ -1145,8 +1155,11 @@ drive	interface.mount-bolts	exposed from `mount-1`: resolved in its part's own b
 drive	interface.mount-foot	exposed from `mount-1`: resolved in its part's own build
 drive	interface.shaft	exposed from `motor-1`: resolved in its part's own build
 drive	interference.motor-1.pulley-1	0.0000 interferes false
+drive	interference.motor-1.pulley-1.distance	0.0000 touching true
 drive	interference.mount-1.motor-1	0.0000 interferes false
+drive	interference.mount-1.motor-1.distance	0.0000 touching true
 drive	interference.mount-1.pulley-1	0.0000 interferes false
+drive	interference.mount-1.pulley-1.distance	2.0000 touching false
 drive	kernel_budget	11/200 shared 0 repeated 4
 drive	liveness	resolved 25 ambiguous 0 lost 0 pending 0 needs-rehearsal 9
 drive	needs-rehearsal.motor-pulley.bored	NeedsRehearsal(BooleanWithBase)
@@ -1452,11 +1465,13 @@ feed	body.valid	true
 feed	body.volume	254080.7624
 feed	dimension.centre-height	Some(16.0) drawn Some("16.00 mm")
 feed	dimension.seat-height	Some(30.0) drawn Some("30.00 mm")
-feed	export.feed.dxf	119f992343e50438
+feed	dimension.thread-callout	Some(16.0) drawn Some("Tr16x4")
+feed	export.feed.dxf	34df96cd693ce5bf
 feed	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 feed	fcstd.Assembly.FCStd.BoxCorners	5552486625c9f4f1
 feed	fcstd.Assembly.FCStd.BoxCorners1	5552486625c9f4f1
-feed	fcstd.Assembly.FCStd.Document.xml	0a460b37f7e65f55
+feed	fcstd.Assembly.FCStd.BoxCorners2	dce51f316074f116
+feed	fcstd.Assembly.FCStd.Document.xml	96d2f078f28ffd9f
 feed	fcstd.Assembly.FCStd.FCPAT.pat	2fc9cf25753df5a4
 feed	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 feed	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
@@ -1471,6 +1486,8 @@ feed	fcstd.Assembly.FCStd.centre_height.SavedGeometry.1.brp	0bf825806c857dab
 feed	fcstd.Assembly.FCStd.seat_height.SavedGeometry.0.brp	a57fef9d48d63ccb
 feed	fcstd.Assembly.FCStd.seat_height.SavedGeometry.1.brp	ddedfff7b598b379
 feed	fcstd.Assembly.FCStd.simple.svg	09130648a6a0f641
+feed	fcstd.Assembly.FCStd.thread_callout.SavedGeometry.0.brp	8ed2d87e0f0b0aad
+feed	fcstd.Assembly.FCStd.thread_callout.SavedGeometry.1.brp	30cd69aa8aad6a22
 feed	fcstd.feed-bearing-block/Part.FCStd.Document.xml	899c80ab6df058a3
 feed	fcstd.feed-bearing-block/Part.FCStd.Part.Shape.Map.txt	c9591bcf674c7637
 feed	fcstd.feed-bearing-block/Part.FCStd.Part.Shape.brp	70d4a1df0010e5fe
@@ -1619,9 +1636,12 @@ feed	interface.right-foot	exposed from `right-block-1`: resolved in its part's o
 feed	interference.left-block-1.nut-1	clear by bounds
 feed	interference.left-block-1.right-block-1	clear by bounds
 feed	interference.left-block-1.screw-1	0.0000 interferes false
+feed	interference.left-block-1.screw-1.distance	0.0000 touching true
 feed	interference.right-block-1.nut-1	clear by bounds
 feed	interference.right-block-1.screw-1	0.0000 interferes false
+feed	interference.right-block-1.screw-1.distance	0.0000 touching true
 feed	interference.screw-1.nut-1	0.0000 interferes false
+feed	interference.screw-1.nut-1.distance	0.0000 touching true
 feed	kernel_budget	5/200 shared 0 repeated 3
 feed	liveness	resolved 31 ambiguous 0 lost 0 pending 0 needs-rehearsal 5
 feed	needs-rehearsal.feed-bearing-block.bolted	NeedsRehearsal(BooleanWithBase)
@@ -1816,58 +1836,58 @@ fixture-plate	body.bbox	160.0000,100.0000,20.0000
 fixture-plate	body.solids	1
 fixture-plate	body.valid	true
 fixture-plate	body.volume	271643.6924
-fixture-plate	fcstd.Document.xml	afc19baf9ca08de2
-fixture-plate	fcstd.Part.Shape.Map.txt	f4505c12e3a74e39
-fixture-plate	fcstd.Part.Shape.brp	c18ade6df4fc2913
-fixture-plate	fcstd.StringHasher.Table.txt	51c02a15729ea5ab
-fixture-plate	fcstd.bolt_1_head_recess.AddSubShape.Map.txt	b0d91b4ab7f5e662
+fixture-plate	fcstd.Document.xml	49840d4180a0f668
+fixture-plate	fcstd.Part.Shape.Map.txt	632afb40b0b117df
+fixture-plate	fcstd.Part.Shape.brp	1a716c37fc9c1887
+fixture-plate	fcstd.StringHasher.Table.txt	c63d7ca5d133e7b3
+fixture-plate	fcstd.bolt_1_head_recess.AddSubShape.Map.txt	7109fab596cdb09a
 fixture-plate	fcstd.bolt_1_head_recess.AddSubShape.brp	401b07ae4979d769
-fixture-plate	fcstd.bolt_1_head_recess.Shape.Map.txt	94e7ad90c66eb0e1
-fixture-plate	fcstd.bolt_1_head_recess.Shape.brp	a311d975e9071850
+fixture-plate	fcstd.bolt_1_head_recess.Shape.Map.txt	1606ca6de77b6026
+fixture-plate	fcstd.bolt_1_head_recess.Shape.brp	41175ca5dbf3719c
 fixture-plate	fcstd.bolt_1_head_recess.SuppressedShape.brp	cbf29ce484222325
-fixture-plate	fcstd.bolt_1_shank_hole.AddSubShape.Map.txt	2750e6d8a50b571a
+fixture-plate	fcstd.bolt_1_shank_hole.AddSubShape.Map.txt	059758c7eab08954
 fixture-plate	fcstd.bolt_1_shank_hole.AddSubShape.brp	6e3f914bb36a6c5d
-fixture-plate	fcstd.bolt_1_shank_hole.Shape.Map.txt	887c786ce4b64ca0
-fixture-plate	fcstd.bolt_1_shank_hole.Shape.brp	aecc2f0298700630
+fixture-plate	fcstd.bolt_1_shank_hole.Shape.Map.txt	f283452d97c35e60
+fixture-plate	fcstd.bolt_1_shank_hole.Shape.brp	2fe0bbf4427d5f92
 fixture-plate	fcstd.bolt_1_shank_hole.SuppressedShape.brp	cbf29ce484222325
 fixture-plate	fcstd.bolt_1_shank_shank_shank.InternalShape.brp	cbf29ce484222325
 fixture-plate	fcstd.bolt_1_shank_shank_shank.Shape.Map.txt	a7a430795d25e2a4
 fixture-plate	fcstd.bolt_1_shank_shank_shank.Shape.brp	639ed2a2c6a0efbc
-fixture-plate	fcstd.bolt_2_head_recess.AddSubShape.Map.txt	d21eb232764b9a62
+fixture-plate	fcstd.bolt_2_head_recess.AddSubShape.Map.txt	5cf74a01c7958274
 fixture-plate	fcstd.bolt_2_head_recess.AddSubShape.brp	e878fab964a66653
-fixture-plate	fcstd.bolt_2_head_recess.Shape.Map.txt	649e090847f292fd
-fixture-plate	fcstd.bolt_2_head_recess.Shape.brp	afc88c91ed5ef7ea
+fixture-plate	fcstd.bolt_2_head_recess.Shape.Map.txt	d22a9f12cd21ddd9
+fixture-plate	fcstd.bolt_2_head_recess.Shape.brp	504aa305a9460036
 fixture-plate	fcstd.bolt_2_head_recess.SuppressedShape.brp	cbf29ce484222325
-fixture-plate	fcstd.bolt_2_shank_hole.AddSubShape.Map.txt	c1820a427183046d
+fixture-plate	fcstd.bolt_2_shank_hole.AddSubShape.Map.txt	e894d4f47317f0ea
 fixture-plate	fcstd.bolt_2_shank_hole.AddSubShape.brp	04a99a149ff35f29
-fixture-plate	fcstd.bolt_2_shank_hole.Shape.Map.txt	6568f05a224fe7fb
-fixture-plate	fcstd.bolt_2_shank_hole.Shape.brp	b9f0adb3a01002a2
+fixture-plate	fcstd.bolt_2_shank_hole.Shape.Map.txt	3910995d80b4485c
+fixture-plate	fcstd.bolt_2_shank_hole.Shape.brp	7a111c7d0b0da670
 fixture-plate	fcstd.bolt_2_shank_hole.SuppressedShape.brp	cbf29ce484222325
 fixture-plate	fcstd.bolt_2_shank_shank_shank.InternalShape.brp	cbf29ce484222325
 fixture-plate	fcstd.bolt_2_shank_shank_shank.Shape.Map.txt	0375ef6bfb4f0e22
 fixture-plate	fcstd.bolt_2_shank_shank_shank.Shape.brp	3eda7d8a58fcf48e
-fixture-plate	fcstd.bolt_3_head_recess.AddSubShape.Map.txt	57e85215ed42e0c2
+fixture-plate	fcstd.bolt_3_head_recess.AddSubShape.Map.txt	5dc2480cde14a429
 fixture-plate	fcstd.bolt_3_head_recess.AddSubShape.brp	1796f0bfce80ce4e
-fixture-plate	fcstd.bolt_3_head_recess.Shape.Map.txt	59ba1a8531bacdd1
-fixture-plate	fcstd.bolt_3_head_recess.Shape.brp	e55f4670386dc4a2
+fixture-plate	fcstd.bolt_3_head_recess.Shape.Map.txt	6ac8ea4ed23ef15a
+fixture-plate	fcstd.bolt_3_head_recess.Shape.brp	1befb9ee5a391262
 fixture-plate	fcstd.bolt_3_head_recess.SuppressedShape.brp	cbf29ce484222325
-fixture-plate	fcstd.bolt_3_shank_hole.AddSubShape.Map.txt	d4144e758de3c5bc
+fixture-plate	fcstd.bolt_3_shank_hole.AddSubShape.Map.txt	707cc9850dffbfb3
 fixture-plate	fcstd.bolt_3_shank_hole.AddSubShape.brp	2aa3f00ef57c457d
-fixture-plate	fcstd.bolt_3_shank_hole.Shape.Map.txt	c9d0cb1808ef3abd
-fixture-plate	fcstd.bolt_3_shank_hole.Shape.brp	22cc9201001fdbb1
+fixture-plate	fcstd.bolt_3_shank_hole.Shape.Map.txt	06bcdb47ebf20979
+fixture-plate	fcstd.bolt_3_shank_hole.Shape.brp	333fe1fb9c8a8c9f
 fixture-plate	fcstd.bolt_3_shank_hole.SuppressedShape.brp	cbf29ce484222325
 fixture-plate	fcstd.bolt_3_shank_shank_shank.InternalShape.brp	cbf29ce484222325
 fixture-plate	fcstd.bolt_3_shank_shank_shank.Shape.Map.txt	c54bf7bcecb12bd0
 fixture-plate	fcstd.bolt_3_shank_shank_shank.Shape.brp	da5aabba2f485747
-fixture-plate	fcstd.bolt_4_head_recess.AddSubShape.Map.txt	2f5a8a460f49d96c
+fixture-plate	fcstd.bolt_4_head_recess.AddSubShape.Map.txt	bc83490d2e4ffa56
 fixture-plate	fcstd.bolt_4_head_recess.AddSubShape.brp	353ed049b3423970
-fixture-plate	fcstd.bolt_4_head_recess.Shape.Map.txt	4216be1150ef97e0
-fixture-plate	fcstd.bolt_4_head_recess.Shape.brp	ec1caf63b89a147f
+fixture-plate	fcstd.bolt_4_head_recess.Shape.Map.txt	84366b7092eaeefc
+fixture-plate	fcstd.bolt_4_head_recess.Shape.brp	603c2f3e728e8953
 fixture-plate	fcstd.bolt_4_head_recess.SuppressedShape.brp	cbf29ce484222325
-fixture-plate	fcstd.bolt_4_shank_hole.AddSubShape.Map.txt	58cfd63960f21bf2
+fixture-plate	fcstd.bolt_4_shank_hole.AddSubShape.Map.txt	0d428a63544103a4
 fixture-plate	fcstd.bolt_4_shank_hole.AddSubShape.brp	464eff3cfce85a99
-fixture-plate	fcstd.bolt_4_shank_hole.Shape.Map.txt	6285d93f30d8fc9a
-fixture-plate	fcstd.bolt_4_shank_hole.Shape.brp	c8c540d9d1d74b4e
+fixture-plate	fcstd.bolt_4_shank_hole.Shape.Map.txt	add5bfdfe6c762fe
+fixture-plate	fcstd.bolt_4_shank_hole.Shape.brp	3eb99bacff84f84f
 fixture-plate	fcstd.bolt_4_shank_hole.SuppressedShape.brp	cbf29ce484222325
 fixture-plate	fcstd.bolt_4_shank_shank_shank.InternalShape.brp	cbf29ce484222325
 fixture-plate	fcstd.bolt_4_shank_shank_shank.Shape.Map.txt	62a5da1343cb58e0
@@ -1895,82 +1915,82 @@ fixture-plate	fcstd.plate.SuppressedShape.brp	cbf29ce484222325
 fixture-plate	fcstd.slide_section_section.InternalShape.brp	cbf29ce484222325
 fixture-plate	fcstd.slide_section_section.Shape.Map.txt	bed97fd07a00f6e5
 fixture-plate	fcstd.slide_section_section.Shape.brp	9f365beb25cbd742
-fixture-plate	fcstd.slide_slot.AddSubShape.Map.txt	43a53bfc2e27d2c9
+fixture-plate	fcstd.slide_slot.AddSubShape.Map.txt	6bdd727b90ad1201
 fixture-plate	fcstd.slide_slot.AddSubShape.brp	2c9e2c58fc46718b
-fixture-plate	fcstd.slide_slot.Shape.Map.txt	e2f01989829bb2fe
-fixture-plate	fcstd.slide_slot.Shape.brp	369af6fe04327678
+fixture-plate	fcstd.slide_slot.Shape.Map.txt	5def462ecfe1e2e2
+fixture-plate	fcstd.slide_slot.Shape.brp	30a087e72352bbc1
 fixture-plate	fcstd.slide_slot.SuppressedShape.brp	cbf29ce484222325
 fixture-plate	fcstd.slot_foot_cut_in.AddSubShape.Map.txt	fcf0122d65b0a1ad
-fixture-plate	fcstd.slot_foot_cut_in.AddSubShape.brp	77f0ef4d5bd029ae
-fixture-plate	fcstd.slot_foot_cut_in.Shape.Map.txt	9d870c9b1cbdd3e8
-fixture-plate	fcstd.slot_foot_cut_in.Shape.brp	4e118c9e77153897
+fixture-plate	fcstd.slot_foot_cut_in.AddSubShape.brp	2b8824720e133e3e
+fixture-plate	fcstd.slot_foot_cut_in.Shape.Map.txt	871f2646a9629889
+fixture-plate	fcstd.slot_foot_cut_in.Shape.brp	3f4eb1477b80ca80
 fixture-plate	fcstd.slot_foot_cut_in.SuppressedShape.brp	cbf29ce484222325
 fixture-plate	fcstd.slot_foot_foot_foot.InternalShape.brp	cbf29ce484222325
 fixture-plate	fcstd.slot_foot_foot_foot.Shape.Map.txt	5204dcee89a7d92b
-fixture-plate	fcstd.slot_foot_foot_foot.Shape.brp	454dae801898dfa5
+fixture-plate	fcstd.slot_foot_foot_foot.Shape.brp	b96c097a59ad3db9
 fixture-plate	fcstd.slot_neck_cut_in.AddSubShape.Map.txt	5c9b741990584b6a
 fixture-plate	fcstd.slot_neck_cut_in.AddSubShape.brp	0536b8678d5fe4d3
 fixture-plate	fcstd.slot_neck_cut_in.Shape.Map.txt	36034226a0b47715
-fixture-plate	fcstd.slot_neck_cut_in.Shape.brp	f7fbf9eadbcf1887
+fixture-plate	fcstd.slot_neck_cut_in.Shape.brp	e9770851ac86c733
 fixture-plate	fcstd.slot_neck_cut_in.SuppressedShape.brp	cbf29ce484222325
 fixture-plate	fcstd.slot_neck_mouth_mouth.InternalShape.brp	cbf29ce484222325
 fixture-plate	fcstd.slot_neck_mouth_mouth.Shape.Map.txt	8e15a866c64d5977
 fixture-plate	fcstd.slot_neck_mouth_mouth.Shape.brp	c54bf122bb612a4f
-fixture-plate	feature.bolt-1.head.recess	predicted (46,71,28,29,1,0) solids 1
-fixture-plate	feature.bolt-1.shank.hole	predicted (48,74,29,32,1,1) solids 1
-fixture-plate	feature.bolt-2.head.recess	predicted (50,77,31,35,1,1) solids 1
-fixture-plate	feature.bolt-2.shank.hole	predicted (52,80,32,38,1,2) solids 1
-fixture-plate	feature.bolt-3.head.recess	predicted (54,83,34,41,1,2) solids 1
-fixture-plate	feature.bolt-3.shank.hole	predicted (56,86,35,44,1,3) solids 1
-fixture-plate	feature.bolt-4.head.recess	predicted (58,89,37,47,1,3) solids 1
-fixture-plate	feature.bolt-4.shank.hole	predicted (60,92,38,50,1,4) solids 1
+fixture-plate	feature.bolt-1.head.recess	predicted (42,63,24,25,1,0) solids 1
+fixture-plate	feature.bolt-1.shank.hole	predicted (44,66,25,28,1,1) solids 1
+fixture-plate	feature.bolt-2.head.recess	predicted (46,69,27,31,1,1) solids 1
+fixture-plate	feature.bolt-2.shank.hole	predicted (48,72,28,34,1,2) solids 1
+fixture-plate	feature.bolt-3.head.recess	predicted (50,75,30,37,1,2) solids 1
+fixture-plate	feature.bolt-3.shank.hole	predicted (52,78,31,40,1,3) solids 1
+fixture-plate	feature.bolt-4.head.recess	predicted (54,81,33,43,1,3) solids 1
+fixture-plate	feature.bolt-4.shank.hole	predicted (56,84,34,46,1,4) solids 1
 fixture-plate	feature.plate	predicted (8,12,6,6,1,0) solids 1
-fixture-plate	feature.slide.slot	settled (44,68,26,26,1,0) solids 1
-fixture-plate	feature.slot.foot.cut-in	settled (28,44,18,18,1,0) solids 1
+fixture-plate	feature.slide.slot	settled (40,60,22,22,1,0) solids 1
+fixture-plate	feature.slot.foot.cut-in	settled (24,36,14,14,1,0) solids 1
 fixture-plate	feature.slot.neck.cut-in	settled (16,24,10,10,1,0) solids 1
 fixture-plate	inspect.agrees	yes
 fixture-plate	inspect.bbox	160.0000,100.0000,20.0000
-fixture-plate	inspect.counts	(60,92,38,50,1,4) solids 1
-fixture-plate	inspect.faces	cylinder 8, plane 30
+fixture-plate	inspect.counts	(56,84,34,46,1,4) solids 1
+fixture-plate	inspect.faces	cylinder 8, plane 26
 fixture-plate	inspect.seams	8
 fixture-plate	inspect.step.bolt-1.head.recess.agrees	yes
-fixture-plate	inspect.step.bolt-1.head.recess.counts	(46,71,28,29,1,0) solids 1
-fixture-plate	inspect.step.bolt-1.head.recess.faces	cylinder 1, plane 27
+fixture-plate	inspect.step.bolt-1.head.recess.counts	(42,63,24,25,1,0) solids 1
+fixture-plate	inspect.step.bolt-1.head.recess.faces	cylinder 1, plane 23
 fixture-plate	inspect.step.bolt-1.head.recess.seams	1
 fixture-plate	inspect.step.bolt-1.head.recess.volume	275344.2843
 fixture-plate	inspect.step.bolt-1.shank.hole.agrees	yes
-fixture-plate	inspect.step.bolt-1.shank.hole.counts	(48,74,29,32,1,1) solids 1
-fixture-plate	inspect.step.bolt-1.shank.hole.faces	cylinder 2, plane 27
+fixture-plate	inspect.step.bolt-1.shank.hole.counts	(44,66,25,28,1,1) solids 1
+fixture-plate	inspect.step.bolt-1.shank.hole.faces	cylinder 2, plane 23
 fixture-plate	inspect.step.bolt-1.shank.hole.seams	2
 fixture-plate	inspect.step.bolt-1.shank.hole.volume	274882.4231
 fixture-plate	inspect.step.bolt-2.head.recess.agrees	yes
-fixture-plate	inspect.step.bolt-2.head.recess.counts	(50,77,31,35,1,1) solids 1
-fixture-plate	inspect.step.bolt-2.head.recess.faces	cylinder 3, plane 28
+fixture-plate	inspect.step.bolt-2.head.recess.counts	(46,69,27,31,1,1) solids 1
+fixture-plate	inspect.step.bolt-2.head.recess.faces	cylinder 3, plane 24
 fixture-plate	inspect.step.bolt-2.head.recess.seams	3
 fixture-plate	inspect.step.bolt-2.head.recess.volume	274264.7074
 fixture-plate	inspect.step.bolt-2.shank.hole.agrees	yes
-fixture-plate	inspect.step.bolt-2.shank.hole.counts	(52,80,32,38,1,2) solids 1
-fixture-plate	inspect.step.bolt-2.shank.hole.faces	cylinder 4, plane 28
+fixture-plate	inspect.step.bolt-2.shank.hole.counts	(48,72,28,34,1,2) solids 1
+fixture-plate	inspect.step.bolt-2.shank.hole.faces	cylinder 4, plane 24
 fixture-plate	inspect.step.bolt-2.shank.hole.seams	4
 fixture-plate	inspect.step.bolt-2.shank.hole.volume	273802.8462
 fixture-plate	inspect.step.bolt-3.head.recess.agrees	yes
-fixture-plate	inspect.step.bolt-3.head.recess.counts	(54,83,34,41,1,2) solids 1
-fixture-plate	inspect.step.bolt-3.head.recess.faces	cylinder 5, plane 29
+fixture-plate	inspect.step.bolt-3.head.recess.counts	(50,75,30,37,1,2) solids 1
+fixture-plate	inspect.step.bolt-3.head.recess.faces	cylinder 5, plane 25
 fixture-plate	inspect.step.bolt-3.head.recess.seams	5
 fixture-plate	inspect.step.bolt-3.head.recess.volume	273185.1305
 fixture-plate	inspect.step.bolt-3.shank.hole.agrees	yes
-fixture-plate	inspect.step.bolt-3.shank.hole.counts	(56,86,35,44,1,3) solids 1
-fixture-plate	inspect.step.bolt-3.shank.hole.faces	cylinder 6, plane 29
+fixture-plate	inspect.step.bolt-3.shank.hole.counts	(52,78,31,40,1,3) solids 1
+fixture-plate	inspect.step.bolt-3.shank.hole.faces	cylinder 6, plane 25
 fixture-plate	inspect.step.bolt-3.shank.hole.seams	6
 fixture-plate	inspect.step.bolt-3.shank.hole.volume	272723.2693
 fixture-plate	inspect.step.bolt-4.head.recess.agrees	yes
-fixture-plate	inspect.step.bolt-4.head.recess.counts	(58,89,37,47,1,3) solids 1
-fixture-plate	inspect.step.bolt-4.head.recess.faces	cylinder 7, plane 30
+fixture-plate	inspect.step.bolt-4.head.recess.counts	(54,81,33,43,1,3) solids 1
+fixture-plate	inspect.step.bolt-4.head.recess.faces	cylinder 7, plane 26
 fixture-plate	inspect.step.bolt-4.head.recess.seams	7
 fixture-plate	inspect.step.bolt-4.head.recess.volume	272105.5536
 fixture-plate	inspect.step.bolt-4.shank.hole.agrees	yes
-fixture-plate	inspect.step.bolt-4.shank.hole.counts	(60,92,38,50,1,4) solids 1
-fixture-plate	inspect.step.bolt-4.shank.hole.faces	cylinder 8, plane 30
+fixture-plate	inspect.step.bolt-4.shank.hole.counts	(56,84,34,46,1,4) solids 1
+fixture-plate	inspect.step.bolt-4.shank.hole.faces	cylinder 8, plane 26
 fixture-plate	inspect.step.bolt-4.shank.hole.seams	8
 fixture-plate	inspect.step.bolt-4.shank.hole.volume	271643.6924
 fixture-plate	inspect.step.plate.agrees	yes
@@ -1979,13 +1999,13 @@ fixture-plate	inspect.step.plate.faces	plane 6
 fixture-plate	inspect.step.plate.seams	0
 fixture-plate	inspect.step.plate.volume	320000.0000
 fixture-plate	inspect.step.slide.slot.agrees	yes
-fixture-plate	inspect.step.slide.slot.counts	(44,68,26,26,1,0) solids 1
-fixture-plate	inspect.step.slide.slot.faces	plane 26
+fixture-plate	inspect.step.slide.slot.counts	(40,60,22,22,1,0) solids 1
+fixture-plate	inspect.step.slide.slot.faces	plane 22
 fixture-plate	inspect.step.slide.slot.seams	0
 fixture-plate	inspect.step.slide.slot.volume	275962.0000
 fixture-plate	inspect.step.slot.foot.cut-in.agrees	yes
-fixture-plate	inspect.step.slot.foot.cut-in.counts	(28,44,18,18,1,0) solids 1
-fixture-plate	inspect.step.slot.foot.cut-in.faces	plane 18
+fixture-plate	inspect.step.slot.foot.cut-in.counts	(24,36,14,14,1,0) solids 1
+fixture-plate	inspect.step.slot.foot.cut-in.faces	plane 14
 fixture-plate	inspect.step.slot.foot.cut-in.seams	0
 fixture-plate	inspect.step.slot.foot.cut-in.volume	297200.0000
 fixture-plate	inspect.step.slot.neck.cut-in.agrees	yes
@@ -2410,19 +2430,29 @@ headstock	interface.key-side	exposed from `spindle-1`: resolved in its part's ow
 headstock	interface.spindle-axis	exposed from `spindle-1`: resolved in its part's own build
 headstock	interference.cap-1.cap-2	clear by bounds
 headstock	interference.housing-1.cap-1	0.0000 interferes false
+headstock	interference.housing-1.cap-1.distance	0.0000 touching true
 headstock	interference.housing-1.cap-2	0.0000 interferes false
+headstock	interference.housing-1.cap-2.distance	0.0000 touching true
 headstock	interference.housing-1.shell-1	0.0000 interferes false
+headstock	interference.housing-1.shell-1.distance	0.0000 touching true
 headstock	interference.housing-1.shell-2	0.0000 interferes false
+headstock	interference.housing-1.shell-2.distance	0.0000 touching true
 headstock	interference.housing-1.spindle-1	0.0000 interferes false
+headstock	interference.housing-1.spindle-1.distance	0.0000 touching true
 headstock	interference.shell-1.cap-1	0.0000 interferes false
+headstock	interference.shell-1.cap-1.distance	0.0000 touching true
 headstock	interference.shell-1.cap-2	clear by bounds
 headstock	interference.shell-1.shell-2	clear by bounds
 headstock	interference.shell-1.spindle-1	0.0000 interferes false
+headstock	interference.shell-1.spindle-1.distance	0.0000 touching true
 headstock	interference.shell-2.cap-1	clear by bounds
 headstock	interference.shell-2.cap-2	clear by bounds
 headstock	interference.shell-2.spindle-1	0.0000 interferes false
+headstock	interference.shell-2.spindle-1.distance	0.0000 touching true
 headstock	interference.spindle-1.cap-1	0.0000 interferes false
+headstock	interference.spindle-1.cap-1.distance	1.0000 touching false
 headstock	interference.spindle-1.cap-2	0.0000 interferes false
+headstock	interference.spindle-1.cap-2.distance	0.0000 touching true
 headstock	kernel_budget	20/200 shared 0 repeated 3
 headstock	liveness	resolved 101 ambiguous 0 lost 0 pending 0 needs-rehearsal 6
 headstock	needs-rehearsal.housing.bore.hole	NeedsRehearsal(BooleanWithBase)
@@ -2783,7 +2813,8 @@ lathe	fcstd.bed/Part.FCStd.BoxCorners4	7fd43e246a6303bb
 lathe	fcstd.bed/Part.FCStd.BoxCorners5	7fd43e246a6303bb
 lathe	fcstd.bed/Part.FCStd.BoxCorners6	3e45685fc91647e1
 lathe	fcstd.bed/Part.FCStd.BoxCorners7	3e45685fc91647e1
-lathe	fcstd.bed/Part.FCStd.Document.xml	d8e1f30c1dd007ee
+lathe	fcstd.bed/Part.FCStd.BoxCorners8	0c3bf49e1afa6cbb
+lathe	fcstd.bed/Part.FCStd.Document.xml	9a91d7fe77d95679
 lathe	fcstd.bed/Part.FCStd.FCPAT.pat	2fc9cf25753df5a4
 lathe	fcstd.bed/Part.FCStd.Part.Shape.Map.txt	6af8928d93901dba
 lathe	fcstd.bed/Part.FCStd.Part.Shape.brp	f9bcfc9dcac800bc
@@ -2835,6 +2866,8 @@ lathe	fcstd.bed/Part.FCStd.overall_length.SavedGeometry.0.brp	b3d3d6ce03df149d
 lathe	fcstd.bed/Part.FCStd.overall_length.SavedGeometry.1.brp	00308c332b93de20
 lathe	fcstd.bed/Part.FCStd.overall_width.SavedGeometry.0.brp	fdf7e37785c09848
 lathe	fcstd.bed/Part.FCStd.overall_width.SavedGeometry.1.brp	bf4ce30d8ed84169
+lathe	fcstd.bed/Part.FCStd.rail_wall.SavedGeometry.0.brp	21d580d5bc41fff6
+lathe	fcstd.bed/Part.FCStd.rail_wall.SavedGeometry.1.brp	8f7c780a923c6126
 lathe	fcstd.bed/Part.FCStd.rear_rail.AddSubShape.Map.txt	4ab490ac55a8a670
 lathe	fcstd.bed/Part.FCStd.rear_rail.AddSubShape.brp	fa0b112f58c79a6b
 lathe	fcstd.bed/Part.FCStd.rear_rail.Shape.Map.txt	87c9fe637e365595
@@ -3047,35 +3080,46 @@ lathe	instance.headstock-1	headstock ok bbox Some(([-58.0, 40.0, 160.0], [250.0,
 lathe	instance.key-1	drive-key ok bbox Some(([-53.0, 116.0, 281.0], [-33.0, 124.0, 288.0])) volume Some(1120.0)
 lathe	instance.tailstock-1	tailstock ok bbox Some(([420.0, 58.0, 120.0], [580.0, 240.0, 330.0])) volume Some(3133003.8135)
 lathe	interference.bed-1.carriage-1	0.0000 interferes false
+lathe	interference.bed-1.carriage-1.distance	0.0000 touching true
 lathe	interference.bed-1.drive-1	0.0000 interferes false
+lathe	interference.bed-1.drive-1.distance	0.0000 touching true
 lathe	interference.bed-1.drive-pulley-1	clear by bounds
 lathe	interference.bed-1.feed-1	0.0000 interferes false
+lathe	interference.bed-1.feed-1.distance	0.0000 touching true
 lathe	interference.bed-1.headstock-1	0.0000 interferes false
+lathe	interference.bed-1.headstock-1.distance	0.0000 touching true
 lathe	interference.bed-1.key-1	clear by bounds
 lathe	interference.bed-1.tailstock-1	0.0000 interferes false
+lathe	interference.bed-1.tailstock-1.distance	0.0000 touching true
 lathe	interference.carriage-1.drive-1	clear by bounds
 lathe	interference.carriage-1.drive-pulley-1	clear by bounds
 lathe	interference.carriage-1.feed-1	0.0000 interferes false
+lathe	interference.carriage-1.feed-1.distance	0.0000 touching true
 lathe	interference.carriage-1.key-1	clear by bounds
 lathe	interference.drive-1.drive-pulley-1	clear by bounds
 lathe	interference.drive-1.key-1	clear by bounds
 lathe	interference.drive-pulley-1.key-1	0.0000 interferes false
+lathe	interference.drive-pulley-1.key-1.distance	0.0000 touching true
 lathe	interference.feed-1.drive-1	clear by bounds
 lathe	interference.feed-1.drive-pulley-1	clear by bounds
 lathe	interference.feed-1.key-1	clear by bounds
 lathe	interference.headstock-1.carriage-1	clear by bounds
 lathe	interference.headstock-1.drive-1	0.0000 interferes false
+lathe	interference.headstock-1.drive-1.distance	40.0000 touching false
 lathe	interference.headstock-1.drive-pulley-1	0.0000 interferes false
+lathe	interference.headstock-1.drive-pulley-1.distance	0.0000 touching true
 lathe	interference.headstock-1.feed-1	clear by bounds
 lathe	interference.headstock-1.key-1	0.0000 interferes false
+lathe	interference.headstock-1.key-1.distance	0.0000 touching true
 lathe	interference.headstock-1.tailstock-1	clear by bounds
 lathe	interference.tailstock-1.carriage-1	clear by bounds
 lathe	interference.tailstock-1.drive-1	clear by bounds
 lathe	interference.tailstock-1.drive-pulley-1	clear by bounds
 lathe	interference.tailstock-1.feed-1	0.0000 interferes false
+lathe	interference.tailstock-1.feed-1.distance	10.0000 touching false
 lathe	interference.tailstock-1.key-1	clear by bounds
-lathe	kernel_budget	62/200 shared 0 repeated 19
-lathe	liveness	resolved 83 ambiguous 0 lost 0 pending 0 needs-rehearsal 13
+lathe	kernel_budget	63/200 shared 0 repeated 19
+lathe	liveness	resolved 86 ambiguous 0 lost 0 pending 0 needs-rehearsal 13
 lathe	needs-rehearsal.drive-pulley.bored	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.drive-pulley.grooved	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.drive-pulley.keyed	NeedsRehearsal(BooleanWithBase)
@@ -3103,19 +3147,19 @@ motor	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 motor	fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
 motor	fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
 motor	fcstd.motor-rotor/Part.FCStd.BaseFeature.Shape.Map.txt	c036dbb18298d91f
-motor	fcstd.motor-rotor/Part.FCStd.BaseFeature.Shape.brp	cd2a0f1875507b2b
+motor	fcstd.motor-rotor/Part.FCStd.BaseFeature.Shape.brp	8bda0685a047be81
 motor	fcstd.motor-rotor/Part.FCStd.BaseFeature.SuppressedShape.brp	cbf29ce484222325
 motor	fcstd.motor-rotor/Part.FCStd.Document.xml	b3a905c4ff6ca228
 motor	fcstd.motor-rotor/Part.FCStd.Part.Shape.brp	cbf29ce484222325
-motor	fcstd.motor-rotor/Part.FCStd.rotor.Shape.brp	cd2a0f1875507b2b
+motor	fcstd.motor-rotor/Part.FCStd.rotor.Shape.brp	8bda0685a047be81
 motor	fcstd.motor-rotor/Part.FCStd.rotor_body.Shape.Map.txt	e9184faa448f707a
 motor	fcstd.motor-rotor/Part.FCStd.rotor_body.Shape.brp	e688efd636ef78b4
 motor	fcstd.motor-stator/Part.FCStd.BaseFeature.Shape.Map.txt	697ffe8c9abdde2e
-motor	fcstd.motor-stator/Part.FCStd.BaseFeature.Shape.brp	905848e735d7b108
+motor	fcstd.motor-stator/Part.FCStd.BaseFeature.Shape.brp	d014d60e44e59d83
 motor	fcstd.motor-stator/Part.FCStd.BaseFeature.SuppressedShape.brp	cbf29ce484222325
 motor	fcstd.motor-stator/Part.FCStd.Document.xml	a50f58d247650bec
 motor	fcstd.motor-stator/Part.FCStd.Part.Shape.brp	cbf29ce484222325
-motor	fcstd.motor-stator/Part.FCStd.stator.Shape.brp	905848e735d7b108
+motor	fcstd.motor-stator/Part.FCStd.stator.Shape.brp	d014d60e44e59d83
 motor	fcstd.motor-stator/Part.FCStd.stator_body.Shape.Map.txt	92d692bd35a7e17b
 motor	fcstd.motor-stator/Part.FCStd.stator_body.Shape.brp	0bbc495ed01d63be
 motor	inspect.motor-rotor.agrees	yes
@@ -3147,6 +3191,7 @@ motor	interface.flange-bolts	exposed from `stator-1`: resolved in its part's own
 motor	interface.key	exposed from `rotor-1`: resolved in its part's own build
 motor	interface.shaft	exposed from `rotor-1`: resolved in its part's own build
 motor	interference.stator-1.rotor-1	0.0000 interferes false
+motor	interference.stator-1.rotor-1.distance	0.0000 touching true
 motor	kernel_budget	4/200 shared 0 repeated 2
 motor	liveness	resolved 28 ambiguous 0 lost 0 pending 0 needs-rehearsal 2
 motor	needs-rehearsal.motor-rotor.rotor	Imported
@@ -3251,11 +3296,11 @@ motor-rotor	body.solids	1
 motor-rotor	body.valid	true
 motor-rotor	body.volume	6518.6305
 motor-rotor	fcstd.BaseFeature.Shape.Map.txt	c036dbb18298d91f
-motor-rotor	fcstd.BaseFeature.Shape.brp	cd2a0f1875507b2b
+motor-rotor	fcstd.BaseFeature.Shape.brp	8bda0685a047be81
 motor-rotor	fcstd.BaseFeature.SuppressedShape.brp	cbf29ce484222325
 motor-rotor	fcstd.Document.xml	b3a905c4ff6ca228
 motor-rotor	fcstd.Part.Shape.brp	cbf29ce484222325
-motor-rotor	fcstd.rotor.Shape.brp	cd2a0f1875507b2b
+motor-rotor	fcstd.rotor.Shape.brp	8bda0685a047be81
 motor-rotor	fcstd.rotor_body.Shape.Map.txt	e9184faa448f707a
 motor-rotor	fcstd.rotor_body.Shape.brp	e688efd636ef78b4
 motor-rotor	feature.rotor	settled (14,21,12,15,1,0) solids 1
@@ -3283,11 +3328,11 @@ motor-stator	body.solids	1
 motor-stator	body.valid	true
 motor-stator	body.volume	734821.6633
 motor-stator	fcstd.BaseFeature.Shape.Map.txt	697ffe8c9abdde2e
-motor-stator	fcstd.BaseFeature.Shape.brp	905848e735d7b108
+motor-stator	fcstd.BaseFeature.Shape.brp	d014d60e44e59d83
 motor-stator	fcstd.BaseFeature.SuppressedShape.brp	cbf29ce484222325
 motor-stator	fcstd.Document.xml	a50f58d247650bec
 motor-stator	fcstd.Part.Shape.brp	cbf29ce484222325
-motor-stator	fcstd.stator.Shape.brp	905848e735d7b108
+motor-stator	fcstd.stator.Shape.brp	d014d60e44e59d83
 motor-stator	fcstd.stator_body.Shape.Map.txt	92d692bd35a7e17b
 motor-stator	fcstd.stator_body.Shape.brp	0bbc495ed01d63be
 motor-stator	feature.stator	settled (14,21,11,21,1,4) solids 1
@@ -4639,6 +4684,7 @@ spindle-in-shell	inspect.spindle.volume	637574.9671
 spindle-in-shell	instance.shell-1	lobed-shell ok bbox Some(([-40.0, -40.0, 0.0], [40.0, 40.0, 40.0])) volume Some(144218.833)
 spindle-in-shell	instance.spindle-1	lathe-spindle ok bbox Some(([-55.0, -55.0, -58.0], [55.0, 55.0, 250.0])) volume Some(637574.9671)
 spindle-in-shell	interference.shell-1.spindle-1	0.0000 interferes false
+spindle-in-shell	interference.shell-1.spindle-1.distance	0.0000 touching true
 spindle-in-shell	kernel_budget	9/200 shared 0 repeated 0
 spindle-in-shell	liveness	resolved 58 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 spindle-in-shell	needs-rehearsal.lathe-spindle.drive-slots	NeedsRehearsal(Transform)
@@ -4952,10 +4998,13 @@ tailstock	interface.centre	exposed from `quill-1`: resolved in its part's own bu
 tailstock	interface.clamp	exposed from `base-1`: resolved in its part's own build
 tailstock	interface.tongue-side	exposed from `base-1`: resolved in its part's own build
 tailstock	interference.base-1.body-1	0.0000 interferes false
+tailstock	interference.base-1.body-1.distance	0.0000 touching true
 tailstock	interference.base-1.quill-1	clear by bounds
 tailstock	interference.base-1.screw-1	clear by bounds
 tailstock	interference.body-1.quill-1	0.0000 interferes false
+tailstock	interference.body-1.quill-1.distance	0.0000 touching true
 tailstock	interference.body-1.screw-1	0.0000 interferes false
+tailstock	interference.body-1.screw-1.distance	0.0000 touching true
 tailstock	interference.quill-1.screw-1	clear by bounds
 tailstock	kernel_budget	8/200 shared 0 repeated 4
 tailstock	liveness	resolved 40 ambiguous 0 lost 0 pending 0 needs-rehearsal 13
