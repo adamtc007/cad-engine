@@ -138,7 +138,7 @@ impl Footprint {
     }
 
     /// The bounding box in the world: lowest corner and highest.
-    fn bounds(&self) -> ([f64; 3], [f64; 3]) {
+    pub(crate) fn bounds(&self) -> ([f64; 3], [f64; 3]) {
         let (a, b) = Footprint::plane(self.axis);
         // the axis and the plane's two are each one of 0, 1, 2
         let set = |v: &mut [f64; 3], i: usize, f: &dyn Fn(f64) -> f64| {

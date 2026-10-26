@@ -1905,18 +1905,30 @@ impl Board {
         {
             return None;
         }
+        let (along, out) = self.turned_rect(sketch, lathe.turn, lathe.side)?;
+        (out.0 > TOL).then_some((along, out))
+    }
+
+    /// A rectangle of four lines square to the axis `turn` and along it,
+    /// as its box along and out, read on the side `side` of the axis.
+    fn turned_rect(
+        &self,
+        sketch: NodeId,
+        turn: TurnAxis,
+        side: f64,
+    ) -> Option<((f64, f64), (f64, f64))> {
         let elements = self.elements(sketch);
         let mut ends = Vec::new();
         for e in &elements {
             let crate::element::ElementGeom::Line { a, b } = e.geom()? else {
                 return None;
             };
-            let (p, q) = (about(lathe.turn, a), about(lathe.turn, b));
+            let (p, q) = (about(turn, a), about(turn, b));
             // square to the axis or along it
             if (p.0 - q.0).abs() > TOL && (p.1 - q.1).abs() > TOL {
                 return None;
             }
-            ends.push((p.0, p.1 * lathe.side));
+            ends.push((p.0, p.1 * side));
         }
         if elements.len() != 4 {
             return None;
@@ -1936,7 +1948,84 @@ impl Board {
             ((p.0 - along.0).abs() <= TOL || (p.0 - along.1).abs() <= TOL)
                 && ((p.1 - out.0).abs() <= TOL || (p.1 - out.1).abs() <= TOL)
         };
-        (ends.iter().all(corner) && out.0 > TOL).then_some((along, out))
+        ends.iter().all(corner).then_some((along, out))
+    }
+
+    /// A groove into a pad (REG-A1, register v0.5): a rectangle with one
+    /// side on the axis, the axis a frame axis, turns to a cylinder; strictly
+    /// inside the box's two end faces and spanning it, apart from every
+    /// earlier cut, it is a through circle. `None` where the history is not
+    /// one box with cuts in it, or the groove is not such a cylinder.
+    fn pad_bore(&self, id: NodeId) -> Option<[Step; 2]> {
+        let (lo, hi) = self.pad_box(id)?;
+        let turn = self.turn(id)?;
+        let sketch = self.profile_sketch(id)?;
+        let (_, out) = self
+            .turned_rect(sketch, turn, 1.0)
+            .filter(|(_, out)| out.1 > TOL)
+            .or_else(|| self.turned_rect(sketch, turn, -1.0))?;
+        if out.0.abs() > TOL || out.1 <= TOL {
+            return None;
+        }
+        // the cylinder in the world: its footprint, along a frame axis
+        let print = self.footprint(id)?;
+        let [crate::footprint::Region::Circle { centre, d }] = print.outlines.as_slice() else {
+            return None;
+        };
+        let (k, (a, b)) = (print.axis, Footprint::plane(print.axis));
+        let r = d / 2.0;
+        let inside = |c: f64, i: usize| {
+            lo.get(i).is_some_and(|l| c - r > l + TOL) && hi.get(i).is_some_and(|h| c + r < h - TOL)
+        };
+        let (s0, s1) = (
+            print.span.0.min(print.span.1),
+            print.span.0.max(print.span.1),
+        );
+        let spans =
+            lo.get(k).is_some_and(|l| s0 <= l + TOL) && hi.get(k).is_some_and(|h| s1 >= h - TOL);
+        let op = Operation::SubtractiveThrough;
+        (inside(centre.0, a) && inside(centre.1, b) && spans).then_some([
+            Step::Sweep {
+                shape: ProfileShape::Circle,
+                op,
+            },
+            Step::Boolean {
+                shape: ProfileShape::Circle,
+                op,
+            },
+        ])
+    }
+
+    /// The box a feature cuts into, lowest corner and highest, where its
+    /// body is one pad of one rectangle with nothing after it but cuts.
+    fn pad_box(&self, id: NodeId) -> Option<([f64; 3], [f64; 3])> {
+        let mut first = Order::base(self, id)?;
+        while let Some(f) = Order::base(self, first) {
+            match self.feature_kind(first).ok()? {
+                FeatureKind::Pocket
+                | FeatureKind::Hole
+                | FeatureKind::Groove
+                | FeatureKind::Pattern => {}
+                FeatureKind::Pad
+                | FeatureKind::Revolve
+                | FeatureKind::Loft
+                | FeatureKind::Sweep
+                | FeatureKind::Fillet
+                | FeatureKind::Chamfer
+                | FeatureKind::Mirror
+                | FeatureKind::Boolean
+                | FeatureKind::Import => return None,
+            }
+            first = f;
+        }
+        if self.feature_kind(first) != Ok(FeatureKind::Pad) {
+            return None;
+        }
+        let print = self.footprint(first)?;
+        let [crate::footprint::Region::Rect { .. }] = print.outlines.as_slice() else {
+            return None;
+        };
+        (print.span.0.is_finite() && print.span.1.is_finite()).then(|| print.bounds())
     }
 
     /// A pocket or hole into a solid of revolution: what the half-section
@@ -1985,11 +2074,23 @@ impl Board {
     }
 
     /// A groove into a solid of revolution about its own axis: the solid
-    /// with the groove's box taken from its half-section, turned.
+    /// with the groove's box taken from its half-section, turned. Into a
+    /// pad, a bore end to end is a through circle (REG-A1).
     fn groove_op(&self, id: NodeId) -> Result<Facts, Gap> {
         let rehearse = Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase));
-        let Some(Some(lathe)) = self.lathe(id) else {
-            return rehearse;
+        let lathe = match self.lathe(id) {
+            Some(Some(lathe)) => lathe,
+            Some(None) => return rehearse,
+            None => {
+                let Some(steps) = self.pad_bore(id) else {
+                    return rehearse;
+                };
+                let before = self.facts_before(id)?;
+                if self.crossing(id).is_some() {
+                    return rehearse;
+                }
+                return postcondition(before, &steps);
+            }
         };
         let Some((along, out)) = self.groove_box(&lathe, id) else {
             return rehearse;
