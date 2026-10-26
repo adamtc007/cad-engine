@@ -10,8 +10,8 @@
 //! A footprint is a prism: outlines in the plane square to one world axis,
 //! swept over a span along it. The test is conservative: cuts along one axis
 //! cross where an outline of one is not strictly apart from an outline of the
-//! other and their spans meet; cuts along different axes cross where their
-//! bounding boxes meet.
+//! other and their spans meet; cuts along different axes cross where the
+//! bounding boxes of an outline of each meet.
 
 use crate::topology::{Curve, EdgeInfo, TOL, all3};
 
@@ -175,9 +175,23 @@ impl Footprint {
                     .iter()
                     .any(|a| other.outlines.iter().any(|b| !a.apart(*b)));
         }
-        let (a_lo, a_hi) = self.bounds();
-        let (b_lo, b_hi) = other.bounds();
-        all3(a_lo, b_hi, |l, h| l <= h + TOL) && all3(b_lo, a_hi, |l, h| l <= h + TOL)
+        // outline by outline: four holes round a bore are apart from it
+        // though the box round all four is not (REG-A2)
+        self.each().any(|a| {
+            let (a_lo, a_hi) = a.bounds();
+            other.each().any(|b| {
+                let (b_lo, b_hi) = b.bounds();
+                all3(a_lo, b_hi, |l, h| l <= h + TOL) && all3(b_lo, a_hi, |l, h| l <= h + TOL)
+            })
+        })
+    }
+
+    /// Each outline's own prism, over the same span.
+    fn each(&self) -> impl Iterator<Item = Footprint> + '_ {
+        self.outlines.iter().map(|o| Footprint {
+            outlines: vec![*o],
+            ..*self
+        })
     }
 }
 
@@ -250,6 +264,38 @@ mod tests {
         };
         assert!(!side(30.0, 15.0).crosses(&bore()));
         assert!(side(60.0, 30.0).crosses(&bore()));
+    }
+
+    /// REG-A2: the bearing block's four bolt holes down z, round the Ø12
+    /// bore along x: the box round all four meets the bore, no hole does;
+    /// a fifth over the bore does.
+    #[test]
+    fn cuts_along_different_axes_cross_outline_by_outline() {
+        let bore = Footprint {
+            axis: 0,
+            span: (0.0, 40.0),
+            outlines: vec![Region::Circle {
+                centre: (0.0, 0.0),
+                d: 12.0,
+            }],
+        };
+        let at = |x: f64, y: f64| Region::Circle {
+            centre: (x, y),
+            d: 9.0,
+        };
+        let mut holes = Footprint {
+            axis: 2,
+            span: (f64::NEG_INFINITY, f64::INFINITY),
+            outlines: vec![
+                at(8.0, -24.0),
+                at(32.0, -24.0),
+                at(8.0, 24.0),
+                at(32.0, 24.0),
+            ],
+        };
+        assert!(!holes.crosses(&bore) && !bore.crosses(&holes));
+        holes.outlines.push(at(20.0, 0.0));
+        assert!(holes.crosses(&bore));
     }
 
     #[test]

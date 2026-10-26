@@ -80,3 +80,16 @@ fn reg_a1_holds_on_the_half_nut_and_nowhere_past_its_condition() {
         );
     }
 }
+
+/// REG-A2: four through circles into the grooved block, each apart from the
+/// bore: the groove's footprint is the cylinder it turns, so a later cut's
+/// crossings are counted outline by outline, not over the box round all
+/// four (+8,+12,+4,+12,0,+4). Both blocks then check clean.
+#[test]
+fn reg_a2_the_bolt_holes_through_the_bored_block_are_predicted() {
+    for ex in ["feed-bearing-block.cad", "feed-half-nut.cad"] {
+        let r = example(ex);
+        assert!(r.is_clean(), "{ex}: {:?}", r.problems());
+        assert_eq!(predicted(&r, "bolted"), (18, 27, 11, 21, 1, 5), "{ex}");
+    }
+}
