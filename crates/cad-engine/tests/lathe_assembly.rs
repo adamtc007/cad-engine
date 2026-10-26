@@ -398,6 +398,10 @@ fn the_lathe_builds_what_is_determined_and_waits_on_the_rest() {
             ("drive-bolted", "solved"),
             ("driven", "solved"),
             ("belted", "consistent"),
+            ("key-seated", "solved"),
+            ("key-sided", "solved"),
+            ("key-home", "solved"),
+            ("keyed", "consistent"),
         ]
     );
     // the headstock on the seat, 160 up, its spindle's drive end 58 past the bed's end
@@ -422,7 +426,7 @@ fn the_lathe_builds_what_is_determined_and_waits_on_the_rest() {
     assert!(pending.is_empty(), "{pending:?}");
     // the bill: the bed, the headstock with its own five nested, the
     // tailstock with its four, the carriage with its three, the feed with its
-    // three, the drive with its three, and the spindle's pulley
+    // three, the drive with its three, the spindle's pulley and its key
     let bill = a.bom.as_ref().unwrap();
     let items: Vec<(&str, bool, usize)> = bill
         .iter()
@@ -437,7 +441,8 @@ fn the_lathe_builds_what_is_determined_and_waits_on_the_rest() {
             ("carriage", false, 3),
             ("feed", false, 3),
             ("drive", false, 3),
-            ("drive-pulley", false, 0)
+            ("drive-pulley", false, 0),
+            ("drive-key", false, 0)
         ]
     );
     assert_eq!(a.balloons.len(), 7, "{:?}", a.balloons);
@@ -508,6 +513,7 @@ fn the_tailstock_slides_on_the_rear_way_on_centre_with_the_spindle() {
             ("feed-1", 0, vec![], false),
             ("drive-1", 0, vec![], false),
             ("drive-pulley-1", 0, vec![], false),
+            ("key-1", 0, vec![], false),
         ]
     );
     assert_eq!((a.dof.mobility, a.dof.pending), (2, 0), "{:?}", a.dof);

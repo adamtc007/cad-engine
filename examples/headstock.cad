@@ -33,6 +33,10 @@ housing-1.feet expose :kind bolt-pattern :as feet                           ( in
 spindle-1.drive-journal expose :kind journal :as drive-end                  ( interface -- interface )
 \ The spindle's axis (grown for a later consumer, T6 rule 3: the lathe checks the tailstock's centre on it, T6.1).
 spindle-1.spindle-axis expose :kind axis :as spindle-axis                   ( interface -- interface )
+\ The spindle's keyway (grown for a later consumer, T6 rule 3: the drive's key seats there, T6.4).
+spindle-1.keyway-floor expose :kind face :as key-floor                      ( interface -- interface )
+spindle-1.keyway-side expose :kind face :as key-side                        ( interface -- interface )
+spindle-1.keyway-end expose :kind face :as key-end                          ( interface -- interface )
 
 \ The drawing: the bill of materials; the headstock on one A3 sheet as a third-angle group at 1:2, a balloon on each
 \ instance the views show, its item, the bill as a table; the housing's length between the caps' seats on the front view

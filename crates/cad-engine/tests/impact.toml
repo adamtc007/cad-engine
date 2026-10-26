@@ -51,7 +51,7 @@ examples = []
 files = []
 
 [tests."cad-engine/assembly_drawing"]
-examples = ["bearing-shell.cad", "bed.cad", "carriage-cross-slide.cad", "carriage-saddle.cad", "carriage-tool-post.cad", "carriage.cad", "drive-cap.cad", "drive-mount.cad", "drive-pulley.cad", "drive.cad", "feed-bearing-block.cad", "feed-half-nut.cad", "feed-leadscrew.cad", "feed.cad", "headstock-housing.cad", "headstock.cad", "lathe.cad", "motor-pulley.cad", "motor.cad", "motor.step", "nose-cap.cad", "shop.cad", "spindle.cad", "tailstock-base.cad", "tailstock-body.cad", "tailstock-clamp.cad", "tailstock-quill.cad", "tailstock.cad"]
+examples = ["bearing-shell.cad", "bed.cad", "carriage-cross-slide.cad", "carriage-saddle.cad", "carriage-tool-post.cad", "carriage.cad", "drive-cap.cad", "drive-key.cad", "drive-mount.cad", "drive-pulley.cad", "drive.cad", "feed-bearing-block.cad", "feed-half-nut.cad", "feed-leadscrew.cad", "feed.cad", "headstock-housing.cad", "headstock.cad", "lathe.cad", "motor-pulley.cad", "motor.cad", "motor.step", "nose-cap.cad", "shop.cad", "spindle.cad", "tailstock-base.cad", "tailstock-body.cad", "tailstock-clamp.cad", "tailstock-quill.cad", "tailstock.cad"]
 files = ["crates/cad-engine/tests/common/"]
 
 [tests."cad-engine/bed"]
@@ -59,7 +59,7 @@ examples = ["bed.cad", "shop.cad"]
 files = []
 
 [tests."cad-engine/bom"]
-examples = ["bearing-shell.cad", "bed.cad", "carriage-cross-slide.cad", "carriage-saddle.cad", "carriage-tool-post.cad", "carriage.cad", "drive-cap.cad", "drive-mount.cad", "drive-pulley.cad", "drive.cad", "feed-bearing-block.cad", "feed-half-nut.cad", "feed-leadscrew.cad", "feed.cad", "headstock-housing.cad", "headstock.cad", "lathe.cad", "motor-pulley.cad", "motor.cad", "motor.step", "nose-cap.cad", "shop.cad", "spindle-housing-interfaces.cad", "spindle.cad", "tailstock-base.cad", "tailstock-body.cad", "tailstock-clamp.cad", "tailstock-quill.cad", "tailstock.cad"]
+examples = ["bearing-shell.cad", "bed.cad", "carriage-cross-slide.cad", "carriage-saddle.cad", "carriage-tool-post.cad", "carriage.cad", "drive-cap.cad", "drive-key.cad", "drive-mount.cad", "drive-pulley.cad", "drive.cad", "feed-bearing-block.cad", "feed-half-nut.cad", "feed-leadscrew.cad", "feed.cad", "headstock-housing.cad", "headstock.cad", "lathe.cad", "motor-pulley.cad", "motor.cad", "motor.step", "nose-cap.cad", "shop.cad", "spindle-housing-interfaces.cad", "spindle.cad", "tailstock-base.cad", "tailstock-body.cad", "tailstock-clamp.cad", "tailstock-quill.cad", "tailstock.cad"]
 files = []
 
 [tests."cad-engine/carriage"]
@@ -167,7 +167,7 @@ examples = ["bearing-shell.cad", "drive-cap.cad", "headstock-housing.cad", "head
 files = []
 
 [tests."cad-engine/headstock_mated"]
-examples = ["bearing-shell.cad", "bed.cad", "carriage-cross-slide.cad", "carriage-saddle.cad", "carriage-tool-post.cad", "carriage.cad", "drive-cap.cad", "drive-mount.cad", "drive-pulley.cad", "drive.cad", "feed-bearing-block.cad", "feed-half-nut.cad", "feed-leadscrew.cad", "feed.cad", "headstock-housing.cad", "headstock.cad", "lathe.cad", "motor-pulley.cad", "motor.cad", "motor.step", "nose-cap.cad", "shop.cad", "spindle.cad", "tailstock-base.cad", "tailstock-body.cad", "tailstock-clamp.cad", "tailstock-quill.cad", "tailstock.cad"]
+examples = ["bearing-shell.cad", "bed.cad", "carriage-cross-slide.cad", "carriage-saddle.cad", "carriage-tool-post.cad", "carriage.cad", "drive-cap.cad", "drive-key.cad", "drive-mount.cad", "drive-pulley.cad", "drive.cad", "feed-bearing-block.cad", "feed-half-nut.cad", "feed-leadscrew.cad", "feed.cad", "headstock-housing.cad", "headstock.cad", "lathe.cad", "motor-pulley.cad", "motor.cad", "motor.step", "nose-cap.cad", "shop.cad", "spindle.cad", "tailstock-base.cad", "tailstock-body.cad", "tailstock-clamp.cad", "tailstock-quill.cad", "tailstock.cad"]
 files = ["crates/cad-engine/tests/common/"]
 
 [tests."cad-engine/holes"]
@@ -219,7 +219,7 @@ examples = ["bearing-shell.cad", "drive-cap.cad", "headstock-housing.cad", "head
 files = []
 
 [tests."cad-engine/outline"]
-examples = ["bearing-shell.cad", "bed.cad", "carriage-cross-slide.cad", "carriage-saddle.cad", "carriage-tool-post.cad", "carriage.cad", "drive-cap.cad", "drive-mount.cad", "drive-pulley.cad", "drive.cad", "feed-bearing-block.cad", "feed-half-nut.cad", "feed-leadscrew.cad", "feed.cad", "headstock-housing.cad", "headstock.cad", "lathe.cad", "motor-pulley.cad", "motor.cad", "motor.step", "nose-cap.cad", "plate.cad", "shop.cad", "spindle-housing-interfaces.cad", "spindle.cad", "tailstock-base.cad", "tailstock-body.cad", "tailstock-clamp.cad", "tailstock-quill.cad", "tailstock.cad"]
+examples = ["bearing-shell.cad", "bed.cad", "carriage-cross-slide.cad", "carriage-saddle.cad", "carriage-tool-post.cad", "carriage.cad", "drive-cap.cad", "drive-key.cad", "drive-mount.cad", "drive-pulley.cad", "drive.cad", "feed-bearing-block.cad", "feed-half-nut.cad", "feed-leadscrew.cad", "feed.cad", "headstock-housing.cad", "headstock.cad", "lathe.cad", "motor-pulley.cad", "motor.cad", "motor.step", "nose-cap.cad", "plate.cad", "shop.cad", "spindle-housing-interfaces.cad", "spindle.cad", "tailstock-base.cad", "tailstock-body.cad", "tailstock-clamp.cad", "tailstock-quill.cad", "tailstock.cad"]
 files = []
 
 [tests."cad-engine/pair"]
@@ -271,7 +271,7 @@ examples = ["spindle.cad"]
 files = ["crates/cad-engine/tests/corpus/"]
 
 [tests."cad-engine/sub_assemblies"]
-examples = ["bearing-shell.cad", "bed.cad", "carriage-cross-slide.cad", "carriage-saddle.cad", "carriage-tool-post.cad", "carriage.cad", "drive-cap.cad", "drive-mount.cad", "drive-pulley.cad", "drive.cad", "feed-bearing-block.cad", "feed-half-nut.cad", "feed-leadscrew.cad", "feed.cad", "headstock-housing.cad", "headstock.cad", "lathe.cad", "motor-pulley.cad", "motor.cad", "motor.step", "nose-cap.cad", "shop.cad", "spindle.cad", "tailstock-base.cad", "tailstock-body.cad", "tailstock-clamp.cad", "tailstock-quill.cad", "tailstock.cad"]
+examples = ["bearing-shell.cad", "bed.cad", "carriage-cross-slide.cad", "carriage-saddle.cad", "carriage-tool-post.cad", "carriage.cad", "drive-cap.cad", "drive-key.cad", "drive-mount.cad", "drive-pulley.cad", "drive.cad", "feed-bearing-block.cad", "feed-half-nut.cad", "feed-leadscrew.cad", "feed.cad", "headstock-housing.cad", "headstock.cad", "lathe.cad", "motor-pulley.cad", "motor.cad", "motor.step", "nose-cap.cad", "shop.cad", "spindle.cad", "tailstock-base.cad", "tailstock-body.cad", "tailstock-clamp.cad", "tailstock-quill.cad", "tailstock.cad"]
 files = ["crates/cad-engine/tests/common/"]
 
 [tests."cad-engine/substrate"]

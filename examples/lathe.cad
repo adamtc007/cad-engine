@@ -16,7 +16,9 @@
 \ bed's other pattern where the feed is drawn; on the one pair the left's already fix, they are not a second mate. The
 \ drive (T6.4, a sub-assembly of its own, drawn in this frame) is bolted to the bed's left end by its mount's foot
 \ (fixed), its motor clamped on the mount 150 under the spindle; the spindle's pulley is pressed on the spindle's drive
-\ journal (fixed). The belt is not a solid: it is the two pulleys' grooves in one plane, checked as a mate between the
+\ journal (fixed), and keyed to it: the spindle's key is a part, seated in the spindle's keyway by its floor, its side
+\ and its end (three faces in a corner: fixed), and the pulley's keyway bears on the key's other side, a loop verified
+\ where the two stand. The belt is not a solid: it is the two pulleys' grooves in one plane, checked as a mate between the
 \ faces that lie in their mid-planes; it closes a loop (the pulley on the headstock, the drive on the bed), so it is
 \ verified where the two stand, never placed by. The frame is the bed's: x along it from its left end, y across from
 \ the front, z up from the floor; the ways are 140 up.
@@ -27,6 +29,7 @@ part "carriage.cad" :as carriage                                            ( --
 part "feed.cad" :as feed                                                    ( -- part )
 part "drive.cad" :as drive                                                  ( -- part )
 part "drive-pulley.cad" :as drive-pulley                                    ( -- part )
+part "drive-key.cad" :as drive-key                                          ( -- part )
 lathe-bed instance :as bed-1                                                ( part -- instance )
 bed-1 ground                                                                ( instance -- )
 headstock instance :as headstock-1                                          ( part -- instance )
@@ -52,6 +55,11 @@ drive-1.mount-bolts bed-1.motor-mount-bolts mate :as drive-bolted           ( in
 drive-pulley instance :as drive-pulley-1                                    ( part -- instance )
 drive-pulley-1.bore headstock-1.drive-end pressed :as driven                ( interface interface -- )
 drive-pulley-1.groove drive-1.motor-groove mate :as belted                  ( interface interface -- )
+drive-key instance :as key-1                                                ( part -- instance )
+key-1.seat headstock-1.key-floor mate :as key-seated                        ( interface interface -- )
+key-1.side headstock-1.key-side mate :as key-sided                          ( interface interface -- )
+key-1.end headstock-1.key-end mate :as key-home                             ( interface interface -- )
+drive-pulley-1.key-side key-1.drive-side mate :as keyed                     ( interface interface -- )
 
 \ The outline is the lathe's taxonomy; the bill is it cut at the instances, the headstock's own bill nested.
 bom                                                                         ( -- )

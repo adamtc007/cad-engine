@@ -2423,6 +2423,9 @@ headstock	instance.spindle-1	lathe-spindle ok bbox Some(([-58.0, 25.0, 55.0], [2
 headstock	interface.base	exposed from `housing-1`: resolved in its part's own build
 headstock	interface.drive-end	exposed from `spindle-1`: resolved in its part's own build
 headstock	interface.feet	exposed from `housing-1`: resolved in its part's own build
+headstock	interface.key-end	exposed from `spindle-1`: resolved in its part's own build
+headstock	interface.key-floor	exposed from `spindle-1`: resolved in its part's own build
+headstock	interface.key-side	exposed from `spindle-1`: resolved in its part's own build
 headstock	interface.spindle-axis	exposed from `spindle-1`: resolved in its part's own build
 headstock	interference.cap-1.cap-2	clear by bounds
 headstock	interference.housing-1.cap-1	0.0000 interferes false
@@ -2440,7 +2443,7 @@ headstock	interference.shell-2.spindle-1	0.0000 interferes false
 headstock	interference.spindle-1.cap-1	0.0000 interferes false
 headstock	interference.spindle-1.cap-2	0.0000 interferes false
 headstock	kernel_budget	20/200 shared 0 repeated 3
-headstock	liveness	resolved 92 ambiguous 0 lost 0 pending 0 needs-rehearsal 6
+headstock	liveness	resolved 101 ambiguous 0 lost 0 pending 0 needs-rehearsal 6
 headstock	needs-rehearsal.housing.bore.hole	NeedsRehearsal(BooleanWithBase)
 headstock	needs-rehearsal.housing.drive-tapped	NeedsRehearsal(BooleanWithBase)
 headstock	needs-rehearsal.housing.feet-holes	NeedsRehearsal(BooleanWithBase)
@@ -2766,14 +2769,14 @@ headstock-parts	interference.housing-1.spindle-1	clear by bounds
 headstock-parts	kernel_budget	7/200 shared 0 repeated 2
 headstock-parts	liveness	resolved 24 ambiguous 0 lost 0 pending 2 needs-rehearsal 0
 headstock-parts	status	partial
-lathe	assembly	7 instances, volume 29149925.0244, dof AssemblyDofFacts { instances: 7, grounded: 1, removed: 34, mobility: 2, pending: 0, after: [("on-the-seat", 33), ("bolted-down", 30), ("tailstock-on-the-way", 27), ("tailstock-on-the-rail", 25), ("on-centre", 25), ("carriage-on-the-way", 22), ("carriage-on-the-rail", 20), ("feed-in-the-track", 17), ("feed-bolted-down", 14), ("nut-on-the-carriage", 14), ("nut-bolted", 14), ("drive-on-the-end", 11), ("drive-bolted", 8), ("driven", 2), ("belted", 2)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "tailstock-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "carriage-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "feed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "drive-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "drive-pulley-1", dof: 0, freedoms: [], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+lathe	assembly	8 instances, volume 29151045.0244, dof AssemblyDofFacts { instances: 8, grounded: 1, removed: 40, mobility: 2, pending: 0, after: [("on-the-seat", 39), ("bolted-down", 36), ("tailstock-on-the-way", 33), ("tailstock-on-the-rail", 31), ("on-centre", 31), ("carriage-on-the-way", 28), ("carriage-on-the-rail", 26), ("feed-in-the-track", 23), ("feed-bolted-down", 20), ("nut-on-the-carriage", 20), ("nut-bolted", 20), ("drive-on-the-end", 17), ("drive-bolted", 14), ("driven", 8), ("belted", 8), ("key-seated", 5), ("key-sided", 3), ("key-home", 2), ("keyed", 2)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "tailstock-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "carriage-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "feed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "drive-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "drive-pulley-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "key-1", dof: 0, freedoms: [], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 lathe	body.bbox	824.0000,250.0000,360.0000
-lathe	body.solids	7
+lathe	body.solids	8
 lathe	body.valid	true
-lathe	body.volume	29149925.0244
+lathe	body.volume	29151045.0244
 lathe	export.lathe.dxf	06ce70f02e60e558
 lathe	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-lathe	fcstd.Assembly.FCStd.Document.xml	ac73b28053d9743f
+lathe	fcstd.Assembly.FCStd.Document.xml	84d083bac00ee894
 lathe	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
@@ -2781,6 +2784,7 @@ lathe	fcstd.Assembly.FCStd.PlacementList3	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.PlacementList4	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.PlacementList5	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.PlacementList6	e4bc59d9252bfa4d
+lathe	fcstd.Assembly.FCStd.PlacementList7	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
@@ -2788,6 +2792,7 @@ lathe	fcstd.Assembly.FCStd.ScaleList3	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.ScaleList4	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.ScaleList5	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.ScaleList6	e4bc59d9252bfa4d
+lathe	fcstd.Assembly.FCStd.ScaleList7	e4bc59d9252bfa4d
 lathe	fcstd.bed/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 lathe	fcstd.bed/Part.FCStd.BoxCorners	08f5814c57018e4b
 lathe	fcstd.bed/Part.FCStd.BoxCorners1	3e45685fc91647e1
@@ -2898,6 +2903,18 @@ lathe	fcstd.bed/Part.FCStd.tapped_spot_spot.Shape.Map.txt	be0559111b179abd
 lathe	fcstd.bed/Part.FCStd.tapped_spot_spot.Shape.brp	d9dee4817ee7c733
 lathe	fcstd.bed/Part.FCStd.track_width.SavedGeometry.0.brp	853034a152cc86c3
 lathe	fcstd.bed/Part.FCStd.way_width.SavedGeometry.0.brp	5cb9809ad6270af5
+lathe	fcstd.drive-key/Part.FCStd.Document.xml	2c1209d76e1abd56
+lathe	fcstd.drive-key/Part.FCStd.Part.Shape.Map.txt	40152b6fb99eca18
+lathe	fcstd.drive-key/Part.FCStd.Part.Shape.brp	7338e86a15163ff3
+lathe	fcstd.drive-key/Part.FCStd.StringHasher.Table.txt	db0bf3606f05adcc
+lathe	fcstd.drive-key/Part.FCStd.key.AddSubShape.Map.txt	00a12442944d6cca
+lathe	fcstd.drive-key/Part.FCStd.key.AddSubShape.brp	370f5e04713e7e97
+lathe	fcstd.drive-key/Part.FCStd.key.Shape.Map.txt	52136b3181541c62
+lathe	fcstd.drive-key/Part.FCStd.key.Shape.brp	76140afccee54600
+lathe	fcstd.drive-key/Part.FCStd.key.SuppressedShape.brp	cbf29ce484222325
+lathe	fcstd.drive-key/Part.FCStd.outline.InternalShape.brp	cbf29ce484222325
+lathe	fcstd.drive-key/Part.FCStd.outline.Shape.Map.txt	b224c5fbfef0d9db
+lathe	fcstd.drive-key/Part.FCStd.outline.Shape.brp	bf65ac022caab3f2
 lathe	fcstd.drive-pulley/Part.FCStd.Document.xml	3afaf5f233db686f
 lathe	fcstd.drive-pulley/Part.FCStd.Part.Shape.Map.txt	183db67895ffd702
 lathe	fcstd.drive-pulley/Part.FCStd.Part.Shape.brp	1c1da7ccccbba942
@@ -2998,6 +3015,17 @@ lathe	inspect.bed.step.tapped.hole.faces	cylinder 4, plane 21
 lathe	inspect.bed.step.tapped.hole.seams	4
 lathe	inspect.bed.step.tapped.hole.volume	16166194.4610
 lathe	inspect.bed.volume	16153665.1612
+lathe	inspect.drive-key.agrees	yes
+lathe	inspect.drive-key.bbox	20.0000,8.0000,7.0000
+lathe	inspect.drive-key.counts	(8,12,6,6,1,0) solids 1
+lathe	inspect.drive-key.faces	plane 6
+lathe	inspect.drive-key.seams	0
+lathe	inspect.drive-key.step.key.agrees	yes
+lathe	inspect.drive-key.step.key.counts	(8,12,6,6,1,0) solids 1
+lathe	inspect.drive-key.step.key.faces	plane 6
+lathe	inspect.drive-key.step.key.seams	0
+lathe	inspect.drive-key.step.key.volume	1120.0000
+lathe	inspect.drive-key.volume	1120.0000
 lathe	inspect.drive-pulley.agrees	yes
 lathe	inspect.drive-pulley.bbox	30.0000,136.0000,136.0000
 lathe	inspect.drive-pulley.counts	(22,34,17,22,1,1) solids 1
@@ -3035,30 +3063,38 @@ lathe	instance.drive-1	drive ok bbox Some(([-204.0, 40.0, 30.0], [0.0, 200.0, 19
 lathe	instance.drive-pulley-1	drive-pulley ok bbox Some(([-58.0, 52.0, 202.0], [-28.0, 188.0, 338.0])) volume Some(136363.4534)
 lathe	instance.feed-1	feed ok bbox Some(([10.0, 90.0, 110.0], [620.0, 150.0, 140.0])) volume Some(254080.7625)
 lathe	instance.headstock-1	headstock ok bbox Some(([-58.0, 40.0, 160.0], [250.0, 200.0, 360.0])) volume Some(7195612.1816)
+lathe	instance.key-1	drive-key ok bbox Some(([-53.0, 116.0, 281.0], [-33.0, 124.0, 288.0])) volume Some(1120.0)
 lathe	instance.tailstock-1	tailstock ok bbox Some(([420.0, 58.0, 120.0], [580.0, 240.0, 330.0])) volume Some(3133003.8135)
 lathe	interference.bed-1.carriage-1	0.0000 interferes false
 lathe	interference.bed-1.drive-1	0.0000 interferes false
 lathe	interference.bed-1.drive-pulley-1	clear by bounds
 lathe	interference.bed-1.feed-1	0.0000 interferes false
 lathe	interference.bed-1.headstock-1	0.0000 interferes false
+lathe	interference.bed-1.key-1	clear by bounds
 lathe	interference.bed-1.tailstock-1	0.0000 interferes false
 lathe	interference.carriage-1.drive-1	clear by bounds
 lathe	interference.carriage-1.drive-pulley-1	clear by bounds
 lathe	interference.carriage-1.feed-1	0.0000 interferes false
+lathe	interference.carriage-1.key-1	clear by bounds
 lathe	interference.drive-1.drive-pulley-1	clear by bounds
+lathe	interference.drive-1.key-1	clear by bounds
+lathe	interference.drive-pulley-1.key-1	0.0000 interferes false
 lathe	interference.feed-1.drive-1	clear by bounds
 lathe	interference.feed-1.drive-pulley-1	clear by bounds
+lathe	interference.feed-1.key-1	clear by bounds
 lathe	interference.headstock-1.carriage-1	clear by bounds
 lathe	interference.headstock-1.drive-1	0.0000 interferes false
 lathe	interference.headstock-1.drive-pulley-1	0.0000 interferes false
 lathe	interference.headstock-1.feed-1	clear by bounds
+lathe	interference.headstock-1.key-1	0.0000 interferes false
 lathe	interference.headstock-1.tailstock-1	clear by bounds
 lathe	interference.tailstock-1.carriage-1	clear by bounds
 lathe	interference.tailstock-1.drive-1	clear by bounds
 lathe	interference.tailstock-1.drive-pulley-1	clear by bounds
 lathe	interference.tailstock-1.feed-1	0.0000 interferes false
-lathe	kernel_budget	58/200 shared 0 repeated 17
-lathe	liveness	resolved 74 ambiguous 0 lost 0 pending 0 needs-rehearsal 13
+lathe	interference.tailstock-1.key-1	clear by bounds
+lathe	kernel_budget	59/200 shared 0 repeated 18
+lathe	liveness	resolved 85 ambiguous 0 lost 0 pending 0 needs-rehearsal 13
 lathe	needs-rehearsal.drive-pulley.bored	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.drive-pulley.grooved	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.drive-pulley.keyed	NeedsRehearsal(BooleanWithBase)
@@ -3511,13 +3547,16 @@ spindle	interface.flange-back-step	resolved to Face19
 spindle	interface.flange-front-step	resolved to Face30
 spindle	interface.flange-journal	resolved to Face21
 spindle	interface.journal-1-step	resolved to Face2
+spindle	interface.keyway-end	resolved to Face18
+spindle	interface.keyway-floor	resolved to Face20
+spindle	interface.keyway-side	resolved to Face15
 spindle	interface.seat-1	resolved to Face7
 spindle	interface.seat-2	resolved to Face11
 spindle	interface.spindle-axis	resolved to Face1
 spindle	interface.thread-journal	resolved to Face8
 spindle	interface.thread-step	resolved to Face10
 spindle	kernel_budget	5/200 shared 0 repeated 0
-spindle	liveness	resolved 42 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
+spindle	liveness	resolved 48 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 spindle	needs-rehearsal.drive-slots	NeedsRehearsal(Transform)
 spindle	status	built
 spindle-housing	body.bbox	120.0000,80.0000,60.0000
@@ -4528,7 +4567,7 @@ spindle-in-shell	instance.shell-1	lobed-shell ok bbox Some(([-40.0, -40.0, 0.0],
 spindle-in-shell	instance.spindle-1	lathe-spindle ok bbox Some(([-55.0, -55.0, -58.0], [55.0, 55.0, 250.0])) volume Some(637574.9671)
 spindle-in-shell	interference.shell-1.spindle-1	0.0000 interferes false
 spindle-in-shell	kernel_budget	9/200 shared 0 repeated 0
-spindle-in-shell	liveness	resolved 52 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
+spindle-in-shell	liveness	resolved 58 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 spindle-in-shell	needs-rehearsal.lathe-spindle.drive-slots	NeedsRehearsal(Transform)
 spindle-in-shell	status	built
 tailstock	assembly	4 instances, volume 3133003.8135, dof AssemblyDofFacts { instances: 4, grounded: 1, removed: 16, mobility: 2, pending: 0, after: [("body-seated", 15), ("body-bolted", 12), ("quill-in-bore", 8), ("quill-keyed", 7), ("screw-in-hole", 3), ("screw-seated", 2)], each: [InstanceDofFacts { name: "base-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "body-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "quill-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "screw-1", dof: 1, freedoms: ["about y"], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }

@@ -101,6 +101,7 @@ fn a_sub_assembly_is_one_item_with_its_bill_nested() {
             (5, "feed", 1, false, true),
             (6, "drive", 1, false, true),
             (7, "drive-pulley", 1, false, true),
+            (8, "drive-key", 1, false, true),
         ]
     );
     assert_eq!(bom[5].file.as_deref(), Some("drive.cad"));

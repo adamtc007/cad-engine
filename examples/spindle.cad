@@ -57,6 +57,11 @@ spindle.body face-of expose :kind journal :nominal Ø50 mm :as body-journal     
 spindle.journal-2 face-of expose :kind journal :nominal Ø40 mm :fit g6 :as bearing-2             ( faces -- interface )
 \ Its axis, the journals' (grown for a later consumer, T6 rule 3: the lathe checks the tailstock's centre on it, T6.1).
 spindle.journal-1 face-of expose :kind axis :as spindle-axis                                    ( faces -- interface )
+\ The keyway's floor, its side toward the front and its end toward the tail (grown for a later consumer, T6 rule 3: the
+\ drive's key seats there, T6.4).
+keyed floor-of expose :kind face :as keyway-floor                                               ( faces -- interface )
+keyed.1 face-of expose :kind face :as keyway-side                                               ( faces -- interface )
+keyed.4 face-of expose :kind face :as keyway-end                                                ( faces -- interface )
 spindle.flange-rim face-of expose :kind journal :nominal Ø110 mm :as flange-journal             ( faces -- interface )
 spindle.thread-shoulder face-of expose :kind shoulder :nominal Ø36 mm :as thread-step           ( faces -- interface )
 spindle.journal-1-shoulder face-of expose :kind shoulder :nominal Ø40 mm :as journal-1-step     ( faces -- interface )

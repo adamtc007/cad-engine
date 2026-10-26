@@ -161,6 +161,9 @@ fn a_sub_assembly_comes_up_as_one_unit_with_its_recorded_facts() {
             "feet",
             "drive-end",
             "spindle-axis",
+            "key-floor",
+            "key-side",
+            "key-end",
             "nose-journal",
             "nose-cap-bolts",
             "chuck-register",
@@ -186,7 +189,7 @@ fn a_sub_assembly_comes_up_as_one_unit_with_its_recorded_facts() {
     }
     // the spindle's second journal where the solver put the spindle: on the
     // bore's axis, 160 to 200 along the housing, in the nose-end shell
-    match &f.interfaces[4].geometry {
+    match &f.interfaces[7].geometry {
         Some(InterfaceGeometry::Cylinder(c)) => {
             assert!(near(c.point, [160.0, 80.0, 110.0]), "{c:?}");
             assert!(near(c.direction, [1.0, 0.0, 0.0]));
@@ -196,7 +199,7 @@ fn a_sub_assembly_comes_up_as_one_unit_with_its_recorded_facts() {
     }
     // the nose cap's holes, turned with the cap to run along the bore: on
     // Ø132 about the axis, each read from its least end
-    match &f.interfaces[5].geometry {
+    match &f.interfaces[8].geometry {
         Some(InterfaceGeometry::Holes(hs)) => {
             assert_eq!(hs.len(), 4);
             assert!(
@@ -210,7 +213,7 @@ fn a_sub_assembly_comes_up_as_one_unit_with_its_recorded_facts() {
         other => panic!("{other:?}"),
     }
     // a tbd part's interface has no geometry, from above as inside
-    assert_eq!(f.interfaces[6].geometry, None);
+    assert_eq!(f.interfaces[9].geometry, None);
     // from above it is one rigid unit: two instances, nothing of its own mates
     let asm = o.assembly().expect("the lathe's facts");
     assert_eq!(asm.instances, 2);

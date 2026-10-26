@@ -11,7 +11,8 @@
 //! key on a flat) a prismatic one, free along the axis only (cad-core-012
 //! ruling 3, T6.2); a threaded journal in a bore threaded alike a helical
 //! one (5), the turn about the axis carrying the travel along it by the lead
-//! (T6.3). Anything
+//! (T6.3); three faces whose normals span space a fixed one (6), a block in
+//! a corner (a key in its keyway: its floor, its side, its end; T6.4). Anything
 //! else on one pair is over-constrained, or not yet solved (Law 8). A mate
 //! between two instances already joined through others closes a loop: the
 //! tree places from its first path (nearest the ground, then in board
@@ -88,6 +89,16 @@ pub(crate) fn lie(mates: &[&Mate]) -> Lie {
         return Lie::Unknown;
     };
     match gs.as_slice() {
+        // three faces: a corner where their normals span space, else no joint
+        [
+            a @ InterfaceGeometry::Plane(_),
+            b @ InterfaceGeometry::Plane(_),
+            c @ InterfaceGeometry::Plane(_),
+        ] => match (normal(a), normal(b), normal(c)) {
+            (Some(x), Some(y), Some(z)) if dot(cross(x, y), z).abs() > VERIFY_TOL => Lie::Along,
+            (Some(_), Some(_), Some(_)) => Lie::Square,
+            _ => Lie::Unknown,
+        },
         [a, b] => match (normal(a), normal(b)) {
             (Some(x), Some(y)) => {
                 let both_planes = matches!(
@@ -118,6 +129,11 @@ pub(crate) fn joint(matings: &[Mating], lie: Lie) -> Result<MateKind, Combine> {
         // (a tongue in a track, a dovetail); parallel, no joint the solver
         // places. Not known yet, the row's reading, met or refused when placed
         [FaceOnFace, FaceOnFace] if lie != Lie::Square => return Ok(MateKind::Prismatic),
+        // three faces in a corner (a key in its keyway): fixed; not known
+        // yet, the row's reading, met or refused when placed (T6.4)
+        [FaceOnFace, FaceOnFace, FaceOnFace] if lie != Lie::Square => {
+            return Ok(MateKind::Fixed);
+        }
         // a face along the axis (a key on a flat): free along the axis only;
         // across it, a shoulder on a face (revolute)
         _ if (face_and(JournalInBore) || face_and(AxisOnAxis)) && lie == Lie::Along => {
@@ -910,6 +926,7 @@ fn place_pair(ends: &[(Site, InterfaceGeometry)]) -> Result<(Mat, Vec3), MateRef
     }
     let face = faces.first().copied();
     let second = faces.get(1).copied();
+    let third = faces.get(2).copied();
     // the way an axis or the holes run, whichever way is nearer
     let along = |d: Vec3, to: Vec3| {
         if dot(d, to) >= 0.0 {
@@ -1010,6 +1027,24 @@ fn place_pair(ends: &[(Site, InterfaceGeometry)]) -> Result<(Mat, Vec3), MateRef
             let a = (c * g2 - g1) / det;
             let b = (c * g1 - g2) / det;
             at = add(at, add(scale(n1, a), scale(n2, b)));
+            // a third face across the line the two meet in takes up the slide
+            // (a key's end in its keyway: T6.4), its normal opposed already
+            if let Some(f3) = third {
+                let (n3, c3) = (f3.1, f3.3);
+                if length(add(apply(m, c3), n3)) > VERIFY_TOL {
+                    return Err(unmet(
+                        "the third face meets the other two at another angle than the face it bears on",
+                    ));
+                }
+                let slide_line = cross(n1, n2);
+                let meets = dot(slide_line, n3);
+                if meets.abs() < VERIFY_TOL {
+                    return Err(unmet(
+                        "the third face runs along the slide the other two leave",
+                    ));
+                }
+                at = add(at, scale(slide_line, -gap(at, f3) / meets));
+            }
         }
         // a key on its flat: the axis has placed it, and the face is met there
         (Some(f), None) if keyed => {
@@ -1503,6 +1538,12 @@ mod tests {
             assert_eq!(joint(&m, Lie::Along), Ok(MateKind::Prismatic));
             assert_eq!(joint(&m, Lie::Square), Ok(MateKind::Revolute));
         }
+        // the corner row (T6.4): three faces whose normals span space are
+        // fixed (a key in its keyway); three that do not, more than six
+        let corner = [FaceOnFace, FaceOnFace, FaceOnFace];
+        assert_eq!(joint(&corner, Lie::Along), Ok(MateKind::Fixed));
+        assert_eq!(joint(&corner, Lie::Unknown), Ok(MateKind::Fixed));
+        assert_eq!(joint(&corner, Lie::Square), Err(Combine::Over(9)));
     }
 
     /// The freedom left to one instance, named, and its dof.

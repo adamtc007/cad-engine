@@ -211,11 +211,11 @@ fn the_mated_headstocks_documents_are_byte_stable() {
 fn with_tbd_drive(lathe: &str) -> String {
     let swaps = [
         (
-            "part \"drive.cad\" :as drive                                                  ( -- part )\npart \"drive-pulley.cad\" :as drive-pulley                                    ( -- part )\n",
+            "part \"drive.cad\" :as drive                                                  ( -- part )\npart \"drive-pulley.cad\" :as drive-pulley                                    ( -- part )\npart \"drive-key.cad\" :as drive-key                                          ( -- part )\n",
             "tbd part :as drive :envelope 160 mm 160 mm 160 mm\ndrive expose :kind bore :nominal Ø30 mm :as pulley\n",
         ),
         (
-            "drive-1.mount-foot bed-1.left-end mate :as drive-on-the-end                 ( interface interface -- )\ndrive-1.mount-bolts bed-1.motor-mount-bolts mate :as drive-bolted           ( interface interface -- )\ndrive-pulley instance :as drive-pulley-1                                    ( part -- instance )\ndrive-pulley-1.bore headstock-1.drive-end pressed :as driven                ( interface interface -- )\ndrive-pulley-1.groove drive-1.motor-groove mate :as belted                  ( interface interface -- )\n",
+            "drive-1.mount-foot bed-1.left-end mate :as drive-on-the-end                 ( interface interface -- )\ndrive-1.mount-bolts bed-1.motor-mount-bolts mate :as drive-bolted           ( interface interface -- )\ndrive-pulley instance :as drive-pulley-1                                    ( part -- instance )\ndrive-pulley-1.bore headstock-1.drive-end pressed :as driven                ( interface interface -- )\ndrive-pulley-1.groove drive-1.motor-groove mate :as belted                  ( interface interface -- )\ndrive-key instance :as key-1                                                ( part -- instance )\nkey-1.seat headstock-1.key-floor mate :as key-seated                        ( interface interface -- )\nkey-1.side headstock-1.key-side mate :as key-sided                          ( interface interface -- )\nkey-1.end headstock-1.key-end mate :as key-home                             ( interface interface -- )\ndrive-pulley-1.key-side key-1.drive-side mate :as keyed                     ( interface interface -- )\n",
             "drive-1 place :at -230 mm 40 mm 190 mm\ndrive-1.pulley headstock-1.drive-end mate :as driven\n",
         ),
         (
