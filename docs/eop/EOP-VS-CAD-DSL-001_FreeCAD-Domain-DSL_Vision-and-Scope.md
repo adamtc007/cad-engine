@@ -545,6 +545,7 @@ Observed trap (T1.3/T2.1 receipts and this map): TechDraw's own App code builds 
 
 | Capability | What the DSL does today | Where it is | Ruled |
 | --- | --- | --- | --- |
+| A pad's side face partly fused with another's; a pad from a face sketch with a selector on it; a hole's walls cut in two by a later pocket (one cylinder cut into two faces is one wall) | Ambiguous at check, each saying why — `select` changes | `select` (`cad-board`) | carried to T7 (ruled 2026-10-26 on cad-core-019 OQ2); the toolroom lathe's own examples are their red |
 | A thread's callout in a part's own view or section | Refused at check (`NoCallout`): a callout is one instance's threaded interface seen side-on in a view of the assembly; a part's view dimensions the faces it draws and draws no designation | `dimension` (`cad-vocab`, drawing pack) | ruled 2026-10-26 on cad-core-018: stands |
 | Edge-on circles in a general view, everywhere they appear | Lost in the view; drawn in the section (the "turned part's lengths" row) | `resolve_in_section` | carried to T7, when the toolroom lathe hits it |
 | `walls-of` on history complete (two equal coaxial holes) | Ambiguous; the second pattern is turned off the first's line | `select` | carried to T7 |
