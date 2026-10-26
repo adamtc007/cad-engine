@@ -466,6 +466,10 @@ impl Board {
         let mates = self.iter::<MateId>();
         let pairs = self.pairs(&mates);
         if let Some(on) = pairs.get(&pair(a, b)) {
+            // a further fastening on a pair fixed already: verified
+            if self.fastened(on) {
+                return Ok(());
+            }
             let mut matings: Vec<Mating> = on
                 .iter()
                 .filter_map(|m| self.get(*m).map(Mate::mating))
@@ -493,6 +497,29 @@ impl Board {
         // loop: it is made, and verified once the tree has placed them,
         // never placed by (`redundant_mates`, `verify`)
         Ok(())
+    }
+
+    /// Whether the mates on a pair fix it: a further fastening on it (the
+    /// feed's right block bolted down where its left already is) removes
+    /// nothing and is verified, as a loop's mate is (cad-core-014 ruling 3).
+    fn fastened(&self, on: &[MateId]) -> bool {
+        let ms: Vec<&Mate> = on.iter().filter_map(|m| self.get(*m)).collect();
+        let matings: Vec<Mating> = ms.iter().map(|m| m.mating()).collect();
+        joint(&matings, lie(&ms)) == Ok(MateKind::Fixed)
+    }
+
+    /// The mates on a pair its joint is read from: all of them, or, where
+    /// they are more than a joint and the first few fix the pair, those; the
+    /// rest are further fastenings, verified (`redundant_mates`).
+    fn joining(&self, on: &[MateId]) -> Vec<MateId> {
+        if self.fastened(on) {
+            return on.to_vec();
+        }
+        (1..on.len())
+            .filter_map(|k| on.get(..k))
+            .find(|head| self.fastened(head))
+            .unwrap_or(on)
+            .to_vec()
     }
 
     /// The mate placed the instance it holds (the solver solved that
@@ -628,6 +655,7 @@ impl Board {
                     if placed.contains_key(&child) || grounded(child) {
                         continue;
                     }
+                    let on = self.joining(on);
                     let ms: Vec<&Mate> = on.iter().filter_map(|m| self.get(*m)).collect();
                     let matings: Vec<Mating> = ms.iter().map(|m| m.mating()).collect();
                     let joint = joint(&matings, lie(&ms)).ok();
@@ -1958,5 +1986,44 @@ mod tests {
                 "the two faces are 2.000 mm apart".to_owned()
             ))
         );
+    }
+
+    /// A second fastening on a pair fixed already (cad-core-014 ruling 3,
+    /// T6.5): a cap seated on the housing's top and bolted on its feet is
+    /// fixed; bolted a second time it is not over-constrained but verified,
+    /// consistent where the first two placed it, never used to place. Red
+    /// before: refused, three mates removing 11.
+    #[test]
+    fn a_second_fastening_on_a_fixed_pair_is_verified() {
+        let mut b = Board::new();
+        let housing = made(
+            &mut b,
+            "housing",
+            vec![
+                plane("top", [60.0, 40.0, 60.0], [0.0, 0.0, 1.0]),
+                holes("feet", 60.0),
+            ],
+            [120.0, 80.0, 60.0],
+        );
+        let cap = made(
+            &mut b,
+            "cap",
+            vec![
+                plane("seat", [60.0, 40.0, 0.0], [0.0, 0.0, -1.0]),
+                holes("bolt-holes", 15.0),
+            ],
+            [120.0, 80.0, 15.0],
+        );
+        let h = b.add_instance("housing-1", housing).unwrap();
+        let c = b.add_instance("cap-1", cap).unwrap();
+        b.record_fact(h, InstanceFact::Ground).unwrap();
+        mate(&mut b, "seated", (c, "seat"), (h, "top"));
+        mate(&mut b, "bolted", (c, "bolt-holes"), (h, "feet"));
+        mate(&mut b, "bolted-again", (c, "bolt-holes"), (h, "feet"));
+        let again = *b.iter::<MateId>().last().unwrap();
+        assert_eq!(free(&b, c), (0, Vec::new()));
+        assert_eq!(b.redundant_mates(), [again]);
+        b.solve().unwrap();
+        assert_eq!(b.verify(again), Some(Verification::Consistent));
     }
 }

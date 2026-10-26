@@ -363,6 +363,7 @@ pub cad_engine::api::outcome::InterfaceFacts::nominal: core::option::Option<f64>
 pub cad_engine::api::outcome::InterfaceFacts::reference: alloc::string::String
 pub cad_engine::api::outcome::InterfaceFacts::resolution: alloc::string::String
 pub cad_engine::api::outcome::InterfaceFacts::resolved: bool
+pub cad_engine::api::outcome::InterfaceFacts::thread: core::option::Option<alloc::string::String>
 impl core::clone::Clone for cad_engine::api::outcome::InterfaceFacts
 pub fn cad_engine::api::outcome::InterfaceFacts::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_engine::api::outcome::InterfaceFacts

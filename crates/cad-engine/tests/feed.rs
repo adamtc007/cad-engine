@@ -62,17 +62,26 @@ fn part(file: &str, want: f64, names: &[&str]) -> Outcome {
     o
 }
 
-/// Each interface's thread, by name, as the part offers it.
+/// Each interface's thread, by name, as the build's facts carry it (T6.5,
+/// cad-core-014 ruling 5), and as the part offers it on its board: one.
 fn threads(o: &Outcome) -> Vec<(String, Option<String>)> {
     let b = o.board();
-    b.iter::<InterfaceId>()
+    let offered: Vec<(String, Option<String>)> = b
+        .iter::<InterfaceId>()
         .into_iter()
         .filter_map(|id| b.get(id))
         .map(|i| {
             let offer = i.offer();
             (offer.name, offer.thread.map(|t| t.designation()))
         })
-        .collect()
+        .collect();
+    let facts: Vec<(String, Option<String>)> = o
+        .interfaces()
+        .iter()
+        .map(|i| (i.name.clone(), i.thread.clone()))
+        .collect();
+    assert_eq!(facts, offered);
+    facts
 }
 
 /// `files` written to a scratch directory of their own, and `top` built.

@@ -291,6 +291,9 @@ pub struct InterfaceFacts {
     /// The nominal diameter, in mm, for a kind sized by one.
     pub nominal: Option<f64>,
     pub fit: Option<&'static str>,
+    /// A journal's or a bore's thread, its designation (`Tr16x4`; T6.5,
+    /// cad-core-014 ruling 5).
+    pub thread: Option<String>,
     /// The reference as it reads in source.
     pub reference: String,
     /// Resolved / Ambiguous / Lost, in words, with the elements.
@@ -917,6 +920,7 @@ pub fn interfaces(board: &Board) -> Vec<InterfaceFacts> {
                 kind: i.kind().name(),
                 nominal: i.nominal(),
                 fit: i.fit().map(|f| f.class()),
+                thread: i.offer().thread.map(|t| t.designation()),
                 reference: board.describe_ref(i.reference()),
                 resolution,
                 resolved,

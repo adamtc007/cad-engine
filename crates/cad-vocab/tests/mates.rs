@@ -269,17 +269,23 @@ cap-1 interface seat housing-1 interface top mate :as cap-on-top
 
 /// Red: a mate that would take an instance below 0 is over-constrained
 /// (C0069), refused at check as the sketch ledger refuses; so is grounding
-/// what its mates already fix, or mating two grounded instances.
+/// what its mates already fix, or mating two grounded instances. A further
+/// fastening on a pair its mates fix already is not: it is verified
+/// (cad-core-014 ruling 3, T6.5).
 #[test]
 fn over_constraint_is_refused_at_check() {
     let seated = "housing-1 ground
 cap-1 interface seat housing-1 interface top mate :as cap-on-top
 cap-1 interface bolt-holes housing-1 interface feet mate :as cap-bolted
 ";
+    let r = assembly(&format!(
+        "{seated}cap-1 interface seat housing-1 interface top mate :as cap-on-top-again\n"
+    ));
+    assert!(r.is_clean(), "{:?}", r.problems());
     for (more, says) in [
         (
-            "cap-1 interface seat housing-1 interface top mate :as cap-on-top-again\n",
-            "remove 11 degrees of freedom",
+            "shaft-1 interface journal housing-1 interface bore mate :as shaft-in-bore\nshaft-1 interface journal housing-1 interface bore mate :as shaft-in-bore-again\n",
+            "remove 8 degrees of freedom",
         ),
         ("cap-1 ground\n", "fixed already, through its mates"),
         ("housing-1 ground\n", "grounded already"),

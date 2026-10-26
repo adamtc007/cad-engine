@@ -498,6 +498,7 @@ fn the_lathe_builds_what_is_determined_and_waits_on_the_rest() {
             ("carriage-on-the-rail", "solved"),
             ("feed-in-the-track", "solved"),
             ("feed-bolted-down", "solved"),
+            ("feed-bolted-right", "consistent"),
             ("nut-on-the-carriage", "consistent"),
             ("nut-bolted", "consistent"),
             ("drive-on-the-end", "solved"),
@@ -689,6 +690,28 @@ fn the_carriage_slides_on_the_front_way_clear_of_the_tailstock() {
         ),
         (1, vec!["along x"], false)
     );
+    // nested (T6.5, cad-core-014 ruling 1): the half-nut bolted to it makes
+    // its slide the screw's turn, carried through the loop, counted once at
+    // the screw; the nut's own line is the carriage's
+    let line = |body: &str| {
+        a.dof
+            .nested
+            .iter()
+            .find(|l| l.body == body)
+            .map(|l| (l.line(), l.dof))
+    };
+    assert_eq!(
+        line("carriage-1"),
+        Some((
+            "carriage-1 along x, by 4 mm per turn of feed-1's screw-1 about x".to_owned(),
+            0
+        ))
+    );
+    assert_eq!(
+        line("feed-1's screw-1"),
+        Some(("feed-1's screw-1 about x".to_owned(), 1))
+    );
+    assert_eq!(line("feed-1's nut-1"), None);
     let at = |n: &str| o.instances().iter().find(|i| i.name == n).unwrap();
     assert_eq!(at("carriage-1").placement.at(), [280.0, 0.0, 140.0]);
     let bbox = |n: &str| at(n).bbox.unwrap();

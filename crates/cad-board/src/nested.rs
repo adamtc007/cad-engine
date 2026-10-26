@@ -139,6 +139,7 @@ impl Board {
                 }));
             }
         }
+        self.fasten_loops(&mut lines, &tree);
         // a belt: the first end's body turns by the ratio per turn of the
         // second's, counted there
         for mate in self
@@ -171,5 +172,76 @@ impl Board {
             }
         }
         lines
+    }
+
+    /// A loop that fastens two bodies together (its mates on one pair fix
+    /// it: the feed's half-nut bolted to the carriage) makes them one body:
+    /// one line, the shallower's (fewer instances deep), counted once; where
+    /// the deeper travels by a lead against its screw, the line is the
+    /// screw's turn carried through the loop (cad-core-014 ruling 1:
+    /// `carriage-1 along x, by 4 mm per turn of feed-1's screw-1 about x`),
+    /// counted 0, the screw's line counting it.
+    fn fasten_loops(&self, lines: &mut Vec<FreedomFacts>, tree: &BTreeMap<InstanceId, Mobility>) {
+        let mut pairs: BTreeMap<(InstanceId, InstanceId), Vec<MateId>> = BTreeMap::new();
+        for id in self.redundant_mates() {
+            if let Some(m) = self.get(id).filter(|m| m.belt().is_none()) {
+                let [a, b] = m.ends();
+                let key = if a.instance() <= b.instance() {
+                    (a.instance(), b.instance())
+                } else {
+                    (b.instance(), a.instance())
+                };
+                pairs.entry(key).or_default().push(id);
+            }
+        }
+        let depth = |b: &str| b.matches("'s ").count();
+        for on in pairs.values() {
+            let ms: Vec<&crate::mate::Mate> = on.iter().filter_map(|m| self.get(*m)).collect();
+            let matings: Vec<crate::mate::Mating> = ms.iter().map(|m| m.mating()).collect();
+            if crate::solve::joint(&matings, crate::solve::lie(&ms))
+                != Ok(crate::dof::MateKind::Fixed)
+            {
+                continue;
+            }
+            let Some([a, b]) = ms.first().map(|m| m.ends()) else {
+                continue;
+            };
+            let (Some(x), Some(y)) = (
+                self.body_at(a.instance(), &a.interface().name, tree),
+                self.body_at(b.instance(), &b.interface().name, tree),
+            ) else {
+                continue;
+            };
+            if x == y {
+                continue;
+            }
+            let (keep, drop) = if depth(&x) <= depth(&y) {
+                (x, y)
+            } else {
+                (y, x)
+            };
+            let Some(k) = lines.iter().position(|l| l.body == drop) else {
+                continue;
+            };
+            let gone = lines.remove(k);
+            let about = gone
+                .against
+                .as_ref()
+                .and_then(|d| lines.iter().find(|l| &l.body == d))
+                .map(|l| l.freedoms.join(", "));
+            if let (Some(line), Some(lead), Some(driver)) = (
+                lines.iter_mut().find(|l| l.body == keep),
+                gone.lead,
+                gone.against,
+            ) {
+                line.driven = Some(DrivenFacts {
+                    by: format!("{lead} mm"),
+                    driver,
+                    about,
+                    belt: false,
+                });
+                line.dof = 0;
+            }
+        }
     }
 }

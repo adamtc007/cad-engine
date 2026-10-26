@@ -408,6 +408,9 @@ fn part_facts(o: &Outcome, f: &mut BTreeMap<String, String>) {
     }
     for i in o.interfaces() {
         f.insert(format!("interface.{}", i.name), i.resolution.clone());
+        if let Some(t) = &i.thread {
+            f.insert(format!("interface.{}.thread", i.name), t.clone());
+        }
     }
 }
 

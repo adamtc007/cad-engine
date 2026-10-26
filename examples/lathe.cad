@@ -12,8 +12,9 @@
 \ loop (the carriage on the bed, the nut on the carriage, the feed on the bed), so the nut's two mates are verified
 \ where the carriage stands at x 280, never placed by: the nut is at x 320 to 360 under the boss, on the thread 260
 \ from its start. The carriage's slide along the bed is the screw's turn through the nut, 4 mm per turn, and that
-\ coupling is the feed's own report's (`nut-1 along x by 4 mm per turn about x`). The right block's bolts meet the
-\ bed's other pattern where the feed is drawn; on the one pair the left's already fix, they are not a second mate. The
+\ coupling is the lathe's report's, through the loop (`carriage-1 along x, by 4 mm per turn of feed-1's screw-1 about x`,
+\ counted once, at the screw). The right block's bolts meet the bed's other pattern where the feed is drawn: on the one
+\ pair the left's already fix, a second fastening, verified where the feed stands, never placed by (T6.5). The
 \ drive (T6.4, a sub-assembly of its own, drawn in this frame) is bolted to the bed's left end by its mount's foot
 \ (fixed), its motor clamped on the mount 150 under the spindle; the spindle's pulley is pressed on the spindle's drive
 \ journal (fixed), and keyed to it: the spindle's key is a part, seated in the spindle's keyway by its floor, its side
@@ -47,6 +48,7 @@ carriage-1.tongue-side bed-1.front-way-side mate :as carriage-on-the-rail   ( in
 feed instance :as feed-1                                                    ( part -- instance )
 feed-1.left-foot bed-1.track mate :as feed-in-the-track                     ( interface interface -- )
 feed-1.left-bolts bed-1.left-track-bolts mate :as feed-bolted-down          ( interface interface -- )
+feed-1.right-bolts bed-1.right-track-bolts mate :as feed-bolted-right       ( interface interface -- )
 feed-1.nut-seat carriage-1.nut-seat mate :as nut-on-the-carriage            ( interface interface -- )
 feed-1.nut-bolts carriage-1.nut-bolts mate :as nut-bolted                   ( interface interface -- )
 drive instance :as drive-1                                                  ( part -- instance )
