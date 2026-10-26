@@ -34,6 +34,14 @@ use std::time::Duration;
 const SEED: u64 = 20_261_022;
 const MUTATIONS: usize = 300;
 
+/// How long an answer is waited for: the server answers each case at once
+/// (milliseconds alone), but under a gate's parallel load an answer was seen
+/// to come after a fixed 10 s (cad-core-017 F2: the id-less `-32600` of
+/// mutations 180, 199 and 225, each answered at once when sent alone), so the
+/// bound is a test's patience, not the server's speed; no answer at all still
+/// fails, after it.
+const ANSWER_WAIT: Duration = Duration::from_secs(60);
+
 /// The seeded mutations' generator (splitmix64).
 struct Rng(u64);
 
@@ -116,7 +124,7 @@ impl Server {
     fn until(&mut self, id: &Value) -> (Option<Value>, Vec<Value>) {
         let mut others = Vec::new();
         loop {
-            match self.lines.recv_timeout(Duration::from_secs(30)) {
+            match self.lines.recv_timeout(ANSWER_WAIT) {
                 Ok(line) => {
                     let v: Value = serde_json::from_str(&line).expect("the server writes JSON");
                     if v["id"] == *id {
@@ -141,8 +149,7 @@ impl Server {
         let mut lines = Vec::new();
         let (mut mine, mut theirs) = (None, case.is_none());
         while mine.is_none() || !theirs {
-            let wait = if mine.is_some() { 10 } else { 30 };
-            let Ok(line) = self.lines.recv_timeout(Duration::from_secs(wait)) else {
+            let Ok(line) = self.lines.recv_timeout(ANSWER_WAIT) else {
                 break;
             };
             let v: Value = serde_json::from_str(&line).expect("the server writes JSON");
