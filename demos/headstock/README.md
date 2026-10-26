@@ -42,9 +42,10 @@ Each part is made in a file of its own (`headstock-housing.cad`, `bearing-shell.
   placed from the drive-end shell alone. Once the parts are built, `running-2` is verified against where the tree
   placed them, and its state is `consistent`: the journal's axis is the shell's. The interference check agrees:
   the common volume there is 0.
-- **What the headstock exposes outward**: `base`, `feet`, `drive-end`, `spindle-axis`, and the spindle's keyway as
-  `key-floor`, `key-side` and `key-end`. These are the faces, the journal and the axis the lathe mates it by; the
-  lathe checks the tailstock's centre on `spindle-axis` and seats the drive's key in the keyway. From above,
+- **What the headstock exposes outward**: `base`, `feet`, `drive-end`, the step the drive journal ends at as
+  `drive-step`, `spindle-axis`, and the spindle's keyway as `key-floor`, `key-side` and `key-end`. These are the
+  faces, the journal, the step and the axis the lathe mates it by; the lathe checks the tailstock's centre on
+  `spindle-axis`, seats the drive's key in the keyway and the spindle's pulley on the step (T6.6). From above,
   the headstock is one unit, and its instances are not addressable.
 - **Each part's own build** under the output directory (`headstock-housing/`, `spindle/`, …). Each is a part document
   the assembly links to.
@@ -60,7 +61,7 @@ Each part is made in a file of its own (`headstock-housing.cad`, `bearing-shell.
 | bill | housing 1, lobed-shell 2, lathe-spindle 1, drive-cap 1, nose-cap 1 |
 | volume | 7195612.1817 mm³ |
 | housing length / centre height | 220 / 110, each predicted and measured |
-| liveness | 101 resolved, 0 ambiguous, 0 lost |
+| liveness | 102 resolved, 0 ambiguous, 0 lost |
 | kernel calls | 20 of 200 (3 rounds repeated from an earlier run) |
 
 As the build records them, which `demos/run.sh` and `cad-mcp demo` hold the build to:
@@ -70,7 +71,7 @@ example	headstock
 status	built
 dimension.housing-length	Some(220.0) drawn Some("220.00 mm")
 dimension.centre-height	Some(110.0) drawn Some("110.00 mm")
-liveness	resolved 101 ambiguous 0 lost 0 pending 0 needs-rehearsal 6
+liveness	resolved 102 ambiguous 0 lost 0 pending 0 needs-rehearsal 6
 ```
 
 ## Run it
