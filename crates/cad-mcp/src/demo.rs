@@ -204,12 +204,12 @@ mod tests {
         assert_eq!(
             demos(&root),
             [
+                "lathe",
                 "plate",
                 "spindle-housing-drawing",
                 "spindle-housing-choice",
                 "broken-reference",
-                "headstock",
-                "lathe"
+                "headstock"
             ]
         );
         for d in demos(&root) {
