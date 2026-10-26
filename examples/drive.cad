@@ -1,0 +1,34 @@
+\ The lathe's drive (T6.4), a sub-assembly drawn in the lathe's frame (x along the bed from its left end, y across it
+\ from the front, z up from the floor), so in the lathe it stands where it is drawn: the mount bolted to the bed's left
+\ end; the motor, imported and adopted, its flange on the mount's plate and bolted to it, its shaft on y 120 at z 120
+\ toward the bed, 150 under the spindle's; its pulley pressed on the shaft and keyed to the motor's key. The motor is
+\ clamped where the belt is tensioned: its slots' travel is the clamped state's, as the tool post's T-slot is
+\ (cad-core-013 ruling 2), so the face and the bolts are a fixed joint. The spindle's pulley is not here: it is on the
+\ spindle, in the lathe, and the belt between the two is the lathe's check.
+part "drive-mount.cad" :as mount                                            ( -- part )
+part "motor.cad" :as drive-motor                                            ( -- part )
+part "motor-pulley.cad" :as motor-pulley                                    ( -- part )
+mount instance :as mount-1                                                  ( part -- instance )
+mount-1 ground                                                              ( instance -- )
+drive-motor instance :as motor-1                                            ( part -- instance )
+motor-1.flange mount-1.motor-seat mate :as motor-seated                     ( interface interface -- )
+motor-1.flange-bolts mount-1.motor-bolts mate :as motor-bolted              ( interface interface -- )
+motor-pulley instance :as pulley-1                                          ( part -- instance )
+pulley-1.bore motor-1.shaft pressed :as pulley-on                           ( interface interface -- )
+pulley-1.key-side motor-1.key mate :as pulley-keyed                         ( interface interface -- )
+\ What the drive offers the lathe: the mount's foot and bolts, where it is bolted to the bed's end; the pulley's groove,
+\ the belt's on the motor's side; and the motor's shaft, the axis the drive turns about.
+mount-1.foot expose :kind face :as mount-foot                               ( interface -- interface )
+mount-1.bolts expose :kind bolt-pattern :as mount-bolts                     ( interface -- interface )
+pulley-1.groove expose :kind face :as motor-groove                          ( interface -- interface )
+motor-1.shaft expose :kind journal :as shaft                                ( interface -- interface )
+
+\ The drawing: the bill; the drive on one A3 sheet as a third-angle group at 1:4, a balloon on each instance. DXF.
+bom                                                                                       ( -- )
+sheet :size A3 :title "Drive" :number "DR-ASM-001" :revision "A" :date "2026-10-26" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+assembly drawing views :from front top right :scale 1:4 :at 150 mm 170 mm :as drive-views  ( assembly sheet -- views )
+mount-1 drive-views front-of balloon :item auto :as mount-balloon                         ( instance view -- )
+motor-1 drive-views front-of balloon :item auto :as motor-balloon                         ( instance view -- )
+pulley-1 drive-views top-of balloon :item auto :as pulley-balloon                         ( instance view -- )
+drawing bom-table :at 120 mm 45 mm :as parts-list                                         ( sheet -- )
+drawing export :as dxf :to drive.dxf                                                      ( sheet -- )

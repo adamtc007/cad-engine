@@ -271,6 +271,100 @@ fn the_motor_is_imported_and_its_faces_adopted() {
     assert_eq!(o.interfaces()[0].fit, Some("k6"));
 }
 
+/// The drive (T6.4), a sub-assembly in the lathe's frame: the mount
+/// grounded, the motor's flange on its plate and bolted (fixed, the motor
+/// clamped where the belt is tensioned), the motor's pulley pressed on the
+/// shaft and keyed to the motor's key (pressed with a face along the axis:
+/// fixed); nothing free, nothing interfering; the motor's shaft on y 120 at
+/// z 120, its pulley's groove at x −51; the bill, a balloon on each instance,
+/// the DXF; and what it offers the lathe.
+#[test]
+fn the_drive_is_the_motor_clamped_on_its_mount_with_its_pulley_keyed() {
+    let o = build_file_with(
+        &examples().join("drive.cad"),
+        &Persistent::new(),
+        &Path::new("target/drive-out").join("drive"),
+    );
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    assert!(o.problems().is_empty(), "{:?}", o.problems());
+    let a = o.assembly().unwrap();
+    let report: Vec<(&str, u32)> = a
+        .dof
+        .each
+        .iter()
+        .map(|i| (i.name.as_str(), i.dof))
+        .collect();
+    assert_eq!(report, [("mount-1", 0), ("motor-1", 0), ("pulley-1", 0)]);
+    assert_eq!((a.dof.mobility, a.dof.pending), (0, 0));
+    let mates: Vec<(&str, &str, &str)> = a
+        .mates
+        .iter()
+        .map(|m| (m.name.as_str(), m.mating, m.state))
+        .collect();
+    assert_eq!(
+        mates,
+        [
+            ("motor-seated", "face-on-face", "solved"),
+            ("motor-bolted", "bolt-circle-on-bolt-circle", "solved"),
+            ("pulley-on", "journal-pressed-in-bore", "solved"),
+            ("pulley-keyed", "face-on-face", "solved"),
+        ]
+    );
+    assert!(
+        a.mates[2]
+            .fit
+            .as_deref()
+            .is_some_and(|f| f.starts_with("Ø14 H7/k6: a transition fit")),
+        "{:?}",
+        a.mates[2]
+    );
+    let at = |n: &str| o.instances().iter().find(|i| i.name == n).unwrap();
+    let boxes: Vec<([f64; 3], [f64; 3])> = ["mount-1", "motor-1", "pulley-1"]
+        .iter()
+        .map(|n| {
+            let b = at(n).bbox.unwrap();
+            (b.min, b.max)
+        })
+        .collect();
+    assert_eq!(
+        boxes,
+        [
+            ([-72.0, 40.0, 30.0], [0.0, 200.0, 196.0]),
+            ([-204.0, 60.0, 60.0], [-42.0, 180.0, 180.0]),
+            ([-58.0, 82.0, 82.0], [-44.0, 158.0, 158.0]),
+        ]
+    );
+    assert!(
+        a.interference.iter().all(|i| !i.interferes),
+        "{:?}",
+        a.interference
+    );
+    let bill: Vec<(&str, u32)> = a
+        .bom
+        .as_ref()
+        .unwrap()
+        .iter()
+        .map(|i| (i.part.as_str(), i.count))
+        .collect();
+    assert_eq!(
+        bill,
+        [("mount", 1), ("drive-motor", 1), ("motor-pulley", 1)]
+    );
+    assert_eq!(a.balloons.len(), 3, "{:?}", a.balloons);
+    assert!(Path::new("target/drive-out/drive/drive.dxf").is_file());
+    let offered: Vec<&str> = o.interfaces().iter().map(|i| i.name.as_str()).collect();
+    assert_eq!(
+        offered,
+        ["mount-foot", "mount-bolts", "motor-groove", "shaft"]
+    );
+}
+
 #[test]
 fn the_lathe_checks_clean_but_for_its_tbd_drive() {
     let src = std::fs::read_to_string(examples().join("lathe.cad")).unwrap();

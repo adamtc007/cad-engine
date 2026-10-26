@@ -960,6 +960,225 @@ cube-drawing	inspect.volume	125000.0000
 cube-drawing	kernel_budget	2/200 shared 0 repeated 0
 cube-drawing	liveness	resolved 2 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 cube-drawing	status	built
+drive	assembly	3 instances, volume 1320926.5665, dof AssemblyDofFacts { instances: 3, grounded: 1, removed: 12, mobility: 0, pending: 0, after: [("motor-seated", 9), ("motor-bolted", 6), ("pulley-on", 0), ("pulley-keyed", 0)], each: [InstanceDofFacts { name: "mount-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "motor-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "pulley-1", dof: 0, freedoms: [], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+drive	body.bbox	204.0000,160.0000,166.0000
+drive	body.solids	3
+drive	body.valid	true
+drive	body.volume	1320926.5665
+drive	export.drive.dxf	04647f0b87dc594c
+drive	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
+drive	fcstd.Assembly.FCStd.Document.xml	9f743a35893dbd39
+drive	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
+drive	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
+drive	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
+drive	fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
+drive	fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
+drive	fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
+drive	fcstd.drive-mount/Part.FCStd.Document.xml	1116c749e0eac3c1
+drive	fcstd.drive-mount/Part.FCStd.Part.Shape.Map.txt	c1ba7ee186bcf655
+drive	fcstd.drive-mount/Part.FCStd.Part.Shape.brp	335750bfb7a77c78
+drive	fcstd.drive-mount/Part.FCStd.StringHasher.Table.txt	4ba593d0783a8ef4
+drive	fcstd.drive-mount/Part.FCStd.base.AddSubShape.Map.txt	5c9b741990584b6a
+drive	fcstd.drive-mount/Part.FCStd.base.AddSubShape.brp	d7d389f887ed11f7
+drive	fcstd.drive-mount/Part.FCStd.base.Shape.Map.txt	d76b5f6e1a7c4f68
+drive	fcstd.drive-mount/Part.FCStd.base.Shape.brp	01377d8704df0bbf
+drive	fcstd.drive-mount/Part.FCStd.base.SuppressedShape.brp	cbf29ce484222325
+drive	fcstd.drive-mount/Part.FCStd.base_outline.InternalShape.brp	cbf29ce484222325
+drive	fcstd.drive-mount/Part.FCStd.base_outline.Shape.Map.txt	8e15a866c64d5977
+drive	fcstd.drive-mount/Part.FCStd.base_outline.Shape.brp	00518cb0aa53f709
+drive	fcstd.drive-mount/Part.FCStd.foot_bolted.AddSubShape.Map.txt	3bcf7cbe7db33cba
+drive	fcstd.drive-mount/Part.FCStd.foot_bolted.AddSubShape.brp	10ef6f8b4cb894a2
+drive	fcstd.drive-mount/Part.FCStd.foot_bolted.Shape.Map.txt	9a440167843645eb
+drive	fcstd.drive-mount/Part.FCStd.foot_bolted.Shape.brp	acb23ea2727a713d
+drive	fcstd.drive-mount/Part.FCStd.foot_bolted.SuppressedShape.brp	cbf29ce484222325
+drive	fcstd.drive-mount/Part.FCStd.foot_holes.InternalShape.brp	cbf29ce484222325
+drive	fcstd.drive-mount/Part.FCStd.foot_holes.Shape.Map.txt	809c5302c66f5ab9
+drive	fcstd.drive-mount/Part.FCStd.foot_holes.Shape.brp	a44ecd062f3eb047
+drive	fcstd.drive-mount/Part.FCStd.foot_outline.InternalShape.brp	cbf29ce484222325
+drive	fcstd.drive-mount/Part.FCStd.foot_outline.Shape.Map.txt	b224c5fbfef0d9db
+drive	fcstd.drive-mount/Part.FCStd.foot_outline.Shape.brp	4641968da75980df
+drive	fcstd.drive-mount/Part.FCStd.foot_plate.AddSubShape.Map.txt	00a12442944d6cca
+drive	fcstd.drive-mount/Part.FCStd.foot_plate.AddSubShape.brp	846f211651a7bfaa
+drive	fcstd.drive-mount/Part.FCStd.foot_plate.Shape.Map.txt	8a9f73ed463437d0
+drive	fcstd.drive-mount/Part.FCStd.foot_plate.Shape.brp	d3a545eec0257ee5
+drive	fcstd.drive-mount/Part.FCStd.foot_plate.SuppressedShape.brp	cbf29ce484222325
+drive	fcstd.drive-mount/Part.FCStd.motor_bolted.AddSubShape.Map.txt	8fcff7f56744c6fa
+drive	fcstd.drive-mount/Part.FCStd.motor_bolted.AddSubShape.brp	5d7461562e42476b
+drive	fcstd.drive-mount/Part.FCStd.motor_bolted.Shape.Map.txt	96c93e4a5726bc6c
+drive	fcstd.drive-mount/Part.FCStd.motor_bolted.Shape.brp	7c9f5f93c5140a09
+drive	fcstd.drive-mount/Part.FCStd.motor_bolted.SuppressedShape.brp	cbf29ce484222325
+drive	fcstd.drive-mount/Part.FCStd.motor_holes.InternalShape.brp	cbf29ce484222325
+drive	fcstd.drive-mount/Part.FCStd.motor_holes.Shape.Map.txt	21f92f3c85219f81
+drive	fcstd.drive-mount/Part.FCStd.motor_holes.Shape.brp	5d3c0004e519d790
+drive	fcstd.drive-mount/Part.FCStd.plate.AddSubShape.Map.txt	4ab490ac55a8a670
+drive	fcstd.drive-mount/Part.FCStd.plate.AddSubShape.brp	df8e35af59fa249e
+drive	fcstd.drive-mount/Part.FCStd.plate.Shape.Map.txt	60eb0aba8d87b721
+drive	fcstd.drive-mount/Part.FCStd.plate.Shape.brp	b04aaecd8d0d87ed
+drive	fcstd.drive-mount/Part.FCStd.plate.SuppressedShape.brp	cbf29ce484222325
+drive	fcstd.drive-mount/Part.FCStd.plate_outline.InternalShape.brp	cbf29ce484222325
+drive	fcstd.drive-mount/Part.FCStd.plate_outline.Shape.Map.txt	5204dcee89a7d92b
+drive	fcstd.drive-mount/Part.FCStd.plate_outline.Shape.brp	cd1c8b847a95473c
+drive	fcstd.drive-mount/Part.FCStd.shaft_clear.AddSubShape.Map.txt	8bc12d716baf7768
+drive	fcstd.drive-mount/Part.FCStd.shaft_clear.AddSubShape.brp	2d6b68e16cdd710e
+drive	fcstd.drive-mount/Part.FCStd.shaft_clear.Shape.Map.txt	c84cde9c417b6877
+drive	fcstd.drive-mount/Part.FCStd.shaft_clear.Shape.brp	bfa472374e40b10f
+drive	fcstd.drive-mount/Part.FCStd.shaft_clear.SuppressedShape.brp	cbf29ce484222325
+drive	fcstd.drive-mount/Part.FCStd.shaft_hole.InternalShape.brp	cbf29ce484222325
+drive	fcstd.drive-mount/Part.FCStd.shaft_hole.Shape.Map.txt	1d87762376e9dc02
+drive	fcstd.drive-mount/Part.FCStd.shaft_hole.Shape.brp	65ad609f2bcbc6b3
+drive	fcstd.motor-pulley/Part.FCStd.Document.xml	a08852f0a6311853
+drive	fcstd.motor-pulley/Part.FCStd.Part.Shape.Map.txt	eb358e8a0fd07f64
+drive	fcstd.motor-pulley/Part.FCStd.Part.Shape.brp	071075d276de6c13
+drive	fcstd.motor-pulley/Part.FCStd.StringHasher.Table.txt	22f1366a9d3617e5
+drive	fcstd.motor-pulley/Part.FCStd.bored.AddSubShape.Map.txt	a684684c30f5d93c
+drive	fcstd.motor-pulley/Part.FCStd.bored.AddSubShape.brp	5c07b45c3dbd967a
+drive	fcstd.motor-pulley/Part.FCStd.bored.Shape.Map.txt	1b12d41c3fb0f97a
+drive	fcstd.motor-pulley/Part.FCStd.bored.Shape.brp	96fac706dd23cead
+drive	fcstd.motor-pulley/Part.FCStd.bored.SuppressedShape.brp	cbf29ce484222325
+drive	fcstd.motor-pulley/Part.FCStd.bores.InternalShape.brp	cbf29ce484222325
+drive	fcstd.motor-pulley/Part.FCStd.bores.Shape.Map.txt	8e15a866c64d5977
+drive	fcstd.motor-pulley/Part.FCStd.bores.Shape.brp	3a28120112996cf9
+drive	fcstd.motor-pulley/Part.FCStd.grooved.AddSubShape.Map.txt	c1116a0de74728aa
+drive	fcstd.motor-pulley/Part.FCStd.grooved.AddSubShape.brp	a70aadff67e5b65c
+drive	fcstd.motor-pulley/Part.FCStd.grooved.Shape.Map.txt	347100a61df91058
+drive	fcstd.motor-pulley/Part.FCStd.grooved.Shape.brp	d1079766bd7a343b
+drive	fcstd.motor-pulley/Part.FCStd.grooved.SuppressedShape.brp	cbf29ce484222325
+drive	fcstd.motor-pulley/Part.FCStd.keyed.AddSubShape.Map.txt	52f7dc23457daefb
+drive	fcstd.motor-pulley/Part.FCStd.keyed.AddSubShape.brp	8f2e649039898986
+drive	fcstd.motor-pulley/Part.FCStd.keyed.Shape.Map.txt	8b9841fcbb848dd5
+drive	fcstd.motor-pulley/Part.FCStd.keyed.Shape.brp	520e31b4b0dbfa3a
+drive	fcstd.motor-pulley/Part.FCStd.keyed.SuppressedShape.brp	cbf29ce484222325
+drive	fcstd.motor-pulley/Part.FCStd.keyway.InternalShape.brp	cbf29ce484222325
+drive	fcstd.motor-pulley/Part.FCStd.keyway.Shape.Map.txt	8db0cf19d181cfd3
+drive	fcstd.motor-pulley/Part.FCStd.keyway.Shape.brp	ed5959684d58b886
+drive	fcstd.motor-pulley/Part.FCStd.profile.InternalShape.brp	cbf29ce484222325
+drive	fcstd.motor-pulley/Part.FCStd.profile.Shape.Map.txt	b224c5fbfef0d9db
+drive	fcstd.motor-pulley/Part.FCStd.profile.Shape.brp	120414529c687141
+drive	fcstd.motor-pulley/Part.FCStd.pulley.AddSubShape.Map.txt	c55dfdf9878d973a
+drive	fcstd.motor-pulley/Part.FCStd.pulley.AddSubShape.brp	c8dbb854c416b512
+drive	fcstd.motor-pulley/Part.FCStd.pulley.Shape.Map.txt	087fe91eab2bec2a
+drive	fcstd.motor-pulley/Part.FCStd.pulley.Shape.brp	889815f7c40a671f
+drive	fcstd.motor-pulley/Part.FCStd.pulley.SuppressedShape.brp	cbf29ce484222325
+drive	fcstd.motor-pulley/Part.FCStd.recess.InternalShape.brp	cbf29ce484222325
+drive	fcstd.motor-pulley/Part.FCStd.recess.Shape.Map.txt	5204dcee89a7d92b
+drive	fcstd.motor-pulley/Part.FCStd.recess.Shape.brp	9aded984fb60ddaa
+drive	fcstd.motor-pulley/Part.FCStd.recessed.AddSubShape.Map.txt	feeaeb57c1f613b3
+drive	fcstd.motor-pulley/Part.FCStd.recessed.AddSubShape.brp	e5f4fbb3ad4ef950
+drive	fcstd.motor-pulley/Part.FCStd.recessed.Shape.Map.txt	15c99a360d94be9f
+drive	fcstd.motor-pulley/Part.FCStd.recessed.Shape.brp	a27d38ae7698d36c
+drive	fcstd.motor-pulley/Part.FCStd.recessed.SuppressedShape.brp	cbf29ce484222325
+drive	fcstd.motor-pulley/Part.FCStd.vee.InternalShape.brp	cbf29ce484222325
+drive	fcstd.motor-pulley/Part.FCStd.vee.Shape.Map.txt	76b03ec50f4f40fb
+drive	fcstd.motor-pulley/Part.FCStd.vee.Shape.brp	884d7251b42d3749
+drive	fcstd.motor/Part.FCStd.BaseFeature.Shape.Map.txt	fddcd5e2f97405e5
+drive	fcstd.motor/Part.FCStd.BaseFeature.Shape.brp	b61f9524e967c2dd
+drive	fcstd.motor/Part.FCStd.BaseFeature.SuppressedShape.brp	cbf29ce484222325
+drive	fcstd.motor/Part.FCStd.Document.xml	89f34109c5bbc4d6
+drive	fcstd.motor/Part.FCStd.Part.Shape.brp	cbf29ce484222325
+drive	fcstd.motor/Part.FCStd.motor.Shape.brp	b61f9524e967c2dd
+drive	fcstd.motor/Part.FCStd.motor_body.Shape.Map.txt	2481694dc3b2daa8
+drive	fcstd.motor/Part.FCStd.motor_body.Shape.brp	20cf234e330a9315
+drive	inspect.drive-mount.agrees	yes
+drive	inspect.drive-mount.bbox	72.0000,160.0000,166.0000
+drive	inspect.drive-mount.counts	(38,57,21,39,1,9) solids 1
+drive	inspect.drive-mount.faces	cylinder 9, plane 12
+drive	inspect.drive-mount.seams	9
+drive	inspect.drive-mount.step.base.agrees	yes
+drive	inspect.drive-mount.step.base.counts	(12,18,8,8,1,0) solids 1
+drive	inspect.drive-mount.step.base.faces	plane 8
+drive	inspect.drive-mount.step.base.seams	0
+drive	inspect.drive-mount.step.base.volume	274560.0000
+drive	inspect.drive-mount.step.foot-bolted.agrees	yes
+drive	inspect.drive-mount.step.foot-bolted.counts	(28,42,16,24,1,4) solids 1
+drive	inspect.drive-mount.step.foot-bolted.faces	cylinder 4, plane 12
+drive	inspect.drive-mount.step.foot-bolted.seams	4
+drive	inspect.drive-mount.step.foot-bolted.volume	560028.8501
+drive	inspect.drive-mount.step.foot-plate.agrees	yes
+drive	inspect.drive-mount.step.foot-plate.counts	(8,12,6,6,1,0) solids 1
+drive	inspect.drive-mount.step.foot-plate.faces	plane 6
+drive	inspect.drive-mount.step.foot-plate.seams	0
+drive	inspect.drive-mount.step.foot-plate.volume	153600.0000
+drive	inspect.drive-mount.step.motor-bolted.agrees	yes
+drive	inspect.drive-mount.step.motor-bolted.counts	(38,57,21,39,1,9) solids 1
+drive	inspect.drive-mount.step.motor-bolted.faces	cylinder 9, plane 12
+drive	inspect.drive-mount.step.motor-bolted.seams	9
+drive	inspect.drive-mount.step.motor-bolted.volume	540387.6128
+drive	inspect.drive-mount.step.plate.agrees	yes
+drive	inspect.drive-mount.step.plate.counts	(20,30,12,12,1,0) solids 1
+drive	inspect.drive-mount.step.plate.faces	plane 12
+drive	inspect.drive-mount.step.plate.seams	0
+drive	inspect.drive-mount.step.plate.volume	566400.0000
+drive	inspect.drive-mount.step.shaft-clear.agrees	yes
+drive	inspect.drive-mount.step.shaft-clear.counts	(30,45,17,27,1,5) solids 1
+drive	inspect.drive-mount.step.shaft-clear.faces	cylinder 5, plane 12
+drive	inspect.drive-mount.step.shaft-clear.seams	5
+drive	inspect.drive-mount.step.shaft-clear.volume	544949.2054
+drive	inspect.drive-mount.volume	540387.6128
+drive	inspect.motor-pulley.agrees	yes
+drive	inspect.motor-pulley.bbox	14.0000,76.0000,76.0000
+drive	inspect.motor-pulley.counts	(20,31,15,19,1,1) solids 1
+drive	inspect.motor-pulley.faces	cone 2, cylinder 6, plane 7
+drive	inspect.motor-pulley.seams	7
+drive	inspect.motor-pulley.step.bored.agrees	yes
+drive	inspect.motor-pulley.step.bored.counts	(4,6,4,6,1,1) solids 1
+drive	inspect.motor-pulley.step.bored.faces	cylinder 2, plane 2
+drive	inspect.motor-pulley.step.bored.seams	2
+drive	inspect.motor-pulley.step.bored.volume	61355.3045
+drive	inspect.motor-pulley.step.grooved.agrees	yes
+drive	inspect.motor-pulley.step.grooved.counts	(12,20,12,16,1,1) solids 1
+drive	inspect.motor-pulley.step.grooved.faces	cone 2, cylinder 6, plane 4
+drive	inspect.motor-pulley.step.grooved.seams	8
+drive	inspect.motor-pulley.step.grooved.volume	39696.1176
+drive	inspect.motor-pulley.step.keyed.agrees	yes
+drive	inspect.motor-pulley.step.keyed.counts	(20,31,15,19,1,1) solids 1
+drive	inspect.motor-pulley.step.keyed.faces	cone 2, cylinder 6, plane 7
+drive	inspect.motor-pulley.step.keyed.seams	7
+drive	inspect.motor-pulley.step.keyed.volume	39519.1024
+drive	inspect.motor-pulley.step.pulley.agrees	yes
+drive	inspect.motor-pulley.step.pulley.counts	(2,3,3,3,1,0) solids 1
+drive	inspect.motor-pulley.step.pulley.faces	cylinder 1, plane 2
+drive	inspect.motor-pulley.step.pulley.seams	1
+drive	inspect.motor-pulley.step.pulley.volume	63510.4371
+drive	inspect.motor-pulley.step.recessed.agrees	yes
+drive	inspect.motor-pulley.step.recessed.counts	(8,12,8,12,1,1) solids 1
+drive	inspect.motor-pulley.step.recessed.faces	cylinder 4, plane 4
+drive	inspect.motor-pulley.step.recessed.seams	4
+drive	inspect.motor-pulley.step.recessed.volume	53636.4114
+drive	inspect.motor-pulley.volume	39519.1024
+drive	inspect.motor.agrees	yes
+drive	inspect.motor.bbox	162.0000,120.0000,120.0000
+drive	inspect.motor.counts	(22,33,16,27,1,4) solids 1
+drive	inspect.motor.faces	cylinder 7, plane 9
+drive	inspect.motor.seams	7
+drive	inspect.motor.step.motor.agrees	yes
+drive	inspect.motor.step.motor.counts	(22,33,16,27,1,4) solids 1
+drive	inspect.motor.step.motor.faces	cylinder 7, plane 9
+drive	inspect.motor.step.motor.seams	7
+drive	inspect.motor.step.motor.volume	741019.8513
+drive	inspect.motor.volume	741019.8513
+drive	instance.motor-1	drive-motor ok bbox Some(([-204.0, 60.0, 60.0], [-42.0, 180.0, 180.0])) volume Some(741019.8513)
+drive	instance.mount-1	mount ok bbox Some(([-72.0, 40.0, 30.0], [0.0, 200.0, 196.0])) volume Some(540387.6128)
+drive	instance.pulley-1	motor-pulley ok bbox Some(([-58.0, 82.0, 82.0], [-44.0, 158.0, 158.0])) volume Some(39519.1024)
+drive	interface.motor-groove	exposed from `pulley-1`: resolved in its part's own build
+drive	interface.mount-bolts	exposed from `mount-1`: resolved in its part's own build
+drive	interface.mount-foot	exposed from `mount-1`: resolved in its part's own build
+drive	interface.shaft	exposed from `motor-1`: resolved in its part's own build
+drive	interference.motor-1.pulley-1	0.0000 interferes false
+drive	interference.mount-1.motor-1	0.0000 interferes false
+drive	interference.mount-1.pulley-1	0.0000 interferes false
+drive	kernel_budget	8/200 shared 0 repeated 3
+drive	liveness	resolved 37 ambiguous 0 lost 0 pending 0 needs-rehearsal 10
+drive	needs-rehearsal.drive-motor.motor	Imported
+drive	needs-rehearsal.motor-pulley.bored	NeedsRehearsal(BooleanWithBase)
+drive	needs-rehearsal.motor-pulley.grooved	NeedsRehearsal(BooleanWithBase)
+drive	needs-rehearsal.motor-pulley.keyed	NeedsRehearsal(BooleanWithBase)
+drive	needs-rehearsal.motor-pulley.recessed	NeedsRehearsal(BooleanWithBase)
+drive	needs-rehearsal.mount.base	NeedsRehearsal(BooleanWithBase)
+drive	needs-rehearsal.mount.foot-bolted	NeedsRehearsal(BooleanWithBase)
+drive	needs-rehearsal.mount.motor-bolted	NeedsRehearsal(BooleanWithBase)
+drive	needs-rehearsal.mount.plate	NeedsRehearsal(BooleanWithBase)
+drive	needs-rehearsal.mount.shaft-clear	NeedsRehearsal(BooleanWithBase)
+drive	status	built
 drive-cap	body.bbox	120.0000,120.0000,10.0000
 drive-cap	body.solids	1
 drive-cap	body.valid	true
