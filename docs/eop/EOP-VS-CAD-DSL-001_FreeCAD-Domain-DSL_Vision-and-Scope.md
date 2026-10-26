@@ -541,6 +541,14 @@ Observed trap (T1.3/T2.1 receipts and this map): TechDraw's own App code builds 
 
 | Capability | What the DSL does today | Where it is | Ruled |
 | --- | --- | --- | --- |
+| A thread's callout in a part's own view or section | Refused at check (`NoCallout`): a callout is one instance's threaded interface seen side-on in a view of the assembly; a part's view dimensions the faces it draws and draws no designation | `dimension` (`cad-vocab`, drawing pack) | ruled 2026-10-26 on cad-core-018: stands |
+| Edge-on circles in a general view, everywhere they appear | Lost in the view; drawn in the section (the "turned part's lengths" row) | `resolve_in_section` | carried to T7, when the toolroom lathe hits it |
+| `walls-of` on history complete (two equal coaxial holes) | Ambiguous; the second pattern is turned off the first's line | `select` | carried to T7 |
+| A cone face as the round of an `axis` interface | Refused: a cone is no round; the quill's socket is offered by its edge | `expose` | carried to T7 (the receiver taper, §5.9) |
+| `nearest` to a side face with earlier pads' sides in play; `walls-of largest` over a through dovetail; a second face sketch on a notched face; a face sketch's frame on a merged face and its sign | Ambiguous at check, each saying why | `select`, `sketch` | carried to T7, each when a part needs it |
+| A bolt layout of one (`:count 1 off`, no pitch circle); a slot as a bolt layout | Refused at check | `expose` | carried to T7 (§5.6 clamp matrix will say which) |
+| A groove whose journal runs past the solid's ends; a `through` pocket cutting every solid in its way; coplanar fused faces merging; a mirror pair on an import | Each refused or Ambiguous at check, saying why | `feature`, `select` | carried to T7 |
+| A view's extent at check from a made sub-assembly's last known box; the slanted-line solver order | Findings, not shown to be substrate; no Appendix A line | the board | carried; a row until proven |
 | An assembly-level cut (bearing bores line-bored in situ; half-bores lapped on their base) | Not sayable: every feature is a part's own, in the part's frame | `feature` pack | T7.1 — `machined`, ruled at entry (brief §3.1, §5.5) |
 | A dowel pair as one location (one round, one relieved dowel) | Two `pressed` dowels and a face on one pair are refused as over-constrained (6+6+3) | the joint reader (`cad-board`, mate.rs) | T7.2 — the dowel-pair row, no word (brief §5.5) |
 | A freedom locked at a nominal (a swivel clamped at an angle) | A `place` nominal sets the angle, but the mobility report counts the freedom the clamped machine has not | the joint reader; the mobility report | T7.3 — the locked-freedom row, no word (brief §5.8) |
