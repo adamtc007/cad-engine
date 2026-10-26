@@ -27,8 +27,8 @@ tool-post-1.tool-seat expose :kind face :as tool-seat                       ( in
 \ bill as a table; a section across the dovetail at 1:1 on the plane of the tongue's side (y 60), the top view cut and
 \ seen from below (the front), where the dovetail, the tongue in it, the T-slot and its nut are drawn; the slide's
 \ height (the dovetail's floor to the cross-slide's top, 28) on the front view and the tool's seat above the way (118,
-\ a 12 mm tool's top on the centre's 130) on the end view. The dovetail's angle is not dimensioned: a dimension is a
-\ distance or a diameter, no angle (a proposal on cad-core-013). DXF headless.
+\ a 12 mm tool's top on the centre's 130) on the end view; and the dovetail's angle on the front view, its floor to
+\ its left flank, the flank rising 8 over 4: 63.43° (T6.6, cad-core-013 ruling 1). DXF headless.
 bom                                                                                       ( -- )
 sheet :size A3 :title "Carriage" :number "CA-ASM-001" :revision "A" :date "2026-10-25" :drawn-by "cad-engine" :as drawing  ( -- sheet )
 assembly drawing views :from front top right :scale 1:2 :at 100 mm 110 mm :as carriage-views  ( assembly sheet -- views )
@@ -39,4 +39,5 @@ carriage-views top-of section-view :through saddle-1 interface tongue-side :from
 drawing bom-table :at 120 mm 40 mm :as parts-list                                         ( sheet -- )
 saddle-1.dovetail-floor cross-slide-1.top carriage-views front-of dimension :kind distance-y :offset 60 mm 0 mm :as slide-height  ( interface interface view -- )
 saddle-1.way-face tool-post-1.tool-seat carriage-views right-of dimension :kind distance-y :offset -60 mm 0 mm :as seat-height     ( interface interface view -- )
+saddle-1.dovetail-floor saddle-1.dovetail carriage-views front-of dimension :kind angle :offset 0 mm -40 mm :as dovetail-angle  ( interface interface view -- )
 drawing export :as dxf :to carriage.dxf                                                   ( sheet -- )

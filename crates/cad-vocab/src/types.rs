@@ -91,7 +91,7 @@ pub enum Ty {
     /// A sheet size (`A4`): only as a named value.
     SheetSize,
     /// What a dimension measures (`distance`, `distance-x`, `distance-y`,
-    /// `diameter`, `radius`): only as a named value.
+    /// `diameter`, `radius`, `angle`): only as a named value.
     DimensionKind,
     /// Which side of its base view a section is seen from (`left`, `right`,
     /// `above`, `below`): only as a named value.
@@ -256,9 +256,14 @@ impl Ty {
             Ty::Fit => Some(&cad_board::api::assembly::FIT_CLASSES),
             Ty::Projection | Ty::Projections => Some(&["front", "top", "right"]),
             Ty::SheetSize => Some(&["A4", "A3"]),
-            Ty::DimensionKind => {
-                Some(&["distance", "distance-x", "distance-y", "diameter", "radius"])
-            }
+            Ty::DimensionKind => Some(&[
+                "distance",
+                "distance-x",
+                "distance-y",
+                "diameter",
+                "radius",
+                "angle",
+            ]),
             Ty::DimensionSide => Some(&["below", "above", "left", "right"]),
             Ty::SectionSide => Some(&["left", "right", "above", "below"]),
             Ty::ExportFormat => Some(&["dxf", "svg", "pdf", "step", "stl", "fcstd"]),

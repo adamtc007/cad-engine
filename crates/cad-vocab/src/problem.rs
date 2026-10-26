@@ -921,9 +921,11 @@ impl ProblemKind {
                     Unmeasurable::SideOnOneElement => "a side places a dimension drawn between two lines, and this one is drawn on one element".to_owned(),
                     Unmeasurable::NotCut => "in a section it is drawn on the cut of a bore, a cylinder whose axis lies in the section's plane".to_owned(),
                     Unmeasurable::NotDrawnAsOne => "in a view of the assembly an interface is dimensioned where the view draws it as one thing: a face seen edge-on, a bore or journal seen end-on".to_owned(),
-                    Unmeasurable::BetweenNeedsAnAxis => "between two instances' interfaces it is a distance across or up the view (`distance-x`, `distance-y`)".to_owned(),
+                    Unmeasurable::BetweenNeedsAnAxis => "between two instances' interfaces it is a distance across or up the view (`distance-x`, `distance-y`), or the angle between two faces seen edge-on (`angle`)".to_owned(),
+                    Unmeasurable::NoAngle => "an angle is between two straight lines the view draws that meet, and these are not two, not straight, or parallel".to_owned(),
                 };
-                format!("the dimension `{dimension}` is a {kind}, and {why}")
+                let a = if kind.starts_with('a') { "an" } else { "a" };
+                format!("the dimension `{dimension}` is {a} {kind}, and {why}")
             }
             ProblemKind::NotAFacePair { word, detail } => {
                 format!("`{word}` is midway between two parallel planar faces: {detail}")

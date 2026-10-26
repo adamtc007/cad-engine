@@ -1910,4 +1910,86 @@ mod tests {
             Err(Unmeasurable::NotSquare)
         );
     }
+    /// The angle between two instances' faces seen edge-on (T6.6): a
+    /// dovetail's floor and its flank rising 8 over 4, in the front view,
+    /// 63.43° where they meet, drawn on the view's edge along each; two
+    /// parallel faces make no angle; a face the view draws no edge along is
+    /// Lost.
+    #[test]
+    fn an_angle_between_two_faces_seen_edge_on_is_resolved_in_the_view() {
+        use crate::assembly::PlaneSite;
+        let face = |from: [f64; 3], to: [f64; 3], normal: [f64; 3]| {
+            InterfaceGeometry::Plane(PlaneSite {
+                origin: from,
+                normal,
+                outline: vec![
+                    Curve::Line { from, to },
+                    Curve::Line {
+                        from: [from[0], 100.0, from[2]],
+                        to: [to[0], 100.0, to[2]],
+                    },
+                ],
+            })
+        };
+        let s = 5f64.sqrt();
+        let floor = face([48.0, 0.0, 23.0], [72.0, 0.0, 23.0], [0.0, 0.0, 1.0]);
+        let flank = face(
+            [48.0, 0.0, 23.0],
+            [52.0, 0.0, 31.0],
+            [2.0 / s, 0.0, -1.0 / s],
+        );
+        let view = View::of_assembly("front", SheetId(0), Projection::Front, 0.5, [90.0, 140.0]);
+        let edge = |n: &str, from: [f64; 2], to: [f64; 2]| {
+            ViewEdge::new(ElementName::new(n), Curve2::Line { from, to })
+        };
+        let g = ViewGeometry::new(
+            [0.0; 3],
+            vec![
+                edge("Edge0", [48.0, 23.0], [72.0, 23.0]),
+                edge("Edge1", [52.0, 31.0], [48.0, 23.0]),
+                edge("Edge2", [0.0, 0.0], [120.0, 0.0]),
+                // another instance's edge drawn over the floor's: one line
+                edge("Edge3", [72.0, 23.0], [48.0, 23.0]),
+            ],
+            Vec::new(),
+        );
+        let r = resolve_between(&view, &g, DimensionKind::Angle, [&floor, &flank]).unwrap();
+        let Resolution::Resolved(in_view) = r else {
+            panic!("{r:?}");
+        };
+        let names: Vec<&str> = in_view
+            .view_refs()
+            .iter()
+            .map(ElementName::as_str)
+            .collect();
+        assert_eq!(names, ["Edge0", "Edge1"]);
+        assert!((in_view.value() - 8f64.atan2(4.0).to_degrees()).abs() <= 1e-9);
+        assert_eq!(in_view.drawn_as(), DimensionKind::Angle);
+        assert_eq!(
+            resolve_between(&view, &g, DimensionKind::Angle, [&floor, &floor]),
+            Err(Unmeasurable::NoAngle)
+        );
+        let bare = ViewGeometry::new([0.0; 3], g.edges[..1].to_vec(), Vec::new());
+        assert!(matches!(
+            resolve_between(&view, &bare, DimensionKind::Angle, [&floor, &flank]),
+            Ok(Resolution::Lost(_))
+        ));
+        // the flank drawn on past the face, where another instance's flank
+        // runs on in line with it: the same line
+        let mut further = g.clone();
+        further.edges[1] = edge("Edge1", [54.0, 35.0], [48.0, 23.0]);
+        assert!(matches!(
+            resolve_between(&view, &further, DimensionKind::Angle, [&floor, &flank]),
+            Ok(Resolution::Resolved(_))
+        ));
+        // a piece of the floor's line drawn apart from it: two readings
+        let mut pieces = g.clone();
+        pieces.edges.push(edge("Edge4", [60.0, 23.0], [72.0, 23.0]));
+        assert!(matches!(
+            resolve_between(&view, &pieces, DimensionKind::Angle, [&floor, &flank]),
+            Ok(Resolution::Ambiguous(_))
+        ));
+        // drawn where the lines meet, on no side
+        assert!(!DimensionSide::Below.suits(DimensionKind::Angle));
+    }
 }

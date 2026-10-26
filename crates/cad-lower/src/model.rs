@@ -416,6 +416,7 @@ pub enum DimKind {
     DistanceY,
     Diameter,
     Radius,
+    Angle,
 }
 
 /// A dimension in a view, measured true: on the view's edge or vertices

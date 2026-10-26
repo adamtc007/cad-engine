@@ -852,13 +852,23 @@ impl Machine<'_> {
         let detail = match &resolution {
             Resolution::Resolved(_) | Resolution::Pending(_) => None,
             Resolution::Ambiguous(c) => Some(format!(
-                "it can be read {} ways in view `{}`: several of the view's vertices lie where it is drawn",
+                "it can be read {} ways in view `{}`: several of the view's {} lie where it is drawn",
                 c.as_slice().len(),
-                view.name()
+                view.name(),
+                if d.kind() == DimensionKind::Angle {
+                    "edges"
+                } else {
+                    "vertices"
+                }
             )),
             Resolution::Lost(_) => Some(format!(
-                "it is lost in view `{}`: the view draws no vertex where it is drawn",
-                view.name()
+                "it is lost in view `{}`: the view draws no {} where it is drawn",
+                view.name(),
+                if d.kind() == DimensionKind::Angle {
+                    "edge along one of its faces"
+                } else {
+                    "vertex"
+                }
             )),
         };
         if let Err(err) = self.board.set_resolution(id, resolution) {

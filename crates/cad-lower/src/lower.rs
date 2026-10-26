@@ -704,7 +704,8 @@ pub(crate) fn lower_drawing(
                     DimensionKind::DistanceX
                     | DimensionKind::Distance
                     | DimensionKind::Diameter
-                    | DimensionKind::Radius => DimKind::DistanceX,
+                    | DimensionKind::Radius
+                    | DimensionKind::Angle => DimKind::DistanceX,
                 },
                 view_refs: stub
                     .view_refs()
@@ -747,7 +748,11 @@ pub(crate) fn lower_drawing(
             name: claim(d.name())?,
             page: page_of(view.sheet()).unwrap_or_default(),
             view: object_name(view.name()),
-            measured: if in_view.projected() || along_the_axis {
+            // an angle is measured between the view's two edges, as drawn
+            measured: if in_view.projected()
+                || along_the_axis
+                || in_view.drawn_as() == DimensionKind::Angle
+            {
                 Measured::Projected
             } else {
                 Measured::True
@@ -764,6 +769,7 @@ pub(crate) fn lower_drawing(
                 DimensionKind::DistanceY => DimKind::DistanceY,
                 DimensionKind::Diameter => DimKind::Diameter,
                 DimensionKind::Radius => DimKind::Radius,
+                DimensionKind::Angle => DimKind::Angle,
             },
             view_refs: in_view
                 .view_refs()

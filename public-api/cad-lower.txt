@@ -78,6 +78,7 @@ pub const cad_lower::api::assembly::CONTAINER: &str
 pub fn cad_lower::api::assembly::lower_assembly(&cad_board::board::Board, &cad_vocab::program::Program, &alloc::collections::btree::map::BTreeMap<alloc::string::String, cad_lower::api::assembly::PartDocument>) -> core::result::Result<cad_lower::api::assembly::Assembly, cad_lower::api::lower::LowerError>
 pub mod cad_lower::api::drawing
 pub enum cad_lower::api::drawing::DimKind
+pub cad_lower::api::drawing::DimKind::Angle
 pub cad_lower::api::drawing::DimKind::Diameter
 pub cad_lower::api::drawing::DimKind::Distance
 pub cad_lower::api::drawing::DimKind::DistanceX

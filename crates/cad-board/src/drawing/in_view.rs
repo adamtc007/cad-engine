@@ -248,8 +248,11 @@ pub enum Unmeasurable {
     /// seen end-on (its circle's centre).
     NotDrawnAsOne,
     /// Between two instances' interfaces a dimension is a distance across
-    /// or up the view.
+    /// or up the view, or the angle between them.
     BetweenNeedsAnAxis,
+    /// An angle is between two straight lines the view draws that meet:
+    /// these are not two, not straight, or parallel.
+    NoAngle,
 }
 
 /// A 3D edge as the view would draw it, how near the viewer it lies, and for
@@ -511,6 +514,7 @@ pub fn resolve_in_view(
             DimensionKind::Distance | DimensionKind::Diameter | DimensionKind::Radius => {
                 return Err(Unmeasurable::FaceOnNeedsAnAxis);
             }
+            DimensionKind::Angle => return Err(Unmeasurable::NoAngle),
         };
         // edges square to the axis measured along, each at one place on it
         let square: Vec<(f64, Projected)> = boundary(shape, &face.name)
@@ -647,9 +651,10 @@ pub fn resolve_in_view(
                 // a true length is the solid's, whatever the view foreshortens
                 DimensionKind::Distance => line.length,
                 DimensionKind::DistanceX => (to[0] - from[0]).abs(),
-                DimensionKind::DistanceY | DimensionKind::Diameter | DimensionKind::Radius => {
-                    (to[1] - from[1]).abs()
-                }
+                DimensionKind::DistanceY
+                | DimensionKind::Diameter
+                | DimensionKind::Radius
+                | DimensionKind::Angle => (to[1] - from[1]).abs(),
             };
             (vec![on_edge(front)], value)
         }
@@ -676,7 +681,10 @@ pub fn resolve_in_view(
                     }
                     other_axis(k)
                 }
-                DimensionKind::Distance | DimensionKind::Diameter | DimensionKind::Radius => {
+                DimensionKind::Distance
+                | DimensionKind::Diameter
+                | DimensionKind::Radius
+                | DimensionKind::Angle => {
                     let unit = |[(a, _), (b, _)]: [(Vec3, [f64; 2]); 2]| {
                         let d = sub(b, a);
                         let n = dot(d, d).sqrt();
@@ -711,7 +719,10 @@ pub fn resolve_in_view(
             let value = match kind {
                 DimensionKind::DistanceX => (f.1[0] - g.1[0]).abs(),
                 DimensionKind::DistanceY => (f.1[1] - g.1[1]).abs(),
-                DimensionKind::Distance | DimensionKind::Diameter | DimensionKind::Radius => {
+                DimensionKind::Distance
+                | DimensionKind::Diameter
+                | DimensionKind::Radius
+                | DimensionKind::Angle => {
                     // parallel lines: the feet measure their distance apart
                     // only if the one is square across from the other
                     let [(a, _), (b, _)] = first;
@@ -729,6 +740,17 @@ pub fn resolve_in_view(
             };
             (feet.into_iter().map(|(_, p)| p).collect(), value)
         }
+        // two edges the view draws as lines, the angle between them where
+        // they meet
+        (DimensionKind::Angle, [one, two]) => {
+            let line = |front: &[&Projected]| match front.first().map(|q| q.curve) {
+                Some(Curve2::Line { from, to }) => Ok([from, to]),
+                Some(Curve2::Circle { .. } | Curve2::Other) | None => Err(Unmeasurable::NoAngle),
+            };
+            let value = angle([line(one)?, line(two)?], tol)?;
+            (vec![on_edge(one), on_edge(two)], value)
+        }
+        (DimensionKind::Angle, _) => return Err(Unmeasurable::NoAngle),
         (_, many) => return Err(Unmeasurable::EdgeCount(many.len())),
     };
     let base = set.base();
@@ -1003,15 +1025,16 @@ pub fn resolve_between(
     ends: [&InterfaceGeometry; 2],
 ) -> Result<Resolution<InView>, Unmeasurable> {
     let Measure { kind, side } = measure.into();
+    // the report's precision, at the least: placed geometry is a sum of turns
+    let tol = view.tolerance().max(1e-6);
     let k = match kind {
         DimensionKind::DistanceX => 0,
         DimensionKind::DistanceY => 1,
+        DimensionKind::Angle => return angle_between(view, geometry, ends, tol),
         DimensionKind::Distance | DimensionKind::Diameter | DimensionKind::Radius => {
             return Err(Unmeasurable::BetweenNeedsAnAxis);
         }
     };
-    // the report's precision, at the least: placed geometry is a sum of turns
-    let tol = view.tolerance().max(1e-6);
     let along = other_axis(k);
     let (axis, high) = side.map_or((along, false), DimensionSide::end);
     if axis != along {
@@ -1073,6 +1096,119 @@ pub fn resolve_between(
         )),
         _ => Err(Unmeasurable::NotDrawnAsOne),
     }
+}
+
+/// The angle, in degrees, between two lines of a view where they meet, as
+/// TechDraw's `Angle` measures it between two edges: from the point the
+/// lines meet out to each line's further end. Refused for parallel lines.
+fn angle([a, b]: [[[f64; 2]; 2]; 2], tol: f64) -> Result<f64, Unmeasurable> {
+    let dir = |[p, q]: [[f64; 2]; 2]| [q[0] - p[0], q[1] - p[1]];
+    let (u, v) = (dir(a), dir(b));
+    let det = u[0] * v[1] - u[1] * v[0];
+    let (lu, lv) = (u[0].hypot(u[1]), v[0].hypot(v[1]));
+    if lu <= tol || lv <= tol || (det / (lu * lv)).abs() <= TOL {
+        return Err(Unmeasurable::NoAngle);
+    }
+    // where the lines meet: a[0] + t u on b's line
+    let w = [b[0][0] - a[0][0], b[0][1] - a[0][1]];
+    let t = (w[0] * v[1] - w[1] * v[0]) / det;
+    let apex = [a[0][0] + t * u[0], a[0][1] + t * u[1]];
+    let out = |[p, q]: [[f64; 2]; 2]| {
+        let far = |e: [f64; 2]| (e[0] - apex[0]).hypot(e[1] - apex[1]);
+        let e = if far(q) >= far(p) { q } else { p };
+        [e[0] - apex[0], e[1] - apex[1]]
+    };
+    let (x, y) = (out(a), out(b));
+    let cos = (x[0] * y[0] + x[1] * y[1]) / (x[0].hypot(x[1]) * y[0].hypot(y[1]));
+    Ok(cos.clamp(-1.0, 1.0).acos().to_degrees())
+}
+
+/// The angle between an interface of each of two instances, each a face
+/// seen edge-on (T6.6, cad-core-013 ruling 1): the line each draws in the
+/// view runs square to its normal in the view's plane, and the board's
+/// number is the angle between the two lines where they meet. It is drawn
+/// on the view's edges that lie along each line and share some of its
+/// length (an edge the view draws further, where another instance's face
+/// runs on in line with it, reads the same angle), matched by coincidence:
+/// none is Lost-in-view; several that draw the one curve (two instances'
+/// edges drawn over each other, a part flush with another) are one line of
+/// the drawing, read by the first the view names; several different ones,
+/// Ambiguous. Measured in the view.
+fn angle_between(
+    view: &View,
+    geometry: &ViewGeometry,
+    ends: [&InterfaceGeometry; 2],
+    tol: f64,
+) -> Result<Resolution<InView>, Unmeasurable> {
+    let mut lines = Vec::with_capacity(2);
+    for g in ends {
+        match drawn(view, geometry.centre, g, tol) {
+            Some(Drawn::Line(p, q)) => lines.push([p, q]),
+            Some(Drawn::Centre(_)) | None => return Err(Unmeasurable::NotDrawnAsOne),
+        }
+    }
+    let [one, two] = lines.as_slice() else {
+        return Err(Unmeasurable::NotDrawnAsOne);
+    };
+    let value = angle([*one, *two], tol)?;
+    let picks: Vec<Vec<ElementName>> = [one, two]
+        .iter()
+        .map(|l| {
+            geometry
+                .edges
+                .iter()
+                .filter(|e| overlaps(&e.curve, **l, tol))
+                .fold(Vec::<&ViewEdge>::new(), |mut kept, e| {
+                    if !kept.iter().any(|o| o.curve.same(&e.curve, tol)) {
+                        kept.push(e);
+                    }
+                    kept
+                })
+                .into_iter()
+                .map(|e| e.name.clone())
+                .collect()
+        })
+        .collect();
+    if picks.iter().any(Vec::is_empty) {
+        return Ok(Resolution::Lost(LostReason::NoMatch));
+    }
+    let reading = |view_refs: Vec<ElementName>| InView {
+        view_refs,
+        base: None,
+        refs: Vec::new(),
+        value,
+        drawn_as: DimensionKind::Angle,
+    };
+    match picks.as_slice() {
+        [a, b] => Ok(Resolution::from_matches(
+            a.iter()
+                .flat_map(|v| b.iter().map(move |w| reading(vec![v.clone(), w.clone()])))
+                .collect(),
+        )),
+        _ => Err(Unmeasurable::NotDrawnAsOne),
+    }
+}
+
+/// Whether a view's edge is a line on the line through `ab` sharing some
+/// of the segment's length.
+fn overlaps(curve: &Curve2, [a, b]: [[f64; 2]; 2], tol: f64) -> bool {
+    let Curve2::Line { from, to } = *curve else {
+        return false;
+    };
+    let d = [b[0] - a[0], b[1] - a[1]];
+    let len = d[0].hypot(d[1]);
+    if len <= tol {
+        return false;
+    }
+    let at = |p: [f64; 2]| {
+        let w = [p[0] - a[0], p[1] - a[1]];
+        (
+            (w[0] * d[0] + w[1] * d[1]) / len,
+            (w[0] * d[1] - w[1] * d[0]).abs() / len,
+        )
+    };
+    let ((s, off_s), (t, off_t)) = (at(from), at(to));
+    off_s <= tol && off_t <= tol && s.max(t).min(len) - s.min(t).max(0.0) > tol
 }
 
 /// A line of a view: each end in the solid and in the view.
@@ -1297,6 +1433,7 @@ fn resolve_in_section(
             other_axis(along),
         ),
         DimensionKind::Radius => return Err(Unmeasurable::NotACircle),
+        DimensionKind::Angle => return Err(Unmeasurable::NoAngle),
     };
     if k == along || run(two) != along {
         return Err(Unmeasurable::NotSquare);
@@ -1353,7 +1490,8 @@ fn resolve_in_section(
         DimensionKind::DistanceX
         | DimensionKind::DistanceY
         | DimensionKind::Diameter
-        | DimensionKind::Radius => (coord(*f, k) - coord(*g, k)).abs(),
+        | DimensionKind::Radius
+        | DimensionKind::Angle => (coord(*f, k) - coord(*g, k)).abs(),
     };
     Ok(Resolution::Resolved(InView {
         view_refs,

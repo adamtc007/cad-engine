@@ -225,6 +225,16 @@ fn the_carriage_is_billed_ballooned_sectioned_and_dimensioned() {
         let d = o.dimensions().iter().find(|d| d.name == name).unwrap();
         assert_eq!((d.predicted, d.measured), (Some(v), Some(v)), "{d:?}");
     }
+    // the dovetail's angle (T6.6): its floor to its flank, rising 8 over 4,
+    // predicted from the two faces as the view draws them and read back
+    let d = o
+        .dimensions()
+        .iter()
+        .find(|d| d.name == "dovetail-angle")
+        .unwrap();
+    let flank = 8f64.atan2(4.0).to_degrees();
+    let near = |v: Option<f64>, tol: f64| v.is_some_and(|v| (v - flank).abs() <= tol);
+    assert!(near(d.predicted, 1e-9) && near(d.measured, 1e-6), "{d:?}");
     assert!(Path::new("target/carriage-out/drawn/carriage.dxf").is_file());
     let doc = common::normalised(Path::new("target/carriage-out/drawn/Assembly.FCStd"));
     assert!(

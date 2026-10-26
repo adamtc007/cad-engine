@@ -1765,13 +1765,14 @@ impl core::fmt::Debug for cad_board::api::drawing::DimensionFact
 pub fn cad_board::api::drawing::DimensionFact::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::drawing::DimensionFact
 pub enum cad_board::api::drawing::DimensionKind
+pub cad_board::api::drawing::DimensionKind::Angle
 pub cad_board::api::drawing::DimensionKind::Diameter
 pub cad_board::api::drawing::DimensionKind::Distance
 pub cad_board::api::drawing::DimensionKind::DistanceX
 pub cad_board::api::drawing::DimensionKind::DistanceY
 pub cad_board::api::drawing::DimensionKind::Radius
 impl cad_board::api::drawing::DimensionKind
-pub const cad_board::api::drawing::DimensionKind::ALL: [cad_board::api::drawing::DimensionKind; 5]
+pub const cad_board::api::drawing::DimensionKind::ALL: [cad_board::api::drawing::DimensionKind; 6]
 pub fn cad_board::api::drawing::DimensionKind::name(self) -> &'static str
 pub fn cad_board::api::drawing::DimensionKind::parse(&str) -> core::option::Option<cad_board::api::drawing::DimensionKind>
 impl core::clone::Clone for cad_board::api::drawing::DimensionKind
@@ -1935,6 +1936,7 @@ pub cad_board::api::drawing::Unmeasurable::BetweenNeedsAnAxis
 pub cad_board::api::drawing::Unmeasurable::EdgeCount(usize)
 pub cad_board::api::drawing::Unmeasurable::FaceOnNeedsAnAxis
 pub cad_board::api::drawing::Unmeasurable::FeetNotOpposite
+pub cad_board::api::drawing::Unmeasurable::NoAngle
 pub cad_board::api::drawing::Unmeasurable::NotACircle
 pub cad_board::api::drawing::Unmeasurable::NotCut
 pub cad_board::api::drawing::Unmeasurable::NotDrawnAsOne

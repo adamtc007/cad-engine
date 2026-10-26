@@ -26,15 +26,19 @@ pub enum DimensionKind {
     DistanceY,
     Diameter,
     Radius,
+    /// The angle between two lines the view draws, in degrees: two faces
+    /// seen edge-on (T6.6, cad-core-013 ruling 1).
+    Angle,
 }
 
 impl DimensionKind {
-    pub const ALL: [DimensionKind; 5] = [
+    pub const ALL: [DimensionKind; 6] = [
         DimensionKind::Distance,
         DimensionKind::DistanceX,
         DimensionKind::DistanceY,
         DimensionKind::Diameter,
         DimensionKind::Radius,
+        DimensionKind::Angle,
     ];
 
     pub fn name(self) -> &'static str {
@@ -44,6 +48,7 @@ impl DimensionKind {
             DimensionKind::DistanceY => "distance-y",
             DimensionKind::Diameter => "diameter",
             DimensionKind::Radius => "radius",
+            DimensionKind::Angle => "angle",
         }
     }
 
@@ -97,13 +102,15 @@ impl DimensionSide {
 
     /// Whether a dimension of `kind` can be drawn on this side: one across
     /// is between lines that run up the view, one up between lines across
-    /// it; a true distance, a diameter or a radius depends on the lines.
+    /// it; a true distance, a diameter or a radius depends on the lines; an
+    /// angle is drawn where its two lines meet, on no side.
     pub fn suits(self, kind: DimensionKind) -> bool {
         let (axis, _) = self.end();
         match kind {
             DimensionKind::DistanceX => axis == 1,
             DimensionKind::DistanceY => axis == 0,
             DimensionKind::Distance | DimensionKind::Diameter | DimensionKind::Radius => true,
+            DimensionKind::Angle => false,
         }
     }
 }

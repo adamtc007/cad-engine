@@ -1001,7 +1001,7 @@ fn the_slides_swept_over_their_travels_interfere_nowhere() {
             .instances()
             .iter()
             .find(|i| i.name == "carriage-1")
-            .unwrap();
+            .unwrap_or_else(|| panic!("{:?}", o.failures()));
         assert_eq!(c.placement.at(), [x, 0.0, 140.0]);
         check("carriage along x", x, &[&o]);
     }
@@ -1023,7 +1023,7 @@ fn the_slides_swept_over_their_travels_interfere_nowhere() {
             .instances()
             .iter()
             .find(|i| i.name == "tailstock-1")
-            .unwrap();
+            .unwrap_or_else(|| panic!("{:?}", o.failures()));
         assert_eq!(t.placement.at(), [x, 0.0, 140.0]);
         check("tailstock along x", x, &[&o]);
     }
@@ -1045,7 +1045,7 @@ fn the_slides_swept_over_their_travels_interfere_nowhere() {
             .instances()
             .iter()
             .find(|i| i.name == "cross-slide-1")
-            .unwrap();
+            .unwrap_or_else(|| panic!("{:?}", own.failures()));
         assert_eq!(c.placement.at(), [0.0, y, 0.0]);
         check("cross-slide along y", y, &[&o, &own]);
     }

@@ -411,6 +411,7 @@ fn dim_type(k: DimKind) -> &'static str {
         DimKind::DistanceY => "DistanceY",
         DimKind::Diameter => "Diameter",
         DimKind::Radius => "Radius",
+        DimKind::Angle => "Angle",
     }
 }
 
