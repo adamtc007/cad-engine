@@ -126,21 +126,23 @@ fn vee(r0: f64, r1: f64, floor: f64) -> f64 {
 #[test]
 fn the_pulleys_share_a_groove_and_face_each_other_in_its_plane() {
     let pi = std::f64::consts::PI;
-    let names = ["bore", "groove", "key-side"];
+    let names = ["bore", "groove", "key-side", "hub-end"];
     let want = pi
         * (68.0_f64.powi(2) * 14.0 + 25.0_f64.powi(2) * 16.0
             - 15.0_f64.powi(2) * 30.0
             - (54.0_f64.powi(2) - 25.0_f64.powi(2)) * 7.0)
         - vee(60.0, 68.0, 4.0)
         - keyway_area(-4.0, 4.0, 15.0, 18.3) * 30.0;
+    // the spindle's also offers its hub's end, home on the spindle's step (T6.6)
     let spindle = drive_part("drive-pulley.cad", want, &names);
+    let names = &names[..3];
     let want = pi
         * (38.0_f64.powi(2) * 14.0
             - 7.0_f64.powi(2) * 14.0
             - (24.0_f64.powi(2) - 15.0_f64.powi(2)) * 7.0)
         - vee(30.0, 38.0, 4.0)
         - keyway_area(-3.5, 1.5, 7.0, 9.3) * 14.0;
-    let motor = drive_part("motor-pulley.cad", want, &names);
+    let motor = drive_part("motor-pulley.cad", want, names);
     for (o, pitch, bore) in [(&spindle, 120.0, 30.0), (&motor, 60.0, 14.0)] {
         use cad_board::api::{assembly::InterfaceId, core::Ops};
         let i = o.interfaces();
@@ -656,6 +658,9 @@ fn the_lathe_builds_what_is_determined_and_waits_on_the_rest() {
             ("drive-on-the-end", "solved"),
             ("drive-bolted", "solved"),
             ("driven", "solved"),
+            // the hub home on the spindle's step: with the press, it places the
+            // pulley along the axis (T6.6, cad-core-017 OQ2 (b))
+            ("pulley-home", "solved"),
             ("belted", "consistent"),
             ("key-seated", "solved"),
             ("key-sided", "solved"),
@@ -726,6 +731,7 @@ fn the_lathe_builds_what_is_determined_and_waits_on_the_rest() {
         ("feed-in-the-track", Phase::Settled),
         ("nut-on-the-carriage", Phase::Settled),
         ("driven", Phase::Settled),
+        ("pulley-home", Phase::Settled),
         ("belted", Phase::Settled),
         // a view the kernel drew is settled, whether or not anything is
         // dimensioned or ballooned on it, and its group with it

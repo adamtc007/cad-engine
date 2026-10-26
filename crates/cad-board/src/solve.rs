@@ -1911,6 +1911,75 @@ mod tests {
         assert!(why.message().contains("1.000 mm off"), "{}", why.message());
     }
 
+    /// Gap 7 as ruled (cad-core-017 OQ2 (b)): a journal pressed into a bore
+    /// is fixed, and a face on a shoulder on the same pair places it along
+    /// the axis (the pulley's hub on the spindle's step), not only verified
+    /// where it is drawn; pressed alone it stands where it is drawn. The
+    /// mobility is the same either way: fixed.
+    #[test]
+    fn a_pressed_pair_is_placed_along_its_axis_by_a_face_on_a_shoulder() {
+        let pressed = |b: &mut Board, seated: bool| {
+            let along_x = |name: &str, kind, point: Vec3| PartInterface {
+                geometry: Some(InterfaceGeometry::Cylinder(CylinderSite {
+                    direction: [1.0, 0.0, 0.0],
+                    diameter: 30.0,
+                    ..cylinder(point, 30.0)
+                })),
+                nominal: Some(30.0),
+                ..journal(name, kind, point)
+            };
+            let shoulder = PartInterface {
+                kind: InterfaceKind::Shoulder,
+                nominal: Some(36.0),
+                ..plane("step", [-28.0, 0.0, 0.0], [-1.0, 0.0, 0.0])
+            };
+            let spindle = made(
+                b,
+                "spindle",
+                vec![
+                    along_x("drive", InterfaceKind::Journal, [-58.0, 0.0, 0.0]),
+                    shoulder,
+                ],
+                [400.0, 30.0, 30.0],
+            );
+            // the pulley drawn 5 off along the axis: its hub's end at x −33
+            let pulley = made(
+                b,
+                "pulley",
+                vec![
+                    along_x("bore", InterfaceKind::Bore, [-63.0, 0.0, 0.0]),
+                    plane("hub-end", [-33.0, 0.0, 0.0], [1.0, 0.0, 0.0]),
+                ],
+                [30.0, 136.0, 136.0],
+            );
+            let spindle_1 = b.add_instance("spindle-1", spindle).unwrap();
+            let pulley_1 = b.add_instance("pulley-1", pulley).unwrap();
+            b.record_fact(spindle_1, InstanceFact::Ground).unwrap();
+            let m = Mate::pressed(
+                "driven",
+                offer(b, pulley_1, "bore"),
+                offer(b, spindle_1, "drive"),
+            )
+            .unwrap();
+            b.add(m).unwrap();
+            if seated {
+                mate(b, "home", (pulley_1, "hub-end"), (spindle_1, "step"));
+            }
+            pulley_1
+        };
+        let mut b = Board::new();
+        let p = pressed(&mut b, true);
+        assert_eq!(free(&b, p), (0, Vec::new()));
+        b.solve().unwrap();
+        assert_eq!(b.get(p).unwrap().placement().at(), [5.0, 0.0, 0.0]);
+        assert!(b.redundant_mates().is_empty(), "the face placed it");
+        let mut b = Board::new();
+        let p = pressed(&mut b, false);
+        assert_eq!(free(&b, p), (0, Vec::new()));
+        b.solve().unwrap();
+        assert_eq!(b.get(p).unwrap().placement().at(), [0.0, 0.0, 0.0]);
+    }
+
     /// The belt row (cad-core-015 ruling 1, T6.5): two shafts each turning
     /// in the frame (a journal in a bore with its shoulder on the top,
     /// revolute about z), each with a groove's face carrying its pitch

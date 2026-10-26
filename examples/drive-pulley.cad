@@ -58,3 +58,5 @@ bored.bore face-of expose :kind bore :nominal Ø30 mm :fit H7 :as bore          
 pulley.rim-end faces-of largest pulley.rim-back face-of mid-plane :as groove-plane               ( faces faces -- plane )
 groove-plane expose :kind face :pcd Ø120 mm :as groove                                           ( plane -- interface )
 keyed.3 face-of expose :kind face :as key-side                                                  ( faces -- interface )
+\ Its hub's end (grown for a later consumer, T6 rule 3: home against the spindle's step, placing it along the axis, T6.6).
+pulley.hub-end face-of expose :kind face :as hub-end                                             ( faces -- interface )

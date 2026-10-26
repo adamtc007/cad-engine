@@ -56,6 +56,7 @@ drive-1.mount-foot bed-1.left-end mate :as drive-on-the-end                 ( in
 drive-1.mount-bolts bed-1.motor-mount-bolts mate :as drive-bolted           ( interface interface -- )
 drive-pulley instance :as drive-pulley-1                                    ( part -- instance )
 drive-pulley-1.bore headstock-1.drive-end pressed :as driven                ( interface interface -- )
+drive-pulley-1.hub-end headstock-1.drive-step mate :as pulley-home          ( interface interface -- )
 drive-pulley-1.groove drive-1.motor-groove mate :as belted                  ( interface interface -- )
 drive-key instance :as key-1                                                ( part -- instance )
 key-1.seat headstock-1.key-floor mate :as key-seated                        ( interface interface -- )
