@@ -71,7 +71,7 @@ example	headstock
 status	built
 dimension.housing-length	Some(220.0) drawn Some("220.00 mm")
 dimension.centre-height	Some(110.0) drawn Some("110.00 mm")
-liveness	resolved 102 ambiguous 0 lost 0 pending 0 needs-rehearsal 6
+liveness	resolved 102 ambiguous 0 lost 0 pending 0 needs-rehearsal 5
 ```
 
 ## Run it

@@ -180,7 +180,7 @@ As the build records them, which `demos/run.sh` and `cad-mcp demo` hold the buil
 ```facts
 example	lathe
 status	built
-liveness	resolved 91 ambiguous 0 lost 0 pending 0 needs-rehearsal 13
+liveness	resolved 91 ambiguous 0 lost 0 pending 0 needs-rehearsal 12
 ```
 
 ## Run it

@@ -1163,10 +1163,9 @@ drive	interference.mount-1.motor-1.distance	0.0000 touching true
 drive	interference.mount-1.pulley-1	0.0000 interferes false
 drive	interference.mount-1.pulley-1.distance	2.0000 touching false
 drive	kernel_budget	11/200 shared 0 repeated 4
-drive	liveness	resolved 25 ambiguous 0 lost 0 pending 0 needs-rehearsal 9
+drive	liveness	resolved 25 ambiguous 0 lost 0 pending 0 needs-rehearsal 8
 drive	needs-rehearsal.motor-pulley.bored	NeedsRehearsal(BooleanWithBase)
 drive	needs-rehearsal.motor-pulley.grooved	NeedsRehearsal(BooleanWithBase)
-drive	needs-rehearsal.motor-pulley.keyed	NeedsRehearsal(BooleanWithBase)
 drive	needs-rehearsal.motor-pulley.recessed	NeedsRehearsal(BooleanWithBase)
 drive	needs-rehearsal.mount.base	NeedsRehearsal(BooleanWithBase)
 drive	needs-rehearsal.mount.foot-bolted	NeedsRehearsal(BooleanWithBase)
@@ -1417,7 +1416,7 @@ drive-pulley	fcstd.vee.Shape.Map.txt	ff5751814c4cd855
 drive-pulley	fcstd.vee.Shape.brp	9b29598d13b57ccd
 drive-pulley	feature.bored	settled (6,9,6,9,1,1) solids 1
 drive-pulley	feature.grooved	settled (14,23,14,19,1,1) solids 1
-drive-pulley	feature.keyed	settled (22,34,17,22,1,1) solids 1
+drive-pulley	feature.keyed	predicted (22,34,17,22,1,1) solids 1
 drive-pulley	feature.pulley	predicted (4,6,5,6,1,0) solids 1
 drive-pulley	feature.recessed	settled (10,15,10,15,1,1) solids 1
 drive-pulley	inspect.agrees	yes
@@ -1456,10 +1455,9 @@ drive-pulley	interface.groove	resolved to Face1
 drive-pulley	interface.hub-end	resolved to Face15
 drive-pulley	interface.key-side	resolved to Face13
 drive-pulley	kernel_budget	2/200 shared 0 repeated 0
-drive-pulley	liveness	resolved 10 ambiguous 0 lost 0 pending 0 needs-rehearsal 4
+drive-pulley	liveness	resolved 10 ambiguous 0 lost 0 pending 0 needs-rehearsal 3
 drive-pulley	needs-rehearsal.bored	NeedsRehearsal(BooleanWithBase)
 drive-pulley	needs-rehearsal.grooved	NeedsRehearsal(BooleanWithBase)
-drive-pulley	needs-rehearsal.keyed	NeedsRehearsal(BooleanWithBase)
 drive-pulley	needs-rehearsal.recessed	NeedsRehearsal(BooleanWithBase)
 drive-pulley	status	built
 feed	assembly	4 instances, volume 254080.7624, dof AssemblyDofFacts { instances: 4, grounded: 2, removed: 10, mobility: 2, pending: 0, after: [("running-left", 8), ("held", 7), ("running-right", 7), ("on-the-screw", 2)], each: [InstanceDofFacts { name: "left-block-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "screw-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "nut-1", dof: 1, freedoms: ["along x by 4 mm per turn about x"], pending: false }, InstanceDofFacts { name: "right-block-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "screw-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "nut-1", against: Some("screw-1"), freedoms: ["along x by 4 mm per turn about x"], dof: 1, lead: Some(4.0), driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
@@ -1647,11 +1645,7 @@ feed	interference.right-block-1.screw-1.distance	0.0000 touching true
 feed	interference.screw-1.nut-1	0.0000 interferes false
 feed	interference.screw-1.nut-1.distance	0.0000 touching true
 feed	kernel_budget	5/200 shared 0 repeated 3
-feed	liveness	resolved 31 ambiguous 0 lost 0 pending 0 needs-rehearsal 5
-feed	needs-rehearsal.feed-bearing-block.bolted	NeedsRehearsal(BooleanWithBase)
-feed	needs-rehearsal.feed-bearing-block.bored	NeedsRehearsal(BooleanWithBase)
-feed	needs-rehearsal.feed-half-nut.bolted	NeedsRehearsal(BooleanWithBase)
-feed	needs-rehearsal.feed-half-nut.bored	NeedsRehearsal(BooleanWithBase)
+feed	liveness	resolved 31 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 feed	needs-rehearsal.feed-leadscrew.flatted	NeedsRehearsal(BooleanWithBase)
 feed	status	built
 feed-bearing-block	body.bbox	40.0000,60.0000,28.0000
@@ -1687,8 +1681,8 @@ feed-bearing-block	fcstd.outline.InternalShape.brp	cbf29ce484222325
 feed-bearing-block	fcstd.outline.Shape.Map.txt	b224c5fbfef0d9db
 feed-bearing-block	fcstd.outline.Shape.brp	2b244262a9c8bbee
 feed-bearing-block	feature.block	predicted (8,12,6,6,1,0) solids 1
-feed-bearing-block	feature.bolted	settled (18,27,11,21,1,5) solids 1
-feed-bearing-block	feature.bored	settled (10,15,7,9,1,1) solids 1
+feed-bearing-block	feature.bolted	predicted (18,27,11,21,1,5) solids 1
+feed-bearing-block	feature.bored	predicted (10,15,7,9,1,1) solids 1
 feed-bearing-block	inspect.agrees	yes
 feed-bearing-block	inspect.bbox	40.0000,60.0000,28.0000
 feed-bearing-block	inspect.counts	(18,27,11,21,1,5) solids 1
@@ -1715,9 +1709,7 @@ feed-bearing-block	interface.bore	resolved to Face7
 feed-bearing-block	interface.foot	resolved to Face4
 feed-bearing-block	interface.thrust-face	resolved to Face3
 feed-bearing-block	kernel_budget	1/200 shared 0 repeated 1
-feed-bearing-block	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 2
-feed-bearing-block	needs-rehearsal.bolted	NeedsRehearsal(BooleanWithBase)
-feed-bearing-block	needs-rehearsal.bored	NeedsRehearsal(BooleanWithBase)
+feed-bearing-block	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 feed-bearing-block	status	built
 feed-half-nut	body.bbox	40.0000,40.0000,28.0000
 feed-half-nut	body.solids	1
@@ -1752,8 +1744,8 @@ feed-half-nut	fcstd.outline.InternalShape.brp	cbf29ce484222325
 feed-half-nut	fcstd.outline.Shape.Map.txt	b224c5fbfef0d9db
 feed-half-nut	fcstd.outline.Shape.brp	3d3a8c28ef3a4f6c
 feed-half-nut	feature.block	predicted (8,12,6,6,1,0) solids 1
-feed-half-nut	feature.bolted	settled (18,27,11,21,1,5) solids 1
-feed-half-nut	feature.bored	settled (10,15,7,9,1,1) solids 1
+feed-half-nut	feature.bolted	predicted (18,27,11,21,1,5) solids 1
+feed-half-nut	feature.bored	predicted (10,15,7,9,1,1) solids 1
 feed-half-nut	inspect.agrees	yes
 feed-half-nut	inspect.bbox	40.0000,40.0000,28.0000
 feed-half-nut	inspect.counts	(18,27,11,21,1,5) solids 1
@@ -1780,9 +1772,7 @@ feed-half-nut	interface.nut	resolved to Face7
 feed-half-nut	interface.nut.thread	Tr16x4
 feed-half-nut	interface.seat	resolved to Face5
 feed-half-nut	kernel_budget	1/200 shared 0 repeated 1
-feed-half-nut	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 2
-feed-half-nut	needs-rehearsal.bolted	NeedsRehearsal(BooleanWithBase)
-feed-half-nut	needs-rehearsal.bored	NeedsRehearsal(BooleanWithBase)
+feed-half-nut	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 feed-half-nut	status	built
 feed-leadscrew	body.bbox	610.0000,16.0000,16.0000
 feed-leadscrew	body.solids	1
@@ -2459,10 +2449,9 @@ headstock	interference.spindle-1.cap-1.distance	1.0000 touching false
 headstock	interference.spindle-1.cap-2	0.0000 interferes false
 headstock	interference.spindle-1.cap-2.distance	0.0000 touching true
 headstock	kernel_budget	20/200 shared 0 repeated 3
-headstock	liveness	resolved 102 ambiguous 0 lost 0 pending 0 needs-rehearsal 6
+headstock	liveness	resolved 102 ambiguous 0 lost 0 pending 0 needs-rehearsal 5
 headstock	needs-rehearsal.housing.bore.hole	NeedsRehearsal(BooleanWithBase)
 headstock	needs-rehearsal.housing.drive-tapped	NeedsRehearsal(BooleanWithBase)
-headstock	needs-rehearsal.housing.feet-holes	NeedsRehearsal(BooleanWithBase)
 headstock	needs-rehearsal.housing.flange-room.hole	NeedsRehearsal(BooleanWithBase)
 headstock	needs-rehearsal.housing.nose-tapped	NeedsRehearsal(BooleanWithBase)
 headstock	needs-rehearsal.lathe-spindle.drive-slots	NeedsRehearsal(Transform)
@@ -2560,7 +2549,7 @@ headstock-housing	feature.casting	predicted (8,12,6,6,1,0) solids 1
 headstock-housing	feature.drive-cap-tapped	predicted (38,57,36,51,1,0) solids 1
 headstock-housing	feature.drive-seat.hole	predicted (10,15,8,9,1,0) solids 1
 headstock-housing	feature.drive-tapped	settled (20,30,18,24,1,0) solids 1
-headstock-housing	feature.feet-holes	settled (56,84,49,78,1,5) solids 1
+headstock-housing	feature.feet-holes	predicted (56,84,49,78,1,5) solids 1
 headstock-housing	feature.flange-room.hole	settled (30,45,28,39,1,0) solids 1
 headstock-housing	feature.nose-cap-tapped	predicted (46,69,44,63,1,0) solids 1
 headstock-housing	feature.nose-seat.hole	predicted (12,18,10,12,1,0) solids 1
@@ -2632,10 +2621,9 @@ headstock-housing	interface.nose-end	resolved to Face3
 headstock-housing	interface.nose-shell-bolts	resolved to Face42 Face43 Face44 Face45
 headstock-housing	interface.nose-shell-seat	resolved to Face40
 headstock-housing	kernel_budget	9/200 shared 0 repeated 1
-headstock-housing	liveness	resolved 28 ambiguous 0 lost 0 pending 0 needs-rehearsal 5
+headstock-housing	liveness	resolved 28 ambiguous 0 lost 0 pending 0 needs-rehearsal 4
 headstock-housing	needs-rehearsal.bore.hole	NeedsRehearsal(BooleanWithBase)
 headstock-housing	needs-rehearsal.drive-tapped	NeedsRehearsal(BooleanWithBase)
-headstock-housing	needs-rehearsal.feet-holes	NeedsRehearsal(BooleanWithBase)
 headstock-housing	needs-rehearsal.flange-room.hole	NeedsRehearsal(BooleanWithBase)
 headstock-housing	needs-rehearsal.nose-tapped	NeedsRehearsal(BooleanWithBase)
 headstock-housing	status	built
@@ -3169,10 +3157,9 @@ lathe	interference.tailstock-1.feed-1	0.0000 interferes false
 lathe	interference.tailstock-1.feed-1.distance	10.0000 touching false
 lathe	interference.tailstock-1.key-1	clear by bounds
 lathe	kernel_budget	64/200 shared 0 repeated 18
-lathe	liveness	resolved 91 ambiguous 0 lost 0 pending 0 needs-rehearsal 13
+lathe	liveness	resolved 91 ambiguous 0 lost 0 pending 0 needs-rehearsal 12
 lathe	needs-rehearsal.drive-pulley.bored	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.drive-pulley.grooved	NeedsRehearsal(BooleanWithBase)
-lathe	needs-rehearsal.drive-pulley.keyed	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.drive-pulley.recessed	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.end-tapped.hole	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.front-rail	NeedsRehearsal(BooleanWithBase)
@@ -3297,7 +3284,7 @@ motor-pulley	fcstd.vee.Shape.Map.txt	76b03ec50f4f40fb
 motor-pulley	fcstd.vee.Shape.brp	884d7251b42d3749
 motor-pulley	feature.bored	settled (4,6,4,6,1,1) solids 1
 motor-pulley	feature.grooved	settled (12,20,12,16,1,1) solids 1
-motor-pulley	feature.keyed	settled (20,31,15,19,1,1) solids 1
+motor-pulley	feature.keyed	predicted (20,31,15,19,1,1) solids 1
 motor-pulley	feature.pulley	predicted (2,3,3,3,1,0) solids 1
 motor-pulley	feature.recessed	settled (8,12,8,12,1,1) solids 1
 motor-pulley	inspect.agrees	yes
@@ -3335,10 +3322,9 @@ motor-pulley	interface.bore	resolved to Face15
 motor-pulley	interface.groove	resolved to Face11
 motor-pulley	interface.key-side	resolved to Face5
 motor-pulley	kernel_budget	1/200 shared 0 repeated 1
-motor-pulley	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 4
+motor-pulley	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 3
 motor-pulley	needs-rehearsal.bored	NeedsRehearsal(BooleanWithBase)
 motor-pulley	needs-rehearsal.grooved	NeedsRehearsal(BooleanWithBase)
-motor-pulley	needs-rehearsal.keyed	NeedsRehearsal(BooleanWithBase)
 motor-pulley	needs-rehearsal.recessed	NeedsRehearsal(BooleanWithBase)
 motor-pulley	status	built
 motor-rotor	body.bbox	42.0000,20.0000,20.0000
