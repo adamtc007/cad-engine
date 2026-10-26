@@ -30,7 +30,9 @@
 //! With `CAD_RUN_CACHE_DIR` naming a directory (the gate scripts', under
 //! `target/`, never committed; cad-te-001) the runs are kept there instead,
 //! all in one place and keyed by content alone: the key is the hash of the
-//! lowered body or assembly with `CAD_RUN_CACHE_SALT` (a hash of the emitter,
+//! lowered body or assembly (an assembly's with the digest of each part
+//! document it links, as it stands before the run: cad-core-017 ruling OQ3)
+//! with `CAD_RUN_CACHE_SALT` (a hash of the emitter,
 //! the lowering and the lexicon packs, set by the script), and a run is
 //! answered from it, whatever directory it was first made in, while the
 //! installed FreeCAD's schema (its version and pins) is the one it ran on.
@@ -470,6 +472,22 @@ fn live_schema() -> Option<String> {
     cad_freecad::api::substrate(false).ok().map(|s| s.schema)
 }
 
+/// An assembly's content as its run is keyed: the lowered assembly, then each
+/// part document it links (by its place in `parts`), its path and the digest
+/// of its bytes in `dir` as they stand before the run, or `absent`. FreeCAD's
+/// link keeps the time stamp of the document it is to, so a stored run whose
+/// documents linked another run's parts reloads them partially and draws
+/// nothing of them (cad-core-017 F1, ruling OQ3): a part run again since is
+/// another key, and the assembly is run again.
+fn linked(a: &Assembly, dir: &Path) -> String {
+    let mut content = format!("assembly {a:?}");
+    for p in &a.parts {
+        let d = digest(&dir.join(&p.document)).map_or_else(|| "absent".to_owned(), |h| h.hex());
+        content.push_str(&format!("\nlinks {} {d}", p.document));
+    }
+    content
+}
+
 /// The kernel as one fork sees it: each call counted against the budget, a
 /// run already made answered from that run.
 pub(crate) struct Counted<'a> {
@@ -648,7 +666,7 @@ impl Kernel for Counted<'_> {
     }
 
     fn run_assembly(&self, a: &Assembly, out_dir: &Path) -> Result<KernelReport, RunError> {
-        self.call(format!("assembly {a:?}"), out_dir, &|| {
+        self.call(linked(a, out_dir), out_dir, &|| {
             self.kernel.run_assembly(a, out_dir)
         })
     }
@@ -865,6 +883,84 @@ mod tests {
         let tight = plain(0).stored_in(&store, "s1");
         assert!(tight.fork(&k).run(&body("Part"), &b).is_err());
         assert!(tight.exceeded());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A kernel that writes an assembly's document naming the bytes of the
+    /// part document it links, as FreeCAD's link keeps its time stamp.
+    struct Links(Cell<u32>, String);
+
+    impl Kernel for Links {
+        fn run(&self, _: &Body, _: &Path) -> Result<Report, RunError> {
+            unreachable!("only assemblies are run here")
+        }
+
+        fn run_assembly(&self, a: &Assembly, dir: &Path) -> Result<Report, RunError> {
+            self.0.set(self.0.get() + 1);
+            let part = std::fs::read_to_string(dir.join(&a.parts[0].document)).unwrap();
+            std::fs::write(dir.join("Assembly.FCStd"), format!("links {part}")).unwrap();
+            let mut r = Report::new();
+            r.insert("substrate.schema".to_owned(), self.1.clone());
+            Ok(r)
+        }
+
+        fn keeps_runs(&self) -> bool {
+            true
+        }
+    }
+
+    /// cad-core-017 F1 (ruling OQ3): a stored assembly run is answered only
+    /// where the part documents it links are the ones it linked; a part run
+    /// again since (its document's bytes, its time stamp, changed) runs the
+    /// assembly again, and never puts back a document linking another run's
+    /// part.
+    #[test]
+    fn a_stored_assembly_run_is_answered_only_with_the_documents_it_linked() {
+        let Some(schema) = live_schema() else {
+            return; // no kernel installed: nothing to key a kept run by
+        };
+        let root = std::env::temp_dir().join(format!("cad-links-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let store = root.join("store");
+        let asm = Assembly {
+            name: "Assembly".to_owned(),
+            parts: vec![cad_lower::api::assembly::PartDocument {
+                document: "p/Part.FCStd".to_owned(),
+                body: "Part".to_owned(),
+            }],
+            placeholders: Vec::new(),
+            links: Vec::new(),
+            asked: Vec::new(),
+            drawing: cad_lower::api::drawing::Drawing::default(),
+        };
+        let with_part = |dir: &str, bytes: &str| {
+            let d = root.join(dir);
+            std::fs::create_dir_all(d.join("p")).unwrap();
+            std::fs::write(d.join("p/Part.FCStd"), bytes).unwrap();
+            d
+        };
+        let k = Links(Cell::new(0), schema);
+        let a = with_part("a", "run 1");
+        plain(5)
+            .stored_in(&store, "s")
+            .fork(&k)
+            .run_assembly(&asm, &a)
+            .unwrap();
+        assert_eq!(k.0.get(), 1);
+        // the same part document elsewhere: answered from the store
+        let b = with_part("b", "run 1");
+        let warm = plain(5).stored_in(&store, "s");
+        warm.fork(&k).run_assembly(&asm, &b).unwrap();
+        assert_eq!((k.0.get(), warm.kept()), (1, 1));
+        // the part run again (another time stamp): the assembly is run again
+        let c = with_part("c", "run 2");
+        let fresh = plain(5).stored_in(&store, "s");
+        fresh.fork(&k).run_assembly(&asm, &c).unwrap();
+        assert_eq!((k.0.get(), fresh.kept()), (2, 0));
+        assert_eq!(
+            std::fs::read_to_string(c.join("Assembly.FCStd")).unwrap(),
+            "links run 2"
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 
