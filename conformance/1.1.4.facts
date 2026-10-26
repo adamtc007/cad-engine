@@ -974,54 +974,54 @@ drive	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
 drive	fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
 drive	fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
 drive	fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
-drive	fcstd.drive-mount/Part.FCStd.Document.xml	1116c749e0eac3c1
-drive	fcstd.drive-mount/Part.FCStd.Part.Shape.Map.txt	c1ba7ee186bcf655
-drive	fcstd.drive-mount/Part.FCStd.Part.Shape.brp	335750bfb7a77c78
-drive	fcstd.drive-mount/Part.FCStd.StringHasher.Table.txt	4ba593d0783a8ef4
+drive	fcstd.drive-mount/Part.FCStd.Document.xml	6e8ebdd8147365ad
+drive	fcstd.drive-mount/Part.FCStd.Part.Shape.Map.txt	9df0d7b5e86639c1
+drive	fcstd.drive-mount/Part.FCStd.Part.Shape.brp	d0efae28115c1fa5
+drive	fcstd.drive-mount/Part.FCStd.StringHasher.Table.txt	30a662db6cefcf70
 drive	fcstd.drive-mount/Part.FCStd.base.AddSubShape.Map.txt	5c9b741990584b6a
 drive	fcstd.drive-mount/Part.FCStd.base.AddSubShape.brp	d7d389f887ed11f7
-drive	fcstd.drive-mount/Part.FCStd.base.Shape.Map.txt	d76b5f6e1a7c4f68
-drive	fcstd.drive-mount/Part.FCStd.base.Shape.brp	01377d8704df0bbf
+drive	fcstd.drive-mount/Part.FCStd.base.Shape.Map.txt	77dbb63a130d48eb
+drive	fcstd.drive-mount/Part.FCStd.base.Shape.brp	18701ac9b28df442
 drive	fcstd.drive-mount/Part.FCStd.base.SuppressedShape.brp	cbf29ce484222325
 drive	fcstd.drive-mount/Part.FCStd.base_outline.InternalShape.brp	cbf29ce484222325
 drive	fcstd.drive-mount/Part.FCStd.base_outline.Shape.Map.txt	8e15a866c64d5977
 drive	fcstd.drive-mount/Part.FCStd.base_outline.Shape.brp	00518cb0aa53f709
-drive	fcstd.drive-mount/Part.FCStd.foot_bolted.AddSubShape.Map.txt	3bcf7cbe7db33cba
-drive	fcstd.drive-mount/Part.FCStd.foot_bolted.AddSubShape.brp	10ef6f8b4cb894a2
-drive	fcstd.drive-mount/Part.FCStd.foot_bolted.Shape.Map.txt	9a440167843645eb
-drive	fcstd.drive-mount/Part.FCStd.foot_bolted.Shape.brp	acb23ea2727a713d
+drive	fcstd.drive-mount/Part.FCStd.foot_bolted.AddSubShape.Map.txt	fd7215177bfb0117
+drive	fcstd.drive-mount/Part.FCStd.foot_bolted.AddSubShape.brp	848ab7f5a2595cbb
+drive	fcstd.drive-mount/Part.FCStd.foot_bolted.Shape.Map.txt	0dea19e454d9fc7b
+drive	fcstd.drive-mount/Part.FCStd.foot_bolted.Shape.brp	be2aa6a66e8fa8d9
 drive	fcstd.drive-mount/Part.FCStd.foot_bolted.SuppressedShape.brp	cbf29ce484222325
 drive	fcstd.drive-mount/Part.FCStd.foot_holes.InternalShape.brp	cbf29ce484222325
 drive	fcstd.drive-mount/Part.FCStd.foot_holes.Shape.Map.txt	809c5302c66f5ab9
-drive	fcstd.drive-mount/Part.FCStd.foot_holes.Shape.brp	a44ecd062f3eb047
+drive	fcstd.drive-mount/Part.FCStd.foot_holes.Shape.brp	98529d8b366bf3cf
 drive	fcstd.drive-mount/Part.FCStd.foot_outline.InternalShape.brp	cbf29ce484222325
 drive	fcstd.drive-mount/Part.FCStd.foot_outline.Shape.Map.txt	b224c5fbfef0d9db
-drive	fcstd.drive-mount/Part.FCStd.foot_outline.Shape.brp	4641968da75980df
+drive	fcstd.drive-mount/Part.FCStd.foot_outline.Shape.brp	08ba8efbedbe142c
 drive	fcstd.drive-mount/Part.FCStd.foot_plate.AddSubShape.Map.txt	00a12442944d6cca
-drive	fcstd.drive-mount/Part.FCStd.foot_plate.AddSubShape.brp	846f211651a7bfaa
+drive	fcstd.drive-mount/Part.FCStd.foot_plate.AddSubShape.brp	e9b5e18667d3aaa6
 drive	fcstd.drive-mount/Part.FCStd.foot_plate.Shape.Map.txt	8a9f73ed463437d0
-drive	fcstd.drive-mount/Part.FCStd.foot_plate.Shape.brp	d3a545eec0257ee5
+drive	fcstd.drive-mount/Part.FCStd.foot_plate.Shape.brp	dbeb5c80c3e9fc49
 drive	fcstd.drive-mount/Part.FCStd.foot_plate.SuppressedShape.brp	cbf29ce484222325
-drive	fcstd.drive-mount/Part.FCStd.motor_bolted.AddSubShape.Map.txt	8fcff7f56744c6fa
+drive	fcstd.drive-mount/Part.FCStd.motor_bolted.AddSubShape.Map.txt	cf971276fdc19cf2
 drive	fcstd.drive-mount/Part.FCStd.motor_bolted.AddSubShape.brp	5d7461562e42476b
-drive	fcstd.drive-mount/Part.FCStd.motor_bolted.Shape.Map.txt	96c93e4a5726bc6c
-drive	fcstd.drive-mount/Part.FCStd.motor_bolted.Shape.brp	7c9f5f93c5140a09
+drive	fcstd.drive-mount/Part.FCStd.motor_bolted.Shape.Map.txt	85f539b73a8864a0
+drive	fcstd.drive-mount/Part.FCStd.motor_bolted.Shape.brp	5da63f3866df2157
 drive	fcstd.drive-mount/Part.FCStd.motor_bolted.SuppressedShape.brp	cbf29ce484222325
 drive	fcstd.drive-mount/Part.FCStd.motor_holes.InternalShape.brp	cbf29ce484222325
 drive	fcstd.drive-mount/Part.FCStd.motor_holes.Shape.Map.txt	21f92f3c85219f81
 drive	fcstd.drive-mount/Part.FCStd.motor_holes.Shape.brp	5d3c0004e519d790
-drive	fcstd.drive-mount/Part.FCStd.plate.AddSubShape.Map.txt	4ab490ac55a8a670
+drive	fcstd.drive-mount/Part.FCStd.plate.AddSubShape.Map.txt	4ecd78bcdee4a6dd
 drive	fcstd.drive-mount/Part.FCStd.plate.AddSubShape.brp	df8e35af59fa249e
-drive	fcstd.drive-mount/Part.FCStd.plate.Shape.Map.txt	60eb0aba8d87b721
-drive	fcstd.drive-mount/Part.FCStd.plate.Shape.brp	b04aaecd8d0d87ed
+drive	fcstd.drive-mount/Part.FCStd.plate.Shape.Map.txt	9d7867d0b4c922ae
+drive	fcstd.drive-mount/Part.FCStd.plate.Shape.brp	0088d0fbdb7b53c7
 drive	fcstd.drive-mount/Part.FCStd.plate.SuppressedShape.brp	cbf29ce484222325
 drive	fcstd.drive-mount/Part.FCStd.plate_outline.InternalShape.brp	cbf29ce484222325
 drive	fcstd.drive-mount/Part.FCStd.plate_outline.Shape.Map.txt	5204dcee89a7d92b
 drive	fcstd.drive-mount/Part.FCStd.plate_outline.Shape.brp	cd1c8b847a95473c
-drive	fcstd.drive-mount/Part.FCStd.shaft_clear.AddSubShape.Map.txt	8bc12d716baf7768
+drive	fcstd.drive-mount/Part.FCStd.shaft_clear.AddSubShape.Map.txt	8c9fc02230afd2fe
 drive	fcstd.drive-mount/Part.FCStd.shaft_clear.AddSubShape.brp	2d6b68e16cdd710e
-drive	fcstd.drive-mount/Part.FCStd.shaft_clear.Shape.Map.txt	c84cde9c417b6877
-drive	fcstd.drive-mount/Part.FCStd.shaft_clear.Shape.brp	bfa472374e40b10f
+drive	fcstd.drive-mount/Part.FCStd.shaft_clear.Shape.Map.txt	01151140d3623c5e
+drive	fcstd.drive-mount/Part.FCStd.shaft_clear.Shape.brp	543ab58791f39002
 drive	fcstd.drive-mount/Part.FCStd.shaft_clear.SuppressedShape.brp	cbf29ce484222325
 drive	fcstd.drive-mount/Part.FCStd.shaft_hole.InternalShape.brp	cbf29ce484222325
 drive	fcstd.drive-mount/Part.FCStd.shaft_hole.Shape.Map.txt	1d87762376e9dc02
@@ -1080,17 +1080,17 @@ drive	fcstd.motor/Part.FCStd.motor_body.Shape.Map.txt	2481694dc3b2daa8
 drive	fcstd.motor/Part.FCStd.motor_body.Shape.brp	20cf234e330a9315
 drive	inspect.drive-mount.agrees	yes
 drive	inspect.drive-mount.bbox	72.0000,160.0000,166.0000
-drive	inspect.drive-mount.counts	(38,57,21,39,1,9) solids 1
-drive	inspect.drive-mount.faces	cylinder 9, plane 12
+drive	inspect.drive-mount.counts	(42,63,23,41,1,9) solids 1
+drive	inspect.drive-mount.faces	cylinder 9, plane 14
 drive	inspect.drive-mount.seams	9
 drive	inspect.drive-mount.step.base.agrees	yes
-drive	inspect.drive-mount.step.base.counts	(12,18,8,8,1,0) solids 1
-drive	inspect.drive-mount.step.base.faces	plane 8
+drive	inspect.drive-mount.step.base.counts	(16,24,10,10,1,0) solids 1
+drive	inspect.drive-mount.step.base.faces	plane 10
 drive	inspect.drive-mount.step.base.seams	0
 drive	inspect.drive-mount.step.base.volume	274560.0000
 drive	inspect.drive-mount.step.foot-bolted.agrees	yes
-drive	inspect.drive-mount.step.foot-bolted.counts	(28,42,16,24,1,4) solids 1
-drive	inspect.drive-mount.step.foot-bolted.faces	cylinder 4, plane 12
+drive	inspect.drive-mount.step.foot-bolted.counts	(32,48,18,26,1,4) solids 1
+drive	inspect.drive-mount.step.foot-bolted.faces	cylinder 4, plane 14
 drive	inspect.drive-mount.step.foot-bolted.seams	4
 drive	inspect.drive-mount.step.foot-bolted.volume	560028.8501
 drive	inspect.drive-mount.step.foot-plate.agrees	yes
@@ -1099,18 +1099,18 @@ drive	inspect.drive-mount.step.foot-plate.faces	plane 6
 drive	inspect.drive-mount.step.foot-plate.seams	0
 drive	inspect.drive-mount.step.foot-plate.volume	153600.0000
 drive	inspect.drive-mount.step.motor-bolted.agrees	yes
-drive	inspect.drive-mount.step.motor-bolted.counts	(38,57,21,39,1,9) solids 1
-drive	inspect.drive-mount.step.motor-bolted.faces	cylinder 9, plane 12
+drive	inspect.drive-mount.step.motor-bolted.counts	(42,63,23,41,1,9) solids 1
+drive	inspect.drive-mount.step.motor-bolted.faces	cylinder 9, plane 14
 drive	inspect.drive-mount.step.motor-bolted.seams	9
 drive	inspect.drive-mount.step.motor-bolted.volume	540387.6128
 drive	inspect.drive-mount.step.plate.agrees	yes
-drive	inspect.drive-mount.step.plate.counts	(20,30,12,12,1,0) solids 1
-drive	inspect.drive-mount.step.plate.faces	plane 12
+drive	inspect.drive-mount.step.plate.counts	(24,36,14,14,1,0) solids 1
+drive	inspect.drive-mount.step.plate.faces	plane 14
 drive	inspect.drive-mount.step.plate.seams	0
 drive	inspect.drive-mount.step.plate.volume	566400.0000
 drive	inspect.drive-mount.step.shaft-clear.agrees	yes
-drive	inspect.drive-mount.step.shaft-clear.counts	(30,45,17,27,1,5) solids 1
-drive	inspect.drive-mount.step.shaft-clear.faces	cylinder 5, plane 12
+drive	inspect.drive-mount.step.shaft-clear.counts	(34,51,19,29,1,5) solids 1
+drive	inspect.drive-mount.step.shaft-clear.faces	cylinder 5, plane 14
 drive	inspect.drive-mount.step.shaft-clear.seams	5
 drive	inspect.drive-mount.step.shaft-clear.volume	544949.2054
 drive	inspect.drive-mount.volume	540387.6128
@@ -1265,77 +1265,77 @@ drive-mount	body.bbox	72.0000,160.0000,166.0000
 drive-mount	body.solids	1
 drive-mount	body.valid	true
 drive-mount	body.volume	540387.6128
-drive-mount	fcstd.Document.xml	1116c749e0eac3c1
-drive-mount	fcstd.Part.Shape.Map.txt	c1ba7ee186bcf655
-drive-mount	fcstd.Part.Shape.brp	335750bfb7a77c78
-drive-mount	fcstd.StringHasher.Table.txt	4ba593d0783a8ef4
+drive-mount	fcstd.Document.xml	6e8ebdd8147365ad
+drive-mount	fcstd.Part.Shape.Map.txt	9df0d7b5e86639c1
+drive-mount	fcstd.Part.Shape.brp	d0efae28115c1fa5
+drive-mount	fcstd.StringHasher.Table.txt	30a662db6cefcf70
 drive-mount	fcstd.base.AddSubShape.Map.txt	5c9b741990584b6a
 drive-mount	fcstd.base.AddSubShape.brp	d7d389f887ed11f7
-drive-mount	fcstd.base.Shape.Map.txt	d76b5f6e1a7c4f68
-drive-mount	fcstd.base.Shape.brp	01377d8704df0bbf
+drive-mount	fcstd.base.Shape.Map.txt	77dbb63a130d48eb
+drive-mount	fcstd.base.Shape.brp	18701ac9b28df442
 drive-mount	fcstd.base.SuppressedShape.brp	cbf29ce484222325
 drive-mount	fcstd.base_outline.InternalShape.brp	cbf29ce484222325
 drive-mount	fcstd.base_outline.Shape.Map.txt	8e15a866c64d5977
 drive-mount	fcstd.base_outline.Shape.brp	00518cb0aa53f709
-drive-mount	fcstd.foot_bolted.AddSubShape.Map.txt	3bcf7cbe7db33cba
-drive-mount	fcstd.foot_bolted.AddSubShape.brp	10ef6f8b4cb894a2
-drive-mount	fcstd.foot_bolted.Shape.Map.txt	9a440167843645eb
-drive-mount	fcstd.foot_bolted.Shape.brp	acb23ea2727a713d
+drive-mount	fcstd.foot_bolted.AddSubShape.Map.txt	fd7215177bfb0117
+drive-mount	fcstd.foot_bolted.AddSubShape.brp	848ab7f5a2595cbb
+drive-mount	fcstd.foot_bolted.Shape.Map.txt	0dea19e454d9fc7b
+drive-mount	fcstd.foot_bolted.Shape.brp	be2aa6a66e8fa8d9
 drive-mount	fcstd.foot_bolted.SuppressedShape.brp	cbf29ce484222325
 drive-mount	fcstd.foot_holes.InternalShape.brp	cbf29ce484222325
 drive-mount	fcstd.foot_holes.Shape.Map.txt	809c5302c66f5ab9
-drive-mount	fcstd.foot_holes.Shape.brp	a44ecd062f3eb047
+drive-mount	fcstd.foot_holes.Shape.brp	98529d8b366bf3cf
 drive-mount	fcstd.foot_outline.InternalShape.brp	cbf29ce484222325
 drive-mount	fcstd.foot_outline.Shape.Map.txt	b224c5fbfef0d9db
-drive-mount	fcstd.foot_outline.Shape.brp	4641968da75980df
+drive-mount	fcstd.foot_outline.Shape.brp	08ba8efbedbe142c
 drive-mount	fcstd.foot_plate.AddSubShape.Map.txt	00a12442944d6cca
-drive-mount	fcstd.foot_plate.AddSubShape.brp	846f211651a7bfaa
+drive-mount	fcstd.foot_plate.AddSubShape.brp	e9b5e18667d3aaa6
 drive-mount	fcstd.foot_plate.Shape.Map.txt	8a9f73ed463437d0
-drive-mount	fcstd.foot_plate.Shape.brp	d3a545eec0257ee5
+drive-mount	fcstd.foot_plate.Shape.brp	dbeb5c80c3e9fc49
 drive-mount	fcstd.foot_plate.SuppressedShape.brp	cbf29ce484222325
-drive-mount	fcstd.motor_bolted.AddSubShape.Map.txt	8fcff7f56744c6fa
+drive-mount	fcstd.motor_bolted.AddSubShape.Map.txt	cf971276fdc19cf2
 drive-mount	fcstd.motor_bolted.AddSubShape.brp	5d7461562e42476b
-drive-mount	fcstd.motor_bolted.Shape.Map.txt	96c93e4a5726bc6c
-drive-mount	fcstd.motor_bolted.Shape.brp	7c9f5f93c5140a09
+drive-mount	fcstd.motor_bolted.Shape.Map.txt	85f539b73a8864a0
+drive-mount	fcstd.motor_bolted.Shape.brp	5da63f3866df2157
 drive-mount	fcstd.motor_bolted.SuppressedShape.brp	cbf29ce484222325
 drive-mount	fcstd.motor_holes.InternalShape.brp	cbf29ce484222325
 drive-mount	fcstd.motor_holes.Shape.Map.txt	21f92f3c85219f81
 drive-mount	fcstd.motor_holes.Shape.brp	5d3c0004e519d790
-drive-mount	fcstd.plate.AddSubShape.Map.txt	4ab490ac55a8a670
+drive-mount	fcstd.plate.AddSubShape.Map.txt	4ecd78bcdee4a6dd
 drive-mount	fcstd.plate.AddSubShape.brp	df8e35af59fa249e
-drive-mount	fcstd.plate.Shape.Map.txt	60eb0aba8d87b721
-drive-mount	fcstd.plate.Shape.brp	b04aaecd8d0d87ed
+drive-mount	fcstd.plate.Shape.Map.txt	9d7867d0b4c922ae
+drive-mount	fcstd.plate.Shape.brp	0088d0fbdb7b53c7
 drive-mount	fcstd.plate.SuppressedShape.brp	cbf29ce484222325
 drive-mount	fcstd.plate_outline.InternalShape.brp	cbf29ce484222325
 drive-mount	fcstd.plate_outline.Shape.Map.txt	5204dcee89a7d92b
 drive-mount	fcstd.plate_outline.Shape.brp	cd1c8b847a95473c
-drive-mount	fcstd.shaft_clear.AddSubShape.Map.txt	8bc12d716baf7768
+drive-mount	fcstd.shaft_clear.AddSubShape.Map.txt	8c9fc02230afd2fe
 drive-mount	fcstd.shaft_clear.AddSubShape.brp	2d6b68e16cdd710e
-drive-mount	fcstd.shaft_clear.Shape.Map.txt	c84cde9c417b6877
-drive-mount	fcstd.shaft_clear.Shape.brp	bfa472374e40b10f
+drive-mount	fcstd.shaft_clear.Shape.Map.txt	01151140d3623c5e
+drive-mount	fcstd.shaft_clear.Shape.brp	543ab58791f39002
 drive-mount	fcstd.shaft_clear.SuppressedShape.brp	cbf29ce484222325
 drive-mount	fcstd.shaft_hole.InternalShape.brp	cbf29ce484222325
 drive-mount	fcstd.shaft_hole.Shape.Map.txt	1d87762376e9dc02
 drive-mount	fcstd.shaft_hole.Shape.brp	65ad609f2bcbc6b3
-drive-mount	feature.base	settled (12,18,8,8,1,0) solids 1
-drive-mount	feature.foot-bolted	settled (28,42,16,24,1,4) solids 1
+drive-mount	feature.base	settled (16,24,10,10,1,0) solids 1
+drive-mount	feature.foot-bolted	settled (32,48,18,26,1,4) solids 1
 drive-mount	feature.foot-plate	predicted (8,12,6,6,1,0) solids 1
-drive-mount	feature.motor-bolted	settled (38,57,21,39,1,9) solids 1
-drive-mount	feature.plate	settled (20,30,12,12,1,0) solids 1
-drive-mount	feature.shaft-clear	settled (30,45,17,27,1,5) solids 1
+drive-mount	feature.motor-bolted	settled (42,63,23,41,1,9) solids 1
+drive-mount	feature.plate	settled (24,36,14,14,1,0) solids 1
+drive-mount	feature.shaft-clear	settled (34,51,19,29,1,5) solids 1
 drive-mount	inspect.agrees	yes
 drive-mount	inspect.bbox	72.0000,160.0000,166.0000
-drive-mount	inspect.counts	(38,57,21,39,1,9) solids 1
-drive-mount	inspect.faces	cylinder 9, plane 12
+drive-mount	inspect.counts	(42,63,23,41,1,9) solids 1
+drive-mount	inspect.faces	cylinder 9, plane 14
 drive-mount	inspect.seams	9
 drive-mount	inspect.step.base.agrees	yes
-drive-mount	inspect.step.base.counts	(12,18,8,8,1,0) solids 1
-drive-mount	inspect.step.base.faces	plane 8
+drive-mount	inspect.step.base.counts	(16,24,10,10,1,0) solids 1
+drive-mount	inspect.step.base.faces	plane 10
 drive-mount	inspect.step.base.seams	0
 drive-mount	inspect.step.base.volume	274560.0000
 drive-mount	inspect.step.foot-bolted.agrees	yes
-drive-mount	inspect.step.foot-bolted.counts	(28,42,16,24,1,4) solids 1
-drive-mount	inspect.step.foot-bolted.faces	cylinder 4, plane 12
+drive-mount	inspect.step.foot-bolted.counts	(32,48,18,26,1,4) solids 1
+drive-mount	inspect.step.foot-bolted.faces	cylinder 4, plane 14
 drive-mount	inspect.step.foot-bolted.seams	4
 drive-mount	inspect.step.foot-bolted.volume	560028.8501
 drive-mount	inspect.step.foot-plate.agrees	yes
@@ -1344,22 +1344,22 @@ drive-mount	inspect.step.foot-plate.faces	plane 6
 drive-mount	inspect.step.foot-plate.seams	0
 drive-mount	inspect.step.foot-plate.volume	153600.0000
 drive-mount	inspect.step.motor-bolted.agrees	yes
-drive-mount	inspect.step.motor-bolted.counts	(38,57,21,39,1,9) solids 1
-drive-mount	inspect.step.motor-bolted.faces	cylinder 9, plane 12
+drive-mount	inspect.step.motor-bolted.counts	(42,63,23,41,1,9) solids 1
+drive-mount	inspect.step.motor-bolted.faces	cylinder 9, plane 14
 drive-mount	inspect.step.motor-bolted.seams	9
 drive-mount	inspect.step.motor-bolted.volume	540387.6128
 drive-mount	inspect.step.plate.agrees	yes
-drive-mount	inspect.step.plate.counts	(20,30,12,12,1,0) solids 1
-drive-mount	inspect.step.plate.faces	plane 12
+drive-mount	inspect.step.plate.counts	(24,36,14,14,1,0) solids 1
+drive-mount	inspect.step.plate.faces	plane 14
 drive-mount	inspect.step.plate.seams	0
 drive-mount	inspect.step.plate.volume	566400.0000
 drive-mount	inspect.step.shaft-clear.agrees	yes
-drive-mount	inspect.step.shaft-clear.counts	(30,45,17,27,1,5) solids 1
-drive-mount	inspect.step.shaft-clear.faces	cylinder 5, plane 12
+drive-mount	inspect.step.shaft-clear.counts	(34,51,19,29,1,5) solids 1
+drive-mount	inspect.step.shaft-clear.faces	cylinder 5, plane 14
 drive-mount	inspect.step.shaft-clear.seams	5
 drive-mount	inspect.step.shaft-clear.volume	544949.2054
 drive-mount	inspect.volume	540387.6128
-drive-mount	interface.bolts	resolved to Face18 Face19 Face20 Face21
+drive-mount	interface.bolts	resolved to Face20 Face21 Face22 Face23
 drive-mount	interface.foot	resolved to Face11
 drive-mount	interface.motor-bolts	resolved to Face10 Face6 Face7 Face9
 drive-mount	interface.motor-seat	resolved to Face1
@@ -2766,26 +2766,28 @@ headstock-parts	interference.housing-1.spindle-1	clear by bounds
 headstock-parts	kernel_budget	7/200 shared 0 repeated 2
 headstock-parts	liveness	resolved 24 ambiguous 0 lost 0 pending 2 needs-rehearsal 0
 headstock-parts	status	partial
-lathe	assembly	6 instances, volume 27692635.0045, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 22, mobility: 8, pending: 1, after: [("on-the-seat", 27), ("bolted-down", 24), ("tailstock-on-the-way", 21), ("tailstock-on-the-rail", 19), ("on-centre", 19), ("carriage-on-the-way", 16), ("carriage-on-the-rail", 14), ("feed-in-the-track", 11), ("feed-bolted-down", 8), ("nut-on-the-carriage", 8), ("nut-bolted", 8), ("driven", 8)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "tailstock-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "carriage-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "feed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "drive-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
-lathe	body.bbox	850.0000,250.0000,360.0000
-lathe	body.solids	6
+lathe	assembly	7 instances, volume 29149925.0244, dof AssemblyDofFacts { instances: 7, grounded: 1, removed: 34, mobility: 2, pending: 0, after: [("on-the-seat", 33), ("bolted-down", 30), ("tailstock-on-the-way", 27), ("tailstock-on-the-rail", 25), ("on-centre", 25), ("carriage-on-the-way", 22), ("carriage-on-the-rail", 20), ("feed-in-the-track", 17), ("feed-bolted-down", 14), ("nut-on-the-carriage", 14), ("nut-bolted", 14), ("drive-on-the-end", 11), ("drive-bolted", 8), ("driven", 2), ("belted", 2)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "tailstock-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "carriage-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "feed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "drive-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "drive-pulley-1", dof: 0, freedoms: [], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+lathe	body.bbox	824.0000,250.0000,360.0000
+lathe	body.solids	7
 lathe	body.valid	true
-lathe	body.volume	27692635.0045
-lathe	export.lathe.dxf	e23779e4b92cc560
+lathe	body.volume	29149925.0244
+lathe	export.lathe.dxf	06ce70f02e60e558
 lathe	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-lathe	fcstd.Assembly.FCStd.Document.xml	b86c2dfad5bbc948
+lathe	fcstd.Assembly.FCStd.Document.xml	ac73b28053d9743f
 lathe	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.PlacementList3	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.PlacementList4	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.PlacementList5	e4bc59d9252bfa4d
+lathe	fcstd.Assembly.FCStd.PlacementList6	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.ScaleList3	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.ScaleList4	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.ScaleList5	e4bc59d9252bfa4d
+lathe	fcstd.Assembly.FCStd.ScaleList6	e4bc59d9252bfa4d
 lathe	fcstd.bed/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 lathe	fcstd.bed/Part.FCStd.BoxCorners	08f5814c57018e4b
 lathe	fcstd.bed/Part.FCStd.BoxCorners1	3e45685fc91647e1
@@ -2896,8 +2898,50 @@ lathe	fcstd.bed/Part.FCStd.tapped_spot_spot.Shape.Map.txt	be0559111b179abd
 lathe	fcstd.bed/Part.FCStd.tapped_spot_spot.Shape.brp	d9dee4817ee7c733
 lathe	fcstd.bed/Part.FCStd.track_width.SavedGeometry.0.brp	853034a152cc86c3
 lathe	fcstd.bed/Part.FCStd.way_width.SavedGeometry.0.brp	5cb9809ad6270af5
-lathe	fcstd.tbd-drive.FCStd.Document.xml	27a2bd3d4a44ca5a
-lathe	fcstd.tbd-drive.FCStd.Envelope.Shape.brp	f1a38d4447c308e7
+lathe	fcstd.drive-pulley/Part.FCStd.Document.xml	3afaf5f233db686f
+lathe	fcstd.drive-pulley/Part.FCStd.Part.Shape.Map.txt	183db67895ffd702
+lathe	fcstd.drive-pulley/Part.FCStd.Part.Shape.brp	1c1da7ccccbba942
+lathe	fcstd.drive-pulley/Part.FCStd.StringHasher.Table.txt	115d30dcfbc2a818
+lathe	fcstd.drive-pulley/Part.FCStd.bored.AddSubShape.Map.txt	47887e8c72497b20
+lathe	fcstd.drive-pulley/Part.FCStd.bored.AddSubShape.brp	fa2e492cca4ae136
+lathe	fcstd.drive-pulley/Part.FCStd.bored.Shape.Map.txt	752000ffb2c016c0
+lathe	fcstd.drive-pulley/Part.FCStd.bored.Shape.brp	19e688aaadd0c992
+lathe	fcstd.drive-pulley/Part.FCStd.bored.SuppressedShape.brp	cbf29ce484222325
+lathe	fcstd.drive-pulley/Part.FCStd.bores.InternalShape.brp	cbf29ce484222325
+lathe	fcstd.drive-pulley/Part.FCStd.bores.Shape.Map.txt	f3b973c706e6852b
+lathe	fcstd.drive-pulley/Part.FCStd.bores.Shape.brp	ec00761b2324a1ec
+lathe	fcstd.drive-pulley/Part.FCStd.grooved.AddSubShape.Map.txt	a77588cf8d3fe32b
+lathe	fcstd.drive-pulley/Part.FCStd.grooved.AddSubShape.brp	3063523545109374
+lathe	fcstd.drive-pulley/Part.FCStd.grooved.Shape.Map.txt	d0a324d71085de11
+lathe	fcstd.drive-pulley/Part.FCStd.grooved.Shape.brp	744f8865b300dc1c
+lathe	fcstd.drive-pulley/Part.FCStd.grooved.SuppressedShape.brp	cbf29ce484222325
+lathe	fcstd.drive-pulley/Part.FCStd.keyed.AddSubShape.Map.txt	797c1462589c38a1
+lathe	fcstd.drive-pulley/Part.FCStd.keyed.AddSubShape.brp	9c113fd9b64bbab4
+lathe	fcstd.drive-pulley/Part.FCStd.keyed.Shape.Map.txt	5521c5bb46db7f54
+lathe	fcstd.drive-pulley/Part.FCStd.keyed.Shape.brp	b451737ed5aef6a0
+lathe	fcstd.drive-pulley/Part.FCStd.keyed.SuppressedShape.brp	cbf29ce484222325
+lathe	fcstd.drive-pulley/Part.FCStd.keyway.InternalShape.brp	cbf29ce484222325
+lathe	fcstd.drive-pulley/Part.FCStd.keyway.Shape.Map.txt	3f3babf3505017ad
+lathe	fcstd.drive-pulley/Part.FCStd.keyway.Shape.brp	a2c60c0fb8041f4a
+lathe	fcstd.drive-pulley/Part.FCStd.profile.InternalShape.brp	cbf29ce484222325
+lathe	fcstd.drive-pulley/Part.FCStd.profile.Shape.Map.txt	4dbde3df6dc7100a
+lathe	fcstd.drive-pulley/Part.FCStd.profile.Shape.brp	8ade6f2dcddf0a3a
+lathe	fcstd.drive-pulley/Part.FCStd.pulley.AddSubShape.Map.txt	638343d135100dea
+lathe	fcstd.drive-pulley/Part.FCStd.pulley.AddSubShape.brp	b9c02d6015411f03
+lathe	fcstd.drive-pulley/Part.FCStd.pulley.Shape.Map.txt	e2a2280dad40c252
+lathe	fcstd.drive-pulley/Part.FCStd.pulley.Shape.brp	0af32178c67b6683
+lathe	fcstd.drive-pulley/Part.FCStd.pulley.SuppressedShape.brp	cbf29ce484222325
+lathe	fcstd.drive-pulley/Part.FCStd.recess.InternalShape.brp	cbf29ce484222325
+lathe	fcstd.drive-pulley/Part.FCStd.recess.Shape.Map.txt	475bf5cc5e0d7e8d
+lathe	fcstd.drive-pulley/Part.FCStd.recess.Shape.brp	74b312896923fdb9
+lathe	fcstd.drive-pulley/Part.FCStd.recessed.AddSubShape.Map.txt	a129c34cade202a2
+lathe	fcstd.drive-pulley/Part.FCStd.recessed.AddSubShape.brp	2cdb50dac48a4a7d
+lathe	fcstd.drive-pulley/Part.FCStd.recessed.Shape.Map.txt	28c184949a48dc40
+lathe	fcstd.drive-pulley/Part.FCStd.recessed.Shape.brp	ed17b9d7834d63f3
+lathe	fcstd.drive-pulley/Part.FCStd.recessed.SuppressedShape.brp	cbf29ce484222325
+lathe	fcstd.drive-pulley/Part.FCStd.vee.InternalShape.brp	cbf29ce484222325
+lathe	fcstd.drive-pulley/Part.FCStd.vee.Shape.Map.txt	ff5751814c4cd855
+lathe	fcstd.drive-pulley/Part.FCStd.vee.Shape.brp	9b29598d13b57ccd
 lathe	inspect.bed.agrees	yes
 lathe	inspect.bed.bbox	600.0000,240.0000,160.0000
 lathe	inspect.bed.counts	(62,94,49,66,1,1) solids 1
@@ -2954,30 +2998,71 @@ lathe	inspect.bed.step.tapped.hole.faces	cylinder 4, plane 21
 lathe	inspect.bed.step.tapped.hole.seams	4
 lathe	inspect.bed.step.tapped.hole.volume	16166194.4610
 lathe	inspect.bed.volume	16153665.1612
+lathe	inspect.drive-pulley.agrees	yes
+lathe	inspect.drive-pulley.bbox	30.0000,136.0000,136.0000
+lathe	inspect.drive-pulley.counts	(22,34,17,22,1,1) solids 1
+lathe	inspect.drive-pulley.faces	cone 2, cylinder 7, plane 8
+lathe	inspect.drive-pulley.seams	8
+lathe	inspect.drive-pulley.step.bored.agrees	yes
+lathe	inspect.drive-pulley.step.bored.counts	(6,9,6,9,1,1) solids 1
+lathe	inspect.drive-pulley.step.bored.faces	cylinder 3, plane 3
+lathe	inspect.drive-pulley.step.bored.seams	3
+lathe	inspect.drive-pulley.step.bored.volume	213584.3181
+lathe	inspect.drive-pulley.step.grooved.agrees	yes
+lathe	inspect.drive-pulley.step.grooved.counts	(14,23,14,19,1,1) solids 1
+lathe	inspect.drive-pulley.step.grooved.faces	cone 2, cylinder 7, plane 5
+lathe	inspect.drive-pulley.step.grooved.seams	9
+lathe	inspect.drive-pulley.step.grooved.volume	137198.5872
+lathe	inspect.drive-pulley.step.keyed.agrees	yes
+lathe	inspect.drive-pulley.step.keyed.counts	(22,34,17,22,1,1) solids 1
+lathe	inspect.drive-pulley.step.keyed.faces	cone 2, cylinder 7, plane 8
+lathe	inspect.drive-pulley.step.keyed.seams	8
+lathe	inspect.drive-pulley.step.keyed.volume	136363.4534
+lathe	inspect.drive-pulley.step.pulley.agrees	yes
+lathe	inspect.drive-pulley.step.pulley.counts	(4,6,5,6,1,0) solids 1
+lathe	inspect.drive-pulley.step.pulley.faces	cylinder 2, plane 3
+lathe	inspect.drive-pulley.step.pulley.seams	2
+lathe	inspect.drive-pulley.step.pulley.volume	234790.0686
+lathe	inspect.drive-pulley.step.recessed.agrees	yes
+lathe	inspect.drive-pulley.step.recessed.counts	(10,15,10,15,1,1) solids 1
+lathe	inspect.drive-pulley.step.recessed.faces	cylinder 5, plane 5
+lathe	inspect.drive-pulley.step.recessed.seams	5
+lathe	inspect.drive-pulley.step.recessed.volume	163202.5968
+lathe	inspect.drive-pulley.volume	136363.4534
 lathe	instance.bed-1	lathe-bed ok bbox Some(([0.0, 0.0, 0.0], [600.0, 240.0, 160.0])) volume Some(16153665.1612)
 lathe	instance.carriage-1	carriage ok bbox Some(([280.0, -10.0, 120.0], [400.0, 200.0, 281.0])) volume Some(956273.0857)
-lathe	instance.drive-1	drive ok bbox Some(([-230.0, 40.0, 190.0], [-70.0, 200.0, 350.0])) volume Some(4096000.0)
+lathe	instance.drive-1	drive ok bbox Some(([-204.0, 40.0, 30.0], [0.0, 200.0, 196.0])) volume Some(1320926.5665)
+lathe	instance.drive-pulley-1	drive-pulley ok bbox Some(([-58.0, 52.0, 202.0], [-28.0, 188.0, 338.0])) volume Some(136363.4534)
 lathe	instance.feed-1	feed ok bbox Some(([10.0, 90.0, 110.0], [620.0, 150.0, 140.0])) volume Some(254080.7625)
 lathe	instance.headstock-1	headstock ok bbox Some(([-58.0, 40.0, 160.0], [250.0, 200.0, 360.0])) volume Some(7195612.1816)
 lathe	instance.tailstock-1	tailstock ok bbox Some(([420.0, 58.0, 120.0], [580.0, 240.0, 330.0])) volume Some(3133003.8135)
-lathe	interface.pulley	pending: the part itself: `drive` is tbd (`drive`)
 lathe	interference.bed-1.carriage-1	0.0000 interferes false
-lathe	interference.bed-1.drive-1	clear by bounds
+lathe	interference.bed-1.drive-1	0.0000 interferes false
+lathe	interference.bed-1.drive-pulley-1	clear by bounds
 lathe	interference.bed-1.feed-1	0.0000 interferes false
 lathe	interference.bed-1.headstock-1	0.0000 interferes false
 lathe	interference.bed-1.tailstock-1	0.0000 interferes false
 lathe	interference.carriage-1.drive-1	clear by bounds
+lathe	interference.carriage-1.drive-pulley-1	clear by bounds
 lathe	interference.carriage-1.feed-1	0.0000 interferes false
+lathe	interference.drive-1.drive-pulley-1	clear by bounds
 lathe	interference.feed-1.drive-1	clear by bounds
+lathe	interference.feed-1.drive-pulley-1	clear by bounds
 lathe	interference.headstock-1.carriage-1	clear by bounds
-lathe	interference.headstock-1.drive-1	clear by bounds
+lathe	interference.headstock-1.drive-1	0.0000 interferes false
+lathe	interference.headstock-1.drive-pulley-1	0.0000 interferes false
 lathe	interference.headstock-1.feed-1	clear by bounds
 lathe	interference.headstock-1.tailstock-1	clear by bounds
 lathe	interference.tailstock-1.carriage-1	clear by bounds
 lathe	interference.tailstock-1.drive-1	clear by bounds
+lathe	interference.tailstock-1.drive-pulley-1	clear by bounds
 lathe	interference.tailstock-1.feed-1	0.0000 interferes false
-lathe	kernel_budget	49/200 shared 0 repeated 13
-lathe	liveness	resolved 62 ambiguous 0 lost 0 pending 2 needs-rehearsal 9
+lathe	kernel_budget	58/200 shared 0 repeated 17
+lathe	liveness	resolved 74 ambiguous 0 lost 0 pending 0 needs-rehearsal 13
+lathe	needs-rehearsal.drive-pulley.bored	NeedsRehearsal(BooleanWithBase)
+lathe	needs-rehearsal.drive-pulley.grooved	NeedsRehearsal(BooleanWithBase)
+lathe	needs-rehearsal.drive-pulley.keyed	NeedsRehearsal(BooleanWithBase)
+lathe	needs-rehearsal.drive-pulley.recessed	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.end-tapped.hole	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.front-rail	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.left-foot	NeedsRehearsal(BooleanWithBase)
@@ -2987,7 +3072,7 @@ lathe	needs-rehearsal.lathe-bed.right-foot	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.right-track-tapped.hole	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.seat-block	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.tapped.hole	NeedsRehearsal(BooleanWithBase)
-lathe	status	partial
+lathe	status	built
 motor	body.bbox	162.0000,120.0000,120.0000
 motor	body.solids	1
 motor	body.valid	true

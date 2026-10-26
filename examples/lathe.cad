@@ -14,17 +14,19 @@
 \ from its start. The carriage's slide along the bed is the screw's turn through the nut, 4 mm per turn, and that
 \ coupling is the feed's own report's (`nut-1 along x by 4 mm per turn about x`). The right block's bolts meet the
 \ bed's other pattern where the feed is drawn; on the one pair the left's already fix, they are not a second mate. The
-\ drive is not designed yet: a tbd part that declares the space it takes and the interface it will offer, mated where
-\ that meets the spindle, the mate pending until the part is designed, placed by hand clear of the others meanwhile
-\ (Law 12: incompleteness is a valid state), a pulley on the spindle's drive journal. The frame is the bed's: x along
-\ it from its left end, y across from the front, z up from the floor; the ways are 140 up.
+\ drive (T6.4, a sub-assembly of its own, drawn in this frame) is bolted to the bed's left end by its mount's foot
+\ (fixed), its motor clamped on the mount 150 under the spindle; the spindle's pulley is pressed on the spindle's drive
+\ journal (fixed). The belt is not a solid: it is the two pulleys' grooves in one plane, checked as a mate between the
+\ faces that lie in their mid-planes; it closes a loop (the pulley on the headstock, the drive on the bed), so it is
+\ verified where the two stand, never placed by. The frame is the bed's: x along it from its left end, y across from
+\ the front, z up from the floor; the ways are 140 up.
 part "bed.cad" :as lathe-bed                                                ( -- part )
 part "headstock.cad" :as headstock                                          ( -- part )
 part "tailstock.cad" :as tailstock                                          ( -- part )
 part "carriage.cad" :as carriage                                            ( -- part )
 part "feed.cad" :as feed                                                    ( -- part )
-tbd part :as drive :envelope 160 mm 160 mm 160 mm                           ( -- part )
-drive expose :kind bore :nominal Ø30 mm :as pulley                          ( part -- interface )
+part "drive.cad" :as drive                                                  ( -- part )
+part "drive-pulley.cad" :as drive-pulley                                    ( -- part )
 lathe-bed instance :as bed-1                                                ( part -- instance )
 bed-1 ground                                                                ( instance -- )
 headstock instance :as headstock-1                                          ( part -- instance )
@@ -45,14 +47,17 @@ feed-1.left-bolts bed-1.left-track-bolts mate :as feed-bolted-down          ( in
 feed-1.nut-seat carriage-1.nut-seat mate :as nut-on-the-carriage            ( interface interface -- )
 feed-1.nut-bolts carriage-1.nut-bolts mate :as nut-bolted                   ( interface interface -- )
 drive instance :as drive-1                                                  ( part -- instance )
-drive-1 place :at -230 mm 40 mm 190 mm                                      ( instance -- instance )
-drive-1.pulley headstock-1.drive-end mate :as driven                        ( interface interface -- )
+drive-1.mount-foot bed-1.left-end mate :as drive-on-the-end                 ( interface interface -- )
+drive-1.mount-bolts bed-1.motor-mount-bolts mate :as drive-bolted           ( interface interface -- )
+drive-pulley instance :as drive-pulley-1                                    ( part -- instance )
+drive-pulley-1.bore headstock-1.drive-end pressed :as driven                ( interface interface -- )
+drive-pulley-1.groove drive-1.motor-groove mate :as belted                  ( interface interface -- )
 
 \ The outline is the lathe's taxonomy; the bill is it cut at the instances, the headstock's own bill nested.
 bom                                                                         ( -- )
 
-\ The drawing: the lathe on one A3 sheet as a third-angle group at 1:5, a balloon on each instance showing its item
-\ (each tbd's square), the bill as a table. DXF headless.
+\ The drawing: the lathe on one A3 sheet as a third-angle group at 1:5, a balloon on each instance showing its item,
+\ the bill as a table. DXF headless.
 sheet :size A3 :title "Lathe" :number "LA-ASM-001" :revision "A" :date "2026-10-24" :drawn-by "cad-engine" :as drawing  ( -- sheet )
 assembly drawing views :from front top right :scale 1:5 :at 130 mm 150 mm :as lathe-views  ( assembly sheet -- views )
 bed-1 lathe-views front-of balloon :item auto :as bed-balloon                            ( instance view -- )
@@ -61,5 +66,6 @@ tailstock-1 lathe-views front-of balloon :item auto :as tailstock-balloon       
 carriage-1 lathe-views front-of balloon :item auto :as carriage-balloon                  ( instance view -- )
 feed-1 lathe-views top-of balloon :item auto :as feed-balloon                            ( instance view -- )
 drive-1 lathe-views front-of balloon :item auto :as drive-balloon                        ( instance view -- )
+drive-pulley-1 lathe-views front-of balloon :item auto :as drive-pulley-balloon          ( instance view -- )
 drawing bom-table :at 120 mm 45 mm :as parts-list                                         ( sheet -- )
 drawing export :as dxf :to lathe.dxf                                                      ( sheet -- )

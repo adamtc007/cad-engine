@@ -4,9 +4,9 @@
 //! centre checked on the spindle's axis; the carriage sub-assembly (T6.2) on
 //! the front way, free to slide along it; the feed sub-assembly (T6.3) bolted
 //! into the track, its half-nut bolted to the carriage's seat, a loop
-//! verified; and the drive tbd, declaring the space it takes and its
-//! interface, mated where it meets the spindle's drive journal, pending. It
-//! checks clean but for the tbd's query, builds Partial, prints
+//! verified; and the drive sub-assembly (T6.4) bolted to the bed's end, the
+//! spindle's pulley pressed on its drive journal, the belt the two grooves in
+//! one plane, a loop verified. No tbd is left: it checks clean, builds, prints
 //! its outline, bills the sub-assemblies nested, balloons every instance,
 //! and its documents are byte-stable.
 
@@ -23,7 +23,7 @@
 
 mod common;
 
-use cad_board::api::core::{Phase, Standing};
+use cad_board::api::core::Phase;
 use cad_engine::api::{
     build::{Persistent, build_file_with, check_design},
     outcome::{Failure, Outcome, Status},
@@ -41,7 +41,7 @@ fn built(out: &str) -> Outcome {
         &Persistent::new(),
         &Path::new("target/lathe-out").join(out),
     );
-    assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
     o
 }
 
@@ -366,12 +366,12 @@ fn the_drive_is_the_motor_clamped_on_its_mount_with_its_pulley_keyed() {
 }
 
 #[test]
-fn the_lathe_checks_clean_but_for_its_tbd_drive() {
+fn the_lathe_checks_clean_with_no_tbd_left() {
     let src = std::fs::read_to_string(examples().join("lathe.cad")).unwrap();
     let r = check_design(&src, &Lexicon::base().unwrap(), &examples());
     assert!(r.is_clean(), "{:?}", r.problems());
     let queries: Vec<&str> = r.queries().iter().map(|q| q.node.as_str()).collect();
-    assert_eq!(queries, ["drive"]);
+    assert!(queries.is_empty(), "{queries:?}");
 }
 
 #[test]
@@ -394,7 +394,10 @@ fn the_lathe_builds_what_is_determined_and_waits_on_the_rest() {
             ("feed-bolted-down", "solved"),
             ("nut-on-the-carriage", "consistent"),
             ("nut-bolted", "consistent"),
-            ("driven", "pending"),
+            ("drive-on-the-end", "solved"),
+            ("drive-bolted", "solved"),
+            ("driven", "solved"),
+            ("belted", "consistent"),
         ]
     );
     // the headstock on the seat, 160 up, its spindle's drive end 58 past the bed's end
@@ -409,17 +412,17 @@ fn the_lathe_builds_what_is_determined_and_waits_on_the_rest() {
         "{:?}",
         a.interference
     );
-    // the tbd's interface is pending, its question; the headstock's re-exposed ones stand as its own build's
+    // nothing pending: no tbd is left (T6.4)
     let pending: Vec<&str> = o
         .interfaces()
         .iter()
         .filter(|i| i.resolution.starts_with("pending"))
         .map(|i| i.name.as_str())
         .collect();
-    assert_eq!(pending, ["pulley"]);
+    assert!(pending.is_empty(), "{pending:?}");
     // the bill: the bed, the headstock with its own five nested, the
     // tailstock with its four, the carriage with its three, the feed with its
-    // three, and the tbd drive
+    // three, the drive with its three, and the spindle's pulley
     let bill = a.bom.as_ref().unwrap();
     let items: Vec<(&str, bool, usize)> = bill
         .iter()
@@ -433,21 +436,19 @@ fn the_lathe_builds_what_is_determined_and_waits_on_the_rest() {
             ("tailstock", false, 4),
             ("carriage", false, 3),
             ("feed", false, 3),
-            ("drive", true, 0)
+            ("drive", false, 3),
+            ("drive-pulley", false, 0)
         ]
     );
-    assert_eq!(a.balloons.len(), 6, "{:?}", a.balloons);
+    assert_eq!(a.balloons.len(), 7, "{:?}", a.balloons);
     assert!(Path::new("target/lathe-out/a/lathe.dxf").is_file());
     // the outline: the lathe's taxonomy down through the headstock's own files
     let t = o.outline("lathe").unwrap();
     assert_eq!(t.at("headstock-1.headstock").unwrap().kind(), "part");
     let text = t.text("").unwrap();
     std::fs::write("target/lathe-out/outline.txt", &text).unwrap();
-    assert_eq!(
-        t.at("drive-1.pulley").and_then(|e| e.standing()),
-        Some(Standing::Pending),
-        "{text}"
-    );
+    assert_eq!(t.at("drive-1.drive").unwrap().kind(), "part", "{text}");
+    assert!(!text.contains("pending"), "nothing waits on a tbd: {text}");
     assert!(text.contains("spindle-1"), "{text}");
     // a solved mate is settled in the outline, a pending one is not, and so
     // is a drawn view (cad-core-006 ruling 5)
@@ -460,7 +461,8 @@ fn the_lathe_builds_what_is_determined_and_waits_on_the_rest() {
         ("carriage-on-the-rail", Phase::Settled),
         ("feed-in-the-track", Phase::Settled),
         ("nut-on-the-carriage", Phase::Settled),
-        ("driven", Phase::Predicted),
+        ("driven", Phase::Settled),
+        ("belted", Phase::Settled),
         // a view the kernel drew is settled, whether or not anything is
         // dimensioned or ballooned on it, and its group with it
         ("lathe-views.right", Phase::Settled),
@@ -496,9 +498,6 @@ fn the_tailstock_slides_on_the_rear_way_on_centre_with_the_spindle() {
             )
         })
         .collect();
-    let any = vec![
-        "along x", "along y", "along z", "about x", "about y", "about z",
-    ];
     assert_eq!(
         report,
         [
@@ -507,10 +506,11 @@ fn the_tailstock_slides_on_the_rear_way_on_centre_with_the_spindle() {
             ("tailstock-1", 1, vec!["along x"], false),
             ("carriage-1", 1, vec!["along x"], false),
             ("feed-1", 0, vec![], false),
-            ("drive-1", 6, any, true),
+            ("drive-1", 0, vec![], false),
+            ("drive-pulley-1", 0, vec![], false),
         ]
     );
-    assert_eq!((a.dof.mobility, a.dof.pending), (8, 1), "{:?}", a.dof);
+    assert_eq!((a.dof.mobility, a.dof.pending), (2, 0), "{:?}", a.dof);
     let at = |n: &str| o.instances().iter().find(|i| i.name == n).unwrap();
     let t = at("tailstock-1");
     assert_eq!(t.placement.at(), [420.0, 0.0, 140.0]);
@@ -660,7 +660,7 @@ fn in_project(name: &str, src: &str) -> Outcome {
     std::fs::create_dir_all(&dir).unwrap();
     for e in std::fs::read_dir(examples()).unwrap() {
         let p = e.unwrap().path();
-        if p.extension().is_some_and(|x| x == "cad") {
+        if p.extension().is_some_and(|x| x == "cad" || x == "step") {
             std::fs::copy(&p, dir.join(p.file_name().unwrap())).unwrap();
         }
     }

@@ -83,12 +83,13 @@ fn the_headstocks_bill_lists_its_parts_with_their_volumes() {
 }
 
 /// From above (examples/lathe.cad), the headstock is one item, its own bill
-/// nested one level, and so are the tailstock (T6.1), the carriage (T6.2)
-/// and the feed (T6.3); a tbd part's item has no volume and no file.
+/// nested one level, and so are the tailstock (T6.1), the carriage (T6.2),
+/// the feed (T6.3) and the drive (T6.4); the spindle's pulley, a part of the
+/// lathe's own, is an item with its file and no bill under it.
 #[test]
 fn a_sub_assembly_is_one_item_with_its_bill_nested() {
     let o = example("lathe.cad", "lathe");
-    assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
     let bom = o.assembly().unwrap().bom.as_ref().expect("the bill");
     assert_eq!(
         rows(bom),
@@ -98,10 +99,14 @@ fn a_sub_assembly_is_one_item_with_its_bill_nested() {
             (3, "tailstock", 1, false, true),
             (4, "carriage", 1, false, true),
             (5, "feed", 1, false, true),
-            (6, "drive", 1, true, false),
+            (6, "drive", 1, false, true),
+            (7, "drive-pulley", 1, false, true),
         ]
     );
-    assert!(bom[5..].iter().all(|i| i.file.is_none()));
+    assert_eq!(bom[5].file.as_deref(), Some("drive.cad"));
+    assert_eq!(bom[5].nested.len(), 3);
+    assert_eq!(bom[6].file.as_deref(), Some("drive-pulley.cad"));
+    assert!(bom[6].nested.is_empty());
     assert_eq!(bom[2].file.as_deref(), Some("tailstock.cad"));
     assert_eq!(bom[2].nested.len(), 4);
     assert_eq!(bom[3].file.as_deref(), Some("carriage.cad"));

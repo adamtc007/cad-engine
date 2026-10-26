@@ -269,7 +269,7 @@ fn in_project(name: &str, src: &str) -> Outcome {
     std::fs::create_dir_all(&dir).unwrap();
     for e in std::fs::read_dir(examples()).unwrap() {
         let p = e.unwrap().path();
-        if p.extension().is_some_and(|x| x == "cad") {
+        if p.extension().is_some_and(|x| x == "cad" || x == "step") {
             std::fs::copy(&p, dir.join(p.file_name().unwrap())).unwrap();
         }
     }

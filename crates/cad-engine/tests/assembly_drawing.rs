@@ -40,6 +40,33 @@ const EXAMPLES: &str = "../../examples";
 const HEADSTOCK: &str = include_str!("../../../examples/headstock.cad");
 const LATHE: &str = include_str!("../../../examples/lathe.cad");
 
+/// The lathe as it stood before the drive was designed (T6.4): the drive a
+/// tbd part with its envelope and the interface it will offer, placed by
+/// hand, its mate pending; no spindle pulley, no belt. What a tbd does on the
+/// lathe's drawing is still proved on it.
+fn with_tbd_drive(lathe: &str) -> String {
+    let swaps = [
+        (
+            "part \"drive.cad\" :as drive                                                  ( -- part )\npart \"drive-pulley.cad\" :as drive-pulley                                    ( -- part )\n",
+            "tbd part :as drive :envelope 160 mm 160 mm 160 mm\ndrive expose :kind bore :nominal Ø30 mm :as pulley\n",
+        ),
+        (
+            "drive-1.mount-foot bed-1.left-end mate :as drive-on-the-end                 ( interface interface -- )\ndrive-1.mount-bolts bed-1.motor-mount-bolts mate :as drive-bolted           ( interface interface -- )\ndrive-pulley instance :as drive-pulley-1                                    ( part -- instance )\ndrive-pulley-1.bore headstock-1.drive-end pressed :as driven                ( interface interface -- )\ndrive-pulley-1.groove drive-1.motor-groove mate :as belted                  ( interface interface -- )\n",
+            "drive-1 place :at -230 mm 40 mm 190 mm\ndrive-1.pulley headstock-1.drive-end mate :as driven\n",
+        ),
+        (
+            "drive-pulley-1 lathe-views front-of balloon :item auto :as drive-pulley-balloon          ( instance view -- )\n",
+            "",
+        ),
+    ];
+    let mut src = lathe.to_owned();
+    for (now, then) in swaps {
+        assert!(src.contains(now), "{now}");
+        src = src.replace(now, then);
+    }
+    src
+}
+
 /// A scratch design directory holding every example's file, `top` written
 /// as `src`; the path of `top` in it, and its output directory.
 fn design(name: &str, src: &str, top: &str) -> (PathBuf, PathBuf) {
@@ -48,7 +75,7 @@ fn design(name: &str, src: &str, top: &str) -> (PathBuf, PathBuf) {
     std::fs::create_dir_all(&dir).unwrap();
     for e in std::fs::read_dir(EXAMPLES).unwrap() {
         let p = e.unwrap().path();
-        if p.extension().is_some_and(|x| x == "cad") {
+        if p.extension().is_some_and(|x| x == "cad" || x == "step") {
             std::fs::copy(&p, dir.join(p.file_name().unwrap())).unwrap();
         }
     }
@@ -317,11 +344,12 @@ fn a_section_through_a_composite_interface_is_cut_on_its_inscribed_circles_axis(
 /// nothing to point at, and says so once the views are drawn.
 #[test]
 fn a_balloon_on_an_instance_drawn_as_nothing_is_refused() {
-    let lathe = LATHE.replace(
+    let tbd = with_tbd_drive(LATHE);
+    let lathe = tbd.replace(
         "tbd part :as drive :envelope 160 mm 160 mm 160 mm",
         "tbd part :as drive",
     );
-    assert_ne!(lathe, LATHE);
+    assert_ne!(lathe, tbd);
     let (path, out) = design("nothing", &lathe, "lathe.cad");
     let o = build_file_with(&path, &Persistent::new(), &out);
     let why: Vec<String> = o
@@ -357,13 +385,13 @@ fn the_drawn_headstocks_document_is_byte_stable() {
     );
 }
 
-/// The lathe: clean at check but for its tbd drive's query (the headstock,
-/// the tailstock, the carriage and the feed have none of their own);
-/// Partial; the headstock bolted on the seat, the tailstock on the rear way,
-/// the carriage on the front way (T6.2), the feed in the track (T6.3), the
-/// tbd's mate pending; the bill with the headstock's, the tailstock's, the
-/// carriage's and the feed's nested; a balloon on each, its item the bill's;
-/// the DXF headless.
+/// The lathe: clean at check, no query (its drive designed at T6.4, no tbd
+/// left); Built; the headstock bolted on the seat, the tailstock on the rear
+/// way, the carriage on the front way (T6.2), the feed in the track (T6.3),
+/// the drive on the bed's end and the spindle's pulley on its journal
+/// (T6.4), nothing pending; the bill with the headstock's, the tailstock's,
+/// the carriage's, the feed's and the drive's nested; a balloon on each, its
+/// item the bill's; the DXF headless.
 #[test]
 fn the_lathe_holds_the_headstock_as_one_item_among_pending_sub_assemblies() {
     let (path, _) = design("lathe-check", LATHE, "lathe.cad");
@@ -371,12 +399,11 @@ fn the_lathe_holds_the_headstock_as_one_item_among_pending_sub_assemblies() {
     let r = check_design(LATHE, &lexicon, path.parent().unwrap());
     assert!(r.is_clean(), "{:?}", r.problems());
     let queries: Vec<&str> = r.queries().iter().map(|q| q.node.as_str()).collect();
-    assert_eq!(queries, ["drive"]);
+    assert!(queries.is_empty(), "{queries:?}");
     let (o, _) = lathe("lathe");
-    assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
-    // built, the same one: nothing nested asks
-    let built: Vec<&str> = o.queries().iter().map(|q| q.node.as_str()).collect();
-    assert_eq!(built, ["drive"]);
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    // built, the same: nothing nested asks
+    assert!(o.queries().is_empty(), "{:?}", o.queries());
     let a = o.assembly().unwrap();
     let pending: Vec<&str> = a
         .mates
@@ -384,7 +411,7 @@ fn the_lathe_holds_the_headstock_as_one_item_among_pending_sub_assemblies() {
         .filter(|m| m.state == "pending")
         .map(|m| m.name.as_str())
         .collect();
-    assert_eq!(pending, ["driven"]);
+    assert!(pending.is_empty(), "{pending:?}");
     let bom = a.bom.as_ref().unwrap();
     let items: Vec<(u32, &str, bool, usize)> = bom
         .iter()
@@ -398,7 +425,8 @@ fn the_lathe_holds_the_headstock_as_one_item_among_pending_sub_assemblies() {
             (3, "tailstock", false, 4),
             (4, "carriage", false, 3),
             (5, "feed", false, 3),
-            (6, "drive", true, 0)
+            (6, "drive", false, 3),
+            (7, "drive-pulley", false, 0)
         ]
     );
     let balloons: Vec<(&str, u32)> = a
@@ -414,7 +442,8 @@ fn the_lathe_holds_the_headstock_as_one_item_among_pending_sub_assemblies() {
             ("tailstock-1", 3),
             ("carriage-1", 4),
             ("feed-1", 5),
-            ("drive-1", 6)
+            ("drive-1", 6),
+            ("drive-pulley-1", 7)
         ]
     );
     let x = &o.exports()[0];
@@ -427,7 +456,7 @@ fn the_lathe_holds_the_headstock_as_one_item_among_pending_sub_assemblies() {
 fn the_lathes_documents_are_byte_stable() {
     for name in ["lathe-a", "lathe-b"] {
         let (o, _) = lathe(name);
-        assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
+        assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
     }
     let root = Path::new("target/engine-out/assembly-drawing");
     for doc in [
@@ -486,11 +515,12 @@ fn the_examples_drawings_are_rendered_by_the_gui() {
 #[test]
 fn a_view_over_the_title_block_is_a_warning_at_check() {
     let lexicon = cad_vocab::api::lexicon::Lexicon::base().unwrap();
-    let a4 = LATHE.replace("sheet :size A3", "sheet :size A4").replace(
+    let tbd = with_tbd_drive(LATHE);
+    let a4 = tbd.replace("sheet :size A3", "sheet :size A4").replace(
         ":scale 1:5 :at 130 mm 150 mm :as lathe-views",
         ":scale 1:10 :at 90 mm 20 mm :as lathe-views",
     );
-    assert_ne!(a4, LATHE);
+    assert_ne!(a4, tbd);
     let (path, _) = design("a4", &a4, "lathe.cad");
     let r = check_design(&a4, &lexicon, path.parent().unwrap());
     let red: Vec<String> = r

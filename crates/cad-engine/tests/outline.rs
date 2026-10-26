@@ -110,12 +110,11 @@ fn an_assembly_reads_down_through_each_parts_own_file() {
     // a group's views are named in the group
     assert_eq!(t.at("headstock-views.front").unwrap().kind(), "view");
     let o = example("lathe");
-    assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
     let t = o.outline("lathe").unwrap();
-    assert_eq!(
-        t.at("drive-1.pulley").unwrap().standing(),
-        Some(Standing::Pending)
-    );
+    // the drive designed (T6.4): its own file read down to its parts
+    assert_eq!(t.at("drive-1.drive").unwrap().kind(), "part");
+    assert_eq!(t.at("drive-pulley-1.drive-pulley").unwrap().kind(), "part");
 }
 
 /// The reverse lookup: a kernel element a named interface holds is at the

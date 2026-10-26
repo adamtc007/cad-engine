@@ -204,6 +204,33 @@ fn the_mated_headstocks_documents_are_byte_stable() {
     }
 }
 
+/// The lathe as it stood before the drive was designed (T6.4): the drive a
+/// tbd part with its envelope and the interface it will offer, placed by
+/// hand, its mate pending; no spindle pulley, no belt. What a tbd does on the
+/// lathe's drawing is still proved on it.
+fn with_tbd_drive(lathe: &str) -> String {
+    let swaps = [
+        (
+            "part \"drive.cad\" :as drive                                                  ( -- part )\npart \"drive-pulley.cad\" :as drive-pulley                                    ( -- part )\n",
+            "tbd part :as drive :envelope 160 mm 160 mm 160 mm\ndrive expose :kind bore :nominal Ø30 mm :as pulley\n",
+        ),
+        (
+            "drive-1.mount-foot bed-1.left-end mate :as drive-on-the-end                 ( interface interface -- )\ndrive-1.mount-bolts bed-1.motor-mount-bolts mate :as drive-bolted           ( interface interface -- )\ndrive-pulley instance :as drive-pulley-1                                    ( part -- instance )\ndrive-pulley-1.bore headstock-1.drive-end pressed :as driven                ( interface interface -- )\ndrive-pulley-1.groove drive-1.motor-groove mate :as belted                  ( interface interface -- )\n",
+            "drive-1 place :at -230 mm 40 mm 190 mm\ndrive-1.pulley headstock-1.drive-end mate :as driven\n",
+        ),
+        (
+            "drive-pulley-1 lathe-views front-of balloon :item auto :as drive-pulley-balloon          ( instance view -- )\n",
+            "",
+        ),
+    ];
+    let mut src = lathe.to_owned();
+    for (now, then) in swaps {
+        assert!(src.contains(now), "{now}");
+        src = src.replace(now, then);
+    }
+    src
+}
+
 /// A variant of an example (`top`, its source `src`) beside copies of every
 /// example's file.
 fn variant(name: &str, top: &str, src: &str) -> (PathBuf, PathBuf) {
@@ -212,7 +239,7 @@ fn variant(name: &str, top: &str, src: &str) -> (PathBuf, PathBuf) {
     std::fs::create_dir_all(&dir).expect("dir");
     for e in std::fs::read_dir(EXAMPLES).expect("examples") {
         let p = e.expect("entry").path();
-        if p.extension().is_some_and(|x| x == "cad") {
+        if p.extension().is_some_and(|x| x == "cad" || x == "step") {
             std::fs::copy(&p, dir.join(p.file_name().expect("name"))).expect("copy");
         }
     }
@@ -245,7 +272,7 @@ fn what_the_ledger_or_the_fit_refuses_is_refused_before_anything_is_built() {
         (
             "wrong-nominal",
             "lathe.cad",
-            LATHE.replace(
+            with_tbd_drive(LATHE).replace(
                 "drive expose :kind bore :nominal Ø30 mm :as pulley",
                 "drive expose :kind bore :nominal Ø28 mm :fit H7 :as pulley",
             ),

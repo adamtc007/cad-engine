@@ -44,8 +44,8 @@ seat-block top-of blind-bore :centres -68 mm -90 mm -68 mm 90 mm 68 mm -90 mm 68
 bed top-of blind-bore :centres -272 mm -24 mm -272 mm 24 mm -248 mm -24 mm -248 mm 24 mm :dia Ø6.8 mm :depth 15 mm :as left-track-tapped    ( faces -- solid )
 bed top-of blind-bore :centres 248 mm -24 mm 248 mm 24 mm 272 mm -24 mm 272 mm 24 mm :dia Ø6.8 mm :depth 15 mm :as right-track-tapped      ( faces -- solid )
 \ The drive's mount bolts to the bed's left end: four holes tapped M12 (Ø10.2, 25 deep) on 80 across by 32 up about the
-\ end face's centre (y 120, z 70), its frame's first axis across the bed (grown for a later consumer, T6 rule 3: the
-\ drive's mount, T6.4).
+\ end's centre (y 120, z 80: the end is one face from the feet to the seat, z 0 to 160), its frame's first axis across
+\ the bed (grown for a later consumer, T6 rule 3: the drive's mount, T6.4).
 bed left-of blind-bore :centres -40 mm -16 mm -40 mm 16 mm 40 mm -16 mm 40 mm 16 mm :dia Ø10.2 mm :depth 25 mm :as end-tapped  ( faces -- solid )
 \ What the bed offers: the two ways, the track, the seat and its holes, the feet it stands on.
 front-rail top-of expose :kind face :as front-way                                         ( faces -- interface )
