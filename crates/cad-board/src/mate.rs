@@ -275,6 +275,7 @@ fn layout_text(l: Layout) -> String {
     match l {
         Layout::Circle { count, pcd, .. } => format!("{count} holes on a Ø{pcd} pitch circle"),
         Layout::Pattern { count, across, by } => format!("{count} holes on {across} × {by}"),
+        Layout::Pitch { pcd } => format!("a Ø{pcd} pitch circle"),
     }
 }
 
@@ -302,8 +303,10 @@ fn alike(a: Layout, b: Layout) -> bool {
                 by: b2,
             },
         ) => n == m && ((near(a1, a2) && near(b1, b2)) || (near(a1, b2) && near(b1, a2))),
-        (Layout::Circle { .. }, Layout::Pattern { .. })
-        | (Layout::Pattern { .. }, Layout::Circle { .. }) => false,
+        (Layout::Pitch { .. }, Layout::Pitch { .. }) => true,
+        (Layout::Circle { .. }, Layout::Pattern { .. } | Layout::Pitch { .. })
+        | (Layout::Pattern { .. }, Layout::Circle { .. } | Layout::Pitch { .. })
+        | (Layout::Pitch { .. }, Layout::Circle { .. } | Layout::Pattern { .. }) => false,
     }
 }
 
@@ -397,6 +400,20 @@ impl Mate {
     /// pitch couples the turn to the travel; `None` for any other mate.
     pub fn thread(&self) -> Option<Thread> {
         self.thread
+    }
+
+    /// A face on a face, both carrying pitch circles (the belt row,
+    /// cad-core-015 ruling 1): the ratio the first end turns by per turn of
+    /// the second, the second's pitch circle over the first's; `None` for
+    /// any other mate. A belt removes no freedom and never places: it closes
+    /// a loop, is verified there, and couples the two turns.
+    pub fn belt(&self) -> Option<f64> {
+        let [a, b] = &*self.ends;
+        let pitch = |e: &MateEnd| e.offer.layout.and_then(Layout::pitch);
+        if self.mating != Mating::FaceOnFace {
+            return None;
+        }
+        Some(pitch(b)? / pitch(a)?)
     }
 }
 
@@ -687,6 +704,7 @@ mod tests {
             let kind = match l {
                 Layout::Circle { .. } => InterfaceKind::BoltCircle,
                 Layout::Pattern { .. } => InterfaceKind::BoltPattern,
+                Layout::Pitch { .. } => InterfaceKind::Face,
             };
             PartInterface {
                 layout: Some(l),

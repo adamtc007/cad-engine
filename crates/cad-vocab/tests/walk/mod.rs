@@ -1797,7 +1797,8 @@ pub(crate) fn assembly(seed: u64, depth: usize, lexicon: &Lexicon) -> Assembly {
                     cad_board::api::assembly::Layout::Pattern { across, by, .. } => {
                         Some((across.round() as i64, by.round() as i64))
                     }
-                    cad_board::api::assembly::Layout::Circle { .. } => None,
+                    cad_board::api::assembly::Layout::Circle { .. }
+                    | cad_board::api::assembly::Layout::Pitch { .. } => None,
                 }),
             })
             .collect();

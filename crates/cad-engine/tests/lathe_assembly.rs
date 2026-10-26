@@ -120,12 +120,13 @@ fn vee(r0: f64, r1: f64, floor: f64) -> f64 {
 
 /// The pulleys (T6.4): turned, the same V-groove (12 wide at the rim, 4 at
 /// its floor, 8 deep), its mid-plane at x −51 on both, each groove offered as
-/// the web's face in that plane, facing the other's; the floors Ø120 and Ø60,
-/// the pitch circles; each bore H7 with a keyway at its top.
+/// the web's face in that plane, facing the other's, carrying its pitch
+/// circle, the floor's Ø120 and Ø60 (T6.5, the belt row: the `pitch`
+/// journals retired); each bore H7 with a keyway at its top.
 #[test]
 fn the_pulleys_share_a_groove_and_face_each_other_in_its_plane() {
     let pi = std::f64::consts::PI;
-    let names = ["bore", "groove", "pitch", "key-side"];
+    let names = ["bore", "groove", "key-side"];
     let want = pi
         * (68.0_f64.powi(2) * 14.0 + 25.0_f64.powi(2) * 16.0
             - 15.0_f64.powi(2) * 30.0
@@ -141,11 +142,23 @@ fn the_pulleys_share_a_groove_and_face_each_other_in_its_plane() {
         - keyway_area(-3.5, 1.5, 7.0, 9.3) * 14.0;
     let motor = drive_part("motor-pulley.cad", want, &names);
     for (o, pitch, bore) in [(&spindle, 120.0, 30.0), (&motor, 60.0, 14.0)] {
+        use cad_board::api::{assembly::InterfaceId, core::Ops};
         let i = o.interfaces();
         assert_eq!((i[0].nominal, i[0].fit), (Some(bore), Some("H7")));
+        assert_eq!(i[1].kind, "face");
+        let b = o.board();
+        let groove = b
+            .iter::<InterfaceId>()
+            .into_iter()
+            .filter_map(|i| b.get(i))
+            .find(|i| i.name() == "groove")
+            .unwrap()
+            .offer();
         assert_eq!(
-            (i[1].kind, i[2].kind, i[2].nominal),
-            ("face", "journal", Some(pitch))
+            groove
+                .layout
+                .and_then(cad_board::api::assembly::Layout::pitch),
+            Some(pitch)
         );
     }
     // the groove's planes: the spindle's web faces its tail, the motor's the bed
@@ -656,6 +669,43 @@ fn the_feed_lies_in_the_track_and_its_nut_meets_the_carriage() {
     assert!(
         m.contains("nut-bolted") && m.contains("off the hole"),
         "{m}"
+    );
+}
+
+/// The belt (T6.5, the belt row; cad-core-015 ruling 1): the two grooves'
+/// faces carry their pitch circles, Ø120 on the spindle's pulley and Ø60 on
+/// the motor's, so their mate is a belt: on no pair's joint, verified
+/// coplanar where the two stand, and coupling the spindle's turn to the
+/// drive's by 60 / 120. The spindle's pulley is pressed on the headstock's
+/// drive end, which rides on its spindle; so the lathe's report, nested,
+/// names the spindle (`headstock-1's spindle-1 about x`) driven by the
+/// belt, and counts it 0. The motor's pulley rides on the motor, one
+/// rigid body fixed to the mount until its rotor is its own part (step 2).
+#[test]
+fn the_belt_couples_the_spindles_turn_to_the_drives_by_the_pitch_circles() {
+    let o = built("belt");
+    let a = o.assembly().unwrap();
+    let report: Vec<String> = a
+        .dof
+        .nested
+        .iter()
+        .map(|l| format!("{} [{}]", l.line(), l.dof))
+        .collect();
+    std::fs::write("target/lathe-out/report.txt", report.join("\n")).unwrap();
+    let belted = a.mates.iter().find(|m| m.name == "belted").unwrap();
+    assert_eq!(belted.state, "consistent");
+    let spindle = a
+        .dof
+        .nested
+        .iter()
+        .find(|l| l.body == "headstock-1's spindle-1")
+        .unwrap_or_else(|| panic!("{:?}", a.dof.nested));
+    assert_eq!(
+        (spindle.line().as_str(), spindle.dof),
+        (
+            "headstock-1's spindle-1 about x by 0.5 per turn of drive-1",
+            0
+        )
     );
 }
 

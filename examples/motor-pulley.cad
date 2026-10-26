@@ -49,9 +49,8 @@ xy sketch keyway :at 9.3 mm                                        ( plane -- sk
 end-sketch                                                         ( sketch -- )
 keyway 3.3 mm to-depth pocket :as keyed                            ( sketch terminator -- solid )
 
-\ What the pulley offers: its bore, on the motor's shaft; the groove, the face in its mid-plane; the groove's floor, the
-\ pitch circle; and the keyway's side the key bears on.
+\ What the pulley offers: its bore, on the motor's shaft; the groove, the face in its mid-plane, carrying the
+\ pitch circle (T6.5, the belt row: the groove's floor's diameter, the `pitch` journal retired); and the keyway's side the key bears on.
 bored.bore face-of expose :kind bore :nominal Ø14 mm :fit H7 :as bore                           ( faces -- interface )
-recessed.web face-of expose :kind face :as groove                                               ( faces -- interface )
-grooved.floor face-of expose :kind journal :nominal Ø60 mm :as pitch                            ( faces -- interface )
+recessed.web face-of expose :kind face :pcd Ø60 mm :as groove                                   ( faces -- interface )
 keyed.3 face-of expose :kind face :as key-side                                                  ( faces -- interface )

@@ -1009,6 +1009,7 @@ pub(crate) fn ledger(board: &Board) -> AssemblyDofFacts {
                 pending: m.pending(),
             })
             .collect(),
+        nested: board.freedom_report(),
         note: NECESSARY_NOT_SUFFICIENT,
     }
 }

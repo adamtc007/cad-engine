@@ -195,6 +195,8 @@ mod tests {
                     mobility: 0,
                     placeholders: 0.0,
                     bom: vec![inner],
+                    freedoms: Vec::new(),
+                    rides: Vec::new(),
                 }),
             ),
         ));

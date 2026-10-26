@@ -283,6 +283,66 @@ pub struct SubAssemblyFacts {
     pub mobility: i64,
     pub placeholders: f64,
     pub bom: Vec<crate::bom::BomItemFacts>,
+    /// Its own report, nested (T6.5): each body that moves in it, named
+    /// through its own sub-assemblies, and what it is free to do.
+    pub freedoms: Vec<FreedomFacts>,
+    /// Each interface it exposes, and the body in it that interface rides
+    /// on, in its own names; `None` where that is its ground.
+    pub rides: Vec<(String, Option<String>)>,
+}
+
+/// One line of an assembly's report, nested through its sub-assemblies
+/// (T6.5): a body that moves, named by the instances it is in
+/// (`headstock-1's spindle-1`), the body it moves against nearer the ground
+/// (`None` where that is the ground), its freedoms named, how many it
+/// counts, and, where its motion is another's turn carried through a loop
+/// or a belt, what drives it: the driver's body and freedom, and by how much
+/// per turn (a lead in mm, or a ratio). A driven line counts 0: its freedom
+/// is its driver's, counted once there.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FreedomFacts {
+    pub body: String,
+    pub against: Option<String>,
+    pub freedoms: Vec<String>,
+    pub dof: u32,
+    /// A helical joint's lead against `against`, in mm per turn.
+    pub lead: Option<f64>,
+    pub driven: Option<DrivenFacts>,
+}
+
+/// What drives a line of the report: the driver's body and the freedom it
+/// turns by, and by how much per turn of it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DrivenFacts {
+    pub by: String,
+    pub driver: String,
+    pub about: Option<String>,
+    /// Through a loop, the travel by the screw's lead (`, by 4 mm per turn
+    /// of …`); by a belt, the turn by the pitch circles' ratio (` by 0.5 per
+    /// turn of …`).
+    pub belt: bool,
+}
+
+impl FreedomFacts {
+    /// The line as the report reads: `carriage-1 along x, by 4 mm per turn
+    /// of feed-1's screw-1 about x`.
+    pub fn line(&self) -> String {
+        let free = self.freedoms.join(", ");
+        match &self.driven {
+            None => format!("{} {free}", self.body),
+            Some(d) => {
+                let about = d
+                    .about
+                    .as_ref()
+                    .map_or_else(String::new, |a| format!(" {a}"));
+                let sep = if d.belt { "" } else { "," };
+                format!(
+                    "{} {free}{sep} by {} per turn of {}{about}",
+                    self.body, d.by, d.driver
+                )
+            }
+        }
+    }
 }
 
 /// Where a part on the board comes from.

@@ -89,12 +89,24 @@ pub enum Layout {
     },
     /// `count` holes whose centres span `across` × `by`, in either order.
     Pattern { count: u32, across: f64, by: f64 },
+    /// No holes: a face in a groove's mid-plane, and the groove's pitch
+    /// circle, of diameter `pcd` (the belt row, cad-core-015 ruling 1).
+    Pitch { pcd: f64 },
 }
 
 impl Layout {
-    fn count(self) -> u32 {
+    fn count(self) -> Option<u32> {
         match self {
-            Layout::Circle { count, .. } | Layout::Pattern { count, .. } => count,
+            Layout::Circle { count, .. } | Layout::Pattern { count, .. } => Some(count),
+            Layout::Pitch { .. } => None,
+        }
+    }
+
+    /// A face's pitch circle, in mm: a belt's, where two such faces mate.
+    pub fn pitch(self) -> Option<f64> {
+        match self {
+            Layout::Pitch { pcd } => Some(pcd),
+            Layout::Circle { .. } | Layout::Pattern { .. } => None,
         }
     }
 }
@@ -677,7 +689,7 @@ impl Interface {
                 if rounds.iter().any(|r| r.inward == Some(false)) {
                     return mismatch("holes", "an outside cylinder");
                 }
-                if let Some(n) = self.layout.map(Layout::count)
+                if let Some(n) = self.layout.and_then(Layout::count)
                     && usize::try_from(n).ok() != Some(rounds.len())
                 {
                     return mismatch(format!("{n} holes"), format!("{} holes", rounds.len()));
@@ -695,7 +707,7 @@ impl Interface {
                 match self.layout {
                     Some(Layout::Pattern { across, by, .. }) => on_rectangle(&at, across, by),
                     Some(Layout::Circle { pcd, at: from, .. }) => on_circle(&at, pcd, from),
-                    None => Ok(()),
+                    Some(Layout::Pitch { .. }) | None => Ok(()),
                 }
             }
         }

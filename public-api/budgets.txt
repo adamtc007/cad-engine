@@ -4,7 +4,7 @@
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
 board-core 167 # cad-core-003 step 3: Entry::collapsed and Entry::scoped, a use of a definition shut until asked for and a node named where it was made
-cad-board 322 # cad-core-014 step 0: the thread nominal and the helical row: Thread (parse, designation, major, pitch), Interface::with_thread and Mate::thread, the lead the joint reader names a helical freedom by
+cad-board 327 # cad-core-016 step 1: the belt row and the report nested: Layout::pitch, Mate::belt, Board::rides and freedom_report, FreedomFacts::line
 cad-engine 63 # cad-te-001: Kernel::keeps_runs, whether a kernel is FreeCAD as it is (the shared run store answers only that)
 cad-freecad 18 # cad-core-007 step 1: kernel_version, the substrate probe's version, which names a conformance report when no build reached the kernel (cad-core-006 ruling 7)
 cad-fusion 14 # cad-core-011 step 3: the crate is new: the worker (new, send, resent, port_file), the reply's seven readers, the Fusion oracle stub (new, reply) and spike_script

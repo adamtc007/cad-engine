@@ -50,6 +50,10 @@ pub cad_board::api::assembly::Layout::Pattern
 pub cad_board::api::assembly::Layout::Pattern::across: f64
 pub cad_board::api::assembly::Layout::Pattern::by: f64
 pub cad_board::api::assembly::Layout::Pattern::count: u32
+pub cad_board::api::assembly::Layout::Pitch
+pub cad_board::api::assembly::Layout::Pitch::pcd: f64
+impl cad_board::api::assembly::Layout
+pub fn cad_board::api::assembly::Layout::pitch(self) -> core::option::Option<f64>
 impl core::clone::Clone for cad_board::api::assembly::Layout
 pub fn cad_board::api::assembly::Layout::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_board::api::assembly::Layout
@@ -225,6 +229,17 @@ pub fn cad_board::api::assembly::CylinderSite::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::assembly::CylinderSite
 pub fn cad_board::api::assembly::CylinderSite::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::assembly::CylinderSite
+pub struct cad_board::api::assembly::DrivenFacts
+pub cad_board::api::assembly::DrivenFacts::about: core::option::Option<alloc::string::String>
+pub cad_board::api::assembly::DrivenFacts::belt: bool
+pub cad_board::api::assembly::DrivenFacts::by: alloc::string::String
+pub cad_board::api::assembly::DrivenFacts::driver: alloc::string::String
+impl core::clone::Clone for cad_board::api::assembly::DrivenFacts
+pub fn cad_board::api::assembly::DrivenFacts::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::assembly::DrivenFacts
+pub fn cad_board::api::assembly::DrivenFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::assembly::DrivenFacts
+pub fn cad_board::api::assembly::DrivenFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::assembly::Envelope(_)
 impl cad_board::api::assembly::Envelope
 pub fn cad_board::api::assembly::Envelope::as_box(self) -> core::option::Option<cad_board::api::shape::Vec3>
@@ -265,6 +280,21 @@ pub fn cad_board::api::assembly::FitReport::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::assembly::FitReport
 pub fn cad_board::api::assembly::FitReport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::assembly::FitReport
+pub struct cad_board::api::assembly::FreedomFacts
+pub cad_board::api::assembly::FreedomFacts::against: core::option::Option<alloc::string::String>
+pub cad_board::api::assembly::FreedomFacts::body: alloc::string::String
+pub cad_board::api::assembly::FreedomFacts::dof: u32
+pub cad_board::api::assembly::FreedomFacts::driven: core::option::Option<cad_board::api::assembly::DrivenFacts>
+pub cad_board::api::assembly::FreedomFacts::freedoms: alloc::vec::Vec<alloc::string::String>
+pub cad_board::api::assembly::FreedomFacts::lead: core::option::Option<f64>
+impl cad_board::api::assembly::FreedomFacts
+pub fn cad_board::api::assembly::FreedomFacts::line(&self) -> alloc::string::String
+impl core::clone::Clone for cad_board::api::assembly::FreedomFacts
+pub fn cad_board::api::assembly::FreedomFacts::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::assembly::FreedomFacts
+pub fn cad_board::api::assembly::FreedomFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::assembly::FreedomFacts
+pub fn cad_board::api::assembly::FreedomFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::assembly::Instance
 impl cad_board::api::assembly::Instance
 pub fn cad_board::api::assembly::Instance::grounded(&self) -> bool
@@ -367,6 +397,7 @@ pub fn cad_board::api::assembly::InterfaceId::hash<__H: core::hash::Hasher>(&sel
 impl core::marker::Copy for cad_board::api::assembly::InterfaceId
 pub struct cad_board::api::assembly::Mate
 impl cad_board::api::assembly::Mate
+pub fn cad_board::api::assembly::Mate::belt(&self) -> core::option::Option<f64>
 pub fn cad_board::api::assembly::Mate::ends(&self) -> &[cad_board::api::assembly::MateEnd; 2]
 pub fn cad_board::api::assembly::Mate::fit(&self) -> core::option::Option<&core::result::Result<cad_board::api::assembly::FitReport, alloc::string::String>>
 pub fn cad_board::api::assembly::Mate::mating(&self) -> cad_board::api::assembly::Mating
@@ -529,9 +560,11 @@ pub fn cad_board::api::assembly::Prediction::fmt(&self, &mut core::fmt::Formatte
 impl core::marker::Copy for cad_board::api::assembly::Prediction
 pub struct cad_board::api::assembly::SubAssemblyFacts
 pub cad_board::api::assembly::SubAssemblyFacts::bom: alloc::vec::Vec<cad_board::api::assembly::BomItemFacts>
+pub cad_board::api::assembly::SubAssemblyFacts::freedoms: alloc::vec::Vec<cad_board::api::assembly::FreedomFacts>
 pub cad_board::api::assembly::SubAssemblyFacts::instances: usize
 pub cad_board::api::assembly::SubAssemblyFacts::mobility: i64
 pub cad_board::api::assembly::SubAssemblyFacts::placeholders: f64
+pub cad_board::api::assembly::SubAssemblyFacts::rides: alloc::vec::Vec<(alloc::string::String, core::option::Option<alloc::string::String>)>
 impl core::clone::Clone for cad_board::api::assembly::SubAssemblyFacts
 pub fn cad_board::api::assembly::SubAssemblyFacts::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_board::api::assembly::SubAssemblyFacts
@@ -985,6 +1018,9 @@ pub fn cad_board::api::board::Board::bom_item(&self, cad_board::api::assembly::I
 impl cad_board::api::board::Board
 pub fn cad_board::api::board::Board::expanded(&mut self, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>, &cad_board::api::board::Mark) -> core::result::Result<cad_board::api::board::ExpansionId, cad_board::api::board::BoardError>
 pub fn cad_board::api::board::Board::mark(&self) -> cad_board::api::board::Mark
+impl cad_board::api::board::Board
+pub fn cad_board::api::board::Board::freedom_report(&self) -> alloc::vec::Vec<cad_board::api::assembly::FreedomFacts>
+pub fn cad_board::api::board::Board::rides(&self) -> alloc::vec::Vec<(alloc::string::String, core::option::Option<alloc::string::String>)>
 impl cad_board::api::board::Board
 pub fn cad_board::api::board::Board::import_of(&self, cad_board::api::select::RefId) -> core::option::Option<cad_board::api::board::NodeId>
 impl cad_board::api::board::Board

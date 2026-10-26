@@ -412,11 +412,13 @@ impl Groups {
 }
 
 impl Board {
-    /// The mates written between each pair, in the order written.
+    /// The mates written between each pair, in the order written; a belt is
+    /// on no pair's joint: it removes no freedom and never places, so it is
+    /// always a loop's, verified (the belt row, cad-core-015 ruling 1).
     fn pairs(&self, mates: &[MateId]) -> BTreeMap<(InstanceId, InstanceId), Vec<MateId>> {
         let mut pairs: BTreeMap<_, Vec<MateId>> = BTreeMap::new();
         for id in mates {
-            if let Some(m) = self.get(*id) {
+            if let Some(m) = self.get(*id).filter(|m| m.belt().is_none()) {
                 let [a, b] = m.ends();
                 pairs
                     .entry(pair(a.instance(), b.instance()))
@@ -458,6 +460,9 @@ impl Board {
     pub(crate) fn admit_mate(&self, mate: &Mate) -> Result<(), MateRefusal> {
         let [a, b] = mate.ends();
         let (a, b) = (a.instance(), b.instance());
+        if mate.belt().is_some() {
+            return Ok(());
+        }
         let mates = self.iter::<MateId>();
         let pairs = self.pairs(&mates);
         if let Some(on) = pairs.get(&pair(a, b)) {
@@ -1861,5 +1866,97 @@ mod tests {
         keyed(&mut b, 15.0);
         let (_, why) = b.solve().unwrap_err();
         assert!(why.message().contains("1.000 mm off"), "{}", why.message());
+    }
+
+    /// The belt row (cad-core-015 ruling 1, T6.5): two shafts each turning
+    /// in the frame (a journal in a bore with its shoulder on the top,
+    /// revolute about z), each with a groove's face carrying its pitch
+    /// circle, Ø120 and Ø60, in one plane and facing each other. The belt
+    /// is on no pair's joint: it removes no freedom and places nothing, it
+    /// closes a loop and is verified there, and it couples the two turns,
+    /// the first end's by the ratio per turn of the second's: the driven
+    /// line counts 0, the driver's 1. Off the plane, inconsistent.
+    #[test]
+    fn a_belt_couples_two_turns_by_its_pitch_circles_and_removes_no_freedom() {
+        let belted = |b: &mut Board, drop: f64| {
+            let pitch = |name: &str, z: f64, normal: Vec3, pcd: f64| PartInterface {
+                layout: Some(Layout::Pitch { pcd }),
+                ..plane(name, [0.0, 0.0, z], normal)
+            };
+            let frame = made(
+                b,
+                "frame",
+                vec![
+                    journal("bore-a", InterfaceKind::Bore, [0.0, 0.0, 0.0]),
+                    journal("bore-b", InterfaceKind::Bore, [150.0, 0.0, 0.0]),
+                    plane("top", [0.0, 0.0, 60.0], [0.0, 0.0, 1.0]),
+                ],
+                [200.0, 80.0, 60.0],
+            );
+            let shaft = |b: &mut Board, name: &str, groove: PartInterface| {
+                made(
+                    b,
+                    name,
+                    vec![
+                        journal("journal", InterfaceKind::Journal, [0.0; 3]),
+                        plane("shoulder", [0.0, 0.0, 0.0], [0.0, 0.0, -1.0]),
+                        groove,
+                    ],
+                    [1.0, 1.0, 1.0],
+                )
+            };
+            let a = shaft(b, "spindle", pitch("groove", 30.0, [0.0, 0.0, 1.0], 120.0));
+            let m = shaft(
+                b,
+                "motor",
+                pitch("groove", 30.0 + drop, [0.0, 0.0, -1.0], 60.0),
+            );
+            let f = b.add_instance("frame-1", frame).unwrap();
+            let a = b.add_instance("spindle-1", a).unwrap();
+            let m = b.add_instance("motor-1", m).unwrap();
+            b.record_fact(f, InstanceFact::Ground).unwrap();
+            mate(b, "a-in", (a, "journal"), (f, "bore-a"));
+            mate(b, "a-on", (a, "shoulder"), (f, "top"));
+            mate(b, "m-in", (m, "journal"), (f, "bore-b"));
+            mate(b, "m-on", (m, "shoulder"), (f, "top"));
+            mate(b, "belted", (a, "groove"), (m, "groove"));
+            (a, m)
+        };
+        let mut b = Board::new();
+        let (a, m) = belted(&mut b, 0.0);
+        let belt = *b.iter::<MateId>().last().unwrap();
+        assert_eq!(b.get(belt).unwrap().belt(), Some(0.5));
+        // no freedom removed: each still turns about z
+        assert_eq!(free(&b, a), (1, strings(&["about z"])));
+        assert_eq!(free(&b, m), (1, strings(&["about z"])));
+        assert_eq!(b.redundant_mates(), [belt]);
+        b.solve().unwrap();
+        assert_eq!(b.verify(belt), Some(Verification::Consistent));
+        let report: Vec<(String, u32)> = b
+            .freedom_report()
+            .iter()
+            .map(|l| (l.line(), l.dof))
+            .collect();
+        assert_eq!(
+            report,
+            [
+                (
+                    "spindle-1 about z by 0.5 per turn of motor-1 about z".to_owned(),
+                    0
+                ),
+                ("motor-1 about z".to_owned(), 1),
+            ]
+        );
+        // the motor's groove 2 off the spindle's plane: inconsistent
+        let mut b = Board::new();
+        belted(&mut b, 2.0);
+        b.solve().unwrap();
+        let belt = *b.iter::<MateId>().last().unwrap();
+        assert_eq!(
+            b.verify(belt),
+            Some(Verification::Inconsistent(
+                "the two faces are 2.000 mm apart".to_owned()
+            ))
+        );
     }
 }

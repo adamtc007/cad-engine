@@ -43,6 +43,7 @@ mod iso286;
 mod kinds;
 mod ledger;
 mod mate;
+mod nested;
 mod operand;
 mod outline;
 #[cfg(any(test, feature = "test-fixtures"))]
@@ -129,9 +130,9 @@ pub mod api {
     /// bill of materials.
     pub mod assembly {
         pub use crate::assembly::{
-            BoundingBox, CylinderSite, Envelope, Instance, InstanceFact, InstanceId,
-            InterfaceGeometry, Part, PartFacts, PartInterface, PartSource, Placement, PlaneSite,
-            Prediction, SubAssemblyFacts,
+            BoundingBox, CylinderSite, DrivenFacts, Envelope, FreedomFacts, Instance, InstanceFact,
+            InstanceId, InterfaceGeometry, Part, PartFacts, PartInterface, PartSource, Placement,
+            PlaneSite, Prediction, SubAssemblyFacts,
         };
         pub use crate::bom::{Bom, BomId, BomItemFacts};
         pub use crate::interface::{

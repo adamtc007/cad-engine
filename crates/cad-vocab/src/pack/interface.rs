@@ -253,10 +253,12 @@ impl Machine<'_> {
             _ if tbd.is_some() => (&[], &[]),
             InterfaceKind::BoltCircle => (&["count", "pcd"], &["at"]),
             InterfaceKind::BoltPattern => (&["count", "across", "by"], &[]),
+            // a groove's pitch circle, the face in its mid-plane (the belt
+            // row, cad-core-015 ruling 1)
+            InterfaceKind::Face => (&[], &["pcd"]),
             InterfaceKind::Journal
             | InterfaceKind::Bore
             | InterfaceKind::Shoulder
-            | InterfaceKind::Face
             | InterfaceKind::Axis => (&[], &[]),
         };
         for key in needs {
@@ -386,10 +388,10 @@ impl Machine<'_> {
             InterfaceKind::BoltPattern => count
                 .zip(named_num(named, "across").zip(named_num(named, "by")))
                 .map(|(count, (across, by))| Layout::Pattern { count, across, by }),
+            InterfaceKind::Face => named_num(named, "pcd").map(|pcd| Layout::Pitch { pcd }),
             InterfaceKind::Journal
             | InterfaceKind::Bore
             | InterfaceKind::Shoulder
-            | InterfaceKind::Face
             | InterfaceKind::Axis => None,
         };
         let interface = Interface::new(

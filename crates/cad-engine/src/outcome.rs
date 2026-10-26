@@ -384,6 +384,9 @@ pub struct AssemblyDofFacts {
     pub pending: u32,
     pub after: Vec<(String, i64)>,
     pub each: Vec<InstanceDofFacts>,
+    /// The report nested through its sub-assemblies (T6.5): each body that
+    /// moves, named by the instances it is in, a driven one counted 0.
+    pub nested: Vec<cad_board::api::assembly::FreedomFacts>,
     pub note: &'static str,
 }
 

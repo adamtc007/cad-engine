@@ -192,6 +192,7 @@ pub cad_engine::api::outcome::AssemblyDofFacts::each: alloc::vec::Vec<cad_engine
 pub cad_engine::api::outcome::AssemblyDofFacts::grounded: u32
 pub cad_engine::api::outcome::AssemblyDofFacts::instances: u32
 pub cad_engine::api::outcome::AssemblyDofFacts::mobility: i64
+pub cad_engine::api::outcome::AssemblyDofFacts::nested: alloc::vec::Vec<cad_board::assembly::FreedomFacts>
 pub cad_engine::api::outcome::AssemblyDofFacts::note: &'static str
 pub cad_engine::api::outcome::AssemblyDofFacts::pending: u32
 pub cad_engine::api::outcome::AssemblyDofFacts::removed: u32

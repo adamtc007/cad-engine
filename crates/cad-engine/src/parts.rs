@@ -118,6 +118,8 @@ pub(crate) fn sub_facts(o: &Outcome, src: &str) -> Option<PartFacts> {
                 .map_or_else(|| board.bill("bom"), Clone::clone)
                 .items()
                 .to_vec(),
+            freedoms: board.freedom_report(),
+            rides: board.rides(),
         }),
     })
 }
