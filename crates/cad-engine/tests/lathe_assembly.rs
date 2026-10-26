@@ -119,8 +119,8 @@ fn vee(r0: f64, r1: f64, floor: f64) -> f64 {
 }
 
 /// The pulleys (T6.4): turned, the same V-groove (12 wide at the rim, 4 at
-/// its floor, 8 deep), its mid-plane at x −51 on both, each groove offered as
-/// the web's face in that plane, facing the other's, carrying its pitch
+/// its floor, 8 deep), its mid-plane at x −51 on both, each groove offered in
+/// that plane, carrying its pitch
 /// circle, the floor's Ø120 and Ø60 (T6.5, the belt row: the `pitch`
 /// journals retired); each bore H7 with a keyway at its top.
 #[test]
@@ -161,7 +161,9 @@ fn the_pulleys_share_a_groove_and_face_each_other_in_its_plane() {
             Some(pitch)
         );
     }
-    // the groove's planes: the spindle's web faces its tail, the motor's the bed
+    // the groove's planes: the spindle's its mid-plane, a datum between the
+    // rim's two ends (T6.6, cad-core-017 ruling OQ1); the motor's its web's
+    // face, facing the bed
     let plane = |o: &Outcome| {
         use cad_board::api::{
             assembly::InterfaceId, core::Ops, select::Resolution, shape::Surface,
@@ -172,6 +174,11 @@ fn the_pulleys_share_a_groove_and_face_each_other_in_its_plane() {
             .into_iter()
             .find(|i| b.get(*i).is_some_and(|x| x.name() == "groove"))
             .unwrap();
+        if let Some(d) = b.get(id).unwrap().datum() {
+            let f = b.datum_frame(d).unwrap();
+            let (n, p) = (f.n(), f.origin());
+            return (n, n[0] * p[0] + n[1] * p[1] + n[2] * p[2]);
+        }
         match b.resolution(id) {
             Some(Resolution::Resolved(set)) => match set.faces() {
                 [f] => {

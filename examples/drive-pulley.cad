@@ -2,9 +2,8 @@
 \ frame along its axis (x from the bed's left end; the axis on x, as the spindle's), so in the lathe it stands along
 \ the axis where it is drawn: the hub over the whole journal, x −58 to −28, Ø50; the rim, x −58 to −44, Ø136, its
 \ V-groove's mid-plane at x −51; and the web joining them, x −51 to −44, so the recess between hub and rim opens toward
-\ the spindle's tail and the web's face toward it is in the groove's mid-plane: that face is the groove as an
-\ interface (a face: `expose` takes faces, not a datum plane, so the groove's mid-plane is offered as the face that lies
-\ in it). The groove: a V 12 wide at the rim and 4 at its floor, 8 deep; its floor, Ø120, the pitch circle the belt
+\ the spindle's tail and the web's face toward it is in the groove's mid-plane. The groove as an interface is its
+\ mid-plane, between the rim's two ends (the end's larger face: the recess parts it from the hub's) (a datum plane: `expose` takes one, T6.6, cad-core-017 ruling OQ1). The groove: a V 12 wide at the rim and 4 at its floor, 8 deep; its floor, Ø120, the pitch circle the belt
 \ runs on, carried by the groove's face (`:pcd`). The bore Ø30 H7 with a keyway 8 wide at its top, 3.3 into the hub, the
 \ spindle's key's (the key standing 3 above the journal).
 \ Its volume by hand: the rim π 68² × 14 and the hub π 25² × 16, less the bore π 15² × 30, the recess π (54² − 25²) × 7
@@ -53,8 +52,9 @@ xy sketch keyway :at 18.3 mm                                       ( plane -- sk
 end-sketch                                                         ( sketch -- )
 keyway 4.3 mm to-depth pocket :as keyed                            ( sketch terminator -- solid )
 
-\ What the pulley offers: its bore, on the spindle's drive journal; the groove, the face in its mid-plane, carrying the
-\ pitch circle (T6.5, the belt row: the groove's floor's diameter, the `pitch` journal retired); and the keyway's side the key bears on.
+\ What the pulley offers: its bore, on the spindle's drive journal; the groove, its mid-plane, carrying the pitch
+\ circle (T6.5, the belt row: the groove's floor's diameter, the `pitch` journal retired); and the keyway's side the key bears on.
 bored.bore face-of expose :kind bore :nominal Ø30 mm :fit H7 :as bore                           ( faces -- interface )
-recessed.web face-of expose :kind face :pcd Ø120 mm :as groove                                   ( faces -- interface )
+pulley.rim-end faces-of largest pulley.rim-back face-of mid-plane :as groove-plane               ( faces faces -- plane )
+groove-plane expose :kind face :pcd Ø120 mm :as groove                                           ( plane -- interface )
 keyed.3 face-of expose :kind face :as key-side                                                  ( faces -- interface )

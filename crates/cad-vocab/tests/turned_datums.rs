@@ -81,3 +81,32 @@ profile revolve :about x :as shaft
         assert!(r.is_clean(), "{tail}: {:?}", r.problems());
     }
 }
+
+/// `expose` on a datum plane (cad-core-017 ruling OQ1): a face lies in it,
+/// checked before the kernel speaks; a kind that is no plane's is refused,
+/// naming the interface.
+#[test]
+fn a_face_is_exposed_on_a_datum_plane_and_nothing_else_is() {
+    for tail in [
+        "relieved.wall face-of relieved.far-wall face-of mid-plane :as mid-groove
+mid-groove expose :kind face :as groove",
+        "shaft.end-1 face-of 10 mm plane-at :as off-the-end
+off-the-end expose :kind face :pcd Ø40 mm :as seat",
+    ] {
+        let r = shaft(tail);
+        assert!(r.is_clean(), "{tail}: {:?}", r.problems());
+        // the interface is on the board, not left unknown
+        assert_eq!(r.exposed().len(), 1, "{tail}");
+    }
+    let r = shaft(
+        "shaft.end-1 face-of shaft.end-2 face-of mid-plane :as halfway
+halfway expose :kind journal :nominal Ø40 mm :as middle",
+    );
+    let codes: Vec<String> = r.problems().iter().map(|p| p.kind.message()).collect();
+    assert!(
+        codes
+            .iter()
+            .any(|m| m.contains("`middle`") && m.contains("datum plane")),
+        "{codes:?}"
+    );
+}

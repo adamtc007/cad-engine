@@ -57,6 +57,16 @@ pub(crate) fn part_facts(o: &Outcome, src: &str) -> Option<PartFacts> {
             let i = board.get(id)?;
             // the geometry of one resolved at the tip and of its kind and size
             let geometry = match (board.resolution(id), board.interface_check(id)) {
+                // one on a datum plane lies in it, as the kernel placed it
+                (Some(Resolution::Resolved(_)), Some(Ok(()))) if i.datum().is_some() => {
+                    i.datum().and_then(|d| board.datum_frame(d)).map(|f| {
+                        InterfaceGeometry::Plane(PlaneSite {
+                            origin: f.origin(),
+                            normal: f.n(),
+                            outline: Vec::new(),
+                        })
+                    })
+                }
                 (Some(Resolution::Resolved(set)), Some(Ok(()))) => {
                     geometry(i.kind(), set, shape_of(board, set, o)?)
                 }

@@ -9,6 +9,7 @@
 //! whose face is Ø38 is a mismatch, named, never a guess.
 
 use crate::board::{Board, BoardError};
+use crate::datum::DatumId;
 use crate::kinds::EdgeKind;
 use crate::reference::Resolution;
 use crate::select::{ElementSet, RefExpr, RefId};
@@ -234,6 +235,11 @@ pub struct Interface {
     /// Exposed outward by an assembly: the name of the interface of the
     /// instance's part it is (its reference is `RefExpr::Exposed`).
     pub(crate) through: Option<String>,
+    /// For a face exposed on a datum plane (`plane-at`, `mid-plane`): the
+    /// datum it lies in, its normal the plane's; its reference is the face
+    /// the datum was made from, so it resolves as that face does
+    /// (cad-core-017 ruling OQ1).
+    pub(crate) datum: Option<DatumId>,
 }
 
 impl Interface {
@@ -256,12 +262,27 @@ impl Interface {
             thread: None,
             layout,
             through: None,
+            datum: None,
         }
     }
 
     /// The interface, threaded (a journal or bore: the check says which).
     pub fn with_thread(self, thread: Option<Thread>) -> Interface {
         Interface { thread, ..self }
+    }
+
+    /// The interface, lying in the datum plane `datum` (its reference the
+    /// face the datum was made from).
+    pub fn in_datum(self, datum: DatumId) -> Interface {
+        Interface {
+            datum: Some(datum),
+            ..self
+        }
+    }
+
+    /// The datum plane it lies in, if it was exposed on one.
+    pub fn datum(&self) -> Option<DatumId> {
+        self.datum
     }
 
     /// An assembly's interface, named `name`, that is the interface `of` its
@@ -282,6 +303,7 @@ impl Interface {
             thread: of.thread,
             layout: of.layout,
             through: Some(of.name.clone()),
+            datum: None,
         }
     }
 
@@ -626,12 +648,23 @@ impl Interface {
     /// whether `shape`, the solid the face is of, has the groove there, a
     /// cylinder of the pitch circle's diameter about the face's normal,
     /// through the face's centre, running across the face's plane (the
-    /// groove's floor; T6.6, cad-core-016). Any other interface: `Ok`.
-    pub fn check_pitch(&self, set: &ElementSet, shape: &Shape) -> Result<(), Mismatch> {
+    /// groove's floor; T6.6, cad-core-016). On a datum plane, `plane` is
+    /// the datum's (a point in it, its normal), not the face's it was made
+    /// from. Any other interface: `Ok`.
+    pub fn check_pitch(
+        &self,
+        set: &ElementSet,
+        shape: &Shape,
+        plane: Option<(Vec3, Vec3)>,
+    ) -> Result<(), Mismatch> {
         let Some(Layout::Pitch { pcd }) = self.layout else {
             return Ok(());
         };
-        let (Some((normal, _)), Some(face)) = (common_plane(set), set.faces.first()) else {
+        let face = || {
+            let (normal, _) = common_plane(set)?;
+            Some((set.faces.first()?.centre, normal))
+        };
+        let Some((through, normal)) = plane.or_else(face) else {
             return Ok(());
         };
         let floors = shape.faces.iter().any(|f| {
@@ -643,7 +676,7 @@ impl Interface {
             else {
                 return false;
             };
-            let off = sub(face.centre, point);
+            let off = sub(through, point);
             let t = dot(off, axis);
             let perp = sub(off, [axis[0] * t, axis[1] * t, axis[2] * t]);
             let along: Vec<f64> = shape

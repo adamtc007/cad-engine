@@ -348,10 +348,12 @@ impl core::marker::Copy for cad_board::api::assembly::InstanceId
 pub struct cad_board::api::assembly::Interface
 impl cad_board::api::assembly::Interface
 pub fn cad_board::api::assembly::Interface::check(&self, &cad_board::api::select::ElementSet, core::option::Option<f64>) -> core::result::Result<(), cad_board::api::assembly::Mismatch>
-pub fn cad_board::api::assembly::Interface::check_pitch(&self, &cad_board::api::select::ElementSet, &cad_board::api::shape::Shape) -> core::result::Result<(), cad_board::api::assembly::Mismatch>
+pub fn cad_board::api::assembly::Interface::check_pitch(&self, &cad_board::api::select::ElementSet, &cad_board::api::shape::Shape, core::option::Option<(cad_board::api::shape::Vec3, cad_board::api::shape::Vec3)>) -> core::result::Result<(), cad_board::api::assembly::Mismatch>
 impl cad_board::api::assembly::Interface
+pub fn cad_board::api::assembly::Interface::datum(&self) -> core::option::Option<cad_board::api::select::DatumId>
 pub fn cad_board::api::assembly::Interface::exposing(alloc::string::String, cad_board::api::select::RefId, &cad_board::api::assembly::PartInterface) -> cad_board::api::assembly::Interface
 pub fn cad_board::api::assembly::Interface::fit(&self) -> core::option::Option<cad_board::api::assembly::Fit>
+pub fn cad_board::api::assembly::Interface::in_datum(self, cad_board::api::select::DatumId) -> cad_board::api::assembly::Interface
 pub fn cad_board::api::assembly::Interface::kind(&self) -> cad_board::api::assembly::InterfaceKind
 pub fn cad_board::api::assembly::Interface::name(&self) -> &str
 pub fn cad_board::api::assembly::Interface::new(alloc::string::String, cad_board::api::assembly::InterfaceKind, cad_board::api::select::RefId, core::option::Option<f64>, core::option::Option<cad_board::api::assembly::Fit>, core::option::Option<cad_board::api::assembly::Layout>) -> cad_board::api::assembly::Interface

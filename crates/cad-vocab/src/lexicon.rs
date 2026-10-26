@@ -1005,10 +1005,11 @@ mod tests {
             v.iter()
                 .all(|w| !w.gloss.is_empty() && !w.example.is_empty())
         );
-        // every set of inputs is served: faces, edges, a tbd part, or in an
-        // assembly an instance's interface (T3.4)
+        // every set of inputs is served: faces, edges, a tbd part, in an
+        // assembly an instance's interface (T3.4), or a datum plane
+        // (cad-core-017 ruling OQ1)
         let expose = v.iter().find(|w| w.name == "expose");
-        assert_eq!(expose.map(|w| w.signature.split(" or ").count()), Some(4));
+        assert_eq!(expose.map(|w| w.signature.split(" or ").count()), Some(5));
     }
 
     fn word(slots: &str) -> String {

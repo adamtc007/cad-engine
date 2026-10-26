@@ -49,7 +49,14 @@ impl Machine<'_> {
                     interface
                         .check(set, self.largest_circle(set, topology))
                         .and_then(|()| match self.shape_of(set, topology) {
-                            Some(shape) => interface.check_pitch(set, shape),
+                            Some(shape) => interface.check_pitch(
+                                set,
+                                shape,
+                                interface
+                                    .datum()
+                                    .and_then(|d| self.board.datum_frame(d))
+                                    .map(|f| (f.origin(), f.n())),
+                            ),
                             None => Ok(()),
                         }),
                 ),
@@ -200,6 +207,7 @@ impl Machine<'_> {
             );
             return None;
         }
+        let datum = site.value.datum();
         let reference = match tbd {
             Some(part) => match self
                 .board
@@ -213,7 +221,26 @@ impl Machine<'_> {
             },
             None => match site.value.faces().or_else(|| site.value.edges()) {
                 Some(r) => r,
-                None => return Some(vec![Value::Unknown]),
+                // a datum plane: the interface lies in it, resolving as the
+                // face it was made from (cad-core-017 ruling OQ1)
+                None => match datum.and_then(|d| self.board.get(d)) {
+                    Some(d) => match d.from() {
+                        Some(r) => r,
+                        None => {
+                            self.problem(
+                                ProblemKind::InterfaceMismatch {
+                                    interface: name.clone(),
+                                    kind: "face",
+                                    expected: "a datum plane made from a face".to_owned(),
+                                    found: format!("`{}`, made from no face", d.name()),
+                                },
+                                loc,
+                            );
+                            return None;
+                        }
+                    },
+                    None => return Some(vec![Value::Unknown]),
+                },
             },
         };
         if let Some(why) = self.board.ref_refusal(reference) {
@@ -250,6 +277,15 @@ impl Machine<'_> {
             why,
         };
         let mut wrong = Vec::new();
+        // a datum plane is a plane: only a face lies in it
+        if datum.is_some() && kind != InterfaceKind::Face {
+            wrong.push(ProblemKind::InterfaceMismatch {
+                interface: name.clone(),
+                kind: kind.name(),
+                expected: "faces or edges".to_owned(),
+                found: "a datum plane, which only a face lies in".to_owned(),
+            });
+        }
         match (kind.sized(), nominal) {
             (true, None) => wrong.push(named_problem("nominal", NamedWhy::Missing)),
             (true, Some(l)) if l.ty() != Ty::Diameter => wrong.push(named_problem(
@@ -418,6 +454,10 @@ impl Machine<'_> {
             layout,
         )
         .with_thread(thread);
+        let interface = match datum {
+            Some(d) => interface.in_datum(d),
+            None => interface,
+        };
         let id = match self.board.add(interface) {
             Ok(id) => id,
             Err(err) => {
