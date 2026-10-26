@@ -1,7 +1,7 @@
 # Demo: the lathe, designed top-down (the proving case)
 
-A centre lathe, designed top-down as sub-assemblies, and not finished yet. That is the point: an unfinished design is a
-valid state, with every hole in it named.
+A centre lathe, designed top-down as sub-assemblies, with no `tbd` left: every part is designed, every mate is solved
+or verified, and the mobility report names the freedoms the lathe's own mates leave.
 
 - **The bed** (`bed.cad`) is grounded.
 - **The headstock** (the sub-assembly of the [headstock demo](../headstock/README.md)) stands on the bed's seat. It is
@@ -23,38 +23,43 @@ valid state, with every hole in it named.
   nut's two mates are verified where the carriage stands, never placed by, and both are consistent there. The
   carriage's slide is the screw's turn through the nut: the feed's own report says `nut-1 along x by 4 mm per turn
   about x`.
-- **The drive** is not designed yet. It is a `tbd` part that declares the space it takes (its envelope) and the
-  interface it will offer, its pulley bore, mated on the spindle's drive journal. The mate is pending until the drive
-  is designed. Meanwhile it is placed by hand, clear of the others.
+- **The drive** (`drive.cad`, a sub-assembly of its own: the mount, the motor and its pulley, drawn in the lathe's
+  frame) is bolted to the bed's left end by its mount's foot (fixed). The motor is a supplier's STEP with no history,
+  its shaft, flange, flange holes and key named by adopting them. It is clamped on the mount 150 under the spindle.
+- **The spindle's pulley** (`drive-pulley.cad`) is pressed on the spindle's drive journal (fixed), and keyed: the key
+  (`drive-key.cad`) is a part of its own, seated in the spindle's keyway by its floor, its side and its end (three
+  faces in a corner: fixed), and the pulley's keyway bears on its other side, a loop verified (`keyed`).
+- **The belt** is not a solid. It is the two pulleys' grooves in one plane, checked as a mate between the faces that
+  lie in their mid-planes (`belted`). It closes a loop (the pulley on the headstock, the drive on the bed), so it is
+  verified where the two stand, never placed by, and it is consistent.
 
 The source is [`examples/lathe.cad`](../../examples/lathe.cad).
 
 ## What to say to Sage
 
-> Open `examples/lathe.cad`. What is still to be designed, and what is each part waiting on? Build it and show me the
-> outline down to the parts, and the freedoms the mobility report names.
+> Open `examples/lathe.cad`. Is anything still to be designed? Build it and show me the outline down to the parts,
+> and the freedoms the mobility report names.
 
-Then, as the next step of the design: *"What does the drive have to offer to turn the spindle's drive journal?"*
+Then: *"Is the belt true? Are the two grooves in one plane?"*
 
 ## What to expect
 
-- `check` is clean except for one query, the `tbd` part's: `drive`. The query says what is missing and which later
-  steps wait on it.
-- `build` answers **`partial`**, with no failure. Everything that is determined was built: the bed, the headstock with
-  its five parts, the tailstock with its four, the carriage with its three, the feed with its three; the two mates
-  that put the headstock on the seat (`on-the-seat`, `bolted-down`), the tailstock's on the way and the rail
-  (`tailstock-on-the-way`, `tailstock-on-the-rail`), the carriage's (`carriage-on-the-way`, `carriage-on-the-rail`)
-  and the feed's in the track (`feed-in-the-track`, `feed-bolted-down`), all solved; `on-centre`,
-  `nut-on-the-carriage` and `nut-bolted` are `consistent`. The tbd mate is `pending`, and so is the tbd interface
-  (`pulley`): *the part itself is tbd*. Pending is a resolution state of its own, not a failure and not a guess
-  (Law 12).
-- The DoF ledger shows the bed, the headstock and the feed with 0 left, the tailstock and the carriage with 1 each
-  (along x), and the tbd drive with 6, pending: mobility 8 with 1 pending. The two slides along the bed are the
-  machine's real freedoms there. Seen from the lathe, each sub-assembly is one rigid unit: the spindle's turn, the
-  quill's feed, the cross-slide's travel and the leadscrew's turn belong to their own builds.
-- No pair interferes, the tbd envelope included.
-- The bill nests the headstock's, the tailstock's, the carriage's and the feed's own bills under their items. A
-  balloon is drawn on each of the six instances, and the tbd item's balloon is square.
+- `check` is clean, with no query: nothing is `tbd`.
+- `build` answers **`built`**, with no failure: the bed, the headstock with its five parts, the tailstock with its
+  four, the carriage with its three, the feed with its three, the drive with its three, the spindle's pulley and its
+  key. The mates that place (`on-the-seat`, `bolted-down`, `tailstock-on-the-way`, `tailstock-on-the-rail`,
+  `carriage-on-the-way`, `carriage-on-the-rail`, `feed-in-the-track`, `feed-bolted-down`, `drive-on-the-end`,
+  `drive-bolted`, `driven`, `key-seated`, `key-sided`, `key-home`) are all solved; the ones that close a loop
+  (`on-centre`, `nut-on-the-carriage`, `nut-bolted`, `belted`, `keyed`) are `consistent`.
+- The DoF ledger shows every instance with 0 left but the tailstock and the carriage, 1 each (along x): mobility 2.
+  The two slides along the bed are the machine's real freedoms there. Seen from the lathe, each sub-assembly is one
+  rigid unit: the spindle's turn, the quill's feed, the cross-slide's travel and the leadscrew's turn belong to their
+  own builds. The belt's ratio (the spindle half a turn for each of the motor's) is not in the report yet: a face
+  cannot carry a pitch diameter in the lexicon (a proposal on receipt cad-core-015).
+- No pair interferes.
+- The bill nests the headstock's, the tailstock's, the carriage's, the feed's and the drive's own bills under their
+  items. A balloon is drawn on each of seven instances; the key, inside the pulley's hub, shows no edge in the views
+  and has none.
 
 ## What to look at: the outline is the taxonomy
 
@@ -66,7 +71,7 @@ The top of it:
 lathe  design  predicted
   lathe-views  view-group  settled
   bed-1  instance  predicted  grounded=true
-    bed-1.lathe-bed  part  settled  file=bed.cad  complete=true  volume=16161836.444
+    bed-1.lathe-bed  part  settled  file=bed.cad  complete=true  volume=16153665.161
   headstock-1  instance  settled  at=0,40,160  axis=0,0,1  angle=0
     headstock-1.headstock  part  settled  file=headstock.cad  complete=true  volume=7195612.182
       … the housing, two shells, the spindle and two caps, each down to its sketches
@@ -79,8 +84,13 @@ lathe  design  predicted
   feed-1  instance  settled  at=0,0,0  axis=0,0,1  angle=0
     feed-1.feed  part  settled  file=feed.cad  complete=true  volume=254080.762
       … the two bearing blocks, the leadscrew and the half-nut, each down to its sketches
-  drive-1  instance  predicted  at=-230,40,190  axis=0,0,1  angle=0
-    drive-1.drive  part  predicted  source=tbd
+  drive-1  instance  settled  at=0,0,0  axis=0,0,1  angle=0
+    drive-1.drive  part  settled  file=drive.cad  complete=true  volume=1320926.566
+      … the mount, the motor (imported) and its pulley
+  drive-pulley-1  instance  settled  at=0,120,270  axis=0,0,1  angle=0
+    drive-pulley-1.drive-pulley  part  settled  file=drive-pulley.cad  complete=true  volume=136363.453
+  key-1  instance  settled  at=0,120,270  axis=0,0,1  angle=0
+    key-1.drive-key  part  settled  file=drive-key.cad  complete=true  volume=1120.000
   on-the-seat  mate  settled
   bolted-down  mate  settled
   tailstock-on-the-way  mate  settled
@@ -92,37 +102,44 @@ lathe  design  predicted
   feed-bolted-down  mate  settled
   nut-on-the-carriage  mate  settled
   nut-bolted  mate  settled
-  driven  mate  predicted
+  drive-on-the-end  mate  settled
+  drive-bolted  mate  settled
+  driven  mate  settled
+  belted  mate  settled
+  key-seated  mate  settled
+  key-sided  mate  settled
+  key-home  mate  settled
+  keyed  mate  settled
   …
 ```
 
-Ask Sage for `outline` at `drive-1.pulley`. It is `Pending`: the question the drive's design will answer.
+Ask Sage for `outline` at `belted`. It is settled: the two grooves were found in one plane, x −51, facing each other.
 
 ## The facts the build reports
 
 | Fact | Value |
 | --- | --- |
-| status | `partial`, no failure |
-| queries | `drive` |
-| mates | `on-the-seat`, `bolted-down`, `tailstock-on-the-way`, `tailstock-on-the-rail`, `carriage-on-the-way`, `carriage-on-the-rail`, `feed-in-the-track` and `feed-bolted-down` solved; `on-centre`, `nut-on-the-carriage` and `nut-bolted` consistent; `driven` pending |
-| pending interfaces | `pulley`, *the part itself is tbd* |
+| status | `built`, no failure |
+| queries | none |
+| mates | `on-the-seat`, `bolted-down`, `tailstock-on-the-way`, `tailstock-on-the-rail`, `carriage-on-the-way`, `carriage-on-the-rail`, `feed-in-the-track`, `feed-bolted-down`, `drive-on-the-end`, `drive-bolted`, `driven`, `key-seated`, `key-sided` and `key-home` solved; `on-centre`, `nut-on-the-carriage`, `nut-bolted`, `belted` and `keyed` consistent |
+| pending interfaces | none |
 | headstock | at (0, 40, 160) on the seat; the spindle's drive end 58 past the bed's end; its axis 270 up |
 | tailstock | at (420, 0, 140) on the rear way; its centre 130 above the way, 270 up, on the spindle's axis |
 | carriage | at (280, 0, 140) on the front way; x 280 to 400, 20 clear of the tailstock; its tool's seat 118 above the way, a 12 mm tool's top at 270, the centre's height |
 | feed | where it is drawn, (0, 0, 0): the leadscrew on y 120 at z 126 from x 10 to 620, its thread from 60 to 540; the half-nut at x 320 to 360 under the carriage's boss, on the thread 260 from its start |
-| mobility | 8, with 1 instance pending; `tailstock-1` along x, `carriage-1` along x |
+| drive | where it is drawn, (0, 0, 0): the motor's shaft on y 120 at z 120, 150 under the spindle's; both grooves' mid-planes at x −51, their floors Ø120 (the spindle's) and Ø60 (the motor's) |
+| mobility | 2; `tailstock-1` along x, `carriage-1` along x |
 | interference | none |
-| bill | lathe-bed, headstock (5 nested), tailstock (4 nested), carriage (3 nested), feed (3 nested), and drive (tbd) |
-| liveness | 57 resolved, 0 ambiguous, 0 lost, 2 pending |
-| kernel calls | 48 of 200 |
+| bill | lathe-bed, headstock (5 nested), tailstock (4 nested), carriage (3 nested), feed (3 nested), drive (3 nested), drive-pulley, drive-key |
+| liveness | 85 resolved, 0 ambiguous, 0 lost, 0 pending |
+| kernel calls | 59 of 200 |
 
 As the build records them, which `demos/run.sh` and `cad-mcp demo` hold the build to:
 
 ```facts
 example	lathe
-status	partial
-interface.pulley	pending: the part itself: `drive` is tbd (`drive`)
-liveness	resolved 57 ambiguous 0 lost 0 pending 2 needs-rehearsal 8
+status	built
+liveness	resolved 85 ambiguous 0 lost 0 pending 0 needs-rehearsal 13
 ```
 
 ## Run it
