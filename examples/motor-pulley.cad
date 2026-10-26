@@ -1,0 +1,57 @@
+\ The motor's pulley (T6.4): turned, on the motor's shaft, Ø14, pressed and keyed. Drawn in the drive's frame along its
+\ axis (x from the bed's left end; the axis on x), so it stands along the shaft where it is drawn: x −58 to −44, Ø76,
+\ its V-groove's mid-plane at x −51, the same groove as the spindle's pulley's (12 wide at the rim, 4 at its floor, 8
+\ deep); its floor, Ø60, the pitch circle. The hub, Ø30, and the rim are joined by a web, x −58 to −51, so the recess
+\ between them opens toward the bed and the web's face toward it is in the groove's mid-plane, facing the spindle
+\ pulley's: the groove as an interface (`expose` takes faces, not a datum plane). The bore Ø14 H7 with a keyway 5 wide
+\ at its top, 2.3 into the hub, the motor's key's.
+\ Its volume by hand: π 38² × 14, less the bore π 7² × 14, the recess π (24² − 15²) × 7 and the groove ∫ 2πr (r − 26) dr
+\ from 30 to 38 = 4437.3333π: 12635.6667π = 39696.1094; less the keyway, 5 wide from the bore (a chord's segment under
+\ it) to 9.3, 12.2590 × 14 = 171.6257: 39524.4919 mm³.
+xy sketch profile :at 0 mm                                         ( plane -- sketch )
+  -58 mm 0 mm at Ø76 mm shoulder :as rim-end                       ( point2 d -- point2 )
+  14 mm journal :as rim                                            ( point2 length -- point2 )
+  Ø0 mm shoulder :as rim-back                                      ( point2 d -- point2 )
+  -58 mm 0 mm at line :as axis                                     ( point2 point2 -- )
+end-sketch                                                         ( sketch -- )
+profile revolve :about x :as pulley                                ( sketch -- solid )
+
+\ The bore, turned out end to end.
+xy sketch bores :at 0 mm                                           ( plane -- sketch )
+  -58 mm 0 mm at Ø14 mm shoulder :as mouth                         ( point2 d -- point2 )
+  14 mm journal :as bore                                           ( point2 length -- point2 )
+  Ø0 mm shoulder :as far-end                                       ( point2 d -- point2 )
+  -58 mm 0 mm at line :as bore-axis                                ( point2 point2 -- )
+end-sketch                                                         ( sketch -- )
+bores groove :about x :as bored                                    ( sketch -- solid )
+
+\ The recess between the hub and the rim, from the web to the bed's side.
+xy sketch recess :at 0 mm                                          ( plane -- sketch )
+  -51 mm 15 mm at -44 mm 15 mm at line                             ( point2 point2 -- )
+  -44 mm 15 mm at -44 mm 24 mm at line                             ( point2 point2 -- )
+  -44 mm 24 mm at -51 mm 24 mm at line                             ( point2 point2 -- )
+  -51 mm 24 mm at -51 mm 15 mm at line :as web                     ( point2 point2 -- )
+end-sketch                                                         ( sketch -- )
+recess groove :about x :as recessed                                ( sketch -- solid )
+
+\ The V-groove in the rim, its mid-plane at x −51: 4 wide at its floor (Ø60), its flanks out through the rim.
+xy sketch vee :at 0 mm                                             ( plane -- sketch )
+  -53 mm 30 mm at -49 mm 30 mm at line :as floor                   ( point2 point2 -- )
+  -49 mm 30 mm at -44.5 mm 39 mm at line                           ( point2 point2 -- )
+  -44.5 mm 39 mm at -57.5 mm 39 mm at line                         ( point2 point2 -- )
+  -57.5 mm 39 mm at -53 mm 30 mm at line                           ( point2 point2 -- )
+end-sketch                                                         ( sketch -- )
+vee groove :about x :as grooved                                    ( sketch -- solid )
+
+\ The keyway at the top of the bore, the pulley's length, from the bore up to 9.3.
+xy sketch keyway :at 9.3 mm                                        ( plane -- sketch )
+  -58 mm -2.5 mm at 14 mm 5 mm rect                                ( point2 w h -- )
+end-sketch                                                         ( sketch -- )
+keyway 3.3 mm to-depth pocket :as keyed                            ( sketch terminator -- solid )
+
+\ What the pulley offers: its bore, on the motor's shaft; the groove, the face in its mid-plane; the groove's floor, the
+\ pitch circle; and the keyway's side the key bears on.
+bored.bore face-of expose :kind bore :nominal Ø14 mm :fit H7 :as bore                           ( faces -- interface )
+recessed.web face-of expose :kind face :as groove                                               ( faces -- interface )
+grooved.floor face-of expose :kind journal :nominal Ø60 mm :as pitch                            ( faces -- interface )
+keyed.3 face-of expose :kind face :as key-side                                                  ( faces -- interface )

@@ -1,0 +1,15 @@
+\ The spindle's key (T6.4): a parallel key 8 wide, 7 high and 20 long, in the spindle's keyway (8 wide, 4 deep, 20
+\ long) and standing 3 above the drive journal into the pulley's keyway, so the spindle drives the pulley through it.
+\ Drawn in the spindle's keyway where the spindle stands in the lathe's frame along its axis (x −53 to −33), across it
+\ (y −4 to 4) and up from the axis (z 11 to 18). Its volume by hand: 8 × 7 × 20 = 1120 mm³.
+xy sketch outline :at 11 mm                                        ( plane -- sketch )
+  -53 mm -4 mm at 20 mm 8 mm rect                                  ( point2 w h -- )
+end-sketch                                                         ( sketch -- )
+outline 7 mm pad :as key                                           ( sketch length -- solid )
+
+\ What the key offers: its underside on the keyway's floor, its front side on the keyway's, its end on the keyway's end
+\ (the three that seat it in the spindle), and its back side, the one the pulley's keyway bears on.
+key bottom-of expose :kind face :as seat                           ( faces -- interface )
+key front-of expose :kind face :as side                            ( faces -- interface )
+key left-of expose :kind face :as end                              ( faces -- interface )
+key back-of expose :kind face :as drive-side                       ( faces -- interface )

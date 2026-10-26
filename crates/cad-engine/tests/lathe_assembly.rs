@@ -101,6 +101,94 @@ fn the_drive_mount_is_a_foot_a_base_and_a_motor_plate() {
     assert_eq!(o.kernel().unwrap().bbox, [72.0, 160.0, 166.0]);
 }
 
+/// The width of a keyway's floor over a bore of radius `r`, from the bore up
+/// to `top`, `half` either side of the top: the rectangle less the circle's
+/// segment under it.
+fn keyway_area(half: f64, r: f64, top: f64) -> f64 {
+    2.0 * half * top - (half * (r * r - half * half).sqrt() + r * r * (half / r).asin())
+}
+
+/// The volume a V-groove takes from a rim, its floor `floor` wide at radius
+/// `r0` and its flanks opening 1 in 2 each side to radius `r1`: ∫ 2πr w(r) dr.
+fn vee(r0: f64, r1: f64, floor: f64) -> f64 {
+    let pi = std::f64::consts::PI;
+    let k = floor - r0;
+    let f = |r: f64| r.powi(3) / 3.0 + k * r * r / 2.0;
+    2.0 * pi * (f(r1) - f(r0))
+}
+
+/// The pulleys (T6.4): turned, the same V-groove (12 wide at the rim, 4 at
+/// its floor, 8 deep), its mid-plane at x −51 on both, each groove offered as
+/// the web's face in that plane, facing the other's; the floors Ø120 and Ø60,
+/// the pitch circles; each bore H7 with a keyway at its top.
+#[test]
+fn the_pulleys_share_a_groove_and_face_each_other_in_its_plane() {
+    let pi = std::f64::consts::PI;
+    let names = ["bore", "groove", "pitch", "key-side"];
+    let want = pi
+        * (68.0_f64.powi(2) * 14.0 + 25.0_f64.powi(2) * 16.0
+            - 15.0_f64.powi(2) * 30.0
+            - (54.0_f64.powi(2) - 25.0_f64.powi(2)) * 7.0)
+        - vee(60.0, 68.0, 4.0)
+        - keyway_area(4.0, 15.0, 18.3) * 30.0;
+    let spindle = drive_part("drive-pulley.cad", want, &names);
+    let want = pi
+        * (38.0_f64.powi(2) * 14.0
+            - 7.0_f64.powi(2) * 14.0
+            - (24.0_f64.powi(2) - 15.0_f64.powi(2)) * 7.0)
+        - vee(30.0, 38.0, 4.0)
+        - keyway_area(2.5, 7.0, 9.3) * 14.0;
+    let motor = drive_part("motor-pulley.cad", want, &names);
+    for (o, pitch, bore) in [(&spindle, 120.0, 30.0), (&motor, 60.0, 14.0)] {
+        let i = o.interfaces();
+        assert_eq!((i[0].nominal, i[0].fit), (Some(bore), Some("H7")));
+        assert_eq!(
+            (i[1].kind, i[2].kind, i[2].nominal),
+            ("face", "journal", Some(pitch))
+        );
+    }
+    // the groove's planes: the spindle's web faces its tail, the motor's the bed
+    let plane = |o: &Outcome| {
+        use cad_board::api::{
+            assembly::InterfaceId, core::Ops, select::Resolution, shape::Surface,
+        };
+        let b = o.board();
+        let id = b
+            .iter::<InterfaceId>()
+            .into_iter()
+            .find(|i| b.get(*i).is_some_and(|x| x.name() == "groove"))
+            .unwrap();
+        match b.resolution(id) {
+            Some(Resolution::Resolved(set)) => match set.faces() {
+                [f] => {
+                    let Surface::Plane { normal, offset } = f.surface else {
+                        panic!("{:?}", f.surface)
+                    };
+                    (normal, offset)
+                }
+                other => panic!("{other:?}"),
+            },
+            other => panic!("{other:?}"),
+        }
+    };
+    // the plane x = −51 either way: n·p = offset
+    assert_eq!(plane(&spindle), ([-1.0, 0.0, 0.0], 51.0));
+    assert_eq!(plane(&motor), ([1.0, 0.0, 0.0], -51.0));
+}
+
+/// The spindle's key (T6.4): 8 × 7 × 20, its underside, front side and end
+/// the three faces that seat it in the spindle's keyway, its back side the
+/// one the pulley's keyway bears on.
+#[test]
+fn the_key_is_a_part_with_three_seating_faces_and_a_driving_side() {
+    let o = drive_part(
+        "drive-key.cad",
+        8.0 * 7.0 * 20.0,
+        &["seat", "side", "end", "drive-side"],
+    );
+    assert_eq!(o.kernel().unwrap().bbox, [20.0, 8.0, 7.0]);
+}
+
 #[test]
 fn the_lathe_checks_clean_but_for_its_tbd_drive() {
     let src = std::fs::read_to_string(examples().join("lathe.cad")).unwrap();

@@ -1007,6 +1007,41 @@ drive-cap	interface.seat	resolved to Face2
 drive-cap	kernel_budget	1/200 shared 0 repeated 1
 drive-cap	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 drive-cap	status	built
+drive-key	body.bbox	20.0000,8.0000,7.0000
+drive-key	body.solids	1
+drive-key	body.valid	true
+drive-key	body.volume	1120.0000
+drive-key	fcstd.Document.xml	2c1209d76e1abd56
+drive-key	fcstd.Part.Shape.Map.txt	40152b6fb99eca18
+drive-key	fcstd.Part.Shape.brp	7338e86a15163ff3
+drive-key	fcstd.StringHasher.Table.txt	db0bf3606f05adcc
+drive-key	fcstd.key.AddSubShape.Map.txt	00a12442944d6cca
+drive-key	fcstd.key.AddSubShape.brp	370f5e04713e7e97
+drive-key	fcstd.key.Shape.Map.txt	52136b3181541c62
+drive-key	fcstd.key.Shape.brp	76140afccee54600
+drive-key	fcstd.key.SuppressedShape.brp	cbf29ce484222325
+drive-key	fcstd.outline.InternalShape.brp	cbf29ce484222325
+drive-key	fcstd.outline.Shape.Map.txt	b224c5fbfef0d9db
+drive-key	fcstd.outline.Shape.brp	bf65ac022caab3f2
+drive-key	feature.key	predicted (8,12,6,6,1,0) solids 1
+drive-key	inspect.agrees	yes
+drive-key	inspect.bbox	20.0000,8.0000,7.0000
+drive-key	inspect.counts	(8,12,6,6,1,0) solids 1
+drive-key	inspect.faces	plane 6
+drive-key	inspect.seams	0
+drive-key	inspect.step.key.agrees	yes
+drive-key	inspect.step.key.counts	(8,12,6,6,1,0) solids 1
+drive-key	inspect.step.key.faces	plane 6
+drive-key	inspect.step.key.seams	0
+drive-key	inspect.step.key.volume	1120.0000
+drive-key	inspect.volume	1120.0000
+drive-key	interface.drive-side	resolved to Face3
+drive-key	interface.end	resolved to Face4
+drive-key	interface.seat	resolved to Face5
+drive-key	interface.side	resolved to Face1
+drive-key	kernel_budget	1/200 shared 0 repeated 1
+drive-key	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+drive-key	status	built
 drive-mount	body.bbox	72.0000,160.0000,166.0000
 drive-mount	body.solids	1
 drive-mount	body.valid	true
@@ -1117,6 +1152,101 @@ drive-mount	needs-rehearsal.motor-bolted	NeedsRehearsal(BooleanWithBase)
 drive-mount	needs-rehearsal.plate	NeedsRehearsal(BooleanWithBase)
 drive-mount	needs-rehearsal.shaft-clear	NeedsRehearsal(BooleanWithBase)
 drive-mount	status	built
+drive-pulley	body.bbox	30.0000,136.0000,136.0000
+drive-pulley	body.solids	1
+drive-pulley	body.valid	true
+drive-pulley	body.volume	136363.4534
+drive-pulley	fcstd.Document.xml	3afaf5f233db686f
+drive-pulley	fcstd.Part.Shape.Map.txt	183db67895ffd702
+drive-pulley	fcstd.Part.Shape.brp	1c1da7ccccbba942
+drive-pulley	fcstd.StringHasher.Table.txt	115d30dcfbc2a818
+drive-pulley	fcstd.bored.AddSubShape.Map.txt	47887e8c72497b20
+drive-pulley	fcstd.bored.AddSubShape.brp	fa2e492cca4ae136
+drive-pulley	fcstd.bored.Shape.Map.txt	752000ffb2c016c0
+drive-pulley	fcstd.bored.Shape.brp	19e688aaadd0c992
+drive-pulley	fcstd.bored.SuppressedShape.brp	cbf29ce484222325
+drive-pulley	fcstd.bores.InternalShape.brp	cbf29ce484222325
+drive-pulley	fcstd.bores.Shape.Map.txt	f3b973c706e6852b
+drive-pulley	fcstd.bores.Shape.brp	ec00761b2324a1ec
+drive-pulley	fcstd.grooved.AddSubShape.Map.txt	a77588cf8d3fe32b
+drive-pulley	fcstd.grooved.AddSubShape.brp	3063523545109374
+drive-pulley	fcstd.grooved.Shape.Map.txt	d0a324d71085de11
+drive-pulley	fcstd.grooved.Shape.brp	744f8865b300dc1c
+drive-pulley	fcstd.grooved.SuppressedShape.brp	cbf29ce484222325
+drive-pulley	fcstd.keyed.AddSubShape.Map.txt	797c1462589c38a1
+drive-pulley	fcstd.keyed.AddSubShape.brp	9c113fd9b64bbab4
+drive-pulley	fcstd.keyed.Shape.Map.txt	5521c5bb46db7f54
+drive-pulley	fcstd.keyed.Shape.brp	b451737ed5aef6a0
+drive-pulley	fcstd.keyed.SuppressedShape.brp	cbf29ce484222325
+drive-pulley	fcstd.keyway.InternalShape.brp	cbf29ce484222325
+drive-pulley	fcstd.keyway.Shape.Map.txt	3f3babf3505017ad
+drive-pulley	fcstd.keyway.Shape.brp	a2c60c0fb8041f4a
+drive-pulley	fcstd.profile.InternalShape.brp	cbf29ce484222325
+drive-pulley	fcstd.profile.Shape.Map.txt	4dbde3df6dc7100a
+drive-pulley	fcstd.profile.Shape.brp	8ade6f2dcddf0a3a
+drive-pulley	fcstd.pulley.AddSubShape.Map.txt	638343d135100dea
+drive-pulley	fcstd.pulley.AddSubShape.brp	b9c02d6015411f03
+drive-pulley	fcstd.pulley.Shape.Map.txt	e2a2280dad40c252
+drive-pulley	fcstd.pulley.Shape.brp	0af32178c67b6683
+drive-pulley	fcstd.pulley.SuppressedShape.brp	cbf29ce484222325
+drive-pulley	fcstd.recess.InternalShape.brp	cbf29ce484222325
+drive-pulley	fcstd.recess.Shape.Map.txt	475bf5cc5e0d7e8d
+drive-pulley	fcstd.recess.Shape.brp	74b312896923fdb9
+drive-pulley	fcstd.recessed.AddSubShape.Map.txt	a129c34cade202a2
+drive-pulley	fcstd.recessed.AddSubShape.brp	2cdb50dac48a4a7d
+drive-pulley	fcstd.recessed.Shape.Map.txt	28c184949a48dc40
+drive-pulley	fcstd.recessed.Shape.brp	ed17b9d7834d63f3
+drive-pulley	fcstd.recessed.SuppressedShape.brp	cbf29ce484222325
+drive-pulley	fcstd.vee.InternalShape.brp	cbf29ce484222325
+drive-pulley	fcstd.vee.Shape.Map.txt	ff5751814c4cd855
+drive-pulley	fcstd.vee.Shape.brp	9b29598d13b57ccd
+drive-pulley	feature.bored	settled (6,9,6,9,1,1) solids 1
+drive-pulley	feature.grooved	settled (14,23,14,19,1,1) solids 1
+drive-pulley	feature.keyed	settled (22,34,17,22,1,1) solids 1
+drive-pulley	feature.pulley	predicted (4,6,5,6,1,0) solids 1
+drive-pulley	feature.recessed	settled (10,15,10,15,1,1) solids 1
+drive-pulley	inspect.agrees	yes
+drive-pulley	inspect.bbox	30.0000,136.0000,136.0000
+drive-pulley	inspect.counts	(22,34,17,22,1,1) solids 1
+drive-pulley	inspect.faces	cone 2, cylinder 7, plane 8
+drive-pulley	inspect.seams	8
+drive-pulley	inspect.step.bored.agrees	yes
+drive-pulley	inspect.step.bored.counts	(6,9,6,9,1,1) solids 1
+drive-pulley	inspect.step.bored.faces	cylinder 3, plane 3
+drive-pulley	inspect.step.bored.seams	3
+drive-pulley	inspect.step.bored.volume	213584.3181
+drive-pulley	inspect.step.grooved.agrees	yes
+drive-pulley	inspect.step.grooved.counts	(14,23,14,19,1,1) solids 1
+drive-pulley	inspect.step.grooved.faces	cone 2, cylinder 7, plane 5
+drive-pulley	inspect.step.grooved.seams	9
+drive-pulley	inspect.step.grooved.volume	137198.5872
+drive-pulley	inspect.step.keyed.agrees	yes
+drive-pulley	inspect.step.keyed.counts	(22,34,17,22,1,1) solids 1
+drive-pulley	inspect.step.keyed.faces	cone 2, cylinder 7, plane 8
+drive-pulley	inspect.step.keyed.seams	8
+drive-pulley	inspect.step.keyed.volume	136363.4534
+drive-pulley	inspect.step.pulley.agrees	yes
+drive-pulley	inspect.step.pulley.counts	(4,6,5,6,1,0) solids 1
+drive-pulley	inspect.step.pulley.faces	cylinder 2, plane 3
+drive-pulley	inspect.step.pulley.seams	2
+drive-pulley	inspect.step.pulley.volume	234790.0686
+drive-pulley	inspect.step.recessed.agrees	yes
+drive-pulley	inspect.step.recessed.counts	(10,15,10,15,1,1) solids 1
+drive-pulley	inspect.step.recessed.faces	cylinder 5, plane 5
+drive-pulley	inspect.step.recessed.seams	5
+drive-pulley	inspect.step.recessed.volume	163202.5968
+drive-pulley	inspect.volume	136363.4534
+drive-pulley	interface.bore	resolved to Face17
+drive-pulley	interface.groove	resolved to Face5
+drive-pulley	interface.key-side	resolved to Face13
+drive-pulley	interface.pitch	resolved to Face6
+drive-pulley	kernel_budget	1/200 shared 0 repeated 1
+drive-pulley	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 4
+drive-pulley	needs-rehearsal.bored	NeedsRehearsal(BooleanWithBase)
+drive-pulley	needs-rehearsal.grooved	NeedsRehearsal(BooleanWithBase)
+drive-pulley	needs-rehearsal.keyed	NeedsRehearsal(BooleanWithBase)
+drive-pulley	needs-rehearsal.recessed	NeedsRehearsal(BooleanWithBase)
+drive-pulley	status	built
 feed	assembly	4 instances, volume 254080.7624, dof AssemblyDofFacts { instances: 4, grounded: 2, removed: 10, mobility: 2, pending: 0, after: [("running-left", 8), ("held", 7), ("running-right", 7), ("on-the-screw", 2)], each: [InstanceDofFacts { name: "left-block-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "screw-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "nut-1", dof: 1, freedoms: ["along x by 4 mm per turn about x"], pending: false }, InstanceDofFacts { name: "right-block-1", dof: 0, freedoms: [], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 feed	body.bbox	610.0000,60.0000,30.0000
 feed	body.solids	4
@@ -2639,6 +2769,101 @@ lathe	needs-rehearsal.lathe-bed.right-track-tapped.hole	NeedsRehearsal(BooleanWi
 lathe	needs-rehearsal.lathe-bed.seat-block	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.tapped.hole	NeedsRehearsal(BooleanWithBase)
 lathe	status	partial
+motor-pulley	body.bbox	14.0000,76.0000,76.0000
+motor-pulley	body.solids	1
+motor-pulley	body.valid	true
+motor-pulley	body.volume	39524.4919
+motor-pulley	fcstd.Document.xml	3aa021dc4324a29c
+motor-pulley	fcstd.Part.Shape.Map.txt	eb358e8a0fd07f64
+motor-pulley	fcstd.Part.Shape.brp	4bfc0127d26504a1
+motor-pulley	fcstd.StringHasher.Table.txt	22f1366a9d3617e5
+motor-pulley	fcstd.bored.AddSubShape.Map.txt	a684684c30f5d93c
+motor-pulley	fcstd.bored.AddSubShape.brp	5c07b45c3dbd967a
+motor-pulley	fcstd.bored.Shape.Map.txt	1b12d41c3fb0f97a
+motor-pulley	fcstd.bored.Shape.brp	96fac706dd23cead
+motor-pulley	fcstd.bored.SuppressedShape.brp	cbf29ce484222325
+motor-pulley	fcstd.bores.InternalShape.brp	cbf29ce484222325
+motor-pulley	fcstd.bores.Shape.Map.txt	8e15a866c64d5977
+motor-pulley	fcstd.bores.Shape.brp	3a28120112996cf9
+motor-pulley	fcstd.grooved.AddSubShape.Map.txt	c1116a0de74728aa
+motor-pulley	fcstd.grooved.AddSubShape.brp	a70aadff67e5b65c
+motor-pulley	fcstd.grooved.Shape.Map.txt	347100a61df91058
+motor-pulley	fcstd.grooved.Shape.brp	d1079766bd7a343b
+motor-pulley	fcstd.grooved.SuppressedShape.brp	cbf29ce484222325
+motor-pulley	fcstd.keyed.AddSubShape.Map.txt	52f7dc23457daefb
+motor-pulley	fcstd.keyed.AddSubShape.brp	2fa54c45ffccfcbe
+motor-pulley	fcstd.keyed.Shape.Map.txt	8b9841fcbb848dd5
+motor-pulley	fcstd.keyed.Shape.brp	620bf8cb7c331478
+motor-pulley	fcstd.keyed.SuppressedShape.brp	cbf29ce484222325
+motor-pulley	fcstd.keyway.InternalShape.brp	cbf29ce484222325
+motor-pulley	fcstd.keyway.Shape.Map.txt	8db0cf19d181cfd3
+motor-pulley	fcstd.keyway.Shape.brp	12ea10af5c658ae0
+motor-pulley	fcstd.profile.InternalShape.brp	cbf29ce484222325
+motor-pulley	fcstd.profile.Shape.Map.txt	b224c5fbfef0d9db
+motor-pulley	fcstd.profile.Shape.brp	120414529c687141
+motor-pulley	fcstd.pulley.AddSubShape.Map.txt	c55dfdf9878d973a
+motor-pulley	fcstd.pulley.AddSubShape.brp	c8dbb854c416b512
+motor-pulley	fcstd.pulley.Shape.Map.txt	087fe91eab2bec2a
+motor-pulley	fcstd.pulley.Shape.brp	889815f7c40a671f
+motor-pulley	fcstd.pulley.SuppressedShape.brp	cbf29ce484222325
+motor-pulley	fcstd.recess.InternalShape.brp	cbf29ce484222325
+motor-pulley	fcstd.recess.Shape.Map.txt	5204dcee89a7d92b
+motor-pulley	fcstd.recess.Shape.brp	9aded984fb60ddaa
+motor-pulley	fcstd.recessed.AddSubShape.Map.txt	feeaeb57c1f613b3
+motor-pulley	fcstd.recessed.AddSubShape.brp	e5f4fbb3ad4ef950
+motor-pulley	fcstd.recessed.Shape.Map.txt	15c99a360d94be9f
+motor-pulley	fcstd.recessed.Shape.brp	a27d38ae7698d36c
+motor-pulley	fcstd.recessed.SuppressedShape.brp	cbf29ce484222325
+motor-pulley	fcstd.vee.InternalShape.brp	cbf29ce484222325
+motor-pulley	fcstd.vee.Shape.Map.txt	76b03ec50f4f40fb
+motor-pulley	fcstd.vee.Shape.brp	884d7251b42d3749
+motor-pulley	feature.bored	settled (4,6,4,6,1,1) solids 1
+motor-pulley	feature.grooved	settled (12,20,12,16,1,1) solids 1
+motor-pulley	feature.keyed	settled (20,31,15,19,1,1) solids 1
+motor-pulley	feature.pulley	predicted (2,3,3,3,1,0) solids 1
+motor-pulley	feature.recessed	settled (8,12,8,12,1,1) solids 1
+motor-pulley	inspect.agrees	yes
+motor-pulley	inspect.bbox	14.0000,76.0000,76.0000
+motor-pulley	inspect.counts	(20,31,15,19,1,1) solids 1
+motor-pulley	inspect.faces	cone 2, cylinder 6, plane 7
+motor-pulley	inspect.seams	7
+motor-pulley	inspect.step.bored.agrees	yes
+motor-pulley	inspect.step.bored.counts	(4,6,4,6,1,1) solids 1
+motor-pulley	inspect.step.bored.faces	cylinder 2, plane 2
+motor-pulley	inspect.step.bored.seams	2
+motor-pulley	inspect.step.bored.volume	61355.3045
+motor-pulley	inspect.step.grooved.agrees	yes
+motor-pulley	inspect.step.grooved.counts	(12,20,12,16,1,1) solids 1
+motor-pulley	inspect.step.grooved.faces	cone 2, cylinder 6, plane 4
+motor-pulley	inspect.step.grooved.seams	8
+motor-pulley	inspect.step.grooved.volume	39696.1176
+motor-pulley	inspect.step.keyed.agrees	yes
+motor-pulley	inspect.step.keyed.counts	(20,31,15,19,1,1) solids 1
+motor-pulley	inspect.step.keyed.faces	cone 2, cylinder 6, plane 7
+motor-pulley	inspect.step.keyed.seams	7
+motor-pulley	inspect.step.keyed.volume	39524.4919
+motor-pulley	inspect.step.pulley.agrees	yes
+motor-pulley	inspect.step.pulley.counts	(2,3,3,3,1,0) solids 1
+motor-pulley	inspect.step.pulley.faces	cylinder 1, plane 2
+motor-pulley	inspect.step.pulley.seams	1
+motor-pulley	inspect.step.pulley.volume	63510.4371
+motor-pulley	inspect.step.recessed.agrees	yes
+motor-pulley	inspect.step.recessed.counts	(8,12,8,12,1,1) solids 1
+motor-pulley	inspect.step.recessed.faces	cylinder 4, plane 4
+motor-pulley	inspect.step.recessed.seams	4
+motor-pulley	inspect.step.recessed.volume	53636.4114
+motor-pulley	inspect.volume	39524.4919
+motor-pulley	interface.bore	resolved to Face15
+motor-pulley	interface.groove	resolved to Face11
+motor-pulley	interface.key-side	resolved to Face5
+motor-pulley	interface.pitch	resolved to Face8
+motor-pulley	kernel_budget	1/200 shared 0 repeated 1
+motor-pulley	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 4
+motor-pulley	needs-rehearsal.bored	NeedsRehearsal(BooleanWithBase)
+motor-pulley	needs-rehearsal.grooved	NeedsRehearsal(BooleanWithBase)
+motor-pulley	needs-rehearsal.keyed	NeedsRehearsal(BooleanWithBase)
+motor-pulley	needs-rehearsal.recessed	NeedsRehearsal(BooleanWithBase)
+motor-pulley	status	built
 nose-cap	body.bbox	150.0000,150.0000,10.0000
 nose-cap	body.solids	1
 nose-cap	body.valid	true
