@@ -68,7 +68,8 @@ end-tapped walls-of expose :kind bolt-pattern :nominal Ø10.2 mm :count 4 off :a
 \ The drawing: the bed on one A3 sheet, a third-angle group at 1:5 and a section across the ways on the plane midway
 \ along the bed, seen from its right end; the drawing office's dimensions: overall 600 long, 240 across, 160 high;
 \ the seat 220 long, its holes 180 x 136 on the top view; across the end, each way 60 wide and the track 120 between
-\ the rails. Written out as DXF headless.
+\ the rails; in the section, the front rail's wall from the bed's front to the rail's inner side, 60 across the cut
+\ (a dimension on planar faces the section cuts, T6.6). Written out as DXF headless.
 sheet :size A3 :title "Bed" :number "BD-001" :drawn-by "cad-engine" :as drawing
 tapped drawing views :from front top right :scale 1:5 :at 120 mm 110 mm :as bed-views
 bed left-of bed right-of mid-plane :as across-the-ways
@@ -81,4 +82,5 @@ tapped walls-of bed-views top-of dimension :kind distance-x :on above :offset -3
 tapped walls-of bed-views top-of dimension :kind distance-y :on left :offset -75 mm 0 mm :as seat-bolts-by
 front-rail top-of bed-views right-of dimension :kind distance-x :offset -14 mm 24 mm :as way-width
 bed top-of bed-views right-of dimension :kind distance-x :offset 0 mm 32 mm :as track-width
+bed front-of front-rail back-of union section-a dimension :kind distance-x :offset 0 mm -24 mm :as rail-wall
 drawing export :as dxf :to bed.dxf

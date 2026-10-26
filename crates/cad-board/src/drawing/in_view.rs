@@ -1375,7 +1375,8 @@ fn edge_on_cut(
         })
         .collect();
     let Some(&(c, outer)) = circles.iter().max_by(|a, b| a.1.total_cmp(&b.1)) else {
-        return Err(Unmeasurable::NotCut);
+        // no circle about its normal: a planar wall (T6.6)
+        return Ok(planar_cut(shape, face, normal, (n, origin), at, tol));
     };
     let inner = circles
         .iter()
@@ -1420,6 +1421,52 @@ fn edge_on_cut(
     } else {
         [point(small), point(big)]
     }))
+}
+
+/// The line a planar face seen edge-on in a section is cut along, where it
+/// has no circle about its normal (a wall, a rail's side; T6.6, the V&S gaps
+/// table, cad-ref-006 ruling 4): the line the section's plane and the face's
+/// meet in, from the furthest to the furthest point either way along it at
+/// which the plane crosses the face's straight edges (or holds an end of
+/// one). `None` where the plane misses the face.
+fn planar_cut(
+    shape: &Shape,
+    face: &ElementName,
+    normal: Vec3,
+    (n, origin): (Vec3, Vec3),
+    at: &dyn Fn(Vec3) -> [f64; 2],
+    tol: f64,
+) -> Option<Cut> {
+    let off = |q: Vec3| dot(sub(q, origin), n);
+    let mut points: Vec<Vec3> = Vec::new();
+    for e in boundary(shape, face) {
+        let Curve::Line { from, to } = e.curve else {
+            continue;
+        };
+        let (a, b) = (off(from), off(to));
+        if a.abs() <= tol {
+            points.push(from);
+        }
+        if b.abs() <= tol {
+            points.push(to);
+        }
+        if (a < -tol && b > tol) || (a > tol && b < -tol) {
+            let t = a / (a - b);
+            points.push(crate::topology::zip3(from, to, |p, q| p + (q - p) * t));
+        }
+    }
+    let along = cross(n, normal);
+    let first = *points.first()?;
+    let param = |q: Vec3| dot(sub(q, first), along);
+    let low = points
+        .iter()
+        .copied()
+        .min_by(|p, q| param(*p).total_cmp(&param(*q)))?;
+    let high = points
+        .iter()
+        .copied()
+        .max_by(|p, q| param(*p).total_cmp(&param(*q)))?;
+    (param(high) - param(low) > tol).then(|| [(low, at(low)), (high, at(high))])
 }
 
 fn resolve_in_section(

@@ -104,6 +104,8 @@ fn the_bed_offers_its_ways_seat_track_and_feet_and_is_drawn() {
         ("seat-bolts-by", 136.0),
         ("way-width", 60.0),
         ("track-width", 120.0),
+        // in the section: the planar faces it cuts (T6.6)
+        ("rail-wall", 60.0),
     ];
     assert_eq!(o.dimensions().len(), want.len());
     for (name, v) in want {
