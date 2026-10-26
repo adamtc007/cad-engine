@@ -306,6 +306,17 @@ fn the_lathes_pairs_touch_or_stand_apart_by_the_kernels_distance() {
         let i = pair(x, y);
         assert!(!i.touching && i.distance == Some(d), "{i:?}");
     }
+    // a sub-assembly's own pairs, asked inside the lathe's build where the
+    // lathe stands it (T6.6, cad-core-016): the quill in the tailstock's
+    // body, touching, and the body on its base; the spindle in its shells
+    assert!(pair("tailstock-1's quill-1", "tailstock-1's body-1").touching);
+    assert!(pair("tailstock-1's base-1", "tailstock-1's body-1").touching);
+    assert!(
+        asked
+            .iter()
+            .any(|i| i.a.starts_with("headstock-1's ") && i.b.starts_with("headstock-1's ")),
+        "{asked:?}"
+    );
 }
 
 /// A face's pitch circle is the groove's (T6.6, cad-core-016): the face

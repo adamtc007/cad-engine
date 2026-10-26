@@ -267,7 +267,7 @@ pub struct PartFacts {
     pub interfaces: Vec<PartInterface>,
     /// For a sub-assembly (a part file that names parts of its own): what its
     /// own build recorded of it as an assembly; `None` for a part.
-    pub assembly: Option<SubAssemblyFacts>,
+    pub assembly: Option<Box<SubAssemblyFacts>>,
 }
 
 /// What a sub-assembly's own build recorded of it beyond what any part has
@@ -289,6 +289,10 @@ pub struct SubAssemblyFacts {
     /// Each interface it exposes, and the body in it that interface rides
     /// on, in its own names; `None` where that is its ground.
     pub rides: Vec<(String, Option<String>)>,
+    /// The pairs of its instances its own build asked the kernel about (their
+    /// boxes not apart), in its own names: asked again inside a parent's
+    /// build, where the parent stands it (T6.6, cad-core-016).
+    pub pairs: Vec<(String, String)>,
 }
 
 /// One line of an assembly's report, nested through its sub-assemblies

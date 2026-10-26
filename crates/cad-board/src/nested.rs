@@ -29,7 +29,7 @@ fn within(instance: &str, body: &str) -> String {
 impl Board {
     fn sub_facts(&self, i: InstanceId) -> Option<&SubAssemblyFacts> {
         match self.get(self.part_of(i)?)?.source() {
-            PartSource::Made { facts, .. } => facts.as_ref()?.assembly.as_ref(),
+            PartSource::Made { facts, .. } => facts.as_ref()?.assembly.as_deref(),
             PartSource::Tbd { .. } => None,
         }
     }

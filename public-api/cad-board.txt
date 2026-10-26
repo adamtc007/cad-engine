@@ -501,7 +501,7 @@ pub fn cad_board::api::assembly::Part::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::assembly::Part
 pub fn cad_board::api::assembly::Part::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::assembly::PartFacts
-pub cad_board::api::assembly::PartFacts::assembly: core::option::Option<cad_board::api::assembly::SubAssemblyFacts>
+pub cad_board::api::assembly::PartFacts::assembly: core::option::Option<alloc::boxed::Box<cad_board::api::assembly::SubAssemblyFacts>>
 pub cad_board::api::assembly::PartFacts::complete: bool
 pub cad_board::api::assembly::PartFacts::envelope: cad_board::api::assembly::BoundingBox
 pub cad_board::api::assembly::PartFacts::hash: alloc::string::String
@@ -569,6 +569,7 @@ pub cad_board::api::assembly::SubAssemblyFacts::bom: alloc::vec::Vec<cad_board::
 pub cad_board::api::assembly::SubAssemblyFacts::freedoms: alloc::vec::Vec<cad_board::api::assembly::FreedomFacts>
 pub cad_board::api::assembly::SubAssemblyFacts::instances: usize
 pub cad_board::api::assembly::SubAssemblyFacts::mobility: i64
+pub cad_board::api::assembly::SubAssemblyFacts::pairs: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>
 pub cad_board::api::assembly::SubAssemblyFacts::placeholders: f64
 pub cad_board::api::assembly::SubAssemblyFacts::rides: alloc::vec::Vec<(alloc::string::String, core::option::Option<alloc::string::String>)>
 impl core::clone::Clone for cad_board::api::assembly::SubAssemblyFacts

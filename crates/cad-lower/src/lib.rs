@@ -48,7 +48,7 @@ pub mod api {
     /// The assembly document: each part's own, linked and placed.
     pub mod assembly {
         pub use crate::assembly::{
-            Assembly, BODY, CONTAINER, Link, LinkTarget, PartDocument, Placeholder,
+            Assembly, BODY, CONTAINER, Link, LinkTarget, NestedPair, PartDocument, Placeholder,
             PlaceholderShape, lower_assembly,
         };
     }

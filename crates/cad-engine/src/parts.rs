@@ -111,7 +111,7 @@ pub(crate) fn sub_facts(o: &Outcome, src: &str) -> Option<PartFacts> {
             .into_iter()
             .filter_map(|id| board.offer_through(id))
             .collect(),
-        assembly: Some(SubAssemblyFacts {
+        assembly: Some(Box::new(SubAssemblyFacts {
             instances: a.instances,
             mobility: a.dof.mobility,
             placeholders: o
@@ -130,7 +130,13 @@ pub(crate) fn sub_facts(o: &Outcome, src: &str) -> Option<PartFacts> {
                 .to_vec(),
             freedoms: board.freedom_report(),
             rides: board.rides(),
-        }),
+            pairs: a
+                .interference
+                .iter()
+                .filter(|i| !i.clear_by_bounds)
+                .map(|i| (i.a.clone(), i.b.clone()))
+                .collect(),
+        })),
     })
 }
 

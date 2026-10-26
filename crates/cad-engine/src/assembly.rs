@@ -911,6 +911,44 @@ fn read(
             }
         }
     }
+    // a sub-assembly's own pairs, asked through its link where this one
+    // stands it (T6.6), named through it as the report names its bodies
+    for p in &asm.nested {
+        let Some(l) = asm.links.get(p.link) else {
+            continue;
+        };
+        let (x, y) = (p.a_sub.trim_end_matches('.'), p.b_sub.trim_end_matches('.'));
+        let (a, b) = (
+            format!("{}'s {}", l.instance, p.a),
+            format!("{}'s {}", l.instance, p.b),
+        );
+        let read = |k: &str| {
+            report
+                .get(&format!("{k}.{}.{x}.{y}", l.name))
+                .and_then(|v| v.parse::<f64>().ok())
+        };
+        match read("common") {
+            Some(v) => {
+                let apart = read("distance");
+                interference.push(InterferenceFacts {
+                    a,
+                    b,
+                    volume: Some(v),
+                    clear_by_bounds: false,
+                    interferes: v > INTERFERENCE_TOL,
+                    distance: apart,
+                    touching: v <= INTERFERENCE_TOL && apart.is_some_and(|d| d <= INTERFERENCE_TOL),
+                    envelope: false,
+                });
+            }
+            None => failures.push(differs(
+                &a,
+                "interference",
+                format!("a common volume with `{b}`"),
+                "none reported".to_owned(),
+            )),
+        }
+    }
     if failures.is_empty() {
         Ok((
             out,

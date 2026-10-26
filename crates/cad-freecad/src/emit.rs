@@ -1191,6 +1191,25 @@ def S(o): return "|".join([x for x in o.State if x in ("Invalid", "Error", "Touc
             y.name
         );
     }
+    // a sub-assembly's own pairs, through its link, where this assembly
+    // stands it: each instance's shape by its subname in the link (T6.6)
+    for (n, x, y) in a.nested.iter().filter_map(|p| {
+        let l = a.links.get(p.link)?;
+        Some((&l.name, &p.a_sub, &p.b_sub))
+    }) {
+        // the report's key names them by their subnames, the last dot dropped
+        let key = format!(
+            "{n}.{}.{}",
+            x.trim_end_matches('.'),
+            y.trim_end_matches('.')
+        );
+        emitln!(
+            w,
+            "x, y = Part.getShape(doc.getObject('{n}'), '{x}'), Part.getShape(doc.getObject('{n}'), '{y}')"
+        );
+        emitln!(w, "R('common.{key}', round(x.common(y).Volume, 4))");
+        emitln!(w, "R('distance.{key}', round(x.distToShape(y)[0], 4))");
+    }
     if !a.drawing.pages.is_empty() {
         emitln!(w, "def P(p): return f\"{{p.x!r}},{{p.y!r}},{{p.z!r}}\"");
         w.push_str(DRAWING_REPORT);
@@ -1376,6 +1395,7 @@ mod assembly_tests {
                 },
             ],
             asked: vec![(0, 1)],
+            nested: Vec::new(),
             drawing: Drawing::default(),
         }
     }
@@ -1454,6 +1474,23 @@ mod assembly_tests {
         assert_eq!(py.matches("R('common.").count(), 1);
         // and how far apart they are: touching or apart (T6.6)
         assert!(py.contains("R('distance.housing_1.spindle_1', round(Part.getShape(doc.getObject('housing_1')).distToShape(Part.getShape(doc.getObject('spindle_1')))[0], 4))"));
+        // a sub-assembly's own pair, through its link by subnames (T6.6)
+        let mut nested = assembly();
+        nested.nested.push(NestedPair {
+            link: 0,
+            a: "motor-1's stator-1".to_owned(),
+            b: "pulley-1".to_owned(),
+            a_sub: "motor_1.stator_1.".to_owned(),
+            b_sub: "pulley_1.".to_owned(),
+        });
+        let py = assembly_to_python(&nested, Path::new("/out"), "/out/Assembly.FCStd");
+        for line in [
+            "x, y = Part.getShape(doc.getObject('housing_1'), 'motor_1.stator_1.'), Part.getShape(doc.getObject('housing_1'), 'pulley_1.')",
+            "R('common.housing_1.motor_1.stator_1.pulley_1', round(x.common(y).Volume, 4))",
+            "R('distance.housing_1.motor_1.stator_1.pulley_1', round(x.distToShape(y)[0], 4))",
+        ] {
+            assert!(py.lines().any(|l| l == line), "no {line:?} in:\n{py}");
+        }
         // a pair the board holds apart by bounds is not asked
         let mut clear = assembly();
         clear.asked.clear();

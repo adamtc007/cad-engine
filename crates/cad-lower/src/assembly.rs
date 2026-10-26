@@ -77,6 +77,27 @@ pub struct Link {
     pub angle: f64,
 }
 
+/// A pair of a sub-assembly's own instances its build asked the kernel
+/// about, asked again inside this assembly through the link to it, where
+/// this one stands it (T6.6, cad-core-016): the link, by its place in
+/// `links`, and the two instances, in the sub-assembly's names
+/// (`motor-1's stator-1` one deeper), each with its subname in the link
+/// (`motor_1.stator_1.`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NestedPair {
+    pub link: usize,
+    pub a: String,
+    pub b: String,
+    pub a_sub: String,
+    pub b_sub: String,
+}
+
+/// An instance's subname in a link to the sub-assembly it is in: its
+/// object's name, through each sub-assembly it is named through.
+fn subname(path: &str) -> String {
+    path.split("'s ").map(|n| object_name(n) + ".").collect()
+}
+
 /// The assembly's document: the parts' documents its links are to, the
 /// placeholders it writes, its links, in the board's order (an instance of a
 /// `tbd` part with no envelope has none), held in one container named
@@ -91,6 +112,8 @@ pub struct Assembly {
     pub placeholders: Vec<Placeholder>,
     pub links: Vec<Link>,
     pub asked: Vec<(usize, usize)>,
+    /// A sub-assembly's own pairs, asked through its link.
+    pub nested: Vec<NestedPair>,
     /// The assembly's drawing (T3.4): its pages, views of the container, the
     /// dimensions resolved in them, balloons placed, tables, exports.
     pub drawing: Drawing,
@@ -141,6 +164,7 @@ pub fn lower_assembly(
     let mut names: Vec<String> = vec![CONTAINER.to_owned()];
     // the instances lowered to a link, in the links' order
     let mut ids = Vec::new();
+    let mut nested = Vec::new();
     for id in board.iter::<InstanceId>() {
         let Some(i) = board.get(id) else {
             continue;
@@ -150,7 +174,18 @@ pub fn lower_assembly(
             .and_then(|p| board.get(p))
             .ok_or(LowerError::Incomplete)?;
         let target = match part.source() {
-            PartSource::Made { file, .. } => {
+            PartSource::Made { file, facts } => {
+                // a sub-assembly's own pairs, asked through this link
+                let own = facts.as_ref().and_then(|f| f.assembly.as_ref());
+                for (a, b) in own.map(|s| s.pairs.as_slice()).unwrap_or_default() {
+                    nested.push(NestedPair {
+                        link: links.len(),
+                        a: a.clone(),
+                        b: b.clone(),
+                        a_sub: subname(a),
+                        b_sub: subname(b),
+                    });
+                }
                 let document = documents
                     .get(file)
                     .ok_or_else(|| LowerError::NoPartDocument { file: file.clone() })?;
@@ -216,5 +251,6 @@ pub fn lower_assembly(
         placeholders,
         links,
         asked,
+        nested,
     })
 }

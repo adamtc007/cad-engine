@@ -32,6 +32,7 @@ pub cad_lower::api::assembly::Assembly::asked: alloc::vec::Vec<(usize, usize)>
 pub cad_lower::api::assembly::Assembly::drawing: cad_lower::api::drawing::Drawing
 pub cad_lower::api::assembly::Assembly::links: alloc::vec::Vec<cad_lower::api::assembly::Link>
 pub cad_lower::api::assembly::Assembly::name: alloc::string::String
+pub cad_lower::api::assembly::Assembly::nested: alloc::vec::Vec<cad_lower::api::assembly::NestedPair>
 pub cad_lower::api::assembly::Assembly::parts: alloc::vec::Vec<cad_lower::api::assembly::PartDocument>
 pub cad_lower::api::assembly::Assembly::placeholders: alloc::vec::Vec<cad_lower::api::assembly::Placeholder>
 impl core::clone::Clone for cad_lower::api::assembly::Assembly
@@ -53,6 +54,19 @@ impl core::cmp::PartialEq for cad_lower::api::assembly::Link
 pub fn cad_lower::api::assembly::Link::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::assembly::Link
 pub fn cad_lower::api::assembly::Link::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_lower::api::assembly::NestedPair
+pub cad_lower::api::assembly::NestedPair::a: alloc::string::String
+pub cad_lower::api::assembly::NestedPair::a_sub: alloc::string::String
+pub cad_lower::api::assembly::NestedPair::b: alloc::string::String
+pub cad_lower::api::assembly::NestedPair::b_sub: alloc::string::String
+pub cad_lower::api::assembly::NestedPair::link: usize
+impl core::clone::Clone for cad_lower::api::assembly::NestedPair
+pub fn cad_lower::api::assembly::NestedPair::clone(&self) -> Self
+impl core::cmp::Eq for cad_lower::api::assembly::NestedPair
+impl core::cmp::PartialEq for cad_lower::api::assembly::NestedPair
+pub fn cad_lower::api::assembly::NestedPair::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::assembly::NestedPair
+pub fn cad_lower::api::assembly::NestedPair::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_lower::api::assembly::PartDocument
 pub cad_lower::api::assembly::PartDocument::body: alloc::string::String
 pub cad_lower::api::assembly::PartDocument::document: alloc::string::String

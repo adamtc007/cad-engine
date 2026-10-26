@@ -157,7 +157,7 @@ mod tests {
             },
             volume,
             interfaces: Vec::new(),
-            assembly,
+            assembly: assembly.map(Box::new),
         })
     }
 
@@ -197,6 +197,7 @@ mod tests {
                     bom: vec![inner],
                     freedoms: Vec::new(),
                     rides: Vec::new(),
+                    pairs: Vec::new(),
                 }),
             ),
         ));

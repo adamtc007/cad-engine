@@ -931,6 +931,7 @@ mod tests {
             placeholders: Vec::new(),
             links: Vec::new(),
             asked: Vec::new(),
+            nested: Vec::new(),
             drawing: cad_lower::api::drawing::Drawing::default(),
         };
         let with_part = |dir: &str, bytes: &str| {
