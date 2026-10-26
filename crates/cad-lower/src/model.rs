@@ -370,11 +370,13 @@ pub enum Measured {
 /// What a dimension's text shows: its value; its value as a diameter (a
 /// distance across the two lines a section cuts through a bore); or `?`, a
 /// value not yet given (Law 12).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DimText {
     Value,
     Diameter,
     Unknown,
+    /// A thread's callout: its designation (`Tr16x4`), in place of its value.
+    Callout(String),
 }
 
 /// Where a view stands in its projection group: the group, and the kind of

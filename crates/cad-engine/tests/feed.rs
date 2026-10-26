@@ -330,6 +330,15 @@ fn the_feed_is_billed_ballooned_sectioned_and_dimensioned() {
         let d = o.dimensions().iter().find(|d| d.name == name).unwrap();
         assert_eq!((d.predicted, d.measured), (Some(v), Some(v)), "{d:?}");
     }
+    // the thread called out (T6.6): across the screw's major diameter at the
+    // thread's start, its text the designation, read from the interface
+    let d = o
+        .dimensions()
+        .iter()
+        .find(|d| d.name == "thread-callout")
+        .unwrap();
+    assert_eq!((d.predicted, d.measured), (Some(16.0), Some(16.0)), "{d:?}");
+    assert_eq!(d.text.as_deref(), Some("Tr16x4"), "{d:?}");
     assert!(Path::new("target/feed-out/drawn/feed.dxf").is_file());
     let doc = common::normalised(Path::new("target/feed-out/drawn/Assembly.FCStd"));
     assert!(

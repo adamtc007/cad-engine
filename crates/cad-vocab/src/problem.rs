@@ -923,6 +923,7 @@ impl ProblemKind {
                     Unmeasurable::NotDrawnAsOne => "in a view of the assembly an interface is dimensioned where the view draws it as one thing: a face seen edge-on, a bore or journal seen end-on".to_owned(),
                     Unmeasurable::BetweenNeedsAnAxis => "between two instances' interfaces it is a distance across or up the view (`distance-x`, `distance-y`), or the angle between two faces seen edge-on (`angle`)".to_owned(),
                     Unmeasurable::NoAngle => "an angle is between two straight lines the view draws that meet, and these are not two, not straight, or parallel".to_owned(),
+                    Unmeasurable::NoCallout => "a thread's callout is on one instance's threaded journal or bore (`:thread` on its `expose`), seen side-on in a view of the assembly, its axis across or up the view".to_owned(),
                 };
                 let a = if kind.starts_with('a') { "an" } else { "a" };
                 format!("the dimension `{dimension}` is {a} {kind}, and {why}")

@@ -40,8 +40,9 @@ screw-1.handwheel-end expose :kind journal :as handwheel-end                ( in
 
 \ The drawing: the bill; the feed on one A3 sheet as a third-angle group at 1:5, a balloon on each instance, and a
 \ section through the screw's axis seen from below the top view, the thread in it; the screw's centre 16 above the
-\ blocks' feet and the nut's seat 30 above them, read back. The lead is not dimensioned: no dimension kind says a
-\ thread's pitch, and the helix is not modelled, so there is no edge to measure it by (recorded). Written out as DXF.
+\ blocks' feet and the nut's seat 30 above them, read back; and the screw's thread called out on the front view, Tr16x4
+\ across its major diameter at the thread's start, the designation read from the interface's nominal (the helix is not
+\ modelled, Law 8, so the callout is the thread's only drawing; T6.6). Written out as DXF.
 bom                                                                                       ( -- )
 sheet :size A3 :title "Feed" :number "FD-ASM-001" :revision "A" :date "2026-10-25" :drawn-by "cad-engine" :as drawing  ( -- sheet )
 assembly drawing views :from front top right :scale 1:5 :at 70 mm 230 mm :as feed-views  ( assembly sheet -- views )
@@ -53,4 +54,5 @@ feed-views top-of section-view :through screw-1 interface screw :from below :sca
 drawing bom-table :at 120 mm 45 mm :as parts-list                                         ( sheet -- )
 left-block-1.foot screw-1.screw feed-views right-of dimension :kind distance-y :offset 30 mm 0 mm :as centre-height  ( interface interface view -- )
 left-block-1.foot nut-1.seat feed-views right-of dimension :kind distance-y :offset -30 mm 0 mm :as seat-height     ( interface interface view -- )
+screw-1.screw feed-views front-of dimension :kind thread :offset -255 mm 30 mm :as thread-callout                  ( interface view -- )
 drawing export :as dxf :to feed.dxf                                                       ( sheet -- )

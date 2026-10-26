@@ -29,16 +29,21 @@ pub enum DimensionKind {
     /// The angle between two lines the view draws, in degrees: two faces
     /// seen edge-on (T6.6, cad-core-013 ruling 1).
     Angle,
+    /// A thread's callout: its designation, written across the major
+    /// diameter of the one threaded journal or bore it is on (T6.6,
+    /// cad-core-014 ruling 2; the helix is not modelled).
+    Thread,
 }
 
 impl DimensionKind {
-    pub const ALL: [DimensionKind; 6] = [
+    pub const ALL: [DimensionKind; 7] = [
         DimensionKind::Distance,
         DimensionKind::DistanceX,
         DimensionKind::DistanceY,
         DimensionKind::Diameter,
         DimensionKind::Radius,
         DimensionKind::Angle,
+        DimensionKind::Thread,
     ];
 
     pub fn name(self) -> &'static str {
@@ -49,6 +54,7 @@ impl DimensionKind {
             DimensionKind::Diameter => "diameter",
             DimensionKind::Radius => "radius",
             DimensionKind::Angle => "angle",
+            DimensionKind::Thread => "thread",
         }
     }
 
@@ -110,7 +116,7 @@ impl DimensionSide {
             DimensionKind::DistanceX => axis == 1,
             DimensionKind::DistanceY => axis == 0,
             DimensionKind::Distance | DimensionKind::Diameter | DimensionKind::Radius => true,
-            DimensionKind::Angle => false,
+            DimensionKind::Angle | DimensionKind::Thread => false,
         }
     }
 }
@@ -155,6 +161,8 @@ pub struct Dimension {
 pub(crate) enum DimensionOn {
     Reference(crate::select::RefId),
     Interfaces([(InstanceId, String); 2]),
+    /// One instance's interface: a thread's callout (T6.6).
+    Interface((InstanceId, String)),
 }
 
 impl Dimension {
@@ -197,6 +205,26 @@ impl Dimension {
         }
     }
 
+    /// A dimension in a view of the assembly on one instance's interface
+    /// (T6.6): a thread's callout on the screw's threaded span.
+    pub fn on_interface(
+        name: impl Into<String>,
+        view: ViewId,
+        measure: impl Into<Measure>,
+        offset: Option<(f64, f64)>,
+        interface: (InstanceId, String),
+    ) -> Dimension {
+        let Measure { kind, side } = measure.into();
+        Dimension {
+            name: name.into(),
+            view,
+            kind,
+            side,
+            offset,
+            on: DimensionOn::Interface(interface),
+        }
+    }
+
     pub fn name(&self) -> &str {
         &self.name
     }
@@ -233,7 +261,7 @@ impl Dimension {
     pub fn reference(&self) -> Option<crate::select::RefId> {
         match self.on {
             DimensionOn::Reference(r) => Some(r),
-            DimensionOn::Interfaces(_) => None,
+            DimensionOn::Interfaces(_) | DimensionOn::Interface(_) => None,
         }
     }
 
@@ -242,7 +270,16 @@ impl Dimension {
     pub fn interfaces(&self) -> Option<[(InstanceId, &str); 2]> {
         match &self.on {
             DimensionOn::Interfaces([(a, x), (b, y)]) => Some([(*a, x.as_str()), (*b, y.as_str())]),
-            DimensionOn::Reference(_) => None,
+            DimensionOn::Reference(_) | DimensionOn::Interface(_) => None,
+        }
+    }
+
+    /// The one instance's interface it is drawn on, in an assembly's view;
+    /// `None` for one on a reference or between two.
+    pub fn interface(&self) -> Option<(InstanceId, &str)> {
+        match &self.on {
+            DimensionOn::Interface((i, n)) => Some((*i, n.as_str())),
+            DimensionOn::Reference(_) | DimensionOn::Interfaces(_) => None,
         }
     }
 }
@@ -274,6 +311,9 @@ impl board_core::api::Stored<crate::table::Cad, crate::board::Board> for Dimensi
                 for (i, _) in ends {
                     board.get(*i).ok_or(BoardError::UnknownInstance(*i))?;
                 }
+            }
+            DimensionOn::Interface((i, _)) => {
+                board.get(*i).ok_or(BoardError::UnknownInstance(*i))?;
             }
         }
         Ok(())

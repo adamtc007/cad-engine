@@ -144,6 +144,8 @@ pub struct InView {
     pub(crate) refs: Vec<ElementName>,
     pub(crate) value: f64,
     pub(crate) drawn_as: DimensionKind,
+    /// A thread's callout: the designation it is written with.
+    pub(crate) callout: Option<String>,
 }
 
 impl InView {
@@ -172,6 +174,12 @@ impl InView {
     /// the two lines a section cuts through a bore, the distance across them.
     pub fn drawn_as(&self) -> DimensionKind {
         self.drawn_as
+    }
+
+    /// For a thread's callout, the designation it is written with
+    /// (`Tr16x4`); `None` for any other dimension, written with its value.
+    pub fn callout(&self) -> Option<&str> {
+        self.callout.as_deref()
     }
 
     /// Measured in the view, on its 2D references alone: what a section's
@@ -253,6 +261,9 @@ pub enum Unmeasurable {
     /// An angle is between two straight lines the view draws that meet:
     /// these are not two, not straight, or parallel.
     NoAngle,
+    /// A thread's callout is on one instance's threaded journal or bore,
+    /// seen side-on in a view of the assembly, its axis across or up it.
+    NoCallout,
 }
 
 /// A 3D edge as the view would draw it, how near the viewer it lies, and for
@@ -515,6 +526,7 @@ pub fn resolve_in_view(
                 return Err(Unmeasurable::FaceOnNeedsAnAxis);
             }
             DimensionKind::Angle => return Err(Unmeasurable::NoAngle),
+            DimensionKind::Thread => return Err(Unmeasurable::NoCallout),
         };
         // edges square to the axis measured along, each at one place on it
         let square: Vec<(f64, Projected)> = boundary(shape, &face.name)
@@ -654,7 +666,8 @@ pub fn resolve_in_view(
                 DimensionKind::DistanceY
                 | DimensionKind::Diameter
                 | DimensionKind::Radius
-                | DimensionKind::Angle => (to[1] - from[1]).abs(),
+                | DimensionKind::Angle
+                | DimensionKind::Thread => (to[1] - from[1]).abs(),
             };
             (vec![on_edge(front)], value)
         }
@@ -684,7 +697,8 @@ pub fn resolve_in_view(
                 DimensionKind::Distance
                 | DimensionKind::Diameter
                 | DimensionKind::Radius
-                | DimensionKind::Angle => {
+                | DimensionKind::Angle
+                | DimensionKind::Thread => {
                     let unit = |[(a, _), (b, _)]: [(Vec3, [f64; 2]); 2]| {
                         let d = sub(b, a);
                         let n = dot(d, d).sqrt();
@@ -722,7 +736,8 @@ pub fn resolve_in_view(
                 DimensionKind::Distance
                 | DimensionKind::Diameter
                 | DimensionKind::Radius
-                | DimensionKind::Angle => {
+                | DimensionKind::Angle
+                | DimensionKind::Thread => {
                     // parallel lines: the feet measure their distance apart
                     // only if the one is square across from the other
                     let [(a, _), (b, _)] = first;
@@ -751,6 +766,7 @@ pub fn resolve_in_view(
             (vec![on_edge(one), on_edge(two)], value)
         }
         (DimensionKind::Angle, _) => return Err(Unmeasurable::NoAngle),
+        (DimensionKind::Thread, _) => return Err(Unmeasurable::NoCallout),
         (_, many) => return Err(Unmeasurable::EdgeCount(many.len())),
     };
     let base = set.base();
@@ -781,6 +797,7 @@ pub fn resolve_in_view(
                 refs: Vec::new(),
                 value,
                 drawn_as: kind,
+                callout: None,
             })
             .collect();
         return Ok(if found.len() == 1 {
@@ -828,6 +845,7 @@ pub fn resolve_in_view(
                     refs: sr,
                     value,
                     drawn_as: kind,
+                    callout: None,
                 });
             }
         }
@@ -839,6 +857,7 @@ pub fn resolve_in_view(
         refs,
         value,
         drawn_as: kind,
+        callout: None,
     }))
 }
 
@@ -908,6 +927,7 @@ fn between_centres(
                             refs: Vec::new(),
                             value: 0.0,
                             drawn_as: kind,
+                            callout: None,
                         })
                         .collect(),
                 ));
@@ -920,6 +940,7 @@ fn between_centres(
         refs: Vec::new(),
         value: (coord(a, k) - coord(b, k)).abs(),
         drawn_as: kind,
+        callout: None,
     }))
 }
 
@@ -1031,6 +1052,7 @@ pub fn resolve_between(
         DimensionKind::DistanceX => 0,
         DimensionKind::DistanceY => 1,
         DimensionKind::Angle => return angle_between(view, geometry, ends, tol),
+        DimensionKind::Thread => return Err(Unmeasurable::NoCallout),
         DimensionKind::Distance | DimensionKind::Diameter | DimensionKind::Radius => {
             return Err(Unmeasurable::BetweenNeedsAnAxis);
         }
@@ -1084,6 +1106,7 @@ pub fn resolve_between(
         refs: Vec::new(),
         value,
         drawn_as: kind,
+        callout: None,
     };
     match picks.as_slice() {
         [one, two] if one.len() == 1 && two.len() == 1 => Ok(Resolution::Resolved(reading(
@@ -1178,6 +1201,7 @@ fn angle_between(
         refs: Vec::new(),
         value,
         drawn_as: DimensionKind::Angle,
+        callout: None,
     };
     match picks.as_slice() {
         [a, b] => Ok(Resolution::from_matches(
@@ -1209,6 +1233,94 @@ fn overlaps(curve: &Curve2, [a, b]: [[f64; 2]; 2], tol: f64) -> bool {
     };
     let ((s, off_s), (t, off_t)) = (at(from), at(to));
     off_s <= tol && off_t <= tol && s.max(t).min(len) - s.min(t).max(0.0) > tol
+}
+
+/// Resolve a thread's callout in a view of the assembly (T6.6, cad-core-014
+/// ruling 2): on one instance's threaded journal or bore, its geometry
+/// placed where the instance is, seen side-on (its axis square to the
+/// direction of view, across or up it). The view draws its two outline
+/// lines, either side of the axis at the major diameter; the callout is
+/// drawn across them between their ends on its side (by default the lower
+/// along the axis: the thread's start, for a screw drawn left to right),
+/// each one of the view's vertices, matched by coincidence: none is
+/// Lost-in-view, several Ambiguous. Its number is the major diameter, its
+/// text the designation. Measured in the view.
+pub fn resolve_callout(
+    view: &View,
+    geometry: &ViewGeometry,
+    side: Option<DimensionSide>,
+    on: &InterfaceGeometry,
+    thread: crate::interface::Thread,
+) -> Result<Resolution<InView>, Unmeasurable> {
+    let InterfaceGeometry::Cylinder(c) = on else {
+        return Err(Unmeasurable::NoCallout);
+    };
+    let tol = view.tolerance().max(1e-6);
+    let (d, x, y) = (view.direction(), view.x_direction(), view.y_direction());
+    if dot(c.direction, d).abs() > TOL {
+        return Err(Unmeasurable::NoCallout);
+    }
+    let centre = geometry.centre;
+    let at = |q: Vec3| [dot(sub(q, centre), x), dot(sub(q, centre), y)];
+    // the axis runs across the view or up it
+    let run = [dot(c.direction, x), dot(c.direction, y)];
+    let along = match (run[0].abs() >= 1.0 - TOL, run[1].abs() >= 1.0 - TOL) {
+        (true, _) => 0,
+        (false, true) => 1,
+        (false, false) => return Err(Unmeasurable::NoCallout),
+    };
+    let (axis, high) = side.map_or((along, false), DimensionSide::end);
+    if axis != along {
+        return Err(Unmeasurable::SideNotAlongTheLines);
+    }
+    let u = cross(d, c.direction);
+    let r = c.diameter / 2.0;
+    let end = crate::topology::zip3(c.point, c.direction, |p, v| p + v * c.length);
+    let mut feet = Vec::with_capacity(2);
+    for k in [-r, r] {
+        let off = |p: Vec3| crate::topology::zip3(p, u, |p, v| p + v * k);
+        let (a, b) = (at(off(c.point)), at(off(end)));
+        feet.push(if (coord(a, axis) <= coord(b, axis)) != high {
+            a
+        } else {
+            b
+        });
+    }
+    let picks: Vec<Vec<ElementName>> = feet
+        .iter()
+        .map(|p| {
+            geometry
+                .vertices
+                .iter()
+                .filter(|v| (v.at[0] - p[0]).abs() <= tol && (v.at[1] - p[1]).abs() <= tol)
+                .map(|v| v.name.clone())
+                .collect()
+        })
+        .collect();
+    if picks.iter().any(Vec::is_empty) {
+        return Ok(Resolution::Lost(LostReason::NoMatch));
+    }
+    let drawn_as = if along == 0 {
+        DimensionKind::DistanceY
+    } else {
+        DimensionKind::DistanceX
+    };
+    let reading = |view_refs: Vec<ElementName>| InView {
+        view_refs,
+        base: None,
+        refs: Vec::new(),
+        value: c.diameter,
+        drawn_as,
+        callout: Some(thread.designation()),
+    };
+    match picks.as_slice() {
+        [a, b] => Ok(Resolution::from_matches(
+            a.iter()
+                .flat_map(|v| b.iter().map(move |w| reading(vec![v.clone(), w.clone()])))
+                .collect(),
+        )),
+        _ => Err(Unmeasurable::NoCallout),
+    }
 }
 
 /// A line of a view: each end in the solid and in the view.
@@ -1434,6 +1546,7 @@ fn resolve_in_section(
         ),
         DimensionKind::Radius => return Err(Unmeasurable::NotACircle),
         DimensionKind::Angle => return Err(Unmeasurable::NoAngle),
+        DimensionKind::Thread => return Err(Unmeasurable::NoCallout),
     };
     if k == along || run(two) != along {
         return Err(Unmeasurable::NotSquare);
@@ -1467,6 +1580,7 @@ fn resolve_in_section(
                             refs: Vec::new(),
                             value: 0.0,
                             drawn_as,
+                            callout: None,
                         })
                         .collect(),
                 ));
@@ -1491,7 +1605,8 @@ fn resolve_in_section(
         | DimensionKind::DistanceY
         | DimensionKind::Diameter
         | DimensionKind::Radius
-        | DimensionKind::Angle => (coord(*f, k) - coord(*g, k)).abs(),
+        | DimensionKind::Angle
+        | DimensionKind::Thread => (coord(*f, k) - coord(*g, k)).abs(),
     };
     Ok(Resolution::Resolved(InView {
         view_refs,
@@ -1499,5 +1614,6 @@ fn resolve_in_section(
         refs: Vec::new(),
         value,
         drawn_as,
+        callout: None,
     }))
 }

@@ -573,12 +573,16 @@ fn emit_drawing(w: &mut String, d: &Drawing, source: &[&str]) {
             );
         }
         // the text: the value, as a diameter, or `?` for a value not yet given
-        match m.text {
+        match &m.text {
             DimText::Value => {}
             DimText::Diameter => emitln!(w, "m.FormatSpec = '⌀%.2w'"),
             DimText::Unknown => {
                 emitln!(w, "m.Arbitrary = True");
                 emitln!(w, "m.FormatSpec = '?'");
+            }
+            DimText::Callout(designation) => {
+                emitln!(w, "m.Arbitrary = True");
+                emitln!(w, "m.FormatSpec = {}", py_str(designation));
             }
         }
         // the label, from the view's centre on the sheet, where the source places it

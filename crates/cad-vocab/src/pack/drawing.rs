@@ -9,7 +9,7 @@ use cad_board::api::{
     drawing::{
         Balloon, BalloonFact, BomTable, Dimension, DimensionFact, DimensionId, DimensionKind,
         DimensionSide, Export, ExportFormat, Exported, Measure, Projection, Sheet, SheetSize,
-        TitleBlock, Unmeasurable, View, resolve_between, resolve_in_view,
+        TitleBlock, Unmeasurable, View, resolve_between, resolve_callout, resolve_in_view,
     },
     select::{Datum, Query, Resolution},
     shape::Vec3,
@@ -511,6 +511,9 @@ impl Machine<'_> {
             return self.dimension_between(e, [first, second], shown, named, path, loc);
         }
         let (reference, shown) = (args.first()?, args.get(1)?);
+        if let Value::Site(i, n) = &reference.value {
+            return self.dimension_on_interface(e, (*i, n.clone()), shown, named, path, loc);
+        }
         let (Some(reference), Some(view)) = (
             reference.value.faces().or_else(|| reference.value.edges()),
             shown.value.view(),
@@ -595,6 +598,53 @@ impl Machine<'_> {
         match self
             .board
             .add(Dimension::between(path, view, measure, offset, [a, b]))
+        {
+            Ok(id) => self.assembly_drawn.push((AssemblyDrawn::Between(id), loc)),
+            Err(err) => {
+                self.board_problem(err, loc);
+                return None;
+            }
+        }
+        Some(vec![])
+    }
+
+    /// `dimension` on one instance's interface, in a view of the assembly
+    /// (T6.6): a thread's callout, the only kind drawn on one interface;
+    /// resolved in the view once the mates have placed the instance and the
+    /// kernel has drawn the view.
+    fn dimension_on_interface(
+        &mut self,
+        e: &Entry,
+        on: (cad_board::api::assembly::InstanceId, String),
+        shown: &Slot,
+        named: &[Named],
+        path: String,
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        let view = shown.value.view()?;
+        if !self.of_the_assembly(e, view, loc) {
+            return None;
+        }
+        let kind = named_name(named, "kind").and_then(DimensionKind::parse)?;
+        let side = named_name(named, "on").and_then(DimensionSide::parse);
+        // whether the interface is threaded is a fact of its part's build,
+        // known once the view is resolved
+        if kind != DimensionKind::Thread {
+            self.problem(
+                ProblemKind::Unmeasurable {
+                    dimension: path,
+                    kind: kind.name(),
+                    why: Unmeasurable::NoCallout,
+                },
+                loc,
+            );
+            return None;
+        }
+        let measure = Measure::new(kind, side);
+        let offset = named_pair(named, "offset");
+        match self
+            .board
+            .add(Dimension::on_interface(path, view, measure, offset, on))
         {
             Ok(id) => self.assembly_drawn.push((AssemblyDrawn::Between(id), loc)),
             Err(err) => {
@@ -817,6 +867,10 @@ impl Machine<'_> {
         let Some(d) = self.board.get(id).cloned() else {
             return;
         };
+        if let Some(on) = d.interface() {
+            self.resolve_callout_dimension(&d, id, on, view, geometry, loc);
+            return;
+        }
         let Some(ends) = d.interfaces() else {
             return;
         };
@@ -835,7 +889,53 @@ impl Machine<'_> {
             );
             return;
         };
-        let resolution = match resolve_between(view, geometry, d.measure(), [&a, &b]) {
+        let resolution = resolve_between(view, geometry, d.measure(), [&a, &b]);
+        self.record_in_view(&d, id, resolution, described, view, loc);
+    }
+
+    /// A thread's callout on one instance's interface, resolved in its view.
+    fn resolve_callout_dimension(
+        &mut self,
+        d: &Dimension,
+        id: DimensionId,
+        (i, n): (cad_board::api::assembly::InstanceId, &str),
+        view: &View,
+        geometry: &cad_board::api::drawing::ViewGeometry,
+        loc: Loc,
+    ) {
+        let described = format!(
+            "{} interface {n}",
+            self.board.get(i).map_or("?", |i| i.name())
+        );
+        let Some(at) = self.board.interface_at(i, n) else {
+            self.problem(
+                ProblemKind::AssemblyDrawing {
+                    word: "dimension".to_owned(),
+                    why: format!("`{}` is on {described}, which has no geometry yet (a tbd part's, or one its part's build left unresolved)", d.name()),
+                },
+                loc,
+            );
+            return;
+        };
+        let resolution = match self.board.thread_at(i, n) {
+            Some(thread) => resolve_callout(view, geometry, d.side(), &at, thread),
+            None => Err(Unmeasurable::NoCallout),
+        };
+        self.record_in_view(d, id, resolution, described, view, loc);
+    }
+
+    /// What a dimension in a view of the assembly resolved to, recorded; a
+    /// dimension that cannot be drawn there, or is not drawn once, said so.
+    fn record_in_view(
+        &mut self,
+        d: &Dimension,
+        id: DimensionId,
+        resolution: Result<Resolution<cad_board::api::drawing::InView>, Unmeasurable>,
+        described: String,
+        view: &View,
+        loc: Loc,
+    ) {
+        let resolution = match resolution {
             Ok(r) => r,
             Err(why) => {
                 self.problem(

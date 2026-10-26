@@ -16,7 +16,7 @@ use crate::drawing::{
 };
 use crate::footprint::Footprint;
 use crate::frame::Frame;
-use crate::interface::{InterfaceId, Mismatch};
+use crate::interface::{InterfaceId, Mismatch, Thread};
 use crate::kinds::{EdgeKind, FeatureKind, Reaction, SketchGeometryKind, TopologyKind};
 use crate::ledger::{AssemblyDof, Euler, Ledger, SketchDof, Unsupported};
 use crate::operand::{Cut, Dressed, Meeting, Pattern, SolidOp, TurnAxis};
@@ -1237,6 +1237,29 @@ impl Board {
                 .map(crate::interface::Interface::offer),
         };
         theirs?.geometry.map(|g| g.placed(&placement))
+    }
+
+    /// The thread an instance's interface carries, if it is threaded (a
+    /// made part's, from its own build; a placeholder's, as it declares it).
+    pub fn thread_at(&self, instance: InstanceId, interface: &str) -> Option<Thread> {
+        let part = self.get(self.part_of(instance)?)?;
+        match part.source() {
+            PartSource::Made { facts, .. } => {
+                facts
+                    .as_ref()?
+                    .interfaces
+                    .iter()
+                    .find(|o| o.name == interface)?
+                    .thread
+            }
+            PartSource::Tbd { .. } => {
+                self.exposed(self.part_of(instance)?)
+                    .into_iter()
+                    .filter_map(|e| self.get(e))
+                    .find(|e| e.name == interface)?
+                    .thread
+            }
+        }
     }
 
     pub(crate) fn part_name(&self, id: PartId) -> Option<&str> {

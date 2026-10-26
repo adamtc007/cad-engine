@@ -705,7 +705,8 @@ pub(crate) fn lower_drawing(
                     | DimensionKind::Distance
                     | DimensionKind::Diameter
                     | DimensionKind::Radius
-                    | DimensionKind::Angle => DimKind::DistanceX,
+                    | DimensionKind::Angle
+                    | DimensionKind::Thread => DimKind::DistanceX,
                 },
                 view_refs: stub
                     .view_refs()
@@ -757,7 +758,10 @@ pub(crate) fn lower_drawing(
             } else {
                 Measured::True
             },
-            text: if d.kind() == DimensionKind::Diameter && in_view.drawn_as() != d.kind() {
+            // a thread's callout is written with its designation
+            text: if let Some(designation) = in_view.callout() {
+                DimText::Callout(designation.to_owned())
+            } else if d.kind() == DimensionKind::Diameter && in_view.drawn_as() != d.kind() {
                 DimText::Diameter
             } else {
                 DimText::Value
@@ -770,6 +774,8 @@ pub(crate) fn lower_drawing(
                 DimensionKind::Diameter => DimKind::Diameter,
                 DimensionKind::Radius => DimKind::Radius,
                 DimensionKind::Angle => DimKind::Angle,
+                // drawn as the distance across its outline lines (above)
+                DimensionKind::Thread => DimKind::DistanceY,
             },
             view_refs: in_view
                 .view_refs()

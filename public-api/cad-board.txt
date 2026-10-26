@@ -1008,6 +1008,7 @@ pub fn cad_board::api::board::Board::set_dress_footprint(&mut self, cad_board::a
 pub fn cad_board::api::board::Board::sketch_dof(&self, cad_board::api::board::NodeId) -> core::option::Option<cad_board::api::ledger::SketchDof>
 pub fn cad_board::api::board::Board::sketch_state(&self, cad_board::api::board::NodeId, board_core::order::Cursor) -> core::option::Option<cad_board::api::board::SketchState>
 pub fn cad_board::api::board::Board::standing(&self, cad_board::api::select::RefId) -> core::option::Option<board_core::outline::Standing>
+pub fn cad_board::api::board::Board::thread_at(&self, cad_board::api::assembly::InstanceId, &str) -> core::option::Option<cad_board::api::assembly::Thread>
 pub fn cad_board::api::board::Board::undecided(&self, cad_board::api::board::NodeId) -> bool
 pub fn cad_board::api::board::Board::wall_across(&self, cad_board::api::select::RefId) -> core::option::Option<cad_board::api::board::NodeId>
 impl cad_board::api::board::Board
@@ -1771,8 +1772,9 @@ pub cad_board::api::drawing::DimensionKind::Distance
 pub cad_board::api::drawing::DimensionKind::DistanceX
 pub cad_board::api::drawing::DimensionKind::DistanceY
 pub cad_board::api::drawing::DimensionKind::Radius
+pub cad_board::api::drawing::DimensionKind::Thread
 impl cad_board::api::drawing::DimensionKind
-pub const cad_board::api::drawing::DimensionKind::ALL: [cad_board::api::drawing::DimensionKind; 6]
+pub const cad_board::api::drawing::DimensionKind::ALL: [cad_board::api::drawing::DimensionKind; 7]
 pub fn cad_board::api::drawing::DimensionKind::name(self) -> &'static str
 pub fn cad_board::api::drawing::DimensionKind::parse(&str) -> core::option::Option<cad_board::api::drawing::DimensionKind>
 impl core::clone::Clone for cad_board::api::drawing::DimensionKind
@@ -1937,6 +1939,7 @@ pub cad_board::api::drawing::Unmeasurable::EdgeCount(usize)
 pub cad_board::api::drawing::Unmeasurable::FaceOnNeedsAnAxis
 pub cad_board::api::drawing::Unmeasurable::FeetNotOpposite
 pub cad_board::api::drawing::Unmeasurable::NoAngle
+pub cad_board::api::drawing::Unmeasurable::NoCallout
 pub cad_board::api::drawing::Unmeasurable::NotACircle
 pub cad_board::api::drawing::Unmeasurable::NotCut
 pub cad_board::api::drawing::Unmeasurable::NotDrawnAsOne
@@ -2051,12 +2054,14 @@ pub struct cad_board::api::drawing::Dimension
 impl cad_board::api::drawing::Dimension
 pub fn cad_board::api::drawing::Dimension::annotates(&self) -> cad_board::api::drawing::ViewId
 pub fn cad_board::api::drawing::Dimension::between(impl core::convert::Into<alloc::string::String>, cad_board::api::drawing::ViewId, impl core::convert::Into<cad_board::api::drawing::Measure>, core::option::Option<(f64, f64)>, [(cad_board::api::assembly::InstanceId, alloc::string::String); 2]) -> cad_board::api::drawing::Dimension
+pub fn cad_board::api::drawing::Dimension::interface(&self) -> core::option::Option<(cad_board::api::assembly::InstanceId, &str)>
 pub fn cad_board::api::drawing::Dimension::interfaces(&self) -> core::option::Option<[(cad_board::api::assembly::InstanceId, &str); 2]>
 pub fn cad_board::api::drawing::Dimension::kind(&self) -> cad_board::api::drawing::DimensionKind
 pub fn cad_board::api::drawing::Dimension::measure(&self) -> cad_board::api::drawing::Measure
 pub fn cad_board::api::drawing::Dimension::name(&self) -> &str
 pub fn cad_board::api::drawing::Dimension::new(impl core::convert::Into<alloc::string::String>, cad_board::api::drawing::ViewId, impl core::convert::Into<cad_board::api::drawing::Measure>, core::option::Option<(f64, f64)>, cad_board::api::select::RefId) -> cad_board::api::drawing::Dimension
 pub fn cad_board::api::drawing::Dimension::offset(&self) -> core::option::Option<(f64, f64)>
+pub fn cad_board::api::drawing::Dimension::on_interface(impl core::convert::Into<alloc::string::String>, cad_board::api::drawing::ViewId, impl core::convert::Into<cad_board::api::drawing::Measure>, core::option::Option<(f64, f64)>, (cad_board::api::assembly::InstanceId, alloc::string::String)) -> cad_board::api::drawing::Dimension
 pub fn cad_board::api::drawing::Dimension::reference(&self) -> core::option::Option<cad_board::api::select::RefId>
 pub fn cad_board::api::drawing::Dimension::side(&self) -> core::option::Option<cad_board::api::drawing::DimensionSide>
 impl board_core::handle::Node<cad_board::api::board::Cad> for cad_board::api::drawing::Dimension
@@ -2175,6 +2180,7 @@ impl core::marker::Copy for cad_board::api::drawing::GroupId
 pub struct cad_board::api::drawing::InView
 impl cad_board::api::drawing::InView
 pub fn cad_board::api::drawing::InView::base(&self) -> core::option::Option<cad_board::api::board::NodeId>
+pub fn cad_board::api::drawing::InView::callout(&self) -> core::option::Option<&str>
 pub fn cad_board::api::drawing::InView::drawn_as(&self) -> cad_board::api::drawing::DimensionKind
 pub fn cad_board::api::drawing::InView::projected(&self) -> bool
 pub fn cad_board::api::drawing::InView::refs(&self) -> &[cad_board::api::shape::ElementName]
@@ -2381,6 +2387,7 @@ impl core::fmt::Debug for cad_board::api::drawing::ViewVertex
 pub fn cad_board::api::drawing::ViewVertex::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub const cad_board::api::drawing::BUBBLE_OFFSET: f64
 pub fn cad_board::api::drawing::resolve_between(&cad_board::api::drawing::View, &cad_board::api::drawing::ViewGeometry, impl core::convert::Into<cad_board::api::drawing::Measure>, [&cad_board::api::assembly::InterfaceGeometry; 2]) -> core::result::Result<board_core::resolution::Resolution<cad_board::api::drawing::InView>, cad_board::api::drawing::Unmeasurable>
+pub fn cad_board::api::drawing::resolve_callout(&cad_board::api::drawing::View, &cad_board::api::drawing::ViewGeometry, core::option::Option<cad_board::api::drawing::DimensionSide>, &cad_board::api::assembly::InterfaceGeometry, cad_board::api::assembly::Thread) -> core::result::Result<board_core::resolution::Resolution<cad_board::api::drawing::InView>, cad_board::api::drawing::Unmeasurable>
 pub fn cad_board::api::drawing::resolve_in_view(&cad_board::api::drawing::View, &cad_board::api::drawing::ViewGeometry, impl core::convert::Into<cad_board::api::drawing::Measure>, &cad_board::api::select::ElementSet, &cad_board::api::shape::Shape) -> core::result::Result<board_core::resolution::Resolution<cad_board::api::drawing::InView>, cad_board::api::drawing::Unmeasurable>
 pub mod cad_board::api::kinds
 pub enum cad_board::api::kinds::BodyKind

@@ -1992,4 +1992,57 @@ mod tests {
         // drawn where the lines meet, on no side
         assert!(!DimensionSide::Below.suits(DimensionKind::Angle));
     }
+
+    /// A thread's callout (T6.6): the feed's screw, Tr16x4 over 480 along x
+    /// on z 126, in the front view about its centre (z 125), drawn across
+    /// its outline lines at the thread's start, each end the view's one
+    /// vertex there (as the kernel drew it, 1.1.4); its number the major
+    /// diameter, its text the designation. Seen end-on it has no outline
+    /// lines: refused; a vertex not drawn is Lost.
+    #[test]
+    fn a_threads_callout_is_resolved_across_its_outline_lines() {
+        use crate::assembly::CylinderSite;
+        use crate::interface::Thread;
+        let screw = InterfaceGeometry::Cylinder(CylinderSite {
+            point: [60.0, 120.0, 126.0],
+            direction: [1.0, 0.0, 0.0],
+            diameter: 16.0,
+            length: 480.0,
+        });
+        let thread = Thread::parse("Tr16x4").unwrap();
+        let view = View::of_assembly("front", SheetId(0), Projection::Front, 0.2, [70.0, 230.0]);
+        let vertex = |n: &str, at: [f64; 2]| ViewVertex::new(ElementName::new(n), at);
+        let g = ViewGeometry::new(
+            [315.0, 120.0, 125.0],
+            Vec::new(),
+            vec![
+                vertex("Vertex22", [-255.0, -7.0]),
+                vertex("Vertex26", [-255.0, 9.0]),
+                vertex("Vertex25", [225.0, -7.0]),
+            ],
+        );
+        let r = resolve_callout(&view, &g, None, &screw, thread).unwrap();
+        let Resolution::Resolved(in_view) = r else {
+            panic!("{r:?}");
+        };
+        let names: Vec<&str> = in_view
+            .view_refs()
+            .iter()
+            .map(ElementName::as_str)
+            .collect();
+        assert_eq!(names, ["Vertex22", "Vertex26"]);
+        assert_eq!(in_view.value(), 16.0);
+        assert_eq!(in_view.callout(), Some("Tr16x4"));
+        assert_eq!(in_view.drawn_as(), DimensionKind::DistanceY);
+        // at the thread's end: one of the two is not drawn there
+        assert!(matches!(
+            resolve_callout(&view, &g, Some(DimensionSide::Right), &screw, thread),
+            Ok(Resolution::Lost(_))
+        ));
+        let end_on = View::of_assembly("right", SheetId(0), Projection::Right, 0.2, [70.0, 230.0]);
+        assert_eq!(
+            resolve_callout(&end_on, &g, None, &screw, thread),
+            Err(Unmeasurable::NoCallout)
+        );
+    }
 }

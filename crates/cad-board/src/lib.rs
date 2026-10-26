@@ -153,7 +153,7 @@ pub mod api {
         };
         pub use crate::drawing::in_view::{
             Curve2, InView, Stub, Unmeasurable, ViewEdge, ViewGeometry, ViewVertex,
-            resolve_between, resolve_in_view,
+            resolve_between, resolve_callout, resolve_in_view,
         };
         pub use crate::drawing::sheet::{
             Export, ExportFormat, ExportId, Exported, OffSheet, Sheet, SheetId, SheetSize,

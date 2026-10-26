@@ -93,6 +93,7 @@ impl core::fmt::Debug for cad_lower::api::drawing::DimKind
 pub fn cad_lower::api::drawing::DimKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_lower::api::drawing::DimKind
 pub enum cad_lower::api::drawing::DimText
+pub cad_lower::api::drawing::DimText::Callout(alloc::string::String)
 pub cad_lower::api::drawing::DimText::Diameter
 pub cad_lower::api::drawing::DimText::Unknown
 pub cad_lower::api::drawing::DimText::Value
@@ -103,7 +104,6 @@ impl core::cmp::PartialEq for cad_lower::api::drawing::DimText
 pub fn cad_lower::api::drawing::DimText::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::drawing::DimText
 pub fn cad_lower::api::drawing::DimText::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_lower::api::drawing::DimText
 pub enum cad_lower::api::drawing::ExportKind
 pub cad_lower::api::drawing::ExportKind::Dxf
 pub cad_lower::api::drawing::ExportKind::Pdf

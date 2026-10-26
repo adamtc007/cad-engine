@@ -91,7 +91,7 @@ pub enum Ty {
     /// A sheet size (`A4`): only as a named value.
     SheetSize,
     /// What a dimension measures (`distance`, `distance-x`, `distance-y`,
-    /// `diameter`, `radius`, `angle`): only as a named value.
+    /// `diameter`, `radius`, `angle`, `thread`): only as a named value.
     DimensionKind,
     /// Which side of its base view a section is seen from (`left`, `right`,
     /// `above`, `below`): only as a named value.
@@ -263,6 +263,7 @@ impl Ty {
                 "diameter",
                 "radius",
                 "angle",
+                "thread",
             ]),
             Ty::DimensionSide => Some(&["below", "above", "left", "right"]),
             Ty::SectionSide => Some(&["left", "right", "above", "below"]),
