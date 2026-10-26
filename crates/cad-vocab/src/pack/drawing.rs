@@ -356,6 +356,7 @@ impl Machine<'_> {
                     .add_section_view(path.clone(), base, placed, side, scale, [x, y])
                 {
                     Ok(id) => {
+                        self.section_views.push((id, loc));
                         if let Some((instance, interface)) = interface {
                             self.sections_through.push(SectionThrough {
                                 section: id,
@@ -1081,12 +1082,18 @@ impl Machine<'_> {
 
     /// Every view the kernel drew is a fact on the board, asked of by a
     /// dimension or a balloon or not: a drawn view is settled in the outline
-    /// (cad-core-006 ruling 5).
+    /// (cad-core-006 ruling 5), a section as a sheet's views (T6.6).
     pub(crate) fn record_drawn_views(&mut self) {
         let Some(oracle) = self.oracle else {
             return;
         };
-        for (view, loc) in self.sheet_views.clone() {
+        let views: Vec<_> = self
+            .sheet_views
+            .iter()
+            .chain(&self.section_views)
+            .copied()
+            .collect();
+        for (view, loc) in views {
             let Some(geometry) = self
                 .board
                 .get(view)

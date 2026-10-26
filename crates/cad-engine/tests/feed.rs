@@ -16,7 +16,7 @@
 mod common;
 
 use cad_board::api::assembly::InterfaceId;
-use cad_board::api::core::Ops;
+use cad_board::api::core::{Ops, Phase};
 use cad_engine::api::{
     build::build_file,
     outcome::{Outcome, Status},
@@ -348,4 +348,28 @@ fn the_feed_is_billed_ballooned_sectioned_and_dimensioned() {
         "{:?}",
         doc.keys()
     );
+}
+
+/// A section view the kernel drew, and the balloons it drew, are settled
+/// in the outline, as a drawn view is (cad-core-012's finding, T6.6): red
+/// while the outline left them `predicted` unless something was drawn on
+/// the section.
+#[test]
+fn the_feeds_section_and_balloons_are_settled_in_the_outline() {
+    let o = assembled("outlined");
+    let t = o.outline("feed").unwrap();
+    let text = t.text("").unwrap();
+    for path in [
+        "screw-section",
+        "left-block-balloon",
+        "right-block-balloon",
+        "screw-balloon",
+        "nut-balloon",
+    ] {
+        assert_eq!(
+            t.at(path).map(|e| e.phase()),
+            Some(Phase::Settled),
+            "{path}: {text}"
+        );
+    }
 }

@@ -551,6 +551,9 @@ impl Outlines<Cad> for Board {
                     .collect();
                 !views.is_empty() && views.into_iter().all(|v| self.has_settled(v))
             }
+            // a balloon is drawn where the kernel's page reported it back:
+            // the fact is on its record, not beside it (T6.6)
+            Record::Balloon(b) => b.reported().is_some(),
             Record::Reference(_)
             | Record::Sheet(_)
             | Record::View(_)
@@ -558,7 +561,6 @@ impl Outlines<Cad> for Board {
             | Record::Export(_)
             | Record::Choice(_)
             | Record::Bom(_)
-            | Record::Balloon(_)
             | Record::BomTable(_)
             | Record::Expansion(_) => {
                 row.resolution().is_some()

@@ -1620,6 +1620,9 @@ pub(crate) struct Machine<'a> {
     /// Each view put on a sheet, where the source made it: held against its
     /// sheet once the instances are placed (cad-asm-004 ruling 7).
     pub(crate) sheet_views: Vec<(cad_board::api::drawing::ViewId, Loc)>,
+    /// Each section view, where the source made it: a fact once the kernel
+    /// has drawn it, as a sheet's views are.
+    pub(crate) section_views: Vec<(cad_board::api::drawing::ViewId, Loc)>,
     /// The parts `part` named, in the order written.
     pub(crate) part_files: Vec<PartFile>,
     /// The alternative to take at each choice point, in written order; the
@@ -1766,6 +1769,7 @@ impl<'a> Machine<'a> {
             assembly_drawn: Vec::new(),
             sections_through: Vec::new(),
             sheet_views: Vec::new(),
+            section_views: Vec::new(),
             part_files: Vec::new(),
             choose: Rc::new(Choose::new()),
             choices_read: Vec::new(),
