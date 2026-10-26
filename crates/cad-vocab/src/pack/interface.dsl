@@ -7,6 +7,7 @@
   :outputs [(interface interface)]
   :named [(kind interface-kind)]
   :optional [(nominal size) (fit fit) (count count) (pcd diameter) (at angle) (across length) (by length) (thread thread)]
+  ; `:pcd` is admitted on `:kind face` as a groove's pitch circle (ruled 2026-10-26 on cad-core-015): the face lies in the groove's mid-plane; two such faces face-on-face, closing a loop, are a belt
   :labels true
   :op expose
   :binds expose
