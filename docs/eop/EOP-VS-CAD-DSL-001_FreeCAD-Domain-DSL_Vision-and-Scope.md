@@ -19,6 +19,8 @@ The governing metaphor's second half, ruled 2026-10-20: pieces and shaped edges 
 
 ## Vision
 
+**The owner's statement of the value (2026-10-26):** "A draughtsman understands — grasps — the designer's assembly and the parts within it; then and only then does the drawing start. That is the value AI brings here, over running chains of functions." The hierarchy is intent → structure → parts → legal moves: the intent (the design's brief) constrains the structure (the mate tree, grounded, its datum stack and load paths); the structure decides which parts exist; a part's history and exposed interfaces decide which words are legal on it; the drawing is the last move and is legal only because every move above it was. The board does the grasping before a kernel call is made; a refusal at the structure is where the lexicon would be *wrong*, a refusal at a part where it is merely short. The lexicon is small for the same reason a draughtsman's moves are few: complete knowledge of when each is legal, not more functions.
+
 A part, an assembly and its drawings are a source file in a git repo. The file is checked, built and inspected from Zed, by Adam or by an agent, through an MCP server that is the DSL runtime. FreeCAD is the compile target: it produces the native document, STEP, STL and TechDraw output, and is opened only to look or to hand-finish.
 
 What that means day to day:
