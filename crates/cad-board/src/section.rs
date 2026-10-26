@@ -81,7 +81,7 @@ fn faces(pts: &[At]) -> impl Iterator<Item = (At, At)> + '_ {
 }
 
 /// Whether a segment meets a closed box.
-fn meets(a: At, b: At, band: &Band) -> bool {
+pub(crate) fn meets(a: At, b: At, band: &Band) -> bool {
     let (lo, hi) = (band.lo(), band.hi());
     // clip the segment's parameter to the box, slab by slab (Liang–Barsky)
     let (mut t0, mut t1) = (0.0f64, 1.0f64);
@@ -476,7 +476,7 @@ fn reach(lo: (f64, f64), hi: (f64, f64), o: (f64, f64)) -> (f64, f64) {
 
 impl Lathe {
     /// Along the axis, in the section's measure.
-    fn along(&self, world: f64) -> Option<f64> {
+    pub(crate) fn along(&self, world: f64) -> Option<f64> {
         Some((world - self.origin.get(self.axis)?) * self.sign)
     }
 

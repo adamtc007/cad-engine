@@ -284,6 +284,14 @@ pub enum Step {
     /// Verified against the kernel (FreeCAD 1.1.4, 2026-10-23) on the
     /// spindle's keyway, two end-wall arcs (`cad-engine/tests/lathe.rs`).
     Touch { arcs: u32 },
+    /// A keyway in a turned part's bore (T6.6, register v0.5 REG-A3 as
+    /// re-ruled on cad-core-018 OQ1): a rectangle along the axis cut from
+    /// the bore into the hub, open at both ends of it, its floor across the
+    /// bore's wall: two walls and a top, each one loop, eight corners and
+    /// eleven edges. Verified against the kernel (FreeCAD 1.1.4,
+    /// 2026-10-26) on the drive's and the motor's pulleys
+    /// (`cad-engine/tests/catalogue.rs`).
+    Keyway,
 }
 
 /// What a revolve's one profile is made of, about its axis (T4.2): the
@@ -491,7 +499,7 @@ impl Step {
             Step::InteriorThrough { .. } | Step::Island { .. } => Reaction::BooleanWithBase,
             Step::Revolve(_) => Reaction::SweepProfile,
             Step::Transform { .. } => Reaction::Transform,
-            Step::Groove { .. } | Step::Touch { .. } => Reaction::BooleanWithBase,
+            Step::Groove { .. } | Step::Touch { .. } | Step::Keyway => Reaction::BooleanWithBase,
         }
     }
 
@@ -560,6 +568,10 @@ impl Step {
             Step::Groove { from, to } => {
                 solid_of(before)?;
                 turned(to, profile)?.plus(turned(from, profile)?.times(-1)?)
+            }
+            Step::Keyway => {
+                solid_of(before)?;
+                Ok(Delta::new(8, 11, 3, 3, 0, 0))
             }
             Step::Touch { arcs } => {
                 let k = i32::try_from(arcs).map_err(|_| Gap::Underflow)?;

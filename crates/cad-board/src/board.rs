@@ -1612,6 +1612,9 @@ impl Board {
         if matches!(kind, FeatureKind::Pocket | FeatureKind::Hole)
             && let Some(lathe) = self.lathe(id)
         {
+            if kind == FeatureKind::Pocket && self.bore_keyway(id).is_some() {
+                return postcondition(self.facts_before(id)?, &[Step::Keyway]);
+            }
             return self.turned_cut(id, lathe);
         }
         let op = match kind {
@@ -2064,6 +2067,151 @@ impl Board {
             return rehearse;
         }
         postcondition(before, &steps)
+    }
+
+    /// A keyway in a turned part's bore (REG-A3 as re-ruled on cad-core-018
+    /// OQ1): one rectangle along the axis, sketched on a plane off it and
+    /// cut toward it to a depth, from the bore into the hub: the bore an
+    /// earlier groove from the axis drawn on the revolve's plane, the
+    /// keyway's length the bore's and the solid's there (open at both
+    /// ends), its walls inside the bore and its floor across the bore's
+    /// wall, its top in the revolve's material, clear of the seam, and apart
+    /// from every other earlier cut. The bore it opens from, or `None`.
+    fn bore_keyway(&self, id: NodeId) -> Option<NodeId> {
+        use crate::footprint::Region;
+        use crate::section::{Band, meets};
+        let [(ProfileShape::Polygon { sides: 4 }, None)] = self.profiles(id).as_slice() else {
+            return None;
+        };
+        let print = self.footprint(id)?;
+        let [Region::Rect { corner, w, h }] = print.outlines.as_slice() else {
+            return None;
+        };
+        if !(print.span.0.is_finite() && print.span.1.is_finite()) {
+            return None;
+        }
+        let frame = self.frame(self.profile_sketch(id)?)?;
+        let mut first = id;
+        while let Some(f) = Order::base(self, first) {
+            first = f;
+        }
+        if self.feature_kind(first) != Ok(FeatureKind::Revolve) {
+            return None;
+        }
+        let lathe = self.lathe_of(first)?;
+        let k = print.axis;
+        let (a, b) = Footprint::plane(k);
+        let ((u0, u1), (v0, v1), c) = if a == lathe.axis {
+            ((corner.0, corner.0 + w), (corner.1, corner.1 + h), b)
+        } else if b == lathe.axis {
+            ((corner.1, corner.1 + h), (corner.0, corner.0 + w), a)
+        } else {
+            return None;
+        };
+        let (oc, ok) = (*lathe.origin.get(c)?, *lathe.origin.get(k)?);
+        let (v0, v1) = (v0 - oc, v1 - oc);
+        let level = *frame.origin().get(k)? - ok;
+        let toward = -*frame.n().get(k)?;
+        let floor = level + toward * (print.span.1 - print.span.0);
+        // from off the axis toward it, the floor on the same side
+        if level * toward >= 0.0 || floor * level <= TOL {
+            return None;
+        }
+        let (e0, e1) = (lathe.along(u0)?, lathe.along(u1)?);
+        let along = (e0.min(e1), e0.max(e1));
+        // the bore: a groove from the axis on the revolve's plane, over the
+        // keyway's whole length
+        let (bore, rb) = (first.0..id.0).map(NodeId).find_map(|g| {
+            if self.feature_kind(g) != Ok(FeatureKind::Groove)
+                || self.turn(g)? != lathe.turn
+                || matches!(
+                    self.feature_state(g, before(id)),
+                    Some(FeatureState::Suppressed)
+                )
+            {
+                return None;
+            }
+            let sketch = self.profile_sketch(g)?;
+            let f = self.frame(sketch)?;
+            if !(near3(f.origin(), lathe.frame.origin())
+                && near3(f.u(), lathe.frame.u())
+                && near3(f.v(), lathe.frame.v()))
+            {
+                return None;
+            }
+            let (ga, out) = self.turned_rect(sketch, lathe.turn, lathe.side)?;
+            (out.0.abs() <= TOL && ga.0 <= along.0 + TOL && ga.1 >= along.1 - TOL)
+                .then_some((g, out.1))
+        })?;
+        let half = v0.abs().max(v1.abs());
+        if half >= rb - TOL || floor.abs() >= (rb * rb - half * half).sqrt() - TOL {
+            return None;
+        }
+        let outer = half.hypot(level);
+        let band = |over: (f64, f64)| Band {
+            along: over,
+            out: (rb + 1e-4, outer + 1e-4),
+        };
+        let s = &lathe.section;
+        if !(s.solid(&band((along.0 + 1e-4, along.1 - 1e-4)))
+            && s.clear(&band((along.1 + 1e-4, along.1 + 1.0)))
+            && s.clear(&band((along.0 - 1.0, along.0 - 1e-4))))
+        {
+            return None;
+        }
+        let seam = (*lathe.seam.get(c)?, *lathe.seam.get(k)?);
+        let across = Band {
+            along: (v0.min(v1), v0.max(v1)),
+            out: (level.min(floor), level.max(floor)),
+        };
+        if meets(
+            (0.0, 0.0),
+            (seam.0 * 2.0 * outer, seam.1 * 2.0 * outer),
+            &across,
+        ) {
+            return None;
+        }
+        let apart = |g: NodeId| {
+            self.ring(g, &lathe).is_some_and(|(ga, r)| {
+                ga.1 < along.0 - TOL || ga.0 > along.1 + TOL || r.0 > outer + TOL
+            })
+        };
+        self.crossings(id, &[bore]).all(apart).then_some(bore)
+    }
+
+    /// Where a groove about a turned solid's own axis, drawn on its plane,
+    /// takes material: along, and its radii from least to most (a line's
+    /// radii lie between its ends').
+    fn ring(&self, groove: NodeId, lathe: &Lathe) -> Option<((f64, f64), (f64, f64))> {
+        if self.feature_kind(groove) != Ok(FeatureKind::Groove) || self.turn(groove)? != lathe.turn
+        {
+            return None;
+        }
+        let sketch = self.profile_sketch(groove)?;
+        let f = self.frame(sketch)?;
+        if !(near3(f.origin(), lathe.frame.origin())
+            && near3(f.u(), lathe.frame.u())
+            && near3(f.v(), lathe.frame.v()))
+        {
+            return None;
+        }
+        let mut along = (f64::INFINITY, f64::NEG_INFINITY);
+        let mut out = (f64::INFINITY, f64::NEG_INFINITY);
+        for e in self.elements(sketch) {
+            let crate::element::ElementGeom::Line { a, b } = e.geom()? else {
+                return None;
+            };
+            for p in [a, b] {
+                let (t, r) = about(lathe.turn, p);
+                let r = r * lathe.side;
+                if r < -TOL {
+                    return None;
+                }
+                along = (along.0.min(t), along.1.max(t));
+                out = (out.0.min(r), out.1.max(r));
+            }
+        }
+        along.0.is_finite().then_some((along, out))
     }
 
     /// What the half-section says a cut is: the footprint of `print`, from

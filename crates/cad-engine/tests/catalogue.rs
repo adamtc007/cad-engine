@@ -316,3 +316,36 @@ hole through pocket :as bore
     let round = board.find("round").expect("the fillet is on the board");
     assert!(board.postcondition(round).is_err(), "{:?}", o.features());
 }
+
+/// Register v0.5 (T6.6, gap 13), held on the kernel: REG-A1, the bearing
+/// blocks' bores, a groove into a pad end to end (a through circle); REG-A2,
+/// their four bolt holes apart from the bore; REG-A3 as re-ruled on
+/// cad-core-018 OQ1, the pulleys' keyways from the bore into the hub, open
+/// at both ends, the floor across the bore's wall (`Step::Keyway`). Each
+/// was settled by the kernel at `a915f8e`, the class the same every time.
+#[test]
+fn register_v05_rows_are_predicted_and_the_kernel_agrees() {
+    for (file, label, want) in [
+        ("feed-bearing-block.cad", "bored", [2, 3, 1, 3, 0, 1]),
+        ("feed-bearing-block.cad", "bolted", [8, 12, 4, 12, 0, 4]),
+        ("feed-half-nut.cad", "bored", [2, 3, 1, 3, 0, 1]),
+        ("feed-half-nut.cad", "bolted", [8, 12, 4, 12, 0, 4]),
+        ("drive-pulley.cad", "keyed", [8, 11, 3, 3, 0, 0]),
+        ("motor-pulley.cad", "keyed", [8, 11, 3, 3, 0, 0]),
+    ] {
+        let o = agreed(build_file(
+            &examples().join(file),
+            &out(&format!("reg-v05-{}", file.trim_end_matches(".cad"))),
+        ));
+        assert_eq!(step(&o, label), (Source::Predicted, want), "{file} {label}");
+    }
+    // a keyway short of the hub's end is not open at both: the kernel's
+    let src = std::fs::read_to_string(examples().join("drive-pulley.cad")).unwrap();
+    let short = src.replace(
+        "-58 mm -4 mm at 30 mm 8 mm rect",
+        "-58 mm -4 mm at 20 mm 8 mm rect",
+    );
+    assert_ne!(short, src);
+    let o = agreed(build(&short, &out("reg-v05-short-keyway")));
+    assert_eq!(step(&o, "keyed").0, Source::Settled, "{:?}", o.features());
+}

@@ -67,7 +67,7 @@ examples = ["carriage-cross-slide.cad", "carriage-saddle.cad", "carriage-tool-po
 files = ["crates/cad-engine/tests/common/"]
 
 [tests."cad-engine/catalogue"]
-examples = ["shop.cad", "spigot-cap-import.cad", "spigot-cap.step", "spindle-housing-drawing.cad"]
+examples = ["drive-pulley.cad", "feed-bearing-block.cad", "feed-half-nut.cad", "motor-pulley.cad", "shop.cad", "spigot-cap-import.cad", "spigot-cap.step", "spindle-housing-drawing.cad"]
 files = []
 
 [tests."cad-engine/choice_example"]

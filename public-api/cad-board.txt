@@ -2854,6 +2854,7 @@ pub cad_board::api::ledger::Step::InteriorThrough
 pub cad_board::api::ledger::Step::InteriorThrough::shape: cad_board::api::ledger::ProfileShape
 pub cad_board::api::ledger::Step::Island
 pub cad_board::api::ledger::Step::Island::shape: cad_board::api::ledger::ProfileShape
+pub cad_board::api::ledger::Step::Keyway
 pub cad_board::api::ledger::Step::LocalOp
 pub cad_board::api::ledger::Step::LocalOp::edges: u32
 pub cad_board::api::ledger::Step::Loops
