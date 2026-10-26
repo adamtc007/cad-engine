@@ -878,6 +878,147 @@ fn the_lathes_report_names_exactly_the_machines_freedoms() {
     );
 }
 
+/// A scratch copy of the examples with `edits` written over the files
+/// they name, and `top` built.
+fn edited(name: &str, edits: &[(&str, String)], top: &str) -> Outcome {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    for e in std::fs::read_dir(examples()).unwrap() {
+        let p = e.unwrap().path();
+        if p.extension().is_some_and(|x| x == "cad" || x == "step") {
+            std::fs::copy(&p, dir.join(p.file_name().unwrap())).unwrap();
+        }
+    }
+    for (file, src) in edits {
+        std::fs::write(dir.join(file), src).unwrap();
+    }
+    build_file_with(&dir.join(top), &Persistent::new(), &dir.join("out"))
+}
+
+/// Interference beyond the nominal (T6.5): the two slides and the
+/// cross-slide swept over their travels, five places each, each a whole
+/// build with every pair checked, and nothing interferes anywhere. The
+/// travels are the parts' own numbers: the carriage (120 long) from x 250,
+/// where it would meet the headstock (to x 250), to 300, where it would
+/// meet the tailstock (from 420), its half-nut carried with it (the feed's
+/// nut placed 40 along from the carriage's end, on the thread); the
+/// tailstock (160 long) from x 400, where it would meet the carriage (to
+/// 400), to 440, the bed's end (600); the cross-slide (120 across) from 30
+/// toward the front to 60 toward the back, its ends at the saddle's bridge's
+/// (y −10 to 200), its 90. At each end the two that would meet have boxes
+/// that meet and nothing in common (the kernel asked); the table, each pair
+/// the kernel was asked about at each place, is written to
+/// `target/lathe-out/sweep.txt`.
+#[test]
+fn the_slides_swept_over_their_travels_interfere_nowhere() {
+    let lathe = std::fs::read_to_string(examples().join("lathe.cad")).unwrap();
+    let feed = std::fs::read_to_string(examples().join("feed.cad")).unwrap();
+    let carriage = std::fs::read_to_string(examples().join("carriage.cad")).unwrap();
+    let five = |lo: f64, hi: f64| (0..5).map(move |k| lo + (hi - lo) * f64::from(k) / 4.0);
+    let mut table = vec!["slide\tat\tpairs\tboxes meeting, nothing in common".to_owned()];
+    let mut check = |slide: &str, at: f64, outcomes: &[&Outcome]| {
+        let mut asked = 0;
+        let mut meeting = Vec::new();
+        for o in outcomes {
+            assert_eq!(
+                o.status(),
+                Status::Built,
+                "{slide} {at}: {:?}",
+                o.failures()
+            );
+            let a = o.assembly().unwrap();
+            for i in &a.interference {
+                assert!(!i.interferes, "{slide} at {at}: {i:?}");
+                if let Some(v) = i.volume {
+                    asked += 1;
+                    assert!(v.abs() < 1e-6, "{slide} at {at}: {i:?}");
+                    meeting.push(format!("{}/{}", i.a, i.b));
+                }
+            }
+        }
+        table.push(format!("{slide}\t{at}\t{asked}\t{}", meeting.join(" ")));
+    };
+    let carriage_at = "carriage-1 place :at 280 mm 0 mm 140 mm";
+    let nut_at = "nut-1 place :at 320 mm 120 mm 126 mm";
+    assert!(lathe.contains(carriage_at) && feed.contains(nut_at));
+    for x in five(250.0, 300.0) {
+        let o = edited(
+            &format!("sweep-carriage-{x}"),
+            &[
+                (
+                    "lathe.cad",
+                    lathe.replace(
+                        carriage_at,
+                        &format!("carriage-1 place :at {x} mm 0 mm 140 mm"),
+                    ),
+                ),
+                (
+                    "feed.cad",
+                    feed.replace(
+                        nut_at,
+                        &format!("nut-1 place :at {} mm 120 mm 126 mm", x + 40.0),
+                    ),
+                ),
+            ],
+            "lathe.cad",
+        );
+        let c = o
+            .instances()
+            .iter()
+            .find(|i| i.name == "carriage-1")
+            .unwrap();
+        assert_eq!(c.placement.at(), [x, 0.0, 140.0]);
+        check("carriage along x", x, &[&o]);
+    }
+    let tailstock_at = "tailstock-1 place :at 420 mm 0 mm 140 mm";
+    assert!(lathe.contains(tailstock_at));
+    for x in five(400.0, 440.0) {
+        let o = edited(
+            &format!("sweep-tailstock-{x}"),
+            &[(
+                "lathe.cad",
+                lathe.replace(
+                    tailstock_at,
+                    &format!("tailstock-1 place :at {x} mm 0 mm 140 mm"),
+                ),
+            )],
+            "lathe.cad",
+        );
+        let t = o
+            .instances()
+            .iter()
+            .find(|i| i.name == "tailstock-1")
+            .unwrap();
+        assert_eq!(t.placement.at(), [x, 0.0, 140.0]);
+        check("tailstock along x", x, &[&o]);
+    }
+    let slide = "carriage-cross-slide instance :as cross-slide-1                             ( part -- instance )\n";
+    assert!(carriage.contains(slide));
+    for y in five(-30.0, 60.0) {
+        let moved = carriage.replace(
+            slide,
+            &format!("{slide}cross-slide-1 place :at 0 mm {y} mm 0 mm\n"),
+        );
+        let edits = [("carriage.cad", moved)];
+        let o = edited(&format!("sweep-cross-slide-{y}"), &edits, "lathe.cad");
+        let own = edited(
+            &format!("sweep-cross-slide-own-{y}"),
+            &edits,
+            "carriage.cad",
+        );
+        let c = own
+            .instances()
+            .iter()
+            .find(|i| i.name == "cross-slide-1")
+            .unwrap();
+        assert_eq!(c.placement.at(), [0.0, y, 0.0]);
+        check("cross-slide along y", y, &[&o, &own]);
+    }
+    std::fs::create_dir_all("target/lathe-out").unwrap();
+    std::fs::write("target/lathe-out/sweep.txt", table.join("\n")).unwrap();
+}
+
 /// The lathe built from `src` in a scratch copy of the examples.
 fn in_project(name: &str, src: &str) -> Outcome {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
