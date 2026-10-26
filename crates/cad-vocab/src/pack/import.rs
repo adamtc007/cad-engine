@@ -92,6 +92,25 @@ impl Machine<'_> {
             return None;
         };
         let path = path.to_owned();
+        // a file of several bodies: the one `:as` names (cad-core-016 ruling 1)
+        let bodies = self.lex.import_bodies(&file);
+        let body = if bodies.is_empty() {
+            None
+        } else if let Some(k) = bodies.iter().position(|b| *b == label) {
+            Some(k)
+        } else {
+            let names: Vec<String> = bodies.iter().map(|b| format!("`{b}`")).collect();
+            self.import_refused(
+                &file,
+                format!(
+                    "it holds {} bodies, {}, and `:as` names the one it brings in: `{label}` is none of them",
+                    bodies.len(),
+                    names.join(", ")
+                ),
+                loc,
+            );
+            return None;
+        };
         let id = self.board.add_feature(name.clone(), FeatureKind::Import);
         if let Err(err) = self.board.record_fact(id, NodeFact::Imported(hash)) {
             self.board_problem(err, loc);
@@ -116,7 +135,7 @@ impl Machine<'_> {
             turn: None,
             blank: false,
             operands: None,
-            import: Some((path, hash.hex())),
+            import: Some((path, hash.hex(), body)),
         }));
         Some(vec![Value::Solid(id)])
     }

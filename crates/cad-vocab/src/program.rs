@@ -80,9 +80,10 @@ pub struct FeatureItem {
     pub(crate) blank: bool,
     /// A boolean's operation, its base and its tool, by board label (T4.3).
     pub(crate) operands: Option<(cad_board::api::board::SolidOp, String, String)>,
-    /// An import's file: where it was read from, and the content hash of
-    /// what was read, in hex (T4.3).
-    pub(crate) import: Option<(String, String)>,
+    /// An import's file: where it was read from, the content hash of what
+    /// was read, in hex (T4.3), and in a file of several bodies, which one,
+    /// in the file's order (T6.6).
+    pub(crate) import: Option<(String, String, Option<usize>)>,
 }
 
 impl FeatureItem {
@@ -109,7 +110,15 @@ impl FeatureItem {
     /// An import's file, where it was read from, and the content hash of
     /// what was read, in hex (T4.3).
     pub fn import(&self) -> Option<(&str, &str)> {
-        self.import.as_ref().map(|(p, h)| (p.as_str(), h.as_str()))
+        self.import
+            .as_ref()
+            .map(|(p, h, _)| (p.as_str(), h.as_str()))
+    }
+
+    /// In an import of a file of several bodies, the one it brings in, by
+    /// its place in the file's order (T6.6); `None` for a file of one.
+    pub fn import_body(&self) -> Option<usize> {
+        self.import.as_ref().and_then(|(_, _, k)| *k)
     }
 
     /// A boolean's operation, its base and its tool, by board label (T4.3).

@@ -446,6 +446,7 @@ pub cad_lower::api::part::Feature::Import
 pub cad_lower::api::part::Feature::Import::hash: alloc::string::String
 pub cad_lower::api::part::Feature::Import::name: alloc::string::String
 pub cad_lower::api::part::Feature::Import::path: alloc::string::String
+pub cad_lower::api::part::Feature::Import::solid: core::option::Option<usize>
 pub cad_lower::api::part::Feature::LinearPattern
 pub cad_lower::api::part::Feature::LinearPattern::along: cad_lower::api::part::Along
 pub cad_lower::api::part::Feature::LinearPattern::direction: usize

@@ -1112,6 +1112,7 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
                         name: name.clone(),
                         path: path.to_owned(),
                         hash: hash.to_owned(),
+                        solid: f.import_body(),
                     });
                     bodies.push(BodyStart {
                         at: features.len(),

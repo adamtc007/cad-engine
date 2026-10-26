@@ -209,8 +209,9 @@ fn the_key_is_a_part_with_three_seating_faces_and_a_driving_side() {
 /// rotor's bore Ø12 × 12 in its face at x −72; the rotor, a journal Ø12 × 12
 /// in that bore, a collar Ø20 × 2 on the flange's face and the shaft Ø14 ×
 /// 28 toward the bed, with a key 5 wide standing 2 above it, set 1 off the
-/// shaft's centre line. Each exported as STEP, one body a file:
-/// `examples/motor-stator.step` and `examples/motor-rotor.step`.
+/// shaft's centre line. Each exported as STEP, one body a file, and the
+/// two imported together and written out as one file of two bodies named
+/// `stator` and `rotor`, as a supplier's motor comes: `examples/motor.step`.
 const STATOR: &str = "\
 xy sketch profile :at 0 mm
   -204 mm 0 mm at Ø80 mm shoulder :as back
@@ -261,46 +262,94 @@ fn motor_volumes() -> (f64, f64) {
     (stator, rotor)
 }
 
-/// The fixture builds each body and exports it; the committed STEP files
-/// are what it makes: imported, the same solid, its volume the hand value,
-/// one body each. `CAD_WRITE_MOTOR=1` writes the fixture's files over the
-/// committed ones.
+/// The fixture builds each body and exports it, then imports the two into
+/// one design, whose STEP is a file of two bodies, each named by its
+/// import; the committed `motor.step` is what it makes: each body imported
+/// from it by the name `:as` gives (T6.6, cad-core-016 ruling 1), the same
+/// solid, its volume the hand value; a name the file does not hold is
+/// refused at check, listing the names it does. `CAD_WRITE_MOTOR=1` writes
+/// the fixture's file over the committed one.
 #[test]
 fn the_placeholder_motor_is_the_fixtures() {
     let (stator, rotor) = motor_volumes();
-    for (src, file, want, bbox) in [
-        (STATOR, "motor-stator.step", stator, [132.0, 120.0, 120.0]),
-        (ROTOR, "motor-rotor.step", rotor, [42.0, 20.0, 20.0]),
+    let both = Path::new("target/drive-out/motor-fixture/both");
+    let _ = std::fs::remove_dir_all(both);
+    std::fs::create_dir_all(both).unwrap();
+    for (src, file, want) in [
+        (STATOR, "motor-stator.step", stator),
+        (ROTOR, "motor-rotor.step", rotor),
     ] {
         let out = Path::new("target/drive-out/motor-fixture").join(file);
         let o = cad_engine::api::build::build(src, &out);
         assert_eq!(o.status(), Status::Built, "{file}: {:?}", o.failures());
-        let made = out.join(file);
-        if std::env::var_os("CAD_WRITE_MOTOR").is_some() {
-            std::fs::copy(&made, examples().join(file)).unwrap();
-        }
         let k = o.kernel().unwrap();
         assert!(
             (k.volume - want).abs() < 1e-3,
             "{file}: {} {want}",
             k.volume
         );
-        for (n, step) in [made, examples().join(file)].iter().enumerate() {
-            let dir = out.join(format!("imported-{n}"));
+        std::fs::copy(out.join(file), both.join(file)).unwrap();
+    }
+    std::fs::write(
+        both.join("motor.cad"),
+        "import \"motor-stator.step\" :as stator\nimport \"motor-rotor.step\" :as rotor\n",
+    )
+    .unwrap();
+    let o = cad_engine::api::build::build_file(&both.join("motor.cad"), &both.join("out"));
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    let made = std::fs::read_dir(both.join("out"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .find(|p| p.extension().is_some_and(|x| x == "step"))
+        .unwrap();
+    if std::env::var_os("CAD_WRITE_MOTOR").is_some() {
+        std::fs::copy(&made, examples().join("motor.step")).unwrap();
+    }
+    for step in [made, examples().join("motor.step")] {
+        let names: Vec<String> =
+            cad_inspect::api::inspect_solids(&std::fs::read_to_string(&step).unwrap())
+                .unwrap()
+                .into_iter()
+                .map(|(n, _)| n)
+                .collect();
+        assert_eq!(names, ["stator", "rotor"], "{step:?}");
+        for (body, want, bbox) in [
+            ("stator", stator, [132.0, 120.0, 120.0]),
+            ("rotor", rotor, [42.0, 20.0, 20.0]),
+        ] {
+            let dir = both.join(format!("imported-{body}"));
             std::fs::create_dir_all(&dir).unwrap();
-            std::fs::copy(step, dir.join(file)).unwrap();
+            std::fs::copy(&step, dir.join("motor.step")).unwrap();
             std::fs::write(
                 dir.join("body.cad"),
-                format!("import \"{file}\" :as body\n"),
+                format!("import \"motor.step\" :as {body}\n"),
             )
             .unwrap();
             let o = cad_engine::api::build::build_file(&dir.join("body.cad"), &dir.join("out"));
-            assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+            assert_eq!(o.status(), Status::Built, "{body}: {:?}", o.failures());
             let i = o.kernel().unwrap();
-            assert!((i.volume - want).abs() < 1e-3, "{step:?}: {}", i.volume);
-            assert_eq!(i.bbox, bbox, "{step:?}");
+            assert!(
+                (i.volume - want).abs() < 1e-3,
+                "{step:?} {body}: {}",
+                i.volume
+            );
+            assert_eq!(i.bbox, bbox, "{step:?} {body}");
         }
     }
+    // a name the file does not hold
+    let dir = both.join("imported-shaft");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::copy(examples().join("motor.step"), dir.join("motor.step")).unwrap();
+    std::fs::write(dir.join("body.cad"), "import \"motor.step\" :as shaft\n").unwrap();
+    let o = cad_engine::api::build::build_file(&dir.join("body.cad"), &dir.join("out"));
+    let [Failure::Check(problems)] = o.failures() else {
+        panic!("{:?}", o.failures());
+    };
+    let m = problems[0].kind.message();
+    assert!(
+        m.contains("`stator`") && m.contains("`rotor`") && m.contains("`shaft`"),
+        "{m}"
+    );
 }
 
 /// The motor's two bodies adopted (T6.5): the stator's flange face, its

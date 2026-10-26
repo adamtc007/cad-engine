@@ -1,12 +1,13 @@
 \ The drive motor's stator (T6.5): a supplier's body brought in as a STEP file with no history, its faces named only by
 \ adopting them (V&S "Imported parts: adoption"). An imported body is one rigid part (Law 8, the ruling on cad-core-015:
-\ a supplier's one-body motor has no rotor to turn), so the motor comes as two files, one body each, the stator and the
-\ rotor (`motor-rotor.cad`), and `motor.cad` puts the rotor in the stator. The file here is a placeholder made by a test
+\ a supplier's one-body motor has no rotor to turn), so the motor's file holds two bodies, the stator and the rotor, and
+\ each is imported by the name the file gives it (T6.6, cad-core-016 ruling 1): this one `stator`, the rotor in
+\ `motor-rotor.cad`; `motor.cad` puts the rotor in the stator. The file is a placeholder made by a test
 \ fixture (lathe_assembly `the_placeholder_motor_is_the_fixtures`), not a part of ours: a body Ø80 × 120 and a flange
 \ Ø120 × 12, four holes tapped M10 (Ø8.5) on a Ø100 pitch circle in the flange's face and, in its middle, the rotor's
 \ bore Ø12, 12 deep. Its frame is the drive's: the axis on x, toward the bed, the flange's face at x −72.
 \ Adopted and named: the flange's face (the largest plane), its holes (the Ø8.5 faces) and the bore (the Ø12 face).
-import "motor-stator.step" :as stator
+import "motor.step" :as stator
 stator faces-of planes largest adopt :as flange-face                    ( faces -- faces )
 stator faces-of Ø8.5 mm of-diameter adopt :as flange-holes              ( faces -- faces )
 stator faces-of Ø12 mm of-diameter adopt :as rotor-bore                 ( faces -- faces )

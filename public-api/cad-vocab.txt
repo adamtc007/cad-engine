@@ -379,6 +379,7 @@ impl core::marker::Copy for cad_vocab::api::lexicon::Select
 pub struct cad_vocab::api::lexicon::Lexicon
 impl cad_vocab::api::lexicon::Lexicon
 pub fn cad_vocab::api::lexicon::Lexicon::add_import(&mut self, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>, board_core::hash::Hash)
+pub fn cad_vocab::api::lexicon::Lexicon::add_import_bodies(&mut self, impl core::convert::Into<alloc::string::String>, alloc::vec::Vec<alloc::string::String>)
 pub fn cad_vocab::api::lexicon::Lexicon::add_library(&mut self, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>)
 pub fn cad_vocab::api::lexicon::Lexicon::base() -> core::result::Result<cad_vocab::api::lexicon::Lexicon, cad_vocab::api::lexicon::LexiconError>
 pub fn cad_vocab::api::lexicon::Lexicon::vocabulary(&self, core::option::Option<&str>) -> alloc::vec::Vec<cad_vocab::api::lexicon::Vocab>
@@ -486,6 +487,7 @@ impl cad_vocab::api::program::FeatureItem
 pub fn cad_vocab::api::program::FeatureItem::blank(&self) -> bool
 pub fn cad_vocab::api::program::FeatureItem::edges(&self) -> core::option::Option<cad_board::select::RefId>
 pub fn cad_vocab::api::program::FeatureItem::import(&self) -> core::option::Option<(&str, &str)>
+pub fn cad_vocab::api::program::FeatureItem::import_body(&self) -> core::option::Option<usize>
 pub fn cad_vocab::api::program::FeatureItem::kind(&self) -> cad_board::kinds::FeatureKind
 pub fn cad_vocab::api::program::FeatureItem::label(&self) -> &str
 pub fn cad_vocab::api::program::FeatureItem::length(&self) -> core::option::Option<f64>

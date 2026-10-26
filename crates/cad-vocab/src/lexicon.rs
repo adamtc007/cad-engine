@@ -353,6 +353,9 @@ pub struct Lexicon {
     /// The files a design imports, by the file as written: where each was
     /// read from and the content hash of what was read (T4.3).
     imports: BTreeMap<String, (String, cad_board::api::core::Hash)>,
+    /// The bodies an imported file holds, by name in the file's order, where
+    /// it holds several (T6.6, cad-core-016 ruling 1).
+    import_bodies: BTreeMap<String, Vec<String>>,
 }
 
 fn slot<'a>(atom: &'a RawAtom, key: &str) -> Option<&'a RawValue> {
@@ -546,6 +549,7 @@ impl Lexicon {
             index,
             libraries: BTreeMap::new(),
             imports: BTreeMap::new(),
+            import_bodies: BTreeMap::new(),
         })
     }
 
@@ -583,6 +587,7 @@ impl Lexicon {
             index,
             libraries: BTreeMap::new(),
             imports: BTreeMap::new(),
+            import_bodies: BTreeMap::new(),
         })
     }
 
@@ -614,6 +619,19 @@ impl Lexicon {
         hash: cad_board::api::core::Hash,
     ) {
         self.imports.insert(file.into(), (path.into(), hash));
+    }
+
+    /// The bodies the import `file` holds, by name in the file's order, as
+    /// its reader found them, where it holds several: `import … :as` brings
+    /// in the one named so (T6.6, cad-core-016 ruling 1).
+    pub fn add_import_bodies(&mut self, file: impl Into<String>, names: Vec<String>) {
+        self.import_bodies.insert(file.into(), names);
+    }
+
+    /// The bodies the import `file` holds where it holds several; empty
+    /// where it holds one, or none was said.
+    pub(crate) fn import_bodies(&self, file: &str) -> &[String] {
+        self.import_bodies.get(file).map_or(&[], Vec::as_slice)
     }
 
     /// Where the import `file` was read from and the hash of what was read.

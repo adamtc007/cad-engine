@@ -188,6 +188,9 @@ pub enum Feature {
         name: String,
         path: String,
         hash: String,
+        /// In a file of several bodies, the one it brings in, by its place
+        /// in the file's order (T6.6); `None` for the file's one solid.
+        solid: Option<usize>,
     },
 }
 
