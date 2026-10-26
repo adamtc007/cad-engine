@@ -722,6 +722,14 @@ fn the_lathe_builds_what_is_determined_and_waits_on_the_rest() {
     );
     assert_eq!(a.balloons.len(), 7, "{:?}", a.balloons);
     assert!(Path::new("target/lathe-out/a/lathe.dxf").is_file());
+    // the key, wholly inside the pulley's hub, has no edge to balloon; the
+    // sheet's parts list names it, item 8 (cad-core-015 F8, T6.6)
+    let doc = common::normalised(Path::new("target/lathe-out/a/Assembly.FCStd"));
+    let xml = doc.get("Document.xml").unwrap();
+    for cell in ["&apos;8", "&apos;drive-key", "&apos;drive-key.cad"] {
+        assert!(xml.contains(&format!("content=\"{cell}\"")), "{cell}");
+    }
+    assert!(!xml.contains("name=\"key_balloon\""));
     // the outline: the lathe's taxonomy down through the headstock's own files
     let t = o.outline("lathe").unwrap();
     assert_eq!(t.at("headstock-1.headstock").unwrap().kind(), "part");
