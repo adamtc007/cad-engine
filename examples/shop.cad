@@ -35,6 +35,8 @@
   head-recess :as head floor-of shank-hole :as shank ;
 
 \ ---- t-slot: a 12 mm T-slot 100 long across the face's centre, the throat 8 deep, the foot 22 wide and 6 below it
+\ The undercut is sketched on the throat's floor, 12 by 100 whatever face the slot is in; a face sketch's frame runs
+\ along the face's longer side, so the undercut is drawn 100 along it and 22 across: along the throat (T6.6).
 : throat-outline ( faces -- sketch )
   gloss "the 12 wide throat of a T-slot, 100 long, across the centre of the face" example "plate top-of throat-outline :as mouth"
   sketch mouth :at 0 mm -6 mm -50 mm at 12 mm 100 mm rect end-sketch mouth ;
@@ -43,7 +45,7 @@
   throat-outline :as mouth 8 mm to-depth pocket :as cut-in ;
 : undercut-outline ( faces -- sketch )
   gloss "the 22 wide undercut of a T-slot, 100 long, across the centre of the face" example "neck floor-of undercut-outline :as foot"
-  sketch foot :at 0 mm -11 mm -50 mm at 22 mm 100 mm rect end-sketch foot ;
+  sketch foot :at 0 mm -50 mm -11 mm at 100 mm 22 mm rect end-sketch foot ;
 : undercut ( faces -- solid )
   gloss "a T-slot's undercut cut 6 below the throat's floor, 22 wide" example "neck floor-of undercut :as foot"
   undercut-outline :as foot 6 mm to-depth pocket :as cut-in ;

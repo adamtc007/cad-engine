@@ -99,6 +99,39 @@ fn the_fixture_plate_is_its_shop_words() {
     }
 }
 
+/// The shop's T-slot cuts its undercut along its throat (T6.6, cad-core-013
+/// ruling 3): on a plate 160 × 100 the throat runs 100 across the top's
+/// shorter side, and so does the undercut below it, out to both edges. A
+/// post Ø6 stood on the undercut's floor 10 from the front edge stands in
+/// it, adding its volume; across the throat, it would stand in metal.
+#[test]
+fn the_shops_t_slot_cuts_its_undercut_along_its_throat() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("t-slot-along");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::copy(examples().join("shop.cad"), dir.join("shop.cad")).unwrap();
+    std::fs::write(
+        dir.join("probe.cad"),
+        "library \"shop.cad\"
+xy sketch outline :at 0 mm
+  origin 160 mm 100 mm rect
+end-sketch
+outline 20 mm pad :as plate
+plate top-of t-slot :as slot
+xy sketch post-outline :at 6 mm
+  80 mm 10 mm at Ø6 mm circle
+end-sketch
+post-outline 6 mm pad :as post
+",
+    )
+    .unwrap();
+    let o = build_file(&dir.join("probe.cad"), &dir.join("out"));
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    let want = 160.0 * 100.0 * 20.0 - (12.0 * 8.0 + 22.0 * 6.0) * 100.0 + PI * 9.0 * 6.0;
+    let volume = o.kernel().unwrap().volume;
+    assert!((volume - want).abs() < 1e-3, "{volume} {want}");
+}
+
 /// The library itself, built as a design, makes nothing: no kernel run.
 #[test]
 fn the_library_alone_builds_nothing() {
