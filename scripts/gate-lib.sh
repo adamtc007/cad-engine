@@ -38,9 +38,10 @@ if [[ "${CAD_RUN_CACHE:-}" != off ]]; then
 fi
 # cad-mcp's tests run without the shared store: they test the server's own worker, started once
 # and reused (cad-asm-000 ruling 4), and its kept directory answering a second build
-# (cad-core-001 ruling 5), and a store hit would answer past both.
+# (cad-core-001 ruling 5), and a store hit would answer past both. A gate run with the store
+# off (CAD_RUN_CACHE=off) leaves them their kept directory too, which is what they test (T6.6).
 UNSTORED_CRATES=(cad-mcp)
-unstored() { env -u CAD_RUN_CACHE_DIR -u CAD_RUN_CACHE_SALT "$@"; }
+unstored() { env -u CAD_RUN_CACHE_DIR -u CAD_RUN_CACHE_SALT -u CAD_RUN_CACHE "$@"; }
 is_unstored() { [[ " ${UNSTORED_CRATES[*]} " == *" $1 "* ]]; }
 GATE_NAMES=()
 GATE_SECS=()
