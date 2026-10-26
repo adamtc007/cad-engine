@@ -372,6 +372,40 @@ fn the_motors_rotor_turns_in_its_stator() {
     );
     let offered: Vec<&str> = o.interfaces().iter().map(|i| i.name.as_str()).collect();
     assert_eq!(offered, ["flange", "flange-bolts", "shaft", "key"]);
+    // its sheet: a balloon on each body, the bill, the DXF
+    assert_eq!(a.balloons.len(), 2, "{:?}", a.balloons);
+    assert!(Path::new("target/drive-out/motor/motor.dxf").is_file());
+}
+
+/// The sheet set (T6.5): the lathe's GA, and each sub-assembly's own sheet
+/// written as DXF headless by the one build of the lathe, every one current
+/// (built from the files as they are): the headstock's, the tailstock's,
+/// the carriage's, the feed's, the drive's and the motor's within it; and
+/// the parts' own drawings the bed's, the spindle's and the bearing
+/// shell's.
+#[test]
+fn the_lathes_build_writes_the_whole_sheet_set() {
+    built("sheets");
+    let root = Path::new("target/lathe-out/sheets");
+    for dxf in [
+        "lathe.dxf",
+        "headstock/headstock.dxf",
+        "tailstock/tailstock.dxf",
+        "carriage/carriage.dxf",
+        "feed/feed.dxf",
+        "drive/drive.dxf",
+        "drive/motor/motor.dxf",
+        "bed/bed.dxf",
+        "headstock/spindle/spindle.dxf",
+        "headstock/bearing-shell/bearing-shell.dxf",
+    ] {
+        let f = root.join(dxf);
+        assert!(f.is_file(), "{dxf}");
+        assert!(
+            std::fs::read_to_string(&f).unwrap().contains("ENTITIES"),
+            "{dxf}"
+        );
+    }
 }
 
 /// The drive (T6.4), a sub-assembly in the lathe's frame: the mount

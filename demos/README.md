@@ -10,12 +10,12 @@ conformance suite for a FreeCAD version. Each one has a README that says:
 
 | Demo | Shows | Build |
 | --- | --- | --- |
+| [lathe](lathe/README.md) | **the headline**: the proving case, a centre lathe complete, no tbd left; the mobility report names the machine (the spindle driven by the belt from the motor's rotor, the carriage by the leadscrew), nothing interferes over the slides' travels, the sheet set, the outline as the taxonomy | built |
 | [plate](plate/README.md) | the whole loop on nine lines: predicted topology, FreeCAD agreeing | built |
 | [spindle-housing-drawing](spindle-housing-drawing/README.md) | interfaces, a drawing on an ISO sheet, every dimension read back | built |
 | [spindle-housing-choice](spindle-housing-choice/README.md) | `5 mm :or 3 mm`: rehearsal under a kernel budget, the kernel refutes one | built |
 | [broken-reference](broken-reference/README.md) | an edit takes the bore's rim away: Lost with its reason, never re-bound | failed (the demo) |
 | [headstock](headstock/README.md) | six instances mated, mobility 1, no interference, the bill | built |
-| [lathe](lathe/README.md) | the proving case: top-down, the tailstock and the carriage sliding on their ways, the feed's nut closing a loop through the carriage, one tbd sub-assembly pending, the outline as the taxonomy | partial |
 
 ## Running them
 

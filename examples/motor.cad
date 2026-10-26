@@ -16,3 +16,12 @@ stator-1.flange expose :kind face :as flange                                ( in
 stator-1.flange-bolts expose :kind bolt-circle :as flange-bolts             ( interface -- interface )
 rotor-1.shaft expose :kind journal :as shaft                                ( interface -- interface )
 rotor-1.key expose :kind face :as key                                       ( interface -- interface )
+
+\ The drawing: the bill; the motor on one A3 sheet as a third-angle group at 1:2, a balloon on each body. DXF headless.
+bom                                                                                       ( -- )
+sheet :size A3 :title "Drive motor" :number "MO-ASM-001" :revision "A" :date "2026-10-26" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+assembly drawing views :from front top right :scale 1:2 :at 150 mm 170 mm :as motor-views  ( assembly sheet -- views )
+stator-1 motor-views front-of balloon :item auto :as stator-balloon                       ( instance view -- )
+rotor-1 motor-views front-of balloon :item auto :as rotor-balloon                         ( instance view -- )
+drawing bom-table :at 120 mm 45 mm :as parts-list                                         ( sheet -- )
+drawing export :as dxf :to motor.dxf                                                      ( sheet -- )

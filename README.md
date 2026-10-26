@@ -124,12 +124,12 @@ expect, what to look at, and the facts the build reports. `demos/run.sh <name>` 
 
 | Demo | Shows |
 | --- | --- |
+| [lathe](demos/lathe/README.md) | **the headline**: a centre lathe complete, no tbd left; the report names the machine's freedoms (the spindle driven by the belt, the carriage by the leadscrew), no interference over the slides' travels, the sheet set |
 | [plate](demos/plate/README.md) | the whole loop on nine lines |
 | [spindle-housing-drawing](demos/spindle-housing-drawing/README.md) | interfaces, and an ISO A4 drawing with every dimension read back |
 | [spindle-housing-choice](demos/spindle-housing-choice/README.md) | `5 mm :or 3 mm`: the kernel refutes one, under a budget |
 | [broken-reference](demos/broken-reference/README.md) | an edit removes the bore's rim: `Lost` with its reason, never re-bound |
 | [headstock](demos/headstock/README.md) | six instances mated, mobility 1, nothing interfering, the bill |
-| [lathe](demos/lathe/README.md) | the proving case: top-down, the tailstock and the carriage sliding on their ways, the feed's nut closing a loop through the carriage, one tbd sub-assembly, `partial`, the outline as the taxonomy |
 
 ## Limits, and what is measured
 
