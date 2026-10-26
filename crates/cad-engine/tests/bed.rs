@@ -42,7 +42,9 @@ fn the_bed_offers_its_ways_seat_track_and_feet_and_is_drawn() {
         + 220.0 * 240.0 * 20.0
         - 4.0 * std::f64::consts::PI * 5.1_f64.powi(2) * 30.0
         // the feed's bolts in the track, eight Ø6.8 holes 15 deep (T6.3)
-        - 8.0 * std::f64::consts::PI * 3.4_f64.powi(2) * 15.0;
+        - 8.0 * std::f64::consts::PI * 3.4_f64.powi(2) * 15.0
+        // the drive's mount's bolts in the left end, four Ø10.2 holes 25 deep (T6.4)
+        - 4.0 * std::f64::consts::PI * 5.1_f64.powi(2) * 25.0;
     let k = o.kernel().unwrap();
     assert!((k.volume - want).abs() < 1e-3, "{} {want}", k.volume);
     assert_eq!(k.bbox, [600.0, 240.0, 160.0]);
@@ -60,7 +62,9 @@ fn the_bed_offers_its_ways_seat_track_and_feet_and_is_drawn() {
             "right-track-bolts",
             "seat",
             "seat-bolts",
-            "feet"
+            "feet",
+            "left-end",
+            "motor-mount-bolts"
         ]
     );
     assert!(

@@ -43,6 +43,10 @@ seat-block top-of blind-bore :centres -68 mm -90 mm -68 mm 90 mm 68 mm -90 mm 68
 \ first axis along the bed.
 bed top-of blind-bore :centres -272 mm -24 mm -272 mm 24 mm -248 mm -24 mm -248 mm 24 mm :dia Ø6.8 mm :depth 15 mm :as left-track-tapped    ( faces -- solid )
 bed top-of blind-bore :centres 248 mm -24 mm 248 mm 24 mm 272 mm -24 mm 272 mm 24 mm :dia Ø6.8 mm :depth 15 mm :as right-track-tapped      ( faces -- solid )
+\ The drive's mount bolts to the bed's left end: four holes tapped M12 (Ø10.2, 25 deep) on 80 across by 32 up about the
+\ end face's centre (y 120, z 70), its frame's first axis across the bed (grown for a later consumer, T6 rule 3: the
+\ drive's mount, T6.4).
+bed left-of blind-bore :centres -40 mm -16 mm -40 mm 16 mm 40 mm -16 mm 40 mm 16 mm :dia Ø10.2 mm :depth 25 mm :as end-tapped  ( faces -- solid )
 \ What the bed offers: the two ways, the track, the seat and its holes, the feet it stands on.
 front-rail top-of expose :kind face :as front-way                                         ( faces -- interface )
 \ The front rail's inner side (grown for a later consumer, T6 rule 3: the carriage's tongue bears on it, T6.2).
@@ -57,6 +61,9 @@ right-track-tapped walls-of expose :kind bolt-pattern :nominal Ø6.8 mm :count 4
 seat-block top-of expose :kind face :as seat                                              ( faces -- interface )
 tapped walls-of expose :kind bolt-pattern :nominal Ø10.2 mm :count 4 off :across 180 mm :by 136 mm :as seat-bolts  ( faces -- interface )
 left-foot bottom-of right-foot bottom-of union expose :kind face :as feet                  ( faces -- interface )
+\ The left end and its holes (grown for a later consumer, T6 rule 3: the drive's mount is bolted there, T6.4).
+bed left-of expose :kind face :as left-end                                                ( faces -- interface )
+end-tapped walls-of expose :kind bolt-pattern :nominal Ø10.2 mm :count 4 off :across 80 mm :by 32 mm :as motor-mount-bolts  ( faces -- interface )
 
 \ The drawing: the bed on one A3 sheet, a third-angle group at 1:5 and a section across the ways on the plane midway
 \ along the bed, seen from its right end; the drawing office's dimensions: overall 600 long, 240 across, 160 high;

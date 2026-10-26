@@ -45,6 +45,62 @@ fn built(out: &str) -> Outcome {
     o
 }
 
+/// A part of the drive (T6.4) built on the kernel: Built, its volume
+/// `want`, its interfaces `names` each resolved, nothing Lost or Ambiguous.
+fn drive_part(file: &str, want: f64, names: &[&str]) -> Outcome {
+    let o = cad_engine::api::build::build_file(
+        &examples().join(file),
+        &Path::new("target/drive-out").join(file.trim_end_matches(".cad")),
+    );
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{file}: {:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    let k = o.kernel().unwrap();
+    assert!(
+        (k.volume - want).abs() < 1e-3,
+        "{file}: {} {want}",
+        k.volume
+    );
+    let got: Vec<&str> = o.interfaces().iter().map(|i| i.name.as_str()).collect();
+    assert_eq!(got, names, "{file}");
+    assert!(
+        o.interfaces().iter().all(|i| i.resolved),
+        "{file}: {:?}",
+        o.interfaces()
+    );
+    assert_eq!(
+        (o.liveness().lost, o.liveness().ambiguous),
+        (0, 0),
+        "{file}"
+    );
+    o
+}
+
+/// The drive's mount (T6.4): a foot plate on the bed's left end, its four
+/// bolts on the bed's grown pattern, a base, and the motor plate whose outer
+/// face the motor's flange is bolted to, its bolts on a Ø100 pitch circle and
+/// the shaft's hole through its middle; drawn in the lathe's frame.
+#[test]
+fn the_drive_mount_is_a_foot_a_base_and_a_motor_plate() {
+    let pi = std::f64::consts::PI;
+    let want = 12.0 * 160.0 * 80.0 + 54.0 * 160.0 * 14.0 + 12.0 * 160.0 * 152.0
+        - 4.0 * pi * 6.5_f64.powi(2) * 12.0
+        - pi * 20.0_f64.powi(2) * 12.0
+        - 4.0 * pi * 5.5_f64.powi(2) * 12.0;
+    let o = drive_part(
+        "drive-mount.cad",
+        want,
+        &["foot", "bolts", "motor-seat", "motor-bolts"],
+    );
+    let kinds: Vec<&str> = o.interfaces().iter().map(|i| i.kind).collect();
+    assert_eq!(kinds, ["face", "bolt-pattern", "face", "bolt-circle"]);
+    assert_eq!(o.kernel().unwrap().bbox, [72.0, 160.0, 166.0]);
+}
+
 #[test]
 fn the_lathe_checks_clean_but_for_its_tbd_drive() {
     let src = std::fs::read_to_string(examples().join("lathe.cad")).unwrap();

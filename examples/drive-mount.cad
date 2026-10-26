@@ -1,0 +1,51 @@
+\ The drive's mount (T6.4): the bracket the motor stands on, bolted to the bed's left end. Drawn in the lathe's frame
+\ (x along the bed from its left end, y across it from the front, z up from the floor), so in the lathe it stands where
+\ it is drawn: a foot plate against the bed's end face, 12 thick (x −12 to 0), 160 across (y 40 to 200) and 80 high
+\ (z 30 to 110), its four bolts M12 (Ø13 clearance) on 80 across by 32 up about the end face's centre (y 120, z 70);
+\ a base 54 long (x −66 to −12) and 14 deep (z 30 to 44) joining it to the motor plate, which stands on the base's
+\ end, 12 thick (x −72 to −60), 160 across and 152 high (z 44 to 196), whose outer face the motor's flange is bolted to, its shaft through the
+\ plate's middle (y 120, z 120) toward the bed, so the two pulleys turn between the plate and the bed's end.
+\ The motor's bolts, four M10 (Ø11 clearance) on a Ø100 pitch circle square to the plate, are where the motor is
+\ clamped with the belt tensioned: the slots a motor is moved along to tension its belt are the clamped state's, as the tool post's
+\ T-slot is (cad-core-013 ruling 2), so the face and the bolts are a fixed joint and the travel is not a freedom.
+\ Its volume by hand: the foot 12 × 160 × 80 = 153600, less 4 × π 6.5² × 12 = 2028π; the base 54 × 160 × 14 =
+\ 120960; the plate 12 × 160 × 152 = 291840, less the shaft's hole π 20² × 12 = 4800π and the bolts' 4 × π 5.5² × 12
+\ = 1452π: 566400 − 8280π = 540387.6128 mm³.
+xy sketch foot-outline :at 30 mm                                   ( plane -- sketch )
+  -12 mm 40 mm at 12 mm 160 mm rect                                 ( point2 w h -- )
+end-sketch                                                         ( sketch -- )
+foot-outline 80 mm pad :as foot-plate                                  ( sketch length -- solid )
+xy sketch base-outline :at 30 mm                                   ( plane -- sketch )
+  -66 mm 40 mm at 54 mm 160 mm rect                                 ( point2 w h -- )
+end-sketch                                                         ( sketch -- )
+base-outline 14 mm pad :as base                                    ( sketch length -- solid )
+xy sketch plate-outline :at 44 mm                                  ( plane -- sketch )
+  -72 mm 40 mm at 12 mm 160 mm rect                                 ( point2 w h -- )
+end-sketch                                                         ( sketch -- )
+plate-outline 152 mm pad :as plate                                 ( sketch length -- solid )
+
+\ The foot's bolts, through it along the bed, about its end face's centre: its frame's first axis across the bed.
+foot-plate right-of sketch foot-holes :at 0 mm                           ( faces -- sketch )
+  -40 mm -16 mm at Ø13 mm circle                                   ( point2 d -- )
+  -40 mm 16 mm at Ø13 mm circle                                    ( point2 d -- )
+  40 mm -16 mm at Ø13 mm circle                                    ( point2 d -- )
+  40 mm 16 mm at Ø13 mm circle                                     ( point2 d -- )
+end-sketch                                                         ( sketch -- )
+foot-holes 12 mm to-depth pocket :as foot-bolted                     ( sketch terminator -- solid )
+
+\ The plate's middle: the hole the motor's shaft goes through, and its bolts on their pitch circle.
+plate left-of sketch shaft-hole :at 0 mm                           ( faces -- sketch )
+  origin Ø40 mm circle                                             ( point2 d -- )
+end-sketch                                                         ( sketch -- )
+shaft-hole 12 mm to-depth pocket :as shaft-clear                     ( sketch terminator -- solid )
+plate left-of sketch motor-holes :at 0 mm                          ( faces -- sketch )
+  50 mm 0 mm at Ø11 mm circle :as motor-hole                      ( point2 d -- )
+  motor-hole 4 off polar :about z                                  ( element count -- )
+end-sketch                                                         ( sketch -- )
+motor-holes 12 mm to-depth pocket :as motor-bolted                    ( sketch terminator -- solid )
+
+\ What the mount offers: its foot and bolts, on the bed's end; its plate's outer face and bolts, the motor's flange's.
+foot-plate right-of expose :kind face :as foot                                                                      ( faces -- interface )
+foot-bolted walls-of expose :kind bolt-pattern :nominal Ø13 mm :count 4 off :across 80 mm :by 32 mm :as bolts    ( faces -- interface )
+plate left-of expose :kind face :as motor-seat                                                                  ( faces -- interface )
+motor-bolted walls-of expose :kind bolt-circle :nominal Ø11 mm :count 4 off :pcd Ø100 mm :at 0 deg :as motor-bolts   ( faces -- interface )

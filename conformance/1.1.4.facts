@@ -123,7 +123,7 @@ bearing-shell	status	built
 bed	body.bbox	600.0000,240.0000,160.0000
 bed	body.solids	1
 bed	body.valid	true
-bed	body.volume	16161836.4437
+bed	body.volume	16153665.1612
 bed	dimension.overall-height	Some(160.0) drawn Some("160.00 mm")
 bed	dimension.overall-length	Some(600.0) drawn Some("600.00 mm")
 bed	dimension.overall-width	Some(240.0) drawn Some("240.00 mm")
@@ -142,17 +142,25 @@ bed	fcstd.BoxCorners4	7fd43e246a6303bb
 bed	fcstd.BoxCorners5	7fd43e246a6303bb
 bed	fcstd.BoxCorners6	3e45685fc91647e1
 bed	fcstd.BoxCorners7	3e45685fc91647e1
-bed	fcstd.Document.xml	9fdf1d2baa916398
+bed	fcstd.Document.xml	d8e1f30c1dd007ee
 bed	fcstd.FCPAT.pat	2fc9cf25753df5a4
-bed	fcstd.Part.Shape.Map.txt	82ae080e3708750a
-bed	fcstd.Part.Shape.brp	7aba83ebe6100bf4
-bed	fcstd.StringHasher.Table.txt	6c99fdc80fe40e95
+bed	fcstd.Part.Shape.Map.txt	6af8928d93901dba
+bed	fcstd.Part.Shape.brp	f9bcfc9dcac800bc
+bed	fcstd.StringHasher.Table.txt	6410eda1ddb1ebaf
 bed	fcstd.across_the_ways.Shape.brp	5f6f0bcc7a7435e7
 bed	fcstd.bed.AddSubShape.Map.txt	00a12442944d6cca
 bed	fcstd.bed.AddSubShape.brp	0bfc9a6d85e78930
 bed	fcstd.bed.Shape.Map.txt	8a9f73ed463437d0
 bed	fcstd.bed.Shape.brp	1fa7e8f972de0f33
 bed	fcstd.bed.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.end_tapped_hole.AddSubShape.Map.txt	d1e888e55a5d4c2b
+bed	fcstd.end_tapped_hole.AddSubShape.brp	444d7078673856f4
+bed	fcstd.end_tapped_hole.Shape.Map.txt	6ed59ba5c5c3eb51
+bed	fcstd.end_tapped_hole.Shape.brp	663a536463e619f5
+bed	fcstd.end_tapped_hole.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.end_tapped_spot_spot.InternalShape.brp	cbf29ce484222325
+bed	fcstd.end_tapped_spot_spot.Shape.Map.txt	e9a9ac98d7be54d5
+bed	fcstd.end_tapped_spot_spot.Shape.brp	436b39b32ab2d7b6
 bed	fcstd.footprint.InternalShape.brp	cbf29ce484222325
 bed	fcstd.footprint.Shape.Map.txt	b224c5fbfef0d9db
 bed	fcstd.footprint.Shape.brp	7aa318ab9a2bf0ef
@@ -204,7 +212,7 @@ bed	fcstd.right_foot_outline.Shape.Map.txt	ab908aef841e133f
 bed	fcstd.right_foot_outline.Shape.brp	8a9f9b698768ef58
 bed	fcstd.right_track_tapped_hole.AddSubShape.Map.txt	10873cab4ae8f462
 bed	fcstd.right_track_tapped_hole.AddSubShape.brp	ce58ad969f4adaa1
-bed	fcstd.right_track_tapped_hole.Shape.Map.txt	e3c19a77d0baf5f3
+bed	fcstd.right_track_tapped_hole.Shape.Map.txt	31330d37dcb2ffc3
 bed	fcstd.right_track_tapped_hole.Shape.brp	fec9c9d8739fce83
 bed	fcstd.right_track_tapped_hole.SuppressedShape.brp	cbf29ce484222325
 bed	fcstd.right_track_tapped_spot_spot.InternalShape.brp	cbf29ce484222325
@@ -233,9 +241,10 @@ bed	fcstd.tapped_hole.SuppressedShape.brp	cbf29ce484222325
 bed	fcstd.tapped_spot_spot.InternalShape.brp	cbf29ce484222325
 bed	fcstd.tapped_spot_spot.Shape.Map.txt	be0559111b179abd
 bed	fcstd.tapped_spot_spot.Shape.brp	d9dee4817ee7c733
-bed	fcstd.track_width.SavedGeometry.0.brp	576a8fb66f699875
-bed	fcstd.way_width.SavedGeometry.0.brp	82e9fbc4a62a6be8
+bed	fcstd.track_width.SavedGeometry.0.brp	853034a152cc86c3
+bed	fcstd.way_width.SavedGeometry.0.brp	5cb9809ad6270af5
 bed	feature.bed	predicted (8,12,6,6,1,0) solids 1
+bed	feature.end-tapped.hole	settled (62,94,49,66,1,1) solids 1
 bed	feature.front-rail	settled (12,18,8,8,1,0) solids 1
 bed	feature.left-foot	settled (20,30,12,12,1,0) solids 1
 bed	feature.left-track-tapped.hole	settled (46,70,33,42,1,1) solids 1
@@ -246,14 +255,19 @@ bed	feature.seat-block	settled (30,46,17,18,1,1) solids 1
 bed	feature.tapped.hole	settled (38,58,25,30,1,1) solids 1
 bed	inspect.agrees	yes
 bed	inspect.bbox	600.0000,240.0000,160.0000
-bed	inspect.counts	(54,82,41,54,1,1) solids 1
-bed	inspect.faces	cylinder 12, plane 29
-bed	inspect.seams	12
+bed	inspect.counts	(62,94,49,66,1,1) solids 1
+bed	inspect.faces	cylinder 16, plane 33
+bed	inspect.seams	16
 bed	inspect.step.bed.agrees	yes
 bed	inspect.step.bed.counts	(8,12,6,6,1,0) solids 1
 bed	inspect.step.bed.faces	plane 6
 bed	inspect.step.bed.seams	0
 bed	inspect.step.bed.volume	11520000.0000
+bed	inspect.step.end-tapped.hole.agrees	yes
+bed	inspect.step.end-tapped.hole.counts	(62,94,49,66,1,1) solids 1
+bed	inspect.step.end-tapped.hole.faces	cylinder 16, plane 33
+bed	inspect.step.end-tapped.hole.seams	16
+bed	inspect.step.end-tapped.hole.volume	16153665.1612
 bed	inspect.step.front-rail.agrees	yes
 bed	inspect.step.front-rail.counts	(12,18,8,8,1,0) solids 1
 bed	inspect.step.front-rail.faces	plane 8
@@ -294,19 +308,22 @@ bed	inspect.step.tapped.hole.counts	(38,58,25,30,1,1) solids 1
 bed	inspect.step.tapped.hole.faces	cylinder 4, plane 21
 bed	inspect.step.tapped.hole.seams	4
 bed	inspect.step.tapped.hole.volume	16166194.4610
-bed	inspect.volume	16161836.4437
+bed	inspect.volume	16153665.1612
 bed	interface.feet	resolved to Face1 Face8
 bed	interface.front-way	resolved to Face10
-bed	interface.front-way-side	resolved to Face14
-bed	interface.left-track-bolts	resolved to Face22 Face23 Face26 Face27
+bed	interface.front-way-side	resolved to Face16
+bed	interface.left-end	resolved to Face5
+bed	interface.left-track-bolts	resolved to Face28 Face29 Face32 Face33
+bed	interface.motor-mount-bolts	resolved to Face14 Face15 Face20 Face21
 bed	interface.rear-way	resolved to Face13
-bed	interface.rear-way-side	resolved to Face16
-bed	interface.right-track-bolts	resolved to Face24 Face25 Face28 Face29
+bed	interface.rear-way-side	resolved to Face19
+bed	interface.right-track-bolts	resolved to Face30 Face31 Face34 Face35
 bed	interface.seat	resolved to Face12
-bed	interface.seat-bolts	resolved to Face18 Face19 Face20 Face21
-bed	interface.track	resolved to Face15
-bed	kernel_budget	5/200 shared 0 repeated 0
-bed	liveness	resolved 37 ambiguous 0 lost 0 pending 0 needs-rehearsal 8
+bed	interface.seat-bolts	resolved to Face22 Face23 Face24 Face25
+bed	interface.track	resolved to Face17
+bed	kernel_budget	6/200 shared 0 repeated 0
+bed	liveness	resolved 42 ambiguous 0 lost 0 pending 0 needs-rehearsal 9
+bed	needs-rehearsal.end-tapped.hole	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.front-rail	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.left-foot	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.left-track-tapped.hole	NeedsRehearsal(BooleanWithBase)
@@ -990,6 +1007,116 @@ drive-cap	interface.seat	resolved to Face2
 drive-cap	kernel_budget	1/200 shared 0 repeated 1
 drive-cap	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 drive-cap	status	built
+drive-mount	body.bbox	72.0000,160.0000,166.0000
+drive-mount	body.solids	1
+drive-mount	body.valid	true
+drive-mount	body.volume	540387.6128
+drive-mount	fcstd.Document.xml	1116c749e0eac3c1
+drive-mount	fcstd.Part.Shape.Map.txt	c1ba7ee186bcf655
+drive-mount	fcstd.Part.Shape.brp	335750bfb7a77c78
+drive-mount	fcstd.StringHasher.Table.txt	4ba593d0783a8ef4
+drive-mount	fcstd.base.AddSubShape.Map.txt	5c9b741990584b6a
+drive-mount	fcstd.base.AddSubShape.brp	d7d389f887ed11f7
+drive-mount	fcstd.base.Shape.Map.txt	d76b5f6e1a7c4f68
+drive-mount	fcstd.base.Shape.brp	01377d8704df0bbf
+drive-mount	fcstd.base.SuppressedShape.brp	cbf29ce484222325
+drive-mount	fcstd.base_outline.InternalShape.brp	cbf29ce484222325
+drive-mount	fcstd.base_outline.Shape.Map.txt	8e15a866c64d5977
+drive-mount	fcstd.base_outline.Shape.brp	00518cb0aa53f709
+drive-mount	fcstd.foot_bolted.AddSubShape.Map.txt	3bcf7cbe7db33cba
+drive-mount	fcstd.foot_bolted.AddSubShape.brp	10ef6f8b4cb894a2
+drive-mount	fcstd.foot_bolted.Shape.Map.txt	9a440167843645eb
+drive-mount	fcstd.foot_bolted.Shape.brp	acb23ea2727a713d
+drive-mount	fcstd.foot_bolted.SuppressedShape.brp	cbf29ce484222325
+drive-mount	fcstd.foot_holes.InternalShape.brp	cbf29ce484222325
+drive-mount	fcstd.foot_holes.Shape.Map.txt	809c5302c66f5ab9
+drive-mount	fcstd.foot_holes.Shape.brp	a44ecd062f3eb047
+drive-mount	fcstd.foot_outline.InternalShape.brp	cbf29ce484222325
+drive-mount	fcstd.foot_outline.Shape.Map.txt	b224c5fbfef0d9db
+drive-mount	fcstd.foot_outline.Shape.brp	4641968da75980df
+drive-mount	fcstd.foot_plate.AddSubShape.Map.txt	00a12442944d6cca
+drive-mount	fcstd.foot_plate.AddSubShape.brp	846f211651a7bfaa
+drive-mount	fcstd.foot_plate.Shape.Map.txt	8a9f73ed463437d0
+drive-mount	fcstd.foot_plate.Shape.brp	d3a545eec0257ee5
+drive-mount	fcstd.foot_plate.SuppressedShape.brp	cbf29ce484222325
+drive-mount	fcstd.motor_bolted.AddSubShape.Map.txt	8fcff7f56744c6fa
+drive-mount	fcstd.motor_bolted.AddSubShape.brp	5d7461562e42476b
+drive-mount	fcstd.motor_bolted.Shape.Map.txt	96c93e4a5726bc6c
+drive-mount	fcstd.motor_bolted.Shape.brp	7c9f5f93c5140a09
+drive-mount	fcstd.motor_bolted.SuppressedShape.brp	cbf29ce484222325
+drive-mount	fcstd.motor_holes.InternalShape.brp	cbf29ce484222325
+drive-mount	fcstd.motor_holes.Shape.Map.txt	21f92f3c85219f81
+drive-mount	fcstd.motor_holes.Shape.brp	5d3c0004e519d790
+drive-mount	fcstd.plate.AddSubShape.Map.txt	4ab490ac55a8a670
+drive-mount	fcstd.plate.AddSubShape.brp	df8e35af59fa249e
+drive-mount	fcstd.plate.Shape.Map.txt	60eb0aba8d87b721
+drive-mount	fcstd.plate.Shape.brp	b04aaecd8d0d87ed
+drive-mount	fcstd.plate.SuppressedShape.brp	cbf29ce484222325
+drive-mount	fcstd.plate_outline.InternalShape.brp	cbf29ce484222325
+drive-mount	fcstd.plate_outline.Shape.Map.txt	5204dcee89a7d92b
+drive-mount	fcstd.plate_outline.Shape.brp	cd1c8b847a95473c
+drive-mount	fcstd.shaft_clear.AddSubShape.Map.txt	8bc12d716baf7768
+drive-mount	fcstd.shaft_clear.AddSubShape.brp	2d6b68e16cdd710e
+drive-mount	fcstd.shaft_clear.Shape.Map.txt	c84cde9c417b6877
+drive-mount	fcstd.shaft_clear.Shape.brp	bfa472374e40b10f
+drive-mount	fcstd.shaft_clear.SuppressedShape.brp	cbf29ce484222325
+drive-mount	fcstd.shaft_hole.InternalShape.brp	cbf29ce484222325
+drive-mount	fcstd.shaft_hole.Shape.Map.txt	1d87762376e9dc02
+drive-mount	fcstd.shaft_hole.Shape.brp	65ad609f2bcbc6b3
+drive-mount	feature.base	settled (12,18,8,8,1,0) solids 1
+drive-mount	feature.foot-bolted	settled (28,42,16,24,1,4) solids 1
+drive-mount	feature.foot-plate	predicted (8,12,6,6,1,0) solids 1
+drive-mount	feature.motor-bolted	settled (38,57,21,39,1,9) solids 1
+drive-mount	feature.plate	settled (20,30,12,12,1,0) solids 1
+drive-mount	feature.shaft-clear	settled (30,45,17,27,1,5) solids 1
+drive-mount	inspect.agrees	yes
+drive-mount	inspect.bbox	72.0000,160.0000,166.0000
+drive-mount	inspect.counts	(38,57,21,39,1,9) solids 1
+drive-mount	inspect.faces	cylinder 9, plane 12
+drive-mount	inspect.seams	9
+drive-mount	inspect.step.base.agrees	yes
+drive-mount	inspect.step.base.counts	(12,18,8,8,1,0) solids 1
+drive-mount	inspect.step.base.faces	plane 8
+drive-mount	inspect.step.base.seams	0
+drive-mount	inspect.step.base.volume	274560.0000
+drive-mount	inspect.step.foot-bolted.agrees	yes
+drive-mount	inspect.step.foot-bolted.counts	(28,42,16,24,1,4) solids 1
+drive-mount	inspect.step.foot-bolted.faces	cylinder 4, plane 12
+drive-mount	inspect.step.foot-bolted.seams	4
+drive-mount	inspect.step.foot-bolted.volume	560028.8501
+drive-mount	inspect.step.foot-plate.agrees	yes
+drive-mount	inspect.step.foot-plate.counts	(8,12,6,6,1,0) solids 1
+drive-mount	inspect.step.foot-plate.faces	plane 6
+drive-mount	inspect.step.foot-plate.seams	0
+drive-mount	inspect.step.foot-plate.volume	153600.0000
+drive-mount	inspect.step.motor-bolted.agrees	yes
+drive-mount	inspect.step.motor-bolted.counts	(38,57,21,39,1,9) solids 1
+drive-mount	inspect.step.motor-bolted.faces	cylinder 9, plane 12
+drive-mount	inspect.step.motor-bolted.seams	9
+drive-mount	inspect.step.motor-bolted.volume	540387.6128
+drive-mount	inspect.step.plate.agrees	yes
+drive-mount	inspect.step.plate.counts	(20,30,12,12,1,0) solids 1
+drive-mount	inspect.step.plate.faces	plane 12
+drive-mount	inspect.step.plate.seams	0
+drive-mount	inspect.step.plate.volume	566400.0000
+drive-mount	inspect.step.shaft-clear.agrees	yes
+drive-mount	inspect.step.shaft-clear.counts	(30,45,17,27,1,5) solids 1
+drive-mount	inspect.step.shaft-clear.faces	cylinder 5, plane 12
+drive-mount	inspect.step.shaft-clear.seams	5
+drive-mount	inspect.step.shaft-clear.volume	544949.2054
+drive-mount	inspect.volume	540387.6128
+drive-mount	interface.bolts	resolved to Face18 Face19 Face20 Face21
+drive-mount	interface.foot	resolved to Face11
+drive-mount	interface.motor-bolts	resolved to Face10 Face6 Face7 Face9
+drive-mount	interface.motor-seat	resolved to Face1
+drive-mount	kernel_budget	4/200 shared 0 repeated 1
+drive-mount	liveness	resolved 11 ambiguous 0 lost 0 pending 0 needs-rehearsal 5
+drive-mount	needs-rehearsal.base	NeedsRehearsal(BooleanWithBase)
+drive-mount	needs-rehearsal.foot-bolted	NeedsRehearsal(BooleanWithBase)
+drive-mount	needs-rehearsal.motor-bolted	NeedsRehearsal(BooleanWithBase)
+drive-mount	needs-rehearsal.plate	NeedsRehearsal(BooleanWithBase)
+drive-mount	needs-rehearsal.shaft-clear	NeedsRehearsal(BooleanWithBase)
+drive-mount	status	built
 feed	assembly	4 instances, volume 254080.7624, dof AssemblyDofFacts { instances: 4, grounded: 2, removed: 10, mobility: 2, pending: 0, after: [("running-left", 8), ("held", 7), ("running-right", 7), ("on-the-screw", 2)], each: [InstanceDofFacts { name: "left-block-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "screw-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "nut-1", dof: 1, freedoms: ["along x by 4 mm per turn about x"], pending: false }, InstanceDofFacts { name: "right-block-1", dof: 0, freedoms: [], pending: false }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 feed	body.bbox	610.0000,60.0000,30.0000
 feed	body.solids	4
@@ -2290,14 +2417,14 @@ headstock-parts	interference.housing-1.spindle-1	clear by bounds
 headstock-parts	kernel_budget	7/200 shared 0 repeated 2
 headstock-parts	liveness	resolved 24 ambiguous 0 lost 0 pending 2 needs-rehearsal 0
 headstock-parts	status	partial
-lathe	assembly	6 instances, volume 27700806.2870, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 22, mobility: 8, pending: 1, after: [("on-the-seat", 27), ("bolted-down", 24), ("tailstock-on-the-way", 21), ("tailstock-on-the-rail", 19), ("on-centre", 19), ("carriage-on-the-way", 16), ("carriage-on-the-rail", 14), ("feed-in-the-track", 11), ("feed-bolted-down", 8), ("nut-on-the-carriage", 8), ("nut-bolted", 8), ("driven", 8)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "tailstock-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "carriage-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "feed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "drive-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+lathe	assembly	6 instances, volume 27692635.0045, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 22, mobility: 8, pending: 1, after: [("on-the-seat", 27), ("bolted-down", 24), ("tailstock-on-the-way", 21), ("tailstock-on-the-rail", 19), ("on-centre", 19), ("carriage-on-the-way", 16), ("carriage-on-the-rail", 14), ("feed-in-the-track", 11), ("feed-bolted-down", 8), ("nut-on-the-carriage", 8), ("nut-bolted", 8), ("driven", 8)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "tailstock-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "carriage-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "feed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "drive-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: true }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 lathe	body.bbox	850.0000,250.0000,360.0000
 lathe	body.solids	6
 lathe	body.valid	true
-lathe	body.volume	27700806.2870
+lathe	body.volume	27692635.0045
 lathe	export.lathe.dxf	e23779e4b92cc560
 lathe	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-lathe	fcstd.Assembly.FCStd.Document.xml	efb45ce173f4eff4
+lathe	fcstd.Assembly.FCStd.Document.xml	b86c2dfad5bbc948
 lathe	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
@@ -2319,17 +2446,25 @@ lathe	fcstd.bed/Part.FCStd.BoxCorners4	7fd43e246a6303bb
 lathe	fcstd.bed/Part.FCStd.BoxCorners5	7fd43e246a6303bb
 lathe	fcstd.bed/Part.FCStd.BoxCorners6	3e45685fc91647e1
 lathe	fcstd.bed/Part.FCStd.BoxCorners7	3e45685fc91647e1
-lathe	fcstd.bed/Part.FCStd.Document.xml	9fdf1d2baa916398
+lathe	fcstd.bed/Part.FCStd.Document.xml	d8e1f30c1dd007ee
 lathe	fcstd.bed/Part.FCStd.FCPAT.pat	2fc9cf25753df5a4
-lathe	fcstd.bed/Part.FCStd.Part.Shape.Map.txt	82ae080e3708750a
-lathe	fcstd.bed/Part.FCStd.Part.Shape.brp	7aba83ebe6100bf4
-lathe	fcstd.bed/Part.FCStd.StringHasher.Table.txt	6c99fdc80fe40e95
+lathe	fcstd.bed/Part.FCStd.Part.Shape.Map.txt	6af8928d93901dba
+lathe	fcstd.bed/Part.FCStd.Part.Shape.brp	f9bcfc9dcac800bc
+lathe	fcstd.bed/Part.FCStd.StringHasher.Table.txt	6410eda1ddb1ebaf
 lathe	fcstd.bed/Part.FCStd.across_the_ways.Shape.brp	5f6f0bcc7a7435e7
 lathe	fcstd.bed/Part.FCStd.bed.AddSubShape.Map.txt	00a12442944d6cca
 lathe	fcstd.bed/Part.FCStd.bed.AddSubShape.brp	0bfc9a6d85e78930
 lathe	fcstd.bed/Part.FCStd.bed.Shape.Map.txt	8a9f73ed463437d0
 lathe	fcstd.bed/Part.FCStd.bed.Shape.brp	1fa7e8f972de0f33
 lathe	fcstd.bed/Part.FCStd.bed.SuppressedShape.brp	cbf29ce484222325
+lathe	fcstd.bed/Part.FCStd.end_tapped_hole.AddSubShape.Map.txt	d1e888e55a5d4c2b
+lathe	fcstd.bed/Part.FCStd.end_tapped_hole.AddSubShape.brp	444d7078673856f4
+lathe	fcstd.bed/Part.FCStd.end_tapped_hole.Shape.Map.txt	6ed59ba5c5c3eb51
+lathe	fcstd.bed/Part.FCStd.end_tapped_hole.Shape.brp	663a536463e619f5
+lathe	fcstd.bed/Part.FCStd.end_tapped_hole.SuppressedShape.brp	cbf29ce484222325
+lathe	fcstd.bed/Part.FCStd.end_tapped_spot_spot.InternalShape.brp	cbf29ce484222325
+lathe	fcstd.bed/Part.FCStd.end_tapped_spot_spot.Shape.Map.txt	e9a9ac98d7be54d5
+lathe	fcstd.bed/Part.FCStd.end_tapped_spot_spot.Shape.brp	436b39b32ab2d7b6
 lathe	fcstd.bed/Part.FCStd.footprint.InternalShape.brp	cbf29ce484222325
 lathe	fcstd.bed/Part.FCStd.footprint.Shape.Map.txt	b224c5fbfef0d9db
 lathe	fcstd.bed/Part.FCStd.footprint.Shape.brp	7aa318ab9a2bf0ef
@@ -2381,7 +2516,7 @@ lathe	fcstd.bed/Part.FCStd.right_foot_outline.Shape.Map.txt	ab908aef841e133f
 lathe	fcstd.bed/Part.FCStd.right_foot_outline.Shape.brp	8a9f9b698768ef58
 lathe	fcstd.bed/Part.FCStd.right_track_tapped_hole.AddSubShape.Map.txt	10873cab4ae8f462
 lathe	fcstd.bed/Part.FCStd.right_track_tapped_hole.AddSubShape.brp	ce58ad969f4adaa1
-lathe	fcstd.bed/Part.FCStd.right_track_tapped_hole.Shape.Map.txt	e3c19a77d0baf5f3
+lathe	fcstd.bed/Part.FCStd.right_track_tapped_hole.Shape.Map.txt	31330d37dcb2ffc3
 lathe	fcstd.bed/Part.FCStd.right_track_tapped_hole.Shape.brp	fec9c9d8739fce83
 lathe	fcstd.bed/Part.FCStd.right_track_tapped_hole.SuppressedShape.brp	cbf29ce484222325
 lathe	fcstd.bed/Part.FCStd.right_track_tapped_spot_spot.InternalShape.brp	cbf29ce484222325
@@ -2410,20 +2545,25 @@ lathe	fcstd.bed/Part.FCStd.tapped_hole.SuppressedShape.brp	cbf29ce484222325
 lathe	fcstd.bed/Part.FCStd.tapped_spot_spot.InternalShape.brp	cbf29ce484222325
 lathe	fcstd.bed/Part.FCStd.tapped_spot_spot.Shape.Map.txt	be0559111b179abd
 lathe	fcstd.bed/Part.FCStd.tapped_spot_spot.Shape.brp	d9dee4817ee7c733
-lathe	fcstd.bed/Part.FCStd.track_width.SavedGeometry.0.brp	576a8fb66f699875
-lathe	fcstd.bed/Part.FCStd.way_width.SavedGeometry.0.brp	82e9fbc4a62a6be8
+lathe	fcstd.bed/Part.FCStd.track_width.SavedGeometry.0.brp	853034a152cc86c3
+lathe	fcstd.bed/Part.FCStd.way_width.SavedGeometry.0.brp	5cb9809ad6270af5
 lathe	fcstd.tbd-drive.FCStd.Document.xml	27a2bd3d4a44ca5a
 lathe	fcstd.tbd-drive.FCStd.Envelope.Shape.brp	f1a38d4447c308e7
 lathe	inspect.bed.agrees	yes
 lathe	inspect.bed.bbox	600.0000,240.0000,160.0000
-lathe	inspect.bed.counts	(54,82,41,54,1,1) solids 1
-lathe	inspect.bed.faces	cylinder 12, plane 29
-lathe	inspect.bed.seams	12
+lathe	inspect.bed.counts	(62,94,49,66,1,1) solids 1
+lathe	inspect.bed.faces	cylinder 16, plane 33
+lathe	inspect.bed.seams	16
 lathe	inspect.bed.step.bed.agrees	yes
 lathe	inspect.bed.step.bed.counts	(8,12,6,6,1,0) solids 1
 lathe	inspect.bed.step.bed.faces	plane 6
 lathe	inspect.bed.step.bed.seams	0
 lathe	inspect.bed.step.bed.volume	11520000.0000
+lathe	inspect.bed.step.end-tapped.hole.agrees	yes
+lathe	inspect.bed.step.end-tapped.hole.counts	(62,94,49,66,1,1) solids 1
+lathe	inspect.bed.step.end-tapped.hole.faces	cylinder 16, plane 33
+lathe	inspect.bed.step.end-tapped.hole.seams	16
+lathe	inspect.bed.step.end-tapped.hole.volume	16153665.1612
 lathe	inspect.bed.step.front-rail.agrees	yes
 lathe	inspect.bed.step.front-rail.counts	(12,18,8,8,1,0) solids 1
 lathe	inspect.bed.step.front-rail.faces	plane 8
@@ -2464,8 +2604,8 @@ lathe	inspect.bed.step.tapped.hole.counts	(38,58,25,30,1,1) solids 1
 lathe	inspect.bed.step.tapped.hole.faces	cylinder 4, plane 21
 lathe	inspect.bed.step.tapped.hole.seams	4
 lathe	inspect.bed.step.tapped.hole.volume	16166194.4610
-lathe	inspect.bed.volume	16161836.4437
-lathe	instance.bed-1	lathe-bed ok bbox Some(([0.0, 0.0, 0.0], [600.0, 240.0, 160.0])) volume Some(16161836.4437)
+lathe	inspect.bed.volume	16153665.1612
+lathe	instance.bed-1	lathe-bed ok bbox Some(([0.0, 0.0, 0.0], [600.0, 240.0, 160.0])) volume Some(16153665.1612)
 lathe	instance.carriage-1	carriage ok bbox Some(([280.0, -10.0, 120.0], [400.0, 200.0, 281.0])) volume Some(956273.0857)
 lathe	instance.drive-1	drive ok bbox Some(([-230.0, 40.0, 190.0], [-70.0, 200.0, 350.0])) volume Some(4096000.0)
 lathe	instance.feed-1	feed ok bbox Some(([10.0, 90.0, 110.0], [620.0, 150.0, 140.0])) volume Some(254080.7625)
@@ -2487,8 +2627,9 @@ lathe	interference.headstock-1.tailstock-1	clear by bounds
 lathe	interference.tailstock-1.carriage-1	clear by bounds
 lathe	interference.tailstock-1.drive-1	clear by bounds
 lathe	interference.tailstock-1.feed-1	0.0000 interferes false
-lathe	kernel_budget	48/200 shared 0 repeated 13
-lathe	liveness	resolved 57 ambiguous 0 lost 0 pending 2 needs-rehearsal 8
+lathe	kernel_budget	49/200 shared 0 repeated 13
+lathe	liveness	resolved 62 ambiguous 0 lost 0 pending 2 needs-rehearsal 9
+lathe	needs-rehearsal.lathe-bed.end-tapped.hole	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.front-rail	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.left-foot	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.left-track-tapped.hole	NeedsRehearsal(BooleanWithBase)
