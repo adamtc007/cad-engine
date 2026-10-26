@@ -25,6 +25,11 @@ cd "$(dirname "$0")/.."
 run() { cargo run -q --profile test-release -p cad-engine --example conformance -- "$@"; }
 run "$@"
 status=$?
+# a recorded baseline moves the figures the demos' READMEs state: written from
+# the facts, never by hand (cad-core-018 deviation 8 ruling)
+if [[ $status == 0 && " $* " == *" --record "* ]]; then
+  python3 -I demos/figures.py --write || status=1
+fi
 if [[ -n "${FREECAD_NEXT:-}" && " $* " != *" --record "* && " $* " != *" --repeat "* ]]; then
   next="$FREECAD_NEXT"
   [[ -d "$next" ]] && next="$next/Contents/Resources/bin/freecadcmd"

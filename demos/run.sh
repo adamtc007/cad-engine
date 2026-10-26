@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Run a demo (T4.6): build its example headless on the installed FreeCAD, compare
 # every fact with the conformance baseline (conformance/1.1.4.facts), then hold
-# the facts its README states against the build's. Hand-run on the Mac; part of
-# scripts/check-item.sh (all of them). Nothing is drawn by the GUI renderer.
+# the facts its README states against the build's, the figures in its prose
+# among them (demos/figures.py, written from the facts at --record). Hand-run
+# on the Mac; part of scripts/check-item.sh (all of them). Nothing is drawn by
+# the GUI renderer.
 #
 #   demos/run.sh plate                    one demo
 #   demos/run.sh all                      every demo, in the README's order
@@ -42,6 +44,8 @@ run_one() {
       ok=1
     fi
   done < <(stated "$demo")
+  # the figures its prose states (liveness, kernel calls), the facts' too
+  python3 -I demos/figures.py --check "$demo" || ok=1
   if [[ "$demo" == broken-reference ]]; then
     # the refusals in full, as the run reported them
     grep -E "ReferenceLost" "target/conformance/runs/$ex/0/run.txt" >/dev/null || {
