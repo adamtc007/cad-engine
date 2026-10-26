@@ -158,3 +158,43 @@ fn a_plane_at_an_offset_from_a_face_is_a_place_to_sketch() {
         volume(&o)
     );
 }
+
+/// A datum on a turned part's cut faces (T6.6, cad-core-005 OQ6): the plane
+/// midway between a groove's two walls, 4 apart at x 51 and 55 on a shaft
+/// turned about x, checked before the kernel speaks and placed once it has,
+/// on the axis at x 53, square to it.
+#[test]
+fn a_mid_plane_between_a_grooves_walls_lies_on_the_axis_between_them() {
+    let src = "xy sketch profile :at 0 mm
+  origin Ø40 mm shoulder :as end-1
+  100 mm journal :as body
+  Ø0 mm shoulder :as end-2
+  origin line :as axis
+end-sketch
+profile revolve :about x :as shaft
+xy sketch thread-relief :at 0 mm
+  51 mm 16.5 mm at 55 mm 16.5 mm at line :as floor
+  55 mm 16.5 mm at 55 mm 21 mm at line :as far-wall
+  55 mm 21 mm at 51 mm 21 mm at line
+  51 mm 21 mm at 51 mm 16.5 mm at line :as wall
+end-sketch
+thread-relief groove :about x :as relieved
+relieved.wall face-of relieved.far-wall face-of mid-plane :as mid-groove
+";
+    let o = build(src, &dir("turned-mid-plane"));
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    let d = o.board().datums()[0];
+    let plane = o.board().datum_frame(d).expect("resolved");
+    let at = plane.origin();
+    assert!(
+        (at[0] - 53.0).abs() < 1e-9 && at[1].abs() < 1e-9 && at[2].abs() < 1e-9,
+        "{at:?}"
+    );
+    assert!((plane.n()[0].abs() - 1.0).abs() < 1e-9, "{:?}", plane.n());
+}

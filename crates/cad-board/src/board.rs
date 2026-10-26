@@ -2663,6 +2663,27 @@ impl Board {
         }
     }
 
+    /// The features standing at the cursor whose faces a word may name by
+    /// the sketch element they were swept or turned from (`face-of`).
+    fn faced(&self, at: Cursor) -> Vec<NodeId> {
+        (0..at.index().min(self.table.ordered_len()))
+            .map(NodeId)
+            .filter(|f| {
+                self.stands(*f, at)
+                    && self.feature_kind(*f).is_ok_and(|k| {
+                        matches!(
+                            k,
+                            FeatureKind::Pad
+                                | FeatureKind::Pocket
+                                | FeatureKind::Revolve
+                                | FeatureKind::Groove
+                                | FeatureKind::Import
+                        )
+                    })
+            })
+            .collect()
+    }
+
     /// A sweep made from nothing: its start face is a face of the solid (a
     /// pad onto a solid fuses its start into the face below, the kernel's to
     /// say).
@@ -2751,22 +2772,7 @@ impl Board {
                 }
             }
             Word::FaceOf | Word::FacesOf => {
-                let swept: Vec<NodeId> = (0..at.index().min(self.table.ordered_len()))
-                    .map(NodeId)
-                    .filter(|f| {
-                        self.stands(*f, at)
-                            && self.feature_kind(*f).is_ok_and(|k| {
-                                matches!(
-                                    k,
-                                    FeatureKind::Pad
-                                        | FeatureKind::Pocket
-                                        | FeatureKind::Revolve
-                                        | FeatureKind::Groove
-                                        | FeatureKind::Import
-                                )
-                            })
-                    })
-                    .collect();
+                let swept = self.faced(at);
                 if swept.is_empty() {
                     Verdict::Illegal(Why::NoFace)
                 } else {
@@ -2818,9 +2824,15 @@ impl Board {
             // a face of a sweep: legal wherever a sweep is (a reference that
             // finds nothing is Lost when it is resolved, Law 10, never refused
             // here), resting on the sweeps known to have that face
-            Word::TopOf | Word::SidesOf | Word::CentreOf | Word::PlaneAt | Word::MidPlane => {
-                self.faces(at, |_| true)
-            }
+            Word::TopOf | Word::SidesOf | Word::CentreOf => self.faces(at, |_| true),
+            // a datum plane on a face named before it: legal wherever a face
+            // is named, a turned part's (a groove's wall) as a pad's, before
+            // the kernel speaks (T6.6, cad-core-005 OQ6); whether the face is
+            // planar is the datum's own check
+            Word::PlaneAt | Word::MidPlane => match self.faced(at).as_slice() {
+                [] => self.faces(at, |_| true),
+                faced => legal(faced.to_vec()),
+            },
             Word::BottomOf => self.faces(at, |f| self.made_from_nothing(f)),
             Word::FrontOf | Word::BackOf | Word::LeftOf | Word::RightOf => {
                 self.faces(at, |f| self.squared(f))
