@@ -444,6 +444,13 @@ fn assembly_facts(o: &Outcome, f: &mut BTreeMap<String, String>) {
                     None => "clear by bounds".to_owned(),
                 },
             );
+            // touching or apart, by the kernel's distance (T6.6)
+            if let Some(d) = x.distance {
+                f.insert(
+                    format!("interference.{}.{}.distance", x.a, x.b),
+                    format!("{d:.4} touching {}", x.touching),
+                );
+            }
         }
     }
 }

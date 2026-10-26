@@ -881,11 +881,16 @@ fn read(
                     volume: None,
                     clear_by_bounds: true,
                     interferes: false,
+                    distance: None,
+                    touching: false,
                     envelope,
                 });
                 continue;
             }
             let key = format!("common.{}.{}", x.name, y.name);
+            let apart = report
+                .get(&format!("distance.{}.{}", x.name, y.name))
+                .and_then(|v| v.parse::<f64>().ok());
             match report.get(&key).and_then(|v| v.parse::<f64>().ok()) {
                 Some(v) => interference.push(InterferenceFacts {
                     a: x.instance.clone(),
@@ -893,6 +898,8 @@ fn read(
                     volume: Some(v),
                     clear_by_bounds: false,
                     interferes: v > INTERFERENCE_TOL,
+                    distance: apart,
+                    touching: v <= INTERFERENCE_TOL && apart.is_some_and(|d| d <= INTERFERENCE_TOL),
                     envelope,
                 }),
                 None => failures.push(differs(

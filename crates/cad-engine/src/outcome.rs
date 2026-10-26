@@ -407,7 +407,10 @@ pub struct InstanceDofFacts {
 /// apart they are clear by bounds, a sound prediction from recorded facts,
 /// and the kernel is not asked (`volume` is `None`; cad-asm-001 ruling 9);
 /// otherwise `volume` is the volume they have in common, a kernel fact, and
-/// `interferes` where it is more than the tolerance. `envelope` where one of
+/// `interferes` where it is more than the tolerance; `distance` how far apart
+/// the kernel finds them, and `touching` where they have nothing in common
+/// and no distance between them (in contact: a saddle on its way), as
+/// against apart, their boxes merely meeting (T6.6). `envelope` where one of
 /// them is a tbd part's placeholder, not a part.
 #[derive(Clone, Debug, PartialEq)]
 pub struct InterferenceFacts {
@@ -416,6 +419,8 @@ pub struct InterferenceFacts {
     pub volume: Option<f64>,
     pub clear_by_bounds: bool,
     pub interferes: bool,
+    pub distance: Option<f64>,
+    pub touching: bool,
     pub envelope: bool,
 }
 

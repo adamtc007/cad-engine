@@ -374,8 +374,10 @@ pub struct cad_engine::api::outcome::InterferenceFacts
 pub cad_engine::api::outcome::InterferenceFacts::a: alloc::string::String
 pub cad_engine::api::outcome::InterferenceFacts::b: alloc::string::String
 pub cad_engine::api::outcome::InterferenceFacts::clear_by_bounds: bool
+pub cad_engine::api::outcome::InterferenceFacts::distance: core::option::Option<f64>
 pub cad_engine::api::outcome::InterferenceFacts::envelope: bool
 pub cad_engine::api::outcome::InterferenceFacts::interferes: bool
+pub cad_engine::api::outcome::InterferenceFacts::touching: bool
 pub cad_engine::api::outcome::InterferenceFacts::volume: core::option::Option<f64>
 impl core::clone::Clone for cad_engine::api::outcome::InterferenceFacts
 pub fn cad_engine::api::outcome::InterferenceFacts::clone(&self) -> Self

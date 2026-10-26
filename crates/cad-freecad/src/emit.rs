@@ -1171,7 +1171,8 @@ def S(o): return "|".join([x for x in o.State if x in ("Invalid", "Error", "Touc
         emitln!(w, "R('link.{}.volume', round(s.Volume, 4))", l.name);
     }
     // interference: the volume two placed shapes have in common, for each
-    // pair the board could not hold apart by their boxes, named here
+    // pair the board could not hold apart by their boxes, named here, and
+    // how far apart they are (0 where they touch or overlap; T6.6)
     for (x, y) in a
         .asked
         .iter()
@@ -1180,6 +1181,12 @@ def S(o): return "|".join([x for x in o.State if x in ("Invalid", "Error", "Touc
         emitln!(
             w,
             "R('common.{0}.{1}', round(Part.getShape(doc.getObject('{0}')).common(Part.getShape(doc.getObject('{1}'))).Volume, 4))",
+            x.name,
+            y.name
+        );
+        emitln!(
+            w,
+            "R('distance.{0}.{1}', round(Part.getShape(doc.getObject('{0}')).distToShape(Part.getShape(doc.getObject('{1}')))[0], 4))",
             x.name,
             y.name
         );
@@ -1445,6 +1452,8 @@ mod assembly_tests {
         // interference, a pair at a time, of the links
         assert!(py.contains("R('common.housing_1.spindle_1', round(Part.getShape(doc.getObject('housing_1')).common(Part.getShape(doc.getObject('spindle_1'))).Volume, 4))"));
         assert_eq!(py.matches("R('common.").count(), 1);
+        // and how far apart they are: touching or apart (T6.6)
+        assert!(py.contains("R('distance.housing_1.spindle_1', round(Part.getShape(doc.getObject('housing_1')).distToShape(Part.getShape(doc.getObject('spindle_1')))[0], 4))"));
         // a pair the board holds apart by bounds is not asked
         let mut clear = assembly();
         clear.asked.clear();

@@ -262,6 +262,43 @@ fn motor_volumes() -> (f64, f64) {
     (stator, rotor)
 }
 
+/// Contact against overlap (T6.6, cad-core-016): of every pair the kernel
+/// is asked about, nothing in common, and the kernel's distance says which
+/// touch (the carriage's saddle on the bed's way, 0 apart) and which are
+/// apart, their boxes merely meeting (the drive 40 from the headstock, the
+/// feed 10 under the tailstock).
+#[test]
+fn the_lathes_pairs_touch_or_stand_apart_by_the_kernels_distance() {
+    let o = built("contact");
+    let a = o.assembly().unwrap();
+    let asked: Vec<_> = a
+        .interference
+        .iter()
+        .filter(|i| i.volume.is_some())
+        .collect();
+    for i in &asked {
+        let d = i.distance.unwrap_or_else(|| panic!("{i:?}"));
+        assert!(!i.interferes, "{i:?}");
+        assert_eq!(i.touching, d <= 1e-3, "{i:?}");
+    }
+    let pair = |x: &str, y: &str| {
+        asked
+            .iter()
+            .find(|i| (i.a == x && i.b == y) || (i.a == y && i.b == x))
+            .unwrap_or_else(|| panic!("{x} {y}: {asked:?}"))
+    };
+    assert!(pair("bed-1", "carriage-1").touching);
+    // apart: the drive 40 clear of the headstock, the feed 10 under the
+    // tailstock's base
+    for (x, y, d) in [
+        ("headstock-1", "drive-1", 40.0),
+        ("tailstock-1", "feed-1", 10.0),
+    ] {
+        let i = pair(x, y);
+        assert!(!i.touching && i.distance == Some(d), "{i:?}");
+    }
+}
+
 /// A face's pitch circle is the groove's (T6.6, cad-core-016): the face
 /// carrying `:pcd` lies across the floor of a groove of that diameter about
 /// its normal. The pulley's Ø120 is its groove's floor; Ø118, a pitch circle
