@@ -30,11 +30,13 @@ else.
   bodies, each a STEP with no history and its faces named by adopting them: the stator, clamped on the mount 150 under
   the spindle, and the rotor, running in the stator's bore with its collar on the flange (revolute). An imported body
   is one rigid part, so a motor whose rotor turns comes as two.
-- **The spindle's pulley** (`drive-pulley.cad`) is pressed on the spindle's drive journal (fixed), and keyed: the key
+- **The spindle's pulley** (`drive-pulley.cad`) is pressed on the spindle's drive journal (fixed), its hub's end home
+  on the spindle's step (`pulley-home`: with the press, it places the pulley along the axis), and keyed: the key
   (`drive-key.cad`) is a part of its own, seated in the spindle's keyway by its floor, its side and its end (three
   faces in a corner: fixed), and the pulley's keyway bears on its other side, a loop verified (`keyed`).
-- **The belt** is not a solid. It is the two pulleys' grooves in one plane, checked as a mate between the faces that
-  lie in their mid-planes, each carrying its groove's pitch circle (`:pcd Ø120 mm` and `:pcd Ø60 mm`). Two such faces
+- **The belt** is not a solid. It is the two pulleys' grooves in one plane, checked as a mate between the spindle
+  pulley's groove, offered on its mid-plane (a datum plane between the rim's ends), and the motor pulley's web face
+  that lies in its own, each carrying its groove's pitch circle (`:pcd Ø120 mm` and `:pcd Ø60 mm`). Two such faces
   are a belt (`belted`): it removes no freedom and never places; it closes a loop (the pulley on the headstock, the
   drive on the bed), verified where the two stand, and it is consistent. It couples the spindle's turn to the
   rotor's by 60 / 120: `headstock-1's spindle-1 about x by 0.5 per turn of drive-1's motor-1's rotor-1 about x`.
@@ -55,7 +57,7 @@ Then: *"Is the belt true? What turns the spindle, and how fast?"*
   four, the carriage with its three, the feed with its three, the drive with its three, the spindle's pulley and its
   key. The mates that place (`on-the-seat`, `bolted-down`, `tailstock-on-the-way`, `tailstock-on-the-rail`,
   `carriage-on-the-way`, `carriage-on-the-rail`, `feed-in-the-track`, `feed-bolted-down`, `drive-on-the-end`,
-  `drive-bolted`, `driven`, `key-seated`, `key-sided`, `key-home`) are all solved; the ones that close a loop or
+  `drive-bolted`, `driven`, `pulley-home`, `key-seated`, `key-sided`, `key-home`) are all solved; the ones that close a loop or
   fasten a fixed pair again (`on-centre`, `feed-bolted-right`, `nut-on-the-carriage`, `nut-bolted`, `belted`, `keyed`)
   are `consistent`.
 - The DoF ledger at the lathe's own level shows every instance with 0 left but the tailstock and the carriage, 1 each
@@ -160,7 +162,7 @@ Ask Sage for `outline` at `belted`. It is settled: the two grooves were found in
 | --- | --- |
 | status | `built`, no failure |
 | queries | none |
-| mates | `on-the-seat`, `bolted-down`, `tailstock-on-the-way`, `tailstock-on-the-rail`, `carriage-on-the-way`, `carriage-on-the-rail`, `feed-in-the-track`, `feed-bolted-down`, `drive-on-the-end`, `drive-bolted`, `driven`, `key-seated`, `key-sided` and `key-home` solved; `on-centre`, `feed-bolted-right`, `nut-on-the-carriage`, `nut-bolted`, `belted` and `keyed` consistent |
+| mates | `on-the-seat`, `bolted-down`, `tailstock-on-the-way`, `tailstock-on-the-rail`, `carriage-on-the-way`, `carriage-on-the-rail`, `feed-in-the-track`, `feed-bolted-down`, `drive-on-the-end`, `drive-bolted`, `driven`, `pulley-home`, `key-seated`, `key-sided` and `key-home` solved; `on-centre`, `feed-bolted-right`, `nut-on-the-carriage`, `nut-bolted`, `belted` and `keyed` consistent |
 | pending interfaces | none |
 | headstock | at (0, 40, 160) on the seat; the spindle's drive end 58 past the bed's end; its axis 270 up |
 | tailstock | at (420, 0, 140) on the rear way; its centre 130 above the way, 270 up, on the spindle's axis |
@@ -168,17 +170,17 @@ Ask Sage for `outline` at `belted`. It is settled: the two grooves were found in
 | feed | where it is drawn, (0, 0, 0): the leadscrew on y 120 at z 126 from x 10 to 620, its thread from 60 to 540; the half-nut at x 320 to 360 under the carriage's boss, on the thread 260 from its start |
 | drive | where it is drawn, (0, 0, 0): the motor's shaft on y 120 at z 120, 150 under the spindle's; both grooves' mid-planes at x −51, their pitch circles Ø120 (the spindle's) and Ø60 (the motor's), the belt's ratio 0.5 |
 | mobility | 2 at the lathe's level (`tailstock-1` along x, `carriage-1` along x); 6 read down through the sub-assemblies, eight freedoms named, the spindle and the carriage driven |
-| interference | none, at home and over the slides' travels |
+| interference | none, at home and over the slides' travels; the sub-assemblies' own pairs asked inside the lathe's build too |
 | bill | lathe-bed, headstock (5 nested), tailstock (4 nested), carriage (3 nested), feed (3 nested), drive (3 nested), drive-pulley, drive-key |
-| liveness | 86 resolved, 0 ambiguous, 0 lost, 0 pending |
-| kernel calls | 63 of 200 |
+| liveness | 91 resolved, 0 ambiguous, 0 lost, 0 pending |
+| kernel calls | 64 of 200 |
 
 As the build records them, which `demos/run.sh` and `cad-mcp demo` hold the build to:
 
 ```facts
 example	lathe
 status	built
-liveness	resolved 86 ambiguous 0 lost 0 pending 0 needs-rehearsal 13
+liveness	resolved 91 ambiguous 0 lost 0 pending 0 needs-rehearsal 13
 ```
 
 ## Run it
