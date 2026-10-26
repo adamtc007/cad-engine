@@ -1,0 +1,16 @@
+\ The drive motor's rotor (T6.5): the motor's second body, a STEP file of its own (`motor-stator.cad` says why), its
+\ faces named by adopting them. A placeholder made by the test fixture, not a part of ours: a journal Ø12 × 12 that runs
+\ in the stator's bore, a collar Ø20 × 2 that stands on the stator's flange face, and the shaft Ø14 × 28 toward the bed
+\ with a key 5 wide standing 2 above it, set 1 off the shaft's centre line so its two sides are told apart by how near
+\ each is to the shaft. Its frame is the drive's: the axis on x, the collar's back at x −72.
+\ Adopted and named: the journal (its Ø12 face), the shaft (its Ø14 face), the collar's back (the largest plane) and the
+\ key's side nearer the shaft (the one the pulley's keyway bears on).
+import "motor-rotor.step" :as rotor
+rotor faces-of Ø12 mm of-diameter adopt :as journal                     ( faces -- faces )
+rotor faces-of Ø14 mm of-diameter adopt :as shaft                       ( faces -- faces )
+rotor faces-of planes largest adopt :as collar-back                     ( faces -- faces )
+rotor faces-of planes rotor.shaft nearest adopt :as key-side            ( faces -- faces )
+rotor.journal expose :kind journal :nominal Ø12 mm :fit g6 :as journal                                               ( faces -- interface )
+rotor.collar-back expose :kind face :as collar                                                                       ( faces -- interface )
+rotor.shaft expose :kind journal :nominal Ø14 mm :fit k6 :as shaft                                                   ( faces -- interface )
+rotor.key-side expose :kind face :as key                                                                             ( faces -- interface )

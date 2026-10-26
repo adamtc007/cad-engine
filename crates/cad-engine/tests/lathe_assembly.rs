@@ -203,85 +203,175 @@ fn the_key_is_a_part_with_three_seating_faces_and_a_driving_side() {
     assert_eq!(o.kernel().unwrap().bbox, [20.0, 8.0, 7.0]);
 }
 
-/// The placeholder motor (T6.4), a test fixture and not a part of ours: a
-/// body Ø80 × 120, a flange Ø120 × 12 with four holes tapped M10 (Ø8.5) on a
-/// Ø100 pitch circle, a shaft Ø14 × 30 toward the bed, its flange's face at
-/// x −72, and a key 5 wide on the shaft standing 2 above it, set 1 off the
-/// shaft's centre line. Exported as STEP, it is `examples/motor.step`.
-const MOTOR: &str = "\
+/// The placeholder motor (T6.4; its rotor T6.5), a test fixture and not a
+/// part of ours, two bodies: the stator, a body Ø80 × 120 and a flange Ø120
+/// × 12 with four holes tapped M10 (Ø8.5) on a Ø100 pitch circle and the
+/// rotor's bore Ø12 × 12 in its face at x −72; the rotor, a journal Ø12 × 12
+/// in that bore, a collar Ø20 × 2 on the flange's face and the shaft Ø14 ×
+/// 28 toward the bed, with a key 5 wide standing 2 above it, set 1 off the
+/// shaft's centre line. Each exported as STEP, one body a file:
+/// `examples/motor-stator.step` and `examples/motor-rotor.step`.
+const STATOR: &str = "\
 xy sketch profile :at 0 mm
   -204 mm 0 mm at Ø80 mm shoulder :as back
   120 mm journal :as body
   Ø120 mm shoulder :as flange-back
   12 mm journal :as flange-rim
-  Ø14 mm shoulder :as flange-face
-  30 mm journal :as shaft
-  Ø0 mm shoulder :as shaft-end
+  Ø0 mm shoulder :as flange-face
   -204 mm 0 mm at line :as axis
 end-sketch
-profile revolve :about x :as motor
-motor.flange-face face-of sketch bolts :at 0 mm
+profile revolve :about x :as stator
+stator.flange-face face-of sketch holes :at 0 mm
   50 mm 0 mm at Ø8.5 mm circle :as bolt
   bolt 4 off polar :about z
+  origin Ø12 mm circle
 end-sketch
-bolts 12 mm to-depth pocket :as bolted
+holes 12 mm to-depth pocket :as bored
+bored export :as step :to motor-stator.step
+";
+
+const ROTOR: &str = "\
+xy sketch profile :at 0 mm
+  -84 mm 0 mm at Ø12 mm shoulder :as inner-end
+  12 mm journal :as journal
+  Ø20 mm shoulder :as collar-back
+  2 mm journal :as collar-rim
+  Ø14 mm shoulder :as collar-front
+  28 mm journal :as shaft
+  Ø0 mm shoulder :as shaft-end
+  -84 mm 0 mm at line :as axis
+end-sketch
+profile revolve :about x :as rotor
 xy sketch key-outline :at 4 mm
   -64 mm -3.5 mm at 20 mm 5 mm rect
 end-sketch
 key-outline 5 mm pad :as keyed
-keyed export :as step :to motor.step
+keyed export :as step :to motor-rotor.step
 ";
 
-/// The fixture builds the motor and exports it; the committed
-/// `examples/motor.step` is what it makes: imported, the same solid, its
-/// volume the hand value (the key less what stands inside the shaft).
-/// `CAD_WRITE_MOTOR=1` writes the fixture's file over the committed one.
+/// The stator's and the rotor's volumes by hand: the stator less its holes
+/// and the bore; the rotor with the key less what stands inside the shaft.
+fn motor_volumes() -> (f64, f64) {
+    let pi = std::f64::consts::PI;
+    let stator = pi * (40.0_f64.powi(2) * 120.0 + 60.0_f64.powi(2) * 12.0)
+        - 4.0 * pi * 4.25_f64.powi(2) * 12.0
+        - pi * 6.0_f64.powi(2) * 12.0;
+    let rotor = pi * (6.0_f64.powi(2) * 12.0 + 10.0_f64.powi(2) * 2.0 + 7.0_f64.powi(2) * 28.0)
+        + 20.0 * keyway_area(-3.5, 1.5, 7.0, 9.0);
+    (stator, rotor)
+}
+
+/// The fixture builds each body and exports it; the committed STEP files
+/// are what it makes: imported, the same solid, its volume the hand value,
+/// one body each. `CAD_WRITE_MOTOR=1` writes the fixture's files over the
+/// committed ones.
 #[test]
 fn the_placeholder_motor_is_the_fixtures() {
-    let pi = std::f64::consts::PI;
-    let out = Path::new("target/drive-out/motor-fixture");
-    let o = cad_engine::api::build::build(MOTOR, out);
-    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
-    let made = out.join("motor.step");
-    if std::env::var_os("CAD_WRITE_MOTOR").is_some() {
-        std::fs::copy(&made, examples().join("motor.step")).unwrap();
-    }
-    let key = 20.0 * keyway_area(-3.5, 1.5, 7.0, 9.0);
-    let want = pi * (40.0_f64.powi(2) * 120.0 + 60.0_f64.powi(2) * 12.0 + 7.0_f64.powi(2) * 30.0)
-        - 4.0 * pi * 4.25_f64.powi(2) * 12.0
-        + key;
-    let k = o.kernel().unwrap();
-    assert!((k.volume - want).abs() < 1e-3, "{} {want}", k.volume);
-    for (n, step) in [made, examples().join("motor.step")].iter().enumerate() {
-        let dir = out.join(format!("imported-{n}"));
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::copy(step, dir.join("motor.step")).unwrap();
-        std::fs::write(dir.join("motor.cad"), "import \"motor.step\" :as motor\n").unwrap();
-        let o = cad_engine::api::build::build_file(&dir.join("motor.cad"), &dir.join("out"));
-        assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
-        let i = o.kernel().unwrap();
-        assert!((i.volume - want).abs() < 1e-3, "{step:?}: {}", i.volume);
-        assert_eq!(i.bbox, [162.0, 120.0, 120.0], "{step:?}");
+    let (stator, rotor) = motor_volumes();
+    for (src, file, want, bbox) in [
+        (STATOR, "motor-stator.step", stator, [132.0, 120.0, 120.0]),
+        (ROTOR, "motor-rotor.step", rotor, [42.0, 20.0, 20.0]),
+    ] {
+        let out = Path::new("target/drive-out/motor-fixture").join(file);
+        let o = cad_engine::api::build::build(src, &out);
+        assert_eq!(o.status(), Status::Built, "{file}: {:?}", o.failures());
+        let made = out.join(file);
+        if std::env::var_os("CAD_WRITE_MOTOR").is_some() {
+            std::fs::copy(&made, examples().join(file)).unwrap();
+        }
+        let k = o.kernel().unwrap();
+        assert!(
+            (k.volume - want).abs() < 1e-3,
+            "{file}: {} {want}",
+            k.volume
+        );
+        for (n, step) in [made, examples().join(file)].iter().enumerate() {
+            let dir = out.join(format!("imported-{n}"));
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::copy(step, dir.join(file)).unwrap();
+            std::fs::write(
+                dir.join("body.cad"),
+                format!("import \"{file}\" :as body\n"),
+            )
+            .unwrap();
+            let o = cad_engine::api::build::build_file(&dir.join("body.cad"), &dir.join("out"));
+            assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+            let i = o.kernel().unwrap();
+            assert!((i.volume - want).abs() < 1e-3, "{step:?}: {}", i.volume);
+            assert_eq!(i.bbox, bbox, "{step:?}");
+        }
     }
 }
 
-/// The motor adopted (T6.4): its shaft Ø14 k6, its flange's face, its
-/// flange's four holes on Ø100, and its key's side nearer the shaft, each
-/// named once by the geometric selectors and offered as an interface.
+/// The motor's two bodies adopted (T6.5): the stator's flange face, its
+/// four holes on Ø100 and the rotor's bore Ø12 H7; the rotor's journal Ø12
+/// g6, its collar's back, its shaft Ø14 k6 and its key's side nearer the
+/// shaft, each named once by the geometric selectors and offered.
 #[test]
 fn the_motor_is_imported_and_its_faces_adopted() {
-    let pi = std::f64::consts::PI;
-    let want = pi * (40.0_f64.powi(2) * 120.0 + 60.0_f64.powi(2) * 12.0 + 7.0_f64.powi(2) * 30.0)
-        - 4.0 * pi * 4.25_f64.powi(2) * 12.0
-        + 20.0 * keyway_area(-3.5, 1.5, 7.0, 9.0);
+    let (stator, rotor) = motor_volumes();
     let o = drive_part(
-        "motor.cad",
-        want,
-        &["shaft", "flange", "flange-bolts", "key"],
+        "motor-stator.cad",
+        stator,
+        &["flange", "flange-bolts", "bore"],
     );
-    let kinds: Vec<&str> = o.interfaces().iter().map(|i| i.kind).collect();
-    assert_eq!(kinds, ["journal", "face", "bolt-circle", "face"]);
-    assert_eq!(o.interfaces()[0].fit, Some("k6"));
+    let kinds: Vec<(&str, Option<&str>)> = o.interfaces().iter().map(|i| (i.kind, i.fit)).collect();
+    assert_eq!(
+        kinds,
+        [("face", None), ("bolt-circle", None), ("bore", Some("H7"))]
+    );
+    let o = drive_part(
+        "motor-rotor.cad",
+        rotor,
+        &["journal", "collar", "shaft", "key"],
+    );
+    let kinds: Vec<(&str, Option<&str>)> = o.interfaces().iter().map(|i| (i.kind, i.fit)).collect();
+    assert_eq!(
+        kinds,
+        [
+            ("journal", Some("g6")),
+            ("face", None),
+            ("journal", Some("k6")),
+            ("face", None)
+        ]
+    );
+}
+
+/// The motor (T6.5), a sub-assembly of its two bodies: the stator its
+/// ground, the rotor's journal in its bore and its collar on the flange's
+/// face, a revolute joint, `rotor-1 about x`, and only that; nothing
+/// interferes; it offers the flange, its bolts, the shaft and the key.
+#[test]
+fn the_motors_rotor_turns_in_its_stator() {
+    let o = build_file_with(
+        &examples().join("motor.cad"),
+        &Persistent::new(),
+        &Path::new("target/drive-out").join("motor"),
+    );
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    let a = o.assembly().unwrap();
+    let report: Vec<(String, u32)> = a.dof.nested.iter().map(|l| (l.line(), l.dof)).collect();
+    assert_eq!(report, [("rotor-1 about x".to_owned(), 1)]);
+    let fit = a.mates.iter().find(|m| m.name == "runs-in").unwrap();
+    assert!(
+        fit.fit
+            .as_deref()
+            .is_some_and(|f| f.starts_with("Ø12 H7/g6: a clearance fit")),
+        "{fit:?}"
+    );
+    assert!(
+        a.interference.iter().all(|i| !i.interferes),
+        "{:?}",
+        a.interference
+    );
+    let offered: Vec<&str> = o.interfaces().iter().map(|i| i.name.as_str()).collect();
+    assert_eq!(offered, ["flange", "flange-bolts", "shaft", "key"]);
 }
 
 /// The drive (T6.4), a sub-assembly in the lathe's frame: the mount
@@ -315,6 +405,9 @@ fn the_drive_is_the_motor_clamped_on_its_mount_with_its_pulley_keyed() {
         .collect();
     assert_eq!(report, [("mount-1", 0), ("motor-1", 0), ("pulley-1", 0)]);
     assert_eq!((a.dof.mobility, a.dof.pending), (0, 0));
+    // nested (T6.5): the motor's rotor turns, and the pulley with it
+    let nested: Vec<(String, u32)> = a.dof.nested.iter().map(|l| (l.line(), l.dof)).collect();
+    assert_eq!(nested, [("motor-1's rotor-1 about x".to_owned(), 1)]);
     let mates: Vec<(&str, &str, &str)> = a
         .mates
         .iter()
@@ -679,8 +772,8 @@ fn the_feed_lies_in_the_track_and_its_nut_meets_the_carriage() {
 /// drive's by 60 / 120. The spindle's pulley is pressed on the headstock's
 /// drive end, which rides on its spindle; so the lathe's report, nested,
 /// names the spindle (`headstock-1's spindle-1 about x`) driven by the
-/// belt, and counts it 0. The motor's pulley rides on the motor, one
-/// rigid body fixed to the mount until its rotor is its own part (step 2).
+/// belt, and counts it 0; the motor's pulley rides on the motor's rotor
+/// (T6.5 step 2), the driver, counted there.
 #[test]
 fn the_belt_couples_the_spindles_turn_to_the_drives_by_the_pitch_circles() {
     let o = built("belt");
@@ -703,7 +796,7 @@ fn the_belt_couples_the_spindles_turn_to_the_drives_by_the_pitch_circles() {
     assert_eq!(
         (spindle.line().as_str(), spindle.dof),
         (
-            "headstock-1's spindle-1 about x by 0.5 per turn of drive-1",
+            "headstock-1's spindle-1 about x by 0.5 per turn of drive-1's motor-1's rotor-1 about x",
             0
         )
     );

@@ -1,17 +1,18 @@
-\ The drive's motor (T6.4): a supplier's motor brought in as a STEP file with no history, its faces named only by
-\ adopting them (V&S "Imported parts: adoption"). The file here is a placeholder made by a test fixture (lathe_assembly
-\ `the_placeholder_motor_is_the_fixtures`), not a part of ours: a body Ø80 × 120, a flange Ø120 × 12 with four holes
-\ tapped M10 (Ø8.5) on a Ø100 pitch circle, and a shaft Ø14 × 30 with a key 5 wide standing 2 above it, set 1 off the
-\ shaft's centre line so its two sides are told apart by how near each is to the shaft. Its frame is the drive's: the
-\ shaft on x, toward the bed, the flange's face at x −72.
-\ Adopted and named: the shaft (its one Ø14 face), the flange's face (the largest plane), the flange's holes (its Ø8.5
-\ faces), and the key's side nearer the shaft (the one the pulley's keyway bears on).
-import "motor.step" :as motor
-motor faces-of Ø14 mm of-diameter adopt :as shaft                       ( faces -- faces )
-motor faces-of planes largest adopt :as flange-face                     ( faces -- faces )
-motor faces-of Ø8.5 mm of-diameter adopt :as flange-holes               ( faces -- faces )
-motor faces-of planes motor.shaft nearest adopt :as key-side            ( faces -- faces )
-motor.shaft expose :kind journal :nominal Ø14 mm :fit k6 :as shaft                                                     ( faces -- interface )
-motor.flange-face expose :kind face :as flange                                                                       ( faces -- interface )
-motor.flange-holes expose :kind bolt-circle :nominal Ø8.5 mm :count 4 off :pcd Ø100 mm :at 0 deg :as flange-bolts     ( faces -- interface )
-motor.key-side expose :kind face :as key                                                                             ( faces -- interface )
+\ The drive's motor (T6.4; T6.5 its rotor): a supplier's motor, its two bodies brought in as STEP files and adopted
+\ (`motor-stator.cad`, `motor-rotor.cad`). An imported body is one rigid part (Law 8, ruled on cad-core-015), so a
+\ motor whose rotor is to turn comes as two bodies; here, as two files (one STEP holding both is not yet sayable: which
+\ body an import keeps is a ruling, proposed on cad-core-016). The stator is this sub-assembly's ground; the rotor runs
+\ in it, its journal in the stator's bore and its collar on the flange's face: a revolute joint, its turn about the
+\ axis, x in the drive's frame. What the motor offers: the flange's face and its holes, where it is clamped; the shaft
+\ and the key's side, where its pulley is pressed and keyed.
+part "motor-stator.cad" :as motor-stator                                    ( -- part )
+part "motor-rotor.cad" :as motor-rotor                                      ( -- part )
+motor-stator instance :as stator-1                                          ( part -- instance )
+stator-1 ground                                                             ( instance -- )
+motor-rotor instance :as rotor-1                                            ( part -- instance )
+rotor-1.journal stator-1.bore mate :as runs-in                              ( interface interface -- )
+rotor-1.collar stator-1.flange mate :as rotor-seated                        ( interface interface -- )
+stator-1.flange expose :kind face :as flange                                ( interface -- interface )
+stator-1.flange-bolts expose :kind bolt-circle :as flange-bolts             ( interface -- interface )
+rotor-1.shaft expose :kind journal :as shaft                                ( interface -- interface )
+rotor-1.key expose :kind face :as key                                       ( interface -- interface )
