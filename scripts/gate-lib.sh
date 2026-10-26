@@ -7,16 +7,34 @@ GATE_PROFILE=test-release
 
 # The kernel result cache (cad-te-001): builds made by the tests and the conformance runner read
 # target/cad-run-cache/<content hash> before they launch FreeCAD. The key is the lowered design
-# (its source, its parts and libraries) with CAD_RUN_CACHE_SALT, a hash of what turns a design
-# into a kernel run: the emitter, the lowering, the lexicon packs, the committed pins (substrate/)
-# and the lockfile; the run kept there is also checked against the installed FreeCAD's schema
-# (version and pins). check-exit sets CAD_RUN_CACHE=off and so runs every build.
+# (its source, its parts and libraries) with CAD_RUN_CACHE_SALT, a hash of what turns a lowered
+# design into a kernel run and nothing else (cad-te-001 OQ2, T6.6): the lowering, the emitter and
+# the executor that runs it (cad-freecad's emit, run, worker and substrate), the lexicon packs and
+# the committed pins (substrate/); a checker edit changes the lowered design where it changes what
+# is built, so it keeps the store warm. The run kept there is also checked against the installed
+# FreeCAD's schema (version and pins). check-exit sets CAD_RUN_CACHE=off and so runs every build.
+run_cache_salt_files() {
+  { find crates/cad-lower/src -type f
+    printf '%s\n' crates/cad-freecad/src/{emit,run,worker,substrate}.rs
+    find crates/cad-vocab/src/pack -name '*.dsl' -type f
+    find substrate -maxdepth 1 -type f; } | LC_ALL=C sort
+}
+# The store's prune (cad-te-001 OQ3, T6.6): a run unhit for `days` (a hit touches it), then all
+# but the newest `keep`, each with the files it kept beside it.
+prune_run_cache() {
+  local dir=$1 days=${2:-14} keep=${3:-2000} run
+  [[ -d $dir ]] || return 0
+  while IFS= read -r run; do rm -rf "$run" "${run%.run}"; done < <(
+    find "$dir" -maxdepth 1 -name '*.run' -mtime +"$days")
+  while IFS= read -r run; do rm -rf "$run" "${run%.run}"; done < <(
+    find "$dir" -maxdepth 1 -name '*.run' -exec stat -f '%m %N' {} + | sort -rn |
+      tail -n +$((keep + 1)) | cut -d' ' -f2-)
+}
 if [[ "${CAD_RUN_CACHE:-}" != off ]]; then
   CAD_RUN_CACHE_DIR="$PWD/target/cad-run-cache"
-  CAD_RUN_CACHE_SALT=$(
-    { find crates/cad-freecad crates/cad-lower crates/cad-vocab \( -path '*/src/*' -o -name build.rs \) -type f
-      find substrate -maxdepth 1 -type f; echo Cargo.lock; } | LC_ALL=C sort | xargs shasum -a 256 | shasum -a 256 | cut -d' ' -f1)
+  CAD_RUN_CACHE_SALT=$(run_cache_salt_files | xargs shasum -a 256 | shasum -a 256 | cut -d' ' -f1)
   export CAD_RUN_CACHE_DIR CAD_RUN_CACHE_SALT
+  prune_run_cache "$CAD_RUN_CACHE_DIR"
 fi
 # cad-mcp's tests run without the shared store: they test the server's own worker, started once
 # and reused (cad-asm-000 ruling 4), and its kept directory answering a second build

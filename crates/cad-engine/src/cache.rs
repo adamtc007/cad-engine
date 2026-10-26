@@ -563,6 +563,11 @@ impl Counted<'_> {
                 .kept
                 .set(self.budget.kept.get().saturating_add(1));
             if store.is_some() {
+                // a hit touches the run: the gate prunes what is unhit 14 days
+                // (cad-te-001 OQ3); a store it cannot touch still answers
+                if let Ok(f) = std::fs::File::options().write(true).open(&kept_at) {
+                    f.set_modified(std::time::SystemTime::now()).ok();
+                }
                 // the call counts as made: the budget is the same warm or cold
                 if self.budget.used.get() >= self.budget.limit() {
                     self.budget.exceeded.set(true);

@@ -17,6 +17,22 @@ mode=run
 case "${1:-}" in
   --self-test)
     python3 -I scripts/impact.py --self-test
+    # the run store (cad-te-001 OQ2, OQ3; T6.6): the salt is what reaches FreeCAD, so a
+    # checker edit keeps the store warm; a run unhit 14 days, or past the newest 2,000, goes
+    source scripts/gate-lib.sh
+    salted=$(run_cache_salt_files)
+    grep -qx crates/cad-freecad/src/emit.rs <<<"$salted"
+    grep -qx crates/cad-lower/src/lower.rs <<<"$salted"
+    grep -qx crates/cad-vocab/src/pack/feature.dsl <<<"$salted"
+    ! grep -qE 'cad-vocab/src/check\.rs|cad-freecad/src/topology\.rs|cad-board/' <<<"$salted"
+    t=target/prune-self-test
+    rm -rf "$t" && mkdir -p "$t/old" "$t/new1"
+    touch -t "$(date -v-20d +%Y%m%d%H%M)" "$t/old.run"
+    for k in 1 2 3; do touch -t "$(date -v-$((4 - k))d +%Y%m%d%H%M)" "$t/new$k.run"; done
+    prune_run_cache "$t" 14 2
+    [[ ! -e $t/old.run && ! -e $t/old && ! -e $t/new1.run && ! -e $t/new1 && -e $t/new2.run && -e $t/new3.run ]]
+    rm -rf "$t"
+    echo "run store: salt and prune green"
     plan=$(scripts/check-step.sh --plan examples/bed.cad scripts/check-step.sh)
     echo "$plan"
     grep -q '^tests cad-engine .*lathe_assembly' <<<"$plan" && grep -q '^self-test ' <<<"$plan"
