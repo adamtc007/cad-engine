@@ -3,7 +3,8 @@
 
 (word expose
   :inputs [(site faces)]
-  :also-inputs [[(site edges)] [(site part)] [(site interface)]]
+  :also-inputs [[(site edges)] [(site part)] [(site interface)] [(site plane)]]
+  ; a datum plane (`plane-at`, `mid-plane`) is a site (ruled 2026-10-26 on cad-core-017 OQ1): the interface lies in it, its normal the plane's
   :outputs [(interface interface)]
   :named [(kind interface-kind)]
   :optional [(nominal size) (fit fit) (count count) (pcd diameter) (at angle) (across length) (by length) (thread thread)]
