@@ -46,14 +46,14 @@
 
 (word dimension
   :inputs [(site faces) (view view)]
-  :also-inputs [[(site edges) (view view)] [(first interface) (second interface) (view view)]]
+  :also-inputs [[(site edges) (view view)] [(first interface) (second interface) (view view)] [(interface interface) (view view)]]
   :outputs []
   :named [(kind dimension-kind)]
   :optional [(on dimension-side) (offset position)]
   :labels true
   :op drawing-dimension
   :binds dimension
-  :gloss "dimension the faces or edges as the view shows them (or, in a view of the assembly, between an interface of each of two instances): a distance across (x), up (y) or true, a diameter or a radius, drawn :on a side (below, above, left, right) if named, its label :offset dx dy from the view's centre if named, and name it"
+  :gloss "dimension the faces or edges as the view shows them (or, in a view of the assembly, between an interface of each of two instances): a distance across (x), up (y) or true, a diameter or a radius, the angle between two edges the view draws (:kind angle, ruled 2026-10-26), or a thread's designation as a callout on one threaded interface (:kind thread, from the interface's nominal; the helix is not modelled), drawn :on a side (below, above, left, right) if named, its label :offset dx dy from the view's centre if named, and name it"
   :example "cube front-of front-view dimension :kind distance-x :as width")
 
 (word export
