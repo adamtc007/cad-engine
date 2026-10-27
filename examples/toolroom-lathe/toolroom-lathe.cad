@@ -6,35 +6,26 @@
 \ brief's section. An audit file: allowed to be red. The frame is the bed's: x along it from its headstock end, y
 \ across from the front, z up from the floor; the bed's ground top (the ways) is 200 up (§3.1 "approximately 200 mm
 \ box-section bed", read as a 200 square section — a guess), the spindle axis 150 above it (§3.1), z 350.
+\ Since T7.0 (cad-core-024): a tbd takes every slot a made site does (S1); a face takes no nominal (S1b ruled no), so
+\ the audit's 34 face nominals are not written.
 
 \ ---- §3.1 the bed: grounded. Length not in the brief: 1200 guessed (open question).
 tbd part :as bed :envelope 1200 mm 200 mm 200 mm                                   ( -- part )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal 200 mm
 bed expose :kind face :as headstock-seat                                            ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :count 4 off :across 160 mm :by 160 mm
-bed expose :kind bolt-pattern :nominal Ø13 mm :as headstock-bolts                   ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal 200 mm
+bed expose :kind bolt-pattern :nominal Ø13 mm :count 4 off :across 160 mm :by 160 mm :as headstock-bolts ( part -- interface )
 bed expose :kind face :as front-way                                                 ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal 200 mm
 bed expose :kind face :as front-way-side                                            ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal 200 mm
 bed expose :kind face :as rear-way                                                  ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal 200 mm
 bed expose :kind face :as rear-way-side                                             ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal 200 mm
 bed expose :kind face :as drive-end                                                 ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :count 4 off :across 100 mm :by 100 mm
-bed expose :kind bolt-pattern :nominal Ø11 mm :as drive-bolts                       ( part -- interface )
+bed expose :kind bolt-pattern :nominal Ø11 mm :count 4 off :across 100 mm :by 100 mm :as drive-bolts ( part -- interface )
 
 \ ---- §3.1 the headstock: fabricated, wrap-around; envelope guessed (300 long, the bed's width, 250 high to clear
 \ the 150 centre height). Its spindle bore: the ~60 plain bearing (§3.1).
 tbd part :as headstock :envelope 300 mm 200 mm 250 mm                              ( -- part )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal 200 mm
 headstock expose :kind face :as base                                                ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :count 4 off :across 160 mm :by 160 mm
-headstock expose :kind bolt-pattern :nominal Ø13 mm :as feet                        ( part -- interface )
+headstock expose :kind bolt-pattern :nominal Ø13 mm :count 4 off :across 160 mm :by 160 mm :as feet ( part -- interface )
 headstock expose :kind bore :nominal Ø60 mm :fit H7 :as spindle-bearing             ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal Ø90 mm
 headstock expose :kind face :as thrust-face                                         ( part -- interface )
 
 \ ---- §3.1 the spindle: ~60 plain-bearing journal, ~35 through-bore, D1-3 Camlock nose. Envelope guessed (Ø90 x 400).
@@ -47,172 +38,126 @@ spindle expose :kind bore :nominal Ø35 mm :as through-bore                     
 \ ;;      written below as a journal at the gauge diameter (the cone-as-round row refuses a cone as a round).
 spindle expose :kind journal :nominal Ø53.975 mm :as nose-taper                     ( part -- interface )
 spindle expose :kind shoulder :nominal Ø104.8 mm :as nose-face                      ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :pcd Ø70.6 mm :count 3 off
-spindle expose :kind bolt-circle :nominal Ø11 mm :as cam-studs                      ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal Ø80 mm :pcd Ø80 mm
-spindle expose :kind face :as drive-groove                                          ( part -- interface )
+spindle expose :kind bolt-circle :nominal Ø11 mm :pcd Ø70.6 mm :count 3 off :as cam-studs ( part -- interface )
+spindle expose :kind face :pcd Ø80 mm :as drive-groove                              ( part -- interface )
 
 \ ---- the main spindle drive (§3.1 drive calculations; §8.1 spindle encoder): a motor and belt on the bed's end.
 \ Envelope guessed (250 x 200 x 300).
 tbd part :as main-drive :envelope 250 mm 200 mm 300 mm                             ( -- part )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal 200 mm
 main-drive expose :kind face :as mount-foot                                         ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :count 4 off :across 100 mm :by 100 mm
-main-drive expose :kind bolt-pattern :nominal Ø11 mm :as mount-bolts                ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal Ø80 mm :pcd Ø80 mm
-main-drive expose :kind face :as motor-groove                                       ( part -- interface )
+main-drive expose :kind bolt-pattern :nominal Ø11 mm :count 4 off :across 100 mm :by 100 mm :as mount-bolts ( part -- interface )
+main-drive expose :kind face :pcd Ø80 mm :as motor-groove                           ( part -- interface )
 
 \ ---- §3.2 the Z1 main saddle: rides the front way, located by its tongue on the way's side. Envelope guessed.
 tbd part :as saddle :envelope 300 mm 400 mm 60 mm                                  ( -- part )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal 200 mm
 saddle expose :kind face :as on-way                                                 ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal 200 mm
 saddle expose :kind face :as tongue-side                                            ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal 300 mm
 saddle expose :kind face :as cross-way                                              ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal 300 mm
 saddle expose :kind face :as cross-way-side                                         ( part -- interface )
 
 \ ---- §3.2 the rotary cross-slide: the brief's one sub-assembly is two members on the board — the slide (X on the
 \ saddle) and the rotary table (360°, §5.8 "the 360-degree rotary cross-slide already provides one horizontal
 \ orientation degree of freedom") — so the mobility can name both. "Rotary or quartering" (§3.2, §8.1): written rotary.
 tbd part :as cross-slide :envelope 300 mm 300 mm 60 mm                             ( -- part )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal 300 mm
 cross-slide expose :kind face :as on-cross-way                                      ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal 300 mm
 cross-slide expose :kind face :as gib-side                                          ( part -- interface )
 \ The table's pivot: the inverted D1-6 module nose (named by the T7 dispatch's scoreboard, not by the brief): a
 \ D1-6 taper socket up, gauge Ø106.375, its seat face, six cam studs on a Ø133.4 pcd.
 cross-slide expose :kind bore :nominal Ø106.375 mm :as pivot-socket                 ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal Ø165 mm
 cross-slide expose :kind face :as pivot-seat                                        ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :pcd Ø133.4 mm :count 6 off
-cross-slide expose :kind bolt-circle :nominal Ø14 mm :as pivot-cams                 ( part -- interface )
+cross-slide expose :kind bolt-circle :nominal Ø14 mm :pcd Ø133.4 mm :count 6 off :as pivot-cams ( part -- interface )
 
 \ §5.4, §5.6 the rotary table: a flush ground table (no T-slots), its blind clamp matrix and the dowel pair of the
 \ common standard (§5.3: an 80 x 90 block, Ø10 dowels, M10 clamps, "current packaging examples"). Ø300 guessed.
 tbd part :as rotary-table :envelope Ø300 mm 60 mm                                  ( -- part )
 rotary-table expose :kind journal :nominal Ø106.375 mm :as pivot-nose               ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal Ø165 mm
 rotary-table expose :kind face :as pivot-face                                       ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :pcd Ø133.4 mm :count 6 off
-rotary-table expose :kind bolt-circle :nominal Ø14 mm :as pivot-cams                ( part -- interface )
+rotary-table expose :kind bolt-circle :nominal Ø14 mm :pcd Ø133.4 mm :count 6 off :as pivot-cams ( part -- interface )
 \ footprint 1 (the Radford turning holder) and footprint 2 (the Huron holder): one footprint or two is open (§5.3).
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal 300 mm
 rotary-table expose :kind face :as flush-table                                      ( part -- interface )
 rotary-table expose :kind bore :nominal Ø10 mm :fit H7 :as fp1-dowel-round          ( part -- interface )
 rotary-table expose :kind bore :nominal Ø10 mm :fit H7 :as fp1-dowel-relieved       ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :count 4 off :across 60 mm :by 70 mm :thread M10x1.5
-rotary-table expose :kind bolt-pattern :nominal Ø10 mm :as fp1-clamps               ( part -- interface )
+\ ;; WAITS T7.1 (P5, `:thread` on a bolt layout): `:thread M10x1.5` on fp1-clamps — C0010 on a tbd as on a made site.
+rotary-table expose :kind bolt-pattern :nominal Ø10 mm :count 4 off :across 60 mm :by 70 mm :as fp1-clamps  ( part -- interface )
 rotary-table expose :kind bore :nominal Ø10 mm :fit H7 :as fp2-dowel-round          ( part -- interface )
 rotary-table expose :kind bore :nominal Ø10 mm :fit H7 :as fp2-dowel-relieved       ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :count 4 off :across 60 mm :by 70 mm
-rotary-table expose :kind bolt-pattern :nominal Ø10 mm :as fp2-clamps               ( part -- interface )
+rotary-table expose :kind bolt-pattern :nominal Ø10 mm :count 4 off :across 60 mm :by 70 mm :as fp2-clamps ( part -- interface )
 \ ;; GAP: rotary-table expose :kind bolt-matrix :nominal M10 :count 5 off :by 5 off :pitch 40 mm :as clamp-matrix — §5.6:
 \ ;;      "a standard clamp matrix" over the table; a bolt-pattern is four on a rectangle, one footprint's.
 
 \ ---- §4, §5.3 the Radford-style drop-in turning holder: the common footprint (80 x 90), dowels, clamps.
 tbd part :as radford-holder :envelope 80 mm 90 mm 70 mm                            ( -- part )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal 80 mm
 radford-holder expose :kind face :as seat                                           ( part -- interface )
 radford-holder expose :kind journal :nominal Ø10 mm :fit m6 :as dowel-round         ( part -- interface )
 radford-holder expose :kind journal :nominal Ø10 mm :fit m6 :as dowel-relieved      ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :count 4 off :across 60 mm :by 70 mm
-radford-holder expose :kind bolt-pattern :nominal Ø11 mm :as clamps                 ( part -- interface )
+radford-holder expose :kind bolt-pattern :nominal Ø11 mm :count 4 off :across 60 mm :by 70 mm :as clamps ( part -- interface )
 
 \ ---- §5.1 the common modular drop-in holder: the same footprint; here the fixed Radford base of §5.8's direct-mount
 \ mode ("a simple fixed Radford base accepting the same cartridges"), the alternative to the Huron holder.
 tbd part :as common-holder :envelope 80 mm 90 mm 60 mm                             ( -- part )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal 80 mm
 common-holder expose :kind face :as seat                                            ( part -- interface )
 common-holder expose :kind journal :nominal Ø10 mm :fit m6 :as dowel-round          ( part -- interface )
 common-holder expose :kind journal :nominal Ø10 mm :fit m6 :as dowel-relieved       ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :count 4 off :across 60 mm :by 70 mm
-common-holder expose :kind bolt-pattern :nominal Ø11 mm :as clamps                  ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal Ø120 mm
+common-holder expose :kind bolt-pattern :nominal Ø11 mm :count 4 off :across 60 mm :by 70 mm :as clamps ( part -- interface )
 common-holder expose :kind face :as receiver-face                                   ( part -- interface )
 
 \ ---- §5.8 the Huron-derived articulated holder: the common footprint below; one tilt joint (the single-tilt study
 \ arrangement, preferred) between its base and its output body: broad ground swivel faces about a horizontal axis.
 \ Two members on the board, so the tilt is a freedom. Envelopes guessed.
 tbd part :as huron-base :envelope 80 mm 90 mm 120 mm                               ( -- part )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal 80 mm
 huron-base expose :kind face :as seat                                               ( part -- interface )
 huron-base expose :kind journal :nominal Ø10 mm :fit m6 :as dowel-round             ( part -- interface )
 huron-base expose :kind journal :nominal Ø10 mm :fit m6 :as dowel-relieved          ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :count 4 off :across 60 mm :by 70 mm
-huron-base expose :kind bolt-pattern :nominal Ø11 mm :as clamps                     ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal Ø160 mm
+huron-base expose :kind bolt-pattern :nominal Ø11 mm :count 4 off :across 60 mm :by 70 mm :as clamps ( part -- interface )
 huron-base expose :kind face :as swivel-face                                        ( part -- interface )
 huron-base expose :kind bore :nominal Ø40 mm :as swivel-pivot                       ( part -- interface )
 tbd part :as huron-output :envelope Ø160 mm 60 mm                                  ( -- part )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal Ø160 mm
 huron-output expose :kind face :as swivel-face                                      ( part -- interface )
 huron-output expose :kind journal :nominal Ø40 mm :as swivel-pivot                  ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal Ø160 mm
 huron-output expose :kind face :as carrier-face                                     ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :pcd Ø140 mm :count 6 off
-huron-output expose :kind bolt-circle :nominal Ø9 mm :as carrier-bolts              ( part -- interface )
+huron-output expose :kind bolt-circle :nominal Ø9 mm :pcd Ø140 mm :count 6 off :as carrier-bolts ( part -- interface )
 
 \ ---- §5.8, §6 the common powered carrier (the terminal powered cradle, §5.9.4): 1.5 kW motor, encoder; the spindle
 \ receiver (§5.9: broad ground face, large concentric pilot or taper, positive angular orientation, axial retention).
 tbd part :as powered-carrier :envelope 200 mm 160 mm 200 mm                        ( -- part )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal Ø160 mm
 powered-carrier expose :kind face :as huron-face                                    ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :pcd Ø140 mm :count 6 off
-powered-carrier expose :kind bolt-circle :nominal Ø9 mm :as huron-bolts             ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal Ø120 mm
+powered-carrier expose :kind bolt-circle :nominal Ø9 mm :pcd Ø140 mm :count 6 off :as huron-bolts ( part -- interface )
 powered-carrier expose :kind face :as receiver-face                                 ( part -- interface )
 \ ;; GAP: powered-carrier expose :kind taper :nominal Ø80 mm :angle 8 deg :as receiver-register — §5.9 "a large
 \ ;;      concentric pilot or taper"; the cone-as-round row; written as a pilot bore.
 powered-carrier expose :kind bore :nominal Ø80 mm :fit H6 :as receiver-register     ( part -- interface )
 powered-carrier expose :kind bore :nominal Ø8 mm :fit H7 :as receiver-orient        ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :pcd Ø100 mm :count 4 off
-powered-carrier expose :kind bolt-circle :nominal Ø8.5 mm :as receiver-retention    ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal Ø50 mm :pcd Ø50 mm
-powered-carrier expose :kind face :as motor-pulley                                  ( part -- interface )
+powered-carrier expose :kind bolt-circle :nominal Ø8.5 mm :pcd Ø100 mm :count 4 off :as receiver-retention ( part -- interface )
+powered-carrier expose :kind face :pcd Ø50 mm :as motor-pulley                      ( part -- interface )
 \ ;; GAP: powered-carrier frame-at :as tcp — §5.8 "a common nominal tool-centre point (TCP), tool-vector convention
 \ ;;      and gauge reference relative to the articulated holder": no point datum, no frame.
 
 \ ---- §6.1 the QSM Mk2 gearbox and ER25 milling-spindle cassette; §6.2 the two grinder cassettes. The common external
 \ definition (§5.8): the same datum face, register, orientation and retention. Envelopes guessed.
 tbd part :as qsm-cassette :envelope 160 mm 120 mm 220 mm                           ( -- part )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal Ø120 mm
 qsm-cassette expose :kind face :as cassette-face                                    ( part -- interface )
 qsm-cassette expose :kind journal :nominal Ø80 mm :fit h6 :as register              ( part -- interface )
 qsm-cassette expose :kind journal :nominal Ø8 mm :fit m6 :as orient-pin             ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :pcd Ø100 mm :count 4 off
-qsm-cassette expose :kind bolt-circle :nominal Ø9 mm :as retention                  ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal Ø100 mm :pcd Ø100 mm
-qsm-cassette expose :kind face :as input-pulley                                     ( part -- interface )
+qsm-cassette expose :kind bolt-circle :nominal Ø9 mm :pcd Ø100 mm :count 4 off :as retention ( part -- interface )
+qsm-cassette expose :kind face :pcd Ø100 mm :as input-pulley                        ( part -- interface )
 tbd part :as large-wheel-cassette :envelope 140 mm 110 mm 160 mm                   ( -- part )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal Ø120 mm
 large-wheel-cassette expose :kind face :as cassette-face                            ( part -- interface )
 large-wheel-cassette expose :kind journal :nominal Ø80 mm :fit h6 :as register      ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :pcd Ø100 mm :count 4 off
-large-wheel-cassette expose :kind bolt-circle :nominal Ø9 mm :as retention          ( part -- interface )
+large-wheel-cassette expose :kind bolt-circle :nominal Ø9 mm :pcd Ø100 mm :count 4 off :as retention ( part -- interface )
 tbd part :as small-tool-cassette :envelope 120 mm 90 mm 160 mm                     ( -- part )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal Ø120 mm
 small-tool-cassette expose :kind face :as cassette-face                             ( part -- interface )
 small-tool-cassette expose :kind journal :nominal Ø80 mm :fit h6 :as register       ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :pcd Ø100 mm :count 4 off
-small-tool-cassette expose :kind bolt-circle :nominal Ø9 mm :as retention           ( part -- interface )
+small-tool-cassette expose :kind bolt-circle :nominal Ø9 mm :pcd Ø100 mm :count 4 off :as retention ( part -- interface )
 
 \ ---- §3.3 the Z2 rear tooling carriage on the rear way, and one rear cassette on its vertical cassette interface.
 tbd part :as rear-carriage :envelope 250 mm 200 mm 200 mm                          ( -- part )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal 200 mm
 rear-carriage expose :kind face :as on-way                                          ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal 200 mm
 rear-carriage expose :kind face :as tongue-side                                     ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal 100 mm
 rear-carriage expose :kind face :as cassette-seat                                   ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :count 4 off :across 50 mm :by 70 mm
-rear-carriage expose :kind bolt-pattern :nominal Ø10 mm :as cassette-clamps         ( part -- interface )
+rear-carriage expose :kind bolt-pattern :nominal Ø10 mm :count 4 off :across 50 mm :by 70 mm :as cassette-clamps ( part -- interface )
 tbd part :as rear-cassette :envelope 80 mm 100 mm 120 mm                           ( -- part )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :nominal 100 mm
 rear-cassette expose :kind face :as seat                                            ( part -- interface )
-\ ;; GAP (C0010, tbd offers :kind :nominal :fit only): :count 4 off :across 50 mm :by 70 mm
-rear-cassette expose :kind bolt-pattern :nominal Ø11 mm :as clamps                  ( part -- interface )
+rear-cassette expose :kind bolt-pattern :nominal Ø11 mm :count 4 off :across 50 mm :by 70 mm :as clamps ( part -- interface )
 
 \ ==== the mates. §7.1's load path, bottom up: bed, headstock and spindle, saddle, cross-slide, table, holder,
 \ articulation, carrier, cassette.
@@ -289,7 +234,7 @@ qsm-1.register carrier-1.receiver-register mate :as qsm-registered              
 qsm-1.cassette-face carrier-1.receiver-face mate :as qsm-seated                    ( interface interface -- )
 \ ;; REFUSED C0069 (over-constrained, >6 on one pair): qsm-1.orient-pin carrier-1.receiver-orient mate :as qsm-oriented
 \ ;; REFUSED C0069 (over-constrained, >6 on one pair): qsm-1.retention carrier-1.receiver-retention mate :as qsm-retained
-\ ;; REFUSED C0069 (over-constrained, >6 on one pair): qsm-1.input-pulley carrier-1.motor-pulley mate :as qsm-belt
+qsm-1.input-pulley carrier-1.motor-pulley mate :as qsm-belt                        ( interface interface -- )
 \ ;; GAP: qsm-1 gear-train :ratios 9 off — §6.1.2 the nine-ratio gearbox; the gear row; inside the tbd cassette.
 
 \ §6.2, §8.2 the grinder cassettes are alternatives in the same receiver, not parts beside the QSM.

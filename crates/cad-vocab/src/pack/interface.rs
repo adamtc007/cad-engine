@@ -298,10 +298,10 @@ impl Machine<'_> {
             (false, Some(_)) => wrong.push(named_problem("nominal", NamedWhy::Unknown)),
             (true, Some(_)) | (false, None) => {}
         }
-        // what each kind takes, beyond its size and fit; a tbd part, its kind,
-        // nominal and fit only (ruling 5 on cad-asm-002)
-        let (needs, may): (&[&str], &[&str]) = match kind {
-            _ if tbd.is_some() => (&[], &[]),
+        // what each kind takes, beyond its size and fit; a tbd part takes every
+        // slot a made site does and needs none: what it declares is held to its
+        // mate, what it leaves out is open (ruled 2026-10-27 on cad-core-023 S1)
+        let (required, may): (&[&str], &[&str]) = match kind {
             InterfaceKind::BoltCircle => (&["count", "pcd"], &["at"]),
             InterfaceKind::BoltPattern => (&["count", "across", "by"], &[]),
             // a groove's pitch circle, the face in its mid-plane (the belt
@@ -312,6 +312,7 @@ impl Machine<'_> {
             | InterfaceKind::Shoulder
             | InterfaceKind::Axis => (&[], &[]),
         };
+        let needs: &[&str] = if tbd.is_some() { &[] } else { required };
         for key in needs {
             if !named.iter().any(|n| n.key == *key) {
                 wrong.push(named_problem(key, NamedWhy::Missing));
@@ -319,9 +320,8 @@ impl Machine<'_> {
         }
         // a thread is a journal's or a bore's, at its major diameter
         if let Some(t) = thread {
-            match (kind, tbd, nominal.and_then(|l| l.value)) {
-                (_, Some(_), _) => wrong.push(named_problem("thread", NamedWhy::NotForTbd)),
-                (InterfaceKind::Journal | InterfaceKind::Bore, None, Some(d))
+            match (kind, nominal.and_then(|l| l.value)) {
+                (InterfaceKind::Journal | InterfaceKind::Bore, Some(d))
                     if (d - t.major()).abs() > 1e-9 =>
                 {
                     wrong.push(named_problem(
@@ -335,30 +335,19 @@ impl Machine<'_> {
                         },
                     ));
                 }
-                (InterfaceKind::Journal | InterfaceKind::Bore, None, _) => {}
+                (InterfaceKind::Journal | InterfaceKind::Bore, _) => {}
                 (
                     InterfaceKind::Shoulder
                     | InterfaceKind::BoltCircle
                     | InterfaceKind::BoltPattern
                     | InterfaceKind::Face
                     | InterfaceKind::Axis,
-                    None,
                     _,
                 ) => wrong.push(named_problem("thread", NamedWhy::Unknown)),
             }
         }
-        if tbd.is_some() {
-            for key in ["count", "pcd", "at", "across", "by"] {
-                if named.iter().any(|n| n.key == key) {
-                    wrong.push(named_problem(key, NamedWhy::NotForTbd));
-                }
-            }
-        }
         for key in ["count", "pcd", "at", "across", "by"] {
-            if tbd.is_none()
-                && !needs.contains(&key)
-                && !may.contains(&key)
-                && named.iter().any(|n| n.key == key)
+            if !required.contains(&key) && !may.contains(&key) && named.iter().any(|n| n.key == key)
             {
                 wrong.push(named_problem(key, NamedWhy::Unknown));
             }

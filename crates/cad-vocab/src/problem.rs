@@ -54,8 +54,6 @@ pub enum NamedWhy {
         given: String,
         ty: Ty,
     },
-    /// A placeholder part offers interfaces by kind and nominal, nothing more.
-    NotForTbd,
     /// An envelope is a diameter and a length, or three lengths.
     NotAnEnvelope,
     /// A point in the assembly is three lengths, x y z.
@@ -744,9 +742,6 @@ impl ProblemKind {
                 ),
                 NamedWhy::NotARotation => format!(
                     "`:{key}` of `{word}` is an axis, x, y or z, and an angle (`:{key} z 90 deg`), given"
-                ),
-                NamedWhy::NotForTbd => format!(
-                    "a tbd part offers interfaces by `:kind`, `:nominal` and `:fit` only: `{word}` takes no `:{key}` for one"
                 ),
                 NamedWhy::Missing => format!("`{word}` needs `:{key}`"),
                 NamedWhy::Carried => format!(

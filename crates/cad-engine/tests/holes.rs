@@ -218,7 +218,8 @@ fn a_tbd_part_offers_interfaces_and_is_pending_wherever_it_is_asked() {
         cap.resolution.starts_with("pending: the part itself"),
         "{cap:?}"
     );
-    // a tbd part offers kind, nominal and fit (ruling 5 on cad-asm-002), nothing more
+    // a tbd part offers kind, nominal and fit (ruling 5 on cad-asm-002), and every
+    // slot a made site of its kind takes (cad-core-023 S1): a bore takes no count
     let r = check(
         &WITH_A_CAP.replace(":nominal Ø40 mm", ":nominal Ø40 mm :fit H7"),
         &Lexicon::base().expect("lexicon"),
@@ -231,7 +232,7 @@ fn a_tbd_part_offers_interfaces_and_is_pending_wherever_it_is_asked() {
     assert!(
         r.problems().iter().any(|p| matches!(
             &p.kind,
-            ProblemKind::NamedValue { key, why: NamedWhy::NotForTbd, .. } if key == "count"
+            ProblemKind::NamedValue { key, why: NamedWhy::Unknown, .. } if key == "count"
         )),
         "{:?}",
         r.problems()

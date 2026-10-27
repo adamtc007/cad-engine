@@ -30,7 +30,6 @@ pub cad_vocab::api::check::NamedWhy::NotAThread::given: alloc::string::String
 pub cad_vocab::api::check::NamedWhy::NotAThread::why: alloc::string::String
 pub cad_vocab::api::check::NamedWhy::NotAnAxis(alloc::string::String)
 pub cad_vocab::api::check::NamedWhy::NotAnEnvelope
-pub cad_vocab::api::check::NamedWhy::NotForTbd
 pub cad_vocab::api::check::NamedWhy::NotOneOf
 pub cad_vocab::api::check::NamedWhy::NotOneOf::given: alloc::string::String
 pub cad_vocab::api::check::NamedWhy::NotOneOf::ty: cad_vocab::api::read::Ty

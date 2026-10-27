@@ -104,13 +104,10 @@ screw expose :kind journal :nominal Ø16 mm :thread Tr16x4 :as span
 ",
         &lexicon(),
     );
-    assert!(
-        messages(&r)
-            .iter()
-            .any(|x| x.contains("takes no `:thread` for one")),
-        "{:?}",
-        r.problems()
-    );
+    // a tbd part takes the slots a made site does (cad-core-023 S1): its
+    // thread is offered, held to its mate's as a made journal's is
+    assert!(r.is_clean(), "{:?}", r.problems());
+    assert!(r.offers()[0].thread.is_some(), "{:?}", r.offers());
 }
 
 /// What a threaded screw and a nut offer, as their own files would.
