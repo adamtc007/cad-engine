@@ -587,6 +587,24 @@ fn main() {
         ),
         "1.1.4 (the spindle's keyway), cad-core-003",
     );
+    // register v0.5 (T6.6, cad-core-019): a keyway from a turned part's bore,
+    // and a groove turned through a pad
+    row(
+        "cut into a revolve from its bore (a keyway in a hub)",
+        "rectangle along the axis, from the bore into the hub",
+        &or_gap(entry(lathe, &[Step::Keyway]).map(fixed)),
+        &format!(
+            "the solid's first feature a revolve and the bore a groove from its axis, on its plane, over the keyway's whole length; a rectangle along the axis cut from the bore outward, its floor across the bore's wall and short of the hub's outside; open at both ends of the bore; clear of the seam; apart from every other earlier cut; {lathe_cut}"
+        ),
+        "1.1.4 (the drive's and the motor's pulleys: `cad-engine/tests/catalogue.rs`), register v0.5 REG-A3 as ratified on cad-core-019, cad-core-019",
+    );
+    row(
+        "groove into a pad (a bore turned end to end)",
+        "a rectangle with one side on the axis: a cylinder",
+        &or_gap(entry(BOX, &through(circle)).map(fixed)),
+        "the body one pad of one rectangle with nothing after it but cuts; the axis a frame axis; the cylinder strictly inside the box's two end faces and spanning it; apart from every earlier cut, counted outline by outline (REG-A2): a through circle",
+        "1.1.4 (the bearing blocks' and the half-nut's bores: `cad-engine/tests/catalogue.rs`), register v0.5 REG-A1, cad-core-019",
+    );
     // decided before any delta is asked for, by the checker
     for (operation, class, decision, verified) in [
         (
