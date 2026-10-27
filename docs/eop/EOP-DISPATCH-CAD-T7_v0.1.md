@@ -4,7 +4,7 @@
 - **Intent document:** `docs/eop/EOP-VS-CAD-DSL-001_…md` — Intent (amended 2026-10-26: the proving case is the owner's toolroom lathe); Laws 8, 10, 13; "Joints by mate pair"; "Explicit gaps (Law 8)" (the nine T7 rows).
 - **The design's own brief:** `docs/eop/EOP-VS-TOOLROOM-LATHE-001_v0.3.md` (Fabricated Precision Toolroom Lathe, V&S v0.3, 22 August 2026). It is the *design's* intent, as a `.cad` file is source — not intent about the DSL, which stays in the one DSL V&S. The brief is the owner's: a session never changes a figure in it; a figure the brief leaves "approximately" is a `tbd` nominal until the owner rules, and the ruling goes into the brief's revision record by the owner.
 - **Owner ruling (Adam, 2026-10-26):** "make this the target V&S for the lathe." The generic lathe of T6 (`examples/lathe.cad`) stays as the regression corpus and the README's first demo; the toolroom lathe is the proving case from here.
-- **Sequencing (owner to confirm at T6 exit):** T7 runs on FreeCAD before Fusion (T5.4/T5.5) is un-parked — one substrate earns the words, then Fusion proves them on a machine someone means to build. If the owner rules otherwise, T5 resumes first and T7 follows.
+- **Sequencing — ruled (Adam, 2026-10-27): "T7 first."** T7 runs on FreeCAD; Fusion (T5.4/T5.5) stays parked until the T7 exit — one substrate earns the words, then Fusion proves them on a machine someone means to build.
 - **Rules that bind:** AGENTS rules 3, 7, 12, 14, 15, 16, 17; the 20-minute box is a STOP rule; sessions do not push; no `#[allow]`; red-then-green; one commit per step. The lexicon grows **by ruling only**: every word below is ruled here or at its item's entry, never found.
 - **Receipts:** `cad-core-02N`, the T4 format.
 
