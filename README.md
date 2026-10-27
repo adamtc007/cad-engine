@@ -14,7 +14,7 @@
 
 — Adam Cearns, 2026-10-26 ([Vision & Scope](docs/eop/EOP-VS-CAD-DSL-001_FreeCAD-Domain-DSL_Vision-and-Scope.md#intent): Intent and Vision)
 
-[![The lathe's general arrangement: three views at 1:5 on an A3 sheet, a balloon on each instance, the bill as a table](demos/lathe/ga.svg)](demos/lathe/ga.pdf)
+[![The lathe's general arrangement: three views at 1:5 on an A3 sheet, a balloon on each of seven instances; the bill is its second sheet](demos/lathe/ga.svg)](demos/lathe/ga.pdf)
 
 ## What this is
 
