@@ -45,7 +45,7 @@ screw-1.handwheel-end expose :kind journal :as handwheel-end                ( in
 \ modelled, Law 8, so the callout is the thread's only drawing; T6.6). Written out as DXF.
 bom                                                                                       ( -- )
 sheet :size A3 :title "Feed" :number "FD-ASM-001" :revision "A" :date "2026-10-25" :drawn-by "cad-engine" :as drawing  ( -- sheet )
-assembly drawing views :from front top right :scale 1:5 :at 70 mm 230 mm :as feed-views  ( assembly sheet -- views )
+assembly drawing views :from front top right :scale 1:5 :at 85 mm 230 mm :as feed-views  ( assembly sheet -- views )
 left-block-1 feed-views front-of balloon :item auto :as left-block-balloon               ( instance view -- )
 right-block-1 feed-views front-of balloon :item auto :as right-block-balloon             ( instance view -- )
 screw-1 feed-views front-of balloon :item auto :as screw-balloon                         ( instance view -- )
