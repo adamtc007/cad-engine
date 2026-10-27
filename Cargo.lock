@@ -44,7 +44,7 @@ dependencies = [
 
 [[package]]
 name = "board-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "blake3",
 ]
@@ -63,14 +63,14 @@ checksum = "fc652a48c352aef3ea3aed32080501cf3ef6ed5da78602a020c991775b0aff04"
 
 [[package]]
 name = "cad-board"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "board-core",
 ]
 
 [[package]]
 name = "cad-engine"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cad-board",
  "cad-freecad",
@@ -81,7 +81,7 @@ dependencies = [
 
 [[package]]
 name = "cad-freecad"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cad-board",
  "cad-engine",
@@ -92,7 +92,7 @@ dependencies = [
 
 [[package]]
 name = "cad-fusion"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cad-board",
  "cad-inspect",
@@ -102,14 +102,14 @@ dependencies = [
 
 [[package]]
 name = "cad-inspect"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "blake3",
 ]
 
 [[package]]
 name = "cad-lower"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cad-board",
  "cad-vocab",
@@ -117,7 +117,7 @@ dependencies = [
 
 [[package]]
 name = "cad-mcp"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cad-board",
  "cad-engine",
@@ -131,7 +131,7 @@ dependencies = [
 
 [[package]]
 name = "cad-vocab"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cad-board",
  "cad-vocab",

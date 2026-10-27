@@ -51,7 +51,7 @@ conformance report. In Zed's `settings.json`:
 ```json
 "context_servers": {
   "cad-mcp": {
-    "command": "/path/to/cad-engine-0.1.0-macos-arm64/cad-mcp",
+    "command": "/path/to/cad-engine-0.2.0-macos-arm64/cad-mcp",
     "args": []
   }
 }

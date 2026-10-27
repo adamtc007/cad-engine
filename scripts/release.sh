@@ -9,7 +9,8 @@
 #    and refuses to package if any fact differs;
 # 3. stages the binary, examples/, demos/, substrate/, conformance/ (the facts and
 #    this run's report), the README, the licences and the server's page, with the
-#    release notes filled in from scripts/release-notes.template.md, and draws the five
+#    release notes filled in from scripts/release-notes.template.md (their body RELEASES.md's
+#    section for this version, where the template leaves the owner's words), and draws the five
 #    sub-assemblies' sheets (SVG and PDF) into demos/lathe/sheets/ by `cad-mcp render`;
 # 4. writes target/package/cad-engine-<version>-macos-<arch>.tar.gz and its SHA-256;
 # 5. runs every demo from the staged tree (`cad-mcp demo all`), as a reader of the
@@ -84,6 +85,15 @@ r = open(os.environ["REPORT"]).read().split("\n", 1)[1].strip()
 for k in ("VERSION", "COMMIT", "RUSTC", "MACOS", "ARCH", "FREECAD", "OCCT"):
     t = t.replace("{{" + k + "}}", os.environ[k])
 t = t.replace("{{CONFORMANCE}}", r)
+# the body: RELEASES.md'"'"'s section for this version, its heading and its draft marker left out
+sec = open("RELEASES.md").read().split("\n## v" + os.environ["VERSION"] + " ", 1)
+if len(sec) != 2:
+    sys.exit("release: RELEASES.md has no section for v" + os.environ["VERSION"])
+body = sec[1].split("\n", 1)[1].split("\n## v", 1)[0].strip()
+owner = "<!-- The owner'"'"'s words: what this release is, for the FreeCAD forum and Discord. -->"
+if owner not in t:
+    sys.exit("release: the template has no place for the notes'"'"' body")
+t = t.replace(owner, owner + "\n\n" + body)
 open(sys.argv[2], "w").write(t)
 ' scripts/release-notes.template.md "$stage/RELEASE-NOTES.md"
 
