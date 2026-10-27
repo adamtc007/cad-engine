@@ -34,6 +34,7 @@ ROOT = Path(__file__).resolve().parent.parent
 EXAMPLES = ROOT / "examples"
 MAP = ROOT / "crates/cad-engine/tests/impact.toml"
 KERNEL_ROOT = "cad-freecad"
+RULE8 = "crates/cad-freecad/tests/rule8.rs"
 
 # A gate script touched runs its own --self-test only; one with none is syntax-checked.
 SELF_TESTS = {
@@ -210,6 +211,10 @@ def reach(paths, m):
                     picked.setdefault(owner, set()).update(users)
             continue
         crate_touched(owner)
+    # rule 8 (cad-freecad's tests/rule8.rs) scans every crate's source for the kernel's name:
+    # any crate source touched sends it (cad-core-020 ran red at check-item, not check-step)
+    if any(p.startswith("crates/") for p in paths) and (ROOT / RULE8).is_file():
+        picked.setdefault(KERNEL_ROOT, set()).add(Path(RULE8).stem)
     for n in whole:
         picked.pop(n, None)
     return {"crates": whole, "tests": picked, "self_tests": selfs,
@@ -275,9 +280,10 @@ def self_test():
     # A leaf crate: only it and its direct dependents test.
     r = reach(["crates/board-core/src/lib.rs"], m)
     expect("board-core (no dependencies): it and cad-board, its one direct dependent",
-           r["crates"] == {"board-core", "cad-board"} and not r["tests"])
+           r["crates"] == {"board-core", "cad-board"} and r["tests"] == {KERNEL_ROOT: {"rule8"}})
     r = reach(["crates/cad-fusion/src/api.rs"], m)
-    expect("cad-fusion (no dependents): only it", r["crates"] == {"cad-fusion"} and not r["tests"])
+    expect("cad-fusion (no dependents): only it, and rule 8",
+           r["crates"] == {"cad-fusion"} and r["tests"] == {KERNEL_ROOT: {"rule8"}})
     r = reach(["crates/cad-lower/src/lib.rs"], m)
     expect("cad-lower: it and its direct dependents, not their dependents (cad-mcp)",
            r["crates"] == {"cad-lower", *m["crates"]["cad-lower"]["dependents"]}
@@ -290,10 +296,21 @@ def self_test():
     r = reach(["receipts/inbox/x.md", "docs/eop/y.md"], m)
     expect("documents: nothing runs", not r["crates"] and not r["tests"] and not r["self_tests"])
     r = reach(["crates/cad-engine/tests/feed.rs"], m)
-    expect("a touched test file runs by name", r["tests"] == {"cad-engine": {"feed"}} and not r["crates"])
+    expect("a touched test file runs by name, and rule 8",
+           r["tests"] == {"cad-engine": {"feed"}, KERNEL_ROOT: {"rule8"}} and not r["crates"])
     r = reach(["crates/cad-engine/tests/no_such_test.rs", "crates/cad-engine/tests/feed.rs"], m)
     expect("a removed test file is no test to run (cad-core-016: spindle_edits renamed)",
-           r["tests"] == {"cad-engine": {"feed"}} and not r["crates"])
+           r["tests"] == {"cad-engine": {"feed"}, KERNEL_ROOT: {"rule8"}} and not r["crates"])
+
+    # Rule 8 (cad-core-021 step 6): any crate source may name the kernel, so every touched path
+    # under crates/ sends cad-freecad's rule-8 scan, whatever else it reaches.
+    for path in ["crates/cad-vocab/tests/owner_text.rs", "crates/cad-fusion/src/api.rs",
+                 "crates/board-core/src/lib.rs", "crates/cad-engine/tests/feed.rs"]:
+        r = reach([path], m)
+        expect(f"{path}: the rule-8 scan runs",
+               "cad-freecad" in r["crates"] or "rule8" in r["tests"].get("cad-freecad", set()))
+    r = reach(["receipts/inbox/x.md", "examples/bed.cad"], m)
+    expect("no crate source touched: no rule-8 scan", "rule8" not in r["tests"].get("cad-freecad", set()))
 
     print(f"impact --self-test: {'red, ' + str(len(fails)) + ' failed' if fails else 'green'}")
     return 1 if fails else 0
