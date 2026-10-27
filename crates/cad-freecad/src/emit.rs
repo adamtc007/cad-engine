@@ -458,6 +458,7 @@ fn emit_drawing(w: &mut String, d: &Drawing, source: &[&str]) {
                     "revision_index" => &p.revision,
                     "date_of_issue" => &p.date,
                     "part_material" => &p.material,
+                    "sheet_number" => &p.page,
                     _ => "",
                 };
                 format!("'{f}': {}", py_str(text))

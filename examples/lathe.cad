@@ -69,7 +69,7 @@ bom                                                                         ( --
 
 \ The drawing: the lathe on an A3 sheet as a third-angle group at 1:5, a balloon on each instance showing its item;
 \ the bill as a table on a second A3 sheet of the GA (cad-core-021: on the first it ran past the frame). DXF headless.
-sheet :size A3 :title "Lathe" :number "LA-ASM-001" :revision "A" :date "2026-10-24" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+sheet :size A3 :title "Lathe" :number "LA-ASM-001" :revision "A" :date "2026-10-24" :drawn-by "cad-engine" :page "1 of 2" :as drawing  ( -- sheet )
 assembly drawing views :from front top right :scale 1:5 :at 130 mm 150 mm :as lathe-views  ( assembly sheet -- views )
 bed-1 lathe-views front-of balloon :item auto :as bed-balloon                            ( instance view -- )
 headstock-1 lathe-views front-of balloon :item auto :as headstock-balloon                ( instance view -- )
@@ -79,6 +79,6 @@ feed-1 lathe-views top-of balloon :item auto :as feed-balloon                   
 drive-1 lathe-views front-of balloon :item auto :as drive-balloon                        ( instance view -- )
 drive-pulley-1 lathe-views front-of balloon :item auto :as drive-pulley-balloon          ( instance view -- )
 drawing export :as dxf :to lathe.dxf                                                      ( sheet -- )
-sheet :size A3 :title "Lathe, parts list" :number "LA-ASM-001" :revision "A" :date "2026-10-27" :drawn-by "cad-engine" :as bill  ( -- sheet )
+sheet :size A3 :title "Lathe, parts list" :number "LA-ASM-001" :revision "A" :date "2026-10-27" :drawn-by "cad-engine" :page "2 of 2" :as bill  ( -- sheet )
 bill bom-table :at 120 mm 180 mm :as parts-list                                           ( sheet -- )
 bill export :as dxf :to lathe-bill.dxf                                                    ( sheet -- )

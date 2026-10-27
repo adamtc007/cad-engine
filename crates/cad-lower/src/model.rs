@@ -313,6 +313,8 @@ pub struct Page {
     /// The date as the source wrote it.
     pub date: String,
     pub material: String,
+    /// Which sheet of the drawing this is, as written ("1 of 2").
+    pub page: String,
     /// `1:2`, or `AS SHOWN` where the views are not all at one scale; blank
     /// for a sheet with no view.
     pub scale: String,

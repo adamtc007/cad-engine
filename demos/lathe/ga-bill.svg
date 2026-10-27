@@ -144,7 +144,7 @@
      <tspan xml:space="preserve">2026-10-27</tspan>
     </text>
     <text freecad:autofill="sheet" freecad:editable="sheet_number" id="sheet_number_data_field" style="text-align:center;text-anchor:middle" x="400" y="284.2">
-     <tspan xml:space="preserve"/>
+     <tspan xml:space="preserve">2 of 2</tspan>
     </text>
     <text freecad:editable="language_code" id="language_code_data_field" style="text-align:center;text-anchor:middle" x="320" y="284.2">
      <tspan xml:space="preserve"/>

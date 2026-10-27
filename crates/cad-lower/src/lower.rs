@@ -599,6 +599,7 @@ pub(crate) fn lower_drawing(
             revision: block.revision.clone().unwrap_or_default(),
             date: block.date.clone().unwrap_or_default(),
             material: block.material.clone().unwrap_or_default(),
+            page: block.page.clone().unwrap_or_default(),
             scale: sheet_scale(board, id),
         });
     }

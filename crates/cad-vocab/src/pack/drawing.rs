@@ -73,6 +73,7 @@ impl Machine<'_> {
                     revision: named_text(named, "revision"),
                     date: named_text(named, "date"),
                     material: named_text(named, "material"),
+                    page: named_text(named, "page"),
                 };
                 let made = self.board.add(Sheet::new(path.clone(), size));
                 match made.and_then(|id| self.board.record_fact(id, title_block).map(|()| id)) {

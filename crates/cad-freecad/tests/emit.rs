@@ -469,6 +469,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
                 revision: "A".into(),
                 date: "2026-10-22".into(),
                 material: String::new(),
+                page: "1 of 1".into(),
             }],
             groups: vec![ProjGroup {
                 name: "views".into(),
@@ -727,6 +728,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
         // the revision and the date as written, never the clock's (cad-asm-000 ruling 2)
         "'revision_index': 'A', ",
         "'date_of_issue': '2026-10-22', ",
+        "'sheet_number': '1 of 1', ",
         "'part_material': ''}",
         "'approval_person': '', ",
         "v.Source = [doc.getObject('Part')]\n",

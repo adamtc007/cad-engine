@@ -42,7 +42,7 @@ fn lathe_then() -> String {
     swapped(
         LATHE,
         &[(
-            "sheet :size A3 :title \"Lathe, parts list\" :number \"LA-ASM-001\" :revision \"A\" :date \"2026-10-27\" :drawn-by \"cad-engine\" :as bill  ( -- sheet )\nbill bom-table :at 120 mm 180 mm :as parts-list                                           ( sheet -- )\nbill export :as dxf :to lathe-bill.dxf                                                    ( sheet -- )\n",
+            "sheet :size A3 :title \"Lathe, parts list\" :number \"LA-ASM-001\" :revision \"A\" :date \"2026-10-27\" :drawn-by \"cad-engine\" :page \"2 of 2\" :as bill  ( -- sheet )\nbill bom-table :at 120 mm 180 mm :as parts-list                                           ( sheet -- )\nbill export :as dxf :to lathe-bill.dxf                                                    ( sheet -- )\n",
             "drawing bom-table :at 120 mm 45 mm :as parts-list\n",
         )],
     )

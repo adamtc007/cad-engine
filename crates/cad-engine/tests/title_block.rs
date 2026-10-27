@@ -2,7 +2,8 @@
 //! `EditableTexts` carries the sheet's title, number, drawn-by and the scale
 //! of its views, and every other field the template offers is written blank,
 //! so nothing is left as the template shipped it. The SVG itself (the GUI
-//! renderer's) is asserted in cad-freecad's render tests.
+//! renderer's) is asserted in cad-freecad's render tests. A sheet's `:page`
+//! is its Sheet field, `sheet_number` (cad-core-021-R4 ruling 3).
 
 #![allow(
     clippy::unwrap_used,
@@ -17,7 +18,10 @@
 
 mod common;
 
-use cad_engine::api::{build::build, outcome::Status};
+use cad_engine::api::{
+    build::{Persistent, build, build_file_with},
+    outcome::Status,
+};
 use std::path::Path;
 
 const SOURCE: &str = include_str!("../../../examples/spindle-housing-drawing.cad");
@@ -66,4 +70,27 @@ fn the_template_carries_the_sheets_texts_and_nothing_as_shipped() {
     ] {
         assert!(!doc.contains(shipped), "{shipped} is in the document");
     }
+}
+
+/// The lathe's GA is two sheets of one number: each says which it is, in the
+/// template's Sheet field (cad-core-021-R4 ruling 3, cad-core-022 step 0).
+#[test]
+fn the_lathe_gas_two_sheets_say_which_sheet_each_is() {
+    let src = Path::new("../../examples/lathe.cad");
+    let out = Path::new("target/engine-out/title-block-lathe");
+    let _ = std::fs::remove_dir_all(out);
+    let o = build_file_with(src, &Persistent::new(), out);
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    let doc = common::normalised(&out.join("Assembly.FCStd"))
+        .into_iter()
+        .find(|(n, _)| n == "Document.xml")
+        .expect("Document.xml")
+        .1;
+    let key = "<Item key=\"sheet_number\" value=\"";
+    let pages: Vec<&str> = doc
+        .split(key)
+        .skip(1)
+        .map(|rest| rest.split('"').next().expect("closing quote"))
+        .collect();
+    assert_eq!(pages, ["1 of 2", "2 of 2"]);
 }

@@ -2288,6 +2288,7 @@ pub cad_board::api::drawing::TitleBlock::date: core::option::Option<alloc::strin
 pub cad_board::api::drawing::TitleBlock::drawn_by: core::option::Option<alloc::string::String>
 pub cad_board::api::drawing::TitleBlock::material: core::option::Option<alloc::string::String>
 pub cad_board::api::drawing::TitleBlock::number: core::option::Option<alloc::string::String>
+pub cad_board::api::drawing::TitleBlock::page: core::option::Option<alloc::string::String>
 pub cad_board::api::drawing::TitleBlock::revision: core::option::Option<alloc::string::String>
 pub cad_board::api::drawing::TitleBlock::title: core::option::Option<alloc::string::String>
 impl core::clone::Clone for cad_board::api::drawing::TitleBlock

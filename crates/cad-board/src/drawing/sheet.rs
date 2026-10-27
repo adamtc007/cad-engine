@@ -180,6 +180,8 @@ pub struct TitleBlock {
     pub revision: Option<String>,
     pub date: Option<String>,
     pub material: Option<String>,
+    /// Which sheet of the drawing this is, as written ("1 of 2").
+    pub page: Option<String>,
 }
 
 /// A sheet: a name, a size and its title block.

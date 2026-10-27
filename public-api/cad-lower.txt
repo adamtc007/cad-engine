@@ -240,6 +240,7 @@ pub cad_lower::api::drawing::Page::drawn_by: alloc::string::String
 pub cad_lower::api::drawing::Page::material: alloc::string::String
 pub cad_lower::api::drawing::Page::name: alloc::string::String
 pub cad_lower::api::drawing::Page::number: alloc::string::String
+pub cad_lower::api::drawing::Page::page: alloc::string::String
 pub cad_lower::api::drawing::Page::revision: alloc::string::String
 pub cad_lower::api::drawing::Page::scale: alloc::string::String
 pub cad_lower::api::drawing::Page::size: cad_lower::api::drawing::PageSize

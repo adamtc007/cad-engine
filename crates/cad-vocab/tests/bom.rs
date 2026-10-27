@@ -98,6 +98,20 @@ fn a_sheet_carries_its_revision_date_and_material_as_written() {
     assert_eq!(block.date.as_deref(), Some("2026-10-22"));
     assert_eq!(block.material.as_deref(), Some("cast iron"));
     assert_eq!(block.number.as_deref(), Some("SH-ASM-001"));
+    assert_eq!(block.page, None);
+}
+
+/// A sheet's `:page` is which sheet of the drawing it is, as written
+/// (cad-core-021-R4 ruling 3).
+#[test]
+fn a_sheet_carries_its_page_as_written() {
+    let src =
+        "sheet :size A3 :title \"Lathe\" :number \"LA-ASM-001\" :page \"1 of 2\" :as drawing\n";
+    let r = check(src, &lexicon());
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let b = r.board();
+    let block = b.get(b.iter::<SheetId>()[0]).unwrap().title_block().clone();
+    assert_eq!(block.page.as_deref(), Some("1 of 2"));
 }
 
 /// An interface's nominal may be the author's choice: a choice point named
