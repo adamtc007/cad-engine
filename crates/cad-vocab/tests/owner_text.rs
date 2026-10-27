@@ -18,7 +18,23 @@
 use cad_vocab::api::lexicon::Lexicon;
 use std::collections::BTreeSet;
 
-const VS: &str = "../../docs/eop/EOP-VS-CAD-DSL-001_FreeCAD-Domain-DSL_Vision-and-Scope.md";
+/// The V&S, by its id: the one `docs/eop/EOP-VS-CAD-DSL-001_*.md` (its full
+/// name carries the substrate's, which rule 8 keeps out of every crate but
+/// cad-freecad).
+fn vs() -> String {
+    let dir = format!("{}/../../docs/eop", env!("CARGO_MANIFEST_DIR"));
+    let path = std::fs::read_dir(&dir)
+        .unwrap()
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .find(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.starts_with("EOP-VS-CAD-DSL-001_") && n.ends_with(".md"))
+        })
+        .expect("the V&S in docs/eop");
+    std::fs::read_to_string(path).unwrap()
+}
 
 /// The joint rows the mate table reads (`cad-board` `solve::joint` and
 /// `Mating::joint`), each with the words one sentence of the paragraph must
@@ -89,8 +105,7 @@ fn paragraph<'a>(text: &'a str, title: &str) -> &'a str {
 
 /// What the V&S does not name today, as `word <name>` and `joint <row>`.
 fn missing() -> BTreeSet<String> {
-    let path = format!("{}/{VS}", env!("CARGO_MANIFEST_DIR"));
-    let vs = std::fs::read_to_string(&path).unwrap();
+    let vs = vs();
     let lexicon = section(&vs, "Lexicon model");
     let mut out = BTreeSet::new();
     for v in Lexicon::base().unwrap().vocabulary(None) {
