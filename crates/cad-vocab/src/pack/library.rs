@@ -261,6 +261,11 @@ pub(crate) fn with_lets(
     lex: &crate::lexicon::Lexicon,
     problems: &mut Vec<crate::problem::Problem>,
 ) -> Vec<Token> {
+    // a library checked as a file of its own: its lets checked as `library`
+    // checks them, standing for nothing in it
+    if let Some(rest) = as_library(&tokens, problems) {
+        return rest;
+    }
     // the names the design labels, and where
     let mut labelled: HashMap<String, Loc> = HashMap::new();
     for pair in tokens.windows(2) {
@@ -321,4 +326,64 @@ pub(crate) fn with_lets(
         out.push(t);
     }
     out
+}
+
+/// Whether the tokens are a library's (comments, definitions and `let`s,
+/// with one `let` at least): its tokens without the `let` lines, those
+/// checked (a refusal is a C0082 at the line); `None` for a design.
+fn as_library(tokens: &[Token], problems: &mut Vec<crate::problem::Problem>) -> Option<Vec<Token>> {
+    let mut depth = 0_u32;
+    let mut lets = false;
+    let mut i = 0;
+    let mut rest = Vec::with_capacity(tokens.len());
+    while let Some(t) = tokens.get(i) {
+        match &t.kind {
+            TokenKind::DefStart => depth = depth.saturating_add(1),
+            TokenKind::DefEnd => depth = depth.saturating_sub(1),
+            TokenKind::Word(w) if w == LET && depth == 0 => {
+                lets = true;
+                i = i.saturating_add(3);
+                continue;
+            }
+            TokenKind::Comment(_) => {}
+            TokenKind::Word(_)
+            | TokenKind::Literal(_)
+            | TokenKind::Choice(_)
+            | TokenKind::BareNumber
+            | TokenKind::Named(_)
+            | TokenKind::Text(_)
+            | TokenKind::Stack(_)
+                if depth > 0 => {}
+            TokenKind::Word(_)
+            | TokenKind::Literal(_)
+            | TokenKind::Choice(_)
+            | TokenKind::BareNumber
+            | TokenKind::Named(_)
+            | TokenKind::Text(_)
+            | TokenKind::Stack(_) => return None,
+        }
+        rest.push(t.clone());
+        i = i.saturating_add(1);
+    }
+    if !lets {
+        return None;
+    }
+    if let Err((line, why)) = lets_of(tokens) {
+        let Some(at) = tokens
+            .iter()
+            .find(|t| t.loc.line == line)
+            .or(tokens.first())
+            .map(|t| t.loc)
+        else {
+            return Some(rest);
+        };
+        problems.push(crate::problem::Problem::new(
+            ProblemKind::Library {
+                file: String::new(),
+                why: format!("line {line}: {why}"),
+            },
+            at,
+        ));
+    }
+    Some(rest)
 }

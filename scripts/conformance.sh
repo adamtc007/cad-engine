@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # The conformance runner (V&S "Substrate change detection", behaviour level;
 # Law 13): build every examples/*.cad and compare each one's facts and
-# normalised outputs with the recorded baseline, conformance/<version>.facts.
+# normalised outputs with the recorded baseline, conformance/<version>.facts;
+# and the toolroom corpus, examples/toolroom-lathe/*.cad, against its own,
+# conformance/<version>.toolroom.facts (cad-core-024; `--corpus t6|toolroom`
+# runs one).
 #
 #   scripts/conformance.sh --record      record the installed FreeCAD's facts
 #   scripts/conformance.sh               compare the installed FreeCAD with 1.1.4

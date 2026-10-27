@@ -290,6 +290,10 @@ files = ["crates/cad-engine/tests/common/"]
 examples = ["bearing-shell.cad", "bed.cad", "carriage-cross-slide.cad", "carriage-saddle.cad", "carriage-tool-post.cad", "carriage.cad", "drive-cap.cad", "drive-key.cad", "drive-mount.cad", "drive-pulley.cad", "drive.cad", "feed-bearing-block.cad", "feed-half-nut.cad", "feed-leadscrew.cad", "feed.cad", "headstock-housing.cad", "headstock.cad", "lathe.cad", "motor-pulley.cad", "motor-rotor.cad", "motor-stator.cad", "motor.cad", "motor.step", "nose-cap.cad", "shop.cad", "spindle-housing-drawing.cad", "spindle.cad", "tailstock-base.cad", "tailstock-body.cad", "tailstock-clamp.cad", "tailstock-quill.cad", "tailstock.cad"]
 files = ["crates/cad-engine/tests/common/"]
 
+[tests."cad-engine/toolroom"]
+examples = ["toolroom-lathe/brief.cad", "toolroom-lathe/toolroom-lathe.cad"]
+files = []
+
 [tests."cad-engine/turned"]
 examples = []
 files = []

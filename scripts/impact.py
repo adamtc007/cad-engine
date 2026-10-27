@@ -47,7 +47,7 @@ SELF_TESTS = {
 # Paths that change every build: the whole workspace is reached.
 EVERYTHING = {"Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "rust-toolchain", ".cargo/config.toml"}
 
-NAMED = re.compile(r'"(?:[^"\\]*/)?([A-Za-z0-9_.-]+\.(?:cad|step))\\?"')
+NAMED = re.compile(r'"([^"\\]*?[A-Za-z0-9_.-]+\.(?:cad|step))\\?"')
 STEM = re.compile(r'"([a-z0-9][a-z0-9-]*)"')
 BY_STEM = re.compile(r'\{[a-z_]*\}\.cad')
 PULLS = re.compile(r'^\s*(?:part|library|import)\s+"([^"]+)"', re.M)
@@ -87,7 +87,9 @@ def crates():
 
 
 def pulled(example, seen):
-    """`example` and every example file it pulls in, transitively."""
+    """`example` (its path under examples/) and every example file it pulls in,
+    transitively: a `part` / `library` / `import` line names a file beside the one
+    that writes it (examples/toolroom-lathe/ is a corpus of its own, cad-core-024)."""
     if example in seen:
         return
     path = EXAMPLES / example
@@ -96,7 +98,22 @@ def pulled(example, seen):
     seen.add(example)
     if path.suffix == ".cad":
         for name in PULLS.findall(path.read_text()):
-            pulled(Path(name).name, seen)
+            beside = (path.parent / name).resolve()
+            try:
+                pulled(beside.relative_to(EXAMPLES.resolve()).as_posix(), seen)
+            except ValueError:
+                continue
+
+
+def named_example(literal):
+    """The example a test's string literal names, as its path under examples/: the
+    part after `examples/` where the literal has it, else the literal as written,
+    else its file name; `None` where no such file is."""
+    tries = []
+    if "examples/" in literal:
+        tries.append(literal.rsplit("examples/", 1)[1])
+    tries += [literal.lstrip("./"), Path(literal).name]
+    return next((t for t in tries if (EXAMPLES / t).is_file()), None)
 
 
 def tests(crate_dir):
@@ -108,7 +125,7 @@ def tests(crate_dir):
     stems = {p.stem for p in EXAMPLES.glob("*.cad")}
     for f in sorted(tdir.glob("*.rs")):
         src = f.read_text()
-        named = {n for n in NAMED.findall(src)}
+        named = {e for n in NAMED.findall(src) if (e := named_example(n))}
         if BY_STEM.search(src):
             named |= {f"{s}.cad" for s in STEM.findall(src) if s in stems}
         seen = set()
@@ -175,7 +192,7 @@ def reach(paths, m):
             check_map = True
             continue
         if p.startswith("examples/"):
-            name = Path(p).name
+            name = p[len("examples/"):]
             for key, t in ts.items():
                 if name in t["examples"]:
                     crate, stem = key.split("/", 1)
@@ -311,6 +328,18 @@ def self_test():
                "cad-freecad" in r["crates"] or "rule8" in r["tests"].get("cad-freecad", set()))
     r = reach(["receipts/inbox/x.md", "examples/bed.cad"], m)
     expect("no crate source touched: no rule-8 scan", "rule8" not in r["tests"].get("cad-freecad", set()))
+
+    # The toolroom corpus (cad-core-024): an example is its path under examples/, so the
+    # toolroom's bed.cad is not the T6 bed's; its part and library lines resolve beside it.
+    r = reach(["examples/toolroom-lathe/bed.cad"], m)
+    eng = r["tests"].get("cad-engine", set())
+    expect("toolroom-lathe/bed.cad: the T6 bed's tests (bed, lathe_assembly) do not run",
+           not ({"bed", "lathe_assembly"} & eng))
+    r = reach(["examples/toolroom-lathe/brief.cad"], m)
+    expect("toolroom-lathe/brief.cad: the toolroom structure's test runs (it reads the brief)",
+           "toolroom" in r["tests"].get("cad-engine", set()))
+    r = reach(["examples/bed.cad"], m)
+    expect("bed.cad: the toolroom's test does not run", "toolroom" not in r["tests"].get("cad-engine", set()))
 
     print(f"impact --self-test: {'red, ' + str(len(fails)) + ' failed' if fails else 'green'}")
     return 1 if fails else 0

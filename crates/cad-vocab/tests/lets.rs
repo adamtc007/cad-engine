@@ -165,8 +165,11 @@ fn a_let_is_refused_with_why() {
         "tbd part :as bed :envelope bed-length bed-width bed-height\nlibrary \"brief.cad\"\n",
     );
     assert!(codes(&r).contains(&"C0004"), "{:?}", r.problems());
-    // and a let is a library's: written in a design, it is no word (yet)
-    let r = check("let centre-height 150 mm\n", &Lexicon::base().unwrap());
+    // and a let is a library's: written in a design, beside its own lines, it is no word (yet)
+    let r = check(
+        "let centre-height 150 mm\nxy sketch s :at 0 mm\n",
+        &Lexicon::base().unwrap(),
+    );
     assert!(r.has_errors(), "{:?}", r.problems());
 }
 
@@ -190,4 +193,17 @@ fn a_let_the_design_labels_is_refused_not_rebound() {
         "library \"brief.cad\"\nxy sketch bed-width :at 0 mm\n  origin 10 mm 10 mm rect\nend-sketch\n",
     );
     assert_eq!(codes(&r)[0], "C0019", "{:?}", r.problems());
+}
+
+/// A library checked as a file of its own (the conformance corpus builds
+/// every file): its `let`s are checked as `library` checks them and stand for
+/// nothing in it; a `let` beside a design's own lines is still refused.
+#[test]
+fn a_library_of_lets_checks_as_a_library() {
+    let r = check(BRIEF, &Lexicon::base().unwrap());
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let r = check("let h 10 mm\nlet h 12 mm\n", &Lexicon::base().unwrap());
+    assert_eq!(codes(&r), ["C0082"], "{:?}", r.problems());
+    let r = check("let h 10 mm\ntbd part :as bed\n", &Lexicon::base().unwrap());
+    assert!(r.has_errors(), "{:?}", r.problems());
 }

@@ -10,8 +10,14 @@
 //! what its writer makes up afresh on every run taken out (its dates and its
 //! ids), each as a digest.
 //!
-//!     conformance --record          write conformance/<version>.facts
-//!     conformance [--baseline V]    compare with conformance/<V>.facts (default 1.1.4)
+//! Two corpora, each its own group (cad-core-024): the T6 lathe's
+//! `examples/*.cad` in `conformance/<version>.facts`, and the toolroom
+//! lathe's `examples/toolroom-lathe/*.cad` in
+//! `conformance/<version>.toolroom.facts`.
+//!
+//!     conformance --record          write each corpus's facts file
+//!     conformance [--baseline V]    compare with each corpus's V facts (default 1.1.4)
+//!     ... --corpus t6|toolroom      the one corpus
 //!     conformance --repeat N        build each example N times: byte-stable?
 //!                                   and was the machine quiet (load average)?
 //!     ... --gui                     and draw SVG and PDF with the GUI renderer
@@ -59,11 +65,26 @@ fn root() -> PathBuf {
     std::fs::canonicalize(&r).unwrap_or(r)
 }
 
-/// Each example by name and path: built from its file, so the parts an
-/// assembly names are read beside it.
-fn examples() -> Vec<(String, PathBuf)> {
-    let mut out: Vec<(String, PathBuf)> = std::fs::read_dir(root().join("examples"))
-        .expect("examples/")
+/// The corpora (cad-core-024): the T6 lathe's `examples/*.cad`, recorded in
+/// `conformance/<version>.facts`, and the toolroom lathe's
+/// `examples/toolroom-lathe/*.cad`, in `conformance/<version>.toolroom.facts`:
+/// each its own group, so one corpus's facts never move the other's. A
+/// partial build is a fact, and so is a refusal.
+const CORPORA: [(&str, &str); 2] = [("t6", "examples"), ("toolroom", "examples/toolroom-lathe")];
+
+/// The facts file a corpus is recorded in, for a version.
+fn facts_file(corpus: &str, version: &str) -> String {
+    match corpus {
+        "t6" => format!("{version}.facts"),
+        other => format!("{version}.{other}.facts"),
+    }
+}
+
+/// Each example of a corpus by name and path: built from its file, so the
+/// parts an assembly names are read beside it.
+fn examples(dir: &str) -> Vec<(String, PathBuf)> {
+    let mut out: Vec<(String, PathBuf)> = std::fs::read_dir(root().join(dir))
+        .expect("the corpus directory")
         .filter_map(|e| e.ok().map(|e| e.path()))
         .filter(|p| p.extension().is_some_and(|e| e == "cad"))
         .map(|p| {
@@ -135,242 +156,260 @@ fn main() {
     let gui = flag("--gui");
     let baseline = value("--baseline").unwrap_or_else(|| "1.1.4".to_owned());
     let work = root().join("target/conformance");
-    let mut lines = Vec::new();
-    let mut table = Vec::new();
-    // the version from the substrate probe (cad-core-006 ruling 7): a run
-    // whose builds all fail before the kernel reports still knows it
-    let version = cad_freecad::api::kernel_version().unwrap_or_else(|_| String::from("unknown"));
-    let mut header = String::new();
-    let mut unstable = Vec::new();
-    let mut timings = Vec::new();
-    let load_before = load_average();
-    let only = value("--only");
-    assert!(
-        only.is_none() || !flag("--record"),
-        "--record records every example"
-    );
-    for (name, path) in examples()
+    let which = value("--corpus");
+    let mut failed = false;
+    for (corpus, dir) in CORPORA
         .into_iter()
-        .filter(|(n, _)| only.as_ref().is_none_or(|o| o == n))
+        .filter(|(c, _)| which.as_ref().is_none_or(|w| w == c))
     {
-        let mut first: Option<BTreeMap<String, String>> = None;
-        for k in 0..repeat {
-            let out = work.join("runs").join(&name).join(k.to_string());
-            let _ = std::fs::remove_dir_all(&out);
-            let started = std::time::Instant::now();
-            let o = if gui {
-                build_file_with(&path, &Persistent::new(), &out)
-            } else {
-                build_file_with(&path, &Persistent::undrawn(), &out)
+        let mut lines = Vec::new();
+        let mut table = Vec::new();
+        // the version from the substrate probe (cad-core-006 ruling 7): a run
+        // whose builds all fail before the kernel reports still knows it
+        let version =
+            cad_freecad::api::kernel_version().unwrap_or_else(|_| String::from("unknown"));
+        let mut header = String::new();
+        let mut unstable = Vec::new();
+        let mut timings = Vec::new();
+        let load_before = load_average();
+        let only = value("--only");
+        assert!(
+            only.is_none() || !flag("--record"),
+            "--record records every example"
+        );
+        for (name, path) in examples(dir)
+            .into_iter()
+            .filter(|(n, _)| only.as_ref().is_none_or(|o| o == n))
+        {
+            let mut first: Option<BTreeMap<String, String>> = None;
+            for k in 0..repeat {
+                let out = match corpus {
+                    "t6" => work.join("runs").join(&name),
+                    other => work.join("runs").join(other).join(&name),
+                }
+                .join(k.to_string());
+                let _ = std::fs::remove_dir_all(&out);
+                let started = std::time::Instant::now();
+                let o = if gui {
+                    build_file_with(&path, &Persistent::new(), &out)
+                } else {
+                    build_file_with(&path, &Persistent::undrawn(), &out)
+                };
+                timings.push((name.clone(), started.elapsed()));
+                // the run's own report: its status and every failure in full
+                let mut run = format!("status {}\n", status(o.status()));
+                for f in o.failures() {
+                    writeln!(run, "failure {f:?}").unwrap();
+                }
+                let _ = std::fs::create_dir_all(&out);
+                let _ = std::fs::write(out.join("run.txt"), &run);
+                if let Some(s) = o.kernel().and_then(|k| k.substrate.clone()) {
+                    header = format!(
+                        "kernel {} ({}), OCCT {}, set hash {}, chain hash {}, pinned {}{}{}",
+                        s.kernel,
+                        s.revision,
+                        s.occt,
+                        s.set_hash,
+                        s.schema,
+                        if s.pinned.is_empty() {
+                            "none".to_owned()
+                        } else {
+                            s.pinned
+                                .strip_prefix(&format!("{}/", root().display()))
+                                .unwrap_or(&s.pinned)
+                                .to_owned()
+                        },
+                        if s.drift.is_empty() {
+                            String::new()
+                        } else {
+                            format!(", set drift: {}", s.drift.join("; "))
+                        },
+                        if s.chain_drift.is_empty() {
+                            String::new()
+                        } else {
+                            format!(", chain drift: {}", s.chain_drift.join("; "))
+                        }
+                    );
+                }
+                let b = conformance_facts(&o, &out);
+                match &first {
+                    None => {
+                        table.push((name.clone(), b.predicted, b.settled, b.contradicted));
+                        first = Some(b.facts);
+                    }
+                    Some(f) => {
+                        let keys: std::collections::BTreeSet<&String> =
+                            f.keys().chain(b.facts.keys()).collect();
+                        let differs: Vec<String> = keys
+                            .into_iter()
+                            .filter(|key| f.get(*key) != b.facts.get(*key))
+                            .map(|key| {
+                                format!(
+                                    "{key}: run 0 {:?}, run {k} {:?}",
+                                    f.get(key),
+                                    b.facts.get(key)
+                                )
+                            })
+                            .collect();
+                        if !differs.is_empty() {
+                            unstable.push(format!(
+                                "{name} run {k} ({}):\n      {}",
+                                out.join("run.txt").display(),
+                                differs.join("\n      ")
+                            ));
+                        }
+                    }
+                }
+            }
+            for (key, v) in first.unwrap_or_default() {
+                lines.push(format!("{name}\t{key}\t{v}"));
+            }
+        }
+        if repeat > 1 {
+            let total: f64 = timings.iter().map(|(_, t)| t.as_secs_f64()).sum();
+            println!(
+                "{corpus}: {} examples x {repeat} builds, {:.1} s in all; byte-stable: {}; {}",
+                table.len(),
+                total,
+                if unstable.is_empty() { "yes" } else { "no" },
+                quiet(load_before, load_average())
+            );
+            for (name, _, _, _) in &table {
+                let t: Vec<f64> = timings
+                    .iter()
+                    .filter(|(n, _)| n == name)
+                    .map(|(_, t)| t.as_secs_f64())
+                    .collect();
+                let min = t.iter().copied().fold(f64::INFINITY, f64::min);
+                let max = t.iter().copied().fold(0.0, f64::max);
+                println!("  {name}: {min:.2}–{max:.2} s");
+            }
+            for u in &unstable {
+                println!("  unstable: {u}");
+            }
+            failed |= !unstable.is_empty();
+            continue;
+        }
+        let facts_dir = root().join("conformance");
+        if flag("--record") {
+            std::fs::create_dir_all(&facts_dir).expect("conformance/");
+            let path = facts_dir.join(facts_file(corpus, &version));
+            let mut text = format!(
+                "# conformance facts: every {dir}/*.cad built on {header}\n# example\tkey\tvalue (scripts/conformance.sh --record)\n"
+            );
+            // without --gui the drawn artefacts were not drawn: their facts stay as
+            // recorded, for each drawing an example still asks for (a retired
+            // example's, or an export it no longer writes, go with it; T4.6)
+            let asks = |e: &str, k: &str| {
+                let file = k.trim_start_matches("export.");
+                std::fs::read_to_string(root().join(dir).join(format!("{e}.cad")))
+                    .is_ok_and(|src| src.contains(&format!(":to {file}")))
             };
-            timings.push((name.clone(), started.elapsed()));
-            // the run's own report: its status and every failure in full
-            let mut run = format!("status {}\n", status(o.status()));
-            for f in o.failures() {
-                writeln!(run, "failure {f:?}").unwrap();
-            }
-            let _ = std::fs::create_dir_all(&out);
-            let _ = std::fs::write(out.join("run.txt"), &run);
-            if let Some(s) = o.kernel().and_then(|k| k.substrate.clone()) {
-                header = format!(
-                    "kernel {} ({}), OCCT {}, set hash {}, chain hash {}, pinned {}{}{}",
-                    s.kernel,
-                    s.revision,
-                    s.occt,
-                    s.set_hash,
-                    s.schema,
-                    if s.pinned.is_empty() {
-                        "none".to_owned()
-                    } else {
-                        s.pinned
-                            .strip_prefix(&format!("{}/", root().display()))
-                            .unwrap_or(&s.pinned)
-                            .to_owned()
-                    },
-                    if s.drift.is_empty() {
-                        String::new()
-                    } else {
-                        format!(", set drift: {}", s.drift.join("; "))
-                    },
-                    if s.chain_drift.is_empty() {
-                        String::new()
-                    } else {
-                        format!(", chain drift: {}", s.chain_drift.join("; "))
-                    }
-                );
-            }
-            let b = conformance_facts(&o, &out);
-            match &first {
-                None => {
-                    table.push((name.clone(), b.predicted, b.settled, b.contradicted));
-                    first = Some(b.facts);
-                }
-                Some(f) => {
-                    let keys: std::collections::BTreeSet<&String> =
-                        f.keys().chain(b.facts.keys()).collect();
-                    let differs: Vec<String> = keys
-                        .into_iter()
-                        .filter(|key| f.get(*key) != b.facts.get(*key))
-                        .map(|key| {
-                            format!(
-                                "{key}: run 0 {:?}, run {k} {:?}",
-                                f.get(key),
-                                b.facts.get(key)
-                            )
-                        })
-                        .collect();
-                    if !differs.is_empty() {
-                        unstable.push(format!(
-                            "{name} run {k} ({}):\n      {}",
-                            out.join("run.txt").display(),
-                            differs.join("\n      ")
-                        ));
-                    }
-                }
-            }
-        }
-        for (key, v) in first.unwrap_or_default() {
-            lines.push(format!("{name}\t{key}\t{v}"));
-        }
-    }
-    if repeat > 1 {
-        let total: f64 = timings.iter().map(|(_, t)| t.as_secs_f64()).sum();
-        println!(
-            "{} examples x {repeat} builds, {:.1} s in all; byte-stable: {}; {}",
-            table.len(),
-            total,
-            if unstable.is_empty() { "yes" } else { "no" },
-            quiet(load_before, load_average())
-        );
-        for (name, _, _, _) in &table {
-            let t: Vec<f64> = timings
-                .iter()
-                .filter(|(n, _)| n == name)
-                .map(|(_, t)| t.as_secs_f64())
-                .collect();
-            let min = t.iter().copied().fold(f64::INFINITY, f64::min);
-            let max = t.iter().copied().fold(0.0, f64::max);
-            println!("  {name}: {min:.2}–{max:.2} s");
-        }
-        for u in &unstable {
-            println!("  unstable: {u}");
-        }
-        std::process::exit(i32::from(!unstable.is_empty()));
-    }
-    let facts_dir = root().join("conformance");
-    if flag("--record") {
-        std::fs::create_dir_all(&facts_dir).expect("conformance/");
-        let path = facts_dir.join(format!("{version}.facts"));
-        let mut text = format!(
-            "# conformance facts: every examples/*.cad built on {header}\n# example\tkey\tvalue (scripts/conformance.sh --record)\n"
-        );
-        // without --gui the drawn artefacts were not drawn: their facts stay as
-        // recorded, for each drawing an example still asks for (a retired
-        // example's, or an export it no longer writes, go with it; T4.6)
-        let asks = |e: &str, k: &str| {
-            let file = k.trim_start_matches("export.");
-            std::fs::read_to_string(root().join("examples").join(format!("{e}.cad")))
-                .is_ok_and(|src| src.contains(&format!(":to {file}")))
-        };
-        let mut all: BTreeMap<(String, String), String> = if gui {
-            BTreeMap::new()
-        } else {
-            read_facts(&std::fs::read_to_string(&path).unwrap_or_default())
-                .into_iter()
-                .filter(|((e, k), _)| is_gui(k) && asks(e, k))
-                .collect()
-        };
-        for l in &lines {
-            let mut p = l.splitn(3, '\t');
-            if let (Some(e), Some(k), Some(v)) = (p.next(), p.next(), p.next()) {
-                all.insert((e.to_owned(), k.to_owned()), v.to_owned());
-            }
-        }
-        for ((e, k), v) in &all {
-            writeln!(text, "{e}\t{k}\t{v}").unwrap();
-        }
-        std::fs::write(&path, text).expect("write the facts");
-        println!(
-            "conformance: recorded {} facts to {}{}",
-            all.len(),
-            path.display(),
-            if gui {
-                ""
+            let mut all: BTreeMap<(String, String), String> = if gui {
+                BTreeMap::new()
             } else {
-                " (the GUI's kept as they were)"
+                read_facts(&std::fs::read_to_string(&path).unwrap_or_default())
+                    .into_iter()
+                    .filter(|((e, k), _)| is_gui(k) && asks(e, k))
+                    .collect()
+            };
+            for l in &lines {
+                let mut p = l.splitn(3, '\t');
+                if let (Some(e), Some(k), Some(v)) = (p.next(), p.next(), p.next()) {
+                    all.insert((e.to_owned(), k.to_owned()), v.to_owned());
+                }
             }
+            for ((e, k), v) in &all {
+                writeln!(text, "{e}\t{k}\t{v}").unwrap();
+            }
+            std::fs::write(&path, text).expect("write the facts");
+            println!(
+                "conformance: recorded {} facts to {}{}",
+                all.len(),
+                path.display(),
+                if gui {
+                    ""
+                } else {
+                    " (the GUI's kept as they were)"
+                }
+            );
+            continue;
+        }
+        let base = read_facts(
+            &std::fs::read_to_string(facts_dir.join(facts_file(corpus, &baseline)))
+                .unwrap_or_default(),
         );
-        return;
-    }
-    let base = read_facts(
-        &std::fs::read_to_string(facts_dir.join(format!("{baseline}.facts"))).unwrap_or_default(),
-    );
-    let live: BTreeMap<String, BTreeMap<String, String>> =
-        lines.iter().fold(BTreeMap::new(), |mut m, l| {
-            let mut p = l.splitn(3, '\t');
-            if let (Some(e), Some(k), Some(v)) = (p.next(), p.next(), p.next()) {
-                m.entry(e.to_owned())
-                    .or_insert_with(BTreeMap::new)
-                    .insert(k.to_owned(), v.to_owned());
+        let live: BTreeMap<String, BTreeMap<String, String>> =
+            lines.iter().fold(BTreeMap::new(), |mut m, l| {
+                let mut p = l.splitn(3, '\t');
+                if let (Some(e), Some(k), Some(v)) = (p.next(), p.next(), p.next()) {
+                    m.entry(e.to_owned())
+                        .or_insert_with(BTreeMap::new)
+                        .insert(k.to_owned(), v.to_owned());
+                }
+                m
+            });
+        let mut report = String::new();
+        writeln!(
+            report,
+            "# Conformance: the {corpus} corpus ({dir}), kernel {version} against {baseline}\n"
+        )
+        .unwrap();
+        writeln!(
+            report,
+            "Built on {header}; {}.\n",
+            if gui {
+                "SVG and PDF drawn by the GUI renderer"
+            } else {
+                "headless artefacts only (no SVG or PDF drawn: `--gui` adds them)"
             }
-            m
-        });
-    let mut report = String::new();
-    writeln!(
-        report,
-        "# Conformance: kernel {version} against {baseline}\n"
-    )
-    .unwrap();
-    writeln!(
-        report,
-        "Built on {header}; {}.\n",
-        if gui {
-            "SVG and PDF drawn by the GUI renderer"
+        )
+        .unwrap();
+        writeln!(
+            report,
+            "| Example | Predicted | Settled | Contradicted | Facts differing from {baseline} |"
+        )
+        .unwrap();
+        writeln!(report, "| --- | --- | --- | --- | --- |").unwrap();
+        let mut differing = Vec::new();
+        for (name, p, s, c) in &table {
+            // the drawn artefacts are claimed only under --gui
+            let d = differences(&base, name, live.get(name).unwrap_or(&BTreeMap::new()), gui);
+            for x in &d {
+                differing.push(format!(
+                    "| {name} | `{}` | {} | {} |",
+                    x.key,
+                    x.baseline
+                        .as_ref()
+                        .map_or("—".to_owned(), |v| format!("`{v}`")),
+                    x.now.as_ref().map_or("—".to_owned(), |v| format!("`{v}`"))
+                ));
+            }
+            writeln!(report, "| {name} | {p} | {s} | {c} | {} |", d.len()).unwrap();
+        }
+        writeln!(report).unwrap();
+        if differing.is_empty() {
+            writeln!(report, "Every fact is the baseline's.").unwrap();
         } else {
-            "headless artefacts only (no SVG or PDF drawn: `--gui` adds them)"
+            writeln!(report, "| Example | Fact | {baseline} | {version} |").unwrap();
+            writeln!(report, "| --- | --- | --- | --- |").unwrap();
+            for d in &differing {
+                writeln!(report, "{d}").unwrap();
+            }
         }
-    )
-    .unwrap();
-    writeln!(
-        report,
-        "| Example | Predicted | Settled | Contradicted | Facts differing from {baseline} |"
-    )
-    .unwrap();
-    writeln!(report, "| --- | --- | --- | --- | --- |").unwrap();
-    let mut differing = Vec::new();
-    for (name, p, s, c) in &table {
-        // the drawn artefacts are claimed only under --gui
-        let d = differences(&base, name, live.get(name).unwrap_or(&BTreeMap::new()), gui);
-        for x in &d {
-            differing.push(format!(
-                "| {name} | `{}` | {} | {} |",
-                x.key,
-                x.baseline
-                    .as_ref()
-                    .map_or("—".to_owned(), |v| format!("`{v}`")),
-                x.now.as_ref().map_or("—".to_owned(), |v| format!("`{v}`"))
-            ));
-        }
-        writeln!(report, "| {name} | {p} | {s} | {c} | {} |", d.len()).unwrap();
+        std::fs::create_dir_all(&work).expect("target/conformance");
+        let path = work.join(match corpus {
+            "t6" => format!("{version}-vs-{baseline}.md"),
+            other => format!("{version}-vs-{baseline}.{other}.md"),
+        });
+        std::fs::write(&path, &report).expect("write the report");
+        println!(
+            "conformance: {corpus}: {} examples, {} facts differ from {baseline}; report {}",
+            table.len(),
+            differing.len(),
+            path.display()
+        );
+        failed |= !differing.is_empty();
     }
-    writeln!(report).unwrap();
-    if differing.is_empty() {
-        writeln!(report, "Every fact is the baseline's.").unwrap();
-    } else {
-        writeln!(report, "| Example | Fact | {baseline} | {version} |").unwrap();
-        writeln!(report, "| --- | --- | --- | --- |").unwrap();
-        for d in &differing {
-            writeln!(report, "{d}").unwrap();
-        }
-    }
-    std::fs::create_dir_all(&work).expect("target/conformance");
-    let path = work.join(format!("{version}-vs-{baseline}.md"));
-    std::fs::write(&path, &report).expect("write the report");
-    println!(
-        "conformance: {} examples, {} facts differ from {baseline}; report {}",
-        table.len(),
-        differing.len(),
-        path.display()
-    );
-    std::process::exit(i32::from(!differing.is_empty()));
+    std::process::exit(i32::from(failed));
 }
