@@ -22,7 +22,7 @@ loop is verified where the tree placed it, and all are consistent.
   Angles (the dovetail's 63.43°) and thread callouts (`Tr16x4`) are dimensioned. `cad-mcp render <design> --sheet
   <name> --out <path>` draws a sheet as SVG and PDF by the GUI's renderer; the GA is the README's picture.
 - **The board predicts more.** Register v0.5's three rows landed: a bore turned end to end through a pad, the bolt
-  holes beside it, a keyway from a hub's bore. 101 of the corpus's 158 steps are predicted before FreeCAD is asked;
+  holes beside it, a keyway from a hub's bore. 290 of the examples' 406 steps are predicted before FreeCAD is asked (the register counts every example's steps; the tests' own corpus reads 189 of 248);
   the kernel agrees with each. Appendix B carries the rows.
 
 ### Joint rows ruled (the joint reader, no word added)
