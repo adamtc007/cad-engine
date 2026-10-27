@@ -1309,6 +1309,17 @@ pub(crate) fn rounds(
                 }),
             }
         }
+        // each view of the part held against its sheet now that the part's
+        // box is a fact (cad-asm-005 ruling 3): an overrun is refused (C0089,
+        // the frame-fit row) before a sheet is written
+        let off = report
+            .get("body.bounds")
+            .and_then(|b| bounds(b))
+            .map(|solid| rep.views_off_sheet(&solid))
+            .unwrap_or_default();
+        if !off.is_empty() {
+            drawing_failures.push(Failure::Check(off.clone()));
+        }
         // the sheets written out: DXF by the headless run, SVG and PDF by the
         // GUI's renderer, run only when one is asked for
         let mut exports = Vec::new();
@@ -1324,10 +1335,12 @@ pub(crate) fn rounds(
             }
         }
         if !drawing_failures.is_empty() {
-            return Outcome {
+            let mut o = Outcome {
                 dof,
                 ..failed(rep, drawing_failures, round)
             };
+            o.problems.extend(off);
+            return o;
         }
         // `Built` means the whole design is built: one with a tbd part in it, or
         // any other open question, is Partial (cad-ref-004 ruling 4)
@@ -1336,12 +1349,7 @@ pub(crate) fn rounds(
         } else {
             Status::Partial
         };
-        // each view of the part held against its sheet now that the part's
-        // box is a fact (cad-asm-005 ruling 3)
-        let mut problems = rep.problems().to_vec();
-        if let Some(solid) = report.get("body.bounds").and_then(|b| bounds(b)) {
-            problems.extend(rep.views_off_sheet(&solid));
-        }
+        let problems = rep.problems().to_vec();
         let mut dims_drawn = dimensions(&board);
         for d in &mut dims_drawn {
             d.text = texts

@@ -95,6 +95,7 @@ pub struct Report {
     /// Each view put on a sheet, where the source made it: held against its
     /// sheet again once the part's box is a fact.
     pub(crate) sheet_views: Vec<(cad_board::api::drawing::ViewId, Loc)>,
+    pub(crate) section_views: Vec<(cad_board::api::drawing::ViewId, Loc)>,
 }
 
 /// A part made in a file of its own, as `part` names it: the file as written
@@ -273,19 +274,31 @@ impl Report {
 
     /// Each view of the part's solid held against its sheet with `solid`,
     /// the part's box as the kernel reported it (cad-asm-005 ruling 3): a
-    /// warning naming each overlap (W0001), as the check gives for a view of
+    /// refusal naming each overrun (C0089), as the check gives for a view of
     /// an assembly before anything is built.
     pub fn views_off_sheet(&self, solid: &cad_board::api::assembly::BoundingBox) -> Vec<Problem> {
         self.sheet_views
             .iter()
+            .chain(&self.section_views)
             .filter_map(|(view, loc)| {
-                let over = self.board.off_sheet(*view, Some(solid));
-                let name = self.board.get(*view)?.name().to_owned();
+                let over = tenths(self.board.off_sheet(*view, Some(solid)));
+                let v = self.board.get(*view)?;
+                let sheet = self.board.get(v.sheet())?.name().to_owned();
+                let item = v.name().to_owned();
                 (!over.is_empty())
-                    .then(|| Problem::new(ProblemKind::OffSheet { view: name, over }, *loc))
+                    .then(|| Problem::new(ProblemKind::OffSheet { sheet, item, over }, *loc))
             })
             .collect()
     }
+}
+
+/// Each overrun with its amount as the refusal says it, in mm to a tenth.
+fn tenths(
+    over: Vec<(cad_board::api::drawing::OffSheet, f64)>,
+) -> Vec<(cad_board::api::drawing::OffSheet, String)> {
+    over.into_iter()
+        .map(|(o, by)| (o, format!("{by:.1}")))
+        .collect()
 }
 
 /// A sketch with an error in it: named, with the first problem's code.
@@ -537,6 +550,7 @@ fn run_all<'a>(
         queries: m.queries,
         part_files: m.part_files,
         sheet_views: m.sheet_views,
+        section_views: m.section_views.clone(),
     }
 }
 
@@ -1620,6 +1634,7 @@ pub(crate) struct Machine<'a> {
     /// Each view put on a sheet, where the source made it: held against its
     /// sheet once the instances are placed (cad-asm-004 ruling 7).
     pub(crate) sheet_views: Vec<(cad_board::api::drawing::ViewId, Loc)>,
+    pub(crate) sheet_tables: Vec<(cad_board::api::drawing::BomTableId, Loc)>,
     /// Each section view, where the source made it: a fact once the kernel
     /// has drawn it, as a sheet's views are.
     pub(crate) section_views: Vec<(cad_board::api::drawing::ViewId, Loc)>,
@@ -1769,6 +1784,7 @@ impl<'a> Machine<'a> {
             assembly_drawn: Vec::new(),
             sections_through: Vec::new(),
             sheet_views: Vec::new(),
+            sheet_tables: Vec::new(),
             section_views: Vec::new(),
             part_files: Vec::new(),
             choose: Rc::new(Choose::new()),
@@ -1882,24 +1898,43 @@ impl<'a> Machine<'a> {
         }
     }
 
-    /// Each view's predicted extent at its scale held against its sheet's
-    /// drawing space and title block (cad-asm-004 ruling 7): an overlap is
-    /// the checker's red pencil, a warning naming it, never silent.
+    /// Each view's predicted extent at its scale, and each table's, held
+    /// against its sheet's drawing space and title block (the frame-fit row,
+    /// cad-core-021): an overrun is refused, naming the sheet, the item and
+    /// by how much.
     fn views_on_their_sheets(&mut self) {
         if self.mode != Mode::Check {
             return;
         }
-        for (view, loc) in self.sheet_views.clone() {
-            let over = self.board.off_sheet(view, None);
+        let sheet_of =
+            |b: &Board, s: SheetId| b.get(s).map(|s| s.name().to_owned()).unwrap_or_default();
+        let views: Vec<_> = self
+            .sheet_views
+            .iter()
+            .chain(&self.section_views)
+            .copied()
+            .collect();
+        for (view, loc) in views {
+            let over = tenths(self.board.off_sheet(view, None));
+            let Some(v) = self.board.get(view) else {
+                continue;
+            };
             if over.is_empty() {
                 continue;
             }
-            let name = self
-                .board
-                .get(view)
-                .map(|v| v.name().to_owned())
-                .unwrap_or_default();
-            self.problem(ProblemKind::OffSheet { view: name, over }, loc);
+            let (sheet, item) = (sheet_of(&self.board, v.sheet()), v.name().to_owned());
+            self.problem(ProblemKind::OffSheet { sheet, item, over }, loc);
+        }
+        for (table, loc) in self.sheet_tables.clone() {
+            let over = tenths(self.board.table_off_sheet(table));
+            let Some(t) = self.board.get(table) else {
+                continue;
+            };
+            if over.is_empty() {
+                continue;
+            }
+            let (sheet, item) = (sheet_of(&self.board, t.sheet()), t.name().to_owned());
+            self.problem(ProblemKind::OffSheet { sheet, item, over }, loc);
         }
     }
 

@@ -96,9 +96,8 @@ impl Board {
         solid: Option<&crate::assembly::BoundingBox>,
     ) -> Option<([f64; 2], [f64; 2])> {
         let v = self.get(view)?;
-        if v.section().is_some() {
-            return None;
-        }
+        // a section is drawn square on to its cut, centred where it stands:
+        // the box seen along its direction bounds what it draws (cad-core-021)
         let b = match (v.projects(), solid) {
             (Some(_), Some(b)) => *b,
             (Some(_), None) => return None,
@@ -138,37 +137,64 @@ impl Board {
     }
 
     /// What a view's predicted extent runs over on its sheet (cad-asm-004
-    /// ruling 7): the title block, if it overlaps it; the frame, if it runs
-    /// out of the drawing space. Empty where it fits, or where the board
-    /// predicts no extent. A view of an assembly is held against the
+    /// ruling 7; refused from cad-core-021, the frame-fit row): the title
+    /// block, if it overlaps it, and the frame, if it runs out of the drawing
+    /// space, each with by how much in mm. Empty where it fits, or where the
+    /// board predicts no extent. A view of an assembly is held against the
     /// instances' predicted box; a view of a part's solid against `solid`,
     /// the part's box once the kernel has reported it.
     pub fn off_sheet(
         &self,
         view: ViewId,
         solid: Option<&crate::assembly::BoundingBox>,
-    ) -> Vec<OffSheet> {
+    ) -> Vec<(OffSheet, f64)> {
         let Some((lo, hi)) = self.view_extent(view, solid) else {
             return Vec::new();
         };
-        let Some(size) = self
-            .get(view)
+        self.get(view)
             .and_then(|v| self.get(v.sheet()))
-            .map(Sheet::size)
-        else {
+            .map_or_else(Vec::new, |s| overruns(s.size(), lo, hi))
+    }
+
+    /// What a bill of materials table runs over on its sheet, as `off_sheet`
+    /// says it of a view: the table is drawn centred where it stands, at the
+    /// size its rows and columns give it (`Bom::drawn_size`).
+    pub fn table_off_sheet(&self, table: crate::balloon::BomTableId) -> Vec<(OffSheet, f64)> {
+        let Some(t) = self.get(table) else {
             return Vec::new();
         };
-        let mut out = Vec::new();
-        let (tl, th) = size.title_block();
-        if lo[0] < th[0] && hi[0] > tl[0] && lo[1] < th[1] && hi[1] > tl[1] {
-            out.push(OffSheet::TitleBlock);
-        }
-        let (dl, dh) = size.drawing_space();
-        if lo[0] < dl[0] || lo[1] < dl[1] || hi[0] > dh[0] || hi[1] > dh[1] {
-            out.push(OffSheet::Frame);
-        }
-        out
+        let (Some(bom), Some(sheet)) = (self.get(t.bom()), self.get(t.sheet())) else {
+            return Vec::new();
+        };
+        let [w, h] = bom.drawn_size();
+        let [x, y] = t.at();
+        overruns(
+            sheet.size(),
+            [x - w / 2.0, y - h / 2.0],
+            [x + w / 2.0, y + h / 2.0],
+        )
     }
+}
+
+/// What a box drawn from `lo` to `hi` on a sheet of `size` runs over: the
+/// title block by the least move that clears it, the frame by the most it
+/// runs out of the drawing space, in mm.
+fn overruns(size: SheetSize, lo: [f64; 2], hi: [f64; 2]) -> Vec<(OffSheet, f64)> {
+    let mut out = Vec::new();
+    let (tl, th) = size.title_block();
+    if lo[0] < th[0] && hi[0] > tl[0] && lo[1] < th[1] && hi[1] > tl[1] {
+        let across = (hi[0] - tl[0]).min(th[0] - lo[0]);
+        let up = (hi[1] - tl[1]).min(th[1] - lo[1]);
+        out.push((OffSheet::TitleBlock, across.min(up)));
+    }
+    let (dl, dh) = size.drawing_space();
+    let by = [dl[0] - lo[0], dl[1] - lo[1], hi[0] - dh[0], hi[1] - dh[1]]
+        .into_iter()
+        .fold(0.0_f64, f64::max);
+    if by > 0.0 {
+        out.push((OffSheet::Frame, by));
+    }
+    out
 }
 
 /// Which way a view looks at the solid: the drawing office's names for the

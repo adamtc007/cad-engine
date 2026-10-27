@@ -169,8 +169,9 @@ pub cad_vocab::api::check::ProblemKind::NotOnePlanarFace::detail: alloc::string:
 pub cad_vocab::api::check::ProblemKind::NotOnePlanarFace::reference: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::NotOnePlanarFace::word: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::OffSheet
-pub cad_vocab::api::check::ProblemKind::OffSheet::over: alloc::vec::Vec<cad_board::drawing::sheet::OffSheet>
-pub cad_vocab::api::check::ProblemKind::OffSheet::view: alloc::string::String
+pub cad_vocab::api::check::ProblemKind::OffSheet::item: alloc::string::String
+pub cad_vocab::api::check::ProblemKind::OffSheet::over: alloc::vec::Vec<(cad_board::drawing::sheet::OffSheet, alloc::string::String)>
+pub cad_vocab::api::check::ProblemKind::OffSheet::sheet: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::OrphanComment
 pub cad_vocab::api::check::ProblemKind::PartFile
 pub cad_vocab::api::check::ProblemKind::PartFile::file: alloc::string::String

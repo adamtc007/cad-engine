@@ -8,7 +8,7 @@ use cad_board::api::core::{Ops, Order};
 use std::collections::HashSet;
 
 use cad_board::api::{
-    assembly::BomItemFacts,
+    assembly::{Bom, TABLE_SCALE},
     board::{Board, FeatureState, SketchState, SolidOp, TurnAxis},
     drawing::{
         BalloonId, BomTableId, DimensionId, DimensionKind, ExportFormat, ExportId, Exported,
@@ -856,7 +856,7 @@ pub(crate) fn lower_drawing(
         let name = claim(t.name())?;
         // the sheet of cells it draws is an object of its own
         claim(&format!("{name}_cells"))?;
-        let (cells, last, widths) = bom_cells(bom.items());
+        let (cells, last, widths) = bom_cells(bom);
         drawing.tables.push(PageTable {
             name,
             page: page_of(t.sheet()).unwrap_or_default(),
@@ -910,54 +910,14 @@ pub(crate) fn lower_drawing(
     Ok(drawing)
 }
 
-/// The scale a bill of materials table is drawn at, of its sheet of cells'
-/// own size: the headstock's six columns, each as wide as its longest text,
-/// come to some 160 mm on the sheet at 1:1 (seen on 1.1.4), about 130 mm at
-/// this, which stands beside an A3 sheet's title block.
-const TABLE_SCALE: f64 = 0.8;
-
-/// A column's width in the sheet of cells, in its pixels: so many a
-/// character of its longest text and a margin (the kernel's default font
-/// takes some 7 a character, seen on 1.1.4), and never narrower than its
-/// header.
-const CELL_PX_PER_CHAR: u32 = 8;
-const CELL_MARGIN_PX: u32 = 16;
-
-/// The columns of a bill of materials table, as its header row says them.
-const BOM_COLUMNS: [&str; 6] = ["ITEM", "PART", "QTY", "FILE", "MADE", "VOLUME EACH mm3"];
-
-/// A bill of materials as a sheet of cells: a header row, then a row an
-/// item (a sub-assembly's own items after it, numbered within it: `2.1`),
-/// each cell its text; the last cell the table shows; and each column's
-/// width, to hold its longest text. The numbers are the board's: counts, and
-/// a made part's volume from its own build.
+/// A bill of materials as a sheet of cells: each cell its text, the board's
+/// rows (`Bom::rows`); the last cell the table shows; and each column's
+/// width, to hold its longest text (`Bom::column_widths`).
 type Cells = (Vec<(String, String)>, String, Vec<(String, u32)>);
 
-fn bom_cells(items: &[BomItemFacts]) -> Cells {
+fn bom_cells(bom: &Bom) -> Cells {
     let columns = ["A", "B", "C", "D", "E", "F"];
-    let mut rows: Vec<[String; 6]> = vec![BOM_COLUMNS.map(str::to_owned)];
-    let row = |number: String, i: &BomItemFacts| {
-        [
-            number,
-            i.part.clone(),
-            i.count.to_string(),
-            i.file.clone().unwrap_or_default(),
-            if i.tbd {
-                "tbd".to_owned()
-            } else if i.nested.is_empty() {
-                "made".to_owned()
-            } else {
-                "assembly".to_owned()
-            },
-            i.volume.map(|v| format!("{v:.1}")).unwrap_or_default(),
-        ]
-    };
-    for i in items {
-        rows.push(row(i.item.to_string(), i));
-        for n in &i.nested {
-            rows.push(row(format!("{}.{}", i.item, n.item), n));
-        }
-    }
+    let rows = bom.rows();
     let mut cells = Vec::new();
     for (r, values) in rows.iter().enumerate() {
         for (c, text) in columns.iter().zip(values) {
@@ -969,19 +929,8 @@ fn bom_cells(items: &[BomItemFacts]) -> Cells {
     let last = format!("F{}", rows.len());
     let widths = columns
         .iter()
-        .enumerate()
-        .map(|(c, name)| {
-            let longest = rows
-                .iter()
-                .filter_map(|r| r.get(c))
-                .map(|t| u32::try_from(t.chars().count()).unwrap_or(u32::MAX))
-                .max()
-                .unwrap_or(0);
-            let px = longest
-                .saturating_mul(CELL_PX_PER_CHAR)
-                .saturating_add(CELL_MARGIN_PX);
-            ((*name).to_owned(), px)
-        })
+        .zip(bom.column_widths())
+        .map(|(name, px)| ((*name).to_owned(), px))
         .collect();
     (cells, last, widths)
 }

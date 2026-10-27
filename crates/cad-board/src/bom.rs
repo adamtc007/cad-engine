@@ -44,7 +44,84 @@ impl Bom {
     pub fn items(&self) -> &[BomItemFacts] {
         &self.items
     }
+
+    /// The table it is drawn as, a row a line: the header, then a row an
+    /// item (a sub-assembly's own items after it, numbered within it:
+    /// `2.1`), each cell its text. The numbers are the board's: counts, and a
+    /// made part's volume from its own build.
+    pub fn rows(&self) -> Vec<[String; 6]> {
+        let mut rows: Vec<[String; 6]> = vec![BOM_COLUMNS.map(str::to_owned)];
+        let row = |number: String, i: &BomItemFacts| {
+            [
+                number,
+                i.part.clone(),
+                i.count.to_string(),
+                i.file.clone().unwrap_or_default(),
+                if i.tbd {
+                    "tbd".to_owned()
+                } else if i.nested.is_empty() {
+                    "made".to_owned()
+                } else {
+                    "assembly".to_owned()
+                },
+                i.volume.map(|v| format!("{v:.1}")).unwrap_or_default(),
+            ]
+        };
+        for i in &self.items {
+            rows.push(row(i.item.to_string(), i));
+            for n in &i.nested {
+                rows.push(row(format!("{}.{}", i.item, n.item), n));
+            }
+        }
+        rows
+    }
+
+    /// Each column's width in the table's sheet of cells, in its pixels: so
+    /// many a character of its longest text and a margin (the kernel's
+    /// default font takes some 7 a character, seen on 1.1.4), never narrower
+    /// than its header.
+    pub fn column_widths(&self) -> [u32; 6] {
+        let rows = self.rows();
+        std::array::from_fn(|c| {
+            let longest = rows
+                .iter()
+                .filter_map(|r| r.get(c))
+                .map(|t| u32::try_from(t.chars().count()).unwrap_or(u32::MAX))
+                .max()
+                .unwrap_or(0);
+            longest
+                .saturating_mul(CELL_PX_PER_CHAR)
+                .saturating_add(CELL_MARGIN_PX)
+        })
+    }
+
+    /// How wide and high the table is drawn on its sheet, in mm: a cell's
+    /// pixel is 25.4/96 mm, a row 30 of them, at the table's scale
+    /// (measured on 1.1.4: the headstock's six rows 121.8 × 38.0, cad-core-021).
+    pub(crate) fn drawn_size(&self) -> [f64; 2] {
+        let mm = MM_PER_CELL_PX * TABLE_SCALE;
+        let wide: u32 = self.column_widths().iter().sum();
+        let rows = u32::try_from(self.rows().len()).unwrap_or(u32::MAX);
+        [
+            f64::from(wide) * mm,
+            f64::from(rows) * f64::from(ROW_PX) * mm,
+        ]
+    }
 }
+
+/// The scale a bill of materials table is drawn at, of its sheet of cells'
+/// own size: the headstock's six columns, each as wide as its longest text,
+/// come to some 150 mm on the sheet at 1:1, about 120 mm at this.
+pub const TABLE_SCALE: f64 = 0.8;
+
+/// The columns of a bill of materials table, as its header row says them.
+const BOM_COLUMNS: [&str; 6] = ["ITEM", "PART", "QTY", "FILE", "MADE", "VOLUME EACH mm3"];
+const CELL_PX_PER_CHAR: u32 = 8;
+const CELL_MARGIN_PX: u32 = 16;
+/// A row of the sheet of cells, in its pixels (the kernel's default).
+const ROW_PX: u32 = 30;
+/// A pixel of the sheet of cells on the page, in mm (96 to the inch).
+const MM_PER_CELL_PX: f64 = 25.4 / 96.0;
 
 /// A bill of materials on the board.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]

@@ -355,12 +355,15 @@ pub enum ProblemKind {
         word: String,
         why: String,
     },
-    /// A view whose predicted extent at its scale runs over its sheet's
-    /// title block or out of its drawing space (a warning: cad-asm-004
-    /// ruling 7).
+    /// A view or a table whose predicted extent runs over its sheet's title
+    /// block or out of its drawing space, each by how much in mm: refused
+    /// (the frame-fit row, ruled 2026-10-27 on cad-core-020; a warning from
+    /// cad-asm-004 ruling 7 until then).
     OffSheet {
-        view: String,
-        over: Vec<cad_board::api::drawing::OffSheet>,
+        sheet: String,
+        item: String,
+        /// what it runs over, and by how much (mm, to a tenth)
+        over: Vec<(cad_board::api::drawing::OffSheet, String)>,
     },
     /// A profile drawn element by element that does not make one (T4.2): a
     /// chain that does not join or close, an arc no repeat rings round, a
@@ -513,7 +516,7 @@ impl ProblemKind {
             ProblemKind::LongDefinition { .. } => "W0003",
             ProblemKind::LibraryWarnings { .. } => "W0004",
             // the checker's red pencil: a warning, its own letter
-            ProblemKind::OffSheet { .. } => "W0001",
+            ProblemKind::OffSheet { .. } => "C0089",
             ProblemKind::Mate { code, .. } => code,
             ProblemKind::SketchStillOpen => "C0031",
             ProblemKind::SketchNotFree { .. } => "C0032",
@@ -531,7 +534,6 @@ impl ProblemKind {
             ProblemKind::LongDefinition { .. }
             | ProblemKind::LibraryWarnings { .. }
             | ProblemKind::Unpredicted { .. }
-            | ProblemKind::OffSheet { .. }
             | ProblemKind::NearDuplicate { .. } => DiagnosticSeverity::Warning,
             // not an error: the word waits for the kernel to say what the word before it made
             ProblemKind::Illegal {
@@ -552,6 +554,7 @@ impl ProblemKind {
             | ProblemKind::ExposedMismatch { .. }
             | ProblemKind::Bom(_)
             | ProblemKind::AssemblyDrawing { .. }
+            | ProblemKind::OffSheet { .. }
             | ProblemKind::Profile { .. }
             | ProblemKind::Boolean { .. }
             | ProblemKind::Library { .. }
@@ -680,12 +683,16 @@ impl ProblemKind {
             ProblemKind::NearDuplicate { name, existing } => format!(
                 "the name `{name}` is another spelling of `{existing}`: one thing is one name, and two things are named apart"
             ),
-            ProblemKind::OffSheet { view, over } => format!(
-                "`{view}`, as the board predicts it at its scale, runs {}: a larger sheet, a smaller scale or another place",
+            ProblemKind::OffSheet { sheet, item, over } => format!(
+                "`{item}` on the sheet `{sheet}`, as the board predicts it, runs {}: a larger sheet, a smaller scale, another place or another sheet",
                 over.iter()
-                    .map(|o| match o {
-                        cad_board::api::drawing::OffSheet::TitleBlock => "over the title block",
-                        cad_board::api::drawing::OffSheet::Frame => "out of the drawing space",
+                    .map(|(o, by)| match o {
+                        cad_board::api::drawing::OffSheet::TitleBlock => {
+                            format!("over the title block by {by} mm")
+                        }
+                        cad_board::api::drawing::OffSheet::Frame => {
+                            format!("out of the frame by {by} mm")
+                        }
                     })
                     .collect::<Vec<_>>()
                     .join(" and ")

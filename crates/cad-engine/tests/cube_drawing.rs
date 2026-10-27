@@ -169,9 +169,13 @@ fn the_cube_drawing_builds_with_its_dimensions_read_from_the_kernel_and_regenera
         a.len(),
         dxf(&first).len()
     );
-    // and the comparison has teeth: a 60 mm cube is another document
+    // and the comparison has teeth: a 60 mm cube is another document (its
+    // group lower, its top view inside the frame)
     let other = dir("cube-drawing-60");
-    let o = build(&SOURCE.replace("50 mm", "60 mm"), &other);
+    let sixty = SOURCE
+        .replace("50 mm", "60 mm")
+        .replace(":at 80 mm 110 mm", ":at 80 mm 90 mm");
+    let o = build(&sixty, &other);
     assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
     assert_ne!(normalised(&other.join("Part.FCStd")), a);
     assert_ne!(dxf(&other), dxf(&first));

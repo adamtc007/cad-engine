@@ -170,19 +170,20 @@ fn the_housing_drawing_builds_dimensioned_by_the_kernel_and_regenerates_byte_sta
 /// (cad-asm-005 ruling 3): the housing's group moved down to 60, 45 on its
 /// A4 sheet puts the right view over the title block. The check, with no
 /// box for the solid, says nothing; the build, the box reported after the
-/// first round, warns naming the view (W0001) and still builds. As the
+/// first round, refuses naming the view (C0089, the frame-fit row of
+/// cad-core-021; a warning, W0001, before) and writes no sheet. As the
 /// example has it, nothing is said.
 #[test]
-fn a_part_view_over_the_title_block_is_a_warning_at_build() {
+fn a_part_view_over_the_title_block_is_refused_at_build() {
     let moved = SOURCE.replace(
         ":scale 1:2 :at 85 mm 85 mm :as housing-views",
         ":scale 1:2 :at 60 mm 45 mm :as housing-views",
     );
     assert_ne!(moved, SOURCE);
-    let w0001 = |o: &Outcome| -> Vec<String> {
+    let c0089 = |o: &Outcome| -> Vec<String> {
         o.problems()
             .iter()
-            .filter(|p| p.kind.code() == "W0001")
+            .filter(|p| p.kind.code() == "C0089")
             .map(|p| p.kind.message())
             .collect()
     };
@@ -191,15 +192,19 @@ fn a_part_view_over_the_title_block_is_a_warning_at_build() {
         check(&moved, &lexicon)
             .problems()
             .iter()
-            .all(|p| p.kind.code() != "W0001")
+            .all(|p| p.kind.code() != "C0089")
     );
-    let (o, _) = built(&moved, "housing-a4-moved");
-    let red = w0001(&o);
+    let out = Path::new("target/engine-out").join("housing-a4-moved");
+    let _ = std::fs::remove_dir_all(&out);
+    let o = build(&moved, &out);
+    assert_eq!(o.status(), Status::Failed);
+    assert!(o.exports().is_empty(), "{:?}", o.exports());
+    let red = c0089(&o);
     assert_eq!(red.len(), 1, "{red:?}");
     assert!(
         red[0].contains("`housing-views.right`") && red[0].contains("over the title block"),
         "{red:?}"
     );
     let (o, _) = built(SOURCE, "housing-a4-as-written");
-    assert!(w0001(&o).is_empty(), "{:?}", w0001(&o));
+    assert!(c0089(&o).is_empty(), "{:?}", c0089(&o));
 }

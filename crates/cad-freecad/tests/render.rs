@@ -21,7 +21,7 @@ use cad_engine::api::{
 use std::path::Path;
 
 /// The cube as a third-angle projection group, front, top and right.
-const CUBE: &str = "xy sketch outline :at 0 mm\n  origin 50 mm 50 mm rect\nend-sketch\noutline 50 mm pad :as cube\nsheet :size A4 :as drawing\ncube drawing views :from front top right :scale 1:1 :at 80 mm 120 mm :as cube-views\ncube front-of cube-views front-of dimension :kind distance-x :as width\ncube right-of cube-views right-of dimension :kind distance-y :as height\n";
+const CUBE: &str = "xy sketch outline :at 0 mm\n  origin 50 mm 50 mm rect\nend-sketch\noutline 50 mm pad :as cube\nsheet :size A4 :as drawing\ncube drawing views :from front top right :scale 1:1 :at 80 mm 110 mm :as cube-views\ncube front-of cube-views front-of dimension :kind distance-x :as width\ncube right-of cube-views right-of dimension :kind distance-y :as height\n";
 
 /// SVG and PDF are drawn only by the GUI's renderer, run only for them and
 /// reported as such; the DXF beside them is still the headless run's.

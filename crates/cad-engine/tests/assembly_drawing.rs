@@ -504,9 +504,10 @@ fn the_examples_drawings_are_rendered_by_the_gui() {
     }
 }
 
-/// A view is held against its sheet at check (cad-asm-004 ruling 7): the
-/// lathe on A4 at 1:10, its group at 90, 20, puts its right view over the
-/// title block, a warning naming it (W0001) before anything is built (from
+/// A view is held against its sheet at check (cad-asm-004 ruling 7; refused
+/// since the frame-fit row, cad-core-021, a warning before): the lathe on A4
+/// at 1:10, its group at 90, 20, puts its right view over the title block, a
+/// refusal naming it (C0089) before anything is built (from
 /// what is predicted then: the tbd drive's envelope, the one tbd left since
 /// the feed was designed at T6.3, which moved the group from 65, 50; a made
 /// part's box is its own build's) and again in the build, with every part's
@@ -514,10 +515,10 @@ fn the_examples_drawings_are_rendered_by_the_gui() {
 /// check are the drive's alone); on A3, as the example has it, nothing is
 /// said.
 #[test]
-fn a_view_over_the_title_block_is_a_warning_at_check() {
+fn a_view_over_the_title_block_is_refused_at_check() {
     let lexicon = cad_vocab::api::lexicon::Lexicon::base().unwrap();
     let tbd = with_tbd_drive(LATHE);
-    let a4 = tbd.replace("sheet :size A3", "sheet :size A4").replace(
+    let a4 = tbd.replacen("sheet :size A3", "sheet :size A4", 1).replace(
         ":scale 1:5 :at 130 mm 150 mm :as lathe-views",
         ":scale 1:10 :at 90 mm 20 mm :as lathe-views",
     );
@@ -527,7 +528,7 @@ fn a_view_over_the_title_block_is_a_warning_at_check() {
     let red: Vec<String> = r
         .problems()
         .iter()
-        .filter(|p| p.kind.code() == "W0001")
+        .filter(|p| p.kind.code() == "C0089")
         .map(|p| p.kind.message())
         .collect();
     assert_eq!(red.len(), 1, "{:?}", r.problems());
@@ -535,18 +536,14 @@ fn a_view_over_the_title_block_is_a_warning_at_check() {
         red[0].contains("`lathe-views.right`") && red[0].contains("over the title block"),
         "{red:?}"
     );
-    assert!(
-        !r.has_errors(),
-        "a warning, not an error: {:?}",
-        r.problems()
-    );
-    // built, the parts' own boxes known: the same, and the front clear
+    assert!(r.has_errors(), "a refusal: {:?}", r.problems());
+    // built: refused at its check, nothing run
     let o = build_file_with(&path, &Persistent::new(), &path.with_file_name("out"));
-    assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
+    assert_eq!(o.status(), Status::Failed, "{:?}", o.failures());
     let built: Vec<String> = o
         .problems()
         .iter()
-        .filter(|p| p.kind.code() == "W0001")
+        .filter(|p| p.kind.code() == "C0089")
         .map(|p| p.kind.message())
         .collect();
     assert!(
@@ -556,7 +553,7 @@ fn a_view_over_the_title_block_is_a_warning_at_check() {
     let (path, _) = design("a3", LATHE, "lathe.cad");
     let r = check_design(LATHE, &lexicon, path.parent().unwrap());
     assert!(
-        r.problems().iter().all(|p| p.kind.code() != "W0001"),
+        r.problems().iter().all(|p| p.kind.code() != "C0089"),
         "{:?}",
         r.problems()
     );

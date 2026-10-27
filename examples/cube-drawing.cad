@@ -9,7 +9,7 @@ end-sketch
 outline 50 mm pad :as cube
 
 sheet :size A4 :as drawing
-cube drawing views :from front top right :scale 1:1 :at 80 mm 120 mm :as cube-views
+cube drawing views :from front top right :scale 1:1 :at 80 mm 110 mm :as cube-views
 
 cube front-of cube-views front-of dimension :kind distance-x :as width
 cube right-of cube-views right-of dimension :kind distance-y :as height

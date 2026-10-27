@@ -153,8 +153,10 @@ impl core::fmt::Debug for cad_board::api::assembly::Verification
 pub fn cad_board::api::assembly::Verification::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::assembly::Bom
 impl cad_board::api::assembly::Bom
+pub fn cad_board::api::assembly::Bom::column_widths(&self) -> [u32; 6]
 pub fn cad_board::api::assembly::Bom::items(&self) -> &[cad_board::api::assembly::BomItemFacts]
 pub fn cad_board::api::assembly::Bom::name(&self) -> &str
+pub fn cad_board::api::assembly::Bom::rows(&self) -> alloc::vec::Vec<[alloc::string::String; 6]>
 impl board_core::handle::Node<cad_board::api::board::Cad> for cad_board::api::assembly::Bom
 pub type cad_board::api::assembly::Bom::Id = cad_board::api::assembly::BomId
 impl core::clone::Clone for cad_board::api::assembly::Bom
@@ -593,6 +595,7 @@ pub fn cad_board::api::assembly::Thread::fmt(&self, &mut core::fmt::Formatter<'_
 impl core::marker::Copy for cad_board::api::assembly::Thread
 pub const cad_board::api::assembly::FIT_CLASSES: [&str; 34]
 pub const cad_board::api::assembly::NECESSARY_NOT_SUFFICIENT: &str
+pub const cad_board::api::assembly::TABLE_SCALE: f64
 pub mod cad_board::api::board
 pub enum cad_board::api::board::BoardError
 pub cad_board::api::board::BoardError::BalloonMoved
@@ -1041,7 +1044,8 @@ pub fn cad_board::api::board::Board::mobility_after_each_mate(&self) -> alloc::v
 pub fn cad_board::api::board::Board::redundant_mates(&self) -> alloc::vec::Vec<cad_board::api::assembly::MateId>
 pub fn cad_board::api::board::Board::verify(&self, cad_board::api::assembly::MateId) -> core::option::Option<cad_board::api::assembly::Verification>
 impl cad_board::api::board::Board
-pub fn cad_board::api::board::Board::off_sheet(&self, cad_board::api::drawing::ViewId, core::option::Option<&cad_board::api::assembly::BoundingBox>) -> alloc::vec::Vec<cad_board::api::drawing::OffSheet>
+pub fn cad_board::api::board::Board::off_sheet(&self, cad_board::api::drawing::ViewId, core::option::Option<&cad_board::api::assembly::BoundingBox>) -> alloc::vec::Vec<(cad_board::api::drawing::OffSheet, f64)>
+pub fn cad_board::api::board::Board::table_off_sheet(&self, cad_board::api::drawing::BomTableId) -> alloc::vec::Vec<(cad_board::api::drawing::OffSheet, f64)>
 impl cad_board::api::board::Board
 pub fn cad_board::api::board::Board::sketch_frame(&self, cad_board::api::board::NodeId, cad_board::api::board::Word, cad_board::api::shape::FrameOrigin, board_core::order::Cursor) -> core::option::Option<(cad_board::api::shape::Frame, [f64; 2])>
 impl cad_board::api::board::Board

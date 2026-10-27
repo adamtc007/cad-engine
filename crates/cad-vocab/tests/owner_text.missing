@@ -1,7 +1,6 @@
 # What the V&S does not name today, one item a line (the owner-text ratchet,
 # crates/cad-vocab/tests/owner_text.rs; cad-core-020). The owner adds each to the V&S
 # and the line is taken out; the list only shrinks.
-joint fixed: three face-on-face mates in a corner, a key in its keyway
 word adopt
 word around
 word assembly

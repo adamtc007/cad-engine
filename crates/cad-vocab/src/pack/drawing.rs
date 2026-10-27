@@ -794,9 +794,12 @@ impl Machine<'_> {
         };
         // with none before it, the board refused it (`Word::BomTable`)
         let &bom = self.board.iter::<BomId>().first()?;
-        if let Err(err) = self.board.add(BomTable::new(path, sheet, bom, [x, y])) {
-            self.board_problem(err, loc);
-            return None;
+        match self.board.add(BomTable::new(path, sheet, bom, [x, y])) {
+            Ok(id) => self.sheet_tables.push((id, loc)),
+            Err(err) => {
+                self.board_problem(err, loc);
+                return None;
+            }
         }
         Some(vec![])
     }

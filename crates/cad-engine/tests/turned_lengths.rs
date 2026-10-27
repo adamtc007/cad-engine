@@ -55,7 +55,7 @@ fn the_spindles_lengths_resolve_in_its_section_and_read_back() {
     }
     // drawn on the sheet: no label off it
     assert!(
-        !o.problems().iter().any(|p| p.kind.code() == "W0001"),
+        !o.problems().iter().any(|p| p.kind.code() == "C0089"),
         "{:?}",
         o.problems()
     );

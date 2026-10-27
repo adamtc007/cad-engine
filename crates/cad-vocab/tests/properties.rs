@@ -198,9 +198,10 @@ fn prefix_differences(rep: &Report, whole: &Report, prefix: &str) -> Vec<String>
         let mut d: Vec<String> = r
             .problems()
             .iter()
-            // a whole-design warning (a view held against its sheet once
-            // the design is whole, W0001) is the finished sheet's, not the
-            // prefix's (cad-asm-007 ruling 2)
+            // a whole-design frame fit (a view held against its sheet once
+            // the design is whole, C0089; W0001, a warning, before
+            // cad-core-021) is the finished sheet's, not the prefix's
+            // (cad-asm-007 ruling 2)
             .filter(|q| !matches!(q.kind, ProblemKind::OffSheet { .. }))
             .filter(|q| !within || q.loc.end_line <= lines)
             .map(|q| {
@@ -627,17 +628,18 @@ fn volume_generated_programs_through_the_properties() {
 }
 
 /// Found by the tier-2 volume run (cad-asm-007, seeds 1005535 and 1062295):
-/// an assembly view's W0001 is placed at the view's step but judged on the
+/// an assembly view's W0001 (C0089, a refusal, since the frame-fit row of
+/// cad-core-021) is placed at the view's step but judged on the
 /// whole assembly, so checking the program as far as a later step warns at
 /// the view where checking it as far as the view does not. Ruled
 /// (cad-asm-007 ruling 2): an assembly view is held against its sheet once
 /// the design is whole, and the prefix property is over errors and board
-/// state, whole-design warnings excluded. The seeds' walks changed with
+/// state, the whole design's frame fit excluded. The seeds' walks changed with
 /// cad-asm-007 ruling 7 (more is legal past an undecided move), so the case
 /// is pinned here as written: a view drawn while it fits, an instance set
 /// out past the sheet after it.
 #[test]
-fn an_assembly_views_warning_is_the_whole_designs_and_the_prefix_property_holds() {
+fn an_assembly_views_frame_fit_is_the_whole_designs_and_the_prefix_property_holds() {
     let lx = lexicon();
     let steps = [
         "tbd part :as block :envelope 100 mm 100 mm 100 mm\n",
@@ -650,7 +652,17 @@ fn an_assembly_views_warning_is_the_whole_designs_and_the_prefix_property_holds(
     ];
     let prefix = |n: usize| steps[..n].concat();
     let whole = check(&prefix(steps.len()), lx);
-    assert!(!whole.has_errors(), "{:?}", whole.problems());
+    // refused, and by the frame fit alone
+    assert!(whole.has_errors(), "{:?}", whole.problems());
+    assert!(
+        whole
+            .problems()
+            .iter()
+            .filter(|p| p.kind.code().starts_with('C'))
+            .all(|p| matches!(p.kind, ProblemKind::OffSheet { .. })),
+        "{:?}",
+        whole.problems()
+    );
     // the finished sheet has its red pencil, at the view
     let off: Vec<_> = whole
         .problems()
@@ -659,7 +671,7 @@ fn an_assembly_views_warning_is_the_whole_designs_and_the_prefix_property_holds(
         .collect();
     assert!(!off.is_empty(), "{:?}", whole.problems());
     assert!(off.iter().all(|p| p.loc.line == 5), "{off:?}");
-    // as far as the view, it fits: no warning there
+    // as far as the view, it fits: no refusal there
     let at_view = check(&prefix(5), lx);
     assert!(
         !at_view

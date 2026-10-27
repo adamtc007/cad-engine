@@ -134,7 +134,7 @@ pub mod api {
             InstanceId, InterfaceGeometry, Part, PartFacts, PartInterface, PartSource, Placement,
             PlaneSite, Prediction, SubAssemblyFacts,
         };
-        pub use crate::bom::{Bom, BomId, BomItemFacts};
+        pub use crate::bom::{Bom, BomId, BomItemFacts, TABLE_SCALE};
         pub use crate::interface::{
             FIT_CLASSES, Fit, Interface, InterfaceId, InterfaceKind, Layout, Mismatch, Thread,
         };
