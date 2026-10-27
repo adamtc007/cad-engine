@@ -3,7 +3,7 @@
 \ guess where the brief says "approximately" or says nothing (each cited); every interface the brief names is exposed
 \ by kind and nominal; every mate the §5.2 datum stack and the §7.1 load path imply is written as the lexicon has words
 \ for it. A line the lexicon has no word for is a comment `;; GAP:` with the line that would have been written and the
-\ brief's section. An audit file: allowed to be red. The frame is the bed's: x along it from its headstock end, y
+\ brief's section. Since T7.0 (cad-core-024) it checks clean and builds partial over envelopes. The frame is the bed's: x along it from its headstock end, y
 \ across from the front, z up from the floor; the bed's ground top (the ways) is 200 up (§3.1 "approximately 200 mm
 \ box-section bed", read as a 200 square section — a guess), the spindle axis 150 above it (§3.1), z 350.
 \ Since T7.0 (cad-core-024): a tbd takes every slot a made site does (S1); a face takes no nominal (S1b ruled no), so
@@ -11,7 +11,7 @@
 
 \ ---- §3.1 the bed: grounded. Length not in the brief: 1200 guessed (open question).
 library "brief.cad"                                                                 ( -- )
-tbd part :as bed :envelope 1200 mm 200 mm 200 mm                                   ( -- part )
+tbd part :as bed :envelope bed-length bed-width bed-height                          ( -- part )
 bed expose :kind face :as headstock-seat                                            ( part -- interface )
 bed expose :kind bolt-pattern :nominal headstock-bolt :count clamp-count :across headstock-bolts-across :by headstock-bolts-by :as headstock-bolts ( part -- interface )
 bed expose :kind face :as front-way                                                 ( part -- interface )
@@ -23,19 +23,19 @@ bed expose :kind bolt-pattern :nominal Ø11 mm :count 4 off :across 100 mm :by 1
 
 \ ---- §3.1 the headstock: fabricated, wrap-around; envelope guessed (300 long, the bed's width, 250 high to clear
 \ the 150 centre height). Its spindle bore: the ~60 plain bearing (§3.1).
-tbd part :as headstock :envelope 300 mm 200 mm 250 mm                              ( -- part )
+tbd part :as headstock :envelope headstock-length bed-width headstock-height        ( -- part )
 headstock expose :kind face :as base                                                ( part -- interface )
 headstock expose :kind bolt-pattern :nominal headstock-bolt :count clamp-count :across headstock-bolts-across :by headstock-bolts-by :as feet ( part -- interface )
 headstock expose :kind bore :nominal spindle-bearing-dia :fit H7 :as spindle-bearing    ( part -- interface )
 headstock expose :kind face :as thrust-face                                         ( part -- interface )
 
 \ ---- §3.1 the spindle: ~60 plain-bearing journal, ~35 through-bore, D1-3 Camlock nose. Envelope guessed (Ø90 x 400).
-tbd part :as spindle :envelope Ø90 mm 400 mm                                       ( -- part )
+tbd part :as spindle :envelope spindle-collar-dia spindle-length                    ( -- part )
 spindle expose :kind journal :nominal spindle-bearing-dia :fit g6 :as bearing-journal   ( part -- interface )
 spindle expose :kind shoulder :nominal spindle-collar-dia :as thrust-collar             ( part -- interface )
 spindle expose :kind bore :nominal spindle-bore-dia :as through-bore                    ( part -- interface )
 \ D1-3 (ISO 702-2 size 3): the short 7°7'30" taper, gauge Ø53.975, the flange face, three cam studs on a Ø70.6 pcd.
-\ ;; GAP: spindle expose :kind taper :nominal Ø53.975 mm :angle 7.125 deg :as nose-taper  — §3.1, §4: no taper kind;
+\ ;; WAITS T7.1, `:kind taper` (S4): spindle expose :kind taper :nominal Ø53.975 mm :angle 7.125 deg :as nose-taper  — §3.1, §4: no taper kind;
 \ ;;      written below as a journal at the gauge diameter (the cone-as-round row refuses a cone as a round).
 spindle expose :kind journal :nominal d1-3-gauge :as nose-taper                     ( part -- interface )
 spindle expose :kind shoulder :nominal d1-3-flange :as nose-face                    ( part -- interface )
@@ -44,13 +44,13 @@ spindle expose :kind face :pcd main-drive-pulley :as drive-groove               
 
 \ ---- the main spindle drive (§3.1 drive calculations; §8.1 spindle encoder): a motor and belt on the bed's end.
 \ Envelope guessed (250 x 200 x 300).
-tbd part :as main-drive :envelope 250 mm 200 mm 300 mm                             ( -- part )
+tbd part :as main-drive :envelope main-drive-length main-drive-width main-drive-height ( -- part )
 main-drive expose :kind face :as mount-foot                                         ( part -- interface )
 main-drive expose :kind bolt-pattern :nominal Ø11 mm :count 4 off :across 100 mm :by 100 mm :as mount-bolts ( part -- interface )
 main-drive expose :kind face :pcd main-motor-pulley :as motor-groove                ( part -- interface )
 
 \ ---- §3.2 the Z1 main saddle: rides the front way, located by its tongue on the way's side. Envelope guessed.
-tbd part :as saddle :envelope 300 mm 400 mm 60 mm                                  ( -- part )
+tbd part :as saddle :envelope saddle-length saddle-width saddle-height              ( -- part )
 saddle expose :kind face :as on-way                                                 ( part -- interface )
 saddle expose :kind face :as tongue-side                                            ( part -- interface )
 saddle expose :kind face :as cross-way                                              ( part -- interface )
@@ -59,7 +59,7 @@ saddle expose :kind face :as cross-way-side                                     
 \ ---- §3.2 the rotary cross-slide: the brief's one sub-assembly is two members on the board — the slide (X on the
 \ saddle) and the rotary table (360°, §5.8 "the 360-degree rotary cross-slide already provides one horizontal
 \ orientation degree of freedom") — so the mobility can name both. "Rotary or quartering" (§3.2, §8.1): written rotary.
-tbd part :as cross-slide :envelope 300 mm 300 mm 60 mm                             ( -- part )
+tbd part :as cross-slide :envelope slide-length slide-width slide-height            ( -- part )
 cross-slide expose :kind face :as on-cross-way                                      ( part -- interface )
 cross-slide expose :kind face :as gib-side                                          ( part -- interface )
 \ The table's pivot: the inverted D1-6 module nose (named by the T7 dispatch's scoreboard, not by the brief): a
@@ -70,7 +70,7 @@ cross-slide expose :kind bolt-circle :nominal Ø14 mm :pcd d1-6-cam-pcd :count d
 
 \ §5.4, §5.6 the rotary table: a flush ground table (no T-slots), its blind clamp matrix and the dowel pair of the
 \ common standard (§5.3: an 80 x 90 block, Ø10 dowels, M10 clamps, "current packaging examples"). Ø300 guessed.
-tbd part :as rotary-table :envelope Ø300 mm 60 mm                                  ( -- part )
+tbd part :as rotary-table :envelope table-diameter table-height                     ( -- part )
 rotary-table expose :kind journal :nominal d1-6-gauge :as pivot-nose                ( part -- interface )
 rotary-table expose :kind face :as pivot-face                                       ( part -- interface )
 rotary-table expose :kind bolt-circle :nominal Ø14 mm :pcd d1-6-cam-pcd :count d1-6-cams :as pivot-cams ( part -- interface )
@@ -87,7 +87,7 @@ rotary-table expose :kind bolt-pattern :nominal clamp-tapping :count clamp-count
 \ ;;      "a standard clamp matrix" over the table; a bolt-pattern is four on a rectangle, one footprint's.
 
 \ ---- §4, §5.3 the Radford-style drop-in turning holder: the common footprint (80 x 90), dowels, clamps.
-tbd part :as radford-holder :envelope 80 mm 90 mm 70 mm                            ( -- part )
+tbd part :as radford-holder :envelope footprint-across footprint-by holder-height   ( -- part )
 radford-holder expose :kind face :as seat                                           ( part -- interface )
 radford-holder expose :kind journal :nominal dowel-dia :fit m6 :as dowel-round          ( part -- interface )
 radford-holder expose :kind journal :nominal dowel-dia :fit m6 :as dowel-relieved       ( part -- interface )
@@ -95,7 +95,7 @@ radford-holder expose :kind bolt-pattern :nominal clamp-clearance :count clamp-c
 
 \ ---- §5.1 the common modular drop-in holder: the same footprint; here the fixed Radford base of §5.8's direct-mount
 \ mode ("a simple fixed Radford base accepting the same cartridges"), the alternative to the Huron holder.
-tbd part :as common-holder :envelope 80 mm 90 mm 60 mm                             ( -- part )
+tbd part :as common-holder :envelope footprint-across footprint-by common-holder-height ( -- part )
 common-holder expose :kind face :as seat                                            ( part -- interface )
 common-holder expose :kind journal :nominal dowel-dia :fit m6 :as dowel-round           ( part -- interface )
 common-holder expose :kind journal :nominal dowel-dia :fit m6 :as dowel-relieved        ( part -- interface )
@@ -105,14 +105,14 @@ common-holder expose :kind face :as receiver-face                               
 \ ---- §5.8 the Huron-derived articulated holder: the common footprint below; one tilt joint (the single-tilt study
 \ arrangement, preferred) between its base and its output body: broad ground swivel faces about a horizontal axis.
 \ Two members on the board, so the tilt is a freedom. Envelopes guessed.
-tbd part :as huron-base :envelope 80 mm 90 mm 120 mm                               ( -- part )
+tbd part :as huron-base :envelope footprint-across footprint-by huron-base-height   ( -- part )
 huron-base expose :kind face :as seat                                               ( part -- interface )
 huron-base expose :kind journal :nominal dowel-dia :fit m6 :as dowel-round              ( part -- interface )
 huron-base expose :kind journal :nominal dowel-dia :fit m6 :as dowel-relieved           ( part -- interface )
 huron-base expose :kind bolt-pattern :nominal clamp-clearance :count clamp-count :across clamps-across :by clamps-by :as clamps ( part -- interface )
 huron-base expose :kind face :as swivel-face                                        ( part -- interface )
 huron-base expose :kind bore :nominal swivel-pivot-dia :as swivel-pivot                 ( part -- interface )
-tbd part :as huron-output :envelope Ø160 mm 60 mm                                  ( -- part )
+tbd part :as huron-output :envelope swivel-face-dia huron-output-thickness          ( -- part )
 huron-output expose :kind face :as swivel-face                                      ( part -- interface )
 huron-output expose :kind journal :nominal swivel-pivot-dia :as swivel-pivot            ( part -- interface )
 huron-output expose :kind face :as carrier-face                                     ( part -- interface )
@@ -120,11 +120,11 @@ huron-output expose :kind bolt-circle :nominal Ø9 mm :pcd carrier-bolt-pcd :cou
 
 \ ---- §5.8, §6 the common powered carrier (the terminal powered cradle, §5.9.4): 1.5 kW motor, encoder; the spindle
 \ receiver (§5.9: broad ground face, large concentric pilot or taper, positive angular orientation, axial retention).
-tbd part :as powered-carrier :envelope 200 mm 160 mm 200 mm                        ( -- part )
+tbd part :as powered-carrier :envelope carrier-length carrier-width carrier-height  ( -- part )
 powered-carrier expose :kind face :as huron-face                                    ( part -- interface )
 powered-carrier expose :kind bolt-circle :nominal Ø9 mm :pcd carrier-bolt-pcd :count carrier-bolt-count :as huron-bolts ( part -- interface )
 powered-carrier expose :kind face :as receiver-face                                 ( part -- interface )
-\ ;; GAP: powered-carrier expose :kind taper :nominal Ø80 mm :angle 8 deg :as receiver-register — §5.9 "a large
+\ ;; WAITS T7.1, `:kind taper` (S4): powered-carrier expose :kind taper :nominal Ø80 mm :angle 8 deg :as receiver-register — §5.9 "a large
 \ ;;      concentric pilot or taper"; the cone-as-round row; written as a pilot bore.
 powered-carrier expose :kind bore :nominal receiver-register-dia :fit H6 :as receiver-register ( part -- interface )
 powered-carrier expose :kind bore :nominal orient-pin-dia :fit H7 :as receiver-orient   ( part -- interface )
@@ -135,28 +135,28 @@ powered-carrier expose :kind face :pcd motor-pulley-pcd :as motor-pulley        
 
 \ ---- §6.1 the QSM Mk2 gearbox and ER25 milling-spindle cassette; §6.2 the two grinder cassettes. The common external
 \ definition (§5.8): the same datum face, register, orientation and retention. Envelopes guessed.
-tbd part :as qsm-cassette :envelope 160 mm 120 mm 220 mm                           ( -- part )
+tbd part :as qsm-cassette :envelope qsm-length qsm-width qsm-height                 ( -- part )
 qsm-cassette expose :kind face :as cassette-face                                    ( part -- interface )
 qsm-cassette expose :kind journal :nominal receiver-register-dia :fit h6 :as register   ( part -- interface )
 qsm-cassette expose :kind journal :nominal orient-pin-dia :fit m6 :as orient-pin        ( part -- interface )
 qsm-cassette expose :kind bolt-circle :nominal Ø9 mm :pcd retention-pcd :count retention-bolt-count :as retention ( part -- interface )
 qsm-cassette expose :kind face :pcd qsm-input-pulley :as input-pulley               ( part -- interface )
-tbd part :as large-wheel-cassette :envelope 140 mm 110 mm 160 mm                   ( -- part )
+tbd part :as large-wheel-cassette :envelope large-wheel-length large-wheel-width grinder-height ( -- part )
 large-wheel-cassette expose :kind face :as cassette-face                            ( part -- interface )
 large-wheel-cassette expose :kind journal :nominal receiver-register-dia :fit h6 :as register ( part -- interface )
 large-wheel-cassette expose :kind bolt-circle :nominal Ø9 mm :pcd retention-pcd :count retention-bolt-count :as retention ( part -- interface )
-tbd part :as small-tool-cassette :envelope 120 mm 90 mm 160 mm                     ( -- part )
+tbd part :as small-tool-cassette :envelope small-tool-length small-tool-width grinder-height ( -- part )
 small-tool-cassette expose :kind face :as cassette-face                             ( part -- interface )
 small-tool-cassette expose :kind journal :nominal receiver-register-dia :fit h6 :as register ( part -- interface )
 small-tool-cassette expose :kind bolt-circle :nominal Ø9 mm :pcd retention-pcd :count retention-bolt-count :as retention ( part -- interface )
 
 \ ---- §3.3 the Z2 rear tooling carriage on the rear way, and one rear cassette on its vertical cassette interface.
-tbd part :as rear-carriage :envelope 250 mm 200 mm 200 mm                          ( -- part )
+tbd part :as rear-carriage :envelope rear-carriage-length rear-carriage-width rear-carriage-height ( -- part )
 rear-carriage expose :kind face :as on-way                                          ( part -- interface )
 rear-carriage expose :kind face :as tongue-side                                     ( part -- interface )
 rear-carriage expose :kind face :as cassette-seat                                   ( part -- interface )
 rear-carriage expose :kind bolt-pattern :nominal Ø10 mm :count 4 off :across 50 mm :by 70 mm :as cassette-clamps ( part -- interface )
-tbd part :as rear-cassette :envelope 80 mm 100 mm 120 mm                           ( -- part )
+tbd part :as rear-cassette :envelope rear-cassette-across rear-cassette-by rear-cassette-height ( -- part )
 rear-cassette expose :kind face :as seat                                            ( part -- interface )
 rear-cassette expose :kind bolt-pattern :nominal Ø11 mm :count 4 off :across 50 mm :by 70 mm :as clamps ( part -- interface )
 
@@ -167,57 +167,65 @@ bed-1 ground                                                                    
 
 \ §3.1, §7.1 "bed and headstock continuity": the headstock on its seat, bolted (face + bolt pattern: fixed).
 headstock instance :as headstock-1                                                 ( part -- instance )
+headstock-1 place :at 0 mm 0 mm bed-height                                          ( instance -- instance )
 headstock-1.base bed-1.headstock-seat mate :as headstock-on-seat                   ( interface interface -- )
 headstock-1.feet bed-1.headstock-bolts mate :as headstock-bolted                   ( interface interface -- )
 
 \ §3.1 the spindle in its plain bearing, its collar on the thrust face (journal + face: revolute, the spindle's turn).
 spindle instance :as spindle-1                                                     ( part -- instance )
+spindle-1 place :at spindle-tail-x spindle-y spindle-axis-z :rotate y 90 deg        ( instance -- instance )
 spindle-1.bearing-journal headstock-1.spindle-bearing mate :as spindle-in-bearing  ( interface interface -- )
 spindle-1.thrust-collar headstock-1.thrust-face mate :as spindle-thrust            ( interface interface -- )
 
 \ the main drive bolted to the bed's end, its belt to the spindle's groove (the belt row: verified, never placed).
 main-drive instance :as main-drive-1                                               ( part -- instance )
+main-drive-1 place :at main-drive-x 0 mm 0 mm                                       ( instance -- instance )
 main-drive-1.mount-foot bed-1.drive-end mate :as drive-on-end                      ( interface interface -- )
 main-drive-1.mount-bolts bed-1.drive-bolts mate :as drive-bolted                   ( interface interface -- )
 spindle-1.drive-groove main-drive-1.motor-groove mate :as spindle-belt             ( interface interface -- )
 
 \ §3.2 Z1: the saddle on the front way, its tongue on the way's side (two faces, normals crossing: prismatic along x).
 saddle instance :as saddle-1                                                       ( part -- instance )
-saddle-1 place :at 600 mm 0 mm 200 mm                                              ( instance -- instance )
+saddle-1 place :at saddle-x 0 mm way-top                                       ( instance -- instance )
 saddle-1.on-way bed-1.front-way mate :as saddle-on-way                             ( interface interface -- )
 saddle-1.tongue-side bed-1.front-way-side mate :as saddle-on-rail                  ( interface interface -- )
 
 \ §3.2 X: the cross-slide on the saddle's cross-way, gibbed on its side (prismatic along y).
 cross-slide instance :as cross-slide-1                                             ( part -- instance )
+cross-slide-1 place :at saddle-x 0 mm slide-z                                       ( instance -- instance )
 cross-slide-1.on-cross-way saddle-1.cross-way mate :as slide-on-saddle             ( interface interface -- )
 cross-slide-1.gib-side saddle-1.cross-way-side mate :as slide-gibbed               ( interface interface -- )
 
 \ §3.2, §5.8 the rotary table on the inverted D1-6 nose: the nose in its socket, its face on the seat (revolute:
 \ the table's turn about z). Then the cams, which lock the turn: the brief's clamped orientation (§5.8).
 rotary-table instance :as table-1                                                  ( part -- instance )
+table-1 place :at table-centre-x table-centre-y table-z                             ( instance -- instance )
 table-1.pivot-nose cross-slide-1.pivot-socket mate :as table-on-nose               ( interface interface -- )
 table-1.pivot-face cross-slide-1.pivot-seat mate :as table-seated                  ( interface interface -- )
 \ ;; GAP: table-1.pivot-cams cross-slide-1.pivot-cams clamp :as table-locked — §5.8 "positive clamping independent of
 \ ;;      the angular-setting mechanism": a lock that holds a freedom at its nominal, not a mate that takes it.
-\ ;; REFUSED C0069 (over-constrained, >6 on one pair): table-1.pivot-cams cross-slide-1.pivot-cams mate :as table-locked
+\ ;; WAITS T7.2, the locked-freedom row (S3c; C0069 today, 12 on one pair): table-1.pivot-cams cross-slide-1.pivot-cams mate :as table-locked
 
 \ §4, §5.2 the Radford turning holder on footprint 1: primary datum the ground face; secondary the dowel pair (one
 \ round, one relieved, §5.5); tertiary the clamp bolts.
 radford-holder instance :as radford-1                                              ( part -- instance )
+radford-1 place :at fp1-x fp-y table-top                                            ( instance -- instance )
 radford-1.seat table-1.flush-table mate :as radford-seated                         ( interface interface -- )
 radford-1.dowel-round table-1.fp1-dowel-round mate :as radford-located             ( interface interface -- )
 \ ;; GAP: radford-1.dowel-relieved table-1.fp1-dowel-relieved relieved :as radford-oriented — §5.5 "one round dowel
 \ ;;      and one relieved or diamond dowel": a pin that takes only the turn about the round one (1 freedom).
-\ ;; REFUSED C0069 (over-constrained, >6 on one pair): radford-1.dowel-relieved table-1.fp1-dowel-relieved mate :as radford-oriented
-\ ;; REFUSED C0069 (over-constrained, >6 on one pair): radford-1.clamps table-1.fp1-clamps mate :as radford-clamped
+\ ;; WAITS T7.1, the dowel-pair row (S3; C0069 today, 11 on one pair): radford-1.dowel-relieved table-1.fp1-dowel-relieved mate :as radford-oriented
+\ ;; WAITS T7.1, the dowel-pair row's clamp clause (S3; C0069 today, 12): radford-1.clamps table-1.fp1-clamps mate :as radford-clamped
 
 \ §5.8 the Huron holder on footprint 2, the same datum stack; then the tilt (swivel faces about the pivot: revolute).
 huron-base instance :as huron-base-1                                               ( part -- instance )
+huron-base-1 place :at fp2-x fp-y table-top                                         ( instance -- instance )
 huron-base-1.seat table-1.flush-table mate :as huron-seated                        ( interface interface -- )
 huron-base-1.dowel-round table-1.fp2-dowel-round mate :as huron-located            ( interface interface -- )
-\ ;; REFUSED C0069 (over-constrained, >6 on one pair): huron-base-1.dowel-relieved table-1.fp2-dowel-relieved mate :as huron-oriented
-\ ;; REFUSED C0069 (over-constrained, >6 on one pair): huron-base-1.clamps table-1.fp2-clamps mate :as huron-clamped
+\ ;; WAITS T7.1, the dowel-pair row (S3; C0069 today, 11 on one pair): huron-base-1.dowel-relieved table-1.fp2-dowel-relieved mate :as huron-oriented
+\ ;; WAITS T7.1, the dowel-pair row's clamp clause (S3; C0069 today, 12): huron-base-1.clamps table-1.fp2-clamps mate :as huron-clamped
 huron-output instance :as huron-output-1                                           ( part -- instance )
+huron-output-1 place :at huron-output-x fp-y huron-output-z :rotate x 90 deg        ( instance -- instance )
 huron-output-1.swivel-pivot huron-base-1.swivel-pivot mate :as tilt-pivot          ( interface interface -- )
 huron-output-1.swivel-face huron-base-1.swivel-face mate :as tilt-faces            ( interface interface -- )
 \ ;; GAP: huron-output-1 tilt-pivot lock :at 0 deg :as tilt-locked — §5.8 "a static structural joint when cutting":
@@ -226,37 +234,42 @@ huron-output-1.swivel-face huron-base-1.swivel-face mate :as tilt-faces         
 
 \ §5.8, §5.9.4 the powered carrier on the Huron output body (face + bolt circle: fixed), §7.1 "locked Huron faces".
 powered-carrier instance :as carrier-1                                             ( part -- instance )
+carrier-1 place :at carrier-x 0 mm carrier-z                                        ( instance -- instance )
 carrier-1.huron-face huron-output-1.carrier-face mate :as carrier-on-huron         ( interface interface -- )
 carrier-1.huron-bolts huron-output-1.carrier-bolts mate :as carrier-bolted         ( interface interface -- )
 
 \ §5.9 the QSM cassette in the receiver: register, face, angular orientation, retention.
 qsm-cassette instance :as qsm-1                                                    ( part -- instance )
+qsm-1 place :at cassette-x cassette-y cassette-z                                    ( instance -- instance )
 qsm-1.register carrier-1.receiver-register mate :as qsm-registered                 ( interface interface -- )
 qsm-1.cassette-face carrier-1.receiver-face mate :as qsm-seated                    ( interface interface -- )
-\ ;; REFUSED C0069 (over-constrained, >6 on one pair): qsm-1.orient-pin carrier-1.receiver-orient mate :as qsm-oriented
-\ ;; REFUSED C0069 (over-constrained, >6 on one pair): qsm-1.retention carrier-1.receiver-retention mate :as qsm-retained
+\ ;; WAITS T7.1, the dowel-pair row (S3b; C0069 today, 11 on one pair): qsm-1.orient-pin carrier-1.receiver-orient mate :as qsm-oriented
+\ ;; WAITS T7.1, the dowel-pair row's clamp clause (S3b; C0069 today, 12): qsm-1.retention carrier-1.receiver-retention mate :as qsm-retained
 qsm-1.input-pulley carrier-1.motor-pulley mate :as qsm-belt                        ( interface interface -- )
 \ ;; GAP: qsm-1 gear-train :ratios 9 off — §6.1.2 the nine-ratio gearbox; the gear row; inside the tbd cassette.
 
 \ §6.2, §8.2 the grinder cassettes are alternatives in the same receiver, not parts beside the QSM.
 \ ;; GAP: variant :as large-wheel  large-wheel-cassette instance ... mate :as lw-registered — §6.2.2 a swapped cassette.
 large-wheel-cassette instance :as large-wheel-1                                    ( part -- instance )
+large-wheel-1 place :at cassette-x cassette-y cassette-z                            ( instance -- instance )
 large-wheel-1.register carrier-1.receiver-register mate :as lw-registered          ( interface interface -- )
 large-wheel-1.cassette-face carrier-1.receiver-face mate :as lw-seated             ( interface interface -- )
 small-tool-cassette instance :as small-tool-1                                      ( part -- instance )
-small-tool-1 place :at 600 mm 900 mm 0 mm                                          ( instance -- instance )
+small-tool-1 place :at cassette-x off-machine-y 0 mm                               ( instance -- instance )
 
 \ the direct-mount mode (§5.8): the fixed common holder on the same footprint 2, the Huron's alternative.
 common-holder instance :as common-1                                                ( part -- instance )
+common-1 place :at fp2-x fp-y table-top                                             ( instance -- instance )
 common-1.seat table-1.flush-table mate :as common-seated                           ( interface interface -- )
 common-1.clamps table-1.fp2-clamps mate :as common-clamped                         ( interface interface -- )
 
 \ §3.3 Z2: the rear carriage on the rear way (prismatic along x), its cassette seated and clamped (fixed).
 rear-carriage instance :as rear-carriage-1                                         ( part -- instance )
-rear-carriage-1 place :at 900 mm 0 mm 200 mm                                       ( instance -- instance )
+rear-carriage-1 place :at rear-carriage-x 0 mm way-top                             ( instance -- instance )
 rear-carriage-1.on-way bed-1.rear-way mate :as z2-on-way                           ( interface interface -- )
 rear-carriage-1.tongue-side bed-1.rear-way-side mate :as z2-on-rail                ( interface interface -- )
 rear-cassette instance :as rear-cassette-1                                         ( part -- instance )
+rear-cassette-1 place :at rear-cassette-x rear-cassette-y rear-cassette-z           ( instance -- instance )
 rear-cassette-1.seat rear-carriage-1.cassette-seat mate :as rear-cassette-seated   ( interface interface -- )
 rear-cassette-1.clamps rear-carriage-1.cassette-clamps mate :as rear-cassette-clamped  ( interface interface -- )
 

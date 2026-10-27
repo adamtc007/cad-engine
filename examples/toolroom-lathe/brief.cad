@@ -83,3 +83,61 @@ let motor-pulley-pcd Ø50 mm              \ §5.9.4 the motor's pulley ;; tbd
 let qsm-input-pulley Ø100 mm         \ §5.9.4 the QSM's input ;; tbd
 let main-drive-pulley Ø80 mm         \ the main spindle's drive: the brief gives none ;; tbd A11
 let main-motor-pulley Ø80 mm         \ ;; tbd A11
+
+\ ---- the envelopes (the tbds' :envelope; T7.0 step 2): the audit's guesses, the brief giving none ;; tbd each
+let main-drive-length 250 mm         \ ;; tbd A11
+let main-drive-width 200 mm          \ ;; tbd A11
+let main-drive-height 300 mm         \ ;; tbd A11
+let saddle-length 300 mm             \ §3.2 ;; tbd
+let saddle-width 400 mm              \ §3.2 ;; tbd
+let slide-length 300 mm              \ §3.2 ;; tbd
+let slide-width 300 mm               \ §3.2 ;; tbd
+let common-holder-height 60 mm       \ §5.8 the fixed Radford base ;; tbd
+let huron-base-height 120 mm         \ §5.8 ;; tbd
+let huron-output-thickness 60 mm     \ §5.8 ;; tbd
+let carrier-length 200 mm            \ §6 ;; tbd
+let carrier-width 160 mm             \ §6 ;; tbd
+let carrier-height 200 mm            \ §6 ;; tbd
+let qsm-length 160 mm                \ §6.1 ;; tbd
+let qsm-width 120 mm                 \ §6.1 ;; tbd
+let qsm-height 220 mm                \ §6.1 ;; tbd
+let large-wheel-length 140 mm        \ §6.2.2 ;; tbd
+let large-wheel-width 110 mm         \ §6.2.2 ;; tbd
+let small-tool-length 120 mm         \ §6.2.2 ;; tbd
+let small-tool-width 90 mm           \ §6.2.2 ;; tbd
+let grinder-height 160 mm            \ §6.2.2 ;; tbd
+let rear-carriage-length 250 mm      \ §3.3 ;; tbd
+let rear-carriage-width 200 mm       \ §3.3 ;; tbd
+let rear-carriage-height 200 mm      \ §3.3 ;; tbd
+let rear-cassette-across 80 mm       \ §3.3 ;; tbd
+let rear-cassette-by 100 mm          \ §3.3 ;; tbd
+let rear-cassette-height 120 mm      \ §3.3 ;; tbd
+
+\ ---- the layout: where each envelope stands, in the bed's frame (x along it from the headstock end, y across from
+\ the front, z up from the floor). A sum of figures is written out here as its own figure, `;; derived`: a `let` names
+\ one literal and the lexicon has no arithmetic (a finding, cad-core-024), so a derived figure is a second place a
+\ figure lives — the conformance diff is what catches one left behind.
+let way-top 210 mm                   \ ;; derived: bed-height + way-strip
+let spindle-axis-z 360 mm            \ ;; derived: way-top + spindle-centre-height
+let spindle-y 100 mm                 \ ;; derived: bed-width / 2
+let spindle-tail-x -50 mm            \ the spindle's tail behind the headstock ;; tbd
+let main-drive-x -250 mm             \ ;; derived: −main-drive-length (on the bed's end) ;; tbd A11
+let slide-z 260 mm                   \ ;; derived: way-top + saddle-height
+let table-z 310 mm                   \ ;; derived: slide-z + slide-height
+let table-top 350 mm                 \ ;; derived: table-z + table-height (the flush table's face) ;; tbd A6, A12
+let table-centre-x 750 mm            \ ;; derived: saddle-x + saddle-length / 2
+let table-centre-y 150 mm            \ ;; derived ;; tbd
+let fp1-x 660 mm                     \ ;; derived: table-centre-x − footprint-pitch / 2 − footprint-across / 2 ;; tbd A5
+let fp2-x 760 mm                     \ ;; derived: fp1-x + footprint-pitch ;; tbd A5
+let fp-y 105 mm                      \ ;; derived: table-centre-y − footprint-by / 2
+let huron-output-x 800 mm            \ ;; derived: fp2-x + footprint-across / 2
+let huron-output-z 430 mm            \ ;; derived: table-top + the pivot's height on the cheek ;; tbd A6
+let carrier-x 700 mm                 \ ;; derived ;; tbd A9, A10 (the orientation decides it)
+let carrier-z 490 mm                 \ ;; derived ;; tbd A9, A10
+let cassette-x 720 mm                \ ;; derived ;; tbd A9, A10
+let cassette-y -120 mm               \ ;; derived ;; tbd A9, A10
+let cassette-z 400 mm                \ ;; derived ;; tbd A9, A10
+let rear-cassette-x 960 mm           \ ;; derived ;; tbd
+let rear-cassette-y 40 mm            \ ;; derived ;; tbd
+let rear-cassette-z 260 mm           \ ;; derived ;; tbd
+let off-machine-y 900 mm             \ the small-tool cassette set aside (not fitted) ;; tbd
