@@ -11,5 +11,6 @@ stage conformance scripts/conformance.sh
 stage demos demos/run.sh all
 stage substrate-map scripts/substrate-map.py --check
 stage euler-catalogue scripts/euler-catalogue.py --check
+stage owner-text cargo test --profile "$GATE_PROFILE" -q -p cad-vocab --test owner_text
 stage register-test python3 -I scripts/test_register.py
 echo "check-item: green"
