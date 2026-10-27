@@ -81,12 +81,14 @@ Then: *"Is the belt true? What turns the spindle, and how fast?"*
 - The bill nests the headstock's, the tailstock's, the carriage's, the feed's and the drive's own bills under their
   items, the motor's two bodies within the drive's. A balloon is drawn on each of seven instances; the key, inside the
   pulley's hub, shows no edge in the views and has none.
-- The sheet set, every sheet DXF headless from the one build: the lathe's GA (A3, third angle, 1:5, the bill as a
-  table; drawn by the GUI's renderer as [`ga.svg`](ga.svg) and [`ga.pdf`](ga.pdf), and the sub-assemblies' sheets in
-  [`sheets/`](sheets), by `cad-mcp render`; on the GA the bill, grown with the sub-assemblies, is drawn over the front
-  view and runs past the sheet's foot, and two balloons touch; on the feed's sheet the views run past the frame's left edge: the layout is the source's to
-  give room to), the headstock's, the tailstock's, the carriage's, the feed's, the drive's and the motor's, and the parts'
-  own drawings of the bed, the spindle and the bearing shell.
+- The sheet set, every sheet DXF headless from the one build: the lathe's GA on two A3 sheets (third angle, 1:5,
+  ballooned on the first; the bill as a table on the second), drawn by the GUI's renderer as [`ga.svg`](ga.svg) and
+  [`ga.pdf`](ga.pdf), and [`ga-bill.svg`](ga-bill.svg) and [`ga-bill.pdf`](ga-bill.pdf), by `cad-mcp render`; on the
+  first, two balloons touch (the balloon-spacing row, Law 8). Then the headstock's, the tailstock's, the carriage's,
+  the feed's, the drive's and the motor's sheets, and the parts' own drawings of the bed, the spindle and the bearing
+  shell; the sub-assemblies' sheets are drawn as SVG and PDF into the release's `demos/lathe/sheets/` by
+  `scripts/release.sh`. Every view, section and table lies inside its sheet's frame, clear of the title block, or the
+  check refuses it (C0089).
 
 ## What to look at: the outline is the taxonomy
 

@@ -18,7 +18,7 @@ loop is verified where the tree placed it, and all are consistent.
   sub-assembly's own pairs are asked inside the lathe's build too.
 - **The sheet set:** the lathe's GA (A3, third angle, 1:5, a balloon on each of seven instances, the bill nested by
   sub-assembly) and the headstock's, tailstock's, carriage's, feed's, drive's and motor's sheets, and the bed's,
-  spindle's and bearing shell's own drawings: ten sheets, DXF headless from the one build, every dimension read back.
+  spindle's and bearing shell's own drawings: eleven sheets (the GA's bill on a second), DXF headless from the one build, every dimension read back.
   Angles (the dovetail's 63.43°) and thread callouts (`Tr16x4`) are dimensioned. `cad-mcp render <design> --sheet
   <name> --out <path>` draws a sheet as SVG and PDF by the GUI's renderer; the GA is the README's picture.
 - **The board predicts more.** Register v0.5's three rows landed: a bore turned end to end through a pad, the bolt

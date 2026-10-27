@@ -9,7 +9,8 @@
 #    and refuses to package if any fact differs;
 # 3. stages the binary, examples/, demos/, substrate/, conformance/ (the facts and
 #    this run's report), the README, the licences and the server's page, with the
-#    release notes filled in from scripts/release-notes.template.md;
+#    release notes filled in from scripts/release-notes.template.md, and draws the five
+#    sub-assemblies' sheets (SVG and PDF) into demos/lathe/sheets/ by `cad-mcp render`;
 # 4. writes target/package/cad-engine-<version>-macos-<arch>.tar.gz and its SHA-256;
 # 5. runs every demo from the staged tree (`cad-mcp demo all`), as a reader of the
 #    tarball would, against the packed facts.
@@ -56,6 +57,12 @@ rm -rf "$stage"
 mkdir -p "$stage/conformance" "$stage/docs"
 cp "$bin" "$stage/cad-mcp"
 cp -R examples demos substrate "$stage/"
+# the sub-assemblies' sheets, drawn by the GUI's renderer from this tree: release artefacts,
+# not kept in the repository (cad-core-021; the GA's two sheets are, as the README's picture)
+mkdir -p "$stage/demos/lathe/sheets"
+for s in headstock tailstock carriage feed drive; do
+  "$bin" render "examples/$s.cad" --sheet drawing --out "$stage/demos/lathe/sheets/$s.svg"
+done
 cp conformance/1.1.4.facts "$stage/conformance/"
 cp "$report" "$stage/conformance/report-1.1.4.md"
 cp README.md LICENSE-MIT LICENSE-APACHE "$stage/"

@@ -34,8 +34,8 @@ Each part is made in a file of its own (`headstock-housing.cad`, `bearing-shell.
   bearing`: five lobes, one interface, its datum the axis of the circle inscribed in them), and the shells are
   ballooned in that section, where the cut draws them.
 - The housing's length between the caps' seats (220) and the centre height (110) are read back from the drawing.
-  The sheet as the GUI's renderer draws it is [`../lathe/sheets/headstock.svg`](../lathe/sheets/headstock.svg); on
-  it the section is drawn over the title block, a layout the source has not yet been given room for.
+  The sheet as the GUI's renderer draws it is a release artefact (`demos/lathe/sheets/headstock.svg`, drawn by
+  `scripts/release.sh`); the section stands clear of the title block, where the frame fit (C0089) holds it.
 
 ## What to look at
 

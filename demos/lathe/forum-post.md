@@ -15,7 +15,7 @@ assumed.
 **What v0.2.0 does:** a centre lathe, complete. Bed, headstock, tailstock, carriage, feed and drive, each a
 sub-assembly in its own file, mated by their interfaces. The build answers `built`, and the mobility report names the
 machine's eight freedoms and nothing else: the spindle turned by the belt at half the motor's speed, the carriage
-moved by the leadscrew at 4 mm a turn. Nothing interferes anywhere over the slides' travels. The sheet set is ten
+moved by the leadscrew at 4 mm a turn. Nothing interferes anywhere over the slides' travels. The sheet set is eleven
 TechDraw drawings, dimensioned, ballooned, with the bill nested by sub-assembly, every dimension read back from
 TechDraw and checked against what the source says it should be.
 

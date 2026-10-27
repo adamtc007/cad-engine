@@ -23,10 +23,11 @@ mechanical design. <!-- draft --> A Rust runtime checks the source and predicts 
 builds it headless and holds every fact FreeCAD reports against the prediction.
 
 <!-- draft --> **The proving case is a centre lathe** ([`examples/lathe.cad`](examples/lathe.cad), [the demo](demos/lathe/README.md)):
-from source to a sheet set of ten drawings, dimensioned and ballooned, with the bill nested by sub-assembly and a
+from source to a sheet set of eleven drawings, dimensioned and ballooned, with the bill nested by sub-assembly and a
 mobility report that names the machine's freedoms (the spindle driven by the belt, the carriage by the leadscrew) and
 nothing else. <!-- draft --> The sheet above is drawn by `cad-mcp render examples/lathe.cad --sheet drawing --out demos/lathe/ga.svg`
-from the same build; [the sub-assemblies' sheets](demos/lathe/sheets) are beside it.
+from the same build, and its second sheet, the bill, as [`ga-bill.svg`](demos/lathe/ga-bill.svg); the
+sub-assemblies' sheets are drawn into the release's `demos/lathe/sheets/` by `scripts/release.sh`.
 
 <!-- draft --> **What it cannot do yet is listed, not hidden:** every capability with no word is a row of the
 [explicit gaps table](docs/eop/EOP-VS-CAD-DSL-001_FreeCAD-Domain-DSL_Vision-and-Scope.md#explicit-gaps-law-8) (Law 8),
