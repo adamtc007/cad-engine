@@ -1,0 +1,52 @@
+\ The toolroom lathe's bed (T7.0a skeleton; brief §3.1 "approximately 200 mm fabricated box-section bed", §1
+\ "fabricated, stress-relieved and finish-machined"): a box of plates — bottom, front and rear walls, the headstock
+\ end plate, top — and two way strips on the top from x 300, the headstock's seat the plate's top before them.
+\ 1200 long (a guess: the brief gives no length). Frame: x along the bed, y across from the front, z up from the floor.
+\ ;; GAP: the plates are pads of one body (a weldment read as one solid); the order "fabricated, stress-relieved and
+\ ;;      finish-machined" — the ways ground after the box is made — is `machined` (§1, §3.1), not sayable.
+library "../shop.cad"
+xy sketch bottom-outline :at 0 mm                                   ( plane -- sketch )
+  origin 1200 mm 200 mm rect                                        ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+bottom-outline 20 mm pad :as bottom-plate                           ( sketch length -- solid )
+xy sketch front-wall-outline :at 20 mm                              ( plane -- sketch )
+  0 mm 0 mm at 1200 mm 20 mm rect                                   ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+front-wall-outline 160 mm pad :as front-wall                        ( sketch length -- solid )
+xy sketch rear-wall-outline :at 20 mm                               ( plane -- sketch )
+  0 mm 180 mm at 1200 mm 20 mm rect                                 ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+rear-wall-outline 160 mm pad :as rear-wall                          ( sketch length -- solid )
+xy sketch end-plate-outline :at 20 mm                               ( plane -- sketch )
+  0 mm 20 mm at 20 mm 160 mm rect                                   ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+end-plate-outline 160 mm pad :as end-plate                          ( sketch length -- solid )
+xy sketch top-outline :at 180 mm                                    ( plane -- sketch )
+  origin 1200 mm 200 mm rect                                        ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+top-outline 20 mm pad :as top-plate                                 ( sketch length -- solid )
+top-plate top-of blind-bore :centres -530 mm -60 mm -530 mm 60 mm -370 mm -60 mm -370 mm 60 mm :dia Ø10.2 mm :depth 15 mm :as headstock-tapped  ( faces -- solid )
+xy sketch front-way-outline :at 200 mm                              ( plane -- sketch )
+  300 mm 0 mm at 900 mm 50 mm rect                                  ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+front-way-outline 10 mm pad :as front-way-strip                     ( sketch length -- solid )
+xy sketch rear-way-outline :at 200 mm                               ( plane -- sketch )
+  300 mm 150 mm at 900 mm 50 mm rect                                ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+rear-way-outline 10 mm pad :as rear-way-strip                       ( sketch length -- solid )
+bottom-plate left-of blind-bore :centres -50 mm 0 mm 50 mm 0 mm :dia Ø10.2 mm :depth 15 mm :as drive-tapped  ( faces -- solid )
+top-plate top-of expose :kind face :as headstock-seat                                     ( faces -- interface )
+headstock-tapped walls-of expose :kind bolt-pattern :nominal Ø10.2 mm :count 4 off :across 160 mm :by 120 mm :as headstock-bolts  ( faces -- interface )
+front-way-strip top-of expose :kind face :as front-way                                    ( faces -- interface )
+front-way-strip back-of expose :kind face :as front-way-side                              ( faces -- interface )
+rear-way-strip top-of expose :kind face :as rear-way                                      ( faces -- interface )
+rear-way-strip front-of expose :kind face :as rear-way-side                               ( faces -- interface )
+\ ;; LOST C0041 at build: end-plate left-of expose :kind face :as drive-end — the end plate's face is coplanar with the
+\ ;;      bottom and top plates' ends and fuses with them (the coplanar-merge row); the bottom plate's is written instead.
+bottom-plate left-of expose :kind face :as drive-end                                      ( faces -- interface )
+
+\ The sheet (T7.0a step 3; brief §5.2 the datum hierarchy, §5.4 the ground faces marked).
+sheet :size A3 :title "Bed (skeleton)" :number "TL-BD-001" :revision "-" :date "2026-10-27" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+drive-tapped drawing views :from front top right :scale 1:10 :at 130 mm 170 mm :as sheet-views                       ( solid sheet -- views )
+\ ;; GAP: front-way-strip top-of sheet-views front-of datum-mark :letter A :as datum-a — §5.2 the primary datum (`datum-mark`).
+\ ;; GAP: front-way-strip top-of sheet-views front-of finish :ground :as ground-a — §5.4 "ground" (`finish`).

@@ -1,0 +1,49 @@
+\ The Huron-derived articulated holder's machine-side body (T7.0a skeleton; brief §5.8): the common footprint below
+\ (as the Radford holder's), an upright cheek across its middle whose front is the broad ground swivel face, a Ø40
+\ pivot bored into it at its centre; the tilt axis is the pivot's, along y. Single-tilt (the study's preferred).
+xy sketch foot-outline :at 0 mm                                     ( plane -- sketch )
+  origin 80 mm 90 mm rect                                           ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+foot-outline 30 mm pad :as foot                                     ( sketch length -- solid )
+xy sketch cheek-outline :at 30 mm                                   ( plane -- sketch )
+  0 mm 30 mm at 80 mm 30 mm rect                                    ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+cheek-outline 150 mm pad :as cheek                                  ( sketch length -- solid )
+cheek front-of sketch pivot :at 0 mm                                ( faces -- sketch )
+  cheek front-of centre-of Ø40 mm circle                            ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+pivot 20 mm to-depth pocket :as pivot-bored                         ( sketch terminator -- solid )
+foot bottom-of sketch round-hole :at 0 mm   ( faces -- sketch )
+  0 mm -20 mm at Ø10 mm circle                                      ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+round-hole 15 mm to-depth pocket :as round-bored                    ( sketch terminator -- solid )
+\ ;; LOST C0041 at build, first written as an xy sketch at the seat's plane: a blind pocket from it cuts away from the
+\ ;;      solid, nothing is cut and the walls are Lost — the check let it pass (it cuts nothing; Law 5 could refuse it).
+\ ;; FOUND at build in the lathe (C0070, 28.284 apart): on the seat the face sketch's x is the part's y — the bores
+\ ;;      first written at -20 0 / 20 0 lay across the block; the frame's turn on a downward face is not said anywhere.
+foot bottom-of sketch relieved-hole :at 0 mm   ( faces -- sketch )
+  0 mm 20 mm at Ø10 mm circle                                      ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+relieved-hole 15 mm to-depth pocket :as relieved-bored              ( sketch terminator -- solid )
+xy sketch clamp-holes :at 30 mm                                        ( plane -- sketch )
+  10 mm 10 mm at Ø11 mm circle                                      ( point2 d -- )
+  70 mm 10 mm at Ø11 mm circle                                      ( point2 d -- )
+  10 mm 80 mm at Ø11 mm circle                                      ( point2 d -- )
+  70 mm 80 mm at Ø11 mm circle                                      ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+clamp-holes through pocket :as clamped                              ( sketch terminator -- solid )
+foot bottom-of expose :kind face :as seat                                                       ( faces -- interface )
+round-bored walls-of expose :kind bore :nominal Ø10 mm :fit H7 :as dowel-round                  ( faces -- interface )
+\ ;; GAP: relieved-bored walls-of expose :kind relieved-bore :nominal Ø10 mm :as dowel-relieved — §5.5 one round, one
+\ ;;      relieved or diamond dowel: a location that takes only the turn about the round one.
+relieved-bored walls-of expose :kind bore :nominal Ø10 mm :fit H7 :as dowel-relieved            ( faces -- interface )
+clamped walls-of expose :kind bolt-pattern :nominal Ø11 mm :count 4 off :across 60 mm :by 70 mm :as clamps  ( faces -- interface )
+cheek front-of expose :kind face :as swivel-face                                                ( faces -- interface )
+pivot-bored walls-of expose :kind bore :nominal Ø40 mm :fit H7 :as swivel-pivot                ( faces -- interface )
+pivot-bored walls-of expose :kind axis :as tilt-axis                                            ( faces -- interface )
+
+\ The sheet (T7.0a step 3; brief §5.2 the datum hierarchy, §5.4 the ground faces marked).
+sheet :size A3 :title "Huron base (skeleton)" :number "TL-HB-001" :revision "-" :date "2026-10-27" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+pivot-bored drawing views :from front top right :scale 1:2 :at 130 mm 170 mm :as sheet-views                       ( solid sheet -- views )
+\ ;; GAP: foot bottom-of sheet-views front-of datum-mark :letter A :as datum-a — §5.2 the primary datum (`datum-mark`).
+\ ;; GAP: foot bottom-of sheet-views front-of finish :ground :as ground-a — §5.4 "ground" (`finish`).

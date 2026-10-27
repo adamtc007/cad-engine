@@ -1,0 +1,134 @@
+\ The toolroom lathe from its made skeleton parts (T7.0a step 3, cad-core-023): the same mates as toolroom-lathe.cad,
+\ on the part files of step 2 where one exists (a mate on a tbd part places nothing and removes no freedom, so the
+\ moves of §5.8, §5.9.2 and the mobility need made parts). The main drive, the rear cassette and the two grinder
+\ cassettes stay tbd. Frame: the bed's. The checks and sheets the brief's shall-statements ask for follow the mates.
+part "bed.cad" :as bed                                                     ( -- part )
+part "headstock.cad" :as headstock                                         ( -- part )
+part "spindle.cad" :as main-spindle                                         ( -- part )
+part "saddle.cad" :as saddle                                               ( -- part )
+part "cross-slide.cad" :as cross-slide                                     ( -- part )
+part "rotary-table.cad" :as rotary-table                                   ( -- part )
+part "flush-table.cad" :as flush-plate                                     ( -- part )
+part "dowel.cad" :as dowel                                                 ( -- part )
+part "radford-holder.cad" :as radford-holder                               ( -- part )
+part "huron-base.cad" :as huron-base                                       ( -- part )
+part "huron-output.cad" :as huron-output                                   ( -- part )
+part "powered-carrier.cad" :as powered-carrier                             ( -- part )
+part "qsm-cassette.cad" :as qsm-cassette                                   ( -- part )
+part "rear-carriage.cad" :as rear-carriage                                 ( -- part )
+tbd part :as main-drive :envelope 250 mm 200 mm 300 mm                     ( -- part )
+main-drive expose :kind face :as mount-foot                                ( part -- interface )
+tbd part :as rear-cassette :envelope 80 mm 100 mm 120 mm                   ( -- part )
+rear-cassette expose :kind face :as seat                                   ( part -- interface )
+rear-cassette expose :kind bolt-pattern :nominal Ø11 mm :as clamps         ( part -- interface )
+
+bed instance :as bed-1                                                     ( part -- instance )
+bed-1 ground                                                               ( instance -- )
+headstock instance :as headstock-1                                         ( part -- instance )
+headstock-1.base bed-1.headstock-seat mate :as headstock-on-seat           ( interface interface -- )
+headstock-1.feet bed-1.headstock-bolts mate :as headstock-bolted           ( interface interface -- )
+main-spindle instance :as spindle-1                                        ( part -- instance )
+spindle-1.bearing-front headstock-1.spindle-bearing mate :as spindle-in-bearing  ( interface interface -- )
+spindle-1.flange-back headstock-1.thrust-face mate :as spindle-thrust      ( interface interface -- )
+\ §3.1 the rear plain bearing: the second journal in the one line-bored bore (a closed loop).
+\ ;; REFUSED C0069: spindle-1.bearing-rear headstock-1.spindle-bearing mate :as spindle-rear-bearing — 4 + 3 + 4 on one
+\ ;;      pair; the redundant-mate row (cad-core-005 ruling 3: verify, do not solve) covers a loop, not a pair.
+main-drive instance :as main-drive-1                                       ( part -- instance )
+main-drive-1.mount-foot bed-1.drive-end mate :as drive-on-end              ( interface interface -- )
+\ ;; GAP: spindle-1.drive-groove main-drive-1.motor-groove mate :as spindle-belt — a tbd offers no :pcd, so the belt row
+\ ;;      cannot be said against a tbd drive; the spindle's turn is uncoupled here.
+
+\ Z1, X, the table's turn.
+saddle instance :as saddle-1                                               ( part -- instance )
+saddle-1 place :at 600 mm 0 mm 210 mm                                      ( instance -- instance )
+saddle-1.on-way bed-1.front-way mate :as saddle-on-way                     ( interface interface -- )
+saddle-1.tongue-side bed-1.front-way-side mate :as saddle-on-rail          ( interface interface -- )
+cross-slide instance :as cross-slide-1                                     ( part -- instance )
+cross-slide-1 place :at 760 mm 120 mm 260 mm                               ( instance -- instance )
+cross-slide-1.on-cross-way saddle-1.cross-way mate :as slide-on-saddle     ( interface interface -- )
+cross-slide-1.gib-side saddle-1.cross-way-side mate :as slide-gibbed       ( interface interface -- )
+rotary-table instance :as table-1                                          ( part -- instance )
+table-1.nose-journal cross-slide-1.pivot-socket mate :as table-on-nose     ( interface interface -- )
+table-1.pivot-face cross-slide-1.pivot-seat mate :as table-seated          ( interface interface -- )
+\ ;; GAP: table-1 table-on-nose lock :at 0 deg :as table-clamped — §3.2, §5.8 the table clamped (the locked-freedom row)
+flush-plate instance :as flush-1                                           ( part -- instance )
+flush-1.underside table-1.table-seat mate :as flush-seated                 ( interface interface -- )
+flush-1.mount-bolts table-1.table-studs mate :as flush-bolted              ( interface interface -- )
+
+\ §5.2 on footprint 1, the Radford holder by the brief's datum stack: primary the ground face, secondary the round
+\ dowel and the relieved one (pins pressed in the table), tertiary the clamps.
+dowel instance :as fp1-round-pin                                           ( part -- instance )
+fp1-round-pin.pin-journal flush-1.fp1-dowel-round pressed :as fp1-round-pressed  ( interface interface -- )
+dowel instance :as fp1-relieved-pin                                        ( part -- instance )
+fp1-relieved-pin.pin-journal flush-1.fp1-dowel-relieved pressed :as fp1-relieved-pressed  ( interface interface -- )
+radford-holder instance :as radford-1                                      ( part -- instance )
+radford-1.seat flush-1.flush-table mate :as radford-seated                 ( interface interface -- )
+radford-1.dowel-round fp1-round-pin.pin-journal mate :as radford-located   ( interface interface -- )
+radford-1.dowel-relieved fp1-relieved-pin.pin-journal mate :as radford-oriented  ( interface interface -- )
+radford-1.clamps flush-1.fp1-clamps mate :as radford-clamped               ( interface interface -- )
+
+\ §5.8 on footprint 2, the Huron holder as the lexicon can hold it today: the face and the clamps (fixed), no dowels.
+huron-base instance :as huron-base-1                                       ( part -- instance )
+huron-base-1.seat flush-1.flush-table mate :as huron-seated                ( interface interface -- )
+huron-base-1.clamps flush-1.fp2-clamps mate :as huron-clamped              ( interface interface -- )
+huron-output instance :as huron-output-1                                   ( part -- instance )
+huron-output-1.swivel-pivot huron-base-1.swivel-pivot mate :as tilt-pivot  ( interface interface -- )
+huron-output-1.swivel-face huron-base-1.swivel-face mate :as tilt-faces    ( interface interface -- )
+\ ;; GAP: huron-output-1 tilt-pivot lock :at 0 deg :as tilt-locked — §5.8 (the locked-freedom row).
+\ ;; GAP: variant :as two-plane — §5.8 study 2, a second swivel member (`variant`).
+powered-carrier instance :as carrier-1                                     ( part -- instance )
+carrier-1.huron-face huron-output-1.carrier-face mate :as carrier-on-huron ( interface interface -- )
+carrier-1.huron-bolts huron-output-1.carrier-bolts mate :as carrier-bolted ( interface interface -- )
+qsm-cassette instance :as qsm-1                                            ( part -- instance )
+qsm-1.register-journal carrier-1.receiver-register mate :as qsm-registered ( interface interface -- )
+qsm-1.cassette-face carrier-1.receiver-face mate :as qsm-seated            ( interface interface -- )
+\ ;; REFUSED C0069 (journal-in-bore + face + bolt circle, 12 on one pair): qsm-1.retention carrier-1.receiver-retention
+\ ;;      mate :as qsm-retained — §5.9 "high-force axial retention" is a clamp, not a location.
+\ ;; GAP: variant :as large-wheel / :as small-tool — §6.2.2 the grinder cassettes in the same receiver (`variant`).
+
+\ Z2.
+rear-carriage instance :as rear-carriage-1                                 ( part -- instance )
+rear-carriage-1 place :at 900 mm 0 mm 210 mm                               ( instance -- instance )
+rear-carriage-1.on-way bed-1.rear-way mate :as z2-on-way                   ( interface interface -- )
+rear-carriage-1.tongue-side bed-1.rear-way-side mate :as z2-on-rail        ( interface interface -- )
+rear-cassette instance :as rear-cassette-1                                 ( part -- instance )
+rear-cassette-1.seat rear-carriage-1.cassette-seat mate :as rear-cassette-seated  ( interface interface -- )
+rear-cassette-1.clamps rear-carriage-1.cassette-clamps mate :as rear-cassette-clamped  ( interface interface -- )
+
+\ ==== the moves the brief's shall-statements ask for.
+\ §5.8 "the common TCP should lie at, or close to, the intersection of the articulation axes":
+\ ;; GAP: qsm-1 interface tcp carrier-1 interface tcp coincident :as tcp-common — the cassette's TCP resolved to the
+\ ;;      carrier's (`frame-at` on both; a check, no word, Law 13's).
+\ ;; GAP: carrier-1.tcp huron-output-1.tilt-axis table-1.table-axis intersect :within 0 mm :as tcp-at-axes — the TCP at
+\ ;;      the swivel-axes' intersection, or at a declared displacement (§5.8 "the fixed displacement ... shall be defined").
+\ §5.1, §11 "Fix centre-height convention": the tool point at the spindle's centre height.
+\ ;; GAP: radford-1.centre-height spindle-1.bearing-front contains :as on-centre-height — a datum plane checked to hold
+\ ;;      an axis (here 70 above it: the stack height to the TCP is the owner's question).
+\ §5.9.2 "articulation shall not place the motor and gearbox centre of gravity unnecessarily outside the support polygon
+\ in any principal working position":
+\ ;; GAP: carrier-motor density 7.8 g/cm3 / qsm-cassette density 7.8 g/cm3 — mass is not read (`density`).
+\ ;; GAP: carrier-1 qsm-1 cog-within huron-base-1.seat :over tilt-pivot 0 deg 90 deg :as cog-in-polygon — the sweep
+\ ;;      over freedoms exists for interference only.
+\ §5.9.4 "the relationship between motor shaft, transmission and spindle axis therefore remains fixed at every
+\ articulation angle": the motor and cassette are on carrier-1, fixed to the output body — said by the mates above.
+\ §6.1.2 the ratio trains:
+\ ;; GAP: qsm-1 gear-train :ratios 9 off — the gear row, inside the cassette (no word).
+\ The mobility report (Z1, X, the table's turn, the tilt locked, Z2, the spindles, the ratio trains) and interference
+\ over the slides and the articulation are the build's report of the mates above: no line to write.
+\ ;; GAP: interference :over saddle-1 cross-slide-1 table-1 huron-output-1 :sweep — interference is read at the nominal
+\ ;;      places, not over the travel of the slides or the articulation.
+
+bom                                                                        ( -- )
+
+\ The GA, one sheet; §5.2, §5.4 the datum hierarchy and the ground faces marked.
+sheet :size A3 :title "Toolroom lathe (skeleton)" :number "TL-GA-001" :revision "-" :date "2026-10-27" :drawn-by "cad-engine" :page "1 of 1" :as drawing  ( -- sheet )
+assembly drawing views :from front top right :scale 1:10 :at 130 mm 160 mm :as ga-views  ( assembly sheet -- views )
+\ ;; GAP: flush-1.flush-table ga-views front-of datum-mark :letter A :as datum-a — §5.2 primary datum (`datum-mark`).
+\ ;; GAP: fp1-round-pin ga-views front-of datum-mark :letter B :as datum-b — §5.2 secondary datum.
+\ ;; GAP: flush-1.flush-table ga-views front-of finish :ground :as ground-a — §5.4 "ground" (`finish`).
+\ ;; GAP: drawing note "stiffness, preload, repeatability: brief §5.7, §5.9.3" :at 300 mm 40 mm — out, by name (`note`).
+bed-1 ga-views front-of balloon :item auto :as bed-balloon                 ( instance view -- )
+headstock-1 ga-views front-of balloon :item auto :as headstock-balloon     ( instance view -- )
+saddle-1 ga-views front-of balloon :item auto :as saddle-balloon           ( instance view -- )
+carrier-1 ga-views front-of balloon :item auto :as carrier-balloon         ( instance view -- )
+rear-carriage-1 ga-views front-of balloon :item auto :as z2-balloon        ( instance view -- )

@@ -1,0 +1,27 @@
+\ The Z2 rear tooling carriage (T7.0a skeleton; brief §3.3): a shoe on the bed's rear way, a tongue under its front
+\ against the way's inner side, an upright whose front is the vertical cassette seat (§3.3 "a vertical cassette or
+\ Radford-derived interface"), four tappings in it. Frame: the bed's x and y; z up from the way.
+library "../shop.cad"
+xy sketch shoe-outline :at 0 mm                                     ( plane -- sketch )
+  0 mm 135 mm at 250 mm 65 mm rect                                  ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+shoe-outline 20 mm pad :as shoe                                     ( sketch length -- solid )
+xy sketch tongue-outline :at -10 mm                                 ( plane -- sketch )
+  0 mm 135 mm at 250 mm 15 mm rect                                  ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+tongue-outline 10 mm pad :as tongue                                 ( sketch length -- solid )
+xy sketch upright-outline :at 20 mm                                 ( plane -- sketch )
+  0 mm 160 mm at 250 mm 40 mm rect                                  ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+upright-outline 180 mm pad :as upright                              ( sketch length -- solid )
+upright front-of blind-bore :centres -25 mm -35 mm -25 mm 35 mm 25 mm -35 mm 25 mm 35 mm :dia Ø8.5 mm :depth 20 mm :as cassette-tapped  ( faces -- solid )
+shoe bottom-of expose :kind face :as on-way                                                     ( faces -- interface )
+tongue back-of expose :kind face :as tongue-side                                                ( faces -- interface )
+upright front-of expose :kind face :as cassette-seat                                            ( faces -- interface )
+cassette-tapped walls-of expose :kind bolt-pattern :nominal Ø8.5 mm :count 4 off :across 50 mm :by 70 mm :as cassette-clamps  ( faces -- interface )
+
+\ The sheet (T7.0a step 3; brief §5.2 the datum hierarchy, §5.4 the ground faces marked).
+sheet :size A3 :title "Z2 carriage (skeleton)" :number "TL-Z2-001" :revision "-" :date "2026-10-27" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+cassette-tapped drawing views :from front top right :scale 1:5 :at 130 mm 170 mm :as sheet-views                       ( solid sheet -- views )
+\ ;; GAP: upright front-of sheet-views front-of datum-mark :letter A :as datum-a — §5.2 the primary datum (`datum-mark`).
+\ ;; GAP: upright front-of sheet-views front-of finish :ground :as ground-a — §5.4 "ground" (`finish`).

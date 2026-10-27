@@ -1,0 +1,29 @@
+\ The rotary table (T7.0a skeleton; brief §3.2 "a large, stiff rotary or quartering cross-slide", §5.8 "the
+\ 360-degree rotary cross-slide"): a Ø300 disc on the inverted D1-6 module nose (the T7 dispatch's name; ISO 702-2
+\ size 6: gauge Ø106.375, six cams on a Ø133.4 pcd), its top the face the flush table bolts to. Frame: z the pivot.
+xy sketch nose-outline :at -20 mm                                   ( plane -- sketch )
+  origin Ø106.375 mm circle                                         ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+nose-outline 20 mm pad :as pivot-nose                               ( sketch length -- solid )
+xy sketch disc-outline :at 0 mm                                     ( plane -- sketch )
+  origin Ø300 mm circle                                             ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+disc-outline 40 mm pad :as disc                                     ( sketch length -- solid )
+disc bottom-of sketch cams :at 0 mm                                 ( faces -- sketch )
+  66.7 mm 0 mm at Ø14 mm circle :as cam                             ( point2 d -- )
+  cam 6 off polar :about z                                          ( element count -- )
+end-sketch                                                          ( sketch -- )
+cams 20 mm to-depth pocket :as cam-holes                            ( sketch terminator -- solid )
+disc top-of sketch table-bolts :at 0 mm                             ( faces -- sketch )
+  130 mm 0 mm at Ø8.5 mm circle :as bolt                            ( point2 d -- )
+  bolt 8 off polar :about z                                         ( element count -- )
+end-sketch                                                          ( sketch -- )
+table-bolts 20 mm to-depth pocket :as table-tapped                  ( sketch terminator -- solid )
+\ ;; GAP: pivot-nose sides-of expose :kind taper :nominal Ø106.375 mm :as pivot-nose — the D1-6 taper; the cone row.
+pivot-nose sides-of expose :kind journal :nominal Ø106.375 mm :as nose-journal                  ( faces -- interface )
+disc bottom-of expose :kind face :as pivot-face                                                 ( faces -- interface )
+cam-holes walls-of expose :kind bolt-circle :nominal Ø14 mm :count 6 off :pcd Ø133.4 mm :as pivot-cams  ( faces -- interface )
+disc top-of expose :kind face :as table-seat                                                    ( faces -- interface )
+table-tapped walls-of expose :kind bolt-circle :nominal Ø8.5 mm :count 8 off :pcd Ø260 mm :as table-studs  ( faces -- interface )
+\ ;; GAP: disc expose :kind axis :as table-axis :at 0 deg 90 deg 180 deg 270 deg — §5.8 "physical precision datums at
+\ ;;      the principal working positions", §3.2 "quartering": cardinal datums on a rotary freedom.

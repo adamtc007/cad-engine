@@ -1,0 +1,15 @@
+\ The cross-slide, a block for the step-3 chain (T7.0a skeleton; brief §3.2): on the saddle's bridge, gibbed on its
+\ rail, the inverted D1-6 socket bored in its top for the rotary table's nose and the six cam tappings round it.
+xy sketch slide-outline :at 0 mm                                    ( plane -- sketch )
+  -150 mm -120 mm at 300 mm 120 mm rect                             ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+slide-outline 50 mm pad :as slide                                   ( sketch length -- solid )
+xy sketch socket-outline :at 50 mm                                  ( plane -- sketch )
+  0 mm -60 mm at Ø106.375 mm circle                                 ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+socket-outline 20 mm to-depth pocket :as socket                     ( sketch terminator -- solid )
+slide bottom-of expose :kind face :as on-cross-way                                              ( faces -- interface )
+slide left-of expose :kind face :as gib-side                                                    ( faces -- interface )
+slide top-of expose :kind face :as pivot-seat                                                   ( faces -- interface )
+\ ;; GAP: socket walls-of expose :kind taper ... — the D1-6 socket; the cone row.
+socket walls-of expose :kind bore :nominal Ø106.375 mm :as pivot-socket                         ( faces -- interface )

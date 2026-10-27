@@ -1,0 +1,21 @@
+\ The common powered carrier (T7.0a skeleton; brief §5.8, §6): its body with the placeholder motor on its boss, the
+\ flange on the boss's face and bolted (face + bolt circle: fixed). The carrier offers outward what the Huron and the
+\ cassettes mate with.
+part "carrier-body.cad" :as carrier-body                                  ( -- part )
+part "carrier-motor.cad" :as carrier-motor                                ( -- part )
+carrier-body instance :as body-1                                          ( part -- instance )
+body-1 ground                                                             ( instance -- )
+carrier-motor instance :as motor-1                                        ( part -- instance )
+motor-1.flange body-1.motor-face mate :as motor-on-boss                   ( interface interface -- )
+motor-1.flange-bolts body-1.motor-bolts mate :as motor-bolted             ( interface interface -- )
+body-1.huron-face expose :kind face :as huron-face                        ( interface -- interface )
+body-1.huron-bolts expose :kind bolt-circle :as huron-bolts               ( interface -- interface )
+body-1.receiver-face expose :kind face :as receiver-face                  ( interface -- interface )
+body-1.receiver-register expose :kind bore :as receiver-register          ( interface -- interface )
+body-1.receiver-retention expose :kind bolt-circle :as receiver-retention ( interface -- interface )
+
+\ The sheet (T7.0a step 3; brief §5.2, §5.4, §5.9.2 the motor above and inward marked).
+sheet :size A3 :title "Powered carrier (skeleton)" :number "TL-PC-001" :revision "-" :date "2026-10-27" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+assembly drawing views :from front top right :scale 1:2 :at 130 mm 110 mm :as sheet-views  ( assembly sheet -- views )
+\ ;; GAP: body-1.receiver-face sheet-views front-of datum-mark :letter A :as datum-a — §5.9 the receiver face (`datum-mark`).
+\ ;; GAP: sheet-views front-of note "CoG of motor and gearbox: brief §5.9.2" :as cog-note — `note`; the CoG not read.
