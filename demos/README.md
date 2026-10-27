@@ -6,7 +6,14 @@ conformance suite for a FreeCAD version. Each one has a README that says:
 - what to say to Sage, the draughtsman agent in Zed;
 - what to expect;
 - what to look at;
-- the facts the build reports.
+- the facts the build reports, ending in a `facts` block.
+
+<!-- draft --> **The `facts` block is not decoration.** <!-- draft --> It is the part of the README a run holds the build to: its first line
+names the example, and each line after it is a fact as [`conformance/1.1.4.facts`](../conformance/1.1.4.facts) records
+it. <!-- draft --> **A README's figures are generated:** the `facts` block, the liveness row and the kernel calls row are written
+from the baseline by [`figures.py`](figures.py) whenever conformance is recorded (`scripts/conformance.sh --record`),
+and `demos/run.sh` fails a README whose figure differs. <!-- draft --> To change one, change the design and record again; an edit
+by hand is overwritten.
 
 | Demo | Shows | Build |
 | --- | --- | --- |

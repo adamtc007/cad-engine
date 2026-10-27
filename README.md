@@ -1,29 +1,41 @@
 # cad-engine
 
-**AI, intent-based CAD draughting: it leverages existing CAD engines to make the moves, and the AI assists the end
-designer to draught up faster and more effectively.**
+> decouple the CAD engine from the designer / draughtsman — the CAD engine becomes a commodity, like AI code-language
+> targets are: Rust or Java, pick the best one.
 
-A part, an assembly and its drawings are a source file in a git repository, written in a small, checked language for
-mechanical design. A Rust runtime checks the source and predicts what each step will make. It then drives FreeCAD
-headless to build the native document, and holds every fact FreeCAD reports against the prediction. You and an agent
-(Sage, the draughtsman, in Zed) work on the source. FreeCAD is where you look at the result.
+> the DSL is a language; the AI's intent divination is the magic; the DAG / SemOS DSL is a framework for designing
+> domain-specific games — this one happens to be draughting with CAD.
 
-**How it was built.** The repository is also a record of a way of working, spec-based delivery:
+> it allows an LLM to bring all its skills and training to bear, in a constrained context, to plan the moves and
+> submit them to be validated, then executed — AI does real work, not just research.
 
-1. One intent document, the [Vision & Scope](docs/eop/EOP-VS-CAD-DSL-001_FreeCAD-Domain-DSL_Vision-and-Scope.md),
-   holds what the system is for, the laws it must never break, and the decisions with their rulings.
-2. A [dispatch](docs/eop/EOP-DISPATCH-CAD-T4_v0.1.md) per tranche turns that intent into items.
-3. An agent session executes one item, one commit per step, behind the tiered gate
-   ([`check-step`](scripts/check-step.sh) on every commit, [`check-item`](scripts/check-item.sh) before the receipt,
-   [`check-exit`](scripts/check-exit.sh) at a tollgate). The public-API ratchet ([`public-api/`](public-api)) holds
-   every crate's surface to a reviewed baseline.
-4. The session ends with a receipt: what was done, the tests, every deviation with its reason, every open question.
-   [Here is a real one](receipts/inbox/cad-core-005.md).
-5. The owner rules on each question, and the next prompt carries the rulings.
-   [Here are the rulings on that receipt](docs/eop/EOP-DISPATCH-CAD-T4_v0.1.md#rulings-on-cad-core-005-2026-10-24).
+> A draughtsman understands — grasps — the designer's assembly and the parts within it; then and only then does the
+> drawing start. That is the value AI brings here, over running chains of functions.
 
-Nothing about intent is changed by a session's preference or by a finding's frequency. Every change has a date and an
-author.
+— Adam Cearns, 2026-10-26 ([Vision & Scope](docs/eop/EOP-VS-CAD-DSL-001_FreeCAD-Domain-DSL_Vision-and-Scope.md#intent): Intent and Vision)
+
+[![The lathe's general arrangement: three views at 1:5 on an A3 sheet, a balloon on each instance, the bill as a table](demos/lathe/ga.svg)](demos/lathe/ga.pdf)
+
+## What this is
+
+<!-- draft --> A part, an assembly and its drawings are a source file in git, written in a checked language of 80 words for
+mechanical design. <!-- draft --> A Rust runtime checks the source and predicts what each step makes before FreeCAD runs, then
+builds it headless and holds every fact FreeCAD reports against the prediction.
+
+<!-- draft --> **The proving case is a centre lathe** ([`examples/lathe.cad`](examples/lathe.cad), [the demo](demos/lathe/README.md)):
+from source to a sheet set of ten drawings, dimensioned and ballooned, with the bill nested by sub-assembly and a
+mobility report that names the machine's freedoms (the spindle driven by the belt, the carriage by the leadscrew) and
+nothing else. <!-- draft --> The sheet above is drawn by `cad-mcp render examples/lathe.cad --sheet drawing --out demos/lathe/ga.svg`
+from the same build; [the sub-assemblies' sheets](demos/lathe/sheets) are beside it.
+
+<!-- draft --> **What it cannot do yet is listed, not hidden:** every capability with no word is a row of the
+[explicit gaps table](docs/eop/EOP-VS-CAD-DSL-001_FreeCAD-Domain-DSL_Vision-and-Scope.md#explicit-gaps-law-8) (Law 8),
+with what the language does today and where the row is carried. <!-- draft --> Gears, surface finish, GD&T and mass are among them.
+
+<!-- draft --> **How it is built:** one intent document, a dispatch per tranche, one agent session per item behind a tiered gate,
+and a receipt the owner rules on before the next prompt. <!-- draft --> [Here is a real receipt](receipts/inbox/cad-core-019.md),
+and [the rulings on it](docs/eop/EOP-DISPATCH-CAD-T6_v0.1.md#rulings-on-cad-core-019-2026-10-26). <!-- draft --> The method is set
+out in the V&S, [How this is built](docs/eop/EOP-VS-CAD-DSL-001_FreeCAD-Domain-DSL_Vision-and-Scope.md#how-this-is-built-the-spec-drives-the-implementation).
 
 ---
 
@@ -55,7 +67,9 @@ git clone https://github.com/adamtc007/cad-engine && cd cad-engine
 cargo build --release -p cad-mcp
 ```
 
-Then use the `context_servers` entry in [`docs/zed-context-server.md`](docs/zed-context-server.md). That page also
+Then use the `context_servers` entry in [`docs/zed-context-server.md`](docs/zed-context-server.md). <!-- draft --> The tests write
+what they build (documents, sheets, scripts) under each crate's own `target/`, `crates/cad-engine/target/engine-out/`
+and `crates/cad-freecad/target/fc-out/`, not under the workspace's `target/`: a test's paths are relative to its crate. That page also
 describes the ten tools the server offers: `vocabulary`, `outline`, `check`, `build`, `interfaces`, `legal_moves`,
 `bom`, `queries`, `export` and `render`.
 
@@ -146,6 +160,12 @@ example's facts are recorded in [`conformance/1.1.4.facts`](conformance/1.1.4.fa
 predicted, settled or contradicted, the body, each dimension, each interface, and the documents normalised and
 hashed. A new FreeCAD is compared fact by fact (`scripts/conformance.sh`). Drift is reported and ruled on, never
 absorbed. The schema FreeCAD exposes is pinned in `substrate/1.1.4.json` and checked on every build.
+
+<!-- draft --> **The register** (`scripts/register.py collect`, then `report`) reads every example's build and outline and proposes
+what the board could predict that it does not; it applies nothing. <!-- draft --> Its report always counts **1 failed and 1
+partial**, and both are by design: `spindle-housing-plugged` is the [broken-reference demo](demos/broken-reference/README.md)'s edit, which
+must fail with its references `Lost`, and
+`headstock-parts` holds `tbd` parts, which build `partial`.
 
 **Known limits** (each an explicit gap in the V&S, Law 8):
 
