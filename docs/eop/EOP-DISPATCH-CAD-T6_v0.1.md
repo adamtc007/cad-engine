@@ -131,3 +131,10 @@ T6.7's session work accepted; T6.7b opened for the picture. Deviations 1–7 acc
 4. **OQ4: `ga.svg` and `ga.pdf` only**; the sub-assembly sheets are release artefacts.
 5. Finding (the outline's empty solve state under load): a T7-entry item, recorded on the T7 audit row.
 
+## Rulings on cad-core-021 (2026-10-27) — a STOP at the box; "go" given
+
+The stop was right: step 2 committed green, step 1 written, red shown on the old values, parked in the named stash `cc021-step1-wip` (rule 18). Deviations 1–3 accepted — committing the sources before the check that reds them is the correct order when the rule is "commit nothing red".
+1. **OQ1: the build's check** — a view of an assembly is ruled where the parts' boxes are known (Law 14); the bare check names it `Pending` on the parts' boxes. A predicted extent from a part's own source is a T7 row if the toolroom lathe wants it; not now.
+2. **OQ2: conformance** — a table extent fact per sheet, recorded with the rest; the substrate probe stays as it is.
+3. The continuation is `cad-core-021-R2`: pop the stash, the frame-fit test and the W0001 → C0089 moves, baseline and budget, commit step 1; then steps 3–6, the re-record (with the table extent fact), check-item.
+
