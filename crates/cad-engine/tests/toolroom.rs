@@ -60,5 +60,5 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
     assert!(hits.contains(&("headstock-1", "spindle-1")), "{hits:?}");
     assert!(hits.contains(&("huron-base-1", "common-1")), "{hits:?}");
     assert!(hits.contains(&("qsm-1", "large-wheel-1")), "{hits:?}");
-    assert_eq!(hits.len(), 5, "{hits:?}");
+    assert_eq!(hits.len(), 4, "{hits:?}");
 }

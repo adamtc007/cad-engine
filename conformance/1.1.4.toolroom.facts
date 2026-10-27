@@ -1484,7 +1484,11 @@ toolroom-lathe	body.bbox	1450.0000,1110.0000,690.0000
 toolroom-lathe	body.solids	17
 toolroom-lathe	body.valid	true
 toolroom-lathe	body.volume	0.0000
-toolroom-lathe	fcstd.Assembly.FCStd.Document.xml	4bccf050453b6aa4
+toolroom-lathe	export.ga-envelopes-bill.dxf	f70a4ce71548b5a7
+toolroom-lathe	export.ga-envelopes.dxf	813cbd829efba845
+toolroom-lathe	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
+toolroom-lathe	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal1.svg	35f357a50e7ea0ef
+toolroom-lathe	fcstd.Assembly.FCStd.Document.xml	d24ad507c0f5f1d5
 toolroom-lathe	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 toolroom-lathe	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 toolroom-lathe	fcstd.Assembly.FCStd.PlacementList10	e4bc59d9252bfa4d
@@ -1565,7 +1569,7 @@ toolroom-lathe	instance.main-drive-1	main-drive ok bbox Some(([-250.0, 0.0, 0.0]
 toolroom-lathe	instance.qsm-1	qsm-cassette ok bbox Some(([720.0, -120.0, 400.0], [880.0, 0.0, 620.0])) volume Some(4224000.0)
 toolroom-lathe	instance.radford-1	radford-holder ok bbox Some(([660.0, 105.0, 350.0], [740.0, 195.0, 420.0])) volume Some(504000.0)
 toolroom-lathe	instance.rear-carriage-1	rear-carriage ok bbox Some(([900.0, 0.0, 210.0], [1150.0, 200.0, 410.0])) volume Some(10000000.0)
-toolroom-lathe	instance.rear-cassette-1	rear-cassette ok bbox Some(([960.0, 40.0, 260.0], [1040.0, 140.0, 380.0])) volume Some(960000.0)
+toolroom-lathe	instance.rear-cassette-1	rear-cassette ok bbox Some(([960.0, -110.0, 260.0], [1040.0, -10.0, 380.0])) volume Some(960000.0)
 toolroom-lathe	instance.saddle-1	saddle ok bbox Some(([600.0, 0.0, 210.0], [900.0, 400.0, 260.0])) volume Some(6000000.0)
 toolroom-lathe	instance.small-tool-1	small-tool-cassette ok bbox Some(([720.0, 900.0, 0.0], [840.0, 990.0, 160.0])) volume Some(1728000.0)
 toolroom-lathe	instance.spindle-1	spindle ok bbox Some(([-50.0, 55.0, 315.0], [350.0, 145.0, 405.0])) volume Some(2544690.0494)
@@ -1741,8 +1745,7 @@ toolroom-lathe	interference.radford-1.qsm-1	clear by bounds
 toolroom-lathe	interference.radford-1.rear-carriage-1	clear by bounds
 toolroom-lathe	interference.radford-1.rear-cassette-1	clear by bounds
 toolroom-lathe	interference.radford-1.small-tool-1	clear by bounds
-toolroom-lathe	interference.rear-carriage-1.rear-cassette-1	960000.0000 interferes true
-toolroom-lathe	interference.rear-carriage-1.rear-cassette-1.distance	0.0000 touching false
+toolroom-lathe	interference.rear-carriage-1.rear-cassette-1	clear by bounds
 toolroom-lathe	interference.saddle-1.carrier-1	clear by bounds
 toolroom-lathe	interference.saddle-1.common-1	clear by bounds
 toolroom-lathe	interference.saddle-1.cross-slide-1	0.0000 interferes false
@@ -1789,9 +1792,10 @@ toolroom-lathe	interference.table-1.rear-carriage-1	0.0000 interferes false
 toolroom-lathe	interference.table-1.rear-carriage-1.distance	0.0000 touching true
 toolroom-lathe	interference.table-1.rear-cassette-1	clear by bounds
 toolroom-lathe	interference.table-1.small-tool-1	clear by bounds
-toolroom-lathe	kernel_budget	1/200 shared 0 repeated 0
+toolroom-lathe	kernel_budget	2/200 shared 0 repeated 0
 toolroom-lathe	liveness	resolved 0 ambiguous 0 lost 0 pending 168 needs-rehearsal 0
 toolroom-lathe	status	partial
+toolroom-lathe	table.ga-bill.parts-list.extent	104.9867,114.3000
 toolroom-lathe-made	assembly	17 instances, volume 43649902.8647, dof AssemblyDofFacts { instances: 17, grounded: 1, removed: 86, mobility: 10, pending: 3, after: [("headstock-on-seat", 93), ("headstock-bolted", 90), ("spindle-in-bearing", 86), ("spindle-thrust", 85), ("drive-on-end", 82), ("saddle-on-way", 79), ("saddle-on-rail", 77), ("slide-on-saddle", 74), ("slide-gibbed", 72), ("table-on-nose", 68), ("table-seated", 67), ("flush-seated", 64), ("flush-bolted", 61), ("fp1-round-pressed", 55), ("fp1-relieved-pressed", 49), ("radford-seated", 46), ("radford-located", 46), ("radford-oriented", 46), ("radford-clamped", 43), ("huron-seated", 40), ("huron-clamped", 37), ("tilt-pivot", 33), ("tilt-faces", 32), ("carrier-on-huron", 29), ("carrier-bolted", 26), ("qsm-registered", 22), ("qsm-seated", 21), ("z2-on-way", 18), ("z2-on-rail", 16), ("rear-cassette-seated", 13), ("rear-cassette-clamped", 10)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "main-drive-1", dof: 3, freedoms: ["along y", "along z", "about x"], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "table-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "flush-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "fp1-round-pin", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "fp1-relieved-pin", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-base-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-output-1", dof: 1, freedoms: ["about y"], pending: false }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "qsm-1", dof: 1, freedoms: ["about y"], pending: false }], nested: [FreedomFacts { body: "main-drive-1", against: None, freedoms: ["along y", "along z", "about x"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "saddle-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along y"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "huron-output-1", against: Some("table-1"), freedoms: ["about y"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "qsm-1", against: Some("huron-output-1"), freedoms: ["about y"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 toolroom-lathe-made	body.bbox	1265.0000,410.0000,565.0000
 toolroom-lathe-made	body.solids	17

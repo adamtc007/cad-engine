@@ -275,3 +275,27 @@ rear-cassette-1.clamps rear-carriage-1.cassette-clamps mate :as rear-cassette-cl
 
 bom                                                                                ( -- )
 
+\ ==== the first toolroom sheet (T7.0 step 4): the GA of envelopes — each tbd drawn as its envelope where the brief's
+\ lets put it, a balloon on each, the bill on a second sheet. DXF headless; SVG and PDF by `cad-mcp render`.
+sheet :size A3 :title "Toolroom lathe, envelopes" :number "TL-GA-000" :revision "-" :date "2026-10-27" :drawn-by "cad-engine" :page "1 of 2" :as ga  ( -- sheet )
+assembly ga views :from front top right :scale 1:15 :at 130 mm 110 mm :as ga-views                      ( assembly sheet -- views )
+bed-1 ga-views front-of balloon :item auto :as bed-1-balloon                        ( instance view -- )
+headstock-1 ga-views front-of balloon :item auto :as headstock-1-balloon            ( instance view -- )
+spindle-1 ga-views front-of balloon :item auto :as spindle-1-balloon                ( instance view -- )
+main-drive-1 ga-views front-of balloon :item auto :as main-drive-1-balloon          ( instance view -- )
+saddle-1 ga-views front-of balloon :item auto :as saddle-1-balloon                  ( instance view -- )
+cross-slide-1 ga-views front-of balloon :item auto :as cross-slide-1-balloon        ( instance view -- )
+table-1 ga-views front-of balloon :item auto :as table-1-balloon                    ( instance view -- )
+radford-1 ga-views front-of balloon :item auto :as radford-1-balloon                ( instance view -- )
+huron-base-1 ga-views front-of balloon :item auto :as huron-base-1-balloon          ( instance view -- )
+huron-output-1 ga-views front-of balloon :item auto :as huron-output-1-balloon      ( instance view -- )
+carrier-1 ga-views front-of balloon :item auto :as carrier-1-balloon                ( instance view -- )
+qsm-1 ga-views front-of balloon :item auto :as qsm-1-balloon                        ( instance view -- )
+large-wheel-1 ga-views front-of balloon :item auto :as large-wheel-1-balloon        ( instance view -- )
+common-1 ga-views front-of balloon :item auto :as common-1-balloon                  ( instance view -- )
+rear-carriage-1 ga-views front-of balloon :item auto :as rear-carriage-1-balloon    ( instance view -- )
+rear-cassette-1 ga-views front-of balloon :item auto :as rear-cassette-1-balloon    ( instance view -- )
+ga export :as dxf :to ga-envelopes.dxf                                              ( sheet -- )
+sheet :size A3 :title "Toolroom lathe, envelopes: parts list" :number "TL-GA-000" :revision "-" :date "2026-10-27" :drawn-by "cad-engine" :page "2 of 2" :as ga-bill  ( -- sheet )
+ga-bill bom-table :at 120 mm 180 mm :as parts-list                                   ( sheet -- )
+ga-bill export :as dxf :to ga-envelopes-bill.dxf                                     ( sheet -- )

@@ -138,6 +138,6 @@ let cassette-x 720 mm                \ ;; derived ;; tbd A9, A10
 let cassette-y -120 mm               \ ;; derived ;; tbd A9, A10
 let cassette-z 400 mm                \ ;; derived ;; tbd A9, A10
 let rear-cassette-x 960 mm           \ ;; derived ;; tbd
-let rear-cassette-y 40 mm            \ ;; derived ;; tbd
+let rear-cassette-y -110 mm          \ in front of the carriage's envelope, its cassette seat facing the work ;; tbd
 let rear-cassette-z 260 mm           \ ;; derived ;; tbd
 let off-machine-y 900 mm             \ the small-tool cassette set aside (not fitted) ;; tbd
