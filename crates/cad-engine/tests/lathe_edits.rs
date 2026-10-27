@@ -107,10 +107,13 @@ const EDITS: [(&str, &str, &str); 20] = [
         "origin Ø44 mm circle :as clearance",
         "origin Ø42 mm circle :as clearance",
     ),
+    // the relief's depth, not its width: a wider undercut moves every face
+    // after it along the axis, the drive step the pulley is homed on
+    // (`pulley-home`, T6.6) among them, and the belt is then refused
     (
         "spindle.cad",
         "relief :depth 1.5 mm :width 3 mm",
-        "relief :depth 1.5 mm :width 4 mm",
+        "relief :depth 1.2 mm :width 3 mm",
     ),
     (
         "feed-leadscrew.cad",
