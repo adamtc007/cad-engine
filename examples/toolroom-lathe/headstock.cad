@@ -5,6 +5,7 @@
 \ ;; GAP: line-bored in situ after fabrication: `machined` (§3.1); written as one pocket through both cheeks.
 \ ;; LOST C0041 at build with the nose cheek flush with the base's end (x 260 to 300): its right face fuses with the
 \ ;;      base plate's (the coplanar-merge row); the cheek is set 5 in from the end (x 255 to 295) to be said at all.
+library "brief.cad"                                                 ( -- )
 library "../shop.cad"
 xy sketch base-outline :at 0 mm                                     ( plane -- sketch )
   origin 300 mm 200 mm rect                                         ( point2 w h -- )
@@ -27,13 +28,13 @@ xy sketch rear-wall-outline :at 20 mm                               ( plane -- s
 end-sketch                                                          ( sketch -- )
 rear-wall-outline 200 mm pad :as rear-wall                          ( sketch length -- solid )
 nose-cheek right-of sketch bearing :at 0 mm                         ( faces -- sketch )
-  nose-cheek right-of centre-of Ø60 mm circle                       ( point2 d -- )
+  nose-cheek right-of centre-of spindle-bearing-dia circle                       ( point2 d -- )
 end-sketch                                                          ( sketch -- )
 bearing through pocket :as line-bored                               ( sketch terminator -- solid )
-base-plate bottom-of drill-through :centres -80 mm -60 mm -80 mm 60 mm 80 mm -60 mm 80 mm 60 mm :dia Ø13 mm :as feet-holes  ( faces -- solid )
+base-plate bottom-of drill-through :centres -80 mm -60 mm -80 mm 60 mm 80 mm -60 mm 80 mm 60 mm :dia headstock-bolt :as feet-holes  ( faces -- solid )
 base-plate bottom-of expose :kind face :as base                                           ( faces -- interface )
-feet-holes walls-of expose :kind bolt-pattern :nominal Ø13 mm :count 4 off :across 160 mm :by 120 mm :as feet  ( faces -- interface )
-line-bored walls-of expose :kind bore :nominal Ø60 mm :fit H7 :as spindle-bearing         ( faces -- interface )
+feet-holes walls-of expose :kind bolt-pattern :nominal headstock-bolt :count clamp-count :across headstock-bolts-across :by headstock-bolts-by :as feet  ( faces -- interface )
+line-bored walls-of expose :kind bore :nominal spindle-bearing-dia :fit H7 :as spindle-bearing         ( faces -- interface )
 nose-cheek right-of expose :kind face :as thrust-face                                     ( faces -- interface )
 
 \ The sheet (T7.0a step 3; brief §5.2 the datum hierarchy, §5.4 the ground faces marked).

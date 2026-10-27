@@ -77,6 +77,9 @@ pub(crate) enum Op {
     Part,
     /// `library`: a file of definitions brought into scope by their names.
     Library,
+    /// `let`: a named value of a library, read where its name is written
+    /// (T7.0; its pack entry the owner's, PROPOSED-let.dsl).
+    Let,
     /// `import`: a solid read from a file, a body of its own (T4.3).
     Import,
     /// `adopt`: a name for faces of an import (T4.3).
@@ -238,6 +241,7 @@ impl Op {
             "tbd" => Some(Op::Tbd),
             "part" => Some(Op::Part),
             "library" => Some(Op::Library),
+            "let" => Some(Op::Let),
             "instance" => Some(Op::Instance),
             "place" => Some(Op::Place),
             "interface" => Some(Op::InterfaceOf),
@@ -707,6 +711,21 @@ mod tests {
         }
     }
 
+    /// Whether the owner's `let` entry (cad-core-024, PROPOSED-let.dsl) is in
+    /// the library pack: the lexicon is the 80 base words, and 81 with it.
+    fn let_entry() -> bool {
+        include_str!("pack/library.dsl").contains("(word let")
+    }
+
+    /// The base words, and `let` once its entry is in.
+    fn base_words() -> Vec<&'static str> {
+        let mut words = BASE.to_vec();
+        if let_entry() {
+            words.push("let");
+        }
+        words
+    }
+
     const BASE: [&str; 80] = [
         "sketch",
         "end-sketch",
@@ -793,13 +812,13 @@ mod tests {
     #[test]
     fn base_lexicon_holds_the_base_words_as_atoms() {
         let l = base();
-        assert_eq!(l.bag().len(), BASE.len());
+        assert_eq!(l.bag().len(), base_words().len());
         let mut names: Vec<&str> = l.entries().iter().map(|e| e.name.as_str()).collect();
         names.sort_unstable();
-        let mut want = BASE.to_vec();
+        let mut want = base_words();
         want.sort_unstable();
         assert_eq!(names, want);
-        for n in BASE {
+        for n in base_words() {
             assert!(l.bag().find(n).is_some(), "{n} is not in the bag");
         }
     }
@@ -946,8 +965,10 @@ mod tests {
             "origin",
             "at",
             "xy",
-            // the lexicon's own: it brings words into scope, and makes nothing
+            // the lexicon's own: it brings words and named values into scope,
+            // and makes nothing
             "library",
+            "let",
         ];
         for e in l.entries() {
             let name = e.name.as_str();
@@ -995,7 +1016,7 @@ mod tests {
             Ok(v) => v,
             Err(e) => panic!("{e:?}"),
         };
-        assert_eq!(v.len(), BASE.len());
+        assert_eq!(v.len(), base_words().len());
         let pad = v.iter().find(|w| w.name == "pad");
         assert_eq!(
             pad.map(|w| (w.signature.as_str(), w.binds)),

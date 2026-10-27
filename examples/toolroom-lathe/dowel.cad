@@ -1,8 +1,9 @@
 \ A Ø10 locating dowel (T7.0a skeleton; brief §5.5 "hardened, replaceable locating elements"): 25 long, pressed into
 \ the table, its upper half the holder's location. The relieved (diamond) form is not drawn: one form serves both.
+library "brief.cad"                                                 ( -- )
 xy sketch pin-outline :at 0 mm                                      ( plane -- sketch )
-  origin Ø10 mm circle                                              ( point2 d -- )
+  origin dowel-dia circle                                              ( point2 d -- )
 end-sketch                                                          ( sketch -- )
 pin-outline 25 mm pad :as pin                                       ( sketch length -- solid )
-pin sides-of expose :kind journal :nominal Ø10 mm :fit m6 :as pin-journal                       ( faces -- interface )
+pin sides-of expose :kind journal :nominal dowel-dia :fit m6 :as pin-journal                       ( faces -- interface )
 pin bottom-of expose :kind face :as pin-end                                                     ( faces -- interface )

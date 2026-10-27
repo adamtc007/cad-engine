@@ -1,0 +1,85 @@
+\ The toolroom lathe's brief as parameters (T7.0, cad-core-024): every figure docs/eop/EOP-VS-TOOLROOM-LATHE-001_v0.3.md
+\ states, and every one the audit (cad-core-023) had to guess, as a `let`, named for what it is and cited by section.
+\ A figure the brief gives "approximately", or not at all, is marked `;; tbd` with the audit's question (A1–A14): a
+\ guess the owner rules into the brief's revision record (T7 standing ruling 1). Every skeleton file brings this file
+\ in (`library "brief.cad"`) and reads its figures from here: one figure, one place.
+\ Not here, being no length, angle or count the lexicon has a unit for (out, by name; T7 standing ruling 4): §6 the
+\ ~1.5 kW continuous / ~2.0–2.2 kW short-duration motor; §6.1.1 the 100–8,000 rpm range, the nine speeds, 12 / 18 / 4 /
+\ 1.4–1.5 N·m; §6.2 the 6,000–60,000 rpm spindle ranges, 30–35 m/s wheel speeds.
+
+\ ---- §3.1 the fabricated bed and headstock direction
+let bed-section 200 mm               \ §3.1 "approximately 200 mm fabricated box-section bed" ;; tbd A2 (a 200 square section, or 200 wide?)
+let bed-width 200 mm                 \ §3.1 ;; tbd A2
+let bed-height 200 mm                \ §3.1 ;; tbd A2
+let bed-length 1200 mm               \ the brief gives none ;; tbd A1
+let bed-plate 20 mm                  \ §3.1 "fabricated", the plate thickness ;; tbd A13 (welded, or bolted and dowelled?)
+let way-strip 10 mm                  \ the ways' strips proud of the bed's top ;; tbd A3
+let spindle-centre-height 150 mm             \ §3.1 "approximately 150 mm spindle centre height" ;; tbd A3 (over the ways' top, or the bed's?)
+let spindle-bearing-dia Ø60 mm           \ §3.1 "approximately 60 mm plain-bearing spindle direction" ;; tbd
+let spindle-bore-dia Ø35 mm              \ §3.1 "approximately 35 mm spindle through-bore target" ;; tbd
+let headstock-length 300 mm          \ the brief gives none ;; tbd (the audit's guess)
+let headstock-height 250 mm          \ the brief gives none ;; tbd (the audit's guess)
+let headstock-bolts-across 160 mm    \ the brief gives none ;; tbd (the audit's two figures, 160 × 160 and 160 × 120: one here)
+let headstock-bolts-by 120 mm        \ ;; tbd (as above)
+let headstock-bolt Ø13 mm            \ ;; tbd
+let spindle-length 400 mm            \ the brief gives none ;; tbd
+let spindle-collar-dia Ø90 mm            \ the thrust collar ;; tbd
+
+\ §3.1, §4 the D1-3 Camlock nose (ISO 702-2 size 3: a standard, not approximate)
+let d1-3-gauge Ø53.975 mm            \ §3.1 the taper's gauge diameter
+let d1-3-flange Ø104.8 mm            \ §3.1 the flange
+let d1-3-cam-pcd Ø70.6 mm            \ §3.1 the cams' pitch circle
+let d1-3-cams 3 off                  \ §3.1 the cams
+let d1-3-cam Ø11 mm                  \ §3.1 a cam's hole
+
+\ ---- §3.2 the main saddle and rotary cross-slide; the stack to the table (A6)
+let saddle-height 50 mm              \ §3.2 ;; tbd A6 (the stack height to the TCP)
+let slide-height 50 mm               \ §3.2 ;; tbd A6
+let table-height 40 mm               \ §3.2 ;; tbd A6
+let flush-table-height 30 mm         \ §5.4 ;; tbd A6, A12 (its own plate, or the rotary member's top?)
+let table-diameter Ø300 mm           \ §3.2 "a large, stiff rotary … cross-slide" ;; tbd
+let table-index 90 deg               \ §3.2 "rotary or quartering": quartering's step ;; tbd A4 (rotary: any angle)
+let saddle-x 600 mm                  \ the saddle's nominal place along the bed ;; tbd
+let rear-carriage-x 900 mm           \ §3.3 the Z2 carriage's nominal place ;; tbd
+
+\ §3.2 the inverted D1-6 module nose (A8: named by the dispatch, not the brief; ISO 702-2 size 6)
+let d1-6-gauge Ø106.375 mm           \ ;; tbd A8
+let d1-6-cam-pcd Ø133.4 mm           \ ;; tbd A8
+let d1-6-cams 6 off                  \ ;; tbd A8
+let d1-6-seat Ø165 mm                \ ;; tbd A8
+
+\ ---- §5.3 the common footprint ("an 80 mm × 90 mm block, Ø10 mm dowels and M10 clamps are current packaging
+\ examples, not frozen requirements")
+let footprint-across 80 mm           \ §5.3 ;; tbd A14
+let footprint-by 90 mm               \ §5.3 ;; tbd A14
+let dowel-dia Ø10 mm                     \ §5.3, §5.5 ;; tbd A14
+let clamp-clearance Ø11 mm           \ §5.3 M10 clamps, the clearance hole ;; tbd A14
+let clamp-tapping Ø8.5 mm            \ §5.6 M10 blind tapping, its drill ;; tbd A14
+let clamp-count 4 off                \ §5.6 four to a footprint ;; tbd A14
+let clamps-across 60 mm              \ §5.6 the clamps' rectangle ;; tbd A14
+let clamps-by 70 mm                  \ §5.6 ;; tbd A14
+let footprint-pitch 100 mm           \ §5.3 footprints on the table, centre to centre ;; tbd A5 (one footprint or two?)
+let holder-height 70 mm              \ §4 the Radford holder block ;; tbd
+let tool-point-height 50 mm          \ §5.1 "a controlled tool-centre-height datum", above the seat ;; tbd A6
+
+\ ---- §5.8 the Huron-derived articulated holder; §5.9 the spindle receiver
+let swivel-face-dia Ø160 mm              \ §5.8 "broad, large-diameter ground swivel faces" ;; tbd
+let swivel-pivot-dia Ø40 mm              \ §5.8 ;; tbd
+let tilt-radial 0 deg                \ §5.8 a principal working position: radial ;; tbd A9, A10
+let tilt-axial 90 deg                \ §5.8 a principal working position: axial ;; tbd A9, A10
+let carrier-bolt-pcd Ø140 mm         \ §5.8 the carrier on the output body ;; tbd
+let carrier-bolt-count 6 off              \ ;; tbd
+let receiver-register-dia Ø80 mm         \ §5.9 "a large concentric pilot or taper" ;; tbd A7 (pilot, or taper?)
+let receiver-face-dia Ø120 mm            \ §5.9 "a broad ground face" ;; tbd
+let retention-pcd Ø124 mm            \ §5.9 "high-force axial retention" ;; tbd
+let retention-bolt-count 4 off            \ ;; tbd
+let orient-pin-dia Ø8 mm                 \ §5.9 "positive angular orientation" ;; tbd
+
+\ ---- §6 the common powered carrier and the cassettes
+let large-wheel Ø100 mm              \ §6.2.2 "wheels up to approximately 100 mm" ;; tbd
+let small-wheel Ø10 mm               \ §6.2.2 "approximately 10–25 mm" mounted points, the smallest ;; tbd
+let er25-shank Ø16 mm                \ §6.1.1 "ER25, providing useful capacity up to a 16 mm nominal shank"
+let motor-pulley-pcd Ø50 mm              \ §5.9.4 the motor's pulley ;; tbd
+let qsm-input-pulley Ø100 mm         \ §5.9.4 the QSM's input ;; tbd
+let main-drive-pulley Ø80 mm         \ the main spindle's drive: the brief gives none ;; tbd A11
+let main-motor-pulley Ø80 mm         \ ;; tbd A11

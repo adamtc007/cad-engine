@@ -2,6 +2,7 @@
 \ on the part files of step 2 where one exists (a mate on a tbd part places nothing and removes no freedom, so the
 \ moves of §5.8, §5.9.2 and the mobility need made parts). The main drive, the rear cassette and the two grinder
 \ cassettes stay tbd. Frame: the bed's. The checks and sheets the brief's shall-statements ask for follow the mates.
+library "brief.cad"                                                        ( -- )
 part "bed.cad" :as bed                                                     ( -- part )
 part "headstock.cad" :as headstock                                         ( -- part )
 part "spindle.cad" :as main-spindle                                         ( -- part )
@@ -40,7 +41,7 @@ main-drive-1.mount-foot bed-1.drive-end mate :as drive-on-end              ( int
 
 \ Z1, X, the table's turn.
 saddle instance :as saddle-1                                               ( part -- instance )
-saddle-1 place :at 600 mm 0 mm 210 mm                                      ( instance -- instance )
+saddle-1 place :at saddle-x 0 mm 210 mm                                       ( instance -- instance )
 saddle-1.on-way bed-1.front-way mate :as saddle-on-way                     ( interface interface -- )
 saddle-1.tongue-side bed-1.front-way-side mate :as saddle-on-rail          ( interface interface -- )
 cross-slide instance :as cross-slide-1                                     ( part -- instance )
@@ -88,7 +89,7 @@ qsm-1.cassette-face carrier-1.receiver-face mate :as qsm-seated            ( int
 
 \ Z2.
 rear-carriage instance :as rear-carriage-1                                 ( part -- instance )
-rear-carriage-1 place :at 900 mm 0 mm 210 mm                               ( instance -- instance )
+rear-carriage-1 place :at rear-carriage-x 0 mm 210 mm                              ( instance -- instance )
 rear-carriage-1.on-way bed-1.rear-way mate :as z2-on-way                   ( interface interface -- )
 rear-carriage-1.tongue-side bed-1.rear-way-side mate :as z2-on-rail        ( interface interface -- )
 rear-cassette instance :as rear-cassette-1                                 ( part -- instance )

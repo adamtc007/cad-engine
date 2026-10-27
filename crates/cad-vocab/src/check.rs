@@ -514,7 +514,9 @@ fn run_all<'a>(
     m.offers = Rc::new(offers.clone());
     m.oracle = oracle;
     m.problems = read.problems;
-    m.run(&read.tokens);
+    // each library's named values in place, where they are read (T7.0)
+    let tokens = crate::pack::with_lets(read.tokens, m.lex, &mut m.problems);
+    m.run(&tokens);
     m.finish();
     let mut problems = m.problems;
     problems.sort_by_key(|p| (p.loc.line, p.loc.col));
@@ -3038,6 +3040,7 @@ impl<'a> Machine<'a> {
                 | Op::Tbd
                 | Op::Part
                 | Op::Library
+                | Op::Let
                 | Op::Import
                 | Op::Adopt
                 | Op::Instance
@@ -3258,6 +3261,18 @@ impl<'a> Machine<'a> {
             Op::Library => {
                 self.library(name, loc);
                 Some(Vec::new())
+            }
+            // a named value is a library's line, read where the library is
+            // brought in (T7.0): in a design it is refused
+            Op::Let => {
+                self.problem(
+                    ProblemKind::Library {
+                        file: String::new(),
+                        why: "a `let` is written in a library file and read by every file that brings the library in: `library \"brief.cad\"`".to_owned(),
+                    },
+                    loc,
+                );
+                None
             }
             Op::Import => self.import(e, name, label, loc),
             Op::Adopt => self.adopt(e, args, label, loc),

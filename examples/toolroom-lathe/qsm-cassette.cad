@@ -3,8 +3,9 @@
 \ axial length"; §6.1 the QSM Mk2's): a Ø140 flange 15 thick, its underside the cassette face; the Ø80 register
 \ entering the receiver 30 deep; the body Ø110 x 150 above; the spindle's bore through it; an orientation pin hole
 \ and four retention holes through the flange. Frame: z the spindle axis, the cassette face at z 0.
+library "brief.cad"                                                 ( -- )
 xy sketch register-outline :at -30 mm                               ( plane -- sketch )
-  origin Ø80 mm circle                                              ( point2 d -- )
+  origin receiver-register-dia circle                                              ( point2 d -- )
 end-sketch                                                          ( sketch -- )
 register-outline 30 mm pad :as register                             ( sketch length -- solid )
 xy sketch flange-outline :at 0 mm                                   ( plane -- sketch )
@@ -21,12 +22,12 @@ end-sketch                                                          ( sketch -- 
 spindle-hole through pocket :as spindle-bore                        ( sketch terminator -- solid )
 xy sketch retention-holes :at 15 mm                                 ( plane -- sketch )
   43.8406204 mm 43.8406204 mm at Ø9 mm circle :as bolt                              ( point2 d -- )
-  bolt 4 off polar :about z                                         ( element count -- )
+  bolt retention-bolt-count polar :about z                                         ( element count -- )
 end-sketch                                                          ( sketch -- )
 retention-holes 15 mm to-depth pocket :as retained                  ( sketch terminator -- solid )
 flange bottom-of expose :kind face :as cassette-face                                            ( faces -- interface )
-register sides-of expose :kind journal :nominal Ø80 mm :fit h6 :as register-journal                   ( faces -- interface )
-retained walls-of expose :kind bolt-circle :nominal Ø9 mm :count 4 off :pcd Ø124 mm :at 45 deg :as retention  ( faces -- interface )
+register sides-of expose :kind journal :nominal receiver-register-dia :fit h6 :as register-journal                   ( faces -- interface )
+retained walls-of expose :kind bolt-circle :nominal Ø9 mm :count retention-bolt-count :pcd retention-pcd :at 45 deg :as retention  ( faces -- interface )
 spindle-bore walls-of expose :kind bore :nominal Ø40 mm :as spindle-seat                        ( faces -- interface )
 \ ;; GAP: spindle-bore frame-at ... :as tcp — §5.8 "each cartridge shall therefore own the transformation from its
 \ ;;      internal spindle geometry to the common external TCP": a frame on the cassette resolved to the carrier's.
