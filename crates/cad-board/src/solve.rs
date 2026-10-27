@@ -285,8 +285,9 @@ pub struct Mobility {
     joint: Option<MateKind>,
     /// Fixed where it is (`ground`).
     grounded: bool,
-    /// Held only by mates that wait on a tbd part's interface: free until it
-    /// is designed (Law 12: a gap counted, never a guess).
+    /// Held only by mates that wait on a tbd part's interface: not placed
+    /// until it is designed, its freedoms predicted from the mates' kinds
+    /// (Law 12; ruled 2026-10-27 on cad-core-023 S2).
     pending: bool,
     /// The mates between it and its parent, in the order written.
     mates: Vec<MateId>,
@@ -310,19 +311,22 @@ impl Mobility {
         if self.grounded {
             return 0;
         }
-        match (self.pending, self.joint) {
-            (false, Some(j)) => RIGID_PART_DOF.saturating_sub(j.removes()),
-            (true, _) | (false, None) => RIGID_PART_DOF,
+        // a pending joint's removal is predicted from its mates' kinds, as
+        // the check's over-constraint count reads them (cad-core-023 S2)
+        match self.joint {
+            Some(j) => RIGID_PART_DOF.saturating_sub(j.removes()),
+            None => RIGID_PART_DOF,
         }
     }
 
-    /// The freedoms it has left, named.
+    /// The freedoms it has left, named: by the frame axis its joint's line
+    /// is where its parent is placed, else by the joint alone (a pending
+    /// one's, predicted).
     pub fn freedoms(&self) -> Vec<String> {
-        match (self.grounded, self.pending) {
-            (true, _) => Vec::new(),
-            (false, true) => freedoms(None, None, Slide::Holes, None),
-            (false, false) => freedoms(self.joint, self.line, self.slide, self.lead),
+        if self.grounded {
+            return Vec::new();
         }
+        freedoms(self.joint, self.line, self.slide, self.lead)
     }
 
     /// Whether it waits on a tbd part's interface.

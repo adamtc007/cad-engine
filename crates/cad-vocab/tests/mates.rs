@@ -221,8 +221,8 @@ fn a_check_of_the_file_alone_leaves_made_parts_to_their_files() {
 
 /// The assembly DoF ledger (T3.2 step 3): six per instance, six taken by
 /// `ground`, and per pair the joint its mates make by the mate table; the
-/// mobility after every mate; a pair whose mate waits on a tbd part frees
-/// nothing yet.
+/// mobility after every mate; a pair whose mate waits on a tbd part has its
+/// removal predicted from the kinds, still pending (cad-core-023 S2).
 #[test]
 fn the_ledger_counts_each_mate_and_reports_mobility_after_it() {
     let r = assembly(
@@ -247,16 +247,18 @@ spindle-1 interface journal cap-1 interface bore mate :as spindle-in-cap
             ("housing-1".to_owned(), 0, false),
             ("cap-1".to_owned(), 0, false),
             ("shaft-1".to_owned(), 2, false),
-            ("spindle-1".to_owned(), 6, true),
+            ("spindle-1".to_owned(), 2, true),
         ]
     );
     let shaft = &b.mobility()[2];
     assert_eq!(shaft.freedoms(), ["along the axis", "about the axis"]);
     let after: Vec<i64> = b.mobility_after_each_mate().iter().map(|m| m.1).collect();
-    assert_eq!(after, [15, 12, 8, 8]);
+    assert_eq!(after, [15, 12, 8, 4]);
     let dof = b.assembly_dof();
-    assert_eq!(dof.counts(), (4, 1, 10));
-    assert_eq!(dof.mobility(), 8);
+    assert_eq!(dof.counts(), (4, 1, 14));
+    assert_eq!(dof.mobility(), 4);
+    let spindle = &b.mobility()[3];
+    assert_eq!(spindle.freedoms(), ["along the axis", "about the axis"]);
     // a journal in a bore and a face against it on one pair: revolute, 5
     let r = assembly(
         "housing-1 ground
@@ -472,7 +474,8 @@ fn a_mate_on_an_unresolved_interface_of_a_made_part_is_pending() {
         .into_iter()
         .find(|i| b.get(i.instance()).unwrap().name() == "shaft-1")
         .unwrap();
-    assert!(shaft.pending() && shaft.dof() == 6);
+    // pending, its removal predicted from the kinds: a journal in a bore, 4
+    assert!(shaft.pending() && shaft.dof() == 2);
     // before any build the file's offers have no geometry, and that is no question
     let r = assembly(
         "housing-1 ground\nshaft-1 interface journal housing-1 interface bore mate :as shaft-in-bore\n",

@@ -111,7 +111,8 @@ fn near(a: [f64; 3], b: [f64; 3]) -> bool {
 }
 
 /// The headstock comes up as one unit: its facts are its own build's (seven
-/// instances, mobility 7: the spindle's turn and the pending chuck's six, the
+/// instances, mobility 3: the spindle's turn and the pending chuck's two, its
+/// bore on the flange journal predicted cylindrical (cad-core-023 S2), the
 /// chuck's envelope its placeholder volume, the made parts' volume), the
 /// interfaces it exposes are placed where its instances are, and the whole is
 /// Partial for the tbd chuck and bed.
@@ -124,7 +125,7 @@ fn a_sub_assembly_comes_up_as_one_unit_with_its_recorded_facts() {
     let f = facts(&o, "headstock");
     let a = f.assembly.as_ref().expect("a sub-assembly's facts");
     assert_eq!(a.instances, 7);
-    assert_eq!(a.mobility, 7);
+    assert_eq!(a.mobility, 3);
     let chuck = std::f64::consts::PI * 75.0 * 75.0 * 80.0;
     assert!((a.placeholders - chuck).abs() < 1e-3, "{}", a.placeholders);
     // the made parts' volume: the housing, two shells, the spindle and the
@@ -221,7 +222,8 @@ fn a_sub_assembly_comes_up_as_one_unit_with_its_recorded_facts() {
     let mates: Vec<&str> = asm.mates.iter().map(|m| m.name.as_str()).collect();
     assert_eq!(mates, ["on-the-bed"]);
     assert_eq!(asm.mates[0].state, "pending");
-    assert_eq!(asm.dof.mobility, 6);
+    // pending on the tbd bed, its removal predicted: a face on a face, planar
+    assert_eq!(asm.dof.mobility, 3);
     // the total is of made parts: the headstock's, not its chuck's envelope
     assert!((asm.volume - made).abs() < 1e-3, "{}", asm.volume);
     let link = o
