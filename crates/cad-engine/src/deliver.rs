@@ -9,7 +9,11 @@ use std::path::Path;
 use cad_board::api::drawing::{SheetId, ViewId};
 use cad_freecad::api::{Picture, render_png};
 use cad_lower::api::lower::object_name;
-use cad_vocab::api::{check::check, lexicon::Lexicon, program::Item};
+use cad_vocab::api::{
+    check::{Report, check},
+    lexicon::Lexicon,
+    program::Item,
+};
 
 use crate::build::{base_of, build_in, failed_without_a_check, read_design};
 use crate::kernel::Kernel;
@@ -17,26 +21,28 @@ use crate::outcome::{Executor, Failure, Outcome, RenderFacts, Status};
 
 /// Build the design at `path` in `out_dir` (the parts, libraries and imports
 /// it names read relative to it, cad-core-003 ruling 2) and write it out as
-/// `format` to `file`, inside `out_dir`: a solid format (step, stl, fcstd) writes the
-/// finished part, the history's last feature; a sheet format (dxf, svg, pdf)
-/// the source's one sheet. The export is the `export` word, run on the
-/// source with it appended (in memory: the source file is not touched), so it
-/// is checked, built and reported as any word is; its facts are the outcome's
-/// last export. Built with `kernel` (one held across calls, as the MCP
-/// server holds its worker).
+/// each `(format, file)` of `files`, inside `out_dir`, from the one build: a
+/// solid format (step, stl, fcstd) writes the finished part, the history's
+/// last feature; a sheet format (dxf, svg, pdf) the sheet named `sheet`, or
+/// the source's one sheet where none is named. The export is the `export`
+/// word, run on the source with it appended (in memory: the source file is
+/// not touched), so it is checked, built and reported as any word is (a page
+/// by the GUI's renderer with its balloons' fill read back, cad-asm-006); its
+/// facts are the outcome's exports, in `files`' order. Built with `kernel`
+/// (one held across calls, as the MCP server holds its worker).
 pub fn export(
     path: &Path,
     kernel: &dyn Kernel,
     out_dir: &Path,
-    format: &str,
-    file: &str,
+    sheet: Option<&str>,
+    files: &[(&str, &str)],
 ) -> Outcome {
     let source = match read_design(path) {
         Ok(s) => s,
         Err(o) => return *o,
     };
     let source = source.as_str();
-    let refused = |detail: String| {
+    let refused = |file: &str, detail: String| {
         failed_without_a_check(vec![Failure::Export {
             path: file.to_owned(),
             executor: Executor::Headless,
@@ -48,8 +54,28 @@ pub fn export(
         Err(e) => return failed_without_a_check(vec![Failure::Lexicon(format!("{e:?}"))]),
     };
     let r = check(source, &lexicon);
-    let target = match format {
-        "step" | "stl" | "fcstd" => r
+    let mut words = String::new();
+    for (format, file) in files {
+        match target(&r, sheet, format) {
+            Ok(target) => words.push_str(&format!("{target} export :as {format} :to {file}\n")),
+            Err(detail) => return refused(file, detail),
+        }
+    }
+    if words.is_empty() {
+        return refused("", "there is nothing to write out".to_owned());
+    }
+    build_in(
+        &format!("{source}\n{words}"),
+        base_of(path),
+        kernel,
+        out_dir,
+    )
+}
+
+/// What `export` writes as `format`: the finished part's label, or the sheet's.
+fn target(r: &Report, sheet: Option<&str>, format: &str) -> Result<String, String> {
+    match (format, sheet) {
+        ("step" | "stl" | "fcstd", _) => r
             .program()
             .items()
             .iter()
@@ -59,27 +85,26 @@ pub fn export(
                 Item::Sketch(_) => None,
             })
             .ok_or_else(|| "there is no solid to write out".to_owned()),
-        "dxf" | "svg" | "pdf" => match r.board().iter::<SheetId>().as_slice() {
+        ("dxf" | "svg" | "pdf", Some(name)) => r
+            .board()
+            .iter::<SheetId>()
+            .into_iter()
+            .filter_map(|s| r.board().get(s))
+            .any(|s| s.name() == name)
+            .then(|| name.to_owned())
+            .ok_or_else(|| format!("there is no sheet named `{name}`")),
+        ("dxf" | "svg" | "pdf", None) => match r.board().iter::<SheetId>().as_slice() {
             [one] => r
                 .board()
                 .get(*one)
                 .map(|s| s.name().to_owned())
                 .ok_or_else(|| "the sheet is not on the board".to_owned()),
             [] => Err("there is no sheet to write out".to_owned()),
-            _ => Err("there is more than one sheet: export it in the source, by name".to_owned()),
+            _ => Err("there is more than one sheet: name the one to write out".to_owned()),
         },
-        other => Err(format!(
+        (other, _) => Err(format!(
             "`{other}` is not a format: a sheet is written as dxf, svg or pdf, a solid as step, stl or fcstd"
         )),
-    };
-    match target {
-        Ok(target) => build_in(
-            &format!("{source}\n{target} export :as {format} :to {file}\n"),
-            base_of(path),
-            kernel,
-            out_dir,
-        ),
-        Err(detail) => refused(detail),
     }
 }
 

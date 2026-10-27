@@ -1,9 +1,12 @@
-//! `cad-mcp`: the MCP server, speaking JSON-RPC over stdio; and `cad-mcp demo
-//! <name>|all`, a demo run headless from a release (cad-core-006 ruling 9).
+//! `cad-mcp`: the MCP server, speaking JSON-RPC over stdio; `cad-mcp demo
+//! <name>|all`, a demo run headless from a release (cad-core-006 ruling 9);
+//! and `cad-mcp render <design> --sheet <name> --out <path>`, a sheet drawn
+//! as SVG and PDF by the GUI's renderer (T6.7).
 
 use rmcp::ServiceExt;
 
 mod demo;
+mod render;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -13,6 +16,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     {
         // the build runs here, before any server: blocking is the point
         std::process::exit(demo::run(rest));
+    }
+    if let Some((first, rest)) = args.split_first()
+        && first == "render"
+    {
+        std::process::exit(render::run(rest));
     }
     let service = cad_mcp::api::CadServer::new()
         .serve(rmcp::transport::stdio())

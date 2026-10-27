@@ -68,8 +68,12 @@ pub(crate) struct ExportArgs {
     /// Path of a `.cad` source file, absolute or relative to the server's working directory.
     pub(crate) path: String,
     /// What to write: `step`, `stl` or `fcstd` (the finished part, headless), `dxf`
-    /// (the one sheet, headless), `svg` or `pdf` (the one sheet, by the GUI's renderer).
+    /// (a sheet, headless), `svg` or `pdf` (a sheet, by the GUI's renderer).
     pub(crate) format: String,
+    /// The sheet to write, by the name the source gives it; needed only where
+    /// the source has more than one.
+    #[serde(default)]
+    pub(crate) sheet: Option<String>,
     /// Where to write it, absolute or relative to the project root.
     pub(crate) to: String,
 }
@@ -433,7 +437,7 @@ impl CadServer {
     }
 
     #[tool(
-        description = "Build a .cad file and write the design out: format step, stl or fcstd writes the finished part (headless), dxf the one sheet (headless), svg or pdf the one sheet (the GUI's renderer); to is the file to write. Returns the build's status and the export's facts: what was written, by which executor, how many bytes."
+        description = "Build a .cad file and write the design out: format step, stl or fcstd writes the finished part (headless), dxf a sheet (headless), svg or pdf a sheet (the GUI's renderer, its balloons' fill read back), the one sheet or the one named by sheet; to is the file to write. Returns the build's status and the export's facts: what was written, by which executor, how many bytes."
     )]
     async fn export(&self, Parameters(args): Parameters<ExportArgs>) -> Result<String, McpError> {
         let path = self.paths.resolve(&args.path)?;
@@ -442,10 +446,16 @@ impl CadServer {
         let dir = scratch()?;
         let run_in = dir.clone();
         let file = format!("design.{}", args.format);
-        let (format, written) = (args.format.clone(), file.clone());
+        let (format, written, sheet) = (args.format.clone(), file.clone(), args.sheet);
         let kernel = self.kernel.0.clone();
         let outcome = tokio::task::spawn_blocking(move || {
-            cad_engine::api::build::export(&path, &*kernel, &run_in, &format, &written)
+            cad_engine::api::build::export(
+                &path,
+                &*kernel,
+                &run_in,
+                sheet.as_deref(),
+                &[(&format, &written)],
+            )
         })
         .await
         .map_err(|e| fault(format!("export task: {e}")))?;

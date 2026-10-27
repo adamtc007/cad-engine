@@ -51,7 +51,7 @@ pub fn cad_engine::api::build::build_file_with(&std::path::Path, &dyn cad_engine
 pub fn cad_engine::api::build::build_file_within(&std::path::Path, &dyn cad_engine::api::build::Kernel, &std::path::Path, u32) -> cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::build::build_with(&str, &dyn cad_engine::api::build::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::build::check_design(&str, &cad_vocab::lexicon::Lexicon, &std::path::Path) -> cad_vocab::check::Report
-pub fn cad_engine::api::build::export(&std::path::Path, &dyn cad_engine::api::build::Kernel, &std::path::Path, &str, &str) -> cad_engine::api::outcome::Outcome
+pub fn cad_engine::api::build::export(&std::path::Path, &dyn cad_engine::api::build::Kernel, &std::path::Path, core::option::Option<&str>, &[(&str, &str)]) -> cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::build::render(&std::path::Path, &dyn cad_engine::api::build::Kernel, &std::path::Path, &str, &std::path::Path) -> cad_engine::api::outcome::Outcome
 pub mod cad_engine::api::conformance
 pub struct cad_engine::api::conformance::ConformanceFacts

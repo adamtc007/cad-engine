@@ -101,8 +101,8 @@ fn export_writes_the_finished_part_or_the_one_sheet() {
         &design("housing", HOUSING),
         &Persistent::new(),
         &out,
-        "step",
-        "design.step",
+        None,
+        &[("step", "design.step")],
     );
     assert_eq!(
         o.status(),
@@ -121,8 +121,8 @@ fn export_writes_the_finished_part_or_the_one_sheet() {
         &design("housing", HOUSING),
         &Persistent::new(),
         &dir("deliver-export-nosheet"),
-        "dxf",
-        "design.dxf",
+        None,
+        &[("dxf", "design.dxf")],
     );
     assert_eq!(o.status(), Status::Failed);
     assert!(
@@ -130,6 +130,60 @@ fn export_writes_the_finished_part_or_the_one_sheet() {
         "{:?}",
         o.failures()
     );
+}
+
+/// T6.7 step 1 (`cad-mcp render`): a source of two sheets writes the one
+/// named, in each format asked, from the one build; unnamed, or named for
+/// no sheet, it is refused.
+#[test]
+fn export_writes_the_sheet_named_in_each_format_from_one_build() {
+    let two = format!(
+        "{HOUSING}sheet :size A4 :as plan-sheet\nholes plan-sheet view :from top :scale 1:2 :at 100 mm 120 mm :as plan\nsheet :size A4 :as front-sheet\nholes front-sheet view :from front :scale 1:2 :at 100 mm 120 mm :as front\n"
+    );
+    let path = design("housing-two-sheets", &two);
+    let out = dir("deliver-export-named");
+    let o = export(
+        &path,
+        &Persistent::new(),
+        &out,
+        Some("front-sheet"),
+        &[("dxf", "front.dxf"), ("dxf", "again.dxf")],
+    );
+    assert_eq!(
+        o.status(),
+        Status::Built,
+        "{:?} {:?}",
+        o.failures(),
+        o.problems()
+    );
+    let made: Vec<(&str, &str)> = o
+        .exports()
+        .iter()
+        .map(|e| (e.of.as_str(), e.path.as_str()))
+        .collect();
+    assert_eq!(
+        made,
+        [("front-sheet", "front.dxf"), ("front-sheet", "again.dxf")]
+    );
+    assert!(out.join("front.dxf").is_file() && out.join("again.dxf").is_file());
+    for (sheet, says) in [
+        (None, "more than one sheet"),
+        (Some("nowhere"), "no sheet named `nowhere`"),
+    ] {
+        let o = export(
+            &path,
+            &Persistent::new(),
+            &dir("deliver-export-unnamed"),
+            sheet,
+            &[("dxf", "x.dxf")],
+        );
+        assert_eq!(o.status(), Status::Failed);
+        assert!(
+            format!("{:?}", o.failures()).contains(says),
+            "{:?}",
+            o.failures()
+        );
+    }
 }
 
 /// `render` (the MCP tool's engine) of a view: its own projection, drawn
@@ -185,8 +239,8 @@ fn export_and_render_read_what_a_design_names_beside_its_file() {
         &path,
         &Persistent::new(),
         &dir("deliver-export-library"),
-        "step",
-        "design.step",
+        None,
+        &[("step", "design.step")],
     );
     assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
     assert!(Path::new("target/engine-out/deliver-export-library/design.step").is_file());
