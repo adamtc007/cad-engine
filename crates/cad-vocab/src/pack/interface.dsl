@@ -8,10 +8,12 @@
   ; a tbd part (ruled 2026-10-27 on cad-core-023 S1) takes every optional slot a made site does — :count :pcd :at :across :by :thread — so a skeleton's layout and belt mates are checked before any part exists; the checker's C0010 restriction to :kind :nominal :fit is lifted at T7.0
   :outputs [(interface interface)]
   :named [(kind interface-kind)]
-  :optional [(nominal size) (fit fit) (count count) (pcd diameter) (at angle) (across length) (by length) (thread thread)]
+  :optional [(nominal size) (fit fit) (count count) (pcd diameter) (at angle) (across length) (by length) (thread thread) (angle angle)]
+  ; :kind taper (ruled 2026-10-27 on cad-core-023 S4, T7.1 entry): a cone as an interface — :nominal the gauge diameter, :angle the included angle (D1-3: Ø53.975 mm at 7.125 deg; the receiver's taper); taper in taper is a revolute (5) by itself, the cone fixing the axial seat, and with its flange face the D1 location (fixed, 6)
+  ; :thread on a bolt-circle or bolt-pattern (ruled 2026-10-27 on cad-core-023 P5): the holes are tapped to the designation, as a journal or bore carries its thread
   ; `:pcd` is admitted on `:kind face` as a groove's pitch circle (ruled 2026-10-26 on cad-core-015): the face lies in the groove's mid-plane; two such faces face-on-face, closing a loop, are a belt
   :labels true
   :op expose
   :binds expose
-  :gloss "offer the faces or edges (or a tbd part, or in an assembly an instance's interface, outward as its part offers it) as an interface of a kind, its nominal size and ISO 286 fit (or, on a journal or bore, its thread designation: `:thread Tr16x4`, `:thread M16x2`, the geometry a plain cylinder at the major diameter, the helix not modelled), and name it; a bolt-circle's holes are :count on a :pcd (the first :at an angle), a bolt-pattern's :count across :across by :by"
+  :gloss "offer the faces or edges (or a tbd part, or in an assembly an instance's interface, outward as its part offers it) as an interface of a kind, its nominal size and ISO 286 fit (or, on a journal or bore, its thread designation: `:thread Tr16x4`, `:thread M16x2`, the geometry a plain cylinder at the major diameter, the helix not modelled), and name it; a bolt-circle's holes are :count on a :pcd (the first :at an angle), a bolt-pattern's :count across :across by :by, either tapped by :thread; a taper is a cone by its gauge :nominal and included :angle"
   :example "bore walls-of expose :kind bore :nominal Ø40 mm :fit H7 :as bore")
