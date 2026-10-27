@@ -97,7 +97,8 @@ impl Bom {
 
     /// How wide and high the table is drawn on its sheet, in mm: a cell's
     /// pixel is 25.4/96 mm, a row 30 of them, at the table's scale
-    /// (measured on 1.1.4: the headstock's six rows 121.8 × 38.0, cad-core-021).
+    /// (on 1.1.4 the headstock's six rows are drawn 121.92 × 38.10, the kernel's
+    /// cells read back, cad-core-021).
     pub(crate) fn drawn_size(&self) -> [f64; 2] {
         let mm = MM_PER_CELL_PX * TABLE_SCALE;
         let wide: u32 = self.column_widths().iter().sum();

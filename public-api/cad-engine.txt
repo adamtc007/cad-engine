@@ -209,6 +209,7 @@ pub cad_engine::api::outcome::AssemblyFacts::dof: cad_engine::api::outcome::Asse
 pub cad_engine::api::outcome::AssemblyFacts::instances: usize
 pub cad_engine::api::outcome::AssemblyFacts::interference: alloc::vec::Vec<cad_engine::api::outcome::InterferenceFacts>
 pub cad_engine::api::outcome::AssemblyFacts::mates: alloc::vec::Vec<cad_engine::api::outcome::MateFacts>
+pub cad_engine::api::outcome::AssemblyFacts::tables: alloc::vec::Vec<cad_engine::api::outcome::TableFacts>
 pub cad_engine::api::outcome::AssemblyFacts::volume: f64
 impl core::clone::Clone for cad_engine::api::outcome::AssemblyFacts
 pub fn cad_engine::api::outcome::AssemblyFacts::clone(&self) -> Self
@@ -540,5 +541,15 @@ impl core::cmp::PartialEq for cad_engine::api::outcome::SubstrateFacts
 pub fn cad_engine::api::outcome::SubstrateFacts::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::outcome::SubstrateFacts
 pub fn cad_engine::api::outcome::SubstrateFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_engine::api::outcome::TableFacts
+pub cad_engine::api::outcome::TableFacts::extent: [f64; 2]
+pub cad_engine::api::outcome::TableFacts::name: alloc::string::String
+pub cad_engine::api::outcome::TableFacts::sheet: alloc::string::String
+impl core::clone::Clone for cad_engine::api::outcome::TableFacts
+pub fn cad_engine::api::outcome::TableFacts::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_engine::api::outcome::TableFacts
+pub fn cad_engine::api::outcome::TableFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_engine::api::outcome::TableFacts
+pub fn cad_engine::api::outcome::TableFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub fn cad_engine::api::outcome::dimensions(&cad_board::board::Board) -> alloc::vec::Vec<cad_engine::api::outcome::DimensionFacts>
 pub fn cad_engine::api::outcome::interfaces(&cad_board::board::Board) -> alloc::vec::Vec<cad_engine::api::outcome::InterfaceFacts>

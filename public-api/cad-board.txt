@@ -1045,6 +1045,7 @@ pub fn cad_board::api::board::Board::redundant_mates(&self) -> alloc::vec::Vec<c
 pub fn cad_board::api::board::Board::verify(&self, cad_board::api::assembly::MateId) -> core::option::Option<cad_board::api::assembly::Verification>
 impl cad_board::api::board::Board
 pub fn cad_board::api::board::Board::off_sheet(&self, cad_board::api::drawing::ViewId, core::option::Option<&cad_board::api::assembly::BoundingBox>) -> alloc::vec::Vec<(cad_board::api::drawing::OffSheet, f64)>
+pub fn cad_board::api::board::Board::table_extent(&self, cad_board::api::drawing::BomTableId) -> core::option::Option<[f64; 2]>
 pub fn cad_board::api::board::Board::table_off_sheet(&self, cad_board::api::drawing::BomTableId) -> alloc::vec::Vec<(cad_board::api::drawing::OffSheet, f64)>
 impl cad_board::api::board::Board
 pub fn cad_board::api::board::Board::sketch_frame(&self, cad_board::api::board::NodeId, cad_board::api::board::Word, cad_board::api::shape::FrameOrigin, board_core::order::Cursor) -> core::option::Option<(cad_board::api::shape::Frame, [f64; 2])>

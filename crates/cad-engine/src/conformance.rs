@@ -452,6 +452,13 @@ fn assembly_facts(o: &Outcome, f: &mut BTreeMap<String, String>) {
                 );
             }
         }
+        // each bill table's drawn size on its sheet (cad-core-021 ruling 2)
+        for t in &a.tables {
+            f.insert(
+                format!("table.{}.{}.extent", t.sheet, t.name),
+                format!("{:.4},{:.4}", t.extent[0], t.extent[1]),
+            );
+        }
     }
 }
 

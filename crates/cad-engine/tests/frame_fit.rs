@@ -161,6 +161,19 @@ fn the_headstocks_section_over_the_title_block_is_refused_in_the_build() {
     let o = build("headstock-now", HEADSTOCK, "headstock.cad");
     assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
     assert!(refusals(o.problems()).is_empty(), "{:?}", o.problems());
+    // the bill drawn at the size the board predicted it, its cells' extent
+    // read back (cad-core-021 ruling 2): six rows, 121.92 by 38.10
+    let tables = &o.assembly().unwrap().tables;
+    assert_eq!(tables.len(), 1, "{tables:?}");
+    let t = &tables[0];
+    assert_eq!(
+        (t.name.as_str(), t.sheet.as_str()),
+        ("parts-list", "drawing")
+    );
+    assert!(
+        (t.extent[0] - 121.92).abs() < 1e-6 && (t.extent[1] - 38.1).abs() < 1e-6,
+        "{t:?}"
+    );
 }
 
 #[test]

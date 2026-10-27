@@ -166,6 +166,8 @@ for k, b in bl:
     R(f"balloon.{k}.tip", f"{float(b.OriginX):.4f},{float(b.OriginY):.4f}")
     R(f"balloon.{k}.bubble", f"{float(b.X):.4f},{float(b.Y):.4f}")
     R(f"balloon.{k}.text", b.Text)
+for k, t in tb:
+    R(f"table.{k}.cells", "|".join("<rect" + s.split(">")[0] for s in t.Symbol.split("<rect")[1:]))
 doc.saveAs("out/Plate.FCStd")
 Import.export([doc.getObject('pad'), doc.getObject('hole')], "out/Plate.step")
 R('done', True)

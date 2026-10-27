@@ -338,6 +338,18 @@ pub struct AssemblyFacts {
     pub bom: Option<Vec<BomItemFacts>>,
     /// The balloons its drawing draws, each where the kernel reports it.
     pub balloons: Vec<BalloonFacts>,
+    /// The bill tables its drawing draws, each at the size the kernel draws it.
+    pub tables: Vec<TableFacts>,
+}
+
+/// A bill of materials table on an assembly drawing (cad-core-021 ruling 2):
+/// its sheet, and how wide and high the kernel draws it in mm, its cells'
+/// extent, which is the size the board predicted (the frame fit's).
+#[derive(Clone, Debug, PartialEq)]
+pub struct TableFacts {
+    pub name: String,
+    pub sheet: String,
+    pub extent: [f64; 2],
 }
 
 /// A balloon on an assembly drawing (T3.4): the view it is drawn in, the

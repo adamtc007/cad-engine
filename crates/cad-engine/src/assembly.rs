@@ -23,7 +23,7 @@ use std::path::PathBuf;
 use cad_board::api::{
     assembly::{BomId, BoundingBox, InstanceId, MateId, NECESSARY_NOT_SUFFICIENT, PartSource},
     board::{Board, BoardError},
-    drawing::{BalloonFact, BalloonId, DimensionFact, DimensionId, SheetId, ViewId},
+    drawing::{BalloonFact, BalloonId, BomTableId, DimensionFact, DimensionId, SheetId, ViewId},
     select::Resolution,
 };
 use cad_freecad::api::{Report, RunError, dimension_value, view_geometry};
@@ -45,7 +45,7 @@ use crate::kernel::Kernel;
 use crate::outcome::{
     AssemblyDofFacts, AssemblyFacts, BalloonFacts, ExportFacts, Failure, InstanceDofFacts,
     InstanceFacts, InterferenceFacts, KernelFacts, LivenessFacts, MateFacts, Outcome, Status,
-    dimensions, interfaces,
+    TableFacts, dimensions, interfaces,
 };
 use crate::parts::{part_dir, part_facts, sub_facts};
 use crate::rehearse::rehearse;
@@ -292,6 +292,7 @@ pub(crate) fn build(
                         Err(f) => return failed(rep, f, rounds),
                     }
                     assembly.balloons = drawn.balloons.clone();
+                    assembly.tables = drawn.tables.clone();
                 }
                 (instances, Some(assembly), Some(k))
             }
@@ -359,7 +360,26 @@ struct Drawn {
     texts: Vec<(String, String)>,
     labels: Vec<(String, (f64, f64))>,
     balloons: Vec<BalloonFacts>,
+    tables: Vec<TableFacts>,
     exports: Vec<ExportFacts>,
+}
+
+/// A sheet of cells as the kernel draws it, `<rect x=… y=… width=… height=…`
+/// a cell, `|` between: how far its cells reach across and down, in the
+/// sheet of cells' own pixels.
+fn cells_extent(cells: &str) -> Option<[f64; 2]> {
+    let attr = |cell: &str, name: &str| -> Option<f64> {
+        let (_, rest) = cell.split_once(&format!(" {name}=\""))?;
+        rest.split_once('"')?.0.parse().ok()
+    };
+    let mut reach: Option<[f64; 2]> = None;
+    for cell in cells.split('|').filter(|c| !c.is_empty()) {
+        let (x, y) = (attr(cell, "x")?, attr(cell, "y")?);
+        let (w, h) = (attr(cell, "width")?, attr(cell, "height")?);
+        let [a, b] = reach.unwrap_or([0.0, 0.0]);
+        reach = Some([a.max(x + w), b.max(y + h)]);
+    }
+    reach
 }
 
 /// Two numbers the kernel reported, `x,y`.
@@ -511,6 +531,36 @@ fn read_drawing(
                 bubble,
                 edge: on.edge().map(|e| e.as_str().to_owned()),
             });
+        }
+    }
+    // the bill tables lowered, in the board's order: each drawn at the size
+    // the board predicted, its cells' extent at 96 pixels to the inch and the
+    // table's scale (cad-core-021 ruling 2; a kernel that draws its sheets
+    // of cells otherwise moves this fact, never the frame fit silently)
+    for (id, t) in board.iter::<BomTableId>().into_iter().zip(&d.tables) {
+        let name = board
+            .get(id)
+            .map_or_else(|| t.name.clone(), |x| x.name().to_owned());
+        let drawn_mm = report
+            .get(&format!("table.{}.cells", t.name))
+            .and_then(|c| cells_extent(c))
+            .map(|[w, h]| [w * 25.4 / 96.0 * t.scale, h * 25.4 / 96.0 * t.scale]);
+        let predicted = board.table_extent(id);
+        match (drawn_mm, predicted) {
+            (Some(at), Some(p)) if (at[0] - p[0]).abs() < 0.1 && (at[1] - p[1]).abs() < 0.1 => {
+                drawn.tables.push(TableFacts {
+                    name,
+                    sheet: board
+                        .get(id)
+                        .and_then(|x| board.get(x.sheet()))
+                        .map_or_else(|| t.page.clone(), |s| s.name().to_owned()),
+                    extent: at,
+                });
+            }
+            (at, p) => failures.push(Failure::Drawing {
+                label: name,
+                state: format!("the table is drawn {at:?} mm, the board predicted {p:?}"),
+            }),
         }
     }
     if failures.is_empty() {
@@ -964,6 +1014,7 @@ fn read(
                     .and_then(|b| board.get(*b))
                     .map(|b| b.items().to_vec()),
                 balloons: Vec::new(),
+                tables: Vec::new(),
             },
         ))
     } else {

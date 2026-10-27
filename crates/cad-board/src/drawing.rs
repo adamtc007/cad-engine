@@ -156,6 +156,14 @@ impl Board {
             .map_or_else(Vec::new, |s| overruns(s.size(), lo, hi))
     }
 
+    /// How wide and high a bill of materials table is drawn, in mm, as the
+    /// board predicts it (`Bom::drawn_size`): what the kernel's drawn table
+    /// is held to (cad-core-021 ruling 2).
+    pub fn table_extent(&self, table: crate::balloon::BomTableId) -> Option<[f64; 2]> {
+        let t = self.get(table)?;
+        self.get(t.bom()).map(crate::bom::Bom::drawn_size)
+    }
+
     /// What a bill of materials table runs over on its sheet, as `off_sheet`
     /// says it of a view: the table is drawn centred where it stands, at the
     /// size its rows and columns give it (`Bom::drawn_size`).

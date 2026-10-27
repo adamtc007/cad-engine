@@ -4,7 +4,7 @@
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
 board-core 167 # cad-core-003 step 3: Entry::collapsed and Entry::scoped, a use of a definition shut until asked for and a node named where it was made
-cad-board 338 # cad-core-021 step 1: Bom::rows, Bom::column_widths and Board::table_off_sheet, the bill table laid out once, for the frame fit and the lowering
+cad-board 339 # cad-core-021 ruling 2: Board::table_extent, a bill table's predicted size, which the kernel's drawn table is held to
 cad-engine 63 # cad-te-001: Kernel::keeps_runs, whether a kernel is FreeCAD as it is (the shared run store answers only that)
 cad-freecad 18 # cad-core-007 step 1: kernel_version, the substrate probe's version, which names a conformance report when no build reached the kernel (cad-core-006 ruling 7)
 cad-fusion 14 # cad-core-011 step 3: the crate is new: the worker (new, send, resent, port_file), the reply's seven readers, the Fusion oracle stub (new, reply) and spike_script
