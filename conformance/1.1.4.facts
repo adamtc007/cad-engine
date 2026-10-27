@@ -630,6 +630,7 @@ carriage	needs-rehearsal.carriage-saddle.tongue	NeedsRehearsal(BooleanWithBase)
 carriage	needs-rehearsal.carriage-tool-post.step	NeedsRehearsal(BooleanWithBase)
 carriage	needs-rehearsal.carriage-tool-post.strapped	NeedsRehearsal(BooleanWithBase)
 carriage	status	built
+carriage	table.drawing.parts-list.extent	138.8533,25.4000
 carriage-cross-slide	body.bbox	60.0000,120.0000,28.0000
 carriage-cross-slide	body.solids	1
 carriage-cross-slide	body.valid	true
@@ -935,11 +936,11 @@ cube-drawing	body.valid	true
 cube-drawing	body.volume	125000.0000
 cube-drawing	dimension.height	Some(50.0) drawn Some("50.00 mm")
 cube-drawing	dimension.width	Some(50.0) drawn Some("50.00 mm")
-cube-drawing	export.cube-drawing.dxf	57dae33de6c19590
+cube-drawing	export.cube-drawing.dxf	e4f0cbfdc06badc4
 cube-drawing	fcstd.A4_Landscape_ISO5457_minimal.svg	321c177c5f6e5fd5
 cube-drawing	fcstd.BoxCorners	c58f877dd42439d7
 cube-drawing	fcstd.BoxCorners1	33a00c37216bdfa5
-cube-drawing	fcstd.Document.xml	fc7cc2e325887c6e
+cube-drawing	fcstd.Document.xml	236bb545466eadb5
 cube-drawing	fcstd.Part.Shape.Map.txt	40152b6fb99eca18
 cube-drawing	fcstd.Part.Shape.brp	44f0dc612a9c60fc
 cube-drawing	fcstd.StringHasher.Table.txt	db0bf3606f05adcc
@@ -1173,6 +1174,7 @@ drive	needs-rehearsal.mount.motor-bolted	NeedsRehearsal(BooleanWithBase)
 drive	needs-rehearsal.mount.plate	NeedsRehearsal(BooleanWithBase)
 drive	needs-rehearsal.mount.shaft-clear	NeedsRehearsal(BooleanWithBase)
 drive	status	built
+drive	table.drawing.parts-list.extent	118.5333,38.1000
 drive-cap	body.bbox	120.0000,120.0000,10.0000
 drive-cap	body.solids	1
 drive-cap	body.valid	true
@@ -1468,12 +1470,12 @@ feed	body.volume	254080.7624
 feed	dimension.centre-height	Some(16.0) drawn Some("16.00 mm")
 feed	dimension.seat-height	Some(30.0) drawn Some("30.00 mm")
 feed	dimension.thread-callout	Some(16.0) drawn Some("Tr16x4")
-feed	export.feed.dxf	34df96cd693ce5bf
+feed	export.feed.dxf	67230a54ade6cde8
 feed	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 feed	fcstd.Assembly.FCStd.BoxCorners	5552486625c9f4f1
 feed	fcstd.Assembly.FCStd.BoxCorners1	5552486625c9f4f1
 feed	fcstd.Assembly.FCStd.BoxCorners2	dce51f316074f116
-feed	fcstd.Assembly.FCStd.Document.xml	96d2f078f28ffd9f
+feed	fcstd.Assembly.FCStd.Document.xml	dc65b2622cdc4687
 feed	fcstd.Assembly.FCStd.FCPAT.pat	2fc9cf25753df5a4
 feed	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 feed	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
@@ -1648,6 +1650,7 @@ feed	kernel_budget	5/200 shared 0 repeated 3
 feed	liveness	resolved 31 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 feed	needs-rehearsal.feed-leadscrew.flatted	NeedsRehearsal(BooleanWithBase)
 feed	status	built
+feed	table.drawing.parts-list.extent	132.0800,25.4000
 feed-bearing-block	body.bbox	40.0000,60.0000,28.0000
 feed-bearing-block	body.solids	1
 feed-bearing-block	body.valid	true
@@ -2021,11 +2024,11 @@ headstock	body.valid	true
 headstock	body.volume	7195612.1817
 headstock	dimension.centre-height	Some(110.0) drawn Some("110.00 mm")
 headstock	dimension.housing-length	Some(220.0) drawn Some("220.00 mm")
-headstock	export.headstock.dxf	0a78b7e6fc571b08
+headstock	export.headstock.dxf	f5123ff90d4bb4d1
 headstock	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 headstock	fcstd.Assembly.FCStd.BoxCorners	50749d6be96d7caa
 headstock	fcstd.Assembly.FCStd.BoxCorners1	c33c35ba85a4a3a3
-headstock	fcstd.Assembly.FCStd.Document.xml	b84fa31e494bd742
+headstock	fcstd.Assembly.FCStd.Document.xml	d7b19f9fc2a30b90
 headstock	fcstd.Assembly.FCStd.FCPAT.pat	2fc9cf25753df5a4
 headstock	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 headstock	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
@@ -2456,6 +2459,7 @@ headstock	needs-rehearsal.housing.flange-room.hole	NeedsRehearsal(BooleanWithBas
 headstock	needs-rehearsal.housing.nose-tapped	NeedsRehearsal(BooleanWithBase)
 headstock	needs-rehearsal.lathe-spindle.drive-slots	NeedsRehearsal(Transform)
 headstock	status	built
+headstock	table.drawing.parts-list.extent	121.9200,38.1000
 headstock-housing	body.bbox	220.0000,160.0000,200.0000
 headstock-housing	body.solids	1
 headstock-housing	body.valid	true
@@ -2778,9 +2782,11 @@ lathe	body.bbox	824.0000,250.0000,360.0000
 lathe	body.solids	8
 lathe	body.valid	true
 lathe	body.volume	29151365.4669
+lathe	export.lathe-bill.dxf	f70a4ce71548b5a7
 lathe	export.lathe.dxf	06ce70f02e60e558
 lathe	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-lathe	fcstd.Assembly.FCStd.Document.xml	4a18e53a59ab3de0
+lathe	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal1.svg	35f357a50e7ea0ef
+lathe	fcstd.Assembly.FCStd.Document.xml	34aadbcf532c4535
 lathe	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 lathe	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
@@ -3171,6 +3177,7 @@ lathe	needs-rehearsal.lathe-bed.right-track-tapped.hole	NeedsRehearsal(BooleanWi
 lathe	needs-rehearsal.lathe-bed.seat-block	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.tapped.hole	NeedsRehearsal(BooleanWithBase)
 lathe	status	built
+lathe	table.bill.parts-list.extent	145.6267,171.4500
 motor	assembly	2 instances, volume 741340.2938, dof AssemblyDofFacts { instances: 2, grounded: 1, removed: 5, mobility: 1, pending: 0, after: [("runs-in", 2), ("rotor-seated", 1)], each: [InstanceDofFacts { name: "stator-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "rotor-1", dof: 1, freedoms: ["about x"], pending: false }], nested: [FreedomFacts { body: "rotor-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 motor	body.bbox	162.0000,120.0000,120.0000
 motor	body.solids	2
@@ -3234,6 +3241,7 @@ motor	liveness	resolved 28 ambiguous 0 lost 0 pending 0 needs-rehearsal 2
 motor	needs-rehearsal.motor-rotor.rotor	Imported
 motor	needs-rehearsal.motor-stator.stator	Imported
 motor	status	built
+motor	table.drawing.parts-list.extent	111.7600,19.0500
 motor-pulley	body.bbox	14.0000,76.0000,76.0000
 motor-pulley	body.solids	1
 motor-pulley	body.valid	true
@@ -4725,6 +4733,7 @@ spindle-in-shell	kernel_budget	9/200 shared 0 repeated 0
 spindle-in-shell	liveness	resolved 58 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 spindle-in-shell	needs-rehearsal.lathe-spindle.drive-slots	NeedsRehearsal(Transform)
 spindle-in-shell	status	built
+spindle-in-shell	table.drawing.parts-list.extent	115.1467,19.0500
 tailstock	assembly	4 instances, volume 3133003.8135, dof AssemblyDofFacts { instances: 4, grounded: 1, removed: 16, mobility: 2, pending: 0, after: [("body-seated", 15), ("body-bolted", 12), ("quill-in-bore", 8), ("quill-keyed", 7), ("screw-in-hole", 3), ("screw-seated", 2)], each: [InstanceDofFacts { name: "base-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "body-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "quill-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "screw-1", dof: 1, freedoms: ["about y"], pending: false }], nested: [FreedomFacts { body: "quill-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "screw-1", against: None, freedoms: ["about y"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 tailstock	body.bbox	160.0000,182.0000,210.0000
 tailstock	body.solids	4
@@ -5058,6 +5067,7 @@ tailstock	needs-rehearsal.tailstock-body.split	NeedsRehearsal(BooleanWithBase)
 tailstock	needs-rehearsal.tailstock-quill.bored	NeedsRehearsal(BooleanWithBase)
 tailstock	needs-rehearsal.tailstock-quill.keyed	NeedsRehearsal(BooleanWithBase)
 tailstock	status	built
+tailstock	table.drawing.parts-list.extent	121.9200,31.7500
 tailstock-base	body.bbox	160.0000,180.0000,70.0000
 tailstock-base	body.solids	1
 tailstock-base	body.valid	true
