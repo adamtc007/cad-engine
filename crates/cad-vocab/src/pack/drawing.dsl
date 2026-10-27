@@ -5,11 +5,12 @@
   :inputs []
   :outputs [(sheet sheet)]
   :named [(size sheet-size)]
-  :optional [(title text) (number text) (drawn-by text) (revision text) (date text) (material text)]
+  :optional [(title text) (number text) (drawn-by text) (revision text) (date text) (material text) (page text)]
+  ; :page (ruled 2026-10-27 on cad-core-021-R4 OQ3): the title block's Sheet field as written, "1 of 2" — a GA of two sheets carries one number and must say which sheet this is
   :labels true
   :op drawing-sheet
   :binds sheet
-  :gloss "a drawing sheet of a size (A4, A3), landscape, on the kernel's own template, named by :as; its title block says the :title, the drawing :number, who it is :drawn-by, its :revision, its :date as written and its :material, and the scale of its views; a field not given is left blank"
+  :gloss "a drawing sheet of a size (A4, A3), landscape, on the kernel's own template, named by :as; its title block says the :title, the drawing :number, who it is :drawn-by, its :revision, its :date as written, its :material and its :page (\"1 of 2\", the Sheet field), and the scale of its views; a field not given is left blank"
   :example "sheet :size A4 :title \"Spindle housing\" :number \"SH-001\" :revision \"A\" :date \"2026-10-22\" :drawn-by \"AT\" :as drawing")
 
 (word view
