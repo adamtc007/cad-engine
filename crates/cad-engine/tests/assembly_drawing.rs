@@ -475,13 +475,14 @@ fn the_lathes_documents_are_byte_stable() {
 
 /// SVG and PDF, by the GUI, of both examples with those exports added: the
 /// balloons and the table drawn with the views, the headstock in the
-/// lathe's.
+/// lathe's. The lathe's DXFs are two, a sheet each: its GA and its bill
+/// (cad-core-021).
 #[test]
 #[ignore = "starts the GUI renderer: run with --ignored"]
 fn the_examples_drawings_are_rendered_by_the_gui() {
-    for (name, top, src, stem) in [
-        ("rendered", "headstock.cad", HEADSTOCK, "headstock"),
-        ("rendered-lathe", "lathe.cad", LATHE, "lathe"),
+    for (name, top, src, stem, dxfs) in [
+        ("rendered", "headstock.cad", HEADSTOCK, "headstock", 1),
+        ("rendered-lathe", "lathe.cad", LATHE, "lathe", 2),
     ] {
         let src = format!(
             "{src}drawing export :as svg :to {stem}.svg\ndrawing export :as pdf :to {stem}.pdf\n"
@@ -491,14 +492,9 @@ fn the_examples_drawings_are_rendered_by_the_gui() {
         assert_ne!(o.status(), Status::Failed, "{name}: {:?}", o.failures());
         let made: Vec<(&str, Executor)> =
             o.exports().iter().map(|x| (x.format, x.executor)).collect();
-        assert_eq!(
-            made,
-            [
-                ("dxf", Executor::Headless),
-                ("svg", Executor::Gui),
-                ("pdf", Executor::Gui)
-            ]
-        );
+        let mut want = vec![("dxf", Executor::Headless); dxfs];
+        want.extend([("svg", Executor::Gui), ("pdf", Executor::Gui)]);
+        assert_eq!(made, want, "{name}");
         let svg = std::fs::read_to_string(out.join(format!("{stem}.svg"))).unwrap();
         assert!(svg.len() > 1000);
     }
