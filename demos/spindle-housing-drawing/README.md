@@ -10,7 +10,9 @@ sheet with the drawing office's dimensions. The source is
 > Open `examples/spindle-housing-drawing.cad`. Build it, then tell me each dimension on the drawing: what the board
 > said it would be, and what FreeCAD measured.
 
-If you have the GUI renderer set up, you can add: *"Render the sheet."*
+You can add: *"Render the sheet."* Rendering a sheet (SVG, PDF, PNG) runs FreeCAD's GUI, which opens a window
+for the time it draws; `demos/run.sh` never does. From the shell, `target/release/cad-mcp render
+examples/spindle-housing-drawing.cad --sheet drawing --out housing.svg` writes `housing.svg` and `housing.pdf`.
 
 ## What to expect
 

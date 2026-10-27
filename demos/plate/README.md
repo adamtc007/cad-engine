@@ -43,9 +43,10 @@ plate  design  settled
 
 - **The Euler counts.** The pad is a box: 8 vertices, 12 edges, 6 faces. The pocket adds a through hole: 2 vertices, 3
   edges and 1 face more, and genus 1. Both were predicted, and FreeCAD reported the same.
-- **The emitted Python** (`Part.py` in the build's output directory). It is one `addObject` and its properties per
+- **The emitted Python** (`Part.py` in the build's output directory: `target/conformance/runs/plate/0/` after
+  `demos/run.sh plate`). It is one `addObject` and its properties per
   line, with no logic in it: the decisions are made in Rust, before the script exists.
-- **The document** (`Part.FCStd`). Open it in FreeCAD. It is an ordinary PartDesign body, with a sketch, a pad and a
+- **The document** (`Part.FCStd`, beside it). Open it in FreeCAD. It is an ordinary PartDesign body, with a sketch, a pad and a
   pocket, that you could go on editing by hand.
 
 ## The facts the build reports

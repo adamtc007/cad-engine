@@ -82,7 +82,10 @@ Then: *"Is the belt true? What turns the spindle, and how fast?"*
   items, the motor's two bodies within the drive's. A balloon is drawn on each of seven instances; the key, inside the
   pulley's hub, shows no edge in the views and has none.
 - The sheet set, every sheet DXF headless from the one build: the lathe's GA (A3, third angle, 1:5, the bill as a
-  table), the headstock's, the tailstock's, the carriage's, the feed's, the drive's and the motor's, and the parts'
+  table; drawn by the GUI's renderer as [`ga.svg`](ga.svg) and [`ga.pdf`](ga.pdf), and the sub-assemblies' sheets in
+  [`sheets/`](sheets), by `cad-mcp render`; on the GA the bill, grown with the sub-assemblies, is drawn over the front
+  view and runs past the sheet's foot, and two balloons touch; on the feed's sheet the views run past the frame's left edge: the layout is the source's to
+  give room to), the headstock's, the tailstock's, the carriage's, the feed's, the drive's and the motor's, and the parts'
   own drawings of the bed, the spindle and the bearing shell.
 
 ## What to look at: the outline is the taxonomy

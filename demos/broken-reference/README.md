@@ -6,7 +6,7 @@ longer in the shape. A CAD system that matches by geometry might quietly put the
 nearest. This one does not.
 
 The edited file is [`examples/spindle-housing-plugged.cad`](../../examples/spindle-housing-plugged.cad). The edit is
-these four lines, inserted before the chamfer:
+the first four lines below, inserted before the chamfer (the fifth line, unchanged):
 
 ```
 xy sketch plug-outline :at 0 mm                                     ( plane -- sketch )

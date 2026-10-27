@@ -34,6 +34,8 @@ Each part is made in a file of its own (`headstock-housing.cad`, `bearing-shell.
   bearing`: five lobes, one interface, its datum the axis of the circle inscribed in them), and the shells are
   ballooned in that section, where the cut draws them.
 - The housing's length between the caps' seats (220) and the centre height (110) are read back from the drawing.
+  The sheet as the GUI's renderer draws it is [`../lathe/sheets/headstock.svg`](../lathe/sheets/headstock.svg); on
+  it the section is drawn over the title block, a layout the source has not yet been given room for.
 
 ## What to look at
 
@@ -47,7 +49,8 @@ Each part is made in a file of its own (`headstock-housing.cad`, `bearing-shell.
   faces, the journal, the step and the axis the lathe mates it by; the lathe checks the tailstock's centre on
   `spindle-axis`, seats the drive's key in the keyway and the spindle's pulley on the step (T6.6). From above,
   the headstock is one unit, and its instances are not addressable.
-- **Each part's own build** under the output directory (`headstock-housing/`, `spindle/`, …). Each is a part document
+- **Each part's own build** under the output directory (`target/conformance/runs/headstock/0/` after
+  `demos/run.sh headstock`: `headstock-housing/`, `spindle/`, …). Each is a part document
   the assembly links to.
 
 ## The facts the build reports
