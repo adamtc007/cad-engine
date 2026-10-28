@@ -181,6 +181,20 @@ pub enum InterfaceGeometry {
     Cone(CylinderSite),
 }
 
+/// A frame named on an assembly (`frame-at`, T7.3): a point and two
+/// directions where the mates have put the instances. `origin` is where the
+/// axis of the first interface meets the plane of the second, moved `offset`
+/// along that plane's normal (out of the material); `normal` is that
+/// normal, the tool vector; `axis` the interface's axis, unsigned as
+/// `InterfaceGeometry` holds it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FrameFacts {
+    pub name: String,
+    pub origin: Vec3,
+    pub normal: Vec3,
+    pub axis: Vec3,
+}
+
 /// An axis with its first clear component positive, so that it reads the
 /// same whichever way it was turned to (as a part's own build reports one).
 pub(crate) fn signed(a: Vec3) -> Vec3 {

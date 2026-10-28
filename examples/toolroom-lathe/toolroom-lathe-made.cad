@@ -3,6 +3,7 @@
 \ moves of §5.8, §5.9.2 and the mobility need made parts). The main drive, the rear cassette and the two grinder
 \ cassettes stay tbd. Frame: the bed's. The checks and sheets the brief's shall-statements ask for follow the mates.
 library "brief.cad"                                                        ( -- )
+library "lacking.cad"                                                      ( -- )
 part "bed.cad" :as bed                                                     ( -- part )
 part "headstock.cad" :as headstock                                         ( -- part )
 part "spindle.cad" :as main-spindle                                         ( -- part )
@@ -97,14 +98,17 @@ rear-cassette-1.seat rear-carriage-1.cassette-seat mate :as rear-cassette-seated
 rear-cassette-1.clamps rear-carriage-1.cassette-clamps mate :as rear-cassette-clamped  ( interface interface -- )
 
 \ ==== the moves the brief's shall-statements ask for.
-\ §5.8 "the common TCP should lie at, or close to, the intersection of the articulation axes":
-\ ;; GAP: qsm-1 interface tcp carrier-1 interface tcp coincident :as tcp-common — the cassette's TCP resolved to the
-\ ;;      carrier's (`frame-at` on both; a check, no word, Law 13's).
-\ ;; GAP: carrier-1.tcp huron-output-1.tilt-axis table-1.table-axis intersect :within 0 mm :as tcp-at-axes — the TCP at
-\ ;;      the swivel-axes' intersection, or at a declared displacement (§5.8 "the fixed displacement ... shall be defined").
-\ §5.1, §11 "Fix centre-height convention": the tool point at the spindle's centre height.
-\ ;; GAP: radford-1.centre-height spindle-1.bearing-front contains :as on-centre-height — a datum plane checked to hold
-\ ;;      an axis (here 70 above it: the stack height to the TCP is the owner's question).
+\ §5.8 "each cartridge shall therefore own the transformation from its internal spindle geometry to the common external TCP":
+\ the carrier's TCP from its receiver (the register's axis meets the receiver face; the gauge length out along the face's
+\ normal) and the QSM's from its own (the spindle bore's axis meets the cassette face; the gauge length in, against the
+\ face's normal, which points into the carrier) — the two frames are one point where the cassette sits in the receiver.
+carrier-1.receiver-register carrier-1.receiver-face frame-at :offset tcp-gauge-length :as tcp          ( interface interface -- )
+qsm-1.spindle-seat qsm-1.cassette-face frame-at :offset qsm-tcp-offset :as qsm-tcp                    ( interface interface -- )
+\ §5.8 "the common TCP should lie at, or close to, the intersection of the articulation axes": the articulation's axes
+\ as frames at their pivots (the tilt's on the swivel face; the table's on its seat), the spindle's centre line (M5).
+huron-base-1.tilt-axis huron-base-1.swivel-face frame-at :as tilt                                       ( interface interface -- )
+table-1.pivot-nose table-1.table-seat frame-at :as table                                                ( interface interface -- )
+spindle-1.bearing-front spindle-1.flange-back frame-at :as spindle-centre                               ( interface interface -- )
 \ §5.9.2 "articulation shall not place the motor and gearbox centre of gravity unnecessarily outside the support polygon
 \ in any principal working position":
 \ ;; GAP: carrier-motor density 7.8 g/cm3 / qsm-cassette density 7.8 g/cm3 — mass is not read (`density`).

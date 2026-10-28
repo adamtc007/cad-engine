@@ -298,6 +298,17 @@ pub fn cad_board::api::assembly::FitReport::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::assembly::FitReport
 pub fn cad_board::api::assembly::FitReport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::assembly::FitReport
+pub struct cad_board::api::assembly::FrameFacts
+pub cad_board::api::assembly::FrameFacts::axis: cad_board::api::shape::Vec3
+pub cad_board::api::assembly::FrameFacts::name: alloc::string::String
+pub cad_board::api::assembly::FrameFacts::normal: cad_board::api::shape::Vec3
+pub cad_board::api::assembly::FrameFacts::origin: cad_board::api::shape::Vec3
+impl core::clone::Clone for cad_board::api::assembly::FrameFacts
+pub fn cad_board::api::assembly::FrameFacts::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::assembly::FrameFacts
+pub fn cad_board::api::assembly::FrameFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::assembly::FrameFacts
+pub fn cad_board::api::assembly::FrameFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_board::api::assembly::FreedomFacts
 pub cad_board::api::assembly::FreedomFacts::against: core::option::Option<alloc::string::String>
 pub cad_board::api::assembly::FreedomFacts::body: alloc::string::String

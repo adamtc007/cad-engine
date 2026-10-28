@@ -206,6 +206,7 @@ pub struct cad_engine::api::outcome::AssemblyFacts
 pub cad_engine::api::outcome::AssemblyFacts::balloons: alloc::vec::Vec<cad_engine::api::outcome::BalloonFacts>
 pub cad_engine::api::outcome::AssemblyFacts::bom: core::option::Option<alloc::vec::Vec<cad_board::bom::BomItemFacts>>
 pub cad_engine::api::outcome::AssemblyFacts::dof: cad_engine::api::outcome::AssemblyDofFacts
+pub cad_engine::api::outcome::AssemblyFacts::frames: alloc::vec::Vec<cad_board::assembly::FrameFacts>
 pub cad_engine::api::outcome::AssemblyFacts::instances: usize
 pub cad_engine::api::outcome::AssemblyFacts::interference: alloc::vec::Vec<cad_engine::api::outcome::InterferenceFacts>
 pub cad_engine::api::outcome::AssemblyFacts::mates: alloc::vec::Vec<cad_engine::api::outcome::MateFacts>

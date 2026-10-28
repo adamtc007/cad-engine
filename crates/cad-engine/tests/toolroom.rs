@@ -670,3 +670,45 @@ fn the_huron_holder_is_made_and_its_tilt_locked_at_a_cardinal_datum() {
     assert_eq!(swivel.dof, 0, "{swivel:?}");
     assert!(swivel.freedoms[0].contains("locked"), "{swivel:?}");
 }
+
+/// T7.3 step 2 (§5.8, §5.1; M5): the TCP as a frame on the carrier and the
+/// cassette's own, resolved through the mates, the sub-assembly and the
+/// locked tilt — one point where the cassette sits in the receiver; where it
+/// stands against the tilt axis, the table's axis and the spindle's centre
+/// line, as numbers (design facts at the ruled figures, for the owner).
+#[test]
+fn the_tcp_is_one_point_and_its_place_against_the_axes_is_a_number() {
+    let path = Path::new("../../examples").join("toolroom-lathe/toolroom-lathe-made.cad");
+    let out = Path::new("target/engine-out/toolroom/frames");
+    let _ = std::fs::remove_dir_all(out);
+    let o = build_file(&path, out);
+    let a = o.assembly().expect("the made assembly's facts");
+    let f = |n: &str| a.frames.iter().find(|f| f.name == n).unwrap();
+    let off = |p: [f64; 3], axis_of: &str| {
+        let ax = f(axis_of);
+        let d = [0, 1, 2].map(|k| p[k] - ax.origin[k]);
+        let along: f64 = (0..3).map(|k| d[k] * ax.axis[k]).sum();
+        (0..3)
+            .map(|k| (d[k] - along * ax.axis[k]).powi(2))
+            .sum::<f64>()
+            .sqrt()
+    };
+    let (tcp, qsm) = (f("tcp"), f("qsm-tcp"));
+    // §5.8 "shall resolve to the same TCP geometry": the carrier's and the
+    // cassette's frames are the same point
+    for k in 0..3 {
+        assert!(
+            (tcp.origin[k] - qsm.origin[k]).abs() < 1e-6,
+            "{tcp:?} {qsm:?}"
+        );
+    }
+    // on the tilt axis (the tool vector along it at this setting); the tilt
+    // axis does not meet the table's: 52.2 from it, and the TCP 328.82
+    assert!(off(tcp.origin, "tilt") < 1e-6);
+    assert!((off(f("tilt").origin, "table") - 52.2015).abs() < 1e-3);
+    assert!((off(tcp.origin, "table") - 328.8237).abs() < 1e-3);
+    // M5, A6: the tool point against the spindle's centre height — above it
+    // by 130, where A6's stack expected 70
+    let over = tcp.origin[2] - f("spindle-centre").origin[2];
+    assert!((over - 130.0).abs() < 1e-6, "{over}");
+}

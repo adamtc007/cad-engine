@@ -97,6 +97,9 @@ pub cad_vocab::api::check::ProblemKind::FitNotForKind
 pub cad_vocab::api::check::ProblemKind::FitNotForKind::fit: &'static str
 pub cad_vocab::api::check::ProblemKind::FitNotForKind::interface: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::FitNotForKind::kind: &'static str
+pub cad_vocab::api::check::ProblemKind::Frame
+pub cad_vocab::api::check::ProblemKind::Frame::name: alloc::string::String
+pub cad_vocab::api::check::ProblemKind::Frame::why: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::Illegal
 pub cad_vocab::api::check::ProblemKind::Illegal::why: cad_board::word::Why
 pub cad_vocab::api::check::ProblemKind::Illegal::word: alloc::string::String
@@ -327,6 +330,7 @@ impl cad_vocab::api::check::Report
 pub fn cad_vocab::api::check::Report::board(&self) -> &cad_board::board::Board
 pub fn cad_vocab::api::check::Report::errored(&self) -> &[cad_vocab::api::check::ErroredSketch]
 pub fn cad_vocab::api::check::Report::exposed(&self) -> &[cad_board::interface::InterfaceId]
+pub fn cad_vocab::api::check::Report::frames(&self) -> &[cad_board::assembly::FrameFacts]
 pub fn cad_vocab::api::check::Report::into_board(self) -> cad_board::board::Board
 pub fn cad_vocab::api::check::Report::offers(&self) -> alloc::vec::Vec<cad_board::assembly::PartInterface>
 pub fn cad_vocab::api::check::Report::part_files(&self) -> &[cad_vocab::api::check::PartFile]

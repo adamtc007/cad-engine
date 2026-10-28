@@ -349,6 +349,11 @@ pub enum ProblemKind {
         instance: String,
         why: String,
     },
+    /// A `frame-at` whose axis and face name no point (T7.3).
+    Frame {
+        name: String,
+        why: String,
+    },
     /// Two variants in one text, or one with no `:as`: a design of
     /// alternatives is built variant by variant, each its own text (T7.3).
     Variants {
@@ -500,6 +505,7 @@ impl ProblemKind {
             ProblemKind::CutsNothing { .. } => "C0090",
             ProblemKind::Travel { .. } => "C0091",
             ProblemKind::Variants { .. } => "C0092",
+            ProblemKind::Frame { .. } => "C0093",
             ProblemKind::FitNotForKind { .. } => "C0046",
             ProblemKind::InterfaceMismatch { .. } => "C0047",
             ProblemKind::DatumInSketch { .. } => "C0048",
@@ -616,6 +622,7 @@ impl ProblemKind {
             | ProblemKind::CutsNothing { .. }
             | ProblemKind::Travel { .. }
             | ProblemKind::Variants { .. }
+            | ProblemKind::Frame { .. }
             | ProblemKind::FilletAcrossWall { .. }
             | ProblemKind::FitNotForKind { .. }
             | ProblemKind::InterfaceMismatch { .. }
@@ -968,6 +975,7 @@ impl ProblemKind {
             ProblemKind::ExportPath { path, why } => {
                 format!("`export` cannot write `{path}`: {why}")
             }
+            ProblemKind::Frame { name, why } => format!("frame `{name}` names no point: {why}"),
             ProblemKind::Variants { first, second } if first.is_empty() || second.is_empty() => {
                 "a `variant` is named by `:as <name>`".to_owned()
             }

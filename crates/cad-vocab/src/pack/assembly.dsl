@@ -52,6 +52,16 @@
   :gloss "a named alternative of the design: the lines after it, to the next blank line, are this variant's own — its instances, where they are placed, their mates and their balloons — and a name may open several such blocks; each variant builds as the design with its own lines and no other's, with its own mobility, interference and bill, the bill named by the variant"
   :example "variant :as direct-mount")
 
+; frame-at (ruled 2026-10-28, cad-core-027-R3 entry; T7 standing ruling 2): a named frame on the assembly; no freedoms of its own, and it makes nothing on the board
+(word frame-at
+  :inputs [(axis interface) (face interface)]
+  :outputs []
+  :optional [(offset length)]
+  :labels true
+  :op frame-at
+  :gloss "a named frame on the assembly from an interface that has an axis (a bore, a journal, a taper) and one that has a plane, of the instances where their mates leave them: its origin is where the axis meets the plane, moved :offset along the plane's normal out of the material (a negative one into it), its two directions that normal (the tool vector) and the axis; resolved through the mates and so through a sub-assembly and an articulation, the frame stands wherever they leave its instances"
+  :example "qsm-1.spindle-seat qsm-1.cassette-face frame-at :offset -195 mm :as qsm-tcp")
+
 (word interface
   :inputs [(instance instance)]
   :outputs [(interface interface)]

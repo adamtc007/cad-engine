@@ -83,6 +83,9 @@ pub(crate) enum Op {
     /// `variant`: a named alternative of a design, its lines built alone
     /// (T7.2; its pack entry at T7.3, cad-core-026 OQ5).
     Variant,
+    /// `frame-at`: a named frame on the assembly, a point and two directions
+    /// from an axis and a face of the instances (T7.3).
+    FrameAt,
     /// `import`: a solid read from a file, a body of its own (T4.3).
     Import,
     /// `adopt`: a name for faces of an import (T4.3).
@@ -246,6 +249,7 @@ impl Op {
             "library" => Some(Op::Library),
             "let" => Some(Op::Let),
             "variant" => Some(Op::Variant),
+            "frame-at" => Some(Op::FrameAt),
             "instance" => Some(Op::Instance),
             "place" => Some(Op::Place),
             "interface" => Some(Op::InterfaceOf),
@@ -721,7 +725,7 @@ mod tests {
         BASE.to_vec()
     }
 
-    const BASE: [&str; 82] = [
+    const BASE: [&str; 83] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -768,6 +772,7 @@ mod tests {
         "instance",
         "place",
         "variant",
+        "frame-at",
         "interface",
         "mate",
         "pressed",
@@ -882,7 +887,7 @@ mod tests {
     /// board nodes used by name (`polar :about spindle`), interfaces, parts
     /// made in files of their own, placeholder parts, instances, mates and the drawing's sheets, views and dimensions;
     /// and the sketch's elements, named in their sketch (T4.2: `:as journal-2`), and a design's
-    /// alternative its variant (T7.3); the other words do not.
+    /// alternative its variant (T7.3), and a frame on the assembly (T7.3); the other words do not.
     #[test]
     fn only_features_and_datums_take_a_label() {
         let l = base();
@@ -909,6 +914,7 @@ mod tests {
                 "dimension",
                 "expose",
                 "fillet",
+                "frame-at",
                 "fuse",
                 "groove",
                 "import",
@@ -970,6 +976,8 @@ mod tests {
             "let",
             // a design's alternatives: it chooses which lines are built
             "variant",
+            // a named frame on the assembly: a point and two directions
+            "frame-at",
         ];
         for e in l.entries() {
             let name = e.name.as_str();

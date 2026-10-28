@@ -96,6 +96,8 @@ pub struct Report {
     /// sheet again once the part's box is a fact.
     pub(crate) sheet_views: Vec<(cad_board::api::drawing::ViewId, Loc)>,
     pub(crate) section_views: Vec<(cad_board::api::drawing::ViewId, Loc)>,
+    /// Each `frame-at`, placed where the mates left the instances (T7.3).
+    pub(crate) frames: Vec<cad_board::api::assembly::FrameFacts>,
 }
 
 /// A part made in a file of its own, as `part` names it: the file as written
@@ -270,6 +272,13 @@ impl Report {
     /// written: what the runtime builds, each as its own design.
     pub fn part_files(&self) -> &[PartFile] {
         &self.part_files
+    }
+
+    /// Each frame `frame-at` named, in the order written, placed where the
+    /// mates left the instances; one whose interfaces are not yet known is
+    /// not here (Law 12).
+    pub fn frames(&self) -> &[cad_board::api::assembly::FrameFacts] {
+        &self.frames
     }
 
     /// Each view of the part's solid held against its sheet with `solid`,
@@ -553,6 +562,7 @@ fn run_all<'a>(
         part_files: m.part_files,
         sheet_views: m.sheet_views,
         section_views: m.section_views.clone(),
+        frames: m.frames,
     }
 }
 
@@ -1631,6 +1641,12 @@ pub(crate) struct Machine<'a> {
     /// The variant this text is (`variant :as <name>`, T7.3): one design of
     /// alternatives is checked variant by variant, each its own text.
     pub(crate) variant: Option<String>,
+    /// Each `frame-at` as written, resolved once the mates have placed the
+    /// instances (T7.3): the name, the axis and the face (an instance and the
+    /// name of its interface each), the offset and where.
+    pub(crate) frame_specs: Vec<FrameSpec>,
+    /// The frames placed, in the order written.
+    pub(crate) frames: Vec<cad_board::api::assembly::FrameFacts>,
     /// The balloons and the dimensions between instances' interfaces made in
     /// views of the assembly, and where: placed and resolved once the mates
     /// have placed the instances.
@@ -1663,6 +1679,16 @@ pub(crate) struct Machine<'a> {
 pub(crate) enum AssemblyDrawn {
     Balloon(cad_board::api::drawing::BalloonId),
     Between(DimensionId),
+}
+
+/// A `frame-at` as written: its name, the instance and interface of its
+/// axis and of its face, the offset along the face's normal, and where.
+pub(crate) struct FrameSpec {
+    pub(crate) name: String,
+    pub(crate) axis: (InstanceId, String),
+    pub(crate) face: (InstanceId, String),
+    pub(crate) offset: f64,
+    pub(crate) loc: Loc,
 }
 
 /// A section cut on an instance's interface: the section, the view it is
@@ -1791,6 +1817,8 @@ impl<'a> Machine<'a> {
             mated_at: Vec::new(),
             travels: Vec::new(),
             variant: None,
+            frame_specs: Vec::new(),
+            frames: Vec::new(),
             assembly_drawn: Vec::new(),
             sections_through: Vec::new(),
             sheet_views: Vec::new(),
@@ -1898,6 +1926,7 @@ impl<'a> Machine<'a> {
         }
         self.resolve_interfaces();
         self.solve_mates();
+        self.place_frames();
         self.place_sections();
         self.views_on_their_sheets();
         self.record_drawn_views();
@@ -3062,6 +3091,7 @@ impl<'a> Machine<'a> {
                 | Op::Library
                 | Op::Let
                 | Op::Variant
+                | Op::FrameAt
                 | Op::Import
                 | Op::Adopt
                 | Op::Instance
@@ -3322,6 +3352,7 @@ impl<'a> Machine<'a> {
                 self.variant(label, loc);
                 Some(Vec::new())
             }
+            Op::FrameAt => self.frame_at(args, named, label, loc),
             Op::Import => self.import(e, name, label, loc),
             Op::Adopt => self.adopt(e, args, label, loc),
             Op::Instance => self.instance(e, args, label, loc),

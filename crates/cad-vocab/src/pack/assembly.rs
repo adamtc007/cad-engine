@@ -249,6 +249,112 @@ impl Machine<'_> {
         Some(vec![Value::Instance(id)])
     }
 
+    /// `frame-at <axis> <face> :offset <length> :as <name>` (T7.3): a frame
+    /// on the assembly, named, from an axis and a face of the instances. It
+    /// is placed once the mates have placed them (`place_frames`).
+    pub(crate) fn frame_at(
+        &mut self,
+        args: &[Slot],
+        named: &[Named],
+        label: Option<String>,
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        self.labelled = true;
+        let Some(label) = label else {
+            self.problem(
+                ProblemKind::NameRequired {
+                    word: "frame-at".to_owned(),
+                },
+                loc,
+            );
+            return None;
+        };
+        let name = self.path(&label);
+        if let Some(clash) = self.clash(&name) {
+            self.problem(clash, loc);
+            return None;
+        }
+        self.names.insert(
+            name.clone(),
+            Slot {
+                ty: Ty::Interface,
+                value: Value::Unknown,
+            },
+        );
+        if self.mode == Mode::Infer {
+            return Some(Vec::new());
+        }
+        let [axis, face] = args else {
+            return None;
+        };
+        if let (Value::Site(a, an), Value::Site(f, fname)) = (&axis.value, &face.value) {
+            self.frame_specs.push(FrameSpec {
+                name,
+                axis: (*a, an.clone()),
+                face: (*f, fname.clone()),
+                offset: named_num(named, "offset").unwrap_or(0.0),
+                loc,
+            });
+        }
+        Some(Vec::new())
+    }
+
+    /// Each `frame-at` placed where the mates left the instances: the
+    /// origin where the axis meets the face's plane, moved the offset
+    /// along the plane's normal, which is the tool vector. One whose
+    /// interfaces have no geometry yet (a tbd part, a build not made) waits;
+    /// an axis lying in the plane has no point to name and is refused.
+    pub(crate) fn place_frames(&mut self) {
+        use cad_board::api::assembly::{FrameFacts, InterfaceGeometry};
+        if self.mode != Mode::Check {
+            return;
+        }
+        for s in std::mem::take(&mut self.frame_specs) {
+            let (axis, face) = (
+                self.board.interface_at(s.axis.0, &s.axis.1),
+                self.board.interface_at(s.face.0, &s.face.1),
+            );
+            let (
+                Some(InterfaceGeometry::Cylinder(c) | InterfaceGeometry::Cone(c)),
+                Some(InterfaceGeometry::Plane(p)),
+            ) = (axis, face)
+            else {
+                continue;
+            };
+            let along: f64 = c.direction.iter().zip(&p.normal).map(|(a, b)| a * b).sum();
+            if along.abs() < 1e-9 {
+                self.problem(
+                    ProblemKind::Frame {
+                        name: s.name,
+                        why: "its axis lies in the face's plane: no point on the face to name"
+                            .to_owned(),
+                    },
+                    s.loc,
+                );
+                continue;
+            }
+            let to: f64 = p
+                .origin
+                .iter()
+                .zip(&c.point)
+                .zip(&p.normal)
+                .map(|((o, a), n)| (o - a) * n)
+                .sum::<f64>()
+                / along;
+            let origin = [0, 1, 2].map(|k| {
+                c.point.get(k).copied().unwrap_or(0.0)
+                    + to * c.direction.get(k).copied().unwrap_or(0.0)
+                    + s.offset * p.normal.get(k).copied().unwrap_or(0.0)
+            });
+            self.frames.push(FrameFacts {
+                name: s.name,
+                origin,
+                normal: p.normal,
+                axis: c.direction,
+            });
+        }
+    }
+
     /// The interfaces an instance's part offers, as declared: a tbd part's
     /// on this board (its `exposes` edges), a made part's from its own
     /// build's facts or, before a build, from its own file's check; `None`

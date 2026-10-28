@@ -467,6 +467,40 @@ fn assembly_facts(o: &Outcome, f: &mut BTreeMap<String, String>) {
                 },
             );
         }
+        // each frame `frame-at` named, and each pair's separation and each
+        // one's perpendicular distance to the other's axis line (T7.3: the
+        // TCP at the axes' intersection, the centre height — numbers)
+        let v3 = |v: [f64; 3]| format!("{:.4},{:.4},{:.4}", v[0], v[1], v[2]);
+        for fr in &a.frames {
+            f.insert(
+                format!("frame.{}", fr.name),
+                format!(
+                    "origin {} normal {} axis {}",
+                    v3(fr.origin),
+                    v3(fr.normal),
+                    v3(fr.axis)
+                ),
+            );
+        }
+        for (i, p) in a.frames.iter().enumerate() {
+            for q in a.frames.iter().skip(i.saturating_add(1)) {
+                let d = sub3(q.origin, p.origin);
+                f.insert(
+                    format!("frame.{}.{}", p.name, q.name),
+                    format!(
+                        "apart {:.4} by {}; {} {:.4} off the axis of {}; {} {:.4} off the axis of {}",
+                        norm3(d),
+                        v3(d),
+                        q.name,
+                        off_axis(d, p.axis),
+                        p.name,
+                        p.name,
+                        off_axis(d, q.axis),
+                        q.name
+                    ),
+                );
+            }
+        }
         // each bill table's drawn size on its sheet (cad-core-021 ruling 2)
         for t in &a.tables {
             f.insert(
@@ -917,6 +951,30 @@ pub fn differences(
             })
         })
         .collect()
+}
+
+/// `a - b`, componentwise.
+fn sub3(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
+    let mut out = [0.0; 3];
+    for ((o, x), y) in out.iter_mut().zip(a).zip(b) {
+        *o = x - y;
+    }
+    out
+}
+
+fn norm3(v: [f64; 3]) -> f64 {
+    v.iter().map(|c| c * c).sum::<f64>().sqrt()
+}
+
+/// How far the point `d` from a line's origin is from the line along `axis`
+/// (a unit direction).
+fn off_axis(d: [f64; 3], axis: [f64; 3]) -> f64 {
+    let along: f64 = d.iter().zip(axis).map(|(x, a)| x * a).sum();
+    let mut perpendicular = [0.0; 3];
+    for ((o, x), a) in perpendicular.iter_mut().zip(d).zip(axis) {
+        *o = x - along * a;
+    }
+    norm3(perpendicular)
 }
 
 #[cfg(test)]

@@ -285,6 +285,7 @@ pub(crate) fn build(
         }
         match read(rep.board(), &asm, &report) {
             Ok((instances, mut assembly)) => {
+                assembly.frames = rep.frames().to_vec();
                 let k = facts_of(&instances, &assembly, &report);
                 // each travel's two ends (M4): the board swept there, built
                 // under a document of its own (the nominal's is the one the
@@ -1052,6 +1053,7 @@ fn read(
                 balloons: Vec::new(),
                 tables: Vec::new(),
                 travel: Vec::new(),
+                frames: Vec::new(),
             },
         ))
     } else {

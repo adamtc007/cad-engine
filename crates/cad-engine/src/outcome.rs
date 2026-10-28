@@ -2,7 +2,7 @@
 
 use cad_board::api::core::Ops;
 use cad_board::api::{
-    assembly::{BomItemFacts, BoundingBox, InterfaceId, Placement},
+    assembly::{BomItemFacts, BoundingBox, FrameFacts, InterfaceId, Placement},
     board::{Board, Facts, Word},
     core::{Collision, Entry, Outline, Standing},
     drawing::DimensionId,
@@ -343,6 +343,9 @@ pub struct AssemblyFacts {
     /// Each end of each `place :travel` (M4, T7.2): the assembly built with
     /// the instance there, what moves with it moved, and what interferes.
     pub travel: Vec<TravelFacts>,
+    /// Each frame `frame-at` named, placed where the mates left the
+    /// instances (T7.3).
+    pub frames: Vec<FrameFacts>,
 }
 
 /// One end of a freedom's travel (`place :travel`, M4): the instance, the

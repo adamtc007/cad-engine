@@ -648,3 +648,80 @@ base instance :as holder-2
     let r = check("variant\n", &lexicon());
     assert_eq!(codes(&r), ["C0092"], "{:?}", r.problems());
 }
+
+/// `frame-at <axis> <face> :offset <length> :as <name>` (T7.3, cad-core-027-R3):
+/// a frame on the assembly — its origin where the axis meets the face's plane,
+/// moved the offset along the plane's normal, its directions that normal and
+/// the axis — resolved where the mates left the instances. An axis lying in the
+/// plane names no point (C0093); a part not yet built waits (Law 12).
+#[test]
+fn a_frame_is_where_an_axis_meets_a_face_moved_along_its_normal() {
+    use cad_board::api::assembly::{CylinderSite, InterfaceGeometry, PlaneSite};
+    let iface = |name: &str, kind, geometry| PartInterface {
+        name: name.to_owned(),
+        kind,
+        nominal: None,
+        fit: None,
+        thread: None,
+        layout: None,
+        geometry: Some(geometry),
+    };
+    let bore = |direction| {
+        iface(
+            "bore",
+            InterfaceKind::Bore,
+            InterfaceGeometry::Cylinder(CylinderSite {
+                point: [10.0, 20.0, 0.0],
+                direction,
+                diameter: 40.0,
+                length: 50.0,
+            }),
+        )
+    };
+    let top = iface(
+        "top",
+        InterfaceKind::Face,
+        InterfaceGeometry::Plane(PlaneSite {
+            origin: [0.0, 0.0, 50.0],
+            normal: [0.0, 0.0, 1.0],
+            outline: Vec::new(),
+        }),
+    );
+    let facts = |interfaces| PartFacts {
+        hash: String::new(),
+        complete: true,
+        envelope: BoundingBox {
+            min: [0.0; 3],
+            max: [60.0, 60.0, 50.0],
+        },
+        volume: 1.0,
+        interfaces,
+        assembly: None,
+    };
+    let src = "part \"block.cad\" :as block
+block instance :as block-1
+block-1 place :at 100 mm 0 mm 0 mm
+block-1 ground
+block-1 interface bore block-1 interface top frame-at :offset 120 mm :as tcp
+";
+    let build = |direction| {
+        let mut parts = Parts::new();
+        parts.insert(
+            "block.cad".to_owned(),
+            facts(vec![bore(direction), top.clone()]),
+        );
+        let mut o = Offers::new();
+        o.insert("block.cad".to_owned(), vec![bore(direction), top.clone()]);
+        check_assembly(src, &lexicon(), &parts, &o)
+    };
+    let r = build([0.0, 0.0, 1.0]);
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let f = &r.frames()[0];
+    assert_eq!(f.name, "tcp");
+    // the axis through (10, 20) met the plane z 50 at (10, 20, 50), the block
+    // placed 100 along x, and 120 on: z 170
+    assert_eq!(f.origin, [110.0, 20.0, 170.0]);
+    assert_eq!((f.normal, f.axis), ([0.0, 0.0, 1.0], [0.0, 0.0, 1.0]));
+    let r = build([1.0, 0.0, 0.0]);
+    assert_eq!(codes(&r), ["C0093"], "{:?}", r.problems());
+}
