@@ -4,43 +4,24 @@
 \ by kind and nominal; every mate the §5.2 datum stack and the §7.1 load path imply is written as the lexicon has words
 \ for it. A line the lexicon has no word for is a comment `;; GAP:` with the line that would have been written and the
 \ brief's section. Since T7.0 (cad-core-024) it checks clean and builds partial over envelopes. The frame is the bed's: x along it from its headstock end, y
-\ across from the front, z up from the floor; the bed's ground top (the ways) is 200 up (§3.1 "approximately 200 mm
-\ box-section bed", read as a 200 square section — a guess), the spindle axis 150 above it (§3.1), z 350.
+\ across from the front, z up from the floor; the bed's ground top is 200 up and the ways' 210 (§3.1 "approximately
+\ 200 mm box-section bed", read as a 200 square section — a guess), the spindle axis 150 above the ways (§3.1), z 360.
+\ Since T7.1 (cad-core-025-R3) the bed, the headstock and the spindle are the made parts; the rest are envelopes.
 \ Since T7.0 (cad-core-024): a tbd takes every slot a made site does (S1); a face takes no nominal (S1b ruled no), so
 \ the audit's 34 face nominals are not written.
 
-\ ---- §3.1 the bed: grounded. Length not in the brief: 1200 guessed (open question).
+\ ---- §3.1 the bed, the headstock and the spindle: made at the brief's depth (T7.1, cad-core-025-R3) — the bed bolted,
+\ dowelled plates, its ground top 200 up and the ways' 210; the wrap-around headstock, its bearing line-bored 160
+\ over its base; the spindle with its two ~Ø60 plain-bearing journals, ~Ø35 through-bore and D1-3 nose (a taper).
 library "brief.cad"                                                                 ( -- )
-tbd part :as bed :envelope bed-length bed-width bed-height                          ( -- part )
-bed expose :kind face :as headstock-seat                                            ( part -- interface )
-bed expose :kind bolt-pattern :nominal headstock-bolt :count clamp-count :across headstock-bolts-across :by headstock-bolts-by :as headstock-bolts ( part -- interface )
-bed expose :kind face :as front-way                                                 ( part -- interface )
-bed expose :kind face :as front-way-side                                            ( part -- interface )
-bed expose :kind face :as rear-way                                                  ( part -- interface )
-bed expose :kind face :as rear-way-side                                             ( part -- interface )
-bed expose :kind face :as drive-end                                                 ( part -- interface )
-bed expose :kind bolt-pattern :nominal Ø11 mm :count 4 off :across 100 mm :by 100 mm :as drive-bolts ( part -- interface )
+part "bed.cad" :as bed                                                              ( -- part )
+part "headstock.cad" :as headstock                                                  ( -- part )
+part "spindle.cad" :as main-spindle                                                 ( -- part )
 
-\ ---- §3.1 the headstock: fabricated, wrap-around; envelope guessed (300 long, the bed's width, 250 high to clear
-\ the 150 centre height). Its spindle bore: the ~60 plain bearing (§3.1).
-tbd part :as headstock :envelope headstock-length bed-width headstock-height        ( -- part )
-headstock expose :kind face :as base                                                ( part -- interface )
-headstock expose :kind bolt-pattern :nominal headstock-bolt :count clamp-count :across headstock-bolts-across :by headstock-bolts-by :as feet ( part -- interface )
-headstock expose :kind bore :nominal spindle-bearing-dia :fit H7 :as spindle-bearing    ( part -- interface )
-headstock expose :kind face :as thrust-face                                         ( part -- interface )
-
-\ ---- §3.1 the spindle: ~60 plain-bearing journal, ~35 through-bore, D1-3 Camlock nose. Envelope guessed (Ø90 x 400).
-tbd part :as spindle :envelope spindle-collar-dia spindle-length                    ( -- part )
-spindle expose :kind journal :nominal spindle-bearing-dia :fit g6 :as bearing-journal   ( part -- interface )
-spindle expose :kind shoulder :nominal spindle-collar-dia :as thrust-collar             ( part -- interface )
-spindle expose :kind bore :nominal spindle-bore-dia :as through-bore                    ( part -- interface )
-\ D1-3 (ISO 702-2 size 3): the short 7°7'30" taper, gauge Ø53.975, the flange face, three cam studs on a Ø70.6 pcd.
-\ ;; WAITS T7.1, `:kind taper` (S4): spindle expose :kind taper :nominal Ø53.975 mm :angle 7.125 deg :as nose-taper  — §3.1, §4: no taper kind;
-\ ;;      written below as a journal at the gauge diameter (the cone-as-round row refuses a cone as a round).
-spindle expose :kind journal :nominal d1-3-gauge :as nose-taper                     ( part -- interface )
-spindle expose :kind shoulder :nominal d1-3-flange :as nose-face                    ( part -- interface )
-spindle expose :kind bolt-circle :nominal d1-3-cam :pcd d1-3-cam-pcd :count d1-3-cams :as cam-studs ( part -- interface )
-spindle expose :kind face :pcd main-drive-pulley :as drive-groove                   ( part -- interface )
+\ ---- the spindle's drive pulley (§3.1 drive calculations): not drawn; the belt row reads its groove's pitch circle.
+tbd part :as drive-pulley :envelope main-drive-pulley 30 mm                         ( -- part )
+drive-pulley expose :kind bore :nominal Ø50 mm :as bore                             ( part -- interface )
+drive-pulley expose :kind face :pcd main-drive-pulley :as groove                    ( part -- interface )
 
 \ ---- the main spindle drive (§3.1 drive calculations; §8.1 spindle encoder): a motor and belt on the bed's end.
 \ Envelope guessed (250 x 200 x 300).
@@ -166,22 +147,26 @@ bed-1 ground                                                                    
 
 \ §3.1, §7.1 "bed and headstock continuity": the headstock on its seat, bolted (face + bolt pattern: fixed).
 headstock instance :as headstock-1                                                 ( part -- instance )
-headstock-1 place :at 0 mm 0 mm bed-height                                          ( instance -- instance )
 headstock-1.base bed-1.headstock-seat mate :as headstock-on-seat                   ( interface interface -- )
 headstock-1.feet bed-1.headstock-bolts mate :as headstock-bolted                   ( interface interface -- )
 
-\ §3.1 the spindle in its plain bearing, its collar on the thrust face (journal + face: revolute, the spindle's turn).
-spindle instance :as spindle-1                                                     ( part -- instance )
-spindle-1 place :at spindle-tail-x spindle-y spindle-axis-z :rotate y 90 deg        ( instance -- instance )
-spindle-1.bearing-journal headstock-1.spindle-bearing mate :as spindle-in-bearing  ( interface interface -- )
-spindle-1.thrust-collar headstock-1.thrust-face mate :as spindle-thrust            ( interface interface -- )
+\ §3.1 the spindle in its plain bearing, its flange's back on the thrust face (journal + face: revolute, the spindle's
+\ turn); the rear journal in the same line-bored bore, verified on the axis the front placed (P8).
+main-spindle instance :as spindle-1                                                ( part -- instance )
+spindle-1.bearing-front headstock-1.spindle-bearing mate :as spindle-in-bearing    ( interface interface -- )
+spindle-1.flange-back headstock-1.thrust-face mate :as spindle-thrust              ( interface interface -- )
+spindle-1.bearing-rear headstock-1.spindle-bearing mate :as spindle-rear-bearing   ( interface interface -- )
 
-\ the main drive bolted to the bed's end, its belt to the spindle's groove (the belt row: verified, never placed).
+\ the main drive bolted to the bed's end, its belt to the spindle's pulley (the belt row: verified, never placed); the
+\ pulley pressed on the spindle's drive journal (fixed), standing where the journal is (x -50 to -20).
 main-drive instance :as main-drive-1                                               ( part -- instance )
 main-drive-1 place :at main-drive-x 0 mm 0 mm                                       ( instance -- instance )
 main-drive-1.mount-foot bed-1.drive-end mate :as drive-on-end                      ( interface interface -- )
 main-drive-1.mount-bolts bed-1.drive-bolts mate :as drive-bolted                   ( interface interface -- )
-spindle-1.drive-groove main-drive-1.motor-groove mate :as spindle-belt             ( interface interface -- )
+drive-pulley instance :as pulley-1                                                 ( part -- instance )
+pulley-1 place :at -50 mm spindle-y spindle-axis-z :rotate y 90 deg                ( instance -- instance )
+pulley-1.bore spindle-1.drive-journal pressed :as pulley-on-spindle                ( interface interface -- )
+pulley-1.groove main-drive-1.motor-groove mate :as spindle-belt                    ( interface interface -- )
 
 \ §3.2 Z1: the saddle on the front way, its tongue on the way's side (two faces, normals crossing: prismatic along x).
 saddle instance :as saddle-1                                                       ( part -- instance )

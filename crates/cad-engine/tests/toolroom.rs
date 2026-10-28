@@ -27,11 +27,14 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
     assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
     assert!(o.failures().is_empty(), "{:?}", o.failures());
     let a = o.assembly().expect("the structure's facts");
-    assert_eq!((a.dof.instances, a.dof.grounded), (17, 1));
+    // T7.1 (cad-core-025-R4): the bed, the headstock and the spindle are the
+    // made parts, the spindle's drive pulley a tbd pressed on its journal
+    assert_eq!((a.dof.instances, a.dof.grounded), (18, 1));
     // the cassettes in the receiver: taper and face, fixed (A7, the -R2's
     // receiver: 80, 16 while the register was a journal in a bore)
-    // the holders on their dowel pairs, fixed (S3: 82, 14 before)
-    assert_eq!((a.dof.removed, a.dof.mobility), (84, 12));
+    // the holders on their dowel pairs, fixed (S3: 82, 14 before); the made
+    // three and the pulley: 90 removed, the mobility as it was
+    assert_eq!((a.dof.removed, a.dof.mobility), (90, 12));
     let one = |n: &str| {
         a.dof
             .each
@@ -41,38 +44,56 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
             .unwrap()
     };
     let slide = vec!["along the line the faces meet in".to_owned()];
+    let along_x = vec!["along x".to_owned()];
     let turn = vec!["about the axis".to_owned()];
-    // Z1, X, Z2: two faces each, the slide the line they meet in
-    for n in ["saddle-1", "cross-slide-1", "rear-carriage-1"] {
-        assert_eq!(one(n), (1, slide.clone(), true), "{n}");
+    // Z1 and Z2 on the made bed's ways: the slide named on its axis; X on
+    // an envelope: the line the faces meet in
+    for n in ["saddle-1", "rear-carriage-1"] {
+        assert_eq!(one(n), (1, along_x.clone(), true), "{n}");
     }
-    // the spindle, the table, the tilt: journal and face, revolute
-    for n in ["spindle-1", "table-1", "huron-output-1"] {
+    assert_eq!(one("cross-slide-1"), (1, slide, true));
+    // the spindle in its line-bored bearing: journal and face, revolute about
+    // its own axis, its rear journal verified; nothing of it pending
+    assert_eq!(one("spindle-1"), (1, vec!["about x".to_owned()], false));
+    // the table, the tilt: journal and face, revolute
+    for n in ["table-1", "huron-output-1"] {
         assert_eq!(one(n), (1, turn.clone(), true), "{n}");
     }
-    // fixed: face and bolts; taper and face; face and a dowel pair
+    // the made bed and headstock fixed, nothing pending
+    for n in ["bed-1", "headstock-1"] {
+        assert_eq!(one(n), (0, Vec::new(), false), "{n}");
+    }
+    // fixed: face and bolts; taper and face; face and a dowel pair; pressed
     for n in [
-        "headstock-1",
         "carrier-1",
         "common-1",
         "qsm-1",
         "large-wheel-1",
         "radford-1",
         "huron-base-1",
+        "pulley-1",
     ] {
         assert_eq!(one(n).0, 0, "{n}");
     }
-    // the envelopes stand where the brief's lets put them, and are read for
-    // interference there: the spindle through the headstock's box, the
-    // alternatives in one place (S5)
+    // read for interference where they stand: none of bed, headstock and
+    // spindle in another; the pulley's envelope over the spindle's journal
+    // it is pressed on, the alternatives in one place (S5)
     let hits: Vec<(&str, &str)> = a
         .interference
         .iter()
         .filter(|i| i.interferes)
         .map(|i| (i.a.as_str(), i.b.as_str()))
         .collect();
-    assert!(hits.contains(&("headstock-1", "spindle-1")), "{hits:?}");
+    let made = ["bed-1", "headstock-1", "spindle-1"];
+    assert!(
+        !hits
+            .iter()
+            .any(|(x, y)| made.contains(x) && made.contains(y)),
+        "{hits:?}"
+    );
+    assert!(hits.contains(&("spindle-1", "pulley-1")), "{hits:?}");
     assert!(hits.contains(&("huron-base-1", "common-1")), "{hits:?}");
+    assert!(hits.contains(&("huron-output-1", "carrier-1")), "{hits:?}");
     assert!(hits.contains(&("qsm-1", "large-wheel-1")), "{hits:?}");
     assert_eq!(hits.len(), 4, "{hits:?}");
 }
