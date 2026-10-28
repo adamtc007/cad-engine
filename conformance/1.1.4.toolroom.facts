@@ -1036,16 +1036,16 @@ carrier-motor	status	built
 cross-slide	body.bbox	300.0000,300.0000,50.0000
 cross-slide	body.solids	1
 cross-slide	body.valid	true
-cross-slide	body.volume	4318163.0628
+cross-slide	body.volume	4093492.1869
 cross-slide	fcstd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-cross-slide	fcstd.Document.xml	c2ef29a9f12ff9d8
-cross-slide	fcstd.Part.Shape.Map.txt	9dcc89dc7f329805
-cross-slide	fcstd.Part.Shape.brp	ee2827b12e0e42b8
-cross-slide	fcstd.StringHasher.Table.txt	39944fbc0b09ce0d
-cross-slide	fcstd.index_bored.AddSubShape.Map.txt	0b35832ec3660d2b
+cross-slide	fcstd.Document.xml	1207473dfd060d94
+cross-slide	fcstd.Part.Shape.Map.txt	a5c3cce3be51eae9
+cross-slide	fcstd.Part.Shape.brp	6be7035afe250c24
+cross-slide	fcstd.StringHasher.Table.txt	4dbd159b71c29edc
+cross-slide	fcstd.index_bored.AddSubShape.Map.txt	292c769315e45fc4
 cross-slide	fcstd.index_bored.AddSubShape.brp	492fd0b457227458
-cross-slide	fcstd.index_bored.Shape.Map.txt	86fc990614769fe7
-cross-slide	fcstd.index_bored.Shape.brp	c33c5c3b08f349db
+cross-slide	fcstd.index_bored.Shape.Map.txt	e40fbb4c35e7cb38
+cross-slide	fcstd.index_bored.Shape.brp	404c939b1c646b63
 cross-slide	fcstd.index_bored.SuppressedShape.brp	cbf29ce484222325
 cross-slide	fcstd.index_holes.InternalShape.brp	cbf29ce484222325
 cross-slide	fcstd.index_holes.Shape.Map.txt	a74fcdc99aa303c7
@@ -1059,43 +1059,43 @@ cross-slide	fcstd.slide_outline.InternalShape.brp	cbf29ce484222325
 cross-slide	fcstd.slide_outline.Shape.Map.txt	b224c5fbfef0d9db
 cross-slide	fcstd.slide_outline.Shape.brp	cadbdf3906ec7cb2
 cross-slide	fcstd.socket.AddSubShape.Map.txt	c7212a6cc61aad9b
-cross-slide	fcstd.socket.AddSubShape.brp	d14779ad65e3495c
-cross-slide	fcstd.socket.Shape.Map.txt	1e4d1ed8275cd999
-cross-slide	fcstd.socket.Shape.brp	5ce7472038064905
+cross-slide	fcstd.socket.AddSubShape.brp	cf357c61a3e19f02
+cross-slide	fcstd.socket.Shape.Map.txt	5ccbcd309307d381
+cross-slide	fcstd.socket.Shape.brp	05b01e4999793f49
 cross-slide	fcstd.socket.SuppressedShape.brp	cbf29ce484222325
 cross-slide	fcstd.socket_plane.Shape.brp	3bf31f931612f410
 cross-slide	fcstd.socket_section.InternalShape.brp	cbf29ce484222325
 cross-slide	fcstd.socket_section.Shape.Map.txt	8e15a866c64d5977
-cross-slide	fcstd.socket_section.Shape.brp	9c30c323ad155f80
-cross-slide	feature.index-bored	predicted (18,27,16,21,1,0) solids 1
+cross-slide	fcstd.socket_section.Shape.brp	e9cd48c69be47971
+cross-slide	feature.index-bored	predicted (18,27,15,21,1,1) solids 1
 cross-slide	feature.slide	predicted (8,12,6,6,1,0) solids 1
-cross-slide	feature.socket	settled (10,15,8,9,1,0) solids 1
+cross-slide	feature.socket	settled (10,15,7,9,1,1) solids 1
 cross-slide	inspect.agrees	yes
 cross-slide	inspect.bbox	300.0000,300.0000,50.0000
-cross-slide	inspect.counts	(18,27,16,21,1,0) solids 1
-cross-slide	inspect.faces	cone 1, cylinder 4, plane 11
+cross-slide	inspect.counts	(18,27,15,21,1,1) solids 1
+cross-slide	inspect.faces	cone 1, cylinder 4, plane 10
 cross-slide	inspect.seams	5
 cross-slide	inspect.step.index-bored.agrees	yes
-cross-slide	inspect.step.index-bored.counts	(18,27,16,21,1,0) solids 1
-cross-slide	inspect.step.index-bored.faces	cone 1, cylinder 4, plane 11
+cross-slide	inspect.step.index-bored.counts	(18,27,15,21,1,1) solids 1
+cross-slide	inspect.step.index-bored.faces	cone 1, cylinder 4, plane 10
 cross-slide	inspect.step.index-bored.seams	5
-cross-slide	inspect.step.index-bored.volume	4318163.0628
+cross-slide	inspect.step.index-bored.volume	4093492.1869
 cross-slide	inspect.step.slide.agrees	yes
 cross-slide	inspect.step.slide.counts	(8,12,6,6,1,0) solids 1
 cross-slide	inspect.step.slide.faces	plane 6
 cross-slide	inspect.step.slide.seams	0
 cross-slide	inspect.step.slide.volume	4500000.0000
 cross-slide	inspect.step.socket.agrees	yes
-cross-slide	inspect.step.socket.counts	(10,15,8,9,1,0) solids 1
-cross-slide	inspect.step.socket.faces	cone 1, plane 7
+cross-slide	inspect.step.socket.counts	(10,15,7,9,1,1) solids 1
+cross-slide	inspect.step.socket.faces	cone 1, plane 6
 cross-slide	inspect.step.socket.seams	1
-cross-slide	inspect.step.socket.volume	4330478.1060
-cross-slide	inspect.volume	4318163.0628
+cross-slide	inspect.step.socket.volume	4105807.2301
+cross-slide	inspect.volume	4093492.1869
 cross-slide	interface.gib-side	resolved to Face2
 cross-slide	interface.on-cross-way	resolved to Face4
 cross-slide	interface.pivot-seat	resolved to Face5
-cross-slide	interface.pivot-socket	resolved to Face9
-cross-slide	interface.quarter-index	resolved to Face10 Face11 Face7 Face8
+cross-slide	interface.pivot-socket	resolved to Face7
+cross-slide	interface.quarter-index	resolved to Face10 Face11 Face8 Face9
 cross-slide	kernel_budget	2/200 shared 0 repeated 1
 cross-slide	liveness	resolved 11 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 cross-slide	needs-rehearsal.socket	NeedsRehearsal(BooleanWithBase)
@@ -1741,14 +1741,14 @@ qsm-cassette	body.solids	1
 qsm-cassette	body.valid	true
 qsm-cassette	body.volume	1544644.5314
 qsm-cassette	fcstd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-qsm-cassette	fcstd.Document.xml	4bfe5ae6186a541d
+qsm-cassette	fcstd.Document.xml	b9b7f4be5d6e95c4
 qsm-cassette	fcstd.Part.Shape.Map.txt	73910810effed76d
-qsm-cassette	fcstd.Part.Shape.brp	d79172f7bce0a47c
+qsm-cassette	fcstd.Part.Shape.brp	f9bb885562c4a231
 qsm-cassette	fcstd.StringHasher.Table.txt	5813a4504d96a73a
 qsm-cassette	fcstd.cassette.AddSubShape.Map.txt	029d7eeca9b0b4a1
-qsm-cassette	fcstd.cassette.AddSubShape.brp	d6d905c6458c76fc
+qsm-cassette	fcstd.cassette.AddSubShape.brp	bd2307774085df0b
 qsm-cassette	fcstd.cassette.Shape.Map.txt	9ee5bb61b6766585
-qsm-cassette	fcstd.cassette.Shape.brp	13e362cebed80243
+qsm-cassette	fcstd.cassette.Shape.brp	3df283575ae9441e
 qsm-cassette	fcstd.cassette.SuppressedShape.brp	cbf29ce484222325
 qsm-cassette	fcstd.profile.InternalShape.brp	cbf29ce484222325
 qsm-cassette	fcstd.profile.Shape.Map.txt	ab7fe4a0e7033d53
@@ -1756,7 +1756,7 @@ qsm-cassette	fcstd.profile.Shape.brp	24e36113010f85cf
 qsm-cassette	fcstd.retained.AddSubShape.Map.txt	a6a62efff27e9582
 qsm-cassette	fcstd.retained.AddSubShape.brp	ec8364120bb9cd19
 qsm-cassette	fcstd.retained.Shape.Map.txt	dddd81579b92c602
-qsm-cassette	fcstd.retained.Shape.brp	7c56a09c21d809ce
+qsm-cassette	fcstd.retained.Shape.brp	5c3e9a5f58bf1695
 qsm-cassette	fcstd.retained.SuppressedShape.brp	cbf29ce484222325
 qsm-cassette	fcstd.retention_holes.InternalShape.brp	cbf29ce484222325
 qsm-cassette	fcstd.retention_holes.Shape.Map.txt	fbeceec30beee861
@@ -1764,7 +1764,7 @@ qsm-cassette	fcstd.retention_holes.Shape.brp	1e5e1c8af67e7e4e
 qsm-cassette	fcstd.spindle_bore.AddSubShape.Map.txt	7e677ccf235cee63
 qsm-cassette	fcstd.spindle_bore.AddSubShape.brp	d98c5228cdee28ea
 qsm-cassette	fcstd.spindle_bore.Shape.Map.txt	e3b97de9fdc43aba
-qsm-cassette	fcstd.spindle_bore.Shape.brp	18ed76d77e21eb19
+qsm-cassette	fcstd.spindle_bore.Shape.brp	8f8afaade355f106
 qsm-cassette	fcstd.spindle_bore.SuppressedShape.brp	cbf29ce484222325
 qsm-cassette	fcstd.spindle_hole.InternalShape.brp	cbf29ce484222325
 qsm-cassette	fcstd.spindle_hole.Shape.Map.txt	48859fadabe7e37e
@@ -2190,14 +2190,14 @@ spindle	interface.thrust-collar	resolved to Face8
 spindle	kernel_budget	3/200 shared 0 repeated 1
 spindle	liveness	resolved 20 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 spindle	status	built
-toolroom-lathe	assembly	18 instances, volume 38674537.6159, dof AssemblyDofFacts { instances: 18, grounded: 1, removed: 92, mobility: 10, pending: 26, after: [("headstock-on-seat", 99), ("headstock-bolted", 96), ("spindle-in-bearing", 92), ("spindle-thrust", 91), ("spindle-rear-bearing", 91), ("drive-on-end", 88), ("drive-bolted", 85), ("pulley-on-spindle", 79), ("spindle-belt", 79), ("saddle-on-way", 76), ("saddle-on-rail", 74), ("slide-on-saddle", 71), ("slide-gibbed", 69), ("table-on-nose", 64), ("table-locked", 63), ("flush-seated", 60), ("flush-bolted", 57), ("radford-seated", 54), ("radford-located", 52), ("radford-oriented", 51), ("radford-clamped", 51), ("huron-seated", 48), ("huron-located", 46), ("huron-oriented", 45), ("huron-clamped", 45), ("tilt-pivot", 41), ("tilt-faces", 40), ("tilt-locked", 39), ("carrier-on-huron", 36), ("carrier-bolted", 33), ("qsm-registered", 28), ("qsm-seated", 27), ("qsm-belt", 27), ("lw-registered", 22), ("lw-seated", 21), ("z2-on-way", 18), ("z2-on-rail", 16), ("rear-cassette-seated", 13), ("rear-cassette-clamped", 10)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "main-drive-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along x"], pending: true }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "pulley-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "table-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "flush-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "huron-base-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "huron-output-1", dof: 0, freedoms: ["about the axis, locked at 90 deg"], pending: true }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "large-wheel-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "small-tool-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }], nested: [FreedomFacts { body: "saddle-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "1", driver: "main-drive-1", about: None, belt: true }) }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along y"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "0.5", driver: "cross-slide-1", about: Some("along y"), belt: true }) }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "huron-output-1", against: Some("cross-slide-1"), freedoms: ["about the axis, locked at 90 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "small-tool-1", against: None, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], dof: 6, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+toolroom-lathe	assembly	18 instances, volume 38449866.7400, dof AssemblyDofFacts { instances: 18, grounded: 1, removed: 92, mobility: 10, pending: 26, after: [("headstock-on-seat", 99), ("headstock-bolted", 96), ("spindle-in-bearing", 92), ("spindle-thrust", 91), ("spindle-rear-bearing", 91), ("drive-on-end", 88), ("drive-bolted", 85), ("pulley-on-spindle", 79), ("spindle-belt", 79), ("saddle-on-way", 76), ("saddle-on-rail", 74), ("slide-on-saddle", 71), ("slide-gibbed", 69), ("table-on-nose", 64), ("table-locked", 63), ("flush-seated", 60), ("flush-bolted", 57), ("radford-seated", 54), ("radford-located", 52), ("radford-oriented", 51), ("radford-clamped", 51), ("huron-seated", 48), ("huron-located", 46), ("huron-oriented", 45), ("huron-clamped", 45), ("tilt-pivot", 41), ("tilt-faces", 40), ("tilt-locked", 39), ("carrier-on-huron", 36), ("carrier-bolted", 33), ("qsm-registered", 28), ("qsm-seated", 27), ("qsm-belt", 27), ("lw-registered", 22), ("lw-seated", 21), ("z2-on-way", 18), ("z2-on-rail", 16), ("rear-cassette-seated", 13), ("rear-cassette-clamped", 10)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "main-drive-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along x"], pending: true }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "pulley-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "table-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "flush-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "huron-base-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "huron-output-1", dof: 0, freedoms: ["about the axis, locked at 90 deg"], pending: true }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "large-wheel-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "small-tool-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }], nested: [FreedomFacts { body: "saddle-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "1", driver: "main-drive-1", about: None, belt: true }) }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along y"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "0.5", driver: "cross-slide-1", about: Some("along y"), belt: true }) }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "huron-output-1", against: Some("cross-slide-1"), freedoms: ["about the axis, locked at 90 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "small-tool-1", against: None, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], dof: 6, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 toolroom-lathe	body.bbox	1450.0000,1110.0000,720.0000
 toolroom-lathe	body.solids	18
 toolroom-lathe	body.valid	true
-toolroom-lathe	body.volume	38674537.6159
+toolroom-lathe	body.volume	38449866.7400
 toolroom-lathe	instance.bed-1	bed ok bbox Some(([-0.0, 0.0, 0.0], [1200.0, 200.0, 210.0])) volume Some(18500979.4642)
 toolroom-lathe	instance.carrier-1	powered-carrier ok bbox Some(([700.0, 0.0, 520.0], [900.0, 160.0, 720.0])) volume Some(6400000.0)
-toolroom-lathe	instance.cross-slide-1	cross-slide ok bbox Some(([610.0, 0.0, 260.0], [910.0, 300.0, 310.0])) volume Some(4318163.0628)
+toolroom-lathe	instance.cross-slide-1	cross-slide ok bbox Some(([610.0, 0.0, 260.0], [910.0, 300.0, 310.0])) volume Some(4093492.1869)
 toolroom-lathe	instance.flush-1	flush-plate ok bbox Some(([590.0, -10.0, 350.0], [910.0, 310.0, 390.0])) volume Some(3050794.2496)
 toolroom-lathe	instance.headstock-1	headstock ok bbox Some(([0.0, 0.0, 200.0], [300.0, 200.0, 500.0])) volume Some(7203186.7458)
 toolroom-lathe	instance.huron-base-1	huron-base ok bbox Some(([760.0, 105.0, 380.0], [840.0, 195.0, 500.0])) volume Some(864000.0)
@@ -2447,17 +2447,17 @@ toolroom-lathe	status	partial
 toolroom-lathe	table.ga-bill.parts-list.extent	132.0800,139.7000
 toolroom-lathe	travel.saddle-1.300	interferes [headstock-1/flush-1 spindle-1/pulley-1 spindle-1/cross-slide-1 spindle-1/table-1 spindle-1/flush-1 flush-1/radford-1 flush-1/huron-base-1 huron-output-1/carrier-1 qsm-1/large-wheel-1]
 toolroom-lathe	travel.saddle-1.900	interferes [spindle-1/pulley-1 saddle-1/rear-carriage-1 cross-slide-1/rear-carriage-1 table-1/rear-carriage-1 flush-1/radford-1 flush-1/huron-base-1 flush-1/rear-carriage-1 radford-1/rear-carriage-1 huron-base-1/rear-carriage-1 huron-output-1/carrier-1 huron-output-1/rear-carriage-1 qsm-1/large-wheel-1]
-toolroom-lathe	variant.direct-mount.assembly	17 instances, volume 38674537.6159, dof AssemblyDofFacts { instances: 17, grounded: 1, removed: 86, mobility: 10, pending: 21, after: [("headstock-on-seat", 93), ("headstock-bolted", 90), ("spindle-in-bearing", 86), ("spindle-thrust", 85), ("spindle-rear-bearing", 85), ("drive-on-end", 82), ("drive-bolted", 79), ("pulley-on-spindle", 73), ("spindle-belt", 73), ("saddle-on-way", 70), ("saddle-on-rail", 68), ("slide-on-saddle", 65), ("slide-gibbed", 63), ("table-on-nose", 58), ("table-locked", 57), ("flush-seated", 54), ("flush-bolted", 51), ("radford-seated", 48), ("radford-located", 46), ("radford-oriented", 45), ("radford-clamped", 45), ("common-seated", 42), ("common-clamped", 39), ("carrier-on-common", 36), ("carrier-bolted", 33), ("qsm-registered", 28), ("qsm-seated", 27), ("qsm-belt", 27), ("lw-registered", 22), ("lw-seated", 21), ("z2-on-way", 18), ("z2-on-rail", 16), ("rear-cassette-seated", 13), ("rear-cassette-clamped", 10)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "main-drive-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along x"], pending: true }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "pulley-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "table-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "flush-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "common-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "large-wheel-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "small-tool-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }], nested: [FreedomFacts { body: "saddle-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "1", driver: "main-drive-1", about: None, belt: true }) }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along y"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "0.5", driver: "cross-slide-1", about: Some("along y"), belt: true }) }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "small-tool-1", against: None, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], dof: 6, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+toolroom-lathe	variant.direct-mount.assembly	17 instances, volume 38449866.7400, dof AssemblyDofFacts { instances: 17, grounded: 1, removed: 86, mobility: 10, pending: 21, after: [("headstock-on-seat", 93), ("headstock-bolted", 90), ("spindle-in-bearing", 86), ("spindle-thrust", 85), ("spindle-rear-bearing", 85), ("drive-on-end", 82), ("drive-bolted", 79), ("pulley-on-spindle", 73), ("spindle-belt", 73), ("saddle-on-way", 70), ("saddle-on-rail", 68), ("slide-on-saddle", 65), ("slide-gibbed", 63), ("table-on-nose", 58), ("table-locked", 57), ("flush-seated", 54), ("flush-bolted", 51), ("radford-seated", 48), ("radford-located", 46), ("radford-oriented", 45), ("radford-clamped", 45), ("common-seated", 42), ("common-clamped", 39), ("carrier-on-common", 36), ("carrier-bolted", 33), ("qsm-registered", 28), ("qsm-seated", 27), ("qsm-belt", 27), ("lw-registered", 22), ("lw-seated", 21), ("z2-on-way", 18), ("z2-on-rail", 16), ("rear-cassette-seated", 13), ("rear-cassette-clamped", 10)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "main-drive-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along x"], pending: true }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "pulley-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "table-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "flush-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "common-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "large-wheel-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "small-tool-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }], nested: [FreedomFacts { body: "saddle-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "1", driver: "main-drive-1", about: None, belt: true }) }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along y"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "0.5", driver: "cross-slide-1", about: Some("along y"), belt: true }) }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "small-tool-1", against: None, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], dof: 6, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 toolroom-lathe	variant.direct-mount.bill	1 bed, 1 headstock, 1 main-spindle, 1 main-drive, 1 drive-pulley, 1 saddle, 1 cross-slide, 1 rotary-table, 1 flush-plate, 1 radford-holder, 1 common-holder, 1 powered-carrier, 1 qsm-cassette, 1 large-wheel-cassette, 1 small-tool-cassette, 1 rear-carriage, 1 rear-cassette
 toolroom-lathe	variant.direct-mount.body.bbox	1450.0000,1110.0000,650.0000
 toolroom-lathe	variant.direct-mount.body.solids	17
 toolroom-lathe	variant.direct-mount.body.valid	true
-toolroom-lathe	variant.direct-mount.body.volume	38674537.6159
+toolroom-lathe	variant.direct-mount.body.volume	38449866.7400
 toolroom-lathe	variant.direct-mount.export.ga-envelopes-bill.dxf	f70a4ce71548b5a7
 toolroom-lathe	variant.direct-mount.export.ga-envelopes.dxf	4b4b81b729980096
 toolroom-lathe	variant.direct-mount.fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 toolroom-lathe	variant.direct-mount.fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal1.svg	35f357a50e7ea0ef
-toolroom-lathe	variant.direct-mount.fcstd.Assembly.FCStd.Document.xml	ab8e7662a736916e
+toolroom-lathe	variant.direct-mount.fcstd.Assembly.FCStd.Document.xml	ee8ee6b06430f5a2
 toolroom-lathe	variant.direct-mount.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 toolroom-lathe	variant.direct-mount.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 toolroom-lathe	variant.direct-mount.fcstd.Assembly.FCStd.PlacementList10	e4bc59d9252bfa4d
@@ -2493,14 +2493,14 @@ toolroom-lathe	variant.direct-mount.fcstd.Assembly.FCStd.ScaleList7	e4bc59d9252b
 toolroom-lathe	variant.direct-mount.fcstd.Assembly.FCStd.ScaleList8	e4bc59d9252bfa4d
 toolroom-lathe	variant.direct-mount.fcstd.Assembly.FCStd.ScaleList9	e4bc59d9252bfa4d
 toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.Document.xml	f02e76bef6f5297b
-toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.Part.Shape.Map.txt	9dcc89dc7f329805
-toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.Part.Shape.brp	a9121eacf8f2ad29
-toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.StringHasher.Table.txt	39944fbc0b09ce0d
-toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.index_bored.AddSubShape.Map.txt	0b35832ec3660d2b
+toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.Document.xml	1207473dfd060d94
+toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.Part.Shape.Map.txt	a5c3cce3be51eae9
+toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.Part.Shape.brp	6be7035afe250c24
+toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.StringHasher.Table.txt	4dbd159b71c29edc
+toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.index_bored.AddSubShape.Map.txt	292c769315e45fc4
 toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.index_bored.AddSubShape.brp	492fd0b457227458
-toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.index_bored.Shape.Map.txt	86fc990614769fe7
-toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.index_bored.Shape.brp	351910f1172b5c14
+toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.index_bored.Shape.Map.txt	e40fbb4c35e7cb38
+toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.index_bored.Shape.brp	404c939b1c646b63
 toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.index_bored.SuppressedShape.brp	cbf29ce484222325
 toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.index_holes.InternalShape.brp	cbf29ce484222325
 toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.index_holes.Shape.Map.txt	a74fcdc99aa303c7
@@ -2514,14 +2514,14 @@ toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.slide_outline.I
 toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.slide_outline.Shape.Map.txt	b224c5fbfef0d9db
 toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.slide_outline.Shape.brp	cadbdf3906ec7cb2
 toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.socket.AddSubShape.Map.txt	c7212a6cc61aad9b
-toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.socket.AddSubShape.brp	9babe0924c9065d7
-toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.socket.Shape.Map.txt	1e4d1ed8275cd999
-toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.socket.Shape.brp	3772256fcd51c460
+toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.socket.AddSubShape.brp	cf357c61a3e19f02
+toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.socket.Shape.Map.txt	5ccbcd309307d381
+toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.socket.Shape.brp	05b01e4999793f49
 toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.socket.SuppressedShape.brp	cbf29ce484222325
 toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.socket_plane.Shape.brp	3bf31f931612f410
 toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.socket_section.InternalShape.brp	cbf29ce484222325
 toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.socket_section.Shape.Map.txt	8e15a866c64d5977
-toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.socket_section.Shape.brp	9c30c323ad155f80
+toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.socket_section.Shape.brp	e9cd48c69be47971
 toolroom-lathe	variant.direct-mount.fcstd.flush-table/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 toolroom-lathe	variant.direct-mount.fcstd.flush-table/Part.FCStd.Document.xml	24f2a20639ecddc0
 toolroom-lathe	variant.direct-mount.fcstd.flush-table/Part.FCStd.Part.Shape.Map.txt	fa6757e9b28742df
@@ -2778,25 +2778,25 @@ toolroom-lathe	variant.direct-mount.fcstd.tbd-small_tool_cassette.FCStd.Document
 toolroom-lathe	variant.direct-mount.fcstd.tbd-small_tool_cassette.FCStd.Envelope.Shape.brp	c4a93f8ac3c4e4e3
 toolroom-lathe	variant.direct-mount.inspect.cross-slide.agrees	yes
 toolroom-lathe	variant.direct-mount.inspect.cross-slide.bbox	300.0000,300.0000,50.0000
-toolroom-lathe	variant.direct-mount.inspect.cross-slide.counts	(18,27,16,21,1,0) solids 1
-toolroom-lathe	variant.direct-mount.inspect.cross-slide.faces	cone 1, cylinder 4, plane 11
+toolroom-lathe	variant.direct-mount.inspect.cross-slide.counts	(18,27,15,21,1,1) solids 1
+toolroom-lathe	variant.direct-mount.inspect.cross-slide.faces	cone 1, cylinder 4, plane 10
 toolroom-lathe	variant.direct-mount.inspect.cross-slide.seams	5
 toolroom-lathe	variant.direct-mount.inspect.cross-slide.step.index-bored.agrees	yes
-toolroom-lathe	variant.direct-mount.inspect.cross-slide.step.index-bored.counts	(18,27,16,21,1,0) solids 1
-toolroom-lathe	variant.direct-mount.inspect.cross-slide.step.index-bored.faces	cone 1, cylinder 4, plane 11
+toolroom-lathe	variant.direct-mount.inspect.cross-slide.step.index-bored.counts	(18,27,15,21,1,1) solids 1
+toolroom-lathe	variant.direct-mount.inspect.cross-slide.step.index-bored.faces	cone 1, cylinder 4, plane 10
 toolroom-lathe	variant.direct-mount.inspect.cross-slide.step.index-bored.seams	5
-toolroom-lathe	variant.direct-mount.inspect.cross-slide.step.index-bored.volume	4318163.0628
+toolroom-lathe	variant.direct-mount.inspect.cross-slide.step.index-bored.volume	4093492.1869
 toolroom-lathe	variant.direct-mount.inspect.cross-slide.step.slide.agrees	yes
 toolroom-lathe	variant.direct-mount.inspect.cross-slide.step.slide.counts	(8,12,6,6,1,0) solids 1
 toolroom-lathe	variant.direct-mount.inspect.cross-slide.step.slide.faces	plane 6
 toolroom-lathe	variant.direct-mount.inspect.cross-slide.step.slide.seams	0
 toolroom-lathe	variant.direct-mount.inspect.cross-slide.step.slide.volume	4500000.0000
 toolroom-lathe	variant.direct-mount.inspect.cross-slide.step.socket.agrees	yes
-toolroom-lathe	variant.direct-mount.inspect.cross-slide.step.socket.counts	(10,15,8,9,1,0) solids 1
-toolroom-lathe	variant.direct-mount.inspect.cross-slide.step.socket.faces	cone 1, plane 7
+toolroom-lathe	variant.direct-mount.inspect.cross-slide.step.socket.counts	(10,15,7,9,1,1) solids 1
+toolroom-lathe	variant.direct-mount.inspect.cross-slide.step.socket.faces	cone 1, plane 6
 toolroom-lathe	variant.direct-mount.inspect.cross-slide.step.socket.seams	1
-toolroom-lathe	variant.direct-mount.inspect.cross-slide.step.socket.volume	4330478.1060
-toolroom-lathe	variant.direct-mount.inspect.cross-slide.volume	4318163.0628
+toolroom-lathe	variant.direct-mount.inspect.cross-slide.step.socket.volume	4105807.2301
+toolroom-lathe	variant.direct-mount.inspect.cross-slide.volume	4093492.1869
 toolroom-lathe	variant.direct-mount.inspect.flush-table.agrees	yes
 toolroom-lathe	variant.direct-mount.inspect.flush-table.bbox	320.0000,320.0000,40.0000
 toolroom-lathe	variant.direct-mount.inspect.flush-table.counts	(48,72,38,66,1,8) solids 1
@@ -2960,7 +2960,7 @@ toolroom-lathe	variant.direct-mount.inspect.spindle.volume	928325.6220
 toolroom-lathe	variant.direct-mount.instance.bed-1	bed ok bbox Some(([-0.0, 0.0, 0.0], [1200.0, 200.0, 210.0])) volume Some(18500979.4642)
 toolroom-lathe	variant.direct-mount.instance.carrier-1	powered-carrier ok bbox Some(([760.0, 105.0, 440.0], [960.0, 265.0, 640.0])) volume Some(6400000.0)
 toolroom-lathe	variant.direct-mount.instance.common-1	common-holder ok bbox Some(([760.0, 105.0, 380.0], [840.0, 195.0, 440.0])) volume Some(432000.0)
-toolroom-lathe	variant.direct-mount.instance.cross-slide-1	cross-slide ok bbox Some(([610.0, 0.0, 260.0], [910.0, 300.0, 310.0])) volume Some(4318163.0628)
+toolroom-lathe	variant.direct-mount.instance.cross-slide-1	cross-slide ok bbox Some(([610.0, 0.0, 260.0], [910.0, 300.0, 310.0])) volume Some(4093492.1869)
 toolroom-lathe	variant.direct-mount.instance.flush-1	flush-plate ok bbox Some(([590.0, -10.0, 350.0], [910.0, 310.0, 390.0])) volume Some(3050794.2496)
 toolroom-lathe	variant.direct-mount.instance.headstock-1	headstock ok bbox Some(([0.0, 0.0, 200.0], [300.0, 200.0, 500.0])) volume Some(7203186.7458)
 toolroom-lathe	variant.direct-mount.instance.large-wheel-1	large-wheel-cassette ok bbox Some(([720.0, -120.0, 430.0], [860.0, -10.0, 590.0])) volume Some(2464000.0)
@@ -3187,17 +3187,17 @@ toolroom-lathe	variant.direct-mount.status	partial
 toolroom-lathe	variant.direct-mount.table.ga-bill.parts-list.extent	132.0800,133.3500
 toolroom-lathe	variant.direct-mount.travel.saddle-1.300	interferes [headstock-1/flush-1 spindle-1/pulley-1 spindle-1/cross-slide-1 spindle-1/table-1 spindle-1/flush-1 flush-1/radford-1 flush-1/common-1 qsm-1/large-wheel-1]
 toolroom-lathe	variant.direct-mount.travel.saddle-1.900	interferes [spindle-1/pulley-1 saddle-1/rear-carriage-1 cross-slide-1/rear-carriage-1 table-1/rear-carriage-1 flush-1/radford-1 flush-1/common-1 flush-1/rear-carriage-1 radford-1/rear-carriage-1 common-1/rear-carriage-1 qsm-1/large-wheel-1]
-toolroom-lathe	variant.huron.assembly	18 instances, volume 38674537.6159, dof AssemblyDofFacts { instances: 18, grounded: 1, removed: 92, mobility: 10, pending: 26, after: [("headstock-on-seat", 99), ("headstock-bolted", 96), ("spindle-in-bearing", 92), ("spindle-thrust", 91), ("spindle-rear-bearing", 91), ("drive-on-end", 88), ("drive-bolted", 85), ("pulley-on-spindle", 79), ("spindle-belt", 79), ("saddle-on-way", 76), ("saddle-on-rail", 74), ("slide-on-saddle", 71), ("slide-gibbed", 69), ("table-on-nose", 64), ("table-locked", 63), ("flush-seated", 60), ("flush-bolted", 57), ("radford-seated", 54), ("radford-located", 52), ("radford-oriented", 51), ("radford-clamped", 51), ("huron-seated", 48), ("huron-located", 46), ("huron-oriented", 45), ("huron-clamped", 45), ("tilt-pivot", 41), ("tilt-faces", 40), ("tilt-locked", 39), ("carrier-on-huron", 36), ("carrier-bolted", 33), ("qsm-registered", 28), ("qsm-seated", 27), ("qsm-belt", 27), ("lw-registered", 22), ("lw-seated", 21), ("z2-on-way", 18), ("z2-on-rail", 16), ("rear-cassette-seated", 13), ("rear-cassette-clamped", 10)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "main-drive-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along x"], pending: true }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "pulley-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "table-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "flush-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "huron-base-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "huron-output-1", dof: 0, freedoms: ["about the axis, locked at 90 deg"], pending: true }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "large-wheel-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "small-tool-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }], nested: [FreedomFacts { body: "saddle-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "1", driver: "main-drive-1", about: None, belt: true }) }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along y"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "0.5", driver: "cross-slide-1", about: Some("along y"), belt: true }) }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "huron-output-1", against: Some("cross-slide-1"), freedoms: ["about the axis, locked at 90 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "small-tool-1", against: None, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], dof: 6, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+toolroom-lathe	variant.huron.assembly	18 instances, volume 38449866.7400, dof AssemblyDofFacts { instances: 18, grounded: 1, removed: 92, mobility: 10, pending: 26, after: [("headstock-on-seat", 99), ("headstock-bolted", 96), ("spindle-in-bearing", 92), ("spindle-thrust", 91), ("spindle-rear-bearing", 91), ("drive-on-end", 88), ("drive-bolted", 85), ("pulley-on-spindle", 79), ("spindle-belt", 79), ("saddle-on-way", 76), ("saddle-on-rail", 74), ("slide-on-saddle", 71), ("slide-gibbed", 69), ("table-on-nose", 64), ("table-locked", 63), ("flush-seated", 60), ("flush-bolted", 57), ("radford-seated", 54), ("radford-located", 52), ("radford-oriented", 51), ("radford-clamped", 51), ("huron-seated", 48), ("huron-located", 46), ("huron-oriented", 45), ("huron-clamped", 45), ("tilt-pivot", 41), ("tilt-faces", 40), ("tilt-locked", 39), ("carrier-on-huron", 36), ("carrier-bolted", 33), ("qsm-registered", 28), ("qsm-seated", 27), ("qsm-belt", 27), ("lw-registered", 22), ("lw-seated", 21), ("z2-on-way", 18), ("z2-on-rail", 16), ("rear-cassette-seated", 13), ("rear-cassette-clamped", 10)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "main-drive-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along x"], pending: true }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "pulley-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "table-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "flush-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "huron-base-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "huron-output-1", dof: 0, freedoms: ["about the axis, locked at 90 deg"], pending: true }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "large-wheel-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "small-tool-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }], nested: [FreedomFacts { body: "saddle-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "1", driver: "main-drive-1", about: None, belt: true }) }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along y"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "0.5", driver: "cross-slide-1", about: Some("along y"), belt: true }) }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "huron-output-1", against: Some("cross-slide-1"), freedoms: ["about the axis, locked at 90 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "small-tool-1", against: None, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], dof: 6, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 toolroom-lathe	variant.huron.bill	1 bed, 1 headstock, 1 main-spindle, 1 main-drive, 1 drive-pulley, 1 saddle, 1 cross-slide, 1 rotary-table, 1 flush-plate, 1 radford-holder, 1 huron-base, 1 huron-output, 1 powered-carrier, 1 qsm-cassette, 1 large-wheel-cassette, 1 small-tool-cassette, 1 rear-carriage, 1 rear-cassette
 toolroom-lathe	variant.huron.body.bbox	1450.0000,1110.0000,720.0000
 toolroom-lathe	variant.huron.body.solids	18
 toolroom-lathe	variant.huron.body.valid	true
-toolroom-lathe	variant.huron.body.volume	38674537.6159
+toolroom-lathe	variant.huron.body.volume	38449866.7400
 toolroom-lathe	variant.huron.export.ga-envelopes-bill.dxf	f70a4ce71548b5a7
 toolroom-lathe	variant.huron.export.ga-envelopes.dxf	fed324254f59fdd3
 toolroom-lathe	variant.huron.fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 toolroom-lathe	variant.huron.fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal1.svg	35f357a50e7ea0ef
-toolroom-lathe	variant.huron.fcstd.Assembly.FCStd.Document.xml	ed89f385e2934a7a
+toolroom-lathe	variant.huron.fcstd.Assembly.FCStd.Document.xml	2a21d1f875fbdb6e
 toolroom-lathe	variant.huron.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 toolroom-lathe	variant.huron.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 toolroom-lathe	variant.huron.fcstd.Assembly.FCStd.PlacementList10	e4bc59d9252bfa4d
@@ -3235,14 +3235,14 @@ toolroom-lathe	variant.huron.fcstd.Assembly.FCStd.ScaleList7	e4bc59d9252bfa4d
 toolroom-lathe	variant.huron.fcstd.Assembly.FCStd.ScaleList8	e4bc59d9252bfa4d
 toolroom-lathe	variant.huron.fcstd.Assembly.FCStd.ScaleList9	e4bc59d9252bfa4d
 toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.Document.xml	f02e76bef6f5297b
-toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.Part.Shape.Map.txt	9dcc89dc7f329805
-toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.Part.Shape.brp	a9121eacf8f2ad29
-toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.StringHasher.Table.txt	39944fbc0b09ce0d
-toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.index_bored.AddSubShape.Map.txt	0b35832ec3660d2b
+toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.Document.xml	1207473dfd060d94
+toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.Part.Shape.Map.txt	a5c3cce3be51eae9
+toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.Part.Shape.brp	6be7035afe250c24
+toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.StringHasher.Table.txt	4dbd159b71c29edc
+toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.index_bored.AddSubShape.Map.txt	292c769315e45fc4
 toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.index_bored.AddSubShape.brp	492fd0b457227458
-toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.index_bored.Shape.Map.txt	86fc990614769fe7
-toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.index_bored.Shape.brp	351910f1172b5c14
+toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.index_bored.Shape.Map.txt	e40fbb4c35e7cb38
+toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.index_bored.Shape.brp	404c939b1c646b63
 toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.index_bored.SuppressedShape.brp	cbf29ce484222325
 toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.index_holes.InternalShape.brp	cbf29ce484222325
 toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.index_holes.Shape.Map.txt	a74fcdc99aa303c7
@@ -3256,14 +3256,14 @@ toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.slide_outline.Internal
 toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.slide_outline.Shape.Map.txt	b224c5fbfef0d9db
 toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.slide_outline.Shape.brp	cadbdf3906ec7cb2
 toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.socket.AddSubShape.Map.txt	c7212a6cc61aad9b
-toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.socket.AddSubShape.brp	9babe0924c9065d7
-toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.socket.Shape.Map.txt	1e4d1ed8275cd999
-toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.socket.Shape.brp	3772256fcd51c460
+toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.socket.AddSubShape.brp	cf357c61a3e19f02
+toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.socket.Shape.Map.txt	5ccbcd309307d381
+toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.socket.Shape.brp	05b01e4999793f49
 toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.socket.SuppressedShape.brp	cbf29ce484222325
 toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.socket_plane.Shape.brp	3bf31f931612f410
 toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.socket_section.InternalShape.brp	cbf29ce484222325
 toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.socket_section.Shape.Map.txt	8e15a866c64d5977
-toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.socket_section.Shape.brp	9c30c323ad155f80
+toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.socket_section.Shape.brp	e9cd48c69be47971
 toolroom-lathe	variant.huron.fcstd.flush-table/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 toolroom-lathe	variant.huron.fcstd.flush-table/Part.FCStd.Document.xml	24f2a20639ecddc0
 toolroom-lathe	variant.huron.fcstd.flush-table/Part.FCStd.Part.Shape.Map.txt	fa6757e9b28742df
@@ -3522,25 +3522,25 @@ toolroom-lathe	variant.huron.fcstd.tbd-small_tool_cassette.FCStd.Document.xml	1f
 toolroom-lathe	variant.huron.fcstd.tbd-small_tool_cassette.FCStd.Envelope.Shape.brp	c4a93f8ac3c4e4e3
 toolroom-lathe	variant.huron.inspect.cross-slide.agrees	yes
 toolroom-lathe	variant.huron.inspect.cross-slide.bbox	300.0000,300.0000,50.0000
-toolroom-lathe	variant.huron.inspect.cross-slide.counts	(18,27,16,21,1,0) solids 1
-toolroom-lathe	variant.huron.inspect.cross-slide.faces	cone 1, cylinder 4, plane 11
+toolroom-lathe	variant.huron.inspect.cross-slide.counts	(18,27,15,21,1,1) solids 1
+toolroom-lathe	variant.huron.inspect.cross-slide.faces	cone 1, cylinder 4, plane 10
 toolroom-lathe	variant.huron.inspect.cross-slide.seams	5
 toolroom-lathe	variant.huron.inspect.cross-slide.step.index-bored.agrees	yes
-toolroom-lathe	variant.huron.inspect.cross-slide.step.index-bored.counts	(18,27,16,21,1,0) solids 1
-toolroom-lathe	variant.huron.inspect.cross-slide.step.index-bored.faces	cone 1, cylinder 4, plane 11
+toolroom-lathe	variant.huron.inspect.cross-slide.step.index-bored.counts	(18,27,15,21,1,1) solids 1
+toolroom-lathe	variant.huron.inspect.cross-slide.step.index-bored.faces	cone 1, cylinder 4, plane 10
 toolroom-lathe	variant.huron.inspect.cross-slide.step.index-bored.seams	5
-toolroom-lathe	variant.huron.inspect.cross-slide.step.index-bored.volume	4318163.0628
+toolroom-lathe	variant.huron.inspect.cross-slide.step.index-bored.volume	4093492.1869
 toolroom-lathe	variant.huron.inspect.cross-slide.step.slide.agrees	yes
 toolroom-lathe	variant.huron.inspect.cross-slide.step.slide.counts	(8,12,6,6,1,0) solids 1
 toolroom-lathe	variant.huron.inspect.cross-slide.step.slide.faces	plane 6
 toolroom-lathe	variant.huron.inspect.cross-slide.step.slide.seams	0
 toolroom-lathe	variant.huron.inspect.cross-slide.step.slide.volume	4500000.0000
 toolroom-lathe	variant.huron.inspect.cross-slide.step.socket.agrees	yes
-toolroom-lathe	variant.huron.inspect.cross-slide.step.socket.counts	(10,15,8,9,1,0) solids 1
-toolroom-lathe	variant.huron.inspect.cross-slide.step.socket.faces	cone 1, plane 7
+toolroom-lathe	variant.huron.inspect.cross-slide.step.socket.counts	(10,15,7,9,1,1) solids 1
+toolroom-lathe	variant.huron.inspect.cross-slide.step.socket.faces	cone 1, plane 6
 toolroom-lathe	variant.huron.inspect.cross-slide.step.socket.seams	1
-toolroom-lathe	variant.huron.inspect.cross-slide.step.socket.volume	4330478.1060
-toolroom-lathe	variant.huron.inspect.cross-slide.volume	4318163.0628
+toolroom-lathe	variant.huron.inspect.cross-slide.step.socket.volume	4105807.2301
+toolroom-lathe	variant.huron.inspect.cross-slide.volume	4093492.1869
 toolroom-lathe	variant.huron.inspect.flush-table.agrees	yes
 toolroom-lathe	variant.huron.inspect.flush-table.bbox	320.0000,320.0000,40.0000
 toolroom-lathe	variant.huron.inspect.flush-table.counts	(48,72,38,66,1,8) solids 1
@@ -3703,7 +3703,7 @@ toolroom-lathe	variant.huron.inspect.spindle.step.through-bored.volume	931746.81
 toolroom-lathe	variant.huron.inspect.spindle.volume	928325.6220
 toolroom-lathe	variant.huron.instance.bed-1	bed ok bbox Some(([-0.0, 0.0, 0.0], [1200.0, 200.0, 210.0])) volume Some(18500979.4642)
 toolroom-lathe	variant.huron.instance.carrier-1	powered-carrier ok bbox Some(([700.0, 0.0, 520.0], [900.0, 160.0, 720.0])) volume Some(6400000.0)
-toolroom-lathe	variant.huron.instance.cross-slide-1	cross-slide ok bbox Some(([610.0, 0.0, 260.0], [910.0, 300.0, 310.0])) volume Some(4318163.0628)
+toolroom-lathe	variant.huron.instance.cross-slide-1	cross-slide ok bbox Some(([610.0, 0.0, 260.0], [910.0, 300.0, 310.0])) volume Some(4093492.1869)
 toolroom-lathe	variant.huron.instance.flush-1	flush-plate ok bbox Some(([590.0, -10.0, 350.0], [910.0, 310.0, 390.0])) volume Some(3050794.2496)
 toolroom-lathe	variant.huron.instance.headstock-1	headstock ok bbox Some(([0.0, 0.0, 200.0], [300.0, 200.0, 500.0])) volume Some(7203186.7458)
 toolroom-lathe	variant.huron.instance.huron-base-1	huron-base ok bbox Some(([760.0, 105.0, 380.0], [840.0, 195.0, 500.0])) volume Some(864000.0)
@@ -3953,11 +3953,11 @@ toolroom-lathe	variant.huron.status	partial
 toolroom-lathe	variant.huron.table.ga-bill.parts-list.extent	132.0800,139.7000
 toolroom-lathe	variant.huron.travel.saddle-1.300	interferes [headstock-1/flush-1 spindle-1/pulley-1 spindle-1/cross-slide-1 spindle-1/table-1 spindle-1/flush-1 flush-1/radford-1 flush-1/huron-base-1 huron-output-1/carrier-1 qsm-1/large-wheel-1]
 toolroom-lathe	variant.huron.travel.saddle-1.900	interferes [spindle-1/pulley-1 saddle-1/rear-carriage-1 cross-slide-1/rear-carriage-1 table-1/rear-carriage-1 flush-1/radford-1 flush-1/huron-base-1 flush-1/rear-carriage-1 radford-1/rear-carriage-1 huron-base-1/rear-carriage-1 huron-output-1/carrier-1 huron-output-1/rear-carriage-1 qsm-1/large-wheel-1]
-toolroom-lathe-made	assembly	15 instances, volume 46185544.6476, dof AssemblyDofFacts { instances: 15, grounded: 1, removed: 76, mobility: 8, pending: 3, after: [("headstock-on-seat", 81), ("headstock-bolted", 78), ("spindle-in-bearing", 74), ("spindle-thrust", 73), ("spindle-rear-bearing", 73), ("drive-on-end", 70), ("saddle-on-way", 67), ("saddle-on-rail", 65), ("slide-on-saddle", 62), ("slide-gibbed", 60), ("table-on-nose", 55), ("table-locked", 54), ("flush-seated", 51), ("flush-bolted", 48), ("radford-seated", 45), ("radford-located", 43), ("radford-oriented", 42), ("radford-clamped", 42), ("huron-seated", 39), ("huron-located", 37), ("huron-oriented", 36), ("huron-clamped", 36), ("tilt-pivot", 32), ("tilt-faces", 31), ("carrier-on-huron", 28), ("carrier-bolted", 25), ("qsm-registered", 20), ("qsm-seated", 19), ("z2-on-way", 16), ("z2-on-rail", 14), ("rear-cassette-seated", 11), ("rear-cassette-clamped", 8)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "main-drive-1", dof: 3, freedoms: ["along y", "along z", "about x"], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "table-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "flush-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-base-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-output-1", dof: 1, freedoms: ["about y"], pending: false }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "main-drive-1", against: None, freedoms: ["along y", "along z", "about x"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "saddle-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along y"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "huron-output-1", against: Some("cross-slide-1"), freedoms: ["about y"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+toolroom-lathe-made	assembly	15 instances, volume 45960873.7717, dof AssemblyDofFacts { instances: 15, grounded: 1, removed: 76, mobility: 8, pending: 3, after: [("headstock-on-seat", 81), ("headstock-bolted", 78), ("spindle-in-bearing", 74), ("spindle-thrust", 73), ("spindle-rear-bearing", 73), ("drive-on-end", 70), ("saddle-on-way", 67), ("saddle-on-rail", 65), ("slide-on-saddle", 62), ("slide-gibbed", 60), ("table-on-nose", 55), ("table-locked", 54), ("flush-seated", 51), ("flush-bolted", 48), ("radford-seated", 45), ("radford-located", 43), ("radford-oriented", 42), ("radford-clamped", 42), ("huron-seated", 39), ("huron-located", 37), ("huron-oriented", 36), ("huron-clamped", 36), ("tilt-pivot", 32), ("tilt-faces", 31), ("carrier-on-huron", 28), ("carrier-bolted", 25), ("qsm-registered", 20), ("qsm-seated", 19), ("z2-on-way", 16), ("z2-on-rail", 14), ("rear-cassette-seated", 11), ("rear-cassette-clamped", 8)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "main-drive-1", dof: 3, freedoms: ["along y", "along z", "about x"], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "table-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "flush-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-base-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-output-1", dof: 1, freedoms: ["about y"], pending: false }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "main-drive-1", against: None, freedoms: ["along y", "along z", "about x"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "saddle-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along y"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "huron-output-1", against: Some("cross-slide-1"), freedoms: ["about y"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 toolroom-lathe-made	body.bbox	1260.0000,410.0000,565.0000
 toolroom-lathe-made	body.solids	15
 toolroom-lathe-made	body.valid	true
-toolroom-lathe-made	body.volume	46185544.6476
+toolroom-lathe-made	body.volume	45960873.7717
 toolroom-lathe-made	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 toolroom-lathe-made	fcstd.Assembly.FCStd.Document.xml	a66e6d09f110ba03
 toolroom-lathe-made	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
@@ -3991,14 +3991,14 @@ toolroom-lathe-made	fcstd.Assembly.FCStd.ScaleList7	e4bc59d9252bfa4d
 toolroom-lathe-made	fcstd.Assembly.FCStd.ScaleList8	e4bc59d9252bfa4d
 toolroom-lathe-made	fcstd.Assembly.FCStd.ScaleList9	e4bc59d9252bfa4d
 toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.Document.xml	c2ef29a9f12ff9d8
-toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.Part.Shape.Map.txt	9dcc89dc7f329805
-toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.Part.Shape.brp	ee2827b12e0e42b8
-toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.StringHasher.Table.txt	39944fbc0b09ce0d
-toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.index_bored.AddSubShape.Map.txt	0b35832ec3660d2b
+toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.Document.xml	1207473dfd060d94
+toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.Part.Shape.Map.txt	a5c3cce3be51eae9
+toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.Part.Shape.brp	6be7035afe250c24
+toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.StringHasher.Table.txt	4dbd159b71c29edc
+toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.index_bored.AddSubShape.Map.txt	292c769315e45fc4
 toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.index_bored.AddSubShape.brp	492fd0b457227458
-toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.index_bored.Shape.Map.txt	86fc990614769fe7
-toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.index_bored.Shape.brp	c33c5c3b08f349db
+toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.index_bored.Shape.Map.txt	e40fbb4c35e7cb38
+toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.index_bored.Shape.brp	404c939b1c646b63
 toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.index_bored.SuppressedShape.brp	cbf29ce484222325
 toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.index_holes.InternalShape.brp	cbf29ce484222325
 toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.index_holes.Shape.Map.txt	a74fcdc99aa303c7
@@ -4012,14 +4012,14 @@ toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.slide_outline.InternalShape.brp
 toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.slide_outline.Shape.Map.txt	b224c5fbfef0d9db
 toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.slide_outline.Shape.brp	cadbdf3906ec7cb2
 toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.socket.AddSubShape.Map.txt	c7212a6cc61aad9b
-toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.socket.AddSubShape.brp	d14779ad65e3495c
-toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.socket.Shape.Map.txt	1e4d1ed8275cd999
-toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.socket.Shape.brp	5ce7472038064905
+toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.socket.AddSubShape.brp	cf357c61a3e19f02
+toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.socket.Shape.Map.txt	5ccbcd309307d381
+toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.socket.Shape.brp	05b01e4999793f49
 toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.socket.SuppressedShape.brp	cbf29ce484222325
 toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.socket_plane.Shape.brp	3bf31f931612f410
 toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.socket_section.InternalShape.brp	cbf29ce484222325
 toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.socket_section.Shape.Map.txt	8e15a866c64d5977
-toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.socket_section.Shape.brp	9c30c323ad155f80
+toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.socket_section.Shape.brp	e9cd48c69be47971
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.Document.xml	24f2a20639ecddc0
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.Part.Shape.Map.txt	fa6757e9b28742df
@@ -4445,25 +4445,25 @@ toolroom-lathe-made	fcstd.tbd-rear_cassette.FCStd.Document.xml	74baf5d25838b294
 toolroom-lathe-made	fcstd.tbd-rear_cassette.FCStd.Envelope.Shape.brp	28f79b6272ad2d98
 toolroom-lathe-made	inspect.cross-slide.agrees	yes
 toolroom-lathe-made	inspect.cross-slide.bbox	300.0000,300.0000,50.0000
-toolroom-lathe-made	inspect.cross-slide.counts	(18,27,16,21,1,0) solids 1
-toolroom-lathe-made	inspect.cross-slide.faces	cone 1, cylinder 4, plane 11
+toolroom-lathe-made	inspect.cross-slide.counts	(18,27,15,21,1,1) solids 1
+toolroom-lathe-made	inspect.cross-slide.faces	cone 1, cylinder 4, plane 10
 toolroom-lathe-made	inspect.cross-slide.seams	5
 toolroom-lathe-made	inspect.cross-slide.step.index-bored.agrees	yes
-toolroom-lathe-made	inspect.cross-slide.step.index-bored.counts	(18,27,16,21,1,0) solids 1
-toolroom-lathe-made	inspect.cross-slide.step.index-bored.faces	cone 1, cylinder 4, plane 11
+toolroom-lathe-made	inspect.cross-slide.step.index-bored.counts	(18,27,15,21,1,1) solids 1
+toolroom-lathe-made	inspect.cross-slide.step.index-bored.faces	cone 1, cylinder 4, plane 10
 toolroom-lathe-made	inspect.cross-slide.step.index-bored.seams	5
-toolroom-lathe-made	inspect.cross-slide.step.index-bored.volume	4318163.0628
+toolroom-lathe-made	inspect.cross-slide.step.index-bored.volume	4093492.1869
 toolroom-lathe-made	inspect.cross-slide.step.slide.agrees	yes
 toolroom-lathe-made	inspect.cross-slide.step.slide.counts	(8,12,6,6,1,0) solids 1
 toolroom-lathe-made	inspect.cross-slide.step.slide.faces	plane 6
 toolroom-lathe-made	inspect.cross-slide.step.slide.seams	0
 toolroom-lathe-made	inspect.cross-slide.step.slide.volume	4500000.0000
 toolroom-lathe-made	inspect.cross-slide.step.socket.agrees	yes
-toolroom-lathe-made	inspect.cross-slide.step.socket.counts	(10,15,8,9,1,0) solids 1
-toolroom-lathe-made	inspect.cross-slide.step.socket.faces	cone 1, plane 7
+toolroom-lathe-made	inspect.cross-slide.step.socket.counts	(10,15,7,9,1,1) solids 1
+toolroom-lathe-made	inspect.cross-slide.step.socket.faces	cone 1, plane 6
 toolroom-lathe-made	inspect.cross-slide.step.socket.seams	1
-toolroom-lathe-made	inspect.cross-slide.step.socket.volume	4330478.1060
-toolroom-lathe-made	inspect.cross-slide.volume	4318163.0628
+toolroom-lathe-made	inspect.cross-slide.step.socket.volume	4105807.2301
+toolroom-lathe-made	inspect.cross-slide.volume	4093492.1869
 toolroom-lathe-made	inspect.flush-table.agrees	yes
 toolroom-lathe-made	inspect.flush-table.bbox	320.0000,320.0000,40.0000
 toolroom-lathe-made	inspect.flush-table.counts	(48,72,38,66,1,8) solids 1
@@ -4756,7 +4756,7 @@ toolroom-lathe-made	inspect.spindle.step.through-bored.volume	931746.8164
 toolroom-lathe-made	inspect.spindle.volume	928325.6220
 toolroom-lathe-made	instance.bed-1	bed ok bbox Some(([-0.0, 0.0, 0.0], [1200.0, 200.0, 210.0])) volume Some(18500979.4642)
 toolroom-lathe-made	instance.carrier-1	powered-carrier ok bbox Some(([700.0, -107.0, 405.0], [970.0, 65.0, 565.0])) volume Some(1970856.1208)
-toolroom-lathe-made	instance.cross-slide-1	cross-slide ok bbox Some(([610.0, -30.0, 260.0], [910.0, 270.0, 310.0])) volume Some(4318163.0628)
+toolroom-lathe-made	instance.cross-slide-1	cross-slide ok bbox Some(([610.0, -30.0, 260.0], [910.0, 270.0, 310.0])) volume Some(4093492.1869)
 toolroom-lathe-made	instance.flush-1	flush-plate ok bbox Some(([590.0, -40.0, 350.0], [910.0, 280.0, 390.0])) volume Some(3050794.2496)
 toolroom-lathe-made	instance.headstock-1	headstock ok bbox Some(([0.0, 0.0, 200.0], [300.0, 200.0, 500.0])) volume Some(7203186.7458)
 toolroom-lathe-made	instance.huron-base-1	huron-base ok bbox Some(([760.0, 75.0, 380.0], [840.0, 165.0, 560.0])) volume Some(537107.0829)
