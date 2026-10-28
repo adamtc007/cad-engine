@@ -1,8 +1,9 @@
 \ The cross-slide (T7.2 step 4, cad-core-026; brief §3.2): a block slide-length by slide-width, slide-height thick (A6),
 \ on the saddle's bridge and gibbed on its rail (two faces crossing: X, a slide along the line they meet in); in its
 \ top the socket of the inverted D1-6 module nose (A8: ISO 702-2 size 6, the gauge Ø106.375 at the top face, the 1:4
-\ taper on the diameter narrowing 20 down), cut the receiver's way (cad-core-025-R2): a datum plane through the
-\ socket's axis, the section grooved about it, running 1 mm above the top so the cone meets no face of the top; and
+\ taper on the diameter narrowing down, through the slide), cut the receiver's way (cad-core-025-R2): a datum plane
+\ through the socket's axis, the section grooved about it, running 1 mm past the top and the bottom so the cone meets
+\ no face of either (a blind socket's floor was not byte-stable from run to run, as the receiver's ends were not); and
 \ round it the quartering index (four on Ø220, A4, lacking.cad OQ3). Frame: the socket's axis is the part's z, its
 \ top z 50; the block runs x -140 to 160, so on the saddle's rail (its gib face at the rail's, x 10 along the saddle)
 \ the socket stands slide-length / 2 along from the saddle's end, at brief.cad's table-centre-x.
@@ -13,14 +14,14 @@ xy sketch slide-outline :at 0 mm                                    ( plane -- s
 end-sketch                                                          ( sketch -- )
 slide-outline slide-height pad :as slide                            ( sketch length -- solid )
 \ the datum plane x 0, through the axis: its origin (0, 0, 25), its u the part's y, its v the part's -z (P3). The
-\ section: the mouth at z 51 (v -26, r 53.3125), the cone down to the floor at z 30 (v -5, r 50.6875: 1:4 on the
+\ section: the mouth at z 51 (v -26, r 53.3125), the cone down past the bottom to z -1 (v 26, r 46.8125: 1:4 on the
 \ diameter, 0.125 on the radius per mm), the axis.
 slide left-of -140 mm plane-at :as socket-plane                     ( faces offset -- plane )
 socket-plane sketch socket-section :at 0 mm                         ( plane -- sketch )
   0 mm -26 mm at 53.3125 mm -26 mm at line :as mouth                ( point2 point2 -- )
-  53.3125 mm -26 mm at 50.6875 mm -5 mm at line :as cone            ( point2 point2 -- )
-  50.6875 mm -5 mm at 0 mm -5 mm at line :as floor                  ( point2 point2 -- )
-  0 mm -5 mm at 0 mm -26 mm at line :as axis                        ( point2 point2 -- )
+  53.3125 mm -26 mm at 46.8125 mm 26 mm at line :as cone            ( point2 point2 -- )
+  46.8125 mm 26 mm at 0 mm 26 mm at line :as floor                  ( point2 point2 -- )
+  0 mm 26 mm at 0 mm -26 mm at line :as axis                        ( point2 point2 -- )
 end-sketch                                                          ( sketch -- )
 socket-section groove :about y :as socket                           ( sketch -- solid )
 xy sketch index-holes :at 50 mm                                     ( plane -- sketch )
