@@ -74,8 +74,8 @@ huron-base-1.clamps flush-1.fp2-clamps mate :as huron-clamped              ( int
 huron-output instance :as huron-output-1                                   ( part -- instance )
 huron-output-1.swivel-pivot huron-base-1.swivel-pivot mate :as tilt-pivot  ( interface interface -- )
 huron-output-1.swivel-face huron-base-1.swivel-face mate :as tilt-faces    ( interface interface -- )
-\ ;; GAP: huron-output-1 tilt-pivot lock :at 0 deg :as tilt-locked — §5.8 (the locked-freedom row).
-\ ;; GAP: variant :as two-plane — §5.8 study 2, a second swivel member (`variant`).
+huron-output-1.cardinal huron-base-1.cardinal mate :as tilt-cardinal       ( interface interface -- )
+huron-output-1.tilt-clamp huron-base-1.tilt-clamp mate :as tilt-locked     ( interface interface -- )
 powered-carrier instance :as carrier-1                                     ( part -- instance )
 carrier-1.huron-face huron-output-1.carrier-face mate :as carrier-on-huron ( interface interface -- )
 carrier-1.huron-bolts huron-output-1.carrier-bolts mate :as carrier-bolted ( interface interface -- )

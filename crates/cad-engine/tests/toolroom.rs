@@ -304,6 +304,19 @@ fn the_made_assemblys_holders_locate_on_the_tables_pins() {
         assert_eq!(state(n), "consistent", "{n}");
     }
     assert!(!a.dof.each.iter().any(|e| e.name.ends_with("-pin")));
+    // T7.3 step 2's entry (cad-core-027-R3): the made file's Huron seated on
+    // its cardinal datum and locked by its clamp, as the structure's is
+    let tilt = a
+        .dof
+        .each
+        .iter()
+        .find(|e| e.name == "huron-output-1")
+        .unwrap();
+    assert_eq!(
+        (tilt.dof, tilt.freedoms.clone()),
+        (0, vec!["about y, locked at 0 deg".to_owned()])
+    );
+    assert_eq!(state("tilt-cardinal"), "consistent");
     let holders: Vec<_> = a
         .interference
         .iter()
