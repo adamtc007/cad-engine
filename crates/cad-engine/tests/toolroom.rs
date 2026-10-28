@@ -187,3 +187,33 @@ fn a_plates_face_fused_flush_with_others_resolves_and_reports_the_merge() {
     assert!(end.resolved, "{}", end.resolution);
     assert!(end.resolution.contains("merged"), "{}", end.resolution);
 }
+
+/// P2 (cad-core-023, a check row: Law 5): a pocket whose sketch plane bounds
+/// the solid on the side it cuts toward cuts nothing, and the check refuses
+/// it (the kernel left its walls Lost, C0041, and the check passed it): the
+/// radford holder's dowel bores first written from an xy sketch at its
+/// seat, cutting down and away from the block above.
+#[test]
+fn a_pocket_that_cuts_away_from_the_solid_is_refused_at_check() {
+    let dir = Path::new("../../examples/toolroom-lathe");
+    let src = std::fs::read_to_string(dir.join("radford-holder.cad")).unwrap();
+    let lexicon = cad_vocab::api::lexicon::Lexicon::base().unwrap();
+    let nothing = |src: &str| -> Vec<String> {
+        let report = cad_engine::api::build::check_design(src, &lexicon, dir);
+        report
+            .problems()
+            .iter()
+            .filter(|p| p.kind.code() == "C0090")
+            .map(|p| p.kind.message())
+            .collect()
+    };
+    assert!(nothing(&src).is_empty());
+    let away = src.replacen(
+        "block bottom-of sketch round-hole :at 0 mm",
+        "xy sketch round-hole :at 0 mm",
+        1,
+    );
+    let said = nothing(&away);
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(said[0].contains("cuts nothing"), "{said:?}");
+}

@@ -65,6 +65,10 @@ pub cad_vocab::api::check::ProblemKind::CommentMismatch
 pub cad_vocab::api::check::ProblemKind::CommentMismatch::actual: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::CommentMismatch::declared: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::CommentMismatch::word: alloc::string::String
+pub cad_vocab::api::check::ProblemKind::CutsNothing
+pub cad_vocab::api::check::ProblemKind::CutsNothing::detail: alloc::string::String
+pub cad_vocab::api::check::ProblemKind::CutsNothing::sketch: alloc::string::String
+pub cad_vocab::api::check::ProblemKind::CutsNothing::word: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::DatumInSketch
 pub cad_vocab::api::check::ProblemKind::DatumInSketch::sketch: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::DatumInSketch::word: alloc::string::String

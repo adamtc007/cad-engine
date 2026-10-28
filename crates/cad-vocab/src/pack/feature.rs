@@ -1434,6 +1434,23 @@ impl Machine<'_> {
             return None;
         }
         let tip = self.board.tip(end(&self.board)).filter(|_| !blank);
+        // a pocket cuts against its sketch's normal: with all the material on
+        // the other side of the plane, it cuts nothing (cad-core-023 P2)
+        if kind == FeatureKind::Pocket
+            && let Some(t) = tip
+            && let Some(sketch_label) = self.sketch_labels.get(&sketch)
+            && let Some(detail) = self.cuts_nothing(sketch_label, t)
+        {
+            self.problem(
+                ProblemKind::CutsNothing {
+                    word: e.name.clone(),
+                    sketch: sketch_label.clone(),
+                    detail,
+                },
+                loc,
+            );
+            return None;
+        }
         let id = self.board.add_feature(name.clone(), kind);
         let linked = tip
             .map_or(Ok(()), |t| self.board.link(EdgeKind::BaseOf, t, id))

@@ -218,9 +218,11 @@ housing block cut :as nothing
 "
     );
     refused(&around, "nothing is left");
+    // the hole from the housing's top: from its underside it would cut
+    // nothing, refused before this (cad-core-023 P2, C0090)
     let not_last = format!(
         "{HOUSING}\
-xy sketch hole :at 0 mm
+xy sketch hole :at 20 mm
   50 mm 30 mm at Ø10 mm circle
 end-sketch
 hole through pocket :as holed

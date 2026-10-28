@@ -201,6 +201,35 @@ impl Machine<'_> {
         (!out.is_empty()).then_some(out)
     }
 
+    /// Why a pocket of the sketch `label` into `solid` cuts nothing, if it
+    /// does: its plane square to a world axis, the solid's material all on
+    /// the side its normal points, where a pocket cuts the other way. Judged
+    /// where the solid's pads are given by numbers; else not judged.
+    pub(crate) fn cuts_nothing(&self, label: &str, solid: NodeId) -> Option<String> {
+        let (frame, _) = self.outlines_of(label)?;
+        let (k, sign) = world_axis(frame.n())?;
+        let level = *frame.origin().get(k)?;
+        let (lo, hi) = self.body_box(solid)?;
+        let (lo, hi) = (*lo.get(k)?, *hi.get(k)?);
+        let axis = ["x", "y", "z"].get(k)?;
+        let (into, beyond) = if sign > 0.0 {
+            (
+                lo < level - TOL,
+                format!(
+                    "the material is from {axis} {lo} mm up to {hi} mm, above the sketch at {axis} {level} mm, and a pocket cuts down from it"
+                ),
+            )
+        } else {
+            (
+                hi > level + TOL,
+                format!(
+                    "the material is from {axis} {lo} mm up to {hi} mm, below the sketch at {axis} {level} mm, and a pocket cuts up from it"
+                ),
+            )
+        };
+        (!into).then_some(beyond)
+    }
+
     /// The box a solid's material fills: its members', together.
     fn body_box(&self, solid: NodeId) -> Option<([f64; 3], [f64; 3])> {
         let members = self.members(solid)?;

@@ -336,6 +336,13 @@ pub enum ProblemKind {
         word: String,
         sketch: String,
     },
+    /// A pocket whose sketch plane bounds the solid on the side it cuts
+    /// toward: it cuts nothing (Law 5; ruled 2026-10-27 on cad-core-023 P2).
+    CutsNothing {
+        word: String,
+        sketch: String,
+        detail: String,
+    },
     /// The board refused something the checker thought legal.
     Board(String),
     /// A choice point not written as one: `5 mm :or 3 mm`, two or three
@@ -478,6 +485,7 @@ impl ProblemKind {
             ProblemKind::EmptySketch(_) => "C0029",
             ProblemKind::NotACount { .. } => "C0044",
             ProblemKind::WouldSplitSolid { .. } => "C0045",
+            ProblemKind::CutsNothing { .. } => "C0090",
             ProblemKind::FitNotForKind { .. } => "C0046",
             ProblemKind::InterfaceMismatch { .. } => "C0047",
             ProblemKind::DatumInSketch { .. } => "C0048",
@@ -591,6 +599,7 @@ impl ProblemKind {
             | ProblemKind::EmptySketch(_)
             | ProblemKind::NotACount { .. }
             | ProblemKind::WouldSplitSolid { .. }
+            | ProblemKind::CutsNothing { .. }
             | ProblemKind::FilletAcrossWall { .. }
             | ProblemKind::FitNotForKind { .. }
             | ProblemKind::InterfaceMismatch { .. }
@@ -943,6 +952,13 @@ impl ProblemKind {
             ProblemKind::ExportPath { path, why } => {
                 format!("`export` cannot write `{path}`: {why}")
             }
+            ProblemKind::CutsNothing {
+                word,
+                sketch,
+                detail,
+            } => format!(
+                "`{word}` by `{sketch}` cuts nothing: {detail}; sketch it on the face it enters (`top-of sketch`), or on a plane the material is beyond"
+            ),
             ProblemKind::WouldSplitSolid { word, sketch } => format!(
                 "`{word}` through the solid by `{sketch}` would cut the core of the ring free, leaving two solids; cut it to a depth (a groove) or draw the ring as two pockets"
             ),
