@@ -97,3 +97,12 @@ Steps 1 (the receiver), 2, 3, 4, 5, 6, 7, 9 and 8's gate piece accepted; eight L
 4. **OQ2, OQ3: accepted.**
 5. **OQ4: go** — `cad-core-025-R3`: step 8 (the bed as bolted, dowelled plates with its way strips and ground top as the primary datum; the headstock cheek flush again, its bearing centre held at the brief's height — finding 1 says `centre-of` on the merged face will not give it, so place the bore from a datum, not the face's centre); the holders' pins per (b); re-render the bed's and headstock's sheets; re-record; check-item.
 
+## Rulings on cad-core-025-R3 (2026-10-28) — a STOP in step 8; "go" for -R4
+
+The box was spent on a real defect, not on the step, and the switch was backed out to keep the tree green — right on both counts. Deviations 1–7 accepted (the end plate as part of the bottom plate; the bearing as a turned section on a datum plane; pins in the table).
+1. **OQ1: (a)** — an engine fix, not serialised tests: two builds at once that share a stored sub-assembly must be safe under the run store (F1's family, concurrent). -R4 step 0, red first with two structure-like builds in one process, store on; the box applies — if it does not fit, STOP with the finding narrowed and the structure switch is ruled out of T7.1 (then -R4 is the sheets, the re-record and check-item).
+2. **OQ2: confirmed** — `:across` is the pitch between neighbouring holes; the gloss line is in `interface.dsl` (this commit).
+3. **OQ3: the table** — §5.5's hardened, replaceable pins live in the ground face; holders are the bores.
+4. **OQ4: go** — -R4: step 0 (finding 1), the structure switch from the appendix, the bed's and headstock's sheets, re-record, check-item; T7.1 closes on it.
+5. Finding 3 (holes measured from a fused face's centre) joins the carried merged-face row's text as its third case; a `:from` corner is T7.2's to propose if a part needs it.
+

@@ -10,6 +10,7 @@
   :named [(kind interface-kind)]
   :optional [(nominal size) (fit fit) (count count) (pcd diameter) (at angle) (across length) (by length) (thread thread) (angle angle)]
   ; :kind taper (ruled 2026-10-27 on cad-core-023 S4, T7.1 entry): a cone as an interface — :nominal the gauge diameter, :angle the included angle (D1-3: Ø53.975 mm at 14.25 deg included — 1:4 on the diameter, 7°7′30″ a side; the receiver's taper, ruled A7 2026-10-28); taper in taper is a revolute (5) by itself, the cone fixing the axial seat, and with its flange face the D1 location (fixed, 6)
+  ; a bolt-pattern with no :by is one row of :count holes, each :across from the next (ruled 2026-10-28 on cad-core-025-R2 OQ1(a), confirmed -R3 OQ2)
   ; :thread on a bolt-circle or bolt-pattern (ruled 2026-10-27 on cad-core-023 P5): the holes are tapped to the designation, as a journal or bore carries its thread
   ; `:pcd` is admitted on `:kind face` as a groove's pitch circle (ruled 2026-10-26 on cad-core-015): the face lies in the groove's mid-plane; two such faces face-on-face, closing a loop, are a belt
   :labels true
