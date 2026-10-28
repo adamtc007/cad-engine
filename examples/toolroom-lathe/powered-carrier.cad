@@ -14,8 +14,13 @@ body-1.receiver-face expose :kind face :as receiver-face                  ( inte
 body-1.receiver-register expose :kind taper :as receiver-register         ( interface -- interface )
 body-1.receiver-retention expose :kind bolt-circle :as receiver-retention ( interface -- interface )
 
-\ The sheet (T7.0a step 3; brief §5.2, §5.4, §5.9.2 the motor above and inward marked).
-sheet :size A3 :title "Powered carrier (skeleton)" :number "TL-PC-001" :revision "-" :date "2026-10-27" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+\ The sheet (T7.0a step 3, drawn in full at T7.3 step 6; brief §5.2, §5.4, §5.9.2 the motor beside the receiver): the bill,
+\ the carrier front, top and right at 1:2, a balloon on each of its two bodies, the parts list.
+bom                                                                       ( -- )
+sheet :size A3 :title "Powered carrier" :number "TL-PC-001" :revision "A" :date "2026-10-28" :drawn-by "cad-engine" :as drawing  ( -- sheet )
 assembly drawing views :from front top right :scale 1:2 :at 130 mm 110 mm :as sheet-views  ( assembly sheet -- views )
+body-1 sheet-views top-of balloon :item auto :as body-balloon             ( instance view -- )
+motor-1 sheet-views front-of balloon :item auto :as motor-balloon        ( instance view -- )
+drawing bom-table :at 120 mm 45 mm :as parts-list                         ( sheet -- )
 \ ;; GAP: body-1.receiver-face sheet-views front-of datum-mark :letter A :as datum-a — §5.9 the receiver face (`datum-mark`).
-\ ;; GAP: sheet-views front-of note "CoG of motor and gearbox: brief §5.9.2" :as cog-note — `note`; the CoG not read.
+\ ;; GAP: sheet-views front-of note "CoG of motor and gearbox: brief §5.9.2" :as cog-note — `note` (T7.5); the CoG itself is read now (the build's travel fact).

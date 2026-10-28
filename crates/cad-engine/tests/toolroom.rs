@@ -788,3 +788,67 @@ fn the_cassette_in_the_powered_carrier_does_not_interfere_with_it() {
     assert!(!pair.interferes, "{pair:?}");
     assert!(pair.volume.unwrap_or(0.0) < 1e-3, "{pair:?}");
 }
+
+/// T7.3 step 6: the Huron base, output body and powered carrier each have
+/// their sheet (a title block, the three views, the carrier's balloons and
+/// parts list), and the GA is a sheet for each of the three modes, each with
+/// its bill. (Direct-mount has no articulation, so single and two-plane are
+/// two ways of the Huron mode, not a mode each of direct-mount: three GAs,
+/// not four.)
+#[test]
+fn the_huron_parts_have_their_sheets_and_the_ga_is_one_sheet_per_mode() {
+    let dir = Path::new("../../examples/toolroom-lathe");
+    for (file, extra) in [
+        ("huron-base.cad", &[][..]),
+        ("huron-output.cad", &[][..]),
+        (
+            "powered-carrier.cad",
+            &["body-balloon", "motor-balloon", "parts-list"][..],
+        ),
+    ] {
+        let out = Path::new("target/engine-out/toolroom/sheets").join(file);
+        let _ = std::fs::remove_dir_all(&out);
+        let o = build_file(&dir.join(file), &out);
+        assert_ne!(o.status(), Status::Failed, "{file}: {:?}", o.failures());
+        let t = o.outline("part").unwrap();
+        assert_eq!(t.at("drawing").map(|n| n.kind()), Some("sheet"), "{file}");
+        for view in ["front", "top", "right"] {
+            let path = format!("sheet-views.{view}");
+            assert_eq!(t.at(&path).map(|n| n.kind()), Some("view"), "{file} {path}");
+        }
+        for name in extra {
+            assert!(t.at(name).is_some(), "{file}: {name}");
+        }
+    }
+    let o = build_file(
+        &dir.join("toolroom-lathe.cad"),
+        Path::new("target/engine-out/toolroom/ga-sheets"),
+    );
+    let names: Vec<&str> = o.variants().iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(names, ["huron", "two-plane", "direct-mount"]);
+    for (name, v) in o.variants() {
+        let t = v.outline("part").unwrap();
+        assert_eq!(t.at("ga").map(|n| n.kind()), Some("sheet"), "{name}");
+        assert_eq!(t.at("ga-bill").map(|n| n.kind()), Some("sheet"), "{name}");
+    }
+    for p in [
+        "ga-huron",
+        "ga-two-plane",
+        "ga-direct-mount",
+        "ga-bill-huron",
+        "ga-bill-two-plane",
+        "ga-bill-direct-mount",
+        "huron-base",
+        "huron-output",
+        "powered-carrier",
+    ] {
+        for ext in ["svg", "pdf"] {
+            let f = dir.join("sheets").join(format!("{p}.{ext}"));
+            assert!(
+                std::fs::metadata(&f).is_ok_and(|m| m.len() > 10_000),
+                "{}",
+                f.display()
+            );
+        }
+    }
+}

@@ -35,6 +35,6 @@ carrier-tapped walls-of expose :kind bolt-circle :nominal Ø7.5 mm :count carrie
 tilt-cleared walls-of expose :kind bolt-circle :nominal tilt-clamp-bolt :count tilt-clamp-count :pcd tilt-clamp-pcd :at 45 deg :as tilt-clamp  ( faces -- interface )
 cardinal-bored walls-of expose :kind bolt-circle :nominal dowel-dia :count cardinal-count :pcd cardinal-pcd :as cardinal  ( faces -- interface )
 
-\ The sheet (T7.3 step 6 draws it in full).
+\ The sheet (T7.3 step 6; brief §5.2, §5.4): front, top and right at 1:2.
 sheet :size A3 :title "Huron output body" :number "TL-HO-001" :revision "A" :date "2026-10-28" :drawn-by "cad-engine" :as drawing  ( -- sheet )
 cardinal-bored drawing views :from front top right :scale 1:2 :at 130 mm 170 mm :as sheet-views                ( solid sheet -- views )

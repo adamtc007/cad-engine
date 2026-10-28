@@ -58,7 +58,7 @@ pivot-bored walls-of expose :kind axis :as tilt-axis                            
 tilt-tapped walls-of expose :kind bolt-circle :nominal clamp-tapping :thread M10x1.5 :count tilt-clamp-count :pcd tilt-clamp-pcd :at 45 deg :as tilt-clamp  ( faces -- interface )
 cardinal-bored walls-of expose :kind bolt-circle :nominal dowel-dia :count cardinal-count :pcd cardinal-pcd :as cardinal  ( faces -- interface )
 
-\ The sheet (T7.0a step 3; brief §5.2 the datum hierarchy, §5.4 the ground faces marked).
+\ The sheet (T7.0a step 3, T7.3 step 6; brief §5.2 the datum hierarchy, §5.4 the ground faces marked): front, top and right at 1:2.
 sheet :size A3 :title "Huron base" :number "TL-HB-001" :revision "A" :date "2026-10-28" :drawn-by "cad-engine" :as drawing  ( -- sheet )
 clamped drawing views :from front top right :scale 1:2 :at 130 mm 170 mm :as sheet-views                       ( solid sheet -- views )
 \ ;; GAP: foot bottom-of sheet-views front-of datum-mark :letter A :as datum-a — §5.2 the primary datum (`datum-mark`).

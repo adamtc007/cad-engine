@@ -269,7 +269,7 @@ variant :as huron                                                               
 sheet :size A3 :title "Toolroom lathe, Huron mode" :number "TL-GA-000" :revision "A" :date "2026-10-28" :drawn-by "cad-engine" :page "1 of 2" :as ga  ( -- sheet )
 
 variant :as two-plane                                                              ( -- )
-sheet :size A3 :title "Toolroom lathe, two-plane Huron mode" :number "TL-GA-000" :revision "A" :date "2026-10-28" :drawn-by "cad-engine" :page "1 of 2" :as ga  ( -- sheet )
+sheet :size A3 :title "Toolroom lathe, two-plane mode" :number "TL-GA-000" :revision "A" :date "2026-10-28" :drawn-by "cad-engine" :page "1 of 2" :as ga  ( -- sheet )
 
 variant :as direct-mount                                                           ( -- )
 sheet :size A3 :title "Toolroom lathe, direct-mount mode" :number "TL-GA-000" :revision "A" :date "2026-10-28" :drawn-by "cad-engine" :page "1 of 2" :as ga  ( -- sheet )
