@@ -1741,14 +1741,14 @@ qsm-cassette	body.solids	1
 qsm-cassette	body.valid	true
 qsm-cassette	body.volume	1544644.5314
 qsm-cassette	fcstd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-qsm-cassette	fcstd.Document.xml	b9b7f4be5d6e95c4
+qsm-cassette	fcstd.Document.xml	4bfe5ae6186a541d
 qsm-cassette	fcstd.Part.Shape.Map.txt	73910810effed76d
-qsm-cassette	fcstd.Part.Shape.brp	f9bb885562c4a231
+qsm-cassette	fcstd.Part.Shape.brp	d79172f7bce0a47c
 qsm-cassette	fcstd.StringHasher.Table.txt	5813a4504d96a73a
 qsm-cassette	fcstd.cassette.AddSubShape.Map.txt	029d7eeca9b0b4a1
-qsm-cassette	fcstd.cassette.AddSubShape.brp	bd2307774085df0b
+qsm-cassette	fcstd.cassette.AddSubShape.brp	d6d905c6458c76fc
 qsm-cassette	fcstd.cassette.Shape.Map.txt	9ee5bb61b6766585
-qsm-cassette	fcstd.cassette.Shape.brp	3df283575ae9441e
+qsm-cassette	fcstd.cassette.Shape.brp	13e362cebed80243
 qsm-cassette	fcstd.cassette.SuppressedShape.brp	cbf29ce484222325
 qsm-cassette	fcstd.profile.InternalShape.brp	cbf29ce484222325
 qsm-cassette	fcstd.profile.Shape.Map.txt	ab7fe4a0e7033d53
@@ -1756,7 +1756,7 @@ qsm-cassette	fcstd.profile.Shape.brp	24e36113010f85cf
 qsm-cassette	fcstd.retained.AddSubShape.Map.txt	a6a62efff27e9582
 qsm-cassette	fcstd.retained.AddSubShape.brp	ec8364120bb9cd19
 qsm-cassette	fcstd.retained.Shape.Map.txt	dddd81579b92c602
-qsm-cassette	fcstd.retained.Shape.brp	5c3e9a5f58bf1695
+qsm-cassette	fcstd.retained.Shape.brp	7c56a09c21d809ce
 qsm-cassette	fcstd.retained.SuppressedShape.brp	cbf29ce484222325
 qsm-cassette	fcstd.retention_holes.InternalShape.brp	cbf29ce484222325
 qsm-cassette	fcstd.retention_holes.Shape.Map.txt	fbeceec30beee861
@@ -1764,7 +1764,7 @@ qsm-cassette	fcstd.retention_holes.Shape.brp	1e5e1c8af67e7e4e
 qsm-cassette	fcstd.spindle_bore.AddSubShape.Map.txt	7e677ccf235cee63
 qsm-cassette	fcstd.spindle_bore.AddSubShape.brp	d98c5228cdee28ea
 qsm-cassette	fcstd.spindle_bore.Shape.Map.txt	e3b97de9fdc43aba
-qsm-cassette	fcstd.spindle_bore.Shape.brp	8f8afaade355f106
+qsm-cassette	fcstd.spindle_bore.Shape.brp	18ed76d77e21eb19
 qsm-cassette	fcstd.spindle_bore.SuppressedShape.brp	cbf29ce484222325
 qsm-cassette	fcstd.spindle_hole.InternalShape.brp	cbf29ce484222325
 qsm-cassette	fcstd.spindle_hole.Shape.Map.txt	48859fadabe7e37e
