@@ -605,12 +605,18 @@ fn the_briefs_figures_are_in_brief_cad_alone() {
         "carrier-stack-z",
         "cassette-stack-z",
         "common-stack-z",
+        "tcp-gauge-length",
+        "qsm-tcp-offset",
     ] {
         assert!(brief.contains(&format!("let {name} ")), "{name}");
     }
     // a later item's lacking.cad (T7.3 step 1) holds none of them
     let lacking = std::fs::read_to_string(dir.join("lacking.cad")).unwrap_or_default();
-    assert!(!lacking.contains("tilt-clamp") && !lacking.contains("stack-z"));
+    assert!(
+        !lacking.contains("tilt-clamp")
+            && !lacking.contains("stack-z")
+            && !lacking.contains("tcp-")
+    );
     for e in std::fs::read_dir(&dir).unwrap() {
         let p = e.unwrap().path();
         if p.extension().is_some_and(|x| x == "cad") {

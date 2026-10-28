@@ -10,8 +10,3 @@ let cardinal-count 4 off             \ §5.8 the principal positions 0°, 90° (
 \ ---- §5.8 "a fully independent two-plane Huron-style carrier": the second swivel member, a block whose back takes the
 \ base's swivel face and whose side is the second swivel face, its axis square to the tilt's
 let swivel-block 160 mm              \ §5.8 the block's side, the swivel face's diameter ;; tbd (cad-core-027-R2 OQ2)
-
-\ ---- §5.8 "the QSM cutter tip, when set to the standard gauge length ... shall resolve to the same TCP geometry": the
-\ distance from the cassette face to the tool point along the spindle axis (the body 165 deep, the tool 55 past it)
-let tcp-gauge-length 220 mm          \ §5.8 ;; tbd (cad-core-027-R3 OQ1)
-let qsm-tcp-offset -220 mm         \ ;; derived: −tcp-gauge-length (against the cassette face's normal, into the carrier) ;; tbd (cad-core-027-R3 OQ1)
