@@ -29,3 +29,4 @@ let flush-face-z 380 mm              \ ;; derived: table-top + flush-table-heigh
 let huron-output-stack-z 460 mm      \ ;; derived: huron-output-z + flush-table-height ;; cad-core-026 OQ4
 let carrier-stack-z 520 mm           \ ;; derived: carrier-z + flush-table-height ;; cad-core-026 OQ4
 let cassette-stack-z 430 mm          \ ;; derived: cassette-z + flush-table-height ;; cad-core-026 OQ4
+let common-stack-z 440 mm            \ ;; derived: flush-face-z + common-holder-height (the direct-mount carrier's seat) ;; cad-core-026 OQ4

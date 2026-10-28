@@ -58,6 +58,7 @@ common-holder expose :kind bore :nominal dowel-dia :fit H7 :as dowel-round      
 common-holder expose :kind bore :nominal dowel-dia :fit H7 :as dowel-relieved           ( part -- interface )
 common-holder expose :kind bolt-pattern :nominal clamp-clearance :count clamp-count :across clamps-across :by clamps-by :as clamps ( part -- interface )
 common-holder expose :kind face :as receiver-face                                   ( part -- interface )
+common-holder expose :kind bolt-circle :nominal Ø9 mm :pcd carrier-bolt-pcd :count carrier-bolt-count :as carrier-bolts ( part -- interface )
 
 \ ---- §5.8 the Huron-derived articulated holder: the common footprint below; one tilt joint (the single-tilt study
 \ arrangement, preferred) between its base and its output body: broad ground swivel faces about a horizontal axis.
@@ -183,26 +184,39 @@ radford-1.dowel-round flush-1.fp1-pin-round mate :as radford-located            
 radford-1.dowel-relieved flush-1.fp1-pin-relieved mate :as radford-oriented      ( interface interface -- )
 radford-1.clamps flush-1.fp1-clamps mate :as radford-clamped                       ( interface interface -- )
 
-\ §5.8 the Huron holder on footprint 2, the same datum stack; then the tilt (swivel faces about the pivot: revolute).
+\ §5.8 the two modes on footprint 2 are alternatives of one design (`variant`, T7.2; S5: the audit found the Huron
+\ and the fixed common holder standing in one place): each builds with its own mobility, interference and bill.
+\ The Huron holder by the same datum stack; then the tilt (swivel faces about the pivot: revolute), locked by its
+\ clamp; the powered carrier on its output body (face + bolt circle: fixed), §7.1 "locked Huron faces".
+variant :as huron                                                                  ( -- )
 huron-base instance :as huron-base-1                                               ( part -- instance )
-huron-base-1 place :at fp2-x fp-y flush-face-z                                         ( instance -- instance )
+huron-base-1 place :at fp2-x fp-y flush-face-z                                     ( instance -- instance )
 huron-base-1.seat flush-1.flush-table mate :as huron-seated                        ( interface interface -- )
-huron-base-1.dowel-round flush-1.fp2-pin-round mate :as huron-located            ( interface interface -- )
-huron-base-1.dowel-relieved flush-1.fp2-pin-relieved mate :as huron-oriented     ( interface interface -- )
+huron-base-1.dowel-round flush-1.fp2-pin-round mate :as huron-located              ( interface interface -- )
+huron-base-1.dowel-relieved flush-1.fp2-pin-relieved mate :as huron-oriented       ( interface interface -- )
 huron-base-1.clamps flush-1.fp2-clamps mate :as huron-clamped                      ( interface interface -- )
 huron-output instance :as huron-output-1                                           ( part -- instance )
-huron-output-1 place :at huron-output-x fp-y huron-output-stack-z :rotate x 90 deg        ( instance -- instance )
+huron-output-1 place :at huron-output-x fp-y huron-output-stack-z :rotate x 90 deg ( instance -- instance )
 huron-output-1.swivel-pivot huron-base-1.swivel-pivot mate :as tilt-pivot          ( interface interface -- )
 huron-output-1.swivel-face huron-base-1.swivel-face mate :as tilt-faces            ( interface interface -- )
-\ §5.8 "a static structural joint when cutting": the clamp bolts lock the tilt at its nominal (the locked-freedom row).
 huron-output-1.tilt-clamp huron-base-1.tilt-clamp mate :as tilt-locked             ( interface interface -- )
-\ ;; GAP: variant :as two-plane — §5.8 "a fully independent two-plane Huron-style carrier": a second swivel member.
-
-\ §5.8, §5.9.4 the powered carrier on the Huron output body (face + bolt circle: fixed), §7.1 "locked Huron faces".
 powered-carrier instance :as carrier-1                                             ( part -- instance )
-carrier-1 place :at carrier-x 0 mm carrier-stack-z                                        ( instance -- instance )
+carrier-1 place :at carrier-x 0 mm carrier-stack-z                                 ( instance -- instance )
 carrier-1.huron-face huron-output-1.carrier-face mate :as carrier-on-huron         ( interface interface -- )
 carrier-1.huron-bolts huron-output-1.carrier-bolts mate :as carrier-bolted         ( interface interface -- )
+\ ;; GAP: variant :as two-plane — §5.8 "a fully independent two-plane Huron-style carrier": a second swivel member (T7.3).
+
+\ The direct-mount mode (§5.8 "a simple fixed Radford base accepting the same cartridges"): the fixed common holder on
+\ footprint 2, the powered carrier bolted on it (face + bolt circle: fixed) — the same carrier, the same cassettes.
+variant :as direct-mount                                                           ( -- )
+common-holder instance :as common-1                                                ( part -- instance )
+common-1 place :at fp2-x fp-y flush-face-z                                         ( instance -- instance )
+common-1.seat flush-1.flush-table mate :as common-seated                           ( interface interface -- )
+common-1.clamps flush-1.fp2-clamps mate :as common-clamped                         ( interface interface -- )
+powered-carrier instance :as carrier-1                                             ( part -- instance )
+carrier-1 place :at fp2-x fp-y common-stack-z                                      ( instance -- instance )
+carrier-1.huron-face common-1.receiver-face mate :as carrier-on-common             ( interface interface -- )
+carrier-1.huron-bolts common-1.carrier-bolts mate :as carrier-bolted               ( interface interface -- )
 
 \ §5.9 the QSM cassette in the receiver: register, face, angular orientation, retention.
 qsm-cassette instance :as qsm-1                                                    ( part -- instance )
@@ -215,19 +229,13 @@ qsm-1.input-pulley carrier-1.motor-pulley mate :as qsm-belt                     
 \ ;; GAP: qsm-1 gear-train :ratios 9 off — §6.1.2 the nine-ratio gearbox; the gear row; inside the tbd cassette.
 
 \ §6.2, §8.2 the grinder cassettes are alternatives in the same receiver, not parts beside the QSM.
-\ ;; GAP: variant :as large-wheel  large-wheel-cassette instance ... mate :as lw-registered — §6.2.2 a swapped cassette.
+\ The cassettes as variants are T7.3's (the T7.2 dispatch: they stay tbd here, in both modes, standing in one place).
 large-wheel-cassette instance :as large-wheel-1                                    ( part -- instance )
 large-wheel-1 place :at cassette-x cassette-y cassette-stack-z                            ( instance -- instance )
 large-wheel-1.register carrier-1.receiver-register mate :as lw-registered          ( interface interface -- )
 large-wheel-1.cassette-face carrier-1.receiver-face mate :as lw-seated             ( interface interface -- )
 small-tool-cassette instance :as small-tool-1                                      ( part -- instance )
 small-tool-1 place :at cassette-x off-machine-y 0 mm                               ( instance -- instance )
-
-\ the direct-mount mode (§5.8): the fixed common holder on the same footprint 2, the Huron's alternative.
-common-holder instance :as common-1                                                ( part -- instance )
-common-1 place :at fp2-x fp-y flush-face-z                                             ( instance -- instance )
-common-1.seat flush-1.flush-table mate :as common-seated                           ( interface interface -- )
-common-1.clamps flush-1.fp2-clamps mate :as common-clamped                         ( interface interface -- )
 
 \ §3.3 Z2: the rear carriage on the rear way (prismatic along x), its cassette seated and clamped (fixed).
 rear-carriage instance :as rear-carriage-1                                         ( part -- instance )
@@ -253,14 +261,18 @@ saddle-1 ga-views front-of balloon :item auto :as saddle-1-balloon              
 cross-slide-1 ga-views front-of balloon :item auto :as cross-slide-1-balloon        ( instance view -- )
 table-1 ga-views front-of balloon :item auto :as table-1-balloon                    ( instance view -- )
 radford-1 ga-views front-of balloon :item auto :as radford-1-balloon                ( instance view -- )
-huron-base-1 ga-views top-of balloon :item auto :as huron-base-1-balloon          ( instance view -- )
-huron-output-1 ga-views front-of balloon :item auto :as huron-output-1-balloon      ( instance view -- )
 carrier-1 ga-views front-of balloon :item auto :as carrier-1-balloon                ( instance view -- )
 qsm-1 ga-views front-of balloon :item auto :as qsm-1-balloon                        ( instance view -- )
 large-wheel-1 ga-views front-of balloon :item auto :as large-wheel-1-balloon        ( instance view -- )
-common-1 ga-views top-of balloon :item auto :as common-1-balloon                  ( instance view -- )
 rear-carriage-1 ga-views front-of balloon :item auto :as rear-carriage-1-balloon    ( instance view -- )
 rear-cassette-1 ga-views front-of balloon :item auto :as rear-cassette-1-balloon    ( instance view -- )
+variant :as huron                                                                  ( -- )
+huron-base-1 ga-views top-of balloon :item auto :as huron-base-1-balloon            ( instance view -- )
+huron-output-1 ga-views front-of balloon :item auto :as huron-output-1-balloon      ( instance view -- )
+
+variant :as direct-mount                                                           ( -- )
+common-1 ga-views front-of balloon :item auto :as common-1-balloon                    ( instance view -- )
+
 ga export :as dxf :to ga-envelopes.dxf                                              ( sheet -- )
 sheet :size A3 :title "Toolroom lathe, envelopes: parts list" :number "TL-GA-000" :revision "-" :date "2026-10-27" :drawn-by "cad-engine" :page "2 of 2" :as ga-bill  ( -- sheet )
 ga-bill bom-table :at 120 mm 180 mm :as parts-list                                   ( sheet -- )

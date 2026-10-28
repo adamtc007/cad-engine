@@ -383,6 +383,7 @@ pub(crate) fn build(
         part_features,
         candidates: Vec::new(),
         liveness: part_liveness,
+        variants: Vec::new(),
     }
 }
 

@@ -117,6 +117,48 @@ fn design(
     out_dir: &Path,
     budget: &Budget,
 ) -> Outcome {
+    // a design of alternatives (`variant`, T7.2): each built as a design of
+    // its own, into a directory of its own; the outcome is the first's, each
+    // under its name beside it, the status the worst of them
+    let alternatives = crate::variant::variants(source);
+    if !alternatives.is_empty() {
+        let mut built: Vec<(String, Outcome)> = alternatives
+            .iter()
+            .map(|(name, src)| {
+                let dir = out_dir.join(format!("variant-{name}"));
+                (name.clone(), design(src, base, kernel, &dir, budget))
+            })
+            .collect();
+        let worst = built
+            .iter()
+            .map(|(_, o)| o.status)
+            .max_by_key(|s| match s {
+                Status::Built => 0,
+                Status::Partial => 1,
+                Status::Failed => 2,
+            })
+            .unwrap_or(Status::Failed);
+        let Some((_, first)) = built.first().cloned() else {
+            return failed_without_a_check(Vec::new());
+        };
+        let mut o = first;
+        o.status = worst;
+        // a variant after the first that failed says so in the outcome's own
+        o.failures.extend(
+            built
+                .iter()
+                .skip(1)
+                .filter(|(_, v)| !v.failures.is_empty())
+                .map(|(name, v)| Failure::Part {
+                    name: format!("variant {name}"),
+                    file: String::new(),
+                    why: "its own build failed".to_owned(),
+                    failures: v.failures.clone(),
+                }),
+        );
+        o.variants = std::mem::take(&mut built);
+        return o;
+    }
     let lexicon = match Lexicon::base() {
         Ok(l) => l,
         Err(e) => return failed_without_a_check(vec![Failure::Lexicon(format!("{e:?}"))]),
@@ -220,6 +262,7 @@ pub(crate) fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outc
         part_features: Vec::new(),
         candidates: Vec::new(),
         liveness: LivenessFacts::default(),
+        variants: Vec::new(),
     }
 }
 
@@ -265,6 +308,7 @@ pub(crate) fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
         part_features: Vec::new(),
         candidates: Vec::new(),
         liveness: LivenessFacts::default(),
+        variants: Vec::new(),
     }
 }
 
@@ -1385,6 +1429,7 @@ pub(crate) fn rounds(
             part_features: Vec::new(),
             candidates: Vec::new(),
             liveness: LivenessFacts::default(),
+            variants: Vec::new(),
         };
         let shown = done.topology.clone();
         return with_candidates(done, shown.as_ref(), &views);

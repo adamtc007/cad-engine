@@ -555,6 +555,11 @@ pub struct Outcome {
     pub(crate) candidates: Vec<crate::candidates::Candidate>,
     /// The liveness ledger, beside the three (T4.2).
     pub(crate) liveness: LivenessFacts,
+    /// A design of alternatives (`variant`, T7.2): each variant by its name,
+    /// built as a design of its own — its instances, mobility, interference
+    /// and bill its own. This outcome is the first's; empty where the design
+    /// has none.
+    pub(crate) variants: Vec<(String, Outcome)>,
 }
 
 /// The liveness ledger (T4.2; V&S, the T4 entry gate), beside the three:
@@ -711,6 +716,12 @@ pub struct RenderFacts {
 }
 
 impl Outcome {
+    /// Each variant of a design of alternatives, by name, as it built (T7.2,
+    /// `variant`); empty where the design has none.
+    pub fn variants(&self) -> &[(String, Outcome)] {
+        &self.variants
+    }
+
     /// The interfaces the part exposes, each with its resolution.
     pub fn interfaces(&self) -> &[InterfaceFacts] {
         &self.interfaces

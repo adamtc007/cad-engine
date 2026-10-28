@@ -35,6 +35,7 @@ mod outcome;
 mod parts;
 mod realise;
 mod rehearse;
+mod variant;
 
 pub mod api {
     //! The engine's surface, grouped (AGENTS rule 14, clusters): building a

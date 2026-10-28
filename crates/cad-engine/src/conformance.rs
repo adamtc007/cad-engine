@@ -845,6 +845,27 @@ pub fn conformance_facts(o: &Outcome, out: &Path) -> ConformanceFacts {
     budget_facts(o, &mut f);
     output_facts(o, out, &mut f);
     inspect_facts(o, out, &mut f);
+    // a design of alternatives (`variant`, T7.2): each variant's facts under
+    // its name, built where it was, its bill named by it
+    let (mut predicted, mut settled, mut contradicted) = (predicted, settled, contradicted);
+    for (name, v) in o.variants() {
+        let vf = conformance_facts(v, &out.join(format!("variant-{name}")));
+        for (k, value) in vf.facts {
+            f.insert(format!("variant.{name}.{k}"), value);
+        }
+        if let Some(bill) = v.assembly().and_then(|a| a.bom.as_ref()) {
+            f.insert(
+                format!("variant.{name}.bill"),
+                bill.iter()
+                    .map(|i| format!("{} {}", i.count, i.part))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            );
+        }
+        predicted = predicted.saturating_add(vf.predicted);
+        settled = settled.saturating_add(vf.settled);
+        contradicted = contradicted.saturating_add(vf.contradicted);
+    }
     ConformanceFacts {
         facts: f,
         predicted,

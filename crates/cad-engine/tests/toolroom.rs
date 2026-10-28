@@ -26,15 +26,21 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
     let o = build_file(&path, out);
     assert_eq!(o.status(), Status::Partial, "{:?}", o.failures());
     assert!(o.failures().is_empty(), "{:?}", o.failures());
+    // T7.2 step 5: two modes on footprint 2, alternatives of one design
+    // (`variant`; S5, the Huron and the common holder in one place before):
+    // the outcome is the first's, `huron`, each beside it by name
+    let names: Vec<&str> = o.variants().iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(names, ["huron", "direct-mount"]);
     let a = o.assembly().expect("the structure's facts");
     // T7.1 (cad-core-025-R4): the bed, the headstock and the spindle are the
     // made parts, the spindle's drive pulley a tbd pressed on its journal;
     // T7.2 step 4 (cad-core-026): the saddle, the cross-slide, the rotary
     // table and the flush table (its own plate, A12) made too: 19 instances
-    assert_eq!((a.dof.instances, a.dof.grounded), (19, 1));
+    // (the huron variant: no common holder)
+    assert_eq!((a.dof.instances, a.dof.grounded), (18, 1));
     // removed: T7.1's 90, the locks (S3c) 92; the flush table fixed on the
     // table's top, the table locked by its quartering index: 98, mobility 10
-    assert_eq!((a.dof.removed, a.dof.mobility), (98, 10));
+    assert_eq!((a.dof.removed, a.dof.mobility), (92, 10));
     let one = |n: &str| {
         a.dof
             .each
@@ -69,7 +75,6 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
     for n in [
         "flush-1",
         "carrier-1",
-        "common-1",
         "qsm-1",
         "large-wheel-1",
         "radford-1",
@@ -108,8 +113,6 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
         ("spindle-1", "pulley-1"),
         ("flush-1", "radford-1"),
         ("flush-1", "huron-base-1"),
-        ("flush-1", "common-1"),
-        ("huron-base-1", "common-1"),
         ("huron-output-1", "carrier-1"),
         ("qsm-1", "large-wheel-1"),
         ("cross-slide-1", "rear-carriage-1"),
@@ -117,7 +120,43 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
     ] {
         assert!(hits.contains(&pair), "{pair:?} in {hits:?}");
     }
-    assert_eq!(hits.len(), 9, "{hits:?}");
+    assert_eq!(hits.len(), 7, "{hits:?}");
+    // each variant builds with its own mobility, interference and bill: the
+    // Huron and the common holder never in one build, the bill naming what
+    // its variant holds
+    let bill = |v: &cad_engine::api::outcome::Outcome| -> Vec<String> {
+        v.assembly()
+            .unwrap()
+            .bom
+            .as_ref()
+            .unwrap()
+            .iter()
+            .map(|i| i.part.clone())
+            .collect()
+    };
+    for (name, v) in o.variants() {
+        let va = v.assembly().unwrap();
+        assert!(v.failures().is_empty(), "{name}: {:?}", v.failures());
+        assert_eq!(va.dof.mobility, 10, "{name}");
+        assert!(
+            !va.interference.iter().any(|i| i.interferes
+                && [i.a.as_str(), i.b.as_str()].contains(&"common-1")
+                && [i.a.as_str(), i.b.as_str()]
+                    .iter()
+                    .any(|x| x.starts_with("huron"))),
+            "{name}"
+        );
+    }
+    let (huron, direct) = (&o.variants()[0].1, &o.variants()[1].1);
+    assert!(
+        bill(huron).contains(&"huron-base".to_owned())
+            && !bill(huron).contains(&"common-holder".to_owned())
+    );
+    assert!(
+        bill(direct).contains(&"common-holder".to_owned())
+            && !bill(direct).contains(&"huron-base".to_owned())
+    );
+    assert_eq!(direct.assembly().unwrap().dof.instances, 17);
     // Z1 swept over its travel (M4, T7.2): built at both ends, all the
     // saddle carries moved with it, the interference read at each
     let ends: Vec<(&str, f64)> = a
