@@ -1,16 +1,36 @@
-\ The cross-slide, a block for the step-3 chain (T7.0a skeleton; brief §3.2): on the saddle's bridge, gibbed on its
-\ rail, the inverted D1-6 socket bored in its top for the rotary table's nose and the six cam tappings round it.
+\ The cross-slide (T7.2 step 4, cad-core-026; brief §3.2): a block slide-length by slide-width, slide-height thick (A6),
+\ on the saddle's bridge and gibbed on its rail (two faces crossing: X, a slide along the line they meet in); in its
+\ top the socket of the inverted D1-6 module nose (A8: ISO 702-2 size 6, the gauge Ø106.375 at the top face, the 1:4
+\ taper on the diameter narrowing 20 down), cut the receiver's way (cad-core-025-R2): a datum plane through the
+\ socket's axis, the section grooved about it, running 1 mm above the top so the cone meets no face of the top; and
+\ round it the quartering index (four on Ø220, A4, lacking.cad OQ3). Frame: the socket's axis is the part's z, its
+\ top z 50; the block runs x -140 to 160, so on the saddle's rail (its gib face at the rail's, x 10 along the saddle)
+\ the socket stands slide-length / 2 along from the saddle's end, at brief.cad's table-centre-x.
 library "brief.cad"                                                 ( -- )
+library "lacking.cad"                                               ( -- )
 xy sketch slide-outline :at 0 mm                                    ( plane -- sketch )
-  -150 mm -120 mm at 300 mm 120 mm rect                             ( point2 w h -- )
+  -140 mm -150 mm at slide-length slide-width rect                  ( point2 w h -- )
 end-sketch                                                          ( sketch -- )
-slide-outline slide-height pad :as slide                                   ( sketch length -- solid )
-xy sketch socket-outline :at 50 mm                                  ( plane -- sketch )
-  0 mm -60 mm at d1-6-gauge circle                                 ( point2 d -- )
+slide-outline slide-height pad :as slide                            ( sketch length -- solid )
+\ the datum plane x 0, through the axis: its origin (0, 0, 25), its u the part's y, its v the part's -z (P3). The
+\ section: the mouth at z 51 (v -26, r 53.3125), the cone down to the floor at z 30 (v -5, r 50.6875: 1:4 on the
+\ diameter, 0.125 on the radius per mm), the axis.
+slide left-of -140 mm plane-at :as socket-plane                     ( faces offset -- plane )
+socket-plane sketch socket-section :at 0 mm                         ( plane -- sketch )
+  0 mm -26 mm at 53.3125 mm -26 mm at line :as mouth                ( point2 point2 -- )
+  53.3125 mm -26 mm at 50.6875 mm -5 mm at line :as cone            ( point2 point2 -- )
+  50.6875 mm -5 mm at 0 mm -5 mm at line :as floor                  ( point2 point2 -- )
+  0 mm -5 mm at 0 mm -26 mm at line :as axis                        ( point2 point2 -- )
 end-sketch                                                          ( sketch -- )
-socket-outline 20 mm to-depth pocket :as socket                     ( sketch terminator -- solid )
+socket-section groove :about y :as socket                           ( sketch -- solid )
+xy sketch index-holes :at 50 mm                                     ( plane -- sketch )
+  110 mm 0 mm at quarter-index-dia circle :as index                 ( point2 d -- )
+  index quarter-index-count polar :about z                          ( element count -- )
+end-sketch                                                          ( sketch -- )
+index-holes 20 mm to-depth pocket :as index-bored                   ( sketch terminator -- solid )
 slide bottom-of expose :kind face :as on-cross-way                                              ( faces -- interface )
 slide left-of expose :kind face :as gib-side                                                    ( faces -- interface )
 slide top-of expose :kind face :as pivot-seat                                                   ( faces -- interface )
-\ ;; GAP: socket walls-of expose :kind taper ... — the D1-6 socket; the cone row.
-socket walls-of expose :kind bore :nominal d1-6-gauge :as pivot-socket                         ( faces -- interface )
+\ the D1-6 socket by its gauge and included angle (`:kind taper`, S4; the bore before it)
+socket.cone face-of expose :kind taper :nominal d1-6-gauge :angle d1-3-taper-angle :as pivot-socket  ( faces -- interface )
+index-bored walls-of expose :kind bolt-circle :nominal quarter-index-dia :count quarter-index-count :pcd quarter-index-pcd :as quarter-index  ( faces -- interface )

@@ -1,30 +1,39 @@
-\ The rotary table (T7.0a skeleton; brief §3.2 "a large, stiff rotary or quartering cross-slide", §5.8 "the
-\ 360-degree rotary cross-slide"): a Ø300 disc on the inverted D1-6 module nose (the T7 dispatch's name; ISO 702-2
-\ size 6: gauge Ø106.375, six cams on a Ø133.4 pcd), its top the face the flush table bolts to. Frame: z the pivot.
+\ The rotary table (T7.2 step 4, cad-core-026; brief §3.2 "a large, stiff rotary or quartering cross-slide", A4
+\ quartering at 90°): a turned part — the inverted D1-6 module nose (A8: ISO 702-2 size 6, the 1:4 taper on the
+\ diameter, Ø101.375 at its end and the gauge Ø106.375 at the disc's underside, 20 long), then the Ø300 disc
+\ table-height thick (A6) whose top the flush table bolts to (eight tapped holes on Ø260); in the underside the D1-6
+\ cams (six on Ø133.4) and the quartering index (four on Ø220, A4, lacking.cad OQ3). Frame: the axis along x from the
+\ nose's end; the solver turns it onto the slide's.
 library "brief.cad"                                                 ( -- )
-xy sketch nose-outline :at -20 mm                                   ( plane -- sketch )
-  origin d1-6-gauge circle                                         ( point2 d -- )
+library "lacking.cad"                                               ( -- )
+xy sketch profile :at 0 mm                                          ( plane -- sketch )
+  origin Ø101.375 mm shoulder :as nose-end                          ( point2 d -- point2 )
+  taper :to d1-6-gauge :over 20 mm :as nose-taper                   ( point2 -- point2 )
+  table-diameter shoulder :as underside                             ( point2 d -- point2 )
+  table-height journal :as rim                                      ( point2 length -- point2 )
+  Ø0 mm shoulder :as top                                            ( point2 d -- point2 )
+  origin line :as axis                                              ( point2 point2 -- )
 end-sketch                                                          ( sketch -- )
-nose-outline 20 mm pad :as pivot-nose                               ( sketch length -- solid )
-xy sketch disc-outline :at 0 mm                                     ( plane -- sketch )
-  origin table-diameter circle                                             ( point2 d -- )
-end-sketch                                                          ( sketch -- )
-disc-outline table-height pad :as disc                                     ( sketch length -- solid )
-disc bottom-of sketch cams :at 0 mm                                 ( faces -- sketch )
+profile revolve :about x :as table                                  ( sketch -- solid )
+table.underside face-of sketch cams :at 0 mm                        ( faces -- sketch )
   66.7 mm 0 mm at Ø14 mm circle :as cam                             ( point2 d -- )
-  cam d1-6-cams polar :about z                                          ( element count -- )
+  cam d1-6-cams polar :about z                                      ( element count -- )
 end-sketch                                                          ( sketch -- )
 cams 20 mm to-depth pocket :as cam-holes                            ( sketch terminator -- solid )
-disc top-of sketch table-bolts :at 0 mm                             ( faces -- sketch )
+table.underside face-of sketch index :at 0 mm                       ( faces -- sketch )
+  110 mm 0 mm at quarter-index-dia circle :as plunger               ( point2 d -- )
+  plunger quarter-index-count polar :about z                        ( element count -- )
+end-sketch                                                          ( sketch -- )
+index 20 mm to-depth pocket :as index-bored                         ( sketch terminator -- solid )
+table.top face-of sketch table-bolts :at 0 mm                       ( faces -- sketch )
   130 mm 0 mm at Ø8.5 mm circle :as bolt                            ( point2 d -- )
   bolt 8 off polar :about z                                         ( element count -- )
 end-sketch                                                          ( sketch -- )
 table-bolts 20 mm to-depth pocket :as table-tapped                  ( sketch terminator -- solid )
-\ ;; GAP: pivot-nose sides-of expose :kind taper :nominal Ø106.375 mm :as pivot-nose — the D1-6 taper; the cone row.
-pivot-nose sides-of expose :kind journal :nominal d1-6-gauge :as nose-journal                  ( faces -- interface )
-disc bottom-of expose :kind face :as pivot-face                                                 ( faces -- interface )
+\ the D1-6 nose by its gauge and included angle (`:kind taper`, S4; a journal before it)
+table.nose-taper face-of expose :kind taper :nominal d1-6-gauge :angle d1-3-taper-angle :as pivot-nose  ( faces -- interface )
+table.underside face-of expose :kind shoulder :nominal table-diameter :as pivot-face             ( faces -- interface )
 cam-holes walls-of expose :kind bolt-circle :nominal Ø14 mm :count d1-6-cams :pcd d1-6-cam-pcd :as pivot-cams  ( faces -- interface )
-disc top-of expose :kind face :as table-seat                                                    ( faces -- interface )
+index-bored walls-of expose :kind bolt-circle :nominal quarter-index-dia :count quarter-index-count :pcd quarter-index-pcd :as quarter-index  ( faces -- interface )
+table.top face-of expose :kind shoulder :nominal table-diameter :as table-seat                   ( faces -- interface )
 table-tapped walls-of expose :kind bolt-circle :nominal Ø8.5 mm :count 8 off :pcd Ø260 mm :as table-studs  ( faces -- interface )
-\ ;; GAP: disc expose :kind axis :as table-axis :at 0 deg 90 deg 180 deg 270 deg — §5.8 "physical precision datums at
-\ ;;      the principal working positions", §3.2 "quartering": cardinal datums on a rotary freedom.

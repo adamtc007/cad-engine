@@ -28,14 +28,13 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
     assert!(o.failures().is_empty(), "{:?}", o.failures());
     let a = o.assembly().expect("the structure's facts");
     // T7.1 (cad-core-025-R4): the bed, the headstock and the spindle are the
-    // made parts, the spindle's drive pulley a tbd pressed on its journal
-    assert_eq!((a.dof.instances, a.dof.grounded), (18, 1));
-    // the cassettes in the receiver: taper and face, fixed (A7, the -R2's
-    // receiver: 80, 16 while the register was a journal in a bore)
-    // the holders on their dowel pairs, fixed (S3: 82, 14 before); the made
-    // three and the pulley: 90 removed, 12 (T7.1); the table's cams and the
-    // tilt's clamp lock their turns (S3c, T7.2): 92, 10
-    assert_eq!((a.dof.removed, a.dof.mobility), (92, 10));
+    // made parts, the spindle's drive pulley a tbd pressed on its journal;
+    // T7.2 step 4 (cad-core-026): the saddle, the cross-slide, the rotary
+    // table and the flush table (its own plate, A12) made too: 19 instances
+    assert_eq!((a.dof.instances, a.dof.grounded), (19, 1));
+    // removed: T7.1's 90, the locks (S3c) 92; the flush table fixed on the
+    // table's top, the table locked by its quartering index: 98, mobility 10
+    assert_eq!((a.dof.removed, a.dof.mobility), (98, 10));
     let one = |n: &str| {
         a.dof
             .each
@@ -44,37 +43,31 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
             .map(|e| (e.dof, e.freedoms.clone(), e.pending))
             .unwrap()
     };
-    let slide = vec!["along the line the faces meet in".to_owned()];
-    let along_x = vec!["along x".to_owned()];
-    let turn = vec!["about the axis".to_owned()];
-    // Z1 and Z2 on the made bed's ways: the slide named on its axis; X on
-    // an envelope: the line the faces meet in
-    for n in ["saddle-1", "rear-carriage-1"] {
-        assert_eq!(one(n), (1, along_x.clone(), true), "{n}");
-    }
-    assert_eq!(one("cross-slide-1"), (1, slide, true));
-    // the spindle in its line-bored bearing: journal and face, revolute about
-    // its own axis, its rear journal verified; nothing of it pending
-    assert_eq!(one("spindle-1"), (1, vec!["about x".to_owned()], false));
-    // the table, the tilt: journal and face, revolute, each locked by the
-    // bolts after it at its nominal, the envelopes' turn between their places
-    // (S3c; C0069 before it, 12 on one pair)
-    // (the output's envelope stands its disc up, :rotate x 90 deg on its
-    // base's frame: that turn is its nominal here)
-    let _ = turn;
-    for (n, at) in [("table-1", "0 deg"), ("huron-output-1", "90 deg")] {
-        assert_eq!(
-            one(n),
-            (0, vec![format!("about the axis, locked at {at}")], true),
-            "{n}"
-        );
-    }
+    let named = |f: &str| vec![f.to_owned()];
+    // Z1 and X on the made parts, named on their axes; Z2 on the made bed's
+    // rear way, an envelope; the spindle in its line-bored bearing
+    assert_eq!(one("saddle-1"), (1, named("along x"), false));
+    assert_eq!(one("cross-slide-1"), (1, named("along y"), false));
+    assert_eq!(one("rear-carriage-1"), (1, named("along x"), true));
+    assert_eq!(one("spindle-1"), (1, named("about x"), false));
+    // the table on the D1-6 nose's taper (revolute), locked by its quartering
+    // index at its nominal (A4); the tilt locked by its clamp (S3c), the
+    // output's envelope standing its disc up, :rotate x 90 deg on its base
+    assert_eq!(
+        one("table-1"),
+        (0, named("about z, locked at 0 deg"), false)
+    );
+    assert_eq!(
+        one("huron-output-1"),
+        (0, named("about the axis, locked at 90 deg"), true)
+    );
     // the made bed and headstock fixed, nothing pending
     for n in ["bed-1", "headstock-1"] {
         assert_eq!(one(n), (0, Vec::new(), false), "{n}");
     }
     // fixed: face and bolts; taper and face; face and a dowel pair; pressed
     for n in [
+        "flush-1",
         "carrier-1",
         "common-1",
         "qsm-1",
@@ -85,27 +78,46 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
     ] {
         assert_eq!(one(n).0, 0, "{n}");
     }
-    // read for interference where they stand: none of bed, headstock and
-    // spindle in another; the pulley's envelope over the spindle's journal
-    // it is pressed on, the alternatives in one place (S5)
+    // read for interference where they stand: none of the made parts in
+    // another; the envelopes over what they are pressed on or stand on (the
+    // pulley on its journal, the holders over the flush table's pins), the
+    // alternatives in one place (S5), and Z2 at x 900 against the slide's end
+    // (design facts at guessed figures)
     let hits: Vec<(&str, &str)> = a
         .interference
         .iter()
         .filter(|i| i.interferes)
         .map(|i| (i.a.as_str(), i.b.as_str()))
         .collect();
-    let made = ["bed-1", "headstock-1", "spindle-1"];
+    let made = [
+        "bed-1",
+        "headstock-1",
+        "spindle-1",
+        "saddle-1",
+        "cross-slide-1",
+        "table-1",
+        "flush-1",
+    ];
     assert!(
         !hits
             .iter()
             .any(|(x, y)| made.contains(x) && made.contains(y)),
         "{hits:?}"
     );
-    assert!(hits.contains(&("spindle-1", "pulley-1")), "{hits:?}");
-    assert!(hits.contains(&("huron-base-1", "common-1")), "{hits:?}");
-    assert!(hits.contains(&("huron-output-1", "carrier-1")), "{hits:?}");
-    assert!(hits.contains(&("qsm-1", "large-wheel-1")), "{hits:?}");
-    assert_eq!(hits.len(), 4, "{hits:?}");
+    for pair in [
+        ("spindle-1", "pulley-1"),
+        ("flush-1", "radford-1"),
+        ("flush-1", "huron-base-1"),
+        ("flush-1", "common-1"),
+        ("huron-base-1", "common-1"),
+        ("huron-output-1", "carrier-1"),
+        ("qsm-1", "large-wheel-1"),
+        ("cross-slide-1", "rear-carriage-1"),
+        ("flush-1", "rear-carriage-1"),
+    ] {
+        assert!(hits.contains(&pair), "{pair:?} in {hits:?}");
+    }
+    assert_eq!(hits.len(), 9, "{hits:?}");
     // Z1 swept over its travel (M4, T7.2): built at both ends, all the
     // saddle carries moved with it, the interference read at each
     let ends: Vec<(&str, f64)> = a

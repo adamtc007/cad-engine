@@ -31,41 +31,17 @@ main-drive expose :kind face :as mount-foot                                     
 main-drive expose :kind bolt-pattern :nominal Ø11 mm :count 4 off :across 100 mm :by 100 mm :as mount-bolts ( part -- interface )
 main-drive expose :kind face :pcd main-motor-pulley :as motor-groove                ( part -- interface )
 
-\ ---- §3.2 the Z1 main saddle: rides the front way, located by its tongue on the way's side. Envelope guessed.
-tbd part :as saddle :envelope saddle-length saddle-width saddle-height              ( -- part )
-saddle expose :kind face :as on-way                                                 ( part -- interface )
-saddle expose :kind face :as tongue-side                                            ( part -- interface )
-saddle expose :kind face :as cross-way                                              ( part -- interface )
-saddle expose :kind face :as cross-way-side                                         ( part -- interface )
-
-\ ---- §3.2 the rotary cross-slide: the brief's one sub-assembly is two members on the board — the slide (X on the
-\ saddle) and the rotary table (360°, §5.8 "the 360-degree rotary cross-slide already provides one horizontal
-\ orientation degree of freedom") — so the mobility can name both. "Rotary or quartering" (§3.2, §8.1): written rotary.
-tbd part :as cross-slide :envelope slide-length slide-width slide-height            ( -- part )
-cross-slide expose :kind face :as on-cross-way                                      ( part -- interface )
-cross-slide expose :kind face :as gib-side                                          ( part -- interface )
-\ The table's pivot: the inverted D1-6 module nose (named by the T7 dispatch's scoreboard, not by the brief): a
-\ D1-6 taper socket up, gauge Ø106.375, its seat face, six cam studs on a Ø133.4 pcd.
-cross-slide expose :kind bore :nominal d1-6-gauge :as pivot-socket                  ( part -- interface )
-cross-slide expose :kind face :as pivot-seat                                        ( part -- interface )
-cross-slide expose :kind bolt-circle :nominal Ø14 mm :pcd d1-6-cam-pcd :count d1-6-cams :as pivot-cams ( part -- interface )
-
-\ §5.4, §5.6 the rotary table: a flush ground table (no T-slots), its blind clamp matrix and the dowel pair of the
-\ common standard (§5.3: an 80 x 90 block, Ø10 dowels, M10 clamps, "current packaging examples"). Ø300 guessed.
-tbd part :as rotary-table :envelope table-diameter table-height                     ( -- part )
-rotary-table expose :kind journal :nominal d1-6-gauge :as pivot-nose                ( part -- interface )
-rotary-table expose :kind face :as pivot-face                                       ( part -- interface )
-rotary-table expose :kind bolt-circle :nominal Ø14 mm :pcd d1-6-cam-pcd :count d1-6-cams :as pivot-cams ( part -- interface )
-\ footprint 1 (the Radford turning holder) and footprint 2 (the Huron holder): one footprint or two is open (§5.3).
-rotary-table expose :kind face :as flush-table                                      ( part -- interface )
-rotary-table expose :kind journal :nominal dowel-dia :fit m6 :as fp1-dowel-round          ( part -- interface )
-rotary-table expose :kind journal :nominal dowel-dia :fit m6 :as fp1-dowel-relieved       ( part -- interface )
-\ §5.6 the clamps tapped M10 (`:thread` on a bolt layout, T7.1 P5; C0010 before it, on a tbd as on a made site).
-rotary-table expose :kind bolt-pattern :nominal clamp-tapping :thread M10x1.5 :count clamp-count :across clamps-across :by clamps-by :as fp1-clamps ( part -- interface )
-rotary-table expose :kind journal :nominal dowel-dia :fit m6 :as fp2-dowel-round          ( part -- interface )
-rotary-table expose :kind journal :nominal dowel-dia :fit m6 :as fp2-dowel-relieved       ( part -- interface )
-rotary-table expose :kind bolt-pattern :nominal clamp-tapping :thread M10x1.5 :count clamp-count :across clamps-across :by clamps-by :as fp2-clamps ( part -- interface )
-\ §5.6 "a standard clamp matrix": one 4-hole feature per footprint position (P6, ruled 2026-10-27), two at 100 mm (A5).
+\ ---- §3.2, §5.4 the Z1 saddle, the cross-slide (X), the rotary table and the flush table: made (T7.2 step 4,
+\ cad-core-026). The saddle rides the front way on its tongue; the cross-slide its bridge, gibbed on its rail; the
+\ table on the inverted D1-6 module nose, a taper both ends (S4) — the taper alone, the turn left (a taper with its
+\ flange face is S4's D1 location, fixed) — quartering (A4) locked by its index of four (lacking.cad OQ3; the six
+\ D1-6 cams meet themselves only at 0° and 180°); the flush table its own ground plate bolted to the rotary member's
+\ top (A12 stands tbd: drawn as a plate, as T7.0a's flush-table.cad is — a replaceable, regrindable ground face, §5.4,
+\ the rotary member's top left as its seat), its two footprints at 100 mm (A5), each four tapped M10 (P5, P6).
+part "saddle.cad" :as saddle                                                        ( -- part )
+part "cross-slide.cad" :as cross-slide                                              ( -- part )
+part "rotary-table.cad" :as rotary-table                                            ( -- part )
+part "flush-table.cad" :as flush-plate                                              ( -- part )
 
 \ ---- §4, §5.3 the Radford-style drop-in turning holder: the common footprint (80 x 90), dowels, clamps.
 tbd part :as radford-holder :envelope footprint-across footprint-by holder-height   ( -- part )
@@ -179,42 +155,43 @@ saddle-1 place :at saddle-x 0 mm way-top :travel z1-travel-from z1-travel-to   (
 saddle-1.on-way bed-1.front-way mate :as saddle-on-way                             ( interface interface -- )
 saddle-1.tongue-side bed-1.front-way-side mate :as saddle-on-rail                  ( interface interface -- )
 
-\ §3.2 X: the cross-slide on the saddle's cross-way, gibbed on its side (prismatic along y).
+\ §3.2 X: the cross-slide on the saddle's cross-way, gibbed on its rail (two faces crossing: prismatic along y).
 cross-slide instance :as cross-slide-1                                             ( part -- instance )
-cross-slide-1 place :at saddle-x 0 mm slide-z                                       ( instance -- instance )
+cross-slide-1 place :at table-centre-x table-centre-y slide-z                      ( instance -- instance )
 cross-slide-1.on-cross-way saddle-1.cross-way mate :as slide-on-saddle             ( interface interface -- )
 cross-slide-1.gib-side saddle-1.cross-way-side mate :as slide-gibbed               ( interface interface -- )
 
-\ §3.2, §5.8 the rotary table on the inverted D1-6 nose: the nose in its socket, its face on the seat (revolute:
-\ the table's turn about z). Then the cams, which lock the turn: the brief's clamped orientation (§5.8).
+\ §3.2, §5.8 the rotary table on the inverted D1-6 nose: the taper in its socket (revolute about the socket's axis);
+\ then the quartering index, which locks the turn at its nominal (the locked-freedom row, S3c; A4 quartering).
 rotary-table instance :as table-1                                                  ( part -- instance )
-table-1 place :at table-centre-x table-centre-y table-z                             ( instance -- instance )
 table-1.pivot-nose cross-slide-1.pivot-socket mate :as table-on-nose               ( interface interface -- )
-table-1.pivot-face cross-slide-1.pivot-seat mate :as table-seated                  ( interface interface -- )
-\ The locked-freedom row (S3c, T7.2): the cams after the turn lock it at its nominal, placing nothing; the mobility
-\ report says `locked at` it, and a place along the turn is that nominal (C0069 before it, 12 on one pair).
-table-1.pivot-cams cross-slide-1.pivot-cams mate :as table-locked                  ( interface interface -- )
+table-1.quarter-index cross-slide-1.quarter-index mate :as table-locked            ( interface interface -- )
+
+\ §5.4 the flush table on the rotary member's top, bolted (face and bolt circle: fixed).
+flush-plate instance :as flush-1                                                   ( part -- instance )
+flush-1.underside table-1.table-seat mate :as flush-seated                         ( interface interface -- )
+flush-1.mount-bolts table-1.table-studs mate :as flush-bolted                      ( interface interface -- )
 
 \ §4, §5.2 the Radford turning holder on footprint 1: primary datum the ground face; secondary the dowel pair (one
 \ round, one relieved, §5.5; pressed in the table, its journals — OQ1(b) on cad-core-025-R2); tertiary the clamp bolts.
 radford-holder instance :as radford-1                                              ( part -- instance )
-radford-1 place :at fp1-x fp-y table-top                                            ( instance -- instance )
-radford-1.seat table-1.flush-table mate :as radford-seated                         ( interface interface -- )
-radford-1.dowel-round table-1.fp1-dowel-round mate :as radford-located             ( interface interface -- )
+radford-1 place :at fp1-x fp-y flush-face-z                                            ( instance -- instance )
+radford-1.seat flush-1.flush-table mate :as radford-seated                         ( interface interface -- )
+radford-1.dowel-round flush-1.fp1-pin-round mate :as radford-located             ( interface interface -- )
 \ §5.5 "one round dowel and one relieved or diamond dowel": the dowel-pair row (T7.1, cad-core-023 S3) — the round
 \ pin locates, the relieved pin takes the turn about it (face and two pins: fixed); the clamps, after them, verified.
-radford-1.dowel-relieved table-1.fp1-dowel-relieved mate :as radford-oriented      ( interface interface -- )
-radford-1.clamps table-1.fp1-clamps mate :as radford-clamped                       ( interface interface -- )
+radford-1.dowel-relieved flush-1.fp1-pin-relieved mate :as radford-oriented      ( interface interface -- )
+radford-1.clamps flush-1.fp1-clamps mate :as radford-clamped                       ( interface interface -- )
 
 \ §5.8 the Huron holder on footprint 2, the same datum stack; then the tilt (swivel faces about the pivot: revolute).
 huron-base instance :as huron-base-1                                               ( part -- instance )
-huron-base-1 place :at fp2-x fp-y table-top                                         ( instance -- instance )
-huron-base-1.seat table-1.flush-table mate :as huron-seated                        ( interface interface -- )
-huron-base-1.dowel-round table-1.fp2-dowel-round mate :as huron-located            ( interface interface -- )
-huron-base-1.dowel-relieved table-1.fp2-dowel-relieved mate :as huron-oriented     ( interface interface -- )
-huron-base-1.clamps table-1.fp2-clamps mate :as huron-clamped                      ( interface interface -- )
+huron-base-1 place :at fp2-x fp-y flush-face-z                                         ( instance -- instance )
+huron-base-1.seat flush-1.flush-table mate :as huron-seated                        ( interface interface -- )
+huron-base-1.dowel-round flush-1.fp2-pin-round mate :as huron-located            ( interface interface -- )
+huron-base-1.dowel-relieved flush-1.fp2-pin-relieved mate :as huron-oriented     ( interface interface -- )
+huron-base-1.clamps flush-1.fp2-clamps mate :as huron-clamped                      ( interface interface -- )
 huron-output instance :as huron-output-1                                           ( part -- instance )
-huron-output-1 place :at huron-output-x fp-y huron-output-z :rotate x 90 deg        ( instance -- instance )
+huron-output-1 place :at huron-output-x fp-y huron-output-stack-z :rotate x 90 deg        ( instance -- instance )
 huron-output-1.swivel-pivot huron-base-1.swivel-pivot mate :as tilt-pivot          ( interface interface -- )
 huron-output-1.swivel-face huron-base-1.swivel-face mate :as tilt-faces            ( interface interface -- )
 \ §5.8 "a static structural joint when cutting": the clamp bolts lock the tilt at its nominal (the locked-freedom row).
@@ -223,13 +200,13 @@ huron-output-1.tilt-clamp huron-base-1.tilt-clamp mate :as tilt-locked          
 
 \ §5.8, §5.9.4 the powered carrier on the Huron output body (face + bolt circle: fixed), §7.1 "locked Huron faces".
 powered-carrier instance :as carrier-1                                             ( part -- instance )
-carrier-1 place :at carrier-x 0 mm carrier-z                                        ( instance -- instance )
+carrier-1 place :at carrier-x 0 mm carrier-stack-z                                        ( instance -- instance )
 carrier-1.huron-face huron-output-1.carrier-face mate :as carrier-on-huron         ( interface interface -- )
 carrier-1.huron-bolts huron-output-1.carrier-bolts mate :as carrier-bolted         ( interface interface -- )
 
 \ §5.9 the QSM cassette in the receiver: register, face, angular orientation, retention.
 qsm-cassette instance :as qsm-1                                                    ( part -- instance )
-qsm-1 place :at cassette-x cassette-y cassette-z                                    ( instance -- instance )
+qsm-1 place :at cassette-x cassette-y cassette-stack-z                                    ( instance -- instance )
 qsm-1.register carrier-1.receiver-register mate :as qsm-registered                 ( interface interface -- )
 qsm-1.cassette-face carrier-1.receiver-face mate :as qsm-seated                    ( interface interface -- )
 \ ;; WAITS T7.1, the dowel-pair row (S3b; C0069 today, 11 on one pair): qsm-1.orient-pin carrier-1.receiver-orient mate :as qsm-oriented
@@ -240,7 +217,7 @@ qsm-1.input-pulley carrier-1.motor-pulley mate :as qsm-belt                     
 \ §6.2, §8.2 the grinder cassettes are alternatives in the same receiver, not parts beside the QSM.
 \ ;; GAP: variant :as large-wheel  large-wheel-cassette instance ... mate :as lw-registered — §6.2.2 a swapped cassette.
 large-wheel-cassette instance :as large-wheel-1                                    ( part -- instance )
-large-wheel-1 place :at cassette-x cassette-y cassette-z                            ( instance -- instance )
+large-wheel-1 place :at cassette-x cassette-y cassette-stack-z                            ( instance -- instance )
 large-wheel-1.register carrier-1.receiver-register mate :as lw-registered          ( interface interface -- )
 large-wheel-1.cassette-face carrier-1.receiver-face mate :as lw-seated             ( interface interface -- )
 small-tool-cassette instance :as small-tool-1                                      ( part -- instance )
@@ -248,9 +225,9 @@ small-tool-1 place :at cassette-x off-machine-y 0 mm                            
 
 \ the direct-mount mode (§5.8): the fixed common holder on the same footprint 2, the Huron's alternative.
 common-holder instance :as common-1                                                ( part -- instance )
-common-1 place :at fp2-x fp-y table-top                                             ( instance -- instance )
-common-1.seat table-1.flush-table mate :as common-seated                           ( interface interface -- )
-common-1.clamps table-1.fp2-clamps mate :as common-clamped                         ( interface interface -- )
+common-1 place :at fp2-x fp-y flush-face-z                                             ( instance -- instance )
+common-1.seat flush-1.flush-table mate :as common-seated                           ( interface interface -- )
+common-1.clamps flush-1.fp2-clamps mate :as common-clamped                         ( interface interface -- )
 
 \ §3.3 Z2: the rear carriage on the rear way (prismatic along x), its cassette seated and clamped (fixed).
 rear-carriage instance :as rear-carriage-1                                         ( part -- instance )
@@ -276,12 +253,12 @@ saddle-1 ga-views front-of balloon :item auto :as saddle-1-balloon              
 cross-slide-1 ga-views front-of balloon :item auto :as cross-slide-1-balloon        ( instance view -- )
 table-1 ga-views front-of balloon :item auto :as table-1-balloon                    ( instance view -- )
 radford-1 ga-views front-of balloon :item auto :as radford-1-balloon                ( instance view -- )
-huron-base-1 ga-views front-of balloon :item auto :as huron-base-1-balloon          ( instance view -- )
+huron-base-1 ga-views top-of balloon :item auto :as huron-base-1-balloon          ( instance view -- )
 huron-output-1 ga-views front-of balloon :item auto :as huron-output-1-balloon      ( instance view -- )
 carrier-1 ga-views front-of balloon :item auto :as carrier-1-balloon                ( instance view -- )
 qsm-1 ga-views front-of balloon :item auto :as qsm-1-balloon                        ( instance view -- )
 large-wheel-1 ga-views front-of balloon :item auto :as large-wheel-1-balloon        ( instance view -- )
-common-1 ga-views front-of balloon :item auto :as common-1-balloon                  ( instance view -- )
+common-1 ga-views top-of balloon :item auto :as common-1-balloon                  ( instance view -- )
 rear-carriage-1 ga-views front-of balloon :item auto :as rear-carriage-1-balloon    ( instance view -- )
 rear-cassette-1 ga-views front-of balloon :item auto :as rear-cassette-1-balloon    ( instance view -- )
 ga export :as dxf :to ga-envelopes.dxf                                              ( sheet -- )
