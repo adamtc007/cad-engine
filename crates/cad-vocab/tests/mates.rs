@@ -527,3 +527,48 @@ cap-1 interface seat housing-1 interface top pressed :as cap-pressed
         "{m}"
     );
 }
+
+/// OQ1(a) on cad-core-025-R2 (2026-10-28): a `bolt-pattern` with no `:by` is
+/// one row of `:count` holes, each `:across` from the next (a slot reading,
+/// no word): a plate's edge bolted to its neighbour's in a line. Two rows
+/// mate when their counts and pitches agree; a row and a rectangle never do.
+#[test]
+fn a_bolt_pattern_with_no_by_is_one_row() {
+    let src = "xy sketch s :at 0 mm
+  origin 100 mm 20 mm rect
+end-sketch
+s 20 mm pad :as plate
+plate top-of expose :kind face :as edge
+plate top-of expose :kind bolt-pattern :nominal Ø11 mm :count 3 off :across 40 mm :as row
+";
+    let r = check(src, &lexicon());
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let row = r.offers().into_iter().find(|o| o.name == "row").unwrap();
+    assert_eq!(
+        row.layout,
+        Some(cad_board::api::assembly::Layout::Row {
+            count: 3,
+            pitch: 40.0
+        })
+    );
+    let mut o = offers();
+    o.insert("strip.cad".to_owned(), r.offers());
+    let mates = |m: &str| {
+        check_assembly(
+            &format!(
+                "{PARTS}part \"strip.cad\" :as strip
+strip instance :as strip-1
+strip instance :as strip-2
+housing-1 ground
+{m}"
+            ),
+            &lexicon(),
+            &Parts::new(),
+            &o,
+        )
+    };
+    let r = mates("strip-1 interface row strip-2 interface row mate :as in-line\n");
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let r = mates("strip-1 interface row housing-1 interface feet mate :as across\n");
+    assert_eq!(codes(&r), ["C0068"], "{:?}", r.problems());
+}

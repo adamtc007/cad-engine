@@ -56,6 +56,9 @@ pub cad_board::api::assembly::Layout::Pattern::by: f64
 pub cad_board::api::assembly::Layout::Pattern::count: u32
 pub cad_board::api::assembly::Layout::Pitch
 pub cad_board::api::assembly::Layout::Pitch::pcd: f64
+pub cad_board::api::assembly::Layout::Row
+pub cad_board::api::assembly::Layout::Row::count: u32
+pub cad_board::api::assembly::Layout::Row::pitch: f64
 impl cad_board::api::assembly::Layout
 pub fn cad_board::api::assembly::Layout::cone(self) -> core::option::Option<f64>
 pub fn cad_board::api::assembly::Layout::pitch(self) -> core::option::Option<f64>

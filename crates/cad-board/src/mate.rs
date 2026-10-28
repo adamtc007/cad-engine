@@ -293,6 +293,7 @@ fn layout_text(l: Layout) -> String {
     match l {
         Layout::Circle { count, pcd, .. } => format!("{count} holes on a Ø{pcd} pitch circle"),
         Layout::Pattern { count, across, by } => format!("{count} holes on {across} × {by}"),
+        Layout::Row { count, pitch } => format!("{count} holes in a row, {pitch} apart"),
         Layout::Pitch { pcd } => format!("a Ø{pcd} pitch circle"),
         Layout::Cone { angle } => format!("a cone of {angle}° included"),
     }
@@ -322,23 +323,42 @@ fn alike(a: Layout, b: Layout) -> bool {
                 by: b2,
             },
         ) => n == m && ((near(a1, a2) && near(b1, b2)) || (near(a1, b2) && near(b1, a2))),
+        (Layout::Row { count: n, pitch: p }, Layout::Row { count: m, pitch: q }) => {
+            n == m && near(p, q)
+        }
         (Layout::Pitch { .. }, Layout::Pitch { .. }) => true,
         (Layout::Cone { angle: a }, Layout::Cone { angle: b }) => near(a, b),
         (
             Layout::Circle { .. },
-            Layout::Pattern { .. } | Layout::Pitch { .. } | Layout::Cone { .. },
+            Layout::Pattern { .. }
+            | Layout::Row { .. }
+            | Layout::Pitch { .. }
+            | Layout::Cone { .. },
         )
         | (
             Layout::Pattern { .. },
-            Layout::Circle { .. } | Layout::Pitch { .. } | Layout::Cone { .. },
+            Layout::Circle { .. } | Layout::Row { .. } | Layout::Pitch { .. } | Layout::Cone { .. },
+        )
+        | (
+            Layout::Row { .. },
+            Layout::Circle { .. }
+            | Layout::Pattern { .. }
+            | Layout::Pitch { .. }
+            | Layout::Cone { .. },
         )
         | (
             Layout::Pitch { .. },
-            Layout::Circle { .. } | Layout::Pattern { .. } | Layout::Cone { .. },
+            Layout::Circle { .. }
+            | Layout::Pattern { .. }
+            | Layout::Row { .. }
+            | Layout::Cone { .. },
         )
         | (
             Layout::Cone { .. },
-            Layout::Circle { .. } | Layout::Pattern { .. } | Layout::Pitch { .. },
+            Layout::Circle { .. }
+            | Layout::Pattern { .. }
+            | Layout::Row { .. }
+            | Layout::Pitch { .. },
         ) => false,
     }
 }
@@ -792,7 +812,7 @@ mod tests {
         let layout = |l: Layout| {
             let kind = match l {
                 Layout::Circle { .. } => InterfaceKind::BoltCircle,
-                Layout::Pattern { .. } => InterfaceKind::BoltPattern,
+                Layout::Pattern { .. } | Layout::Row { .. } => InterfaceKind::BoltPattern,
                 Layout::Pitch { .. } => InterfaceKind::Face,
                 Layout::Cone { .. } => InterfaceKind::Taper,
             };

@@ -97,6 +97,9 @@ pub enum Layout {
     },
     /// `count` holes whose centres span `across` × `by`, in either order.
     Pattern { count: u32, across: f64, by: f64 },
+    /// `count` holes in one line, each `pitch` from the next: a bolt-pattern
+    /// with no `:by` (ruled 2026-10-28 on cad-core-025-R2 OQ1(a)).
+    Row { count: u32, pitch: f64 },
     /// No holes: a face in a groove's mid-plane, and the groove's pitch
     /// circle, of diameter `pcd` (the belt row, cad-core-015 ruling 1).
     Pitch { pcd: f64 },
@@ -108,7 +111,9 @@ pub enum Layout {
 impl Layout {
     fn count(self) -> Option<u32> {
         match self {
-            Layout::Circle { count, .. } | Layout::Pattern { count, .. } => Some(count),
+            Layout::Circle { count, .. }
+            | Layout::Pattern { count, .. }
+            | Layout::Row { count, .. } => Some(count),
             Layout::Pitch { .. } | Layout::Cone { .. } => None,
         }
     }
@@ -117,7 +122,10 @@ impl Layout {
     pub fn pitch(self) -> Option<f64> {
         match self {
             Layout::Pitch { pcd } => Some(pcd),
-            Layout::Circle { .. } | Layout::Pattern { .. } | Layout::Cone { .. } => None,
+            Layout::Circle { .. }
+            | Layout::Pattern { .. }
+            | Layout::Row { .. }
+            | Layout::Cone { .. } => None,
         }
     }
 
@@ -125,7 +133,10 @@ impl Layout {
     pub fn cone(self) -> Option<f64> {
         match self {
             Layout::Cone { angle } => Some(angle),
-            Layout::Circle { .. } | Layout::Pattern { .. } | Layout::Pitch { .. } => None,
+            Layout::Circle { .. }
+            | Layout::Pattern { .. }
+            | Layout::Row { .. }
+            | Layout::Pitch { .. } => None,
         }
     }
 }
@@ -615,6 +626,49 @@ fn on_rectangle(at: &[(f64, f64)], across: f64, by: f64) -> Result<(), Mismatch>
     }
 }
 
+/// Whether the centres lie in one line, each `pitch` from the next.
+fn on_row(at: &[(f64, f64)], pitch: f64) -> Result<(), Mismatch> {
+    let (Some(first), Some(last)) = (at.first(), at.last()) else {
+        return mismatch("holes", "no holes");
+    };
+    // the line through the two centres farthest apart, and each centre's
+    // place along it and off it
+    let far = at
+        .iter()
+        .flat_map(|p| at.iter().map(move |q| (*p, *q)))
+        .fold((*first, *last), |best, (p, q)| {
+            let d = |(a, b): ((f64, f64), (f64, f64))| (b.0 - a.0).hypot(b.1 - a.1);
+            if d((p, q)) > d(best) { (p, q) } else { best }
+        });
+    let (o, e) = far;
+    let length = (e.0 - o.0).hypot(e.1 - o.1);
+    let dir = if length > 0.0 {
+        ((e.0 - o.0) / length, (e.1 - o.1) / length)
+    } else {
+        (1.0, 0.0)
+    };
+    let along = |p: &(f64, f64)| (p.0 - o.0) * dir.0 + (p.1 - o.1) * dir.1;
+    let off = |p: &(f64, f64)| ((p.1 - o.1) * dir.0 - (p.0 - o.0) * dir.1).abs();
+    if !at.iter().all(|p| near(off(p), 0.0)) {
+        return mismatch("centres in one line", "centres off the line");
+    }
+    let mut places: Vec<f64> = at.iter().map(along).collect();
+    places.sort_by(f64::total_cmp);
+    let steps: Vec<f64> = places
+        .windows(2)
+        .filter_map(|w| Some(w.get(1)? - w.first()?))
+        .collect();
+    if steps.iter().all(|s| near(*s, pitch)) {
+        Ok(())
+    } else {
+        let found: Vec<String> = steps.iter().map(|s| mm(*s).to_string()).collect();
+        mismatch(
+            format!("centres {pitch} apart in a row"),
+            format!("centres {} apart", found.join(", ")),
+        )
+    }
+}
+
 /// Whether the centres are equally spaced on a circle of diameter `pcd`, one
 /// of them `first` degrees round from u if that is given.
 fn on_circle(at: &[(f64, f64)], pcd: f64, first: Option<f64>) -> Result<(), Mismatch> {
@@ -815,6 +869,7 @@ impl Interface {
                     .collect();
                 match self.layout {
                     Some(Layout::Pattern { across, by, .. }) => on_rectangle(&at, across, by),
+                    Some(Layout::Row { pitch, .. }) => on_row(&at, pitch),
                     Some(Layout::Circle { pcd, at: from, .. }) => on_circle(&at, pcd, from),
                     Some(Layout::Pitch { .. } | Layout::Cone { .. }) | None => Ok(()),
                 }
@@ -886,6 +941,16 @@ impl Interface {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A row (cad-core-025-R2 OQ1(a)): the centres in one line, each pitch
+    /// from the next, in any order; off the line, or unevenly spaced, not.
+    #[test]
+    fn a_row_is_centres_in_a_line_each_pitch_from_the_next() {
+        assert!(on_row(&[(0.0, 0.0), (80.0, 0.0), (40.0, 0.0)], 40.0).is_ok());
+        assert!(on_row(&[(0.0, 0.0), (30.0, 40.0), (60.0, 80.0)], 50.0).is_ok());
+        assert!(on_row(&[(0.0, 0.0), (40.0, 0.0), (80.0, 1.0)], 40.0).is_err());
+        assert!(on_row(&[(0.0, 0.0), (30.0, 0.0), (80.0, 0.0)], 40.0).is_err());
+    }
 
     /// A thread is `M` or `Tr`, its major diameter, `x`, its pitch (T6.3);
     /// anything else is refused saying what one is, and a pitch of 0 too.

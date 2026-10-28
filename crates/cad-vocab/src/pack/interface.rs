@@ -303,7 +303,9 @@ impl Machine<'_> {
         // mate, what it leaves out is open (ruled 2026-10-27 on cad-core-023 S1)
         let (required, may): (&[&str], &[&str]) = match kind {
             InterfaceKind::BoltCircle => (&["count", "pcd"], &["at"]),
-            InterfaceKind::BoltPattern => (&["count", "across", "by"], &[]),
+            // with no :by, one row of :count holes :across apart (ruled
+            // 2026-10-28 on cad-core-025-R2 OQ1(a))
+            InterfaceKind::BoltPattern => (&["count", "across"], &["by"]),
             // a groove's pitch circle, the face in its mid-plane (the belt
             // row, cad-core-015 ruling 1)
             InterfaceKind::Face => (&[], &["pcd"]),
@@ -445,9 +447,17 @@ impl Machine<'_> {
                         at: named_num(named, "at"),
                     })
             }
-            InterfaceKind::BoltPattern => count
-                .zip(named_num(named, "across").zip(named_num(named, "by")))
-                .map(|(count, (across, by))| Layout::Pattern { count, across, by }),
+            InterfaceKind::BoltPattern => {
+                count
+                    .zip(named_num(named, "across"))
+                    .map(|(count, across)| match named_num(named, "by") {
+                        Some(by) => Layout::Pattern { count, across, by },
+                        None => Layout::Row {
+                            count,
+                            pitch: across,
+                        },
+                    })
+            }
             InterfaceKind::Face => named_num(named, "pcd").map(|pcd| Layout::Pitch { pcd }),
             InterfaceKind::Taper => named_num(named, "angle").map(|angle| Layout::Cone { angle }),
             InterfaceKind::Journal
