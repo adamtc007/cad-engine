@@ -29,6 +29,14 @@
   :gloss "a solid read from the STEP file named, relative to this one, and named by :as: a body of its own with no history, its faces named only by adopting them; its content is hashed as a part's is"
   :example "import \"cap.step\" :as cap")
 
+; density (T7.3; ruled at entry, standing ruling 2): a part's nominal, as `expose :nominal` is an interface's; no freedoms, nothing on the board
+(word density
+  :inputs [(rho density)]
+  :outputs []
+  :op density
+  :gloss "the material density of this part, in kg/m3: the part's nominal, from which the kernel's volume and centre of volume become a mass and a centre of mass, the part's alone and summed through its instances in an assembly's report; an imported body, which has no history to say it, takes it at `adopt :density`"
+  :example "7850 kg/m3 density")
+
 (word fuse
   :inputs [(base solid) (tool solid)]
   :outputs [(solid solid)]

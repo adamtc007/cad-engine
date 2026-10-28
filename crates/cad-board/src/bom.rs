@@ -234,6 +234,7 @@ mod tests {
                 max: [1.0; 3],
             },
             volume,
+            mass: None,
             interfaces: Vec::new(),
             assembly: assembly.map(Box::new),
         })

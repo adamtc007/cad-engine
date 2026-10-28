@@ -131,6 +131,7 @@ shp = body.Shape
 R("body.valid", shp.isValid())
 R("body.solids", len(shp.Solids))
 R("body.volume", round(shp.Volume, 4))
+R("body.coms", ";".join(f"{s.Volume:.6f}:{s.CenterOfMass.x:.6f},{s.CenterOfMass.y:.6f},{s.CenterOfMass.z:.6f}" for s in shp.Solids))
 bb = shp.BoundBox
 R("body.bbox", f"{bb.XLength:.4f},{bb.YLength:.4f},{bb.ZLength:.4f}")
 R("body.bounds", f"{bb.XMin:.4f},{bb.YMin:.4f},{bb.ZMin:.4f},{bb.XMax:.4f},{bb.YMax:.4f},{bb.ZMax:.4f}")

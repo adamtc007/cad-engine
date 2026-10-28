@@ -98,6 +98,8 @@ pub struct Report {
     pub(crate) section_views: Vec<(cad_board::api::drawing::ViewId, Loc)>,
     /// Each `frame-at`, placed where the mates left the instances (T7.3).
     pub(crate) frames: Vec<cad_board::api::assembly::FrameFacts>,
+    /// The part's density in kg/m³, from `density` or an `adopt :density`.
+    pub(crate) density: Option<f64>,
 }
 
 /// A part made in a file of its own, as `part` names it: the file as written
@@ -277,6 +279,12 @@ impl Report {
     /// Each frame `frame-at` named, in the order written, placed where the
     /// mates left the instances; one whose interfaces are not yet known is
     /// not here (Law 12).
+    /// The part's density in kg/m³ (T7.3): what `density` said, or an
+    /// import's `adopt :density`; `None` where the part states none.
+    pub fn density(&self) -> Option<f64> {
+        self.density
+    }
+
     pub fn frames(&self) -> &[cad_board::api::assembly::FrameFacts] {
         &self.frames
     }
@@ -563,6 +571,7 @@ fn run_all<'a>(
         sheet_views: m.sheet_views,
         section_views: m.section_views.clone(),
         frames: m.frames,
+        density: m.density,
     }
 }
 
@@ -1385,7 +1394,13 @@ fn named_params(items: &[String]) -> Option<Vec<Param>> {
         let ty = Ty::parse(ty).filter(|t| {
             matches!(
                 t,
-                Ty::Length | Ty::Diameter | Ty::Angle | Ty::Count | Ty::Point2 | Ty::Points
+                Ty::Length
+                    | Ty::Diameter
+                    | Ty::Angle
+                    | Ty::Count
+                    | Ty::Density
+                    | Ty::Point2
+                    | Ty::Points
             )
         })?;
         if params.iter().any(|p| p.label == label) {
@@ -1412,6 +1427,8 @@ fn unknown_literals(ty: Ty) -> Vec<Literal> {
         vec![lit(Unit::Deg, false)]
     } else if ty == Ty::Count {
         vec![lit(Unit::Off, false)]
+    } else if ty == Ty::Density {
+        vec![lit(Unit::Density, false)]
     } else {
         vec![lit(Unit::Mm, ty == Ty::Diameter)]
     }
@@ -1641,6 +1658,8 @@ pub(crate) struct Machine<'a> {
     /// The variant this text is (`variant :as <name>`, T7.3): one design of
     /// alternatives is checked variant by variant, each its own text.
     pub(crate) variant: Option<String>,
+    /// The part's density in kg/m³ (`density`, or `adopt :density`).
+    pub(crate) density: Option<f64>,
     /// Each `frame-at` as written, resolved once the mates have placed the
     /// instances (T7.3): the name, the axis and the face (an instance and the
     /// name of its interface each), the offset and where.
@@ -1819,6 +1838,7 @@ impl<'a> Machine<'a> {
             variant: None,
             frame_specs: Vec::new(),
             frames: Vec::new(),
+            density: None,
             assembly_drawn: Vec::new(),
             sections_through: Vec::new(),
             sheet_views: Vec::new(),
@@ -3091,6 +3111,7 @@ impl<'a> Machine<'a> {
                 | Op::Library
                 | Op::Let
                 | Op::Variant
+                | Op::Density
                 | Op::FrameAt
                 | Op::Import
                 | Op::Adopt
@@ -3353,8 +3374,20 @@ impl<'a> Machine<'a> {
                 Some(Vec::new())
             }
             Op::FrameAt => self.frame_at(args, named, label, loc),
+            Op::Density => {
+                if let [
+                    Slot {
+                        value: Value::Num(rho),
+                        ..
+                    },
+                ] = args
+                {
+                    self.density = Some(*rho);
+                }
+                Some(Vec::new())
+            }
             Op::Import => self.import(e, name, label, loc),
-            Op::Adopt => self.adopt(e, args, label, loc),
+            Op::Adopt => self.adopt(e, args, named, label, loc),
             Op::Instance => self.instance(e, args, label, loc),
             Op::Place => self.place(args, named, loc),
             Op::InterfaceOf => self.interface_of(e, args, name, loc),

@@ -1755,6 +1755,7 @@ mod tests {
                 complete: true,
                 envelope: BoundingBox { min: [0.0; 3], max },
                 volume: 1.0,
+                mass: None,
                 interfaces,
                 assembly: None,
             }),

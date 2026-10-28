@@ -328,6 +328,7 @@ pub fn cad_vocab::api::check::QueryItem::fmt(&self, &mut core::fmt::Formatter<'_
 pub struct cad_vocab::api::check::Report
 impl cad_vocab::api::check::Report
 pub fn cad_vocab::api::check::Report::board(&self) -> &cad_board::board::Board
+pub fn cad_vocab::api::check::Report::density(&self) -> core::option::Option<f64>
 pub fn cad_vocab::api::check::Report::errored(&self) -> &[cad_vocab::api::check::ErroredSketch]
 pub fn cad_vocab::api::check::Report::exposed(&self) -> &[cad_board::interface::InterfaceId]
 pub fn cad_vocab::api::check::Report::frames(&self) -> &[cad_board::assembly::FrameFacts]
@@ -613,6 +614,7 @@ pub cad_vocab::api::read::Ty::Assembly
 pub cad_vocab::api::read::Ty::Axis
 pub cad_vocab::api::read::Ty::Corner
 pub cad_vocab::api::read::Ty::Count
+pub cad_vocab::api::read::Ty::Density
 pub cad_vocab::api::read::Ty::Diameter
 pub cad_vocab::api::read::Ty::DimensionKind
 pub cad_vocab::api::read::Ty::DimensionSide

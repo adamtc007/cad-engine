@@ -131,7 +131,7 @@ pub mod api {
     pub mod assembly {
         pub use crate::assembly::{
             BoundingBox, CylinderSite, DrivenFacts, Envelope, FrameFacts, FreedomFacts, Instance,
-            InstanceFact, InstanceId, InterfaceGeometry, Part, PartFacts, PartInterface,
+            InstanceFact, InstanceId, InterfaceGeometry, MassFacts, Part, PartFacts, PartInterface,
             PartSource, Placement, PlaneSite, Prediction, SubAssemblyFacts,
         };
         pub use crate::bom::{Bom, BomId, BomItemFacts, TABLE_SCALE};

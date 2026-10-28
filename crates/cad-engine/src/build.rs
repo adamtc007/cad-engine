@@ -257,6 +257,7 @@ pub(crate) fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outc
         problems: rep.problems().to_vec(),
         features: Vec::new(),
         kernel: None,
+        density: rep.density(),
         unpredicted: rep.unpredicted(),
         settled: rep.settled().to_vec(),
         errored: rep.errored().to_vec(),
@@ -301,6 +302,7 @@ pub(crate) fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
         board: Board::new(),
         features: Vec::new(),
         kernel: None,
+        density: None,
         unpredicted: 0,
         settled: Vec::new(),
         errored: Vec::new(),
@@ -325,6 +327,34 @@ pub(crate) fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
     }
 }
 
+/// The centre of a body's volume from its solids' `volume:x,y,z`, joined by
+/// `;`: the volume-weighted mean (a compound has no centre of its own, and
+/// the script decides nothing, Law 3).
+fn centre_of(solids: &str) -> Option<[f64; 3]> {
+    let each: Vec<(f64, [f64; 3])> = solids
+        .split(';')
+        .filter_map(|s| {
+            let (v, c) = s.split_once(':')?;
+            let c: Vec<f64> = c.split(',').filter_map(|x| x.parse().ok()).collect();
+            match c.as_slice() {
+                [x, y, z] => Some((v.parse().ok()?, [*x, *y, *z])),
+                _ => None,
+            }
+        })
+        .collect();
+    let total: f64 = each.iter().map(|(v, _)| v).sum();
+    if each.is_empty() || total <= 0.0 {
+        return None;
+    }
+    let at = |i: usize| {
+        each.iter()
+            .map(|(v, c)| v * c.get(i).copied().unwrap_or(0.0))
+            .sum::<f64>()
+            / total
+    };
+    Some([at(0), at(1), at(2)])
+}
+
 fn kernel_facts(r: &KernelReport) -> Option<KernelFacts> {
     let bbox: Vec<f64> = r
         .get("body.bbox")?
@@ -335,6 +365,7 @@ fn kernel_facts(r: &KernelReport) -> Option<KernelFacts> {
         valid: r.get("body.valid")? == "True",
         solids: r.get("body.solids")?.parse().ok()?,
         volume: r.get("body.volume")?.parse().ok()?,
+        centre: r.get("body.coms").and_then(|c| centre_of(c)),
         bbox: [*bbox.first()?, *bbox.get(1)?, *bbox.get(2)?],
         bounds: r.get("body.bounds").and_then(|b| bounds(b)),
         version: r.get("kernel.version").cloned(),
@@ -1424,6 +1455,7 @@ pub(crate) fn rounds(
             exports,
             queries: rep.queries().to_vec(),
             kernel: kernel_facts(&report),
+            density: rep.density(),
             features,
             problems,
             unpredicted: rep.unpredicted(),

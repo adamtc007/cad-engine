@@ -1646,6 +1646,7 @@ fn made_part(
                 max: [w as f64, d as f64, h as f64],
             },
             volume: (w * d * h) as f64,
+            mass: None,
             interfaces,
             assembly: None,
         },

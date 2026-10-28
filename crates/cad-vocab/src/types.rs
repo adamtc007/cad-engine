@@ -137,10 +137,12 @@ pub enum Ty {
     /// lengths along a slide, angles about a turn (`:travel 300 mm 900 mm`,
     /// M4): only as a named value.
     Travel,
+    /// A material's density, `7850 kg/m3` (T7.3): a part's nominal.
+    Density,
 }
 
 impl Ty {
-    pub(crate) const ALL: [Ty; 42] = [
+    pub(crate) const ALL: [Ty; 43] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -183,6 +185,7 @@ impl Ty {
         Ty::Points,
         Ty::Thread,
         Ty::Travel,
+        Ty::Density,
     ];
 
     pub(crate) fn name(self) -> &'static str {
@@ -229,6 +232,7 @@ impl Ty {
             Ty::Points => "[point2…]",
             Ty::Thread => "thread",
             Ty::Travel => "travel",
+            Ty::Density => "density",
         }
     }
 
@@ -305,7 +309,8 @@ impl Ty {
             | Ty::Element
             | Ty::Points
             | Ty::Thread
-            | Ty::Travel => None,
+            | Ty::Travel
+            | Ty::Density => None,
         }
     }
 
@@ -420,6 +425,8 @@ pub(crate) enum Unit {
     Off,
     /// A drawing scale, `1:2`: the ratio is its own unit.
     Ratio,
+    /// A density in kilograms to the cubic metre, `7850 kg/m3`.
+    Density,
 }
 
 impl Unit {
@@ -428,6 +435,7 @@ impl Unit {
             "mm" => Some(Unit::Mm),
             "deg" => Some(Unit::Deg),
             "off" => Some(Unit::Off),
+            "kg/m3" => Some(Unit::Density),
             _ => None,
         }
     }
@@ -450,6 +458,7 @@ impl Literal {
             (Unit::Deg, true | false) => Ty::Angle,
             (Unit::Off, true | false) => Ty::Count,
             (Unit::Ratio, true | false) => Ty::Scale,
+            (Unit::Density, true | false) => Ty::Density,
         }
     }
 }

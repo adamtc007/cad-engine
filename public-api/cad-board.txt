@@ -428,6 +428,16 @@ pub fn cad_board::api::assembly::InterfaceId::fmt(&self, &mut core::fmt::Formatt
 impl core::hash::Hash for cad_board::api::assembly::InterfaceId
 pub fn cad_board::api::assembly::InterfaceId::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::assembly::InterfaceId
+pub struct cad_board::api::assembly::MassFacts
+pub cad_board::api::assembly::MassFacts::centre: cad_board::api::shape::Vec3
+pub cad_board::api::assembly::MassFacts::kg: f64
+impl core::clone::Clone for cad_board::api::assembly::MassFacts
+pub fn cad_board::api::assembly::MassFacts::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::assembly::MassFacts
+pub fn cad_board::api::assembly::MassFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::assembly::MassFacts
+pub fn cad_board::api::assembly::MassFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::assembly::MassFacts
 pub struct cad_board::api::assembly::Mate
 impl cad_board::api::assembly::Mate
 pub fn cad_board::api::assembly::Mate::belt(&self) -> core::option::Option<f64>
@@ -534,6 +544,7 @@ pub cad_board::api::assembly::PartFacts::complete: bool
 pub cad_board::api::assembly::PartFacts::envelope: cad_board::api::assembly::BoundingBox
 pub cad_board::api::assembly::PartFacts::hash: alloc::string::String
 pub cad_board::api::assembly::PartFacts::interfaces: alloc::vec::Vec<cad_board::api::assembly::PartInterface>
+pub cad_board::api::assembly::PartFacts::mass: core::option::Option<cad_board::api::assembly::MassFacts>
 pub cad_board::api::assembly::PartFacts::volume: f64
 impl core::clone::Clone for cad_board::api::assembly::PartFacts
 pub fn cad_board::api::assembly::PartFacts::clone(&self) -> Self

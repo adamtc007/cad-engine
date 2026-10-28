@@ -2,7 +2,7 @@
 
 use cad_board::api::core::Ops;
 use cad_board::api::{
-    assembly::{BomItemFacts, BoundingBox, FrameFacts, InterfaceId, Placement},
+    assembly::{BomItemFacts, BoundingBox, FrameFacts, InterfaceId, MassFacts, Placement},
     board::{Board, Facts, Word},
     core::{Collision, Entry, Outline, Standing},
     drawing::DimensionId,
@@ -115,6 +115,8 @@ pub struct KernelFacts {
     pub valid: bool,
     pub solids: u32,
     pub volume: f64,
+    /// The centre of the body's volume in the part's frame, in mm.
+    pub centre: Option<[f64; 3]>,
     /// Bounding box lengths in x, y, z, in mm.
     pub bbox: [f64; 3],
     /// The bounding box itself, its least and greatest corners, in mm: a
@@ -317,6 +319,9 @@ pub struct InstanceFacts {
     pub state: String,
     pub bbox: Option<BoundingBox>,
     pub volume: Option<f64>,
+    /// Its mass and centre of mass where it stands, from its part's (T7.3);
+    /// `None` where the part states no density or is a placeholder.
+    pub mass: Option<MassFacts>,
 }
 
 /// The assembly as a whole, from the kernel: how many instances its document
@@ -346,6 +351,11 @@ pub struct AssemblyFacts {
     /// Each frame `frame-at` named, placed where the mates left the
     /// instances (T7.3).
     pub frames: Vec<FrameFacts>,
+    /// The mass and centre of mass of the made instances that state a density,
+    /// summed through the instances (T7.3); `None` where none states one.
+    pub mass: Option<MassFacts>,
+    /// The made instances that state no density, which the mass leaves out.
+    pub massless: Vec<String>,
 }
 
 /// One end of a freedom's travel (`place :travel`, M4): the instance, the
@@ -507,6 +517,8 @@ pub struct Outcome {
     pub(crate) board: Board,
     pub(crate) features: Vec<FeatureFacts>,
     pub(crate) kernel: Option<KernelFacts>,
+    /// The density the part stated, kg/m³ (T7.3).
+    pub(crate) density: Option<f64>,
     /// Features at the end with neither a prediction nor a kernel fact. A feature
     /// the board could not predict but the kernel settled is counted under
     /// `settled`, never here. Never silent: zero on a clean build.
@@ -761,6 +773,21 @@ impl Outcome {
 
     pub fn kernel(&self) -> Option<&KernelFacts> {
         self.kernel.as_ref()
+    }
+
+    /// The part's mass and where its centre lies in its own frame: the
+    /// kernel's volume and centre of volume at the density the part stated
+    /// (T7.3); `None` where it states none or the kernel said no centre.
+    /// An assembly's is the sum through its instances.
+    pub fn mass(&self) -> Option<MassFacts> {
+        if let Some(a) = self.assembly() {
+            return a.mass;
+        }
+        let (k, rho) = (self.kernel()?, self.density?);
+        Some(MassFacts {
+            kg: k.volume * rho * 1e-9,
+            centre: k.centre?,
+        })
     }
 
     /// Features at the end with neither a prediction nor a kernel fact. A feature

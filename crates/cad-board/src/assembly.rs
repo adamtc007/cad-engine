@@ -195,6 +195,16 @@ pub struct FrameFacts {
     pub axis: Vec3,
 }
 
+/// A mass and where its centre lies (T7.3): in kilograms and in mm, in the
+/// frame of what it belongs to (a part's own; an assembly's). Read from the
+/// kernel's volume and centre of volume and a part's density, never
+/// estimated; a body with no density has none (Law 12).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MassFacts {
+    pub kg: f64,
+    pub centre: Vec3,
+}
+
 /// An axis with its first clear component positive, so that it reads the
 /// same whichever way it was turned to (as a part's own build reports one).
 pub(crate) fn signed(a: Vec3) -> Vec3 {
@@ -286,6 +296,9 @@ pub struct PartFacts {
     pub complete: bool,
     pub envelope: BoundingBox,
     pub volume: f64,
+    /// Its mass and centre of mass in its own frame, where it states a
+    /// density (`density`, or an import's `adopt :density`); `None` where not.
+    pub mass: Option<MassFacts>,
     pub interfaces: Vec<PartInterface>,
     /// For a sub-assembly (a part file that names parts of its own): what its
     /// own build recorded of it as an assembly; `None` for a part.

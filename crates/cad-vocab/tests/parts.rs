@@ -69,6 +69,7 @@ fn a_parts_facts_are_the_ones_its_build_recorded() {
             max: [120.0, 80.0, 60.0],
         },
         volume: 488_000.0,
+        mass: None,
         interfaces: Vec::new(),
         assembly: None,
     };

@@ -226,10 +226,11 @@
   :inputs [(faces faces)]
   :outputs [(faces faces)]
   :labels true
+  :optional [(density density)]
   :op adopt
   :binds adopt
-  :gloss "name faces of an imported solid by :as, in the import's scope (`cap.od`): what the selectors before it found, found again by them whenever the file changes, Resolved or Lost by name"
-  :example "cap faces-of Ø40 mm of-diameter adopt :as od")
+  :gloss "name faces of an imported solid by :as, in the import's scope (`cap.od`): what the selectors before it found, found again by them whenever the file changes, Resolved or Lost by name; an import has no history to state its material, so the body's :density (kg/m3) is given here"
+  :example "cap faces-of Ø40 mm of-diameter adopt :as od :density 7850 kg/m3")
 
 (word union
   :inputs [(faces faces) (more faces)]

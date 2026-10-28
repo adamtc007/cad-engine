@@ -293,7 +293,7 @@ pub fn read(src: &str) -> Read {
                         None => {
                             out.problems.push(Problem::new(
                                 ProblemKind::BadUnit(format!(
-                                    "`{unit}` is not a unit; units are mm and deg"
+                                    "`{unit}` is not a unit; units are mm, deg and kg/m3"
                                 )),
                                 loc,
                             ));
@@ -456,7 +456,7 @@ fn number(sc: &mut Scan, out: &mut Read, value: Option<f64>, diameter: bool, sta
         Some(_) => Unit::parse(&sc.run()),
     };
     match unit {
-        Some(Unit::Deg | Unit::Off) if diameter => {
+        Some(Unit::Deg | Unit::Off | Unit::Density) if diameter => {
             out.problems.push(Problem::new(
                 ProblemKind::BadUnit("a diameter `Ø` is a length in mm, not an angle".to_owned()),
                 sc.loc_from(start),

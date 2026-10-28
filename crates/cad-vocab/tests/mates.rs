@@ -444,6 +444,7 @@ fn a_mate_on_an_unresolved_interface_of_a_made_part_is_pending() {
                 max: [40.0, 40.0, 200.0],
             },
             volume: 1.0,
+            mass: None,
             interfaces: offers()["shaft.cad"].clone(),
             assembly: None,
         },
@@ -695,6 +696,7 @@ fn a_frame_is_where_an_axis_meets_a_face_moved_along_its_normal() {
             max: [60.0, 60.0, 50.0],
         },
         volume: 1.0,
+        mass: None,
         interfaces,
         assembly: None,
     };

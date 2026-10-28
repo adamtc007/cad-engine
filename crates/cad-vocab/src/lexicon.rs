@@ -86,6 +86,8 @@ pub(crate) enum Op {
     /// `frame-at`: a named frame on the assembly, a point and two directions
     /// from an axis and a face of the instances (T7.3).
     FrameAt,
+    /// `density`: the part's material density, its nominal (T7.3).
+    Density,
     /// `import`: a solid read from a file, a body of its own (T4.3).
     Import,
     /// `adopt`: a name for faces of an import (T4.3).
@@ -250,6 +252,7 @@ impl Op {
             "let" => Some(Op::Let),
             "variant" => Some(Op::Variant),
             "frame-at" => Some(Op::FrameAt),
+            "density" => Some(Op::Density),
             "instance" => Some(Op::Instance),
             "place" => Some(Op::Place),
             "interface" => Some(Op::InterfaceOf),
@@ -725,7 +728,7 @@ mod tests {
         BASE.to_vec()
     }
 
-    const BASE: [&str; 83] = [
+    const BASE: [&str; 84] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -773,6 +776,7 @@ mod tests {
         "place",
         "variant",
         "frame-at",
+        "density",
         "interface",
         "mate",
         "pressed",
@@ -978,6 +982,8 @@ mod tests {
             "variant",
             // a named frame on the assembly: a point and two directions
             "frame-at",
+            // a part's material: a nominal on the report
+            "density",
         ];
         for e in l.entries() {
             let name = e.name.as_str();

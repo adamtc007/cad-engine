@@ -383,6 +383,12 @@ fn part_facts(o: &Outcome, f: &mut BTreeMap<String, String>) {
         let [x, y, z] = k.bbox;
         f.insert("body.bbox".to_owned(), format!("{x:.4},{y:.4},{z:.4}"));
     }
+    // the part's mass at its stated density, T7.3: a part with none has no fact
+    if o.assembly().is_none()
+        && let Some(m) = o.mass()
+    {
+        f.insert("body.mass".to_owned(), mass_line(m));
+    }
     // the liveness ledger (T4.2): the standings and the steps the kernel
     // settled, never the wall-clock (a fact of the machine, not the build)
     let l = o.liveness();
@@ -414,6 +420,12 @@ fn part_facts(o: &Outcome, f: &mut BTreeMap<String, String>) {
     }
 }
 
+/// A mass and its centre as a fact: kilograms to six places, mm to four.
+fn mass_line(m: cad_board::api::assembly::MassFacts) -> String {
+    let [x, y, z] = m.centre;
+    format!("{:.6} kg at {x:.4},{y:.4},{z:.4}", m.kg)
+}
+
 /// An assembly: each instance's link, the whole, and its own ledgers.
 fn assembly_facts(o: &Outcome, f: &mut BTreeMap<String, String>) {
     for i in o.instances() {
@@ -427,8 +439,18 @@ fn assembly_facts(o: &Outcome, f: &mut BTreeMap<String, String>) {
                 i.volume
             ),
         );
+        if let Some(m) = i.mass {
+            f.insert(format!("instance.{}.mass", i.name), mass_line(m));
+        }
     }
     if let Some(a) = o.assembly() {
+        // the mass summed through the instances (T7.3), and what it leaves out
+        if let Some(m) = a.mass {
+            f.insert("mass".to_owned(), mass_line(m));
+        }
+        if !a.massless.is_empty() {
+            f.insert("mass.left-out".to_owned(), a.massless.join(" "));
+        }
         f.insert(
             "assembly".to_owned(),
             format!(

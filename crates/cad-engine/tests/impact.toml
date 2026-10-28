@@ -222,6 +222,10 @@ files = []
 examples = []
 files = []
 
+[tests."cad-engine/mass"]
+examples = ["spigot-cap.step"]
+files = []
+
 [tests."cad-engine/naming"]
 examples = ["bearing-shell.cad", "drive-cap.cad", "headstock-housing.cad", "headstock.cad", "nose-cap.cad", "shop.cad", "spindle-in-shell.cad", "spindle.cad"]
 files = []

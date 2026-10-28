@@ -21,7 +21,9 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use cad_board::api::{
-    assembly::{BomId, BoundingBox, InstanceId, MateId, NECESSARY_NOT_SUFFICIENT, PartSource},
+    assembly::{
+        BomId, BoundingBox, InstanceId, MassFacts, MateId, NECESSARY_NOT_SUFFICIENT, PartSource,
+    },
     board::{Board, BoardError},
     drawing::{BalloonFact, BalloonId, BomTableId, DimensionFact, DimensionId, SheetId, ViewId},
     select::Resolution,
@@ -366,6 +368,7 @@ pub(crate) fn build(
         exports: drawn.exports,
         queries: rep.queries().iter().cloned().chain(nested).collect(),
         kernel: kernel_facts,
+        density: None,
         features: Vec::new(),
         problems: rep.problems().to_vec(),
         unpredicted: rep.unpredicted(),
@@ -863,6 +866,8 @@ fn read(
         ));
     }
     let (mut total, mut predicted_total) = (0.0, 0.0);
+    let mut masses: Vec<MassFacts> = Vec::new();
+    let mut massless: Vec<String> = Vec::new();
     for id in ids.iter().copied() {
         let (Some(i), Some(p)) = (board.get(id), board.part_of(id).and_then(|p| board.get(p)))
         else {
@@ -878,6 +883,7 @@ fn read(
                 state: PENDING.to_owned(),
                 bbox: None,
                 volume: None,
+                mass: None,
             });
             continue;
         };
@@ -932,6 +938,16 @@ fn read(
                 }
             }
         }
+        // its part's mass, stood where the instance is (T7.3)
+        let mass = match p.source() {
+            PartSource::Made { facts: Some(f), .. } => f.mass.map(|m| stood(m, link)),
+            PartSource::Made { facts: None, .. } | PartSource::Tbd { .. } => None,
+        };
+        match mass {
+            Some(m) => masses.push(m),
+            None if !p.is_tbd() => massless.push(i.name().to_owned()),
+            None => {}
+        }
         out.push(InstanceFacts {
             name: i.name().to_owned(),
             part: p.name().to_owned(),
@@ -940,6 +956,7 @@ fn read(
             state,
             bbox,
             volume,
+            mass,
         });
     }
     if failures.is_empty() && (total - predicted_total).abs() > volume_tol(predicted_total) {
@@ -1054,11 +1071,61 @@ fn read(
                 tables: Vec::new(),
                 travel: Vec::new(),
                 frames: Vec::new(),
+                mass: summed(&masses),
+                massless,
             },
         ))
     } else {
         Err(failures)
     }
+}
+
+/// A part's mass and centre stood where its instance is: turned `angle`
+/// degrees about `axis` (Rodrigues), then moved to `at`, as the link lowers it.
+fn stood(m: MassFacts, link: &cad_lower::api::assembly::Link) -> MassFacts {
+    let [x, y, z] = m.centre;
+    let n = link.axis.iter().map(|c| c * c).sum::<f64>().sqrt();
+    let k = if n > 1e-12 {
+        link.axis.map(|c| c / n)
+    } else {
+        [0.0, 0.0, 1.0]
+    };
+    let (s, c) = link.angle.to_radians().sin_cos();
+    let v = [x, y, z];
+    let dot: f64 = k.iter().zip(&v).map(|(a, b)| a * b).sum();
+    let [kx, ky, kz] = k;
+    let cross = [ky * z - kz * y, kz * x - kx * z, kx * y - ky * x];
+    let turned = [
+        v[0] * c + cross[0] * s + k[0] * dot * (1.0 - c),
+        v[1] * c + cross[1] * s + k[1] * dot * (1.0 - c),
+        v[2] * c + cross[2] * s + k[2] * dot * (1.0 - c),
+    ];
+    MassFacts {
+        kg: m.kg,
+        centre: [
+            turned[0] + link.at[0],
+            turned[1] + link.at[1],
+            turned[2] + link.at[2],
+        ],
+    }
+}
+
+/// The masses summed, their centre the mass-weighted mean; `None` for none.
+fn summed(ms: &[MassFacts]) -> Option<MassFacts> {
+    let kg: f64 = ms.iter().map(|m| m.kg).sum();
+    if ms.is_empty() || kg <= 0.0 {
+        return None;
+    }
+    let at = |i: usize| -> f64 {
+        ms.iter()
+            .map(|m| m.kg * m.centre.get(i).copied().unwrap_or(0.0))
+            .sum::<f64>()
+            / kg
+    };
+    Some(MassFacts {
+        kg,
+        centre: [at(0), at(1), at(2)],
+    })
 }
 
 /// The mates, in the order written, with their fits: `solved` where the
@@ -1168,6 +1235,7 @@ fn facts_of(instances: &[InstanceFacts], a: &AssemblyFacts, r: &Report) -> Kerne
         valid: true,
         solids: u32::try_from(boxes.len()).unwrap_or(u32::MAX),
         volume: a.volume,
+        centre: a.mass.map(|m| m.centre),
         bbox: union.map_or([0.0; 3], |b| each(b.max, b.min, |hi, lo| hi - lo)),
         bounds: union,
         version: r.get("kernel.version").cloned(),

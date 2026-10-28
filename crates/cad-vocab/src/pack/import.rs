@@ -7,7 +7,7 @@
 //! found in the import's scope (`cap.od`), found again by them whenever the
 //! file changes, Resolved or Lost by name (Law 10).
 
-use crate::check::{Machine, Mode, Slot, Value, file_refusal};
+use crate::check::{Machine, Mode, Named, Slot, Value, file_refusal, named_num};
 use crate::lexicon::Entry;
 use crate::problem::ProblemKind;
 use crate::program::{FeatureItem, Item};
@@ -146,6 +146,7 @@ impl Machine<'_> {
         &mut self,
         e: &Entry,
         args: &[Slot],
+        named: &[Named],
         label: Option<String>,
         loc: Loc,
     ) -> Option<Vec<Value>> {
@@ -179,6 +180,10 @@ impl Machine<'_> {
             );
             return None;
         };
+        // an imported body has no history to state its material: it takes its density here
+        if let Some(rho) = named_num(named, "density") {
+            self.density = Some(rho);
+        }
         let path = format!("{}.{label}", self.board.label(import).unwrap_or("?"));
         if let Some(clash) = self.clash(&path) {
             self.problem(clash, loc);

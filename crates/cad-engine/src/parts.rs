@@ -83,6 +83,7 @@ pub(crate) fn part_facts(o: &Outcome, src: &str) -> Option<PartFacts> {
         complete: o.status() == Status::Built,
         envelope: k.bounds?,
         volume: k.volume,
+        mass: o.mass(),
         interfaces,
         assembly: None,
     })
@@ -106,6 +107,7 @@ pub(crate) fn sub_facts(o: &Outcome, src: &str) -> Option<PartFacts> {
         complete: o.status() == Status::Built,
         envelope: k.bounds?,
         volume: a.volume,
+        mass: o.mass(),
         interfaces: board
             .iter::<InterfaceId>()
             .into_iter()
