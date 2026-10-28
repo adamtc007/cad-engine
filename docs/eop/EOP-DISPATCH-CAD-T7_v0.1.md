@@ -139,3 +139,11 @@ Step 0e accepted: the two-state revolve is fixed where the ruling said — a sla
 2. **OQ2: as drawn, a design fact for the owner's brief** — the 160 swivel face and the Ø120 clamp circle do not fit §5.3's 80 × 90 footprint; the base cheek overhangs and reaches the Radford at the 100 mm pitch. Neither the footprint (A14) nor the pitch (A5) is changed by a session; the sheets show it and the owner rules it in the brief's revision record (OQ to the owner: grow the footprint, grow the pitch, or shrink the swivel).
 3. **OQ3: go** — -R3 from step 2 (`frame-at`), the made file's Huron seated and locked at its entry (deviation 2).
 
+## Rulings on cad-core-027-R3 (2026-10-28) — step 2 done; a STOP; "go" given
+
+Step 2 accepted: `frame-at` with its op (83 words), the common TCP proven — two frames on two parts, resolved through the mates, one point to four places (§5.8's "each cassette owns its transform", shown); the TCP on the tilt axis; the two swivel axes 52.20 apart (so §5.8's "fixed displacement" is 328.82 from the table's axis, not zero). Deviations 1–4 accepted.
+1. **OQ1: as guessed** — the gauge length 220 is a brief figure the brief lacks; it enters brief.cad as `;; tbd A15` (the session moves it at step 3's entry).
+2. **OQ2: a design fact for the owner's brief, not a lexicon matter.** The TCP is 130 above the spindle's centre (the Huron pivot 110 over the flush face, the face 380 over the floor, the spindle at 360); the earlier 70 was the Radford tool point's figure, not the Huron's. The brief has no stack budget (A6); this number is what the design says it needs. No `let` changes by a session.
+3. **OQ3: a frame is not a board node** — it is a fact derived from board nodes (faces, axes) and carried in the report, as sections and travels are; Law 11's memory is the nodes the frame is read from.
+4. **OQ4: go** — -R4 from step 3 (`density`).
+
