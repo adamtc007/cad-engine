@@ -1,164 +1,876 @@
 # conformance facts: every examples/toolroom-lathe/*.cad built on kernel 1.1.4 (20260928 (Git shallow)), OCCT 7.8.1, set hash d597c48ccbdc87e8, chain hash cb16fe94bd2dae59, pinned substrate/1.1.4.json
 # example	key	value (scripts/conformance.sh --record)
+bed	assembly	4 instances, volume 18500979.4642, dof AssemblyDofFacts { instances: 4, grounded: 1, removed: 18, mobility: 0, pending: 0, after: [("front-wall-seated", 15), ("front-wall-located", 13), ("front-wall-oriented", 12), ("front-wall-tied", 12), ("rear-wall-seated", 9), ("rear-wall-located", 7), ("rear-wall-oriented", 6), ("rear-wall-tied", 6), ("top-on-front", 3), ("top-located", 1), ("top-oriented", 0), ("top-tied-front", 0), ("top-on-rear", 0), ("top-located-rear", 0), ("top-oriented-rear", 0), ("top-tied-rear", 0)], each: [InstanceDofFacts { name: "bottom-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "front-wall-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "rear-wall-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "top-1", dof: 0, freedoms: [], pending: false }], nested: [], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 bed	body.bbox	1200.0000,200.0000,210.0000
-bed	body.solids	1
+bed	body.solids	4
 bed	body.valid	true
-bed	body.volume	18684645.8458
-bed	fcstd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-bed	fcstd.Document.xml	9a044b95c7492093
-bed	fcstd.Part.Shape.Map.txt	79ff249132dc4446
-bed	fcstd.Part.Shape.brp	23e7cee191fe234b
-bed	fcstd.StringHasher.Table.txt	604490ad1a7a050c
-bed	fcstd.bottom_outline.InternalShape.brp	cbf29ce484222325
-bed	fcstd.bottom_outline.Shape.Map.txt	b224c5fbfef0d9db
-bed	fcstd.bottom_outline.Shape.brp	6ca9753684a73f9a
-bed	fcstd.bottom_plate.AddSubShape.Map.txt	00a12442944d6cca
-bed	fcstd.bottom_plate.AddSubShape.brp	af2e4406b971ab79
-bed	fcstd.bottom_plate.Shape.Map.txt	8a9f73ed463437d0
-bed	fcstd.bottom_plate.Shape.brp	ae3e4f41181e6024
-bed	fcstd.bottom_plate.SuppressedShape.brp	cbf29ce484222325
-bed	fcstd.drive_tapped_hole.AddSubShape.Map.txt	6f8b42c11986d75f
-bed	fcstd.drive_tapped_hole.AddSubShape.brp	de70a98e7592d3fb
-bed	fcstd.drive_tapped_hole.Shape.Map.txt	77d075ddb8d33034
-bed	fcstd.drive_tapped_hole.Shape.brp	cdea88bd1d530d21
-bed	fcstd.drive_tapped_hole.SuppressedShape.brp	cbf29ce484222325
-bed	fcstd.drive_tapped_spot_spot.InternalShape.brp	cbf29ce484222325
-bed	fcstd.drive_tapped_spot_spot.Shape.Map.txt	5bc809c9c1792bff
-bed	fcstd.drive_tapped_spot_spot.Shape.brp	81e70c3ba9068898
-bed	fcstd.end_plate.AddSubShape.Map.txt	1c9ad4f4610229a3
-bed	fcstd.end_plate.AddSubShape.brp	78aaaa3103a6fa03
-bed	fcstd.end_plate.Shape.Map.txt	d2956944d40d9f2a
-bed	fcstd.end_plate.Shape.brp	fa3627018ad88364
-bed	fcstd.end_plate.SuppressedShape.brp	cbf29ce484222325
-bed	fcstd.end_plate_outline.InternalShape.brp	cbf29ce484222325
-bed	fcstd.end_plate_outline.Shape.Map.txt	bed97fd07a00f6e5
-bed	fcstd.end_plate_outline.Shape.brp	ff472e348e9e909e
-bed	fcstd.front_wall.AddSubShape.Map.txt	5c9b741990584b6a
-bed	fcstd.front_wall.AddSubShape.brp	a0430efd2d65fce0
-bed	fcstd.front_wall.Shape.Map.txt	22602320c262c9fd
-bed	fcstd.front_wall.Shape.brp	d5df3eb54a7086e0
-bed	fcstd.front_wall.SuppressedShape.brp	cbf29ce484222325
-bed	fcstd.front_wall_outline.InternalShape.brp	cbf29ce484222325
-bed	fcstd.front_wall_outline.Shape.Map.txt	8e15a866c64d5977
-bed	fcstd.front_wall_outline.Shape.brp	2d58be8617d94cc8
-bed	fcstd.front_way_outline.InternalShape.brp	cbf29ce484222325
-bed	fcstd.front_way_outline.Shape.Map.txt	9aa5870d8d052ff1
-bed	fcstd.front_way_outline.Shape.brp	a7f3e7edd0d87ccc
-bed	fcstd.front_way_strip.AddSubShape.Map.txt	c3686dacda429833
-bed	fcstd.front_way_strip.AddSubShape.brp	8d30f83be864d7f2
-bed	fcstd.front_way_strip.Shape.Map.txt	7f2420d3a740fac0
-bed	fcstd.front_way_strip.Shape.brp	05027309532725b5
-bed	fcstd.front_way_strip.SuppressedShape.brp	cbf29ce484222325
-bed	fcstd.headstock_tapped_hole.AddSubShape.Map.txt	e371fd313b32ef33
-bed	fcstd.headstock_tapped_hole.AddSubShape.brp	51a095130fd55dd8
-bed	fcstd.headstock_tapped_hole.Shape.Map.txt	ad3213b15fd51489
-bed	fcstd.headstock_tapped_hole.Shape.brp	aea95ae929da0d91
-bed	fcstd.headstock_tapped_hole.SuppressedShape.brp	cbf29ce484222325
-bed	fcstd.headstock_tapped_spot_spot.InternalShape.brp	cbf29ce484222325
-bed	fcstd.headstock_tapped_spot_spot.Shape.Map.txt	21f92f3c85219f81
-bed	fcstd.headstock_tapped_spot_spot.Shape.brp	e25c1a02f6e8611a
-bed	fcstd.rear_wall.AddSubShape.Map.txt	4ab490ac55a8a670
-bed	fcstd.rear_wall.AddSubShape.brp	fc3769c09c2f3d57
-bed	fcstd.rear_wall.Shape.Map.txt	87c9fe637e365595
-bed	fcstd.rear_wall.Shape.brp	845716c73d7a058e
-bed	fcstd.rear_wall.SuppressedShape.brp	cbf29ce484222325
-bed	fcstd.rear_wall_outline.InternalShape.brp	cbf29ce484222325
-bed	fcstd.rear_wall_outline.Shape.Map.txt	5204dcee89a7d92b
-bed	fcstd.rear_wall_outline.Shape.brp	77c92957cc570a52
-bed	fcstd.rear_way_outline.InternalShape.brp	cbf29ce484222325
-bed	fcstd.rear_way_outline.Shape.Map.txt	7ff2d4bbd06051df
-bed	fcstd.rear_way_outline.Shape.brp	f801dded8c9ef138
-bed	fcstd.rear_way_strip.AddSubShape.Map.txt	f9bd36133baed708
-bed	fcstd.rear_way_strip.AddSubShape.brp	a494ac2b2d9bae4e
-bed	fcstd.rear_way_strip.Shape.Map.txt	a14e5e030d209d99
-bed	fcstd.rear_way_strip.Shape.brp	818cd735893eeca3
-bed	fcstd.rear_way_strip.SuppressedShape.brp	cbf29ce484222325
-bed	fcstd.top_outline.InternalShape.brp	cbf29ce484222325
-bed	fcstd.top_outline.Shape.Map.txt	ab908aef841e133f
-bed	fcstd.top_outline.Shape.brp	ce26667b9001cc91
-bed	fcstd.top_plate.AddSubShape.Map.txt	7e16eda6adf0e692
-bed	fcstd.top_plate.AddSubShape.brp	4ee7de89b7eba6a5
-bed	fcstd.top_plate.Shape.Map.txt	25d8b964dd33cebb
-bed	fcstd.top_plate.Shape.brp	6ebe0e41f94c18d1
-bed	fcstd.top_plate.SuppressedShape.brp	cbf29ce484222325
-bed	feature.bottom-plate	predicted (8,12,6,6,1,0) solids 1
-bed	feature.drive-tapped.hole	settled (40,60,29,36,1,0) solids 1
-bed	feature.end-plate	settled (16,24,10,10,1,0) solids 1
-bed	feature.front-wall	settled (12,18,8,8,1,0) solids 1
-bed	feature.front-way-strip	settled (30,45,22,27,1,0) solids 1
-bed	feature.headstock-tapped.hole	settled (24,36,19,24,1,0) solids 1
-bed	feature.rear-wall	settled (16,24,10,10,1,0) solids 1
-bed	feature.rear-way-strip	settled (36,54,25,30,1,0) solids 1
-bed	feature.top-plate	settled (16,24,11,12,1,0) solids 1
-bed	inspect.agrees	yes
-bed	inspect.bbox	1200.0000,200.0000,210.0000
-bed	inspect.counts	(40,60,29,36,1,0) solids 1
-bed	inspect.faces	cylinder 6, plane 23
-bed	inspect.seams	6
-bed	inspect.step.bottom-plate.agrees	yes
-bed	inspect.step.bottom-plate.counts	(8,12,6,6,1,0) solids 1
-bed	inspect.step.bottom-plate.faces	plane 6
-bed	inspect.step.bottom-plate.seams	0
-bed	inspect.step.bottom-plate.volume	4800000.0000
-bed	inspect.step.drive-tapped.hole.agrees	yes
-bed	inspect.step.drive-tapped.hole.counts	(40,60,29,36,1,0) solids 1
-bed	inspect.step.drive-tapped.hole.faces	cylinder 6, plane 23
-bed	inspect.step.drive-tapped.hole.seams	6
-bed	inspect.step.drive-tapped.hole.volume	18684645.8458
-bed	inspect.step.end-plate.agrees	yes
-bed	inspect.step.end-plate.counts	(16,24,10,10,1,0) solids 1
-bed	inspect.step.end-plate.faces	plane 10
-bed	inspect.step.end-plate.seams	0
-bed	inspect.step.end-plate.volume	12992000.0000
-bed	inspect.step.front-wall.agrees	yes
-bed	inspect.step.front-wall.counts	(12,18,8,8,1,0) solids 1
-bed	inspect.step.front-wall.faces	plane 8
-bed	inspect.step.front-wall.seams	0
-bed	inspect.step.front-wall.volume	8640000.0000
-bed	inspect.step.front-way-strip.agrees	yes
-bed	inspect.step.front-way-strip.counts	(30,45,22,27,1,0) solids 1
-bed	inspect.step.front-way-strip.faces	cylinder 4, plane 18
-bed	inspect.step.front-way-strip.seams	4
-bed	inspect.step.front-way-strip.volume	18237097.2305
-bed	inspect.step.headstock-tapped.hole.agrees	yes
-bed	inspect.step.headstock-tapped.hole.counts	(24,36,19,24,1,0) solids 1
-bed	inspect.step.headstock-tapped.hole.faces	cylinder 4, plane 15
-bed	inspect.step.headstock-tapped.hole.seams	4
-bed	inspect.step.headstock-tapped.hole.volume	17787097.2305
-bed	inspect.step.rear-wall.agrees	yes
-bed	inspect.step.rear-wall.counts	(16,24,10,10,1,0) solids 1
-bed	inspect.step.rear-wall.faces	plane 10
-bed	inspect.step.rear-wall.seams	0
-bed	inspect.step.rear-wall.volume	12480000.0000
-bed	inspect.step.rear-way-strip.agrees	yes
-bed	inspect.step.rear-way-strip.counts	(36,54,25,30,1,0) solids 1
-bed	inspect.step.rear-way-strip.faces	cylinder 4, plane 21
-bed	inspect.step.rear-way-strip.seams	4
-bed	inspect.step.rear-way-strip.volume	18687097.2305
-bed	inspect.step.top-plate.agrees	yes
-bed	inspect.step.top-plate.counts	(16,24,11,12,1,0) solids 1
-bed	inspect.step.top-plate.faces	plane 11
-bed	inspect.step.top-plate.seams	0
-bed	inspect.step.top-plate.volume	17792000.0000
-bed	inspect.volume	18684645.8458
-bed	interface.drive-end	resolved to Face5, merged: the feature's face fused with one made before it on its plane
-bed	interface.front-way	resolved to Face6
-bed	interface.front-way-side	resolved to Face11
-bed	interface.headstock-bolts	resolved to Face19 Face20 Face21 Face22
-bed	interface.headstock-seat	resolved to Face8
-bed	interface.rear-way	resolved to Face9
-bed	interface.rear-way-side	resolved to Face10
-bed	kernel_budget	3/200 shared 0 repeated 1
-bed	liveness	resolved 16 ambiguous 0 lost 0 pending 0 needs-rehearsal 8
-bed	needs-rehearsal.drive-tapped.hole	NeedsRehearsal(BooleanWithBase)
-bed	needs-rehearsal.end-plate	NeedsRehearsal(BooleanWithBase)
-bed	needs-rehearsal.front-wall	NeedsRehearsal(BooleanWithBase)
-bed	needs-rehearsal.front-way-strip	NeedsRehearsal(BooleanWithBase)
-bed	needs-rehearsal.headstock-tapped.hole	NeedsRehearsal(BooleanWithBase)
-bed	needs-rehearsal.rear-wall	NeedsRehearsal(BooleanWithBase)
-bed	needs-rehearsal.rear-way-strip	NeedsRehearsal(BooleanWithBase)
-bed	needs-rehearsal.top-plate	NeedsRehearsal(BooleanWithBase)
+bed	body.volume	18500979.4642
+bed	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
+bed	fcstd.Assembly.FCStd.Document.xml	594db24d703e101a
+bed	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
+bed	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
+bed	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
+bed	fcstd.Assembly.FCStd.PlacementList3	e4bc59d9252bfa4d
+bed	fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
+bed	fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
+bed	fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
+bed	fcstd.Assembly.FCStd.ScaleList3	e4bc59d9252bfa4d
+bed	fcstd.bed-bottom/Part.FCStd.Document.xml	eabdcebca8948860
+bed	fcstd.bed-bottom/Part.FCStd.Part.Shape.Map.txt	6c9596f9520c3e26
+bed	fcstd.bed-bottom/Part.FCStd.Part.Shape.brp	4195b43a550a2490
+bed	fcstd.bed-bottom/Part.FCStd.StringHasher.Table.txt	e99cc4bf62c53c8c
+bed	fcstd.bed-bottom/Part.FCStd.drive_tapped_hole.AddSubShape.Map.txt	583a6cd6f1ad1cd4
+bed	fcstd.bed-bottom/Part.FCStd.drive_tapped_hole.AddSubShape.brp	35901c10d4143097
+bed	fcstd.bed-bottom/Part.FCStd.drive_tapped_hole.Shape.Map.txt	8a36da1cb53b655a
+bed	fcstd.bed-bottom/Part.FCStd.drive_tapped_hole.Shape.brp	efe204b6a858a52c
+bed	fcstd.bed-bottom/Part.FCStd.drive_tapped_hole.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-bottom/Part.FCStd.drive_tapped_spot_spot.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-bottom/Part.FCStd.drive_tapped_spot_spot.Shape.Map.txt	3642e5feb2a69791
+bed	fcstd.bed-bottom/Part.FCStd.drive_tapped_spot_spot.Shape.brp	10625f5aaa0e27af
+bed	fcstd.bed-bottom/Part.FCStd.end_outline.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-bottom/Part.FCStd.end_outline.Shape.Map.txt	8e15a866c64d5977
+bed	fcstd.bed-bottom/Part.FCStd.end_outline.Shape.brp	ff472e348e9e909e
+bed	fcstd.bed-bottom/Part.FCStd.end_plate.AddSubShape.Map.txt	5c9b741990584b6a
+bed	fcstd.bed-bottom/Part.FCStd.end_plate.AddSubShape.brp	78aaaa3103a6fa03
+bed	fcstd.bed-bottom/Part.FCStd.end_plate.Shape.Map.txt	de5545dd63c3406f
+bed	fcstd.bed-bottom/Part.FCStd.end_plate.Shape.brp	dc73985bf4bab015
+bed	fcstd.bed-bottom/Part.FCStd.end_plate.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-bottom/Part.FCStd.front_relieved_outline.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-bottom/Part.FCStd.front_relieved_outline.Shape.Map.txt	2000e3493ec3561c
+bed	fcstd.bed-bottom/Part.FCStd.front_relieved_outline.Shape.brp	1d0e9434feae2bdd
+bed	fcstd.bed-bottom/Part.FCStd.front_relieved_pin.AddSubShape.Map.txt	c067122f907cb2c0
+bed	fcstd.bed-bottom/Part.FCStd.front_relieved_pin.AddSubShape.brp	62c6eb2a0bca67c1
+bed	fcstd.bed-bottom/Part.FCStd.front_relieved_pin.Shape.Map.txt	fe094ba59ccfc3e9
+bed	fcstd.bed-bottom/Part.FCStd.front_relieved_pin.Shape.brp	59544aa06d1f3166
+bed	fcstd.bed-bottom/Part.FCStd.front_relieved_pin.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-bottom/Part.FCStd.front_round_outline.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-bottom/Part.FCStd.front_round_outline.Shape.Map.txt	a2ab1460c3c2d77e
+bed	fcstd.bed-bottom/Part.FCStd.front_round_outline.Shape.brp	77368d3606b18ce7
+bed	fcstd.bed-bottom/Part.FCStd.front_round_pin.AddSubShape.Map.txt	532f7bfcc0811b8d
+bed	fcstd.bed-bottom/Part.FCStd.front_round_pin.AddSubShape.brp	b6fcd3cdab34a3fc
+bed	fcstd.bed-bottom/Part.FCStd.front_round_pin.Shape.Map.txt	18aaf599d93c89ee
+bed	fcstd.bed-bottom/Part.FCStd.front_round_pin.Shape.brp	1fafc52a67860189
+bed	fcstd.bed-bottom/Part.FCStd.front_round_pin.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-bottom/Part.FCStd.front_tie_holes.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-bottom/Part.FCStd.front_tie_holes.Shape.Map.txt	57a0544e8068f038
+bed	fcstd.bed-bottom/Part.FCStd.front_tie_holes.Shape.brp	3cea08510af1141d
+bed	fcstd.bed-bottom/Part.FCStd.front_tied.AddSubShape.Map.txt	6de366d8719bd08b
+bed	fcstd.bed-bottom/Part.FCStd.front_tied.AddSubShape.brp	d5c4864ed31c02c5
+bed	fcstd.bed-bottom/Part.FCStd.front_tied.Shape.Map.txt	8218d0f4fa933066
+bed	fcstd.bed-bottom/Part.FCStd.front_tied.Shape.brp	972eb95323ba467c
+bed	fcstd.bed-bottom/Part.FCStd.front_tied.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-bottom/Part.FCStd.plate.AddSubShape.Map.txt	00a12442944d6cca
+bed	fcstd.bed-bottom/Part.FCStd.plate.AddSubShape.brp	af2e4406b971ab79
+bed	fcstd.bed-bottom/Part.FCStd.plate.Shape.Map.txt	8a9f73ed463437d0
+bed	fcstd.bed-bottom/Part.FCStd.plate.Shape.brp	ae3e4f41181e6024
+bed	fcstd.bed-bottom/Part.FCStd.plate.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-bottom/Part.FCStd.plate_outline.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-bottom/Part.FCStd.plate_outline.Shape.Map.txt	b224c5fbfef0d9db
+bed	fcstd.bed-bottom/Part.FCStd.plate_outline.Shape.brp	6ca9753684a73f9a
+bed	fcstd.bed-bottom/Part.FCStd.rear_relieved_outline.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-bottom/Part.FCStd.rear_relieved_outline.Shape.Map.txt	a7a430795d25e2a4
+bed	fcstd.bed-bottom/Part.FCStd.rear_relieved_outline.Shape.brp	c948578700cd7ba3
+bed	fcstd.bed-bottom/Part.FCStd.rear_relieved_pin.AddSubShape.Map.txt	a111b300b99278cf
+bed	fcstd.bed-bottom/Part.FCStd.rear_relieved_pin.AddSubShape.brp	b3942f912143cdc7
+bed	fcstd.bed-bottom/Part.FCStd.rear_relieved_pin.Shape.Map.txt	8cbbf8f6b13557a7
+bed	fcstd.bed-bottom/Part.FCStd.rear_relieved_pin.Shape.brp	25141f9a8b9df7ad
+bed	fcstd.bed-bottom/Part.FCStd.rear_relieved_pin.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-bottom/Part.FCStd.rear_round_outline.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-bottom/Part.FCStd.rear_round_outline.Shape.Map.txt	1d87762376e9dc02
+bed	fcstd.bed-bottom/Part.FCStd.rear_round_outline.Shape.brp	839c8832553418f9
+bed	fcstd.bed-bottom/Part.FCStd.rear_round_pin.AddSubShape.Map.txt	25cbce4a47c604cb
+bed	fcstd.bed-bottom/Part.FCStd.rear_round_pin.AddSubShape.brp	a6c169e44b7f24d0
+bed	fcstd.bed-bottom/Part.FCStd.rear_round_pin.Shape.Map.txt	4d6f14d390e96fbb
+bed	fcstd.bed-bottom/Part.FCStd.rear_round_pin.Shape.brp	388d1b9f03e20523
+bed	fcstd.bed-bottom/Part.FCStd.rear_round_pin.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-bottom/Part.FCStd.rear_tie_holes.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-bottom/Part.FCStd.rear_tie_holes.Shape.Map.txt	021eb3d068b4806a
+bed	fcstd.bed-bottom/Part.FCStd.rear_tie_holes.Shape.brp	fd4adfab2b2f63cc
+bed	fcstd.bed-bottom/Part.FCStd.rear_tied.AddSubShape.Map.txt	27c7a346fc8a6ed2
+bed	fcstd.bed-bottom/Part.FCStd.rear_tied.AddSubShape.brp	4c5d93099a30107e
+bed	fcstd.bed-bottom/Part.FCStd.rear_tied.Shape.Map.txt	e8fbf3129a31365f
+bed	fcstd.bed-bottom/Part.FCStd.rear_tied.Shape.brp	5379d47e47d901c3
+bed	fcstd.bed-bottom/Part.FCStd.rear_tied.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-top/Part.FCStd.Document.xml	780a209603dedb9a
+bed	fcstd.bed-top/Part.FCStd.Part.Shape.Map.txt	3f3c3f29fa4a9703
+bed	fcstd.bed-top/Part.FCStd.Part.Shape.brp	2d3ff314bdd84914
+bed	fcstd.bed-top/Part.FCStd.StringHasher.Table.txt	96a026d00b2d1e1c
+bed	fcstd.bed-top/Part.FCStd.front_relieved_bored_hole.AddSubShape.Map.txt	07af6f9e25db5028
+bed	fcstd.bed-top/Part.FCStd.front_relieved_bored_hole.AddSubShape.brp	395e0e2fc6d2fd45
+bed	fcstd.bed-top/Part.FCStd.front_relieved_bored_hole.Shape.Map.txt	5f8e17e9b5ee06eb
+bed	fcstd.bed-top/Part.FCStd.front_relieved_bored_hole.Shape.brp	8ebf9b32923687a4
+bed	fcstd.bed-top/Part.FCStd.front_relieved_bored_hole.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-top/Part.FCStd.front_relieved_bored_spot_spot.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-top/Part.FCStd.front_relieved_bored_spot_spot.Shape.Map.txt	a7a430795d25e2a4
+bed	fcstd.bed-top/Part.FCStd.front_relieved_bored_spot_spot.Shape.brp	b33149e25566cec4
+bed	fcstd.bed-top/Part.FCStd.front_round_bored_hole.AddSubShape.Map.txt	e0fc146b82c002f3
+bed	fcstd.bed-top/Part.FCStd.front_round_bored_hole.AddSubShape.brp	b58905ea6c1f32a6
+bed	fcstd.bed-top/Part.FCStd.front_round_bored_hole.Shape.Map.txt	b5fe4e2b70f0b120
+bed	fcstd.bed-top/Part.FCStd.front_round_bored_hole.Shape.brp	85e0927585428de6
+bed	fcstd.bed-top/Part.FCStd.front_round_bored_hole.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-top/Part.FCStd.front_round_bored_spot_spot.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-top/Part.FCStd.front_round_bored_spot_spot.Shape.Map.txt	1d87762376e9dc02
+bed	fcstd.bed-top/Part.FCStd.front_round_bored_spot_spot.Shape.brp	a640352bd56c3680
+bed	fcstd.bed-top/Part.FCStd.front_tapped_hole.AddSubShape.Map.txt	1b9407149c762505
+bed	fcstd.bed-top/Part.FCStd.front_tapped_hole.AddSubShape.brp	e3d846ee8ba34ab8
+bed	fcstd.bed-top/Part.FCStd.front_tapped_hole.Shape.Map.txt	abac2957ba998e86
+bed	fcstd.bed-top/Part.FCStd.front_tapped_hole.Shape.brp	69c76206e3ca0891
+bed	fcstd.bed-top/Part.FCStd.front_tapped_hole.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-top/Part.FCStd.front_tapped_spot_spot.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-top/Part.FCStd.front_tapped_spot_spot.Shape.Map.txt	da833d89b7f46724
+bed	fcstd.bed-top/Part.FCStd.front_tapped_spot_spot.Shape.brp	f82283db4d8f75bb
+bed	fcstd.bed-top/Part.FCStd.front_way_outline.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-top/Part.FCStd.front_way_outline.Shape.Map.txt	5204dcee89a7d92b
+bed	fcstd.bed-top/Part.FCStd.front_way_outline.Shape.brp	08aeadbccfecf964
+bed	fcstd.bed-top/Part.FCStd.front_way_strip.AddSubShape.Map.txt	fcf0122d65b0a1ad
+bed	fcstd.bed-top/Part.FCStd.front_way_strip.AddSubShape.brp	924987008f7467be
+bed	fcstd.bed-top/Part.FCStd.front_way_strip.Shape.Map.txt	45450f2fb3cd2f90
+bed	fcstd.bed-top/Part.FCStd.front_way_strip.Shape.brp	81e5730a1334971c
+bed	fcstd.bed-top/Part.FCStd.front_way_strip.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-top/Part.FCStd.headstock_tapped_hole.AddSubShape.Map.txt	8b447d134e0bfc22
+bed	fcstd.bed-top/Part.FCStd.headstock_tapped_hole.AddSubShape.brp	430d08be05e327e0
+bed	fcstd.bed-top/Part.FCStd.headstock_tapped_hole.Shape.Map.txt	a2a260d63d662056
+bed	fcstd.bed-top/Part.FCStd.headstock_tapped_hole.Shape.brp	bbb6bcbd53e8f22f
+bed	fcstd.bed-top/Part.FCStd.headstock_tapped_hole.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-top/Part.FCStd.headstock_tapped_spot_spot.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-top/Part.FCStd.headstock_tapped_spot_spot.Shape.Map.txt	01cd2731d13a5d3b
+bed	fcstd.bed-top/Part.FCStd.headstock_tapped_spot_spot.Shape.brp	110e5cf64d5fd444
+bed	fcstd.bed-top/Part.FCStd.plate.AddSubShape.Map.txt	00a12442944d6cca
+bed	fcstd.bed-top/Part.FCStd.plate.AddSubShape.brp	af2e4406b971ab79
+bed	fcstd.bed-top/Part.FCStd.plate.Shape.Map.txt	8a9f73ed463437d0
+bed	fcstd.bed-top/Part.FCStd.plate.Shape.brp	ae3e4f41181e6024
+bed	fcstd.bed-top/Part.FCStd.plate.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-top/Part.FCStd.plate_outline.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-top/Part.FCStd.plate_outline.Shape.Map.txt	b224c5fbfef0d9db
+bed	fcstd.bed-top/Part.FCStd.plate_outline.Shape.brp	6ca9753684a73f9a
+bed	fcstd.bed-top/Part.FCStd.rear_relieved_bored_hole.AddSubShape.Map.txt	60d5f87ba2931862
+bed	fcstd.bed-top/Part.FCStd.rear_relieved_bored_hole.AddSubShape.brp	9316d558b92d2375
+bed	fcstd.bed-top/Part.FCStd.rear_relieved_bored_hole.Shape.Map.txt	871e14878fa3bd32
+bed	fcstd.bed-top/Part.FCStd.rear_relieved_bored_hole.Shape.brp	10f12e5669f61a71
+bed	fcstd.bed-top/Part.FCStd.rear_relieved_bored_hole.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-top/Part.FCStd.rear_relieved_bored_spot_spot.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-top/Part.FCStd.rear_relieved_bored_spot_spot.Shape.Map.txt	0375ef6bfb4f0e22
+bed	fcstd.bed-top/Part.FCStd.rear_relieved_bored_spot_spot.Shape.brp	4c0fc32f3be36bbc
+bed	fcstd.bed-top/Part.FCStd.rear_round_bored_hole.AddSubShape.Map.txt	7f561c5b015de3c2
+bed	fcstd.bed-top/Part.FCStd.rear_round_bored_hole.AddSubShape.brp	6c53f393b257ac14
+bed	fcstd.bed-top/Part.FCStd.rear_round_bored_hole.Shape.Map.txt	4877e84d50b14d5b
+bed	fcstd.bed-top/Part.FCStd.rear_round_bored_hole.Shape.brp	b91f7f46e93ca4de
+bed	fcstd.bed-top/Part.FCStd.rear_round_bored_hole.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-top/Part.FCStd.rear_round_bored_spot_spot.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-top/Part.FCStd.rear_round_bored_spot_spot.Shape.Map.txt	505d89d9d8ebc2d8
+bed	fcstd.bed-top/Part.FCStd.rear_round_bored_spot_spot.Shape.brp	1a7ce4870b579e58
+bed	fcstd.bed-top/Part.FCStd.rear_tapped_hole.AddSubShape.Map.txt	373854a290147043
+bed	fcstd.bed-top/Part.FCStd.rear_tapped_hole.AddSubShape.brp	50c40807484eb7bd
+bed	fcstd.bed-top/Part.FCStd.rear_tapped_hole.Shape.Map.txt	c3a242ee858324d1
+bed	fcstd.bed-top/Part.FCStd.rear_tapped_hole.Shape.brp	838589824a27b3fb
+bed	fcstd.bed-top/Part.FCStd.rear_tapped_hole.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-top/Part.FCStd.rear_tapped_spot_spot.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-top/Part.FCStd.rear_tapped_spot_spot.Shape.Map.txt	2354e6897180dc30
+bed	fcstd.bed-top/Part.FCStd.rear_tapped_spot_spot.Shape.brp	1e532ecb6b6a5122
+bed	fcstd.bed-top/Part.FCStd.rear_way_outline.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-top/Part.FCStd.rear_way_outline.Shape.Map.txt	bed97fd07a00f6e5
+bed	fcstd.bed-top/Part.FCStd.rear_way_outline.Shape.brp	71b1da4134fdf5f0
+bed	fcstd.bed-top/Part.FCStd.rear_way_strip.AddSubShape.Map.txt	3afb30e4949af7e1
+bed	fcstd.bed-top/Part.FCStd.rear_way_strip.AddSubShape.brp	94b562f5abeb6aee
+bed	fcstd.bed-top/Part.FCStd.rear_way_strip.Shape.Map.txt	ccfc8cb4456a2ade
+bed	fcstd.bed-top/Part.FCStd.rear_way_strip.Shape.brp	13b2e87156118301
+bed	fcstd.bed-top/Part.FCStd.rear_way_strip.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-wall/Part.FCStd.Document.xml	e349e04fa91051d1
+bed	fcstd.bed-wall/Part.FCStd.Part.Shape.Map.txt	9f2d379b5a24d310
+bed	fcstd.bed-wall/Part.FCStd.Part.Shape.brp	9ab80219468a506e
+bed	fcstd.bed-wall/Part.FCStd.StringHasher.Table.txt	69c575a1bf2639c5
+bed	fcstd.bed-wall/Part.FCStd.relieved_bored_hole.AddSubShape.Map.txt	c53d77849b398e96
+bed	fcstd.bed-wall/Part.FCStd.relieved_bored_hole.AddSubShape.brp	484e61ca7bdcef93
+bed	fcstd.bed-wall/Part.FCStd.relieved_bored_hole.Shape.Map.txt	3e34fb3904edee7d
+bed	fcstd.bed-wall/Part.FCStd.relieved_bored_hole.Shape.brp	77d84110939ebd42
+bed	fcstd.bed-wall/Part.FCStd.relieved_bored_hole.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-wall/Part.FCStd.relieved_bored_spot_spot.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-wall/Part.FCStd.relieved_bored_spot_spot.Shape.Map.txt	a7a430795d25e2a4
+bed	fcstd.bed-wall/Part.FCStd.relieved_bored_spot_spot.Shape.brp	bcf8d2fc09bed592
+bed	fcstd.bed-wall/Part.FCStd.relieved_pin.AddSubShape.Map.txt	12446c692127c908
+bed	fcstd.bed-wall/Part.FCStd.relieved_pin.AddSubShape.brp	17d8ea973e43b747
+bed	fcstd.bed-wall/Part.FCStd.relieved_pin.Shape.Map.txt	e8cf214b70f4f2b9
+bed	fcstd.bed-wall/Part.FCStd.relieved_pin.Shape.brp	df90422db86386c2
+bed	fcstd.bed-wall/Part.FCStd.relieved_pin.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-wall/Part.FCStd.relieved_pin_outline.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-wall/Part.FCStd.relieved_pin_outline.Shape.Map.txt	a2ab1460c3c2d77e
+bed	fcstd.bed-wall/Part.FCStd.relieved_pin_outline.Shape.brp	39c0ab29fa48d8dc
+bed	fcstd.bed-wall/Part.FCStd.round_bored_hole.AddSubShape.Map.txt	6dce9f39598a02ee
+bed	fcstd.bed-wall/Part.FCStd.round_bored_hole.AddSubShape.brp	45b28dc7248384b4
+bed	fcstd.bed-wall/Part.FCStd.round_bored_hole.Shape.Map.txt	523c7ea4cc23284f
+bed	fcstd.bed-wall/Part.FCStd.round_bored_hole.Shape.brp	5ab8047c6dbe9415
+bed	fcstd.bed-wall/Part.FCStd.round_bored_hole.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-wall/Part.FCStd.round_bored_spot_spot.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-wall/Part.FCStd.round_bored_spot_spot.Shape.Map.txt	1d87762376e9dc02
+bed	fcstd.bed-wall/Part.FCStd.round_bored_spot_spot.Shape.brp	f8f6fa5beac3417e
+bed	fcstd.bed-wall/Part.FCStd.round_pin.AddSubShape.Map.txt	a955f7948218f4d0
+bed	fcstd.bed-wall/Part.FCStd.round_pin.AddSubShape.brp	aa0438575d7a747e
+bed	fcstd.bed-wall/Part.FCStd.round_pin.Shape.Map.txt	a4ab5ed5f44c6b77
+bed	fcstd.bed-wall/Part.FCStd.round_pin.Shape.brp	14a439b953eecf3a
+bed	fcstd.bed-wall/Part.FCStd.round_pin.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-wall/Part.FCStd.round_pin_outline.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-wall/Part.FCStd.round_pin_outline.Shape.Map.txt	aff3e6f3651fdb9a
+bed	fcstd.bed-wall/Part.FCStd.round_pin_outline.Shape.brp	4006c0f9688e638a
+bed	fcstd.bed-wall/Part.FCStd.tie_holes.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-wall/Part.FCStd.tie_holes.Shape.Map.txt	8cf26f9886e11d2c
+bed	fcstd.bed-wall/Part.FCStd.tie_holes.Shape.brp	78d3c0e68598a48a
+bed	fcstd.bed-wall/Part.FCStd.tied.AddSubShape.Map.txt	636143a619c3f9e2
+bed	fcstd.bed-wall/Part.FCStd.tied.AddSubShape.brp	d22a546deab37361
+bed	fcstd.bed-wall/Part.FCStd.tied.Shape.Map.txt	63c846352eb91905
+bed	fcstd.bed-wall/Part.FCStd.tied.Shape.brp	8e5ce9dc3171e0cb
+bed	fcstd.bed-wall/Part.FCStd.tied.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-wall/Part.FCStd.wall.AddSubShape.Map.txt	00a12442944d6cca
+bed	fcstd.bed-wall/Part.FCStd.wall.AddSubShape.brp	5e7ad312ff517d60
+bed	fcstd.bed-wall/Part.FCStd.wall.Shape.Map.txt	8a9f73ed463437d0
+bed	fcstd.bed-wall/Part.FCStd.wall.Shape.brp	655c67453eca4f2d
+bed	fcstd.bed-wall/Part.FCStd.wall.SuppressedShape.brp	cbf29ce484222325
+bed	fcstd.bed-wall/Part.FCStd.wall_outline.InternalShape.brp	cbf29ce484222325
+bed	fcstd.bed-wall/Part.FCStd.wall_outline.Shape.Map.txt	b224c5fbfef0d9db
+bed	fcstd.bed-wall/Part.FCStd.wall_outline.Shape.brp	c3d6c70f9e30d64e
+bed	inspect.bed-bottom.agrees	yes
+bed	inspect.bed-bottom.bbox	1200.0000,200.0000,180.0000
+bed	inspect.bed-bottom.counts	(52,78,36,64,1,10) solids 1
+bed	inspect.bed-bottom.faces	cylinder 18, plane 18
+bed	inspect.bed-bottom.seams	18
+bed	inspect.bed-bottom.step.drive-tapped.hole.agrees	yes
+bed	inspect.bed-bottom.step.drive-tapped.hole.counts	(52,78,36,64,1,10) solids 1
+bed	inspect.bed-bottom.step.drive-tapped.hole.faces	cylinder 18, plane 18
+bed	inspect.bed-bottom.step.drive-tapped.hole.seams	18
+bed	inspect.bed-bottom.step.drive-tapped.hole.volume	5292730.2561
+bed	inspect.bed-bottom.step.end-plate.agrees	yes
+bed	inspect.bed-bottom.step.end-plate.counts	(16,24,10,10,1,0) solids 1
+bed	inspect.bed-bottom.step.end-plate.faces	plane 10
+bed	inspect.bed-bottom.step.end-plate.seams	0
+bed	inspect.bed-bottom.step.end-plate.volume	5312000.0000
+bed	inspect.bed-bottom.step.front-relieved-pin.agrees	yes
+bed	inspect.bed-bottom.step.front-relieved-pin.counts	(20,30,14,16,1,0) solids 1
+bed	inspect.bed-bottom.step.front-relieved-pin.faces	cylinder 2, plane 12
+bed	inspect.bed-bottom.step.front-relieved-pin.seams	2
+bed	inspect.bed-bottom.step.front-relieved-pin.volume	5313570.7963
+bed	inspect.bed-bottom.step.front-round-pin.agrees	yes
+bed	inspect.bed-bottom.step.front-round-pin.counts	(18,27,12,13,1,0) solids 1
+bed	inspect.bed-bottom.step.front-round-pin.faces	cylinder 1, plane 11
+bed	inspect.bed-bottom.step.front-round-pin.seams	1
+bed	inspect.bed-bottom.step.front-round-pin.volume	5312785.3982
+bed	inspect.bed-bottom.step.front-tied.agrees	yes
+bed	inspect.bed-bottom.step.front-tied.counts	(34,51,23,37,1,5) solids 1
+bed	inspect.bed-bottom.step.front-tied.faces	cylinder 9, plane 14
+bed	inspect.bed-bottom.step.front-tied.seams	9
+bed	inspect.bed-bottom.step.front-tied.volume	5305638.2749
+bed	inspect.bed-bottom.step.plate.agrees	yes
+bed	inspect.bed-bottom.step.plate.counts	(8,12,6,6,1,0) solids 1
+bed	inspect.bed-bottom.step.plate.faces	plane 6
+bed	inspect.bed-bottom.step.plate.seams	0
+bed	inspect.bed-bottom.step.plate.volume	4800000.0000
+bed	inspect.bed-bottom.step.rear-relieved-pin.agrees	yes
+bed	inspect.bed-bottom.step.rear-relieved-pin.counts	(24,36,18,22,1,0) solids 1
+bed	inspect.bed-bottom.step.rear-relieved-pin.faces	cylinder 4, plane 14
+bed	inspect.bed-bottom.step.rear-relieved-pin.seams	4
+bed	inspect.bed-bottom.step.rear-relieved-pin.volume	5315141.5927
+bed	inspect.bed-bottom.step.rear-round-pin.agrees	yes
+bed	inspect.bed-bottom.step.rear-round-pin.counts	(22,33,16,19,1,0) solids 1
+bed	inspect.bed-bottom.step.rear-round-pin.faces	cylinder 3, plane 13
+bed	inspect.bed-bottom.step.rear-round-pin.seams	3
+bed	inspect.bed-bottom.step.rear-round-pin.volume	5314356.1945
+bed	inspect.bed-bottom.step.rear-tied.agrees	yes
+bed	inspect.bed-bottom.step.rear-tied.counts	(44,66,28,52,1,10) solids 1
+bed	inspect.bed-bottom.step.rear-tied.faces	cylinder 14, plane 14
+bed	inspect.bed-bottom.step.rear-tied.seams	14
+bed	inspect.bed-bottom.step.rear-tied.volume	5296134.9571
+bed	inspect.bed-bottom.volume	5292730.2561
+bed	inspect.bed-top.agrees	yes
+bed	inspect.bed-top.bbox	1200.0000,200.0000,30.0000
+bed	inspect.bed-top.counts	(56,84,48,66,1,0) solids 1
+bed	inspect.bed-top.faces	cylinder 18, plane 30
+bed	inspect.bed-top.seams	18
+bed	inspect.bed-top.step.front-relieved-bored.hole.agrees	yes
+bed	inspect.bed-top.step.front-relieved-bored.hole.counts	(32,48,24,30,1,0) solids 1
+bed	inspect.bed-top.step.front-relieved-bored.hole.faces	cylinder 6, plane 18
+bed	inspect.bed-top.step.front-relieved-bored.hole.seams	6
+bed	inspect.bed-top.step.front-relieved-bored.hole.volume	5692741.0360
+bed	inspect.bed-top.step.front-round-bored.hole.agrees	yes
+bed	inspect.bed-top.step.front-round-bored.hole.counts	(30,45,22,27,1,0) solids 1
+bed	inspect.bed-top.step.front-round-bored.hole.faces	cylinder 5, plane 17
+bed	inspect.bed-top.step.front-round-bored.hole.seams	5
+bed	inspect.bed-top.step.front-round-bored.hole.volume	5693919.1333
+bed	inspect.bed-top.step.front-tapped.hole.agrees	yes
+bed	inspect.bed-top.step.front-tapped.hole.counts	(46,69,38,51,1,0) solids 1
+bed	inspect.bed-top.step.front-tapped.hole.faces	cylinder 13, plane 25
+bed	inspect.bed-top.step.front-tapped.hole.seams	13
+bed	inspect.bed-top.step.front-tapped.hole.volume	5686128.9652
+bed	inspect.bed-top.step.front-way-strip.agrees	yes
+bed	inspect.bed-top.step.front-way-strip.counts	(22,33,17,21,1,0) solids 1
+bed	inspect.bed-top.step.front-way-strip.faces	cylinder 4, plane 13
+bed	inspect.bed-top.step.front-way-strip.seams	4
+bed	inspect.bed-top.step.front-way-strip.volume	5245097.2305
+bed	inspect.bed-top.step.headstock-tapped.hole.agrees	yes
+bed	inspect.bed-top.step.headstock-tapped.hole.counts	(16,24,14,18,1,0) solids 1
+bed	inspect.bed-top.step.headstock-tapped.hole.faces	cylinder 4, plane 10
+bed	inspect.bed-top.step.headstock-tapped.hole.seams	4
+bed	inspect.bed-top.step.headstock-tapped.hole.volume	4795097.2305
+bed	inspect.bed-top.step.plate.agrees	yes
+bed	inspect.bed-top.step.plate.counts	(8,12,6,6,1,0) solids 1
+bed	inspect.bed-top.step.plate.faces	plane 6
+bed	inspect.bed-top.step.plate.seams	0
+bed	inspect.bed-top.step.plate.volume	4800000.0000
+bed	inspect.bed-top.step.rear-relieved-bored.hole.agrees	yes
+bed	inspect.bed-top.step.rear-relieved-bored.hole.counts	(36,54,28,36,1,0) solids 1
+bed	inspect.bed-top.step.rear-relieved-bored.hole.faces	cylinder 8, plane 20
+bed	inspect.bed-top.step.rear-relieved-bored.hole.seams	8
+bed	inspect.bed-top.step.rear-relieved-bored.hole.volume	5690384.8415
+bed	inspect.bed-top.step.rear-round-bored.hole.agrees	yes
+bed	inspect.bed-top.step.rear-round-bored.hole.counts	(34,51,26,33,1,0) solids 1
+bed	inspect.bed-top.step.rear-round-bored.hole.faces	cylinder 7, plane 19
+bed	inspect.bed-top.step.rear-round-bored.hole.seams	7
+bed	inspect.bed-top.step.rear-round-bored.hole.volume	5691562.9388
+bed	inspect.bed-top.step.rear-tapped.hole.agrees	yes
+bed	inspect.bed-top.step.rear-tapped.hole.counts	(56,84,48,66,1,0) solids 1
+bed	inspect.bed-top.step.rear-tapped.hole.faces	cylinder 18, plane 30
+bed	inspect.bed-top.step.rear-tapped.hole.seams	18
+bed	inspect.bed-top.step.rear-tapped.hole.volume	5681873.0889
+bed	inspect.bed-top.step.rear-way-strip.agrees	yes
+bed	inspect.bed-top.step.rear-way-strip.counts	(28,42,20,24,1,0) solids 1
+bed	inspect.bed-top.step.rear-way-strip.faces	cylinder 4, plane 16
+bed	inspect.bed-top.step.rear-way-strip.seams	4
+bed	inspect.bed-top.step.rear-way-strip.volume	5695097.2305
+bed	inspect.bed-top.volume	5681873.0889
+bed	inspect.bed-wall.agrees	yes
+bed	inspect.bed-wall.bbox	1200.0000,20.0000,170.0000
+bed	inspect.bed-wall.counts	(26,39,19,33,1,5) solids 1
+bed	inspect.bed-wall.faces	cylinder 9, plane 10
+bed	inspect.bed-wall.seams	9
+bed	inspect.bed-wall.step.relieved-bored.hole.agrees	yes
+bed	inspect.bed-wall.step.relieved-bored.hole.counts	(26,39,19,33,1,5) solids 1
+bed	inspect.bed-wall.step.relieved-bored.hole.faces	cylinder 9, plane 10
+bed	inspect.bed-wall.step.relieved-bored.hole.seams	9
+bed	inspect.bed-wall.step.relieved-bored.hole.volume	3763188.0596
+bed	inspect.bed-wall.step.relieved-pin.agrees	yes
+bed	inspect.bed-wall.step.relieved-pin.counts	(12,18,10,12,1,0) solids 1
+bed	inspect.bed-wall.step.relieved-pin.faces	cylinder 2, plane 8
+bed	inspect.bed-wall.step.relieved-pin.seams	2
+bed	inspect.bed-wall.step.relieved-pin.volume	3841570.7963
+bed	inspect.bed-wall.step.round-bored.hole.agrees	yes
+bed	inspect.bed-wall.step.round-bored.hole.counts	(24,36,17,30,1,5) solids 1
+bed	inspect.bed-wall.step.round-bored.hole.faces	cylinder 8, plane 9
+bed	inspect.bed-wall.step.round-bored.hole.seams	8
+bed	inspect.bed-wall.step.round-bored.hole.volume	3764366.1569
+bed	inspect.bed-wall.step.round-pin.agrees	yes
+bed	inspect.bed-wall.step.round-pin.counts	(10,15,8,9,1,0) solids 1
+bed	inspect.bed-wall.step.round-pin.faces	cylinder 1, plane 7
+bed	inspect.bed-wall.step.round-pin.seams	1
+bed	inspect.bed-wall.step.round-pin.volume	3840785.3982
+bed	inspect.bed-wall.step.tied.agrees	yes
+bed	inspect.bed-wall.step.tied.counts	(22,33,15,27,1,5) solids 1
+bed	inspect.bed-wall.step.tied.faces	cylinder 7, plane 8
+bed	inspect.bed-wall.step.tied.seams	7
+bed	inspect.bed-wall.step.tied.volume	3765544.2541
+bed	inspect.bed-wall.step.wall.agrees	yes
+bed	inspect.bed-wall.step.wall.counts	(8,12,6,6,1,0) solids 1
+bed	inspect.bed-wall.step.wall.faces	plane 6
+bed	inspect.bed-wall.step.wall.seams	0
+bed	inspect.bed-wall.step.wall.volume	3840000.0000
+bed	inspect.bed-wall.volume	3763188.0596
+bed	instance.bottom-1	bottom-plate ok bbox Some(([0.0, 0.0, 0.0], [1200.0, 200.0, 180.0])) volume Some(5292730.2561)
+bed	instance.front-wall-1	bed-wall ok bbox Some(([0.0, 0.0, 20.0], [1200.0, 20.0, 190.0])) volume Some(3763188.0596)
+bed	instance.rear-wall-1	bed-wall ok bbox Some(([-0.0, 180.0, 20.0], [1200.0, 200.0, 190.0])) volume Some(3763188.0596)
+bed	instance.top-1	top-plate ok bbox Some(([0.0, 0.0, 180.0], [1200.0, 200.0, 210.0])) volume Some(5681873.0889)
+bed	interface.drive-bolts	exposed from `bottom-1`: resolved in its part's own build
+bed	interface.drive-bolts.thread	M10x1.5
+bed	interface.drive-end	exposed from `bottom-1`: resolved in its part's own build
+bed	interface.front-way	exposed from `top-1`: resolved in its part's own build
+bed	interface.front-way-side	exposed from `top-1`: resolved in its part's own build
+bed	interface.headstock-bolts	exposed from `top-1`: resolved in its part's own build
+bed	interface.headstock-seat	exposed from `top-1`: resolved in its part's own build
+bed	interface.rear-way	exposed from `top-1`: resolved in its part's own build
+bed	interface.rear-way-side	exposed from `top-1`: resolved in its part's own build
+bed	interference.bottom-1.front-wall-1	0.0000 interferes false
+bed	interference.bottom-1.front-wall-1.distance	0.0000 touching true
+bed	interference.bottom-1.rear-wall-1	0.0000 interferes false
+bed	interference.bottom-1.rear-wall-1.distance	0.0000 touching true
+bed	interference.bottom-1.top-1	0.0000 interferes false
+bed	interference.bottom-1.top-1.distance	0.0000 touching true
+bed	interference.front-wall-1.rear-wall-1	clear by bounds
+bed	interference.front-wall-1.top-1	0.0000 interferes false
+bed	interference.front-wall-1.top-1.distance	0.0000 touching true
+bed	interference.rear-wall-1.top-1	0.0000 interferes false
+bed	interference.rear-wall-1.top-1.distance	0.0000 touching true
+bed	kernel_budget	15/200 shared 0 repeated 3
+bed	liveness	resolved 76 ambiguous 0 lost 0 pending 0 needs-rehearsal 20
+bed	needs-rehearsal.bed-wall.relieved-bored.hole	NeedsRehearsal(BooleanWithBase)
+bed	needs-rehearsal.bed-wall.relieved-pin	NeedsRehearsal(BooleanWithBase)
+bed	needs-rehearsal.bed-wall.round-bored.hole	NeedsRehearsal(BooleanWithBase)
+bed	needs-rehearsal.bed-wall.tied	NeedsRehearsal(BooleanWithBase)
+bed	needs-rehearsal.bottom-plate.drive-tapped.hole	NeedsRehearsal(BooleanWithBase)
+bed	needs-rehearsal.bottom-plate.end-plate	NeedsRehearsal(BooleanWithBase)
+bed	needs-rehearsal.bottom-plate.front-relieved-pin	NeedsRehearsal(BooleanWithBase)
+bed	needs-rehearsal.bottom-plate.front-round-pin	NeedsRehearsal(BooleanWithBase)
+bed	needs-rehearsal.bottom-plate.front-tied	NeedsRehearsal(BooleanWithBase)
+bed	needs-rehearsal.bottom-plate.rear-relieved-pin	NeedsRehearsal(BooleanWithBase)
+bed	needs-rehearsal.bottom-plate.rear-round-pin	NeedsRehearsal(BooleanWithBase)
+bed	needs-rehearsal.bottom-plate.rear-tied	NeedsRehearsal(BooleanWithBase)
+bed	needs-rehearsal.top-plate.front-relieved-bored.hole	NeedsRehearsal(BooleanWithBase)
+bed	needs-rehearsal.top-plate.front-round-bored.hole	NeedsRehearsal(BooleanWithBase)
+bed	needs-rehearsal.top-plate.front-tapped.hole	NeedsRehearsal(BooleanWithBase)
+bed	needs-rehearsal.top-plate.front-way-strip	NeedsRehearsal(BooleanWithBase)
+bed	needs-rehearsal.top-plate.rear-relieved-bored.hole	NeedsRehearsal(BooleanWithBase)
+bed	needs-rehearsal.top-plate.rear-round-bored.hole	NeedsRehearsal(BooleanWithBase)
+bed	needs-rehearsal.top-plate.rear-tapped.hole	NeedsRehearsal(BooleanWithBase)
+bed	needs-rehearsal.top-plate.rear-way-strip	NeedsRehearsal(BooleanWithBase)
 bed	status	built
+bed	table.drawing.parts-list.extent	108.3733,25.4000
+bed-bottom	body.bbox	1200.0000,200.0000,180.0000
+bed-bottom	body.solids	1
+bed-bottom	body.valid	true
+bed-bottom	body.volume	5292730.2561
+bed-bottom	fcstd.Document.xml	eabdcebca8948860
+bed-bottom	fcstd.Part.Shape.Map.txt	6c9596f9520c3e26
+bed-bottom	fcstd.Part.Shape.brp	4195b43a550a2490
+bed-bottom	fcstd.StringHasher.Table.txt	e99cc4bf62c53c8c
+bed-bottom	fcstd.drive_tapped_hole.AddSubShape.Map.txt	583a6cd6f1ad1cd4
+bed-bottom	fcstd.drive_tapped_hole.AddSubShape.brp	35901c10d4143097
+bed-bottom	fcstd.drive_tapped_hole.Shape.Map.txt	8a36da1cb53b655a
+bed-bottom	fcstd.drive_tapped_hole.Shape.brp	efe204b6a858a52c
+bed-bottom	fcstd.drive_tapped_hole.SuppressedShape.brp	cbf29ce484222325
+bed-bottom	fcstd.drive_tapped_spot_spot.InternalShape.brp	cbf29ce484222325
+bed-bottom	fcstd.drive_tapped_spot_spot.Shape.Map.txt	3642e5feb2a69791
+bed-bottom	fcstd.drive_tapped_spot_spot.Shape.brp	10625f5aaa0e27af
+bed-bottom	fcstd.end_outline.InternalShape.brp	cbf29ce484222325
+bed-bottom	fcstd.end_outline.Shape.Map.txt	8e15a866c64d5977
+bed-bottom	fcstd.end_outline.Shape.brp	ff472e348e9e909e
+bed-bottom	fcstd.end_plate.AddSubShape.Map.txt	5c9b741990584b6a
+bed-bottom	fcstd.end_plate.AddSubShape.brp	78aaaa3103a6fa03
+bed-bottom	fcstd.end_plate.Shape.Map.txt	de5545dd63c3406f
+bed-bottom	fcstd.end_plate.Shape.brp	dc73985bf4bab015
+bed-bottom	fcstd.end_plate.SuppressedShape.brp	cbf29ce484222325
+bed-bottom	fcstd.front_relieved_outline.InternalShape.brp	cbf29ce484222325
+bed-bottom	fcstd.front_relieved_outline.Shape.Map.txt	2000e3493ec3561c
+bed-bottom	fcstd.front_relieved_outline.Shape.brp	1d0e9434feae2bdd
+bed-bottom	fcstd.front_relieved_pin.AddSubShape.Map.txt	c067122f907cb2c0
+bed-bottom	fcstd.front_relieved_pin.AddSubShape.brp	62c6eb2a0bca67c1
+bed-bottom	fcstd.front_relieved_pin.Shape.Map.txt	fe094ba59ccfc3e9
+bed-bottom	fcstd.front_relieved_pin.Shape.brp	59544aa06d1f3166
+bed-bottom	fcstd.front_relieved_pin.SuppressedShape.brp	cbf29ce484222325
+bed-bottom	fcstd.front_round_outline.InternalShape.brp	cbf29ce484222325
+bed-bottom	fcstd.front_round_outline.Shape.Map.txt	a2ab1460c3c2d77e
+bed-bottom	fcstd.front_round_outline.Shape.brp	77368d3606b18ce7
+bed-bottom	fcstd.front_round_pin.AddSubShape.Map.txt	532f7bfcc0811b8d
+bed-bottom	fcstd.front_round_pin.AddSubShape.brp	b6fcd3cdab34a3fc
+bed-bottom	fcstd.front_round_pin.Shape.Map.txt	18aaf599d93c89ee
+bed-bottom	fcstd.front_round_pin.Shape.brp	1fafc52a67860189
+bed-bottom	fcstd.front_round_pin.SuppressedShape.brp	cbf29ce484222325
+bed-bottom	fcstd.front_tie_holes.InternalShape.brp	cbf29ce484222325
+bed-bottom	fcstd.front_tie_holes.Shape.Map.txt	57a0544e8068f038
+bed-bottom	fcstd.front_tie_holes.Shape.brp	3cea08510af1141d
+bed-bottom	fcstd.front_tied.AddSubShape.Map.txt	6de366d8719bd08b
+bed-bottom	fcstd.front_tied.AddSubShape.brp	d5c4864ed31c02c5
+bed-bottom	fcstd.front_tied.Shape.Map.txt	8218d0f4fa933066
+bed-bottom	fcstd.front_tied.Shape.brp	972eb95323ba467c
+bed-bottom	fcstd.front_tied.SuppressedShape.brp	cbf29ce484222325
+bed-bottom	fcstd.plate.AddSubShape.Map.txt	00a12442944d6cca
+bed-bottom	fcstd.plate.AddSubShape.brp	af2e4406b971ab79
+bed-bottom	fcstd.plate.Shape.Map.txt	8a9f73ed463437d0
+bed-bottom	fcstd.plate.Shape.brp	ae3e4f41181e6024
+bed-bottom	fcstd.plate.SuppressedShape.brp	cbf29ce484222325
+bed-bottom	fcstd.plate_outline.InternalShape.brp	cbf29ce484222325
+bed-bottom	fcstd.plate_outline.Shape.Map.txt	b224c5fbfef0d9db
+bed-bottom	fcstd.plate_outline.Shape.brp	6ca9753684a73f9a
+bed-bottom	fcstd.rear_relieved_outline.InternalShape.brp	cbf29ce484222325
+bed-bottom	fcstd.rear_relieved_outline.Shape.Map.txt	a7a430795d25e2a4
+bed-bottom	fcstd.rear_relieved_outline.Shape.brp	c948578700cd7ba3
+bed-bottom	fcstd.rear_relieved_pin.AddSubShape.Map.txt	a111b300b99278cf
+bed-bottom	fcstd.rear_relieved_pin.AddSubShape.brp	b3942f912143cdc7
+bed-bottom	fcstd.rear_relieved_pin.Shape.Map.txt	8cbbf8f6b13557a7
+bed-bottom	fcstd.rear_relieved_pin.Shape.brp	25141f9a8b9df7ad
+bed-bottom	fcstd.rear_relieved_pin.SuppressedShape.brp	cbf29ce484222325
+bed-bottom	fcstd.rear_round_outline.InternalShape.brp	cbf29ce484222325
+bed-bottom	fcstd.rear_round_outline.Shape.Map.txt	1d87762376e9dc02
+bed-bottom	fcstd.rear_round_outline.Shape.brp	839c8832553418f9
+bed-bottom	fcstd.rear_round_pin.AddSubShape.Map.txt	25cbce4a47c604cb
+bed-bottom	fcstd.rear_round_pin.AddSubShape.brp	a6c169e44b7f24d0
+bed-bottom	fcstd.rear_round_pin.Shape.Map.txt	4d6f14d390e96fbb
+bed-bottom	fcstd.rear_round_pin.Shape.brp	388d1b9f03e20523
+bed-bottom	fcstd.rear_round_pin.SuppressedShape.brp	cbf29ce484222325
+bed-bottom	fcstd.rear_tie_holes.InternalShape.brp	cbf29ce484222325
+bed-bottom	fcstd.rear_tie_holes.Shape.Map.txt	021eb3d068b4806a
+bed-bottom	fcstd.rear_tie_holes.Shape.brp	fd4adfab2b2f63cc
+bed-bottom	fcstd.rear_tied.AddSubShape.Map.txt	27c7a346fc8a6ed2
+bed-bottom	fcstd.rear_tied.AddSubShape.brp	4c5d93099a30107e
+bed-bottom	fcstd.rear_tied.Shape.Map.txt	e8fbf3129a31365f
+bed-bottom	fcstd.rear_tied.Shape.brp	5379d47e47d901c3
+bed-bottom	fcstd.rear_tied.SuppressedShape.brp	cbf29ce484222325
+bed-bottom	feature.drive-tapped.hole	settled (52,78,36,64,1,10) solids 1
+bed-bottom	feature.end-plate	settled (16,24,10,10,1,0) solids 1
+bed-bottom	feature.front-relieved-pin	settled (20,30,14,16,1,0) solids 1
+bed-bottom	feature.front-round-pin	settled (18,27,12,13,1,0) solids 1
+bed-bottom	feature.front-tied	settled (34,51,23,37,1,5) solids 1
+bed-bottom	feature.plate	predicted (8,12,6,6,1,0) solids 1
+bed-bottom	feature.rear-relieved-pin	settled (24,36,18,22,1,0) solids 1
+bed-bottom	feature.rear-round-pin	settled (22,33,16,19,1,0) solids 1
+bed-bottom	feature.rear-tied	settled (44,66,28,52,1,10) solids 1
+bed-bottom	inspect.agrees	yes
+bed-bottom	inspect.bbox	1200.0000,200.0000,180.0000
+bed-bottom	inspect.counts	(52,78,36,64,1,10) solids 1
+bed-bottom	inspect.faces	cylinder 18, plane 18
+bed-bottom	inspect.seams	18
+bed-bottom	inspect.step.drive-tapped.hole.agrees	yes
+bed-bottom	inspect.step.drive-tapped.hole.counts	(52,78,36,64,1,10) solids 1
+bed-bottom	inspect.step.drive-tapped.hole.faces	cylinder 18, plane 18
+bed-bottom	inspect.step.drive-tapped.hole.seams	18
+bed-bottom	inspect.step.drive-tapped.hole.volume	5292730.2561
+bed-bottom	inspect.step.end-plate.agrees	yes
+bed-bottom	inspect.step.end-plate.counts	(16,24,10,10,1,0) solids 1
+bed-bottom	inspect.step.end-plate.faces	plane 10
+bed-bottom	inspect.step.end-plate.seams	0
+bed-bottom	inspect.step.end-plate.volume	5312000.0000
+bed-bottom	inspect.step.front-relieved-pin.agrees	yes
+bed-bottom	inspect.step.front-relieved-pin.counts	(20,30,14,16,1,0) solids 1
+bed-bottom	inspect.step.front-relieved-pin.faces	cylinder 2, plane 12
+bed-bottom	inspect.step.front-relieved-pin.seams	2
+bed-bottom	inspect.step.front-relieved-pin.volume	5313570.7963
+bed-bottom	inspect.step.front-round-pin.agrees	yes
+bed-bottom	inspect.step.front-round-pin.counts	(18,27,12,13,1,0) solids 1
+bed-bottom	inspect.step.front-round-pin.faces	cylinder 1, plane 11
+bed-bottom	inspect.step.front-round-pin.seams	1
+bed-bottom	inspect.step.front-round-pin.volume	5312785.3982
+bed-bottom	inspect.step.front-tied.agrees	yes
+bed-bottom	inspect.step.front-tied.counts	(34,51,23,37,1,5) solids 1
+bed-bottom	inspect.step.front-tied.faces	cylinder 9, plane 14
+bed-bottom	inspect.step.front-tied.seams	9
+bed-bottom	inspect.step.front-tied.volume	5305638.2749
+bed-bottom	inspect.step.plate.agrees	yes
+bed-bottom	inspect.step.plate.counts	(8,12,6,6,1,0) solids 1
+bed-bottom	inspect.step.plate.faces	plane 6
+bed-bottom	inspect.step.plate.seams	0
+bed-bottom	inspect.step.plate.volume	4800000.0000
+bed-bottom	inspect.step.rear-relieved-pin.agrees	yes
+bed-bottom	inspect.step.rear-relieved-pin.counts	(24,36,18,22,1,0) solids 1
+bed-bottom	inspect.step.rear-relieved-pin.faces	cylinder 4, plane 14
+bed-bottom	inspect.step.rear-relieved-pin.seams	4
+bed-bottom	inspect.step.rear-relieved-pin.volume	5315141.5927
+bed-bottom	inspect.step.rear-round-pin.agrees	yes
+bed-bottom	inspect.step.rear-round-pin.counts	(22,33,16,19,1,0) solids 1
+bed-bottom	inspect.step.rear-round-pin.faces	cylinder 3, plane 13
+bed-bottom	inspect.step.rear-round-pin.seams	3
+bed-bottom	inspect.step.rear-round-pin.volume	5314356.1945
+bed-bottom	inspect.step.rear-tied.agrees	yes
+bed-bottom	inspect.step.rear-tied.counts	(44,66,28,52,1,10) solids 1
+bed-bottom	inspect.step.rear-tied.faces	cylinder 14, plane 14
+bed-bottom	inspect.step.rear-tied.seams	14
+bed-bottom	inspect.step.rear-tied.volume	5296134.9571
+bed-bottom	inspect.volume	5292730.2561
+bed-bottom	interface.drive-bolts	resolved to Face10 Face11 Face12 Face13
+bed-bottom	interface.drive-bolts.thread	M10x1.5
+bed-bottom	interface.drive-end	resolved to Face2, merged: the feature's face fused with one made before it on its plane
+bed-bottom	interface.front-relieved	resolved to Face26
+bed-bottom	interface.front-round	resolved to Face25
+bed-bottom	interface.front-ties	resolved to Face14 Face15 Face16 Face17 Face18
+bed-bottom	interface.rear-relieved	resolved to Face27
+bed-bottom	interface.rear-round	resolved to Face28
+bed-bottom	interface.rear-ties	resolved to Face19 Face20 Face21 Face22 Face23
+bed-bottom	interface.top	resolved to Face5
+bed-bottom	kernel_budget	2/200 shared 0 repeated 1
+bed-bottom	liveness	resolved 19 ambiguous 0 lost 0 pending 0 needs-rehearsal 8
+bed-bottom	needs-rehearsal.drive-tapped.hole	NeedsRehearsal(BooleanWithBase)
+bed-bottom	needs-rehearsal.end-plate	NeedsRehearsal(BooleanWithBase)
+bed-bottom	needs-rehearsal.front-relieved-pin	NeedsRehearsal(BooleanWithBase)
+bed-bottom	needs-rehearsal.front-round-pin	NeedsRehearsal(BooleanWithBase)
+bed-bottom	needs-rehearsal.front-tied	NeedsRehearsal(BooleanWithBase)
+bed-bottom	needs-rehearsal.rear-relieved-pin	NeedsRehearsal(BooleanWithBase)
+bed-bottom	needs-rehearsal.rear-round-pin	NeedsRehearsal(BooleanWithBase)
+bed-bottom	needs-rehearsal.rear-tied	NeedsRehearsal(BooleanWithBase)
+bed-bottom	status	built
+bed-top	body.bbox	1200.0000,200.0000,30.0000
+bed-top	body.solids	1
+bed-top	body.valid	true
+bed-top	body.volume	5681873.0889
+bed-top	fcstd.Document.xml	780a209603dedb9a
+bed-top	fcstd.Part.Shape.Map.txt	3f3c3f29fa4a9703
+bed-top	fcstd.Part.Shape.brp	2d3ff314bdd84914
+bed-top	fcstd.StringHasher.Table.txt	96a026d00b2d1e1c
+bed-top	fcstd.front_relieved_bored_hole.AddSubShape.Map.txt	07af6f9e25db5028
+bed-top	fcstd.front_relieved_bored_hole.AddSubShape.brp	395e0e2fc6d2fd45
+bed-top	fcstd.front_relieved_bored_hole.Shape.Map.txt	5f8e17e9b5ee06eb
+bed-top	fcstd.front_relieved_bored_hole.Shape.brp	8ebf9b32923687a4
+bed-top	fcstd.front_relieved_bored_hole.SuppressedShape.brp	cbf29ce484222325
+bed-top	fcstd.front_relieved_bored_spot_spot.InternalShape.brp	cbf29ce484222325
+bed-top	fcstd.front_relieved_bored_spot_spot.Shape.Map.txt	a7a430795d25e2a4
+bed-top	fcstd.front_relieved_bored_spot_spot.Shape.brp	b33149e25566cec4
+bed-top	fcstd.front_round_bored_hole.AddSubShape.Map.txt	e0fc146b82c002f3
+bed-top	fcstd.front_round_bored_hole.AddSubShape.brp	b58905ea6c1f32a6
+bed-top	fcstd.front_round_bored_hole.Shape.Map.txt	b5fe4e2b70f0b120
+bed-top	fcstd.front_round_bored_hole.Shape.brp	85e0927585428de6
+bed-top	fcstd.front_round_bored_hole.SuppressedShape.brp	cbf29ce484222325
+bed-top	fcstd.front_round_bored_spot_spot.InternalShape.brp	cbf29ce484222325
+bed-top	fcstd.front_round_bored_spot_spot.Shape.Map.txt	1d87762376e9dc02
+bed-top	fcstd.front_round_bored_spot_spot.Shape.brp	a640352bd56c3680
+bed-top	fcstd.front_tapped_hole.AddSubShape.Map.txt	1b9407149c762505
+bed-top	fcstd.front_tapped_hole.AddSubShape.brp	e3d846ee8ba34ab8
+bed-top	fcstd.front_tapped_hole.Shape.Map.txt	abac2957ba998e86
+bed-top	fcstd.front_tapped_hole.Shape.brp	69c76206e3ca0891
+bed-top	fcstd.front_tapped_hole.SuppressedShape.brp	cbf29ce484222325
+bed-top	fcstd.front_tapped_spot_spot.InternalShape.brp	cbf29ce484222325
+bed-top	fcstd.front_tapped_spot_spot.Shape.Map.txt	da833d89b7f46724
+bed-top	fcstd.front_tapped_spot_spot.Shape.brp	f82283db4d8f75bb
+bed-top	fcstd.front_way_outline.InternalShape.brp	cbf29ce484222325
+bed-top	fcstd.front_way_outline.Shape.Map.txt	5204dcee89a7d92b
+bed-top	fcstd.front_way_outline.Shape.brp	08aeadbccfecf964
+bed-top	fcstd.front_way_strip.AddSubShape.Map.txt	fcf0122d65b0a1ad
+bed-top	fcstd.front_way_strip.AddSubShape.brp	924987008f7467be
+bed-top	fcstd.front_way_strip.Shape.Map.txt	45450f2fb3cd2f90
+bed-top	fcstd.front_way_strip.Shape.brp	81e5730a1334971c
+bed-top	fcstd.front_way_strip.SuppressedShape.brp	cbf29ce484222325
+bed-top	fcstd.headstock_tapped_hole.AddSubShape.Map.txt	8b447d134e0bfc22
+bed-top	fcstd.headstock_tapped_hole.AddSubShape.brp	430d08be05e327e0
+bed-top	fcstd.headstock_tapped_hole.Shape.Map.txt	a2a260d63d662056
+bed-top	fcstd.headstock_tapped_hole.Shape.brp	bbb6bcbd53e8f22f
+bed-top	fcstd.headstock_tapped_hole.SuppressedShape.brp	cbf29ce484222325
+bed-top	fcstd.headstock_tapped_spot_spot.InternalShape.brp	cbf29ce484222325
+bed-top	fcstd.headstock_tapped_spot_spot.Shape.Map.txt	01cd2731d13a5d3b
+bed-top	fcstd.headstock_tapped_spot_spot.Shape.brp	110e5cf64d5fd444
+bed-top	fcstd.plate.AddSubShape.Map.txt	00a12442944d6cca
+bed-top	fcstd.plate.AddSubShape.brp	af2e4406b971ab79
+bed-top	fcstd.plate.Shape.Map.txt	8a9f73ed463437d0
+bed-top	fcstd.plate.Shape.brp	ae3e4f41181e6024
+bed-top	fcstd.plate.SuppressedShape.brp	cbf29ce484222325
+bed-top	fcstd.plate_outline.InternalShape.brp	cbf29ce484222325
+bed-top	fcstd.plate_outline.Shape.Map.txt	b224c5fbfef0d9db
+bed-top	fcstd.plate_outline.Shape.brp	6ca9753684a73f9a
+bed-top	fcstd.rear_relieved_bored_hole.AddSubShape.Map.txt	60d5f87ba2931862
+bed-top	fcstd.rear_relieved_bored_hole.AddSubShape.brp	9316d558b92d2375
+bed-top	fcstd.rear_relieved_bored_hole.Shape.Map.txt	871e14878fa3bd32
+bed-top	fcstd.rear_relieved_bored_hole.Shape.brp	10f12e5669f61a71
+bed-top	fcstd.rear_relieved_bored_hole.SuppressedShape.brp	cbf29ce484222325
+bed-top	fcstd.rear_relieved_bored_spot_spot.InternalShape.brp	cbf29ce484222325
+bed-top	fcstd.rear_relieved_bored_spot_spot.Shape.Map.txt	0375ef6bfb4f0e22
+bed-top	fcstd.rear_relieved_bored_spot_spot.Shape.brp	4c0fc32f3be36bbc
+bed-top	fcstd.rear_round_bored_hole.AddSubShape.Map.txt	7f561c5b015de3c2
+bed-top	fcstd.rear_round_bored_hole.AddSubShape.brp	6c53f393b257ac14
+bed-top	fcstd.rear_round_bored_hole.Shape.Map.txt	4877e84d50b14d5b
+bed-top	fcstd.rear_round_bored_hole.Shape.brp	b91f7f46e93ca4de
+bed-top	fcstd.rear_round_bored_hole.SuppressedShape.brp	cbf29ce484222325
+bed-top	fcstd.rear_round_bored_spot_spot.InternalShape.brp	cbf29ce484222325
+bed-top	fcstd.rear_round_bored_spot_spot.Shape.Map.txt	505d89d9d8ebc2d8
+bed-top	fcstd.rear_round_bored_spot_spot.Shape.brp	1a7ce4870b579e58
+bed-top	fcstd.rear_tapped_hole.AddSubShape.Map.txt	373854a290147043
+bed-top	fcstd.rear_tapped_hole.AddSubShape.brp	50c40807484eb7bd
+bed-top	fcstd.rear_tapped_hole.Shape.Map.txt	c3a242ee858324d1
+bed-top	fcstd.rear_tapped_hole.Shape.brp	838589824a27b3fb
+bed-top	fcstd.rear_tapped_hole.SuppressedShape.brp	cbf29ce484222325
+bed-top	fcstd.rear_tapped_spot_spot.InternalShape.brp	cbf29ce484222325
+bed-top	fcstd.rear_tapped_spot_spot.Shape.Map.txt	2354e6897180dc30
+bed-top	fcstd.rear_tapped_spot_spot.Shape.brp	1e532ecb6b6a5122
+bed-top	fcstd.rear_way_outline.InternalShape.brp	cbf29ce484222325
+bed-top	fcstd.rear_way_outline.Shape.Map.txt	bed97fd07a00f6e5
+bed-top	fcstd.rear_way_outline.Shape.brp	71b1da4134fdf5f0
+bed-top	fcstd.rear_way_strip.AddSubShape.Map.txt	3afb30e4949af7e1
+bed-top	fcstd.rear_way_strip.AddSubShape.brp	94b562f5abeb6aee
+bed-top	fcstd.rear_way_strip.Shape.Map.txt	ccfc8cb4456a2ade
+bed-top	fcstd.rear_way_strip.Shape.brp	13b2e87156118301
+bed-top	fcstd.rear_way_strip.SuppressedShape.brp	cbf29ce484222325
+bed-top	feature.front-relieved-bored.hole	settled (32,48,24,30,1,0) solids 1
+bed-top	feature.front-round-bored.hole	settled (30,45,22,27,1,0) solids 1
+bed-top	feature.front-tapped.hole	settled (46,69,38,51,1,0) solids 1
+bed-top	feature.front-way-strip	settled (22,33,17,21,1,0) solids 1
+bed-top	feature.headstock-tapped.hole	predicted (16,24,14,18,1,0) solids 1
+bed-top	feature.plate	predicted (8,12,6,6,1,0) solids 1
+bed-top	feature.rear-relieved-bored.hole	settled (36,54,28,36,1,0) solids 1
+bed-top	feature.rear-round-bored.hole	settled (34,51,26,33,1,0) solids 1
+bed-top	feature.rear-tapped.hole	settled (56,84,48,66,1,0) solids 1
+bed-top	feature.rear-way-strip	settled (28,42,20,24,1,0) solids 1
+bed-top	inspect.agrees	yes
+bed-top	inspect.bbox	1200.0000,200.0000,30.0000
+bed-top	inspect.counts	(56,84,48,66,1,0) solids 1
+bed-top	inspect.faces	cylinder 18, plane 30
+bed-top	inspect.seams	18
+bed-top	inspect.step.front-relieved-bored.hole.agrees	yes
+bed-top	inspect.step.front-relieved-bored.hole.counts	(32,48,24,30,1,0) solids 1
+bed-top	inspect.step.front-relieved-bored.hole.faces	cylinder 6, plane 18
+bed-top	inspect.step.front-relieved-bored.hole.seams	6
+bed-top	inspect.step.front-relieved-bored.hole.volume	5692741.0360
+bed-top	inspect.step.front-round-bored.hole.agrees	yes
+bed-top	inspect.step.front-round-bored.hole.counts	(30,45,22,27,1,0) solids 1
+bed-top	inspect.step.front-round-bored.hole.faces	cylinder 5, plane 17
+bed-top	inspect.step.front-round-bored.hole.seams	5
+bed-top	inspect.step.front-round-bored.hole.volume	5693919.1333
+bed-top	inspect.step.front-tapped.hole.agrees	yes
+bed-top	inspect.step.front-tapped.hole.counts	(46,69,38,51,1,0) solids 1
+bed-top	inspect.step.front-tapped.hole.faces	cylinder 13, plane 25
+bed-top	inspect.step.front-tapped.hole.seams	13
+bed-top	inspect.step.front-tapped.hole.volume	5686128.9652
+bed-top	inspect.step.front-way-strip.agrees	yes
+bed-top	inspect.step.front-way-strip.counts	(22,33,17,21,1,0) solids 1
+bed-top	inspect.step.front-way-strip.faces	cylinder 4, plane 13
+bed-top	inspect.step.front-way-strip.seams	4
+bed-top	inspect.step.front-way-strip.volume	5245097.2305
+bed-top	inspect.step.headstock-tapped.hole.agrees	yes
+bed-top	inspect.step.headstock-tapped.hole.counts	(16,24,14,18,1,0) solids 1
+bed-top	inspect.step.headstock-tapped.hole.faces	cylinder 4, plane 10
+bed-top	inspect.step.headstock-tapped.hole.seams	4
+bed-top	inspect.step.headstock-tapped.hole.volume	4795097.2305
+bed-top	inspect.step.plate.agrees	yes
+bed-top	inspect.step.plate.counts	(8,12,6,6,1,0) solids 1
+bed-top	inspect.step.plate.faces	plane 6
+bed-top	inspect.step.plate.seams	0
+bed-top	inspect.step.plate.volume	4800000.0000
+bed-top	inspect.step.rear-relieved-bored.hole.agrees	yes
+bed-top	inspect.step.rear-relieved-bored.hole.counts	(36,54,28,36,1,0) solids 1
+bed-top	inspect.step.rear-relieved-bored.hole.faces	cylinder 8, plane 20
+bed-top	inspect.step.rear-relieved-bored.hole.seams	8
+bed-top	inspect.step.rear-relieved-bored.hole.volume	5690384.8415
+bed-top	inspect.step.rear-round-bored.hole.agrees	yes
+bed-top	inspect.step.rear-round-bored.hole.counts	(34,51,26,33,1,0) solids 1
+bed-top	inspect.step.rear-round-bored.hole.faces	cylinder 7, plane 19
+bed-top	inspect.step.rear-round-bored.hole.seams	7
+bed-top	inspect.step.rear-round-bored.hole.volume	5691562.9388
+bed-top	inspect.step.rear-tapped.hole.agrees	yes
+bed-top	inspect.step.rear-tapped.hole.counts	(56,84,48,66,1,0) solids 1
+bed-top	inspect.step.rear-tapped.hole.faces	cylinder 18, plane 30
+bed-top	inspect.step.rear-tapped.hole.seams	18
+bed-top	inspect.step.rear-tapped.hole.volume	5681873.0889
+bed-top	inspect.step.rear-way-strip.agrees	yes
+bed-top	inspect.step.rear-way-strip.counts	(28,42,20,24,1,0) solids 1
+bed-top	inspect.step.rear-way-strip.faces	cylinder 4, plane 16
+bed-top	inspect.step.rear-way-strip.seams	4
+bed-top	inspect.step.rear-way-strip.volume	5695097.2305
+bed-top	inspect.volume	5681873.0889
+bed-top	interface.front-relieved	resolved to Face17
+bed-top	interface.front-round	resolved to Face11
+bed-top	interface.front-ties	resolved to Face12 Face13 Face14 Face15 Face16
+bed-top	interface.front-ties.thread	M10x1.5
+bed-top	interface.front-way	resolved to Face9
+bed-top	interface.front-way-side	resolved to Face26
+bed-top	interface.headstock-bolts	resolved to Face27 Face28 Face29 Face30
+bed-top	interface.headstock-seat	resolved to Face5
+bed-top	interface.rear-relieved	resolved to Face18
+bed-top	interface.rear-round	resolved to Face24
+bed-top	interface.rear-ties	resolved to Face19 Face20 Face21 Face22 Face23
+bed-top	interface.rear-ties.thread	M10x1.5
+bed-top	interface.rear-way	resolved to Face7
+bed-top	interface.rear-way-side	resolved to Face25
+bed-top	interface.underside	resolved to Face4
+bed-top	kernel_budget	8/200 shared 0 repeated 1
+bed-top	liveness	resolved 33 ambiguous 0 lost 0 pending 0 needs-rehearsal 8
+bed-top	needs-rehearsal.front-relieved-bored.hole	NeedsRehearsal(BooleanWithBase)
+bed-top	needs-rehearsal.front-round-bored.hole	NeedsRehearsal(BooleanWithBase)
+bed-top	needs-rehearsal.front-tapped.hole	NeedsRehearsal(BooleanWithBase)
+bed-top	needs-rehearsal.front-way-strip	NeedsRehearsal(BooleanWithBase)
+bed-top	needs-rehearsal.rear-relieved-bored.hole	NeedsRehearsal(BooleanWithBase)
+bed-top	needs-rehearsal.rear-round-bored.hole	NeedsRehearsal(BooleanWithBase)
+bed-top	needs-rehearsal.rear-tapped.hole	NeedsRehearsal(BooleanWithBase)
+bed-top	needs-rehearsal.rear-way-strip	NeedsRehearsal(BooleanWithBase)
+bed-top	status	built
+bed-wall	body.bbox	1200.0000,20.0000,170.0000
+bed-wall	body.solids	1
+bed-wall	body.valid	true
+bed-wall	body.volume	3763188.0596
+bed-wall	fcstd.Document.xml	e349e04fa91051d1
+bed-wall	fcstd.Part.Shape.Map.txt	9f2d379b5a24d310
+bed-wall	fcstd.Part.Shape.brp	9ab80219468a506e
+bed-wall	fcstd.StringHasher.Table.txt	69c575a1bf2639c5
+bed-wall	fcstd.relieved_bored_hole.AddSubShape.Map.txt	c53d77849b398e96
+bed-wall	fcstd.relieved_bored_hole.AddSubShape.brp	484e61ca7bdcef93
+bed-wall	fcstd.relieved_bored_hole.Shape.Map.txt	3e34fb3904edee7d
+bed-wall	fcstd.relieved_bored_hole.Shape.brp	77d84110939ebd42
+bed-wall	fcstd.relieved_bored_hole.SuppressedShape.brp	cbf29ce484222325
+bed-wall	fcstd.relieved_bored_spot_spot.InternalShape.brp	cbf29ce484222325
+bed-wall	fcstd.relieved_bored_spot_spot.Shape.Map.txt	a7a430795d25e2a4
+bed-wall	fcstd.relieved_bored_spot_spot.Shape.brp	bcf8d2fc09bed592
+bed-wall	fcstd.relieved_pin.AddSubShape.Map.txt	12446c692127c908
+bed-wall	fcstd.relieved_pin.AddSubShape.brp	17d8ea973e43b747
+bed-wall	fcstd.relieved_pin.Shape.Map.txt	e8cf214b70f4f2b9
+bed-wall	fcstd.relieved_pin.Shape.brp	df90422db86386c2
+bed-wall	fcstd.relieved_pin.SuppressedShape.brp	cbf29ce484222325
+bed-wall	fcstd.relieved_pin_outline.InternalShape.brp	cbf29ce484222325
+bed-wall	fcstd.relieved_pin_outline.Shape.Map.txt	a2ab1460c3c2d77e
+bed-wall	fcstd.relieved_pin_outline.Shape.brp	39c0ab29fa48d8dc
+bed-wall	fcstd.round_bored_hole.AddSubShape.Map.txt	6dce9f39598a02ee
+bed-wall	fcstd.round_bored_hole.AddSubShape.brp	45b28dc7248384b4
+bed-wall	fcstd.round_bored_hole.Shape.Map.txt	523c7ea4cc23284f
+bed-wall	fcstd.round_bored_hole.Shape.brp	5ab8047c6dbe9415
+bed-wall	fcstd.round_bored_hole.SuppressedShape.brp	cbf29ce484222325
+bed-wall	fcstd.round_bored_spot_spot.InternalShape.brp	cbf29ce484222325
+bed-wall	fcstd.round_bored_spot_spot.Shape.Map.txt	1d87762376e9dc02
+bed-wall	fcstd.round_bored_spot_spot.Shape.brp	f8f6fa5beac3417e
+bed-wall	fcstd.round_pin.AddSubShape.Map.txt	a955f7948218f4d0
+bed-wall	fcstd.round_pin.AddSubShape.brp	aa0438575d7a747e
+bed-wall	fcstd.round_pin.Shape.Map.txt	a4ab5ed5f44c6b77
+bed-wall	fcstd.round_pin.Shape.brp	14a439b953eecf3a
+bed-wall	fcstd.round_pin.SuppressedShape.brp	cbf29ce484222325
+bed-wall	fcstd.round_pin_outline.InternalShape.brp	cbf29ce484222325
+bed-wall	fcstd.round_pin_outline.Shape.Map.txt	aff3e6f3651fdb9a
+bed-wall	fcstd.round_pin_outline.Shape.brp	4006c0f9688e638a
+bed-wall	fcstd.tie_holes.InternalShape.brp	cbf29ce484222325
+bed-wall	fcstd.tie_holes.Shape.Map.txt	8cf26f9886e11d2c
+bed-wall	fcstd.tie_holes.Shape.brp	78d3c0e68598a48a
+bed-wall	fcstd.tied.AddSubShape.Map.txt	636143a619c3f9e2
+bed-wall	fcstd.tied.AddSubShape.brp	d22a546deab37361
+bed-wall	fcstd.tied.Shape.Map.txt	63c846352eb91905
+bed-wall	fcstd.tied.Shape.brp	8e5ce9dc3171e0cb
+bed-wall	fcstd.tied.SuppressedShape.brp	cbf29ce484222325
+bed-wall	fcstd.wall.AddSubShape.Map.txt	00a12442944d6cca
+bed-wall	fcstd.wall.AddSubShape.brp	5e7ad312ff517d60
+bed-wall	fcstd.wall.Shape.Map.txt	8a9f73ed463437d0
+bed-wall	fcstd.wall.Shape.brp	655c67453eca4f2d
+bed-wall	fcstd.wall.SuppressedShape.brp	cbf29ce484222325
+bed-wall	fcstd.wall_outline.InternalShape.brp	cbf29ce484222325
+bed-wall	fcstd.wall_outline.Shape.Map.txt	b224c5fbfef0d9db
+bed-wall	fcstd.wall_outline.Shape.brp	c3d6c70f9e30d64e
+bed-wall	feature.relieved-bored.hole	settled (26,39,19,33,1,5) solids 1
+bed-wall	feature.relieved-pin	settled (12,18,10,12,1,0) solids 1
+bed-wall	feature.round-bored.hole	settled (24,36,17,30,1,5) solids 1
+bed-wall	feature.round-pin	predicted (10,15,8,9,1,0) solids 1
+bed-wall	feature.tied	settled (22,33,15,27,1,5) solids 1
+bed-wall	feature.wall	predicted (8,12,6,6,1,0) solids 1
+bed-wall	inspect.agrees	yes
+bed-wall	inspect.bbox	1200.0000,20.0000,170.0000
+bed-wall	inspect.counts	(26,39,19,33,1,5) solids 1
+bed-wall	inspect.faces	cylinder 9, plane 10
+bed-wall	inspect.seams	9
+bed-wall	inspect.step.relieved-bored.hole.agrees	yes
+bed-wall	inspect.step.relieved-bored.hole.counts	(26,39,19,33,1,5) solids 1
+bed-wall	inspect.step.relieved-bored.hole.faces	cylinder 9, plane 10
+bed-wall	inspect.step.relieved-bored.hole.seams	9
+bed-wall	inspect.step.relieved-bored.hole.volume	3763188.0596
+bed-wall	inspect.step.relieved-pin.agrees	yes
+bed-wall	inspect.step.relieved-pin.counts	(12,18,10,12,1,0) solids 1
+bed-wall	inspect.step.relieved-pin.faces	cylinder 2, plane 8
+bed-wall	inspect.step.relieved-pin.seams	2
+bed-wall	inspect.step.relieved-pin.volume	3841570.7963
+bed-wall	inspect.step.round-bored.hole.agrees	yes
+bed-wall	inspect.step.round-bored.hole.counts	(24,36,17,30,1,5) solids 1
+bed-wall	inspect.step.round-bored.hole.faces	cylinder 8, plane 9
+bed-wall	inspect.step.round-bored.hole.seams	8
+bed-wall	inspect.step.round-bored.hole.volume	3764366.1569
+bed-wall	inspect.step.round-pin.agrees	yes
+bed-wall	inspect.step.round-pin.counts	(10,15,8,9,1,0) solids 1
+bed-wall	inspect.step.round-pin.faces	cylinder 1, plane 7
+bed-wall	inspect.step.round-pin.seams	1
+bed-wall	inspect.step.round-pin.volume	3840785.3982
+bed-wall	inspect.step.tied.agrees	yes
+bed-wall	inspect.step.tied.counts	(22,33,15,27,1,5) solids 1
+bed-wall	inspect.step.tied.faces	cylinder 7, plane 8
+bed-wall	inspect.step.tied.seams	7
+bed-wall	inspect.step.tied.volume	3765544.2541
+bed-wall	inspect.step.wall.agrees	yes
+bed-wall	inspect.step.wall.counts	(8,12,6,6,1,0) solids 1
+bed-wall	inspect.step.wall.faces	plane 6
+bed-wall	inspect.step.wall.seams	0
+bed-wall	inspect.step.wall.volume	3840000.0000
+bed-wall	inspect.volume	3763188.0596
+bed-wall	interface.foot	resolved to Face4
+bed-wall	interface.foot-relieved	resolved to Face13
+bed-wall	interface.foot-round	resolved to Face7
+bed-wall	interface.head	resolved to Face5
+bed-wall	interface.head-relieved	resolved to Face15
+bed-wall	interface.head-round	resolved to Face14
+bed-wall	interface.ties	resolved to Face10 Face11 Face12 Face8 Face9
+bed-wall	kernel_budget	3/200 shared 0 repeated 1
+bed-wall	liveness	resolved 16 ambiguous 0 lost 0 pending 0 needs-rehearsal 4
+bed-wall	needs-rehearsal.relieved-bored.hole	NeedsRehearsal(BooleanWithBase)
+bed-wall	needs-rehearsal.relieved-pin	NeedsRehearsal(BooleanWithBase)
+bed-wall	needs-rehearsal.round-bored.hole	NeedsRehearsal(BooleanWithBase)
+bed-wall	needs-rehearsal.tied	NeedsRehearsal(BooleanWithBase)
+bed-wall	status	built
 brief	kernel_budget	0/200 shared 0 repeated 0
 brief	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 brief	status	built
@@ -403,34 +1115,34 @@ dowel	interface.pin-journal	resolved to Face1
 dowel	kernel_budget	1/200 shared 0 repeated 1
 dowel	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 dowel	status	built
-flush-table	body.bbox	320.0000,320.0000,30.0000
+flush-table	body.bbox	320.0000,320.0000,40.0000
 flush-table	body.solids	1
 flush-table	body.valid	true
-flush-table	body.volume	3042940.2680
+flush-table	body.volume	3050794.2496
 flush-table	fcstd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-flush-table	fcstd.Document.xml	61330a77564451ab
-flush-table	fcstd.Part.Shape.Map.txt	9c7d1cd5adb630a3
-flush-table	fcstd.Part.Shape.brp	3a348b574d43f361
-flush-table	fcstd.StringHasher.Table.txt	be28c1f12e30a862
+flush-table	fcstd.Document.xml	314dae78ac041aab
+flush-table	fcstd.Part.Shape.Map.txt	fa6757e9b28742df
+flush-table	fcstd.Part.Shape.brp	cca8a35c9628b777
+flush-table	fcstd.StringHasher.Table.txt	96c2772b47074e36
 flush-table	fcstd.fp1_clamp_holes.InternalShape.brp	cbf29ce484222325
 flush-table	fcstd.fp1_clamp_holes.Shape.Map.txt	a74fcdc99aa303c7
 flush-table	fcstd.fp1_clamp_holes.Shape.brp	2482e38fbf2f555c
 flush-table	fcstd.fp1_relieved.AddSubShape.Map.txt	c7be2fcba888df76
-flush-table	fcstd.fp1_relieved.AddSubShape.brp	87565fbb3344aa2b
-flush-table	fcstd.fp1_relieved.Shape.Map.txt	e5c0a0a6a30832fa
-flush-table	fcstd.fp1_relieved.Shape.brp	d6c733ff8825c4a3
+flush-table	fcstd.fp1_relieved.AddSubShape.brp	64fdc6fc4afe321a
+flush-table	fcstd.fp1_relieved.Shape.Map.txt	d87bc1d041176a22
+flush-table	fcstd.fp1_relieved.Shape.brp	6b7c3951937cdfbf
 flush-table	fcstd.fp1_relieved.SuppressedShape.brp	cbf29ce484222325
-flush-table	fcstd.fp1_relieved_hole.InternalShape.brp	cbf29ce484222325
-flush-table	fcstd.fp1_relieved_hole.Shape.Map.txt	a7a430795d25e2a4
-flush-table	fcstd.fp1_relieved_hole.Shape.brp	2465ab501d542d29
+flush-table	fcstd.fp1_relieved_pin.InternalShape.brp	cbf29ce484222325
+flush-table	fcstd.fp1_relieved_pin.Shape.Map.txt	a7a430795d25e2a4
+flush-table	fcstd.fp1_relieved_pin.Shape.brp	2465ab501d542d29
 flush-table	fcstd.fp1_round.AddSubShape.Map.txt	a8d53a3201a63a37
-flush-table	fcstd.fp1_round.AddSubShape.brp	df8fcbbe91ef98ff
-flush-table	fcstd.fp1_round.Shape.Map.txt	493a9d63dbe32ed4
-flush-table	fcstd.fp1_round.Shape.brp	eb726f073bc1d5aa
+flush-table	fcstd.fp1_round.AddSubShape.brp	cc9b151b7534d5ce
+flush-table	fcstd.fp1_round.Shape.Map.txt	988e64cd06a4f684
+flush-table	fcstd.fp1_round.Shape.brp	b1ff3df3dc3f4725
 flush-table	fcstd.fp1_round.SuppressedShape.brp	cbf29ce484222325
-flush-table	fcstd.fp1_round_hole.InternalShape.brp	cbf29ce484222325
-flush-table	fcstd.fp1_round_hole.Shape.Map.txt	1d87762376e9dc02
-flush-table	fcstd.fp1_round_hole.Shape.brp	bba3a53c072e89a1
+flush-table	fcstd.fp1_round_pin.InternalShape.brp	cbf29ce484222325
+flush-table	fcstd.fp1_round_pin.Shape.Map.txt	1d87762376e9dc02
+flush-table	fcstd.fp1_round_pin.Shape.brp	bba3a53c072e89a1
 flush-table	fcstd.fp1_tapped.AddSubShape.Map.txt	e74028297e79f6e6
 flush-table	fcstd.fp1_tapped.AddSubShape.brp	51f6474f867d4a14
 flush-table	fcstd.fp1_tapped.Shape.Map.txt	4151509ff7d28948
@@ -440,21 +1152,21 @@ flush-table	fcstd.fp2_clamp_holes.InternalShape.brp	cbf29ce484222325
 flush-table	fcstd.fp2_clamp_holes.Shape.Map.txt	809c5302c66f5ab9
 flush-table	fcstd.fp2_clamp_holes.Shape.brp	a7ca31fe9cf34166
 flush-table	fcstd.fp2_relieved.AddSubShape.Map.txt	73f3b8d9a24372e2
-flush-table	fcstd.fp2_relieved.AddSubShape.brp	7d8b546032381adc
-flush-table	fcstd.fp2_relieved.Shape.Map.txt	2811cdc7150112b2
-flush-table	fcstd.fp2_relieved.Shape.brp	e4c197aa8aa544fb
+flush-table	fcstd.fp2_relieved.AddSubShape.brp	e7d0adea0cf1807f
+flush-table	fcstd.fp2_relieved.Shape.Map.txt	7f401ae64170a5d2
+flush-table	fcstd.fp2_relieved.Shape.brp	c8d8fdbea3214fbb
 flush-table	fcstd.fp2_relieved.SuppressedShape.brp	cbf29ce484222325
-flush-table	fcstd.fp2_relieved_hole.InternalShape.brp	cbf29ce484222325
-flush-table	fcstd.fp2_relieved_hole.Shape.Map.txt	0375ef6bfb4f0e22
-flush-table	fcstd.fp2_relieved_hole.Shape.brp	02f64994583dde24
+flush-table	fcstd.fp2_relieved_pin.InternalShape.brp	cbf29ce484222325
+flush-table	fcstd.fp2_relieved_pin.Shape.Map.txt	0375ef6bfb4f0e22
+flush-table	fcstd.fp2_relieved_pin.Shape.brp	02f64994583dde24
 flush-table	fcstd.fp2_round.AddSubShape.Map.txt	e279d85efd0b1fb4
-flush-table	fcstd.fp2_round.AddSubShape.brp	899c4ba8f40777d8
-flush-table	fcstd.fp2_round.Shape.Map.txt	629c608f4a783425
-flush-table	fcstd.fp2_round.Shape.brp	7dc5a78a8c11a3cd
+flush-table	fcstd.fp2_round.AddSubShape.brp	de8331f462ad3bab
+flush-table	fcstd.fp2_round.Shape.Map.txt	6a1044eca82b8081
+flush-table	fcstd.fp2_round.Shape.brp	77ef0a2fd3a1d030
 flush-table	fcstd.fp2_round.SuppressedShape.brp	cbf29ce484222325
-flush-table	fcstd.fp2_round_hole.InternalShape.brp	cbf29ce484222325
-flush-table	fcstd.fp2_round_hole.Shape.Map.txt	505d89d9d8ebc2d8
-flush-table	fcstd.fp2_round_hole.Shape.brp	c3534a097f2e7a1c
+flush-table	fcstd.fp2_round_pin.InternalShape.brp	cbf29ce484222325
+flush-table	fcstd.fp2_round_pin.Shape.Map.txt	505d89d9d8ebc2d8
+flush-table	fcstd.fp2_round_pin.Shape.brp	c3534a097f2e7a1c
 flush-table	fcstd.fp2_tapped.AddSubShape.Map.txt	60341cf3f3b3f98e
 flush-table	fcstd.fp2_tapped.AddSubShape.brp	4e7085b7a8ddc096
 flush-table	fcstd.fp2_tapped.Shape.Map.txt	7c4b1b34ad3c86cf
@@ -476,16 +1188,16 @@ flush-table	fcstd.plate.SuppressedShape.brp	cbf29ce484222325
 flush-table	fcstd.plate_outline.InternalShape.brp	cbf29ce484222325
 flush-table	fcstd.plate_outline.Shape.Map.txt	b224c5fbfef0d9db
 flush-table	fcstd.plate_outline.Shape.brp	6b116c737d325ce0
-flush-table	feature.fp1-relieved	predicted (44,66,34,60,1,8) solids 1
+flush-table	feature.fp1-relieved	settled (44,66,34,60,1,8) solids 1
 flush-table	feature.fp1-round	predicted (42,63,32,57,1,8) solids 1
 flush-table	feature.fp1-tapped	predicted (32,48,22,42,1,8) solids 1
-flush-table	feature.fp2-relieved	predicted (48,72,38,66,1,8) solids 1
-flush-table	feature.fp2-round	predicted (46,69,36,63,1,8) solids 1
+flush-table	feature.fp2-relieved	settled (48,72,38,66,1,8) solids 1
+flush-table	feature.fp2-round	settled (46,69,36,63,1,8) solids 1
 flush-table	feature.fp2-tapped	predicted (40,60,30,54,1,8) solids 1
 flush-table	feature.mounted	predicted (24,36,14,30,1,8) solids 1
 flush-table	feature.plate	predicted (8,12,6,6,1,0) solids 1
 flush-table	inspect.agrees	yes
-flush-table	inspect.bbox	320.0000,320.0000,30.0000
+flush-table	inspect.bbox	320.0000,320.0000,40.0000
 flush-table	inspect.counts	(48,72,38,66,1,8) solids 1
 flush-table	inspect.faces	cylinder 20, plane 18
 flush-table	inspect.seams	20
@@ -493,12 +1205,12 @@ flush-table	inspect.step.fp1-relieved.agrees	yes
 flush-table	inspect.step.fp1-relieved.counts	(44,66,34,60,1,8) solids 1
 flush-table	inspect.step.fp1-relieved.faces	cylinder 18, plane 16
 flush-table	inspect.step.fp1-relieved.seams	18
-flush-table	inspect.step.fp1-relieved.volume	3045296.4624
+flush-table	inspect.step.fp1-relieved.volume	3049223.4533
 flush-table	inspect.step.fp1-round.agrees	yes
 flush-table	inspect.step.fp1-round.counts	(42,63,32,57,1,8) solids 1
 flush-table	inspect.step.fp1-round.faces	cylinder 17, plane 15
 flush-table	inspect.step.fp1-round.seams	17
-flush-table	inspect.step.fp1-round.volume	3046474.5597
+flush-table	inspect.step.fp1-round.volume	3048438.0551
 flush-table	inspect.step.fp1-tapped.agrees	yes
 flush-table	inspect.step.fp1-tapped.counts	(32,48,22,42,1,8) solids 1
 flush-table	inspect.step.fp1-tapped.faces	cylinder 12, plane 10
@@ -508,12 +1220,12 @@ flush-table	inspect.step.fp2-relieved.agrees	yes
 flush-table	inspect.step.fp2-relieved.counts	(48,72,38,66,1,8) solids 1
 flush-table	inspect.step.fp2-relieved.faces	cylinder 20, plane 18
 flush-table	inspect.step.fp2-relieved.seams	20
-flush-table	inspect.step.fp2-relieved.volume	3042940.2680
+flush-table	inspect.step.fp2-relieved.volume	3050794.2496
 flush-table	inspect.step.fp2-round.agrees	yes
 flush-table	inspect.step.fp2-round.counts	(46,69,36,63,1,8) solids 1
 flush-table	inspect.step.fp2-round.faces	cylinder 19, plane 17
 flush-table	inspect.step.fp2-round.seams	19
-flush-table	inspect.step.fp2-round.volume	3044118.3652
+flush-table	inspect.step.fp2-round.volume	3050008.8514
 flush-table	inspect.step.fp2-tapped.agrees	yes
 flush-table	inspect.step.fp2-tapped.counts	(40,60,30,54,1,8) solids 1
 flush-table	inspect.step.fp2-tapped.faces	cylinder 16, plane 14
@@ -529,101 +1241,101 @@ flush-table	inspect.step.plate.counts	(8,12,6,6,1,0) solids 1
 flush-table	inspect.step.plate.faces	plane 6
 flush-table	inspect.step.plate.seams	0
 flush-table	inspect.step.plate.volume	3072000.0000
-flush-table	inspect.volume	3042940.2680
+flush-table	inspect.volume	3050794.2496
 flush-table	interface.flush-table	resolved to Face5
 flush-table	interface.fp1-clamps	resolved to Face15 Face16 Face20 Face22
 flush-table	interface.fp1-clamps.thread	M10x1.5
-flush-table	interface.fp1-dowel-relieved	resolved to Face21
-flush-table	interface.fp1-dowel-round	resolved to Face19
-flush-table	interface.fp1-relieved-floor	resolved to Face33
-flush-table	interface.fp1-round-floor	resolved to Face31
+flush-table	interface.fp1-pin-relieved	resolved to Face21
+flush-table	interface.fp1-pin-round	resolved to Face19
 flush-table	interface.fp2-clamps	resolved to Face17 Face18 Face24 Face26
 flush-table	interface.fp2-clamps.thread	M10x1.5
-flush-table	interface.fp2-dowel-relieved	resolved to Face25
-flush-table	interface.fp2-dowel-round	resolved to Face23
-flush-table	interface.fp2-relieved-floor	resolved to Face37
-flush-table	interface.fp2-round-floor	resolved to Face35
+flush-table	interface.fp2-pin-relieved	resolved to Face25
+flush-table	interface.fp2-pin-round	resolved to Face23
 flush-table	interface.mount-bolts	resolved to Face10 Face11 Face12 Face13 Face14 Face7 Face8 Face9
 flush-table	interface.underside	resolved to Face4
 flush-table	kernel_budget	1/200 shared 0 repeated 1
-flush-table	liveness	resolved 26 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+flush-table	liveness	resolved 18 ambiguous 0 lost 0 pending 0 needs-rehearsal 3
+flush-table	needs-rehearsal.fp1-relieved	NeedsRehearsal(BooleanWithBase)
+flush-table	needs-rehearsal.fp2-relieved	NeedsRehearsal(BooleanWithBase)
+flush-table	needs-rehearsal.fp2-round	NeedsRehearsal(BooleanWithBase)
 flush-table	status	built
 headstock	body.bbox	300.0000,200.0000,300.0000
 headstock	body.solids	1
 headstock	body.valid	true
-headstock	body.volume	7163186.7458
+headstock	body.volume	7203186.7458
 headstock	fcstd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-headstock	fcstd.Document.xml	a119790780234913
-headstock	fcstd.Part.Shape.Map.txt	60015f3c4121244e
-headstock	fcstd.Part.Shape.brp	ed45f5d4c55db8da
-headstock	fcstd.StringHasher.Table.txt	0b9ae9c951338058
+headstock	fcstd.Document.xml	4094110e38741ffd
+headstock	fcstd.Part.Shape.Map.txt	56f8cc86975fbd5d
+headstock	fcstd.Part.Shape.brp	5e8905615df2ff0b
+headstock	fcstd.StringHasher.Table.txt	4e2c2138dfd74f22
 headstock	fcstd.base_outline.InternalShape.brp	cbf29ce484222325
 headstock	fcstd.base_outline.Shape.Map.txt	b224c5fbfef0d9db
-headstock	fcstd.base_outline.Shape.brp	775fcfe9ff6ac46e
+headstock	fcstd.base_outline.Shape.brp	0edf0757c5d0003e
 headstock	fcstd.base_plate.AddSubShape.Map.txt	00a12442944d6cca
-headstock	fcstd.base_plate.AddSubShape.brp	907f44260d3a76a5
+headstock	fcstd.base_plate.AddSubShape.brp	362bdf666d363f7f
 headstock	fcstd.base_plate.Shape.Map.txt	8a9f73ed463437d0
-headstock	fcstd.base_plate.Shape.brp	23f25373eef14618
+headstock	fcstd.base_plate.Shape.brp	3aaccd2053efc21a
 headstock	fcstd.base_plate.SuppressedShape.brp	cbf29ce484222325
-headstock	fcstd.bearing.InternalShape.brp	cbf29ce484222325
-headstock	fcstd.bearing.Shape.Map.txt	a7a430795d25e2a4
-headstock	fcstd.bearing.Shape.brp	bb578b084fbbc198
-headstock	fcstd.feet_holes_hole.AddSubShape.Map.txt	ba31c8bc5050ad90
+headstock	fcstd.bearing_section.InternalShape.brp	cbf29ce484222325
+headstock	fcstd.bearing_section.Shape.Map.txt	3f3babf3505017ad
+headstock	fcstd.bearing_section.Shape.brp	7b3162141a2be694
+headstock	fcstd.bore_datum.Shape.brp	6bc5fe6fc00e6495
+headstock	fcstd.feet_holes_hole.AddSubShape.Map.txt	c70551789b06bdc0
 headstock	fcstd.feet_holes_hole.AddSubShape.brp	7ec5f5caa0c5214c
-headstock	fcstd.feet_holes_hole.Shape.Map.txt	4db81f5bf3a873e3
-headstock	fcstd.feet_holes_hole.Shape.brp	a308c03d1de26801
+headstock	fcstd.feet_holes_hole.Shape.Map.txt	5efdf5b4e07a295c
+headstock	fcstd.feet_holes_hole.Shape.brp	6b4d9185c9361cd8
 headstock	fcstd.feet_holes_hole.SuppressedShape.brp	cbf29ce484222325
 headstock	fcstd.feet_holes_spot_spot.InternalShape.brp	cbf29ce484222325
 headstock	fcstd.feet_holes_spot_spot.Shape.Map.txt	be0559111b179abd
 headstock	fcstd.feet_holes_spot_spot.Shape.brp	9d8cfb2233a24af0
-headstock	fcstd.front_wall.AddSubShape.Map.txt	cac2b567705a930b
+headstock	fcstd.front_wall.AddSubShape.Map.txt	1c9ad4f4610229a3
 headstock	fcstd.front_wall.AddSubShape.brp	f85b1634209d5e9b
-headstock	fcstd.front_wall.Shape.Map.txt	5f40b1afe734914e
-headstock	fcstd.front_wall.Shape.brp	9f381ecb6478a41c
+headstock	fcstd.front_wall.Shape.Map.txt	0e644e1385307cb9
+headstock	fcstd.front_wall.Shape.brp	c9a4a2b9b7b3b77a
 headstock	fcstd.front_wall.SuppressedShape.brp	cbf29ce484222325
 headstock	fcstd.front_wall_outline.InternalShape.brp	cbf29ce484222325
 headstock	fcstd.front_wall_outline.Shape.Map.txt	bed97fd07a00f6e5
 headstock	fcstd.front_wall_outline.Shape.brp	677e4680af1db4be
-headstock	fcstd.line_bored.AddSubShape.Map.txt	8312707937fd7d4d
-headstock	fcstd.line_bored.AddSubShape.brp	ae268bc45b67202a
-headstock	fcstd.line_bored.Shape.Map.txt	6a51364ed1351b1f
-headstock	fcstd.line_bored.Shape.brp	c94458423e06a1c3
+headstock	fcstd.line_bored.AddSubShape.Map.txt	d70931a2b4bd9e76
+headstock	fcstd.line_bored.AddSubShape.brp	8ad557825fe421c6
+headstock	fcstd.line_bored.Shape.Map.txt	8aa6d575497ab1d9
+headstock	fcstd.line_bored.Shape.brp	78b7618e59f9d7e1
 headstock	fcstd.line_bored.SuppressedShape.brp	cbf29ce484222325
 headstock	fcstd.nose_cheek.AddSubShape.Map.txt	4ab490ac55a8a670
-headstock	fcstd.nose_cheek.AddSubShape.brp	a9e32c2885848b83
-headstock	fcstd.nose_cheek.Shape.Map.txt	0c1617209c1cfcf4
-headstock	fcstd.nose_cheek.Shape.brp	04dafd97f48b65d7
+headstock	fcstd.nose_cheek.AddSubShape.brp	8bd052b3e7841847
+headstock	fcstd.nose_cheek.Shape.Map.txt	6dd9658e78f5059a
+headstock	fcstd.nose_cheek.Shape.brp	eb46cc794f604997
 headstock	fcstd.nose_cheek.SuppressedShape.brp	cbf29ce484222325
 headstock	fcstd.nose_cheek_outline.InternalShape.brp	cbf29ce484222325
 headstock	fcstd.nose_cheek_outline.Shape.Map.txt	5204dcee89a7d92b
-headstock	fcstd.nose_cheek_outline.Shape.brp	2cc0965d4c86862a
-headstock	fcstd.rear_wall.AddSubShape.Map.txt	17642535c8f1af35
+headstock	fcstd.nose_cheek_outline.Shape.brp	ed20987877d55032
+headstock	fcstd.rear_wall.AddSubShape.Map.txt	96513deb28450730
 headstock	fcstd.rear_wall.AddSubShape.brp	014de22ab65f282c
-headstock	fcstd.rear_wall.Shape.Map.txt	8832c9240fad1824
-headstock	fcstd.rear_wall.Shape.brp	c6fe97d761059e48
+headstock	fcstd.rear_wall.Shape.Map.txt	06998d9a42b5c020
+headstock	fcstd.rear_wall.Shape.brp	5f3b0b515df979dd
 headstock	fcstd.rear_wall.SuppressedShape.brp	cbf29ce484222325
 headstock	fcstd.rear_wall_outline.InternalShape.brp	cbf29ce484222325
 headstock	fcstd.rear_wall_outline.Shape.Map.txt	ab908aef841e133f
 headstock	fcstd.rear_wall_outline.Shape.brp	c881030a0d2a78dc
 headstock	fcstd.tail_cheek.AddSubShape.Map.txt	5c9b741990584b6a
-headstock	fcstd.tail_cheek.AddSubShape.brp	99929e008c645ded
+headstock	fcstd.tail_cheek.AddSubShape.brp	b42ca5ceb22fb1bd
 headstock	fcstd.tail_cheek.Shape.Map.txt	bdb0beda16a113db
-headstock	fcstd.tail_cheek.Shape.brp	2aa3734cb91e5c93
+headstock	fcstd.tail_cheek.Shape.brp	ee305a71868610db
 headstock	fcstd.tail_cheek.SuppressedShape.brp	cbf29ce484222325
 headstock	fcstd.tail_cheek_outline.InternalShape.brp	cbf29ce484222325
 headstock	fcstd.tail_cheek_outline.Shape.Map.txt	8e15a866c64d5977
-headstock	fcstd.tail_cheek_outline.Shape.brp	4842d42a8cf6e6d0
+headstock	fcstd.tail_cheek_outline.Shape.brp	d2116eb15c430a60
 headstock	feature.base-plate	predicted (8,12,6,6,1,0) solids 1
-headstock	feature.feet-holes.hole	settled (40,60,22,34,1,6) solids 1
-headstock	feature.front-wall	settled (24,36,14,14,1,0) solids 1
-headstock	feature.line-bored	settled (32,48,18,22,1,2) solids 1
-headstock	feature.nose-cheek	settled (20,30,12,12,1,0) solids 1
-headstock	feature.rear-wall	settled (28,42,16,16,1,0) solids 1
+headstock	feature.feet-holes.hole	settled (36,54,20,32,1,6) solids 1
+headstock	feature.front-wall	settled (20,30,12,12,1,0) solids 1
+headstock	feature.line-bored	settled (28,42,16,20,1,2) solids 1
+headstock	feature.nose-cheek	settled (16,24,10,10,1,0) solids 1
+headstock	feature.rear-wall	settled (24,36,14,14,1,0) solids 1
 headstock	feature.tail-cheek	settled (12,18,8,8,1,0) solids 1
 headstock	inspect.agrees	yes
 headstock	inspect.bbox	300.0000,200.0000,300.0000
-headstock	inspect.counts	(40,60,22,34,1,6) solids 1
-headstock	inspect.faces	cylinder 6, plane 16
+headstock	inspect.counts	(36,54,20,32,1,6) solids 1
+headstock	inspect.faces	cylinder 6, plane 14
 headstock	inspect.seams	6
 headstock	inspect.step.base-plate.agrees	yes
 headstock	inspect.step.base-plate.counts	(8,12,6,6,1,0) solids 1
@@ -631,42 +1343,42 @@ headstock	inspect.step.base-plate.faces	plane 6
 headstock	inspect.step.base-plate.seams	0
 headstock	inspect.step.base-plate.volume	1200000.0000
 headstock	inspect.step.feet-holes.hole.agrees	yes
-headstock	inspect.step.feet-holes.hole.counts	(40,60,22,34,1,6) solids 1
-headstock	inspect.step.feet-holes.hole.faces	cylinder 6, plane 16
+headstock	inspect.step.feet-holes.hole.counts	(36,54,20,32,1,6) solids 1
+headstock	inspect.step.feet-holes.hole.faces	cylinder 6, plane 14
 headstock	inspect.step.feet-holes.hole.seams	6
-headstock	inspect.step.feet-holes.hole.volume	7163186.7458
+headstock	inspect.step.feet-holes.hole.volume	7203186.7458
 headstock	inspect.step.front-wall.agrees	yes
-headstock	inspect.step.front-wall.counts	(24,36,14,14,1,0) solids 1
-headstock	inspect.step.front-wall.faces	plane 14
+headstock	inspect.step.front-wall.counts	(20,30,12,12,1,0) solids 1
+headstock	inspect.step.front-wall.faces	plane 12
 headstock	inspect.step.front-wall.seams	0
-headstock	inspect.step.front-wall.volume	6540000.0000
+headstock	inspect.step.front-wall.volume	6560000.0000
 headstock	inspect.step.line-bored.agrees	yes
-headstock	inspect.step.line-bored.counts	(32,48,18,22,1,2) solids 1
-headstock	inspect.step.line-bored.faces	cylinder 2, plane 16
+headstock	inspect.step.line-bored.counts	(28,42,16,20,1,2) solids 1
+headstock	inspect.step.line-bored.faces	cylinder 2, plane 14
 headstock	inspect.step.line-bored.seams	2
-headstock	inspect.step.line-bored.volume	7173805.3289
+headstock	inspect.step.line-bored.volume	7213805.3289
 headstock	inspect.step.nose-cheek.agrees	yes
-headstock	inspect.step.nose-cheek.counts	(20,30,12,12,1,0) solids 1
-headstock	inspect.step.nose-cheek.faces	plane 12
+headstock	inspect.step.nose-cheek.counts	(16,24,10,10,1,0) solids 1
+headstock	inspect.step.nose-cheek.faces	plane 10
 headstock	inspect.step.nose-cheek.seams	0
 headstock	inspect.step.nose-cheek.volume	5680000.0000
 headstock	inspect.step.rear-wall.agrees	yes
-headstock	inspect.step.rear-wall.counts	(28,42,16,16,1,0) solids 1
-headstock	inspect.step.rear-wall.faces	plane 16
+headstock	inspect.step.rear-wall.counts	(24,36,14,14,1,0) solids 1
+headstock	inspect.step.rear-wall.faces	plane 14
 headstock	inspect.step.rear-wall.seams	0
-headstock	inspect.step.rear-wall.volume	7400000.0000
+headstock	inspect.step.rear-wall.volume	7440000.0000
 headstock	inspect.step.tail-cheek.agrees	yes
 headstock	inspect.step.tail-cheek.counts	(12,18,8,8,1,0) solids 1
 headstock	inspect.step.tail-cheek.faces	plane 8
 headstock	inspect.step.tail-cheek.seams	0
 headstock	inspect.step.tail-cheek.volume	3440000.0000
-headstock	inspect.volume	7163186.7458
-headstock	interface.base	resolved to Face4
-headstock	interface.feet	resolved to Face14 Face15 Face16 Face17
-headstock	interface.spindle-bearing	resolved to Face18 Face19
-headstock	interface.thrust-face	resolved to Face7
+headstock	inspect.volume	7203186.7458
+headstock	interface.base	resolved to Face1
+headstock	interface.feet	resolved to Face6 Face7 Face8 Face9
+headstock	interface.spindle-bearing	resolved to Face15 Face16
+headstock	interface.thrust-face	resolved to Face4, merged: the feature's face fused with one made before it on its plane
 headstock	kernel_budget	3/200 shared 0 repeated 1
-headstock	liveness	resolved 11 ambiguous 0 lost 0 pending 0 needs-rehearsal 6
+headstock	liveness	resolved 10 ambiguous 0 lost 0 pending 0 needs-rehearsal 6
 headstock	needs-rehearsal.feet-holes.hole	NeedsRehearsal(BooleanWithBase)
 headstock	needs-rehearsal.front-wall	NeedsRehearsal(BooleanWithBase)
 headstock	needs-rehearsal.line-bored	NeedsRehearsal(BooleanWithBase)
@@ -1457,16 +2169,16 @@ spindle	interface.thrust-collar	resolved to Face8
 spindle	kernel_budget	3/200 shared 0 repeated 1
 spindle	liveness	resolved 20 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 spindle	status	built
-toolroom-lathe	assembly	17 instances, volume 0.0000, dof AssemblyDofFacts { instances: 17, grounded: 1, removed: 84, mobility: 12, pending: 36, after: [("headstock-on-seat", 93), ("headstock-bolted", 90), ("spindle-in-bearing", 86), ("spindle-thrust", 85), ("drive-on-end", 82), ("drive-bolted", 79), ("spindle-belt", 79), ("saddle-on-way", 76), ("saddle-on-rail", 74), ("slide-on-saddle", 71), ("slide-gibbed", 69), ("table-on-nose", 65), ("table-seated", 64), ("radford-seated", 61), ("radford-located", 59), ("radford-oriented", 58), ("radford-clamped", 58), ("huron-seated", 55), ("huron-located", 53), ("huron-oriented", 52), ("huron-clamped", 52), ("tilt-pivot", 48), ("tilt-faces", 47), ("carrier-on-huron", 44), ("carrier-bolted", 41), ("qsm-registered", 36), ("qsm-seated", 35), ("qsm-belt", 35), ("lw-registered", 30), ("lw-seated", 29), ("common-seated", 26), ("common-clamped", 23), ("z2-on-way", 20), ("z2-on-rail", 18), ("rear-cassette-seated", 15), ("rear-cassette-clamped", 12)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "main-drive-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along the line the faces meet in"], pending: true }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along the line the faces meet in"], pending: true }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about the axis"], pending: true }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along the line the faces meet in"], pending: true }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "table-1", dof: 1, freedoms: ["about the axis"], pending: true }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "huron-base-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "common-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "huron-output-1", dof: 1, freedoms: ["about the axis"], pending: true }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "large-wheel-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "small-tool-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }], nested: [FreedomFacts { body: "saddle-1", against: None, freedoms: ["along the line the faces meet in"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along the line the faces meet in"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about the axis"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "1", driver: "main-drive-1", about: None, belt: true }) }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along the line the faces meet in"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about the axis"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "huron-output-1", against: Some("table-1"), freedoms: ["about the axis"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "0.5", driver: "huron-output-1", about: Some("about the axis"), belt: true }) }, FreedomFacts { body: "small-tool-1", against: None, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], dof: 6, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+toolroom-lathe	assembly	18 instances, volume 26632491.8320, dof AssemblyDofFacts { instances: 18, grounded: 1, removed: 90, mobility: 12, pending: 33, after: [("headstock-on-seat", 99), ("headstock-bolted", 96), ("spindle-in-bearing", 92), ("spindle-thrust", 91), ("spindle-rear-bearing", 91), ("drive-on-end", 88), ("drive-bolted", 85), ("pulley-on-spindle", 79), ("spindle-belt", 79), ("saddle-on-way", 76), ("saddle-on-rail", 74), ("slide-on-saddle", 71), ("slide-gibbed", 69), ("table-on-nose", 65), ("table-seated", 64), ("radford-seated", 61), ("radford-located", 59), ("radford-oriented", 58), ("radford-clamped", 58), ("huron-seated", 55), ("huron-located", 53), ("huron-oriented", 52), ("huron-clamped", 52), ("tilt-pivot", 48), ("tilt-faces", 47), ("carrier-on-huron", 44), ("carrier-bolted", 41), ("qsm-registered", 36), ("qsm-seated", 35), ("qsm-belt", 35), ("lw-registered", 30), ("lw-seated", 29), ("common-seated", 26), ("common-clamped", 23), ("z2-on-way", 20), ("z2-on-rail", 18), ("rear-cassette-seated", 15), ("rear-cassette-clamped", 12)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "main-drive-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along x"], pending: true }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along x"], pending: true }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along the line the faces meet in"], pending: true }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "pulley-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "table-1", dof: 1, freedoms: ["about the axis"], pending: true }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "huron-base-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "common-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "huron-output-1", dof: 1, freedoms: ["about the axis"], pending: true }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "large-wheel-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "small-tool-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }], nested: [FreedomFacts { body: "saddle-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "1", driver: "main-drive-1", about: None, belt: true }) }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along the line the faces meet in"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about the axis"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "huron-output-1", against: Some("table-1"), freedoms: ["about the axis"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "0.5", driver: "huron-output-1", about: Some("about the axis"), belt: true }) }, FreedomFacts { body: "small-tool-1", against: None, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], dof: 6, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 toolroom-lathe	body.bbox	1450.0000,1110.0000,690.0000
-toolroom-lathe	body.solids	17
+toolroom-lathe	body.solids	18
 toolroom-lathe	body.valid	true
-toolroom-lathe	body.volume	0.0000
+toolroom-lathe	body.volume	26632491.8320
 toolroom-lathe	export.ga-envelopes-bill.dxf	f70a4ce71548b5a7
-toolroom-lathe	export.ga-envelopes.dxf	813cbd829efba845
+toolroom-lathe	export.ga-envelopes.dxf	1bc148f747dea7fe
 toolroom-lathe	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 toolroom-lathe	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal1.svg	35f357a50e7ea0ef
-toolroom-lathe	fcstd.Assembly.FCStd.Document.xml	d24ad507c0f5f1d5
+toolroom-lathe	fcstd.Assembly.FCStd.Document.xml	64684848659499e7
 toolroom-lathe	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 toolroom-lathe	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 toolroom-lathe	fcstd.Assembly.FCStd.PlacementList10	e4bc59d9252bfa4d
@@ -1476,6 +2188,7 @@ toolroom-lathe	fcstd.Assembly.FCStd.PlacementList13	e4bc59d9252bfa4d
 toolroom-lathe	fcstd.Assembly.FCStd.PlacementList14	e4bc59d9252bfa4d
 toolroom-lathe	fcstd.Assembly.FCStd.PlacementList15	e4bc59d9252bfa4d
 toolroom-lathe	fcstd.Assembly.FCStd.PlacementList16	e4bc59d9252bfa4d
+toolroom-lathe	fcstd.Assembly.FCStd.PlacementList17	e4bc59d9252bfa4d
 toolroom-lathe	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
 toolroom-lathe	fcstd.Assembly.FCStd.PlacementList3	e4bc59d9252bfa4d
 toolroom-lathe	fcstd.Assembly.FCStd.PlacementList4	e4bc59d9252bfa4d
@@ -1493,6 +2206,7 @@ toolroom-lathe	fcstd.Assembly.FCStd.ScaleList13	e4bc59d9252bfa4d
 toolroom-lathe	fcstd.Assembly.FCStd.ScaleList14	e4bc59d9252bfa4d
 toolroom-lathe	fcstd.Assembly.FCStd.ScaleList15	e4bc59d9252bfa4d
 toolroom-lathe	fcstd.Assembly.FCStd.ScaleList16	e4bc59d9252bfa4d
+toolroom-lathe	fcstd.Assembly.FCStd.ScaleList17	e4bc59d9252bfa4d
 toolroom-lathe	fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
 toolroom-lathe	fcstd.Assembly.FCStd.ScaleList3	e4bc59d9252bfa4d
 toolroom-lathe	fcstd.Assembly.FCStd.ScaleList4	e4bc59d9252bfa4d
@@ -1501,14 +2215,103 @@ toolroom-lathe	fcstd.Assembly.FCStd.ScaleList6	e4bc59d9252bfa4d
 toolroom-lathe	fcstd.Assembly.FCStd.ScaleList7	e4bc59d9252bfa4d
 toolroom-lathe	fcstd.Assembly.FCStd.ScaleList8	e4bc59d9252bfa4d
 toolroom-lathe	fcstd.Assembly.FCStd.ScaleList9	e4bc59d9252bfa4d
-toolroom-lathe	fcstd.tbd-bed.FCStd.Document.xml	a887e453cba36fcd
-toolroom-lathe	fcstd.tbd-bed.FCStd.Envelope.Shape.brp	a765bbb12f8769a1
+toolroom-lathe	fcstd.headstock/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
+toolroom-lathe	fcstd.headstock/Part.FCStd.Document.xml	4094110e38741ffd
+toolroom-lathe	fcstd.headstock/Part.FCStd.Part.Shape.Map.txt	56f8cc86975fbd5d
+toolroom-lathe	fcstd.headstock/Part.FCStd.Part.Shape.brp	5e8905615df2ff0b
+toolroom-lathe	fcstd.headstock/Part.FCStd.StringHasher.Table.txt	4e2c2138dfd74f22
+toolroom-lathe	fcstd.headstock/Part.FCStd.base_outline.InternalShape.brp	cbf29ce484222325
+toolroom-lathe	fcstd.headstock/Part.FCStd.base_outline.Shape.Map.txt	b224c5fbfef0d9db
+toolroom-lathe	fcstd.headstock/Part.FCStd.base_outline.Shape.brp	0edf0757c5d0003e
+toolroom-lathe	fcstd.headstock/Part.FCStd.base_plate.AddSubShape.Map.txt	00a12442944d6cca
+toolroom-lathe	fcstd.headstock/Part.FCStd.base_plate.AddSubShape.brp	362bdf666d363f7f
+toolroom-lathe	fcstd.headstock/Part.FCStd.base_plate.Shape.Map.txt	8a9f73ed463437d0
+toolroom-lathe	fcstd.headstock/Part.FCStd.base_plate.Shape.brp	3aaccd2053efc21a
+toolroom-lathe	fcstd.headstock/Part.FCStd.base_plate.SuppressedShape.brp	cbf29ce484222325
+toolroom-lathe	fcstd.headstock/Part.FCStd.bearing_section.InternalShape.brp	cbf29ce484222325
+toolroom-lathe	fcstd.headstock/Part.FCStd.bearing_section.Shape.Map.txt	3f3babf3505017ad
+toolroom-lathe	fcstd.headstock/Part.FCStd.bearing_section.Shape.brp	7b3162141a2be694
+toolroom-lathe	fcstd.headstock/Part.FCStd.bore_datum.Shape.brp	6bc5fe6fc00e6495
+toolroom-lathe	fcstd.headstock/Part.FCStd.feet_holes_hole.AddSubShape.Map.txt	c70551789b06bdc0
+toolroom-lathe	fcstd.headstock/Part.FCStd.feet_holes_hole.AddSubShape.brp	7ec5f5caa0c5214c
+toolroom-lathe	fcstd.headstock/Part.FCStd.feet_holes_hole.Shape.Map.txt	5efdf5b4e07a295c
+toolroom-lathe	fcstd.headstock/Part.FCStd.feet_holes_hole.Shape.brp	6b4d9185c9361cd8
+toolroom-lathe	fcstd.headstock/Part.FCStd.feet_holes_hole.SuppressedShape.brp	cbf29ce484222325
+toolroom-lathe	fcstd.headstock/Part.FCStd.feet_holes_spot_spot.InternalShape.brp	cbf29ce484222325
+toolroom-lathe	fcstd.headstock/Part.FCStd.feet_holes_spot_spot.Shape.Map.txt	be0559111b179abd
+toolroom-lathe	fcstd.headstock/Part.FCStd.feet_holes_spot_spot.Shape.brp	9d8cfb2233a24af0
+toolroom-lathe	fcstd.headstock/Part.FCStd.front_wall.AddSubShape.Map.txt	1c9ad4f4610229a3
+toolroom-lathe	fcstd.headstock/Part.FCStd.front_wall.AddSubShape.brp	f85b1634209d5e9b
+toolroom-lathe	fcstd.headstock/Part.FCStd.front_wall.Shape.Map.txt	0e644e1385307cb9
+toolroom-lathe	fcstd.headstock/Part.FCStd.front_wall.Shape.brp	c9a4a2b9b7b3b77a
+toolroom-lathe	fcstd.headstock/Part.FCStd.front_wall.SuppressedShape.brp	cbf29ce484222325
+toolroom-lathe	fcstd.headstock/Part.FCStd.front_wall_outline.InternalShape.brp	cbf29ce484222325
+toolroom-lathe	fcstd.headstock/Part.FCStd.front_wall_outline.Shape.Map.txt	bed97fd07a00f6e5
+toolroom-lathe	fcstd.headstock/Part.FCStd.front_wall_outline.Shape.brp	677e4680af1db4be
+toolroom-lathe	fcstd.headstock/Part.FCStd.line_bored.AddSubShape.Map.txt	d70931a2b4bd9e76
+toolroom-lathe	fcstd.headstock/Part.FCStd.line_bored.AddSubShape.brp	8ad557825fe421c6
+toolroom-lathe	fcstd.headstock/Part.FCStd.line_bored.Shape.Map.txt	8aa6d575497ab1d9
+toolroom-lathe	fcstd.headstock/Part.FCStd.line_bored.Shape.brp	78b7618e59f9d7e1
+toolroom-lathe	fcstd.headstock/Part.FCStd.line_bored.SuppressedShape.brp	cbf29ce484222325
+toolroom-lathe	fcstd.headstock/Part.FCStd.nose_cheek.AddSubShape.Map.txt	4ab490ac55a8a670
+toolroom-lathe	fcstd.headstock/Part.FCStd.nose_cheek.AddSubShape.brp	8bd052b3e7841847
+toolroom-lathe	fcstd.headstock/Part.FCStd.nose_cheek.Shape.Map.txt	6dd9658e78f5059a
+toolroom-lathe	fcstd.headstock/Part.FCStd.nose_cheek.Shape.brp	eb46cc794f604997
+toolroom-lathe	fcstd.headstock/Part.FCStd.nose_cheek.SuppressedShape.brp	cbf29ce484222325
+toolroom-lathe	fcstd.headstock/Part.FCStd.nose_cheek_outline.InternalShape.brp	cbf29ce484222325
+toolroom-lathe	fcstd.headstock/Part.FCStd.nose_cheek_outline.Shape.Map.txt	5204dcee89a7d92b
+toolroom-lathe	fcstd.headstock/Part.FCStd.nose_cheek_outline.Shape.brp	ed20987877d55032
+toolroom-lathe	fcstd.headstock/Part.FCStd.rear_wall.AddSubShape.Map.txt	96513deb28450730
+toolroom-lathe	fcstd.headstock/Part.FCStd.rear_wall.AddSubShape.brp	014de22ab65f282c
+toolroom-lathe	fcstd.headstock/Part.FCStd.rear_wall.Shape.Map.txt	06998d9a42b5c020
+toolroom-lathe	fcstd.headstock/Part.FCStd.rear_wall.Shape.brp	5f3b0b515df979dd
+toolroom-lathe	fcstd.headstock/Part.FCStd.rear_wall.SuppressedShape.brp	cbf29ce484222325
+toolroom-lathe	fcstd.headstock/Part.FCStd.rear_wall_outline.InternalShape.brp	cbf29ce484222325
+toolroom-lathe	fcstd.headstock/Part.FCStd.rear_wall_outline.Shape.Map.txt	ab908aef841e133f
+toolroom-lathe	fcstd.headstock/Part.FCStd.rear_wall_outline.Shape.brp	c881030a0d2a78dc
+toolroom-lathe	fcstd.headstock/Part.FCStd.tail_cheek.AddSubShape.Map.txt	5c9b741990584b6a
+toolroom-lathe	fcstd.headstock/Part.FCStd.tail_cheek.AddSubShape.brp	b42ca5ceb22fb1bd
+toolroom-lathe	fcstd.headstock/Part.FCStd.tail_cheek.Shape.Map.txt	bdb0beda16a113db
+toolroom-lathe	fcstd.headstock/Part.FCStd.tail_cheek.Shape.brp	ee305a71868610db
+toolroom-lathe	fcstd.headstock/Part.FCStd.tail_cheek.SuppressedShape.brp	cbf29ce484222325
+toolroom-lathe	fcstd.headstock/Part.FCStd.tail_cheek_outline.InternalShape.brp	cbf29ce484222325
+toolroom-lathe	fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.Map.txt	8e15a866c64d5977
+toolroom-lathe	fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.brp	d2116eb15c430a60
+toolroom-lathe	fcstd.spindle/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
+toolroom-lathe	fcstd.spindle/Part.FCStd.Document.xml	007a11c376ccd17d
+toolroom-lathe	fcstd.spindle/Part.FCStd.Part.Shape.Map.txt	0ca2f5ceb3c4bd75
+toolroom-lathe	fcstd.spindle/Part.FCStd.Part.Shape.brp	3dfdcd9fe653e8fb
+toolroom-lathe	fcstd.spindle/Part.FCStd.StringHasher.Table.txt	0d34faa442420c18
+toolroom-lathe	fcstd.spindle/Part.FCStd.bore.InternalShape.brp	cbf29ce484222325
+toolroom-lathe	fcstd.spindle/Part.FCStd.bore.Shape.Map.txt	48859fadabe7e37e
+toolroom-lathe	fcstd.spindle/Part.FCStd.bore.Shape.brp	03f0af6ae04003ec
+toolroom-lathe	fcstd.spindle/Part.FCStd.cam_holes.AddSubShape.Map.txt	76b81e6064975c8a
+toolroom-lathe	fcstd.spindle/Part.FCStd.cam_holes.AddSubShape.brp	d38853b6b0a22754
+toolroom-lathe	fcstd.spindle/Part.FCStd.cam_holes.Shape.Map.txt	075b214df167a2d1
+toolroom-lathe	fcstd.spindle/Part.FCStd.cam_holes.Shape.brp	5444ffec51cc5b5f
+toolroom-lathe	fcstd.spindle/Part.FCStd.cam_holes.SuppressedShape.brp	cbf29ce484222325
+toolroom-lathe	fcstd.spindle/Part.FCStd.cams.InternalShape.brp	cbf29ce484222325
+toolroom-lathe	fcstd.spindle/Part.FCStd.cams.Shape.Map.txt	cac066a5eaf74dda
+toolroom-lathe	fcstd.spindle/Part.FCStd.cams.Shape.brp	9f5dbf4d7157905c
+toolroom-lathe	fcstd.spindle/Part.FCStd.profile.InternalShape.brp	cbf29ce484222325
+toolroom-lathe	fcstd.spindle/Part.FCStd.profile.Shape.Map.txt	0a6f0955ac322d0b
+toolroom-lathe	fcstd.spindle/Part.FCStd.profile.Shape.brp	5a3e2aaf88a2a89e
+toolroom-lathe	fcstd.spindle/Part.FCStd.spindle.AddSubShape.Map.txt	38963e2e7a6bb75b
+toolroom-lathe	fcstd.spindle/Part.FCStd.spindle.AddSubShape.brp	0fc0322501e386e8
+toolroom-lathe	fcstd.spindle/Part.FCStd.spindle.Shape.Map.txt	7b54ae32c9f66a2f
+toolroom-lathe	fcstd.spindle/Part.FCStd.spindle.Shape.brp	4c57a0146799086e
+toolroom-lathe	fcstd.spindle/Part.FCStd.spindle.SuppressedShape.brp	cbf29ce484222325
+toolroom-lathe	fcstd.spindle/Part.FCStd.through_bored.AddSubShape.Map.txt	ebffc57990984c8d
+toolroom-lathe	fcstd.spindle/Part.FCStd.through_bored.AddSubShape.brp	dcf8fdcd45457340
+toolroom-lathe	fcstd.spindle/Part.FCStd.through_bored.Shape.Map.txt	006f9cde51e955ec
+toolroom-lathe	fcstd.spindle/Part.FCStd.through_bored.Shape.brp	d20f1d22ee433b06
+toolroom-lathe	fcstd.spindle/Part.FCStd.through_bored.SuppressedShape.brp	cbf29ce484222325
 toolroom-lathe	fcstd.tbd-common_holder.FCStd.Document.xml	ed1dbfdee205e4cc
 toolroom-lathe	fcstd.tbd-common_holder.FCStd.Envelope.Shape.brp	77ede7f66877e14f
 toolroom-lathe	fcstd.tbd-cross_slide.FCStd.Document.xml	15e75263298e2bce
 toolroom-lathe	fcstd.tbd-cross_slide.FCStd.Envelope.Shape.brp	7662f17507bcbf09
-toolroom-lathe	fcstd.tbd-headstock.FCStd.Document.xml	a4cfa2625f257fb1
-toolroom-lathe	fcstd.tbd-headstock.FCStd.Envelope.Shape.brp	72abf81a2a9737fa
+toolroom-lathe	fcstd.tbd-drive_pulley.FCStd.Document.xml	051af8203a65d692
+toolroom-lathe	fcstd.tbd-drive_pulley.FCStd.Envelope.Shape.brp	d70989d8b59cf55b
 toolroom-lathe	fcstd.tbd-huron_base.FCStd.Document.xml	b6b3855269b1c125
 toolroom-lathe	fcstd.tbd-huron_base.FCStd.Envelope.Shape.brp	d4bac826ab009238
 toolroom-lathe	fcstd.tbd-huron_output.FCStd.Document.xml	e6bbf76091b92ef5
@@ -1533,28 +2336,87 @@ toolroom-lathe	fcstd.tbd-saddle.FCStd.Document.xml	6ecf297d61b469f8
 toolroom-lathe	fcstd.tbd-saddle.FCStd.Envelope.Shape.brp	25366155386302da
 toolroom-lathe	fcstd.tbd-small_tool_cassette.FCStd.Document.xml	1feb365bc749e96b
 toolroom-lathe	fcstd.tbd-small_tool_cassette.FCStd.Envelope.Shape.brp	c4a93f8ac3c4e4e3
-toolroom-lathe	fcstd.tbd-spindle.FCStd.Document.xml	3be326d05782cf29
-toolroom-lathe	fcstd.tbd-spindle.FCStd.Envelope.Shape.brp	3eb037d44b7492d8
-toolroom-lathe	instance.bed-1	bed ok bbox Some(([0.0, 0.0, 0.0], [1200.0, 200.0, 200.0])) volume Some(48000000.0)
+toolroom-lathe	inspect.headstock.agrees	yes
+toolroom-lathe	inspect.headstock.bbox	300.0000,200.0000,300.0000
+toolroom-lathe	inspect.headstock.counts	(36,54,20,32,1,6) solids 1
+toolroom-lathe	inspect.headstock.faces	cylinder 6, plane 14
+toolroom-lathe	inspect.headstock.seams	6
+toolroom-lathe	inspect.headstock.step.base-plate.agrees	yes
+toolroom-lathe	inspect.headstock.step.base-plate.counts	(8,12,6,6,1,0) solids 1
+toolroom-lathe	inspect.headstock.step.base-plate.faces	plane 6
+toolroom-lathe	inspect.headstock.step.base-plate.seams	0
+toolroom-lathe	inspect.headstock.step.base-plate.volume	1200000.0000
+toolroom-lathe	inspect.headstock.step.feet-holes.hole.agrees	yes
+toolroom-lathe	inspect.headstock.step.feet-holes.hole.counts	(36,54,20,32,1,6) solids 1
+toolroom-lathe	inspect.headstock.step.feet-holes.hole.faces	cylinder 6, plane 14
+toolroom-lathe	inspect.headstock.step.feet-holes.hole.seams	6
+toolroom-lathe	inspect.headstock.step.feet-holes.hole.volume	7203186.7458
+toolroom-lathe	inspect.headstock.step.front-wall.agrees	yes
+toolroom-lathe	inspect.headstock.step.front-wall.counts	(20,30,12,12,1,0) solids 1
+toolroom-lathe	inspect.headstock.step.front-wall.faces	plane 12
+toolroom-lathe	inspect.headstock.step.front-wall.seams	0
+toolroom-lathe	inspect.headstock.step.front-wall.volume	6560000.0000
+toolroom-lathe	inspect.headstock.step.line-bored.agrees	yes
+toolroom-lathe	inspect.headstock.step.line-bored.counts	(28,42,16,20,1,2) solids 1
+toolroom-lathe	inspect.headstock.step.line-bored.faces	cylinder 2, plane 14
+toolroom-lathe	inspect.headstock.step.line-bored.seams	2
+toolroom-lathe	inspect.headstock.step.line-bored.volume	7213805.3289
+toolroom-lathe	inspect.headstock.step.nose-cheek.agrees	yes
+toolroom-lathe	inspect.headstock.step.nose-cheek.counts	(16,24,10,10,1,0) solids 1
+toolroom-lathe	inspect.headstock.step.nose-cheek.faces	plane 10
+toolroom-lathe	inspect.headstock.step.nose-cheek.seams	0
+toolroom-lathe	inspect.headstock.step.nose-cheek.volume	5680000.0000
+toolroom-lathe	inspect.headstock.step.rear-wall.agrees	yes
+toolroom-lathe	inspect.headstock.step.rear-wall.counts	(24,36,14,14,1,0) solids 1
+toolroom-lathe	inspect.headstock.step.rear-wall.faces	plane 14
+toolroom-lathe	inspect.headstock.step.rear-wall.seams	0
+toolroom-lathe	inspect.headstock.step.rear-wall.volume	7440000.0000
+toolroom-lathe	inspect.headstock.step.tail-cheek.agrees	yes
+toolroom-lathe	inspect.headstock.step.tail-cheek.counts	(12,18,8,8,1,0) solids 1
+toolroom-lathe	inspect.headstock.step.tail-cheek.faces	plane 8
+toolroom-lathe	inspect.headstock.step.tail-cheek.seams	0
+toolroom-lathe	inspect.headstock.step.tail-cheek.volume	3440000.0000
+toolroom-lathe	inspect.headstock.volume	7203186.7458
+toolroom-lathe	inspect.spindle.agrees	yes
+toolroom-lathe	inspect.spindle.bbox	386.0000,104.8000,104.8000
+toolroom-lathe	inspect.spindle.counts	(20,30,20,30,1,1) solids 1
+toolroom-lathe	inspect.spindle.faces	cone 1, cylinder 9, plane 10
+toolroom-lathe	inspect.spindle.seams	10
+toolroom-lathe	inspect.spindle.step.cam-holes.agrees	yes
+toolroom-lathe	inspect.spindle.step.cam-holes.counts	(20,30,20,30,1,1) solids 1
+toolroom-lathe	inspect.spindle.step.cam-holes.faces	cone 1, cylinder 9, plane 10
+toolroom-lathe	inspect.spindle.step.cam-holes.seams	10
+toolroom-lathe	inspect.spindle.step.cam-holes.volume	928325.6220
+toolroom-lathe	inspect.spindle.step.spindle.agrees	yes
+toolroom-lathe	inspect.spindle.step.spindle.counts	(12,18,13,18,1,0) solids 1
+toolroom-lathe	inspect.spindle.step.spindle.faces	cone 1, cylinder 5, plane 7
+toolroom-lathe	inspect.spindle.step.spindle.seams	6
+toolroom-lathe	inspect.spindle.step.spindle.volume	1303122.3379
+toolroom-lathe	inspect.spindle.step.through-bored.agrees	yes
+toolroom-lathe	inspect.spindle.step.through-bored.counts	(14,21,14,21,1,1) solids 1
+toolroom-lathe	inspect.spindle.step.through-bored.faces	cone 1, cylinder 6, plane 7
+toolroom-lathe	inspect.spindle.step.through-bored.seams	7
+toolroom-lathe	inspect.spindle.step.through-bored.volume	931746.8164
+toolroom-lathe	inspect.spindle.volume	928325.6220
+toolroom-lathe	instance.bed-1	bed ok bbox Some(([-0.0, 0.0, 0.0], [1200.0, 200.0, 210.0])) volume Some(18500979.4642)
 toolroom-lathe	instance.carrier-1	powered-carrier ok bbox Some(([700.0, 0.0, 490.0], [900.0, 160.0, 690.0])) volume Some(6400000.0)
 toolroom-lathe	instance.common-1	common-holder ok bbox Some(([760.0, 105.0, 350.0], [840.0, 195.0, 410.0])) volume Some(432000.0)
 toolroom-lathe	instance.cross-slide-1	cross-slide ok bbox Some(([600.0, 0.0, 260.0], [900.0, 300.0, 310.0])) volume Some(4500000.0)
-toolroom-lathe	instance.headstock-1	headstock ok bbox Some(([0.0, 0.0, 200.0], [300.0, 200.0, 450.0])) volume Some(15000000.0)
+toolroom-lathe	instance.headstock-1	headstock ok bbox Some(([0.0, 0.0, 200.0], [300.0, 200.0, 500.0])) volume Some(7203186.7458)
 toolroom-lathe	instance.huron-base-1	huron-base ok bbox Some(([760.0, 105.0, 350.0], [840.0, 195.0, 470.0])) volume Some(864000.0)
 toolroom-lathe	instance.huron-output-1	huron-output ok bbox Some(([720.0, 45.0, 350.0], [880.0, 105.0, 510.0])) volume Some(1206371.579)
 toolroom-lathe	instance.large-wheel-1	large-wheel-cassette ok bbox Some(([720.0, -120.0, 400.0], [860.0, -10.0, 560.0])) volume Some(2464000.0)
 toolroom-lathe	instance.main-drive-1	main-drive ok bbox Some(([-250.0, 0.0, 0.0], [0.0, 200.0, 300.0])) volume Some(15000000.0)
+toolroom-lathe	instance.pulley-1	drive-pulley ok bbox Some(([-50.0, 60.0, 320.0], [-20.0, 140.0, 400.0])) volume Some(150796.4474)
 toolroom-lathe	instance.qsm-1	qsm-cassette ok bbox Some(([720.0, -120.0, 400.0], [880.0, 0.0, 620.0])) volume Some(4224000.0)
 toolroom-lathe	instance.radford-1	radford-holder ok bbox Some(([660.0, 105.0, 350.0], [740.0, 195.0, 420.0])) volume Some(504000.0)
 toolroom-lathe	instance.rear-carriage-1	rear-carriage ok bbox Some(([900.0, 0.0, 210.0], [1150.0, 200.0, 410.0])) volume Some(10000000.0)
 toolroom-lathe	instance.rear-cassette-1	rear-cassette ok bbox Some(([960.0, -110.0, 260.0], [1040.0, -10.0, 380.0])) volume Some(960000.0)
 toolroom-lathe	instance.saddle-1	saddle ok bbox Some(([600.0, 0.0, 210.0], [900.0, 400.0, 260.0])) volume Some(6000000.0)
 toolroom-lathe	instance.small-tool-1	small-tool-cassette ok bbox Some(([720.0, 900.0, 0.0], [840.0, 990.0, 160.0])) volume Some(1728000.0)
-toolroom-lathe	instance.spindle-1	spindle ok bbox Some(([-50.0, 55.0, 315.0], [350.0, 145.0, 405.0])) volume Some(2544690.0494)
+toolroom-lathe	instance.spindle-1	main-spindle ok bbox Some(([-60.0, 47.6, 307.6], [326.0, 152.4, 412.4])) volume Some(928325.622)
 toolroom-lathe	instance.table-1	rotary-table ok bbox Some(([600.0, 0.0, 310.0], [900.0, 300.0, 350.0])) volume Some(2827433.3882)
-toolroom-lathe	interface.base	pending: the part itself: `headstock` is tbd (`headstock`)
-toolroom-lathe	interface.bearing-journal	pending: the part itself: `spindle` is tbd (`spindle`)
-toolroom-lathe	interface.cam-studs	pending: the part itself: `spindle` is tbd (`spindle`)
+toolroom-lathe	interface.bore	pending: the part itself: `drive-pulley` is tbd (`drive-pulley`)
 toolroom-lathe	interface.carrier-bolts	pending: the part itself: `huron-output` is tbd (`huron-output`)
 toolroom-lathe	interface.carrier-face	pending: the part itself: `huron-output` is tbd (`huron-output`)
 toolroom-lathe	interface.cassette-clamps	pending: the part itself: `rear-carriage` is tbd (`rear-carriage`)
@@ -1565,10 +2427,6 @@ toolroom-lathe	interface.cross-way	pending: the part itself: `saddle` is tbd (`s
 toolroom-lathe	interface.cross-way-side	pending: the part itself: `saddle` is tbd (`saddle`)
 toolroom-lathe	interface.dowel-relieved	pending: the part itself: `huron-base` is tbd (`huron-base`)
 toolroom-lathe	interface.dowel-round	pending: the part itself: `huron-base` is tbd (`huron-base`)
-toolroom-lathe	interface.drive-bolts	pending: the part itself: `bed` is tbd (`bed`)
-toolroom-lathe	interface.drive-end	pending: the part itself: `bed` is tbd (`bed`)
-toolroom-lathe	interface.drive-groove	pending: the part itself: `spindle` is tbd (`spindle`)
-toolroom-lathe	interface.feet	pending: the part itself: `headstock` is tbd (`headstock`)
 toolroom-lathe	interface.flush-table	pending: the part itself: `rotary-table` is tbd (`rotary-table`)
 toolroom-lathe	interface.fp1-clamps	pending: the part itself: `rotary-table` is tbd (`rotary-table`)
 toolroom-lathe	interface.fp1-clamps.thread	M10x1.5
@@ -1578,11 +2436,8 @@ toolroom-lathe	interface.fp2-clamps	pending: the part itself: `rotary-table` is 
 toolroom-lathe	interface.fp2-clamps.thread	M10x1.5
 toolroom-lathe	interface.fp2-dowel-relieved	pending: the part itself: `rotary-table` is tbd (`rotary-table`)
 toolroom-lathe	interface.fp2-dowel-round	pending: the part itself: `rotary-table` is tbd (`rotary-table`)
-toolroom-lathe	interface.front-way	pending: the part itself: `bed` is tbd (`bed`)
-toolroom-lathe	interface.front-way-side	pending: the part itself: `bed` is tbd (`bed`)
 toolroom-lathe	interface.gib-side	pending: the part itself: `cross-slide` is tbd (`cross-slide`)
-toolroom-lathe	interface.headstock-bolts	pending: the part itself: `bed` is tbd (`bed`)
-toolroom-lathe	interface.headstock-seat	pending: the part itself: `bed` is tbd (`bed`)
+toolroom-lathe	interface.groove	pending: the part itself: `drive-pulley` is tbd (`drive-pulley`)
 toolroom-lathe	interface.huron-bolts	pending: the part itself: `powered-carrier` is tbd (`powered-carrier`)
 toolroom-lathe	interface.huron-face	pending: the part itself: `powered-carrier` is tbd (`powered-carrier`)
 toolroom-lathe	interface.input-pulley	pending: the part itself: `qsm-cassette` is tbd (`qsm-cassette`)
@@ -1590,8 +2445,6 @@ toolroom-lathe	interface.motor-groove	pending: the part itself: `main-drive` is 
 toolroom-lathe	interface.motor-pulley	pending: the part itself: `powered-carrier` is tbd (`powered-carrier`)
 toolroom-lathe	interface.mount-bolts	pending: the part itself: `main-drive` is tbd (`main-drive`)
 toolroom-lathe	interface.mount-foot	pending: the part itself: `main-drive` is tbd (`main-drive`)
-toolroom-lathe	interface.nose-face	pending: the part itself: `spindle` is tbd (`spindle`)
-toolroom-lathe	interface.nose-taper	pending: the part itself: `spindle` is tbd (`spindle`)
 toolroom-lathe	interface.on-cross-way	pending: the part itself: `cross-slide` is tbd (`cross-slide`)
 toolroom-lathe	interface.on-way	pending: the part itself: `rear-carriage` is tbd (`rear-carriage`)
 toolroom-lathe	interface.orient-pin	pending: the part itself: `qsm-cassette` is tbd (`qsm-cassette`)
@@ -1600,8 +2453,6 @@ toolroom-lathe	interface.pivot-face	pending: the part itself: `rotary-table` is 
 toolroom-lathe	interface.pivot-nose	pending: the part itself: `rotary-table` is tbd (`rotary-table`)
 toolroom-lathe	interface.pivot-seat	pending: the part itself: `cross-slide` is tbd (`cross-slide`)
 toolroom-lathe	interface.pivot-socket	pending: the part itself: `cross-slide` is tbd (`cross-slide`)
-toolroom-lathe	interface.rear-way	pending: the part itself: `bed` is tbd (`bed`)
-toolroom-lathe	interface.rear-way-side	pending: the part itself: `bed` is tbd (`bed`)
 toolroom-lathe	interface.receiver-face	pending: the part itself: `powered-carrier` is tbd (`powered-carrier`)
 toolroom-lathe	interface.receiver-orient	pending: the part itself: `powered-carrier` is tbd (`powered-carrier`)
 toolroom-lathe	interface.receiver-register	pending: the part itself: `powered-carrier` is tbd (`powered-carrier`)
@@ -1609,13 +2460,19 @@ toolroom-lathe	interface.receiver-retention	pending: the part itself: `powered-c
 toolroom-lathe	interface.register	pending: the part itself: `small-tool-cassette` is tbd (`small-tool-cassette`)
 toolroom-lathe	interface.retention	pending: the part itself: `small-tool-cassette` is tbd (`small-tool-cassette`)
 toolroom-lathe	interface.seat	pending: the part itself: `rear-cassette` is tbd (`rear-cassette`)
-toolroom-lathe	interface.spindle-bearing	pending: the part itself: `headstock` is tbd (`headstock`)
 toolroom-lathe	interface.swivel-face	pending: the part itself: `huron-output` is tbd (`huron-output`)
 toolroom-lathe	interface.swivel-pivot	pending: the part itself: `huron-output` is tbd (`huron-output`)
-toolroom-lathe	interface.through-bore	pending: the part itself: `spindle` is tbd (`spindle`)
-toolroom-lathe	interface.thrust-collar	pending: the part itself: `spindle` is tbd (`spindle`)
-toolroom-lathe	interface.thrust-face	pending: the part itself: `headstock` is tbd (`headstock`)
 toolroom-lathe	interface.tongue-side	pending: the part itself: `rear-carriage` is tbd (`rear-carriage`)
+toolroom-lathe	interference.bed-1's bottom-1.bed-1's front-wall-1	0.0000 interferes false
+toolroom-lathe	interference.bed-1's bottom-1.bed-1's front-wall-1.distance	0.0000 touching true
+toolroom-lathe	interference.bed-1's bottom-1.bed-1's rear-wall-1	0.0000 interferes false
+toolroom-lathe	interference.bed-1's bottom-1.bed-1's rear-wall-1.distance	0.0000 touching true
+toolroom-lathe	interference.bed-1's bottom-1.bed-1's top-1	0.0000 interferes false
+toolroom-lathe	interference.bed-1's bottom-1.bed-1's top-1.distance	0.0000 touching true
+toolroom-lathe	interference.bed-1's front-wall-1.bed-1's top-1	0.0000 interferes false
+toolroom-lathe	interference.bed-1's front-wall-1.bed-1's top-1.distance	0.0000 touching true
+toolroom-lathe	interference.bed-1's rear-wall-1.bed-1's top-1	0.0000 interferes false
+toolroom-lathe	interference.bed-1's rear-wall-1.bed-1's top-1.distance	0.0000 touching true
 toolroom-lathe	interference.bed-1.carrier-1	clear by bounds
 toolroom-lathe	interference.bed-1.common-1	clear by bounds
 toolroom-lathe	interference.bed-1.cross-slide-1	clear by bounds
@@ -1626,11 +2483,14 @@ toolroom-lathe	interference.bed-1.huron-output-1	clear by bounds
 toolroom-lathe	interference.bed-1.large-wheel-1	clear by bounds
 toolroom-lathe	interference.bed-1.main-drive-1	0.0000 interferes false
 toolroom-lathe	interference.bed-1.main-drive-1.distance	0.0000 touching true
+toolroom-lathe	interference.bed-1.pulley-1	clear by bounds
 toolroom-lathe	interference.bed-1.qsm-1	clear by bounds
 toolroom-lathe	interference.bed-1.radford-1	clear by bounds
-toolroom-lathe	interference.bed-1.rear-carriage-1	clear by bounds
+toolroom-lathe	interference.bed-1.rear-carriage-1	0.0000 interferes false
+toolroom-lathe	interference.bed-1.rear-carriage-1.distance	0.0000 touching true
 toolroom-lathe	interference.bed-1.rear-cassette-1	clear by bounds
-toolroom-lathe	interference.bed-1.saddle-1	clear by bounds
+toolroom-lathe	interference.bed-1.saddle-1	0.0000 interferes false
+toolroom-lathe	interference.bed-1.saddle-1.distance	0.0000 touching true
 toolroom-lathe	interference.bed-1.small-tool-1	clear by bounds
 toolroom-lathe	interference.bed-1.spindle-1	clear by bounds
 toolroom-lathe	interference.bed-1.table-1	clear by bounds
@@ -1664,14 +2524,15 @@ toolroom-lathe	interference.headstock-1.huron-output-1	clear by bounds
 toolroom-lathe	interference.headstock-1.large-wheel-1	clear by bounds
 toolroom-lathe	interference.headstock-1.main-drive-1	0.0000 interferes false
 toolroom-lathe	interference.headstock-1.main-drive-1.distance	0.0000 touching true
+toolroom-lathe	interference.headstock-1.pulley-1	clear by bounds
 toolroom-lathe	interference.headstock-1.qsm-1	clear by bounds
 toolroom-lathe	interference.headstock-1.radford-1	clear by bounds
 toolroom-lathe	interference.headstock-1.rear-carriage-1	clear by bounds
 toolroom-lathe	interference.headstock-1.rear-cassette-1	clear by bounds
 toolroom-lathe	interference.headstock-1.saddle-1	clear by bounds
 toolroom-lathe	interference.headstock-1.small-tool-1	clear by bounds
-toolroom-lathe	interference.headstock-1.spindle-1	1908517.5371 interferes true
-toolroom-lathe	interference.headstock-1.spindle-1.distance	0.0000 touching false
+toolroom-lathe	interference.headstock-1.spindle-1	0.0000 interferes false
+toolroom-lathe	interference.headstock-1.spindle-1.distance	0.0000 touching true
 toolroom-lathe	interference.headstock-1.table-1	clear by bounds
 toolroom-lathe	interference.huron-base-1.carrier-1	clear by bounds
 toolroom-lathe	interference.huron-base-1.common-1	432000.0000 interferes true
@@ -1702,6 +2563,7 @@ toolroom-lathe	interference.main-drive-1.cross-slide-1	clear by bounds
 toolroom-lathe	interference.main-drive-1.huron-base-1	clear by bounds
 toolroom-lathe	interference.main-drive-1.huron-output-1	clear by bounds
 toolroom-lathe	interference.main-drive-1.large-wheel-1	clear by bounds
+toolroom-lathe	interference.main-drive-1.pulley-1	clear by bounds
 toolroom-lathe	interference.main-drive-1.qsm-1	clear by bounds
 toolroom-lathe	interference.main-drive-1.radford-1	clear by bounds
 toolroom-lathe	interference.main-drive-1.rear-carriage-1	clear by bounds
@@ -1709,6 +2571,19 @@ toolroom-lathe	interference.main-drive-1.rear-cassette-1	clear by bounds
 toolroom-lathe	interference.main-drive-1.saddle-1	clear by bounds
 toolroom-lathe	interference.main-drive-1.small-tool-1	clear by bounds
 toolroom-lathe	interference.main-drive-1.table-1	clear by bounds
+toolroom-lathe	interference.pulley-1.carrier-1	clear by bounds
+toolroom-lathe	interference.pulley-1.common-1	clear by bounds
+toolroom-lathe	interference.pulley-1.cross-slide-1	clear by bounds
+toolroom-lathe	interference.pulley-1.huron-base-1	clear by bounds
+toolroom-lathe	interference.pulley-1.huron-output-1	clear by bounds
+toolroom-lathe	interference.pulley-1.large-wheel-1	clear by bounds
+toolroom-lathe	interference.pulley-1.qsm-1	clear by bounds
+toolroom-lathe	interference.pulley-1.radford-1	clear by bounds
+toolroom-lathe	interference.pulley-1.rear-carriage-1	clear by bounds
+toolroom-lathe	interference.pulley-1.rear-cassette-1	clear by bounds
+toolroom-lathe	interference.pulley-1.saddle-1	clear by bounds
+toolroom-lathe	interference.pulley-1.small-tool-1	clear by bounds
+toolroom-lathe	interference.pulley-1.table-1	clear by bounds
 toolroom-lathe	interference.qsm-1.common-1	clear by bounds
 toolroom-lathe	interference.qsm-1.large-wheel-1	2464000.0000 interferes true
 toolroom-lathe	interference.qsm-1.large-wheel-1.distance	0.0000 touching false
@@ -1750,6 +2625,8 @@ toolroom-lathe	interference.spindle-1.huron-base-1	clear by bounds
 toolroom-lathe	interference.spindle-1.huron-output-1	clear by bounds
 toolroom-lathe	interference.spindle-1.large-wheel-1	clear by bounds
 toolroom-lathe	interference.spindle-1.main-drive-1	clear by bounds
+toolroom-lathe	interference.spindle-1.pulley-1	30041.4797 interferes true
+toolroom-lathe	interference.spindle-1.pulley-1.distance	0.0000 touching false
 toolroom-lathe	interference.spindle-1.qsm-1	clear by bounds
 toolroom-lathe	interference.spindle-1.radford-1	clear by bounds
 toolroom-lathe	interference.spindle-1.rear-carriage-1	clear by bounds
@@ -1772,17 +2649,23 @@ toolroom-lathe	interference.table-1.rear-carriage-1	0.0000 interferes false
 toolroom-lathe	interference.table-1.rear-carriage-1.distance	0.0000 touching true
 toolroom-lathe	interference.table-1.rear-cassette-1	clear by bounds
 toolroom-lathe	interference.table-1.small-tool-1	clear by bounds
-toolroom-lathe	kernel_budget	2/200 shared 0 repeated 0
-toolroom-lathe	liveness	resolved 0 ambiguous 0 lost 0 pending 168 needs-rehearsal 0
+toolroom-lathe	kernel_budget	23/200 shared 0 repeated 5
+toolroom-lathe	liveness	resolved 38 ambiguous 0 lost 0 pending 134 needs-rehearsal 6
+toolroom-lathe	needs-rehearsal.headstock.feet-holes.hole	NeedsRehearsal(BooleanWithBase)
+toolroom-lathe	needs-rehearsal.headstock.front-wall	NeedsRehearsal(BooleanWithBase)
+toolroom-lathe	needs-rehearsal.headstock.line-bored	NeedsRehearsal(BooleanWithBase)
+toolroom-lathe	needs-rehearsal.headstock.nose-cheek	NeedsRehearsal(BooleanWithBase)
+toolroom-lathe	needs-rehearsal.headstock.rear-wall	NeedsRehearsal(BooleanWithBase)
+toolroom-lathe	needs-rehearsal.headstock.tail-cheek	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe	status	partial
-toolroom-lathe	table.ga-bill.parts-list.extent	104.9867,114.3000
-toolroom-lathe-made	assembly	17 instances, volume 43649914.1247, dof AssemblyDofFacts { instances: 17, grounded: 1, removed: 87, mobility: 9, pending: 3, after: [("headstock-on-seat", 93), ("headstock-bolted", 90), ("spindle-in-bearing", 86), ("spindle-thrust", 85), ("spindle-rear-bearing", 85), ("drive-on-end", 82), ("saddle-on-way", 79), ("saddle-on-rail", 77), ("slide-on-saddle", 74), ("slide-gibbed", 72), ("table-on-nose", 68), ("table-seated", 67), ("flush-seated", 64), ("flush-bolted", 61), ("fp1-round-pressed", 55), ("fp1-round-home", 55), ("fp1-relieved-pressed", 49), ("fp1-relieved-home", 49), ("radford-seated", 46), ("radford-located", 46), ("radford-oriented", 46), ("radford-clamped", 43), ("huron-seated", 40), ("huron-clamped", 37), ("tilt-pivot", 33), ("tilt-faces", 32), ("carrier-on-huron", 29), ("carrier-bolted", 26), ("qsm-registered", 21), ("qsm-seated", 20), ("z2-on-way", 17), ("z2-on-rail", 15), ("rear-cassette-seated", 12), ("rear-cassette-clamped", 9)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "main-drive-1", dof: 3, freedoms: ["along y", "along z", "about x"], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "table-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "flush-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "fp1-round-pin", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "fp1-relieved-pin", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-base-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-output-1", dof: 1, freedoms: ["about y"], pending: false }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "main-drive-1", against: None, freedoms: ["along y", "along z", "about x"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "saddle-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along y"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "huron-output-1", against: Some("table-1"), freedoms: ["about y"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
-toolroom-lathe-made	body.bbox	1265.0000,410.0000,565.0000
-toolroom-lathe-made	body.solids	17
+toolroom-lathe	table.ga-bill.parts-list.extent	128.6933,139.7000
+toolroom-lathe-made	assembly	15 instances, volume 43510174.7339, dof AssemblyDofFacts { instances: 15, grounded: 1, removed: 75, mobility: 9, pending: 3, after: [("headstock-on-seat", 81), ("headstock-bolted", 78), ("spindle-in-bearing", 74), ("spindle-thrust", 73), ("spindle-rear-bearing", 73), ("drive-on-end", 70), ("saddle-on-way", 67), ("saddle-on-rail", 65), ("slide-on-saddle", 62), ("slide-gibbed", 60), ("table-on-nose", 56), ("table-seated", 55), ("flush-seated", 52), ("flush-bolted", 49), ("radford-seated", 46), ("radford-located", 44), ("radford-oriented", 43), ("radford-clamped", 43), ("huron-seated", 40), ("huron-located", 38), ("huron-oriented", 37), ("huron-clamped", 37), ("tilt-pivot", 33), ("tilt-faces", 32), ("carrier-on-huron", 29), ("carrier-bolted", 26), ("qsm-registered", 21), ("qsm-seated", 20), ("z2-on-way", 17), ("z2-on-rail", 15), ("rear-cassette-seated", 12), ("rear-cassette-clamped", 9)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "main-drive-1", dof: 3, freedoms: ["along y", "along z", "about x"], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "table-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "flush-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-base-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-output-1", dof: 1, freedoms: ["about y"], pending: false }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "main-drive-1", against: None, freedoms: ["along y", "along z", "about x"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "saddle-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along y"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "huron-output-1", against: Some("table-1"), freedoms: ["about y"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+toolroom-lathe-made	body.bbox	1260.0000,410.0000,565.0000
+toolroom-lathe-made	body.solids	15
 toolroom-lathe-made	body.valid	true
-toolroom-lathe-made	body.volume	43649914.1247
+toolroom-lathe-made	body.volume	43510174.7339
 toolroom-lathe-made	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	fcstd.Assembly.FCStd.Document.xml	672ed9120d819fbc
+toolroom-lathe-made	fcstd.Assembly.FCStd.Document.xml	e8014615ca7501c3
 toolroom-lathe-made	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 toolroom-lathe-made	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 toolroom-lathe-made	fcstd.Assembly.FCStd.PlacementList10	e4bc59d9252bfa4d
@@ -1790,8 +2673,6 @@ toolroom-lathe-made	fcstd.Assembly.FCStd.PlacementList11	e4bc59d9252bfa4d
 toolroom-lathe-made	fcstd.Assembly.FCStd.PlacementList12	e4bc59d9252bfa4d
 toolroom-lathe-made	fcstd.Assembly.FCStd.PlacementList13	e4bc59d9252bfa4d
 toolroom-lathe-made	fcstd.Assembly.FCStd.PlacementList14	e4bc59d9252bfa4d
-toolroom-lathe-made	fcstd.Assembly.FCStd.PlacementList15	e4bc59d9252bfa4d
-toolroom-lathe-made	fcstd.Assembly.FCStd.PlacementList16	e4bc59d9252bfa4d
 toolroom-lathe-made	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
 toolroom-lathe-made	fcstd.Assembly.FCStd.PlacementList3	e4bc59d9252bfa4d
 toolroom-lathe-made	fcstd.Assembly.FCStd.PlacementList4	e4bc59d9252bfa4d
@@ -1807,8 +2688,6 @@ toolroom-lathe-made	fcstd.Assembly.FCStd.ScaleList11	e4bc59d9252bfa4d
 toolroom-lathe-made	fcstd.Assembly.FCStd.ScaleList12	e4bc59d9252bfa4d
 toolroom-lathe-made	fcstd.Assembly.FCStd.ScaleList13	e4bc59d9252bfa4d
 toolroom-lathe-made	fcstd.Assembly.FCStd.ScaleList14	e4bc59d9252bfa4d
-toolroom-lathe-made	fcstd.Assembly.FCStd.ScaleList15	e4bc59d9252bfa4d
-toolroom-lathe-made	fcstd.Assembly.FCStd.ScaleList16	e4bc59d9252bfa4d
 toolroom-lathe-made	fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
 toolroom-lathe-made	fcstd.Assembly.FCStd.ScaleList3	e4bc59d9252bfa4d
 toolroom-lathe-made	fcstd.Assembly.FCStd.ScaleList4	e4bc59d9252bfa4d
@@ -1817,83 +2696,6 @@ toolroom-lathe-made	fcstd.Assembly.FCStd.ScaleList6	e4bc59d9252bfa4d
 toolroom-lathe-made	fcstd.Assembly.FCStd.ScaleList7	e4bc59d9252bfa4d
 toolroom-lathe-made	fcstd.Assembly.FCStd.ScaleList8	e4bc59d9252bfa4d
 toolroom-lathe-made	fcstd.Assembly.FCStd.ScaleList9	e4bc59d9252bfa4d
-toolroom-lathe-made	fcstd.bed/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	fcstd.bed/Part.FCStd.Document.xml	9a044b95c7492093
-toolroom-lathe-made	fcstd.bed/Part.FCStd.Part.Shape.Map.txt	79ff249132dc4446
-toolroom-lathe-made	fcstd.bed/Part.FCStd.Part.Shape.brp	23e7cee191fe234b
-toolroom-lathe-made	fcstd.bed/Part.FCStd.StringHasher.Table.txt	604490ad1a7a050c
-toolroom-lathe-made	fcstd.bed/Part.FCStd.bottom_outline.InternalShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.bed/Part.FCStd.bottom_outline.Shape.Map.txt	b224c5fbfef0d9db
-toolroom-lathe-made	fcstd.bed/Part.FCStd.bottom_outline.Shape.brp	6ca9753684a73f9a
-toolroom-lathe-made	fcstd.bed/Part.FCStd.bottom_plate.AddSubShape.Map.txt	00a12442944d6cca
-toolroom-lathe-made	fcstd.bed/Part.FCStd.bottom_plate.AddSubShape.brp	af2e4406b971ab79
-toolroom-lathe-made	fcstd.bed/Part.FCStd.bottom_plate.Shape.Map.txt	8a9f73ed463437d0
-toolroom-lathe-made	fcstd.bed/Part.FCStd.bottom_plate.Shape.brp	ae3e4f41181e6024
-toolroom-lathe-made	fcstd.bed/Part.FCStd.bottom_plate.SuppressedShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.bed/Part.FCStd.drive_tapped_hole.AddSubShape.Map.txt	6f8b42c11986d75f
-toolroom-lathe-made	fcstd.bed/Part.FCStd.drive_tapped_hole.AddSubShape.brp	de70a98e7592d3fb
-toolroom-lathe-made	fcstd.bed/Part.FCStd.drive_tapped_hole.Shape.Map.txt	77d075ddb8d33034
-toolroom-lathe-made	fcstd.bed/Part.FCStd.drive_tapped_hole.Shape.brp	cdea88bd1d530d21
-toolroom-lathe-made	fcstd.bed/Part.FCStd.drive_tapped_hole.SuppressedShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.bed/Part.FCStd.drive_tapped_spot_spot.InternalShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.bed/Part.FCStd.drive_tapped_spot_spot.Shape.Map.txt	5bc809c9c1792bff
-toolroom-lathe-made	fcstd.bed/Part.FCStd.drive_tapped_spot_spot.Shape.brp	81e70c3ba9068898
-toolroom-lathe-made	fcstd.bed/Part.FCStd.end_plate.AddSubShape.Map.txt	1c9ad4f4610229a3
-toolroom-lathe-made	fcstd.bed/Part.FCStd.end_plate.AddSubShape.brp	78aaaa3103a6fa03
-toolroom-lathe-made	fcstd.bed/Part.FCStd.end_plate.Shape.Map.txt	d2956944d40d9f2a
-toolroom-lathe-made	fcstd.bed/Part.FCStd.end_plate.Shape.brp	fa3627018ad88364
-toolroom-lathe-made	fcstd.bed/Part.FCStd.end_plate.SuppressedShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.bed/Part.FCStd.end_plate_outline.InternalShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.bed/Part.FCStd.end_plate_outline.Shape.Map.txt	bed97fd07a00f6e5
-toolroom-lathe-made	fcstd.bed/Part.FCStd.end_plate_outline.Shape.brp	ff472e348e9e909e
-toolroom-lathe-made	fcstd.bed/Part.FCStd.front_wall.AddSubShape.Map.txt	5c9b741990584b6a
-toolroom-lathe-made	fcstd.bed/Part.FCStd.front_wall.AddSubShape.brp	a0430efd2d65fce0
-toolroom-lathe-made	fcstd.bed/Part.FCStd.front_wall.Shape.Map.txt	22602320c262c9fd
-toolroom-lathe-made	fcstd.bed/Part.FCStd.front_wall.Shape.brp	d5df3eb54a7086e0
-toolroom-lathe-made	fcstd.bed/Part.FCStd.front_wall.SuppressedShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.bed/Part.FCStd.front_wall_outline.InternalShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.bed/Part.FCStd.front_wall_outline.Shape.Map.txt	8e15a866c64d5977
-toolroom-lathe-made	fcstd.bed/Part.FCStd.front_wall_outline.Shape.brp	2d58be8617d94cc8
-toolroom-lathe-made	fcstd.bed/Part.FCStd.front_way_outline.InternalShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.bed/Part.FCStd.front_way_outline.Shape.Map.txt	9aa5870d8d052ff1
-toolroom-lathe-made	fcstd.bed/Part.FCStd.front_way_outline.Shape.brp	a7f3e7edd0d87ccc
-toolroom-lathe-made	fcstd.bed/Part.FCStd.front_way_strip.AddSubShape.Map.txt	c3686dacda429833
-toolroom-lathe-made	fcstd.bed/Part.FCStd.front_way_strip.AddSubShape.brp	8d30f83be864d7f2
-toolroom-lathe-made	fcstd.bed/Part.FCStd.front_way_strip.Shape.Map.txt	7f2420d3a740fac0
-toolroom-lathe-made	fcstd.bed/Part.FCStd.front_way_strip.Shape.brp	05027309532725b5
-toolroom-lathe-made	fcstd.bed/Part.FCStd.front_way_strip.SuppressedShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.bed/Part.FCStd.headstock_tapped_hole.AddSubShape.Map.txt	e371fd313b32ef33
-toolroom-lathe-made	fcstd.bed/Part.FCStd.headstock_tapped_hole.AddSubShape.brp	51a095130fd55dd8
-toolroom-lathe-made	fcstd.bed/Part.FCStd.headstock_tapped_hole.Shape.Map.txt	ad3213b15fd51489
-toolroom-lathe-made	fcstd.bed/Part.FCStd.headstock_tapped_hole.Shape.brp	aea95ae929da0d91
-toolroom-lathe-made	fcstd.bed/Part.FCStd.headstock_tapped_hole.SuppressedShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.bed/Part.FCStd.headstock_tapped_spot_spot.InternalShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.bed/Part.FCStd.headstock_tapped_spot_spot.Shape.Map.txt	21f92f3c85219f81
-toolroom-lathe-made	fcstd.bed/Part.FCStd.headstock_tapped_spot_spot.Shape.brp	e25c1a02f6e8611a
-toolroom-lathe-made	fcstd.bed/Part.FCStd.rear_wall.AddSubShape.Map.txt	4ab490ac55a8a670
-toolroom-lathe-made	fcstd.bed/Part.FCStd.rear_wall.AddSubShape.brp	fc3769c09c2f3d57
-toolroom-lathe-made	fcstd.bed/Part.FCStd.rear_wall.Shape.Map.txt	87c9fe637e365595
-toolroom-lathe-made	fcstd.bed/Part.FCStd.rear_wall.Shape.brp	845716c73d7a058e
-toolroom-lathe-made	fcstd.bed/Part.FCStd.rear_wall.SuppressedShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.bed/Part.FCStd.rear_wall_outline.InternalShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.bed/Part.FCStd.rear_wall_outline.Shape.Map.txt	5204dcee89a7d92b
-toolroom-lathe-made	fcstd.bed/Part.FCStd.rear_wall_outline.Shape.brp	77c92957cc570a52
-toolroom-lathe-made	fcstd.bed/Part.FCStd.rear_way_outline.InternalShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.bed/Part.FCStd.rear_way_outline.Shape.Map.txt	7ff2d4bbd06051df
-toolroom-lathe-made	fcstd.bed/Part.FCStd.rear_way_outline.Shape.brp	f801dded8c9ef138
-toolroom-lathe-made	fcstd.bed/Part.FCStd.rear_way_strip.AddSubShape.Map.txt	f9bd36133baed708
-toolroom-lathe-made	fcstd.bed/Part.FCStd.rear_way_strip.AddSubShape.brp	a494ac2b2d9bae4e
-toolroom-lathe-made	fcstd.bed/Part.FCStd.rear_way_strip.Shape.Map.txt	a14e5e030d209d99
-toolroom-lathe-made	fcstd.bed/Part.FCStd.rear_way_strip.Shape.brp	818cd735893eeca3
-toolroom-lathe-made	fcstd.bed/Part.FCStd.rear_way_strip.SuppressedShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.bed/Part.FCStd.top_outline.InternalShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.bed/Part.FCStd.top_outline.Shape.Map.txt	ab908aef841e133f
-toolroom-lathe-made	fcstd.bed/Part.FCStd.top_outline.Shape.brp	ce26667b9001cc91
-toolroom-lathe-made	fcstd.bed/Part.FCStd.top_plate.AddSubShape.Map.txt	7e16eda6adf0e692
-toolroom-lathe-made	fcstd.bed/Part.FCStd.top_plate.AddSubShape.brp	4ee7de89b7eba6a5
-toolroom-lathe-made	fcstd.bed/Part.FCStd.top_plate.Shape.Map.txt	25d8b964dd33cebb
-toolroom-lathe-made	fcstd.bed/Part.FCStd.top_plate.Shape.brp	6ebe0e41f94c18d1
-toolroom-lathe-made	fcstd.bed/Part.FCStd.top_plate.SuppressedShape.brp	cbf29ce484222325
 toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.Document.xml	064ca80dcd317cdf
 toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.Part.Shape.Map.txt	1066c309fe4027af
 toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.Part.Shape.brp	18f1f2d9ac87922e
@@ -1914,42 +2716,30 @@ toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.socket.SuppressedShape.brp	cbf2
 toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.socket_outline.InternalShape.brp	cbf29ce484222325
 toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.socket_outline.Shape.Map.txt	aff3e6f3651fdb9a
 toolroom-lathe-made	fcstd.cross-slide/Part.FCStd.socket_outline.Shape.brp	5577a782314e5a82
-toolroom-lathe-made	fcstd.dowel/Part.FCStd.Document.xml	c45d7374dc567c6f
-toolroom-lathe-made	fcstd.dowel/Part.FCStd.Part.Shape.Map.txt	3c37d58d9a5771dd
-toolroom-lathe-made	fcstd.dowel/Part.FCStd.Part.Shape.brp	f021e83f1d71bcad
-toolroom-lathe-made	fcstd.dowel/Part.FCStd.StringHasher.Table.txt	f6f4a97bc0c817ac
-toolroom-lathe-made	fcstd.dowel/Part.FCStd.pin.AddSubShape.Map.txt	c8320349517d9e4e
-toolroom-lathe-made	fcstd.dowel/Part.FCStd.pin.AddSubShape.brp	ccb243422b884890
-toolroom-lathe-made	fcstd.dowel/Part.FCStd.pin.Shape.Map.txt	73ab1a46ad79f548
-toolroom-lathe-made	fcstd.dowel/Part.FCStd.pin.Shape.brp	37e0478bbe878485
-toolroom-lathe-made	fcstd.dowel/Part.FCStd.pin.SuppressedShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.dowel/Part.FCStd.pin_outline.InternalShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.dowel/Part.FCStd.pin_outline.Shape.Map.txt	c2ec6f6a836233e2
-toolroom-lathe-made	fcstd.dowel/Part.FCStd.pin_outline.Shape.brp	dc689ed724b08036
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.Document.xml	61330a77564451ab
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.Part.Shape.Map.txt	9c7d1cd5adb630a3
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.Part.Shape.brp	3a348b574d43f361
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.StringHasher.Table.txt	be28c1f12e30a862
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.Document.xml	314dae78ac041aab
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.Part.Shape.Map.txt	fa6757e9b28742df
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.Part.Shape.brp	cca8a35c9628b777
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.StringHasher.Table.txt	96c2772b47074e36
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_clamp_holes.InternalShape.brp	cbf29ce484222325
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_clamp_holes.Shape.Map.txt	a74fcdc99aa303c7
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_clamp_holes.Shape.brp	2482e38fbf2f555c
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_relieved.AddSubShape.Map.txt	c7be2fcba888df76
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_relieved.AddSubShape.brp	87565fbb3344aa2b
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_relieved.Shape.Map.txt	e5c0a0a6a30832fa
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_relieved.Shape.brp	d6c733ff8825c4a3
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_relieved.AddSubShape.brp	64fdc6fc4afe321a
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_relieved.Shape.Map.txt	d87bc1d041176a22
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_relieved.Shape.brp	6b7c3951937cdfbf
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_relieved.SuppressedShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_relieved_hole.InternalShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_relieved_hole.Shape.Map.txt	a7a430795d25e2a4
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_relieved_hole.Shape.brp	2465ab501d542d29
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_relieved_pin.InternalShape.brp	cbf29ce484222325
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_relieved_pin.Shape.Map.txt	a7a430795d25e2a4
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_relieved_pin.Shape.brp	2465ab501d542d29
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_round.AddSubShape.Map.txt	a8d53a3201a63a37
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_round.AddSubShape.brp	df8fcbbe91ef98ff
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_round.Shape.Map.txt	493a9d63dbe32ed4
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_round.Shape.brp	eb726f073bc1d5aa
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_round.AddSubShape.brp	cc9b151b7534d5ce
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_round.Shape.Map.txt	988e64cd06a4f684
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_round.Shape.brp	b1ff3df3dc3f4725
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_round.SuppressedShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_round_hole.InternalShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_round_hole.Shape.Map.txt	1d87762376e9dc02
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_round_hole.Shape.brp	bba3a53c072e89a1
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_round_pin.InternalShape.brp	cbf29ce484222325
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_round_pin.Shape.Map.txt	1d87762376e9dc02
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_round_pin.Shape.brp	bba3a53c072e89a1
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_tapped.AddSubShape.Map.txt	e74028297e79f6e6
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_tapped.AddSubShape.brp	51f6474f867d4a14
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp1_tapped.Shape.Map.txt	4151509ff7d28948
@@ -1959,21 +2749,21 @@ toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_clamp_holes.InternalShape.b
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_clamp_holes.Shape.Map.txt	809c5302c66f5ab9
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_clamp_holes.Shape.brp	a7ca31fe9cf34166
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_relieved.AddSubShape.Map.txt	73f3b8d9a24372e2
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_relieved.AddSubShape.brp	7d8b546032381adc
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_relieved.Shape.Map.txt	2811cdc7150112b2
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_relieved.Shape.brp	e4c197aa8aa544fb
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_relieved.AddSubShape.brp	e7d0adea0cf1807f
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_relieved.Shape.Map.txt	7f401ae64170a5d2
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_relieved.Shape.brp	c8d8fdbea3214fbb
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_relieved.SuppressedShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_relieved_hole.InternalShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_relieved_hole.Shape.Map.txt	0375ef6bfb4f0e22
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_relieved_hole.Shape.brp	02f64994583dde24
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_relieved_pin.InternalShape.brp	cbf29ce484222325
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_relieved_pin.Shape.Map.txt	0375ef6bfb4f0e22
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_relieved_pin.Shape.brp	02f64994583dde24
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_round.AddSubShape.Map.txt	e279d85efd0b1fb4
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_round.AddSubShape.brp	899c4ba8f40777d8
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_round.Shape.Map.txt	629c608f4a783425
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_round.Shape.brp	7dc5a78a8c11a3cd
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_round.AddSubShape.brp	de8331f462ad3bab
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_round.Shape.Map.txt	6a1044eca82b8081
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_round.Shape.brp	77ef0a2fd3a1d030
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_round.SuppressedShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_round_hole.InternalShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_round_hole.Shape.Map.txt	505d89d9d8ebc2d8
-toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_round_hole.Shape.brp	c3534a097f2e7a1c
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_round_pin.InternalShape.brp	cbf29ce484222325
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_round_pin.Shape.Map.txt	505d89d9d8ebc2d8
+toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_round_pin.Shape.brp	c3534a097f2e7a1c
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_tapped.AddSubShape.Map.txt	60341cf3f3b3f98e
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_tapped.AddSubShape.brp	4e7085b7a8ddc096
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.fp2_tapped.Shape.Map.txt	7c4b1b34ad3c86cf
@@ -1996,66 +2786,67 @@ toolroom-lathe-made	fcstd.flush-table/Part.FCStd.plate_outline.InternalShape.brp
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.plate_outline.Shape.Map.txt	b224c5fbfef0d9db
 toolroom-lathe-made	fcstd.flush-table/Part.FCStd.plate_outline.Shape.brp	6b116c737d325ce0
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.Document.xml	a119790780234913
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.Part.Shape.Map.txt	60015f3c4121244e
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.Part.Shape.brp	ed45f5d4c55db8da
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.StringHasher.Table.txt	0b9ae9c951338058
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.Document.xml	4094110e38741ffd
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.Part.Shape.Map.txt	56f8cc86975fbd5d
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.Part.Shape.brp	5e8905615df2ff0b
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.StringHasher.Table.txt	4e2c2138dfd74f22
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.base_outline.InternalShape.brp	cbf29ce484222325
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.base_outline.Shape.Map.txt	b224c5fbfef0d9db
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.base_outline.Shape.brp	775fcfe9ff6ac46e
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.base_outline.Shape.brp	0edf0757c5d0003e
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.base_plate.AddSubShape.Map.txt	00a12442944d6cca
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.base_plate.AddSubShape.brp	907f44260d3a76a5
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.base_plate.AddSubShape.brp	362bdf666d363f7f
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.base_plate.Shape.Map.txt	8a9f73ed463437d0
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.base_plate.Shape.brp	23f25373eef14618
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.base_plate.Shape.brp	3aaccd2053efc21a
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.base_plate.SuppressedShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.bearing.InternalShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.bearing.Shape.Map.txt	a7a430795d25e2a4
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.bearing.Shape.brp	bb578b084fbbc198
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.feet_holes_hole.AddSubShape.Map.txt	ba31c8bc5050ad90
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.bearing_section.InternalShape.brp	cbf29ce484222325
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.bearing_section.Shape.Map.txt	3f3babf3505017ad
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.bearing_section.Shape.brp	7b3162141a2be694
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.bore_datum.Shape.brp	6bc5fe6fc00e6495
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.feet_holes_hole.AddSubShape.Map.txt	c70551789b06bdc0
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.feet_holes_hole.AddSubShape.brp	7ec5f5caa0c5214c
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.feet_holes_hole.Shape.Map.txt	4db81f5bf3a873e3
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.feet_holes_hole.Shape.brp	a308c03d1de26801
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.feet_holes_hole.Shape.Map.txt	5efdf5b4e07a295c
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.feet_holes_hole.Shape.brp	6b4d9185c9361cd8
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.feet_holes_hole.SuppressedShape.brp	cbf29ce484222325
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.feet_holes_spot_spot.InternalShape.brp	cbf29ce484222325
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.feet_holes_spot_spot.Shape.Map.txt	be0559111b179abd
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.feet_holes_spot_spot.Shape.brp	9d8cfb2233a24af0
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.front_wall.AddSubShape.Map.txt	cac2b567705a930b
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.front_wall.AddSubShape.Map.txt	1c9ad4f4610229a3
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.front_wall.AddSubShape.brp	f85b1634209d5e9b
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.front_wall.Shape.Map.txt	5f40b1afe734914e
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.front_wall.Shape.brp	9f381ecb6478a41c
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.front_wall.Shape.Map.txt	0e644e1385307cb9
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.front_wall.Shape.brp	c9a4a2b9b7b3b77a
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.front_wall.SuppressedShape.brp	cbf29ce484222325
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.front_wall_outline.InternalShape.brp	cbf29ce484222325
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.front_wall_outline.Shape.Map.txt	bed97fd07a00f6e5
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.front_wall_outline.Shape.brp	677e4680af1db4be
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.line_bored.AddSubShape.Map.txt	8312707937fd7d4d
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.line_bored.AddSubShape.brp	ae268bc45b67202a
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.line_bored.Shape.Map.txt	6a51364ed1351b1f
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.line_bored.Shape.brp	c94458423e06a1c3
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.line_bored.AddSubShape.Map.txt	d70931a2b4bd9e76
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.line_bored.AddSubShape.brp	8ad557825fe421c6
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.line_bored.Shape.Map.txt	8aa6d575497ab1d9
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.line_bored.Shape.brp	78b7618e59f9d7e1
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.line_bored.SuppressedShape.brp	cbf29ce484222325
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.nose_cheek.AddSubShape.Map.txt	4ab490ac55a8a670
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.nose_cheek.AddSubShape.brp	a9e32c2885848b83
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.nose_cheek.Shape.Map.txt	0c1617209c1cfcf4
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.nose_cheek.Shape.brp	04dafd97f48b65d7
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.nose_cheek.AddSubShape.brp	8bd052b3e7841847
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.nose_cheek.Shape.Map.txt	6dd9658e78f5059a
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.nose_cheek.Shape.brp	eb46cc794f604997
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.nose_cheek.SuppressedShape.brp	cbf29ce484222325
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.nose_cheek_outline.InternalShape.brp	cbf29ce484222325
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.nose_cheek_outline.Shape.Map.txt	5204dcee89a7d92b
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.nose_cheek_outline.Shape.brp	2cc0965d4c86862a
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.rear_wall.AddSubShape.Map.txt	17642535c8f1af35
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.nose_cheek_outline.Shape.brp	ed20987877d55032
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.rear_wall.AddSubShape.Map.txt	96513deb28450730
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.rear_wall.AddSubShape.brp	014de22ab65f282c
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.rear_wall.Shape.Map.txt	8832c9240fad1824
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.rear_wall.Shape.brp	c6fe97d761059e48
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.rear_wall.Shape.Map.txt	06998d9a42b5c020
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.rear_wall.Shape.brp	5f3b0b515df979dd
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.rear_wall.SuppressedShape.brp	cbf29ce484222325
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.rear_wall_outline.InternalShape.brp	cbf29ce484222325
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.rear_wall_outline.Shape.Map.txt	ab908aef841e133f
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.rear_wall_outline.Shape.brp	c881030a0d2a78dc
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.tail_cheek.AddSubShape.Map.txt	5c9b741990584b6a
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.tail_cheek.AddSubShape.brp	99929e008c645ded
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.tail_cheek.AddSubShape.brp	b42ca5ceb22fb1bd
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.tail_cheek.Shape.Map.txt	bdb0beda16a113db
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.tail_cheek.Shape.brp	2aa3734cb91e5c93
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.tail_cheek.Shape.brp	ee305a71868610db
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.tail_cheek.SuppressedShape.brp	cbf29ce484222325
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.tail_cheek_outline.InternalShape.brp	cbf29ce484222325
 toolroom-lathe-made	fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.Map.txt	8e15a866c64d5977
-toolroom-lathe-made	fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.brp	4842d42a8cf6e6d0
+toolroom-lathe-made	fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.brp	d2116eb15c430a60
 toolroom-lathe-made	fcstd.huron-base/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 toolroom-lathe-made	fcstd.huron-base/Part.FCStd.Document.xml	3edb4827b913d35a
 toolroom-lathe-made	fcstd.huron-base/Part.FCStd.Part.Shape.Map.txt	44d3ccdeb3ae9a58
@@ -2346,57 +3137,6 @@ toolroom-lathe-made	fcstd.tbd-main_drive.FCStd.Document.xml	04d760c6400b6d0d
 toolroom-lathe-made	fcstd.tbd-main_drive.FCStd.Envelope.Shape.brp	0621940cfe1bda66
 toolroom-lathe-made	fcstd.tbd-rear_cassette.FCStd.Document.xml	74baf5d25838b294
 toolroom-lathe-made	fcstd.tbd-rear_cassette.FCStd.Envelope.Shape.brp	28f79b6272ad2d98
-toolroom-lathe-made	inspect.bed.agrees	yes
-toolroom-lathe-made	inspect.bed.bbox	1200.0000,200.0000,210.0000
-toolroom-lathe-made	inspect.bed.counts	(40,60,29,36,1,0) solids 1
-toolroom-lathe-made	inspect.bed.faces	cylinder 6, plane 23
-toolroom-lathe-made	inspect.bed.seams	6
-toolroom-lathe-made	inspect.bed.step.bottom-plate.agrees	yes
-toolroom-lathe-made	inspect.bed.step.bottom-plate.counts	(8,12,6,6,1,0) solids 1
-toolroom-lathe-made	inspect.bed.step.bottom-plate.faces	plane 6
-toolroom-lathe-made	inspect.bed.step.bottom-plate.seams	0
-toolroom-lathe-made	inspect.bed.step.bottom-plate.volume	4800000.0000
-toolroom-lathe-made	inspect.bed.step.drive-tapped.hole.agrees	yes
-toolroom-lathe-made	inspect.bed.step.drive-tapped.hole.counts	(40,60,29,36,1,0) solids 1
-toolroom-lathe-made	inspect.bed.step.drive-tapped.hole.faces	cylinder 6, plane 23
-toolroom-lathe-made	inspect.bed.step.drive-tapped.hole.seams	6
-toolroom-lathe-made	inspect.bed.step.drive-tapped.hole.volume	18684645.8458
-toolroom-lathe-made	inspect.bed.step.end-plate.agrees	yes
-toolroom-lathe-made	inspect.bed.step.end-plate.counts	(16,24,10,10,1,0) solids 1
-toolroom-lathe-made	inspect.bed.step.end-plate.faces	plane 10
-toolroom-lathe-made	inspect.bed.step.end-plate.seams	0
-toolroom-lathe-made	inspect.bed.step.end-plate.volume	12992000.0000
-toolroom-lathe-made	inspect.bed.step.front-wall.agrees	yes
-toolroom-lathe-made	inspect.bed.step.front-wall.counts	(12,18,8,8,1,0) solids 1
-toolroom-lathe-made	inspect.bed.step.front-wall.faces	plane 8
-toolroom-lathe-made	inspect.bed.step.front-wall.seams	0
-toolroom-lathe-made	inspect.bed.step.front-wall.volume	8640000.0000
-toolroom-lathe-made	inspect.bed.step.front-way-strip.agrees	yes
-toolroom-lathe-made	inspect.bed.step.front-way-strip.counts	(30,45,22,27,1,0) solids 1
-toolroom-lathe-made	inspect.bed.step.front-way-strip.faces	cylinder 4, plane 18
-toolroom-lathe-made	inspect.bed.step.front-way-strip.seams	4
-toolroom-lathe-made	inspect.bed.step.front-way-strip.volume	18237097.2305
-toolroom-lathe-made	inspect.bed.step.headstock-tapped.hole.agrees	yes
-toolroom-lathe-made	inspect.bed.step.headstock-tapped.hole.counts	(24,36,19,24,1,0) solids 1
-toolroom-lathe-made	inspect.bed.step.headstock-tapped.hole.faces	cylinder 4, plane 15
-toolroom-lathe-made	inspect.bed.step.headstock-tapped.hole.seams	4
-toolroom-lathe-made	inspect.bed.step.headstock-tapped.hole.volume	17787097.2305
-toolroom-lathe-made	inspect.bed.step.rear-wall.agrees	yes
-toolroom-lathe-made	inspect.bed.step.rear-wall.counts	(16,24,10,10,1,0) solids 1
-toolroom-lathe-made	inspect.bed.step.rear-wall.faces	plane 10
-toolroom-lathe-made	inspect.bed.step.rear-wall.seams	0
-toolroom-lathe-made	inspect.bed.step.rear-wall.volume	12480000.0000
-toolroom-lathe-made	inspect.bed.step.rear-way-strip.agrees	yes
-toolroom-lathe-made	inspect.bed.step.rear-way-strip.counts	(36,54,25,30,1,0) solids 1
-toolroom-lathe-made	inspect.bed.step.rear-way-strip.faces	cylinder 4, plane 21
-toolroom-lathe-made	inspect.bed.step.rear-way-strip.seams	4
-toolroom-lathe-made	inspect.bed.step.rear-way-strip.volume	18687097.2305
-toolroom-lathe-made	inspect.bed.step.top-plate.agrees	yes
-toolroom-lathe-made	inspect.bed.step.top-plate.counts	(16,24,11,12,1,0) solids 1
-toolroom-lathe-made	inspect.bed.step.top-plate.faces	plane 11
-toolroom-lathe-made	inspect.bed.step.top-plate.seams	0
-toolroom-lathe-made	inspect.bed.step.top-plate.volume	17792000.0000
-toolroom-lathe-made	inspect.bed.volume	18684645.8458
 toolroom-lathe-made	inspect.cross-slide.agrees	yes
 toolroom-lathe-made	inspect.cross-slide.bbox	300.0000,120.0000,50.0000
 toolroom-lathe-made	inspect.cross-slide.counts	(10,15,8,9,1,0) solids 1
@@ -2413,19 +3153,8 @@ toolroom-lathe-made	inspect.cross-slide.step.socket.faces	cylinder 1, plane 7
 toolroom-lathe-made	inspect.cross-slide.step.socket.seams	1
 toolroom-lathe-made	inspect.cross-slide.step.socket.volume	1622254.3327
 toolroom-lathe-made	inspect.cross-slide.volume	1622254.3327
-toolroom-lathe-made	inspect.dowel.agrees	yes
-toolroom-lathe-made	inspect.dowel.bbox	10.0000,10.0000,25.0000
-toolroom-lathe-made	inspect.dowel.counts	(2,3,3,3,1,0) solids 1
-toolroom-lathe-made	inspect.dowel.faces	cylinder 1, plane 2
-toolroom-lathe-made	inspect.dowel.seams	1
-toolroom-lathe-made	inspect.dowel.step.pin.agrees	yes
-toolroom-lathe-made	inspect.dowel.step.pin.counts	(2,3,3,3,1,0) solids 1
-toolroom-lathe-made	inspect.dowel.step.pin.faces	cylinder 1, plane 2
-toolroom-lathe-made	inspect.dowel.step.pin.seams	1
-toolroom-lathe-made	inspect.dowel.step.pin.volume	1963.4954
-toolroom-lathe-made	inspect.dowel.volume	1963.4954
 toolroom-lathe-made	inspect.flush-table.agrees	yes
-toolroom-lathe-made	inspect.flush-table.bbox	320.0000,320.0000,30.0000
+toolroom-lathe-made	inspect.flush-table.bbox	320.0000,320.0000,40.0000
 toolroom-lathe-made	inspect.flush-table.counts	(48,72,38,66,1,8) solids 1
 toolroom-lathe-made	inspect.flush-table.faces	cylinder 20, plane 18
 toolroom-lathe-made	inspect.flush-table.seams	20
@@ -2433,12 +3162,12 @@ toolroom-lathe-made	inspect.flush-table.step.fp1-relieved.agrees	yes
 toolroom-lathe-made	inspect.flush-table.step.fp1-relieved.counts	(44,66,34,60,1,8) solids 1
 toolroom-lathe-made	inspect.flush-table.step.fp1-relieved.faces	cylinder 18, plane 16
 toolroom-lathe-made	inspect.flush-table.step.fp1-relieved.seams	18
-toolroom-lathe-made	inspect.flush-table.step.fp1-relieved.volume	3045296.4624
+toolroom-lathe-made	inspect.flush-table.step.fp1-relieved.volume	3049223.4533
 toolroom-lathe-made	inspect.flush-table.step.fp1-round.agrees	yes
 toolroom-lathe-made	inspect.flush-table.step.fp1-round.counts	(42,63,32,57,1,8) solids 1
 toolroom-lathe-made	inspect.flush-table.step.fp1-round.faces	cylinder 17, plane 15
 toolroom-lathe-made	inspect.flush-table.step.fp1-round.seams	17
-toolroom-lathe-made	inspect.flush-table.step.fp1-round.volume	3046474.5597
+toolroom-lathe-made	inspect.flush-table.step.fp1-round.volume	3048438.0551
 toolroom-lathe-made	inspect.flush-table.step.fp1-tapped.agrees	yes
 toolroom-lathe-made	inspect.flush-table.step.fp1-tapped.counts	(32,48,22,42,1,8) solids 1
 toolroom-lathe-made	inspect.flush-table.step.fp1-tapped.faces	cylinder 12, plane 10
@@ -2448,12 +3177,12 @@ toolroom-lathe-made	inspect.flush-table.step.fp2-relieved.agrees	yes
 toolroom-lathe-made	inspect.flush-table.step.fp2-relieved.counts	(48,72,38,66,1,8) solids 1
 toolroom-lathe-made	inspect.flush-table.step.fp2-relieved.faces	cylinder 20, plane 18
 toolroom-lathe-made	inspect.flush-table.step.fp2-relieved.seams	20
-toolroom-lathe-made	inspect.flush-table.step.fp2-relieved.volume	3042940.2680
+toolroom-lathe-made	inspect.flush-table.step.fp2-relieved.volume	3050794.2496
 toolroom-lathe-made	inspect.flush-table.step.fp2-round.agrees	yes
 toolroom-lathe-made	inspect.flush-table.step.fp2-round.counts	(46,69,36,63,1,8) solids 1
 toolroom-lathe-made	inspect.flush-table.step.fp2-round.faces	cylinder 19, plane 17
 toolroom-lathe-made	inspect.flush-table.step.fp2-round.seams	19
-toolroom-lathe-made	inspect.flush-table.step.fp2-round.volume	3044118.3652
+toolroom-lathe-made	inspect.flush-table.step.fp2-round.volume	3050008.8514
 toolroom-lathe-made	inspect.flush-table.step.fp2-tapped.agrees	yes
 toolroom-lathe-made	inspect.flush-table.step.fp2-tapped.counts	(40,60,30,54,1,8) solids 1
 toolroom-lathe-made	inspect.flush-table.step.fp2-tapped.faces	cylinder 16, plane 14
@@ -2469,11 +3198,11 @@ toolroom-lathe-made	inspect.flush-table.step.plate.counts	(8,12,6,6,1,0) solids 
 toolroom-lathe-made	inspect.flush-table.step.plate.faces	plane 6
 toolroom-lathe-made	inspect.flush-table.step.plate.seams	0
 toolroom-lathe-made	inspect.flush-table.step.plate.volume	3072000.0000
-toolroom-lathe-made	inspect.flush-table.volume	3042940.2680
+toolroom-lathe-made	inspect.flush-table.volume	3050794.2496
 toolroom-lathe-made	inspect.headstock.agrees	yes
 toolroom-lathe-made	inspect.headstock.bbox	300.0000,200.0000,300.0000
-toolroom-lathe-made	inspect.headstock.counts	(40,60,22,34,1,6) solids 1
-toolroom-lathe-made	inspect.headstock.faces	cylinder 6, plane 16
+toolroom-lathe-made	inspect.headstock.counts	(36,54,20,32,1,6) solids 1
+toolroom-lathe-made	inspect.headstock.faces	cylinder 6, plane 14
 toolroom-lathe-made	inspect.headstock.seams	6
 toolroom-lathe-made	inspect.headstock.step.base-plate.agrees	yes
 toolroom-lathe-made	inspect.headstock.step.base-plate.counts	(8,12,6,6,1,0) solids 1
@@ -2481,36 +3210,36 @@ toolroom-lathe-made	inspect.headstock.step.base-plate.faces	plane 6
 toolroom-lathe-made	inspect.headstock.step.base-plate.seams	0
 toolroom-lathe-made	inspect.headstock.step.base-plate.volume	1200000.0000
 toolroom-lathe-made	inspect.headstock.step.feet-holes.hole.agrees	yes
-toolroom-lathe-made	inspect.headstock.step.feet-holes.hole.counts	(40,60,22,34,1,6) solids 1
-toolroom-lathe-made	inspect.headstock.step.feet-holes.hole.faces	cylinder 6, plane 16
+toolroom-lathe-made	inspect.headstock.step.feet-holes.hole.counts	(36,54,20,32,1,6) solids 1
+toolroom-lathe-made	inspect.headstock.step.feet-holes.hole.faces	cylinder 6, plane 14
 toolroom-lathe-made	inspect.headstock.step.feet-holes.hole.seams	6
-toolroom-lathe-made	inspect.headstock.step.feet-holes.hole.volume	7163186.7458
+toolroom-lathe-made	inspect.headstock.step.feet-holes.hole.volume	7203186.7458
 toolroom-lathe-made	inspect.headstock.step.front-wall.agrees	yes
-toolroom-lathe-made	inspect.headstock.step.front-wall.counts	(24,36,14,14,1,0) solids 1
-toolroom-lathe-made	inspect.headstock.step.front-wall.faces	plane 14
+toolroom-lathe-made	inspect.headstock.step.front-wall.counts	(20,30,12,12,1,0) solids 1
+toolroom-lathe-made	inspect.headstock.step.front-wall.faces	plane 12
 toolroom-lathe-made	inspect.headstock.step.front-wall.seams	0
-toolroom-lathe-made	inspect.headstock.step.front-wall.volume	6540000.0000
+toolroom-lathe-made	inspect.headstock.step.front-wall.volume	6560000.0000
 toolroom-lathe-made	inspect.headstock.step.line-bored.agrees	yes
-toolroom-lathe-made	inspect.headstock.step.line-bored.counts	(32,48,18,22,1,2) solids 1
-toolroom-lathe-made	inspect.headstock.step.line-bored.faces	cylinder 2, plane 16
+toolroom-lathe-made	inspect.headstock.step.line-bored.counts	(28,42,16,20,1,2) solids 1
+toolroom-lathe-made	inspect.headstock.step.line-bored.faces	cylinder 2, plane 14
 toolroom-lathe-made	inspect.headstock.step.line-bored.seams	2
-toolroom-lathe-made	inspect.headstock.step.line-bored.volume	7173805.3289
+toolroom-lathe-made	inspect.headstock.step.line-bored.volume	7213805.3289
 toolroom-lathe-made	inspect.headstock.step.nose-cheek.agrees	yes
-toolroom-lathe-made	inspect.headstock.step.nose-cheek.counts	(20,30,12,12,1,0) solids 1
-toolroom-lathe-made	inspect.headstock.step.nose-cheek.faces	plane 12
+toolroom-lathe-made	inspect.headstock.step.nose-cheek.counts	(16,24,10,10,1,0) solids 1
+toolroom-lathe-made	inspect.headstock.step.nose-cheek.faces	plane 10
 toolroom-lathe-made	inspect.headstock.step.nose-cheek.seams	0
 toolroom-lathe-made	inspect.headstock.step.nose-cheek.volume	5680000.0000
 toolroom-lathe-made	inspect.headstock.step.rear-wall.agrees	yes
-toolroom-lathe-made	inspect.headstock.step.rear-wall.counts	(28,42,16,16,1,0) solids 1
-toolroom-lathe-made	inspect.headstock.step.rear-wall.faces	plane 16
+toolroom-lathe-made	inspect.headstock.step.rear-wall.counts	(24,36,14,14,1,0) solids 1
+toolroom-lathe-made	inspect.headstock.step.rear-wall.faces	plane 14
 toolroom-lathe-made	inspect.headstock.step.rear-wall.seams	0
-toolroom-lathe-made	inspect.headstock.step.rear-wall.volume	7400000.0000
+toolroom-lathe-made	inspect.headstock.step.rear-wall.volume	7440000.0000
 toolroom-lathe-made	inspect.headstock.step.tail-cheek.agrees	yes
 toolroom-lathe-made	inspect.headstock.step.tail-cheek.counts	(12,18,8,8,1,0) solids 1
 toolroom-lathe-made	inspect.headstock.step.tail-cheek.faces	plane 8
 toolroom-lathe-made	inspect.headstock.step.tail-cheek.seams	0
 toolroom-lathe-made	inspect.headstock.step.tail-cheek.volume	3440000.0000
-toolroom-lathe-made	inspect.headstock.volume	7163186.7458
+toolroom-lathe-made	inspect.headstock.volume	7203186.7458
 toolroom-lathe-made	inspect.huron-base.agrees	yes
 toolroom-lathe-made	inspect.huron-base.bbox	80.0000,90.0000,180.0000
 toolroom-lathe-made	inspect.huron-base.counts	(30,45,20,31,1,4) solids 1
@@ -2714,13 +3443,11 @@ toolroom-lathe-made	inspect.spindle.step.through-bored.faces	cone 1, cylinder 6,
 toolroom-lathe-made	inspect.spindle.step.through-bored.seams	7
 toolroom-lathe-made	inspect.spindle.step.through-bored.volume	931746.8164
 toolroom-lathe-made	inspect.spindle.volume	928325.6220
-toolroom-lathe-made	instance.bed-1	bed ok bbox Some(([0.0, 0.0, 0.0], [1200.0, 200.0, 210.0])) volume Some(18684645.8458)
+toolroom-lathe-made	instance.bed-1	bed ok bbox Some(([-0.0, 0.0, 0.0], [1200.0, 200.0, 210.0])) volume Some(18500979.4642)
 toolroom-lathe-made	instance.carrier-1	powered-carrier ok bbox Some(([710.0, -167.0, 405.0], [980.0, 5.0, 565.0])) volume Some(1970856.1208)
 toolroom-lathe-made	instance.cross-slide-1	cross-slide ok bbox Some(([610.0, 0.0, 260.0], [910.0, 120.0, 310.0])) volume Some(1622254.3327)
-toolroom-lathe-made	instance.flush-1	flush-plate ok bbox Some(([600.0, -100.0, 350.0], [920.0, 220.0, 380.0])) volume Some(3042940.268)
-toolroom-lathe-made	instance.fp1-relieved-pin	dowel ok bbox Some(([725.0, 55.0, 365.0], [735.0, 65.0, 390.0])) volume Some(1963.4954)
-toolroom-lathe-made	instance.fp1-round-pin	dowel ok bbox Some(([685.0, 55.0, 365.0], [695.0, 65.0, 390.0])) volume Some(1963.4954)
-toolroom-lathe-made	instance.headstock-1	headstock ok bbox Some(([-0.0, 0.0, 200.0], [300.0, 200.0, 500.0])) volume Some(7163186.7458)
+toolroom-lathe-made	instance.flush-1	flush-plate ok bbox Some(([600.0, -100.0, 350.0], [920.0, 220.0, 390.0])) volume Some(3050794.2496)
+toolroom-lathe-made	instance.headstock-1	headstock ok bbox Some(([0.0, 0.0, 200.0], [300.0, 200.0, 500.0])) volume Some(7203186.7458)
 toolroom-lathe-made	instance.huron-base-1	huron-base ok bbox Some(([770.0, 15.0, 380.0], [850.0, 105.0, 560.0])) volume Some(537107.0829)
 toolroom-lathe-made	instance.huron-output-1	huron-output ok bbox Some(([730.0, 5.0, 405.0], [890.0, 65.0, 565.0])) volume Some(825404.3823)
 toolroom-lathe-made	instance.main-drive-1	main-drive ok bbox Some(([0.0, 0.0, 0.0], [250.0, 200.0, 300.0])) volume Some(15000000.0)
@@ -2729,27 +3456,35 @@ toolroom-lathe-made	instance.radford-1	radford-holder ok bbox Some(([670.0, 15.0
 toolroom-lathe-made	instance.rear-carriage-1	rear-carriage ok bbox Some(([900.0, 135.0, 200.0], [1150.0, 200.0, 410.0])) volume Some(2157960.3986)
 toolroom-lathe-made	instance.rear-cassette-1	rear-cassette ok bbox Some(([0.0, 0.0, 0.0], [80.0, 100.0, 120.0])) volume Some(960000.0)
 toolroom-lathe-made	instance.saddle-1	saddle ok bbox Some(([600.0, 0.0, 200.0], [900.0, 140.0, 275.0])) volume Some(1716000.0)
-toolroom-lathe-made	instance.spindle-1	main-spindle ok bbox Some(([-65.0, 47.6, 307.6], [321.0, 152.4, 412.4])) volume Some(928325.622)
+toolroom-lathe-made	instance.spindle-1	main-spindle ok bbox Some(([-60.0, 47.6, 307.6], [326.0, 152.4, 412.4])) volume Some(928325.622)
 toolroom-lathe-made	instance.table-1	rotary-table ok bbox Some(([610.0, -90.0, 290.0], [910.0, 210.0, 350.0])) volume Some(2977627.2879)
 toolroom-lathe-made	interface.clamps	pending: the part itself: `rear-cassette` is tbd (`rear-cassette`)
 toolroom-lathe-made	interface.mount-foot	pending: the part itself: `main-drive` is tbd (`main-drive`)
 toolroom-lathe-made	interface.seat	pending: the part itself: `rear-cassette` is tbd (`rear-cassette`)
+toolroom-lathe-made	interference.bed-1's bottom-1.bed-1's front-wall-1	0.0000 interferes false
+toolroom-lathe-made	interference.bed-1's bottom-1.bed-1's front-wall-1.distance	0.0000 touching true
+toolroom-lathe-made	interference.bed-1's bottom-1.bed-1's rear-wall-1	0.0000 interferes false
+toolroom-lathe-made	interference.bed-1's bottom-1.bed-1's rear-wall-1.distance	0.0000 touching true
+toolroom-lathe-made	interference.bed-1's bottom-1.bed-1's top-1	0.0000 interferes false
+toolroom-lathe-made	interference.bed-1's bottom-1.bed-1's top-1.distance	0.0000 touching true
+toolroom-lathe-made	interference.bed-1's front-wall-1.bed-1's top-1	0.0000 interferes false
+toolroom-lathe-made	interference.bed-1's front-wall-1.bed-1's top-1.distance	0.0000 touching true
+toolroom-lathe-made	interference.bed-1's rear-wall-1.bed-1's top-1	0.0000 interferes false
+toolroom-lathe-made	interference.bed-1's rear-wall-1.bed-1's top-1.distance	0.0000 touching true
 toolroom-lathe-made	interference.bed-1.carrier-1	clear by bounds
 toolroom-lathe-made	interference.bed-1.cross-slide-1	clear by bounds
 toolroom-lathe-made	interference.bed-1.flush-1	clear by bounds
-toolroom-lathe-made	interference.bed-1.fp1-relieved-pin	clear by bounds
-toolroom-lathe-made	interference.bed-1.fp1-round-pin	clear by bounds
 toolroom-lathe-made	interference.bed-1.headstock-1	0.0000 interferes false
 toolroom-lathe-made	interference.bed-1.headstock-1.distance	0.0000 touching true
 toolroom-lathe-made	interference.bed-1.huron-base-1	clear by bounds
 toolroom-lathe-made	interference.bed-1.huron-output-1	clear by bounds
-toolroom-lathe-made	interference.bed-1.main-drive-1	4104645.8458 interferes true
+toolroom-lathe-made	interference.bed-1.main-drive-1	2497403.4537 interferes true
 toolroom-lathe-made	interference.bed-1.main-drive-1.distance	0.0000 touching false
 toolroom-lathe-made	interference.bed-1.qsm-1	clear by bounds
 toolroom-lathe-made	interference.bed-1.radford-1	clear by bounds
 toolroom-lathe-made	interference.bed-1.rear-carriage-1	0.0000 interferes false
 toolroom-lathe-made	interference.bed-1.rear-carriage-1.distance	0.0000 touching true
-toolroom-lathe-made	interference.bed-1.rear-cassette-1	478774.3076 interferes true
+toolroom-lathe-made	interference.bed-1.rear-cassette-1	319148.8247 interferes true
 toolroom-lathe-made	interference.bed-1.rear-cassette-1.distance	0.0000 touching false
 toolroom-lathe-made	interference.bed-1.saddle-1	0.0000 interferes false
 toolroom-lathe-made	interference.bed-1.saddle-1.distance	0.0000 touching true
@@ -2763,8 +3498,6 @@ toolroom-lathe-made	interference.carrier-1.rear-carriage-1	clear by bounds
 toolroom-lathe-made	interference.carrier-1.rear-cassette-1	clear by bounds
 toolroom-lathe-made	interference.cross-slide-1.carrier-1	clear by bounds
 toolroom-lathe-made	interference.cross-slide-1.flush-1	clear by bounds
-toolroom-lathe-made	interference.cross-slide-1.fp1-relieved-pin	clear by bounds
-toolroom-lathe-made	interference.cross-slide-1.fp1-round-pin	clear by bounds
 toolroom-lathe-made	interference.cross-slide-1.huron-base-1	clear by bounds
 toolroom-lathe-made	interference.cross-slide-1.huron-output-1	clear by bounds
 toolroom-lathe-made	interference.cross-slide-1.qsm-1	clear by bounds
@@ -2774,10 +3507,6 @@ toolroom-lathe-made	interference.cross-slide-1.rear-cassette-1	clear by bounds
 toolroom-lathe-made	interference.cross-slide-1.table-1	0.0000 interferes false
 toolroom-lathe-made	interference.cross-slide-1.table-1.distance	0.0000 touching true
 toolroom-lathe-made	interference.flush-1.carrier-1	clear by bounds
-toolroom-lathe-made	interference.flush-1.fp1-relieved-pin	0.0000 interferes false
-toolroom-lathe-made	interference.flush-1.fp1-relieved-pin.distance	0.0000 touching true
-toolroom-lathe-made	interference.flush-1.fp1-round-pin	0.0000 interferes false
-toolroom-lathe-made	interference.flush-1.fp1-round-pin.distance	0.0000 touching true
 toolroom-lathe-made	interference.flush-1.huron-base-1	0.0000 interferes false
 toolroom-lathe-made	interference.flush-1.huron-base-1.distance	0.0000 touching true
 toolroom-lathe-made	interference.flush-1.huron-output-1	clear by bounds
@@ -2787,28 +3516,9 @@ toolroom-lathe-made	interference.flush-1.radford-1.distance	0.0000 touching true
 toolroom-lathe-made	interference.flush-1.rear-carriage-1	24000.0000 interferes true
 toolroom-lathe-made	interference.flush-1.rear-carriage-1.distance	0.0000 touching false
 toolroom-lathe-made	interference.flush-1.rear-cassette-1	clear by bounds
-toolroom-lathe-made	interference.fp1-relieved-pin.carrier-1	clear by bounds
-toolroom-lathe-made	interference.fp1-relieved-pin.huron-base-1	clear by bounds
-toolroom-lathe-made	interference.fp1-relieved-pin.huron-output-1	clear by bounds
-toolroom-lathe-made	interference.fp1-relieved-pin.qsm-1	clear by bounds
-toolroom-lathe-made	interference.fp1-relieved-pin.radford-1	0.0000 interferes false
-toolroom-lathe-made	interference.fp1-relieved-pin.radford-1.distance	0.0000 touching true
-toolroom-lathe-made	interference.fp1-relieved-pin.rear-carriage-1	clear by bounds
-toolroom-lathe-made	interference.fp1-relieved-pin.rear-cassette-1	clear by bounds
-toolroom-lathe-made	interference.fp1-round-pin.carrier-1	clear by bounds
-toolroom-lathe-made	interference.fp1-round-pin.fp1-relieved-pin	clear by bounds
-toolroom-lathe-made	interference.fp1-round-pin.huron-base-1	clear by bounds
-toolroom-lathe-made	interference.fp1-round-pin.huron-output-1	clear by bounds
-toolroom-lathe-made	interference.fp1-round-pin.qsm-1	clear by bounds
-toolroom-lathe-made	interference.fp1-round-pin.radford-1	0.0000 interferes false
-toolroom-lathe-made	interference.fp1-round-pin.radford-1.distance	0.0000 touching true
-toolroom-lathe-made	interference.fp1-round-pin.rear-carriage-1	clear by bounds
-toolroom-lathe-made	interference.fp1-round-pin.rear-cassette-1	clear by bounds
 toolroom-lathe-made	interference.headstock-1.carrier-1	clear by bounds
 toolroom-lathe-made	interference.headstock-1.cross-slide-1	clear by bounds
 toolroom-lathe-made	interference.headstock-1.flush-1	clear by bounds
-toolroom-lathe-made	interference.headstock-1.fp1-relieved-pin	clear by bounds
-toolroom-lathe-made	interference.headstock-1.fp1-round-pin	clear by bounds
 toolroom-lathe-made	interference.headstock-1.huron-base-1	clear by bounds
 toolroom-lathe-made	interference.headstock-1.huron-output-1	clear by bounds
 toolroom-lathe-made	interference.headstock-1.main-drive-1	2301381.4168 interferes true
@@ -2836,8 +3546,6 @@ toolroom-lathe-made	interference.huron-output-1.rear-cassette-1	clear by bounds
 toolroom-lathe-made	interference.main-drive-1.carrier-1	clear by bounds
 toolroom-lathe-made	interference.main-drive-1.cross-slide-1	clear by bounds
 toolroom-lathe-made	interference.main-drive-1.flush-1	clear by bounds
-toolroom-lathe-made	interference.main-drive-1.fp1-relieved-pin	clear by bounds
-toolroom-lathe-made	interference.main-drive-1.fp1-round-pin	clear by bounds
 toolroom-lathe-made	interference.main-drive-1.huron-base-1	clear by bounds
 toolroom-lathe-made	interference.main-drive-1.huron-output-1	clear by bounds
 toolroom-lathe-made	interference.main-drive-1.qsm-1	clear by bounds
@@ -2861,8 +3569,6 @@ toolroom-lathe-made	interference.saddle-1.carrier-1	clear by bounds
 toolroom-lathe-made	interference.saddle-1.cross-slide-1	0.0000 interferes false
 toolroom-lathe-made	interference.saddle-1.cross-slide-1.distance	0.0000 touching true
 toolroom-lathe-made	interference.saddle-1.flush-1	clear by bounds
-toolroom-lathe-made	interference.saddle-1.fp1-relieved-pin	clear by bounds
-toolroom-lathe-made	interference.saddle-1.fp1-round-pin	clear by bounds
 toolroom-lathe-made	interference.saddle-1.huron-base-1	clear by bounds
 toolroom-lathe-made	interference.saddle-1.huron-output-1	clear by bounds
 toolroom-lathe-made	interference.saddle-1.qsm-1	clear by bounds
@@ -2874,8 +3580,6 @@ toolroom-lathe-made	interference.saddle-1.table-1	clear by bounds
 toolroom-lathe-made	interference.spindle-1.carrier-1	clear by bounds
 toolroom-lathe-made	interference.spindle-1.cross-slide-1	clear by bounds
 toolroom-lathe-made	interference.spindle-1.flush-1	clear by bounds
-toolroom-lathe-made	interference.spindle-1.fp1-relieved-pin	clear by bounds
-toolroom-lathe-made	interference.spindle-1.fp1-round-pin	clear by bounds
 toolroom-lathe-made	interference.spindle-1.huron-base-1	clear by bounds
 toolroom-lathe-made	interference.spindle-1.huron-output-1	clear by bounds
 toolroom-lathe-made	interference.spindle-1.main-drive-1	clear by bounds
@@ -2888,8 +3592,6 @@ toolroom-lathe-made	interference.spindle-1.table-1	clear by bounds
 toolroom-lathe-made	interference.table-1.carrier-1	clear by bounds
 toolroom-lathe-made	interference.table-1.flush-1	0.0000 interferes false
 toolroom-lathe-made	interference.table-1.flush-1.distance	0.0000 touching true
-toolroom-lathe-made	interference.table-1.fp1-relieved-pin	clear by bounds
-toolroom-lathe-made	interference.table-1.fp1-round-pin	clear by bounds
 toolroom-lathe-made	interference.table-1.huron-base-1	clear by bounds
 toolroom-lathe-made	interference.table-1.huron-output-1	clear by bounds
 toolroom-lathe-made	interference.table-1.qsm-1	clear by bounds
@@ -2897,16 +3599,11 @@ toolroom-lathe-made	interference.table-1.radford-1	clear by bounds
 toolroom-lathe-made	interference.table-1.rear-carriage-1	0.0000 interferes false
 toolroom-lathe-made	interference.table-1.rear-carriage-1.distance	22.0465 touching false
 toolroom-lathe-made	interference.table-1.rear-cassette-1	clear by bounds
-toolroom-lathe-made	kernel_budget	37/200 shared 0 repeated 15
-toolroom-lathe-made	liveness	resolved 167 ambiguous 0 lost 0 pending 6 needs-rehearsal 30
-toolroom-lathe-made	needs-rehearsal.bed.drive-tapped.hole	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe-made	needs-rehearsal.bed.end-plate	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe-made	needs-rehearsal.bed.front-wall	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe-made	needs-rehearsal.bed.front-way-strip	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe-made	needs-rehearsal.bed.headstock-tapped.hole	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe-made	needs-rehearsal.bed.rear-wall	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe-made	needs-rehearsal.bed.rear-way-strip	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe-made	needs-rehearsal.bed.top-plate	NeedsRehearsal(BooleanWithBase)
+toolroom-lathe-made	kernel_budget	48/200 shared 0 repeated 16
+toolroom-lathe-made	liveness	resolved 146 ambiguous 0 lost 0 pending 6 needs-rehearsal 25
+toolroom-lathe-made	needs-rehearsal.flush-plate.fp1-relieved	NeedsRehearsal(BooleanWithBase)
+toolroom-lathe-made	needs-rehearsal.flush-plate.fp2-relieved	NeedsRehearsal(BooleanWithBase)
+toolroom-lathe-made	needs-rehearsal.flush-plate.fp2-round	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe-made	needs-rehearsal.headstock.feet-holes.hole	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe-made	needs-rehearsal.headstock.front-wall	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe-made	needs-rehearsal.headstock.line-bored	NeedsRehearsal(BooleanWithBase)
