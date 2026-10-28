@@ -34,7 +34,9 @@ run_one() {
   ex=$(example_of "$demo") || { echo "demos: no demo \`$demo\` (${DEMOS[*]})" >&2; return 2; }
   echo "== $demo (examples/$ex.cad)"
   local ok=0
-  cargo run -q --profile test-release -p cad-engine --example conformance -- --only "$ex" || ok=1
+  # the T6 corpus only: a toolroom example of the same name is its own
+  # corpus's (ruled 2026-10-27 on cad-core-024 OQ5)
+  cargo run -q --profile test-release -p cad-engine --example conformance -- --corpus t6 --only "$ex" || ok=1
   echo "-- the build's facts (the baseline's, every one compared above)"
   awk -F'\t' -v ex="$ex" '$1 == ex && $2 !~ /^(fcstd|interference|export)\./' "$FACTS" | cut -f2- | cut -c1-200
   # the README's facts, each the baseline's: with nothing differing, the build's
