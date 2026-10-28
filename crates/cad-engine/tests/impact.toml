@@ -291,7 +291,7 @@ examples = ["bearing-shell.cad", "bed.cad", "carriage-cross-slide.cad", "carriag
 files = ["crates/cad-engine/tests/common/"]
 
 [tests."cad-engine/toolroom"]
-examples = ["motor.step", "shop.cad", "toolroom-lathe/bed.cad", "toolroom-lathe/brief.cad", "toolroom-lathe/carrier-body.cad", "toolroom-lathe/carrier-motor.cad", "toolroom-lathe/cross-slide.cad", "toolroom-lathe/dowel.cad", "toolroom-lathe/flush-table.cad", "toolroom-lathe/headstock.cad", "toolroom-lathe/huron-base.cad", "toolroom-lathe/huron-output.cad", "toolroom-lathe/powered-carrier.cad", "toolroom-lathe/qsm-cassette.cad", "toolroom-lathe/radford-holder.cad", "toolroom-lathe/rear-carriage.cad", "toolroom-lathe/rotary-table.cad", "toolroom-lathe/saddle.cad", "toolroom-lathe/spindle.cad", "toolroom-lathe/toolroom-lathe-made.cad", "toolroom-lathe/toolroom-lathe.cad"]
+examples = ["motor.step", "shop.cad", "toolroom-lathe/bed.cad", "toolroom-lathe/brief.cad", "toolroom-lathe/carrier-body.cad", "toolroom-lathe/carrier-motor.cad", "toolroom-lathe/cross-slide.cad", "toolroom-lathe/flush-table.cad", "toolroom-lathe/headstock.cad", "toolroom-lathe/huron-base.cad", "toolroom-lathe/huron-output.cad", "toolroom-lathe/powered-carrier.cad", "toolroom-lathe/qsm-cassette.cad", "toolroom-lathe/radford-holder.cad", "toolroom-lathe/rear-carriage.cad", "toolroom-lathe/rotary-table.cad", "toolroom-lathe/saddle.cad", "toolroom-lathe/spindle.cad", "toolroom-lathe/toolroom-lathe-made.cad", "toolroom-lathe/toolroom-lathe.cad"]
 files = []
 
 [tests."cad-engine/turned"]

@@ -1,8 +1,11 @@
 \ The flush ground table (T7.0a skeleton; brief §5.4 "a solid, uninterrupted ground mounting face beneath the
 \ holder footprint", §5.6 the blind threaded clamp matrix, §5.5 the dowel pair, §5.3 the 80 x 90 footprint, Ø10
 \ dowels, M10 clamps): a 320 square plate 30 thick, two footprints side by side (x -50 and x +50; one footprint or
-\ two is the owner's), each a round and a relieved dowel bore and four blind M10 tappings (Ø8.5 drill, 20 deep),
-\ bolted down to the rotary table through eight holes on a Ø260 pcd clear of the footprints.
+\ two is the owner's), each a round and a relieved dowel pressed in, 10 proud, and four blind M10 tappings (Ø8.5
+\ drill, 20 deep), bolted down to the rotary table through eight holes on a Ø260 pcd clear of the footprints.
+\ The pins are the plate's own journals (ruled 2026-10-28 on cad-core-025-R2 OQ1(b): the plate a pin is pressed into
+\ offers it; a pin part only for a bought item); the relieved (diamond) form is not drawn, the dowel-pair row reads
+\ the second pin as the one that takes only the turn.
 library "brief.cad"                                                 ( -- )
 xy sketch plate-outline :at 0 mm                                    ( plane -- sketch )
   -160 mm -160 mm at 320 mm 320 mm rect                             ( point2 w h -- )
@@ -27,22 +30,22 @@ xy sketch fp2-clamp-holes :at 30 mm                                 ( plane -- s
   80 mm 35 mm at clamp-tapping circle                                     ( point2 d -- )
 end-sketch                                                          ( sketch -- )
 fp2-clamp-holes 20 mm to-depth pocket :as fp2-tapped                ( sketch terminator -- solid )
-xy sketch fp1-round-hole :at 30 mm                                  ( plane -- sketch )
+xy sketch fp1-round-pin :at 30 mm                                   ( plane -- sketch )
   -70 mm 0 mm at dowel-dia circle                                      ( point2 d -- )
 end-sketch                                                          ( sketch -- )
-fp1-round-hole 15 mm to-depth pocket :as fp1-round                  ( sketch terminator -- solid )
-xy sketch fp1-relieved-hole :at 30 mm                               ( plane -- sketch )
+fp1-round-pin 10 mm pad :as fp1-round                               ( sketch length -- solid )
+xy sketch fp1-relieved-pin :at 30 mm                                ( plane -- sketch )
   -30 mm 0 mm at dowel-dia circle                                      ( point2 d -- )
 end-sketch                                                          ( sketch -- )
-fp1-relieved-hole 15 mm to-depth pocket :as fp1-relieved            ( sketch terminator -- solid )
-xy sketch fp2-round-hole :at 30 mm                                  ( plane -- sketch )
+fp1-relieved-pin 10 mm pad :as fp1-relieved                         ( sketch length -- solid )
+xy sketch fp2-round-pin :at 30 mm                                   ( plane -- sketch )
   30 mm 0 mm at dowel-dia circle                                       ( point2 d -- )
 end-sketch                                                          ( sketch -- )
-fp2-round-hole 15 mm to-depth pocket :as fp2-round                  ( sketch terminator -- solid )
-xy sketch fp2-relieved-hole :at 30 mm                               ( plane -- sketch )
+fp2-round-pin 10 mm pad :as fp2-round                               ( sketch length -- solid )
+xy sketch fp2-relieved-pin :at 30 mm                                ( plane -- sketch )
   70 mm 0 mm at dowel-dia circle                                       ( point2 d -- )
 end-sketch                                                          ( sketch -- )
-fp2-relieved-hole 15 mm to-depth pocket :as fp2-relieved            ( sketch terminator -- solid )
+fp2-relieved-pin 10 mm pad :as fp2-relieved                         ( sketch length -- solid )
 plate top-of expose :kind face :as flush-table                                                  ( faces -- interface )
 plate bottom-of expose :kind face :as underside                                                 ( faces -- interface )
 mounted walls-of expose :kind bolt-circle :nominal Ø9 mm :count 8 off :pcd Ø260 mm :as mount-bolts  ( faces -- interface )
@@ -50,15 +53,12 @@ mounted walls-of expose :kind bolt-circle :nominal Ø9 mm :count 8 off :pcd Ø26
 \ the holes drawn at the tap drill.
 fp1-tapped walls-of expose :kind bolt-pattern :nominal clamp-tapping :thread M10x1.5 :count clamp-count :across clamps-across :by clamps-by :as fp1-clamps  ( faces -- interface )
 fp2-tapped walls-of expose :kind bolt-pattern :nominal clamp-tapping :thread M10x1.5 :count clamp-count :across clamps-across :by clamps-by :as fp2-clamps  ( faces -- interface )
-fp1-round walls-of expose :kind bore :nominal dowel-dia :fit H7 :as fp1-dowel-round                ( faces -- interface )
-fp1-relieved walls-of expose :kind bore :nominal dowel-dia :fit H7 :as fp1-dowel-relieved          ( faces -- interface )
-fp2-round walls-of expose :kind bore :nominal dowel-dia :fit H7 :as fp2-dowel-round                ( faces -- interface )
-fp2-relieved walls-of expose :kind bore :nominal dowel-dia :fit H7 :as fp2-dowel-relieved          ( faces -- interface )
-\ §5.5 the pins pressed home: each bore's floor, the pin's end on it (the dowel-pair row's depth, cad-core-023 P7).
-fp1-round floor-of expose :kind face :as fp1-round-floor                                        ( faces -- interface )
-fp1-relieved floor-of expose :kind face :as fp1-relieved-floor                                  ( faces -- interface )
-fp2-round floor-of expose :kind face :as fp2-round-floor                                        ( faces -- interface )
-fp2-relieved floor-of expose :kind face :as fp2-relieved-floor                                  ( faces -- interface )
+\ §5.5 the dowels pressed in the table, its journals (OQ1(b)): a holder's round bore on the round pin, its other on
+\ the relieved one.
+fp1-round sides-of expose :kind journal :nominal dowel-dia :fit m6 :as fp1-pin-round                ( faces -- interface )
+fp1-relieved sides-of expose :kind journal :nominal dowel-dia :fit m6 :as fp1-pin-relieved          ( faces -- interface )
+fp2-round sides-of expose :kind journal :nominal dowel-dia :fit m6 :as fp2-pin-round                ( faces -- interface )
+fp2-relieved sides-of expose :kind journal :nominal dowel-dia :fit m6 :as fp2-pin-relieved          ( faces -- interface )
 \ ;; GAP: plate top-of expose :kind bolt-matrix :pitch 40 mm :count 7 off :by 7 off :as clamp-matrix — §5.6 "a standard
 \ ;;      clamp matrix": the matrix is one interface of many footprint positions; written as two footprints' four.
 \ ;; GAP: plate top-of finish :ground :as primary-datum — §5.2, §5.4 the ground primary datum: `finish`, `datum-mark`.

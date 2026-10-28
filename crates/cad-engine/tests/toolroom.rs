@@ -146,12 +146,15 @@ fn a_face_sketchs_axes_are_served_in_the_outline() {
     assert!(!xy.lines().next().unwrap().contains("u="), "{xy}");
 }
 
-/// P7 (cad-core-023, the dowel-pair row's depth): a pin pressed in its bore
-/// with its end on the bore's floor is fixed at that depth, not where it was
-/// drawn (each pin was 1570.8 mm³ into the bed before); the holder's face
-/// and clamps on the table hold it, its pins verified Consistent.
+/// OQ1(b) on cad-core-025-R2: the plate a pin is pressed into offers it as
+/// a journal, and face + pin + pin + clamps on one pair is the dowel-pair
+/// row: each holder stands on the flush table's face, its round bore on the
+/// table's round pin, its other on the relieved one, the clamps verified —
+/// fixed, with no pin part between them (two dowel instances before, pressed
+/// and home on their bores' floors). P8 rides along: the spindle's rear
+/// journal in the one line-bored bore, verified; the spindle still turns.
 #[test]
-fn the_made_assemblys_pins_are_pressed_home_on_their_bores_floors() {
+fn the_made_assemblys_holders_locate_on_the_tables_pins() {
     let path = Path::new("../../examples").join("toolroom-lathe/toolroom-lathe-made.cad");
     let out = Path::new("target/engine-out/toolroom/made");
     let _ = std::fs::remove_dir_all(out);
@@ -159,26 +162,38 @@ fn the_made_assemblys_pins_are_pressed_home_on_their_bores_floors() {
     assert!(o.failures().is_empty(), "{:?}", o.failures());
     let a = o.assembly().expect("the made assembly's facts");
     let state = |n: &str| a.mates.iter().find(|m| m.name == n).unwrap().state;
-    for n in ["fp1-round-home", "fp1-relieved-home"] {
+    let dof = |n: &str| a.dof.each.iter().find(|e| e.name == n).unwrap().dof;
+    for n in ["radford-1", "huron-base-1"] {
+        assert_eq!(dof(n), 0, "{n}");
+    }
+    for n in [
+        "radford-located",
+        "radford-oriented",
+        "huron-located",
+        "huron-oriented",
+    ] {
         assert_eq!(state(n), "solved", "{n}");
     }
-    for n in ["radford-located", "radford-oriented"] {
+    for n in ["radford-clamped", "huron-clamped"] {
         assert_eq!(state(n), "consistent", "{n}");
     }
-    // P8: the spindle's rear journal in the one line-bored bore, verified on
-    // the axis the front placed it on; the spindle still turns
+    assert!(!a.dof.each.iter().any(|e| e.name.ends_with("-pin")));
     assert_eq!(state("spindle-rear-bearing"), "consistent");
     let spindle = a.dof.each.iter().find(|e| e.name == "spindle-1").unwrap();
     assert_eq!(
         (spindle.dof, spindle.freedoms.clone()),
         (1, vec!["about x".to_owned()])
     );
-    let pins: Vec<_> = a
+    let holders: Vec<_> = a
         .interference
         .iter()
-        .filter(|i| i.interferes && (i.a.ends_with("-pin") || i.b.ends_with("-pin")))
+        .filter(|i| {
+            let holder = |n: &str| n == "radford-1" || n == "huron-base-1";
+            let on = |a: &str, b: &str| holder(a) && b == "flush-1";
+            i.interferes && (on(&i.a, &i.b) || on(&i.b, &i.a))
+        })
         .collect();
-    assert!(pins.is_empty(), "{pins:?}");
+    assert!(holders.is_empty(), "{holders:?}");
 }
 
 /// P1 (cad-core-023, the coplanar-merge row): the bed's end plate is flush

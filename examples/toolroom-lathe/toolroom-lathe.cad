@@ -76,12 +76,12 @@ rotary-table expose :kind face :as pivot-face                                   
 rotary-table expose :kind bolt-circle :nominal Ø14 mm :pcd d1-6-cam-pcd :count d1-6-cams :as pivot-cams ( part -- interface )
 \ footprint 1 (the Radford turning holder) and footprint 2 (the Huron holder): one footprint or two is open (§5.3).
 rotary-table expose :kind face :as flush-table                                      ( part -- interface )
-rotary-table expose :kind bore :nominal dowel-dia :fit H7 :as fp1-dowel-round           ( part -- interface )
-rotary-table expose :kind bore :nominal dowel-dia :fit H7 :as fp1-dowel-relieved        ( part -- interface )
+rotary-table expose :kind journal :nominal dowel-dia :fit m6 :as fp1-dowel-round          ( part -- interface )
+rotary-table expose :kind journal :nominal dowel-dia :fit m6 :as fp1-dowel-relieved       ( part -- interface )
 \ §5.6 the clamps tapped M10 (`:thread` on a bolt layout, T7.1 P5; C0010 before it, on a tbd as on a made site).
 rotary-table expose :kind bolt-pattern :nominal clamp-tapping :thread M10x1.5 :count clamp-count :across clamps-across :by clamps-by :as fp1-clamps ( part -- interface )
-rotary-table expose :kind bore :nominal dowel-dia :fit H7 :as fp2-dowel-round           ( part -- interface )
-rotary-table expose :kind bore :nominal dowel-dia :fit H7 :as fp2-dowel-relieved        ( part -- interface )
+rotary-table expose :kind journal :nominal dowel-dia :fit m6 :as fp2-dowel-round          ( part -- interface )
+rotary-table expose :kind journal :nominal dowel-dia :fit m6 :as fp2-dowel-relieved       ( part -- interface )
 rotary-table expose :kind bolt-pattern :nominal clamp-tapping :thread M10x1.5 :count clamp-count :across clamps-across :by clamps-by :as fp2-clamps ( part -- interface )
 \ ;; GAP: rotary-table expose :kind bolt-matrix :nominal M10 :count 5 off :by 5 off :pitch 40 mm :as clamp-matrix — §5.6:
 \ ;;      "a standard clamp matrix" over the table; a bolt-pattern is four on a rectangle, one footprint's.
@@ -89,16 +89,16 @@ rotary-table expose :kind bolt-pattern :nominal clamp-tapping :thread M10x1.5 :c
 \ ---- §4, §5.3 the Radford-style drop-in turning holder: the common footprint (80 x 90), dowels, clamps.
 tbd part :as radford-holder :envelope footprint-across footprint-by holder-height   ( -- part )
 radford-holder expose :kind face :as seat                                           ( part -- interface )
-radford-holder expose :kind journal :nominal dowel-dia :fit m6 :as dowel-round          ( part -- interface )
-radford-holder expose :kind journal :nominal dowel-dia :fit m6 :as dowel-relieved       ( part -- interface )
+radford-holder expose :kind bore :nominal dowel-dia :fit H7 :as dowel-round             ( part -- interface )
+radford-holder expose :kind bore :nominal dowel-dia :fit H7 :as dowel-relieved          ( part -- interface )
 radford-holder expose :kind bolt-pattern :nominal clamp-clearance :count clamp-count :across clamps-across :by clamps-by :as clamps ( part -- interface )
 
 \ ---- §5.1 the common modular drop-in holder: the same footprint; here the fixed Radford base of §5.8's direct-mount
 \ mode ("a simple fixed Radford base accepting the same cartridges"), the alternative to the Huron holder.
 tbd part :as common-holder :envelope footprint-across footprint-by common-holder-height ( -- part )
 common-holder expose :kind face :as seat                                            ( part -- interface )
-common-holder expose :kind journal :nominal dowel-dia :fit m6 :as dowel-round           ( part -- interface )
-common-holder expose :kind journal :nominal dowel-dia :fit m6 :as dowel-relieved        ( part -- interface )
+common-holder expose :kind bore :nominal dowel-dia :fit H7 :as dowel-round              ( part -- interface )
+common-holder expose :kind bore :nominal dowel-dia :fit H7 :as dowel-relieved           ( part -- interface )
 common-holder expose :kind bolt-pattern :nominal clamp-clearance :count clamp-count :across clamps-across :by clamps-by :as clamps ( part -- interface )
 common-holder expose :kind face :as receiver-face                                   ( part -- interface )
 
@@ -107,8 +107,8 @@ common-holder expose :kind face :as receiver-face                               
 \ Two members on the board, so the tilt is a freedom. Envelopes guessed.
 tbd part :as huron-base :envelope footprint-across footprint-by huron-base-height   ( -- part )
 huron-base expose :kind face :as seat                                               ( part -- interface )
-huron-base expose :kind journal :nominal dowel-dia :fit m6 :as dowel-round              ( part -- interface )
-huron-base expose :kind journal :nominal dowel-dia :fit m6 :as dowel-relieved           ( part -- interface )
+huron-base expose :kind bore :nominal dowel-dia :fit H7 :as dowel-round                 ( part -- interface )
+huron-base expose :kind bore :nominal dowel-dia :fit H7 :as dowel-relieved              ( part -- interface )
 huron-base expose :kind bolt-pattern :nominal clamp-clearance :count clamp-count :across clamps-across :by clamps-by :as clamps ( part -- interface )
 huron-base expose :kind face :as swivel-face                                        ( part -- interface )
 huron-base expose :kind bore :nominal swivel-pivot-dia :as swivel-pivot                 ( part -- interface )
@@ -206,7 +206,7 @@ table-1.pivot-face cross-slide-1.pivot-seat mate :as table-seated               
 \ ;; WAITS T7.2, the locked-freedom row (S3c; C0069 today, 12 on one pair): table-1.pivot-cams cross-slide-1.pivot-cams mate :as table-locked
 
 \ §4, §5.2 the Radford turning holder on footprint 1: primary datum the ground face; secondary the dowel pair (one
-\ round, one relieved, §5.5); tertiary the clamp bolts.
+\ round, one relieved, §5.5; pressed in the table, its journals — OQ1(b) on cad-core-025-R2); tertiary the clamp bolts.
 radford-holder instance :as radford-1                                              ( part -- instance )
 radford-1 place :at fp1-x fp-y table-top                                            ( instance -- instance )
 radford-1.seat table-1.flush-table mate :as radford-seated                         ( interface interface -- )

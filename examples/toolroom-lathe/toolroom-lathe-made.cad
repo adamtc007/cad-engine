@@ -10,7 +10,6 @@ part "saddle.cad" :as saddle                                               ( -- 
 part "cross-slide.cad" :as cross-slide                                     ( -- part )
 part "rotary-table.cad" :as rotary-table                                   ( -- part )
 part "flush-table.cad" :as flush-plate                                     ( -- part )
-part "dowel.cad" :as dowel                                                 ( -- part )
 part "radford-holder.cad" :as radford-holder                               ( -- part )
 part "huron-base.cad" :as huron-base                                       ( -- part )
 part "huron-output.cad" :as huron-output                                   ( -- part )
@@ -57,22 +56,19 @@ flush-1.underside table-1.table-seat mate :as flush-seated                 ( int
 flush-1.mount-bolts table-1.table-studs mate :as flush-bolted              ( interface interface -- )
 
 \ §5.2 on footprint 1, the Radford holder by the brief's datum stack: primary the ground face, secondary the round
-\ dowel and the relieved one (pins pressed in the table), tertiary the clamps.
-dowel instance :as fp1-round-pin                                           ( part -- instance )
-fp1-round-pin.pin-journal flush-1.fp1-dowel-round pressed :as fp1-round-pressed  ( interface interface -- )
-fp1-round-pin.pin-end flush-1.fp1-round-floor mate :as fp1-round-home        ( interface interface -- )
-dowel instance :as fp1-relieved-pin                                        ( part -- instance )
-fp1-relieved-pin.pin-journal flush-1.fp1-dowel-relieved pressed :as fp1-relieved-pressed  ( interface interface -- )
-fp1-relieved-pin.pin-end flush-1.fp1-relieved-floor mate :as fp1-relieved-home  ( interface interface -- )
+\ dowel and the relieved one (pins pressed in the table, its journals: OQ1(b) on cad-core-025-R2), tertiary the clamps
+\ — the dowel-pair row: fixed, the clamps verified.
 radford-holder instance :as radford-1                                      ( part -- instance )
 radford-1.seat flush-1.flush-table mate :as radford-seated                 ( interface interface -- )
-radford-1.dowel-round fp1-round-pin.pin-journal mate :as radford-located   ( interface interface -- )
-radford-1.dowel-relieved fp1-relieved-pin.pin-journal mate :as radford-oriented  ( interface interface -- )
+radford-1.dowel-round flush-1.fp1-pin-round mate :as radford-located       ( interface interface -- )
+radford-1.dowel-relieved flush-1.fp1-pin-relieved mate :as radford-oriented  ( interface interface -- )
 radford-1.clamps flush-1.fp1-clamps mate :as radford-clamped               ( interface interface -- )
 
-\ §5.8 on footprint 2, the Huron holder as the lexicon can hold it today: the face and the clamps (fixed), no dowels.
+\ §5.8 on footprint 2, the Huron holder by the same stack.
 huron-base instance :as huron-base-1                                       ( part -- instance )
 huron-base-1.seat flush-1.flush-table mate :as huron-seated                ( interface interface -- )
+huron-base-1.dowel-round flush-1.fp2-pin-round mate :as huron-located      ( interface interface -- )
+huron-base-1.dowel-relieved flush-1.fp2-pin-relieved mate :as huron-oriented  ( interface interface -- )
 huron-base-1.clamps flush-1.fp2-clamps mate :as huron-clamped              ( interface interface -- )
 huron-output instance :as huron-output-1                                   ( part -- instance )
 huron-output-1.swivel-pivot huron-base-1.swivel-pivot mate :as tilt-pivot  ( interface interface -- )
@@ -127,7 +123,7 @@ bom                                                                        ( -- 
 sheet :size A3 :title "Toolroom lathe (skeleton)" :number "TL-GA-001" :revision "-" :date "2026-10-27" :drawn-by "cad-engine" :page "1 of 1" :as drawing  ( -- sheet )
 assembly drawing views :from front top right :scale 1:10 :at 130 mm 160 mm :as ga-views  ( assembly sheet -- views )
 \ ;; GAP: flush-1.flush-table ga-views front-of datum-mark :letter A :as datum-a — §5.2 primary datum (`datum-mark`).
-\ ;; GAP: fp1-round-pin ga-views front-of datum-mark :letter B :as datum-b — §5.2 secondary datum.
+\ ;; GAP: flush-1.fp1-pin-round ga-views front-of datum-mark :letter B :as datum-b — §5.2 secondary datum.
 \ ;; GAP: flush-1.flush-table ga-views front-of finish :ground :as ground-a — §5.4 "ground" (`finish`).
 \ ;; GAP: drawing note "stiffness, preload, repeatability: brief §5.7, §5.9.3" :at 300 mm 40 mm — out, by name (`note`).
 bed-1 ga-views front-of balloon :item auto :as bed-balloon                 ( instance view -- )
