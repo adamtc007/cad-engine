@@ -241,6 +241,9 @@ pub cad_vocab::api::check::ProblemKind::Unpredicted::gap: cad_board::delta::Gap
 pub cad_vocab::api::check::ProblemKind::Unpredicted::word: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::Unsupported(cad_board::kinds::SketchGeometryKind)
 pub cad_vocab::api::check::ProblemKind::UnterminatedDefinition
+pub cad_vocab::api::check::ProblemKind::Variants
+pub cad_vocab::api::check::ProblemKind::Variants::first: alloc::string::String
+pub cad_vocab::api::check::ProblemKind::Variants::second: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::ViewGroup
 pub cad_vocab::api::check::ProblemKind::ViewGroup::detail: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::ViewGroup::group: alloc::string::String

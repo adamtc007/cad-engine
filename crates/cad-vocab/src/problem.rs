@@ -349,6 +349,12 @@ pub enum ProblemKind {
         instance: String,
         why: String,
     },
+    /// Two variants in one text, or one with no `:as`: a design of
+    /// alternatives is built variant by variant, each its own text (T7.3).
+    Variants {
+        first: String,
+        second: String,
+    },
     /// The board refused something the checker thought legal.
     Board(String),
     /// A choice point not written as one: `5 mm :or 3 mm`, two or three
@@ -493,6 +499,7 @@ impl ProblemKind {
             ProblemKind::WouldSplitSolid { .. } => "C0045",
             ProblemKind::CutsNothing { .. } => "C0090",
             ProblemKind::Travel { .. } => "C0091",
+            ProblemKind::Variants { .. } => "C0092",
             ProblemKind::FitNotForKind { .. } => "C0046",
             ProblemKind::InterfaceMismatch { .. } => "C0047",
             ProblemKind::DatumInSketch { .. } => "C0048",
@@ -608,6 +615,7 @@ impl ProblemKind {
             | ProblemKind::WouldSplitSolid { .. }
             | ProblemKind::CutsNothing { .. }
             | ProblemKind::Travel { .. }
+            | ProblemKind::Variants { .. }
             | ProblemKind::FilletAcrossWall { .. }
             | ProblemKind::FitNotForKind { .. }
             | ProblemKind::InterfaceMismatch { .. }
@@ -960,6 +968,12 @@ impl ProblemKind {
             ProblemKind::ExportPath { path, why } => {
                 format!("`export` cannot write `{path}`: {why}")
             }
+            ProblemKind::Variants { first, second } if first.is_empty() || second.is_empty() => {
+                "a `variant` is named by `:as <name>`".to_owned()
+            }
+            ProblemKind::Variants { first, second } => format!(
+                "`{first}` and `{second}` are two variants in one text: a design of alternatives is built variant by variant, each with its own lines and no other's"
+            ),
             ProblemKind::Travel { instance, why } => format!(
                 "`{instance}` cannot travel as `place :travel` says: {why}; a travel is the range of the one turn (in deg) or slide (in mm) its mates leave it"
             ),

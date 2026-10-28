@@ -80,6 +80,9 @@ pub(crate) enum Op {
     /// `let`: a named value of a library, read where its name is written
     /// (T7.0; its pack entry the owner's, PROPOSED-let.dsl).
     Let,
+    /// `variant`: a named alternative of a design, its lines built alone
+    /// (T7.2; its pack entry at T7.3, cad-core-026 OQ5).
+    Variant,
     /// `import`: a solid read from a file, a body of its own (T4.3).
     Import,
     /// `adopt`: a name for faces of an import (T4.3).
@@ -242,6 +245,7 @@ impl Op {
             "part" => Some(Op::Part),
             "library" => Some(Op::Library),
             "let" => Some(Op::Let),
+            "variant" => Some(Op::Variant),
             "instance" => Some(Op::Instance),
             "place" => Some(Op::Place),
             "interface" => Some(Op::InterfaceOf),
@@ -711,22 +715,13 @@ mod tests {
         }
     }
 
-    /// Whether the owner's `let` entry (cad-core-024, PROPOSED-let.dsl) is in
-    /// the library pack: the lexicon is the 80 base words, and 81 with it.
-    fn let_entry() -> bool {
-        include_str!("pack/library.dsl").contains("(word let")
-    }
-
-    /// The base words, and `let` once its entry is in.
+    /// The base words: `let` in since cad-core-024, `variant` since T7.3
+    /// (cad-core-026 OQ5).
     fn base_words() -> Vec<&'static str> {
-        let mut words = BASE.to_vec();
-        if let_entry() {
-            words.push("let");
-        }
-        words
+        BASE.to_vec()
     }
 
-    const BASE: [&str; 80] = [
+    const BASE: [&str; 82] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -772,6 +767,7 @@ mod tests {
         "part",
         "instance",
         "place",
+        "variant",
         "interface",
         "mate",
         "pressed",
@@ -802,6 +798,7 @@ mod tests {
         "cut",
         "common",
         "library",
+        "let",
         "import",
         "cylinders",
         "planes",
@@ -884,7 +881,8 @@ mod tests {
     /// Ruling 3: features take an optional `:as <name>`, and so do datums, which are
     /// board nodes used by name (`polar :about spindle`), interfaces, parts
     /// made in files of their own, placeholder parts, instances, mates and the drawing's sheets, views and dimensions;
-    /// and the sketch's elements, named in their sketch (T4.2: `:as journal-2`); the other words do not.
+    /// and the sketch's elements, named in their sketch (T4.2: `:as journal-2`), and a design's
+    /// alternative its variant (T7.3); the other words do not.
     #[test]
     fn only_features_and_datums_take_a_label() {
         let l = base();
@@ -933,6 +931,7 @@ mod tests {
                 "shoulder",
                 "taper",
                 "tbd",
+                "variant",
                 "view",
                 "views"
             ]
@@ -969,6 +968,8 @@ mod tests {
             // and makes nothing
             "library",
             "let",
+            // a design's alternatives: it chooses which lines are built
+            "variant",
         ];
         for e in l.entries() {
             let name = e.name.as_str();

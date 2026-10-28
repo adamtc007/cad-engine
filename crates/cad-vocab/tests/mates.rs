@@ -619,3 +619,32 @@ arm-1.under base-1.top mate :as arm-seated
     let r = check(&src(":travel 0 mm 90 deg"), &lexicon());
     assert!(!r.is_clean());
 }
+
+/// `variant :as <name>` (T7.3 step 0, cad-core-026 OQ5): the checker's word.
+/// The engine builds a design of alternatives variant by variant, each its
+/// own text holding its own `variant` line; one text naming two is a design
+/// read whole (C0092), and one with no name is refused. Before the entry the
+/// checker did not know the word: only the engine's split did.
+#[test]
+fn a_text_is_one_variant_of_its_design() {
+    let src = |second: &str| {
+        format!(
+            "tbd part :as base :envelope 100 mm 100 mm 20 mm
+base instance :as base-1
+base-1 ground
+
+variant :as huron
+base instance :as holder-1
+
+variant :as {second}
+base instance :as holder-2
+"
+        )
+    };
+    let r = check(&src("huron"), &lexicon());
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let r = check(&src("direct-mount"), &lexicon());
+    assert_eq!(codes(&r), ["C0092"], "{:?}", r.problems());
+    let r = check("variant\n", &lexicon());
+    assert_eq!(codes(&r), ["C0092"], "{:?}", r.problems());
+}

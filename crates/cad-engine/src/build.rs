@@ -126,7 +126,7 @@ fn design(
             .iter()
             .map(|(name, src)| {
                 let dir = out_dir.join(format!("variant-{name}"));
-                (name.clone(), design(src, base, kernel, &dir, budget))
+                (name.clone(), alternative(src, base, kernel, &dir, budget))
             })
             .collect();
         let worst = built
@@ -159,6 +159,19 @@ fn design(
         o.variants = std::mem::take(&mut built);
         return o;
     }
+    alternative(source, base, kernel, out_dir, budget)
+}
+
+/// A design with no alternatives, or one variant of a design of them: its
+/// text holds its own `variant` lines, which the checker reads, and is not
+/// split again.
+fn alternative(
+    source: &str,
+    base: &Path,
+    kernel: &dyn Kernel,
+    out_dir: &Path,
+    budget: &Budget,
+) -> Outcome {
     let lexicon = match Lexicon::base() {
         Ok(l) => l,
         Err(e) => return failed_without_a_check(vec![Failure::Lexicon(format!("{e:?}"))]),

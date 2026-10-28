@@ -1628,6 +1628,9 @@ pub(crate) struct Machine<'a> {
     /// Each `place :travel`: the instance, whether its range is in degrees,
     /// and where (M4).
     pub(crate) travels: Vec<(InstanceId, bool, Loc)>,
+    /// The variant this text is (`variant :as <name>`, T7.3): one design of
+    /// alternatives is checked variant by variant, each its own text.
+    pub(crate) variant: Option<String>,
     /// The balloons and the dimensions between instances' interfaces made in
     /// views of the assembly, and where: placed and resolved once the mates
     /// have placed the instances.
@@ -1787,6 +1790,7 @@ impl<'a> Machine<'a> {
             offers: Rc::new(Offers::new()),
             mated_at: Vec::new(),
             travels: Vec::new(),
+            variant: None,
             assembly_drawn: Vec::new(),
             sections_through: Vec::new(),
             sheet_views: Vec::new(),
@@ -3057,6 +3061,7 @@ impl<'a> Machine<'a> {
                 | Op::Part
                 | Op::Library
                 | Op::Let
+                | Op::Variant
                 | Op::Import
                 | Op::Adopt
                 | Op::Instance
@@ -3087,6 +3092,27 @@ impl<'a> Machine<'a> {
             signature: e.signature.clone(),
             line: loc.line,
         });
+    }
+
+    /// `variant :as <name>`: this text is that variant. A second name in
+    /// one text is a design of alternatives read whole, not as the engine
+    /// builds it (C0092).
+    fn variant(&mut self, label: Option<String>, loc: Loc) {
+        let name = label.unwrap_or_default();
+        match &self.variant {
+            None if !name.is_empty() => self.variant = Some(name),
+            Some(first) if *first == name => {}
+            None | Some(_) => {
+                let first = self.variant.clone().unwrap_or_default();
+                self.problem(
+                    ProblemKind::Variants {
+                        first,
+                        second: name,
+                    },
+                    loc,
+                );
+            }
+        }
     }
 
     /// A call of a definition: its body runs here. One that makes sketches or
@@ -3289,6 +3315,12 @@ impl<'a> Machine<'a> {
                     loc,
                 );
                 None
+            }
+            // a design's alternative (T7.3): the engine builds each variant as
+            // its own text, so a text holds one; two are a design read whole
+            Op::Variant => {
+                self.variant(label, loc);
+                Some(Vec::new())
             }
             Op::Import => self.import(e, name, label, loc),
             Op::Adopt => self.adopt(e, args, label, loc),

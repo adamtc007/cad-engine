@@ -1,3 +1,19 @@
+; LANDED (T7.3 step 0, cad-core-027; ruled 2026-10-28 on cad-core-026 OQ5): in crates/cad-vocab/src/pack/assembly.dsl
+; after `place`, with `Op::Variant` in the op table in the same commit; the lexicon 81 → 82. As landed: `:as` by
+; `:names true :labels true` (the owner's correction, ce79484), and no `:binds` — a variant makes nothing on the board,
+; so no board word's contract decides it (as `library` and `let`); the checker reads it in each variant's text, one
+; name to a text (C0092). The proposal as written at T7.2 follows the landed entry, for the record.
+
+(word variant
+  :inputs []
+  :outputs []
+  :names true
+  :labels true
+  :op variant
+  :gloss "a named alternative of the design: the lines after it, to the next blank line, are this variant's own — its instances, where they are placed, their mates and their balloons — and a name may open several such blocks; each variant builds as the design with its own lines and no other's, with its own mobility, interference and bill, the bill named by the variant"
+  :example "variant :as direct-mount")
+
+; --- as proposed at T7.2 (cad-core-026 step 5) ---
 ; PROPOSED (cad-core-026, T7.2 step 5; T7 standing ruling 2: ruled at entry with signature, gloss and example) — the
 ; owner's one edit: append this entry to crates/cad-vocab/src/pack/assembly.dsl, after `place`. Until it is in, the
 ; engine reads `variant` behind the design machinery (crates/cad-engine/src/variant.rs), as `let` was read before its
@@ -8,11 +24,11 @@
 ; Freedoms: none of its own. A variant makes nothing on the board: it chooses which lines of the design are built,
 ; and each variant's mates make their joints as any mate does.
 
-(word variant
-  :inputs []
-  :outputs []
-  :named [(as name)]
-  :op variant
-  :binds variant
-  :gloss "a named alternative of the design: the lines after it, to the next blank line, are this variant's own — its instances, where they are placed, their mates and their balloons — and a name may open several such blocks; each variant builds as the design with its own lines and no other's, with its own mobility, interference and bill, the bill named by the variant"
-  :example "variant :as direct-mount")
+;(word variant
+;  :inputs []
+;  :outputs []
+;  :named [(as name)]
+;  :op variant
+;  :binds variant
+;  :gloss "a named alternative of the design: the lines after it, to the next blank line, are this variant's own — its instances, where they are placed, their mates and their balloons — and a name may open several such blocks; each variant builds as the design with its own lines and no other's, with its own mobility, interference and bill, the bill named by the variant"
+;  :example "variant :as direct-mount")

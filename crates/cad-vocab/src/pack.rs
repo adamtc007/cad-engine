@@ -134,11 +134,8 @@ mod tests {
             .map(|w| w.name)
             .collect();
         assert_eq!(all, base);
-        // 80, and 81 once the owner's `let` entry is in (cad-core-024)
-        assert_eq!(
-            base.len(),
-            80 + usize::from(include_str!("pack/library.dsl").contains("(word let"))
-        );
+        // 80, `let` (cad-core-024) and `variant` (T7.3, cad-core-026 OQ5)
+        assert_eq!(base.len(), 82);
     }
 
     /// `vocabulary` serves one pack, or all of them.
@@ -157,6 +154,7 @@ mod tests {
                 "part",
                 "instance",
                 "place",
+                "variant",
                 "interface",
                 "mate",
                 "pressed",
@@ -166,9 +164,6 @@ mod tests {
             ]
         );
         assert!(lexicon.vocabulary(Some("nonesuch")).is_empty());
-        assert_eq!(
-            lexicon.vocabulary(None).len(),
-            80 + usize::from(include_str!("pack/library.dsl").contains("(word let"))
-        );
+        assert_eq!(lexicon.vocabulary(None).len(), 82);
     }
 }
