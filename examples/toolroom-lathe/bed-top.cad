@@ -1,0 +1,43 @@
+\ The top plate of the toolroom lathe's bed (T7.1 step 8; brief §3.1, bolted and dowelled: rulings on
+\ cad-core-025-R2; §5.2 the primary datum, ground): 1200 x 200 x 20 on the walls, the headstock's seat its top before
+\ x 300 and the two way strips (50 wide, 10 proud) on it from there. Under it, over each wall, two dowel bores on the
+\ wall's pins and a row of five M10 tappings for the tie bolts (OQ1(a)). Frame: x along the bed from the headstock end,
+\ y across from the front, z up from the plate's underside.
+\ ;; GAP: finish-machined after assembly — the ground top (§3.1, §5.4) is `machined`, not sayable.
+library "brief.cad"                                                 ( -- )
+library "../shop.cad"
+xy sketch plate-outline :at 0 mm                                    ( plane -- sketch )
+  origin bed-length bed-width rect                                  ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+plate-outline bed-plate pad :as plate                               ( sketch length -- solid )
+\ the headstock's tappings measured from the top's centre (x 600, y 100) before the strips fuse with it and move it
+plate top-of blind-bore :centres -530 mm -60 mm -530 mm 60 mm -370 mm -60 mm -370 mm 60 mm :dia Ø10.2 mm :depth 15 mm :as headstock-tapped  ( faces -- solid )
+xy sketch front-way-outline :at 20 mm                               ( plane -- sketch )
+  300 mm 0 mm at 900 mm 50 mm rect                                  ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+front-way-outline way-strip pad :as front-way-strip                 ( sketch length -- solid )
+xy sketch rear-way-outline :at 20 mm                                ( plane -- sketch )
+  300 mm 150 mm at 900 mm 50 mm rect                                ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+rear-way-outline way-strip pad :as rear-way-strip                   ( sketch length -- solid )
+\ Under the plate, measured from the underside's centre (x 600, y 100): the face's u the part's x, its v the part's
+\ -y (P3, served in the outline), so the front wall's line (y 10) is v 90 and the rear's (y 190) v -90.
+plate bottom-of blind-bore :centres -500 mm 90 mm :dia bed-dowel-dia :depth 15 mm :as front-round-bored      ( faces -- solid )
+plate bottom-of blind-bore :centres 500 mm 90 mm :dia bed-dowel-dia :depth 15 mm :as front-relieved-bored    ( faces -- solid )
+plate bottom-of blind-bore :centres 500 mm -90 mm :dia bed-dowel-dia :depth 15 mm :as rear-round-bored       ( faces -- solid )
+plate bottom-of blind-bore :centres -500 mm -90 mm :dia bed-dowel-dia :depth 15 mm :as rear-relieved-bored   ( faces -- solid )
+plate bottom-of blind-bore :centres -400 mm 90 mm -200 mm 90 mm 0 mm 90 mm 200 mm 90 mm 400 mm 90 mm :dia bed-tie-tapping :depth 15 mm :as front-tapped  ( faces -- solid )
+plate bottom-of blind-bore :centres -400 mm -90 mm -200 mm -90 mm 0 mm -90 mm 200 mm -90 mm 400 mm -90 mm :dia bed-tie-tapping :depth 15 mm :as rear-tapped  ( faces -- solid )
+plate bottom-of expose :kind face :as underside                                                 ( faces -- interface )
+front-round-bored walls-of expose :kind bore :nominal bed-dowel-dia :fit H7 :as front-round           ( faces -- interface )
+front-relieved-bored walls-of expose :kind bore :nominal bed-dowel-dia :fit H7 :as front-relieved     ( faces -- interface )
+rear-round-bored walls-of expose :kind bore :nominal bed-dowel-dia :fit H7 :as rear-round             ( faces -- interface )
+rear-relieved-bored walls-of expose :kind bore :nominal bed-dowel-dia :fit H7 :as rear-relieved       ( faces -- interface )
+front-tapped walls-of expose :kind bolt-pattern :nominal bed-tie-tapping :thread M10x1.5 :count bed-tie-count :across bed-tie-pitch :as front-ties  ( faces -- interface )
+rear-tapped walls-of expose :kind bolt-pattern :nominal bed-tie-tapping :thread M10x1.5 :count bed-tie-count :across bed-tie-pitch :as rear-ties    ( faces -- interface )
+plate top-of expose :kind face :as headstock-seat                                               ( faces -- interface )
+headstock-tapped walls-of expose :kind bolt-pattern :nominal Ø10.2 mm :count clamp-count :across headstock-bolts-across :by headstock-bolts-by :as headstock-bolts  ( faces -- interface )
+front-way-strip top-of expose :kind face :as front-way                                          ( faces -- interface )
+front-way-strip back-of expose :kind face :as front-way-side                                    ( faces -- interface )
+rear-way-strip top-of expose :kind face :as rear-way                                            ( faces -- interface )
+rear-way-strip front-of expose :kind face :as rear-way-side                                     ( faces -- interface )

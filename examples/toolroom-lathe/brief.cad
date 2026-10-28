@@ -14,6 +14,14 @@ let bed-height 200 mm                \ §3.1 ;; tbd A2
 let bed-length 1200 mm               \ the brief gives none ;; tbd A1
 let bed-plate 20 mm                  \ §3.1 "fabricated", the plate thickness ;; tbd A13 (welded, or bolted and dowelled?)
 let way-strip 10 mm                  \ the ways' strips proud of the bed's top ;; tbd A3
+\ the bed as bolted, dowelled plates (T7.1 step 8: rulings on cad-core-025-R2 OQ1(a), (b); A13 read as the dispatch's
+\ "bolted, dowelled; no weld"): each joint a face, two dowels and one row of tie bolts
+let bed-wall-height 160 mm           \ ;; derived: bed-height − 2 × bed-plate
+let bed-dowel-dia Ø10 mm             \ the plates' dowels, 100 in from each end of a joint ;; tbd
+let bed-tie-count 5 off              \ the tie bolts along a wall, one row ;; tbd
+let bed-tie-pitch 200 mm             \ ;; tbd
+let bed-tie-clearance Ø11 mm         \ M10 tie bolts, the clearance through the bottom plate and the walls ;; tbd
+let bed-tie-tapping Ø8.5 mm          \ M10 tapped into the top plate's underside, its drill ;; tbd
 let spindle-centre-height 150 mm             \ §3.1 "approximately 150 mm spindle centre height" ;; tbd A3 (over the ways' top, or the bed's?)
 let spindle-bearing-dia Ø60 mm           \ §3.1 "approximately 60 mm plain-bearing spindle direction" ;; tbd
 let spindle-bore-dia Ø35 mm              \ §3.1 "approximately 35 mm spindle through-bore target" ;; tbd

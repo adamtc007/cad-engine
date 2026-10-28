@@ -1,0 +1,39 @@
+\ A wall of the toolroom lathe's bed (T7.1 step 8; brief §3.1 the fabricated box-section bed, bolted and dowelled:
+\ rulings on cad-core-025-R2): a plate 1200 long, 20 thick, 160 high, standing on the bottom plate and carrying the
+\ top; one part, two instances (the front wall, and the rear turned half a turn). At its foot two dowel bores, over
+\ the bottom plate's pins; at its head two dowels pressed in, 10 proud, its own journals (OQ1(b)), the top plate's
+\ bores over them; five tie bolts through it, from the bottom plate's underside into the top plate's tappings, one
+\ row (OQ1(a)). Frame: x along the wall, y across it from its outer face, z up from its foot.
+library "brief.cad"                                                 ( -- )
+library "../shop.cad"
+xy sketch wall-outline :at 0 mm                                     ( plane -- sketch )
+  origin bed-length bed-plate rect                                  ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+wall-outline bed-wall-height pad :as wall                           ( sketch length -- solid )
+xy sketch round-pin-outline :at 160 mm                              ( plane -- sketch )
+  100 mm 10 mm at bed-dowel-dia circle                              ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+round-pin-outline 10 mm pad :as round-pin                           ( sketch length -- solid )
+xy sketch relieved-pin-outline :at 160 mm                           ( plane -- sketch )
+  1100 mm 10 mm at bed-dowel-dia circle                             ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+relieved-pin-outline 10 mm pad :as relieved-pin                     ( sketch length -- solid )
+xy sketch tie-holes :at 160 mm                                      ( plane -- sketch )
+  200 mm 10 mm at bed-tie-clearance circle                          ( point2 d -- )
+  400 mm 10 mm at bed-tie-clearance circle                          ( point2 d -- )
+  600 mm 10 mm at bed-tie-clearance circle                          ( point2 d -- )
+  800 mm 10 mm at bed-tie-clearance circle                          ( point2 d -- )
+  1000 mm 10 mm at bed-tie-clearance circle                         ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+tie-holes through pocket :as tied                                   ( sketch terminator -- solid )
+\ The foot's bores, measured from the foot's centre (x 600, y 10): the face's u runs along its longer side, the
+\ part's x (P3, served in the outline).
+wall bottom-of blind-bore :centres -500 mm 0 mm :dia bed-dowel-dia :depth 15 mm :as round-bored     ( faces -- solid )
+wall bottom-of blind-bore :centres 500 mm 0 mm :dia bed-dowel-dia :depth 15 mm :as relieved-bored   ( faces -- solid )
+wall bottom-of expose :kind face :as foot                                                       ( faces -- interface )
+wall top-of expose :kind face :as head                                                          ( faces -- interface )
+round-bored walls-of expose :kind bore :nominal bed-dowel-dia :fit H7 :as foot-round            ( faces -- interface )
+relieved-bored walls-of expose :kind bore :nominal bed-dowel-dia :fit H7 :as foot-relieved      ( faces -- interface )
+round-pin sides-of expose :kind journal :nominal bed-dowel-dia :fit m6 :as head-round           ( faces -- interface )
+relieved-pin sides-of expose :kind journal :nominal bed-dowel-dia :fit m6 :as head-relieved     ( faces -- interface )
+tied walls-of expose :kind bolt-pattern :nominal bed-tie-clearance :count bed-tie-count :across bed-tie-pitch :as ties  ( faces -- interface )

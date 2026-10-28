@@ -1,53 +1,54 @@
-\ The toolroom lathe's bed (T7.0a skeleton; brief §3.1 "approximately 200 mm fabricated box-section bed", §1
-\ "fabricated, stress-relieved and finish-machined"): a box of plates — bottom, front and rear walls, the headstock
-\ end plate, top — and two way strips on the top from x 300, the headstock's seat the plate's top before them.
-\ 1200 long (a guess: the brief gives no length). Frame: x along the bed, y across from the front, z up from the floor.
-\ ;; GAP: the plates are pads of one body (a weldment read as one solid); the order "fabricated, stress-relieved and
-\ ;;      finish-machined" — the ways ground after the box is made — is `machined` (§1, §3.1), not sayable.
-library "brief.cad"                                                 ( -- )
-library "../shop.cad"
-xy sketch bottom-outline :at 0 mm                                   ( plane -- sketch )
-  origin bed-length bed-width rect                                        ( point2 w h -- )
-end-sketch                                                          ( sketch -- )
-bottom-outline bed-plate pad :as bottom-plate                           ( sketch length -- solid )
-xy sketch front-wall-outline :at 20 mm                              ( plane -- sketch )
-  0 mm 0 mm at 1200 mm 20 mm rect                                   ( point2 w h -- )
-end-sketch                                                          ( sketch -- )
-front-wall-outline 160 mm pad :as front-wall                        ( sketch length -- solid )
-xy sketch rear-wall-outline :at 20 mm                               ( plane -- sketch )
-  0 mm 180 mm at 1200 mm 20 mm rect                                 ( point2 w h -- )
-end-sketch                                                          ( sketch -- )
-rear-wall-outline 160 mm pad :as rear-wall                          ( sketch length -- solid )
-xy sketch end-plate-outline :at 20 mm                               ( plane -- sketch )
-  0 mm 20 mm at 20 mm 160 mm rect                                   ( point2 w h -- )
-end-sketch                                                          ( sketch -- )
-end-plate-outline 160 mm pad :as end-plate                          ( sketch length -- solid )
-xy sketch top-outline :at 180 mm                                    ( plane -- sketch )
-  origin bed-length bed-width rect                                        ( point2 w h -- )
-end-sketch                                                          ( sketch -- )
-top-outline bed-plate pad :as top-plate                                 ( sketch length -- solid )
-top-plate top-of blind-bore :centres -530 mm -60 mm -530 mm 60 mm -370 mm -60 mm -370 mm 60 mm :dia Ø10.2 mm :depth 15 mm :as headstock-tapped  ( faces -- solid )
-xy sketch front-way-outline :at 200 mm                              ( plane -- sketch )
-  300 mm 0 mm at 900 mm 50 mm rect                                  ( point2 w h -- )
-end-sketch                                                          ( sketch -- )
-front-way-outline way-strip pad :as front-way-strip                     ( sketch length -- solid )
-xy sketch rear-way-outline :at 200 mm                               ( plane -- sketch )
-  300 mm 150 mm at 900 mm 50 mm rect                                ( point2 w h -- )
-end-sketch                                                          ( sketch -- )
-rear-way-outline way-strip pad :as rear-way-strip                       ( sketch length -- solid )
-bottom-plate left-of blind-bore :centres -50 mm 0 mm 50 mm 0 mm :dia Ø10.2 mm :depth 15 mm :as drive-tapped  ( faces -- solid )
-top-plate top-of expose :kind face :as headstock-seat                                     ( faces -- interface )
-headstock-tapped walls-of expose :kind bolt-pattern :nominal Ø10.2 mm :count clamp-count :across headstock-bolts-across :by headstock-bolts-by :as headstock-bolts  ( faces -- interface )
-front-way-strip top-of expose :kind face :as front-way                                    ( faces -- interface )
-front-way-strip back-of expose :kind face :as front-way-side                              ( faces -- interface )
-rear-way-strip top-of expose :kind face :as rear-way                                      ( faces -- interface )
-rear-way-strip front-of expose :kind face :as rear-way-side                               ( faces -- interface )
-\ The end plate's face is coplanar with the bottom and top plates' ends and fuses with them: the coplanar-merge row
-\ (T7.1, cad-core-023 P1) resolves the merged face from the end plate, and reports the merge (LOST C0041 before it).
-end-plate left-of expose :kind face :as drive-end                                         ( faces -- interface )
+\ The toolroom lathe's bed (T7.1 step 8; brief §3.1 "approximately 200 mm fabricated box-section bed", §1
+\ "fabricated, stress-relieved and finish-machined"): bolted, dowelled plates (rulings on cad-core-025-R2: no weld) —
+\ the bottom plate with the end plate on it at the headstock end, grounded; the front and rear walls on it (one part
+\ twice, the rear turned half a turn); the top plate on the walls, the two way strips on it from x 300, the
+\ headstock's seat its top before them. Each joint is a face, two dowels pressed in the plate below (its journals,
+\ OQ1(b)) and one row of tie bolts (OQ1(a)): the dowel-pair row, fixed, the ties verified. The top on the rear wall
+\ closes a loop through the bottom plate, verified, never placed by. 1200 long (a guess: the brief gives no length).
+\ Frame: x along the bed from the headstock end, y across from the front, z up from the floor.
+\ ;; GAP: "fabricated, stress-relieved and finish-machined" — the ways ground after the box is made — is `machined`
+\ ;;      (§1, §3.1), not sayable.
+library "brief.cad"                                                         ( -- )
+part "bed-bottom.cad" :as bottom-plate                                      ( -- part )
+part "bed-wall.cad" :as bed-wall                                            ( -- part )
+part "bed-top.cad" :as top-plate                                            ( -- part )
+bottom-plate instance :as bottom-1                                          ( part -- instance )
+bottom-1 ground                                                             ( instance -- )
+bed-wall instance :as front-wall-1                                          ( part -- instance )
+front-wall-1.foot bottom-1.top mate :as front-wall-seated                   ( interface interface -- )
+front-wall-1.foot-round bottom-1.front-round mate :as front-wall-located    ( interface interface -- )
+front-wall-1.foot-relieved bottom-1.front-relieved mate :as front-wall-oriented  ( interface interface -- )
+front-wall-1.ties bottom-1.front-ties mate :as front-wall-tied              ( interface interface -- )
+bed-wall instance :as rear-wall-1                                           ( part -- instance )
+rear-wall-1.foot bottom-1.top mate :as rear-wall-seated                     ( interface interface -- )
+rear-wall-1.foot-round bottom-1.rear-round mate :as rear-wall-located       ( interface interface -- )
+rear-wall-1.foot-relieved bottom-1.rear-relieved mate :as rear-wall-oriented  ( interface interface -- )
+rear-wall-1.ties bottom-1.rear-ties mate :as rear-wall-tied                 ( interface interface -- )
+top-plate instance :as top-1                                                ( part -- instance )
+top-1.underside front-wall-1.head mate :as top-on-front                     ( interface interface -- )
+top-1.front-round front-wall-1.head-round mate :as top-located              ( interface interface -- )
+top-1.front-relieved front-wall-1.head-relieved mate :as top-oriented       ( interface interface -- )
+top-1.front-ties front-wall-1.ties mate :as top-tied-front                  ( interface interface -- )
+top-1.underside rear-wall-1.head mate :as top-on-rear                       ( interface interface -- )
+top-1.rear-round rear-wall-1.head-round mate :as top-located-rear           ( interface interface -- )
+top-1.rear-relieved rear-wall-1.head-relieved mate :as top-oriented-rear    ( interface interface -- )
+top-1.rear-ties rear-wall-1.ties mate :as top-tied-rear                     ( interface interface -- )
+\ What the bed offers outward: the headstock's seat and bolts, the ways and their sides, the drive end.
+top-1.headstock-seat expose :kind face :as headstock-seat                   ( interface -- interface )
+top-1.headstock-bolts expose :kind bolt-pattern :as headstock-bolts         ( interface -- interface )
+top-1.front-way expose :kind face :as front-way                             ( interface -- interface )
+top-1.front-way-side expose :kind face :as front-way-side                   ( interface -- interface )
+top-1.rear-way expose :kind face :as rear-way                               ( interface -- interface )
+top-1.rear-way-side expose :kind face :as rear-way-side                     ( interface -- interface )
+bottom-1.drive-end expose :kind face :as drive-end                          ( interface -- interface )
 
-\ The sheet (T7.0a step 3; brief §5.2 the datum hierarchy, §5.4 the ground faces marked).
-sheet :size A3 :title "Bed (skeleton)" :number "TL-BD-001" :revision "-" :date "2026-10-27" :drawn-by "cad-engine" :as drawing  ( -- sheet )
-drive-tapped drawing views :from front top right :scale 1:10 :at 130 mm 170 mm :as sheet-views                       ( solid sheet -- views )
-\ ;; GAP: front-way-strip top-of sheet-views front-of datum-mark :letter A :as datum-a — §5.2 the primary datum (`datum-mark`).
-\ ;; GAP: front-way-strip top-of sheet-views front-of finish :ground :as ground-a — §5.4 "ground" (`finish`).
+\ The sheet (brief §5.2 the datum hierarchy: the bed's ground top the primary datum; §5.4 the ground faces marked).
+bom                                                                         ( -- )
+sheet :size A3 :title "Bed" :number "TL-BD-001" :revision "A" :date "2026-10-28" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+assembly drawing views :from front top right :scale 1:10 :at 130 mm 170 mm :as sheet-views  ( assembly sheet -- views )
+bottom-1 sheet-views front-of balloon :item auto :as bottom-balloon         ( instance view -- )
+front-wall-1 sheet-views front-of balloon :item auto :as wall-balloon       ( instance view -- )
+top-1 sheet-views front-of balloon :item auto :as top-balloon               ( instance view -- )
+drawing bom-table :at 90 mm 45 mm  :as parts-list                           ( sheet -- )
+\ ;; GAP: top-1.front-way sheet-views front-of datum-mark :letter A :as datum-a — §5.2 the primary datum (`datum-mark`).
+\ ;; GAP: top-1.front-way sheet-views front-of finish :ground :as ground-a — §5.4 "ground" (`finish`).

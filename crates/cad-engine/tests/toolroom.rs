@@ -197,13 +197,13 @@ fn the_made_assemblys_holders_locate_on_the_tables_pins() {
 }
 
 /// P1 (cad-core-023, the coplanar-merge row): the bed's end plate is flush
-/// with the bottom and top plates' ends, and the three fuse into one face;
-/// `end-plate left-of` resolves to it, and says it is merged (Lost C0041
-/// before the row).
+/// with the bottom plate's end, and the two fuse into one face; `end-plate
+/// left-of` resolves to it, and says it is merged (Lost C0041 before the
+/// row; the bed one body of plates then, the bottom plate since step 8).
 #[test]
 fn a_plates_face_fused_flush_with_others_resolves_and_reports_the_merge() {
-    let path = Path::new("../../examples").join("toolroom-lathe/bed.cad");
-    let out = Path::new("target/engine-out/toolroom/bed");
+    let path = Path::new("../../examples").join("toolroom-lathe/bed-bottom.cad");
+    let out = Path::new("target/engine-out/toolroom/bed-bottom");
     let _ = std::fs::remove_dir_all(out);
     let o = build_file(&path, out);
     assert!(o.failures().is_empty(), "{:?}", o.failures());
@@ -316,4 +316,38 @@ fn the_headstocks_cheek_is_flush_and_its_bearing_bored_from_the_base() {
     for fact in ["origin=150,100,160", "u=1,0,0"] {
         assert!(first.contains(fact), "{fact} in {first}");
     }
+}
+
+/// Step 8 (rulings on cad-core-025-R2): the bed is bolted, dowelled plates,
+/// not one body — each wall on the bottom plate and the top on each wall by
+/// a face, the two pins pressed in the plate below and one row of tie bolts
+/// (OQ1(a), (b)): every plate fixed, the ties verified, the top on the rear
+/// wall closing a loop and verified; no plate in another.
+#[test]
+fn the_bed_is_bolted_dowelled_plates() {
+    let path = Path::new("../../examples").join("toolroom-lathe/bed.cad");
+    let out = Path::new("target/engine-out/toolroom/bed");
+    let _ = std::fs::remove_dir_all(out);
+    let o = build_file(&path, out);
+    assert!(o.failures().is_empty(), "{:?}", o.failures());
+    let a = o.assembly().expect("the bed's facts");
+    assert_eq!((a.dof.instances, a.dof.grounded), (4, 1));
+    assert_eq!(a.dof.mobility, 0);
+    let state = |n: &str| a.mates.iter().find(|m| m.name == n).unwrap().state;
+    for n in ["front-wall-located", "rear-wall-oriented", "top-located"] {
+        assert_eq!(state(n), "solved", "{n}");
+    }
+    for n in [
+        "front-wall-tied",
+        "rear-wall-tied",
+        "top-tied-front",
+        "top-on-rear",
+        "top-located-rear",
+        "top-oriented-rear",
+        "top-tied-rear",
+    ] {
+        assert_eq!(state(n), "consistent", "{n}");
+    }
+    let hits: Vec<_> = a.interference.iter().filter(|i| i.interferes).collect();
+    assert!(hits.is_empty(), "{hits:?}");
 }
