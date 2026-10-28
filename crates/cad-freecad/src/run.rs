@@ -259,11 +259,15 @@ pub(crate) fn run_headless(script: &Path) -> Result<Report, RunError> {
     Ok(report)
 }
 
-/// The facts a run reported, if it says it is done.
+/// The facts a run reported, if it says it is done. A fact is read where it
+/// starts on its line: the kernel's progress meter writes to the same stdout
+/// with no line end, and its buffer may be flushed just before a fact
+/// (cad-core-025-R3 finding 1).
 pub(crate) fn done(text: String) -> Result<Report, RunError> {
+    const FACT: &str = "RESULT ";
     let report: Report = text
         .lines()
-        .filter_map(|l| l.strip_prefix("RESULT "))
+        .filter_map(|l| l.split_once(FACT).map(|(_, f)| f))
         .filter_map(|l| l.split_once('='))
         .map(|(k, v)| (k.to_string(), v.to_string()))
         .collect();
@@ -413,6 +417,24 @@ pub(crate) fn run_gui(script: &Path, result: &Path) -> Result<Report, RunError> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// cad-core-025-R3 finding 1 (ruling OQ1): the kernel's progress meter
+    /// writes to the same stdout with no line end, flushed when its buffer
+    /// is, so a fact's line can follow it on one line; the fact is read
+    /// there, never dropped (the toolroom GA lost `bed-1`'s view centre).
+    #[test]
+    fn a_fact_after_the_kernels_unfinished_progress_line_is_read() {
+        let r = done(
+            "\t\t(73 %)\t\t(76 %RESULT own.v.bed-1.centre=600.0,100.0,105.0\n\
+             RESULT done=True\n"
+                .to_owned(),
+        )
+        .expect("done");
+        assert_eq!(
+            r.get("own.v.bed-1.centre").map(String::as_str),
+            Some("600.0,100.0,105.0")
+        );
+    }
 
     /// A per-run round's stderr is in its report, and in a failing round's
     /// Incomplete (cad-asm-000 ruling 6: the worker's is the same).

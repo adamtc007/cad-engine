@@ -400,8 +400,11 @@ impl Kept {
         if let Some(parent) = at.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        // written whole or not at all: another test may be reading the store
-        let tmp = at.with_extension(format!("tmp{}", std::process::id()));
+        // written whole or not at all: another test may be reading the store,
+        // or another build in this process writing the same key
+        static WRITES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let n = WRITES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let tmp = at.with_extension(format!("tmp{}-{n}", std::process::id()));
         std::fs::write(&tmp, text)?;
         std::fs::rename(tmp, at)
     }
@@ -962,6 +965,66 @@ mod tests {
             std::fs::read_to_string(c.join("Assembly.FCStd")).unwrap(),
             "links run 2"
         );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A kernel that writes a document of its own each run (another time
+    /// stamp, as FreeCAD's) and reports the digest of what it wrote.
+    struct Stamps(Cell<u32>, String, String);
+
+    impl Kernel for Stamps {
+        fn run(&self, body: &Body, dir: &Path) -> Result<Report, RunError> {
+            self.0.set(self.0.get() + 1);
+            std::fs::create_dir_all(dir).unwrap();
+            let bytes = format!("{body:?} by {} run {}\n", self.2, self.0.get()).repeat(20_000);
+            std::fs::write(dir.join("Part.FCStd"), &bytes).unwrap();
+            let mut r = Report::new();
+            r.insert("substrate.schema".to_owned(), self.1.clone());
+            r.insert("wrote".to_owned(), Hash::of(bytes.as_bytes()).hex());
+            Ok(r)
+        }
+
+        fn keeps_runs(&self) -> bool {
+            true
+        }
+    }
+
+    /// cad-core-025-R3 finding 1 (ruling OQ1): builds at once in one process
+    /// that share a stored run (a sub-assembly two designs nest) are each
+    /// answered with one run's files and that run's report, never a round
+    /// another build was writing as it was read, nor a report torn by
+    /// another's write of the same key.
+    #[test]
+    fn builds_at_once_sharing_a_stored_run_are_each_answered_whole() {
+        let Some(schema) = live_schema() else {
+            return; // no kernel installed: nothing to key a kept run by
+        };
+        let root = std::env::temp_dir().join(format!("cad-race-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let store = root.join("store");
+        let builds = 6;
+        let rounds = 30;
+        let gate = std::sync::Barrier::new(builds);
+        std::thread::scope(|s| {
+            for t in 0..builds {
+                let (root, store, schema, gate) = (&root, &store, &schema, &gate);
+                s.spawn(move || {
+                    let k = Stamps(Cell::new(0), schema.clone(), format!("build {t}"));
+                    for i in 0..rounds {
+                        gate.wait();
+                        let dir = root.join(format!("b{t}"));
+                        let _ = std::fs::remove_dir_all(&dir);
+                        let budget = plain(5).stored_in(store, "s");
+                        let r = budget
+                            .fork(&k)
+                            .run(&body(&format!("Sub{i}")), &dir)
+                            .unwrap();
+                        let doc = digest(&dir.join("Part.FCStd")).map(|h| h.hex());
+                        assert_eq!(doc.as_ref(), r.get("wrote"), "build {t} round {i}");
+                    }
+                });
+            }
+        });
         let _ = std::fs::remove_dir_all(&root);
     }
 
