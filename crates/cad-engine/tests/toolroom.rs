@@ -160,6 +160,14 @@ fn the_made_assemblys_pins_are_pressed_home_on_their_bores_floors() {
     for n in ["radford-located", "radford-oriented"] {
         assert_eq!(state(n), "consistent", "{n}");
     }
+    // P8: the spindle's rear journal in the one line-bored bore, verified on
+    // the axis the front placed it on; the spindle still turns
+    assert_eq!(state("spindle-rear-bearing"), "consistent");
+    let spindle = a.dof.each.iter().find(|e| e.name == "spindle-1").unwrap();
+    assert_eq!(
+        (spindle.dof, spindle.freedoms.clone()),
+        (1, vec!["about x".to_owned()])
+    );
     let pins: Vec<_> = a
         .interference
         .iter()

@@ -146,6 +146,55 @@ fn dowels(gs: &[InterfaceGeometry]) -> Lie {
     }
 }
 
+/// Whether `m` is a second journal in a bore on its pair, on the axis of
+/// one before it there (cad-core-023 P8: a spindle's two journals in one
+/// line-bored bore): verified, not counted, as a loop's mate is. On the axis:
+/// one end the same interface as before (one bore holds one axis), or both
+/// ends' cylinders on one line, each in its own instance's frame; both ends
+/// the same as before is the one mate twice, not a second journal.
+fn coaxial_again(earlier: &[&Mate], m: &Mate) -> bool {
+    m.mating() == Mating::JournalInBore
+        && earlier
+            .iter()
+            .any(|e| e.mating() == Mating::JournalInBore && one_axis(e, m))
+}
+
+fn one_axis(a: &Mate, b: &Mate) -> bool {
+    let ends: Vec<(&crate::mate::MateEnd, &crate::mate::MateEnd)> = a
+        .ends()
+        .iter()
+        .filter_map(|x| {
+            b.ends()
+                .iter()
+                .find(|y| y.instance() == x.instance())
+                .map(|y| (x, y))
+        })
+        .collect();
+    if ends.len() != 2 {
+        return false;
+    }
+    let same = |(x, y): &(&crate::mate::MateEnd, &crate::mate::MateEnd)| {
+        x.interface().name == y.interface().name
+    };
+    let lined = |(x, y): &(&crate::mate::MateEnd, &crate::mate::MateEnd)| match (
+        &x.interface().geometry,
+        &y.interface().geometry,
+    ) {
+        (Some(InterfaceGeometry::Cylinder(p)), Some(InterfaceGeometry::Cylinder(q))) => {
+            match (unit(p.direction), unit(q.direction)) {
+                (Some(d), Some(e)) => {
+                    parallel(d, e) && length(across(sub(q.point, p.point), d)) <= VERIFY_TOL
+                }
+                (None, _) | (_, None) => false,
+            }
+        }
+        (Some(_) | None, _) => false,
+    };
+    // the same journal in the same bore again is no second journal: counted,
+    // and refused where it takes the pair past six
+    !ends.iter().all(same) && (ends.iter().any(same) || ends.iter().all(lined))
+}
+
 /// The joint the mates on one pair make together, by the mate table: the
 /// removal, or why the pair is refused.
 pub(crate) fn joint(matings: &[Mating], lie: Lie) -> Result<MateKind, Combine> {
@@ -529,6 +578,13 @@ impl Board {
         let mates = self.iter::<MateId>();
         let pairs = self.pairs(&mates);
         if let Some(on) = pairs.get(&pair(a, b)) {
+            // a second journal on the axis of one there already: verified
+            // (cad-core-023 P8), and the pair's joint is read without it
+            let earlier: Vec<&Mate> = on.iter().filter_map(|m| self.get(*m)).collect();
+            if coaxial_again(&earlier, mate) {
+                return Ok(());
+            }
+            let on = &self.counted(on);
             // a further fastening on a pair fixed already: verified
             if self.fastened(on) {
                 return Ok(());
@@ -575,6 +631,7 @@ impl Board {
     /// they are more than a joint and the first few fix the pair, those; the
     /// rest are further fastenings, verified (`redundant_mates`).
     fn joining(&self, on: &[MateId]) -> Vec<MateId> {
+        let on = &self.counted(on);
         if self.fastened(on) {
             return on.to_vec();
         }
@@ -583,6 +640,20 @@ impl Board {
             .find(|head| self.fastened(head))
             .unwrap_or(on)
             .to_vec()
+    }
+
+    /// The mates on a pair its joint counts: all but a second journal on the
+    /// axis of one before it (cad-core-023 P8), which is verified there.
+    fn counted(&self, on: &[MateId]) -> Vec<MateId> {
+        let mut kept: Vec<MateId> = Vec::new();
+        for id in on {
+            let Some(m) = self.get(*id) else { continue };
+            let earlier: Vec<&Mate> = kept.iter().filter_map(|k| self.get(*k)).collect();
+            if !coaxial_again(&earlier, m) {
+                kept.push(*id);
+            }
+        }
+        kept
     }
 
     /// The mate placed the instance it holds (the solver solved that

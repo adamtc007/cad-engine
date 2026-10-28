@@ -31,9 +31,9 @@ headstock-1.feet bed-1.headstock-bolts mate :as headstock-bolted           ( int
 main-spindle instance :as spindle-1                                        ( part -- instance )
 spindle-1.bearing-front headstock-1.spindle-bearing mate :as spindle-in-bearing  ( interface interface -- )
 spindle-1.flange-back headstock-1.thrust-face mate :as spindle-thrust      ( interface interface -- )
-\ §3.1 the rear plain bearing: the second journal in the one line-bored bore (a closed loop).
-\ ;; REFUSED C0069: spindle-1.bearing-rear headstock-1.spindle-bearing mate :as spindle-rear-bearing — 4 + 3 + 4 on one
-\ ;;      pair; the redundant-mate row (cad-core-005 ruling 3: verify, do not solve) covers a loop, not a pair.
+\ §3.1 the rear plain bearing: the second journal in the one line-bored bore, on the axis the first placed — verified,
+\ not counted (T7.1, cad-core-023 P8: verify, do not solve, on one pair as on a loop; C0069 before it, 4 + 3 + 4).
+spindle-1.bearing-rear headstock-1.spindle-bearing mate :as spindle-rear-bearing  ( interface interface -- )
 main-drive instance :as main-drive-1                                       ( part -- instance )
 main-drive-1.mount-foot bed-1.drive-end mate :as drive-on-end              ( interface interface -- )
 \ ;; GAP: spindle-1.drive-groove main-drive-1.motor-groove mate :as spindle-belt — a tbd offers no :pcd, so the belt row
