@@ -168,7 +168,7 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
     for t in &a.travel {
         assert_eq!(t.not_swept, None, "{t:?}");
     }
-    // design facts at the guessed figures (lacking.cad OQ2), not lexicon
+    // design facts at the guessed figures (brief.cad, OQ2 ruled as guessed), not lexicon
     // gaps: at the headstock end the slide and the table reach the spindle
     // nose; at the far end Z1 runs into the Z2 carriage standing at x 900
     let at = |x: f64| -> Vec<(String, String)> {
@@ -548,4 +548,39 @@ fn the_clamp_matrix_is_one_four_hole_feature_per_footprint() {
         said[0].contains("one 4-hole feature at each footprint position"),
         "{said:?}"
     );
+}
+
+/// T7.3 step 0 (ruled 2026-10-28 on cad-core-026 OQ1–OQ4): the figures
+/// cad-core-026 kept in `lacking.cad` are the owner's ruled guesses in
+/// brief.cad, and no toolroom file brings `lacking.cad` in; the flush face
+/// is brief.cad's `table-top` (A12), not a let of its own.
+#[test]
+fn the_briefs_figures_are_in_brief_cad_alone() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/toolroom-lathe");
+    let brief = std::fs::read_to_string(dir.join("brief.cad")).unwrap();
+    for name in [
+        "tilt-clamp-pcd",
+        "tilt-clamp-count",
+        "tilt-clamp-bolt",
+        "z1-travel-from",
+        "z1-travel-to",
+        "quarter-index-pcd",
+        "quarter-index-count",
+        "quarter-index-dia",
+        "huron-output-stack-z",
+        "carrier-stack-z",
+        "cassette-stack-z",
+        "common-stack-z",
+    ] {
+        assert!(brief.contains(&format!("let {name} ")), "{name}");
+    }
+    assert!(!dir.join("lacking.cad").exists());
+    for e in std::fs::read_dir(&dir).unwrap() {
+        let p = e.unwrap().path();
+        if p.extension().is_some_and(|x| x == "cad") {
+            let src = std::fs::read_to_string(&p).unwrap();
+            assert!(!src.contains("lacking.cad"), "{}", p.display());
+            assert!(!src.contains("flush-face-z"), "{}", p.display());
+        }
+    }
 }

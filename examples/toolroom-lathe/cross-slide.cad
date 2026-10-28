@@ -4,11 +4,10 @@
 \ taper on the diameter narrowing down, through the slide), cut the receiver's way (cad-core-025-R2): a datum plane
 \ through the socket's axis, the section grooved about it, running 1 mm past the top and the bottom so the cone meets
 \ no face of either (a blind socket's floor was not byte-stable from run to run, as the receiver's ends were not); and
-\ round it the quartering index (four on Ø220, A4, lacking.cad OQ3). Frame: the socket's axis is the part's z, its
+\ round it the quartering index (four on Ø220, A4, brief.cad, cad-core-026 OQ3). Frame: the socket's axis is the part's z, its
 \ top z 50; the block runs x -140 to 160, so on the saddle's rail (its gib face at the rail's, x 10 along the saddle)
 \ the socket stands slide-length / 2 along from the saddle's end, at brief.cad's table-centre-x.
 library "brief.cad"                                                 ( -- )
-library "lacking.cad"                                               ( -- )
 xy sketch slide-outline :at 0 mm                                    ( plane -- sketch )
   -140 mm -150 mm at slide-length slide-width rect                  ( point2 w h -- )
 end-sketch                                                          ( sketch -- )

@@ -48,7 +48,12 @@ let table-height 40 mm               \ §3.2 ;; A6 ruled 2026-10-28: as guessed
 let flush-table-height 30 mm         \ §5.4 ;; A6 ruled 2026-10-28: as guessed; A12 ruled 2026-10-28: its own plate, a replaceable ground face (cad-core-026 OQ4)
 let table-diameter Ø300 mm           \ §3.2 "a large, stiff rotary … cross-slide" ;; tbd
 let table-index 90 deg               \ §3.2 "rotary or quartering": quartering's step ;; A4 ruled 2026-10-28: as guessed (rotary: any angle)
+let quarter-index-pcd Ø220 mm        \ §3.2 the quarters held by an index of four through the table into the slide ;; OQ3 ruled 2026-10-28 on cad-core-026: the index, as drawn; the six D1-6 cams the clamp
+let quarter-index-count 4 off        \ ;; derived: 360 deg / table-index (A4) ;; OQ3 ruled 2026-10-28 on cad-core-026
+let quarter-index-dia Ø14 mm         \ ;; OQ3 ruled 2026-10-28 on cad-core-026
 let saddle-x 600 mm                  \ the saddle's nominal place along the bed ;; tbd
+let z1-travel-from 300 mm            \ §3.2 Z1's travel: the saddle's left end against the headstock ;; OQ2 ruled 2026-10-28 on cad-core-026: as guessed
+let z1-travel-to 900 mm              \ §3.2 to the bed's end (the saddle 300 long) ;; OQ2 ruled 2026-10-28 on cad-core-026: as guessed
 let rear-carriage-x 900 mm           \ §3.3 the Z2 carriage's nominal place ;; tbd
 
 \ §3.2 the inverted D1-6 module nose (A8: named by the dispatch, not the brief; ISO 702-2 size 6)
@@ -77,6 +82,9 @@ let swivel-pivot-dia Ø40 mm              \ §5.8 ;; tbd
 let tilt-radial 0 deg                \ §5.8 a principal working position: radial ;; tbd A9, A10
 let tilt-axial 90 deg                \ §5.8 a principal working position: axial ;; tbd A9, A10
 let carrier-bolt-pcd Ø140 mm         \ §5.8 the carrier on the output body ;; tbd
+let tilt-clamp-pcd Ø120 mm           \ §5.8 "positive clamping independent of the angular-setting mechanism": the tilt clamp's bolts round the pivot ;; OQ1 ruled 2026-10-28 on cad-core-026: as guessed
+let tilt-clamp-count 4 off           \ §5.8 ;; OQ1 ruled 2026-10-28 on cad-core-026: as guessed
+let tilt-clamp-bolt Ø11 mm           \ §5.8 M10 clearance ;; OQ1 ruled 2026-10-28 on cad-core-026: as guessed
 let carrier-bolt-count 6 off              \ ;; tbd
 let receiver-register-dia Ø80 mm         \ §5.9 "a large concentric pilot or taper" ;; A7 ruled 2026-10-28: a taper (§5.9 "embrace over useful length")
 let receiver-taper-angle 14.25 deg       \ §5.9 the receiver's taper, included; the D1 proportion until the owner says otherwise ;; tbd A7 (angle)
@@ -142,11 +150,15 @@ let fp2-x 760 mm                     \ ;; derived: fp1-x + footprint-pitch ;; A5
 let fp-y 105 mm                      \ ;; derived: table-centre-y − footprint-by / 2
 let huron-output-x 800 mm            \ ;; derived: fp2-x + footprint-across / 2
 let huron-output-z 430 mm            \ ;; derived: table-top + the pivot's height on the cheek ;; A6 ruled 2026-10-28: as guessed
+let huron-output-stack-z 460 mm      \ ;; derived: huron-output-z + flush-table-height (the stack on the flush face) ;; OQ4 ruled 2026-10-28 on cad-core-026: the +30 lets stand
 let carrier-x 700 mm                 \ ;; derived ;; tbd A9, A10 (the orientation decides it)
 let carrier-z 490 mm                 \ ;; derived ;; tbd A9, A10
+let carrier-stack-z 520 mm           \ ;; derived: carrier-z + flush-table-height ;; OQ4 ruled 2026-10-28 on cad-core-026: the +30 lets stand
+let common-stack-z 440 mm            \ ;; derived: table-top + common-holder-height (the direct-mount carrier's seat) ;; OQ4 ruled 2026-10-28 on cad-core-026
 let cassette-x 720 mm                \ ;; derived ;; tbd A9, A10
 let cassette-y -120 mm               \ ;; derived ;; tbd A9, A10
 let cassette-z 400 mm                \ ;; derived ;; tbd A9, A10
+let cassette-stack-z 430 mm          \ ;; derived: cassette-z + flush-table-height ;; OQ4 ruled 2026-10-28 on cad-core-026: the +30 lets stand
 let rear-cassette-x 960 mm           \ ;; derived ;; tbd
 let rear-cassette-y -110 mm          \ in front of the carriage's envelope, its cassette seat facing the work ;; tbd
 let rear-cassette-z 260 mm           \ ;; derived ;; tbd

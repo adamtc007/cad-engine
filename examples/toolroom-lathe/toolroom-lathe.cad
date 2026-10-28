@@ -14,7 +14,6 @@
 \ dowelled plates, its ground top 200 up and the ways' 210; the wrap-around headstock, its bearing line-bored 160
 \ over its base; the spindle with its two ~Ø60 plain-bearing journals, ~Ø35 through-bore and D1-3 nose (a taper).
 library "brief.cad"                                                                 ( -- )
-library "lacking.cad"                                                               ( -- )
 part "bed.cad" :as bed                                                              ( -- part )
 part "headstock.cad" :as headstock                                                  ( -- part )
 part "spindle.cad" :as main-spindle                                                 ( -- part )
@@ -34,7 +33,7 @@ main-drive expose :kind face :pcd main-motor-pulley :as motor-groove            
 \ ---- §3.2, §5.4 the Z1 saddle, the cross-slide (X), the rotary table and the flush table: made (T7.2 step 4,
 \ cad-core-026). The saddle rides the front way on its tongue; the cross-slide its bridge, gibbed on its rail; the
 \ table on the inverted D1-6 module nose, a taper both ends (S4) — the taper alone, the turn left (a taper with its
-\ flange face is S4's D1 location, fixed) — quartering (A4) locked by its index of four (lacking.cad OQ3; the six
+\ flange face is S4's D1 location, fixed) — quartering (A4) locked by its index of four (brief.cad, cad-core-026 OQ3; the six
 \ D1-6 cams meet themselves only at 0° and 180°); the flush table its own ground plate bolted to the rotary member's
 \ top (A12 stands tbd: drawn as a plate, as T7.0a's flush-table.cad is — a replaceable, regrindable ground face, §5.4,
 \ the rotary member's top left as its seat), its two footprints at 100 mm (A5), each four tapped M10 (P5, P6).
@@ -71,7 +70,7 @@ huron-base expose :kind bolt-pattern :nominal clamp-clearance :count clamp-count
 huron-base expose :kind face :as swivel-face                                        ( part -- interface )
 huron-base expose :kind bore :nominal swivel-pivot-dia :as swivel-pivot                 ( part -- interface )
 \ §5.8 "positive clamping independent of the angular-setting mechanism": the clamp bolts through the swivel faces,
-\ on a circle round the pivot (figures brief.cad lacks: lacking.cad, cad-core-026 OQ1).
+\ on a circle round the pivot (brief.cad, ruled on cad-core-026 OQ1).
 huron-base expose :kind bolt-circle :nominal tilt-clamp-bolt :pcd tilt-clamp-pcd :count tilt-clamp-count :as tilt-clamp ( part -- interface )
 tbd part :as huron-output :envelope swivel-face-dia huron-output-thickness          ( -- part )
 huron-output expose :kind face :as swivel-face                                      ( part -- interface )
@@ -176,7 +175,7 @@ flush-1.mount-bolts table-1.table-studs mate :as flush-bolted                   
 \ §4, §5.2 the Radford turning holder on footprint 1: primary datum the ground face; secondary the dowel pair (one
 \ round, one relieved, §5.5; pressed in the table, its journals — OQ1(b) on cad-core-025-R2); tertiary the clamp bolts.
 radford-holder instance :as radford-1                                              ( part -- instance )
-radford-1 place :at fp1-x fp-y flush-face-z                                            ( instance -- instance )
+radford-1 place :at fp1-x fp-y table-top                                            ( instance -- instance )
 radford-1.seat flush-1.flush-table mate :as radford-seated                         ( interface interface -- )
 radford-1.dowel-round flush-1.fp1-pin-round mate :as radford-located             ( interface interface -- )
 \ §5.5 "one round dowel and one relieved or diamond dowel": the dowel-pair row (T7.1, cad-core-023 S3) — the round
@@ -190,7 +189,7 @@ radford-1.clamps flush-1.fp1-clamps mate :as radford-clamped                    
 \ clamp; the powered carrier on its output body (face + bolt circle: fixed), §7.1 "locked Huron faces".
 variant :as huron                                                                  ( -- )
 huron-base instance :as huron-base-1                                               ( part -- instance )
-huron-base-1 place :at fp2-x fp-y flush-face-z                                     ( instance -- instance )
+huron-base-1 place :at fp2-x fp-y table-top                                     ( instance -- instance )
 huron-base-1.seat flush-1.flush-table mate :as huron-seated                        ( interface interface -- )
 huron-base-1.dowel-round flush-1.fp2-pin-round mate :as huron-located              ( interface interface -- )
 huron-base-1.dowel-relieved flush-1.fp2-pin-relieved mate :as huron-oriented       ( interface interface -- )
@@ -210,7 +209,7 @@ carrier-1.huron-bolts huron-output-1.carrier-bolts mate :as carrier-bolted      
 \ footprint 2, the powered carrier bolted on it (face + bolt circle: fixed) — the same carrier, the same cassettes.
 variant :as direct-mount                                                           ( -- )
 common-holder instance :as common-1                                                ( part -- instance )
-common-1 place :at fp2-x fp-y flush-face-z                                         ( instance -- instance )
+common-1 place :at fp2-x fp-y table-top                                         ( instance -- instance )
 common-1.seat flush-1.flush-table mate :as common-seated                           ( interface interface -- )
 common-1.clamps flush-1.fp2-clamps mate :as common-clamped                         ( interface interface -- )
 powered-carrier instance :as carrier-1                                             ( part -- instance )
