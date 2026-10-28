@@ -106,6 +106,39 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
     assert!(hits.contains(&("huron-output-1", "carrier-1")), "{hits:?}");
     assert!(hits.contains(&("qsm-1", "large-wheel-1")), "{hits:?}");
     assert_eq!(hits.len(), 4, "{hits:?}");
+    // Z1 swept over its travel (M4, T7.2): built at both ends, all the
+    // saddle carries moved with it, the interference read at each
+    let ends: Vec<(&str, f64)> = a
+        .travel
+        .iter()
+        .map(|t| (t.instance.as_str(), t.at))
+        .collect();
+    assert_eq!(ends, [("saddle-1", 300.0), ("saddle-1", 900.0)]);
+    for t in &a.travel {
+        assert_eq!(t.not_swept, None, "{t:?}");
+    }
+    // design facts at the guessed figures (lacking.cad OQ2), not lexicon
+    // gaps: at the headstock end the slide and the table reach the spindle
+    // nose; at the far end Z1 runs into the Z2 carriage standing at x 900
+    let at = |x: f64| -> Vec<(String, String)> {
+        a.travel
+            .iter()
+            .find(|t| t.at == x)
+            .unwrap()
+            .interferes
+            .clone()
+    };
+    let pair = |x: &str, y: &str| (x.to_owned(), y.to_owned());
+    assert!(
+        at(300.0).contains(&pair("spindle-1", "table-1")),
+        "{:?}",
+        at(300.0)
+    );
+    assert!(
+        at(900.0).contains(&pair("saddle-1", "rear-carriage-1")),
+        "{:?}",
+        at(900.0)
+    );
 }
 
 /// T7.1 step 1 (cad-core-023 S4): the spindle's D1-3 nose is a taper, its

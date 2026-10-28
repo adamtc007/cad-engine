@@ -452,6 +452,21 @@ fn assembly_facts(o: &Outcome, f: &mut BTreeMap<String, String>) {
                 );
             }
         }
+        // each travel's ends, and what interferes there (M4, T7.2)
+        for t in &a.travel {
+            let pairs: Vec<String> = t
+                .interferes
+                .iter()
+                .map(|(x, y)| format!("{x}/{y}"))
+                .collect();
+            f.insert(
+                format!("travel.{}.{}", t.instance, t.at),
+                match &t.not_swept {
+                    Some(why) => format!("not swept: {why}"),
+                    None => format!("interferes [{}]", pairs.join(" ")),
+                },
+            );
+        }
         // each bill table's drawn size on its sheet (cad-core-021 ruling 2)
         for t in &a.tables {
             f.insert(

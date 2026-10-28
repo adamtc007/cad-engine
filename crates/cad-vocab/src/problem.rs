@@ -343,6 +343,12 @@ pub enum ProblemKind {
         sketch: String,
         detail: String,
     },
+    /// A `place :travel` its instance's mates do not take: not one turn or
+    /// slide, or a range in the other's unit (M4, T7.2).
+    Travel {
+        instance: String,
+        why: String,
+    },
     /// The board refused something the checker thought legal.
     Board(String),
     /// A choice point not written as one: `5 mm :or 3 mm`, two or three
@@ -486,6 +492,7 @@ impl ProblemKind {
             ProblemKind::NotACount { .. } => "C0044",
             ProblemKind::WouldSplitSolid { .. } => "C0045",
             ProblemKind::CutsNothing { .. } => "C0090",
+            ProblemKind::Travel { .. } => "C0091",
             ProblemKind::FitNotForKind { .. } => "C0046",
             ProblemKind::InterfaceMismatch { .. } => "C0047",
             ProblemKind::DatumInSketch { .. } => "C0048",
@@ -600,6 +607,7 @@ impl ProblemKind {
             | ProblemKind::NotACount { .. }
             | ProblemKind::WouldSplitSolid { .. }
             | ProblemKind::CutsNothing { .. }
+            | ProblemKind::Travel { .. }
             | ProblemKind::FilletAcrossWall { .. }
             | ProblemKind::FitNotForKind { .. }
             | ProblemKind::InterfaceMismatch { .. }
@@ -952,6 +960,9 @@ impl ProblemKind {
             ProblemKind::ExportPath { path, why } => {
                 format!("`export` cannot write `{path}`: {why}")
             }
+            ProblemKind::Travel { instance, why } => format!(
+                "`{instance}` cannot travel as `place :travel` says: {why}; a travel is the range of the one turn (in deg) or slide (in mm) its mates leave it"
+            ),
             ProblemKind::CutsNothing {
                 word,
                 sketch,

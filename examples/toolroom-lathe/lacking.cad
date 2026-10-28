@@ -8,3 +8,8 @@
 let tilt-clamp-pcd Ø120 mm           \ §5.8 the tilt clamp bolts' pitch circle ;; tbd (cad-core-026 OQ1)
 let tilt-clamp-count 4 off           \ §5.8 ;; tbd (cad-core-026 OQ1)
 let tilt-clamp-bolt Ø11 mm           \ §5.8 M10 clearance ;; tbd (cad-core-026 OQ1)
+
+\ ---- §3.2 the Z1 saddle's travel along the bed (`place :travel`, M4): the brief gives none. From the headstock's end
+\ (the saddle's left end at x 300, against it) to the bed's end (its right end at x 1200, the saddle 300 long)
+let z1-travel-from 300 mm            \ ;; tbd (cad-core-026 OQ2)
+let z1-travel-to 900 mm              \ ;; tbd (cad-core-026 OQ2)

@@ -525,6 +525,8 @@ pub struct Instance {
     pub(crate) grounded: bool,
     /// Placed by the mate solver.
     pub(crate) solved: bool,
+    /// The range its freedom travels (`place :travel`, M4).
+    pub(crate) travel: Option<[f64; 2]>,
 }
 
 /// What is recorded on an instance: where it is placed by hand, or that it
@@ -533,6 +535,9 @@ pub struct Instance {
 pub enum InstanceFact {
     Place(Placement),
     Ground,
+    /// The range its one freedom travels, from and to: mm along a slide,
+    /// degrees about a turn (`place :travel`, M4).
+    Travel([f64; 2]),
 }
 
 impl Instance {
@@ -545,6 +550,7 @@ impl Instance {
             placed: false,
             grounded: false,
             solved: false,
+            travel: None,
         }
     }
 
@@ -569,6 +575,12 @@ impl Instance {
     /// Whether the mate solver placed it.
     pub fn solved(&self) -> bool {
         self.solved
+    }
+
+    /// The range its freedom travels, from and to (`place :travel`, M4):
+    /// what the sweep builds it at, beside its nominal.
+    pub fn travel(&self) -> Option<[f64; 2]> {
+        self.travel
     }
 }
 
@@ -617,6 +629,7 @@ impl board_core::api::Stored<crate::table::Cad, crate::board::Board> for Instanc
                 board.admit_ground(id).map_err(BoardError::Mate)?;
                 Fact::Ground
             }
+            InstanceFact::Travel(t) => Fact::Travel(t),
         })
     }
 }

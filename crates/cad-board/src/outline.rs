@@ -467,6 +467,7 @@ impl Outlines<Cad> for Board {
                 Fact::Check(Some(Err(m))) => put("check", format!("{m:?}")),
                 Fact::Measured(Some(v)) => put("measured", format!("{v}")),
                 Fact::Settled(n) => put("settled", n.saturating_add(1).to_string()),
+                Fact::Travel([from, to]) => put("travel", format!("{from} {to}")),
                 Fact::Pending(q) => put("pending", q.missing.clone()),
                 Fact::Blank => put("body", "its own".to_owned()),
                 // the file's content, as it was read: the first twelve hex digits

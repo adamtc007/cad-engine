@@ -4,6 +4,7 @@ pub mod cad_board::api::assembly
 pub enum cad_board::api::assembly::InstanceFact
 pub cad_board::api::assembly::InstanceFact::Ground
 pub cad_board::api::assembly::InstanceFact::Place(cad_board::api::assembly::Placement)
+pub cad_board::api::assembly::InstanceFact::Travel([f64; 2])
 impl core::clone::Clone for cad_board::api::assembly::InstanceFact
 pub fn cad_board::api::assembly::InstanceFact::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_board::api::assembly::InstanceFact
@@ -320,6 +321,7 @@ pub fn cad_board::api::assembly::Instance::new(impl core::convert::Into<alloc::s
 pub fn cad_board::api::assembly::Instance::placed(&self) -> bool
 pub fn cad_board::api::assembly::Instance::placement(&self) -> cad_board::api::assembly::Placement
 pub fn cad_board::api::assembly::Instance::solved(&self) -> bool
+pub fn cad_board::api::assembly::Instance::travel(&self) -> core::option::Option<[f64; 2]>
 impl board_core::handle::Node<cad_board::api::board::Cad> for cad_board::api::assembly::Instance
 pub type cad_board::api::assembly::Instance::Id = cad_board::api::assembly::InstanceId
 impl core::clone::Clone for cad_board::api::assembly::Instance
@@ -1055,6 +1057,7 @@ pub fn cad_board::api::board::Board::mate_pending(&self, &cad_board::api::assemb
 pub fn cad_board::api::board::Board::mobility(&self) -> alloc::vec::Vec<cad_board::api::assembly::Mobility>
 pub fn cad_board::api::board::Board::mobility_after_each_mate(&self) -> alloc::vec::Vec<(cad_board::api::assembly::MateId, i64)>
 pub fn cad_board::api::board::Board::redundant_mates(&self) -> alloc::vec::Vec<cad_board::api::assembly::MateId>
+pub fn cad_board::api::board::Board::swept(&self, cad_board::api::assembly::InstanceId, f64) -> core::result::Result<cad_board::api::board::Board, alloc::string::String>
 pub fn cad_board::api::board::Board::verify(&self, cad_board::api::assembly::MateId) -> core::option::Option<cad_board::api::assembly::Verification>
 impl cad_board::api::board::Board
 pub fn cad_board::api::board::Board::off_sheet(&self, cad_board::api::drawing::ViewId, core::option::Option<&cad_board::api::assembly::BoundingBox>) -> alloc::vec::Vec<(cad_board::api::drawing::OffSheet, f64)>

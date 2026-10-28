@@ -1625,6 +1625,9 @@ pub(crate) struct Machine<'a> {
     pub(crate) offers: Rc<Offers>,
     /// The mates made, and where.
     pub(crate) mated_at: Vec<(MateId, Loc)>,
+    /// Each `place :travel`: the instance, whether its range is in degrees,
+    /// and where (M4).
+    pub(crate) travels: Vec<(InstanceId, bool, Loc)>,
     /// The balloons and the dimensions between instances' interfaces made in
     /// views of the assembly, and where: placed and resolved once the mates
     /// have placed the instances.
@@ -1783,6 +1786,7 @@ impl<'a> Machine<'a> {
             parts: Rc::new(Parts::new()),
             offers: Rc::new(Offers::new()),
             mated_at: Vec::new(),
+            travels: Vec::new(),
             assembly_drawn: Vec::new(),
             sections_through: Vec::new(),
             sheet_views: Vec::new(),
@@ -2334,7 +2338,7 @@ impl<'a> Machine<'a> {
                     .named
                     .iter()
                     .chain(&e.optional)
-                    .any(|p| p.label == *key && p.ty == Ty::Position)
+                    .any(|p| p.label == *key && matches!(p.ty, Ty::Position | Ty::Travel))
             }) || def.as_ref().is_some_and(|d| {
                 d.signature
                     .named
@@ -2724,6 +2728,18 @@ impl<'a> Machine<'a> {
                                     path: n.clone(),
                                     why,
                                 },
+                                g.loc,
+                            );
+                        }
+                    }
+                    (NamedValue::Pair(a, b), Ty::Travel) => {
+                        let one = a.ty() == b.ty() && matches!(a.ty(), Ty::Length | Ty::Angle);
+                        if !one {
+                            self.problem(
+                                problem(NamedWhy::Wrong {
+                                    expected: Ty::Travel,
+                                    found: b.ty(),
+                                }),
                                 g.loc,
                             );
                         }

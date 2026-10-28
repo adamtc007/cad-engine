@@ -175,7 +175,8 @@ pulley-1.groove main-drive-1.motor-groove mate :as spindle-belt                 
 
 \ §3.2 Z1: the saddle on the front way, its tongue on the way's side (two faces, normals crossing: prismatic along x).
 saddle instance :as saddle-1                                                       ( part -- instance )
-saddle-1 place :at saddle-x 0 mm way-top                                       ( instance -- instance )
+\ Z1's travel (M4): the build reads the interference at the nominal and at both ends, all it carries carried with it.
+saddle-1 place :at saddle-x 0 mm way-top :travel z1-travel-from z1-travel-to   ( instance -- instance )
 saddle-1.on-way bed-1.front-way mate :as saddle-on-way                             ( interface interface -- )
 saddle-1.tongue-side bed-1.front-way-side mate :as saddle-on-rail                  ( interface interface -- )
 

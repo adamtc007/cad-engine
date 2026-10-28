@@ -133,10 +133,14 @@ pub enum Ty {
     /// A thread's designation, ISO metric `M16x2` or trapezoidal `Tr16x4`
     /// (T6.3): only as a named value.
     Thread,
+    /// The range a freedom travels, from and to, two values of one unit:
+    /// lengths along a slide, angles about a turn (`:travel 300 mm 900 mm`,
+    /// M4): only as a named value.
+    Travel,
 }
 
 impl Ty {
-    pub(crate) const ALL: [Ty; 41] = [
+    pub(crate) const ALL: [Ty; 42] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -178,6 +182,7 @@ impl Ty {
         Ty::Element,
         Ty::Points,
         Ty::Thread,
+        Ty::Travel,
     ];
 
     pub(crate) fn name(self) -> &'static str {
@@ -223,6 +228,7 @@ impl Ty {
             Ty::Element => "element",
             Ty::Points => "[point2…]",
             Ty::Thread => "thread",
+            Ty::Travel => "travel",
         }
     }
 
@@ -298,7 +304,8 @@ impl Ty {
             | Ty::Assembly
             | Ty::Element
             | Ty::Points
-            | Ty::Thread => None,
+            | Ty::Thread
+            | Ty::Travel => None,
         }
     }
 

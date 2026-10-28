@@ -35,7 +35,8 @@
   :inputs [(instance instance)]
   :outputs [(instance instance)]
   :named [(at point3)]
-  :optional [(rotate rotation)]
+  :optional [(rotate rotation) (travel travel)]
+  ; :travel <from> <to>: the range the one freedom its mates leave it travels, in that freedom's unit (mm along a slide, deg about a turn, its nominal read as the mobility report reads it); the build's interference is read at the nominal and at both ends (ruled 2026-10-27 on cad-core-023 M4; T7.2)
   :op place
   :binds place
   :gloss "set where the instance is: its part turned :rotate about x, y or z through its own origin by an angle, then moved :at x y z"

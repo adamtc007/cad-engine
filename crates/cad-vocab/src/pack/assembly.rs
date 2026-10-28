@@ -224,6 +224,28 @@ impl Machine<'_> {
             self.board_problem(err, loc);
             return None;
         }
+        // `:travel <from> <to>` (M4): the range its freedom travels, checked
+        // against its mates once they are made (`solve_mates`)
+        let travel = named.iter().find_map(|n| match &n.value {
+            NamedValue::Pair(a, b) if n.key == "travel" => Some((*a, *b)),
+            NamedValue::Pair(..)
+            | NamedValue::Lit(_)
+            | NamedValue::Name(_)
+            | NamedValue::Names(_)
+            | NamedValue::Text(_)
+            | NamedValue::Lits(_)
+            | NamedValue::Turn(..)
+            | NamedValue::Skip => None,
+        });
+        if let Some((a, b)) = travel
+            && let (Some(from), Some(to)) = (a.value, b.value)
+        {
+            if let Err(err) = self.board.record_fact(id, InstanceFact::Travel([from, to])) {
+                self.board_problem(err, loc);
+                return None;
+            }
+            self.travels.push((id, a.ty() == Ty::Angle, loc));
+        }
         Some(vec![Value::Instance(id)])
     }
 
@@ -600,6 +622,45 @@ impl Machine<'_> {
                 if let Some(loc) = at(self, mate) {
                     self.problem(mate_problem(what, &MateRefusal::Inconsistent { why }), loc);
                 }
+            }
+        }
+        self.check_travels();
+    }
+
+    /// Each `place :travel` against the freedom its mates leave its
+    /// instance (M4): one turn, its range in degrees, or one slide, in mm;
+    /// a locked one travels as a free one (the sweep moves it).
+    fn check_travels(&mut self) {
+        let tree = self.board.mobility();
+        for (id, angle, loc) in self.travels.clone() {
+            let instance = self
+                .board
+                .get(id)
+                .map(|i| i.name().to_owned())
+                .unwrap_or_default();
+            let m = tree.iter().find(|m| m.instance() == id);
+            let free = m
+                .map(cad_board::api::assembly::Mobility::freedoms)
+                .unwrap_or_default();
+            let why = match (
+                m.and_then(cad_board::api::assembly::Mobility::parent),
+                free.as_slice(),
+            ) {
+                (None, _) => Some("it is grounded, or the first of its group".to_owned()),
+                (Some(_), [one]) if one.starts_with("about") && !angle => Some(format!(
+                    "its freedom is a turn ({one}): its range is in deg"
+                )),
+                (Some(_), [one]) if one.starts_with("along") && angle => Some(format!(
+                    "its freedom is a slide ({one}): its range is in mm"
+                )),
+                (Some(_), [_]) => None,
+                (Some(_), more) => Some(format!(
+                    "its mates leave it {} freedoms, not one",
+                    more.len()
+                )),
+            };
+            if let Some(why) = why {
+                self.problem(ProblemKind::Travel { instance, why }, loc);
             }
         }
     }

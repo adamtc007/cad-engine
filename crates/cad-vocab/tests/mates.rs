@@ -572,3 +572,50 @@ housing-1 ground
     let r = mates("strip-1 interface row housing-1 interface feet mate :as across\n");
     assert_eq!(codes(&r), ["C0068"], "{:?}", r.problems());
 }
+
+/// `place :travel <from> <to>` (M4, T7.2): the range of the one freedom an
+/// instance's mates leave it, in its unit — deg about a turn, mm along a
+/// slide — recorded on the board for the build's sweep; a range in the other
+/// unit, or on an instance whose mates leave it more than one freedom, is
+/// refused (C0091). Before it no source line could ask for a sweep.
+#[test]
+fn a_travel_is_the_range_of_the_one_freedom_its_mates_leave() {
+    let src = |travel: &str| {
+        format!(
+            "tbd part :as base :envelope 100 mm 100 mm 20 mm
+base expose :kind bore :nominal Ø20 mm :as pivot
+base expose :kind face :as top
+tbd part :as arm :envelope 200 mm 40 mm 20 mm
+arm expose :kind journal :nominal Ø20 mm :as pin
+arm expose :kind face :as under
+base instance :as base-1
+base-1 ground
+arm instance :as arm-1
+arm-1 place :at 0 mm 0 mm 20 mm {travel}
+arm-1.pin base-1.pivot mate :as arm-on-pin
+arm-1.under base-1.top mate :as arm-seated
+"
+        )
+    };
+    let r = check(&src(":travel -45 deg 90 deg"), &lexicon());
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let arm = r
+        .board()
+        .iter::<InstanceId>()
+        .into_iter()
+        .find_map(|i| r.board().get(i).filter(|i| i.name() == "arm-1").cloned())
+        .unwrap();
+    assert_eq!(arm.travel(), Some([-45.0, 90.0]));
+    let r = check(&src(":travel 0 mm 90 mm"), &lexicon());
+    assert_eq!(codes(&r), ["C0091"], "{:?}", r.problems());
+    assert!(
+        r.problems()[0]
+            .kind
+            .message()
+            .contains("its range is in deg"),
+        "{}",
+        r.problems()[0].kind.message()
+    );
+    let r = check(&src(":travel 0 mm 90 deg"), &lexicon());
+    assert!(!r.is_clean());
+}

@@ -222,6 +222,9 @@ pub cad_vocab::api::check::ProblemKind::StrayText(alloc::string::String)
 pub cad_vocab::api::check::ProblemKind::TooManyInputs
 pub cad_vocab::api::check::ProblemKind::TooManyInputs::count: usize
 pub cad_vocab::api::check::ProblemKind::TooManyInputs::word: alloc::string::String
+pub cad_vocab::api::check::ProblemKind::Travel
+pub cad_vocab::api::check::ProblemKind::Travel::instance: alloc::string::String
+pub cad_vocab::api::check::ProblemKind::Travel::why: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::TypeMismatch
 pub cad_vocab::api::check::ProblemKind::TypeMismatch::expected: cad_vocab::api::read::Ty
 pub cad_vocab::api::check::ProblemKind::TypeMismatch::found: cad_vocab::api::read::Ty
@@ -637,6 +640,7 @@ pub cad_vocab::api::read::Ty::Solid
 pub cad_vocab::api::read::Ty::Terminator
 pub cad_vocab::api::read::Ty::Text
 pub cad_vocab::api::read::Ty::Thread
+pub cad_vocab::api::read::Ty::Travel
 pub cad_vocab::api::read::Ty::View
 pub cad_vocab::api::read::Ty::Views
 impl core::clone::Clone for cad_vocab::api::read::Ty

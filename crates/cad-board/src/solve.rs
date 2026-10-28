@@ -721,17 +721,31 @@ impl Board {
         joint: Option<MateKind>,
         line: Option<Vec3>,
     ) -> Option<String> {
+        let round = |v: f64| (v * 1000.0).round() / 1000.0 + 0.0;
+        let (v, unit) = self.nominal_value(parent, child, joint?, line)?;
+        Some(format!("{} {unit}", round(v)))
+    }
+
+    /// As [`nominal`](Board::nominal), the number and its unit (`deg`, `mm`).
+    fn nominal_value(
+        &self,
+        parent: InstanceId,
+        child: InstanceId,
+        joint: MateKind,
+        line: Option<Vec3>,
+    ) -> Option<(f64, &'static str)> {
         let at = |i: InstanceId| {
             self.get(i)
                 .filter(|i| i.grounded() || i.placed() || i.solved())
                 .map(crate::assembly::Instance::placement)
         };
         let (p, c) = (at(parent)?, at(child)?);
-        let round = |v: f64| (v * 1000.0).round() / 1000.0 + 0.0;
-        let Some(n) = line.and_then(unit) else {
+        // the line read one way whichever way its faces' normals cross: its
+        // first clear component positive, as a cone's axis is
+        let Some(n) = line.and_then(unit).map(crate::assembly::signed) else {
             // an axis not known yet (a tbd's): the turn between the two
             // placements, its size; a slide's distance needs its line
-            if joint? != MateKind::Revolute {
+            if joint != MateKind::Revolute {
                 return None;
             }
             let (pm, cm) = (of_placement(&p), of_placement(&c));
@@ -741,9 +755,9 @@ impl Board {
                 .flat_map(|(a, b)| a.iter().zip(b.iter()).map(|(x, y)| x * y))
                 .sum();
             let angle = ((trace - 1.0) / 2.0).clamp(-1.0, 1.0).acos();
-            return Some(format!("{} deg", round(angle.to_degrees())));
+            return Some((angle.to_degrees(), "deg"));
         };
-        match joint? {
+        match joint {
             MateKind::Revolute => {
                 // a direction square to the axis, as each placement turns it
                 let u = unit(across(
@@ -755,12 +769,9 @@ impl Board {
                     n,
                 ))?;
                 let (pu, cu) = (apply(of_placement(&p), u), apply(of_placement(&c), u));
-                Some(format!(
-                    "{} deg",
-                    round(angle_about(pu, cu, n).to_degrees())
-                ))
+                Some((angle_about(pu, cu, n).to_degrees(), "deg"))
             }
-            MateKind::Prismatic => Some(format!("{} mm", round(dot(sub(c.at(), p.at()), n)))),
+            MateKind::Prismatic => Some((dot(sub(c.at(), p.at()), n), "mm")),
             MateKind::Fixed
             | MateKind::Cylindrical
             | MateKind::Planar
@@ -768,6 +779,97 @@ impl Board {
             | MateKind::Ball
             | MateKind::PointOnPlane => None,
         }
+    }
+
+    /// A point on the axis a revolute joint turns about, where its parent
+    /// is placed and its interfaces resolved.
+    fn pivot(&self, parent: InstanceId, mates: &[MateId]) -> Option<Vec3> {
+        let p = self.get(parent)?;
+        mates
+            .iter()
+            .filter_map(|m| self.get(*m))
+            .flat_map(|m| m.ends())
+            .filter(|e| e.instance() == parent)
+            .filter_map(|e| {
+                site(
+                    e.interface().geometry.as_ref()?,
+                    of_placement(&p.placement()),
+                    p.placement().at(),
+                )
+            })
+            .find_map(|s| match s {
+                Site::Axis { point, .. } | Site::Cone { point, .. } => Some(point),
+                Site::Plane { .. } | Site::Holes { .. } => None,
+            })
+    }
+
+    /// The board with `instance` moved along its one freedom (a turn or a
+    /// slide, locked or not) to `end`, in the freedom's unit (degrees about
+    /// the turn, mm along the slide, as its nominal is read), and every
+    /// instance mated beyond it moved with it, rigidly: the board a travel's
+    /// end is built from (`place :travel`, M4). Why not, where its mates
+    /// leave it no one freedom, or its line is not known until its parts
+    /// are made.
+    pub fn swept(&self, instance: InstanceId, end: f64) -> Result<Board, String> {
+        let tree = self.mobility();
+        let m = tree
+            .iter()
+            .find(|m| m.instance() == instance)
+            .ok_or("it is in no mate tree")?;
+        let parent = m
+            .parent()
+            .ok_or("it is grounded, or the first of its group: no freedom travels")?;
+        let joint = match m.joint {
+            Some(j @ (MateKind::Revolute | MateKind::Prismatic)) => j,
+            Some(_) | None => {
+                return Err("its mates leave it no one turn or slide to travel".to_owned());
+            }
+        };
+        let n = m
+            .line
+            .and_then(unit)
+            .map(crate::assembly::signed)
+            .ok_or("its freedom's line is not known until its parts are made")?;
+        let (nominal, _) = self
+            .nominal_value(parent, instance, joint, Some(n))
+            .ok_or("it is not placed yet")?;
+        let delta = end - nominal;
+        let (turn_by, pivot, shift) = match joint {
+            MateKind::Revolute => (
+                turn(n, delta.to_radians()),
+                self.pivot(parent, m.mates())
+                    .ok_or("its axis is not known until its parts are made")?,
+                [0.0; 3],
+            ),
+            MateKind::Prismatic
+            | MateKind::Fixed
+            | MateKind::Cylindrical
+            | MateKind::Planar
+            | MateKind::Screw
+            | MateKind::Ball
+            | MateKind::PointOnPlane => (IDENTITY, [0.0; 3], scale(n, delta)),
+        };
+        // it, and each instance whose parent moves, in the tree's order
+        let mut moving = vec![instance];
+        for t in &tree {
+            if t.parent().is_some_and(|p| moving.contains(&p)) && !moving.contains(&t.instance()) {
+                moving.push(t.instance());
+            }
+        }
+        let mut b = self.clone();
+        for id in moving {
+            let Some(i) = self.get(id) else { continue };
+            let p = i.placement();
+            let at = add(add(apply(turn_by, sub(p.at(), pivot)), pivot), shift);
+            let moved = to_placement(compose(turn_by, of_placement(&p)), at);
+            let fact = if i.placed() {
+                Fact::Placement(moved)
+            } else {
+                Fact::Placed(moved)
+            };
+            b.table.record_fact(id.key(), fact);
+        }
+        Ok(b)
     }
 
     /// The mates on a pair its joint counts: all but a second journal on the
@@ -2665,5 +2767,47 @@ mod tests {
             b.verify(lock),
             Some(Verification::Inconsistent(_))
         ));
+    }
+
+    /// The sweep's board (M4, T7.2): an instance moved along its one turn to
+    /// a travel's end, from the nominal its place gives, what is mated
+    /// beyond it carried (here nothing); refused where its mates leave it
+    /// no one freedom.
+    #[test]
+    fn a_turn_is_swept_to_its_travels_end_about_its_axis() {
+        let mut b = Board::new();
+        let slide = made(
+            &mut b,
+            "slide",
+            vec![
+                journal("socket", InterfaceKind::Bore, [60.0, 40.0, 0.0]),
+                plane("seat", [60.0, 40.0, 60.0], [0.0, 0.0, 1.0]),
+            ],
+            [120.0, 80.0, 60.0],
+        );
+        let disc = made(
+            &mut b,
+            "disc",
+            vec![
+                journal("nose", InterfaceKind::Journal, [60.0, 40.0, -60.0]),
+                plane("face", [60.0, 40.0, 0.0], [0.0, 0.0, -1.0]),
+            ],
+            [120.0, 80.0, 15.0],
+        );
+        let s = b.add_instance("slide-1", slide).unwrap();
+        let t = b.add_instance("table-1", disc).unwrap();
+        b.record_fact(s, InstanceFact::Ground).unwrap();
+        mate(&mut b, "on-nose", (t, "nose"), (s, "socket"));
+        mate(&mut b, "seated", (t, "face"), (s, "seat"));
+        b.solve().unwrap();
+        let quarter = b.swept(t, 90.0).unwrap();
+        assert_eq!(
+            quarter.get(t).unwrap().placement(),
+            Placement::new([100.0, -20.0, 60.0], [0.0, 0.0, 1.0], 90.0)
+        );
+        assert_eq!(
+            b.swept(s, 10.0).err().as_deref(),
+            Some("it is grounded, or the first of its group: no freedom travels")
+        );
     }
 }

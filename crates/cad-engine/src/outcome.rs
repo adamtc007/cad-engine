@@ -340,6 +340,21 @@ pub struct AssemblyFacts {
     pub balloons: Vec<BalloonFacts>,
     /// The bill tables its drawing draws, each at the size the kernel draws it.
     pub tables: Vec<TableFacts>,
+    /// Each end of each `place :travel` (M4, T7.2): the assembly built with
+    /// the instance there, what moves with it moved, and what interferes.
+    pub travel: Vec<TravelFacts>,
+}
+
+/// One end of a freedom's travel (`place :travel`, M4): the instance, the
+/// end (in its freedom's unit, mm or deg), and the pairs whose shapes have
+/// volume in common there, as the kernel read them; or why it was not built
+/// there (its line not known until its parts are made, a build refused).
+#[derive(Clone, Debug, PartialEq)]
+pub struct TravelFacts {
+    pub instance: String,
+    pub at: f64,
+    pub interferes: Vec<(String, String)>,
+    pub not_swept: Option<String>,
 }
 
 /// A bill of materials table on an assembly drawing (cad-core-021 ruling 2):

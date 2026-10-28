@@ -239,6 +239,9 @@ pub enum Fact {
     Ground,
     /// Where the mate solver placed the instance.
     Placed(Placement),
+    /// The range its one freedom travels, from and to, in the freedom's
+    /// unit (mm along a slide, degrees about a turn): `place :travel` (M4).
+    Travel([f64; 2]),
     /// A point of a section's cut plane, placed after its word: a plane
     /// from an instance's interface, once the mates have placed it (T5.0).
     SectionPlane(crate::topology::Vec3),
@@ -289,6 +292,7 @@ impl core::Fact for Fact {
             Fact::Settled(_) => 17,
             Fact::BalloonPlaced(..) => 18,
             Fact::BalloonReported(..) => 19,
+            Fact::Travel(_) => 20,
         }
     }
 
@@ -317,6 +321,7 @@ impl core::Fact for Fact {
             | Fact::Pending(_)
             | Fact::TitleBlock(_)
             | Fact::Placement(_)
+            | Fact::Travel(_)
             | Fact::Ground
             | Fact::Items(_)
             | Fact::Settled(_) => Tier::Source,
@@ -342,6 +347,7 @@ impl core::Fact for Fact {
                 i.placed = true;
             }
             (Record::Instance(i), Fact::Ground) => i.grounded = true,
+            (Record::Instance(i), Fact::Travel(t)) => i.travel = Some(t),
             (Record::Instance(i), Fact::Placed(p)) => {
                 i.placement = p;
                 i.solved = true;

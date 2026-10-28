@@ -45,7 +45,7 @@ use crate::kernel::Kernel;
 use crate::outcome::{
     AssemblyDofFacts, AssemblyFacts, BalloonFacts, ExportFacts, Failure, InstanceDofFacts,
     InstanceFacts, InterferenceFacts, KernelFacts, LivenessFacts, MateFacts, Outcome, Status,
-    TableFacts, dimensions, interfaces,
+    TableFacts, TravelFacts, dimensions, interfaces,
 };
 use crate::parts::{part_dir, part_facts, sub_facts};
 use crate::rehearse::rehearse;
@@ -286,6 +286,41 @@ pub(crate) fn build(
         match read(rep.board(), &asm, &report) {
             Ok((instances, mut assembly)) => {
                 let k = facts_of(&instances, &assembly, &report);
+                // each travel's two ends (M4): the board swept there, built
+                // under a document of its own (the nominal's is the one the
+                // sheets are drawn from), its interference read
+                for id in rep.board().iter::<InstanceId>() {
+                    let Some((name, [from, to])) = rep
+                        .board()
+                        .get(id)
+                        .and_then(|i| Some((i.name().to_owned(), i.travel()?)))
+                    else {
+                        continue;
+                    };
+                    for (end, at) in [("from", from), ("to", to)] {
+                        let swept = rep.board().swept(id, at).and_then(|b| {
+                            let mut a = lower_assembly(&b, rep.program(), &documents)
+                                .map_err(|e| format!("{e:?}"))?;
+                            a.name = format!("{}-travel-{name}-{end}", a.name);
+                            a.drawing = Default::default();
+                            let r = counted
+                                .run_assembly(&a, out_dir)
+                                .map_err(|e| e.to_string())?;
+                            let (_, f) = read(&b, &a, &r).map_err(|f| format!("{f:?}"))?;
+                            Ok(f.interference
+                                .into_iter()
+                                .filter(|i| i.interferes)
+                                .map(|i| (i.a, i.b))
+                                .collect())
+                        });
+                        assembly.travel.push(TravelFacts {
+                            instance: name.clone(),
+                            at,
+                            interferes: swept.clone().unwrap_or_default(),
+                            not_swept: swept.err(),
+                        });
+                    }
+                }
                 if !asm.drawing.pages.is_empty() {
                     match read_drawing(rep.board(), &asm, &report, out_dir, kernel) {
                         Ok(d) => drawn = d,
@@ -1015,6 +1050,7 @@ fn read(
                     .map(|b| b.items().to_vec()),
                 balloons: Vec::new(),
                 tables: Vec::new(),
+                travel: Vec::new(),
             },
         ))
     } else {
