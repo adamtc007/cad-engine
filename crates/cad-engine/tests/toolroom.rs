@@ -27,7 +27,8 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
     assert_eq!((a.dof.instances, a.dof.grounded), (17, 1));
     // the cassettes in the receiver: taper and face, fixed (A7, the -R2's
     // receiver: 80, 16 while the register was a journal in a bore)
-    assert_eq!((a.dof.removed, a.dof.mobility), (82, 14));
+    // the holders on their dowel pairs, fixed (S3: 82, 14 before)
+    assert_eq!((a.dof.removed, a.dof.mobility), (84, 12));
     let one = |n: &str| {
         a.dof
             .each
@@ -46,13 +47,15 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
     for n in ["spindle-1", "table-1", "huron-output-1"] {
         assert_eq!(one(n), (1, turn.clone(), true), "{n}");
     }
-    // fixed: face and bolts
+    // fixed: face and bolts; taper and face; face and a dowel pair
     for n in [
         "headstock-1",
         "carrier-1",
         "common-1",
         "qsm-1",
         "large-wheel-1",
+        "radford-1",
+        "huron-base-1",
     ] {
         assert_eq!(one(n).0, 0, "{n}");
     }
@@ -136,4 +139,31 @@ fn a_face_sketchs_axes_are_served_in_the_outline() {
     // on the XY plane the axes are the part's own: nothing to say
     let xy = t.text("block-outline").unwrap();
     assert!(!xy.lines().next().unwrap().contains("u="), "{xy}");
+}
+
+/// P7 (cad-core-023, the dowel-pair row's depth): a pin pressed in its bore
+/// with its end on the bore's floor is fixed at that depth, not where it was
+/// drawn (each pin was 1570.8 mm³ into the bed before); the holder's face
+/// and clamps on the table hold it, its pins verified Consistent.
+#[test]
+fn the_made_assemblys_pins_are_pressed_home_on_their_bores_floors() {
+    let path = Path::new("../../examples").join("toolroom-lathe/toolroom-lathe-made.cad");
+    let out = Path::new("target/engine-out/toolroom/made");
+    let _ = std::fs::remove_dir_all(out);
+    let o = build_file(&path, out);
+    assert!(o.failures().is_empty(), "{:?}", o.failures());
+    let a = o.assembly().expect("the made assembly's facts");
+    let state = |n: &str| a.mates.iter().find(|m| m.name == n).unwrap().state;
+    for n in ["fp1-round-home", "fp1-relieved-home"] {
+        assert_eq!(state(n), "solved", "{n}");
+    }
+    for n in ["radford-located", "radford-oriented"] {
+        assert_eq!(state(n), "consistent", "{n}");
+    }
+    let pins: Vec<_> = a
+        .interference
+        .iter()
+        .filter(|i| i.interferes && (i.a.ends_with("-pin") || i.b.ends_with("-pin")))
+        .collect();
+    assert!(pins.is_empty(), "{pins:?}");
 }

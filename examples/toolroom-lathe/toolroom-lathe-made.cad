@@ -60,8 +60,10 @@ flush-1.mount-bolts table-1.table-studs mate :as flush-bolted              ( int
 \ dowel and the relieved one (pins pressed in the table), tertiary the clamps.
 dowel instance :as fp1-round-pin                                           ( part -- instance )
 fp1-round-pin.pin-journal flush-1.fp1-dowel-round pressed :as fp1-round-pressed  ( interface interface -- )
+fp1-round-pin.pin-end flush-1.fp1-round-floor mate :as fp1-round-home        ( interface interface -- )
 dowel instance :as fp1-relieved-pin                                        ( part -- instance )
 fp1-relieved-pin.pin-journal flush-1.fp1-dowel-relieved pressed :as fp1-relieved-pressed  ( interface interface -- )
+fp1-relieved-pin.pin-end flush-1.fp1-relieved-floor mate :as fp1-relieved-home  ( interface interface -- )
 radford-holder instance :as radford-1                                      ( part -- instance )
 radford-1.seat flush-1.flush-table mate :as radford-seated                 ( interface interface -- )
 radford-1.dowel-round fp1-round-pin.pin-journal mate :as radford-located   ( interface interface -- )

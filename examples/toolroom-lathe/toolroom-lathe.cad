@@ -211,18 +211,18 @@ radford-holder instance :as radford-1                                           
 radford-1 place :at fp1-x fp-y table-top                                            ( instance -- instance )
 radford-1.seat table-1.flush-table mate :as radford-seated                         ( interface interface -- )
 radford-1.dowel-round table-1.fp1-dowel-round mate :as radford-located             ( interface interface -- )
-\ ;; GAP: radford-1.dowel-relieved table-1.fp1-dowel-relieved relieved :as radford-oriented — §5.5 "one round dowel
-\ ;;      and one relieved or diamond dowel": a pin that takes only the turn about the round one (1 freedom).
-\ ;; WAITS T7.1, the dowel-pair row (S3; C0069 today, 11 on one pair): radford-1.dowel-relieved table-1.fp1-dowel-relieved mate :as radford-oriented
-\ ;; WAITS T7.1, the dowel-pair row's clamp clause (S3; C0069 today, 12): radford-1.clamps table-1.fp1-clamps mate :as radford-clamped
+\ §5.5 "one round dowel and one relieved or diamond dowel": the dowel-pair row (T7.1, cad-core-023 S3) — the round
+\ pin locates, the relieved pin takes the turn about it (face and two pins: fixed); the clamps, after them, verified.
+radford-1.dowel-relieved table-1.fp1-dowel-relieved mate :as radford-oriented      ( interface interface -- )
+radford-1.clamps table-1.fp1-clamps mate :as radford-clamped                       ( interface interface -- )
 
 \ §5.8 the Huron holder on footprint 2, the same datum stack; then the tilt (swivel faces about the pivot: revolute).
 huron-base instance :as huron-base-1                                               ( part -- instance )
 huron-base-1 place :at fp2-x fp-y table-top                                         ( instance -- instance )
 huron-base-1.seat table-1.flush-table mate :as huron-seated                        ( interface interface -- )
 huron-base-1.dowel-round table-1.fp2-dowel-round mate :as huron-located            ( interface interface -- )
-\ ;; WAITS T7.1, the dowel-pair row (S3; C0069 today, 11 on one pair): huron-base-1.dowel-relieved table-1.fp2-dowel-relieved mate :as huron-oriented
-\ ;; WAITS T7.1, the dowel-pair row's clamp clause (S3; C0069 today, 12): huron-base-1.clamps table-1.fp2-clamps mate :as huron-clamped
+huron-base-1.dowel-relieved table-1.fp2-dowel-relieved mate :as huron-oriented     ( interface interface -- )
+huron-base-1.clamps table-1.fp2-clamps mate :as huron-clamped                      ( interface interface -- )
 huron-output instance :as huron-output-1                                           ( part -- instance )
 huron-output-1 place :at huron-output-x fp-y huron-output-z :rotate x 90 deg        ( instance -- instance )
 huron-output-1.swivel-pivot huron-base-1.swivel-pivot mate :as tilt-pivot          ( interface interface -- )

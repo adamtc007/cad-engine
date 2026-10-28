@@ -53,6 +53,9 @@ pub(crate) enum Lie {
     Along,
     /// Square to it: a face across an axis (revolute), or two faces parallel.
     Square,
+    /// Two axes parallel, square to the face and apart: a dowel pair, the
+    /// second pin taking the turn about the first (cad-core-023 S3).
+    Apart,
     /// Not known yet: a tbd part's, or a part not built.
     Unknown,
 }
@@ -99,6 +102,7 @@ pub(crate) fn lie(mates: &[&Mate]) -> Lie {
             (Some(_), Some(_), Some(_)) => Lie::Square,
             _ => Lie::Unknown,
         },
+        three @ [_, _, _] => dowels(three),
         [a, b] => match (normal(a), normal(b)) {
             (Some(x), Some(y)) => {
                 let both_planes = matches!(
@@ -113,6 +117,32 @@ pub(crate) fn lie(mates: &[&Mate]) -> Lie {
             (None, _) | (_, None) => Lie::Unknown,
         },
         _ => Lie::Unknown,
+    }
+}
+
+/// How a face and two journals lie (the dowel pair, cad-core-023 S3): the
+/// axes parallel, square to the face and apart; on one line, or crossing,
+/// no pair of dowels.
+fn dowels(gs: &[InterfaceGeometry]) -> Lie {
+    let mut faces = Vec::new();
+    let mut axes = Vec::new();
+    for g in gs {
+        match g {
+            InterfaceGeometry::Plane(p) => faces.push(p.normal),
+            InterfaceGeometry::Cylinder(c) => axes.push((c.point, c.direction)),
+            InterfaceGeometry::Cone(_) | InterfaceGeometry::Holes(_) => return Lie::Unknown,
+        }
+    }
+    let ([n], [(p, d), (q, e)]) = (faces.as_slice(), axes.as_slice()) else {
+        return Lie::Unknown;
+    };
+    let (Some(n), Some(d), Some(e)) = (unit(*n), unit(*d), unit(*e)) else {
+        return Lie::Unknown;
+    };
+    if parallel(d, e) && parallel(n, d) && length(across(sub(*q, *p), d)) > VERIFY_TOL {
+        Lie::Apart
+    } else {
+        Lie::Square
     }
 }
 
@@ -144,6 +174,17 @@ pub(crate) fn joint(matings: &[Mating], lie: Lie) -> Result<MateKind, Combine> {
         // S4); the face along the cone's axis is no flange
         _ if face_and(Tapers) && lie != Lie::Along => return Ok(MateKind::Fixed),
         _ if face_and(BoltPatterns) || face_and(BoltCircles) => return Ok(MateKind::Fixed),
+        // a dowel pair on its face (cad-core-023 S3, ruled 2026-10-27): the
+        // round pin locates, the relieved pin takes the turn about it, fixed;
+        // a clamp layout after it is a further fastening, verified. Not known
+        // yet, the row's reading, met or refused when placed
+        _ if matings.len() == 3
+            && matings.iter().filter(|m| **m == FaceOnFace).count() == 1
+            && matings.iter().filter(|m| **m == JournalInBore).count() == 2
+            && matches!(lie, Lie::Apart | Lie::Unknown) =>
+        {
+            return Ok(MateKind::Fixed);
+        }
         // a journal pressed in against a shoulder: the face locates it along
         // the axis, and it is fixed either way
         _ if face_and(Pressed) => return Ok(MateKind::Fixed),
@@ -1001,6 +1042,8 @@ fn place_pair(ends: &[(Site, InterfaceGeometry)]) -> Result<(Mat, Vec3), MateRef
     // each mate's two sites: the parent's placed, the child's in its own frame
     let mut faces: Vec<(Vec3, Vec3, Vec3, Vec3)> = Vec::new();
     let mut axis: Option<(Vec3, Vec3, Vec3, Vec3)> = None;
+    // a second axis: a dowel pair's relieved pin, the first the round one
+    let mut relieved: Option<(Vec3, Vec3, Vec3, Vec3)> = None;
     // the axis is a cone's: it narrows the way its seat does, and its gauge
     // line meets the seat's, unless a flange face says where along it
     let mut cone = false;
@@ -1011,7 +1054,12 @@ fn place_pair(ends: &[(Site, InterfaceGeometry)]) -> Result<(Mat, Vec3), MateRef
                 faces.push((*origin, *normal, c.origin, c.normal));
             }
             (Site::Axis { point, direction }, InterfaceGeometry::Cylinder(c)) => {
-                axis = Some((*point, *direction, c.point, c.direction));
+                let this = Some((*point, *direction, c.point, c.direction));
+                if axis.is_none() {
+                    axis = this;
+                } else {
+                    relieved = this;
+                }
             }
             (Site::Cone { point, direction }, InterfaceGeometry::Cone(c)) => {
                 axis = Some((*point, *direction, c.point, c.direction));
@@ -1194,6 +1242,30 @@ fn place_pair(ends: &[(Site, InterfaceGeometry)]) -> Result<(Mat, Vec3), MateRef
             at = sub(at, scale(f.1, gap(at, f)));
         }
         (None, _) => {}
+    }
+    // a dowel pair: the turn about the round pin that brings the relieved
+    // one onto its bore's axis (cad-core-023 S3)
+    if let (Some((round, direction, ..)), Some((point, other, p, _))) = (axis, relieved) {
+        if !parallel(direction, other) {
+            return Err(unmet(
+                "the two dowels' bores are not parallel: a dowel pair is two pins square to one face",
+            ));
+        }
+        let placed = add(apply(m, p), at);
+        let (u, w) = (
+            across(sub(placed, round), direction),
+            across(sub(point, round), direction),
+        );
+        if (length(u) - length(w)).abs() > VERIFY_TOL {
+            return Err(unmet(format!(
+                "the relieved pin is {:.3} mm from the round one, and its bore {:.3} mm",
+                length(u),
+                length(w)
+            )));
+        }
+        let spin = turn(direction, angle_about(u, w, direction));
+        m = compose(spin, m);
+        at = add(round, apply(spin, sub(at, round)));
     }
     Ok((m, at))
 }
@@ -2063,6 +2135,72 @@ mod tests {
         assert_eq!(free(&b, p), (0, Vec::new()));
         b.solve().unwrap();
         assert_eq!(b.get(p).unwrap().placement().at(), [0.0, 0.0, 0.0]);
+    }
+
+    /// The dowel-pair row (cad-core-023 S3, ruled 2026-10-27): a holder on
+    /// its seat face, a round pin in its bore and a relieved one in the
+    /// other, the pins square to the face and apart: fixed. The face and
+    /// the round pin place it as a revolute would; the relieved pin turns it
+    /// about the round one onto its bore (drawn here a quarter turn off). A
+    /// pin pitch its bores do not have is refused when placed.
+    #[test]
+    fn a_dowel_pair_on_its_face_fixes_the_holder_the_relieved_pin_taking_the_turn() {
+        let doweled = |b: &mut Board, pitch: f64| {
+            let table = made(
+                b,
+                "table",
+                vec![
+                    plane("top", [0.0, 0.0, 30.0], [0.0, 0.0, 1.0]),
+                    journal("round-bore", InterfaceKind::Bore, [-70.0, 0.0, 30.0]),
+                    journal("relieved-bore", InterfaceKind::Bore, [-30.0, 0.0, 30.0]),
+                ],
+                [320.0, 320.0, 30.0],
+            );
+            // drawn with its pins along y: the relieved pin a quarter turn off
+            let holder = made(
+                b,
+                "holder",
+                vec![
+                    plane("seat", [0.0, 0.0, 0.0], [0.0, 0.0, -1.0]),
+                    journal("round-pin", InterfaceKind::Journal, [0.0, 0.0, 0.0]),
+                    journal("relieved-pin", InterfaceKind::Journal, [0.0, pitch, 0.0]),
+                ],
+                [80.0, 90.0, 70.0],
+            );
+            let t = b.add_instance("table-1", table).unwrap();
+            let h = b.add_instance("holder-1", holder).unwrap();
+            b.record_fact(t, InstanceFact::Ground).unwrap();
+            mate(b, "seated", (h, "seat"), (t, "top"));
+            mate(b, "located", (h, "round-pin"), (t, "round-bore"));
+            mate(b, "oriented", (h, "relieved-pin"), (t, "relieved-bore"));
+            h
+        };
+        let mut b = Board::new();
+        let h = doweled(&mut b, 40.0);
+        assert_eq!(free(&b, h), (0, Vec::new()));
+        b.solve().unwrap();
+        let p = b.get(h).unwrap().placement();
+        let m = of_placement(&p);
+        let at = |v: Vec3| add(apply(m, v), p.at());
+        let near = |a: Vec3, b: Vec3| length(sub(a, b)) < 1e-9;
+        assert!(near(at([0.0, 0.0, 0.0]), [-70.0, 0.0, 30.0]), "{p:?}");
+        assert!(near(at([0.0, 40.0, 0.0]), [-30.0, 0.0, 30.0]), "{p:?}");
+        assert!(b.redundant_mates().is_empty(), "the three placed it");
+        // the pins 41 apart over bores 40 apart: refused when placed
+        let mut b = Board::new();
+        doweled(&mut b, 41.0);
+        let (m, why) = b.solve().unwrap_err();
+        assert_eq!(b.get(m).unwrap().name(), "seated");
+        assert!(
+            matches!(&why, MateRefusal::Unmet { why } if why.contains("41.000")),
+            "{why:?}"
+        );
+        // a pin on the round one's axis is no pair: more than six
+        use Mating::*;
+        let pair = [FaceOnFace, JournalInBore, JournalInBore];
+        assert_eq!(joint(&pair, Lie::Apart), Ok(MateKind::Fixed));
+        assert_eq!(joint(&pair, Lie::Unknown), Ok(MateKind::Fixed));
+        assert_eq!(joint(&pair, Lie::Square), Err(Combine::Over(11)));
     }
 
     /// The belt row (cad-core-015 ruling 1, T6.5): two shafts each turning
