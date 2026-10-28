@@ -80,3 +80,11 @@ The brief read section by section against the 80 words, the interface kinds (jou
 4. **OQ4: A1–A14 are the owner's**; each is one line in `brief.cad` whose conformance diff lists what it moves — A4, A5, A6 before T7.2.
 5. **OQ5: `--corpus t6` on the demos stage** in the next item that touches the gate (T7.1).
 
+## Rulings on cad-core-025 (2026-10-28) — a STOP at the box after step 1; "go" given
+
+Step 1 landed (`81641bf`): `:kind taper`, the D1-3 nose Resolved. The stop was right; the gate's three hours were a loaded machine (rebooted since), not the gate. Deviations 1–5 accepted; 3 (`:angle` in `Layout::Cone`, the belt row's precedent) ratified.
+1. **OQ1: the session is right** — `:angle` is the included angle; D1 is 14.25° included (7°7′30″ a side); the owner's pack comment corrected (this commit).
+2. **OQ2 (A7): a taper**, §5.9's "embrace over useful length"; `receiver-taper-angle 14.25 deg` a tbd `let` at the D1 proportion until the owner sets it (brief.cad, this commit). The owner may overrule in one line.
+3. **OQ3: go** — `cad-core-025-R2`: the receiver as a taper (finding 1: a cone socket along z needs P3's face-sketch axes — do step 5 before the receiver, or re-frame `carrier-body.cad` and say which), then steps 2–9, the re-record, check-item.
+4. Finding 1 is carried to T7.2's entry (the D1-6 socket in the cross-slide).
+

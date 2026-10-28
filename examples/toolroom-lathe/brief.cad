@@ -70,7 +70,8 @@ let tilt-radial 0 deg                \ §5.8 a principal working position: radia
 let tilt-axial 90 deg                \ §5.8 a principal working position: axial ;; tbd A9, A10
 let carrier-bolt-pcd Ø140 mm         \ §5.8 the carrier on the output body ;; tbd
 let carrier-bolt-count 6 off              \ ;; tbd
-let receiver-register-dia Ø80 mm         \ §5.9 "a large concentric pilot or taper" ;; tbd A7 (pilot, or taper?)
+let receiver-register-dia Ø80 mm         \ §5.9 "a large concentric pilot or taper" ;; A7 ruled 2026-10-28: a taper (§5.9 "embrace over useful length")
+let receiver-taper-angle 14.25 deg       \ §5.9 the receiver's taper, included; the D1 proportion until the owner says otherwise ;; tbd A7 (angle)
 let receiver-face-dia Ø120 mm            \ §5.9 "a broad ground face" ;; tbd
 let retention-pcd Ø124 mm            \ §5.9 "high-force axial retention" ;; tbd
 let retention-bolt-count 4 off            \ ;; tbd
