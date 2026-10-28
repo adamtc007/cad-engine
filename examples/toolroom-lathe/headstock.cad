@@ -2,9 +2,10 @@
 \ wrap-around — a base plate, two cheeks carrying the spindle's plain bearings, front and rear walls joining them —
 \ the bearing line-bored through both cheeks at 160 above the base (150 over the ways, the strips 10 proud of the
 \ seat). Frame: x along the spindle from its tail, y across from the front, z up from the base.
-\ ;; GAP: line-bored in situ after fabrication: `machined` (§3.1); written as one pocket through both cheeks.
-\ ;; LOST C0041 at build with the nose cheek flush with the base's end (x 260 to 300): its right face fuses with the
-\ ;;      base plate's (the coplanar-merge row); the cheek is set 5 in from the end (x 255 to 295) to be said at all.
+\ ;; GAP: line-bored in situ after fabrication: `machined` (§3.1); written as one cut through both cheeks.
+\ The nose cheek is flush with the base's end (x 260 to 300), its face fused with the base's: the coplanar-merge row
+\ (P1) resolves it and says so (T7.1; set 5 in before it). The bore is placed from a datum, not from that face's
+\ centre (150 up the fused face, not 160: cad-core-025-R2 finding 1).
 library "brief.cad"                                                 ( -- )
 library "../shop.cad"
 xy sketch base-outline :at 0 mm                                     ( plane -- sketch )
@@ -16,7 +17,7 @@ xy sketch tail-cheek-outline :at 20 mm                              ( plane -- s
 end-sketch                                                          ( sketch -- )
 tail-cheek-outline 280 mm pad :as tail-cheek                        ( sketch length -- solid )
 xy sketch nose-cheek-outline :at 20 mm                              ( plane -- sketch )
-  255 mm 0 mm at 40 mm 200 mm rect                                  ( point2 w h -- )
+  260 mm 0 mm at 40 mm 200 mm rect                                  ( point2 w h -- )
 end-sketch                                                          ( sketch -- )
 nose-cheek-outline 280 mm pad :as nose-cheek                        ( sketch length -- solid )
 xy sketch front-wall-outline :at 20 mm                              ( plane -- sketch )
@@ -27,14 +28,21 @@ xy sketch rear-wall-outline :at 20 mm                               ( plane -- s
   40 mm 180 mm at 220 mm 20 mm rect                                 ( point2 w h -- )
 end-sketch                                                          ( sketch -- )
 rear-wall-outline 200 mm pad :as rear-wall                          ( sketch length -- solid )
-nose-cheek right-of sketch bearing :at 0 mm                         ( faces -- sketch )
-  nose-cheek right-of centre-of spindle-bearing-dia circle                       ( point2 d -- )
+\ The bearing (§3.1, the bore the bearing at T7.1: rulings on cad-core-025-R2 OQ1(c)): turned about the spindle's axis
+\ on a datum plane 160 above the base's underside (its origin the base's centre, x 150 y 100; the sketch's u the
+\ part's x, its v the part's -y: P3, served in the outline), the section 1 mm past each cheek's outer face.
+base-plate bottom-of -160 mm plane-at :as bore-datum                ( faces offset -- plane )
+bore-datum sketch bearing-section :at 0 mm                          ( plane -- sketch )
+  -151 mm 0 mm at -151 mm 30 mm at line :as tail-mouth              ( point2 point2 -- )
+  -151 mm 30 mm at 151 mm 30 mm at line :as bore                    ( point2 point2 -- )
+  151 mm 30 mm at 151 mm 0 mm at line :as nose-mouth                ( point2 point2 -- )
+  151 mm 0 mm at -151 mm 0 mm at line :as axis                      ( point2 point2 -- )
 end-sketch                                                          ( sketch -- )
-bearing through pocket :as line-bored                               ( sketch terminator -- solid )
+bearing-section groove :about x :as line-bored                      ( sketch -- solid )
 base-plate bottom-of drill-through :centres -80 mm -60 mm -80 mm 60 mm 80 mm -60 mm 80 mm 60 mm :dia headstock-bolt :as feet-holes  ( faces -- solid )
 base-plate bottom-of expose :kind face :as base                                           ( faces -- interface )
 feet-holes walls-of expose :kind bolt-pattern :nominal headstock-bolt :count clamp-count :across headstock-bolts-across :by headstock-bolts-by :as feet  ( faces -- interface )
-line-bored walls-of expose :kind bore :nominal spindle-bearing-dia :fit H7 :as spindle-bearing         ( faces -- interface )
+line-bored.bore faces-of expose :kind bore :nominal spindle-bearing-dia :fit H7 :as spindle-bearing    ( faces -- interface )
 nose-cheek right-of expose :kind face :as thrust-face                                     ( faces -- interface )
 
 \ The sheet (T7.0a step 3; brief §5.2 the datum hierarchy, §5.4 the ground faces marked).

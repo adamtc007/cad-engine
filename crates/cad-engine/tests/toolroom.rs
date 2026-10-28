@@ -284,3 +284,36 @@ fn the_flush_tables_clamp_patterns_are_tapped_m10() {
     assert_eq!(said.len(), 1, "{:?}", report.problems());
     assert!(said[0].contains("M8x1.25"), "{said:?}");
 }
+
+/// Step 8 (rulings on cad-core-025-R2, finding 1): the headstock's nose cheek
+/// is flush with its base's end again (set 5 in before), its face fused with
+/// the base's and reported merged (P1), the spindle's thrust face; the
+/// bearing is bored from a datum plane 160 above the base's underside (the
+/// face it stands on the bed by), not from the merged face's centre, which
+/// moved it to 150.
+#[test]
+fn the_headstocks_cheek_is_flush_and_its_bearing_bored_from_the_base() {
+    let path = Path::new("../../examples").join("toolroom-lathe/headstock.cad");
+    let out = Path::new("target/engine-out/toolroom/headstock");
+    let _ = std::fs::remove_dir_all(out);
+    let o = build_file(&path, out);
+    assert!(o.failures().is_empty(), "{:?}", o.failures());
+    let face = |n: &str| o.interfaces().iter().find(|i| i.name == n).unwrap();
+    assert!(
+        face("spindle-bearing").resolved,
+        "{}",
+        face("spindle-bearing").resolution
+    );
+    let thrust = face("thrust-face");
+    assert!(
+        thrust.resolved && thrust.resolution.contains("merged"),
+        "{}",
+        thrust.resolution
+    );
+    let t = o.outline("headstock").unwrap();
+    let text = t.text("bearing-section").unwrap();
+    let first = text.lines().next().unwrap();
+    for fact in ["origin=150,100,160", "u=1,0,0"] {
+        assert!(first.contains(fact), "{fact} in {first}");
+    }
+}
