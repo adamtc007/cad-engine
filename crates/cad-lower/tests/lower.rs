@@ -485,3 +485,48 @@ fn a_sheets_title_block_is_its_texts_and_the_scale_of_its_views() {
     assert_eq!(pages(bare, &same)[0].scale, "1:2");
     assert_eq!(pages(bare, "")[0].scale, "");
 }
+
+/// T7.3 step 0e (ruled 2026-10-28 on cad-core-027 OQ2): a slanted line's
+/// end, rebuilt by the kernel from its start and a unit direction, carries
+/// last-bit noise (x 9.4e-16 for 0); joined to the next line's exact start by
+/// a coincidence, the solver kept one or the other run to run under load
+/// (Appendix A). Where a slanted line meets a line, its end is pinned at its
+/// own exact coordinate, the one the next line starts at: one vertex, and no
+/// coincidence for the solver to find.
+#[test]
+fn a_slanted_lines_end_is_pinned_where_the_next_line_starts() {
+    let r = checked(
+        "xy sketch profile :at 0 mm
+  -30 mm 0 mm at Ø72.5 mm shoulder :as register-end
+  taper :to Ø80 mm :over 30 mm :as register
+  Ø140 mm shoulder :as face
+  15 mm journal :as rim
+  Ø0 mm shoulder :as top
+  -30 mm 0 mm at line :as axis
+end-sketch
+profile revolve :about x :as cassette
+",
+    );
+    let body = lower(r.board(), r.program()).expect("lowers");
+    let s = &body.sketches[0];
+    // the taper: the second line, from (-30, 36.25) to (0, 40)
+    assert!(
+        s.cons.contains(&Cons::OnAxisY(1, Pos::End))
+            && s.cons.contains(&Cons::OffsetY(1, Pos::End, Mm(40.0))),
+        "{:?}",
+        s.cons
+    );
+    assert!(
+        !s.cons
+            .contains(&Cons::Coincident(1, Pos::End, 2, Pos::Start)),
+        "{:?}",
+        s.cons
+    );
+    // a square corner keeps its coincidence
+    assert!(
+        s.cons
+            .contains(&Cons::Coincident(2, Pos::End, 3, Pos::Start)),
+        "{:?}",
+        s.cons
+    );
+}

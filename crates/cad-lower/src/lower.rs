@@ -279,6 +279,21 @@ fn lower_sketch(
                 }
                 for (k, s) in segs.iter().enumerate() {
                     let next = k.saturating_add(1).checked_rem(n).unwrap_or(0);
+                    // a slanted line's end, rebuilt by the kernel from its
+                    // start and a unit direction, is off its coordinate in
+                    // the last bit; where the next is a line, whose start is
+                    // pinned there exactly, the end is pinned at the same
+                    // coordinate: one vertex, no coincidence for the solver
+                    // to settle one way or the other run to run (Appendix A;
+                    // cad-core-027 OQ2)
+                    if let (Seg::Line { a, b }, Some(Seg::Line { a: b2, .. })) = (s, segs.get(next))
+                        && a.0 != b.0
+                        && a.1 != b.1
+                        && b == b2
+                    {
+                        cons.extend(pin(first.saturating_add(k), End, *b));
+                        continue;
+                    }
                     let (_, end) = ends(s);
                     let (start, _) = segs.get(next).map_or((Start, End), ends);
                     cons.push(Cons::Coincident(
