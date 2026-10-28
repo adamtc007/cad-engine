@@ -59,8 +59,8 @@ fp1-round sides-of expose :kind journal :nominal dowel-dia :fit m6 :as fp1-pin-r
 fp1-relieved sides-of expose :kind journal :nominal dowel-dia :fit m6 :as fp1-pin-relieved          ( faces -- interface )
 fp2-round sides-of expose :kind journal :nominal dowel-dia :fit m6 :as fp2-pin-round                ( faces -- interface )
 fp2-relieved sides-of expose :kind journal :nominal dowel-dia :fit m6 :as fp2-pin-relieved          ( faces -- interface )
-\ ;; GAP: plate top-of expose :kind bolt-matrix :pitch 40 mm :count 7 off :by 7 off :as clamp-matrix — §5.6 "a standard
-\ ;;      clamp matrix": the matrix is one interface of many footprint positions; written as two footprints' four.
+\ §5.6 "a standard clamp matrix": one 4-hole feature per footprint position (P6, ruled 2026-10-27), two at 100 mm (A5),
+\ never one interface — eight holes as one bolt-pattern is refused at check (T7.2).
 \ ;; GAP: plate top-of finish :ground :as primary-datum — §5.2, §5.4 the ground primary datum: `finish`, `datum-mark`.
 
 \ The sheet (T7.0a step 3; brief §5.2 the datum hierarchy, §5.4 the ground faces marked).

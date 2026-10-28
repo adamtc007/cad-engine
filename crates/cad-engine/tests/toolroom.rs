@@ -452,3 +452,49 @@ fn the_three_are_mated_at_the_briefs_centre_height(o: &Outcome, file: &str) {
         .collect();
     assert!(hits.is_empty(), "{file}: {hits:?}");
 }
+
+/// P6 (cad-core-023, ruled 2026-10-27; T7.2 step 3): the clamp matrix is one
+/// 4-hole feature per footprint position — on the flush table two, at the
+/// A5 pitch of 100 mm, each tapped M10 (P5) — never one interface: the whole
+/// matrix written as one `bolt-pattern` of eight across and by is refused at
+/// check (it passed before, an eight-hole "rectangle").
+#[test]
+fn the_clamp_matrix_is_one_four_hole_feature_per_footprint() {
+    let dir = Path::new("../../examples/toolroom-lathe");
+    let src = std::fs::read_to_string(dir.join("flush-table.cad")).unwrap();
+    let lexicon = cad_vocab::api::lexicon::Lexicon::base().unwrap();
+    let report = cad_engine::api::build::check_design(&src, &lexicon, dir);
+    let errors: Vec<_> = report
+        .problems()
+        .iter()
+        .filter(|p| p.kind.code() != "C0034")
+        .collect();
+    assert!(errors.is_empty(), "{errors:?}");
+    let patterns: Vec<String> = report
+        .offers()
+        .iter()
+        .filter(|o| o.kind.name() == "bolt-pattern")
+        .map(|o| format!("{} {:?}", o.name, o.layout))
+        .collect();
+    assert_eq!(patterns.len(), 2, "{patterns:?}");
+    for p in &patterns {
+        assert!(p.contains("count: 4"), "{p}");
+    }
+    let one = src.replace(
+        "fp1-tapped walls-of expose :kind bolt-pattern :nominal clamp-tapping :thread M10x1.5 :count clamp-count :across clamps-across :by clamps-by :as fp1-clamps",
+        "fp1-tapped walls-of expose :kind bolt-pattern :nominal clamp-tapping :thread M10x1.5 :count 8 off :across 40 mm :by clamps-by :as clamp-matrix",
+    );
+    assert_ne!(one, src);
+    let report = cad_engine::api::build::check_design(&one, &lexicon, dir);
+    let said: Vec<String> = report
+        .problems()
+        .iter()
+        .filter(|p| p.kind.message().contains("P6"))
+        .map(|p| p.kind.message())
+        .collect();
+    assert_eq!(said.len(), 1, "{:?}", report.problems());
+    assert!(
+        said[0].contains("one 4-hole feature at each footprint position"),
+        "{said:?}"
+    );
+}

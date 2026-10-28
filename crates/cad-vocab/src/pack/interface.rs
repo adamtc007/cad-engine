@@ -436,6 +436,26 @@ impl Machine<'_> {
         if refused {
             return None;
         }
+        // across and by, a rectangle: four holes. A clamp matrix over many
+        // footprint positions is one 4-hole feature at each, never one
+        // interface (P6, ruled 2026-10-27 on cad-core-023; T7.2)
+        if kind == InterfaceKind::BoltPattern
+            && named_num(named, "by").is_some()
+            && let Some(n) = count.filter(|n| *n != 4)
+        {
+            self.problem(
+                ProblemKind::InterfaceMismatch {
+                    interface: name.clone(),
+                    kind: kind.name(),
+                    expected: "four holes on a rectangle, :across by :by".to_owned(),
+                    found: format!(
+                        "{n} holes: a clamp matrix is one 4-hole feature at each footprint position (P6), not one interface"
+                    ),
+                },
+                loc,
+            );
+            return None;
+        }
 
         let layout = match kind {
             InterfaceKind::BoltCircle => {
