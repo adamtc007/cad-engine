@@ -539,14 +539,16 @@ Observed trap (cad-core-000, FreeCAD 1.1.4): the first `exportPageAsSvg`/`export
 
 Observed fact (cad-core-017, FreeCAD 1.1.4): `Part.read` of a STEP holding several bodies gives `Solids` in the file's order, as `cad-inspect` reads them; `import … :as` names the body and the lowering takes `Solids[k]` by that order, the fixture holding each body's volume and box.
 
+Observed trap (cad-core-025-R2, -026, FreeCAD 1.1.4): a `groove` whose section ends on the solid's faces (coplanar ends: a blind socket's floor, a receiver ending on a plate's faces) is not byte-stable run to run — the cone's parameterisation flips; a section run 1 mm past each face is stable over six fresh-store builds. The toolroom's sockets are written through; a Law 8 row says so for blind ones.
+
 Observed trap (T1.3/T2.1 receipts and this map): TechDraw's own App code builds Python strings for leaders, dimension helpers and view cleanup (`runStringArg`). The lowering never calls those paths; it creates the objects and sets the properties above directly, so a change in those helpers cannot reach the DSL (Law 13).
 
 ### Explicit gaps (Law 8)
 
 | Capability | What the DSL does today | Where it is | Ruled |
 | --- | --- | --- | --- |
+| A blind turned socket (a `groove` whose section ends on a face) | Built, but its floor's bytes are not stable run to run under 1.1.4 (Appendix A); the toolroom writes its sockets through | `groove` (`cad-lower`); the substrate | a Law 8 row (cad-core-026 finding 2): refuse-or-warn at check when a section ends on a face is T7.3's to propose |
 | A bolt circle whose first hole is off the x axis; the C0047 message hides the radius error (P4) | Refused C0047 against a 4-figure literal | in-sketch `polar`; the message | ruled 2026-10-27: optional `:from <angle>` on `polar`; the message prints the radius error — T7.3 |
-| A travel range on a freedom, asked for by the source (M4) | The sweep exists; only tests call it | `place` | ruled 2026-10-27: optional `:travel <from> <to>` on `place`, read by the sweep — T7.2 |
 | A bill whose rows are its parts' own, and an assembly's views, at the bare check | Ruled in the build's check where the parts' boxes and rows are known; the bare check says nothing of them | `check` (`cad-vocab`) | a T7 row (cad-core-021-R4 OQ4): the bare check names them `Pending` on the parts |
 | A sheet whose table or view overruns its frame (the lathe GA's parts list over the front view and past the foot; the feed's views past the frame; the headstock's section over its title block) | Not checked: the board places what the source says and the kernel draws it; the fault is seen only in the picture | `sheet`, `view`, `bom-table` (`cad-board`, drawing) | ruled 2026-10-27 on cad-core-020 OQ1: refused at check (a table or view must lie inside the frame, the title block excluded) — T6.7b; the GA's bill moves to a second sheet |
 | Balloons that touch or overlap a view; balloons of instances sharing a centroid in one view lie on one another (the bed's three plates, cad-core-025-R4) | Not checked; `balloon` takes no placement | `balloon` | a Law 8 row (cad-core-020, -025-R4); a `:at` offset or spreading is T7.5's when a sheet needs it |
@@ -561,13 +563,11 @@ Observed trap (T1.3/T2.1 receipts and this map): TechDraw's own App code builds 
 | A view's extent at check from a made sub-assembly's last known box; the slanted-line solver order | Findings, not shown to be substrate; no Appendix A line | the board | carried; a row until proven |
 | An assembly-level cut (bearing bores line-bored in situ; half-bores lapped on their base) | Not sayable: every feature is a part's own, in the part's frame | `feature` pack | T7.1 — `machined`, ruled at entry (brief §3.1, §5.5) |
 | A dowel pair as one location (one round, one relieved dowel) | Two `pressed` dowels and a face on one pair are refused as over-constrained (6+6+3) | the joint reader (`cad-board`, mate.rs) | T7.2 — the dowel-pair row, no word (brief §5.5) |
-| A freedom locked at a nominal (a swivel clamped at an angle) | A `place` nominal sets the angle, but the mobility report counts the freedom the clamped machine has not | the joint reader; the mobility report | T7.3 — the locked-freedom row, no word (brief §5.8) |
 | A named frame on an assembly (a tool centre point and its vector), resolved through articulation | `axis-through` and `plane-at` exist; no point datum, no frame | `datum` pack | T7.3 — `frame-at` (brief §5.8); the TCP-at-axes check is Law 13's, no word |
 | Mass and centre of mass; CoG inside a support polygon over a sweep of freedoms | Volume is a fact; density, mass and CoG are not read; the sweep over freedoms exists for interference only | `adopt`, the checker (`cad-engine`) | T7.3 — `density` (brief §5.9.2) |
 | Gears | Not sayable; the belt row couples turns by pitch circles on faces only | the joint reader | T7.4 — gear-mesh row (`:kind gear :pcd :teeth` on a cylinder), no word; tooth form **not modelled** (the helix ruling, extended) (brief §6.1) |
 | A zone that is not a part (tool, work, guarding envelope) on a finished design | Only a `tbd` takes an `:envelope` | `assembly` pack | T7.4 — the envelope row on `part`/`instance`, no word (brief §5.8, §9.15) |
 | Design-level named values shared across files (the brief's figures) | A nominal lives on one interface; a figure is written in each file that uses it | `library` pack | T7.0 — `let` (brief §3.1, §5.3, §6) |
-| Alternatives of one design (single-tilt vs two-plane; a cassette swapped) | Tests build variants by hand; no word | `assembly` pack | T7.2 — `variant` (brief §5.8, §8.2) |
 | Drawing annotation: surface finish, datum letters, notes, a detail view | Not sayable; the sheets carry dimensions, balloons and the bill only | `drawing` pack | T7.1/T7.5 — `finish`, `datum-mark`, `note`, `detail-view` (brief §5.2, §5.4, §5.6) |
 | GD&T tolerance frames; tolerance stack-up | Not sayable | — | out of T7: the board states geometry, not tolerance (brief §9.6) |
 | Stiffness, deflection, microslip, modal, thermal, preload, repeatability | Not geometry: the kernel cannot state them | — | out, by name: a `note` carries them on the sheet; the brief owns them (brief §9, §10) |

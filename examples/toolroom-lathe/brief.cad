@@ -45,7 +45,7 @@ let d1-3-cam Ø11 mm                  \ §3.1 a cam's hole
 let saddle-height 50 mm              \ §3.2 ;; A6 ruled 2026-10-28: as guessed (the stack height to the TCP)
 let slide-height 50 mm               \ §3.2 ;; A6 ruled 2026-10-28: as guessed
 let table-height 40 mm               \ §3.2 ;; A6 ruled 2026-10-28: as guessed
-let flush-table-height 30 mm         \ §5.4 ;; A6 ruled 2026-10-28: as guessed, A12 (its own plate, or the rotary member's top?)
+let flush-table-height 30 mm         \ §5.4 ;; A6 ruled 2026-10-28: as guessed; A12 ruled 2026-10-28: its own plate, a replaceable ground face (cad-core-026 OQ4)
 let table-diameter Ø300 mm           \ §3.2 "a large, stiff rotary … cross-slide" ;; tbd
 let table-index 90 deg               \ §3.2 "rotary or quartering": quartering's step ;; A4 ruled 2026-10-28: as guessed (rotary: any angle)
 let saddle-x 600 mm                  \ the saddle's nominal place along the bed ;; tbd
@@ -134,7 +134,7 @@ let spindle-tail-x -50 mm            \ the spindle's tail behind the headstock ;
 let main-drive-x -250 mm             \ ;; derived: −main-drive-length (on the bed's end) ;; tbd A11
 let slide-z 260 mm                   \ ;; derived: way-top + saddle-height
 let table-z 310 mm                   \ ;; derived: slide-z + slide-height
-let table-top 350 mm                 \ ;; derived: table-z + table-height (the flush table's face) ;; A6 ruled 2026-10-28: as guessed, A12
+let table-top 380 mm                 \ ;; derived: table-z + table-height + flush-table-height (the flush table's ground face) ;; A6, A12 ruled 2026-10-28: the flush table is its own plate (cad-core-026 OQ4)
 let table-centre-x 750 mm            \ ;; derived: saddle-x + saddle-length / 2
 let table-centre-y 150 mm            \ ;; derived ;; tbd
 let fp1-x 660 mm                     \ ;; derived: table-centre-x − footprint-pitch / 2 − footprint-across / 2 ;; A5 ruled 2026-10-28: as guessed

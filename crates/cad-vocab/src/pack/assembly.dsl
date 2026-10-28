@@ -42,6 +42,16 @@
   :gloss "set where the instance is: its part turned :rotate about x, y or z through its own origin by an angle, then moved :at x y z"
   :example "cap-1 place :at 0 mm 0 mm 80 mm :rotate x 180 deg")
 
+; variant (ruled 2026-10-28 on cad-core-026 OQ5; T7 standing ruling 2): the design's alternatives; no freedoms of its own
+(word variant
+  :inputs []
+  :outputs []
+  :named [(as name)]
+  :op variant
+  :binds variant
+  :gloss "a named alternative of the design: the lines after it, to the next blank line, are this variant's own — its instances, where they are placed, their mates and their balloons — and a name may open several such blocks; each variant builds as the design with its own lines and no other's, with its own mobility, interference and bill, the bill named by the variant"
+  :example "variant :as direct-mount")
+
 (word interface
   :inputs [(instance instance)]
   :outputs [(interface interface)]
