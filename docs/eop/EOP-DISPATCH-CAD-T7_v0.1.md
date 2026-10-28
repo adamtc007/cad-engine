@@ -88,3 +88,12 @@ Step 1 landed (`81641bf`): `:kind taper`, the D1-3 nose Resolved. The stop was r
 3. **OQ3: go** — `cad-core-025-R2`: the receiver as a taper (finding 1: a cone socket along z needs P3's face-sketch axes — do step 5 before the receiver, or re-frame `carrier-body.cad` and say which), then steps 2–9, the re-record, check-item.
 4. Finding 1 is carried to T7.2's entry (the D1-6 socket in the cross-slide).
 
+## Rulings on cad-core-025-R2 (2026-10-28) — "go" for -R3
+
+Steps 1 (the receiver), 2, 3, 4, 5, 6, 7, 9 and 8's gate piece accepted; eight Law 8 rows retired in the V&S (S1, S2 from T7.0; the cone, dowel-pair, P2, P5, P8 rows; the groove-past-ends and coplanar clauses). Deviations 1–10 accepted — 2 (re-frame the cassette as a turned body, not the carrier) and 3 (the `select` change found by byte-stability, committed apart) are the right calls; 6 (one T6 fixture line, no fact moved) and 7 (Appendix F regenerated) ratified.
+1. **OQ1(a): yes** — `bolt-pattern` with no `:by` is one row of `:count` holes `:across` apart (a slot reading).
+2. **OQ1(b): yes** — the plate a pin is pressed into offers it as a journal; face + pin + pin + bolts on one pair is the row; a separate pin part only for a bought item. The made assembly's holders move to this form.
+3. **OQ1(c): the bore is the bearing** at T7.1 depth; Babbitt shells are T7.5 depth, as instances pressed in the bore and verified.
+4. **OQ2, OQ3: accepted.**
+5. **OQ4: go** — `cad-core-025-R3`: step 8 (the bed as bolted, dowelled plates with its way strips and ground top as the primary datum; the headstock cheek flush again, its bearing centre held at the brief's height — finding 1 says `centre-of` on the merged face will not give it, so place the bore from a datum, not the face's centre); the holders' pins per (b); re-render the bed's and headstock's sheets; re-record; check-item.
+
