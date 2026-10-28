@@ -34,3 +34,7 @@ slide top-of expose :kind face :as pivot-seat                                   
 \ the D1-6 socket by its gauge and included angle (`:kind taper`, S4; the bore before it)
 socket.cone face-of expose :kind taper :nominal d1-6-gauge :angle d1-3-taper-angle :as pivot-socket  ( faces -- interface )
 index-bored walls-of expose :kind bolt-circle :nominal quarter-index-dia :count quarter-index-count :pcd quarter-index-pcd :as quarter-index  ( faces -- interface )
+
+\ The sheet (T7.2 step 6, cad-core-026; brief §3.2 the cross-slide, the D1-6 socket and the quartering index).
+sheet :size A3 :title "Cross-slide (X), D1-6 socket" :number "TL-XS-001" :revision "-" :date "2026-10-28" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+index-bored drawing views :from front top right :scale 1:5 :at 130 mm 170 mm :as sheet-views                       ( solid sheet -- views )

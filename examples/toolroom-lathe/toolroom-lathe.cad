@@ -251,7 +251,13 @@ bom                                                                             
 
 \ ==== the first toolroom sheet (T7.0 step 4): the GA of envelopes — each tbd drawn as its envelope where the brief's
 \ lets put it, a balloon on each, the bill on a second sheet. DXF headless; SVG and PDF by `cad-mcp render`.
-sheet :size A3 :title "Toolroom lathe, envelopes" :number "TL-GA-000" :revision "-" :date "2026-10-27" :drawn-by "cad-engine" :page "1 of 2" :as ga  ( -- sheet )
+\ One GA per variant (T7.2 step 6): its title and its bill's name the variant.
+variant :as huron                                                                  ( -- )
+sheet :size A3 :title "Toolroom lathe, Huron mode" :number "TL-GA-000" :revision "A" :date "2026-10-28" :drawn-by "cad-engine" :page "1 of 2" :as ga  ( -- sheet )
+
+variant :as direct-mount                                                           ( -- )
+sheet :size A3 :title "Toolroom lathe, direct-mount mode" :number "TL-GA-000" :revision "A" :date "2026-10-28" :drawn-by "cad-engine" :page "1 of 2" :as ga  ( -- sheet )
+
 assembly ga views :from front top right :scale 1:15 :at 130 mm 110 mm :as ga-views                      ( assembly sheet -- views )
 bed-1 ga-views front-of balloon :item auto :as bed-1-balloon                        ( instance view -- )
 headstock-1 ga-views front-of balloon :item auto :as headstock-1-balloon            ( instance view -- )
@@ -274,6 +280,11 @@ variant :as direct-mount                                                        
 common-1 ga-views front-of balloon :item auto :as common-1-balloon                    ( instance view -- )
 
 ga export :as dxf :to ga-envelopes.dxf                                              ( sheet -- )
-sheet :size A3 :title "Toolroom lathe, envelopes: parts list" :number "TL-GA-000" :revision "-" :date "2026-10-27" :drawn-by "cad-engine" :page "2 of 2" :as ga-bill  ( -- sheet )
+variant :as huron                                                                  ( -- )
+sheet :size A3 :title "Huron mode: parts list" :number "TL-GA-000" :revision "A" :date "2026-10-28" :drawn-by "cad-engine" :page "2 of 2" :as ga-bill  ( -- sheet )
+
+variant :as direct-mount                                                           ( -- )
+sheet :size A3 :title "Direct-mount mode: parts list" :number "TL-GA-000" :revision "A" :date "2026-10-28" :drawn-by "cad-engine" :page "2 of 2" :as ga-bill  ( -- sheet )
+
 ga-bill bom-table :at 120 mm 180 mm :as parts-list                                   ( sheet -- )
 ga-bill export :as dxf :to ga-envelopes-bill.dxf                                     ( sheet -- )

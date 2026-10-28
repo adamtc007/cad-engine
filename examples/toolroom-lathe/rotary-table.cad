@@ -37,3 +37,7 @@ cam-holes walls-of expose :kind bolt-circle :nominal Ø14 mm :count d1-6-cams :p
 index-bored walls-of expose :kind bolt-circle :nominal quarter-index-dia :count quarter-index-count :pcd quarter-index-pcd :as quarter-index  ( faces -- interface )
 table.top face-of expose :kind shoulder :nominal table-diameter :as table-seat                   ( faces -- interface )
 table-tapped walls-of expose :kind bolt-circle :nominal Ø8.5 mm :count 8 off :pcd Ø260 mm :as table-studs  ( faces -- interface )
+
+\ The sheet (T7.2 step 6, cad-core-026; brief §3.2 the rotary table on the inverted D1-6 nose, quartering).
+sheet :size A3 :title "Rotary table, D1-6 nose" :number "TL-RT-001" :revision "-" :date "2026-10-28" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+table-tapped drawing views :from front top right :scale 1:5 :at 130 mm 170 mm :as sheet-views                      ( solid sheet -- views )

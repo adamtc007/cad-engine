@@ -20,3 +20,7 @@ shoe bottom-of expose :kind face :as on-way                                     
 tongue front-of expose :kind face :as tongue-side                                               ( faces -- interface )
 bridge top-of expose :kind face :as cross-way                                                   ( faces -- interface )
 rail right-of expose :kind face :as cross-way-side                                              ( faces -- interface )
+
+\ The sheet (T7.2 step 6, cad-core-026; brief §3.2 the Z1 saddle).
+sheet :size A3 :title "Saddle (Z1)" :number "TL-SD-001" :revision "-" :date "2026-10-28" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+rail drawing views :from front top right :scale 1:5 :at 130 mm 170 mm :as sheet-views                              ( solid sheet -- views )
