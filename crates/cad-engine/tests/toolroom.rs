@@ -91,6 +91,11 @@ fn the_spindle_nose_is_a_d1_3_taper_resolved_on_its_cone() {
         .expect("the nose's taper");
     assert_eq!((nose.kind, nose.nominal), ("taper", Some(53.975)));
     assert!(nose.resolved, "{}", nose.resolution);
+    // step 9: its sheet, the three views on it (rendered to sheets/)
+    let t = o.outline("spindle").unwrap();
+    assert_eq!(t.at("drawing").map(|n| n.kind()), Some("sheet"));
+    assert_eq!(t.at("sheet-views").map(|n| n.kind()), Some("view-group"));
+    assert_eq!(t.at("sheet-views.front").map(|n| n.kind()), Some("view"));
 }
 
 /// A7 (ruled 2026-10-28 on cad-core-025): the receiver is a taper. The
