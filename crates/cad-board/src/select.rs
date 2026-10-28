@@ -1280,6 +1280,9 @@ enum Expect {
         origin: Vec3,
         axis: Vec3,
         sweeps: Sweeps,
+        /// A groove's: its face is what the solid holds of the sweep, so
+        /// within the element's span, not the whole of it.
+        cut: bool,
     },
     Swept {
         frame: Frame,
@@ -1331,9 +1334,19 @@ impl Expect {
                 origin,
                 axis,
                 sweeps,
+                cut,
             } => {
+                // a groove's section may run past the solid (its ends then cut
+                // nothing, and no face lies on the solid's): the face is the
+                // part of the sweep the solid held (cad-core-025-R2)
                 let spans = |from: f64, to: f64| {
-                    span(face, origin, axis).is_none_or(|(lo, hi)| close(lo, from) && close(hi, to))
+                    span(face, origin, axis).is_none_or(|(lo, hi)| {
+                        if cut {
+                            lo >= from - LOOSE && hi <= to + LOOSE && hi > lo
+                        } else {
+                            close(lo, from) && close(hi, to)
+                        }
+                    })
                 };
                 match (sweeps, face.surface) {
                     (
@@ -1456,6 +1469,7 @@ fn expect(board: &Board, feature: NodeId, e: &SketchElement) -> Option<Expect> {
                 origin: frame.origin,
                 axis,
                 sweeps: sweep(e, turn).ok()?,
+                cut: matches!(board.feature_kind(feature), Ok(FeatureKind::Groove)),
             })
         }
         FeatureKind::Pad | FeatureKind::Pocket => Some(Expect::Swept { frame, geom }),

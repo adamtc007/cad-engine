@@ -13,14 +13,15 @@ end-sketch                                                          ( sketch -- 
 boss-outline 10 mm pad :as motor-boss                               ( sketch length -- solid )
 \ §5.9 the receiver, a taper (A7, ruled 2026-10-28): Ø80 at the gauge, the receiver face (z 30), narrowing down at
 \ the D1 proportion (1:4 on the diameter: Ø72.5 at z 0). Cut about the part's z on a datum plane through the axis: the
-\ sketch's origin is (0, 0, 15), its u the part's y, its v the part's -z (P3, served in the outline); the section ends
-\ at the plate's faces (v -15 the top, z 30; v 15 the underside), the cone the element sweeps whole.
+\ sketch's origin is (0, 0, 15), its u the part's y, its v the part's -z (P3, served in the outline); the section runs
+\ 1 mm past each face (radius 40.125 at z 31, 36.125 at z -1), so the cut has no face on the plate's (ends on them
+\ were not byte-stable) and the cone's largest circle is Ø80 at the face.
 plate left-of -100 mm plane-at :as receiver-plane                   ( faces offset -- plane )
 receiver-plane sketch receiver-section :at 0 mm                     ( plane -- sketch )
-  0 mm -15 mm at 40 mm -15 mm at line :as mouth                     ( point2 point2 -- )
-  40 mm -15 mm at 36.25 mm 15 mm at line :as cone                   ( point2 point2 -- )
-  36.25 mm 15 mm at 0 mm 15 mm at line :as floor                    ( point2 point2 -- )
-  0 mm 15 mm at 0 mm -15 mm at line :as axis                        ( point2 point2 -- )
+  0 mm -16 mm at 40.125 mm -16 mm at line :as mouth                 ( point2 point2 -- )
+  40.125 mm -16 mm at 36.125 mm 16 mm at line :as cone              ( point2 point2 -- )
+  36.125 mm 16 mm at 0 mm 16 mm at line :as floor                   ( point2 point2 -- )
+  0 mm 16 mm at 0 mm -16 mm at line :as axis                        ( point2 point2 -- )
 end-sketch                                                          ( sketch -- )
 receiver-section groove :about y :as receiver                       ( sketch -- solid )
 xy sketch huron-holes :at 30 mm                                     ( plane -- sketch )
