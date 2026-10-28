@@ -217,3 +217,42 @@ fn a_pocket_that_cuts_away_from_the_solid_is_refused_at_check() {
     assert_eq!(said.len(), 1, "{said:?}");
     assert!(said[0].contains("cuts nothing"), "{said:?}");
 }
+
+/// P5 (cad-core-023): `:thread` on a bolt layout, the holes tapped to the
+/// designation (C0010 before it): the flush table's clamp patterns are
+/// M10x1.5, drawn at the tap drill, Resolved; holes wider than the thread's
+/// major are no tapping, and refused.
+#[test]
+fn the_flush_tables_clamp_patterns_are_tapped_m10() {
+    let path = Path::new("../../examples").join("toolroom-lathe/flush-table.cad");
+    let out = Path::new("target/engine-out/toolroom/flush-table");
+    let _ = std::fs::remove_dir_all(out);
+    let o = build_file(&path, out);
+    assert!(o.failures().is_empty(), "{:?}", o.failures());
+    for n in ["fp1-clamps", "fp2-clamps"] {
+        let i = o.interfaces().iter().find(|i| i.name == n).unwrap();
+        assert_eq!(
+            (i.kind, i.nominal, i.thread.as_deref()),
+            ("bolt-pattern", Some(8.5), Some("M10x1.5")),
+            "{n}"
+        );
+        assert!(i.resolved, "{n}: {}", i.resolution);
+    }
+    let dir = Path::new("../../examples/toolroom-lathe");
+    let src = std::fs::read_to_string(dir.join("flush-table.cad")).unwrap();
+    let wide = src.replacen(
+        "fp1-tapped walls-of expose :kind bolt-pattern :nominal clamp-tapping :thread M10x1.5",
+        "fp1-tapped walls-of expose :kind bolt-pattern :nominal clamp-tapping :thread M8x1.25",
+        1,
+    );
+    let lexicon = cad_vocab::api::lexicon::Lexicon::base().unwrap();
+    let report = cad_engine::api::build::check_design(&wide, &lexicon, dir);
+    let said: Vec<String> = report
+        .problems()
+        .iter()
+        .filter(|p| p.kind.code() == "C0010")
+        .map(|p| p.kind.message())
+        .collect();
+    assert_eq!(said.len(), 1, "{:?}", report.problems());
+    assert!(said[0].contains("M8x1.25"), "{said:?}");
+}

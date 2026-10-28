@@ -320,7 +320,8 @@ impl Machine<'_> {
                 wrong.push(named_problem(key, NamedWhy::Missing));
             }
         }
-        // a thread is a journal's or a bore's, at its major diameter
+        // a thread is a journal's or a bore's, at its major diameter, or a
+        // bolt layout's, its holes tapped
         if let Some(t) = thread {
             match (kind, nominal.and_then(|l| l.value)) {
                 (InterfaceKind::Journal | InterfaceKind::Bore, Some(d))
@@ -338,10 +339,25 @@ impl Machine<'_> {
                     ));
                 }
                 (InterfaceKind::Journal | InterfaceKind::Bore, _) => {}
+                // a bolt layout tapped to the designation (cad-core-023 P5):
+                // its holes drawn at the drill or the major, never wider
+                (InterfaceKind::BoltCircle | InterfaceKind::BoltPattern, Some(d))
+                    if d > t.major() + 1e-9 =>
+                {
+                    wrong.push(named_problem(
+                        "thread",
+                        NamedWhy::NotAThread {
+                            given: t.designation(),
+                            why: format!(
+                                "its major diameter is Ø{}, and the holes are Ø{d}: wider than the thread, they hold none",
+                                t.major()
+                            ),
+                        },
+                    ));
+                }
+                (InterfaceKind::BoltCircle | InterfaceKind::BoltPattern, _) => {}
                 (
                     InterfaceKind::Shoulder
-                    | InterfaceKind::BoltCircle
-                    | InterfaceKind::BoltPattern
                     | InterfaceKind::Face
                     | InterfaceKind::Axis
                     | InterfaceKind::Taper,

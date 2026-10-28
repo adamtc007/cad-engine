@@ -78,11 +78,11 @@ rotary-table expose :kind bolt-circle :nominal Ø14 mm :pcd d1-6-cam-pcd :count 
 rotary-table expose :kind face :as flush-table                                      ( part -- interface )
 rotary-table expose :kind bore :nominal dowel-dia :fit H7 :as fp1-dowel-round           ( part -- interface )
 rotary-table expose :kind bore :nominal dowel-dia :fit H7 :as fp1-dowel-relieved        ( part -- interface )
-\ ;; WAITS T7.1 (P5, `:thread` on a bolt layout): `:thread M10x1.5` on fp1-clamps — C0010 on a tbd as on a made site.
-rotary-table expose :kind bolt-pattern :nominal clamp-tapping :count clamp-count :across clamps-across :by clamps-by :as fp1-clamps ( part -- interface )
+\ §5.6 the clamps tapped M10 (`:thread` on a bolt layout, T7.1 P5; C0010 before it, on a tbd as on a made site).
+rotary-table expose :kind bolt-pattern :nominal clamp-tapping :thread M10x1.5 :count clamp-count :across clamps-across :by clamps-by :as fp1-clamps ( part -- interface )
 rotary-table expose :kind bore :nominal dowel-dia :fit H7 :as fp2-dowel-round           ( part -- interface )
 rotary-table expose :kind bore :nominal dowel-dia :fit H7 :as fp2-dowel-relieved        ( part -- interface )
-rotary-table expose :kind bolt-pattern :nominal clamp-tapping :count clamp-count :across clamps-across :by clamps-by :as fp2-clamps ( part -- interface )
+rotary-table expose :kind bolt-pattern :nominal clamp-tapping :thread M10x1.5 :count clamp-count :across clamps-across :by clamps-by :as fp2-clamps ( part -- interface )
 \ ;; GAP: rotary-table expose :kind bolt-matrix :nominal M10 :count 5 off :by 5 off :pitch 40 mm :as clamp-matrix — §5.6:
 \ ;;      "a standard clamp matrix" over the table; a bolt-pattern is four on a rectangle, one footprint's.
 

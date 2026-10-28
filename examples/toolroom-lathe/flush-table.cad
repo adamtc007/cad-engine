@@ -46,9 +46,10 @@ fp2-relieved-hole 15 mm to-depth pocket :as fp2-relieved            ( sketch ter
 plate top-of expose :kind face :as flush-table                                                  ( faces -- interface )
 plate bottom-of expose :kind face :as underside                                                 ( faces -- interface )
 mounted walls-of expose :kind bolt-circle :nominal Ø9 mm :count 8 off :pcd Ø260 mm :as mount-bolts  ( faces -- interface )
-\ ;; REFUSED C0010 (`expose` takes no `:thread` on a bolt layout): fp1-tapped walls-of expose :kind bolt-pattern :nominal Ø8.5 mm :thread M10x1.5 ... :as fp1-clamps
-fp1-tapped walls-of expose :kind bolt-pattern :nominal clamp-tapping :count clamp-count :across clamps-across :by clamps-by :as fp1-clamps  ( faces -- interface )
-fp2-tapped walls-of expose :kind bolt-pattern :nominal clamp-tapping :count clamp-count :across clamps-across :by clamps-by :as fp2-clamps  ( faces -- interface )
+\ §5.6 "blind threaded holes": each footprint's four tapped M10 (`:thread` on a bolt layout, T7.1 P5; C0010 before it),
+\ the holes drawn at the tap drill.
+fp1-tapped walls-of expose :kind bolt-pattern :nominal clamp-tapping :thread M10x1.5 :count clamp-count :across clamps-across :by clamps-by :as fp1-clamps  ( faces -- interface )
+fp2-tapped walls-of expose :kind bolt-pattern :nominal clamp-tapping :thread M10x1.5 :count clamp-count :across clamps-across :by clamps-by :as fp2-clamps  ( faces -- interface )
 fp1-round walls-of expose :kind bore :nominal dowel-dia :fit H7 :as fp1-dowel-round                ( faces -- interface )
 fp1-relieved walls-of expose :kind bore :nominal dowel-dia :fit H7 :as fp1-dowel-relieved          ( faces -- interface )
 fp2-round walls-of expose :kind bore :nominal dowel-dia :fit H7 :as fp2-dowel-round                ( faces -- interface )
