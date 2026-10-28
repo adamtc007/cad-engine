@@ -682,10 +682,20 @@ fn on_circle(at: &[(f64, f64)], pcd: f64, first: Option<f64>) -> Result<(), Mism
     );
     let radius = |p: &(f64, f64)| (p.0 - c.0).hypot(p.1 - c.1);
     if !at.iter().all(|p| near(radius(p), pcd / 2.0)) {
+        // the whole millimetre rounds a hair away, so the message says how far (audit P4)
         let found = if at.iter().all(|p| near(radius(p), radius(one))) {
-            format!("on a {} pitch circle", diameter(2.0 * radius(one)))
+            format!(
+                "on a {} pitch circle, its radius {:+} mm from the declared {}'s",
+                diameter(2.0 * radius(one)),
+                ((radius(one) - pcd / 2.0) * 1e8).round() / 1e8,
+                diameter(pcd)
+            )
         } else {
-            "not on one circle".to_owned()
+            let (lo, hi) = at
+                .iter()
+                .map(radius)
+                .fold((f64::MAX, f64::MIN), |(lo, hi), r| (lo.min(r), hi.max(r)));
+            format!("not on one circle: radii from {lo:.6} to {hi:.6} mm")
         };
         return mismatch(format!("on a {} pitch circle", diameter(pcd)), found);
     }
@@ -1010,7 +1020,18 @@ mod tests {
         assert_eq!(on_circle(&six(30.0, 15.0), 60.0, None), Ok(()));
         assert_eq!(
             on_circle(&six(30.0, 0.0), 64.0, None),
-            mismatch("on a Ø64 pitch circle", "on a Ø60 pitch circle")
+            mismatch(
+                "on a Ø64 pitch circle",
+                "on a Ø60 pitch circle, its radius -2 mm from the declared Ø64's"
+            )
+        );
+        // a hair off: the whole millimetre of the diameter rounds it away, so the message says how far
+        assert_eq!(
+            on_circle(&six(30.0, 0.0), 60.0 + 2.0e-5, None),
+            mismatch(
+                "on a Ø60 pitch circle",
+                "on a Ø60 pitch circle, its radius -0.00001 mm from the declared Ø60's"
+            )
         );
         // one hole moved round by 10° is not equal spacing
         let mut odd = six(30.0, 0.0);

@@ -937,6 +937,18 @@ impl Machine<'_> {
         let [repeated] = args else {
             return None;
         };
+        // `:from` turns a sketch's set; a feature's copies are turned by their datum
+        if named.iter().any(|n| n.key == "from") {
+            self.problem(
+                ProblemKind::NamedValue {
+                    word: e.name.clone(),
+                    key: "from".to_owned(),
+                    why: NamedWhy::Unknown,
+                },
+                loc,
+            );
+            return None;
+        }
         // a feature's copies are counted (`:count`): only a repeat in the
         // sketch takes its count from the stack
         if !named.iter().any(|n| n.key == "count") {

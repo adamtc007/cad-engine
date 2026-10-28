@@ -250,6 +250,10 @@ files = []
 examples = ["spindle-housing-joined.cad", "spindle-housing.cad"]
 files = []
 
+[tests."cad-engine/polar_from"]
+examples = ["plate.cad"]
+files = []
+
 [tests."cad-engine/realised"]
 examples = ["fixture-plate.cad", "plate.cad", "shop.cad"]
 files = []

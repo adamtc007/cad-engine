@@ -133,11 +133,12 @@
   :also-inputs [[(element element) (count count)]]
   :also-outputs [[]]
   :named [(about axis)]
-  :optional [(count count)]
+  :optional [(count count) (from angle)]
+  ; :from <angle> (T7.3, audit P4): in a sketch, the set is turned that far round the origin from where its element is drawn, the element included — draw the first on the axis at the radius, turn the set to its angle
   :labels true
   :binds pattern
   :op pattern-polar
-  :gloss "repeat a feature in a circle, count off, about z (the sketch's normal through its origin) or a datum axis; in a sketch, a named circle or arc the count given about z, its copies named by its name and index, arcs ringed round meeting each other"
+  :gloss "repeat a feature in a circle, count off, about z (the sketch's normal through its origin) or a datum axis; in a sketch, a named circle or arc the count given about z, its copies named by its name and index, arcs ringed round meeting each other; a circle's set turned :from an angle round the origin, its first included"
   :example "hole1 polar :count 6 off :about spindle :as bolts")
 
 (word fillet

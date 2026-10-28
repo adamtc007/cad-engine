@@ -205,7 +205,7 @@ fn a_bolt_circle_on_the_wrong_pitch_circle_or_angle_fails_naming_it() {
         (
             "flange".to_owned(),
             "on a Ø64 pitch circle".to_owned(),
-            "on a Ø60 pitch circle".to_owned()
+            "on a Ø60 pitch circle, its radius -2 mm from the declared Ø64's".to_owned()
         )
     );
     // 30° is between two holes 60° apart

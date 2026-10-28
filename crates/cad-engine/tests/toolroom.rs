@@ -741,29 +741,50 @@ fn the_carried_centre_of_gravity_is_swept_over_the_tilts_travel_against_the_clam
         let m = t.carried.expect("a mass fact at each position");
         assert!(t.carried_massless.is_empty(), "{t:?}");
         // the output body, the carrier's body and motor, the cassette
-        assert!((m.kg - 36.6707).abs() < 1e-3, "{m:?}");
+        assert!((m.kg - 37.6067).abs() < 1e-3, "{m:?}");
         // the clamped faces: the Huron base's footprint, 80 x 90 on footprint 2
         assert_eq!(
             t.support,
             [[760.0, 75.0], [840.0, 75.0], [840.0, 165.0], [760.0, 165.0]]
         );
-        // the turn about y moves the centre round the tilt axis (29.01 mm off it at both
-        // positions) and leaves its y: outside the polygon by 75.74 mm in -y, at both
+        // the turn about y moves the centre round the tilt axis (37.12 mm off it at both
+        // positions) and leaves its y: outside the polygon by 74.98 mm in -y, at both
         let off = (0..3)
             .filter(|k| *k != 1)
             .map(|k| (m.centre[k] - tilt.origin[k]).powi(2))
             .sum::<f64>()
             .sqrt();
-        assert!((off - 29.0107).abs() < 1e-3, "{off}");
-        assert!((m.centre[1] + 0.7439).abs() < 1e-3, "{m:?}");
+        assert!((off - 37.1219).abs() < 1e-3, "{off}");
+        assert!((m.centre[1] - 0.0213).abs() < 1e-3, "{m:?}");
         let margin = t.support_margin.unwrap();
-        assert!((margin + 75.7439).abs() < 1e-3, "{margin}");
+        assert!((margin + 74.9787).abs() < 1e-3, "{margin}");
     }
-    // radial (0 deg): the centre 29.01 out along +x of the axis; axial (90 deg): 29.0 down
+    // radial (0 deg): the centre 37.12 out along +x of the axis; axial (90 deg): 37.12 down
     let (at0, at90) = (ends[0].carried.unwrap(), ends[1].carried.unwrap());
-    assert!((at0.centre[0] - tilt.origin[0] - 29.0107).abs() < 1e-3);
+    assert!((at0.centre[0] - tilt.origin[0] - 37.1219).abs() < 1e-3);
     assert!(
-        (at90.centre[2] - tilt.origin[2] + 29.0107).abs() < 1e-3,
+        (at90.centre[2] - tilt.origin[2] + 37.1219).abs() < 1e-3,
         "{at90:?}"
     );
+}
+
+/// T7.3 step 5: the cassette seated in the powered carrier's receiver
+/// touches the carrier and does not cut into it. The motor on its boss stood
+/// 110 from the receiver's axis, with the Ø120 motor body and the Ø110
+/// cassette body 5 mm into each other (10 756.3 mm3 at the made file, traced
+/// to the lens the two bodies share); the boss stands at 135 (a boss at 125 is tangent to the Huron bolt circle's hole), 20 mm clear.
+#[test]
+fn the_cassette_in_the_powered_carrier_does_not_interfere_with_it() {
+    let path = Path::new("../../examples").join("toolroom-lathe/toolroom-lathe-made.cad");
+    let out = Path::new("target/engine-out/toolroom/carrier-qsm");
+    let _ = std::fs::remove_dir_all(out);
+    let o = build_file(&path, out);
+    let a = o.assembly().expect("the made assembly's facts");
+    let pair = a
+        .interference
+        .iter()
+        .find(|i| i.a == "carrier-1" && i.b == "qsm-1")
+        .expect("the pair is asked");
+    assert!(!pair.interferes, "{pair:?}");
+    assert!(pair.volume.unwrap_or(0.0) < 1e-3, "{pair:?}");
 }

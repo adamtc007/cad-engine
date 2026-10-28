@@ -788,6 +788,46 @@ impl Machine<'_> {
                 }
             }
         };
+        // `:from <angle>`: the set is turned that far from where its element is
+        // drawn, the element with it: the first hole is drawn on the axis at
+        // its radius, and stands at the angle
+        let from = named_num(named, "from").filter(|a| *a != 0.0);
+        let (mut drawn, mut name_geom) = (drawn, None);
+        if let (Some(a), Step::Turn(_)) = (from, step) {
+            match (drawn.kind, drawn.geom, drawn.profile) {
+                (ElementKind::Circle, Some(ElementGeom::Circle { c, r }), Some(idx)) => {
+                    let (s, co) = a.to_radians().sin_cos();
+                    let at = (c[0] * co - c[1] * s, c[0] * s + c[1] * co);
+                    name_geom = Some((idx, at, r));
+                    drawn.geom = Some(ElementGeom::Circle { c: [at.0, at.1], r });
+                }
+                _ => {
+                    self.problem(
+                        refused(format!(
+                            "`:from` turns a set of circles; `{name}` is not a circle placed"
+                        )),
+                        loc,
+                    );
+                    return None;
+                }
+            }
+        } else if from.is_some() {
+            self.problem(
+                refused("`:from` turns a polar set; a row has no angle".to_owned()),
+                loc,
+            );
+            return None;
+        }
+        if let Some((idx, at, r)) = name_geom
+            && let Some(open) = self.open.as_mut()
+        {
+            if let Some(entry) = open.profiles.get_mut(idx) {
+                entry.1 = Some(Profile::circle(at, 2.0 * r));
+            }
+            if let Some(d) = open.drawn.get_mut(i) {
+                d.geom = drawn.geom;
+            }
+        }
         let place = |k: u32, p: (f64, f64)| match step {
             Step::Turn(by) => {
                 let (s, c) = (by * f64::from(k)).to_radians().sin_cos();
