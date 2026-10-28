@@ -445,11 +445,12 @@ fn assembly_facts(o: &Outcome, f: &mut BTreeMap<String, String>) {
     }
     if let Some(a) = o.assembly() {
         // the mass summed through the instances (T7.3), and what it leaves out
+        // (no mass, no line: an assembly of parts that state no density has nothing to leave out)
         if let Some(m) = a.mass {
             f.insert("mass".to_owned(), mass_line(m));
-        }
-        if !a.massless.is_empty() {
-            f.insert("mass.left-out".to_owned(), a.massless.join(" "));
+            if !a.massless.is_empty() {
+                f.insert("mass.left-out".to_owned(), a.massless.join(" "));
+            }
         }
         f.insert(
             "assembly".to_owned(),
