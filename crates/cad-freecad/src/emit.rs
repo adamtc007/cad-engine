@@ -827,6 +827,13 @@ const HEADER: &str = "# Written by cad-engine from a .cad design: do not edit; e
 
 const NO_BACKUPS: &str = "App.ParamGet('User parameter:BaseApp/Preferences/Document').SetBool('CreateBackupFiles', False)";
 
+/// The file the script's facts go to, opened first: a file of their own, so
+/// no kernel noise on stdout can land inside a fact line (ruling 1 on
+/// cad-core-025-R4).
+fn open_facts(w: &mut String, facts: &Path) {
+    emitln!(w, "_facts = open({:?}, 'w')", facts.to_string_lossy());
+}
+
 /// The settings the process runs with, as facts: the files it was started
 /// with (`-u`, `-s`) and what the pinned files say they are (cad-asm-005
 /// ruling 4, cad-asm-006 ruling 2).
@@ -849,11 +856,17 @@ const BUBBLES: &str = "def bubbles(page, n):
 ";
 
 pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
+    body_script(b, fcstd, step, &crate::run::facts_of(Path::new(fcstd)))
+}
+
+/// As [`body_to_python`], its facts written to `facts`.
+pub(crate) fn body_script(b: &Body, fcstd: &str, step: &str, facts: &Path) -> String {
     let mut s = String::new();
     let w = &mut s;
     emitln!(w, "{HEADER}");
     emitln!(w, "import FreeCAD as App, Part, Sketcher, Import");
     emitln!(w, "{NO_BACKUPS}");
+    open_facts(w, facts);
     if !b.drawing.pages.is_empty() {
         emitln!(w, "import TechDraw");
     }
@@ -945,8 +958,8 @@ pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
     // a long history, n³ in its features).
     w.push_str(
         r#"doc.recompute()
-# The facts, read back: one RESULT line each, which cad-freecad parses and the board holds against its predictions.
-def R(k, v): print(f"RESULT {k}={v}", flush=True)
+# The facts, read back: one RESULT line each, to the run's facts file (never the kernel's stdout), which cad-freecad parses and the board holds against its predictions.
+def R(k, v): _facts.write(f"RESULT {k}={v}\n"); _facts.flush()
 def P(p): return f"{p.x!r},{p.y!r},{p.z!r}"
 def N(f):
     try: return P(f.normalAt(0, 0))
@@ -1075,13 +1088,14 @@ R("body.bounds", f"{bb.XMin:.4f},{bb.YMin:.4f},{bb.ZMin:.4f},{bb.XMax:.4f},{bb.Y
 /// report each link's state, the box its shape fills and its volume, and how
 /// many links there are; save. `out` is the build's output directory,
 /// absolute; documents are named relative to it.
-pub(crate) fn assembly_to_python(a: &Assembly, out: &Path, fcstd: &str) -> String {
+pub(crate) fn assembly_to_python(a: &Assembly, out: &Path, fcstd: &str, facts: &Path) -> String {
     let mut s = String::new();
     let w = &mut s;
     let at = |doc: &str| out.join(doc).to_string_lossy().into_owned();
     emitln!(w, "{HEADER}");
     emitln!(w, "import FreeCAD as App, Part");
     emitln!(w, "{NO_BACKUPS}");
+    open_facts(w, facts);
     if !a.drawing.pages.is_empty() {
         emitln!(w, "import TechDraw");
     }
@@ -1155,7 +1169,7 @@ pub(crate) fn assembly_to_python(a: &Assembly, out: &Path, fcstd: &str) -> Strin
     emitln!(w, "doc.recompute()");
     // the report: one RESULT line per fact, read back on the Rust side
     w.push_str(
-        r#"def R(k, v): print(f"RESULT {k}={v}", flush=True)
+        r#"def R(k, v): _facts.write(f"RESULT {k}={v}\n"); _facts.flush()
 def B(s):
     b = s.BoundBox
     return f"{b.XMin:.4f},{b.YMin:.4f},{b.ZMin:.4f},{b.XMax:.4f},{b.YMax:.4f},{b.ZMax:.4f}"
@@ -1450,7 +1464,12 @@ mod assembly_tests {
     /// (FreeCAD 1.1.4 refuses a link from an unsaved one); the report reads.
     #[test]
     fn the_assemblys_script_is_links_and_their_placements_and_no_logic() {
-        let py = assembly_to_python(&assembly(), Path::new("/out"), "/out/Assembly.FCStd");
+        let py = assembly_to_python(
+            &assembly(),
+            Path::new("/out"),
+            "/out/Assembly.FCStd",
+            Path::new("/out/Assembly.facts"),
+        );
         let building = py.split("doc.recompute()").next().expect("building half");
         for banned in [" if ", "for ", "while ", "lambda", "try:", "def "] {
             assert!(!building.contains(banned), "{banned:?} in:\n{building}");
@@ -1486,7 +1505,12 @@ mod assembly_tests {
             a_sub: "motor_1.stator_1.".to_owned(),
             b_sub: "pulley_1.".to_owned(),
         });
-        let py = assembly_to_python(&nested, Path::new("/out"), "/out/Assembly.FCStd");
+        let py = assembly_to_python(
+            &nested,
+            Path::new("/out"),
+            "/out/Assembly.FCStd",
+            Path::new("/out/Assembly.facts"),
+        );
         for line in [
             "x, y = Part.getShape(doc.getObject('housing_1'), 'motor_1.stator_1.'), Part.getShape(doc.getObject('housing_1'), 'pulley_1.')",
             "R('common.housing_1.motor_1.stator_1.pulley_1', round(x.common(y).Volume, 4))",
@@ -1497,7 +1521,12 @@ mod assembly_tests {
         // a pair the board holds apart by bounds is not asked
         let mut clear = assembly();
         clear.asked.clear();
-        let py = assembly_to_python(&clear, Path::new("/out"), "/out/Assembly.FCStd");
+        let py = assembly_to_python(
+            &clear,
+            Path::new("/out"),
+            "/out/Assembly.FCStd",
+            Path::new("/out/Assembly.facts"),
+        );
         assert_eq!(py.matches("R('common.").count(), 0);
     }
 }

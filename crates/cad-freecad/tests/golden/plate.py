@@ -2,6 +2,7 @@
 # The script decides nothing (Law 3): every name, number and choice in it was fixed before it was written.
 import FreeCAD as App, Part, Sketcher, Import
 App.ParamGet('User parameter:BaseApp/Preferences/Document').SetBool('CreateBackupFiles', False)
+_facts = open("out/Plate.facts", 'w')
 V = App.Vector
 # The part: one object or one property per line, in the design's history order.
 doc = App.newDocument('rt')
@@ -59,8 +60,8 @@ full = [doc.getObject('pad'), doc.getObject('hole')]
 tools = []
 chk = [doc.getObject('pad'), doc.getObject('hole')]
 doc.recompute()
-# The facts, read back: one RESULT line each, which cad-freecad parses and the board holds against its predictions.
-def R(k, v): print(f"RESULT {k}={v}", flush=True)
+# The facts, read back: one RESULT line each, to the run's facts file (never the kernel's stdout), which cad-freecad parses and the board holds against its predictions.
+def R(k, v): _facts.write(f"RESULT {k}={v}\n"); _facts.flush()
 def P(p): return f"{p.x!r},{p.y!r},{p.z!r}"
 def N(f):
     try: return P(f.normalAt(0, 0))

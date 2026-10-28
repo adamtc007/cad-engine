@@ -15,7 +15,7 @@
 //! probe's Python is transport: it creates each type, reads, and writes JSON.
 //! FreeCAD is named here only (rule 8).
 
-use crate::run::{RunError, freecadcmd, run_headless};
+use crate::run::{RunError, facts_of, freecadcmd, run_headless};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -243,7 +243,7 @@ fn fingerprint() -> Option<String> {
 
 /// The probe: create each of the lowering's types in an empty document and
 /// write what it exposes, with the version and OCCT, as JSON.
-fn probe_script(to: &Path) -> String {
+fn probe_script(to: &Path, facts: &Path) -> String {
     let types: Vec<String> = RECIPES.iter().map(|(t, _)| format!("{t:?}")).collect();
     format!(
         r#"import FreeCAD as App, Part, json
@@ -261,10 +261,11 @@ for t in [{types}]:
     doc.removeObject(o.Name)
 v = App.Version()
 json.dump({{'freecad': '.'.join(v[0:3]), 'revision': v[3], 'occt': Part.OCC_VERSION, 'types': out}}, open({to:?}, 'w'), indent=1, sort_keys=True)
-print('RESULT done=True', flush=True)
+open({facts:?}, 'w').write('RESULT done=True\n')
 "#,
         types = types.join(", "),
-        to = to.to_string_lossy()
+        to = to.to_string_lossy(),
+        facts = facts.to_string_lossy()
     )
 }
 
@@ -346,7 +347,7 @@ fn live() -> Result<Live, RunError> {
     );
     let tmp = dir.join(format!("probe-{nonce}.json"));
     let script = dir.join(format!("probe-{nonce}.py"));
-    std::fs::write(&script, probe_script(&tmp)).map_err(RunError::Io)?;
+    std::fs::write(&script, probe_script(&tmp, &facts_of(&script))).map_err(RunError::Io)?;
     let ran = run_headless(&script);
     let _ = std::fs::remove_file(&script);
     ran?;

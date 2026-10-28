@@ -7,7 +7,7 @@
 //! The tools are named here only (rule 8).
 
 use crate::emit::emitln;
-use crate::run::{RETRY_PAUSE_MS, RunError, run_gui, run_headless, settled};
+use crate::run::{RETRY_PAUSE_MS, RunError, facts_of, run_gui, run_headless, settled};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -127,7 +127,8 @@ pub fn render_png(fcstd: &Path, what: &Picture, png: &Path) -> Result<Rendered, 
         Picture::View { view, marks, scale } => {
             let (fragment, svg) = (dir.join("picture.fragment"), dir.join("picture.svg"));
             let script = dir.join("picture.py");
-            std::fs::write(&script, view_script(&fcstd, view, &fragment)).map_err(RunError::Io)?;
+            let py = view_script(&fcstd, view, &fragment, &facts_of(&script));
+            std::fs::write(&script, py).map_err(RunError::Io)?;
             run_headless(&script)?;
             let g = std::fs::read_to_string(&fragment).map_err(RunError::Io)?;
             let ballooned = format!("{g}{}", balloons(marks, *scale));
@@ -222,7 +223,7 @@ fn page_script(
 
 /// The headless script: open the document and write the view's own
 /// projection, its visible edges as SVG paths about its centre.
-fn view_script(fcstd: &Path, view: &str, fragment: &Path) -> String {
+fn view_script(fcstd: &Path, view: &str, fragment: &Path, facts: &Path) -> String {
     let mut s = String::new();
     let w = &mut s;
     emitln!(w, "import FreeCAD as App, TechDraw");
@@ -233,7 +234,11 @@ fn view_script(fcstd: &Path, view: &str, fragment: &Path) -> String {
         "open({:?}, 'w').write(TechDraw.viewPartAsSvg(doc.getObjectsByLabel('{view}')[0]))",
         fragment.to_string_lossy()
     );
-    emitln!(w, "print('RESULT done=True', flush=True)");
+    emitln!(
+        w,
+        "open({:?}, 'w').write('RESULT done=True\\n')",
+        facts.to_string_lossy()
+    );
     s
 }
 

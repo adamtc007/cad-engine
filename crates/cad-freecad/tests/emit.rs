@@ -82,6 +82,8 @@ fn the_building_half_of_the_script_holds_no_logic() {
             "# ",
             // configuration, not logic: no backup of a document saved over
             "App.ParamGet('User parameter:BaseApp/Preferences/Document').SetBool('CreateBackupFiles', False)",
+            // where the facts go: a file of their own, opened, not decided
+            "_facts = open(",
             "V = ",
             "doc = ",
             "body = ",

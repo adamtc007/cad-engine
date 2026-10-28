@@ -37,8 +37,8 @@ const DEPTH: usize = 30;
 /// (cad-ref-004 ruling 3).
 const XY: &str = "xy = [f for f in body.Origin.OriginFeatures if f.Role == 'XY_Plane'][0]\n";
 const REPORT: &str = r##"doc.recompute()
-# The facts, read back: one RESULT line each, which cad-freecad parses and the board holds against its predictions.
-def R(k, v): print(f"RESULT {k}={v}", flush=True)
+# The facts, read back: one RESULT line each, to the run's facts file (never the kernel's stdout), which cad-freecad parses and the board holds against its predictions.
+def R(k, v): _facts.write(f"RESULT {k}={v}\n"); _facts.flush()
 def P(p): return f"{p.x!r},{p.y!r},{p.z!r}"
 def N(f):
     try: return P(f.normalAt(0, 0))

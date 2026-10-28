@@ -1,4 +1,4 @@
-use crate::emit::{assembly_to_python, body_to_python, primer, render_to_python};
+use crate::emit::{assembly_to_python, body_script, primer, render_to_python};
 use cad_lower::api::{
     assembly::Assembly,
     drawing::{Drawing, ExportKind},
@@ -105,7 +105,8 @@ pub(crate) const STDERR: &str = "kernel.stderr";
 pub enum RunError {
     Io(std::io::Error),
     Launch(std::io::Error),
-    /// FreeCAD ran but never printed `RESULT done=True`; carries its full output.
+    /// FreeCAD ran but never wrote `RESULT done=True` to its facts; carries
+    /// what it printed and the facts it wrote.
     Incomplete(String),
     /// The GUI wrote a page before it had drawn all of it, twice: each view
     /// with no geometry and each dimension with no value, named.
@@ -177,7 +178,12 @@ pub(crate) fn run_in(
     {
         let _ = std::fs::remove_file(abs.join(&e.path));
     }
-    let py = body_to_python(body, &fcstd.to_string_lossy(), &step.to_string_lossy());
+    let py = body_script(
+        body,
+        &fcstd.to_string_lossy(),
+        &step.to_string_lossy(),
+        &facts_of(&script),
+    );
     execute(py, &script, session)
 }
 
@@ -199,7 +205,7 @@ pub(crate) fn run_assembly_in(
     let abs = std::fs::canonicalize(out_dir).map_err(RunError::Io)?;
     let fcstd = abs.join(format!("{}.FCStd", a.name));
     let script = abs.join(format!("{}.py", a.name));
-    let py = assembly_to_python(a, &abs, &fcstd.to_string_lossy());
+    let py = assembly_to_python(a, &abs, &fcstd.to_string_lossy(), &facts_of(&script));
     execute(py, &script, session)
 }
 
@@ -245,8 +251,28 @@ fn execute(
     Ok(report)
 }
 
-/// Run a script in headless FreeCAD and read back the facts it printed.
+/// Where a headless script writes its facts: a file of their own beside it
+/// (`<name>.facts`), as the GUI renderer's `render.txt` is, never the
+/// kernel's stdout, which carries the kernel's own noise (OCC's progress
+/// meter, the STEP writer's banners) and could put it inside a fact line
+/// (ruling 1 on cad-core-025-R4). The script and its document share a stem,
+/// so either names the file.
+pub(crate) fn facts_of(script: &Path) -> PathBuf {
+    script.with_extension("facts")
+}
+
+/// The facts file of `script`, as the run left it (none read as empty), and
+/// gone before the next run so no round reads another's.
+pub(crate) fn take_facts(script: &Path) -> String {
+    let file = facts_of(script);
+    let text = std::fs::read_to_string(&file).unwrap_or_default();
+    let _ = std::fs::remove_file(&file);
+    text
+}
+
+/// Run a script in headless FreeCAD and read back the facts it wrote.
 pub(crate) fn run_headless(script: &Path) -> Result<Report, RunError> {
+    let _ = std::fs::remove_file(facts_of(script));
     let out = headless()
         .map_err(RunError::Io)?
         .arg("-c")
@@ -254,25 +280,24 @@ pub(crate) fn run_headless(script: &Path) -> Result<Report, RunError> {
         .output()
         .map_err(RunError::Launch)?;
     let stderr = String::from_utf8_lossy(&out.stderr).to_string();
-    let mut report = done(String::from_utf8_lossy(&out.stdout).to_string() + &stderr)?;
+    let output = String::from_utf8_lossy(&out.stdout).to_string() + &stderr;
+    let mut report = done(&take_facts(script), output)?;
     report.insert(STDERR.to_owned(), stderr);
     Ok(report)
 }
 
-/// The facts a run reported, if it says it is done. A fact is read where it
-/// starts on its line: the kernel's progress meter writes to the same stdout
-/// with no line end, and its buffer may be flushed just before a fact
-/// (cad-core-025-R3 finding 1).
-pub(crate) fn done(text: String) -> Result<Report, RunError> {
-    const FACT: &str = "RESULT ";
-    let report: Report = text
+/// The facts a run wrote, if it says it is done; else the run is Incomplete
+/// with what it printed (a traceback, the kernel's messages) and any facts.
+/// The file holds facts only, so a fact is a line that starts `RESULT `.
+pub(crate) fn done(facts: &str, output: String) -> Result<Report, RunError> {
+    let report: Report = facts
         .lines()
-        .filter_map(|l| l.split_once(FACT).map(|(_, f)| f))
+        .filter_map(|l| l.strip_prefix("RESULT "))
         .filter_map(|l| l.split_once('='))
         .map(|(k, v)| (k.to_string(), v.to_string()))
         .collect();
     if report.get("done").map(String::as_str) != Some("True") {
-        return Err(RunError::Incomplete(text));
+        return Err(RunError::Incomplete(output + facts));
     }
     Ok(report)
 }
@@ -411,29 +436,45 @@ pub(crate) fn run_gui(script: &Path, result: &Path) -> Result<Report, RunError> 
         }
         std::thread::sleep(std::time::Duration::from_millis(200));
     }
-    done(std::fs::read_to_string(result).unwrap_or_default())
+    done(
+        &std::fs::read_to_string(result).unwrap_or_default(),
+        String::new(),
+    )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// cad-core-025-R3 finding 1 (ruling OQ1): the kernel's progress meter
-    /// writes to the same stdout with no line end, flushed when its buffer
-    /// is, so a fact's line can follow it on one line; the fact is read
-    /// there, never dropped (the toolroom GA lost `bed-1`'s view centre).
+    /// Ruling 1 on cad-core-025-R4: the facts leave stdout. The kernel writes
+    /// its progress meter to stdout with no line end, flushed whenever its
+    /// buffer is, so it can land before a fact and inside one; the facts are
+    /// read from their own file, and what stdout carries, a fact's mangled
+    /// copy with it, is never read as one.
     #[test]
-    fn a_fact_after_the_kernels_unfinished_progress_line_is_read() {
-        let r = done(
-            "\t\t(73 %)\t\t(76 %RESULT own.v.bed-1.centre=600.0,100.0,105.0\n\
-             RESULT done=True\n"
-                .to_owned(),
+    fn a_fact_is_read_from_its_file_whatever_the_kernel_flushes_around_it() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/run-tests");
+        std::fs::create_dir_all(&dir).expect("dir");
+        let script = dir.join("progress.py");
+        let facts = script.with_extension("facts");
+        std::fs::write(
+            &script,
+            format!(
+                "import os\n\
+                 open({:?}, 'w').write('RESULT own.v.bed-1.centre=600.0,100.0,105.0\\nRESULT done=True\\n')\n\
+                 os.write(1, b'\\t\\t(73 %)\\t\\t(76 %RESULT own.v.bed-1.centre=600.0,')\n\
+                 os.write(1, b'(79 %)')\n\
+                 os.write(1, b'100.0,105.0\\nRESULT done=True\\n')\n",
+                facts.to_string_lossy()
+            ),
         )
-        .expect("done");
+        .expect("write");
+        let r = run_headless(&script).expect("done");
         assert_eq!(
             r.get("own.v.bed-1.centre").map(String::as_str),
             Some("600.0,100.0,105.0")
         );
+        assert!(!facts.exists(), "a run's facts file is read once and gone");
     }
 
     /// A per-run round's stderr is in its report, and in a failing round's
@@ -445,7 +486,10 @@ mod tests {
         let ok = dir.join("noisy.py");
         std::fs::write(
             &ok,
-            "import os\nos.write(2, b'the kernel says: noted\\n')\nprint('RESULT done=True', flush=True)\n",
+            format!(
+                "import os\nos.write(2, b'the kernel says: noted\\n')\nopen({:?}, 'w').write('RESULT done=True\\n')\n",
+                facts_of(&ok).to_string_lossy()
+            ),
         )
         .expect("write");
         let r = run_headless(&ok).expect("a noisy round");

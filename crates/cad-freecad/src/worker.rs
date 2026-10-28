@@ -18,7 +18,7 @@
 //! the same end marker, and goes into the round's report, as a per-run round's
 //! does (cad-asm-000 ruling 6). FreeCAD is named here only (rule 8).
 
-use crate::run::{Report, RunError, STDERR, done};
+use crate::run::{Report, RunError, STDERR, done, facts_of, take_facts};
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -30,7 +30,10 @@ use std::time::{Duration, Instant};
 const END: &str = "@@END@@";
 
 /// How long the worker may take over a request, and to start.
+#[cfg(not(test))]
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
+#[cfg(test)]
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 const START_TIMEOUT: Duration = Duration::from_secs(60);
 /// How long a worker may sit idle before it is stopped (cad-asm-000 ruling
 /// 4), and how often that is looked at.
@@ -47,7 +50,7 @@ const STDERR_TIMEOUT: Duration = Duration::from_secs(2);
 /// fresh namespace (a failure printed, not raised), close every document the
 /// script left open, say it is finished, on stdout and then on stderr (on a
 /// line of its own: the kernel may leave a line unfinished there). The scripts
-/// print their own facts.
+/// write their own facts, to a file of their own (`run::facts_of`).
 const DRIVER: &str = r#"import sys, traceback
 import FreeCAD as App
 print("@@READY@@", flush=True)
@@ -205,7 +208,16 @@ fn request(live: &mut Live, script: &Path) -> Result<(String, String), String> {
     let mut text = String::new();
     loop {
         match live.lines.recv_timeout(REQUEST_TIMEOUT) {
-            Ok(l) if l == END => return Ok((text, errors(live)?)),
+            // the marker ends the reply where it ends a line: the kernel may
+            // have left the line unfinished before it (its progress meter)
+            Ok(l) if l.ends_with(END) => {
+                let before = l.trim_end_matches(END);
+                if !before.is_empty() {
+                    text.push_str(before);
+                    text.push('\n');
+                }
+                return Ok((text, errors(live)?));
+            }
             Ok(l) => {
                 text.push_str(&l);
                 text.push('\n');
@@ -307,6 +319,7 @@ impl Session {
         let starts = held.starts;
         let (reply, pid) = match &mut held.state {
             State::Live(live) => {
+                let _ = std::fs::remove_file(facts_of(script));
                 let reply = request(live, script);
                 live.last = Instant::now();
                 (reply, live.child.id())
@@ -320,7 +333,7 @@ impl Session {
         };
         match reply {
             Ok((text, stderr)) => {
-                let mut r = done(text + &stderr)?;
+                let mut r = done(&take_facts(script), text + &stderr)?;
                 r.insert("kernel.worker".to_owned(), how);
                 r.insert("kernel.worker_pid".to_owned(), pid.to_string());
                 r.insert("kernel.worker_starts".to_owned(), starts.to_string());
@@ -348,11 +361,17 @@ mod tests {
         spawn(c).expect("the stand-in starts")
     }
 
+    /// A script whose `R` writes a fact to its facts file, as the emitted
+    /// scripts' does.
     fn script(name: &str, text: &str) -> std::path::PathBuf {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/worker-tests");
         std::fs::create_dir_all(&dir).expect("dir");
         let path = dir.join(name);
-        std::fs::write(&path, text).expect("write");
+        let prelude = format!(
+            "_facts = open({:?}, 'w')\ndef R(k, v): _facts.write(f'RESULT {{k}}={{v}}\\n'); _facts.flush()\n",
+            facts_of(&path).to_string_lossy()
+        );
+        std::fs::write(&path, prelude + text).expect("write");
         path
     }
 
@@ -367,6 +386,21 @@ mod tests {
         let second = request(&mut w, Path::new("/b.py")).expect("second");
         assert_eq!(first.0, "RESULT seen=/a.py\n");
         assert_eq!(second.0, "RESULT seen=/b.py\n");
+    }
+
+    /// The kernel's progress meter leaves its line unfinished on stdout, and
+    /// the end marker printed after it lands on that line (cad-core-026 step
+    /// 0: once the facts left stdout, nothing else ended the meter's line
+    /// first): the reply ends there all the same, not after a timeout.
+    #[test]
+    fn a_reply_ends_at_a_marker_on_the_kernels_unfinished_line() {
+        let mut w = stand_in(
+            "while read verb path; do printf '\\t(76 %%'; echo @@END@@; echo @@END@@ >&2; done",
+        );
+        let first = request(&mut w, Path::new("/a.py")).expect("first");
+        let second = request(&mut w, Path::new("/b.py")).expect("second");
+        assert_eq!(first.0, "\t(76 %\n");
+        assert_eq!(second.0, "\t(76 %\n");
     }
 
     /// What a request wrote to stderr is its own, up to the end marker there:
@@ -402,10 +436,7 @@ mod tests {
     /// facts, and the worker stays retired, the reason in each round's report.
     #[test]
     fn a_protocol_error_runs_the_round_per_run_and_says_so() {
-        let py = script(
-            "done.py",
-            "print('RESULT done=True', flush=True)\nprint('RESULT x=1', flush=True)\n",
-        );
+        let py = script("done.py", "R('done', True)\nR('x', 1)\n");
         let session = Session::new();
         if let Ok(mut held) = session.inner.lock() {
             held.state = State::Live(stand_in("read line; exit 0"));
@@ -433,7 +464,7 @@ mod tests {
     /// another, saying so; the process ids differ.
     #[test]
     fn an_idle_worker_is_stopped_and_the_next_round_restarts_it() {
-        let py = script("idle.py", "print('RESULT done=True', flush=True)\n");
+        let py = script("idle.py", "R('done', True)\n");
         let session = Session::idle_after(Duration::from_millis(200));
         let first = session.execute(&py).expect("first round");
         assert_eq!(
@@ -462,7 +493,7 @@ mod tests {
     #[test]
     fn the_real_worker_is_started_once_and_reused() {
         let session = Session::new();
-        let round = "import FreeCAD as App\nn = len(App.listDocuments())\ndoc = App.newDocument('rt')\nprint('RESULT docs_before=%d' % n, flush=True)\nprint('RESULT done=True', flush=True)\n";
+        let round = "import FreeCAD as App\nn = len(App.listDocuments())\ndoc = App.newDocument('rt')\nR('docs_before', n)\nR('done', True)\n";
         let py = script("round.py", round);
         let first = session.execute(&py).expect("first round");
         assert_eq!(
@@ -493,7 +524,7 @@ mod tests {
         // the file descriptor, as the kernel's own messages are
         let noisy = script(
             "noisy.py",
-            "import os\nos.write(2, b'the kernel says: noted\\n')\nprint('RESULT done=True', flush=True)\n",
+            "import os\nos.write(2, b'the kernel says: noted\\n')\nR('done', True)\n",
         );
         let r = session.execute(&noisy).expect("a noisy round");
         assert!(
