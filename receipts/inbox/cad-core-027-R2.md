@@ -127,4 +127,4 @@ check-step: step 0e 390 s, step 1 31 s.
 
 ## Cleanup
 
-Removed my scratch in `/tmp/t73r2` (about 10 MB): the sketch harness, its probe and the fresh run stores. The 14 load loops ended with each reproduction. `target/` is kept: 568 GB free. No fuzz runs, no databases, no worktrees.
+Removed my scratch in `/tmp/t73r2` (2.8 MB): the sketch harness, its probe and the fresh run stores. The 14 load loops ended with each reproduction. `target/` is kept: 568 GB free. No fuzz runs, no databases, no worktrees.
