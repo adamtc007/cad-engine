@@ -47,9 +47,9 @@ bottom-1.drive-bolts expose :kind bolt-pattern :as drive-bolts              ( in
 bom                                                                         ( -- )
 sheet :size A3 :title "Bed" :number "TL-BD-001" :revision "A" :date "2026-10-28" :drawn-by "cad-engine" :as drawing  ( -- sheet )
 assembly drawing views :from front top right :scale 1:10 :at 130 mm 170 mm :as sheet-views  ( assembly sheet -- views )
-bottom-1 sheet-views front-of balloon :item auto :as bottom-balloon         ( instance view -- )
+bottom-1 sheet-views right-of balloon :item auto :as bottom-balloon         ( instance view -- )
 front-wall-1 sheet-views front-of balloon :item auto :as wall-balloon       ( instance view -- )
-top-1 sheet-views front-of balloon :item auto :as top-balloon               ( instance view -- )
+top-1 sheet-views top-of balloon :item auto :as top-balloon                 ( instance view -- )
 drawing bom-table :at 90 mm 45 mm  :as parts-list                           ( sheet -- )
 \ ;; GAP: top-1.front-way sheet-views front-of datum-mark :letter A :as datum-a — §5.2 the primary datum (`datum-mark`).
 \ ;; GAP: top-1.front-way sheet-views front-of finish :ground :as ground-a — §5.4 "ground" (`finish`).
