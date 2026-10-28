@@ -1,32 +1,33 @@
 \ One spindle cassette's body (T7.0a skeleton; brief §5.9 the receiver: "broad ground face, a large concentric pilot
 \ or taper, positive angular orientation and high-force axial retention ... enter or embrace the receiver over useful
-\ axial length"; §6.1 the QSM Mk2's): a Ø140 flange 15 thick, its underside the cassette face; the Ø80 register
-\ entering the receiver 30 deep; the body Ø110 x 150 above; the spindle's bore through it; an orientation pin hole
-\ and four retention holes through the flange. Frame: z the spindle axis, the cassette face at z 0.
+\ axial length"; §6.1 the QSM Mk2's): a Ø140 flange 15 thick, its underside the cassette face; the register entering
+\ the receiver 30 deep, a taper (A7, ruled 2026-10-28) Ø80 at the gauge, the cassette face, to Ø72.5 at its end (the
+\ D1 proportion, 1:4 on the diameter); the body Ø110 x 150 above; the spindle's bore through it; four retention holes
+\ through the flange. Frame (re-framed at T7.1 for the taper, a turned profile): x the spindle axis, the cassette face
+\ at x 0, the register's end at x -30.
 library "brief.cad"                                                 ( -- )
-xy sketch register-outline :at -30 mm                               ( plane -- sketch )
-  origin receiver-register-dia circle                                              ( point2 d -- )
+xy sketch profile :at 0 mm                                          ( plane -- sketch )
+  -30 mm 0 mm at Ø72.5 mm shoulder :as register-end                 ( point2 d -- point2 )
+  taper :to receiver-register-dia :over 30 mm :as register          ( point2 -- point2 )
+  Ø140 mm shoulder :as cassette-face                                ( point2 d -- point2 )
+  15 mm journal :as flange-rim                                      ( point2 length -- point2 )
+  Ø110 mm shoulder :as flange-top                                   ( point2 d -- point2 )
+  150 mm journal :as body                                           ( point2 length -- point2 )
+  Ø0 mm shoulder :as top-end                                        ( point2 d -- point2 )
+  -30 mm 0 mm at line :as axis                                      ( point2 point2 -- )
 end-sketch                                                          ( sketch -- )
-register-outline 30 mm pad :as register                             ( sketch length -- solid )
-xy sketch flange-outline :at 0 mm                                   ( plane -- sketch )
-  origin Ø140 mm circle                                             ( point2 d -- )
-end-sketch                                                          ( sketch -- )
-flange-outline 15 mm pad :as flange                                 ( sketch length -- solid )
-xy sketch body-outline :at 15 mm                                    ( plane -- sketch )
-  origin Ø110 mm circle                                             ( point2 d -- )
-end-sketch                                                          ( sketch -- )
-body-outline 150 mm pad :as body                                    ( sketch length -- solid )
-xy sketch spindle-hole :at 165 mm                                   ( plane -- sketch )
+profile revolve :about x :as cassette                               ( sketch -- solid )
+cassette.top-end face-of sketch spindle-hole :at 0 mm               ( faces -- sketch )
   origin Ø40 mm circle                                              ( point2 d -- )
 end-sketch                                                          ( sketch -- )
 spindle-hole through pocket :as spindle-bore                        ( sketch terminator -- solid )
-xy sketch retention-holes :at 15 mm                                 ( plane -- sketch )
+cassette.flange-top face-of sketch retention-holes :at 0 mm         ( faces -- sketch )
   43.8406204 mm 43.8406204 mm at Ø9 mm circle :as bolt                              ( point2 d -- )
   bolt retention-bolt-count polar :about z                                         ( element count -- )
 end-sketch                                                          ( sketch -- )
 retention-holes 15 mm to-depth pocket :as retained                  ( sketch terminator -- solid )
-flange bottom-of expose :kind face :as cassette-face                                            ( faces -- interface )
-register sides-of expose :kind journal :nominal receiver-register-dia :fit h6 :as register-journal                   ( faces -- interface )
+cassette.cassette-face face-of expose :kind face :as cassette-face                              ( faces -- interface )
+cassette.register face-of expose :kind taper :nominal receiver-register-dia :angle receiver-taper-angle :as register  ( faces -- interface )
 retained walls-of expose :kind bolt-circle :nominal Ø9 mm :count retention-bolt-count :pcd retention-pcd :at 45 deg :as retention  ( faces -- interface )
 spindle-bore walls-of expose :kind bore :nominal Ø40 mm :as spindle-seat                        ( faces -- interface )
 \ ;; GAP: spindle-bore frame-at ... :as tcp — §5.8 "each cartridge shall therefore own the transformation from its
@@ -36,5 +37,5 @@ spindle-bore walls-of expose :kind bore :nominal Ø40 mm :as spindle-seat       
 \ The sheet (T7.0a step 3; brief §5.2 the datum hierarchy, §5.4 the ground faces marked).
 sheet :size A3 :title "Cassette body (skeleton)" :number "TL-CS-001" :revision "-" :date "2026-10-27" :drawn-by "cad-engine" :as drawing  ( -- sheet )
 retained drawing views :from front top right :scale 1:2 :at 130 mm 110 mm :as sheet-views                       ( solid sheet -- views )
-\ ;; GAP: flange bottom-of sheet-views front-of datum-mark :letter A :as datum-a — §5.2 the primary datum (`datum-mark`).
-\ ;; GAP: flange bottom-of sheet-views front-of finish :ground :as ground-a — §5.4 "ground" (`finish`).
+\ ;; GAP: cassette.cassette-face face-of sheet-views front-of datum-mark :letter A :as datum-a — §5.2 the primary datum (`datum-mark`).
+\ ;; GAP: cassette.cassette-face face-of sheet-views front-of finish :ground :as ground-a — §5.4 "ground" (`finish`).

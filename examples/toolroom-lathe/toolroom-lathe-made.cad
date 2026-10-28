@@ -81,9 +81,9 @@ powered-carrier instance :as carrier-1                                     ( par
 carrier-1.huron-face huron-output-1.carrier-face mate :as carrier-on-huron ( interface interface -- )
 carrier-1.huron-bolts huron-output-1.carrier-bolts mate :as carrier-bolted ( interface interface -- )
 qsm-cassette instance :as qsm-1                                            ( part -- instance )
-qsm-1.register-journal carrier-1.receiver-register mate :as qsm-registered ( interface interface -- )
+qsm-1.register carrier-1.receiver-register mate :as qsm-registered ( interface interface -- )
 qsm-1.cassette-face carrier-1.receiver-face mate :as qsm-seated            ( interface interface -- )
-\ ;; REFUSED C0069 (journal-in-bore + face + bolt circle, 12 on one pair): qsm-1.retention carrier-1.receiver-retention
+\ ;; REFUSED C0069 (taper-in-taper + face + bolt circle, 12 on one pair): qsm-1.retention carrier-1.receiver-retention
 \ ;;      mate :as qsm-retained — §5.9 "high-force axial retention" is a clamp, not a location.
 \ ;; GAP: variant :as large-wheel / :as small-tool — §6.2.2 the grinder cassettes in the same receiver (`variant`).
 

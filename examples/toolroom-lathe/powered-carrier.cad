@@ -11,7 +11,7 @@ motor-1.flange-bolts body-1.motor-bolts mate :as motor-bolted             ( inte
 body-1.huron-face expose :kind face :as huron-face                        ( interface -- interface )
 body-1.huron-bolts expose :kind bolt-circle :as huron-bolts               ( interface -- interface )
 body-1.receiver-face expose :kind face :as receiver-face                  ( interface -- interface )
-body-1.receiver-register expose :kind bore :as receiver-register          ( interface -- interface )
+body-1.receiver-register expose :kind taper :as receiver-register         ( interface -- interface )
 body-1.receiver-retention expose :kind bolt-circle :as receiver-retention ( interface -- interface )
 
 \ The sheet (T7.0a step 3; brief §5.2, §5.4, §5.9.2 the motor above and inward marked).

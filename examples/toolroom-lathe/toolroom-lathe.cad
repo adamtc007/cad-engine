@@ -124,9 +124,8 @@ tbd part :as powered-carrier :envelope carrier-length carrier-width carrier-heig
 powered-carrier expose :kind face :as huron-face                                    ( part -- interface )
 powered-carrier expose :kind bolt-circle :nominal Ø9 mm :pcd carrier-bolt-pcd :count carrier-bolt-count :as huron-bolts ( part -- interface )
 powered-carrier expose :kind face :as receiver-face                                 ( part -- interface )
-\ ;; WAITS T7.1, `:kind taper` (S4): powered-carrier expose :kind taper :nominal Ø80 mm :angle 8 deg :as receiver-register — §5.9 "a large
-\ ;;      concentric pilot or taper"; the cone-as-round row; written as a pilot bore.
-powered-carrier expose :kind bore :nominal receiver-register-dia :fit H6 :as receiver-register ( part -- interface )
+\ §5.9 "a large concentric pilot or taper": a taper (A7, ruled 2026-10-28; `:kind taper`, T7.1 S4).
+powered-carrier expose :kind taper :nominal receiver-register-dia :angle receiver-taper-angle :as receiver-register ( part -- interface )
 powered-carrier expose :kind bore :nominal orient-pin-dia :fit H7 :as receiver-orient   ( part -- interface )
 powered-carrier expose :kind bolt-circle :nominal Ø8.5 mm :pcd retention-pcd :count retention-bolt-count :as receiver-retention ( part -- interface )
 powered-carrier expose :kind face :pcd motor-pulley-pcd :as motor-pulley                ( part -- interface )
@@ -137,17 +136,17 @@ powered-carrier expose :kind face :pcd motor-pulley-pcd :as motor-pulley        
 \ definition (§5.8): the same datum face, register, orientation and retention. Envelopes guessed.
 tbd part :as qsm-cassette :envelope qsm-length qsm-width qsm-height                 ( -- part )
 qsm-cassette expose :kind face :as cassette-face                                    ( part -- interface )
-qsm-cassette expose :kind journal :nominal receiver-register-dia :fit h6 :as register   ( part -- interface )
+qsm-cassette expose :kind taper :nominal receiver-register-dia :angle receiver-taper-angle :as register ( part -- interface )
 qsm-cassette expose :kind journal :nominal orient-pin-dia :fit m6 :as orient-pin        ( part -- interface )
 qsm-cassette expose :kind bolt-circle :nominal Ø9 mm :pcd retention-pcd :count retention-bolt-count :as retention ( part -- interface )
 qsm-cassette expose :kind face :pcd qsm-input-pulley :as input-pulley               ( part -- interface )
 tbd part :as large-wheel-cassette :envelope large-wheel-length large-wheel-width grinder-height ( -- part )
 large-wheel-cassette expose :kind face :as cassette-face                            ( part -- interface )
-large-wheel-cassette expose :kind journal :nominal receiver-register-dia :fit h6 :as register ( part -- interface )
+large-wheel-cassette expose :kind taper :nominal receiver-register-dia :angle receiver-taper-angle :as register ( part -- interface )
 large-wheel-cassette expose :kind bolt-circle :nominal Ø9 mm :pcd retention-pcd :count retention-bolt-count :as retention ( part -- interface )
 tbd part :as small-tool-cassette :envelope small-tool-length small-tool-width grinder-height ( -- part )
 small-tool-cassette expose :kind face :as cassette-face                             ( part -- interface )
-small-tool-cassette expose :kind journal :nominal receiver-register-dia :fit h6 :as register ( part -- interface )
+small-tool-cassette expose :kind taper :nominal receiver-register-dia :angle receiver-taper-angle :as register ( part -- interface )
 small-tool-cassette expose :kind bolt-circle :nominal Ø9 mm :pcd retention-pcd :count retention-bolt-count :as retention ( part -- interface )
 
 \ ---- §3.3 the Z2 rear tooling carriage on the rear way, and one rear cassette on its vertical cassette interface.

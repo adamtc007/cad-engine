@@ -25,7 +25,9 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
     assert!(o.failures().is_empty(), "{:?}", o.failures());
     let a = o.assembly().expect("the structure's facts");
     assert_eq!((a.dof.instances, a.dof.grounded), (17, 1));
-    assert_eq!((a.dof.removed, a.dof.mobility), (80, 16));
+    // the cassettes in the receiver: taper and face, fixed (A7, the -R2's
+    // receiver: 80, 16 while the register was a journal in a bore)
+    assert_eq!((a.dof.removed, a.dof.mobility), (82, 14));
     let one = |n: &str| {
         a.dof
             .each
@@ -45,7 +47,13 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
         assert_eq!(one(n), (1, turn.clone(), true), "{n}");
     }
     // fixed: face and bolts
-    for n in ["headstock-1", "carrier-1", "common-1"] {
+    for n in [
+        "headstock-1",
+        "carrier-1",
+        "common-1",
+        "qsm-1",
+        "large-wheel-1",
+    ] {
         assert_eq!(one(n).0, 0, "{n}");
     }
     // the envelopes stand where the brief's lets put them, and are read for
@@ -80,6 +88,32 @@ fn the_spindle_nose_is_a_d1_3_taper_resolved_on_its_cone() {
         .expect("the nose's taper");
     assert_eq!((nose.kind, nose.nominal), ("taper", Some(53.975)));
     assert!(nose.resolved, "{}", nose.resolution);
+}
+
+/// A7 (ruled 2026-10-28 on cad-core-025): the receiver is a taper. The
+/// carrier body's socket is a cone cut about its z on a datum plane through
+/// the receiver's axis (P3 serves that sketch's axes); the cassette's
+/// register, turned, is its counterpart: both Ø80 at the gauge, the large
+/// end at the face, at the D1 proportion.
+#[test]
+fn the_receiver_and_the_cassettes_register_are_tapers() {
+    for (file, name) in [
+        ("toolroom-lathe/carrier-body.cad", "receiver-register"),
+        ("toolroom-lathe/qsm-cassette.cad", "register"),
+    ] {
+        let path = Path::new("../../examples").join(file);
+        let out = Path::new("target/engine-out").join(file.trim_end_matches(".cad"));
+        let _ = std::fs::remove_dir_all(&out);
+        let o = build_file(&path, &out);
+        assert!(o.failures().is_empty(), "{file}: {:?}", o.failures());
+        let i = o
+            .interfaces()
+            .iter()
+            .find(|i| i.name == name)
+            .unwrap_or_else(|| panic!("{file}: {name}"));
+        assert_eq!((i.kind, i.nominal), ("taper", Some(80.0)), "{file}");
+        assert!(i.resolved, "{file}: {}", i.resolution);
+    }
 }
 
 /// P3 (cad-core-023): a face sketch's axes are served in the outline, in
