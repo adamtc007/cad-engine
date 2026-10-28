@@ -1,0 +1,12 @@
+\ The figures the toolroom's files need that brief.cad lacks (T7.3, cad-core-027-R2): brief.cad is the owner's and read
+\ (T7 standing ruling 1), so each figure a step needs and brief.cad does not give is a `let` here, marked `;; tbd` with
+\ the receipt's open question, until the owner moves it into brief.cad or rules it otherwise (as cad-core-026's were).
+
+\ ---- §5.8 "physical precision datums at the principal working positions": datum bores on a circle round the pivot,
+\ four on 90° steps, the radial (0°) and axial (90°) positions among them; a pin through both faces seats the tilt
+let cardinal-pcd Ø100 mm             \ §5.8 ;; tbd (cad-core-027-R2 OQ1)
+let cardinal-count 4 off             \ §5.8 the principal positions 0°, 90° (and 180°, 270°) ;; tbd (cad-core-027-R2 OQ1)
+
+\ ---- §5.8 "a fully independent two-plane Huron-style carrier": the second swivel member, a block whose back takes the
+\ base's swivel face and whose side is the second swivel face, its axis square to the tilt's
+let swivel-block 160 mm              \ §5.8 the block's side, the swivel face's diameter ;; tbd (cad-core-027-R2 OQ2)

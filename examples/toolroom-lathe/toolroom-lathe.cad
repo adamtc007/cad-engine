@@ -59,25 +59,15 @@ common-holder expose :kind bolt-pattern :nominal clamp-clearance :count clamp-co
 common-holder expose :kind face :as receiver-face                                   ( part -- interface )
 common-holder expose :kind bolt-circle :nominal Ø9 mm :pcd carrier-bolt-pcd :count carrier-bolt-count :as carrier-bolts ( part -- interface )
 
-\ ---- §5.8 the Huron-derived articulated holder: the common footprint below; one tilt joint (the single-tilt study
-\ arrangement, preferred) between its base and its output body: broad ground swivel faces about a horizontal axis.
-\ Two members on the board, so the tilt is a freedom. Envelopes guessed.
-tbd part :as huron-base :envelope footprint-across footprint-by huron-base-height   ( -- part )
-huron-base expose :kind face :as seat                                               ( part -- interface )
-huron-base expose :kind bore :nominal dowel-dia :fit H7 :as dowel-round                 ( part -- interface )
-huron-base expose :kind bore :nominal dowel-dia :fit H7 :as dowel-relieved              ( part -- interface )
-huron-base expose :kind bolt-pattern :nominal clamp-clearance :count clamp-count :across clamps-across :by clamps-by :as clamps ( part -- interface )
-huron-base expose :kind face :as swivel-face                                        ( part -- interface )
-huron-base expose :kind bore :nominal swivel-pivot-dia :as swivel-pivot                 ( part -- interface )
-\ §5.8 "positive clamping independent of the angular-setting mechanism": the clamp bolts through the swivel faces,
-\ on a circle round the pivot (brief.cad, ruled on cad-core-026 OQ1).
-huron-base expose :kind bolt-circle :nominal tilt-clamp-bolt :pcd tilt-clamp-pcd :count tilt-clamp-count :as tilt-clamp ( part -- interface )
-tbd part :as huron-output :envelope swivel-face-dia huron-output-thickness          ( -- part )
-huron-output expose :kind face :as swivel-face                                      ( part -- interface )
-huron-output expose :kind journal :nominal swivel-pivot-dia :as swivel-pivot            ( part -- interface )
-huron-output expose :kind face :as carrier-face                                     ( part -- interface )
-huron-output expose :kind bolt-circle :nominal tilt-clamp-bolt :pcd tilt-clamp-pcd :count tilt-clamp-count :as tilt-clamp ( part -- interface )
-huron-output expose :kind bolt-circle :nominal Ø9 mm :pcd carrier-bolt-pcd :count carrier-bolt-count :as carrier-bolts ( part -- interface )
+\ ---- §5.8 the Huron-derived articulated holder, made (T7.3 step 1, cad-core-027-R2): the base on the common footprint
+\ (the dowel bores the table's pins enter, the clamp holes), its cheek's front the broad ground swivel face with the Ø40
+\ pivot, the tilt clamp's tappings and the cardinal datum bores; the output body on it, a Ø160 disc; and for the
+\ two-plane study the second swivel member, a block whose side is a second swivel face square to the first. The
+\ figures brief.cad lacks (the cardinal datums' circle, the block) are lacking.cad's.
+library "lacking.cad"                                                               ( -- )
+part "huron-base.cad" :as huron-base                                                ( -- part )
+part "huron-output.cad" :as huron-output                                            ( -- part )
+part "huron-swivel.cad" :as huron-swivel                                            ( -- part )
 
 \ ---- §5.8, §6 the common powered carrier (the terminal powered cradle, §5.9.4): 1.5 kW motor, encoder; the spindle
 \ receiver (§5.9: broad ground face, large concentric pilot or taper, positive angular orientation, axial retention).
@@ -189,21 +179,45 @@ radford-1.clamps flush-1.fp1-clamps mate :as radford-clamped                    
 \ clamp; the powered carrier on its output body (face + bolt circle: fixed), §7.1 "locked Huron faces".
 variant :as huron                                                                  ( -- )
 huron-base instance :as huron-base-1                                               ( part -- instance )
-huron-base-1 place :at fp2-x fp-y table-top                                     ( instance -- instance )
 huron-base-1.seat flush-1.flush-table mate :as huron-seated                        ( interface interface -- )
 huron-base-1.dowel-round flush-1.fp2-pin-round mate :as huron-located              ( interface interface -- )
 huron-base-1.dowel-relieved flush-1.fp2-pin-relieved mate :as huron-oriented       ( interface interface -- )
 huron-base-1.clamps flush-1.fp2-clamps mate :as huron-clamped                      ( interface interface -- )
+\ the tilt (swivel faces about the pivot: revolute), seated on its cardinal datums at the radial position and locked
+\ by its clamp (the locked-freedom row, S3c; §5.8 "positive clamping independent of the angular-setting mechanism")
 huron-output instance :as huron-output-1                                           ( part -- instance )
-huron-output-1 place :at huron-output-x fp-y huron-output-stack-z :rotate x 90 deg ( instance -- instance )
 huron-output-1.swivel-pivot huron-base-1.swivel-pivot mate :as tilt-pivot          ( interface interface -- )
 huron-output-1.swivel-face huron-base-1.swivel-face mate :as tilt-faces            ( interface interface -- )
+huron-output-1.cardinal huron-base-1.cardinal mate :as tilt-cardinal               ( interface interface -- )
 huron-output-1.tilt-clamp huron-base-1.tilt-clamp mate :as tilt-locked             ( interface interface -- )
 powered-carrier instance :as carrier-1                                             ( part -- instance )
 carrier-1 place :at carrier-x 0 mm carrier-stack-z                                 ( instance -- instance )
 carrier-1.huron-face huron-output-1.carrier-face mate :as carrier-on-huron         ( interface interface -- )
 carrier-1.huron-bolts huron-output-1.carrier-bolts mate :as carrier-bolted         ( interface interface -- )
-\ ;; GAP: variant :as two-plane — §5.8 "a fully independent two-plane Huron-style carrier": a second swivel member (T7.3).
+
+\ The two-plane study (§5.8 "a fully independent two-plane Huron-style carrier"): the same base and output, the second
+\ swivel member between them — the tilt on the base, the second swivel square to it on the block's side, each seated
+\ on its cardinal datums and locked by its own clamp.
+variant :as two-plane                                                              ( -- )
+huron-base instance :as huron-base-1                                               ( part -- instance )
+huron-base-1.seat flush-1.flush-table mate :as huron-seated                        ( interface interface -- )
+huron-base-1.dowel-round flush-1.fp2-pin-round mate :as huron-located              ( interface interface -- )
+huron-base-1.dowel-relieved flush-1.fp2-pin-relieved mate :as huron-oriented       ( interface interface -- )
+huron-base-1.clamps flush-1.fp2-clamps mate :as huron-clamped                      ( interface interface -- )
+huron-swivel instance :as huron-swivel-1                                           ( part -- instance )
+huron-swivel-1.swivel-pivot huron-base-1.swivel-pivot mate :as tilt-pivot          ( interface interface -- )
+huron-swivel-1.swivel-face huron-base-1.swivel-face mate :as tilt-faces            ( interface interface -- )
+huron-swivel-1.cardinal huron-base-1.cardinal mate :as tilt-cardinal-1             ( interface interface -- )
+huron-swivel-1.tilt-clamp huron-base-1.tilt-clamp mate :as tilt-locked             ( interface interface -- )
+huron-output instance :as huron-output-1                                           ( part -- instance )
+huron-output-1.swivel-pivot huron-swivel-1.second-pivot mate :as swivel-pivot      ( interface interface -- )
+huron-output-1.swivel-face huron-swivel-1.second-face mate :as swivel-faces        ( interface interface -- )
+huron-output-1.cardinal huron-swivel-1.second-cardinal mate :as tilt-cardinal      ( interface interface -- )
+huron-output-1.tilt-clamp huron-swivel-1.second-clamp mate :as swivel-locked       ( interface interface -- )
+powered-carrier instance :as carrier-1                                             ( part -- instance )
+carrier-1 place :at carrier-x 0 mm carrier-stack-z                                 ( instance -- instance )
+carrier-1.huron-face huron-output-1.carrier-face mate :as carrier-on-huron         ( interface interface -- )
+carrier-1.huron-bolts huron-output-1.carrier-bolts mate :as carrier-bolted         ( interface interface -- )
 
 \ The direct-mount mode (§5.8 "a simple fixed Radford base accepting the same cartridges"): the fixed common holder on
 \ footprint 2, the powered carrier bolted on it (face + bolt circle: fixed) — the same carrier, the same cassettes.
@@ -254,6 +268,9 @@ bom                                                                             
 variant :as huron                                                                  ( -- )
 sheet :size A3 :title "Toolroom lathe, Huron mode" :number "TL-GA-000" :revision "A" :date "2026-10-28" :drawn-by "cad-engine" :page "1 of 2" :as ga  ( -- sheet )
 
+variant :as two-plane                                                              ( -- )
+sheet :size A3 :title "Toolroom lathe, two-plane Huron mode" :number "TL-GA-000" :revision "A" :date "2026-10-28" :drawn-by "cad-engine" :page "1 of 2" :as ga  ( -- sheet )
+
 variant :as direct-mount                                                           ( -- )
 sheet :size A3 :title "Toolroom lathe, direct-mount mode" :number "TL-GA-000" :revision "A" :date "2026-10-28" :drawn-by "cad-engine" :page "1 of 2" :as ga  ( -- sheet )
 
@@ -275,12 +292,20 @@ variant :as huron                                                               
 huron-base-1 ga-views top-of balloon :item auto :as huron-base-1-balloon            ( instance view -- )
 huron-output-1 ga-views front-of balloon :item auto :as huron-output-1-balloon      ( instance view -- )
 
+variant :as two-plane                                                              ( -- )
+huron-base-1 ga-views top-of balloon :item auto :as huron-base-1-balloon            ( instance view -- )
+huron-swivel-1 ga-views front-of balloon :item auto :as huron-swivel-1-balloon      ( instance view -- )
+huron-output-1 ga-views top-of balloon :item auto :as huron-output-1-balloon        ( instance view -- )
+
 variant :as direct-mount                                                           ( -- )
 common-1 ga-views front-of balloon :item auto :as common-1-balloon                    ( instance view -- )
 
 ga export :as dxf :to ga-envelopes.dxf                                              ( sheet -- )
 variant :as huron                                                                  ( -- )
 sheet :size A3 :title "Huron mode: parts list" :number "TL-GA-000" :revision "A" :date "2026-10-28" :drawn-by "cad-engine" :page "2 of 2" :as ga-bill  ( -- sheet )
+
+variant :as two-plane                                                              ( -- )
+sheet :size A3 :title "Two-plane Huron mode: parts list" :number "TL-GA-000" :revision "A" :date "2026-10-28" :drawn-by "cad-engine" :page "2 of 2" :as ga-bill  ( -- sheet )
 
 variant :as direct-mount                                                           ( -- )
 sheet :size A3 :title "Direct-mount mode: parts list" :number "TL-GA-000" :revision "A" :date "2026-10-28" :drawn-by "cad-engine" :page "2 of 2" :as ga-bill  ( -- sheet )

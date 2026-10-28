@@ -1,21 +1,39 @@
-\ The Huron holder's output body (T7.0a skeleton; brief §5.8, §5.9 "locked Huron output body"): a Ø160 disc 40 thick,
-\ its back the swivel face on the base's, a Ø40 pivot spigot 20 long from it; its front the face the powered carrier
-\ bolts to, six tappings on a Ø140 pcd. Frame: z the tilt axis, the swivel face at z 0.
+\ The Huron holder's output body (T7.3 step 1, cad-core-027-R2; brief §5.8, §5.9 "locked Huron output body"): a Ø160
+\ disc, its back the swivel face on the base's, a Ø40 pivot spigot 20 long from it; through it the tilt clamp's four
+\ M10 clearances on Ø120 and the cardinal datum bores, four on Ø100 (as the base's); its front the face the powered
+\ carrier bolts to, six tappings on a Ø140 pcd. Frame: z the tilt axis, the swivel face at z 0.
 library "brief.cad"                                                 ( -- )
+library "lacking.cad"                                               ( -- )
 xy sketch spigot-outline :at -20 mm                                 ( plane -- sketch )
-  origin swivel-pivot-dia circle                                              ( point2 d -- )
+  origin swivel-pivot-dia circle                                    ( point2 d -- )
 end-sketch                                                          ( sketch -- )
 spigot-outline 20 mm pad :as spigot                                 ( sketch length -- solid )
 xy sketch disc-outline :at 0 mm                                     ( plane -- sketch )
-  origin swivel-face-dia circle                                             ( point2 d -- )
+  origin swivel-face-dia circle                                     ( point2 d -- )
 end-sketch                                                          ( sketch -- )
-disc-outline 40 mm pad :as disc                                     ( sketch length -- solid )
+disc-outline huron-output-thickness pad :as disc                    ( sketch length -- solid )
 disc top-of sketch carrier-holes :at 0 mm                           ( faces -- sketch )
   70 mm 0 mm at Ø7.5 mm circle :as bolt                             ( point2 d -- )
-  bolt carrier-bolt-count polar :about z                                         ( element count -- )
+  bolt carrier-bolt-count polar :about z                            ( element count -- )
 end-sketch                                                          ( sketch -- )
 carrier-holes 15 mm to-depth pocket :as carrier-tapped              ( sketch terminator -- solid )
+disc top-of sketch tilt-holes :at 0 mm                              ( faces -- sketch )
+  42.4264069 mm 42.4264069 mm at tilt-clamp-bolt circle :as tilt-hole  ( point2 d -- )
+  tilt-hole tilt-clamp-count polar :about z                         ( element count -- )
+end-sketch                                                          ( sketch -- )
+tilt-holes through pocket :as tilt-cleared                          ( sketch terminator -- solid )
+disc top-of sketch cardinals :at 0 mm                               ( faces -- sketch )
+  50 mm 0 mm at dowel-dia circle :as cardinal                       ( point2 d -- )
+  cardinal cardinal-count polar :about z                            ( element count -- )
+end-sketch                                                          ( sketch -- )
+cardinals through pocket :as cardinal-bored                         ( sketch terminator -- solid )
 disc bottom-of expose :kind face :as swivel-face                                                ( faces -- interface )
-spigot sides-of expose :kind journal :nominal swivel-pivot-dia :fit g6 :as swivel-pivot                   ( faces -- interface )
+spigot sides-of expose :kind journal :nominal swivel-pivot-dia :fit g6 :as swivel-pivot         ( faces -- interface )
 disc top-of expose :kind face :as carrier-face                                                  ( faces -- interface )
 carrier-tapped walls-of expose :kind bolt-circle :nominal Ø7.5 mm :count carrier-bolt-count :pcd carrier-bolt-pcd :as carrier-bolts  ( faces -- interface )
+tilt-cleared walls-of expose :kind bolt-circle :nominal tilt-clamp-bolt :count tilt-clamp-count :pcd tilt-clamp-pcd :at 45 deg :as tilt-clamp  ( faces -- interface )
+cardinal-bored walls-of expose :kind bolt-circle :nominal dowel-dia :count cardinal-count :pcd cardinal-pcd :as cardinal  ( faces -- interface )
+
+\ The sheet (T7.3 step 6 draws it in full).
+sheet :size A3 :title "Huron output body" :number "TL-HO-001" :revision "A" :date "2026-10-28" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+cardinal-bored drawing views :from front top right :scale 1:2 :at 130 mm 170 mm :as sheet-views                ( solid sheet -- views )

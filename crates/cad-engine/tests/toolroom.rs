@@ -30,7 +30,7 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
     // (`variant`; S5, the Huron and the common holder in one place before):
     // the outcome is the first's, `huron`, each beside it by name
     let names: Vec<&str> = o.variants().iter().map(|(n, _)| n.as_str()).collect();
-    assert_eq!(names, ["huron", "direct-mount"]);
+    assert_eq!(names, ["huron", "two-plane", "direct-mount"]);
     let a = o.assembly().expect("the structure's facts");
     // T7.1 (cad-core-025-R4): the bed, the headstock and the spindle are the
     // made parts, the spindle's drive pulley a tbd pressed on its journal;
@@ -57,15 +57,16 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
     assert_eq!(one("rear-carriage-1"), (1, named("along x"), true));
     assert_eq!(one("spindle-1"), (1, named("about x"), false));
     // the table on the D1-6 nose's taper (revolute), locked by its quartering
-    // index at its nominal (A4); the tilt locked by its clamp (S3c), the
-    // output's envelope standing its disc up, :rotate x 90 deg on its base
+    // index at its nominal (A4); the tilt locked by its clamp (S3c) on the
+    // made holder (T7.3 step 1), about the pivot's axis, at the radial
+    // position its cardinal datums seat it at
     assert_eq!(
         one("table-1"),
         (0, named("about z, locked at 0 deg"), false)
     );
     assert_eq!(
         one("huron-output-1"),
-        (0, named("about the axis, locked at 90 deg"), true)
+        (0, named("about y, locked at 0 deg"), false)
     );
     // the made bed and headstock fixed, nothing pending
     for n in ["bed-1", "headstock-1"] {
@@ -102,6 +103,8 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
         "cross-slide-1",
         "table-1",
         "flush-1",
+        "huron-base-1",
+        "huron-output-1",
     ];
     assert!(
         !hits
@@ -112,15 +115,21 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
     for pair in [
         ("spindle-1", "pulley-1"),
         ("flush-1", "radford-1"),
-        ("flush-1", "huron-base-1"),
         ("huron-output-1", "carrier-1"),
         ("qsm-1", "large-wheel-1"),
         ("cross-slide-1", "rear-carriage-1"),
         ("flush-1", "rear-carriage-1"),
+        // the made Huron holder (T7.3 step 1): its pins in its dowel bores,
+        // no hit on the flush table; its 160 swivel face over the Radford's
+        // envelope at the 100 pitch (A5, swivel-face-dia), the carrier's
+        // envelope over the base's cheek (carrier-x, carrier-z: A9, A10)
+        ("radford-1", "huron-base-1"),
+        ("radford-1", "huron-output-1"),
+        ("huron-base-1", "carrier-1"),
     ] {
         assert!(hits.contains(&pair), "{pair:?} in {hits:?}");
     }
-    assert_eq!(hits.len(), 7, "{hits:?}");
+    assert_eq!(hits.len(), 9, "{hits:?}");
     // each variant builds with its own mobility, interference and bill: the
     // Huron and the common holder never in one build, the bill naming what
     // its variant holds
@@ -147,7 +156,7 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
             "{name}"
         );
     }
-    let (huron, direct) = (&o.variants()[0].1, &o.variants()[1].1);
+    let (huron, direct) = (&o.variants()[0].1, &o.variants()[2].1);
     assert!(
         bill(huron).contains(&"huron-base".to_owned())
             && !bill(huron).contains(&"common-holder".to_owned())
@@ -564,7 +573,7 @@ fn the_clamp_matrix_is_one_four_hole_feature_per_footprint() {
 
 /// T7.3 step 0 (ruled 2026-10-28 on cad-core-026 OQ1–OQ4): the figures
 /// cad-core-026 kept in `lacking.cad` are the owner's ruled guesses in
-/// brief.cad, and no toolroom file brings `lacking.cad` in; the flush face
+/// brief.cad, not in a `lacking.cad`; the flush face
 /// is brief.cad's `table-top` (A12), not a let of its own.
 #[test]
 fn the_briefs_figures_are_in_brief_cad_alone() {
@@ -586,13 +595,65 @@ fn the_briefs_figures_are_in_brief_cad_alone() {
     ] {
         assert!(brief.contains(&format!("let {name} ")), "{name}");
     }
-    assert!(!dir.join("lacking.cad").exists());
+    // a later item's lacking.cad (T7.3 step 1) holds none of them
+    let lacking = std::fs::read_to_string(dir.join("lacking.cad")).unwrap_or_default();
+    assert!(!lacking.contains("tilt-clamp") && !lacking.contains("stack-z"));
     for e in std::fs::read_dir(&dir).unwrap() {
         let p = e.unwrap().path();
         if p.extension().is_some_and(|x| x == "cad") {
             let src = std::fs::read_to_string(&p).unwrap();
-            assert!(!src.contains("lacking.cad"), "{}", p.display());
             assert!(!src.contains("flush-face-z"), "{}", p.display());
         }
     }
+}
+
+/// T7.3 step 1 (§5.8): the Huron holder made in the structure — its base on
+/// the common footprint with the dowel bores the table's pins enter (the
+/// envelope-over-pins hits go), the output body on its swivel faces about
+/// the pivot (revolute), locked by the tilt clamp and seated on its cardinal
+/// datums at a principal working position; single-tilt (`huron`) and
+/// two-plane (`two-plane`, a second swivel member) as variants of the
+/// design beside the direct-mount mode.
+#[test]
+fn the_huron_holder_is_made_and_its_tilt_locked_at_a_cardinal_datum() {
+    let path = Path::new("../../examples").join("toolroom-lathe/toolroom-lathe.cad");
+    let out = Path::new("target/engine-out/toolroom/huron");
+    let _ = std::fs::remove_dir_all(out);
+    let o = build_file(&path, out);
+    let names: Vec<&str> = o.variants().iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(names, ["huron", "two-plane", "direct-mount"]);
+    for (name, v) in o.variants().iter().filter(|(n, _)| n != "direct-mount") {
+        assert!(v.failures().is_empty(), "{name}: {:?}", v.failures());
+        let a = v.assembly().unwrap();
+        let bom = a.bom.as_ref().unwrap();
+        for part in ["huron-base", "huron-output"] {
+            let item = bom.iter().find(|i| i.part == part).unwrap();
+            assert!(!item.tbd, "{name}: {part} made");
+        }
+        let pins: Vec<_> = a
+            .interference
+            .iter()
+            .filter(|i| {
+                i.interferes
+                    && [i.a.as_str(), i.b.as_str()].contains(&"flush-1")
+                    && [i.a.as_str(), i.b.as_str()].contains(&"huron-base-1")
+            })
+            .collect();
+        assert!(pins.is_empty(), "{name}: {pins:?}");
+        let state = |n: &str| a.mates.iter().find(|m| m.name == n).unwrap().state;
+        assert_eq!(state("tilt-cardinal"), "consistent", "{name}");
+        let out = a
+            .dof
+            .each
+            .iter()
+            .find(|e| e.name == "huron-output-1")
+            .unwrap();
+        assert_eq!(out.dof, 0, "{name}: {out:?}");
+        assert!(!out.pending, "{name}: {out:?}");
+        assert_eq!(a.dof.mobility, 10, "{name}");
+    }
+    let two = &o.variants()[1].1.assembly().unwrap().dof.each;
+    let swivel = two.iter().find(|e| e.name == "huron-swivel-1").unwrap();
+    assert_eq!(swivel.dof, 0, "{swivel:?}");
+    assert!(swivel.freedoms[0].contains("locked"), "{swivel:?}");
 }
