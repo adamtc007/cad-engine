@@ -1392,9 +1392,10 @@ spindle	body.bbox	386.0000,104.8000,104.8000
 spindle	body.solids	1
 spindle	body.valid	true
 spindle	body.volume	928325.6220
-spindle	fcstd.Document.xml	cd9a26dda81deb29
+spindle	fcstd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
+spindle	fcstd.Document.xml	007a11c376ccd17d
 spindle	fcstd.Part.Shape.Map.txt	0ca2f5ceb3c4bd75
-spindle	fcstd.Part.Shape.brp	2ec519eb9edbfb12
+spindle	fcstd.Part.Shape.brp	3dfdcd9fe653e8fb
 spindle	fcstd.StringHasher.Table.txt	0d34faa442420c18
 spindle	fcstd.bore.InternalShape.brp	cbf29ce484222325
 spindle	fcstd.bore.Shape.Map.txt	48859fadabe7e37e
@@ -2312,9 +2313,10 @@ toolroom-lathe-made	fcstd.saddle/Part.FCStd.tongue.SuppressedShape.brp	cbf29ce48
 toolroom-lathe-made	fcstd.saddle/Part.FCStd.tongue_outline.InternalShape.brp	cbf29ce484222325
 toolroom-lathe-made	fcstd.saddle/Part.FCStd.tongue_outline.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe-made	fcstd.saddle/Part.FCStd.tongue_outline.Shape.brp	39cf8bec8fe1e3a0
-toolroom-lathe-made	fcstd.spindle/Part.FCStd.Document.xml	cd9a26dda81deb29
+toolroom-lathe-made	fcstd.spindle/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
+toolroom-lathe-made	fcstd.spindle/Part.FCStd.Document.xml	007a11c376ccd17d
 toolroom-lathe-made	fcstd.spindle/Part.FCStd.Part.Shape.Map.txt	0ca2f5ceb3c4bd75
-toolroom-lathe-made	fcstd.spindle/Part.FCStd.Part.Shape.brp	2ec519eb9edbfb12
+toolroom-lathe-made	fcstd.spindle/Part.FCStd.Part.Shape.brp	3dfdcd9fe653e8fb
 toolroom-lathe-made	fcstd.spindle/Part.FCStd.StringHasher.Table.txt	0d34faa442420c18
 toolroom-lathe-made	fcstd.spindle/Part.FCStd.bore.InternalShape.brp	cbf29ce484222325
 toolroom-lathe-made	fcstd.spindle/Part.FCStd.bore.Shape.Map.txt	48859fadabe7e37e
