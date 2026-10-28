@@ -46,7 +46,8 @@
 (word variant
   :inputs []
   :outputs []
-  :named [(as name)]
+  :names true
+  :labels true
   :op variant
   :binds variant
   :gloss "a named alternative of the design: the lines after it, to the next blank line, are this variant's own — its instances, where they are placed, their mates and their balloons — and a name may open several such blocks; each variant builds as the design with its own lines and no other's, with its own mobility, interference and bill, the bill named by the variant"
