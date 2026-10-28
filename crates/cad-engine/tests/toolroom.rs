@@ -12,7 +12,10 @@
     clippy::shadow_unrelated
 )] // AGENTS rule 7: test code
 
-use cad_engine::api::{build::build_file, outcome::Status};
+use cad_engine::api::{
+    build::build_file,
+    outcome::{Outcome, Status},
+};
 use std::path::Path;
 
 #[test]
@@ -151,8 +154,7 @@ fn a_face_sketchs_axes_are_served_in_the_outline() {
 /// row: each holder stands on the flush table's face, its round bore on the
 /// table's round pin, its other on the relieved one, the clamps verified —
 /// fixed, with no pin part between them (two dowel instances before, pressed
-/// and home on their bores' floors). P8 rides along: the spindle's rear
-/// journal in the one line-bored bore, verified; the spindle still turns.
+/// and home on their bores' floors). Step 8's three ride along.
 #[test]
 fn the_made_assemblys_holders_locate_on_the_tables_pins() {
     let path = Path::new("../../examples").join("toolroom-lathe/toolroom-lathe-made.cad");
@@ -178,12 +180,6 @@ fn the_made_assemblys_holders_locate_on_the_tables_pins() {
         assert_eq!(state(n), "consistent", "{n}");
     }
     assert!(!a.dof.each.iter().any(|e| e.name.ends_with("-pin")));
-    assert_eq!(state("spindle-rear-bearing"), "consistent");
-    let spindle = a.dof.each.iter().find(|e| e.name == "spindle-1").unwrap();
-    assert_eq!(
-        (spindle.dof, spindle.freedoms.clone()),
-        (1, vec!["about x".to_owned()])
-    );
     let holders: Vec<_> = a
         .interference
         .iter()
@@ -194,6 +190,7 @@ fn the_made_assemblys_holders_locate_on_the_tables_pins() {
         })
         .collect();
     assert!(holders.is_empty(), "{holders:?}");
+    the_three_are_mated_at_the_briefs_centre_height(&o, "toolroom-lathe-made.cad");
 }
 
 /// P1 (cad-core-023, the coplanar-merge row): the bed's end plate is flush
@@ -350,4 +347,44 @@ fn the_bed_is_bolted_dowelled_plates() {
     }
     let hits: Vec<_> = a.interference.iter().filter(|i| i.interferes).collect();
     assert!(hits.is_empty(), "{hits:?}");
+}
+
+/// Step 8: the bed, the headstock and the spindle at the brief's depth,
+/// mated in the made assembly: the bed grounded; the headstock on its seat, bolted (fixed); the
+/// spindle in the line-bored bearing on its flange's back (revolute, its
+/// rear journal verified) — its axis 160 over the seat, z 360, y 100 (§3.1
+/// "approximately 150 mm" over the ways' top); its one freedom named; none
+/// of the three in another. (The structure's three are still envelopes: on
+/// the made parts, its GA built beside the made file's with the run store on
+/// lost the bed's view — a finding of cad-core-025-R3.)
+fn the_three_are_mated_at_the_briefs_centre_height(o: &Outcome, file: &str) {
+    let a = o.assembly().expect("the assembly's facts");
+    let one = |n: &str| {
+        a.dof
+            .each
+            .iter()
+            .find(|e| e.name == n)
+            .map(|e| (e.dof, e.freedoms.clone()))
+            .unwrap()
+    };
+    assert_eq!(one("headstock-1").0, 0, "{file}");
+    assert_eq!(one("spindle-1"), (1, vec!["about x".to_owned()]), "{file}");
+    let state = |n: &str| a.mates.iter().find(|m| m.name == n).unwrap().state;
+    assert_eq!(state("spindle-rear-bearing"), "consistent", "{file}");
+    let spindle = o
+        .instances()
+        .iter()
+        .find(|i| i.name == "spindle-1")
+        .unwrap();
+    let b = spindle.bbox.unwrap();
+    let centre = |k: usize| (b.min[k] + b.max[k]) / 2.0;
+    assert!((centre(1) - 100.0).abs() < 1e-6, "{file}: {b:?}");
+    assert!((centre(2) - 360.0).abs() < 1e-6, "{file}: {b:?}");
+    let three = ["bed-1", "headstock-1", "spindle-1"];
+    let hits: Vec<_> = a
+        .interference
+        .iter()
+        .filter(|i| i.interferes && three.contains(&i.a.as_str()) && three.contains(&i.b.as_str()))
+        .collect();
+    assert!(hits.is_empty(), "{file}: {hits:?}");
 }

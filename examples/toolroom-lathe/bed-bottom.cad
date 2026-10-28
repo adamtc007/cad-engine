@@ -5,6 +5,7 @@
 \ of five tie-bolt clearances through it (OQ1(a)). Frame: x along the bed from the headstock end, y across from the
 \ front, z up from the floor.
 library "brief.cad"                                                 ( -- )
+library "../shop.cad"
 xy sketch plate-outline :at 0 mm                                    ( plane -- sketch )
   origin bed-length bed-width rect                                  ( point2 w h -- )
 end-sketch                                                          ( sketch -- )
@@ -53,6 +54,10 @@ rear-round-pin sides-of expose :kind journal :nominal bed-dowel-dia :fit m6 :as 
 rear-relieved-pin sides-of expose :kind journal :nominal bed-dowel-dia :fit m6 :as rear-relieved    ( faces -- interface )
 front-tied walls-of expose :kind bolt-pattern :nominal bed-tie-clearance :count bed-tie-count :across bed-tie-pitch :as front-ties  ( faces -- interface )
 rear-tied walls-of expose :kind bolt-pattern :nominal bed-tie-clearance :count bed-tie-count :across bed-tie-pitch :as rear-ties    ( faces -- interface )
+\ The main drive's four M10 tappings in the end plate, measured from the drive end's centre (y 100, z 90: the fused
+\ face's, the plate's end with it).
+end-plate left-of blind-bore :centres -50 mm -50 mm -50 mm 50 mm 50 mm -50 mm 50 mm 50 mm :dia Ø8.5 mm :depth 15 mm :as drive-tapped  ( faces -- solid )
+drive-tapped walls-of expose :kind bolt-pattern :nominal Ø8.5 mm :thread M10x1.5 :count 4 off :across 100 mm :by 100 mm :as drive-bolts  ( faces -- interface )
 \ The end plate's face is coplanar with the plate's end and fuses with it: the coplanar-merge row (T7.1, cad-core-023
 \ P1) resolves the merged face from the end plate, and reports the merge (LOST C0041 before it).
 end-plate left-of expose :kind face :as drive-end                                               ( faces -- interface )

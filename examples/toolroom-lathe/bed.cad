@@ -2,7 +2,7 @@
 \ "fabricated, stress-relieved and finish-machined"): bolted, dowelled plates (rulings on cad-core-025-R2: no weld) —
 \ the bottom plate with the end plate on it at the headstock end, grounded; the front and rear walls on it (one part
 \ twice, the rear turned half a turn); the top plate on the walls, the two way strips on it from x 300, the
-\ headstock's seat its top before them. Each joint is a face, two dowels pressed in the plate below (its journals,
+\ headstock's seat its top before them, the main drive's tappings in the end plate. Each joint is a face, two dowels pressed in the plate below (its journals,
 \ OQ1(b)) and one row of tie bolts (OQ1(a)): the dowel-pair row, fixed, the ties verified. The top on the rear wall
 \ closes a loop through the bottom plate, verified, never placed by. 1200 long (a guess: the brief gives no length).
 \ Frame: x along the bed from the headstock end, y across from the front, z up from the floor.
@@ -41,6 +41,7 @@ top-1.front-way-side expose :kind face :as front-way-side                   ( in
 top-1.rear-way expose :kind face :as rear-way                               ( interface -- interface )
 top-1.rear-way-side expose :kind face :as rear-way-side                     ( interface -- interface )
 bottom-1.drive-end expose :kind face :as drive-end                          ( interface -- interface )
+bottom-1.drive-bolts expose :kind bolt-pattern :as drive-bolts              ( interface -- interface )
 
 \ The sheet (brief §5.2 the datum hierarchy: the bed's ground top the primary datum; §5.4 the ground faces marked).
 bom                                                                         ( -- )
