@@ -113,3 +113,7 @@ Finding 1's real cause — OCC's progress meter written to the facts' stdout wit
 2. **Finding 2 (balloons on one centroid):** joins the balloon-spacing Law 8 row as its second case; a `:at` offset on `balloon` is T7.5's to propose when a sheet needs it.
 3. **T7.1 closed.** T7.2 waits on the owner's A4 (rotary or quartering), A5 (one footprint or two), A6 (the stack height to the TCP) — each one line in brief.cad.
 
+## Ruling 2026-10-28 — A4, A5, A6 (owner: "use the guesses")
+
+A4 quartering at 90° steps (the table a locked freedom at its cardinal positions); A5 two footprints at 100 mm pitch; A6 the stack as guessed (saddle 50, slide 50, table 40, flush 30 — the table face 170 above the ways, the Radford tool point 70 above the spindle axis). These are the brief's figures until the owner changes a `let`; the structure's interferences they produce (the Huron disc into the Radford at the 100 mm pitch; the tool point above centre) are design facts the sheets will show, not lexicon gaps. brief.cad marked; the other tbd lets stand.
+

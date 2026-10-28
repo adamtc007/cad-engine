@@ -42,12 +42,12 @@ let d1-3-cams 3 off                  \ §3.1 the cams
 let d1-3-cam Ø11 mm                  \ §3.1 a cam's hole
 
 \ ---- §3.2 the main saddle and rotary cross-slide; the stack to the table (A6)
-let saddle-height 50 mm              \ §3.2 ;; tbd A6 (the stack height to the TCP)
-let slide-height 50 mm               \ §3.2 ;; tbd A6
-let table-height 40 mm               \ §3.2 ;; tbd A6
-let flush-table-height 30 mm         \ §5.4 ;; tbd A6, A12 (its own plate, or the rotary member's top?)
+let saddle-height 50 mm              \ §3.2 ;; A6 ruled 2026-10-28: as guessed (the stack height to the TCP)
+let slide-height 50 mm               \ §3.2 ;; A6 ruled 2026-10-28: as guessed
+let table-height 40 mm               \ §3.2 ;; A6 ruled 2026-10-28: as guessed
+let flush-table-height 30 mm         \ §5.4 ;; A6 ruled 2026-10-28: as guessed, A12 (its own plate, or the rotary member's top?)
 let table-diameter Ø300 mm           \ §3.2 "a large, stiff rotary … cross-slide" ;; tbd
-let table-index 90 deg               \ §3.2 "rotary or quartering": quartering's step ;; tbd A4 (rotary: any angle)
+let table-index 90 deg               \ §3.2 "rotary or quartering": quartering's step ;; A4 ruled 2026-10-28: as guessed (rotary: any angle)
 let saddle-x 600 mm                  \ the saddle's nominal place along the bed ;; tbd
 let rear-carriage-x 900 mm           \ §3.3 the Z2 carriage's nominal place ;; tbd
 
@@ -67,9 +67,9 @@ let clamp-tapping Ø8.5 mm            \ §5.6 M10 blind tapping, its drill ;; tb
 let clamp-count 4 off                \ §5.6 four to a footprint ;; tbd A14
 let clamps-across 60 mm              \ §5.6 the clamps' rectangle ;; tbd A14
 let clamps-by 70 mm                  \ §5.6 ;; tbd A14
-let footprint-pitch 100 mm           \ §5.3 footprints on the table, centre to centre ;; tbd A5 (one footprint or two?)
+let footprint-pitch 100 mm           \ §5.3 footprints on the table, centre to centre ;; A5 ruled 2026-10-28: as guessed (one footprint or two?)
 let holder-height 70 mm              \ §4 the Radford holder block ;; tbd
-let tool-point-height 50 mm          \ §5.1 "a controlled tool-centre-height datum", above the seat ;; tbd A6
+let tool-point-height 50 mm          \ §5.1 "a controlled tool-centre-height datum", above the seat ;; A6 ruled 2026-10-28: as guessed
 
 \ ---- §5.8 the Huron-derived articulated holder; §5.9 the spindle receiver
 let swivel-face-dia Ø160 mm              \ §5.8 "broad, large-diameter ground swivel faces" ;; tbd
@@ -134,14 +134,14 @@ let spindle-tail-x -50 mm            \ the spindle's tail behind the headstock ;
 let main-drive-x -250 mm             \ ;; derived: −main-drive-length (on the bed's end) ;; tbd A11
 let slide-z 260 mm                   \ ;; derived: way-top + saddle-height
 let table-z 310 mm                   \ ;; derived: slide-z + slide-height
-let table-top 350 mm                 \ ;; derived: table-z + table-height (the flush table's face) ;; tbd A6, A12
+let table-top 350 mm                 \ ;; derived: table-z + table-height (the flush table's face) ;; A6 ruled 2026-10-28: as guessed, A12
 let table-centre-x 750 mm            \ ;; derived: saddle-x + saddle-length / 2
 let table-centre-y 150 mm            \ ;; derived ;; tbd
-let fp1-x 660 mm                     \ ;; derived: table-centre-x − footprint-pitch / 2 − footprint-across / 2 ;; tbd A5
-let fp2-x 760 mm                     \ ;; derived: fp1-x + footprint-pitch ;; tbd A5
+let fp1-x 660 mm                     \ ;; derived: table-centre-x − footprint-pitch / 2 − footprint-across / 2 ;; A5 ruled 2026-10-28: as guessed
+let fp2-x 760 mm                     \ ;; derived: fp1-x + footprint-pitch ;; A5 ruled 2026-10-28: as guessed
 let fp-y 105 mm                      \ ;; derived: table-centre-y − footprint-by / 2
 let huron-output-x 800 mm            \ ;; derived: fp2-x + footprint-across / 2
-let huron-output-z 430 mm            \ ;; derived: table-top + the pivot's height on the cheek ;; tbd A6
+let huron-output-z 430 mm            \ ;; derived: table-top + the pivot's height on the cheek ;; A6 ruled 2026-10-28: as guessed
 let carrier-x 700 mm                 \ ;; derived ;; tbd A9, A10 (the orientation decides it)
 let carrier-z 490 mm                 \ ;; derived ;; tbd A9, A10
 let cassette-x 720 mm                \ ;; derived ;; tbd A9, A10
