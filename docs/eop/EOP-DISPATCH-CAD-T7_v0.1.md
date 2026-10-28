@@ -123,6 +123,6 @@ Deviations 1–9 accepted (the load-fault re-run, the hand-stopped first gate, t
 1. **OQ1, OQ2: as guessed** — the lets move into brief.cad (T7.3 step 0; the owner authorises the merge).
 2. **OQ3: the index of four, as drawn**; the six D1-6 cams are the clamp (a lock), not the index — both locks on the pair.
 3. **OQ4: A12 ruled — the flush table is its own plate**, a replaceable ground face; brief.cad `table-top` 350 → 380 (this commit); the stack lets +30 stand.
-4. **OQ5: yes** — `variant` is in `assembly.dsl` (this commit; 82 words; Appendix F regenerated).
+4. **OQ5: yes, as T7.3 step 0** — the pack entry needs `Op::Variant` in the op table (code), so it cannot land as an owner edit alone: the session adds the op and appends `PROPOSED-variant.dsl`'s entry (with `:names true :labels true` for `:as`, not a `name` type) in one commit, the lexicon 81 → 82, Appendix F regenerated. The owner's attempt to land it alone (0d217c6, ce79484) broke the lexicon's load and is reverted here.
 5. Finding 2 (a blind groove's floor not byte-stable): Appendix A trap and a Law 8 row (this commit); finding 3 (the qsm-cassette's two-state revolve): T7.3 step 0 — byte stability is a law, a flake is a defect until shown to be the substrate's; finding 6: T7.3 step 0 places the made file's tbds.
 
