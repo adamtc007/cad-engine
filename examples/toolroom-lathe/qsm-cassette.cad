@@ -6,6 +6,8 @@
 \ through the flange. Frame (re-framed at T7.1 for the taper, a turned profile): x the spindle axis, the cassette face
 \ at x 0, the register's end at x -30.
 library "brief.cad"                                                 ( -- )
+library "lacking.cad"                                               ( -- )
+steel-density density                                               ( density -- )
 xy sketch profile :at 0 mm                                          ( plane -- sketch )
   -30 mm 0 mm at Ø72.5 mm shoulder :as register-end                 ( point2 d -- point2 )
   taper :to receiver-register-dia :over 30 mm :as register          ( point2 -- point2 )

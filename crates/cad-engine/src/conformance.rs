@@ -488,6 +488,19 @@ fn assembly_facts(o: &Outcome, f: &mut BTreeMap<String, String>) {
                     None => format!("interferes [{}]", pairs.join(" ")),
                 },
             );
+            // what the freedom carries, its centre of gravity against the
+            // support polygon of the clamped faces (§5.9.2, T7.3)
+            if let (Some(m), Some(margin)) = (t.carried, t.support_margin) {
+                f.insert(
+                    format!("travel.{}.{}.cog", t.instance, t.at),
+                    format!(
+                        "{} margin {margin:.4} mm {} left out [{}]",
+                        mass_line(m),
+                        if margin >= 0.0 { "inside" } else { "outside" },
+                        t.carried_massless.join(" ")
+                    ),
+                );
+            }
         }
         // each frame `frame-at` named, and each pair's separation and each
         // one's perpendicular distance to the other's axis line (T7.3: the

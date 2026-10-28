@@ -4,6 +4,7 @@
 \ carrier bolts to, six tappings on a Ø140 pcd. Frame: z the tilt axis, the swivel face at z 0.
 library "brief.cad"                                                 ( -- )
 library "lacking.cad"                                               ( -- )
+steel-density density                                               ( density -- )
 xy sketch spigot-outline :at -20 mm                                 ( plane -- sketch )
   origin swivel-pivot-dia circle                                    ( point2 d -- )
 end-sketch                                                          ( sketch -- )

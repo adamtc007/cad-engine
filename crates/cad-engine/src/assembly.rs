@@ -22,11 +22,13 @@ use std::path::PathBuf;
 
 use cad_board::api::{
     assembly::{
-        BomId, BoundingBox, InstanceId, MassFacts, MateId, NECESSARY_NOT_SUFFICIENT, PartSource,
+        BomId, BoundingBox, InstanceId, InterfaceGeometry, InterfaceKind, MassFacts, MateId,
+        NECESSARY_NOT_SUFFICIENT, PartSource,
     },
     board::{Board, BoardError},
     drawing::{BalloonFact, BalloonId, BomTableId, DimensionFact, DimensionId, SheetId, ViewId},
     select::Resolution,
+    shape::Curve,
 };
 use cad_freecad::api::{Report, RunError, dimension_value, view_geometry};
 use cad_lower::api::assembly::{
@@ -51,6 +53,7 @@ use crate::outcome::{
 };
 use crate::parts::{part_dir, part_facts, sub_facts};
 use crate::rehearse::rehearse;
+use crate::support;
 
 pub(crate) fn build(
     source: &str,
@@ -300,7 +303,10 @@ pub(crate) fn build(
                     else {
                         continue;
                     };
+                    let support = support_polygon(rep.board(), id);
+                    let carried = carried_by(rep.board(), id);
                     for (end, at) in [("from", from), ("to", to)] {
+                        let mut stood: Option<(Option<MassFacts>, Vec<String>)> = None;
                         let swept = rep.board().swept(id, at).and_then(|b| {
                             let mut a = lower_assembly(&b, rep.program(), &documents)
                                 .map_err(|e| format!("{e:?}"))?;
@@ -309,18 +315,36 @@ pub(crate) fn build(
                             let r = counted
                                 .run_assembly(&a, out_dir)
                                 .map_err(|e| e.to_string())?;
-                            let (_, f) = read(&b, &a, &r).map_err(|f| format!("{f:?}"))?;
+                            let (insts, f) = read(&b, &a, &r).map_err(|f| format!("{f:?}"))?;
+                            // what this freedom carries, where it now stands (§5.9.2)
+                            let mine: Vec<&InstanceFacts> =
+                                insts.iter().filter(|i| carried.contains(&i.name)).collect();
+                            let masses: Vec<MassFacts> =
+                                mine.iter().filter_map(|i| i.mass).collect();
+                            let massless = mine
+                                .iter()
+                                .filter(|i| i.mass.is_none() && !i.tbd)
+                                .map(|i| i.name.clone())
+                                .collect();
+                            stood = Some((summed(&masses), massless));
                             Ok(f.interference
                                 .into_iter()
                                 .filter(|i| i.interferes)
                                 .map(|i| (i.a, i.b))
                                 .collect())
                         });
+                        let (cog, massless) = stood.unwrap_or_default();
                         assembly.travel.push(TravelFacts {
                             instance: name.clone(),
                             at,
                             interferes: swept.clone().unwrap_or_default(),
                             not_swept: swept.err(),
+                            support_margin: cog.and_then(|m| {
+                                support::margin(&support, [m.centre[0], m.centre[1]])
+                            }),
+                            carried: cog,
+                            carried_massless: massless,
+                            support: support.clone(),
                         });
                     }
                 }
@@ -1078,6 +1102,76 @@ fn read(
     } else {
         Err(failures)
     }
+}
+
+/// The instance a freedom moves and each instance beyond it in the mate
+/// tree (the ones `swept` carries with it), by name.
+fn carried_by(board: &Board, instance: InstanceId) -> Vec<String> {
+    let mut moving = vec![instance];
+    for m in board.mobility() {
+        if m.parent().is_some_and(|p| moving.contains(&p)) && !moving.contains(&m.instance()) {
+            moving.push(m.instance());
+        }
+    }
+    moving
+        .into_iter()
+        .filter_map(|i| board.get(i).map(|i| i.name().to_owned()))
+        .collect()
+}
+
+/// The support polygon of the freedom's instance (§5.9.2): the hull, seen from
+/// above, of the faces its parent is clamped to another by: the parent's
+/// face interfaces mated to an instance it is also bolted to (a bolt pattern
+/// or circle between the same two), where the mates have put them.
+fn support_polygon(board: &Board, instance: InstanceId) -> Vec<[f64; 2]> {
+    let Some(parent) = board
+        .mobility()
+        .into_iter()
+        .find(|m| m.instance() == instance)
+        .and_then(|m| m.parent())
+    else {
+        return Vec::new();
+    };
+    // each mate of the parent: the instance at its other end, and the parent's own interface
+    let mut ends: Vec<(InstanceId, InterfaceKind, String)> = Vec::new();
+    for id in board.iter::<MateId>() {
+        let Some(m) = board.get(id) else { continue };
+        let [a, b] = m.ends();
+        let (mine, theirs) = if a.instance() == parent {
+            (a, b)
+        } else if b.instance() == parent {
+            (b, a)
+        } else {
+            continue;
+        };
+        // what it is clamped to, not what it carries: the freedom's own mates are the articulation
+        if theirs.instance() == instance {
+            continue;
+        }
+        ends.push((
+            theirs.instance(),
+            mine.interface().kind,
+            mine.interface().name.clone(),
+        ));
+    }
+    let mut corners: Vec<[f64; 2]> = Vec::new();
+    for (other, kind, name) in &ends {
+        let clamped = ends.iter().any(|(o, k, _)| {
+            o == other && matches!(k, InterfaceKind::BoltPattern | InterfaceKind::BoltCircle)
+        });
+        if *kind != InterfaceKind::Face || !clamped {
+            continue;
+        }
+        if let Some(InterfaceGeometry::Plane(p)) = board.interface_at(parent, name) {
+            for c in &p.outline {
+                if let Curve::Line { from, to } = c {
+                    corners.push([from[0], from[1]]);
+                    corners.push([to[0], to[1]]);
+                }
+            }
+        }
+    }
+    support::hull(&corners)
 }
 
 /// A part's mass and centre stood where its instance is: turned `angle`

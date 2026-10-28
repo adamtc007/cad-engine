@@ -218,11 +218,28 @@ impl Machine<'_> {
             return Some(vec![instance.value.clone()]);
         };
 
-        // a placement not well formed was reported with the named values
-        let at = named_placement(named)?;
-        if let Err(err) = self.board.record_fact(id, InstanceFact::Place(at)) {
-            self.board_problem(err, loc);
+        // `:at` is given, or the instance only states its travel (a mated one
+        // is not hand-placed, C0072); with neither it has nothing to say
+        let states_at = named.iter().any(|n| n.key == "at");
+        let states_travel = named.iter().any(|n| n.key == "travel");
+        if !states_at && !states_travel {
+            self.problem(
+                ProblemKind::NamedValue {
+                    word: "place".to_owned(),
+                    key: "at".to_owned(),
+                    why: NamedWhy::Missing,
+                },
+                loc,
+            );
             return None;
+        }
+        if states_at {
+            // a placement not well formed was reported with the named values
+            let at = named_placement(named)?;
+            if let Err(err) = self.board.record_fact(id, InstanceFact::Place(at)) {
+                self.board_problem(err, loc);
+                return None;
+            }
         }
         // `:travel <from> <to>` (M4): the range its freedom travels, checked
         // against its mates once they are made (`solve_mates`)

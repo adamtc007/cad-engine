@@ -718,3 +718,52 @@ fn the_tcp_is_one_point_and_its_place_against_the_axes_is_a_number() {
     let over = tcp.origin[2] - f("spindle-centre").origin[2];
     assert!((over - 130.0).abs() < 1e-6, "{over}");
 }
+
+/// T7.3 step 4 (brief §5.9.2): the centre of gravity of what the tilt carries,
+/// at each of its principal positions (radial 0 deg, axial 90 deg), against
+/// the support polygon of the clamped faces, as numbers.
+#[test]
+fn the_carried_centre_of_gravity_is_swept_over_the_tilts_travel_against_the_clamped_faces() {
+    let path = Path::new("../../examples").join("toolroom-lathe/toolroom-lathe-made.cad");
+    let out = Path::new("target/engine-out/toolroom/cog");
+    let _ = std::fs::remove_dir_all(out);
+    let o = build_file(&path, out);
+    let a = o.assembly().expect("the made assembly's facts");
+    let ends: Vec<_> = a
+        .travel
+        .iter()
+        .filter(|t| t.instance == "huron-output-1")
+        .collect();
+    assert_eq!(ends.len(), 2, "{:?}", a.travel);
+    let tilt = a.frames.iter().find(|f| f.name == "tilt").unwrap();
+    for t in &ends {
+        assert!(t.not_swept.is_none(), "{t:?}");
+        let m = t.carried.expect("a mass fact at each position");
+        assert!(t.carried_massless.is_empty(), "{t:?}");
+        // the output body, the carrier's body and motor, the cassette
+        assert!((m.kg - 36.6707).abs() < 1e-3, "{m:?}");
+        // the clamped faces: the Huron base's footprint, 80 x 90 on footprint 2
+        assert_eq!(
+            t.support,
+            [[760.0, 75.0], [840.0, 75.0], [840.0, 165.0], [760.0, 165.0]]
+        );
+        // the turn about y moves the centre round the tilt axis (29.01 mm off it at both
+        // positions) and leaves its y: outside the polygon by 75.74 mm in -y, at both
+        let off = (0..3)
+            .filter(|k| *k != 1)
+            .map(|k| (m.centre[k] - tilt.origin[k]).powi(2))
+            .sum::<f64>()
+            .sqrt();
+        assert!((off - 29.0107).abs() < 1e-3, "{off}");
+        assert!((m.centre[1] + 0.7439).abs() < 1e-3, "{m:?}");
+        let margin = t.support_margin.unwrap();
+        assert!((margin + 75.7439).abs() < 1e-3, "{margin}");
+    }
+    // radial (0 deg): the centre 29.01 out along +x of the axis; axial (90 deg): 29.0 down
+    let (at0, at90) = (ends[0].carried.unwrap(), ends[1].carried.unwrap());
+    assert!((at0.centre[0] - tilt.origin[0] - 29.0107).abs() < 1e-3);
+    assert!(
+        (at90.centre[2] - tilt.origin[2] + 29.0107).abs() < 1e-3,
+        "{at90:?}"
+    );
+}

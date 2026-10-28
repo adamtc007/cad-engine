@@ -2,9 +2,10 @@
 \ motor"): a placeholder — the supplier's STEP T6's drive used (examples/motor.step), its flange and four holes
 \ adopted, until the motor is selected (§8.2 "final motor ... selections" not committed).
 \ ;; REFUSED C0083: import "../motor.step" :as motor — the STEP holds two bodies, `stator` and `rotor`; :as must name one.
+library "lacking.cad"                                               ( -- )
 import "../motor.step" :as stator                                        ( -- solid )
 stator faces-of planes largest adopt :as flange-face                      ( faces -- faces )
-stator faces-of Ø8.5 mm of-diameter adopt :as flange-holes                ( faces -- faces )
+stator faces-of Ø8.5 mm of-diameter adopt :as flange-holes :density steel-density                ( faces -- faces )
 stator.flange-face expose :kind face :as flange                                                                       ( faces -- interface )
 stator.flange-holes expose :kind bolt-circle :nominal Ø8.5 mm :count 4 off :pcd Ø100 mm :at 0 deg :as flange-bolts    ( faces -- interface )
 \ ;; GAP: motor density 7.8 g/cm3 — §5.9.2 the motor's mass and centre of gravity: `density` (or a declared mass).

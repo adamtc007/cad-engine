@@ -77,6 +77,9 @@ huron-output-1.swivel-pivot huron-base-1.swivel-pivot mate :as tilt-pivot  ( int
 huron-output-1.swivel-face huron-base-1.swivel-face mate :as tilt-faces    ( interface interface -- )
 huron-output-1.cardinal huron-base-1.cardinal mate :as tilt-cardinal       ( interface interface -- )
 huron-output-1.tilt-clamp huron-base-1.tilt-clamp mate :as tilt-locked     ( interface interface -- )
+\ §5.8 the principal working positions, radial and axial: the tilt's range, which the build sweeps (what it carries swung to each end, the
+\ centre of gravity of the carried masses against the support polygon of the clamped faces, §5.9.2).
+huron-output-1 place :travel tilt-radial tilt-axial                         ( instance -- instance )
 powered-carrier instance :as carrier-1                                     ( part -- instance )
 carrier-1.huron-face huron-output-1.carrier-face mate :as carrier-on-huron ( interface interface -- )
 carrier-1.huron-bolts huron-output-1.carrier-bolts mate :as carrier-bolted ( interface interface -- )
@@ -111,9 +114,8 @@ table-1.pivot-nose table-1.table-seat frame-at :as table                        
 spindle-1.bearing-front spindle-1.flange-back frame-at :as spindle-centre                               ( interface interface -- )
 \ §5.9.2 "articulation shall not place the motor and gearbox centre of gravity unnecessarily outside the support polygon
 \ in any principal working position":
-\ ;; GAP: carrier-motor density 7.8 g/cm3 / qsm-cassette density 7.8 g/cm3 — mass is not read (`density`).
-\ ;; GAP: carrier-1 qsm-1 cog-within huron-base-1.seat :over tilt-pivot 0 deg 90 deg :as cog-in-polygon — the sweep
-\ ;;      over freedoms exists for interference only.
+\ the masses are the parts' own: `steel-density` (lacking.cad, the GA notes' 7.8 g/cm3) on the carrier's body, its motor (adopted), the
+\ cassette and the output body; the centre of gravity at each end of the tilt is the build's travel fact (no word).
 \ §5.9.4 "the relationship between motor shaft, transmission and spindle axis therefore remains fixed at every
 \ articulation angle": the motor and cassette are on carrier-1, fixed to the output body — said by the mates above.
 \ §6.1.2 the ratio trains:

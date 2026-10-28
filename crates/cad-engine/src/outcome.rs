@@ -368,6 +368,18 @@ pub struct TravelFacts {
     pub at: f64,
     pub interferes: Vec<(String, String)>,
     pub not_swept: Option<String>,
+    /// What the freedom carries (the instance and each beyond it), the mass
+    /// and centre of gravity of those that state a density, where they stand
+    /// at this end (§5.9.2); `None` where none does or it was not swept.
+    pub carried: Option<MassFacts>,
+    /// The carried instances that state no density, left out of it.
+    pub carried_massless: Vec<String>,
+    /// How far the carried centre of gravity stands inside the support
+    /// polygon, the hull of the clamped faces seen from above, in mm
+    /// (negative: outside); `None` where there is no polygon or no centre.
+    pub support_margin: Option<f64>,
+    /// The support polygon's corners (x, y), counter-clockwise.
+    pub support: Vec<[f64; 2]>,
 }
 
 /// A bill of materials table on an assembly drawing (cad-core-021 ruling 2):

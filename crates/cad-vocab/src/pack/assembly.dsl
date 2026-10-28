@@ -34,8 +34,8 @@
 (word place
   :inputs [(instance instance)]
   :outputs [(instance instance)]
-  :named [(at point3)]
-  :optional [(rotate rotation) (travel travel)]
+  :optional [(at point3) (rotate rotation) (travel travel)]
+  ; :at is given unless the instance only states its travel (T7.3 step 4): a mated instance is not hand-placed (C0072) but its freedom still has a range, `huron-output-1 place :travel 0 deg 90 deg`
   ; :travel <from> <to>: the range the one freedom its mates leave it travels, in that freedom's unit (mm along a slide, deg about a turn, its nominal read as the mobility report reads it); the build's interference is read at the nominal and at both ends (ruled 2026-10-27 on cad-core-023 M4; T7.2)
   :op place
   :binds place

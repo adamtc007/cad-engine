@@ -10,3 +10,8 @@ let cardinal-count 4 off             \ §5.8 the principal positions 0°, 90° (
 \ ---- §5.8 "a fully independent two-plane Huron-style carrier": the second swivel member, a block whose back takes the
 \ base's swivel face and whose side is the second swivel face, its axis square to the tilt's
 let swivel-block 160 mm              \ §5.8 the block's side, the swivel face's diameter ;; tbd (cad-core-027-R2 OQ2)
+
+\ ---- §5.9.2 "motor and gearbox mass above and inward; CoG close to the swivel axes": the mass needs a material's density.
+\ The brief names none for the parts; the GA notes' 7.8 g/cm3 is steel, taken for the carried parts (the carrier's body, its
+\ motor placeholder, the cassette, the Huron output body).
+let steel-density 7800 kg/m3         \ §5.9.2 ;; tbd (cad-core-027-R4 OQ1)

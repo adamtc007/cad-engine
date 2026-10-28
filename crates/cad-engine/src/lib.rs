@@ -35,6 +35,7 @@ mod outcome;
 mod parts;
 mod realise;
 mod rehearse;
+mod support;
 mod variant;
 
 pub mod api {

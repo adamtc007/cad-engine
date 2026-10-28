@@ -3,6 +3,8 @@
 \ lie at, or close to, the intersection of the articulation axes"), the Huron bolts round it; a boss 110 out (the
 \ motor "above and inward", §5.9.2, read here as beside: the orientation is open) whose face takes the motor's flange.
 library "brief.cad"                                                 ( -- )
+library "lacking.cad"                                               ( -- )
+steel-density density                                               ( density -- )
 xy sketch plate-outline :at 0 mm                                    ( plane -- sketch )
   -100 mm -80 mm at 270 mm 160 mm rect                              ( point2 w h -- )
 end-sketch                                                          ( sketch -- )
