@@ -305,6 +305,18 @@ fn the_made_assemblys_holders_locate_on_the_tables_pins() {
         })
         .collect();
     assert!(holders.is_empty(), "{holders:?}");
+    // T7.3 step 0 (cad-core-026 finding 6): the tbd main drive and rear
+    // cassette are placed at brief.cad's figures, as the structure file
+    // places them, not left at the origin inside the bed
+    let unplaced: Vec<_> = a
+        .interference
+        .iter()
+        .filter(|i| {
+            let tbd = |n: &str| n == "main-drive-1" || n == "rear-cassette-1";
+            i.interferes && (tbd(&i.a) || tbd(&i.b))
+        })
+        .collect();
+    assert!(unplaced.is_empty(), "{unplaced:?}");
     the_three_are_mated_at_the_briefs_centre_height(&o, "toolroom-lathe-made.cad");
 }
 

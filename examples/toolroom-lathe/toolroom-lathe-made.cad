@@ -16,9 +16,9 @@ part "huron-output.cad" :as huron-output                                   ( -- 
 part "powered-carrier.cad" :as powered-carrier                             ( -- part )
 part "qsm-cassette.cad" :as qsm-cassette                                   ( -- part )
 part "rear-carriage.cad" :as rear-carriage                                 ( -- part )
-tbd part :as main-drive :envelope 250 mm 200 mm 300 mm                     ( -- part )
+tbd part :as main-drive :envelope main-drive-length main-drive-width main-drive-height ( -- part )
 main-drive expose :kind face :as mount-foot                                ( part -- interface )
-tbd part :as rear-cassette :envelope 80 mm 100 mm 120 mm                   ( -- part )
+tbd part :as rear-cassette :envelope rear-cassette-across rear-cassette-by rear-cassette-height ( -- part )
 rear-cassette expose :kind face :as seat                                   ( part -- interface )
 rear-cassette expose :kind bolt-pattern :nominal Ø11 mm :as clamps         ( part -- interface )
 
@@ -34,6 +34,7 @@ spindle-1.flange-back headstock-1.thrust-face mate :as spindle-thrust      ( int
 \ not counted (T7.1, cad-core-023 P8: verify, do not solve, on one pair as on a loop; C0069 before it, 4 + 3 + 4).
 spindle-1.bearing-rear headstock-1.spindle-bearing mate :as spindle-rear-bearing  ( interface interface -- )
 main-drive instance :as main-drive-1                                       ( part -- instance )
+main-drive-1 place :at main-drive-x 0 mm 0 mm                               ( instance -- instance )
 main-drive-1.mount-foot bed-1.drive-end mate :as drive-on-end              ( interface interface -- )
 \ ;; GAP: spindle-1.drive-groove main-drive-1.motor-groove mate :as spindle-belt — a tbd offers no :pcd, so the belt row
 \ ;;      cannot be said against a tbd drive; the spindle's turn is uncoupled here.
@@ -91,6 +92,7 @@ rear-carriage-1 place :at rear-carriage-x 0 mm 210 mm                           
 rear-carriage-1.on-way bed-1.rear-way mate :as z2-on-way                   ( interface interface -- )
 rear-carriage-1.tongue-side bed-1.rear-way-side mate :as z2-on-rail        ( interface interface -- )
 rear-cassette instance :as rear-cassette-1                                 ( part -- instance )
+rear-cassette-1 place :at rear-cassette-x rear-cassette-y rear-cassette-z   ( instance -- instance )
 rear-cassette-1.seat rear-carriage-1.cassette-seat mate :as rear-cassette-seated  ( interface interface -- )
 rear-cassette-1.clamps rear-carriage-1.cassette-clamps mate :as rear-cassette-clamped  ( interface interface -- )
 
