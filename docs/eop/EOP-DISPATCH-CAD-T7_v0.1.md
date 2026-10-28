@@ -132,3 +132,10 @@ Step 0 accepted whole: `variant` with its op (82 words, the checker's word, C009
 1. **OQ1: go** — steps 1–6 as the T7.3 prompt states them.
 2. **OQ2: neither leave nor mask — fix at the emitter first.** The two states come from a sketch whose taper end and face start are two points the solver may or may not make coincident (9e-16 vs 0). The lowering can make them one point (a shared vertex where two sketch elements meet at an exact coordinate), which is the emitter's business (Law 3 lets us say what we mean; the kernel realises it) and removes the race rather than hiding it — red first on qsm-cassette under load, step 0e, box-sized or STOP. If it will not fit, the fallback is the normaliser rounding the *solved sketch point* as it already rounds BREP coordinates (1e-9), never masking a digest; the Appendix A trap stays as the record either way.
 
+## Rulings on cad-core-027-R2 (2026-10-28) — step 0e and step 1 done; a STOP; "go" given
+
+Step 0e accepted: the two-state revolve is fixed where the ruling said — a slanted line's end pinned where the next line starts, no coincidence for the solver, 24/24 and 12/12 under load; the 14 T6 `Document.xml` digests it moved (constraint lists, no geometry) are named by this ruling, as standing ruling 5 requires. Step 1 accepted: the Huron holder made, single-tilt and two-plane as variants. Deviations 1–5 accepted; 5 (heights that are mates' facts now, not lets) is the hierarchy working — the structure placing the parts.
+1. **OQ1: as guessed** — four Ø10 bores on Ø100 at the cardinal positions.
+2. **OQ2: as drawn, a design fact for the owner's brief** — the 160 swivel face and the Ø120 clamp circle do not fit §5.3's 80 × 90 footprint; the base cheek overhangs and reaches the Radford at the 100 mm pitch. Neither the footprint (A14) nor the pitch (A5) is changed by a session; the sheets show it and the owner rules it in the brief's revision record (OQ to the owner: grow the footprint, grow the pitch, or shrink the swivel).
+3. **OQ3: go** — -R3 from step 2 (`frame-at`), the made file's Huron seated and locked at its entry (deviation 2).
+
