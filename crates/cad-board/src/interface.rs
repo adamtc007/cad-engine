@@ -36,10 +36,14 @@ pub enum InterfaceKind {
     /// The axis of a round face or edge, inside or outside, at no size: what
     /// lines up with another axis.
     Axis,
+    /// A cone, outside or inside, by its gauge diameter and its included
+    /// angle: a taper in a taper seats on the axis and along it (ruled
+    /// 2026-10-27 on cad-core-023 S4).
+    Taper,
 }
 
 impl InterfaceKind {
-    pub(crate) const ALL: [InterfaceKind; 7] = [
+    pub(crate) const ALL: [InterfaceKind; 8] = [
         InterfaceKind::Journal,
         InterfaceKind::Bore,
         InterfaceKind::Shoulder,
@@ -47,6 +51,7 @@ impl InterfaceKind {
         InterfaceKind::BoltPattern,
         InterfaceKind::Face,
         InterfaceKind::Axis,
+        InterfaceKind::Taper,
     ];
 
     pub fn name(self) -> &'static str {
@@ -58,6 +63,7 @@ impl InterfaceKind {
             InterfaceKind::BoltPattern => "bolt-pattern",
             InterfaceKind::Face => "face",
             InterfaceKind::Axis => "axis",
+            InterfaceKind::Taper => "taper",
         }
     }
 
@@ -72,7 +78,8 @@ impl InterfaceKind {
             | InterfaceKind::Bore
             | InterfaceKind::Shoulder
             | InterfaceKind::BoltCircle
-            | InterfaceKind::BoltPattern => true,
+            | InterfaceKind::BoltPattern
+            | InterfaceKind::Taper => true,
             InterfaceKind::Face | InterfaceKind::Axis => false,
         }
     }
@@ -93,13 +100,16 @@ pub enum Layout {
     /// No holes: a face in a groove's mid-plane, and the groove's pitch
     /// circle, of diameter `pcd` (the belt row, cad-core-015 ruling 1).
     Pitch { pcd: f64 },
+    /// No holes: a taper's cone, its included angle in degrees (cad-core-023
+    /// S4); the gauge diameter is the interface's nominal.
+    Cone { angle: f64 },
 }
 
 impl Layout {
     fn count(self) -> Option<u32> {
         match self {
             Layout::Circle { count, .. } | Layout::Pattern { count, .. } => Some(count),
-            Layout::Pitch { .. } => None,
+            Layout::Pitch { .. } | Layout::Cone { .. } => None,
         }
     }
 
@@ -107,7 +117,15 @@ impl Layout {
     pub fn pitch(self) -> Option<f64> {
         match self {
             Layout::Pitch { pcd } => Some(pcd),
-            Layout::Circle { .. } | Layout::Pattern { .. } => None,
+            Layout::Circle { .. } | Layout::Pattern { .. } | Layout::Cone { .. } => None,
+        }
+    }
+
+    /// A taper's included angle, in degrees.
+    pub fn cone(self) -> Option<f64> {
+        match self {
+            Layout::Cone { angle } => Some(angle),
+            Layout::Circle { .. } | Layout::Pattern { .. } | Layout::Pitch { .. } => None,
         }
     }
 }
@@ -402,6 +420,10 @@ impl Mismatch {
         &self.found
     }
 }
+
+/// How near, in degrees, a cone's included angle must come to the one
+/// declared: the kernel's figures, read to a thousandth of a degree.
+const ANGLE_TOL: f64 = 1e-3;
 
 fn mismatch(expected: impl Into<String>, found: impl Into<String>) -> Result<(), Mismatch> {
     Err(Mismatch {
@@ -794,7 +816,60 @@ impl Interface {
                 match self.layout {
                     Some(Layout::Pattern { across, by, .. }) => on_rectangle(&at, across, by),
                     Some(Layout::Circle { pcd, at: from, .. }) => on_circle(&at, pcd, from),
-                    Some(Layout::Pitch { .. }) | None => Ok(()),
+                    Some(Layout::Pitch { .. } | Layout::Cone { .. }) | None => Ok(()),
+                }
+            }
+            InterfaceKind::Taper => {
+                let cones: Option<Vec<(Vec3, Vec3, f64)>> = set
+                    .faces
+                    .iter()
+                    .map(|f| match f.surface {
+                        Surface::Cone {
+                            axis,
+                            point,
+                            half_angle,
+                            ..
+                        } => Some((axis, point, half_angle)),
+                        Surface::Plane { .. } | Surface::Cylinder { .. } | Surface::Other => None,
+                    })
+                    .collect();
+                let Some(cones) = cones.filter(|c| !c.is_empty()) else {
+                    return mismatch("the cone of a taper", "a face that is not a cone");
+                };
+                let Some(&(axis, point, half)) = cones.first() else {
+                    return mismatch("the cone of a taper", "a face that is not a cone");
+                };
+                let one = cones.iter().all(|(a, p, h)| {
+                    let r = Round {
+                        point: *p,
+                        axis: *a,
+                        radius: 0.0,
+                        inward: None,
+                    };
+                    let first = Round {
+                        point,
+                        axis,
+                        radius: 0.0,
+                        inward: None,
+                    };
+                    coaxial(&first, &r) && (h.abs() - half.abs()).abs() < 1e-9
+                });
+                if !one {
+                    return mismatch("one cone", format!("{} cones", cones.len()));
+                }
+                let included = 2.0 * half.abs().to_degrees();
+                if let Some(angle) = self.layout.and_then(Layout::cone)
+                    && (angle - included).abs() > ANGLE_TOL
+                {
+                    return mismatch(
+                        format!("a cone of {angle}° included"),
+                        format!("one of {}°", mm(included)),
+                    );
+                }
+                // the gauge line is at the cone's large end (ISO 702-2)
+                match largest_circle {
+                    Some(d) => self.size(d),
+                    None => mismatch("a cone bounded by a circle", "something else"),
                 }
             }
         }

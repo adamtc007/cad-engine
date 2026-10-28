@@ -170,17 +170,20 @@ pub struct PlaneSite {
 
 /// What an interface resolved to inside its part: bore and journal, one
 /// cylinder; face and shoulder, one plane; bolt circle and bolt pattern, the
-/// holes' cylinders.
+/// holes' cylinders; taper, one cone (cad-core-023 S4): `point` where the
+/// gauge diameter (`diameter`) crosses its axis, `direction` the way the cone
+/// narrows (unsigned: a taper seats in a taper narrowing the same way).
 #[derive(Clone, Debug, PartialEq)]
 pub enum InterfaceGeometry {
     Cylinder(CylinderSite),
     Plane(PlaneSite),
     Holes(Vec<CylinderSite>),
+    Cone(CylinderSite),
 }
 
 /// An axis with its first clear component positive, so that it reads the
 /// same whichever way it was turned to (as a part's own build reports one).
-fn signed(a: Vec3) -> Vec3 {
+pub(crate) fn signed(a: Vec3) -> Vec3 {
     match a.iter().find(|c| c.abs() > 1e-9) {
         Some(first) if *first < 0.0 => a.map(|c| -c),
         Some(_) | None => a,
@@ -226,6 +229,11 @@ impl InterfaceGeometry {
         };
         match self {
             InterfaceGeometry::Cylinder(c) => InterfaceGeometry::Cylinder(cylinder(c)),
+            InterfaceGeometry::Cone(c) => InterfaceGeometry::Cone(CylinderSite {
+                point: at.apply(c.point),
+                direction: at.turn(c.direction),
+                ..*c
+            }),
             InterfaceGeometry::Holes(hs) => {
                 InterfaceGeometry::Holes(hs.iter().map(cylinder).collect())
             }

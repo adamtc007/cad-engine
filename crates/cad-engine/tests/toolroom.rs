@@ -62,3 +62,22 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
     assert!(hits.contains(&("qsm-1", "large-wheel-1")), "{hits:?}");
     assert_eq!(hits.len(), 4, "{hits:?}");
 }
+
+/// T7.1 step 1 (cad-core-023 S4): the spindle's D1-3 nose is a taper, its
+/// cone exposed by gauge and included angle, Resolved on the `taper` sketch
+/// feature's face and of its size there (C0047 as a journal before it).
+#[test]
+fn the_spindle_nose_is_a_d1_3_taper_resolved_on_its_cone() {
+    let path = Path::new("../../examples").join("toolroom-lathe/spindle.cad");
+    let out = Path::new("target/engine-out/toolroom/spindle");
+    let _ = std::fs::remove_dir_all(out);
+    let o = build_file(&path, out);
+    assert!(o.failures().is_empty(), "{:?}", o.failures());
+    let nose = o
+        .interfaces()
+        .iter()
+        .find(|i| i.name == "nose-taper")
+        .expect("the nose's taper");
+    assert_eq!((nose.kind, nose.nominal), ("taper", Some(53.975)));
+    assert!(nose.resolved, "{}", nose.resolution);
+}

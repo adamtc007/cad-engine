@@ -27,6 +27,7 @@ let spindle-collar-dia Ø90 mm            \ the thrust collar ;; tbd
 
 \ §3.1, §4 the D1-3 Camlock nose (ISO 702-2 size 3: a standard, not approximate)
 let d1-3-gauge Ø53.975 mm            \ §3.1 the taper's gauge diameter
+let d1-3-taper-angle 14.25 deg       \ §3.1 D1-3 (ISO 702-2): the 1:4 taper, 7°7'30" a side, 14°15' included ;; tbd (T7.1 OQ: the ruling's 7.125 deg is the half angle)
 let d1-3-flange Ø104.8 mm            \ §3.1 the flange
 let d1-3-cam-pcd Ø70.6 mm            \ §3.1 the cams' pitch circle
 let d1-3-cams 3 off                  \ §3.1 the cams

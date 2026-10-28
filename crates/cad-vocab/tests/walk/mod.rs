@@ -1798,7 +1798,8 @@ pub(crate) fn assembly(seed: u64, depth: usize, lexicon: &Lexicon) -> Assembly {
                         Some((across.round() as i64, by.round() as i64))
                     }
                     cad_board::api::assembly::Layout::Circle { .. }
-                    | cad_board::api::assembly::Layout::Pitch { .. } => None,
+                    | cad_board::api::assembly::Layout::Pitch { .. }
+                    | cad_board::api::assembly::Layout::Cone { .. } => None,
                 }),
             })
             .collect();
@@ -1882,6 +1883,7 @@ fn kind_name(k: cad_board::api::assembly::InterfaceKind) -> &'static str {
         BoltPattern => "bolt-pattern",
         Face => "face",
         Axis => "axis",
+        Taper => "taper",
     }
 }
 

@@ -68,7 +68,7 @@ pub(crate) fn part_facts(o: &Outcome, src: &str) -> Option<PartFacts> {
                     })
                 }
                 (Some(Resolution::Resolved(set)), Some(Ok(()))) => {
-                    geometry(i.kind(), set, shape_of(board, set, o)?)
+                    geometry(i.kind(), i.nominal(), set, shape_of(board, set, o)?)
                 }
                 _ => None,
             };
@@ -208,7 +208,12 @@ fn cylinder(
 /// What the faces (or edges) an interface resolved to are, in the part's
 /// frame, for its kind. The interface was checked of its kind and size there,
 /// so a bore's faces are one cylinder, a face's one plane.
-fn geometry(kind: InterfaceKind, set: &ElementSet, shape: &Shape) -> Option<InterfaceGeometry> {
+fn geometry(
+    kind: InterfaceKind,
+    nominal: Option<f64>,
+    set: &ElementSet,
+    shape: &Shape,
+) -> Option<InterfaceGeometry> {
     let faces = set.faces();
     let round = |f: &cad_board::api::shape::FaceInfo| match f.surface {
         Surface::Cylinder {
@@ -262,6 +267,42 @@ fn geometry(kind: InterfaceKind, set: &ElementSet, shape: &Shape) -> Option<Inte
                     .collect::<Option<Vec<_>>>()?
             };
             Some(InterfaceGeometry::Holes(holes))
+        }
+        // a taper: where its gauge diameter crosses the axis, and the way the
+        // cone narrows (cad-core-023 S4)
+        InterfaceKind::Taper => {
+            let gauge = nominal?;
+            let Surface::Cone {
+                axis,
+                radius,
+                point,
+                half_angle,
+            } = faces.first()?.surface
+            else {
+                return None;
+            };
+            let slope = half_angle.tan();
+            if slope.abs() < 1e-12 {
+                return None;
+            }
+            let t = (gauge / 2.0 - radius) / slope;
+            let narrows = if slope > 0.0 { axis.map(|c| -c) } else { axis };
+            let span = cylinder(
+                point,
+                axis,
+                radius,
+                bounding_points(shape, &faces.first()?.name),
+            );
+            Some(InterfaceGeometry::Cone(CylinderSite {
+                point: [
+                    point[0] + t * axis[0],
+                    point[1] + t * axis[1],
+                    point[2] + t * axis[2],
+                ],
+                direction: narrows,
+                diameter: gauge,
+                length: span.length,
+            }))
         }
         InterfaceKind::Face | InterfaceKind::Shoulder => {
             // one face, or a seat of several on one plane (checked so): the

@@ -307,6 +307,8 @@ impl Machine<'_> {
             // a groove's pitch circle, the face in its mid-plane (the belt
             // row, cad-core-015 ruling 1)
             InterfaceKind::Face => (&[], &["pcd"]),
+            // a cone by its gauge diameter and included angle (cad-core-023 S4)
+            InterfaceKind::Taper => (&["angle"], &[]),
             InterfaceKind::Journal
             | InterfaceKind::Bore
             | InterfaceKind::Shoulder
@@ -341,12 +343,13 @@ impl Machine<'_> {
                     | InterfaceKind::BoltCircle
                     | InterfaceKind::BoltPattern
                     | InterfaceKind::Face
-                    | InterfaceKind::Axis,
+                    | InterfaceKind::Axis
+                    | InterfaceKind::Taper,
                     _,
                 ) => wrong.push(named_problem("thread", NamedWhy::Unknown)),
             }
         }
-        for key in ["count", "pcd", "at", "across", "by"] {
+        for key in ["count", "pcd", "at", "across", "by", "angle"] {
             if !required.contains(&key) && !may.contains(&key) && named.iter().any(|n| n.key == key)
             {
                 wrong.push(named_problem(key, NamedWhy::Unknown));
@@ -360,7 +363,8 @@ impl Machine<'_> {
                 | InterfaceKind::BoltCircle
                 | InterfaceKind::BoltPattern
                 | InterfaceKind::Face
-                | InterfaceKind::Axis => false,
+                | InterfaceKind::Axis
+                | InterfaceKind::Taper => false,
             };
             if !fits {
                 wrong.push(ProblemKind::FitNotForKind {
@@ -429,6 +433,7 @@ impl Machine<'_> {
                 .zip(named_num(named, "across").zip(named_num(named, "by")))
                 .map(|(count, (across, by))| Layout::Pattern { count, across, by }),
             InterfaceKind::Face => named_num(named, "pcd").map(|pcd| Layout::Pitch { pcd }),
+            InterfaceKind::Taper => named_num(named, "angle").map(|angle| Layout::Cone { angle }),
             InterfaceKind::Journal
             | InterfaceKind::Bore
             | InterfaceKind::Shoulder

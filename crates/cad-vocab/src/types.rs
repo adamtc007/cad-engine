@@ -252,6 +252,7 @@ impl Ty {
                 "bolt-pattern",
                 "face",
                 "axis",
+                "taper",
             ]),
             Ty::Fit => Some(&cad_board::api::assembly::FIT_CLASSES),
             Ty::Projection | Ty::Projections => Some(&["front", "top", "right"]),

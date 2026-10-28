@@ -12,6 +12,7 @@ impl core::fmt::Debug for cad_board::api::assembly::InstanceFact
 pub fn cad_board::api::assembly::InstanceFact::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::assembly::InstanceFact
 pub enum cad_board::api::assembly::InterfaceGeometry
+pub cad_board::api::assembly::InterfaceGeometry::Cone(cad_board::api::assembly::CylinderSite)
 pub cad_board::api::assembly::InterfaceGeometry::Cylinder(cad_board::api::assembly::CylinderSite)
 pub cad_board::api::assembly::InterfaceGeometry::Holes(alloc::vec::Vec<cad_board::api::assembly::CylinderSite>)
 pub cad_board::api::assembly::InterfaceGeometry::Plane(cad_board::api::assembly::PlaneSite)
@@ -29,6 +30,7 @@ pub cad_board::api::assembly::InterfaceKind::Bore
 pub cad_board::api::assembly::InterfaceKind::Face
 pub cad_board::api::assembly::InterfaceKind::Journal
 pub cad_board::api::assembly::InterfaceKind::Shoulder
+pub cad_board::api::assembly::InterfaceKind::Taper
 impl cad_board::api::assembly::InterfaceKind
 pub fn cad_board::api::assembly::InterfaceKind::name(self) -> &'static str
 pub fn cad_board::api::assembly::InterfaceKind::parse(&str) -> core::option::Option<cad_board::api::assembly::InterfaceKind>
@@ -46,6 +48,8 @@ pub cad_board::api::assembly::Layout::Circle
 pub cad_board::api::assembly::Layout::Circle::at: core::option::Option<f64>
 pub cad_board::api::assembly::Layout::Circle::count: u32
 pub cad_board::api::assembly::Layout::Circle::pcd: f64
+pub cad_board::api::assembly::Layout::Cone
+pub cad_board::api::assembly::Layout::Cone::angle: f64
 pub cad_board::api::assembly::Layout::Pattern
 pub cad_board::api::assembly::Layout::Pattern::across: f64
 pub cad_board::api::assembly::Layout::Pattern::by: f64
@@ -53,6 +57,7 @@ pub cad_board::api::assembly::Layout::Pattern::count: u32
 pub cad_board::api::assembly::Layout::Pitch
 pub cad_board::api::assembly::Layout::Pitch::pcd: f64
 impl cad_board::api::assembly::Layout
+pub fn cad_board::api::assembly::Layout::cone(self) -> core::option::Option<f64>
 pub fn cad_board::api::assembly::Layout::pitch(self) -> core::option::Option<f64>
 impl core::clone::Clone for cad_board::api::assembly::Layout
 pub fn cad_board::api::assembly::Layout::clone(&self) -> Self
@@ -90,6 +95,9 @@ pub cad_board::api::assembly::MateRefusal::PlacedOff::why: alloc::string::String
 pub cad_board::api::assembly::MateRefusal::PlacedTwice
 pub cad_board::api::assembly::MateRefusal::PlacedTwice::instance: alloc::string::String
 pub cad_board::api::assembly::MateRefusal::SameInstance
+pub cad_board::api::assembly::MateRefusal::Taper
+pub cad_board::api::assembly::MateRefusal::Taper::a: alloc::string::String
+pub cad_board::api::assembly::MateRefusal::Taper::b: alloc::string::String
 pub cad_board::api::assembly::MateRefusal::Threads
 pub cad_board::api::assembly::MateRefusal::Threads::bore: alloc::string::String
 pub cad_board::api::assembly::MateRefusal::Threads::journal: alloc::string::String
@@ -112,6 +120,7 @@ pub cad_board::api::assembly::Mating::BoltPatterns
 pub cad_board::api::assembly::Mating::FaceOnFace
 pub cad_board::api::assembly::Mating::JournalInBore
 pub cad_board::api::assembly::Mating::Pressed
+pub cad_board::api::assembly::Mating::Tapers
 pub cad_board::api::assembly::Mating::Threaded
 impl cad_board::api::assembly::Mating
 pub fn cad_board::api::assembly::Mating::joint(self) -> cad_board::api::ledger::MateKind

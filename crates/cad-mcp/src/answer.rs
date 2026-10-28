@@ -523,6 +523,7 @@ fn geometry(g: &InterfaceGeometry) -> Value {
             "outline_edges": p.outline.len(),
         } }),
         InterfaceGeometry::Holes(h) => json!({ "holes": h.iter().map(site).collect::<Vec<_>>() }),
+        InterfaceGeometry::Cone(c) => json!({ "cone": site(c) }),
     }
 }
 

@@ -477,7 +477,8 @@ fn misfit(b: &Board, id: MateId) -> Option<String> {
                 })
                 .flatten()
         }
-        (InterfaceGeometry::Cylinder(a), InterfaceGeometry::Cylinder(c)) => {
+        (InterfaceGeometry::Cylinder(a), InterfaceGeometry::Cylinder(c))
+        | (InterfaceGeometry::Cone(a), InterfaceGeometry::Cone(c)) => {
             let off = off_axis(
                 apply(&p0, a.point),
                 turn(&p0, a.direction),
@@ -508,7 +509,8 @@ fn misfit(b: &Board, id: MateId) -> Option<String> {
         }
         (InterfaceGeometry::Plane(_), _)
         | (InterfaceGeometry::Cylinder(_), _)
-        | (InterfaceGeometry::Holes(_), _) => bad("joins sites of two shapes".to_owned()),
+        | (InterfaceGeometry::Holes(_), _)
+        | (InterfaceGeometry::Cone(_), _) => bad("joins sites of two shapes".to_owned()),
     }
 }
 

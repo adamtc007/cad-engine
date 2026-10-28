@@ -39,6 +39,9 @@ pub enum Mating {
     /// the turn about it carries the travel along it by the lead, a helical
     /// joint (T6.3, the helical row).
     Threaded,
+    /// A taper in a taper of its gauge and angle: they share an axis and the
+    /// cone seats them along it, a revolute joint (cad-core-023 S4).
+    Tapers,
 }
 
 impl Mating {
@@ -51,6 +54,7 @@ impl Mating {
             Mating::AxisOnAxis => "axis-on-axis",
             Mating::Pressed => "journal-pressed-in-bore",
             Mating::Threaded => "journal-threaded-in-bore",
+            Mating::Tapers => "taper-in-taper",
         }
     }
 
@@ -63,6 +67,7 @@ impl Mating {
         match self {
             Mating::Pressed => MateKind::Fixed,
             Mating::Threaded => MateKind::Screw,
+            Mating::Tapers => MateKind::Revolute,
             Mating::JournalInBore | Mating::AxisOnAxis => MateKind::Cylindrical,
             Mating::FaceOnFace => MateKind::Planar,
             Mating::BoltCircles | Mating::BoltPatterns => MateKind::Prismatic,
@@ -82,7 +87,8 @@ impl Mating {
             (BoltCircle, BoltCircle) => Some((Mating::BoltCircles, true)),
             (BoltPattern, BoltPattern) => Some((Mating::BoltPatterns, true)),
             (Axis, Axis) => Some((Mating::AxisOnAxis, true)),
-            (Journal | Bore | Shoulder | BoltCircle | BoltPattern | Face | Axis, _) => None,
+            (Taper, Taper) => Some((Mating::Tapers, true)),
+            (Journal | Bore | Shoulder | BoltCircle | BoltPattern | Face | Axis | Taper, _) => None,
         }
     }
 }
@@ -180,6 +186,8 @@ pub enum MateRefusal {
         bore: f64,
         fit: String,
     },
+    /// A taper in a taper of another gauge or angle, both named as written.
+    Taper { a: String, b: String },
     /// Holes laid out otherwise than the holes they meet.
     Layout {
         mating: Mating,
@@ -215,7 +223,7 @@ impl MateRefusal {
                 "a mate joins two instances: both its interfaces are of one".to_owned()
             }
             MateRefusal::Kinds { a, b } => format!(
-                "a {} does not mate with a {}: the pairs are journal in bore, face on face, bolt circle on bolt circle, bolt pattern on bolt pattern, axis on axis",
+                "a {} does not mate with a {}: the pairs are journal in bore, face on face, bolt circle on bolt circle, bolt pattern on bolt pattern, axis on axis, taper in taper",
                 a.name(),
                 b.name()
             ),
@@ -232,6 +240,9 @@ impl MateRefusal {
             ),
             MateRefusal::Threads { journal, bore } => format!(
                 "a {journal} thread does not run in a {bore} one: a threaded journal in a threaded bore is of its thread, form, diameter and pitch"
+            ),
+            MateRefusal::Taper { a, b } => format!(
+                "a {a} taper does not seat in a {b} one: a taper in a taper is of its gauge diameter and its included angle"
             ),
             MateRefusal::Layout {
                 mating,
@@ -283,6 +294,7 @@ fn layout_text(l: Layout) -> String {
         Layout::Circle { count, pcd, .. } => format!("{count} holes on a Ø{pcd} pitch circle"),
         Layout::Pattern { count, across, by } => format!("{count} holes on {across} × {by}"),
         Layout::Pitch { pcd } => format!("a Ø{pcd} pitch circle"),
+        Layout::Cone { angle } => format!("a cone of {angle}° included"),
     }
 }
 
@@ -311,9 +323,23 @@ fn alike(a: Layout, b: Layout) -> bool {
             },
         ) => n == m && ((near(a1, a2) && near(b1, b2)) || (near(a1, b2) && near(b1, a2))),
         (Layout::Pitch { .. }, Layout::Pitch { .. }) => true,
-        (Layout::Circle { .. }, Layout::Pattern { .. } | Layout::Pitch { .. })
-        | (Layout::Pattern { .. }, Layout::Circle { .. } | Layout::Pitch { .. })
-        | (Layout::Pitch { .. }, Layout::Circle { .. } | Layout::Pattern { .. }) => false,
+        (Layout::Cone { angle: a }, Layout::Cone { angle: b }) => near(a, b),
+        (
+            Layout::Circle { .. },
+            Layout::Pattern { .. } | Layout::Pitch { .. } | Layout::Cone { .. },
+        )
+        | (
+            Layout::Pattern { .. },
+            Layout::Circle { .. } | Layout::Pitch { .. } | Layout::Cone { .. },
+        )
+        | (
+            Layout::Pitch { .. },
+            Layout::Circle { .. } | Layout::Pattern { .. } | Layout::Cone { .. },
+        )
+        | (
+            Layout::Cone { .. },
+            Layout::Circle { .. } | Layout::Pattern { .. } | Layout::Pitch { .. },
+        ) => false,
     }
 }
 
@@ -346,6 +372,28 @@ impl Mate {
                         mating,
                         expected: layout_text(p),
                         found: layout_text(q),
+                    });
+                }
+                None
+            }
+            Mating::Tapers => {
+                let text = |i: &PartInterface| {
+                    let gauge = i.nominal.map_or("?".to_owned(), |d| format!("Ø{d}"));
+                    let angle = i
+                        .layout
+                        .and_then(Layout::cone)
+                        .map_or("?".to_owned(), |deg| format!("{deg}°"));
+                    format!("{gauge} {angle}")
+                };
+                let gauges = matches!((x.nominal, y.nominal), (Some(p), Some(q)) if !near(p, q));
+                let angles = matches!(
+                    (x.layout.and_then(Layout::cone), y.layout.and_then(Layout::cone)),
+                    (Some(p), Some(q)) if !near(p, q)
+                );
+                if gauges || angles {
+                    return Err(MateRefusal::Taper {
+                        a: text(x),
+                        b: text(y),
                     });
                 }
                 None
@@ -703,6 +751,40 @@ mod tests {
         assert_eq!(Mating::FaceOnFace.joint(), MateKind::Planar);
     }
 
+    /// A taper seats in a taper of its gauge and included angle, a revolute
+    /// joint by itself; another gauge or angle is refused as a fit's nominal
+    /// is (cad-core-023 S4).
+    #[test]
+    fn a_taper_seats_in_a_taper_of_its_gauge_and_angle() {
+        let taper = |gauge: f64, angle: f64| PartInterface {
+            layout: Some(Layout::Cone { angle }),
+            ..offer(InterfaceKind::Taper, Some(gauge), None)
+        };
+        let end = |i: usize, p: PartInterface| MateEnd::new(InstanceId(i), p);
+        let m = Mate::new(
+            "nose",
+            end(0, taper(53.975, 14.25)),
+            end(1, taper(53.975, 14.25)),
+        )
+        .unwrap();
+        assert_eq!(m.mating(), Mating::Tapers);
+        assert_eq!(m.mating().joint(), MateKind::Revolute);
+        for other in [taper(53.975, 8.0), taper(80.0, 14.25)] {
+            let refused = Mate::new("nose", end(0, taper(53.975, 14.25)), end(1, other));
+            assert!(
+                matches!(refused, Err(MateRefusal::Taper { .. })),
+                "{refused:?}"
+            );
+        }
+        // a taper with no angle declared yet (a tbd's) is open, not wrong
+        let open = PartInterface {
+            layout: None,
+            ..taper(53.975, 0.0)
+        };
+        assert!(Mate::new("nose", end(0, taper(53.975, 14.25)), end(1, open)).is_ok());
+        assert!(Mating::of(InterfaceKind::Taper, InterfaceKind::Journal).is_none());
+    }
+
     /// Bolt layouts mate when their count and spacing are equal (a pattern's
     /// spacings in either order).
     #[test]
@@ -712,6 +794,7 @@ mod tests {
                 Layout::Circle { .. } => InterfaceKind::BoltCircle,
                 Layout::Pattern { .. } => InterfaceKind::BoltPattern,
                 Layout::Pitch { .. } => InterfaceKind::Face,
+                Layout::Cone { .. } => InterfaceKind::Taper,
             };
             PartInterface {
                 layout: Some(l),

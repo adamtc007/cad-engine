@@ -428,7 +428,7 @@ pub(crate) fn mate_problem(what: String, refusal: &MateRefusal) -> ProblemKind {
         code: match refusal {
             MateRefusal::SameInstance => "C0065",
             MateRefusal::Kinds { .. } | MateRefusal::NotPressed { .. } => "C0066",
-            MateRefusal::Nominal { .. } => "C0067",
+            MateRefusal::Nominal { .. } | MateRefusal::Taper { .. } => "C0067",
             MateRefusal::Layout { .. } => "C0068",
             MateRefusal::OverConstrained { .. } => "C0069",
             MateRefusal::Unsolved { .. } => "C0071",

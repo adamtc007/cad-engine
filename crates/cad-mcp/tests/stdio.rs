@@ -219,7 +219,7 @@ async fn vocabulary_serves_every_word_with_signature_gloss_and_example() {
     let mut c = Client::start().await;
     let all = c.call("vocabulary", json!({})).await;
     let words = all["words"].as_array().unwrap();
-    assert_eq!(words.len(), 80);
+    assert_eq!(words.len(), 81);
     for w in words {
         for key in ["word", "domain", "signature", "gloss", "example"] {
             assert!(w[key].as_str().is_some_and(|s| !s.is_empty()), "{w}");
@@ -300,7 +300,7 @@ async fn vocabulary_serves_a_files_definitions_under_its_name() {
     assert_eq!(words[0]["gloss"], "the profile padded 10 thick");
     assert_eq!(words[0]["example"], "outline slab :as left");
     let all = c.call("vocabulary", json!({ "path": path })).await;
-    assert_eq!(all["words"].as_array().unwrap().len(), 81, "{all}");
+    assert_eq!(all["words"].as_array().unwrap().len(), 82, "{all}");
 }
 
 #[tokio::test]

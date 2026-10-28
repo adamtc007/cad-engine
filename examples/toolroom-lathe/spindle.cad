@@ -15,7 +15,7 @@ xy sketch profile :at 0 mm                                         ( plane -- sk
   d1-3-flange shoulder :as flange-back                               ( point2 d -- point2 )
   15 mm journal :as flange-rim                                     ( point2 length -- point2 )
   d1-3-gauge shoulder :as nose-face                                ( point2 d -- point2 )
-  taper :to Ø51.2 mm :over 11 mm :as nose-taper                    ( point2 -- point2 )
+  taper :to Ø51.225 mm :over 11 mm :as nose-taper                  ( point2 -- point2 )
   Ø0 mm shoulder :as nose-end                                      ( point2 d -- point2 )
   origin line :as axis                                             ( point2 point2 -- )
 end-sketch                                                         ( sketch -- )
@@ -34,9 +34,8 @@ spindle.bearing-front face-of expose :kind journal :nominal spindle-bearing-dia 
 spindle.thrust-collar face-of expose :kind shoulder :nominal Ø70 mm :as thrust-collar          ( faces -- interface )
 spindle.drive face-of expose :kind journal :nominal Ø50 mm :as drive-journal                   ( faces -- interface )
 through-bored walls-of expose :kind bore :nominal spindle-bore-dia :as through-bore                      ( faces -- interface )
-\ ;; GAP: spindle.nose-taper face-of expose :kind taper :nominal Ø53.975 mm :as nose-taper — §3.1 D1-3; the cone row.
-\ ;; REFUSED C0047 at build: spindle.nose-taper face-of expose :kind journal :nominal Ø53.975 mm :as nose-taper — "a face
-\ ;;      or edge that is not round": a cone is no journal.
+\ §3.1 D1-3: the nose's cone, by its gauge and included angle (T7.1, `:kind taper`; C0047 as a journal before it)
+spindle.nose-taper face-of expose :kind taper :nominal d1-3-gauge :angle d1-3-taper-angle :as nose-taper  ( faces -- interface )
 spindle.flange-back face-of expose :kind shoulder :nominal d1-3-flange :as flange-back           ( faces -- interface )
 spindle.nose-face face-of expose :kind shoulder :nominal d1-3-flange :as nose-face               ( faces -- interface )
 cam-holes walls-of expose :kind bolt-circle :nominal d1-3-cam :count d1-3-cams :pcd d1-3-cam-pcd :as cam-studs  ( faces -- interface )

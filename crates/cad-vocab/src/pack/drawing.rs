@@ -471,7 +471,7 @@ impl Machine<'_> {
         let (looks, _) = side.frame(view);
         let who = self.board.get(instance).map_or("?", |i| i.name());
         match self.board.interface_at(instance, name) {
-            Some(InterfaceGeometry::Cylinder(c)) => {
+            Some(InterfaceGeometry::Cylinder(c) | InterfaceGeometry::Cone(c)) => {
                 let along = c.direction[0] * looks[0]
                     + c.direction[1] * looks[1]
                     + c.direction[2] * looks[2];

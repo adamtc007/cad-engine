@@ -1022,7 +1022,7 @@ fn drawn(view: &View, centre: Vec3, g: &InterfaceGeometry, tol: f64) -> Option<D
             }
             Some(Drawn::Line(a, b))
         }
-        InterfaceGeometry::Cylinder(c) => {
+        InterfaceGeometry::Cylinder(c) | InterfaceGeometry::Cone(c) => {
             ((dot(c.direction, d).abs() - 1.0).abs() <= TOL).then(|| Drawn::Centre(at(c.point)))
         }
         InterfaceGeometry::Holes(_) => None,

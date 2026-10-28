@@ -82,7 +82,7 @@ pub(crate) fn lie(mates: &[&Mate]) -> Lie {
     }
     let normal = |g: &InterfaceGeometry| match g {
         InterfaceGeometry::Plane(p) => unit(p.normal),
-        InterfaceGeometry::Cylinder(c) => unit(c.direction),
+        InterfaceGeometry::Cylinder(c) | InterfaceGeometry::Cone(c) => unit(c.direction),
         InterfaceGeometry::Holes(_) => None,
     };
     let Some(gs) = mates.iter().map(mine).collect::<Option<Vec<_>>>() else {
@@ -140,6 +140,9 @@ pub(crate) fn joint(matings: &[Mating], lie: Lie) -> Result<MateKind, Combine> {
             return Ok(MateKind::Prismatic);
         }
         _ if face_and(JournalInBore) || face_and(AxisOnAxis) => return Ok(MateKind::Revolute),
+        // a taper with its flange face: the D1 location, fixed (cad-core-023
+        // S4); the face along the cone's axis is no flange
+        _ if face_and(Tapers) && lie != Lie::Along => return Ok(MateKind::Fixed),
         _ if face_and(BoltPatterns) || face_and(BoltCircles) => return Ok(MateKind::Fixed),
         // a journal pressed in against a shoulder: the face locates it along
         // the axis, and it is fixed either way
@@ -185,7 +188,7 @@ fn slide(matings: &[Mating]) -> Slide {
     if matings.iter().any(|m| {
         matches!(
             m,
-            Mating::JournalInBore | Mating::AxisOnAxis | Mating::Threaded
+            Mating::JournalInBore | Mating::AxisOnAxis | Mating::Threaded | Mating::Tapers
         )
     }) {
         Slide::Axis
@@ -734,11 +737,12 @@ impl Board {
             .iter()
             .filter_map(|s| match s {
                 Site::Plane { normal, .. } => Some(*normal),
-                Site::Axis { .. } | Site::Holes { .. } => None,
+                Site::Axis { .. } | Site::Cone { .. } | Site::Holes { .. } => None,
             })
             .collect();
         let axis = sites.iter().find_map(|s| match s {
             Site::Axis { direction, .. } => Some(*direction),
+            Site::Cone { direction, .. } => Some(crate::assembly::signed(*direction)),
             Site::Plane { .. } | Site::Holes { .. } => None,
         });
         match (joint, slide) {
@@ -781,9 +785,23 @@ impl Board {
 /// to, placed where its instance is.
 #[derive(Clone, Debug)]
 enum Site {
-    Plane { origin: Vec3, normal: Vec3 },
-    Axis { point: Vec3, direction: Vec3 },
-    Holes { points: Vec<Vec3>, direction: Vec3 },
+    Plane {
+        origin: Vec3,
+        normal: Vec3,
+    },
+    Axis {
+        point: Vec3,
+        direction: Vec3,
+    },
+    /// A cone: where its gauge diameter crosses its axis, and the way it narrows.
+    Cone {
+        point: Vec3,
+        direction: Vec3,
+    },
+    Holes {
+        points: Vec<Vec3>,
+        direction: Vec3,
+    },
 }
 
 /// A redundant mate, verified: its interfaces meet where the tree placed
@@ -870,9 +888,31 @@ fn meet(a: &Site, b: &Site) -> Verification {
                 Verification::Consistent
             }
         }
-        (Site::Axis { .. }, Site::Plane { .. } | Site::Holes { .. })
-        | (Site::Plane { .. }, Site::Axis { .. } | Site::Holes { .. })
-        | (Site::Holes { .. }, Site::Axis { .. } | Site::Plane { .. }) => {
+        (
+            Site::Cone {
+                point: p,
+                direction: d,
+            },
+            Site::Cone {
+                point: q,
+                direction: e,
+            },
+        ) => {
+            let apart = length(sub(*q, *p));
+            if (dot(*d, *e) - 1.0).abs() > VERIFY_TOL {
+                Verification::Inconsistent("the two cones do not narrow the same way".to_owned())
+            } else if apart > VERIFY_TOL {
+                Verification::Inconsistent(format!(
+                    "the two cones' gauge lines are {apart:.3} mm apart"
+                ))
+            } else {
+                Verification::Consistent
+            }
+        }
+        (Site::Axis { .. }, Site::Plane { .. } | Site::Holes { .. } | Site::Cone { .. })
+        | (Site::Plane { .. }, Site::Axis { .. } | Site::Holes { .. } | Site::Cone { .. })
+        | (Site::Holes { .. }, Site::Axis { .. } | Site::Plane { .. } | Site::Cone { .. })
+        | (Site::Cone { .. }, Site::Axis { .. } | Site::Plane { .. } | Site::Holes { .. }) => {
             Verification::Inconsistent(
                 "its two interfaces resolved to geometry of two kinds".to_owned(),
             )
@@ -889,6 +929,10 @@ fn site(g: &InterfaceGeometry, m: Mat, at: Vec3) -> Option<Site> {
             normal: unit(apply(m, p.normal))?,
         },
         InterfaceGeometry::Cylinder(c) => Site::Axis {
+            point: place(c.point),
+            direction: unit(apply(m, c.direction))?,
+        },
+        InterfaceGeometry::Cone(c) => Site::Cone {
             point: place(c.point),
             direction: unit(apply(m, c.direction))?,
         },
@@ -957,6 +1001,9 @@ fn place_pair(ends: &[(Site, InterfaceGeometry)]) -> Result<(Mat, Vec3), MateRef
     // each mate's two sites: the parent's placed, the child's in its own frame
     let mut faces: Vec<(Vec3, Vec3, Vec3, Vec3)> = Vec::new();
     let mut axis: Option<(Vec3, Vec3, Vec3, Vec3)> = None;
+    // the axis is a cone's: it narrows the way its seat does, and its gauge
+    // line meets the seat's, unless a flange face says where along it
+    let mut cone = false;
     let mut holes: Option<(&[Vec3], Vec3, &[crate::assembly::CylinderSite])> = None;
     for (parent, child) in ends {
         match (parent, child) {
@@ -966,12 +1013,37 @@ fn place_pair(ends: &[(Site, InterfaceGeometry)]) -> Result<(Mat, Vec3), MateRef
             (Site::Axis { point, direction }, InterfaceGeometry::Cylinder(c)) => {
                 axis = Some((*point, *direction, c.point, c.direction));
             }
+            (Site::Cone { point, direction }, InterfaceGeometry::Cone(c)) => {
+                axis = Some((*point, *direction, c.point, c.direction));
+                cone = true;
+            }
             (Site::Holes { points, direction }, InterfaceGeometry::Holes(c)) => {
                 holes = Some((points, *direction, c));
             }
-            (Site::Plane { .. }, InterfaceGeometry::Cylinder(_) | InterfaceGeometry::Holes(_))
-            | (Site::Axis { .. }, InterfaceGeometry::Plane(_) | InterfaceGeometry::Holes(_))
-            | (Site::Holes { .. }, InterfaceGeometry::Plane(_) | InterfaceGeometry::Cylinder(_)) => {
+            (
+                Site::Plane { .. },
+                InterfaceGeometry::Cylinder(_)
+                | InterfaceGeometry::Holes(_)
+                | InterfaceGeometry::Cone(_),
+            )
+            | (
+                Site::Axis { .. },
+                InterfaceGeometry::Plane(_)
+                | InterfaceGeometry::Holes(_)
+                | InterfaceGeometry::Cone(_),
+            )
+            | (
+                Site::Holes { .. },
+                InterfaceGeometry::Plane(_)
+                | InterfaceGeometry::Cylinder(_)
+                | InterfaceGeometry::Cone(_),
+            )
+            | (
+                Site::Cone { .. },
+                InterfaceGeometry::Plane(_)
+                | InterfaceGeometry::Cylinder(_)
+                | InterfaceGeometry::Holes(_),
+            ) => {
                 return Err(unmet("an interface resolved to geometry not of its kind"));
             }
         }
@@ -981,7 +1053,7 @@ fn place_pair(ends: &[(Site, InterfaceGeometry)]) -> Result<(Mat, Vec3), MateRef
     let third = faces.get(2).copied();
     // the way an axis or the holes run, whichever way is nearer
     let along = |d: Vec3, to: Vec3| {
-        if dot(d, to) >= 0.0 {
+        if cone || dot(d, to) >= 0.0 {
             to
         } else {
             scale(to, -1.0)
@@ -1051,7 +1123,16 @@ fn place_pair(ends: &[(Site, InterfaceGeometry)]) -> Result<(Mat, Vec3), MateRef
                 "the face is not square to the axis, nor along it: a journal or axis with a face is the axis across the face, or a key along it",
             ));
         }
-        at = across(sub(point, apply(m, p)), direction);
+        if cone && dot(apply(m, d), direction) < 0.0 {
+            return Err(unmet(
+                "the cone narrows against the way its seat does: a taper seats in a taper narrowing the same way",
+            ));
+        }
+        at = if cone {
+            sub(point, apply(m, p))
+        } else {
+            across(sub(point, apply(m, p)), direction)
+        };
     }
     // the holes on the holes: the turn about their axis, and the move across it
     if let Some((points, direction, c)) = holes {
