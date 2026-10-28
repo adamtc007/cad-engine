@@ -392,6 +392,11 @@ pub struct Mobility {
     slide: Slide,
     /// A helical joint's lead, in mm per turn: its thread's pitch.
     lead: Option<f64>,
+    /// The locked-freedom row (S3c): a revolute or prismatic joint held at
+    /// its nominal by a clamp or cams after it; `Some` with the nominal where
+    /// the instance and its parent are placed (`0 deg`, `600 mm`), `Some("")`
+    /// before they are.
+    locked: Option<String>,
 }
 
 impl Mobility {
@@ -406,10 +411,26 @@ impl Mobility {
         }
         // a pending joint's removal is predicted from its mates' kinds, as
         // the check's over-constraint count reads them (cad-core-023 S2)
-        match self.joint {
+        match self.removal() {
             Some(j) => RIGID_PART_DOF.saturating_sub(j.removes()),
             None => RIGID_PART_DOF,
         }
+    }
+
+    /// What its joint removes, as the ledger counts it: a locked joint's
+    /// freedom is taken by its lock, so it removes what a fixed one does.
+    pub(crate) fn removal(&self) -> Option<MateKind> {
+        match (self.joint, &self.locked) {
+            (Some(_), Some(_)) => Some(MateKind::Fixed),
+            (j, None) | (j @ None, Some(_)) => j,
+        }
+    }
+
+    /// Whether its joint's freedom is locked at its nominal by a clamp or
+    /// cams (the locked-freedom row, S3c): counted removed, never placed by;
+    /// a `place` along it is its nominal, as on a free one.
+    pub fn locked(&self) -> bool {
+        self.locked.is_some()
     }
 
     /// The freedoms it has left, named: by the frame axis its joint's line
@@ -419,7 +440,15 @@ impl Mobility {
         if self.grounded {
             return Vec::new();
         }
-        freedoms(self.joint, self.line, self.slide, self.lead)
+        let free = freedoms(self.joint, self.line, self.slide, self.lead);
+        match &self.locked {
+            None => free,
+            Some(at) if at.is_empty() => free.into_iter().map(|f| format!("{f}, locked")).collect(),
+            Some(at) => free
+                .into_iter()
+                .map(|f| format!("{f}, locked at {at}"))
+                .collect(),
+        }
     }
 
     /// Whether it waits on a tbd part's interface.
@@ -433,6 +462,7 @@ impl Mobility {
         self.parent
     }
 
+    #[cfg(test)]
     pub(crate) fn joint(&self) -> Option<MateKind> {
         self.joint
     }
@@ -589,6 +619,19 @@ impl Board {
             if self.fastened(on) {
                 return Ok(());
             }
+            // a clamp or cams on a revolute or prismatic pair: its freedom
+            // locked at its nominal (S3c), verified, never placed by
+            if matches!(mate.mating(), Mating::BoltCircles | Mating::BoltPatterns) {
+                let ms: Vec<&Mate> = on.iter().filter_map(|m| self.get(*m)).collect();
+                let matings: Vec<Mating> = ms.iter().map(|m| m.mating()).collect();
+                let turns_or_slides = matches!(
+                    joint(&matings, lie(&ms)),
+                    Ok(MateKind::Revolute | MateKind::Prismatic)
+                );
+                if turns_or_slides || self.locking(on).is_some() {
+                    return Ok(());
+                }
+            }
             let mut matings: Vec<Mating> = on
                 .iter()
                 .filter_map(|m| self.get(*m).map(Mate::mating))
@@ -631,6 +674,9 @@ impl Board {
     /// they are more than a joint and the first few fix the pair, those; the
     /// rest are further fastenings, verified (`redundant_mates`).
     fn joining(&self, on: &[MateId]) -> Vec<MateId> {
+        if let Some((head, _)) = self.locking(on) {
+            return head;
+        }
         let on = &self.counted(on);
         if self.fastened(on) {
             return on.to_vec();
@@ -640,6 +686,88 @@ impl Board {
             .find(|head| self.fastened(head))
             .unwrap_or(on)
             .to_vec()
+    }
+
+    /// The locked-freedom row (S3c): the mates on a pair that make a revolute
+    /// or prismatic joint, and after them the clamps or cams (bolt layouts)
+    /// that lock its freedom at its nominal; `None` where the pair is not so.
+    /// The locks place nothing: each is verified where the joint put the
+    /// instance, as a further fastening is (`redundant_mates`).
+    fn locking(&self, on: &[MateId]) -> Option<(Vec<MateId>, Vec<MateId>)> {
+        let on = self.counted(on);
+        let bolted = |id: &MateId| {
+            self.get(*id)
+                .is_some_and(|m| matches!(m.mating(), Mating::BoltCircles | Mating::BoltPatterns))
+        };
+        let k = (1..on.len()).find(|k| on.get(*k..).is_some_and(|rest| rest.iter().all(bolted)))?;
+        let (head, locks) = on.split_at(k);
+        let ms: Vec<&Mate> = head.iter().filter_map(|m| self.get(*m)).collect();
+        let matings: Vec<Mating> = ms.iter().map(|m| m.mating()).collect();
+        matches!(
+            joint(&matings, lie(&ms)),
+            Ok(MateKind::Revolute | MateKind::Prismatic)
+        )
+        .then(|| (head.to_vec(), locks.to_vec()))
+    }
+
+    /// Where a locked joint holds its instance, from where it and its parent
+    /// are placed: a turn's angle about the joint's axis, in degrees, or a
+    /// slide's distance along its line, in mm; `None` until both are placed
+    /// and the line is known.
+    fn nominal(
+        &self,
+        parent: InstanceId,
+        child: InstanceId,
+        joint: Option<MateKind>,
+        line: Option<Vec3>,
+    ) -> Option<String> {
+        let at = |i: InstanceId| {
+            self.get(i)
+                .filter(|i| i.grounded() || i.placed() || i.solved())
+                .map(crate::assembly::Instance::placement)
+        };
+        let (p, c) = (at(parent)?, at(child)?);
+        let round = |v: f64| (v * 1000.0).round() / 1000.0 + 0.0;
+        let Some(n) = line.and_then(unit) else {
+            // an axis not known yet (a tbd's): the turn between the two
+            // placements, its size; a slide's distance needs its line
+            if joint? != MateKind::Revolute {
+                return None;
+            }
+            let (pm, cm) = (of_placement(&p), of_placement(&c));
+            let trace: f64 = pm
+                .iter()
+                .zip(cm.iter())
+                .flat_map(|(a, b)| a.iter().zip(b.iter()).map(|(x, y)| x * y))
+                .sum();
+            let angle = ((trace - 1.0) / 2.0).clamp(-1.0, 1.0).acos();
+            return Some(format!("{} deg", round(angle.to_degrees())));
+        };
+        match joint? {
+            MateKind::Revolute => {
+                // a direction square to the axis, as each placement turns it
+                let u = unit(across(
+                    if n[0].abs() < 0.9 {
+                        [1.0, 0.0, 0.0]
+                    } else {
+                        [0.0, 1.0, 0.0]
+                    },
+                    n,
+                ))?;
+                let (pu, cu) = (apply(of_placement(&p), u), apply(of_placement(&c), u));
+                Some(format!(
+                    "{} deg",
+                    round(angle_about(pu, cu, n).to_degrees())
+                ))
+            }
+            MateKind::Prismatic => Some(format!("{} mm", round(dot(sub(c.at(), p.at()), n)))),
+            MateKind::Fixed
+            | MateKind::Cylindrical
+            | MateKind::Planar
+            | MateKind::Screw
+            | MateKind::Ball
+            | MateKind::PointOnPlane => None,
+        }
     }
 
     /// The mates on a pair its joint counts: all but a second journal on the
@@ -771,6 +899,7 @@ impl Board {
                     line: None,
                     slide: Slide::Holes,
                     lead: None,
+                    locked: None,
                 },
             );
             order.push(root);
@@ -789,11 +918,13 @@ impl Board {
                     if placed.contains_key(&child) || grounded(child) {
                         continue;
                     }
+                    let locks = self.locking(on).map(|(_, locks)| locks);
                     let on = self.joining(on);
                     let ms: Vec<&Mate> = on.iter().filter_map(|m| self.get(*m)).collect();
                     let matings: Vec<Mating> = ms.iter().map(|m| m.mating()).collect();
                     let joint = joint(&matings, lie(&ms)).ok();
                     let slide = slide(&matings);
+                    let line = joint.and_then(|j| self.line(parent, &ms, j, slide));
                     placed.insert(
                         child,
                         Mobility {
@@ -803,9 +934,12 @@ impl Board {
                             grounded: grounded(child),
                             pending: ms.iter().any(|m| self.mate_pending(m)),
                             mates: on.clone(),
-                            line: joint.and_then(|j| self.line(parent, &ms, j, slide)),
+                            line,
                             slide,
                             lead: ms.iter().find_map(|m| m.thread()).map(|t| t.pitch()),
+                            locked: locks.map(|_| {
+                                self.nominal(parent, child, joint, line).unwrap_or_default()
+                            }),
                         },
                     );
                     order.push(child);
@@ -2456,5 +2590,80 @@ mod tests {
         assert_eq!(b.redundant_mates(), [again]);
         b.solve().unwrap();
         assert_eq!(b.verify(again), Some(Verification::Consistent));
+    }
+
+    /// The locked-freedom row (S3c, T7.2): a table on a nose in its socket,
+    /// its face on the seat (revolute about z), then its cams in the seat's
+    /// cam holes: the cams lock the turn at its nominal, placing nothing.
+    /// The freedom is counted removed (the ledger reads it as fixed), named
+    /// `locked at` its nominal, and a `place` along it is that nominal.
+    #[test]
+    fn cams_on_a_revolute_pair_lock_its_turn_at_its_nominal_and_place_nothing() {
+        let table = |b: &mut Board| {
+            let slide = made(
+                b,
+                "slide",
+                vec![
+                    journal("socket", InterfaceKind::Bore, [60.0, 40.0, 0.0]),
+                    plane("seat", [60.0, 40.0, 60.0], [0.0, 0.0, 1.0]),
+                    holes("cam-holes", 60.0),
+                ],
+                [120.0, 80.0, 60.0],
+            );
+            let disc = made(
+                b,
+                "disc",
+                vec![
+                    journal("nose", InterfaceKind::Journal, [60.0, 40.0, -60.0]),
+                    plane("face", [60.0, 40.0, 0.0], [0.0, 0.0, -1.0]),
+                    holes("cams", 15.0),
+                ],
+                [120.0, 80.0, 15.0],
+            );
+            let s = b.add_instance("slide-1", slide).unwrap();
+            let t = b.add_instance("table-1", disc).unwrap();
+            b.record_fact(s, InstanceFact::Ground).unwrap();
+            mate(b, "on-nose", (t, "nose"), (s, "socket"));
+            mate(b, "seated", (t, "face"), (s, "seat"));
+            mate(b, "locked", (t, "cams"), (s, "cam-holes"));
+            t
+        };
+        let mut b = Board::new();
+        let t = table(&mut b);
+        let lock = *b.iter::<MateId>().last().unwrap();
+        b.solve().unwrap();
+        assert_eq!(free(&b, t), (0, strings(&["about z, locked at 0 deg"])));
+        assert_eq!(b.redundant_mates(), [lock]);
+        assert_eq!(b.verify(lock), Some(Verification::Consistent));
+        let m = b
+            .mobility()
+            .into_iter()
+            .find(|m| m.instance() == t)
+            .unwrap();
+        assert!(m.locked());
+        assert_eq!(m.joint(), Some(MateKind::Revolute));
+        assert_eq!(b.assembly_dof().counts().2, 6);
+        // placed by hand a half turn round (the holes' rectangle meets
+        // itself there): its nominal, kept, the cams met there
+        let mut b = Board::new();
+        let t = table(&mut b);
+        let round = Placement::new([120.0, 80.0, 60.0], [0.0, 0.0, 1.0], 180.0);
+        b.record_fact(t, InstanceFact::Place(round)).unwrap();
+        b.solve().unwrap();
+        assert_eq!(b.get(t).unwrap().placement(), round);
+        assert_eq!(free(&b, t), (0, strings(&["about z, locked at 180 deg"])));
+        let lock = *b.iter::<MateId>().last().unwrap();
+        assert_eq!(b.verify(lock), Some(Verification::Consistent));
+        // a quarter turn: the cams are not met there, the lock refused
+        let mut b = Board::new();
+        let t = table(&mut b);
+        let quarter = Placement::new([100.0, -20.0, 60.0], [0.0, 0.0, 1.0], 90.0);
+        b.record_fact(t, InstanceFact::Place(quarter)).unwrap();
+        b.solve().unwrap();
+        let lock = *b.iter::<MateId>().last().unwrap();
+        assert!(matches!(
+            b.verify(lock),
+            Some(Verification::Inconsistent(_))
+        ));
     }
 }

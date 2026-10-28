@@ -490,6 +490,7 @@ impl cad_board::api::assembly::Mobility
 pub fn cad_board::api::assembly::Mobility::dof(&self) -> u32
 pub fn cad_board::api::assembly::Mobility::freedoms(&self) -> alloc::vec::Vec<alloc::string::String>
 pub fn cad_board::api::assembly::Mobility::instance(&self) -> cad_board::api::assembly::InstanceId
+pub fn cad_board::api::assembly::Mobility::locked(&self) -> bool
 pub fn cad_board::api::assembly::Mobility::mates(&self) -> &[cad_board::api::assembly::MateId]
 pub fn cad_board::api::assembly::Mobility::parent(&self) -> core::option::Option<cad_board::api::assembly::InstanceId>
 pub fn cad_board::api::assembly::Mobility::pending(&self) -> bool

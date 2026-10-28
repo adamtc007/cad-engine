@@ -14,6 +14,7 @@
 \ dowelled plates, its ground top 200 up and the ways' 210; the wrap-around headstock, its bearing line-bored 160
 \ over its base; the spindle with its two ~Ø60 plain-bearing journals, ~Ø35 through-bore and D1-3 nose (a taper).
 library "brief.cad"                                                                 ( -- )
+library "lacking.cad"                                                               ( -- )
 part "bed.cad" :as bed                                                              ( -- part )
 part "headstock.cad" :as headstock                                                  ( -- part )
 part "spindle.cad" :as main-spindle                                                 ( -- part )
@@ -93,10 +94,14 @@ huron-base expose :kind bore :nominal dowel-dia :fit H7 :as dowel-relieved      
 huron-base expose :kind bolt-pattern :nominal clamp-clearance :count clamp-count :across clamps-across :by clamps-by :as clamps ( part -- interface )
 huron-base expose :kind face :as swivel-face                                        ( part -- interface )
 huron-base expose :kind bore :nominal swivel-pivot-dia :as swivel-pivot                 ( part -- interface )
+\ §5.8 "positive clamping independent of the angular-setting mechanism": the clamp bolts through the swivel faces,
+\ on a circle round the pivot (figures brief.cad lacks: lacking.cad, cad-core-026 OQ1).
+huron-base expose :kind bolt-circle :nominal tilt-clamp-bolt :pcd tilt-clamp-pcd :count tilt-clamp-count :as tilt-clamp ( part -- interface )
 tbd part :as huron-output :envelope swivel-face-dia huron-output-thickness          ( -- part )
 huron-output expose :kind face :as swivel-face                                      ( part -- interface )
 huron-output expose :kind journal :nominal swivel-pivot-dia :as swivel-pivot            ( part -- interface )
 huron-output expose :kind face :as carrier-face                                     ( part -- interface )
+huron-output expose :kind bolt-circle :nominal tilt-clamp-bolt :pcd tilt-clamp-pcd :count tilt-clamp-count :as tilt-clamp ( part -- interface )
 huron-output expose :kind bolt-circle :nominal Ø9 mm :pcd carrier-bolt-pcd :count carrier-bolt-count :as carrier-bolts ( part -- interface )
 
 \ ---- §5.8, §6 the common powered carrier (the terminal powered cradle, §5.9.4): 1.5 kW motor, encoder; the spindle
@@ -186,9 +191,9 @@ rotary-table instance :as table-1                                               
 table-1 place :at table-centre-x table-centre-y table-z                             ( instance -- instance )
 table-1.pivot-nose cross-slide-1.pivot-socket mate :as table-on-nose               ( interface interface -- )
 table-1.pivot-face cross-slide-1.pivot-seat mate :as table-seated                  ( interface interface -- )
-\ ;; GAP: table-1.pivot-cams cross-slide-1.pivot-cams clamp :as table-locked — §5.8 "positive clamping independent of
-\ ;;      the angular-setting mechanism": a lock that holds a freedom at its nominal, not a mate that takes it.
-\ ;; WAITS T7.2, the locked-freedom row (S3c; C0069 today, 12 on one pair): table-1.pivot-cams cross-slide-1.pivot-cams mate :as table-locked
+\ The locked-freedom row (S3c, T7.2): the cams after the turn lock it at its nominal, placing nothing; the mobility
+\ report says `locked at` it, and a place along the turn is that nominal (C0069 before it, 12 on one pair).
+table-1.pivot-cams cross-slide-1.pivot-cams mate :as table-locked                  ( interface interface -- )
 
 \ §4, §5.2 the Radford turning holder on footprint 1: primary datum the ground face; secondary the dowel pair (one
 \ round, one relieved, §5.5; pressed in the table, its journals — OQ1(b) on cad-core-025-R2); tertiary the clamp bolts.
@@ -212,8 +217,8 @@ huron-output instance :as huron-output-1                                        
 huron-output-1 place :at huron-output-x fp-y huron-output-z :rotate x 90 deg        ( instance -- instance )
 huron-output-1.swivel-pivot huron-base-1.swivel-pivot mate :as tilt-pivot          ( interface interface -- )
 huron-output-1.swivel-face huron-base-1.swivel-face mate :as tilt-faces            ( interface interface -- )
-\ ;; GAP: huron-output-1 tilt-pivot lock :at 0 deg :as tilt-locked — §5.8 "a static structural joint when cutting":
-\ ;;      the locked-freedom row; written nowhere today (a place nominal sets the angle, the report counts it free).
+\ §5.8 "a static structural joint when cutting": the clamp bolts lock the tilt at its nominal (the locked-freedom row).
+huron-output-1.tilt-clamp huron-base-1.tilt-clamp mate :as tilt-locked             ( interface interface -- )
 \ ;; GAP: variant :as two-plane — §5.8 "a fully independent two-plane Huron-style carrier": a second swivel member.
 
 \ §5.8, §5.9.4 the powered carrier on the Huron output body (face + bolt circle: fixed), §7.1 "locked Huron faces".

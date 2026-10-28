@@ -1107,9 +1107,10 @@ impl Board {
         let mut dof = AssemblyDof::new(0)
             .parts(count(self.iter::<InstanceId>().len()))
             .ground(count(grounded));
-        // a pending joint counts its predicted removal (cad-core-023 S2)
+        // a pending joint counts its predicted removal (cad-core-023 S2); a
+        // locked one what its lock takes too (S3c)
         for m in tree.iter().filter(|m| m.parent().is_some()) {
-            if let Some(j) = m.joint() {
+            if let Some(j) = m.removal() {
                 dof = dof.mate(j, 1);
             }
         }

@@ -33,8 +33,9 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
     // the cassettes in the receiver: taper and face, fixed (A7, the -R2's
     // receiver: 80, 16 while the register was a journal in a bore)
     // the holders on their dowel pairs, fixed (S3: 82, 14 before); the made
-    // three and the pulley: 90 removed, the mobility as it was
-    assert_eq!((a.dof.removed, a.dof.mobility), (90, 12));
+    // three and the pulley: 90 removed, 12 (T7.1); the table's cams and the
+    // tilt's clamp lock their turns (S3c, T7.2): 92, 10
+    assert_eq!((a.dof.removed, a.dof.mobility), (92, 10));
     let one = |n: &str| {
         a.dof
             .each
@@ -55,9 +56,18 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
     // the spindle in its line-bored bearing: journal and face, revolute about
     // its own axis, its rear journal verified; nothing of it pending
     assert_eq!(one("spindle-1"), (1, vec!["about x".to_owned()], false));
-    // the table, the tilt: journal and face, revolute
-    for n in ["table-1", "huron-output-1"] {
-        assert_eq!(one(n), (1, turn.clone(), true), "{n}");
+    // the table, the tilt: journal and face, revolute, each locked by the
+    // bolts after it at its nominal, the envelopes' turn between their places
+    // (S3c; C0069 before it, 12 on one pair)
+    // (the output's envelope stands its disc up, :rotate x 90 deg on its
+    // base's frame: that turn is its nominal here)
+    let _ = turn;
+    for (n, at) in [("table-1", "0 deg"), ("huron-output-1", "90 deg")] {
+        assert_eq!(
+            one(n),
+            (0, vec![format!("about the axis, locked at {at}")], true),
+            "{n}"
+        );
     }
     // the made bed and headstock fixed, nothing pending
     for n in ["bed-1", "headstock-1"] {

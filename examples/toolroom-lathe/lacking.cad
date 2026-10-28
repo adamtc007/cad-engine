@@ -1,0 +1,10 @@
+\ The figures the toolroom's files need that brief.cad lacks (T7.2, cad-core-026): brief.cad is the owner's and read,
+\ never edited by a session (T7 standing ruling 1), so each figure a step needs and brief.cad does not give is a `let`
+\ here, marked `;; tbd` with the receipt's open question, until the owner moves it into brief.cad or rules it otherwise.
+\ A file that needs one brings this library in beside brief.cad.
+
+\ ---- §5.8 the Huron holder's tilt clamp: "positive clamping independent of the angular-setting mechanism" — clamp
+\ bolts through the swivel faces on a circle round the pivot (the locked-freedom row, S3c)
+let tilt-clamp-pcd Ø120 mm           \ §5.8 the tilt clamp bolts' pitch circle ;; tbd (cad-core-026 OQ1)
+let tilt-clamp-count 4 off           \ §5.8 ;; tbd (cad-core-026 OQ1)
+let tilt-clamp-bolt Ø11 mm           \ §5.8 M10 clearance ;; tbd (cad-core-026 OQ1)

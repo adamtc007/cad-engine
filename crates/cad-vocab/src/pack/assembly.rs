@@ -561,11 +561,13 @@ impl Machine<'_> {
                 continue;
             };
             // where the mates leave a freedom, the place is its nominal
-            // (T6.1): the solver keeps it, and refuses it off the mates (C0086)
+            // (T6.1): the solver keeps it, and refuses it off the mates
+            // (C0086); a freedom locked by a clamp or cams is one (S3c)
             if m.parent().is_some()
                 && !m.pending()
                 && i.placed()
                 && m.dof() == 0
+                && !m.locked()
                 && let Some(first) = m.mates().first()
             {
                 twice.push((*first, i.name().to_owned()));

@@ -112,7 +112,8 @@ impl Board {
         let mut lines: Vec<FreedomFacts> = Vec::new();
         for m in &order {
             let name = self.name_of(m.instance());
-            if m.dof() > 0 {
+            // a locked freedom is named, at its nominal, though it counts none
+            if m.dof() > 0 || m.locked() {
                 lines.push(FreedomFacts {
                     body: name.clone(),
                     against: m.parent().and_then(|p| self.body_of(p, &tree)),
