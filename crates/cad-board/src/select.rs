@@ -213,6 +213,9 @@ pub struct ElementSet {
     /// What the oracle said of each element, for the word that consumes them.
     pub(crate) faces: Vec<FaceInfo>,
     pub(crate) edges: Vec<EdgeInfo>,
+    /// The face is one the feature's own fused into, coplanar with a face
+    /// made before it (the coplanar-merge row, cad-core-023 P1): reported.
+    pub(crate) merged: bool,
 }
 
 impl ElementSet {
@@ -253,6 +256,7 @@ impl ElementSet {
             names: faces.iter().map(|f| f.name.clone()).collect(),
             faces,
             edges: Vec::new(),
+            merged: false,
         }
     }
 
@@ -265,6 +269,7 @@ impl ElementSet {
             names: edges.iter().map(|e| e.name.clone()).collect(),
             faces: Vec::new(),
             edges,
+            merged: false,
         }
     }
 
@@ -1098,13 +1103,52 @@ fn faces_of_sweep(
     let a = ElementSet::of_faces(producer, by_origin);
     let b = ElementSet::of_faces(producer, by_geometry);
     if a.is_empty() && b.is_empty() {
-        return lost(LostReason::NoMatch);
+        return merged(expr, producer, own, before, base, base_shape);
     }
     if a != b {
         // provenance and geometry disagree: neither is taken
         return Resolution::from_matches(vec![a, b]);
     }
     carry_faces(expr.single(), &a.faces, producer, base, base_shape)
+}
+
+/// The coplanar-merge row (cad-core-023 P1, ruled 2026-10-27): a plate's
+/// face flush with a face made before it fuses into one face, which is
+/// neither the plate's own (its history is the earlier face's) nor new. It
+/// resolves from any feature it is made from: the face the asked way that
+/// grew where the feature was added, the merge reported; none, Lost.
+fn merged(
+    expr: RefExpr,
+    producer: NodeId,
+    own: &Shape,
+    before: Option<&Shape>,
+    base: NodeId,
+    base_shape: &Shape,
+) -> Outcome {
+    let Some(before) = before else {
+        return lost(LostReason::NoMatch);
+    };
+    let grown: Vec<&FaceInfo> = own
+        .faces
+        .iter()
+        .filter(|f| {
+            before
+                .faces
+                .iter()
+                .any(|g| was(g, f) && f.area > g.area + LOOSE)
+        })
+        .collect();
+    let faces = faces_by_geometry(expr, &grown);
+    if faces.is_empty() {
+        return lost(LostReason::NoMatch);
+    }
+    match carry_faces(expr.single(), &faces, producer, base, base_shape) {
+        Resolution::Resolved(mut set) => {
+            set.merged = true;
+            Resolution::Resolved(set)
+        }
+        other @ (Resolution::Ambiguous(_) | Resolution::Lost(_) | Resolution::Pending(_)) => other,
+    }
 }
 
 fn faces_by_geometry(expr: RefExpr, own: &[&FaceInfo]) -> Vec<FaceInfo> {

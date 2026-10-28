@@ -42,9 +42,9 @@ front-way-strip top-of expose :kind face :as front-way                          
 front-way-strip back-of expose :kind face :as front-way-side                              ( faces -- interface )
 rear-way-strip top-of expose :kind face :as rear-way                                      ( faces -- interface )
 rear-way-strip front-of expose :kind face :as rear-way-side                               ( faces -- interface )
-\ ;; LOST C0041 at build: end-plate left-of expose :kind face :as drive-end — the end plate's face is coplanar with the
-\ ;;      bottom and top plates' ends and fuses with them (the coplanar-merge row); the bottom plate's is written instead.
-bottom-plate left-of expose :kind face :as drive-end                                      ( faces -- interface )
+\ The end plate's face is coplanar with the bottom and top plates' ends and fuses with them: the coplanar-merge row
+\ (T7.1, cad-core-023 P1) resolves the merged face from the end plate, and reports the merge (LOST C0041 before it).
+end-plate left-of expose :kind face :as drive-end                                         ( faces -- interface )
 
 \ The sheet (T7.0a step 3; brief §5.2 the datum hierarchy, §5.4 the ground faces marked).
 sheet :size A3 :title "Bed (skeleton)" :number "TL-BD-001" :revision "-" :date "2026-10-27" :drawn-by "cad-engine" :as drawing  ( -- sheet )

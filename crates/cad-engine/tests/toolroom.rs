@@ -167,3 +167,23 @@ fn the_made_assemblys_pins_are_pressed_home_on_their_bores_floors() {
         .collect();
     assert!(pins.is_empty(), "{pins:?}");
 }
+
+/// P1 (cad-core-023, the coplanar-merge row): the bed's end plate is flush
+/// with the bottom and top plates' ends, and the three fuse into one face;
+/// `end-plate left-of` resolves to it, and says it is merged (Lost C0041
+/// before the row).
+#[test]
+fn a_plates_face_fused_flush_with_others_resolves_and_reports_the_merge() {
+    let path = Path::new("../../examples").join("toolroom-lathe/bed.cad");
+    let out = Path::new("target/engine-out/toolroom/bed");
+    let _ = std::fs::remove_dir_all(out);
+    let o = build_file(&path, out);
+    assert!(o.failures().is_empty(), "{:?}", o.failures());
+    let end = o
+        .interfaces()
+        .iter()
+        .find(|i| i.name == "drive-end")
+        .expect("the drive end");
+    assert!(end.resolved, "{}", end.resolution);
+    assert!(end.resolution.contains("merged"), "{}", end.resolution);
+}

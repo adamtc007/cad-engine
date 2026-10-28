@@ -1510,6 +1510,10 @@ impl Board {
                 }
             }
             Some(Resolution::Pending(q)) => format!("pending: {} (`{}`)", q.missing, q.node),
+            Some(Resolution::Resolved(s)) if s.merged => format!(
+                "resolved to {}, merged: the feature's face fused with one made before it on its plane",
+                list(s)
+            ),
             Some(Resolution::Resolved(s)) => format!("resolved to {}", list(s)),
             Some(Resolution::Ambiguous(c)) => format!(
                 "ambiguous: {}",
