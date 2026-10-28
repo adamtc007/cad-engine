@@ -365,7 +365,7 @@ carriage	fcstd.Assembly.FCStd.seat_height.SavedGeometry.1.brp	4d69ba0726b7592b
 carriage	fcstd.Assembly.FCStd.simple.svg	09130648a6a0f641
 carriage	fcstd.Assembly.FCStd.slide_height.SavedGeometry.0.brp	aa41430be19a2341
 carriage	fcstd.Assembly.FCStd.slide_height.SavedGeometry.1.brp	eb48e2c86688e578
-carriage	fcstd.carriage-cross-slide/Part.FCStd.Document.xml	cdd29d4493673c9d
+carriage	fcstd.carriage-cross-slide/Part.FCStd.Document.xml	553f666f8dc3e85a
 carriage	fcstd.carriage-cross-slide/Part.FCStd.Part.Shape.Map.txt	7edcfa6b3758db1e
 carriage	fcstd.carriage-cross-slide/Part.FCStd.Part.Shape.brp	1bda73a98fbdabae
 carriage	fcstd.carriage-cross-slide/Part.FCStd.StringHasher.Table.txt	42ab3255f43d2a75
@@ -417,7 +417,7 @@ carriage	fcstd.carriage-cross-slide/Part.FCStd.undercut.SuppressedShape.brp	cbf2
 carriage	fcstd.carriage-cross-slide/Part.FCStd.undercut_outline.InternalShape.brp	cbf29ce484222325
 carriage	fcstd.carriage-cross-slide/Part.FCStd.undercut_outline.Shape.Map.txt	bed97fd07a00f6e5
 carriage	fcstd.carriage-cross-slide/Part.FCStd.undercut_outline.Shape.brp	458643e80809faf5
-carriage	fcstd.carriage-saddle/Part.FCStd.Document.xml	0cb01fcf7c9303b6
+carriage	fcstd.carriage-saddle/Part.FCStd.Document.xml	3c6cc88f4b150349
 carriage	fcstd.carriage-saddle/Part.FCStd.Part.Shape.Map.txt	3641c2a5485e0756
 carriage	fcstd.carriage-saddle/Part.FCStd.Part.Shape.brp	c138490d835115e4
 carriage	fcstd.carriage-saddle/Part.FCStd.StringHasher.Table.txt	ebd055ff2ec488e4
@@ -635,7 +635,7 @@ carriage-cross-slide	body.bbox	60.0000,120.0000,28.0000
 carriage-cross-slide	body.solids	1
 carriage-cross-slide	body.valid	true
 carriage-cross-slide	body.volume	143946.0399
-carriage-cross-slide	fcstd.Document.xml	cdd29d4493673c9d
+carriage-cross-slide	fcstd.Document.xml	553f666f8dc3e85a
 carriage-cross-slide	fcstd.Part.Shape.Map.txt	7edcfa6b3758db1e
 carriage-cross-slide	fcstd.Part.Shape.brp	1bda73a98fbdabae
 carriage-cross-slide	fcstd.StringHasher.Table.txt	42ab3255f43d2a75
@@ -744,7 +744,7 @@ carriage-saddle	body.bbox	120.0000,210.0000,50.0000
 carriage-saddle	body.solids	1
 carriage-saddle	body.valid	true
 carriage-saddle	body.volume	632922.5222
-carriage-saddle	fcstd.Document.xml	0cb01fcf7c9303b6
+carriage-saddle	fcstd.Document.xml	3c6cc88f4b150349
 carriage-saddle	fcstd.Part.Shape.Map.txt	3641c2a5485e0756
 carriage-saddle	fcstd.Part.Shape.brp	c138490d835115e4
 carriage-saddle	fcstd.StringHasher.Table.txt	ebd055ff2ec488e4
@@ -1037,7 +1037,7 @@ drive	fcstd.drive-mount/Part.FCStd.shaft_clear.SuppressedShape.brp	cbf29ce484222
 drive	fcstd.drive-mount/Part.FCStd.shaft_hole.InternalShape.brp	cbf29ce484222325
 drive	fcstd.drive-mount/Part.FCStd.shaft_hole.Shape.Map.txt	1d87762376e9dc02
 drive	fcstd.drive-mount/Part.FCStd.shaft_hole.Shape.brp	65ad609f2bcbc6b3
-drive	fcstd.motor-pulley/Part.FCStd.Document.xml	a08852f0a6311853
+drive	fcstd.motor-pulley/Part.FCStd.Document.xml	2ba3c548029ce04f
 drive	fcstd.motor-pulley/Part.FCStd.Part.Shape.Map.txt	eb358e8a0fd07f64
 drive	fcstd.motor-pulley/Part.FCStd.Part.Shape.brp	071075d276de6c13
 drive	fcstd.motor-pulley/Part.FCStd.StringHasher.Table.txt	22f1366a9d3617e5
@@ -1371,7 +1371,7 @@ drive-pulley	body.bbox	30.0000,136.0000,136.0000
 drive-pulley	body.solids	1
 drive-pulley	body.valid	true
 drive-pulley	body.volume	136363.4534
-drive-pulley	fcstd.Document.xml	270cabc0e591a701
+drive-pulley	fcstd.Document.xml	ea9cdf4e635c1953
 drive-pulley	fcstd.Part.Shape.Map.txt	183db67895ffd702
 drive-pulley	fcstd.Part.Shape.brp	1c1da7ccccbba942
 drive-pulley	fcstd.StringHasher.Table.txt	115d30dcfbc2a818
@@ -1833,7 +1833,7 @@ fixture-plate	body.bbox	160.0000,100.0000,20.0000
 fixture-plate	body.solids	1
 fixture-plate	body.valid	true
 fixture-plate	body.volume	271643.6924
-fixture-plate	fcstd.Document.xml	49840d4180a0f668
+fixture-plate	fcstd.Document.xml	24c69b3a5a3e7389
 fixture-plate	fcstd.Part.Shape.Map.txt	632afb40b0b117df
 fixture-plate	fcstd.Part.Shape.brp	1a716c37fc9c1887
 fixture-plate	fcstd.StringHasher.Table.txt	c63d7ca5d133e7b3
@@ -2205,7 +2205,7 @@ headstock	fcstd.spindle/Part.FCStd.BoxCorners4	228c5b09ad62d72e
 headstock	fcstd.spindle/Part.FCStd.BoxCorners5	228c5b09ad62d72e
 headstock	fcstd.spindle/Part.FCStd.BoxCorners6	15a79a5ba4241072
 headstock	fcstd.spindle/Part.FCStd.BoxCorners7	15b493e02c5b87b7
-headstock	fcstd.spindle/Part.FCStd.Document.xml	6dea6dcc64d6b51d
+headstock	fcstd.spindle/Part.FCStd.Document.xml	e61bae871346ea96
 headstock	fcstd.spindle/Part.FCStd.FCPAT.pat	2fc9cf25753df5a4
 headstock	fcstd.spindle/Part.FCStd.Part.Shape.Map.txt	d2dd0b9b1cf28d9b
 headstock	fcstd.spindle/Part.FCStd.Part.Shape.brp	ad289cc6734656ac
@@ -2928,7 +2928,7 @@ lathe	fcstd.drive-key/Part.FCStd.key.SuppressedShape.brp	cbf29ce484222325
 lathe	fcstd.drive-key/Part.FCStd.outline.InternalShape.brp	cbf29ce484222325
 lathe	fcstd.drive-key/Part.FCStd.outline.Shape.Map.txt	b224c5fbfef0d9db
 lathe	fcstd.drive-key/Part.FCStd.outline.Shape.brp	bf65ac022caab3f2
-lathe	fcstd.drive-pulley/Part.FCStd.Document.xml	270cabc0e591a701
+lathe	fcstd.drive-pulley/Part.FCStd.Document.xml	ea9cdf4e635c1953
 lathe	fcstd.drive-pulley/Part.FCStd.Part.Shape.Map.txt	183db67895ffd702
 lathe	fcstd.drive-pulley/Part.FCStd.Part.Shape.brp	1c1da7ccccbba942
 lathe	fcstd.drive-pulley/Part.FCStd.StringHasher.Table.txt	115d30dcfbc2a818
@@ -3246,7 +3246,7 @@ motor-pulley	body.bbox	14.0000,76.0000,76.0000
 motor-pulley	body.solids	1
 motor-pulley	body.valid	true
 motor-pulley	body.volume	39519.1024
-motor-pulley	fcstd.Document.xml	a08852f0a6311853
+motor-pulley	fcstd.Document.xml	2ba3c548029ce04f
 motor-pulley	fcstd.Part.Shape.Map.txt	eb358e8a0fd07f64
 motor-pulley	fcstd.Part.Shape.brp	071075d276de6c13
 motor-pulley	fcstd.StringHasher.Table.txt	22f1366a9d3617e5
@@ -3592,7 +3592,7 @@ spindle	fcstd.BoxCorners4	228c5b09ad62d72e
 spindle	fcstd.BoxCorners5	228c5b09ad62d72e
 spindle	fcstd.BoxCorners6	15a79a5ba4241072
 spindle	fcstd.BoxCorners7	15b493e02c5b87b7
-spindle	fcstd.Document.xml	6dea6dcc64d6b51d
+spindle	fcstd.Document.xml	e61bae871346ea96
 spindle	fcstd.FCPAT.pat	2fc9cf25753df5a4
 spindle	fcstd.Part.Shape.Map.txt	d2dd0b9b1cf28d9b
 spindle	fcstd.Part.Shape.brp	ad289cc6734656ac
@@ -4606,7 +4606,7 @@ spindle-in-shell	fcstd.spindle/Part.FCStd.BoxCorners4	228c5b09ad62d72e
 spindle-in-shell	fcstd.spindle/Part.FCStd.BoxCorners5	228c5b09ad62d72e
 spindle-in-shell	fcstd.spindle/Part.FCStd.BoxCorners6	15a79a5ba4241072
 spindle-in-shell	fcstd.spindle/Part.FCStd.BoxCorners7	15b493e02c5b87b7
-spindle-in-shell	fcstd.spindle/Part.FCStd.Document.xml	6dea6dcc64d6b51d
+spindle-in-shell	fcstd.spindle/Part.FCStd.Document.xml	e61bae871346ea96
 spindle-in-shell	fcstd.spindle/Part.FCStd.FCPAT.pat	2fc9cf25753df5a4
 spindle-in-shell	fcstd.spindle/Part.FCStd.Part.Shape.Map.txt	d2dd0b9b1cf28d9b
 spindle-in-shell	fcstd.spindle/Part.FCStd.Part.Shape.brp	ad289cc6734656ac
@@ -4892,7 +4892,7 @@ tailstock	fcstd.tailstock-clamp/Part.FCStd.screw.AddSubShape.brp	0e555ac135cac6e
 tailstock	fcstd.tailstock-clamp/Part.FCStd.screw.Shape.Map.txt	eb10fbc0014ee3e3
 tailstock	fcstd.tailstock-clamp/Part.FCStd.screw.Shape.brp	172140148a579dc6
 tailstock	fcstd.tailstock-clamp/Part.FCStd.screw.SuppressedShape.brp	cbf29ce484222325
-tailstock	fcstd.tailstock-quill/Part.FCStd.Document.xml	fadbce4b52a30fd9
+tailstock	fcstd.tailstock-quill/Part.FCStd.Document.xml	f303087afd9aee86
 tailstock	fcstd.tailstock-quill/Part.FCStd.Part.Shape.Map.txt	dbd4ee9f1af7127b
 tailstock	fcstd.tailstock-quill/Part.FCStd.Part.Shape.brp	b877b0b3975390dd
 tailstock	fcstd.tailstock-quill/Part.FCStd.StringHasher.Table.txt	9ba29a9910ba190c
@@ -5357,7 +5357,7 @@ tailstock-quill	body.bbox	160.0000,40.0000,40.0000
 tailstock-quill	body.solids	1
 tailstock-quill	body.valid	true
 tailstock-quill	body.volume	173193.8503
-tailstock-quill	fcstd.Document.xml	fadbce4b52a30fd9
+tailstock-quill	fcstd.Document.xml	f303087afd9aee86
 tailstock-quill	fcstd.Part.Shape.Map.txt	dbd4ee9f1af7127b
 tailstock-quill	fcstd.Part.Shape.brp	b877b0b3975390dd
 tailstock-quill	fcstd.StringHasher.Table.txt	9ba29a9910ba190c
