@@ -291,7 +291,7 @@ examples = ["bearing-shell.cad", "bed.cad", "carriage-cross-slide.cad", "carriag
 files = ["crates/cad-engine/tests/common/"]
 
 [tests."cad-engine/toolroom"]
-examples = ["toolroom-lathe/brief.cad", "toolroom-lathe/spindle.cad", "toolroom-lathe/toolroom-lathe.cad"]
+examples = ["toolroom-lathe/brief.cad", "toolroom-lathe/radford-holder.cad", "toolroom-lathe/spindle.cad", "toolroom-lathe/toolroom-lathe.cad"]
 files = []
 
 [tests."cad-engine/turned"]

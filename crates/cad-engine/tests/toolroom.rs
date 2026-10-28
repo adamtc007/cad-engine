@@ -81,3 +81,25 @@ fn the_spindle_nose_is_a_d1_3_taper_resolved_on_its_cone() {
     assert_eq!((nose.kind, nose.nominal), ("taper", Some(53.975)));
     assert!(nose.resolved, "{}", nose.resolution);
 }
+
+/// P3 (cad-core-023): a face sketch's axes are served in the outline, in
+/// the part's frame, so `0 mm -20 mm at` on a downward face is read before
+/// the assembly finds it: on the radford holder's seat the sketch's u is
+/// the part's y, its normal out of the material, down.
+#[test]
+fn a_face_sketchs_axes_are_served_in_the_outline() {
+    let path = Path::new("../../examples").join("toolroom-lathe/radford-holder.cad");
+    let out = Path::new("target/engine-out/toolroom/radford");
+    let _ = std::fs::remove_dir_all(out);
+    let o = build_file(&path, out);
+    assert!(o.failures().is_empty(), "{:?}", o.failures());
+    let t = o.outline("radford-holder").unwrap();
+    let text = t.text("round-hole").unwrap();
+    let first = text.lines().next().unwrap();
+    for fact in ["origin=40,45,0", "u=0,1,0", "v=1,0,0", "normal=0,0,-1"] {
+        assert!(first.contains(fact), "{fact} in {first}");
+    }
+    // on the XY plane the axes are the part's own: nothing to say
+    let xy = t.text("block-outline").unwrap();
+    assert!(!xy.lines().next().unwrap().contains("u="), "{xy}");
+}

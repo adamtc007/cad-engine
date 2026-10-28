@@ -21,6 +21,19 @@ use crate::select::{ElementSet, RefId};
 use crate::table::{Cad, Fact, HistoryNode, Key, Record};
 use crate::topology::ElementName;
 
+/// A point or a direction as the outline prints it: to the micron, no `-0`.
+fn triple(a: crate::topology::Vec3) -> String {
+    let one = |c: f64| {
+        let r = (c * 1e6).round() / 1e6;
+        if r == 0.0 {
+            "0".to_owned()
+        } else {
+            r.to_string()
+        }
+    };
+    format!("{},{},{}", one(a[0]), one(a[1]), one(a[2]))
+}
+
 /// A node's identity in the outline: its kind and its place.
 pub(crate) fn id_of(key: Key) -> String {
     match key {
@@ -461,6 +474,15 @@ impl Outlines<Cad> for Board {
                 Fact::Boolean(op, meeting) => {
                     put("op", format!("{op:?}").to_lowercase());
                     put("meeting", format!("{meeting:?}").to_lowercase());
+                }
+                // where a sketch lies, in the part's frame, when its axes are
+                // not the part's own x and y: a face's or a datum plane's
+                // (P3, cad-core-023 — on a downward face u is the part's y)
+                Fact::Frame(f) if f.u() != [1.0, 0.0, 0.0] || f.v() != [0.0, 1.0, 0.0] => {
+                    put("origin", triple(f.origin()));
+                    put("u", triple(f.u()));
+                    put("v", triple(f.v()));
+                    put("normal", triple(f.n()));
                 }
                 Fact::Profile(..)
                 | Fact::Element(_)
