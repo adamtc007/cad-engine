@@ -1035,6 +1035,143 @@ carrier-motor	kernel_budget	1/200 shared 0 repeated 1
 carrier-motor	liveness	resolved 7 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 carrier-motor	needs-rehearsal.stator	Imported
 carrier-motor	status	built
+cassette-slot	assembly	2 instances, volume 3172362.1472, dof AssemblyDofFacts { instances: 2, grounded: 1, removed: 6, mobility: 0, pending: 0, after: [("qsm-registered", 1), ("qsm-seated", 0)], each: [InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "qsm-1's input-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-1.5", driver: "qsm-1's counter-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "qsm-1's counter-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-1.8333333333333333", driver: "qsm-1's spindle-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "qsm-1's spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+cassette-slot	body.bbox	295.0000,160.0000,215.0000
+cassette-slot	body.solids	2
+cassette-slot	body.valid	true
+cassette-slot	body.volume	3172362.1472
+cassette-slot	frame.qsm-tcp	origin -0.0000,0.0000,250.0000 normal -0.0000,0.0000,-1.0000 axis 0.0000,0.0000,1.0000
+cassette-slot	frame.tcp	origin 0.0000,0.0000,250.0000 normal 0.0000,0.0000,1.0000 axis 0.0000,0.0000,-1.0000
+cassette-slot	frame.tcp.qsm-tcp	apart 0.0000 by -0.0000,0.0000,0.0000; qsm-tcp 0.0000 off the axis of tcp; tcp 0.0000 off the axis of qsm-tcp
+cassette-slot	instance.carrier-1	powered-carrier ok bbox Some(([-100.0, -80.0, 0.0], [195.0, 80.0, 172.0])) volume Some(2090856.1208)
+cassette-slot	instance.carrier-1.mass	16.308678 kg at 85.6007,-0.0159,45.7814
+cassette-slot	instance.qsm-1	qsm-cassette ok bbox Some(([-70.0, -70.0, -0.0], [70.0, 70.0, 215.0])) volume Some(1081506.0264)
+cassette-slot	instance.qsm-1.mass	8.435747 kg at -0.1200,0.3803,78.6527
+cassette-slot	interference.carrier-1's body-1.carrier-1's motor-1	0.0000 interferes false
+cassette-slot	interference.carrier-1's body-1.carrier-1's motor-1.distance	0.0000 touching true
+cassette-slot	interference.carrier-1.qsm-1	0.0000 interferes false
+cassette-slot	interference.carrier-1.qsm-1.distance	0.0000 touching true
+cassette-slot	interference.qsm-1's counter-1.qsm-1's spindle-1	0.0000 interferes false
+cassette-slot	interference.qsm-1's counter-1.qsm-1's spindle-1.distance	0.0000 touching true
+cassette-slot	interference.qsm-1's housing-1.qsm-1's counter-1	0.0000 interferes false
+cassette-slot	interference.qsm-1's housing-1.qsm-1's counter-1.distance	0.0000 touching true
+cassette-slot	interference.qsm-1's housing-1.qsm-1's input-1	0.0000 interferes false
+cassette-slot	interference.qsm-1's housing-1.qsm-1's input-1.distance	0.0000 touching true
+cassette-slot	interference.qsm-1's housing-1.qsm-1's spindle-1	0.0000 interferes false
+cassette-slot	interference.qsm-1's housing-1.qsm-1's spindle-1.distance	0.0000 touching true
+cassette-slot	interference.qsm-1's input-1.qsm-1's counter-1	0.0000 interferes false
+cassette-slot	interference.qsm-1's input-1.qsm-1's counter-1.distance	0.0000 touching true
+cassette-slot	interference.qsm-1's input-1.qsm-1's spindle-1	0.0000 interferes false
+cassette-slot	interference.qsm-1's input-1.qsm-1's spindle-1.distance	7.6060 touching false
+cassette-slot	kernel_budget	30/200 shared 0 repeated 12
+cassette-slot	liveness	resolved 20 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+cassette-slot	mass	24.744425 kg at 56.3772,0.1192,56.9877
+cassette-slot	status	built
+cassette-slot	variant.large-wheel-grinder.assembly	2 instances, volume 3664877.6852, dof AssemblyDofFacts { instances: 2, grounded: 1, removed: 6, mobility: 0, pending: 0, after: [("lw-registered", 1), ("lw-seated", 0)], each: [InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "large-wheel-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "large-wheel-1's input-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "1", driver: "large-wheel-1's spindle-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "large-wheel-1's spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+cassette-slot	variant.large-wheel-grinder.body.bbox	295.0000,160.0000,250.0000
+cassette-slot	variant.large-wheel-grinder.body.solids	2
+cassette-slot	variant.large-wheel-grinder.body.valid	true
+cassette-slot	variant.large-wheel-grinder.body.volume	3664877.6852
+cassette-slot	variant.large-wheel-grinder.fcstd.Assembly.FCStd.Document.xml	c08120d1f2b12cff
+cassette-slot	variant.large-wheel-grinder.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
+cassette-slot	variant.large-wheel-grinder.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
+cassette-slot	variant.large-wheel-grinder.fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
+cassette-slot	variant.large-wheel-grinder.fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
+cassette-slot	variant.large-wheel-grinder.frame.lw-tcp	origin -0.0000,0.0000,250.0000 normal -0.0000,0.0000,-1.0000 axis 0.0000,0.0000,1.0000
+cassette-slot	variant.large-wheel-grinder.frame.lw-tcp.lw-tool	apart 0.0000 by 0.0000,0.0000,0.0000; lw-tool 0.0000 off the axis of lw-tcp; lw-tcp 0.0000 off the axis of lw-tool
+cassette-slot	variant.large-wheel-grinder.frame.lw-tool	origin -0.0000,0.0000,250.0000 normal 0.0000,0.0000,1.0000 axis 0.0000,0.0000,1.0000
+cassette-slot	variant.large-wheel-grinder.frame.tcp	origin 0.0000,0.0000,250.0000 normal 0.0000,0.0000,1.0000 axis 0.0000,0.0000,-1.0000
+cassette-slot	variant.large-wheel-grinder.frame.tcp.lw-tcp	apart 0.0000 by -0.0000,0.0000,0.0000; lw-tcp 0.0000 off the axis of tcp; tcp 0.0000 off the axis of lw-tcp
+cassette-slot	variant.large-wheel-grinder.frame.tcp.lw-tool	apart 0.0000 by -0.0000,0.0000,0.0000; lw-tool 0.0000 off the axis of tcp; tcp 0.0000 off the axis of lw-tool
+cassette-slot	variant.large-wheel-grinder.instance.carrier-1	powered-carrier ok bbox Some(([-100.0, -80.0, 0.0], [195.0, 80.0, 172.0])) volume Some(2090856.1208)
+cassette-slot	variant.large-wheel-grinder.instance.carrier-1.mass	16.308678 kg at 85.6007,-0.0159,45.7814
+cassette-slot	variant.large-wheel-grinder.instance.large-wheel-1	large-wheel-cassette ok bbox Some(([-70.0, -70.0, -0.0], [70.0, 70.0, 250.0])) volume Some(1574021.5644)
+cassette-slot	variant.large-wheel-grinder.instance.large-wheel-1.mass	12.277368 kg at 0.0000,0.7534,104.2798
+cassette-slot	variant.large-wheel-grinder.interference.carrier-1's body-1.carrier-1's motor-1	0.0000 interferes false
+cassette-slot	variant.large-wheel-grinder.interference.carrier-1's body-1.carrier-1's motor-1.distance	0.0000 touching true
+cassette-slot	variant.large-wheel-grinder.interference.carrier-1.large-wheel-1	0.0000 interferes false
+cassette-slot	variant.large-wheel-grinder.interference.carrier-1.large-wheel-1.distance	0.0000 touching true
+cassette-slot	variant.large-wheel-grinder.interference.large-wheel-1's housing-1.large-wheel-1's input-1	0.0000 interferes false
+cassette-slot	variant.large-wheel-grinder.interference.large-wheel-1's housing-1.large-wheel-1's input-1.distance	0.0000 touching true
+cassette-slot	variant.large-wheel-grinder.interference.large-wheel-1's housing-1.large-wheel-1's spindle-1	0.0000 interferes false
+cassette-slot	variant.large-wheel-grinder.interference.large-wheel-1's housing-1.large-wheel-1's spindle-1.distance	0.0000 touching true
+cassette-slot	variant.large-wheel-grinder.interference.large-wheel-1's input-1.large-wheel-1's spindle-1	0.0000 interferes false
+cassette-slot	variant.large-wheel-grinder.interference.large-wheel-1's input-1.large-wheel-1's spindle-1.distance	0.0000 touching true
+cassette-slot	variant.large-wheel-grinder.kernel_budget	60/200 shared 0 repeated 24
+cassette-slot	variant.large-wheel-grinder.liveness	resolved 20 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+cassette-slot	variant.large-wheel-grinder.mass	28.586046 kg at 48.8362,0.3145,70.9058
+cassette-slot	variant.large-wheel-grinder.status	built
+cassette-slot	variant.qsm.assembly	2 instances, volume 3172362.1472, dof AssemblyDofFacts { instances: 2, grounded: 1, removed: 6, mobility: 0, pending: 0, after: [("qsm-registered", 1), ("qsm-seated", 0)], each: [InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "qsm-1's input-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-1.5", driver: "qsm-1's counter-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "qsm-1's counter-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-1.8333333333333333", driver: "qsm-1's spindle-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "qsm-1's spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+cassette-slot	variant.qsm.body.bbox	295.0000,160.0000,215.0000
+cassette-slot	variant.qsm.body.solids	2
+cassette-slot	variant.qsm.body.valid	true
+cassette-slot	variant.qsm.body.volume	3172362.1472
+cassette-slot	variant.qsm.fcstd.Assembly.FCStd.Document.xml	2dae316c4e798871
+cassette-slot	variant.qsm.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
+cassette-slot	variant.qsm.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
+cassette-slot	variant.qsm.fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
+cassette-slot	variant.qsm.fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
+cassette-slot	variant.qsm.frame.qsm-tcp	origin -0.0000,0.0000,250.0000 normal -0.0000,0.0000,-1.0000 axis 0.0000,0.0000,1.0000
+cassette-slot	variant.qsm.frame.tcp	origin 0.0000,0.0000,250.0000 normal 0.0000,0.0000,1.0000 axis 0.0000,0.0000,-1.0000
+cassette-slot	variant.qsm.frame.tcp.qsm-tcp	apart 0.0000 by -0.0000,0.0000,0.0000; qsm-tcp 0.0000 off the axis of tcp; tcp 0.0000 off the axis of qsm-tcp
+cassette-slot	variant.qsm.instance.carrier-1	powered-carrier ok bbox Some(([-100.0, -80.0, 0.0], [195.0, 80.0, 172.0])) volume Some(2090856.1208)
+cassette-slot	variant.qsm.instance.carrier-1.mass	16.308678 kg at 85.6007,-0.0159,45.7814
+cassette-slot	variant.qsm.instance.qsm-1	qsm-cassette ok bbox Some(([-70.0, -70.0, -0.0], [70.0, 70.0, 215.0])) volume Some(1081506.0264)
+cassette-slot	variant.qsm.instance.qsm-1.mass	8.435747 kg at -0.1200,0.3803,78.6527
+cassette-slot	variant.qsm.interference.carrier-1's body-1.carrier-1's motor-1	0.0000 interferes false
+cassette-slot	variant.qsm.interference.carrier-1's body-1.carrier-1's motor-1.distance	0.0000 touching true
+cassette-slot	variant.qsm.interference.carrier-1.qsm-1	0.0000 interferes false
+cassette-slot	variant.qsm.interference.carrier-1.qsm-1.distance	0.0000 touching true
+cassette-slot	variant.qsm.interference.qsm-1's counter-1.qsm-1's spindle-1	0.0000 interferes false
+cassette-slot	variant.qsm.interference.qsm-1's counter-1.qsm-1's spindle-1.distance	0.0000 touching true
+cassette-slot	variant.qsm.interference.qsm-1's housing-1.qsm-1's counter-1	0.0000 interferes false
+cassette-slot	variant.qsm.interference.qsm-1's housing-1.qsm-1's counter-1.distance	0.0000 touching true
+cassette-slot	variant.qsm.interference.qsm-1's housing-1.qsm-1's input-1	0.0000 interferes false
+cassette-slot	variant.qsm.interference.qsm-1's housing-1.qsm-1's input-1.distance	0.0000 touching true
+cassette-slot	variant.qsm.interference.qsm-1's housing-1.qsm-1's spindle-1	0.0000 interferes false
+cassette-slot	variant.qsm.interference.qsm-1's housing-1.qsm-1's spindle-1.distance	0.0000 touching true
+cassette-slot	variant.qsm.interference.qsm-1's input-1.qsm-1's counter-1	0.0000 interferes false
+cassette-slot	variant.qsm.interference.qsm-1's input-1.qsm-1's counter-1.distance	0.0000 touching true
+cassette-slot	variant.qsm.interference.qsm-1's input-1.qsm-1's spindle-1	0.0000 interferes false
+cassette-slot	variant.qsm.interference.qsm-1's input-1.qsm-1's spindle-1.distance	7.6060 touching false
+cassette-slot	variant.qsm.kernel_budget	30/200 shared 0 repeated 12
+cassette-slot	variant.qsm.liveness	resolved 20 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+cassette-slot	variant.qsm.mass	24.744425 kg at 56.3772,0.1192,56.9877
+cassette-slot	variant.qsm.status	built
+cassette-slot	variant.small-tool-grinder.assembly	2 instances, volume 3320633.7431, dof AssemblyDofFacts { instances: 2, grounded: 1, removed: 6, mobility: 0, pending: 0, after: [("st-registered", 1), ("st-seated", 0)], each: [InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "small-tool-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "small-tool-1's input-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "0.3333333333333333", driver: "small-tool-1's spindle-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "small-tool-1's spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+cassette-slot	variant.small-tool-grinder.body.bbox	295.0000,160.0000,250.0000
+cassette-slot	variant.small-tool-grinder.body.solids	2
+cassette-slot	variant.small-tool-grinder.body.valid	true
+cassette-slot	variant.small-tool-grinder.body.volume	3320633.7431
+cassette-slot	variant.small-tool-grinder.fcstd.Assembly.FCStd.Document.xml	68cc63468094c10a
+cassette-slot	variant.small-tool-grinder.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
+cassette-slot	variant.small-tool-grinder.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
+cassette-slot	variant.small-tool-grinder.fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
+cassette-slot	variant.small-tool-grinder.fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
+cassette-slot	variant.small-tool-grinder.frame.st-tcp	origin -0.0000,0.0000,250.0000 normal -0.0000,0.0000,-1.0000 axis 0.0000,0.0000,1.0000
+cassette-slot	variant.small-tool-grinder.frame.st-tcp.st-tool	apart 0.0000 by 0.0000,0.0000,0.0000; st-tool 0.0000 off the axis of st-tcp; st-tcp 0.0000 off the axis of st-tool
+cassette-slot	variant.small-tool-grinder.frame.st-tool	origin -0.0000,0.0000,250.0000 normal 0.0000,0.0000,1.0000 axis 0.0000,0.0000,1.0000
+cassette-slot	variant.small-tool-grinder.frame.tcp	origin 0.0000,0.0000,250.0000 normal 0.0000,0.0000,1.0000 axis 0.0000,0.0000,-1.0000
+cassette-slot	variant.small-tool-grinder.frame.tcp.st-tcp	apart 0.0000 by -0.0000,0.0000,0.0000; st-tcp 0.0000 off the axis of tcp; tcp 0.0000 off the axis of st-tcp
+cassette-slot	variant.small-tool-grinder.frame.tcp.st-tool	apart 0.0000 by -0.0000,0.0000,0.0000; st-tool 0.0000 off the axis of tcp; tcp 0.0000 off the axis of st-tool
+cassette-slot	variant.small-tool-grinder.instance.carrier-1	powered-carrier ok bbox Some(([-100.0, -80.0, 0.0], [195.0, 80.0, 172.0])) volume Some(2090856.1208)
+cassette-slot	variant.small-tool-grinder.instance.carrier-1.mass	16.308678 kg at 85.6007,-0.0159,45.7814
+cassette-slot	variant.small-tool-grinder.instance.small-tool-1	small-tool-cassette ok bbox Some(([-70.0, -70.0, -0.0], [70.0, 75.0, 250.0])) volume Some(1229777.6223)
+cassette-slot	variant.small-tool-grinder.instance.small-tool-1.mass	9.592265 kg at 0.0000,1.3436,78.7359
+cassette-slot	variant.small-tool-grinder.interference.carrier-1's body-1.carrier-1's motor-1	0.0000 interferes false
+cassette-slot	variant.small-tool-grinder.interference.carrier-1's body-1.carrier-1's motor-1.distance	0.0000 touching true
+cassette-slot	variant.small-tool-grinder.interference.carrier-1.small-tool-1	0.0000 interferes false
+cassette-slot	variant.small-tool-grinder.interference.carrier-1.small-tool-1.distance	0.0000 touching true
+cassette-slot	variant.small-tool-grinder.interference.small-tool-1's housing-1.small-tool-1's input-1	0.0000 interferes false
+cassette-slot	variant.small-tool-grinder.interference.small-tool-1's housing-1.small-tool-1's input-1.distance	0.0000 touching true
+cassette-slot	variant.small-tool-grinder.interference.small-tool-1's housing-1.small-tool-1's spindle-1	0.0000 interferes false
+cassette-slot	variant.small-tool-grinder.interference.small-tool-1's housing-1.small-tool-1's spindle-1.distance	0.0000 touching true
+cassette-slot	variant.small-tool-grinder.interference.small-tool-1's input-1.small-tool-1's spindle-1	0.0000 interferes false
+cassette-slot	variant.small-tool-grinder.interference.small-tool-1's input-1.small-tool-1's spindle-1.distance	5.0000 touching false
+cassette-slot	variant.small-tool-grinder.kernel_budget	90/200 shared 0 repeated 36
+cassette-slot	variant.small-tool-grinder.liveness	resolved 20 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+cassette-slot	variant.small-tool-grinder.mass	25.900943 kg at 53.8990,0.4876,57.9859
+cassette-slot	variant.small-tool-grinder.status	built
 cross-slide	body.bbox	300.0000,300.0000,50.0000
 cross-slide	body.solids	1
 cross-slide	body.valid	true
@@ -1785,6 +1922,298 @@ huron-swivel	status	built
 lacking	kernel_budget	0/200 shared 0 repeated 0
 lacking	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 lacking	status	built
+large-wheel-cassette	assembly	3 instances, volume 1574021.5643, dof AssemblyDofFacts { instances: 3, grounded: 1, removed: 10, mobility: 2, pending: 0, after: [("input-in-seat", 8), ("input-on-top", 7), ("spindle-in-bore", 3), ("spindle-on-top", 2), ("belt", 2)], each: [InstanceDofFacts { name: "housing-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "input-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }], nested: [FreedomFacts { body: "input-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "1", driver: "spindle-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+large-wheel-cassette	body.bbox	250.0000,140.0000,140.0000
+large-wheel-cassette	body.solids	3
+large-wheel-cassette	body.valid	true
+large-wheel-cassette	body.volume	1574021.5643
+large-wheel-cassette	fcstd.Assembly.FCStd.Document.xml	e589db5288b35c77
+large-wheel-cassette	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
+large-wheel-cassette	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
+large-wheel-cassette	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
+large-wheel-cassette	fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
+large-wheel-cassette	fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
+large-wheel-cassette	fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.Document.xml	09af6b7ccb47ff71
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.Part.Shape.Map.txt	da9269e76c6348cb
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.Part.Shape.brp	80f4b09fc531321e
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.StringHasher.Table.txt	e838c2f694d0d920
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.cassette.AddSubShape.Map.txt	029d7eeca9b0b4a1
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.cassette.AddSubShape.brp	54b8ab717cfaa07b
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.cassette.Shape.Map.txt	9ee5bb61b6766585
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.cassette.Shape.brp	0eb59311ce552f9e
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.cassette.SuppressedShape.brp	cbf29ce484222325
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.input_bore.AddSubShape.Map.txt	d2518baf62c822a2
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.input_bore.AddSubShape.brp	999e063d03558e9f
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.input_bore.Shape.Map.txt	328de8d3a219a3ce
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.input_bore.Shape.brp	95aaa314d6acf676
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.input_bore.SuppressedShape.brp	cbf29ce484222325
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.input_hole.InternalShape.brp	cbf29ce484222325
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.input_hole.Shape.Map.txt	f5b5480fde61a684
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.input_hole.Shape.brp	e2086d1a8f05e71a
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.profile.InternalShape.brp	cbf29ce484222325
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.profile.Shape.Map.txt	ab7fe4a0e7033d53
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.profile.Shape.brp	c556539e83e59153
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.retained.AddSubShape.Map.txt	65ff557cc47188f4
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.retained.AddSubShape.brp	f0a9459072d30419
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.retained.Shape.Map.txt	380d5b0ad2f695b1
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.retained.Shape.brp	3ab53edb3ce0053f
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.retained.SuppressedShape.brp	cbf29ce484222325
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.retention_holes.InternalShape.brp	cbf29ce484222325
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.retention_holes.Shape.Map.txt	3b0c6cfdb257ca17
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.retention_holes.Shape.brp	4f1ed709eb8710a6
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.spindle_bore.AddSubShape.Map.txt	7e677ccf235cee63
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.spindle_bore.AddSubShape.brp	c26a6d538437b96c
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.spindle_bore.Shape.Map.txt	e3b97de9fdc43aba
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.spindle_bore.Shape.brp	7c2ad8eaa5593e98
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.spindle_bore.SuppressedShape.brp	cbf29ce484222325
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.spindle_hole.InternalShape.brp	cbf29ce484222325
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.spindle_hole.Shape.Map.txt	48859fadabe7e37e
+large-wheel-cassette	fcstd.lw-housing/Part.FCStd.spindle_hole.Shape.brp	8a702d380b8f4185
+large-wheel-cassette	fcstd.lw-input/Part.FCStd.Document.xml	d219eb26a4b7e868
+large-wheel-cassette	fcstd.lw-input/Part.FCStd.Part.Shape.Map.txt	befff3cdf879c1eb
+large-wheel-cassette	fcstd.lw-input/Part.FCStd.Part.Shape.brp	63623429c698df43
+large-wheel-cassette	fcstd.lw-input/Part.FCStd.StringHasher.Table.txt	eb67a344e84a6e73
+large-wheel-cassette	fcstd.lw-input/Part.FCStd.profile.InternalShape.brp	cbf29ce484222325
+large-wheel-cassette	fcstd.lw-input/Part.FCStd.profile.Shape.Map.txt	bf3fa799baedd063
+large-wheel-cassette	fcstd.lw-input/Part.FCStd.profile.Shape.brp	641049712f2e6c2a
+large-wheel-cassette	fcstd.lw-input/Part.FCStd.shaft.AddSubShape.Map.txt	66b67d9e85ac7795
+large-wheel-cassette	fcstd.lw-input/Part.FCStd.shaft.AddSubShape.brp	b5672e97cb049ae3
+large-wheel-cassette	fcstd.lw-input/Part.FCStd.shaft.Shape.Map.txt	7a6000881de4ed81
+large-wheel-cassette	fcstd.lw-input/Part.FCStd.shaft.Shape.brp	8d02440b8dbd2ac3
+large-wheel-cassette	fcstd.lw-input/Part.FCStd.shaft.SuppressedShape.brp	cbf29ce484222325
+large-wheel-cassette	fcstd.lw-spindle/Part.FCStd.Document.xml	3da7036dce965f4d
+large-wheel-cassette	fcstd.lw-spindle/Part.FCStd.Part.Shape.Map.txt	c4e064e8801287f6
+large-wheel-cassette	fcstd.lw-spindle/Part.FCStd.Part.Shape.brp	e0286d3442716231
+large-wheel-cassette	fcstd.lw-spindle/Part.FCStd.StringHasher.Table.txt	17f07492e0f13db3
+large-wheel-cassette	fcstd.lw-spindle/Part.FCStd.profile.InternalShape.brp	cbf29ce484222325
+large-wheel-cassette	fcstd.lw-spindle/Part.FCStd.profile.Shape.Map.txt	0a6f0955ac322d0b
+large-wheel-cassette	fcstd.lw-spindle/Part.FCStd.profile.Shape.brp	75ca9af08386c8f7
+large-wheel-cassette	fcstd.lw-spindle/Part.FCStd.spindle.AddSubShape.Map.txt	1d25365df7f49f04
+large-wheel-cassette	fcstd.lw-spindle/Part.FCStd.spindle.AddSubShape.brp	4fcb9c84a7f3aed8
+large-wheel-cassette	fcstd.lw-spindle/Part.FCStd.spindle.Shape.Map.txt	49822ecd3df1719e
+large-wheel-cassette	fcstd.lw-spindle/Part.FCStd.spindle.Shape.brp	a444d06880c6789c
+large-wheel-cassette	fcstd.lw-spindle/Part.FCStd.spindle.SuppressedShape.brp	cbf29ce484222325
+large-wheel-cassette	inspect.lw-housing.agrees	yes
+large-wheel-cassette	inspect.lw-housing.bbox	155.0000,140.0000,140.0000
+large-wheel-cassette	inspect.lw-housing.counts	(18,27,14,27,1,5) solids 1
+large-wheel-cassette	inspect.lw-housing.faces	cone 1, cylinder 8, plane 5
+large-wheel-cassette	inspect.lw-housing.seams	9
+large-wheel-cassette	inspect.lw-housing.step.cassette.agrees	yes
+large-wheel-cassette	inspect.lw-housing.step.cassette.counts	(6,9,7,9,1,0) solids 1
+large-wheel-cassette	inspect.lw-housing.step.cassette.faces	cone 1, cylinder 2, plane 4
+large-wheel-cassette	inspect.lw-housing.step.cassette.seams	3
+large-wheel-cassette	inspect.lw-housing.step.cassette.volume	1413373.0824
+large-wheel-cassette	inspect.lw-housing.step.input-bore.agrees	yes
+large-wheel-cassette	inspect.lw-housing.step.input-bore.counts	(10,15,10,15,1,1) solids 1
+large-wheel-cassette	inspect.lw-housing.step.input-bore.faces	cone 1, cylinder 4, plane 5
+large-wheel-cassette	inspect.lw-housing.step.input-bore.seams	5
+large-wheel-cassette	inspect.lw-housing.step.input-bore.volume	1268027.2983
+large-wheel-cassette	inspect.lw-housing.step.retained.agrees	yes
+large-wheel-cassette	inspect.lw-housing.step.retained.counts	(18,27,14,27,1,5) solids 1
+large-wheel-cassette	inspect.lw-housing.step.retained.faces	cone 1, cylinder 8, plane 5
+large-wheel-cassette	inspect.lw-housing.step.retained.seams	9
+large-wheel-cassette	inspect.lw-housing.step.retained.volume	1264210.2632
+large-wheel-cassette	inspect.lw-housing.step.spindle-bore.agrees	yes
+large-wheel-cassette	inspect.lw-housing.step.spindle-bore.counts	(8,12,8,12,1,1) solids 1
+large-wheel-cassette	inspect.lw-housing.step.spindle-bore.faces	cone 1, cylinder 3, plane 4
+large-wheel-cassette	inspect.lw-housing.step.spindle-bore.seams	4
+large-wheel-cassette	inspect.lw-housing.step.spindle-bore.volume	1272645.4395
+large-wheel-cassette	inspect.lw-housing.volume	1264210.2632
+large-wheel-cassette	inspect.lw-input.agrees	yes
+large-wheel-cassette	inspect.lw-input.bbox	57.0000,50.0000,50.0000
+large-wheel-cassette	inspect.lw-input.counts	(8,12,9,12,1,0) solids 1
+large-wheel-cassette	inspect.lw-input.faces	cylinder 4, plane 5
+large-wheel-cassette	inspect.lw-input.seams	4
+large-wheel-cassette	inspect.lw-input.step.shaft.agrees	yes
+large-wheel-cassette	inspect.lw-input.step.shaft.counts	(8,12,9,12,1,0) solids 1
+large-wheel-cassette	inspect.lw-input.step.shaft.faces	cylinder 4, plane 5
+large-wheel-cassette	inspect.lw-input.step.shaft.seams	4
+large-wheel-cassette	inspect.lw-input.step.shaft.volume	30969.8204
+large-wheel-cassette	inspect.lw-input.volume	30969.8204
+large-wheel-cassette	inspect.lw-spindle.agrees	yes
+large-wheel-cassette	inspect.lw-spindle.bbox	170.0000,96.0000,96.0000
+large-wheel-cassette	inspect.lw-spindle.counts	(12,18,13,18,1,0) solids 1
+large-wheel-cassette	inspect.lw-spindle.faces	cylinder 6, plane 7
+large-wheel-cassette	inspect.lw-spindle.seams	6
+large-wheel-cassette	inspect.lw-spindle.step.spindle.agrees	yes
+large-wheel-cassette	inspect.lw-spindle.step.spindle.counts	(12,18,13,18,1,0) solids 1
+large-wheel-cassette	inspect.lw-spindle.step.spindle.faces	cylinder 6, plane 7
+large-wheel-cassette	inspect.lw-spindle.step.spindle.seams	6
+large-wheel-cassette	inspect.lw-spindle.step.spindle.volume	278841.4807
+large-wheel-cassette	inspect.lw-spindle.volume	278841.4807
+large-wheel-cassette	instance.housing-1	lw-housing ok bbox Some(([-30.0, -70.0, -70.0], [125.0, 70.0, 70.0])) volume Some(1264210.2632)
+large-wheel-cassette	instance.housing-1.mass	9.860840 kg at 51.9668,-0.1644,0.0000
+large-wheel-cassette	instance.input-1	lw-input ok bbox Some(([95.0, 20.0, -25.0], [152.0, 70.0, 25.0])) volume Some(30969.8204)
+large-wheel-cassette	instance.input-1.mass	0.241565 kg at 139.3226,45.0000,0.0000
+large-wheel-cassette	instance.spindle-1	lw-spindle ok bbox Some(([50.0, -48.0, -48.0], [220.0, 48.0, 48.0])) volume Some(278841.4807)
+large-wheel-cassette	instance.spindle-1.mass	2.174964 kg at 168.2182,0.0000,0.0000
+large-wheel-cassette	interface.cassette-face	exposed from `housing-1`: resolved in its part's own build
+large-wheel-cassette	interface.register	exposed from `housing-1`: resolved in its part's own build
+large-wheel-cassette	interface.retention	exposed from `housing-1`: resolved in its part's own build
+large-wheel-cassette	interface.spindle-seat	exposed from `housing-1`: resolved in its part's own build
+large-wheel-cassette	interface.working-face	exposed from `spindle-1`: resolved in its part's own build
+large-wheel-cassette	interference.housing-1.input-1	0.0000 interferes false
+large-wheel-cassette	interference.housing-1.input-1.distance	0.0000 touching true
+large-wheel-cassette	interference.housing-1.spindle-1	0.0000 interferes false
+large-wheel-cassette	interference.housing-1.spindle-1.distance	0.0000 touching true
+large-wheel-cassette	interference.input-1.spindle-1	0.0000 interferes false
+large-wheel-cassette	interference.input-1.spindle-1.distance	0.0000 touching true
+large-wheel-cassette	kernel_budget	7/200 shared 0 repeated 3
+large-wheel-cassette	liveness	resolved 34 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+large-wheel-cassette	mass	12.277368 kg at 74.2798,0.7534,0.0000
+large-wheel-cassette	status	built
+lw-housing	body.bbox	155.0000,140.0000,140.0000
+lw-housing	body.mass	9.860840 kg at 51.9668,-0.1644,0.0000
+lw-housing	body.solids	1
+lw-housing	body.valid	true
+lw-housing	body.volume	1264210.2632
+lw-housing	fcstd.Document.xml	09af6b7ccb47ff71
+lw-housing	fcstd.Part.Shape.Map.txt	da9269e76c6348cb
+lw-housing	fcstd.Part.Shape.brp	80f4b09fc531321e
+lw-housing	fcstd.StringHasher.Table.txt	e838c2f694d0d920
+lw-housing	fcstd.cassette.AddSubShape.Map.txt	029d7eeca9b0b4a1
+lw-housing	fcstd.cassette.AddSubShape.brp	54b8ab717cfaa07b
+lw-housing	fcstd.cassette.Shape.Map.txt	9ee5bb61b6766585
+lw-housing	fcstd.cassette.Shape.brp	0eb59311ce552f9e
+lw-housing	fcstd.cassette.SuppressedShape.brp	cbf29ce484222325
+lw-housing	fcstd.input_bore.AddSubShape.Map.txt	d2518baf62c822a2
+lw-housing	fcstd.input_bore.AddSubShape.brp	999e063d03558e9f
+lw-housing	fcstd.input_bore.Shape.Map.txt	328de8d3a219a3ce
+lw-housing	fcstd.input_bore.Shape.brp	95aaa314d6acf676
+lw-housing	fcstd.input_bore.SuppressedShape.brp	cbf29ce484222325
+lw-housing	fcstd.input_hole.InternalShape.brp	cbf29ce484222325
+lw-housing	fcstd.input_hole.Shape.Map.txt	f5b5480fde61a684
+lw-housing	fcstd.input_hole.Shape.brp	e2086d1a8f05e71a
+lw-housing	fcstd.profile.InternalShape.brp	cbf29ce484222325
+lw-housing	fcstd.profile.Shape.Map.txt	ab7fe4a0e7033d53
+lw-housing	fcstd.profile.Shape.brp	c556539e83e59153
+lw-housing	fcstd.retained.AddSubShape.Map.txt	65ff557cc47188f4
+lw-housing	fcstd.retained.AddSubShape.brp	f0a9459072d30419
+lw-housing	fcstd.retained.Shape.Map.txt	380d5b0ad2f695b1
+lw-housing	fcstd.retained.Shape.brp	3ab53edb3ce0053f
+lw-housing	fcstd.retained.SuppressedShape.brp	cbf29ce484222325
+lw-housing	fcstd.retention_holes.InternalShape.brp	cbf29ce484222325
+lw-housing	fcstd.retention_holes.Shape.Map.txt	3b0c6cfdb257ca17
+lw-housing	fcstd.retention_holes.Shape.brp	4f1ed709eb8710a6
+lw-housing	fcstd.spindle_bore.AddSubShape.Map.txt	7e677ccf235cee63
+lw-housing	fcstd.spindle_bore.AddSubShape.brp	c26a6d538437b96c
+lw-housing	fcstd.spindle_bore.Shape.Map.txt	e3b97de9fdc43aba
+lw-housing	fcstd.spindle_bore.Shape.brp	7c2ad8eaa5593e98
+lw-housing	fcstd.spindle_bore.SuppressedShape.brp	cbf29ce484222325
+lw-housing	fcstd.spindle_hole.InternalShape.brp	cbf29ce484222325
+lw-housing	fcstd.spindle_hole.Shape.Map.txt	48859fadabe7e37e
+lw-housing	fcstd.spindle_hole.Shape.brp	8a702d380b8f4185
+lw-housing	feature.cassette	predicted (6,9,7,9,1,0) solids 1
+lw-housing	feature.input-bore	predicted (10,15,10,15,1,1) solids 1
+lw-housing	feature.retained	predicted (18,27,14,27,1,5) solids 1
+lw-housing	feature.spindle-bore	predicted (8,12,8,12,1,1) solids 1
+lw-housing	inspect.agrees	yes
+lw-housing	inspect.bbox	155.0000,140.0000,140.0000
+lw-housing	inspect.counts	(18,27,14,27,1,5) solids 1
+lw-housing	inspect.faces	cone 1, cylinder 8, plane 5
+lw-housing	inspect.seams	9
+lw-housing	inspect.step.cassette.agrees	yes
+lw-housing	inspect.step.cassette.counts	(6,9,7,9,1,0) solids 1
+lw-housing	inspect.step.cassette.faces	cone 1, cylinder 2, plane 4
+lw-housing	inspect.step.cassette.seams	3
+lw-housing	inspect.step.cassette.volume	1413373.0824
+lw-housing	inspect.step.input-bore.agrees	yes
+lw-housing	inspect.step.input-bore.counts	(10,15,10,15,1,1) solids 1
+lw-housing	inspect.step.input-bore.faces	cone 1, cylinder 4, plane 5
+lw-housing	inspect.step.input-bore.seams	5
+lw-housing	inspect.step.input-bore.volume	1268027.2983
+lw-housing	inspect.step.retained.agrees	yes
+lw-housing	inspect.step.retained.counts	(18,27,14,27,1,5) solids 1
+lw-housing	inspect.step.retained.faces	cone 1, cylinder 8, plane 5
+lw-housing	inspect.step.retained.seams	9
+lw-housing	inspect.step.retained.volume	1264210.2632
+lw-housing	inspect.step.spindle-bore.agrees	yes
+lw-housing	inspect.step.spindle-bore.counts	(8,12,8,12,1,1) solids 1
+lw-housing	inspect.step.spindle-bore.faces	cone 1, cylinder 3, plane 4
+lw-housing	inspect.step.spindle-bore.seams	4
+lw-housing	inspect.step.spindle-bore.volume	1272645.4395
+lw-housing	inspect.volume	1264210.2632
+lw-housing	interface.cassette-face	resolved to Face4
+lw-housing	interface.input-seat	resolved to Face12
+lw-housing	interface.register	resolved to Face2
+lw-housing	interface.retention	resolved to Face10 Face7 Face8 Face9
+lw-housing	interface.spindle-seat	resolved to Face3
+lw-housing	interface.top-face	resolved to Face5
+lw-housing	kernel_budget	4/200 shared 0 repeated 1
+lw-housing	liveness	resolved 15 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+lw-housing	status	built
+lw-input	body.bbox	57.0000,50.0000,50.0000
+lw-input	body.mass	0.241565 kg at 44.3226,-0.0000,0.0000
+lw-input	body.solids	1
+lw-input	body.valid	true
+lw-input	body.volume	30969.8204
+lw-input	fcstd.Document.xml	d219eb26a4b7e868
+lw-input	fcstd.Part.Shape.Map.txt	befff3cdf879c1eb
+lw-input	fcstd.Part.Shape.brp	63623429c698df43
+lw-input	fcstd.StringHasher.Table.txt	eb67a344e84a6e73
+lw-input	fcstd.profile.InternalShape.brp	cbf29ce484222325
+lw-input	fcstd.profile.Shape.Map.txt	bf3fa799baedd063
+lw-input	fcstd.profile.Shape.brp	641049712f2e6c2a
+lw-input	fcstd.shaft.AddSubShape.Map.txt	66b67d9e85ac7795
+lw-input	fcstd.shaft.AddSubShape.brp	b5672e97cb049ae3
+lw-input	fcstd.shaft.Shape.Map.txt	7a6000881de4ed81
+lw-input	fcstd.shaft.Shape.brp	8d02440b8dbd2ac3
+lw-input	fcstd.shaft.SuppressedShape.brp	cbf29ce484222325
+lw-input	feature.shaft	predicted (8,12,9,12,1,0) solids 1
+lw-input	inspect.agrees	yes
+lw-input	inspect.bbox	57.0000,50.0000,50.0000
+lw-input	inspect.counts	(8,12,9,12,1,0) solids 1
+lw-input	inspect.faces	cylinder 4, plane 5
+lw-input	inspect.seams	4
+lw-input	inspect.step.shaft.agrees	yes
+lw-input	inspect.step.shaft.counts	(8,12,9,12,1,0) solids 1
+lw-input	inspect.step.shaft.faces	cylinder 4, plane 5
+lw-input	inspect.step.shaft.seams	4
+lw-input	inspect.step.shaft.volume	30969.8204
+lw-input	inspect.volume	30969.8204
+lw-input	interface.collar-face	resolved to Face3
+lw-input	interface.foot	resolved to Face2
+lw-input	interface.pulley-groove	resolved to Face7
+lw-input	kernel_budget	1/200 shared 0 repeated 1
+lw-input	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+lw-input	status	built
+lw-spindle	body.bbox	170.0000,96.0000,96.0000
+lw-spindle	body.mass	2.174964 kg at 118.2182,0.0000,0.0000
+lw-spindle	body.solids	1
+lw-spindle	body.valid	true
+lw-spindle	body.volume	278841.4807
+lw-spindle	fcstd.Document.xml	3da7036dce965f4d
+lw-spindle	fcstd.Part.Shape.Map.txt	c4e064e8801287f6
+lw-spindle	fcstd.Part.Shape.brp	e0286d3442716231
+lw-spindle	fcstd.StringHasher.Table.txt	17f07492e0f13db3
+lw-spindle	fcstd.profile.InternalShape.brp	cbf29ce484222325
+lw-spindle	fcstd.profile.Shape.Map.txt	0a6f0955ac322d0b
+lw-spindle	fcstd.profile.Shape.brp	75ca9af08386c8f7
+lw-spindle	fcstd.spindle.AddSubShape.Map.txt	1d25365df7f49f04
+lw-spindle	fcstd.spindle.AddSubShape.brp	4fcb9c84a7f3aed8
+lw-spindle	fcstd.spindle.Shape.Map.txt	49822ecd3df1719e
+lw-spindle	fcstd.spindle.Shape.brp	a444d06880c6789c
+lw-spindle	fcstd.spindle.SuppressedShape.brp	cbf29ce484222325
+lw-spindle	feature.spindle	predicted (12,18,13,18,1,0) solids 1
+lw-spindle	inspect.agrees	yes
+lw-spindle	inspect.bbox	170.0000,96.0000,96.0000
+lw-spindle	inspect.counts	(12,18,13,18,1,0) solids 1
+lw-spindle	inspect.faces	cylinder 6, plane 7
+lw-spindle	inspect.seams	6
+lw-spindle	inspect.step.spindle.agrees	yes
+lw-spindle	inspect.step.spindle.counts	(12,18,13,18,1,0) solids 1
+lw-spindle	inspect.step.spindle.faces	cylinder 6, plane 7
+lw-spindle	inspect.step.spindle.seams	6
+lw-spindle	inspect.step.spindle.volume	278841.4807
+lw-spindle	inspect.volume	278841.4807
+lw-spindle	interface.bearing	resolved to Face2
+lw-spindle	interface.pulley-groove	resolved to Face7
+lw-spindle	interface.thrust-face	resolved to Face3
+lw-spindle	interface.working-face	resolved to Face13
+lw-spindle	kernel_budget	1/200 shared 0 repeated 1
+lw-spindle	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+lw-spindle	status	built
 powered-carrier	assembly	2 instances, volume 2090856.1208, dof AssemblyDofFacts { instances: 2, grounded: 1, removed: 6, mobility: 0, pending: 0, after: [("motor-on-boss", 3), ("motor-bolted", 0)], each: [InstanceDofFacts { name: "body-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "motor-1", dof: 0, freedoms: [], pending: false }], nested: [], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 powered-carrier	body.bbox	295.0000,160.0000,172.0000
 powered-carrier	body.solids	2
@@ -2713,6 +3142,147 @@ saddle	needs-rehearsal.bridge	NeedsRehearsal(BooleanWithBase)
 saddle	needs-rehearsal.rail	NeedsRehearsal(BooleanWithBase)
 saddle	needs-rehearsal.tongue	NeedsRehearsal(BooleanWithBase)
 saddle	status	built
+small-tool-cassette	assembly	3 instances, volume 1229777.6223, dof AssemblyDofFacts { instances: 3, grounded: 1, removed: 10, mobility: 2, pending: 0, after: [("input-in-seat", 8), ("input-on-top", 7), ("spindle-in-bore", 3), ("spindle-on-top", 2), ("belt", 2)], each: [InstanceDofFacts { name: "housing-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "input-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }], nested: [FreedomFacts { body: "input-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "0.3333333333333333", driver: "spindle-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+small-tool-cassette	body.bbox	250.0000,145.0000,140.0000
+small-tool-cassette	body.solids	3
+small-tool-cassette	body.valid	true
+small-tool-cassette	body.volume	1229777.6223
+small-tool-cassette	fcstd.Assembly.FCStd.Document.xml	12d4338f6d0e3641
+small-tool-cassette	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
+small-tool-cassette	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
+small-tool-cassette	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
+small-tool-cassette	fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
+small-tool-cassette	fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
+small-tool-cassette	fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
+small-tool-cassette	fcstd.st-housing/Part.FCStd.Document.xml	303acf19b9fa8329
+small-tool-cassette	fcstd.st-housing/Part.FCStd.Part.Shape.Map.txt	da9269e76c6348cb
+small-tool-cassette	fcstd.st-housing/Part.FCStd.Part.Shape.brp	87b1f066df6083ab
+small-tool-cassette	fcstd.st-housing/Part.FCStd.StringHasher.Table.txt	e838c2f694d0d920
+small-tool-cassette	fcstd.st-housing/Part.FCStd.cassette.AddSubShape.Map.txt	029d7eeca9b0b4a1
+small-tool-cassette	fcstd.st-housing/Part.FCStd.cassette.AddSubShape.brp	c1c7bac7d19a6b9c
+small-tool-cassette	fcstd.st-housing/Part.FCStd.cassette.Shape.Map.txt	9ee5bb61b6766585
+small-tool-cassette	fcstd.st-housing/Part.FCStd.cassette.Shape.brp	e51ba0dd4076af85
+small-tool-cassette	fcstd.st-housing/Part.FCStd.cassette.SuppressedShape.brp	cbf29ce484222325
+small-tool-cassette	fcstd.st-housing/Part.FCStd.input_bore.AddSubShape.Map.txt	d2518baf62c822a2
+small-tool-cassette	fcstd.st-housing/Part.FCStd.input_bore.AddSubShape.brp	2ed452f5381f369f
+small-tool-cassette	fcstd.st-housing/Part.FCStd.input_bore.Shape.Map.txt	328de8d3a219a3ce
+small-tool-cassette	fcstd.st-housing/Part.FCStd.input_bore.Shape.brp	56c18fc664d16c39
+small-tool-cassette	fcstd.st-housing/Part.FCStd.input_bore.SuppressedShape.brp	cbf29ce484222325
+small-tool-cassette	fcstd.st-housing/Part.FCStd.input_hole.InternalShape.brp	cbf29ce484222325
+small-tool-cassette	fcstd.st-housing/Part.FCStd.input_hole.Shape.Map.txt	f5b5480fde61a684
+small-tool-cassette	fcstd.st-housing/Part.FCStd.input_hole.Shape.brp	99d7024cf288a7e0
+small-tool-cassette	fcstd.st-housing/Part.FCStd.profile.InternalShape.brp	cbf29ce484222325
+small-tool-cassette	fcstd.st-housing/Part.FCStd.profile.Shape.Map.txt	ab7fe4a0e7033d53
+small-tool-cassette	fcstd.st-housing/Part.FCStd.profile.Shape.brp	233ce027d5c7fc59
+small-tool-cassette	fcstd.st-housing/Part.FCStd.retained.AddSubShape.Map.txt	65ff557cc47188f4
+small-tool-cassette	fcstd.st-housing/Part.FCStd.retained.AddSubShape.brp	f0a9459072d30419
+small-tool-cassette	fcstd.st-housing/Part.FCStd.retained.Shape.Map.txt	380d5b0ad2f695b1
+small-tool-cassette	fcstd.st-housing/Part.FCStd.retained.Shape.brp	a3d24e1771e956bc
+small-tool-cassette	fcstd.st-housing/Part.FCStd.retained.SuppressedShape.brp	cbf29ce484222325
+small-tool-cassette	fcstd.st-housing/Part.FCStd.retention_holes.InternalShape.brp	cbf29ce484222325
+small-tool-cassette	fcstd.st-housing/Part.FCStd.retention_holes.Shape.Map.txt	3b0c6cfdb257ca17
+small-tool-cassette	fcstd.st-housing/Part.FCStd.retention_holes.Shape.brp	4f1ed709eb8710a6
+small-tool-cassette	fcstd.st-housing/Part.FCStd.spindle_bore.AddSubShape.Map.txt	7e677ccf235cee63
+small-tool-cassette	fcstd.st-housing/Part.FCStd.spindle_bore.AddSubShape.brp	66f7565ee77cbfae
+small-tool-cassette	fcstd.st-housing/Part.FCStd.spindle_bore.Shape.Map.txt	e3b97de9fdc43aba
+small-tool-cassette	fcstd.st-housing/Part.FCStd.spindle_bore.Shape.brp	681bcb10c3bd760d
+small-tool-cassette	fcstd.st-housing/Part.FCStd.spindle_bore.SuppressedShape.brp	cbf29ce484222325
+small-tool-cassette	fcstd.st-housing/Part.FCStd.spindle_hole.InternalShape.brp	cbf29ce484222325
+small-tool-cassette	fcstd.st-housing/Part.FCStd.spindle_hole.Shape.Map.txt	48859fadabe7e37e
+small-tool-cassette	fcstd.st-housing/Part.FCStd.spindle_hole.Shape.brp	b3e3f1e1b0856a9b
+small-tool-cassette	fcstd.st-input/Part.FCStd.Document.xml	05a30482cd87ce70
+small-tool-cassette	fcstd.st-input/Part.FCStd.Part.Shape.Map.txt	befff3cdf879c1eb
+small-tool-cassette	fcstd.st-input/Part.FCStd.Part.Shape.brp	b726d023c52e197b
+small-tool-cassette	fcstd.st-input/Part.FCStd.StringHasher.Table.txt	eb67a344e84a6e73
+small-tool-cassette	fcstd.st-input/Part.FCStd.profile.InternalShape.brp	cbf29ce484222325
+small-tool-cassette	fcstd.st-input/Part.FCStd.profile.Shape.Map.txt	bf3fa799baedd063
+small-tool-cassette	fcstd.st-input/Part.FCStd.profile.Shape.brp	af29a9b332864814
+small-tool-cassette	fcstd.st-input/Part.FCStd.shaft.AddSubShape.Map.txt	66b67d9e85ac7795
+small-tool-cassette	fcstd.st-input/Part.FCStd.shaft.AddSubShape.brp	ebe49d510cb08a6b
+small-tool-cassette	fcstd.st-input/Part.FCStd.shaft.Shape.Map.txt	7a6000881de4ed81
+small-tool-cassette	fcstd.st-input/Part.FCStd.shaft.Shape.brp	9fb6768193faa37b
+small-tool-cassette	fcstd.st-input/Part.FCStd.shaft.SuppressedShape.brp	cbf29ce484222325
+small-tool-cassette	fcstd.st-spindle/Part.FCStd.Document.xml	21764a0aa11fa0e7
+small-tool-cassette	fcstd.st-spindle/Part.FCStd.Part.Shape.Map.txt	c4e064e8801287f6
+small-tool-cassette	fcstd.st-spindle/Part.FCStd.Part.Shape.brp	2c30bdd0456f605e
+small-tool-cassette	fcstd.st-spindle/Part.FCStd.StringHasher.Table.txt	1820e9b0049d5fd3
+small-tool-cassette	fcstd.st-spindle/Part.FCStd.profile.InternalShape.brp	cbf29ce484222325
+small-tool-cassette	fcstd.st-spindle/Part.FCStd.profile.Shape.Map.txt	0a6f0955ac322d0b
+small-tool-cassette	fcstd.st-spindle/Part.FCStd.profile.Shape.brp	ef94adb9179f5d28
+small-tool-cassette	fcstd.st-spindle/Part.FCStd.spindle.AddSubShape.Map.txt	1d25365df7f49f04
+small-tool-cassette	fcstd.st-spindle/Part.FCStd.spindle.AddSubShape.brp	74dd55924a4755bb
+small-tool-cassette	fcstd.st-spindle/Part.FCStd.spindle.Shape.Map.txt	49822ecd3df1719e
+small-tool-cassette	fcstd.st-spindle/Part.FCStd.spindle.Shape.brp	5620a6725017971b
+small-tool-cassette	fcstd.st-spindle/Part.FCStd.spindle.SuppressedShape.brp	cbf29ce484222325
+small-tool-cassette	inspect.st-housing.agrees	yes
+small-tool-cassette	inspect.st-housing.bbox	135.0000,140.0000,140.0000
+small-tool-cassette	inspect.st-housing.counts	(18,27,14,27,1,5) solids 1
+small-tool-cassette	inspect.st-housing.faces	cone 1, cylinder 8, plane 5
+small-tool-cassette	inspect.st-housing.seams	9
+small-tool-cassette	inspect.st-housing.step.cassette.agrees	yes
+small-tool-cassette	inspect.st-housing.step.cassette.counts	(6,9,7,9,1,0) solids 1
+small-tool-cassette	inspect.st-housing.step.cassette.faces	cone 1, cylinder 2, plane 4
+small-tool-cassette	inspect.st-housing.step.cassette.seams	3
+small-tool-cassette	inspect.st-housing.step.cassette.volume	1223306.7269
+small-tool-cassette	inspect.st-housing.step.input-bore.agrees	yes
+small-tool-cassette	inspect.st-housing.step.input-bore.counts	(10,15,10,15,1,1) solids 1
+small-tool-cassette	inspect.st-housing.step.input-bore.faces	cone 1, cylinder 4, plane 5
+small-tool-cassette	inspect.st-housing.step.input-bore.seams	5
+small-tool-cassette	inspect.st-housing.step.input-bore.volume	1096119.3483
+small-tool-cassette	inspect.st-housing.step.retained.agrees	yes
+small-tool-cassette	inspect.st-housing.step.retained.counts	(18,27,14,27,1,5) solids 1
+small-tool-cassette	inspect.st-housing.step.retained.faces	cone 1, cylinder 8, plane 5
+small-tool-cassette	inspect.st-housing.step.retained.seams	9
+small-tool-cassette	inspect.st-housing.step.retained.volume	1092302.3132
+small-tool-cassette	inspect.st-housing.step.spindle-bore.agrees	yes
+small-tool-cassette	inspect.st-housing.step.spindle-bore.counts	(8,12,8,12,1,1) solids 1
+small-tool-cassette	inspect.st-housing.step.spindle-bore.faces	cone 1, cylinder 3, plane 4
+small-tool-cassette	inspect.st-housing.step.spindle-bore.seams	4
+small-tool-cassette	inspect.st-housing.step.spindle-bore.volume	1100737.4895
+small-tool-cassette	inspect.st-housing.volume	1092302.3132
+small-tool-cassette	inspect.st-input.agrees	yes
+small-tool-cassette	inspect.st-input.bbox	57.0000,60.0000,60.0000
+small-tool-cassette	inspect.st-input.counts	(8,12,9,12,1,0) solids 1
+small-tool-cassette	inspect.st-input.faces	cylinder 4, plane 5
+small-tool-cassette	inspect.st-input.seams	4
+small-tool-cassette	inspect.st-input.step.shaft.agrees	yes
+small-tool-cassette	inspect.st-input.step.shaft.counts	(8,12,9,12,1,0) solids 1
+small-tool-cassette	inspect.st-input.step.shaft.faces	cylinder 4, plane 5
+small-tool-cassette	inspect.st-input.step.shaft.seams	4
+small-tool-cassette	inspect.st-input.step.shaft.volume	41337.0761
+small-tool-cassette	inspect.st-input.volume	41337.0761
+small-tool-cassette	inspect.st-spindle.agrees	yes
+small-tool-cassette	inspect.st-spindle.bbox	190.0000,38.0000,38.0000
+small-tool-cassette	inspect.st-spindle.counts	(12,18,13,18,1,0) solids 1
+small-tool-cassette	inspect.st-spindle.faces	cylinder 6, plane 7
+small-tool-cassette	inspect.st-spindle.seams	6
+small-tool-cassette	inspect.st-spindle.step.spindle.agrees	yes
+small-tool-cassette	inspect.st-spindle.step.spindle.counts	(12,18,13,18,1,0) solids 1
+small-tool-cassette	inspect.st-spindle.step.spindle.faces	cylinder 6, plane 7
+small-tool-cassette	inspect.st-spindle.step.spindle.seams	6
+small-tool-cassette	inspect.st-spindle.step.spindle.volume	96138.2330
+small-tool-cassette	inspect.st-spindle.volume	96138.2330
+small-tool-cassette	instance.housing-1	st-housing ok bbox Some(([-30.0, -70.0, -70.0], [105.0, 70.0, 70.0])) volume Some(1092302.3132)
+small-tool-cassette	instance.housing-1.mass	8.519958 kg at 42.1312,-0.1903,0.0000
+small-tool-cassette	instance.input-1	st-input ok bbox Some(([75.0, 15.0, -30.0], [132.0, 75.0, 30.0])) volume Some(41337.0761)
+small-tool-cassette	instance.input-1.mass	0.322429 kg at 120.9973,45.0000,0.0000
+small-tool-cassette	instance.spindle-1	st-spindle ok bbox Some(([30.0, -19.0, -19.0], [220.0, 19.0, 19.0])) volume Some(96138.233)
+small-tool-cassette	instance.spindle-1.mass	0.749878 kg at 92.7071,0.0000,0.0000
+small-tool-cassette	interface.cassette-face	exposed from `housing-1`: resolved in its part's own build
+small-tool-cassette	interface.register	exposed from `housing-1`: resolved in its part's own build
+small-tool-cassette	interface.retention	exposed from `housing-1`: resolved in its part's own build
+small-tool-cassette	interface.spindle-seat	exposed from `housing-1`: resolved in its part's own build
+small-tool-cassette	interface.working-face	exposed from `spindle-1`: resolved in its part's own build
+small-tool-cassette	interference.housing-1.input-1	0.0000 interferes false
+small-tool-cassette	interference.housing-1.input-1.distance	0.0000 touching true
+small-tool-cassette	interference.housing-1.spindle-1	0.0000 interferes false
+small-tool-cassette	interference.housing-1.spindle-1.distance	0.0000 touching true
+small-tool-cassette	interference.input-1.spindle-1	0.0000 interferes false
+small-tool-cassette	interference.input-1.spindle-1.distance	5.0000 touching false
+small-tool-cassette	kernel_budget	7/200 shared 0 repeated 3
+small-tool-cassette	liveness	resolved 34 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+small-tool-cassette	mass	9.592265 kg at 48.7359,1.3436,0.0000
+small-tool-cassette	status	built
 spindle	body.bbox	386.0000,104.8000,104.8000
 spindle	body.solids	1
 spindle	body.valid	true
@@ -2782,6 +3352,157 @@ spindle	interface.thrust-collar	resolved to Face8
 spindle	kernel_budget	3/200 shared 0 repeated 1
 spindle	liveness	resolved 20 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 spindle	status	built
+st-housing	body.bbox	135.0000,140.0000,140.0000
+st-housing	body.mass	8.519958 kg at 42.1312,-0.1903,0.0000
+st-housing	body.solids	1
+st-housing	body.valid	true
+st-housing	body.volume	1092302.3132
+st-housing	fcstd.Document.xml	303acf19b9fa8329
+st-housing	fcstd.Part.Shape.Map.txt	da9269e76c6348cb
+st-housing	fcstd.Part.Shape.brp	87b1f066df6083ab
+st-housing	fcstd.StringHasher.Table.txt	e838c2f694d0d920
+st-housing	fcstd.cassette.AddSubShape.Map.txt	029d7eeca9b0b4a1
+st-housing	fcstd.cassette.AddSubShape.brp	c1c7bac7d19a6b9c
+st-housing	fcstd.cassette.Shape.Map.txt	9ee5bb61b6766585
+st-housing	fcstd.cassette.Shape.brp	e51ba0dd4076af85
+st-housing	fcstd.cassette.SuppressedShape.brp	cbf29ce484222325
+st-housing	fcstd.input_bore.AddSubShape.Map.txt	d2518baf62c822a2
+st-housing	fcstd.input_bore.AddSubShape.brp	2ed452f5381f369f
+st-housing	fcstd.input_bore.Shape.Map.txt	328de8d3a219a3ce
+st-housing	fcstd.input_bore.Shape.brp	56c18fc664d16c39
+st-housing	fcstd.input_bore.SuppressedShape.brp	cbf29ce484222325
+st-housing	fcstd.input_hole.InternalShape.brp	cbf29ce484222325
+st-housing	fcstd.input_hole.Shape.Map.txt	f5b5480fde61a684
+st-housing	fcstd.input_hole.Shape.brp	99d7024cf288a7e0
+st-housing	fcstd.profile.InternalShape.brp	cbf29ce484222325
+st-housing	fcstd.profile.Shape.Map.txt	ab7fe4a0e7033d53
+st-housing	fcstd.profile.Shape.brp	233ce027d5c7fc59
+st-housing	fcstd.retained.AddSubShape.Map.txt	65ff557cc47188f4
+st-housing	fcstd.retained.AddSubShape.brp	f0a9459072d30419
+st-housing	fcstd.retained.Shape.Map.txt	380d5b0ad2f695b1
+st-housing	fcstd.retained.Shape.brp	a3d24e1771e956bc
+st-housing	fcstd.retained.SuppressedShape.brp	cbf29ce484222325
+st-housing	fcstd.retention_holes.InternalShape.brp	cbf29ce484222325
+st-housing	fcstd.retention_holes.Shape.Map.txt	3b0c6cfdb257ca17
+st-housing	fcstd.retention_holes.Shape.brp	4f1ed709eb8710a6
+st-housing	fcstd.spindle_bore.AddSubShape.Map.txt	7e677ccf235cee63
+st-housing	fcstd.spindle_bore.AddSubShape.brp	66f7565ee77cbfae
+st-housing	fcstd.spindle_bore.Shape.Map.txt	e3b97de9fdc43aba
+st-housing	fcstd.spindle_bore.Shape.brp	681bcb10c3bd760d
+st-housing	fcstd.spindle_bore.SuppressedShape.brp	cbf29ce484222325
+st-housing	fcstd.spindle_hole.InternalShape.brp	cbf29ce484222325
+st-housing	fcstd.spindle_hole.Shape.Map.txt	48859fadabe7e37e
+st-housing	fcstd.spindle_hole.Shape.brp	b3e3f1e1b0856a9b
+st-housing	feature.cassette	predicted (6,9,7,9,1,0) solids 1
+st-housing	feature.input-bore	predicted (10,15,10,15,1,1) solids 1
+st-housing	feature.retained	predicted (18,27,14,27,1,5) solids 1
+st-housing	feature.spindle-bore	predicted (8,12,8,12,1,1) solids 1
+st-housing	inspect.agrees	yes
+st-housing	inspect.bbox	135.0000,140.0000,140.0000
+st-housing	inspect.counts	(18,27,14,27,1,5) solids 1
+st-housing	inspect.faces	cone 1, cylinder 8, plane 5
+st-housing	inspect.seams	9
+st-housing	inspect.step.cassette.agrees	yes
+st-housing	inspect.step.cassette.counts	(6,9,7,9,1,0) solids 1
+st-housing	inspect.step.cassette.faces	cone 1, cylinder 2, plane 4
+st-housing	inspect.step.cassette.seams	3
+st-housing	inspect.step.cassette.volume	1223306.7269
+st-housing	inspect.step.input-bore.agrees	yes
+st-housing	inspect.step.input-bore.counts	(10,15,10,15,1,1) solids 1
+st-housing	inspect.step.input-bore.faces	cone 1, cylinder 4, plane 5
+st-housing	inspect.step.input-bore.seams	5
+st-housing	inspect.step.input-bore.volume	1096119.3483
+st-housing	inspect.step.retained.agrees	yes
+st-housing	inspect.step.retained.counts	(18,27,14,27,1,5) solids 1
+st-housing	inspect.step.retained.faces	cone 1, cylinder 8, plane 5
+st-housing	inspect.step.retained.seams	9
+st-housing	inspect.step.retained.volume	1092302.3132
+st-housing	inspect.step.spindle-bore.agrees	yes
+st-housing	inspect.step.spindle-bore.counts	(8,12,8,12,1,1) solids 1
+st-housing	inspect.step.spindle-bore.faces	cone 1, cylinder 3, plane 4
+st-housing	inspect.step.spindle-bore.seams	4
+st-housing	inspect.step.spindle-bore.volume	1100737.4895
+st-housing	inspect.volume	1092302.3132
+st-housing	interface.cassette-face	resolved to Face4
+st-housing	interface.input-seat	resolved to Face12
+st-housing	interface.register	resolved to Face2
+st-housing	interface.retention	resolved to Face10 Face7 Face8 Face9
+st-housing	interface.spindle-seat	resolved to Face3
+st-housing	interface.top-face	resolved to Face5
+st-housing	kernel_budget	4/200 shared 0 repeated 1
+st-housing	liveness	resolved 15 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+st-housing	status	built
+st-input	body.bbox	57.0000,60.0000,60.0000
+st-input	body.mass	0.322429 kg at 45.9973,-0.0000,0.0000
+st-input	body.solids	1
+st-input	body.valid	true
+st-input	body.volume	41337.0761
+st-input	fcstd.Document.xml	05a30482cd87ce70
+st-input	fcstd.Part.Shape.Map.txt	befff3cdf879c1eb
+st-input	fcstd.Part.Shape.brp	b726d023c52e197b
+st-input	fcstd.StringHasher.Table.txt	eb67a344e84a6e73
+st-input	fcstd.profile.InternalShape.brp	cbf29ce484222325
+st-input	fcstd.profile.Shape.Map.txt	bf3fa799baedd063
+st-input	fcstd.profile.Shape.brp	af29a9b332864814
+st-input	fcstd.shaft.AddSubShape.Map.txt	66b67d9e85ac7795
+st-input	fcstd.shaft.AddSubShape.brp	ebe49d510cb08a6b
+st-input	fcstd.shaft.Shape.Map.txt	7a6000881de4ed81
+st-input	fcstd.shaft.Shape.brp	9fb6768193faa37b
+st-input	fcstd.shaft.SuppressedShape.brp	cbf29ce484222325
+st-input	feature.shaft	predicted (8,12,9,12,1,0) solids 1
+st-input	inspect.agrees	yes
+st-input	inspect.bbox	57.0000,60.0000,60.0000
+st-input	inspect.counts	(8,12,9,12,1,0) solids 1
+st-input	inspect.faces	cylinder 4, plane 5
+st-input	inspect.seams	4
+st-input	inspect.step.shaft.agrees	yes
+st-input	inspect.step.shaft.counts	(8,12,9,12,1,0) solids 1
+st-input	inspect.step.shaft.faces	cylinder 4, plane 5
+st-input	inspect.step.shaft.seams	4
+st-input	inspect.step.shaft.volume	41337.0761
+st-input	inspect.volume	41337.0761
+st-input	interface.collar-face	resolved to Face3
+st-input	interface.foot	resolved to Face2
+st-input	interface.pulley-groove	resolved to Face7
+st-input	kernel_budget	1/200 shared 0 repeated 1
+st-input	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+st-input	status	built
+st-spindle	body.bbox	190.0000,38.0000,38.0000
+st-spindle	body.mass	0.749878 kg at 62.7071,0.0000,-0.0000
+st-spindle	body.solids	1
+st-spindle	body.valid	true
+st-spindle	body.volume	96138.2330
+st-spindle	fcstd.Document.xml	21764a0aa11fa0e7
+st-spindle	fcstd.Part.Shape.Map.txt	c4e064e8801287f6
+st-spindle	fcstd.Part.Shape.brp	2c30bdd0456f605e
+st-spindle	fcstd.StringHasher.Table.txt	1820e9b0049d5fd3
+st-spindle	fcstd.profile.InternalShape.brp	cbf29ce484222325
+st-spindle	fcstd.profile.Shape.Map.txt	0a6f0955ac322d0b
+st-spindle	fcstd.profile.Shape.brp	ef94adb9179f5d28
+st-spindle	fcstd.spindle.AddSubShape.Map.txt	1d25365df7f49f04
+st-spindle	fcstd.spindle.AddSubShape.brp	74dd55924a4755bb
+st-spindle	fcstd.spindle.Shape.Map.txt	49822ecd3df1719e
+st-spindle	fcstd.spindle.Shape.brp	5620a6725017971b
+st-spindle	fcstd.spindle.SuppressedShape.brp	cbf29ce484222325
+st-spindle	feature.spindle	predicted (12,18,13,18,1,0) solids 1
+st-spindle	inspect.agrees	yes
+st-spindle	inspect.bbox	190.0000,38.0000,38.0000
+st-spindle	inspect.counts	(12,18,13,18,1,0) solids 1
+st-spindle	inspect.faces	cylinder 6, plane 7
+st-spindle	inspect.seams	6
+st-spindle	inspect.step.spindle.agrees	yes
+st-spindle	inspect.step.spindle.counts	(12,18,13,18,1,0) solids 1
+st-spindle	inspect.step.spindle.faces	cylinder 6, plane 7
+st-spindle	inspect.step.spindle.seams	6
+st-spindle	inspect.step.spindle.volume	96138.2330
+st-spindle	inspect.volume	96138.2330
+st-spindle	interface.bearing	resolved to Face2
+st-spindle	interface.pulley-groove	resolved to Face7
+st-spindle	interface.thrust-face	resolved to Face3
+st-spindle	interface.working-face	resolved to Face13
+st-spindle	kernel_budget	1/200 shared 0 repeated 1
+st-spindle	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+st-spindle	status	built
 toolroom-lathe	assembly	18 instances, volume 40571592.5560, dof AssemblyDofFacts { instances: 18, grounded: 1, removed: 92, mobility: 10, pending: 19, after: [("headstock-on-seat", 99), ("headstock-bolted", 96), ("spindle-in-bearing", 92), ("spindle-thrust", 91), ("spindle-rear-bearing", 91), ("drive-on-end", 88), ("drive-bolted", 85), ("pulley-on-spindle", 79), ("spindle-belt", 79), ("saddle-on-way", 76), ("saddle-on-rail", 74), ("slide-on-saddle", 71), ("slide-gibbed", 69), ("table-on-nose", 64), ("table-locked", 63), ("flush-seated", 60), ("flush-bolted", 57), ("radford-seated", 54), ("radford-located", 52), ("radford-oriented", 51), ("radford-clamped", 51), ("huron-seated", 48), ("huron-located", 46), ("huron-oriented", 45), ("huron-clamped", 45), ("tilt-pivot", 41), ("tilt-faces", 40), ("tilt-cardinal", 39), ("tilt-locked", 39), ("carrier-on-huron", 36), ("carrier-bolted", 33), ("qsm-registered", 28), ("qsm-seated", 27), ("qsm-belt", 27), ("lw-registered", 22), ("lw-seated", 21), ("z2-on-way", 18), ("z2-on-rail", 16), ("rear-cassette-seated", 13), ("rear-cassette-clamped", 10)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "main-drive-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along x"], pending: true }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "pulley-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "table-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "flush-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "huron-base-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-output-1", dof: 0, freedoms: ["about y, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "large-wheel-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "small-tool-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }], nested: [FreedomFacts { body: "saddle-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "1", driver: "main-drive-1", about: None, belt: true }) }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along y"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "0.5", driver: "cross-slide-1", about: Some("along y"), belt: true }) }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "huron-output-1", against: Some("cross-slide-1"), freedoms: ["about y, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "small-tool-1", against: None, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], dof: 6, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 toolroom-lathe	body.bbox	1450.0000,1110.0000,720.0000
 toolroom-lathe	body.solids	18

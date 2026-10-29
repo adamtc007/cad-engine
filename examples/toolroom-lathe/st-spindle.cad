@@ -1,0 +1,28 @@
+\ The small-tool cassette's spindle (T7.4 step 3; brief §6.2.2): the Ø34 journal 75 long in the housing's bore, the thrust collar Ø38 on its top
+\ face (x 105), the belt pulley Ø20 12 thick above it (a flat belt on the rim; its top face, at x 120, the belt's plane), then
+\ the neck Ø16, a collet nut Ø20 and the mounted point at its dressed diameter (small-wheel-dressed, lacking.cad), fused with the spindle, the working face at x 220: the gauge length from the cassette face. Frame: x the spindle's axis, the journal's lower end
+\ at 0 (the housing's x 30).
+library "brief.cad"                                                 ( -- )
+library "lacking.cad"                                               ( -- )
+steel-density density                                               ( density -- )
+xy sketch profile :at 0 mm                                          ( plane -- sketch )
+  origin Ø34 mm shoulder :as rear-end                               ( point2 d -- point2 )
+  75 mm journal :as bearing                                         ( point2 length -- point2 )
+  Ø38 mm shoulder :as thrust-under                                  ( point2 d -- point2 )
+  3 mm journal :as thrust                                           ( point2 length -- point2 )
+  Ø20 mm shoulder :as pulley-start                               ( point2 d -- point2 )
+  12 mm journal :as pulley                                          ( point2 length -- point2 )
+  Ø16 mm shoulder :as neck-start                                    ( point2 d -- point2 )
+  60 mm journal :as neck                                            ( point2 length -- point2 )
+  Ø20 mm shoulder :as collet-start                                  ( point2 d -- point2 )
+  25 mm journal :as collet-nut                                      ( point2 length -- point2 )
+  small-wheel-dressed shoulder :as point-start                      ( point2 d -- point2 )
+  15 mm journal :as point                                           ( point2 length -- point2 )
+  Ø0 mm shoulder :as nose-end                                       ( point2 d -- point2 )
+  origin line :as axis                                              ( point2 point2 -- )
+end-sketch                                                          ( sketch -- )
+profile revolve :about x :as spindle                                ( sketch -- solid )
+spindle.bearing face-of expose :kind journal :nominal Ø34 mm :fit g6 :as bearing                ( faces -- interface )
+spindle.thrust-under face-of expose :kind face :as thrust-face                                  ( faces -- interface )
+spindle.neck-start face-of expose :kind face :pcd Ø20 mm :as pulley-groove                   ( faces -- interface )
+spindle.nose-end face-of expose :kind face :as working-face                                     ( faces -- interface )

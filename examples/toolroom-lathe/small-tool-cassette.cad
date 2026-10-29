@@ -1,0 +1,20 @@
+\ The small-tool cassette (T7.4 step 3; brief §6.2.2): a compact high-speed collet nose carrying the mounted point, an approximately 3:1 step-up belt (Ø60 to Ø20 pulleys), no gears. The housing offers the common external definition (§5.8) as the QSM's
+\ does; the spindle runs in its bore on the thrust collar; the input shaft's pulley drives the spindle's by a flat belt, the belt row
+\ (the two faces in one plane, facing; the spindle's turn by the pitch circles' ratio). Every part has its density.
+part "st-housing.cad" :as st-housing                          ( -- part )
+part "st-input.cad" :as st-input                              ( -- part )
+part "st-spindle.cad" :as st-spindle                          ( -- part )
+st-housing instance :as housing-1                                ( part -- instance )
+housing-1 ground                                                    ( instance -- )
+st-input instance :as input-1                                    ( part -- instance )
+input-1.foot housing-1.input-seat mate :as input-in-seat            ( interface interface -- )
+input-1.collar-face housing-1.top-face mate :as input-on-top        ( interface interface -- )
+st-spindle instance :as spindle-1                                ( part -- instance )
+spindle-1.bearing housing-1.spindle-seat mate :as spindle-in-bore   ( interface interface -- )
+spindle-1.thrust-face housing-1.top-face mate :as spindle-on-top    ( interface interface -- )
+input-1.pulley-groove spindle-1.pulley-groove mate :as belt         ( interface interface -- )
+housing-1.cassette-face expose :kind face :as cassette-face         ( interface -- interface )
+housing-1.register expose :kind taper :as register                  ( interface -- interface )
+housing-1.retention expose :kind bolt-circle :as retention          ( interface -- interface )
+housing-1.spindle-seat expose :kind bore :as spindle-seat           ( interface -- interface )
+spindle-1.working-face expose :kind face :as working-face           ( interface -- interface )

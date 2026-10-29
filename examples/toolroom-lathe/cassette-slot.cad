@@ -1,0 +1,38 @@
+\ The cassette slot (T7.4 step 3; brief §5.9 the receiver, §5.8 "each cartridge shall therefore own the transformation from its
+\ internal spindle geometry to the common external TCP", §6.1, §6.2.2): the powered carrier, grounded, and the one receiver the
+\ cassettes are alternatives in — the QSM Mk2 with its gearbox, the large-wheel grinder (about 1:1 belt) and the small-tool grinder
+\ (about 3:1 step-up), as variants. Each variant is the carrier with one cassette in its receiver, building with its own mobility,
+\ interference and mass; each cassette's frame (its spindle bore's axis meets its cassette face; the gauge length in) is the
+\ carrier's `tcp` (its receiver's axis meets the receiver face; the gauge length out) where the cassette sits in the receiver, and
+\ the grinders' also from the working face itself, the wheel's and the mounted point's, which is the gauge length they were
+\ drawn to. The slot is a file of its own because the whole machine's three cassette variants together run past the build's 200
+\ kernel calls (the made file builds the QSM alone): the machine whole is T7.5's.
+library "brief.cad"                                                 ( -- )
+library "lacking.cad"                                               ( -- )
+part "powered-carrier.cad" :as powered-carrier                      ( -- part )
+part "qsm-cassette.cad" :as qsm-cassette                            ( -- part )
+part "large-wheel-cassette.cad" :as large-wheel-cassette            ( -- part )
+part "small-tool-cassette.cad" :as small-tool-cassette              ( -- part )
+powered-carrier instance :as carrier-1                              ( part -- instance )
+carrier-1 ground                                                    ( instance -- )
+carrier-1.receiver-register carrier-1.receiver-face frame-at :offset tcp-gauge-length :as tcp    ( interface interface -- )
+
+variant :as qsm                                                     ( -- )
+qsm-cassette instance :as qsm-1                                     ( part -- instance )
+qsm-1.register carrier-1.receiver-register mate :as qsm-registered  ( interface interface -- )
+qsm-1.cassette-face carrier-1.receiver-face mate :as qsm-seated     ( interface interface -- )
+qsm-1.spindle-seat qsm-1.cassette-face frame-at :offset qsm-tcp-offset :as qsm-tcp   ( interface interface -- )
+
+variant :as large-wheel-grinder                                     ( -- )
+large-wheel-cassette instance :as large-wheel-1                     ( part -- instance )
+large-wheel-1.register carrier-1.receiver-register mate :as lw-registered   ( interface interface -- )
+large-wheel-1.cassette-face carrier-1.receiver-face mate :as lw-seated      ( interface interface -- )
+large-wheel-1.spindle-seat large-wheel-1.cassette-face frame-at :offset qsm-tcp-offset :as lw-tcp   ( interface interface -- )
+large-wheel-1.spindle-seat large-wheel-1.working-face frame-at :as lw-tool  ( interface interface -- )
+
+variant :as small-tool-grinder                                      ( -- )
+small-tool-cassette instance :as small-tool-1                       ( part -- instance )
+small-tool-1.register carrier-1.receiver-register mate :as st-registered    ( interface interface -- )
+small-tool-1.cassette-face carrier-1.receiver-face mate :as st-seated       ( interface interface -- )
+small-tool-1.spindle-seat small-tool-1.cassette-face frame-at :offset qsm-tcp-offset :as st-tcp     ( interface interface -- )
+small-tool-1.spindle-seat small-tool-1.working-face frame-at :as st-tool    ( interface interface -- )

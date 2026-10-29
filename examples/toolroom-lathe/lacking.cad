@@ -16,3 +16,8 @@ let swivel-block 160 mm              \ §5.8 the block's side, the swivel face's
 \ about Ø32 over its taper), the 28.462 mm over which it narrows to Ø25 drawn in qsm-spindle.cad from these two.
 let er25-taper-dia Ø33 mm            \ §6.1.1 ;; tbd (cad-core-028 OQ)
 let er25-taper-angle 16 deg          \ §6.1.1 ;; tbd (cad-core-028 OQ)
+
+\ ---- §6.2.2 the grinder wheels "at the dressed radius": the large wheel (brief.cad's Ø100) and the mounted point (Ø10) as dressed, the
+\ working face of each at the gauge length. The brief states the nominal wheels, not what dressing leaves.
+let large-wheel-dressed Ø96 mm       \ §6.2.2 ;; tbd (cad-core-028 OQ)
+let small-wheel-dressed Ø9 mm        \ §6.2.2 ;; tbd (cad-core-028 OQ)

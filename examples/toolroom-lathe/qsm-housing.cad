@@ -49,9 +49,7 @@ spindle-bore walls-of expose :kind bore :nominal Ø34 mm :fit H7 :as spindle-sea
 cavity floor-of expose :kind face :as gear-floor                                          ( faces -- interface )
 counter-seated walls-of expose :kind bore :nominal Ø12 mm :fit H7 :as counter-seat        ( faces -- interface )
 input-seated walls-of expose :kind bore :nominal Ø12 mm :fit H7 :as input-seat            ( faces -- interface )
-\ ;; GAP: spindle-bore frame-at ... :as tcp — §5.8 "each cartridge shall therefore own the transformation from its
-\ ;;      internal spindle geometry to the common external TCP": a frame on the cassette resolved to the carrier's.
-\ ;; GAP: gear-train :ratios 100 160 250 400 630 1000 1600 2500 4000 — §6.1.2 nine ratios: the gear row (out of a body).
+\ the cassette's TCP is `frame-at` in the made file (qsm-tcp = the carrier's tcp); the gear train is qsm-cassette.cad's.
 
 \ The sheet (T7.0a step 3; brief §5.2 the datum hierarchy, §5.4 the ground faces marked).
 sheet :size A3 :title "Cassette body (skeleton)" :number "TL-CS-001" :revision "-" :date "2026-10-27" :drawn-by "cad-engine" :as drawing  ( -- sheet )

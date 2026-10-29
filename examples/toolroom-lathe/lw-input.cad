@@ -1,0 +1,22 @@
+\ The large-wheel cassette's input shaft (T7.4 step 3; brief §6.2.2 "a dedicated pulley and belt set attached to each spindle cassette"):
+\ the Ø14 foot 30 long in the housing's blind seat at 45 from the axis, the collar Ø20 on the top face (x 125), the neck, and the
+\ input pulley Ø50 12 thick whose underside, at x 140, is the belt's plane facing the spindle pulley's top face. Frame: x the
+\ shaft, the foot's lower end at 0 (the housing's x 95).
+library "brief.cad"                                                 ( -- )
+steel-density density                                               ( density -- )
+xy sketch profile :at 0 mm                                          ( plane -- sketch )
+  origin Ø14 mm shoulder :as foot-end                               ( point2 d -- point2 )
+  30 mm journal :as foot                                            ( point2 length -- point2 )
+  Ø20 mm shoulder :as collar-under                                  ( point2 d -- point2 )
+  3 mm journal :as collar                                           ( point2 length -- point2 )
+  Ø14 mm shoulder :as neck-start                                    ( point2 d -- point2 )
+  12 mm journal :as neck                                            ( point2 length -- point2 )
+  Ø50 mm shoulder :as pulley-start                               ( point2 d -- point2 )
+  12 mm journal :as pulley                                          ( point2 length -- point2 )
+  Ø0 mm shoulder :as end                                            ( point2 d -- point2 )
+  origin line :as axis                                              ( point2 point2 -- )
+end-sketch                                                          ( sketch -- )
+profile revolve :about x :as shaft                                  ( sketch -- solid )
+shaft.foot face-of expose :kind journal :nominal Ø14 mm :fit g6 :as foot                       ( faces -- interface )
+shaft.collar-under face-of expose :kind face :as collar-face                                   ( faces -- interface )
+shaft.pulley-start face-of expose :kind face :pcd Ø50 mm :as pulley-groove                  ( faces -- interface )

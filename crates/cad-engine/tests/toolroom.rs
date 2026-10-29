@@ -936,3 +936,69 @@ fn the_qsm_cassettes_gearbox_is_a_ratio_train_through_the_gear_row() {
         .expect("the ER25 seat offered outward");
     assert_eq!(seat.kind, "taper");
 }
+
+/// T7.4 step 3 (brief §5.8, §6.2.2): the cassette slot — the powered carrier
+/// grounded, one cassette in its receiver — has the QSM and the two grinders
+/// as variants, each owning its transform to the common TCP: every cassette's
+/// frames (from its spindle bore and the cassette face at the gauge length;
+/// the grinders' also from the working face of the wheel or the point) are
+/// the carrier's `tcp`, to 1e-9 mm. The grinders' belts: 1:1 and 3:1 by the
+/// pulleys' pitch circles; nothing interferes; every part has its density.
+#[test]
+fn the_cassette_slot_has_three_variants_each_resolving_to_the_common_tcp() {
+    let path = Path::new("../../examples").join("toolroom-lathe/cassette-slot.cad");
+    let out = Path::new("target/engine-out/toolroom/cassette-slot");
+    let _ = std::fs::remove_dir_all(out);
+    let o = build_file(&path, out);
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    let names: Vec<&str> = o.variants().iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(names, ["qsm", "large-wheel-grinder", "small-tool-grinder"]);
+    let want = [
+        (
+            "qsm",
+            &["qsm-tcp"][..],
+            24.7444,
+            "by -1.5 per turn of qsm-1's counter-1",
+        ),
+        (
+            "large-wheel-grinder",
+            &["lw-tcp", "lw-tool"][..],
+            28.5860,
+            "by 1 per turn of large-wheel-1's spindle-1",
+        ),
+        (
+            "small-tool-grinder",
+            &["st-tcp", "st-tool"][..],
+            25.9009,
+            "by 0.3333333333333333 per turn of small-tool-1's spindle-1",
+        ),
+    ];
+    for (name, frames, kg, belt) in want {
+        let v = &o.variants().iter().find(|(n, _)| n == name).unwrap().1;
+        let a = v.assembly().expect("the variant's facts");
+        let tcp = a.frames.iter().find(|f| f.name == "tcp").unwrap();
+        for f in frames {
+            let own = a
+                .frames
+                .iter()
+                .find(|x| x.name == *f)
+                .unwrap_or_else(|| panic!("{name}: {f}"));
+            for k in 0..3 {
+                assert!(
+                    (own.origin[k] - tcp.origin[k]).abs() < 1e-9,
+                    "{name} {f}: {own:?} {tcp:?}"
+                );
+            }
+        }
+        assert!(
+            a.interference.iter().all(|i| !i.interferes),
+            "{name}: {:?}",
+            a.interference
+        );
+        assert!(a.massless.is_empty(), "{name}: {:?}", a.massless);
+        let m = a.mass.expect("a mass at the stated density");
+        assert!((m.kg - kg).abs() < 1e-3, "{name}: {m:?}");
+        let lines: Vec<String> = a.dof.nested.iter().map(|l| l.line()).collect();
+        assert!(lines.iter().any(|l| l.contains(belt)), "{name}: {lines:?}");
+    }
+}
