@@ -185,3 +185,10 @@ Step 2 accepted: the machine as six configurations, 610 calls, mobility naming e
 2. **OQ2: step 3 stands as the layout; the drawn gearbox is T7.5b**, its own item before the T7 exit (the brief's §6.1 gearbox is the machine's); -R3 goes to steps 4–7.
 3. **OQ3: the 3 × 3 layout adopted as A17** (the owner may re-rule in the brief); module 0.8 stays and the cassette's cavity grows — the cavity is a guessed figure, the module is the brief's progression.
 
+## Rulings on cad-core-029-R3 (2026-10-29) — step 4 whole; a STOP; "go" given
+
+Step 4 accepted: `finish`, `datum-mark`, `note` (87 words), one `Mark` record, the ISO 1302 symbol and the ISO 5459 frame drawn and read back, ten sheets' GAP lines retired. Deviations 1–4 accepted (1: gate time past the box is not working time — AGENTS rule 3; 4: one record for three words is right).
+1. **OQ1: go** — steps 5–7, each in its own box.
+2. **OQ2: no figure is invented** — the clamp torque is the brief's to give (§5.6 "a repeatable tightening specification" names none); the note says what the brief says; the owner adds `clamp-torque` to the brief's revision record when he has one (A18, tbd, no value).
+3. **OQ3: the source's `:at` stands for T7**; placing a datum's triangle on its face's drawn edge by the board (the balloon's machinery) is a Law 8 row — "a mark placed by the board" — for T7.5b or later, when a sheet's reader needs it.
+
