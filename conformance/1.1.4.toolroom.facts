@@ -6,7 +6,7 @@ bed	body.solids	4
 bed	body.valid	true
 bed	body.volume	18500979.4642
 bed	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-bed	fcstd.Assembly.FCStd.Document.xml	594db24d703e101a
+bed	fcstd.Assembly.FCStd.Document.xml	54ac2830701a7a00
 bed	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 bed	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 bed	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
@@ -1264,7 +1264,7 @@ flush-table	body.solids	1
 flush-table	body.valid	true
 flush-table	body.volume	3050794.2496
 flush-table	fcstd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-flush-table	fcstd.Document.xml	24f2a20639ecddc0
+flush-table	fcstd.Document.xml	60a3a338e1923d1d
 flush-table	fcstd.Part.Shape.Map.txt	fa6757e9b28742df
 flush-table	fcstd.Part.Shape.brp	cca8a35c9628b777
 flush-table	fcstd.StringHasher.Table.txt	96c2772b47074e36
@@ -1398,7 +1398,7 @@ flush-table	interface.fp2-pin-round	resolved to Face23
 flush-table	interface.mount-bolts	resolved to Face10 Face11 Face12 Face13 Face14 Face7 Face8 Face9
 flush-table	interface.underside	resolved to Face4
 flush-table	kernel_budget	1/200 shared 0 repeated 1
-flush-table	liveness	resolved 18 ambiguous 0 lost 0 pending 0 needs-rehearsal 3
+flush-table	liveness	resolved 20 ambiguous 0 lost 0 pending 0 needs-rehearsal 3
 flush-table	needs-rehearsal.fp1-relieved	NeedsRehearsal(BooleanWithBase)
 flush-table	needs-rehearsal.fp2-relieved	NeedsRehearsal(BooleanWithBase)
 flush-table	needs-rehearsal.fp2-round	NeedsRehearsal(BooleanWithBase)
@@ -1409,7 +1409,7 @@ headstock	body.solids	1
 headstock	body.valid	true
 headstock	body.volume	7203186.7458
 headstock	fcstd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-headstock	fcstd.Document.xml	4094110e38741ffd
+headstock	fcstd.Document.xml	97cdf57a733821cc
 headstock	fcstd.Part.Shape.Map.txt	56f8cc86975fbd5d
 headstock	fcstd.Part.Shape.brp	5e8905615df2ff0b
 headstock	fcstd.StringHasher.Table.txt	4e2c2138dfd74f22
@@ -1523,7 +1523,7 @@ headstock	interface.feet	resolved to Face6 Face7 Face8 Face9
 headstock	interface.spindle-bearing	resolved to Face15 Face16
 headstock	interface.thrust-face	resolved to Face4, merged: the feature's face fused with one made before it on its plane
 headstock	kernel_budget	3/200 shared 0 repeated 1
-headstock	liveness	resolved 10 ambiguous 0 lost 0 pending 0 needs-rehearsal 6
+headstock	liveness	resolved 12 ambiguous 0 lost 0 pending 0 needs-rehearsal 6
 headstock	needs-rehearsal.feet-holes.hole	NeedsRehearsal(BooleanWithBase)
 headstock	needs-rehearsal.front-wall	NeedsRehearsal(BooleanWithBase)
 headstock	needs-rehearsal.line-bored	NeedsRehearsal(BooleanWithBase)
@@ -1537,7 +1537,7 @@ huron-base	body.solids	1
 huron-base	body.valid	true
 huron-base	body.volume	935855.0926
 huron-base	fcstd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-huron-base	fcstd.Document.xml	6af50b106a691b06
+huron-base	fcstd.Document.xml	f736bb13d35243c6
 huron-base	fcstd.Part.Shape.Map.txt	394896310ea380f2
 huron-base	fcstd.Part.Shape.brp	b766a8def5027086
 huron-base	fcstd.StringHasher.Table.txt	17afeff6abc87211
@@ -1670,7 +1670,7 @@ huron-base	interface.tilt-axis	resolved to Face28
 huron-base	interface.tilt-clamp	resolved to Face23 Face25 Face27 Face31
 huron-base	interface.tilt-clamp.thread	M10x1.5
 huron-base	kernel_budget	6/200 shared 0 repeated 1
-huron-base	liveness	resolved 23 ambiguous 0 lost 0 pending 0 needs-rehearsal 7
+huron-base	liveness	resolved 25 ambiguous 0 lost 0 pending 0 needs-rehearsal 7
 huron-base	needs-rehearsal.cardinal-bored	NeedsRehearsal(BooleanWithBase)
 huron-base	needs-rehearsal.cheek	NeedsRehearsal(BooleanWithBase)
 huron-base	needs-rehearsal.clamped	NeedsRehearsal(BooleanWithBase)
@@ -2212,7 +2212,7 @@ powered-carrier	body.solids	2
 powered-carrier	body.valid	true
 powered-carrier	body.volume	2090856.1208
 powered-carrier	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-powered-carrier	fcstd.Assembly.FCStd.Document.xml	e06dd16aa630dce4
+powered-carrier	fcstd.Assembly.FCStd.Document.xml	11929a42e96d80f5
 powered-carrier	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 powered-carrier	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 powered-carrier	fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
@@ -2388,7 +2388,7 @@ qsm-cassette	fcstd.qsm-counter/Part.FCStd.shaft.Shape.Map.txt	49822ecd3df1719e
 qsm-cassette	fcstd.qsm-counter/Part.FCStd.shaft.Shape.brp	59a1cca84782c755
 qsm-cassette	fcstd.qsm-counter/Part.FCStd.shaft.SuppressedShape.brp	cbf29ce484222325
 qsm-cassette	fcstd.qsm-housing/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-qsm-cassette	fcstd.qsm-housing/Part.FCStd.Document.xml	11828137a0ad9816
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.Document.xml	d20681216bd54dd5
 qsm-cassette	fcstd.qsm-housing/Part.FCStd.Part.Shape.Map.txt	b9dc51b49a529661
 qsm-cassette	fcstd.qsm-housing/Part.FCStd.Part.Shape.brp	aef187b9b9d528af
 qsm-cassette	fcstd.qsm-housing/Part.FCStd.StringHasher.Table.txt	e65508d513437c13
@@ -2572,7 +2572,7 @@ qsm-cassette	interference.input-1.counter-1.distance	0.0000 touching true
 qsm-cassette	interference.input-1.spindle-1	0.0000 interferes false
 qsm-cassette	interference.input-1.spindle-1.distance	7.6060 touching false
 qsm-cassette	kernel_budget	11/200 shared 0 repeated 4
-qsm-cassette	liveness	resolved 46 ambiguous 0 lost 0 pending 0 needs-rehearsal 4
+qsm-cassette	liveness	resolved 48 ambiguous 0 lost 0 pending 0 needs-rehearsal 4
 qsm-cassette	mass	8.435747 kg at 48.6527,0.3803,0.1200
 qsm-cassette	needs-rehearsal.qsm-housing.cavity	NeedsRehearsal(BooleanWithBase)
 qsm-cassette	needs-rehearsal.qsm-housing.counter-seated	NeedsRehearsal(BooleanWithBase)
@@ -2622,7 +2622,7 @@ qsm-housing	body.solids	1
 qsm-housing	body.valid	true
 qsm-housing	body.volume	845184.6351
 qsm-housing	fcstd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-qsm-housing	fcstd.Document.xml	11828137a0ad9816
+qsm-housing	fcstd.Document.xml	d20681216bd54dd5
 qsm-housing	fcstd.Part.Shape.Map.txt	b9dc51b49a529661
 qsm-housing	fcstd.Part.Shape.brp	aef187b9b9d528af
 qsm-housing	fcstd.StringHasher.Table.txt	e65508d513437c13
@@ -2724,7 +2724,7 @@ qsm-housing	interface.register	resolved to Face2
 qsm-housing	interface.retention	resolved to Face10 Face7 Face8 Face9
 qsm-housing	interface.spindle-seat	resolved to Face3
 qsm-housing	kernel_budget	6/200 shared 0 repeated 1
-qsm-housing	liveness	resolved 19 ambiguous 0 lost 0 pending 0 needs-rehearsal 3
+qsm-housing	liveness	resolved 21 ambiguous 0 lost 0 pending 0 needs-rehearsal 3
 qsm-housing	needs-rehearsal.cavity	NeedsRehearsal(BooleanWithBase)
 qsm-housing	needs-rehearsal.counter-seated	NeedsRehearsal(BooleanWithBase)
 qsm-housing	needs-rehearsal.input-seated	NeedsRehearsal(BooleanWithBase)
@@ -2821,7 +2821,7 @@ radford-holder	body.solids	1
 radford-holder	body.valid	true
 radford-holder	body.volume	475034.5157
 radford-holder	fcstd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-radford-holder	fcstd.Document.xml	899effccfd47224a
+radford-holder	fcstd.Document.xml	ea5d081c19bd609b
 radford-holder	fcstd.Part.Shape.Map.txt	c7dba8a095709f8e
 radford-holder	fcstd.Part.Shape.brp	2be44c4f66f82b45
 radford-holder	fcstd.StringHasher.Table.txt	7189d74819470100
@@ -2893,7 +2893,7 @@ radford-holder	interface.dowel-relieved	resolved to Face9
 radford-holder	interface.dowel-round	resolved to Face10
 radford-holder	interface.seat	resolved to Face4
 radford-holder	kernel_budget	4/200 shared 0 repeated 0
-radford-holder	liveness	resolved 11 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+radford-holder	liveness	resolved 13 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 radford-holder	status	built
 rear-carriage	body.bbox	250.0000,65.0000,210.0000
 rear-carriage	body.mass	16.832091 kg at 125.0000,177.4868,92.9411
@@ -2901,7 +2901,7 @@ rear-carriage	body.solids	1
 rear-carriage	body.valid	true
 rear-carriage	body.volume	2157960.3986
 rear-carriage	fcstd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-rear-carriage	fcstd.Document.xml	aac3de17948b5edb
+rear-carriage	fcstd.Document.xml	25c636e9eb14af41
 rear-carriage	fcstd.Part.Shape.Map.txt	c3608c9589406af5
 rear-carriage	fcstd.Part.Shape.brp	4b751e4d56cfe6b5
 rear-carriage	fcstd.StringHasher.Table.txt	11e860519f776ac2
@@ -2972,7 +2972,7 @@ rear-carriage	interface.cassette-seat	resolved to Face10
 rear-carriage	interface.on-way	resolved to Face7
 rear-carriage	interface.tongue-side	resolved to Face4
 rear-carriage	kernel_budget	2/200 shared 0 repeated 1
-rear-carriage	liveness	resolved 9 ambiguous 0 lost 0 pending 0 needs-rehearsal 3
+rear-carriage	liveness	resolved 11 ambiguous 0 lost 0 pending 0 needs-rehearsal 3
 rear-carriage	needs-rehearsal.cassette-tapped.hole	NeedsRehearsal(BooleanWithBase)
 rear-carriage	needs-rehearsal.tongue	NeedsRehearsal(BooleanWithBase)
 rear-carriage	needs-rehearsal.upright	NeedsRehearsal(BooleanWithBase)
@@ -3432,7 +3432,7 @@ spindle	body.solids	1
 spindle	body.valid	true
 spindle	body.volume	928325.6220
 spindle	fcstd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-spindle	fcstd.Document.xml	0ea4e44710818b11
+spindle	fcstd.Document.xml	418133845a77d6cd
 spindle	fcstd.Part.Shape.Map.txt	0ca2f5ceb3c4bd75
 spindle	fcstd.Part.Shape.brp	3dfdcd9fe653e8fb
 spindle	fcstd.StringHasher.Table.txt	0d34faa442420c18
@@ -3494,7 +3494,7 @@ spindle	interface.nose-taper	resolved to Face7
 spindle	interface.through-bore	resolved to Face3
 spindle	interface.thrust-collar	resolved to Face8
 spindle	kernel_budget	3/200 shared 0 repeated 1
-spindle	liveness	resolved 20 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+spindle	liveness	resolved 22 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 spindle	status	built
 st-housing	body.bbox	135.0000,140.0000,140.0000
 st-housing	body.mass	8.519958 kg at 42.1312,-0.1903,0.0000
@@ -3893,7 +3893,7 @@ toolroom-lathe	interference.table-1.rear-cassette-1	clear by bounds
 toolroom-lathe	interference.table-1.small-tool-1	clear by bounds
 toolroom-lathe	kernel_budget	49/200 shared 0 repeated 12
 toolroom-lathe	kernel_budget.design	147
-toolroom-lathe	liveness	resolved 149 ambiguous 0 lost 0 pending 78 needs-rehearsal 30
+toolroom-lathe	liveness	resolved 157 ambiguous 0 lost 0 pending 78 needs-rehearsal 30
 toolroom-lathe	mass	316.458422 kg at 561.2016,112.1366,229.3242
 toolroom-lathe	needs-rehearsal.cross-slide.socket	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe	needs-rehearsal.flush-plate.fp1-relieved	NeedsRehearsal(BooleanWithBase)
@@ -4007,7 +4007,7 @@ toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.socket_section.
 toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.socket_section.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe	variant.direct-mount.fcstd.cross-slide/Part.FCStd.socket_section.Shape.brp	e9cd48c69be47971
 toolroom-lathe	variant.direct-mount.fcstd.flush-table/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe	variant.direct-mount.fcstd.flush-table/Part.FCStd.Document.xml	24f2a20639ecddc0
+toolroom-lathe	variant.direct-mount.fcstd.flush-table/Part.FCStd.Document.xml	60a3a338e1923d1d
 toolroom-lathe	variant.direct-mount.fcstd.flush-table/Part.FCStd.Part.Shape.Map.txt	fa6757e9b28742df
 toolroom-lathe	variant.direct-mount.fcstd.flush-table/Part.FCStd.Part.Shape.brp	cca8a35c9628b777
 toolroom-lathe	variant.direct-mount.fcstd.flush-table/Part.FCStd.StringHasher.Table.txt	96c2772b47074e36
@@ -4076,7 +4076,7 @@ toolroom-lathe	variant.direct-mount.fcstd.flush-table/Part.FCStd.plate_outline.I
 toolroom-lathe	variant.direct-mount.fcstd.flush-table/Part.FCStd.plate_outline.Shape.Map.txt	b224c5fbfef0d9db
 toolroom-lathe	variant.direct-mount.fcstd.flush-table/Part.FCStd.plate_outline.Shape.brp	6b116c737d325ce0
 toolroom-lathe	variant.direct-mount.fcstd.headstock/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe	variant.direct-mount.fcstd.headstock/Part.FCStd.Document.xml	4094110e38741ffd
+toolroom-lathe	variant.direct-mount.fcstd.headstock/Part.FCStd.Document.xml	97cdf57a733821cc
 toolroom-lathe	variant.direct-mount.fcstd.headstock/Part.FCStd.Part.Shape.Map.txt	56f8cc86975fbd5d
 toolroom-lathe	variant.direct-mount.fcstd.headstock/Part.FCStd.Part.Shape.brp	5e8905615df2ff0b
 toolroom-lathe	variant.direct-mount.fcstd.headstock/Part.FCStd.StringHasher.Table.txt	4e2c2138dfd74f22
@@ -4138,7 +4138,7 @@ toolroom-lathe	variant.direct-mount.fcstd.headstock/Part.FCStd.tail_cheek_outlin
 toolroom-lathe	variant.direct-mount.fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe	variant.direct-mount.fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.brp	d2116eb15c430a60
 toolroom-lathe	variant.direct-mount.fcstd.huron-base/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe	variant.direct-mount.fcstd.huron-base/Part.FCStd.Document.xml	6af50b106a691b06
+toolroom-lathe	variant.direct-mount.fcstd.huron-base/Part.FCStd.Document.xml	f736bb13d35243c6
 toolroom-lathe	variant.direct-mount.fcstd.huron-base/Part.FCStd.Part.Shape.Map.txt	394896310ea380f2
 toolroom-lathe	variant.direct-mount.fcstd.huron-base/Part.FCStd.Part.Shape.brp	b766a8def5027086
 toolroom-lathe	variant.direct-mount.fcstd.huron-base/Part.FCStd.StringHasher.Table.txt	17afeff6abc87211
@@ -4386,7 +4386,7 @@ toolroom-lathe	variant.direct-mount.fcstd.saddle/Part.FCStd.tongue_outline.Inter
 toolroom-lathe	variant.direct-mount.fcstd.saddle/Part.FCStd.tongue_outline.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe	variant.direct-mount.fcstd.saddle/Part.FCStd.tongue_outline.Shape.brp	39cf8bec8fe1e3a0
 toolroom-lathe	variant.direct-mount.fcstd.spindle/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe	variant.direct-mount.fcstd.spindle/Part.FCStd.Document.xml	0ea4e44710818b11
+toolroom-lathe	variant.direct-mount.fcstd.spindle/Part.FCStd.Document.xml	418133845a77d6cd
 toolroom-lathe	variant.direct-mount.fcstd.spindle/Part.FCStd.Part.Shape.Map.txt	0ca2f5ceb3c4bd75
 toolroom-lathe	variant.direct-mount.fcstd.spindle/Part.FCStd.Part.Shape.brp	3dfdcd9fe653e8fb
 toolroom-lathe	variant.direct-mount.fcstd.spindle/Part.FCStd.StringHasher.Table.txt	0d34faa442420c18
@@ -4948,7 +4948,7 @@ toolroom-lathe	variant.direct-mount.interference.table-1.rear-carriage-1.distanc
 toolroom-lathe	variant.direct-mount.interference.table-1.rear-cassette-1	clear by bounds
 toolroom-lathe	variant.direct-mount.interference.table-1.small-tool-1	clear by bounds
 toolroom-lathe	variant.direct-mount.kernel_budget	49/200 shared 0 repeated 36
-toolroom-lathe	variant.direct-mount.liveness	resolved 149 ambiguous 0 lost 0 pending 78 needs-rehearsal 30
+toolroom-lathe	variant.direct-mount.liveness	resolved 157 ambiguous 0 lost 0 pending 78 needs-rehearsal 30
 toolroom-lathe	variant.direct-mount.mass	299.908961 kg at 548.0243,111.4019,215.4389
 toolroom-lathe	variant.direct-mount.needs-rehearsal.cross-slide.socket	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe	variant.direct-mount.needs-rehearsal.flush-plate.fp1-relieved	NeedsRehearsal(BooleanWithBase)
@@ -5064,7 +5064,7 @@ toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.socket_section.Interna
 toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.socket_section.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe	variant.huron.fcstd.cross-slide/Part.FCStd.socket_section.Shape.brp	e9cd48c69be47971
 toolroom-lathe	variant.huron.fcstd.flush-table/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe	variant.huron.fcstd.flush-table/Part.FCStd.Document.xml	24f2a20639ecddc0
+toolroom-lathe	variant.huron.fcstd.flush-table/Part.FCStd.Document.xml	60a3a338e1923d1d
 toolroom-lathe	variant.huron.fcstd.flush-table/Part.FCStd.Part.Shape.Map.txt	fa6757e9b28742df
 toolroom-lathe	variant.huron.fcstd.flush-table/Part.FCStd.Part.Shape.brp	cca8a35c9628b777
 toolroom-lathe	variant.huron.fcstd.flush-table/Part.FCStd.StringHasher.Table.txt	96c2772b47074e36
@@ -5133,7 +5133,7 @@ toolroom-lathe	variant.huron.fcstd.flush-table/Part.FCStd.plate_outline.Internal
 toolroom-lathe	variant.huron.fcstd.flush-table/Part.FCStd.plate_outline.Shape.Map.txt	b224c5fbfef0d9db
 toolroom-lathe	variant.huron.fcstd.flush-table/Part.FCStd.plate_outline.Shape.brp	6b116c737d325ce0
 toolroom-lathe	variant.huron.fcstd.headstock/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe	variant.huron.fcstd.headstock/Part.FCStd.Document.xml	4094110e38741ffd
+toolroom-lathe	variant.huron.fcstd.headstock/Part.FCStd.Document.xml	97cdf57a733821cc
 toolroom-lathe	variant.huron.fcstd.headstock/Part.FCStd.Part.Shape.Map.txt	56f8cc86975fbd5d
 toolroom-lathe	variant.huron.fcstd.headstock/Part.FCStd.Part.Shape.brp	5e8905615df2ff0b
 toolroom-lathe	variant.huron.fcstd.headstock/Part.FCStd.StringHasher.Table.txt	4e2c2138dfd74f22
@@ -5195,7 +5195,7 @@ toolroom-lathe	variant.huron.fcstd.headstock/Part.FCStd.tail_cheek_outline.Inter
 toolroom-lathe	variant.huron.fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe	variant.huron.fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.brp	d2116eb15c430a60
 toolroom-lathe	variant.huron.fcstd.huron-base/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe	variant.huron.fcstd.huron-base/Part.FCStd.Document.xml	6af50b106a691b06
+toolroom-lathe	variant.huron.fcstd.huron-base/Part.FCStd.Document.xml	f736bb13d35243c6
 toolroom-lathe	variant.huron.fcstd.huron-base/Part.FCStd.Part.Shape.Map.txt	394896310ea380f2
 toolroom-lathe	variant.huron.fcstd.huron-base/Part.FCStd.Part.Shape.brp	b766a8def5027086
 toolroom-lathe	variant.huron.fcstd.huron-base/Part.FCStd.StringHasher.Table.txt	17afeff6abc87211
@@ -5443,7 +5443,7 @@ toolroom-lathe	variant.huron.fcstd.saddle/Part.FCStd.tongue_outline.InternalShap
 toolroom-lathe	variant.huron.fcstd.saddle/Part.FCStd.tongue_outline.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe	variant.huron.fcstd.saddle/Part.FCStd.tongue_outline.Shape.brp	39cf8bec8fe1e3a0
 toolroom-lathe	variant.huron.fcstd.spindle/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe	variant.huron.fcstd.spindle/Part.FCStd.Document.xml	0ea4e44710818b11
+toolroom-lathe	variant.huron.fcstd.spindle/Part.FCStd.Document.xml	418133845a77d6cd
 toolroom-lathe	variant.huron.fcstd.spindle/Part.FCStd.Part.Shape.Map.txt	0ca2f5ceb3c4bd75
 toolroom-lathe	variant.huron.fcstd.spindle/Part.FCStd.Part.Shape.brp	3dfdcd9fe653e8fb
 toolroom-lathe	variant.huron.fcstd.spindle/Part.FCStd.StringHasher.Table.txt	0d34faa442420c18
@@ -6028,7 +6028,7 @@ toolroom-lathe	variant.huron.interference.table-1.rear-carriage-1.distance	0.000
 toolroom-lathe	variant.huron.interference.table-1.rear-cassette-1	clear by bounds
 toolroom-lathe	variant.huron.interference.table-1.small-tool-1	clear by bounds
 toolroom-lathe	variant.huron.kernel_budget	49/200 shared 0 repeated 12
-toolroom-lathe	variant.huron.liveness	resolved 149 ambiguous 0 lost 0 pending 78 needs-rehearsal 30
+toolroom-lathe	variant.huron.liveness	resolved 157 ambiguous 0 lost 0 pending 78 needs-rehearsal 30
 toolroom-lathe	variant.huron.mass	316.458422 kg at 561.2016,112.1366,229.3242
 toolroom-lathe	variant.huron.needs-rehearsal.cross-slide.socket	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe	variant.huron.needs-rehearsal.flush-plate.fp1-relieved	NeedsRehearsal(BooleanWithBase)
@@ -6146,7 +6146,7 @@ toolroom-lathe	variant.two-plane.fcstd.cross-slide/Part.FCStd.socket_section.Int
 toolroom-lathe	variant.two-plane.fcstd.cross-slide/Part.FCStd.socket_section.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe	variant.two-plane.fcstd.cross-slide/Part.FCStd.socket_section.Shape.brp	e9cd48c69be47971
 toolroom-lathe	variant.two-plane.fcstd.flush-table/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe	variant.two-plane.fcstd.flush-table/Part.FCStd.Document.xml	24f2a20639ecddc0
+toolroom-lathe	variant.two-plane.fcstd.flush-table/Part.FCStd.Document.xml	60a3a338e1923d1d
 toolroom-lathe	variant.two-plane.fcstd.flush-table/Part.FCStd.Part.Shape.Map.txt	fa6757e9b28742df
 toolroom-lathe	variant.two-plane.fcstd.flush-table/Part.FCStd.Part.Shape.brp	cca8a35c9628b777
 toolroom-lathe	variant.two-plane.fcstd.flush-table/Part.FCStd.StringHasher.Table.txt	96c2772b47074e36
@@ -6215,7 +6215,7 @@ toolroom-lathe	variant.two-plane.fcstd.flush-table/Part.FCStd.plate_outline.Inte
 toolroom-lathe	variant.two-plane.fcstd.flush-table/Part.FCStd.plate_outline.Shape.Map.txt	b224c5fbfef0d9db
 toolroom-lathe	variant.two-plane.fcstd.flush-table/Part.FCStd.plate_outline.Shape.brp	6b116c737d325ce0
 toolroom-lathe	variant.two-plane.fcstd.headstock/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe	variant.two-plane.fcstd.headstock/Part.FCStd.Document.xml	4094110e38741ffd
+toolroom-lathe	variant.two-plane.fcstd.headstock/Part.FCStd.Document.xml	97cdf57a733821cc
 toolroom-lathe	variant.two-plane.fcstd.headstock/Part.FCStd.Part.Shape.Map.txt	56f8cc86975fbd5d
 toolroom-lathe	variant.two-plane.fcstd.headstock/Part.FCStd.Part.Shape.brp	5e8905615df2ff0b
 toolroom-lathe	variant.two-plane.fcstd.headstock/Part.FCStd.StringHasher.Table.txt	4e2c2138dfd74f22
@@ -6277,7 +6277,7 @@ toolroom-lathe	variant.two-plane.fcstd.headstock/Part.FCStd.tail_cheek_outline.I
 toolroom-lathe	variant.two-plane.fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe	variant.two-plane.fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.brp	d2116eb15c430a60
 toolroom-lathe	variant.two-plane.fcstd.huron-base/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe	variant.two-plane.fcstd.huron-base/Part.FCStd.Document.xml	6af50b106a691b06
+toolroom-lathe	variant.two-plane.fcstd.huron-base/Part.FCStd.Document.xml	f736bb13d35243c6
 toolroom-lathe	variant.two-plane.fcstd.huron-base/Part.FCStd.Part.Shape.Map.txt	394896310ea380f2
 toolroom-lathe	variant.two-plane.fcstd.huron-base/Part.FCStd.Part.Shape.brp	b766a8def5027086
 toolroom-lathe	variant.two-plane.fcstd.huron-base/Part.FCStd.StringHasher.Table.txt	17afeff6abc87211
@@ -6525,7 +6525,7 @@ toolroom-lathe	variant.two-plane.fcstd.saddle/Part.FCStd.tongue_outline.Internal
 toolroom-lathe	variant.two-plane.fcstd.saddle/Part.FCStd.tongue_outline.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe	variant.two-plane.fcstd.saddle/Part.FCStd.tongue_outline.Shape.brp	39cf8bec8fe1e3a0
 toolroom-lathe	variant.two-plane.fcstd.spindle/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe	variant.two-plane.fcstd.spindle/Part.FCStd.Document.xml	0ea4e44710818b11
+toolroom-lathe	variant.two-plane.fcstd.spindle/Part.FCStd.Document.xml	418133845a77d6cd
 toolroom-lathe	variant.two-plane.fcstd.spindle/Part.FCStd.Part.Shape.Map.txt	0ca2f5ceb3c4bd75
 toolroom-lathe	variant.two-plane.fcstd.spindle/Part.FCStd.Part.Shape.brp	3dfdcd9fe653e8fb
 toolroom-lathe	variant.two-plane.fcstd.spindle/Part.FCStd.StringHasher.Table.txt	0d34faa442420c18
@@ -7138,7 +7138,7 @@ toolroom-lathe	variant.two-plane.interference.table-1.rear-carriage-1.distance	0
 toolroom-lathe	variant.two-plane.interference.table-1.rear-cassette-1	clear by bounds
 toolroom-lathe	variant.two-plane.interference.table-1.small-tool-1	clear by bounds
 toolroom-lathe	variant.two-plane.kernel_budget	49/200 shared 0 repeated 24
-toolroom-lathe	variant.two-plane.liveness	resolved 149 ambiguous 0 lost 0 pending 78 needs-rehearsal 30
+toolroom-lathe	variant.two-plane.liveness	resolved 157 ambiguous 0 lost 0 pending 78 needs-rehearsal 30
 toolroom-lathe	variant.two-plane.mass	348.238999 kg at 585.8376,105.6008,253.1137
 toolroom-lathe	variant.two-plane.needs-rehearsal.cross-slide.socket	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe	variant.two-plane.needs-rehearsal.flush-plate.fp1-relieved	NeedsRehearsal(BooleanWithBase)
@@ -7386,7 +7386,7 @@ toolroom-lathe-made	interference.table-1.rear-carriage-1.distance	5.2417 touchin
 toolroom-lathe-made	interference.table-1.rear-cassette-1	clear by bounds
 toolroom-lathe-made	kernel_budget	102/200 shared 0 repeated 28
 toolroom-lathe-made	kernel_budget.design	610
-toolroom-lathe-made	liveness	resolved 225 ambiguous 0 lost 0 pending 2 needs-rehearsal 39
+toolroom-lathe-made	liveness	resolved 237 ambiguous 0 lost 0 pending 2 needs-rehearsal 39
 toolroom-lathe-made	mass	380.328101 kg at 624.9976,98.9163,257.7631
 toolroom-lathe-made	needs-rehearsal.common-holder.carrier-tapped	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe-made	needs-rehearsal.common-holder.clamped	NeedsRehearsal(BooleanWithBase)
@@ -7447,7 +7447,7 @@ toolroom-lathe-made	variant.die-head.body.solids	15
 toolroom-lathe-made	variant.die-head.body.valid	true
 toolroom-lathe-made	variant.die-head.body.volume	48715834.2507
 toolroom-lathe-made	variant.die-head.fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.die-head.fcstd.Assembly.FCStd.Document.xml	7a2f554044b400fa
+toolroom-lathe-made	variant.die-head.fcstd.Assembly.FCStd.Document.xml	b7e7ec25a0c9cf6b
 toolroom-lathe-made	variant.die-head.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.die-head.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.die-head.fcstd.Assembly.FCStd.PlacementList10	e4bc59d9252bfa4d
@@ -7561,7 +7561,7 @@ toolroom-lathe-made	variant.die-head.fcstd.cross-slide/Part.FCStd.socket_section
 toolroom-lathe-made	variant.die-head.fcstd.cross-slide/Part.FCStd.socket_section.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe-made	variant.die-head.fcstd.cross-slide/Part.FCStd.socket_section.Shape.brp	e9cd48c69be47971
 toolroom-lathe-made	variant.die-head.fcstd.flush-table/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.die-head.fcstd.flush-table/Part.FCStd.Document.xml	24f2a20639ecddc0
+toolroom-lathe-made	variant.die-head.fcstd.flush-table/Part.FCStd.Document.xml	60a3a338e1923d1d
 toolroom-lathe-made	variant.die-head.fcstd.flush-table/Part.FCStd.Part.Shape.Map.txt	fa6757e9b28742df
 toolroom-lathe-made	variant.die-head.fcstd.flush-table/Part.FCStd.Part.Shape.brp	cca8a35c9628b777
 toolroom-lathe-made	variant.die-head.fcstd.flush-table/Part.FCStd.StringHasher.Table.txt	96c2772b47074e36
@@ -7630,7 +7630,7 @@ toolroom-lathe-made	variant.die-head.fcstd.flush-table/Part.FCStd.plate_outline.
 toolroom-lathe-made	variant.die-head.fcstd.flush-table/Part.FCStd.plate_outline.Shape.Map.txt	b224c5fbfef0d9db
 toolroom-lathe-made	variant.die-head.fcstd.flush-table/Part.FCStd.plate_outline.Shape.brp	6b116c737d325ce0
 toolroom-lathe-made	variant.die-head.fcstd.headstock/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.die-head.fcstd.headstock/Part.FCStd.Document.xml	4094110e38741ffd
+toolroom-lathe-made	variant.die-head.fcstd.headstock/Part.FCStd.Document.xml	97cdf57a733821cc
 toolroom-lathe-made	variant.die-head.fcstd.headstock/Part.FCStd.Part.Shape.Map.txt	56f8cc86975fbd5d
 toolroom-lathe-made	variant.die-head.fcstd.headstock/Part.FCStd.Part.Shape.brp	5e8905615df2ff0b
 toolroom-lathe-made	variant.die-head.fcstd.headstock/Part.FCStd.StringHasher.Table.txt	4e2c2138dfd74f22
@@ -7692,7 +7692,7 @@ toolroom-lathe-made	variant.die-head.fcstd.headstock/Part.FCStd.tail_cheek_outli
 toolroom-lathe-made	variant.die-head.fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe-made	variant.die-head.fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.brp	d2116eb15c430a60
 toolroom-lathe-made	variant.die-head.fcstd.huron-base/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.die-head.fcstd.huron-base/Part.FCStd.Document.xml	6af50b106a691b06
+toolroom-lathe-made	variant.die-head.fcstd.huron-base/Part.FCStd.Document.xml	f736bb13d35243c6
 toolroom-lathe-made	variant.die-head.fcstd.huron-base/Part.FCStd.Part.Shape.Map.txt	394896310ea380f2
 toolroom-lathe-made	variant.die-head.fcstd.huron-base/Part.FCStd.Part.Shape.brp	b766a8def5027086
 toolroom-lathe-made	variant.die-head.fcstd.huron-base/Part.FCStd.StringHasher.Table.txt	17afeff6abc87211
@@ -7866,7 +7866,7 @@ toolroom-lathe-made	variant.die-head.fcstd.huron-swivel/Part.FCStd.tilt_cleared.
 toolroom-lathe-made	variant.die-head.fcstd.huron-swivel/Part.FCStd.tilt_cleared.Shape.brp	ca1c192a51593607
 toolroom-lathe-made	variant.die-head.fcstd.huron-swivel/Part.FCStd.tilt_cleared.SuppressedShape.brp	cbf29ce484222325
 toolroom-lathe-made	variant.die-head.fcstd.radford-holder/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.die-head.fcstd.radford-holder/Part.FCStd.Document.xml	899effccfd47224a
+toolroom-lathe-made	variant.die-head.fcstd.radford-holder/Part.FCStd.Document.xml	ea5d081c19bd609b
 toolroom-lathe-made	variant.die-head.fcstd.radford-holder/Part.FCStd.Part.Shape.Map.txt	c7dba8a095709f8e
 toolroom-lathe-made	variant.die-head.fcstd.radford-holder/Part.FCStd.Part.Shape.brp	2be44c4f66f82b45
 toolroom-lathe-made	variant.die-head.fcstd.radford-holder/Part.FCStd.StringHasher.Table.txt	7189d74819470100
@@ -7904,7 +7904,7 @@ toolroom-lathe-made	variant.die-head.fcstd.radford-holder/Part.FCStd.round_hole.
 toolroom-lathe-made	variant.die-head.fcstd.radford-holder/Part.FCStd.round_hole.Shape.Map.txt	aff3e6f3651fdb9a
 toolroom-lathe-made	variant.die-head.fcstd.radford-holder/Part.FCStd.round_hole.Shape.brp	8247355fec198a4f
 toolroom-lathe-made	variant.die-head.fcstd.rear-carriage/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.die-head.fcstd.rear-carriage/Part.FCStd.Document.xml	aac3de17948b5edb
+toolroom-lathe-made	variant.die-head.fcstd.rear-carriage/Part.FCStd.Document.xml	25c636e9eb14af41
 toolroom-lathe-made	variant.die-head.fcstd.rear-carriage/Part.FCStd.Part.Shape.Map.txt	c3608c9589406af5
 toolroom-lathe-made	variant.die-head.fcstd.rear-carriage/Part.FCStd.Part.Shape.brp	4b751e4d56cfe6b5
 toolroom-lathe-made	variant.die-head.fcstd.rear-carriage/Part.FCStd.StringHasher.Table.txt	11e860519f776ac2
@@ -8079,7 +8079,7 @@ toolroom-lathe-made	variant.die-head.fcstd.saddle/Part.FCStd.tongue_outline.Inte
 toolroom-lathe-made	variant.die-head.fcstd.saddle/Part.FCStd.tongue_outline.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe-made	variant.die-head.fcstd.saddle/Part.FCStd.tongue_outline.Shape.brp	39cf8bec8fe1e3a0
 toolroom-lathe-made	variant.die-head.fcstd.spindle/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.die-head.fcstd.spindle/Part.FCStd.Document.xml	0ea4e44710818b11
+toolroom-lathe-made	variant.die-head.fcstd.spindle/Part.FCStd.Document.xml	418133845a77d6cd
 toolroom-lathe-made	variant.die-head.fcstd.spindle/Part.FCStd.Part.Shape.Map.txt	0ca2f5ceb3c4bd75
 toolroom-lathe-made	variant.die-head.fcstd.spindle/Part.FCStd.Part.Shape.brp	3dfdcd9fe653e8fb
 toolroom-lathe-made	variant.die-head.fcstd.spindle/Part.FCStd.StringHasher.Table.txt	0d34faa442420c18
@@ -8747,7 +8747,7 @@ toolroom-lathe-made	variant.die-head.interference.table-1.rear-carriage-1	0.0000
 toolroom-lathe-made	variant.die-head.interference.table-1.rear-carriage-1.distance	5.2417 touching false
 toolroom-lathe-made	variant.die-head.interference.table-1.rear-cassette-1	clear by bounds
 toolroom-lathe-made	variant.die-head.kernel_budget	102/200 shared 0 repeated 112
-toolroom-lathe-made	variant.die-head.liveness	resolved 225 ambiguous 0 lost 0 pending 2 needs-rehearsal 39
+toolroom-lathe-made	variant.die-head.liveness	resolved 237 ambiguous 0 lost 0 pending 2 needs-rehearsal 39
 toolroom-lathe-made	variant.die-head.mass	379.983507 kg at 624.6826,98.9153,257.6704
 toolroom-lathe-made	variant.die-head.needs-rehearsal.common-holder.carrier-tapped	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe-made	variant.die-head.needs-rehearsal.common-holder.clamped	NeedsRehearsal(BooleanWithBase)
@@ -8808,7 +8808,7 @@ toolroom-lathe-made	variant.direct-mount.body.solids	14
 toolroom-lathe-made	variant.direct-mount.body.valid	true
 toolroom-lathe-made	variant.direct-mount.body.volume	47428332.6355
 toolroom-lathe-made	variant.direct-mount.fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.direct-mount.fcstd.Assembly.FCStd.Document.xml	4a62e3cd4343db87
+toolroom-lathe-made	variant.direct-mount.fcstd.Assembly.FCStd.Document.xml	406c1384c629f2cf
 toolroom-lathe-made	variant.direct-mount.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.direct-mount.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.direct-mount.fcstd.Assembly.FCStd.PlacementList10	e4bc59d9252bfa4d
@@ -8920,7 +8920,7 @@ toolroom-lathe-made	variant.direct-mount.fcstd.cross-slide/Part.FCStd.socket_sec
 toolroom-lathe-made	variant.direct-mount.fcstd.cross-slide/Part.FCStd.socket_section.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe-made	variant.direct-mount.fcstd.cross-slide/Part.FCStd.socket_section.Shape.brp	e9cd48c69be47971
 toolroom-lathe-made	variant.direct-mount.fcstd.flush-table/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.direct-mount.fcstd.flush-table/Part.FCStd.Document.xml	24f2a20639ecddc0
+toolroom-lathe-made	variant.direct-mount.fcstd.flush-table/Part.FCStd.Document.xml	60a3a338e1923d1d
 toolroom-lathe-made	variant.direct-mount.fcstd.flush-table/Part.FCStd.Part.Shape.Map.txt	fa6757e9b28742df
 toolroom-lathe-made	variant.direct-mount.fcstd.flush-table/Part.FCStd.Part.Shape.brp	cca8a35c9628b777
 toolroom-lathe-made	variant.direct-mount.fcstd.flush-table/Part.FCStd.StringHasher.Table.txt	96c2772b47074e36
@@ -8989,7 +8989,7 @@ toolroom-lathe-made	variant.direct-mount.fcstd.flush-table/Part.FCStd.plate_outl
 toolroom-lathe-made	variant.direct-mount.fcstd.flush-table/Part.FCStd.plate_outline.Shape.Map.txt	b224c5fbfef0d9db
 toolroom-lathe-made	variant.direct-mount.fcstd.flush-table/Part.FCStd.plate_outline.Shape.brp	6b116c737d325ce0
 toolroom-lathe-made	variant.direct-mount.fcstd.headstock/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.direct-mount.fcstd.headstock/Part.FCStd.Document.xml	4094110e38741ffd
+toolroom-lathe-made	variant.direct-mount.fcstd.headstock/Part.FCStd.Document.xml	97cdf57a733821cc
 toolroom-lathe-made	variant.direct-mount.fcstd.headstock/Part.FCStd.Part.Shape.Map.txt	56f8cc86975fbd5d
 toolroom-lathe-made	variant.direct-mount.fcstd.headstock/Part.FCStd.Part.Shape.brp	5e8905615df2ff0b
 toolroom-lathe-made	variant.direct-mount.fcstd.headstock/Part.FCStd.StringHasher.Table.txt	4e2c2138dfd74f22
@@ -9051,7 +9051,7 @@ toolroom-lathe-made	variant.direct-mount.fcstd.headstock/Part.FCStd.tail_cheek_o
 toolroom-lathe-made	variant.direct-mount.fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe-made	variant.direct-mount.fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.brp	d2116eb15c430a60
 toolroom-lathe-made	variant.direct-mount.fcstd.huron-base/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.direct-mount.fcstd.huron-base/Part.FCStd.Document.xml	6af50b106a691b06
+toolroom-lathe-made	variant.direct-mount.fcstd.huron-base/Part.FCStd.Document.xml	f736bb13d35243c6
 toolroom-lathe-made	variant.direct-mount.fcstd.huron-base/Part.FCStd.Part.Shape.Map.txt	394896310ea380f2
 toolroom-lathe-made	variant.direct-mount.fcstd.huron-base/Part.FCStd.Part.Shape.brp	b766a8def5027086
 toolroom-lathe-made	variant.direct-mount.fcstd.huron-base/Part.FCStd.StringHasher.Table.txt	17afeff6abc87211
@@ -9225,7 +9225,7 @@ toolroom-lathe-made	variant.direct-mount.fcstd.huron-swivel/Part.FCStd.tilt_clea
 toolroom-lathe-made	variant.direct-mount.fcstd.huron-swivel/Part.FCStd.tilt_cleared.Shape.brp	ca1c192a51593607
 toolroom-lathe-made	variant.direct-mount.fcstd.huron-swivel/Part.FCStd.tilt_cleared.SuppressedShape.brp	cbf29ce484222325
 toolroom-lathe-made	variant.direct-mount.fcstd.radford-holder/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.direct-mount.fcstd.radford-holder/Part.FCStd.Document.xml	899effccfd47224a
+toolroom-lathe-made	variant.direct-mount.fcstd.radford-holder/Part.FCStd.Document.xml	ea5d081c19bd609b
 toolroom-lathe-made	variant.direct-mount.fcstd.radford-holder/Part.FCStd.Part.Shape.Map.txt	c7dba8a095709f8e
 toolroom-lathe-made	variant.direct-mount.fcstd.radford-holder/Part.FCStd.Part.Shape.brp	2be44c4f66f82b45
 toolroom-lathe-made	variant.direct-mount.fcstd.radford-holder/Part.FCStd.StringHasher.Table.txt	7189d74819470100
@@ -9263,7 +9263,7 @@ toolroom-lathe-made	variant.direct-mount.fcstd.radford-holder/Part.FCStd.round_h
 toolroom-lathe-made	variant.direct-mount.fcstd.radford-holder/Part.FCStd.round_hole.Shape.Map.txt	aff3e6f3651fdb9a
 toolroom-lathe-made	variant.direct-mount.fcstd.radford-holder/Part.FCStd.round_hole.Shape.brp	8247355fec198a4f
 toolroom-lathe-made	variant.direct-mount.fcstd.rear-carriage/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.direct-mount.fcstd.rear-carriage/Part.FCStd.Document.xml	aac3de17948b5edb
+toolroom-lathe-made	variant.direct-mount.fcstd.rear-carriage/Part.FCStd.Document.xml	25c636e9eb14af41
 toolroom-lathe-made	variant.direct-mount.fcstd.rear-carriage/Part.FCStd.Part.Shape.Map.txt	c3608c9589406af5
 toolroom-lathe-made	variant.direct-mount.fcstd.rear-carriage/Part.FCStd.Part.Shape.brp	4b751e4d56cfe6b5
 toolroom-lathe-made	variant.direct-mount.fcstd.rear-carriage/Part.FCStd.StringHasher.Table.txt	11e860519f776ac2
@@ -9438,7 +9438,7 @@ toolroom-lathe-made	variant.direct-mount.fcstd.saddle/Part.FCStd.tongue_outline.
 toolroom-lathe-made	variant.direct-mount.fcstd.saddle/Part.FCStd.tongue_outline.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe-made	variant.direct-mount.fcstd.saddle/Part.FCStd.tongue_outline.Shape.brp	39cf8bec8fe1e3a0
 toolroom-lathe-made	variant.direct-mount.fcstd.spindle/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.direct-mount.fcstd.spindle/Part.FCStd.Document.xml	0ea4e44710818b11
+toolroom-lathe-made	variant.direct-mount.fcstd.spindle/Part.FCStd.Document.xml	418133845a77d6cd
 toolroom-lathe-made	variant.direct-mount.fcstd.spindle/Part.FCStd.Part.Shape.Map.txt	0ca2f5ceb3c4bd75
 toolroom-lathe-made	variant.direct-mount.fcstd.spindle/Part.FCStd.Part.Shape.brp	3dfdcd9fe653e8fb
 toolroom-lathe-made	variant.direct-mount.fcstd.spindle/Part.FCStd.StringHasher.Table.txt	0d34faa442420c18
@@ -10084,7 +10084,7 @@ toolroom-lathe-made	variant.direct-mount.interference.table-1.rear-carriage-1	0.
 toolroom-lathe-made	variant.direct-mount.interference.table-1.rear-carriage-1.distance	5.2417 touching false
 toolroom-lathe-made	variant.direct-mount.interference.table-1.rear-cassette-1	clear by bounds
 toolroom-lathe-made	variant.direct-mount.kernel_budget	100/200 shared 0 repeated 84
-toolroom-lathe-made	variant.direct-mount.liveness	resolved 225 ambiguous 0 lost 0 pending 2 needs-rehearsal 39
+toolroom-lathe-made	variant.direct-mount.liveness	resolved 237 ambiguous 0 lost 0 pending 2 needs-rehearsal 39
 toolroom-lathe-made	variant.direct-mount.mass	369.940995 kg at 620.0725,108.2588,250.9016
 toolroom-lathe-made	variant.direct-mount.needs-rehearsal.common-holder.carrier-tapped	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe-made	variant.direct-mount.needs-rehearsal.common-holder.clamped	NeedsRehearsal(BooleanWithBase)
@@ -10141,7 +10141,7 @@ toolroom-lathe-made	variant.huron.body.solids	15
 toolroom-lathe-made	variant.huron.body.valid	true
 toolroom-lathe-made	variant.huron.body.volume	48760012.8974
 toolroom-lathe-made	variant.huron.fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.huron.fcstd.Assembly.FCStd.Document.xml	6665a965bc675b16
+toolroom-lathe-made	variant.huron.fcstd.Assembly.FCStd.Document.xml	864514cb9d0151af
 toolroom-lathe-made	variant.huron.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.huron.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.huron.fcstd.Assembly.FCStd.PlacementList10	e4bc59d9252bfa4d
@@ -10255,7 +10255,7 @@ toolroom-lathe-made	variant.huron.fcstd.cross-slide/Part.FCStd.socket_section.In
 toolroom-lathe-made	variant.huron.fcstd.cross-slide/Part.FCStd.socket_section.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe-made	variant.huron.fcstd.cross-slide/Part.FCStd.socket_section.Shape.brp	e9cd48c69be47971
 toolroom-lathe-made	variant.huron.fcstd.flush-table/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.huron.fcstd.flush-table/Part.FCStd.Document.xml	24f2a20639ecddc0
+toolroom-lathe-made	variant.huron.fcstd.flush-table/Part.FCStd.Document.xml	60a3a338e1923d1d
 toolroom-lathe-made	variant.huron.fcstd.flush-table/Part.FCStd.Part.Shape.Map.txt	fa6757e9b28742df
 toolroom-lathe-made	variant.huron.fcstd.flush-table/Part.FCStd.Part.Shape.brp	cca8a35c9628b777
 toolroom-lathe-made	variant.huron.fcstd.flush-table/Part.FCStd.StringHasher.Table.txt	96c2772b47074e36
@@ -10324,7 +10324,7 @@ toolroom-lathe-made	variant.huron.fcstd.flush-table/Part.FCStd.plate_outline.Int
 toolroom-lathe-made	variant.huron.fcstd.flush-table/Part.FCStd.plate_outline.Shape.Map.txt	b224c5fbfef0d9db
 toolroom-lathe-made	variant.huron.fcstd.flush-table/Part.FCStd.plate_outline.Shape.brp	6b116c737d325ce0
 toolroom-lathe-made	variant.huron.fcstd.headstock/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.huron.fcstd.headstock/Part.FCStd.Document.xml	4094110e38741ffd
+toolroom-lathe-made	variant.huron.fcstd.headstock/Part.FCStd.Document.xml	97cdf57a733821cc
 toolroom-lathe-made	variant.huron.fcstd.headstock/Part.FCStd.Part.Shape.Map.txt	56f8cc86975fbd5d
 toolroom-lathe-made	variant.huron.fcstd.headstock/Part.FCStd.Part.Shape.brp	5e8905615df2ff0b
 toolroom-lathe-made	variant.huron.fcstd.headstock/Part.FCStd.StringHasher.Table.txt	4e2c2138dfd74f22
@@ -10386,7 +10386,7 @@ toolroom-lathe-made	variant.huron.fcstd.headstock/Part.FCStd.tail_cheek_outline.
 toolroom-lathe-made	variant.huron.fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe-made	variant.huron.fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.brp	d2116eb15c430a60
 toolroom-lathe-made	variant.huron.fcstd.huron-base/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.huron.fcstd.huron-base/Part.FCStd.Document.xml	6af50b106a691b06
+toolroom-lathe-made	variant.huron.fcstd.huron-base/Part.FCStd.Document.xml	f736bb13d35243c6
 toolroom-lathe-made	variant.huron.fcstd.huron-base/Part.FCStd.Part.Shape.Map.txt	394896310ea380f2
 toolroom-lathe-made	variant.huron.fcstd.huron-base/Part.FCStd.Part.Shape.brp	b766a8def5027086
 toolroom-lathe-made	variant.huron.fcstd.huron-base/Part.FCStd.StringHasher.Table.txt	17afeff6abc87211
@@ -10560,7 +10560,7 @@ toolroom-lathe-made	variant.huron.fcstd.huron-swivel/Part.FCStd.tilt_cleared.Sha
 toolroom-lathe-made	variant.huron.fcstd.huron-swivel/Part.FCStd.tilt_cleared.Shape.brp	ca1c192a51593607
 toolroom-lathe-made	variant.huron.fcstd.huron-swivel/Part.FCStd.tilt_cleared.SuppressedShape.brp	cbf29ce484222325
 toolroom-lathe-made	variant.huron.fcstd.radford-holder/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.huron.fcstd.radford-holder/Part.FCStd.Document.xml	899effccfd47224a
+toolroom-lathe-made	variant.huron.fcstd.radford-holder/Part.FCStd.Document.xml	ea5d081c19bd609b
 toolroom-lathe-made	variant.huron.fcstd.radford-holder/Part.FCStd.Part.Shape.Map.txt	c7dba8a095709f8e
 toolroom-lathe-made	variant.huron.fcstd.radford-holder/Part.FCStd.Part.Shape.brp	2be44c4f66f82b45
 toolroom-lathe-made	variant.huron.fcstd.radford-holder/Part.FCStd.StringHasher.Table.txt	7189d74819470100
@@ -10598,7 +10598,7 @@ toolroom-lathe-made	variant.huron.fcstd.radford-holder/Part.FCStd.round_hole.Int
 toolroom-lathe-made	variant.huron.fcstd.radford-holder/Part.FCStd.round_hole.Shape.Map.txt	aff3e6f3651fdb9a
 toolroom-lathe-made	variant.huron.fcstd.radford-holder/Part.FCStd.round_hole.Shape.brp	8247355fec198a4f
 toolroom-lathe-made	variant.huron.fcstd.rear-carriage/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.huron.fcstd.rear-carriage/Part.FCStd.Document.xml	aac3de17948b5edb
+toolroom-lathe-made	variant.huron.fcstd.rear-carriage/Part.FCStd.Document.xml	25c636e9eb14af41
 toolroom-lathe-made	variant.huron.fcstd.rear-carriage/Part.FCStd.Part.Shape.Map.txt	c3608c9589406af5
 toolroom-lathe-made	variant.huron.fcstd.rear-carriage/Part.FCStd.Part.Shape.brp	4b751e4d56cfe6b5
 toolroom-lathe-made	variant.huron.fcstd.rear-carriage/Part.FCStd.StringHasher.Table.txt	11e860519f776ac2
@@ -10773,7 +10773,7 @@ toolroom-lathe-made	variant.huron.fcstd.saddle/Part.FCStd.tongue_outline.Interna
 toolroom-lathe-made	variant.huron.fcstd.saddle/Part.FCStd.tongue_outline.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe-made	variant.huron.fcstd.saddle/Part.FCStd.tongue_outline.Shape.brp	39cf8bec8fe1e3a0
 toolroom-lathe-made	variant.huron.fcstd.spindle/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.huron.fcstd.spindle/Part.FCStd.Document.xml	0ea4e44710818b11
+toolroom-lathe-made	variant.huron.fcstd.spindle/Part.FCStd.Document.xml	418133845a77d6cd
 toolroom-lathe-made	variant.huron.fcstd.spindle/Part.FCStd.Part.Shape.Map.txt	0ca2f5ceb3c4bd75
 toolroom-lathe-made	variant.huron.fcstd.spindle/Part.FCStd.Part.Shape.brp	3dfdcd9fe653e8fb
 toolroom-lathe-made	variant.huron.fcstd.spindle/Part.FCStd.StringHasher.Table.txt	0d34faa442420c18
@@ -11441,7 +11441,7 @@ toolroom-lathe-made	variant.huron.interference.table-1.rear-carriage-1	0.0000 in
 toolroom-lathe-made	variant.huron.interference.table-1.rear-carriage-1.distance	5.2417 touching false
 toolroom-lathe-made	variant.huron.interference.table-1.rear-cassette-1	clear by bounds
 toolroom-lathe-made	variant.huron.kernel_budget	102/200 shared 0 repeated 28
-toolroom-lathe-made	variant.huron.liveness	resolved 225 ambiguous 0 lost 0 pending 2 needs-rehearsal 39
+toolroom-lathe-made	variant.huron.liveness	resolved 237 ambiguous 0 lost 0 pending 2 needs-rehearsal 39
 toolroom-lathe-made	variant.huron.mass	380.328101 kg at 624.9976,98.9163,257.7631
 toolroom-lathe-made	variant.huron.needs-rehearsal.common-holder.carrier-tapped	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe-made	variant.huron.needs-rehearsal.common-holder.clamped	NeedsRehearsal(BooleanWithBase)
@@ -11502,7 +11502,7 @@ toolroom-lathe-made	variant.large-wheel-grinder.body.solids	15
 toolroom-lathe-made	variant.large-wheel-grinder.body.valid	true
 toolroom-lathe-made	variant.large-wheel-grinder.body.volume	49252528.4354
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.large-wheel-grinder.fcstd.Assembly.FCStd.Document.xml	18087e439431ac30
+toolroom-lathe-made	variant.large-wheel-grinder.fcstd.Assembly.FCStd.Document.xml	727eaa27291892b9
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.Assembly.FCStd.PlacementList10	e4bc59d9252bfa4d
@@ -11616,7 +11616,7 @@ toolroom-lathe-made	variant.large-wheel-grinder.fcstd.cross-slide/Part.FCStd.soc
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.cross-slide/Part.FCStd.socket_section.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.cross-slide/Part.FCStd.socket_section.Shape.brp	e9cd48c69be47971
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.flush-table/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.large-wheel-grinder.fcstd.flush-table/Part.FCStd.Document.xml	24f2a20639ecddc0
+toolroom-lathe-made	variant.large-wheel-grinder.fcstd.flush-table/Part.FCStd.Document.xml	60a3a338e1923d1d
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.flush-table/Part.FCStd.Part.Shape.Map.txt	fa6757e9b28742df
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.flush-table/Part.FCStd.Part.Shape.brp	cca8a35c9628b777
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.flush-table/Part.FCStd.StringHasher.Table.txt	96c2772b47074e36
@@ -11685,7 +11685,7 @@ toolroom-lathe-made	variant.large-wheel-grinder.fcstd.flush-table/Part.FCStd.pla
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.flush-table/Part.FCStd.plate_outline.Shape.Map.txt	b224c5fbfef0d9db
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.flush-table/Part.FCStd.plate_outline.Shape.brp	6b116c737d325ce0
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.headstock/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.large-wheel-grinder.fcstd.headstock/Part.FCStd.Document.xml	4094110e38741ffd
+toolroom-lathe-made	variant.large-wheel-grinder.fcstd.headstock/Part.FCStd.Document.xml	97cdf57a733821cc
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.headstock/Part.FCStd.Part.Shape.Map.txt	56f8cc86975fbd5d
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.headstock/Part.FCStd.Part.Shape.brp	5e8905615df2ff0b
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.headstock/Part.FCStd.StringHasher.Table.txt	4e2c2138dfd74f22
@@ -11747,7 +11747,7 @@ toolroom-lathe-made	variant.large-wheel-grinder.fcstd.headstock/Part.FCStd.tail_
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.brp	d2116eb15c430a60
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.huron-base/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.large-wheel-grinder.fcstd.huron-base/Part.FCStd.Document.xml	6af50b106a691b06
+toolroom-lathe-made	variant.large-wheel-grinder.fcstd.huron-base/Part.FCStd.Document.xml	f736bb13d35243c6
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.huron-base/Part.FCStd.Part.Shape.Map.txt	394896310ea380f2
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.huron-base/Part.FCStd.Part.Shape.brp	b766a8def5027086
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.huron-base/Part.FCStd.StringHasher.Table.txt	17afeff6abc87211
@@ -11921,7 +11921,7 @@ toolroom-lathe-made	variant.large-wheel-grinder.fcstd.huron-swivel/Part.FCStd.ti
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.huron-swivel/Part.FCStd.tilt_cleared.Shape.brp	ca1c192a51593607
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.huron-swivel/Part.FCStd.tilt_cleared.SuppressedShape.brp	cbf29ce484222325
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.radford-holder/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.large-wheel-grinder.fcstd.radford-holder/Part.FCStd.Document.xml	899effccfd47224a
+toolroom-lathe-made	variant.large-wheel-grinder.fcstd.radford-holder/Part.FCStd.Document.xml	ea5d081c19bd609b
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.radford-holder/Part.FCStd.Part.Shape.Map.txt	c7dba8a095709f8e
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.radford-holder/Part.FCStd.Part.Shape.brp	2be44c4f66f82b45
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.radford-holder/Part.FCStd.StringHasher.Table.txt	7189d74819470100
@@ -11959,7 +11959,7 @@ toolroom-lathe-made	variant.large-wheel-grinder.fcstd.radford-holder/Part.FCStd.
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.radford-holder/Part.FCStd.round_hole.Shape.Map.txt	aff3e6f3651fdb9a
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.radford-holder/Part.FCStd.round_hole.Shape.brp	8247355fec198a4f
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.rear-carriage/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.large-wheel-grinder.fcstd.rear-carriage/Part.FCStd.Document.xml	aac3de17948b5edb
+toolroom-lathe-made	variant.large-wheel-grinder.fcstd.rear-carriage/Part.FCStd.Document.xml	25c636e9eb14af41
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.rear-carriage/Part.FCStd.Part.Shape.Map.txt	c3608c9589406af5
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.rear-carriage/Part.FCStd.Part.Shape.brp	4b751e4d56cfe6b5
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.rear-carriage/Part.FCStd.StringHasher.Table.txt	11e860519f776ac2
@@ -12134,7 +12134,7 @@ toolroom-lathe-made	variant.large-wheel-grinder.fcstd.saddle/Part.FCStd.tongue_o
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.saddle/Part.FCStd.tongue_outline.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.saddle/Part.FCStd.tongue_outline.Shape.brp	39cf8bec8fe1e3a0
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.spindle/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.large-wheel-grinder.fcstd.spindle/Part.FCStd.Document.xml	0ea4e44710818b11
+toolroom-lathe-made	variant.large-wheel-grinder.fcstd.spindle/Part.FCStd.Document.xml	418133845a77d6cd
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.spindle/Part.FCStd.Part.Shape.Map.txt	0ca2f5ceb3c4bd75
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.spindle/Part.FCStd.Part.Shape.brp	3dfdcd9fe653e8fb
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.spindle/Part.FCStd.StringHasher.Table.txt	0d34faa442420c18
@@ -12803,7 +12803,7 @@ toolroom-lathe-made	variant.large-wheel-grinder.interference.table-1.rear-carria
 toolroom-lathe-made	variant.large-wheel-grinder.interference.table-1.rear-carriage-1.distance	5.2417 touching false
 toolroom-lathe-made	variant.large-wheel-grinder.interference.table-1.rear-cassette-1	clear by bounds
 toolroom-lathe-made	variant.large-wheel-grinder.kernel_budget	102/200 shared 0 repeated 140
-toolroom-lathe-made	variant.large-wheel-grinder.liveness	resolved 225 ambiguous 0 lost 0 pending 2 needs-rehearsal 39
+toolroom-lathe-made	variant.large-wheel-grinder.liveness	resolved 237 ambiguous 0 lost 0 pending 2 needs-rehearsal 39
 toolroom-lathe-made	variant.large-wheel-grinder.mass	384.169722 kg at 626.7633,96.7716,260.0828
 toolroom-lathe-made	variant.large-wheel-grinder.needs-rehearsal.common-holder.carrier-tapped	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe-made	variant.large-wheel-grinder.needs-rehearsal.common-holder.clamped	NeedsRehearsal(BooleanWithBase)
@@ -12864,7 +12864,7 @@ toolroom-lathe-made	variant.small-tool-grinder.body.solids	15
 toolroom-lathe-made	variant.small-tool-grinder.body.valid	true
 toolroom-lathe-made	variant.small-tool-grinder.body.volume	48908284.4933
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.small-tool-grinder.fcstd.Assembly.FCStd.Document.xml	a8ffbe19f517fa0f
+toolroom-lathe-made	variant.small-tool-grinder.fcstd.Assembly.FCStd.Document.xml	d766e1a287e2d1c4
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.Assembly.FCStd.PlacementList10	e4bc59d9252bfa4d
@@ -12978,7 +12978,7 @@ toolroom-lathe-made	variant.small-tool-grinder.fcstd.cross-slide/Part.FCStd.sock
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.cross-slide/Part.FCStd.socket_section.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.cross-slide/Part.FCStd.socket_section.Shape.brp	e9cd48c69be47971
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.flush-table/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.small-tool-grinder.fcstd.flush-table/Part.FCStd.Document.xml	24f2a20639ecddc0
+toolroom-lathe-made	variant.small-tool-grinder.fcstd.flush-table/Part.FCStd.Document.xml	60a3a338e1923d1d
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.flush-table/Part.FCStd.Part.Shape.Map.txt	fa6757e9b28742df
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.flush-table/Part.FCStd.Part.Shape.brp	cca8a35c9628b777
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.flush-table/Part.FCStd.StringHasher.Table.txt	96c2772b47074e36
@@ -13047,7 +13047,7 @@ toolroom-lathe-made	variant.small-tool-grinder.fcstd.flush-table/Part.FCStd.plat
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.flush-table/Part.FCStd.plate_outline.Shape.Map.txt	b224c5fbfef0d9db
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.flush-table/Part.FCStd.plate_outline.Shape.brp	6b116c737d325ce0
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.headstock/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.small-tool-grinder.fcstd.headstock/Part.FCStd.Document.xml	4094110e38741ffd
+toolroom-lathe-made	variant.small-tool-grinder.fcstd.headstock/Part.FCStd.Document.xml	97cdf57a733821cc
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.headstock/Part.FCStd.Part.Shape.Map.txt	56f8cc86975fbd5d
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.headstock/Part.FCStd.Part.Shape.brp	5e8905615df2ff0b
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.headstock/Part.FCStd.StringHasher.Table.txt	4e2c2138dfd74f22
@@ -13109,7 +13109,7 @@ toolroom-lathe-made	variant.small-tool-grinder.fcstd.headstock/Part.FCStd.tail_c
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.brp	d2116eb15c430a60
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.huron-base/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.small-tool-grinder.fcstd.huron-base/Part.FCStd.Document.xml	6af50b106a691b06
+toolroom-lathe-made	variant.small-tool-grinder.fcstd.huron-base/Part.FCStd.Document.xml	f736bb13d35243c6
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.huron-base/Part.FCStd.Part.Shape.Map.txt	394896310ea380f2
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.huron-base/Part.FCStd.Part.Shape.brp	b766a8def5027086
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.huron-base/Part.FCStd.StringHasher.Table.txt	17afeff6abc87211
@@ -13283,7 +13283,7 @@ toolroom-lathe-made	variant.small-tool-grinder.fcstd.huron-swivel/Part.FCStd.til
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.huron-swivel/Part.FCStd.tilt_cleared.Shape.brp	ca1c192a51593607
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.huron-swivel/Part.FCStd.tilt_cleared.SuppressedShape.brp	cbf29ce484222325
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.radford-holder/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.small-tool-grinder.fcstd.radford-holder/Part.FCStd.Document.xml	899effccfd47224a
+toolroom-lathe-made	variant.small-tool-grinder.fcstd.radford-holder/Part.FCStd.Document.xml	ea5d081c19bd609b
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.radford-holder/Part.FCStd.Part.Shape.Map.txt	c7dba8a095709f8e
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.radford-holder/Part.FCStd.Part.Shape.brp	2be44c4f66f82b45
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.radford-holder/Part.FCStd.StringHasher.Table.txt	7189d74819470100
@@ -13321,7 +13321,7 @@ toolroom-lathe-made	variant.small-tool-grinder.fcstd.radford-holder/Part.FCStd.r
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.radford-holder/Part.FCStd.round_hole.Shape.Map.txt	aff3e6f3651fdb9a
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.radford-holder/Part.FCStd.round_hole.Shape.brp	8247355fec198a4f
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.rear-carriage/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.small-tool-grinder.fcstd.rear-carriage/Part.FCStd.Document.xml	aac3de17948b5edb
+toolroom-lathe-made	variant.small-tool-grinder.fcstd.rear-carriage/Part.FCStd.Document.xml	25c636e9eb14af41
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.rear-carriage/Part.FCStd.Part.Shape.Map.txt	c3608c9589406af5
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.rear-carriage/Part.FCStd.Part.Shape.brp	4b751e4d56cfe6b5
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.rear-carriage/Part.FCStd.StringHasher.Table.txt	11e860519f776ac2
@@ -13496,7 +13496,7 @@ toolroom-lathe-made	variant.small-tool-grinder.fcstd.saddle/Part.FCStd.tongue_ou
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.saddle/Part.FCStd.tongue_outline.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.saddle/Part.FCStd.tongue_outline.Shape.brp	39cf8bec8fe1e3a0
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.spindle/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.small-tool-grinder.fcstd.spindle/Part.FCStd.Document.xml	0ea4e44710818b11
+toolroom-lathe-made	variant.small-tool-grinder.fcstd.spindle/Part.FCStd.Document.xml	418133845a77d6cd
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.spindle/Part.FCStd.Part.Shape.Map.txt	0ca2f5ceb3c4bd75
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.spindle/Part.FCStd.Part.Shape.brp	3dfdcd9fe653e8fb
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.spindle/Part.FCStd.StringHasher.Table.txt	0d34faa442420c18
@@ -14165,7 +14165,7 @@ toolroom-lathe-made	variant.small-tool-grinder.interference.table-1.rear-carriag
 toolroom-lathe-made	variant.small-tool-grinder.interference.table-1.rear-cassette-1	clear by bounds
 toolroom-lathe-made	variant.small-tool-grinder.interference.table-1.small-tool-1	clear by bounds
 toolroom-lathe-made	variant.small-tool-grinder.kernel_budget	102/200 shared 0 repeated 168
-toolroom-lathe-made	variant.small-tool-grinder.liveness	resolved 225 ambiguous 0 lost 0 pending 2 needs-rehearsal 39
+toolroom-lathe-made	variant.small-tool-grinder.liveness	resolved 237 ambiguous 0 lost 0 pending 2 needs-rehearsal 39
 toolroom-lathe-made	variant.small-tool-grinder.mass	381.484619 kg at 625.5535,98.5123,258.4645
 toolroom-lathe-made	variant.small-tool-grinder.needs-rehearsal.common-holder.carrier-tapped	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe-made	variant.small-tool-grinder.needs-rehearsal.common-holder.clamped	NeedsRehearsal(BooleanWithBase)
@@ -14226,7 +14226,7 @@ toolroom-lathe-made	variant.two-plane.body.solids	16
 toolroom-lathe-made	variant.two-plane.body.valid	true
 toolroom-lathe-made	variant.two-plane.body.volume	52834445.8638
 toolroom-lathe-made	variant.two-plane.fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.two-plane.fcstd.Assembly.FCStd.Document.xml	dc5ad739255dc0f6
+toolroom-lathe-made	variant.two-plane.fcstd.Assembly.FCStd.Document.xml	598e18ea13500c8a
 toolroom-lathe-made	variant.two-plane.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.two-plane.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.two-plane.fcstd.Assembly.FCStd.PlacementList10	e4bc59d9252bfa4d
@@ -14342,7 +14342,7 @@ toolroom-lathe-made	variant.two-plane.fcstd.cross-slide/Part.FCStd.socket_sectio
 toolroom-lathe-made	variant.two-plane.fcstd.cross-slide/Part.FCStd.socket_section.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe-made	variant.two-plane.fcstd.cross-slide/Part.FCStd.socket_section.Shape.brp	e9cd48c69be47971
 toolroom-lathe-made	variant.two-plane.fcstd.flush-table/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.two-plane.fcstd.flush-table/Part.FCStd.Document.xml	24f2a20639ecddc0
+toolroom-lathe-made	variant.two-plane.fcstd.flush-table/Part.FCStd.Document.xml	60a3a338e1923d1d
 toolroom-lathe-made	variant.two-plane.fcstd.flush-table/Part.FCStd.Part.Shape.Map.txt	fa6757e9b28742df
 toolroom-lathe-made	variant.two-plane.fcstd.flush-table/Part.FCStd.Part.Shape.brp	cca8a35c9628b777
 toolroom-lathe-made	variant.two-plane.fcstd.flush-table/Part.FCStd.StringHasher.Table.txt	96c2772b47074e36
@@ -14411,7 +14411,7 @@ toolroom-lathe-made	variant.two-plane.fcstd.flush-table/Part.FCStd.plate_outline
 toolroom-lathe-made	variant.two-plane.fcstd.flush-table/Part.FCStd.plate_outline.Shape.Map.txt	b224c5fbfef0d9db
 toolroom-lathe-made	variant.two-plane.fcstd.flush-table/Part.FCStd.plate_outline.Shape.brp	6b116c737d325ce0
 toolroom-lathe-made	variant.two-plane.fcstd.headstock/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.two-plane.fcstd.headstock/Part.FCStd.Document.xml	4094110e38741ffd
+toolroom-lathe-made	variant.two-plane.fcstd.headstock/Part.FCStd.Document.xml	97cdf57a733821cc
 toolroom-lathe-made	variant.two-plane.fcstd.headstock/Part.FCStd.Part.Shape.Map.txt	56f8cc86975fbd5d
 toolroom-lathe-made	variant.two-plane.fcstd.headstock/Part.FCStd.Part.Shape.brp	5e8905615df2ff0b
 toolroom-lathe-made	variant.two-plane.fcstd.headstock/Part.FCStd.StringHasher.Table.txt	4e2c2138dfd74f22
@@ -14473,7 +14473,7 @@ toolroom-lathe-made	variant.two-plane.fcstd.headstock/Part.FCStd.tail_cheek_outl
 toolroom-lathe-made	variant.two-plane.fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe-made	variant.two-plane.fcstd.headstock/Part.FCStd.tail_cheek_outline.Shape.brp	d2116eb15c430a60
 toolroom-lathe-made	variant.two-plane.fcstd.huron-base/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.two-plane.fcstd.huron-base/Part.FCStd.Document.xml	6af50b106a691b06
+toolroom-lathe-made	variant.two-plane.fcstd.huron-base/Part.FCStd.Document.xml	f736bb13d35243c6
 toolroom-lathe-made	variant.two-plane.fcstd.huron-base/Part.FCStd.Part.Shape.Map.txt	394896310ea380f2
 toolroom-lathe-made	variant.two-plane.fcstd.huron-base/Part.FCStd.Part.Shape.brp	b766a8def5027086
 toolroom-lathe-made	variant.two-plane.fcstd.huron-base/Part.FCStd.StringHasher.Table.txt	17afeff6abc87211
@@ -14647,7 +14647,7 @@ toolroom-lathe-made	variant.two-plane.fcstd.huron-swivel/Part.FCStd.tilt_cleared
 toolroom-lathe-made	variant.two-plane.fcstd.huron-swivel/Part.FCStd.tilt_cleared.Shape.brp	ca1c192a51593607
 toolroom-lathe-made	variant.two-plane.fcstd.huron-swivel/Part.FCStd.tilt_cleared.SuppressedShape.brp	cbf29ce484222325
 toolroom-lathe-made	variant.two-plane.fcstd.radford-holder/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.two-plane.fcstd.radford-holder/Part.FCStd.Document.xml	899effccfd47224a
+toolroom-lathe-made	variant.two-plane.fcstd.radford-holder/Part.FCStd.Document.xml	ea5d081c19bd609b
 toolroom-lathe-made	variant.two-plane.fcstd.radford-holder/Part.FCStd.Part.Shape.Map.txt	c7dba8a095709f8e
 toolroom-lathe-made	variant.two-plane.fcstd.radford-holder/Part.FCStd.Part.Shape.brp	2be44c4f66f82b45
 toolroom-lathe-made	variant.two-plane.fcstd.radford-holder/Part.FCStd.StringHasher.Table.txt	7189d74819470100
@@ -14685,7 +14685,7 @@ toolroom-lathe-made	variant.two-plane.fcstd.radford-holder/Part.FCStd.round_hole
 toolroom-lathe-made	variant.two-plane.fcstd.radford-holder/Part.FCStd.round_hole.Shape.Map.txt	aff3e6f3651fdb9a
 toolroom-lathe-made	variant.two-plane.fcstd.radford-holder/Part.FCStd.round_hole.Shape.brp	8247355fec198a4f
 toolroom-lathe-made	variant.two-plane.fcstd.rear-carriage/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.two-plane.fcstd.rear-carriage/Part.FCStd.Document.xml	aac3de17948b5edb
+toolroom-lathe-made	variant.two-plane.fcstd.rear-carriage/Part.FCStd.Document.xml	25c636e9eb14af41
 toolroom-lathe-made	variant.two-plane.fcstd.rear-carriage/Part.FCStd.Part.Shape.Map.txt	c3608c9589406af5
 toolroom-lathe-made	variant.two-plane.fcstd.rear-carriage/Part.FCStd.Part.Shape.brp	4b751e4d56cfe6b5
 toolroom-lathe-made	variant.two-plane.fcstd.rear-carriage/Part.FCStd.StringHasher.Table.txt	11e860519f776ac2
@@ -14860,7 +14860,7 @@ toolroom-lathe-made	variant.two-plane.fcstd.saddle/Part.FCStd.tongue_outline.Int
 toolroom-lathe-made	variant.two-plane.fcstd.saddle/Part.FCStd.tongue_outline.Shape.Map.txt	8e15a866c64d5977
 toolroom-lathe-made	variant.two-plane.fcstd.saddle/Part.FCStd.tongue_outline.Shape.brp	39cf8bec8fe1e3a0
 toolroom-lathe-made	variant.two-plane.fcstd.spindle/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.two-plane.fcstd.spindle/Part.FCStd.Document.xml	0ea4e44710818b11
+toolroom-lathe-made	variant.two-plane.fcstd.spindle/Part.FCStd.Document.xml	418133845a77d6cd
 toolroom-lathe-made	variant.two-plane.fcstd.spindle/Part.FCStd.Part.Shape.Map.txt	0ca2f5ceb3c4bd75
 toolroom-lathe-made	variant.two-plane.fcstd.spindle/Part.FCStd.Part.Shape.brp	3dfdcd9fe653e8fb
 toolroom-lathe-made	variant.two-plane.fcstd.spindle/Part.FCStd.StringHasher.Table.txt	0d34faa442420c18
@@ -15548,7 +15548,7 @@ toolroom-lathe-made	variant.two-plane.interference.table-1.rear-carriage-1	0.000
 toolroom-lathe-made	variant.two-plane.interference.table-1.rear-carriage-1.distance	5.2417 touching false
 toolroom-lathe-made	variant.two-plane.interference.table-1.rear-cassette-1	clear by bounds
 toolroom-lathe-made	variant.two-plane.kernel_budget	102/200 shared 0 repeated 56
-toolroom-lathe-made	variant.two-plane.liveness	resolved 225 ambiguous 0 lost 0 pending 2 needs-rehearsal 39
+toolroom-lathe-made	variant.two-plane.liveness	resolved 237 ambiguous 0 lost 0 pending 2 needs-rehearsal 39
 toolroom-lathe-made	variant.two-plane.mass	412.108678 kg at 649.3282,94.3274,272.2856
 toolroom-lathe-made	variant.two-plane.needs-rehearsal.common-holder.carrier-tapped	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe-made	variant.two-plane.needs-rehearsal.common-holder.clamped	NeedsRehearsal(BooleanWithBase)
