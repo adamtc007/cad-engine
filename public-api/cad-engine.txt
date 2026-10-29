@@ -240,6 +240,7 @@ pub cad_engine::api::outcome::BudgetFacts::kept: u32
 pub cad_engine::api::outcome::BudgetFacts::limit: u32
 pub cad_engine::api::outcome::BudgetFacts::repeated: u32
 pub cad_engine::api::outcome::BudgetFacts::shared: u32
+pub cad_engine::api::outcome::BudgetFacts::total: u32
 pub cad_engine::api::outcome::BudgetFacts::used: u32
 impl core::clone::Clone for cad_engine::api::outcome::BudgetFacts
 pub fn cad_engine::api::outcome::BudgetFacts::clone(&self) -> Self

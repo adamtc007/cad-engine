@@ -10,18 +10,3 @@ let cardinal-count 4 off             \ §5.8 the principal positions 0°, 90° (
 \ ---- §5.8 "a fully independent two-plane Huron-style carrier": the second swivel member, a block whose back takes the
 \ base's swivel face and whose side is the second swivel face, its axis square to the tilt's
 let swivel-block 160 mm              \ §5.8 the block's side, the swivel face's diameter ;; tbd (cad-core-027-R2 OQ2)
-
-\ ---- §6.1.1 "ER25, providing useful capacity up to a 16 mm nominal shank": the collet seat in the QSM spindle's end. The brief names
-\ the collet system, not its cone: the ER series' 16 deg included (8 deg a side), the seat's mouth Ø33 here (ER25's collet is
-\ about Ø32 over its taper), the 28.462 mm over which it narrows to Ø25 drawn in qsm-spindle.cad from these two.
-let er25-taper-dia Ø33 mm            \ §6.1.1 ;; tbd (cad-core-028 OQ)
-let er25-taper-angle 16 deg          \ §6.1.1 ;; tbd (cad-core-028 OQ)
-
-\ ---- §6.2.2 the grinder wheels "at the dressed radius": the large wheel (brief.cad's Ø100) and the mounted point (Ø10) as dressed, the
-\ working face of each at the gauge length. The brief states the nominal wheels, not what dressing leaves.
-let large-wheel-dressed Ø96 mm       \ §6.2.2 ;; tbd (cad-core-028 OQ)
-let small-wheel-dressed Ø9 mm        \ §6.2.2 ;; tbd (cad-core-028 OQ)
-
-\ ---- §3.3 Z2 "an independent Z2 axis": the rear carriage's travel along the bed, as Z1's is (brief.cad), the carriage 250 long on a bed of 1200.
-let z2-travel-from 600 mm            \ §3.3 the carriage's left end against the saddle's travel's end ;; tbd (cad-core-028 OQ)
-let z2-travel-to 950 mm              \ §3.3 to the bed's end (the carriage 250 long) ;; tbd (cad-core-028 OQ)

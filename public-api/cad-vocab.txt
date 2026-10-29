@@ -222,6 +222,10 @@ pub cad_vocab::api::check::ProblemKind::StaleReference::reference: alloc::string
 pub cad_vocab::api::check::ProblemKind::StaleReference::word: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::StrayDefinitionEnd
 pub cad_vocab::api::check::ProblemKind::StrayText(alloc::string::String)
+pub cad_vocab::api::check::ProblemKind::SupportMargin
+pub cad_vocab::api::check::ProblemKind::SupportMargin::at: alloc::string::String
+pub cad_vocab::api::check::ProblemKind::SupportMargin::instance: alloc::string::String
+pub cad_vocab::api::check::ProblemKind::SupportMargin::margin: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::TooManyInputs
 pub cad_vocab::api::check::ProblemKind::TooManyInputs::count: usize
 pub cad_vocab::api::check::ProblemKind::TooManyInputs::word: alloc::string::String

@@ -359,6 +359,8 @@ pub(crate) fn build(o: &Outcome) -> Value {
             "wall_clock_ms": o.liveness().wall_clock_ms,
         }),
         "kernel_budget": format!("{}/{}", o.budget().used, o.budget().limit),
+        // a design of alternatives spends the budget per variant; its total
+        "kernel_calls_design": o.budget().total,
         "shared_rounds": o.budget().shared,
         "repeated_rounds": o.budget().repeated,
         "kept_rounds": o.budget().kept,

@@ -442,6 +442,16 @@ pub enum ProblemKind {
         through: String,
         why: String,
     },
+    /// The carried centre of gravity outside the support polygon at a
+    /// position the build swept (brief §5.9.2; cad-core-027-R4 ruling OQ3):
+    /// a warning naming the instance, the position and the margin (mm, as
+    /// the build reported it), never a refusal — the owner holds the design
+    /// to the brief's "shall", and studies the design that breaks it.
+    SupportMargin {
+        instance: String,
+        at: String,
+        margin: String,
+    },
 }
 
 /// A mate or a ground refused, as a problem: what was refused (`mate
@@ -541,6 +551,7 @@ impl ProblemKind {
             // rule 11: a long definition is factored, but the source is sound
             ProblemKind::LongDefinition { .. } => "W0003",
             ProblemKind::LibraryWarnings { .. } => "W0004",
+            ProblemKind::SupportMargin { .. } => "W0005",
             // the checker's red pencil: a warning, its own letter
             ProblemKind::OffSheet { .. } => "C0089",
             ProblemKind::Mate { code, .. } => code,
@@ -559,6 +570,7 @@ impl ProblemKind {
         match self {
             ProblemKind::LongDefinition { .. }
             | ProblemKind::LibraryWarnings { .. }
+            | ProblemKind::SupportMargin { .. }
             | ProblemKind::Unpredicted { .. }
             | ProblemKind::NearDuplicate { .. } => DiagnosticSeverity::Warning,
             // not an error: the word waits for the kernel to say what the word before it made
@@ -837,6 +849,13 @@ impl ProblemKind {
                     each.join(", ")
                 )
             }
+            ProblemKind::SupportMargin {
+                instance,
+                at,
+                margin,
+            } => format!(
+                "what `{instance}` carries stands with its centre of gravity {margin} mm outside the support polygon at {at} (brief §5.9.2): a warning, not a refusal"
+            ),
             ProblemKind::NestedDefinition => "definitions do not nest".to_owned(),
             ProblemKind::StrayDefinitionEnd => "`;` with no definition open".to_owned(),
             ProblemKind::UnterminatedDefinition => "definition has no closing `;`".to_owned(),

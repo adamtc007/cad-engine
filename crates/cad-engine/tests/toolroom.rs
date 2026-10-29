@@ -608,6 +608,13 @@ fn the_briefs_figures_are_in_brief_cad_alone() {
         "common-stack-z",
         "tcp-gauge-length",
         "qsm-tcp-offset",
+        // the T7.4 figures, ruled guesses (cad-core-028 ruling OQ4; A17)
+        "er25-taper-dia",
+        "er25-taper-angle",
+        "large-wheel-dressed",
+        "small-wheel-dressed",
+        "z2-travel-from",
+        "z2-travel-to",
     ] {
         assert!(brief.contains(&format!("let {name} ")), "{name}");
     }
@@ -617,6 +624,9 @@ fn the_briefs_figures_are_in_brief_cad_alone() {
         !lacking.contains("tilt-clamp")
             && !lacking.contains("stack-z")
             && !lacking.contains("tcp-")
+            && !lacking.contains("er25-")
+            && !lacking.contains("-dressed")
+            && !lacking.contains("z2-travel")
     );
     for e in std::fs::read_dir(&dir).unwrap() {
         let p = e.unwrap().path();
@@ -938,43 +948,41 @@ fn the_qsm_cassettes_gearbox_is_a_ratio_train_through_the_gear_row() {
     assert_eq!(seat.kind, "taper");
 }
 
-/// T7.4 step 3 (brief §5.8, §6.2.2): the cassette slot — the powered carrier
-/// grounded, one cassette in its receiver — has the QSM and the two grinders
-/// as variants, each owning its transform to the common TCP: every cassette's
-/// frames (from its spindle bore and the cassette face at the gauge length;
-/// the grinders' also from the working face of the wheel or the point) are
-/// the carrier's `tcp`, to 1e-9 mm. The grinders' belts: 1:1 and 3:1 by the
-/// pulleys' pitch circles; nothing interferes; every part has its density.
+/// T7.4 step 3 (brief §5.8, §6.2.2): the QSM and the two grinders are
+/// alternatives in the powered carrier's receiver, each owning its transform
+/// to the common TCP: every cassette's frames (from its spindle bore and the
+/// cassette face at the gauge length; the grinders' also from the working
+/// face of the wheel or the point) are the carrier's `tcp`, to 1e-9 mm. The
+/// grinders' belts: 1:1 and 3:1 by the pulleys' pitch circles; the cassette
+/// interferes with nothing. T7.5 step 0: the slot was a file of its own
+/// while the budget was the design's; the variants are the machine's now.
 #[test]
-fn the_cassette_slot_has_three_variants_each_resolving_to_the_common_tcp() {
-    let path = Path::new("../../examples").join("toolroom-lathe/cassette-slot.cad");
-    let out = Path::new("target/engine-out/toolroom/cassette-slot");
+fn the_cassettes_are_variants_of_the_machine_each_resolving_to_the_common_tcp() {
+    let path = Path::new("../../examples").join("toolroom-lathe/toolroom-lathe-made.cad");
+    let out = Path::new("target/engine-out/toolroom/cassettes");
     let _ = std::fs::remove_dir_all(out);
     let o = build_file(&path, out);
-    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
-    let names: Vec<&str> = o.variants().iter().map(|(n, _)| n.as_str()).collect();
-    assert_eq!(names, ["qsm", "large-wheel-grinder", "small-tool-grinder"]);
     let want = [
         (
-            "qsm",
+            "centre",
+            "qsm-1",
             &["qsm-tcp"][..],
-            24.7444,
             "by -1.5 per turn of qsm-1's counter-1",
         ),
         (
             "large-wheel-grinder",
+            "large-wheel-1",
             &["lw-tcp", "lw-tool"][..],
-            28.5860,
             "by 1 per turn of large-wheel-1's spindle-1",
         ),
         (
             "small-tool-grinder",
+            "small-tool-1",
             &["st-tcp", "st-tool"][..],
-            25.9009,
             "by 0.3333333333333333 per turn of small-tool-1's spindle-1",
         ),
     ];
-    for (name, frames, kg, belt) in want {
+    for (name, cassette, frames, belt) in want {
         let v = &o.variants().iter().find(|(n, _)| n == name).unwrap().1;
         let a = v.assembly().expect("the variant's facts");
         let tcp = a.frames.iter().find(|f| f.name == "tcp").unwrap();
@@ -992,13 +1000,12 @@ fn the_cassette_slot_has_three_variants_each_resolving_to_the_common_tcp() {
             }
         }
         assert!(
-            a.interference.iter().all(|i| !i.interferes),
+            a.interference
+                .iter()
+                .all(|i| !i.interferes || (i.a != cassette && i.b != cassette)),
             "{name}: {:?}",
             a.interference
         );
-        assert!(a.massless.is_empty(), "{name}: {:?}", a.massless);
-        let m = a.mass.expect("a mass at the stated density");
-        assert!((m.kg - kg).abs() < 1e-3, "{name}: {m:?}");
         let lines: Vec<String> = a.dof.nested.iter().map(|l| l.line()).collect();
         assert!(lines.iter().any(|l| l.contains(belt)), "{name}: {lines:?}");
     }
@@ -1016,7 +1023,15 @@ fn z2_takes_a_centre_or_a_die_head_on_the_spindles_centre_line_and_travels() {
     let _ = std::fs::remove_dir_all(out);
     let o = build_file(&path, out);
     let names: Vec<&str> = o.variants().iter().map(|(n, _)| n.as_str()).collect();
-    assert_eq!(names, ["centre", "die-head"]);
+    assert_eq!(
+        names,
+        [
+            "centre",
+            "die-head",
+            "large-wheel-grinder",
+            "small-tool-grinder"
+        ]
+    );
     let pair = |a: &str, b: &str| (a.to_owned(), b.to_owned());
     for (name, v) in o.variants() {
         let a = v.assembly().expect("the variant's facts");
@@ -1100,19 +1115,68 @@ fn z2_takes_a_centre_or_a_die_head_on_the_spindles_centre_line_and_travels() {
 /// carrier and the cassette), the tilt, and Z2 (the carriage and its
 /// cassette). The margin is the distance of the carried centre inside the
 /// support polygon, as a number per position; negative is outside.
+///
+/// T7.5 step 0: the cassette slot's variants are the made file's (the QSM
+/// with the centre the reference; the die head; each grinder), each built on
+/// a kernel budget of its own (cad-core-028 ruling OQ3) and the design's
+/// total reported beside; a margin outside the polygon is a W0005 warning
+/// naming the instance, the position and the margin (cad-core-027-R4 ruling
+/// OQ3), never a refusal.
 #[test]
 fn the_whole_machines_mass_and_the_margins_are_numbers_per_position() {
     let path = Path::new("../../examples").join("toolroom-lathe/toolroom-lathe-made.cad");
     let out = Path::new("target/engine-out/toolroom/whole-mass");
     let _ = std::fs::remove_dir_all(out);
     let o = build_file(&path, out);
-    // (variant, whole kg, Z2's carried kg, Z2's margins at 600 and 950)
+    assert_ne!(o.status(), Status::Failed, "{:?}", o.failures());
+    // (variant, whole kg, Z1's kg and margins at 300 and 900, the tilt's kg and
+    // margin at both ends, Z2's kg and margins at 600 and 950)
     let want = [
-        ("centre", 380.3281, 35.4200, 39.4844, 20.0699),
-        ("die-head", 379.9835, 35.0754, 39.0943, 19.6798),
+        (
+            "centre", 380.3281, 137.1747, 77.5739, 44.2919, 33.9942, -63.0673, 35.4200, 39.4844,
+            20.0699,
+        ),
+        (
+            "die-head", 379.9835, 137.1747, 77.5739, 44.2919, 33.9942, -63.0673, 35.0754, 39.0943,
+            19.6798,
+        ),
+        (
+            "large-wheel-grinder",
+            384.1697,
+            141.0163,
+            72.0128,
+            38.7308,
+            37.8358,
+            -76.0115,
+            35.4200,
+            39.4844,
+            20.0699,
+        ),
+        (
+            "small-tool-grinder",
+            381.4846,
+            138.3312,
+            76.5420,
+            43.2600,
+            35.1507,
+            -64.5898,
+            35.4200,
+            39.4844,
+            20.0699,
+        ),
     ];
-    for (name, whole, z2_kg, z2_near, z2_far) in want {
+    assert_eq!(o.variants().len(), want.len());
+    let mut total = 0;
+    for (name, whole, z1_kg, z1_near, z1_far, tilt_kg, tilt_margin, z2_kg, z2_near, z2_far) in want
+    {
         let v = &o.variants().iter().find(|(n, _)| n == name).unwrap().1;
+        // each variant its own build, within a budget of its own
+        let b = v.budget();
+        assert!(
+            b.used > 0 && b.used <= b.limit && b.limit == 200,
+            "{name}: {b:?}"
+        );
+        total += b.used;
         let a = v.assembly().expect("the variant's facts");
         assert!(a.massless.is_empty(), "{name}: {:?}", a.massless);
         assert!(
@@ -1132,42 +1196,51 @@ fn the_whole_machines_mass_and_the_margins_are_numbers_per_position() {
                 "{name}: {t:?}"
             );
         }
-        // Z1: 137.175 kg, the centre 87.49 in y and 365.74 high at both ends; inside the bed's hull
-        for (x, margin) in [(300.0, 77.5739), (900.0, 44.2919)] {
-            let t = at("saddle-1", x);
+        for (who, kg, ends) in [
+            ("saddle-1", z1_kg, [(300.0, z1_near), (900.0, z1_far)]),
+            (
+                "huron-output-1",
+                tilt_kg,
+                [(0.0, tilt_margin), (90.0, tilt_margin)],
+            ),
+            (
+                "rear-carriage-1",
+                z2_kg,
+                [(600.0, z2_near), (950.0, z2_far)],
+            ),
+        ] {
+            for (x, margin) in ends {
+                let t = at(who, x);
+                assert!((t.carried.unwrap().kg - kg).abs() < 1e-3, "{name}: {t:?}");
+                assert!(
+                    (t.support_margin.unwrap() - margin).abs() < 1e-3,
+                    "{name}: {t:?}"
+                );
+            }
+        }
+        // the tilt's two ends outside the clamped footprint: a warning each,
+        // naming the instance, the position and the margin; nothing else warns so
+        let warned: Vec<String> = v
+            .problems()
+            .iter()
+            .filter(|p| p.kind.code() == "W0005")
+            .map(|p| p.kind.message())
+            .collect();
+        assert_eq!(warned.len(), 2, "{name}: {warned:?}");
+        for (w, deg) in warned.iter().zip(["0", "90"]) {
             assert!(
-                (t.carried.unwrap().kg - 137.1747).abs() < 1e-3,
-                "{name}: {t:?}"
-            );
-            assert!(
-                (t.support_margin.unwrap() - margin).abs() < 1e-3,
-                "{name}: {t:?}"
+                w.contains("`huron-output-1`")
+                    && w.contains(&format!("at {deg} of its travel"))
+                    && w.contains(&format!("{:.4} mm outside", -tilt_margin)),
+                "{name}: {w}"
             );
         }
-        // the tilt, at both positions: 33.994 kg, 63.067 mm outside the clamped footprint
-        for deg in [0.0, 90.0] {
-            let t = at("huron-output-1", deg);
-            assert!(
-                (t.carried.unwrap().kg - 33.9942).abs() < 1e-3,
-                "{name}: {t:?}"
-            );
-            assert!(
-                (t.support_margin.unwrap() + 63.0673).abs() < 1e-3,
-                "{name}: {t:?}"
-            );
-        }
-        for (x, margin) in [(600.0, z2_near), (950.0, z2_far)] {
-            let t = at("rear-carriage-1", x);
-            assert!(
-                (t.carried.unwrap().kg - z2_kg).abs() < 1e-3,
-                "{name}: {t:?}"
-            );
-            assert!(
-                (t.support_margin.unwrap() - margin).abs() < 1e-3,
-                "{name}: {t:?}"
-            );
-        }
+        assert!(v.problems().iter().all(|p| !p.is_error()), "{name}");
     }
+    // the design's total beside: more than one variant's budget, which is
+    // why the budget is per variant
+    assert_eq!(o.budget().total, total);
+    assert!(total > 200, "{total}");
 }
 
 /// T7.4 step 6: the cassettes and the rear carriage have their sheets — the

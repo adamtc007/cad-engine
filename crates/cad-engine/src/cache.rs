@@ -5,7 +5,9 @@
 //! Every build has a budget: 200 kernel calls by default, 50 while it
 //! rehearses at choice points, either overridden by `CAD_REHEARSAL_BUDGET`
 //! or `build_file_within`; it is always reported as used/limit, and past it
-//! the build fails saying so. A run is kept by its key, the BLAKE3 hash of
+//! the build fails saying so. A design of alternatives spends it per variant
+//! (cad-core-028 ruling OQ3): each variant is its own build with its own
+//! document and its own budget, and the design's total is reported beside. A run is kept by its key, the BLAKE3 hash of
 //! the lowered body (or assembly), itself a function of the board's content
 //! hashes, with the substrate's schema hash it ran on (V&S DAG requirements,
 //! content addressing; cad-asm-001 ruling 8), and the directory it wrote its
@@ -70,6 +72,9 @@ pub(crate) const REHEARSAL_BUDGET: u32 = 50;
 /// from earlier runs, and the runs themselves.
 pub(crate) struct Budget {
     used: Cell<u32>,
+    /// The calls made before the variant being built began (0 for a design
+    /// of no alternatives): the budget is spent per variant.
+    base: Cell<u32>,
     explicit: Option<u32>,
     rehearsing: Cell<bool>,
     exceeded: Cell<bool>,
@@ -102,6 +107,7 @@ impl Budget {
         let store = Store::from_env();
         Budget {
             used: Cell::new(0),
+            base: Cell::new(0),
             explicit,
             rehearsing: Cell::new(false),
             exceeded: Cell::new(false),
@@ -230,9 +236,27 @@ impl Budget {
         })
     }
 
-    /// The calls made, and the most allowed.
+    /// The calls made by the variant being built (the build, where it has
+    /// none), and the most allowed.
     pub(crate) fn used(&self) -> (u32, u32) {
-        (self.used.get(), self.limit())
+        (self.spent(), self.limit())
+    }
+
+    /// The calls made by the variant being built.
+    fn spent(&self) -> u32 {
+        self.used.get().saturating_sub(self.base.get())
+    }
+
+    /// The calls made by the whole design, every variant's.
+    pub(crate) fn total(&self) -> u32 {
+        self.used.get()
+    }
+
+    /// The next variant begins: its calls are counted from here, against a
+    /// budget of its own.
+    pub(crate) fn begin_variant(&self) {
+        self.base.set(self.used.get());
+        self.exceeded.set(false);
     }
 
     /// Whether a call was refused for the budget.
@@ -590,7 +614,7 @@ impl Counted<'_> {
                     f.set_modified(std::time::SystemTime::now()).ok();
                 }
                 // the call counts as made: the budget is the same warm or cold
-                if self.budget.used.get() >= self.budget.limit() {
+                if self.budget.spent() >= self.budget.limit() {
                     self.budget.exceeded.set(true);
                     return Err(RunError::Incomplete(
                         "the kernel-call budget is spent".to_owned(),
@@ -612,7 +636,7 @@ impl Counted<'_> {
             });
             return Ok(kept.report);
         }
-        if self.budget.used.get() >= self.budget.limit() {
+        if self.budget.spent() >= self.budget.limit() {
             self.budget.exceeded.set(true);
             return Err(RunError::Incomplete(
                 "the kernel-call budget is spent".to_owned(),

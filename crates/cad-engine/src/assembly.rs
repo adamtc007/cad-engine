@@ -394,7 +394,12 @@ pub(crate) fn build(
         kernel: kernel_facts,
         density: None,
         features: Vec::new(),
-        problems: rep.problems().to_vec(),
+        problems: rep
+            .problems()
+            .iter()
+            .cloned()
+            .chain(margin_warnings(assembly.as_ref(), source))
+            .collect(),
         unpredicted: rep.unpredicted(),
         settled: rep.settled().to_vec(),
         errored: rep.errored().to_vec(),
@@ -689,6 +694,43 @@ fn names_taken(first: &Checked, sources: &BTreeMap<String, String>) -> Vec<Probl
                     at,
                 },
                 loc: pf.loc(),
+            })
+        })
+        .collect()
+}
+
+/// A warning for each end of a travel where what the freedom carries
+/// stands with its centre of gravity outside the support polygon (brief
+/// §5.9.2; cad-core-027-R4 ruling OQ3: W0005, never a refusal), at the line
+/// that names the instance.
+fn margin_warnings(assembly: Option<&AssemblyFacts>, source: &str) -> Vec<Problem> {
+    let Some(a) = assembly else {
+        return Vec::new();
+    };
+    let named = labels(source);
+    a.travel
+        .iter()
+        .filter_map(|t| {
+            let margin = t.support_margin.filter(|m| *m < 0.0)?;
+            let loc = named
+                .iter()
+                .find(|(n, _, what)| *n == t.instance && what == "instance")
+                .map_or(
+                    Loc {
+                        line: 0,
+                        col: 0,
+                        end_line: 0,
+                        end_col: 0,
+                    },
+                    |(_, l, _)| *l,
+                );
+            Some(Problem {
+                kind: ProblemKind::SupportMargin {
+                    instance: t.instance.clone(),
+                    at: format!("{} of its travel", t.at),
+                    margin: format!("{:.4}", -margin),
+                },
+                loc,
             })
         })
         .collect()

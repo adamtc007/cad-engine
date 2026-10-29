@@ -1,7 +1,7 @@
 \ The toolroom lathe from its made skeleton parts (T7.0a step 3, cad-core-023): the same mates as toolroom-lathe.cad,
 \ on the part files of step 2 where one exists (a mate on a tbd part places nothing and removes no freedom, so the
-\ moves of §5.8, §5.9.2 and the mobility need made parts). The main drive, the rear cassette and the two grinder
-\ cassettes stay tbd. Frame: the bed's. The checks and sheets the brief's shall-statements ask for follow the mates.
+\ moves of §5.8, §5.9.2 and the mobility need made parts). The main drive stays tbd; the cassettes and the rear
+\ cassettes are variants (T7.4; T7.5 step 0). Frame: the bed's. The checks and sheets the brief's shall-statements ask for follow the mates.
 library "brief.cad"                                                        ( -- )
 library "lacking.cad"                                                      ( -- )
 part "bed.cad" :as bed                                                     ( -- part )
@@ -16,6 +16,8 @@ part "huron-base.cad" :as huron-base                                       ( -- 
 part "huron-output.cad" :as huron-output                                   ( -- part )
 part "powered-carrier.cad" :as powered-carrier                             ( -- part )
 part "qsm-cassette.cad" :as qsm-cassette                                   ( -- part )
+part "large-wheel-cassette.cad" :as large-wheel-cassette                   ( -- part )
+part "small-tool-cassette.cad" :as small-tool-cassette                     ( -- part )
 part "rear-carriage.cad" :as rear-carriage                                 ( -- part )
 tbd part :as main-drive :envelope main-drive-length main-drive-width main-drive-height ( -- part )
 main-drive expose :kind face :as mount-foot                                ( part -- interface )
@@ -82,12 +84,38 @@ huron-output-1 place :travel tilt-radial tilt-axial                         ( in
 powered-carrier instance :as carrier-1                                     ( part -- instance )
 carrier-1.huron-face huron-output-1.carrier-face mate :as carrier-on-huron ( interface interface -- )
 carrier-1.huron-bolts huron-output-1.carrier-bolts mate :as carrier-bolted ( interface interface -- )
-qsm-cassette instance :as qsm-1                                            ( part -- instance )
-qsm-1.register carrier-1.receiver-register mate :as qsm-registered ( interface interface -- )
-qsm-1.cassette-face carrier-1.receiver-face mate :as qsm-seated            ( interface interface -- )
 \ ;; REFUSED C0069 (taper-in-taper + face + bolt circle, 12 on one pair): qsm-1.retention carrier-1.receiver-retention
 \ ;;      mate :as qsm-retained — §5.9 "high-force axial retention" is a clamp, not a location.
-\ ;; GAP: variant :as large-wheel / :as small-tool — §6.2.2 the grinder cassettes in the same receiver (`variant`).
+
+\ The configurations (cad-core-028 ruling OQ5, the sheet-set shape): the reference is the QSM cassette in the receiver and
+\ the centre on Z2 (`centre`); each other variant is named by what it changes from it — the die head on Z2 (`die-head`), a
+\ grinder cassette in the receiver (`large-wheel-grinder`, `small-tool-grinder`, §6.2.2). Each builds on a kernel budget of its own (ruling
+\ OQ3). Each cassette owns its frame from its spindle to the common TCP (§5.8): equal to the carrier's `tcp` where it sits.
+variant :as centre                                                         ( -- )
+qsm-cassette instance :as qsm-1                                            ( part -- instance )
+qsm-1.register carrier-1.receiver-register mate :as qsm-registered         ( interface interface -- )
+qsm-1.cassette-face carrier-1.receiver-face mate :as qsm-seated            ( interface interface -- )
+qsm-1.spindle-seat qsm-1.cassette-face frame-at :offset qsm-tcp-offset :as qsm-tcp   ( interface interface -- )
+
+variant :as die-head                                                       ( -- )
+qsm-cassette instance :as qsm-1                                            ( part -- instance )
+qsm-1.register carrier-1.receiver-register mate :as qsm-registered         ( interface interface -- )
+qsm-1.cassette-face carrier-1.receiver-face mate :as qsm-seated            ( interface interface -- )
+qsm-1.spindle-seat qsm-1.cassette-face frame-at :offset qsm-tcp-offset :as qsm-tcp   ( interface interface -- )
+
+variant :as large-wheel-grinder                                            ( -- )
+large-wheel-cassette instance :as large-wheel-1                            ( part -- instance )
+large-wheel-1.register carrier-1.receiver-register mate :as lw-registered  ( interface interface -- )
+large-wheel-1.cassette-face carrier-1.receiver-face mate :as lw-seated     ( interface interface -- )
+large-wheel-1.spindle-seat large-wheel-1.cassette-face frame-at :offset qsm-tcp-offset :as lw-tcp   ( interface interface -- )
+large-wheel-1.spindle-seat large-wheel-1.working-face frame-at :as lw-tool ( interface interface -- )
+
+variant :as small-tool-grinder                                            ( -- )
+small-tool-cassette instance :as small-tool-1                              ( part -- instance )
+small-tool-1.register carrier-1.receiver-register mate :as st-registered   ( interface interface -- )
+small-tool-1.cassette-face carrier-1.receiver-face mate :as st-seated      ( interface interface -- )
+small-tool-1.spindle-seat small-tool-1.cassette-face frame-at :offset qsm-tcp-offset :as st-tcp     ( interface interface -- )
+small-tool-1.spindle-seat small-tool-1.working-face frame-at :as st-tool   ( interface interface -- )
 
 \ Z2.
 rear-carriage instance :as rear-carriage-1                                 ( part -- instance )
@@ -95,8 +123,21 @@ rear-carriage-1 place :at rear-carriage-x 0 mm 210 mm :travel z2-travel-from z2-
 rear-carriage-1.on-way bed-1.rear-way mate :as z2-on-way                   ( interface interface -- )
 rear-carriage-1.tongue-side bed-1.rear-way-side mate :as z2-on-rail        ( interface interface -- )
 
-\ §3.3 the rear carriage's cassettes are alternatives in its vertical seat (T7.4 step 4): a centre, a die head.
+\ §3.3 the rear carriage's cassettes are alternatives in its vertical seat (T7.4 step 4): a centre, a die head; the centre in
+\ every configuration but `die-head`.
 variant :as centre                                                         ( -- )
+rear-centre instance :as rear-cassette-1                                   ( part -- instance )
+rear-cassette-1.seat rear-carriage-1.cassette-seat mate :as rear-cassette-seated  ( interface interface -- )
+rear-cassette-1.clamps rear-carriage-1.cassette-clamps mate :as rear-cassette-clamped  ( interface interface -- )
+rear-cassette-1.tool-body rear-cassette-1.tool-face frame-at :as z2-tool       ( interface interface -- )
+
+variant :as large-wheel-grinder                                            ( -- )
+rear-centre instance :as rear-cassette-1                                   ( part -- instance )
+rear-cassette-1.seat rear-carriage-1.cassette-seat mate :as rear-cassette-seated  ( interface interface -- )
+rear-cassette-1.clamps rear-carriage-1.cassette-clamps mate :as rear-cassette-clamped  ( interface interface -- )
+rear-cassette-1.tool-body rear-cassette-1.tool-face frame-at :as z2-tool       ( interface interface -- )
+
+variant :as small-tool-grinder                                            ( -- )
 rear-centre instance :as rear-cassette-1                                   ( part -- instance )
 rear-cassette-1.seat rear-carriage-1.cassette-seat mate :as rear-cassette-seated  ( interface interface -- )
 rear-cassette-1.clamps rear-carriage-1.cassette-clamps mate :as rear-cassette-clamped  ( interface interface -- )
@@ -111,10 +152,9 @@ rear-cassette-1.tool-body rear-cassette-1.tool-face frame-at :as z2-tool       (
 \ ==== the moves the brief's shall-statements ask for.
 \ §5.8 "each cartridge shall therefore own the transformation from its internal spindle geometry to the common external TCP":
 \ the carrier's TCP from its receiver (the register's axis meets the receiver face; the gauge length out along the face's
-\ normal) and the QSM's from its own (the spindle bore's axis meets the cassette face; the gauge length in, against the
-\ face's normal, which points into the carrier) — the two frames are one point where the cassette sits in the receiver.
+\ normal) and each cassette's from its own (the spindle bore's axis meets the cassette face; the gauge length in, against the
+\ face's normal, which points into the carrier: in its variant's block above) — one point where the cassette sits.
 carrier-1.receiver-register carrier-1.receiver-face frame-at :offset tcp-gauge-length :as tcp          ( interface interface -- )
-qsm-1.spindle-seat qsm-1.cassette-face frame-at :offset qsm-tcp-offset :as qsm-tcp                    ( interface interface -- )
 \ §5.8 "the common TCP should lie at, or close to, the intersection of the articulation axes": the articulation's axes
 \ as frames at their pivots (the tilt's on the swivel face; the table's on its seat), the spindle's centre line (M5).
 huron-base-1.tilt-axis huron-base-1.swivel-face frame-at :as tilt                                       ( interface interface -- )

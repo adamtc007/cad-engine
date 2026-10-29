@@ -677,6 +677,9 @@ pub struct BudgetFacts {
     /// Rounds answered from a run an earlier build kept on disk
     /// (`CAD_RUN_CACHE=on`).
     pub kept: u32,
+    /// The design's kernel calls: every variant's where it has them (each
+    /// spends `limit` of its own, cad-core-028 ruling OQ3), else `used`.
+    pub total: u32,
 }
 
 /// What rehearsal did at a design's choice points (V&S: Planning and

@@ -167,3 +167,18 @@ let tcp-gauge-length 220 mm          \ §5.8 the cassette face to the tool point
 let qsm-tcp-offset -220 mm           \ ;; derived: −tcp-gauge-length (against the cassette face's normal) ;; tbd A15
 
 let steel-density 7800 kg/m3         \ §5.9.2 the GA notes' 7.8 g/cm3, taken for the carried parts ;; tbd A16 (cad-core-027-R4 OQ1 ruled)
+
+\ ---- §6.1.1 "ER25, providing useful capacity up to a 16 mm nominal shank": the collet seat in the QSM spindle's end. The brief names
+\ the collet system, not its cone: the ER series' 16 deg included (8 deg a side), the seat's mouth Ø33 here (ER25's collet is
+\ about Ø32 over its taper), the 28.462 mm over which it narrows to Ø25 drawn in qsm-spindle.cad from these two.
+let er25-taper-dia Ø33 mm            \ §6.1.1 ;; tbd A17 (cad-core-028 OQ4 ruled as guessed)
+let er25-taper-angle 16 deg          \ §6.1.1 ;; tbd A17 (cad-core-028 OQ4 ruled as guessed)
+
+\ ---- §6.2.2 the grinder wheels "at the dressed radius": the large wheel (brief.cad's Ø100) and the mounted point (Ø10) as dressed, the
+\ working face of each at the gauge length. The brief states the nominal wheels, not what dressing leaves.
+let large-wheel-dressed Ø96 mm       \ §6.2.2 ;; tbd A17 (cad-core-028 OQ4 ruled as guessed)
+let small-wheel-dressed Ø9 mm        \ §6.2.2 ;; tbd A17 (cad-core-028 OQ4 ruled as guessed)
+
+\ ---- §3.3 Z2 "an independent Z2 axis": the rear carriage's travel along the bed, as Z1's is (brief.cad), the carriage 250 long on a bed of 1200.
+let z2-travel-from 600 mm            \ §3.3 the carriage's left end against the saddle's travel's end ;; tbd A17 (cad-core-028 OQ4 ruled as guessed)
+let z2-travel-to 950 mm              \ §3.3 to the bed's end (the carriage 250 long) ;; tbd A17 (cad-core-028 OQ4 ruled as guessed)

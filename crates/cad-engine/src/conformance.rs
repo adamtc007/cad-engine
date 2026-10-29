@@ -918,6 +918,13 @@ pub fn conformance_facts(o: &Outcome, out: &Path) -> ConformanceFacts {
     // a design of alternatives (`variant`, T7.2): each variant's facts under
     // its name, built where it was, its bill named by it
     let (mut predicted, mut settled, mut contradicted) = (predicted, settled, contradicted);
+    if !o.variants().is_empty() {
+        // each variant spends a budget of its own; the design's total beside
+        f.insert(
+            "kernel_budget.design".to_owned(),
+            o.budget().total.to_string(),
+        );
+    }
     for (name, v) in o.variants() {
         let vf = conformance_facts(v, &out.join(format!("variant-{name}")));
         for (k, value) in vf.facts {

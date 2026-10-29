@@ -126,6 +126,8 @@ fn design(
             .iter()
             .map(|(name, src)| {
                 let dir = out_dir.join(format!("variant-{name}"));
+                // each variant is its own build, with its own budget
+                budget.begin_variant();
                 (name.clone(), alternative(src, base, kernel, &dir, budget))
             })
             .collect();
@@ -157,6 +159,8 @@ fn design(
                 }),
         );
         o.variants = std::mem::take(&mut built);
+        // the design's kernel calls, every variant's, beside each one's own
+        o.budget.total = budget.total();
         return o;
     }
     alternative(source, base, kernel, out_dir, budget)
@@ -202,6 +206,7 @@ fn alternative(
         shared,
         repeated,
         kept: budget.kept(),
+        total: used,
     };
     // the liveness ledger: its own, and an assembly's parts' (put there by
     // the assembly's build), with the whole build's kernel calls and time
