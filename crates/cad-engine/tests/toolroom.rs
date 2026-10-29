@@ -234,7 +234,7 @@ fn the_spindle_nose_is_a_d1_3_taper_resolved_on_its_cone() {
 fn the_receiver_and_the_cassettes_register_are_tapers() {
     for (file, name) in [
         ("toolroom-lathe/carrier-body.cad", "receiver-register"),
-        ("toolroom-lathe/qsm-cassette.cad", "register"),
+        ("toolroom-lathe/qsm-housing.cad", "register"),
     ] {
         let path = Path::new("../../examples").join(file);
         let out = Path::new("target/engine-out").join(file.trim_end_matches(".cad"));
@@ -740,30 +740,30 @@ fn the_carried_centre_of_gravity_is_swept_over_the_tilts_travel_against_the_clam
         assert!(t.not_swept.is_none(), "{t:?}");
         let m = t.carried.expect("a mass fact at each position");
         assert!(t.carried_massless.is_empty(), "{t:?}");
-        // the output body, the carrier's body and motor, the cassette
-        assert!((m.kg - 37.6067).abs() < 1e-3, "{m:?}");
+        // the output body, the carrier's body and motor, the cassette (its housing, cavity cut, and the three gearbox shafts: T7.4 step 2)
+        assert!((m.kg - 33.9942).abs() < 1e-3, "{m:?}");
         // the clamped faces: the Huron base's footprint, 80 x 90 on footprint 2
         assert_eq!(
             t.support,
             [[760.0, 75.0], [840.0, 75.0], [840.0, 165.0], [760.0, 165.0]]
         );
-        // the turn about y moves the centre round the tilt axis (37.12 mm off it at both
-        // positions) and leaves its y: outside the polygon by 74.98 mm in -y, at both
+        // the turn about y moves the centre round the tilt axis (41.16 mm off it at both
+        // positions) and leaves its y: outside the polygon by 63.07 mm in -y, at both
         let off = (0..3)
             .filter(|k| *k != 1)
             .map(|k| (m.centre[k] - tilt.origin[k]).powi(2))
             .sum::<f64>()
             .sqrt();
-        assert!((off - 37.1219).abs() < 1e-3, "{off}");
-        assert!((m.centre[1] - 0.0213).abs() < 1e-3, "{m:?}");
+        assert!((off - 41.1612).abs() < 1e-3, "{off}");
+        assert!((m.centre[1] - 11.9327).abs() < 1e-3, "{m:?}");
         let margin = t.support_margin.unwrap();
-        assert!((margin + 74.9787).abs() < 1e-3, "{margin}");
+        assert!((margin + 63.0673).abs() < 1e-3, "{margin}");
     }
-    // radial (0 deg): the centre 37.12 out along +x of the axis; axial (90 deg): 37.12 down
+    // radial (0 deg): the centre 41.16 out along +x of the axis; axial (90 deg): 41.16 down
     let (at0, at90) = (ends[0].carried.unwrap(), ends[1].carried.unwrap());
-    assert!((at0.centre[0] - tilt.origin[0] - 37.1219).abs() < 1e-3);
+    assert!((at0.centre[0] - tilt.origin[0] - 41.1612).abs() < 1e-3);
     assert!(
-        (at90.centre[2] - tilt.origin[2] + 37.1219).abs() < 1e-3,
+        (at90.centre[2] - tilt.origin[2] + 41.1612).abs() < 1e-3,
         "{at90:?}"
     );
 }
@@ -884,4 +884,55 @@ fn no_toolroom_file_draws_a_hole_at_a_seven_figure_literal() {
     let lacking = std::fs::read_to_string(dir.join("lacking.cad")).unwrap_or_default();
     assert!(brief.contains("let steel-density 7800 kg/m3") && brief.contains("tbd A16"));
     assert!(!lacking.contains("steel-density"));
+}
+
+/// T7.4 step 2 (brief §6.1, §6.1.2): the QSM Mk2 cassette is an assembly of
+/// its housing and three shafts, the ratio train through the gear row. The
+/// middle pair of the 3 x 3 is drawn: A 24 teeth drives B 36 on the
+/// countershaft, whose C 24 drives the spindle's D 44, module 0.8. Each mesh
+/// is verified at half the sum of the pitch circles and couples the turns by
+/// the teeth; nothing interferes (the gears are drawn at their pitch
+/// circles); every part has its density, so the cassette has a mass; the
+/// ER25 seat is a 16 degree cone of Ø33 in the spindle's end.
+#[test]
+fn the_qsm_cassettes_gearbox_is_a_ratio_train_through_the_gear_row() {
+    let path = Path::new("../../examples").join("toolroom-lathe/qsm-cassette.cad");
+    let out = Path::new("target/engine-out/toolroom/qsm-cassette");
+    let _ = std::fs::remove_dir_all(out);
+    let o = build_file(&path, out);
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    let a = o.assembly().expect("the cassette's facts");
+    for mesh in ["first-stage", "second-stage"] {
+        let m = a.mates.iter().find(|m| m.name == mesh).unwrap();
+        assert_eq!(m.state, "consistent", "{m:?}");
+    }
+    let lines: Vec<String> = a
+        .dof
+        .nested
+        .iter()
+        .map(|l| format!("{} [{}]", l.line(), l.dof))
+        .collect();
+    assert_eq!(
+        lines,
+        [
+            "input-1 about x by -1.5 per turn of counter-1 about x [0]",
+            "counter-1 about x by -1.8333333333333333 per turn of spindle-1 about x [0]",
+            "spindle-1 about x [1]"
+        ]
+    );
+    // the spindle turns 24 x 24 / (36 x 44) = 0.3636 per turn of the input
+    assert!(
+        a.interference.iter().all(|i| !i.interferes),
+        "{:?}",
+        a.interference
+    );
+    assert!(a.massless.is_empty(), "{:?}", a.massless);
+    let m = a.mass.expect("a mass at the stated density");
+    assert!(m.kg > 5.0 && m.kg < 15.0, "{m:?}");
+    let seat = o
+        .interfaces()
+        .iter()
+        .find(|i| i.name == "er25-seat")
+        .expect("the ER25 seat offered outward");
+    assert_eq!(seat.kind, "taper");
 }

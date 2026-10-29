@@ -119,7 +119,8 @@ spindle-1.bearing-front spindle-1.flange-back frame-at :as spindle-centre       
 \ §5.9.4 "the relationship between motor shaft, transmission and spindle axis therefore remains fixed at every
 \ articulation angle": the motor and cassette are on carrier-1, fixed to the output body — said by the mates above.
 \ §6.1.2 the ratio trains:
-\ ;; GAP: qsm-1 gear-train :ratios 9 off — the gear row, inside the cassette (no word).
+\ §6.1.2 the ratio train is inside the cassette (qsm-cassette.cad), through the gear row: input-1 → counter-1 → spindle-1, the
+\ spindle turning 1 / 2.75 per turn of the input at the drawn pair; the report couples the three turns.
 \ The mobility report (Z1, X, the table's turn, the tilt locked, Z2, the spindles, the ratio trains) and interference
 \ over the slides and the articulation are the build's report of the mates above: no line to write.
 \ ;; GAP: interference :over saddle-1 cross-slide-1 table-1 huron-output-1 :sweep — interference is read at the nominal

@@ -1939,71 +1939,459 @@ powered-carrier	needs-rehearsal.carrier-body.retention-tapped	NeedsRehearsal(Boo
 powered-carrier	needs-rehearsal.carrier-motor.stator	Imported
 powered-carrier	status	built
 powered-carrier	table.drawing.parts-list.extent	115.1467,19.0500
-qsm-cassette	body.bbox	195.0000,140.0000,140.0000
-qsm-cassette	body.mass	12.048227 kg at 72.1644,0.0000,0.0000
-qsm-cassette	body.solids	1
+qsm-cassette	assembly	4 instances, volume 1081506.0264, dof AssemblyDofFacts { instances: 4, grounded: 1, removed: 15, mobility: 3, pending: 0, after: [("input-in-seat", 14), ("input-on-floor", 13), ("counter-in-seat", 9), ("counter-on-floor", 8), ("spindle-in-bore", 4), ("spindle-on-floor", 3), ("first-stage", 3), ("second-stage", 3)], each: [InstanceDofFacts { name: "housing-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "input-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "counter-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }], nested: [FreedomFacts { body: "input-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-1.5", driver: "counter-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "counter-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-1.8333333333333333", driver: "spindle-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+qsm-cassette	body.bbox	215.0000,140.0000,140.0000
+qsm-cassette	body.solids	4
 qsm-cassette	body.valid	true
-qsm-cassette	body.volume	1544644.5314
-qsm-cassette	fcstd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-qsm-cassette	fcstd.Document.xml	9cbfa66d29b6c4e6
-qsm-cassette	fcstd.Part.Shape.Map.txt	73910810effed76d
-qsm-cassette	fcstd.Part.Shape.brp	aac88d85bdbd420d
-qsm-cassette	fcstd.StringHasher.Table.txt	5813a4504d96a73a
-qsm-cassette	fcstd.cassette.AddSubShape.Map.txt	029d7eeca9b0b4a1
-qsm-cassette	fcstd.cassette.AddSubShape.brp	bd2307774085df0b
-qsm-cassette	fcstd.cassette.Shape.Map.txt	9ee5bb61b6766585
-qsm-cassette	fcstd.cassette.Shape.brp	3df283575ae9441e
-qsm-cassette	fcstd.cassette.SuppressedShape.brp	cbf29ce484222325
-qsm-cassette	fcstd.profile.InternalShape.brp	cbf29ce484222325
-qsm-cassette	fcstd.profile.Shape.Map.txt	ab7fe4a0e7033d53
-qsm-cassette	fcstd.profile.Shape.brp	24e36113010f85cf
-qsm-cassette	fcstd.retained.AddSubShape.Map.txt	a6a62efff27e9582
-qsm-cassette	fcstd.retained.AddSubShape.brp	f0a9459072d30419
-qsm-cassette	fcstd.retained.Shape.Map.txt	dddd81579b92c602
-qsm-cassette	fcstd.retained.Shape.brp	ff9df0544a0f09c1
-qsm-cassette	fcstd.retained.SuppressedShape.brp	cbf29ce484222325
-qsm-cassette	fcstd.retention_holes.InternalShape.brp	cbf29ce484222325
-qsm-cassette	fcstd.retention_holes.Shape.Map.txt	fbeceec30beee861
-qsm-cassette	fcstd.retention_holes.Shape.brp	4f1ed709eb8710a6
-qsm-cassette	fcstd.spindle_bore.AddSubShape.Map.txt	7e677ccf235cee63
-qsm-cassette	fcstd.spindle_bore.AddSubShape.brp	d98c5228cdee28ea
-qsm-cassette	fcstd.spindle_bore.Shape.Map.txt	e3b97de9fdc43aba
-qsm-cassette	fcstd.spindle_bore.Shape.brp	8f8afaade355f106
-qsm-cassette	fcstd.spindle_bore.SuppressedShape.brp	cbf29ce484222325
-qsm-cassette	fcstd.spindle_hole.InternalShape.brp	cbf29ce484222325
-qsm-cassette	fcstd.spindle_hole.Shape.Map.txt	48859fadabe7e37e
-qsm-cassette	fcstd.spindle_hole.Shape.brp	6125708c013d2a0d
-qsm-cassette	feature.cassette	predicted (6,9,7,9,1,0) solids 1
-qsm-cassette	feature.retained	predicted (16,24,12,24,1,5) solids 1
-qsm-cassette	feature.spindle-bore	predicted (8,12,8,12,1,1) solids 1
-qsm-cassette	inspect.agrees	yes
-qsm-cassette	inspect.bbox	195.0000,140.0000,140.0000
-qsm-cassette	inspect.counts	(16,24,12,24,1,5) solids 1
-qsm-cassette	inspect.faces	cone 1, cylinder 7, plane 4
-qsm-cassette	inspect.seams	8
-qsm-cassette	inspect.step.cassette.agrees	yes
-qsm-cassette	inspect.step.cassette.counts	(6,9,7,9,1,0) solids 1
-qsm-cassette	inspect.step.cassette.faces	cone 1, cylinder 2, plane 4
-qsm-cassette	inspect.step.cassette.seams	3
-qsm-cassette	inspect.step.cassette.volume	1793505.7935
-qsm-cassette	inspect.step.retained.agrees	yes
-qsm-cassette	inspect.step.retained.counts	(16,24,12,24,1,5) solids 1
-qsm-cassette	inspect.step.retained.faces	cone 1, cylinder 7, plane 4
-qsm-cassette	inspect.step.retained.seams	8
-qsm-cassette	inspect.step.retained.volume	1544644.5314
-qsm-cassette	inspect.step.spindle-bore.agrees	yes
-qsm-cassette	inspect.step.spindle-bore.counts	(8,12,8,12,1,1) solids 1
-qsm-cassette	inspect.step.spindle-bore.faces	cone 1, cylinder 3, plane 4
-qsm-cassette	inspect.step.spindle-bore.seams	4
-qsm-cassette	inspect.step.spindle-bore.volume	1548461.5665
-qsm-cassette	inspect.volume	1544644.5314
-qsm-cassette	interface.cassette-face	resolved to Face4
-qsm-cassette	interface.register	resolved to Face2
-qsm-cassette	interface.retention	resolved to Face10 Face7 Face8 Face9
-qsm-cassette	interface.spindle-seat	resolved to Face3
-qsm-cassette	kernel_budget	3/200 shared 0 repeated 1
-qsm-cassette	liveness	resolved 10 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+qsm-cassette	body.volume	1081506.0264
+qsm-cassette	fcstd.Assembly.FCStd.Document.xml	f188a96f87818dbb
+qsm-cassette	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
+qsm-cassette	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
+qsm-cassette	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
+qsm-cassette	fcstd.Assembly.FCStd.PlacementList3	e4bc59d9252bfa4d
+qsm-cassette	fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
+qsm-cassette	fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
+qsm-cassette	fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
+qsm-cassette	fcstd.Assembly.FCStd.ScaleList3	e4bc59d9252bfa4d
+qsm-cassette	fcstd.qsm-counter/Part.FCStd.Document.xml	d31c8fa5069209f8
+qsm-cassette	fcstd.qsm-counter/Part.FCStd.Part.Shape.Map.txt	c4e064e8801287f6
+qsm-cassette	fcstd.qsm-counter/Part.FCStd.Part.Shape.brp	48e8ed40cbd5e926
+qsm-cassette	fcstd.qsm-counter/Part.FCStd.StringHasher.Table.txt	658ed8a53d1f384f
+qsm-cassette	fcstd.qsm-counter/Part.FCStd.profile.InternalShape.brp	cbf29ce484222325
+qsm-cassette	fcstd.qsm-counter/Part.FCStd.profile.Shape.Map.txt	0a6f0955ac322d0b
+qsm-cassette	fcstd.qsm-counter/Part.FCStd.profile.Shape.brp	e5f50cb9ba2918c9
+qsm-cassette	fcstd.qsm-counter/Part.FCStd.shaft.AddSubShape.Map.txt	1d25365df7f49f04
+qsm-cassette	fcstd.qsm-counter/Part.FCStd.shaft.AddSubShape.brp	9d89cad5f4c23fdb
+qsm-cassette	fcstd.qsm-counter/Part.FCStd.shaft.Shape.Map.txt	49822ecd3df1719e
+qsm-cassette	fcstd.qsm-counter/Part.FCStd.shaft.Shape.brp	59a1cca84782c755
+qsm-cassette	fcstd.qsm-counter/Part.FCStd.shaft.SuppressedShape.brp	cbf29ce484222325
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.Document.xml	11828137a0ad9816
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.Part.Shape.Map.txt	b9dc51b49a529661
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.Part.Shape.brp	aef187b9b9d528af
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.StringHasher.Table.txt	e65508d513437c13
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.cassette.AddSubShape.Map.txt	029d7eeca9b0b4a1
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.cassette.AddSubShape.brp	bd2307774085df0b
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.cassette.Shape.Map.txt	9ee5bb61b6766585
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.cassette.Shape.brp	3df283575ae9441e
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.cassette.SuppressedShape.brp	cbf29ce484222325
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.cavity.AddSubShape.Map.txt	d2518baf62c822a2
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.cavity.AddSubShape.brp	178dfd36011301fc
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.cavity.Shape.Map.txt	be81d4ca04eb3a5c
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.cavity.Shape.brp	e447158311068c8a
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.cavity.SuppressedShape.brp	cbf29ce484222325
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.counter_seat_sketch.InternalShape.brp	cbf29ce484222325
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.counter_seat_sketch.Shape.Map.txt	e9464b1a5ee4a10e
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.counter_seat_sketch.Shape.brp	7be3d275f8c5731e
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.counter_seated.AddSubShape.Map.txt	98749861e88f8389
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.counter_seated.AddSubShape.brp	57daf83043ae2ab7
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.counter_seated.Shape.Map.txt	125ce7d2cbd04043
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.counter_seated.Shape.brp	ec814dee4e1e1a1d
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.counter_seated.SuppressedShape.brp	cbf29ce484222325
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.gearbox_cavity.InternalShape.brp	cbf29ce484222325
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.gearbox_cavity.Shape.Map.txt	f5b5480fde61a684
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.gearbox_cavity.Shape.brp	f49265ea2e07ff8b
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.input_seat_sketch.InternalShape.brp	cbf29ce484222325
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.input_seat_sketch.Shape.Map.txt	46c37e04f8a05ae4
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.input_seat_sketch.Shape.brp	9f4c3d734fb729e2
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.input_seated.AddSubShape.Map.txt	f52c6837cbd99848
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.input_seated.AddSubShape.brp	e4695f6e2793307d
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.input_seated.Shape.Map.txt	589bf6582530e5f2
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.input_seated.Shape.brp	8b43e263f6b977c1
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.input_seated.SuppressedShape.brp	cbf29ce484222325
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.profile.InternalShape.brp	cbf29ce484222325
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.profile.Shape.Map.txt	ab7fe4a0e7033d53
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.profile.Shape.brp	24e36113010f85cf
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.retained.AddSubShape.Map.txt	8bd9be40c7ba2190
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.retained.AddSubShape.brp	f0a9459072d30419
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.retained.Shape.Map.txt	abc678d1f8850b15
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.retained.Shape.brp	078c0642535d0bcb
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.retained.SuppressedShape.brp	cbf29ce484222325
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.retention_holes.InternalShape.brp	cbf29ce484222325
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.retention_holes.Shape.Map.txt	a36fb6e8632c3863
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.retention_holes.Shape.brp	4f1ed709eb8710a6
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.spindle_bore.AddSubShape.Map.txt	7e677ccf235cee63
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.spindle_bore.AddSubShape.brp	bb439734f451eca6
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.spindle_bore.Shape.Map.txt	e3b97de9fdc43aba
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.spindle_bore.Shape.brp	7f6b21e2fb616120
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.spindle_bore.SuppressedShape.brp	cbf29ce484222325
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.spindle_hole.InternalShape.brp	cbf29ce484222325
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.spindle_hole.Shape.Map.txt	48859fadabe7e37e
+qsm-cassette	fcstd.qsm-housing/Part.FCStd.spindle_hole.Shape.brp	9691a16ef5e643d1
+qsm-cassette	fcstd.qsm-input/Part.FCStd.Document.xml	31eb28216d746783
+qsm-cassette	fcstd.qsm-input/Part.FCStd.Part.Shape.Map.txt	36d5138b9f5f9ab6
+qsm-cassette	fcstd.qsm-input/Part.FCStd.Part.Shape.brp	09ef5a3e2c0699c7
+qsm-cassette	fcstd.qsm-input/Part.FCStd.StringHasher.Table.txt	46b701ac5f726fde
+qsm-cassette	fcstd.qsm-input/Part.FCStd.profile.InternalShape.brp	cbf29ce484222325
+qsm-cassette	fcstd.qsm-input/Part.FCStd.profile.Shape.Map.txt	70466566e5fcf908
+qsm-cassette	fcstd.qsm-input/Part.FCStd.profile.Shape.brp	9beb4473c64d8655
+qsm-cassette	fcstd.qsm-input/Part.FCStd.shaft.AddSubShape.Map.txt	8c9afa85118051f2
+qsm-cassette	fcstd.qsm-input/Part.FCStd.shaft.AddSubShape.brp	b2a5976da3485204
+qsm-cassette	fcstd.qsm-input/Part.FCStd.shaft.Shape.Map.txt	d2bba0c318eb2182
+qsm-cassette	fcstd.qsm-input/Part.FCStd.shaft.Shape.brp	bcac839c5140d6d7
+qsm-cassette	fcstd.qsm-input/Part.FCStd.shaft.SuppressedShape.brp	cbf29ce484222325
+qsm-cassette	fcstd.qsm-spindle/Part.FCStd.Document.xml	0530aca7d010e779
+qsm-cassette	fcstd.qsm-spindle/Part.FCStd.Part.Shape.Map.txt	68a199c2471fdb5d
+qsm-cassette	fcstd.qsm-spindle/Part.FCStd.Part.Shape.brp	cb95a561979292eb
+qsm-cassette	fcstd.qsm-spindle/Part.FCStd.StringHasher.Table.txt	e23c5b17dc1148e3
+qsm-cassette	fcstd.qsm-spindle/Part.FCStd.collet_seat.AddSubShape.Map.txt	a1d041e85e3da68c
+qsm-cassette	fcstd.qsm-spindle/Part.FCStd.collet_seat.AddSubShape.brp	062c2f8f85d6dc68
+qsm-cassette	fcstd.qsm-spindle/Part.FCStd.collet_seat.Shape.Map.txt	9bc898f2d9c68628
+qsm-cassette	fcstd.qsm-spindle/Part.FCStd.collet_seat.Shape.brp	d4da8b8f53451ae9
+qsm-cassette	fcstd.qsm-spindle/Part.FCStd.collet_seat.SuppressedShape.brp	cbf29ce484222325
+qsm-cassette	fcstd.qsm-spindle/Part.FCStd.er25_section.InternalShape.brp	cbf29ce484222325
+qsm-cassette	fcstd.qsm-spindle/Part.FCStd.er25_section.Shape.Map.txt	5f2dd1833d0a2da4
+qsm-cassette	fcstd.qsm-spindle/Part.FCStd.er25_section.Shape.brp	5acf2b3bb87f8c66
+qsm-cassette	fcstd.qsm-spindle/Part.FCStd.profile.InternalShape.brp	cbf29ce484222325
+qsm-cassette	fcstd.qsm-spindle/Part.FCStd.profile.Shape.Map.txt	70466566e5fcf908
+qsm-cassette	fcstd.qsm-spindle/Part.FCStd.profile.Shape.brp	a153ef8764d0e9ad
+qsm-cassette	fcstd.qsm-spindle/Part.FCStd.spindle.AddSubShape.Map.txt	af25f59193ec10c5
+qsm-cassette	fcstd.qsm-spindle/Part.FCStd.spindle.AddSubShape.brp	3eaab2f08e7c8a3e
+qsm-cassette	fcstd.qsm-spindle/Part.FCStd.spindle.Shape.Map.txt	a33ec216a73c46ed
+qsm-cassette	fcstd.qsm-spindle/Part.FCStd.spindle.Shape.brp	ad85c8499ad3380b
+qsm-cassette	fcstd.qsm-spindle/Part.FCStd.spindle.SuppressedShape.brp	cbf29ce484222325
+qsm-cassette	inspect.qsm-counter.agrees	yes
+qsm-cassette	inspect.qsm-counter.bbox	48.0000,28.8000,28.8000
+qsm-cassette	inspect.qsm-counter.counts	(12,18,13,18,1,0) solids 1
+qsm-cassette	inspect.qsm-counter.faces	cylinder 6, plane 7
+qsm-cassette	inspect.qsm-counter.seams	6
+qsm-cassette	inspect.qsm-counter.step.shaft.agrees	yes
+qsm-cassette	inspect.qsm-counter.step.shaft.counts	(12,18,13,18,1,0) solids 1
+qsm-cassette	inspect.qsm-counter.step.shaft.faces	cylinder 6, plane 7
+qsm-cassette	inspect.qsm-counter.step.shaft.seams	6
+qsm-cassette	inspect.qsm-counter.step.shaft.volume	11410.7672
+qsm-cassette	inspect.qsm-counter.volume	11410.7672
+qsm-cassette	inspect.qsm-housing.agrees	yes
+qsm-cassette	inspect.qsm-housing.bbox	195.0000,140.0000,140.0000
+qsm-cassette	inspect.qsm-housing.counts	(22,33,18,33,1,5) solids 1
+qsm-cassette	inspect.qsm-housing.faces	cone 1, cylinder 10, plane 7
+qsm-cassette	inspect.qsm-housing.seams	11
+qsm-cassette	inspect.qsm-housing.step.cassette.agrees	yes
+qsm-cassette	inspect.qsm-housing.step.cassette.counts	(6,9,7,9,1,0) solids 1
+qsm-cassette	inspect.qsm-housing.step.cassette.faces	cone 1, cylinder 2, plane 4
+qsm-cassette	inspect.qsm-housing.step.cassette.seams	3
+qsm-cassette	inspect.qsm-housing.step.cassette.volume	1793505.7935
+qsm-cassette	inspect.qsm-housing.step.cavity.agrees	yes
+qsm-cassette	inspect.qsm-housing.step.cavity.counts	(10,15,10,15,1,1) solids 1
+qsm-cassette	inspect.qsm-housing.step.cavity.faces	cone 1, cylinder 4, plane 5
+qsm-cassette	inspect.qsm-housing.step.cavity.seams	5
+qsm-cassette	inspect.qsm-housing.step.cavity.volume	852394.5902
+qsm-cassette	inspect.qsm-housing.step.counter-seated.agrees	yes
+qsm-cassette	inspect.qsm-housing.step.counter-seated.counts	(12,18,12,18,1,1) solids 1
+qsm-cassette	inspect.qsm-housing.step.counter-seated.faces	cone 1, cylinder 5, plane 6
+qsm-cassette	inspect.qsm-housing.step.counter-seated.seams	6
+qsm-cassette	inspect.qsm-housing.step.counter-seated.volume	850698.1302
+qsm-cassette	inspect.qsm-housing.step.input-seated.agrees	yes
+qsm-cassette	inspect.qsm-housing.step.input-seated.counts	(14,21,14,21,1,1) solids 1
+qsm-cassette	inspect.qsm-housing.step.input-seated.faces	cone 1, cylinder 6, plane 7
+qsm-cassette	inspect.qsm-housing.step.input-seated.seams	7
+qsm-cassette	inspect.qsm-housing.step.input-seated.volume	849001.6702
+qsm-cassette	inspect.qsm-housing.step.retained.agrees	yes
+qsm-cassette	inspect.qsm-housing.step.retained.counts	(22,33,18,33,1,5) solids 1
+qsm-cassette	inspect.qsm-housing.step.retained.faces	cone 1, cylinder 10, plane 7
+qsm-cassette	inspect.qsm-housing.step.retained.seams	11
+qsm-cassette	inspect.qsm-housing.step.retained.volume	845184.6351
+qsm-cassette	inspect.qsm-housing.step.spindle-bore.agrees	yes
+qsm-cassette	inspect.qsm-housing.step.spindle-bore.counts	(8,12,8,12,1,1) solids 1
+qsm-cassette	inspect.qsm-housing.step.spindle-bore.faces	cone 1, cylinder 3, plane 4
+qsm-cassette	inspect.qsm-housing.step.spindle-bore.seams	4
+qsm-cassette	inspect.qsm-housing.step.spindle-bore.volume	1616461.3395
+qsm-cassette	inspect.qsm-housing.volume	845184.6351
+qsm-cassette	inspect.qsm-input.agrees	yes
+qsm-cassette	inspect.qsm-input.bbox	48.0000,19.2000,19.2000
+qsm-cassette	inspect.qsm-input.counts	(10,15,11,15,1,0) solids 1
+qsm-cassette	inspect.qsm-input.faces	cylinder 5, plane 6
+qsm-cassette	inspect.qsm-input.seams	5
+qsm-cassette	inspect.qsm-input.step.shaft.agrees	yes
+qsm-cassette	inspect.qsm-input.step.shaft.counts	(10,15,11,15,1,0) solids 1
+qsm-cassette	inspect.qsm-input.step.shaft.faces	cylinder 5, plane 6
+qsm-cassette	inspect.qsm-input.step.shaft.seams	5
+qsm-cassette	inspect.qsm-input.step.shaft.volume	7104.0206
+qsm-cassette	inspect.qsm-input.volume	7104.0206
+qsm-cassette	inspect.qsm-spindle.agrees	yes
+qsm-cassette	inspect.qsm-spindle.bbox	205.0000,44.0000,44.0000
+qsm-cassette	inspect.qsm-spindle.counts	(12,18,13,18,1,0) solids 1
+qsm-cassette	inspect.qsm-spindle.faces	cone 1, cylinder 5, plane 7
+qsm-cassette	inspect.qsm-spindle.seams	6
+qsm-cassette	inspect.qsm-spindle.step.collet-seat.agrees	yes
+qsm-cassette	inspect.qsm-spindle.step.collet-seat.counts	(12,18,13,18,1,0) solids 1
+qsm-cassette	inspect.qsm-spindle.step.collet-seat.faces	cone 1, cylinder 5, plane 7
+qsm-cassette	inspect.qsm-spindle.step.collet-seat.seams	6
+qsm-cassette	inspect.qsm-spindle.step.collet-seat.volume	217806.6035
+qsm-cassette	inspect.qsm-spindle.step.spindle.agrees	yes
+qsm-cassette	inspect.qsm-spindle.step.spindle.counts	(10,15,11,15,1,0) solids 1
+qsm-cassette	inspect.qsm-spindle.step.spindle.faces	cylinder 5, plane 6
+qsm-cassette	inspect.qsm-spindle.step.spindle.seams	5
+qsm-cassette	inspect.qsm-spindle.step.spindle.volume	236725.5410
+qsm-cassette	inspect.qsm-spindle.volume	217806.6035
+qsm-cassette	instance.counter-1	qsm-counter ok bbox Some(([40.0, 12.8, -14.4], [88.0, 41.6, 14.4])) volume Some(11410.7672)
+qsm-cassette	instance.counter-1.mass	0.089004 kg at 68.8632,27.2000,0.0000
+qsm-cassette	instance.housing-1	qsm-housing ok bbox Some(([-30.0, -70.0, -70.0], [165.0, 70.0, 70.0])) volume Some(845184.6351)
+qsm-cassette	instance.housing-1.mass	6.592440 kg at 37.6839,-0.1092,-0.0482
+qsm-cassette	instance.input-1	qsm-input ok bbox Some(([40.0, 17.6, 14.4], [88.0, 36.8, 33.6])) volume Some(7104.0206)
+qsm-cassette	instance.input-1.mass	0.055411 kg at 66.5030,27.2000,24.0000
+qsm-cassette	instance.spindle-1	qsm-spindle ok bbox Some(([-20.0, -22.0, -22.0], [185.0, 22.0, 22.0])) volume Some(217806.6035)
+qsm-cassette	instance.spindle-1.mass	1.698892 kg at 89.5754,0.0000,0.0000
+qsm-cassette	interface.cassette-face	exposed from `housing-1`: resolved in its part's own build
+qsm-cassette	interface.er25-seat	exposed from `spindle-1`: resolved in its part's own build
+qsm-cassette	interface.register	exposed from `housing-1`: resolved in its part's own build
+qsm-cassette	interface.retention	exposed from `housing-1`: resolved in its part's own build
+qsm-cassette	interface.spindle-seat	exposed from `housing-1`: resolved in its part's own build
+qsm-cassette	interference.counter-1.spindle-1	0.0000 interferes false
+qsm-cassette	interference.counter-1.spindle-1.distance	0.0000 touching true
+qsm-cassette	interference.housing-1.counter-1	0.0000 interferes false
+qsm-cassette	interference.housing-1.counter-1.distance	0.0000 touching true
+qsm-cassette	interference.housing-1.input-1	0.0000 interferes false
+qsm-cassette	interference.housing-1.input-1.distance	0.0000 touching true
+qsm-cassette	interference.housing-1.spindle-1	0.0000 interferes false
+qsm-cassette	interference.housing-1.spindle-1.distance	0.0000 touching true
+qsm-cassette	interference.input-1.counter-1	0.0000 interferes false
+qsm-cassette	interference.input-1.counter-1.distance	0.0000 touching true
+qsm-cassette	interference.input-1.spindle-1	0.0000 interferes false
+qsm-cassette	interference.input-1.spindle-1.distance	7.6060 touching false
+qsm-cassette	kernel_budget	10/200 shared 0 repeated 4
+qsm-cassette	liveness	resolved 46 ambiguous 0 lost 0 pending 0 needs-rehearsal 4
+qsm-cassette	mass	8.435747 kg at 48.6527,0.3803,0.1200
+qsm-cassette	needs-rehearsal.qsm-housing.cavity	NeedsRehearsal(BooleanWithBase)
+qsm-cassette	needs-rehearsal.qsm-housing.counter-seated	NeedsRehearsal(BooleanWithBase)
+qsm-cassette	needs-rehearsal.qsm-housing.input-seated	NeedsRehearsal(BooleanWithBase)
+qsm-cassette	needs-rehearsal.qsm-spindle.collet-seat	NeedsRehearsal(BooleanWithBase)
 qsm-cassette	status	built
+qsm-counter	body.bbox	48.0000,28.8000,28.8000
+qsm-counter	body.mass	0.089004 kg at 28.8632,-0.0000,0.0000
+qsm-counter	body.solids	1
+qsm-counter	body.valid	true
+qsm-counter	body.volume	11410.7672
+qsm-counter	fcstd.Document.xml	d31c8fa5069209f8
+qsm-counter	fcstd.Part.Shape.Map.txt	c4e064e8801287f6
+qsm-counter	fcstd.Part.Shape.brp	48e8ed40cbd5e926
+qsm-counter	fcstd.StringHasher.Table.txt	658ed8a53d1f384f
+qsm-counter	fcstd.profile.InternalShape.brp	cbf29ce484222325
+qsm-counter	fcstd.profile.Shape.Map.txt	0a6f0955ac322d0b
+qsm-counter	fcstd.profile.Shape.brp	e5f50cb9ba2918c9
+qsm-counter	fcstd.shaft.AddSubShape.Map.txt	1d25365df7f49f04
+qsm-counter	fcstd.shaft.AddSubShape.brp	9d89cad5f4c23fdb
+qsm-counter	fcstd.shaft.Shape.Map.txt	49822ecd3df1719e
+qsm-counter	fcstd.shaft.Shape.brp	59a1cca84782c755
+qsm-counter	fcstd.shaft.SuppressedShape.brp	cbf29ce484222325
+qsm-counter	feature.shaft	predicted (12,18,13,18,1,0) solids 1
+qsm-counter	inspect.agrees	yes
+qsm-counter	inspect.bbox	48.0000,28.8000,28.8000
+qsm-counter	inspect.counts	(12,18,13,18,1,0) solids 1
+qsm-counter	inspect.faces	cylinder 6, plane 7
+qsm-counter	inspect.seams	6
+qsm-counter	inspect.step.shaft.agrees	yes
+qsm-counter	inspect.step.shaft.counts	(12,18,13,18,1,0) solids 1
+qsm-counter	inspect.step.shaft.faces	cylinder 6, plane 7
+qsm-counter	inspect.step.shaft.seams	6
+qsm-counter	inspect.step.shaft.volume	11410.7672
+qsm-counter	inspect.volume	11410.7672
+qsm-counter	interface.collar-face	resolved to Face3
+qsm-counter	interface.foot	resolved to Face2
+qsm-counter	interface.pinion	resolved to Face6
+qsm-counter	interface.wheel	resolved to Face10
+qsm-counter	kernel_budget	1/200 shared 0 repeated 1
+qsm-counter	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+qsm-counter	status	built
+qsm-housing	body.bbox	195.0000,140.0000,140.0000
+qsm-housing	body.mass	6.592440 kg at 37.6839,-0.1092,-0.0482
+qsm-housing	body.solids	1
+qsm-housing	body.valid	true
+qsm-housing	body.volume	845184.6351
+qsm-housing	fcstd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
+qsm-housing	fcstd.Document.xml	11828137a0ad9816
+qsm-housing	fcstd.Part.Shape.Map.txt	b9dc51b49a529661
+qsm-housing	fcstd.Part.Shape.brp	aef187b9b9d528af
+qsm-housing	fcstd.StringHasher.Table.txt	e65508d513437c13
+qsm-housing	fcstd.cassette.AddSubShape.Map.txt	029d7eeca9b0b4a1
+qsm-housing	fcstd.cassette.AddSubShape.brp	bd2307774085df0b
+qsm-housing	fcstd.cassette.Shape.Map.txt	9ee5bb61b6766585
+qsm-housing	fcstd.cassette.Shape.brp	3df283575ae9441e
+qsm-housing	fcstd.cassette.SuppressedShape.brp	cbf29ce484222325
+qsm-housing	fcstd.cavity.AddSubShape.Map.txt	d2518baf62c822a2
+qsm-housing	fcstd.cavity.AddSubShape.brp	178dfd36011301fc
+qsm-housing	fcstd.cavity.Shape.Map.txt	be81d4ca04eb3a5c
+qsm-housing	fcstd.cavity.Shape.brp	e447158311068c8a
+qsm-housing	fcstd.cavity.SuppressedShape.brp	cbf29ce484222325
+qsm-housing	fcstd.counter_seat_sketch.InternalShape.brp	cbf29ce484222325
+qsm-housing	fcstd.counter_seat_sketch.Shape.Map.txt	e9464b1a5ee4a10e
+qsm-housing	fcstd.counter_seat_sketch.Shape.brp	7be3d275f8c5731e
+qsm-housing	fcstd.counter_seated.AddSubShape.Map.txt	98749861e88f8389
+qsm-housing	fcstd.counter_seated.AddSubShape.brp	57daf83043ae2ab7
+qsm-housing	fcstd.counter_seated.Shape.Map.txt	125ce7d2cbd04043
+qsm-housing	fcstd.counter_seated.Shape.brp	ec814dee4e1e1a1d
+qsm-housing	fcstd.counter_seated.SuppressedShape.brp	cbf29ce484222325
+qsm-housing	fcstd.gearbox_cavity.InternalShape.brp	cbf29ce484222325
+qsm-housing	fcstd.gearbox_cavity.Shape.Map.txt	f5b5480fde61a684
+qsm-housing	fcstd.gearbox_cavity.Shape.brp	f49265ea2e07ff8b
+qsm-housing	fcstd.input_seat_sketch.InternalShape.brp	cbf29ce484222325
+qsm-housing	fcstd.input_seat_sketch.Shape.Map.txt	46c37e04f8a05ae4
+qsm-housing	fcstd.input_seat_sketch.Shape.brp	9f4c3d734fb729e2
+qsm-housing	fcstd.input_seated.AddSubShape.Map.txt	f52c6837cbd99848
+qsm-housing	fcstd.input_seated.AddSubShape.brp	e4695f6e2793307d
+qsm-housing	fcstd.input_seated.Shape.Map.txt	589bf6582530e5f2
+qsm-housing	fcstd.input_seated.Shape.brp	8b43e263f6b977c1
+qsm-housing	fcstd.input_seated.SuppressedShape.brp	cbf29ce484222325
+qsm-housing	fcstd.profile.InternalShape.brp	cbf29ce484222325
+qsm-housing	fcstd.profile.Shape.Map.txt	ab7fe4a0e7033d53
+qsm-housing	fcstd.profile.Shape.brp	24e36113010f85cf
+qsm-housing	fcstd.retained.AddSubShape.Map.txt	8bd9be40c7ba2190
+qsm-housing	fcstd.retained.AddSubShape.brp	f0a9459072d30419
+qsm-housing	fcstd.retained.Shape.Map.txt	abc678d1f8850b15
+qsm-housing	fcstd.retained.Shape.brp	078c0642535d0bcb
+qsm-housing	fcstd.retained.SuppressedShape.brp	cbf29ce484222325
+qsm-housing	fcstd.retention_holes.InternalShape.brp	cbf29ce484222325
+qsm-housing	fcstd.retention_holes.Shape.Map.txt	a36fb6e8632c3863
+qsm-housing	fcstd.retention_holes.Shape.brp	4f1ed709eb8710a6
+qsm-housing	fcstd.spindle_bore.AddSubShape.Map.txt	7e677ccf235cee63
+qsm-housing	fcstd.spindle_bore.AddSubShape.brp	bb439734f451eca6
+qsm-housing	fcstd.spindle_bore.Shape.Map.txt	e3b97de9fdc43aba
+qsm-housing	fcstd.spindle_bore.Shape.brp	7f6b21e2fb616120
+qsm-housing	fcstd.spindle_bore.SuppressedShape.brp	cbf29ce484222325
+qsm-housing	fcstd.spindle_hole.InternalShape.brp	cbf29ce484222325
+qsm-housing	fcstd.spindle_hole.Shape.Map.txt	48859fadabe7e37e
+qsm-housing	fcstd.spindle_hole.Shape.brp	9691a16ef5e643d1
+qsm-housing	feature.cassette	predicted (6,9,7,9,1,0) solids 1
+qsm-housing	feature.cavity	settled (10,15,10,15,1,1) solids 1
+qsm-housing	feature.counter-seated	settled (12,18,12,18,1,1) solids 1
+qsm-housing	feature.input-seated	settled (14,21,14,21,1,1) solids 1
+qsm-housing	feature.retained	predicted (22,33,18,33,1,5) solids 1
+qsm-housing	feature.spindle-bore	predicted (8,12,8,12,1,1) solids 1
+qsm-housing	inspect.agrees	yes
+qsm-housing	inspect.bbox	195.0000,140.0000,140.0000
+qsm-housing	inspect.counts	(22,33,18,33,1,5) solids 1
+qsm-housing	inspect.faces	cone 1, cylinder 10, plane 7
+qsm-housing	inspect.seams	11
+qsm-housing	inspect.step.cassette.agrees	yes
+qsm-housing	inspect.step.cassette.counts	(6,9,7,9,1,0) solids 1
+qsm-housing	inspect.step.cassette.faces	cone 1, cylinder 2, plane 4
+qsm-housing	inspect.step.cassette.seams	3
+qsm-housing	inspect.step.cassette.volume	1793505.7935
+qsm-housing	inspect.step.cavity.agrees	yes
+qsm-housing	inspect.step.cavity.counts	(10,15,10,15,1,1) solids 1
+qsm-housing	inspect.step.cavity.faces	cone 1, cylinder 4, plane 5
+qsm-housing	inspect.step.cavity.seams	5
+qsm-housing	inspect.step.cavity.volume	852394.5902
+qsm-housing	inspect.step.counter-seated.agrees	yes
+qsm-housing	inspect.step.counter-seated.counts	(12,18,12,18,1,1) solids 1
+qsm-housing	inspect.step.counter-seated.faces	cone 1, cylinder 5, plane 6
+qsm-housing	inspect.step.counter-seated.seams	6
+qsm-housing	inspect.step.counter-seated.volume	850698.1302
+qsm-housing	inspect.step.input-seated.agrees	yes
+qsm-housing	inspect.step.input-seated.counts	(14,21,14,21,1,1) solids 1
+qsm-housing	inspect.step.input-seated.faces	cone 1, cylinder 6, plane 7
+qsm-housing	inspect.step.input-seated.seams	7
+qsm-housing	inspect.step.input-seated.volume	849001.6702
+qsm-housing	inspect.step.retained.agrees	yes
+qsm-housing	inspect.step.retained.counts	(22,33,18,33,1,5) solids 1
+qsm-housing	inspect.step.retained.faces	cone 1, cylinder 10, plane 7
+qsm-housing	inspect.step.retained.seams	11
+qsm-housing	inspect.step.retained.volume	845184.6351
+qsm-housing	inspect.step.spindle-bore.agrees	yes
+qsm-housing	inspect.step.spindle-bore.counts	(8,12,8,12,1,1) solids 1
+qsm-housing	inspect.step.spindle-bore.faces	cone 1, cylinder 3, plane 4
+qsm-housing	inspect.step.spindle-bore.seams	4
+qsm-housing	inspect.step.spindle-bore.volume	1616461.3395
+qsm-housing	inspect.volume	845184.6351
+qsm-housing	interface.cassette-face	resolved to Face4
+qsm-housing	interface.counter-seat	resolved to Face12
+qsm-housing	interface.gear-floor	resolved to Face5
+qsm-housing	interface.input-seat	resolved to Face13
+qsm-housing	interface.register	resolved to Face2
+qsm-housing	interface.retention	resolved to Face10 Face7 Face8 Face9
+qsm-housing	interface.spindle-seat	resolved to Face3
+qsm-housing	kernel_budget	6/200 shared 0 repeated 1
+qsm-housing	liveness	resolved 19 ambiguous 0 lost 0 pending 0 needs-rehearsal 3
+qsm-housing	needs-rehearsal.cavity	NeedsRehearsal(BooleanWithBase)
+qsm-housing	needs-rehearsal.counter-seated	NeedsRehearsal(BooleanWithBase)
+qsm-housing	needs-rehearsal.input-seated	NeedsRehearsal(BooleanWithBase)
+qsm-housing	status	built
+qsm-input	body.bbox	48.0000,19.2000,19.2000
+qsm-input	body.mass	0.055411 kg at 26.5030,-0.0000,0.0000
+qsm-input	body.solids	1
+qsm-input	body.valid	true
+qsm-input	body.volume	7104.0206
+qsm-input	fcstd.Document.xml	31eb28216d746783
+qsm-input	fcstd.Part.Shape.Map.txt	36d5138b9f5f9ab6
+qsm-input	fcstd.Part.Shape.brp	09ef5a3e2c0699c7
+qsm-input	fcstd.StringHasher.Table.txt	46b701ac5f726fde
+qsm-input	fcstd.profile.InternalShape.brp	cbf29ce484222325
+qsm-input	fcstd.profile.Shape.Map.txt	70466566e5fcf908
+qsm-input	fcstd.profile.Shape.brp	9beb4473c64d8655
+qsm-input	fcstd.shaft.AddSubShape.Map.txt	8c9afa85118051f2
+qsm-input	fcstd.shaft.AddSubShape.brp	b2a5976da3485204
+qsm-input	fcstd.shaft.Shape.Map.txt	d2bba0c318eb2182
+qsm-input	fcstd.shaft.Shape.brp	bcac839c5140d6d7
+qsm-input	fcstd.shaft.SuppressedShape.brp	cbf29ce484222325
+qsm-input	feature.shaft	predicted (10,15,11,15,1,0) solids 1
+qsm-input	inspect.agrees	yes
+qsm-input	inspect.bbox	48.0000,19.2000,19.2000
+qsm-input	inspect.counts	(10,15,11,15,1,0) solids 1
+qsm-input	inspect.faces	cylinder 5, plane 6
+qsm-input	inspect.seams	5
+qsm-input	inspect.step.shaft.agrees	yes
+qsm-input	inspect.step.shaft.counts	(10,15,11,15,1,0) solids 1
+qsm-input	inspect.step.shaft.faces	cylinder 5, plane 6
+qsm-input	inspect.step.shaft.seams	5
+qsm-input	inspect.step.shaft.volume	7104.0206
+qsm-input	inspect.volume	7104.0206
+qsm-input	interface.collar-face	resolved to Face3
+qsm-input	interface.foot	resolved to Face2
+qsm-input	interface.pinion	resolved to Face8
+qsm-input	kernel_budget	1/200 shared 0 repeated 1
+qsm-input	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+qsm-input	status	built
+qsm-spindle	body.bbox	205.0000,44.0000,44.0000
+qsm-spindle	body.mass	1.698892 kg at 109.5754,-0.0000,0.0000
+qsm-spindle	body.solids	1
+qsm-spindle	body.valid	true
+qsm-spindle	body.volume	217806.6035
+qsm-spindle	fcstd.Document.xml	0530aca7d010e779
+qsm-spindle	fcstd.Part.Shape.Map.txt	68a199c2471fdb5d
+qsm-spindle	fcstd.Part.Shape.brp	cb95a561979292eb
+qsm-spindle	fcstd.StringHasher.Table.txt	e23c5b17dc1148e3
+qsm-spindle	fcstd.collet_seat.AddSubShape.Map.txt	a1d041e85e3da68c
+qsm-spindle	fcstd.collet_seat.AddSubShape.brp	062c2f8f85d6dc68
+qsm-spindle	fcstd.collet_seat.Shape.Map.txt	9bc898f2d9c68628
+qsm-spindle	fcstd.collet_seat.Shape.brp	d4da8b8f53451ae9
+qsm-spindle	fcstd.collet_seat.SuppressedShape.brp	cbf29ce484222325
+qsm-spindle	fcstd.er25_section.InternalShape.brp	cbf29ce484222325
+qsm-spindle	fcstd.er25_section.Shape.Map.txt	5f2dd1833d0a2da4
+qsm-spindle	fcstd.er25_section.Shape.brp	5acf2b3bb87f8c66
+qsm-spindle	fcstd.profile.InternalShape.brp	cbf29ce484222325
+qsm-spindle	fcstd.profile.Shape.Map.txt	70466566e5fcf908
+qsm-spindle	fcstd.profile.Shape.brp	a153ef8764d0e9ad
+qsm-spindle	fcstd.spindle.AddSubShape.Map.txt	af25f59193ec10c5
+qsm-spindle	fcstd.spindle.AddSubShape.brp	3eaab2f08e7c8a3e
+qsm-spindle	fcstd.spindle.Shape.Map.txt	a33ec216a73c46ed
+qsm-spindle	fcstd.spindle.Shape.brp	ad85c8499ad3380b
+qsm-spindle	fcstd.spindle.SuppressedShape.brp	cbf29ce484222325
+qsm-spindle	feature.collet-seat	settled (12,18,13,18,1,0) solids 1
+qsm-spindle	feature.spindle	predicted (10,15,11,15,1,0) solids 1
+qsm-spindle	inspect.agrees	yes
+qsm-spindle	inspect.bbox	205.0000,44.0000,44.0000
+qsm-spindle	inspect.counts	(12,18,13,18,1,0) solids 1
+qsm-spindle	inspect.faces	cone 1, cylinder 5, plane 7
+qsm-spindle	inspect.seams	6
+qsm-spindle	inspect.step.collet-seat.agrees	yes
+qsm-spindle	inspect.step.collet-seat.counts	(12,18,13,18,1,0) solids 1
+qsm-spindle	inspect.step.collet-seat.faces	cone 1, cylinder 5, plane 7
+qsm-spindle	inspect.step.collet-seat.seams	6
+qsm-spindle	inspect.step.collet-seat.volume	217806.6035
+qsm-spindle	inspect.step.spindle.agrees	yes
+qsm-spindle	inspect.step.spindle.counts	(10,15,11,15,1,0) solids 1
+qsm-spindle	inspect.step.spindle.faces	cylinder 5, plane 6
+qsm-spindle	inspect.step.spindle.seams	5
+qsm-spindle	inspect.step.spindle.volume	236725.5410
+qsm-spindle	inspect.volume	217806.6035
+qsm-spindle	interface.bearing	resolved to Face2
+qsm-spindle	interface.er25-seat	resolved to Face12
+qsm-spindle	interface.thrust-face	resolved to Face3
+qsm-spindle	interface.wheel	resolved to Face6
+qsm-spindle	kernel_budget	1/200 shared 0 repeated 1
+qsm-spindle	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
+qsm-spindle	needs-rehearsal.collet-seat	NeedsRehearsal(BooleanWithBase)
+qsm-spindle	status	built
 radford-holder	body.bbox	80.0000,90.0000,70.0000
 radford-holder	body.solids	1
 radford-holder	body.valid	true
@@ -5890,13 +6278,13 @@ toolroom-lathe	variant.two-plane.travel.saddle-1.300	interferes [headstock-1/flu
 toolroom-lathe	variant.two-plane.travel.saddle-1.300.cog	9.249792 kg at 609.0768,55.0000,490.0000 margin 37.7708 mm inside left out [saddle-1 cross-slide-1 table-1 flush-1 huron-base-1 huron-swivel-1]
 toolroom-lathe	variant.two-plane.travel.saddle-1.900	interferes [spindle-1/pulley-1 saddle-1/rear-carriage-1 cross-slide-1/rear-carriage-1 table-1/rear-carriage-1 flush-1/radford-1 flush-1/rear-carriage-1 radford-1/huron-base-1 radford-1/huron-swivel-1 radford-1/rear-carriage-1 huron-base-1/carrier-1 huron-base-1/rear-carriage-1 huron-swivel-1/carrier-1 huron-swivel-1/qsm-1 huron-swivel-1/large-wheel-1 huron-output-1/carrier-1 qsm-1/large-wheel-1]
 toolroom-lathe	variant.two-plane.travel.saddle-1.900.cog	9.249792 kg at 1209.0768,55.0000,490.0000 margin -9.0768 mm outside left out [saddle-1 cross-slide-1 table-1 flush-1 huron-base-1 huron-swivel-1]
-toolroom-lathe-made	assembly	15 instances, volume 46840088.1225, dof AssemblyDofFacts { instances: 15, grounded: 1, removed: 77, mobility: 7, pending: 3, after: [("headstock-on-seat", 81), ("headstock-bolted", 78), ("spindle-in-bearing", 74), ("spindle-thrust", 73), ("spindle-rear-bearing", 73), ("drive-on-end", 70), ("saddle-on-way", 67), ("saddle-on-rail", 65), ("slide-on-saddle", 62), ("slide-gibbed", 60), ("table-on-nose", 55), ("table-locked", 54), ("flush-seated", 51), ("flush-bolted", 48), ("radford-seated", 45), ("radford-located", 43), ("radford-oriented", 42), ("radford-clamped", 42), ("huron-seated", 39), ("huron-located", 37), ("huron-oriented", 36), ("huron-clamped", 36), ("tilt-pivot", 32), ("tilt-faces", 31), ("tilt-cardinal", 30), ("tilt-locked", 30), ("carrier-on-huron", 27), ("carrier-bolted", 24), ("qsm-registered", 19), ("qsm-seated", 18), ("z2-on-way", 15), ("z2-on-rail", 13), ("rear-cassette-seated", 10), ("rear-cassette-clamped", 7)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "main-drive-1", dof: 3, freedoms: ["along y", "along z", "about x"], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "table-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "flush-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-base-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-output-1", dof: 0, freedoms: ["about y, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "main-drive-1", against: None, freedoms: ["along y", "along z", "about x"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "saddle-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along y"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "huron-output-1", against: Some("cross-slide-1"), freedoms: ["about y, locked at 0 deg"], dof: 0, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
-toolroom-lathe-made	body.bbox	1450.0000,430.0000,570.0000
+toolroom-lathe-made	assembly	15 instances, volume 46376949.6175, dof AssemblyDofFacts { instances: 15, grounded: 1, removed: 77, mobility: 7, pending: 3, after: [("headstock-on-seat", 81), ("headstock-bolted", 78), ("spindle-in-bearing", 74), ("spindle-thrust", 73), ("spindle-rear-bearing", 73), ("drive-on-end", 70), ("saddle-on-way", 67), ("saddle-on-rail", 65), ("slide-on-saddle", 62), ("slide-gibbed", 60), ("table-on-nose", 55), ("table-locked", 54), ("flush-seated", 51), ("flush-bolted", 48), ("radford-seated", 45), ("radford-located", 43), ("radford-oriented", 42), ("radford-clamped", 42), ("huron-seated", 39), ("huron-located", 37), ("huron-oriented", 36), ("huron-clamped", 36), ("tilt-pivot", 32), ("tilt-faces", 31), ("tilt-cardinal", 30), ("tilt-locked", 30), ("carrier-on-huron", 27), ("carrier-bolted", 24), ("qsm-registered", 19), ("qsm-seated", 18), ("z2-on-way", 15), ("z2-on-rail", 13), ("rear-cassette-seated", 10), ("rear-cassette-clamped", 7)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "main-drive-1", dof: 3, freedoms: ["along y", "along z", "about x"], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "table-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "flush-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-base-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-output-1", dof: 0, freedoms: ["about y, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "main-drive-1", against: None, freedoms: ["along y", "along z", "about x"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "saddle-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along y"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "huron-output-1", against: Some("cross-slide-1"), freedoms: ["about y, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "qsm-1's input-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-1.5", driver: "qsm-1's counter-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "qsm-1's counter-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-1.8333333333333333", driver: "qsm-1's spindle-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "qsm-1's spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+toolroom-lathe-made	body.bbox	1450.0000,450.0000,570.0000
 toolroom-lathe-made	body.solids	15
 toolroom-lathe-made	body.valid	true
-toolroom-lathe-made	body.volume	46840088.1225
+toolroom-lathe-made	body.volume	46376949.6175
 toolroom-lathe-made	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	fcstd.Assembly.FCStd.Document.xml	c6e99672d054a0e2
+toolroom-lathe-made	fcstd.Assembly.FCStd.Document.xml	79825528cce03c59
 toolroom-lathe-made	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 toolroom-lathe-made	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 toolroom-lathe-made	fcstd.Assembly.FCStd.PlacementList10	e4bc59d9252bfa4d
@@ -6202,35 +6590,6 @@ toolroom-lathe-made	fcstd.huron-output/Part.FCStd.tilt_cleared.SuppressedShape.b
 toolroom-lathe-made	fcstd.huron-output/Part.FCStd.tilt_holes.InternalShape.brp	cbf29ce484222325
 toolroom-lathe-made	fcstd.huron-output/Part.FCStd.tilt_holes.Shape.Map.txt	809c5302c66f5ab9
 toolroom-lathe-made	fcstd.huron-output/Part.FCStd.tilt_holes.Shape.brp	b1c6a5b4f5ea359c
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.Document.xml	9cbfa66d29b6c4e6
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.Part.Shape.Map.txt	73910810effed76d
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.Part.Shape.brp	aac88d85bdbd420d
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.StringHasher.Table.txt	5813a4504d96a73a
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.cassette.AddSubShape.Map.txt	029d7eeca9b0b4a1
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.cassette.AddSubShape.brp	bd2307774085df0b
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.cassette.Shape.Map.txt	9ee5bb61b6766585
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.cassette.Shape.brp	3df283575ae9441e
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.cassette.SuppressedShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.profile.InternalShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.profile.Shape.Map.txt	ab7fe4a0e7033d53
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.profile.Shape.brp	24e36113010f85cf
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.retained.AddSubShape.Map.txt	a6a62efff27e9582
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.retained.AddSubShape.brp	f0a9459072d30419
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.retained.Shape.Map.txt	dddd81579b92c602
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.retained.Shape.brp	ff9df0544a0f09c1
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.retained.SuppressedShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.retention_holes.InternalShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.retention_holes.Shape.Map.txt	fbeceec30beee861
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.retention_holes.Shape.brp	4f1ed709eb8710a6
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.spindle_bore.AddSubShape.Map.txt	7e677ccf235cee63
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.spindle_bore.AddSubShape.brp	d98c5228cdee28ea
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.spindle_bore.Shape.Map.txt	e3b97de9fdc43aba
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.spindle_bore.Shape.brp	8f8afaade355f106
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.spindle_bore.SuppressedShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.spindle_hole.InternalShape.brp	cbf29ce484222325
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.spindle_hole.Shape.Map.txt	48859fadabe7e37e
-toolroom-lathe-made	fcstd.qsm-cassette/Part.FCStd.spindle_hole.Shape.brp	6125708c013d2a0d
 toolroom-lathe-made	fcstd.radford-holder/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 toolroom-lathe-made	fcstd.radford-holder/Part.FCStd.Document.xml	899effccfd47224a
 toolroom-lathe-made	fcstd.radford-holder/Part.FCStd.Part.Shape.Map.txt	c7dba8a095709f8e
@@ -6613,27 +6972,6 @@ toolroom-lathe-made	inspect.huron-output.step.tilt-cleared.faces	cylinder 12, pl
 toolroom-lathe-made	inspect.huron-output.step.tilt-cleared.seams	12
 toolroom-lathe-made	inspect.huron-output.step.tilt-cleared.volume	1204720.2793
 toolroom-lathe-made	inspect.huron-output.volume	1185870.7234
-toolroom-lathe-made	inspect.qsm-cassette.agrees	yes
-toolroom-lathe-made	inspect.qsm-cassette.bbox	195.0000,140.0000,140.0000
-toolroom-lathe-made	inspect.qsm-cassette.counts	(16,24,12,24,1,5) solids 1
-toolroom-lathe-made	inspect.qsm-cassette.faces	cone 1, cylinder 7, plane 4
-toolroom-lathe-made	inspect.qsm-cassette.seams	8
-toolroom-lathe-made	inspect.qsm-cassette.step.cassette.agrees	yes
-toolroom-lathe-made	inspect.qsm-cassette.step.cassette.counts	(6,9,7,9,1,0) solids 1
-toolroom-lathe-made	inspect.qsm-cassette.step.cassette.faces	cone 1, cylinder 2, plane 4
-toolroom-lathe-made	inspect.qsm-cassette.step.cassette.seams	3
-toolroom-lathe-made	inspect.qsm-cassette.step.cassette.volume	1793505.7935
-toolroom-lathe-made	inspect.qsm-cassette.step.retained.agrees	yes
-toolroom-lathe-made	inspect.qsm-cassette.step.retained.counts	(16,24,12,24,1,5) solids 1
-toolroom-lathe-made	inspect.qsm-cassette.step.retained.faces	cone 1, cylinder 7, plane 4
-toolroom-lathe-made	inspect.qsm-cassette.step.retained.seams	8
-toolroom-lathe-made	inspect.qsm-cassette.step.retained.volume	1544644.5314
-toolroom-lathe-made	inspect.qsm-cassette.step.spindle-bore.agrees	yes
-toolroom-lathe-made	inspect.qsm-cassette.step.spindle-bore.counts	(8,12,8,12,1,1) solids 1
-toolroom-lathe-made	inspect.qsm-cassette.step.spindle-bore.faces	cone 1, cylinder 3, plane 4
-toolroom-lathe-made	inspect.qsm-cassette.step.spindle-bore.seams	4
-toolroom-lathe-made	inspect.qsm-cassette.step.spindle-bore.volume	1548461.5665
-toolroom-lathe-made	inspect.qsm-cassette.volume	1544644.5314
 toolroom-lathe-made	inspect.radford-holder.agrees	yes
 toolroom-lathe-made	inspect.radford-holder.bbox	80.0000,90.0000,70.0000
 toolroom-lathe-made	inspect.radford-holder.counts	(20,30,14,24,1,4) solids 1
@@ -6769,8 +7107,8 @@ toolroom-lathe-made	instance.huron-base-1	huron-base ok bbox Some(([720.0, 75.0,
 toolroom-lathe-made	instance.huron-output-1	huron-output ok bbox Some(([720.0, 45.0, 410.0], [880.0, 125.0, 570.0])) volume Some(1185870.7234)
 toolroom-lathe-made	instance.huron-output-1.mass	9.249792 kg at 800.0000,75.9232,490.0000
 toolroom-lathe-made	instance.main-drive-1	main-drive ok bbox Some(([-250.0, 0.0, 0.0], [0.0, 200.0, 300.0])) volume Some(15000000.0)
-toolroom-lathe-made	instance.qsm-1	qsm-cassette ok bbox Some(([730.0, -150.0, 420.0], [870.0, 45.0, 560.0])) volume Some(1544644.5314)
-toolroom-lathe-made	instance.qsm-1.mass	12.048227 kg at 800.0000,-57.1644,490.0000
+toolroom-lathe-made	instance.qsm-1	qsm-cassette ok bbox Some(([730.0, -170.0, 420.0], [870.0, 45.0, 560.0])) volume Some(1081506.0264)
+toolroom-lathe-made	instance.qsm-1.mass	8.435747 kg at 800.3803,-33.6527,490.1200
 toolroom-lathe-made	instance.radford-1	radford-holder ok bbox Some(([660.0, 75.0, 380.0], [740.0, 165.0, 450.0])) volume Some(475034.5157)
 toolroom-lathe-made	instance.rear-carriage-1	rear-carriage ok bbox Some(([900.0, 135.0, 200.0], [1150.0, 200.0, 410.0])) volume Some(2157960.3986)
 toolroom-lathe-made	instance.rear-cassette-1	rear-cassette ok bbox Some(([960.0, -110.0, 260.0], [1040.0, -10.0, 380.0])) volume Some(960000.0)
@@ -6873,6 +7211,18 @@ toolroom-lathe-made	interference.main-drive-1.rear-carriage-1	clear by bounds
 toolroom-lathe-made	interference.main-drive-1.rear-cassette-1	clear by bounds
 toolroom-lathe-made	interference.main-drive-1.saddle-1	clear by bounds
 toolroom-lathe-made	interference.main-drive-1.table-1	clear by bounds
+toolroom-lathe-made	interference.qsm-1's counter-1.qsm-1's spindle-1	0.0000 interferes false
+toolroom-lathe-made	interference.qsm-1's counter-1.qsm-1's spindle-1.distance	0.0000 touching true
+toolroom-lathe-made	interference.qsm-1's housing-1.qsm-1's counter-1	0.0000 interferes false
+toolroom-lathe-made	interference.qsm-1's housing-1.qsm-1's counter-1.distance	0.0000 touching true
+toolroom-lathe-made	interference.qsm-1's housing-1.qsm-1's input-1	0.0000 interferes false
+toolroom-lathe-made	interference.qsm-1's housing-1.qsm-1's input-1.distance	0.0000 touching true
+toolroom-lathe-made	interference.qsm-1's housing-1.qsm-1's spindle-1	0.0000 interferes false
+toolroom-lathe-made	interference.qsm-1's housing-1.qsm-1's spindle-1.distance	0.0000 touching true
+toolroom-lathe-made	interference.qsm-1's input-1.qsm-1's counter-1	0.0000 interferes false
+toolroom-lathe-made	interference.qsm-1's input-1.qsm-1's counter-1.distance	0.0000 touching true
+toolroom-lathe-made	interference.qsm-1's input-1.qsm-1's spindle-1	0.0000 interferes false
+toolroom-lathe-made	interference.qsm-1's input-1.qsm-1's spindle-1.distance	7.6060 touching false
 toolroom-lathe-made	interference.qsm-1.rear-carriage-1	clear by bounds
 toolroom-lathe-made	interference.qsm-1.rear-cassette-1	clear by bounds
 toolroom-lathe-made	interference.radford-1.carrier-1	clear by bounds
@@ -6918,9 +7268,9 @@ toolroom-lathe-made	interference.table-1.radford-1	clear by bounds
 toolroom-lathe-made	interference.table-1.rear-carriage-1	0.0000 interferes false
 toolroom-lathe-made	interference.table-1.rear-carriage-1.distance	5.2417 touching false
 toolroom-lathe-made	interference.table-1.rear-cassette-1	clear by bounds
-toolroom-lathe-made	kernel_budget	57/200 shared 0 repeated 15
-toolroom-lathe-made	liveness	resolved 163 ambiguous 0 lost 0 pending 6 needs-rehearsal 27
-toolroom-lathe-made	mass	37.606697 kg at 837.1219,0.0213,489.9931
+toolroom-lathe-made	kernel_budget	64/200 shared 0 repeated 18
+toolroom-lathe-made	liveness	resolved 158 ambiguous 0 lost 0 pending 6 needs-rehearsal 27
+toolroom-lathe-made	mass	33.994216 kg at 841.1612,11.9327,490.0222
 toolroom-lathe-made	mass.left-out	bed-1 headstock-1 spindle-1 saddle-1 cross-slide-1 table-1 flush-1 radford-1 huron-base-1 rear-carriage-1
 toolroom-lathe-made	needs-rehearsal.cross-slide.socket	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe-made	needs-rehearsal.flush-plate.fp1-relieved	NeedsRehearsal(BooleanWithBase)
@@ -6951,6 +7301,6 @@ toolroom-lathe-made	needs-rehearsal.saddle.rail	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe-made	needs-rehearsal.saddle.tongue	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe-made	status	partial
 toolroom-lathe-made	travel.huron-output-1.0	interferes [cross-slide-1/rear-carriage-1 flush-1/rear-carriage-1 radford-1/huron-base-1 radford-1/huron-output-1]
-toolroom-lathe-made	travel.huron-output-1.0.cog	37.606697 kg at 837.1219,0.0213,489.9931 margin -74.9787 mm outside left out []
+toolroom-lathe-made	travel.huron-output-1.0.cog	33.994216 kg at 841.1612,11.9327,490.0222 margin -63.0673 mm outside left out []
 toolroom-lathe-made	travel.huron-output-1.90	interferes [cross-slide-1/carrier-1 cross-slide-1/rear-carriage-1 table-1/carrier-1 flush-1/carrier-1 flush-1/rear-carriage-1 radford-1/huron-base-1 radford-1/huron-output-1]
-toolroom-lathe-made	travel.huron-output-1.90.cog	37.606697 kg at 799.9931,0.0213,452.8781 margin -74.9787 mm outside left out []
+toolroom-lathe-made	travel.huron-output-1.90.cog	33.994216 kg at 800.0222,11.9327,448.8388 margin -63.0673 mm outside left out []
