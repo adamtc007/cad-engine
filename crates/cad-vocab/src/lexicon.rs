@@ -371,6 +371,10 @@ pub struct Lexicon {
     /// The bodies an imported file holds, by name in the file's order, where
     /// it holds several (T6.6, cad-core-016 ruling 1).
     import_bodies: BTreeMap<String, Vec<String>>,
+    /// Each imported file's bodies with cad-inspect's content hash of each,
+    /// in the file's order (T7.5, `import :hash`); none where it could not
+    /// be inspected.
+    import_hashes: BTreeMap<String, Vec<(String, String)>>,
 }
 
 fn slot<'a>(atom: &'a RawAtom, key: &str) -> Option<&'a RawValue> {
@@ -565,6 +569,7 @@ impl Lexicon {
             libraries: BTreeMap::new(),
             imports: BTreeMap::new(),
             import_bodies: BTreeMap::new(),
+            import_hashes: BTreeMap::new(),
         })
     }
 
@@ -603,6 +608,7 @@ impl Lexicon {
             libraries: BTreeMap::new(),
             imports: BTreeMap::new(),
             import_bodies: BTreeMap::new(),
+            import_hashes: BTreeMap::new(),
         })
     }
 
@@ -641,6 +647,19 @@ impl Lexicon {
     /// in the one named so (T6.6, cad-core-016 ruling 1).
     pub fn add_import_bodies(&mut self, file: impl Into<String>, names: Vec<String>) {
         self.import_bodies.insert(file.into(), names);
+    }
+
+    /// The bodies the import `file` holds, each by its name with its
+    /// content hash as cad-inspect reads it, in the file's order: what an
+    /// `import … :hash` pin is held against (T7.5).
+    pub fn add_import_hashes(&mut self, file: impl Into<String>, bodies: Vec<(String, String)>) {
+        self.import_hashes.insert(file.into(), bodies);
+    }
+
+    /// The bodies of the import `file` with their hashes; empty where it
+    /// was not inspected.
+    pub(crate) fn import_hashes(&self, file: &str) -> &[(String, String)] {
+        self.import_hashes.get(file).map_or(&[], Vec::as_slice)
     }
 
     /// The bodies the import `file` holds where it holds several; empty

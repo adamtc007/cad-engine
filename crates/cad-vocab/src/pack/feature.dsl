@@ -19,14 +19,16 @@
   :gloss "raise a solid of its own from a fully constrained sketch, on nothing: a new piece, its body apart"
   :example "pin-end 30 mm blank :as dowel")
 
+; :hash (T7.5, ruled 2026-10-29): an optional pin, cad-inspect's content hash of the body (`cad-mcp inspect`); a new slot, no signature changed
 (word import
   :inputs []
   :outputs [(solid solid)]
+  :optional [(hash text)]
   :file true
   :labels true
   :binds import
   :op import
-  :gloss "a solid read from the STEP file named, relative to this one, and named by :as: a body of its own with no history, its faces named only by adopting them; its content is hashed as a part's is"
+  :gloss "a solid read from the STEP file named, relative to this one, and named by :as: a body of its own with no history, its faces named only by adopting them; its content is hashed as a part's is; :hash pins the body, cad-inspect's hash of its faces, and the check refuses it by name where the file's body differs"
   :example "import \"cap.step\" :as cap")
 
 ; density (T7.3; ruled at entry, standing ruling 2): a part's nominal, as `expose :nominal` is an interface's; no freedoms, nothing on the board

@@ -27,12 +27,14 @@ impl Machine<'_> {
 
     /// `import "<file>" :as <name>`: the solid the file holds, a body of its
     /// own, its counts the kernel's to say; refused with why where the file
-    /// is not a relative STEP path or was not read.
+    /// is not a relative STEP path or was not read, or where `:hash` pins a
+    /// body the file's is not (T7.5).
     pub(crate) fn import(
         &mut self,
         e: &Entry,
         file: Option<(String, Loc)>,
         label: Option<String>,
+        pin: Option<String>,
         loc: Loc,
     ) -> Option<Vec<Value>> {
         self.labelled = true;
@@ -111,6 +113,12 @@ impl Machine<'_> {
             );
             return None;
         };
+        if let Some(pin) = pin
+            && let Some(why) = self.pin_refusal(&file, &label, body, &pin)
+        {
+            self.import_refused(&file, why, loc);
+            return None;
+        }
         let id = self.board.add_feature(name.clone(), FeatureKind::Import);
         if let Err(err) = self.board.record_fact(id, NodeFact::Imported(hash)) {
             self.board_problem(err, loc);
@@ -138,6 +146,39 @@ impl Machine<'_> {
             import: Some((path, hash.hex(), body)),
         }));
         Some(vec![Value::Solid(id)])
+    }
+
+    /// Why a `:hash` pin does not hold of the body `label` (the `body`-th of
+    /// the file's, or its one): not a BLAKE3 hash, the body not inspected,
+    /// or its hash another; `None` where it holds.
+    fn pin_refusal(
+        &self,
+        file: &str,
+        label: &str,
+        body: Option<usize>,
+        pin: &str,
+    ) -> Option<String> {
+        if pin.len() != 64 || !pin.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Some(format!(
+                "`:hash` is cad-inspect's BLAKE3 hash of the body, 64 hex digits (`cad-mcp inspect {file}`): \"{pin}\" is not one"
+            ));
+        }
+        let bodies = self.lex.import_hashes(file);
+        let found = match body {
+            Some(k) => bodies.get(k),
+            None => bodies.first().filter(|_| bodies.len() == 1),
+        };
+        let Some((_, hash)) = found else {
+            return Some(
+                "`:hash` pins the body, and cad-inspect could not read one from the file to hold it against"
+                    .to_owned(),
+            );
+        };
+        (!hash.eq_ignore_ascii_case(pin)).then(|| {
+            format!(
+                "the body `{label}` is {hash}, and `:hash` pins {pin}: a bought part does not change under its filename; restore the file, or pin the body it now holds (`cad-mcp inspect {file}`)"
+            )
+        })
     }
 
     /// `adopt :as <name>`: the faces the selectors before it found of an

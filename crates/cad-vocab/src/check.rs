@@ -3386,7 +3386,7 @@ impl<'a> Machine<'a> {
                 }
                 Some(Vec::new())
             }
-            Op::Import => self.import(e, name, label, loc),
+            Op::Import => self.import(e, name, label, named_text(named, "hash"), loc),
             Op::Adopt => self.adopt(e, args, named, label, loc),
             Op::Instance => self.instance(e, args, label, loc),
             Op::Place => self.place(args, named, loc),

@@ -843,6 +843,57 @@ pub(crate) fn outline(
     }))
 }
 
+/// What cad-inspect reads of a STEP file (T7.5, `inspect`, a query beside
+/// `outline` and `vocabulary`): each body by its name, with its content hash
+/// (what `import :hash` pins), its counts, its faces by kind with their
+/// parameters, its box, and its volume or why it is unmeasured. No kernel
+/// runs; a file the reader cannot read says why.
+pub(crate) fn inspect(file: &str, text: &str) -> Value {
+    let solids = match cad_inspect::api::inspect_solids(text) {
+        Ok(s) => s,
+        Err(e) => return json!({ "file": file, "error": e.to_string() }),
+    };
+    let bodies: Vec<Value> = solids
+        .iter()
+        .map(|(name, f)| {
+            let mut by_kind: Map<String, Value> = Map::new();
+            for face in &f.faces {
+                let n = by_kind
+                    .get(face.kind.name())
+                    .and_then(Value::as_u64)
+                    .unwrap_or(0);
+                by_kind.insert(face.kind.name().to_owned(), json!(n.saturating_add(1)));
+            }
+            json!({
+                "name": name,
+                "hash": f.hash,
+                "schema": f.schema,
+                "counts": {
+                    "vertices": f.counts.vertices,
+                    "edges": f.counts.edges,
+                    "faces": f.counts.faces,
+                    "loops": f.counts.loops,
+                    "shells": f.counts.shells,
+                    "solids": f.counts.solids,
+                    "genus": f.counts.genus,
+                },
+                "faces_by_kind": by_kind,
+                "faces": f.faces.iter().map(|face| json!({
+                    "kind": face.kind.name(),
+                    "parameters": face.parameters,
+                    "identity": face.identity,
+                })).collect::<Vec<_>>(),
+                "box": f.bounds,
+                "bulging": f.bulging,
+                "volume": f.volume,
+                "unmeasured": f.unmeasured,
+                "seams": f.seams,
+            })
+        })
+        .collect();
+    json!({ "file": file, "bodies": bodies })
+}
+
 #[cfg(test)]
 mod base64_tests {
     use super::base64;

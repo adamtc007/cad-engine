@@ -3,7 +3,9 @@
 \ adopted, until the motor is selected (§8.2 "final motor ... selections" not committed).
 \ ;; REFUSED C0083: import "../motor.step" :as motor — the STEP holds two bodies, `stator` and `rotor`; :as must name one.
 library "brief.cad"                                                 ( -- )
-import "../motor.step" :as stator                                        ( -- solid )
+\ the bought body pinned (T7.5): cad-inspect's hash of the stator, as `cad-mcp inspect ../motor.step` reports it; a
+\ supplier's file changed under its name is refused at check, C0083, naming the body.
+import "../motor.step" :as stator :hash "e7d69bb7c3a8837d55161705ca7a68303eed0a35b4284edd915520304f65a3d9"   ( -- solid )
 stator faces-of planes largest adopt :as flange-face                      ( faces -- faces )
 stator faces-of Ø8.5 mm of-diameter adopt :as flange-holes :density steel-density                ( faces -- faces )
 stator.flange-face expose :kind face :as flange                                                                       ( faces -- interface )

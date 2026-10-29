@@ -245,6 +245,23 @@ fn read_source(path: &Path) -> Result<String, McpError> {
         .map_err(|e| invalid(format!("cannot read {}: {e}", path.display())))
 }
 
+/// `cad-mcp inspect <file.step>` (T7.5): the `inspect` tool's answer on
+/// stdout; the exit status 0, 1 where the file cannot be read or inspected,
+/// 2 for a usage error.
+pub fn inspect_cli(args: &[String]) -> i32 {
+    let [file] = args else {
+        eprintln!("usage: cad-mcp inspect <file.step>");
+        return 2;
+    };
+    let Ok(src) = std::fs::read_to_string(file) else {
+        eprintln!("inspect: cannot read {file}");
+        return 1;
+    };
+    let v = answer::inspect(file, &src);
+    println!("{}", text(&v));
+    i32::from(v.get("error").is_some())
+}
+
 fn text(v: &Value) -> String {
     serde_json::to_string_pretty(v).unwrap_or_else(|e| format!("{{\"error\":\"{e}\"}}"))
 }
@@ -511,6 +528,15 @@ impl CadServer {
     }
 
     #[tool(
+        description = "What a STEP file holds, read by cad-inspect (the kernel-neutral reader; no kernel runs): each body by its name, with its content hash (BLAKE3 over its faces' identities, the same however a kernel numbers or orders them: what `import \"<file>\" :as <body> :hash \"<hash>\"` pins), its topology counts and genus, its faces by kind with their parameters and identities, its bounding box, and its volume, or why it is unmeasured. A query: it writes nothing."
+    )]
+    async fn inspect(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
+        let path = self.paths.resolve(&args.path)?;
+        let src = read_source(&path)?;
+        Ok(text(&answer::inspect(&args.path, &src)))
+    }
+
+    #[tool(
         description = "The holes in a .cad file (Law 12): each `?` and `tbd`, with the node that holds it, what is missing, the kind of value that fills it and the words that would, and the later steps and interfaces that wait on it. Runs no kernel."
     )]
     async fn queries(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
@@ -527,7 +553,7 @@ impl ServerHandler for CadServer {
             .with_server_info(Implementation::new("cad-mcp", env!("CARGO_PKG_VERSION")))
             .with_instructions(
                 "Tools over .cad source files, which they never write. Call vocabulary first to learn \
-                 the words and outline first on any design, then check, build, interfaces, bom, queries and legal_moves with a file path; \
+                 the words and outline first on any design, then check, build, interfaces, bom, queries and legal_moves with a file path; inspect reads a STEP file; \
                  export writes the design to the file named by to, and render draws a sheet or a \
                  view as a PNG.",
             )

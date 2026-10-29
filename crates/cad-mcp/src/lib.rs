@@ -27,5 +27,5 @@ mod answer;
 mod server;
 
 pub mod api {
-    pub use crate::server::CadServer;
+    pub use crate::server::{CadServer, inspect_cli};
 }

@@ -29,7 +29,7 @@ dependents = []
 [crates."cad-inspect"]
 dir = "crates/cad-inspect"
 pure = true
-dependents = ["cad-engine", "cad-fusion"]
+dependents = ["cad-engine", "cad-fusion", "cad-mcp"]
 
 [crates."cad-lower"]
 dir = "crates/cad-lower"
@@ -187,7 +187,7 @@ examples = ["spindle-housing-drawing.cad", "spindle-housing-interfaces.cad"]
 files = ["crates/cad-engine/tests/common/"]
 
 [tests."cad-engine/import"]
-examples = ["spigot-cap.cad", "spindle-housing-interfaces.cad"]
+examples = ["motor.step", "spigot-cap.cad", "spindle-housing-interfaces.cad"]
 files = ["crates/cad-engine/tests/corpus/"]
 
 [tests."cad-engine/inspect"]
@@ -363,5 +363,5 @@ examples = ["plate.cad"]
 files = []
 
 [tests."cad-mcp/stdio"]
-examples = ["bearing-cap.cad", "bearing-shell.cad", "drive-cap.cad", "headstock-housing.cad", "headstock-parts.cad", "headstock.cad", "nose-cap.cad", "plate.cad", "shop.cad", "spindle-housing-choice.cad", "spindle-housing-dressed.cad", "spindle-housing-interfaces.cad", "spindle-housing.cad", "spindle.cad"]
+examples = ["bearing-cap.cad", "bearing-shell.cad", "drive-cap.cad", "headstock-housing.cad", "headstock-parts.cad", "headstock.cad", "motor.step", "nose-cap.cad", "plate.cad", "shop.cad", "spindle-housing-choice.cad", "spindle-housing-dressed.cad", "spindle-housing-interfaces.cad", "spindle-housing.cad", "spindle.cad"]
 files = []

@@ -70,7 +70,11 @@ pub struct FaceFacts {
 /// can be integrated along in closed form, else `None` and `unmeasured`
 /// saying which face and why (never approximated); and how many seams its
 /// faces have, an edge one face's loops use both ways (OCCT closes a
-/// periodic face with one; a kernel that does not, has none).
+/// periodic face with one; a kernel that does not, has none); and the
+/// body's content hash, BLAKE3 over its faces' identities in sorted order
+/// (T7.5, `import :hash`): the same body in another file, written by another
+/// kernel, its entities numbered and its faces ordered otherwise, has the
+/// same hash, and a body changed in any face has another.
 #[derive(Clone, Debug, PartialEq)]
 pub struct InspectFacts {
     pub schema: String,
@@ -81,6 +85,7 @@ pub struct InspectFacts {
     pub volume: Option<f64>,
     pub unmeasured: Option<String>,
     pub seams: u32,
+    pub hash: String,
 }
 
 /// Why a text cannot be inspected.
@@ -300,6 +305,11 @@ fn facts(model: &Model) -> Result<InspectFacts, InspectError> {
         Ok(v) => (Some(v), None),
         Err(why) => (None, Some(why)),
     };
+    let mut identities: Vec<&str> = faces.iter().map(|f| f.identity.as_str()).collect();
+    identities.sort_unstable();
+    let hash = blake3::hash(identities.join("\n").as_bytes())
+        .to_hex()
+        .to_string();
     Ok(InspectFacts {
         schema: model.schema.clone(),
         counts,
@@ -309,5 +319,6 @@ fn facts(model: &Model) -> Result<InspectFacts, InspectError> {
         volume,
         unmeasured,
         seams: count(seams, "seams")?,
+        hash,
     })
 }

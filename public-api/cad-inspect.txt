@@ -68,6 +68,7 @@ pub cad_inspect::api::InspectFacts::bounds: core::option::Option<[f64; 6]>
 pub cad_inspect::api::InspectFacts::bulging: bool
 pub cad_inspect::api::InspectFacts::counts: cad_inspect::api::CountFacts
 pub cad_inspect::api::InspectFacts::faces: alloc::vec::Vec<cad_inspect::api::FaceFacts>
+pub cad_inspect::api::InspectFacts::hash: alloc::string::String
 pub cad_inspect::api::InspectFacts::schema: alloc::string::String
 pub cad_inspect::api::InspectFacts::seams: u32
 pub cad_inspect::api::InspectFacts::unmeasured: core::option::Option<alloc::string::String>

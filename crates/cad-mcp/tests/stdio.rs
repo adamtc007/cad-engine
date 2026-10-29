@@ -151,6 +151,7 @@ async fn it_lists_exactly_its_ten_tools() {
             "build",
             "check",
             "export",
+            "inspect",
             "interfaces",
             "legal_moves",
             "outline",
@@ -1365,4 +1366,49 @@ async fn the_servers_builds_are_answered_from_disk() {
         "{again}"
     );
     assert!(again["kept_rounds"].as_u64().unwrap() >= 1, "{again}");
+}
+
+/// `inspect` (T7.5, ruled 2026-10-29: "cad-inspect — defo a function"): a
+/// STEP file's facts by the kernel-neutral reader, over MCP and as `cad-mcp
+/// inspect <file.step>`, one answer: the supplier's motor's two bodies by
+/// name, each with its content hash (what `import :hash` pins), its faces by
+/// kind, its box and its volume. No kernel runs.
+#[tokio::test]
+async fn inspect_reads_a_step_files_bodies_with_their_hashes() {
+    let motor = repo().join("examples/motor.step");
+    let mut c = Client::start().await;
+    let r = c
+        .call("inspect", json!({ "path": motor.to_string_lossy() }))
+        .await;
+    let bodies = r["bodies"].as_array().expect("bodies");
+    let names: Vec<&str> = bodies.iter().map(|b| b["name"].as_str().unwrap()).collect();
+    assert_eq!(names, ["stator", "rotor"], "{r}");
+    let stator = &bodies[0];
+    assert_eq!(
+        stator["hash"],
+        "e7d69bb7c3a8837d55161705ca7a68303eed0a35b4284edd915520304f65a3d9"
+    );
+    assert_eq!(
+        stator["faces_by_kind"],
+        json!({ "cylinder": 7, "plane": 4 })
+    );
+    assert_eq!(
+        stator["box"],
+        json!([-204.0, -60.0, -60.0, -72.0, 60.0, 60.0])
+    );
+    assert!((stator["volume"].as_f64().unwrap() - 734_821.663_267).abs() < 1e-3);
+    assert!(stator["unmeasured"].is_null());
+    assert_ne!(bodies[1]["hash"], stator["hash"]);
+    // the command line answers the same
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_cad-mcp"))
+        .arg("inspect")
+        .arg(&motor)
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    let cli: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(cli["bodies"], r["bodies"]);
+    // a file the reader cannot read says why
+    let r = c.call("inspect", json!({ "path": plate() })).await;
+    assert!(r["error"].is_string(), "{r}");
 }

@@ -6,6 +6,7 @@ pub fn cad_mcp::api::CadServer::bom_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::build_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::check_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::export_tool_attr() -> rmcp::model::tool::Tool
+pub fn cad_mcp::api::CadServer::inspect_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::interfaces_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::legal_moves_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::outline_tool_attr() -> rmcp::model::tool::Tool
@@ -26,3 +27,4 @@ pub async fn cad_mcp::api::CadServer::call_tool(&self, rmcp::model::CallToolRequ
 pub fn cad_mcp::api::CadServer::get_info(&self) -> rmcp::model::ServerConfig
 pub fn cad_mcp::api::CadServer::get_tool(&self, &str) -> core::option::Option<rmcp::model::tool::Tool>
 pub async fn cad_mcp::api::CadServer::list_tools(&self, core::option::Option<rmcp::model::PaginatedRequestParams>, rmcp::service::RequestContext<rmcp::service::server::RoleServer>) -> core::result::Result<rmcp::model::ListToolsResult, rmcp::model::ErrorData>
+pub fn cad_mcp::api::inspect_cli(&[alloc::string::String]) -> i32

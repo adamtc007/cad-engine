@@ -18,6 +18,8 @@ path = "src/main.rs"
 cad-board.workspace = true
 cad-vocab.workspace = true
 cad-engine.workspace = true
+# `inspect` (T7.5): a STEP file's facts by the kernel-neutral reader, no kernel run
+cad-inspect.workspace = true
 # rmcp is the server; schemars/serde give the tool parameters their schemas;
 # serde_json shapes the structured answers; tokio is rmcp's runtime (the binary
 # needs #[tokio::main], the blocking kernel run goes through spawn_blocking).

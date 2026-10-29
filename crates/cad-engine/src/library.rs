@@ -36,14 +36,25 @@ pub(crate) fn with_libraries(first: &Report, base: &Path) -> Option<Lexicon> {
             continue;
         }
         if let (Ok(bytes), Ok(at)) = (std::fs::read(&path), std::fs::canonicalize(&path)) {
-            // a file of several bodies names each (T6.6): `:as` picks one
             if let Ok(solids) = std::str::from_utf8(&bytes)
                 .map_err(|e| e.to_string())
                 .and_then(|t| cad_inspect::api::inspect_solids(t).map_err(|e| e.to_string()))
-                && solids.len() > 1
             {
-                lexicon
-                    .add_import_bodies(file.clone(), solids.into_iter().map(|(n, _)| n).collect());
+                // each body's hash, which an `import :hash` pin is held against (T7.5)
+                lexicon.add_import_hashes(
+                    file.clone(),
+                    solids
+                        .iter()
+                        .map(|(n, f)| (n.clone(), f.hash.clone()))
+                        .collect(),
+                );
+                // a file of several bodies names each (T6.6): `:as` picks one
+                if solids.len() > 1 {
+                    lexicon.add_import_bodies(
+                        file.clone(),
+                        solids.into_iter().map(|(n, _)| n).collect(),
+                    );
+                }
             }
             lexicon.add_import(file.clone(), at.to_string_lossy(), Hash::of(&bytes));
         }

@@ -224,3 +224,54 @@ fn what_cannot_be_imported_or_adopted_is_refused() {
         "faces of an import",
     );
 }
+
+/// T7.5 (ruled 2026-10-29): `import … :hash <blake3>` pins a bought part to
+/// its body — cad-inspect's content hash over its faces, kernel-neutral, as
+/// `cad-mcp inspect` reports it — and the check refuses it by name when the
+/// file's body differs: a bought part cannot change under its filename. On
+/// the supplier's motor, `examples/motor.step`, two bodies.
+#[test]
+fn a_bought_part_pinned_by_its_hash_is_refused_when_its_body_differs() {
+    const STATOR: &str = "e7d69bb7c3a8837d55161705ca7a68303eed0a35b4284edd915520304f65a3d9";
+    let check = |src: &str| {
+        cad_engine::api::build::check_design(
+            src,
+            &cad_vocab::api::lexicon::Lexicon::base().unwrap(),
+            &examples(),
+        )
+    };
+    let r = check(&format!(
+        "import \"motor.step\" :as stator :hash \"{STATOR}\"\n"
+    ));
+    assert!(
+        r.problems().iter().all(|p| !p.is_error()),
+        "{:?}",
+        r.problems()
+    );
+    // the rotor is another body: its hash is not the stator's
+    let r = check(&format!(
+        "import \"motor.step\" :as rotor :hash \"{STATOR}\"\n"
+    ));
+    let refused: Vec<String> = r
+        .problems()
+        .iter()
+        .filter(|p| p.kind.code() == "C0083")
+        .map(|p| p.kind.message())
+        .collect();
+    assert!(
+        refused.len() == 1
+            && refused[0].contains("the body `rotor`")
+            && refused[0].contains(&format!("`:hash` pins {STATOR}")),
+        "{:?}",
+        r.problems()
+    );
+    // a pin that is not a BLAKE3 hash is refused as one
+    let r = check("import \"motor.step\" :as stator :hash \"abc\"\n");
+    assert!(
+        r.problems()
+            .iter()
+            .any(|p| p.kind.code() == "C0083" && p.kind.message().contains("64 hex digits")),
+        "{:?}",
+        r.problems()
+    );
+}

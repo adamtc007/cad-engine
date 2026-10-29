@@ -121,6 +121,7 @@ version = "0.2.0"
 dependencies = [
  "cad-board",
  "cad-engine",
+ "cad-inspect",
  "cad-vocab",
  "rmcp",
  "schemars",
