@@ -1071,7 +1071,7 @@ cassette-slot	interference.qsm-1's input-1.qsm-1's counter-1	0.0000 interferes f
 cassette-slot	interference.qsm-1's input-1.qsm-1's counter-1.distance	0.0000 touching true
 cassette-slot	interference.qsm-1's input-1.qsm-1's spindle-1	0.0000 interferes false
 cassette-slot	interference.qsm-1's input-1.qsm-1's spindle-1.distance	7.6060 touching false
-cassette-slot	kernel_budget	30/200 shared 0 repeated 12
+cassette-slot	kernel_budget	33/200 shared 0 repeated 12
 cassette-slot	liveness	resolved 20 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 cassette-slot	mass	24.744425 kg at 56.3772,0.1192,56.9877
 cassette-slot	status	built
@@ -1105,7 +1105,7 @@ cassette-slot	variant.large-wheel-grinder.interference.large-wheel-1's housing-1
 cassette-slot	variant.large-wheel-grinder.interference.large-wheel-1's housing-1.large-wheel-1's spindle-1.distance	0.0000 touching true
 cassette-slot	variant.large-wheel-grinder.interference.large-wheel-1's input-1.large-wheel-1's spindle-1	0.0000 interferes false
 cassette-slot	variant.large-wheel-grinder.interference.large-wheel-1's input-1.large-wheel-1's spindle-1.distance	0.0000 touching true
-cassette-slot	variant.large-wheel-grinder.kernel_budget	60/200 shared 0 repeated 24
+cassette-slot	variant.large-wheel-grinder.kernel_budget	66/200 shared 0 repeated 24
 cassette-slot	variant.large-wheel-grinder.liveness	resolved 20 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 cassette-slot	variant.large-wheel-grinder.mass	28.586046 kg at 48.8362,0.3145,70.9058
 cassette-slot	variant.large-wheel-grinder.status	built
@@ -1142,7 +1142,7 @@ cassette-slot	variant.qsm.interference.qsm-1's input-1.qsm-1's counter-1	0.0000 
 cassette-slot	variant.qsm.interference.qsm-1's input-1.qsm-1's counter-1.distance	0.0000 touching true
 cassette-slot	variant.qsm.interference.qsm-1's input-1.qsm-1's spindle-1	0.0000 interferes false
 cassette-slot	variant.qsm.interference.qsm-1's input-1.qsm-1's spindle-1.distance	7.6060 touching false
-cassette-slot	variant.qsm.kernel_budget	30/200 shared 0 repeated 12
+cassette-slot	variant.qsm.kernel_budget	33/200 shared 0 repeated 12
 cassette-slot	variant.qsm.liveness	resolved 20 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 cassette-slot	variant.qsm.mass	24.744425 kg at 56.3772,0.1192,56.9877
 cassette-slot	variant.qsm.status	built
@@ -1176,7 +1176,7 @@ cassette-slot	variant.small-tool-grinder.interference.small-tool-1's housing-1.s
 cassette-slot	variant.small-tool-grinder.interference.small-tool-1's housing-1.small-tool-1's spindle-1.distance	0.0000 touching true
 cassette-slot	variant.small-tool-grinder.interference.small-tool-1's input-1.small-tool-1's spindle-1	0.0000 interferes false
 cassette-slot	variant.small-tool-grinder.interference.small-tool-1's input-1.small-tool-1's spindle-1.distance	5.0000 touching false
-cassette-slot	variant.small-tool-grinder.kernel_budget	90/200 shared 0 repeated 36
+cassette-slot	variant.small-tool-grinder.kernel_budget	99/200 shared 0 repeated 36
 cassette-slot	variant.small-tool-grinder.liveness	resolved 20 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 cassette-slot	variant.small-tool-grinder.mass	25.900943 kg at 53.8990,0.4876,57.9859
 cassette-slot	variant.small-tool-grinder.status	built
@@ -1941,7 +1941,8 @@ large-wheel-cassette	body.bbox	250.0000,140.0000,140.0000
 large-wheel-cassette	body.solids	3
 large-wheel-cassette	body.valid	true
 large-wheel-cassette	body.volume	1574021.5643
-large-wheel-cassette	fcstd.Assembly.FCStd.Document.xml	e589db5288b35c77
+large-wheel-cassette	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
+large-wheel-cassette	fcstd.Assembly.FCStd.Document.xml	466634f8ecadcf8d
 large-wheel-cassette	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 large-wheel-cassette	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 large-wheel-cassette	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
@@ -2073,10 +2074,11 @@ large-wheel-cassette	interference.housing-1.spindle-1	0.0000 interferes false
 large-wheel-cassette	interference.housing-1.spindle-1.distance	0.0000 touching true
 large-wheel-cassette	interference.input-1.spindle-1	0.0000 interferes false
 large-wheel-cassette	interference.input-1.spindle-1.distance	0.0000 touching true
-large-wheel-cassette	kernel_budget	7/200 shared 0 repeated 3
+large-wheel-cassette	kernel_budget	8/200 shared 0 repeated 3
 large-wheel-cassette	liveness	resolved 34 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 large-wheel-cassette	mass	12.277368 kg at 74.2798,0.7534,0.0000
 large-wheel-cassette	status	built
+large-wheel-cassette	table.drawing.parts-list.extent	104.9867,25.4000
 lw-housing	body.bbox	155.0000,140.0000,140.0000
 lw-housing	body.mass	9.860840 kg at 51.9668,-0.1644,0.0000
 lw-housing	body.solids	1
@@ -2387,7 +2389,8 @@ qsm-cassette	body.bbox	215.0000,140.0000,140.0000
 qsm-cassette	body.solids	4
 qsm-cassette	body.valid	true
 qsm-cassette	body.volume	1081506.0264
-qsm-cassette	fcstd.Assembly.FCStd.Document.xml	f188a96f87818dbb
+qsm-cassette	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
+qsm-cassette	fcstd.Assembly.FCStd.Document.xml	f3b7a92b6c0e210c
 qsm-cassette	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 qsm-cassette	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 qsm-cassette	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
@@ -2592,7 +2595,7 @@ qsm-cassette	interference.input-1.counter-1	0.0000 interferes false
 qsm-cassette	interference.input-1.counter-1.distance	0.0000 touching true
 qsm-cassette	interference.input-1.spindle-1	0.0000 interferes false
 qsm-cassette	interference.input-1.spindle-1.distance	7.6060 touching false
-qsm-cassette	kernel_budget	10/200 shared 0 repeated 4
+qsm-cassette	kernel_budget	11/200 shared 0 repeated 4
 qsm-cassette	liveness	resolved 46 ambiguous 0 lost 0 pending 0 needs-rehearsal 4
 qsm-cassette	mass	8.435747 kg at 48.6527,0.3803,0.1200
 qsm-cassette	needs-rehearsal.qsm-housing.cavity	NeedsRehearsal(BooleanWithBase)
@@ -2600,6 +2603,7 @@ qsm-cassette	needs-rehearsal.qsm-housing.counter-seated	NeedsRehearsal(BooleanWi
 qsm-cassette	needs-rehearsal.qsm-housing.input-seated	NeedsRehearsal(BooleanWithBase)
 qsm-cassette	needs-rehearsal.qsm-spindle.collet-seat	NeedsRehearsal(BooleanWithBase)
 qsm-cassette	status	built
+qsm-cassette	table.drawing.parts-list.extent	108.3733,31.7500
 qsm-counter	body.bbox	48.0000,28.8000,28.8000
 qsm-counter	body.mass	0.089004 kg at 28.8632,-0.0000,0.0000
 qsm-counter	body.solids	1
@@ -2921,7 +2925,7 @@ rear-carriage	body.solids	1
 rear-carriage	body.valid	true
 rear-carriage	body.volume	2157960.3986
 rear-carriage	fcstd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-rear-carriage	fcstd.Document.xml	51ade668e69c8ff9
+rear-carriage	fcstd.Document.xml	aac3de17948b5edb
 rear-carriage	fcstd.Part.Shape.Map.txt	c3608c9589406af5
 rear-carriage	fcstd.Part.Shape.brp	4b751e4d56cfe6b5
 rear-carriage	fcstd.StringHasher.Table.txt	11e860519f776ac2
@@ -3308,7 +3312,8 @@ small-tool-cassette	body.bbox	250.0000,145.0000,140.0000
 small-tool-cassette	body.solids	3
 small-tool-cassette	body.valid	true
 small-tool-cassette	body.volume	1229777.6223
-small-tool-cassette	fcstd.Assembly.FCStd.Document.xml	12d4338f6d0e3641
+small-tool-cassette	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
+small-tool-cassette	fcstd.Assembly.FCStd.Document.xml	45e8b6016883e8dd
 small-tool-cassette	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 small-tool-cassette	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 small-tool-cassette	fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
@@ -3440,10 +3445,11 @@ small-tool-cassette	interference.housing-1.spindle-1	0.0000 interferes false
 small-tool-cassette	interference.housing-1.spindle-1.distance	0.0000 touching true
 small-tool-cassette	interference.input-1.spindle-1	0.0000 interferes false
 small-tool-cassette	interference.input-1.spindle-1.distance	5.0000 touching false
-small-tool-cassette	kernel_budget	7/200 shared 0 repeated 3
+small-tool-cassette	kernel_budget	8/200 shared 0 repeated 3
 small-tool-cassette	liveness	resolved 34 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 small-tool-cassette	mass	9.592265 kg at 48.7359,1.3436,0.0000
 small-tool-cassette	status	built
+small-tool-cassette	table.drawing.parts-list.extent	104.9867,25.4000
 spindle	body.bbox	386.0000,104.8000,104.8000
 spindle	body.mass	7.240940 kg at 219.7130,0.0000,-0.0000
 spindle	body.solids	1
@@ -7401,7 +7407,7 @@ toolroom-lathe-made	interference.table-1.radford-1	clear by bounds
 toolroom-lathe-made	interference.table-1.rear-carriage-1	0.0000 interferes false
 toolroom-lathe-made	interference.table-1.rear-carriage-1.distance	5.2417 touching false
 toolroom-lathe-made	interference.table-1.rear-cassette-1	clear by bounds
-toolroom-lathe-made	kernel_budget	75/200 shared 0 repeated 20
+toolroom-lathe-made	kernel_budget	76/200 shared 0 repeated 20
 toolroom-lathe-made	liveness	resolved 179 ambiguous 0 lost 0 pending 2 needs-rehearsal 28
 toolroom-lathe-made	mass	380.328101 kg at 624.9976,98.9163,257.7631
 toolroom-lathe-made	needs-rehearsal.cross-slide.socket	NeedsRehearsal(BooleanWithBase)
@@ -7797,7 +7803,7 @@ toolroom-lathe-made	variant.centre.fcstd.radford-holder/Part.FCStd.round_hole.In
 toolroom-lathe-made	variant.centre.fcstd.radford-holder/Part.FCStd.round_hole.Shape.Map.txt	aff3e6f3651fdb9a
 toolroom-lathe-made	variant.centre.fcstd.radford-holder/Part.FCStd.round_hole.Shape.brp	8247355fec198a4f
 toolroom-lathe-made	variant.centre.fcstd.rear-carriage/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.centre.fcstd.rear-carriage/Part.FCStd.Document.xml	51ade668e69c8ff9
+toolroom-lathe-made	variant.centre.fcstd.rear-carriage/Part.FCStd.Document.xml	aac3de17948b5edb
 toolroom-lathe-made	variant.centre.fcstd.rear-carriage/Part.FCStd.Part.Shape.Map.txt	c3608c9589406af5
 toolroom-lathe-made	variant.centre.fcstd.rear-carriage/Part.FCStd.Part.Shape.brp	4b751e4d56cfe6b5
 toolroom-lathe-made	variant.centre.fcstd.rear-carriage/Part.FCStd.StringHasher.Table.txt	11e860519f776ac2
@@ -8562,7 +8568,7 @@ toolroom-lathe-made	variant.centre.interference.table-1.radford-1	clear by bound
 toolroom-lathe-made	variant.centre.interference.table-1.rear-carriage-1	0.0000 interferes false
 toolroom-lathe-made	variant.centre.interference.table-1.rear-carriage-1.distance	5.2417 touching false
 toolroom-lathe-made	variant.centre.interference.table-1.rear-cassette-1	clear by bounds
-toolroom-lathe-made	variant.centre.kernel_budget	75/200 shared 0 repeated 20
+toolroom-lathe-made	variant.centre.kernel_budget	76/200 shared 0 repeated 20
 toolroom-lathe-made	variant.centre.liveness	resolved 179 ambiguous 0 lost 0 pending 2 needs-rehearsal 28
 toolroom-lathe-made	variant.centre.mass	380.328101 kg at 624.9976,98.9163,257.7631
 toolroom-lathe-made	variant.centre.needs-rehearsal.cross-slide.socket	NeedsRehearsal(BooleanWithBase)
@@ -8958,7 +8964,7 @@ toolroom-lathe-made	variant.die-head.fcstd.radford-holder/Part.FCStd.round_hole.
 toolroom-lathe-made	variant.die-head.fcstd.radford-holder/Part.FCStd.round_hole.Shape.Map.txt	aff3e6f3651fdb9a
 toolroom-lathe-made	variant.die-head.fcstd.radford-holder/Part.FCStd.round_hole.Shape.brp	8247355fec198a4f
 toolroom-lathe-made	variant.die-head.fcstd.rear-carriage/Part.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.die-head.fcstd.rear-carriage/Part.FCStd.Document.xml	51ade668e69c8ff9
+toolroom-lathe-made	variant.die-head.fcstd.rear-carriage/Part.FCStd.Document.xml	aac3de17948b5edb
 toolroom-lathe-made	variant.die-head.fcstd.rear-carriage/Part.FCStd.Part.Shape.Map.txt	c3608c9589406af5
 toolroom-lathe-made	variant.die-head.fcstd.rear-carriage/Part.FCStd.Part.Shape.brp	4b751e4d56cfe6b5
 toolroom-lathe-made	variant.die-head.fcstd.rear-carriage/Part.FCStd.StringHasher.Table.txt	11e860519f776ac2
@@ -9723,7 +9729,7 @@ toolroom-lathe-made	variant.die-head.interference.table-1.radford-1	clear by bou
 toolroom-lathe-made	variant.die-head.interference.table-1.rear-carriage-1	0.0000 interferes false
 toolroom-lathe-made	variant.die-head.interference.table-1.rear-carriage-1.distance	5.2417 touching false
 toolroom-lathe-made	variant.die-head.interference.table-1.rear-cassette-1	clear by bounds
-toolroom-lathe-made	variant.die-head.kernel_budget	150/200 shared 0 repeated 40
+toolroom-lathe-made	variant.die-head.kernel_budget	152/200 shared 0 repeated 40
 toolroom-lathe-made	variant.die-head.liveness	resolved 179 ambiguous 0 lost 0 pending 2 needs-rehearsal 28
 toolroom-lathe-made	variant.die-head.mass	379.983507 kg at 624.6826,98.9153,257.6704
 toolroom-lathe-made	variant.die-head.needs-rehearsal.cross-slide.socket	NeedsRehearsal(BooleanWithBase)

@@ -28,3 +28,13 @@ housing-1.register expose :kind taper :as register                  ( interface 
 housing-1.retention expose :kind bolt-circle :as retention          ( interface -- interface )
 housing-1.spindle-seat expose :kind bore :as spindle-seat           ( interface -- interface )
 spindle-1.er25-seat expose :kind taper :as er25-seat                ( interface -- interface )
+
+\ The sheet (T7.4 step 6; brief §5.2, §5.4): the bill, the cassette front, top and right at 1:2, a balloon on each body, the parts list.
+bom                                                                       ( -- )
+sheet :size A3 :title "QSM Mk2 cassette" :number "TL-QS-001" :revision "A" :date "2026-10-29" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+assembly drawing views :from front top right :scale 1:2 :at 130 mm 110 mm :as sheet-views  ( assembly sheet -- views )
+housing-1 sheet-views front-of balloon :item auto :as housing-balloon-0      ( instance view -- )
+input-1 sheet-views right-of balloon :item auto :as input-balloon-1      ( instance view -- )
+counter-1 sheet-views right-of balloon :item auto :as counter-balloon-2      ( instance view -- )
+spindle-1 sheet-views front-of balloon :item auto :as spindle-balloon-3      ( instance view -- )
+drawing bom-table :at 120 mm 45 mm :as parts-list                                         ( sheet -- )

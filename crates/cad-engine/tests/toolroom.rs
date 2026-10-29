@@ -1169,3 +1169,59 @@ fn the_whole_machines_mass_and_the_margins_are_numbers_per_position() {
         }
     }
 }
+
+/// T7.4 step 6: the cassettes and the rear carriage have their sheets — the
+/// three cassette assemblies each a bill, front, top and right views, a
+/// balloon on every body and a parts list; the rear carriage's own — each
+/// rendered to sheets/ as SVG and PDF.
+#[test]
+fn the_cassettes_and_the_rear_carriage_have_their_sheets() {
+    let dir = Path::new("../../examples/toolroom-lathe");
+    let grinder = &["housing-balloon-0", "input-balloon-1", "spindle-balloon-2"][..];
+    for (file, balloons) in [
+        (
+            "qsm-cassette.cad",
+            &[
+                "housing-balloon-0",
+                "input-balloon-1",
+                "counter-balloon-2",
+                "spindle-balloon-3",
+            ][..],
+        ),
+        ("large-wheel-cassette.cad", grinder),
+        ("small-tool-cassette.cad", grinder),
+        ("rear-carriage.cad", &[][..]),
+    ] {
+        let out = Path::new("target/engine-out/toolroom/sheets-t74").join(file);
+        let _ = std::fs::remove_dir_all(&out);
+        let o = build_file(&dir.join(file), &out);
+        assert_ne!(o.status(), Status::Failed, "{file}: {:?}", o.failures());
+        let t = o.outline("part").unwrap();
+        assert_eq!(t.at("drawing").map(|n| n.kind()), Some("sheet"), "{file}");
+        for view in ["front", "top", "right"] {
+            let path = format!("sheet-views.{view}");
+            assert_eq!(t.at(&path).map(|n| n.kind()), Some("view"), "{file} {path}");
+        }
+        for name in balloons {
+            assert!(t.at(name).is_some(), "{file}: {name}");
+        }
+        if !balloons.is_empty() {
+            assert!(t.at("parts-list").is_some(), "{file}");
+        }
+    }
+    for p in [
+        "qsm-cassette",
+        "large-wheel-cassette",
+        "small-tool-cassette",
+        "rear-carriage",
+    ] {
+        for ext in ["svg", "pdf"] {
+            let f = dir.join("sheets").join(format!("{p}.{ext}"));
+            assert!(
+                std::fs::metadata(&f).is_ok_and(|m| m.len() > 10_000),
+                "{}",
+                f.display()
+            );
+        }
+    }
+}
