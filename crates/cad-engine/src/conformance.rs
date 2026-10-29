@@ -489,6 +489,15 @@ fn assembly_facts(o: &Outcome, f: &mut BTreeMap<String, String>) {
                     None => format!("interferes [{}]", pairs.join(" ")),
                 },
             );
+            // the dogs a sleeve engages at this end (the dog row, T7.5b)
+            if !t.engaged.is_empty() {
+                let rings: Vec<String> =
+                    t.engaged.iter().map(|(x, y)| format!("{x}/{y}")).collect();
+                f.insert(
+                    format!("travel.{}.{}.engaged", t.instance, t.at),
+                    format!("[{}]", rings.join(" ")),
+                );
+            }
             // what the freedom carries, its centre of gravity against the
             // support polygon of the clamped faces (§5.9.2, T7.3)
             if let (Some(m), Some(margin)) = (t.carried, t.support_margin) {

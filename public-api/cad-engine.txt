@@ -564,6 +564,7 @@ pub struct cad_engine::api::outcome::TravelFacts
 pub cad_engine::api::outcome::TravelFacts::at: f64
 pub cad_engine::api::outcome::TravelFacts::carried: core::option::Option<cad_board::assembly::MassFacts>
 pub cad_engine::api::outcome::TravelFacts::carried_massless: alloc::vec::Vec<alloc::string::String>
+pub cad_engine::api::outcome::TravelFacts::engaged: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>
 pub cad_engine::api::outcome::TravelFacts::instance: alloc::string::String
 pub cad_engine::api::outcome::TravelFacts::interferes: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>
 pub cad_engine::api::outcome::TravelFacts::not_swept: core::option::Option<alloc::string::String>

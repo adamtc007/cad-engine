@@ -114,6 +114,10 @@ files = []
 examples = []
 files = ["crates/cad-engine/tests/corpus/"]
 
+[tests."cad-engine/dog_row"]
+examples = []
+files = []
+
 [tests."cad-engine/drawings"]
 examples = []
 files = []

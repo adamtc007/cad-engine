@@ -313,10 +313,12 @@ impl Machine<'_> {
             InterfaceKind::Taper => (&["angle"], &[]),
             // a gear by its pitch circle and its teeth (the gear row, T7.4)
             InterfaceKind::Gear => (&["pcd", "teeth"], &[]),
+            // a dog ring is its plane alone (the dog row, T7.5b)
             InterfaceKind::Journal
             | InterfaceKind::Bore
             | InterfaceKind::Shoulder
-            | InterfaceKind::Axis => (&[], &[]),
+            | InterfaceKind::Axis
+            | InterfaceKind::Dog => (&[], &[]),
         };
         let needs: &[&str] = if tbd.is_some() { &[] } else { required };
         for key in needs {
@@ -365,7 +367,8 @@ impl Machine<'_> {
                     | InterfaceKind::Face
                     | InterfaceKind::Axis
                     | InterfaceKind::Taper
-                    | InterfaceKind::Gear,
+                    | InterfaceKind::Gear
+                    | InterfaceKind::Dog,
                     _,
                 ) => wrong.push(named_problem("thread", NamedWhy::Unknown)),
             }
@@ -386,7 +389,8 @@ impl Machine<'_> {
                 | InterfaceKind::Face
                 | InterfaceKind::Axis
                 | InterfaceKind::Taper
-                | InterfaceKind::Gear => false,
+                | InterfaceKind::Gear
+                | InterfaceKind::Dog => false,
             };
             if !fits {
                 wrong.push(ProblemKind::FitNotForKind {
@@ -492,7 +496,8 @@ impl Machine<'_> {
             InterfaceKind::Journal
             | InterfaceKind::Bore
             | InterfaceKind::Shoulder
-            | InterfaceKind::Axis => None,
+            | InterfaceKind::Axis
+            | InterfaceKind::Dog => None,
         };
         let interface = Interface::new(
             name.clone(),

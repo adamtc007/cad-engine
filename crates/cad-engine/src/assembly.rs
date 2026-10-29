@@ -347,6 +347,12 @@ pub(crate) fn build(
                                 .collect())
                         });
                         let (cog, massless) = stood.unwrap_or_default();
+                        // the dogs it engages there (the dog row, T7.5b)
+                        let engaged = rep
+                            .board()
+                            .swept(id, at)
+                            .map(|b| b.engaged_dogs(id))
+                            .unwrap_or_default();
                         assembly.travel.push(TravelFacts {
                             instance: name.clone(),
                             at,
@@ -359,6 +365,7 @@ pub(crate) fn build(
                             carried: cog,
                             carried_massless: massless,
                             support: support.clone(),
+                            engaged,
                         });
                     }
                 }

@@ -383,6 +383,10 @@ pub struct TravelFacts {
     pub support_margin: Option<f64>,
     /// The support polygon's corners (x, y), counter-clockwise.
     pub support: Vec<[f64; 2]>,
+    /// The dog rings the instance engages at this end, each with the ring
+    /// it engages (`sleeve-1.dogs`, `wheel-1.dogs`): a sleeve's other
+    /// selections (the dog row, T7.5b); empty where it carries none.
+    pub engaged: Vec<(String, String)>,
 }
 
 /// A bill of materials table on an assembly drawing (cad-core-021 ruling 2):

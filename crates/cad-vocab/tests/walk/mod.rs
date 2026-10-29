@@ -1888,6 +1888,7 @@ fn kind_name(k: cad_board::api::assembly::InterfaceKind) -> &'static str {
         Axis => "axis",
         Taper => "taper",
         Gear => "gear",
+        Dog => "dog",
     }
 }
 

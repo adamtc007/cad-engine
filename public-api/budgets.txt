@@ -4,7 +4,7 @@
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
 board-core 167 # cad-core-003 step 3: Entry::collapsed and Entry::scoped, a use of a definition shut until asked for and a node named where it was made
-cad-board 356 # cad-core-029-R3 step 4: the drawing's marks (Mark::new and its six readers, MarkKind::text and ::word), finish, datum-mark and note
+cad-board 358 # cad-core-030 step 1: the dog row — Mate::dog, an engagement's ratio, and Board::engaged_dogs, the rings a sleeve engages where it stands (a travel end's selection)
 cad-engine 65 # cad-core-027-R4 step 3: Outcome::mass, the part's mass and centre at its density, an assembly's the sum through its instances (`density`)
 cad-freecad 18 # cad-core-007 step 1: kernel_version, the substrate probe's version, which names a conformance report when no build reached the kernel (cad-core-006 ruling 7)
 cad-fusion 14 # cad-core-011 step 3: the crate is new: the worker (new, send, resent, port_file), the reply's seven readers, the Fusion oracle stub (new, reply) and spike_script

@@ -264,6 +264,7 @@ impl Ty {
                 "axis",
                 "taper",
                 "gear",
+                "dog",
             ]),
             Ty::Fit => Some(&cad_board::api::assembly::FIT_CLASSES),
             Ty::Projection | Ty::Projections => Some(&["front", "top", "right"]),

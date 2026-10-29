@@ -46,6 +46,7 @@ PAIRS = [
     ("axis", "axis"),
     ("taper", "taper"),
     ("gear", "gear"),
+    ("dog", "dog"),
 ]
 
 

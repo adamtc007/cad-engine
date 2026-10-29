@@ -765,11 +765,30 @@ impl Machine<'_> {
             let free = m
                 .map(cad_board::api::assembly::Mobility::freedoms)
                 .unwrap_or_default();
+            // a turn or a slide is known once its mates' sites are: before a
+            // made part is built a key on a flat reads as a shoulder (the dog
+            // row's sleeve, T7.5b), so the unit waits for the drawn check
+            let sited = m.is_some_and(|m| {
+                m.mates().iter().all(|mate| {
+                    self.board.get(*mate).is_some_and(|x| {
+                        x.ends().iter().all(|e| {
+                            // a tbd part's sites are never known: the row's reading stands
+                            let tbd = self
+                                .board
+                                .part_of(e.instance())
+                                .and_then(|p| self.board.get(p))
+                                .is_none_or(cad_board::api::assembly::Part::is_tbd);
+                            tbd || e.interface().geometry.is_some()
+                        })
+                    })
+                })
+            });
             let why = match (
                 m.and_then(cad_board::api::assembly::Mobility::parent),
                 free.as_slice(),
             ) {
                 (None, _) => Some("it is grounded, or the first of its group".to_owned()),
+                (Some(_), [_]) if !sited => None,
                 (Some(_), [one]) if one.starts_with("about") && !angle => Some(format!(
                     "its freedom is a turn ({one}): its range is in deg"
                 )),

@@ -44,10 +44,14 @@ pub enum InterfaceKind {
     /// whose axes are parallel at half the sum of their pitch circles mesh
     /// (the gear row, T7.4). The tooth form is not modelled.
     Gear,
+    /// A dog ring: the plane its dogs engage in, square to the turn's axis;
+    /// two whose planes are one are engaged (the dog row, T7.5b). The dog
+    /// form is not modelled.
+    Dog,
 }
 
 impl InterfaceKind {
-    pub(crate) const ALL: [InterfaceKind; 9] = [
+    pub(crate) const ALL: [InterfaceKind; 10] = [
         InterfaceKind::Journal,
         InterfaceKind::Bore,
         InterfaceKind::Shoulder,
@@ -57,6 +61,7 @@ impl InterfaceKind {
         InterfaceKind::Axis,
         InterfaceKind::Taper,
         InterfaceKind::Gear,
+        InterfaceKind::Dog,
     ];
 
     pub fn name(self) -> &'static str {
@@ -70,6 +75,7 @@ impl InterfaceKind {
             InterfaceKind::Axis => "axis",
             InterfaceKind::Taper => "taper",
             InterfaceKind::Gear => "gear",
+            InterfaceKind::Dog => "dog",
         }
     }
 
@@ -86,7 +92,10 @@ impl InterfaceKind {
             | InterfaceKind::BoltCircle
             | InterfaceKind::BoltPattern
             | InterfaceKind::Taper => true,
-            InterfaceKind::Face | InterfaceKind::Axis | InterfaceKind::Gear => false,
+            InterfaceKind::Face
+            | InterfaceKind::Axis
+            | InterfaceKind::Gear
+            | InterfaceKind::Dog => false,
         }
     }
 }
@@ -823,8 +832,9 @@ impl Interface {
     pub fn check(&self, set: &ElementSet, largest_circle: Option<f64>) -> Result<(), Mismatch> {
         let kind = self.kind.name();
         match self.kind {
-            // a seat of several faces is their common plane (T4.2)
-            InterfaceKind::Face => match common_plane(set) {
+            // a seat of several faces is their common plane (T4.2); a dog
+            // ring is the plane its dogs engage in (the dog row, T7.5b)
+            InterfaceKind::Face | InterfaceKind::Dog => match common_plane(set) {
                 Some(_) => Ok(()),
                 None => mismatch(
                     "one plane",

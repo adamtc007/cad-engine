@@ -46,6 +46,10 @@ pub enum Mating {
     /// pitch circles, and their turns are coupled by the teeth, the sense
     /// reversed (the gear row, T7.4). It removes no freedom and never places.
     Gears,
+    /// A dog ring in a dog ring: their planes one, and their turns coupled
+    /// one to one, the same sense (the dog row, T7.5b): a sleeve's dogs
+    /// engaged with a loose wheel's. It removes no freedom and never places.
+    Dogs,
 }
 
 impl Mating {
@@ -60,6 +64,7 @@ impl Mating {
             Mating::Threaded => "journal-threaded-in-bore",
             Mating::Tapers => "taper-in-taper",
             Mating::Gears => "gear-on-gear",
+            Mating::Dogs => "dog-in-dog",
         }
     }
 
@@ -76,7 +81,7 @@ impl Mating {
             Mating::JournalInBore | Mating::AxisOnAxis => MateKind::Cylindrical,
             // a mesh couples two turns and holds nothing: the table never
             // reads a joint from it, as from a belt
-            Mating::FaceOnFace | Mating::Gears => MateKind::Planar,
+            Mating::FaceOnFace | Mating::Gears | Mating::Dogs => MateKind::Planar,
             Mating::BoltCircles | Mating::BoltPatterns => MateKind::Prismatic,
         }
     }
@@ -96,8 +101,10 @@ impl Mating {
             (Axis, Axis) => Some((Mating::AxisOnAxis, true)),
             (Taper, Taper) => Some((Mating::Tapers, true)),
             (Gear, Gear) => Some((Mating::Gears, true)),
+            (Dog, Dog) => Some((Mating::Dogs, true)),
             (
-                Journal | Bore | Shoulder | BoltCircle | BoltPattern | Face | Axis | Taper | Gear,
+                Journal | Bore | Shoulder | BoltCircle | BoltPattern | Face | Axis | Taper | Gear
+                | Dog,
                 _,
             ) => None,
         }
@@ -454,7 +461,7 @@ impl Mate {
                 }
                 None
             }
-            Mating::FaceOnFace | Mating::AxisOnAxis => None,
+            Mating::FaceOnFace | Mating::AxisOnAxis | Mating::Dogs => None,
         };
         Ok(Mate {
             name: name.into(),
@@ -540,10 +547,18 @@ impl Mate {
         Some(-f64::from(teeth(b)?) / f64::from(teeth(a)?))
     }
 
-    /// The two turns this mate couples by a ratio, a belt's or a mesh's: it
-    /// is a loop's, verified, and counts no joint.
+    /// Two dog rings engaged (the dog row, T7.5b): the first end's turn is
+    /// the second's, one per turn, the same sense; `None` for any other mate.
+    /// An engagement removes no freedom and never places; the first end's
+    /// turn is its shaft's where it slides on one (a sleeve).
+    pub fn dog(&self) -> Option<f64> {
+        (self.mating == Mating::Dogs).then_some(1.0)
+    }
+
+    /// The two turns this mate couples by a ratio, a belt's, a mesh's or an
+    /// engagement's: it is a loop's, verified, and counts no joint.
     pub fn coupling(&self) -> Option<f64> {
-        self.belt().or_else(|| self.gear())
+        self.belt().or_else(|| self.gear()).or_else(|| self.dog())
     }
 
     /// The centre distance a mesh stands at, half the sum of the pitch

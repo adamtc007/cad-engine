@@ -309,7 +309,7 @@ fn geometry(
                 length: span.length,
             }))
         }
-        InterfaceKind::Face | InterfaceKind::Shoulder => {
+        InterfaceKind::Face | InterfaceKind::Shoulder | InterfaceKind::Dog => {
             // one face, or a seat of several on one plane (checked so): the
             // plane, from the faces' outlines' centroid weighed by area
             let first = faces.first()?;

@@ -154,9 +154,21 @@ impl Board {
             let [a, b] = mate.ends();
             let at =
                 |e: &crate::mate::MateEnd| self.body_at(e.instance(), &e.interface().name, &tree);
-            let Some(driven) = at(a) else {
+            let Some(mut driven) = at(a) else {
                 continue;
             };
+            // an engagement turns the shaft a sleeve slides on: the first body
+            // up the tree from the sleeve that turns (the dog row, T7.5b)
+            if mate.dog().is_some() {
+                while let Some(up) = lines
+                    .iter()
+                    .find(|l| l.body == driven)
+                    .filter(|l| !l.freedoms.iter().any(|f| f.starts_with("about")))
+                    .and_then(|l| l.against.clone())
+                {
+                    driven = up;
+                }
+            }
             let driver = at(b);
             let about = driver
                 .as_ref()

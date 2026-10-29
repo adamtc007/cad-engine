@@ -602,6 +602,8 @@ impl Board {
                 Err(MateRefusal::BeltOpen {
                     row: if mate.belt().is_some() {
                         "belt"
+                    } else if mate.dog().is_some() {
+                        "dog engagement"
                     } else {
                         "gear mesh"
                     },
@@ -939,7 +941,60 @@ impl Board {
         if let Some(centres) = mate.centre_distance() {
             return Some(mesh(&a, &b, centres));
         }
+        // an engagement: the two dog rings in one plane
+        if mate.dog().is_some() {
+            return Some(engaged(&a, &b));
+        }
         Some(meet(&a, &b))
+    }
+
+    /// The dog rings of `instance` engaged where the board stands, each with
+    /// the ring of another instance it lies in one plane with, named
+    /// `instance.interface` (the dog row, T7.5b): read at a travel's ends, a
+    /// sleeve's other selections are facts, not variants.
+    pub fn engaged_dogs(&self, instance: InstanceId) -> Vec<(String, String)> {
+        let rings = |i: InstanceId| -> Vec<(String, Site)> {
+            let Some(inst) = self.get(i) else {
+                return Vec::new();
+            };
+            let Some(PartSource::Made { facts: Some(f), .. }) = self
+                .part_of(i)
+                .and_then(|p| self.get(p))
+                .map(|p| p.source())
+            else {
+                return Vec::new();
+            };
+            let p = inst.placement();
+            f.interfaces
+                .iter()
+                .filter(|o| o.kind == InterfaceKind::Dog)
+                .filter_map(|o| {
+                    let g = o.geometry.as_ref()?;
+                    Some((
+                        format!("{}.{}", inst.name(), o.name),
+                        site(g, of_placement(&p), p.at())?,
+                    ))
+                })
+                .collect()
+        };
+        let mine = rings(instance);
+        let mut out = Vec::new();
+        if mine.is_empty() {
+            return out;
+        }
+        for other in self.iter::<InstanceId>() {
+            if other == instance {
+                continue;
+            }
+            for (theirs, at) in rings(other) {
+                for (ours, here) in &mine {
+                    if engaged(here, &at) == Verification::Consistent {
+                        out.push((ours.clone(), theirs.clone()));
+                    }
+                }
+            }
+        }
+        out
     }
 
     fn over(&self, a: InstanceId, b: InstanceId, matings: &[Mating], why: Combine) -> MateRefusal {
@@ -1198,6 +1253,41 @@ fn mesh(a: &Site, b: &Site, centres: f64) -> Verification {
     } else if (apart - centres).abs() > VERIFY_TOL {
         Verification::Inconsistent(format!(
             "the two gear axes are {apart:.3} mm apart, and meshing pitch circles stand half their sum, {centres:.3} mm, apart"
+        ))
+    } else {
+        Verification::Consistent
+    }
+}
+
+/// Whether two placed dog rings are engaged: their planes one, facing
+/// either way (a sleeve's end dogs face the wheel's; a sleeve's band sits in
+/// the wheel's ring, facing as it does), and their centres one: a ring's
+/// plane stands at its centroid, on its axis (the dog row, T7.5b).
+fn engaged(a: &Site, b: &Site) -> Verification {
+    let (
+        Site::Plane {
+            origin: o,
+            normal: n,
+        },
+        Site::Plane {
+            origin: p,
+            normal: m,
+        },
+    ) = (a, b)
+    else {
+        return Verification::Inconsistent("a dog ring is a plane".to_owned());
+    };
+    let gap = dot(sub(*p, *o), *n).abs();
+    let off = length(across(sub(*p, *o), *n));
+    if (dot(*n, *m).abs() - 1.0).abs() > VERIFY_TOL {
+        Verification::Inconsistent("the two dog rings are not parallel".to_owned())
+    } else if gap > VERIFY_TOL {
+        Verification::Inconsistent(format!(
+            "the two dog rings are {gap:.3} mm apart: the sleeve does not stand where they engage"
+        ))
+    } else if off > VERIFY_TOL {
+        Verification::Inconsistent(format!(
+            "the two dog rings' centres are {off:.3} mm apart: they are not on one axis"
         ))
     } else {
         Verification::Consistent
