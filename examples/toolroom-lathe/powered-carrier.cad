@@ -23,4 +23,4 @@ body-1 sheet-views top-of balloon :item auto :as body-balloon             ( inst
 motor-1 sheet-views front-of balloon :item auto :as motor-balloon        ( instance view -- )
 drawing bom-table :at 120 mm 45 mm :as parts-list                         ( sheet -- )
 body-1.receiver-face sheet-views front-of datum-mark :letter "A" :at 0 mm 0 mm :as datum-a                            ( interface view -- )
-drawing note :text "CoG of motor and gearbox: brief §5.9.2, read as the build's travel facts" :at 20 mm 40 mm :as cog-note ( sheet -- )
+drawing note :text "CoG of motor and gearbox: brief §5.9.2, read as the build's travel facts" :at 20 mm 275 mm :as cog-note ( sheet -- )

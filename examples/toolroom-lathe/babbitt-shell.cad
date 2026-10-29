@@ -31,5 +31,5 @@ bored drawing views :from front right :scale 1:1 :at 100 mm 150 mm :as sheet-vie
 shell.back face-of sheet-views front-of datum-mark :letter "A" :at 0 mm -55 mm :as datum-a                              ( site view -- )
 shell.back face-of sheet-views front-of finish :surface "ground" :at 30 mm -55 mm :as ground-a                          ( site view -- )
 bored walls-of sheet-views front-of finish :surface "Ra 0.8" :at 30 mm 0 mm :as bore-finish                             ( site view -- )
-drawing note :text "Lining: tin-based Babbitt to ISO 4381, cast and bonded to the steel shell" :at 20 mm 60 mm :as bond-note  ( sheet -- )
-drawing note :text "Bond tested to ISO 4386-1 before the bore is finished" :at 20 mm 52 mm :as bond-test-note  ( sheet -- )
+drawing note :text "Lining: tin-based Babbitt to ISO 4381, cast and bonded to the steel shell" :at 20 mm 75 mm :as bond-note  ( sheet -- )
+drawing note :text "Bond tested to ISO 4386-1 before the bore is finished" :at 20 mm 67 mm :as bond-test-note  ( sheet -- )

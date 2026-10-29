@@ -64,4 +64,4 @@ sheet :size A3 :title "Huron base" :number "TL-HB-001" :revision "A" :date "2026
 clamped drawing views :from front top right :scale 1:2 :at 130 mm 170 mm :as sheet-views                       ( solid sheet -- views )
 foot bottom-of sheet-views front-of datum-mark :letter "A" :at 0 mm -95 mm :as datum-a                                ( site view -- )
 foot bottom-of sheet-views front-of finish :surface "ground" :at 40 mm -95 mm :as ground-a                            ( site view -- )
-drawing note :text "Clamp bolts: pull the base onto datum A before the motor runs, brief §5.5 and §5.9.1" :at 20 mm 30 mm :as clamp-note ( sheet -- )
+drawing note :text "Clamp bolts: pull the base onto datum A before the motor runs, brief §5.5 and §5.9.1" :at 20 mm 70 mm :as clamp-note ( sheet -- )
