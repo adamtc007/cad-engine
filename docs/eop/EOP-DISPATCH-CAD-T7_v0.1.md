@@ -168,3 +168,12 @@ Deviations 1–9 accepted; 7 (red shown for steps 0 and 1 only; file-level steps
 6. **OQ6: T7.5's first item** (with the budget).
 7. **OQ7: go for T7.5**, with `inspect`/`:hash` and Appendix G as its rows say.
 
+## Rulings on cad-core-029 (2026-10-29) — steps 0 and 1 done; a STOP; "go" given
+
+Accepted: the budget per variant (92/200 each, 368 the design), the W0005 margin warning, the cassette slot merged (four configurations), `inspect` as a move and `import :hash` (the stator pinned by cad-inspect's kernel-neutral hash — a bought part cannot change under its filename). Deviations 1–6 accepted; 2 is the word as ruled (a variant is a named configuration, not an axis — and that stays so: a product of alternatives is a generator's job, not a design file's).
+1. **OQ1: go** — -R2 from step 2.
+2. **OQ2: the six named configurations** — the three structural modes each with the QSM and the centre as the GA's reference, the die-head and the two grinders on the `huron` mode only; no product, no axes on `variant`. The options table on each GA carries the rest from the facts.
+3. **OQ3: the unit from the freedom** — a `TravelFacts` unit field; a surface change, allowed (it is a fact's unit, Law 6).
+4. **OQ4: accepted** — `cassette-slot.cad` retired; one source per configuration.
+5. Finding 3 is the brief's fact, now a warning in every configuration: the Huron carrier is the cantilever §5.9.2 feared, worst with the large-wheel grinder (−76 mm). For the owner's revision record; no `let` moves by a session.
+
