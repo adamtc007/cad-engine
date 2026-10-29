@@ -311,6 +311,8 @@ impl Machine<'_> {
             InterfaceKind::Face => (&[], &["pcd"]),
             // a cone by its gauge diameter and included angle (cad-core-023 S4)
             InterfaceKind::Taper => (&["angle"], &[]),
+            // a gear by its pitch circle and its teeth (the gear row, T7.4)
+            InterfaceKind::Gear => (&["pcd", "teeth"], &[]),
             InterfaceKind::Journal
             | InterfaceKind::Bore
             | InterfaceKind::Shoulder
@@ -362,12 +364,13 @@ impl Machine<'_> {
                     InterfaceKind::Shoulder
                     | InterfaceKind::Face
                     | InterfaceKind::Axis
-                    | InterfaceKind::Taper,
+                    | InterfaceKind::Taper
+                    | InterfaceKind::Gear,
                     _,
                 ) => wrong.push(named_problem("thread", NamedWhy::Unknown)),
             }
         }
-        for key in ["count", "pcd", "at", "across", "by", "angle"] {
+        for key in ["count", "pcd", "at", "across", "by", "angle", "teeth"] {
             if !required.contains(&key) && !may.contains(&key) && named.iter().any(|n| n.key == key)
             {
                 wrong.push(named_problem(key, NamedWhy::Unknown));
@@ -382,7 +385,8 @@ impl Machine<'_> {
                 | InterfaceKind::BoltPattern
                 | InterfaceKind::Face
                 | InterfaceKind::Axis
-                | InterfaceKind::Taper => false,
+                | InterfaceKind::Taper
+                | InterfaceKind::Gear => false,
             };
             if !fits {
                 wrong.push(ProblemKind::FitNotForKind {
@@ -419,7 +423,7 @@ impl Machine<'_> {
             }
         }
         // a whole number of fasteners, one or more, that a count can hold
-        let count = match named_num(named, "count").map(Count::parse) {
+        let mut counted = |key: &str| match named_num(named, key).map(Count::parse) {
             Some(None) => {
                 self.problem(
                     ProblemKind::NotACount {
@@ -433,6 +437,8 @@ impl Machine<'_> {
             Some(Some(c)) => Some(c.get()),
             None => None,
         };
+        let count = counted("count");
+        let teeth = counted("teeth");
         if refused {
             return None;
         }
@@ -480,6 +486,9 @@ impl Machine<'_> {
             }
             InterfaceKind::Face => named_num(named, "pcd").map(|pcd| Layout::Pitch { pcd }),
             InterfaceKind::Taper => named_num(named, "angle").map(|angle| Layout::Cone { angle }),
+            InterfaceKind::Gear => teeth
+                .zip(named_num(named, "pcd"))
+                .map(|(teeth, pcd)| Layout::Gear { pcd, teeth }),
             InterfaceKind::Journal
             | InterfaceKind::Bore
             | InterfaceKind::Shoulder

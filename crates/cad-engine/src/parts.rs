@@ -236,7 +236,10 @@ fn geometry(
         })
     };
     match kind {
-        InterfaceKind::Bore | InterfaceKind::Journal | InterfaceKind::Axis => {
+        InterfaceKind::Bore
+        | InterfaceKind::Journal
+        | InterfaceKind::Axis
+        | InterfaceKind::Gear => {
             let site = if faces.is_empty() {
                 let (c, axis, r) = circles().next()?;
                 cylinder(c, axis, r, circles().map(|(centre, _, _)| centre))

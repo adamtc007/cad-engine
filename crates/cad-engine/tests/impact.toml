@@ -162,6 +162,10 @@ files = []
 examples = ["bearing-shell.cad", "spindle-in-shell.cad", "spindle.cad"]
 files = []
 
+[tests."cad-engine/gear_row"]
+examples = []
+files = []
+
 [tests."cad-engine/headstock"]
 examples = ["bearing-cap.cad", "headstock-parts.cad", "spindle-housing-interfaces.cad"]
 files = ["crates/cad-engine/tests/common/"]

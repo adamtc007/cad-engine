@@ -545,7 +545,7 @@ impl Board {
     fn pairs(&self, mates: &[MateId]) -> BTreeMap<(InstanceId, InstanceId), Vec<MateId>> {
         let mut pairs: BTreeMap<_, Vec<MateId>> = BTreeMap::new();
         for id in mates {
-            if let Some(m) = self.get(*id).filter(|m| m.belt().is_none()) {
+            if let Some(m) = self.get(*id).filter(|m| m.coupling().is_none()) {
                 let [a, b] = m.ends();
                 pairs
                     .entry(pair(a.instance(), b.instance()))
@@ -589,17 +589,22 @@ impl Board {
         let (a, b) = (a.instance(), b.instance());
         // a belt closes a loop: its ends joined already, by other mates or
         // the ground (cad-core-016 ruling 3)
-        if mate.belt().is_some() {
+        if mate.coupling().is_some() {
             let others: Vec<MateId> = self
                 .iter::<MateId>()
                 .into_iter()
-                .filter(|m| self.get(*m).is_some_and(|m| m.belt().is_none()))
+                .filter(|m| self.get(*m).is_some_and(|m| m.coupling().is_none()))
                 .collect();
             let g = Groups::new(self, &others);
             return if g.group(a).is_some() && g.group(a) == g.group(b) {
                 Ok(())
             } else {
                 Err(MateRefusal::BeltOpen {
+                    row: if mate.belt().is_some() {
+                        "belt"
+                    } else {
+                        "gear mesh"
+                    },
                     a: self.instance_name(a),
                     b: self.instance_name(b),
                 })
@@ -929,7 +934,12 @@ impl Board {
             site(g, of_placement(&p), p.at())
         };
         let [a, b] = mate.ends();
-        Some(meet(&placed(a)?, &placed(b)?))
+        let (a, b) = (placed(a)?, placed(b)?);
+        // a mesh: the axes parallel at half the sum of the pitch circles
+        if let Some(centres) = mate.centre_distance() {
+            return Some(mesh(&a, &b, centres));
+        }
+        Some(meet(&a, &b))
     }
 
     fn over(&self, a: InstanceId, b: InstanceId, matings: &[Mating], why: Combine) -> MateRefusal {
@@ -1166,6 +1176,33 @@ const VERIFY_TOL: f64 = 1e-6;
 
 /// No turn.
 const IDENTITY: Mat = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+
+/// Whether two placed gears mesh: their axes parallel, `centres` apart.
+fn mesh(a: &Site, b: &Site, centres: f64) -> Verification {
+    let (
+        Site::Axis {
+            point: p,
+            direction: d,
+        },
+        Site::Axis {
+            point: q,
+            direction: e,
+        },
+    ) = (a, b)
+    else {
+        return Verification::Inconsistent("a gear is a cylinder about an axis".to_owned());
+    };
+    let apart = length(across(sub(*q, *p), *d));
+    if (dot(*d, *e).abs() - 1.0).abs() >= VERIFY_TOL {
+        Verification::Inconsistent("the two gear axes are not parallel".to_owned())
+    } else if (apart - centres).abs() > VERIFY_TOL {
+        Verification::Inconsistent(format!(
+            "the two gear axes are {apart:.3} mm apart, and meshing pitch circles stand half their sum, {centres:.3} mm, apart"
+        ))
+    } else {
+        Verification::Consistent
+    }
+}
 
 /// Whether two placed sites meet as their mate says: two axes are one line;
 /// two faces lie in one plane, facing each other; two hole layouts have their

@@ -40,10 +40,14 @@ pub enum InterfaceKind {
     /// angle: a taper in a taper seats on the axis and along it (ruled
     /// 2026-10-27 on cad-core-023 S4).
     Taper,
+    /// A gear's cylinder, outside, by its pitch circle and tooth count: two
+    /// whose axes are parallel at half the sum of their pitch circles mesh
+    /// (the gear row, T7.4). The tooth form is not modelled.
+    Gear,
 }
 
 impl InterfaceKind {
-    pub(crate) const ALL: [InterfaceKind; 8] = [
+    pub(crate) const ALL: [InterfaceKind; 9] = [
         InterfaceKind::Journal,
         InterfaceKind::Bore,
         InterfaceKind::Shoulder,
@@ -52,6 +56,7 @@ impl InterfaceKind {
         InterfaceKind::Face,
         InterfaceKind::Axis,
         InterfaceKind::Taper,
+        InterfaceKind::Gear,
     ];
 
     pub fn name(self) -> &'static str {
@@ -64,6 +69,7 @@ impl InterfaceKind {
             InterfaceKind::Face => "face",
             InterfaceKind::Axis => "axis",
             InterfaceKind::Taper => "taper",
+            InterfaceKind::Gear => "gear",
         }
     }
 
@@ -80,7 +86,7 @@ impl InterfaceKind {
             | InterfaceKind::BoltCircle
             | InterfaceKind::BoltPattern
             | InterfaceKind::Taper => true,
-            InterfaceKind::Face | InterfaceKind::Axis => false,
+            InterfaceKind::Face | InterfaceKind::Axis | InterfaceKind::Gear => false,
         }
     }
 }
@@ -106,6 +112,8 @@ pub enum Layout {
     /// No holes: a taper's cone, its included angle in degrees (cad-core-023
     /// S4); the gauge diameter is the interface's nominal.
     Cone { angle: f64 },
+    /// No holes: a gear's pitch circle, of diameter `pcd`, and its `teeth`.
+    Gear { pcd: f64, teeth: u32 },
 }
 
 impl Layout {
@@ -114,7 +122,19 @@ impl Layout {
             Layout::Circle { count, .. }
             | Layout::Pattern { count, .. }
             | Layout::Row { count, .. } => Some(count),
-            Layout::Pitch { .. } | Layout::Cone { .. } => None,
+            Layout::Pitch { .. } | Layout::Cone { .. } | Layout::Gear { .. } => None,
+        }
+    }
+
+    /// A gear's pitch circle in mm and its tooth count: the mesh's ratio.
+    pub fn gear(self) -> Option<(f64, u32)> {
+        match self {
+            Layout::Gear { pcd, teeth } => Some((pcd, teeth)),
+            Layout::Circle { .. }
+            | Layout::Pattern { .. }
+            | Layout::Row { .. }
+            | Layout::Pitch { .. }
+            | Layout::Cone { .. } => None,
         }
     }
 
@@ -125,7 +145,8 @@ impl Layout {
             Layout::Circle { .. }
             | Layout::Pattern { .. }
             | Layout::Row { .. }
-            | Layout::Cone { .. } => None,
+            | Layout::Cone { .. }
+            | Layout::Gear { .. } => None,
         }
     }
 
@@ -136,7 +157,8 @@ impl Layout {
             Layout::Circle { .. }
             | Layout::Pattern { .. }
             | Layout::Row { .. }
-            | Layout::Pitch { .. } => None,
+            | Layout::Pitch { .. }
+            | Layout::Gear { .. } => None,
         }
     }
 }
@@ -854,6 +876,25 @@ impl Interface {
                 let (_, _, radius) = one_circle(&rounds, inside)?;
                 self.size(2.0 * radius)
             }
+            // a gear: one outside cylinder, its tip (or root) circle about the
+            // pitch circle; the tooth form is not modelled (the helix ruling)
+            InterfaceKind::Gear => {
+                let rounds = rounds(set).unwrap_or_default();
+                if rounds.is_empty() {
+                    return mismatch("the cylinder of a gear", "a face or edge that is not round");
+                }
+                if rounds.iter().any(|r| r.inward == Some(true)) {
+                    return mismatch("an outside cylinder", "an inside cylinder (a bore)");
+                }
+                let (_, _, radius) = one_circle(&rounds, false)?;
+                match self.layout.and_then(Layout::gear) {
+                    Some((pcd, _)) if pcd / 2.0 > radius + 1e-6 => mismatch(
+                        format!("a cylinder at least the pitch circle, Ø{pcd}"),
+                        format!("a cylinder of Ø{}", 2.0 * radius),
+                    ),
+                    Some(_) | None => Ok(()),
+                }
+            }
             InterfaceKind::BoltCircle | InterfaceKind::BoltPattern => {
                 let rounds = rounds(set).unwrap_or_default();
                 let Some(first) = rounds.first() else {
@@ -881,7 +922,8 @@ impl Interface {
                     Some(Layout::Pattern { across, by, .. }) => on_rectangle(&at, across, by),
                     Some(Layout::Row { pitch, .. }) => on_row(&at, pitch),
                     Some(Layout::Circle { pcd, at: from, .. }) => on_circle(&at, pcd, from),
-                    Some(Layout::Pitch { .. } | Layout::Cone { .. }) | None => Ok(()),
+                    Some(Layout::Pitch { .. } | Layout::Cone { .. } | Layout::Gear { .. })
+                    | None => Ok(()),
                 }
             }
             InterfaceKind::Taper => {

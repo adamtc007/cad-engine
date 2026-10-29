@@ -42,6 +42,10 @@ pub enum Mating {
     /// A taper in a taper of its gauge and angle: they share an axis and the
     /// cone seats them along it, a revolute joint (cad-core-023 S4).
     Tapers,
+    /// A gear on a gear: their axes are parallel at half the sum of their
+    /// pitch circles, and their turns are coupled by the teeth, the sense
+    /// reversed (the gear row, T7.4). It removes no freedom and never places.
+    Gears,
 }
 
 impl Mating {
@@ -55,6 +59,7 @@ impl Mating {
             Mating::Pressed => "journal-pressed-in-bore",
             Mating::Threaded => "journal-threaded-in-bore",
             Mating::Tapers => "taper-in-taper",
+            Mating::Gears => "gear-on-gear",
         }
     }
 
@@ -69,7 +74,9 @@ impl Mating {
             Mating::Threaded => MateKind::Screw,
             Mating::Tapers => MateKind::Revolute,
             Mating::JournalInBore | Mating::AxisOnAxis => MateKind::Cylindrical,
-            Mating::FaceOnFace => MateKind::Planar,
+            // a mesh couples two turns and holds nothing: the table never
+            // reads a joint from it, as from a belt
+            Mating::FaceOnFace | Mating::Gears => MateKind::Planar,
             Mating::BoltCircles | Mating::BoltPatterns => MateKind::Prismatic,
         }
     }
@@ -88,7 +95,11 @@ impl Mating {
             (BoltPattern, BoltPattern) => Some((Mating::BoltPatterns, true)),
             (Axis, Axis) => Some((Mating::AxisOnAxis, true)),
             (Taper, Taper) => Some((Mating::Tapers, true)),
-            (Journal | Bore | Shoulder | BoltCircle | BoltPattern | Face | Axis | Taper, _) => None,
+            (Gear, Gear) => Some((Mating::Gears, true)),
+            (
+                Journal | Bore | Shoulder | BoltCircle | BoltPattern | Face | Axis | Taper | Gear,
+                _,
+            ) => None,
         }
     }
 }
@@ -199,7 +210,11 @@ pub enum MateRefusal {
     /// A belt between two instances not joined already by other mates or
     /// the ground: it would close no loop, and a belt holds nothing (T6.6,
     /// cad-core-016 ruling 3).
-    BeltOpen { a: String, b: String },
+    BeltOpen {
+        row: &'static str,
+        a: String,
+        b: String,
+    },
     /// The mates on one pair count to six or fewer but make no joint the
     /// solver places: not yet solved (Law 8).
     Unsolved { matings: String },
@@ -235,8 +250,8 @@ impl MateRefusal {
             MateRefusal::Nominal { journal, bore, fit } => format!(
                 "a Ø{journal} journal does not run in a Ø{bore} bore ({fit}): a journal in a bore is of its nominal"
             ),
-            MateRefusal::BeltOpen { a, b } => format!(
-                "a belt couples two turns and holds nothing: `{a}` and `{b}` are not joined by other mates or the ground, so it would close no loop; mate each where it turns first, and write the belt after them"
+            MateRefusal::BeltOpen { row, a, b } => format!(
+                "a {row} couples two turns and holds nothing: `{a}` and `{b}` are not joined by other mates or the ground, so it would close no loop; mate each where it turns first, and write the {row} after them"
             ),
             MateRefusal::Threads { journal, bore } => format!(
                 "a {journal} thread does not run in a {bore} one: a threaded journal in a threaded bore is of its thread, form, diameter and pitch"
@@ -296,6 +311,7 @@ fn layout_text(l: Layout) -> String {
         Layout::Row { count, pitch } => format!("{count} holes in a row, {pitch} apart"),
         Layout::Pitch { pcd } => format!("a Ø{pcd} pitch circle"),
         Layout::Cone { angle } => format!("a cone of {angle}° included"),
+        Layout::Gear { pcd, teeth } => format!("a Ø{pcd} gear of {teeth} teeth"),
     }
 }
 
@@ -328,37 +344,57 @@ fn alike(a: Layout, b: Layout) -> bool {
         }
         (Layout::Pitch { .. }, Layout::Pitch { .. }) => true,
         (Layout::Cone { angle: a }, Layout::Cone { angle: b }) => near(a, b),
+        // meshing gears share a module: the pitch circle over the teeth
+        (Layout::Gear { pcd: p, teeth: n }, Layout::Gear { pcd: q, teeth: m }) => {
+            near(p * f64::from(m), q * f64::from(n))
+        }
         (
             Layout::Circle { .. },
             Layout::Pattern { .. }
             | Layout::Row { .. }
             | Layout::Pitch { .. }
-            | Layout::Cone { .. },
+            | Layout::Cone { .. }
+            | Layout::Gear { .. },
         )
         | (
             Layout::Pattern { .. },
-            Layout::Circle { .. } | Layout::Row { .. } | Layout::Pitch { .. } | Layout::Cone { .. },
+            Layout::Circle { .. }
+            | Layout::Row { .. }
+            | Layout::Pitch { .. }
+            | Layout::Cone { .. }
+            | Layout::Gear { .. },
         )
         | (
             Layout::Row { .. },
             Layout::Circle { .. }
             | Layout::Pattern { .. }
             | Layout::Pitch { .. }
-            | Layout::Cone { .. },
+            | Layout::Cone { .. }
+            | Layout::Gear { .. },
         )
         | (
             Layout::Pitch { .. },
             Layout::Circle { .. }
             | Layout::Pattern { .. }
             | Layout::Row { .. }
-            | Layout::Cone { .. },
+            | Layout::Cone { .. }
+            | Layout::Gear { .. },
         )
         | (
             Layout::Cone { .. },
             Layout::Circle { .. }
             | Layout::Pattern { .. }
             | Layout::Row { .. }
-            | Layout::Pitch { .. },
+            | Layout::Pitch { .. }
+            | Layout::Gear { .. },
+        )
+        | (
+            Layout::Gear { .. },
+            Layout::Circle { .. }
+            | Layout::Pattern { .. }
+            | Layout::Row { .. }
+            | Layout::Pitch { .. }
+            | Layout::Cone { .. },
         ) => false,
     }
 }
@@ -384,7 +420,7 @@ impl Mate {
                 thread = threads(journal, bore)?;
                 Some(journal_in_bore(journal, bore)?)
             }
-            Mating::BoltCircles | Mating::BoltPatterns => {
+            Mating::BoltCircles | Mating::BoltPatterns | Mating::Gears => {
                 if let (Some(p), Some(q)) = (x.layout, y.layout)
                     && !alike(p, q)
                 {
@@ -489,6 +525,36 @@ impl Mate {
             return None;
         }
         Some(pitch(b)? / pitch(a)?)
+    }
+
+    /// Two gears meshing (the gear row, T7.4): the ratio the first turns by
+    /// per turn of the second, the second's teeth over the first's, negative
+    /// for the reversed sense; `None` for any other mate (or a gear whose
+    /// teeth are not declared). A mesh removes no freedom and never places.
+    pub fn gear(&self) -> Option<f64> {
+        let [a, b] = &*self.ends;
+        if self.mating != Mating::Gears {
+            return None;
+        }
+        let teeth = |e: &MateEnd| e.offer.layout.and_then(Layout::gear).map(|(_, n)| n);
+        Some(-f64::from(teeth(b)?) / f64::from(teeth(a)?))
+    }
+
+    /// The two turns this mate couples by a ratio, a belt's or a mesh's: it
+    /// is a loop's, verified, and counts no joint.
+    pub fn coupling(&self) -> Option<f64> {
+        self.belt().or_else(|| self.gear())
+    }
+
+    /// The centre distance a mesh stands at, half the sum of the pitch
+    /// circles; `None` for any other mate.
+    pub fn centre_distance(&self) -> Option<f64> {
+        let [a, b] = &*self.ends;
+        if self.mating != Mating::Gears {
+            return None;
+        }
+        let pcd = |e: &MateEnd| e.offer.layout.and_then(Layout::gear).map(|(p, _)| p);
+        Some((pcd(a)? + pcd(b)?) / 2.0)
     }
 }
 
@@ -815,6 +881,7 @@ mod tests {
                 Layout::Pattern { .. } | Layout::Row { .. } => InterfaceKind::BoltPattern,
                 Layout::Pitch { .. } => InterfaceKind::Face,
                 Layout::Cone { .. } => InterfaceKind::Taper,
+                Layout::Gear { .. } => InterfaceKind::Gear,
             };
             PartInterface {
                 layout: Some(l),

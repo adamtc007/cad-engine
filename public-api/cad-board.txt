@@ -29,6 +29,7 @@ pub cad_board::api::assembly::InterfaceKind::BoltCircle
 pub cad_board::api::assembly::InterfaceKind::BoltPattern
 pub cad_board::api::assembly::InterfaceKind::Bore
 pub cad_board::api::assembly::InterfaceKind::Face
+pub cad_board::api::assembly::InterfaceKind::Gear
 pub cad_board::api::assembly::InterfaceKind::Journal
 pub cad_board::api::assembly::InterfaceKind::Shoulder
 pub cad_board::api::assembly::InterfaceKind::Taper
@@ -51,6 +52,9 @@ pub cad_board::api::assembly::Layout::Circle::count: u32
 pub cad_board::api::assembly::Layout::Circle::pcd: f64
 pub cad_board::api::assembly::Layout::Cone
 pub cad_board::api::assembly::Layout::Cone::angle: f64
+pub cad_board::api::assembly::Layout::Gear
+pub cad_board::api::assembly::Layout::Gear::pcd: f64
+pub cad_board::api::assembly::Layout::Gear::teeth: u32
 pub cad_board::api::assembly::Layout::Pattern
 pub cad_board::api::assembly::Layout::Pattern::across: f64
 pub cad_board::api::assembly::Layout::Pattern::by: f64
@@ -62,6 +66,7 @@ pub cad_board::api::assembly::Layout::Row::count: u32
 pub cad_board::api::assembly::Layout::Row::pitch: f64
 impl cad_board::api::assembly::Layout
 pub fn cad_board::api::assembly::Layout::cone(self) -> core::option::Option<f64>
+pub fn cad_board::api::assembly::Layout::gear(self) -> core::option::Option<(f64, u32)>
 pub fn cad_board::api::assembly::Layout::pitch(self) -> core::option::Option<f64>
 impl core::clone::Clone for cad_board::api::assembly::Layout
 pub fn cad_board::api::assembly::Layout::clone(&self) -> Self
@@ -74,6 +79,7 @@ pub enum cad_board::api::assembly::MateRefusal
 pub cad_board::api::assembly::MateRefusal::BeltOpen
 pub cad_board::api::assembly::MateRefusal::BeltOpen::a: alloc::string::String
 pub cad_board::api::assembly::MateRefusal::BeltOpen::b: alloc::string::String
+pub cad_board::api::assembly::MateRefusal::BeltOpen::row: &'static str
 pub cad_board::api::assembly::MateRefusal::Inconsistent
 pub cad_board::api::assembly::MateRefusal::Inconsistent::why: alloc::string::String
 pub cad_board::api::assembly::MateRefusal::Kinds
@@ -122,6 +128,7 @@ pub cad_board::api::assembly::Mating::AxisOnAxis
 pub cad_board::api::assembly::Mating::BoltCircles
 pub cad_board::api::assembly::Mating::BoltPatterns
 pub cad_board::api::assembly::Mating::FaceOnFace
+pub cad_board::api::assembly::Mating::Gears
 pub cad_board::api::assembly::Mating::JournalInBore
 pub cad_board::api::assembly::Mating::Pressed
 pub cad_board::api::assembly::Mating::Tapers
@@ -441,8 +448,11 @@ impl core::marker::Copy for cad_board::api::assembly::MassFacts
 pub struct cad_board::api::assembly::Mate
 impl cad_board::api::assembly::Mate
 pub fn cad_board::api::assembly::Mate::belt(&self) -> core::option::Option<f64>
+pub fn cad_board::api::assembly::Mate::centre_distance(&self) -> core::option::Option<f64>
+pub fn cad_board::api::assembly::Mate::coupling(&self) -> core::option::Option<f64>
 pub fn cad_board::api::assembly::Mate::ends(&self) -> &[cad_board::api::assembly::MateEnd; 2]
 pub fn cad_board::api::assembly::Mate::fit(&self) -> core::option::Option<&core::result::Result<cad_board::api::assembly::FitReport, alloc::string::String>>
+pub fn cad_board::api::assembly::Mate::gear(&self) -> core::option::Option<f64>
 pub fn cad_board::api::assembly::Mate::mating(&self) -> cad_board::api::assembly::Mating
 pub fn cad_board::api::assembly::Mate::name(&self) -> &str
 pub fn cad_board::api::assembly::Mate::new(impl core::convert::Into<alloc::string::String>, cad_board::api::assembly::MateEnd, cad_board::api::assembly::MateEnd) -> core::result::Result<cad_board::api::assembly::Mate, cad_board::api::assembly::MateRefusal>

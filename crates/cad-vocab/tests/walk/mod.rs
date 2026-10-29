@@ -1801,7 +1801,8 @@ pub(crate) fn assembly(seed: u64, depth: usize, lexicon: &Lexicon) -> Assembly {
                     cad_board::api::assembly::Layout::Circle { .. }
                     | cad_board::api::assembly::Layout::Row { .. }
                     | cad_board::api::assembly::Layout::Pitch { .. }
-                    | cad_board::api::assembly::Layout::Cone { .. } => None,
+                    | cad_board::api::assembly::Layout::Cone { .. }
+                    | cad_board::api::assembly::Layout::Gear { .. } => None,
                 }),
             })
             .collect();
@@ -1886,6 +1887,7 @@ fn kind_name(k: cad_board::api::assembly::InterfaceKind) -> &'static str {
         Face => "face",
         Axis => "axis",
         Taper => "taper",
+        Gear => "gear",
     }
 }
 

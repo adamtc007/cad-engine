@@ -458,7 +458,7 @@ impl Machine<'_> {
                 None => format!("it is not threaded, and {} is written", t.designation()),
             }));
         }
-        for key in ["count", "pcd", "at", "across", "by"] {
+        for key in ["count", "pcd", "at", "across", "by", "teeth"] {
             if named.iter().any(|n| n.key == key) {
                 wrong.push(ProblemKind::NamedValue {
                     word: e.name.clone(),

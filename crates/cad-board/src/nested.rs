@@ -148,7 +148,7 @@ impl Board {
             .into_iter()
             .filter_map(|id| self.get(id))
         {
-            let Some(ratio) = mate.belt() else {
+            let Some(ratio) = mate.coupling() else {
                 continue;
             };
             let [a, b] = mate.ends();
@@ -185,7 +185,7 @@ impl Board {
     fn fasten_loops(&self, lines: &mut Vec<FreedomFacts>, tree: &BTreeMap<InstanceId, Mobility>) {
         let mut pairs: BTreeMap<(InstanceId, InstanceId), Vec<MateId>> = BTreeMap::new();
         for id in self.redundant_mates() {
-            if let Some(m) = self.get(id).filter(|m| m.belt().is_none()) {
+            if let Some(m) = self.get(id).filter(|m| m.coupling().is_none()) {
                 let [a, b] = m.ends();
                 let key = if a.instance() <= b.instance() {
                     (a.instance(), b.instance())
