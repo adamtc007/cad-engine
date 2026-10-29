@@ -1447,7 +1447,19 @@ pub(crate) fn render_to_python(
         let (views, dims) = on_page(d, &e.page);
         settled_report(w, &views, &dims);
         emitln!(w, "    TechDrawGui.{call}(p, {:?})", to.to_string_lossy());
-        let balloons = d.balloons.iter().filter(|b| b.page == e.page).count();
+        // a datum's frame is a balloon too, its square bubble filled
+        // (T7.5 step 4): counted with the page's balloons
+        let datums = d
+            .marks
+            .iter()
+            .filter(|m| m.page == e.page && m.shape == MarkShape::Datum && m.view.is_some())
+            .count();
+        let balloons = d
+            .balloons
+            .iter()
+            .filter(|b| b.page == e.page)
+            .count()
+            .saturating_add(datums);
         emitln!(
             w,
             "    R('settled.bubbles.{}', bubbles('{}', {balloons}))",
@@ -1504,6 +1516,37 @@ mod assembly_tests {
             nested: Vec::new(),
             drawing: Drawing::default(),
         }
+    }
+
+    /// A datum's frame is drawn as a balloon with its bubble filled (T7.5
+    /// step 4), so the page's bubbles to be filled count it with the
+    /// balloons (cad-core-029-R4: a sheet with a datum and no balloon was
+    /// refused as "1 of 0" drawn filled); a finish and a note are not.
+    #[test]
+    fn a_datums_frame_is_counted_among_the_bubbles_a_page_fills() {
+        let mark = |name: &str, shape, view: Option<&str>| PageMark {
+            name: name.to_owned(),
+            page: "drawing".to_owned(),
+            view: view.map(str::to_owned),
+            shape,
+            text: "A".to_owned(),
+            at: [0.0, 0.0],
+        };
+        let d = Drawing {
+            exports: vec![PageExport {
+                page: "drawing".to_owned(),
+                kind: ExportKind::Svg,
+                path: "s.svg".to_owned(),
+            }],
+            marks: vec![
+                mark("datum-a", MarkShape::Datum, Some("views_front")),
+                mark("ground-a", MarkShape::Finish, Some("views_front")),
+                mark("bond-note", MarkShape::Note, None),
+            ],
+            ..Drawing::default()
+        };
+        let py = render_to_python(&d, "/o/A.FCStd", "/o/r.txt", Path::new("/o"), 0, false);
+        assert!(py.contains("bubbles('drawing', 1)"), "{py}");
     }
 
     /// The retry primes each page (cad-asm-007 ruling 1): written once to a
