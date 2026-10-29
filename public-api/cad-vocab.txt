@@ -129,6 +129,10 @@ pub cad_vocab::api::check::ProblemKind::LibraryWarnings::file: alloc::string::St
 pub cad_vocab::api::check::ProblemKind::LongDefinition
 pub cad_vocab::api::check::ProblemKind::LongDefinition::word: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::LongDefinition::words: usize
+pub cad_vocab::api::check::ProblemKind::Mark
+pub cad_vocab::api::check::ProblemKind::Mark::name: alloc::string::String
+pub cad_vocab::api::check::ProblemKind::Mark::why: alloc::string::String
+pub cad_vocab::api::check::ProblemKind::Mark::word: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::Mate
 pub cad_vocab::api::check::ProblemKind::Mate::code: &'static str
 pub cad_vocab::api::check::ProblemKind::Mate::what: alloc::string::String

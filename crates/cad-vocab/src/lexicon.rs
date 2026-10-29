@@ -112,6 +112,12 @@ pub(crate) enum Op {
     Balloon,
     /// `bom-table`: the bill of materials drawn on a sheet.
     BomTable,
+    /// `finish`: a surface finish on a face in a view (ISO 1302; T7.5).
+    Finish,
+    /// `datum-mark`: a datum feature on a face in a view (ISO 5459; T7.5).
+    DatumMark,
+    /// `note`: a note of text on a sheet (T7.5).
+    Note,
     /// `sheet`: a drawing sheet (layer 9).
     Sheet,
     /// `view`: a view of a solid on a sheet.
@@ -263,6 +269,9 @@ impl Op {
             "assembly" => Some(Op::Assembly),
             "drawing-balloon" => Some(Op::Balloon),
             "drawing-bom-table" => Some(Op::BomTable),
+            "drawing-finish" => Some(Op::Finish),
+            "drawing-datum-mark" => Some(Op::DatumMark),
+            "drawing-note" => Some(Op::Note),
             "drawing-sheet" => Some(Op::Sheet),
             "drawing-view" => Some(Op::View),
             "drawing-views" => Some(Op::Views),
@@ -747,7 +756,7 @@ mod tests {
         BASE.to_vec()
     }
 
-    const BASE: [&str; 84] = [
+    const BASE: [&str; 87] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -804,6 +813,9 @@ mod tests {
         "assembly",
         "balloon",
         "bom-table",
+        "finish",
+        "datum-mark",
+        "note",
         "shoulder",
         "journal",
         "taper",
@@ -934,9 +946,11 @@ mod tests {
                 "circle",
                 "common",
                 "cut",
+                "datum-mark",
                 "dimension",
                 "expose",
                 "fillet",
+                "finish",
                 "frame-at",
                 "fuse",
                 "groove",
@@ -947,6 +961,7 @@ mod tests {
                 "linear",
                 "mate",
                 "mid-plane",
+                "note",
                 "pad",
                 "part",
                 "plane-at",
@@ -1003,6 +1018,10 @@ mod tests {
             "frame-at",
             // a part's material: a nominal on the report
             "density",
+            // a drawing's marks: placed where the source says, nothing to rule
+            "finish",
+            "datum-mark",
+            "note",
         ];
         for e in l.entries() {
             let name = e.name.as_str();

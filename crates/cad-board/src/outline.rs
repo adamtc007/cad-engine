@@ -155,6 +155,7 @@ impl Board {
             | Record::Bom(_)
             | Record::Balloon(_)
             | Record::BomTable(_)
+            | Record::Mark(_)
             | Record::Expansion(_)
             | Record::Adopted(_) => None,
         }
@@ -179,6 +180,7 @@ impl Board {
             | Record::Bom(_)
             | Record::Balloon(_)
             | Record::BomTable(_)
+            | Record::Mark(_)
             | Record::Expansion(_) => None,
         }
     }
@@ -260,6 +262,7 @@ impl Outlines<Cad> for Board {
             Record::Bom(b) => named(b.name(), "bom"),
             Record::Balloon(b) => named(b.name(), "balloon"),
             Record::BomTable(t) => named(t.name(), "bom-table"),
+            Record::Mark(m) => named(m.name(), m.kind().word()),
             // a use of a definition: of its word, what it made inside it, shut
             // until it is asked for
             Record::Expansion(e) => made(e.name(), e.word()).map(|e| e.opening().collapsed()),
@@ -356,6 +359,7 @@ impl Outlines<Cad> for Board {
             | Record::Bom(_)
             | Record::Balloon(_)
             | Record::BomTable(_)
+            | Record::Mark(_)
             | Record::Expansion(_)
             | Record::Adopted(_) => Vec::new(),
         }
@@ -427,6 +431,7 @@ impl Outlines<Cad> for Board {
             | Record::Bom(_)
             | Record::Balloon(_)
             | Record::BomTable(_)
+            | Record::Mark(_)
             | Record::Expansion(_)
             | Record::Adopted(_) => {}
         }
@@ -585,6 +590,7 @@ impl Outlines<Cad> for Board {
             | Record::Choice(_)
             | Record::Bom(_)
             | Record::BomTable(_)
+            | Record::Mark(_)
             | Record::Expansion(_) => {
                 row.resolution().is_some()
                     || row

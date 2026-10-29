@@ -86,3 +86,34 @@
   :binds bom-table
   :gloss "draw the bill of materials on the sheet as a table, an item a row, centred :at x y, and name it"
   :example "drawing bom-table :at 200 mm 120 mm :as parts-list")
+
+; finish, datum-mark and note (T7.5 step 4, cad-core-029-R3; standing ruling 2, proposed as PROPOSED-<word>.dsl): a
+; drawing's marks, each placed where the source places it; what a finish or a datum is on is checked where it is said.
+(word finish
+  :inputs [(site faces) (view view)]
+  :also-inputs [(interface interface) (view view)]
+  :outputs []
+  :named [(surface text) (at position)]
+  :labels true
+  :op drawing-finish
+  :gloss "mark the surface finish of the faces as the view shows them (or, in a view of the assembly, of an instance's interface) with the ISO 1302 symbol, material removal required: its :surface the process (\"ground\", \"lapped\", \"honed\", \"scraped\") or the roughness (\"Ra 0.8\", an ISO 1302 preferred value in µm), the symbol standing :at dx dy from the view's centre, and name it"
+  :example "plate top-of plate-views front-of finish :surface \"ground\" :at 0 mm 20 mm :as ground-a")
+
+(word datum-mark
+  :inputs [(site faces) (view view)]
+  :also-inputs [(interface interface) (view view)]
+  :outputs []
+  :named [(letter text) (at position)]
+  :labels true
+  :op drawing-datum-mark
+  :gloss "mark the faces as the view shows them (or, in a view of the assembly, an instance's interface) as a datum feature (ISO 5459): its :letter in the frame, one capital, not I, O or Q, once on a drawing, its triangle :at dx dy from the view's centre and its frame above it, and name it"
+  :example "plate bottom-of plate-views front-of datum-mark :letter \"A\" :at 0 mm -20 mm :as datum-a")
+
+(word note
+  :inputs [(sheet sheet)]
+  :outputs []
+  :named [(text text) (at position)]
+  :labels true
+  :op drawing-note
+  :gloss "write a note of :text on the sheet, its first line's start :at x y on the sheet, and name it"
+  :example "drawing note :text \"Tighten the clamp screws to 25 N m\" :at 20 mm 40 mm :as torque-note")

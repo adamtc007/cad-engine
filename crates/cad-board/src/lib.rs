@@ -42,6 +42,7 @@ mod interface;
 mod iso286;
 mod kinds;
 mod ledger;
+mod mark;
 mod mate;
 mod nested;
 mod operand;
@@ -162,6 +163,7 @@ pub mod api {
         pub use crate::drawing::{
             GroupId, GroupSlot, Projection, Section, SectionSide, View, ViewGroup, ViewId,
         };
+        pub use crate::mark::{Mark, MarkId, MarkKind};
     }
 
     /// The board core's operations, order and moves, on the board.

@@ -707,6 +707,7 @@ pub cad_board::api::board::BoardError::UnknownExpansion(cad_board::api::board::E
 pub cad_board::api::board::BoardError::UnknownExport(cad_board::api::drawing::ExportId)
 pub cad_board::api::board::BoardError::UnknownInstance(cad_board::api::assembly::InstanceId)
 pub cad_board::api::board::BoardError::UnknownInterface(cad_board::api::assembly::InterfaceId)
+pub cad_board::api::board::BoardError::UnknownMark(cad_board::api::drawing::MarkId)
 pub cad_board::api::board::BoardError::UnknownMate(cad_board::api::assembly::MateId)
 pub cad_board::api::board::BoardError::UnknownNode(cad_board::api::board::NodeId)
 pub cad_board::api::board::BoardError::UnknownPart(cad_board::api::board::PartId)
@@ -851,6 +852,7 @@ pub cad_board::api::board::NodeKind::Export
 pub cad_board::api::board::NodeKind::Feature
 pub cad_board::api::board::NodeKind::Instance
 pub cad_board::api::board::NodeKind::Interface
+pub cad_board::api::board::NodeKind::Mark
 pub cad_board::api::board::NodeKind::Mate
 pub cad_board::api::board::NodeKind::Part
 pub cad_board::api::board::NodeKind::Reference
@@ -1164,6 +1166,11 @@ pub fn cad_board::api::drawing::ExportId::unknown(self) -> cad_board::api::board
 impl board_core::handle::Stored<cad_board::api::board::Cad, cad_board::api::board::Board> for cad_board::api::drawing::GroupId
 pub fn cad_board::api::drawing::GroupId::fact(&cad_board::api::board::Board, Self, core::convert::Infallible) -> core::result::Result<cad_board::table::Fact, cad_board::api::board::BoardError>
 pub fn cad_board::api::drawing::GroupId::unknown(self) -> cad_board::api::board::BoardError
+impl board_core::handle::Stored<cad_board::api::board::Cad, cad_board::api::board::Board> for cad_board::api::drawing::MarkId
+pub fn cad_board::api::drawing::MarkId::admit(&cad_board::api::board::Board, &cad_board::api::drawing::Mark) -> core::result::Result<(), cad_board::api::board::BoardError>
+pub fn cad_board::api::drawing::MarkId::edges(&cad_board::api::board::Board, &cad_board::api::drawing::Mark) -> alloc::vec::Vec<(cad_board::api::kinds::EdgeKind, board_core::table::Key<cad_board::api::board::NodeKind>)>
+pub fn cad_board::api::drawing::MarkId::fact(&cad_board::api::board::Board, Self, core::convert::Infallible) -> core::result::Result<cad_board::table::Fact, cad_board::api::board::BoardError>
+pub fn cad_board::api::drawing::MarkId::unknown(self) -> cad_board::api::board::BoardError
 impl board_core::handle::Stored<cad_board::api::board::Cad, cad_board::api::board::Board> for cad_board::api::drawing::SheetId
 pub fn cad_board::api::drawing::SheetId::fact(&cad_board::api::board::Board, Self, cad_board::api::drawing::TitleBlock) -> core::result::Result<cad_board::table::Fact, cad_board::api::board::BoardError>
 pub fn cad_board::api::drawing::SheetId::unknown(self) -> cad_board::api::board::BoardError
@@ -1362,6 +1369,17 @@ pub fn cad_board::api::drawing::GroupId::record(&cad_board::table::Record) -> co
 pub fn cad_board::api::drawing::GroupId::resolution(&cad_board::table::Resolved) -> core::option::Option<&board_core::resolution::Resolution<core::convert::Infallible>>
 pub fn cad_board::api::drawing::GroupId::wrap(cad_board::api::drawing::ViewGroup) -> cad_board::table::Record
 pub fn cad_board::api::drawing::GroupId::wrap_resolution(board_core::resolution::Resolution<core::convert::Infallible>) -> core::option::Option<cad_board::table::Resolved>
+impl board_core::handle::Handle<cad_board::api::board::Cad> for cad_board::api::drawing::MarkId
+pub type cad_board::api::drawing::MarkId::Fact = never
+pub type cad_board::api::drawing::MarkId::Record = cad_board::api::drawing::Mark
+pub type cad_board::api::drawing::MarkId::Resolved = never
+pub fn cad_board::api::drawing::MarkId::at(usize) -> Self
+pub fn cad_board::api::drawing::MarkId::key(self) -> board_core::table::Key<cad_board::api::board::NodeKind>
+pub fn cad_board::api::drawing::MarkId::keys(&board_core::table::Table<cad_board::api::board::Cad>) -> alloc::vec::Vec<board_core::table::Key<cad_board::api::board::NodeKind>>
+pub fn cad_board::api::drawing::MarkId::record(&cad_board::table::Record) -> core::option::Option<&cad_board::api::drawing::Mark>
+pub fn cad_board::api::drawing::MarkId::resolution(&cad_board::table::Resolved) -> core::option::Option<&board_core::resolution::Resolution<core::convert::Infallible>>
+pub fn cad_board::api::drawing::MarkId::wrap(cad_board::api::drawing::Mark) -> cad_board::table::Record
+pub fn cad_board::api::drawing::MarkId::wrap_resolution(board_core::resolution::Resolution<core::convert::Infallible>) -> core::option::Option<cad_board::table::Resolved>
 impl board_core::handle::Handle<cad_board::api::board::Cad> for cad_board::api::drawing::SheetId
 pub type cad_board::api::drawing::SheetId::Fact = cad_board::api::drawing::TitleBlock
 pub type cad_board::api::drawing::SheetId::Record = cad_board::api::drawing::Sheet
@@ -1449,6 +1467,8 @@ impl board_core::handle::Node<cad_board::api::board::Cad> for cad_board::api::dr
 pub type cad_board::api::drawing::Dimension::Id = cad_board::api::drawing::DimensionId
 impl board_core::handle::Node<cad_board::api::board::Cad> for cad_board::api::drawing::Export
 pub type cad_board::api::drawing::Export::Id = cad_board::api::drawing::ExportId
+impl board_core::handle::Node<cad_board::api::board::Cad> for cad_board::api::drawing::Mark
+pub type cad_board::api::drawing::Mark::Id = cad_board::api::drawing::MarkId
 impl board_core::handle::Node<cad_board::api::board::Cad> for cad_board::api::drawing::Sheet
 pub type cad_board::api::drawing::Sheet::Id = cad_board::api::drawing::SheetId
 impl board_core::handle::Node<cad_board::api::board::Cad> for cad_board::api::drawing::View
@@ -1516,6 +1536,11 @@ pub fn cad_board::api::drawing::ExportId::unknown(self) -> cad_board::api::board
 impl board_core::handle::Stored<cad_board::api::board::Cad, cad_board::api::board::Board> for cad_board::api::drawing::GroupId
 pub fn cad_board::api::drawing::GroupId::fact(&cad_board::api::board::Board, Self, core::convert::Infallible) -> core::result::Result<cad_board::table::Fact, cad_board::api::board::BoardError>
 pub fn cad_board::api::drawing::GroupId::unknown(self) -> cad_board::api::board::BoardError
+impl board_core::handle::Stored<cad_board::api::board::Cad, cad_board::api::board::Board> for cad_board::api::drawing::MarkId
+pub fn cad_board::api::drawing::MarkId::admit(&cad_board::api::board::Board, &cad_board::api::drawing::Mark) -> core::result::Result<(), cad_board::api::board::BoardError>
+pub fn cad_board::api::drawing::MarkId::edges(&cad_board::api::board::Board, &cad_board::api::drawing::Mark) -> alloc::vec::Vec<(cad_board::api::kinds::EdgeKind, board_core::table::Key<cad_board::api::board::NodeKind>)>
+pub fn cad_board::api::drawing::MarkId::fact(&cad_board::api::board::Board, Self, core::convert::Infallible) -> core::result::Result<cad_board::table::Fact, cad_board::api::board::BoardError>
+pub fn cad_board::api::drawing::MarkId::unknown(self) -> cad_board::api::board::BoardError
 impl board_core::handle::Stored<cad_board::api::board::Cad, cad_board::api::board::Board> for cad_board::api::drawing::SheetId
 pub fn cad_board::api::drawing::SheetId::fact(&cad_board::api::board::Board, Self, cad_board::api::drawing::TitleBlock) -> core::result::Result<cad_board::table::Fact, cad_board::api::board::BoardError>
 pub fn cad_board::api::drawing::SheetId::unknown(self) -> cad_board::api::board::BoardError
@@ -1924,6 +1949,19 @@ pub fn cad_board::api::drawing::GroupSlot::fmt(&self, &mut core::fmt::Formatter<
 impl core::hash::Hash for cad_board::api::drawing::GroupSlot
 pub fn cad_board::api::drawing::GroupSlot::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::drawing::GroupSlot
+pub enum cad_board::api::drawing::MarkKind
+pub cad_board::api::drawing::MarkKind::Datum(alloc::string::String)
+pub cad_board::api::drawing::MarkKind::Finish(alloc::string::String)
+pub cad_board::api::drawing::MarkKind::Note(alloc::string::String)
+impl cad_board::api::drawing::MarkKind
+pub fn cad_board::api::drawing::MarkKind::text(&self) -> &str
+pub fn cad_board::api::drawing::MarkKind::word(&self) -> &'static str
+impl core::clone::Clone for cad_board::api::drawing::MarkKind
+pub fn cad_board::api::drawing::MarkKind::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::drawing::MarkKind
+pub fn cad_board::api::drawing::MarkKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::drawing::MarkKind
+pub fn cad_board::api::drawing::MarkKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub enum cad_board::api::drawing::OffSheet
 pub cad_board::api::drawing::OffSheet::Frame
 pub cad_board::api::drawing::OffSheet::TitleBlock
@@ -2252,6 +2290,54 @@ impl core::cmp::PartialEq for cad_board::api::drawing::InView
 pub fn cad_board::api::drawing::InView::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::drawing::InView
 pub fn cad_board::api::drawing::InView::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::drawing::Mark
+impl cad_board::api::drawing::Mark
+pub fn cad_board::api::drawing::Mark::at(&self) -> [f64; 2]
+pub fn cad_board::api::drawing::Mark::kind(&self) -> &cad_board::api::drawing::MarkKind
+pub fn cad_board::api::drawing::Mark::name(&self) -> &str
+pub fn cad_board::api::drawing::Mark::new(impl core::convert::Into<alloc::string::String>, cad_board::api::drawing::SheetId, core::option::Option<cad_board::api::drawing::ViewId>, cad_board::api::drawing::MarkKind, [f64; 2], core::option::Option<alloc::string::String>) -> cad_board::api::drawing::Mark
+pub fn cad_board::api::drawing::Mark::on(&self) -> core::option::Option<&str>
+pub fn cad_board::api::drawing::Mark::sheet(&self) -> cad_board::api::drawing::SheetId
+pub fn cad_board::api::drawing::Mark::view(&self) -> core::option::Option<cad_board::api::drawing::ViewId>
+impl board_core::handle::Node<cad_board::api::board::Cad> for cad_board::api::drawing::Mark
+pub type cad_board::api::drawing::Mark::Id = cad_board::api::drawing::MarkId
+impl core::clone::Clone for cad_board::api::drawing::Mark
+pub fn cad_board::api::drawing::Mark::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_board::api::drawing::Mark
+pub fn cad_board::api::drawing::Mark::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::drawing::Mark
+pub fn cad_board::api::drawing::Mark::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::drawing::MarkId(_)
+impl board_core::handle::Handle<cad_board::api::board::Cad> for cad_board::api::drawing::MarkId
+pub type cad_board::api::drawing::MarkId::Fact = never
+pub type cad_board::api::drawing::MarkId::Record = cad_board::api::drawing::Mark
+pub type cad_board::api::drawing::MarkId::Resolved = never
+pub fn cad_board::api::drawing::MarkId::at(usize) -> Self
+pub fn cad_board::api::drawing::MarkId::key(self) -> board_core::table::Key<cad_board::api::board::NodeKind>
+pub fn cad_board::api::drawing::MarkId::keys(&board_core::table::Table<cad_board::api::board::Cad>) -> alloc::vec::Vec<board_core::table::Key<cad_board::api::board::NodeKind>>
+pub fn cad_board::api::drawing::MarkId::record(&cad_board::table::Record) -> core::option::Option<&cad_board::api::drawing::Mark>
+pub fn cad_board::api::drawing::MarkId::resolution(&cad_board::table::Resolved) -> core::option::Option<&board_core::resolution::Resolution<core::convert::Infallible>>
+pub fn cad_board::api::drawing::MarkId::wrap(cad_board::api::drawing::Mark) -> cad_board::table::Record
+pub fn cad_board::api::drawing::MarkId::wrap_resolution(board_core::resolution::Resolution<core::convert::Infallible>) -> core::option::Option<cad_board::table::Resolved>
+impl board_core::handle::Stored<cad_board::api::board::Cad, cad_board::api::board::Board> for cad_board::api::drawing::MarkId
+pub fn cad_board::api::drawing::MarkId::admit(&cad_board::api::board::Board, &cad_board::api::drawing::Mark) -> core::result::Result<(), cad_board::api::board::BoardError>
+pub fn cad_board::api::drawing::MarkId::edges(&cad_board::api::board::Board, &cad_board::api::drawing::Mark) -> alloc::vec::Vec<(cad_board::api::kinds::EdgeKind, board_core::table::Key<cad_board::api::board::NodeKind>)>
+pub fn cad_board::api::drawing::MarkId::fact(&cad_board::api::board::Board, Self, core::convert::Infallible) -> core::result::Result<cad_board::table::Fact, cad_board::api::board::BoardError>
+pub fn cad_board::api::drawing::MarkId::unknown(self) -> cad_board::api::board::BoardError
+impl core::clone::Clone for cad_board::api::drawing::MarkId
+pub fn cad_board::api::drawing::MarkId::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::drawing::MarkId
+impl core::cmp::Ord for cad_board::api::drawing::MarkId
+pub fn cad_board::api::drawing::MarkId::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for cad_board::api::drawing::MarkId
+pub fn cad_board::api::drawing::MarkId::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for cad_board::api::drawing::MarkId
+pub fn cad_board::api::drawing::MarkId::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for cad_board::api::drawing::MarkId
+pub fn cad_board::api::drawing::MarkId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for cad_board::api::drawing::MarkId
+pub fn cad_board::api::drawing::MarkId::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for cad_board::api::drawing::MarkId
 pub struct cad_board::api::drawing::Measure
 impl cad_board::api::drawing::Measure
 pub fn cad_board::api::drawing::Measure::new(cad_board::api::drawing::DimensionKind, core::option::Option<cad_board::api::drawing::DimensionSide>) -> cad_board::api::drawing::Measure

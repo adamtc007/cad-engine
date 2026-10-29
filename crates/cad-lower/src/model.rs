@@ -462,6 +462,29 @@ pub struct PageBalloon {
     pub tbd: bool,
 }
 
+/// What a drawing's mark draws (T7.5): the ISO 1302 finish symbol with its
+/// text over it, the ISO 5459 datum frame with its letter and the filled
+/// triangle on the face, or a note's text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MarkShape {
+    Finish,
+    Datum,
+    Note,
+}
+
+/// A mark on a page: in a view (`view` its object; `at` in the view's own
+/// coordinates about its centre, unscaled), or on the page (`at` in mm from
+/// its lower left), what it draws and its text.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PageMark {
+    pub name: String,
+    pub page: String,
+    pub view: Option<String>,
+    pub shape: MarkShape,
+    pub text: String,
+    pub at: [f64; 2],
+}
+
 /// An instance drawn alone, as the view `view` of the assembly draws it
 /// (its direction, scale and section the view's): `instance` its label,
 /// `link` the object it is in the document. What the kernel draws of it is
@@ -539,6 +562,8 @@ pub struct Drawing {
     /// 4).
     pub own: Vec<OwnDrawing>,
     pub tables: Vec<PageTable>,
+    /// Its finishes, datums and notes (T7.5).
+    pub marks: Vec<PageMark>,
     pub exports: Vec<PageExport>,
     pub solid_exports: Vec<SolidExport>,
 }

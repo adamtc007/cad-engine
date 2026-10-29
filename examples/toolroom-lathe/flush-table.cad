@@ -62,10 +62,9 @@ fp2-round sides-of expose :kind journal :nominal dowel-dia :fit m6 :as fp2-pin-r
 fp2-relieved sides-of expose :kind journal :nominal dowel-dia :fit m6 :as fp2-pin-relieved          ( faces -- interface )
 \ §5.6 "a standard clamp matrix": one 4-hole feature per footprint position (P6, ruled 2026-10-27), two at 100 mm (A5),
 \ never one interface — eight holes as one bolt-pattern is refused at check (T7.2).
-\ ;; GAP: plate top-of finish :ground :as primary-datum — §5.2, §5.4 the ground primary datum: `finish`, `datum-mark`.
 
 \ The sheet (T7.0a step 3; brief §5.2 the datum hierarchy, §5.4 the ground faces marked).
 sheet :size A3 :title "Flush table" :number "TL-FT-001" :revision "-" :date "2026-10-28" :drawn-by "cad-engine" :as drawing  ( -- sheet )
 fp2-relieved drawing views :from front top right :scale 1:5 :at 130 mm 170 mm :as sheet-views                       ( solid sheet -- views )
-\ ;; GAP: plate top-of sheet-views front-of datum-mark :letter A :as datum-a — §5.2 the primary datum (`datum-mark`).
-\ ;; GAP: plate top-of sheet-views front-of finish :ground :as ground-a — §5.4 "ground" (`finish`).
+plate top-of sheet-views front-of datum-mark :letter "A" :at 0 mm 20 mm :as datum-a                                   ( site view -- )
+plate top-of sheet-views front-of finish :surface "ground" :at 80 mm 20 mm :as ground-a                               ( site view -- )

@@ -514,7 +514,8 @@ fn health(body: &Body, r: &KernelReport, predicted: &BTreeMap<String, u32>) -> V
         .map(|p| &p.name)
         .chain(d.groups.iter().map(|g| &g.name))
         .chain(d.views.iter().map(|v| &v.name))
-        .chain(d.dims.iter().map(|m| &m.name));
+        .chain(d.dims.iter().map(|m| &m.name))
+        .chain(d.marks.iter().map(|m| &m.name));
     for name in drawn {
         let state = r
             .get(&format!("drawing.{name}.state"))
@@ -527,6 +528,7 @@ fn health(body: &Body, r: &KernelReport, predicted: &BTreeMap<String, u32>) -> V
             });
         }
     }
+    out.extend(marks_read_back(d, r));
     // each feature's own shape, read after the recompute (Law 6): the first
     // that is not one valid solid is where the body went wrong
     let first_invalid = body.features.iter().map(Feature::name).find_map(|name| {
@@ -1490,6 +1492,40 @@ pub(crate) fn rounds(
         Some(rep) => failed(rep, failures, round),
         None => failed_without_a_check(failures),
     }
+}
+
+/// A drawing's marks as the kernel reports them, held against the source
+/// (Law 6): a note's and a datum's text, and where each stands, as written;
+/// a finish is a symbol whose text is in its picture, and stands where its
+/// view puts it, so its state alone is read. Each one reported otherwise is
+/// a failure naming both.
+pub(crate) fn marks_read_back(
+    d: &cad_lower::api::drawing::Drawing,
+    r: &BTreeMap<String, String>,
+) -> Vec<Failure> {
+    use cad_lower::api::drawing::MarkShape;
+    let mut out = Vec::new();
+    for m in d.marks.iter().filter(|m| m.shape != MarkShape::Finish) {
+        let text = r
+            .get(&format!("mark.{}.text", m.name))
+            .cloned()
+            .unwrap_or_default();
+        let at = r
+            .get(&format!("mark.{}.at", m.name))
+            .cloned()
+            .unwrap_or_default();
+        let x = format!("{:.4}", m.at[0]);
+        if text != m.text || !at.starts_with(&format!("{x},")) {
+            out.push(Failure::Drawing {
+                label: m.name.clone(),
+                state: format!(
+                    "reported \"{text}\" at {at}, written \"{}\" at {x},{:.4}",
+                    m.text, m.at[1]
+                ),
+            });
+        }
+    }
+    out
 }
 
 #[cfg(test)]

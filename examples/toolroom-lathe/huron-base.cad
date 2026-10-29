@@ -62,5 +62,6 @@ cardinal-bored walls-of expose :kind bolt-circle :nominal dowel-dia :count cardi
 \ The sheet (T7.0a step 3, T7.3 step 6; brief §5.2 the datum hierarchy, §5.4 the ground faces marked): front, top and right at 1:2.
 sheet :size A3 :title "Huron base" :number "TL-HB-001" :revision "A" :date "2026-10-28" :drawn-by "cad-engine" :as drawing  ( -- sheet )
 clamped drawing views :from front top right :scale 1:2 :at 130 mm 170 mm :as sheet-views                       ( solid sheet -- views )
-\ ;; GAP: foot bottom-of sheet-views front-of datum-mark :letter A :as datum-a — §5.2 the primary datum (`datum-mark`).
-\ ;; GAP: foot bottom-of sheet-views front-of finish :ground :as ground-a — §5.4 "ground" (`finish`).
+foot bottom-of sheet-views front-of datum-mark :letter "A" :at 0 mm -95 mm :as datum-a                                ( site view -- )
+foot bottom-of sheet-views front-of finish :surface "ground" :at 40 mm -95 mm :as ground-a                            ( site view -- )
+drawing note :text "Clamp bolts: pull the base onto datum A before the motor runs, brief §5.5 and §5.9.1" :at 20 mm 30 mm :as clamp-note ( sheet -- )

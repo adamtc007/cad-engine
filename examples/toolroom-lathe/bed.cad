@@ -51,5 +51,5 @@ bottom-1 sheet-views right-of balloon :item auto :as bottom-balloon         ( in
 front-wall-1 sheet-views front-of balloon :item auto :as wall-balloon       ( instance view -- )
 top-1 sheet-views top-of balloon :item auto :as top-balloon                 ( instance view -- )
 drawing bom-table :at 90 mm 45 mm  :as parts-list                           ( sheet -- )
-\ ;; GAP: top-1.front-way sheet-views front-of datum-mark :letter A :as datum-a — §5.2 the primary datum (`datum-mark`).
-\ ;; GAP: top-1.front-way sheet-views front-of finish :ground :as ground-a — §5.4 "ground" (`finish`).
+top-1.front-way sheet-views front-of datum-mark :letter "A" :at -300 mm 105 mm :as datum-a                            ( interface view -- )
+top-1.front-way sheet-views front-of finish :surface "ground" :at -200 mm 105 mm :as ground-a                         ( interface view -- )

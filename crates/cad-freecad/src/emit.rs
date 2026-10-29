@@ -652,6 +652,77 @@ fn emit_drawing(w: &mut String, d: &Drawing, source: &[&str]) {
         emitln!(w, "tv.Y = {:?}", t.y);
         emitln!(w, "tb.append(('{}', tv))", t.name);
     }
+    // a mark (T7.5): a note on the page; a datum in its view as a balloon
+    // drawn square with a filled triangle on the face (ISO 5459); a finish
+    // as the ISO 1302 symbol, put on the page where its view's point is
+    if !d.marks.is_empty() {
+        emitln!(w, "mk = []");
+        emitln!(w, "def on_sheet(v, dx, dy):");
+        emitln!(w, "    x, y = float(v.X), float(v.Y)");
+        emitln!(w, "    for g in v.InList:");
+        emitln!(w, "        if g.isDerivedFrom('TechDraw::DrawProjGroup'):");
+        emitln!(w, "            x, y = x + float(g.X), y + float(g.Y)");
+        emitln!(w, "    s = float(v.getScale())");
+        emitln!(w, "    return x + dx * s, y + dy * s");
+    }
+    for m in &d.marks {
+        let [x, y] = m.at;
+        match (m.shape, &m.view) {
+            (MarkShape::Datum, Some(view)) => {
+                emitln!(
+                    w,
+                    "mk_ = doc.addObject('TechDraw::DrawViewBalloon', '{}')",
+                    m.name
+                );
+                emitln!(w, "mk_.SourceView = views['{view}']");
+                emitln!(w, "mk_.OriginX = {x:?}");
+                emitln!(w, "mk_.OriginY = {y:?}");
+                emitln!(w, "mk_.Text = {}", py_str(&m.text));
+                emitln!(w, "mk_.BubbleShape = 'Square'");
+                emitln!(w, "mk_.EndType = 'Filled triangle'");
+                emitln!(w, "mk_.X = {x:?}");
+                emitln!(w, "mk_.Y = {:?}", y + DATUM_FRAME_RISE);
+                emitln!(w, "doc.getObject('{}').addView(mk_)", m.page);
+            }
+            (MarkShape::Finish, Some(view)) => {
+                emitln!(
+                    w,
+                    "mk_ = doc.addObject('TechDraw::DrawViewSymbol', '{}')",
+                    m.name
+                );
+                emitln!(w, "mk_.Symbol = {}", py_str(&finish_svg(&m.text)));
+                emitln!(w, "doc.getObject('{}').addView(mk_)", m.page);
+                emitln!(w, "mk_.X, mk_.Y = on_sheet(views['{view}'], {x:?}, {y:?})");
+            }
+            (MarkShape::Note | MarkShape::Datum | MarkShape::Finish, _) => {
+                emitln!(
+                    w,
+                    "mk_ = doc.addObject('TechDraw::DrawViewAnnotation', '{}')",
+                    m.name
+                );
+                emitln!(w, "mk_.Text = {}", py_str(&m.text));
+                emitln!(w, "doc.getObject('{}').addView(mk_)", m.page);
+                emitln!(w, "mk_.X = {x:?}");
+                emitln!(w, "mk_.Y = {y:?}");
+            }
+        }
+        emitln!(w, "mk.append(('{}', mk_))", m.name);
+    }
+}
+
+/// How far a datum's frame stands above the triangle on its face, in the
+/// view's coordinates.
+const DATUM_FRAME_RISE: f64 = 10.0;
+
+/// The ISO 1302 symbol, material removal required (the V closed by its
+/// bar), the long arm extended and the text over it, as an SVG in mm. The
+/// text is a process or `Ra <n>`, checked: nothing in it to escape.
+fn finish_svg(text: &str) -> String {
+    format!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"26mm\" height=\"14mm\" viewBox=\"0 0 26 14\">\
+<path d=\"M0,8 L3.5,14 L10.5,2 L26,2 M0,8 L7,8\" fill=\"none\" stroke=\"#000\" stroke-width=\"0.35\"/>\
+<text x=\"11\" y=\"1.6\" font-size=\"3.5\" font-family=\"osifont\">{text}</text></svg>"
+    )
 }
 
 /// The views and dimensions a page draws, by their labels.
@@ -729,6 +800,17 @@ for k, b in bl:
     R(f"balloon.{k}.text", b.Text)
 for k, t in tb:
     R(f"table.{k}.cells", "|".join("<rect" + s.split(">")[0] for s in t.Symbol.split("<rect")[1:]))
+"#;
+
+/// A drawing's marks' report (T7.5), written only where there are marks so
+/// that a script without one is the script it was: each one's state, where
+/// it stands and its text.
+const MARK_REPORT: &str = r#"for k, m in mk:
+    bad = [s for s in m.State if s in ("Invalid", "Error", "Touched")]
+    R(f"drawing.{k}.state", "|".join(bad) or "ok")
+    R(f"mark.{k}.at", f"{float(m.X):.4f},{float(m.Y):.4f}")
+    t = getattr(m, "Text", "")
+    R(f"mark.{k}.text", "|".join(t) if isinstance(t, list) else str(t))
 "#;
 
 /// Each instance drawn alone as a view of the assembly draws it
@@ -1037,6 +1119,9 @@ R("body.bounds", f"{bb.XMin:.4f},{bb.YMin:.4f},{bb.ZMin:.4f},{bb.XMax:.4f},{bb.Y
     );
     w.push_str(SETTINGS);
     w.push_str(DRAWING_REPORT);
+    if !b.drawing.marks.is_empty() {
+        w.push_str(MARK_REPORT);
+    }
     emitln!(w, "doc.saveAs({fcstd:?})");
     // the STEP: one file, one solid a step, each the shape its feature made
     // and named by it, so every step has a fact a STEP reader can read
@@ -1231,6 +1316,9 @@ def S(o): return "|".join([x for x in o.State if x in ("Invalid", "Error", "Touc
     if !a.drawing.pages.is_empty() {
         emitln!(w, "def P(p): return f\"{{p.x!r}},{{p.y!r}},{{p.z!r}}\"");
         w.push_str(DRAWING_REPORT);
+        if !a.drawing.marks.is_empty() {
+            w.push_str(MARK_REPORT);
+        }
         emit_own(w, &a.drawing);
     }
     emitln!(w, "v = App.Version()");

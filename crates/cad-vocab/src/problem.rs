@@ -354,6 +354,13 @@ pub enum ProblemKind {
         name: String,
         why: String,
     },
+    /// A drawing's mark (`finish`, `datum-mark`, `note`) that says what its
+    /// standard does not (T7.5).
+    Mark {
+        word: String,
+        name: String,
+        why: String,
+    },
     /// Two variants in one text, or one with no `:as`: a design of
     /// alternatives is built variant by variant, each its own text (T7.3).
     Variants {
@@ -516,6 +523,7 @@ impl ProblemKind {
             ProblemKind::Travel { .. } => "C0091",
             ProblemKind::Variants { .. } => "C0092",
             ProblemKind::Frame { .. } => "C0093",
+            ProblemKind::Mark { .. } => "C0094",
             ProblemKind::FitNotForKind { .. } => "C0046",
             ProblemKind::InterfaceMismatch { .. } => "C0047",
             ProblemKind::DatumInSketch { .. } => "C0048",
@@ -635,6 +643,7 @@ impl ProblemKind {
             | ProblemKind::Travel { .. }
             | ProblemKind::Variants { .. }
             | ProblemKind::Frame { .. }
+            | ProblemKind::Mark { .. }
             | ProblemKind::FilletAcrossWall { .. }
             | ProblemKind::FitNotForKind { .. }
             | ProblemKind::InterfaceMismatch { .. }
@@ -995,6 +1004,7 @@ impl ProblemKind {
                 format!("`export` cannot write `{path}`: {why}")
             }
             ProblemKind::Frame { name, why } => format!("frame `{name}` names no point: {why}"),
+            ProblemKind::Mark { word, name, why } => format!("`{word}` `{name}`: {why}"),
             ProblemKind::Variants { first, second } if first.is_empty() || second.is_empty() => {
                 "a `variant` is named by `:as <name>`".to_owned()
             }

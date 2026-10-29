@@ -483,7 +483,8 @@ fn read_drawing(
         .chain(d.views.iter().map(|v| &v.name))
         .chain(d.dims.iter().map(|m| &m.name))
         .chain(d.balloons.iter().map(|b| &b.name))
-        .chain(d.tables.iter().map(|t| &t.name));
+        .chain(d.tables.iter().map(|t| &t.name))
+        .chain(d.marks.iter().map(|m| &m.name));
     for name in named {
         let state = report
             .get(&format!("drawing.{name}.state"))
@@ -496,6 +497,7 @@ fn read_drawing(
             });
         }
     }
+    failures.extend(crate::build::marks_read_back(d, report));
     let placed = d
         .views
         .iter()

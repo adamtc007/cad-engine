@@ -39,9 +39,9 @@ pub mod api {
     /// balloons, tables and what is exported from a page.
     pub mod drawing {
         pub use crate::model::{
-            Dim, DimKind, DimText, Drawing, ExportKind, GroupItem, ItemKind, Looking, Measured,
-            OwnDrawing, Page, PageBalloon, PageExport, PageSize, PageTable, PartView, ProjGroup,
-            SectionCut,
+            Dim, DimKind, DimText, Drawing, ExportKind, GroupItem, ItemKind, Looking, MarkShape,
+            Measured, OwnDrawing, Page, PageBalloon, PageExport, PageMark, PageSize, PageTable,
+            PartView, ProjGroup, SectionCut,
         };
     }
 

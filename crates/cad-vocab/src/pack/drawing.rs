@@ -8,14 +8,15 @@ use cad_board::api::{
     board::BoardError,
     drawing::{
         Balloon, BalloonFact, BomTable, Dimension, DimensionFact, DimensionId, DimensionKind,
-        DimensionSide, Export, ExportFormat, Exported, Measure, Projection, Sheet, SheetSize,
-        TitleBlock, Unmeasurable, View, resolve_between, resolve_callout, resolve_in_view,
+        DimensionSide, Export, ExportFormat, Exported, Mark, MarkId, MarkKind, Measure, Projection,
+        Sheet, SheetSize, TitleBlock, Unmeasurable, View, resolve_between, resolve_callout,
+        resolve_in_view,
     },
     select::{Datum, Query, Resolution},
     shape::Vec3,
 };
 
-use crate::lexicon::{Entry, Select};
+use crate::lexicon::{Entry, Op, Select};
 use crate::problem::ProblemKind;
 use crate::types::{Loc, Ty};
 
@@ -775,6 +776,128 @@ impl Machine<'_> {
         Some(vec![])
     }
 
+    /// `finish`, `datum-mark` and `note` (T7.5 step 4): a drawing's marks,
+    /// each standing where the source places it. A finish says a process
+    /// or an ISO 1302 preferred roughness; a datum one capital (not I, O or
+    /// Q, ISO 5459), once on a drawing; what either is on is checked where
+    /// it is said, a face as a dimension's is and an instance's interface in
+    /// a view of the assembly.
+    pub(crate) fn mark(
+        &mut self,
+        e: &Entry,
+        args: &[Slot],
+        named: &[Named],
+        label: Option<String>,
+        loc: Loc,
+    ) -> Option<Vec<Value>> {
+        let path = self.drawing_label(e, label, loc)?;
+        if self.mode == Mode::Infer || args.iter().any(|a| a.value.is_poison()) {
+            return Some(vec![]);
+        }
+        let refuse = |m: &mut Self, why: String| {
+            m.problem(
+                ProblemKind::Mark {
+                    word: e.name.clone(),
+                    name: path.clone(),
+                    why,
+                },
+                loc,
+            );
+        };
+        let at = named_pair(named, "at")?;
+        if e.op == Op::Note {
+            let sheet = args.first()?.value.sheet()?;
+            let text = named_text(named, "text")?;
+            if text.trim().is_empty() {
+                refuse(self, "a note says something: its text is empty".to_owned());
+                return None;
+            }
+            return self.add_mark(
+                Mark::new(path, sheet, None, MarkKind::Note(text), [at.0, at.1], None),
+                loc,
+            );
+        }
+        let (on, shown) = (args.first()?, args.get(1)?);
+        let view = shown.value.view()?;
+        let sheet = self.board.get(view)?.sheet();
+        let on = if let Value::Site(i, n) = &on.value {
+            {
+                if !self.of_the_assembly(e, view, loc) {
+                    return None;
+                }
+                let instance = self
+                    .board
+                    .get(*i)
+                    .map(|i| i.name().to_owned())
+                    .unwrap_or_default();
+                format!("{instance}.{n}")
+            }
+        } else {
+            {
+                let Some(reference) = on.value.faces() else {
+                    refuse(self, "a mark is on faces as a view shows them, or on an instance's interface in a view of the assembly".to_owned());
+                    return None;
+                };
+                if let Some(why) = self.board.ref_refusal(reference) {
+                    self.problem(
+                        ProblemKind::ReferenceRefused {
+                            word: e.name.clone(),
+                            reference: self.board.describe_ref(reference),
+                            why,
+                            detail: self.board.describe_resolution(reference),
+                        },
+                        loc,
+                    );
+                    return None;
+                }
+                self.board.describe_ref(reference)
+            }
+        };
+        let kind = if e.op == Op::Finish {
+            let surface = named_text(named, "surface")?;
+            if let Err(why) = finish_surface(&surface) {
+                refuse(self, why);
+                return None;
+            }
+            MarkKind::Finish(surface)
+        } else {
+            let letter = named_text(named, "letter")?;
+            if let Err(why) = datum_letter(&letter) {
+                refuse(self, why);
+                return None;
+            }
+            let taken = self.board.iter::<MarkId>().into_iter().any(|m| {
+                self.board
+                    .get(m)
+                    .is_some_and(|m| *m.kind() == MarkKind::Datum(letter.clone()))
+            });
+            if taken {
+                refuse(
+                    self,
+                    format!(
+                        "datum {letter} is marked already: a letter names one datum feature on a drawing (ISO 5459)"
+                    ),
+                );
+                return None;
+            }
+            MarkKind::Datum(letter)
+        };
+        self.add_mark(
+            Mark::new(path, sheet, Some(view), kind, [at.0, at.1], Some(on)),
+            loc,
+        )
+    }
+
+    fn add_mark(&mut self, mark: Mark, loc: Loc) -> Option<Vec<Value>> {
+        match self.board.add(mark) {
+            Ok(_) => Some(vec![]),
+            Err(err) => {
+                self.board_problem(err, loc);
+                None
+            }
+        }
+    }
+
     /// `bom-table`: the bill of materials drawn on the sheet as a table,
     /// its centre where the source places it.
     pub(crate) fn bom_table(
@@ -1252,5 +1375,45 @@ impl Machine<'_> {
         let (a, b) = (at(t0), at(t1));
         let tol = 1e-7 / view.scale();
         ((a[0] - b[0]).abs() > tol || (a[1] - b[1]).abs() > tol).then_some([a, b])
+    }
+}
+
+/// The processes a finish may name, as the drawing office writes them over
+/// the ISO 1302 symbol.
+const FINISH_PROCESSES: [&str; 4] = ["ground", "lapped", "honed", "scraped"];
+
+/// The ISO 1302 preferred Ra values, µm (the R10/3 series the symbol takes).
+const RA_PREFERRED: [f64; 12] = [
+    0.025, 0.05, 0.1, 0.2, 0.4, 0.8, 1.6, 3.2, 6.3, 12.5, 25.0, 50.0,
+];
+
+/// A finish's text: a process named, or `Ra <n>` at a preferred value.
+fn finish_surface(text: &str) -> Result<(), String> {
+    if FINISH_PROCESSES.contains(&text) {
+        return Ok(());
+    }
+    let ra = text
+        .strip_prefix("Ra ")
+        .and_then(|n| n.trim().parse::<f64>().ok());
+    match ra {
+        Some(v) if RA_PREFERRED.iter().any(|p| (p - v).abs() < 1e-9) => Ok(()),
+        Some(v) => Err(format!(
+            "Ra {v} µm is not an ISO 1302 preferred value (0.025, 0.05, 0.1, 0.2, 0.4, 0.8, 1.6, 3.2, 6.3, 12.5, 25, 50)"
+        )),
+        None => Err(format!(
+            "a finish is a process ({}) or a roughness `Ra <n>` in µm, and \"{text}\" is neither",
+            FINISH_PROCESSES.join(", ")
+        )),
+    }
+}
+
+/// A datum's letter: one capital, not I, O or Q (ISO 5459).
+fn datum_letter(text: &str) -> Result<(), String> {
+    let mut chars = text.chars();
+    match (chars.next(), chars.next()) {
+        (Some(c), None) if c.is_ascii_uppercase() && !matches!(c, 'I' | 'O' | 'Q') => Ok(()),
+        _ => Err(format!(
+            "a datum's letter is one capital, not I, O or Q (ISO 5459), and \"{text}\" is not"
+        )),
     }
 }

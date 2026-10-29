@@ -25,5 +25,5 @@ cassette-tapped walls-of expose :kind bolt-pattern :nominal Ø8.5 mm :count 4 of
 \ The sheet (T7.0a step 3; brief §5.2 the datum hierarchy, §5.4 the ground faces marked).
 sheet :size A3 :title "Z2 rear carriage" :number "TL-Z2-001" :revision "A" :date "2026-10-29" :drawn-by "cad-engine" :as drawing  ( -- sheet )
 cassette-tapped drawing views :from front top right :scale 1:5 :at 130 mm 170 mm :as sheet-views                       ( solid sheet -- views )
-\ ;; GAP: upright front-of sheet-views front-of datum-mark :letter A :as datum-a — §5.2 the primary datum (`datum-mark`).
-\ ;; GAP: upright front-of sheet-views front-of finish :ground :as ground-a — §5.4 "ground" (`finish`).
+upright front-of sheet-views front-of datum-mark :letter "A" :at 0 mm 0 mm :as datum-a                                ( site view -- )
+upright front-of sheet-views front-of finish :surface "ground" :at 30 mm 30 mm :as ground-a                           ( site view -- )

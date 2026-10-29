@@ -12,7 +12,7 @@ use cad_board::api::{
     board::{Board, FeatureState, SketchState, SolidOp, TurnAxis},
     drawing::{
         BalloonId, BomTableId, DimensionId, DimensionKind, ExportFormat, ExportId, Exported,
-        GroupId, GroupSlot, SectionSide, SheetId, SheetSize, ViewId,
+        GroupId, GroupSlot, MarkId, MarkKind, SectionSide, SheetId, SheetSize, ViewId,
     },
     kinds::{DatumKind, FeatureKind},
     select::{DatumId, RefId, Resolution},
@@ -24,9 +24,9 @@ use cad_vocab::api::program::{
 
 use crate::model::{
     Along, Body, BodyStart, BooleanOp, Cons, Datum, DatumShape, Dim, DimKind, DimText, Drawing,
-    ExportKind, Feature, Geom, GroupItem, ItemKind, Looking, Measured, Mm, OwnDrawing, Page,
-    PageBalloon, PageExport, PageSize, PageTable, PartView, Placement, Pos, ProjGroup, Row,
-    SectionCut, Sketch, SolidExport, SolidFormat,
+    ExportKind, Feature, Geom, GroupItem, ItemKind, Looking, MarkShape, Measured, Mm, OwnDrawing,
+    Page, PageBalloon, PageExport, PageMark, PageSize, PageTable, PartView, Placement, Pos,
+    ProjGroup, Row, SectionCut, Sketch, SolidExport, SolidFormat,
 };
 
 /// Why a checked program was not lowered.
@@ -882,6 +882,27 @@ pub(crate) fn lower_drawing(
             x: t.at()[0],
             y: t.at()[1],
             scale: TABLE_SCALE,
+        });
+    }
+    for id in board.iter::<MarkId>() {
+        let Some(m) = board.get(id) else {
+            continue;
+        };
+        let shape = match m.kind() {
+            MarkKind::Finish(_) => MarkShape::Finish,
+            MarkKind::Datum(_) => MarkShape::Datum,
+            MarkKind::Note(_) => MarkShape::Note,
+        };
+        drawing.marks.push(PageMark {
+            name: claim(m.name())?,
+            page: page_of(m.sheet()).unwrap_or_default(),
+            view: m
+                .view()
+                .and_then(|v| board.get(v))
+                .map(|v| object_name(v.name())),
+            shape,
+            text: m.kind().text().to_owned(),
+            at: m.at(),
         });
     }
     for e in board

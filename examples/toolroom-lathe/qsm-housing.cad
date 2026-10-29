@@ -54,5 +54,5 @@ input-seated walls-of expose :kind bore :nominal Ø12 mm :fit H7 :as input-seat 
 \ The sheet (T7.0a step 3; brief §5.2 the datum hierarchy, §5.4 the ground faces marked).
 sheet :size A3 :title "Cassette body (skeleton)" :number "TL-CS-001" :revision "-" :date "2026-10-27" :drawn-by "cad-engine" :as drawing  ( -- sheet )
 retained drawing views :from front top right :scale 1:2 :at 130 mm 110 mm :as sheet-views                       ( solid sheet -- views )
-\ ;; GAP: cassette.cassette-face face-of sheet-views front-of datum-mark :letter A :as datum-a — §5.2 the primary datum (`datum-mark`).
-\ ;; GAP: cassette.cassette-face face-of sheet-views front-of finish :ground :as ground-a — §5.4 "ground" (`finish`).
+cassette.cassette-face face-of sheet-views front-of datum-mark :letter "A" :at 0 mm 70 mm :as datum-a                 ( site view -- )
+cassette.cassette-face face-of sheet-views front-of finish :surface "ground" :at 40 mm 70 mm :as ground-a             ( site view -- )

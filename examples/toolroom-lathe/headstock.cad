@@ -49,5 +49,5 @@ nose-cheek right-of expose :kind face :as thrust-face                           
 \ The sheet (T7.0a step 3; brief §5.2 the datum hierarchy, §5.4 the ground faces marked).
 sheet :size A3 :title "Headstock (skeleton)" :number "TL-HS-001" :revision "-" :date "2026-10-27" :drawn-by "cad-engine" :as drawing  ( -- sheet )
 feet-holes drawing views :from front top right :scale 1:5 :at 130 mm 170 mm :as sheet-views                       ( solid sheet -- views )
-\ ;; GAP: base-plate bottom-of sheet-views front-of datum-mark :letter A :as datum-a — §5.2 the primary datum (`datum-mark`).
-\ ;; GAP: base-plate bottom-of sheet-views front-of finish :ground :as ground-a — §5.4 "ground" (`finish`).
+base-plate bottom-of sheet-views front-of datum-mark :letter "A" :at 0 mm -150 mm :as datum-a                         ( site view -- )
+base-plate bottom-of sheet-views front-of finish :surface "ground" :at 40 mm -150 mm :as ground-a                     ( site view -- )

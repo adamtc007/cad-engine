@@ -204,6 +204,7 @@ pub enum BoardError {
     },
     UnknownBalloon(crate::balloon::BalloonId),
     UnknownBomTable(crate::balloon::BomTableId),
+    UnknownMark(crate::mark::MarkId),
     UnknownExpansion(crate::expansion::ExpansionId),
     UnknownAdopted(crate::adopt::AdoptedId),
     /// The kernel reports a balloon elsewhere than the board placed it: its

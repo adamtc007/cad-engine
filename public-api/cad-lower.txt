@@ -158,6 +158,18 @@ pub fn cad_lower::api::drawing::Looking::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::drawing::Looking
 pub fn cad_lower::api::drawing::Looking::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_lower::api::drawing::Looking
+pub enum cad_lower::api::drawing::MarkShape
+pub cad_lower::api::drawing::MarkShape::Datum
+pub cad_lower::api::drawing::MarkShape::Finish
+pub cad_lower::api::drawing::MarkShape::Note
+impl core::clone::Clone for cad_lower::api::drawing::MarkShape
+pub fn cad_lower::api::drawing::MarkShape::clone(&self) -> Self
+impl core::cmp::Eq for cad_lower::api::drawing::MarkShape
+impl core::cmp::PartialEq for cad_lower::api::drawing::MarkShape
+pub fn cad_lower::api::drawing::MarkShape::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::drawing::MarkShape
+pub fn cad_lower::api::drawing::MarkShape::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_lower::api::drawing::MarkShape
 pub enum cad_lower::api::drawing::Measured
 pub cad_lower::api::drawing::Measured::Projected
 pub cad_lower::api::drawing::Measured::True
@@ -202,6 +214,7 @@ pub cad_lower::api::drawing::Drawing::balloons: alloc::vec::Vec<cad_lower::api::
 pub cad_lower::api::drawing::Drawing::dims: alloc::vec::Vec<cad_lower::api::drawing::Dim>
 pub cad_lower::api::drawing::Drawing::exports: alloc::vec::Vec<cad_lower::api::drawing::PageExport>
 pub cad_lower::api::drawing::Drawing::groups: alloc::vec::Vec<cad_lower::api::drawing::ProjGroup>
+pub cad_lower::api::drawing::Drawing::marks: alloc::vec::Vec<cad_lower::api::drawing::PageMark>
 pub cad_lower::api::drawing::Drawing::own: alloc::vec::Vec<cad_lower::api::drawing::OwnDrawing>
 pub cad_lower::api::drawing::Drawing::pages: alloc::vec::Vec<cad_lower::api::drawing::Page>
 pub cad_lower::api::drawing::Drawing::solid_exports: alloc::vec::Vec<cad_lower::api::part::SolidExport>
@@ -275,6 +288,19 @@ impl core::cmp::PartialEq for cad_lower::api::drawing::PageExport
 pub fn cad_lower::api::drawing::PageExport::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::drawing::PageExport
 pub fn cad_lower::api::drawing::PageExport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_lower::api::drawing::PageMark
+pub cad_lower::api::drawing::PageMark::at: [f64; 2]
+pub cad_lower::api::drawing::PageMark::name: alloc::string::String
+pub cad_lower::api::drawing::PageMark::page: alloc::string::String
+pub cad_lower::api::drawing::PageMark::shape: cad_lower::api::drawing::MarkShape
+pub cad_lower::api::drawing::PageMark::text: alloc::string::String
+pub cad_lower::api::drawing::PageMark::view: core::option::Option<alloc::string::String>
+impl core::clone::Clone for cad_lower::api::drawing::PageMark
+pub fn cad_lower::api::drawing::PageMark::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::drawing::PageMark
+pub fn cad_lower::api::drawing::PageMark::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::drawing::PageMark
+pub fn cad_lower::api::drawing::PageMark::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_lower::api::drawing::PageTable
 pub cad_lower::api::drawing::PageTable::cells: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>
 pub cad_lower::api::drawing::PageTable::last: alloc::string::String

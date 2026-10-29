@@ -56,6 +56,7 @@ pub enum NodeKind {
     Bom,
     Balloon,
     BomTable,
+    Mark,
     Expansion,
     Adopted,
 }
@@ -81,6 +82,7 @@ impl core::Kind for NodeKind {
             | NodeKind::Bom
             | NodeKind::Balloon
             | NodeKind::BomTable
+            | NodeKind::Mark
             | NodeKind::Expansion
             | NodeKind::Adopted => false,
         }
@@ -159,6 +161,7 @@ pub enum Record {
     Bom(Bom),
     Balloon(Balloon),
     BomTable(BomTable),
+    Mark(crate::mark::Mark),
     Expansion(crate::expansion::Expansion),
     Adopted(crate::adopt::Adopted),
 }
@@ -185,6 +188,7 @@ impl core::Record for Record {
             Record::Bom(_) => NodeKind::Bom,
             Record::Balloon(_) => NodeKind::Balloon,
             Record::BomTable(_) => NodeKind::BomTable,
+            Record::Mark(_) => NodeKind::Mark,
             Record::Expansion(_) => NodeKind::Expansion,
             Record::Adopted(_) => NodeKind::Adopted,
         }
@@ -622,6 +626,7 @@ impl core::Handle<Cad> for NodeId {
             | Record::Bom(_)
             | Record::Balloon(_)
             | Record::BomTable(_)
+            | Record::Mark(_)
             | Record::Expansion(_)
             | Record::Adopted(_) => None,
         }
