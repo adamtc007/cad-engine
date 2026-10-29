@@ -21,3 +21,7 @@ let er25-taper-angle 16 deg          \ §6.1.1 ;; tbd (cad-core-028 OQ)
 \ working face of each at the gauge length. The brief states the nominal wheels, not what dressing leaves.
 let large-wheel-dressed Ø96 mm       \ §6.2.2 ;; tbd (cad-core-028 OQ)
 let small-wheel-dressed Ø9 mm        \ §6.2.2 ;; tbd (cad-core-028 OQ)
+
+\ ---- §3.3 Z2 "an independent Z2 axis": the rear carriage's travel along the bed, as Z1's is (brief.cad), the carriage 250 long on a bed of 1200.
+let z2-travel-from 600 mm            \ §3.3 the carriage's left end against the saddle's travel's end ;; tbd (cad-core-028 OQ)
+let z2-travel-to 950 mm              \ §3.3 to the bed's end (the carriage 250 long) ;; tbd (cad-core-028 OQ)

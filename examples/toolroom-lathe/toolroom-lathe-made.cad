@@ -19,9 +19,8 @@ part "qsm-cassette.cad" :as qsm-cassette                                   ( -- 
 part "rear-carriage.cad" :as rear-carriage                                 ( -- part )
 tbd part :as main-drive :envelope main-drive-length main-drive-width main-drive-height ( -- part )
 main-drive expose :kind face :as mount-foot                                ( part -- interface )
-tbd part :as rear-cassette :envelope rear-cassette-across rear-cassette-by rear-cassette-height ( -- part )
-rear-cassette expose :kind face :as seat                                   ( part -- interface )
-rear-cassette expose :kind bolt-pattern :nominal Ø11 mm :as clamps         ( part -- interface )
+part "rear-centre.cad" :as rear-centre                                     ( -- part )
+part "rear-die-head.cad" :as rear-die-head                                 ( -- part )
 
 bed instance :as bed-1                                                     ( part -- instance )
 bed-1 ground                                                               ( instance -- )
@@ -92,13 +91,22 @@ qsm-1.cassette-face carrier-1.receiver-face mate :as qsm-seated            ( int
 
 \ Z2.
 rear-carriage instance :as rear-carriage-1                                 ( part -- instance )
-rear-carriage-1 place :at rear-carriage-x 0 mm 210 mm                              ( instance -- instance )
+rear-carriage-1 place :at rear-carriage-x 0 mm 210 mm :travel z2-travel-from z2-travel-to    ( instance -- instance )
 rear-carriage-1.on-way bed-1.rear-way mate :as z2-on-way                   ( interface interface -- )
 rear-carriage-1.tongue-side bed-1.rear-way-side mate :as z2-on-rail        ( interface interface -- )
-rear-cassette instance :as rear-cassette-1                                 ( part -- instance )
-rear-cassette-1 place :at rear-cassette-x rear-cassette-y rear-cassette-z   ( instance -- instance )
+
+\ §3.3 the rear carriage's cassettes are alternatives in its vertical seat (T7.4 step 4): a centre, a die head.
+variant :as centre                                                         ( -- )
+rear-centre instance :as rear-cassette-1                                   ( part -- instance )
 rear-cassette-1.seat rear-carriage-1.cassette-seat mate :as rear-cassette-seated  ( interface interface -- )
 rear-cassette-1.clamps rear-carriage-1.cassette-clamps mate :as rear-cassette-clamped  ( interface interface -- )
+rear-cassette-1.tool-body rear-cassette-1.tool-face frame-at :as z2-tool       ( interface interface -- )
+
+variant :as die-head                                                       ( -- )
+rear-die-head instance :as rear-cassette-1                                 ( part -- instance )
+rear-cassette-1.seat rear-carriage-1.cassette-seat mate :as rear-cassette-seated  ( interface interface -- )
+rear-cassette-1.clamps rear-carriage-1.cassette-clamps mate :as rear-cassette-clamped  ( interface interface -- )
+rear-cassette-1.tool-body rear-cassette-1.tool-face frame-at :as z2-tool       ( interface interface -- )
 
 \ ==== the moves the brief's shall-statements ask for.
 \ §5.8 "each cartridge shall therefore own the transformation from its internal spindle geometry to the common external TCP":

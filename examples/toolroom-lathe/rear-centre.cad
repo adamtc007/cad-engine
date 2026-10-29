@@ -1,0 +1,27 @@
+\ The Z2 live-centre cassette (T7.4 step 4; brief §3.3 "centres and conventional axial support", "Coventry-style die heads"): the centre's socket, a Ø40 x 30 pocket along x out of the block's left side (the centre itself, its 60 degree point and bearing, is not drawn: the cassette is the block that holds it).
+\ A block 120 across, 120 deep (y) and 170 high, its back (+y) the seat that stands on the rear carriage's vertical cassette seat, four
+\ Ø8.5 holes through it on the carriage's 50 x 70 pattern, set 40 below the block's face centre so that the axis of the tool body, at
+\ that centre, stands 40 above the carriage's seat centre: 360 in the lathe, the spindle's centre height. The tool's axis is along x, in the block's
+\ left side, toward the headstock. Frame: x across the block from its left, y from its front to the seat, z up from its foot.
+library "brief.cad"                                                 ( -- )
+library "../shop.cad"                                               ( -- )
+steel-density density                                               ( density -- )
+xy sketch block-outline :at 0 mm                                    ( plane -- sketch )
+  0 mm 0 mm at 120 mm 120 mm rect                                    ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+block-outline 170 mm pad :as block                                  ( sketch length -- solid )
+block back-of sketch clamp-sketch :at 0 mm                          ( faces -- sketch )
+  -75 mm -25 mm at Ø8.5 mm circle                                   ( point2 d -- )
+  -75 mm 25 mm at Ø8.5 mm circle                                    ( point2 d -- )
+  -5 mm -25 mm at Ø8.5 mm circle                                    ( point2 d -- )
+  -5 mm 25 mm at Ø8.5 mm circle                                     ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+clamp-sketch through pocket :as clamp-holes                         ( sketch terminator -- solid )
+clamp-holes walls-of expose :kind bolt-pattern :nominal Ø8.5 mm :count 4 off :across 50 mm :by 70 mm :as clamps  ( faces -- interface )
+block left-of sketch socket-sketch :at 0 mm                          ( faces -- sketch )
+  origin Ø40 mm circle                                              ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+socket-sketch 30 mm to-depth pocket :as socket                      ( sketch terminator -- solid )
+block back-of expose :kind face :as seat                                                        ( faces -- interface )
+socket walls-of expose :kind axis :as tool-body                                    ( faces -- interface )
+block left-of expose :kind face :as tool-face                                                    ( faces -- interface )

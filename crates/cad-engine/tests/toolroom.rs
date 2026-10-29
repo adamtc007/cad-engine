@@ -327,14 +327,15 @@ fn the_made_assemblys_holders_locate_on_the_tables_pins() {
         })
         .collect();
     assert!(holders.is_empty(), "{holders:?}");
-    // T7.3 step 0 (cad-core-026 finding 6): the tbd main drive and rear
-    // cassette are placed at brief.cad's figures, as the structure file
-    // places them, not left at the origin inside the bed
+    // T7.3 step 0 (cad-core-026 finding 6): the tbd main drive is placed at
+    // brief.cad's figures, as the structure file places it, not left at the
+    // origin inside the bed (the rear cassette is made and mated since T7.4
+    // step 4: where it stands is a design fact, in the Z2 test)
     let unplaced: Vec<_> = a
         .interference
         .iter()
         .filter(|i| {
-            let tbd = |n: &str| n == "main-drive-1" || n == "rear-cassette-1";
+            let tbd = |n: &str| n == "main-drive-1";
             i.interferes && (tbd(&i.a) || tbd(&i.b))
         })
         .collect();
@@ -1000,5 +1001,95 @@ fn the_cassette_slot_has_three_variants_each_resolving_to_the_common_tcp() {
         assert!((m.kg - kg).abs() < 1e-3, "{name}: {m:?}");
         let lines: Vec<String> = a.dof.nested.iter().map(|l| l.line()).collect();
         assert!(lines.iter().any(|l| l.contains(belt)), "{name}: {lines:?}");
+    }
+}
+
+/// T7.4 step 4 (brief §3.3): the rear carriage's vertical seat takes a centre
+/// or a die head, the variants of the cassette slot on Z2; each stands its tool's
+/// axis on the main spindle's centre line (y 100, z 360) and Z2 travels 600 to
+/// 950 along the bed. The interferences at the ruled figures are design
+/// facts, read at the nominal place (900) and at both ends of the travel.
+#[test]
+fn z2_takes_a_centre_or_a_die_head_on_the_spindles_centre_line_and_travels() {
+    let path = Path::new("../../examples").join("toolroom-lathe/toolroom-lathe-made.cad");
+    let out = Path::new("target/engine-out/toolroom/z2");
+    let _ = std::fs::remove_dir_all(out);
+    let o = build_file(&path, out);
+    let names: Vec<&str> = o.variants().iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(names, ["centre", "die-head"]);
+    let pair = |a: &str, b: &str| (a.to_owned(), b.to_owned());
+    for (name, v) in o.variants() {
+        let a = v.assembly().expect("the variant's facts");
+        let tool = a.frames.iter().find(|f| f.name == "z2-tool").unwrap();
+        let centre = a
+            .frames
+            .iter()
+            .find(|f| f.name == "spindle-centre")
+            .unwrap();
+        // the tool's axis is the spindle's centre line: the same y and z
+        assert!(
+            (tool.origin[1] - centre.origin[1]).abs() < 1e-6,
+            "{name}: {tool:?}"
+        );
+        assert!(
+            (tool.origin[2] - centre.origin[2]).abs() < 1e-6,
+            "{name}: {tool:?}"
+        );
+        let ends: Vec<_> = a
+            .travel
+            .iter()
+            .filter(|t| t.instance == "rear-carriage-1")
+            .collect();
+        let at: Vec<f64> = ends.iter().map(|t| t.at).collect();
+        assert_eq!(at, [600.0, 950.0], "{name}");
+        // the far end clears everything but what the Radford and the Huron base stand on already
+        assert_eq!(
+            ends[1].interferes,
+            [
+                pair("radford-1", "huron-base-1"),
+                pair("radford-1", "huron-output-1")
+            ],
+            "{name}"
+        );
+        // the near end swings the carriage and its cassette into the cross-slide, the table,
+        // the flush plate, the Radford, the Huron base and output, and the carrier
+        for with in [
+            "cross-slide-1",
+            "table-1",
+            "flush-1",
+            "radford-1",
+            "huron-base-1",
+        ] {
+            assert!(
+                ends[0]
+                    .interferes
+                    .iter()
+                    .any(|p| p.0 == with && p.1 == "rear-carriage-1"),
+                "{name}: {with}: {:?}",
+                ends[0].interferes
+            );
+        }
+        assert!(
+            ends[0]
+                .interferes
+                .contains(&pair("carrier-1", "rear-cassette-1")),
+            "{name}: {:?}",
+            ends[0].interferes
+        );
+        // at the nominal place: the cassette stands in the carrier's box (5 250 mm3), as
+        // the carriage does in the cross-slide (20 000) and the flush plate (12 000)
+        let hit = |x: &str, y: &str| {
+            a.interference
+                .iter()
+                .find(|i| i.a == x && i.b == y)
+                .and_then(|i| i.volume)
+        };
+        assert_eq!(hit("carrier-1", "rear-cassette-1"), Some(5250.0), "{name}");
+        assert_eq!(
+            hit("cross-slide-1", "rear-carriage-1"),
+            Some(20000.0),
+            "{name}"
+        );
+        assert_eq!(hit("flush-1", "rear-carriage-1"), Some(12000.0), "{name}");
     }
 }
