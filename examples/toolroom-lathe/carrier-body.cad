@@ -35,8 +35,8 @@ huron-holes through pocket :as huron-bolted                         ( sketch ter
 \ ;; LOST C0041 at build, the receiver (then a bore) and the Huron holes first sketched at z 0: `through` from the plate's underside
 \ ;;      cut nothing (as the blind dowel bores did); sketched on the top, z 30.
 xy sketch retention-holes :at 30 mm                                 ( plane -- sketch )
-  43.8406204 mm 43.8406204 mm at Ø7.5 mm circle :as stud                            ( point2 d -- )
-  stud retention-bolt-count polar :about z                                         ( element count -- )
+  62 mm 0 mm at Ø7.5 mm circle :as stud                            ( point2 d -- )
+  stud retention-bolt-count polar :about z :from 45 deg                                         ( element count -- )
 end-sketch                                                          ( sketch -- )
 retention-holes 20 mm to-depth pocket :as retention-tapped          ( sketch terminator -- solid )
 xy sketch orient-hole :at 30 mm                                     ( plane -- sketch )

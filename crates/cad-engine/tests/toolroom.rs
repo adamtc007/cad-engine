@@ -852,3 +852,36 @@ fn the_huron_parts_have_their_sheets_and_the_ga_is_one_sheet_per_mode() {
         }
     }
 }
+
+/// T7.4 step 0 (cad-core-028): a bolt circle's holes are drawn at the
+/// declared radius and turned with `polar :from`, not placed at seven-figure
+/// coordinates; and `steel-density` is a brief figure (A16), not a guess in
+/// `lacking.cad`.
+#[test]
+fn no_toolroom_file_draws_a_hole_at_a_seven_figure_literal() {
+    let dir = Path::new("../../examples/toolroom-lathe");
+    let mut long = Vec::new();
+    for e in std::fs::read_dir(dir).unwrap() {
+        let p = e.unwrap().path();
+        if p.extension().is_some_and(|x| x == "cad") {
+            for (n, l) in std::fs::read_to_string(&p).unwrap().lines().enumerate() {
+                let code = l.split('\\').next().unwrap_or("");
+                let digits = code
+                    .split(|c: char| !(c.is_ascii_digit() || c == '.'))
+                    .any(|w| w.split_once('.').is_some_and(|(_, f)| f.len() >= 5));
+                if digits {
+                    long.push(format!(
+                        "{}:{}",
+                        p.file_name().unwrap().to_string_lossy(),
+                        n + 1
+                    ));
+                }
+            }
+        }
+    }
+    assert!(long.is_empty(), "{long:?}");
+    let brief = std::fs::read_to_string(dir.join("brief.cad")).unwrap();
+    let lacking = std::fs::read_to_string(dir.join("lacking.cad")).unwrap_or_default();
+    assert!(brief.contains("let steel-density 7800 kg/m3") && brief.contains("tbd A16"));
+    assert!(!lacking.contains("steel-density"));
+}

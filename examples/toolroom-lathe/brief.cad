@@ -165,3 +165,5 @@ let rear-cassette-z 260 mm           \ ;; derived ;; tbd
 let off-machine-y 900 mm             \ the small-tool cassette set aside (not fitted) ;; tbd
 let tcp-gauge-length 220 mm          \ §5.8 the cassette face to the tool point along the spindle axis (body 165 deep, tool 55 past) ;; tbd A15 (cad-core-027-R3 OQ1 ruled as guessed)
 let qsm-tcp-offset -220 mm           \ ;; derived: −tcp-gauge-length (against the cassette face's normal) ;; tbd A15
+
+let steel-density 7800 kg/m3         \ §5.9.2 the GA notes' 7.8 g/cm3, taken for the carried parts ;; tbd A16 (cad-core-027-R4 OQ1 ruled)

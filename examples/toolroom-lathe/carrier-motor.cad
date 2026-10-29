@@ -2,7 +2,7 @@
 \ motor"): a placeholder — the supplier's STEP T6's drive used (examples/motor.step), its flange and four holes
 \ adopted, until the motor is selected (§8.2 "final motor ... selections" not committed).
 \ ;; REFUSED C0083: import "../motor.step" :as motor — the STEP holds two bodies, `stator` and `rotor`; :as must name one.
-library "lacking.cad"                                               ( -- )
+library "brief.cad"                                                 ( -- )
 import "../motor.step" :as stator                                        ( -- solid )
 stator faces-of planes largest adopt :as flange-face                      ( faces -- faces )
 stator faces-of Ø8.5 mm of-diameter adopt :as flange-holes :density steel-density                ( faces -- faces )
