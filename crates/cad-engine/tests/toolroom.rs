@@ -1474,3 +1474,54 @@ fn the_machine_whole_is_six_configurations_naming_the_briefs_freedoms() {
     assert!(used.iter().all(|u| *u <= 200), "{used:?}");
     assert_eq!(o.budget().total, used.iter().sum::<u32>());
 }
+
+/// T7.5 step 3 (brief §6.1.2; ruling on cad-core-028 OQ2): the gearbox's
+/// layout as a `let` set proposed for the owner's brief (A17), in
+/// lacking.cad: a 3 × 3 of a fine stage (three constant-mesh pairs on one
+/// centre, a dog sleeve between) and a coarse stage on the spindle's axis
+/// (direct; through a back-gear shaft, 17/68 then 42/43; the compound 17/68
+/// twice), the belt 1:1. The nine spindle reductions are the
+/// brief's 1.6 progression (100 – 160 – … – 4,000 rpm) within 4 % each,
+/// the range past 40:1, and each stage's pairs share a centre distance.
+#[test]
+fn the_gearboxs_nine_ratios_are_the_briefs_progression_from_the_layouts_lets() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/toolroom-lathe");
+    let lacking = std::fs::read_to_string(dir.join("lacking.cad")).unwrap();
+    let teeth = |name: &str| -> f64 {
+        let line = lacking
+            .lines()
+            .find(|l| l.starts_with(&format!("let {name} ")))
+            .unwrap_or_else(|| panic!("{name}"));
+        assert!(line.contains(";; tbd A17"), "{line}");
+        line.split_whitespace().nth(2).unwrap().parse().unwrap()
+    };
+    let fine: Vec<(f64, f64)> = (1..=3)
+        .map(|k| {
+            (
+                teeth(&format!("fine-{k}-pinion")),
+                teeth(&format!("fine-{k}-wheel")),
+            )
+        })
+        .collect();
+    let coarse = (teeth("coarse-pinion"), teeth("coarse-wheel"));
+    let back = (teeth("back-pinion"), teeth("back-wheel"));
+    // one centre a stage: the pairs' tooth sums equal
+    assert!(fine.iter().all(|(p, w)| p + w == 60.0), "{fine:?}");
+    assert!(coarse.0 + coarse.1 == 85.0 && back.0 + back.1 == 85.0);
+    // the coarse stage: direct, through the back gear's two pairs, the compound
+    let by = coarse.1 / coarse.0;
+    let stages = [1.0, by * back.1 / back.0, by * by];
+    let mut nine: Vec<f64> = stages
+        .iter()
+        .flat_map(|c| fine.iter().map(move |(p, w)| w / p * c))
+        .collect();
+    nine.sort_by(f64::total_cmp);
+    let brief = [
+        4000.0, 2500.0, 1600.0, 1000.0, 630.0, 400.0, 250.0, 160.0, 100.0,
+    ];
+    for (r, rpm) in nine.iter().zip(brief) {
+        let at = 4000.0 / r;
+        assert!((at / rpm - 1.0).abs() < 0.04, "{at} for {rpm}: {nine:?}");
+    }
+    assert!(nine[8] / nine[0] > 40.0, "{nine:?}");
+}

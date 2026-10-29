@@ -10,3 +10,24 @@ let cardinal-count 4 off             \ §5.8 the principal positions 0°, 90° (
 \ ---- §5.8 "a fully independent two-plane Huron-style carrier": the second swivel member, a block whose back takes the
 \ base's swivel face and whose side is the second swivel face, its axis square to the tilt's
 let swivel-block 160 mm              \ §5.8 the block's side, the swivel face's diameter ;; tbd (cad-core-027-R2 OQ2)
+
+\ ---- §6.1.2 the nine ratios (T7.5 step 3, cad-core-029-R2; ruling on cad-core-028 OQ2: constant-mesh with dog sleeves and
+\ forks, the 40:1 by compound gearing and the belt). The brief's 100 – 160 – … – 4,000 rpm is a step of 1.6, a range of
+\ 1.6^8 = 43: a 3 × 3 of a fine stage (about 1, 1.6, 2.56: three constant-mesh pairs from the input to three wheels loose
+\ on the countershaft, one dog sleeve between them) and a coarse stage on the spindle's axis (the countershaft coaxial
+\ with it: direct by the second sleeve's dog; about 4 through a back-gear shaft, 17/68 then 42/43; 16 by the compound
+\ 17/68 twice) gives spindle reductions of 1, 1.61, 2.53, 4.10, 6.59, 10.4, 16, 25.7 and 40.5, the belt 1:1. Module 0.8,
+\ 60 teeth to a fine pair (centres 24 mm), 85 to a coarse one (34 mm). Every figure here is the session's layout proposed
+\ for the owner's brief (A17), not the brief's.
+let gear-module 0.8 mm               \ §6.1.2 ;; tbd A17 (cad-core-029-R2 OQ, proposed)
+let fine-1-pinion 30 off             \ the fine stage's 1:1 ;; tbd A17 (cad-core-029-R2 OQ, proposed)
+let fine-1-wheel 30 off              \ ;; tbd A17 (cad-core-029-R2 OQ, proposed)
+let fine-2-pinion 23 off             \ 1.609:1 ;; tbd A17 (cad-core-029-R2 OQ, proposed)
+let fine-2-wheel 37 off              \ ;; tbd A17 (cad-core-029-R2 OQ, proposed)
+let fine-3-pinion 17 off             \ 2.529:1 ;; tbd A17 (cad-core-029-R2 OQ, proposed)
+let fine-3-wheel 43 off              \ ;; tbd A17 (cad-core-029-R2 OQ, proposed)
+let coarse-pinion 17 off             \ 4:1, the countershaft to the back gear, and again the back gear to the spindle ;; tbd A17 (cad-core-029-R2 OQ, proposed)
+let coarse-wheel 68 off              \ ;; tbd A17 (cad-core-029-R2 OQ, proposed)
+let back-pinion 42 off               \ the back gear to the spindle at 1.024:1, the coarse stage's middle (4.10) ;; tbd A17 (cad-core-029-R2 OQ, proposed)
+let back-wheel 43 off                \ ;; tbd A17 (cad-core-029-R2 OQ, proposed)
+let belt-motor-pulley Ø100 mm        \ the motor's pulley, as qsm-input-pulley: the belt 1:1 ;; tbd A17 (cad-core-029-R2 OQ, proposed)
