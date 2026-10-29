@@ -65,10 +65,10 @@ fn reg_a1_holds_on_the_half_nut_and_nowhere_past_its_condition() {
     );
     let src = std::fs::read_to_string(&path).unwrap();
     for (from, to) in [
-        ("40 mm journal :as bore", "30 mm journal :as bore"),
+        ("42 mm journal :as bore", "30 mm journal :as bore"),
         (
-            "origin Ø12 mm shoulder :as mouth",
-            "origin Ø24 mm shoulder :as mouth",
+            "-1 mm 0 mm at Ø12 mm shoulder :as mouth",
+            "-1 mm 0 mm at Ø24 mm shoulder :as mouth",
         ),
     ] {
         assert!(src.contains(from));
@@ -89,10 +89,9 @@ fn reg_a1_holds_on_the_half_nut_and_nowhere_past_its_condition() {
 fn reg_a2_the_bolt_holes_through_the_bored_block_are_predicted() {
     for ex in ["feed-bearing-block.cad", "feed-half-nut.cad"] {
         let r = example(ex);
-        // T7.5 step 5 (cad-core-029-R4): each block's bore is turned flush
-        // with its end face, so W0006 says so (a warning, nothing else)
-        let said: Vec<&str> = r.problems().iter().map(|p| p.kind.code()).collect();
-        assert_eq!(said, ["W0006"], "{ex}: {:?}", r.problems());
+        // each block's bore run 1 mm past its end faces since
+        // cad-core-029-R5 (W0006 said it when it was flush)
+        assert!(r.is_clean(), "{ex}: {:?}", r.problems());
         assert_eq!(predicted(&r, "bolted"), (18, 27, 11, 21, 1, 5), "{ex}");
     }
 }

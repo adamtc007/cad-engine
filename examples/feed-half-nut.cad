@@ -13,12 +13,13 @@ xy sketch outline :at -14 mm                                       ( plane -- sk
 end-sketch                                                         ( sketch -- )
 outline 28 mm pad :as block                                        ( sketch length -- solid )
 
-\ The thread's bore, turned out end to end.
+\ The thread's bore, turned out end to end, run 1 mm past each end face so the kernel's
+\ faces there are byte-stable (W0006; ruled on cad-core-029-R4 OQ3).
 xy sketch bores :at 0 mm                                           ( plane -- sketch )
-  origin Ø16 mm shoulder :as mouth                                 ( point2 d -- point2 )
-  40 mm journal :as thread                                         ( point2 length -- point2 )
+  -1 mm 0 mm at Ø16 mm shoulder :as mouth                          ( point2 d -- point2 )
+  42 mm journal :as thread                                         ( point2 length -- point2 )
   Ø0 mm shoulder :as far-end                                       ( point2 d -- point2 )
-  origin line :as bore-axis                                        ( point2 point2 -- )
+  -1 mm 0 mm at line :as bore-axis                                 ( point2 point2 -- )
 end-sketch                                                         ( sketch -- )
 bores groove :about x :as bored                                    ( sketch -- solid )
 
