@@ -299,12 +299,15 @@ spindle-1.bearing-front spindle-1.flange-back frame-at :as spindle-centre       
 bom                                                                        ( -- )
 
 \ The GA, one sheet; §5.2, §5.4 the datum hierarchy and the ground faces marked.
-sheet :size A3 :title "Toolroom lathe (skeleton)" :number "TL-GA-001" :revision "-" :date "2026-10-27" :drawn-by "cad-engine" :page "1 of 1" :as drawing  ( -- sheet )
+sheet :size A3 :title "Toolroom lathe" :number "TL-GA-001" :revision "A" :date "2026-10-29" :drawn-by "cad-engine" :page "1 of 1" :as drawing  ( -- sheet )
 assembly drawing views :from front top right :scale 1:10 :at 130 mm 160 mm :as ga-views  ( assembly sheet -- views )
 flush-1.flush-table ga-views front-of datum-mark :letter "A" :at 0 mm 0 mm :as datum-a                                ( interface view -- )
 flush-1.fp1-pin-round ga-views front-of datum-mark :letter "B" :at 40 mm 0 mm :as datum-b                             ( interface view -- )
 flush-1.flush-table ga-views front-of finish :surface "ground" :at -40 mm 0 mm :as ground-a                           ( interface view -- )
 drawing note :text "Stiffness, preload, repeatability: brief §5.7, §5.9.3" :at 20 mm 40 mm :as stiffness-note        ( sheet -- )
+\ the ruling on cad-core-028 OQ5: every configuration's TCP, mass and margin, from the facts (filled at render: T7.5,
+\ cad-core-029-R5; a build alone draws the names)
+drawing options-table :at 300 mm 230 mm :as options                                    ( sheet -- )
 bed-1 ga-views front-of balloon :item auto :as bed-balloon                 ( instance view -- )
 headstock-1 ga-views front-of balloon :item auto :as headstock-balloon     ( instance view -- )
 saddle-1 ga-views front-of balloon :item auto :as saddle-balloon           ( instance view -- )

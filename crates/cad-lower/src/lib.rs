@@ -38,10 +38,11 @@ pub mod api {
     /// The drawing: pages, their views and groups, sections, dimensions,
     /// balloons, tables and what is exported from a page.
     pub mod drawing {
+        pub use crate::lower::options_table;
         pub use crate::model::{
             Dim, DimKind, DimText, Drawing, ExportKind, GroupItem, ItemKind, Looking, MarkShape,
-            Measured, OwnDrawing, Page, PageBalloon, PageExport, PageMark, PageSize, PageTable,
-            PartView, ProjGroup, SectionCut,
+            Measured, OwnDrawing, Page, PageBalloon, PageExport, PageMark, PageOptions, PageSize,
+            PageTable, PartView, ProjGroup, SectionCut,
         };
     }
 

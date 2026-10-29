@@ -1953,6 +1953,7 @@ pub enum cad_board::api::drawing::MarkKind
 pub cad_board::api::drawing::MarkKind::Datum(alloc::string::String)
 pub cad_board::api::drawing::MarkKind::Finish(alloc::string::String)
 pub cad_board::api::drawing::MarkKind::Note(alloc::string::String)
+pub cad_board::api::drawing::MarkKind::Options
 impl cad_board::api::drawing::MarkKind
 pub fn cad_board::api::drawing::MarkKind::text(&self) -> &str
 pub fn cad_board::api::drawing::MarkKind::word(&self) -> &'static str

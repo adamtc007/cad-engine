@@ -25,8 +25,8 @@ use cad_vocab::api::program::{
 use crate::model::{
     Along, Body, BodyStart, BooleanOp, Cons, Datum, DatumShape, Dim, DimKind, DimText, Drawing,
     ExportKind, Feature, Geom, GroupItem, ItemKind, Looking, MarkShape, Measured, Mm, OwnDrawing,
-    Page, PageBalloon, PageExport, PageMark, PageSize, PageTable, PartView, Placement, Pos,
-    ProjGroup, Row, SectionCut, Sketch, SolidExport, SolidFormat,
+    Page, PageBalloon, PageExport, PageMark, PageOptions, PageSize, PageTable, PartView, Placement,
+    Pos, ProjGroup, Row, SectionCut, Sketch, SolidExport, SolidFormat,
 };
 
 /// Why a checked program was not lowered.
@@ -892,6 +892,18 @@ pub(crate) fn lower_drawing(
             MarkKind::Finish(_) => MarkShape::Finish,
             MarkKind::Datum(_) => MarkShape::Datum,
             MarkKind::Note(_) => MarkShape::Note,
+            // a table, its rows the engine's: drawn as the bill's is
+            MarkKind::Options => {
+                let name = claim(m.name())?;
+                claim(&format!("{name}_cells"))?;
+                drawing.options.push(PageOptions {
+                    name,
+                    page: page_of(m.sheet()).unwrap_or_default(),
+                    x: m.at()[0],
+                    y: m.at()[1],
+                });
+                continue;
+            }
         };
         drawing.marks.push(PageMark {
             name: claim(m.name())?,
@@ -970,6 +982,40 @@ fn bom_cells(bom: &Bom) -> Cells {
         .map(|(name, px)| ((*name).to_owned(), px))
         .collect();
     (cells, last, widths)
+}
+
+/// An options table as the bill's is drawn (T7.5, cad-core-029-R5): a
+/// header and a row a configuration — its name, its TCP, its whole mass and
+/// its least support margin, as the engine gives them — in a sheet of cells.
+pub fn options_table(o: &PageOptions, rows: &[[String; 4]]) -> PageTable {
+    let columns = ["A", "B", "C", "D"];
+    let header = [
+        "CONFIGURATION".to_owned(),
+        "TCP X, Y, Z mm".to_owned(),
+        "MASS kg".to_owned(),
+        "LEAST SUPPORT MARGIN mm".to_owned(),
+    ];
+    let mut cells = Vec::new();
+    for (r, values) in std::iter::once(&header).chain(rows).enumerate() {
+        for (c, text) in columns.iter().zip(values) {
+            cells.push((format!("{c}{}", r.saturating_add(1)), format!("'{text}")));
+        }
+    }
+    PageTable {
+        name: o.name.clone(),
+        page: o.page.clone(),
+        cells,
+        last: format!("D{}", rows.len().saturating_add(1)),
+        widths: vec![
+            ("A".to_owned(), 150),
+            ("B".to_owned(), 190),
+            ("C".to_owned(), 80),
+            ("D".to_owned(), 300),
+        ],
+        x: o.x,
+        y: o.y,
+        scale: TABLE_SCALE,
+    }
 }
 
 /// Lower a checked board and its program to the typed model. The body is

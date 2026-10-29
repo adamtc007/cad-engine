@@ -215,6 +215,7 @@ pub cad_lower::api::drawing::Drawing::dims: alloc::vec::Vec<cad_lower::api::draw
 pub cad_lower::api::drawing::Drawing::exports: alloc::vec::Vec<cad_lower::api::drawing::PageExport>
 pub cad_lower::api::drawing::Drawing::groups: alloc::vec::Vec<cad_lower::api::drawing::ProjGroup>
 pub cad_lower::api::drawing::Drawing::marks: alloc::vec::Vec<cad_lower::api::drawing::PageMark>
+pub cad_lower::api::drawing::Drawing::options: alloc::vec::Vec<cad_lower::api::drawing::PageOptions>
 pub cad_lower::api::drawing::Drawing::own: alloc::vec::Vec<cad_lower::api::drawing::OwnDrawing>
 pub cad_lower::api::drawing::Drawing::pages: alloc::vec::Vec<cad_lower::api::drawing::Page>
 pub cad_lower::api::drawing::Drawing::solid_exports: alloc::vec::Vec<cad_lower::api::part::SolidExport>
@@ -301,6 +302,19 @@ impl core::cmp::PartialEq for cad_lower::api::drawing::PageMark
 pub fn cad_lower::api::drawing::PageMark::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::drawing::PageMark
 pub fn cad_lower::api::drawing::PageMark::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_lower::api::drawing::PageOptions
+pub cad_lower::api::drawing::PageOptions::name: alloc::string::String
+pub cad_lower::api::drawing::PageOptions::page: alloc::string::String
+pub cad_lower::api::drawing::PageOptions::x: f64
+pub cad_lower::api::drawing::PageOptions::y: f64
+impl core::clone::Clone for cad_lower::api::drawing::PageOptions
+pub fn cad_lower::api::drawing::PageOptions::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::drawing::PageOptions
+pub fn cad_lower::api::drawing::PageOptions::eq(&self, &Self) -> bool
+impl core::default::Default for cad_lower::api::drawing::PageOptions
+pub fn cad_lower::api::drawing::PageOptions::default() -> Self
+impl core::fmt::Debug for cad_lower::api::drawing::PageOptions
+pub fn cad_lower::api::drawing::PageOptions::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_lower::api::drawing::PageTable
 pub cad_lower::api::drawing::PageTable::cells: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>
 pub cad_lower::api::drawing::PageTable::last: alloc::string::String
@@ -356,6 +370,7 @@ impl core::cmp::PartialEq for cad_lower::api::drawing::SectionCut
 pub fn cad_lower::api::drawing::SectionCut::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::drawing::SectionCut
 pub fn cad_lower::api::drawing::SectionCut::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub fn cad_lower::api::drawing::options_table(&cad_lower::api::drawing::PageOptions, &[[alloc::string::String; 4]]) -> cad_lower::api::drawing::PageTable
 pub mod cad_lower::api::lower
 pub enum cad_lower::api::lower::LowerError
 pub cad_lower::api::lower::LowerError::FeatureNotBuilt

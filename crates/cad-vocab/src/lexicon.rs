@@ -118,6 +118,7 @@ pub(crate) enum Op {
     DatumMark,
     /// `note`: a note of text on a sheet (T7.5).
     Note,
+    OptionsTable,
     /// `sheet`: a drawing sheet (layer 9).
     Sheet,
     /// `view`: a view of a solid on a sheet.
@@ -272,6 +273,7 @@ impl Op {
             "drawing-finish" => Some(Op::Finish),
             "drawing-datum-mark" => Some(Op::DatumMark),
             "drawing-note" => Some(Op::Note),
+            "drawing-options-table" => Some(Op::OptionsTable),
             "drawing-sheet" => Some(Op::Sheet),
             "drawing-view" => Some(Op::View),
             "drawing-views" => Some(Op::Views),
@@ -756,7 +758,7 @@ mod tests {
         BASE.to_vec()
     }
 
-    const BASE: [&str; 87] = [
+    const BASE: [&str; 88] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -816,6 +818,7 @@ mod tests {
         "finish",
         "datum-mark",
         "note",
+        "options-table",
         "shoulder",
         "journal",
         "taper",
@@ -962,6 +965,7 @@ mod tests {
                 "mate",
                 "mid-plane",
                 "note",
+                "options-table",
                 "pad",
                 "part",
                 "plane-at",
@@ -1022,6 +1026,8 @@ mod tests {
             "finish",
             "datum-mark",
             "note",
+            // the configurations' facts as a table: filled at render
+            "options-table",
         ];
         for e in l.entries() {
             let name = e.name.as_str();

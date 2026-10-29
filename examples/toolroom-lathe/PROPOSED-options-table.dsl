@@ -1,3 +1,9 @@
+; LANDED (T7.5, cad-core-029-R5; ruled (a) on cad-core-029-R4 OQ1): in crates/cad-vocab/src/pack/drawing.dsl after
+; `note`, with `Op::OptionsTable` and the board's `MarkKind::Options` (a mark of the sheet, as a note is) in the same commit;
+; the lexicon 87 -> 88. As landed: filled at render by `export` (the design built first, every configuration's facts the
+; rows of the build that exports; a build alone draws the names and dashes); the frame fit is not checked at check (the
+; rows are the engine's); its cells are held by a kernel test, not read back by the build. The proposal as it was:
+;
 ; PROPOSED (T7.5 step 7, cad-core-029-R4; T7 standing ruling 2): not landed. The ruling on cad-core-028 OQ5 puts an
 ; options table on each GA, "every configuration's TCP, mass and margin from the facts". No word draws it, and the
 ; facts it shows are known only after every configuration is built, so landing it is more than a step: for the owner.

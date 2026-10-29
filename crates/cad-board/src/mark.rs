@@ -25,6 +25,10 @@ pub enum MarkKind {
     Datum(String),
     /// A note: its text.
     Note(String),
+    /// The design's configurations as a table on the sheet, one row each:
+    /// its TCP, its whole mass and its least support margin, read from each
+    /// configuration's build (T7.5, cad-core-029-R5; filled at render).
+    Options,
 }
 
 impl MarkKind {
@@ -32,6 +36,7 @@ impl MarkKind {
     pub fn text(&self) -> &str {
         match self {
             MarkKind::Finish(t) | MarkKind::Datum(t) | MarkKind::Note(t) => t,
+            MarkKind::Options => "",
         }
     }
 
@@ -41,6 +46,7 @@ impl MarkKind {
             MarkKind::Finish(_) => "finish",
             MarkKind::Datum(_) => "datum-mark",
             MarkKind::Note(_) => "note",
+            MarkKind::Options => "options-table",
         }
     }
 }

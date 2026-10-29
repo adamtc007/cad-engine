@@ -513,6 +513,15 @@ pub struct PageTable {
     pub scale: f64,
 }
 
+/// An options table on a page: its name, the page, its centre.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PageOptions {
+    pub name: String,
+    pub page: String,
+    pub x: f64,
+    pub y: f64,
+}
+
 /// What a page is written out as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ExportKind {
@@ -564,6 +573,9 @@ pub struct Drawing {
     pub tables: Vec<PageTable>,
     /// Its finishes, datums and notes (T7.5).
     pub marks: Vec<PageMark>,
+    /// Its options tables (T7.5, cad-core-029-R5): where each stands; its
+    /// rows are the engine's, each configuration's facts (`options_table`).
+    pub options: Vec<PageOptions>,
     pub exports: Vec<PageExport>,
     pub solid_exports: Vec<SolidExport>,
 }

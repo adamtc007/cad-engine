@@ -31,6 +31,7 @@ mod conformance;
 mod deliver;
 mod kernel;
 mod library;
+mod options;
 mod outcome;
 mod parts;
 mod realise;

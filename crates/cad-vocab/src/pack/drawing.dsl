@@ -117,3 +117,16 @@
   :op drawing-note
   :gloss "write a note of :text on the sheet, its first line's start :at x y on the sheet, and name it"
   :example "drawing note :text \"Tighten the clamp screws to 25 N m\" :at 20 mm 40 mm :as torque-note")
+
+
+; options-table (T7.5, cad-core-029-R5; the ruling on cad-core-028 OQ5, as proposed in PROPOSED-options-table.dsl and
+; ruled (a) on cad-core-029-R4 OQ1): a mark of the sheet, its rows the engine's — every configuration's kernel facts,
+; known only once every configuration is built, so filled at render; a plain build draws the names and dashes
+(word options-table
+  :inputs [(sheet sheet)]
+  :outputs []
+  :named [(at position)]
+  :labels true
+  :op drawing-options-table
+  :gloss "draw the design's configurations on the sheet as a table, one row each: its name, its TCP, its whole mass, and its least support margin with the instance and the position, read from each configuration's build (filled at render), centred :at x y, and name it"
+  :example "drawing options-table :at 300 mm 60 mm :as options")

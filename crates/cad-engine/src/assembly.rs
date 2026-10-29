@@ -44,7 +44,6 @@ use cad_vocab::api::{
 };
 
 use crate::build::{bounds, failed, is_gap_refusal, legal_moves, substrate_facts, write_exports};
-use crate::cache::Budget;
 use crate::kernel::Kernel;
 use crate::outcome::{
     AssemblyDofFacts, AssemblyFacts, BalloonFacts, ExportFacts, Failure, InstanceDofFacts,
@@ -62,8 +61,9 @@ pub(crate) fn build(
     base: &Path,
     kernel: &dyn Kernel,
     out_dir: &Path,
-    budget: &Budget,
+    built_within: crate::options::Within<'_>,
 ) -> Outcome {
+    let crate::options::Within { budget, options } = built_within;
     // each part's own file, read and checked once, however many parts are
     // made from it: the interfaces it declares are what the mates are
     // checked against before anything is built (Law 5)
@@ -135,7 +135,11 @@ pub(crate) fn build(
                 own_base,
                 kernel,
                 &part_dir(out_dir, pf.file()),
-                budget,
+                // a sub-assembly's own sheets have no configurations
+                crate::options::Within {
+                    budget,
+                    options: &[],
+                },
             )
         } else {
             rehearse(
@@ -242,8 +246,16 @@ pub(crate) fn build(
         // and an unchanged one answered from its run, as a part's are
         let counted = budget.fork(kernel);
         let run = |checked: &Checked, round: usize| -> Result<(Assembly, Report), Vec<Failure>> {
-            let asm = lower_assembly(checked.board(), checked.program(), &documents)
+            let mut asm = lower_assembly(checked.board(), checked.program(), &documents)
                 .map_err(|e| vec![Failure::Lower(e)])?;
+            // an options table drawn as the bill's is, its rows the engine's
+            let tables: Vec<_> = asm
+                .drawing
+                .options
+                .iter()
+                .map(|o| cad_lower::api::drawing::options_table(o, options))
+                .collect();
+            asm.drawing.tables.extend(tables);
             let report = counted.run_assembly(&asm, out_dir).map_err(|e| match e {
                 RunError::SubstrateDrift(drift) => vec![Failure::SubstrateDrift(drift)],
                 e @ (RunError::Io(_)

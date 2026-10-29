@@ -805,6 +805,22 @@ impl Machine<'_> {
             );
         };
         let at = named_pair(named, "at")?;
+        // the configurations' table: on a design of alternatives only, its
+        // rows the engine's (each configuration's facts, filled at render)
+        if e.op == Op::OptionsTable {
+            let sheet = args.first()?.value.sheet()?;
+            if self.variant.is_none() {
+                refuse(
+                    self,
+                    "a design with no `variant` has no configurations to table".to_owned(),
+                );
+                return None;
+            }
+            return self.add_mark(
+                Mark::new(path, sheet, None, MarkKind::Options, [at.0, at.1], None),
+                loc,
+            );
+        }
         if e.op == Op::Note {
             let sheet = args.first()?.value.sheet()?;
             let text = named_text(named, "text")?;

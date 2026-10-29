@@ -6,7 +6,7 @@
 use cad_board::api::core::Ops;
 use std::path::Path;
 
-use cad_board::api::drawing::{SheetId, ViewId};
+use cad_board::api::drawing::{MarkId, MarkKind, SheetId, ViewId};
 use cad_freecad::api::{Picture, render_png};
 use cad_lower::api::lower::object_name;
 use cad_vocab::api::{
@@ -15,7 +15,7 @@ use cad_vocab::api::{
     program::Item,
 };
 
-use crate::build::{base_of, build_in, failed_without_a_check, read_design};
+use crate::build::{base_of, build_in, build_in_with_options, failed_without_a_check, read_design};
 use crate::kernel::Kernel;
 use crate::outcome::{Executor, Failure, Outcome, RenderFacts, Status};
 
@@ -63,6 +63,31 @@ pub fn export(
     }
     if words.is_empty() {
         return refused("", "there is nothing to write out".to_owned());
+    }
+    // an options table (T7.5, cad-core-029-R5) is filled from every
+    // configuration's facts, known only once each is built: the design is
+    // built first, as any build of it is (its runs the store's), and its
+    // configurations' facts are the table's rows in the build that exports
+    let tabled = r
+        .board()
+        .iter::<MarkId>()
+        .into_iter()
+        .filter_map(|m| r.board().get(m))
+        .any(|m| *m.kind() == MarkKind::Options);
+    if tabled {
+        let facts = build_in(
+            source,
+            base_of(path),
+            kernel,
+            &out_dir.join("options-facts"),
+        );
+        return build_in_with_options(
+            &format!("{source}\n{words}"),
+            base_of(path),
+            kernel,
+            out_dir,
+            &facts,
+        );
     }
     build_in(
         &format!("{source}\n{words}"),

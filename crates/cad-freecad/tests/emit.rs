@@ -595,6 +595,7 @@ fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
             }],
             own: Vec::new(),
             marks: vec![],
+            options: vec![],
             tables: vec![PageTable {
                 name: "parts_list".into(),
                 page: "drawing".into(),

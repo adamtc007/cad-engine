@@ -135,3 +135,30 @@ fn what_the_standards_do_not_say_is_refused() {
             .contains("marked already")
     );
 }
+
+/// `options-table` (T7.5, cad-core-029-R5): a mark of the sheet on a design
+/// of alternatives, its rows the engine's; on a design with no `variant` it
+/// has no configurations to table, and is refused by name (C0094).
+#[test]
+fn an_options_table_needs_a_design_of_alternatives() {
+    let r = marked("drawing options-table :at 300 mm 60 mm :as options\n");
+    assert_eq!(codes(&r), vec!["C0094"], "{:?}", r.problems());
+    assert!(
+        r.problems()
+            .last()
+            .unwrap()
+            .kind
+            .message()
+            .contains("no `variant`")
+    );
+    let r = marked("variant :as only\ndrawing options-table :at 300 mm 60 mm :as options\n");
+    assert!(codes(&r).is_empty(), "{:?}", r.problems());
+    let b = r.board();
+    let kinds: Vec<MarkKind> = b
+        .iter::<MarkId>()
+        .into_iter()
+        .filter_map(|m| b.get(m))
+        .map(|m| m.kind().clone())
+        .collect();
+    assert_eq!(kinds, vec![MarkKind::Options]);
+}

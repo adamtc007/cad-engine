@@ -3128,6 +3128,7 @@ impl<'a> Machine<'a> {
                 | Op::Finish
                 | Op::DatumMark
                 | Op::Note
+                | Op::OptionsTable
                 | Op::Sheet
                 | Op::View
                 | Op::Views
@@ -3401,7 +3402,9 @@ impl<'a> Machine<'a> {
             Op::Assembly => self.assembly(e, loc),
             Op::Balloon => self.balloon(e, args, named, label, loc),
             Op::BomTable => self.bom_table(e, args, named, label, loc),
-            Op::Finish | Op::DatumMark | Op::Note => self.mark(e, args, named, label, loc),
+            Op::Finish | Op::DatumMark | Op::Note | Op::OptionsTable => {
+                self.mark(e, args, named, label, loc)
+            }
             Op::Sheet => self.sheet(e, named, label, loc),
             Op::View => self.view(e, args, named, label, loc),
             Op::Views => self.views(e, args, named, label, loc),

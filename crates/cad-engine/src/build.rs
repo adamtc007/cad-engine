@@ -82,7 +82,7 @@ pub fn build_file_within(path: &Path, kernel: &dyn Kernel, out_dir: &Path, budge
 
 fn file(path: &Path, kernel: &dyn Kernel, out_dir: &Path, budget: &Budget) -> Outcome {
     match read_design(path) {
-        Ok(source) => design(&source, base_of(path), kernel, out_dir, budget),
+        Ok(source) => design(&source, base_of(path), kernel, out_dir, budget, None),
         Err(o) => *o,
     }
 }
@@ -104,7 +104,27 @@ pub(crate) fn base_of(path: &Path) -> &Path {
 
 /// Build `source` as the design in `base`: what it names read from there.
 pub(crate) fn build_in(source: &str, base: &Path, kernel: &dyn Kernel, out_dir: &Path) -> Outcome {
-    design(source, base, kernel, out_dir, &Budget::from_env())
+    design(source, base, kernel, out_dir, &Budget::from_env(), None)
+}
+
+/// As `build_in`, an options table's rows the facts of `facts`'s
+/// configurations (`render`, T7.5: filled at render, cad-core-029-R4 OQ1).
+pub(crate) fn build_in_with_options(
+    source: &str,
+    base: &Path,
+    kernel: &dyn Kernel,
+    out_dir: &Path,
+    facts: &Outcome,
+) -> Outcome {
+    let rows = crate::options::rows(facts);
+    design(
+        source,
+        base,
+        kernel,
+        out_dir,
+        &Budget::from_env(),
+        Some(&rows),
+    )
 }
 
 /// A design: a part, built in rounds; or an assembly (one that names parts
@@ -116,11 +136,16 @@ fn design(
     kernel: &dyn Kernel,
     out_dir: &Path,
     budget: &Budget,
+    facts: Option<&[[String; 4]]>,
 ) -> Outcome {
     // a design of alternatives (`variant`, T7.2): each built as a design of
     // its own, into a directory of its own; the outcome is the first's, each
     // under its name beside it, the status the worst of them
     let alternatives = crate::variant::variants(source);
+    // an options table's rows: a configuration each, its facts as `render`
+    // gives them, else its name alone
+    let names: Vec<String> = alternatives.iter().map(|(n, _)| n.clone()).collect();
+    let rows = crate::options::for_names(&names, facts);
     if !alternatives.is_empty() {
         let mut built: Vec<(String, Outcome)> = alternatives
             .iter()
@@ -128,7 +153,10 @@ fn design(
                 let dir = out_dir.join(format!("variant-{name}"));
                 // each variant is its own build, with its own budget
                 budget.begin_variant();
-                (name.clone(), alternative(src, base, kernel, &dir, budget))
+                (
+                    name.clone(),
+                    alternative(src, base, kernel, &dir, budget, &rows),
+                )
             })
             .collect();
         let worst = built
@@ -163,7 +191,7 @@ fn design(
         o.budget.total = budget.total();
         return o;
     }
-    alternative(source, base, kernel, out_dir, budget)
+    alternative(source, base, kernel, out_dir, budget, &rows)
 }
 
 /// A design with no alternatives, or one variant of a design of them: its
@@ -175,6 +203,7 @@ fn alternative(
     kernel: &dyn Kernel,
     out_dir: &Path,
     budget: &Budget,
+    options: &[[String; 4]],
 ) -> Outcome {
     let lexicon = match Lexicon::base() {
         Ok(l) => l,
@@ -194,7 +223,15 @@ fn alternative(
     let mut o = if first.part_files().is_empty() && first.board().iter::<InstanceId>().is_empty() {
         rehearse(source, &first, &lexicon, None, kernel, out_dir, budget)
     } else {
-        crate::assembly::build(source, &first, &lexicon, base, kernel, out_dir, budget)
+        crate::assembly::build(
+            source,
+            &first,
+            &lexicon,
+            base,
+            kernel,
+            out_dir,
+            crate::options::Within { budget, options },
+        )
     };
     // every build reports its kernel calls; past its budget it fails so
     // (rehearsal names the choice point it was at)
@@ -815,7 +852,14 @@ fn step_record(
 /// it says of a feature the board could not predict is recorded, and the
 /// source is checked again, since new facts can make later words legal.
 pub fn build_with(source: &str, kernel: &dyn Kernel, out_dir: &Path) -> Outcome {
-    design(source, Path::new("."), kernel, out_dir, &Budget::from_env())
+    design(
+        source,
+        Path::new("."),
+        kernel,
+        out_dir,
+        &Budget::from_env(),
+        None,
+    )
 }
 
 /// A part's build: the rounds of check, run and record, taking the

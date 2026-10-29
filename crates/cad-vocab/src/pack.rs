@@ -136,7 +136,7 @@ mod tests {
         assert_eq!(all, base);
         // 80, `let` (cad-core-024) and `variant` (T7.3, cad-core-026 OQ5) and `frame-at` and `density` (T7.3);
         // `finish`, `datum-mark` and `note` (T7.5)
-        assert_eq!(base.len(), 87);
+        assert_eq!(base.len(), 88);
     }
 
     /// `vocabulary` serves one pack, or all of them.
@@ -166,6 +166,6 @@ mod tests {
             ]
         );
         assert!(lexicon.vocabulary(Some("nonesuch")).is_empty());
-        assert_eq!(lexicon.vocabulary(None).len(), 87);
+        assert_eq!(lexicon.vocabulary(None).len(), 88);
     }
 }
