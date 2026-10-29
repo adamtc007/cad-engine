@@ -569,6 +569,7 @@ pub cad_engine::api::outcome::TravelFacts::interferes: alloc::vec::Vec<(alloc::s
 pub cad_engine::api::outcome::TravelFacts::not_swept: core::option::Option<alloc::string::String>
 pub cad_engine::api::outcome::TravelFacts::support: alloc::vec::Vec<[f64; 2]>
 pub cad_engine::api::outcome::TravelFacts::support_margin: core::option::Option<f64>
+pub cad_engine::api::outcome::TravelFacts::unit: alloc::string::String
 impl core::clone::Clone for cad_engine::api::outcome::TravelFacts
 pub fn cad_engine::api::outcome::TravelFacts::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_engine::api::outcome::TravelFacts

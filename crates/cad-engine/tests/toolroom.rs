@@ -964,7 +964,7 @@ fn the_cassettes_are_variants_of_the_machine_each_resolving_to_the_common_tcp() 
     let o = build_file(&path, out);
     let want = [
         (
-            "centre",
+            "huron",
             "qsm-1",
             &["qsm-tcp"][..],
             "by -1.5 per turn of qsm-1's counter-1",
@@ -1026,7 +1026,9 @@ fn z2_takes_a_centre_or_a_die_head_on_the_spindles_centre_line_and_travels() {
     assert_eq!(
         names,
         [
-            "centre",
+            "huron",
+            "two-plane",
+            "direct-mount",
             "die-head",
             "large-wheel-grinder",
             "small-tool-grinder"
@@ -1057,6 +1059,11 @@ fn z2_takes_a_centre_or_a_die_head_on_the_spindles_centre_line_and_travels() {
             .collect();
         let at: Vec<f64> = ends.iter().map(|t| t.at).collect();
         assert_eq!(at, [600.0, 950.0], "{name}");
+        // the interferences below are the Huron mode's (T7.5 step 2: the
+        // two-plane and direct-mount modes' are the whole machine's test)
+        if name == "two-plane" || name == "direct-mount" {
+            continue;
+        }
         // the far end clears everything but what the Radford and the Huron base stand on already
         assert_eq!(
             ends[1].interferes,
@@ -1121,7 +1128,10 @@ fn z2_takes_a_centre_or_a_die_head_on_the_spindles_centre_line_and_travels() {
 /// a kernel budget of its own (cad-core-028 ruling OQ3) and the design's
 /// total reported beside; a margin outside the polygon is a W0005 warning
 /// naming the instance, the position and the margin (cad-core-027-R4 ruling
-/// OQ3), never a refusal.
+/// OQ3), never a refusal. T7.5 step 2 (cad-core-029 ruling OQ2): six named
+/// configurations — the three structural modes with the QSM and the centre,
+/// the die head and the grinders on the Huron mode; in the two-plane mode the
+/// first swivel is what turns, and direct-mount has no tilt to warn of.
 #[test]
 fn the_whole_machines_mass_and_the_margins_are_numbers_per_position() {
     let path = Path::new("../../examples").join("toolroom-lathe/toolroom-lathe-made.cad");
@@ -1129,46 +1139,64 @@ fn the_whole_machines_mass_and_the_margins_are_numbers_per_position() {
     let _ = std::fs::remove_dir_all(out);
     let o = build_file(&path, out);
     assert_ne!(o.status(), Status::Failed, "{:?}", o.failures());
-    // (variant, whole kg, Z1's kg and margins at 300 and 900, the tilt's kg and
-    // margin at both ends, Z2's kg and margins at 600 and 950)
-    let want = [
+    // (variant, whole kg, Z1's kg and margins at 300 and 900, the tilt (what
+    // turns, its kg and margin at both ends; none in direct-mount), Z2's kg and
+    // margins at 600 and 950)
+    type Row = (
+        &'static str,
+        f64,
+        (f64, f64, f64),
+        Option<(&'static str, f64, f64)>,
+        (f64, f64, f64),
+    );
+    let z2 = (35.4200, 39.4844, 20.0699);
+    let want: [Row; 6] = [
         (
-            "centre", 380.3281, 137.1747, 77.5739, 44.2919, 33.9942, -63.0673, 35.4200, 39.4844,
-            20.0699,
+            "huron",
+            380.3281,
+            (137.1747, 77.5739, 44.2919),
+            Some(("huron-output-1", 33.9942, -63.0673)),
+            z2,
         ),
         (
-            "die-head", 379.9835, 137.1747, 77.5739, 44.2919, 33.9942, -63.0673, 35.0754, 39.0943,
-            19.6798,
+            "two-plane",
+            412.1087,
+            (168.9553, 66.8312, 33.5492),
+            Some(("huron-swivel-1", 65.7748, -49.7905)),
+            z2,
+        ),
+        (
+            "direct-mount",
+            369.9410,
+            (126.7876, 76.3878, 43.1058),
+            None,
+            z2,
+        ),
+        (
+            "die-head",
+            379.9835,
+            (137.1747, 77.5739, 44.2919),
+            Some(("huron-output-1", 33.9942, -63.0673)),
+            (35.0754, 39.0943, 19.6798),
         ),
         (
             "large-wheel-grinder",
             384.1697,
-            141.0163,
-            72.0128,
-            38.7308,
-            37.8358,
-            -76.0115,
-            35.4200,
-            39.4844,
-            20.0699,
+            (141.0163, 72.0128, 38.7308),
+            Some(("huron-output-1", 37.8358, -76.0115)),
+            z2,
         ),
         (
             "small-tool-grinder",
             381.4846,
-            138.3312,
-            76.5420,
-            43.2600,
-            35.1507,
-            -64.5898,
-            35.4200,
-            39.4844,
-            20.0699,
+            (138.3312, 76.5420, 43.2600),
+            Some(("huron-output-1", 35.1507, -64.5898)),
+            z2,
         ),
     ];
     assert_eq!(o.variants().len(), want.len());
     let mut total = 0;
-    for (name, whole, z1_kg, z1_near, z1_far, tilt_kg, tilt_margin, z2_kg, z2_near, z2_far) in want
-    {
+    for (name, whole, (z1_kg, z1_near, z1_far), tilt, (z2_kg, z2_near, z2_far)) in want {
         let v = &o.variants().iter().find(|(n, _)| n == name).unwrap().1;
         // each variant its own build, within a budget of its own
         let b = v.budget();
@@ -1196,19 +1224,18 @@ fn the_whole_machines_mass_and_the_margins_are_numbers_per_position() {
                 "{name}: {t:?}"
             );
         }
-        for (who, kg, ends) in [
+        let mut swept = vec![
             ("saddle-1", z1_kg, [(300.0, z1_near), (900.0, z1_far)]),
-            (
-                "huron-output-1",
-                tilt_kg,
-                [(0.0, tilt_margin), (90.0, tilt_margin)],
-            ),
             (
                 "rear-carriage-1",
                 z2_kg,
                 [(600.0, z2_near), (950.0, z2_far)],
             ),
-        ] {
+        ];
+        if let Some((who, kg, margin)) = tilt {
+            swept.push((who, kg, [(0.0, margin), (90.0, margin)]));
+        }
+        for (who, kg, ends) in swept {
             for (x, margin) in ends {
                 let t = at(who, x);
                 assert!((t.carried.unwrap().kg - kg).abs() < 1e-3, "{name}: {t:?}");
@@ -1219,23 +1246,28 @@ fn the_whole_machines_mass_and_the_margins_are_numbers_per_position() {
             }
         }
         // the tilt's two ends outside the clamped footprint: a warning each,
-        // naming the instance, the position and the margin; nothing else warns so
+        // naming the instance, the position in its freedom's unit (ruling
+        // OQ3) and the margin; nothing else warns so
         let warned: Vec<String> = v
             .problems()
             .iter()
             .filter(|p| p.kind.code() == "W0005")
             .map(|p| p.kind.message())
             .collect();
+        assert!(v.problems().iter().all(|p| !p.is_error()), "{name}");
+        let Some((who, _, margin)) = tilt else {
+            assert!(warned.is_empty(), "{name}: {warned:?}");
+            continue;
+        };
         assert_eq!(warned.len(), 2, "{name}: {warned:?}");
         for (w, deg) in warned.iter().zip(["0", "90"]) {
             assert!(
-                w.contains("`huron-output-1`")
-                    && w.contains(&format!("at {deg} of its travel"))
-                    && w.contains(&format!("{:.4} mm outside", -tilt_margin)),
+                w.contains(&format!("`{who}`"))
+                    && w.contains(&format!("at {deg} deg of its travel"))
+                    && w.contains(&format!("{:.4} mm outside", -margin)),
                 "{name}: {w}"
             );
         }
-        assert!(v.problems().iter().all(|p| !p.is_error()), "{name}");
     }
     // the design's total beside: more than one variant's budget, which is
     // why the budget is per variant
@@ -1297,4 +1329,148 @@ fn the_cassettes_and_the_rear_carriage_have_their_sheets() {
             );
         }
     }
+}
+
+/// T7.5 step 2 (cad-core-029 ruling OQ2): the machine whole is six named
+/// configurations of one design, each its own build; the mobility report of
+/// each names exactly the brief's freedoms — Z1 and Z2 along the bed, X
+/// across it, the main spindle's turn, the rotary table and the tilt(s)
+/// locked at their indexes, the cassette's ratio train nested (the main
+/// drive is tbd, its three freedoms pending until it is made: Law 12) — and
+/// interference is read at the nominal and at both ends of every travel
+/// (the slides and the articulation). The two-plane and direct-mount modes'
+/// interferences at the ruled figures are design facts, with the lets that
+/// move them.
+#[test]
+fn the_machine_whole_is_six_configurations_naming_the_briefs_freedoms() {
+    let path = Path::new("../../examples").join("toolroom-lathe/toolroom-lathe-made.cad");
+    let out = Path::new("target/engine-out/toolroom/whole");
+    let _ = std::fs::remove_dir_all(out);
+    let o = build_file(&path, out);
+    assert_ne!(o.status(), Status::Failed, "{:?}", o.failures());
+    let common = [
+        "main-drive-1 along y, along z, about x [3]",
+        "saddle-1 along x [1]",
+        "rear-carriage-1 along x [1]",
+        "spindle-1 about x [1]",
+        "cross-slide-1 along y [1]",
+        "table-1 about z, locked at 0 deg [0]",
+    ];
+    let qsm = [
+        "qsm-1's input-1 about x by -1.5 per turn of qsm-1's counter-1 about x [0]",
+        "qsm-1's counter-1 about x by -1.8333333333333333 per turn of qsm-1's spindle-1 about x [0]",
+        "qsm-1's spindle-1 about x [1]",
+    ];
+    let tilt = ["huron-output-1 about y, locked at 0 deg [0]"];
+    let two = [
+        "huron-swivel-1 about y, locked at 0 deg [0]",
+        "huron-output-1 about x, locked at -90 deg [0]",
+    ];
+    let mode: [(&str, &[&str], &[&str]); 4] = [
+        ("huron", &tilt, &qsm),
+        ("two-plane", &two, &qsm),
+        ("direct-mount", &[], &qsm),
+        ("die-head", &tilt, &qsm),
+    ];
+    for (name, holder, cassette) in mode {
+        let v = &o.variants().iter().find(|(n, _)| n == name).unwrap().1;
+        let a = v.assembly().expect("the variant's facts");
+        let lines: Vec<String> = a
+            .dof
+            .nested
+            .iter()
+            .map(|l| format!("{} [{}]", l.line(), l.dof))
+            .collect();
+        let want: Vec<&str> = common
+            .iter()
+            .chain(holder)
+            .chain(cassette)
+            .copied()
+            .collect();
+        assert_eq!(lines, want, "{name}");
+        // every travel swept at both ends, its interference read there
+        assert!(
+            a.travel.iter().all(|t| t.not_swept.is_none()),
+            "{name}: {:?}",
+            a.travel
+        );
+    }
+    for name in ["large-wheel-grinder", "small-tool-grinder"] {
+        let v = &o.variants().iter().find(|(n, _)| n == name).unwrap().1;
+        let lines: Vec<String> = v
+            .assembly()
+            .unwrap()
+            .dof
+            .nested
+            .iter()
+            .map(|l| format!("{} [{}]", l.line(), l.dof))
+            .collect();
+        assert_eq!(
+            lines[..7],
+            common
+                .iter()
+                .chain(&tilt)
+                .map(|l| (*l).to_owned())
+                .collect::<Vec<_>>()[..],
+            "{name}"
+        );
+    }
+    let hit = |name: &str, x: &str, y: &str| {
+        let v = &o.variants().iter().find(|(n, _)| n == name).unwrap().1;
+        v.assembly()
+            .unwrap()
+            .interference
+            .iter()
+            .find(|i| i.a == x && i.b == y && i.interferes)
+            .and_then(|i| i.volume)
+            .map(|v| (v * 1e4).round() / 1e4)
+    };
+    // the two-plane mode at the ruled figures: the second swivel turns the
+    // output to -90 deg about x, so the carrier stands out along +x, its TCP
+    // at (1190, 25, 490), into the rear cassette (the second swivel's
+    // cardinal seating, `swivel-block` and Z2's place, `rear-carriage-x`, move it)
+    assert_eq!(
+        hit("two-plane", "carrier-1", "rear-cassette-1"),
+        Some(242068.7244)
+    );
+    assert_eq!(
+        hit("two-plane", "qsm-1", "rear-cassette-1"),
+        Some(15087.9325)
+    );
+    assert_eq!(
+        hit("two-plane", "radford-1", "huron-swivel-1"),
+        Some(20198.6729)
+    );
+    // direct-mount: the Ø160 receiver disc and the carrier on it reach over
+    // footprint 1's Radford holder (`footprint-pitch`, A5, moves them)
+    assert_eq!(
+        hit("direct-mount", "radford-1", "common-1"),
+        Some(37391.1261)
+    );
+    assert_eq!(
+        hit("direct-mount", "radford-1", "carrier-1"),
+        Some(33463.1639)
+    );
+    assert_eq!(
+        hit("direct-mount", "carrier-1", "rear-cassette-1"),
+        Some(18000.0)
+    );
+    let tcp = |name: &str| {
+        let v = &o.variants().iter().find(|(n, _)| n == name).unwrap().1;
+        v.assembly()
+            .unwrap()
+            .frames
+            .iter()
+            .find(|f| f.name == "tcp")
+            .unwrap()
+            .origin
+            .map(|c| (c * 1e6).round() / 1e6)
+    };
+    assert_eq!(tcp("huron"), [800.0, -205.0, 490.0]);
+    assert_eq!(tcp("two-plane"), [1190.0, 25.0, 490.0]);
+    assert_eq!(tcp("direct-mount"), [800.0, 120.0, 690.0]);
+    // the design's total: six builds of their own, none past its budget
+    let used: Vec<u32> = o.variants().iter().map(|(_, v)| v.budget().used).collect();
+    assert!(used.iter().all(|u| *u <= 200), "{used:?}");
+    assert_eq!(o.budget().total, used.iter().sum::<u32>());
 }

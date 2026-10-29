@@ -305,6 +305,7 @@ pub(crate) fn build(
                     };
                     let support = support_polygon(rep.board(), id);
                     let carried = carried_by(rep.board(), id);
+                    let unit = travel_unit(rep.board(), id);
                     for (end, at) in [("from", from), ("to", to)] {
                         let mut stood: Option<(Option<MassFacts>, Vec<String>)> = None;
                         let swept = rep.board().swept(id, at).and_then(|b| {
@@ -337,6 +338,7 @@ pub(crate) fn build(
                         assembly.travel.push(TravelFacts {
                             instance: name.clone(),
                             at,
+                            unit: unit.to_owned(),
                             interferes: swept.clone().unwrap_or_default(),
                             not_swept: swept.err(),
                             support_margin: cog.and_then(|m| {
@@ -727,7 +729,7 @@ fn margin_warnings(assembly: Option<&AssemblyFacts>, source: &str) -> Vec<Proble
             Some(Problem {
                 kind: ProblemKind::SupportMargin {
                     instance: t.instance.clone(),
-                    at: format!("{} of its travel", t.at),
+                    at: format!("{} {} of its travel", t.at, t.unit),
                     margin: format!("{:.4}", -margin),
                 },
                 loc,
@@ -1159,6 +1161,17 @@ fn carried_by(board: &Board, instance: InstanceId) -> Vec<String> {
         .into_iter()
         .filter_map(|i| board.get(i).map(|i| i.name().to_owned()))
         .collect()
+}
+
+/// The unit a travel's ends are in, its freedom's: `deg` about a turn, `mm`
+/// along a slide (cad-core-029 ruling OQ3).
+fn travel_unit(board: &Board, instance: InstanceId) -> &'static str {
+    let turns = board
+        .mobility()
+        .into_iter()
+        .find(|m| m.instance() == instance)
+        .is_some_and(|m| m.freedoms().iter().any(|f| f.starts_with("about")));
+    if turns { "deg" } else { "mm" }
 }
 
 /// The support polygon of the freedom's instance (§5.9.2): the hull, seen from

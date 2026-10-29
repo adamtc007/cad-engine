@@ -1,7 +1,7 @@
 \ The toolroom lathe from its made skeleton parts (T7.0a step 3, cad-core-023): the same mates as toolroom-lathe.cad,
 \ on the part files of step 2 where one exists (a mate on a tbd part places nothing and removes no freedom, so the
-\ moves of §5.8, §5.9.2 and the mobility need made parts). The main drive stays tbd; the cassettes and the rear
-\ cassettes are variants (T7.4; T7.5 step 0). Frame: the bed's. The checks and sheets the brief's shall-statements ask for follow the mates.
+\ moves of §5.8, §5.9.2 and the mobility need made parts). The main drive stays tbd; the three structural modes, the
+\ cassettes and the rear cassettes are six named configurations (T7.4; T7.5 steps 0 and 2). Frame: the bed's. The checks and sheets the brief's shall-statements ask for follow the mates.
 library "brief.cad"                                                        ( -- )
 library "lacking.cad"                                                      ( -- )
 part "bed.cad" :as bed                                                     ( -- part )
@@ -14,6 +14,8 @@ part "flush-table.cad" :as flush-plate                                     ( -- 
 part "radford-holder.cad" :as radford-holder                               ( -- part )
 part "huron-base.cad" :as huron-base                                       ( -- part )
 part "huron-output.cad" :as huron-output                                   ( -- part )
+part "huron-swivel.cad" :as huron-swivel                                   ( -- part )
+part "common-holder.cad" :as common-holder                                 ( -- part )
 part "powered-carrier.cad" :as powered-carrier                             ( -- part )
 part "qsm-cassette.cad" :as qsm-cassette                                   ( -- part )
 part "large-wheel-cassette.cad" :as large-wheel-cassette                   ( -- part )
@@ -67,31 +69,130 @@ radford-1.dowel-round flush-1.fp1-pin-round mate :as radford-located       ( int
 radford-1.dowel-relieved flush-1.fp1-pin-relieved mate :as radford-oriented  ( interface interface -- )
 radford-1.clamps flush-1.fp1-clamps mate :as radford-clamped               ( interface interface -- )
 
-\ §5.8 on footprint 2, the Huron holder by the same stack.
+\ §5.8 on footprint 2 (cad-core-029 ruling OQ2: six named configurations, no product): the three structural modes, each
+\ with the QSM cassette and the centre as its GA's reference — `huron` (the Huron holder by the same datum stack, its tilt
+\ seated on a cardinal datum and locked, swept over its principal positions), `two-plane` (the second swivel member
+\ between the base and the output, §5.8 "a fully independent two-plane Huron-style carrier"; the first tilt swept, the
+\ second locked), `direct-mount` (the fixed common holder, §5.8 "a simple fixed Radford base accepting the same
+\ cartridges"); the die head and the two grinders on the `huron` mode only. Each builds on a kernel budget of its own.
+\ The powered carrier on what holds it (face + bolt circle: fixed), §7.1 "locked Huron faces".
+variant :as huron                                                          ( -- )
 huron-base instance :as huron-base-1                                       ( part -- instance )
 huron-base-1.seat flush-1.flush-table mate :as huron-seated                ( interface interface -- )
 huron-base-1.dowel-round flush-1.fp2-pin-round mate :as huron-located      ( interface interface -- )
-huron-base-1.dowel-relieved flush-1.fp2-pin-relieved mate :as huron-oriented  ( interface interface -- )
+huron-base-1.dowel-relieved flush-1.fp2-pin-relieved mate :as huron-oriented ( interface interface -- )
 huron-base-1.clamps flush-1.fp2-clamps mate :as huron-clamped              ( interface interface -- )
 huron-output instance :as huron-output-1                                   ( part -- instance )
 huron-output-1.swivel-pivot huron-base-1.swivel-pivot mate :as tilt-pivot  ( interface interface -- )
 huron-output-1.swivel-face huron-base-1.swivel-face mate :as tilt-faces    ( interface interface -- )
 huron-output-1.cardinal huron-base-1.cardinal mate :as tilt-cardinal       ( interface interface -- )
 huron-output-1.tilt-clamp huron-base-1.tilt-clamp mate :as tilt-locked     ( interface interface -- )
-\ §5.8 the principal working positions, radial and axial: the tilt's range, which the build sweeps (what it carries swung to each end, the
-\ centre of gravity of the carried masses against the support polygon of the clamped faces, §5.9.2).
-huron-output-1 place :travel tilt-radial tilt-axial                         ( instance -- instance )
+huron-output-1 place :travel tilt-radial tilt-axial                        ( instance -- instance )
+huron-base-1.tilt-axis huron-base-1.swivel-face frame-at :as tilt          ( interface interface -- )
 powered-carrier instance :as carrier-1                                     ( part -- instance )
 carrier-1.huron-face huron-output-1.carrier-face mate :as carrier-on-huron ( interface interface -- )
 carrier-1.huron-bolts huron-output-1.carrier-bolts mate :as carrier-bolted ( interface interface -- )
+
+variant :as two-plane                                                      ( -- )
+huron-base instance :as huron-base-1                                       ( part -- instance )
+huron-base-1.seat flush-1.flush-table mate :as huron-seated                ( interface interface -- )
+huron-base-1.dowel-round flush-1.fp2-pin-round mate :as huron-located      ( interface interface -- )
+huron-base-1.dowel-relieved flush-1.fp2-pin-relieved mate :as huron-oriented ( interface interface -- )
+huron-base-1.clamps flush-1.fp2-clamps mate :as huron-clamped              ( interface interface -- )
+huron-swivel instance :as huron-swivel-1                                   ( part -- instance )
+huron-swivel-1.swivel-pivot huron-base-1.swivel-pivot mate :as tilt-pivot  ( interface interface -- )
+huron-swivel-1.swivel-face huron-base-1.swivel-face mate :as tilt-faces    ( interface interface -- )
+huron-swivel-1.cardinal huron-base-1.cardinal mate :as tilt-cardinal-1     ( interface interface -- )
+huron-swivel-1.tilt-clamp huron-base-1.tilt-clamp mate :as tilt-locked     ( interface interface -- )
+huron-swivel-1 place :travel tilt-radial tilt-axial                        ( instance -- instance )
+huron-base-1.tilt-axis huron-base-1.swivel-face frame-at :as tilt          ( interface interface -- )
+huron-output instance :as huron-output-1                                   ( part -- instance )
+huron-output-1.swivel-pivot huron-swivel-1.second-pivot mate :as swivel-pivot ( interface interface -- )
+huron-output-1.swivel-face huron-swivel-1.second-face mate :as swivel-faces ( interface interface -- )
+huron-output-1.cardinal huron-swivel-1.second-cardinal mate :as tilt-cardinal ( interface interface -- )
+huron-output-1.tilt-clamp huron-swivel-1.second-clamp mate :as swivel-locked ( interface interface -- )
+powered-carrier instance :as carrier-1                                     ( part -- instance )
+carrier-1.huron-face huron-output-1.carrier-face mate :as carrier-on-huron ( interface interface -- )
+carrier-1.huron-bolts huron-output-1.carrier-bolts mate :as carrier-bolted ( interface interface -- )
+
+variant :as direct-mount                                                   ( -- )
+common-holder instance :as common-1                                        ( part -- instance )
+common-1.seat flush-1.flush-table mate :as common-seated                   ( interface interface -- )
+common-1.dowel-round flush-1.fp2-pin-round mate :as common-located         ( interface interface -- )
+common-1.dowel-relieved flush-1.fp2-pin-relieved mate :as common-oriented  ( interface interface -- )
+common-1.clamps flush-1.fp2-clamps mate :as common-clamped                 ( interface interface -- )
+powered-carrier instance :as carrier-1                                     ( part -- instance )
+carrier-1.huron-face common-1.receiver-face mate :as carrier-on-common     ( interface interface -- )
+carrier-1.huron-bolts common-1.carrier-bolts mate :as carrier-bolted       ( interface interface -- )
+
+variant :as die-head                                                       ( -- )
+huron-base instance :as huron-base-1                                       ( part -- instance )
+huron-base-1.seat flush-1.flush-table mate :as huron-seated                ( interface interface -- )
+huron-base-1.dowel-round flush-1.fp2-pin-round mate :as huron-located      ( interface interface -- )
+huron-base-1.dowel-relieved flush-1.fp2-pin-relieved mate :as huron-oriented ( interface interface -- )
+huron-base-1.clamps flush-1.fp2-clamps mate :as huron-clamped              ( interface interface -- )
+huron-output instance :as huron-output-1                                   ( part -- instance )
+huron-output-1.swivel-pivot huron-base-1.swivel-pivot mate :as tilt-pivot  ( interface interface -- )
+huron-output-1.swivel-face huron-base-1.swivel-face mate :as tilt-faces    ( interface interface -- )
+huron-output-1.cardinal huron-base-1.cardinal mate :as tilt-cardinal       ( interface interface -- )
+huron-output-1.tilt-clamp huron-base-1.tilt-clamp mate :as tilt-locked     ( interface interface -- )
+huron-output-1 place :travel tilt-radial tilt-axial                        ( instance -- instance )
+huron-base-1.tilt-axis huron-base-1.swivel-face frame-at :as tilt          ( interface interface -- )
+powered-carrier instance :as carrier-1                                     ( part -- instance )
+carrier-1.huron-face huron-output-1.carrier-face mate :as carrier-on-huron ( interface interface -- )
+carrier-1.huron-bolts huron-output-1.carrier-bolts mate :as carrier-bolted ( interface interface -- )
+
+variant :as large-wheel-grinder                                            ( -- )
+huron-base instance :as huron-base-1                                       ( part -- instance )
+huron-base-1.seat flush-1.flush-table mate :as huron-seated                ( interface interface -- )
+huron-base-1.dowel-round flush-1.fp2-pin-round mate :as huron-located      ( interface interface -- )
+huron-base-1.dowel-relieved flush-1.fp2-pin-relieved mate :as huron-oriented ( interface interface -- )
+huron-base-1.clamps flush-1.fp2-clamps mate :as huron-clamped              ( interface interface -- )
+huron-output instance :as huron-output-1                                   ( part -- instance )
+huron-output-1.swivel-pivot huron-base-1.swivel-pivot mate :as tilt-pivot  ( interface interface -- )
+huron-output-1.swivel-face huron-base-1.swivel-face mate :as tilt-faces    ( interface interface -- )
+huron-output-1.cardinal huron-base-1.cardinal mate :as tilt-cardinal       ( interface interface -- )
+huron-output-1.tilt-clamp huron-base-1.tilt-clamp mate :as tilt-locked     ( interface interface -- )
+huron-output-1 place :travel tilt-radial tilt-axial                        ( instance -- instance )
+huron-base-1.tilt-axis huron-base-1.swivel-face frame-at :as tilt          ( interface interface -- )
+powered-carrier instance :as carrier-1                                     ( part -- instance )
+carrier-1.huron-face huron-output-1.carrier-face mate :as carrier-on-huron ( interface interface -- )
+carrier-1.huron-bolts huron-output-1.carrier-bolts mate :as carrier-bolted ( interface interface -- )
+
+variant :as small-tool-grinder                                             ( -- )
+huron-base instance :as huron-base-1                                       ( part -- instance )
+huron-base-1.seat flush-1.flush-table mate :as huron-seated                ( interface interface -- )
+huron-base-1.dowel-round flush-1.fp2-pin-round mate :as huron-located      ( interface interface -- )
+huron-base-1.dowel-relieved flush-1.fp2-pin-relieved mate :as huron-oriented ( interface interface -- )
+huron-base-1.clamps flush-1.fp2-clamps mate :as huron-clamped              ( interface interface -- )
+huron-output instance :as huron-output-1                                   ( part -- instance )
+huron-output-1.swivel-pivot huron-base-1.swivel-pivot mate :as tilt-pivot  ( interface interface -- )
+huron-output-1.swivel-face huron-base-1.swivel-face mate :as tilt-faces    ( interface interface -- )
+huron-output-1.cardinal huron-base-1.cardinal mate :as tilt-cardinal       ( interface interface -- )
+huron-output-1.tilt-clamp huron-base-1.tilt-clamp mate :as tilt-locked     ( interface interface -- )
+huron-output-1 place :travel tilt-radial tilt-axial                        ( instance -- instance )
+huron-base-1.tilt-axis huron-base-1.swivel-face frame-at :as tilt          ( interface interface -- )
+powered-carrier instance :as carrier-1                                     ( part -- instance )
+carrier-1.huron-face huron-output-1.carrier-face mate :as carrier-on-huron ( interface interface -- )
+carrier-1.huron-bolts huron-output-1.carrier-bolts mate :as carrier-bolted ( interface interface -- )
+
 \ ;; REFUSED C0069 (taper-in-taper + face + bolt circle, 12 on one pair): qsm-1.retention carrier-1.receiver-retention
 \ ;;      mate :as qsm-retained — §5.9 "high-force axial retention" is a clamp, not a location.
+\ The cassettes in the receiver: the QSM in the three modes and with the die head; a grinder cassette in its own (§6.2.2).
+\ Each cassette owns its frame from its spindle to the common TCP (§5.8): equal to the carrier's `tcp` where it sits.
+variant :as huron                                                          ( -- )
+qsm-cassette instance :as qsm-1                                            ( part -- instance )
+qsm-1.register carrier-1.receiver-register mate :as qsm-registered         ( interface interface -- )
+qsm-1.cassette-face carrier-1.receiver-face mate :as qsm-seated            ( interface interface -- )
+qsm-1.spindle-seat qsm-1.cassette-face frame-at :offset qsm-tcp-offset :as qsm-tcp   ( interface interface -- )
 
-\ The configurations (cad-core-028 ruling OQ5, the sheet-set shape): the reference is the QSM cassette in the receiver and
-\ the centre on Z2 (`centre`); each other variant is named by what it changes from it — the die head on Z2 (`die-head`), a
-\ grinder cassette in the receiver (`large-wheel-grinder`, `small-tool-grinder`, §6.2.2). Each builds on a kernel budget of its own (ruling
-\ OQ3). Each cassette owns its frame from its spindle to the common TCP (§5.8): equal to the carrier's `tcp` where it sits.
-variant :as centre                                                         ( -- )
+variant :as two-plane                                                      ( -- )
+qsm-cassette instance :as qsm-1                                            ( part -- instance )
+qsm-1.register carrier-1.receiver-register mate :as qsm-registered         ( interface interface -- )
+qsm-1.cassette-face carrier-1.receiver-face mate :as qsm-seated            ( interface interface -- )
+qsm-1.spindle-seat qsm-1.cassette-face frame-at :offset qsm-tcp-offset :as qsm-tcp   ( interface interface -- )
+
+variant :as direct-mount                                                   ( -- )
 qsm-cassette instance :as qsm-1                                            ( part -- instance )
 qsm-1.register carrier-1.receiver-register mate :as qsm-registered         ( interface interface -- )
 qsm-1.cassette-face carrier-1.receiver-face mate :as qsm-seated            ( interface interface -- )
@@ -125,23 +226,35 @@ rear-carriage-1.tongue-side bed-1.rear-way-side mate :as z2-on-rail        ( int
 
 \ §3.3 the rear carriage's cassettes are alternatives in its vertical seat (T7.4 step 4): a centre, a die head; the centre in
 \ every configuration but `die-head`.
-variant :as centre                                                         ( -- )
+variant :as huron                                                          ( -- )
 rear-centre instance :as rear-cassette-1                                   ( part -- instance )
-rear-cassette-1.seat rear-carriage-1.cassette-seat mate :as rear-cassette-seated  ( interface interface -- )
-rear-cassette-1.clamps rear-carriage-1.cassette-clamps mate :as rear-cassette-clamped  ( interface interface -- )
-rear-cassette-1.tool-body rear-cassette-1.tool-face frame-at :as z2-tool       ( interface interface -- )
+rear-cassette-1.seat rear-carriage-1.cassette-seat mate :as rear-cassette-seated ( interface interface -- )
+rear-cassette-1.clamps rear-carriage-1.cassette-clamps mate :as rear-cassette-clamped ( interface interface -- )
+rear-cassette-1.tool-body rear-cassette-1.tool-face frame-at :as z2-tool   ( interface interface -- )
+
+variant :as two-plane                                                      ( -- )
+rear-centre instance :as rear-cassette-1                                   ( part -- instance )
+rear-cassette-1.seat rear-carriage-1.cassette-seat mate :as rear-cassette-seated ( interface interface -- )
+rear-cassette-1.clamps rear-carriage-1.cassette-clamps mate :as rear-cassette-clamped ( interface interface -- )
+rear-cassette-1.tool-body rear-cassette-1.tool-face frame-at :as z2-tool   ( interface interface -- )
+
+variant :as direct-mount                                                   ( -- )
+rear-centre instance :as rear-cassette-1                                   ( part -- instance )
+rear-cassette-1.seat rear-carriage-1.cassette-seat mate :as rear-cassette-seated ( interface interface -- )
+rear-cassette-1.clamps rear-carriage-1.cassette-clamps mate :as rear-cassette-clamped ( interface interface -- )
+rear-cassette-1.tool-body rear-cassette-1.tool-face frame-at :as z2-tool   ( interface interface -- )
 
 variant :as large-wheel-grinder                                            ( -- )
 rear-centre instance :as rear-cassette-1                                   ( part -- instance )
-rear-cassette-1.seat rear-carriage-1.cassette-seat mate :as rear-cassette-seated  ( interface interface -- )
-rear-cassette-1.clamps rear-carriage-1.cassette-clamps mate :as rear-cassette-clamped  ( interface interface -- )
-rear-cassette-1.tool-body rear-cassette-1.tool-face frame-at :as z2-tool       ( interface interface -- )
+rear-cassette-1.seat rear-carriage-1.cassette-seat mate :as rear-cassette-seated ( interface interface -- )
+rear-cassette-1.clamps rear-carriage-1.cassette-clamps mate :as rear-cassette-clamped ( interface interface -- )
+rear-cassette-1.tool-body rear-cassette-1.tool-face frame-at :as z2-tool   ( interface interface -- )
 
-variant :as small-tool-grinder                                            ( -- )
+variant :as small-tool-grinder                                             ( -- )
 rear-centre instance :as rear-cassette-1                                   ( part -- instance )
-rear-cassette-1.seat rear-carriage-1.cassette-seat mate :as rear-cassette-seated  ( interface interface -- )
-rear-cassette-1.clamps rear-carriage-1.cassette-clamps mate :as rear-cassette-clamped  ( interface interface -- )
-rear-cassette-1.tool-body rear-cassette-1.tool-face frame-at :as z2-tool       ( interface interface -- )
+rear-cassette-1.seat rear-carriage-1.cassette-seat mate :as rear-cassette-seated ( interface interface -- )
+rear-cassette-1.clamps rear-carriage-1.cassette-clamps mate :as rear-cassette-clamped ( interface interface -- )
+rear-cassette-1.tool-body rear-cassette-1.tool-face frame-at :as z2-tool   ( interface interface -- )
 
 variant :as die-head                                                       ( -- )
 rear-die-head instance :as rear-cassette-1                                 ( part -- instance )
@@ -156,8 +269,8 @@ rear-cassette-1.tool-body rear-cassette-1.tool-face frame-at :as z2-tool       (
 \ face's normal, which points into the carrier: in its variant's block above) — one point where the cassette sits.
 carrier-1.receiver-register carrier-1.receiver-face frame-at :offset tcp-gauge-length :as tcp          ( interface interface -- )
 \ §5.8 "the common TCP should lie at, or close to, the intersection of the articulation axes": the articulation's axes
-\ as frames at their pivots (the tilt's on the swivel face; the table's on its seat), the spindle's centre line (M5).
-huron-base-1.tilt-axis huron-base-1.swivel-face frame-at :as tilt                                       ( interface interface -- )
+\ as frames at their pivots (the tilt's on the swivel face, in its mode's block above; the table's on its seat), the
+\ spindle's centre line (M5).
 table-1.pivot-nose table-1.table-seat frame-at :as table                                                ( interface interface -- )
 spindle-1.bearing-front spindle-1.flange-back frame-at :as spindle-centre                               ( interface interface -- )
 \ §5.9.2 "articulation shall not place the motor and gearbox centre of gravity unnecessarily outside the support polygon

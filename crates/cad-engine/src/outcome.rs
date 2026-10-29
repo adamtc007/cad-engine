@@ -366,6 +366,9 @@ pub struct AssemblyFacts {
 pub struct TravelFacts {
     pub instance: String,
     pub at: f64,
+    /// The unit `at` is in, the freedom's (cad-core-029 ruling OQ3): `deg`
+    /// about a turn, `mm` along a slide.
+    pub unit: String,
     pub interferes: Vec<(String, String)>,
     pub not_swept: Option<String>,
     /// What the freedom carries (the instance and each beyond it), the mass
