@@ -659,7 +659,9 @@ fn emit_drawing(w: &mut String, d: &Drawing, source: &[&str]) {
         emitln!(w, "mk = []");
         emitln!(w, "def on_sheet(v, dx, dy):");
         emitln!(w, "    x, y = float(v.X), float(v.Y)");
-        emitln!(w, "    for g in v.InList:");
+        // a view's InList names its group once a link: twice for a group's
+        // item (cad-core-029-R5: the finish was put off the page)
+        emitln!(w, "    for g in {{g.Name: g for g in v.InList}}.values():");
         emitln!(w, "        if g.isDerivedFrom('TechDraw::DrawProjGroup'):");
         emitln!(w, "            x, y = x + float(g.X), y + float(g.Y)");
         emitln!(w, "    s = float(v.getScale())");
@@ -702,13 +704,27 @@ fn emit_drawing(w: &mut String, d: &Drawing, source: &[&str]) {
                 );
                 emitln!(w, "mk_.Text = {}", py_str(&m.text));
                 emitln!(w, "doc.getObject('{}').addView(mk_)", m.page);
-                emitln!(w, "mk_.X = {x:?}");
+                // the kernel centres an annotation on its X: its first
+                // line's start at :at, half its width to the right
+                emitln!(
+                    w,
+                    "mk_dx = {NOTE_ADVANCE} * float(mk_.TextSize) * {} / 2",
+                    m.text.chars().count()
+                );
+                emitln!(w, "mk_.X = {x:?} + mk_dx");
                 emitln!(w, "mk_.Y = {y:?}");
             }
         }
-        emitln!(w, "mk.append(('{}', mk_))", m.name);
+        if m.shape != MarkShape::Note {
+            emitln!(w, "mk_dx = 0.0");
+        }
+        emitln!(w, "mk.append(('{}', mk_, mk_dx))", m.name);
     }
 }
+
+/// A character's advance in the kernel's drawing font (osifont), as a part
+/// of its size: measured off a rendered note (cad-core-029-R5).
+const NOTE_ADVANCE: f64 = 0.58;
 
 /// How far a datum's frame stands above the triangle on its face, in the
 /// view's coordinates.
@@ -805,10 +821,15 @@ for k, t in tb:
 /// A drawing's marks' report (T7.5), written only where there are marks so
 /// that a script without one is the script it was: each one's state, where
 /// it stands and its text.
-const MARK_REPORT: &str = r#"for k, m in mk:
+const MARK_REPORT: &str = r#"for k, m, dx in mk:
     bad = [s for s in m.State if s in ("Invalid", "Error", "Touched")]
     R(f"drawing.{k}.state", "|".join(bad) or "ok")
-    R(f"mark.{k}.at", f"{float(m.X):.4f},{float(m.Y):.4f}")
+    R(f"mark.{k}.at", f"{float(m.X) - dx:.4f},{float(m.Y):.4f}")
+    pg = [p for p in m.InList if p.isDerivedFrom("TechDraw::DrawPage")]
+    if pg and not m.isDerivedFrom("TechDraw::DrawViewBalloon"):
+        t = pg[0].Template
+        x, y = float(m.X), float(m.Y)
+        R(f"mark.{k}.on-page", x - dx >= 0 and x + dx <= float(t.Width) and 0 <= y <= float(t.Height))
     t = getattr(m, "Text", "")
     R(f"mark.{k}.text", "|".join(t) if isinstance(t, list) else str(t))
 "#;

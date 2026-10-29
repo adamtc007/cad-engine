@@ -1505,6 +1505,19 @@ pub(crate) fn marks_read_back(
 ) -> Vec<Failure> {
     use cad_lower::api::drawing::MarkShape;
     let mut out = Vec::new();
+    // each mark on its page, where the kernel reports it (cad-core-029-R5:
+    // a finish was put off the page, a note ran off its left edge)
+    for m in &d.marks {
+        if r.get(&format!("mark.{}.on-page", m.name))
+            .map(String::as_str)
+            == Some("False")
+        {
+            out.push(Failure::Drawing {
+                label: m.name.clone(),
+                state: "off its page".to_owned(),
+            });
+        }
+    }
     for m in d.marks.iter().filter(|m| m.shape != MarkShape::Finish) {
         let text = r
             .get(&format!("mark.{}.text", m.name))

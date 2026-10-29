@@ -487,7 +487,13 @@ fn the_babbitt_shell_is_a_pressed_lined_bearing_with_its_bond_noted() {
     // each mark on the board (its text read back from the kernel: a failure
     // above if it were not)
     let t = o.outline("babbitt-shell").unwrap();
-    for n in ["datum-a", "ground-a", "bore-finish", "bond-note"] {
+    for n in [
+        "datum-a",
+        "ground-a",
+        "bore-finish",
+        "bond-note",
+        "bond-test-note",
+    ] {
         assert!(t.text(n).is_some(), "{n}");
     }
 }
@@ -1600,4 +1606,32 @@ fn the_gearboxs_nine_ratios_are_the_briefs_progression_from_the_layouts_lets() {
         assert!((at / rpm - 1.0).abs() < 0.04, "{at} for {rpm}: {nine:?}");
     }
     assert!(nine[8] / nine[0] > 40.0, "{nine:?}");
+}
+
+/// The balloon crowding (T7.5, cad-core-029-R5; the V&S balloon row): on
+/// each GA, no two bubbles in one view nearer than a bubble's clearance on
+/// the sheet (15 mm; the views at 1:15), where the saddle stack's shared
+/// the one place before; each tip still on its instance's edge.
+#[test]
+fn the_gas_bubbles_stand_clear_of_each_other() {
+    let path = Path::new("../../examples").join("toolroom-lathe/toolroom-lathe.cad");
+    let out = Path::new("target/engine-out/toolroom/ga-bubbles");
+    let _ = std::fs::remove_dir_all(out);
+    let o = build_file(&path, out);
+    assert!(o.failures().is_empty(), "{:?}", o.failures());
+    for (name, v) in o.variants() {
+        let a = v.assembly().expect("the variant's facts");
+        for (i, p) in a.balloons.iter().enumerate() {
+            assert!(p.edge.is_some(), "{name}: {p:?}");
+            for q in a.balloons.iter().skip(i + 1).filter(|q| q.view == p.view) {
+                let d = (p.bubble[0] - q.bubble[0]).hypot(p.bubble[1] - q.bubble[1]) / 15.0;
+                assert!(
+                    d >= 15.0 - 1e-6,
+                    "{name}: {} and {} {d:.1} mm apart",
+                    p.name,
+                    q.name
+                );
+            }
+        }
+    }
 }

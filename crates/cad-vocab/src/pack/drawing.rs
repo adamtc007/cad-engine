@@ -938,6 +938,8 @@ impl Machine<'_> {
         let Some(oracle) = self.oracle else {
             return;
         };
+        // the bubbles placed so far, by view, in the view's coordinates
+        let mut placed: Vec<(cad_board::api::drawing::ViewId, [f64; 2])> = Vec::new();
         for (drawn, loc) in std::mem::take(&mut self.assembly_drawn) {
             let view = match drawn {
                 AssemblyDrawn::Balloon(id) => self.board.get(id).map(Balloon::view),
@@ -999,6 +1001,12 @@ impl Machine<'_> {
                         );
                         continue;
                     }
+                    let bubble = clear_of(
+                        bubble,
+                        BUBBLE_CLEAR / v.scale(),
+                        placed.iter().filter(|(w, _)| *w == view).map(|(_, p)| *p),
+                    );
+                    placed.push((view, bubble));
                     if let Err(err) = self
                         .board
                         .record_fact(id, BalloonFact::Placed { tip, bubble, edge })
@@ -1416,4 +1424,31 @@ fn datum_letter(text: &str) -> Result<(), String> {
             "a datum's letter is one capital, not I, O or Q (ISO 5459), and \"{text}\" is not"
         )),
     }
+}
+
+/// How far apart two bubbles in a view stand on the sheet, at least: a
+/// bubble's width and a little (cad-core-029-R5, the balloon crowding).
+const BUBBLE_CLEAR: f64 = 15.0;
+
+/// A bubble moved up its view by `clear` until it is `clear` from every one
+/// placed before it there (in source order), its tip where it was: balloons
+/// on instances that share a place no longer lie on one another.
+fn clear_of(
+    mut bubble: [f64; 2],
+    clear: f64,
+    before: impl Iterator<Item = [f64; 2]> + Clone,
+) -> [f64; 2] {
+    let near = |b: [f64; 2], o: [f64; 2]| {
+        let (dx, dy) = (b[0] - o[0], b[1] - o[1]);
+        dx.hypot(dy) < clear - 1e-9
+    };
+    // a bubble before it holds it back two steps at most (it spans two
+    // clearances), so twice as many steps as bubbles clear them all
+    for _ in 0..=before.clone().count().saturating_mul(2) {
+        if !before.clone().any(|o| near(bubble, o)) {
+            break;
+        }
+        bubble[1] += clear;
+    }
+    bubble
 }
