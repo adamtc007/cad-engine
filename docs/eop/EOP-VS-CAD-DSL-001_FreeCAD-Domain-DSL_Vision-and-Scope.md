@@ -391,6 +391,31 @@ The end state is a centre lathe designed top-down: assembly intent, with its req
 
 Volume runs (large parts, many features, fuzzed sources) happen only at a tranche exit, never inline.
 
+## Coverage: how completeness is measured here (ruled 2026-10-29)
+
+**The owner's framing:** BPMN and CAD are "the same but different — BPMN is a fairly well-defined, much smaller domain; CAD is also well-defined, but larger." The method is the same in both programmes (a small lexicon, every move legal before the kernel or oracle is asked, a generator for what the hand corpus did not think of, typed refusals, named gaps); the *measure of completeness* is not, and this section says why and what it is here.
+
+**BPMN is a closed domain.** Its element set is the standard's, its profile is Camunda's, its oracle is a running Camunda; "complete" has a denominator (67 elements, each a row of its Appendix C) and the generator walks a finite space under ruled ceilings. Coverage *is* the ledger, and the number (same / refused by design / difference) is the claim.
+
+**CAD is well-defined but open.** There is no finite element set: geometry is unbounded, and what a draughtsman needs is set by the design in hand and by conventions, not by an enumerable spec. "Complete" therefore has no natural denominator and is measured four ways, because no one of them is the whole:
+
+1. **The proving design, drawn whole** — binary: the toolroom lathe (EOP-VS-TOOLROOM-LATHE-001) from its brief to its sheet set, every `tbd` gone, every mate solved or verified, mobility and interference and mass as facts. (The generic lathe of T6 was the first instance; it stays as the regression corpus.)
+2. **The conventions committed to** — each a row met or a row named in the Law 8 table. The commitment, as of T7:
+
+| Area | Said by the lexicon (at the T7 exit) | Named as not said |
+|---|---|---|
+| Views (ISO 128; ISO 7200 title block; ISO 7573 parts list; ISO 5455 scales) | third-angle orthographic views, sections, balloons, sheet numbers, the parts list, scales | first-angle, auxiliary views, detail views, half and broken sections; hatching under the GUI renderer (Appendix A trap) |
+| Dimensioning (ISO 129; ISO 286 fits) | linear and projected distances, Ø, angles, thread callouts; fits as nominals | radii and chamfer callouts; tolerance values on dimensions; GD&T frames (ISO 1101) |
+| Datums and finish (ISO 5459; ISO 1302) | `datum-mark` A/B/C, `finish` (Ra or "ground") — T7.5 | datum targets, composite frames; texture beyond Ra |
+| Modelling | sketch lines, arcs, circles, rectangles and the turned primitives; pad, pocket, revolve, groove, holes, linear and polar patterns, fillet, chamfer; STEP import and adopt; taper and thread as kinds (form never modelled) | splines, sweep, loft, shell, draft, mirror, sheet metal, surfacing; tooth and thread form (ruled never) |
+| Assembly | every standard joint (fixed, revolute, slider, cylindrical, planar, pressed) and the coupling rows (helical, belt, gear); locked freedoms; travel ranges; interference at rest and swept; mass, centre of mass and the support polygon; TCP frames; variants | pin-slot and ball joints; springs and stiffness; motion studies; flexible sub-assemblies |
+
+   Roughly: most of the assembly conventions a machine needs, about two thirds of the ISO drawing conventions, about a third of a general CAD feature menu — the gaps concentrated in annotation (tolerance, GD&T) and free-form geometry, which are a drawing standard's and a kernel profile's hard parts, not a lexicon's.
+3. **The moves exercised** — Appendix G, the coverage census (generated): for every word its uses in the corpora, the kinds and slots it has been used with, and for the joint reader every (kind, kind) pair that has ever had a mate. A word under three uses or a kind pair with none is an untested move by definition; the list only shrinks, and the tier-3 generator is pointed at it. The combinations are where untested moves hide: a word proved on a pad is not proved on a revolve; a mate proved journal-in-bore is not proved taper-in-taper under a lock.
+4. **The kernel's agreement** — with the board's predictions (the register: steps predicted of total, contradictions), with itself over builds (conformance, byte-stable), and across substrates (Appendix B's profile per kernel; the differential at T5).
+
+A claim of coverage in the README names which of the four it is making. None of them is "all CAD functions": the lexicon grows to what a design needs said, and this section's second table is the record of what it has chosen not to say.
+
 ## Testing and gates
 
 Every word lands red then green, with small tests that assert facts, not file contents.
