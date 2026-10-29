@@ -20,6 +20,16 @@ use crate::types::{Count, Loc, Terminator, Ty};
 
 use crate::check::*;
 
+/// How far a groove's profile turned about its axis reaches: the world axis
+/// it lies along, its span there, where the axis crosses the plane square to
+/// it, and how far out the profile reaches.
+pub(crate) struct GrooveReach {
+    axis: usize,
+    span: (f64, f64),
+    centre: (f64, f64),
+    out: f64,
+}
+
 impl Machine<'_> {
     pub(crate) fn pad(
         &mut self,
@@ -100,6 +110,19 @@ impl Machine<'_> {
     /// profile turns through, as far out as the profile reaches; a box
     /// over-approximates the ring, so a cut near it is the kernel's to say.
     pub(crate) fn groove_footprint(&self, sketch: NodeId, axis: TurnAxis) -> Option<Footprint> {
+        let r = self.groove_reach(sketch, axis)?;
+        Footprint::new(
+            r.axis,
+            r.span,
+            vec![Region::Circle {
+                centre: r.centre,
+                d: 2.0 * r.out,
+            }],
+        )
+    }
+
+    /// The reach of a groove's profile turned about its axis.
+    pub(crate) fn groove_reach(&self, sketch: NodeId, axis: TurnAxis) -> Option<GrooveReach> {
         let frame = self.board.frame(sketch)?;
         let elements = self.board.elements(sketch);
         let mut along = (f64::INFINITY, f64::NEG_INFINITY);
@@ -138,14 +161,12 @@ impl Machine<'_> {
         };
         let sign = dir.get(world).copied()?.signum();
         let (s0, s1) = (start + sign * along.0, start + sign * along.1);
-        Footprint::new(
-            world,
-            (s0.min(s1), s0.max(s1)),
-            vec![Region::Circle {
-                centre: (*c0, *c1),
-                d: 2.0 * out,
-            }],
-        )
+        Some(GrooveReach {
+            axis: world,
+            span: (s0.min(s1), s0.max(s1)),
+            centre: (*c0, *c1),
+            out,
+        })
     }
 
     pub(crate) fn blind_depth(&mut self, e: &Entry, args: &[Slot], loc: Loc) -> Option<Vec<Value>> {
@@ -1462,6 +1483,24 @@ impl Machine<'_> {
                 loc,
             );
             return None;
+        }
+        // a groove whose section ends level with a face of the solid it cuts
+        // (a blind socket's mouth on the face it enters): built, but the
+        // kernel's faces there are not byte-stable (Appendix A, cad-core-026
+        // finding 2), so it is said where it is written
+        if kind == FeatureKind::Groove
+            && let (Some(t), Some(axis)) = (tip, turn)
+            && let Some(r) = self.groove_reach(sketch, axis)
+            && let Some(at) = self.face_at_end(t, r.axis, r.span, r.centre, r.out)
+        {
+            self.problem(
+                ProblemKind::SectionOnFace {
+                    name: name.clone(),
+                    axis: ["x", "y", "z"].get(r.axis).copied().unwrap_or("?"),
+                    at: format!("{at}"),
+                },
+                loc,
+            );
         }
         let id = self.board.add_feature(name.clone(), kind);
         let linked = tip

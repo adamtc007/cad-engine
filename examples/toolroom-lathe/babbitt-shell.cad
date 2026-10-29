@@ -1,0 +1,34 @@
+\ The spindle's plain bearing shell (T7.5 step 5, cad-core-029-R4; brief §3.1 "plain-bearing spindle", T7.1's ruling on
+\ cad-core-025-R2 OQ1(c)): a steel shell lined with Babbitt, its back Ø76 p6 pressed in the headstock's line-bored bore
+\ (H7), its bore the spindle's Ø60 H7 bearing, 40 long in the cheek, a flange 8 thick outside it whose back seats on the
+\ cheek's face and whose face is the shell's end — the nose shell's the spindle's thrust face. One part, two instances:
+\ the tail shell is the nose shell turned end for end. Frame: the axis along x, the flange's face at x 0.
+library "brief.cad"                                                 ( -- )
+library "lacking.cad"                                               ( -- )
+steel-density density                                               ( density -- )
+xy sketch profile :at 0 mm                                          ( plane -- sketch )
+  origin babbitt-flange-dia shoulder :as end-face                   ( point2 d -- point2 )
+  babbitt-flange journal :as flange-rim                             ( point2 length -- point2 )
+  babbitt-shell-od shoulder :as flange-back                         ( point2 d -- point2 )
+  40 mm journal :as back                                            ( point2 length -- point2 )
+  Ø0 mm shoulder :as inner-end                                      ( point2 d -- point2 )
+  origin line :as axis                                              ( point2 point2 -- )
+end-sketch                                                          ( sketch -- )
+profile revolve :about x :as shell                                  ( sketch -- solid )
+shell.end-face face-of sketch lining :at 0 mm                       ( faces -- sketch )
+  origin spindle-bearing-dia circle                                 ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+lining through pocket :as bored                                     ( sketch terminator -- solid )
+bored walls-of expose :kind bore :nominal spindle-bearing-dia :fit H7 :as bearing        ( faces -- interface )
+shell.back face-of expose :kind journal :nominal babbitt-shell-od :fit p6 :as back      ( faces -- interface )
+shell.flange-back face-of expose :kind shoulder :nominal babbitt-flange-dia :as seat    ( faces -- interface )
+shell.end-face face-of expose :kind face :as end-face                                     ( faces -- interface )
+
+\ The sheet: the shell's back and its bore ground and turned; the lining's bond (§3.1; ISO 4381 the tin-based alloy,
+\ ISO 4386-1 the bond's ultrasonic test).
+sheet :size A4 :title "Babbitt shell" :number "TL-BS-001" :revision "-" :date "2026-10-29" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+bored drawing views :from front right :scale 1:1 :at 100 mm 150 mm :as sheet-views                                     ( solid sheet -- views )
+shell.back face-of sheet-views front-of datum-mark :letter "A" :at 0 mm -55 mm :as datum-a                              ( site view -- )
+shell.back face-of sheet-views front-of finish :surface "ground" :at 30 mm -55 mm :as ground-a                          ( site view -- )
+bored walls-of sheet-views front-of finish :surface "Ra 0.8" :at 30 mm 0 mm :as bore-finish                             ( site view -- )
+drawing note :text "Lining: tin-based Babbitt to ISO 4381, cast and bonded to the steel shell; bond tested to ISO 4386-1 before the bore is finished" :at 20 mm 40 mm :as bond-note  ( sheet -- )

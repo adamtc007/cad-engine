@@ -205,6 +205,10 @@ pub cad_vocab::api::check::ProblemKind::RefersTo::expected: &'static str
 pub cad_vocab::api::check::ProblemKind::RefersTo::name: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::RefersTo::word: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::ReservedName(alloc::string::String)
+pub cad_vocab::api::check::ProblemKind::SectionOnFace
+pub cad_vocab::api::check::ProblemKind::SectionOnFace::at: alloc::string::String
+pub cad_vocab::api::check::ProblemKind::SectionOnFace::axis: &'static str
+pub cad_vocab::api::check::ProblemKind::SectionOnFace::name: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::SectionPlane
 pub cad_vocab::api::check::ProblemKind::SectionPlane::detail: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::SectionPlane::section: alloc::string::String

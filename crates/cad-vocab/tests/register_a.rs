@@ -89,7 +89,10 @@ fn reg_a1_holds_on_the_half_nut_and_nowhere_past_its_condition() {
 fn reg_a2_the_bolt_holes_through_the_bored_block_are_predicted() {
     for ex in ["feed-bearing-block.cad", "feed-half-nut.cad"] {
         let r = example(ex);
-        assert!(r.is_clean(), "{ex}: {:?}", r.problems());
+        // T7.5 step 5 (cad-core-029-R4): each block's bore is turned flush
+        // with its end face, so W0006 says so (a warning, nothing else)
+        let said: Vec<&str> = r.problems().iter().map(|p| p.kind.code()).collect();
+        assert_eq!(said, ["W0006"], "{ex}: {:?}", r.problems());
         assert_eq!(predicted(&r, "bolted"), (18, 27, 11, 21, 1, 5), "{ex}");
     }
 }

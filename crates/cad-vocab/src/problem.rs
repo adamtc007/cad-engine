@@ -459,6 +459,13 @@ pub enum ProblemKind {
         at: String,
         margin: String,
     },
+    /// A groove's section ending level with a face of the solid it cuts
+    /// (T7.5 step 5; the Law 8 row of cad-core-026 finding 2): a warning.
+    SectionOnFace {
+        name: String,
+        axis: &'static str,
+        at: String,
+    },
 }
 
 /// A mate or a ground refused, as a problem: what was refused (`mate
@@ -560,6 +567,7 @@ impl ProblemKind {
             ProblemKind::LongDefinition { .. } => "W0003",
             ProblemKind::LibraryWarnings { .. } => "W0004",
             ProblemKind::SupportMargin { .. } => "W0005",
+            ProblemKind::SectionOnFace { .. } => "W0006",
             // the checker's red pencil: a warning, its own letter
             ProblemKind::OffSheet { .. } => "C0089",
             ProblemKind::Mate { code, .. } => code,
@@ -579,6 +587,7 @@ impl ProblemKind {
             ProblemKind::LongDefinition { .. }
             | ProblemKind::LibraryWarnings { .. }
             | ProblemKind::SupportMargin { .. }
+            | ProblemKind::SectionOnFace { .. }
             | ProblemKind::Unpredicted { .. }
             | ProblemKind::NearDuplicate { .. } => DiagnosticSeverity::Warning,
             // not an error: the word waits for the kernel to say what the word before it made
@@ -864,6 +873,9 @@ impl ProblemKind {
                 margin,
             } => format!(
                 "what `{instance}` carries stands with its centre of gravity {margin} mm outside the support polygon at {at} (brief §5.9.2): a warning, not a refusal"
+            ),
+            ProblemKind::SectionOnFace { name, axis, at } => format!(
+                "the section of `{name}` ends on a face of the solid it cuts, at {axis} {at} mm: built, but the kernel's faces there are not byte-stable run to run (Appendix A); run the section 1 mm past the face"
             ),
             ProblemKind::NestedDefinition => "definitions do not nest".to_owned(),
             ProblemKind::StrayDefinitionEnd => "`;` with no definition open".to_owned(),

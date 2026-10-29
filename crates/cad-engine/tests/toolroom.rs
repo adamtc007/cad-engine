@@ -36,11 +36,13 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
     // made parts, the spindle's drive pulley a tbd pressed on its journal;
     // T7.2 step 4 (cad-core-026): the saddle, the cross-slide, the rotary
     // table and the flush table (its own plate, A12) made too: 19 instances
-    // (the huron variant: no common holder)
-    assert_eq!((a.dof.instances, a.dof.grounded), (18, 1));
+    // (the huron variant: no common holder); T7.5 step 5 (cad-core-029-R4):
+    // the two Babbitt shells pressed in the headstock's bore, 20
+    assert_eq!((a.dof.instances, a.dof.grounded), (20, 1));
     // removed: T7.1's 90, the locks (S3c) 92; the flush table fixed on the
-    // table's top, the table locked by its quartering index: 98, mobility 10
-    assert_eq!((a.dof.removed, a.dof.mobility), (92, 10));
+    // table's top, the table locked by its quartering index: 98, mobility 10;
+    // the shells fixed, 6 each: 104, the mobility the same
+    assert_eq!((a.dof.removed, a.dof.mobility), (104, 10));
     let one = |n: &str| {
         a.dof
             .each
@@ -165,7 +167,7 @@ fn the_toolroom_structure_builds_partial_with_its_freedoms_over_envelopes() {
         bill(direct).contains(&"common-holder".to_owned())
             && !bill(direct).contains(&"huron-base".to_owned())
     );
-    assert_eq!(direct.assembly().unwrap().dof.instances, 17);
+    assert_eq!(direct.assembly().unwrap().dof.instances, 19);
     // Z1 swept over its travel (M4, T7.2): built at both ends, all the
     // saddle carries moved with it, the interference read at each
     let ends: Vec<(&str, f64)> = a
@@ -447,11 +449,11 @@ fn the_headstocks_cheek_is_flush_and_its_bearing_bored_from_the_base() {
     assert!(o.failures().is_empty(), "{:?}", o.failures());
     let face = |n: &str| o.interfaces().iter().find(|i| i.name == n).unwrap();
     assert!(
-        face("spindle-bearing").resolved,
+        face("shell-bore").resolved,
         "{}",
-        face("spindle-bearing").resolution
+        face("shell-bore").resolution
     );
-    let thrust = face("thrust-face");
+    let thrust = face("nose-face");
     assert!(
         thrust.resolved && thrust.resolution.contains("merged"),
         "{}",
@@ -462,6 +464,31 @@ fn the_headstocks_cheek_is_flush_and_its_bearing_bored_from_the_base() {
     let first = text.lines().next().unwrap();
     for fact in ["origin=150,100,160", "u=1,0,0"] {
         assert!(first.contains(fact), "{fact} in {first}");
+    }
+}
+
+/// T7.5 step 5 (cad-core-029-R4): the Babbitt shell, one part pressed in
+/// each cheek: its back Ø76 p6 for the line-bored H7 bore, its bore Ø60 H7
+/// for the spindle's g6 journals, its flange's back the seat on the cheek and
+/// its end the thrust face; its sheet marks the back as datum A, ground, the
+/// bore's roughness, and the lining's bond in a note, each read back.
+#[test]
+fn the_babbitt_shell_is_a_pressed_lined_bearing_with_its_bond_noted() {
+    let path = Path::new("../../examples").join("toolroom-lathe/babbitt-shell.cad");
+    let out = Path::new("target/engine-out/toolroom/babbitt-shell");
+    let _ = std::fs::remove_dir_all(out);
+    let o = build_file(&path, out);
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    assert!(o.failures().is_empty(), "{:?}", o.failures());
+    for n in ["bearing", "back", "seat", "end-face"] {
+        let i = o.interfaces().iter().find(|i| i.name == n).unwrap();
+        assert!(i.resolved, "{n}: {}", i.resolution);
+    }
+    // each mark on the board (its text read back from the kernel: a failure
+    // above if it were not)
+    let t = o.outline("babbitt-shell").unwrap();
+    for n in ["datum-a", "ground-a", "bore-finish", "bond-note"] {
+        assert!(t.text(n).is_some(), "{n}");
     }
 }
 
@@ -530,7 +557,54 @@ fn the_three_are_mated_at_the_briefs_centre_height(o: &Outcome, file: &str) {
     let centre = |k: usize| (b.min[k] + b.max[k]) / 2.0;
     assert!((centre(1) - 100.0).abs() < 1e-6, "{file}: {b:?}");
     assert!((centre(2) - 360.0).abs() < 1e-6, "{file}: {b:?}");
-    let three = ["bed-1", "headstock-1", "spindle-1"];
+    // T7.5 step 5 (cad-core-029-R4; T7.1's ruling on cad-core-025-R2
+    // OQ1(c)): a Babbitt shell pressed in each cheek of the line-bored bore
+    // and seated by its flange (fixed, placed along the axis by the face);
+    // the spindle runs in the nose shell on its end, the rear journal in the
+    // tail shell verified — the loop through the headstock
+    for n in ["tail-shell-1", "nose-shell-1"] {
+        assert_eq!(one(n), (0, Vec::new()), "{file}: {n}");
+    }
+    for n in [
+        "tail-shell-pressed",
+        "tail-shell-seated",
+        "nose-shell-pressed",
+        "nose-shell-seated",
+        "spindle-in-bearing",
+        "spindle-thrust",
+    ] {
+        assert_eq!(state(n), "solved", "{file}: {n}");
+    }
+    let shell = |n: &str| {
+        o.instances()
+            .iter()
+            .find(|i| i.name == n)
+            .unwrap()
+            .bbox
+            .unwrap()
+    };
+    // the tail shell's back in the tail cheek (x 0 to 40), its flange outside
+    // (−8); the nose shell's in the nose cheek (260 to 300), flange to 308
+    let (t, s) = (shell("tail-shell-1"), shell("nose-shell-1"));
+    for (got, want) in [
+        (t.min[0], -8.0),
+        (t.max[0], 40.0),
+        (s.min[0], 260.0),
+        (s.max[0], 308.0),
+    ] {
+        assert!((got - want).abs() < 1e-6, "{file}: {t:?} {s:?}");
+    }
+    assert!(
+        (b.max[0] - 334.0).abs() < 1e-6,
+        "{file}: the spindle on the shell's end: {b:?}"
+    );
+    let three = [
+        "bed-1",
+        "headstock-1",
+        "spindle-1",
+        "tail-shell-1",
+        "nose-shell-1",
+    ];
     let hits: Vec<_> = a
         .interference
         .iter()
@@ -1139,6 +1213,8 @@ fn the_whole_machines_mass_and_the_margins_are_numbers_per_position() {
     let _ = std::fs::remove_dir_all(out);
     let o = build_file(&path, out);
     assert_ne!(o.status(), Status::Failed, "{:?}", o.failures());
+    // T7.5 step 5: each whole 0.5505 kg more, the two Babbitt shells less
+    // the headstock's bore grown from Ø60 to their Ø76 backs
     // (variant, whole kg, Z1's kg and margins at 300 and 900, the tilt (what
     // turns, its kg and margin at both ends; none in direct-mount), Z2's kg and
     // margins at 600 and 950)
@@ -1153,42 +1229,42 @@ fn the_whole_machines_mass_and_the_margins_are_numbers_per_position() {
     let want: [Row; 6] = [
         (
             "huron",
-            380.3281,
+            380.8786,
             (137.1747, 77.5739, 44.2919),
             Some(("huron-output-1", 33.9942, -63.0673)),
             z2,
         ),
         (
             "two-plane",
-            412.1087,
+            412.6592,
             (168.9553, 66.8312, 33.5492),
             Some(("huron-swivel-1", 65.7748, -49.7905)),
             z2,
         ),
         (
             "direct-mount",
-            369.9410,
+            370.4915,
             (126.7876, 76.3878, 43.1058),
             None,
             z2,
         ),
         (
             "die-head",
-            379.9835,
+            380.5340,
             (137.1747, 77.5739, 44.2919),
             Some(("huron-output-1", 33.9942, -63.0673)),
             (35.0754, 39.0943, 19.6798),
         ),
         (
             "large-wheel-grinder",
-            384.1697,
+            384.7202,
             (141.0163, 72.0128, 38.7308),
             Some(("huron-output-1", 37.8358, -76.0115)),
             z2,
         ),
         (
             "small-tool-grinder",
-            381.4846,
+            382.0351,
             (138.3312, 76.5420, 43.2600),
             Some(("huron-output-1", 35.1507, -64.5898)),
             z2,
@@ -1352,8 +1428,8 @@ fn the_machine_whole_is_six_configurations_naming_the_briefs_freedoms() {
         "main-drive-1 along y, along z, about x [3]",
         "saddle-1 along x [1]",
         "rear-carriage-1 along x [1]",
-        "spindle-1 about x [1]",
         "cross-slide-1 along y [1]",
+        "spindle-1 about x [1]",
         "table-1 about z, locked at 0 deg [0]",
     ];
     let qsm = [

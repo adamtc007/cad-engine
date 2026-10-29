@@ -8,6 +8,7 @@
 \ centre (150 up the fused face, not 160: cad-core-025-R2 finding 1).
 library "brief.cad"                                                 ( -- )
 library "../shop.cad"
+library "lacking.cad"                                               ( -- )
 steel-density density                                               ( density -- )
 xy sketch base-outline :at 0 mm                                     ( plane -- sketch )
   origin 300 mm 200 mm rect                                         ( point2 w h -- )
@@ -29,22 +30,24 @@ xy sketch rear-wall-outline :at 20 mm                               ( plane -- s
   40 mm 180 mm at 220 mm 20 mm rect                                 ( point2 w h -- )
 end-sketch                                                          ( sketch -- )
 rear-wall-outline 200 mm pad :as rear-wall                          ( sketch length -- solid )
-\ The bearing (§3.1, the bore the bearing at T7.1: rulings on cad-core-025-R2 OQ1(c)): turned about the spindle's axis
+\ The shells' bore (§3.1; at T7.1 the bore was the bearing, rulings on cad-core-025-R2 OQ1(c); since T7.5 step 5 the
+\ Babbitt shells are pressed in it, babbitt-shell.cad, Ø76 p6 in H7): turned about the spindle's axis
 \ on a datum plane 160 above the base's underside (its origin the base's centre, x 150 y 100; the sketch's u the
 \ part's x, its v the part's -y: P3, served in the outline), the section 1 mm past each cheek's outer face.
 base-plate bottom-of -160 mm plane-at :as bore-datum                ( faces offset -- plane )
 bore-datum sketch bearing-section :at 0 mm                          ( plane -- sketch )
-  -151 mm 0 mm at -151 mm 30 mm at line :as tail-mouth              ( point2 point2 -- )
-  -151 mm 30 mm at 151 mm 30 mm at line :as bore                    ( point2 point2 -- )
-  151 mm 30 mm at 151 mm 0 mm at line :as nose-mouth                ( point2 point2 -- )
+  -151 mm 0 mm at -151 mm 38 mm at line :as tail-mouth              ( point2 point2 -- )
+  -151 mm 38 mm at 151 mm 38 mm at line :as bore                    ( point2 point2 -- )
+  151 mm 38 mm at 151 mm 0 mm at line :as nose-mouth                ( point2 point2 -- )
   151 mm 0 mm at -151 mm 0 mm at line :as axis                      ( point2 point2 -- )
 end-sketch                                                          ( sketch -- )
 bearing-section groove :about x :as line-bored                      ( sketch -- solid )
 base-plate bottom-of drill-through :centres -80 mm -60 mm -80 mm 60 mm 80 mm -60 mm 80 mm 60 mm :dia headstock-bolt :as feet-holes  ( faces -- solid )
 base-plate bottom-of expose :kind face :as base                                           ( faces -- interface )
 feet-holes walls-of expose :kind bolt-pattern :nominal headstock-bolt :count clamp-count :across headstock-bolts-across :by headstock-bolts-by :as feet  ( faces -- interface )
-line-bored.bore faces-of expose :kind bore :nominal spindle-bearing-dia :fit H7 :as spindle-bearing    ( faces -- interface )
-nose-cheek right-of expose :kind face :as thrust-face                                     ( faces -- interface )
+line-bored.bore faces-of expose :kind bore :nominal babbitt-shell-od :fit H7 :as shell-bore            ( faces -- interface )
+nose-cheek right-of expose :kind face :as nose-face                                       ( faces -- interface )
+tail-cheek left-of expose :kind face :as tail-face                                        ( faces -- interface )
 
 \ The sheet (T7.0a step 3; brief §5.2 the datum hierarchy, §5.4 the ground faces marked).
 sheet :size A3 :title "Headstock (skeleton)" :number "TL-HS-001" :revision "-" :date "2026-10-27" :drawn-by "cad-engine" :as drawing  ( -- sheet )

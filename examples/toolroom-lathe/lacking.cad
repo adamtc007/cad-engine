@@ -31,3 +31,10 @@ let coarse-wheel 68 off              \ ;; tbd A17 (cad-core-029-R2 OQ, proposed)
 let back-pinion 42 off               \ the back gear to the spindle at 1.024:1, the coarse stage's middle (4.10) ;; tbd A17 (cad-core-029-R2 OQ, proposed)
 let back-wheel 43 off                \ ;; tbd A17 (cad-core-029-R2 OQ, proposed)
 let belt-motor-pulley Ø100 mm        \ the motor's pulley, as qsm-input-pulley: the belt 1:1 ;; tbd A17 (cad-core-029-R2 OQ, proposed)
+
+\ ---- §3.1 "plain-bearing spindle" (T7.5 step 5, cad-core-029-R4; T7.1's ruling on cad-core-025-R2 OQ1(c): the bore the
+\ bearing at T7.1 depth, Babbitt shells at T7.5's, pressed in the bore and verified): a steel shell lined with Babbitt,
+\ pressed in each cheek of the line-bored bore, flanged outside it; the spindle's journals run in the shells' bores.
+let babbitt-shell-od Ø76 mm          \ §3.1 the shell's back, pressed in the bore (8 of steel and lining on Ø60) ;; tbd (cad-core-029-R4 OQ)
+let babbitt-flange-dia Ø96 mm        \ the flange outside the cheek, its face the shell's end ;; tbd (cad-core-029-R4 OQ)
+let babbitt-flange 8 mm              \ the flange's thickness ;; tbd (cad-core-029-R4 OQ)

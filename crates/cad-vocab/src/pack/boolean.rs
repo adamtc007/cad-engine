@@ -230,6 +230,35 @@ impl Machine<'_> {
         (!into).then_some(beyond)
     }
 
+    /// Where a turned cut's section ends level with a face of `solid` square
+    /// to its axis: a pad's end or side plane on world axis `k` at either
+    /// end of `span`, where that pad lies across the ring (centre `c`,
+    /// radius `r`, in the two other axes). Judged where the solid's pads are
+    /// given by numbers; else not judged.
+    pub(crate) fn face_at_end(
+        &self,
+        solid: NodeId,
+        k: usize,
+        span: (f64, f64),
+        c: (f64, f64),
+        r: f64,
+    ) -> Option<f64> {
+        let (a, b) = plane(k);
+        let get = |p: &[f64; 3], i: usize| p.get(i).copied().unwrap_or(f64::NAN);
+        self.members(solid)?.iter().find_map(|m| {
+            let (lo, hi) = m.bounds();
+            let across = [(a, c.0), (b, c.1)]
+                .iter()
+                .all(|&(i, x)| get(&lo, i) < x + r - TOL && get(&hi, i) > x - r + TOL);
+            if !across {
+                return None;
+            }
+            [span.0, span.1]
+                .into_iter()
+                .find(|end| (get(&lo, k) - end).abs() <= TOL || (get(&hi, k) - end).abs() <= TOL)
+        })
+    }
+
     /// The box a solid's material fills: its members', together.
     fn body_box(&self, solid: NodeId) -> Option<([f64; 3], [f64; 3])> {
         let members = self.members(solid)?;

@@ -17,6 +17,7 @@ library "brief.cad"                                                             
 part "bed.cad" :as bed                                                              ( -- part )
 part "headstock.cad" :as headstock                                                  ( -- part )
 part "spindle.cad" :as main-spindle                                                 ( -- part )
+part "babbitt-shell.cad" :as babbitt-shell                                          ( -- part )
 
 \ ---- the spindle's drive pulley (§3.1 drive calculations): not drawn; the belt row reads its groove's pitch circle.
 tbd part :as drive-pulley :envelope main-drive-pulley 30 mm                         ( -- part )
@@ -120,12 +121,20 @@ headstock instance :as headstock-1                                              
 headstock-1.base bed-1.headstock-seat mate :as headstock-on-seat                   ( interface interface -- )
 headstock-1.feet bed-1.headstock-bolts mate :as headstock-bolted                   ( interface interface -- )
 
-\ §3.1 the spindle in its plain bearing, its flange's back on the thrust face (journal + face: revolute, the spindle's
-\ turn); the rear journal in the same line-bored bore, verified on the axis the front placed (P8).
+\ §3.1 the plain bearings (T7.5 step 5): a Babbitt shell pressed in each cheek of the line-bored bore (fixed), the nose's first, its
+\ flange's back on the cheek's face placing it along the axis and turning the nose shell end for end. The spindle in the
+\ nose shell, its flange's back on the shell's end (journal + face: revolute, the spindle's turn); the rear journal in
+\ the tail shell closes the loop through the headstock, verified on the axis the nose placed.
+babbitt-shell instance :as nose-shell-1                                            ( part -- instance )
+nose-shell-1.back headstock-1.shell-bore pressed :as nose-shell-pressed            ( interface interface -- )
+nose-shell-1.seat headstock-1.nose-face mate :as nose-shell-seated                 ( interface interface -- )
+babbitt-shell instance :as tail-shell-1                                            ( part -- instance )
+tail-shell-1.back headstock-1.shell-bore pressed :as tail-shell-pressed            ( interface interface -- )
+tail-shell-1.seat headstock-1.tail-face mate :as tail-shell-seated                 ( interface interface -- )
 main-spindle instance :as spindle-1                                                ( part -- instance )
-spindle-1.bearing-front headstock-1.spindle-bearing mate :as spindle-in-bearing    ( interface interface -- )
-spindle-1.flange-back headstock-1.thrust-face mate :as spindle-thrust              ( interface interface -- )
-spindle-1.bearing-rear headstock-1.spindle-bearing mate :as spindle-rear-bearing   ( interface interface -- )
+spindle-1.bearing-front nose-shell-1.bearing mate :as spindle-in-bearing           ( interface interface -- )
+spindle-1.flange-back nose-shell-1.end-face mate :as spindle-thrust                ( interface interface -- )
+spindle-1.bearing-rear tail-shell-1.bearing mate :as spindle-rear-bearing          ( interface interface -- )
 
 \ the main drive bolted to the bed's end, its belt to the spindle's pulley (the belt row: verified, never placed); the
 \ pulley pressed on the spindle's drive journal (fixed), standing where the journal is (x -50 to -20).
