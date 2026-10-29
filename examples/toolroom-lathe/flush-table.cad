@@ -7,6 +7,7 @@
 \ offers it; a pin part only for a bought item); the relieved (diamond) form is not drawn, the dowel-pair row reads
 \ the second pin as the one that takes only the turn.
 library "brief.cad"                                                 ( -- )
+steel-density density                                               ( density -- )
 xy sketch plate-outline :at 0 mm                                    ( plane -- sketch )
   -160 mm -160 mm at 320 mm 320 mm rect                             ( point2 w h -- )
 end-sketch                                                          ( sketch -- )

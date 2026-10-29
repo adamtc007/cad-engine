@@ -2,6 +2,8 @@
 \ against the way's inner side, an upright whose front is the vertical cassette seat (§3.3 "a vertical cassette or
 \ Radford-derived interface"), four tappings in it. Frame: the bed's x and y; z up from the way.
 library "../shop.cad"
+library "brief.cad"                                                 ( -- )
+steel-density density                                               ( density -- )
 xy sketch shoe-outline :at 0 mm                                     ( plane -- sketch )
   0 mm 135 mm at 250 mm 65 mm rect                                  ( point2 w h -- )
 end-sketch                                                          ( sketch -- )

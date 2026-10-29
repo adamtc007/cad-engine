@@ -3,6 +3,7 @@
 \ seat (the table's dowels' counterparts), four clearance holes for the clamp bolts through it. Frame: the seat at
 \ z 0, its corner at the origin.
 library "brief.cad"                                                 ( -- )
+steel-density density                                               ( density -- )
 xy sketch block-outline :at 0 mm                                    ( plane -- sketch )
   origin footprint-across footprint-by rect                                           ( point2 w h -- )
 end-sketch                                                          ( sketch -- )

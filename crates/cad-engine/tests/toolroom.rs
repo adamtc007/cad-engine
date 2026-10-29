@@ -1093,3 +1093,79 @@ fn z2_takes_a_centre_or_a_die_head_on_the_spindles_centre_line_and_travels() {
         assert_eq!(hit("flush-1", "rear-carriage-1"), Some(12000.0), "{name}");
     }
 }
+
+/// T7.4 step 5 (brief §5.9.2): every made part has its density, so the whole
+/// machine has a mass and each sweep carries everything it carries: the
+/// saddle along Z1 (the cross-slide, the table, the plate, the holders, the
+/// carrier and the cassette), the tilt, and Z2 (the carriage and its
+/// cassette). The margin is the distance of the carried centre inside the
+/// support polygon, as a number per position; negative is outside.
+#[test]
+fn the_whole_machines_mass_and_the_margins_are_numbers_per_position() {
+    let path = Path::new("../../examples").join("toolroom-lathe/toolroom-lathe-made.cad");
+    let out = Path::new("target/engine-out/toolroom/whole-mass");
+    let _ = std::fs::remove_dir_all(out);
+    let o = build_file(&path, out);
+    // (variant, whole kg, Z2's carried kg, Z2's margins at 600 and 950)
+    let want = [
+        ("centre", 380.3281, 35.4200, 39.4844, 20.0699),
+        ("die-head", 379.9835, 35.0754, 39.0943, 19.6798),
+    ];
+    for (name, whole, z2_kg, z2_near, z2_far) in want {
+        let v = &o.variants().iter().find(|(n, _)| n == name).unwrap().1;
+        let a = v.assembly().expect("the variant's facts");
+        assert!(a.massless.is_empty(), "{name}: {:?}", a.massless);
+        assert!(
+            (a.mass.unwrap().kg - whole).abs() < 1e-3,
+            "{name}: {:?}",
+            a.mass
+        );
+        let at = |who: &str, x: f64| {
+            a.travel
+                .iter()
+                .find(|t| t.instance == who && (t.at - x).abs() < 1e-9)
+                .unwrap_or_else(|| panic!("{name}: {who} at {x}"))
+        };
+        for t in &a.travel {
+            assert!(
+                t.not_swept.is_none() && t.carried_massless.is_empty(),
+                "{name}: {t:?}"
+            );
+        }
+        // Z1: 137.175 kg, the centre 87.49 in y and 365.74 high at both ends; inside the bed's hull
+        for (x, margin) in [(300.0, 77.5739), (900.0, 44.2919)] {
+            let t = at("saddle-1", x);
+            assert!(
+                (t.carried.unwrap().kg - 137.1747).abs() < 1e-3,
+                "{name}: {t:?}"
+            );
+            assert!(
+                (t.support_margin.unwrap() - margin).abs() < 1e-3,
+                "{name}: {t:?}"
+            );
+        }
+        // the tilt, at both positions: 33.994 kg, 63.067 mm outside the clamped footprint
+        for deg in [0.0, 90.0] {
+            let t = at("huron-output-1", deg);
+            assert!(
+                (t.carried.unwrap().kg - 33.9942).abs() < 1e-3,
+                "{name}: {t:?}"
+            );
+            assert!(
+                (t.support_margin.unwrap() + 63.0673).abs() < 1e-3,
+                "{name}: {t:?}"
+            );
+        }
+        for (x, margin) in [(600.0, z2_near), (950.0, z2_far)] {
+            let t = at("rear-carriage-1", x);
+            assert!(
+                (t.carried.unwrap().kg - z2_kg).abs() < 1e-3,
+                "{name}: {t:?}"
+            );
+            assert!(
+                (t.support_margin.unwrap() - margin).abs() < 1e-3,
+                "{name}: {t:?}"
+            );
+        }
+    }
+}

@@ -3,6 +3,7 @@
 \ taper from Ø53.975 at the gauge line, 11 long here; the flange Ø104.8; three cams on a Ø70.6 pcd). Frame: the axis
 \ along x from the tail.
 library "brief.cad"                                                 ( -- )
+steel-density density                                               ( density -- )
 xy sketch profile :at 0 mm                                         ( plane -- sketch )
   origin Ø50 mm shoulder :as tail-end                              ( point2 d -- point2 )
   60 mm journal :as drive                                          ( point2 length -- point2 )

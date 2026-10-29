@@ -1,5 +1,7 @@
 \ The Z1 saddle, a box for the step-3 chain (T7.0a skeleton; brief §3.2): a shoe on the front way, a tongue under its
 \ back against the way's side, a bridge across the bed whose top is the cross-slide's way, a rail at its left end, along y, the cross-slide gibbed on its side.
+library "brief.cad"                                                 ( -- )
+steel-density density                                               ( density -- )
 xy sketch shoe-outline :at 0 mm                                     ( plane -- sketch )
   0 mm 0 mm at 300 mm 65 mm rect                                    ( point2 w h -- )
 end-sketch                                                          ( sketch -- )

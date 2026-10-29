@@ -371,9 +371,13 @@ bed	inspect.bed-wall.step.wall.seams	0
 bed	inspect.bed-wall.step.wall.volume	3840000.0000
 bed	inspect.bed-wall.volume	3763188.0596
 bed	instance.bottom-1	bottom-plate ok bbox Some(([0.0, 0.0, 0.0], [1200.0, 200.0, 180.0])) volume Some(5292730.2561)
+bed	instance.bottom-1.mass	41.283296 kg at 543.3066,100.0000,18.6651
 bed	instance.front-wall-1	bed-wall ok bbox Some(([0.0, 0.0, 20.0], [1200.0, 20.0, 190.0])) volume Some(3763188.0596)
+bed	instance.front-wall-1.mass	29.352867 kg at 600.0000,10.0000,100.0809
 bed	instance.rear-wall-1	bed-wall ok bbox Some(([-0.0, 180.0, 20.0], [1200.0, 200.0, 190.0])) volume Some(3763188.0596)
+bed	instance.rear-wall-1.mass	29.352867 kg at 600.0000,190.0000,100.0809
 bed	instance.top-1	top-plate ok bbox Some(([0.0, 0.0, 180.0], [1200.0, 200.0, 210.0])) volume Some(5681873.0889)
+bed	instance.top-1.mass	44.318610 kg at 624.1481,100.0000,192.3796
 bed	interface.drive-bolts	exposed from `bottom-1`: resolved in its part's own build
 bed	interface.drive-bolts.thread	M10x1.5
 bed	interface.drive-end	exposed from `bottom-1`: resolved in its part's own build
@@ -396,6 +400,7 @@ bed	interference.rear-wall-1.top-1	0.0000 interferes false
 bed	interference.rear-wall-1.top-1.distance	0.0000 touching true
 bed	kernel_budget	15/200 shared 0 repeated 3
 bed	liveness	resolved 76 ambiguous 0 lost 0 pending 0 needs-rehearsal 20
+bed	mass	144.307640 kg at 591.1974,100.0000,105.1356
 bed	needs-rehearsal.bed-wall.relieved-bored.hole	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.bed-wall.relieved-pin	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.bed-wall.round-bored.hole	NeedsRehearsal(BooleanWithBase)
@@ -419,6 +424,7 @@ bed	needs-rehearsal.top-plate.rear-way-strip	NeedsRehearsal(BooleanWithBase)
 bed	status	built
 bed	table.drawing.parts-list.extent	108.3733,25.4000
 bed-bottom	body.bbox	1200.0000,200.0000,180.0000
+bed-bottom	body.mass	41.283296 kg at 543.3066,100.0000,18.6651
 bed-bottom	body.solids	1
 bed-bottom	body.valid	true
 bed-bottom	body.volume	5292730.2561
@@ -580,6 +586,7 @@ bed-bottom	needs-rehearsal.rear-round-pin	NeedsRehearsal(BooleanWithBase)
 bed-bottom	needs-rehearsal.rear-tied	NeedsRehearsal(BooleanWithBase)
 bed-bottom	status	built
 bed-top	body.bbox	1200.0000,200.0000,30.0000
+bed-top	body.mass	44.318610 kg at 624.1481,100.0000,12.3796
 bed-top	body.solids	1
 bed-top	body.valid	true
 bed-top	body.volume	5681873.0889
@@ -760,6 +767,7 @@ bed-top	needs-rehearsal.rear-tapped.hole	NeedsRehearsal(BooleanWithBase)
 bed-top	needs-rehearsal.rear-way-strip	NeedsRehearsal(BooleanWithBase)
 bed-top	status	built
 bed-wall	body.bbox	1200.0000,20.0000,170.0000
+bed-wall	body.mass	29.352867 kg at 600.0000,10.0000,80.0809
 bed-wall	body.solids	1
 bed-wall	body.valid	true
 bed-wall	body.volume	3763188.0596
@@ -1173,6 +1181,7 @@ cassette-slot	variant.small-tool-grinder.liveness	resolved 20 ambiguous 0 lost 0
 cassette-slot	variant.small-tool-grinder.mass	25.900943 kg at 53.8990,0.4876,57.9859
 cassette-slot	variant.small-tool-grinder.status	built
 cross-slide	body.bbox	300.0000,300.0000,50.0000
+cross-slide	body.mass	31.929239 kg at 10.9931,-0.0000,24.8548
 cross-slide	body.solids	1
 cross-slide	body.valid	true
 cross-slide	body.volume	4093492.1869
@@ -1240,6 +1249,7 @@ cross-slide	liveness	resolved 11 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 cross-slide	needs-rehearsal.socket	NeedsRehearsal(BooleanWithBase)
 cross-slide	status	built
 dowel	body.bbox	10.0000,10.0000,25.0000
+dowel	body.mass	0.015315 kg at 0.0000,0.0000,12.5000
 dowel	body.solids	1
 dowel	body.valid	true
 dowel	body.volume	1963.4954
@@ -1273,6 +1283,7 @@ dowel	kernel_budget	1/200 shared 0 repeated 1
 dowel	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 dowel	status	built
 flush-table	body.bbox	320.0000,320.0000,40.0000
+flush-table	body.mass	23.796195 kg at 0.0000,-0.0000,15.0057
 flush-table	body.solids	1
 flush-table	body.valid	true
 flush-table	body.volume	3050794.2496
@@ -1417,6 +1428,7 @@ flush-table	needs-rehearsal.fp2-relieved	NeedsRehearsal(BooleanWithBase)
 flush-table	needs-rehearsal.fp2-round	NeedsRehearsal(BooleanWithBase)
 flush-table	status	built
 headstock	body.bbox	300.0000,200.0000,300.0000
+headstock	body.mass	56.184857 kg at 150.0000,100.0000,125.4587
 headstock	body.solids	1
 headstock	body.valid	true
 headstock	body.volume	7203186.7458
@@ -1544,6 +1556,7 @@ headstock	needs-rehearsal.rear-wall	NeedsRehearsal(BooleanWithBase)
 headstock	needs-rehearsal.tail-cheek	NeedsRehearsal(BooleanWithBase)
 headstock	status	built
 huron-base	body.bbox	160.0000,90.0000,190.0000
+huron-base	body.mass	7.299670 kg at 40.0000,45.1963,89.4892
 huron-base	body.solids	1
 huron-base	body.valid	true
 huron-base	body.volume	935855.0926
@@ -1790,6 +1803,7 @@ huron-output	needs-rehearsal.disc	NeedsRehearsal(BooleanWithBase)
 huron-output	needs-rehearsal.tilt-cleared	NeedsRehearsal(BooleanWithBase)
 huron-output	status	built
 huron-swivel	body.bbox	160.0000,160.0000,180.0000
+huron-swivel	body.mass	31.780577 kg at -0.5936,-0.0000,79.6593
 huron-swivel	body.solids	1
 huron-swivel	body.valid	true
 huron-swivel	body.volume	4074432.9664
@@ -2822,6 +2836,7 @@ qsm-spindle	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 qsm-spindle	needs-rehearsal.collet-seat	NeedsRehearsal(BooleanWithBase)
 qsm-spindle	status	built
 radford-holder	body.bbox	80.0000,90.0000,70.0000
+radford-holder	body.mass	3.705269 kg at 40.0000,45.0000,35.1364
 radford-holder	body.solids	1
 radford-holder	body.valid	true
 radford-holder	body.volume	475034.5157
@@ -2901,6 +2916,7 @@ radford-holder	kernel_budget	4/200 shared 0 repeated 0
 radford-holder	liveness	resolved 11 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 radford-holder	status	built
 rear-carriage	body.bbox	250.0000,65.0000,210.0000
+rear-carriage	body.mass	16.832091 kg at 125.0000,177.4868,92.9411
 rear-carriage	body.solids	1
 rear-carriage	body.valid	true
 rear-carriage	body.volume	2157960.3986
@@ -3125,6 +3141,7 @@ rear-die-head	liveness	resolved 11 ambiguous 0 lost 0 pending 0 needs-rehearsal 
 rear-die-head	needs-rehearsal.die-seated	NeedsRehearsal(BooleanWithBase)
 rear-die-head	status	built
 rotary-table	body.bbox	60.0000,300.0000,300.0000
+rotary-table	body.mass	23.065290 kg at 38.3628,-0.0000,-0.0000
 rotary-table	body.solids	1
 rotary-table	body.valid	true
 rotary-table	body.volume	2957088.4715
@@ -3205,6 +3222,7 @@ rotary-table	kernel_budget	4/200 shared 0 repeated 1
 rotary-table	liveness	resolved 15 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 rotary-table	status	built
 saddle	body.bbox	300.0000,140.0000,75.0000
+saddle	body.mass	13.384800 kg at 148.2255,61.1495,28.5446
 saddle	body.solids	1
 saddle	body.valid	true
 saddle	body.volume	1716000.0000
@@ -3427,6 +3445,7 @@ small-tool-cassette	liveness	resolved 34 ambiguous 0 lost 0 pending 0 needs-rehe
 small-tool-cassette	mass	9.592265 kg at 48.7359,1.3436,0.0000
 small-tool-cassette	status	built
 spindle	body.bbox	386.0000,104.8000,104.8000
+spindle	body.mass	7.240940 kg at 219.7130,0.0000,-0.0000
 spindle	body.solids	1
 spindle	body.valid	true
 spindle	body.volume	928325.6220
@@ -3652,11 +3671,16 @@ toolroom-lathe	body.solids	18
 toolroom-lathe	body.valid	true
 toolroom-lathe	body.volume	40571592.5560
 toolroom-lathe	instance.bed-1	bed ok bbox Some(([-0.0, 0.0, 0.0], [1200.0, 200.0, 210.0])) volume Some(18500979.4642)
+toolroom-lathe	instance.bed-1.mass	144.307640 kg at 591.1974,100.0000,105.1356
 toolroom-lathe	instance.carrier-1	powered-carrier ok bbox Some(([700.0, 0.0, 520.0], [900.0, 160.0, 720.0])) volume Some(6400000.0)
 toolroom-lathe	instance.cross-slide-1	cross-slide ok bbox Some(([610.0, 0.0, 260.0], [910.0, 300.0, 310.0])) volume Some(4093492.1869)
+toolroom-lathe	instance.cross-slide-1.mass	31.929239 kg at 760.9931,150.0000,284.8548
 toolroom-lathe	instance.flush-1	flush-plate ok bbox Some(([590.0, -10.0, 350.0], [910.0, 310.0, 390.0])) volume Some(3050794.2496)
+toolroom-lathe	instance.flush-1.mass	23.796195 kg at 750.0000,150.0000,365.0057
 toolroom-lathe	instance.headstock-1	headstock ok bbox Some(([0.0, 0.0, 200.0], [300.0, 200.0, 500.0])) volume Some(7203186.7458)
+toolroom-lathe	instance.headstock-1.mass	56.184857 kg at 150.0000,100.0000,325.4587
 toolroom-lathe	instance.huron-base-1	huron-base ok bbox Some(([720.0, 105.0, 380.0], [880.0, 195.0, 570.0])) volume Some(935855.0926)
+toolroom-lathe	instance.huron-base-1.mass	7.299670 kg at 800.0000,150.1963,469.4892
 toolroom-lathe	instance.huron-output-1	huron-output ok bbox Some(([720.0, 75.0, 410.0], [880.0, 155.0, 570.0])) volume Some(1185870.7234)
 toolroom-lathe	instance.huron-output-1.mass	9.249792 kg at 800.0000,105.9232,490.0000
 toolroom-lathe	instance.large-wheel-1	large-wheel-cassette ok bbox Some(([720.0, -120.0, 430.0], [860.0, -10.0, 590.0])) volume Some(2464000.0)
@@ -3667,9 +3691,12 @@ toolroom-lathe	instance.radford-1	radford-holder ok bbox Some(([660.0, 105.0, 38
 toolroom-lathe	instance.rear-carriage-1	rear-carriage ok bbox Some(([900.0, 0.0, 210.0], [1150.0, 200.0, 410.0])) volume Some(10000000.0)
 toolroom-lathe	instance.rear-cassette-1	rear-cassette ok bbox Some(([960.0, -110.0, 260.0], [1040.0, -10.0, 380.0])) volume Some(960000.0)
 toolroom-lathe	instance.saddle-1	saddle ok bbox Some(([600.0, 0.0, 200.0], [900.0, 140.0, 275.0])) volume Some(1716000.0)
+toolroom-lathe	instance.saddle-1.mass	13.384800 kg at 748.2255,61.1495,238.5446
 toolroom-lathe	instance.small-tool-1	small-tool-cassette ok bbox Some(([720.0, 900.0, 0.0], [840.0, 990.0, 160.0])) volume Some(1728000.0)
 toolroom-lathe	instance.spindle-1	main-spindle ok bbox Some(([-60.0, 47.6, 307.6], [326.0, 152.4, 412.4])) volume Some(928325.622)
+toolroom-lathe	instance.spindle-1.mass	7.240940 kg at 159.7130,100.0000,360.0000
 toolroom-lathe	instance.table-1	rotary-table ok bbox Some(([600.0, 0.0, 290.0], [900.0, 300.0, 350.0])) volume Some(2957088.4715)
+toolroom-lathe	instance.table-1.mass	23.065290 kg at 750.0000,150.0000,328.3628
 toolroom-lathe	interface.bore	pending: the part itself: `drive-pulley` is tbd (`drive-pulley`)
 toolroom-lathe	interface.carrier-bolts	pending: the part itself: `common-holder` is tbd (`common-holder`)
 toolroom-lathe	interface.cassette-clamps	pending: the part itself: `rear-carriage` is tbd (`rear-carriage`)
@@ -3884,8 +3911,7 @@ toolroom-lathe	interference.table-1.rear-cassette-1	clear by bounds
 toolroom-lathe	interference.table-1.small-tool-1	clear by bounds
 toolroom-lathe	kernel_budget	49/200 shared 0 repeated 12
 toolroom-lathe	liveness	resolved 149 ambiguous 0 lost 0 pending 78 needs-rehearsal 30
-toolroom-lathe	mass	9.249792 kg at 800.0000,105.9232,490.0000
-toolroom-lathe	mass.left-out	bed-1 headstock-1 spindle-1 saddle-1 cross-slide-1 table-1 flush-1 huron-base-1
+toolroom-lathe	mass	316.458422 kg at 561.2016,112.1366,229.3242
 toolroom-lathe	needs-rehearsal.cross-slide.socket	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe	needs-rehearsal.flush-plate.fp1-relieved	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe	needs-rehearsal.flush-plate.fp2-relieved	NeedsRehearsal(BooleanWithBase)
@@ -3919,9 +3945,9 @@ toolroom-lathe	needs-rehearsal.saddle.tongue	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe	status	partial
 toolroom-lathe	table.ga-bill.parts-list.extent	132.0800,139.7000
 toolroom-lathe	travel.saddle-1.300	interferes [headstock-1/flush-1 spindle-1/pulley-1 spindle-1/cross-slide-1 spindle-1/table-1 spindle-1/flush-1 flush-1/radford-1 radford-1/huron-base-1 radford-1/huron-output-1 huron-base-1/carrier-1 huron-output-1/carrier-1 qsm-1/large-wheel-1]
-toolroom-lathe	travel.saddle-1.300.cog	9.249792 kg at 500.0000,105.9232,490.0000 margin 82.8380 mm inside left out [saddle-1 cross-slide-1 table-1 flush-1 huron-base-1]
+toolroom-lathe	travel.saddle-1.300.cog	108.724986 kg at 460.6206,135.3252,335.7748 margin 55.6656 mm inside left out []
 toolroom-lathe	travel.saddle-1.900	interferes [spindle-1/pulley-1 saddle-1/rear-carriage-1 cross-slide-1/rear-carriage-1 table-1/rear-carriage-1 flush-1/radford-1 flush-1/rear-carriage-1 radford-1/huron-base-1 radford-1/huron-output-1 radford-1/rear-carriage-1 huron-base-1/carrier-1 huron-base-1/rear-carriage-1 huron-output-1/carrier-1 qsm-1/large-wheel-1]
-toolroom-lathe	travel.saddle-1.900.cog	9.249792 kg at 1100.0000,105.9232,490.0000 margin 49.5560 mm inside left out [saddle-1 cross-slide-1 table-1 flush-1 huron-base-1]
+toolroom-lathe	travel.saddle-1.900.cog	108.724986 kg at 1060.6206,135.3252,335.7748 margin 22.3836 mm inside left out []
 toolroom-lathe	variant.direct-mount.assembly	17 instances, volume 38449866.7400, dof AssemblyDofFacts { instances: 17, grounded: 1, removed: 86, mobility: 10, pending: 21, after: [("headstock-on-seat", 93), ("headstock-bolted", 90), ("spindle-in-bearing", 86), ("spindle-thrust", 85), ("spindle-rear-bearing", 85), ("drive-on-end", 82), ("drive-bolted", 79), ("pulley-on-spindle", 73), ("spindle-belt", 73), ("saddle-on-way", 70), ("saddle-on-rail", 68), ("slide-on-saddle", 65), ("slide-gibbed", 63), ("table-on-nose", 58), ("table-locked", 57), ("flush-seated", 54), ("flush-bolted", 51), ("radford-seated", 48), ("radford-located", 46), ("radford-oriented", 45), ("radford-clamped", 45), ("common-seated", 42), ("common-clamped", 39), ("carrier-on-common", 36), ("carrier-bolted", 33), ("qsm-registered", 28), ("qsm-seated", 27), ("qsm-belt", 27), ("lw-registered", 22), ("lw-seated", 21), ("z2-on-way", 18), ("z2-on-rail", 16), ("rear-cassette-seated", 13), ("rear-cassette-clamped", 10)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "main-drive-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along x"], pending: true }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "pulley-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "table-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "flush-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "common-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "large-wheel-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "small-tool-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }], nested: [FreedomFacts { body: "saddle-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "1", driver: "main-drive-1", about: None, belt: true }) }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along y"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "0.5", driver: "cross-slide-1", about: Some("along y"), belt: true }) }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "small-tool-1", against: None, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], dof: 6, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 toolroom-lathe	variant.direct-mount.bill	1 bed, 1 headstock, 1 main-spindle, 1 main-drive, 1 drive-pulley, 1 saddle, 1 cross-slide, 1 rotary-table, 1 flush-plate, 1 radford-holder, 1 common-holder, 1 powered-carrier, 1 qsm-cassette, 1 large-wheel-cassette, 1 small-tool-cassette, 1 rear-carriage, 1 rear-cassette
 toolroom-lathe	variant.direct-mount.body.bbox	1450.0000,1110.0000,650.0000
@@ -4725,11 +4751,15 @@ toolroom-lathe	variant.direct-mount.inspect.spindle.step.through-bored.seams	7
 toolroom-lathe	variant.direct-mount.inspect.spindle.step.through-bored.volume	931746.8164
 toolroom-lathe	variant.direct-mount.inspect.spindle.volume	928325.6220
 toolroom-lathe	variant.direct-mount.instance.bed-1	bed ok bbox Some(([-0.0, 0.0, 0.0], [1200.0, 200.0, 210.0])) volume Some(18500979.4642)
+toolroom-lathe	variant.direct-mount.instance.bed-1.mass	144.307640 kg at 591.1974,100.0000,105.1356
 toolroom-lathe	variant.direct-mount.instance.carrier-1	powered-carrier ok bbox Some(([760.0, 105.0, 440.0], [960.0, 265.0, 640.0])) volume Some(6400000.0)
 toolroom-lathe	variant.direct-mount.instance.common-1	common-holder ok bbox Some(([760.0, 105.0, 380.0], [840.0, 195.0, 440.0])) volume Some(432000.0)
 toolroom-lathe	variant.direct-mount.instance.cross-slide-1	cross-slide ok bbox Some(([610.0, 0.0, 260.0], [910.0, 300.0, 310.0])) volume Some(4093492.1869)
+toolroom-lathe	variant.direct-mount.instance.cross-slide-1.mass	31.929239 kg at 760.9931,150.0000,284.8548
 toolroom-lathe	variant.direct-mount.instance.flush-1	flush-plate ok bbox Some(([590.0, -10.0, 350.0], [910.0, 310.0, 390.0])) volume Some(3050794.2496)
+toolroom-lathe	variant.direct-mount.instance.flush-1.mass	23.796195 kg at 750.0000,150.0000,365.0057
 toolroom-lathe	variant.direct-mount.instance.headstock-1	headstock ok bbox Some(([0.0, 0.0, 200.0], [300.0, 200.0, 500.0])) volume Some(7203186.7458)
+toolroom-lathe	variant.direct-mount.instance.headstock-1.mass	56.184857 kg at 150.0000,100.0000,325.4587
 toolroom-lathe	variant.direct-mount.instance.large-wheel-1	large-wheel-cassette ok bbox Some(([720.0, -120.0, 430.0], [860.0, -10.0, 590.0])) volume Some(2464000.0)
 toolroom-lathe	variant.direct-mount.instance.main-drive-1	main-drive ok bbox Some(([-250.0, 0.0, 0.0], [0.0, 200.0, 300.0])) volume Some(15000000.0)
 toolroom-lathe	variant.direct-mount.instance.pulley-1	drive-pulley ok bbox Some(([-50.0, 60.0, 320.0], [-20.0, 140.0, 400.0])) volume Some(150796.4474)
@@ -4738,9 +4768,12 @@ toolroom-lathe	variant.direct-mount.instance.radford-1	radford-holder ok bbox So
 toolroom-lathe	variant.direct-mount.instance.rear-carriage-1	rear-carriage ok bbox Some(([900.0, 0.0, 210.0], [1150.0, 200.0, 410.0])) volume Some(10000000.0)
 toolroom-lathe	variant.direct-mount.instance.rear-cassette-1	rear-cassette ok bbox Some(([960.0, -110.0, 260.0], [1040.0, -10.0, 380.0])) volume Some(960000.0)
 toolroom-lathe	variant.direct-mount.instance.saddle-1	saddle ok bbox Some(([600.0, 0.0, 200.0], [900.0, 140.0, 275.0])) volume Some(1716000.0)
+toolroom-lathe	variant.direct-mount.instance.saddle-1.mass	13.384800 kg at 748.2255,61.1495,238.5446
 toolroom-lathe	variant.direct-mount.instance.small-tool-1	small-tool-cassette ok bbox Some(([720.0, 900.0, 0.0], [840.0, 990.0, 160.0])) volume Some(1728000.0)
 toolroom-lathe	variant.direct-mount.instance.spindle-1	main-spindle ok bbox Some(([-60.0, 47.6, 307.6], [326.0, 152.4, 412.4])) volume Some(928325.622)
+toolroom-lathe	variant.direct-mount.instance.spindle-1.mass	7.240940 kg at 159.7130,100.0000,360.0000
 toolroom-lathe	variant.direct-mount.instance.table-1	rotary-table ok bbox Some(([600.0, 0.0, 290.0], [900.0, 300.0, 350.0])) volume Some(2957088.4715)
+toolroom-lathe	variant.direct-mount.instance.table-1.mass	23.065290 kg at 750.0000,150.0000,328.3628
 toolroom-lathe	variant.direct-mount.interface.bore	pending: the part itself: `drive-pulley` is tbd (`drive-pulley`)
 toolroom-lathe	variant.direct-mount.interface.carrier-bolts	pending: the part itself: `common-holder` is tbd (`common-holder`)
 toolroom-lathe	variant.direct-mount.interface.cassette-clamps	pending: the part itself: `rear-carriage` is tbd (`rear-carriage`)
@@ -4933,6 +4966,7 @@ toolroom-lathe	variant.direct-mount.interference.table-1.rear-cassette-1	clear b
 toolroom-lathe	variant.direct-mount.interference.table-1.small-tool-1	clear by bounds
 toolroom-lathe	variant.direct-mount.kernel_budget	147/200 shared 0 repeated 36
 toolroom-lathe	variant.direct-mount.liveness	resolved 149 ambiguous 0 lost 0 pending 78 needs-rehearsal 30
+toolroom-lathe	variant.direct-mount.mass	299.908961 kg at 548.0243,111.4019,215.4389
 toolroom-lathe	variant.direct-mount.needs-rehearsal.cross-slide.socket	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe	variant.direct-mount.needs-rehearsal.flush-plate.fp1-relieved	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe	variant.direct-mount.needs-rehearsal.flush-plate.fp2-relieved	NeedsRehearsal(BooleanWithBase)
@@ -4966,7 +5000,9 @@ toolroom-lathe	variant.direct-mount.needs-rehearsal.saddle.tongue	NeedsRehearsal
 toolroom-lathe	variant.direct-mount.status	partial
 toolroom-lathe	variant.direct-mount.table.ga-bill.parts-list.extent	132.0800,133.3500
 toolroom-lathe	variant.direct-mount.travel.saddle-1.300	interferes [headstock-1/flush-1 spindle-1/pulley-1 spindle-1/cross-slide-1 spindle-1/table-1 spindle-1/flush-1 flush-1/radford-1 flush-1/common-1 qsm-1/large-wheel-1]
+toolroom-lathe	variant.direct-mount.travel.saddle-1.300.cog	92.175524 kg at 453.5503,137.0980,309.7091 margin 54.2877 mm inside left out []
 toolroom-lathe	variant.direct-mount.travel.saddle-1.900	interferes [spindle-1/pulley-1 saddle-1/rear-carriage-1 cross-slide-1/rear-carriage-1 table-1/rear-carriage-1 flush-1/radford-1 flush-1/common-1 flush-1/rear-carriage-1 radford-1/rear-carriage-1 common-1/rear-carriage-1 qsm-1/large-wheel-1]
+toolroom-lathe	variant.direct-mount.travel.saddle-1.900.cog	92.175524 kg at 1053.5503,137.0980,309.7091 margin 21.0057 mm inside left out []
 toolroom-lathe	variant.huron.assembly	18 instances, volume 40571592.5560, dof AssemblyDofFacts { instances: 18, grounded: 1, removed: 92, mobility: 10, pending: 19, after: [("headstock-on-seat", 99), ("headstock-bolted", 96), ("spindle-in-bearing", 92), ("spindle-thrust", 91), ("spindle-rear-bearing", 91), ("drive-on-end", 88), ("drive-bolted", 85), ("pulley-on-spindle", 79), ("spindle-belt", 79), ("saddle-on-way", 76), ("saddle-on-rail", 74), ("slide-on-saddle", 71), ("slide-gibbed", 69), ("table-on-nose", 64), ("table-locked", 63), ("flush-seated", 60), ("flush-bolted", 57), ("radford-seated", 54), ("radford-located", 52), ("radford-oriented", 51), ("radford-clamped", 51), ("huron-seated", 48), ("huron-located", 46), ("huron-oriented", 45), ("huron-clamped", 45), ("tilt-pivot", 41), ("tilt-faces", 40), ("tilt-cardinal", 39), ("tilt-locked", 39), ("carrier-on-huron", 36), ("carrier-bolted", 33), ("qsm-registered", 28), ("qsm-seated", 27), ("qsm-belt", 27), ("lw-registered", 22), ("lw-seated", 21), ("z2-on-way", 18), ("z2-on-rail", 16), ("rear-cassette-seated", 13), ("rear-cassette-clamped", 10)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "main-drive-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along x"], pending: true }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "pulley-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "table-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "flush-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "huron-base-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-output-1", dof: 0, freedoms: ["about y, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "large-wheel-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "small-tool-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }], nested: [FreedomFacts { body: "saddle-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "1", driver: "main-drive-1", about: None, belt: true }) }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along y"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "0.5", driver: "cross-slide-1", about: Some("along y"), belt: true }) }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "huron-output-1", against: Some("cross-slide-1"), freedoms: ["about y, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "small-tool-1", against: None, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], dof: 6, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 toolroom-lathe	variant.huron.bill	1 bed, 1 headstock, 1 main-spindle, 1 main-drive, 1 drive-pulley, 1 saddle, 1 cross-slide, 1 rotary-table, 1 flush-plate, 1 radford-holder, 1 huron-base, 1 huron-output, 1 powered-carrier, 1 qsm-cassette, 1 large-wheel-cassette, 1 small-tool-cassette, 1 rear-carriage, 1 rear-cassette
 toolroom-lathe	variant.huron.body.bbox	1450.0000,1110.0000,720.0000
@@ -5770,11 +5806,16 @@ toolroom-lathe	variant.huron.inspect.spindle.step.through-bored.seams	7
 toolroom-lathe	variant.huron.inspect.spindle.step.through-bored.volume	931746.8164
 toolroom-lathe	variant.huron.inspect.spindle.volume	928325.6220
 toolroom-lathe	variant.huron.instance.bed-1	bed ok bbox Some(([-0.0, 0.0, 0.0], [1200.0, 200.0, 210.0])) volume Some(18500979.4642)
+toolroom-lathe	variant.huron.instance.bed-1.mass	144.307640 kg at 591.1974,100.0000,105.1356
 toolroom-lathe	variant.huron.instance.carrier-1	powered-carrier ok bbox Some(([700.0, 0.0, 520.0], [900.0, 160.0, 720.0])) volume Some(6400000.0)
 toolroom-lathe	variant.huron.instance.cross-slide-1	cross-slide ok bbox Some(([610.0, 0.0, 260.0], [910.0, 300.0, 310.0])) volume Some(4093492.1869)
+toolroom-lathe	variant.huron.instance.cross-slide-1.mass	31.929239 kg at 760.9931,150.0000,284.8548
 toolroom-lathe	variant.huron.instance.flush-1	flush-plate ok bbox Some(([590.0, -10.0, 350.0], [910.0, 310.0, 390.0])) volume Some(3050794.2496)
+toolroom-lathe	variant.huron.instance.flush-1.mass	23.796195 kg at 750.0000,150.0000,365.0057
 toolroom-lathe	variant.huron.instance.headstock-1	headstock ok bbox Some(([0.0, 0.0, 200.0], [300.0, 200.0, 500.0])) volume Some(7203186.7458)
+toolroom-lathe	variant.huron.instance.headstock-1.mass	56.184857 kg at 150.0000,100.0000,325.4587
 toolroom-lathe	variant.huron.instance.huron-base-1	huron-base ok bbox Some(([720.0, 105.0, 380.0], [880.0, 195.0, 570.0])) volume Some(935855.0926)
+toolroom-lathe	variant.huron.instance.huron-base-1.mass	7.299670 kg at 800.0000,150.1963,469.4892
 toolroom-lathe	variant.huron.instance.huron-output-1	huron-output ok bbox Some(([720.0, 75.0, 410.0], [880.0, 155.0, 570.0])) volume Some(1185870.7234)
 toolroom-lathe	variant.huron.instance.huron-output-1.mass	9.249792 kg at 800.0000,105.9232,490.0000
 toolroom-lathe	variant.huron.instance.large-wheel-1	large-wheel-cassette ok bbox Some(([720.0, -120.0, 430.0], [860.0, -10.0, 590.0])) volume Some(2464000.0)
@@ -5785,9 +5826,12 @@ toolroom-lathe	variant.huron.instance.radford-1	radford-holder ok bbox Some(([66
 toolroom-lathe	variant.huron.instance.rear-carriage-1	rear-carriage ok bbox Some(([900.0, 0.0, 210.0], [1150.0, 200.0, 410.0])) volume Some(10000000.0)
 toolroom-lathe	variant.huron.instance.rear-cassette-1	rear-cassette ok bbox Some(([960.0, -110.0, 260.0], [1040.0, -10.0, 380.0])) volume Some(960000.0)
 toolroom-lathe	variant.huron.instance.saddle-1	saddle ok bbox Some(([600.0, 0.0, 200.0], [900.0, 140.0, 275.0])) volume Some(1716000.0)
+toolroom-lathe	variant.huron.instance.saddle-1.mass	13.384800 kg at 748.2255,61.1495,238.5446
 toolroom-lathe	variant.huron.instance.small-tool-1	small-tool-cassette ok bbox Some(([720.0, 900.0, 0.0], [840.0, 990.0, 160.0])) volume Some(1728000.0)
 toolroom-lathe	variant.huron.instance.spindle-1	main-spindle ok bbox Some(([-60.0, 47.6, 307.6], [326.0, 152.4, 412.4])) volume Some(928325.622)
+toolroom-lathe	variant.huron.instance.spindle-1.mass	7.240940 kg at 159.7130,100.0000,360.0000
 toolroom-lathe	variant.huron.instance.table-1	rotary-table ok bbox Some(([600.0, 0.0, 290.0], [900.0, 300.0, 350.0])) volume Some(2957088.4715)
+toolroom-lathe	variant.huron.instance.table-1.mass	23.065290 kg at 750.0000,150.0000,328.3628
 toolroom-lathe	variant.huron.interface.bore	pending: the part itself: `drive-pulley` is tbd (`drive-pulley`)
 toolroom-lathe	variant.huron.interface.carrier-bolts	pending: the part itself: `common-holder` is tbd (`common-holder`)
 toolroom-lathe	variant.huron.interface.cassette-clamps	pending: the part itself: `rear-carriage` is tbd (`rear-carriage`)
@@ -6002,8 +6046,7 @@ toolroom-lathe	variant.huron.interference.table-1.rear-cassette-1	clear by bound
 toolroom-lathe	variant.huron.interference.table-1.small-tool-1	clear by bounds
 toolroom-lathe	variant.huron.kernel_budget	49/200 shared 0 repeated 12
 toolroom-lathe	variant.huron.liveness	resolved 149 ambiguous 0 lost 0 pending 78 needs-rehearsal 30
-toolroom-lathe	variant.huron.mass	9.249792 kg at 800.0000,105.9232,490.0000
-toolroom-lathe	variant.huron.mass.left-out	bed-1 headstock-1 spindle-1 saddle-1 cross-slide-1 table-1 flush-1 huron-base-1
+toolroom-lathe	variant.huron.mass	316.458422 kg at 561.2016,112.1366,229.3242
 toolroom-lathe	variant.huron.needs-rehearsal.cross-slide.socket	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe	variant.huron.needs-rehearsal.flush-plate.fp1-relieved	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe	variant.huron.needs-rehearsal.flush-plate.fp2-relieved	NeedsRehearsal(BooleanWithBase)
@@ -6037,9 +6080,9 @@ toolroom-lathe	variant.huron.needs-rehearsal.saddle.tongue	NeedsRehearsal(Boolea
 toolroom-lathe	variant.huron.status	partial
 toolroom-lathe	variant.huron.table.ga-bill.parts-list.extent	132.0800,139.7000
 toolroom-lathe	variant.huron.travel.saddle-1.300	interferes [headstock-1/flush-1 spindle-1/pulley-1 spindle-1/cross-slide-1 spindle-1/table-1 spindle-1/flush-1 flush-1/radford-1 radford-1/huron-base-1 radford-1/huron-output-1 huron-base-1/carrier-1 huron-output-1/carrier-1 qsm-1/large-wheel-1]
-toolroom-lathe	variant.huron.travel.saddle-1.300.cog	9.249792 kg at 500.0000,105.9232,490.0000 margin 82.8380 mm inside left out [saddle-1 cross-slide-1 table-1 flush-1 huron-base-1]
+toolroom-lathe	variant.huron.travel.saddle-1.300.cog	108.724986 kg at 460.6206,135.3252,335.7748 margin 55.6656 mm inside left out []
 toolroom-lathe	variant.huron.travel.saddle-1.900	interferes [spindle-1/pulley-1 saddle-1/rear-carriage-1 cross-slide-1/rear-carriage-1 table-1/rear-carriage-1 flush-1/radford-1 flush-1/rear-carriage-1 radford-1/huron-base-1 radford-1/huron-output-1 radford-1/rear-carriage-1 huron-base-1/carrier-1 huron-base-1/rear-carriage-1 huron-output-1/carrier-1 qsm-1/large-wheel-1]
-toolroom-lathe	variant.huron.travel.saddle-1.900.cog	9.249792 kg at 1100.0000,105.9232,490.0000 margin 49.5560 mm inside left out [saddle-1 cross-slide-1 table-1 flush-1 huron-base-1]
+toolroom-lathe	variant.huron.travel.saddle-1.900.cog	108.724986 kg at 1060.6206,135.3252,335.7748 margin 22.3836 mm inside left out []
 toolroom-lathe	variant.two-plane.assembly	19 instances, volume 44646025.5224, dof AssemblyDofFacts { instances: 19, grounded: 1, removed: 98, mobility: 10, pending: 19, after: [("headstock-on-seat", 105), ("headstock-bolted", 102), ("spindle-in-bearing", 98), ("spindle-thrust", 97), ("spindle-rear-bearing", 97), ("drive-on-end", 94), ("drive-bolted", 91), ("pulley-on-spindle", 85), ("spindle-belt", 85), ("saddle-on-way", 82), ("saddle-on-rail", 80), ("slide-on-saddle", 77), ("slide-gibbed", 75), ("table-on-nose", 70), ("table-locked", 69), ("flush-seated", 66), ("flush-bolted", 63), ("radford-seated", 60), ("radford-located", 58), ("radford-oriented", 57), ("radford-clamped", 57), ("huron-seated", 54), ("huron-located", 52), ("huron-oriented", 51), ("huron-clamped", 51), ("tilt-pivot", 47), ("tilt-faces", 46), ("tilt-cardinal-1", 45), ("tilt-locked", 45), ("swivel-pivot", 41), ("swivel-faces", 40), ("tilt-cardinal", 39), ("swivel-locked", 39), ("carrier-on-huron", 36), ("carrier-bolted", 33), ("qsm-registered", 28), ("qsm-seated", 27), ("qsm-belt", 27), ("lw-registered", 22), ("lw-seated", 21), ("z2-on-way", 18), ("z2-on-rail", 16), ("rear-cassette-seated", 13), ("rear-cassette-clamped", 10)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "main-drive-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along x"], pending: true }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "pulley-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "table-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "flush-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "huron-base-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-swivel-1", dof: 0, freedoms: ["about y, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "huron-output-1", dof: 0, freedoms: ["about x, locked at -90 deg"], pending: false }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "large-wheel-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "small-tool-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }], nested: [FreedomFacts { body: "saddle-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "1", driver: "main-drive-1", about: None, belt: true }) }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along y"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "0.5", driver: "cross-slide-1", about: Some("along y"), belt: true }) }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "huron-swivel-1", against: Some("cross-slide-1"), freedoms: ["about y, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "huron-output-1", against: Some("cross-slide-1"), freedoms: ["about x, locked at -90 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "small-tool-1", against: None, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], dof: 6, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 toolroom-lathe	variant.two-plane.bill	1 bed, 1 headstock, 1 main-spindle, 1 main-drive, 1 drive-pulley, 1 saddle, 1 cross-slide, 1 rotary-table, 1 flush-plate, 1 radford-holder, 1 huron-base, 1 huron-swivel, 1 huron-output, 1 powered-carrier, 1 qsm-cassette, 1 large-wheel-cassette, 1 small-tool-cassette, 1 rear-carriage, 1 rear-cassette
 toolroom-lathe	variant.two-plane.body.bbox	1450.0000,1110.0000,720.0000
@@ -6845,14 +6888,20 @@ toolroom-lathe	variant.two-plane.inspect.spindle.step.through-bored.seams	7
 toolroom-lathe	variant.two-plane.inspect.spindle.step.through-bored.volume	931746.8164
 toolroom-lathe	variant.two-plane.inspect.spindle.volume	928325.6220
 toolroom-lathe	variant.two-plane.instance.bed-1	bed ok bbox Some(([-0.0, 0.0, 0.0], [1200.0, 200.0, 210.0])) volume Some(18500979.4642)
+toolroom-lathe	variant.two-plane.instance.bed-1.mass	144.307640 kg at 591.1974,100.0000,105.1356
 toolroom-lathe	variant.two-plane.instance.carrier-1	powered-carrier ok bbox Some(([700.0, 0.0, 520.0], [900.0, 160.0, 720.0])) volume Some(6400000.0)
 toolroom-lathe	variant.two-plane.instance.cross-slide-1	cross-slide ok bbox Some(([610.0, 0.0, 260.0], [910.0, 300.0, 310.0])) volume Some(4093492.1869)
+toolroom-lathe	variant.two-plane.instance.cross-slide-1.mass	31.929239 kg at 760.9931,150.0000,284.8548
 toolroom-lathe	variant.two-plane.instance.flush-1	flush-plate ok bbox Some(([590.0, -10.0, 350.0], [910.0, 310.0, 390.0])) volume Some(3050794.2496)
+toolroom-lathe	variant.two-plane.instance.flush-1.mass	23.796195 kg at 750.0000,150.0000,365.0057
 toolroom-lathe	variant.two-plane.instance.headstock-1	headstock ok bbox Some(([0.0, 0.0, 200.0], [300.0, 200.0, 500.0])) volume Some(7203186.7458)
+toolroom-lathe	variant.two-plane.instance.headstock-1.mass	56.184857 kg at 150.0000,100.0000,325.4587
 toolroom-lathe	variant.two-plane.instance.huron-base-1	huron-base ok bbox Some(([720.0, 105.0, 380.0], [880.0, 195.0, 570.0])) volume Some(935855.0926)
+toolroom-lathe	variant.two-plane.instance.huron-base-1.mass	7.299670 kg at 800.0000,150.1963,469.4892
 toolroom-lathe	variant.two-plane.instance.huron-output-1	huron-output ok bbox Some(([860.0, -25.0, 410.0], [940.0, 135.0, 570.0])) volume Some(1185870.7234)
 toolroom-lathe	variant.two-plane.instance.huron-output-1.mass	9.249792 kg at 909.0768,55.0000,490.0000
 toolroom-lathe	variant.two-plane.instance.huron-swivel-1	huron-swivel ok bbox Some(([720.0, -25.0, 410.0], [880.0, 155.0, 570.0])) volume Some(4074432.9664)
+toolroom-lathe	variant.two-plane.instance.huron-swivel-1.mass	31.780577 kg at 799.4064,55.3407,490.0000
 toolroom-lathe	variant.two-plane.instance.large-wheel-1	large-wheel-cassette ok bbox Some(([720.0, -120.0, 430.0], [860.0, -10.0, 590.0])) volume Some(2464000.0)
 toolroom-lathe	variant.two-plane.instance.main-drive-1	main-drive ok bbox Some(([-250.0, 0.0, 0.0], [0.0, 200.0, 300.0])) volume Some(15000000.0)
 toolroom-lathe	variant.two-plane.instance.pulley-1	drive-pulley ok bbox Some(([-50.0, 60.0, 320.0], [-20.0, 140.0, 400.0])) volume Some(150796.4474)
@@ -6861,9 +6910,12 @@ toolroom-lathe	variant.two-plane.instance.radford-1	radford-holder ok bbox Some(
 toolroom-lathe	variant.two-plane.instance.rear-carriage-1	rear-carriage ok bbox Some(([900.0, 0.0, 210.0], [1150.0, 200.0, 410.0])) volume Some(10000000.0)
 toolroom-lathe	variant.two-plane.instance.rear-cassette-1	rear-cassette ok bbox Some(([960.0, -110.0, 260.0], [1040.0, -10.0, 380.0])) volume Some(960000.0)
 toolroom-lathe	variant.two-plane.instance.saddle-1	saddle ok bbox Some(([600.0, 0.0, 200.0], [900.0, 140.0, 275.0])) volume Some(1716000.0)
+toolroom-lathe	variant.two-plane.instance.saddle-1.mass	13.384800 kg at 748.2255,61.1495,238.5446
 toolroom-lathe	variant.two-plane.instance.small-tool-1	small-tool-cassette ok bbox Some(([720.0, 900.0, 0.0], [840.0, 990.0, 160.0])) volume Some(1728000.0)
 toolroom-lathe	variant.two-plane.instance.spindle-1	main-spindle ok bbox Some(([-60.0, 47.6, 307.6], [326.0, 152.4, 412.4])) volume Some(928325.622)
+toolroom-lathe	variant.two-plane.instance.spindle-1.mass	7.240940 kg at 159.7130,100.0000,360.0000
 toolroom-lathe	variant.two-plane.instance.table-1	rotary-table ok bbox Some(([600.0, 0.0, 290.0], [900.0, 300.0, 350.0])) volume Some(2957088.4715)
+toolroom-lathe	variant.two-plane.instance.table-1.mass	23.065290 kg at 750.0000,150.0000,328.3628
 toolroom-lathe	variant.two-plane.interface.bore	pending: the part itself: `drive-pulley` is tbd (`drive-pulley`)
 toolroom-lathe	variant.two-plane.interface.carrier-bolts	pending: the part itself: `common-holder` is tbd (`common-holder`)
 toolroom-lathe	variant.two-plane.interface.cassette-clamps	pending: the part itself: `rear-carriage` is tbd (`rear-carriage`)
@@ -7104,8 +7156,7 @@ toolroom-lathe	variant.two-plane.interference.table-1.rear-cassette-1	clear by b
 toolroom-lathe	variant.two-plane.interference.table-1.small-tool-1	clear by bounds
 toolroom-lathe	variant.two-plane.kernel_budget	98/200 shared 0 repeated 24
 toolroom-lathe	variant.two-plane.liveness	resolved 149 ambiguous 0 lost 0 pending 78 needs-rehearsal 30
-toolroom-lathe	variant.two-plane.mass	9.249792 kg at 909.0768,55.0000,490.0000
-toolroom-lathe	variant.two-plane.mass.left-out	bed-1 headstock-1 spindle-1 saddle-1 cross-slide-1 table-1 flush-1 huron-base-1 huron-swivel-1
+toolroom-lathe	variant.two-plane.mass	348.238999 kg at 585.8376,105.6008,253.1137
 toolroom-lathe	variant.two-plane.needs-rehearsal.cross-slide.socket	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe	variant.two-plane.needs-rehearsal.flush-plate.fp1-relieved	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe	variant.two-plane.needs-rehearsal.flush-plate.fp2-relieved	NeedsRehearsal(BooleanWithBase)
@@ -7139,9 +7190,9 @@ toolroom-lathe	variant.two-plane.needs-rehearsal.saddle.tongue	NeedsRehearsal(Bo
 toolroom-lathe	variant.two-plane.status	partial
 toolroom-lathe	variant.two-plane.table.ga-bill.parts-list.extent	132.0800,146.0500
 toolroom-lathe	variant.two-plane.travel.saddle-1.300	interferes [headstock-1/flush-1 spindle-1/pulley-1 spindle-1/cross-slide-1 spindle-1/table-1 spindle-1/flush-1 flush-1/radford-1 radford-1/huron-base-1 radford-1/huron-swivel-1 huron-base-1/carrier-1 huron-swivel-1/carrier-1 huron-swivel-1/qsm-1 huron-swivel-1/large-wheel-1 huron-output-1/carrier-1 qsm-1/large-wheel-1]
-toolroom-lathe	variant.two-plane.travel.saddle-1.300.cog	9.249792 kg at 609.0768,55.0000,490.0000 margin 37.7708 mm inside left out [saddle-1 cross-slide-1 table-1 flush-1 huron-base-1 huron-swivel-1]
+toolroom-lathe	variant.two-plane.travel.saddle-1.300.cog	140.505563 kg at 476.5742,113.8813,370.6586 margin 76.1915 mm inside left out []
 toolroom-lathe	variant.two-plane.travel.saddle-1.900	interferes [spindle-1/pulley-1 saddle-1/rear-carriage-1 cross-slide-1/rear-carriage-1 table-1/rear-carriage-1 flush-1/radford-1 flush-1/rear-carriage-1 radford-1/huron-base-1 radford-1/huron-swivel-1 radford-1/rear-carriage-1 huron-base-1/carrier-1 huron-base-1/rear-carriage-1 huron-swivel-1/carrier-1 huron-swivel-1/qsm-1 huron-swivel-1/large-wheel-1 huron-output-1/carrier-1 qsm-1/large-wheel-1]
-toolroom-lathe	variant.two-plane.travel.saddle-1.900.cog	9.249792 kg at 1209.0768,55.0000,490.0000 margin -9.0768 mm outside left out [saddle-1 cross-slide-1 table-1 flush-1 huron-base-1 huron-swivel-1]
+toolroom-lathe	variant.two-plane.travel.saddle-1.900.cog	140.505563 kg at 1076.5742,113.8813,370.6586 margin 42.9095 mm inside left out []
 toolroom-lathe-made	assembly	15 instances, volume 48760012.8974, dof AssemblyDofFacts { instances: 15, grounded: 1, removed: 77, mobility: 7, pending: 1, after: [("headstock-on-seat", 81), ("headstock-bolted", 78), ("spindle-in-bearing", 74), ("spindle-thrust", 73), ("spindle-rear-bearing", 73), ("drive-on-end", 70), ("saddle-on-way", 67), ("saddle-on-rail", 65), ("slide-on-saddle", 62), ("slide-gibbed", 60), ("table-on-nose", 55), ("table-locked", 54), ("flush-seated", 51), ("flush-bolted", 48), ("radford-seated", 45), ("radford-located", 43), ("radford-oriented", 42), ("radford-clamped", 42), ("huron-seated", 39), ("huron-located", 37), ("huron-oriented", 36), ("huron-clamped", 36), ("tilt-pivot", 32), ("tilt-faces", 31), ("tilt-cardinal", 30), ("tilt-locked", 30), ("carrier-on-huron", 27), ("carrier-bolted", 24), ("qsm-registered", 19), ("qsm-seated", 18), ("z2-on-way", 15), ("z2-on-rail", 13), ("rear-cassette-seated", 10), ("rear-cassette-clamped", 7)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "main-drive-1", dof: 3, freedoms: ["along y", "along z", "about x"], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "table-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "flush-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-base-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-output-1", dof: 0, freedoms: ["about y, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "main-drive-1", against: None, freedoms: ["along y", "along z", "about x"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "saddle-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along y"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "huron-output-1", against: Some("cross-slide-1"), freedoms: ["about y, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "qsm-1's input-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-1.5", driver: "qsm-1's counter-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "qsm-1's counter-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-1.8333333333333333", driver: "qsm-1's spindle-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "qsm-1's spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 toolroom-lathe-made	body.bbox	1450.0000,450.0000,570.0000
 toolroom-lathe-made	body.solids	15
@@ -7169,24 +7220,34 @@ toolroom-lathe-made	frame.z2-tool.table	apart 216.1597 by -215.0000,20.0000,-10.
 toolroom-lathe-made	frame.z2-tool.tcp	apart 370.3377 by -165.0000,-305.0000,130.0000; tcp 331.5494 off the axis of z2-tool; z2-tool 210.0595 off the axis of tcp
 toolroom-lathe-made	frame.z2-tool.tilt	apart 210.1190 by -165.0000,5.0000,130.0000; tilt 130.0961 off the axis of z2-tool; z2-tool 210.0595 off the axis of tilt
 toolroom-lathe-made	instance.bed-1	bed ok bbox Some(([-0.0, 0.0, 0.0], [1200.0, 200.0, 210.0])) volume Some(18500979.4642)
+toolroom-lathe-made	instance.bed-1.mass	144.307640 kg at 591.1974,100.0000,105.1356
 toolroom-lathe-made	instance.carrier-1	powered-carrier ok bbox Some(([700.0, -127.0, 410.0], [995.0, 45.0, 570.0])) volume Some(2090856.1208)
 toolroom-lathe-made	instance.carrier-1.mass	16.308678 kg at 885.6007,-0.7814,489.9841
 toolroom-lathe-made	instance.cross-slide-1	cross-slide ok bbox Some(([610.0, -30.0, 260.0], [910.0, 270.0, 310.0])) volume Some(4093492.1869)
+toolroom-lathe-made	instance.cross-slide-1.mass	31.929239 kg at 760.9931,120.0000,284.8548
 toolroom-lathe-made	instance.flush-1	flush-plate ok bbox Some(([590.0, -40.0, 350.0], [910.0, 280.0, 390.0])) volume Some(3050794.2496)
+toolroom-lathe-made	instance.flush-1.mass	23.796195 kg at 750.0000,120.0000,365.0057
 toolroom-lathe-made	instance.headstock-1	headstock ok bbox Some(([0.0, 0.0, 200.0], [300.0, 200.0, 500.0])) volume Some(7203186.7458)
+toolroom-lathe-made	instance.headstock-1.mass	56.184857 kg at 150.0000,100.0000,325.4587
 toolroom-lathe-made	instance.huron-base-1	huron-base ok bbox Some(([720.0, 75.0, 380.0], [880.0, 165.0, 570.0])) volume Some(935855.0926)
+toolroom-lathe-made	instance.huron-base-1.mass	7.299670 kg at 800.0000,120.1963,469.4892
 toolroom-lathe-made	instance.huron-output-1	huron-output ok bbox Some(([720.0, 45.0, 410.0], [880.0, 125.0, 570.0])) volume Some(1185870.7234)
 toolroom-lathe-made	instance.huron-output-1.mass	9.249792 kg at 800.0000,75.9232,490.0000
 toolroom-lathe-made	instance.main-drive-1	main-drive ok bbox Some(([-250.0, 0.0, 0.0], [0.0, 200.0, 300.0])) volume Some(15000000.0)
 toolroom-lathe-made	instance.qsm-1	qsm-cassette ok bbox Some(([730.0, -170.0, 420.0], [870.0, 45.0, 560.0])) volume Some(1081506.0264)
 toolroom-lathe-made	instance.qsm-1.mass	8.435747 kg at 800.3803,-33.6527,490.1200
 toolroom-lathe-made	instance.radford-1	radford-holder ok bbox Some(([660.0, 75.0, 380.0], [740.0, 165.0, 450.0])) volume Some(475034.5157)
+toolroom-lathe-made	instance.radford-1.mass	3.705269 kg at 700.0000,120.0000,415.1364
 toolroom-lathe-made	instance.rear-carriage-1	rear-carriage ok bbox Some(([900.0, 135.0, 200.0], [1150.0, 200.0, 410.0])) volume Some(2157960.3986)
+toolroom-lathe-made	instance.rear-carriage-1.mass	16.832091 kg at 1025.0000,177.4868,302.9411
 toolroom-lathe-made	instance.rear-cassette-1	rear-centre ok bbox Some(([965.0, 40.0, 275.0], [1085.0, 160.0, 445.0])) volume Some(2383063.2799)
 toolroom-lathe-made	instance.rear-cassette-1.mass	18.587894 kg at 1025.7119,100.0000,360.4572
 toolroom-lathe-made	instance.saddle-1	saddle ok bbox Some(([600.0, 0.0, 200.0], [900.0, 140.0, 275.0])) volume Some(1716000.0)
+toolroom-lathe-made	instance.saddle-1.mass	13.384800 kg at 748.2255,61.1495,238.5446
 toolroom-lathe-made	instance.spindle-1	main-spindle ok bbox Some(([-60.0, 47.6, 307.6], [326.0, 152.4, 412.4])) volume Some(928325.622)
+toolroom-lathe-made	instance.spindle-1.mass	7.240940 kg at 159.7130,100.0000,360.0000
 toolroom-lathe-made	instance.table-1	rotary-table ok bbox Some(([600.0, -30.0, 290.0], [900.0, 270.0, 350.0])) volume Some(2957088.4715)
+toolroom-lathe-made	instance.table-1.mass	23.065290 kg at 750.0000,120.0000,328.3628
 toolroom-lathe-made	interface.mount-foot	pending: the part itself: `main-drive` is tbd (`main-drive`)
 toolroom-lathe-made	interference.bed-1's bottom-1.bed-1's front-wall-1	0.0000 interferes false
 toolroom-lathe-made	interference.bed-1's bottom-1.bed-1's front-wall-1.distance	0.0000 touching true
@@ -7340,10 +7401,9 @@ toolroom-lathe-made	interference.table-1.radford-1	clear by bounds
 toolroom-lathe-made	interference.table-1.rear-carriage-1	0.0000 interferes false
 toolroom-lathe-made	interference.table-1.rear-carriage-1.distance	5.2417 touching false
 toolroom-lathe-made	interference.table-1.rear-cassette-1	clear by bounds
-toolroom-lathe-made	kernel_budget	73/200 shared 0 repeated 20
+toolroom-lathe-made	kernel_budget	75/200 shared 0 repeated 20
 toolroom-lathe-made	liveness	resolved 179 ambiguous 0 lost 0 pending 2 needs-rehearsal 28
-toolroom-lathe-made	mass	52.582110 kg at 906.4003,43.0647,444.2207
-toolroom-lathe-made	mass.left-out	bed-1 headstock-1 spindle-1 saddle-1 cross-slide-1 table-1 flush-1 radford-1 huron-base-1 rear-carriage-1
+toolroom-lathe-made	mass	380.328101 kg at 624.9976,98.9163,257.7631
 toolroom-lathe-made	needs-rehearsal.cross-slide.socket	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe-made	needs-rehearsal.flush-plate.fp1-relieved	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe-made	needs-rehearsal.flush-plate.fp2-relieved	NeedsRehearsal(BooleanWithBase)
@@ -7378,9 +7438,13 @@ toolroom-lathe-made	travel.huron-output-1.0.cog	33.994216 kg at 841.1612,11.9327
 toolroom-lathe-made	travel.huron-output-1.90	interferes [cross-slide-1/carrier-1 cross-slide-1/rear-carriage-1 table-1/carrier-1 flush-1/carrier-1 flush-1/rear-carriage-1 radford-1/huron-base-1 radford-1/huron-output-1]
 toolroom-lathe-made	travel.huron-output-1.90.cog	33.994216 kg at 800.0222,11.9327,448.8388 margin -63.0673 mm outside left out []
 toolroom-lathe-made	travel.rear-carriage-1.600	interferes [cross-slide-1/rear-carriage-1 cross-slide-1/rear-cassette-1 table-1/rear-carriage-1 table-1/rear-cassette-1 flush-1/rear-carriage-1 flush-1/rear-cassette-1 radford-1/huron-base-1 radford-1/huron-output-1 radford-1/rear-carriage-1 radford-1/rear-cassette-1 huron-base-1/rear-carriage-1 huron-base-1/rear-cassette-1 huron-output-1/rear-cassette-1 carrier-1/rear-cassette-1]
-toolroom-lathe-made	travel.rear-carriage-1.600.cog	18.587894 kg at 725.7119,100.0000,360.4572 margin 76.2318 mm inside left out [rear-carriage-1]
+toolroom-lathe-made	travel.rear-carriage-1.600.cog	35.419985 kg at 725.3736,136.8229,333.1247 margin 39.4844 mm inside left out []
 toolroom-lathe-made	travel.rear-carriage-1.950	interferes [radford-1/huron-base-1 radford-1/huron-output-1]
-toolroom-lathe-made	travel.rear-carriage-1.950.cog	18.587894 kg at 1075.7119,100.0000,360.4572 margin 56.8173 mm inside left out [rear-carriage-1]
+toolroom-lathe-made	travel.rear-carriage-1.950.cog	35.419985 kg at 1075.3736,136.8229,333.1247 margin 20.0699 mm inside left out []
+toolroom-lathe-made	travel.saddle-1.300	interferes [headstock-1/flush-1 spindle-1/cross-slide-1 spindle-1/table-1 spindle-1/flush-1 radford-1/huron-base-1 radford-1/huron-output-1]
+toolroom-lathe-made	travel.saddle-1.300.cog	137.174680 kg at 476.2871,87.4872,365.7441 margin 77.5739 mm inside left out []
+toolroom-lathe-made	travel.saddle-1.900	interferes [cross-slide-1/rear-carriage-1 cross-slide-1/rear-cassette-1 table-1/rear-carriage-1 table-1/rear-cassette-1 flush-1/rear-carriage-1 flush-1/rear-cassette-1 radford-1/huron-base-1 radford-1/huron-output-1 radford-1/rear-carriage-1 radford-1/rear-cassette-1 huron-base-1/rear-carriage-1 huron-base-1/rear-cassette-1 huron-output-1/rear-cassette-1 carrier-1/rear-cassette-1]
+toolroom-lathe-made	travel.saddle-1.900.cog	137.174680 kg at 1076.2871,87.4872,365.7441 margin 44.2919 mm inside left out []
 toolroom-lathe-made	variant.centre.assembly	15 instances, volume 48760012.8974, dof AssemblyDofFacts { instances: 15, grounded: 1, removed: 77, mobility: 7, pending: 1, after: [("headstock-on-seat", 81), ("headstock-bolted", 78), ("spindle-in-bearing", 74), ("spindle-thrust", 73), ("spindle-rear-bearing", 73), ("drive-on-end", 70), ("saddle-on-way", 67), ("saddle-on-rail", 65), ("slide-on-saddle", 62), ("slide-gibbed", 60), ("table-on-nose", 55), ("table-locked", 54), ("flush-seated", 51), ("flush-bolted", 48), ("radford-seated", 45), ("radford-located", 43), ("radford-oriented", 42), ("radford-clamped", 42), ("huron-seated", 39), ("huron-located", 37), ("huron-oriented", 36), ("huron-clamped", 36), ("tilt-pivot", 32), ("tilt-faces", 31), ("tilt-cardinal", 30), ("tilt-locked", 30), ("carrier-on-huron", 27), ("carrier-bolted", 24), ("qsm-registered", 19), ("qsm-seated", 18), ("z2-on-way", 15), ("z2-on-rail", 13), ("rear-cassette-seated", 10), ("rear-cassette-clamped", 7)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "main-drive-1", dof: 3, freedoms: ["along y", "along z", "about x"], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "table-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "flush-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-base-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-output-1", dof: 0, freedoms: ["about y, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "main-drive-1", against: None, freedoms: ["along y", "along z", "about x"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "saddle-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along y"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "huron-output-1", against: Some("cross-slide-1"), freedoms: ["about y, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "qsm-1's input-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-1.5", driver: "qsm-1's counter-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "qsm-1's counter-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-1.8333333333333333", driver: "qsm-1's spindle-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "qsm-1's spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 toolroom-lathe-made	variant.centre.bill	1 bed, 1 headstock, 1 main-spindle, 1 main-drive, 1 saddle, 1 cross-slide, 1 rotary-table, 1 flush-plate, 1 radford-holder, 1 huron-base, 1 huron-output, 1 powered-carrier, 1 qsm-cassette, 1 rear-carriage, 1 rear-centre
 toolroom-lathe-made	variant.centre.body.bbox	1450.0000,450.0000,570.0000
@@ -8317,24 +8381,34 @@ toolroom-lathe-made	variant.centre.inspect.spindle.step.through-bored.seams	7
 toolroom-lathe-made	variant.centre.inspect.spindle.step.through-bored.volume	931746.8164
 toolroom-lathe-made	variant.centre.inspect.spindle.volume	928325.6220
 toolroom-lathe-made	variant.centre.instance.bed-1	bed ok bbox Some(([-0.0, 0.0, 0.0], [1200.0, 200.0, 210.0])) volume Some(18500979.4642)
+toolroom-lathe-made	variant.centre.instance.bed-1.mass	144.307640 kg at 591.1974,100.0000,105.1356
 toolroom-lathe-made	variant.centre.instance.carrier-1	powered-carrier ok bbox Some(([700.0, -127.0, 410.0], [995.0, 45.0, 570.0])) volume Some(2090856.1208)
 toolroom-lathe-made	variant.centre.instance.carrier-1.mass	16.308678 kg at 885.6007,-0.7814,489.9841
 toolroom-lathe-made	variant.centre.instance.cross-slide-1	cross-slide ok bbox Some(([610.0, -30.0, 260.0], [910.0, 270.0, 310.0])) volume Some(4093492.1869)
+toolroom-lathe-made	variant.centre.instance.cross-slide-1.mass	31.929239 kg at 760.9931,120.0000,284.8548
 toolroom-lathe-made	variant.centre.instance.flush-1	flush-plate ok bbox Some(([590.0, -40.0, 350.0], [910.0, 280.0, 390.0])) volume Some(3050794.2496)
+toolroom-lathe-made	variant.centre.instance.flush-1.mass	23.796195 kg at 750.0000,120.0000,365.0057
 toolroom-lathe-made	variant.centre.instance.headstock-1	headstock ok bbox Some(([0.0, 0.0, 200.0], [300.0, 200.0, 500.0])) volume Some(7203186.7458)
+toolroom-lathe-made	variant.centre.instance.headstock-1.mass	56.184857 kg at 150.0000,100.0000,325.4587
 toolroom-lathe-made	variant.centre.instance.huron-base-1	huron-base ok bbox Some(([720.0, 75.0, 380.0], [880.0, 165.0, 570.0])) volume Some(935855.0926)
+toolroom-lathe-made	variant.centre.instance.huron-base-1.mass	7.299670 kg at 800.0000,120.1963,469.4892
 toolroom-lathe-made	variant.centre.instance.huron-output-1	huron-output ok bbox Some(([720.0, 45.0, 410.0], [880.0, 125.0, 570.0])) volume Some(1185870.7234)
 toolroom-lathe-made	variant.centre.instance.huron-output-1.mass	9.249792 kg at 800.0000,75.9232,490.0000
 toolroom-lathe-made	variant.centre.instance.main-drive-1	main-drive ok bbox Some(([-250.0, 0.0, 0.0], [0.0, 200.0, 300.0])) volume Some(15000000.0)
 toolroom-lathe-made	variant.centre.instance.qsm-1	qsm-cassette ok bbox Some(([730.0, -170.0, 420.0], [870.0, 45.0, 560.0])) volume Some(1081506.0264)
 toolroom-lathe-made	variant.centre.instance.qsm-1.mass	8.435747 kg at 800.3803,-33.6527,490.1200
 toolroom-lathe-made	variant.centre.instance.radford-1	radford-holder ok bbox Some(([660.0, 75.0, 380.0], [740.0, 165.0, 450.0])) volume Some(475034.5157)
+toolroom-lathe-made	variant.centre.instance.radford-1.mass	3.705269 kg at 700.0000,120.0000,415.1364
 toolroom-lathe-made	variant.centre.instance.rear-carriage-1	rear-carriage ok bbox Some(([900.0, 135.0, 200.0], [1150.0, 200.0, 410.0])) volume Some(2157960.3986)
+toolroom-lathe-made	variant.centre.instance.rear-carriage-1.mass	16.832091 kg at 1025.0000,177.4868,302.9411
 toolroom-lathe-made	variant.centre.instance.rear-cassette-1	rear-centre ok bbox Some(([965.0, 40.0, 275.0], [1085.0, 160.0, 445.0])) volume Some(2383063.2799)
 toolroom-lathe-made	variant.centre.instance.rear-cassette-1.mass	18.587894 kg at 1025.7119,100.0000,360.4572
 toolroom-lathe-made	variant.centre.instance.saddle-1	saddle ok bbox Some(([600.0, 0.0, 200.0], [900.0, 140.0, 275.0])) volume Some(1716000.0)
+toolroom-lathe-made	variant.centre.instance.saddle-1.mass	13.384800 kg at 748.2255,61.1495,238.5446
 toolroom-lathe-made	variant.centre.instance.spindle-1	main-spindle ok bbox Some(([-60.0, 47.6, 307.6], [326.0, 152.4, 412.4])) volume Some(928325.622)
+toolroom-lathe-made	variant.centre.instance.spindle-1.mass	7.240940 kg at 159.7130,100.0000,360.0000
 toolroom-lathe-made	variant.centre.instance.table-1	rotary-table ok bbox Some(([600.0, -30.0, 290.0], [900.0, 270.0, 350.0])) volume Some(2957088.4715)
+toolroom-lathe-made	variant.centre.instance.table-1.mass	23.065290 kg at 750.0000,120.0000,328.3628
 toolroom-lathe-made	variant.centre.interface.mount-foot	pending: the part itself: `main-drive` is tbd (`main-drive`)
 toolroom-lathe-made	variant.centre.interference.bed-1's bottom-1.bed-1's front-wall-1	0.0000 interferes false
 toolroom-lathe-made	variant.centre.interference.bed-1's bottom-1.bed-1's front-wall-1.distance	0.0000 touching true
@@ -8488,10 +8562,9 @@ toolroom-lathe-made	variant.centre.interference.table-1.radford-1	clear by bound
 toolroom-lathe-made	variant.centre.interference.table-1.rear-carriage-1	0.0000 interferes false
 toolroom-lathe-made	variant.centre.interference.table-1.rear-carriage-1.distance	5.2417 touching false
 toolroom-lathe-made	variant.centre.interference.table-1.rear-cassette-1	clear by bounds
-toolroom-lathe-made	variant.centre.kernel_budget	73/200 shared 0 repeated 20
+toolroom-lathe-made	variant.centre.kernel_budget	75/200 shared 0 repeated 20
 toolroom-lathe-made	variant.centre.liveness	resolved 179 ambiguous 0 lost 0 pending 2 needs-rehearsal 28
-toolroom-lathe-made	variant.centre.mass	52.582110 kg at 906.4003,43.0647,444.2207
-toolroom-lathe-made	variant.centre.mass.left-out	bed-1 headstock-1 spindle-1 saddle-1 cross-slide-1 table-1 flush-1 radford-1 huron-base-1 rear-carriage-1
+toolroom-lathe-made	variant.centre.mass	380.328101 kg at 624.9976,98.9163,257.7631
 toolroom-lathe-made	variant.centre.needs-rehearsal.cross-slide.socket	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe-made	variant.centre.needs-rehearsal.flush-plate.fp1-relieved	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe-made	variant.centre.needs-rehearsal.flush-plate.fp2-relieved	NeedsRehearsal(BooleanWithBase)
@@ -8526,9 +8599,13 @@ toolroom-lathe-made	variant.centre.travel.huron-output-1.0.cog	33.994216 kg at 8
 toolroom-lathe-made	variant.centre.travel.huron-output-1.90	interferes [cross-slide-1/carrier-1 cross-slide-1/rear-carriage-1 table-1/carrier-1 flush-1/carrier-1 flush-1/rear-carriage-1 radford-1/huron-base-1 radford-1/huron-output-1]
 toolroom-lathe-made	variant.centre.travel.huron-output-1.90.cog	33.994216 kg at 800.0222,11.9327,448.8388 margin -63.0673 mm outside left out []
 toolroom-lathe-made	variant.centre.travel.rear-carriage-1.600	interferes [cross-slide-1/rear-carriage-1 cross-slide-1/rear-cassette-1 table-1/rear-carriage-1 table-1/rear-cassette-1 flush-1/rear-carriage-1 flush-1/rear-cassette-1 radford-1/huron-base-1 radford-1/huron-output-1 radford-1/rear-carriage-1 radford-1/rear-cassette-1 huron-base-1/rear-carriage-1 huron-base-1/rear-cassette-1 huron-output-1/rear-cassette-1 carrier-1/rear-cassette-1]
-toolroom-lathe-made	variant.centre.travel.rear-carriage-1.600.cog	18.587894 kg at 725.7119,100.0000,360.4572 margin 76.2318 mm inside left out [rear-carriage-1]
+toolroom-lathe-made	variant.centre.travel.rear-carriage-1.600.cog	35.419985 kg at 725.3736,136.8229,333.1247 margin 39.4844 mm inside left out []
 toolroom-lathe-made	variant.centre.travel.rear-carriage-1.950	interferes [radford-1/huron-base-1 radford-1/huron-output-1]
-toolroom-lathe-made	variant.centre.travel.rear-carriage-1.950.cog	18.587894 kg at 1075.7119,100.0000,360.4572 margin 56.8173 mm inside left out [rear-carriage-1]
+toolroom-lathe-made	variant.centre.travel.rear-carriage-1.950.cog	35.419985 kg at 1075.3736,136.8229,333.1247 margin 20.0699 mm inside left out []
+toolroom-lathe-made	variant.centre.travel.saddle-1.300	interferes [headstock-1/flush-1 spindle-1/cross-slide-1 spindle-1/table-1 spindle-1/flush-1 radford-1/huron-base-1 radford-1/huron-output-1]
+toolroom-lathe-made	variant.centre.travel.saddle-1.300.cog	137.174680 kg at 476.2871,87.4872,365.7441 margin 77.5739 mm inside left out []
+toolroom-lathe-made	variant.centre.travel.saddle-1.900	interferes [cross-slide-1/rear-carriage-1 cross-slide-1/rear-cassette-1 table-1/rear-carriage-1 table-1/rear-cassette-1 flush-1/rear-carriage-1 flush-1/rear-cassette-1 radford-1/huron-base-1 radford-1/huron-output-1 radford-1/rear-carriage-1 radford-1/rear-cassette-1 huron-base-1/rear-carriage-1 huron-base-1/rear-cassette-1 huron-output-1/rear-cassette-1 carrier-1/rear-cassette-1]
+toolroom-lathe-made	variant.centre.travel.saddle-1.900.cog	137.174680 kg at 1076.2871,87.4872,365.7441 margin 44.2919 mm inside left out []
 toolroom-lathe-made	variant.die-head.assembly	15 instances, volume 48715834.2507, dof AssemblyDofFacts { instances: 15, grounded: 1, removed: 77, mobility: 7, pending: 1, after: [("headstock-on-seat", 81), ("headstock-bolted", 78), ("spindle-in-bearing", 74), ("spindle-thrust", 73), ("spindle-rear-bearing", 73), ("drive-on-end", 70), ("saddle-on-way", 67), ("saddle-on-rail", 65), ("slide-on-saddle", 62), ("slide-gibbed", 60), ("table-on-nose", 55), ("table-locked", 54), ("flush-seated", 51), ("flush-bolted", 48), ("radford-seated", 45), ("radford-located", 43), ("radford-oriented", 42), ("radford-clamped", 42), ("huron-seated", 39), ("huron-located", 37), ("huron-oriented", 36), ("huron-clamped", 36), ("tilt-pivot", 32), ("tilt-faces", 31), ("tilt-cardinal", 30), ("tilt-locked", 30), ("carrier-on-huron", 27), ("carrier-bolted", 24), ("qsm-registered", 19), ("qsm-seated", 18), ("z2-on-way", 15), ("z2-on-rail", 13), ("rear-cassette-seated", 10), ("rear-cassette-clamped", 7)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "main-drive-1", dof: 3, freedoms: ["along y", "along z", "about x"], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "table-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "flush-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-base-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-output-1", dof: 0, freedoms: ["about y, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "main-drive-1", against: None, freedoms: ["along y", "along z", "about x"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "saddle-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along y"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "huron-output-1", against: Some("cross-slide-1"), freedoms: ["about y, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "qsm-1's input-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-1.5", driver: "qsm-1's counter-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "qsm-1's counter-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-1.8333333333333333", driver: "qsm-1's spindle-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "qsm-1's spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 toolroom-lathe-made	variant.die-head.bill	1 bed, 1 headstock, 1 main-spindle, 1 main-drive, 1 saddle, 1 cross-slide, 1 rotary-table, 1 flush-plate, 1 radford-holder, 1 huron-base, 1 huron-output, 1 powered-carrier, 1 qsm-cassette, 1 rear-carriage, 1 rear-die-head
 toolroom-lathe-made	variant.die-head.body.bbox	1450.0000,450.0000,570.0000
@@ -9465,24 +9542,34 @@ toolroom-lathe-made	variant.die-head.inspect.spindle.step.through-bored.seams	7
 toolroom-lathe-made	variant.die-head.inspect.spindle.step.through-bored.volume	931746.8164
 toolroom-lathe-made	variant.die-head.inspect.spindle.volume	928325.6220
 toolroom-lathe-made	variant.die-head.instance.bed-1	bed ok bbox Some(([-0.0, 0.0, 0.0], [1200.0, 200.0, 210.0])) volume Some(18500979.4642)
+toolroom-lathe-made	variant.die-head.instance.bed-1.mass	144.307640 kg at 591.1974,100.0000,105.1356
 toolroom-lathe-made	variant.die-head.instance.carrier-1	powered-carrier ok bbox Some(([700.0, -127.0, 410.0], [995.0, 45.0, 570.0])) volume Some(2090856.1208)
 toolroom-lathe-made	variant.die-head.instance.carrier-1.mass	16.308678 kg at 885.6007,-0.7814,489.9841
 toolroom-lathe-made	variant.die-head.instance.cross-slide-1	cross-slide ok bbox Some(([610.0, -30.0, 260.0], [910.0, 270.0, 310.0])) volume Some(4093492.1869)
+toolroom-lathe-made	variant.die-head.instance.cross-slide-1.mass	31.929239 kg at 760.9931,120.0000,284.8548
 toolroom-lathe-made	variant.die-head.instance.flush-1	flush-plate ok bbox Some(([590.0, -40.0, 350.0], [910.0, 280.0, 390.0])) volume Some(3050794.2496)
+toolroom-lathe-made	variant.die-head.instance.flush-1.mass	23.796195 kg at 750.0000,120.0000,365.0057
 toolroom-lathe-made	variant.die-head.instance.headstock-1	headstock ok bbox Some(([0.0, 0.0, 200.0], [300.0, 200.0, 500.0])) volume Some(7203186.7458)
+toolroom-lathe-made	variant.die-head.instance.headstock-1.mass	56.184857 kg at 150.0000,100.0000,325.4587
 toolroom-lathe-made	variant.die-head.instance.huron-base-1	huron-base ok bbox Some(([720.0, 75.0, 380.0], [880.0, 165.0, 570.0])) volume Some(935855.0926)
+toolroom-lathe-made	variant.die-head.instance.huron-base-1.mass	7.299670 kg at 800.0000,120.1963,469.4892
 toolroom-lathe-made	variant.die-head.instance.huron-output-1	huron-output ok bbox Some(([720.0, 45.0, 410.0], [880.0, 125.0, 570.0])) volume Some(1185870.7234)
 toolroom-lathe-made	variant.die-head.instance.huron-output-1.mass	9.249792 kg at 800.0000,75.9232,490.0000
 toolroom-lathe-made	variant.die-head.instance.main-drive-1	main-drive ok bbox Some(([-250.0, 0.0, 0.0], [0.0, 200.0, 300.0])) volume Some(15000000.0)
 toolroom-lathe-made	variant.die-head.instance.qsm-1	qsm-cassette ok bbox Some(([730.0, -170.0, 420.0], [870.0, 45.0, 560.0])) volume Some(1081506.0264)
 toolroom-lathe-made	variant.die-head.instance.qsm-1.mass	8.435747 kg at 800.3803,-33.6527,490.1200
 toolroom-lathe-made	variant.die-head.instance.radford-1	radford-holder ok bbox Some(([660.0, 75.0, 380.0], [740.0, 165.0, 450.0])) volume Some(475034.5157)
+toolroom-lathe-made	variant.die-head.instance.radford-1.mass	3.705269 kg at 700.0000,120.0000,415.1364
 toolroom-lathe-made	variant.die-head.instance.rear-carriage-1	rear-carriage ok bbox Some(([900.0, 135.0, 200.0], [1150.0, 200.0, 410.0])) volume Some(2157960.3986)
+toolroom-lathe-made	variant.die-head.instance.rear-carriage-1.mass	16.832091 kg at 1025.0000,177.4868,302.9411
 toolroom-lathe-made	variant.die-head.instance.rear-cassette-1	rear-die-head ok bbox Some(([965.0, 40.0, 275.0], [1085.0, 160.0, 445.0])) volume Some(2338884.6332)
 toolroom-lathe-made	variant.die-head.instance.rear-cassette-1.mass	18.243300 kg at 1026.7189,100.0000,360.4658
 toolroom-lathe-made	variant.die-head.instance.saddle-1	saddle ok bbox Some(([600.0, 0.0, 200.0], [900.0, 140.0, 275.0])) volume Some(1716000.0)
+toolroom-lathe-made	variant.die-head.instance.saddle-1.mass	13.384800 kg at 748.2255,61.1495,238.5446
 toolroom-lathe-made	variant.die-head.instance.spindle-1	main-spindle ok bbox Some(([-60.0, 47.6, 307.6], [326.0, 152.4, 412.4])) volume Some(928325.622)
+toolroom-lathe-made	variant.die-head.instance.spindle-1.mass	7.240940 kg at 159.7130,100.0000,360.0000
 toolroom-lathe-made	variant.die-head.instance.table-1	rotary-table ok bbox Some(([600.0, -30.0, 290.0], [900.0, 270.0, 350.0])) volume Some(2957088.4715)
+toolroom-lathe-made	variant.die-head.instance.table-1.mass	23.065290 kg at 750.0000,120.0000,328.3628
 toolroom-lathe-made	variant.die-head.interface.mount-foot	pending: the part itself: `main-drive` is tbd (`main-drive`)
 toolroom-lathe-made	variant.die-head.interference.bed-1's bottom-1.bed-1's front-wall-1	0.0000 interferes false
 toolroom-lathe-made	variant.die-head.interference.bed-1's bottom-1.bed-1's front-wall-1.distance	0.0000 touching true
@@ -9636,10 +9723,9 @@ toolroom-lathe-made	variant.die-head.interference.table-1.radford-1	clear by bou
 toolroom-lathe-made	variant.die-head.interference.table-1.rear-carriage-1	0.0000 interferes false
 toolroom-lathe-made	variant.die-head.interference.table-1.rear-carriage-1.distance	5.2417 touching false
 toolroom-lathe-made	variant.die-head.interference.table-1.rear-cassette-1	clear by bounds
-toolroom-lathe-made	variant.die-head.kernel_budget	146/200 shared 0 repeated 40
+toolroom-lathe-made	variant.die-head.kernel_budget	150/200 shared 0 repeated 40
 toolroom-lathe-made	variant.die-head.liveness	resolved 179 ambiguous 0 lost 0 pending 2 needs-rehearsal 28
-toolroom-lathe-made	variant.die-head.mass	52.237517 kg at 905.9649,42.6891,444.7762
-toolroom-lathe-made	variant.die-head.mass.left-out	bed-1 headstock-1 spindle-1 saddle-1 cross-slide-1 table-1 flush-1 radford-1 huron-base-1 rear-carriage-1
+toolroom-lathe-made	variant.die-head.mass	379.983507 kg at 624.6826,98.9153,257.6704
 toolroom-lathe-made	variant.die-head.needs-rehearsal.cross-slide.socket	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe-made	variant.die-head.needs-rehearsal.flush-plate.fp1-relieved	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe-made	variant.die-head.needs-rehearsal.flush-plate.fp2-relieved	NeedsRehearsal(BooleanWithBase)
@@ -9674,6 +9760,10 @@ toolroom-lathe-made	variant.die-head.travel.huron-output-1.0.cog	33.994216 kg at
 toolroom-lathe-made	variant.die-head.travel.huron-output-1.90	interferes [cross-slide-1/carrier-1 cross-slide-1/rear-carriage-1 table-1/carrier-1 flush-1/carrier-1 flush-1/rear-carriage-1 radford-1/huron-base-1 radford-1/huron-output-1]
 toolroom-lathe-made	variant.die-head.travel.huron-output-1.90.cog	33.994216 kg at 800.0222,11.9327,448.8388 margin -63.0673 mm outside left out []
 toolroom-lathe-made	variant.die-head.travel.rear-carriage-1.600	interferes [cross-slide-1/rear-carriage-1 cross-slide-1/rear-cassette-1 table-1/rear-carriage-1 table-1/rear-cassette-1 flush-1/rear-carriage-1 flush-1/rear-cassette-1 radford-1/huron-base-1 radford-1/huron-output-1 radford-1/rear-carriage-1 radford-1/rear-cassette-1 huron-base-1/rear-carriage-1 huron-base-1/rear-cassette-1 huron-output-1/rear-cassette-1 carrier-1/rear-cassette-1]
-toolroom-lathe-made	variant.die-head.travel.rear-carriage-1.600.cog	18.243300 kg at 726.7189,100.0000,360.4658 margin 76.1759 mm inside left out [rear-carriage-1]
+toolroom-lathe-made	variant.die-head.travel.rear-carriage-1.600.cog	35.075391 kg at 725.8940,137.1846,332.8607 margin 39.0943 mm inside left out []
 toolroom-lathe-made	variant.die-head.travel.rear-carriage-1.950	interferes [radford-1/huron-base-1 radford-1/huron-output-1]
-toolroom-lathe-made	variant.die-head.travel.rear-carriage-1.950.cog	18.243300 kg at 1076.7189,100.0000,360.4658 margin 56.7614 mm inside left out [rear-carriage-1]
+toolroom-lathe-made	variant.die-head.travel.rear-carriage-1.950.cog	35.075391 kg at 1075.8940,137.1846,332.8607 margin 19.6798 mm inside left out []
+toolroom-lathe-made	variant.die-head.travel.saddle-1.300	interferes [headstock-1/flush-1 spindle-1/cross-slide-1 spindle-1/table-1 spindle-1/flush-1 radford-1/huron-base-1 radford-1/huron-output-1]
+toolroom-lathe-made	variant.die-head.travel.saddle-1.300.cog	137.174680 kg at 476.2871,87.4872,365.7441 margin 77.5739 mm inside left out []
+toolroom-lathe-made	variant.die-head.travel.saddle-1.900	interferes [cross-slide-1/rear-carriage-1 cross-slide-1/rear-cassette-1 table-1/rear-carriage-1 table-1/rear-cassette-1 flush-1/rear-carriage-1 flush-1/rear-cassette-1 radford-1/huron-base-1 radford-1/huron-output-1 radford-1/rear-carriage-1 radford-1/rear-cassette-1 huron-base-1/rear-carriage-1 huron-base-1/rear-cassette-1 huron-output-1/rear-cassette-1 carrier-1/rear-cassette-1]
+toolroom-lathe-made	variant.die-head.travel.saddle-1.900.cog	137.174680 kg at 1076.2871,87.4872,365.7441 margin 44.2919 mm inside left out []

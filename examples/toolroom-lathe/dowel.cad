@@ -1,6 +1,7 @@
 \ A Ø10 locating dowel (T7.0a skeleton; brief §5.5 "hardened, replaceable locating elements"): 25 long, pressed into
 \ the table, its upper half the holder's location. The relieved (diamond) form is not drawn: one form serves both.
 library "brief.cad"                                                 ( -- )
+steel-density density                                               ( density -- )
 xy sketch pin-outline :at 0 mm                                      ( plane -- sketch )
   origin dowel-dia circle                                              ( point2 d -- )
 end-sketch                                                          ( sketch -- )

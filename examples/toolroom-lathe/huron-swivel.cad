@@ -6,6 +6,7 @@
 \ cardinal bores on Ø100. Frame: z the first (tilt) axis, the back at z 0; the second axis along x, through z 80.
 library "brief.cad"                                                 ( -- )
 library "lacking.cad"                                               ( -- )
+steel-density density                                               ( density -- )
 xy sketch spigot-outline :at -20 mm                                 ( plane -- sketch )
   origin swivel-pivot-dia circle                                    ( point2 d -- )
 end-sketch                                                          ( sketch -- )

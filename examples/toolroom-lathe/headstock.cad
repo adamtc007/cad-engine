@@ -8,6 +8,7 @@
 \ centre (150 up the fused face, not 160: cad-core-025-R2 finding 1).
 library "brief.cad"                                                 ( -- )
 library "../shop.cad"
+steel-density density                                               ( density -- )
 xy sketch base-outline :at 0 mm                                     ( plane -- sketch )
   origin 300 mm 200 mm rect                                         ( point2 w h -- )
 end-sketch                                                          ( sketch -- )

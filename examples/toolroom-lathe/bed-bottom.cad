@@ -6,6 +6,7 @@
 \ front, z up from the floor.
 library "brief.cad"                                                 ( -- )
 library "../shop.cad"
+steel-density density                                               ( density -- )
 xy sketch plate-outline :at 0 mm                                    ( plane -- sketch )
   origin bed-length bed-width rect                                  ( point2 w h -- )
 end-sketch                                                          ( sketch -- )

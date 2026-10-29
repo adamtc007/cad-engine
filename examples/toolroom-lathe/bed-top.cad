@@ -6,6 +6,7 @@
 \ ;; GAP: finish-machined after assembly — the ground top (§3.1, §5.4) is `machined`, not sayable.
 library "brief.cad"                                                 ( -- )
 library "../shop.cad"
+steel-density density                                               ( density -- )
 xy sketch plate-outline :at 0 mm                                    ( plane -- sketch )
   origin bed-length bed-width rect                                  ( point2 w h -- )
 end-sketch                                                          ( sketch -- )

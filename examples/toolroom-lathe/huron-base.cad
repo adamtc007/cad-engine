@@ -8,6 +8,7 @@
 \ footprint from the origin along x and y; the swivel face at y 30.
 library "brief.cad"                                                 ( -- )
 library "lacking.cad"                                               ( -- )
+steel-density density                                               ( density -- )
 xy sketch foot-outline :at 0 mm                                     ( plane -- sketch )
   origin footprint-across footprint-by rect                                           ( point2 w h -- )
 end-sketch                                                          ( sketch -- )

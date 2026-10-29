@@ -41,7 +41,7 @@ main-drive-1.mount-foot bed-1.drive-end mate :as drive-on-end              ( int
 
 \ Z1, X, the table's turn.
 saddle instance :as saddle-1                                               ( part -- instance )
-saddle-1 place :at saddle-x 0 mm 210 mm                                       ( instance -- instance )
+saddle-1 place :at saddle-x 0 mm 210 mm :travel z1-travel-from z1-travel-to ( instance -- instance )
 saddle-1.on-way bed-1.front-way mate :as saddle-on-way                     ( interface interface -- )
 saddle-1.tongue-side bed-1.front-way-side mate :as saddle-on-rail          ( interface interface -- )
 cross-slide instance :as cross-slide-1                                     ( part -- instance )

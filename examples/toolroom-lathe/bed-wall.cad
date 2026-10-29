@@ -6,6 +6,7 @@
 \ row (OQ1(a)). Frame: x along the wall, y across it from its outer face, z up from its foot.
 library "brief.cad"                                                 ( -- )
 library "../shop.cad"
+steel-density density                                               ( density -- )
 xy sketch wall-outline :at 0 mm                                     ( plane -- sketch )
   origin bed-length bed-plate rect                                  ( point2 w h -- )
 end-sketch                                                          ( sketch -- )

@@ -8,6 +8,7 @@
 \ top z 50; the block runs x -140 to 160, so on the saddle's rail (its gib face at the rail's, x 10 along the saddle)
 \ the socket stands slide-length / 2 along from the saddle's end, at brief.cad's table-centre-x.
 library "brief.cad"                                                 ( -- )
+steel-density density                                               ( density -- )
 xy sketch slide-outline :at 0 mm                                    ( plane -- sketch )
   -140 mm -150 mm at slide-length slide-width rect                  ( point2 w h -- )
 end-sketch                                                          ( sketch -- )

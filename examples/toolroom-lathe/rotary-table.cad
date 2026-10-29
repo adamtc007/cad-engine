@@ -5,6 +5,7 @@
 \ cams (six on Ø133.4) and the quartering index (four on Ø220, A4, brief.cad, cad-core-026 OQ3). Frame: the axis along x from the
 \ nose's end; the solver turns it onto the slide's.
 library "brief.cad"                                                 ( -- )
+steel-density density                                               ( density -- )
 xy sketch profile :at 0 mm                                          ( plane -- sketch )
   origin Ø101.375 mm shoulder :as nose-end                          ( point2 d -- point2 )
   taper :to d1-6-gauge :over 20 mm :as nose-taper                   ( point2 -- point2 )
