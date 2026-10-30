@@ -97,10 +97,10 @@ The lexicon is a set of typed words. Each word has a signature (inputs, outputs,
 | Parameters | `param`, `expr`, units | Spreadsheet, expression engine (C++) | Single source for dimensions |
 | Sketch | `line`, `arc`, `circle`, `rect`, `coincident`, `distance`, `radius` | Sketcher (C++) | DoF accounted in Rust |
 | Part features | `pad`, `pocket`, `revolve`, `loft`, `sweep`, `hole`, `fillet`, `chamfer`, `pattern`, `mirror` | PartDesign (C++) | Ordered feature tree per body |
-| Solid ops | `fuse`, `cut`, `common`, `offset`, `section` | Part / OCCT (C++) | Non-history operations |
+| Solid ops | `offset`, `section` (`fuse`, `cut`, `common` removed at T8.0, 2026-10-30: no part of either corpus combines solids; they return with the first part that does) | Part / OCCT (C++) | Non-history operations |
 | References | `face`, `edge`, `datum`, named topology | Attacher, element maps (C++) | Names resolved in Rust, not by index |
 | Assembly | `mate`, `place`, `ground`, `instance` | App::Link + placements (C++) | Mating solved by the runtime (law 7) |
-| Drawing | `sheet`, `view`, `projection`, `section-view`, `dimension`, `balloon` | TechDraw (mostly C++) | References model features by name |
+| Drawing | `sheet`, `views`, `projection`, `section-view`, `dimension`, `balloon` (`view` removed at T8.0; `views :from` is the one form) | TechDraw (mostly C++) | References model features by name |
 | Output | `export`, `render`, `bom` | Import/Export, TechDraw output | Reproducible artefacts |
 | Other workbenches | Draft, CAM, FEM, Mesh, BIM | Largely Python | Out of scope; separate boards if ever |
 
@@ -543,7 +543,7 @@ Consequence for the lexicon: a drawing's *model* (sheet, views, dimensions, thei
 | UI command | Objects created | Properties the GUI sets | Layer | DSL word |
 | --- | --- | --- | --- | --- |
 | TechDraw_PageDefault / PageTemplate | `TechDraw::DrawPage`, `TechDraw::DrawSVGTemplate` | `Page.Template = template`; `Template.Template = <svg path>` (A4/A3 ISO templates ship under `Mod/TechDraw/Templates`) | Gui C++ direct `addObject<T>` | `sheet` (T2.4a) |
-| TechDraw_View | `TechDraw::DrawViewPart` | `Source = [solids]`, `XSource`, `Direction`, `XDirection`, `Scale`, `ScaleType`; then `Page.addView(view)` | Gui C++ journal | `view` (single) |
+| TechDraw_View | `TechDraw::DrawViewPart` | `Source = [solids]`, `XSource`, `Direction`, `XDirection`, `Scale`, `ScaleType`; then `Page.addView(view)` | Gui C++ journal | `views` (one side; `view` removed at T8.0) |
 | TechDraw_ProjectionGroup | `TechDraw::DrawProjGroup` (+ `DrawProjGroupItem` per projection) | `Source`, `XSource`; `addProjection('Front')` then others; `Anchor.Direction/RotationVector/XDirection`; `ProjectionType` (First/Third angle) | Gui C++ journal | `view front top right` → one group (T2.4a) |
 | TechDraw_SectionView | `TechDraw::DrawViewSection` | `BaseView`, `SectionDirection`, `SectionNormal`, `SectionOrigin`, `SectionSymbol`, `CutSurfaceDisplay` (on 1.1.4, under the GUI renderer, `CutSurfaceDisplay`/`FileHatchPattern` alone do not hatch: the cut face's ground is the view provider's default (`HatchColor`/`GeomHatchColor` fall back to (0,1,0,0) when no preference is set) and only `CutSurfaceDisplay = 'Color'` + `CutSurfaceColor` is obeyed — cad-core-021-R4, nine experiments) | Gui C++ (TaskSectionView) | `section-view` (T2.4) |
 | TechDraw_DetailView | `TechDraw::DrawViewDetail` | `BaseView`, `AnchorPoint`, `Radius`, `Reference` | Gui C++ (TaskDetail) | T2.4 |
