@@ -14,7 +14,9 @@
 
 — Adam Cearns, 2026-10-26 ([Vision & Scope](docs/eop/EOP-VS-CAD-DSL-001_FreeCAD-Domain-DSL_Vision-and-Scope.md#intent): Intent and Vision)
 
-[![The lathe's general arrangement: three views at 1:5 on an A3 sheet, a balloon on each of seven instances; the bill is its second sheet](demos/lathe/ga.svg)](demos/lathe/ga.pdf)
+> "cad-engine can be used to draught this machine tool" — the Fabricated Precision Toolroom Lathe ([Vision & Scope](docs/eop/EOP-VS-CAD-DSL-001_FreeCAD-Domain-DSL_Vision-and-Scope.md#intent): Intent and Vision, 2026-10-26)
+
+[![The Fabricated Precision Toolroom Lathe's general arrangement, TL-GA-001: three views at 1:10 on an A3 sheet, the instances ballooned, datum A and the ground face marked, the stiffness note; the parts list is its second sheet](examples/toolroom-lathe/sheets/ga-huron.svg)](examples/toolroom-lathe/sheets/ga-huron.pdf)
 
 ## What this is
 
@@ -25,9 +27,11 @@ builds it headless and holds every fact FreeCAD reports against the prediction.
 <!-- draft --> **The proving case is a centre lathe** ([`examples/lathe.cad`](examples/lathe.cad), [the demo](demos/lathe/README.md)):
 from source to a sheet set of eleven drawings, dimensioned and ballooned, with the bill nested by sub-assembly and a
 mobility report that names the machine's freedoms (the spindle driven by the belt, the carriage by the leadscrew) and
-nothing else. <!-- draft --> The sheet above is drawn by `cad-mcp render examples/lathe.cad --sheet drawing --out demos/lathe/ga.svg`
+nothing else. <!-- draft --> The sheet below is drawn by `cad-mcp render examples/lathe.cad --sheet drawing --out demos/lathe/ga.svg`
 from the same build, and its second sheet, the bill, as [`ga-bill.svg`](demos/lathe/ga-bill.svg); the
 sub-assemblies' sheets are drawn into the release's `demos/lathe/sheets/` by `scripts/release.sh`.
+
+[![The lathe's general arrangement: three views at 1:5 on an A3 sheet, a balloon on each of seven instances; the bill is its second sheet](demos/lathe/ga.svg)](demos/lathe/ga.pdf)
 
 <!-- draft --> **What it cannot do yet is listed, not hidden:** every capability with no word is a row of the
 [explicit gaps table](docs/eop/EOP-VS-CAD-DSL-001_FreeCAD-Domain-DSL_Vision-and-Scope.md#explicit-gaps-law-8) (Law 8),
