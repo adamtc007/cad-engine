@@ -135,13 +135,13 @@
      <tspan xml:space="preserve"/>
     </text>
     <text freecad:editable="drawing_number" id="identification_number_data_field" x="231" y="284.2">
-     <tspan xml:space="preserve">TL-GA-000</tspan>
+     <tspan xml:space="preserve">TL-EN-001</tspan>
     </text>
     <text freecad:editable="revision_index" id="revision_index_data_field" style="text-align:center;text-anchor:middle" x="380" y="284.2">
      <tspan xml:space="preserve">A</tspan>
     </text>
     <text freecad:autofill="date" freecad:editable="date_of_issue" id="date_of_issue_data_field" x="331" y="284.2">
-     <tspan xml:space="preserve">2026-10-28</tspan>
+     <tspan xml:space="preserve">2026-10-30</tspan>
     </text>
     <text freecad:autofill="sheet" freecad:editable="sheet_number" id="sheet_number_data_field" style="text-align:center;text-anchor:middle" x="400" y="284.2">
      <tspan xml:space="preserve">2 of 2</tspan>
