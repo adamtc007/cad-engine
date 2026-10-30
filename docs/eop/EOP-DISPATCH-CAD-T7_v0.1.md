@@ -208,3 +208,12 @@ Deviations 1–4 accepted. Findings: 1 (one helper, not the substrate — no tra
 2. **Marks placed by the board** stay the Law 8 row through the T7 exit; the exit receipt names it carried or ruled for T8.
 3. **T7.5b next**, as its row says, plus the bill sheet.
 
+## Rulings on cad-core-030 (2026-10-30) — step 1 whole; a STOP inside step 2; "go" given
+
+Step 1 accepted: the dog row as ruled (a kind on the existing slot, lexicon 88, packs untouched; the engagement a 1:1 coupling verified coplanar and concentric; a sleeve's turn its shaft's; the other selections the travel ends' engaged rings). Deviations accepted. The STOP inside step 2 is the box rule working as written: the cassette's own tests green, five machine pins of the old cassette red — a re-pin, not a defect; stash@{0} is the right place for ungated work (not a commit).
+1. **OQ1: go** — pop stash@{0}, re-pin the five machine tests from the facts the re-laid cassette gives (each pin's new figure named in the commit), commit step 2, then steps 3–4 (the made file's bill sheet; the TL-GB-001 gearbox sheet), `conformance --record`, check-item. Each in its own box.
+2. **OQ2: the sleeve drawn in the bore, three positions, no neutral** — accepted as the ruling's sleeve. A neutral is a brief fact the brief does not give; if §6.1 wants one it is the owner's revision record, not a drawn guess.
+3. **OQ3: body Ø140 against the brief's ~120** — an owner revision-record item (A19); no re-rule now. The drawing says 140 because the train needs it; the brief's figure is approximate and the owner decides which moves.
+4. **OQ4: stated, not changed** — a `:travel` is along the freedom, measured in the parent's frame. The V&S "Joints by mate pair" gets the sentence (this commit); making it assembly-frame would move T6 facts for no word (standing ruling 5).
+5. **OQ5: the housing lid** — a lid part in -R2 if box-sized (one `cylinder`/`box` part, bolted on the existing bolt row, nothing new in the lexicon); else a T7 exit row "the gearbox housing is open" carried to T8.
+
