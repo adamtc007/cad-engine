@@ -16,7 +16,7 @@
 
 > "cad-engine can be used to draught this machine tool" — the Fabricated Precision Toolroom Lathe ([Vision & Scope](docs/eop/EOP-VS-CAD-DSL-001_FreeCAD-Domain-DSL_Vision-and-Scope.md#intent): Intent and Vision, 2026-10-26)
 
-[![The Fabricated Precision Toolroom Lathe's general arrangement, TL-GA-001: three views at 1:10 on an A3 sheet, the instances ballooned, datum A and the ground face marked, the stiffness note; the parts list is its second sheet](examples/toolroom-lathe/sheets/ga-huron.svg)](examples/toolroom-lathe/sheets/ga-huron.pdf)
+[![The Fabricated Precision Toolroom Lathe's general arrangement, TL-GA-001 sheet 1 of 2, revision B, in Huron mode: three views at 1:10 on an A3 sheet, the instances ballooned, datum marks and a ground-face mark, an options table of the six configurations' tool centre points, the stiffness note](examples/toolroom-lathe/sheets/ga-made-huron.svg)](examples/toolroom-lathe/sheets/ga-made-huron.pdf)
 
 ## What this is
 
