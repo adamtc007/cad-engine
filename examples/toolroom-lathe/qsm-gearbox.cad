@@ -1,0 +1,124 @@
+\ The gearbox sheet, TL-GB-001 (T7.5b, cad-core-030-R2; brief §6.1.2): the QSM cassette of qsm-cassette.cad, line for line
+\ (toolroom.rs holds the two equal; a part file takes no variants, so the selection is here), its section through the
+\ shafts, once per position of the two draw sleeves. Each sleeve stands in its shaft's bore at one of three positions,
+\ no neutral (ruling on cad-core-030 OQ2); its fork stands at the same throw. The three pages are the range's two ends
+\ and the reference: 1:1, 6.588:1, 40.47:1; the other six ratios are the same three positions, crossed. The body is
+\ Ø140 as drawn: §6.1's ~120 is the owner's revision record (A19).
+\ The QSM Mk2 gearbox and ER25 milling-spindle cassette (T7.4 step 2, re-laid T7.5b cad-core-030; brief §6.1, §6.1.2
+\ "positive dog engagement", "a compact 3 × 3 selection scheme"; A17): the housing (qsm-housing.cad: the common external
+\ definition of §5.8, the cassette face, the taper register, the retention holes, and inside the Ø128 gearbox cavity)
+\ carrying the gearbox, constant mesh at module 0.8. The fine stage: the input's pinions of 30, 23 and 17 drive three
+\ wheels loose on the countershaft (30, 37, 43), and the countershaft's selector turns the shaft with one of them. The
+\ coarse stage, the countershaft on the spindle's axis below it: direct, by the spindle's selector in the countershaft's
+\ dog ring; or through the back gear, the countershaft's 17 to its 68, then its 42 to the spindle's loose 43 or its 17 to
+\ the spindle's loose 68. Nine ratios: 1, 1.609, 2.529 times 1, 4.095, 16. The selected ratio is the dog mates written
+\ (the drawing's reference: fine 2 and the back gear, 6.588:1); the other eight are the selectors' travel ends, each a
+\ fact of the build (the dog row). Each selector has its fork on two rails in the floor, its travel the selector's throw.
+part "qsm-housing.cad" :as qsm-housing                              ( -- part )
+part "qsm-lid.cad" :as qsm-lid                                      ( -- part )
+part "qsm-input.cad" :as qsm-input                                  ( -- part )
+part "qsm-counter.cad" :as qsm-counter                              ( -- part )
+part "qsm-spindle.cad" :as qsm-spindle                              ( -- part )
+part "qsm-back.cad" :as qsm-back                                    ( -- part )
+part "qsm-wheel-30.cad" :as qsm-wheel-30                            ( -- part )
+part "qsm-wheel-37.cad" :as qsm-wheel-37                            ( -- part )
+part "qsm-wheel-43.cad" :as qsm-wheel-43                            ( -- part )
+part "qsm-wheel-68.cad" :as qsm-wheel-68                            ( -- part )
+part "qsm-selector.cad" :as qsm-selector                            ( -- part )
+part "qsm-fork.cad" :as qsm-fork                                    ( -- part )
+qsm-housing instance :as housing-1                                  ( part -- instance )
+housing-1 ground                                                    ( instance -- )
+\ the lid on the housing's rim, the motor's row: a face and its bolts
+qsm-lid instance :as lid-1                                          ( part -- instance )
+lid-1.under housing-1.rim mate :as lid-on-rim                       ( interface interface -- )
+lid-1.bolts housing-1.lid-bolts mate :as lid-bolted                 ( interface interface -- )
+qsm-input instance :as input-1                                      ( part -- instance )
+input-1.foot housing-1.input-seat mate :as input-in-seat            ( interface interface -- )
+input-1.collar-face housing-1.gear-floor mate :as input-on-floor    ( interface interface -- )
+qsm-counter instance :as counter-1                                  ( part -- instance )
+counter-1.foot housing-1.spindle-seat mate :as counter-in-bore      ( interface interface -- )
+counter-1.collar-face housing-1.gear-floor mate :as counter-on-floor  ( interface interface -- )
+qsm-spindle instance :as spindle-1                                  ( part -- instance )
+spindle-1.bearing lid-1.bearing-seat mate :as spindle-in-bore   ( interface interface -- )
+spindle-1.thrust-face lid-1.under mate :as spindle-on-lid  ( interface interface -- )
+qsm-back instance :as back-1                                        ( part -- instance )
+back-1.foot housing-1.back-seat mate :as back-in-seat               ( interface interface -- )
+back-1.collar-face housing-1.gear-floor mate :as back-on-floor      ( interface interface -- )
+\ the loose wheels, each running on its seat
+qsm-wheel-30 instance :as fine-1-wheel                              ( part -- instance )
+fine-1-wheel.bore counter-1.fine-1-run mate :as fine-1-runs         ( interface interface -- )
+fine-1-wheel.side counter-1.fine-1-seat mate :as fine-1-seated      ( interface interface -- )
+qsm-wheel-37 instance :as fine-2-wheel                              ( part -- instance )
+fine-2-wheel.bore counter-1.fine-2-run mate :as fine-2-runs         ( interface interface -- )
+fine-2-wheel.side counter-1.fine-2-seat mate :as fine-2-seated      ( interface interface -- )
+qsm-wheel-43 instance :as fine-3-wheel                              ( part -- instance )
+fine-3-wheel.bore counter-1.fine-3-run mate :as fine-3-runs         ( interface interface -- )
+fine-3-wheel.side counter-1.fine-3-seat mate :as fine-3-seated      ( interface interface -- )
+qsm-wheel-43 instance :as back-stage-wheel                          ( part -- instance )
+back-stage-wheel.bore spindle-1.coarse-1-run mate :as back-stage-runs   ( interface interface -- )
+back-stage-wheel.side spindle-1.coarse-1-seat mate :as back-stage-seated  ( interface interface -- )
+qsm-wheel-68 instance :as compound-wheel                            ( part -- instance )
+compound-wheel.bore spindle-1.coarse-2-run mate :as compound-runs   ( interface interface -- )
+compound-wheel.side spindle-1.coarse-2-seat mate :as compound-seated  ( interface interface -- )
+\ the selectors, keyed in their shafts' bores (a key on a flat: prismatic), each at the reference selection, its travel
+\ along its shaft from its first engagement to its last (the countershaft's: the 30 at 18, the 37 at 32, the 43 at 44;
+\ the spindle's: the countershaft's dog ring at -1, the 43 at 2, the 68 at 14)
+qsm-selector instance :as fine-selector                             ( part -- instance )
+fine-selector.body counter-1.selector-bore mate :as fine-selector-runs  ( interface interface -- )
+fine-selector.flat counter-1.selector-key mate :as fine-selector-keyed  ( interface interface -- )
+qsm-selector instance :as coarse-selector                           ( part -- instance )
+coarse-selector.body spindle-1.selector-bore mate :as coarse-selector-runs  ( interface interface -- )
+coarse-selector.flat spindle-1.selector-key mate :as coarse-selector-keyed  ( interface interface -- )
+\ the forks on their rails, each its selector's throw
+qsm-fork instance :as fine-fork                                     ( part -- instance )
+fine-fork.rails housing-1.rails mate :as fine-fork-on-rails    ( interface interface -- )
+qsm-fork instance :as coarse-fork                                   ( part -- instance )
+coarse-fork.rails housing-1.rails mate :as coarse-fork-on-rails  ( interface interface -- )
+\ the ratio train, through the gear row: each mesh verified at half the sum of the pitch circles, coupling the turns by
+\ the teeth (constant mesh: every loose wheel turns)
+fine-1-wheel.teeth input-1.pinion-1 mate :as fine-1-mesh            ( interface interface -- )
+fine-2-wheel.teeth input-1.pinion-2 mate :as fine-2-mesh            ( interface interface -- )
+fine-3-wheel.teeth input-1.pinion-3 mate :as fine-3-mesh            ( interface interface -- )
+back-1.wheel counter-1.pinion mate :as coarse-in-mesh               ( interface interface -- )
+back-stage-wheel.teeth back-1.pinion-42 mate :as back-stage-mesh  ( interface interface -- )
+compound-wheel.teeth back-1.compound-pinion mate :as compound-mesh  ( interface interface -- )
+\ offered outward as the housing offers them (the cassette's common external definition)
+housing-1.cassette-face expose :kind face :as cassette-face         ( interface -- interface )
+housing-1.register expose :kind taper :as register                  ( interface -- interface )
+housing-1.retention expose :kind bolt-circle :as retention          ( interface -- interface )
+housing-1.spindle-seat expose :kind bore :as spindle-seat           ( interface -- interface )
+spindle-1.er25-seat expose :kind taper :as er25-seat                ( interface -- interface )
+
+variant :as selection-1                                             ( -- )
+fine-selector place :at 58 mm 0 mm 0 mm                             ( instance -- instance )
+coarse-selector place :at 104 mm 0 mm 0 mm                          ( instance -- instance )
+fine-fork place :at 55 mm 0 mm 0 mm                                 ( instance -- instance )
+coarse-fork place :at 130 mm 0 mm 0 mm                              ( instance -- instance )
+fine-selector.dogs fine-1-wheel.dogs mate :as fine-selected         ( interface interface -- )
+coarse-selector.dogs counter-1.direct-dogs mate :as coarse-selected ( interface interface -- )
+sheet :size A3 :title "QSM Mk2 gearbox" :number "TL-GB-001" :revision "A" :date "2026-10-30" :drawn-by "cad-engine" :page "1 of 3" :as drawing  ( -- sheet )
+drawing note :text "1:1, fine 30/30, coarse direct" :at 20 mm 40 mm :as selection-note  ( sheet -- )
+
+variant :as selection-2                                             ( -- )
+fine-selector place :at 72 mm 0 mm 0 mm                             ( instance -- instance )
+coarse-selector place :at 107 mm 0 mm 0 mm                          ( instance -- instance )
+fine-fork place :at 69 mm 0 mm 0 mm                                 ( instance -- instance )
+coarse-fork place :at 133 mm 0 mm 0 mm                              ( instance -- instance )
+fine-selector.dogs fine-2-wheel.dogs mate :as fine-selected         ( interface interface -- )
+coarse-selector.dogs back-stage-wheel.dogs mate :as coarse-selected ( interface interface -- )
+sheet :size A3 :title "QSM Mk2 gearbox" :number "TL-GB-001" :revision "A" :date "2026-10-30" :drawn-by "cad-engine" :page "2 of 3" :as drawing  ( -- sheet )
+drawing note :text "6.588:1, fine 23/37, coarse 17/68 then 42/43" :at 20 mm 40 mm :as selection-note  ( sheet -- )
+
+variant :as selection-3                                             ( -- )
+fine-selector place :at 84 mm 0 mm 0 mm                             ( instance -- instance )
+coarse-selector place :at 119 mm 0 mm 0 mm                          ( instance -- instance )
+fine-fork place :at 81 mm 0 mm 0 mm                                 ( instance -- instance )
+coarse-fork place :at 145 mm 0 mm 0 mm                              ( instance -- instance )
+fine-selector.dogs fine-3-wheel.dogs mate :as fine-selected         ( interface interface -- )
+coarse-selector.dogs compound-wheel.dogs mate :as coarse-selected   ( interface interface -- )
+sheet :size A3 :title "QSM Mk2 gearbox" :number "TL-GB-001" :revision "A" :date "2026-10-30" :drawn-by "cad-engine" :page "3 of 3" :as drawing  ( -- sheet )
+drawing note :text "40.47:1, fine 17/43, coarse 17/68 twice" :at 20 mm 40 mm :as selection-note  ( sheet -- )
+
+bom                                                                 ( -- )
+assembly drawing views :from front top :scale 1:2 :at 90 mm 110 mm :as sheet-views  ( assembly sheet -- views )
+sheet-views front-of section-view :through lid-1 interface bearing-seat :from below :scale 1:1 :at 300 mm 170 mm :as gear-section  ( view -- view )

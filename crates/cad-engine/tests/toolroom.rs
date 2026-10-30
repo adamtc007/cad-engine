@@ -832,29 +832,29 @@ fn the_carried_centre_of_gravity_is_swept_over_the_tilts_travel_against_the_clam
         let m = t.carried.expect("a mass fact at each position");
         assert!(t.carried_massless.is_empty(), "{t:?}");
         // the output body, the carrier's body and motor, the cassette (its housing, grown cavity, shafts, loose wheels, selectors and forks: T7.5b step 2)
-        assert!((m.kg - 36.0393).abs() < 1e-3, "{m:?}");
+        assert!((m.kg - 36.0234).abs() < 1e-3, "{m:?}");
         // the clamped faces: the Huron base's footprint, 80 x 90 on footprint 2
         assert_eq!(
             t.support,
             [[760.0, 75.0], [840.0, 75.0], [840.0, 165.0], [760.0, 165.0]]
         );
-        // the turn about y moves the centre round the tilt axis (38.54 mm off it at both
-        // positions) and leaves its y: outside the polygon by 71.28 mm in -y, at both
+        // the turn about y moves the centre round the tilt axis (38.56 mm off it at both
+        // positions) and leaves its y: outside the polygon by 71.22 mm in -y, at both
         let off = (0..3)
             .filter(|k| *k != 1)
             .map(|k| (m.centre[k] - tilt.origin[k]).powi(2))
             .sum::<f64>()
             .sqrt();
-        assert!((off - 38.5381).abs() < 1e-3, "{off}");
-        assert!((m.centre[1] - 3.7186).abs() < 1e-3, "{m:?}");
+        assert!((off - 38.5551).abs() < 1e-3, "{off}");
+        assert!((m.centre[1] - 3.7816).abs() < 1e-3, "{m:?}");
         let margin = t.support_margin.unwrap();
-        assert!((margin + 71.2814).abs() < 1e-3, "{margin}");
+        assert!((margin + 71.2184).abs() < 1e-3, "{margin}");
     }
-    // radial (0 deg): the centre 38.54 out along +x of the axis; axial (90 deg): 38.54 down
+    // radial (0 deg): the centre 38.56 out along +x of the axis; axial (90 deg): 38.56 down
     let (at0, at90) = (ends[0].carried.unwrap(), ends[1].carried.unwrap());
-    assert!((at0.centre[0] - tilt.origin[0] - 38.5381).abs() < 1e-3);
+    assert!((at0.centre[0] - tilt.origin[0] - 38.5551).abs() < 1e-3);
     assert!(
-        (at90.centre[2] - tilt.origin[2] + 38.5381).abs() < 1e-3,
+        (at90.centre[2] - tilt.origin[2] + 38.5551).abs() < 1e-3,
         "{at90:?}"
     );
 }
@@ -935,6 +935,67 @@ fn the_huron_parts_have_their_sheets_and_the_ga_is_one_sheet_per_mode() {
     ] {
         for ext in ["svg", "pdf"] {
             let f = dir.join("sheets").join(format!("{p}.{ext}"));
+            assert!(
+                std::fs::metadata(&f).is_ok_and(|m| m.len() > 10_000),
+                "{}",
+                f.display()
+            );
+        }
+    }
+}
+
+/// T7.5b step 4 (ruling on cad-core-030 OQ2): the gearbox sheet draws the
+/// sleeves in the bores at their three positions, no neutral: three pages of
+/// TL-GB-001, each the cassette line for line with its own selection, read
+/// from the train; the section through the shafts on each; the lid bolted.
+#[test]
+fn the_gearbox_sheet_draws_the_sleeves_at_their_three_positions() {
+    let dir = Path::new("../../examples/toolroom-lathe");
+    let lines = |file: &str| -> Vec<String> {
+        std::fs::read_to_string(dir.join(file))
+            .unwrap()
+            .lines()
+            .filter(|l| {
+                !l.starts_with('\\')
+                    && !l.is_empty()
+                    && !l.contains(" place ")
+                    && !l.contains("-selected ")
+            })
+            .take_while(|l| !l.starts_with("variant ") && !l.starts_with("bom"))
+            .map(str::to_owned)
+            .collect()
+    };
+    assert_eq!(lines("qsm-gearbox.cad"), lines("qsm-cassette.cad"));
+    let out = Path::new("target/engine-out/toolroom/gearbox-sheet");
+    let _ = std::fs::remove_dir_all(out);
+    let o = build_file(&dir.join("qsm-gearbox.cad"), out);
+    assert!(o.failures().is_empty(), "{:?}", o.failures());
+    let want = [
+        ("selection-1", "fine-1-wheel", "counter-1"),
+        ("selection-2", "fine-2-wheel", "back-stage-wheel"),
+        ("selection-3", "fine-3-wheel", "compound-wheel"),
+    ];
+    assert_eq!(o.variants().len(), want.len());
+    for (name, fine, coarse) in want {
+        let v = &o.variants().iter().find(|(n, _)| n == name).unwrap().1;
+        let a = v.assembly().unwrap();
+        let lines: Vec<String> = a.dof.nested.iter().map(|l| l.line()).collect();
+        for l in [
+            format!("counter-1 about x by 1 per turn of {fine} about x"),
+            format!("spindle-1 about x by 1 per turn of {coarse} about x"),
+        ] {
+            assert!(lines.contains(&l), "{name}: {l}: {lines:?}");
+        }
+        let t = v.outline("part").unwrap();
+        assert_eq!(t.at("drawing").map(|n| n.kind()), Some("sheet"), "{name}");
+        assert!(t.at("gear-section").is_some(), "{name}");
+        assert!(
+            a.interference.iter().all(|i| !i.interferes),
+            "{name}: {:?}",
+            a.interference
+        );
+        for ext in ["svg", "pdf"] {
+            let f = dir.join("sheets").join(format!("qsm-gearbox-{name}.{ext}"));
             assert!(
                 std::fs::metadata(&f).is_ok_and(|m| m.len() > 10_000),
                 "{}",
@@ -1050,10 +1111,10 @@ fn the_qsm_cassettes_gearbox_is_a_ratio_train_through_its_engaged_dogs() {
         [
             "input-1 about x [1]",
             "counter-1 about x by 1 per turn of fine-2-wheel about x [0]",
-            "spindle-1 about x by 1 per turn of back-stage-wheel about x [0]",
             "back-1 about x by -0.25 per turn of counter-1 about x [0]",
             "fine-fork along the holes [1]",
             "coarse-fork along the holes [1]",
+            "spindle-1 about x by 1 per turn of back-stage-wheel about x [0]",
             "fine-1-wheel about x by -1 per turn of input-1 about x [0]",
             "fine-2-wheel about x by -0.6216216216216216 per turn of input-1 about x [0]",
             "fine-3-wheel about x by -0.3953488372093023 per turn of input-1 about x [0]",
@@ -1395,30 +1456,30 @@ fn the_whole_machines_mass_and_the_margins_are_numbers_per_position() {
     let want: [Row; 6] = [
         (
             "huron",
-            382.9237,
-            (139.2198, 74.3274, 41.0454),
-            Some(("huron-output-1", 36.0393, -71.2814, -71.2814)),
+            382.9077,
+            (139.2038, 74.3531, 41.0710),
+            Some(("huron-output-1", 36.0234, -71.2184, -71.2184)),
             z2,
         ),
         (
             "two-plane",
-            414.7042,
-            (171.0004, 65.9265, 32.6445),
-            Some(("huron-swivel-1", 67.8199, -56.0543, -49.9496)),
+            414.6883,
+            (170.9844, 65.9330, 32.6510),
+            Some(("huron-swivel-1", 67.8039, -56.0008, -49.9496)),
             z2,
         ),
         (
             "direct-mount",
-            372.5366,
-            (128.8327, 76.3467, 43.0647),
+            372.5206,
+            (128.8167, 76.3476, 43.0656),
             None,
             z2,
         ),
         (
             "die-head",
-            382.5791,
-            (139.2198, 74.3274, 41.0454),
-            Some(("huron-output-1", 36.0393, -71.2814, -71.2814)),
+            382.5631,
+            (139.2038, 74.3531, 41.0710),
+            Some(("huron-output-1", 36.0234, -71.2184, -71.2184)),
             (35.0754, 39.0943, 19.6798),
         ),
         (
@@ -1528,7 +1589,7 @@ fn the_cassettes_and_the_rear_carriage_have_their_sheets() {
     for (file, balloons) in [
         (
             "qsm-cassette.cad",
-            &["housing-balloon-0", "spindle-balloon-1"][..],
+            &["housing-balloon-0", "lid-balloon", "spindle-balloon-1"][..],
         ),
         ("large-wheel-cassette.cad", grinder),
         ("small-tool-cassette.cad", grinder),
@@ -1596,10 +1657,10 @@ fn the_machine_whole_is_six_configurations_naming_the_briefs_freedoms() {
     let qsm = [
         "qsm-1's input-1 about x [1]",
         "qsm-1's counter-1 about x by 1 per turn of qsm-1's fine-2-wheel about x [0]",
-        "qsm-1's spindle-1 about x by 1 per turn of qsm-1's back-stage-wheel about x [0]",
         "qsm-1's back-1 about x by -0.25 per turn of qsm-1's counter-1 about x [0]",
         "qsm-1's fine-fork along the holes [1]",
         "qsm-1's coarse-fork along the holes [1]",
+        "qsm-1's spindle-1 about x by 1 per turn of qsm-1's back-stage-wheel about x [0]",
         "qsm-1's fine-1-wheel about x by -1 per turn of qsm-1's input-1 about x [0]",
         "qsm-1's fine-2-wheel about x by -0.6216216216216216 per turn of qsm-1's input-1 about x [0]",
         "qsm-1's fine-3-wheel about x by -0.3953488372093023 per turn of qsm-1's input-1 about x [0]",

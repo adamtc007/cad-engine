@@ -16,7 +16,7 @@ xy sketch profile :at 0 mm                                          ( plane -- s
   Ø110 mm shoulder :as flange-top                                   ( point2 d -- point2 )
   30 mm journal :as waist                                           ( point2 length -- point2 )
   qsm-body-dia shoulder :as body-under                              ( point2 d -- point2 )
-  120 mm journal :as body                                           ( point2 length -- point2 )
+  105 mm journal :as body                                           ( point2 length -- point2 )
   Ø0 mm shoulder :as top-end                                        ( point2 d -- point2 )
   -30 mm 0 mm at line :as axis                                      ( point2 point2 -- )
 end-sketch                                                          ( sketch -- )
@@ -27,8 +27,8 @@ end-sketch                                                          ( sketch -- 
 spindle-hole through pocket :as spindle-bore                        ( sketch terminator -- solid )
 xy sketch cavity-section :at 0 mm                                   ( plane -- sketch )
   55 mm 0 mm at qsm-cavity-dia shoulder :as floor                   ( point2 d -- point2 )
-  95 mm journal :as wall                                            ( point2 length -- point2 )
-  Ø0 mm shoulder :as ceiling                                        ( point2 d -- point2 )
+  96 mm journal :as wall                                            ( point2 length -- point2 )
+  Ø0 mm shoulder :as past-top                                        ( point2 d -- point2 )
   55 mm 0 mm at line :as cavity-axis                                ( point2 point2 -- )
 end-sketch                                                          ( sketch -- )
 cavity-section groove :about x :as cavity                           ( sketch -- solid )
@@ -45,6 +45,11 @@ cavity.floor face-of sketch rail-holes :at 0 mm                     ( faces -- s
   6 mm 45 mm at Ø6 mm circle                                        ( point2 d -- )
 end-sketch                                                          ( sketch -- )
 rail-holes 15 mm to-depth pocket :as railed                              ( sketch terminator -- solid )
+cassette.top-end face-of sketch lid-holes :at 0 mm                  ( faces -- sketch )
+  67 mm 0 mm at Ø3.3 mm circle :as lid-bolt                         ( point2 d -- )
+  lid-bolt 6 off polar :about z                                     ( element count -- )
+end-sketch                                                          ( sketch -- )
+lid-holes 12 mm to-depth pocket :as lid-tapped                      ( sketch terminator -- solid )
 cassette.flange-top face-of sketch retention-holes :at 0 mm         ( faces -- sketch )
   62 mm 0 mm at Ø9 mm circle :as bolt                              ( point2 d -- )
   bolt retention-bolt-count polar :about z :from 45 deg                                         ( element count -- )
@@ -54,13 +59,13 @@ cassette.cassette-face face-of expose :kind face :as cassette-face              
 cassette.register face-of expose :kind taper :nominal receiver-register-dia :angle receiver-taper-angle :as register  ( faces -- interface )
 retained walls-of expose :kind bolt-circle :nominal Ø9 mm :count retention-bolt-count :pcd retention-pcd :at 45 deg :as retention  ( faces -- interface )
 spindle-bore faces-of Ø34 mm of-diameter expose :kind bore :nominal Ø34 mm :fit H7 :as spindle-seat         ( faces -- interface )
-\ the gearbox (T7.5b, cad-core-030): the cavity turned out of the body, Ø128 from the floor at x 55 to the ceiling at x 150
-\ under a top wall 15 thick; the Ø34 bore takes the countershaft's foot below the floor and the spindle's bearing in the
-\ top wall, the spindle's thrust collar under the ceiling; the floor takes the shafts' collars, the input's seat 24 off
-\ the axis and the back gear's 34 off (Ø12), and the forks' rails (two Ø6, 12 apart, 45 off; both forks on them). How the body is
-\ opened to put the shafts in is not drawn: one piece, as turned.
+\ the gearbox (T7.5b, cad-core-030): the cavity turned out of the body, Ø128 from the floor at x 55 open at the top rim,
+\ x 150, the rim taking the lid's six M4 (qsm-lid.cad holds the spindle's bearing and thrust); the Ø34 bore takes the
+\ countershaft's foot below the floor; the floor takes the shafts' collars, the input's seat 24 off
+\ the axis and the back gear's 34 off (Ø12), and the forks' rails (two Ø6, 12 apart, 45 off; both forks on them).
 cavity.floor face-of expose :kind face :as gear-floor                                     ( faces -- interface )
-cavity.ceiling face-of expose :kind face :as ceiling                                      ( faces -- interface )
+cassette.top-end face-of expose :kind face :as rim                                        ( faces -- interface )
+lid-tapped walls-of expose :kind bolt-circle :nominal Ø3.3 mm :count 6 off :pcd Ø134 mm :as lid-bolts  ( faces -- interface )
 input-seated walls-of expose :kind bore :nominal Ø12 mm :fit H7 :as input-seat            ( faces -- interface )
 back-seated walls-of expose :kind bore :nominal Ø12 mm :fit H7 :as back-seat              ( faces -- interface )
 railed walls-of expose :kind bolt-pattern :nominal Ø6 mm :count 2 off :across 12 mm :as rails                ( faces -- interface )
