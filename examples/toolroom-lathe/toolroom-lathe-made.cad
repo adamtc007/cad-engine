@@ -299,7 +299,7 @@ spindle-1.bearing-front spindle-1.flange-back frame-at :as spindle-centre       
 bom                                                                        ( -- )
 
 \ The GA, one sheet; §5.2, §5.4 the datum hierarchy and the ground faces marked.
-sheet :size A3 :title "Toolroom lathe" :number "TL-GA-001" :revision "A" :date "2026-10-29" :drawn-by "cad-engine" :page "1 of 1" :as drawing  ( -- sheet )
+sheet :size A3 :title "Toolroom lathe" :number "TL-GA-001" :revision "A" :date "2026-10-29" :drawn-by "cad-engine" :page "1 of 2" :as drawing  ( -- sheet )
 assembly drawing views :from front top right :scale 1:10 :at 130 mm 160 mm :as ga-views  ( assembly sheet -- views )
 flush-1.flush-table ga-views front-of datum-mark :letter "A" :at 0 mm 0 mm :as datum-a                                ( interface view -- )
 flush-1.fp1-pin-round ga-views front-of datum-mark :letter "B" :at 40 mm 0 mm :as datum-b                             ( interface view -- )
@@ -313,3 +313,7 @@ headstock-1 ga-views front-of balloon :item auto :as headstock-balloon     ( ins
 saddle-1 ga-views front-of balloon :item auto :as saddle-balloon           ( instance view -- )
 carrier-1 ga-views front-of balloon :item auto :as carrier-balloon         ( instance view -- )
 rear-carriage-1 ga-views front-of balloon :item auto :as z2-balloon        ( instance view -- )
+
+\ The bill, the GA's second sheet (ruling on cad-core-029-R5; the structure's envelope bill stays the structure's).
+sheet :size A3 :title "Toolroom lathe: parts list" :number "TL-GA-001" :revision "A" :date "2026-10-30" :drawn-by "cad-engine" :page "2 of 2" :as made-bill  ( -- sheet )
+made-bill bom-table :at 120 mm 170 mm :as made-parts-list                  ( sheet -- )

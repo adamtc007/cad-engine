@@ -944,6 +944,43 @@ fn the_huron_parts_have_their_sheets_and_the_ga_is_one_sheet_per_mode() {
     }
 }
 
+/// T7.5b step 3 (ruling on cad-core-029-R5): the made file carries its own
+/// bill: the GA and its parts list are two sheets of one number, on every
+/// configuration; the structure's envelope bill stays the structure's.
+#[test]
+fn the_made_files_ga_and_its_bill_are_two_sheets_of_one_number() {
+    let path = Path::new("../../examples").join("toolroom-lathe/toolroom-lathe-made.cad");
+    let out = Path::new("target/engine-out/toolroom/made-bill");
+    let _ = std::fs::remove_dir_all(out);
+    let o = build_file(&path, out);
+    assert_ne!(o.status(), Status::Failed, "{:?}", o.failures());
+    assert_eq!(o.variants().len(), 6);
+    for (name, v) in o.variants() {
+        let t = v.outline("part").unwrap();
+        assert_eq!(t.at("drawing").map(|n| n.kind()), Some("sheet"), "{name}");
+        assert_eq!(t.at("made-bill").map(|n| n.kind()), Some("sheet"), "{name}");
+        assert!(t.at("made-parts-list").is_some(), "{name}");
+    }
+    let source = std::fs::read_to_string(&path).unwrap();
+    let pages: Vec<&str> = source
+        .lines()
+        .filter(|l| l.contains("\"TL-GA-001\""))
+        .filter_map(|l| l.split(":page \"").nth(1)?.split('"').next())
+        .collect();
+    assert_eq!(pages, ["1 of 2", "2 of 2"]);
+    for mode in ["huron", "two-plane", "direct-mount"] {
+        for ext in ["svg", "pdf"] {
+            let f = Path::new("../../examples/toolroom-lathe/sheets")
+                .join(format!("ga-made-bill-{mode}.{ext}"));
+            assert!(
+                std::fs::metadata(&f).is_ok_and(|m| m.len() > 10_000),
+                "{}",
+                f.display()
+            );
+        }
+    }
+}
+
 /// T7.4 step 0 (cad-core-028): a bolt circle's holes are drawn at the
 /// declared radius and turned with `polar :from`, not placed at seven-figure
 /// coordinates; and `steel-density` is a brief figure (A16), not a guess in
