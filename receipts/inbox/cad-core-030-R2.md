@@ -83,7 +83,7 @@ These are design facts from the build, not faults I fixed.
 5. **The two-plane margin now differs between the tilt's ends,** so the mass test's row carries two margins instead of one.
 6. **The balloon `spindle-balloon-3` was renamed `spindle-balloon-1`,** beyond the re-pin, to drop a stale index.
 7. **The lid reaches into the housing, the spindle and the pins.** Its top wall came off the housing, the spindle's bearing and thrust moved to the lid, and the machine pins moved a second time; `954459e` names them.
-8. **The box.** Steps 2 and 3 were about 19 and 18 minutes. Step 4 was 78 minutes on the clock, of which about 60 was the two whole-machine renders while the Mac slept; I did not stop at 20 because I counted only working time, about 19 minutes. Part of step 2's time was one 9-minute run in the wrong test profile (`test`, not `test-release`), my error.
+8. **The box.** Steps 2 and 3 were about 19 and 18 minutes. Step 4 was 78 minutes on the clock, of which 64 was the two whole-machine renders, 08:51 to 09:55; the Mac slept for an unmeasured part of that. I did not stop at 20 because I counted only my working time, about 19 minutes by my reckoning; on the clock it is past the box. Part of step 2's time was one 9-minute run in the wrong test profile (`test`, not `test-release`), my error.
 
 ## Findings
 
@@ -135,4 +135,4 @@ Open questions raised: 5 · halt: no · A.12 bumps: 0 · Appendix B checks added
 
 ## Cleanup
 
-Removed my scratch `/tmp/cc030-*` renders and commit messages, about 40 MB. `target/` kept, 556 GB free (more than 200). The throwaway `zz_pins.rs` is removed. No fuzz runs, databases or worktrees. No other repository was touched; your FreeCAD GUI session was left alone.
+Removed my scratch `/tmp/cc030-*` renders, logs and commit messages (size not measured). `target/` kept, 556 GB free (more than 200). The throwaway `zz_pins.rs` is removed. No fuzz runs, databases or worktrees. No other repository was touched; your FreeCAD GUI session was left alone.
