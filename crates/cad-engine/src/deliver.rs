@@ -68,12 +68,21 @@ pub fn export(
     // configuration's facts, known only once each is built: the design is
     // built first, as any build of it is (its runs the store's), and its
     // configurations' facts are the table's rows in the build that exports
+    // a page builds only what it draws (T7 exit, ruled on cad-core-030-R2):
+    // only a table on a sheet this call writes out asks for the facts
+    let written: Vec<String> = files
+        .iter()
+        .filter(|(format, _)| matches!(*format, "dxf" | "svg" | "pdf"))
+        .filter_map(|(format, _)| target(&r, sheet, format).ok())
+        .collect();
     let tabled = r
         .board()
         .iter::<MarkId>()
         .into_iter()
         .filter_map(|m| r.board().get(m))
-        .any(|m| *m.kind() == MarkKind::Options);
+        .filter(|m| *m.kind() == MarkKind::Options)
+        .filter_map(|m| r.board().get(m.sheet()))
+        .any(|s| written.iter().any(|w| w == s.name()));
     if tabled {
         let facts = build_in(
             source,

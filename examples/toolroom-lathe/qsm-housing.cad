@@ -65,7 +65,7 @@ spindle-bore faces-of Ø34 mm of-diameter expose :kind bore :nominal Ø34 mm :fi
 \ the axis and the back gear's 34 off (Ø12), and the forks' rails (two Ø6, 12 apart, 45 off; both forks on them).
 cavity.floor face-of expose :kind face :as gear-floor                                     ( faces -- interface )
 cassette.top-end face-of expose :kind face :as rim                                        ( faces -- interface )
-lid-tapped walls-of expose :kind bolt-circle :nominal Ø3.3 mm :count 6 off :pcd Ø134 mm :as lid-bolts  ( faces -- interface )
+lid-tapped walls-of expose :kind bolt-circle :nominal Ø3.3 mm :count 6 off :pcd Ø134 mm :thread M4x0.7 :as lid-bolts  ( faces -- interface )
 input-seated walls-of expose :kind bore :nominal Ø12 mm :fit H7 :as input-seat            ( faces -- interface )
 back-seated walls-of expose :kind bore :nominal Ø12 mm :fit H7 :as back-seat              ( faces -- interface )
 railed walls-of expose :kind bolt-pattern :nominal Ø6 mm :count 2 off :across 12 mm :as rails                ( faces -- interface )

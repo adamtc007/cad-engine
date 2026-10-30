@@ -76,3 +76,24 @@ fn the_gas_options_table_is_every_configurations_facts() {
         assert!(doc.contains("(huron-output-1 at "), "{page}");
     }
 }
+
+/// A page builds only what it draws (T7 exit, ruled on cad-core-030-R2): the
+/// bill page has no options table, so writing it out takes no facts pass.
+#[test]
+fn a_page_without_an_options_table_builds_no_facts_pass() {
+    let path = Path::new("../../examples").join("toolroom-lathe/toolroom-lathe-made.cad");
+    let out = Path::new("target/engine-out/options-table-bill");
+    let _ = std::fs::remove_dir_all(out);
+    let o = export(
+        &path,
+        &Headless,
+        out,
+        Some("made-bill"),
+        &[("dxf", "bill.dxf")],
+    );
+    assert_ne!(o.status(), Status::Failed, "{:?}", o.failures());
+    assert!(
+        !out.join("options-facts").exists(),
+        "the bill page built the configurations for a table it does not draw"
+    );
+}

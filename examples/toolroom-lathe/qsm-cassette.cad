@@ -92,7 +92,7 @@ spindle-1.er25-seat expose :kind taper :as er25-seat                ( interface 
 
 \ The sheet (T7.4 step 6; brief §5.2, §5.4): the bill, the cassette front, top and right at 1:2, a balloon on each body, the parts list.
 bom                                                                       ( -- )
-sheet :size A3 :title "QSM Mk2 cassette" :number "TL-QS-001" :revision "A" :date "2026-10-29" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+sheet :size A3 :title "QSM Mk2 cassette" :number "TL-QS-001" :revision "B" :date "2026-10-30" :drawn-by "cad-engine" :as drawing  ( -- sheet )
 assembly drawing views :from front top right :scale 1:2 :at 130 mm 110 mm :as sheet-views  ( assembly sheet -- views )
 housing-1 sheet-views front-of balloon :item auto :as housing-balloon-0      ( instance view -- )
 lid-1 sheet-views top-of balloon :item auto :as lid-balloon                  ( instance view -- )

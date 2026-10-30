@@ -6,7 +6,7 @@ babbitt-shell	body.solids	1
 babbitt-shell	body.valid	true
 babbitt-shell	body.volume	103647.4248
 babbitt-shell	fcstd.A4_Landscape_ISO5457_minimal.svg	321c177c5f6e5fd5
-babbitt-shell	fcstd.Document.xml	2220330816d55a63
+babbitt-shell	fcstd.Document.xml	b1cca03be79ff5fb
 babbitt-shell	fcstd.Part.Shape.Map.txt	ecba9faec38c2150
 babbitt-shell	fcstd.Part.Shape.brp	35914994ca0be994
 babbitt-shell	fcstd.StringHasher.Table.txt	2ef6a1dd601b90d9
@@ -2455,7 +2455,7 @@ qsm-cassette	body.solids	15
 qsm-cassette	body.valid	true
 qsm-cassette	body.volume	1341651.4179
 qsm-cassette	fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
-qsm-cassette	fcstd.Assembly.FCStd.Document.xml	a70d7e78ccd44824
+qsm-cassette	fcstd.Assembly.FCStd.Document.xml	69fa1d20eb8a6a27
 qsm-cassette	fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 qsm-cassette	fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 qsm-cassette	fcstd.Assembly.FCStd.PlacementList10	e4bc59d9252bfa4d
@@ -6169,6 +6169,7 @@ qsm-housing	interface.cassette-face	resolved to Face4
 qsm-housing	interface.gear-floor	resolved to Face5
 qsm-housing	interface.input-seat	resolved to Face12
 qsm-housing	interface.lid-bolts	resolved to Face24 Face25 Face26 Face27 Face28 Face29
+qsm-housing	interface.lid-bolts.thread	M4x0.7
 qsm-housing	interface.rails	resolved to Face14 Face15
 qsm-housing	interface.register	resolved to Face2
 qsm-housing	interface.retention	resolved to Face10 Face7 Face8 Face9
@@ -7849,7 +7850,7 @@ toolroom-lathe	variant.direct-mount.fcstd.Assembly.FCStd.ScaleList7	e4bc59d9252b
 toolroom-lathe	variant.direct-mount.fcstd.Assembly.FCStd.ScaleList8	e4bc59d9252bfa4d
 toolroom-lathe	variant.direct-mount.fcstd.Assembly.FCStd.ScaleList9	e4bc59d9252bfa4d
 toolroom-lathe	variant.direct-mount.fcstd.babbitt-shell/Part.FCStd.A4_Landscape_ISO5457_minimal.svg	321c177c5f6e5fd5
-toolroom-lathe	variant.direct-mount.fcstd.babbitt-shell/Part.FCStd.Document.xml	2220330816d55a63
+toolroom-lathe	variant.direct-mount.fcstd.babbitt-shell/Part.FCStd.Document.xml	b1cca03be79ff5fb
 toolroom-lathe	variant.direct-mount.fcstd.babbitt-shell/Part.FCStd.Part.Shape.Map.txt	ecba9faec38c2150
 toolroom-lathe	variant.direct-mount.fcstd.babbitt-shell/Part.FCStd.Part.Shape.brp	35914994ca0be994
 toolroom-lathe	variant.direct-mount.fcstd.babbitt-shell/Part.FCStd.StringHasher.Table.txt	2ef6a1dd601b90d9
@@ -8990,7 +8991,7 @@ toolroom-lathe	variant.huron.fcstd.Assembly.FCStd.ScaleList7	e4bc59d9252bfa4d
 toolroom-lathe	variant.huron.fcstd.Assembly.FCStd.ScaleList8	e4bc59d9252bfa4d
 toolroom-lathe	variant.huron.fcstd.Assembly.FCStd.ScaleList9	e4bc59d9252bfa4d
 toolroom-lathe	variant.huron.fcstd.babbitt-shell/Part.FCStd.A4_Landscape_ISO5457_minimal.svg	321c177c5f6e5fd5
-toolroom-lathe	variant.huron.fcstd.babbitt-shell/Part.FCStd.Document.xml	2220330816d55a63
+toolroom-lathe	variant.huron.fcstd.babbitt-shell/Part.FCStd.Document.xml	b1cca03be79ff5fb
 toolroom-lathe	variant.huron.fcstd.babbitt-shell/Part.FCStd.Part.Shape.Map.txt	ecba9faec38c2150
 toolroom-lathe	variant.huron.fcstd.babbitt-shell/Part.FCStd.Part.Shape.brp	35914994ca0be994
 toolroom-lathe	variant.huron.fcstd.babbitt-shell/Part.FCStd.StringHasher.Table.txt	2ef6a1dd601b90d9
@@ -10158,7 +10159,7 @@ toolroom-lathe	variant.two-plane.fcstd.Assembly.FCStd.ScaleList7	e4bc59d9252bfa4
 toolroom-lathe	variant.two-plane.fcstd.Assembly.FCStd.ScaleList8	e4bc59d9252bfa4d
 toolroom-lathe	variant.two-plane.fcstd.Assembly.FCStd.ScaleList9	e4bc59d9252bfa4d
 toolroom-lathe	variant.two-plane.fcstd.babbitt-shell/Part.FCStd.A4_Landscape_ISO5457_minimal.svg	321c177c5f6e5fd5
-toolroom-lathe	variant.two-plane.fcstd.babbitt-shell/Part.FCStd.Document.xml	2220330816d55a63
+toolroom-lathe	variant.two-plane.fcstd.babbitt-shell/Part.FCStd.Document.xml	b1cca03be79ff5fb
 toolroom-lathe	variant.two-plane.fcstd.babbitt-shell/Part.FCStd.Part.Shape.Map.txt	ecba9faec38c2150
 toolroom-lathe	variant.two-plane.fcstd.babbitt-shell/Part.FCStd.Part.Shape.brp	35914994ca0be994
 toolroom-lathe	variant.two-plane.fcstd.babbitt-shell/Part.FCStd.StringHasher.Table.txt	2ef6a1dd601b90d9
@@ -11684,7 +11685,7 @@ toolroom-lathe-made	variant.die-head.body.valid	true
 toolroom-lathe-made	variant.die-head.body.volume	49046552.3797
 toolroom-lathe-made	variant.die-head.fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 toolroom-lathe-made	variant.die-head.fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal1.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.die-head.fcstd.Assembly.FCStd.Document.xml	d6baaebaec3d915f
+toolroom-lathe-made	variant.die-head.fcstd.Assembly.FCStd.Document.xml	bcdef051631c0a64
 toolroom-lathe-made	variant.die-head.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.die-head.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.die-head.fcstd.Assembly.FCStd.PlacementList10	e4bc59d9252bfa4d
@@ -11720,7 +11721,7 @@ toolroom-lathe-made	variant.die-head.fcstd.Assembly.FCStd.ScaleList7	e4bc59d9252
 toolroom-lathe-made	variant.die-head.fcstd.Assembly.FCStd.ScaleList8	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.die-head.fcstd.Assembly.FCStd.ScaleList9	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.die-head.fcstd.babbitt-shell/Part.FCStd.A4_Landscape_ISO5457_minimal.svg	321c177c5f6e5fd5
-toolroom-lathe-made	variant.die-head.fcstd.babbitt-shell/Part.FCStd.Document.xml	2220330816d55a63
+toolroom-lathe-made	variant.die-head.fcstd.babbitt-shell/Part.FCStd.Document.xml	b1cca03be79ff5fb
 toolroom-lathe-made	variant.die-head.fcstd.babbitt-shell/Part.FCStd.Part.Shape.Map.txt	ecba9faec38c2150
 toolroom-lathe-made	variant.die-head.fcstd.babbitt-shell/Part.FCStd.Part.Shape.brp	35914994ca0be994
 toolroom-lathe-made	variant.die-head.fcstd.babbitt-shell/Part.FCStd.StringHasher.Table.txt	2ef6a1dd601b90d9
@@ -13197,7 +13198,7 @@ toolroom-lathe-made	variant.direct-mount.body.valid	true
 toolroom-lathe-made	variant.direct-mount.body.volume	47759050.7645
 toolroom-lathe-made	variant.direct-mount.fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 toolroom-lathe-made	variant.direct-mount.fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal1.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.direct-mount.fcstd.Assembly.FCStd.Document.xml	d5a342610d5e3d7b
+toolroom-lathe-made	variant.direct-mount.fcstd.Assembly.FCStd.Document.xml	b8fa621be1aa62b4
 toolroom-lathe-made	variant.direct-mount.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.direct-mount.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.direct-mount.fcstd.Assembly.FCStd.PlacementList10	e4bc59d9252bfa4d
@@ -13231,7 +13232,7 @@ toolroom-lathe-made	variant.direct-mount.fcstd.Assembly.FCStd.ScaleList7	e4bc59d
 toolroom-lathe-made	variant.direct-mount.fcstd.Assembly.FCStd.ScaleList8	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.direct-mount.fcstd.Assembly.FCStd.ScaleList9	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.direct-mount.fcstd.babbitt-shell/Part.FCStd.A4_Landscape_ISO5457_minimal.svg	321c177c5f6e5fd5
-toolroom-lathe-made	variant.direct-mount.fcstd.babbitt-shell/Part.FCStd.Document.xml	2220330816d55a63
+toolroom-lathe-made	variant.direct-mount.fcstd.babbitt-shell/Part.FCStd.Document.xml	b1cca03be79ff5fb
 toolroom-lathe-made	variant.direct-mount.fcstd.babbitt-shell/Part.FCStd.Part.Shape.Map.txt	ecba9faec38c2150
 toolroom-lathe-made	variant.direct-mount.fcstd.babbitt-shell/Part.FCStd.Part.Shape.brp	35914994ca0be994
 toolroom-lathe-made	variant.direct-mount.fcstd.babbitt-shell/Part.FCStd.StringHasher.Table.txt	2ef6a1dd601b90d9
@@ -14680,7 +14681,7 @@ toolroom-lathe-made	variant.huron.body.valid	true
 toolroom-lathe-made	variant.huron.body.volume	49090731.0264
 toolroom-lathe-made	variant.huron.fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 toolroom-lathe-made	variant.huron.fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal1.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.huron.fcstd.Assembly.FCStd.Document.xml	45b4ad3f8f43740b
+toolroom-lathe-made	variant.huron.fcstd.Assembly.FCStd.Document.xml	7b21464af2bce340
 toolroom-lathe-made	variant.huron.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.huron.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.huron.fcstd.Assembly.FCStd.PlacementList10	e4bc59d9252bfa4d
@@ -14716,7 +14717,7 @@ toolroom-lathe-made	variant.huron.fcstd.Assembly.FCStd.ScaleList7	e4bc59d9252bfa
 toolroom-lathe-made	variant.huron.fcstd.Assembly.FCStd.ScaleList8	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.huron.fcstd.Assembly.FCStd.ScaleList9	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.huron.fcstd.babbitt-shell/Part.FCStd.A4_Landscape_ISO5457_minimal.svg	321c177c5f6e5fd5
-toolroom-lathe-made	variant.huron.fcstd.babbitt-shell/Part.FCStd.Document.xml	2220330816d55a63
+toolroom-lathe-made	variant.huron.fcstd.babbitt-shell/Part.FCStd.Document.xml	b1cca03be79ff5fb
 toolroom-lathe-made	variant.huron.fcstd.babbitt-shell/Part.FCStd.Part.Shape.Map.txt	ecba9faec38c2150
 toolroom-lathe-made	variant.huron.fcstd.babbitt-shell/Part.FCStd.Part.Shape.brp	35914994ca0be994
 toolroom-lathe-made	variant.huron.fcstd.babbitt-shell/Part.FCStd.StringHasher.Table.txt	2ef6a1dd601b90d9
@@ -16193,7 +16194,7 @@ toolroom-lathe-made	variant.large-wheel-grinder.body.valid	true
 toolroom-lathe-made	variant.large-wheel-grinder.body.volume	49323101.1727
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal1.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.large-wheel-grinder.fcstd.Assembly.FCStd.Document.xml	32da99dc1db5c048
+toolroom-lathe-made	variant.large-wheel-grinder.fcstd.Assembly.FCStd.Document.xml	bbc9a3dd9928f461
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.Assembly.FCStd.PlacementList10	e4bc59d9252bfa4d
@@ -16229,7 +16230,7 @@ toolroom-lathe-made	variant.large-wheel-grinder.fcstd.Assembly.FCStd.ScaleList7	
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.Assembly.FCStd.ScaleList8	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.Assembly.FCStd.ScaleList9	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.babbitt-shell/Part.FCStd.A4_Landscape_ISO5457_minimal.svg	321c177c5f6e5fd5
-toolroom-lathe-made	variant.large-wheel-grinder.fcstd.babbitt-shell/Part.FCStd.Document.xml	2220330816d55a63
+toolroom-lathe-made	variant.large-wheel-grinder.fcstd.babbitt-shell/Part.FCStd.Document.xml	b1cca03be79ff5fb
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.babbitt-shell/Part.FCStd.Part.Shape.Map.txt	ecba9faec38c2150
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.babbitt-shell/Part.FCStd.Part.Shape.brp	35914994ca0be994
 toolroom-lathe-made	variant.large-wheel-grinder.fcstd.babbitt-shell/Part.FCStd.StringHasher.Table.txt	2ef6a1dd601b90d9
@@ -17637,7 +17638,7 @@ toolroom-lathe-made	variant.small-tool-grinder.body.valid	true
 toolroom-lathe-made	variant.small-tool-grinder.body.volume	48978857.2306
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal1.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.small-tool-grinder.fcstd.Assembly.FCStd.Document.xml	b9e69669b0e11825
+toolroom-lathe-made	variant.small-tool-grinder.fcstd.Assembly.FCStd.Document.xml	f5e49a71e87dac98
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.Assembly.FCStd.PlacementList10	e4bc59d9252bfa4d
@@ -17673,7 +17674,7 @@ toolroom-lathe-made	variant.small-tool-grinder.fcstd.Assembly.FCStd.ScaleList7	e
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.Assembly.FCStd.ScaleList8	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.Assembly.FCStd.ScaleList9	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.babbitt-shell/Part.FCStd.A4_Landscape_ISO5457_minimal.svg	321c177c5f6e5fd5
-toolroom-lathe-made	variant.small-tool-grinder.fcstd.babbitt-shell/Part.FCStd.Document.xml	2220330816d55a63
+toolroom-lathe-made	variant.small-tool-grinder.fcstd.babbitt-shell/Part.FCStd.Document.xml	b1cca03be79ff5fb
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.babbitt-shell/Part.FCStd.Part.Shape.Map.txt	ecba9faec38c2150
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.babbitt-shell/Part.FCStd.Part.Shape.brp	35914994ca0be994
 toolroom-lathe-made	variant.small-tool-grinder.fcstd.babbitt-shell/Part.FCStd.StringHasher.Table.txt	2ef6a1dd601b90d9
@@ -19081,7 +19082,7 @@ toolroom-lathe-made	variant.two-plane.body.valid	true
 toolroom-lathe-made	variant.two-plane.body.volume	53165163.9928
 toolroom-lathe-made	variant.two-plane.fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal.svg	35f357a50e7ea0ef
 toolroom-lathe-made	variant.two-plane.fcstd.Assembly.FCStd.A3_Landscape_ISO5457_minimal1.svg	35f357a50e7ea0ef
-toolroom-lathe-made	variant.two-plane.fcstd.Assembly.FCStd.Document.xml	78740ac5858f57c8
+toolroom-lathe-made	variant.two-plane.fcstd.Assembly.FCStd.Document.xml	4345b540761ee80d
 toolroom-lathe-made	variant.two-plane.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.two-plane.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.two-plane.fcstd.Assembly.FCStd.PlacementList10	e4bc59d9252bfa4d
@@ -19119,7 +19120,7 @@ toolroom-lathe-made	variant.two-plane.fcstd.Assembly.FCStd.ScaleList7	e4bc59d925
 toolroom-lathe-made	variant.two-plane.fcstd.Assembly.FCStd.ScaleList8	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.two-plane.fcstd.Assembly.FCStd.ScaleList9	e4bc59d9252bfa4d
 toolroom-lathe-made	variant.two-plane.fcstd.babbitt-shell/Part.FCStd.A4_Landscape_ISO5457_minimal.svg	321c177c5f6e5fd5
-toolroom-lathe-made	variant.two-plane.fcstd.babbitt-shell/Part.FCStd.Document.xml	2220330816d55a63
+toolroom-lathe-made	variant.two-plane.fcstd.babbitt-shell/Part.FCStd.Document.xml	b1cca03be79ff5fb
 toolroom-lathe-made	variant.two-plane.fcstd.babbitt-shell/Part.FCStd.Part.Shape.Map.txt	ecba9faec38c2150
 toolroom-lathe-made	variant.two-plane.fcstd.babbitt-shell/Part.FCStd.Part.Shape.brp	35914994ca0be994
 toolroom-lathe-made	variant.two-plane.fcstd.babbitt-shell/Part.FCStd.StringHasher.Table.txt	2ef6a1dd601b90d9

@@ -1027,7 +1027,7 @@ Counted by `scripts/coverage-appendix.py` from the records `crates/cad-engine/ex
 | `ground` | assembly | 9 | 8 | — | — | — |
 | `bom` | assembly | 8 | 8 | — | — | — |
 | `assembly` | assembly | 8 | 8 | — | — | — |
-| `sheet` | drawing | 14 | 22 | — | `:title`, `:number`, `:drawn-by`, `:revision`, `:date`, `:page` | `:material` |
+| `sheet` | drawing | 14 | 22 | — | `:title`, `:number`, `:drawn-by`, `:revision`, `:date`, `:material`, `:page` | — |
 | `view` | drawing | 0 | 0 | — | — | — |
 | `views` | drawing | 13 | 20 | — | — | — |
 | `section-view` | drawing | 7 | 1 | — | — | — |
@@ -1076,7 +1076,6 @@ A word under 3 uses, an optional slot never used, a pair with no mate: by defini
 - `from`: 0 uses (under 3)
 - `fillet-of`: 0 uses (under 3)
 - `cylinders`: 1 use (under 3)
-- `sheet :material`: never used
 - `view`: 0 uses (under 3)
 - `options-table`: 1 use (under 3)
 

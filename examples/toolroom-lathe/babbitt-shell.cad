@@ -26,7 +26,7 @@ shell.end-face face-of expose :kind face :as end-face                           
 
 \ The sheet: the shell's back and its bore ground and turned; the lining's bond (§3.1; ISO 4381 the tin-based alloy,
 \ ISO 4386-1 the bond's ultrasonic test).
-sheet :size A4 :title "Babbitt shell" :number "TL-BS-001" :revision "-" :date "2026-10-29" :drawn-by "cad-engine" :as drawing  ( -- sheet )
+sheet :size A4 :title "Babbitt shell" :number "TL-BS-001" :revision "A" :date "2026-10-30" :drawn-by "cad-engine" :material "Steel, Babbitt-lined (ISO 4381)" :as drawing  ( -- sheet )
 bored drawing views :from front right :scale 1:1 :at 100 mm 150 mm :as sheet-views                                     ( solid sheet -- views )
 shell.back face-of sheet-views front-of datum-mark :letter "A" :at 0 mm -55 mm :as datum-a                              ( site view -- )
 shell.back face-of sheet-views front-of finish :surface "ground" :at 30 mm -55 mm :as ground-a                          ( site view -- )
