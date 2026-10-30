@@ -129,14 +129,6 @@
   :gloss "the faces a feature swept from an element of its sketch, or from each of a set a repeat made; of a feature, from every element of its sketch"
   :example "shell.lobe faces-of")
 
-(word ridges-of
-  :inputs [(faces faces)]
-  :outputs [(edges edges)]
-  :op select-ridges
-  :binds ridges-of
-  :gloss "the edges where faces of the set meet each other: the ridges between lobes"
-  :example "shell.lobe faces-of ridges-of")
-
 (word between
   :inputs [(a faces) (b faces)]
   :also-inputs [[(base solid) (tool solid)]]
@@ -181,14 +173,6 @@
   :binds from
   :gloss "of the faces, the nth counting out from an end, the nearest first; faces as far as each other are candidates"
   :example "spindle.shoulder faces-of spindle.tail face-of from :nth 2 off")
-
-(word fillet-of
-  :inputs [(dressed solid)]
-  :outputs [(faces faces)]
-  :op select-dressed
-  :binds fillet-of
-  :gloss "the faces a fillet or a chamfer made: its rounds, or its bevels"
-  :example "corners fillet-of")
 
 (word floor-of
   :inputs [(cut solid)]

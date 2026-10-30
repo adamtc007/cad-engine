@@ -156,37 +156,6 @@ fn emit_feature(w: &mut String, f: &Feature) {
             }
             emitln!(w, "ops.append(f)");
         }
-        Feature::Boolean {
-            name,
-            op,
-            base,
-            tool,
-        } => {
-            match op {
-                BooleanOp::Fuse => {
-                    emitln!(w, "f = doc.addObject('Part::MultiFuse', '{name}')");
-                    emitln!(
-                        w,
-                        "f.Shapes = [doc.getObject('{base}'), doc.getObject('{tool}')]"
-                    );
-                }
-                BooleanOp::Common => {
-                    emitln!(w, "f = doc.addObject('Part::MultiCommon', '{name}')");
-                    emitln!(
-                        w,
-                        "f.Shapes = [doc.getObject('{base}'), doc.getObject('{tool}')]"
-                    );
-                }
-                BooleanOp::Cut => {
-                    emitln!(w, "f = doc.addObject('Part::Cut', '{name}')");
-                    emitln!(w, "f.Base = doc.getObject('{base}')");
-                    emitln!(w, "f.Tool = doc.getObject('{tool}')");
-                }
-            }
-            // refined, as PartDesign's features are
-            emitln!(w, "f.Refine = True");
-            emitln!(w, "ops.append(f)");
-        }
         Feature::Pad {
             name,
             sketch,
@@ -234,17 +203,6 @@ fn emit_feature(w: &mut String, f: &Feature) {
             emitln!(w, "f.Profile = sk[{sketch}]");
             emitln!(w, "f.Type = 'Length'");
             emitln!(w, "f.Length = {:?}", depth.0);
-        }
-        Feature::PocketUpTo {
-            name,
-            sketch,
-            base,
-            face,
-        } => {
-            emitln!(w, "f = body.newObject('PartDesign::Pocket', '{name}')");
-            emitln!(w, "f.Profile = sk[{sketch}]");
-            emitln!(w, "f.Type = 'UpToFace'");
-            emitln!(w, "f.UpToFace = (doc.getObject('{base}'), [{face:?}])");
         }
         Feature::Fillet {
             name,

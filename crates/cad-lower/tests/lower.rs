@@ -447,7 +447,7 @@ fn a_sheets_title_block_is_its_texts_and_the_scale_of_its_views() {
         lower(r.board(), r.program()).expect("lowers").drawing.pages
     };
     let view = |scale: &str, name: &str| {
-        format!("cube drawing view :from front :scale {scale} :at 80 mm 150 mm :as {name}\n")
+        format!("cube drawing views :from front :scale {scale} :at 80 mm 150 mm :as {name}\n")
     };
     let titled =
         "sheet :size A4 :title \"Cube, rev A\" :number \"C-1\" :drawn-by \"AT\" :as drawing\n";

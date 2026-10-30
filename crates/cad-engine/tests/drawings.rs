@@ -29,9 +29,9 @@ fn dir(name: &str) -> std::path::PathBuf {
     Path::new("target/engine-out").join(name)
 }
 
-const CUBE: &str = "xy sketch outline :at 0 mm\n  origin 50 mm 50 mm rect\nend-sketch\noutline 50 mm pad :as cube\nsheet :size A4 :as drawing\ncube drawing view :from front :scale 1:1 :at 80 mm 150 mm :as front-view\ncube drawing view :from top :scale 1:1 :at 80 mm 60 mm :as top-view\ncube drawing view :from right :scale 1:1 :at 180 mm 150 mm :as right-view\n";
+const CUBE: &str = "xy sketch outline :at 0 mm\n  origin 50 mm 50 mm rect\nend-sketch\noutline 50 mm pad :as cube\nsheet :size A4 :as drawing\ncube drawing views :from front top right :scale 1:1 :at 80 mm 100 mm :as cube-views\n";
 
-const DIMENSIONS: &str = "cube front-of front-view dimension :kind distance-x :as width\ncube right-of right-view dimension :kind distance-y :as height\n";
+const DIMENSIONS: &str = "cube front-of cube-views front-of dimension :kind distance-x :as width\ncube right-of cube-views right-of dimension :kind distance-y :as height\n";
 
 fn dimension<'a>(o: &'a Outcome, name: &str) -> &'a DimensionFacts {
     o.dimensions()
@@ -79,9 +79,9 @@ fn the_cube_drawing_builds_and_its_dimensions_are_read_back_from_the_kernel() {
 fn a_true_distance_between_parallel_edges_is_read_back_and_a_side_places_it() {
     let o = build(
         &format!(
-            "{CUBE}cube front-of edges-of vertical front-view dimension :kind distance :as across
-cube front-of front-view dimension :kind distance-x :on above :as over
-cube right-of right-view dimension :kind distance-y :on right :as up
+            "{CUBE}cube front-of edges-of vertical cube-views front-of dimension :kind distance :as across
+cube front-of cube-views front-of dimension :kind distance-x :on above :as over
+cube right-of cube-views right-of dimension :kind distance-y :on right :as up
 "
         ),
         &dir("drawing-parallel"),
@@ -118,9 +118,9 @@ cube right-of right-view dimension :kind distance-y :on right :as up
 fn an_offset_places_a_dimension_label_and_is_read_back() {
     let o = build(
         &format!(
-            "{CUBE}cube front-of front-view dimension :kind distance-x :offset 0 mm -35 mm :as width
-cube right-of right-view dimension :kind distance-y :offset 35 mm 5 mm :as height
-cube top-of top-view dimension :kind distance-x :as plain
+            "{CUBE}cube front-of cube-views front-of dimension :kind distance-x :offset 0 mm -35 mm :as width
+cube right-of cube-views right-of dimension :kind distance-y :offset 35 mm 5 mm :as height
+cube top-of cube-views top-of dimension :kind distance-x :as plain
 "
         ),
         &dir("drawing-offset"),
@@ -137,7 +137,9 @@ cube top-of top-view dimension :kind distance-x :as plain
     assert_eq!(dimension(&o, "width").measured, Some(50.0));
     assert!(dimension(&o, "plain").label.is_some());
     let r = check(
-        &format!("{CUBE}cube front-of front-view dimension :kind distance-x :offset 3 mm :as w\n"),
+        &format!(
+            "{CUBE}cube front-of cube-views front-of dimension :kind distance-x :offset 3 mm :as w\n"
+        ),
         &Lexicon::base().expect("lexicon"),
     );
     assert!(
@@ -153,7 +155,7 @@ cube top-of top-view dimension :kind distance-x :as plain
 fn a_side_across_the_lines_is_refused_at_check() {
     let r = check(
         &format!(
-            "{CUBE}cube front-of front-view dimension :kind distance-x :on left :as w
+            "{CUBE}cube front-of cube-views front-of dimension :kind distance-x :on left :as w
 "
         ),
         &Lexicon::base().expect("lexicon"),
@@ -162,7 +164,7 @@ fn a_side_across_the_lines_is_refused_at_check() {
     assert_eq!(codes, ["C0052"], "{:?}", r.problems());
     let nowhere = check(
         &format!(
-            "{CUBE}cube front-of front-view dimension :kind distance-x :on behind :as w
+            "{CUBE}cube front-of cube-views front-of dimension :kind distance-x :on behind :as w
 "
         ),
         &Lexicon::base().expect("lexicon"),
@@ -190,7 +192,7 @@ fn check_problems(o: &Outcome) -> &[cad_vocab::api::check::Problem] {
 #[test]
 fn a_dimension_on_what_the_view_hides_is_lost_in_view() {
     let o = build(
-        &format!("{CUBE}cube back-of front-view dimension :kind distance-x :as hidden\n"),
+        &format!("{CUBE}cube back-of cube-views front-of dimension :kind distance-x :as hidden\n"),
         &dir("drawing-hidden"),
     );
     assert_eq!(o.status(), Status::Failed);
@@ -200,11 +202,14 @@ fn a_dimension_on_what_the_view_hides_is_lost_in_view() {
     assert_eq!(p.kind.code(), "C0051", "{p:?}");
     assert!(
         matches!(&p.kind, ProblemKind::DimensionNotInView { dimension, detail, .. }
-            if dimension == "hidden" && detail.contains("lost in view `front-view`")),
+            if dimension == "hidden" && detail.contains("lost in view `cube-views.front`")),
         "{p:?}"
     );
-    assert_eq!(p.loc.line, 9);
-    assert_eq!(dimension(&o, "hidden").resolution, "lost in `front-view`");
+    assert_eq!(p.loc.line, 7);
+    assert_eq!(
+        dimension(&o, "hidden").resolution,
+        "lost in `cube-views.front`"
+    );
 }
 
 /// A face seen face-on is dimensioned across it or up it; a diameter is drawn
@@ -212,7 +217,7 @@ fn a_dimension_on_what_the_view_hides_is_lost_in_view() {
 #[test]
 fn a_dimension_of_a_kind_its_reference_cannot_show_is_refused() {
     let o = build(
-        &format!("{CUBE}cube front-of front-view dimension :kind diameter :as round\n"),
+        &format!("{CUBE}cube front-of cube-views front-of dimension :kind diameter :as round\n"),
         &dir("drawing-unmeasurable"),
     );
     assert_eq!(o.status(), Status::Failed);
@@ -235,20 +240,20 @@ fn the_drawing_words_check_their_names_and_named_values() {
     let base = "xy sketch outline :at 0 mm\n  origin 50 mm 50 mm rect\nend-sketch\noutline 50 mm pad :as cube\nsheet :size A4 :as drawing\n";
     // a view is named, and looks from a side the drawing office names
     let unnamed = codes(&format!(
-        "{base}cube drawing view :from front :scale 1:1 :at 80 mm 150 mm\n"
+        "{base}cube drawing views :from front :scale 1:1 :at 80 mm 150 mm\n"
     ));
     assert_eq!(unnamed[0].0, "C0036", "{unnamed:?}");
     let left = codes(&format!(
-        "{base}cube drawing view :from left :scale 1:1 :at 80 mm 150 mm :as v\n"
+        "{base}cube drawing views :from left :scale 1:1 :at 80 mm 150 mm :as v\n"
     ));
     assert!(left[0].1.contains("front, top, right"), "{left:?}");
     // a scale is a ratio, and a place on the sheet is two lengths
     let scale = codes(&format!(
-        "{base}cube drawing view :from front :scale 2 mm :at 80 mm 150 mm :as v\n"
+        "{base}cube drawing views :from front :scale 2 mm :at 80 mm 150 mm :as v\n"
     ));
     assert!(scale[0].1.contains("takes a scale"), "{scale:?}");
     let place = codes(&format!(
-        "{base}cube drawing view :from front :scale 1:2 :at 80 mm :as v\n"
+        "{base}cube drawing views :from front :scale 1:2 :at 80 mm :as v\n"
     ));
     assert!(place[0].1.contains("takes a position"), "{place:?}");
     // a sheet is a size the template table has
@@ -256,12 +261,12 @@ fn the_drawing_words_check_their_names_and_named_values() {
     assert!(a2[0].1.contains("A4, A3"), "{a2:?}");
     // one name, one thing: a dimension takes no name a view has
     let clash = codes(&format!(
-        "{base}cube drawing view :from front :scale 1:1 :at 80 mm 150 mm :as v\ncube front-of v dimension :kind distance-x :as v\n"
+        "{base}cube drawing views :from front :scale 1:1 :at 80 mm 150 mm :as v\ncube front-of v front-of dimension :kind distance-x :as v\n"
     ));
     assert_eq!(clash[0].0, "C0019", "{clash:?}");
     // a view needs a solid and a sheet, in that order
     let swapped = codes(&format!(
-        "{base}drawing cube view :from front :scale 1:1 :at 80 mm 150 mm :as v\n"
+        "{base}drawing cube views :from front :scale 1:1 :at 80 mm 150 mm :as v\n"
     ));
     assert_eq!(swapped[0].0, "C0006", "{swapped:?}");
 }

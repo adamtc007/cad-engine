@@ -106,14 +106,6 @@ pub enum Feature {
         sketch: usize,
         depth: Mm,
     },
-    /// Cut until the named face of the named feature's shape. The face name
-    /// comes only from a Resolved reference.
-    PocketUpTo {
-        name: String,
-        sketch: usize,
-        base: String,
-        face: String,
-    },
     /// Rehearsal only, not lowered from the board: round the named edges of
     /// the named feature's shape. The edge names are the kernel's, given
     /// explicitly by whoever rehearses.
@@ -173,14 +165,6 @@ pub enum Feature {
         direction: usize,
         rows: Vec<Row>,
     },
-    /// Two solids made one by a solid operation, outside any body: the
-    /// named features, each its body's tip (T4.3).
-    Boolean {
-        name: String,
-        op: BooleanOp,
-        base: String,
-        tool: String,
-    },
     /// A solid read from a file, outside any body, with no history (T4.3):
     /// the file at `path`, read as it was hashed (`hash`, in hex, so a
     /// changed file is a changed document).
@@ -192,14 +176,6 @@ pub enum Feature {
         /// in the file's order (T6.6); `None` for the file's one solid.
         solid: Option<usize>,
     },
-}
-
-/// A solid operation's kind (T4.3).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BooleanOp {
-    Fuse,
-    Cut,
-    Common,
 }
 
 /// A body the history starts, after the first: at the feature index `at`,
@@ -219,7 +195,6 @@ impl Feature {
             Feature::Pad { name, .. }
             | Feature::PocketThrough { name, .. }
             | Feature::PocketBlind { name, .. }
-            | Feature::PocketUpTo { name, .. }
             | Feature::Fillet { name, .. }
             | Feature::Chamfer { name, .. }
             | Feature::LinearPattern { name, .. }
@@ -227,7 +202,6 @@ impl Feature {
             | Feature::GridPattern { name, .. }
             | Feature::Revolution { name, .. }
             | Feature::Groove { name, .. }
-            | Feature::Boolean { name, .. }
             | Feature::Import { name, .. } => name,
         }
     }

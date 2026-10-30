@@ -91,7 +91,6 @@ end-sketch
 ft2 left-of 123 mm plane-at :as dp7
 sk6 through pocket :as ft8
 ft2 front-of 133 mm plane-at :as dp9
-73 mm 45 mm at axis-through :as ax10
 ft2 top-of edges-of horizontal 2 mm chamfer :as ft11
 ft2 sides-of edges-of vertical 2 mm fillet :as ft12
 ft2 top-of sketch sk13 :from lower-left :at 0 mm

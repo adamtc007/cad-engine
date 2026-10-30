@@ -96,66 +96,6 @@ impl Machine<'_> {
         Some(vec![value])
     }
 
-    /// `view`: the finished part, as seen from one side, on a sheet.
-    pub(crate) fn view(
-        &mut self,
-        e: &Entry,
-        args: &[Slot],
-        named: &[Named],
-        label: Option<String>,
-        loc: Loc,
-    ) -> Option<Vec<Value>> {
-        let path = self.drawing_label(e, label, loc)?;
-        let made = match self.mode {
-            Mode::Infer => None,
-            Mode::Check => {
-                let what = &args.first()?.value;
-                let solid = what.solid();
-                let assembly = matches!(what, Value::Assembly);
-                let sheet = args.get(1)?.value.sheet();
-                let from = named_name(named, "from").and_then(Projection::parse);
-                let scale = named_num(named, "scale");
-                let at = named_pair(named, "at");
-                match (
-                    solid.map(Some).or(assembly.then_some(None)),
-                    sheet,
-                    from,
-                    scale,
-                    at,
-                ) {
-                    (Some(solid), Some(sheet), Some(from), Some(scale), Some((x, y))) => {
-                        let view = match solid {
-                            Some(solid) => {
-                                View::new(path.clone(), sheet, solid, from, scale, [x, y])
-                            }
-                            None => View::of_assembly(path.clone(), sheet, from, scale, [x, y]),
-                        };
-                        match self.board.add(view) {
-                            Ok(id) => {
-                                self.sheet_views.push((id, loc));
-                                Some(id)
-                            }
-                            Err(err) => {
-                                self.board_problem(err, loc);
-                                return None;
-                            }
-                        }
-                    }
-                    _ => None,
-                }
-            }
-        };
-        let value = made.map_or(Value::Unknown, Value::View);
-        self.names.insert(
-            path,
-            Slot {
-                ty: Ty::View,
-                value: value.clone(),
-            },
-        );
-        Some(vec![value])
-    }
-
     /// `views`: the finished part on a sheet as a third-angle projection
     /// group, an item for each side named, the first the anchor.
     pub(crate) fn views(

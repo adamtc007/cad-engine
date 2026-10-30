@@ -273,7 +273,6 @@ mod tests {
         // one rectangle drawn square to z: its walls face the four sides
         assert_eq!(on(FrontOf), Some(vec![pad]));
         for w in [
-            View,
             Views,
             SectionView,
             Dimension,
@@ -285,7 +284,7 @@ mod tests {
         ] {
             assert_eq!(on(w), None, "{w:?}");
         }
-        assert_eq!(b.verdict(View, end), Verdict::Illegal(Why::NoSheet));
+        assert_eq!(b.verdict(Views, end), Verdict::Illegal(Why::NoSheet));
         assert_eq!(b.verdict(Mate, end), Verdict::Illegal(Why::NoInstance));
         assert_eq!(b.verdict(TopOf, b.start()), Verdict::Illegal(Why::NoFace));
         assert!(Word::ALL.iter().all(|w| !w.name().is_empty()));

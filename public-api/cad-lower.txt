@@ -431,18 +431,6 @@ pub fn cad_lower::api::part::Along::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::part::Along
 pub fn cad_lower::api::part::Along::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_lower::api::part::Along
-pub enum cad_lower::api::part::BooleanOp
-pub cad_lower::api::part::BooleanOp::Common
-pub cad_lower::api::part::BooleanOp::Cut
-pub cad_lower::api::part::BooleanOp::Fuse
-impl core::clone::Clone for cad_lower::api::part::BooleanOp
-pub fn cad_lower::api::part::BooleanOp::clone(&self) -> Self
-impl core::cmp::Eq for cad_lower::api::part::BooleanOp
-impl core::cmp::PartialEq for cad_lower::api::part::BooleanOp
-pub fn cad_lower::api::part::BooleanOp::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::part::BooleanOp
-pub fn cad_lower::api::part::BooleanOp::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_lower::api::part::BooleanOp
 pub enum cad_lower::api::part::Cons
 pub cad_lower::api::part::Cons::AtOrigin(usize, cad_lower::api::part::Pos)
 pub cad_lower::api::part::Cons::Coincident(usize, cad_lower::api::part::Pos, usize, cad_lower::api::part::Pos)
@@ -474,11 +462,6 @@ impl core::fmt::Debug for cad_lower::api::part::DatumShape
 pub fn cad_lower::api::part::DatumShape::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_lower::api::part::DatumShape
 pub enum cad_lower::api::part::Feature
-pub cad_lower::api::part::Feature::Boolean
-pub cad_lower::api::part::Feature::Boolean::base: alloc::string::String
-pub cad_lower::api::part::Feature::Boolean::name: alloc::string::String
-pub cad_lower::api::part::Feature::Boolean::op: cad_lower::api::part::BooleanOp
-pub cad_lower::api::part::Feature::Boolean::tool: alloc::string::String
 pub cad_lower::api::part::Feature::Chamfer
 pub cad_lower::api::part::Feature::Chamfer::base: alloc::string::String
 pub cad_lower::api::part::Feature::Chamfer::edges: alloc::vec::Vec<alloc::string::String>
@@ -521,11 +504,6 @@ pub cad_lower::api::part::Feature::PocketBlind::sketch: usize
 pub cad_lower::api::part::Feature::PocketThrough
 pub cad_lower::api::part::Feature::PocketThrough::name: alloc::string::String
 pub cad_lower::api::part::Feature::PocketThrough::sketch: usize
-pub cad_lower::api::part::Feature::PocketUpTo
-pub cad_lower::api::part::Feature::PocketUpTo::base: alloc::string::String
-pub cad_lower::api::part::Feature::PocketUpTo::face: alloc::string::String
-pub cad_lower::api::part::Feature::PocketUpTo::name: alloc::string::String
-pub cad_lower::api::part::Feature::PocketUpTo::sketch: usize
 pub cad_lower::api::part::Feature::PolarPattern
 pub cad_lower::api::part::Feature::PolarPattern::about: core::option::Option<alloc::string::String>
 pub cad_lower::api::part::Feature::PolarPattern::angle: f64

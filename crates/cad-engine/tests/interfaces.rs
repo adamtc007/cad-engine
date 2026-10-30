@@ -159,7 +159,7 @@ fn a_fit_is_from_the_table_and_for_the_kind() {
 
 /// The block and its bore, with six Ø6 holes polar about the bore's axis: a
 /// pitch circle of Ø60, the first hole at 0° (on +x of the axis).
-const SIX_POLAR: &str = "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nfootprint 60 mm pad :as block\nxy sketch centre :at 60 mm\n  60 mm 40 mm at Ø40 mm circle\nend-sketch\ncentre through pocket :as bored\n60 mm 40 mm at axis-through :as spindle\nxy sketch bolt :at 60 mm\n  90 mm 40 mm at Ø6 mm circle\nend-sketch\nbolt through pocket :as hole1\nhole1 polar :count 6 off :about spindle :as bolts\n";
+const SIX_POLAR: &str = "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nfootprint 60 mm pad :as block\nxy sketch centre :at 60 mm\n  60 mm 40 mm at Ø40 mm circle\nend-sketch\ncentre through pocket :as bored\nxy sketch bolt :at 60 mm\n  90 mm 40 mm at Ø6 mm circle\n  75 mm 65.98076211 mm at Ø6 mm circle\n  45 mm 65.98076211 mm at Ø6 mm circle\n  30 mm 40 mm at Ø6 mm circle\n  45 mm 14.01923789 mm at Ø6 mm circle\n  75 mm 14.01923789 mm at Ø6 mm circle\nend-sketch\nbolt through pocket :as bolts\n";
 
 const FLANGE: &str = "bolts walls-of expose :kind bolt-circle :nominal Ø6 mm :count 6 off :pcd Ø60 mm :at 0 deg :as flange\n";
 

@@ -1,15 +1,6 @@
 ; The datum pack (layer 3: datum axes and planes): its words, each an atom of kind `word`.
 ; The slots are as `pack.rs` says; the pack is the word's domain.
 
-(word axis-through
-  :inputs [(point point2)]
-  :outputs [(axis axis)]
-  :labels true
-  :op datum-axis
-  :binds axis-through
-  :gloss "a datum axis through the point, along the normal of its plane"
-  :example "60 mm 40 mm at axis-through :as spindle")
-
 (word plane-at
   :inputs [(face faces) (offset length)]
   :outputs [(plane plane)]

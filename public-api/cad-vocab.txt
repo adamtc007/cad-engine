@@ -512,18 +512,15 @@ impl core::fmt::Debug for cad_vocab::api::program::DatumItem
 pub fn cad_vocab::api::program::DatumItem::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_vocab::api::program::FeatureItem
 impl cad_vocab::api::program::FeatureItem
-pub fn cad_vocab::api::program::FeatureItem::blank(&self) -> bool
 pub fn cad_vocab::api::program::FeatureItem::edges(&self) -> core::option::Option<cad_board::select::RefId>
 pub fn cad_vocab::api::program::FeatureItem::import(&self) -> core::option::Option<(&str, &str)>
 pub fn cad_vocab::api::program::FeatureItem::import_body(&self) -> core::option::Option<usize>
 pub fn cad_vocab::api::program::FeatureItem::kind(&self) -> cad_board::kinds::FeatureKind
 pub fn cad_vocab::api::program::FeatureItem::label(&self) -> &str
 pub fn cad_vocab::api::program::FeatureItem::length(&self) -> core::option::Option<f64>
-pub fn cad_vocab::api::program::FeatureItem::operands(&self) -> core::option::Option<(cad_board::operand::SolidOp, &str, &str)>
 pub fn cad_vocab::api::program::FeatureItem::pattern(&self) -> core::option::Option<&cad_vocab::api::program::PatternItem>
 pub fn cad_vocab::api::program::FeatureItem::profile(&self) -> &str
 pub fn cad_vocab::api::program::FeatureItem::turn(&self) -> core::option::Option<cad_board::operand::TurnAxis>
-pub fn cad_vocab::api::program::FeatureItem::up_to(&self) -> core::option::Option<cad_board::select::RefId>
 impl core::clone::Clone for cad_vocab::api::program::FeatureItem
 pub fn cad_vocab::api::program::FeatureItem::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_vocab::api::program::FeatureItem

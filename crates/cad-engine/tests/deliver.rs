@@ -138,7 +138,7 @@ fn export_writes_the_finished_part_or_the_one_sheet() {
 #[test]
 fn export_writes_the_sheet_named_in_each_format_from_one_build() {
     let two = format!(
-        "{HOUSING}sheet :size A4 :as plan-sheet\nholes plan-sheet view :from top :scale 1:2 :at 100 mm 120 mm :as plan\nsheet :size A4 :as front-sheet\nholes front-sheet view :from front :scale 1:2 :at 100 mm 120 mm :as front\n"
+        "{HOUSING}sheet :size A4 :as plan-sheet\nholes plan-sheet views :from top :scale 1:2 :at 100 mm 120 mm :as plan\nsheet :size A4 :as front-sheet\nholes front-sheet views :from front :scale 1:2 :at 100 mm 120 mm :as front\n"
     );
     let path = design("housing-two-sheets", &two);
     let out = dir("deliver-export-named");
@@ -196,12 +196,12 @@ fn render_draws_a_view_headless_as_a_png() {
         &design(
             "housing-plan",
             &format!(
-                "{HOUSING}sheet :size A4 :as drawing\nholes drawing view :from top :scale 1:2 :at 100 mm 120 mm :as plan\n"
+                "{HOUSING}sheet :size A4 :as drawing\nholes drawing views :from top :scale 1:2 :at 100 mm 120 mm :as plan\n"
             ),
         ),
         &Persistent::new(),
         &out,
-        "plan",
+        "plan.top",
         &png,
     );
     assert_eq!(
@@ -212,7 +212,10 @@ fn render_draws_a_view_headless_as_a_png() {
         o.problems()
     );
     let r = o.rendered().expect("a picture");
-    assert_eq!((r.of.as_str(), r.executor), ("plan", Executor::Headless));
+    assert_eq!(
+        (r.of.as_str(), r.executor),
+        ("plan.top", Executor::Headless)
+    );
     let bytes = std::fs::read(&png).expect("the PNG");
     assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n"), "not a PNG");
     assert_eq!(r.bytes, bytes.len() as u64);

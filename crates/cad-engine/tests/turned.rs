@@ -376,7 +376,7 @@ fn the_turners_selectors_pick_one_face_or_say_which_they_cannot() {
 }
 
 #[test]
-fn the_ridges_of_a_lobed_hole_are_where_its_lobes_meet() {
+fn the_edges_between_a_lobed_holes_lobes_are_where_they_meet() {
     let src = "\
 \\ A five-lobe bearing shell: an Ø80 disc 40 long, its bore five arcs rung round.
 xy sketch section :at 0 mm
@@ -386,7 +386,6 @@ xy sketch section :at 0 mm
 end-sketch
 section 40 mm pad :as shell
 shell.lobe faces-of
-shell.lobe faces-of ridges-of
 shell.lobe.2 face-of shell.lobe.3 face-of between
 ";
     let o = built("ridges", src);
@@ -398,7 +397,6 @@ shell.lobe.2 face-of shell.lobe.3 face-of between
     };
     let find = |text: &str| *refs.iter().find(|r| b.describe_ref(**r) == text).unwrap();
     assert_eq!(count(find("shell.lobe faces-of")), 5);
-    assert_eq!(count(find("shell.lobe faces-of ridges-of")), 5);
     assert_eq!(
         count(find("shell.lobe.2 face-of shell.lobe.3 face-of between")),
         1
@@ -413,14 +411,14 @@ shell.lobe.2 face-of shell.lobe.3 face-of between
 fn an_ambiguous_face_is_ballooned_and_each_candidate_has_its_selector() {
     use cad_engine::api::build::{Persistent, render};
     let src = format!(
-        "{SELECTED}sheet :size A3 :as drawing\nspindle drawing view :from front :scale 1:1 :at 200 mm 150 mm :as side\n"
+        "{SELECTED}sheet :size A3 :as drawing\nspindle drawing views :from front :scale 1:1 :at 200 mm 150 mm :as side\n"
     );
     let out = Path::new("target/turned-out/candidates");
     let png = out.join("side.png");
     let _ = std::fs::create_dir_all(out);
     let path = out.join("design.cad");
     std::fs::write(&path, &src).unwrap();
-    let o = render(&path, &Persistent::new(), out, "side", &png);
+    let o = render(&path, &Persistent::new(), out, "side.front", &png);
     assert_eq!(
         o.status(),
         Status::Built,
@@ -464,7 +462,10 @@ fn an_ambiguous_face_is_ballooned_and_each_candidate_has_its_selector() {
         svg.contains("candidate-A") && svg.contains("candidate-B"),
         "{svg}"
     );
-    let (ma, mb) = (c[0].mark("side").unwrap(), c[1].mark("side").unwrap());
+    let (ma, mb) = (
+        c[0].mark("side.front").unwrap(),
+        c[1].mark("side.front").unwrap(),
+    );
     assert!((ma[0] - mb[0]).abs() > 20.0, "{ma:?} {mb:?}");
     assert!(std::fs::read(&png).unwrap().starts_with(b"\x89PNG"));
 }

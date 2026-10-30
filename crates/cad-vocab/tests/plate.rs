@@ -240,7 +240,7 @@ fn the_example_retains_its_numbers() {
             (f.label(), f.kind(), f.profile(), f.length()),
             (label, kind, profile, length)
         );
-        assert_eq!((f.edges(), f.up_to(), f.pattern()), (None, None, None));
+        assert_eq!((f.edges(), f.pattern()), (None, None));
     }
     assert_eq!(r.program().labels(), r.board().names());
 }

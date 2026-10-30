@@ -9,7 +9,7 @@ use std::collections::HashSet;
 
 use cad_board::api::{
     assembly::{Bom, TABLE_SCALE},
-    board::{Board, FeatureState, SketchState, SolidOp, TurnAxis},
+    board::{Board, FeatureState, SketchState, TurnAxis},
     drawing::{
         BalloonId, BomTableId, DimensionId, DimensionKind, ExportFormat, ExportId, Exported,
         GroupId, GroupSlot, MarkId, MarkKind, SectionSide, SheetId, SheetSize, ViewId,
@@ -23,10 +23,10 @@ use cad_vocab::api::program::{
 };
 
 use crate::model::{
-    Along, Body, BodyStart, BooleanOp, Cons, Datum, DatumShape, Dim, DimKind, DimText, Drawing,
-    ExportKind, Feature, Geom, GroupItem, ItemKind, Looking, MarkShape, Measured, Mm, OwnDrawing,
-    Page, PageBalloon, PageExport, PageMark, PageOptions, PageSize, PageTable, PartView, Placement,
-    Pos, ProjGroup, Row, SectionCut, Sketch, SolidExport, SolidFormat,
+    Along, Body, BodyStart, Cons, Datum, DatumShape, Dim, DimKind, DimText, Drawing, ExportKind,
+    Feature, Geom, GroupItem, ItemKind, Looking, MarkShape, Measured, Mm, OwnDrawing, Page,
+    PageBalloon, PageExport, PageMark, PageOptions, PageSize, PageTable, PartView, Placement, Pos,
+    ProjGroup, Row, SectionCut, Sketch, SolidExport, SolidFormat,
 };
 
 /// Why a checked program was not lowered.
@@ -86,7 +86,7 @@ pub fn finished_body(program: &Program) -> String {
         .iter()
         .rev()
         .find_map(|i| match i {
-            Item::Feature(f) if f.blank() || f.operands().is_some() || f.import().is_some() => {
+            Item::Feature(f) if f.import().is_some() => {
                 Some(format!("{}_body", object_name(f.label())))
             }
             Item::Feature(_) | Item::Sketch(_) => None,
@@ -326,7 +326,6 @@ fn feature_sketch(f: &Feature) -> Option<usize> {
         Feature::Pad { sketch, .. }
         | Feature::PocketThrough { sketch, .. }
         | Feature::PocketBlind { sketch, .. }
-        | Feature::PocketUpTo { sketch, .. }
         | Feature::Revolution { sketch, .. }
         | Feature::Groove { sketch, .. } => Some(*sketch),
         Feature::Fillet { .. }
@@ -334,26 +333,16 @@ fn feature_sketch(f: &Feature) -> Option<usize> {
         | Feature::LinearPattern { .. }
         | Feature::PolarPattern { .. }
         | Feature::GridPattern { .. }
-        | Feature::Boolean { .. }
         | Feature::Import { .. } => None,
     }
 }
 
 fn lower_feature(
-    board: &Board,
+    _board: &Board,
     item: &FeatureItem,
     name: String,
     sketch: usize,
 ) -> Result<Feature, LowerError> {
-    if let (FeatureKind::Pocket, Some(r)) = (item.kind(), item.up_to()) {
-        let (base, face) = one_face(board, item.label(), r)?;
-        return Ok(Feature::PocketUpTo {
-            name,
-            sketch,
-            base,
-            face: face.name.as_str().to_owned(),
-        });
-    }
     match (item.kind(), item.length()) {
         (FeatureKind::Pad, Some(length)) => Ok(Feature::Pad {
             name,
@@ -1116,27 +1105,6 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
                     features.push(lower_pattern(program, f, name, &index)?);
                     continue;
                 }
-                // a boolean, on its two operands' objects; the history goes
-                // on in a body of its own whose base is what it makes (T4.3)
-                if let Some((op, base, tool)) = f.operands() {
-                    let op = match op {
-                        SolidOp::Fuse => BooleanOp::Fuse,
-                        SolidOp::Cut => BooleanOp::Cut,
-                        SolidOp::Common => BooleanOp::Common,
-                    };
-                    features.push(Feature::Boolean {
-                        name: name.clone(),
-                        op,
-                        base: object_name(base),
-                        tool: object_name(tool),
-                    });
-                    bodies.push(BodyStart {
-                        at: features.len(),
-                        name: format!("{name}_body"),
-                        base: Some(name),
-                    });
-                    continue;
-                }
                 // a solid read from a file, outside any body; the history goes
                 // on in a body of its own whose base it is (T4.3)
                 if let Some((path, hash)) = f.import() {
@@ -1152,14 +1120,6 @@ pub fn lower_prefix(board: &Board, program: &Program, count: usize) -> Result<Bo
                         base: Some(name),
                     });
                     continue;
-                }
-                // a blank starts a body of its own, on nothing
-                if f.blank() {
-                    bodies.push(BodyStart {
-                        at: features.len(),
-                        name: format!("{name}_body"),
-                        base: None,
-                    });
                 }
                 let sketch = index
                     .iter()

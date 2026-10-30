@@ -192,12 +192,12 @@ async fn render_returns_a_views_picture_as_a_png() {
     let mut c = Client::start().await;
     let src = scratch(
         "render.cad",
-        "xy sketch outline :at 0 mm\n  origin 50 mm 50 mm rect\nend-sketch\noutline 50 mm pad :as cube\nsheet :size A4 :as drawing\ncube drawing view :from front :scale 1:1 :at 80 mm 150 mm :as front-view\n",
+        "xy sketch outline :at 0 mm\n  origin 50 mm 50 mm rect\nend-sketch\noutline 50 mm pad :as cube\nsheet :size A4 :as drawing\ncube drawing views :from front :scale 1:1 :at 80 mm 150 mm :as front-view\n",
     );
     let r = c
         .request(
             "tools/call",
-            json!({ "name": "render", "arguments": { "path": src, "name": "front-view" } }),
+            json!({ "name": "render", "arguments": { "path": src, "name": "front-view.front" } }),
         )
         .await;
     let content = r["result"]["content"].as_array().expect("content");
@@ -220,7 +220,7 @@ async fn vocabulary_serves_every_word_with_signature_gloss_and_example() {
     let mut c = Client::start().await;
     let all = c.call("vocabulary", json!({})).await;
     let words = all["words"].as_array().unwrap();
-    assert_eq!(words.len(), 88);
+    assert_eq!(words.len(), 79);
     for w in words {
         for key in ["word", "domain", "signature", "gloss", "example"] {
             assert!(w[key].as_str().is_some_and(|s| !s.is_empty()), "{w}");
@@ -303,7 +303,7 @@ async fn vocabulary_serves_a_files_definitions_under_its_name() {
     assert_eq!(words[0]["gloss"], "the profile padded 10 thick");
     assert_eq!(words[0]["example"], "outline slab :as left");
     let all = c.call("vocabulary", json!({ "path": path })).await;
-    assert_eq!(all["words"].as_array().unwrap().len(), 89, "{all}");
+    assert_eq!(all["words"].as_array().unwrap().len(), 80, "{all}");
 }
 
 #[tokio::test]

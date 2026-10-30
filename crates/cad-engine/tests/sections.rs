@@ -32,7 +32,7 @@ const HOUSING: &str = "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\
 /// The housing drawn from the top, a plane midway between its front and back
 /// (through the bore's axis), and the section on it seen from below the top
 /// view: looking at the cut from the front.
-const SECTIONED: &str = "sheet :size A4 :as drawing\nholes drawing view :from top :scale 1:2 :at 70 mm 150 mm :as plan\nblock front-of block back-of mid-plane :as centre-plane\nplan section-view :through centre-plane :from below :scale 1:2 :at 200 mm 150 mm :as section-a\n";
+const SECTIONED: &str = "sheet :size A4 :as drawing\nholes drawing views :from top :scale 1:2 :at 70 mm 150 mm :as plan\nblock front-of block back-of mid-plane :as centre-plane\nplan top-of section-view :through centre-plane :from below :scale 1:2 :at 200 mm 150 mm :as section-a\n";
 
 fn dimension<'a>(o: &'a Outcome, name: &str) -> &'a DimensionFacts {
     o.dimensions()

@@ -956,18 +956,14 @@ pub enum cad_board::api::board::Word
 pub cad_board::api::board::Word::Adopt
 pub cad_board::api::board::Word::Around
 pub cad_board::api::board::Word::Assembly
-pub cad_board::api::board::Word::AxisThrough
 pub cad_board::api::board::Word::BackOf
 pub cad_board::api::board::Word::Balloon
 pub cad_board::api::board::Word::Between
-pub cad_board::api::board::Word::Blank
 pub cad_board::api::board::Word::Bom
 pub cad_board::api::board::Word::BomTable
 pub cad_board::api::board::Word::BottomOf
 pub cad_board::api::board::Word::CentreOf
 pub cad_board::api::board::Word::Chamfer
-pub cad_board::api::board::Word::Common
-pub cad_board::api::board::Word::Cut
 pub cad_board::api::board::Word::Cylinders
 pub cad_board::api::board::Word::Dimension
 pub cad_board::api::board::Word::EdgesOf
@@ -976,11 +972,9 @@ pub cad_board::api::board::Word::Expose
 pub cad_board::api::board::Word::FaceOf
 pub cad_board::api::board::Word::FacesOf
 pub cad_board::api::board::Word::Fillet
-pub cad_board::api::board::Word::FilletOf
 pub cad_board::api::board::Word::FloorOf
 pub cad_board::api::board::Word::From
 pub cad_board::api::board::Word::FrontOf
-pub cad_board::api::board::Word::Fuse
 pub cad_board::api::board::Word::Groove
 pub cad_board::api::board::Word::Ground
 pub cad_board::api::board::Word::Horizontal
@@ -1001,7 +995,6 @@ pub cad_board::api::board::Word::PlaneAt
 pub cad_board::api::board::Word::Planes
 pub cad_board::api::board::Word::Pocket
 pub cad_board::api::board::Word::Revolve
-pub cad_board::api::board::Word::RidgesOf
 pub cad_board::api::board::Word::RightOf
 pub cad_board::api::board::Word::SectionView
 pub cad_board::api::board::Word::Sheet
@@ -1012,7 +1005,6 @@ pub cad_board::api::board::Word::Tbd
 pub cad_board::api::board::Word::TopOf
 pub cad_board::api::board::Word::Union
 pub cad_board::api::board::Word::Vertical
-pub cad_board::api::board::Word::View
 pub cad_board::api::board::Word::Views
 pub cad_board::api::board::Word::WallsOf
 impl cad_board::api::board::Word

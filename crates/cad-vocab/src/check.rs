@@ -860,8 +860,6 @@ pub(crate) enum Reach {
     Pending(&'static str, Loc),
     /// A revolve's or a groove's axis: a full turn about it.
     Turn(TurnAxis),
-    /// A blank's length, if known: a pad on nothing (T4.3).
-    Blank(Option<f64>),
 }
 
 #[derive(Clone, Debug)]
@@ -3090,8 +3088,6 @@ impl<'a> Machine<'a> {
                 Op::PushPlane(_)
                 | Op::CloseSketch
                 | Op::Pad
-                | Op::Blank
-                | Op::Boolean(_)
                 | Op::Pocket
                 | Op::Revolve
                 | Op::Groove
@@ -3101,8 +3097,6 @@ impl<'a> Machine<'a> {
                 | Op::Linear
                 | Op::Polar
                 | Op::ToDepth
-                | Op::UpTo
-                | Op::AxisThrough
                 | Op::PlaneAt
                 | Op::MidPlane
                 | Op::Expose
@@ -3130,7 +3124,6 @@ impl<'a> Machine<'a> {
                 | Op::Note
                 | Op::OptionsTable
                 | Op::Sheet
-                | Op::View
                 | Op::Views
                 | Op::SectionView
                 | Op::Dimension
@@ -3340,17 +3333,13 @@ impl<'a> Machine<'a> {
             Op::Groove => self.revolve(e, FeatureKind::Groove, args, named, loc, label),
             Op::Arc => self.arc(e, args, loc, label),
             Op::Pad => self.pad(e, args, loc, label),
-            Op::Blank => self.blank(e, args, loc, label),
-            Op::Boolean(op) => self.boolean(e, op, args, loc, label),
             Op::Pocket => self.pocket(e, args, loc, label),
             Op::Linear => self.pattern(e, false, label, args, named, loc),
             Op::Polar => self.pattern(e, true, label, args, named, loc),
             Op::ToDepth => self.blind_depth(e, args, loc),
-            Op::UpTo => self.up_to(e, args, loc),
             Op::PushOrigin => self.push_origin(),
             Op::MakePoint => self.make_point(args),
             Op::Through => self.through(),
-            Op::AxisThrough => self.datum(e, DatumKind::Axis, args, label, loc),
             Op::PlaneAt | Op::MidPlane => self.datum(e, DatumKind::Plane, args, label, loc),
             Op::Expose => self.expose(e, args, named, label, loc),
             Op::Tbd => self.tbd(e, name, named, label, loc),
@@ -3406,7 +3395,6 @@ impl<'a> Machine<'a> {
                 self.mark(e, args, named, label, loc)
             }
             Op::Sheet => self.sheet(e, named, label, loc),
-            Op::View => self.view(e, args, named, label, loc),
             Op::Views => self.views(e, args, named, label, loc),
             Op::SectionView => self.section_view(e, args, named, label, loc),
             Op::Dimension => self.dimension(e, args, named, label, loc),
@@ -5689,9 +5677,7 @@ mod tests {
     #[test]
     fn a_datum_is_a_named_board_node_and_an_ambiguous_face_makes_none() {
         let r = with_oracle(
-            &format!(
-                "{BLOCK}20 mm 10 mm at axis-through :as spindle\nblock top-of 5 mm plane-at :as above\n"
-            ),
+            &format!("{BLOCK}block top-of 5 mm plane-at :as above\n"),
             &block_shapes(1),
         );
         assert!(r.is_clean(), "{:?}", r.problems);
@@ -5701,9 +5687,9 @@ mod tests {
             .iter()
             .filter_map(|d| r.board.datum_name(*d))
             .collect();
-        assert_eq!(names, ["spindle", "above"]);
-        assert_eq!(r.stack, [Ty::Solid, Ty::Axis, Ty::Plane]);
-        let above = r.board.datums()[1];
+        assert_eq!(names, ["above"]);
+        assert_eq!(r.stack, [Ty::Solid, Ty::Plane]);
+        let above = r.board.datums()[0];
         assert_eq!(
             r.board.datum_frame(above).map(|f| f.origin()),
             Some([20.0, 10.0, 15.0])
@@ -5719,7 +5705,7 @@ mod tests {
             two.problems
         );
         // a name is one thing
-        let taken = run(&format!("{BLOCK}20 mm 10 mm at axis-through :as block\n"));
+        let taken = run(&format!("{BLOCK}block top-of 5 mm plane-at :as block\n"));
         assert!(
             taken
                 .problems
@@ -5732,10 +5718,8 @@ mod tests {
 
     #[test]
     fn datum_words_are_not_sketch_words() {
-        for datum in [
-            "20 mm 10 mm at axis-through :as spindle",
-            "block top-of 5 mm plane-at :as above",
-        ] {
+        {
+            let datum = "block top-of 5 mm plane-at :as above";
             let r = with_oracle(
                 &format!(
                     "{BLOCK}xy sketch s :at 10 mm\n  {datum}\n  5 mm 5 mm at Ø2 mm circle\nend-sketch\n"

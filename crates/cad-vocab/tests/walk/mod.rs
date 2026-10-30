@@ -400,11 +400,9 @@ impl Kind {
             Word::Chamfer => Kind::Chamfer,
             Word::PlaneAt => Kind::PlaneAt,
             Word::MidPlane => Kind::MidPlane,
-            Word::AxisThrough => Kind::AxisThrough,
             Word::Expose => Kind::Expose,
             Word::Sheet => Kind::Sheet,
             Word::Views => Kind::Views,
-            Word::View => Kind::View,
             Word::SectionView => Kind::Section,
             Word::Dimension => Kind::Dimension,
             Word::Export => Kind::Export,
@@ -436,19 +434,13 @@ impl Kind {
             | Word::Groove
             | Word::FaceOf
             | Word::FacesOf
-            | Word::RidgesOf
             | Word::Between
             | Word::Union
             | Word::Nearest
             | Word::Largest
             | Word::Smallest
             | Word::From
-            | Word::FilletOf
             | Word::FloorOf
-            | Word::Blank
-            | Word::Fuse
-            | Word::Cut
-            | Word::Common
             | Word::Import
             | Word::Cylinders
             | Word::Planes

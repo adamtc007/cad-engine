@@ -135,8 +135,8 @@ mod tests {
             .collect();
         assert_eq!(all, base);
         // 80, `let` (cad-core-024) and `variant` (T7.3, cad-core-026 OQ5) and `frame-at` and `density` (T7.3);
-        // `finish`, `datum-mark` and `note` (T7.5)
-        assert_eq!(base.len(), 88);
+        // `finish`, `datum-mark` and `note` (T7.5); less nine of the eleven zero-use words removed at T8.0 (cad-core-032; `smallest` and `from` kept, OQ1)
+        assert_eq!(base.len(), 79);
     }
 
     /// `vocabulary` serves one pack, or all of them.
@@ -166,6 +166,6 @@ mod tests {
             ]
         );
         assert!(lexicon.vocabulary(Some("nonesuch")).is_empty());
-        assert_eq!(lexicon.vocabulary(None).len(), 88);
+        assert_eq!(lexicon.vocabulary(None).len(), 79);
     }
 }

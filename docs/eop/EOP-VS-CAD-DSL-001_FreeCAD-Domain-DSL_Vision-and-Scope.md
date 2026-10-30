@@ -864,23 +864,17 @@ Printed by `crates/cad-vocab/examples/lexicon_appendix.rs` from the base lexicon
 | `origin` | sketch | `( -- point2 )` | the sketch origin, as a point | `origin 40 mm 20 mm rect` |
 | `at` | sketch | `( x y -- point2 )` | the point x, y in the sketch plane | `12 mm 10 mm at Ø10 mm circle` |
 | `pad` | feature | `( sketch length -- solid )` | raise a solid from a fully constrained sketch | `outline 10 mm pad` |
-| `blank` | feature | `( sketch length -- solid )` | raise a solid of its own from a fully constrained sketch, on nothing: a new piece, its body apart | `pin-end 30 mm blank :as dowel` |
 | `import` | feature | `( -- solid )` | a solid read from the STEP file named, relative to this one, and named by :as: a body of its own with no history, its faces named only by adopting them; its content is hashed as a part's is; :hash pins the body, cad-inspect's hash of its faces, and the check refuses it by name where the file's body differs | `import "cap.step" :as cap` |
 | `density` | feature | `( rho -- )` | the material density of this part, in kg/m3: the part's nominal, from which the kernel's volume and centre of volume become a mass and a centre of mass, the part's alone and summed through its instances in an assembly's report; an imported body, which has no history to say it, takes it at `adopt :density` | `7850 kg/m3 density` |
-| `fuse` | feature | `( base tool -- solid )` | make two solids one, each the last made of its body; the history goes on from the one | `housing boss fuse :as bossed` |
-| `cut` | feature | `( base tool -- solid )` | take the tool solid away from the base, each the last made of its body | `housing dowel cut :as doweled` |
-| `common` | feature | `( base tool -- solid )` | keep what two solids have in common, each the last made of its body | `stock envelope common :as trimmed` |
 | `pocket` | feature | `( sketch terminator -- solid )` | cut a sketch into the solid as far as the terminator says | `bore through pocket :as hole` |
 | `revolve` | feature | `( sketch -- solid )` | turn a fully constrained profile a full turn about the sketch's x or y axis into a solid | `profile revolve :about x :as spindle` |
 | `groove` | feature | `( sketch -- solid )` | turn a fully constrained profile a full turn about the sketch's x or y axis and cut it from the solid | `relief-cut groove :about x :as thread-relief` |
 | `through` | feature | `( -- terminator )` | cut all the way through the solid | `bore through pocket` |
 | `to-depth` | feature | `( depth -- terminator )` | cut to a depth from the sketch plane, and stop: a blind pocket | `bore 25 mm to-depth pocket :as blind` |
-| `up-to` | feature | `( face -- terminator )` | cut until the face named, and stop there | `bore block bottom-of up-to pocket` |
 | `linear` | feature | `( feature -- solid ) or ( element count -- )` | repeat a feature in a row, count off at the spacing, along x or y; in a sketch, a named circle the count given, its copies named by its name and index | `hole1 linear :count 2 off :spacing 80 mm :along x :as row` |
 | `polar` | feature | `( feature -- solid ) or ( element count -- )` | repeat a feature in a circle, count off, about z (the sketch's normal through its origin) or a datum axis; in a sketch, a named circle or arc the count given about z, its copies named by its name and index, arcs ringed round meeting each other; a circle's set turned :from an angle round the origin, its first included | `hole1 polar :count 6 off :about spindle :as bolts` |
 | `fillet` | feature | `( edges radius -- solid )` | round the edges to a radius | `block sides-of edges-of vertical 5 mm fillet :as corners` |
 | `chamfer` | feature | `( edges length -- solid )` | bevel the edges by a length | `bore around 1 mm chamfer :as lead-in` |
-| `axis-through` | datum | `( point -- axis )` | a datum axis through the point, along the normal of its plane | `60 mm 40 mm at axis-through :as spindle` |
 | `plane-at` | datum | `( face offset -- plane )` | a datum plane offset from one planar face along its normal | `block top-of 10 mm plane-at :as above` |
 | `mid-plane` | datum | `( face other -- plane )` | a datum plane midway between two parallel planar faces | `block front-of block back-of mid-plane :as centre-plane` |
 | `top-of` | reference | `( feature -- faces ) or ( group -- view )` | the face a pad ends on; of a projection group, its top view | `block top-of` |
@@ -898,13 +892,11 @@ Printed by `crates/cad-vocab/examples/lexicon_appendix.rs` from the base lexicon
 | `centre-of` | reference | `( face -- centre )` | the centre of mass of one planar face (a hole in it moves it), as a point in the sketch being drawn | `block top-of centre-of Ø40 mm circle` |
 | `face-of` | reference | `( element -- faces )` | the one face a feature swept from an element of its sketch, the element named in the feature's scope | `spindle.journal-2 face-of` |
 | `faces-of` | reference | `( element -- faces ) or ( feature -- faces )` | the faces a feature swept from an element of its sketch, or from each of a set a repeat made; of a feature, from every element of its sketch | `shell.lobe faces-of` |
-| `ridges-of` | reference | `( faces -- edges )` | the edges where faces of the set meet each other: the ridges between lobes | `shell.lobe faces-of ridges-of` |
 | `between` | reference | `( a b -- edges ) or ( base tool -- faces )` | the edges where two sets of faces meet; of two solids, the faces their boolean kept of the second (a cut's walls where the tool went) | `shell.lobe.2 face-of shell.lobe.3 face-of between` |
 | `nearest` | reference | `( faces to -- faces ) or ( faces to -- faces ) or ( faces to -- faces )` | of the faces, the one nearest a face (an end) or a datum; faces as near as each other are candidates | `spindle.collar faces-of spindle.chuck-end face-of nearest` |
 | `largest` | reference | `( faces -- faces )` | of the faces, the one of the largest area; faces as large as each other are candidates | `spindle faces-of largest` |
 | `smallest` | reference | `( faces -- faces )` | of the faces, the one of the smallest area; faces as small as each other are candidates | `spindle faces-of smallest` |
 | `from` | reference | `( faces end -- faces )` | of the faces, the nth counting out from an end, the nearest first; faces as far as each other are candidates | `spindle.shoulder faces-of spindle.tail face-of from :nth 2 off` |
-| `fillet-of` | reference | `( dressed -- faces )` | the faces a fillet or a chamfer made: its rounds, or its bevels | `corners fillet-of` |
 | `floor-of` | reference | `( cut -- faces )` | the floor of a blind pocket or hole: the face at its depth, looking back out of it | `keyed floor-of` |
 | `cylinders` | reference | `( faces -- faces )` | of the faces, the cylinders: a bore's wall, a spigot's, a flange's rim | `cap faces-of cylinders largest` |
 | `planes` | reference | `( faces -- faces )` | of the faces, the planes: a seat, an end, a shoulder | `cap faces-of planes largest` |
@@ -925,7 +917,6 @@ Printed by `crates/cad-vocab/examples/lexicon_appendix.rs` from the base lexicon
 | `bom` | assembly | `( -- )` | the bill of materials: the instances made so far collected by part, an item each in the order of its first instance, with the part's name, its file, how many, made or tbd, and its volume each; a sub-assembly one item, its own bill nested | `bom` |
 | `assembly` | assembly | `( -- assembly )` | the assembly this file makes, its instances where they are placed, as one shape to draw on a sheet | `assembly drawing views :from front top right :scale 1:2 :at 90 mm 140 mm :as headstock-views` |
 | `sheet` | drawing | `( -- sheet )` | a drawing sheet of a size (A4, A3), landscape, on the kernel's own template, named by :as; its title block says the :title, the drawing :number, who it is :drawn-by, its :revision, its :date as written, its :material and its :page ("1 of 2", the Sheet field), and the scale of its views; a field not given is left blank | `sheet :size A4 :title "Spindle housing" :number "SH-001" :revision "A" :date "2026-10-22" :drawn-by "AT" :as drawing` |
-| `view` | drawing | `( solid sheet -- view ) or ( assembly sheet -- view )` | draw the finished part (or the assembly) on the sheet as seen :from the front, top or right, at a :scale, centred :at x y on the sheet, and name it | `cube drawing view :from front :scale 1:1 :at 100 mm 150 mm :as front-view` |
 | `views` | drawing | `( solid sheet -- views ) or ( assembly sheet -- views )` | draw the finished part (or the assembly) on the sheet as a third-angle projection group, seen :from the sides named (front, top, right), the first the anchor the others are set out about, at one :scale, the anchor centred :at x y, and name it; front-of, top-of and right-of the group are its views | `housing drawing views :from front top right :scale 1:2 :at 90 mm 130 mm :as housing-views` |
 | `section-view` | drawing | `( view -- section )` | cut the view :through a datum plane (in a view of the assembly, an instance's interface: `:through shell-1 interface bearing` cuts through a bore's or a journal's axis, or on a face's plane) and draw the cut seen :from the left, right, above or below of the view, square on, at a :scale, centred :at x y, and name it | `plan section-view :through centre-plane :from below :scale 1:2 :at 200 mm 150 mm :as section-a` |
 | `dimension` | drawing | `( site view -- ) or ( site view -- ) or ( first second view -- ) or ( interface view -- )` | dimension the faces or edges as the view shows them (or, in a view of the assembly, between an interface of each of two instances): a distance across (x), up (y) or true, a diameter or a radius, the angle between two edges the view draws (:kind angle, ruled 2026-10-26), or a thread's designation as a callout on one threaded interface (:kind thread, from the interface's nominal; the helix is not modelled), drawn :on a side (below, above, left, right) if named, its label :offset dx dy from the view's centre if named, and name it | `cube front-of front-view dimension :kind distance-x :as width` |
@@ -939,7 +930,7 @@ Printed by `crates/cad-vocab/examples/lexicon_appendix.rs` from the base lexicon
 | `library` | library | `( -- )` | the definitions in the file named, relative to this one, in scope by their names from here on: served under the file's name, each checked where it is used; the file holds definitions only, and its content is hashed as a part's is | `library "shop.cad"` |
 | `let` | library | `( -- )` | a named value of a library file, a name and one literal on its line: wherever the name is written after the library is brought in, in any file that brings it in, it stands as that literal, positional or named; a figure written once, and a changed let moves every fact that read it | `let centre-height 150 mm` |
 
-88 words.
+79 words.
 
 <!-- END GENERATED by scripts/lexicon-appendix.py -->
 
@@ -947,7 +938,7 @@ Printed by `crates/cad-vocab/examples/lexicon_appendix.rs` from the base lexicon
 
 <!-- BEGIN GENERATED by scripts/coverage-appendix.py: do not edit by hand -->
 
-Counted by `scripts/coverage-appendix.py` from the records `crates/cad-engine/examples/coverage.rs` prints: a use is a base word read in a corpus file (T6: `examples/*.cad`; the toolroom: `examples/toolroom-lathe/*.cad`), not standing as a named value; its kinds are its `:kind` values, its slots the named values written after it; the optional slots are its pack's `:optional` list. The pairs are the joint reader's, each mate's kinds as the check of its design reads them (a variant's mates with the rest). 88 words, 4756 uses, 252 mates.
+Counted by `scripts/coverage-appendix.py` from the records `crates/cad-engine/examples/coverage.rs` prints: a use is a base word read in a corpus file (T6: `examples/*.cad`; the toolroom: `examples/toolroom-lathe/*.cad`), not standing as a named value; its kinds are its `:kind` values, its slots the named values written after it; the optional slots are its pack's `:optional` list. The pairs are the joint reader's, each mate's kinds as the check of its design reads them (a variant's mates with the rest). 79 words, 4756 uses, 252 mates.
 
 ## G.1 Words
 
@@ -967,23 +958,17 @@ Counted by `scripts/coverage-appendix.py` from the records `crates/cad-engine/ex
 | `origin` | sketch | 32 | 58 | — | — | — |
 | `at` | sketch | 222 | 178 | — | — | — |
 | `pad` | feature | 46 | 46 | — | — | — |
-| `blank` | feature | 0 | 0 | — | — | — |
 | `import` | feature | 3 | 1 | — | `:hash` | — |
 | `density` | feature | 0 | 38 | — | — | — |
-| `fuse` | feature | 0 | 0 | — | — | — |
-| `cut` | feature | 0 | 0 | — | — | — |
-| `common` | feature | 0 | 0 | — | — | — |
 | `pocket` | feature | 62 | 60 | — | — | — |
 | `revolve` | feature | 7 | 21 | — | — | — |
 | `groove` | feature | 10 | 12 | — | — | — |
 | `through` | feature | 36 | 20 | — | — | — |
 | `to-depth` | feature | 26 | 40 | — | — | — |
-| `up-to` | feature | 0 | 0 | — | — | — |
 | `linear` | feature | 2 | 0 | — | `:count` | — |
 | `polar` | feature | 4 | 23 | — | `:count`, `:from` | — |
 | `fillet` | feature | 5 | 0 | — | — | — |
 | `chamfer` | feature | 4 | 0 | — | — | — |
-| `axis-through` | datum | 0 | 0 | — | — | — |
 | `plane-at` | datum | 0 | 4 | — | — | — |
 | `mid-plane` | datum | 4 | 0 | — | — | — |
 | `top-of` | reference | 54 | 27 | — | — | — |
@@ -1001,13 +986,11 @@ Counted by `scripts/coverage-appendix.py` from the records `crates/cad-engine/ex
 | `centre-of` | reference | 4 | 0 | — | — | — |
 | `face-of` | reference | 51 | 113 | — | — | — |
 | `faces-of` | reference | 13 | 5 | — | — | — |
-| `ridges-of` | reference | 0 | 0 | — | — | — |
 | `between` | reference | 1 | 0 | — | — | — |
 | `nearest` | reference | 3 | 0 | — | — | — |
 | `largest` | reference | 4 | 1 | — | — | — |
 | `smallest` | reference | 0 | 0 | — | — | — |
 | `from` | reference | 0 | 0 | — | — | — |
-| `fillet-of` | reference | 0 | 0 | — | — | — |
 | `floor-of` | reference | 8 | 1 | — | — | — |
 | `cylinders` | reference | 0 | 1 | — | — | — |
 | `planes` | reference | 4 | 1 | — | — | — |
@@ -1028,7 +1011,6 @@ Counted by `scripts/coverage-appendix.py` from the records `crates/cad-engine/ex
 | `bom` | assembly | 8 | 8 | — | — | — |
 | `assembly` | assembly | 8 | 8 | — | — | — |
 | `sheet` | drawing | 14 | 22 | — | `:title`, `:number`, `:drawn-by`, `:revision`, `:date`, `:material`, `:page` | — |
-| `view` | drawing | 0 | 0 | — | — | — |
 | `views` | drawing | 13 | 20 | — | — | — |
 | `section-view` | drawing | 7 | 1 | — | — | — |
 | `dimension` | drawing | 37 | 0 | `angle`, `diameter`, `distance-x`, `distance-y`, `radius`, `thread` | `:on`, `:offset` | — |
@@ -1062,21 +1044,12 @@ A word under 3 uses, an optional slot never used, a pair with no mate: by defini
 
 - `relief`: 1 use (under 3)
 - `arc`: 1 use (under 3)
-- `blank`: 0 uses (under 3)
-- `fuse`: 0 uses (under 3)
-- `cut`: 0 uses (under 3)
-- `common`: 0 uses (under 3)
-- `up-to`: 0 uses (under 3)
 - `linear`: 2 uses (under 3)
-- `axis-through`: 0 uses (under 3)
 - `horizontal`: 1 use (under 3)
-- `ridges-of`: 0 uses (under 3)
 - `between`: 1 use (under 3)
 - `smallest`: 0 uses (under 3)
 - `from`: 0 uses (under 3)
-- `fillet-of`: 0 uses (under 3)
 - `cylinders`: 1 use (under 3)
-- `view`: 0 uses (under 3)
 - `options-table`: 1 use (under 3)
 
 <!-- END GENERATED by scripts/coverage-appendix.py -->

@@ -334,20 +334,10 @@ fn a_blind_pocket_is_a_length_and_an_up_to_pocket_names_its_resolved_face() {
                 sketch: 1,
                 depth: Mm(4.0),
             },
-            Feature::PocketUpTo {
-                name: "upto".into(),
-                sketch: 2,
-                base: "block".into(),
-                face: "Face3".into(),
-            },
         ],
     };
     let py = cad_freecad::api::body_to_python(&b, "out/a.FCStd", "out/a.step");
     assert!(py.contains("f.Type = 'Length'\nf.Length = 4.0"), "{py}");
-    assert!(
-        py.contains("f.Type = 'UpToFace'\nf.UpToFace = (doc.getObject('block'), [\"Face3\"])"),
-        "{py}"
-    );
 }
 
 #[test]

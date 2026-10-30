@@ -477,8 +477,6 @@ pub(crate) enum Terminator {
     Through,
     /// To a depth, in mm, from the sketch plane into the solid.
     Depth(f64),
-    /// Up to a face, named by the reference.
-    UpTo(cad_board::api::select::RefId),
 }
 
 /// A count read from source (`2 off`): a whole number of at least one that a

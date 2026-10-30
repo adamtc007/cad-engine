@@ -183,25 +183,6 @@ impl Machine<'_> {
         }])
     }
 
-    pub(crate) fn up_to(&mut self, e: &Entry, args: &[Slot], loc: Loc) -> Option<Vec<Value>> {
-        let [site] = args else {
-            return None;
-        };
-        if self.mode == Mode::Infer {
-            return Some(vec![Value::Unknown]);
-        }
-        if site.value.is_poison() {
-            return Some(vec![Value::Poison]);
-        }
-        let Some(face) = site.value.faces() else {
-            return Some(vec![Value::Unknown]);
-        };
-        if !self.check_face(e, face, loc, true) {
-            return None;
-        }
-        Some(vec![Value::Terminator(Terminator::UpTo(face))])
-    }
-
     pub(crate) fn through(&mut self) -> Option<Vec<Value>> {
         Some(vec![Value::Terminator(Terminator::Through)])
     }
@@ -352,11 +333,8 @@ impl Machine<'_> {
                 profile: String::new(),
                 length: size.value.num(),
                 edges: Some(reference),
-                up_to: None,
                 pattern: None,
                 turn: None,
-                blank: false,
-                operands: None,
                 import: None,
             }));
         }
@@ -818,7 +796,6 @@ impl Machine<'_> {
         let depth = match terminator? {
             Terminator::Through => None,
             Terminator::Depth(d) => Some(d),
-            Terminator::UpTo(_) => return None,
         };
         let (frame, outlines) = self.outlines_of(self.sketch_labels.get(&sketch)?)?;
         footprint(frame, &outlines, depth)
@@ -849,9 +826,6 @@ impl Machine<'_> {
                 None => break item,
             }
         };
-        if pocket.up_to.is_some() {
-            return None;
-        }
         footprint(frame, &all, pocket.length)
     }
 
@@ -1182,15 +1156,12 @@ impl Machine<'_> {
                 profile: String::new(),
                 length: spacing,
                 edges: None,
-                up_to: None,
                 pattern: Some(PatternItem {
                     source: source_label,
                     count,
                     kind,
                 }),
                 turn: None,
-                blank: false,
-                operands: None,
                 import: None,
             }));
         }
@@ -1272,7 +1243,6 @@ impl Machine<'_> {
                     Some(_) | None => (Cut::Unknown, None),
                 };
             }
-            Some(Terminator::UpTo(_)) => return (Cut::Unknown, None),
             Some(Terminator::Depth(d)) => d,
         };
         // into a face of an import, where its shape says the material is
@@ -1402,7 +1372,7 @@ impl Machine<'_> {
         reach: Reach,
     ) -> Option<Vec<Value>> {
         let (length, terminator, hole) = match reach {
-            Reach::Pad(length) | Reach::Blank(length) => (length, None, None),
+            Reach::Pad(length) => (length, None, None),
             Reach::Pocket(Some(Terminator::Depth(d))) => {
                 (Some(d), Some(Terminator::Depth(d)), None)
             }
@@ -1412,10 +1382,8 @@ impl Machine<'_> {
         };
         let turn = match reach {
             Reach::Turn(axis) => Some(axis),
-            Reach::Pad(_) | Reach::Pocket(_) | Reach::Pending(..) | Reach::Blank(_) => None,
+            Reach::Pad(_) | Reach::Pocket(_) | Reach::Pending(..) => None,
         };
-        // a blank stands on nothing: a body of its own (T4.3)
-        let blank = matches!(reach, Reach::Blank(_));
         self.labelled = true;
         let bind = label.as_ref().map(|n| self.path(n));
         if let Some(path) = &bind
@@ -1466,7 +1434,7 @@ impl Machine<'_> {
             );
             return None;
         }
-        let tip = self.board.tip(end(&self.board)).filter(|_| !blank);
+        let tip = self.board.tip(end(&self.board));
         // a pocket cuts against its sketch's normal: with all the material on
         // the other side of the plane, it cuts nothing (cad-core-023 P2)
         if kind == FeatureKind::Pocket
@@ -1505,14 +1473,7 @@ impl Machine<'_> {
         let id = self.board.add_feature(name.clone(), kind);
         let linked = tip
             .map_or(Ok(()), |t| self.board.link(EdgeKind::BaseOf, t, id))
-            .and_then(|()| self.board.link(EdgeKind::ProfileOf, sketch, id))
-            .and_then(|()| {
-                if blank {
-                    self.board.record_fact(id, NodeFact::Blank)
-                } else {
-                    Ok(())
-                }
-            });
+            .and_then(|()| self.board.link(EdgeKind::ProfileOf, sketch, id));
         if let Err(err) = linked {
             self.board_problem(err, loc);
             return None;
@@ -1556,14 +1517,14 @@ impl Machine<'_> {
         {
             // judged on the kernel's shape first (REG-A3), then on the pad
             // before it (REG-A4)
-            let clear = if !blank && tip.is_some() {
+            let clear = if tip.is_some() {
                 self.boss_clear(sketch, tip, l)
             } else {
                 None
             };
             let judged = clear.is_some();
             let boss = clear.or_else(|| {
-                if !blank && tip.is_some() {
+                if tip.is_some() {
                     self.boss(sketch, l)
                 } else {
                     None
@@ -1607,9 +1568,9 @@ impl Machine<'_> {
             // ruled on cad-core-008): through, entry to exit
             let clear = match (hole, &held, terminator) {
                 (None, None, Some(Terminator::Through) | None) => self.through_clear(sketch, tip),
-                (None, None, Some(Terminator::Depth(_) | Terminator::UpTo(_)))
-                | (None, Some(_), _)
-                | (Some(_), _, _) => None,
+                (None, None, Some(Terminator::Depth(_))) | (None, Some(_), _) | (Some(_), _, _) => {
+                    None
+                }
             };
             let on_shape = clear.is_some();
             let (print, cut, bound) = match (hole, held, clear) {
@@ -1666,10 +1627,6 @@ impl Machine<'_> {
             self.bounds.extend(bound);
         }
         self.settle(id, &name, e, loc)?;
-        let up_to = match terminator {
-            Some(Terminator::UpTo(face)) => Some(face),
-            Some(Terminator::Through | Terminator::Depth(_)) | None => None,
-        };
         // a feature that holds or waits on a `?` is not lowered: the program has a hole
         let waits = self.board.blocked_by(id).is_some();
         match (self.sketch_labels.get(&sketch), kind, length) {
@@ -1684,11 +1641,8 @@ impl Machine<'_> {
 
                     length,
                     edges: None,
-                    up_to,
                     pattern: None,
                     turn,
-                    blank,
-                    operands: None,
                     import: None,
                 }));
             }

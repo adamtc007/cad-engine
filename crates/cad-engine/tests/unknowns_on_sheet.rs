@@ -29,7 +29,7 @@ fn dir(name: &str) -> PathBuf {
 /// written after the bore, the block's faces resolve where the block was
 /// made, ruling 2 on cad-ref-006), the bore dimensioned in the section, and
 /// the sheet written out as DXF.
-const HOUSING: &str = "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nfootprint 60 mm pad :as block\nxy sketch centre :at 60 mm\n  60 mm 40 mm at Ø? mm circle\nend-sketch\ncentre through pocket :as bored\nblock front-of block back-of mid-plane :as centre-plane\nsheet :size A4 :as drawing\nblock drawing view :from top :scale 1:2 :at 70 mm 150 mm :as plan\nplan section-view :through centre-plane :from below :scale 1:2 :at 200 mm 150 mm :as section-a\nbored walls-of section-a dimension :kind diameter :as bore\ndrawing export :as dxf :to housing.dxf\n";
+const HOUSING: &str = "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nfootprint 60 mm pad :as block\nxy sketch centre :at 60 mm\n  60 mm 40 mm at Ø? mm circle\nend-sketch\ncentre through pocket :as bored\nblock front-of block back-of mid-plane :as centre-plane\nsheet :size A4 :as drawing\nblock drawing views :from top :scale 1:2 :at 70 mm 150 mm :as plan\nplan top-of section-view :through centre-plane :from below :scale 1:2 :at 200 mm 150 mm :as section-a\nbored walls-of section-a dimension :kind diameter :as bore\ndrawing export :as dxf :to housing.dxf\n";
 
 fn dxf(out: &Path) -> String {
     std::fs::read_to_string(out.join("housing.dxf")).expect("the DXF")

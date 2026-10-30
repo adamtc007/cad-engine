@@ -712,7 +712,6 @@ fn step_record(
     let extent = feature.map_or_else(
         || "-".to_owned(),
         |f| match f.kind() {
-            FeatureKind::Pocket if f.up_to().is_some() => "up-to".to_owned(),
             FeatureKind::Pocket if f.length().is_some() => "to-depth".to_owned(),
             FeatureKind::Pocket => "through".to_owned(),
             // a dress-up's edges as its selector names them
@@ -765,7 +764,7 @@ fn step_record(
         let f = named(&root(r)?)?;
         let t = match f.kind() {
             FeatureKind::Pad => f.length(),
-            FeatureKind::Pocket if f.up_to().is_none() => {
+            FeatureKind::Pocket => {
                 let pad = named(&root(sketched_on(f)?)?)?;
                 match pad.kind() {
                     FeatureKind::Pad => Some(pad.length()? - f.length()?),
@@ -783,8 +782,7 @@ fn step_record(
                     | FeatureKind::Import => None,
                 }
             }
-            FeatureKind::Pocket
-            | FeatureKind::Revolve
+            FeatureKind::Revolve
             | FeatureKind::Groove
             | FeatureKind::Loft
             | FeatureKind::Sweep
@@ -815,9 +813,7 @@ fn step_record(
         | FeatureKind::Import => None,
     });
     let pocket = feature.filter(|f| f.kind() == FeatureKind::Pocket);
-    let depth_over_thickness = pocket
-        .filter(|f| f.up_to().is_none())
-        .and_then(|f| over(f.length(), support));
+    let depth_over_thickness = pocket.and_then(|f| over(f.length(), support));
     // the largest circle of a profile of circles only
     let diameter = sketch.and_then(|s| board.find(s.label())).and_then(|id| {
         board
@@ -927,7 +923,6 @@ pub(crate) fn rounds(
                 Item::Feature(f) => f
                     .edges()
                     .into_iter()
-                    .chain(f.up_to())
                     .any(|r| rep.board().resolution(r).is_none()),
                 Item::Sketch(sk) => sk
                     .support()

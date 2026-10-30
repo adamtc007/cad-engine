@@ -30,8 +30,8 @@ pub mod api {
     /// placements and lengths they are given, and the solids exported.
     pub mod part {
         pub use crate::model::{
-            Along, Body, BodyStart, BooleanOp, Cons, Datum, DatumShape, Feature, Geom, Mm,
-            Placement, Pos, Row, Sketch, SolidExport, SolidFormat,
+            Along, Body, BodyStart, Cons, Datum, DatumShape, Feature, Geom, Mm, Placement, Pos,
+            Row, Sketch, SolidExport, SolidFormat,
         };
     }
 

@@ -134,28 +134,3 @@ fn a_blind_slot_across_the_top_splits_it_and_top_of_is_ambiguous_from_source() {
     });
     assert_eq!(refused, Some(Why::ReferenceAmbiguous(r)));
 }
-
-#[test]
-fn a_pocket_up_to_a_resolved_face_is_lowered_with_that_face() {
-    let src = format!(
-        "{BLOCK}xy sketch c :at 60 mm\n  60 mm 40 mm at Ø40 mm circle\nend-sketch\nc block bottom-of up-to pocket :as bore\n"
-    );
-    let o = build(&src, &dir("upto"));
-    assert_eq!(
-        o.status(),
-        Status::Built,
-        "{:?} {:?}",
-        o.failures(),
-        o.problems()
-    );
-    // up to the far face is the kernel's to say; it settles as the through bore
-    assert_eq!(source_of(&o, "bore"), Source::Settled);
-    assert_eq!(euler(&o, "bore"), (10, 15, 7, 9, 1, 1));
-    let pi = std::f64::consts::PI;
-    let k = o.kernel().expect("kernel");
-    assert!(
-        (k.volume - (576000.0 - 24000.0 * pi)).abs() < 1e-3,
-        "{}",
-        k.volume
-    );
-}

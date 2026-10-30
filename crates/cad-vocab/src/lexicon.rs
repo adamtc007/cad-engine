@@ -40,10 +40,6 @@ pub(crate) enum Op {
     Arc,
     Pad,
     Pocket,
-    /// `blank`: a pad on nothing, a body of its own (T4.3).
-    Blank,
-    /// `fuse`, `cut`, `common`: two solids made one (T4.3).
-    Boolean(cad_board::api::board::SolidOp),
     /// `centre-of`: the centre of a face, as a point in the sketch.
     CentreOf,
     /// Round or bevel the edges a reference names.
@@ -60,10 +56,6 @@ pub(crate) enum Op {
     Through,
     /// `to-depth`: a length makes a terminator.
     ToDepth,
-    /// `up-to`: a face makes a terminator.
-    UpTo,
-    /// `axis-through`: a datum axis through a point, along its plane's normal.
-    AxisThrough,
     /// `plane-at`: a datum plane offset from a face along its normal.
     PlaneAt,
     /// `mid-plane`: a datum plane midway between two parallel planar faces.
@@ -121,8 +113,6 @@ pub(crate) enum Op {
     OptionsTable,
     /// `sheet`: a drawing sheet (layer 9).
     Sheet,
-    /// `view`: a view of a solid on a sheet.
-    View,
     /// `views`: a projection group of a solid on a sheet.
     Views,
     /// `section-view`: a view cut from another on a plane.
@@ -196,10 +186,6 @@ impl Op {
             "line" => Some(Op::Line),
             "arc" => Some(Op::Arc),
             "pad" => Some(Op::Pad),
-            "blank" => Some(Op::Blank),
-            "fuse" => Some(Op::Boolean(cad_board::api::board::SolidOp::Fuse)),
-            "cut" => Some(Op::Boolean(cad_board::api::board::SolidOp::Cut)),
-            "common" => Some(Op::Boolean(cad_board::api::board::SolidOp::Common)),
             "pocket" => Some(Op::Pocket),
             "centre-of" => Some(Op::CentreOf),
             "fillet" => Some(Op::Fillet),
@@ -209,9 +195,7 @@ impl Op {
             "pattern-linear" => Some(Op::Linear),
             "pattern-polar" => Some(Op::Polar),
             "terminator-depth" => Some(Op::ToDepth),
-            "terminator-up-to" => Some(Op::UpTo),
             "terminator-through" => Some(Op::Through),
-            "datum-axis" => Some(Op::AxisThrough),
             "datum-plane" => Some(Op::PlaneAt),
             "datum-mid-plane" => Some(Op::MidPlane),
             "select-top" => Some(Op::Select(Select::TopOf)),
@@ -228,13 +212,11 @@ impl Op {
             "select-walls" => Some(Op::Select(Select::WallsOf)),
             "select-face-of" => Some(Op::Select(Select::Swept(true))),
             "select-faces-of" => Some(Op::Select(Select::Swept(false))),
-            "select-ridges" => Some(Op::Select(Select::RidgesOf)),
             "select-between" => Some(Op::Select(Select::Between)),
             "select-nearest" => Some(Op::Select(Select::Nearest)),
             "select-largest" => Some(Op::Select(Select::Extreme(true))),
             "select-smallest" => Some(Op::Select(Select::Extreme(false))),
             "select-nth" => Some(Op::Select(Select::Nth)),
-            "select-dressed" => Some(Op::Select(Select::DressedBy)),
             "select-floor" => Some(Op::Select(Select::FloorOf)),
             "select-union" => Some(Op::Select(Select::Union)),
             "select-cylinders" => Some(Op::Select(Select::Kind(
@@ -275,7 +257,6 @@ impl Op {
             "drawing-note" => Some(Op::Note),
             "drawing-options-table" => Some(Op::OptionsTable),
             "drawing-sheet" => Some(Op::Sheet),
-            "drawing-view" => Some(Op::View),
             "drawing-views" => Some(Op::Views),
             "drawing-section" => Some(Op::SectionView),
             "drawing-dimension" => Some(Op::Dimension),
@@ -758,7 +739,7 @@ mod tests {
         BASE.to_vec()
     }
 
-    const BASE: [&str; 88] = [
+    const BASE: [&str; 79] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -769,7 +750,6 @@ mod tests {
         "pocket",
         "through",
         "to-depth",
-        "up-to",
         "linear",
         "polar",
         "origin",
@@ -789,14 +769,12 @@ mod tests {
         "fillet",
         "chamfer",
         "centre-of",
-        "axis-through",
         "plane-at",
         "mid-plane",
         "walls-of",
         "expose",
         "tbd",
         "sheet",
-        "view",
         "views",
         "section-view",
         "dimension",
@@ -827,19 +805,13 @@ mod tests {
         "groove",
         "face-of",
         "faces-of",
-        "ridges-of",
         "between",
         "nearest",
         "largest",
         "smallest",
         "from",
-        "fillet-of",
         "floor-of",
         "union",
-        "blank",
-        "fuse",
-        "cut",
-        "common",
         "library",
         "let",
         "import",
@@ -941,21 +913,16 @@ mod tests {
             vec![
                 "adopt",
                 "arc",
-                "axis-through",
                 "balloon",
-                "blank",
                 "bom-table",
                 "chamfer",
                 "circle",
-                "common",
-                "cut",
                 "datum-mark",
                 "dimension",
                 "expose",
                 "fillet",
                 "finish",
                 "frame-at",
-                "fuse",
                 "groove",
                 "import",
                 "instance",
@@ -980,7 +947,6 @@ mod tests {
                 "taper",
                 "tbd",
                 "variant",
-                "view",
                 "views"
             ]
         );
@@ -1008,7 +974,6 @@ mod tests {
             "relief",
             "through",
             "to-depth",
-            "up-to",
             "origin",
             "at",
             "xy",

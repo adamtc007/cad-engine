@@ -13,17 +13,6 @@
   :gloss "a drawing sheet of a size (A4, A3), landscape, on the kernel's own template, named by :as; its title block says the :title, the drawing :number, who it is :drawn-by, its :revision, its :date as written, its :material and its :page (\"1 of 2\", the Sheet field), and the scale of its views; a field not given is left blank"
   :example "sheet :size A4 :title \"Spindle housing\" :number \"SH-001\" :revision \"A\" :date \"2026-10-22\" :drawn-by \"AT\" :as drawing")
 
-(word view
-  :inputs [(solid solid) (sheet sheet)]
-  :also-inputs [(assembly assembly) (sheet sheet)]
-  :outputs [(view view)]
-  :named [(from projection) (scale scale) (at position)]
-  :labels true
-  :op drawing-view
-  :binds view
-  :gloss "draw the finished part (or the assembly) on the sheet as seen :from the front, top or right, at a :scale, centred :at x y on the sheet, and name it"
-  :example "cube drawing view :from front :scale 1:1 :at 100 mm 150 mm :as front-view")
-
 (word views
   :inputs [(solid solid) (sheet sheet)]
   :also-inputs [(assembly assembly) (sheet sheet)]

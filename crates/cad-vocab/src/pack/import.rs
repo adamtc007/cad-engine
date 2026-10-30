@@ -138,11 +138,8 @@ impl Machine<'_> {
             profile: String::new(),
             length: None,
             edges: None,
-            up_to: None,
             pattern: None,
             turn: None,
-            blank: false,
-            operands: None,
             import: Some((path, hash.hex(), body)),
         }));
         Some(vec![Value::Solid(id)])

@@ -10,15 +10,6 @@
   :gloss "raise a solid from a fully constrained sketch"
   :example "outline 10 mm pad")
 
-(word blank
-  :inputs [(sketch sketch) (length length)]
-  :outputs [(solid solid)]
-  :labels true
-  :binds blank
-  :op blank
-  :gloss "raise a solid of its own from a fully constrained sketch, on nothing: a new piece, its body apart"
-  :example "pin-end 30 mm blank :as dowel")
-
 ; :hash (T7.5, ruled 2026-10-29): an optional pin, cad-inspect's content hash of the body (`cad-mcp inspect`); a new slot, no signature changed
 (word import
   :inputs []
@@ -38,33 +29,6 @@
   :op density
   :gloss "the material density of this part, in kg/m3: the part's nominal, from which the kernel's volume and centre of volume become a mass and a centre of mass, the part's alone and summed through its instances in an assembly's report; an imported body, which has no history to say it, takes it at `adopt :density`"
   :example "7850 kg/m3 density")
-
-(word fuse
-  :inputs [(base solid) (tool solid)]
-  :outputs [(solid solid)]
-  :labels true
-  :binds fuse
-  :op fuse
-  :gloss "make two solids one, each the last made of its body; the history goes on from the one"
-  :example "housing boss fuse :as bossed")
-
-(word cut
-  :inputs [(base solid) (tool solid)]
-  :outputs [(solid solid)]
-  :labels true
-  :binds cut
-  :op cut
-  :gloss "take the tool solid away from the base, each the last made of its body"
-  :example "housing dowel cut :as doweled")
-
-(word common
-  :inputs [(base solid) (tool solid)]
-  :outputs [(solid solid)]
-  :labels true
-  :binds common
-  :op common
-  :gloss "keep what two solids have in common, each the last made of its body"
-  :example "stock envelope common :as trimmed")
 
 (word pocket
   :inputs [(sketch sketch) (terminator terminator)]
@@ -108,13 +72,6 @@
   :op terminator-depth
   :gloss "cut to a depth from the sketch plane, and stop: a blind pocket"
   :example "bore 25 mm to-depth pocket :as blind")
-
-(word up-to
-  :inputs [(face faces)]
-  :outputs [(terminator terminator)]
-  :op terminator-up-to
-  :gloss "cut until the face named, and stop there"
-  :example "bore block bottom-of up-to pocket")
 
 (word linear
   :inputs [(feature solid)]

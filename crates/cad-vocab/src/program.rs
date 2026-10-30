@@ -70,16 +70,10 @@ pub struct FeatureItem {
     pub(crate) length: Option<f64>,
     /// The reference a fillet or chamfer works on.
     pub(crate) edges: Option<RefId>,
-    /// The face a pocket cuts up to, if it is not through or to a depth.
-    pub(crate) up_to: Option<RefId>,
     /// What a pattern repeats.
     pub(crate) pattern: Option<PatternItem>,
     /// The sketch axis a revolve or a groove turns about.
     pub(crate) turn: Option<TurnAxis>,
-    /// A pad on nothing: the first solid of a body of its own (T4.3).
-    pub(crate) blank: bool,
-    /// A boolean's operation, its base and its tool, by board label (T4.3).
-    pub(crate) operands: Option<(cad_board::api::board::SolidOp, String, String)>,
     /// An import's file: where it was read from, the content hash of what
     /// was read, in hex (T4.3), and in a file of several bodies, which one,
     /// in the file's order (T6.6).
@@ -101,12 +95,6 @@ impl FeatureItem {
         &self.profile
     }
 
-    /// Whether it is a pad on nothing: the first solid of a body of its
-    /// own, lowered in a body of its own (T4.3).
-    pub fn blank(&self) -> bool {
-        self.blank
-    }
-
     /// An import's file, where it was read from, and the content hash of
     /// what was read, in hex (T4.3).
     pub fn import(&self) -> Option<(&str, &str)> {
@@ -121,13 +109,6 @@ impl FeatureItem {
         self.import.as_ref().and_then(|(_, _, k)| *k)
     }
 
-    /// A boolean's operation, its base and its tool, by board label (T4.3).
-    pub fn operands(&self) -> Option<(cad_board::api::board::SolidOp, &str, &str)> {
-        self.operands
-            .as_ref()
-            .map(|(op, a, b)| (*op, a.as_str(), b.as_str()))
-    }
-
     /// The pad length in mm, or the radius or length of a fillet or chamfer, or
     /// the depth of a blind pocket; a through pocket has none.
     pub fn length(&self) -> Option<f64> {
@@ -137,11 +118,6 @@ impl FeatureItem {
     /// The reference a fillet or chamfer works on.
     pub fn edges(&self) -> Option<RefId> {
         self.edges
-    }
-
-    /// The face a pocket cuts up to, if it is not through or to a depth.
-    pub fn up_to(&self) -> Option<RefId> {
-        self.up_to
     }
 
     /// What a pattern repeats.

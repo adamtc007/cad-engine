@@ -2975,35 +2975,10 @@ impl Board {
             },
             // a file read: nothing on the board before it is needed
             Word::Import => legal(vec![]),
-            Word::Revolve | Word::Blank => match self.free_profile(at) {
+            Word::Revolve => match self.free_profile(at) {
                 Some(p) => legal(vec![p]),
                 None => Verdict::Illegal(Why::NoFreeProfile),
             },
-            // two solids each at the end of its body
-            Word::Fuse | Word::Cut | Word::Common => {
-                let tips = self.body_tips(at);
-                if tips.len() >= 2 {
-                    legal(tips)
-                } else {
-                    Verdict::Illegal(Why::NoSolid)
-                }
-            }
-            Word::FilletOf => {
-                let dressed: Vec<NodeId> = (0..at.index().min(self.table.ordered_len()))
-                    .map(NodeId)
-                    .filter(|f| {
-                        self.stands(*f, at)
-                            && self.feature_kind(*f).is_ok_and(|k| {
-                                matches!(k, FeatureKind::Fillet | FeatureKind::Chamfer)
-                            })
-                    })
-                    .collect();
-                if dressed.is_empty() {
-                    Verdict::Illegal(Why::NoFace)
-                } else {
-                    legal(dressed)
-                }
-            }
             Word::FloorOf => {
                 let blind: Vec<NodeId> = (0..at.index().min(self.table.ordered_len()))
                     .map(NodeId)
@@ -3063,7 +3038,6 @@ impl Board {
             Word::EdgesOf
             | Word::Vertical
             | Word::Horizontal
-            | Word::RidgesOf
             | Word::Between
             | Word::Union
             | Word::Nearest
@@ -3104,13 +3078,13 @@ impl Board {
                     legal(cut)
                 }
             }
-            Word::AxisThrough | Word::Sheet | Word::Tbd | Word::Part => legal(vec![]),
+            Word::Sheet | Word::Tbd | Word::Part => legal(vec![]),
             Word::Expose => match self.tip(at) {
                 Some(tip) => legal(vec![tip]),
                 None if !self.iter::<PartId>().is_empty() => legal(vec![]),
                 None => Verdict::Illegal(Why::NoSolid),
             },
-            Word::View | Word::Views => match (self.iter::<SheetId>().is_empty(), self.tip(at)) {
+            Word::Views => match (self.iter::<SheetId>().is_empty(), self.tip(at)) {
                 (true, _) => Verdict::Illegal(Why::NoSheet),
                 (false, Some(tip)) => legal(vec![tip]),
                 (false, None) if !self.iter::<InstanceId>().is_empty() => legal(vec![]),
