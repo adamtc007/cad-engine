@@ -721,7 +721,7 @@ fn step_record(
             FeatureKind::Pattern => {
                 match f.pattern().map(cad_vocab::api::program::PatternItem::kind) {
                     Some(cad_vocab::api::program::PatternKind::Linear { .. }) => "linear",
-                    Some(cad_vocab::api::program::PatternKind::Polar { .. }) => "polar",
+                    Some(cad_vocab::api::program::PatternKind::Polar) => "polar",
                     None => "-",
                 }
                 .to_owned()

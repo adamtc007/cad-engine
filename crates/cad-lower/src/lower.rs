@@ -445,15 +445,14 @@ fn lower_pattern(
             }),
             Axis::Z => None,
         },
-        PatternKind::Polar { .. } => None,
+        PatternKind::Polar => None,
     };
     match steps.as_slice() {
         [only] => match only.kind() {
-            PatternKind::Polar { about } => Ok(Feature::PolarPattern {
+            PatternKind::Polar => Ok(Feature::PolarPattern {
                 name,
                 original,
                 direction,
-                about: about.as_deref().map(object_name),
                 angle: FULL_TURN,
                 occurrences: only.count(),
             }),

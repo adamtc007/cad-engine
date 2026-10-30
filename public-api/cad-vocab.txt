@@ -457,7 +457,6 @@ pub cad_vocab::api::program::PatternKind::Linear
 pub cad_vocab::api::program::PatternKind::Linear::along: cad_vocab::api::program::Axis
 pub cad_vocab::api::program::PatternKind::Linear::spacing: f64
 pub cad_vocab::api::program::PatternKind::Polar
-pub cad_vocab::api::program::PatternKind::Polar::about: core::option::Option<alloc::string::String>
 impl core::clone::Clone for cad_vocab::api::program::PatternKind
 pub fn cad_vocab::api::program::PatternKind::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_vocab::api::program::PatternKind

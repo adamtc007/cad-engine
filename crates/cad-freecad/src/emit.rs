@@ -261,7 +261,6 @@ fn emit_feature(w: &mut String, f: &Feature) {
             name,
             original,
             direction,
-            about,
             angle,
             occurrences,
         } => {
@@ -270,10 +269,7 @@ fn emit_feature(w: &mut String, f: &Feature) {
                 "f = body.newObject('PartDesign::PolarPattern', '{name}')"
             );
             emitln!(w, "f.Originals = [doc.getObject('{original}')]");
-            match about {
-                Some(datum) => emitln!(w, "f.Axis = (doc.getObject('{datum}'), [''])"),
-                None => emitln!(w, "f.Axis = (sk[{direction}], ['N_Axis'])"),
-            }
+            emitln!(w, "f.Axis = (sk[{direction}], ['N_Axis'])");
             emitln!(w, "f.Angle = {angle:?}");
             emitln!(w, "f.Occurrences = {occurrences}");
             emitln!(w, "body.Tip = f");

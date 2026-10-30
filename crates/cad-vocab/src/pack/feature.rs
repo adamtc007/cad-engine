@@ -8,7 +8,7 @@ use cad_board::api::{
     board::{Cut, FeatureState, NodeFact, NodeId, Pattern, Reference, TurnAxis},
     kinds::{EdgeKind, FeatureKind, Number},
     ledger::Gap,
-    select::{Datum, DatumId, Query, Resolution},
+    select::{Query, Resolution},
     shape::{ElementGeom, Footprint, Frame, Region},
 };
 
@@ -806,8 +806,7 @@ impl Machine<'_> {
         kind: &PatternKind,
     ) -> Option<Footprint> {
         let (frame, set) = self.placed(source)?;
-        let centre = self.turn_centre(kind, frame)?;
-        let all: Vec<Profile> = copies(&set, count, kind, centre)?
+        let all: Vec<Profile> = copies(&set, count, kind, (0.0, 0.0))?
             .into_iter()
             .flatten()
             .collect();
@@ -836,10 +835,9 @@ impl Machine<'_> {
         match (&item.pattern, item.kind) {
             (Some(p), FeatureKind::Pattern) => {
                 let (frame, source) = self.placed(&p.source)?;
-                let centre = self.turn_centre(&p.kind, frame)?;
                 Some((
                     frame,
-                    copies(&source, p.count, &p.kind, centre)?
+                    copies(&source, p.count, &p.kind, (0.0, 0.0))?
                         .into_iter()
                         .flatten()
                         .collect(),
@@ -872,10 +870,7 @@ impl Machine<'_> {
         let (Some(pad), Some((frame, set))) = (self.base_pad(), self.placed(source)) else {
             return false;
         };
-        let Some(copies) = self
-            .turn_centre(kind, frame)
-            .and_then(|centre| copies(&set, count, kind, centre))
-        else {
+        let Some(copies) = copies(&set, count, kind, (0.0, 0.0)) else {
             return false;
         };
         let all: Vec<Profile> = copies.into_iter().flatten().collect();
@@ -888,27 +883,6 @@ impl Machine<'_> {
         })
         .all(|(a, later)| later.iter().all(|b| a.apart(b)));
         apart && pad.inside(frame, &all).is_some()
-    }
-
-    /// The point of a sketch drawn in `frame` a turn is about: its origin, or
-    /// where a datum axis parallel to its normal passes through it. `None` for
-    /// an axis that is not resolved, or not square to the sketch.
-    pub(crate) fn turn_centre(&self, kind: &PatternKind, frame: Frame) -> Option<(f64, f64)> {
-        match kind {
-            PatternKind::Linear { .. } | PatternKind::Polar { about: None } => Some((0.0, 0.0)),
-            PatternKind::Polar { about: Some(label) } => {
-                let d = self
-                    .board
-                    .iter::<DatumId>()
-                    .into_iter()
-                    .find(|d| self.board.get(*d).map(Datum::name) == Some(label.as_str()))?;
-                let axis = self.board.datum_frame(d)?;
-                let along = axis.n()[0] * frame.n()[0]
-                    + axis.n()[1] * frame.n()[1]
-                    + axis.n()[2] * frame.n()[2];
-                ((along.abs() - 1.0).abs() <= 1e-9).then(|| frame.local(axis.origin()))
-            }
-        }
     }
 
     /// `linear` and `polar`: repeat a feature. The count, the spacing and the
@@ -982,25 +956,16 @@ impl Machine<'_> {
         // a number given as `?`, or an axis that waits on one: the pattern is an
         // open question on the board (Law 12), and the step needs the value
         let name = self.path(label.as_deref().unwrap_or(&e.name));
-        let about = named_name(named, "about")
-            .filter(|_| polar)
-            .and_then(|n| self.datum_axis(n));
-        let hole = named_hole(named)
-            .map(|(key, ty, at)| {
-                (
-                    Query {
-                        node: name.clone(),
-                        missing: format!("the `:{key}` of {} `{name}`", e.name),
-                        kind: ty.name(),
-                    },
-                    at,
-                )
-            })
-            .or_else(|| match about.and_then(|d| self.board.resolution(d)) {
-                Some(Resolution::Pending(q)) => Some((q.clone(), loc)),
-                Some(Resolution::Resolved(_) | Resolution::Ambiguous(_) | Resolution::Lost(_))
-                | None => None,
-            });
+        let hole = named_hole(named).map(|(key, ty, at)| {
+            (
+                Query {
+                    node: name.clone(),
+                    missing: format!("the `:{key}` of {} `{name}`", e.name),
+                    kind: ty.name(),
+                },
+                at,
+            )
+        });
         if let Some((query, at)) = hole {
             if let Some(clash) = self.clash(&name) {
                 self.problem(clash, loc);
@@ -1059,7 +1024,7 @@ impl Machine<'_> {
         }
         let key = if polar { "about" } else { "along" };
         let given = named_name(named, key);
-        // a row runs along x or y; a turn is about z, or a datum axis by name
+        // a row runs along x or y; a turn is about z
         let kind = match (polar, given, spacing) {
             (false, Some("x"), Some(spacing)) => Some(PatternKind::Linear {
                 along: Axis::X,
@@ -1069,28 +1034,7 @@ impl Machine<'_> {
                 along: Axis::Y,
                 spacing,
             }),
-            (true, Some("z"), _) => Some(PatternKind::Polar { about: None }),
-            (true, Some(n), _) if n != "x" && n != "y" => match self.datum_axis(n) {
-                Some(d) => {
-                    if let Some(why) = self.board.datum_refusal(d) {
-                        let face = self.board.get(d).and_then(Datum::from)?;
-                        self.problem(
-                            ProblemKind::ReferenceRefused {
-                                word: e.name.clone(),
-                                reference: self.board.describe_ref(face),
-                                why,
-                                detail: self.board.describe_resolution(face),
-                            },
-                            loc,
-                        );
-                        return None;
-                    }
-                    Some(PatternKind::Polar {
-                        about: self.board.get(d).map(Datum::name).map(str::to_owned),
-                    })
-                }
-                None => None,
-            },
+            (true, Some("z"), _) => Some(PatternKind::Polar),
             _ => None,
         };
         let (Some(count), Some(kind)) = (count, kind) else {
@@ -1098,7 +1042,7 @@ impl Machine<'_> {
             // and `z` for a row or `x` for a turn is refused here
             if count.is_some()
                 && let Some(n) = given
-                && (matches!(n, "x" | "y" | "z") || (!polar && self.datum_axis(n).is_some()))
+                && matches!(n, "x" | "y" | "z")
             {
                 self.problem(
                     ProblemKind::NamedValue {

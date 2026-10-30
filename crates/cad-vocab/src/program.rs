@@ -143,9 +143,9 @@ pub enum Axis {
 pub enum PatternKind {
     /// Copies in a row along `along`, `spacing` mm apart.
     Linear { along: Axis, spacing: f64 },
-    /// Copies equally spaced in a full turn: about the normal of the sketch
-    /// through its origin, or about the datum axis of that label.
-    Polar { about: Option<String> },
+    /// Copies equally spaced in a full turn about the normal of the sketch
+    /// through its origin.
+    Polar,
 }
 
 /// A pattern: the feature it repeats, and how often.

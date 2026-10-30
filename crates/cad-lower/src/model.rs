@@ -135,12 +135,11 @@ pub enum Feature {
     },
     /// Repeat the named feature `occurrences` times in all, equally spaced
     /// over `angle` degrees about the normal of sketch `direction` through its
-    /// origin, or about the datum axis `about`.
+    /// origin.
     PolarPattern {
         name: String,
         original: String,
         direction: usize,
-        about: Option<String>,
         angle: f64,
         occurrences: u32,
     },

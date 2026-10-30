@@ -840,7 +840,7 @@ pub(crate) fn copies(
                     };
                     Some(set.iter().map(|p| p.shifted(dx, dy)).collect())
                 }
-                PatternKind::Polar { .. } => set
+                PatternKind::Polar => set
                     .iter()
                     .map(|p| p.turned_about(360.0 * k / f64::from(count), centre))
                     .collect(),
@@ -2749,7 +2749,7 @@ impl<'a> Machine<'a> {
                         g.loc,
                     ),
                     (NamedValue::Name(n), Ty::Axis) => {
-                        if !matches!(n.as_str(), "x" | "y" | "z") && self.datum_axis(n).is_none() {
+                        if !matches!(n.as_str(), "x" | "y" | "z") {
                             self.problem(problem(NamedWhy::NotAnAxis(n.clone())), g.loc);
                         }
                     }

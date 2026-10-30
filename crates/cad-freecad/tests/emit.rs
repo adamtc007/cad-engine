@@ -142,66 +142,6 @@ fn the_building_half_of_the_script_holds_no_logic() {
     }
 }
 
-/// A datum is transport: the object, attached to nothing, placed by the board's numbers;
-/// a turn about it names it.
-#[test]
-fn a_datum_axis_is_placed_by_numbers_and_a_turn_names_it() {
-    use cad_lower::api::{
-        drawing::Drawing,
-        part::{Body, Datum, DatumShape, Feature, Mm, Placement, Sketch},
-    };
-    let b = Body {
-        in_full: Vec::new(),
-        valid_of: Vec::new(),
-        name: "Part".into(),
-        bodies: Vec::new(),
-        datums: vec![Datum {
-            name: "spindle".into(),
-            shape: DatumShape::Line,
-            placement: Placement {
-                origin: [60.0, 40.0, 0.0],
-                ..Placement::xy(Mm(0.0))
-            },
-            after: 1,
-        }],
-        drawing: Drawing::default(),
-        sketches: vec![
-            Sketch::rectangle("outline", Mm(0.0), Mm(120.0), Mm(80.0)),
-            Sketch::circle("bolt", Mm(60.0), Mm(90.0), Mm(40.0), Mm(3.0)),
-        ],
-        features: vec![
-            Feature::Pad {
-                name: "block".into(),
-                sketch: 0,
-                length: Mm(60.0),
-            },
-            Feature::PocketThrough {
-                name: "hole1".into(),
-                sketch: 1,
-            },
-            Feature::PolarPattern {
-                name: "bolts".into(),
-                original: "hole1".into(),
-                direction: 1,
-                about: Some("spindle".into()),
-                angle: 360.0,
-                occurrences: 6,
-            },
-        ],
-    };
-    let py = body_to_python(&b, "out/a.FCStd", "out/a.step");
-    for line in [
-        "d = body.newObject('PartDesign::Line', 'spindle')",
-        "d.MapMode = 'Deactivated'",
-        "d.Placement = App.Placement(V(60.0,40.0,0.0), App.Rotation(V(1.0,0.0,0.0), V(0.0,1.0,0.0), V(0.0,0.0,1.0), 'ZXY'))",
-        "f.Axis = (doc.getObject('spindle'), [''])",
-    ] {
-        assert!(py.contains(line), "missing {line}\n{py}");
-    }
-    // made after the pad, before the sketch of the hole
-    assert!(py.find("'PartDesign::Pad', 'block'") < py.find("'PartDesign::Line', 'spindle'"));
-}
-
 /// A fillet and a chamfer are transport: the object, the base with its edge
 /// names, the number. No logic and no edge that was not named.
 #[test]
@@ -376,7 +316,6 @@ fn patterns_are_emitted_as_the_original_the_direction_and_the_numbers() {
                 occurrences: 3,
             },
             Feature::PolarPattern {
-                about: None,
                 name: "ring".into(),
                 original: "hole1".into(),
                 direction: 1,

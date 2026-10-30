@@ -28,15 +28,6 @@ impl Machine<'_> {
         }
     }
 
-    pub(crate) fn datum_axis(&self, name: &str) -> Option<DatumId> {
-        let slot = self.names.get(&self.path(name))?;
-        if slot.ty == Ty::Axis {
-            slot.value.datum()
-        } else {
-            None
-        }
-    }
-
     /// Where a datum made from a face lies: the face's frame (from its centre)
     /// lifted by `offset`, once the kernel has shaped the face; Lost with it if
     /// the face is Ambiguous or Lost (a word using it is refused with the face's Why).

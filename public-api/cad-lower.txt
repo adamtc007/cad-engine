@@ -505,7 +505,6 @@ pub cad_lower::api::part::Feature::PocketThrough
 pub cad_lower::api::part::Feature::PocketThrough::name: alloc::string::String
 pub cad_lower::api::part::Feature::PocketThrough::sketch: usize
 pub cad_lower::api::part::Feature::PolarPattern
-pub cad_lower::api::part::Feature::PolarPattern::about: core::option::Option<alloc::string::String>
 pub cad_lower::api::part::Feature::PolarPattern::angle: f64
 pub cad_lower::api::part::Feature::PolarPattern::direction: usize
 pub cad_lower::api::part::Feature::PolarPattern::name: alloc::string::String
