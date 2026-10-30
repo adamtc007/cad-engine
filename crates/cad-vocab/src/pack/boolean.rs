@@ -130,7 +130,6 @@ impl Machine<'_> {
                 | FeatureKind::Loft
                 | FeatureKind::Sweep
                 | FeatureKind::Mirror
-                | FeatureKind::Boolean
                 | FeatureKind::Import => return None,
             }
         }

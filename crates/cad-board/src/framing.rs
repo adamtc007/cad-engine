@@ -157,7 +157,6 @@ impl Board {
                 | FeatureKind::Loft
                 | FeatureKind::Sweep
                 | FeatureKind::Mirror
-                | FeatureKind::Boolean
                 | FeatureKind::Import,
             )
             | Err(_) => false,

@@ -225,8 +225,6 @@ pub enum Fact {
     Pending(Query),
     /// A pad on nothing: a new body's first solid (T4.3).
     Blank,
-    /// A boolean's operation, and how its two solids lie (T4.3).
-    Boolean(crate::operand::SolidOp, crate::operand::Meeting),
     /// An import's file, by the content hash of what was read (T4.3).
     Imported(board_core::api::Hash),
     /// What checking an interface against its resolution found; `None` once
@@ -280,7 +278,7 @@ impl core::Fact for Fact {
             Fact::Cut(_) | Fact::Dressed(_) | Fact::Boss | Fact::Clear => 3,
             Fact::Pattern(_) => 4,
             Fact::Turn(_) => 4,
-            Fact::Blank | Fact::Boolean(..) | Fact::Imported(_) => 4,
+            Fact::Blank | Fact::Imported(_) => 4,
             Fact::Frame(_) => 5,
             Fact::Footprint(_) => 6,
             Fact::Pending(_) => 7,
@@ -318,7 +316,6 @@ impl core::Fact for Fact {
             | Fact::Pattern(_)
             | Fact::Turn(_)
             | Fact::Blank
-            | Fact::Boolean(..)
             | Fact::Imported(_)
             | Fact::Frame(_)
             | Fact::Footprint(_)
@@ -538,13 +535,10 @@ impl core::Stored<Cad, Board> for RefId {
             | RefExpr::WallsOf(f)
             | RefExpr::Around(f)
             | RefExpr::Swept { feature: f, .. }
-            | RefExpr::DressedBy(f)
             | RefExpr::FloorOf(f)
-            | RefExpr::Made(f)
             | RefExpr::Imported(f) => Some(f.key()),
             RefExpr::EdgesOf(r)
             | RefExpr::Filter(r, _)
-            | RefExpr::RidgesOf(r)
             | RefExpr::Extreme(r, _)
             | RefExpr::OfKind(r, _)
             | RefExpr::OfDiameter(r, _) => Some(r.key()),

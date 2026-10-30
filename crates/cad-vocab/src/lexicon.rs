@@ -153,8 +153,6 @@ pub enum Select {
     /// The faces a feature swept from an element of its sketch, or a set of
     /// them: exactly one (`face-of`) or all (`faces-of`).
     Swept(bool),
-    /// The edges where faces of a set meet each other.
-    RidgesOf,
     /// The edges where two sets of faces meet.
     Between,
     /// Of a set, the face nearest a face or a datum.
@@ -163,8 +161,6 @@ pub enum Select {
     Extreme(bool),
     /// Of a set, the `:nth` face counting out from a face.
     Nth,
-    /// The faces a fillet or a chamfer made.
-    DressedBy,
     /// The floor of a blind cut.
     FloorOf,
     /// Two sets of faces as one.

@@ -477,10 +477,6 @@ impl Outlines<Cad> for Board {
                 Fact::Blank => put("body", "its own".to_owned()),
                 // the file's content, as it was read: the first twelve hex digits
                 Fact::Imported(h) => put("file", h.hex().chars().take(12).collect()),
-                Fact::Boolean(op, meeting) => {
-                    put("op", format!("{op:?}").to_lowercase());
-                    put("meeting", format!("{meeting:?}").to_lowercase());
-                }
                 // where a sketch lies, in the part's frame, when its axes are
                 // not the part's own x and y: a face's or a datum plane's
                 // (P3, cad-core-023 — on a downward face u is the part's y)

@@ -310,10 +310,6 @@ pub enum FeatureKind {
     Chamfer,
     Pattern,
     Mirror,
-    /// A solid operation (T4.3): two solids fused, one cut from the other, or
-    /// what they have in common; outside any body's history, the history
-    /// going on from its result.
-    Boolean,
     /// A solid read from a file (T4.3: a STEP), with no history: a body of
     /// its own, its faces named only by adoption.
     Import,
@@ -393,7 +389,7 @@ impl FeatureKind {
         matches!(self, FeatureKind::Fillet)
     }
 
-    pub const ALL: [FeatureKind; 13] = [
+    pub const ALL: [FeatureKind; 12] = [
         FeatureKind::Pad,
         FeatureKind::Pocket,
         FeatureKind::Revolve,
@@ -405,7 +401,6 @@ impl FeatureKind {
         FeatureKind::Chamfer,
         FeatureKind::Pattern,
         FeatureKind::Mirror,
-        FeatureKind::Boolean,
         FeatureKind::Import,
     ];
 
@@ -422,7 +417,6 @@ impl FeatureKind {
             | FeatureKind::Hole => &[SweepProfile, BooleanWithBase],
             FeatureKind::Fillet | FeatureKind::Chamfer => &[LocalOperation],
             FeatureKind::Pattern | FeatureKind::Mirror => &[Transform, BooleanWithBase],
-            FeatureKind::Boolean => &[BooleanWithBase],
             // read, not made: no reaction, the file's counts the kernel's to say
             FeatureKind::Import => &[],
         }

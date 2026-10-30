@@ -733,7 +733,6 @@ fn step_record(
             | FeatureKind::Sweep
             | FeatureKind::Hole
             | FeatureKind::Mirror
-            | FeatureKind::Boolean
             | FeatureKind::Import => "-".to_owned(),
         },
     );
@@ -778,7 +777,6 @@ fn step_record(
                     | FeatureKind::Chamfer
                     | FeatureKind::Pattern
                     | FeatureKind::Mirror
-                    | FeatureKind::Boolean
                     | FeatureKind::Import => None,
                 }
             }
@@ -791,7 +789,6 @@ fn step_record(
             | FeatureKind::Chamfer
             | FeatureKind::Pattern
             | FeatureKind::Mirror
-            | FeatureKind::Boolean
             | FeatureKind::Import => None,
         }?;
         (t > 0.0).then_some(t)
@@ -809,7 +806,6 @@ fn step_record(
         | FeatureKind::Hole
         | FeatureKind::Pattern
         | FeatureKind::Mirror
-        | FeatureKind::Boolean
         | FeatureKind::Import => None,
     });
     let pocket = feature.filter(|f| f.kind() == FeatureKind::Pocket);

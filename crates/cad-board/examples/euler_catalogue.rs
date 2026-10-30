@@ -656,15 +656,15 @@ fn main() {
             "1.1.4 (a keyway sketched below the body's top), cad-core-003",
         ),
         (
-            "fuse / cut / common",
-            "any other (A and B meeting: a boss on a face, a tool across a face)",
-            "gap: `NeedsRehearsal(BooleanWithBase)`, the kernel settles",
+            "~~fuse / cut / common~~",
+            "~~any other (A and B meeting: a boss on a face, a tool across a face)~~",
+            "struck: the words are removed (T8.0, T8.1); returns with the word",
             "1.1.4 (the boss on the housing), cad-core-003",
         ),
         (
-            "cut, B holding A; common, A and B apart",
-            "nothing would be left",
-            "refused at check (C0081)",
+            "~~cut, B holding A; common, A and B apart~~",
+            "~~nothing would be left~~",
+            "struck: the words are removed (T8.0, T8.1); returns with the word (was C0081)",
             "cad-core-003",
         ),
         (

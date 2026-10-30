@@ -804,24 +804,8 @@ impl core::cmp::PartialEq for cad_board::api::board::HistoryNode
 pub fn cad_board::api::board::HistoryNode::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::board::HistoryNode
 pub fn cad_board::api::board::HistoryNode::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub enum cad_board::api::board::Meeting
-pub cad_board::api::board::Meeting::Apart
-pub cad_board::api::board::Meeting::Around
-pub cad_board::api::board::Meeting::Blind
-pub cad_board::api::board::Meeting::Inside
-pub cad_board::api::board::Meeting::Through
-pub cad_board::api::board::Meeting::Unknown
-impl core::clone::Clone for cad_board::api::board::Meeting
-pub fn cad_board::api::board::Meeting::clone(&self) -> Self
-impl core::cmp::Eq for cad_board::api::board::Meeting
-impl core::cmp::PartialEq for cad_board::api::board::Meeting
-pub fn cad_board::api::board::Meeting::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_board::api::board::Meeting
-pub fn cad_board::api::board::Meeting::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_board::api::board::Meeting
 pub enum cad_board::api::board::NodeFact
 pub cad_board::api::board::NodeFact::Blank
-pub cad_board::api::board::NodeFact::Boolean(cad_board::api::board::SolidOp, cad_board::api::board::Meeting)
 pub cad_board::api::board::NodeFact::Boss
 pub cad_board::api::board::NodeFact::Clear
 pub cad_board::api::board::NodeFact::Cut(cad_board::api::board::Cut)
@@ -906,18 +890,6 @@ pub fn cad_board::api::board::SketchState::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::board::SketchState
 pub fn cad_board::api::board::SketchState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::board::SketchState
-pub enum cad_board::api::board::SolidOp
-pub cad_board::api::board::SolidOp::Common
-pub cad_board::api::board::SolidOp::Cut
-pub cad_board::api::board::SolidOp::Fuse
-impl core::clone::Clone for cad_board::api::board::SolidOp
-pub fn cad_board::api::board::SolidOp::clone(&self) -> Self
-impl core::cmp::Eq for cad_board::api::board::SolidOp
-impl core::cmp::PartialEq for cad_board::api::board::SolidOp
-pub fn cad_board::api::board::SolidOp::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_board::api::board::SolidOp
-pub fn cad_board::api::board::SolidOp::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_board::api::board::SolidOp
 pub enum cad_board::api::board::TurnAxis
 pub cad_board::api::board::TurnAxis::X
 pub cad_board::api::board::TurnAxis::Y
@@ -1050,7 +1022,6 @@ pub fn cad_board::api::board::Board::label(&self, cad_board::api::board::NodeId)
 pub fn cad_board::api::board::Board::names(&self) -> alloc::vec::Vec<&str>
 pub fn cad_board::api::board::Board::new() -> Self
 pub fn cad_board::api::board::Board::offer_through(&self, cad_board::api::assembly::InterfaceId) -> core::option::Option<cad_board::api::assembly::PartInterface>
-pub fn cad_board::api::board::Board::operands(&self, cad_board::api::board::NodeId) -> core::option::Option<(cad_board::api::board::NodeId, cad_board::api::board::NodeId)>
 pub fn cad_board::api::board::Board::part_of(&self, cad_board::api::assembly::InstanceId) -> core::option::Option<cad_board::api::board::PartId>
 pub fn cad_board::api::board::Board::place_section(&mut self, cad_board::api::drawing::ViewId, cad_board::api::shape::Vec3, cad_board::api::shape::Vec3) -> core::result::Result<(), cad_board::api::board::BoardError>
 pub fn cad_board::api::board::Board::postcondition(&self, cad_board::api::board::NodeId) -> core::result::Result<cad_board::api::board::Facts, cad_board::api::ledger::Gap>
@@ -2676,7 +2647,6 @@ impl core::hash::Hash for cad_board::api::kinds::EdgeKind
 pub fn cad_board::api::kinds::EdgeKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::kinds::EdgeKind
 pub enum cad_board::api::kinds::FeatureKind
-pub cad_board::api::kinds::FeatureKind::Boolean
 pub cad_board::api::kinds::FeatureKind::Chamfer
 pub cad_board::api::kinds::FeatureKind::Fillet
 pub cad_board::api::kinds::FeatureKind::Groove
@@ -2690,7 +2660,7 @@ pub cad_board::api::kinds::FeatureKind::Pocket
 pub cad_board::api::kinds::FeatureKind::Revolve
 pub cad_board::api::kinds::FeatureKind::Sweep
 impl cad_board::api::kinds::FeatureKind
-pub const cad_board::api::kinds::FeatureKind::ALL: [cad_board::api::kinds::FeatureKind; 13]
+pub const cad_board::api::kinds::FeatureKind::ALL: [cad_board::api::kinds::FeatureKind; 12]
 pub fn cad_board::api::kinds::FeatureKind::depends_on(self, cad_board::api::kinds::Number) -> bool
 pub fn cad_board::api::kinds::FeatureKind::reactions(self) -> &'static [cad_board::api::kinds::Reaction]
 impl core::clone::Clone for cad_board::api::kinds::FeatureKind
@@ -3155,7 +3125,6 @@ pub enum cad_board::api::select::RefExpr
 pub cad_board::api::select::RefExpr::Around(cad_board::api::board::NodeId)
 pub cad_board::api::select::RefExpr::Between(cad_board::api::select::RefId, cad_board::api::select::RefId)
 pub cad_board::api::select::RefExpr::BottomOf(cad_board::api::board::NodeId)
-pub cad_board::api::select::RefExpr::DressedBy(cad_board::api::board::NodeId)
 pub cad_board::api::select::RefExpr::EdgesOf(cad_board::api::select::RefId)
 pub cad_board::api::select::RefExpr::Exposed(cad_board::api::assembly::InstanceId)
 pub cad_board::api::select::RefExpr::Extreme(cad_board::api::select::RefId, bool)
@@ -3163,12 +3132,10 @@ pub cad_board::api::select::RefExpr::Facing(cad_board::api::board::NodeId, cad_b
 pub cad_board::api::select::RefExpr::Filter(cad_board::api::select::RefId, cad_board::api::select::Orientation)
 pub cad_board::api::select::RefExpr::FloorOf(cad_board::api::board::NodeId)
 pub cad_board::api::select::RefExpr::Imported(cad_board::api::board::NodeId)
-pub cad_board::api::select::RefExpr::Made(cad_board::api::board::NodeId)
 pub cad_board::api::select::RefExpr::Nearest(cad_board::api::select::RefId, cad_board::api::select::Near)
 pub cad_board::api::select::RefExpr::Nth(cad_board::api::select::RefId, cad_board::api::select::RefId, u32)
 pub cad_board::api::select::RefExpr::OfDiameter(cad_board::api::select::RefId, u64)
 pub cad_board::api::select::RefExpr::OfKind(cad_board::api::select::RefId, cad_board::api::select::FaceKind)
-pub cad_board::api::select::RefExpr::RidgesOf(cad_board::api::select::RefId)
 pub cad_board::api::select::RefExpr::SidesOf(cad_board::api::board::NodeId)
 pub cad_board::api::select::RefExpr::Swept
 pub cad_board::api::select::RefExpr::Swept::count: u32

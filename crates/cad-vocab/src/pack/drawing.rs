@@ -200,7 +200,6 @@ impl Machine<'_> {
             )
             | Select::WallsOf
             | Select::Swept(_)
-            | Select::RidgesOf
             | Select::Between
             | Select::Union
             | Select::Kind(_)
@@ -208,7 +207,6 @@ impl Machine<'_> {
             | Select::Nearest
             | Select::Extreme(_)
             | Select::Nth
-            | Select::DressedBy
             | Select::FloorOf => return Value::Poison,
         };
         match self.board.group_item(*id, side) {

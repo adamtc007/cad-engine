@@ -55,9 +55,6 @@ pub cad_vocab::api::check::ProblemKind::BadUnit(alloc::string::String)
 pub cad_vocab::api::check::ProblemKind::BareNumber
 pub cad_vocab::api::check::ProblemKind::Board(alloc::string::String)
 pub cad_vocab::api::check::ProblemKind::Bom(alloc::string::String)
-pub cad_vocab::api::check::ProblemKind::Boolean
-pub cad_vocab::api::check::ProblemKind::Boolean::why: alloc::string::String
-pub cad_vocab::api::check::ProblemKind::Boolean::word: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::ChoicesInFlight
 pub cad_vocab::api::check::ProblemKind::ChoicesInFlight::in_flight: alloc::vec::Vec<alloc::string::String>
 pub cad_vocab::api::check::ProblemKind::ChoicesInFlight::third: alloc::string::String
@@ -379,7 +376,6 @@ pub enum cad_vocab::api::lexicon::Select
 pub cad_vocab::api::lexicon::Select::Around
 pub cad_vocab::api::lexicon::Select::Between
 pub cad_vocab::api::lexicon::Select::BottomOf
-pub cad_vocab::api::lexicon::Select::DressedBy
 pub cad_vocab::api::lexicon::Select::EdgesOf
 pub cad_vocab::api::lexicon::Select::Extreme(bool)
 pub cad_vocab::api::lexicon::Select::Facing(cad_board::select::Side)
@@ -389,7 +385,6 @@ pub cad_vocab::api::lexicon::Select::Kind(cad_board::select::FaceKind)
 pub cad_vocab::api::lexicon::Select::Nearest
 pub cad_vocab::api::lexicon::Select::Nth
 pub cad_vocab::api::lexicon::Select::OfDiameter
-pub cad_vocab::api::lexicon::Select::RidgesOf
 pub cad_vocab::api::lexicon::Select::SidesOf
 pub cad_vocab::api::lexicon::Select::Swept(bool)
 pub cad_vocab::api::lexicon::Select::TopOf

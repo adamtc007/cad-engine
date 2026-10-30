@@ -99,11 +99,8 @@ impl Board {
             | RefExpr::Tbd(_)
             | RefExpr::Exposed(_)
             | RefExpr::Swept { .. }
-            | RefExpr::RidgesOf(_)
             | RefExpr::Between(..)
-            | RefExpr::DressedBy(_)
-            | RefExpr::FloorOf(_)
-            | RefExpr::Made(_) => None,
+            | RefExpr::FloorOf(_) => None,
         }
     }
 }

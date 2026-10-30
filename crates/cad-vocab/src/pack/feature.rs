@@ -212,7 +212,6 @@ impl Machine<'_> {
             | FeatureKind::Hole
             | FeatureKind::Pattern
             | FeatureKind::Mirror
-            | FeatureKind::Boolean
             | FeatureKind::Import => "radius",
         };
         if !self.positive(&e.name, operand, size, loc) {
@@ -443,7 +442,6 @@ impl Machine<'_> {
                         | FeatureKind::Loft
                         | FeatureKind::Sweep
                         | FeatureKind::Mirror
-                        | FeatureKind::Boolean
                         | FeatureKind::Import => false,
                     }
             }
@@ -458,7 +456,6 @@ impl Machine<'_> {
                 | FeatureKind::Loft
                 | FeatureKind::Sweep
                 | FeatureKind::Mirror
-                | FeatureKind::Boolean
                 | FeatureKind::Import => true,
             },
             (Some(_), Some(_)) | (None, None) => false,

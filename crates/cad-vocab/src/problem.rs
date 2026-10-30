@@ -401,12 +401,6 @@ pub enum ProblemKind {
         word: String,
         why: String,
     },
-    /// A boolean refused (T4.3): what it would make no solid of, or a solid
-    /// it may not take; the word, and why.
-    Boolean {
-        word: String,
-        why: String,
-    },
     /// `library "<file>"` that cannot bring its definitions in: the file
     /// as written, and why.
     Library {
@@ -557,7 +551,6 @@ impl ProblemKind {
             ProblemKind::AssemblyDrawing { .. } => "C0078",
             ProblemKind::Profile { .. } => "C0079",
             ProblemKind::DottedName(_) => "C0080",
-            ProblemKind::Boolean { .. } => "C0081",
             ProblemKind::Library { .. } => "C0082",
             ProblemKind::Import { .. } => "C0083",
             ProblemKind::PartNameInItsFile { .. } => "C0084",
@@ -611,7 +604,6 @@ impl ProblemKind {
             | ProblemKind::AssemblyDrawing { .. }
             | ProblemKind::OffSheet { .. }
             | ProblemKind::Profile { .. }
-            | ProblemKind::Boolean { .. }
             | ProblemKind::Library { .. }
             | ProblemKind::PartNameInItsFile { .. }
             | ProblemKind::Import { .. }
@@ -718,7 +710,6 @@ impl ProblemKind {
             ProblemKind::Bom(why) => format!("`bom`: {why}"),
             ProblemKind::AssemblyDrawing { word, why } => format!("`{word}`: {why}"),
             ProblemKind::Profile { word, why } => format!("`{word}`: {why}"),
-            ProblemKind::Boolean { word, why } => format!("`{word}`: {why}"),
             ProblemKind::Library { file, why } => format!("library \"{file}\": {why}"),
             ProblemKind::Import { file, why } => format!("import \"{file}\": {why}"),
             ProblemKind::PartNameInItsFile {

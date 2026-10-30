@@ -35,38 +35,6 @@ pub enum TurnAxis {
     Y,
 }
 
-/// A solid operation (T4.3; V&S Lexicon model, solid ops): on two bodies'
-/// tips, outside any history, the history going on from its result.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SolidOp {
-    /// The two made one.
-    Fuse,
-    /// The tool taken away from the base.
-    Cut,
-    /// What the two have in common.
-    Common,
-}
-
-/// How a boolean's two solids lie, as far as the numbers written say: what
-/// its delta is predicted from, or that it is not.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Meeting {
-    /// Their boxes strictly apart: nothing of one touches the other.
-    Apart,
-    /// The tool strictly inside the base's material.
-    Inside,
-    /// The base strictly inside the tool's material.
-    Around,
-    /// The tool, a prism, through the base as a through cut goes: its
-    /// profile strictly inside both the faces it passes.
-    Through,
-    /// The tool, a prism, into the base from one face as a blind cut goes:
-    /// its profile strictly inside that face, its end short of the far one.
-    Blind,
-    /// Anything else: they meet, and the kernel says how (Law 14).
-    Unknown,
-}
-
 /// What a fillet's or chamfer's edges are, judged by the checker on the
 /// kernel's shape of the solid before it (T5.0: REG-A1–A3 of register v0.2
 /// under the REG-A1 conditions; cad-core-007 ruling 1): the class its delta

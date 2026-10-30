@@ -385,7 +385,6 @@ fn lower_feature(
             | FeatureKind::Chamfer
             | FeatureKind::Pattern
             | FeatureKind::Mirror
-            | FeatureKind::Boolean
             | FeatureKind::Import,
             _,
         ) => Err(LowerError::Unsupported {
@@ -521,7 +520,6 @@ fn lower_local(board: &Board, item: &FeatureItem, name: String) -> Result<Featur
         | FeatureKind::Fillet
         | FeatureKind::Pattern
         | FeatureKind::Mirror
-        | FeatureKind::Boolean
         | FeatureKind::Import => Feature::Fillet {
             name,
             base,

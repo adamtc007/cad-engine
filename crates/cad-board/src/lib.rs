@@ -75,7 +75,7 @@ pub mod api {
         };
         pub use crate::choice::{ChoiceFact, ChoiceId, ChoicePoint, IN_FLIGHT};
         pub use crate::expansion::{Expansion, ExpansionId, Mark};
-        pub use crate::operand::{Cut, Dressed, Meeting, Pattern, SolidOp, TurnAxis};
+        pub use crate::operand::{Cut, Dressed, Pattern, TurnAxis};
         pub use crate::table::{Cad, HistoryNode, NodeKind, Reference};
         pub use crate::word::{Verdict, Why, Word};
     }
