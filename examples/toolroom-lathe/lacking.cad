@@ -31,6 +31,12 @@ let coarse-wheel 68 off              \ ;; tbd A17 (cad-core-029-R2 OQ, proposed)
 let back-pinion 42 off               \ the back gear to the spindle at 1.024:1, the coarse stage's middle (4.10) ;; tbd A17 (cad-core-029-R2 OQ, proposed)
 let back-wheel 43 off                \ ;; tbd A17 (cad-core-029-R2 OQ, proposed)
 let belt-motor-pulley Ø100 mm        \ the motor's pulley, as qsm-input-pulley: the belt 1:1 ;; tbd A17 (cad-core-029-R2 OQ, proposed)
+\ the gearbox drawn (T7.5b, cad-core-030; ruling on cad-core-029-R2 OQ3: module 0.8 stays, the cavity grows): the
+\ countershaft on the spindle's axis below it, the input 24 off, the back gear 34 off; the back gear's 68 reaches 34 + 27.2
+\ = 61.2 from the axis, so the cavity is Ø128 and the body round it Ø140 (past §6.1's 120 wide: the brief's figure for
+\ the owner)
+let qsm-cavity-dia Ø128 mm           \ ;; tbd (cad-core-030 OQ, a guess: the back gear's reach and a wall)
+let qsm-body-dia Ø140 mm             \ ;; tbd (cad-core-030 OQ, a guess: the cavity and a 6 mm wall)
 
 \ ---- §3.1 "plain-bearing spindle" (T7.5 step 5, cad-core-029-R4; T7.1's ruling on cad-core-025-R2 OQ1(c): the bore the
 \ bearing at T7.1 depth, Babbitt shells at T7.5's, pressed in the bore and verified): a steel shell lined with Babbitt,

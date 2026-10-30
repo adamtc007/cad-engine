@@ -1,37 +1,63 @@
-\ The QSM Mk2 ER25 milling spindle (T7.4 step 2; brief §6.1, §6.1.1 "ER25, useful capacity up to a 16 mm nominal shank"): the
-\ second stage's wheel D (44 teeth, Ø35.2), a Ø34 journal through the housing, the thrust collar Ø38 on the floor, the neck
-\ Ø24 past the first stage's wheel, the nose Ø44 out of the housing's top, and in its end the ER25 collet seat, an internal
-\ cone of 16 deg included (8 deg a side) from Ø33 at the mouth. Frame: x the spindle's axis, the rear end at 0; the nose end
-\ at 205 (the housing's x 185: the gauge length 220 past the cassette face puts the tool point 35 past it).
+\ The QSM Mk2 ER25 milling spindle (T7.5b, cad-core-030; brief §6.1, §6.1.1 "ER25, useful capacity up to a 16 mm nominal
+\ shank", §6.1.2; A17): on the countershaft's axis above it, its bearing Ø34 in the housing's top wall, its thrust collar
+\ under the ceiling. The coarse stage's two wheels run loose on it, 43 and 68 teeth, taken by the back gear's 42 and 17;
+\ its selector, a keyed draw sleeve in its rear bore, stands under one of them, or past its rear end in the
+\ countershaft's dog ring for the direct drive. In its nose the ER25 collet seat, an internal cone of 16 deg included
+\ (8 deg a side) from Ø33 at the mouth. Frame: x the spindle's axis, the rear end at 0 (the housing's 105); the seats at
+\ 2 and 14, a band between; the neck Ø30; the thrust face at 45 (the ceiling, 150); the nose end at 80 (the housing's
+\ 185: the gauge length 220 past the cassette face puts the tool point 35 past it); the rear bore Ø10 to 24, its key
+\ along the top (3 to 6 from the axis, 1..24).
 library "brief.cad"                                                 ( -- )
 library "lacking.cad"                                               ( -- )
 steel-density density                                               ( density -- )
 xy sketch profile :at 0 mm                                          ( plane -- sketch )
-  origin Ø34 mm shoulder :as rear-end                               ( point2 d -- point2 )
-  75 mm journal :as bearing                                         ( point2 length -- point2 )
-  Ø38 mm shoulder :as thrust-under                                  ( point2 d -- point2 )
+  origin Ø20 mm shoulder :as rear-end                               ( point2 d -- point2 )
+  2 mm journal :as rear-collar                                      ( point2 length -- point2 )
+  Ø16 mm shoulder :as coarse-1-seat                                 ( point2 d -- point2 )
+  10 mm journal :as coarse-1-run                                    ( point2 length -- point2 )
+  Ø20 mm shoulder :as band-under                                    ( point2 d -- point2 )
+  2 mm journal :as band                                             ( point2 length -- point2 )
+  Ø16 mm shoulder :as coarse-2-seat                                 ( point2 d -- point2 )
+  10 mm journal :as coarse-2-run                                    ( point2 length -- point2 )
+  Ø30 mm shoulder :as neck-start                                    ( point2 d -- point2 )
+  18 mm journal :as neck                                            ( point2 length -- point2 )
+  Ø38 mm shoulder :as thrust-start                                  ( point2 d -- point2 )
   3 mm journal :as thrust                                           ( point2 length -- point2 )
-  Ø35.2 mm shoulder :as wheel-start                                 ( point2 d -- point2 )
-  8 mm journal :as wheel                                            ( point2 length -- point2 )
-  Ø24 mm shoulder :as neck-start                                    ( point2 d -- point2 )
-  22 mm journal :as neck                                            ( point2 length -- point2 )
+  Ø34 mm shoulder :as thrust-top                                    ( point2 d -- point2 )
+  15 mm journal :as bearing                                         ( point2 length -- point2 )
   Ø44 mm shoulder :as nose-start                                    ( point2 d -- point2 )
-  97 mm journal :as nose                                            ( point2 length -- point2 )
+  20 mm journal :as nose                                            ( point2 length -- point2 )
   Ø0 mm shoulder :as nose-end                                       ( point2 d -- point2 )
   origin line :as axis                                              ( point2 point2 -- )
 end-sketch                                                          ( sketch -- )
 profile revolve :about x :as spindle                                ( sketch -- solid )
-\ the collet seat: the cone from Ø33 at the mouth (x 205) narrowing inward over 28.462 to Ø25 (7.9999 deg a side: the section's points are exact in the radii, the length the 4 mm over tan 8 deg); the section
+\ the collet seat: the cone from Ø33 at the mouth (x 80) narrowing inward over 28.462 to Ø25 (7.9999 deg a side: the section's points are exact in the radii, the length the 4 mm over tan 8 deg); the section
 \ runs 1 mm past the end, so the cut has no face on the nose's (as the receiver's)
 xy sketch er25-section :at 0 mm                                     ( plane -- sketch )
-  176.538 mm 0 mm at 176.538 mm 12.5 mm at line :as seat-floor      ( point2 point2 -- )
-  176.538 mm 12.5 mm at 205 mm 16.5 mm at line :as cone             ( point2 point2 -- )
-  205 mm 16.5 mm at 206 mm 16.5 mm at line :as lead-out             ( point2 point2 -- )
-  206 mm 16.5 mm at 206 mm 0 mm at line :as mouth                   ( point2 point2 -- )
-  206 mm 0 mm at 176.538 mm 0 mm at line :as axis                   ( point2 point2 -- )
+  51.538 mm 0 mm at 51.538 mm 12.5 mm at line :as seat-floor        ( point2 point2 -- )
+  51.538 mm 12.5 mm at 80 mm 16.5 mm at line :as cone               ( point2 point2 -- )
+  80 mm 16.5 mm at 81 mm 16.5 mm at line :as lead-out               ( point2 point2 -- )
+  81 mm 16.5 mm at 81 mm 0 mm at line :as mouth                     ( point2 point2 -- )
+  81 mm 0 mm at 51.538 mm 0 mm at line :as axis                     ( point2 point2 -- )
 end-sketch                                                          ( sketch -- )
 er25-section groove :about x :as collet-seat                        ( sketch -- solid )
+xy sketch bore-section :at 0 mm                                     ( plane -- sketch )
+  -1 mm 0 mm at Ø10 mm shoulder :as bore-mouth                      ( point2 d -- point2 )
+  25 mm journal :as bore                                            ( point2 length -- point2 )
+  Ø0 mm shoulder :as bore-floor                                     ( point2 d -- point2 )
+  -1 mm 0 mm at line :as bore-axis                                  ( point2 point2 -- )
+end-sketch                                                          ( sketch -- )
+bore-section groove :about x :as bored                              ( sketch -- solid )
+xy sketch key-outline :at 3 mm                                      ( plane -- sketch )
+  1 mm -2 mm at 23 mm 4 mm rect                                     ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+key-outline 3 mm pad :as key-pad                                    ( sketch length -- solid )
 spindle.bearing face-of expose :kind journal :nominal Ø34 mm :fit g6 :as bearing                ( faces -- interface )
-spindle.thrust-under face-of expose :kind face :as thrust-face                                  ( faces -- interface )
-spindle.wheel face-of expose :kind gear :pcd Ø35.2 mm :teeth 44 off :as wheel                  ( faces -- interface )
+spindle.thrust-top face-of expose :kind face :as thrust-face                                    ( faces -- interface )
+spindle.coarse-1-run face-of expose :kind journal :nominal Ø16 mm :fit g6 :as coarse-1-run      ( faces -- interface )
+spindle.coarse-1-seat face-of expose :kind face :as coarse-1-seat                               ( faces -- interface )
+spindle.coarse-2-run face-of expose :kind journal :nominal Ø16 mm :fit g6 :as coarse-2-run      ( faces -- interface )
+spindle.coarse-2-seat face-of expose :kind face :as coarse-2-seat                               ( faces -- interface )
+bored.bore face-of expose :kind bore :nominal Ø10 mm :fit H7 :as selector-bore                  ( faces -- interface )
+key-pad bottom-of expose :kind face :as selector-key                                            ( faces -- interface )
 collet-seat.cone face-of expose :kind taper :nominal er25-taper-dia :angle er25-taper-angle :as er25-seat         ( faces -- interface )

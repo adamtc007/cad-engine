@@ -1,0 +1,24 @@
+\ A QSM Mk2 selector (T7.5b, cad-core-030; brief §6.1.2 "positive dog engagement"; the dog row): a draw sleeve Ø10 x 6 in
+\ its shaft's bore, keyed so it turns with the shaft and slides along it (two keyways, the shaft's key in the top one);
+\ its lower end is its dog ring, engaging the loose wheel whose seat it stands under. Its throw is its fork's. Frame: x
+\ its axis, the dog end at 0.
+library "brief.cad"                                                 ( -- )
+steel-density density                                               ( density -- )
+xy sketch profile :at 0 mm                                          ( plane -- sketch )
+  origin Ø10 mm shoulder :as dog-end                                ( point2 d -- point2 )
+  6 mm journal :as body                                             ( point2 length -- point2 )
+  Ø0 mm shoulder :as top-end                                        ( point2 d -- point2 )
+  origin line :as axis                                              ( point2 point2 -- )
+end-sketch                                                          ( sketch -- )
+profile revolve :about x :as sleeve                                 ( sketch -- solid )
+xy sketch keyway :at 5 mm                                           ( plane -- sketch )
+  -1 mm -2 mm at 8 mm 4 mm rect                                     ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+keyway 2 mm to-depth pocket :as keyed                               ( sketch terminator -- solid )
+xy sketch keyway-2 :at -3 mm                                        ( plane -- sketch )
+  -1 mm -2 mm at 8 mm 4 mm rect                                     ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+keyway-2 2 mm to-depth pocket :as keyed-2                           ( sketch terminator -- solid )
+sleeve faces-of cylinders expose :kind journal :nominal Ø10 mm :fit g6 :as body              ( faces -- interface )
+keyed floor-of expose :kind face :as flat                                                     ( faces -- interface )
+sleeve.dog-end face-of expose :kind dog :as dogs                                              ( faces -- interface )

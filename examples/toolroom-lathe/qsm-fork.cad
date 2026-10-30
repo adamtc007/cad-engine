@@ -1,0 +1,26 @@
+\ A QSM Mk2 selector fork (T7.5b, cad-core-030; brief §6.1.2): a shift ring Ø100 / Ø84 x 4 round the gearbox, on the two
+\ rails Ø6, 12 apart, 45 off the axis, that both forks share (two holes on two: prismatic, along the rails). Its travel
+\ is its selector's throw; that the fork moves the selector is not on the board (Law 8: no row couples two slides).
+\ Frame: x its axis (the spindle's), its foot at 0; its rail holes sketched on its top face, as the floor's are.
+library "brief.cad"                                                 ( -- )
+steel-density density                                               ( density -- )
+xy sketch profile :at 0 mm                                          ( plane -- sketch )
+  origin Ø100 mm shoulder :as foot                                  ( point2 d -- point2 )
+  4 mm journal :as rim                                              ( point2 length -- point2 )
+  Ø0 mm shoulder :as top                                            ( point2 d -- point2 )
+  origin line :as axis                                              ( point2 point2 -- )
+end-sketch                                                          ( sketch -- )
+profile revolve :about x :as ring                                   ( sketch -- solid )
+xy sketch bore-section :at 0 mm                                     ( plane -- sketch )
+  -1 mm 0 mm at Ø84 mm shoulder :as bore-mouth                      ( point2 d -- point2 )
+  6 mm journal :as bore                                             ( point2 length -- point2 )
+  Ø0 mm shoulder :as past                                           ( point2 d -- point2 )
+  -1 mm 0 mm at line :as bore-axis                                  ( point2 point2 -- )
+end-sketch                                                          ( sketch -- )
+bore-section groove :about x :as bored                              ( sketch -- solid )
+ring.top face-of sketch rail-holes :at 0 mm                         ( faces -- sketch )
+  -6 mm 45 mm at Ø6 mm circle                                       ( point2 d -- )
+  6 mm 45 mm at Ø6 mm circle                                        ( point2 d -- )
+end-sketch                                                          ( sketch -- )
+rail-holes through pocket :as railed                                ( sketch terminator -- solid )
+railed walls-of expose :kind bolt-pattern :nominal Ø6 mm :count 2 off :across 12 mm :as rails  ( faces -- interface )

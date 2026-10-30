@@ -831,30 +831,30 @@ fn the_carried_centre_of_gravity_is_swept_over_the_tilts_travel_against_the_clam
         assert!(t.not_swept.is_none(), "{t:?}");
         let m = t.carried.expect("a mass fact at each position");
         assert!(t.carried_massless.is_empty(), "{t:?}");
-        // the output body, the carrier's body and motor, the cassette (its housing, cavity cut, and the three gearbox shafts: T7.4 step 2)
-        assert!((m.kg - 33.9942).abs() < 1e-3, "{m:?}");
+        // the output body, the carrier's body and motor, the cassette (its housing, grown cavity, shafts, loose wheels, selectors and forks: T7.5b step 2)
+        assert!((m.kg - 36.0393).abs() < 1e-3, "{m:?}");
         // the clamped faces: the Huron base's footprint, 80 x 90 on footprint 2
         assert_eq!(
             t.support,
             [[760.0, 75.0], [840.0, 75.0], [840.0, 165.0], [760.0, 165.0]]
         );
-        // the turn about y moves the centre round the tilt axis (41.16 mm off it at both
-        // positions) and leaves its y: outside the polygon by 63.07 mm in -y, at both
+        // the turn about y moves the centre round the tilt axis (38.54 mm off it at both
+        // positions) and leaves its y: outside the polygon by 71.28 mm in -y, at both
         let off = (0..3)
             .filter(|k| *k != 1)
             .map(|k| (m.centre[k] - tilt.origin[k]).powi(2))
             .sum::<f64>()
             .sqrt();
-        assert!((off - 41.1612).abs() < 1e-3, "{off}");
-        assert!((m.centre[1] - 11.9327).abs() < 1e-3, "{m:?}");
+        assert!((off - 38.5381).abs() < 1e-3, "{off}");
+        assert!((m.centre[1] - 3.7186).abs() < 1e-3, "{m:?}");
         let margin = t.support_margin.unwrap();
-        assert!((margin + 63.0673).abs() < 1e-3, "{margin}");
+        assert!((margin + 71.2814).abs() < 1e-3, "{margin}");
     }
-    // radial (0 deg): the centre 41.16 out along +x of the axis; axial (90 deg): 41.16 down
+    // radial (0 deg): the centre 38.54 out along +x of the axis; axial (90 deg): 38.54 down
     let (at0, at90) = (ends[0].carried.unwrap(), ends[1].carried.unwrap());
-    assert!((at0.centre[0] - tilt.origin[0] - 41.1612).abs() < 1e-3);
+    assert!((at0.centre[0] - tilt.origin[0] - 38.5381).abs() < 1e-3);
     assert!(
-        (at90.centre[2] - tilt.origin[2] + 41.1612).abs() < 1e-3,
+        (at90.centre[2] - tilt.origin[2] + 38.5381).abs() < 1e-3,
         "{at90:?}"
     );
 }
@@ -863,7 +863,7 @@ fn the_carried_centre_of_gravity_is_swept_over_the_tilts_travel_against_the_clam
 /// touches the carrier and does not cut into it. The motor on its boss stood
 /// 110 from the receiver's axis, with the Ø120 motor body and the Ø110
 /// cassette body 5 mm into each other (10 756.3 mm3 at the made file, traced
-/// to the lens the two bodies share); the boss stands at 135 (a boss at 125 is tangent to the Huron bolt circle's hole), 20 mm clear.
+/// to the lens the two bodies share); the boss stands at 135 (a boss at 125 is tangent to the Huron bolt circle's hole), 20 mm clear of that Ø110, 5 mm clear of the re-laid Ø140 (T7.5b step 2).
 #[test]
 fn the_cassette_in_the_powered_carrier_does_not_interfere_with_it() {
     let path = Path::new("../../examples").join("toolroom-lathe/toolroom-lathe-made.cad");
@@ -977,55 +977,176 @@ fn no_toolroom_file_draws_a_hole_at_a_seven_figure_literal() {
     assert!(!lacking.contains("steel-density"));
 }
 
-/// T7.4 step 2 (brief §6.1, §6.1.2): the QSM Mk2 cassette is an assembly of
-/// its housing and three shafts, the ratio train through the gear row. The
-/// middle pair of the 3 x 3 is drawn: A 24 teeth drives B 36 on the
-/// countershaft, whose C 24 drives the spindle's D 44, module 0.8. Each mesh
-/// is verified at half the sum of the pitch circles and couples the turns by
-/// the teeth; nothing interferes (the gears are drawn at their pitch
-/// circles); every part has its density, so the cassette has a mass; the
-/// ER25 seat is a 16 degree cone of Ø33 in the spindle's end.
+/// A selector, a travel end, the rings it engages there.
+type Engaged = (String, f64, Vec<(String, String)>);
+
+/// T7.5b step 2 (cad-core-030; brief §6.1.2; A17; the dog row): the QSM
+/// cassette's gearbox drawn whole — the input's three pinions in constant
+/// mesh with three wheels loose on the countershaft, the back gear, two
+/// wheels loose on the spindle, a selector keyed in each shaft and a fork on
+/// rails for each. Every mesh and both dog mates are consistent where the
+/// tree placed them; the report names the selected train through the
+/// engaged dogs (fine 2 and the back gear); each selector's travel ends name
+/// the rings it engages there; nothing interferes at the nominal.
 #[test]
-fn the_qsm_cassettes_gearbox_is_a_ratio_train_through_the_gear_row() {
+fn the_qsm_cassettes_gearbox_is_a_ratio_train_through_its_engaged_dogs() {
     let path = Path::new("../../examples").join("toolroom-lathe/qsm-cassette.cad");
     let out = Path::new("target/engine-out/toolroom/qsm-cassette");
     let _ = std::fs::remove_dir_all(out);
     let o = build_file(&path, out);
     assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
     let a = o.assembly().expect("the cassette's facts");
-    for mesh in ["first-stage", "second-stage"] {
-        let m = a.mates.iter().find(|m| m.name == mesh).unwrap();
-        assert_eq!(m.state, "consistent", "{m:?}");
-    }
     let lines: Vec<String> = a
         .dof
         .nested
         .iter()
         .map(|l| format!("{} [{}]", l.line(), l.dof))
         .collect();
+    for m in &a.mates {
+        assert!(
+            ["consistent", "solved", "grounded"].contains(&m.state),
+            "{m:?}"
+        );
+    }
     assert_eq!(
         lines,
         [
-            "input-1 about x by -1.5 per turn of counter-1 about x [0]",
-            "counter-1 about x by -1.8333333333333333 per turn of spindle-1 about x [0]",
-            "spindle-1 about x [1]"
+            "input-1 about x [1]",
+            "counter-1 about x by 1 per turn of fine-2-wheel about x [0]",
+            "spindle-1 about x by 1 per turn of back-stage-wheel about x [0]",
+            "back-1 about x by -0.25 per turn of counter-1 about x [0]",
+            "fine-fork along the holes [1]",
+            "coarse-fork along the holes [1]",
+            "fine-1-wheel about x by -1 per turn of input-1 about x [0]",
+            "fine-2-wheel about x by -0.6216216216216216 per turn of input-1 about x [0]",
+            "fine-3-wheel about x by -0.3953488372093023 per turn of input-1 about x [0]",
+            "fine-selector along x [1]",
+            "back-stage-wheel about x by -0.9767441860465116 per turn of back-1 about x [0]",
+            "compound-wheel about x by -0.25 per turn of back-1 about x [0]",
+            "coarse-selector along x [1]",
         ]
     );
-    // the spindle turns 24 x 24 / (36 x 44) = 0.3636 per turn of the input
+    // the other selections: each selector's travel ends, the rings engaged there
+    let ends: Vec<Engaged> = a
+        .travel
+        .iter()
+        .filter(|t| t.instance.ends_with("selector"))
+        .map(|t| (t.instance.clone(), t.at, t.engaged.clone()))
+        .collect();
+    let ring = |x: &str, y: &str| vec![(x.to_owned(), y.to_owned())];
+    assert_eq!(
+        ends,
+        [
+            (
+                "fine-selector".to_owned(),
+                18.0,
+                ring("fine-selector.dogs", "fine-1-wheel.dogs")
+            ),
+            (
+                "fine-selector".to_owned(),
+                44.0,
+                ring("fine-selector.dogs", "fine-3-wheel.dogs")
+            ),
+            (
+                "coarse-selector".to_owned(),
+                -1.0,
+                ring("coarse-selector.dogs", "counter-1.direct-dogs")
+            ),
+            (
+                "coarse-selector".to_owned(),
+                14.0,
+                ring("coarse-selector.dogs", "compound-wheel.dogs")
+            ),
+        ]
+    );
     assert!(
         a.interference.iter().all(|i| !i.interferes),
         "{:?}",
         a.interference
+            .iter()
+            .filter(|i| i.interferes)
+            .collect::<Vec<_>>()
     );
-    assert!(a.massless.is_empty(), "{:?}", a.massless);
-    let m = a.mass.expect("a mass at the stated density");
-    assert!(m.kg > 5.0 && m.kg < 15.0, "{m:?}");
-    let seat = o
-        .interfaces()
-        .iter()
-        .find(|i| i.name == "er25-seat")
-        .expect("the ER25 seat offered outward");
-    assert_eq!(seat.kind, "taper");
+}
+
+/// T7.5b step 2 (cad-core-030): each of the nine ratios selected by its dog
+/// mates — the two selectors placed at their engagements and the two dog
+/// mates written — and read from the train the report names: the spindle's
+/// turn per turn of the input, the product of the lines from the spindle
+/// back to the input. Each within 4 % of the brief's 1.6 progression from
+/// 4,000 rpm (§6.1.2), checked against the A17 lets' arithmetic.
+#[test]
+fn each_of_the_nine_ratios_is_selected_by_its_dogs_and_read_from_the_train() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/toolroom-lathe");
+    let source = std::fs::read_to_string(dir.join("qsm-cassette.cad")).unwrap();
+    // the cassette without its sheet or its travels: the selection alone
+    let body: String = source
+        .lines()
+        .take_while(|l| !l.starts_with("\\ The sheet"))
+        .filter(|l| !l.contains(" place ") && !l.contains("-selected "))
+        .map(|l| format!("{l}\n"))
+        .collect();
+    let fine = [
+        ("18", "fine-1-wheel"),
+        ("32", "fine-2-wheel"),
+        ("44", "fine-3-wheel"),
+    ];
+    let coarse = [
+        ("-1", "counter-1.direct-dogs"),
+        ("2", "back-stage-wheel.dogs"),
+        ("14", "compound-wheel.dogs"),
+    ];
+    let mut nine = Vec::new();
+    for (f_at, f_wheel) in fine {
+        for (c_at, c_ring) in coarse {
+            let name = format!("nine-{f_at}-{c_at}");
+            let at = |shaft_from: f64, along: &str| shaft_from + along.parse::<f64>().unwrap();
+            let src = format!(
+                "{body}fine-selector place :at {} mm 0 mm 0 mm\ncoarse-selector place :at {} mm 0 mm 0 mm\nfine-selector.dogs {f_wheel}.dogs mate :as fine-selected\ncoarse-selector.dogs {c_ring} mate :as coarse-selected\n",
+                at(40.0, f_at),
+                at(105.0, c_at),
+            );
+            let file = dir.join(format!("zz-{name}.cad"));
+            std::fs::write(&file, src).unwrap();
+            let out = Path::new("target/engine-out/toolroom/nine").join(&name);
+            let o = build_file(&file, &out);
+            let _ = std::fs::remove_file(&file);
+            assert!(o.failures().is_empty(), "{name}: {:?}", o.failures());
+            let a = o.assembly().unwrap();
+            // the spindle's turn per turn of the input, line by line
+            let mut body_at = "spindle-1".to_owned();
+            let mut by = 1.0;
+            while body_at != "input-1" {
+                let l = a
+                    .dof
+                    .nested
+                    .iter()
+                    .find(|l| l.body == body_at)
+                    .unwrap_or_else(|| panic!("{name}: {body_at}"));
+                let d = l
+                    .driven
+                    .as_ref()
+                    .unwrap_or_else(|| panic!("{name}: {}", l.line()));
+                by *= d.by.parse::<f64>().unwrap();
+                body_at = d.driver.clone();
+            }
+            nine.push(1.0 / by.abs());
+        }
+    }
+    nine.sort_by(f64::total_cmp);
+    let brief = [
+        4000.0, 2500.0, 1600.0, 1000.0, 630.0, 400.0, 250.0, 160.0, 100.0,
+    ];
+    for (r, rpm) in nine.iter().zip(brief) {
+        let at = 4000.0 / r;
+        assert!((at / rpm - 1.0).abs() < 0.04, "{at} for {rpm}: {nine:?}");
+    }
+    let want = [
+        1.0, 1.6087, 2.5294, 4.0952, 6.5880, 10.3585, 16.0, 25.7391, 40.4706,
+    ];
+    for (r, w) in nine.iter().zip(want) {
+        assert!((r - w).abs() < 1e-4, "{nine:?}");
+    }
 }
 
 /// T7.4 step 3 (brief §5.8, §6.2.2): the QSM and the two grinders are
@@ -1047,7 +1168,7 @@ fn the_cassettes_are_variants_of_the_machine_each_resolving_to_the_common_tcp() 
             "huron",
             "qsm-1",
             &["qsm-tcp"][..],
-            "by -1.5 per turn of qsm-1's counter-1",
+            "by -0.25 per turn of qsm-1's counter-1",
         ),
         (
             "large-wheel-grinder",
@@ -1221,58 +1342,60 @@ fn the_whole_machines_mass_and_the_margins_are_numbers_per_position() {
     assert_ne!(o.status(), Status::Failed, "{:?}", o.failures());
     // T7.5 step 5: each whole 0.5505 kg more, the two Babbitt shells less
     // the headstock's bore grown from Ø60 to their Ø76 backs
+    // T7.5b step 2: the QSM cassette re-laid; the two-plane tilt's margin now
+    // differs between its ends
     // (variant, whole kg, Z1's kg and margins at 300 and 900, the tilt (what
-    // turns, its kg and margin at both ends; none in direct-mount), Z2's kg and
+    // turns, its kg and margins at 0 and 90; none in direct-mount), Z2's kg and
     // margins at 600 and 950)
     type Row = (
         &'static str,
         f64,
         (f64, f64, f64),
-        Option<(&'static str, f64, f64)>,
+        Option<(&'static str, f64, f64, f64)>,
         (f64, f64, f64),
     );
     let z2 = (35.4200, 39.4844, 20.0699);
     let want: [Row; 6] = [
         (
             "huron",
-            380.8786,
-            (137.1747, 77.5739, 44.2919),
-            Some(("huron-output-1", 33.9942, -63.0673)),
+            382.9237,
+            (139.2198, 74.3274, 41.0454),
+            Some(("huron-output-1", 36.0393, -71.2814, -71.2814)),
             z2,
         ),
         (
             "two-plane",
-            412.6592,
-            (168.9553, 66.8312, 33.5492),
-            Some(("huron-swivel-1", 65.7748, -49.7905)),
+            414.7042,
+            (171.0004, 65.9265, 32.6445),
+            Some(("huron-swivel-1", 67.8199, -56.0543, -49.9496)),
             z2,
         ),
         (
             "direct-mount",
-            370.4915,
-            (126.7876, 76.3878, 43.1058),
+            372.5366,
+            (128.8327, 76.3467, 43.0647),
             None,
             z2,
         ),
         (
             "die-head",
-            380.5340,
-            (137.1747, 77.5739, 44.2919),
-            Some(("huron-output-1", 33.9942, -63.0673)),
+            382.5791,
+            (139.2198, 74.3274, 41.0454),
+            Some(("huron-output-1", 36.0393, -71.2814, -71.2814)),
             (35.0754, 39.0943, 19.6798),
         ),
         (
             "large-wheel-grinder",
             384.7202,
             (141.0163, 72.0128, 38.7308),
-            Some(("huron-output-1", 37.8358, -76.0115)),
+            Some(("huron-output-1", 37.8358, -76.0115, -76.0115)),
             z2,
         ),
         (
             "small-tool-grinder",
             382.0351,
             (138.3312, 76.5420, 43.2600),
-            Some(("huron-output-1", 35.1507, -64.5898)),
+            Some(("huron-output-1", 35.1507, -64.5898, -64.5898)),
             z2,
         ),
     ];
@@ -1314,8 +1437,8 @@ fn the_whole_machines_mass_and_the_margins_are_numbers_per_position() {
                 [(600.0, z2_near), (950.0, z2_far)],
             ),
         ];
-        if let Some((who, kg, margin)) = tilt {
-            swept.push((who, kg, [(0.0, margin), (90.0, margin)]));
+        if let Some((who, kg, at_0, at_90)) = tilt {
+            swept.push((who, kg, [(0.0, at_0), (90.0, at_90)]));
         }
         for (who, kg, ends) in swept {
             for (x, margin) in ends {
@@ -1337,12 +1460,12 @@ fn the_whole_machines_mass_and_the_margins_are_numbers_per_position() {
             .map(|p| p.kind.message())
             .collect();
         assert!(v.problems().iter().all(|p| !p.is_error()), "{name}");
-        let Some((who, _, margin)) = tilt else {
+        let Some((who, _, at_0, at_90)) = tilt else {
             assert!(warned.is_empty(), "{name}: {warned:?}");
             continue;
         };
         assert_eq!(warned.len(), 2, "{name}: {warned:?}");
-        for (w, deg) in warned.iter().zip(["0", "90"]) {
+        for (w, (deg, margin)) in warned.iter().zip([("0", at_0), ("90", at_90)]) {
             assert!(
                 w.contains(&format!("`{who}`"))
                     && w.contains(&format!("at {deg} deg of its travel"))
@@ -1368,12 +1491,7 @@ fn the_cassettes_and_the_rear_carriage_have_their_sheets() {
     for (file, balloons) in [
         (
             "qsm-cassette.cad",
-            &[
-                "housing-balloon-0",
-                "input-balloon-1",
-                "counter-balloon-2",
-                "spindle-balloon-3",
-            ][..],
+            &["housing-balloon-0", "spindle-balloon-1"][..],
         ),
         ("large-wheel-cassette.cad", grinder),
         ("small-tool-cassette.cad", grinder),
@@ -1439,9 +1557,19 @@ fn the_machine_whole_is_six_configurations_naming_the_briefs_freedoms() {
         "table-1 about z, locked at 0 deg [0]",
     ];
     let qsm = [
-        "qsm-1's input-1 about x by -1.5 per turn of qsm-1's counter-1 about x [0]",
-        "qsm-1's counter-1 about x by -1.8333333333333333 per turn of qsm-1's spindle-1 about x [0]",
-        "qsm-1's spindle-1 about x [1]",
+        "qsm-1's input-1 about x [1]",
+        "qsm-1's counter-1 about x by 1 per turn of qsm-1's fine-2-wheel about x [0]",
+        "qsm-1's spindle-1 about x by 1 per turn of qsm-1's back-stage-wheel about x [0]",
+        "qsm-1's back-1 about x by -0.25 per turn of qsm-1's counter-1 about x [0]",
+        "qsm-1's fine-fork along the holes [1]",
+        "qsm-1's coarse-fork along the holes [1]",
+        "qsm-1's fine-1-wheel about x by -1 per turn of qsm-1's input-1 about x [0]",
+        "qsm-1's fine-2-wheel about x by -0.6216216216216216 per turn of qsm-1's input-1 about x [0]",
+        "qsm-1's fine-3-wheel about x by -0.3953488372093023 per turn of qsm-1's input-1 about x [0]",
+        "qsm-1's fine-selector along x [1]",
+        "qsm-1's back-stage-wheel about x by -0.9767441860465116 per turn of qsm-1's back-1 about x [0]",
+        "qsm-1's compound-wheel about x by -0.25 per turn of qsm-1's back-1 about x [0]",
+        "qsm-1's coarse-selector along x [1]",
     ];
     let tilt = ["huron-output-1 about y, locked at 0 deg [0]"];
     let two = [
@@ -1517,7 +1645,7 @@ fn the_machine_whole_is_six_configurations_naming_the_briefs_freedoms() {
     );
     assert_eq!(
         hit("two-plane", "qsm-1", "rear-cassette-1"),
-        Some(15087.9325)
+        Some(30761.072)
     );
     assert_eq!(
         hit("two-plane", "radford-1", "huron-swivel-1"),
