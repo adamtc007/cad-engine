@@ -241,3 +241,7 @@ Deviations 1–8 accepted. 1: my wording (`M4` is not a thread; `M4x0.7` is) —
 6. **OQ6: at an exit, check-item runs warm and the exit's own stages run cold** — the cold proof is conformance `--repeat 3 --gui` and the volume build, which rebuild from source; a cold check-all (2822 s) proves the same thing a second time. AGENTS rule 3 amended (this commit). An exit is then ~50 minutes, not 103.
 7. **Exit rows carried to T8** as the receipt writes them: the fork–sleeve pin; sheet-copy / `import` carrying placements (a word); marks placed by the board; a detail view; a neutral position (the owner's). **T8 opens on the owner's rulings:** OQ1 (the nine words), the brief v0.4, the tag v0.3.0. **Fusion T5.4/T5.5 un-parked** on this receipt.
 
+## Owner ruling on cad-core-031 OQ1 (2026-10-30, Adam: "agreed")
+
+**The nine zero-use words are removed at T8.0:** `blank`; `fuse`, `cut`, `common`; `up-to`; `axis-through`; `ridges-of`, `fillet-of`; `smallest`, `from`; `view`. Lexicon 88 → 79. Each is a line-level pack edit with its code path, reversible when a part needs it, with that part as its test. Appendix F and G regenerated; Law 8 table rows struck, not rewritten. T8 opens: `EOP-DISPATCH-CAD-T8_v0.1.md`.
+
