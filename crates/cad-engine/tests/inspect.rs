@@ -24,7 +24,15 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 fn facts(file: &str) -> BTreeMap<String, String> {
-    let out = PathBuf::from("target/inspect-out").join(file.trim_end_matches(".cad"));
+    // a directory of its own per test: with the run cache off (a tranche exit) two tests
+    // building one example at once must not write into the same documents
+    let test = std::thread::current()
+        .name()
+        .unwrap_or("test")
+        .replace("::", "-");
+    let out = PathBuf::from("target/inspect-out")
+        .join(test)
+        .join(file.trim_end_matches(".cad"));
     let o = build_file_with(
         &Path::new("../../examples").join(file),
         &Persistent::new(),
