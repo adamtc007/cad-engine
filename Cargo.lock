@@ -96,6 +96,7 @@ version = "0.2.0"
 dependencies = [
  "cad-board",
  "cad-inspect",
+ "cad-lower",
  "cad-vocab",
  "serde_json",
 ]

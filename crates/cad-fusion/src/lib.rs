@@ -24,12 +24,14 @@
     )
 )]
 
+mod emit;
 mod oracle;
 mod reply;
 mod worker;
 
 pub mod api {
-    //! The worker, the add-in's reply, and the Fusion oracle.
+    //! The worker, the add-in's reply, the emitter and the Fusion oracle.
+    pub use crate::emit::{Unemittable, body_script};
     pub use crate::oracle::{Fusion, spike_script};
     pub use crate::reply::{Reply, ScriptError};
     pub use crate::worker::{FusionError, Worker, port_file};

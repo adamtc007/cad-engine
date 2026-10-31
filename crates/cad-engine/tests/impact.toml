@@ -34,7 +34,7 @@ dependents = ["cad-engine", "cad-fusion", "cad-mcp"]
 [crates."cad-lower"]
 dir = "crates/cad-lower"
 pure = true
-dependents = ["cad-engine", "cad-freecad"]
+dependents = ["cad-engine", "cad-freecad", "cad-fusion"]
 
 [crates."cad-mcp"]
 dir = "crates/cad-mcp"

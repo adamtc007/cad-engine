@@ -7,7 +7,7 @@ board-core 167 # cad-core-003 step 3: Entry::collapsed and Entry::scoped, a use 
 cad-board 357 # cad-core-033-R1 (T8.1): Board::operands gone with the boolean (FeatureKind::Boolean, SolidOp, Meeting, RefExpr::Made/RidgesOf/DressedBy)
 cad-engine 65 # cad-core-027-R4 step 3: Outcome::mass, the part's mass and centre at its density, an assembly's the sum through its instances (`density`)
 cad-freecad 18 # cad-core-007 step 1: kernel_version, the substrate probe's version, which names a conformance report when no build reached the kernel (cad-core-006 ruling 7)
-cad-fusion 14 # cad-core-011 step 3: the crate is new: the worker (new, send, resent, port_file), the reply's seven readers, the Fusion oracle stub (new, reply) and spike_script
+cad-fusion 16 # cad-core-034-R3: the emitter: body_script and Unemittable's object
 cad-inspect 3 # cad-core-011 step 0: inspect_solids, each solid of a file by its name (one a step, cad-core-010 ruling 1)
 cad-lower 8 # cad-core-029-R5: options_table, an options table's cells from the engine's rows (each configuration's facts)
 cad-mcp 14 # cad-core-029 step 1: the inspect tool (its attr) and `cad-mcp inspect`, a STEP file read by cad-inspect

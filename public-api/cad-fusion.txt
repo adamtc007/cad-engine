@@ -52,10 +52,24 @@ impl core::cmp::PartialEq for cad_fusion::api::Reply
 pub fn cad_fusion::api::Reply::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_fusion::api::Reply
 pub fn cad_fusion::api::Reply::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_fusion::api::Unemittable
+impl cad_fusion::api::Unemittable
+pub fn cad_fusion::api::Unemittable::object(&self) -> &str
+impl core::clone::Clone for cad_fusion::api::Unemittable
+pub fn cad_fusion::api::Unemittable::clone(&self) -> Self
+impl core::cmp::Eq for cad_fusion::api::Unemittable
+impl core::cmp::PartialEq for cad_fusion::api::Unemittable
+pub fn cad_fusion::api::Unemittable::eq(&self, &Self) -> bool
+impl core::error::Error for cad_fusion::api::Unemittable
+impl core::fmt::Debug for cad_fusion::api::Unemittable
+pub fn cad_fusion::api::Unemittable::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for cad_fusion::api::Unemittable
+pub fn cad_fusion::api::Unemittable::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_fusion::api::Worker
 impl cad_fusion::api::Worker
 pub fn cad_fusion::api::Worker::new(impl core::convert::Into<std::path::PathBuf>) -> cad_fusion::api::Worker
 pub fn cad_fusion::api::Worker::resent(&self) -> u32
 pub fn cad_fusion::api::Worker::send(&mut self, &str, core::time::Duration) -> core::result::Result<cad_fusion::api::Reply, cad_fusion::api::FusionError>
+pub fn cad_fusion::api::body_script(&cad_lower::model::Body, &std::path::Path) -> core::result::Result<alloc::string::String, cad_fusion::api::Unemittable>
 pub fn cad_fusion::api::port_file() -> std::path::PathBuf
 pub fn cad_fusion::api::spike_script() -> &'static str
