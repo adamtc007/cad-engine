@@ -11,6 +11,8 @@
 //! (a JSON object with an id) gets one answer, an error for every malformed
 //! one, carrying its id (JSON-RPC 2.0 section 5; cad-core-035 ruling 1: only an
 //! id that cannot be read is null, and a null-id line answers no request); a
+//! request whose id cannot be read (`1.5`, `true`, an object, an array) is
+//! `-32600` with a null id, from the transport (cad-core-035-R1 ruling 1); a
 //! line that is not JSON at all, or nests past the reader's limit, gets no
 //! answer (the transport drops it, where JSON-RPC asks for -32700; as rmcp's
 //! does, cad-asm-007 ruling 4). A path outside the project is an
@@ -419,6 +421,22 @@ fn mutate(rng: &mut Rng, t: &[u8]) -> Vec<u8> {
     // a mutation may not end the line early: the frame is one line
     m.retain(|b| *b != b'\n');
     m
+}
+
+#[test]
+fn a_request_whose_id_cannot_be_read_is_answered_with_a_null_id() {
+    let dir = std::env::temp_dir().join(format!("cad-mcp-protocol-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut s = Server::start(&dir);
+    for id in ["1.5", "true", "{}", "[1]"] {
+        s.send(format!(r#"{{"jsonrpc":"2.0","id":{id},"method":"tools/list"}}"#).as_bytes());
+        let (answer, others) = s.until(&Value::Null);
+        assert!(others.is_empty(), "id {id}: {others:?}");
+        let answer = answer.unwrap_or_else(|| panic!("id {id} had no answer"));
+        assert_eq!(answer["error"]["code"], json!(-32600), "id {id}: {answer}");
+    }
+    let _ = s.child.kill();
+    let _ = s.child.wait();
 }
 
 #[test]

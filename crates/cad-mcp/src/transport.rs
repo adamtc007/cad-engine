@@ -148,6 +148,9 @@ fn taken(line: &[u8]) -> Line {
     if line.is_empty() {
         return Line::Dropped;
     }
+    if id_cannot_be_read(line) {
+        return Line::NoMessage(None);
+    }
     let mut framed = BytesMut::from(line);
     framed.extend_from_slice(b"\n");
     match JsonRpcMessageCodec::<RxJsonRpcMessage<RoleServer>>::default().decode(&mut framed) {
@@ -161,10 +164,26 @@ fn taken(line: &[u8]) -> Line {
     }
 }
 
+/// The line as JSON, if it is.
+fn json(line: &[u8]) -> Option<Value> {
+    let line = line.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(line);
+    serde_json::from_slice(line).ok()
+}
+
+/// Whether the line's id is one no answer could carry (`1.5`, `true`, an
+/// object, an array, a number past rmcp's i64). rmcp's decoder takes such a
+/// request as a message with no id, which the service never answers, so it
+/// stops here (cad-core-035-R1 ruling 1: every request gets an answer).
+fn id_cannot_be_read(line: &[u8]) -> bool {
+    json(line)
+        .as_ref()
+        .and_then(|value| value.get("id"))
+        .is_some_and(|id| !id.is_null() && !id.is_string() && id.as_i64().is_none())
+}
+
 /// The id of a line that is JSON, if it is one JSON-RPC allows here.
 fn request_id(line: &[u8]) -> Option<RequestId> {
-    let line = line.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(line);
-    let value: Value = serde_json::from_slice(line).ok()?;
+    let value = json(line)?;
     let id = value.get("id")?;
     id.as_i64()
         .map(NumberOrString::Number)
@@ -329,6 +348,21 @@ mod tests {
         let ids: Vec<_> = answered.iter().map(|v| v["id"].clone()).collect();
         assert_eq!(ids, [json!("a"), json!(8), Value::Null, Value::Null]);
         assert!(answered.iter().all(|v| v["error"]["code"] == json!(-32600)));
+    }
+
+    #[tokio::test]
+    async fn a_request_whose_id_cannot_be_read_is_answered_with_a_null_id() {
+        for id in ["1.5", "true", "{}", "[1]", "9223372036854775808"] {
+            let line = format!("{{\"jsonrpc\":\"2.0\",\"id\":{id},\"method\":\"tools/list\"}}\n");
+            let (received, answered) = fed(line.as_bytes()).await;
+            assert!(
+                received.is_empty(),
+                "id {id} reached the service: {received:?}"
+            );
+            assert_eq!(answered.len(), 1, "id {id}: {answered:?}");
+            assert_eq!(answered[0]["id"], Value::Null, "id {id}");
+            assert_eq!(answered[0]["error"]["code"], json!(-32600), "id {id}");
+        }
     }
 
     #[tokio::test]
