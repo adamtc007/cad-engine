@@ -12,10 +12,10 @@ use cad_board::api::{
     select::{Datum, DatumId, RefId, Resolution, shapes_read},
     shape::Topology,
 };
-use cad_freecad::api::{
-    Frame, counts, datum_frame, dimension_value, frame, topology, view_geometry,
+use cad_lower::api::kernel::{
+    Frame, Report as KernelReport, RunError, counts, datum_frame, dimension_value, frame, topology,
+    view_geometry,
 };
-use cad_lower::api::kernel::{Report as KernelReport, RunError};
 use cad_lower::api::{
     lower::{lower_prefix, object_name},
     part::{Body, Feature},

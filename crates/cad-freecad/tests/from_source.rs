@@ -17,7 +17,8 @@ use cad_board::api::{
     board::{Facts, FeatureState},
     ledger::Euler,
 };
-use cad_freecad::api::{Report, counts, run};
+use cad_freecad::api::{Report, run};
+use cad_lower::api::kernel::counts;
 use cad_lower::api::{lower::lower, part::Body};
 use cad_vocab::api::{check::check, lexicon::Lexicon};
 use std::f64::consts::PI;

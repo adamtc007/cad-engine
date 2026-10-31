@@ -16,24 +16,18 @@
     )
 )]
 
-mod counts;
 mod emit;
 mod kernel;
 mod picture;
 mod run;
 mod substrate;
-mod topology;
 mod worker;
 
 pub mod api {
-    pub use crate::counts::{Counts, counts};
     pub use crate::emit::body_to_python;
     pub use crate::kernel::{Headless, Persistent};
     pub use crate::picture::{Picture, Rendered, render_png};
     pub use crate::run::{Report, RunError, render, render_assembly, run, run_assembly};
     pub use crate::substrate::{Substrate, kernel_version, substrate};
-    pub use crate::topology::{
-        Frame, datum_frame, dimension_value, frame, topology, view_geometry,
-    };
     pub use crate::worker::Session;
 }

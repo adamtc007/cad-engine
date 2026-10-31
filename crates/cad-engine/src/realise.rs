@@ -13,8 +13,7 @@ use cad_board::api::{
     core::{Cursor, Key, Oracle, Order, Realised, Schema, Validity},
     ledger::Euler,
 };
-use cad_freecad::api::counts;
-use cad_lower::api::kernel::{Report as KernelReport, RunError};
+use cad_lower::api::kernel::{Report as KernelReport, RunError, counts};
 use cad_lower::api::part::Body;
 
 use cad_lower::api::kernel::Kernel;

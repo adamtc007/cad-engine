@@ -1,7 +1,7 @@
 //! The topology counts the kernel reports for a feature: the facts the board's
 //! predictions are checked against (V&S laws 6 and 9).
 
-use crate::run::Report;
+use crate::kernel::Report;
 
 /// Counts of the shape a feature leaves, as the kernel reports them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

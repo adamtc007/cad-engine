@@ -10,6 +10,7 @@ use crate::assembly::Assembly;
 use crate::model::Body;
 
 /// Facts reported back by the kernel, keyed as emitted (`body.volume`, ...).
+/// See [`Kernel`]: the keys are the contract.
 pub type Report = BTreeMap<String, String>;
 
 /// Why a kernel gave no report.
@@ -54,6 +55,28 @@ impl std::fmt::Display for RunError {
 
 impl std::error::Error for RunError {}
 
+/// A substrate, as the loop asks it: **the report's keys are the contract**
+/// (T5 rulings on cad-core-034-R5, ruling 2). The loop and the parsers beside
+/// this trait (`counts`, `frame`, `datum_frame`, `topology`, `view_geometry`,
+/// `dimension_value`) read a report by these keys and no other; a kernel's
+/// script prints them, lengths in millimetres, whatever its own units. A key
+/// a kernel cannot say truly it does not print, and the loop says what that
+/// costs: nothing is translated on the way back.
+///
+/// - `sketch.<object>.{solve,fully_constrained,dof,frame}`: `solve` 0 where the
+///   kernel's solver took the sketch; `frame` is `origin|x|y`.
+/// - `datum.<object>.frame`, as a sketch's.
+/// - `feature.<object>.{state,vertices,edges,faces,wires,shells,solids,valid}`:
+///   `state` is `ok` where the kernel holds nothing against the feature.
+/// - `body.{valid,solids,volume,bbox,bounds,coms}`: `bbox` is the three
+///   lengths, `bounds` the least corner then the greatest, `coms` each solid's
+///   `volume:x,y,z`, joined by `;`.
+/// - `kernel.version`, and `kernel.*` and `substrate.*` of what the run stood on.
+/// - `topo.<object>.{Face,Edge,Vertex}<n>` and `tool.<object>.Face<n>`, one
+///   line an element, as `topology` reads them. Its origin and history fields
+///   are the element map of the first substrate; another's are T5.4a box (iv).
+/// - `view.*`, `own.*`, `dim.*`, `mark.*`, `drawing.*`: a drawing's, where the
+///   kernel `draws`.
 pub trait Kernel {
     fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError>;
 

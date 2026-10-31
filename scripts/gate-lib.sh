@@ -14,7 +14,7 @@ GATE_PROFILE=test-release
 # is built, so it keeps the store warm. The run kept there is also checked against the installed
 # FreeCAD's schema (version and pins). check-exit sets CAD_RUN_CACHE=off and so runs every build.
 run_cache_salt_files() {
-  { find crates/cad-lower/src -type f
+  { find crates/cad-lower/src -type f ! -name kernel.rs ! -name counts.rs ! -name topology.rs
     printf '%s\n' crates/cad-freecad/src/{emit,run,worker,substrate}.rs
     find crates/cad-vocab/src/pack -name '*.dsl' -type f
     find substrate -maxdepth 1 -type f; } | LC_ALL=C sort

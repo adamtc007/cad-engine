@@ -384,6 +384,34 @@ impl core::fmt::Debug for cad_lower::api::kernel::RunError
 pub fn cad_lower::api::kernel::RunError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::fmt::Display for cad_lower::api::kernel::RunError
 pub fn cad_lower::api::kernel::RunError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_lower::api::kernel::Counts
+pub cad_lower::api::kernel::Counts::edges: u32
+pub cad_lower::api::kernel::Counts::faces: u32
+pub cad_lower::api::kernel::Counts::shells: u32
+pub cad_lower::api::kernel::Counts::solids: u32
+pub cad_lower::api::kernel::Counts::vertices: u32
+pub cad_lower::api::kernel::Counts::wires: u32
+impl cad_lower::api::kernel::Counts
+pub fn cad_lower::api::kernel::Counts::genus(self) -> core::option::Option<u32>
+impl core::clone::Clone for cad_lower::api::kernel::Counts
+pub fn cad_lower::api::kernel::Counts::clone(&self) -> Self
+impl core::cmp::Eq for cad_lower::api::kernel::Counts
+impl core::cmp::PartialEq for cad_lower::api::kernel::Counts
+pub fn cad_lower::api::kernel::Counts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::kernel::Counts
+pub fn cad_lower::api::kernel::Counts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_lower::api::kernel::Counts
+pub struct cad_lower::api::kernel::Frame
+pub cad_lower::api::kernel::Frame::origin: cad_board::topology::Vec3
+pub cad_lower::api::kernel::Frame::x: cad_board::topology::Vec3
+pub cad_lower::api::kernel::Frame::y: cad_board::topology::Vec3
+impl core::clone::Clone for cad_lower::api::kernel::Frame
+pub fn cad_lower::api::kernel::Frame::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::kernel::Frame
+pub fn cad_lower::api::kernel::Frame::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::kernel::Frame
+pub fn cad_lower::api::kernel::Frame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_lower::api::kernel::Frame
 pub trait cad_lower::api::kernel::Kernel
 pub fn cad_lower::api::kernel::Kernel::draws(&self) -> bool
 pub fn cad_lower::api::kernel::Kernel::keeps_runs(&self) -> bool
@@ -391,6 +419,12 @@ pub fn cad_lower::api::kernel::Kernel::render(&self, &cad_lower::api::part::Body
 pub fn cad_lower::api::kernel::Kernel::render_assembly(&self, &cad_lower::api::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_lower::api::kernel::Report, cad_lower::api::kernel::RunError>
 pub fn cad_lower::api::kernel::Kernel::run(&self, &cad_lower::api::part::Body, &std::path::Path) -> core::result::Result<cad_lower::api::kernel::Report, cad_lower::api::kernel::RunError>
 pub fn cad_lower::api::kernel::Kernel::run_assembly(&self, &cad_lower::api::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_lower::api::kernel::Report, cad_lower::api::kernel::RunError>
+pub fn cad_lower::api::kernel::counts(&cad_lower::api::kernel::Report, &str) -> core::option::Option<cad_lower::api::kernel::Counts>
+pub fn cad_lower::api::kernel::datum_frame(&cad_lower::api::kernel::Report, &str) -> core::option::Option<cad_lower::api::kernel::Frame>
+pub fn cad_lower::api::kernel::dimension_value(&cad_lower::api::kernel::Report, &str) -> core::option::Option<f64>
+pub fn cad_lower::api::kernel::frame(&cad_lower::api::kernel::Report, &str) -> core::option::Option<cad_lower::api::kernel::Frame>
+pub fn cad_lower::api::kernel::topology(&cad_lower::api::kernel::Report, &[(alloc::string::String, alloc::string::String)]) -> cad_board::topology::Topology
+pub fn cad_lower::api::kernel::view_geometry(&cad_lower::api::kernel::Report, &str) -> core::option::Option<cad_board::drawing::in_view::ViewGeometry>
 pub type cad_lower::api::kernel::Report = alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>
 pub mod cad_lower::api::lower
 pub enum cad_lower::api::lower::LowerError

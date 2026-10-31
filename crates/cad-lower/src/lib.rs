@@ -18,9 +18,11 @@
 )]
 
 mod assembly;
+mod counts;
 mod kernel;
 mod lower;
 mod model;
+mod topology;
 
 pub mod api {
     //! The lowering's surface, grouped by layer (AGENTS rule 14, clusters):
@@ -55,9 +57,14 @@ pub mod api {
         };
     }
 
-    /// The executor as the build's loop sees it, and what it speaks.
+    /// The executor as the build's loop sees it, what it speaks, and how its
+    /// report is read.
     pub mod kernel {
+        pub use crate::counts::{Counts, counts};
         pub use crate::kernel::{Kernel, Report, RunError};
+        pub use crate::topology::{
+            Frame, datum_frame, dimension_value, frame, topology, view_geometry,
+        };
     }
 
     /// The board lowered to the document model.

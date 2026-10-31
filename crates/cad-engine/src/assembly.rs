@@ -30,11 +30,11 @@ use cad_board::api::{
     select::Resolution,
     shape::Curve,
 };
-use cad_freecad::api::{dimension_value, view_geometry};
 use cad_lower::api::assembly::{
     Assembly, BODY, CONTAINER, LinkTarget, PartDocument, lower_assembly,
 };
 use cad_lower::api::kernel::{Report, RunError};
+use cad_lower::api::kernel::{dimension_value, view_geometry};
 use cad_vocab::api::{
     check::{
         Offers, Parts, Problem, ProblemKind, Report as Checked, Views, check, check_assembly,

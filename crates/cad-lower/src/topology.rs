@@ -16,7 +16,7 @@ use cad_board::api::{
     },
 };
 
-use crate::run::Report;
+use crate::kernel::Report;
 
 fn vec3(s: &str) -> Option<Vec3> {
     let mut it = s.split(',').map(|x| x.parse::<f64>());
@@ -87,7 +87,7 @@ fn swept(text: &str, objects: &[(String, String)]) -> Option<Swept> {
             _ => return None,
         },
     };
-    // FreeCAD 1.1.4 writes a face generated from an edge (`;:G;`) with the
+    // The pinned kernel writes a face generated from an edge (`;:G;`) with the
     // element's index in decimal digits read back as hexadecimal: element 10
     // is `g16`, 12 `g18` (found on the spindle, cad-core-002); a corner's is
     // as written. Undone here, the mapping's to know (Law 13); a decode
@@ -580,7 +580,7 @@ mod tests {
 
     #[test]
     fn a_cylinder_whose_normal_faces_its_axis_is_a_holes_wall() {
-        // FreeCAD 1.1.4 on a Ø40 bore: the normal at (80, 40, 0) is -x, toward the axis at x = 60
+        // the pinned kernel on a Ø40 bore: the normal at (80, 40, 0) is -x, toward the axis at x = 60
         let bore = "Cylinder|-1.0,-0.0,-0.0|60.0,40.0,30.0|60.0,40.0,30.0|7539.8|0.0,0.0,1.0|20.0|60.0,40.0,60.0|80.0,40.0,0.0|#23:1;:M;CUT;:H-c66:7,F";
         let shaft = "Cylinder|1.0,0.0,0.0|0.0,0.0,15.0|0.0,0.0,15.0|1884.9|0.0,0.0,1.0|10.0|0.0,0.0,0.0|10.0,0.0,0.0|#1:1;:H1,F";
         assert!(face("Face7", bore, &[]).unwrap().inward);

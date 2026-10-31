@@ -115,7 +115,7 @@ pub cad_engine::api::outcome::Failure::Sketch::label: alloc::string::String
 pub cad_engine::api::outcome::Failure::Sketch::solve: alloc::string::String
 pub cad_engine::api::outcome::Failure::SubstrateDrift(alloc::vec::Vec<alloc::string::String>)
 pub cad_engine::api::outcome::Failure::Unbalanced
-pub cad_engine::api::outcome::Failure::Unbalanced::counts: cad_freecad::counts::Counts
+pub cad_engine::api::outcome::Failure::Unbalanced::counts: cad_lower::counts::Counts
 pub cad_engine::api::outcome::Failure::Unbalanced::label: alloc::string::String
 pub cad_engine::api::outcome::Failure::Unsettled(alloc::vec::Vec<alloc::string::String>)
 impl core::clone::Clone for cad_engine::api::outcome::Failure

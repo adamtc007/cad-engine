@@ -9,7 +9,7 @@ use cad_board::api::{
     select::{RefId, Resolution},
     shape::{ElementName, Topology},
 };
-use cad_freecad::api::Counts;
+use cad_lower::api::kernel::Counts;
 use cad_lower::api::lower::LowerError;
 use cad_vocab::api::check::{ErroredSketch, Problem, QueryItem};
 
