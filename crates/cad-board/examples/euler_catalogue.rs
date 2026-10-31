@@ -694,10 +694,10 @@ fn main() {
             verified,
         );
     }
-    // the same circles under a profile with no seams: written out, unverified
+    // the same circles under a profile with no seams: written out, a row verified when measured
     println!();
     println!(
-        "The kernel profile (ruled 2026-10-22, receipt cad-core-001): the entries above assume {}; the board predicts with it. Under a profile with {} the same features would count as below, an edge fewer and a loop more for each cylinder wall (a prism counts alike under both). Written out from the board's own delta functions (`postcondition_on`); not verified on a kernel.",
+        "The kernel profile (ruled 2026-10-22, receipt cad-core-001): the entries above assume {}; the board predicts with it. Under a profile with {} the same features would count as below, an edge fewer and a loop more for each cylinder wall (a prism counts alike under both). Written out from the board's own delta functions (`postcondition_on`); verified only where the row says so, on the kernel's own B-rep. The STEP that kernel writes carries the seam all the same and counts as OCCT's does (Fusion 2706.1.17, cad-core-034-R3).",
         KernelProfile::IN_USE.name(),
         KernelProfile::Unseamed.name()
     );
@@ -734,7 +734,9 @@ fn main() {
             "| {operation} | {class} | {} | {} | {} |",
             or_gap(entry_on(before, &steps, unseamed).map(fixed)),
             unseamed.name(),
-            if unseamed.verified() {
+            if operation == "through cut (a bore)" {
+                "verified: Parasolid B-rep, Fusion 2706.1.17, the plate (cad-core-034-R3)"
+            } else if unseamed.verified() {
                 "verified"
             } else {
                 "unverified"
