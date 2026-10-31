@@ -16,7 +16,7 @@ stage "gui render" env FREECAD_GUI=1 cargo test --profile "$GATE_PROFILE" -p cad
 stage "assembly drawing (ignored)" cargo test --profile "$GATE_PROFILE" -p cad-engine --test assembly_drawing -- --ignored
 # the designs through a live Fusion (T5.4): skipped, saying why, unless the
 # cad-transport add-in is running (its port file) and CAD_FUSION=1
-stage "fusion live" env CAD_FUSION="${CAD_FUSION:-1}" cargo test --profile "$GATE_PROFILE" -p cad-fusion --test fusion -- --ignored --nocapture
+stage "fusion live" env CAD_FUSION="${CAD_FUSION:-1}" cargo test --profile "$GATE_PROFILE" -p cad-fusion --test fusion -p cad-engine --test fusion_loop -- --ignored --nocapture --test-threads=1
 stage fuzz cargo run --release -p cad-vocab --example fuzz -- "${FUZZ_SECONDS:-600}" "${FUZZ_SEED:-$(date +%Y%m%d)}"
 stage volume cargo test --release -p cad-engine --test volume -- --ignored --nocapture
 # the bounded volume run: the lathe edited twenty times across its sub-assemblies, its liveness each time (T6.5)

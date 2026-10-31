@@ -1,7 +1,8 @@
 //! The emitter (T5.4): the lowered document model to Fusion API Python. The
 //! script is dumb, as cad-freecad's is (Law 3): make the objects, report what
-//! Fusion says of them, one `RESULT key=value` a fact, in Fusion's own units
-//! (`_cm`, `_cm3`), which this module's numbers are converted to. Word by word,
+//! Fusion says of them, one `RESULT key=value` a fact, under the keys the
+//! `Kernel` trait's contract names, in its millimetres; this module's numbers
+//! are converted to Fusion's centimetres on the way in. Word by word,
 //! in the order the corpus needs them; a word not yet written is
 //! `Unemittable`, named, never approximated (Law 8).
 
@@ -320,41 +321,62 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
     }
 }
 
-/// The report's helper and each sketch's facts.
+/// The report, under the keys the `Kernel` trait's contract names, and beside
+/// them what Fusion alone says. `solve` is 0 because the script got here: Fusion
+/// gives no solver code, and raises on a constraint it refuses. It gives no
+/// degrees of freedom, so `dof` is not printed. `valid` is the board's reads of
+/// the body (T5 rulings on cad-core-034-R2, ruling 1), never `isValid`, which
+/// is the reference's liveness at most and named so.
 const REPORT: &str = r#"
 def R(k, v):
     print(f"RESULT {k}={v}", flush=True)
-R("fusion.version", app.version)
+def MM(p):
+    return f"{p.x * 10.0!r},{p.y * 10.0!r},{p.z * 10.0!r}"
+def D(v):
+    return f"{v.x!r},{v.y!r},{v.z!r}"
+R("kernel.version", app.version)
 for s in sketches:
+    R(f"sketch.{s.name}.solve", 0)
+    R(f"sketch.{s.name}.fully_constrained", s.isFullyConstrained)
+    R(f"sketch.{s.name}.frame", "|".join([MM(s.origin), D(s.xDirection), D(s.yDirection)]))
     R(f"sketch.{s.name}.profiles", s.profiles.count)
     R(f"sketch.{s.name}.curves", s.sketchCurves.count)
-    R(f"sketch.{s.name}.fully_constrained", s.isFullyConstrained)
-def body_facts(key, b):
-    # validity is the board's reads (T5 rulings on cad-core-034-R2, ruling 1);
-    # isValid is the reference's liveness at most, named so
+def counts(key, b):
     R(f"{key}.reference_live", b.isValid)
     R(f"{key}.isSolid", b.isSolid)
     R(f"{key}.shells_closed", all(s.isClosed for s in b.shells))
+    R(f"{key}.valid", b.isSolid and all(s.isClosed for s in b.shells))
+    R(f"{key}.solids", b.lumps.count)
+def faces(key, b):
     R(f"{key}.vertices", b.vertices.count)
     R(f"{key}.edges", b.edges.count)
     R(f"{key}.faces", b.faces.count)
-    R(f"{key}.loops", sum(f.loops.count for f in b.faces))
+    R(f"{key}.wires", sum(f.loops.count for f in b.faces))
     R(f"{key}.shells", b.shells.count)
-    R(f"{key}.lumps", b.lumps.count)
-    R(f"{key}.volume_cm3", repr(b.volume))
-    bb = b.boundingBox
-    R(f"{key}.bounds_cm", f"{bb.minPoint.x!r},{bb.minPoint.y!r},{bb.minPoint.z!r},{bb.maxPoint.x!r},{bb.maxPoint.y!r},{bb.maxPoint.z!r}")
 for name, f in ops:
     design.timeline.markerPosition = f.timelineObject.index + 1
     R(f"feature.{name}.bodies", root.bRepBodies.count)
     R(f"feature.{name}.health", int(f.healthState))
     R(f"feature.{name}.message", f.errorOrWarningMessage)
+    R(f"feature.{name}.state", "ok" if int(f.healthState) == 0 else f"health {int(f.healthState)}: {f.errorOrWarningMessage}")
     if root.bRepBodies.count:
-        body_facts(f"feature.{name}", root.bRepBodies.item(0))
+        counts(f"feature.{name}", root.bRepBodies.item(0))
+        faces(f"feature.{name}", root.bRepBodies.item(0))
         o = design.exportManager.createSTEPExportOptions(f"{OUT}/{name}.step", root)
         R(f"feature.{name}.step_written", design.exportManager.execute(o))
 design.timeline.moveToEnd()
 R("body.count", root.bRepBodies.count)
+def body_facts(b):
+    counts("body", b)
+    faces("body", b)
+    R("body.volume", round(b.volume * 1000.0, 4))
+    pp = b.physicalProperties
+    c = pp.centerOfMass
+    R("body.coms", f"{b.volume * 1000.0:.6f}:{c.x * 10.0:.6f},{c.y * 10.0:.6f},{c.z * 10.0:.6f}")
+    bb = b.boundingBox
+    lo, hi = bb.minPoint, bb.maxPoint
+    R("body.bbox", f"{(hi.x - lo.x) * 10.0:.4f},{(hi.y - lo.y) * 10.0:.4f},{(hi.z - lo.z) * 10.0:.4f}")
+    R("body.bounds", f"{lo.x * 10.0:.4f},{lo.y * 10.0:.4f},{lo.z * 10.0:.4f},{hi.x * 10.0:.4f},{hi.y * 10.0:.4f},{hi.z * 10.0:.4f}")
 "#;
 
 /// The script that builds `b` and writes into `out` a STEP of each feature's
@@ -386,7 +408,7 @@ pub fn body_script(b: &Body, out: &Path) -> Result<String, Unemittable> {
     script.push_str(REPORT);
     if !b.features.is_empty() {
         emitln!(script, "root.bRepBodies.item(0).name = {}", quoted(&b.name));
-        emitln!(script, "body_facts(\"body\", root.bRepBodies.item(0))");
+        emitln!(script, "body_facts(root.bRepBodies.item(0))");
         // the STEP of the tip, and of each step above
         emitln!(
             script,

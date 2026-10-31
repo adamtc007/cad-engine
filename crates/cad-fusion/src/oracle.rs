@@ -3,6 +3,7 @@
 //! board holds, read from the B-rep counts the script reports for it, the
 //! timeline rolled back to it (T5 rulings on cad-core-011, OQ2).
 
+use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -12,6 +13,7 @@ use cad_board::api::{
     ledger::Euler,
 };
 
+use cad_lower::api::kernel::{Kernel, Report, RunError, counts};
 use cad_lower::api::part::Body;
 
 use crate::emit::{Unemittable, body_script};
@@ -77,36 +79,63 @@ impl Fusion {
     }
 }
 
-/// A step's counts as the script reported them under `feature.<name>`,
-/// where they balance into a genus: V − E + 2F − L = 2(S − G).
-fn reported(r: &std::collections::BTreeMap<String, String>, name: &str) -> Option<Facts> {
-    let n = |k: &str| r.get(&format!("feature.{name}.{k}"))?.parse::<u32>().ok();
-    let (v, e, f, l, s) = (
-        n("vertices")?,
-        n("edges")?,
-        n("faces")?,
-        n("loops")?,
-        n("shells")?,
-    );
-    let lhs = i64::from(v)
-        .checked_sub(i64::from(e))?
-        .checked_add(i64::from(f).checked_mul(2)?)?
-        .checked_sub(i64::from(l))?;
-    let twice = i64::from(s).checked_mul(2)?.checked_sub(lhs)?;
-    if twice < 0 || twice % 2 != 0 {
-        return None;
-    }
+/// A step's counts as the script reported them, under the contract's keys,
+/// where they balance into a genus.
+fn reported(r: &Report, name: &str) -> Option<Facts> {
+    let c = counts(r, name)?;
     Some(Facts {
-        solids: n("lumps")?,
+        solids: c.solids,
         euler: Euler {
-            vertices: v,
-            edges: e,
-            faces: f,
-            loops: l,
-            shells: s,
-            genus: u32::try_from(twice.checked_div(2)?).ok()?,
+            vertices: c.vertices,
+            edges: c.edges,
+            faces: c.faces,
+            loops: c.wires,
+            shells: c.shells,
+            genus: c.genus()?,
         },
     })
+}
+
+/// Fusion as the build's kernel: each run one send of the emitted script,
+/// its report the add-in's `RESULT` lines. It keeps no runs and draws nothing
+/// (W0007). What the emitter has not written, or a script that did not run to
+/// its end, is no report, with the reason.
+pub struct FusionKernel {
+    worker: RefCell<Worker>,
+}
+
+impl FusionKernel {
+    pub fn new(worker: Worker) -> FusionKernel {
+        FusionKernel {
+            worker: RefCell::new(worker),
+        }
+    }
+}
+
+impl Kernel for FusionKernel {
+    fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
+        std::fs::create_dir_all(out_dir).map_err(RunError::Io)?;
+        // the add-in writes the STEP from its own working directory
+        let out = out_dir.canonicalize().map_err(RunError::Io)?;
+        let script = body_script(body, &out).map_err(|e| RunError::Incomplete(e.to_string()))?;
+        let reply = self
+            .worker
+            .borrow_mut()
+            .send(&script, BUILD_TIMEOUT)
+            .map_err(|e| RunError::Incomplete(e.to_string()))?;
+        if !reply.ok() {
+            return Err(RunError::Incomplete(format!(
+                "{:?}\n{}",
+                reply.error(),
+                reply.stderr()
+            )));
+        }
+        Ok(reply.results())
+    }
+
+    fn draws(&self) -> bool {
+        false
+    }
 }
 
 impl Oracle<Cad, Board> for Fusion {
@@ -176,9 +205,9 @@ mod tests {
             ("vertices", 10),
             ("edges", 14),
             ("faces", 7),
-            ("loops", 10),
+            ("wires", 10),
             ("shells", 1),
-            ("lumps", 1),
+            ("solids", 1),
         ] {
             r.insert(format!("feature.hole.{k}"), v.to_string());
         }

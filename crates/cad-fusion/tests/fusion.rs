@@ -141,17 +141,8 @@ fn built(design: &str, source: &str, recorded: bool) {
     assert_eq!(res["body.shells_closed"], "True");
 
     let i = inspect(&std::fs::read_to_string(out.join(tip)).unwrap()).unwrap();
-    let volume = res["body.volume_cm3"].parse::<f64>().unwrap() * 1000.0;
-    let b = |k: usize| {
-        res["body.bounds_cm"]
-            .split(',')
-            .nth(k)
-            .unwrap()
-            .parse::<f64>()
-            .unwrap()
-            * 10.0
-    };
-    let bbox = format!("{:.4},{:.4},{:.4}", b(3) - b(0), b(4) - b(1), b(5) - b(2));
+    let volume = res["body.volume"].parse::<f64>().unwrap();
+    let bbox = res["body.bbox"].clone();
     eprintln!("{design:30} {:18} Fusion {volume:.4}", "volume");
     eprintln!("{design:30} {:18} Fusion {bbox}", "bbox");
     if recorded {

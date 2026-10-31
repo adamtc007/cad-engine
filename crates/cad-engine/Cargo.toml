@@ -16,6 +16,8 @@ cad-freecad.workspace = true
 cad-inspect.workspace = true
 
 [dev-dependencies]
+# the build's loop on the second substrate, live (T5.4a); cad-fusion never depends on this crate
+cad-fusion.workspace = true
 # the board's per-layer calls the tests read it through (test-fixtures only)
 cad-board = { workspace = true, features = ["test-fixtures"] }
 # the checker's report of what is left on the stack (test-fixtures only)

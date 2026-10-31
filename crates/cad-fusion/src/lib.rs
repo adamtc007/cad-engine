@@ -34,7 +34,7 @@ pub mod api {
     pub use crate::emit::{
         SHEET_NOT_EMITTED, SheetNotEmitted, Unemittable, body_script, sheets_not_emitted,
     };
-    pub use crate::oracle::{Fusion, Plan, RealiseError};
+    pub use crate::oracle::{Fusion, FusionKernel, Plan, RealiseError};
     pub use crate::reply::{Reply, ScriptError};
     pub use crate::worker::{FusionError, Worker, port_file};
 }

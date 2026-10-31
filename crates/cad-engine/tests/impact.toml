@@ -24,7 +24,7 @@ dependents = ["cad-engine"]
 [crates."cad-fusion"]
 dir = "crates/cad-fusion"
 pure = true
-dependents = []
+dependents = ["cad-engine"]
 
 [crates."cad-inspect"]
 dir = "crates/cad-inspect"
@@ -156,6 +156,10 @@ files = []
 
 [tests."cad-engine/frames"]
 examples = []
+files = []
+
+[tests."cad-engine/fusion_loop"]
+examples = ["plate.cad", "spindle-housing.cad"]
 files = []
 
 [tests."cad-engine/gate"]
