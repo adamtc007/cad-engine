@@ -45,7 +45,7 @@ pub mod api {
     /// Checking and building a design, on a kernel, and what is exported
     /// or rendered from it.
     pub mod build {
-        pub use crate::assembly::check_design;
+        pub use crate::assembly::{check_design, check_design_on};
         pub use crate::build::{
             build, build_file, build_file_from_step, build_file_kept, build_file_with,
             build_file_within, build_with,

@@ -8,7 +8,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use cad_board::api::core::Cursor;
-use cad_engine::api::build::check_design;
+use cad_board::api::ledger::KernelProfile;
+use cad_engine::api::build::{check_design, check_design_on};
 use cad_vocab::api::{check::check as check_source, lexicon::Lexicon};
 use rmcp::{
     ErrorData as McpError, ServerHandler,
@@ -38,6 +39,14 @@ pub(crate) struct VocabularyArgs {
 pub(crate) struct PathArgs {
     /// Path of a `.cad` source file, absolute or relative to the server's working directory.
     pub(crate) path: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub(crate) struct CheckArgs {
+    /// Path of a `.cad` source file, absolute or relative to the server's working directory.
+    pub(crate) path: String,
+    /// The kernel profile the board predicts on: `occt` (a periodic face has a seam) or `unseamed` (it has none). Asked for, the answer names it and gives each feature's predicted counts; not asked for, the board predicts on OCCT's.
+    pub(crate) profile: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -353,24 +362,39 @@ impl CadServer {
     }
 
     #[tool(
-        description = "Check a .cad file: diagnostics with line and column (each hole in the design, a `?` or a `tbd`, as an info diagnostic at its span, code Q0001), the queries list, and the degrees of freedom of each sketch. An assembly's mates are checked against the interfaces its parts' own files (beside it) declare: the fit and the DoF ledger (a mate closing a loop is verified once the parts are built). Runs no kernel."
+        description = "Check a .cad file: diagnostics with line and column (each hole in the design, a `?` or a `tbd`, as an info diagnostic at its span, code Q0001), the queries list, and the degrees of freedom of each sketch. Optional profile: the kernel profile a part's board predicts on (occt, the default, or unseamed), and then each feature's predicted counts. An assembly's mates are checked against the interfaces its parts' own files (beside it) declare: the fit and the DoF ledger (a mate closing a loop is verified once the parts are built). Runs no kernel."
     )]
-    async fn check(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
+    async fn check(&self, Parameters(args): Parameters<CheckArgs>) -> Result<String, McpError> {
         let path = self.paths.resolve(&args.path)?;
         let src = read_source(&path)?;
+        let asked = match args.profile.as_deref() {
+            None => None,
+            Some("occt") => Some(KernelProfile::Occt),
+            Some("unseamed") => Some(KernelProfile::Unseamed),
+            Some(other) => {
+                return Err(invalid(format!(
+                    "no kernel profile `{other}`: occt or unseamed"
+                )));
+            }
+        };
         // an assembly is checked against what its parts' own files declare
-        let report = check_design(
+        let report = check_design_on(
+            asked.unwrap_or(KernelProfile::Occt),
             &src,
             &lexicon()?,
             path.parent().unwrap_or_else(|| Path::new(".")),
         );
-        Ok(text(&answer::check(
+        let answer = answer::check(
             report.problems(),
             report.queries(),
             report.board(),
             report.errored(),
             report.unpredicted(),
-        )))
+        );
+        Ok(text(&match asked {
+            Some(profile) => answer::on_profile(answer, profile, &report),
+            None => answer,
+        }))
     }
 
     #[tool(

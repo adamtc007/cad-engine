@@ -306,6 +306,33 @@ async fn vocabulary_serves_a_files_definitions_under_its_name() {
     assert_eq!(all["words"].as_array().unwrap().len(), 80, "{all}");
 }
 
+/// T5.4a box (v): a check speaks the kernel it is asked for. The plate under
+/// `unseamed` predicts the seamless counts; `occt`, the seam's; not asked, as
+/// it always answered; a profile that is not one, refused.
+#[tokio::test]
+async fn a_check_predicts_on_the_profile_it_is_asked_for() {
+    let mut c = Client::start().await;
+    let hole = |r: &Value| {
+        let p = r["predicted"].as_array().unwrap();
+        let h = p.iter().find(|f| f["feature"] == "hole").unwrap();
+        let e = &h["facts"]["euler"];
+        (e["edges"].as_u64().unwrap(), e["loops"].as_u64().unwrap())
+    };
+    let r = c
+        .call("check", json!({ "path": plate(), "profile": "unseamed" }))
+        .await;
+    assert_eq!(hole(&r), (14, 10));
+    assert!(r["profile"].as_str().unwrap().contains("no seam"));
+    let r = c
+        .call("check", json!({ "path": plate(), "profile": "occt" }))
+        .await;
+    assert_eq!(hole(&r), (15, 9));
+    let r = c.call("check", json!({ "path": plate() })).await;
+    assert!(r.get("predicted").is_none() && r.get("profile").is_none());
+    c.call_error("check", json!({ "path": plate(), "profile": "nurbs" }))
+        .await;
+}
+
 #[tokio::test]
 async fn check_of_the_plate_is_clean_with_both_sketches_fully_constrained() {
     let mut c = Client::start().await;

@@ -22,7 +22,7 @@ use cad_lower::api::{
     part::{Body, Feature},
 };
 use cad_vocab::api::{
-    check::{Choose, Known, Oracle, Problem, ProblemKind, Report, Views, check, check_on},
+    check::{Choose, Known, Oracle, Problem, ProblemKind, Report, Views, check_on},
     lexicon::Lexicon,
     program::Item,
 };
@@ -212,11 +212,21 @@ fn alternative(
         Err(e) => return failed_without_a_check(vec![Failure::Lexicon(format!("{e:?}"))]),
     };
     let started = std::time::Instant::now();
-    let mut first = check(source, &lexicon);
+    let on = |l| {
+        check_on(
+            kernel.profile(),
+            source,
+            l,
+            &Known::new(),
+            None,
+            &Choose::new(),
+        )
+    };
+    let mut first = on(&lexicon);
     // the libraries it names, read beside it, in scope from where it names them
     let lexicon = match crate::library::with_libraries(&first, base) {
         Some(l) => {
-            first = check(source, &l);
+            first = on(&l);
             l
         }
         None => lexicon,

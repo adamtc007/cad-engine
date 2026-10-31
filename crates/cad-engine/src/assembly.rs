@@ -20,6 +20,7 @@ use std::path::Path;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
+use cad_board::api::ledger::KernelProfile;
 use cad_board::api::{
     assembly::{
         BomId, BoundingBox, InstanceId, InterfaceGeometry, InterfaceKind, MassFacts, MateId,
@@ -37,8 +38,8 @@ use cad_lower::api::kernel::{Report, RunError};
 use cad_lower::api::kernel::{dimension_value, view_geometry};
 use cad_vocab::api::{
     check::{
-        Offers, Parts, Problem, ProblemKind, Report as Checked, Views, check, check_assembly,
-        check_assembly_drawn,
+        Choose, Known, Offers, Parts, Problem, ProblemKind, Report as Checked, Views, check,
+        check_assembly, check_assembly_drawn, check_on,
     },
     lexicon::Lexicon,
     read::{Loc, Token, TokenKind},
@@ -683,12 +684,25 @@ fn read_drawing(
 /// closes a loop is found before any kernel runs. A part file that cannot be
 /// read leaves its interfaces unknown here; its build says why.
 pub fn check_design(source: &str, lexicon: &Lexicon, base: &Path) -> Checked {
-    let mut first = check(source, lexicon);
+    check_design_on(KernelProfile::Occt, source, lexicon, base)
+}
+
+/// As `check_design`, a part's board predicting on `profile`: the kernel's it
+/// is asked for (T5.4a box v). An assembly's own check has no part's counts to
+/// predict, and takes none.
+pub fn check_design_on(
+    profile: KernelProfile,
+    source: &str,
+    lexicon: &Lexicon,
+    base: &Path,
+) -> Checked {
+    let on = |words| check_on(profile, source, words, &Known::new(), None, &Choose::new());
+    let mut first = on(lexicon);
     // the libraries it names, read beside it
     let read = crate::library::with_libraries(&first, base);
     let lexicon = read.as_ref().unwrap_or(lexicon);
     if read.is_some() {
-        first = check(source, lexicon);
+        first = on(lexicon);
     }
     if first.part_files().is_empty() {
         return first;

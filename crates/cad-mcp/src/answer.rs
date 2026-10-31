@@ -7,7 +7,7 @@ use cad_board::api::{
     },
     board::{Board, ChoiceId, Facts, PartId, Word},
     core::{Cursor, Standing},
-    ledger::Euler,
+    ledger::{Euler, KernelProfile},
     select::{RefId, Resolution},
     shape::FrameOrigin,
 };
@@ -16,8 +16,9 @@ use cad_engine::api::outcome::{
     InterfaceFacts, Move, Outcome, SketchDof, Source, Status, StepRecord,
 };
 use cad_vocab::api::{
-    check::{ErroredSketch, Problem, QUERY_CODE, QueryItem},
+    check::{ErroredSketch, Problem, QUERY_CODE, QueryItem, Report},
     lexicon::Vocab,
+    program::Item,
 };
 use serde_json::{Map, Value, json};
 
@@ -176,6 +177,31 @@ pub(crate) fn check(
         "references": references(board),
         "unpredicted": unpredicted,
     })
+}
+
+/// The check's answer on a profile it was asked for: the profile named, and
+/// what the board predicts of each feature on it (T5.4a box v). A feature the
+/// board cannot predict has no line.
+pub(crate) fn on_profile(mut answer: Value, profile: KernelProfile, report: &Report) -> Value {
+    let board = report.board();
+    let predicted: Vec<Value> = report
+        .program()
+        .items()
+        .iter()
+        .filter_map(|i| match i {
+            Item::Feature(f) => Some(f.label()),
+            Item::Sketch(_) => None,
+        })
+        .filter_map(|label| {
+            let f = board.postcondition(board.find(label)?).ok()?;
+            Some(json!({ "feature": label, "facts": facts(f) }))
+        })
+        .collect();
+    if let Some(o) = answer.as_object_mut() {
+        o.insert("profile".to_owned(), json!(profile.name()));
+        o.insert("predicted".to_owned(), json!(predicted));
+    }
+    answer
 }
 
 fn euler(e: Euler) -> Value {

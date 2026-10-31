@@ -12,6 +12,7 @@ pub fn cad_engine::api::build::build_file_with(&std::path::Path, &dyn cad_lower:
 pub fn cad_engine::api::build::build_file_within(&std::path::Path, &dyn cad_lower::kernel::Kernel, &std::path::Path, u32) -> cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::build::build_with(&str, &dyn cad_lower::kernel::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::build::check_design(&str, &cad_vocab::lexicon::Lexicon, &std::path::Path) -> cad_vocab::check::Report
+pub fn cad_engine::api::build::check_design_on(cad_board::delta::KernelProfile, &str, &cad_vocab::lexicon::Lexicon, &std::path::Path) -> cad_vocab::check::Report
 pub fn cad_engine::api::build::export(&std::path::Path, &dyn cad_lower::kernel::Kernel, &std::path::Path, core::option::Option<&str>, &[(&str, &str)]) -> cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::build::render(&std::path::Path, &dyn cad_lower::kernel::Kernel, &std::path::Path, &str, &std::path::Path) -> cad_engine::api::outcome::Outcome
 pub mod cad_engine::api::conformance

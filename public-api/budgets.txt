@@ -5,7 +5,7 @@
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
 board-core 167 # cad-core-003 step 3: Entry::collapsed and Entry::scoped, a use of a definition shut until asked for and a node named where it was made
 cad-board 358 # cad-core-034-R7 (iii): Board::on, a board told its kernel's profile
-cad-engine 59 # cad-core-034-R8 (iv): Outcome::shapes, the kernel's shapes as a test reads them
+cad-engine 60 # cad-core-034-R9 (v): check_design_on, a check on the profile it is asked for
 cad-freecad 20 # cad-core-034-R5 (i): Kernel moved to cad-lower: Headless and Persistent here, their two constructors
 cad-fusion 19 # cad-core-034-R6 (ii): FusionKernel::new, Fusion as the build's kernel
 cad-inspect 3 # cad-core-011 step 0: inspect_solids, each solid of a file by its name (one a step, cad-core-010 ruling 1)
