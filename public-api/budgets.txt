@@ -5,10 +5,10 @@
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
 board-core 167 # cad-core-003 step 3: Entry::collapsed and Entry::scoped, a use of a definition shut until asked for and a node named where it was made
 cad-board 357 # cad-core-033-R1 (T8.1): Board::operands gone with the boolean (FeatureKind::Boolean, SolidOp, Meeting, RefExpr::Made/RidgesOf/DressedBy)
-cad-engine 65 # cad-core-027-R4 step 3: Outcome::mass, the part's mass and centre at its density, an assembly's the sum through its instances (`density`)
-cad-freecad 18 # cad-core-007 step 1: kernel_version, the substrate probe's version, which names a conformance report when no build reached the kernel (cad-core-006 ruling 7)
+cad-engine 57 # cad-core-034-R5 (i): Kernel moved to cad-lower: the trait and FreeCAD's kernels left
+cad-freecad 20 # cad-core-034-R5 (i): Kernel moved to cad-lower: Headless and Persistent here, their two constructors
 cad-fusion 18 # cad-core-034-R4: a sheet not emitted is a W fact (sheets_not_emitted, sheet)
 cad-inspect 3 # cad-core-011 step 0: inspect_solids, each solid of a file by its name (one a step, cad-core-010 ruling 1)
-cad-lower 8 # cad-core-029-R5: options_table, an options table's cells from the engine's rows (each configuration's facts)
+cad-lower 14 # cad-core-034-R5 (i): Kernel moved to cad-lower, its six methods
 cad-mcp 14 # cad-core-029 step 1: the inspect tool (its attr) and `cad-mcp inspect`, a STEP file read by cad-inspect
 cad-vocab 81 # cad-core-032 (T8.0): FeatureItem::blank, ::operands and ::up_to gone with the words that set them

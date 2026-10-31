@@ -371,6 +371,27 @@ pub fn cad_lower::api::drawing::SectionCut::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::drawing::SectionCut
 pub fn cad_lower::api::drawing::SectionCut::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub fn cad_lower::api::drawing::options_table(&cad_lower::api::drawing::PageOptions, &[[alloc::string::String; 4]]) -> cad_lower::api::drawing::PageTable
+pub mod cad_lower::api::kernel
+pub enum cad_lower::api::kernel::RunError
+pub cad_lower::api::kernel::RunError::Incomplete(alloc::string::String)
+pub cad_lower::api::kernel::RunError::Io(core::io::error::Error)
+pub cad_lower::api::kernel::RunError::Launch(core::io::error::Error)
+pub cad_lower::api::kernel::RunError::NotOffered(&'static str)
+pub cad_lower::api::kernel::RunError::SubstrateDrift(alloc::vec::Vec<alloc::string::String>)
+pub cad_lower::api::kernel::RunError::Unsettled(alloc::vec::Vec<alloc::string::String>)
+impl core::error::Error for cad_lower::api::kernel::RunError
+impl core::fmt::Debug for cad_lower::api::kernel::RunError
+pub fn cad_lower::api::kernel::RunError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for cad_lower::api::kernel::RunError
+pub fn cad_lower::api::kernel::RunError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub trait cad_lower::api::kernel::Kernel
+pub fn cad_lower::api::kernel::Kernel::draws(&self) -> bool
+pub fn cad_lower::api::kernel::Kernel::keeps_runs(&self) -> bool
+pub fn cad_lower::api::kernel::Kernel::render(&self, &cad_lower::api::part::Body, &std::path::Path) -> core::result::Result<cad_lower::api::kernel::Report, cad_lower::api::kernel::RunError>
+pub fn cad_lower::api::kernel::Kernel::render_assembly(&self, &cad_lower::api::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_lower::api::kernel::Report, cad_lower::api::kernel::RunError>
+pub fn cad_lower::api::kernel::Kernel::run(&self, &cad_lower::api::part::Body, &std::path::Path) -> core::result::Result<cad_lower::api::kernel::Report, cad_lower::api::kernel::RunError>
+pub fn cad_lower::api::kernel::Kernel::run_assembly(&self, &cad_lower::api::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_lower::api::kernel::Report, cad_lower::api::kernel::RunError>
+pub type cad_lower::api::kernel::Report = alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>
 pub mod cad_lower::api::lower
 pub enum cad_lower::api::lower::LowerError
 pub cad_lower::api::lower::LowerError::FeatureNotBuilt

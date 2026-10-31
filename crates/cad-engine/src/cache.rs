@@ -54,10 +54,10 @@ use std::path::{Path, PathBuf};
 
 use cad_board::api::core::Hash;
 
-use cad_freecad::api::{Report as KernelReport, RunError};
+use cad_lower::api::kernel::{Report as KernelReport, RunError};
 use cad_lower::api::{assembly::Assembly, part::Body};
 
-use crate::kernel::Kernel;
+use cad_lower::api::kernel::Kernel;
 
 /// Kernel calls per build unless the build says otherwise.
 pub(crate) const DEFAULT_BUDGET: u32 = 200;

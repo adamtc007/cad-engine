@@ -1,49 +1,16 @@
-//! The executor, as the loop sees it: something that runs a body and reports.
-//! A trait so that the loop can be driven by a stand-in in tests; the real one
-//! is the headless run of `cad-freecad`.
+//! FreeCAD as the build's kernel: the headless run, per-run or with one process
+//! kept alive for a build's session (T5 rulings on cad-core-034-R4, ruling 1).
 
 use std::path::Path;
 
-use cad_freecad::api::{Report, RunError, Session, render, render_assembly, run, run_assembly};
-use cad_lower::api::{assembly::Assembly, part::Body};
+use cad_lower::api::{
+    assembly::Assembly,
+    kernel::{Kernel, Report, RunError},
+    part::Body,
+};
 
-pub trait Kernel {
-    fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError>;
-
-    /// Write the pages the body exports as SVG or PDF, from the document `run`
-    /// saved: the GUI renderer, the second executor mode (V&S Appendix A).
-    fn render(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
-        render(body, out_dir)
-    }
-
-    /// Run an assembly's document: its links to the parts' documents their
-    /// own builds saved (T3.1). Per-run unless the kernel keeps a worker.
-    fn run_assembly(&self, a: &Assembly, out_dir: &Path) -> Result<Report, RunError> {
-        run_assembly(a, out_dir)
-    }
-
-    /// Write the pages an assembly's drawing exports as SVG or PDF, from the
-    /// document `run_assembly` saved, by the GUI renderer (T3.4).
-    fn render_assembly(&self, a: &Assembly, out_dir: &Path) -> Result<Report, RunError> {
-        render_assembly(a, out_dir)
-    }
-
-    /// Whether this kernel draws with the GUI renderer at all. One that does
-    /// not leaves the SVG and PDF a design asks for unwritten and out of its
-    /// exports, and builds the rest: the conformance runner's default, which
-    /// claims byte-stability for headless artefacts only (cad-asm-007 ruling 1).
-    fn draws(&self) -> bool {
-        true
-    }
-
-    /// Whether this kernel is FreeCAD as it is, so that a run of the same
-    /// content kept in the shared store (`CAD_RUN_CACHE_DIR`) is what it
-    /// would give. A kernel that wraps, doctors or counts another does not
-    /// say so, and its builds are never answered from the store.
-    fn keeps_runs(&self) -> bool {
-        false
-    }
-}
+use crate::run::{render, render_assembly, run, run_assembly};
+use crate::worker::Session;
 
 /// The headless kernel.
 pub struct Headless;
@@ -51,6 +18,18 @@ pub struct Headless;
 impl Kernel for Headless {
     fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
         run(body, out_dir)
+    }
+
+    fn render(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
+        render(body, out_dir)
+    }
+
+    fn run_assembly(&self, a: &Assembly, out_dir: &Path) -> Result<Report, RunError> {
+        run_assembly(a, out_dir)
+    }
+
+    fn render_assembly(&self, a: &Assembly, out_dir: &Path) -> Result<Report, RunError> {
+        render_assembly(a, out_dir)
     }
 
     fn keeps_runs(&self) -> bool {
@@ -100,6 +79,14 @@ impl Kernel for Persistent {
 
     fn run_assembly(&self, a: &Assembly, out_dir: &Path) -> Result<Report, RunError> {
         self.session.run_assembly(a, out_dir)
+    }
+
+    fn render(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
+        render(body, out_dir)
+    }
+
+    fn render_assembly(&self, a: &Assembly, out_dir: &Path) -> Result<Report, RunError> {
+        render_assembly(a, out_dir)
     }
 
     fn draws(&self) -> bool {

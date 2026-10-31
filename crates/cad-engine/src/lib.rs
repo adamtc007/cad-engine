@@ -29,7 +29,6 @@ mod cache;
 mod candidates;
 mod conformance;
 mod deliver;
-mod kernel;
 mod library;
 mod options;
 mod outcome;
@@ -52,7 +51,8 @@ pub mod api {
             build_file_within, build_with,
         };
         pub use crate::deliver::{export, render};
-        pub use crate::kernel::{Headless, Kernel, Persistent};
+        pub use cad_freecad::api::{Headless, Persistent};
+        pub use cad_lower::api::kernel::Kernel;
     }
 
     /// What a build answers: the outcome and its facts records.

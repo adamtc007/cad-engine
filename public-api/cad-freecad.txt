@@ -1,5 +1,7 @@
 pub mod cad_freecad
 pub mod cad_freecad::api
+pub use cad_freecad::api::Report
+pub use cad_freecad::api::RunError
 pub enum cad_freecad::api::Picture
 pub cad_freecad::api::Picture::Page
 pub cad_freecad::api::Picture::Page::dims: alloc::vec::Vec<alloc::string::String>
@@ -15,17 +17,6 @@ impl core::cmp::PartialEq for cad_freecad::api::Picture
 pub fn cad_freecad::api::Picture::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_freecad::api::Picture
 pub fn cad_freecad::api::Picture::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub enum cad_freecad::api::RunError
-pub cad_freecad::api::RunError::Incomplete(alloc::string::String)
-pub cad_freecad::api::RunError::Io(core::io::error::Error)
-pub cad_freecad::api::RunError::Launch(core::io::error::Error)
-pub cad_freecad::api::RunError::SubstrateDrift(alloc::vec::Vec<alloc::string::String>)
-pub cad_freecad::api::RunError::Unsettled(alloc::vec::Vec<alloc::string::String>)
-impl core::error::Error for cad_freecad::api::RunError
-impl core::fmt::Debug for cad_freecad::api::RunError
-pub fn cad_freecad::api::RunError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::fmt::Display for cad_freecad::api::RunError
-pub fn cad_freecad::api::RunError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_freecad::api::Counts
 pub cad_freecad::api::Counts::edges: u32
 pub cad_freecad::api::Counts::faces: u32
@@ -54,6 +45,26 @@ pub fn cad_freecad::api::Frame::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_freecad::api::Frame
 pub fn cad_freecad::api::Frame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_freecad::api::Frame
+pub struct cad_freecad::api::Headless
+impl cad_lower::kernel::Kernel for cad_freecad::api::Headless
+pub fn cad_freecad::api::Headless::keeps_runs(&self) -> bool
+pub fn cad_freecad::api::Headless::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>
+pub fn cad_freecad::api::Headless::render_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>
+pub fn cad_freecad::api::Headless::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>
+pub fn cad_freecad::api::Headless::run_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>
+pub struct cad_freecad::api::Persistent
+impl cad_freecad::api::Persistent
+pub fn cad_freecad::api::Persistent::new() -> cad_freecad::api::Persistent
+pub fn cad_freecad::api::Persistent::undrawn() -> cad_freecad::api::Persistent
+impl cad_lower::kernel::Kernel for cad_freecad::api::Persistent
+pub fn cad_freecad::api::Persistent::draws(&self) -> bool
+pub fn cad_freecad::api::Persistent::keeps_runs(&self) -> bool
+pub fn cad_freecad::api::Persistent::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>
+pub fn cad_freecad::api::Persistent::render_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>
+pub fn cad_freecad::api::Persistent::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>
+pub fn cad_freecad::api::Persistent::run_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>
+impl core::default::Default for cad_freecad::api::Persistent
+pub fn cad_freecad::api::Persistent::default() -> cad_freecad::api::Persistent
 pub struct cad_freecad::api::Rendered
 pub cad_freecad::api::Rendered::bytes: u64
 pub cad_freecad::api::Rendered::gui: bool
@@ -69,8 +80,8 @@ pub fn cad_freecad::api::Rendered::fmt(&self, &mut core::fmt::Formatter<'_>) -> 
 pub struct cad_freecad::api::Session
 impl cad_freecad::api::Session
 pub fn cad_freecad::api::Session::new() -> cad_freecad::api::Session
-pub fn cad_freecad::api::Session::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::api::Report, cad_freecad::api::RunError>
-pub fn cad_freecad::api::Session::run_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::api::Report, cad_freecad::api::RunError>
+pub fn cad_freecad::api::Session::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>
+pub fn cad_freecad::api::Session::run_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>
 impl core::default::Default for cad_freecad::api::Session
 pub fn cad_freecad::api::Session::default() -> Self
 pub struct cad_freecad::api::Substrate
@@ -88,17 +99,16 @@ pub fn cad_freecad::api::Substrate::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_freecad::api::Substrate
 pub fn cad_freecad::api::Substrate::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub fn cad_freecad::api::body_to_python(&cad_lower::model::Body, &str, &str) -> alloc::string::String
-pub fn cad_freecad::api::counts(&cad_freecad::api::Report, &str) -> core::option::Option<cad_freecad::api::Counts>
-pub fn cad_freecad::api::datum_frame(&cad_freecad::api::Report, &str) -> core::option::Option<cad_freecad::api::Frame>
-pub fn cad_freecad::api::dimension_value(&cad_freecad::api::Report, &str) -> core::option::Option<f64>
-pub fn cad_freecad::api::frame(&cad_freecad::api::Report, &str) -> core::option::Option<cad_freecad::api::Frame>
-pub fn cad_freecad::api::kernel_version() -> core::result::Result<alloc::string::String, cad_freecad::api::RunError>
-pub fn cad_freecad::api::render(&cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::api::Report, cad_freecad::api::RunError>
-pub fn cad_freecad::api::render_assembly(&cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::api::Report, cad_freecad::api::RunError>
-pub fn cad_freecad::api::render_png(&std::path::Path, &cad_freecad::api::Picture, &std::path::Path) -> core::result::Result<cad_freecad::api::Rendered, cad_freecad::api::RunError>
-pub fn cad_freecad::api::run(&cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::api::Report, cad_freecad::api::RunError>
-pub fn cad_freecad::api::run_assembly(&cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::api::Report, cad_freecad::api::RunError>
-pub fn cad_freecad::api::substrate(bool) -> core::result::Result<cad_freecad::api::Substrate, cad_freecad::api::RunError>
-pub fn cad_freecad::api::topology(&cad_freecad::api::Report, &[(alloc::string::String, alloc::string::String)]) -> cad_board::topology::Topology
-pub fn cad_freecad::api::view_geometry(&cad_freecad::api::Report, &str) -> core::option::Option<cad_board::drawing::in_view::ViewGeometry>
-pub type cad_freecad::api::Report = alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>
+pub fn cad_freecad::api::counts(&cad_lower::kernel::Report, &str) -> core::option::Option<cad_freecad::api::Counts>
+pub fn cad_freecad::api::datum_frame(&cad_lower::kernel::Report, &str) -> core::option::Option<cad_freecad::api::Frame>
+pub fn cad_freecad::api::dimension_value(&cad_lower::kernel::Report, &str) -> core::option::Option<f64>
+pub fn cad_freecad::api::frame(&cad_lower::kernel::Report, &str) -> core::option::Option<cad_freecad::api::Frame>
+pub fn cad_freecad::api::kernel_version() -> core::result::Result<alloc::string::String, cad_lower::kernel::RunError>
+pub fn cad_freecad::api::render(&cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>
+pub fn cad_freecad::api::render_assembly(&cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>
+pub fn cad_freecad::api::render_png(&std::path::Path, &cad_freecad::api::Picture, &std::path::Path) -> core::result::Result<cad_freecad::api::Rendered, cad_lower::kernel::RunError>
+pub fn cad_freecad::api::run(&cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>
+pub fn cad_freecad::api::run_assembly(&cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>
+pub fn cad_freecad::api::substrate(bool) -> core::result::Result<cad_freecad::api::Substrate, cad_lower::kernel::RunError>
+pub fn cad_freecad::api::topology(&cad_lower::kernel::Report, &[(alloc::string::String, alloc::string::String)]) -> cad_board::topology::Topology
+pub fn cad_freecad::api::view_geometry(&cad_lower::kernel::Report, &str) -> core::option::Option<cad_board::drawing::in_view::ViewGeometry>

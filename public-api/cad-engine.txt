@@ -1,58 +1,19 @@
 pub mod cad_engine
 pub mod cad_engine::api
 pub mod cad_engine::api::build
-pub struct cad_engine::api::build::Headless
-impl cad_engine::api::build::Kernel for cad_engine::api::build::Headless
-pub fn cad_engine::api::build::Headless::draws(&self) -> bool
-pub fn cad_engine::api::build::Headless::keeps_runs(&self) -> bool
-pub fn cad_engine::api::build::Headless::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
-pub fn cad_engine::api::build::Headless::render_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
-pub fn cad_engine::api::build::Headless::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
-pub fn cad_engine::api::build::Headless::run_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
-pub struct cad_engine::api::build::Persistent
-impl cad_engine::api::build::Persistent
-pub fn cad_engine::api::build::Persistent::new() -> cad_engine::api::build::Persistent
-pub fn cad_engine::api::build::Persistent::undrawn() -> cad_engine::api::build::Persistent
-impl cad_engine::api::build::Kernel for cad_engine::api::build::Persistent
-pub fn cad_engine::api::build::Persistent::draws(&self) -> bool
-pub fn cad_engine::api::build::Persistent::keeps_runs(&self) -> bool
-pub fn cad_engine::api::build::Persistent::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
-pub fn cad_engine::api::build::Persistent::render_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
-pub fn cad_engine::api::build::Persistent::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
-pub fn cad_engine::api::build::Persistent::run_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
-impl core::default::Default for cad_engine::api::build::Persistent
-pub fn cad_engine::api::build::Persistent::default() -> cad_engine::api::build::Persistent
-pub trait cad_engine::api::build::Kernel
-pub fn cad_engine::api::build::Kernel::draws(&self) -> bool
-pub fn cad_engine::api::build::Kernel::keeps_runs(&self) -> bool
-pub fn cad_engine::api::build::Kernel::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
-pub fn cad_engine::api::build::Kernel::render_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
-pub fn cad_engine::api::build::Kernel::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
-pub fn cad_engine::api::build::Kernel::run_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
-impl cad_engine::api::build::Kernel for cad_engine::api::build::Headless
-pub fn cad_engine::api::build::Headless::draws(&self) -> bool
-pub fn cad_engine::api::build::Headless::keeps_runs(&self) -> bool
-pub fn cad_engine::api::build::Headless::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
-pub fn cad_engine::api::build::Headless::render_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
-pub fn cad_engine::api::build::Headless::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
-pub fn cad_engine::api::build::Headless::run_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
-impl cad_engine::api::build::Kernel for cad_engine::api::build::Persistent
-pub fn cad_engine::api::build::Persistent::draws(&self) -> bool
-pub fn cad_engine::api::build::Persistent::keeps_runs(&self) -> bool
-pub fn cad_engine::api::build::Persistent::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
-pub fn cad_engine::api::build::Persistent::render_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
-pub fn cad_engine::api::build::Persistent::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
-pub fn cad_engine::api::build::Persistent::run_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_freecad::run::Report, cad_freecad::run::RunError>
+pub use cad_engine::api::build::Headless
+pub use cad_engine::api::build::Kernel
+pub use cad_engine::api::build::Persistent
 pub fn cad_engine::api::build::build(&str, &std::path::Path) -> cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::build::build_file(&std::path::Path, &std::path::Path) -> cad_engine::api::outcome::Outcome
-pub fn cad_engine::api::build::build_file_from_step(&std::path::Path, &dyn cad_engine::api::build::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
-pub fn cad_engine::api::build::build_file_kept(&std::path::Path, &dyn cad_engine::api::build::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
-pub fn cad_engine::api::build::build_file_with(&std::path::Path, &dyn cad_engine::api::build::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
-pub fn cad_engine::api::build::build_file_within(&std::path::Path, &dyn cad_engine::api::build::Kernel, &std::path::Path, u32) -> cad_engine::api::outcome::Outcome
-pub fn cad_engine::api::build::build_with(&str, &dyn cad_engine::api::build::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
+pub fn cad_engine::api::build::build_file_from_step(&std::path::Path, &dyn cad_lower::kernel::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
+pub fn cad_engine::api::build::build_file_kept(&std::path::Path, &dyn cad_lower::kernel::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
+pub fn cad_engine::api::build::build_file_with(&std::path::Path, &dyn cad_lower::kernel::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
+pub fn cad_engine::api::build::build_file_within(&std::path::Path, &dyn cad_lower::kernel::Kernel, &std::path::Path, u32) -> cad_engine::api::outcome::Outcome
+pub fn cad_engine::api::build::build_with(&str, &dyn cad_lower::kernel::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::build::check_design(&str, &cad_vocab::lexicon::Lexicon, &std::path::Path) -> cad_vocab::check::Report
-pub fn cad_engine::api::build::export(&std::path::Path, &dyn cad_engine::api::build::Kernel, &std::path::Path, core::option::Option<&str>, &[(&str, &str)]) -> cad_engine::api::outcome::Outcome
-pub fn cad_engine::api::build::render(&std::path::Path, &dyn cad_engine::api::build::Kernel, &std::path::Path, &str, &std::path::Path) -> cad_engine::api::outcome::Outcome
+pub fn cad_engine::api::build::export(&std::path::Path, &dyn cad_lower::kernel::Kernel, &std::path::Path, core::option::Option<&str>, &[(&str, &str)]) -> cad_engine::api::outcome::Outcome
+pub fn cad_engine::api::build::render(&std::path::Path, &dyn cad_lower::kernel::Kernel, &std::path::Path, &str, &std::path::Path) -> cad_engine::api::outcome::Outcome
 pub mod cad_engine::api::conformance
 pub struct cad_engine::api::conformance::ConformanceFacts
 pub cad_engine::api::conformance::ConformanceFacts::contradicted: usize

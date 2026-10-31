@@ -1,10 +1,10 @@
 use crate::emit::{assembly_to_python, body_script, primer, render_to_python};
+pub use cad_lower::api::kernel::{Report, RunError};
 use cad_lower::api::{
     assembly::Assembly,
     drawing::{Drawing, ExportKind},
     part::Body,
 };
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -95,48 +95,8 @@ pub(crate) fn templates() -> PathBuf {
     resources.join("share/Mod/TechDraw/Templates")
 }
 
-/// Facts reported back by FreeCAD, keyed as emitted (`body.volume`, ...).
-pub type Report = BTreeMap<String, String>;
-
 /// The report's key for what the round's process wrote to stderr.
 pub(crate) const STDERR: &str = "kernel.stderr";
-
-#[derive(Debug)]
-pub enum RunError {
-    Io(std::io::Error),
-    Launch(std::io::Error),
-    /// FreeCAD ran but never wrote `RESULT done=True` to its facts; carries
-    /// what it printed and the facts it wrote.
-    Incomplete(String),
-    /// The GUI wrote a page before it had drawn all of it, twice: each view
-    /// with no geometry and each dimension with no value, named.
-    Unsettled(Vec<String>),
-    /// The installed FreeCAD's schema is not the pinned one for a type the
-    /// document touches (or the version has none pinned): each difference.
-    SubstrateDrift(Vec<String>),
-}
-
-impl std::fmt::Display for RunError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            RunError::Io(e) => write!(f, "io: {e}"),
-            RunError::Launch(e) => write!(f, "launch freecadcmd: {e}"),
-            RunError::Incomplete(out) => write!(f, "FreeCAD run did not complete:\n{out}"),
-            RunError::SubstrateDrift(drift) => write!(
-                f,
-                "the installed FreeCAD is not the pinned substrate: {}",
-                drift.join("; ")
-            ),
-            RunError::Unsettled(missing) => write!(
-                f,
-                "the GUI wrote the page before it was drawn, after a longer settle too: {}",
-                missing.join(", ")
-            ),
-        }
-    }
-}
-
-impl std::error::Error for RunError {}
 
 /// Emit the body, run it headless in FreeCAD, and return what FreeCAD saw.
 ///

@@ -30,10 +30,11 @@ use cad_board::api::{
     select::Resolution,
     shape::Curve,
 };
-use cad_freecad::api::{Report, RunError, dimension_value, view_geometry};
+use cad_freecad::api::{dimension_value, view_geometry};
 use cad_lower::api::assembly::{
     Assembly, BODY, CONTAINER, LinkTarget, PartDocument, lower_assembly,
 };
+use cad_lower::api::kernel::{Report, RunError};
 use cad_vocab::api::{
     check::{
         Offers, Parts, Problem, ProblemKind, Report as Checked, Views, check, check_assembly,
@@ -44,7 +45,6 @@ use cad_vocab::api::{
 };
 
 use crate::build::{bounds, failed, is_gap_refusal, legal_moves, substrate_facts, write_exports};
-use crate::kernel::Kernel;
 use crate::outcome::{
     AssemblyDofFacts, AssemblyFacts, BalloonFacts, ExportFacts, Failure, InstanceDofFacts,
     InstanceFacts, InterferenceFacts, KernelFacts, LivenessFacts, MateFacts, Outcome, Status,
@@ -53,6 +53,7 @@ use crate::outcome::{
 use crate::parts::{part_dir, part_facts, sub_facts};
 use crate::rehearse::rehearse;
 use crate::support;
+use cad_lower::api::kernel::Kernel;
 
 pub(crate) fn build(
     source: &str,
@@ -261,7 +262,8 @@ pub(crate) fn build(
                 e @ (RunError::Io(_)
                 | RunError::Launch(_)
                 | RunError::Incomplete(_)
-                | RunError::Unsettled(_)) => {
+                | RunError::Unsettled(_)
+                | RunError::NotOffered(_)) => {
                     vec![Failure::Kernel(format!("round {round}: {e}"))]
                 }
             })?;

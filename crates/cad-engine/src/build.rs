@@ -13,9 +13,9 @@ use cad_board::api::{
     shape::Topology,
 };
 use cad_freecad::api::{
-    Frame, Report as KernelReport, RunError, counts, datum_frame, dimension_value, frame, topology,
-    view_geometry,
+    Frame, counts, datum_frame, dimension_value, frame, topology, view_geometry,
 };
+use cad_lower::api::kernel::{Report as KernelReport, RunError};
 use cad_lower::api::{
     lower::{lower_prefix, object_name},
     part::{Body, Feature},
@@ -27,13 +27,14 @@ use cad_vocab::api::{
 };
 
 use crate::cache::{Budget, Counted};
-use crate::kernel::{Kernel, Persistent};
 use crate::outcome::{
     BudgetFacts, Executor, ExportFacts, Failure, FeatureFacts, KernelFacts, LivenessFacts, Move,
     Outcome, SketchDof, Source, Status, SubstrateFacts, dimensions, interfaces,
 };
 use crate::realise::{Kernelled, Round};
 use crate::rehearse::rehearse;
+use cad_freecad::api::Persistent;
+use cad_lower::api::kernel::Kernel;
 
 /// Rounds of check, run and record before giving up on settling, at the
 /// least: a longer history may take a round for each of its nodes.

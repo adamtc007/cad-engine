@@ -18,6 +18,7 @@
 )]
 
 mod assembly;
+mod kernel;
 mod lower;
 mod model;
 
@@ -52,6 +53,11 @@ pub mod api {
             Assembly, BODY, CONTAINER, Link, LinkTarget, NestedPair, PartDocument, Placeholder,
             PlaceholderShape, lower_assembly,
         };
+    }
+
+    /// The executor as the build's loop sees it, and what it speaks.
+    pub mod kernel {
+        pub use crate::kernel::{Kernel, Report, RunError};
     }
 
     /// The board lowered to the document model.
