@@ -205,53 +205,167 @@ fn a_chamfer_on_its_own_design() {
                 assert_eq!((rims(ours), rims(theirs)), (2, 2));
             }
         }
-        // each step's three readings: as the profile table holds them
-        let dir = root().join("target/fusion-out/loop/lead-in");
-        let table =
-            std::fs::read_to_string(root().join("substrate/fusion-2706.1.17.profile")).unwrap();
-        let t = |v: [u32; 6]| format!("({},{},{},{},{},{})", v[0], v[1], v[2], v[3], v[4], v[5]);
-        let mut off = Vec::new();
-        for (label, word, shape) in [
-            ("block", "pad", "rectangle"),
-            ("bevel", "chamfer", "loop of 4 lines"),
-            ("bored", "pocket through", "circle"),
-            ("lead-in", "chamfer", "hole's rim"),
-        ] {
-            let text =
-                std::fs::read_to_string(dir.join(format!("{}.step", label.replace('-', "_"))))
-                    .unwrap();
-            let c = inspect(&text).unwrap().counts;
-            let e = at(label);
-            let b = [e.vertices, e.edges, e.faces, e.loops, e.shells, e.genus];
-            let s = [
-                c.vertices,
-                c.edges,
-                c.faces,
-                c.loops,
-                c.shells,
-                c.genus.unwrap(),
-            ];
-            let term: Vec<String> = b
-                .iter()
-                .zip(s)
-                .map(|(b, s)| match i64::from(*b) - i64::from(s) {
-                    0 => "0".to_owned(),
-                    d if d > 0 => format!("+{d}"),
-                    d => d.to_string(),
-                })
-                .collect();
-            let row = format!(
-                "lead-in\t{label}\t{word}\t{shape}\t{}\t{}\t({})\tcad-core-035-R3",
-                t(b),
-                t(s),
-                term.join(",")
-            );
-            eprintln!("{row}");
-            if !table.contains(&row) {
-                off.push(row);
-            }
+        on_the_table(
+            &o,
+            "lead-in",
+            &[
+                ("block", "pad", "rectangle"),
+                ("bevel", "chamfer", "loop of 4 lines"),
+                ("bored", "pocket through", "circle"),
+                ("lead-in", "chamfer", "hole's rim"),
+            ],
+            "cad-core-035-R3",
+        );
+    }
+}
+
+/// Each step's three readings, as the profile table holds them.
+fn on_the_table(o: &Outcome, design: &str, steps: &[(&str, &str, &str)], receipt: &str) {
+    let dir = root().join("target/fusion-out/loop").join(design);
+    let table = std::fs::read_to_string(root().join("substrate/fusion-2706.1.17.profile")).unwrap();
+    let t = |v: [u32; 6]| format!("({},{},{},{},{},{})", v[0], v[1], v[2], v[3], v[4], v[5]);
+    let mut off = Vec::new();
+    for (label, word, shape) in steps {
+        let text =
+            std::fs::read_to_string(dir.join(format!("{}.step", label.replace('-', "_")))).unwrap();
+        let c = inspect(&text).unwrap().counts;
+        let e = o
+            .features()
+            .iter()
+            .find(|f| f.label == *label)
+            .unwrap()
+            .facts
+            .euler;
+        let b = [e.vertices, e.edges, e.faces, e.loops, e.shells, e.genus];
+        let s = [
+            c.vertices,
+            c.edges,
+            c.faces,
+            c.loops,
+            c.shells,
+            c.genus.unwrap(),
+        ];
+        let term: Vec<String> = b
+            .iter()
+            .zip(s)
+            .map(|(b, s)| match i64::from(*b) - i64::from(s) {
+                0 => "0".to_owned(),
+                d if d > 0 => format!("+{d}"),
+                d => d.to_string(),
+            })
+            .collect();
+        let row = format!(
+            "{design}\t{label}\t{word}\t{shape}\t{}\t{}\t({})\t{receipt}",
+            t(b),
+            t(s),
+            term.join(",")
+        );
+        eprintln!("{row}");
+        if !table.contains(&row) {
+            off.push(row);
         }
-        assert!(off.is_empty(), "off the profile table: {off:#?}");
+    }
+    assert!(off.is_empty(), "off the profile table: {off:#?}");
+}
+
+/// Datum planes on their own design: each where the board says by what Fusion
+/// reads of the plane, each sketch on one in the board's frame; the plane read
+/// again from the script, so the check cannot pass by a report that is silent.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn datum_planes_on_their_own_design() {
+    if reachable() {
+        let o = built("datum-planes");
+        for s in o.features() {
+            assert_eq!(format!("{:?}", s.source), "Predicted", "{}", s.label);
+        }
+        on_the_table(
+            &o,
+            "datum-planes",
+            &[
+                ("block", "pad", "rectangle"),
+                ("drilled", "pocket through", "circle, sketched on a datum"),
+                ("crossed", "pocket through", "circle, sketched on a datum"),
+            ],
+            "cad-core-035-R4",
+        );
+        let script =
+            std::fs::read_to_string(root().join("target/fusion-out/loop/datum-planes/sent.py"))
+                .unwrap();
+        let reply = Worker::new(port_file())
+            .send(&script, std::time::Duration::from_secs(60))
+            .unwrap();
+        let report = reply.results();
+        for (name, origin, normal) in [
+            ("above", [60.0, 40.0, 70.0], [0.0, 0.0, 1.0]),
+            ("beside", [-5.0, 40.0, 30.0], [1.0, 0.0, 0.0]),
+            ("centre_plane", [60.0, 40.0, 30.0], [0.0, 1.0, 0.0]),
+        ] {
+            let frame = cad_lower::api::kernel::datum_frame(&report, name)
+                .unwrap_or_else(|| panic!("no frame of {name}"));
+            let near =
+                |a: [f64; 3], b: [f64; 3]| a.iter().zip(b).all(|(p, q)| (p - q).abs() < 1e-6);
+            assert!(near(frame.origin, origin), "{name}: {frame:?}");
+            let n = report[&format!("datum.{name}.normal")].clone();
+            let n: Vec<f64> = n
+                .split(',')
+                .map(|c| c.parse::<f64>().unwrap().abs())
+                .collect();
+            assert!(near([n[0], n[1], n[2]], normal), "{name}: {n:?}");
+        }
+    }
+}
+
+/// Fusion handed a datum plane 10 mm from where the board says.
+struct Misplaced(FusionKernel);
+
+impl Kernel for Misplaced {
+    fn profile(&self) -> KernelProfile {
+        self.0.profile()
+    }
+
+    fn run(&self, body: &Body, out_dir: &Path) -> Result<KernelReport, RunError> {
+        let mut moved = body.clone();
+        for d in moved.datums.iter_mut().filter(|d| d.name == "above") {
+            d.placement.origin[2] += 10.0;
+        }
+        self.0.run(&moved, out_dir)
+    }
+
+    fn draws(&self) -> bool {
+        self.0.draws()
+    }
+
+    fn drafts(&self) -> bool {
+        self.0.drafts()
+    }
+
+    fn step_file(&self, out_dir: &Path, feature: &str) -> Option<PathBuf> {
+        self.0.step_file(out_dir, feature)
+    }
+}
+
+/// A plane Fusion holds elsewhere than the board says fails the build by
+/// name: the frame is read from the plane, not echoed from the board.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_datum_plane_off_the_boards_place_fails_the_build() {
+    if reachable() {
+        let kernel = Misplaced(FusionKernel::new(Worker::new(port_file())));
+        let o = build_file_with(
+            &root().join("examples/datum-planes.cad"),
+            &kernel,
+            &root().join("target/fusion-out/loop/datum-misplaced"),
+        );
+        eprintln!("misplaced: {:?} {:?}", o.status(), o.failures());
+        assert_eq!(o.status(), Status::Failed);
+        assert!(
+            o.failures()
+                .iter()
+                .any(|f| matches!(f, Failure::Frame { label, .. } if label == "above")),
+            "{:?}",
+            o.failures()
+        );
     }
 }
 

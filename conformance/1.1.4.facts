@@ -971,6 +971,68 @@ cube-drawing	inspect.volume	125000.0000
 cube-drawing	kernel_budget	2/200 shared 0 repeated 0
 cube-drawing	liveness	resolved 2 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 cube-drawing	status	built
+datum-planes	body.bbox	120.0000,80.0000,60.0000
+datum-planes	body.solids	1
+datum-planes	body.valid	true
+datum-planes	body.volume	564878.7620
+datum-planes	fcstd.Document.xml	f1b0ee286cfbfc45
+datum-planes	fcstd.Part.Shape.Map.txt	b2c94ea05cac9496
+datum-planes	fcstd.Part.Shape.brp	e5fa707e2a8db2fd
+datum-planes	fcstd.StringHasher.Table.txt	644368665a952193
+datum-planes	fcstd.above.Shape.brp	02e031baeb56944c
+datum-planes	fcstd.beside.Shape.brp	18151c4df127aeb6
+datum-planes	fcstd.block.AddSubShape.Map.txt	00a12442944d6cca
+datum-planes	fcstd.block.AddSubShape.brp	e6c5d74cc743dae2
+datum-planes	fcstd.block.Shape.Map.txt	8a9f73ed463437d0
+datum-planes	fcstd.block.Shape.brp	f6ad59484a51d8e5
+datum-planes	fcstd.block.SuppressedShape.brp	cbf29ce484222325
+datum-planes	fcstd.centre_plane.Shape.brp	227afb014501c927
+datum-planes	fcstd.cross.InternalShape.brp	cbf29ce484222325
+datum-planes	fcstd.cross.Shape.Map.txt	a2ab1460c3c2d77e
+datum-planes	fcstd.cross.Shape.brp	3441c724211be22d
+datum-planes	fcstd.crossed.AddSubShape.Map.txt	e69ecaa9c5f201e8
+datum-planes	fcstd.crossed.AddSubShape.brp	de66c92498185f35
+datum-planes	fcstd.crossed.Shape.Map.txt	be3d0892ee67676d
+datum-planes	fcstd.crossed.Shape.brp	add4d93e32069e2d
+datum-planes	fcstd.crossed.SuppressedShape.brp	cbf29ce484222325
+datum-planes	fcstd.drilled.AddSubShape.Map.txt	97192f71c0a62ec2
+datum-planes	fcstd.drilled.AddSubShape.brp	7c7b735ff8e25908
+datum-planes	fcstd.drilled.Shape.Map.txt	da4715827e27a01f
+datum-planes	fcstd.drilled.Shape.brp	c7bec427e07789ac
+datum-planes	fcstd.drilled.SuppressedShape.brp	cbf29ce484222325
+datum-planes	fcstd.footprint.InternalShape.brp	cbf29ce484222325
+datum-planes	fcstd.footprint.Shape.Map.txt	b224c5fbfef0d9db
+datum-planes	fcstd.footprint.Shape.brp	afb5cf6a69c55612
+datum-planes	fcstd.lug.InternalShape.brp	cbf29ce484222325
+datum-planes	fcstd.lug.Shape.Map.txt	aff3e6f3651fdb9a
+datum-planes	fcstd.lug.Shape.brp	33b0691ad6b2f4d4
+datum-planes	feature.block	predicted (8,12,6,6,1,0) solids 1
+datum-planes	feature.crossed	predicted (12,18,8,12,1,2) solids 1
+datum-planes	feature.drilled	predicted (10,15,7,9,1,1) solids 1
+datum-planes	inspect.agrees	yes
+datum-planes	inspect.bbox	120.0000,80.0000,60.0000
+datum-planes	inspect.counts	(12,18,8,12,1,2) solids 1
+datum-planes	inspect.faces	cylinder 2, plane 6
+datum-planes	inspect.seams	2
+datum-planes	inspect.step.block.agrees	yes
+datum-planes	inspect.step.block.counts	(8,12,6,6,1,0) solids 1
+datum-planes	inspect.step.block.faces	plane 6
+datum-planes	inspect.step.block.seams	0
+datum-planes	inspect.step.block.volume	576000.0000
+datum-planes	inspect.step.crossed.agrees	yes
+datum-planes	inspect.step.crossed.counts	(12,18,8,12,1,2) solids 1
+datum-planes	inspect.step.crossed.faces	cylinder 2, plane 6
+datum-planes	inspect.step.crossed.seams	2
+datum-planes	inspect.step.crossed.volume	564878.7620
+datum-planes	inspect.step.drilled.agrees	yes
+datum-planes	inspect.step.drilled.counts	(10,15,7,9,1,1) solids 1
+datum-planes	inspect.step.drilled.faces	cylinder 1, plane 6
+datum-planes	inspect.step.drilled.seams	1
+datum-planes	inspect.step.drilled.volume	574303.5400
+datum-planes	inspect.volume	564878.7620
+datum-planes	kernel_budget	4/200 shared 0 repeated 0
+datum-planes	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+datum-planes	status	built
 drive	assembly	3 instances, volume 1321247.0089, dof AssemblyDofFacts { instances: 3, grounded: 1, removed: 12, mobility: 0, pending: 0, after: [("motor-seated", 9), ("motor-bolted", 6), ("pulley-on", 0), ("pulley-keyed", 0)], each: [InstanceDofFacts { name: "mount-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "motor-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "pulley-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "motor-1's rotor-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 drive	body.bbox	204.0000,160.0000,166.0000
 drive	body.solids	3

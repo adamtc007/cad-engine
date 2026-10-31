@@ -7,7 +7,9 @@
 //! `Unemittable`, named, never approximated (Law 8).
 
 use cad_lower::api::kernel::NOT_EMITTED;
-use cad_lower::api::part::{Body, Cons, Feature, Geom, Mm, Placement, Pos, Sketch};
+use cad_lower::api::part::{
+    Body, Cons, Datum, DatumShape, Feature, Geom, Mm, Placement, Pos, Sketch,
+};
 use std::fmt::Write;
 use std::path::Path;
 
@@ -222,6 +224,33 @@ fn emit_plane(w: &mut String, sketch: &str, f: &Placement) -> Result<(), Unemitt
         emitln!(w, "plane = root.constructionPlanes.add(i)");
     }
     Ok(())
+}
+
+/// A datum plane: a construction plane where the board says, with what the
+/// report needs to hold it there. A datum line is not written yet.
+fn emit_datum(w: &mut String, d: &Datum) -> Result<(), Unemittable> {
+    match d.shape {
+        DatumShape::Line => Err(Unemittable::new(&d.name, "a datum line")),
+        DatumShape::Plane => {
+            emit_plane(w, &d.name, &d.placement)?;
+            let [o, x, y] = [d.placement.origin, d.placement.x, d.placement.y];
+            emitln!(
+                w,
+                "datums.append(({}, plane, P({:?}, {:?}, {:?}), V3({:?}, {:?}, {:?}), V3({:?}, {:?}, {:?})))",
+                quoted(&d.name),
+                cm(o[0]),
+                cm(o[1]),
+                cm(o[2]),
+                x[0],
+                x[1],
+                x[2],
+                y[0],
+                y[1],
+                y[2]
+            );
+            Ok(())
+        }
+    }
 }
 
 /// A point of the frame, by its own coordinates in mm, in the model's cm.
@@ -492,6 +521,19 @@ for s in sketches:
         R(f"sketch.{s.name}.frame", "|".join([MM(s.origin), D(s.xDirection), D(s.yDirection)]))
     R(f"sketch.{s.name}.profiles", s.profiles.count)
     R(f"sketch.{s.name}.curves", s.sketchCurves.count)
+# a construction plane has no frame of its own: what is read is the plane, so the
+# board's origin and axes are reported as they fall on it, and a plane elsewhere
+# or turned reads as a frame elsewhere or turned
+for name, c, o, x, y in datums:
+    pl = c.geometry
+    n = pl.normal
+    def FLAT(a):
+        h = a.dotProduct(n)
+        return adsk.core.Vector3D.create(a.x - n.x * h, a.y - n.y * h, a.z - n.z * h)
+    off = pl.origin.vectorTo(o).dotProduct(n)
+    at = adsk.core.Point3D.create(o.x - n.x * off, o.y - n.y * off, o.z - n.z * off)
+    R(f"datum.{name}.frame", "|".join([MM(at), D(FLAT(x)), D(FLAT(y))]))
+    R(f"datum.{name}.normal", D(n))
 def counts(key, b):
     R(f"{key}.reference_live", b.isValid)
     R(f"{key}.isSolid", b.isSolid)
@@ -569,14 +611,16 @@ def body_facts(b):
 /// The script that builds `b` and writes into `out` a STEP of each feature's
 /// step, `<feature>.step`, and of its tip, `<body>.step`.
 pub fn body_script(b: &Body, out: &Path) -> Result<String, Unemittable> {
-    if !b.datums.is_empty() || !b.bodies.is_empty() {
-        return Err(Unemittable::new(&b.name, "datums or a second body"));
+    if !b.bodies.is_empty() {
+        return Err(Unemittable::new(&b.name, "a second body"));
     }
     let mut w = String::new();
     let script = &mut w;
     emitln!(script, "OUT = {}", quoted(&out.to_string_lossy()));
     emitln!(script, "P = adsk.core.Point3D.create");
     emitln!(script, "V = adsk.core.ValueInput.createByReal");
+    emitln!(script, "V3 = adsk.core.Vector3D.create");
+    emitln!(script, "datums = []");
     emitln!(
         script,
         "design.designType = adsk.fusion.DesignTypes.ParametricDesignType"
@@ -589,10 +633,16 @@ pub fn body_script(b: &Body, out: &Path) -> Result<String, Unemittable> {
         "def PROFILES(s):\n    c = adsk.core.ObjectCollection.create()\n    for p in s.profiles:\n        c.add(p)\n    return c"
     );
     for (k, f) in b.features.iter().enumerate() {
+        for d in b.datums.iter().filter(|d| d.after == k) {
+            emit_datum(script, d)?;
+        }
         for sk in b.sketches.iter().filter(|s| s.after == k) {
             emit_sketch(script, sk)?;
         }
         emit_feature(script, b, f)?;
+    }
+    for d in b.datums.iter().filter(|d| d.after >= b.features.len()) {
+        emit_datum(script, d)?;
     }
     for sk in b.sketches.iter().filter(|s| s.after >= b.features.len()) {
         emit_sketch(script, sk)?;
@@ -640,6 +690,41 @@ pub fn body_script(b: &Body, out: &Path) -> Result<String, Unemittable> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A datum plane lifts from the principal plane its normal lies along; a
+    /// datum line, or a plane off the principal planes, is refused by name.
+    #[test]
+    fn a_datum_plane_is_a_construction_plane_and_the_rest_is_refused() {
+        let datum = |shape, placement| Datum {
+            name: "d".to_owned(),
+            shape,
+            placement,
+            after: 1,
+        };
+        let above = Placement::xy(Mm(70.0));
+        let mut w = String::new();
+        emit_datum(&mut w, &datum(DatumShape::Plane, above)).unwrap();
+        assert!(
+            w.contains("setByOffset(root.xYConstructionPlane, V(7.0))"),
+            "{w}"
+        );
+        assert!(
+            w.contains("datums.append((\"d\", plane, P(0.0, 0.0, 7.0)"),
+            "{w}"
+        );
+        let refused = |d: Datum| {
+            emit_datum(&mut String::new(), &d)
+                .unwrap_err()
+                .object()
+                .to_owned()
+        };
+        assert_eq!(refused(datum(DatumShape::Line, above)), "d");
+        let skew = Placement {
+            z: [0.6, 0.8, 0.0],
+            ..above
+        };
+        assert_eq!(refused(datum(DatumShape::Plane, skew)), "d");
+    }
 
     fn chamfer(base: &str, edge: &str) -> Vec<Feature> {
         vec![
