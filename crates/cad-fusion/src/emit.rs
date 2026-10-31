@@ -38,6 +38,45 @@ impl std::fmt::Display for Unemittable {
 
 impl std::error::Error for Unemittable {}
 
+/// The code of a sheet Fusion does not draw (T5 rulings on cad-core-034-R3,
+/// ruling 2): a warning of the `W` class, counted per sheet.
+pub const SHEET_NOT_EMITTED: &str = "W0007";
+
+/// A sheet of the body's drawing that the build on Fusion does not make: the
+/// solid is built and this is reported, neither refused nor silent.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SheetNotEmitted {
+    sheet: String,
+}
+
+impl SheetNotEmitted {
+    /// The sheet's name.
+    pub fn sheet(&self) -> &str {
+        &self.sheet
+    }
+}
+
+impl std::fmt::Display for SheetNotEmitted {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{SHEET_NOT_EMITTED} {}: drawing not emitted (fusion: no drawing office)",
+            self.sheet
+        )
+    }
+}
+
+/// One fact for each sheet of `b`'s drawing.
+pub fn sheets_not_emitted(b: &Body) -> Vec<SheetNotEmitted> {
+    b.drawing
+        .pages
+        .iter()
+        .map(|p| SheetNotEmitted {
+            sheet: p.name.clone(),
+        })
+        .collect()
+}
+
 /// Append one line to a script: `emitln!(w, "x = {}", 1)`.
 macro_rules! emitln {
     ($w:expr, $($arg:tt)*) => {
@@ -231,7 +270,7 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
             emitln!(w, "i.setDistanceExtent(False, V({:?}))", cm(length.0));
             emitln!(w, "f = root.features.extrudeFeatures.add(i)");
             emitln!(w, "f.name = {}", quoted(name));
-            emitln!(w, "ops.append(f)");
+            emitln!(w, "ops.append(({}, f))", quoted(name));
             Ok(())
         }
         Feature::PocketThrough { name, sketch } => {
@@ -247,7 +286,7 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
             );
             emitln!(w, "f = root.features.extrudeFeatures.add(i)");
             emitln!(w, "f.name = {}", quoted(name));
-            emitln!(w, "ops.append(f)");
+            emitln!(w, "ops.append(({}, f))", quoted(name));
             Ok(())
         }
         Feature::PocketBlind { .. }
@@ -286,24 +325,28 @@ def body_facts(key, b):
     R(f"{key}.volume_cm3", repr(b.volume))
     bb = b.boundingBox
     R(f"{key}.bounds_cm", f"{bb.minPoint.x!r},{bb.minPoint.y!r},{bb.minPoint.z!r},{bb.maxPoint.x!r},{bb.maxPoint.y!r},{bb.maxPoint.z!r}")
-for f in ops:
+for name, f in ops:
     design.timeline.markerPosition = f.timelineObject.index + 1
-    R(f"feature.{f.name}.bodies", root.bRepBodies.count)
-    R(f"feature.{f.name}.health", int(f.healthState))
-    R(f"feature.{f.name}.message", f.errorOrWarningMessage)
+    R(f"feature.{name}.bodies", root.bRepBodies.count)
+    R(f"feature.{name}.health", int(f.healthState))
+    R(f"feature.{name}.message", f.errorOrWarningMessage)
     if root.bRepBodies.count:
-        body_facts(f"feature.{f.name}", root.bRepBodies.item(0))
+        body_facts(f"feature.{name}", root.bRepBodies.item(0))
+        o = design.exportManager.createSTEPExportOptions(f"{OUT}/{name}.step", root)
+        R(f"feature.{name}.step_written", design.exportManager.execute(o))
 design.timeline.moveToEnd()
 R("body.count", root.bRepBodies.count)
 "#;
 
-/// The script that builds `b` and writes the STEP of its tip to `step`.
-pub fn body_script(b: &Body, step: &Path) -> Result<String, Unemittable> {
+/// The script that builds `b` and writes into `out` a STEP of each feature's
+/// step, `<feature>.step`, and of its tip, `<body>.step`.
+pub fn body_script(b: &Body, out: &Path) -> Result<String, Unemittable> {
     if !b.datums.is_empty() || !b.bodies.is_empty() {
         return Err(Unemittable::new(&b.name, "datums or a second body"));
     }
     let mut w = String::new();
     let script = &mut w;
+    emitln!(script, "OUT = {}", quoted(&out.to_string_lossy()));
     emitln!(script, "P = adsk.core.Point3D.create");
     emitln!(script, "V = adsk.core.ValueInput.createByReal");
     emitln!(
@@ -325,11 +368,11 @@ pub fn body_script(b: &Body, step: &Path) -> Result<String, Unemittable> {
     if !b.features.is_empty() {
         emitln!(script, "root.bRepBodies.item(0).name = {}", quoted(&b.name));
         emitln!(script, "body_facts(\"body\", root.bRepBodies.item(0))");
-        // the STEP of the tip (T5 rulings on cad-core-011, OQ2)
+        // the STEP of the tip, and of each step above
         emitln!(
             script,
-            "o = design.exportManager.createSTEPExportOptions({}, root)",
-            quoted(&step.to_string_lossy())
+            "o = design.exportManager.createSTEPExportOptions(f\"{{OUT}}/{}.step\", root)",
+            b.name
         );
         emitln!(
             script,

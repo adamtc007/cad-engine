@@ -31,7 +31,9 @@ mod worker;
 
 pub mod api {
     //! The worker, the add-in's reply, the emitter and the Fusion oracle.
-    pub use crate::emit::{Unemittable, body_script};
+    pub use crate::emit::{
+        SHEET_NOT_EMITTED, SheetNotEmitted, Unemittable, body_script, sheets_not_emitted,
+    };
     pub use crate::oracle::{Fusion, Plan, RealiseError};
     pub use crate::reply::{Reply, ScriptError};
     pub use crate::worker::{FusionError, Worker, port_file};

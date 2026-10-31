@@ -137,8 +137,7 @@ impl Oracle<Cad, Board> for Fusion {
                 self.out_dir.display()
             )))
         })?;
-        let step = self.out_dir.join(format!("{}.step", plan.body.name));
-        let script = body_script(&plan.body, &step).map_err(RealiseError::Unemittable)?;
+        let script = body_script(&plan.body, &self.out_dir).map_err(RealiseError::Unemittable)?;
         let reply = self
             .worker
             .send(&script, BUILD_TIMEOUT)

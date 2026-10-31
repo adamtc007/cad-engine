@@ -12,8 +12,11 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
-use cad_fusion::api::{Unemittable, body_script};
-use cad_lower::api::{lower::lower_prefix, part::Body};
+use cad_fusion::api::{SHEET_NOT_EMITTED, Unemittable, body_script, sheets_not_emitted};
+use cad_lower::api::{
+    lower::{lower, lower_prefix},
+    part::Body,
+};
 use cad_vocab::api::{check::check, lexicon::Lexicon};
 use std::path::Path;
 
@@ -28,7 +31,7 @@ fn plate(count: usize) -> Body {
 }
 
 fn script(count: usize) -> Result<String, Unemittable> {
-    body_script(&plate(count), Path::new("/out/Part.step"))
+    body_script(&plate(count), Path::new("/out"))
 }
 
 #[test]
@@ -48,7 +51,8 @@ fn the_pad_goes_along_the_sketch_normal_and_starts_the_body() {
     assert!(s.contains("NewBodyFeatureOperation"), "{s}");
     assert!(s.contains("i.setDistanceExtent(False, V(1.0))"), "{s}");
     assert!(s.contains("f.name = \"pad\""), "{s}");
-    assert!(s.contains("/out/Part.step"), "{s}");
+    assert!(s.contains("OUT = \"/out\""), "{s}");
+    assert!(s.contains("{OUT}/Part.step"), "{s}");
 }
 
 #[test]
@@ -79,9 +83,31 @@ fn a_word_not_written_is_refused_by_name() {
     assert!(r.is_clean(), "{:?}", r.problems());
     let b = lower_prefix(r.board(), r.program(), 4).unwrap();
     assert_eq!(
-        body_script(&b, Path::new("/out/Part.step"))
-            .unwrap_err()
-            .object(),
+        body_script(&b, Path::new("/out")).unwrap_err().object(),
         "hole"
     );
+}
+
+/// A drawing is neither refused nor silent (T5 rulings on cad-core-034-R3,
+/// ruling 2): the body emits, and each sheet is a W fact.
+#[test]
+fn a_bodys_sheets_are_each_a_w_fact() {
+    assert!(sheets_not_emitted(&plate(4)).is_empty());
+    let source = format!(
+        "{PLATE}\nsheet :size A4 :title \"Plate\" :number \"P-1\" :drawn-by \"cad-engine\" :as drawing\n"
+    );
+    let lexicon = Lexicon::base().unwrap();
+    let r = check(&source, &lexicon);
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let b = lower(r.board(), r.program()).unwrap();
+    let facts = sheets_not_emitted(&b);
+    assert_eq!(facts.len(), 1);
+    assert_eq!(
+        facts[0].to_string(),
+        format!(
+            "{SHEET_NOT_EMITTED} {}: drawing not emitted (fusion: no drawing office)",
+            facts[0].sheet()
+        )
+    );
+    assert!(body_script(&b, Path::new("/out")).is_ok());
 }
