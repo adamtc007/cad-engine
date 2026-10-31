@@ -360,6 +360,29 @@ pub struct Shape {
 }
 
 impl Shape {
+    /// On a kernel that keeps no history, a step's marks from its shape and
+    /// the one before (ruling on cad-core-034-R8, 1), `removed` where the step
+    /// took material away: a face that was there keeps its mark; one that was
+    /// not is carved where the step removed; an edge that was not there is the
+    /// step's own cut. A wall coplanar with a face already there reads as that
+    /// face: the Euler ledger is what holds the step to its class.
+    pub fn marked_from(&mut self, before: &Shape, removed: bool) {
+        for f in &mut self.faces {
+            let mut was = before.faces.iter().filter(|g| crate::select::was(g, f));
+            f.carved = match was.next() {
+                Some(first) => first.carved || was.any(|g| g.carved),
+                None => removed,
+            };
+        }
+        if removed {
+            for e in &mut self.edges {
+                if !before.edges.iter().any(|g| g.curve.same(&e.curve)) {
+                    e.origin = Origin::Cut;
+                }
+            }
+        }
+    }
+
     pub(crate) fn face(&self, name: &ElementName) -> Option<&FaceInfo> {
         self.faces.iter().find(|f| &f.name == name)
     }

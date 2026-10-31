@@ -18,6 +18,10 @@ use cad_board::api::{
 
 use crate::kernel::Report;
 
+/// A step's volume changed by no more than this has removed nothing: the
+/// report's volumes are rounded to four places.
+const VOLUME_LOOSE: f64 = 1e-3;
+
 fn vec3(s: &str) -> Option<Vec3> {
     let mut it = s.split(',').map(|x| x.parse::<f64>());
     let v = [it.next()?.ok()?, it.next()?.ok()?, it.next()?.ok()?];
@@ -373,6 +377,26 @@ pub fn topology(report: &Report, objects: &[(String, String)]) -> Topology {
             shapes.push((label.clone(), s, lines));
         }
     }
+    // no history to read: each step's marks from the step before it
+    let volume = |label: &str| -> Option<f64> {
+        let (_, object) = objects.iter().find(|(l, _)| l == label)?;
+        report
+            .get(&format!("feature.{object}.volume"))?
+            .parse()
+            .ok()
+    };
+    for at in 1..shapes.len() {
+        let (done, rest) = shapes.split_at_mut(at);
+        if let (Some((before_label, before, _)), Some((label, after, _))) =
+            (done.last(), rest.first_mut())
+            && after.geometry_only
+        {
+            let removed = volume(before_label)
+                .zip(volume(label))
+                .is_some_and(|(was, is)| is < was - VOLUME_LOOSE);
+            after.marked_from(before, removed);
+        }
+    }
     // each pass carries the mark one step further down the history
     for _ in 0..shapes.len() {
         let found: Vec<(usize, usize)> = shapes
@@ -605,6 +629,73 @@ mod tests {
             (s.faces[0].origin, s.faces[0].source.is_none()),
             (Origin::Other, true)
         );
+    }
+
+    /// With no history, the marks come from each step's shape and the one
+    /// before: a pad carves nothing, a cut's wall is carved and stays carved, a
+    /// chamfer's bevel is carved; the top the cut entered is not, and the cut's
+    /// own edges are `Cut` in its own shape only.
+    #[test]
+    fn with_no_history_the_marks_come_from_the_shapes_before_and_after() {
+        let plane = |z: f64, hi: f64| {
+            format!(
+                "Plane|0.0,0.0,1.0|20.0,10.0,{z}|20.0,10.0,{z}|800.0|0.0,0.0,1.0|0.0|0.0,0.0,{z}|0.0,0.0,{z}||0.0,0.0,{z}|{hi},20.0,{z}|0.0|"
+            )
+        };
+        let wall = "Cylinder|-1.0,0.0,0.0|20.0,10.0,5.0|20.0,10.0,5.0|300.0|0.0,0.0,1.0|5.0|20.0,10.0,10.0|25.0,10.0,5.0||15.0,5.0,0.0|25.0,15.0,10.0|0.0|";
+        let cone = "Cone|-1.0,0.0,0.0|20.0,10.0,9.5|20.0,10.0,9.5|30.0|0.0,0.0,1.0|6.0|20.0,10.0,10.0|26.0,10.0,10.0||14.0,4.0,9.0|26.0,16.0,10.0|0.7853981|";
+        let side = "Line|0.0,0.0,10.0|40.0,0.0,10.0|0.0,0.0,0.0|0.0,0.0,0.0|0.0|Face1|";
+        let ring = |r: f64| {
+            format!("Circle|0.0,0.0,0.0|0.0,0.0,0.0|20.0,10.0,10.0|0.0,0.0,1.0|{r}|Face1 Face2|")
+        };
+        let top = plane(10.0, 40.0);
+        let (rim, far) = (ring(5.0), ring(6.0));
+        let r = report(&[
+            ("topo.history", "none"),
+            ("feature.pad.volume", "8000.0"),
+            ("feature.cut.volume", "7215.0"),
+            ("feature.lead.volume", "7200.0"),
+            ("topo.pad.Face1", top.as_str()),
+            ("topo.pad.Edge1", side),
+            ("topo.cut.Face1", top.as_str()),
+            ("topo.cut.Face2", wall),
+            ("topo.cut.Edge1", side),
+            ("topo.cut.Edge2", rim.as_str()),
+            ("topo.lead.Face1", top.as_str()),
+            ("topo.lead.Face2", wall),
+            ("topo.lead.Face3", cone),
+            ("topo.lead.Edge1", side),
+            ("topo.lead.Edge2", far.as_str()),
+        ]);
+        let objects: Vec<(String, String)> = ["pad", "cut", "lead"]
+            .map(|n| (n.to_owned(), n.to_owned()))
+            .to_vec();
+        let t = topology(&r, &objects);
+        let carved = |step: &str| -> Vec<bool> {
+            t.shape(step)
+                .unwrap()
+                .faces
+                .iter()
+                .map(|f| f.carved)
+                .collect()
+        };
+        assert_eq!(carved("pad"), [false]);
+        assert_eq!(carved("cut"), [false, true]);
+        assert_eq!(carved("lead"), [false, true, true]);
+        let origins = |step: &str| -> Vec<Origin> {
+            t.shape(step)
+                .unwrap()
+                .edges
+                .iter()
+                .map(|e| e.origin)
+                .collect()
+        };
+        assert_eq!(origins("cut"), [Origin::Other, Origin::Cut]);
+        // a step that removed nothing marks nothing: a pad onto the solid
+        let mut grown = r.clone();
+        grown.insert("feature.cut.volume".to_owned(), "8500.0".to_owned());
+        let t = topology(&grown, &objects);
+        assert!(!t.shape("cut").unwrap().faces[1].carved);
     }
 
     #[test]

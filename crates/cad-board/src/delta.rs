@@ -553,7 +553,9 @@ impl Step {
             }
             Step::Rim => {
                 solid_of(before)?;
-                Ok(Delta::new(1, 2, 1, 1, 0, 0))
+                // the bevel is a periodic face, its seam as the wall's (measured
+                // on Fusion, cad-core-035-R3)
+                Delta::new(1, 2, 1, 1, 0, 0).plus(profile.per_periodic_wall())
             }
             Step::Boss { shape } => {
                 solid_of(before)?;
@@ -686,6 +688,10 @@ mod tests {
         let bored = unseamed(block, &pocket(Circle));
         assert_eq!(bored, facts(10, 14, 7, 10, 1, 1));
         assert_eq!(bored.euler.check(), Ledger::Balanced);
+        // a hole's rim chamfered: the bevel, a cone, has no seam either
+        let rimmed = unseamed(bored, &[Step::Rim]);
+        assert_eq!(rimmed, facts(11, 15, 8, 12, 1, 1));
+        assert_eq!(rimmed.euler.check(), Ledger::Balanced);
         assert_eq!(
             postcondition(block, &pocket(Circle)),
             Ok(facts(10, 15, 7, 9, 1, 1))

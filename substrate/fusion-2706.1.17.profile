@@ -18,5 +18,9 @@ headstock-housing	drive-cap-tapped	pocket	circles	(38,42,36,66,1,0)	(38,57,36,51
 headstock-housing	nose-cap-tapped	pocket	circles	(46,50,44,82,1,0)	(46,69,44,63,1,0)	(0,-19,0,+19,0,0)	cad-core-034-R8
 headstock-housing	bore.hole	pocket	circles	(48,52,45,86,1,1)	(48,72,45,66,1,1)	(0,-20,0,+20,0,0)	cad-core-034-R8
 headstock-housing	feet-holes	pocket	circles	(56,60,49,102,1,5)	(56,84,49,78,1,5)	(0,-24,0,+24,0,0)	cad-core-034-R8
+lead-in	block	pad	rectangle	(8,12,6,6,1,0)	(8,12,6,6,1,0)	(0,0,0,0,0,0)	cad-core-035-R3
+lead-in	bevel	chamfer	loop of 4 lines	(12,20,10,10,1,0)	(12,20,10,10,1,0)	(0,0,0,0,0,0)	cad-core-035-R3
+lead-in	bored	pocket through	circle	(14,22,11,14,1,1)	(14,23,11,13,1,1)	(0,-1,0,+1,0,0)	cad-core-035-R3
+lead-in	lead-in	chamfer	hole's rim	(15,23,12,16,1,1)	(15,25,12,14,1,1)	(0,-2,0,+2,0,0)	cad-core-035-R3
 # note: sketch.<object>.solve reads 0 where Fusion accepted every constraint the script added (it gives no solver code and raises on one it refuses). It says less than a solver's return, and is not improved (T5 rulings on cad-core-034-R6, ruling 2).
 # note: feature.<object>.valid is isSolid and every shell closed; dof is not printed, Fusion gives no number.

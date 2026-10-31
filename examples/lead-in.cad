@@ -1,0 +1,11 @@
+\ A block 120 x 80 x 60 with its top edge bevelled and a Ø40 bore through it, the bore's rim chamfered as a lead-in: the chamfer's two ruled classes, a loop round one face and a hole's rim, and nothing else to dress.
+xy sketch footprint :at 0 mm            ( plane -- sketch )
+  origin 120 mm 80 mm rect              ( point2 w h -- )
+end-sketch                              ( sketch -- )
+footprint 60 mm pad :as block           ( sketch length -- solid )
+block top-of edges-of horizontal 2 mm chamfer :as bevel     ( edges length -- solid )
+block top-of sketch centre :at 0 mm     ( faces -- sketch )
+  block top-of centre-of Ø40 mm circle  ( point2 d -- )
+end-sketch                              ( sketch -- )
+centre through pocket :as bored         ( sketch terminator -- solid )
+bored around 1 mm chamfer :as lead-in                       ( edges length -- solid )

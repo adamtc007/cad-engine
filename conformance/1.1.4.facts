@@ -3178,6 +3178,71 @@ lathe	needs-rehearsal.lathe-bed.seat-block	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.tapped.hole	NeedsRehearsal(BooleanWithBase)
 lathe	status	built
 lathe	table.bill.parts-list.extent	145.6267,171.4500
+lead-in	body.bbox	120.0000,80.0000,60.0000
+lead-in	body.solids	1
+lead-in	body.valid	true
+lead-in	body.volume	499748.5639
+lead-in	fcstd.Document.xml	ef723bc243323c5c
+lead-in	fcstd.Part.Shape.Map.txt	cafeb681a9d67562
+lead-in	fcstd.Part.Shape.brp	8b12b6b676d8838a
+lead-in	fcstd.StringHasher.Table.txt	24d9a300aa423450
+lead-in	fcstd.bevel.AddSubShape.brp	cbf29ce484222325
+lead-in	fcstd.bevel.Shape.Map.txt	181f9807bf414bb6
+lead-in	fcstd.bevel.Shape.brp	c7f18f51d73c3092
+lead-in	fcstd.bevel.SuppressedShape.brp	cbf29ce484222325
+lead-in	fcstd.block.AddSubShape.Map.txt	00a12442944d6cca
+lead-in	fcstd.block.AddSubShape.brp	e6c5d74cc743dae2
+lead-in	fcstd.block.Shape.Map.txt	8a9f73ed463437d0
+lead-in	fcstd.block.Shape.brp	f6ad59484a51d8e5
+lead-in	fcstd.block.SuppressedShape.brp	cbf29ce484222325
+lead-in	fcstd.bored.AddSubShape.Map.txt	5468b41035b3dbbe
+lead-in	fcstd.bored.AddSubShape.brp	1d0007cec5fbc0dd
+lead-in	fcstd.bored.Shape.Map.txt	194c9b45385abf71
+lead-in	fcstd.bored.Shape.brp	da2b66a009d47474
+lead-in	fcstd.bored.SuppressedShape.brp	cbf29ce484222325
+lead-in	fcstd.centre.InternalShape.brp	cbf29ce484222325
+lead-in	fcstd.centre.Shape.Map.txt	48859fadabe7e37e
+lead-in	fcstd.centre.Shape.brp	ec671e49c76bdafd
+lead-in	fcstd.footprint.InternalShape.brp	cbf29ce484222325
+lead-in	fcstd.footprint.Shape.Map.txt	b224c5fbfef0d9db
+lead-in	fcstd.footprint.Shape.brp	afb5cf6a69c55612
+lead-in	fcstd.lead_in.AddSubShape.brp	cbf29ce484222325
+lead-in	fcstd.lead_in.Shape.Map.txt	d7b62a27fdfad605
+lead-in	fcstd.lead_in.Shape.brp	a89a0070804f5a3c
+lead-in	fcstd.lead_in.SuppressedShape.brp	cbf29ce484222325
+lead-in	feature.bevel	predicted (12,20,10,10,1,0) solids 1
+lead-in	feature.block	predicted (8,12,6,6,1,0) solids 1
+lead-in	feature.bored	predicted (14,23,11,13,1,1) solids 1
+lead-in	feature.lead-in	predicted (15,25,12,14,1,1) solids 1
+lead-in	inspect.agrees	yes
+lead-in	inspect.bbox	120.0000,80.0000,60.0000
+lead-in	inspect.counts	(15,25,12,14,1,1) solids 1
+lead-in	inspect.faces	cone 1, cylinder 1, plane 10
+lead-in	inspect.seams	2
+lead-in	inspect.step.bevel.agrees	yes
+lead-in	inspect.step.bevel.counts	(12,20,10,10,1,0) solids 1
+lead-in	inspect.step.bevel.faces	plane 10
+lead-in	inspect.step.bevel.seams	0
+lead-in	inspect.step.bevel.volume	575210.6667
+lead-in	inspect.step.block.agrees	yes
+lead-in	inspect.step.block.counts	(8,12,6,6,1,0) solids 1
+lead-in	inspect.step.block.faces	plane 6
+lead-in	inspect.step.block.seams	0
+lead-in	inspect.step.block.volume	576000.0000
+lead-in	inspect.step.bored.agrees	yes
+lead-in	inspect.step.bored.counts	(14,23,11,13,1,1) solids 1
+lead-in	inspect.step.bored.faces	cylinder 1, plane 10
+lead-in	inspect.step.bored.seams	1
+lead-in	inspect.step.bored.volume	499812.4430
+lead-in	inspect.step.lead-in.agrees	yes
+lead-in	inspect.step.lead-in.counts	(15,25,12,14,1,1) solids 1
+lead-in	inspect.step.lead-in.faces	cone 1, cylinder 1, plane 10
+lead-in	inspect.step.lead-in.seams	2
+lead-in	inspect.step.lead-in.volume	499748.5639
+lead-in	inspect.volume	499748.5639
+lead-in	kernel_budget	4/200 shared 0 repeated 0
+lead-in	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+lead-in	status	built
 motor	assembly	2 instances, volume 741340.2938, dof AssemblyDofFacts { instances: 2, grounded: 1, removed: 5, mobility: 1, pending: 0, after: [("runs-in", 2), ("rotor-seated", 1)], each: [InstanceDofFacts { name: "stator-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "rotor-1", dof: 1, freedoms: ["about x"], pending: false }], nested: [FreedomFacts { body: "rotor-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 motor	body.bbox	162.0000,120.0000,120.0000
 motor	body.solids	2

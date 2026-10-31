@@ -1469,7 +1469,7 @@ fn faces_swept(
 
 /// Whether `g`, a face of an earlier shape, is `f` as it was: on the same
 /// surface, where both boxes are given where `f` is.
-fn was(g: &FaceInfo, f: &FaceInfo) -> bool {
+pub(crate) fn was(g: &FaceInfo, f: &FaceInfo) -> bool {
     g.surface.same(&f.surface)
         && match (g.bounds, f.bounds) {
             (Some(a), Some(b)) => boxes_meet(a, b),

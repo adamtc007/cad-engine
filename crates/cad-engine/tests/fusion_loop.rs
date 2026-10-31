@@ -17,8 +17,8 @@
 )] // AGENTS rule 7: test code
 
 use cad_board::api::ledger::KernelProfile;
-use cad_board::api::shape::{ElementName, FaceInfo, Surface};
-use cad_engine::api::build::{Kernel, build_file_with, build_with};
+use cad_board::api::shape::{Curve, ElementName, FaceInfo, Origin, Shape, Surface};
+use cad_engine::api::build::{Kernel, build_file, build_file_with, build_with};
 use cad_engine::api::outcome::{Failure, Outcome, Status};
 use cad_fusion::api::{FusionKernel, Worker, port_file};
 use cad_inspect::api::inspect;
@@ -132,6 +132,156 @@ fn a_dimension_reads_faces_by_geometry() {
         let o = built("cube-drawing");
         eprintln!("cube-drawing: not emitted {:?}", o.not_emitted());
         assert_eq!(o.not_emitted(), ["drawing"]);
+    }
+}
+
+/// A chamfer's two ruled classes, a loop round a pad's top and a hole's rim:
+/// `around` and the dress-up checks from the before-and-after shapes per step,
+/// Fusion keeping no history (ruling R8.1).
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_chamfer_on_its_own_design() {
+    if reachable() {
+        let o = built("lead-in");
+        let at = |l: &str| {
+            o.features()
+                .iter()
+                .find(|f| f.label == l)
+                .unwrap()
+                .facts
+                .euler
+        };
+        let (bevel, lead_in) = (at("bevel"), at("lead-in"));
+        assert_eq!(
+            (bevel.vertices, bevel.edges, bevel.faces, bevel.loops),
+            (12, 20, 10, 10)
+        );
+        assert_eq!(
+            (
+                lead_in.vertices,
+                lead_in.edges,
+                lead_in.faces,
+                lead_in.loops
+            ),
+            (15, 23, 12, 16)
+        );
+        // the marks from before and after are the ones OCCT's history gives,
+        // face by face, step by step
+        let occt = build_file(
+            &root().join("examples/lead-in.cad"),
+            &root().join("target/fusion-out/loop/lead-in-occt"),
+        );
+        assert_eq!(occt.status(), Status::Built, "{:?}", occt.failures());
+        let marks = |s: &Shape| {
+            let mut m: Vec<String> = s
+                .faces
+                .iter()
+                .map(|f| {
+                    let c = f.centre;
+                    // adding 0.0 turns a negative zero positive
+                    let n = |v: f64| (v * 100.0).round() / 100.0 + 0.0;
+                    format!("{:?},{:?},{:?} {}", n(c[0]), n(c[1]), n(c[2]), f.carved)
+                })
+                .collect();
+            m.sort();
+            m
+        };
+        let rims = |s: &Shape| {
+            s.edges
+                .iter()
+                .filter(|e| matches!(e.curve, Curve::Circle { .. }) && e.origin == Origin::Cut)
+                .count()
+        };
+        let (ours, theirs) = (o.shapes().unwrap(), occt.shapes().unwrap());
+        for step in ["block", "bevel", "bored", "lead-in"] {
+            let Some(theirs) = theirs.shape(step) else {
+                eprintln!("lead-in: OCCT reports {step} by counts only");
+                continue;
+            };
+            let ours = ours.shape(step).unwrap();
+            eprintln!("lead-in: {step} marks {:?}", marks(ours));
+            assert_eq!(marks(ours), marks(theirs), "{step}");
+            if step == "bored" {
+                assert_eq!((rims(ours), rims(theirs)), (2, 2));
+            }
+        }
+        // each step's three readings: as the profile table holds them
+        let dir = root().join("target/fusion-out/loop/lead-in");
+        let table =
+            std::fs::read_to_string(root().join("substrate/fusion-2706.1.17.profile")).unwrap();
+        let t = |v: [u32; 6]| format!("({},{},{},{},{},{})", v[0], v[1], v[2], v[3], v[4], v[5]);
+        let mut off = Vec::new();
+        for (label, word, shape) in [
+            ("block", "pad", "rectangle"),
+            ("bevel", "chamfer", "loop of 4 lines"),
+            ("bored", "pocket through", "circle"),
+            ("lead-in", "chamfer", "hole's rim"),
+        ] {
+            let text =
+                std::fs::read_to_string(dir.join(format!("{}.step", label.replace('-', "_"))))
+                    .unwrap();
+            let c = inspect(&text).unwrap().counts;
+            let e = at(label);
+            let b = [e.vertices, e.edges, e.faces, e.loops, e.shells, e.genus];
+            let s = [
+                c.vertices,
+                c.edges,
+                c.faces,
+                c.loops,
+                c.shells,
+                c.genus.unwrap(),
+            ];
+            let term: Vec<String> = b
+                .iter()
+                .zip(s)
+                .map(|(b, s)| match i64::from(*b) - i64::from(s) {
+                    0 => "0".to_owned(),
+                    d if d > 0 => format!("+{d}"),
+                    d => d.to_string(),
+                })
+                .collect();
+            let row = format!(
+                "lead-in\t{label}\t{word}\t{shape}\t{}\t{}\t({})\tcad-core-035-R3",
+                t(b),
+                t(s),
+                term.join(",")
+            );
+            eprintln!("{row}");
+            if !table.contains(&row) {
+                off.push(row);
+            }
+        }
+        assert!(off.is_empty(), "off the profile table: {off:#?}");
+    }
+}
+
+/// The dress-up checks read the marks: a chamfer of edges that end on a bevel
+/// is no class the catalogue predicts, so the kernel settles it, as on OCCT.
+/// With no marks it would read as isolated edges and be predicted wrongly.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_chamfer_on_a_bevel_is_settled_not_predicted() {
+    if reachable() {
+        const SOURCE: &str = "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nfootprint 60 mm pad :as block\nblock top-of edges-of horizontal 2 mm chamfer :as bevel\nblock sides-of edges-of vertical 1 mm chamfer :as corners\n";
+        let kernel = FusionKernel::new(Worker::new(port_file()));
+        let ours = build_with(
+            SOURCE,
+            &kernel,
+            &root().join("target/fusion-out/loop/on-bevel"),
+        );
+        let theirs = cad_engine::api::build::build(
+            SOURCE,
+            &root().join("target/fusion-out/loop/on-bevel-occt"),
+        );
+        let corners = |o: &Outcome| {
+            eprintln!("on-bevel: {:?} {:?}", o.status(), o.failures());
+            let s = o.features().iter().find(|f| f.label == "corners").unwrap();
+            eprintln!("on-bevel: {:?} {:?}", s.facts, s.source);
+            format!("{:?}", s.source)
+        };
+        assert_eq!(ours.status(), Status::Built, "{:?}", ours.failures());
+        assert_eq!(corners(&ours), corners(&theirs));
+        assert_ne!(corners(&ours), "Predicted");
     }
 }
 

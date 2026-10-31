@@ -353,6 +353,13 @@ fn single_loop(f: &Feature, sk: &Sketch) -> Result<(), Unemittable> {
     }
 }
 
+/// A cut names the body it cuts: after a chamfer Fusion finds none for a
+/// through-all left to find its own ("No target body found", measured,
+/// Fusion 2706.1.17, cad-core-035-R3).
+fn participant(w: &mut String) {
+    emitln!(w, "i.participantBodies = [root.bRepBodies.item(0)]");
+}
+
 fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable> {
     let sketch_of = |k: usize| {
         b.sketches
@@ -386,6 +393,7 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
                 w,
                 "i = root.features.extrudeFeatures.createInput(PROFILES(sketches[{sketch}]), adsk.fusion.FeatureOperations.CutFeatureOperation)"
             );
+            participant(w);
             emitln!(
                 w,
                 "i.setAllExtent(adsk.fusion.ExtentDirections.{})",
@@ -406,6 +414,7 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
                 w,
                 "i = root.features.extrudeFeatures.createInput(PROFILES(sketches[{sketch}]), adsk.fusion.FeatureOperations.CutFeatureOperation)"
             );
+            participant(w);
             emitln!(
                 w,
                 "i.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(V({:?})), adsk.fusion.ExtentDirections.{})",
@@ -417,8 +426,39 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
             emitln!(w, "ops.append(({}, f))", quoted(name));
             Ok(())
         }
+        Feature::Chamfer {
+            name,
+            base,
+            edges,
+            size,
+        } => {
+            // the edges are named on the base's shape, so the base is what the body now is
+            let tip = b.features.iter().position(|o| o.name() == name);
+            let last = tip.and_then(|k| b.features.get(k.checked_sub(1)?));
+            if last.is_none_or(|o| o.name() != base) {
+                return Err(Unemittable::new(name, "a chamfer of a step not the last"));
+            }
+            emitln!(w, "c = adsk.core.ObjectCollection.create()");
+            for edge in edges {
+                let at = edge
+                    .strip_prefix("Edge")
+                    .and_then(|n| n.parse::<usize>().ok())
+                    .and_then(|n| n.checked_sub(1))
+                    .ok_or_else(|| Unemittable::new(name, format!("the edge {edge}")))?;
+                emitln!(w, "c.add(root.bRepBodies.item(0).edges.item({at}))");
+            }
+            emitln!(w, "i = root.features.chamferFeatures.createInput2()");
+            emitln!(
+                w,
+                "i.chamferEdgeSets.addEqualDistanceChamferEdgeSet(c, V({:?}), False)",
+                cm(size.0)
+            );
+            emitln!(w, "f = root.features.chamferFeatures.add(i)");
+            emitln!(w, "f.name = {}", quoted(name));
+            emitln!(w, "ops.append(({}, f))", quoted(name));
+            Ok(())
+        }
         Feature::Fillet { .. }
-        | Feature::Chamfer { .. }
         | Feature::LinearPattern { .. }
         | Feature::PolarPattern { .. }
         | Feature::Revolution { .. }
@@ -557,7 +597,9 @@ pub fn body_script(b: &Body, out: &Path) -> Result<String, Unemittable> {
     for sk in b.sketches.iter().filter(|s| s.after >= b.features.len()) {
         emit_sketch(script, sk)?;
     }
-    let full: Vec<String> = b.in_full.iter().map(|n| quoted(n)).collect();
+    // every step in full: with no history, a step's marks are read from its
+    // shape and the one before (ruling on cad-core-034-R8, 1)
+    let full: Vec<String> = b.features.iter().map(|f| quoted(f.name())).collect();
     emitln!(script, "full = [{}]", full.join(", "));
     script.push_str(REPORT);
     // the drawing's objects as the loop asks after them: none emitted (W0007)
@@ -598,6 +640,57 @@ pub fn body_script(b: &Body, out: &Path) -> Result<String, Unemittable> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn chamfer(base: &str, edge: &str) -> Vec<Feature> {
+        vec![
+            Feature::Pad {
+                name: "block".to_owned(),
+                sketch: 0,
+                length: Mm(10.0),
+            },
+            Feature::Chamfer {
+                name: "lead_in".to_owned(),
+                base: base.to_owned(),
+                edges: vec![edge.to_owned()],
+                size: Mm(2.0),
+            },
+        ]
+    }
+
+    /// A chamfer is of the body as it stands, edge by edge as the report named
+    /// them from 1; any other base or edge name is refused, not guessed at.
+    #[test]
+    fn a_chamfer_names_its_edges_on_the_step_before_it() {
+        let body = |features| Body {
+            name: "Part".to_owned(),
+            sketches: Vec::new(),
+            features,
+            datums: Vec::new(),
+            bodies: Vec::new(),
+            drawing: cad_lower::api::drawing::Drawing::default(),
+            in_full: Vec::new(),
+            valid_of: Vec::new(),
+        };
+        let emitted = |b: &Body, f: &Feature| {
+            let mut w = String::new();
+            emit_feature(&mut w, b, f).map(|()| w)
+        };
+        let good = body(chamfer("block", "Edge3"));
+        let w = emitted(&good, &good.features[1]).unwrap();
+        assert!(w.contains("edges.item(2)"), "{w}");
+        assert!(
+            w.contains("addEqualDistanceChamferEdgeSet(c, V(0.2), False)"),
+            "{w}"
+        );
+        for bad in [
+            chamfer("other", "Edge3"),
+            chamfer("block", "Face3"),
+            chamfer("block", "Edge0"),
+        ] {
+            let b = body(bad);
+            assert_eq!(emitted(&b, &b.features[1]).unwrap_err().object(), "lead_in");
+        }
+    }
 
     #[test]
     fn a_length_is_centimetres_and_a_frame_off_the_principal_planes_is_refused() {

@@ -3522,6 +3522,8 @@ pub cad_board::api::shape::Shape::faces: alloc::vec::Vec<cad_board::api::shape::
 pub cad_board::api::shape::Shape::geometry_only: bool
 pub cad_board::api::shape::Shape::tool: alloc::vec::Vec<cad_board::api::shape::FaceInfo>
 pub cad_board::api::shape::Shape::vertices: alloc::vec::Vec<cad_board::api::shape::VertexInfo>
+impl cad_board::api::shape::Shape
+pub fn cad_board::api::shape::Shape::marked_from(&mut self, &cad_board::api::shape::Shape, bool)
 impl core::clone::Clone for cad_board::api::shape::Shape
 pub fn cad_board::api::shape::Shape::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_board::api::shape::Shape
