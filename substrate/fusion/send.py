@@ -5,7 +5,7 @@ reply (T5.3; a client for the hand, cad-fusion's worker is the engine's).
     python3 -I substrate/fusion/send.py --probe     write substrate/fusion-<version>.json
 
 With OUT, the script is sent with `OUT = "<OUT>"` ahead of it (the
-directory a script such as spike-plate.py writes its STEP to). The port is the one the add-in wrote to substrate/fusion/port; without it
+directory a script writes its STEP to). The port is the one the add-in wrote to substrate/fusion/port; without it
 Fusion is not reachable, and that is said, not worked round."""
 import json, socket, sys
 from pathlib import Path

@@ -51,8 +51,37 @@ fn the_pad_goes_along_the_sketch_normal_and_starts_the_body() {
     assert!(s.contains("/out/Part.step"), "{s}");
 }
 
-/// Red until the word is written: the plate's hole refused, by name.
 #[test]
-fn the_pocket_is_refused_until_written() {
-    assert_eq!(script(4).unwrap_err().object(), "hole");
+fn the_pocket_goes_through_against_the_sketch_normal_from_a_lifted_plane() {
+    let s = script(4).unwrap();
+    assert!(
+        s.contains("i.setByOffset(root.xYConstructionPlane, V(1.0))"),
+        "{s}"
+    );
+    assert!(
+        s.contains("addByCenterRadius(P(1.2, 1.0, 0.0), 0.5)"),
+        "{s}"
+    );
+    assert!(s.contains("CutFeatureOperation"), "{s}");
+    assert!(s.contains("NegativeExtentDirection"), "{s}");
+    assert!(s.contains("f.name = \"hole\""), "{s}");
+}
+
+/// The next word the corpus asks for is still refused, by name: a blind
+/// pocket from the bearing cap's history.
+#[test]
+fn a_word_not_written_is_refused_by_name() {
+    let lexicon = Lexicon::base().unwrap();
+    let r = check(
+        "xy sketch outline :at 0 mm\n  origin 40 mm 20 mm rect\nend-sketch\noutline 10 mm pad\nxy sketch bore :at 10 mm\n  12 mm 10 mm at \u{d8}10 mm circle\nend-sketch\nbore 3 mm to-depth pocket :as hole\n",
+        &lexicon,
+    );
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let b = lower_prefix(r.board(), r.program(), 4).unwrap();
+    assert_eq!(
+        body_script(&b, Path::new("/out/Part.step"))
+            .unwrap_err()
+            .object(),
+        "hole"
+    );
 }

@@ -1,9 +1,7 @@
-//! The Fusion oracle, a stub (T5.3 step 3): the board's `Oracle` over the
-//! transport, which runs one script only, the spike's (the plate's pad and
-//! hole written by hand, `substrate/fusion/spike-plate.py`), and realises
-//! a fact for each of its steps the board holds, read from the B-rep counts
-//! the script reports. The emitter that writes a script from the lowered
-//! document model is T5.4's; until then the input is nothing but the board.
+//! The Fusion oracle (T5.4): the board's `Oracle` over the transport. Each
+//! realise is one run of the emitted script, and a fact for each feature the
+//! board holds, read from the B-rep counts the script reports for it, the
+//! timeline rolled back to it (T5 rulings on cad-core-011, OQ2).
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -14,22 +12,50 @@ use cad_board::api::{
     ledger::Euler,
 };
 
+use cad_lower::api::part::Body;
+
+use crate::emit::{Unemittable, body_script};
 use crate::reply::Reply;
 use crate::worker::{FusionError, Worker};
 
-/// The spike's script, as written by hand.
-pub fn spike_script() -> &'static str {
-    include_str!("../../../substrate/fusion/spike-plate.py")
+/// How long a build may take.
+const BUILD_TIMEOUT: Duration = Duration::from_secs(300);
+
+/// What a round builds: the lowered body and, feature by feature, the label
+/// the board knows it by.
+pub struct Plan {
+    body: Body,
+    labels: Vec<String>,
 }
 
-/// The steps the spike makes, by the names the plate's source gives them.
-const SPIKE_STEPS: [&str; 2] = ["pad", "hole"];
+impl Plan {
+    pub fn new(body: Body, labels: Vec<String>) -> Plan {
+        Plan { body, labels }
+    }
+}
 
-/// How long the spike may take.
-const SPIKE_TIMEOUT: Duration = Duration::from_secs(120);
+/// Why a round did not reach Fusion, or got nothing back.
+#[derive(Debug)]
+pub enum RealiseError {
+    /// The emitter has not written something the body holds.
+    Unemittable(Unemittable),
+    /// The transport's.
+    Fusion(FusionError),
+}
 
-/// Fusion as the board's oracle: each realise one run of the spike through
-/// `worker`, its STEP written into `out_dir`; the reply kept.
+impl std::fmt::Display for RealiseError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            RealiseError::Unemittable(e) => write!(f, "{e}"),
+            RealiseError::Fusion(e) => write!(f, "{e}"),
+        }
+    }
+}
+
+impl std::error::Error for RealiseError {}
+
+/// Fusion as the board's oracle: each realise one run of the emitted script
+/// through `worker`, its STEP written into `out_dir`; the reply kept.
 pub struct Fusion {
     worker: Worker,
     out_dir: PathBuf,
@@ -84,8 +110,8 @@ fn reported(r: &std::collections::BTreeMap<String, String>, name: &str) -> Optio
 }
 
 impl Oracle<Cad, Board> for Fusion {
-    type Input = ();
-    type Error = FusionError;
+    type Input = Plan;
+    type Error = RealiseError;
 
     /// Only whether the script ran. Fusion's `isValid` is the reference's
     /// liveness at most, not the geometry (T5 rulings on cad-core-034-R2,
@@ -96,30 +122,35 @@ impl Oracle<Cad, Board> for Fusion {
         Validity::RegenerationOnly
     }
 
-    /// The spike run, and a fact for each of its steps the board holds up
-    /// to `upto` whose counts balance; a script that did not run to its end
-    /// is a fact of nothing.
+    /// The body built, and a fact for each feature on the board up to `upto`
+    /// whose counts balance; a script that did not run to its end is a fact
+    /// of nothing.
     fn realise(
         &mut self,
         board: &Board,
-        _: &(),
+        plan: &Plan,
         upto: Cursor,
-    ) -> Result<Realised<Cad>, FusionError> {
-        std::fs::create_dir_all(&self.out_dir)
-            .map_err(|e| FusionError::NotReachable(format!("{}: {e}", self.out_dir.display())))?;
-        let script = format!(
-            "OUT = {}\n{}",
-            serde_json::Value::String(self.out_dir.to_string_lossy().into_owned()),
-            spike_script()
-        );
-        let reply = self.worker.send(&script, SPIKE_TIMEOUT)?;
+    ) -> Result<Realised<Cad>, RealiseError> {
+        std::fs::create_dir_all(&self.out_dir).map_err(|e| {
+            RealiseError::Fusion(FusionError::NotReachable(format!(
+                "{}: {e}",
+                self.out_dir.display()
+            )))
+        })?;
+        let step = self.out_dir.join(format!("{}.step", plan.body.name));
+        let script = body_script(&plan.body, &step).map_err(RealiseError::Unemittable)?;
+        let reply = self
+            .worker
+            .send(&script, BUILD_TIMEOUT)
+            .map_err(RealiseError::Fusion)?;
         let results = reply.results();
         let facts = if reply.ok() {
-            SPIKE_STEPS
+            plan.labels
                 .iter()
-                .filter_map(|name| {
-                    let id = board.find(name).filter(|id| board.visible(*id, upto))?;
-                    board.built_fact(id, reported(&results, name)?).ok()
+                .zip(&plan.body.features)
+                .filter_map(|(label, f)| {
+                    let id = board.find(label).filter(|id| board.visible(*id, upto))?;
+                    board.built_fact(id, reported(&results, f.name())?).ok()
                 })
                 .collect()
         } else {
@@ -161,14 +192,5 @@ mod tests {
         r.insert("feature.hole.vertices".to_owned(), "9".to_owned());
         assert_eq!(reported(&r, "hole"), None);
         assert_eq!(reported(&r, "pad"), None);
-    }
-
-    #[test]
-    fn the_spike_script_sets_out_and_reports_each_step() {
-        let s = spike_script();
-        assert!(s.contains("{OUT}/Part.step"));
-        for step in SPIKE_STEPS {
-            assert!(s.contains(&format!("{step}.name = \"{step}\"")), "{step}");
-        }
     }
 }

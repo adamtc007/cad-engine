@@ -74,4 +74,4 @@ These are Appendix A's lessons from FreeCAD's GUI, applied before any run:
 - It keeps no state from one request to the next, so no document can race
   another's.
 - It shows no dialog.
-- It never decides validity. A script that needs it reads `isValid` itself.
+- It never decides validity. `isValid` is reference liveness at most; validity is the board's reads (T5 rulings on cad-core-034-R2).

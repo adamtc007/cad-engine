@@ -3,8 +3,8 @@
 //! it is sent in a live Fusion and reports what it printed (Law 3); this
 //! crate sends the script, waits, re-sends once if the socket drops, and
 //! decodes the reply. A `Fusion` oracle stands behind the board's `Oracle`
-//! trait, a stub that runs the spike's script only until T5.4 writes the
-//! emitter. Fusion is named here only (rule 8, as cad-freecad names
+//! trait, running what the emitter writes from the lowered document model
+//! (T5.4). Fusion is named here only (rule 8, as cad-freecad names
 //! FreeCAD). Nothing in check-step or check-item reaches Fusion: its tests
 //! that do are ignored, and run by check-exit with `CAD_FUSION=1`. The
 //! crate root exposes exactly `pub mod api;`.
@@ -32,7 +32,7 @@ mod worker;
 pub mod api {
     //! The worker, the add-in's reply, the emitter and the Fusion oracle.
     pub use crate::emit::{Unemittable, body_script};
-    pub use crate::oracle::{Fusion, spike_script};
+    pub use crate::oracle::{Fusion, Plan, RealiseError};
     pub use crate::reply::{Reply, ScriptError};
     pub use crate::worker::{FusionError, Worker, port_file};
 }

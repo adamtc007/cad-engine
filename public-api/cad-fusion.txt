@@ -10,6 +10,14 @@ impl core::fmt::Debug for cad_fusion::api::FusionError
 pub fn cad_fusion::api::FusionError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::fmt::Display for cad_fusion::api::FusionError
 pub fn cad_fusion::api::FusionError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum cad_fusion::api::RealiseError
+pub cad_fusion::api::RealiseError::Fusion(cad_fusion::api::FusionError)
+pub cad_fusion::api::RealiseError::Unemittable(cad_fusion::api::Unemittable)
+impl core::error::Error for cad_fusion::api::RealiseError
+impl core::fmt::Debug for cad_fusion::api::RealiseError
+pub fn cad_fusion::api::RealiseError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for cad_fusion::api::RealiseError
+pub fn cad_fusion::api::RealiseError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub enum cad_fusion::api::ScriptError
 pub cad_fusion::api::ScriptError::Close(alloc::string::String)
 pub cad_fusion::api::ScriptError::Raised
@@ -32,11 +40,14 @@ impl cad_fusion::api::Fusion
 pub fn cad_fusion::api::Fusion::new(cad_fusion::api::Worker, &std::path::Path) -> cad_fusion::api::Fusion
 pub fn cad_fusion::api::Fusion::reply(&self) -> core::option::Option<&cad_fusion::api::Reply>
 impl board_core::oracle::Oracle<cad_board::table::Cad, cad_board::board::Board> for cad_fusion::api::Fusion
-pub type cad_fusion::api::Fusion::Error = cad_fusion::api::FusionError
-pub type cad_fusion::api::Fusion::Input = ()
-pub fn cad_fusion::api::Fusion::realise(&mut self, &cad_board::board::Board, &(), board_core::order::Cursor) -> core::result::Result<board_core::oracle::Realised<cad_board::table::Cad>, cad_fusion::api::FusionError>
+pub type cad_fusion::api::Fusion::Error = cad_fusion::api::RealiseError
+pub type cad_fusion::api::Fusion::Input = cad_fusion::api::Plan
+pub fn cad_fusion::api::Fusion::realise(&mut self, &cad_board::board::Board, &cad_fusion::api::Plan, board_core::order::Cursor) -> core::result::Result<board_core::oracle::Realised<cad_board::table::Cad>, cad_fusion::api::RealiseError>
 pub fn cad_fusion::api::Fusion::resolve(&self, &cad_board::board::Board, board_core::table::Key<cad_board::table::NodeKind>, board_core::order::Cursor) -> core::option::Option<<cad_board::table::Cad as board_core::schema::Schema>::Resolved>
 pub fn cad_fusion::api::Fusion::validity(&self) -> board_core::oracle::Validity
+pub struct cad_fusion::api::Plan
+impl cad_fusion::api::Plan
+pub fn cad_fusion::api::Plan::new(cad_lower::model::Body, alloc::vec::Vec<alloc::string::String>) -> cad_fusion::api::Plan
 pub struct cad_fusion::api::Reply
 impl cad_fusion::api::Reply
 pub fn cad_fusion::api::Reply::error(&self) -> core::option::Option<&cad_fusion::api::ScriptError>
@@ -72,4 +83,3 @@ pub fn cad_fusion::api::Worker::resent(&self) -> u32
 pub fn cad_fusion::api::Worker::send(&mut self, &str, core::time::Duration) -> core::result::Result<cad_fusion::api::Reply, cad_fusion::api::FusionError>
 pub fn cad_fusion::api::body_script(&cad_lower::model::Body, &std::path::Path) -> core::result::Result<alloc::string::String, cad_fusion::api::Unemittable>
 pub fn cad_fusion::api::port_file() -> std::path::PathBuf
-pub fn cad_fusion::api::spike_script() -> &'static str

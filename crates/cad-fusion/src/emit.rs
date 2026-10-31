@@ -234,8 +234,23 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
             emitln!(w, "ops.append(f)");
             Ok(())
         }
-        Feature::PocketThrough { .. }
-        | Feature::PocketBlind { .. }
+        Feature::PocketThrough { name, sketch } => {
+            single_loop(f, sketch_of(*sketch)?)?;
+            emitln!(
+                w,
+                "i = root.features.extrudeFeatures.createInput(sketches[{sketch}].profiles.item(0), adsk.fusion.FeatureOperations.CutFeatureOperation)"
+            );
+            // into the solid: against the sketch's normal, as a pocket is
+            emitln!(
+                w,
+                "i.setAllExtent(adsk.fusion.ExtentDirections.NegativeExtentDirection)"
+            );
+            emitln!(w, "f = root.features.extrudeFeatures.add(i)");
+            emitln!(w, "f.name = {}", quoted(name));
+            emitln!(w, "ops.append(f)");
+            Ok(())
+        }
+        Feature::PocketBlind { .. }
         | Feature::Fillet { .. }
         | Feature::Chamfer { .. }
         | Feature::LinearPattern { .. }
