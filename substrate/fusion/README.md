@@ -22,6 +22,18 @@ Once it is running, the add-in writes the localhost port it listens on to
 deletes the file. If the file is missing, Fusion is not reachable, and every
 client says so rather than working around it.
 
+### Or install by link (the owner, 2026-10-31)
+
+Fusion also loads add-ins from `~/Library/Application Support/Autodesk/Autodesk Fusion 360/API/AddIns/`.
+A symlink there keeps Fusion running the add-in from the repository:
+
+    ln -sfn ~/dev/cad-engine/substrate/fusion/cad-transport \
+      "$HOME/Library/Application Support/Autodesk/Autodesk Fusion 360/API/AddIns/cad-transport"
+
+Restart Fusion; the manifest's `runOnStartup` starts it. The add-in resolves its own
+path with `realpath`, so the port file is written beside this folder in the repository,
+not beside the link.
+
 ## Check it
 
     python3 -I substrate/fusion/send.py --probe

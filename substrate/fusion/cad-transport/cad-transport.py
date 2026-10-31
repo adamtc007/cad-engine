@@ -41,7 +41,7 @@ import adsk.core
 import adsk.fusion
 
 EVENT = "cad-engine.cad-transport.run"
-PORT_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "port")
+PORT_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "port")
 
 app = None
 event = None
