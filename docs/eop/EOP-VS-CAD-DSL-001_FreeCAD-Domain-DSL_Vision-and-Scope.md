@@ -148,6 +148,15 @@ Three further constraints shape the runtime:
 
 Conclusion: the runtime lowers to the document model, using Python purely as transport for create, set, recompute and report.
 
+### Fusion (Parasolid) — findings (T5.4, cad-core-034-R2, 2026-10-31)
+
+Fusion 2706.1.17 on Adam's Mac, through the `cad-transport` add-in (a symlink in Fusion's AddIns folder to `substrate/fusion/cad-transport/`; the port file beside it in the repository). Measured, not read:
+
+- **`BRepBody.isValid` is reference liveness, not geometry** — Fusion's own line: "Indicates if this object is still valid, i.e. hasn't been deleted or some other action done to invalidate the reference." It stayed True on a self-intersecting prism (hand-written STEP; volume ≈ 0 where the solid holds 2 cm³), on two boxes sharing one edge (V−E+F = 3 on one shell), on a height-0 box (`isSolid` False, shell open), and on a body removed with `removeFeatures`. **Ruled: the T5 row's "`isValid` as the validity read" is withdrawn.** On Fusion, validity is the board's own reads — `isSolid` and closed shells, the Euler ledger, volume against the prediction, `cad-inspect` on the tip's STEP; `Validity::RegenerationOnly` stands; `isValid` is at most "the reference still points at something", and not reliably that.
+- **Feature health never left 0** in the probes; a fillet edited to a 50 cm radius on a 2 cm block was reported healthy. `FeatureHealth` is an open row until a build produces an Error; not forced.
+- **Fusion updates itself** (2704.1.36 → 2706.1.17 across one reboot). A substrate that moves under the corpus shows up as kernel differences if nothing stops it: **ruled — the T5.5 conformance run refuses a Fusion version with no facts record** (`conformance/fusion-<version>.facts`); a new version is adopted by a recorded run, named, never by drift. The FreeCAD rule ("Substrate change detection", above) is the same rule.
+- The Autodesk Fusion MCP connector exists on the Mac. It is not the transport (ruled 2026-10-31): read-only lookups through it (a documentation query, "is a document open") are allowed and said; no fact measured through it enters a receipt or a facts file.
+
 ## State model and the CAD data model
 
 Legal moves need a fully defined state model: a typed graph of components and sub-components, with a DAG linking them. No such documented model exists, in FreeCAD or in the industry, so the programme has to define its own. This is its hardest problem.
