@@ -27,6 +27,10 @@ use std::path::Path;
 struct Kept(RefCell<Vec<(Body, Report)>>);
 
 impl Kernel for Kept {
+    fn profile(&self) -> cad_board::api::ledger::KernelProfile {
+        cad_board::api::ledger::KernelProfile::Occt
+    }
+
     fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
         let r = Headless.run(body, out_dir)?;
         self.0.borrow_mut().push((body.clone(), r.clone()));

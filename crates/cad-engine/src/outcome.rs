@@ -220,6 +220,9 @@ pub enum Failure {
         predicted: Facts,
         reported: Facts,
     },
+    /// A step's B-rep and the STEP the kernel wrote of it, read by cad-inspect,
+    /// are not one solid; or the file could not be read.
+    StepContradicts { feature: String, why: String },
     /// Features whose facts the kernel could not settle in the rounds allowed,
     /// or dimensions never resolved in their views.
     Unsettled(Vec<String>),
@@ -594,6 +597,7 @@ pub struct Outcome {
     /// and bill its own. This outcome is the first's; empty where the design
     /// has none.
     pub(crate) variants: Vec<(String, Outcome)>,
+    pub(crate) not_emitted: Vec<String>,
 }
 
 /// The liveness ledger (T4.2; V&S, the T4 entry gate), beside the three:
@@ -755,6 +759,11 @@ pub struct RenderFacts {
 impl Outcome {
     /// Each variant of a design of alternatives, by name, as it built (T7.2,
     /// `variant`); empty where the design has none.
+    /// The sheets this kernel has no drawing office to draw (W0007), by name.
+    pub fn not_emitted(&self) -> &[String] {
+        &self.not_emitted
+    }
+
     pub fn variants(&self) -> &[(String, Outcome)] {
         &self.variants
     }

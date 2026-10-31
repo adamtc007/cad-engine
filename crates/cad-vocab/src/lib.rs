@@ -61,7 +61,7 @@ pub mod api {
     pub mod check {
         pub use crate::check::{
             Choose, ErroredSketch, Known, Offers, Oracle, PartFile, Parts, QUERY_CODE, QueryItem,
-            Report, Views, check, check_assembly, check_assembly_drawn, check_chosen,
+            Report, Views, check, check_assembly, check_assembly_drawn, check_chosen, check_on,
             check_resolved, check_with,
         };
         pub use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};

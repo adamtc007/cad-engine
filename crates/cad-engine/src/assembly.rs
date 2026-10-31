@@ -440,6 +440,7 @@ pub(crate) fn build(
         candidates: Vec::new(),
         liveness: part_liveness,
         variants: Vec::new(),
+        not_emitted: Vec::new(),
     }
 }
 
@@ -661,6 +662,7 @@ fn read_drawing(
         match write_exports(
             &|| kernel.render_assembly(asm, out_dir),
             kernel.draws(),
+            kernel.drafts(),
             out_dir,
             &board,
         ) {

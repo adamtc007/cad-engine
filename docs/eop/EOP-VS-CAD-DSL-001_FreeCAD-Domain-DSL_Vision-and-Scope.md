@@ -855,14 +855,14 @@ Computed by `crates/cad-board/examples/euler_catalogue.rs` from the board's own 
 | pattern of a cut into a revolve | copies turned off the world's axes | gap: `NeedsRehearsal(Transform)`, the kernel settles: a footprint holds outlines along the world's axes only, so the copies are not judged | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | 1.1.4 (the spindle's 24 drive slots), cad-core-003 |
 | revolve | a profile across the axis, or two lines run on along one line | refused at check (no solid of revolution; one line drawn once, C0079) | OCCT (seam edge on a periodic face) | decided by the checker before a delta is asked | cad-core-002 |
 
-The kernel profile (ruled 2026-10-22, receipt cad-core-001): the entries above assume OCCT (seam edge on a periodic face); the board predicts with it. Under a profile with no seam on a periodic face (Parasolid, ShapeManager) the same features would count as below, an edge fewer and a loop more for each cylinder wall (a prism counts alike under both). Written out from the board's own delta functions (`postcondition_on`); verified only where the row says so, on the kernel's own B-rep. The STEP that kernel writes carries the seam all the same and counts as OCCT's does (Fusion 2706.1.17, cad-core-034-R3).
+The kernel profile (ruled 2026-10-22, receipt cad-core-001): the entries above assume OCCT (seam edge on a periodic face); the board predicts on the profile its kernel reports (T5.4a box iii). Under a profile with no seam on a periodic face (Parasolid, ShapeManager) the same features would count as below, an edge fewer and a loop more for each cylinder wall (a prism counts alike under both). Written out from the board's own delta functions (`postcondition_on`); verified only where the row says so, on the kernel's own B-rep. The STEP that kernel writes carries the seam all the same and counts as OCCT's does (Fusion 2706.1.17, cad-core-034-R3).
 
 | Operation | Shape class | Entry (V,E,F,L,S,G) | Kernel profile | Verified |
 | --- | --- | --- | --- | --- |
 | pad from nothing (a boss) | circle | (+2,+2,+3,+4,+1,0) | no seam on a periodic face (Parasolid, ShapeManager) | unverified |
 | pad with holes in its profile | circle inside the outline | (+2,+2,+1,+4,0,+1) | no seam on a periodic face (Parasolid, ShapeManager) | unverified |
 | through cut (a bore) | circle | (+2,+2,+1,+4,0,+1) | no seam on a periodic face (Parasolid, ShapeManager) | verified: Parasolid B-rep, Fusion 2706.1.17, the plate (cad-core-034-R3) |
-| blind cut | circle | (+2,+2,+2,+4,0,0) | no seam on a periodic face (Parasolid, ShapeManager) | unverified |
+| blind cut | circle | (+2,+2,+2,+4,0,0) | no seam on a periodic face (Parasolid, ShapeManager) | verified: Parasolid B-rep, Fusion 2706.1.17, a plate's stopped bore (cad-core-034-R4) |
 | blind cut by a ring (a groove) | circle in a circle | (+4,+4,+4,+8,0,0) | no seam on a periodic face (Parasolid, ShapeManager) | unverified |
 | revolve from nothing (the stepped shaft) | 3 cylinders, 2 annuli, 2 discs | (+6,+6,+7,+12,+1,0) | no seam on a periodic face (Parasolid, ShapeManager) | unverified |
 

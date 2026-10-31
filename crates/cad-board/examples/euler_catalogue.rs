@@ -59,7 +59,7 @@ fn counts(f: Facts) -> Counts {
 
 /// The change the steps predict from `before`, or the gap that stops them.
 fn entry(before: Facts, steps: &[Step]) -> Result<Counts, Gap> {
-    entry_on(before, steps, KernelProfile::IN_USE)
+    entry_on(before, steps, KernelProfile::Occt)
 }
 
 /// As `entry`, on a kernel of the given profile.
@@ -131,7 +131,7 @@ fn or_gap(r: Result<String, Gap>) -> String {
 
 /// A row computed on the kernel profile in use, which it names.
 fn row(operation: &str, class: &str, entry: &str, conditions: &str, verified: &str) {
-    let profile = KernelProfile::IN_USE.name();
+    let profile = KernelProfile::Occt.name();
     println!("| {operation} | {class} | {entry} | {profile} | {conditions} | {verified} |");
 }
 
@@ -246,7 +246,7 @@ fn main() {
         "1.1.4 (Ø40/Ø20, 20 deep), cad-ref-003",
     );
     // a counterbore: the blind circle, then a circle on through from its floor
-    let recessed = postcondition_on(BOX, &blind(circle), KernelProfile::IN_USE);
+    let recessed = postcondition_on(BOX, &blind(circle), KernelProfile::Occt);
     row(
         "through cut from a blind cut's floor (a counterbore's shank)",
         "circle on the floor of a blind circle",
@@ -505,7 +505,7 @@ fn main() {
     // (cad-core-003 step 1, cad-core-002 ruling 5): a groove is the section
     // less its box turned; a prism the faces its band of radii meets
     let lathe =
-        postcondition_on(EMPTY, &revolve(shaft), KernelProfile::IN_USE).expect("the shaft turns");
+        postcondition_on(EMPTY, &revolve(shaft), KernelProfile::Occt).expect("the shaft turns");
     let lathe_cut =
         "no earlier cut crossing (a through cut's footprint bounded at the face it leaves by)";
     for (class, to, verified) in [
@@ -697,8 +697,8 @@ fn main() {
     // the same circles under a profile with no seams: written out, a row verified when measured
     println!();
     println!(
-        "The kernel profile (ruled 2026-10-22, receipt cad-core-001): the entries above assume {}; the board predicts with it. Under a profile with {} the same features would count as below, an edge fewer and a loop more for each cylinder wall (a prism counts alike under both). Written out from the board's own delta functions (`postcondition_on`); verified only where the row says so, on the kernel's own B-rep. The STEP that kernel writes carries the seam all the same and counts as OCCT's does (Fusion 2706.1.17, cad-core-034-R3).",
-        KernelProfile::IN_USE.name(),
+        "The kernel profile (ruled 2026-10-22, receipt cad-core-001): the entries above assume {}; the board predicts on the profile its kernel reports (T5.4a box iii). Under a profile with {} the same features would count as below, an edge fewer and a loop more for each cylinder wall (a prism counts alike under both). Written out from the board's own delta functions (`postcondition_on`); verified only where the row says so, on the kernel's own B-rep. The STEP that kernel writes carries the seam all the same and counts as OCCT's does (Fusion 2706.1.17, cad-core-034-R3).",
+        KernelProfile::Occt.name(),
         KernelProfile::Unseamed.name()
     );
     println!();
@@ -736,6 +736,8 @@ fn main() {
             unseamed.name(),
             if operation == "through cut (a bore)" {
                 "verified: Parasolid B-rep, Fusion 2706.1.17, the plate (cad-core-034-R3)"
+            } else if operation == "blind cut" {
+                "verified: Parasolid B-rep, Fusion 2706.1.17, a plate's stopped bore (cad-core-034-R4)"
             } else if unseamed.verified() {
                 "verified"
             } else {

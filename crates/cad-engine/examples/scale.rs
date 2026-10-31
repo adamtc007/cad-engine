@@ -33,6 +33,10 @@ use std::time::{Duration, Instant};
 struct Timed(RefCell<Vec<Duration>>, Persistent);
 
 impl Kernel for Timed {
+    fn profile(&self) -> cad_board::api::ledger::KernelProfile {
+        cad_board::api::ledger::KernelProfile::Occt
+    }
+
     fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
         let started = Instant::now();
         let r = self.1.run(body, out_dir);

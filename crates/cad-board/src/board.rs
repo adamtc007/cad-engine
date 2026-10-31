@@ -9,7 +9,7 @@
 
 use crate::assembly::{InstanceId, PartSource, Prediction, placed};
 use crate::datum::DatumId;
-use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition};
+use crate::delta::{Delta, Gap, KernelProfile, Operation, ProfileShape, Step, postcondition_on};
 use crate::drawing::{
     DimensionFact, DimensionId, Export, ExportFormat, Exported, GroupId, GroupSlot, Projection,
     Section, SectionSide, SheetId, Stub, View, ViewGeometry, ViewGroup, ViewId,
@@ -305,6 +305,9 @@ pub enum NodeFact {
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Board {
+    /// The kernel's conventions the board predicts on, as that kernel reports
+    /// them (T5.4a box iii); a board told nothing predicts on OCCT's.
+    profile: KernelProfile,
     /// Every node of every layer, the facts recorded on it, its resolution,
     /// and the typed edges between them (AGENTS rule 16).
     pub(crate) table: Table,
@@ -319,6 +322,20 @@ pub struct PartId(pub(crate) usize);
 impl Board {
     pub fn new() -> Self {
         Board::default()
+    }
+
+    /// A board that predicts on `profile`: set before the first word, by whoever
+    /// knows the kernel it will be held against.
+    pub fn on(profile: KernelProfile) -> Self {
+        Board {
+            profile,
+            ..Board::default()
+        }
+    }
+
+    /// `before` and `steps` on the board's profile.
+    fn predicted(&self, before: Facts, steps: &[Step]) -> Result<Facts, Gap> {
+        postcondition_on(before, steps, self.profile)
     }
 
     /// Append a sketch whose geometry and constraints add up to `dof` (a node
@@ -1588,7 +1605,7 @@ impl Board {
             && let Some(lathe) = self.lathe(id)
         {
             if kind == FeatureKind::Pocket && self.bore_keyway(id).is_some() {
-                return postcondition(self.facts_before(id)?, &[Step::Keyway]);
+                return self.predicted(self.facts_before(id)?, &[Step::Keyway]);
             }
             return self.turned_cut(id, lathe);
         }
@@ -1629,7 +1646,7 @@ impl Board {
             if crossed.is_some() {
                 return Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase));
             }
-            return postcondition(self.facts_before(id)?, &[Step::Boss { shape: *shape }]);
+            return self.predicted(self.facts_before(id)?, &[Step::Boss { shape: *shape }]);
         }
         // the sketch is a set of outlines, each with its holes; the word composes
         // the delta of each group, and a group the board cannot derive is a gap
@@ -1677,7 +1694,7 @@ impl Board {
         if op != Operation::Additive && crossed.is_some() {
             return Err(Gap::NeedsRehearsal(Reaction::BooleanWithBase));
         }
-        postcondition(before, &steps)
+        self.predicted(before, &steps)
     }
 
     /// The blind cut whose floor a through cut starts from, where the
@@ -2038,7 +2055,7 @@ impl Board {
         if self.crossing(id).is_some() {
             return rehearse;
         }
-        postcondition(before, &steps)
+        self.predicted(before, &steps)
     }
 
     /// A keyway in a turned part's bore (REG-A3 as re-ruled on cad-core-018
@@ -2209,7 +2226,7 @@ impl Board {
                 if self.crossing(id).is_some() {
                     return rehearse;
                 }
-                return postcondition(before, &steps);
+                return self.predicted(before, &steps);
             }
         };
         let Some((along, out)) = self.groove_box(&lathe, id) else {
@@ -2222,7 +2239,7 @@ impl Board {
         if self.crossing(id).is_some() {
             return rehearse;
         }
-        postcondition(
+        self.predicted(
             before,
             &[Step::Groove {
                 from: lathe.section.turned()?,
@@ -2283,7 +2300,7 @@ impl Board {
             _ => return Err(Gap::ManyProfiles),
         }
         let turned = turned_profile(&self.elements(sketch), axis)?;
-        postcondition(self.facts_before(id)?, &[Step::Revolve(turned)])
+        self.predicted(self.facts_before(id)?, &[Step::Revolve(turned)])
     }
 
     /// A pattern: `instances − 1` more copies of what its source added, each
@@ -2313,7 +2330,7 @@ impl Board {
         if self.crossing(id).is_some() {
             return Err(Gap::NeedsRehearsal(Reaction::Transform));
         }
-        postcondition(
+        self.predicted(
             before,
             &[Step::Transform {
                 source,
@@ -2419,7 +2436,7 @@ impl Board {
                 if !self.is_cut(cut) || self.crossing_past(id, &[cut]).is_some() {
                     return rehearse;
                 }
-                return postcondition(self.facts_before(id)?, &[Step::Rim]);
+                return self.predicted(self.facts_before(id)?, &[Step::Rim]);
             }
             // a pad's sides after its top was chamfered round (REG-A2 of
             // register v0.3): every dress-up the round meets that chamfer,
@@ -2439,7 +2456,7 @@ impl Board {
                 if !bevels {
                     return rehearse;
                 }
-                return postcondition(self.facts_before(id)?, &[Step::OnBevels { edges }]);
+                return self.predicted(self.facts_before(id)?, &[Step::OnBevels { edges }]);
             }
             Some(
                 Dressed::Loops { .. }
@@ -2453,7 +2470,7 @@ impl Board {
         if self.crossing(id).is_some() {
             return rehearse;
         }
-        postcondition(self.facts_before(id)?, &[step])
+        self.predicted(self.facts_before(id)?, &[step])
     }
 
     /// Record the kernel's verdict on a feature. Built facts must balance

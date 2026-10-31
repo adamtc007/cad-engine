@@ -30,6 +30,10 @@ const PLATE: &str = include_str!("../../../examples/plate.cad");
 struct Kept(RefCell<Vec<Vec<String>>>);
 
 impl Kernel for Kept {
+    fn profile(&self) -> cad_board::api::ledger::KernelProfile {
+        cad_board::api::ledger::KernelProfile::Occt
+    }
+
     fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
         self.0.borrow_mut().push(body.valid_of.clone());
         Headless.run(body, out_dir)
@@ -54,6 +58,10 @@ struct Breaks {
 }
 
 impl Kernel for Breaks {
+    fn profile(&self) -> cad_board::api::ledger::KernelProfile {
+        cad_board::api::ledger::KernelProfile::Occt
+    }
+
     fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
         self.seen.borrow_mut().push(body.valid_of.clone());
         let mut r = Headless.run(body, out_dir)?;
@@ -98,6 +106,10 @@ struct BreaksAt {
 }
 
 impl Kernel for BreaksAt {
+    fn profile(&self) -> cad_board::api::ledger::KernelProfile {
+        cad_board::api::ledger::KernelProfile::Occt
+    }
+
     fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
         let names = body.features.iter().map(|f| f.name().to_owned()).collect();
         self.seen.borrow_mut().push((names, body.valid_of.clone()));

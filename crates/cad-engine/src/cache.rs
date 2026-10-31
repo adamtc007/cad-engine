@@ -682,6 +682,18 @@ impl Counted<'_> {
 }
 
 impl Kernel for Counted<'_> {
+    fn profile(&self) -> cad_board::api::ledger::KernelProfile {
+        self.kernel.profile()
+    }
+
+    fn drafts(&self) -> bool {
+        self.kernel.drafts()
+    }
+
+    fn step_file(&self, out_dir: &Path, feature: &str) -> Option<std::path::PathBuf> {
+        self.kernel.step_file(out_dir, feature)
+    }
+
     fn run(&self, body: &Body, out_dir: &Path) -> Result<KernelReport, RunError> {
         self.call(format!("body {body:?}"), out_dir, &|| {
             self.kernel.run(body, out_dir)
@@ -725,6 +737,10 @@ mod tests {
     struct Stub(Cell<u32>);
 
     impl Kernel for Stub {
+        fn profile(&self) -> cad_board::api::ledger::KernelProfile {
+            cad_board::api::ledger::KernelProfile::Occt
+        }
+
         fn run(&self, _: &Body, _: &Path) -> Result<Report, RunError> {
             self.0.set(self.0.get() + 1);
             let mut r = Report::new();
@@ -774,6 +790,10 @@ mod tests {
     struct Writes(Cell<u32>, String);
 
     impl Kernel for Writes {
+        fn profile(&self) -> cad_board::api::ledger::KernelProfile {
+            cad_board::api::ledger::KernelProfile::Occt
+        }
+
         fn run(&self, body: &Body, dir: &Path) -> Result<Report, RunError> {
             self.0.set(self.0.get() + 1);
             std::fs::create_dir_all(dir).unwrap();
@@ -918,6 +938,10 @@ mod tests {
     struct Links(Cell<u32>, String);
 
     impl Kernel for Links {
+        fn profile(&self) -> cad_board::api::ledger::KernelProfile {
+            cad_board::api::ledger::KernelProfile::Occt
+        }
+
         fn run(&self, _: &Body, _: &Path) -> Result<Report, RunError> {
             unreachable!("only assemblies are run here")
         }
@@ -997,6 +1021,10 @@ mod tests {
     struct Stamps(Cell<u32>, String, String);
 
     impl Kernel for Stamps {
+        fn profile(&self) -> cad_board::api::ledger::KernelProfile {
+            cad_board::api::ledger::KernelProfile::Occt
+        }
+
         fn run(&self, body: &Body, dir: &Path) -> Result<Report, RunError> {
             self.0.set(self.0.get() + 1);
             std::fs::create_dir_all(dir).unwrap();

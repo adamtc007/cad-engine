@@ -16,6 +16,10 @@ use crate::worker::Session;
 pub struct Headless;
 
 impl Kernel for Headless {
+    fn profile(&self) -> cad_board::api::ledger::KernelProfile {
+        cad_board::api::ledger::KernelProfile::Occt
+    }
+
     fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
         run(body, out_dir)
     }
@@ -73,6 +77,10 @@ impl Persistent {
 }
 
 impl Kernel for Persistent {
+    fn profile(&self) -> cad_board::api::ledger::KernelProfile {
+        cad_board::api::ledger::KernelProfile::Occt
+    }
+
     fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
         self.session.run(body, out_dir)
     }

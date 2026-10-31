@@ -9,19 +9,20 @@ use cad_board::api::{
     board::{Board, BoardError, Facts, FeatureState, Reference, Why},
     core::Hash,
     drawing::{DimensionFact, DimensionId, ExportId, Exported, ViewId},
+    ledger::KernelProfile,
     select::{Datum, DatumId, RefId, Resolution, shapes_read},
     shape::Topology,
 };
 use cad_lower::api::kernel::{
-    Frame, Report as KernelReport, RunError, counts, datum_frame, dimension_value, frame, topology,
-    view_geometry,
+    Frame, NOT_EMITTED, Report as KernelReport, RunError, counts, datum_frame, dimension_value,
+    frame, topology, view_geometry,
 };
 use cad_lower::api::{
     lower::{lower_prefix, object_name},
     part::{Body, Feature},
 };
 use cad_vocab::api::{
-    check::{Choose, Known, Oracle, Problem, ProblemKind, Report, Views, check, check_chosen},
+    check::{Choose, Known, Oracle, Problem, ProblemKind, Report, Views, check, check_on},
     lexicon::Lexicon,
     program::Item,
 };
@@ -320,6 +321,7 @@ pub(crate) fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outc
         candidates: Vec::new(),
         liveness: LivenessFacts::default(),
         variants: Vec::new(),
+        not_emitted: Vec::new(),
     }
 }
 
@@ -367,6 +369,7 @@ pub(crate) fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
         candidates: Vec::new(),
         liveness: LivenessFacts::default(),
         variants: Vec::new(),
+        not_emitted: Vec::new(),
     }
 }
 
@@ -559,14 +562,20 @@ fn health(body: &Body, r: &KernelReport, predicted: &BTreeMap<String, u32>) -> V
             .get(&format!("drawing.{name}.state"))
             .cloned()
             .unwrap_or_default();
-        if state != "ok" {
+        // a kernel with no drawing office says so: a fact, never a failure
+        if state != "ok" && state != NOT_EMITTED {
             out.push(Failure::Drawing {
                 label: name.clone(),
                 state,
             });
         }
     }
-    out.extend(marks_read_back(d, r));
+    if !d.marks.iter().any(|m| {
+        r.get(&format!("drawing.{}.state", m.name))
+            .is_some_and(|s| s == NOT_EMITTED)
+    }) {
+        out.extend(marks_read_back(d, r));
+    }
     // each feature's own shape, read after the recompute (Law 6): the first
     // that is not one valid solid is where the body went wrong
     let first_invalid = body.features.iter().map(Feature::name).find_map(|name| {
@@ -593,12 +602,57 @@ fn health(body: &Body, r: &KernelReport, predicted: &BTreeMap<String, u32>) -> V
     out
 }
 
+/// How near a step's volume on the B-rep is to its STEP's, in mm³.
+const STEP_VOLUME_TOL: f64 = 1e-3;
+
+/// A step's B-rep counts and volume against the STEP the kernel wrote of it,
+/// read by cad-inspect: the same solid, the difference only the seams a profile
+/// without them leaves out of the B-rep and the STEP writes (profile rows,
+/// cad-core-034-R3). A volume cad-inspect cannot compute (a bulging face) is not
+/// compared.
+fn step_agrees(
+    file: &Path,
+    brep: Facts,
+    profile: KernelProfile,
+    report: &KernelReport,
+    name: &str,
+) -> Result<(), String> {
+    let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
+    let i = cad_inspect::api::inspect(&text).map_err(|e| e.to_string())?;
+    let c = i.counts;
+    let seams = match profile {
+        KernelProfile::Occt => 0,
+        KernelProfile::Unseamed => i.seams,
+    };
+    let e = brep.euler;
+    let same = c.vertices == e.vertices
+        && c.faces == e.faces
+        && c.shells == e.shells
+        && c.solids == brep.solids
+        && c.genus == Some(e.genus)
+        && c.edges == e.edges.saturating_add(seams)
+        && c.loops.saturating_add(seams) == e.loops;
+    if !same {
+        return Err(format!("B-rep {brep:?}, STEP {c:?} with {seams} seams"));
+    }
+    let reported: Option<f64> = report
+        .get(&format!("feature.{name}.volume"))
+        .and_then(|v| v.parse().ok());
+    if let (Some(v), Some(s)) = (reported, i.volume)
+        && (v - s).abs() > STEP_VOLUME_TOL
+    {
+        return Err(format!("volume: B-rep {v}, STEP {s}"));
+    }
+    Ok(())
+}
+
 /// Write out the sheets the board asks for, and say what each came to. DXF
 /// was written by the headless run; SVG and PDF are drawn by the GUI's
 /// renderer from the document that run saved, where the kernel `draws`.
 pub(crate) fn write_exports(
     render: &dyn Fn() -> Result<KernelReport, RunError>,
     draws: bool,
+    drafts: bool,
     out_dir: &Path,
     board: &Board,
 ) -> Result<Vec<ExportFacts>, Failure> {
@@ -607,6 +661,7 @@ pub(crate) fn write_exports(
         .into_iter()
         .filter_map(|e| board.get(e))
         .filter(|e| draws || !e.format().needs_gui())
+        .filter(|e| drafts || !matches!(e.of(), Exported::Sheet(_)))
         .collect();
     if asked.iter().any(|e| e.format().needs_gui())
         && let Err(why) = render()
@@ -885,7 +940,7 @@ pub(crate) fn rounds(
             nodes: covered,
             views: &views,
         });
-        let rep = check_chosen(source, lexicon, &known, oracle, choose);
+        let rep = check_on(kernel.profile(), source, lexicon, &known, oracle, choose);
         limit = limit.max(rep.program().items().len().saturating_add(2));
         let errors: Vec<Problem> = rep
             .problems()
@@ -1198,6 +1253,19 @@ pub(crate) fn rounds(
                 }),
             }
         }
+        // each step held to the STEP the kernel wrote of it, as well as to the
+        // prediction (T5 rulings on cad-core-034-R6, ruling 2)
+        for (label, f) in labels.iter().zip(&body.features) {
+            if let (Some(file), Some(brep)) =
+                (kernel.step_file(out_dir, f.name()), built.get(label))
+                && let Err(why) = step_agrees(&file, *brep, kernel.profile(), &report, f.name())
+            {
+                failures.push(Failure::StepContradicts {
+                    feature: (*label).to_owned(),
+                    why,
+                });
+            }
+        }
         if !failures.is_empty() {
             return with_candidates(failed(rep, failures, round), shapes.as_ref(), &views);
         }
@@ -1311,11 +1379,13 @@ pub(crate) fn rounds(
             );
         }
         // a dimension the kernel has not drawn in its view never reached it;
-        // one waiting on a value is a query, listed, not a failure
+        // one waiting on a value is a query, listed, not a failure; with no
+        // drawing office, nothing was to be drawn (W0007)
         let waiting: Vec<String> = rep
             .board()
             .iter::<DimensionId>()
             .into_iter()
+            .filter(|_| kernel.drafts())
             .filter(|d| {
                 !matches!(
                     rep.board().resolution(*d),
@@ -1383,7 +1453,8 @@ pub(crate) fn rounds(
             .iter()
             .filter(|v| v.in_group.is_none())
             .map(|v| (&v.name, v.x, v.y))
-            .chain(body.drawing.groups.iter().map(|g| (&g.name, g.x, g.y)));
+            .chain(body.drawing.groups.iter().map(|g| (&g.name, g.x, g.y)))
+            .filter(|_| kernel.drafts());
         for (name, x, y) in placed {
             let at = report
                 .get(&format!("view.{name}.at"))
@@ -1458,6 +1529,7 @@ pub(crate) fn rounds(
             match write_exports(
                 &|| kernel.render(&body, out_dir),
                 kernel.draws(),
+                kernel.drafts(),
                 out_dir,
                 &board,
             ) {
@@ -1518,6 +1590,17 @@ pub(crate) fn rounds(
             candidates: Vec::new(),
             liveness: LivenessFacts::default(),
             variants: Vec::new(),
+            not_emitted: body
+                .drawing
+                .pages
+                .iter()
+                .filter(|p| {
+                    report
+                        .get(&format!("drawing.{}.state", p.name))
+                        .is_some_and(|s| s == NOT_EMITTED)
+                })
+                .map(|p| p.name.clone())
+                .collect(),
         };
         let shown = done.topology.clone();
         return with_candidates(done, shown.as_ref(), &views);

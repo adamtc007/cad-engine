@@ -150,6 +150,10 @@ struct Lying {
 }
 
 impl Kernel for Lying {
+    fn profile(&self) -> cad_board::api::ledger::KernelProfile {
+        cad_board::api::ledger::KernelProfile::Occt
+    }
+
     fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
         self.inner.run(body, out_dir)
     }

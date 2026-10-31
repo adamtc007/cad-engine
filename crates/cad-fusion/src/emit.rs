@@ -6,6 +6,7 @@
 //! in the order the corpus needs them; a word not yet written is
 //! `Unemittable`, named, never approximated (Law 8).
 
+use cad_lower::api::kernel::NOT_EMITTED;
 use cad_lower::api::part::{Body, Cons, Feature, Geom, Mm, Placement, Pos, Sketch};
 use std::fmt::Write;
 use std::path::Path;
@@ -358,6 +359,8 @@ for name, f in ops:
     R(f"feature.{name}.bodies", root.bRepBodies.count)
     R(f"feature.{name}.health", int(f.healthState))
     R(f"feature.{name}.message", f.errorOrWarningMessage)
+    if root.bRepBodies.count:
+        R(f"feature.{name}.volume", round(root.bRepBodies.item(0).volume * 1000.0, 4))
     R(f"feature.{name}.state", "ok" if int(f.healthState) == 0 else f"health {int(f.healthState)}: {f.errorOrWarningMessage}")
     if root.bRepBodies.count:
         counts(f"feature.{name}", root.bRepBodies.item(0))
@@ -406,6 +409,24 @@ pub fn body_script(b: &Body, out: &Path) -> Result<String, Unemittable> {
         emit_sketch(script, sk)?;
     }
     script.push_str(REPORT);
+    // the drawing's objects as the loop asks after them: none emitted (W0007)
+    let d = &b.drawing;
+    let drawn = d
+        .pages
+        .iter()
+        .map(|p| &p.name)
+        .chain(d.groups.iter().map(|g| &g.name))
+        .chain(d.views.iter().map(|v| &v.name))
+        .chain(d.dims.iter().map(|m| &m.name))
+        .chain(d.marks.iter().map(|m| &m.name));
+    for name in drawn {
+        emitln!(
+            script,
+            "R({}, {})",
+            quoted(&format!("drawing.{name}.state")),
+            quoted(NOT_EMITTED)
+        );
+    }
     if !b.features.is_empty() {
         emitln!(script, "root.bRepBodies.item(0).name = {}", quoted(&b.name));
         emitln!(script, "body_facts(root.bRepBodies.item(0))");

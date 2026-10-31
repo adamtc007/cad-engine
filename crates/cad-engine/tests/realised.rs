@@ -72,6 +72,10 @@ fn the_plate_built_from_its_report_and_from_its_step_agrees() {
 struct Misreporting(Persistent);
 
 impl Kernel for Misreporting {
+    fn profile(&self) -> cad_board::api::ledger::KernelProfile {
+        cad_board::api::ledger::KernelProfile::Occt
+    }
+
     fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
         let mut r = self.0.run(body, out_dir)?;
         for f in &body.features {

@@ -202,6 +202,10 @@ mod tests {
     struct Boxes;
 
     impl Kernel for Boxes {
+        fn profile(&self) -> cad_board::api::ledger::KernelProfile {
+            cad_board::api::ledger::KernelProfile::Occt
+        }
+
         fn run(&self, body: &Body, _: &Path) -> Result<KernelReport, RunError> {
             let mut r = KernelReport::new();
             for f in &body.features {

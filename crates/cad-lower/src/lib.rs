@@ -61,7 +61,7 @@ pub mod api {
     /// report is read.
     pub mod kernel {
         pub use crate::counts::{Counts, counts};
-        pub use crate::kernel::{Kernel, Report, RunError};
+        pub use crate::kernel::{Kernel, NOT_EMITTED, Report, RunError};
         pub use crate::topology::{
             Frame, datum_frame, dimension_value, frame, topology, view_geometry,
         };

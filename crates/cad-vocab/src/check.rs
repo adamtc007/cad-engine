@@ -18,6 +18,7 @@ use cad_board::api::core::{Moves, Ops, Order};
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
+use cad_board::api::ledger::KernelProfile;
 use cad_board::api::{
     assembly::{
         Envelope, InstanceId, InterfaceId, Mate, MateId, PartFacts, PartInterface, Placement,
@@ -466,7 +467,21 @@ pub fn check_chosen<'a>(
     oracle: Option<Oracle<'a>>,
     choose: &Choose,
 ) -> Report {
+    check_on(KernelProfile::Occt, src, lexicon, known, oracle, choose)
+}
+
+/// As `check_chosen`, the board predicting on `profile`: what the kernel it
+/// will be held against reports of itself (T5.4a box iii).
+pub fn check_on<'a>(
+    profile: KernelProfile,
+    src: &str,
+    lexicon: &'a Lexicon,
+    known: &Known,
+    oracle: Option<Oracle<'a>>,
+    choose: &Choose,
+) -> Report {
     let mut m = Machine::new(lexicon, Mode::Check, HashMap::new());
+    m.board = Board::on(profile);
     m.choose = Rc::new(choose.clone());
     run_all(m, src, known, oracle, &Parts::new(), &Offers::new())
 }

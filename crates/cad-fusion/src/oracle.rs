@@ -13,6 +13,7 @@ use cad_board::api::{
     ledger::Euler,
 };
 
+use cad_board::api::ledger::KernelProfile;
 use cad_lower::api::kernel::{Kernel, Report, RunError, counts};
 use cad_lower::api::part::Body;
 
@@ -113,6 +114,10 @@ impl FusionKernel {
 }
 
 impl Kernel for FusionKernel {
+    fn profile(&self) -> KernelProfile {
+        KernelProfile::Unseamed
+    }
+
     fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
         std::fs::create_dir_all(out_dir).map_err(RunError::Io)?;
         // the add-in writes the STEP from its own working directory
@@ -135,6 +140,15 @@ impl Kernel for FusionKernel {
 
     fn draws(&self) -> bool {
         false
+    }
+
+    fn drafts(&self) -> bool {
+        false
+    }
+
+    /// The script writes one per step, as the emitter names it.
+    fn step_file(&self, out_dir: &Path, feature: &str) -> Option<PathBuf> {
+        Some(out_dir.join(format!("{feature}.step")))
     }
 }
 

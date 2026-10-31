@@ -412,13 +412,17 @@ pub fn cad_lower::api::kernel::Frame::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::kernel::Frame
 pub fn cad_lower::api::kernel::Frame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_lower::api::kernel::Frame
+pub const cad_lower::api::kernel::NOT_EMITTED: &str
 pub trait cad_lower::api::kernel::Kernel
+pub fn cad_lower::api::kernel::Kernel::drafts(&self) -> bool
 pub fn cad_lower::api::kernel::Kernel::draws(&self) -> bool
 pub fn cad_lower::api::kernel::Kernel::keeps_runs(&self) -> bool
+pub fn cad_lower::api::kernel::Kernel::profile(&self) -> cad_board::delta::KernelProfile
 pub fn cad_lower::api::kernel::Kernel::render(&self, &cad_lower::api::part::Body, &std::path::Path) -> core::result::Result<cad_lower::api::kernel::Report, cad_lower::api::kernel::RunError>
 pub fn cad_lower::api::kernel::Kernel::render_assembly(&self, &cad_lower::api::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_lower::api::kernel::Report, cad_lower::api::kernel::RunError>
 pub fn cad_lower::api::kernel::Kernel::run(&self, &cad_lower::api::part::Body, &std::path::Path) -> core::result::Result<cad_lower::api::kernel::Report, cad_lower::api::kernel::RunError>
 pub fn cad_lower::api::kernel::Kernel::run_assembly(&self, &cad_lower::api::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_lower::api::kernel::Report, cad_lower::api::kernel::RunError>
+pub fn cad_lower::api::kernel::Kernel::step_file(&self, &std::path::Path, &str) -> core::option::Option<std::path::PathBuf>
 pub fn cad_lower::api::kernel::counts(&cad_lower::api::kernel::Report, &str) -> core::option::Option<cad_lower::api::kernel::Counts>
 pub fn cad_lower::api::kernel::datum_frame(&cad_lower::api::kernel::Report, &str) -> core::option::Option<cad_lower::api::kernel::Frame>
 pub fn cad_lower::api::kernel::dimension_value(&cad_lower::api::kernel::Report, &str) -> core::option::Option<f64>

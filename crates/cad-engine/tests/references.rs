@@ -162,6 +162,10 @@ fn a_height_change_upstream_leaves_every_reference_held() {
 struct Doctored(fn(&mut Report));
 
 impl Kernel for Doctored {
+    fn profile(&self) -> cad_board::api::ledger::KernelProfile {
+        cad_board::api::ledger::KernelProfile::Occt
+    }
+
     fn run(&self, body: &Body, out: &Path) -> Result<Report, RunError> {
         let mut r = Headless.run(body, out)?;
         (self.0)(&mut r);

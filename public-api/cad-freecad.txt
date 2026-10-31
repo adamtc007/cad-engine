@@ -20,6 +20,7 @@ pub fn cad_freecad::api::Picture::fmt(&self, &mut core::fmt::Formatter<'_>) -> c
 pub struct cad_freecad::api::Headless
 impl cad_lower::kernel::Kernel for cad_freecad::api::Headless
 pub fn cad_freecad::api::Headless::keeps_runs(&self) -> bool
+pub fn cad_freecad::api::Headless::profile(&self) -> cad_board::delta::KernelProfile
 pub fn cad_freecad::api::Headless::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>
 pub fn cad_freecad::api::Headless::render_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>
 pub fn cad_freecad::api::Headless::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>
@@ -31,6 +32,7 @@ pub fn cad_freecad::api::Persistent::undrawn() -> cad_freecad::api::Persistent
 impl cad_lower::kernel::Kernel for cad_freecad::api::Persistent
 pub fn cad_freecad::api::Persistent::draws(&self) -> bool
 pub fn cad_freecad::api::Persistent::keeps_runs(&self) -> bool
+pub fn cad_freecad::api::Persistent::profile(&self) -> cad_board::delta::KernelProfile
 pub fn cad_freecad::api::Persistent::render(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>
 pub fn cad_freecad::api::Persistent::render_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>
 pub fn cad_freecad::api::Persistent::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>

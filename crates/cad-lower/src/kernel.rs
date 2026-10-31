@@ -6,8 +6,14 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use cad_board::api::ledger::KernelProfile;
+
 use crate::assembly::Assembly;
 use crate::model::Body;
+
+/// A drawing object's `state` from a kernel with no drawing office: a typed
+/// fact (W0007), not a failure (T5 rulings on cad-core-034-R6, ruling 2).
+pub const NOT_EMITTED: &str = "not-emitted";
 
 /// Facts reported back by the kernel, keyed as emitted (`body.volume`, ...).
 /// See [`Kernel`]: the keys are the contract.
@@ -76,8 +82,16 @@ impl std::error::Error for RunError {}
 ///   line an element, as `topology` reads them. Its origin and history fields
 ///   are the element map of the first substrate; another's are T5.4a box (iv).
 /// - `view.*`, `own.*`, `dim.*`, `mark.*`, `drawing.*`: a drawing's, where the
-///   kernel `draws`.
+///   kernel `drafts`; where not, `drawing.<object>.state` is [`NOT_EMITTED`].
+///
+/// The counts under `feature.*` are the kernel's own B-rep, held to the
+/// prediction on its `profile`.
 pub trait Kernel {
+    /// The conventions of this kernel's boundary representation, which the
+    /// board predicts on. No default: a substrate says what it is, and a
+    /// wrapper says what it wraps.
+    fn profile(&self) -> KernelProfile;
+
     fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError>;
 
     /// Write the pages the body exports as SVG or PDF, from the document `run`
@@ -104,6 +118,20 @@ pub trait Kernel {
     /// claims byte-stability for headless artefacts only (cad-asm-007 ruling 1).
     fn draws(&self) -> bool {
         true
+    }
+
+    /// Whether this kernel has a drawing office at all. One that does not
+    /// builds the solid, reports each drawing object [`NOT_EMITTED`], and the
+    /// loop holds nothing drawn against it.
+    fn drafts(&self) -> bool {
+        true
+    }
+
+    /// The STEP file this kernel wrote of one step, feature by feature, where
+    /// it writes one: the loop holds each step to it through cad-inspect, as
+    /// well as to the prediction.
+    fn step_file(&self, _out_dir: &Path, _feature: &str) -> Option<std::path::PathBuf> {
+        None
     }
 
     /// Whether this kernel is the pinned substrate as it is, so that a run of

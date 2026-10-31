@@ -4,11 +4,11 @@
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
 board-core 167 # cad-core-003 step 3: Entry::collapsed and Entry::scoped, a use of a definition shut until asked for and a node named where it was made
-cad-board 357 # cad-core-033-R1 (T8.1): Board::operands gone with the boolean (FeatureKind::Boolean, SolidOp, Meeting, RefExpr::Made/RidgesOf/DressedBy)
-cad-engine 57 # cad-core-034-R5 (i): Kernel moved to cad-lower: the trait and FreeCAD's kernels left
+cad-board 358 # cad-core-034-R7 (iii): Board::on, a board told its kernel's profile
+cad-engine 58 # cad-core-034-R7 (iii): Outcome::not_emitted, the sheets a kernel with no drawing office did not draw
 cad-freecad 20 # cad-core-034-R5 (i): Kernel moved to cad-lower: Headless and Persistent here, their two constructors
 cad-fusion 19 # cad-core-034-R6 (ii): FusionKernel::new, Fusion as the build's kernel
 cad-inspect 3 # cad-core-011 step 0: inspect_solids, each solid of a file by its name (one a step, cad-core-010 ruling 1)
-cad-lower 21 # cad-core-034-R6 (ii): the report parsers beside the trait: counts, genus, frame, datum_frame, topology, view_geometry, dimension_value
+cad-lower 24 # cad-core-034-R7 (iii): Kernel::profile, drafts and step_file
 cad-mcp 14 # cad-core-029 step 1: the inspect tool (its attr) and `cad-mcp inspect`, a STEP file read by cad-inspect
-cad-vocab 81 # cad-core-032 (T8.0): FeatureItem::blank, ::operands and ::up_to gone with the words that set them
+cad-vocab 82 # cad-core-034-R7 (iii): check_on, the check on a kernel's profile

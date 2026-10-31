@@ -135,12 +135,15 @@ impl Delta {
 /// assumes (ruled 2026-10-22 in conversation, recorded on receipt
 /// cad-core-001): the catalogue's counts are OCCT's, and a kernel that
 /// represents a periodic face otherwise counts the same feature differently.
-/// The board predicts with the profile in use; no word depends on it (Law 13).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// The board predicts with the profile the kernel it builds on reports; no
+/// word depends on it (Law 13). A board told nothing predicts on OCCT's, the
+/// catalogue's: a check that reaches no kernel compares with none.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum KernelProfile {
     /// OCCT, FreeCAD's kernel: a periodic face (a cylinder's wall) is cut by
     /// a seam edge, so its boundary is one loop, and each circle has a vertex
     /// where the seam meets it.
+    #[default]
     Occt,
     /// A periodic face with no seam (Parasolid, ShapeManager): each circle is
     /// a closed edge with one vertex, and a cylinder's wall is bounded by a
@@ -149,9 +152,6 @@ pub enum KernelProfile {
 }
 
 impl KernelProfile {
-    /// The profile the board predicts with: the kernel it builds on.
-    pub const IN_USE: KernelProfile = KernelProfile::Occt;
-
     /// Every profile the catalogue knows.
     pub const ALL: [KernelProfile; 2] = [KernelProfile::Occt, KernelProfile::Unseamed];
 
@@ -506,7 +506,7 @@ impl Step {
     /// The predicted change in the facts, given the facts before the step,
     /// on the kernel in use.
     pub fn delta(self, before: Facts) -> Result<Delta, Gap> {
-        self.delta_on(before, KernelProfile::IN_USE)
+        self.delta_on(before, KernelProfile::Occt)
     }
 
     /// The predicted change on a kernel of the given profile.
@@ -593,7 +593,7 @@ impl Step {
 /// Every step is judged against the base the word started from, so a sweep's
 /// own solid is not mistaken for the base its boolean acts on.
 pub fn postcondition(before: Facts, steps: &[Step]) -> Result<Facts, Gap> {
-    postcondition_on(before, steps, KernelProfile::IN_USE)
+    postcondition_on(before, steps, KernelProfile::Occt)
 }
 
 /// The postcondition on a kernel of the given profile.
@@ -697,7 +697,6 @@ mod tests {
                 postcondition(NOTHING, &prism)
             );
         }
-        assert_eq!(KernelProfile::IN_USE, KernelProfile::Occt);
         assert!(KernelProfile::Occt.verified() && !KernelProfile::Unseamed.verified());
     }
 

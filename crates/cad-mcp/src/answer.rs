@@ -203,6 +203,7 @@ fn failure(f: &Failure) -> Value {
         Failure::NoCounts { label } => ("no_counts", Some(label.clone())),
         Failure::Unbalanced { label, .. } => ("unbalanced", Some(label.clone())),
         Failure::Mismatch { feature, .. } => ("mismatch", Some(feature.clone())),
+        Failure::StepContradicts { feature, .. } => ("step_contradicts", Some(feature.clone())),
         Failure::Unsettled(names) => ("unsettled", names.first().cloned()),
         Failure::Drawing { label, .. } => ("drawing", Some(label.clone())),
         Failure::Export { path, .. } => ("export", Some(path.clone())),

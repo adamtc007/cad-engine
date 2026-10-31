@@ -128,6 +128,7 @@ fn refutation(f: &Failure) -> String {
         | Failure::Kernel(_)
         | Failure::SubstrateDrift(_)
         | Failure::Frame { .. }
+        | Failure::StepContradicts { .. }
         | Failure::NoCounts { .. }
         | Failure::Unbalanced { .. }
         | Failure::Unsettled(_)
@@ -151,6 +152,7 @@ fn failed_at(board: &Board, f: &Failure) -> Option<NodeId> {
         | Failure::NoCounts { label }
         | Failure::Unbalanced { label, .. } => label,
         Failure::Mismatch { feature, .. }
+        | Failure::StepContradicts { feature, .. }
         | Failure::Body {
             at: Some(feature), ..
         } => feature,

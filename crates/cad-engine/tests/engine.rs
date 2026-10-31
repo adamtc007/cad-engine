@@ -174,6 +174,10 @@ fn a_pad_onto_a_solid_and_the_pocket_after_it_are_settled_by_the_kernel() {
 struct Tamper(&'static str);
 
 impl Kernel for Tamper {
+    fn profile(&self) -> cad_board::api::ledger::KernelProfile {
+        cad_board::api::ledger::KernelProfile::Occt
+    }
+
     fn run(&self, body: &Body, out: &Path) -> Result<Report, RunError> {
         let mut r = Headless.run(body, out)?;
         for (k, d) in [("vertices", 2), ("edges", 3), ("faces", 1), ("wires", 1)] {
@@ -188,6 +192,10 @@ impl Kernel for Tamper {
 struct Refuses;
 
 impl Kernel for Refuses {
+    fn profile(&self) -> cad_board::api::ledger::KernelProfile {
+        cad_board::api::ledger::KernelProfile::Occt
+    }
+
     fn run(&self, _: &Body, _: &Path) -> Result<Report, RunError> {
         Err(RunError::Incomplete("no kernel here".into()))
     }
@@ -196,6 +204,10 @@ impl Kernel for Refuses {
 struct Never;
 
 impl Kernel for Never {
+    fn profile(&self) -> cad_board::api::ledger::KernelProfile {
+        cad_board::api::ledger::KernelProfile::Occt
+    }
+
     fn run(&self, _: &Body, _: &Path) -> Result<Report, RunError> {
         panic!("the kernel must not be asked about a source that does not check");
     }
@@ -204,6 +216,10 @@ impl Kernel for Never {
 struct Unsolved;
 
 impl Kernel for Unsolved {
+    fn profile(&self) -> cad_board::api::ledger::KernelProfile {
+        cad_board::api::ledger::KernelProfile::Occt
+    }
+
     fn run(&self, body: &Body, out: &Path) -> Result<Report, RunError> {
         let mut r = Headless.run(body, out)?;
         r.insert("sketch.bore.fully_constrained".into(), "False".into());
@@ -297,6 +313,10 @@ fn the_plate_reports_the_solvers_dof_beside_the_ledgers() {
 struct SolverSays(&'static str);
 
 impl Kernel for SolverSays {
+    fn profile(&self) -> cad_board::api::ledger::KernelProfile {
+        cad_board::api::ledger::KernelProfile::Occt
+    }
+
     fn run(&self, body: &Body, out: &Path) -> Result<Report, RunError> {
         let mut r = Headless.run(body, out)?;
         r.insert("sketch.bore.dof".into(), self.0.into());

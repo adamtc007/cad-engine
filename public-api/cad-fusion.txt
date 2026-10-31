@@ -49,8 +49,11 @@ pub struct cad_fusion::api::FusionKernel
 impl cad_fusion::api::FusionKernel
 pub fn cad_fusion::api::FusionKernel::new(cad_fusion::api::Worker) -> cad_fusion::api::FusionKernel
 impl cad_lower::kernel::Kernel for cad_fusion::api::FusionKernel
+pub fn cad_fusion::api::FusionKernel::drafts(&self) -> bool
 pub fn cad_fusion::api::FusionKernel::draws(&self) -> bool
+pub fn cad_fusion::api::FusionKernel::profile(&self) -> cad_board::delta::KernelProfile
 pub fn cad_fusion::api::FusionKernel::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>
+pub fn cad_fusion::api::FusionKernel::step_file(&self, &std::path::Path, &str) -> core::option::Option<std::path::PathBuf>
 pub struct cad_fusion::api::Plan
 impl cad_fusion::api::Plan
 pub fn cad_fusion::api::Plan::new(cad_lower::model::Body, alloc::vec::Vec<alloc::string::String>) -> cad_fusion::api::Plan
