@@ -25,7 +25,9 @@
 
 mod answer;
 mod server;
+mod transport;
 
 pub mod api {
     pub use crate::server::{CadServer, inspect_cli};
+    pub use crate::transport::stdio_transport;
 }

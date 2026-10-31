@@ -28,3 +28,4 @@ pub fn cad_mcp::api::CadServer::get_info(&self) -> rmcp::model::ServerConfig
 pub fn cad_mcp::api::CadServer::get_tool(&self, &str) -> core::option::Option<rmcp::model::tool::Tool>
 pub async fn cad_mcp::api::CadServer::list_tools(&self, core::option::Option<rmcp::model::PaginatedRequestParams>, rmcp::service::RequestContext<rmcp::service::server::RoleServer>) -> core::result::Result<rmcp::model::ListToolsResult, rmcp::model::ErrorData>
 pub fn cad_mcp::api::inspect_cli(&[alloc::string::String]) -> i32
+pub fn cad_mcp::api::stdio_transport() -> impl rmcp::transport::Transport<rmcp::service::server::RoleServer, Error = core::io::error::Error>

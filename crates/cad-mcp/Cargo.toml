@@ -27,7 +27,12 @@ rmcp.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-tokio.workspace = true
+tokio = { workspace = true, features = ["sync", "io-std"] }
+# rmcp's own line decoder, so a line is taken exactly as rmcp takes it
+tokio-util = { version = "0.7", features = ["codec"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["time"] }
 
 [lints]
 workspace = true

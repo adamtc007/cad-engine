@@ -9,9 +9,11 @@
 //!
 //! What it answers, pinned as found (cad-asm-007): a request it can read
 //! (a JSON object with an id) gets one answer, an error for every malformed
-//! one; a line that is not JSON at all, or nests past the reader's limit,
-//! gets no answer (the transport drops it, where JSON-RPC asks for -32700;
-//! rmcp's to frame, cad-asm-007 ruling 4). A path outside the project is an
+//! one, carrying its id (JSON-RPC 2.0 section 5; cad-core-035 ruling 1: only an
+//! id that cannot be read is null, and a null-id line answers no request); a
+//! line that is not JSON at all, or nests past the reader's limit, gets no
+//! answer (the transport drops it, where JSON-RPC asks for -32700; as rmcp's
+//! does, cad-asm-007 ruling 4). A path outside the project is an
 //! error answer (cad-asm-007 ruling 3; it was read like any other).
 
 #![allow(
@@ -34,13 +36,11 @@ use std::time::Duration;
 const SEED: u64 = 20_261_022;
 const MUTATIONS: usize = 300;
 
-/// How long an answer is waited for: the server answers each case at once
-/// (milliseconds alone), but under a gate's parallel load an answer was seen
-/// to come after a fixed 10 s (cad-core-017 F2: the id-less `-32600` of
-/// mutations 180, 199 and 225, each answered at once when sent alone), so the
-/// bound is a test's patience, not the server's speed; no answer at all still
-/// fails, after it.
-const ANSWER_WAIT: Duration = Duration::from_secs(60);
+/// How long an answer is waited for: the server answers each case at once.
+/// An answer that did not come in this was never late but lost (cad-core-035:
+/// what cad-core-017 F2 widened this for was rmcp's dropped reply), and a
+/// failure here is a real failure; the bound is not widened.
+const ANSWER_WAIT: Duration = Duration::from_secs(10);
 
 /// The seeded mutations' generator (splitmix64).
 struct Rng(u64);
@@ -156,8 +156,7 @@ impl Server {
             if v["id"] == id {
                 mine = Some(v);
             } else {
-                // its answer, or an error the reader could give no id to
-                theirs |= case.is_some_and(|c| v["id"] == *c) || v["id"].is_null();
+                theirs |= case.is_some_and(|c| v["id"] == *c);
                 lines.push(v);
             }
         }
@@ -189,11 +188,11 @@ fn answered(lines: &[Value]) -> Answer {
 }
 
 /// The case's id, if the reader can take it as a request: a JSON object
-/// whose id is a string or a whole number (JSON-RPC 2.0's).
+/// whose id is a string or a whole number (JSON-RPC 2.0's, within rmcp's i64).
 fn readable(case: &[u8]) -> Option<Value> {
     let v = serde_json::from_slice::<Value>(case).ok()?;
     let id = v.get("id")?;
-    (v.is_object() && (id.is_string() || id.is_i64() || id.is_u64())).then(|| id.clone())
+    (v.is_object() && (id.is_string() || id.is_i64())).then(|| id.clone())
 }
 
 fn call(id: u64, name: &str, args: Value) -> Vec<u8> {
@@ -455,7 +454,12 @@ fn malformed_and_adversarial_messages_are_answered_and_a_valid_call_after_each()
                 break;
             }
         };
-        let (r, a) = (id.is_some(), answered(&answers));
+        // a request's answer is the line with its id; a late line of an earlier case is not
+        let own: Vec<Value> = answers
+            .into_iter()
+            .filter(|v| id.as_ref().is_none_or(|i| v["id"] == *i))
+            .collect();
+        let (r, a) = (id.is_some(), answered(&own));
         *tally.entry((r, a)).or_default() += 1;
         match (r, a) {
             // a request it can read is answered, an error where it is malformed

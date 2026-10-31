@@ -29,7 +29,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::process::exit(cad_mcp::api::inspect_cli(rest));
     }
     let service = cad_mcp::api::CadServer::new()
-        .serve(rmcp::transport::stdio())
+        .serve(cad_mcp::api::stdio_transport())
         .await?;
     service.waiting().await?;
     Ok(())
