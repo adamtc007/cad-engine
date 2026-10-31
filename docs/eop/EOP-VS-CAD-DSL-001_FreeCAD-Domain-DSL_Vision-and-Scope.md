@@ -157,6 +157,30 @@ Fusion 2706.1.17 on Adam's Mac, through the `cad-transport` add-in (a symlink in
 - **Fusion updates itself** (2704.1.36 → 2706.1.17 across one reboot). A substrate that moves under the corpus shows up as kernel differences if nothing stops it: **ruled — the T5.5 conformance run refuses a Fusion version with no facts record** (`conformance/fusion-<version>.facts`); a new version is adopted by a recorded run, named, never by drift. The FreeCAD rule ("Substrate change detection", above) is the same rule.
 - The Autodesk Fusion MCP connector exists on the Mac. It is not the transport (ruled 2026-10-31): read-only lookups through it (a documentation query, "is a document open") are allowed and said; no fact measured through it enters a receipt or a facts file.
 
+### Direction: a kernel-direct substrate (OCCT in-process, in Rust) — owner's intent, 2026-10-31
+
+**The owner's words:** "it would be interesting to see if we could use Parasolid as the DSL runtime — that would be really cool"; on learning Parasolid is Siemens' and licensed to OEMs only: "update the V&S with intentions to port OCCT — research this while the Fusion tranches are running — see what the gaps are."
+
+**What it is.** The applications are many; the kernels are four (Parasolid — Siemens; ACIS/ShapeManager — Spatial/Autodesk; CGM — Dassault; OCCT — open). Parasolid is not available outside an OEM licence. OCCT is a C++ library one can link. A kernel-direct substrate lowers the document model straight to OCCT calls in the cad-engine process: no FreeCAD, no Python, no worker, no TechDraw. The board's ledgers already predict every fact the kernel will report; the kernel becomes a dependency and the document model becomes the whole CAD application. It is the logical end of the Intent ("the CAD engine becomes a commodity"): pinnable, headless, in-process, in Rust, and in the gate at check-step speed.
+
+**Sequencing (ruled):** after the T5 exit. Two *applications* on two *kernels* is what proves the words are independent of any vendor's surface; the kernel-direct substrate then proves they are independent of any application at all. First probe: the plate built from the lowered model through the binding, its facts beside the FreeCAD-built plate's (counts, volume, Euler ledger must agree; digests are each path's own).
+
+**Gaps, measured 2026-10-31 (sandbox), not read:**
+
+| Need | FreeCAD gives it today | Kernel-direct | Gap |
+| --- | --- | --- | --- |
+| The kernel | OCCT 7.x inside FreeCAD 1.1.4 | `occt-sys` 7.8.1 vendors OCCT and builds it from source under cargo (cmake); `opencascade-sys` 0.3.0 wraps it with `cxx` bridges over ~45 headers; `opencascade` 0.3.0 is the safe API (bschwind, LGPL-2.1, 239 stars, 56 open issues, last push 2026-05; version 0.3.0 since) | **Maintenance:** one maintainer, slow release; the bridges are additive `cxx` files we would fork or vendor. **Version:** 7.8.1 vs FreeCAD's — the profile table is per kernel version either way (the Fusion rule: a version with no facts record is refused) |
+| Solids: primitives, booleans, fillet/chamfer, offset, sweep/pipe, feat | PartDesign features | wrapped: `BRepPrimAPI`, `BRepAlgoAPI`/`BOPAlgo`, `BRepFilletAPI`, `BRepOffsetAPI`, `BRepFeat`, `BRepBuilderAPI`, `GProp` (volume, CoG), `BRepMesh`, `ShapeAnalysis`/`ShapeUpgrade` (healing), `TopExp` | none for the solids tier; the plate is writable today (box − cylinder → faces, edges, volume, STEP) |
+| Files | FreeCAD's Part import/export | `STEPControl`, `IGESControl`, STL, BRep text/binary — `cad-inspect` already reads STEP | none |
+| Feature history, parameters, element naming | PartDesign's tree and 1.1's element map | **the board's already** (provenance names every face; `cad-inspect` is the snapshot) | none — this is the layer the programme built |
+| Sketch constraint solving | Sketcher / `planegcs` (C++, LGPL, Eigen + Boost) | not in OCCT. `planegcs` is extractable: PyPI `planegcs` 0.9.6 (2026-10-10) builds FreeCAD's solver standalone with thin C++ wrappers; a Rust `cxx` binding over the same sources is ours to write. Alternative: `libslvs` (SolveSpace, GPL-3 — licence mismatch) | **a binding to write**; the words' semantics stay (the board emits the same constraints) |
+| Drawings: projection, hidden lines, sections | TechDraw (`DrawViewPart`, `DrawViewSection`) on OCCT's `HLRBRep` | `HLRBRep` (`TKHLR`) exists in OCCT and is **not wrapped, not linked** by the binding; sections are a boolean with a half-space (wrapped) | **a bridge to write** (one header family) |
+| Drawings: hatch, dimensions, balloons, marks, title block, sheet | TechDraw (and its Appendix A traps: hatch not drawable on export, balloons unfilled on first export) | nothing in the kernel; the sheet is ours to lay out from HLR's edges — the SVG the GUI renderer exports today becomes the emitter's own output | **the drawing office is ours to write**; the traps that are TechDraw's vanish with it |
+| Appendix A traps | OCC progress meter on stdout (OCCT's indicator, attached by FreeCAD); two-state revolve (PartDesign; pinned at the emitter); blind-groove floor byte-unstable (OCCT: stays); TechDraw hatch and balloons (FreeCAD: gone) | in-process we attach no indicator; the revolve is ours to make one-state; the groove floor is the kernel's and is catalogued as before | fewer, and each one attributable to the kernel alone |
+| Other Rust kernels | — | `truck` (NURBS B-rep, booleans unreliable, no fillets), `fornjot` (early) — not candidates for a profile table yet | none pursued |
+
+**What it would prove:** every word drawn on three substrates with no `.cad` changed (Law 13), one of them pinned to a commit of the kernel and running in the gate; the drawing office in the board's own hands, so a sheet is a projection of the taxonomy and not an export from a third application.
+
 ## State model and the CAD data model
 
 Legal moves need a fully defined state model: a typed graph of components and sub-components, with a DAG linking them. No such documented model exists, in FreeCAD or in the industry, so the programme has to define its own. This is its hardest problem.
