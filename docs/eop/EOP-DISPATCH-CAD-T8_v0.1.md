@@ -11,7 +11,7 @@ Opened 2026-10-30 on the T7 exit (cad-core-031, `667d43b`; rulings `252d918`). T
 | Marks placed by the board | a mark is where `:at` puts it; overlapping marks show as they are; the board placing them is a Law 8 row | carried |
 | Detail view | sleeves Ø10 × 6 at 1:1 read only just; `detail-view` was dropped at T7 entry — re-propose with a sheet that needs it | carried |
 | Neutral position | the brief gives none; the owner's revision record | owner |
-| Fusion T5.4 / T5.5 | un-parked at the T7 exit; the Fusion dispatch's rows, run on the owner's session with the add-in live | open |
+| Fusion T5.4 / T5.5 | un-parked at the T7 exit; the Fusion dispatch's rows, run on the owner's session with the add-in live | **in progress** — the T5 dispatch un-parked 2026-10-31; cad-core-034 |
 
 Owner hand items outstanding: brief v0.4 (the ten-item revision record in cad-core-031); tag v0.3.0 and push; v0.2.0's GIF and forum post if wanted.
 
