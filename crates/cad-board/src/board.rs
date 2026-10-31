@@ -1517,9 +1517,7 @@ impl Board {
                         format!("lost: nothing in the shape matches (made from `{producer}`)")
                     }
                     LostReason::ProducerGone => {
-                        format!(
-                            "lost: its producer `{producer}` is gone, suppressed or has no shape"
-                        )
+                        format!("lost: no faces reported for `{producer}`")
                     }
                     LostReason::KindChanged => format!(
                         "lost: what it names is no longer the same kind (made from `{producer}`)"

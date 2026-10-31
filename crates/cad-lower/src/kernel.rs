@@ -80,7 +80,9 @@ impl std::error::Error for RunError {}
 /// - `kernel.version`, and `kernel.*` and `substrate.*` of what the run stood on.
 /// - `topo.<object>.{Face,Edge,Vertex}<n>` and `tool.<object>.Face<n>`, one
 ///   line an element, as `topology` reads them. Its origin and history fields
-///   are the element map of the first substrate; another's are T5.4a box (iv).
+///   are the element map of the first substrate.
+/// - `topo.history`: `none` where the kernel keeps no history of its elements;
+///   those fields are empty, and identity is decided by geometry per step.
 /// - `view.*`, `own.*`, `dim.*`, `mark.*`, `drawing.*`: a drawing's, where the
 ///   kernel `drafts`; where not, `drawing.<object>.state` is [`NOT_EMITTED`].
 ///

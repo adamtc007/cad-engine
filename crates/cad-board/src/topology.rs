@@ -353,6 +353,10 @@ pub struct Shape {
     /// ruling 2): the faces a cut face's history stops at, each the face
     /// one element of the groove's sketch sweeps alone.
     pub tool: Vec<FaceInfo>,
+    /// The kernel keeps no history of its elements it reports (T5.4a box iv):
+    /// an element's identity is decided by geometry alone, per step, and what
+    /// geometry does not decide is Ambiguous or Lost.
+    pub geometry_only: bool,
 }
 
 impl Shape {

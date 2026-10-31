@@ -678,7 +678,7 @@ fn faces_floor(
         })
         .cloned()
         .collect();
-    let a = ElementSet::of_faces(feature, by_history);
+    let a = ElementSet::of_faces(feature, provenance(own, by_history, &by_geometry));
     let b = ElementSet::of_faces(feature, by_geometry);
     if a.is_empty() && b.is_empty() {
         return lost(LostReason::NoMatch);
@@ -868,6 +868,17 @@ fn inner_set(
     }
 }
 
+/// Stage one's answer: the kernel's history of the faces, or where it keeps
+/// none, the geometry stage's own, which then decides alone (Law 10: more than
+/// the reference asks is still Ambiguous at the carry, none still Lost).
+fn provenance(own: &Shape, history: Vec<FaceInfo>, geometry: &[FaceInfo]) -> Vec<FaceInfo> {
+    if own.geometry_only {
+        geometry.to_vec()
+    } else {
+        history
+    }
+}
+
 // ---- faces of a sweep -------------------------------------------------------
 
 fn faces_of_sweep(
@@ -942,7 +953,7 @@ fn faces_of_sweep(
         .filter(|f| before.is_none_or(|b| !b.faces.iter().any(|g| was(g, f))))
         .collect();
     let by_geometry: Vec<FaceInfo> = faces_by_geometry(expr, &made);
-    let a = ElementSet::of_faces(producer, by_origin);
+    let a = ElementSet::of_faces(producer, provenance(own, by_origin, &by_geometry));
     let b = ElementSet::of_faces(producer, by_geometry);
     if a.is_empty() && b.is_empty() {
         return merged(expr, producer, own, before, base, base_shape);
@@ -1445,7 +1456,7 @@ fn faces_swept(
         .filter(|f| expected.iter().any(|x| x.fits(f)))
         .cloned()
         .collect();
-    let a = ElementSet::of_faces(feature, by_history);
+    let a = ElementSet::of_faces(feature, provenance(own, by_history, &by_geometry));
     let b = ElementSet::of_faces(feature, by_geometry);
     if a.is_empty() && b.is_empty() {
         return lost(LostReason::NoMatch);
@@ -1732,7 +1743,18 @@ fn walls_of_cut(
         .faces
         .iter()
         .filter(|f| {
-            wall(f) && before.is_none_or(|b| !b.faces.iter().any(|g| g.surface.same(&f.surface)))
+            // with no history, a coaxial hole of one size on the same surface
+            // is told from the first by where it is
+            wall(f)
+                && before.is_none_or(|b| {
+                    !b.faces.iter().any(|g| {
+                        if own.geometry_only {
+                            was(g, f)
+                        } else {
+                            g.surface.same(&f.surface)
+                        }
+                    })
+                })
         })
         .cloned()
         .collect();
@@ -1797,6 +1819,58 @@ mod tests {
         }
     }
 
+    /// T5.4a box (iv): a kernel with no history. A coaxial hole of one size is
+    /// told from the first by where it is; no wall made is Lost; a face a later
+    /// cut split, asked for one, is Ambiguous between its pieces, none picked.
+    #[test]
+    fn with_no_history_geometry_decides_or_says_it_does_not() {
+        let hole = Surface::Cylinder {
+            axis: [1.0, 0.0, 0.0],
+            radius: 2.5,
+            point: [0.0, 115.0, 110.0],
+        };
+        let wall = |name: &str, from: f64| FaceInfo {
+            inward: true,
+            bounds: Some([[from, 112.5, 107.5], [from + 12.0, 117.5, 112.5]]),
+            ..face(name, hole, Origin::Other)
+        };
+        let shape = |faces: Vec<FaceInfo>| Shape {
+            faces,
+            geometry_only: true,
+            ..Shape::default()
+        };
+        let before = shape(vec![wall("Face7", 40.0)]);
+        let after = shape(vec![wall("Face7", 40.0), wall("Face9", 148.0)]);
+        let producer = NodeId(3);
+        let n = [1.0, 0.0, 0.0];
+        match walls_of_cut(producer, n, &after, Some(&before), producer, &after) {
+            Resolution::Resolved(set) => assert_eq!(set.names, vec![ElementName::new("Face9")]),
+            other @ (Resolution::Ambiguous(_) | Resolution::Lost(_) | Resolution::Pending(_)) => {
+                panic!("{other:?}")
+            }
+        }
+        assert_eq!(
+            walls_of_cut(producer, n, &before, Some(&before), producer, &before),
+            Resolution::Lost(LostReason::NoMatch)
+        );
+        let long = FaceInfo {
+            bounds: Some([[40.0, 112.5, 107.5], [160.0, 117.5, 112.5]]),
+            ..wall("Face3", 40.0)
+        };
+        let split = shape(vec![wall("Face8", 40.0), wall("Face9", 148.0)]);
+        assert!(matches!(
+            carry_faces(true, &[long], producer, NodeId(5), &split),
+            Resolution::Ambiguous(_)
+        ));
+        // told by the history, the geometry stage's own answer is not taken
+        let told = Shape {
+            geometry_only: false,
+            ..before.clone()
+        };
+        assert!(provenance(&told, Vec::new(), &before.faces).is_empty());
+        assert_eq!(provenance(&before, Vec::new(), &before.faces), before.faces);
+    }
+
     /// cad-core-005 ruling 4: two equal coaxial holes, the second cut after
     /// the first. Its walls lie on the first's cylinder, which the shape it
     /// cut has already, so a reading by geometry finds none of its own; the
@@ -1819,6 +1893,7 @@ mod tests {
             edges: Vec::new(),
             vertices: Vec::new(),
             tool: Vec::new(),
+            geometry_only: false,
         };
         let before = shape(vec![wall("Face7", Origin::Lateral, 40.0)]);
         let after = shape(vec![
@@ -1855,6 +1930,7 @@ mod tests {
             edges: Vec::new(),
             vertices: Vec::new(),
             tool: Vec::new(),
+            geometry_only: false,
         };
         let front = [0.0, -1.0, 0.0];
         let base_front = face("Face1", plane(front, 0.0), Origin::Other);
@@ -1927,6 +2003,7 @@ mod tests {
             edges,
             vertices: Vec::new(),
             tool: Vec::new(),
+            geometry_only: false,
         }
     }
 

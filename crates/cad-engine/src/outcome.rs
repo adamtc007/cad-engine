@@ -759,6 +759,11 @@ pub struct RenderFacts {
 impl Outcome {
     /// Each variant of a design of alternatives, by name, as it built (T7.2,
     /// `variant`); empty where the design has none.
+    /// The shapes the kernel reported on the last round, by board label.
+    pub fn shapes(&self) -> Option<&cad_board::api::shape::Topology> {
+        self.topology.as_ref()
+    }
+
     /// The sheets this kernel has no drawing office to draw (W0007), by name.
     pub fn not_emitted(&self) -> &[String] {
         &self.not_emitted

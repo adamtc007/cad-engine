@@ -9,5 +9,14 @@ spindle-housing	hole1	pocket through	circle	(12,16,8,14,1,2)	(12,18,8,12,1,2)	(0
 spindle-housing	hole2	pocket through	circle	(14,18,9,18,1,3)	(14,21,9,15,1,3)	(0,-3,0,+3,0,0)	cad-core-034-R4
 spindle-housing	hole3	pocket through	circle	(16,20,10,22,1,4)	(16,24,10,18,1,4)	(0,-4,0,+4,0,0)	cad-core-034-R4
 spindle-housing	hole4	pocket through	circle	(18,22,11,26,1,5)	(18,27,11,21,1,5)	(0,-5,0,+5,0,0)	cad-core-034-R4
+headstock-housing	drive-seat.hole	pocket	circles	(10,14,8,10,1,0)	(10,15,8,9,1,0)	(0,-1,0,+1,0,0)	cad-core-034-R8
+headstock-housing	nose-seat.hole	pocket	circles	(12,16,10,14,1,0)	(12,18,10,12,1,0)	(0,-2,0,+2,0,0)	cad-core-034-R8
+headstock-housing	drive-tapped	pocket	circles	(20,24,18,30,1,0)	(20,30,18,24,1,0)	(0,-6,0,+6,0,0)	cad-core-034-R8
+headstock-housing	nose-tapped	pocket	circles	(28,32,26,46,1,0)	(28,42,26,36,1,0)	(0,-10,0,+10,0,0)	cad-core-034-R8
+headstock-housing	flange-room.hole	pocket	circles	(30,34,28,50,1,0)	(30,45,28,39,1,0)	(0,-11,0,+11,0,0)	cad-core-034-R8
+headstock-housing	drive-cap-tapped	pocket	circles	(38,42,36,66,1,0)	(38,57,36,51,1,0)	(0,-15,0,+15,0,0)	cad-core-034-R8
+headstock-housing	nose-cap-tapped	pocket	circles	(46,50,44,82,1,0)	(46,69,44,63,1,0)	(0,-19,0,+19,0,0)	cad-core-034-R8
+headstock-housing	bore.hole	pocket	circles	(48,52,45,86,1,1)	(48,72,45,66,1,1)	(0,-20,0,+20,0,0)	cad-core-034-R8
+headstock-housing	feet-holes	pocket	circles	(56,60,49,102,1,5)	(56,84,49,78,1,5)	(0,-24,0,+24,0,0)	cad-core-034-R8
 # note: sketch.<object>.solve reads 0 where Fusion accepted every constraint the script added (it gives no solver code and raises on one it refuses). It says less than a solver's return, and is not improved (T5 rulings on cad-core-034-R6, ruling 2).
 # note: feature.<object>.valid is isSolid and every shell closed; dof is not printed, Fusion gives no number.

@@ -229,6 +229,7 @@ fn face_frame_of(corners: [Vec3; 4], normal: Vec3, from: FrameOrigin) -> Option<
         edges,
         vertices: Vec::new(),
         tool: Vec::new(),
+        geometry_only: false,
     };
     face_frame(&face, &shape, from).ok()
 }

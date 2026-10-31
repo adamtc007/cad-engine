@@ -284,6 +284,7 @@ mod tests {
             edges,
             vertices: Vec::new(),
             tool: Vec::new(),
+            geometry_only: false,
         }
     }
 

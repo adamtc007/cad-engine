@@ -159,7 +159,7 @@ examples = []
 files = []
 
 [tests."cad-engine/fusion_loop"]
-examples = ["cube-drawing.cad", "plate.cad", "spindle-housing.cad"]
+examples = ["cube-drawing.cad", "headstock-housing.cad", "plate.cad", "shop.cad", "spindle-housing.cad"]
 files = []
 
 [tests."cad-engine/gate"]

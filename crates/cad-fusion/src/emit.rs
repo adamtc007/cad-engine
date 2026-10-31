@@ -182,24 +182,96 @@ fn emit_constraint(w: &mut String, sketch: &str, c: &Cons) -> Result<(), Unemitt
     Ok(())
 }
 
-/// The plane a frame lies on: the XY plane, or one parallel to it lifted by
-/// a construction plane. A frame turned off XY is not emitted yet.
+/// The XY plane, or a frame's seat: a principal plane's normal is +z, +x, +y
+/// (measured, Fusion 2706.1.17, cad-core-034-R8), and it is lifted along it.
+const PRINCIPAL: [(&str, usize); 3] = [
+    ("xYConstructionPlane", 2),
+    ("yZConstructionPlane", 0),
+    ("xZConstructionPlane", 1),
+];
+
+/// A frame is flat where its axes and origin are the XY plane's, lifted.
+fn is_flat(f: &Placement) -> bool {
+    f.x == [1.0, 0.0, 0.0]
+        && f.y == [0.0, 1.0, 0.0]
+        && f.z == [0.0, 0.0, 1.0]
+        && f.origin[0] == 0.0
+        && f.origin[1] == 0.0
+}
+
+/// The principal plane a frame's normal lies along, and which way along it.
+fn principal(f: &Placement) -> Option<(&'static str, usize, f64)> {
+    PRINCIPAL.iter().find_map(|(name, axis)| {
+        let along = *f.z.get(*axis)?;
+        ((along.abs() - 1.0).abs() < 1e-9).then_some((*name, *axis, along))
+    })
+}
+
+/// The plane a frame lies on: a principal plane or a construction plane lifted
+/// from it. A frame not square to the principal planes is not emitted yet.
 fn emit_plane(w: &mut String, sketch: &str, f: &Placement) -> Result<(), Unemittable> {
-    let flat = f.x == [1.0, 0.0, 0.0] && f.y == [0.0, 1.0, 0.0] && f.z == [0.0, 0.0, 1.0];
-    let [ox, oy, oz] = f.origin;
-    if !flat || ox != 0.0 || oy != 0.0 {
+    let Some((name, axis, _)) = principal(f) else {
         return Err(Unemittable::new(sketch, format!("the frame {f:?}")));
-    }
-    if oz == 0.0 {
-        emitln!(w, "plane = root.xYConstructionPlane");
+    };
+    let lift = f.origin.get(axis).copied().unwrap_or(0.0);
+    if lift == 0.0 {
+        emitln!(w, "plane = root.{name}");
     } else {
         emitln!(w, "i = root.constructionPlanes.createInput()");
+        emitln!(w, "i.setByOffset(root.{name}, V({:?}))", cm(lift));
+        emitln!(w, "plane = root.constructionPlanes.add(i)");
+    }
+    Ok(())
+}
+
+/// A point of the frame, by its own coordinates in mm, in the model's cm.
+fn on_frame(f: &Placement, a: f64, b: f64) -> String {
+    let at = |i: usize| {
+        let (o, x, y) = (
+            f.origin.get(i).copied().unwrap_or(0.0),
+            f.x.get(i).copied().unwrap_or(0.0),
+            f.y.get(i).copied().unwrap_or(0.0),
+        );
+        cm(o + x * a + y * b)
+    };
+    format!("P({:?}, {:?}, {:?})", at(0), at(1), at(2))
+}
+
+/// A sketch on a frame Fusion's own axes do not match. `Sketch.transform` is
+/// not settable in a parametric design, so what is drawn is placed in the
+/// model and held there: each circle's centre fixed, its diameter dimensioned.
+/// Three fixed points mark the frame, which the report reads back. The word's
+/// other constraints are not carried; lines are not emitted here yet.
+fn emit_placed(w: &mut String, sk: &Sketch) -> Result<(), Unemittable> {
+    emitln!(w, "frames[s.name] = []");
+    for (a, b) in [(0.0, 0.0), (10.0, 0.0), (0.0, 10.0)] {
         emitln!(
             w,
-            "i.setByOffset(root.xYConstructionPlane, V({:?}))",
-            cm(oz)
+            "p = s.sketchPoints.add(s.modelToSketchSpace({}))",
+            on_frame(&sk.frame, a, b)
         );
-        emitln!(w, "plane = root.constructionPlanes.add(i)");
+        emitln!(w, "p.isFixed = True");
+        emitln!(w, "frames[s.name].append(p)");
+    }
+    for (n, geom) in sk.geom.iter().enumerate() {
+        let Geom::Circle { c, r } = geom else {
+            return Err(Unemittable::new(
+                &sk.name,
+                "a line or arc on a turned frame",
+            ));
+        };
+        emitln!(
+            w,
+            "g.append(s.sketchCurves.sketchCircles.addByCenterRadius(s.modelToSketchSpace({}), {:?}))",
+            on_frame(&sk.frame, c.0, c.1),
+            cm(r.0)
+        );
+        emitln!(w, "g[{n}].centerSketchPoint.isFixed = True");
+        emitln!(
+            w,
+            "s.sketchDimensions.addDiameterDimension(g[{n}], P(0.0, 0.0, 0.0)).parameter.value = {:?}",
+            cm(2.0 * r.0)
+        );
     }
     Ok(())
 }
@@ -209,6 +281,19 @@ fn emit_sketch(w: &mut String, sk: &Sketch) -> Result<(), Unemittable> {
     emitln!(w, "s = root.sketches.add(plane)");
     emitln!(w, "s.name = {}", quoted(&sk.name));
     emitln!(w, "g = []");
+    // Several circles dimensioned from the origin are refused as over-
+    // constrained at the second circle's second dimension (VCS_SKETCH_OVER_CONSTRAINTS,
+    // measured on headstock-housing's holding-down, cad-core-034-R8), so they are placed.
+    let circles = sk
+        .geom
+        .iter()
+        .filter(|g| matches!(g, Geom::Circle { .. }))
+        .count();
+    if !is_flat(&sk.frame) || circles > 1 {
+        emit_placed(w, sk)?;
+        emitln!(w, "sketches.append(s)");
+        return Ok(());
+    }
     for geom in &sk.geom {
         match geom {
             Geom::Line { a, b } => emitln!(
@@ -233,15 +318,35 @@ fn emit_sketch(w: &mut String, sk: &Sketch) -> Result<(), Unemittable> {
     Ok(())
 }
 
-/// The one profile a feature takes: a sketch of several loops splits into
-/// several in Fusion, and which of them a word means is not written yet.
+/// The way into the solid: against the frame's normal, as a pocket is, which
+/// is against Fusion's sketch normal or along it.
+fn into_solid(sk: &Sketch) -> &'static str {
+    match principal(&sk.frame) {
+        Some((_, _, along)) if along < 0.0 => "PositiveExtentDirection",
+        Some(_) | None => "NegativeExtentDirection",
+    }
+}
+
+/// The profiles a feature takes: every one of the sketch, so a sketch that
+/// splits into several must mean all of them: a closed outline of lines, or
+/// circles clear of each other. Which of nested loops a word means is not
+/// written yet.
 fn single_loop(f: &Feature, sk: &Sketch) -> Result<(), Unemittable> {
-    let circles = sk
+    let circles: Vec<_> = sk
         .geom
         .iter()
-        .filter(|g| matches!(g, Geom::Circle { .. }))
-        .count();
-    if circles == 0 || (circles == 1 && sk.geom.len() == 1) {
+        .filter_map(|g| match g {
+            Geom::Circle { c, r } => Some((*c, r.0)),
+            Geom::Line { .. } | Geom::Arc { .. } => None,
+        })
+        .collect();
+    let clear = circles.iter().enumerate().all(|(i, (a, ra))| {
+        circles
+            .iter()
+            .skip(i.saturating_add(1))
+            .all(|(b, rb)| (a.0 - b.0).hypot(a.1 - b.1) > ra + rb)
+    });
+    if circles.is_empty() || (circles.len() == sk.geom.len() && clear) {
         Ok(())
     } else {
         Err(Unemittable::new(f.name(), "a sketch of several loops"))
@@ -267,7 +372,7 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
             }
             emitln!(
                 w,
-                "i = root.features.extrudeFeatures.createInput(sketches[{sketch}].profiles.item(0), adsk.fusion.FeatureOperations.NewBodyFeatureOperation)"
+                "i = root.features.extrudeFeatures.createInput(PROFILES(sketches[{sketch}]), adsk.fusion.FeatureOperations.NewBodyFeatureOperation)"
             );
             emitln!(w, "i.setDistanceExtent(False, V({:?}))", cm(length.0));
             emitln!(w, "f = root.features.extrudeFeatures.add(i)");
@@ -279,12 +384,12 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
             single_loop(f, sketch_of(*sketch)?)?;
             emitln!(
                 w,
-                "i = root.features.extrudeFeatures.createInput(sketches[{sketch}].profiles.item(0), adsk.fusion.FeatureOperations.CutFeatureOperation)"
+                "i = root.features.extrudeFeatures.createInput(PROFILES(sketches[{sketch}]), adsk.fusion.FeatureOperations.CutFeatureOperation)"
             );
-            // into the solid: against the sketch's normal, as a pocket is
             emitln!(
                 w,
-                "i.setAllExtent(adsk.fusion.ExtentDirections.NegativeExtentDirection)"
+                "i.setAllExtent(adsk.fusion.ExtentDirections.{})",
+                into_solid(sketch_of(*sketch)?)
             );
             emitln!(w, "f = root.features.extrudeFeatures.add(i)");
             emitln!(w, "f.name = {}", quoted(name));
@@ -299,12 +404,13 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
             single_loop(f, sketch_of(*sketch)?)?;
             emitln!(
                 w,
-                "i = root.features.extrudeFeatures.createInput(sketches[{sketch}].profiles.item(0), adsk.fusion.FeatureOperations.CutFeatureOperation)"
+                "i = root.features.extrudeFeatures.createInput(PROFILES(sketches[{sketch}]), adsk.fusion.FeatureOperations.CutFeatureOperation)"
             );
             emitln!(
                 w,
-                "i.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(V({:?})), adsk.fusion.ExtentDirections.NegativeExtentDirection)",
-                cm(depth.0)
+                "i.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(V({:?})), adsk.fusion.ExtentDirections.{})",
+                cm(depth.0),
+                into_solid(sketch_of(*sketch)?)
             );
             emitln!(w, "f = root.features.extrudeFeatures.add(i)");
             emitln!(w, "f.name = {}", quoted(name));
@@ -339,7 +445,11 @@ R("kernel.version", app.version)
 for s in sketches:
     R(f"sketch.{s.name}.solve", 0)
     R(f"sketch.{s.name}.fully_constrained", s.isFullyConstrained)
-    R(f"sketch.{s.name}.frame", "|".join([MM(s.origin), D(s.xDirection), D(s.yDirection)]))
+    if s.name in frames:
+        o, x, y = [p.worldGeometry for p in frames[s.name]]
+        R(f"sketch.{s.name}.frame", "|".join([MM(o), D(o.vectorTo(x)), D(o.vectorTo(y))]))
+    else:
+        R(f"sketch.{s.name}.frame", "|".join([MM(s.origin), D(s.xDirection), D(s.yDirection)]))
     R(f"sketch.{s.name}.profiles", s.profiles.count)
     R(f"sketch.{s.name}.curves", s.sketchCurves.count)
 def counts(key, b):
@@ -354,8 +464,42 @@ def faces(key, b):
     R(f"{key}.faces", b.faces.count)
     R(f"{key}.wires", sum(f.loops.count for f in b.faces))
     R(f"{key}.shells", b.shells.count)
+def KIND(g):
+    t = g.surfaceType
+    return {adsk.core.SurfaceTypes.PlaneSurfaceType: "Plane", adsk.core.SurfaceTypes.CylinderSurfaceType: "Cylinder", adsk.core.SurfaceTypes.ConeSurfaceType: "Cone"}.get(t, type(g).__name__)
+def OUTLINE(f):
+    # the centroid of a face made of the outer loop: a read, as the first substrate's
+    if f.geometry.surfaceType != adsk.core.SurfaceTypes.PlaneSurfaceType:
+        return f.centroid
+    outer = [l for l in f.loops if l.isOuter][0]
+    tm = adsk.fusion.TemporaryBRepManager.get()
+    wire = tm.createWireFromCurves([c.edge.geometry for c in outer.coEdges], False)[0]
+    return tm.createFaceFromPlanarWires([wire]).faces.item(0).centroid
+def TOPO(key, b):
+    ids = {f.tempId: i for i, f in enumerate(b.faces, 1)}
+    zero = adsk.core.Point3D.create(0.0, 0.0, 0.0)
+    for i, f in enumerate(b.faces, 1):
+        g = f.geometry
+        at = f.pointOnFace
+        n = f.evaluator.getNormalAtPoint(at)[1]
+        plane = g.surfaceType == adsk.core.SurfaceTypes.PlaneSurfaceType
+        axis = g.normal if plane else getattr(g, "axis", n)
+        c = f.centroid
+        bb = f.boundingBox
+        R(f"topo.{key}.Face{i}", "|".join([KIND(g), D(n), MM(c), MM(OUTLINE(f)), repr(f.area * 100.0), D(axis), repr(getattr(g, "radius", 0.0) * 10.0), MM(getattr(g, "origin", zero)), MM(at), "", MM(bb.minPoint), MM(bb.maxPoint), repr(getattr(g, "halfAngle", 0.0)), ""]))
+    for i, e in enumerate(b.edges, 1):
+        g = e.geometry
+        t = g.curveType
+        round_ = t in (adsk.core.Curve3DTypes.Circle3DCurveType, adsk.core.Curve3DTypes.Arc3DCurveType)
+        kind = "Circle" if round_ else ("Line" if t == adsk.core.Curve3DTypes.Line3DCurveType else type(g).__name__)
+        R(f"topo.{key}.Edge{i}", "|".join([kind, MM(e.startVertex.geometry), MM(e.endVertex.geometry), MM(g.center if round_ else zero), D(g.normal) if round_ else "0.0,0.0,0.0", repr(g.radius * 10.0 if round_ else 0.0), " ".join(f"Face{ids[f.tempId]}" for f in e.faces), ""]))
+    for i, v in enumerate(b.vertices, 1):
+        R(f"topo.{key}.Vertex{i}", MM(v.geometry))
 for name, f in ops:
     design.timeline.markerPosition = f.timelineObject.index + 1
+    if name in full and root.bRepBodies.count:
+        R("topo.history", "none")
+        TOPO(name, root.bRepBodies.item(0))
     R(f"feature.{name}.bodies", root.bRepBodies.count)
     R(f"feature.{name}.health", int(f.healthState))
     R(f"feature.{name}.message", f.errorOrWarningMessage)
@@ -399,6 +543,11 @@ pub fn body_script(b: &Body, out: &Path) -> Result<String, Unemittable> {
     );
     emitln!(script, "sketches = []");
     emitln!(script, "ops = []");
+    emitln!(script, "frames = {{}}");
+    emitln!(
+        script,
+        "def PROFILES(s):\n    c = adsk.core.ObjectCollection.create()\n    for p in s.profiles:\n        c.add(p)\n    return c"
+    );
     for (k, f) in b.features.iter().enumerate() {
         for sk in b.sketches.iter().filter(|s| s.after == k) {
             emit_sketch(script, sk)?;
@@ -408,6 +557,8 @@ pub fn body_script(b: &Body, out: &Path) -> Result<String, Unemittable> {
     for sk in b.sketches.iter().filter(|s| s.after >= b.features.len()) {
         emit_sketch(script, sk)?;
     }
+    let full: Vec<String> = b.in_full.iter().map(|n| quoted(n)).collect();
+    emitln!(script, "full = [{}]", full.join(", "));
     script.push_str(REPORT);
     // the drawing's objects as the loop asks after them: none emitted (W0007)
     let d = &b.drawing;
@@ -449,7 +600,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_length_is_centimetres_and_a_frame_off_xy_is_refused() {
+    fn a_length_is_centimetres_and_a_frame_off_the_principal_planes_is_refused() {
         assert_eq!(point((40.0, 25.0)), "P(4.0, 2.5, 0.0)");
         let mut w = String::new();
         let f = Placement {
@@ -458,11 +609,19 @@ mod tests {
             y: [0.0, 0.0, 1.0],
             z: [1.0, 0.0, 0.0],
         };
-        assert_eq!(
-            emit_plane(&mut w, "turned", &f).unwrap_err().object(),
-            "turned"
-        );
+        emit_plane(&mut w, "turned", &f).unwrap();
+        assert!(w.contains("yZConstructionPlane"), "{w}");
         emit_plane(&mut w, "lifted", &Placement::xy(Mm(10.0))).unwrap();
         assert!(w.contains("V(1.0)"), "{w}");
+        // into the solid, against the frame's normal
+        assert_eq!(principal(&f).map(|(n, ..)| n), Some("yZConstructionPlane"));
+        let skew = Placement {
+            z: [0.6, 0.8, 0.0],
+            ..f
+        };
+        assert_eq!(
+            emit_plane(&mut w, "skew", &skew).unwrap_err().object(),
+            "skew"
+        );
     }
 }

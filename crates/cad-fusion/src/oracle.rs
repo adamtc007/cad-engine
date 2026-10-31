@@ -123,6 +123,8 @@ impl Kernel for FusionKernel {
         // the add-in writes the STEP from its own working directory
         let out = out_dir.canonicalize().map_err(RunError::Io)?;
         let script = body_script(body, &out).map_err(|e| RunError::Incomplete(e.to_string()))?;
+        // beside the STEP it writes: what was sent is what a failure's line names
+        std::fs::write(out.join("sent.py"), &script).map_err(RunError::Io)?;
         let reply = self
             .worker
             .borrow_mut()

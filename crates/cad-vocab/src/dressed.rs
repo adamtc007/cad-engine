@@ -814,6 +814,7 @@ mod tests {
             edges,
             vertices,
             tool: Vec::new(),
+            geometry_only: false,
         }
     }
 

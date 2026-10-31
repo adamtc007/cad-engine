@@ -17,9 +17,11 @@
 )] // AGENTS rule 7: test code
 
 use cad_board::api::ledger::KernelProfile;
+use cad_board::api::shape::{ElementName, FaceInfo, Surface};
 use cad_engine::api::build::{Kernel, build_file_with, build_with};
 use cad_engine::api::outcome::{Failure, Outcome, Status};
 use cad_fusion::api::{FusionKernel, Worker, port_file};
+use cad_inspect::api::inspect;
 use cad_lower::api::kernel::{NOT_EMITTED, Report as KernelReport, RunError};
 use cad_lower::api::part::Body;
 use cad_vocab::api::check::{Choose, Known, Report, check, check_on};
@@ -121,23 +123,111 @@ fn a_sheet_is_a_fact_not_a_failure() {
     }
 }
 
-/// `cube-drawing`'s dimensions read a face, and Fusion reports no faces before
-/// box (iv): refused by name, not guessed. This flips there.
+/// `cube-drawing`: its two dimensions read faces, resolved by geometry; its
+/// sheet a fact.
 #[test]
 #[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
-fn a_dimension_waits_for_the_faces() {
+fn a_dimension_reads_faces_by_geometry() {
     if reachable() {
-        let out = root().join("target/fusion-out/loop/cube-drawing");
-        let file = root().join("examples/cube-drawing.cad");
-        let kernel = FusionKernel::new(Worker::new(port_file()));
-        let o = build_file_with(&file, &kernel, &out);
-        eprintln!("cube-drawing: {:?} {:?}", o.status(), o.failures());
-        assert_eq!(o.status(), Status::Failed);
-        assert!(
-            matches!(o.failures(), [Failure::Check(_)]),
-            "{:?}",
-            o.failures()
-        );
+        let o = built("cube-drawing");
+        eprintln!("cube-drawing: not emitted {:?}", o.not_emitted());
+        assert_eq!(o.not_emitted(), ["drawing"]);
+    }
+}
+
+/// The first of the 17 files that need a kernel round, from unchanged source.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn the_headstock_housing() {
+    if reachable() {
+        let o = built("headstock-housing");
+        let topology = o.shapes().unwrap();
+        let tip = topology.shape("feet-holes").unwrap();
+        // what each interface names, by the geometry it stands for
+        let faces = |name: &str| -> Vec<&FaceInfo> {
+            let i = o.interfaces().iter().find(|i| i.name == name).unwrap();
+            assert!(i.resolved, "{i:?}");
+            let named = i.resolution.strip_prefix("resolved to ").unwrap();
+            let names: Vec<ElementName> = named.split(' ').map(ElementName::new).collect();
+            tip.faces
+                .iter()
+                .filter(|f| names.contains(&f.name))
+                .collect()
+        };
+        let plane = |name: &str, n: [f64; 3], at: f64| {
+            let f = faces(name);
+            assert_eq!(f.len(), 1, "{name}");
+            let Surface::Plane { normal, offset } = f[0].surface else {
+                panic!("{name}: {f:?}");
+            };
+            let same = normal.iter().zip(n).all(|(a, b)| (a - b).abs() < 1e-6);
+            assert!(
+                same && (offset - at).abs() < 1e-6,
+                "{name}: {normal:?} {offset}"
+            );
+        };
+        plane("drive-end", [-1.0, 0.0, 0.0], 0.0);
+        plane("nose-end", [1.0, 0.0, 0.0], 220.0);
+        plane("bottom", [0.0, 0.0, -1.0], 0.0);
+        // a seat's floor faces out of its bore, at its depth
+        plane("drive-shell-seat", [-1.0, 0.0, 0.0], -40.0);
+        plane("nose-shell-seat", [1.0, 0.0, 0.0], 160.0);
+        let holes = |name: &str, r: f64, axis: usize| {
+            let f = faces(name);
+            assert_eq!(f.len(), 4, "{name}");
+            for w in f {
+                let Surface::Cylinder {
+                    axis: a, radius, ..
+                } = w.surface
+                else {
+                    panic!("{name}: {w:?}");
+                };
+                assert!(
+                    (radius - r).abs() < 1e-6 && (a[axis].abs() - 1.0).abs() < 1e-6,
+                    "{name}: {w:?}"
+                );
+                assert!(w.inward, "{name}: {w:?}");
+            }
+        };
+        holes("drive-shell-bolts", 2.5, 0);
+        holes("nose-shell-bolts", 2.5, 0);
+        holes("drive-cap-bolts", 2.5, 0);
+        holes("nose-cap-bolts", 3.4, 0);
+        holes("feet", 6.5, 2);
+        // each step's three readings: as the profile table holds them
+        let dir = root().join("target/fusion-out/loop/headstock-housing");
+        let table =
+            std::fs::read_to_string(root().join("substrate/fusion-2706.1.17.profile")).unwrap();
+        let mut off = Vec::new();
+        for s in o.features().iter().filter(|s| s.label != "casting") {
+            let text = std::fs::read_to_string(
+                dir.join(format!("{}.step", s.label.replace(['-', '.'], "_"))),
+            )
+            .unwrap();
+            let c = inspect(&text).unwrap().counts;
+            let e = s.facts.euler;
+            let t =
+                |v: [u32; 6]| format!("({},{},{},{},{},{})", v[0], v[1], v[2], v[3], v[4], v[5]);
+            let d = e.loops - c.loops;
+            let row = format!(
+                "headstock-housing\t{}\tpocket\tcircles\t{}\t{}\t(0,-{d},0,+{d},0,0)",
+                s.label,
+                t([e.vertices, e.edges, e.faces, e.loops, e.shells, e.genus]),
+                t([
+                    c.vertices,
+                    c.edges,
+                    c.faces,
+                    c.loops,
+                    c.shells,
+                    c.genus.unwrap()
+                ]),
+            );
+            eprintln!("{row}");
+            if !table.contains(&row) {
+                off.push(row);
+            }
+        }
+        assert!(off.is_empty(), "off the profile table: {off:#?}");
     }
 }
 

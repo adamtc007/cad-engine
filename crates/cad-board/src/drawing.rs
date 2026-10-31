@@ -709,6 +709,7 @@ mod tests {
             edges,
             vertices,
             tool: Vec::new(),
+            geometry_only: false,
         }
     }
 
@@ -1296,6 +1297,7 @@ mod tests {
             edges: vec![rim(1, 0.0), rim(2, 60.0), seam],
             vertices: vec![],
             tool: Vec::new(),
+            geometry_only: false,
         }
     }
 
@@ -1391,6 +1393,7 @@ mod tests {
             ],
             vertices: vec![],
             tool: Vec::new(),
+            geometry_only: false,
         }
     }
 
@@ -1782,6 +1785,7 @@ mod tests {
             edges,
             vertices: vec![],
             tool: Vec::new(),
+            geometry_only: false,
         };
         let walls = ElementSet::of_faces(NodeId(1), faces);
         let view = View::new(

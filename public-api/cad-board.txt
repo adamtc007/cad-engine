@@ -3519,6 +3519,7 @@ impl core::marker::Copy for cad_board::api::shape::Frame
 pub struct cad_board::api::shape::Shape
 pub cad_board::api::shape::Shape::edges: alloc::vec::Vec<cad_board::api::shape::EdgeInfo>
 pub cad_board::api::shape::Shape::faces: alloc::vec::Vec<cad_board::api::shape::FaceInfo>
+pub cad_board::api::shape::Shape::geometry_only: bool
 pub cad_board::api::shape::Shape::tool: alloc::vec::Vec<cad_board::api::shape::FaceInfo>
 pub cad_board::api::shape::Shape::vertices: alloc::vec::Vec<cad_board::api::shape::VertexInfo>
 impl core::clone::Clone for cad_board::api::shape::Shape

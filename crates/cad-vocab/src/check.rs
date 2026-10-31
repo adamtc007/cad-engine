@@ -5299,6 +5299,7 @@ mod tests {
                 edges: Vec::new(),
                 vertices: Vec::new(),
                 tool: Vec::new(),
+                geometry_only: false,
             },
         );
         t

@@ -312,7 +312,10 @@ fn lineage(value: &str, objects: &[(String, String)]) -> Lineage {
 
 fn shape(report: &Report, object: &str, objects: &[(String, String)]) -> Option<Shape> {
     let prefix = format!("topo.{object}.");
-    let mut out = Shape::default();
+    let mut out = Shape {
+        geometry_only: report.get("topo.history").is_some_and(|h| h == "none"),
+        ..Shape::default()
+    };
     let mut seen = false;
     // a groove's tool shape, face by face, where the report gives it
     let tool = format!("tool.{object}.");
@@ -585,6 +588,23 @@ mod tests {
         let shaft = "Cylinder|1.0,0.0,0.0|0.0,0.0,15.0|0.0,0.0,15.0|1884.9|0.0,0.0,1.0|10.0|0.0,0.0,0.0|10.0,0.0,0.0|#1:1;:H1,F";
         assert!(face("Face7", bore, &[]).unwrap().inward);
         assert!(!face("Face1", shaft, &[]).unwrap().inward);
+    }
+
+    /// A kernel with no element map says so, and its faces carry no history.
+    #[test]
+    fn a_kernel_with_no_history_says_so() {
+        let line = "Plane|0.0,0.0,1.0|20.0,10.0,10.0|20.0,10.0,10.0|800.0|0.0,0.0,1.0|0.0|0.0,0.0,10.0|0.0,0.0,10.0||0.0,0.0,10.0|40.0,20.0,10.0|0.0|";
+        let objects = [("pad".to_owned(), "pad".to_owned())];
+        let mut r = report(&[("topo.pad.Face1", line)]);
+        assert!(!topology(&r, &objects).shape("pad").unwrap().geometry_only);
+        r.insert("topo.history".to_owned(), "none".to_owned());
+        let t = topology(&r, &objects);
+        let s = t.shape("pad").unwrap();
+        assert!(s.geometry_only);
+        assert_eq!(
+            (s.faces[0].origin, s.faces[0].source.is_none()),
+            (Origin::Other, true)
+        );
     }
 
     #[test]
