@@ -42,8 +42,17 @@ fn the_sketch_is_emitted_in_centimetres_on_its_plane() {
     assert!(s.contains("g[1].endSketchPoint"), "{s}");
 }
 
-/// Red until the word is written: the plate's pad refused, by name.
 #[test]
-fn the_pad_is_refused_until_written() {
-    assert_eq!(script(2).unwrap_err().object(), "pad");
+fn the_pad_goes_along_the_sketch_normal_and_starts_the_body() {
+    let s = script(2).unwrap();
+    assert!(s.contains("NewBodyFeatureOperation"), "{s}");
+    assert!(s.contains("i.setDistanceExtent(False, V(1.0))"), "{s}");
+    assert!(s.contains("f.name = \"pad\""), "{s}");
+    assert!(s.contains("/out/Part.step"), "{s}");
+}
+
+/// Red until the word is written: the plate's hole refused, by name.
+#[test]
+fn the_pocket_is_refused_until_written() {
+    assert_eq!(script(4).unwrap_err().object(), "hole");
 }

@@ -192,8 +192,59 @@ fn emit_sketch(w: &mut String, sk: &Sketch) -> Result<(), Unemittable> {
     Ok(())
 }
 
-fn emit_feature(_w: &mut String, f: &Feature) -> Result<(), Unemittable> {
-    Err(Unemittable::new(f.name(), "the word is not written yet"))
+/// The one profile a feature takes: a sketch of several loops splits into
+/// several in Fusion, and which of them a word means is not written yet.
+fn single_loop(f: &Feature, sk: &Sketch) -> Result<(), Unemittable> {
+    let circles = sk
+        .geom
+        .iter()
+        .filter(|g| matches!(g, Geom::Circle { .. }))
+        .count();
+    if circles == 0 || (circles == 1 && sk.geom.len() == 1) {
+        Ok(())
+    } else {
+        Err(Unemittable::new(f.name(), "a sketch of several loops"))
+    }
+}
+
+fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable> {
+    let sketch_of = |k: usize| {
+        b.sketches
+            .get(k)
+            .ok_or_else(|| Unemittable::new(f.name(), format!("no sketch {k}")))
+    };
+    match f {
+        Feature::Pad {
+            name,
+            sketch,
+            length,
+        } => {
+            single_loop(f, sketch_of(*sketch)?)?;
+            // a pad onto a body already there is not measured yet
+            if b.features.first().is_none_or(|first| first.name() != name) {
+                return Err(Unemittable::new(name, "a pad onto a body"));
+            }
+            emitln!(
+                w,
+                "i = root.features.extrudeFeatures.createInput(sketches[{sketch}].profiles.item(0), adsk.fusion.FeatureOperations.NewBodyFeatureOperation)"
+            );
+            emitln!(w, "i.setDistanceExtent(False, V({:?}))", cm(length.0));
+            emitln!(w, "f = root.features.extrudeFeatures.add(i)");
+            emitln!(w, "f.name = {}", quoted(name));
+            emitln!(w, "ops.append(f)");
+            Ok(())
+        }
+        Feature::PocketThrough { .. }
+        | Feature::PocketBlind { .. }
+        | Feature::Fillet { .. }
+        | Feature::Chamfer { .. }
+        | Feature::LinearPattern { .. }
+        | Feature::PolarPattern { .. }
+        | Feature::Revolution { .. }
+        | Feature::Groove { .. }
+        | Feature::GridPattern { .. }
+        | Feature::Import { .. } => Err(Unemittable::new(f.name(), "the word is not written yet")),
+    }
 }
 
 /// The report's helper and each sketch's facts.
@@ -205,6 +256,30 @@ for s in sketches:
     R(f"sketch.{s.name}.profiles", s.profiles.count)
     R(f"sketch.{s.name}.curves", s.sketchCurves.count)
     R(f"sketch.{s.name}.fully_constrained", s.isFullyConstrained)
+def body_facts(key, b):
+    # validity is the board's reads (T5 rulings on cad-core-034-R2, ruling 1);
+    # isValid is the reference's liveness at most, named so
+    R(f"{key}.reference_live", b.isValid)
+    R(f"{key}.isSolid", b.isSolid)
+    R(f"{key}.shells_closed", all(s.isClosed for s in b.shells))
+    R(f"{key}.vertices", b.vertices.count)
+    R(f"{key}.edges", b.edges.count)
+    R(f"{key}.faces", b.faces.count)
+    R(f"{key}.loops", sum(f.loops.count for f in b.faces))
+    R(f"{key}.shells", b.shells.count)
+    R(f"{key}.lumps", b.lumps.count)
+    R(f"{key}.volume_cm3", repr(b.volume))
+    bb = b.boundingBox
+    R(f"{key}.bounds_cm", f"{bb.minPoint.x!r},{bb.minPoint.y!r},{bb.minPoint.z!r},{bb.maxPoint.x!r},{bb.maxPoint.y!r},{bb.maxPoint.z!r}")
+for f in ops:
+    design.timeline.markerPosition = f.timelineObject.index + 1
+    R(f"feature.{f.name}.bodies", root.bRepBodies.count)
+    R(f"feature.{f.name}.health", int(f.healthState))
+    R(f"feature.{f.name}.message", f.errorOrWarningMessage)
+    if root.bRepBodies.count:
+        body_facts(f"feature.{f.name}", root.bRepBodies.item(0))
+design.timeline.moveToEnd()
+R("body.count", root.bRepBodies.count)
 "#;
 
 /// The script that builds `b` and writes the STEP of its tip to `step`.
@@ -226,13 +301,26 @@ pub fn body_script(b: &Body, step: &Path) -> Result<String, Unemittable> {
         for sk in b.sketches.iter().filter(|s| s.after == k) {
             emit_sketch(script, sk)?;
         }
-        emit_feature(script, f)?;
+        emit_feature(script, b, f)?;
     }
     for sk in b.sketches.iter().filter(|s| s.after >= b.features.len()) {
         emit_sketch(script, sk)?;
     }
     script.push_str(REPORT);
-    let _ = step;
+    if !b.features.is_empty() {
+        emitln!(script, "root.bRepBodies.item(0).name = {}", quoted(&b.name));
+        emitln!(script, "body_facts(\"body\", root.bRepBodies.item(0))");
+        // the STEP of the tip (T5 rulings on cad-core-011, OQ2)
+        emitln!(
+            script,
+            "o = design.exportManager.createSTEPExportOptions({}, root)",
+            quoted(&step.to_string_lossy())
+        );
+        emitln!(
+            script,
+            "R(\"step.written\", design.exportManager.execute(o))"
+        );
+    }
     Ok(w)
 }
 
