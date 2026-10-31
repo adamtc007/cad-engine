@@ -171,14 +171,14 @@ fn json(line: &[u8]) -> Option<Value> {
 }
 
 /// Whether the line's id is one no answer could carry (`1.5`, `true`, an
-/// object, an array, a number past rmcp's i64). rmcp's decoder takes such a
+/// object, an array, `null`, a number past rmcp's i64). rmcp's decoder takes such a
 /// request as a message with no id, which the service never answers, so it
 /// stops here (cad-core-035-R1 ruling 1: every request gets an answer).
 fn id_cannot_be_read(line: &[u8]) -> bool {
     json(line)
         .as_ref()
         .and_then(|value| value.get("id"))
-        .is_some_and(|id| !id.is_null() && !id.is_string() && id.as_i64().is_none())
+        .is_some_and(|id| !id.is_string() && id.as_i64().is_none())
 }
 
 /// The id of a line that is JSON, if it is one JSON-RPC allows here.
@@ -352,7 +352,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_request_whose_id_cannot_be_read_is_answered_with_a_null_id() {
-        for id in ["1.5", "true", "{}", "[1]", "9223372036854775808"] {
+        for id in ["1.5", "true", "{}", "[1]", "null", "9223372036854775808"] {
             let line = format!("{{\"jsonrpc\":\"2.0\",\"id\":{id},\"method\":\"tools/list\"}}\n");
             let (received, answered) = fed(line.as_bytes()).await;
             assert!(

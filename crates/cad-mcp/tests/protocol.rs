@@ -11,7 +11,7 @@
 //! (a JSON object with an id) gets one answer, an error for every malformed
 //! one, carrying its id (JSON-RPC 2.0 section 5; cad-core-035 ruling 1: only an
 //! id that cannot be read is null, and a null-id line answers no request); a
-//! request whose id cannot be read (`1.5`, `true`, an object, an array) is
+//! request whose id cannot be read (`1.5`, `true`, an object, an array, `null`) is
 //! `-32600` with a null id, from the transport (cad-core-035-R1 ruling 1); a
 //! line that is not JSON at all, or nests past the reader's limit, gets no
 //! answer (the transport drops it, where JSON-RPC asks for -32700; as rmcp's
@@ -428,7 +428,7 @@ fn a_request_whose_id_cannot_be_read_is_answered_with_a_null_id() {
     let dir = std::env::temp_dir().join(format!("cad-mcp-protocol-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = Server::start(&dir);
-    for id in ["1.5", "true", "{}", "[1]"] {
+    for id in ["1.5", "true", "{}", "[1]", "null"] {
         s.send(format!(r#"{{"jsonrpc":"2.0","id":{id},"method":"tools/list"}}"#).as_bytes());
         let (answer, others) = s.until(&Value::Null);
         assert!(others.is_empty(), "id {id}: {others:?}");
