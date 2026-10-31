@@ -60,13 +60,13 @@ Words proven on Fusion: pad, pocket through and to depth, on a flat or turned fr
 `crates/cad-engine/src/{assembly,build,lib}.rs` (`check_design_on`), `crates/cad-mcp/src/{server,answer}.rs` (`check`'s optional `profile`), `crates/cad-mcp/tests/stdio.rs`, `public-api/{budgets,cad-engine}.txt` (cad-engine 60).
 
 ## Tests
-check-step green on `3c14473`, 105 s; three earlier attempts stopped at clippy on my own new lines, in seconds. **check-item green, 112 s, on its second full run:** check-all 64 s, conformance 32 s (t6 48 examples, 0 facts differ; toolroom 49 examples, 0 facts differ), demos, all appendix checks, owner text, register. Its short times are the run store answering; the store was not off. check-exit not run. New test: `a_check_predicts_on_the_profile_it_is_asked_for`. Live, not a gate, `CAD_FUSION=1`, on box (v)'s code before its last two lint fixes (neither touches Fusion's path): `fusion_loop` 5 passed in 10.53 s, `fusion` 3 passed in 1.76 s.
+check-step green on `3c14473`, 105 s; three earlier attempts stopped at clippy on my own new lines, in seconds. **check-item green, 112 s, on its second full run (the first: Deviation 1):** check-all 64 s, conformance 32 s (t6 48 examples, 0 facts differ; toolroom 49 examples, 0 facts differ), demos, all appendix checks, owner text, register. Its short times are the run store answering; the store was not off. check-exit not run. New test: `a_check_predicts_on_the_profile_it_is_asked_for`. Live, not a gate, `CAD_FUSION=1`, on box (v)'s code before its last two lint fixes (neither touches Fusion's path): `fusion_loop` 5 passed in 10.53 s, `fusion` 3 passed in 1.76 s.
 
 Cleanup: removed my temporary worktree `target/wt-before` and its build directory `target/wt-target` after the baseline; the size was not measured. 582 GB free, so `target/` is kept.
 
 ## Deviations
 1. **check-item ran more than once, and its first full run failed.** `cad-mcp`'s `malformed_and_adversarial_messages_are_answered_and_a_valid_call_after_each` failed: "mutation 102: a request with an id had no answer", after its 60 s wait. Run alone it passes (40 of 40). Under 8 parallel copies it failed 2 of 40 on this commit (mutations 67, 225), and **10 of 120 on `26c667e`, before this box**, on varying mutations including 225, so this box did not cause it. Not fixed, and the test was not loosened. The cause is not established. The server, under load, gives no answer to a request at all, within a full minute, which `cad-core-017` F2 treated as slowness; a wider wait was that fix, and this says it did not hold. See OQ1. I re-ran check-item once and it passed, which proves only that it can pass. Load on the machine was about 22 at the failure.
-   Also, two check-item starts stopped at clippy in 1 s, one started by me before I had read check-step's failure. Neither ran anything.
+   Also, one earlier check-item start stopped at clippy in 1 s: I started it before I had read check-step's failure. It ran nothing.
 2. **"One parameter through the three entry points" is not literal.** `check`, `check_chosen` and `Board::new()` keep their signatures, and mean OCCT; the parameter goes through `check_on`, `Board::on` and `check_design_on`. Adding an argument to `check` would have touched every test that calls it for no behaviour. If you meant the signatures themselves, this is short of it.
 3. **The MCP takes a profile, not a kernel:** `profile: occt | unseamed`. `cad-mcp` does not depend on `cad-fusion` and has no way to name or reach Fusion, so "the right kernel for a Fusion design" is the caller asking for `unseamed`. Nothing infers it from the design. Only the `check` tool takes it; `build`, `legal_moves` and the rest do not.
 4. **The answer grows only when asked:** `profile` and `predicted` appear in the answer only when a profile is named. A feature the board cannot predict has no `predicted` line. An assembly's check ignores the profile (`check_assembly` is T5.5's).
@@ -83,4 +83,4 @@ Open questions raised 1 · halt no (item's end) · A.12 bumps 0 · Appendix B ch
 Not applicable: no money or universe.
 
 ## Box time
-About 55 minutes by the clock from the ruling, most of it the check-item failure's investigation and the gates' waits.
+About 16 minutes by the clock from the ruling (15:23 to 15:39), including the check-item failure's investigation.
