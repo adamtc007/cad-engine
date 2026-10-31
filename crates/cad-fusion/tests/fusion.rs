@@ -54,7 +54,7 @@ fn occt(design: &str, key: &str) -> String {
 }
 
 /// The Parasolid profile's row for a step of a design: B-rep, STEP, seam term.
-fn profile_row(design: &str, step: &str) -> [String; 3] {
+fn profile_row(design: &str, step: &str) -> Option<[String; 3]> {
     let table =
         std::fs::read_to_string(format!("../../substrate/fusion-{FUSION}.profile")).unwrap();
     table
@@ -62,7 +62,6 @@ fn profile_row(design: &str, step: &str) -> [String; 3] {
         .map(|l| l.split('\t').collect::<Vec<_>>())
         .find(|c| c[0] == design && c[1] == step)
         .map(|c| [c[4].to_owned(), c[5].to_owned(), c[6].to_owned()])
-        .unwrap_or_else(|| panic!("no profile row {design} {step}"))
 }
 
 fn tuple(t: [u32; 6]) -> String {
@@ -92,13 +91,18 @@ fn seam_term(brep: [u32; 6], step: [u32; 6]) -> String {
 /// board's reads, shared facts beside OCCT's, each step against its profile row.
 fn built_beside_occt(design: &str) {
     let path = Path::new("../../examples").join(format!("{design}.cad"));
-    let source = std::fs::read_to_string(&path).unwrap();
+    built(design, &std::fs::read_to_string(&path).unwrap(), true);
+}
+
+/// As `built_beside_occt`, of `source`; `recorded` whether OCCT's conformance
+/// record holds it.
+fn built(design: &str, source: &str, recorded: bool) {
     let mut lexicon = Lexicon::base().unwrap();
-    for (file, _) in check(&source, &lexicon).libraries().to_vec() {
+    for (file, _) in check(source, &lexicon).libraries().to_vec() {
         let text = std::fs::read_to_string(Path::new("../../examples").join(&file)).unwrap();
         lexicon.add_library(file, text);
     }
-    let r = check(&source, &lexicon);
+    let r = check(source, &lexicon);
     assert!(r.is_clean(), "{:?}", r.problems());
     let body = lower(r.board(), r.program()).unwrap();
     let names: Vec<String> = body.features.iter().map(|f| f.name().to_owned()).collect();
@@ -137,7 +141,6 @@ fn built_beside_occt(design: &str) {
     assert_eq!(res["body.shells_closed"], "True");
 
     let i = inspect(&std::fs::read_to_string(out.join(tip)).unwrap()).unwrap();
-    let occt_volume: f64 = occt(design, "body.volume").parse().unwrap();
     let volume = res["body.volume_cm3"].parse::<f64>().unwrap() * 1000.0;
     let b = |k: usize| {
         res["body.bounds_cm"]
@@ -149,19 +152,22 @@ fn built_beside_occt(design: &str) {
             * 10.0
     };
     let bbox = format!("{:.4},{:.4},{:.4}", b(3) - b(0), b(4) - b(1), b(5) - b(2));
-    eprintln!(
-        "{design:30} {:18} Fusion {volume:<14.4} OCCT {occt_volume}",
-        "volume"
-    );
-    eprintln!(
-        "{design:30} {:18} Fusion {bbox:<28} OCCT {}",
-        "bbox",
-        occt(design, "body.bbox")
-    );
-    assert!((volume - occt_volume).abs() < 1e-3, "{volume} mm3");
-    assert!((i.volume.unwrap() - occt_volume).abs() < 1e-3);
-    assert_eq!(bbox, occt(design, "body.bbox"));
+    eprintln!("{design:30} {:18} Fusion {volume:.4}", "volume");
+    eprintln!("{design:30} {:18} Fusion {bbox}", "bbox");
+    if recorded {
+        let occt_volume: f64 = occt(design, "body.volume").parse().unwrap();
+        eprintln!("{design:30} {:18} OCCT {occt_volume}", "volume");
+        eprintln!(
+            "{design:30} {:18} OCCT {}",
+            "bbox",
+            occt(design, "body.bbox")
+        );
+        assert!((volume - occt_volume).abs() < 1e-3, "{volume} mm3");
+        assert!((i.volume.unwrap() - occt_volume).abs() < 1e-3);
+        assert_eq!(bbox, occt(design, "body.bbox"));
+    }
 
+    let mut off = Vec::new();
     for (name, label) in names.iter().zip(&labels) {
         let key = Handle::key(r.board().find(label).unwrap());
         let brep = facts
@@ -187,10 +193,17 @@ fn built_beside_occt(design: &str) {
             row[0],
             row[1],
             row[2],
-            occt(design, &format!("feature.{name}"))
+            if recorded {
+                occt(design, &format!("feature.{name}"))
+            } else {
+                String::new()
+            }
         );
-        assert_eq!(profile_row(design, name), row, "{design} {name}");
+        if profile_row(design, name).as_ref() != Some(&row) {
+            off.push(format!("{design} {name}: {row:?}"));
+        }
     }
+    assert!(off.is_empty(), "off the profile table: {off:#?}");
 }
 
 #[test]
@@ -198,5 +211,27 @@ fn built_beside_occt(design: &str) {
 fn the_plate_from_unchanged_source_beside_occts_facts() {
     if reachable() {
         built_beside_occt("plate");
+    }
+}
+
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn the_housing_from_unchanged_source_beside_occts_facts() {
+    if reachable() {
+        built_beside_occt("spindle-housing");
+    }
+}
+
+/// The plate with its bore stopped 3 deep: a design of the blind cut's Appendix
+/// B class, in no example yet that lowers without a kernel round.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_blind_circle() {
+    if reachable() {
+        built(
+            "blind-circle",
+            "xy sketch outline :at 0 mm\n  origin 40 mm 20 mm rect\nend-sketch\noutline 10 mm pad\nxy sketch bore :at 10 mm\n  12 mm 10 mm at \u{d8}10 mm circle\nend-sketch\nbore 3 mm to-depth pocket :as hole\n",
+            false,
+        );
     }
 }

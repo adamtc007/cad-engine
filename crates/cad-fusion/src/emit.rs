@@ -289,8 +289,27 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
             emitln!(w, "ops.append(({}, f))", quoted(name));
             Ok(())
         }
-        Feature::PocketBlind { .. }
-        | Feature::Fillet { .. }
+        Feature::PocketBlind {
+            name,
+            sketch,
+            depth,
+        } => {
+            single_loop(f, sketch_of(*sketch)?)?;
+            emitln!(
+                w,
+                "i = root.features.extrudeFeatures.createInput(sketches[{sketch}].profiles.item(0), adsk.fusion.FeatureOperations.CutFeatureOperation)"
+            );
+            emitln!(
+                w,
+                "i.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(V({:?})), adsk.fusion.ExtentDirections.NegativeExtentDirection)",
+                cm(depth.0)
+            );
+            emitln!(w, "f = root.features.extrudeFeatures.add(i)");
+            emitln!(w, "f.name = {}", quoted(name));
+            emitln!(w, "ops.append(({}, f))", quoted(name));
+            Ok(())
+        }
+        Feature::Fillet { .. }
         | Feature::Chamfer { .. }
         | Feature::LinearPattern { .. }
         | Feature::PolarPattern { .. }

@@ -22,6 +22,20 @@ use std::path::Path;
 
 const PLATE: &str = include_str!("../../../examples/plate.cad");
 
+/// The design in `examples/`, its libraries read beside it, lowered whole.
+fn design(name: &str) -> Body {
+    let dir = Path::new("../../examples");
+    let source = std::fs::read_to_string(dir.join(format!("{name}.cad"))).unwrap();
+    let mut lexicon = Lexicon::base().unwrap();
+    for (file, _) in check(&source, &lexicon).libraries().to_vec() {
+        let text = std::fs::read_to_string(dir.join(&file)).unwrap();
+        lexicon.add_library(file, text);
+    }
+    let r = check(&source, &lexicon);
+    assert!(r.is_clean(), "{:?}", r.problems());
+    lower(r.board(), r.program()).unwrap()
+}
+
 /// The plate's first `count` features, lowered.
 fn plate(count: usize) -> Body {
     let lexicon = Lexicon::base().unwrap();
@@ -71,21 +85,28 @@ fn the_pocket_goes_through_against_the_sketch_normal_from_a_lifted_plane() {
     assert!(s.contains("f.name = \"hole\""), "{s}");
 }
 
-/// The next word the corpus asks for is still refused, by name: a blind
-/// pocket from the bearing cap's history.
+const BLIND: &str = "xy sketch outline :at 0 mm\n  origin 40 mm 20 mm rect\nend-sketch\noutline 10 mm pad\nxy sketch bore :at 10 mm\n  12 mm 10 mm at \u{d8}10 mm circle\nend-sketch\nbore 3 mm to-depth pocket :as hole\n";
+
+/// Red until written: refused by name, then a cut that stops at its depth,
+/// against the sketch's normal.
+#[test]
+fn a_blind_pocket_stops_at_its_depth() {
+    let lexicon = Lexicon::base().unwrap();
+    let r = check(BLIND, &lexicon);
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let b = lower(r.board(), r.program()).unwrap();
+    let s = body_script(&b, Path::new("/out")).unwrap();
+    assert!(
+        s.contains("i.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(V(0.3)), adsk.fusion.ExtentDirections.NegativeExtentDirection)"),
+        "{s}"
+    );
+}
+
+/// The next word the corpus asks for is still refused, by name.
 #[test]
 fn a_word_not_written_is_refused_by_name() {
-    let lexicon = Lexicon::base().unwrap();
-    let r = check(
-        "xy sketch outline :at 0 mm\n  origin 40 mm 20 mm rect\nend-sketch\noutline 10 mm pad\nxy sketch bore :at 10 mm\n  12 mm 10 mm at \u{d8}10 mm circle\nend-sketch\nbore 3 mm to-depth pocket :as hole\n",
-        &lexicon,
-    );
-    assert!(r.is_clean(), "{:?}", r.problems());
-    let b = lower_prefix(r.board(), r.program(), 4).unwrap();
-    assert_eq!(
-        body_script(&b, Path::new("/out")).unwrap_err().object(),
-        "hole"
-    );
+    let e = body_script(&design("bearing-shell"), Path::new("/out")).unwrap_err();
+    assert_eq!(e.object(), "section");
 }
 
 /// A drawing is neither refused nor silent (T5 rulings on cad-core-034-R3,
