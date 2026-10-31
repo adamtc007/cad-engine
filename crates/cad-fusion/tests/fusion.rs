@@ -47,11 +47,13 @@ fn the_plates_pad_and_hole_through_fusion() {
     let lexicon = cad_vocab::api::lexicon::Lexicon::base().unwrap();
     let source = std::fs::read_to_string("../../examples/plate.cad").unwrap();
     let r = cad_vocab::api::check::check(&source, &lexicon);
-    let out = Path::new("target/fusion-out/spike")
+    let out = Path::new("../../target/fusion-out/spike")
         .canonicalize()
         .unwrap_or_else(|_| {
-            std::fs::create_dir_all("target/fusion-out/spike").unwrap();
-            Path::new("target/fusion-out/spike").canonicalize().unwrap()
+            std::fs::create_dir_all("../../target/fusion-out/spike").unwrap();
+            Path::new("../../target/fusion-out/spike")
+                .canonicalize()
+                .unwrap()
         });
     let mut fusion = Fusion::new(Worker::new(port_file()), &out);
     let upto = r.board().cursors().last().unwrap();
@@ -61,7 +63,11 @@ fn the_plates_pad_and_hole_through_fusion() {
     let res = reply.results();
     eprintln!("Fusion {}: {res:#?}", reply.fusion());
     assert_eq!(res["body.count"], "1");
-    assert_eq!(res["body.isValid"], "True");
+    // validity is the board's reads, not isValid (T5 rulings on cad-core-034-R2,
+    // ruling 1): the solid and its shells here, Euler, volume and cad-inspect below
+    assert_eq!(res["body.reference_live"], "True");
+    assert_eq!(res["body.isSolid"], "True");
+    assert_eq!(res["body.shells_closed"], "True");
     let volume = res["body.volume_cm3"].parse::<f64>().unwrap() * 1000.0;
     let plate = 40.0 * 20.0 * 10.0 - std::f64::consts::PI * 25.0 * 10.0;
     assert!((volume - plate).abs() < 1e-6 * plate, "{volume} mm³");
@@ -81,10 +87,19 @@ fn the_plates_pad_and_hole_through_fusion() {
     );
     assert!((i.volume.unwrap() - plate).abs() < 1e-6 * plate);
     assert_eq!(i.counts.genus, Some(1));
-    // the Parasolid row's expectation (cad-core-010's seam finding): no
-    // seam, so one edge fewer and one loop more than OCCT's (10,15,7,9) per
-    // seam of the hole's wall
-    assert_eq!(i.seams, 0);
+    // measured (cad-core-034-R3): the kernel's own B-rep has no seam, its
+    // ring edges one vertex each, as `Unseamed` predicted; the STEP Fusion
+    // writes has one, and counts as OCCT's does
+    assert_eq!(
+        (
+            hole.euler.vertices,
+            hole.euler.edges,
+            hole.euler.faces,
+            hole.euler.loops
+        ),
+        (10, 14, 7, 10)
+    );
+    assert_eq!(i.seams, 1);
     assert_eq!(
         (
             i.counts.vertices,
@@ -92,7 +107,7 @@ fn the_plates_pad_and_hole_through_fusion() {
             i.counts.faces,
             i.counts.loops
         ),
-        (10, 14, 7, 10)
+        (10, 15, 7, 9)
     );
     eprintln!("B-rep: {:?}", hole);
 }

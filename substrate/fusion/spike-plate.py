@@ -36,8 +36,11 @@ def R(k, v):
 def body_facts(key, b):
     loops = sum(f.loops.count for f in b.faces)
     shells = sum(l.shells.count for l in b.lumps)
-    R(f"{key}.isValid", b.isValid)
+    # isValid is whether the reference still points at something, at most, not
+    # the geometry (T5 rulings on cad-core-034-R2, ruling 1): named for that
+    R(f"{key}.reference_live", b.isValid)
     R(f"{key}.isSolid", b.isSolid)
+    R(f"{key}.shells_closed", all(s.isClosed for s in b.shells))
     R(f"{key}.vertices", b.vertices.count)
     R(f"{key}.edges", b.edges.count)
     R(f"{key}.faces", b.faces.count)

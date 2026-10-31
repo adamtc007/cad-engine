@@ -87,8 +87,11 @@ impl Oracle<Cad, Board> for Fusion {
     type Input = ();
     type Error = FusionError;
 
-    /// What Fusion's `isValid` checks is not yet known (the probe will say):
-    /// until it is, only whether the script ran.
+    /// Only whether the script ran. Fusion's `isValid` is the reference's
+    /// liveness at most, not the geometry (T5 rulings on cad-core-034-R2,
+    /// ruling 1); validity on Fusion is the board's own reads: `isSolid` and
+    /// closed shells, the Euler ledger, volume against the prediction,
+    /// `cad-inspect` on the tip's STEP.
     fn validity(&self) -> Validity {
         Validity::RegenerationOnly
     }
