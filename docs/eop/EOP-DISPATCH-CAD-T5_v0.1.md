@@ -162,3 +162,10 @@ Accepted: `groove` as the revolve's cut, `Built` on `tailstock-quill` and with i
 3. **OQ3: keep the terms as written** — a prediction on a measured term beats a `Failed` build or an unpredicted profile; `Unseamed.verified()` stays false until T5.5's census across the generated designs says each term holds or names the one that does not.
 4. **"go" — `slot`** on the spindle, then the spindle through to `Built` (bolts, drive-slots) if the box allows; raw `RESULT` lines quoted for the new word.
 
+## Rulings on cad-core-035-R8 (2026-11-01) — the spindle Built on Fusion; "go" given
+
+**The spindle — the proving case's own part — is `Built` on Fusion end to end from unchanged source, volume 637574.9671 equal to OCCT's, every step's source (Predicted/Settled) equal to OCCT's step by step; the bolts and the 24 drive slots needed no change to the board.** `slot` written as lines on a turned frame; the first emitter went red on Fusion (two fixed coincident points over-constrain — the sixth constraint finding of the kind), the second takes a line's start from the earlier end. Raw `RESULT` lines quoted. The turned list is complete on Fusion. Accepted; deviations 1–3 fine (the negative test is a Fusion refusal at the pattern, said).
+1. **OQ1: nested loops first** (`drive-cap`, `nose-cap`: two designs, no new B-rep concept), then `fillet` (the housings; `carved` gains a sign for an added round — the fillet box's brief as R3 wrote it), then the pad onto a body (`drive-mount`).
+2. **OQ2: in the V&S** (this commit) beside the other constraint finding.
+3. **"go" — nested loops.**
+
