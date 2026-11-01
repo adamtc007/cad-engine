@@ -5743,3 +5743,34 @@ tailstock-quill	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal
 tailstock-quill	needs-rehearsal.bored	NeedsRehearsal(BooleanWithBase)
 tailstock-quill	needs-rehearsal.keyed	NeedsRehearsal(BooleanWithBase)
 tailstock-quill	status	built
+taper-shaft	body.bbox	75.0000,50.0000,50.0000
+taper-shaft	body.solids	1
+taper-shaft	body.valid	true
+taper-shaft	body.volume	101709.0622
+taper-shaft	fcstd.Document.xml	0d45f8c6172d08d8
+taper-shaft	fcstd.Part.Shape.Map.txt	b822d2bdc13ebaae
+taper-shaft	fcstd.Part.Shape.brp	135a306717a750c0
+taper-shaft	fcstd.StringHasher.Table.txt	5a271b67bc8839e7
+taper-shaft	fcstd.profile.InternalShape.brp	cbf29ce484222325
+taper-shaft	fcstd.profile.Shape.Map.txt	4dbde3df6dc7100a
+taper-shaft	fcstd.profile.Shape.brp	abf0bcecbaf31a03
+taper-shaft	fcstd.shaft.AddSubShape.Map.txt	1fff42a36f08521a
+taper-shaft	fcstd.shaft.AddSubShape.brp	99850c79aaf5bc01
+taper-shaft	fcstd.shaft.Shape.Map.txt	daee9fbde5849c64
+taper-shaft	fcstd.shaft.Shape.brp	052f631cc20a3bdc
+taper-shaft	fcstd.shaft.SuppressedShape.brp	cbf29ce484222325
+taper-shaft	feature.shaft	predicted (4,7,5,5,1,0) solids 1
+taper-shaft	inspect.agrees	yes
+taper-shaft	inspect.bbox	75.0000,50.0000,50.0000
+taper-shaft	inspect.counts	(4,7,5,5,1,0) solids 1
+taper-shaft	inspect.faces	cone 1, cylinder 2, plane 2
+taper-shaft	inspect.seams	3
+taper-shaft	inspect.step.shaft.agrees	yes
+taper-shaft	inspect.step.shaft.counts	(4,7,5,5,1,0) solids 1
+taper-shaft	inspect.step.shaft.faces	cone 1, cylinder 2, plane 2
+taper-shaft	inspect.step.shaft.seams	3
+taper-shaft	inspect.step.shaft.volume	101709.0622
+taper-shaft	inspect.volume	101709.0622
+taper-shaft	kernel_budget	1/200 shared 0 repeated 0
+taper-shaft	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+taper-shaft	status	built

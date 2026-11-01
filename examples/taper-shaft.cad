@@ -1,0 +1,10 @@
+\ A shaft turned from one profile about its axis: a Ø30 neck 20 long, a taper out to Ø50 over 30, a Ø50 body 25 long. The cone is the periodic face a seam changes most: a plane, two cylinders and a cone, turned.
+xy sketch profile :at 0 mm
+  origin Ø30 mm shoulder :as left        ( point2 d -- point2 )
+  20 mm journal :as neck                 ( point2 length -- point2 )
+  taper :to Ø50 mm :over 30 mm :as cone  ( point2 -- point2 )
+  25 mm journal :as body                 ( point2 length -- point2 )
+  Ø0 mm shoulder :as right               ( point2 d -- point2 )
+  origin line :as axis                   ( point2 point2 -- )
+end-sketch                               ( sketch -- )
+profile revolve :about x :as shaft       ( sketch -- solid )

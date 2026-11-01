@@ -318,6 +318,132 @@ fn datum_planes_on_their_own_design() {
     }
 }
 
+/// The revolve, on the smallest turned design in the corpus: a profile of
+/// shoulders and journals with a bore, turned about its x axis.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_revolve_on_its_own_design() {
+    if reachable() {
+        let o = built("spigot-cap");
+        let cap = o.features().iter().find(|f| f.label == "cap").unwrap();
+        assert_eq!(format!("{:?}", cap.source), "Predicted");
+        on_the_table(
+            &o,
+            "spigot-cap",
+            &[("cap", "revolve", "profile of shoulders and journals, bored")],
+            "cad-core-035-R6",
+        );
+        let o = built("taper-shaft");
+        let shaft = o.features().iter().find(|f| f.label == "shaft").unwrap();
+        assert_eq!(format!("{:?}", shaft.source), "Predicted");
+        on_the_table(
+            &o,
+            "taper-shaft",
+            &[("shaft", "revolve", "profile of a taper between journals")],
+            "cad-core-035-R6",
+        );
+    }
+}
+
+/// A kernel that keeps the body it was last run on, to run it again.
+struct Keeping {
+    kernel: FusionKernel,
+    last: std::cell::RefCell<Option<Body>>,
+}
+
+impl Kernel for Keeping {
+    fn profile(&self) -> KernelProfile {
+        self.kernel.profile()
+    }
+
+    fn run(&self, body: &Body, out_dir: &Path) -> Result<KernelReport, RunError> {
+        *self.last.borrow_mut() = Some(body.clone());
+        self.kernel.run(body, out_dir)
+    }
+
+    fn draws(&self) -> bool {
+        self.kernel.draws()
+    }
+
+    fn drafts(&self) -> bool {
+        self.kernel.drafts()
+    }
+
+    fn step_file(&self, out_dir: &Path, feature: &str) -> Option<PathBuf> {
+        self.kernel.step_file(out_dir, feature)
+    }
+}
+
+/// The two-state revolve (Appendix A): on FreeCAD a turned profile whose
+/// slanted line meets the next at a coincident point came out in one of two
+/// states under load. Here the same turned profile is run on Fusion, quiet and
+/// with every core busy, and the report and the STEP are compared run to run.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_turned_taper_comes_out_in_one_state_on_fusion() {
+    if reachable() {
+        const SOURCE: &str = "xy sketch profile :at 0 mm\n  origin Ø30 mm shoulder :as left\n  20 mm journal :as neck\n  taper :to Ø50 mm :over 30 mm :as cone\n  25 mm journal :as body\n  Ø0 mm shoulder :as right\n  origin line :as axis\nend-sketch\nprofile revolve :about x :as shaft\n";
+        let kernel = Keeping {
+            kernel: FusionKernel::new(Worker::new(port_file())),
+            last: std::cell::RefCell::new(None),
+        };
+        let o = build_with(
+            SOURCE,
+            &kernel,
+            &root().join("target/fusion-out/loop/taper"),
+        );
+        eprintln!("taper: {:?} {:?}", o.status(), o.failures());
+        assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+        let body = kernel.last.borrow().clone().unwrap();
+        // what a run gives, without what only this run is: the STEP after its header
+        let state = |k: usize| {
+            let dir = root().join(format!("target/fusion-out/loop/taper-{k}"));
+            let report = kernel.kernel.run(&body, &dir).unwrap();
+            let step = std::fs::read_to_string(dir.join("shaft.step")).unwrap();
+            // all but the two lines that carry the moment of the export
+            let data: Vec<String> = step
+                .split_once("DATA;")
+                .map(|(_, d)| d)
+                .unwrap()
+                .lines()
+                .filter(|l| !l.contains("=PRODUCT(") && !l.contains("=PRODUCT_DEFINITION("))
+                .map(str::to_owned)
+                .collect();
+            (report, data)
+        };
+        let first = state(0);
+        let mut runs: Vec<(bool, _)> = (1..12).map(|k| (false, state(k))).collect();
+        // then every core busy, as the trap came under load
+        let busy = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+        let spinners: Vec<_> = (0..std::thread::available_parallelism().map_or(8, usize::from))
+            .map(|_| {
+                let on = busy.clone();
+                std::thread::spawn(move || {
+                    let mut x = 1u64;
+                    while on.load(std::sync::atomic::Ordering::Relaxed) {
+                        x = x.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+                        std::hint::black_box(x);
+                    }
+                })
+            })
+            .collect();
+        runs.extend((12..24).map(|k| (true, state(k))));
+        busy.store(false, std::sync::atomic::Ordering::Relaxed);
+        for s in spinners {
+            s.join().unwrap();
+        }
+        let mut differing = 0;
+        for (loaded, run) in &runs {
+            if *run != first {
+                differing += 1;
+                eprintln!("taper: a run (busy {loaded}) differs from the first");
+            }
+        }
+        eprintln!("taper: 24 runs, {differing} differ from the first");
+        assert_eq!(differing, 0);
+    }
+}
+
 /// A bolt layout read back from the geometry Fusion built: the walls the
 /// interface resolved to, each a cylinder, as (radius, axis, x, y), sorted.
 fn walls_of(o: &Outcome, tip: &str, interface: &str) -> Vec<(f64, [f64; 3], f64, f64)> {

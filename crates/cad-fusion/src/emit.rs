@@ -177,7 +177,18 @@ fn emit_constraint(w: &mut String, sketch: &str, c: &Cons) -> Result<(), Unemitt
             "s.sketchDimensions.addDiameterDimension(g[{g}], P(0.0, 0.0, 0.0)).parameter.value = {:?}",
             cm(v.0)
         ),
-        Cons::OnAxisX(..) | Cons::OnAxisY(..) | Cons::Radius(..) => {
+        // a point on the horizontal axis is level with the origin; on the vertical, plumb over it
+        Cons::OnAxisX(g, p) => emitln!(
+            w,
+            "s.geometricConstraints.addHorizontalPoints({}, s.originPoint)",
+            sketch_point(*g, *p)
+        ),
+        Cons::OnAxisY(g, p) => emitln!(
+            w,
+            "s.geometricConstraints.addVerticalPoints({}, s.originPoint)",
+            sketch_point(*g, *p)
+        ),
+        Cons::Radius(..) => {
             return Err(Unemittable::new(sketch, format!("the constraint {c:?}")));
         }
     }
@@ -305,6 +316,53 @@ fn emit_placed(w: &mut String, sk: &Sketch) -> Result<(), Unemittable> {
     Ok(())
 }
 
+/// How far, in mm, a point is drawn off for each earlier dimension it would
+/// repeat.
+const NUDGE_MM: f64 = 0.01;
+
+/// The points to draw off, as (geometry, position, dx, dy) in mm: those a
+/// distance dimension from the origin fixes at a distance an earlier one in
+/// the same direction has, which Fusion refuses as over-constraining
+/// (`VCS_SKETCH_OVER_CONSTRAINTS`, measured on Fusion 2706.1.17, cad-core-035-R6:
+/// two circles of one y, two shoulders of one radius). Drawn off by a step
+/// for each repeat, away from the origin, the dimension's value brings the
+/// point to where it belongs.
+fn nudges(cons: &[Cons]) -> Vec<(usize, Pos, f64, f64)> {
+    let mut seen: Vec<(bool, f64)> = Vec::new();
+    let mut out = Vec::new();
+    for c in cons {
+        let (g, pos, along_x, v) = match c {
+            Cons::OffsetX(g, pos, v) => (*g, *pos, true, v.0),
+            Cons::OffsetY(g, pos, v) => (*g, *pos, false, v.0),
+            Cons::Coincident(..)
+            | Cons::Horizontal(_)
+            | Cons::Vertical(_)
+            | Cons::AtOrigin(..)
+            | Cons::LengthX(..)
+            | Cons::LengthY(..)
+            | Cons::OnAxisX(..)
+            | Cons::OnAxisY(..)
+            | Cons::Radius(..)
+            | Cons::Diameter(..) => continue,
+        };
+        let repeats = seen
+            .iter()
+            .filter(|(x, d)| *x == along_x && (d - v.abs()).abs() < 1e-6)
+            .count();
+        seen.push((along_x, v.abs()));
+        if repeats > 0 {
+            let by = v.signum() * NUDGE_MM * f64::from(u32::try_from(repeats).unwrap_or(u32::MAX));
+            out.push((
+                g,
+                pos,
+                if along_x { by } else { 0.0 },
+                if along_x { 0.0 } else { by },
+            ));
+        }
+    }
+    out
+}
+
 fn emit_sketch(w: &mut String, sk: &Sketch) -> Result<(), Unemittable> {
     emit_plane(w, &sk.name, &sk.frame)?;
     emitln!(w, "s = root.sketches.add(plane)");
@@ -323,18 +381,26 @@ fn emit_sketch(w: &mut String, sk: &Sketch) -> Result<(), Unemittable> {
         emitln!(w, "sketches.append(s)");
         return Ok(());
     }
-    for geom in &sk.geom {
+    let off = nudges(&sk.cons);
+    let drawn = |g: usize, pos: Pos, p: (f64, f64)| {
+        let (dx, dy) = off
+            .iter()
+            .filter(|(n, q, ..)| *n == g && *q == pos)
+            .fold((0.0, 0.0), |(x, y), (.., ex, ey)| (x + ex, y + ey));
+        point((p.0 + dx, p.1 + dy))
+    };
+    for (n, geom) in sk.geom.iter().enumerate() {
         match geom {
             Geom::Line { a, b } => emitln!(
                 w,
                 "g.append(s.sketchCurves.sketchLines.addByTwoPoints({}, {}))",
-                point(*a),
-                point(*b)
+                drawn(n, Pos::Start, *a),
+                drawn(n, Pos::End, *b)
             ),
             Geom::Circle { c, r } => emitln!(
                 w,
                 "g.append(s.sketchCurves.sketchCircles.addByCenterRadius({}, {:?}))",
-                point(*c),
+                drawn(n, Pos::Centre, *c),
                 cm(r.0)
             ),
             Geom::Arc { .. } => return Err(Unemittable::new(&sk.name, "an arc")),
@@ -385,9 +451,30 @@ fn emit_axis(w: &mut String, feature: &str, f: &Placement) -> Result<(), Unemitt
             format!("an axis along {:?}", f.z),
         ));
     };
+    axis_along(w, along, f.origin);
+    Ok(())
+}
+
+/// `ax`: the construction axis along the world's axis number `along` (x, y, z
+/// as 0, 1, 2) through `origin`: the world's own where it lies on it, else the
+/// meeting of two planes offset from the other two principal planes.
+fn axis_along(w: &mut String, along: usize, origin: [f64; 3]) {
+    let named = [
+        "xConstructionAxis",
+        "yConstructionAxis",
+        "zConstructionAxis",
+    ];
+    let others_at_zero = PRINCIPAL
+        .iter()
+        .filter(|(_, i)| *i != along)
+        .all(|(_, i)| origin.get(*i).copied().unwrap_or(0.0) == 0.0);
+    if let (true, Some(axis)) = (others_at_zero, named.get(along)) {
+        emitln!(w, "ax = root.{axis}");
+        return;
+    }
     emitln!(w, "planes = []");
     for (name, i) in PRINCIPAL.iter().filter(|(_, i)| *i != along) {
-        let lift = f.origin.get(*i).copied().unwrap_or(0.0);
+        let lift = origin.get(*i).copied().unwrap_or(0.0);
         if lift == 0.0 {
             emitln!(w, "planes.append(root.{name})");
         } else {
@@ -399,7 +486,6 @@ fn emit_axis(w: &mut String, feature: &str, f: &Placement) -> Result<(), Unemitt
     emitln!(w, "ai = root.constructionAxes.createInput()");
     emitln!(w, "ai.setByTwoPlanes(planes[0], planes[1])");
     emitln!(w, "ax = root.constructionAxes.add(ai)");
-    Ok(())
 }
 
 /// A pattern of a feature already made, by the name it was given: the copies
@@ -644,10 +730,48 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
             emitln!(w, "ops.append(({}, f))", quoted(name));
             Ok(())
         }
-        Feature::Fillet { .. }
-        | Feature::Revolution { .. }
-        | Feature::Groove { .. }
-        | Feature::Import { .. } => Err(Unemittable::new(f.name(), "the word is not written yet")),
+        Feature::Revolution {
+            name,
+            sketch,
+            about,
+        } => {
+            let sk = sketch_of(*sketch)?;
+            // a turned body is the first of the history; a revolution onto one is not measured
+            if b.features.first().is_none_or(|first| first.name() != name) {
+                return Err(Unemittable::new(name, "a revolution onto a body"));
+            }
+            // about the sketch's own horizontal or vertical axis, which must be a world axis
+            let direction = match about {
+                Along::X => sk.frame.x,
+                Along::Y => sk.frame.y,
+            };
+            let Some(along) = (0..3).find(|i| {
+                direction
+                    .get(*i)
+                    .is_some_and(|v| (v.abs() - 1.0).abs() < 1e-9)
+            }) else {
+                return Err(Unemittable::new(
+                    name,
+                    format!("an axis along {direction:?}"),
+                ));
+            };
+            axis_along(w, along, sk.frame.origin);
+            emitln!(
+                w,
+                "i = root.features.revolveFeatures.createInput(PROFILES(sketches[{sketch}]), ax, adsk.fusion.FeatureOperations.NewBodyFeatureOperation)"
+            );
+            emitln!(
+                w,
+                "i.setAngleExtent(False, adsk.core.ValueInput.createByString(\"360 deg\"))"
+            );
+            emitln!(w, "f = root.features.revolveFeatures.add(i)");
+            emitln!(w, "f.name = {}", quoted(name));
+            emitln!(w, "ops.append(({}, f))", quoted(name));
+            Ok(())
+        }
+        Feature::Fillet { .. } | Feature::Groove { .. } | Feature::Import { .. } => {
+            Err(Unemittable::new(f.name(), "the word is not written yet"))
+        }
     }
 }
 
@@ -878,6 +1002,52 @@ mod tests {
             ..above
         };
         assert_eq!(refused(datum(DatumShape::Plane, skew)), "d");
+    }
+
+    /// Fusion refuses a second distance dimension from the sketch's origin, in
+    /// the same direction, to a point at the distance of an earlier one
+    /// (`VCS_SKETCH_OVER_CONSTRAINTS`, measured, 2706.1.17, cad-core-035-R6), so
+    /// the point is drawn a little off and the dimension brings it home.
+    #[test]
+    fn a_second_offset_of_one_value_is_drawn_off_and_dimensioned_home() {
+        let line = |a: (f64, f64), b: (f64, f64)| Geom::Line { a, b };
+        let sk = Sketch {
+            name: "profile".to_owned(),
+            frame: Placement::xy(Mm(0.0)),
+            geom: vec![
+                line((10.0, 20.0), (10.0, 35.0)),
+                line((10.0, 35.0), (16.0, 35.0)),
+                line((-10.0, 5.0), (-10.0, 8.0)),
+            ],
+            cons: vec![
+                Cons::OffsetX(0, Pos::Start, Mm(10.0)),
+                Cons::OffsetY(0, Pos::Start, Mm(20.0)),
+                Cons::OffsetX(1, Pos::Start, Mm(10.0)),
+                Cons::OffsetY(1, Pos::Start, Mm(35.0)),
+                Cons::OffsetX(2, Pos::Start, Mm(-10.0)),
+                Cons::OffsetY(2, Pos::Start, Mm(5.0)),
+            ],
+            after: 0,
+        };
+        let mut w = String::new();
+        emit_sketch(&mut w, &sk).unwrap();
+        // the first at 1.0, the second off by 0.001 cm further out, the third (on the other
+        // side of the origin) 0.002 further out the other way; the dimensions say 1.0 all the same
+        assert!(
+            w.contains("addByTwoPoints(P(1.0, 2.0, 0.0), P(1.0, 3.5, 0.0))"),
+            "{w}"
+        );
+        assert!(
+            w.contains("addByTwoPoints(P(1.001, 3.5, 0.0), P(1.6, 3.5, 0.0))"),
+            "{w}"
+        );
+        assert!(
+            w.contains("addByTwoPoints(P(-1.002, 0.5, 0.0), P(-1.0, 0.8, 0.0))"),
+            "{w}"
+        );
+        assert_eq!(w.matches("parameter.value = 1.0").count(), 3, "{w}");
+        // a coordinate that no earlier one shares is drawn where it is
+        assert!(!w.contains("P(1.0, 3.501"), "{w}");
     }
 
     fn patterned(frame: Placement, pattern: Feature) -> (Body, Feature) {
