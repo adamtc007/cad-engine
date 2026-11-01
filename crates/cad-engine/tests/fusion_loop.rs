@@ -24,7 +24,7 @@ use cad_engine::api::outcome::{Failure, Outcome, Status};
 use cad_fusion::api::{FusionKernel, Worker, port_file};
 use cad_inspect::api::inspect;
 use cad_lower::api::kernel::{NOT_EMITTED, Report as KernelReport, RunError};
-use cad_lower::api::part::{Body, Feature};
+use cad_lower::api::part::{Body, Cons, Feature, Geom};
 use cad_vocab::api::check::{Choose, Known, Report, check, check_on};
 use cad_vocab::api::lexicon::Lexicon;
 use std::path::{Path, PathBuf};
@@ -441,6 +441,175 @@ fn a_turned_taper_comes_out_in_one_state_on_fusion() {
         }
         eprintln!("taper: 24 runs, {differing} differ from the first");
         assert_eq!(differing, 0);
+    }
+}
+
+/// The faces an interface resolved to on the part's tip, as (kind, a number
+/// that places them, the box along the axis): a cylinder by its diameter, a
+/// plane by where along x it lies.
+fn turned_frames(o: &Outcome, tip: &str) -> Vec<(String, String, String)> {
+    let shape = o.shapes().unwrap().shape(tip).unwrap();
+    let mut out = Vec::new();
+    for i in o.interfaces() {
+        assert!(i.resolved, "{i:?}");
+        let named = i.resolution.strip_prefix("resolved to ").unwrap();
+        let names: Vec<ElementName> = named.split(' ').map(ElementName::new).collect();
+        let r = |v: f64| (v * 1e3).round() / 1e3 + 0.0;
+        for f in shape.faces.iter().filter(|f| names.contains(&f.name)) {
+            let (kind, at) = match f.surface {
+                Surface::Cylinder { axis, radius, .. } => (
+                    "cylinder",
+                    format!(
+                        "axis {:?} diameter {}",
+                        axis.map(|a| r(a.abs())),
+                        r(2.0 * radius)
+                    ),
+                ),
+                Surface::Plane { normal, offset } => (
+                    "plane",
+                    format!(
+                        "normal {:?} at {}",
+                        normal.map(|a| r(a.abs())),
+                        r(offset * normal[0])
+                    ),
+                ),
+                Surface::Cone { .. } | Surface::Other => ("other", String::new()),
+            };
+            let along = f.bounds.map_or(String::new(), |b| {
+                format!("x {}..{}", r(b[0][0]), r(b[1][0]))
+            });
+            out.push((i.name.clone(), kind.to_owned(), format!("{at} {along}")));
+        }
+    }
+    out
+}
+
+/// The same turned profile with its thread's radius 1 mm too large: every
+/// vertex at y 8 is drawn and dimensioned at 9.
+struct Fatter(FusionKernel);
+
+impl Kernel for Fatter {
+    fn profile(&self) -> KernelProfile {
+        self.0.profile()
+    }
+
+    fn run(&self, body: &Body, out_dir: &Path) -> Result<KernelReport, RunError> {
+        let mut fat = body.clone();
+        for sk in fat.sketches.iter_mut().filter(|s| s.name == "profile") {
+            let up = |y: &mut f64| {
+                if (*y - 8.0).abs() < 1e-9 {
+                    *y = 9.0;
+                }
+            };
+            for g in &mut sk.geom {
+                if let Geom::Line { a, b } = g {
+                    up(&mut a.1);
+                    up(&mut b.1);
+                }
+            }
+            for c in &mut sk.cons {
+                if let Cons::OffsetY(_, _, v) = c {
+                    up(&mut v.0);
+                }
+            }
+        }
+        self.0.run(&fat, out_dir)
+    }
+
+    fn draws(&self) -> bool {
+        self.0.draws()
+    }
+
+    fn drafts(&self) -> bool {
+        self.0.drafts()
+    }
+
+    fn step_file(&self, out_dir: &Path, feature: &str) -> Option<PathBuf> {
+        self.0.step_file(out_dir, feature)
+    }
+}
+
+/// Turned frames: a lead screw's journals and shoulders, exposed as
+/// interfaces, read back from the geometry Fusion built as the frames the
+/// profile draws: each journal a cylinder about x of its diameter over its
+/// stretch, the shoulder a plane square to x where it steps. The same
+/// frames as OCCT builds. And the thread and the fits are facts.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_turned_parts_interfaces_are_frames_read_from_the_geometry() {
+    if reachable() {
+        let o = built("feed-leadscrew");
+        let theirs = build_file(
+            &root().join("examples/feed-leadscrew.cad"),
+            &root().join("target/fusion-out/loop/feed-leadscrew-occt"),
+        );
+        assert_eq!(theirs.status(), Status::Built, "{:?}", theirs.failures());
+        on_the_table(
+            &o,
+            "feed-leadscrew",
+            &[
+                ("leadscrew", "revolve", "profile of shoulders and journals"),
+                (
+                    "flatted",
+                    "pocket to depth",
+                    "rectangle on the plane a journal touches",
+                ),
+            ],
+            "cad-core-035-R6",
+        );
+        let axis = "axis [1.0, 0.0, 0.0] diameter";
+        let hand = [
+            ("journal-left", "cylinder", format!("{axis} 12 x 0..50")),
+            (
+                "thread-start",
+                "plane",
+                "normal [1.0, 0.0, 0.0] at 50 x 50..50".to_owned(),
+            ),
+            ("screw", "cylinder", format!("{axis} 16 x 50..530")),
+            ("journal-right", "cylinder", format!("{axis} 12 x 530..580")),
+            ("handwheel-end", "cylinder", format!("{axis} 10 x 580..610")),
+        ]
+        .map(|(n, k, a)| (n.to_owned(), k.to_owned(), a));
+        let ours = turned_frames(&o, "flatted");
+        eprintln!("frames: {ours:?}");
+        assert_eq!(ours, hand);
+        // the same frames as the other kernel's: no mark of either in them
+        assert_eq!(turned_frames(&theirs, "flatted"), ours);
+        // the facts the interfaces carry
+        let fact = |n: &str| o.interfaces().iter().find(|i| i.name == n).unwrap();
+        assert_eq!(fact("screw").thread.as_deref(), Some("Tr16x4"));
+        assert_eq!(fact("journal-left").fit, Some("g6"));
+        assert_eq!(fact("journal-right").fit, Some("g6"));
+        assert_eq!(fact("handwheel-end").nominal, Some(10.0));
+    }
+}
+
+/// The counts cannot tell a thread 1 mm too fat from the right one; the
+/// interface, which reads the frame off the geometry, does.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_turned_thread_too_fat_is_not_the_frame_declared() {
+    if reachable() {
+        let kernel = Fatter(FusionKernel::new(Worker::new(port_file())));
+        let o = build_file_with(
+            &root().join("examples/feed-leadscrew.cad"),
+            &kernel,
+            &root().join("target/fusion-out/loop/feed-leadscrew-fat"),
+        );
+        let failures = format!("{:?}", o.failures());
+        eprintln!("fat: {:?} {failures}", o.status());
+        assert_eq!(o.status(), Status::Failed);
+        // the shoulder is seen at Ø18 where Ø16 is declared, and the thread's own
+        // face, no longer of the size it was drawn to, is lost
+        assert!(
+            failures.contains("interface: \"thread-start\"")
+                && failures.contains("expected: \"Ø16\", found: \"Ø18\""),
+            "{failures}"
+        );
+        assert!(
+            failures.contains("leadscrew.thread-span face-of"),
+            "{failures}"
+        );
     }
 }
 

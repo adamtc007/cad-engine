@@ -38,5 +38,7 @@ bolted-cover	grid-row	linear pattern	2 copies of a through circle	(20,24,12,30,1
 bolted-cover	grid-clear	linear pattern of a linear	2 x 2 copies of a through circle	(24,28,14,38,1,8)	(24,36,14,30,1,8)	(0,-8,0,+8,0,0)	cad-core-035-R5
 spigot-cap	cap	revolve	profile of shoulders and journals, bored	(6,6,6,12,1,1)	(6,9,6,9,1,1)	(0,-3,0,+3,0,0)	cad-core-035-R6
 taper-shaft	shaft	revolve	profile of a taper between journals	(4,4,5,8,1,0)	(4,7,5,5,1,0)	(0,-3,0,+3,0,0)	cad-core-035-R6
+feed-leadscrew	leadscrew	revolve	profile of shoulders and journals	(8,8,9,16,1,0)	(8,12,9,12,1,0)	(0,-4,0,+4,0,0)	cad-core-035-R6
+feed-leadscrew	flatted	pocket to depth	rectangle on the plane a journal touches	(10,12,10,16,1,0)	(10,15,10,13,1,0)	(0,-3,0,+3,0,0)	cad-core-035-R6
 # note: sketch.<object>.solve reads 0 where Fusion accepted every constraint the script added (it gives no solver code and raises on one it refuses). It says less than a solver's return, and is not improved (T5 rulings on cad-core-034-R6, ruling 2).
 # note: feature.<object>.valid is isSolid and every shell closed; dof is not printed, Fusion gives no number.
