@@ -16,6 +16,7 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
+use cad_board::api::assembly::Thread;
 use cad_board::api::ledger::KernelProfile;
 use cad_board::api::shape::{Curve, ElementName, FaceInfo, Origin, Shape, Surface};
 use cad_engine::api::build::{Kernel, build_file, build_file_with, build_with};
@@ -23,7 +24,7 @@ use cad_engine::api::outcome::{Failure, Outcome, Status};
 use cad_fusion::api::{FusionKernel, Worker, port_file};
 use cad_inspect::api::inspect;
 use cad_lower::api::kernel::{NOT_EMITTED, Report as KernelReport, RunError};
-use cad_lower::api::part::Body;
+use cad_lower::api::part::{Body, Feature};
 use cad_vocab::api::check::{Choose, Known, Report, check, check_on};
 use cad_vocab::api::lexicon::Lexicon;
 use std::path::{Path, PathBuf};
@@ -227,7 +228,8 @@ fn on_the_table(o: &Outcome, design: &str, steps: &[(&str, &str, &str)], receipt
     let mut off = Vec::new();
     for (label, word, shape) in steps {
         let text =
-            std::fs::read_to_string(dir.join(format!("{}.step", label.replace('-', "_")))).unwrap();
+            std::fs::read_to_string(dir.join(format!("{}.step", label.replace(['-', '.'], "_"))))
+                .unwrap();
         let c = inspect(&text).unwrap().counts;
         let e = o
             .features()
@@ -313,6 +315,205 @@ fn datum_planes_on_their_own_design() {
                 .collect();
             assert!(near([n[0], n[1], n[2]], normal), "{name}: {n:?}");
         }
+    }
+}
+
+/// A bolt layout read back from the geometry Fusion built: the walls the
+/// interface resolved to, each a cylinder, as (radius, axis, x, y), sorted.
+fn walls_of(o: &Outcome, tip: &str, interface: &str) -> Vec<(f64, [f64; 3], f64, f64)> {
+    let i = o.interfaces().iter().find(|i| i.name == interface).unwrap();
+    assert!(i.resolved, "{i:?}");
+    let named = i.resolution.strip_prefix("resolved to ").unwrap();
+    let names: Vec<ElementName> = named.split(' ').map(ElementName::new).collect();
+    let mut walls: Vec<_> = o
+        .shapes()
+        .unwrap()
+        .shape(tip)
+        .unwrap()
+        .faces
+        .iter()
+        .filter(|f| names.contains(&f.name))
+        .map(|f| {
+            let Surface::Cylinder {
+                axis,
+                radius,
+                point,
+            } = f.surface
+            else {
+                panic!("{interface}: {f:?}");
+            };
+            let r = |v: f64| (v * 1e4).round() / 1e4;
+            (
+                r(radius),
+                axis.map(|a| r(a.abs())),
+                r(point[0]),
+                r(point[1]),
+            )
+        })
+        .collect();
+    walls.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    walls
+}
+
+/// The bolt layout, whole: a bolt layout is the position of the holes and the
+/// spec of the bolt body and head (the owner, 2026-11-01). Two parts, each
+/// built on Fusion from its own file: the tapped one, the one with the
+/// clearance. The positions of the holes are read from the walls Fusion built;
+/// the thread and the clearance are the interfaces' facts, and the clearance
+/// the bolt body has is worked out from them.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_bolted_joint_across_its_two_parts() {
+    if reachable() {
+        let base = built("bolted-base");
+        let cover = built("bolted-cover");
+        for o in [&base, &cover] {
+            for s in o.features() {
+                assert_eq!(format!("{:?}", s.source), "Predicted", "{}", s.label);
+            }
+        }
+        on_the_table(
+            &base,
+            "bolted-base",
+            &[
+                ("block", "pad", "rectangle"),
+                ("ring-hole.hole", "pocket to depth", "circle"),
+                ("ring-tapped", "polar pattern", "4 copies of a blind circle"),
+                ("grid-hole.hole", "pocket to depth", "circle"),
+                ("grid-row", "linear pattern", "2 copies of a blind circle"),
+                (
+                    "grid-tapped",
+                    "linear pattern of a linear",
+                    "2 x 2 copies of a blind circle",
+                ),
+            ],
+            "cad-core-035-R5",
+        );
+        on_the_table(
+            &cover,
+            "bolted-cover",
+            &[
+                ("plate", "pad", "rectangle"),
+                (
+                    "ring-clear",
+                    "pocket through",
+                    "4 circles, polar in the sketch",
+                ),
+                ("grid-hole.hole", "pocket through", "circle"),
+                ("grid-row", "linear pattern", "2 copies of a through circle"),
+                (
+                    "grid-clear",
+                    "linear pattern of a linear",
+                    "2 x 2 copies of a through circle",
+                ),
+            ],
+            "cad-core-035-R5",
+        );
+        // the face's centre, from which both parts measure their holes
+        let (cx, cy) = (80.0, 50.0);
+        let ring = |r: f64| -> Vec<(f64, [f64; 3], f64, f64)> {
+            let mut w: Vec<_> = [(25.0, 0.0), (0.0, 25.0), (-25.0, 0.0), (0.0, -25.0)]
+                .iter()
+                .map(|(x, y)| (r, [0.0, 0.0, 1.0], cx + x, cy + y))
+                .collect();
+            w.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            w
+        };
+        let grid = |r: f64| -> Vec<(f64, [f64; 3], f64, f64)> {
+            let mut w: Vec<_> = [(-60.0, -30.0), (60.0, -30.0), (-60.0, 30.0), (60.0, 30.0)]
+                .iter()
+                .map(|(x, y)| (r, [0.0, 0.0, 1.0], cx + x, cy + y))
+                .collect();
+            w.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            w
+        };
+        // where the holes are: the layout as declared, read from the walls built
+        assert_eq!(walls_of(&base, "grid-tapped", "ring-bolts"), ring(2.5));
+        assert_eq!(walls_of(&base, "grid-tapped", "grid-bolts"), grid(2.5));
+        assert_eq!(walls_of(&cover, "grid-clear", "ring-bolts"), ring(3.3));
+        assert_eq!(walls_of(&cover, "grid-clear", "grid-bolts"), grid(3.3));
+        // the bolt body: the thread, and the tap drill it has (major less pitch)
+        // against the nominal the tapped part exposes
+        for name in ["ring-bolts", "grid-bolts"] {
+            let tapped = base.interfaces().iter().find(|i| i.name == name).unwrap();
+            let clear = cover.interfaces().iter().find(|i| i.name == name).unwrap();
+            let thread = Thread::parse(tapped.thread.as_deref().unwrap()).unwrap();
+            let tap_drill = thread.major() - thread.pitch();
+            let over = clear.nominal.unwrap() - thread.major();
+            eprintln!(
+                "joint: {name}: {} {} on {}: tap drill {tap_drill} (the base's nominal {:?}), clearance {:?} = {over:.2} over the major",
+                tapped.kind,
+                tapped.thread.as_deref().unwrap(),
+                tapped.reference,
+                tapped.nominal,
+                clear.nominal
+            );
+            assert_eq!(tapped.kind, clear.kind);
+            assert_eq!(tapped.nominal, Some(tap_drill));
+            assert!(clear.thread.is_none());
+            // ISO 273's medium series for M6 is Ø6.6
+            assert!((over - 0.6).abs() < 1e-9, "{over}");
+        }
+    }
+}
+
+/// Fusion given the grid's rows 5 mm too far apart.
+struct Spread(FusionKernel);
+
+impl Kernel for Spread {
+    fn profile(&self) -> KernelProfile {
+        self.0.profile()
+    }
+
+    fn run(&self, body: &Body, out_dir: &Path) -> Result<KernelReport, RunError> {
+        let mut spread = body.clone();
+        for f in &mut spread.features {
+            if let Feature::LinearPattern { spacing, .. } = f {
+                spacing.0 += 5.0;
+            } else if let Feature::GridPattern { rows, .. } = f {
+                for r in rows {
+                    r.spacing.0 += 5.0;
+                }
+            }
+        }
+        self.0.run(&spread, out_dir)
+    }
+
+    fn draws(&self) -> bool {
+        self.0.draws()
+    }
+
+    fn drafts(&self) -> bool {
+        self.0.drafts()
+    }
+
+    fn step_file(&self, out_dir: &Path, feature: &str) -> Option<PathBuf> {
+        self.0.step_file(out_dir, feature)
+    }
+}
+
+/// The counts cannot tell a pattern too wide from the right one; the
+/// interface, which reads the layout off the walls, does: holes 5 mm too far
+/// apart are not the layout it declares.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_pattern_too_wide_is_not_the_layout_declared() {
+    if reachable() {
+        let kernel = Spread(FusionKernel::new(Worker::new(port_file())));
+        let o = build_file_with(
+            &root().join("examples/bolted-base.cad"),
+            &kernel,
+            &root().join("target/fusion-out/loop/bolted-spread"),
+        );
+        let find = |name: &str| o.interfaces().iter().find(|i| i.name == name).unwrap();
+        let grid = find("grid-bolts");
+        eprintln!("spread: {:?} {:?}", o.status(), grid);
+        assert!(!grid.resolved, "{grid:?}");
+        assert!(
+            grid.resolution
+                .contains("declares centres on 120 × 60 and is centres on 125 × 65"),
+            "{grid:?}"
+        );
     }
 }
 

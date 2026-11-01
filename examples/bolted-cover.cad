@@ -1,0 +1,17 @@
+\ The clearance half of the joint bolted-base takes: a plate 160 x 100 x 12 with the same layout twice over, each hole Ø6.6 (M6 clearance) through. The ring of 4 on the Ø50 pitch circle drawn with its polar in the sketch; the pattern of 4, 120 across by 60, by linear and linear. Each layout is offered as an interface, its nominal the clearance the M6 bolt body runs through.
+library "shop.cad"
+xy sketch footprint :at 0 mm            ( plane -- sketch )
+  origin 160 mm 100 mm rect             ( point2 w h -- )
+end-sketch                              ( sketch -- )
+footprint 12 mm pad :as plate           ( sketch length -- solid )
+plate top-of sketch ring :at 0 mm       ( faces -- sketch )
+  25 mm 0 mm at Ø6.6 mm circle :as bolt ( point2 d -- )
+  bolt 4 off polar :about z             ( element count -- )
+end-sketch                              ( sketch -- )
+ring through pocket :as ring-clear      ( sketch terminator -- solid )
+plate top-of drill-through :centres -60 mm -30 mm :dia Ø6.6 mm :as grid-hole            ( faces -- solid )
+grid-hole linear :count 2 off :spacing 120 mm :along x :as grid-row                     ( solid -- solid )
+grid-row linear :count 2 off :spacing 60 mm :along y :as grid-clear                     ( solid -- solid )
+plate bottom-of expose :kind face :as seat                                              ( faces -- interface )
+ring-clear walls-of expose :kind bolt-circle :nominal Ø6.6 mm :count 4 off :pcd Ø50 mm :as ring-bolts                    ( faces -- interface )
+grid-clear walls-of expose :kind bolt-pattern :nominal Ø6.6 mm :count 4 off :across 120 mm :by 60 mm :as grid-bolts      ( faces -- interface )

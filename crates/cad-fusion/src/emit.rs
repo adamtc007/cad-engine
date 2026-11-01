@@ -8,7 +8,7 @@
 
 use cad_lower::api::kernel::NOT_EMITTED;
 use cad_lower::api::part::{
-    Body, Cons, Datum, DatumShape, Feature, Geom, Mm, Placement, Pos, Sketch,
+    Along, Body, Cons, Datum, DatumShape, Feature, Geom, Mm, Placement, Pos, Row, Sketch,
 };
 use std::fmt::Write;
 use std::path::Path;
@@ -356,6 +356,100 @@ fn into_solid(sk: &Sketch) -> &'static str {
     }
 }
 
+/// The Fusion axis a row of a pattern runs along: the sketch's own x or y,
+/// where that is a world axis, with the sign its spacing takes to run the way
+/// the sketch's axis does. A sketch turned off the world's axes has no such
+/// axis here yet.
+fn row_axis(f: &Feature, sk: &Sketch, row: &Row) -> Result<(&'static str, f64), Unemittable> {
+    let along = match row.along {
+        Along::X => sk.frame.x,
+        Along::Y => sk.frame.y,
+    };
+    [("xConstructionAxis", 0), ("yConstructionAxis", 1)]
+        .iter()
+        .find_map(|(axis, i)| {
+            let v = *along.get(*i)?;
+            ((v.abs() - 1.0).abs() < 1e-9).then_some((*axis, v.signum()))
+        })
+        .ok_or_else(|| Unemittable::new(f.name(), "a row of a pattern off the world's x and y"))
+}
+
+/// `ax`: the construction axis along a frame's normal through its origin. A
+/// parametric design takes no axis from a bare line (measured, Fusion
+/// 2706.1.17: `Environment is not supported`), so it is where two planes
+/// meet, each offset from a principal plane along its own normal.
+fn emit_axis(w: &mut String, feature: &str, f: &Placement) -> Result<(), Unemittable> {
+    let Some((_, along, _)) = principal(f) else {
+        return Err(Unemittable::new(
+            feature,
+            format!("an axis along {:?}", f.z),
+        ));
+    };
+    emitln!(w, "planes = []");
+    for (name, i) in PRINCIPAL.iter().filter(|(_, i)| *i != along) {
+        let lift = f.origin.get(*i).copied().unwrap_or(0.0);
+        if lift == 0.0 {
+            emitln!(w, "planes.append(root.{name})");
+        } else {
+            emitln!(w, "q = root.constructionPlanes.createInput()");
+            emitln!(w, "q.setByOffset(root.{name}, V({:?}))", cm(lift));
+            emitln!(w, "planes.append(root.constructionPlanes.add(q))");
+        }
+    }
+    emitln!(w, "ai = root.constructionAxes.createInput()");
+    emitln!(w, "ai.setByTwoPlanes(planes[0], planes[1])");
+    emitln!(w, "ax = root.constructionAxes.add(ai)");
+    Ok(())
+}
+
+/// A pattern of a feature already made, by the name it was given: the copies
+/// of a cut, as a feature of their own at the end of the timeline.
+fn emit_pattern(
+    w: &mut String,
+    b: &Body,
+    f: &Feature,
+    original: &str,
+    direction: usize,
+    rows: &[Row],
+) -> Result<(), Unemittable> {
+    let sk = b
+        .sketches
+        .get(direction)
+        .ok_or_else(|| Unemittable::new(f.name(), format!("no sketch {direction}")))?;
+    if !b.features.iter().any(|o| o.name() == original) {
+        return Err(Unemittable::new(f.name(), format!("no feature {original}")));
+    }
+    let [first, rest @ ..] = rows else {
+        return Err(Unemittable::new(f.name(), "a pattern of no rows"));
+    };
+    emitln!(w, "c = adsk.core.ObjectCollection.create()");
+    emitln!(w, "c.add(dict(ops)[{}])", quoted(original));
+    let (axis, sign) = row_axis(f, sk, first)?;
+    emitln!(
+        w,
+        "i = root.features.rectangularPatternFeatures.createInput(c, root.{axis}, V({:?}), V({:?}), adsk.fusion.PatternDistanceType.SpacingPatternDistanceType)",
+        f64::from(first.occurrences),
+        cm(first.spacing.0) * sign
+    );
+    match rest {
+        [] => {}
+        [second] => {
+            let (across, reach) = row_axis(f, sk, second)?;
+            emitln!(
+                w,
+                "i.setDirectionTwo(root.{across}, V({:?}), V({:?}))",
+                f64::from(second.occurrences),
+                cm(second.spacing.0) * reach
+            );
+        }
+        [_, _, ..] => return Err(Unemittable::new(f.name(), "a pattern of three rows")),
+    }
+    emitln!(w, "f = root.features.rectangularPatternFeatures.add(i)");
+    emitln!(w, "f.name = {}", quoted(f.name()));
+    emitln!(w, "ops.append(({}, f))", quoted(f.name()));
+    Ok(())
+}
+
 /// The profiles a feature takes: every one of the sketch, so a sketch that
 /// splits into several must mean all of them: a closed outline of lines, or
 /// circles clear of each other. Which of nested loops a word means is not
@@ -487,12 +581,72 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
             emitln!(w, "ops.append(({}, f))", quoted(name));
             Ok(())
         }
+        Feature::LinearPattern {
+            original,
+            direction,
+            along,
+            spacing,
+            occurrences,
+            ..
+        } => emit_pattern(
+            w,
+            b,
+            f,
+            original,
+            *direction,
+            &[Row {
+                along: *along,
+                spacing: *spacing,
+                occurrences: *occurrences,
+            }],
+        ),
+        Feature::GridPattern {
+            original,
+            direction,
+            rows,
+            ..
+        } => emit_pattern(w, b, f, original, *direction, rows),
+        Feature::PolarPattern {
+            name,
+            original,
+            direction,
+            angle,
+            occurrences,
+        } => {
+            let sk = b
+                .sketches
+                .get(*direction)
+                .ok_or_else(|| Unemittable::new(name, format!("no sketch {direction}")))?;
+            if !b.features.iter().any(|o| o.name() == original) {
+                return Err(Unemittable::new(name, format!("no feature {original}")));
+            }
+            // equally spaced over a full turn; a part of one is not written yet
+            if (*angle - 360.0).abs() > 1e-9 {
+                return Err(Unemittable::new(
+                    name,
+                    format!("a polar pattern over {angle}"),
+                ));
+            }
+            emitln!(w, "c = adsk.core.ObjectCollection.create()");
+            emitln!(w, "c.add(dict(ops)[{}])", quoted(original));
+            emit_axis(w, name, &sk.frame)?;
+            emitln!(
+                w,
+                "i = root.features.circularPatternFeatures.createInput(c, ax)"
+            );
+            emitln!(w, "i.quantity = V({:?})", f64::from(*occurrences));
+            emitln!(
+                w,
+                "i.totalAngle = adsk.core.ValueInput.createByString(\"360 deg\")"
+            );
+            emitln!(w, "f = root.features.circularPatternFeatures.add(i)");
+            emitln!(w, "f.name = {}", quoted(name));
+            emitln!(w, "ops.append(({}, f))", quoted(name));
+            Ok(())
+        }
         Feature::Fillet { .. }
-        | Feature::LinearPattern { .. }
-        | Feature::PolarPattern { .. }
         | Feature::Revolution { .. }
         | Feature::Groove { .. }
-        | Feature::GridPattern { .. }
         | Feature::Import { .. } => Err(Unemittable::new(f.name(), "the word is not written yet")),
     }
 }
@@ -724,6 +878,158 @@ mod tests {
             ..above
         };
         assert_eq!(refused(datum(DatumShape::Plane, skew)), "d");
+    }
+
+    fn patterned(frame: Placement, pattern: Feature) -> (Body, Feature) {
+        let sketch = Sketch {
+            name: "spot".to_owned(),
+            frame,
+            geom: Vec::new(),
+            cons: Vec::new(),
+            after: 0,
+        };
+        let hole = Feature::PocketThrough {
+            name: "hole".to_owned(),
+            sketch: 0,
+        };
+        let body = Body {
+            name: "Part".to_owned(),
+            sketches: vec![sketch],
+            features: vec![hole, pattern.clone()],
+            datums: Vec::new(),
+            bodies: Vec::new(),
+            drawing: cad_lower::api::drawing::Drawing::default(),
+            in_full: Vec::new(),
+            valid_of: Vec::new(),
+        };
+        (body, pattern)
+    }
+
+    fn written(frame: Placement, pattern: Feature) -> Result<String, Unemittable> {
+        let (b, f) = patterned(frame, pattern);
+        let mut w = String::new();
+        emit_feature(&mut w, &b, &f).map(|()| w)
+    }
+
+    fn row(along: Along, spacing: f64, occurrences: u32) -> Row {
+        Row {
+            along,
+            spacing: Mm(spacing),
+            occurrences,
+        }
+    }
+
+    /// A row of copies runs along the sketch's own x or y where that is a
+    /// world axis, signed as the sketch's axis runs; two rows are one grid;
+    /// what is neither is refused by name, not guessed at.
+    #[test]
+    fn a_linear_pattern_runs_along_the_sketchs_axes_and_a_grid_is_two_rows() {
+        let top = Placement::xy(Mm(30.0));
+        let linear = |along, spacing| Feature::LinearPattern {
+            name: "row".to_owned(),
+            original: "hole".to_owned(),
+            direction: 0,
+            along,
+            spacing: Mm(spacing),
+            occurrences: 2,
+        };
+        let w = written(top, linear(Along::X, 120.0)).unwrap();
+        assert!(w.contains("c.add(dict(ops)[\"hole\"])"), "{w}");
+        assert!(w.contains("createInput(c, root.xConstructionAxis, V(2.0), V(12.0), adsk.fusion.PatternDistanceType.SpacingPatternDistanceType)"), "{w}");
+        // a sketch drawn from underneath runs its x the other way
+        let under = Placement {
+            x: [-1.0, 0.0, 0.0],
+            ..top
+        };
+        assert!(
+            written(under, linear(Along::X, 120.0))
+                .unwrap()
+                .contains("V(-12.0)")
+        );
+        let grid = Feature::GridPattern {
+            name: "grid".to_owned(),
+            original: "hole".to_owned(),
+            direction: 0,
+            rows: vec![row(Along::X, 120.0, 2), row(Along::Y, 60.0, 2)],
+        };
+        let w = written(top, grid.clone()).unwrap();
+        assert!(
+            w.contains("i.setDirectionTwo(root.yConstructionAxis, V(2.0), V(6.0))"),
+            "{w}"
+        );
+        for refused in [
+            Feature::GridPattern {
+                name: "grid".to_owned(),
+                original: "hole".to_owned(),
+                direction: 0,
+                rows: vec![
+                    row(Along::X, 1.0, 2),
+                    row(Along::Y, 1.0, 2),
+                    row(Along::X, 1.0, 2),
+                ],
+            },
+            Feature::GridPattern {
+                name: "grid".to_owned(),
+                original: "hole".to_owned(),
+                direction: 0,
+                rows: Vec::new(),
+            },
+            Feature::GridPattern {
+                name: "grid".to_owned(),
+                original: "gone".to_owned(),
+                direction: 0,
+                rows: vec![row(Along::X, 1.0, 2)],
+            },
+        ] {
+            assert_eq!(written(top, refused).unwrap_err().object(), "grid");
+        }
+        let skew = Placement {
+            x: [0.6, 0.8, 0.0],
+            y: [-0.8, 0.6, 0.0],
+            ..top
+        };
+        assert_eq!(
+            written(skew, linear(Along::X, 1.0)).unwrap_err().object(),
+            "row"
+        );
+    }
+
+    /// A polar pattern is about the sketch's normal through its origin, as the
+    /// axis where two offset planes meet; over a full turn only.
+    #[test]
+    fn a_polar_pattern_turns_about_the_sketchs_normal_through_its_origin() {
+        let polar = |angle| Feature::PolarPattern {
+            name: "ring".to_owned(),
+            original: "hole".to_owned(),
+            direction: 0,
+            angle,
+            occurrences: 4,
+        };
+        let at = Placement {
+            origin: [80.0, 50.0, 30.0],
+            ..Placement::xy(Mm(0.0))
+        };
+        let w = written(at, polar(360.0)).unwrap();
+        assert!(
+            w.contains("q.setByOffset(root.yZConstructionPlane, V(8.0))"),
+            "{w}"
+        );
+        assert!(
+            w.contains("q.setByOffset(root.xZConstructionPlane, V(5.0))"),
+            "{w}"
+        );
+        assert!(w.contains("ai.setByTwoPlanes(planes[0], planes[1])"), "{w}");
+        assert!(w.contains("i.quantity = V(4.0)"), "{w}");
+        assert!(w.contains("createByString(\"360 deg\")"), "{w}");
+        // on the world's own axis, the principal planes themselves
+        let w = written(Placement::xy(Mm(30.0)), polar(360.0)).unwrap();
+        assert!(!w.contains("setByOffset(root.yZ"), "{w}");
+        assert_eq!(written(at, polar(180.0)).unwrap_err().object(), "ring");
+        let skew = Placement {
+            z: [0.6, 0.8, 0.0],
+            ..at
+        };
+        assert_eq!(written(skew, polar(360.0)).unwrap_err().object(), "ring");
     }
 
     fn chamfer(base: &str, edge: &str) -> Vec<Feature> {

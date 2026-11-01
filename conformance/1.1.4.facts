@@ -337,6 +337,205 @@ bed	needs-rehearsal.right-track-tapped.hole	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.seat-block	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.tapped.hole	NeedsRehearsal(BooleanWithBase)
 bed	status	built
+bolted-base	body.bbox	160.0000,100.0000,30.0000
+bolted-base	body.solids	1
+bolted-base	body.valid	true
+bolted-base	body.volume	478115.0444
+bolted-base	fcstd.Document.xml	a5b7539ad207de4d
+bolted-base	fcstd.Part.Shape.Map.txt	d6275fc7b523e0af
+bolted-base	fcstd.Part.Shape.brp	7a02615c535d3f93
+bolted-base	fcstd.SpacingPattern	eca4c7251670a56a
+bolted-base	fcstd.SpacingPattern1	eca4c7251670a56a
+bolted-base	fcstd.SpacingPattern2	eca4c7251670a56a
+bolted-base	fcstd.SpacingPattern3	eca4c7251670a56a
+bolted-base	fcstd.SpacingPattern4	eca4c7251670a56a
+bolted-base	fcstd.SpacingPattern5	eca4c7251670a56a
+bolted-base	fcstd.SpacingPattern6	eca4c7251670a56a
+bolted-base	fcstd.Spacings	062da67cf84f7ca5
+bolted-base	fcstd.Spacings1	9244f05dec6e5f2d
+bolted-base	fcstd.Spacings2	9244f05dec6e5f2d
+bolted-base	fcstd.Spacings3	9244f05dec6e5f2d
+bolted-base	fcstd.StringHasher.Table.txt	e7b2495dd2a7cfd9
+bolted-base	fcstd.block.AddSubShape.Map.txt	00a12442944d6cca
+bolted-base	fcstd.block.AddSubShape.brp	0ca2f93e51c56936
+bolted-base	fcstd.block.Shape.Map.txt	8a9f73ed463437d0
+bolted-base	fcstd.block.Shape.brp	bd75ed153a601c79
+bolted-base	fcstd.block.SuppressedShape.brp	cbf29ce484222325
+bolted-base	fcstd.footprint.InternalShape.brp	cbf29ce484222325
+bolted-base	fcstd.footprint.Shape.Map.txt	b224c5fbfef0d9db
+bolted-base	fcstd.footprint.Shape.brp	b48efe658d705ce2
+bolted-base	fcstd.grid_hole_hole.AddSubShape.Map.txt	1d0ddf664e815e2a
+bolted-base	fcstd.grid_hole_hole.AddSubShape.brp	b8f7997bae343126
+bolted-base	fcstd.grid_hole_hole.Shape.Map.txt	99e5bb1c8009725f
+bolted-base	fcstd.grid_hole_hole.Shape.brp	b234e52791719df4
+bolted-base	fcstd.grid_hole_hole.SuppressedShape.brp	cbf29ce484222325
+bolted-base	fcstd.grid_hole_spot_spot.InternalShape.brp	cbf29ce484222325
+bolted-base	fcstd.grid_hole_spot_spot.Shape.Map.txt	020989926a8f4b92
+bolted-base	fcstd.grid_hole_spot_spot.Shape.brp	b0b409ae69b8add1
+bolted-base	fcstd.grid_row.Shape.Map.txt	e1d8b3543adde68a
+bolted-base	fcstd.grid_row.Shape.brp	4d62a686c65a4993
+bolted-base	fcstd.grid_row.SuppressedShape.brp	cbf29ce484222325
+bolted-base	fcstd.grid_tapped.Shape.Map.txt	260e6f3061cfeb2c
+bolted-base	fcstd.grid_tapped.Shape.brp	abceb67929c109b9
+bolted-base	fcstd.grid_tapped.SuppressedShape.brp	cbf29ce484222325
+bolted-base	fcstd.grid_tapped_0.Shape.brp	cbf29ce484222325
+bolted-base	fcstd.grid_tapped_0.SuppressedShape.brp	cbf29ce484222325
+bolted-base	fcstd.grid_tapped_1.Shape.brp	cbf29ce484222325
+bolted-base	fcstd.grid_tapped_1.SuppressedShape.brp	cbf29ce484222325
+bolted-base	fcstd.ring_hole_hole.AddSubShape.Map.txt	a955f7948218f4d0
+bolted-base	fcstd.ring_hole_hole.AddSubShape.brp	ac47915ae58c0ad3
+bolted-base	fcstd.ring_hole_hole.Shape.Map.txt	366384cd70a06333
+bolted-base	fcstd.ring_hole_hole.Shape.brp	f66f9d8523dc80b6
+bolted-base	fcstd.ring_hole_hole.SuppressedShape.brp	cbf29ce484222325
+bolted-base	fcstd.ring_hole_spot_spot.InternalShape.brp	cbf29ce484222325
+bolted-base	fcstd.ring_hole_spot_spot.Shape.Map.txt	aff3e6f3651fdb9a
+bolted-base	fcstd.ring_hole_spot_spot.Shape.brp	f268acf519943bc5
+bolted-base	fcstd.ring_tapped.Shape.Map.txt	1cf23978a2662712
+bolted-base	fcstd.ring_tapped.Shape.brp	43afb7670760abe8
+bolted-base	fcstd.ring_tapped.SuppressedShape.brp	cbf29ce484222325
+bolted-base	feature.block	predicted (8,12,6,6,1,0) solids 1
+bolted-base	feature.grid-hole.hole	predicted (18,27,16,21,1,0) solids 1
+bolted-base	feature.grid-row	predicted (20,30,18,24,1,0) solids 1
+bolted-base	feature.grid-tapped	predicted (24,36,22,30,1,0) solids 1
+bolted-base	feature.ring-hole.hole	predicted (10,15,8,9,1,0) solids 1
+bolted-base	feature.ring-tapped	predicted (16,24,14,18,1,0) solids 1
+bolted-base	inspect.agrees	yes
+bolted-base	inspect.bbox	160.0000,100.0000,30.0000
+bolted-base	inspect.counts	(24,36,22,30,1,0) solids 1
+bolted-base	inspect.faces	cylinder 8, plane 14
+bolted-base	inspect.seams	8
+bolted-base	inspect.step.block.agrees	yes
+bolted-base	inspect.step.block.counts	(8,12,6,6,1,0) solids 1
+bolted-base	inspect.step.block.faces	plane 6
+bolted-base	inspect.step.block.seams	0
+bolted-base	inspect.step.block.volume	480000.0000
+bolted-base	inspect.step.grid-hole.hole.agrees	yes
+bolted-base	inspect.step.grid-hole.hole.counts	(18,27,16,21,1,0) solids 1
+bolted-base	inspect.step.grid-hole.hole.faces	cylinder 5, plane 11
+bolted-base	inspect.step.grid-hole.hole.seams	5
+bolted-base	inspect.step.grid-hole.hole.volume	478821.9028
+bolted-base	inspect.step.grid-row.agrees	yes
+bolted-base	inspect.step.grid-row.counts	(20,30,18,24,1,0) solids 1
+bolted-base	inspect.step.grid-row.faces	cylinder 6, plane 12
+bolted-base	inspect.step.grid-row.seams	6
+bolted-base	inspect.step.grid-row.volume	478586.2833
+bolted-base	inspect.step.grid-tapped.agrees	yes
+bolted-base	inspect.step.grid-tapped.counts	(24,36,22,30,1,0) solids 1
+bolted-base	inspect.step.grid-tapped.faces	cylinder 8, plane 14
+bolted-base	inspect.step.grid-tapped.seams	8
+bolted-base	inspect.step.grid-tapped.volume	478115.0444
+bolted-base	inspect.step.ring-hole.hole.agrees	yes
+bolted-base	inspect.step.ring-hole.hole.counts	(10,15,8,9,1,0) solids 1
+bolted-base	inspect.step.ring-hole.hole.faces	cylinder 1, plane 7
+bolted-base	inspect.step.ring-hole.hole.seams	1
+bolted-base	inspect.step.ring-hole.hole.volume	479764.3806
+bolted-base	inspect.step.ring-tapped.agrees	yes
+bolted-base	inspect.step.ring-tapped.counts	(16,24,14,18,1,0) solids 1
+bolted-base	inspect.step.ring-tapped.faces	cylinder 4, plane 10
+bolted-base	inspect.step.ring-tapped.seams	4
+bolted-base	inspect.step.ring-tapped.volume	479057.5222
+bolted-base	inspect.volume	478115.0444
+bolted-base	interface.grid-bolts	resolved to Face11 Face14 Face7 Face9
+bolted-base	interface.grid-bolts.thread	M6x1
+bolted-base	interface.ring-bolts	resolved to Face10 Face12 Face13 Face8
+bolted-base	interface.ring-bolts.thread	M6x1
+bolted-base	interface.seat	resolved to Face5
+bolted-base	kernel_budget	3/200 shared 0 repeated 1
+bolted-base	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+bolted-base	status	built
+bolted-cover	body.bbox	160.0000,100.0000,12.0000
+bolted-cover	body.solids	1
+bolted-cover	body.valid	true
+bolted-cover	body.volume	188715.6534
+bolted-cover	fcstd.Document.xml	f25582fb3bbc9d38
+bolted-cover	fcstd.Part.Shape.Map.txt	44fc560f6dc641c3
+bolted-cover	fcstd.Part.Shape.brp	819c0e99174ae454
+bolted-cover	fcstd.SpacingPattern	eca4c7251670a56a
+bolted-cover	fcstd.SpacingPattern2	eca4c7251670a56a
+bolted-cover	fcstd.SpacingPattern3	eca4c7251670a56a
+bolted-cover	fcstd.SpacingPattern4	eca4c7251670a56a
+bolted-cover	fcstd.SpacingPattern5	eca4c7251670a56a
+bolted-cover	fcstd.SpacingPattern6	eca4c7251670a56a
+bolted-cover	fcstd.Spacings	9244f05dec6e5f2d
+bolted-cover	fcstd.Spacings1	9244f05dec6e5f2d
+bolted-cover	fcstd.Spacings2	9244f05dec6e5f2d
+bolted-cover	fcstd.StringHasher.Table.txt	5af542cbbd598698
+bolted-cover	fcstd.footprint.InternalShape.brp	cbf29ce484222325
+bolted-cover	fcstd.footprint.Shape.Map.txt	b224c5fbfef0d9db
+bolted-cover	fcstd.footprint.Shape.brp	b48efe658d705ce2
+bolted-cover	fcstd.grid_clear.Shape.Map.txt	364f6023a4e25e53
+bolted-cover	fcstd.grid_clear.Shape.brp	cc7c547521283000
+bolted-cover	fcstd.grid_clear.SuppressedShape.brp	cbf29ce484222325
+bolted-cover	fcstd.grid_clear_0.Shape.brp	cbf29ce484222325
+bolted-cover	fcstd.grid_clear_0.SuppressedShape.brp	cbf29ce484222325
+bolted-cover	fcstd.grid_clear_1.Shape.brp	cbf29ce484222325
+bolted-cover	fcstd.grid_clear_1.SuppressedShape.brp	cbf29ce484222325
+bolted-cover	fcstd.grid_hole_hole.AddSubShape.Map.txt	ed91a9af08b72cc3
+bolted-cover	fcstd.grid_hole_hole.AddSubShape.brp	236d7773583e919a
+bolted-cover	fcstd.grid_hole_hole.Shape.Map.txt	e44bc90119a2f9fa
+bolted-cover	fcstd.grid_hole_hole.Shape.brp	dfa6af6411424783
+bolted-cover	fcstd.grid_hole_hole.SuppressedShape.brp	cbf29ce484222325
+bolted-cover	fcstd.grid_hole_spot_spot.InternalShape.brp	cbf29ce484222325
+bolted-cover	fcstd.grid_hole_spot_spot.Shape.Map.txt	a2ab1460c3c2d77e
+bolted-cover	fcstd.grid_hole_spot_spot.Shape.brp	9de9d6e41ffee509
+bolted-cover	fcstd.grid_row.Shape.Map.txt	8745bd57e7b431e5
+bolted-cover	fcstd.grid_row.Shape.brp	1205da405863b583
+bolted-cover	fcstd.grid_row.SuppressedShape.brp	cbf29ce484222325
+bolted-cover	fcstd.plate.AddSubShape.Map.txt	00a12442944d6cca
+bolted-cover	fcstd.plate.AddSubShape.brp	2ec9a727743d9d86
+bolted-cover	fcstd.plate.Shape.Map.txt	8a9f73ed463437d0
+bolted-cover	fcstd.plate.Shape.brp	fd504b494c7b172d
+bolted-cover	fcstd.plate.SuppressedShape.brp	cbf29ce484222325
+bolted-cover	fcstd.ring.InternalShape.brp	cbf29ce484222325
+bolted-cover	fcstd.ring.Shape.Map.txt	01cd2731d13a5d3b
+bolted-cover	fcstd.ring.Shape.brp	9253383eec6523a9
+bolted-cover	fcstd.ring_clear.AddSubShape.Map.txt	8b447d134e0bfc22
+bolted-cover	fcstd.ring_clear.AddSubShape.brp	50b8a4cb4ccf6891
+bolted-cover	fcstd.ring_clear.Shape.Map.txt	63f53bea21165dc3
+bolted-cover	fcstd.ring_clear.Shape.brp	05fba0f92a800cf6
+bolted-cover	fcstd.ring_clear.SuppressedShape.brp	cbf29ce484222325
+bolted-cover	feature.grid-clear	predicted (24,36,14,30,1,8) solids 1
+bolted-cover	feature.grid-hole.hole	predicted (18,27,11,21,1,5) solids 1
+bolted-cover	feature.grid-row	predicted (20,30,12,24,1,6) solids 1
+bolted-cover	feature.plate	predicted (8,12,6,6,1,0) solids 1
+bolted-cover	feature.ring-clear	predicted (16,24,10,18,1,4) solids 1
+bolted-cover	inspect.agrees	yes
+bolted-cover	inspect.bbox	160.0000,100.0000,12.0000
+bolted-cover	inspect.counts	(24,36,14,30,1,8) solids 1
+bolted-cover	inspect.faces	cylinder 8, plane 6
+bolted-cover	inspect.seams	8
+bolted-cover	inspect.step.grid-clear.agrees	yes
+bolted-cover	inspect.step.grid-clear.counts	(24,36,14,30,1,8) solids 1
+bolted-cover	inspect.step.grid-clear.faces	cylinder 8, plane 6
+bolted-cover	inspect.step.grid-clear.seams	8
+bolted-cover	inspect.step.grid-clear.volume	188715.6534
+bolted-cover	inspect.step.grid-hole.hole.agrees	yes
+bolted-cover	inspect.step.grid-hole.hole.counts	(18,27,11,21,1,5) solids 1
+bolted-cover	inspect.step.grid-hole.hole.faces	cylinder 5, plane 6
+bolted-cover	inspect.step.grid-hole.hole.seams	5
+bolted-cover	inspect.step.grid-hole.hole.volume	189947.2834
+bolted-cover	inspect.step.grid-row.agrees	yes
+bolted-cover	inspect.step.grid-row.counts	(20,30,12,24,1,6) solids 1
+bolted-cover	inspect.step.grid-row.faces	cylinder 6, plane 6
+bolted-cover	inspect.step.grid-row.seams	6
+bolted-cover	inspect.step.grid-row.volume	189536.7400
+bolted-cover	inspect.step.plate.agrees	yes
+bolted-cover	inspect.step.plate.counts	(8,12,6,6,1,0) solids 1
+bolted-cover	inspect.step.plate.faces	plane 6
+bolted-cover	inspect.step.plate.seams	0
+bolted-cover	inspect.step.plate.volume	192000.0000
+bolted-cover	inspect.step.ring-clear.agrees	yes
+bolted-cover	inspect.step.ring-clear.counts	(16,24,10,18,1,4) solids 1
+bolted-cover	inspect.step.ring-clear.faces	cylinder 4, plane 6
+bolted-cover	inspect.step.ring-clear.seams	4
+bolted-cover	inspect.step.ring-clear.volume	190357.8267
+bolted-cover	inspect.volume	188715.6534
+bolted-cover	interface.grid-bolts	resolved to Face11 Face14 Face7 Face9
+bolted-cover	interface.ring-bolts	resolved to Face10 Face12 Face13 Face8
+bolted-cover	interface.seat	resolved to Face4
+bolted-cover	kernel_budget	3/200 shared 0 repeated 1
+bolted-cover	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+bolted-cover	status	built
 carriage	assembly	3 instances, volume 956273.0858, dof AssemblyDofFacts { instances: 3, grounded: 1, removed: 11, mobility: 1, pending: 0, after: [("on-the-floor", 9), ("on-the-flank", 7), ("post-seated", 4), ("post-bolted", 1)], each: [InstanceDofFacts { name: "saddle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "tool-post-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "cross-slide-1", against: None, freedoms: ["along y"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 carriage	body.bbox	120.0000,210.0000,161.0000
 carriage	body.solids	3

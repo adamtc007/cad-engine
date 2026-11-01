@@ -1,0 +1,14 @@
+\ The tapped half of a bolted joint: a block 160 x 100 x 30 with its bolt layout twice over, each hole Ø5 (the M6x1 tap drill) bored 12 deep. A ring of 4 on a Ø50 pitch circle about the face's centre, by polar; a pattern of 4, 120 across by 60, by linear and linear. Each layout is offered as an interface with the thread the bolt body carries (the mating part's clearance, and its head, are bolted-cover's).
+library "shop.cad"
+xy sketch footprint :at 0 mm            ( plane -- sketch )
+  origin 160 mm 100 mm rect             ( point2 w h -- )
+end-sketch                              ( sketch -- )
+footprint 30 mm pad :as block           ( sketch length -- solid )
+block top-of blind-bore :centres 25 mm 0 mm :dia Ø5 mm :depth 12 mm :as ring-hole       ( faces -- solid )
+ring-hole polar :count 4 off :about z :as ring-tapped                                   ( solid -- solid )
+block top-of blind-bore :centres -60 mm -30 mm :dia Ø5 mm :depth 12 mm :as grid-hole    ( faces -- solid )
+grid-hole linear :count 2 off :spacing 120 mm :along x :as grid-row                     ( solid -- solid )
+grid-row linear :count 2 off :spacing 60 mm :along y :as grid-tapped                    ( solid -- solid )
+block top-of expose :kind face :as seat                                                 ( faces -- interface )
+ring-tapped walls-of expose :kind bolt-circle :nominal Ø5 mm :thread M6x1 :count 4 off :pcd Ø50 mm :as ring-bolts       ( faces -- interface )
+grid-tapped walls-of expose :kind bolt-pattern :nominal Ø5 mm :thread M6x1 :count 4 off :across 120 mm :by 60 mm :as grid-bolts   ( faces -- interface )

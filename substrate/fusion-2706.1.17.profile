@@ -25,5 +25,16 @@ lead-in	lead-in	chamfer	hole's rim	(15,23,12,16,1,1)	(15,25,12,14,1,1)	(0,-2,0,+
 datum-planes	block	pad	rectangle	(8,12,6,6,1,0)	(8,12,6,6,1,0)	(0,0,0,0,0,0)	cad-core-035-R4
 datum-planes	drilled	pocket through	circle, sketched on a datum	(10,14,7,10,1,1)	(10,15,7,9,1,1)	(0,-1,0,+1,0,0)	cad-core-035-R4
 datum-planes	crossed	pocket through	circle, sketched on a datum	(12,16,8,14,1,2)	(12,18,8,12,1,2)	(0,-2,0,+2,0,0)	cad-core-035-R4
+bolted-base	block	pad	rectangle	(8,12,6,6,1,0)	(8,12,6,6,1,0)	(0,0,0,0,0,0)	cad-core-035-R5
+bolted-base	ring-hole.hole	pocket to depth	circle	(10,14,8,10,1,0)	(10,15,8,9,1,0)	(0,-1,0,+1,0,0)	cad-core-035-R5
+bolted-base	ring-tapped	polar pattern	4 copies of a blind circle	(16,20,14,22,1,0)	(16,24,14,18,1,0)	(0,-4,0,+4,0,0)	cad-core-035-R5
+bolted-base	grid-hole.hole	pocket to depth	circle	(18,22,16,26,1,0)	(18,27,16,21,1,0)	(0,-5,0,+5,0,0)	cad-core-035-R5
+bolted-base	grid-row	linear pattern	2 copies of a blind circle	(20,24,18,30,1,0)	(20,30,18,24,1,0)	(0,-6,0,+6,0,0)	cad-core-035-R5
+bolted-base	grid-tapped	linear pattern of a linear	2 x 2 copies of a blind circle	(24,28,22,38,1,0)	(24,36,22,30,1,0)	(0,-8,0,+8,0,0)	cad-core-035-R5
+bolted-cover	plate	pad	rectangle	(8,12,6,6,1,0)	(8,12,6,6,1,0)	(0,0,0,0,0,0)	cad-core-035-R5
+bolted-cover	ring-clear	pocket through	4 circles, polar in the sketch	(16,20,10,22,1,4)	(16,24,10,18,1,4)	(0,-4,0,+4,0,0)	cad-core-035-R5
+bolted-cover	grid-hole.hole	pocket through	circle	(18,22,11,26,1,5)	(18,27,11,21,1,5)	(0,-5,0,+5,0,0)	cad-core-035-R5
+bolted-cover	grid-row	linear pattern	2 copies of a through circle	(20,24,12,30,1,6)	(20,30,12,24,1,6)	(0,-6,0,+6,0,0)	cad-core-035-R5
+bolted-cover	grid-clear	linear pattern of a linear	2 x 2 copies of a through circle	(24,28,14,38,1,8)	(24,36,14,30,1,8)	(0,-8,0,+8,0,0)	cad-core-035-R5
 # note: sketch.<object>.solve reads 0 where Fusion accepted every constraint the script added (it gives no solver code and raises on one it refuses). It says less than a solver's return, and is not improved (T5 rulings on cad-core-034-R6, ruling 2).
 # note: feature.<object>.valid is isSolid and every shell closed; dof is not printed, Fusion gives no number.
