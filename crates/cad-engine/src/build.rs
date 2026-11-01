@@ -635,12 +635,20 @@ fn step_agrees(
         KernelProfile::Unseamed => i.seams,
     };
     let e = brep.euler;
-    let same = c.vertices == e.vertices
+    // a seam that ends inside an edge splits it there in the STEP, a vertex and an
+    // edge more that the B-rep has not: at most the seam's two ends each (measured on
+    // Fusion 2706.1.17, cad-core-035-R12); V − E is unmoved, so the genus is
+    let splits = match profile {
+        KernelProfile::Occt => 0,
+        KernelProfile::Unseamed => c.vertices.saturating_sub(e.vertices),
+    };
+    let same = splits <= seams.saturating_mul(2)
+        && c.vertices == e.vertices.saturating_add(splits)
         && c.faces == e.faces
         && c.shells == e.shells
         && c.solids == brep.solids
         && c.genus == Some(e.genus)
-        && c.edges == e.edges.saturating_add(seams)
+        && c.edges == e.edges.saturating_add(seams).saturating_add(splits)
         && c.loops.saturating_add(seams) == e.loops;
     if !same {
         return Err(format!("B-rep {brep:?}, STEP {c:?} with {seams} seams"));
@@ -1673,6 +1681,59 @@ pub(crate) fn marks_read_back(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A STEP Fusion wrote is its B-rep and the seams, and where a seam ends
+    /// inside an edge, that edge split in two at the end: one vertex and one
+    /// edge more, which add nothing to the genus. Two steps of the corpus,
+    /// each with one such end (a slot through a bore's top, a key padded onto a
+    /// turned body), measured on Fusion 2706.1.17 (cad-core-035-R12); a count
+    /// that is not that is still a contradiction.
+    #[test]
+    fn a_seam_ending_in_an_edge_splits_it_in_the_step_and_nowhere_else() {
+        let fixture = |n: &str| {
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../cad-inspect/tests/fixtures")
+                .join(n)
+        };
+        let facts = |v, e, f, l, g| Facts {
+            solids: 1,
+            euler: cad_board::api::ledger::Euler {
+                vertices: v,
+                edges: e,
+                faces: f,
+                loops: l,
+                shells: 1,
+                genus: g,
+            },
+        };
+        let report = KernelReport::default();
+        let unseamed = KernelProfile::Unseamed;
+        for (file, brep, wrong) in [
+            (
+                "fusion-split.step",
+                facts(17, 25, 10, 12, 1),
+                facts(17, 26, 10, 12, 1),
+            ),
+            (
+                "fusion-key-pad.step",
+                facts(27, 31, 25, 44, 0),
+                facts(27, 30, 25, 44, 0),
+            ),
+        ] {
+            let at = fixture(file);
+            assert_eq!(
+                step_agrees(&at, brep, unseamed, &report, "x"),
+                Ok(()),
+                "{file}"
+            );
+            assert!(
+                step_agrees(&at, wrong, unseamed, &report, "x").is_err(),
+                "{file}"
+            );
+            // OCCT's STEP is its own B-rep: the seam and the split are both in it
+            assert!(step_agrees(&at, brep, KernelProfile::Occt, &report, "x").is_err());
+        }
+    }
 
     /// A design that uses the shop library: a block of the given width with a bearing seat.
     fn seated(width: u32) -> String {

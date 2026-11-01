@@ -1829,3 +1829,89 @@ fn the_census() {
         std::fs::write(root().join("target/fusion-out/census.tsv"), table).unwrap();
     }
 }
+
+/// Built on Fusion, volume as OCCT's in `facts`, the steps printed.
+fn built_in(dir: &str, facts: &str, design: &str) -> Outcome {
+    let text = std::fs::read_to_string(root().join(facts)).unwrap();
+    let kernel = FusionKernel::new(Worker::new(port_file()));
+    let o = build_file_with(
+        &root().join(dir).join(format!("{design}.cad")),
+        &kernel,
+        &root().join("target/fusion-out/loop").join(design),
+    );
+    eprintln!("{design}: {:?} failures {:?}", o.status(), o.failures());
+    assert_eq!(o.status(), Status::Built, "{design}: {:?}", o.failures());
+    let want: f64 = text
+        .lines()
+        .find_map(|l| l.strip_prefix(&format!("{design}\tbody.volume\t")))
+        .unwrap()
+        .parse()
+        .unwrap();
+    let f = o.kernel().unwrap();
+    eprintln!("{design}: volume {} OCCT {want}", f.volume);
+    assert!((f.volume - want).abs() < 1e-3, "{design}");
+    for s in o.features() {
+        eprintln!("{design}: {} {:?} {:?}", s.label, s.facts.euler, s.source);
+    }
+    o
+}
+
+/// Two seam terms, each found from a mismatch: a slot through a bore's top
+/// (`tailstock-body` at `split`) and a key padded onto a turned body
+/// (`qsm-spindle` at `key-pad`) have a seam end inside an edge, which Fusion's
+/// STEP splits and its B-rep does not. The two parts and the three designs that
+/// hold them are Built, volumes as OCCT's.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_seam_ending_in_an_edge_is_a_term() {
+    if reachable() {
+        const T6: &str = "conformance/1.1.4.facts";
+        const TOOLROOM: &str = "conformance/1.1.4.toolroom.facts";
+        let o = built_in("examples", T6, "tailstock-body");
+        on_the_table(
+            &o,
+            "tailstock-body",
+            &[
+                ("block", "pad", "rectangle"),
+                ("bore.hole", "drill through", "circle"),
+                ("split", "pocket to depth", "rectangle across a bore's top"),
+                ("clamp-hole", "pocket through", "circle"),
+                ("dog", "pad onto a body", "rectangle"),
+                ("flange", "pad onto a body", "rectangle"),
+                ("bolted", "pocket through", "four circles"),
+                ("key", "pad onto a body", "rectangle"),
+            ],
+            "cad-core-035-R12",
+        );
+        let o = built_in("examples/toolroom-lathe", TOOLROOM, "qsm-spindle");
+        on_the_table(
+            &o,
+            "qsm-spindle",
+            &[
+                ("spindle", "revolve", "a turned profile"),
+                ("collet-seat", "revolve", "a turned profile"),
+                ("bored", "groove", "a turned profile"),
+                ("key-pad", "pad onto a body", "rectangle on a turned body"),
+            ],
+            "cad-core-035-R12",
+        );
+        // the assemblies stop where T5.5 takes them, at the assembly's document,
+        // no longer at their part
+        for (dir, design) in [
+            ("examples", "tailstock"),
+            ("examples/toolroom-lathe", "qsm-cassette"),
+            ("examples/toolroom-lathe", "qsm-gearbox"),
+        ] {
+            let kernel = FusionKernel::new(Worker::new(port_file()));
+            let o = build_file_with(
+                &root().join(dir).join(format!("{design}.cad")),
+                &kernel,
+                &root().join("target/fusion-out/loop").join(design),
+            );
+            let why = format!("{:?}", o.failures());
+            eprintln!("{design}: {:?} {why}", o.status());
+            assert!(why.contains("assembly's document"), "{design}: {why}");
+            assert!(!why.contains("StepContradicts"), "{design}: {why}");
+        }
+    }
+}

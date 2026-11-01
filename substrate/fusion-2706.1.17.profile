@@ -93,5 +93,17 @@ spindle-housing-choice	flange	pad	rectangle	(8,12,6,6,1,0)	(8,12,6,6,1,0)	(0,0,0
 spindle-housing-choice	flange-edges	fillet	the flange's four vertical edges	(16,28,14,14,1,0)	(16,28,14,14,1,0)	(0,0,0,0,0,0)	cad-core-035-R11
 bearing-shell	shell	pad	a circle and five arcs	(12,17,8,11,1,1)	(12,18,8,10,1,1)	(0,-1,0,+1,0,0)	cad-core-035-R11
 bearing-shell	bolted	pocket through	circles	(20,25,12,27,1,5)	(20,30,12,22,1,5)	(0,-5,0,+5,0,0)	cad-core-035-R11
+tailstock-body	block	pad	rectangle	(8,12,6,6,1,0)	(8,12,6,6,1,0)	(0,0,0,0,0,0)	cad-core-035-R12
+tailstock-body	bolted	pocket through	four circles	(45,61,26,48,1,7)	(48,72,26,40,1,7)	(-3,-11,0,+8,0,0)	cad-core-035-R12
+tailstock-body	bore.hole	drill through	circle	(10,14,7,10,1,1)	(10,15,7,9,1,1)	(0,-1,0,+1,0,0)	cad-core-035-R12
+tailstock-body	clamp-hole	pocket through	circle	(21,29,12,20,1,3)	(22,33,12,17,1,3)	(-1,-4,0,+3,0,0)	cad-core-035-R12
+tailstock-body	dog	pad onto a body	rectangle	(29,41,17,26,1,3)	(32,48,17,22,1,3)	(-3,-7,0,+4,0,0)	cad-core-035-R12
+tailstock-body	flange	pad onto a body	rectangle	(37,53,22,32,1,3)	(40,60,22,28,1,3)	(-3,-7,0,+4,0,0)	cad-core-035-R12
+tailstock-body	key	pad onto a body	rectangle	(53,73,31,54,1,7)	(56,84,31,46,1,7)	(-3,-11,0,+8,0,0)	cad-core-035-R12
+tailstock-body	split	pocket to depth	rectangle across a bore's top	(17,25,10,12,1,1)	(18,27,10,11,1,1)	(-1,-2,0,+1,0,0)	cad-core-035-R12
+qsm-spindle	bored	groove	a turned profile	(20,20,21,40,1,0)	(20,30,21,30,1,0)	(0,-10,0,+10,0,0)	cad-core-035-R12
+qsm-spindle	collet-seat	revolve	a turned profile	(18,18,19,36,1,0)	(18,27,19,27,1,0)	(0,-9,0,+9,0,0)	cad-core-035-R12
+qsm-spindle	key-pad	pad onto a body	rectangle on a turned body	(27,31,25,44,1,0)	(28,42,25,34,1,0)	(-1,-11,0,+10,0,0)	cad-core-035-R12
+qsm-spindle	spindle	revolve	a turned profile	(16,16,17,32,1,0)	(16,24,17,24,1,0)	(0,-8,0,+8,0,0)	cad-core-035-R12
 # note: sketch.<object>.solve reads 0 where Fusion accepted every constraint the script added (it gives no solver code and raises on one it refuses). It says less than a solver's return, and is not improved (T5 rulings on cad-core-034-R6, ruling 2).
 # note: feature.<object>.valid is isSolid and every shell closed; dof is not printed, Fusion gives no number.
