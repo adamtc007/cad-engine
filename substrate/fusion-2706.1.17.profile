@@ -91,5 +91,7 @@ spindle-housing-choice	block	pad onto a face	rectangle	(24,40,19,20,1,0)	(24,40,
 spindle-housing-choice	bore	pocket through	circle	(26,42,20,24,1,1)	(26,43,20,23,1,1)	(0,-1,0,+1,0,0)	cad-core-035-R11
 spindle-housing-choice	flange	pad	rectangle	(8,12,6,6,1,0)	(8,12,6,6,1,0)	(0,0,0,0,0,0)	cad-core-035-R11
 spindle-housing-choice	flange-edges	fillet	the flange's four vertical edges	(16,28,14,14,1,0)	(16,28,14,14,1,0)	(0,0,0,0,0,0)	cad-core-035-R11
+bearing-shell	shell	pad	a circle and five arcs	(12,17,8,11,1,1)	(12,18,8,10,1,1)	(0,-1,0,+1,0,0)	cad-core-035-R11
+bearing-shell	bolted	pocket through	circles	(20,25,12,27,1,5)	(20,30,12,22,1,5)	(0,-5,0,+5,0,0)	cad-core-035-R11
 # note: sketch.<object>.solve reads 0 where Fusion accepted every constraint the script added (it gives no solver code and raises on one it refuses). It says less than a solver's return, and is not improved (T5 rulings on cad-core-034-R6, ruling 2).
 # note: feature.<object>.valid is isSolid and every shell closed; dof is not printed, Fusion gives no number.

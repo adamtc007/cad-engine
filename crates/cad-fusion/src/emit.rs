@@ -441,13 +441,14 @@ fn emit_sketch(w: &mut String, sk: &Sketch) -> Result<(), Unemittable> {
         return Ok(());
     }
     let off = nudges(&sk.cons);
-    let drawn = |g: usize, pos: Pos, p: (f64, f64)| {
+    let shifted = |g: usize, pos: Pos, p: (f64, f64)| {
         let (dx, dy) = off
             .iter()
             .filter(|(n, q, ..)| *n == g && *q == pos)
             .fold((0.0, 0.0), |(x, y), (.., ex, ey)| (x + ex, y + ey));
-        point((p.0 + dx, p.1 + dy))
+        (p.0 + dx, p.1 + dy)
     };
+    let drawn = |g: usize, pos: Pos, p: (f64, f64)| point(shifted(g, pos, p));
     for (n, geom) in sk.geom.iter().enumerate() {
         match geom {
             Geom::Line { a, b } => emitln!(
@@ -462,11 +463,52 @@ fn emit_sketch(w: &mut String, sk: &Sketch) -> Result<(), Unemittable> {
                 drawn(n, Pos::Centre, *c),
                 cm(r.0)
             ),
-            Geom::Arc { .. } => return Err(Unemittable::new(&sk.name, "an arc")),
+            // the arc is drawn from its centre and its start, swept as the board has it;
+            // its ends are then held to its neighbours' by the sketch's own constraints
+            Geom::Arc { c, r, from, to } => {
+                let centre = shifted(n, Pos::Centre, *c);
+                let start = (centre.0 + r.0 * from.cos(), centre.1 + r.0 * from.sin());
+                emitln!(
+                    w,
+                    "g.append(s.sketchCurves.sketchArcs.addByCenterStartSweep({}, {}, {:?}))",
+                    point(centre),
+                    point(start),
+                    to - from
+                );
+            }
         }
     }
     for c in &sk.cons {
-        emit_constraint(w, &sk.name, c)?;
+        // the text stands off the centre of a circle on the origin, and of an arc
+        // (measured on Fusion 2706.1.17, cad-core-035-R11: refused at the origin)
+        let off_centre = match c {
+            Cons::Diameter(g, v) => match sk.geom.get(*g) {
+                Some(Geom::Arc { c: at, r, .. }) => Some((v, *at, r.0)),
+                Some(Geom::Circle { c: at, r }) if *at == (0.0, 0.0) => Some((v, *at, r.0)),
+                Some(Geom::Circle { .. } | Geom::Line { .. }) | None => None,
+            }
+            .map(|(v, at, r)| (*g, *v, at, r)),
+            Cons::Coincident(..)
+            | Cons::Horizontal(_)
+            | Cons::Vertical(_)
+            | Cons::AtOrigin(..)
+            | Cons::LengthX(..)
+            | Cons::LengthY(..)
+            | Cons::OffsetX(..)
+            | Cons::OffsetY(..)
+            | Cons::OnAxisX(..)
+            | Cons::OnAxisY(..)
+            | Cons::Radius(..) => None,
+        };
+        match off_centre {
+            Some((g, v, at, r)) => emitln!(
+                w,
+                "s.sketchDimensions.addDiameterDimension(g[{g}], {}).parameter.value = {:?}",
+                point((at.0 + r, at.1 + r)),
+                cm(v.0)
+            ),
+            None => emit_constraint(w, &sk.name, c)?,
+        }
     }
     emitln!(w, "sketches.append(s)");
     Ok(())
@@ -615,7 +657,37 @@ fn single_loop(f: &Feature, sk: &Sketch) -> Result<(), Unemittable> {
             d > ra + rb || d < (ra - rb).abs()
         })
     });
-    if circles.is_empty() || (circles.len() == sk.geom.len() && clear) {
+    // arcs make a loop only closed end to start, and one inside every circle
+    let arcs: Vec<_> = sk
+        .geom
+        .iter()
+        .enumerate()
+        .filter_map(|(n, g)| match g {
+            Geom::Arc { c, r, .. } => Some((n, *c, r.0)),
+            Geom::Line { .. } | Geom::Circle { .. } => None,
+        })
+        .collect();
+    let closed = arcs.iter().all(|(n, ..)| {
+        let held = |pos: Pos| {
+            sk.cons.iter().any(|c| {
+                matches!(c, Cons::Coincident(g, p, h, q)
+                    if (*g == *n && *p == pos && *q != pos && arcs.iter().any(|(m, ..)| m == h))
+                    || (*h == *n && *q == pos && *p != pos && arcs.iter().any(|(m, ..)| m == g)))
+            })
+        };
+        held(Pos::Start) && held(Pos::End)
+    });
+    let inside = arcs.iter().all(|(_, c, r)| {
+        circles
+            .iter()
+            .all(|(o, big)| (c.0 - o.0).hypot(c.1 - o.1) + r < *big)
+    });
+    let loops = circles.len().saturating_add(arcs.len()) == sk.geom.len();
+    let only_circles = circles.len() == sk.geom.len() && clear;
+    let ring_of_arcs = loops && closed && inside && clear;
+    if (arcs.is_empty() && (circles.is_empty() || only_circles))
+        || (!arcs.is_empty() && ring_of_arcs)
+    {
         Ok(())
     } else {
         Err(Unemittable::new(f.name(), "a sketch of several loops"))
@@ -1401,6 +1473,67 @@ mod tests {
         b.features.remove(0);
         let e = emit_feature(&mut String::new(), &b, &b.features[0]).unwrap_err();
         assert_eq!(e.object(), "relief");
+    }
+
+    /// Arcs make a loop when they close end to start inside the circle round
+    /// them; an arc left open is refused, and a closed ring is drawn by its
+    /// centre, start and sweep with its dimension's text stood off the centre.
+    #[test]
+    fn arcs_closed_end_to_start_inside_a_circle_are_a_loop() {
+        let arc = |x: f64, from: f64, to: f64| Geom::Arc {
+            c: (x, 0.0),
+            r: Mm(10.0),
+            from,
+            to,
+        };
+        let pad = |cons: Vec<Cons>| {
+            let sketch = Sketch {
+                name: "section".to_owned(),
+                frame: Placement::xy(Mm(0.0)),
+                geom: vec![
+                    Geom::Circle {
+                        c: (0.0, 0.0),
+                        r: Mm(40.0),
+                    },
+                    arc(0.0, 0.0, 3.0),
+                    arc(1.0, 3.0, 6.0),
+                ],
+                cons,
+                after: 0,
+            };
+            let f = Feature::Pad {
+                name: "shell".to_owned(),
+                sketch: 0,
+                length: Mm(10.0),
+            };
+            let body = Body {
+                name: "Part".to_owned(),
+                sketches: vec![sketch],
+                features: vec![f],
+                datums: Vec::new(),
+                bodies: Vec::new(),
+                drawing: cad_lower::api::drawing::Drawing::default(),
+                in_full: Vec::new(),
+                valid_of: Vec::new(),
+            };
+            body_script(&body, Path::new("/out"))
+        };
+        let closed = vec![
+            Cons::Diameter(1, Mm(20.0)),
+            Cons::Coincident(1, Pos::End, 2, Pos::Start),
+            Cons::Coincident(2, Pos::End, 1, Pos::Start),
+        ];
+        let w = pad(closed).unwrap();
+        assert!(
+            w.contains("sketchArcs.addByCenterStartSweep(P(0.0, 0.0, 0.0), P(1.0, 0.0, 0.0), 3.0)"),
+            "{w}"
+        );
+        assert!(
+            w.contains("addDiameterDimension(g[1], P(1.0, 1.0, 0.0))"),
+            "{w}"
+        );
+        let open = pad(vec![Cons::Coincident(1, Pos::End, 2, Pos::Start)]).unwrap_err();
+        assert_eq!(open.object(), "shell");
     }
 
     /// The first pad makes the body; a later one joins the body there, naming

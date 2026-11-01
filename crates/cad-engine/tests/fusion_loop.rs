@@ -1730,3 +1730,102 @@ fn a_step_is_held_to_its_step_file() {
         );
     }
 }
+
+/// An arc in a section: the five-lobe bearing shell, a circle with five arcs
+/// closed end to start inside it. The ring of the arcs is the bore, five
+/// cylinder faces; each step on its row, the marks OCCT's.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn an_arc_in_a_section_is_the_lobed_shell() {
+    if reachable() {
+        let design = "bearing-shell";
+        let o = built(design);
+        let occt = build_file(
+            &root().join(format!("examples/{design}.cad")),
+            &root().join("target/fusion-out/loop/bearing-shell-occt"),
+        );
+        assert_eq!(occt.status(), Status::Built, "{:?}", occt.failures());
+        for step in ["shell", "bolted"] {
+            let (ours, theirs) = (
+                o.shapes().unwrap().shape(step).unwrap(),
+                occt.shapes().unwrap().shape(step).unwrap(),
+            );
+            eprintln!(
+                "shell: {step} faces Fusion {} OCCT {}",
+                ours.faces.len(),
+                theirs.faces.len()
+            );
+            assert_eq!(marks(ours), marks(theirs), "{step}");
+        }
+        on_the_table(
+            &o,
+            design,
+            &[
+                ("shell", "pad", "a circle and five arcs"),
+                ("bolted", "pocket through", "circles"),
+            ],
+            "cad-core-035-R11",
+        );
+    }
+}
+
+/// The T5.4 census: every design of both corpora built on Fusion, one at a
+/// time, written as a table, `Built` (volume as OCCT's) or the word it stops at.
+/// It asserts nothing about a stop; the table is the evidence. Run on its own:
+/// it builds a hundred designs.
+#[test]
+#[ignore = "drives a live Fusion for every design: CAD_FUSION=1, run alone"]
+fn the_census() {
+    if reachable() {
+        let mut table = String::from("corpus\tdesign\tstatus\tvolume (Fusion / OCCT)\tstops at\n");
+        for (corpus, dir, facts) in [
+            ("t6", "examples", "conformance/1.1.4.facts"),
+            (
+                "toolroom",
+                "examples/toolroom-lathe",
+                "conformance/1.1.4.toolroom.facts",
+            ),
+        ] {
+            let text = std::fs::read_to_string(root().join(facts)).unwrap();
+            let mut files: Vec<_> = std::fs::read_dir(root().join(dir))
+                .unwrap()
+                .filter_map(|e| e.ok().map(|e| e.path()))
+                .filter(|p| p.extension().is_some_and(|x| x == "cad"))
+                .collect();
+            files.sort();
+            for file in files {
+                let design = file.file_stem().unwrap().to_string_lossy().into_owned();
+                let kernel = FusionKernel::new(Worker::new(port_file()));
+                let o = build_file_with(
+                    &file,
+                    &kernel,
+                    &root()
+                        .join("target/fusion-out/census")
+                        .join(corpus)
+                        .join(&design),
+                );
+                let occt = text
+                    .lines()
+                    .find_map(|l| l.strip_prefix(&format!("{design}\tbody.volume\t")))
+                    .unwrap_or("-")
+                    .to_owned();
+                let ours = o
+                    .kernel()
+                    .map_or("-".to_owned(), |f| format!("{:.4}", f.volume));
+                let stop = format!("{:?}", o.failures())
+                    .replace(['\n', '\t'], " ")
+                    .chars()
+                    .take(400)
+                    .collect::<String>();
+                let row = format!(
+                    "{corpus}\t{design}\t{:?}\t{ours} / {occt}\t{}\n",
+                    o.status(),
+                    if o.failures().is_empty() { "-" } else { &stop }
+                );
+                eprint!("CENSUS {row}");
+                table.push_str(&row);
+            }
+        }
+        std::fs::write(root().join("target/fusion-out/census.tsv"), table).unwrap();
+    }
+}

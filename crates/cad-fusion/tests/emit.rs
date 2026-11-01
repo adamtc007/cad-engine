@@ -22,20 +22,6 @@ use std::path::Path;
 
 const PLATE: &str = include_str!("../../../examples/plate.cad");
 
-/// The design in `examples/`, its libraries read beside it, lowered whole.
-fn design(name: &str) -> Body {
-    let dir = Path::new("../../examples");
-    let source = std::fs::read_to_string(dir.join(format!("{name}.cad"))).unwrap();
-    let mut lexicon = Lexicon::base().unwrap();
-    for (file, _) in check(&source, &lexicon).libraries().to_vec() {
-        let text = std::fs::read_to_string(dir.join(&file)).unwrap();
-        lexicon.add_library(file, text);
-    }
-    let r = check(&source, &lexicon);
-    assert!(r.is_clean(), "{:?}", r.problems());
-    lower(r.board(), r.program()).unwrap()
-}
-
 /// The plate's first `count` features, lowered.
 fn plate(count: usize) -> Body {
     let lexicon = Lexicon::base().unwrap();
@@ -100,13 +86,6 @@ fn a_blind_pocket_stops_at_its_depth() {
         s.contains("i.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(V(0.3)), adsk.fusion.ExtentDirections.NegativeExtentDirection)"),
         "{s}"
     );
-}
-
-/// The next word the corpus asks for is still refused, by name.
-#[test]
-fn a_word_not_written_is_refused_by_name() {
-    let e = body_script(&design("bearing-shell"), Path::new("/out")).unwrap_err();
-    assert_eq!(e.object(), "section");
 }
 
 /// A drawing is neither refused nor silent (T5 rulings on cad-core-034-R3,
