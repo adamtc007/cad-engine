@@ -281,7 +281,8 @@ fn on_frame(f: &Placement, a: f64, b: f64) -> String {
 /// not settable in a parametric design, so what is drawn is placed in the
 /// model and held there: each circle's centre fixed, its diameter dimensioned.
 /// Three fixed points mark the frame, which the report reads back. The word's
-/// other constraints are not carried; lines are not emitted here yet.
+/// other constraints are not carried; a line has both its ends fixed and the
+/// lines that meet are made coincident.
 fn emit_placed(w: &mut String, sk: &Sketch) -> Result<(), Unemittable> {
     emitln!(w, "frames[s.name] = []");
     for (a, b) in [(0.0, 0.0), (10.0, 0.0), (0.0, 10.0)] {
@@ -294,26 +295,76 @@ fn emit_placed(w: &mut String, sk: &Sketch) -> Result<(), Unemittable> {
         emitln!(w, "frames[s.name].append(p)");
     }
     for (n, geom) in sk.geom.iter().enumerate() {
-        let Geom::Circle { c, r } = geom else {
-            return Err(Unemittable::new(
-                &sk.name,
-                "a line or arc on a turned frame",
-            ));
-        };
-        emitln!(
-            w,
-            "g.append(s.sketchCurves.sketchCircles.addByCenterRadius(s.modelToSketchSpace({}), {:?}))",
-            on_frame(&sk.frame, c.0, c.1),
-            cm(r.0)
-        );
-        emitln!(w, "g[{n}].centerSketchPoint.isFixed = True");
-        emitln!(
-            w,
-            "s.sketchDimensions.addDiameterDimension(g[{n}], P(0.0, 0.0, 0.0)).parameter.value = {:?}",
-            cm(2.0 * r.0)
-        );
+        match geom {
+            Geom::Circle { c, r } => {
+                emitln!(
+                    w,
+                    "g.append(s.sketchCurves.sketchCircles.addByCenterRadius(s.modelToSketchSpace({}), {:?}))",
+                    on_frame(&sk.frame, c.0, c.1),
+                    cm(r.0)
+                );
+                emitln!(w, "g[{n}].centerSketchPoint.isFixed = True");
+                emitln!(
+                    w,
+                    "s.sketchDimensions.addDiameterDimension(g[{n}], P(0.0, 0.0, 0.0)).parameter.value = {:?}",
+                    cm(2.0 * r.0)
+                );
+            }
+            Geom::Line { a, b } => {
+                // a line that starts where an earlier one ends takes that end's point, so the
+                // two are one; one that ends where an earlier one starts is joined to it below
+                // and left to it. Two fixed points made coincident are over-constrained
+                // (VCS_SKETCH_OVER_CONSTRAINTS, measured on Fusion 2706.1.17, cad-core-035-R8).
+                let from = joined(&sk.cons, n);
+                let to = sk.cons.iter().any(|c| {
+                    matches!(c, Cons::Coincident(g, Pos::End, h, Pos::Start) if *g == n && *h < n)
+                });
+                let start = match from {
+                    Some(m) => format!("g[{m}].endSketchPoint"),
+                    None => format!("s.modelToSketchSpace({})", on_frame(&sk.frame, a.0, a.1)),
+                };
+                emitln!(
+                    w,
+                    "g.append(s.sketchCurves.sketchLines.addByTwoPoints({start}, s.modelToSketchSpace({})))",
+                    on_frame(&sk.frame, b.0, b.1)
+                );
+                if from.is_none() {
+                    emitln!(w, "g[{n}].startSketchPoint.isFixed = True");
+                }
+                if !to {
+                    emitln!(w, "g[{n}].endSketchPoint.isFixed = True");
+                }
+            }
+            Geom::Arc { .. } => return Err(Unemittable::new(&sk.name, "an arc on a turned frame")),
+        }
+    }
+    // a profile closes where the lines meet; the rest of the word's constraints are
+    // not carried, the points being fixed where the board has them
+    for c in &sk.cons {
+        if matches!(c, Cons::Coincident(g, Pos::End, h, Pos::Start) if h < g) {
+            emit_constraint(w, &sk.name, c)?;
+        }
     }
     Ok(())
+}
+
+/// The earlier line whose end the line `n` starts from, by the word's own constraint.
+fn joined(cons: &[Cons], n: usize) -> Option<usize> {
+    cons.iter().find_map(|c| match c {
+        Cons::Coincident(g, Pos::End, h, Pos::Start) if *h == n && *g < n => Some(*g),
+        Cons::Coincident(..)
+        | Cons::Horizontal(_)
+        | Cons::Vertical(_)
+        | Cons::AtOrigin(..)
+        | Cons::LengthX(..)
+        | Cons::LengthY(..)
+        | Cons::OnAxisX(..)
+        | Cons::OnAxisY(..)
+        | Cons::Radius(..)
+        | Cons::Diameter(..)
+        | Cons::OffsetX(..)
+        | Cons::OffsetY(..) => None,
+    })
 }
 
 /// How far, in mm, a point is drawn off for each earlier dimension it would
@@ -1305,6 +1356,54 @@ mod tests {
         b.features.remove(0);
         let e = emit_feature(&mut String::new(), &b, &b.features[0]).unwrap_err();
         assert_eq!(e.object(), "relief");
+    }
+
+    /// A rectangle on a turned frame is four lines placed in the model, each end
+    /// fixed where the board has it, the lines that meet made coincident; an arc
+    /// there is refused by name.
+    #[test]
+    fn lines_on_a_turned_frame_are_placed_fixed_and_joined() {
+        let turned = Placement {
+            origin: [250.0, 0.0, 0.0],
+            x: [0.0, 1.0, 0.0],
+            y: [0.0, 0.0, 1.0],
+            z: [1.0, 0.0, 0.0],
+        };
+        let line = |a, b| Geom::Line { a, b };
+        let mut sk = Sketch {
+            name: "slot".to_owned(),
+            frame: turned,
+            geom: vec![
+                line((13.0, -1.0), (19.0, -1.0)),
+                line((19.0, -1.0), (19.0, 1.0)),
+            ],
+            cons: vec![Cons::Coincident(0, Pos::End, 1, Pos::Start)],
+            after: 0,
+        };
+        let mut w = String::new();
+        emit_placed(&mut w, &sk).unwrap();
+        assert_eq!(
+            w.matches("sketchLines.addByTwoPoints(s.modelToSketchSpace(")
+                .count(),
+            1,
+            "{w}"
+        );
+        assert!(w.contains("g[1].endSketchPoint.isFixed = True"), "{w}");
+        assert!(
+            w.contains("addByTwoPoints(g[0].endSketchPoint, s.modelToSketchSpace("),
+            "{w}"
+        );
+
+        sk.geom.push(Geom::Arc {
+            c: (0.0, 0.0),
+            r: Mm(1.0),
+            from: 0.0,
+            to: 1.0,
+        });
+        assert_eq!(
+            emit_placed(&mut String::new(), &sk).unwrap_err().object(),
+            "slot"
+        );
     }
 
     fn chamfer(base: &str, edge: &str) -> Vec<Feature> {
