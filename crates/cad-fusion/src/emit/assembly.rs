@@ -6,6 +6,7 @@
 //! (Law 3: the script is transport; the mates were solved before it was written).
 //! A sub-assembly is its own script run in a component of its own, one level down.
 
+use cad_board::api::core::Hash;
 use cad_lower::api::assembly::{Assembly, LinkTarget, PlaceholderShape};
 use cad_lower::api::kernel::NOT_EMITTED;
 use std::path::Path;
@@ -19,7 +20,10 @@ const SENT: &str = "sent.py";
 /// `Kernel` trait's keys: `assembly.links`, `link.<l>.{state,bbox,volume}`,
 /// `common.<a>.<b>` and `distance.<a>.<b>`. Lengths in centimetres in, millimetres out.
 const HELPERS: &str = r#"
-import math, os
+import math, os, time
+LAPS = {}
+def LAP(k, t0):
+    LAPS[k] = LAPS.get(k, 0.0) + time.perf_counter() - t0
 def R(k, v):
     print(f"RESULT {globals().get('PFX', '')}{k}={v}", flush=True)
 def MOVE(at, axis, deg):
@@ -29,14 +33,40 @@ def MOVE(at, axis, deg):
     m.translation = V3(*at)
     return m
 def PLACED(o, m):
+    t0 = time.perf_counter()
     n = root.occurrences.addExistingComponent(o.component, m)
     o.deleteMe()
+    LAP("place", t0)
     return n
 def PART(k, comp):
     ns = {"adsk": adsk, "app": app, "doc": doc, "design": design, "root": comp,
           "PFX": globals().get("PFX", "") + f"part.{k}.", "OUT_AS": f"{OUT}/part-{k}"}
+    kept = f"{CACHE}/{KEYS[k]}.smt"
+    if LEAF[k] and os.path.exists(kept):
+        # built before in this run: its bodies, not its history (the file is in
+        # millimetres and read as centimetres)
+        t0 = time.perf_counter()
+        m = adsk.core.Matrix3D.create()
+        for i in range(3):
+            m.setCell(i, i, 0.1)
+        bf = comp.features.baseFeatures.add()
+        bf.startEdit()
+        for b in tm.createFromFile(kept):
+            tm.transform(b, m)
+            comp.bRepBodies.add(b, bf)
+        bf.finishEdit()
+        LAP("reused", t0)
+        return
     os.makedirs(ns["OUT_AS"], exist_ok=True)
+    t0 = time.perf_counter()
     exec(compile(SRC[k], f"<part {k}>", "exec"), ns)
+    LAP("parts", t0)
+    if LEAF[k] and comp.bRepBodies.count:
+        t0 = time.perf_counter()
+        tmp = kept[:-4] + ".tmp.smt"
+        design.exportManager.execute(design.exportManager.createSMTExportOptions(tmp, comp))
+        os.replace(tmp, kept)
+        LAP("kept", t0)
 def PLACE(comp, shape, a, b):
     sk = comp.sketches.add(comp.xYConstructionPlane)
     if shape == "box":
@@ -69,34 +99,54 @@ def BOX(bs):
     return ",".join(f"{v * 10.0:.4f}" for v in lo + hi)
 tm = adsk.fusion.TemporaryBRepManager.get()
 def COMMON(xs, ys):
+    t0 = time.perf_counter()
     total = 0.0
     for x in xs:
         for y in ys:
             a, b = tm.copy(x), tm.copy(y)
             if tm.booleanOperation(a, b, adsk.fusion.BooleanTypes.IntersectionBooleanType):
                 total += a.volume
+    LAP("common", t0)
     return round(total * 1000.0, 4)
 def APART(xs, ys):
     # measured on copies: a sub-assembly's bodies are proxies in its component's
     # context, which the measure refuses; a copy is geometry in that same space
+    t0 = time.perf_counter()
     cx, cy = [tm.copy(x) for x in xs], [tm.copy(y) for y in ys]
-    return round(min(app.measureManager.measureMinimumDistance(x, y).value for x in cx for y in cy) * 10.0, 4)
+    d = round(min(app.measureManager.measureMinimumDistance(x, y).value for x in cx for y in cy) * 10.0, 4)
+    LAP("apart", t0)
+    return d
 "#;
 
 /// The script that makes the assembly's document in the design it is run in.
 /// The parts' scripts are read from `out`, under the directory their
 /// documents are named in.
-pub(crate) fn assembly_script(a: &Assembly, out: &Path) -> Result<String, Unemittable> {
+pub(crate) fn assembly_script(
+    a: &Assembly,
+    out: &Path,
+    cache: &Path,
+) -> Result<String, Unemittable> {
     let mut sources = Vec::with_capacity(a.parts.len());
+    // each part's key: the hash of its script with the directory it was written
+    // in taken out, so the same content in another variant's directory is one
+    // part; and whether it is a body (kept for the run) or a sub-assembly
+    let mut keys = Vec::with_capacity(a.parts.len());
     for p in &a.parts {
         let dir = Path::new(&p.document).parent().unwrap_or(Path::new(""));
         let at = out.join(dir).join(SENT);
-        sources.push(std::fs::read_to_string(&at).map_err(|e| {
+        let text = std::fs::read_to_string(&at).map_err(|e| {
             Unemittable::new(
                 &a.name,
                 format!("no script of the part in {}: {e}", at.display()),
             )
-        })?);
+        })?;
+        let here = out.join(dir);
+        let mut bare = text.replace(&here.to_string_lossy().into_owned(), "");
+        if let Ok(c) = here.canonicalize() {
+            bare = bare.replace(&c.to_string_lossy().into_owned(), "");
+        }
+        keys.push((Hash::of(bare.as_bytes()).hex(), !text.contains("\nSRC = [")));
+        sources.push(text);
     }
     let mut w = String::new();
     let s = &mut w;
@@ -116,6 +166,17 @@ pub(crate) fn assembly_script(a: &Assembly, out: &Path) -> Result<String, Unemit
     );
     let srcs: Vec<String> = sources.iter().map(|t| quoted(t)).collect();
     push_line(s, format_args!("SRC = [{}]", srcs.join(", ")));
+    push_line(
+        s,
+        format_args!("CACHE = {}", quoted(&cache.to_string_lossy())),
+    );
+    let hexes: Vec<String> = keys.iter().map(|(k, _)| quoted(k)).collect();
+    push_line(s, format_args!("KEYS = [{}]", hexes.join(", ")));
+    let leaves: Vec<&str> = keys
+        .iter()
+        .map(|(_, leaf)| if *leaf { "True" } else { "False" })
+        .collect();
+    push_line(s, format_args!("LEAF = [{}]", leaves.join(", ")));
     s.push_str(HELPERS);
     push_line(s, format_args!("occs = {{}}"));
     for l in &a.links {
@@ -179,6 +240,7 @@ pub(crate) fn assembly_script(a: &Assembly, out: &Path) -> Result<String, Unemit
             ),
         );
     }
+    push_line(s, format_args!("T_LINKS = time.perf_counter()"));
     push_line(s, format_args!("R(\"kernel.version\", app.version)"));
     push_line(s, format_args!("R(\"assembly.links\", {})", a.links.len()));
     for l in &a.links {
@@ -194,6 +256,13 @@ pub(crate) fn assembly_script(a: &Assembly, out: &Path) -> Result<String, Unemit
         push_line(
             s,
             format_args!("R({}, BOX(bs))", quoted(&format!("link.{n}.bbox"))),
+        );
+        push_line(
+            s,
+            format_args!(
+                "R({}, \"{{}},{{}},{{}}\".format(sum(b.faces.count for b in bs), sum(b.edges.count for b in bs), sum(b.vertices.count for b in bs)))",
+                quoted(&format!("link.{n}.topology"))
+            ),
         );
         push_line(
             s,
@@ -259,6 +328,18 @@ pub(crate) fn assembly_script(a: &Assembly, out: &Path) -> Result<String, Unemit
             format_args!("R({}, APART(xs, ys))", quoted(&format!("distance.{key}"))),
         );
     }
+    // where the request's seconds went, informational (never compared): the parts
+    // built, the occurrences placed, the facts of the links, interference, distance
+    push_line(
+        s,
+        format_args!(
+            "LAPS[\"links\"] = time.perf_counter() - T_LINKS - LAPS.get(\"common\", 0.0) - LAPS.get(\"apart\", 0.0)"
+        ),
+    );
+    push_line(
+        s,
+        format_args!("for k, v in sorted(LAPS.items()): R(f\"seconds.{{k}}\", round(v, 2))"),
+    );
     // the drawing's objects as the loop asks after them: none emitted (W0007)
     let d = &a.drawing;
     let drawn = d

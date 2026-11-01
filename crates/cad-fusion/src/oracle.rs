@@ -4,12 +4,14 @@
 //! timeline rolled back to it (T5 rulings on cad-core-011, OQ2).
 
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use cad_board::api::{
     board::{Board, Cad, Facts, NodeKind},
-    core::{Cursor, Key, Oracle, Order, Realised, Schema, Validity},
+    core::{Cursor, Hash, Key, Oracle, Order, Realised, Schema, Validity},
     ledger::Euler,
 };
 
@@ -104,14 +106,50 @@ fn reported(r: &Report, name: &str) -> Option<Facts> {
 /// its end, is no report, with the reason.
 pub struct FusionKernel {
     worker: RefCell<Worker>,
+    /// The bodies of the parts this kernel has built, for the assemblies it
+    /// makes after (T5.5 R2): a part's script sent once per run, its bodies
+    /// read back wherever the same part stands again. Removed with the kernel.
+    parts: PathBuf,
+    /// The parts run so far: by the hash of the script with its directory left
+    /// out, where it was run and what it reported.
+    run: RefCell<BTreeMap<Hash, (PathBuf, Report)>>,
 }
 
 impl FusionKernel {
     pub fn new(worker: Worker) -> FusionKernel {
+        static N: AtomicU64 = AtomicU64::new(0);
         FusionKernel {
             worker: RefCell::new(worker),
+            parts: std::env::temp_dir().join(format!(
+                "cad-fusion-parts-{}-{}",
+                std::process::id(),
+                N.fetch_add(1, Ordering::Relaxed)
+            )),
+            run: RefCell::new(BTreeMap::new()),
         }
     }
+}
+
+impl Drop for FusionKernel {
+    fn drop(&mut self) {
+        // a directory not removed is only a temporary one left
+        std::fs::remove_dir_all(&self.parts).ok();
+    }
+}
+
+/// Every file under `from`, copied to `to`.
+fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(to)?;
+    for e in std::fs::read_dir(from)? {
+        let e = e?;
+        let target = to.join(e.file_name());
+        if e.file_type()?.is_dir() {
+            copy_dir(&e.path(), &target)?;
+        } else {
+            std::fs::copy(e.path(), target)?;
+        }
+    }
+    Ok(())
 }
 
 impl Kernel for FusionKernel {
@@ -126,6 +164,22 @@ impl Kernel for FusionKernel {
         let script = body_script(body, &out).map_err(|e| RunError::Incomplete(e.to_string()))?;
         // beside the STEP it writes: what was sent is what a failure's line names
         std::fs::write(out.join("sent.py"), &script).map_err(RunError::Io)?;
+        // the same part run before, in another directory (another variant's): its
+        // files and its report, not another send
+        let key = Hash::of(
+            script
+                .replace(&out.to_string_lossy().into_owned(), "")
+                .as_bytes(),
+        );
+        let before = self.run.borrow().get(&key).cloned();
+        if let Some((there, report)) = before
+            && there != out
+            && there.join("sent.py").is_file()
+            && copy_dir(&there, &out).is_ok()
+        {
+            std::fs::write(out.join("sent.py"), &script).map_err(RunError::Io)?;
+            return Ok(report);
+        }
         let reply = self
             .worker
             .borrow_mut()
@@ -138,7 +192,9 @@ impl Kernel for FusionKernel {
                 reply.stderr()
             )));
         }
-        Ok(reply.results())
+        let report = reply.results();
+        self.run.borrow_mut().insert(key, (out, report.clone()));
+        Ok(report)
     }
 
     /// The assembly's document: occurrences in one design, each part built from
@@ -148,7 +204,9 @@ impl Kernel for FusionKernel {
     fn run_assembly(&self, a: &Assembly, out_dir: &Path) -> Result<Report, RunError> {
         std::fs::create_dir_all(out_dir).map_err(RunError::Io)?;
         let out = out_dir.canonicalize().map_err(RunError::Io)?;
-        let script = assembly_script(a, &out).map_err(|e| RunError::Incomplete(e.to_string()))?;
+        std::fs::create_dir_all(&self.parts).map_err(RunError::Io)?;
+        let script = assembly_script(a, &out, &self.parts)
+            .map_err(|e| RunError::Incomplete(e.to_string()))?;
         std::fs::write(out.join("sent.py"), &script).map_err(RunError::Io)?;
         let reply = self
             .worker

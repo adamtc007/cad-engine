@@ -295,3 +295,88 @@ fn a_parts_facts_in_the_assembly_equal_its_facts_alone() {
     eprintln!("plate_1 box {:?}", together.get("link.plate_1.bbox"));
     eprintln!("plate alone {:?}", alone.get("body.bounds"));
 }
+
+/// T5.5 R2: a part built before in the run is read back into the next assembly
+/// as its bodies, and what the assembly reports of it is what it reported when the
+/// part was built there, and what the part has alone: volume, box, faces, edges,
+/// vertices. The second assembly is also the quicker.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_part_built_before_in_the_run_has_the_facts_it_had() {
+    if !reachable() {
+        return;
+    }
+    let source = std::fs::read_to_string("../../examples/plate.cad").unwrap();
+    let lexicon = Lexicon::base().unwrap();
+    let r = check(&source, &lexicon);
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let body = lower(r.board(), r.program()).unwrap();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/fusion-out/reused");
+    let _ = std::fs::remove_dir_all(&root);
+    let kernel = FusionKernel::new(Worker::new(port_file()));
+    let (a, b) = (root.join("variant-a"), root.join("variant-b"));
+    let alone = kernel.run(&body, &a.join("plate")).unwrap();
+    // asked again in another variant's directory: not sent again, the same report
+    assert_eq!(kernel.run(&body, &b.join("plate")).unwrap(), alone);
+    let asm = |at: [f64; 3]| Assembly {
+        name: "pair".to_owned(),
+        parts: vec![PartDocument {
+            document: "plate/Part.FCStd".to_owned(),
+            body: "Part".to_owned(),
+        }],
+        placeholders: Vec::new(),
+        links: vec![Link {
+            name: "plate_1".to_owned(),
+            instance: "plate-1".to_owned(),
+            target: LinkTarget::Part(0),
+            at,
+            axis: [0.0, 0.0, 1.0],
+            angle: 0.0,
+        }],
+        asked: Vec::new(),
+        nested: Vec::new(),
+        drawing: Default::default(),
+    };
+    let built = kernel.run_assembly(&asm([0.0, 0.0, 0.0]), &a).unwrap();
+    assert!(
+        built.keys().any(|k| k.starts_with("part.0.")),
+        "the first assembly builds the part"
+    );
+    let read = kernel.run_assembly(&asm([0.0, 0.0, 0.0]), &b).unwrap();
+    assert!(
+        !read.keys().any(|k| k.starts_with("part.0.")),
+        "the second reads its bodies back"
+    );
+    assert!(read.contains_key("seconds.reused"), "{read:?}");
+    for k in ["state", "bbox", "volume", "topology"] {
+        let key = format!("link.plate_1.{k}");
+        assert_eq!(read.get(&key), built.get(&key), "{key}");
+    }
+    assert_eq!(
+        read.get("link.plate_1.volume"),
+        alone.get("body.volume"),
+        "the part alone"
+    );
+    let n = |k: &str| alone.get(k).cloned().unwrap_or_default();
+    assert_eq!(
+        read.get("link.plate_1.topology")
+            .cloned()
+            .unwrap_or_default(),
+        format!(
+            "{},{},{}",
+            n("body.faces"),
+            n("body.edges"),
+            n("body.vertices")
+        )
+    );
+    // placed where the board says, the bodies read back move with the component
+    let moved = kernel.run_assembly(&asm([30.0, 0.0, 0.0]), &b).unwrap();
+    assert_ne!(
+        moved.get("link.plate_1.bbox"),
+        read.get("link.plate_1.bbox")
+    );
+    assert_eq!(
+        moved.get("link.plate_1.volume"),
+        read.get("link.plate_1.volume")
+    );
+}

@@ -189,6 +189,15 @@ impl Worker {
                 Ok(Sent::Dropped(w)) => format!("dropped: {w}"),
                 Err(e) => format!("{e}"),
             };
+            if let Ok(Sent::Reply(r)) = &sent {
+                for l in r
+                    .stdout()
+                    .lines()
+                    .filter(|l| l.starts_with("RESULT seconds."))
+                {
+                    eprintln!("FUSION request {id}: {l}");
+                }
+            }
             eprintln!(
                 "FUSION request {id}: {} bytes, {:.1} s, {how}",
                 line.len(),
