@@ -277,6 +277,7 @@ mod tests {
                 },
                 faces: vec![ElementName::new(name)],
                 origin: Origin::Other,
+                ends: [corners[i], corners[(i + 1) % 4]],
             })
             .collect();
         Shape {

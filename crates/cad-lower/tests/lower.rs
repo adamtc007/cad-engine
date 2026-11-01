@@ -255,6 +255,7 @@ fn pad_shape() -> Shape {
         curve: Curve::Line { from: a, to: b },
         faces: f.iter().map(|x| ElementName::new(*x)).collect(),
         origin: Origin::Other,
+        ends: [a, b],
     };
     let mut edges = Vec::new();
     for i in 0..4 {

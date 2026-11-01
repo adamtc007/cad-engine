@@ -1816,6 +1816,7 @@ mod tests {
             curve: Curve::Line { from, to },
             faces: faces.iter().map(|f| n(f)).collect(),
             origin,
+            ends: [from, to],
         }
     }
 
@@ -2049,6 +2050,7 @@ mod tests {
             },
             faces: faces.iter().map(|f| n(f)).collect(),
             origin: Origin::Cut,
+            ends: [[cx + r, cy, z]; 2],
         };
         s.edges.push(circle("Edge12", 0.0, &["Face4x", "Face7"]));
         s.edges.push(circle("Edge14", h, &["Face5x", "Face7"]));

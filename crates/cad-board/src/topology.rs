@@ -334,6 +334,9 @@ pub struct EdgeInfo {
     /// The faces that bound it, by name.
     pub faces: Vec<ElementName>,
     pub origin: Origin,
+    /// Where the kernel says it starts and ends: a line's own two ends, an
+    /// arc's, and for a full circle (a closed edge) the one vertex twice.
+    pub ends: [Vec3; 2],
 }
 
 /// A vertex of a shape: the kernel's name for it and where it is.

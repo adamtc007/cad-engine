@@ -750,6 +750,7 @@ mod tests {
             curve: Curve::Line { from, to },
             faces: faces.iter().map(|f| n(f)).collect(),
             origin: Origin::Other,
+            ends: [from, to],
         }
     }
 

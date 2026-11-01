@@ -5525,6 +5525,7 @@ mod tests {
                 },
                 faces: vec![ElementName::new("Face6")],
                 origin: Origin::EndRim,
+                ends: [[a[0], a[1], 10.0], [b[0], b[1], 10.0]],
             });
         }
         let mut shape = t.shape("block").unwrap().clone();

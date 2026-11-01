@@ -254,6 +254,7 @@ fn edge(name: &str, value: &str) -> Option<EdgeInfo> {
     };
     Some(EdgeInfo {
         name: ElementName::new(name),
+        ends: [vec3(from)?, vec3(to)?],
         curve,
         faces: faces.split_whitespace().map(ElementName::new).collect(),
         origin: edge_origin(names),

@@ -179,7 +179,23 @@ impl Worker {
             serde_json::json!({"id": id, "script": script, "timeout": timeout.as_secs_f64()})
         );
         let wait = timeout.saturating_add(GRACE);
-        match self.send_once(id, &line, wait)? {
+        let started = std::time::Instant::now();
+        let sent = self.send_once(id, &line, wait);
+        if std::env::var_os("CAD_FUSION_TRACE").is_some() {
+            let how = match &sent {
+                Ok(Sent::Reply(r)) => {
+                    format!("add-in {:.1} s, ok {}", r.seconds(), r.error().is_none())
+                }
+                Ok(Sent::Dropped(w)) => format!("dropped: {w}"),
+                Err(e) => format!("{e}"),
+            };
+            eprintln!(
+                "FUSION request {id}: {} bytes, {:.1} s, {how}",
+                line.len(),
+                started.elapsed().as_secs_f64()
+            );
+        }
+        match sent? {
             Sent::Reply(r) => Ok(r),
             Sent::Dropped(_) => {
                 self.resent = self.resent.saturating_add(1);

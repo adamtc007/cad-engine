@@ -222,6 +222,7 @@ fn face_frame_of(corners: [Vec3; 4], normal: Vec3, from: FrameOrigin) -> Option<
             curve: Curve::Line { from: *p, to: *q },
             faces: vec![name.clone()],
             origin: Origin::Other,
+            ends: [*p, *q],
         })
         .collect();
     let shape = Shape {

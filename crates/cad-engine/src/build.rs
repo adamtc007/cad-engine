@@ -11,7 +11,7 @@ use cad_board::api::{
     drawing::{DimensionFact, DimensionId, ExportId, Exported, ViewId},
     ledger::KernelProfile,
     select::{Datum, DatumId, RefId, Resolution, shapes_read},
-    shape::{Curve, Shape, Topology},
+    shape::{Curve, EdgeInfo, Shape, Topology},
 };
 use cad_lower::api::kernel::{
     Frame, NOT_EMITTED, Report as KernelReport, RunError, counts, datum_frame, dimension_value,
@@ -708,6 +708,57 @@ fn inside(p: [f64; 3], curve: &Curve) -> bool {
     }
 }
 
+/// Whether `p`, on the circle of `edge`, lies within its arc and clear of its
+/// ends: the arc runs counter-clockwise about the circle's axis from its start
+/// to its end (Parasolid's), and a closed edge, its two ends one vertex, is
+/// the whole circle but for that vertex.
+fn within_arc(p: [f64; 3], edge: &EdgeInfo) -> bool {
+    let Curve::Circle { centre, axis, .. } = &edge.curve else {
+        return false;
+    };
+    let [a, b] = edge.ends;
+    if near(p, a) || near(p, b) {
+        return false;
+    }
+    if near(a, b) {
+        return true;
+    }
+    let d = |x: [f64; 3], y: [f64; 3]| [x[0] - y[0], x[1] - y[1], x[2] - y[2]];
+    let dot = |x: [f64; 3], y: [f64; 3]| x[0] * y[0] + x[1] * y[1] + x[2] * y[2];
+    let cross = |x: [f64; 3], y: [f64; 3]| {
+        [
+            x[1] * y[2] - x[2] * y[1],
+            x[2] * y[0] - x[0] * y[2],
+            x[0] * y[1] - x[1] * y[0],
+        ]
+    };
+    let n = dot(*axis, *axis).sqrt();
+    if n <= 0.0 {
+        return false;
+    }
+    let unit = [axis[0] / n, axis[1] / n, axis[2] / n];
+    let u = d(a, *centre);
+    // counter-clockwise angle from the start, in [0, tau)
+    let angle = |x: [f64; 3]| {
+        let w = d(x, *centre);
+        let t = dot(unit, cross(u, w)).atan2(dot(u, w));
+        if t < 0.0 {
+            t + std::f64::consts::TAU
+        } else {
+            t
+        }
+    };
+    angle(p) < angle(b)
+}
+
+/// Whether `p` lies on the edge strictly between its ends.
+fn splits(p: [f64; 3], edge: &EdgeInfo) -> bool {
+    match edge.curve {
+        Curve::Circle { .. } => inside(p, &edge.curve) && within_arc(p, edge),
+        Curve::Line { .. } | Curve::Other => inside(p, &edge.curve),
+    }
+}
+
 /// Whether `p` is on the circle of `curve`.
 fn on_circle(p: [f64; 3], curve: &Curve) -> bool {
     matches!(curve, Curve::Circle { .. }) && inside(p, curve)
@@ -761,7 +812,7 @@ fn split_edges(i: &cad_inspect::api::InspectFacts, shape: &Shape) -> Result<u32,
         }
     }
     for p in &unplaced {
-        if !shape.edges.iter().any(|e| inside(*p, &e.curve)) {
+        if !shape.edges.iter().any(|e| splits(*p, e)) {
             return Err(format!(
                 "STEP vertex {p:?} ends a seam inside no edge of the B-rep"
             ));
@@ -1824,7 +1875,7 @@ mod tests {
         let x = [1.0, 0.0, 0.0];
         // the B-rep as the STEP says it with the given vertices left out, and the
         // edge each seam end splits
-        let brep_of = |file: &str, out: &[[f64; 3]], edge: Curve| {
+        let brep_of = |file: &str, out: &[[f64; 3]], edge: Curve, arc: Option<[[f64; 3]; 2]>| {
             let text = std::fs::read_to_string(fixture(file)).unwrap();
             let i = cad_inspect::api::inspect(&text).unwrap();
             let mut shape = Shape::default();
@@ -1839,11 +1890,23 @@ mod tests {
                     point: *p,
                 });
             }
+            // a closed edge but for an arc given: its one vertex, the first of the
+            // B-rep's on the circle
+            let ends = arc.unwrap_or_else(|| {
+                let v = shape
+                    .vertices
+                    .iter()
+                    .map(|v| v.point)
+                    .find(|p| on_circle(*p, &edge))
+                    .unwrap();
+                [v, v]
+            });
             shape.edges.push(cad_board::api::shape::EdgeInfo {
                 name: cad_board::api::shape::ElementName::new("Edge1"),
                 curve: edge,
                 faces: Vec::new(),
                 origin: cad_board::api::shape::Origin::Lateral,
+                ends,
             });
             shape
         };
@@ -1878,7 +1941,7 @@ mod tests {
             ),
         ] {
             let at = fixture(file);
-            let shape = brep_of(file, &[end], edge);
+            let shape = brep_of(file, &[end], edge, None);
             assert_eq!(
                 step_agrees(&at, brep, unseamed, &report, "x", || shape.clone()),
                 Ok(()),
@@ -1886,7 +1949,7 @@ mod tests {
             );
             // the counts alone allowed it; the geometry does not: the second vertex
             // the B-rep lacks is not a seam's end
-            let short = brep_of(file, &[end, other], edge);
+            let short = brep_of(file, &[end, other], edge, None);
             let why = step_agrees(&at, one_short, unseamed, &report, "x", || short.clone());
             assert!(
                 why.is_err_and(|w| w.contains("neither the B-rep's nor a seam's end")),
@@ -1903,6 +1966,46 @@ mod tests {
                 step_agrees(&at, brep, KernelProfile::Occt, &report, "x", Shape::default).is_err()
             );
         }
+        // an arc, not a closed edge: the seam ends inside it only if it is within the
+        // arc, counter-clockwise from the arc's start to its end
+        let (centre, radius) = ([60.0, 120.0, 130.0], 20.0);
+        let (up, down) = (
+            [centre[0], centre[1] + radius, centre[2]],
+            [centre[0], centre[1] - radius, centre[2]],
+        );
+        let ring = Curve::Circle {
+            centre,
+            axis: x,
+            radius,
+        };
+        let at = fixture("fusion-split.step");
+        let with = |arc| brep_of("fusion-split.step", &[split_end], ring, Some(arc));
+        // up to down over the top (+y to +z to -y) holds the seam's end; down to up does not
+        let holds = with([up, down]);
+        assert_eq!(
+            step_agrees(
+                &at,
+                facts(17, 25, 10, 12, 1),
+                unseamed,
+                &report,
+                "x",
+                || holds.clone()
+            ),
+            Ok(())
+        );
+        let misses = with([down, up]);
+        let why = step_agrees(
+            &at,
+            facts(17, 25, 10, 12, 1),
+            unseamed,
+            &report,
+            "x",
+            || misses.clone(),
+        );
+        assert!(
+            why.is_err_and(|w| w.contains("inside no edge")),
+            "an arc the seam's end is not within"
+        );
     }
 
     /// A closed round edge's vertex sits where Parasolid made it and the STEP writer
@@ -1937,12 +2040,13 @@ mod tests {
                     point,
                 });
             }
-            for curve in circles {
+            for (curve, x) in circles.into_iter().zip([24.0, 0.0]) {
                 shape.edges.push(cad_board::api::shape::EdgeInfo {
                     name: cad_board::api::shape::ElementName::new("Edge"),
                     curve,
                     faces: Vec::new(),
                     origin: cad_board::api::shape::Origin::Lateral,
+                    ends: [[x, 5.0, 0.0]; 2],
                 });
             }
             shape

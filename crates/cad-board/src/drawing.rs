@@ -679,6 +679,7 @@ mod tests {
             curve: Curve::Line { from, to },
             faces: f.iter().map(|k| name(&format!("Face{k}"))).collect(),
             origin: Origin::Other,
+            ends: [from, to],
         };
         let edges = vec![
             edge(1, [0.0, 0.0, 0.0], [0.0, 0.0, n], [1, 4]),
@@ -1282,6 +1283,7 @@ mod tests {
             },
             faces: vec![name("Face7")],
             origin: Origin::Other,
+            ends: [[80.0, 40.0, z]; 2],
         };
         let seam = EdgeInfo {
             name: name("Edge3"),
@@ -1291,6 +1293,7 @@ mod tests {
             },
             faces: vec![name("Face7")],
             origin: Origin::Other,
+            ends: [[80.0, 40.0, 0.0], [80.0, 40.0, 60.0]],
         };
         Shape {
             faces: vec![face],
@@ -1383,6 +1386,7 @@ mod tests {
             },
             faces: vec![name(face)],
             origin: Origin::Other,
+            ends: [[x, r, 0.0]; 2],
         };
         Shape {
             faces: vec![plane("Face3", 60.0), plane("Face5", 120.0)],
@@ -1755,6 +1759,7 @@ mod tests {
             },
             faces: vec![name(&format!("Face{}", 10 + i / 2))],
             origin: Origin::Other,
+            ends: [[x + 4.0, y, z]; 2],
         };
         let holes = [(20.0, 15.0), (100.0, 15.0), (20.0, 65.0), (100.0, 65.0)];
         let mut edges = Vec::new();

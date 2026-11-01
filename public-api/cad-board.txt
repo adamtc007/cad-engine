@@ -3445,6 +3445,7 @@ pub fn cad_board::api::shape::Surface::fmt(&self, &mut core::fmt::Formatter<'_>)
 impl core::marker::Copy for cad_board::api::shape::Surface
 pub struct cad_board::api::shape::EdgeInfo
 pub cad_board::api::shape::EdgeInfo::curve: cad_board::api::shape::Curve
+pub cad_board::api::shape::EdgeInfo::ends: [cad_board::api::shape::Vec3; 2]
 pub cad_board::api::shape::EdgeInfo::faces: alloc::vec::Vec<cad_board::api::shape::ElementName>
 pub cad_board::api::shape::EdgeInfo::name: cad_board::api::shape::ElementName
 pub cad_board::api::shape::EdgeInfo::origin: cad_board::api::shape::Origin
