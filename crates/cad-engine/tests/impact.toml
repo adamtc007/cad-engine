@@ -168,7 +168,7 @@ examples = []
 files = []
 
 [tests."cad-engine/fusion_loop"]
-examples = ["bolted-base.cad", "bolted-cover.cad", "cube-drawing.cad", "datum-planes.cad", "drive-pulley.cad", "feed-leadscrew.cad", "headstock-housing.cad", "lead-in.cad", "motor-pulley.cad", "plate.cad", "shop.cad", "spigot-cap.cad", "spindle-housing.cad", "spindle.cad", "tailstock-quill.cad", "taper-shaft.cad"]
+examples = ["bolted-base.cad", "bolted-cover.cad", "cube-drawing.cad", "datum-planes.cad", "drive-cap.cad", "drive-pulley.cad", "feed-leadscrew.cad", "headstock-housing.cad", "lead-in.cad", "motor-pulley.cad", "nose-cap.cad", "plate.cad", "shop.cad", "spigot-cap.cad", "spindle-housing.cad", "spindle.cad", "tailstock-quill.cad", "taper-shaft.cad"]
 files = []
 
 [tests."cad-engine/gate"]

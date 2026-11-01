@@ -606,6 +606,45 @@ fn a_slot_off_the_nose_end_is_not_the_slot_declared() {
     }
 }
 
+/// A sketch with an inner loop: the cover's disc with its clearance hole drawn
+/// inside it as a second circle, padded as a ring. Both caps, from unchanged
+/// source; the inner loop's wall is a periodic face, so its seam is on the row.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_ring_on_its_own_designs() {
+    if reachable() {
+        // (design, rim, clearance, bolt hole) in mm
+        for (design, outer, hole, bolt) in [
+            ("drive-cap", 120.0_f64, 42.0_f64, 6.6_f64),
+            ("nose-cap", 150.0, 62.0, 8.4),
+        ] {
+            let o = built(design);
+            let cover = o.features().iter().find(|f| f.label == "cover").unwrap();
+            eprintln!("{design}: cover {:?} {:?}", cover.facts.euler, cover.source);
+            assert_eq!(format!("{:?}", cover.source), "Predicted", "{design}");
+            // the ring, not the disc and a second body: the hole is in the volume
+            let f = o.kernel().unwrap();
+            let ring = std::f64::consts::PI * (outer * outer - hole * hole) / 4.0 * 10.0;
+            let bolts = 4.0 * std::f64::consts::PI * bolt * bolt / 4.0 * 10.0;
+            assert!(
+                (f.volume - (ring - bolts)).abs() < 1e-2,
+                "{design}: {} vs {}",
+                f.volume,
+                ring - bolts
+            );
+            on_the_table(
+                &o,
+                design,
+                &[
+                    ("cover", "pad", "ring: a circle with a circle inside it"),
+                    ("bolted", "pocket through", "four circles on the ring"),
+                ],
+                "cad-core-035-R9",
+            );
+        }
+    }
+}
+
 /// A kernel that keeps the body it was last run on, to run it again.
 struct Keeping {
     kernel: FusionKernel,

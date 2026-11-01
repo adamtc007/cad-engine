@@ -59,5 +59,9 @@ spindle	keyed	pocket blind	rectangle tangent to a journal	(26,30,24,42,1,0)	(26,
 spindle	bolted	pocket through	circle on the flange face, polar of 8	(42,46,32,74,1,8)	(42,63,32,57,1,8)	(0,-17,0,+17,0,0)	cad-core-035-R8
 spindle	slotted	pocket blind	rectangle of lines on the nose end	(50,58,37,80,1,8)	(50,75,37,63,1,8)	(0,-17,0,+17,0,0)	cad-core-035-R8
 spindle	drive-slots	polar	24 copies of the slot	(234,334,152,218,1,8)	(234,351,152,201,1,8)	(0,-17,0,+17,0,0)	cad-core-035-R8
+drive-cap	cover	pad	ring: a circle with a circle inside it	(4,4,4,8,1,1)	(4,6,4,6,1,1)	(0,-2,0,+2,0,0)	cad-core-035-R9
+drive-cap	bolted	pocket through	four circles on the ring	(12,12,8,24,1,5)	(12,18,8,18,1,5)	(0,-6,0,+6,0,0)	cad-core-035-R9
+nose-cap	cover	pad	ring: a circle with a circle inside it	(4,4,4,8,1,1)	(4,6,4,6,1,1)	(0,-2,0,+2,0,0)	cad-core-035-R9
+nose-cap	bolted	pocket through	four circles on the ring	(12,12,8,24,1,5)	(12,18,8,18,1,5)	(0,-6,0,+6,0,0)	cad-core-035-R9
 # note: sketch.<object>.solve reads 0 where Fusion accepted every constraint the script added (it gives no solver code and raises on one it refuses). It says less than a solver's return, and is not improved (T5 rulings on cad-core-034-R6, ruling 2).
 # note: feature.<object>.valid is isSolid and every shell closed; dof is not printed, Fusion gives no number.
