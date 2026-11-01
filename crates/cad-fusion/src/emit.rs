@@ -304,9 +304,17 @@ fn emit_placed(w: &mut String, sk: &Sketch) -> Result<(), Unemittable> {
                     cm(r.0)
                 );
                 emitln!(w, "g[{n}].centerSketchPoint.isFixed = True");
+                // the text stands at the origin, but not on a circle's own centre: a circle
+                // centred on the origin is refused there (measured, Fusion 2706.1.17:
+                // "Some input argument is invalid"), so it stands off by its radius
+                let text = if *c == (0.0, 0.0) {
+                    point((r.0, r.0))
+                } else {
+                    point((0.0, 0.0))
+                };
                 emitln!(
                     w,
-                    "s.sketchDimensions.addDiameterDimension(g[{n}], P(0.0, 0.0, 0.0)).parameter.value = {:?}",
+                    "s.sketchDimensions.addDiameterDimension(g[{n}], {text}).parameter.value = {:?}",
                     cm(2.0 * r.0)
                 );
             }
@@ -600,11 +608,12 @@ fn single_loop(f: &Feature, sk: &Sketch) -> Result<(), Unemittable> {
             Geom::Line { .. } | Geom::Arc { .. } => None,
         })
         .collect();
+    // each pair apart, or one wholly inside the other (a ring): none crossing
     let clear = circles.iter().enumerate().all(|(i, (a, ra))| {
-        circles
-            .iter()
-            .skip(i.saturating_add(1))
-            .all(|(b, rb)| (a.0 - b.0).hypot(a.1 - b.1) > ra + rb)
+        circles.iter().skip(i.saturating_add(1)).all(|(b, rb)| {
+            let d = (a.0 - b.0).hypot(a.1 - b.1);
+            d > ra + rb || d < (ra - rb).abs()
+        })
     });
     if circles.is_empty() || (circles.len() == sk.geom.len() && clear) {
         Ok(())
@@ -981,7 +990,7 @@ pub fn body_script(b: &Body, out: &Path) -> Result<String, Unemittable> {
     emitln!(script, "frames = {{}}");
     emitln!(
         script,
-        "def PROFILES(s):\n    c = adsk.core.ObjectCollection.create()\n    for p in s.profiles:\n        c.add(p)\n    return c"
+        "def PROFILES(s):\n    ps = list(s.profiles)\n    holes = set()\n    for p in ps:\n        for l in p.profileLoops:\n            if not l.isOuter:\n                holes.add(frozenset(k.sketchEntity.entityToken for k in l.profileCurves))\n    c = adsk.core.ObjectCollection.create()\n    for p in ps:\n        if p.profileLoops.count == 1 and frozenset(k.sketchEntity.entityToken for k in p.profileLoops.item(0).profileCurves) in holes:\n            continue\n        c.add(p)\n    return c"
     );
     for (k, f) in b.features.iter().enumerate() {
         for d in b.datums.iter().filter(|d| d.after == k) {
@@ -1404,6 +1413,61 @@ mod tests {
             emit_placed(&mut String::new(), &sk).unwrap_err().object(),
             "slot"
         );
+    }
+
+    /// Circles one inside another are a ring, one loop with a hole, and are
+    /// written; circles that cross are not; the profiles chosen leave out the
+    /// disc that fills a hole; a circle on the origin has its dimension's text
+    /// stood off, where Fusion refuses it on the centre.
+    #[test]
+    fn nested_circles_are_a_ring_and_crossing_ones_are_refused() {
+        let ring = |circles: &[((f64, f64), f64)]| {
+            let sketch = Sketch {
+                name: "disc".to_owned(),
+                frame: Placement::xy(Mm(0.0)),
+                geom: circles
+                    .iter()
+                    .map(|(c, r)| Geom::Circle { c: *c, r: Mm(*r) })
+                    .collect(),
+                cons: Vec::new(),
+                after: 0,
+            };
+            let pad = Feature::Pad {
+                name: "cover".to_owned(),
+                sketch: 0,
+                length: Mm(10.0),
+            };
+            let body = Body {
+                name: "Part".to_owned(),
+                sketches: vec![sketch],
+                features: vec![pad.clone()],
+                datums: Vec::new(),
+                bodies: Vec::new(),
+                drawing: cad_lower::api::drawing::Drawing::default(),
+                in_full: Vec::new(),
+                valid_of: Vec::new(),
+            };
+            body_script(&body, Path::new("/out"))
+        };
+        let w = ring(&[((0.0, 0.0), 60.0), ((0.0, 0.0), 21.0)]).unwrap();
+        assert!(
+            w.contains("addDiameterDimension(g[1], P(2.1, 2.1, 0.0))"),
+            "{w}"
+        );
+        // the same centre on a circle off the origin keeps its text at the origin
+        let w = ring(&[((0.0, 0.0), 60.0), ((30.0, 0.0), 5.0)]).unwrap();
+        assert!(
+            w.contains("addDiameterDimension(g[1], P(0.0, 0.0, 0.0))"),
+            "{w}"
+        );
+        // one inside the other, off centre
+        assert!(ring(&[((0.0, 0.0), 60.0), ((10.0, 0.0), 5.0)]).is_ok());
+        // crossing: not a ring
+        let e = ring(&[((0.0, 0.0), 60.0), ((50.0, 0.0), 20.0)]).unwrap_err();
+        assert_eq!(e.object(), "cover");
+        // the profiles drop the disc that fills a hole
+        let w = ring(&[((0.0, 0.0), 60.0), ((0.0, 0.0), 21.0)]).unwrap();
+        assert!(w.contains("if not l.isOuter"), "{w}");
     }
 
     fn chamfer(base: &str, edge: &str) -> Vec<Feature> {
