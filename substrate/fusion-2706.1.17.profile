@@ -53,5 +53,11 @@ motor-pulley	bored	groove	profile from the axis: the bore	(4,4,4,8,1,1)	(4,6,4,6
 motor-pulley	recessed	groove	profile from the axis: the web's recess	(8,8,8,16,1,1)	(8,12,8,12,1,1)	(0,-4,0,+4,0,0)	cad-core-035-R7
 motor-pulley	grooved	groove	profile from the axis: the belt's vee	(12,12,12,24,1,1)	(12,20,12,16,1,1)	(0,-8,0,+8,0,0)	cad-core-035-R7
 motor-pulley	keyed	pocket blind	rectangle along the bore, open at both ends	(18,22,15,26,1,1)	(18,29,15,19,1,1)	(0,-7,0,+7,0,0)	cad-core-035-R7
+spindle	spindle	revolve	profile of the whole spindle	(16,16,17,32,1,0)	(16,24,17,24,1,0)	(0,-8,0,+8,0,0)	cad-core-035-R8
+spindle	relieved	groove	ring relief off the axis, a rectangle of lines	(18,18,19,36,1,0)	(18,27,19,27,1,0)	(0,-9,0,+9,0,0)	cad-core-035-R8
+spindle	keyed	pocket blind	rectangle tangent to a journal	(26,30,24,42,1,0)	(26,39,24,33,1,0)	(0,-9,0,+9,0,0)	cad-core-035-R8
+spindle	bolted	pocket through	circle on the flange face, polar of 8	(42,46,32,74,1,8)	(42,63,32,57,1,8)	(0,-17,0,+17,0,0)	cad-core-035-R8
+spindle	slotted	pocket blind	rectangle of lines on the nose end	(50,58,37,80,1,8)	(50,75,37,63,1,8)	(0,-17,0,+17,0,0)	cad-core-035-R8
+spindle	drive-slots	polar	24 copies of the slot	(234,334,152,218,1,8)	(234,351,152,201,1,8)	(0,-17,0,+17,0,0)	cad-core-035-R8
 # note: sketch.<object>.solve reads 0 where Fusion accepted every constraint the script added (it gives no solver code and raises on one it refuses). It says less than a solver's return, and is not improved (T5 rulings on cad-core-034-R6, ruling 2).
 # note: feature.<object>.valid is isSolid and every shell closed; dof is not printed, Fusion gives no number.

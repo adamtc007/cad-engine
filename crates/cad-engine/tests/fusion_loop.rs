@@ -441,11 +441,10 @@ fn a_groove_on_its_own_design() {
 }
 
 /// The other turned designs the groove opens: the two pulleys are Built, their
-/// keyways predicted on the no-seam profile; the spindle goes as far as its slot,
-/// a sketch of lines on a turned face, which is a stop and is named.
+/// keyways predicted on the no-seam profile.
 #[test]
 #[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
-fn the_pulleys_are_built_and_the_spindle_stops_at_its_slot() {
+fn the_pulleys_are_built() {
     if reachable() {
         for design in ["drive-pulley", "motor-pulley"] {
             let o = built(design);
@@ -472,13 +471,135 @@ fn the_pulleys_are_built_and_the_spindle_stops_at_its_slot() {
                 "cad-core-035-R7",
             );
         }
-        let out = root().join("target/fusion-out/loop/spindle");
-        let kernel = FusionKernel::new(Worker::new(port_file()));
-        let o = build_file_with(&root().join("examples/spindle.cad"), &kernel, &out);
-        eprintln!("spindle: {:?} {:?}", o.status(), o.failures());
+    }
+}
+
+/// A kernel that moves one sketch's lines before Fusion draws them.
+struct Moving {
+    kernel: FusionKernel,
+    sketch: &'static str,
+    by: (f64, f64),
+}
+
+impl Kernel for Moving {
+    fn profile(&self) -> KernelProfile {
+        self.kernel.profile()
+    }
+
+    fn run(&self, body: &Body, out_dir: &Path) -> Result<KernelReport, RunError> {
+        let mut moved = body.clone();
+        for sk in moved.sketches.iter_mut().filter(|s| s.name == self.sketch) {
+            for g in &mut sk.geom {
+                if let Geom::Line { a, b } = g {
+                    *a = (a.0 + self.by.0, a.1 + self.by.1);
+                    *b = (b.0 + self.by.0, b.1 + self.by.1);
+                }
+            }
+        }
+        self.kernel.run(&moved, out_dir)
+    }
+
+    fn draws(&self) -> bool {
+        self.kernel.draws()
+    }
+
+    fn drafts(&self) -> bool {
+        self.kernel.drafts()
+    }
+
+    fn step_file(&self, out_dir: &Path, feature: &str) -> Option<PathBuf> {
+        self.kernel.step_file(out_dir, feature)
+    }
+}
+
+/// The spindle, the proving case's own part, from unchanged source to `Built` on
+/// Fusion: the slot a rectangle of lines on the nose end (a turned frame), the
+/// bolts and the 24 drive slots polar patterns of pockets on a turned body. Each
+/// step on its row; the steps the board predicts predicted, the volume the
+/// OCCT's and the hand figure's.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn the_spindle_is_built_on_fusion() {
+    if reachable() {
+        let o = built("spindle");
+        let occt = build_file(
+            &root().join("examples/spindle.cad"),
+            &root().join("target/fusion-out/loop/spindle-occt"),
+        );
+        assert_eq!(occt.status(), Status::Built, "{:?}", occt.failures());
+        for step in [
+            "spindle",
+            "relieved",
+            "keyed",
+            "bolted",
+            "slotted",
+            "drive-slots",
+        ] {
+            let source = |o: &Outcome| {
+                format!(
+                    "{:?}",
+                    o.features()
+                        .iter()
+                        .find(|f| f.label == step)
+                        .unwrap()
+                        .source
+                )
+            };
+            eprintln!(
+                "spindle: {step} {} on Fusion, {} on OCCT",
+                source(&o),
+                source(&occt)
+            );
+            assert_eq!(source(&o), source(&occt), "{step}");
+        }
+        on_the_table(
+            &o,
+            "spindle",
+            &[
+                ("spindle", "revolve", "profile of the whole spindle"),
+                (
+                    "relieved",
+                    "groove",
+                    "ring relief off the axis, a rectangle of lines",
+                ),
+                ("keyed", "pocket blind", "rectangle tangent to a journal"),
+                (
+                    "bolted",
+                    "pocket through",
+                    "circle on the flange face, polar of 8",
+                ),
+                (
+                    "slotted",
+                    "pocket blind",
+                    "rectangle of lines on the nose end",
+                ),
+                ("drive-slots", "polar", "24 copies of the slot"),
+            ],
+            "cad-core-035-R8",
+        );
+    }
+}
+
+/// A slot drawn 30 mm out of place is not the slot declared: Fusion's counts
+/// are not the board's and the build fails at the step, by name.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_slot_off_the_nose_end_is_not_the_slot_declared() {
+    if reachable() {
+        let kernel = Moving {
+            kernel: FusionKernel::new(Worker::new(port_file())),
+            sketch: "slot",
+            by: (30.0, 0.0),
+        };
+        let o = build_file_with(
+            &root().join("examples/spindle.cad"),
+            &kernel,
+            &root().join("target/fusion-out/loop/spindle-moved"),
+        );
+        eprintln!("moved slot: {:?} {:?}", o.status(), o.failures());
+        assert_ne!(o.status(), Status::Built);
         assert!(
-            format!("{:?}", o.failures())
-                .contains("slot is not emitted: a line or arc on a turned frame"),
+            format!("{:?}", o.failures()).contains("slotted"),
             "{:?}",
             o.failures()
         );
