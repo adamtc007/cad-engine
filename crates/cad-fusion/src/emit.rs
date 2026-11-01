@@ -958,7 +958,47 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
             emitln!(w, "ops.append(({}, f))", quoted(name));
             Ok(())
         }
-        Feature::Import { .. } => Err(Unemittable::new(f.name(), "the word is not written yet")),
+        // a solid read from a file: the file brought in, the solid it names copied into
+        // the design's own body and the imported component dropped, so the body is the
+        // design's and its facts are read as any other's (measured, Fusion 2706.1.17,
+        // cad-core-035-R12: an import arrives as an occurrence, its bodies in children)
+        Feature::Import {
+            name, path, solid, ..
+        } => {
+            if b.features.first().is_none_or(|first| first.name() != name) {
+                return Err(Unemittable::new(name, "an import onto a body"));
+            }
+            emitln!(
+                w,
+                "o = app.importManager.createSTEPImportOptions({})",
+                quoted(path)
+            );
+            emitln!(
+                w,
+                "top = app.importManager.importToTarget2(o, root).item(0)"
+            );
+            emitln!(w, "found, todo = [], [top]");
+            emitln!(w, "while todo:");
+            emitln!(w, "    oc = todo.pop()");
+            emitln!(w, "    found += [x for x in oc.component.bRepBodies]");
+            // children pushed last first, so the walk reads them in the file's order
+            emitln!(
+                w,
+                "    todo += [oc.childOccurrences.item(k) for k in reversed(range(oc.childOccurrences.count))]"
+            );
+            emitln!(w, "f = root.features.baseFeatures.add()");
+            emitln!(w, "f.name = {}", quoted(name));
+            emitln!(w, "f.startEdit()");
+            emitln!(
+                w,
+                "root.bRepBodies.add(adsk.fusion.TemporaryBRepManager.get().copy(found[{}]), f)",
+                solid.unwrap_or(0)
+            );
+            emitln!(w, "f.finishEdit()");
+            emitln!(w, "top.deleteMe()");
+            emitln!(w, "ops.append(({}, f))", quoted(name));
+            Ok(())
+        }
     }
 }
 
@@ -1078,7 +1118,16 @@ def body_facts(b):
 /// The script that builds `b` and writes into `out` a STEP of each feature's
 /// step, `<feature>.step`, and of its tip, `<body>.step`.
 pub fn body_script(b: &Body, out: &Path) -> Result<String, Unemittable> {
-    if !b.bodies.is_empty() {
+    // the one body an import starts, when the import is the history's first, is the
+    // design's own body; any other start is a second body, not written
+    let imported = match (b.bodies.as_slice(), b.features.first()) {
+        ([], _) => true,
+        ([start], Some(Feature::Import { name, .. })) => {
+            start.at == 1 && start.base.as_deref() == Some(name.as_str())
+        }
+        _ => false,
+    };
+    if !imported {
         return Err(Unemittable::new(&b.name, "a second body"));
     }
     let mut w = String::new();
@@ -1534,6 +1583,68 @@ mod tests {
         );
         let open = pad(vec![Cons::Coincident(1, Pos::End, 2, Pos::Start)]).unwrap_err();
         assert_eq!(open.object(), "shell");
+    }
+
+    /// An import first is the design's own body, the solid it names copied out of
+    /// the imported component; an import after other features, or a body start
+    /// that is not an import's, is a second body, not written.
+    #[test]
+    fn an_import_first_is_the_designs_body_and_any_other_second_body_is_refused() {
+        let import = |name: &str, solid| Feature::Import {
+            name: name.to_owned(),
+            path: "/files/motor.step".to_owned(),
+            hash: "00".to_owned(),
+            solid,
+        };
+        let body = |features: Vec<Feature>, bodies: Vec<cad_lower::api::part::BodyStart>| Body {
+            name: "Part".to_owned(),
+            sketches: Vec::new(),
+            features,
+            datums: Vec::new(),
+            bodies,
+            drawing: cad_lower::api::drawing::Drawing::default(),
+            in_full: Vec::new(),
+            valid_of: Vec::new(),
+        };
+        let start = |at, base: &str| cad_lower::api::part::BodyStart {
+            at,
+            name: "rotor_body".to_owned(),
+            base: Some(base.to_owned()),
+        };
+        let w = body_script(
+            &body(vec![import("rotor", Some(1))], vec![start(1, "rotor")]),
+            Path::new("/out"),
+        )
+        .unwrap();
+        assert!(
+            w.contains("createSTEPImportOptions(\"/files/motor.step\")"),
+            "{w}"
+        );
+        assert!(
+            w.contains("TemporaryBRepManager.get().copy(found[1])"),
+            "{w}"
+        );
+        assert!(w.contains("top.deleteMe()"), "{w}");
+        // another body start, or an import after a feature, is refused by name
+        let e = body_script(
+            &body(vec![import("rotor", None)], vec![start(1, "other")]),
+            Path::new("/out"),
+        )
+        .unwrap_err();
+        assert_eq!(e.object(), "Part");
+        let late = body(
+            vec![
+                Feature::Pad {
+                    name: "base".to_owned(),
+                    sketch: 0,
+                    length: Mm(1.0),
+                },
+                import("rotor", None),
+            ],
+            Vec::new(),
+        );
+        let e = emit_feature(&mut String::new(), &late, &late.features[1]).unwrap_err();
+        assert_eq!(e.object(), "rotor");
     }
 
     /// The first pad makes the body; a later one joins the body there, naming

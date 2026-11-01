@@ -1915,3 +1915,51 @@ fn a_seam_ending_in_an_edge_is_a_term() {
         }
     }
 }
+
+/// A second body in one part file: the parts that bring a solid in from a STEP
+/// (`import … :as`), the motor's two bodies by their place in its file.
+/// The solid is copied into the design's own body and the imported component
+/// dropped; its facts are read as any other's.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn an_import_is_the_designs_own_body() {
+    if reachable() {
+        const T6: &str = "conformance/1.1.4.facts";
+        const TOOLROOM: &str = "conformance/1.1.4.toolroom.facts";
+        let o = built_in("examples", T6, "motor-stator");
+        on_the_table(
+            &o,
+            "motor-stator",
+            &[("stator", "import", "the file's first solid")],
+            "cad-core-035-R12",
+        );
+        let o = built_in("examples", T6, "motor-rotor");
+        on_the_table(
+            &o,
+            "motor-rotor",
+            &[("rotor", "import", "the file's second solid")],
+            "cad-core-035-R12",
+        );
+        let o = built_in("examples", T6, "spigot-cap-import");
+        on_the_table(
+            &o,
+            "spigot-cap-import",
+            &[
+                ("cap", "import", "the file's one solid"),
+                (
+                    "doweled.hole",
+                    "pocket to depth",
+                    "circle on an adopted face",
+                ),
+            ],
+            "cad-core-035-R12",
+        );
+        let o = built_in("examples/toolroom-lathe", TOOLROOM, "carrier-motor");
+        on_the_table(
+            &o,
+            "carrier-motor",
+            &[("stator", "import", "the file's first solid")],
+            "cad-core-035-R12",
+        );
+    }
+}

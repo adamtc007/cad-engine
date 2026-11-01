@@ -105,5 +105,10 @@ qsm-spindle	bored	groove	a turned profile	(20,20,21,40,1,0)	(20,30,21,30,1,0)	(0
 qsm-spindle	collet-seat	revolve	a turned profile	(18,18,19,36,1,0)	(18,27,19,27,1,0)	(0,-9,0,+9,0,0)	cad-core-035-R12
 qsm-spindle	key-pad	pad onto a body	rectangle on a turned body	(27,31,25,44,1,0)	(28,42,25,34,1,0)	(-1,-11,0,+10,0,0)	cad-core-035-R12
 qsm-spindle	spindle	revolve	a turned profile	(16,16,17,32,1,0)	(16,24,17,24,1,0)	(0,-8,0,+8,0,0)	cad-core-035-R12
+motor-stator	stator	import	the file's first solid	(14,14,11,28,1,4)	(14,21,11,21,1,4)	(0,-7,0,+7,0,0)	cad-core-035-R12
+motor-rotor	rotor	import	the file's second solid	(14,18,12,18,1,0)	(14,21,12,15,1,0)	(0,-3,0,+3,0,0)	cad-core-035-R12
+spigot-cap-import	cap	import	the file's one solid	(6,6,6,12,1,1)	(6,9,6,9,1,1)	(0,-3,0,+3,0,0)	cad-core-035-R12
+spigot-cap-import	doweled.hole	pocket to depth	circle on an adopted face	(8,8,8,16,1,1)	(8,12,8,12,1,1)	(0,-4,0,+4,0,0)	cad-core-035-R12
+carrier-motor	stator	import	the file's first solid	(14,14,11,28,1,4)	(14,21,11,21,1,4)	(0,-7,0,+7,0,0)	cad-core-035-R12
 # note: sketch.<object>.solve reads 0 where Fusion accepted every constraint the script added (it gives no solver code and raises on one it refuses). It says less than a solver's return, and is not improved (T5 rulings on cad-core-034-R6, ruling 2).
 # note: feature.<object>.valid is isSolid and every shell closed; dof is not printed, Fusion gives no number.
