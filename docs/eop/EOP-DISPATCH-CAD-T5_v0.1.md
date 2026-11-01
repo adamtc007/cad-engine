@@ -169,3 +169,8 @@ Accepted: `groove` as the revolve's cut, `Built` on `tailstock-quill` and with i
 2. **OQ2: in the V&S** (this commit) beside the other constraint finding.
 3. **"go" — nested loops.**
 
+## Rulings on cad-core-035-R9 (2026-11-01) — nested loops on Fusion; "go" to fillet
+
+Accepted: `drive-cap` and `nose-cap` `Built` on Fusion, volumes the hand figures on both kernels, both steps Predicted, four rows (the ring's seam term (0,−2,0,+2,0,0), the four holes' (0,−6,0,+6,0,0)); check-item green, 20 of 20 live. Limits stated (circles only nest; a ring is a pad here) are the designs' limits, not the word's; a design that draws a ring of lines brings the rest. The session's refusal to redo a completed box when the same prompt came twice was right.
+1. **"go" — `fillet`** on the housings, with the brief R3 wrote: `carved` gains a sign (a concave fillet adds volume — an added round is not a cut); a cut wall coplanar with an existing face; edge names read with the timeline rolled back and used at the tip, proven or stated. Red first, raw `RESULT` lines, a profile row per step, every mismatch quoted. Then the pad onto a body (`drive-mount`), and the T5.4 exit census: every T6 design and every toolroom part `Built` or stopped-at-word.
+
