@@ -573,11 +573,23 @@ impl Step {
             }
             Step::Keyway => {
                 solid_of(before)?;
-                Ok(Delta::new(8, 11, 3, 3, 0, 0))
+                // open at both ends, it breaks the bore's wall through: with no seam that wall
+                // is one loop round the notch, so it keeps neither its circles' loop nor a seam
+                // to lack (measured on Fusion: 2 vertices, an edge and a loop fewer than the
+                // wall's own term and OCCT's delta together)
+                Ok(match profile {
+                    KernelProfile::Occt => Delta::new(8, 11, 3, 3, 0, 0),
+                    KernelProfile::Unseamed => Delta::new(6, 10, 3, 2, 0, 0),
+                })
             }
             Step::Touch { arcs } => {
                 let k = i32::try_from(arcs).map_err(|_| Gap::Underflow)?;
-                Ok(Delta::new(k, k, 0, 0, 0, 0))
+                // OCCT splits an edge where the touching line meets each end wall's arc;
+                // a kernel with no seam splits nothing (Fusion, T5 cad-core-035-R7)
+                Ok(match profile {
+                    KernelProfile::Occt => Delta::new(k, k, 0, 0, 0, 0),
+                    KernelProfile::Unseamed => Delta::ZERO,
+                })
             }
             Step::Transform { source, instances } => {
                 let k = i32::try_from(instances).map_err(|_| Gap::Underflow)?;
@@ -704,6 +716,37 @@ mod tests {
             );
         }
         assert!(KernelProfile::Occt.verified() && !KernelProfile::Unseamed.verified());
+    }
+
+    /// A cut whose sketch plane touches a cylinder leaves OCCT a vertex and an
+    /// edge at each end wall's arc; a kernel with no seam splits nothing there
+    /// (measured on Fusion, the spindle's, the pulleys' keyways: two vertices
+    /// and edges fewer than OCCT's).
+    #[test]
+    fn a_touch_splits_an_edge_on_occt_and_nothing_without_a_seam() {
+        let touch = Step::Touch { arcs: 2 };
+        let solid = facts(2, 2, 3, 4, 1, 0);
+        assert_eq!(
+            touch.delta_on(solid, KernelProfile::Occt),
+            Ok(Delta::new(2, 2, 0, 0, 0, 0))
+        );
+        assert_eq!(
+            touch.delta_on(solid, KernelProfile::Unseamed),
+            Ok(Delta::ZERO)
+        );
+    }
+
+    /// A keyway open at both ends of a bore breaks the bore's wall through,
+    /// so the wall is one loop round the notch and has no circle, or seam,
+    /// of its own to count: on a kernel with no seam it is two vertices, an
+    /// edge and a loop fewer than OCCT's delta and the wall's own term
+    /// together (measured on Fusion, both pulleys).
+    #[test]
+    fn a_keyway_open_at_both_ends_leaves_no_seam_term_for_the_wall_it_breaks() {
+        let solid = facts(14, 23, 14, 19, 1, 1);
+        let on = |p| Step::Keyway.delta_on(solid, p).unwrap();
+        assert_eq!(on(KernelProfile::Occt), Delta::new(8, 11, 3, 3, 0, 0));
+        assert_eq!(on(KernelProfile::Unseamed), Delta::new(6, 10, 3, 2, 0, 0));
     }
 
     /// Pad of a 4-gon from nothing predicts the box (8,12,6,6,1,0).

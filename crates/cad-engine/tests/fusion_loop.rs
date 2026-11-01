@@ -440,6 +440,51 @@ fn a_groove_on_its_own_design() {
     }
 }
 
+/// The other turned designs the groove opens: the two pulleys are Built, their
+/// keyways predicted on the no-seam profile; the spindle goes as far as its slot,
+/// a sketch of lines on a turned face, which is a stop and is named.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn the_pulleys_are_built_and_the_spindle_stops_at_its_slot() {
+    if reachable() {
+        for design in ["drive-pulley", "motor-pulley"] {
+            let o = built(design);
+            let keyed = o.features().iter().find(|f| f.label == "keyed").unwrap();
+            assert_eq!(format!("{:?}", keyed.source), "Predicted", "{design}");
+            on_the_table(
+                &o,
+                design,
+                &[
+                    ("pulley", "revolve", "profile of a hub, web and rim"),
+                    ("bored", "groove", "profile from the axis: the bore"),
+                    (
+                        "recessed",
+                        "groove",
+                        "profile from the axis: the web's recess",
+                    ),
+                    ("grooved", "groove", "profile from the axis: the belt's vee"),
+                    (
+                        "keyed",
+                        "pocket blind",
+                        "rectangle along the bore, open at both ends",
+                    ),
+                ],
+                "cad-core-035-R7",
+            );
+        }
+        let out = root().join("target/fusion-out/loop/spindle");
+        let kernel = FusionKernel::new(Worker::new(port_file()));
+        let o = build_file_with(&root().join("examples/spindle.cad"), &kernel, &out);
+        eprintln!("spindle: {:?} {:?}", o.status(), o.failures());
+        assert!(
+            format!("{:?}", o.failures())
+                .contains("slot is not emitted: a line or arc on a turned frame"),
+            "{:?}",
+            o.failures()
+        );
+    }
+}
+
 /// A kernel that keeps the body it was last run on, to run it again.
 struct Keeping {
     kernel: FusionKernel,

@@ -43,5 +43,15 @@ feed-leadscrew	flatted	pocket to depth	rectangle on the plane a journal touches	
 tailstock-quill	quill	revolve	profile of a barrel	(2,2,3,4,1,0)	(2,3,3,3,1,0)	(0,-1,0,+1,0,0)	cad-core-035-R7
 tailstock-quill	bored	groove	profile from the axis: socket cone, drift, thread bore	(8,8,8,16,1,1)	(8,12,8,12,1,1)	(0,-4,0,+4,0,0)	cad-core-035-R7
 tailstock-quill	keyed	pocket blind	rectangle across the barrel	(16,20,13,22,1,1)	(16,24,13,18,1,1)	(0,-4,0,+4,0,0)	cad-core-035-R7
+drive-pulley	pulley	revolve	profile of a hub, web and rim	(4,4,5,8,1,0)	(4,6,5,6,1,0)	(0,-2,0,+2,0,0)	cad-core-035-R7
+drive-pulley	bored	groove	profile from the axis: the bore	(6,6,6,12,1,1)	(6,9,6,9,1,1)	(0,-3,0,+3,0,0)	cad-core-035-R7
+drive-pulley	recessed	groove	profile from the axis: the web's recess	(10,10,10,20,1,1)	(10,15,10,15,1,1)	(0,-5,0,+5,0,0)	cad-core-035-R7
+drive-pulley	grooved	groove	profile from the axis: the belt's vee	(14,14,14,28,1,1)	(14,23,14,19,1,1)	(0,-9,0,+9,0,0)	cad-core-035-R7
+drive-pulley	keyed	pocket blind	rectangle along the bore, open at both ends	(20,24,17,30,1,1)	(20,32,17,22,1,1)	(0,-8,0,+8,0,0)	cad-core-035-R7
+motor-pulley	pulley	revolve	profile of a hub, web and rim	(2,2,3,4,1,0)	(2,3,3,3,1,0)	(0,-1,0,+1,0,0)	cad-core-035-R7
+motor-pulley	bored	groove	profile from the axis: the bore	(4,4,4,8,1,1)	(4,6,4,6,1,1)	(0,-2,0,+2,0,0)	cad-core-035-R7
+motor-pulley	recessed	groove	profile from the axis: the web's recess	(8,8,8,16,1,1)	(8,12,8,12,1,1)	(0,-4,0,+4,0,0)	cad-core-035-R7
+motor-pulley	grooved	groove	profile from the axis: the belt's vee	(12,12,12,24,1,1)	(12,20,12,16,1,1)	(0,-8,0,+8,0,0)	cad-core-035-R7
+motor-pulley	keyed	pocket blind	rectangle along the bore, open at both ends	(18,22,15,26,1,1)	(18,29,15,19,1,1)	(0,-7,0,+7,0,0)	cad-core-035-R7
 # note: sketch.<object>.solve reads 0 where Fusion accepted every constraint the script added (it gives no solver code and raises on one it refuses). It says less than a solver's return, and is not improved (T5 rulings on cad-core-034-R6, ruling 2).
 # note: feature.<object>.valid is isSolid and every shell closed; dof is not printed, Fusion gives no number.
