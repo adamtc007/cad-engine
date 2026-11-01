@@ -113,6 +113,10 @@ pub struct FusionKernel {
     /// The parts run so far: by the hash of the script with its directory left
     /// out, where it was run and what it reported.
     run: RefCell<BTreeMap<Hash, (PathBuf, Report)>>,
+    /// The assembly whose script is a directory's `sent.py`: the first one run
+    /// there. A travel's two ends are built in the same directory afterwards, and
+    /// must not stand in for the assembly when a parent reads its script back.
+    sent: RefCell<BTreeMap<PathBuf, String>>,
 }
 
 impl FusionKernel {
@@ -126,6 +130,7 @@ impl FusionKernel {
                 N.fetch_add(1, Ordering::Relaxed)
             )),
             run: RefCell::new(BTreeMap::new()),
+            sent: RefCell::new(BTreeMap::new()),
         }
     }
 }
@@ -207,7 +212,18 @@ impl Kernel for FusionKernel {
         std::fs::create_dir_all(&self.parts).map_err(RunError::Io)?;
         let script = assembly_script(a, &out, &self.parts)
             .map_err(|e| RunError::Incomplete(e.to_string()))?;
-        std::fs::write(out.join("sent.py"), &script).map_err(RunError::Io)?;
+        let first = self
+            .sent
+            .borrow_mut()
+            .entry(out.clone())
+            .or_insert_with(|| a.name.clone())
+            .clone();
+        let file = if first == a.name {
+            String::from("sent.py")
+        } else {
+            format!("sent-{}.py", a.name)
+        };
+        std::fs::write(out.join(file), &script).map_err(RunError::Io)?;
         let reply = self
             .worker
             .borrow_mut()

@@ -154,15 +154,6 @@ const VERTEX_TERMS: [(&str, &str); 5] = [
     ("spindle", "feature.slotted"),
 ];
 
-/// The pairs at which the two kernels' nested distances differ, and are said to
-/// (found by this test's first run, the receipt's finding): the toolroom lathe's
-/// quick-change box, whose parts' minimum distance Fusion reads from copies in the
-/// assembly's space.
-const DISTANCES_THAT_DIFFER: [&str; 2] = [
-    "interference.qsm-1's back-stage-wheel.qsm-1's coarse-selector.distance",
-    "interference.qsm-1's housing-1.qsm-1's coarse-selector.distance",
-];
-
 #[test]
 fn both_files_hold_the_same_designs() {
     let (o, f) = (occt(), fusion());
@@ -311,9 +302,9 @@ fn interfaces_resolve_alike_though_each_kernel_names_its_faces() {
 }
 
 #[test]
-fn interference_is_equal_but_for_the_nested_distances_named() {
+fn interference_is_equal_with_no_exception() {
     let (o, f) = (occt(), fusion());
-    let (mut checked, mut off, mut differ) = (0, Vec::new(), BTreeSet::new());
+    let (mut checked, mut off) = (0, Vec::new());
     for ((e, k), v) in &f {
         if family(k) != "interference" {
             continue;
@@ -321,16 +312,11 @@ fn interference_is_equal_but_for_the_nested_distances_named() {
         checked += 1;
         match o.get(&(e.clone(), k.clone())) {
             Some(w) if alike_within(w, v, COMMON_REL) => {}
-            Some(_) if DISTANCES_THAT_DIFFER.contains(&bare(k)) => {
-                differ.insert(bare(k).to_owned());
-            }
             w => off.push(format!("{e} {k}: OCCT {w:?}, Fusion {v:?}")),
         }
     }
     assert!(checked > 900, "{checked}");
     assert!(off.is_empty(), "{off:#?}");
-    // the exceptions are exactly the two named: one fixed or one more is a change to read
-    assert_eq!(differ.len(), DISTANCES_THAT_DIFFER.len(), "{differ:?}");
 }
 
 #[test]
