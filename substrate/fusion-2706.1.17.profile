@@ -81,5 +81,15 @@ spindle-housing-drawing	bored	pocket through	circles	(10,14,7,10,1,1)	(10,15,7,9
 spindle-housing-drawing	holes	pocket through	circles	(18,22,11,26,1,5)	(18,27,11,21,1,5)	(0,-5,0,+5,0,0)	cad-core-035-R10
 spindle-housing-drawing	corners	fillet	the block's four vertical edges	(26,34,15,30,1,5)	(26,39,15,25,1,5)	(0,-5,0,+5,0,0)	cad-core-035-R10
 spindle-housing-drawing	lead-in	chamfer	the bore's rim	(27,35,16,32,1,5)	(27,41,16,26,1,5)	(0,-6,0,+6,0,0)	cad-core-035-R10
+drive-mount	base	pad onto a body	rectangle	(16,24,10,10,1,0)	(16,24,10,10,1,0)	(0,0,0,0,0,0)	cad-core-035-R11
+drive-mount	foot-bolted	pocket to depth	circles	(32,44,18,30,1,4)	(32,48,18,26,1,4)	(0,-4,0,+4,0,0)	cad-core-035-R11
+drive-mount	foot-plate	pad	rectangle	(8,12,6,6,1,0)	(8,12,6,6,1,0)	(0,0,0,0,0,0)	cad-core-035-R11
+drive-mount	motor-bolted	pocket to depth	polar circles	(42,54,23,50,1,9)	(42,63,23,41,1,9)	(0,-9,0,+9,0,0)	cad-core-035-R11
+drive-mount	plate	pad onto a body	rectangle	(24,36,14,14,1,0)	(24,36,14,14,1,0)	(0,0,0,0,0,0)	cad-core-035-R11
+drive-mount	shaft-clear	pocket to depth	circle	(34,46,19,34,1,5)	(34,51,19,29,1,5)	(0,-5,0,+5,0,0)	cad-core-035-R11
+spindle-housing-choice	block	pad onto a face	rectangle	(24,40,19,20,1,0)	(24,40,19,20,1,0)	(0,0,0,0,0,0)	cad-core-035-R11
+spindle-housing-choice	bore	pocket through	circle	(26,42,20,24,1,1)	(26,43,20,23,1,1)	(0,-1,0,+1,0,0)	cad-core-035-R11
+spindle-housing-choice	flange	pad	rectangle	(8,12,6,6,1,0)	(8,12,6,6,1,0)	(0,0,0,0,0,0)	cad-core-035-R11
+spindle-housing-choice	flange-edges	fillet	the flange's four vertical edges	(16,28,14,14,1,0)	(16,28,14,14,1,0)	(0,0,0,0,0,0)	cad-core-035-R11
 # note: sketch.<object>.solve reads 0 where Fusion accepted every constraint the script added (it gives no solver code and raises on one it refuses). It says less than a solver's return, and is not improved (T5 rulings on cad-core-034-R6, ruling 2).
 # note: feature.<object>.valid is isSolid and every shell closed; dof is not printed, Fusion gives no number.

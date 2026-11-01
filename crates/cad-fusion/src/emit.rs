@@ -669,14 +669,16 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
             length,
         } => {
             single_loop(f, sketch_of(*sketch)?)?;
-            // a pad onto a body already there is not measured yet
-            if b.features.first().is_none_or(|first| first.name() != name) {
-                return Err(Unemittable::new(name, "a pad onto a body"));
-            }
+            // the first pad makes the body; a later one joins the body there
+            let first = b.features.first().is_some_and(|first| first.name() == name);
+            let operation = if first { "NewBody" } else { "Join" };
             emitln!(
                 w,
-                "i = root.features.extrudeFeatures.createInput(PROFILES(sketches[{sketch}]), adsk.fusion.FeatureOperations.NewBodyFeatureOperation)"
+                "i = root.features.extrudeFeatures.createInput(PROFILES(sketches[{sketch}]), adsk.fusion.FeatureOperations.{operation}FeatureOperation)"
             );
+            if !first {
+                participant(w);
+            }
             emitln!(w, "i.setDistanceExtent(False, V({:?}))", cm(length.0));
             emitln!(w, "f = root.features.extrudeFeatures.add(i)");
             emitln!(w, "f.name = {}", quoted(name));
@@ -1399,6 +1401,47 @@ mod tests {
         b.features.remove(0);
         let e = emit_feature(&mut String::new(), &b, &b.features[0]).unwrap_err();
         assert_eq!(e.object(), "relief");
+    }
+
+    /// The first pad makes the body; a later one joins the body there, naming
+    /// it as the cuts do.
+    #[test]
+    fn a_pad_after_the_first_joins_the_body() {
+        let sketch = Sketch {
+            name: "plate".to_owned(),
+            frame: Placement::xy(Mm(0.0)),
+            geom: vec![Geom::Circle {
+                c: (0.0, 0.0),
+                r: Mm(10.0),
+            }],
+            cons: Vec::new(),
+            after: 0,
+        };
+        let pad = |name: &str| Feature::Pad {
+            name: name.to_owned(),
+            sketch: 0,
+            length: Mm(10.0),
+        };
+        let body = Body {
+            name: "Part".to_owned(),
+            sketches: vec![sketch],
+            features: vec![pad("base"), pad("boss")],
+            datums: Vec::new(),
+            bodies: Vec::new(),
+            drawing: cad_lower::api::drawing::Drawing::default(),
+            in_full: Vec::new(),
+            valid_of: Vec::new(),
+        };
+        let (mut first, mut second) = (String::new(), String::new());
+        emit_feature(&mut first, &body, &body.features[0]).unwrap();
+        emit_feature(&mut second, &body, &body.features[1]).unwrap();
+        assert!(first.contains("NewBodyFeatureOperation"), "{first}");
+        assert!(!first.contains("participantBodies"), "{first}");
+        assert!(second.contains("JoinFeatureOperation"), "{second}");
+        assert!(
+            second.contains("i.participantBodies = [root.bRepBodies.item(0)]"),
+            "{second}"
+        );
     }
 
     /// A rectangle on a turned frame is four lines placed in the model, each end

@@ -706,11 +706,10 @@ fn a_fillet_on_a_housing() {
 
 /// The other housings the fillet opens: `dressed` and `drawing` are Built
 /// (the drawing's sheet a fact); `plugged` and `choice` go as far as a pad onto
-/// a body, the next word, named. `choice` also has its 5 mm round refused by the
-/// board's own check on both kernels (r over half the wall).
+/// a body; R11 takes those two (`the_pad_onto_a_body_housings`).
 #[test]
 #[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
-fn the_other_housings_are_built_or_stop_at_a_pad_onto_a_body() {
+fn the_dressed_and_drawing_housings_are_built() {
     if reachable() {
         let steps = |holes: &[&'static str]| -> Vec<(&'static str, &'static str, &'static str)> {
             let mut v = vec![("block", "pad", "rectangle")];
@@ -735,20 +734,129 @@ fn the_other_housings_are_built_or_stop_at_a_pad_onto_a_body() {
             &steps(&["bored", "holes"]),
             "cad-core-035-R10",
         );
-        for design in ["spindle-housing-plugged", "spindle-housing-choice"] {
-            let kernel = FusionKernel::new(Worker::new(port_file()));
-            let o = build_file_with(
-                &root().join(format!("examples/{design}.cad")),
-                &kernel,
-                &root().join("target/fusion-out/loop").join(design),
-            );
-            eprintln!("{design}: {:?} {:?}", o.status(), o.failures());
-            assert!(
-                format!("{:?}", o.failures()).contains("a pad onto a body"),
-                "{design}: {:?}",
-                o.failures()
-            );
+    }
+}
+
+/// `choice` Built on Fusion, volume as OCCT's. `plugged` is refused by the
+/// board's own check on both kernels (its chamfer's reference is Lost, Law 10)
+/// and that is the design's point; the plug's pad is shown on the design
+/// without the two lines that name the lost rim, the plug filling the bore it
+/// was cut for.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn the_pad_onto_a_body_housings() {
+    if reachable() {
+        let o = built("spindle-housing-choice");
+        on_the_table(
+            &o,
+            "spindle-housing-choice",
+            &[
+                ("flange", "pad", "rectangle"),
+                ("flange-edges", "fillet", "the flange's four vertical edges"),
+                ("block", "pad onto a face", "rectangle"),
+                ("bore", "pocket through", "circle"),
+            ],
+            "cad-core-035-R11",
+        );
+
+        let design = "spindle-housing-plugged";
+        let kernel = FusionKernel::new(Worker::new(port_file()));
+        let refused = build_file_with(
+            &root().join(format!("examples/{design}.cad")),
+            &kernel,
+            &root().join("target/fusion-out/loop").join(design),
+        );
+        eprintln!("{design}: {:?} {:?}", refused.status(), refused.failures());
+        assert_eq!(refused.status(), Status::Failed);
+        assert!(
+            format!("{:?}", refused.failures()).contains("ReferenceLost"),
+            "{:?}",
+            refused.failures()
+        );
+
+        let text = std::fs::read_to_string(root().join(format!("examples/{design}.cad"))).unwrap();
+        let source: String = text
+            .lines()
+            .filter(|l| !l.starts_with("bored around") && !l.starts_with("bored walls-of"))
+            .map(|l| format!("{l}\n"))
+            .collect();
+        let ours = build_with(
+            &source,
+            &kernel,
+            &root().join("target/fusion-out/loop/plug-without-the-rim"),
+        );
+        let theirs = cad_engine::api::build::build(
+            &source,
+            &root().join("target/fusion-out/loop/plug-without-the-rim-occt"),
+        );
+        assert_eq!(ours.status(), Status::Built, "{:?}", ours.failures());
+        let (f, t) = (ours.kernel().unwrap(), theirs.kernel().unwrap());
+        eprintln!("plug: Fusion volume {} OCCT volume {}", f.volume, t.volume);
+        for s in ours.features() {
+            eprintln!("plug: {} {:?} {:?}", s.label, s.facts, s.source);
         }
+        assert!((f.volume - t.volume).abs() < 1e-3);
+        let faces = |o: &Outcome| o.shapes().unwrap().shape("plug").unwrap().faces.len();
+        eprintln!(
+            "plug: faces Fusion {} OCCT {}",
+            faces(&ours),
+            faces(&theirs)
+        );
+        assert_eq!(faces(&ours), faces(&theirs));
+    }
+}
+
+/// A pad onto a body there: the drive's mount is three pads (a foot, a base
+/// and a plate, each joined to what stands), then pockets in the foot and the
+/// plate. Built against OCCT's volume, a profile row per step.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_pad_joins_the_body_it_stands_on() {
+    if reachable() {
+        let o = built("drive-mount");
+        // the sign: a pad adds material and is not a dress-up, so what it makes
+        // is not carved; the pockets after it carve theirs. OCCT's history
+        // says the same, face by face.
+        let occt = build_file(
+            &root().join("examples/drive-mount.cad"),
+            &root().join("target/fusion-out/loop/drive-mount-occt"),
+        );
+        assert_eq!(occt.status(), Status::Built, "{:?}", occt.failures());
+        for step in [
+            "foot-plate",
+            "base",
+            "plate",
+            "foot-bolted",
+            "shaft-clear",
+            "motor-bolted",
+        ] {
+            let ours = o.shapes().unwrap().shape(step).unwrap();
+            let theirs = occt.shapes().unwrap().shape(step).unwrap();
+            eprintln!("mount: {step} marks {:?}", marks(ours));
+            eprintln!("mount: {step} OCCT marks {:?}", marks(theirs));
+            assert_eq!(marks(ours), marks(theirs), "{step}");
+            let carved = ours.faces.iter().filter(|f| f.carved).count();
+            eprintln!(
+                "mount: {step} carved faces {carved} of {}",
+                ours.faces.len()
+            );
+            if step == "plate" {
+                assert_eq!(carved, 0, "a pad carves nothing");
+            }
+        }
+        on_the_table(
+            &o,
+            "drive-mount",
+            &[
+                ("foot-plate", "pad", "rectangle"),
+                ("base", "pad onto a body", "rectangle"),
+                ("plate", "pad onto a body", "rectangle"),
+                ("foot-bolted", "pocket to depth", "circles"),
+                ("shaft-clear", "pocket to depth", "circle"),
+                ("motor-bolted", "pocket to depth", "polar circles"),
+            ],
+            "cad-core-035-R11",
+        );
     }
 }
 
