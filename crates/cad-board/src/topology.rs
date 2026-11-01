@@ -361,17 +361,21 @@ pub struct Shape {
 
 impl Shape {
     /// On a kernel that keeps no history, a step's marks from its shape and
-    /// the one before (ruling on cad-core-034-R8, 1), `removed` where the step
-    /// took material away: a face that was there keeps its mark; one that was
-    /// not is carved where the step removed; an edge that was not there is the
-    /// step's own cut. A wall coplanar with a face already there reads as that
-    /// face: the Euler ledger is what holds the step to its class.
-    pub fn marked_from(&mut self, before: &Shape, removed: bool) {
+    /// the one before (ruling on cad-core-034-R8, 1), by which way the material
+    /// went. `removed`: the step took material away, so a face that was not
+    /// there is carved and an edge that was not there is the step's own cut.
+    /// `dressed`: the step is a fillet or a chamfer, whose new faces are made by
+    /// a dress-up whichever way the material went (a concave round adds volume,
+    /// and an added round is carved as OCCT's history marks it, but is not a
+    /// cut). A face that was there keeps its mark. A wall coplanar with a face
+    /// already there reads as that face: the Euler ledger is what holds the
+    /// step to its class.
+    pub fn marked_from(&mut self, before: &Shape, removed: bool, dressed: bool) {
         for f in &mut self.faces {
             let mut was = before.faces.iter().filter(|g| crate::select::was(g, f));
             f.carved = match was.next() {
                 Some(first) => first.carved || was.any(|g| g.carved),
-                None => removed,
+                None => removed || dressed,
             };
         }
         if removed {

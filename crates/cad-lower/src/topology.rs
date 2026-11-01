@@ -394,7 +394,14 @@ pub fn topology(report: &Report, objects: &[(String, String)]) -> Topology {
             let removed = volume(before_label)
                 .zip(volume(label))
                 .is_some_and(|(was, is)| is < was - VOLUME_LOOSE);
-            after.marked_from(before, removed);
+            let dressed = report.contains_key(&format!(
+                "feature.{}.dress",
+                objects
+                    .iter()
+                    .find(|(l, _)| l == label)
+                    .map_or("", |(_, o)| o.as_str())
+            ));
+            after.marked_from(before, removed, dressed);
         }
     }
     // each pass carries the mark one step further down the history
@@ -696,6 +703,13 @@ mod tests {
         grown.insert("feature.cut.volume".to_owned(), "8500.0".to_owned());
         let t = topology(&grown, &objects);
         assert!(!t.shape("cut").unwrap().faces[1].carved);
+        // the same, but a dress-up (a concave round adds material): its new face is
+        // made by the dress-up, and carved, though no edge of it is a cut
+        grown.insert("feature.cut.dress".to_owned(), "1".to_owned());
+        let t = topology(&grown, &objects);
+        let cut = t.shape("cut").unwrap();
+        assert!(cut.faces[1].carved);
+        assert!(cut.edges.iter().all(|e| e.origin != Origin::Cut));
     }
 
     #[test]
