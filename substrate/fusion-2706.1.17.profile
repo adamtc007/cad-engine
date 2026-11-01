@@ -68,5 +68,18 @@ spindle-housing-interfaces	bored	pocket through	circle	(10,14,7,10,1,1)	(10,15,7
 spindle-housing-interfaces	holes	pocket through	four circles	(18,22,11,26,1,5)	(18,27,11,21,1,5)	(0,-5,0,+5,0,0)	cad-core-035-R10
 spindle-housing-interfaces	corners	fillet	the block's four vertical edges	(26,34,15,30,1,5)	(26,39,15,25,1,5)	(0,-5,0,+5,0,0)	cad-core-035-R10
 spindle-housing-interfaces	lead-in	chamfer	the bore's rim	(27,35,16,32,1,5)	(27,41,16,26,1,5)	(0,-6,0,+6,0,0)	cad-core-035-R10
+spindle-housing-dressed	block	pad	rectangle	(8,12,6,6,1,0)	(8,12,6,6,1,0)	(0,0,0,0,0,0)	cad-core-035-R10
+spindle-housing-dressed	bore.hole	pocket through	circles	(10,14,7,10,1,1)	(10,15,7,9,1,1)	(0,-1,0,+1,0,0)	cad-core-035-R10
+spindle-housing-dressed	hole1	pocket through	circles	(12,16,8,14,1,2)	(12,18,8,12,1,2)	(0,-2,0,+2,0,0)	cad-core-035-R10
+spindle-housing-dressed	hole2	pocket through	circles	(14,18,9,18,1,3)	(14,21,9,15,1,3)	(0,-3,0,+3,0,0)	cad-core-035-R10
+spindle-housing-dressed	hole3	pocket through	circles	(16,20,10,22,1,4)	(16,24,10,18,1,4)	(0,-4,0,+4,0,0)	cad-core-035-R10
+spindle-housing-dressed	hole4	pocket through	circles	(18,22,11,26,1,5)	(18,27,11,21,1,5)	(0,-5,0,+5,0,0)	cad-core-035-R10
+spindle-housing-dressed	corners	fillet	the block's four vertical edges	(26,34,15,30,1,5)	(26,39,15,25,1,5)	(0,-5,0,+5,0,0)	cad-core-035-R10
+spindle-housing-dressed	lead-in	chamfer	the bore's rim	(27,35,16,32,1,5)	(27,41,16,26,1,5)	(0,-6,0,+6,0,0)	cad-core-035-R10
+spindle-housing-drawing	block	pad	rectangle	(8,12,6,6,1,0)	(8,12,6,6,1,0)	(0,0,0,0,0,0)	cad-core-035-R10
+spindle-housing-drawing	bored	pocket through	circles	(10,14,7,10,1,1)	(10,15,7,9,1,1)	(0,-1,0,+1,0,0)	cad-core-035-R10
+spindle-housing-drawing	holes	pocket through	circles	(18,22,11,26,1,5)	(18,27,11,21,1,5)	(0,-5,0,+5,0,0)	cad-core-035-R10
+spindle-housing-drawing	corners	fillet	the block's four vertical edges	(26,34,15,30,1,5)	(26,39,15,25,1,5)	(0,-5,0,+5,0,0)	cad-core-035-R10
+spindle-housing-drawing	lead-in	chamfer	the bore's rim	(27,35,16,32,1,5)	(27,41,16,26,1,5)	(0,-6,0,+6,0,0)	cad-core-035-R10
 # note: sketch.<object>.solve reads 0 where Fusion accepted every constraint the script added (it gives no solver code and raises on one it refuses). It says less than a solver's return, and is not improved (T5 rulings on cad-core-034-R6, ruling 2).
 # note: feature.<object>.valid is isSolid and every shell closed; dof is not printed, Fusion gives no number.

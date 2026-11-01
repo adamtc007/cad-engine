@@ -704,6 +704,54 @@ fn a_fillet_on_a_housing() {
     }
 }
 
+/// The other housings the fillet opens: `dressed` and `drawing` are Built
+/// (the drawing's sheet a fact); `plugged` and `choice` go as far as a pad onto
+/// a body, the next word, named. `choice` also has its 5 mm round refused by the
+/// board's own check on both kernels (r over half the wall).
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn the_other_housings_are_built_or_stop_at_a_pad_onto_a_body() {
+    if reachable() {
+        let steps = |holes: &[&'static str]| -> Vec<(&'static str, &'static str, &'static str)> {
+            let mut v = vec![("block", "pad", "rectangle")];
+            v.extend(holes.iter().map(|h| (*h, "pocket through", "circles")));
+            v.extend([
+                ("corners", "fillet", "the block's four vertical edges"),
+                ("lead-in", "chamfer", "the bore's rim"),
+            ]);
+            v
+        };
+        let o = built("spindle-housing-dressed");
+        on_the_table(
+            &o,
+            "spindle-housing-dressed",
+            &steps(&["bore.hole", "hole1", "hole2", "hole3", "hole4"]),
+            "cad-core-035-R10",
+        );
+        let o = built("spindle-housing-drawing");
+        on_the_table(
+            &o,
+            "spindle-housing-drawing",
+            &steps(&["bored", "holes"]),
+            "cad-core-035-R10",
+        );
+        for design in ["spindle-housing-plugged", "spindle-housing-choice"] {
+            let kernel = FusionKernel::new(Worker::new(port_file()));
+            let o = build_file_with(
+                &root().join(format!("examples/{design}.cad")),
+                &kernel,
+                &root().join("target/fusion-out/loop").join(design),
+            );
+            eprintln!("{design}: {:?} {:?}", o.status(), o.failures());
+            assert!(
+                format!("{:?}", o.failures()).contains("a pad onto a body"),
+                "{design}: {:?}",
+                o.failures()
+            );
+        }
+    }
+}
+
 /// A concave round adds material: a rectangular pocket in a block, the edges
 /// of its floor rounded. The rounds are made by a dress-up and carved, as
 /// OCCT's history marks them, though the step did not cut (the volume rose
