@@ -629,6 +629,33 @@ fn participant(w: &mut String) {
     emitln!(w, "i.participantBodies = [root.bRepBodies.item(0)]");
 }
 
+/// `c`: the edges a dress-up names, on the body as it stands. They are named on
+/// the base's shape, so the base must be the step before; each name is the
+/// edge's place in the body's edges, counted from 1 as the report names them.
+fn emit_edges(
+    w: &mut String,
+    b: &Body,
+    name: &str,
+    base: &str,
+    edges: &[String],
+) -> Result<(), Unemittable> {
+    let tip = b.features.iter().position(|o| o.name() == name);
+    let last = tip.and_then(|k| b.features.get(k.checked_sub(1)?));
+    if last.is_none_or(|o| o.name() != base) {
+        return Err(Unemittable::new(name, "a dress-up of a step not the last"));
+    }
+    emitln!(w, "c = adsk.core.ObjectCollection.create()");
+    for edge in edges {
+        let at = edge
+            .strip_prefix("Edge")
+            .and_then(|n| n.parse::<usize>().ok())
+            .and_then(|n| n.checked_sub(1))
+            .ok_or_else(|| Unemittable::new(name, format!("the edge {edge}")))?;
+        emitln!(w, "c.add(root.bRepBodies.item(0).edges.item({at}))");
+    }
+    Ok(())
+}
+
 fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable> {
     let sketch_of = |k: usize| {
         b.sketches
@@ -701,21 +728,7 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
             edges,
             size,
         } => {
-            // the edges are named on the base's shape, so the base is what the body now is
-            let tip = b.features.iter().position(|o| o.name() == name);
-            let last = tip.and_then(|k| b.features.get(k.checked_sub(1)?));
-            if last.is_none_or(|o| o.name() != base) {
-                return Err(Unemittable::new(name, "a chamfer of a step not the last"));
-            }
-            emitln!(w, "c = adsk.core.ObjectCollection.create()");
-            for edge in edges {
-                let at = edge
-                    .strip_prefix("Edge")
-                    .and_then(|n| n.parse::<usize>().ok())
-                    .and_then(|n| n.checked_sub(1))
-                    .ok_or_else(|| Unemittable::new(name, format!("the edge {edge}")))?;
-                emitln!(w, "c.add(root.bRepBodies.item(0).edges.item({at}))");
-            }
+            emit_edges(w, b, name, base, edges)?;
             emitln!(w, "i = root.features.chamferFeatures.createInput2()");
             emitln!(
                 w,
@@ -725,6 +738,26 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
             emitln!(w, "f = root.features.chamferFeatures.add(i)");
             emitln!(w, "f.name = {}", quoted(name));
             emitln!(w, "ops.append(({}, f))", quoted(name));
+            emitln!(w, "dressed.append({})", quoted(name));
+            Ok(())
+        }
+        Feature::Fillet {
+            name,
+            base,
+            edges,
+            radius,
+        } => {
+            emit_edges(w, b, name, base, edges)?;
+            emitln!(w, "i = root.features.filletFeatures.createInput()");
+            emitln!(
+                w,
+                "i.addConstantRadiusEdgeSet(c, V({:?}), False)",
+                cm(radius.0)
+            );
+            emitln!(w, "f = root.features.filletFeatures.add(i)");
+            emitln!(w, "f.name = {}", quoted(name));
+            emitln!(w, "ops.append(({}, f))", quoted(name));
+            emitln!(w, "dressed.append({})", quoted(name));
             Ok(())
         }
         Feature::LinearPattern {
@@ -851,9 +884,7 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
             emitln!(w, "ops.append(({}, f))", quoted(name));
             Ok(())
         }
-        Feature::Fillet { .. } | Feature::Import { .. } => {
-            Err(Unemittable::new(f.name(), "the word is not written yet"))
-        }
+        Feature::Import { .. } => Err(Unemittable::new(f.name(), "the word is not written yet")),
     }
 }
 
@@ -943,6 +974,8 @@ for name, f in ops:
         R("topo.history", "none")
         TOPO(name, root.bRepBodies.item(0))
     R(f"feature.{name}.bodies", root.bRepBodies.count)
+    if name in dressed:
+        R(f"feature.{name}.dress", 1)
     R(f"feature.{name}.health", int(f.healthState))
     R(f"feature.{name}.message", f.errorOrWarningMessage)
     if root.bRepBodies.count:
@@ -981,6 +1014,7 @@ pub fn body_script(b: &Body, out: &Path) -> Result<String, Unemittable> {
     emitln!(script, "V = adsk.core.ValueInput.createByReal");
     emitln!(script, "V3 = adsk.core.Vector3D.create");
     emitln!(script, "datums = []");
+    emitln!(script, "dressed = []");
     emitln!(
         script,
         "design.designType = adsk.fusion.DesignTypes.ParametricDesignType"
@@ -1468,6 +1502,51 @@ mod tests {
         // the profiles drop the disc that fills a hole
         let w = ring(&[((0.0, 0.0), 60.0), ((0.0, 0.0), 21.0)]).unwrap();
         assert!(w.contains("if not l.isOuter"), "{w}");
+    }
+
+    /// A fillet is a chamfer's twin: edges named on the step before it, in
+    /// Fusion's fillet with a radius, and marked as a dress-up so the report
+    /// says so; a base that is not the step before is refused by name.
+    #[test]
+    fn a_fillet_names_its_edges_on_the_step_before_it_and_says_it_dresses() {
+        let body = |base: &str| Body {
+            name: "Part".to_owned(),
+            sketches: Vec::new(),
+            features: vec![
+                Feature::Pad {
+                    name: "block".to_owned(),
+                    sketch: 0,
+                    length: Mm(10.0),
+                },
+                Feature::Fillet {
+                    name: "corners".to_owned(),
+                    base: base.to_owned(),
+                    edges: vec!["Edge2".to_owned(), "Edge4".to_owned()],
+                    radius: Mm(5.0),
+                },
+            ],
+            datums: Vec::new(),
+            bodies: Vec::new(),
+            drawing: cad_lower::api::drawing::Drawing::default(),
+            in_full: Vec::new(),
+            valid_of: Vec::new(),
+        };
+        let emitted = |base: &str| {
+            let b = body(base);
+            let mut w = String::new();
+            emit_feature(&mut w, &b, &b.features[1]).map(|()| w)
+        };
+        let w = emitted("block").unwrap();
+        assert!(
+            w.contains("edges.item(1)") && w.contains("edges.item(3)"),
+            "{w}"
+        );
+        assert!(
+            w.contains("i.addConstantRadiusEdgeSet(c, V(0.5), False)"),
+            "{w}"
+        );
+        assert!(w.contains("dressed.append(\"corners\")"), "{w}");
+        assert_eq!(emitted("older").unwrap_err().object(), "corners");
     }
 
     fn chamfer(base: &str, edge: &str) -> Vec<Feature> {
