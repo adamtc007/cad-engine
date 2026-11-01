@@ -83,6 +83,8 @@ pub cad_board::api::assembly::MateRefusal::BeltOpen::b: alloc::string::String
 pub cad_board::api::assembly::MateRefusal::BeltOpen::row: &'static str
 pub cad_board::api::assembly::MateRefusal::Inconsistent
 pub cad_board::api::assembly::MateRefusal::Inconsistent::why: alloc::string::String
+pub cad_board::api::assembly::MateRefusal::Joint
+pub cad_board::api::assembly::MateRefusal::Joint::why: alloc::string::String
 pub cad_board::api::assembly::MateRefusal::Kinds
 pub cad_board::api::assembly::MateRefusal::Kinds::a: cad_board::api::assembly::InterfaceKind
 pub cad_board::api::assembly::MateRefusal::Kinds::b: cad_board::api::assembly::InterfaceKind

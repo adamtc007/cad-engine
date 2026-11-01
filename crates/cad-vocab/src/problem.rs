@@ -472,6 +472,7 @@ pub(crate) fn mate_problem(what: String, refusal: &MateRefusal) -> ProblemKind {
             MateRefusal::Kinds { .. } | MateRefusal::NotPressed { .. } => "C0066",
             MateRefusal::Nominal { .. } | MateRefusal::Taper { .. } => "C0067",
             MateRefusal::Layout { .. } => "C0068",
+            MateRefusal::Joint { .. } => "C0095",
             MateRefusal::OverConstrained { .. } => "C0069",
             MateRefusal::Unsolved { .. } => "C0071",
             MateRefusal::PlacedTwice { .. } => "C0072",

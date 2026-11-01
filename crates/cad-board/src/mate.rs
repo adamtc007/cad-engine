@@ -212,6 +212,10 @@ pub enum MateRefusal {
         expected: String,
         found: String,
     },
+    /// A bolt layout tapped, mated to one cleared, whose holes are not the thread's
+    /// (T5.5, the joint rule): the tap drill is the major less the pitch, the
+    /// clearance one of ISO 273's three series for the major.
+    Joint { why: String },
     /// The mates would take an instance below no freedom (the ledger, Law 9).
     OverConstrained { instance: String, why: String },
     /// A belt between two instances not joined already by other mates or
@@ -274,6 +278,7 @@ impl MateRefusal {
                 "a {} needs {expected} on both: one has {found}",
                 mating.name()
             ),
+            MateRefusal::Joint { why } => format!("the bolted joint is not the bolt's: {why}"),
             MateRefusal::OverConstrained { instance, why } => {
                 format!("over-constrained, `{instance}` below 0: {why}")
             }
@@ -437,6 +442,7 @@ impl Mate {
                         found: layout_text(q),
                     });
                 }
+                joint(x, y)?;
                 None
             }
             Mating::Tapers => {
@@ -573,6 +579,67 @@ impl Mate {
     }
 }
 
+/// ISO 273's clearance holes for a bolt of major diameter `major` (mm): fine,
+/// medium, coarse. The majors it holds are the coarse metric sizes M3 to M20;
+/// any other is open (an explicit gap), not wrong.
+fn clearance_series(major: f64) -> Option<[f64; 3]> {
+    const SERIES: [(f64, [f64; 3]); 9] = [
+        (3.0, [3.2, 3.4, 3.6]),
+        (4.0, [4.3, 4.5, 4.8]),
+        (5.0, [5.3, 5.5, 5.8]),
+        (6.0, [6.4, 6.6, 7.0]),
+        (8.0, [8.4, 9.0, 10.0]),
+        (10.0, [10.5, 11.0, 12.0]),
+        (12.0, [13.0, 13.5, 14.5]),
+        (16.0, [17.0, 17.5, 18.5]),
+        (20.0, [21.0, 22.0, 24.0]),
+    ];
+    SERIES
+        .iter()
+        .find(|(m, _)| near(*m, major))
+        .map(|(_, s)| *s)
+}
+
+/// A bolt layout tapped, mated to one that is not: the tapped holes are the
+/// thread's tap drill (the major less the pitch), the other's the clearance of one
+/// of ISO 273's series for the major. What a layout has not declared (a nominal,
+/// a thread) is not held against it.
+fn joint(x: &PartInterface, y: &PartInterface) -> Result<(), MateRefusal> {
+    let (tapped, cleared) = match (x.thread, y.thread) {
+        (Some(_), None) => (x, y),
+        (None, Some(_)) => (y, x),
+        (Some(_), Some(_)) | (None, None) => return Ok(()),
+    };
+    let Some(thread) = tapped.thread else {
+        return Ok(());
+    };
+    let drill = thread.major() - thread.pitch();
+    if let Some(d) = tapped.nominal
+        && !near(d, drill)
+    {
+        return Err(MateRefusal::Joint {
+            why: format!(
+                "{} is tapped with a Ø{drill} drill (its major less its pitch), the holes are Ø{d}",
+                thread.designation()
+            ),
+        });
+    }
+    if let (Some(d), Some(series)) = (cleared.nominal, clearance_series(thread.major()))
+        && !series.iter().any(|c| near(*c, d))
+    {
+        return Err(MateRefusal::Joint {
+            why: format!(
+                "{} clears in Ø{} (fine), Ø{} (medium) or Ø{} (coarse) by ISO 273, the holes are Ø{d}",
+                thread.designation(),
+                series[0],
+                series[1],
+                series[2]
+            ),
+        });
+    }
+    Ok(())
+}
+
 /// A journal in a bore, both threaded: their thread, which must be one; one
 /// or neither threaded, none (a thread may pass through a plain bore).
 fn threads(journal: &PartInterface, bore: &PartInterface) -> Result<Option<Thread>, MateRefusal> {
@@ -687,6 +754,49 @@ mod tests {
             layout: None,
             geometry: None,
         }
+    }
+
+    fn bolts(nominal: f64, thread: Option<&str>) -> PartInterface {
+        PartInterface {
+            nominal: Some(nominal),
+            thread: thread.map(|t| Thread::parse(t).unwrap()),
+            layout: Some(Layout::Circle {
+                count: 4,
+                pcd: 50.0,
+                at: None,
+            }),
+            ..offer(InterfaceKind::BoltCircle, None, None)
+        }
+    }
+
+    /// The joint rule (T5.5, R5): the tapped holes are the tap drill, the cleared
+    /// holes a clearance of ISO 273 for the thread's major. The pair that is both
+    /// is mated; one drilled to either size wrong is refused, the thread named.
+    #[test]
+    fn a_tapped_layout_and_a_cleared_one_make_the_joint_of_their_bolt() {
+        let mate = |a: PartInterface, b: PartInterface| Mate::new("joint", end(0, a), end(1, b));
+        assert!(mate(bolts(5.0, Some("M6x1")), bolts(6.6, None)).is_ok());
+        assert!(mate(bolts(6.4, None), bolts(5.0, Some("M6x1"))).is_ok());
+        // M10x1.5, tapped Ø8.5 and cleared Ø11: the toolroom's
+        assert!(mate(bolts(8.5, Some("M10x1.5")), bolts(11.0, None)).is_ok());
+        // the tap drill wrong
+        let why = |r: Result<Mate, MateRefusal>| match r {
+            Err(MateRefusal::Joint { why }) => why,
+            other => panic!("{other:?}"),
+        };
+        assert!(
+            why(mate(bolts(5.5, Some("M6x1")), bolts(6.6, None)))
+                .contains("tapped with a Ø5 drill")
+        );
+        // the clearance none of the series
+        assert!(why(mate(bolts(5.0, Some("M6x1")), bolts(6.5, None))).contains("ISO 273"));
+        // a thread the table does not hold is open, and so is a layout with no nominal
+        assert!(mate(bolts(12.0, Some("M14x2")), bolts(9.9, None)).is_ok());
+        let open = PartInterface {
+            nominal: None,
+            ..bolts(0.0, None)
+        };
+        assert!(mate(bolts(5.0, Some("M6x1")), open).is_ok());
     }
 
     fn end(i: usize, o: PartInterface) -> MateEnd {

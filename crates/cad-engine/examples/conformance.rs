@@ -22,6 +22,13 @@
 //!                                   and was the machine quiet (load average)?
 //!     ... --gui                     and draw SVG and PDF with the GUI renderer
 //!     ... --only NAME               the one example (compare and repeat only)
+//!     ... --substrate fusion        build on Fusion (T5.5), live: `CAD_FUSION=1`, the
+//!                                   add-in up; both corpora, one facts file for the
+//!                                   kernel, `conformance/fusion-<version>.facts`, the
+//!                                   toolroom's examples under `toolroom-lathe/`. A Fusion
+//!                                   version with no facts file is refused; `--record` adopts it.
+//!                                   Each build writes a `seconds` fact: informational,
+//!                                   recorded and never compared.
 //!
 //! By default nothing is drawn by the GUI renderer and the SVG and PDF a design
 //! asks for are left out: the claim is over the headless artefacts (FCStd,
@@ -51,6 +58,7 @@ use cad_engine::api::{
     conformance::{conformance_facts, differences, read_facts},
     outcome::Status,
 };
+use cad_fusion::api::{FusionKernel, Worker, port_file};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
@@ -98,6 +106,32 @@ fn examples(dir: &str) -> Vec<(String, PathBuf)> {
         .collect();
     out.sort();
     out
+}
+
+/// The Fusion the add-in is in, asked of it: the version a facts file is named by.
+fn fusion_version() -> Result<String, String> {
+    if std::env::var("CAD_FUSION").as_deref() != Ok("1") {
+        return Err("CAD_FUSION is not 1".to_owned());
+    }
+    let reply = Worker::new(port_file())
+        .send(
+            "print('RESULT kernel.version=' + app.version, flush=True)",
+            std::time::Duration::from_secs(60),
+        )
+        .map_err(|e| format!("Fusion is not reachable: {e}"))?;
+    reply
+        .results()
+        .get("kernel.version")
+        .cloned()
+        .ok_or_else(|| "Fusion did not say its version".to_owned())
+}
+
+/// The toolroom corpus's directory name, by its corpus name.
+fn other_dir(corpus: &str) -> &'static str {
+    match corpus {
+        "toolroom" => "toolroom-lathe",
+        _ => "examples",
+    }
 }
 
 fn status(s: Status) -> &'static str {
@@ -157,6 +191,33 @@ fn main() {
     let baseline = value("--baseline").unwrap_or_else(|| "1.1.4".to_owned());
     let work = root().join("target/conformance");
     let which = value("--corpus");
+    let fusion = match value("--substrate").as_deref() {
+        None => None,
+        Some("fusion") => Some(fusion_version().unwrap_or_else(|why| {
+            eprintln!("conformance: --substrate fusion: {why}");
+            std::process::exit(2)
+        })),
+        Some(other) => {
+            eprintln!(
+                "conformance: --substrate names fusion; without it the first substrate runs, not {other}"
+            );
+            std::process::exit(2)
+        }
+    };
+    // Fusion's facts file is one for the kernel: a version it has no record of is
+    // refused, adopted by a recorded run (T5 standing ruling 3)
+    if let Some(v) = &fusion {
+        let known = root().join("conformance").join(format!("fusion-{v}.facts"));
+        if !flag("--record") && !known.is_file() {
+            eprintln!(
+                "conformance: Fusion {v} has no facts record ({}): refused. A new version is adopted by a recorded run: scripts/conformance.sh --substrate fusion --record",
+                known.display()
+            );
+            std::process::exit(2);
+        }
+    }
+    let mut together: Vec<String> = Vec::new();
+    let mut together_table = Vec::new();
     let mut failed = false;
     for (corpus, dir) in CORPORA
         .into_iter()
@@ -166,8 +227,9 @@ fn main() {
         let mut table = Vec::new();
         // the version from the substrate probe (cad-core-006 ruling 7): a run
         // whose builds all fail before the kernel reports still knows it
-        let version =
-            cad_freecad::api::kernel_version().unwrap_or_else(|_| String::from("unknown"));
+        let version = fusion.clone().unwrap_or_else(|| {
+            cad_freecad::api::kernel_version().unwrap_or_else(|_| String::from("unknown"))
+        });
         let mut header = String::new();
         let mut unstable = Vec::new();
         let mut timings = Vec::new();
@@ -190,12 +252,15 @@ fn main() {
                 .join(k.to_string());
                 let _ = std::fs::remove_dir_all(&out);
                 let started = std::time::Instant::now();
-                let o = if gui {
+                let o = if fusion.is_some() {
+                    build_file_with(&path, &FusionKernel::new(Worker::new(port_file())), &out)
+                } else if gui {
                     build_file_with(&path, &Persistent::new(), &out)
                 } else {
                     build_file_with(&path, &Persistent::undrawn(), &out)
                 };
-                timings.push((name.clone(), started.elapsed()));
+                let took = started.elapsed();
+                timings.push((name.clone(), took));
                 // the run's own report: its status and every failure in full
                 let mut run = format!("status {}\n", status(o.status()));
                 for f in o.failures() {
@@ -231,7 +296,14 @@ fn main() {
                         }
                     );
                 }
-                let b = conformance_facts(&o, &out);
+                let mut b = conformance_facts(&o, &out);
+                if fusion.is_some() {
+                    // the wall time of the build, the script sent to the report read:
+                    // informational, never pinned (T5.5)
+                    b.facts
+                        .insert("seconds".to_owned(), format!("{:.1}", took.as_secs_f64()));
+                    header = format!("Fusion {version}");
+                }
                 match &first {
                     None => {
                         table.push((name.clone(), b.predicted, b.settled, b.contradicted));
@@ -242,7 +314,7 @@ fn main() {
                             f.keys().chain(b.facts.keys()).collect();
                         let differs: Vec<String> = keys
                             .into_iter()
-                            .filter(|key| f.get(*key) != b.facts.get(*key))
+                            .filter(|key| *key != "seconds" && f.get(*key) != b.facts.get(*key))
                             .map(|key| {
                                 format!(
                                     "{key}: run 0 {:?}, run {k} {:?}",
@@ -288,6 +360,21 @@ fn main() {
                 println!("  unstable: {u}");
             }
             failed |= !unstable.is_empty();
+            continue;
+        }
+        if fusion.is_some() {
+            // Fusion keeps one facts file for both corpora: the toolroom's examples
+            // are named by their directory, `bed` being in both
+            let named = |n: &str| match corpus {
+                "t6" => n.to_owned(),
+                other => format!("{dir_name}/{n}", dir_name = other_dir(other)),
+            };
+            for l in &lines {
+                if let Some((n, rest)) = l.split_once('\t') {
+                    together.push(format!("{}\t{rest}", named(n)));
+                }
+            }
+            together_table.extend(table.iter().map(|(n, p, s, c)| (named(n), *p, *s, *c)));
             continue;
         }
         let facts_dir = root().join("conformance");
@@ -411,5 +498,117 @@ fn main() {
         );
         failed |= !differing.is_empty();
     }
+    if let Some(version) = &fusion
+        && repeat == 1
+    {
+        failed |= fusion_record_or_compare(
+            version,
+            &together,
+            &together_table,
+            flag("--record"),
+            which.is_none(),
+        );
+    }
     std::process::exit(i32::from(failed));
+}
+
+/// Fusion's facts file: recorded (`--record`, the whole corpora) or compared with
+/// the version's record. A comparison writes `target/conformance/fusion-<v>.md`;
+/// `seconds` is recorded and never compared. Returns whether any fact differs.
+fn fusion_record_or_compare(
+    version: &str,
+    lines: &[String],
+    table: &[(String, usize, usize, usize)],
+    record: bool,
+    whole: bool,
+) -> bool {
+    let facts_dir = root().join("conformance");
+    let path = facts_dir.join(format!("fusion-{version}.facts"));
+    if record {
+        assert!(whole, "--record records both corpora: no --corpus");
+        std::fs::create_dir_all(&facts_dir).expect("conformance/");
+        let mut all: BTreeMap<(String, String), String> = BTreeMap::new();
+        for l in lines {
+            let mut p = l.splitn(3, '\t');
+            if let (Some(e), Some(k), Some(v)) = (p.next(), p.next(), p.next()) {
+                all.insert((e.to_owned(), k.to_owned()), v.to_owned());
+            }
+        }
+        let mut text = format!(
+            "# conformance facts: every examples/*.cad and examples/toolroom-lathe/*.cad built on Fusion {version}\n# example\tkey\tvalue (scripts/conformance.sh --substrate fusion --record); `seconds` is informational, never compared\n"
+        );
+        for ((e, k), v) in &all {
+            writeln!(text, "{e}\t{k}\t{v}").unwrap();
+        }
+        std::fs::write(&path, text).expect("write the facts");
+        println!(
+            "conformance: recorded {} facts to {}",
+            all.len(),
+            path.display()
+        );
+        return false;
+    }
+    let base = read_facts(&std::fs::read_to_string(&path).unwrap_or_default());
+    let live: BTreeMap<String, BTreeMap<String, String>> =
+        lines.iter().fold(BTreeMap::new(), |mut m, l| {
+            let mut p = l.splitn(3, '\t');
+            if let (Some(e), Some(k), Some(v)) = (p.next(), p.next(), p.next()) {
+                m.entry(e.to_owned())
+                    .or_insert_with(BTreeMap::new)
+                    .insert(k.to_owned(), v.to_owned());
+            }
+            m
+        });
+    let mut report = format!(
+        "# Conformance on Fusion {version} against its record\n\n| Example | Predicted | Settled | Contradicted | Facts differing |\n| --- | --- | --- | --- | --- |\n"
+    );
+    let mut differing = Vec::new();
+    for (name, p, s, c) in table {
+        let d = differences(
+            &base,
+            name,
+            live.get(name).unwrap_or(&BTreeMap::new()),
+            true,
+        );
+        for x in d.iter().filter(|x| x.key != "seconds") {
+            differing.push(format!(
+                "| {name} | `{}` | {} | {} |",
+                x.key,
+                x.baseline
+                    .as_ref()
+                    .map_or("—".to_owned(), |v| format!("`{v}`")),
+                x.now.as_ref().map_or("—".to_owned(), |v| format!("`{v}`"))
+            ));
+        }
+        writeln!(
+            report,
+            "| {name} | {p} | {s} | {c} | {} |",
+            d.iter().filter(|x| x.key != "seconds").count()
+        )
+        .unwrap();
+    }
+    writeln!(report).unwrap();
+    if differing.is_empty() {
+        writeln!(report, "Every fact is the record's.").unwrap();
+    } else {
+        writeln!(
+            report,
+            "| Example | Fact | record | now |\n| --- | --- | --- | --- |"
+        )
+        .unwrap();
+        for d in &differing {
+            writeln!(report, "{d}").unwrap();
+        }
+    }
+    let work = root().join("target/conformance");
+    std::fs::create_dir_all(&work).expect("target/conformance");
+    let at = work.join(format!("fusion-{version}.md"));
+    std::fs::write(&at, &report).expect("write the report");
+    println!(
+        "conformance: fusion {version}: {} examples, {} facts differ; report {}",
+        table.len(),
+        differing.len(),
+        at.display()
+    );
+    !differing.is_empty()
 }
