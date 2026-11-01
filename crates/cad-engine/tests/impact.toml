@@ -5,46 +5,55 @@
 dir = "crates/board-core"
 pure = true
 dependents = ["cad-board"]
+dev_tests = []
 
 [crates."cad-board"]
 dir = "crates/cad-board"
 pure = true
 dependents = ["cad-engine", "cad-freecad", "cad-fusion", "cad-lower", "cad-mcp", "cad-vocab"]
+dev_tests = []
 
 [crates."cad-engine"]
 dir = "crates/cad-engine"
 pure = false
-dependents = ["cad-freecad", "cad-mcp"]
+dependents = ["cad-mcp"]
+dev_tests = ["cad-freecad/render"]
 
 [crates."cad-freecad"]
 dir = "crates/cad-freecad"
 pure = false
 dependents = ["cad-engine"]
+dev_tests = []
 
 [crates."cad-fusion"]
 dir = "crates/cad-fusion"
 pure = true
-dependents = ["cad-engine"]
+dependents = []
+dev_tests = ["cad-engine/fusion_loop"]
 
 [crates."cad-inspect"]
 dir = "crates/cad-inspect"
 pure = true
 dependents = ["cad-engine", "cad-fusion", "cad-mcp"]
+dev_tests = []
 
 [crates."cad-lower"]
 dir = "crates/cad-lower"
 pure = true
 dependents = ["cad-engine", "cad-freecad", "cad-fusion"]
+dev_tests = []
 
 [crates."cad-mcp"]
 dir = "crates/cad-mcp"
 pure = false
 dependents = []
+dev_tests = []
 
 [crates."cad-vocab"]
 dir = "crates/cad-vocab"
 pure = true
 dependents = ["cad-engine", "cad-freecad", "cad-fusion", "cad-lower", "cad-mcp"]
+dev_tests = []
 
 [tests."cad-engine/across_wall"]
 examples = []

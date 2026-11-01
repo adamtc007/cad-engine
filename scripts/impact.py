@@ -10,6 +10,10 @@
   data directory it reads);
 * for each workspace crate, whether it is pure (no FreeCAD) and its direct
   dependents (normal and dev edges, from `cargo metadata`).
+  A dependent that reaches the crate by a dev edge only, and whose integration tests are
+  the only files naming it, is listed by those tests (`dev_tests`): they run by name, not
+  the dependent's whole suite (cad-core-035-R5: an edit of cad-fusion's emitter ran all
+  of cad-engine, 692 s, for one test binary).
 
 A test names an example by a string literal (`"bed.cad"`, `include_str!` of a path,
 a design's `part \\"spindle.cad\\"` written inline), or, in a file that builds
@@ -76,14 +80,41 @@ def crates():
             break
         kernel |= more
     dir_of = {n: Path(p["manifest_path"]).parent.relative_to(ROOT).as_posix() for n, p in pkgs.items()}
-    return {
-        n: {
-            "dir": dir_of[n],
-            "pure": n not in kernel,
-            "dependents": sorted(m for m, ds in deps.items() if n in ds),
-        }
-        for n in sorted(pkgs)
-    }
+    out = {}
+    for n in sorted(pkgs):
+        whole, named = [], []
+        for m in sorted(m for m, ds in deps.items() if n in ds):
+            only = None if n in normal[m] or pure_of(kernel, m) else dev_tests(dir_of[m], n)
+            if only:
+                named += [f"{m}/{stem}" for stem in only]
+            else:
+                whole.append(m)
+        out[n] = {"dir": dir_of[n], "pure": n not in kernel, "dependents": whole, "dev_tests": named}
+    return out
+
+
+def pure_of(kernel, m):
+    """Whether `m` has no kernel test files to pick among: it runs whole."""
+    return m not in kernel
+
+
+def dev_tests(crate_dir, dep):
+    """The integration tests of the crate at `crate_dir` that name `dep`, when they are the
+    only files of the crate that do (it reaches `dep` by a dev edge, so no source or example
+    can without being a build error in a normal build; a unit test in source, or a test
+    module directory, still can): `None` where any other file names it, or none does."""
+    word = re.compile(rf"\b{re.escape(dep.replace('-', '_'))}\b")
+    root = ROOT / crate_dir
+    stems = set()
+    for f in sorted(root.rglob("*.rs")):
+        rel = f.relative_to(root)
+        if rel.parts[0] == "target" or not word.search(f.read_text()):
+            continue
+        if len(rel.parts) == 2 and rel.parts[0] == "tests":
+            stems.add(rel.stem)
+        else:
+            return None
+    return sorted(stems) or None
 
 
 def pulled(example, seen):
@@ -152,6 +183,8 @@ def generate():
             f'dir = "{c["dir"]}"',
             f'pure = {"true" if c["pure"] else "false"}',
             "dependents = [" + ", ".join(f'"{d}"' for d in c["dependents"]) + "]",
+            # dependents by a dev edge that only some of their test files name: those run by name
+            "dev_tests = [" + ", ".join(f'"{d}"' for d in c["dev_tests"]) + "]",
             "",
         ]
     for n, c in cs.items():
@@ -181,6 +214,9 @@ def reach(paths, m):
     def crate_touched(n):
         whole.add(n)
         whole.update(cs[n]["dependents"])
+        for key in cs[n].get("dev_tests", []):
+            crate, stem = key.split("/", 1)
+            picked.setdefault(crate, set()).add(stem)
 
     for p in paths:
         p = p.rstrip("/")
@@ -298,9 +334,16 @@ def self_test():
     r = reach(["crates/board-core/src/lib.rs"], m)
     expect("board-core (no dependencies): it and cad-board, its one direct dependent",
            r["crates"] == {"board-core", "cad-board"} and r["tests"] == {KERNEL_ROOT: {"rule8"}})
+    # cad-engine depends on cad-fusion by a dev edge, and only its fusion_loop test names it
+    # (cad-core-035-R5): an edit to cad-fusion's source runs that binary, not the crate.
     r = reach(["crates/cad-fusion/src/api.rs"], m)
-    expect("cad-fusion (no dependents): only it, and rule 8",
-           r["crates"] == {"cad-fusion"} and r["tests"] == {KERNEL_ROOT: {"rule8"}})
+    expect("cad-fusion (a dev edge from cad-engine): it, the one test that names it, and rule 8",
+           r["crates"] == {"cad-fusion"}
+           and r["tests"] == {KERNEL_ROOT: {"rule8"}, "cad-engine": {"fusion_loop"}})
+    expect("cad-fusion: cad-engine is no whole-crate dependent",
+           "cad-engine" not in m["crates"]["cad-fusion"]["dependents"])
+    expect("cad-lower (cad-engine uses it in source): cad-engine still runs whole",
+           "cad-engine" in reach(["crates/cad-lower/src/lib.rs"], m)["crates"])
     r = reach(["crates/cad-lower/src/lib.rs"], m)
     expect("cad-lower: it and its direct dependents, not their dependents (cad-mcp)",
            r["crates"] == {"cad-lower", *m["crates"]["cad-lower"]["dependents"]}
