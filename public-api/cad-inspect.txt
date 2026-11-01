@@ -70,8 +70,10 @@ pub cad_inspect::api::InspectFacts::counts: cad_inspect::api::CountFacts
 pub cad_inspect::api::InspectFacts::faces: alloc::vec::Vec<cad_inspect::api::FaceFacts>
 pub cad_inspect::api::InspectFacts::hash: alloc::string::String
 pub cad_inspect::api::InspectFacts::schema: alloc::string::String
+pub cad_inspect::api::InspectFacts::seam_ends: alloc::vec::Vec<[f64; 3]>
 pub cad_inspect::api::InspectFacts::seams: u32
 pub cad_inspect::api::InspectFacts::unmeasured: core::option::Option<alloc::string::String>
+pub cad_inspect::api::InspectFacts::vertices: alloc::vec::Vec<[f64; 3]>
 pub cad_inspect::api::InspectFacts::volume: core::option::Option<f64>
 impl core::clone::Clone for cad_inspect::api::InspectFacts
 pub fn cad_inspect::api::InspectFacts::clone(&self) -> Self

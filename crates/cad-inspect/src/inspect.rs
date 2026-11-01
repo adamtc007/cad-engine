@@ -85,6 +85,12 @@ pub struct InspectFacts {
     pub volume: Option<f64>,
     pub unmeasured: Option<String>,
     pub seams: u32,
+    /// Every vertex's point, rounded, in the file's order of ids.
+    pub vertices: Vec<[f64; 3]>,
+    /// The points a seam's two ends stand at: where a kernel that closes a
+    /// periodic face with a seam ends it, the vertices a seam-free B-rep may
+    /// not have (a seam ending inside an edge splits that edge there).
+    pub seam_ends: Vec<[f64; 3]>,
     pub hash: String,
 }
 
@@ -242,6 +248,7 @@ fn facts(model: &Model) -> Result<InspectFacts, InspectError> {
     let mut edges: BTreeSet<u64> = BTreeSet::new();
     let mut faces = Vec::new();
     let (mut loops, mut seams) = (0usize, 0usize);
+    let mut seam_edges: BTreeSet<u64> = BTreeSet::new();
     let mut bulging = false;
     for face in model.faces() {
         let mut own: BTreeSet<u64> = BTreeSet::new();
@@ -264,7 +271,14 @@ fn facts(model: &Model) -> Result<InspectFacts, InspectError> {
             }
         }
         used.sort_unstable();
-        seams = seams.saturating_add(used.windows(2).filter(|w| w.first() == w.get(1)).count());
+        for w in used.windows(2) {
+            if let (Some(a), Some(b)) = (w.first(), w.get(1))
+                && a == b
+            {
+                seams = seams.saturating_add(1);
+                seam_edges.insert(*a);
+            }
+        }
         let (kind, parameters) = kind_and_parameters(&face.surface, face.sense);
         bulging |= matches!(kind, FaceKind::Sphere | FaceKind::Torus | FaceKind::Other);
         // the identity: the kind, the parameters and the vertices, rounded
@@ -319,6 +333,18 @@ fn facts(model: &Model) -> Result<InspectFacts, InspectError> {
         volume,
         unmeasured,
         seams: count(seams, "seams")?,
+        vertices: vertices
+            .iter()
+            .filter_map(|v| model.vertices.get(v))
+            .map(|p| p.map(round9))
+            .collect(),
+        seam_ends: seam_edges
+            .iter()
+            .filter_map(|e| model.edges.get(e))
+            .flat_map(|e| [e.start, e.end])
+            .filter_map(|v| model.vertices.get(&v))
+            .map(|p| p.map(round9))
+            .collect(),
         hash,
     })
 }

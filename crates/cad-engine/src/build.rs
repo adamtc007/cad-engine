@@ -11,7 +11,7 @@ use cad_board::api::{
     drawing::{DimensionFact, DimensionId, ExportId, Exported, ViewId},
     ledger::KernelProfile,
     select::{Datum, DatumId, RefId, Resolution, shapes_read},
-    shape::Topology,
+    shape::{Curve, Shape, Topology},
 };
 use cad_lower::api::kernel::{
     Frame, NOT_EMITTED, Report as KernelReport, RunError, counts, datum_frame, dimension_value,
@@ -626,6 +626,7 @@ fn step_agrees(
     profile: KernelProfile,
     report: &KernelReport,
     name: &str,
+    shape: impl FnOnce() -> Shape,
 ) -> Result<(), String> {
     let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
     let i = cad_inspect::api::inspect(&text).map_err(|e| e.to_string())?;
@@ -636,14 +637,15 @@ fn step_agrees(
     };
     let e = brep.euler;
     // a seam that ends inside an edge splits it there in the STEP, a vertex and an
-    // edge more that the B-rep has not: at most the seam's two ends each (measured on
-    // Fusion 2706.1.17, cad-core-035-R12); V − E is unmoved, so the genus is
+    // edge more that the B-rep has not (measured on Fusion 2706.1.17, cad-core-035-R12);
+    // V − E is unmoved, so the genus is. Read from the geometry (cad-core-036): each
+    // STEP vertex the B-rep lacks must be a seam's end and lie inside a B-rep edge
     let splits = match profile {
         KernelProfile::Occt => 0,
-        KernelProfile::Unseamed => c.vertices.saturating_sub(e.vertices),
+        KernelProfile::Unseamed if c.vertices == e.vertices => 0,
+        KernelProfile::Unseamed => split_edges(&i, &shape())?,
     };
-    let same = splits <= seams.saturating_mul(2)
-        && c.vertices == e.vertices.saturating_add(splits)
+    let same = c.vertices == e.vertices.saturating_add(splits)
         && c.faces == e.faces
         && c.shells == e.shells
         && c.solids == brep.solids
@@ -662,6 +664,72 @@ fn step_agrees(
         return Err(format!("volume: B-rep {v}, STEP {s}"));
     }
     Ok(())
+}
+
+/// How near two points are to be one, in mm.
+const POINT_TOL: f64 = 1e-6;
+
+fn near(a: [f64; 3], b: [f64; 3]) -> bool {
+    a.iter().zip(&b).all(|(x, y)| (x - y).abs() <= POINT_TOL)
+}
+
+/// Whether `p` lies strictly inside the edge's curve, clear of its ends.
+fn inside(p: [f64; 3], curve: &Curve) -> bool {
+    let d = |a: [f64; 3], b: [f64; 3]| [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    match curve {
+        Curve::Line { from, to } => {
+            let (u, v) = (d(*to, *from), d(p, *from));
+            let len2 = dot(u, u);
+            let t = if len2 > 0.0 {
+                dot(u, v) / len2
+            } else {
+                return false;
+            };
+            let off = d(v, [u[0] * t, u[1] * t, u[2] * t]);
+            dot(off, off).sqrt() <= POINT_TOL
+                && t > 0.0
+                && t < 1.0
+                && !near(p, *from)
+                && !near(p, *to)
+        }
+        Curve::Circle {
+            centre,
+            axis,
+            radius,
+        } => {
+            let v = d(p, *centre);
+            let n = dot(*axis, *axis).sqrt();
+            n > 0.0
+                && (dot(v, *axis) / n).abs() <= POINT_TOL
+                && (dot(v, v).sqrt() - radius).abs() <= POINT_TOL
+        }
+        Curve::Other => false,
+    }
+}
+
+/// The edges of the B-rep a STEP splits at a seam's end: each vertex the STEP has
+/// and the B-rep lacks must be where a seam ends and inside one of the B-rep's
+/// edges. A vertex that is neither is a contradiction, named.
+fn split_edges(i: &cad_inspect::api::InspectFacts, shape: &Shape) -> Result<u32, String> {
+    let mut splits = 0u32;
+    for p in &i.vertices {
+        if shape.vertices.iter().any(|v| near(v.point, *p)) {
+            continue;
+        }
+        if !i.seam_ends.iter().any(|s| near(*s, *p)) {
+            return Err(format!(
+                "STEP vertex {p:?} is neither the B-rep's nor a seam's end"
+            ));
+        }
+        if !shape.edges.iter().any(|e| inside(*p, &e.curve)) {
+            return Err(format!(
+                "STEP vertex {p:?} ends a seam inside no edge of the B-rep"
+            ));
+        }
+        splits = splits.saturating_add(1);
+    }
+    Ok(splits)
 }
 
 /// Write out the sheets the board asks for, and say what each came to. DXF
@@ -1276,7 +1344,14 @@ pub(crate) fn rounds(
         for (label, f) in labels.iter().zip(&body.features) {
             if let (Some(file), Some(brep)) =
                 (kernel.step_file(out_dir, f.name()), built.get(label))
-                && let Err(why) = step_agrees(&file, *brep, kernel.profile(), &report, f.name())
+                && let Err(why) =
+                    step_agrees(&file, *brep, kernel.profile(), &report, f.name(), || {
+                        let one = [((*label).to_owned(), f.name().to_owned())];
+                        topology(&report, &one)
+                            .shape(label)
+                            .cloned()
+                            .unwrap_or_default()
+                    })
             {
                 failures.push(Failure::StepContradicts {
                     feature: (*label).to_owned(),
@@ -1708,30 +1783,87 @@ mod tests {
         };
         let report = KernelReport::default();
         let unseamed = KernelProfile::Unseamed;
-        for (file, brep, wrong) in [
+        let x = [1.0, 0.0, 0.0];
+        // the B-rep as the STEP says it with the given vertices left out, and the
+        // edge each seam end splits
+        let brep_of = |file: &str, out: &[[f64; 3]], edge: Curve| {
+            let text = std::fs::read_to_string(fixture(file)).unwrap();
+            let i = cad_inspect::api::inspect(&text).unwrap();
+            let mut shape = Shape::default();
+            for (n, p) in i
+                .vertices
+                .iter()
+                .filter(|p| !out.iter().any(|o| near(*o, **p)))
+                .enumerate()
+            {
+                shape.vertices.push(cad_board::api::shape::VertexInfo {
+                    name: cad_board::api::shape::ElementName::new(format!("Vertex{n}")),
+                    point: *p,
+                });
+            }
+            shape.edges.push(cad_board::api::shape::EdgeInfo {
+                name: cad_board::api::shape::ElementName::new("Edge1"),
+                curve: edge,
+                faces: Vec::new(),
+                origin: cad_board::api::shape::Origin::Lateral,
+            });
+            shape
+        };
+        let split_end = [60.0, 120.0, 150.0];
+        let key_end = [24.0, -5.0, 0.0];
+        // a vertex the B-rep lacks that is not where a seam ends
+        let not_an_end = [[20.0, 70.0, 70.0], [1.0, -2.0, 3.0]];
+        for (file, brep, one_short, end, edge, other) in [
             (
                 "fusion-split.step",
                 facts(17, 25, 10, 12, 1),
-                facts(17, 26, 10, 12, 1),
+                facts(16, 24, 10, 12, 1),
+                split_end,
+                Curve::Circle {
+                    centre: [60.0, 120.0, 130.0],
+                    axis: x,
+                    radius: 20.0,
+                },
+                not_an_end[0],
             ),
             (
                 "fusion-key-pad.step",
                 facts(27, 31, 25, 44, 0),
-                facts(27, 30, 25, 44, 0),
+                facts(26, 30, 25, 44, 0),
+                key_end,
+                Curve::Circle {
+                    centre: [24.0, 0.0, 0.0],
+                    axis: x,
+                    radius: 5.0,
+                },
+                not_an_end[1],
             ),
         ] {
             let at = fixture(file);
+            let shape = brep_of(file, &[end], edge);
             assert_eq!(
-                step_agrees(&at, brep, unseamed, &report, "x"),
+                step_agrees(&at, brep, unseamed, &report, "x", || shape.clone()),
                 Ok(()),
                 "{file}"
             );
+            // the counts alone allowed it; the geometry does not: the second vertex
+            // the B-rep lacks is not a seam's end
+            let short = brep_of(file, &[end, other], edge);
+            let why = step_agrees(&at, one_short, unseamed, &report, "x", || short.clone());
             assert!(
-                step_agrees(&at, wrong, unseamed, &report, "x").is_err(),
+                why.is_err_and(|w| w.contains("neither the B-rep's nor a seam's end")),
                 "{file}"
             );
+            // a seam end in no edge of the B-rep
+            let bare = Shape {
+                edges: Vec::new(),
+                ..shape.clone()
+            };
+            assert!(step_agrees(&at, brep, unseamed, &report, "x", || bare.clone()).is_err());
             // OCCT's STEP is its own B-rep: the seam and the split are both in it
-            assert!(step_agrees(&at, brep, KernelProfile::Occt, &report, "x").is_err());
+            assert!(
+                step_agrees(&at, brep, KernelProfile::Occt, &report, "x", Shape::default).is_err()
+            );
         }
     }
 
