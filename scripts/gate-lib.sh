@@ -17,7 +17,8 @@ run_cache_salt_files() {
   { find crates/cad-lower/src -type f ! -name kernel.rs ! -name counts.rs ! -name topology.rs
     printf '%s\n' crates/cad-freecad/src/{emit,run,worker,substrate}.rs
     find crates/cad-vocab/src/pack -name '*.dsl' -type f
-    find substrate -maxdepth 1 -type f; } | LC_ALL=C sort
+    # a Fusion profile row is a fact about that kernel, not an input to the OCCT build (T5 rulings on cad-core-035-R6, OQ2)
+    find substrate -maxdepth 1 -type f ! -name '*.profile' ! -name 'fusion-*' ! -name .DS_Store; } | LC_ALL=C sort
 }
 # The store's prune (cad-te-001 OQ3, T6.6): a run unhit for `days` (a hit touches it), then all
 # but the newest `keep`, each with the files it kept beside it.
