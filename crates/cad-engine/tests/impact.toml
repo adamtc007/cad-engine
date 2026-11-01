@@ -279,6 +279,10 @@ files = []
 examples = ["plate.cad"]
 files = []
 
+[tests."cad-engine/profile_census"]
+examples = []
+files = []
+
 [tests."cad-engine/realised"]
 examples = ["fixture-plate.cad", "plate.cad", "shop.cad"]
 files = []
@@ -300,6 +304,10 @@ examples = ["shop.cad", "spindle-housing-dressed.cad", "spindle-housing.cad"]
 files = []
 
 [tests."cad-engine/sections"]
+examples = []
+files = []
+
+[tests."cad-engine/shared_facts"]
 examples = []
 files = []
 

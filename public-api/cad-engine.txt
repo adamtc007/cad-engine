@@ -42,7 +42,9 @@ pub fn cad_engine::api::conformance::FactDifferenceFacts::eq(&self, &Self) -> bo
 impl core::fmt::Debug for cad_engine::api::conformance::FactDifferenceFacts
 pub fn cad_engine::api::conformance::FactDifferenceFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub fn cad_engine::api::conformance::conformance_facts(&cad_engine::api::outcome::Outcome, &std::path::Path) -> cad_engine::api::conformance::ConformanceFacts
+pub fn cad_engine::api::conformance::conformance_facts_on(cad_board::delta::KernelProfile, &cad_engine::api::outcome::Outcome, &std::path::Path) -> cad_engine::api::conformance::ConformanceFacts
 pub fn cad_engine::api::conformance::differences(&alloc::collections::btree::map::BTreeMap<(alloc::string::String, alloc::string::String), alloc::string::String>, &str, &alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>, bool) -> alloc::vec::Vec<cad_engine::api::conformance::FactDifferenceFacts>
+pub fn cad_engine::api::conformance::fusion_record(&std::path::Path, &str, bool) -> core::result::Result<std::path::PathBuf, alloc::string::String>
 pub fn cad_engine::api::conformance::normalised_document(&std::path::Path) -> core::result::Result<alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>, core::io::error::Error>
 pub fn cad_engine::api::conformance::read_facts(&str) -> alloc::collections::btree::map::BTreeMap<(alloc::string::String, alloc::string::String), alloc::string::String>
 pub mod cad_engine::api::outcome

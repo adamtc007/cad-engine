@@ -306,6 +306,20 @@ pub(crate) fn build(
         match read(rep.board(), &asm, &report) {
             Ok((instances, mut assembly)) => {
                 assembly.frames = rep.frames().to_vec();
+                // the STEP a kernel wrote of the whole document, read by cad-inspect, is
+                // held to the volume it reported (T5.5)
+                if let Some(file) = kernel.step_file(out_dir, &asm.name).filter(|f| f.is_file())
+                    && let Err(why) = step_holds_assembly(
+                        &file,
+                        &instances.iter().map(|i| i.volume).collect::<Vec<_>>(),
+                    )
+                {
+                    let f = Failure::StepContradicts {
+                        feature: asm.name.clone(),
+                        why,
+                    };
+                    return failed(rep, vec![f], rounds);
+                }
                 let k = facts_of(&instances, &assembly, &report);
                 // each travel's two ends (M4): the board swept there, built
                 // under a document of its own (the nominal's is the one the
@@ -1480,4 +1494,69 @@ pub(crate) fn outside_the_project(base: &Path, part: &Path) -> Option<String> {
             root.display()
         )
     })
+}
+
+/// How near an assembly's STEP volume is to its instances' reported ones, in mm³
+/// (the report gives four places over each instance, summed).
+const STEP_VOLUME_TOL: f64 = 1e-2;
+
+/// The assembly's document as a STEP, read by cad-inspect, the kernel-neutral
+/// reader: a solid at least for each instance (a sub-assembly stands as its
+/// parts), and their volumes summing to the volumes the kernel reported of the
+/// instances. A volume cad-inspect cannot compute (a bulging face) is not compared.
+fn step_holds_assembly(file: &Path, instances: &[Option<f64>]) -> Result<(), String> {
+    let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
+    let solids = cad_inspect::api::inspect_solids(&text).map_err(|e| e.to_string())?;
+    if solids.len() < instances.len() {
+        return Err(format!(
+            "the STEP holds {} solids, the assembly {} instances",
+            solids.len(),
+            instances.len()
+        ));
+    }
+    let theirs: Option<Vec<f64>> = solids.iter().map(|(_, i)| i.volume).collect();
+    let ours: Option<Vec<f64>> = instances.iter().copied().collect();
+    if let (Some(theirs), Some(ours)) = (theirs, ours) {
+        let (step, kernel): (f64, f64) = (theirs.iter().sum(), ours.iter().sum());
+        if (step - kernel).abs() > STEP_VOLUME_TOL {
+            return Err(format!(
+                "volume: the kernel's {kernel:.4}, the STEP's {step:.4}"
+            ));
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod step_tests {
+    use super::step_holds_assembly;
+    use std::path::Path;
+
+    /// A Fusion STEP of one solid, 44800.6194 mm³ (cad-inspect's fixture).
+    fn pad() -> std::path::PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../cad-inspect/tests/fixtures/fusion-key-pad.step")
+    }
+
+    #[test]
+    fn a_step_of_the_instances_volume_holds() {
+        assert!(step_holds_assembly(&pad(), &[Some(44800.6194)]).is_ok());
+    }
+
+    #[test]
+    fn a_step_of_another_volume_is_a_contradiction() {
+        let why = step_holds_assembly(&pad(), &[Some(44000.0)]).unwrap_err();
+        assert!(why.starts_with("volume:"), "{why}");
+    }
+
+    #[test]
+    fn a_step_with_fewer_solids_than_instances_is_a_contradiction() {
+        let why = step_holds_assembly(&pad(), &[Some(1.0), Some(2.0)]).unwrap_err();
+        assert!(why.contains("1 solids, the assembly 2 instances"), "{why}");
+    }
+
+    #[test]
+    fn a_volume_the_kernel_did_not_report_is_not_compared() {
+        assert!(step_holds_assembly(&pad(), &[None]).is_ok());
+    }
 }

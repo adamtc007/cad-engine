@@ -53,9 +53,10 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
+use cad_board::api::ledger::KernelProfile;
 use cad_engine::api::{
     build::{Persistent, build_file_with},
-    conformance::{conformance_facts, differences, read_facts},
+    conformance::{conformance_facts_on, differences, fusion_record, read_facts},
     outcome::Status,
 };
 use cad_fusion::api::{FusionKernel, Worker, port_file};
@@ -206,15 +207,11 @@ fn main() {
     };
     // Fusion's facts file is one for the kernel: a version it has no record of is
     // refused, adopted by a recorded run (T5 standing ruling 3)
-    if let Some(v) = &fusion {
-        let known = root().join("conformance").join(format!("fusion-{v}.facts"));
-        if !flag("--record") && !known.is_file() {
-            eprintln!(
-                "conformance: Fusion {v} has no facts record ({}): refused. A new version is adopted by a recorded run: scripts/conformance.sh --substrate fusion --record",
-                known.display()
-            );
-            std::process::exit(2);
-        }
+    if let Some(v) = &fusion
+        && let Err(why) = fusion_record(&root().join("conformance"), v, flag("--record"))
+    {
+        eprintln!("conformance: {why}");
+        std::process::exit(2);
     }
     let mut together: Vec<String> = Vec::new();
     let mut together_table = Vec::new();
@@ -296,7 +293,15 @@ fn main() {
                         }
                     );
                 }
-                let mut b = conformance_facts(&o, &out);
+                let mut b = conformance_facts_on(
+                    if fusion.is_some() {
+                        KernelProfile::Unseamed
+                    } else {
+                        KernelProfile::Occt
+                    },
+                    &o,
+                    &out,
+                );
                 if fusion.is_some() {
                     // the wall time of the build, the script sent to the report read:
                     // informational, never pinned (T5.5)

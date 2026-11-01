@@ -272,6 +272,18 @@ pub(crate) fn assembly_script(
             ),
         );
     }
+    // the top document's bodies as a STEP, for the loop to read through cad-inspect
+    // (a sub-assembly is inside its parent's, so it writes none)
+    push_line(s, format_args!("if not globals().get(\"PFX\"):"));
+    push_line(s, format_args!("    t0 = time.perf_counter()"));
+    push_line(
+        s,
+        format_args!(
+            "    R(\"assembly.step_written\", design.exportManager.execute(design.exportManager.createSTEPExportOptions(f\"{{OUT}}/{}.step\", root)))",
+            a.name.replace(['\\', '"', '{', '}'], "_")
+        ),
+    );
+    push_line(s, format_args!("    LAP(\"step\", t0)"));
     // interference: the volume two placed shapes have in common, for each pair
     // the board could not hold apart by their boxes, and how far apart they are
     for (x, y) in a

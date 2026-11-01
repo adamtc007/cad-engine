@@ -11,11 +11,11 @@
 //! and ids masked. Each is compared as a digest.
 
 use crate::outcome::{Failure, Outcome, Source, Status};
-use cad_board::api::{assembly::PartSource, board::PartId, core::Ops};
+use cad_board::api::{assembly::PartSource, board::PartId, core::Ops, ledger::KernelProfile};
 use cad_inspect::api::InspectFacts;
 use cad_lower::api::lower::object_name;
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// The facts of one build, by key, and how its features went: a *Facts
@@ -649,7 +649,13 @@ fn tally<'a>(kinds: impl Iterator<Item = &'a str>) -> String {
 /// own report (`agrees`: `yes`, or `no:` and each fact that differs). A
 /// torus or a sphere is `other` beside the report, which names only
 /// planes, cylinders and cones.
-fn inspected(key: &str, i: &InspectFacts, said: &Reported, f: &mut BTreeMap<String, String>) {
+fn inspected(
+    profile: KernelProfile,
+    key: &str,
+    i: &InspectFacts,
+    said: &Reported,
+    f: &mut BTreeMap<String, String>,
+) {
     let c = i.counts;
     let genus = c.genus.map_or_else(|| "?".to_owned(), |g| g.to_string());
     f.insert(
@@ -674,17 +680,24 @@ fn inspected(key: &str, i: &InspectFacts, said: &Reported, f: &mut BTreeMap<Stri
     let mut differ = Vec::new();
     if let Some(k) = said.counts {
         let e = k.euler;
-        let same = (
-            e.vertices,
-            e.edges,
-            e.faces,
-            e.loops,
-            e.shells,
-            Some(e.genus),
-            k.solids,
-        ) == (
-            c.vertices, c.edges, c.faces, c.loops, c.shells, c.genus, c.solids,
-        );
+        // a profile without seams leaves them out of the B-rep and the STEP writes
+        // them, each a loop fewer and an edge more, a seam ending inside an edge a
+        // vertex and an edge more besides (the loop reads that from the geometry)
+        let seams = match profile {
+            KernelProfile::Occt => 0,
+            KernelProfile::Unseamed => i.seams,
+        };
+        let splits = match profile {
+            KernelProfile::Occt => 0,
+            KernelProfile::Unseamed => c.vertices.saturating_sub(e.vertices),
+        };
+        let same = c.vertices == e.vertices.saturating_add(splits)
+            && c.edges == e.edges.saturating_add(seams).saturating_add(splits)
+            && c.faces == e.faces
+            && c.loops.saturating_add(seams) == e.loops
+            && c.shells == e.shells
+            && c.genus == Some(e.genus)
+            && c.solids == k.solids;
         if !same {
             differ.push(format!(
                 "counts: the report's ({},{},{},{},{},{}) solids {}",
@@ -729,6 +742,7 @@ fn inspected(key: &str, i: &InspectFacts, said: &Reported, f: &mut BTreeMap<Stri
 /// holds for it. A file not read is `key.refused`; a step it holds no solid
 /// of, `key.step.<label>.missing`.
 fn inspect_file(
+    profile: KernelProfile,
     key: &str,
     step: &Path,
     body: &Reported,
@@ -745,9 +759,24 @@ fn inspect_file(
             return;
         }
     };
+    // a kernel that writes a file a step (`<step>.step`, one solid) is read by it
+    let dir = step.parent().unwrap_or(Path::new("."));
+    let own = |label: &str| {
+        std::fs::read_to_string(dir.join(format!("{}.step", object_name(label))))
+            .ok()
+            .and_then(|t| cad_inspect::api::inspect(&t).ok())
+    };
+    let alone: BTreeMap<&str, InspectFacts> = steps
+        .iter()
+        .filter_map(|(l, _)| own(l).map(|i| (*l, i)))
+        .collect();
     let of = |label: &str| {
         let name = object_name(label);
-        solids.iter().find(|(n, _)| *n == name).map(|(_, i)| i)
+        solids
+            .iter()
+            .find(|(n, _)| *n == name)
+            .map(|(_, i)| i)
+            .or_else(|| alone.get(label))
     };
     // the tip: the last step's solid; where the build holds no step (it
     // failed), the file's last
@@ -756,7 +785,7 @@ fn inspect_file(
         None => solids.last().map(|(_, i)| i),
     };
     if let Some(i) = tip {
-        inspected(key, i, body, f);
+        inspected(profile, key, i, body, f);
         f.insert(
             format!("{key}.bbox"),
             i.bounds.map_or_else(
@@ -776,7 +805,7 @@ fn inspect_file(
     for (label, said) in steps {
         let at = format!("{key}.step.{label}");
         match of(label) {
-            Some(i) => inspected(&at, i, said, f),
+            Some(i) => inspected(profile, &at, i, said, f),
             None => {
                 f.insert(format!("{at}.missing"), "no solid of its name".to_owned());
             }
@@ -803,7 +832,12 @@ fn kinds_of(o: &Outcome, label: &str) -> Option<Vec<&'static str>> {
 /// Each STEP file the build exported read by cad-inspect: a part's
 /// `Part.step` (`inspect.*`), and an assembly's, each made part's in its
 /// own directory (`inspect.<dir>.*`), each against what the kernel reported.
-fn inspect_facts(o: &Outcome, out: &Path, f: &mut BTreeMap<String, String>) {
+fn inspect_facts(
+    profile: KernelProfile,
+    o: &Outcome,
+    out: &Path,
+    f: &mut BTreeMap<String, String>,
+) {
     let steps: Vec<(&str, Reported)> = o
         .features()
         .iter()
@@ -820,6 +854,7 @@ fn inspect_facts(o: &Outcome, out: &Path, f: &mut BTreeMap<String, String>) {
         .collect();
     let tip = o.features().last();
     inspect_file(
+        profile,
         "inspect",
         &out.join("Part.step"),
         &Reported {
@@ -859,6 +894,7 @@ fn inspect_facts(o: &Outcome, out: &Path, f: &mut BTreeMap<String, String>) {
             })
             .collect();
         inspect_file(
+            profile,
             &format!("inspect.{dir}"),
             &out.join(&dir).join("Part.step"),
             &Reported {
@@ -916,6 +952,13 @@ fn output_facts(o: &Outcome, out: &Path, f: &mut BTreeMap<String, String>) {
 /// ledgers and interference; the kernel and rehearsal budgets; the documents
 /// normalised and the exports, each as a digest.
 pub fn conformance_facts(o: &Outcome, out: &Path) -> ConformanceFacts {
+    conformance_facts_on(KernelProfile::Occt, o, out)
+}
+
+/// As [`conformance_facts`], the STEP files the kernel wrote read against its
+/// B-rep on the profile it reports: under [`KernelProfile::Unseamed`] a STEP's
+/// seams are the difference and not a disagreement (T5.5).
+pub fn conformance_facts_on(profile: KernelProfile, o: &Outcome, out: &Path) -> ConformanceFacts {
     let mut f = BTreeMap::new();
     f.insert("status".to_owned(), status(o.status()).to_owned());
     let (predicted, settled, contradicted) = feature_facts(o, &mut f);
@@ -923,7 +966,7 @@ pub fn conformance_facts(o: &Outcome, out: &Path) -> ConformanceFacts {
     assembly_facts(o, &mut f);
     budget_facts(o, &mut f);
     output_facts(o, out, &mut f);
-    inspect_facts(o, out, &mut f);
+    inspect_facts(profile, o, out, &mut f);
     // a design of alternatives (`variant`, T7.2): each variant's facts under
     // its name, built where it was, its bill named by it
     let (mut predicted, mut settled, mut contradicted) = (predicted, settled, contradicted);
@@ -935,7 +978,7 @@ pub fn conformance_facts(o: &Outcome, out: &Path) -> ConformanceFacts {
         );
     }
     for (name, v) in o.variants() {
-        let vf = conformance_facts(v, &out.join(format!("variant-{name}")));
+        let vf = conformance_facts_on(profile, v, &out.join(format!("variant-{name}")));
         for (k, value) in vf.facts {
             f.insert(format!("variant.{name}.{k}"), value);
         }
@@ -957,6 +1000,21 @@ pub fn conformance_facts(o: &Outcome, out: &Path) -> ConformanceFacts {
         predicted,
         settled,
         contradicted,
+    }
+}
+
+/// The facts record of a Fusion version, `fusion-<version>.facts` in `dir`: a
+/// version with none is refused, and is adopted by a recorded run, named, never
+/// by drift (T5 standing ruling 3; V&S "Substrate change detection").
+pub fn fusion_record(dir: &Path, version: &str, record: bool) -> Result<PathBuf, String> {
+    let at = dir.join(format!("fusion-{version}.facts"));
+    if record || at.is_file() {
+        Ok(at)
+    } else {
+        Err(format!(
+            "Fusion {version} has no facts record ({}): refused. A new version is adopted by a recorded run: scripts/conformance.sh --substrate fusion --record",
+            at.display()
+        ))
     }
 }
 
@@ -1090,5 +1148,46 @@ mod tests {
             }]
         );
         assert_eq!(differences(&baseline, "plate", &facts, true).len(), 2);
+    }
+}
+
+#[cfg(test)]
+mod fusion_record_tests {
+    use super::fusion_record;
+
+    fn dir(name: &str) -> std::path::PathBuf {
+        let d =
+            std::env::temp_dir().join(format!("cad-fusion-record-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn a_version_with_a_record_is_read() {
+        let d = dir("known");
+        std::fs::write(d.join("fusion-2706.1.17.facts"), "").unwrap();
+        assert_eq!(
+            fusion_record(&d, "2706.1.17", false).unwrap(),
+            d.join("fusion-2706.1.17.facts")
+        );
+    }
+
+    #[test]
+    fn a_version_with_none_is_refused_and_named() {
+        let d = dir("unknown");
+        std::fs::write(d.join("fusion-2706.1.17.facts"), "").unwrap();
+        let why = fusion_record(&d, "2707.0.1", false).unwrap_err();
+        assert!(why.contains("Fusion 2707.0.1 has no facts record"), "{why}");
+        assert!(why.contains("--record"), "{why}");
+    }
+
+    #[test]
+    fn a_recorded_run_adopts_a_new_version() {
+        let d = dir("adopt");
+        assert_eq!(
+            fusion_record(&d, "2707.0.1", true).unwrap(),
+            d.join("fusion-2707.0.1.facts")
+        );
     }
 }
