@@ -645,6 +645,161 @@ fn a_ring_on_its_own_designs() {
     }
 }
 
+/// A face's rounded centre and whether it is carved, sorted.
+fn marks(s: &Shape) -> Vec<String> {
+    let mut m: Vec<String> = s
+        .faces
+        .iter()
+        .map(|f| {
+            let c = f.centre;
+            let n = |v: f64| (v * 100.0).round() / 100.0 + 0.0;
+            format!("{:?},{:?},{:?} {}", n(c[0]), n(c[1]), n(c[2]), f.carved)
+        })
+        .collect();
+    m.sort();
+    m
+}
+
+/// A fillet on a housing: the four corners of the block rounded (a cylinder
+/// segment each) after the bore and the holes, and the bore's rim chamfered.
+/// Each step on its row, every step predicted, the marks the ones OCCT's
+/// history gives.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_fillet_on_a_housing() {
+    if reachable() {
+        let design = "spindle-housing-interfaces";
+        let o = built(design);
+        for step in ["block", "bored", "holes", "corners", "lead-in"] {
+            let s = o.features().iter().find(|f| f.label == step).unwrap();
+            assert_eq!(format!("{:?}", s.source), "Predicted", "{step}");
+        }
+        let occt = build_file(
+            &root().join(format!("examples/{design}.cad")),
+            &root().join("target/fusion-out/loop/housing-interfaces-occt"),
+        );
+        assert_eq!(occt.status(), Status::Built, "{:?}", occt.failures());
+        for step in ["block", "bored", "holes", "corners", "lead-in"] {
+            let (ours, theirs) = (
+                o.shapes().unwrap().shape(step).unwrap(),
+                occt.shapes().unwrap().shape(step),
+            );
+            let Some(theirs) = theirs else { continue };
+            eprintln!("fillet: {step} marks {:?}", marks(ours));
+            eprintln!("fillet: {step} OCCT marks {:?}", marks(theirs));
+            assert_eq!(marks(ours), marks(theirs), "{step}");
+        }
+        on_the_table(
+            &o,
+            design,
+            &[
+                ("block", "pad", "rectangle"),
+                ("bored", "pocket through", "circle"),
+                ("holes", "pocket through", "four circles"),
+                ("corners", "fillet", "the block's four vertical edges"),
+                ("lead-in", "chamfer", "the bore's rim"),
+            ],
+            "cad-core-035-R10",
+        );
+    }
+}
+
+/// A concave round adds material: a rectangular pocket in a block, the edges
+/// of its floor rounded. The rounds are made by a dress-up and carved, as
+/// OCCT's history marks them, though the step did not cut (the volume rose
+/// across it); with the sign taken from the volume alone they read as not
+/// carved. OCCT does not mark the floor the round touched, where Fusion's
+/// derivation keeps the mark the cut gave it: the history's gap, as the quill's.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_concave_round_is_carved_though_it_adds_material() {
+    if reachable() {
+        const SOURCE: &str = "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nfootprint 60 mm pad :as block\nxy sketch cavity :at 60 mm\n  30 mm 20 mm at 60 mm 40 mm rect\nend-sketch\ncavity 30 mm to-depth pocket :as cut\ncut floor-of edges-of horizontal 3 mm fillet :as inner-round\n";
+        let kernel = FusionKernel::new(Worker::new(port_file()));
+        let ours = build_with(
+            SOURCE,
+            &kernel,
+            &root().join("target/fusion-out/loop/concave"),
+        );
+        let theirs = cad_engine::api::build::build(
+            SOURCE,
+            &root().join("target/fusion-out/loop/concave-occt"),
+        );
+        assert_eq!(ours.status(), Status::Built, "{:?}", ours.failures());
+        let volume = |o: &Outcome, step: &str| {
+            let s = o.shapes().unwrap().shape(step).unwrap();
+            s.faces.len()
+        };
+        eprintln!(
+            "concave: faces {} / {}",
+            volume(&ours, "inner-round"),
+            volume(&theirs, "inner-round")
+        );
+        let rounds = |o: &Outcome| -> Vec<bool> {
+            o.shapes()
+                .unwrap()
+                .shape("inner-round")
+                .unwrap()
+                .faces
+                .iter()
+                .filter(|f| matches!(f.surface, Surface::Cylinder { .. }))
+                .map(|f| f.carved)
+                .collect()
+        };
+        eprintln!(
+            "concave: rounds Fusion {:?}, OCCT {:?}",
+            rounds(&ours),
+            rounds(&theirs)
+        );
+        assert_eq!(rounds(&ours), vec![true; 4]);
+        assert_eq!(rounds(&theirs), vec![true; 4]);
+        // the floor: Fusion keeps the cut's mark, OCCT's history loses it
+        let floor = |o: &Outcome| {
+            marks(o.shapes().unwrap().shape("inner-round").unwrap())
+                .into_iter()
+                .filter(|m| m.starts_with("60.0,40.0,30.0"))
+                .collect::<Vec<_>>()
+        };
+        eprintln!(
+            "concave: floor Fusion {:?}, OCCT {:?}",
+            floor(&ours),
+            floor(&theirs)
+        );
+        assert_eq!(floor(&ours), vec!["60.0,40.0,30.0 true".to_owned()]);
+        assert_eq!(floor(&theirs), vec!["60.0,40.0,30.0 false".to_owned()]);
+    }
+}
+
+/// A cut whose wall is flush with a face of the block (a notch in a corner,
+/// its two walls on the block's side faces): the wall is that face, not a new
+/// one, on both kernels, and keeps that face's mark.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_cut_wall_flush_with_a_face_is_that_face() {
+    if reachable() {
+        const SOURCE: &str = "xy sketch footprint :at 0 mm\n  origin 120 mm 80 mm rect\nend-sketch\nfootprint 60 mm pad :as block\nxy sketch notch :at 60 mm\n  0 mm 0 mm at 30 mm 20 mm rect\nend-sketch\nnotch 30 mm to-depth pocket :as cut\n";
+        let kernel = FusionKernel::new(Worker::new(port_file()));
+        let ours = build_with(
+            SOURCE,
+            &kernel,
+            &root().join("target/fusion-out/loop/notch"),
+        );
+        let theirs = cad_engine::api::build::build(
+            SOURCE,
+            &root().join("target/fusion-out/loop/notch-occt"),
+        );
+        assert_eq!(ours.status(), Status::Built, "{:?}", ours.failures());
+        let (a, b) = (
+            marks(ours.shapes().unwrap().shape("cut").unwrap()),
+            marks(theirs.shapes().unwrap().shape("cut").unwrap()),
+        );
+        eprintln!("notch: {a:?}");
+        assert_eq!(a, b);
+        assert_eq!(a.len(), 9, "the two flush walls are the block's own faces");
+        assert_eq!(a.iter().filter(|m| m.ends_with("true")).count(), 3);
+    }
+}
+
 /// A kernel that keeps the body it was last run on, to run it again.
 struct Keeping {
     kernel: FusionKernel,
