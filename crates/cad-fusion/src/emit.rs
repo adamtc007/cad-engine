@@ -734,11 +734,25 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
             name,
             sketch,
             about,
+        }
+        | Feature::Groove {
+            name,
+            sketch,
+            about,
         } => {
             let sk = sketch_of(*sketch)?;
+            let groove = matches!(f, Feature::Groove { .. });
             // a turned body is the first of the history; a revolution onto one is not measured
-            if b.features.first().is_none_or(|first| first.name() != name) {
-                return Err(Unemittable::new(name, "a revolution onto a body"));
+            let first = b.features.first().is_some_and(|first| first.name() == name);
+            if groove == first {
+                return Err(Unemittable::new(
+                    name,
+                    if groove {
+                        "a groove with no body to cut"
+                    } else {
+                        "a revolution onto a body"
+                    },
+                ));
             }
             // about the sketch's own horizontal or vertical axis, which must be a world axis
             let direction = match about {
@@ -758,8 +772,16 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
             axis_along(w, along, sk.frame.origin);
             emitln!(
                 w,
-                "i = root.features.revolveFeatures.createInput(PROFILES(sketches[{sketch}]), ax, adsk.fusion.FeatureOperations.NewBodyFeatureOperation)"
+                "i = root.features.revolveFeatures.createInput(PROFILES(sketches[{sketch}]), ax, adsk.fusion.FeatureOperations.{})",
+                if groove {
+                    "CutFeatureOperation"
+                } else {
+                    "NewBodyFeatureOperation"
+                }
             );
+            if groove {
+                participant(w);
+            }
             emitln!(
                 w,
                 "i.setAngleExtent(False, adsk.core.ValueInput.createByString(\"360 deg\"))"
@@ -769,7 +791,7 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
             emitln!(w, "ops.append(({}, f))", quoted(name));
             Ok(())
         }
-        Feature::Fillet { .. } | Feature::Groove { .. } | Feature::Import { .. } => {
+        Feature::Fillet { .. } | Feature::Import { .. } => {
             Err(Unemittable::new(f.name(), "the word is not written yet"))
         }
     }
@@ -1235,6 +1257,54 @@ mod tests {
             ..at
         };
         assert_eq!(written(skew, polar(360.0)).unwrap_err().object(), "ring");
+    }
+
+    /// A groove is the revolve's cut: the same axis, the cut operation, the
+    /// body named; with no body before it, refused by name.
+    #[test]
+    fn a_groove_is_a_revolution_cut_from_the_body_before_it() {
+        let (mut b, _) = patterned(
+            Placement::xy(Mm(0.0)),
+            Feature::Pad {
+                name: "unused".to_owned(),
+                sketch: 0,
+                length: Mm(1.0),
+            },
+        );
+        let turn = |name: &str| (name.to_owned(), 0, Along::X);
+        let (rev, groove) = (turn("shaft"), turn("relief"));
+        b.features = vec![
+            Feature::Revolution {
+                name: rev.0,
+                sketch: rev.1,
+                about: rev.2,
+            },
+            Feature::Groove {
+                name: groove.0,
+                sketch: groove.1,
+                about: groove.2,
+            },
+        ];
+        let mut w = String::new();
+        emit_feature(&mut w, &b, &b.features[1]).unwrap();
+        assert!(
+            w.contains("revolveFeatures.createInput(PROFILES(sketches[0]), ax, adsk.fusion.FeatureOperations.CutFeatureOperation)"),
+            "{w}"
+        );
+        assert!(
+            w.contains("i.participantBodies = [root.bRepBodies.item(0)]"),
+            "{w}"
+        );
+        assert!(w.contains("f.name = \"relief\""), "{w}");
+        // and the revolution first is still a new body, with no participants
+        let mut w = String::new();
+        emit_feature(&mut w, &b, &b.features[0]).unwrap();
+        assert!(w.contains("NewBodyFeatureOperation"), "{w}");
+        assert!(!w.contains("participantBodies"), "{w}");
+        // a groove with nothing before it has no body to cut
+        b.features.remove(0);
+        let e = emit_feature(&mut String::new(), &b, &b.features[0]).unwrap_err();
+        assert_eq!(e.object(), "relief");
     }
 
     fn chamfer(base: &str, edge: &str) -> Vec<Feature> {

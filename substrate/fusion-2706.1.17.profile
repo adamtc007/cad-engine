@@ -40,5 +40,8 @@ spigot-cap	cap	revolve	profile of shoulders and journals, bored	(6,6,6,12,1,1)	(
 taper-shaft	shaft	revolve	profile of a taper between journals	(4,4,5,8,1,0)	(4,7,5,5,1,0)	(0,-3,0,+3,0,0)	cad-core-035-R6
 feed-leadscrew	leadscrew	revolve	profile of shoulders and journals	(8,8,9,16,1,0)	(8,12,9,12,1,0)	(0,-4,0,+4,0,0)	cad-core-035-R6
 feed-leadscrew	flatted	pocket to depth	rectangle on the plane a journal touches	(10,12,10,16,1,0)	(10,15,10,13,1,0)	(0,-3,0,+3,0,0)	cad-core-035-R6
+tailstock-quill	quill	revolve	profile of a barrel	(2,2,3,4,1,0)	(2,3,3,3,1,0)	(0,-1,0,+1,0,0)	cad-core-035-R7
+tailstock-quill	bored	groove	profile from the axis: socket cone, drift, thread bore	(8,8,8,16,1,1)	(8,12,8,12,1,1)	(0,-4,0,+4,0,0)	cad-core-035-R7
+tailstock-quill	keyed	pocket blind	rectangle across the barrel	(16,20,13,22,1,1)	(16,24,13,18,1,1)	(0,-4,0,+4,0,0)	cad-core-035-R7
 # note: sketch.<object>.solve reads 0 where Fusion accepted every constraint the script added (it gives no solver code and raises on one it refuses). It says less than a solver's return, and is not improved (T5 rulings on cad-core-034-R6, ruling 2).
 # note: feature.<object>.valid is isSolid and every shell closed; dof is not printed, Fusion gives no number.

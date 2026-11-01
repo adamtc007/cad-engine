@@ -345,6 +345,101 @@ fn a_revolve_on_its_own_design() {
     }
 }
 
+/// A groove on its own design: the quill's bores (a socket's cone, a drift, a
+/// thread's bore, turned out of the barrel from the axis) as a revolve cut, Fusion
+/// and OCCT counting the same volume; the board holds no prediction for the
+/// bore on either kernel (settled on both), and the cut's marks from the shapes
+/// before and after are OCCT's history-derived ones, face by face.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_groove_on_its_own_design() {
+    if reachable() {
+        let o = built("tailstock-quill");
+        let occt = build_file(
+            &root().join("examples/tailstock-quill.cad"),
+            &root().join("target/fusion-out/loop/tailstock-quill-occt"),
+        );
+        assert_eq!(occt.status(), Status::Built, "{:?}", occt.failures());
+        let source = |o: &Outcome, l: &str| {
+            format!(
+                "{:?}",
+                o.features().iter().find(|f| f.label == l).unwrap().source
+            )
+        };
+        for step in ["quill", "bored", "keyed"] {
+            eprintln!(
+                "quill: {step} {} on Fusion, {} on OCCT",
+                source(&o, step),
+                source(&occt, step)
+            );
+            assert_eq!(source(&o, step), source(&occt, step), "{step}");
+        }
+        let marks = |s: &Shape| {
+            let mut m: Vec<String> = s
+                .faces
+                .iter()
+                .map(|f| {
+                    let c = f.centre;
+                    let n = |v: f64| (v * 100.0).round() / 100.0 + 0.0;
+                    format!("{:?},{:?},{:?} {}", n(c[0]), n(c[1]), n(c[2]), f.carved)
+                })
+                .collect();
+            m.sort();
+            m
+        };
+        let (ours, theirs) = (o.shapes().unwrap(), occt.shapes().unwrap());
+        for step in ["quill", "bored", "keyed"] {
+            let Some(theirs) = theirs.shape(step) else {
+                eprintln!("quill: OCCT reports {step} by counts only");
+                continue;
+            };
+            let ours = ours.shape(step).unwrap();
+            eprintln!("quill: {step} marks {:?}", marks(ours));
+            eprintln!("quill: {step} OCCT marks {:?}", marks(theirs));
+            if step == "quill" {
+                assert_eq!(marks(ours), marks(theirs), "{step}");
+                continue;
+            }
+            // every wall a cut made is carved by the shapes before and after: the bores'
+            // five (the socket's cone, the annulus where it ends, the drift, the annulus
+            // where the thread bore begins, the thread bore) and the keyway's five (floor,
+            // two sides, two ends). OCCT's history marks fewer (2 of the 5, and 6 of the 10:
+            // not the drift, the annuli or the keyway's floor): a gap in the history,
+            // not in the geometry, so its marks are held to be among Fusion's, no more.
+            let carved = |s: &Shape| -> Vec<String> {
+                marks(s)
+                    .into_iter()
+                    .filter(|m| m.ends_with("true"))
+                    .collect()
+            };
+            assert!(
+                carved(theirs).iter().all(|m| carved(ours).contains(m)),
+                "{step}"
+            );
+            let counts = (carved(ours).len(), carved(theirs).len());
+            assert_eq!(
+                counts,
+                if step == "bored" { (5, 2) } else { (10, 6) },
+                "{step}"
+            );
+        }
+        on_the_table(
+            &o,
+            "tailstock-quill",
+            &[
+                ("quill", "revolve", "profile of a barrel"),
+                (
+                    "bored",
+                    "groove",
+                    "profile from the axis: socket cone, drift, thread bore",
+                ),
+                ("keyed", "pocket blind", "rectangle across the barrel"),
+            ],
+            "cad-core-035-R7",
+        );
+    }
+}
+
 /// A kernel that keeps the body it was last run on, to run it again.
 struct Keeping {
     kernel: FusionKernel,
