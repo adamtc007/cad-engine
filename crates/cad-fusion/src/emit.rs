@@ -994,6 +994,41 @@ mod tests {
         );
     }
 
+    /// A grid of unlike counts: 3 along x, 40 apart, by 2 along y, 25 apart,
+    /// each row's count and spacing its own and not the other's (cad-core-035-R5,
+    /// deviation 4: a 2 x 2 grid cannot tell the rows apart).
+    #[test]
+    fn a_grid_of_three_by_two_keeps_each_rows_count_and_spacing() {
+        let grid = Feature::GridPattern {
+            name: "grid".to_owned(),
+            original: "hole".to_owned(),
+            direction: 0,
+            rows: vec![row(Along::X, 40.0, 3), row(Along::Y, 25.0, 2)],
+        };
+        let w = written(Placement::xy(Mm(30.0)), grid).unwrap();
+        assert!(
+            w.contains("createInput(c, root.xConstructionAxis, V(3.0), V(4.0), adsk.fusion.PatternDistanceType.SpacingPatternDistanceType)"),
+            "{w}"
+        );
+        assert!(
+            w.contains("i.setDirectionTwo(root.yConstructionAxis, V(2.0), V(2.5))"),
+            "{w}"
+        );
+        // the rows the other way about: y first, x second
+        let swapped = Feature::GridPattern {
+            name: "grid".to_owned(),
+            original: "hole".to_owned(),
+            direction: 0,
+            rows: vec![row(Along::Y, 25.0, 2), row(Along::X, 40.0, 3)],
+        };
+        let w = written(Placement::xy(Mm(30.0)), swapped).unwrap();
+        assert!(w.contains("root.yConstructionAxis, V(2.0), V(2.5)"), "{w}");
+        assert!(
+            w.contains("i.setDirectionTwo(root.xConstructionAxis, V(3.0), V(4.0))"),
+            "{w}"
+        );
+    }
+
     /// A polar pattern is about the sketch's normal through its origin, as the
     /// axis where two offset planes meet; over a full turn only.
     #[test]
