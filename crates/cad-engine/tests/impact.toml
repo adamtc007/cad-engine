@@ -28,8 +28,8 @@ dev_tests = []
 [crates."cad-fusion"]
 dir = "crates/cad-fusion"
 pure = true
-dependents = []
-dev_tests = ["cad-engine/fusion_loop"]
+dependents = ["cad-engine"]
+dev_tests = []
 
 [crates."cad-inspect"]
 dir = "crates/cad-inspect"
@@ -168,7 +168,7 @@ examples = []
 files = []
 
 [tests."cad-engine/fusion_loop"]
-examples = ["bearing-shell.cad", "bolted-base.cad", "bolted-cover.cad", "cube-drawing.cad", "datum-planes.cad", "drive-cap.cad", "drive-mount.cad", "drive-pulley.cad", "feed-leadscrew.cad", "headstock-housing.cad", "lead-in.cad", "motor-pulley.cad", "motor-rotor.cad", "motor-stator.cad", "motor.step", "nose-cap.cad", "plate.cad", "shop.cad", "spigot-cap-import.cad", "spigot-cap.cad", "spigot-cap.step", "spindle-housing-choice.cad", "spindle-housing-drawing.cad", "spindle-housing-dressed.cad", "spindle-housing-interfaces.cad", "spindle-housing-plugged.cad", "spindle-housing.cad", "spindle.cad", "tailstock-base.cad", "tailstock-body.cad", "tailstock-clamp.cad", "tailstock-quill.cad", "tailstock.cad", "taper-shaft.cad"]
+examples = ["bearing-cap.cad", "bearing-shell.cad", "bed.cad", "bolted-base.cad", "bolted-cover.cad", "carriage-cross-slide.cad", "carriage-saddle.cad", "carriage-tool-post.cad", "carriage.cad", "cube-drawing.cad", "datum-planes.cad", "drive-cap.cad", "drive-key.cad", "drive-mount.cad", "drive-pulley.cad", "drive.cad", "feed-bearing-block.cad", "feed-half-nut.cad", "feed-leadscrew.cad", "feed.cad", "headstock-housing.cad", "headstock-parts.cad", "headstock.cad", "lathe.cad", "lead-in.cad", "motor-pulley.cad", "motor-rotor.cad", "motor-stator.cad", "motor.cad", "motor.step", "nose-cap.cad", "plate.cad", "shop.cad", "spigot-cap-import.cad", "spigot-cap.cad", "spigot-cap.step", "spindle-housing-choice.cad", "spindle-housing-drawing.cad", "spindle-housing-dressed.cad", "spindle-housing-interfaces.cad", "spindle-housing-plugged.cad", "spindle-housing.cad", "spindle-in-shell.cad", "spindle.cad", "tailstock-base.cad", "tailstock-body.cad", "tailstock-clamp.cad", "tailstock-quill.cad", "tailstock.cad", "taper-shaft.cad"]
 files = []
 
 [tests."cad-engine/gate"]

@@ -1895,8 +1895,8 @@ fn a_seam_ending_in_an_edge_is_a_term() {
             ],
             "cad-core-035-R12",
         );
-        // the assemblies stop where T5.5 takes them, at the assembly's document,
-        // no longer at their part
+        // the assemblies that hold them are Built, now that the assembly's document
+        // is Fusion's (T5.5): the parts through their own scripts, no step contradicted
         for (dir, design) in [
             ("examples", "tailstock"),
             ("examples/toolroom-lathe", "qsm-cassette"),
@@ -1910,7 +1910,6 @@ fn a_seam_ending_in_an_edge_is_a_term() {
             );
             let why = format!("{:?}", o.failures());
             eprintln!("{design}: {:?} {why}", o.status());
-            assert!(why.contains("assembly's document"), "{design}: {why}");
             assert!(!why.contains("StepContradicts"), "{design}: {why}");
         }
     }
@@ -1960,6 +1959,118 @@ fn an_import_is_the_designs_own_body() {
             "carrier-motor",
             &[("stator", "import", "the file's first solid")],
             "cad-core-035-R12",
+        );
+    }
+}
+
+/// The smallest assembly that stopped at the assembly's document (T5.5 box 1):
+/// `spindle-in-shell`, two parts mated, the bearing shell grounded and the
+/// spindle placed by the board's solved mates. One Fusion document holds the
+/// two as occurrences; Built, the shell's and the spindle's volumes as OCCT's.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn the_smallest_assembly_is_one_document() {
+    if reachable() {
+        let kernel = FusionKernel::new(Worker::new(port_file()));
+        let o = build_file_with(
+            &root().join("examples/spindle-in-shell.cad"),
+            &kernel,
+            &root().join("target/fusion-out/loop/spindle-in-shell"),
+        );
+        eprintln!("spindle-in-shell: {:?} {:?}", o.status(), o.failures());
+        assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    }
+}
+
+/// The seventeen designs that stopped at the assembly's document (T5.4 exit
+/// census), by directory and conformance record.
+const ASSEMBLIES: [(&str, &str, &str); 17] = [
+    ("examples", "conformance/1.1.4.facts", "spindle-in-shell"),
+    ("examples", "conformance/1.1.4.facts", "headstock-parts"),
+    ("examples", "conformance/1.1.4.facts", "motor"),
+    ("examples", "conformance/1.1.4.facts", "headstock"),
+    ("examples", "conformance/1.1.4.facts", "tailstock"),
+    ("examples", "conformance/1.1.4.facts", "carriage"),
+    ("examples", "conformance/1.1.4.facts", "feed"),
+    ("examples", "conformance/1.1.4.facts", "drive"),
+    ("examples", "conformance/1.1.4.facts", "lathe"),
+    (
+        "examples/toolroom-lathe",
+        "conformance/1.1.4.toolroom.facts",
+        "bed",
+    ),
+    (
+        "examples/toolroom-lathe",
+        "conformance/1.1.4.toolroom.facts",
+        "qsm-gearbox",
+    ),
+    (
+        "examples/toolroom-lathe",
+        "conformance/1.1.4.toolroom.facts",
+        "qsm-cassette",
+    ),
+    (
+        "examples/toolroom-lathe",
+        "conformance/1.1.4.toolroom.facts",
+        "large-wheel-cassette",
+    ),
+    (
+        "examples/toolroom-lathe",
+        "conformance/1.1.4.toolroom.facts",
+        "small-tool-cassette",
+    ),
+    (
+        "examples/toolroom-lathe",
+        "conformance/1.1.4.toolroom.facts",
+        "powered-carrier",
+    ),
+    (
+        "examples/toolroom-lathe",
+        "conformance/1.1.4.toolroom.facts",
+        "toolroom-lathe",
+    ),
+    (
+        "examples/toolroom-lathe",
+        "conformance/1.1.4.toolroom.facts",
+        "toolroom-lathe-made",
+    ),
+];
+
+/// The census of the seventeen (T5.5 box 2): scratch, prints each design's status.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn the_seventeen_through_the_loop() {
+    if !reachable() {
+        return;
+    }
+    let only = std::env::var("CAD_ONLY").ok();
+    for (dir, facts, design) in ASSEMBLIES {
+        if only.as_deref().is_some_and(|o| o != design) {
+            continue;
+        }
+        let text = std::fs::read_to_string(root().join(facts)).unwrap();
+        let kernel = FusionKernel::new(Worker::new(port_file()));
+        let started = std::time::Instant::now();
+        let o = build_file_with(
+            &root().join(dir).join(format!("{design}.cad")),
+            &kernel,
+            &root().join("target/fusion-out/loop").join(design),
+        );
+        let line = text
+            .lines()
+            .find_map(|l| l.strip_prefix(&format!("{design}\tassembly\t")))
+            .unwrap_or_default();
+        let want = line
+            .split("volume ")
+            .nth(1)
+            .and_then(|v| v.split(',').next())
+            .unwrap_or("?");
+        let got = o.assembly().map(|a| a.volume);
+        eprintln!(
+            "CENSUS {design}: {:?} in {:.1}s; volume {got:?} OCCT {want}; {:?}",
+            o.status(),
+            started.elapsed().as_secs_f64(),
+            o.failures().iter().take(3).collect::<Vec<_>>()
         );
     }
 }

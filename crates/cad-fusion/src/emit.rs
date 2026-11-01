@@ -21,7 +21,7 @@ pub struct Unemittable {
 }
 
 impl Unemittable {
-    fn new(object: &str, why: impl Into<String>) -> Unemittable {
+    pub(crate) fn new(object: &str, why: impl Into<String>) -> Unemittable {
         Unemittable {
             object: object.to_owned(),
             why: why.into(),
@@ -101,6 +101,9 @@ fn push_line(w: &mut String, line: std::fmt::Arguments<'_>) {
     w.push('\n');
 }
 
+mod assembly;
+pub(crate) use assembly::assembly_script;
+
 /// Millimetres, the model's, in centimetres, Fusion API's.
 fn cm(mm: f64) -> f64 {
     mm / 10.0
@@ -112,7 +115,7 @@ fn point(p: (f64, f64)) -> String {
 }
 
 /// A Python string.
-fn quoted(text: &str) -> String {
+pub(crate) fn quoted(text: &str) -> String {
     serde_json::Value::String(text.to_owned()).to_string()
 }
 
@@ -1010,7 +1013,7 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
 /// is the reference's liveness at most and named so.
 const REPORT: &str = r#"
 def R(k, v):
-    print(f"RESULT {k}={v}", flush=True)
+    print(f"RESULT {globals().get('PFX', '')}{k}={v}", flush=True)
 def MM(p):
     return f"{p.x * 10.0!r},{p.y * 10.0!r},{p.z * 10.0!r}"
 def D(v):
@@ -1062,6 +1065,17 @@ def OUTLINE(f):
     tm = adsk.fusion.TemporaryBRepManager.get()
     wire = tm.createWireFromCurves([c.edge.geometry for c in outer.coEdges], False)[0]
     return tm.createFaceFromPlanarWires([wire]).faces.item(0).centroid
+def HALF(g, at):
+    # Fusion's half angle is unsigned; the board's is signed to the axis: positive
+    # where the radius grows along it, read at a point on the face
+    h = getattr(g, "halfAngle", 0.0)
+    if g.surfaceType != adsk.core.SurfaceTypes.ConeSurfaceType:
+        return h
+    o, a = g.origin, g.axis
+    v = o.vectorTo(at)
+    t = v.dotProduct(a)
+    r = max(v.length ** 2 - t * t, 0.0) ** 0.5
+    return h if (r - g.radius) * t >= 0.0 else -h
 def TOPO(key, b):
     ids = {f.tempId: i for i, f in enumerate(b.faces, 1)}
     zero = adsk.core.Point3D.create(0.0, 0.0, 0.0)
@@ -1073,7 +1087,7 @@ def TOPO(key, b):
         axis = g.normal if plane else getattr(g, "axis", n)
         c = f.centroid
         bb = f.boundingBox
-        R(f"topo.{key}.Face{i}", "|".join([KIND(g), D(n), MM(c), MM(OUTLINE(f)), repr(f.area * 100.0), D(axis), repr(getattr(g, "radius", 0.0) * 10.0), MM(getattr(g, "origin", zero)), MM(at), "", MM(bb.minPoint), MM(bb.maxPoint), repr(getattr(g, "halfAngle", 0.0)), ""]))
+        R(f"topo.{key}.Face{i}", "|".join([KIND(g), D(n), MM(c), MM(OUTLINE(f)), repr(f.area * 100.0), D(axis), repr(getattr(g, "radius", 0.0) * 10.0), MM(getattr(g, "origin", zero)), MM(at), "", MM(bb.minPoint), MM(bb.maxPoint), repr(HALF(g, at)), ""]))
     for i, e in enumerate(b.edges, 1):
         g = e.geometry
         t = g.curveType
@@ -1132,7 +1146,13 @@ pub fn body_script(b: &Body, out: &Path) -> Result<String, Unemittable> {
     }
     let mut w = String::new();
     let script = &mut w;
-    emitln!(script, "OUT = {}", quoted(&out.to_string_lossy()));
+    // an assembly runs this same script in a component of its own, its STEPs
+    // in a directory of its own (`OUT_AS`), its facts under a prefix (`PFX`)
+    emitln!(
+        script,
+        "OUT = globals().get(\"OUT_AS\") or {}",
+        quoted(&out.to_string_lossy())
+    );
     emitln!(script, "P = adsk.core.Point3D.create");
     emitln!(script, "V = adsk.core.ValueInput.createByReal");
     emitln!(script, "V3 = adsk.core.Vector3D.create");

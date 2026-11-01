@@ -51,7 +51,11 @@ fn the_pad_goes_along_the_sketch_normal_and_starts_the_body() {
     assert!(s.contains("NewBodyFeatureOperation"), "{s}");
     assert!(s.contains("i.setDistanceExtent(False, V(1.0))"), "{s}");
     assert!(s.contains("f.name = \"pad\""), "{s}");
-    assert!(s.contains("OUT = \"/out\""), "{s}");
+    // the directory its STEPs go in: its own, or the assembly's for it (`OUT_AS`)
+    assert!(
+        s.contains("OUT = globals().get(\"OUT_AS\") or \"/out\""),
+        "{s}"
+    );
     assert!(s.contains("{OUT}/Part.step"), "{s}");
 }
 

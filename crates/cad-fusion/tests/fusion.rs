@@ -19,8 +19,10 @@
 
 use cad_board::api::board::{Board, Facts};
 use cad_board::api::core::{Handle, Oracle, Order};
-use cad_fusion::api::{Fusion, Plan, Worker, port_file, sheets_not_emitted};
+use cad_fusion::api::{Fusion, FusionKernel, Plan, Worker, port_file, sheets_not_emitted};
 use cad_inspect::api::inspect;
+use cad_lower::api::assembly::{Assembly, Link, LinkTarget, PartDocument};
+use cad_lower::api::kernel::Kernel;
 use cad_lower::api::lower::lower;
 use cad_vocab::api::{check::check, lexicon::Lexicon, program::Item};
 use std::path::Path;
@@ -225,4 +227,71 @@ fn a_blind_circle() {
             false,
         );
     }
+}
+
+/// T5.5 box 1: a part in the assembly's document is built from its own program
+/// by the same script its own build sent, so its facts there are the facts it
+/// has alone: every key the part's run reported is reported again under the
+/// part's prefix with the same value, the STEP's paths and the version aside.
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_parts_facts_in_the_assembly_equal_its_facts_alone() {
+    if !reachable() {
+        return;
+    }
+    let source = std::fs::read_to_string("../../examples/plate.cad").unwrap();
+    let lexicon = Lexicon::base().unwrap();
+    let r = check(&source, &lexicon);
+    assert!(r.is_clean(), "{:?}", r.problems());
+    let body = lower(r.board(), r.program()).unwrap();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/fusion-out/in-assembly");
+    let _ = std::fs::remove_dir_all(&root);
+    let kernel = FusionKernel::new(Worker::new(port_file()));
+    // the part alone, in the directory its document is named in
+    let alone = kernel.run(&body, &root.join("plate")).unwrap();
+    let asm = Assembly {
+        name: "pair".to_owned(),
+        parts: vec![PartDocument {
+            document: "plate/Part.FCStd".to_owned(),
+            body: "Part".to_owned(),
+        }],
+        placeholders: Vec::new(),
+        links: vec![Link {
+            name: "plate_1".to_owned(),
+            instance: "plate-1".to_owned(),
+            target: LinkTarget::Part(0),
+            at: [30.0, 0.0, 0.0],
+            axis: [0.0, 0.0, 1.0],
+            angle: 90.0,
+        }],
+        asked: Vec::new(),
+        nested: Vec::new(),
+        drawing: Default::default(),
+    };
+    let together = kernel.run_assembly(&asm, &root).unwrap();
+    let mut compared = 0;
+    for (k, v) in &alone {
+        if k.starts_with("kernel.") || k.ends_with(".step_written") {
+            continue;
+        }
+        assert_eq!(together.get(&format!("part.0.{k}")), Some(v), "{k}");
+        compared += 1;
+    }
+    assert!(compared > 40, "{compared} facts compared");
+    // placed by the board's transform: the plate turned a quarter and moved
+    // 30 mm along x, so its box is the turned plate's
+    assert_eq!(
+        together.get("assembly.links").map(String::as_str),
+        Some("1")
+    );
+    assert_eq!(
+        together.get("link.plate_1.state").map(String::as_str),
+        Some("ok")
+    );
+    assert_eq!(
+        together.get("link.plate_1.volume"),
+        alone.get("body.volume")
+    );
+    eprintln!("plate_1 box {:?}", together.get("link.plate_1.bbox"));
+    eprintln!("plate alone {:?}", alone.get("body.bounds"));
 }

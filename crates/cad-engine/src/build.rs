@@ -708,28 +708,66 @@ fn inside(p: [f64; 3], curve: &Curve) -> bool {
     }
 }
 
-/// The edges of the B-rep a STEP splits at a seam's end: each vertex the STEP has
-/// and the B-rep lacks must be where a seam ends and inside one of the B-rep's
-/// edges. A vertex that is neither is a contradiction, named.
+/// Whether `p` is on the circle of `curve`.
+fn on_circle(p: [f64; 3], curve: &Curve) -> bool {
+    matches!(curve, Curve::Circle { .. }) && inside(p, curve)
+}
+
+/// How a STEP stands to the B-rep it was written of, at the vertices (cad-core-036):
+/// a vertex the STEP has and the B-rep lacks must be where a seam ends, and is
+/// either the B-rep's own vertex of a round edge moved to the seam (a closed edge's
+/// vertex sits where its seam starts, and the STEP writer seams it elsewhere:
+/// the pair is on one circle of the B-rep), or a vertex that splits a B-rep edge
+/// there, which the B-rep does not have. The splits are returned; a vertex of
+/// either that is none of these is a contradiction, named.
 fn split_edges(i: &cad_inspect::api::InspectFacts, shape: &Shape) -> Result<u32, String> {
-    let mut splits = 0u32;
-    for p in &i.vertices {
-        if shape.vertices.iter().any(|v| near(v.point, *p)) {
-            continue;
+    let lacking: Vec<[f64; 3]> = i
+        .vertices
+        .iter()
+        .copied()
+        .filter(|p| !shape.vertices.iter().any(|v| near(v.point, *p)))
+        .collect();
+    if let Some(p) = lacking
+        .iter()
+        .find(|p| !i.seam_ends.iter().any(|s| near(*s, **p)))
+    {
+        return Err(format!(
+            "STEP vertex {p:?} is neither the B-rep's nor a seam's end"
+        ));
+    }
+    let mut unplaced = lacking;
+    // the B-rep's vertices the STEP does not have: each moved to a seam end on its circle
+    for q in shape
+        .vertices
+        .iter()
+        .map(|v| v.point)
+        .filter(|q| !i.vertices.iter().any(|p| near(*p, *q)))
+    {
+        let moved = unplaced.iter().position(|p| {
+            shape
+                .edges
+                .iter()
+                .any(|e| on_circle(*p, &e.curve) && on_circle(q, &e.curve))
+        });
+        match moved {
+            Some(at) => {
+                unplaced.swap_remove(at);
+            }
+            None => {
+                return Err(format!(
+                    "B-rep vertex {q:?} is in the STEP neither where it is nor moved along its circle to a seam's end"
+                ));
+            }
         }
-        if !i.seam_ends.iter().any(|s| near(*s, *p)) {
-            return Err(format!(
-                "STEP vertex {p:?} is neither the B-rep's nor a seam's end"
-            ));
-        }
+    }
+    for p in &unplaced {
         if !shape.edges.iter().any(|e| inside(*p, &e.curve)) {
             return Err(format!(
                 "STEP vertex {p:?} ends a seam inside no edge of the B-rep"
             ));
         }
-        splits = splits.saturating_add(1);
     }
-    Ok(splits)
+    u32::try_from(unplaced.len()).map_err(|e| e.to_string())
 }
 
 /// Write out the sheets the board asks for, and say what each came to. DXF
@@ -1865,6 +1903,69 @@ mod tests {
                 step_agrees(&at, brep, KernelProfile::Occt, &report, "x", Shape::default).is_err()
             );
         }
+    }
+
+    /// A closed round edge's vertex sits where Parasolid made it and the STEP writer
+    /// seams the edge elsewhere: the B-rep's vertex and the STEP's are two points of
+    /// one circle, the STEP's a seam's end. Measured on `qsm-spindle` (the turned
+    /// profile's vertices at +y in the B-rep, at −y in the STEP). A B-rep vertex
+    /// moved off its circle is not that, and is a contradiction.
+    #[test]
+    fn a_vertex_moved_along_its_circle_to_the_seam_is_the_same_vertex() {
+        let at = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../cad-inspect/tests/fixtures/fusion-key-pad.step");
+        let text = std::fs::read_to_string(&at).unwrap();
+        let i = cad_inspect::api::inspect(&text).unwrap();
+        let split_end = [24.0, -5.0, 0.0];
+        // the turned body's end circles: radius 5 at x = 24 and at x = 0
+        let circles = [24.0, 0.0].map(|x| Curve::Circle {
+            centre: [x, 0.0, 0.0],
+            axis: [1.0, 0.0, 0.0],
+            radius: 5.0,
+        });
+        let shape_with = |moved: [f64; 3]| {
+            let mut shape = Shape::default();
+            for p in i.vertices.iter().filter(|p| !near(**p, split_end)) {
+                // the x = 0 circle's vertex is where the B-rep put it
+                let point = if near(*p, [0.0, -5.0, 0.0]) {
+                    moved
+                } else {
+                    *p
+                };
+                shape.vertices.push(cad_board::api::shape::VertexInfo {
+                    name: cad_board::api::shape::ElementName::new("Vertex"),
+                    point,
+                });
+            }
+            for curve in circles {
+                shape.edges.push(cad_board::api::shape::EdgeInfo {
+                    name: cad_board::api::shape::ElementName::new("Edge"),
+                    curve,
+                    faces: Vec::new(),
+                    origin: cad_board::api::shape::Origin::Lateral,
+                });
+            }
+            shape
+        };
+        let brep = Facts {
+            solids: 1,
+            euler: cad_board::api::ledger::Euler {
+                vertices: 27,
+                edges: 31,
+                faces: 25,
+                loops: 44,
+                shells: 1,
+                genus: 0,
+            },
+        };
+        let report = KernelReport::default();
+        let agrees = |moved| {
+            let shape = shape_with(moved);
+            step_agrees(&at, brep, KernelProfile::Unseamed, &report, "x", || shape)
+        };
+        assert_eq!(agrees([0.0, 5.0, 0.0]), Ok(()));
+        // moved to a point on no circle of the B-rep
+        assert!(agrees([0.0, 6.0, 0.0]).is_err_and(|w| w.contains("neither where it is")));
     }
 
     /// A design that uses the shop library: a block of the given width with a bearing seat.

@@ -34,8 +34,8 @@ use cad_board::api::{
 use cad_lower::api::assembly::{
     Assembly, BODY, CONTAINER, LinkTarget, PartDocument, lower_assembly,
 };
+use cad_lower::api::kernel::{NOT_EMITTED, dimension_value, view_geometry};
 use cad_lower::api::kernel::{Report, RunError};
-use cad_lower::api::kernel::{dimension_value, view_geometry};
 use cad_vocab::api::{
     check::{
         Choose, Known, Offers, Parts, Problem, ProblemKind, Report as Checked, Views, check,
@@ -508,17 +508,42 @@ fn read_drawing(
         .chain(d.balloons.iter().map(|b| &b.name))
         .chain(d.tables.iter().map(|t| &t.name))
         .chain(d.marks.iter().map(|m| &m.name));
+    // a kernel with no drawing office says so of each object: a typed fact, as a
+    // part's sheets are (T5 rulings on cad-core-034-R3, ruling 2), never a failure
+    let drafts = kernel.drafts();
     for name in named {
         let state = report
             .get(&format!("drawing.{name}.state"))
             .cloned()
             .unwrap_or_default();
-        if state != "ok" {
+        if state != "ok" && (drafts || state != NOT_EMITTED) {
             failures.push(Failure::Drawing {
                 label: name.clone(),
                 state,
             });
         }
+    }
+    if !drafts {
+        if failures.is_empty() {
+            let exported = write_exports(
+                &|| kernel.render_assembly(asm, out_dir),
+                kernel.draws(),
+                drafts,
+                out_dir,
+                &board,
+            );
+            match exported {
+                Ok(e) => {
+                    return Ok(Drawn {
+                        exports: e,
+                        board: Some(board),
+                        ..Drawn::default()
+                    });
+                }
+                Err(f) => failures.push(f),
+            }
+        }
+        return Err(failures);
     }
     failures.extend(crate::build::marks_read_back(d, report));
     let placed = d

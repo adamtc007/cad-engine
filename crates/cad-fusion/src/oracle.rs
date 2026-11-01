@@ -14,10 +14,11 @@ use cad_board::api::{
 };
 
 use cad_board::api::ledger::KernelProfile;
+use cad_lower::api::assembly::Assembly;
 use cad_lower::api::kernel::{Kernel, Report, RunError, counts};
 use cad_lower::api::part::Body;
 
-use crate::emit::{Unemittable, body_script};
+use crate::emit::{Unemittable, assembly_script, body_script};
 use crate::reply::Reply;
 use crate::worker::{FusionError, Worker};
 
@@ -124,6 +125,30 @@ impl Kernel for FusionKernel {
         let out = out_dir.canonicalize().map_err(RunError::Io)?;
         let script = body_script(body, &out).map_err(|e| RunError::Incomplete(e.to_string()))?;
         // beside the STEP it writes: what was sent is what a failure's line names
+        std::fs::write(out.join("sent.py"), &script).map_err(RunError::Io)?;
+        let reply = self
+            .worker
+            .borrow_mut()
+            .send(&script, BUILD_TIMEOUT)
+            .map_err(|e| RunError::Incomplete(e.to_string()))?;
+        if !reply.ok() {
+            return Err(RunError::Incomplete(format!(
+                "{:?}\n{}",
+                reply.error(),
+                reply.stderr()
+            )));
+        }
+        Ok(reply.results())
+    }
+
+    /// The assembly's document: occurrences in one design, each part built from
+    /// its own script (read back from its directory), each placed by the
+    /// board's transform. The script is kept beside the part's, `sent.py`, for a
+    /// sub-assembly above to run in a component of its own.
+    fn run_assembly(&self, a: &Assembly, out_dir: &Path) -> Result<Report, RunError> {
+        std::fs::create_dir_all(out_dir).map_err(RunError::Io)?;
+        let out = out_dir.canonicalize().map_err(RunError::Io)?;
+        let script = assembly_script(a, &out).map_err(|e| RunError::Incomplete(e.to_string()))?;
         std::fs::write(out.join("sent.py"), &script).map_err(RunError::Io)?;
         let reply = self
             .worker
