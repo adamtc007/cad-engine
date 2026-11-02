@@ -614,7 +614,7 @@ fn emit_pattern(
         return Err(Unemittable::new(f.name(), "a pattern of no rows"));
     };
     emitln!(w, "c = adsk.core.ObjectCollection.create()");
-    emitln!(w, "c.add(dict(ops)[{}])", quoted(original));
+    emitln!(w, "c.add(REAL(dict(ops)[{}]))", quoted(original));
     let (axis, sign) = row_axis(f, sk, first)?;
     emitln!(
         w,
@@ -898,7 +898,7 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
                 ));
             }
             emitln!(w, "c = adsk.core.ObjectCollection.create()");
-            emitln!(w, "c.add(dict(ops)[{}])", quoted(original));
+            emitln!(w, "c.add(REAL(dict(ops)[{}]))", quoted(original));
             emit_axis(w, name, &sk.frame)?;
             emitln!(
                 w,
@@ -1220,7 +1220,7 @@ pub fn body_script(b: &Body, out: &Path) -> Result<String, Unemittable> {
     emitln!(script, "frames = {{}}");
     emitln!(
         script,
-        "class SAME:\n    def __init__(self, f):\n        self.timelineObject = f.timelineObject\n        self.healthState = f.healthState\n        self.errorOrWarningMessage = \"\"\n        self.name = \"\"\ndef CUT(i, ops):\n    try:\n        f = root.features.extrudeFeatures.add(i)\n    except RuntimeError as e:\n        if \"body not found to extrude through\" not in str(e) or not ops:\n            raise\n        return SAME(ops[-1][1])\n    if int(f.healthState) != 0 and \"No target body\" in f.errorOrWarningMessage and ops:\n        f.deleteMe()\n        return SAME(ops[-1][1])\n    return f\ndef PROFILES(s):\n    ps = list(s.profiles)\n    holes = set()\n    for p in ps:\n        for l in p.profileLoops:\n            if not l.isOuter:\n                holes.add(frozenset(k.sketchEntity.entityToken for k in l.profileCurves))\n    c = adsk.core.ObjectCollection.create()\n    for p in ps:\n        if p.profileLoops.count == 1 and frozenset(k.sketchEntity.entityToken for k in p.profileLoops.item(0).profileCurves) in holes:\n            continue\n        c.add(p)\n    return c"
+        "class SAME:\n    def __init__(self, f):\n        self.real = f\n        self.timelineObject = f.timelineObject\n        self.healthState = f.healthState\n        self.errorOrWarningMessage = \"\"\n        self.name = \"\"\ndef REAL(f):\n    return f.real if isinstance(f, SAME) else f\ndef CUT(i, ops):\n    try:\n        f = root.features.extrudeFeatures.add(i)\n    except RuntimeError as e:\n        if \"body not found to extrude through\" not in str(e) or not ops:\n            raise\n        return SAME(ops[-1][1])\n    if int(f.healthState) != 0 and \"No target body\" in f.errorOrWarningMessage and ops:\n        f.deleteMe()\n        return SAME(ops[-1][1])\n    return f\ndef PROFILES(s):\n    ps = list(s.profiles)\n    holes = set()\n    for p in ps:\n        for l in p.profileLoops:\n            if not l.isOuter:\n                holes.add(frozenset(k.sketchEntity.entityToken for k in l.profileCurves))\n    c = adsk.core.ObjectCollection.create()\n    for p in ps:\n        if p.profileLoops.count == 1 and frozenset(k.sketchEntity.entityToken for k in p.profileLoops.item(0).profileCurves) in holes:\n            continue\n        c.add(p)\n    return c"
     );
     for (k, f) in b.features.iter().enumerate() {
         for d in b.datums.iter().filter(|d| d.after == k) {
@@ -1417,7 +1417,7 @@ mod tests {
             occurrences: 2,
         };
         let w = written(top, linear(Along::X, 120.0)).unwrap();
-        assert!(w.contains("c.add(dict(ops)[\"hole\"])"), "{w}");
+        assert!(w.contains("c.add(REAL(dict(ops)[\"hole\"]))"), "{w}");
         assert!(w.contains("createInput(c, root.xConstructionAxis, V(2.0), V(12.0), adsk.fusion.PatternDistanceType.SpacingPatternDistanceType)"), "{w}");
         // a sketch drawn from underneath runs its x the other way
         let under = Placement {
