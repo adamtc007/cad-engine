@@ -90,6 +90,31 @@ impl Hole {
     }
 }
 
+impl Hole {
+    /// The stretch of world axis `k` over which the line through `c` along `k`
+    /// lies inside this hole's wall: all its span when coaxial and `c` within
+    /// the radius; when it runs across, the chord of the bore at `c`'s offset
+    /// from its axis, where the bore reaches `c`. A convex tool whose corners
+    /// are all inside one hole at a level is inside it there.
+    fn covers_line(&self, k: usize, c: [f64; 3]) -> Option<(f64, f64)> {
+        let get = |p: &[f64; 3], i: usize| p.get(i).copied().unwrap_or(f64::NAN);
+        let (a, b) = plane(k);
+        if self.axis == k {
+            let off = (get(&self.point, a) - get(&c, a)).hypot(get(&self.point, b) - get(&c, b));
+            return (off <= self.radius + TOL).then(|| (get(&self.lo, k), get(&self.hi, k)));
+        }
+        let j = self.axis;
+        let m = if j == a { b } else { a };
+        let off = (get(&self.point, m) - get(&c, m)).abs();
+        let reaches = get(&self.lo, j) <= get(&c, j) + TOL && get(&self.hi, j) >= get(&c, j) - TOL;
+        if off > self.radius + TOL || !reaches {
+            return None;
+        }
+        let half = (self.radius * self.radius - off * off).max(0.0).sqrt();
+        Some((get(&self.point, k) - half, get(&self.point, k) + half))
+    }
+}
+
 /// The two world axes square to axis `k`, in order.
 fn plane(k: usize) -> (usize, usize) {
     match k {
@@ -212,6 +237,7 @@ impl Machine<'_> {
     /// the wall of a hole coaxial and as wide, and, where a bore across it
     /// has taken the wall away, that bore's. Only holes whole round are read
     /// (a wall a cross-bore pierces still is), and only along a world axis;
+    /// a rectangle is inside where one hole holds all four of its corner lines;
     /// anything else is not judged.
     pub(crate) fn cuts_air(&self, label: &str, solid: NodeId, depth: Terminator) -> Option<String> {
         let shape = self
@@ -274,14 +300,38 @@ impl Machine<'_> {
             return None;
         }
         for p in &outlines {
-            let ProfileKind::Circle { d } = p.kind else {
-                return None;
+            // the pieces of [from, to] the holes cover, for this outline
+            let mut covered: Vec<(f64, f64)> = match p.kind {
+                ProfileKind::Circle { d } => {
+                    let c = frame.point(p.at.0, p.at.1);
+                    holes
+                        .iter()
+                        .filter_map(|h| h.covers(k, c, d / 2.0))
+                        .collect()
+                }
+                // the four walls of the pocket: a hole covers it where it holds
+                // all four corner lines (a hole is convex, so the rectangle
+                // between them is inside it); the holes' spans are then merged
+                ProfileKind::Rect { w, h } => {
+                    let (x, y) = p.at;
+                    let corners = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
+                        .map(|(u, v)| frame.point(u, v));
+                    holes
+                        .iter()
+                        .filter_map(|hole| {
+                            corners.iter().try_fold(
+                                (f64::NEG_INFINITY, f64::INFINITY),
+                                |(l, u), c| {
+                                    let (cl, cu) = hole.covers_line(k, *c)?;
+                                    Some((l.max(cl), u.min(cu)))
+                                },
+                            )
+                        })
+                        .filter(|(l, u)| l < u)
+                        .collect()
+                }
+                ProfileKind::Chain(_) => return None,
             };
-            let r = d / 2.0;
-            let c = frame.point(p.at.0, p.at.1);
-            // the pieces of [from, to] the holes cover, merged
-            let mut covered: Vec<(f64, f64)> =
-                holes.iter().filter_map(|h| h.covers(k, c, r)).collect();
             covered.sort_by(|x, y| x.0.total_cmp(&y.0));
             let mut at = from;
             for (l, h) in covered {
@@ -297,7 +347,7 @@ impl Machine<'_> {
         let (from, to) = ((from * 1e6).round() / 1e6, (to * 1e6).round() / 1e6);
         let many = outlines.len() > 1;
         Some(format!(
-            "its circle{} lie{} inside holes already cut, between {axis} {from} mm and {axis} {to} mm, where the body has material",
+            "its outline{} lie{} inside holes already cut, between {axis} {from} mm and {axis} {to} mm, where the body has material",
             if many { "s" } else { "" },
             if many { "" } else { "s" },
         ))

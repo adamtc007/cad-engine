@@ -292,6 +292,51 @@ fn a_cut_inside_a_hole_already_cut_is_refused_on_the_second_round() {
     assert_eq!(status, Status::Built, "{why}");
 }
 
+/// A rectangular pocket inside the wall of a hole already cut meets no body either: the
+/// four walls against the holes' spans in the reported shape (cad-core-037, ruling 1 on
+/// cad-core-036-R5). A rectangle whose corner stands outside the hole meets material and
+/// builds; so does one across a bore that does not hold all four corners.
+#[test]
+fn a_rectangular_pocket_inside_a_hole_already_cut_is_refused_on_the_second_round() {
+    let head = "xy sketch sk1 :at 0 mm\n  0 mm 0 mm at 65 mm 52 mm rect\nend-sketch\nsk1 73 mm pad :as base\n\
+                base top-of sketch sk3 :at 0 mm\n  base top-of centre-of Ø11 mm circle\nend-sketch\nsk3 through pocket :as hole\n";
+    let said = |tail: &str, tag: &str| {
+        let o = build(&format!("{head}{tail}"), &dir(tag));
+        (o.status(), format!("{:?}", o.failures()))
+    };
+    // 4 x 3 from the hole's centre: corners at 5 mm, inside the 5.5 mm wall
+    let (status, why) = said(
+        "base bottom-of sketch sk6 :at 0 mm\n  base bottom-of centre-of 4 mm 3 mm rect\nend-sketch\nsk6 through pocket :as again\n",
+        "rect-through",
+    );
+    assert_ne!(status, Status::Built, "{why}");
+    assert!(why.contains("CutsNothing"), "{why}");
+    // blind from the top, as deep as it likes: still the same air
+    let (status, why) = said(
+        "base top-of sketch sk7 :at 0 mm\n  base top-of centre-of 3 mm 3 mm rect\nend-sketch\nsk7 1 mm to-depth pocket :as blind\n",
+        "rect-blind",
+    );
+    assert_ne!(status, Status::Built, "{why}");
+    assert!(why.contains("CutsNothing"), "{why}");
+    // 6 x 6: the far corner is 8.5 mm out, past the wall: material to cut
+    let (status, why) = said(
+        "base bottom-of sketch sk6 :at 0 mm\n  base bottom-of centre-of 6 mm 6 mm rect\nend-sketch\nsk6 through pocket :as wider\n",
+        "rect-wider",
+    );
+    assert_eq!(status, Status::Built, "{why}");
+    let said_whole = |src: &str, tag: &str| {
+        let o = build(src, &dir(tag));
+        (o.status(), format!("{:?}", o.failures()))
+    };
+    // a second pocket along the same line through a hole: air the whole way
+    let across = "xy sketch sk1 :at 0 mm\n  0 mm 0 mm at 100 mm 60 mm rect\nend-sketch\nsk1 30 mm pad :as base\n\
+                  base front-of sketch sk2 :at 0 mm\n  base front-of centre-of Ø8 mm circle\nend-sketch\nsk2 through pocket :as first\n\
+                  base back-of sketch sk4 :at 0 mm\n  base back-of centre-of 2 mm 2 mm rect\nend-sketch\nsk4 through pocket :as again\n";
+    let (status, why) = said_whole(across, "rect-across");
+    assert_ne!(status, Status::Built, "{why}");
+    assert!(why.contains("CutsNothing"), "{why}");
+}
+
 /// `export :as native` is the kernel's own document, named `.native` in the source and
 /// written with the kernel's extension (`.FCStd` on OCCT, `.f3d` on Fusion); `fcstd` is
 /// another kernel's document and is refused typed on Fusion (T5.5 R5, ruling 3).
