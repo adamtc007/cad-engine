@@ -2074,3 +2074,76 @@ fn the_seventeen_through_the_loop() {
         );
     }
 }
+
+/// A pad off a face of the body, a boss: on every face of a box the boss adds its
+/// cylinder to the volume and stands outside the box, on Fusion as on OCCT (T5.5
+/// R4 box 3: the generated designs' pads off a side face).
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_pad_off_a_face_is_a_boss_outside_the_body() {
+    if !reachable() {
+        return;
+    }
+    let (box_v, boss_v) = (100.0 * 60.0 * 40.0, std::f64::consts::PI * 25.0 * 20.0);
+    let mut bad = Vec::new();
+    for face in ["top-of", "bottom-of", "left-of", "right-of", "front-of"] {
+        let src = format!(
+            "xy sketch sk1 :at 0 mm\n  0 mm 0 mm at 100 mm 60 mm rect\nend-sketch\nsk1 40 mm pad :as base\n\
+             base {face} sketch sk2 :at 0 mm\n  base {face} centre-of Ø10 mm circle\nend-sketch\nsk2 20 mm pad :as boss\n"
+        );
+        let out = root().join("target/fusion-out/boss").join(face);
+        let kernel = FusionKernel::new(Worker::new(port_file()));
+        let o = build_with(&src, &kernel, &out);
+        let volume = o.kernel().map(|k| k.volume);
+        let bbox = o.kernel().map(|k| k.bbox);
+        eprintln!(
+            "{face}: {:?} volume {volume:?} (box {box_v}, boss {boss_v:.3}) bbox {bbox:?} failures {:?}",
+            o.status(),
+            o.failures()
+        );
+        if o.status() != Status::Built || volume.is_none_or(|v| (v - box_v - boss_v).abs() > 1e-2) {
+            bad.push(face);
+        }
+    }
+    assert!(bad.is_empty(), "a boss absent or misplaced at: {bad:?}");
+}
+
+/// A boss padded off the bottom face under a through hole wider than the boss
+/// stands on nothing: the part is two solids, which the engine refuses as a body
+/// (`Failure::Body`) on any kernel. Fusion's report counted the first body's lumps
+/// only, so the board saw one solid and the STEP's two contradicted it (T5.5 R4
+/// box 3, gen-27, gen-24, gen-43).
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_pad_onto_air_is_two_solids_on_either_kernel() {
+    if !reachable() {
+        return;
+    }
+    let src = "xy sketch sk1 :at 0 mm\n  origin 193 mm 47 mm rect\nend-sketch\nsk1 61 mm pad :as base\n\
+               base top-of sketch sk3 :from lower-left :at 0 mm\n  base top-of centre-of Ø23 mm circle\nend-sketch\n\
+               sk3 through pocket :as hole\n\
+               base bottom-of sketch sk5 :at 0 mm\n  base bottom-of centre-of Ø11 mm circle\nend-sketch\n\
+               sk5 31 mm pad :as boss\n";
+    let out = root().join("target/fusion-out/air");
+    let on_fusion = build_with(src, &FusionKernel::new(Worker::new(port_file())), &out);
+    let on_occt = cad_engine::api::build::build(src, &out.join("occt"));
+    let two = |o: &Outcome| {
+        o.failures()
+            .iter()
+            .any(|f| matches!(f, Failure::Body { at: Some(a), solids, .. } if a == "boss" && solids == "2"))
+    };
+    assert!(two(&on_occt), "{:?}", on_occt.failures());
+    assert!(two(&on_fusion), "{:?}", on_fusion.failures());
+    // and a boss on the mouth of a hole, touching the body along an edge only:
+    // Fusion's API calls the body one lump, its STEP holds two solids
+    let src = "xy sketch sk1 :at 0 mm\n  0 mm 0 mm at 107 mm 113 mm rect\nend-sketch\nsk1 18 mm pad :as base\n\
+               base left-of sketch sk6 :at 0 mm\n  base left-of centre-of Ø3 mm circle\nend-sketch\n\
+               sk6 through pocket :as hole\n\
+               base right-of sketch sk11 :at 0 mm\n  base right-of centre-of Ø3 mm circle\nend-sketch\n\
+               sk11 36 mm pad :as boss\n";
+    let out = root().join("target/fusion-out/mouth");
+    let on_fusion = build_with(src, &FusionKernel::new(Worker::new(port_file())), &out);
+    let on_occt = cad_engine::api::build::build(src, &out.join("occt"));
+    assert!(two(&on_occt), "{:?}", on_occt.failures());
+    assert!(two(&on_fusion), "{:?}", on_fusion.failures());
+}

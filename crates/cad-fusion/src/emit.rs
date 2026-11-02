@@ -754,7 +754,18 @@ fn emit_feature(w: &mut String, b: &Body, f: &Feature) -> Result<(), Unemittable
             if !first {
                 participant(w);
             }
-            emitln!(w, "i.setDistanceExtent(False, V({:?}))", cm(length.0));
+            // along the frame's normal, as a pad is: Fusion's sketch normal is +z, +x, +y,
+            // so a frame turned the other way (a bottom, left or front face) pads against it
+            match principal(&sketch_of(*sketch)?.frame) {
+                Some((_, _, along)) if along < 0.0 => emitln!(
+                    w,
+                    "i.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(V({:?})), adsk.fusion.ExtentDirections.NegativeExtentDirection)",
+                    cm(length.0)
+                ),
+                Some(_) | None => {
+                    emitln!(w, "i.setDistanceExtent(False, V({:?}))", cm(length.0));
+                }
+            }
             emitln!(w, "f = root.features.extrudeFeatures.add(i)");
             emitln!(w, "f.name = {}", quoted(name));
             emitln!(w, "ops.append(({}, f))", quoted(name));
@@ -1112,12 +1123,15 @@ for name, f in ops:
     if root.bRepBodies.count:
         counts(f"feature.{name}", root.bRepBodies.item(0))
         faces(f"feature.{name}", root.bRepBodies.item(0))
+        # the part's solids, all its bodies' (a boss on nothing is a second one)
+        R(f"feature.{name}.solids", sum(x.lumps.count for x in root.bRepBodies))
         o = design.exportManager.createSTEPExportOptions(f"{OUT}/{name}.step", root)
         R(f"feature.{name}.step_written", design.exportManager.execute(o))
 design.timeline.moveToEnd()
 R("body.count", root.bRepBodies.count)
 def body_facts(b):
     counts("body", b)
+    R("body.solids", sum(x.lumps.count for x in root.bRepBodies))
     faces("body", b)
     R("body.volume", round(b.volume * 1000.0, 4))
     pp = b.physicalProperties
@@ -1496,6 +1510,44 @@ mod tests {
         assert_eq!(written(skew, polar(360.0)).unwrap_err().object(), "ring");
     }
 
+    /// A pad runs along its frame's normal. Fusion's sketch normal on the principal
+    /// planes is +z, +x, +y, so a frame turned the other way (a boss off a bottom,
+    /// left or front face) pads against it, or the boss goes into the body and is
+    /// lost (T5.5 R4 box 3).
+    #[test]
+    fn a_pad_runs_along_its_frames_normal_not_fusions() {
+        let pad = Feature::Pad {
+            name: "boss".to_owned(),
+            sketch: 0,
+            length: Mm(20.0),
+        };
+        let toward = |z: [f64; 3], x: [f64; 3], y: [f64; 3]| {
+            written(
+                Placement {
+                    origin: [0.0; 3],
+                    x,
+                    y,
+                    z,
+                },
+                pad.clone(),
+            )
+            .unwrap()
+        };
+        let up = toward([0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]);
+        assert!(up.contains("setDistanceExtent(False, V(2.0))"), "{up}");
+        for down in [
+            toward([0.0, 0.0, -1.0], [1.0, 0.0, 0.0], [0.0, -1.0, 0.0]),
+            toward([-1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]),
+            toward([0.0, -1.0, 0.0], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0]),
+        ] {
+            assert!(
+                down.contains("DistanceExtentDefinition.create(V(2.0)), adsk.fusion.ExtentDirections.NegativeExtentDirection"),
+                "{down}"
+            );
+            assert!(!down.contains("setDistanceExtent"), "{down}");
+        }
+    }
+
     /// A groove is the revolve's cut: the same axis, the cut operation, the
     /// body named; with no body before it, refused by name.
     #[test]
@@ -1593,6 +1645,11 @@ mod tests {
             Cons::Coincident(2, Pos::End, 1, Pos::Start),
         ];
         let w = pad(closed).unwrap();
+        // the part's solids are all its bodies' lumps, not the first body's
+        assert!(
+            w.contains("sum(x.lumps.count for x in root.bRepBodies)"),
+            "{w}"
+        );
         assert!(
             w.contains("sketchArcs.addByCenterStartSweep(P(0.0, 0.0, 0.0), P(1.0, 0.0, 0.0), 3.0)"),
             "{w}"

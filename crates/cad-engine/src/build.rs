@@ -612,6 +612,16 @@ fn health(body: &Body, r: &KernelReport, predicted: &BTreeMap<String, u32>) -> V
     out
 }
 
+/// The solids a STEP holds where it holds more than the B-rep the kernel reported:
+/// Fusion joins a boss that touches the body along an edge only (a pad on a hole's
+/// mouth) into one body its API calls one lump, and writes it as two solids. The
+/// STEP is the witness; OCCT reports the two as a `Failure::Body` (T5.5 R4 box 3).
+fn step_solids_over(file: &Path, reported: u32) -> Option<u32> {
+    let text = std::fs::read_to_string(file).ok()?;
+    let i = cad_inspect::api::inspect(&text).ok()?;
+    (i.counts.solids > reported).then_some(i.counts.solids)
+}
+
 /// How near a step's volume on the B-rep is to its STEP's, in mm³.
 const STEP_VOLUME_TOL: f64 = 1e-3;
 
@@ -1492,6 +1502,15 @@ pub(crate) fn rounds(
         for (label, f) in labels.iter().zip(&body.features) {
             if let (Some(file), Some(brep)) =
                 (kernel.step_file(out_dir, f.name()), built.get(label))
+                && let Some(in_step) = step_solids_over(&file, brep.solids)
+            {
+                failures.push(Failure::Body {
+                    valid: "True".to_owned(),
+                    solids: in_step.to_string(),
+                    at: Some(f.name().to_owned()),
+                });
+            } else if let (Some(file), Some(brep)) =
+                (kernel.step_file(out_dir, f.name()), built.get(label))
                 && let Err(why) =
                     step_agrees(&file, *brep, kernel.profile(), &report, f.name(), || {
                         let one = [((*label).to_owned(), f.name().to_owned())];
@@ -2147,6 +2166,22 @@ mod tests {
             why.is_err_and(|w| w.contains("inside no edge")),
             "an arc the seam's end is not within"
         );
+    }
+
+    /// A boss on the mouth of a hole touches the body along an edge: Fusion's API says
+    /// one lump, its STEP holds two solids, and that is the part's solids.
+    #[test]
+    fn a_step_with_more_solids_than_the_report_is_the_part_in_two() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../cad-inspect/tests/fixtures");
+        assert_eq!(
+            step_solids_over(&dir.join("fusion-boss-on-air.step"), 1),
+            Some(2)
+        );
+        assert_eq!(
+            step_solids_over(&dir.join("fusion-boss-on-air.step"), 2),
+            None
+        );
+        assert_eq!(step_solids_over(&dir.join("fusion-split.step"), 1), None);
     }
 
     /// A closed round edge's vertex sits where Parasolid made it and the STEP writer

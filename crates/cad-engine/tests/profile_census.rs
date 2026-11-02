@@ -222,16 +222,17 @@ fn every_profile_term_holds_across_the_generated_designs() {
     std::fs::write(base.join("profile-census-failures.tsv"), &failures).unwrap();
     eprintln!("census: {built} designs (seed {SEED}, depth {DEPTH})");
     eprint!("{table}\n{by_class}");
-    // the terms the census holds are the ones no step is contradicted at: a count or
-    // a STEP that differs is a finding for the receipt, and `Unseamed.verified()` is true only if none
+    // `Unseamed.verified()` may be true only if no step is contradicted (a count or a
+    // STEP that differs); a design that stops for another reason (a refusal, an
+    // export) has not shown its later steps, so nothing contradicted is necessary,
+    // not yet sufficient, and the flag is set by the box that clears them
     let contradicted: usize = classes
         .iter()
         .filter(|(c, _)| c.starts_with("counts contradicted") || c.starts_with("STEP differs"))
         .map(|(_, (f, _))| f.len())
         .sum();
-    assert_eq!(
-        KernelProfile::Unseamed.verified(),
-        contradicted == 0,
-        "Unseamed.verified() says the census holds only if it does: {by_class}"
+    assert!(
+        !KernelProfile::Unseamed.verified() || contradicted == 0,
+        "Unseamed.verified() says the census holds, and it does not: {by_class}"
     );
 }
