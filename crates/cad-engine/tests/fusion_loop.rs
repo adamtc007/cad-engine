@@ -2178,3 +2178,34 @@ fn a_solid_is_exported_as_step_and_stl() {
     assert_eq!(solids("first.step"), 6);
     assert_eq!(solids("second.step"), 8);
 }
+
+/// A through pocket inside the hole an earlier one already made meets no body: OCCT
+/// cuts nothing and the step stands as the one before; Fusion refused it ("body not
+/// found to extrude through"). The same design, the same step (T5.5 R4 box 5: the
+/// six through-all refusals of the census, gen-15, 25, 38, 49, 56, 59).
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_through_pocket_in_air_is_a_step_that_cuts_nothing() {
+    if !reachable() {
+        return;
+    }
+    let src = "xy sketch sk1 :at 0 mm\n  0 mm 0 mm at 65 mm 52 mm rect\nend-sketch\nsk1 73 mm pad :as base\n\
+               base top-of sketch sk3 :at 0 mm\n  base top-of centre-of Ø11 mm circle\nend-sketch\nsk3 through pocket :as hole\n\
+               base bottom-of sketch sk6 :at 0 mm\n  base bottom-of centre-of Ø10 mm circle\nend-sketch\nsk6 through pocket :as again\n\
+               base top-of sketch sk7 :at 0 mm\n  base top-of centre-of Ø9 mm circle\nend-sketch\nsk7 1 mm to-depth pocket :as blind\n";
+    let out = root().join("target/fusion-out/air-pocket");
+    let on_fusion = build_with(src, &FusionKernel::new(Worker::new(port_file())), &out);
+    let on_occt = cad_engine::api::build::build(src, &out.join("occt"));
+    assert_eq!(on_occt.status(), Status::Built, "{:?}", on_occt.failures());
+    assert_eq!(
+        on_fusion.status(),
+        Status::Built,
+        "{:?}",
+        on_fusion.failures()
+    );
+    for o in [&on_occt, &on_fusion] {
+        let f = |l: &str| o.features().iter().find(|f| f.label == l).unwrap().facts;
+        assert_eq!(f("hole"), f("again"));
+        assert_eq!(f("hole"), f("blind"));
+    }
+}

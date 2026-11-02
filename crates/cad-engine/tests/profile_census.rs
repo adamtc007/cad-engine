@@ -177,6 +177,12 @@ fn every_profile_term_holds_across_the_generated_designs() {
                 e.1.push(k);
             }
         }
+        for f in occt.failures() {
+            failures.push_str(&format!(
+                "gen-{k}\tOCCT: {}\n",
+                format!("{f:?}").replace('\n', " ")
+            ));
+        }
         for f in o.failures() {
             failures.push_str(&format!(
                 "gen-{k}\t{}\n",
