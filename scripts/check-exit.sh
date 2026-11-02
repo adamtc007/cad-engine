@@ -17,6 +17,11 @@ stage "assembly drawing (ignored)" cargo test --profile "$GATE_PROFILE" -p cad-e
 # the designs through a live Fusion (T5.4): skipped, saying why, unless the
 # cad-transport add-in is running (its port file) and CAD_FUSION=1
 stage "fusion live" env CAD_FUSION="${CAD_FUSION:-1}" cargo test --profile "$GATE_PROFILE" -p cad-fusion --test fusion -p cad-engine --test fusion_loop -- --ignored --nocapture --test-threads=1
+# the second substrate at the exit (T5): the whole suite on Fusion against its own record (one facts
+# file per kernel, `seconds` never compared), and the generated walk built on both kernels with every
+# step held to the profile Fusion reports; both live, CAD_FUSION=1 with the add-in up
+stage "conformance fusion" env CAD_FUSION="${CAD_FUSION:-1}" scripts/conformance.sh --substrate fusion
+stage "profile census (fusion)" env CAD_FUSION="${CAD_FUSION:-1}" cargo test --profile "$GATE_PROFILE" -p cad-engine --test profile_census -- --ignored --nocapture
 stage fuzz cargo run --release -p cad-vocab --example fuzz -- "${FUZZ_SECONDS:-600}" "${FUZZ_SEED:-$(date +%Y%m%d)}"
 stage volume cargo test --release -p cad-engine --test volume -- --ignored --nocapture
 # the bounded volume run: the lathe edited twenty times across its sub-assemblies, its liveness each time (T6.5)
