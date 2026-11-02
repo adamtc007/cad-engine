@@ -144,6 +144,7 @@ fn every_profile_term_holds_across_the_generated_designs() {
     let mut classes: BTreeMap<String, (Vec<u64>, Vec<u64>)> = BTreeMap::new();
     let mut rows = String::from("design\tFusion\tOCCT\tFusion's failures (classes)\n");
     let mut built = 0usize;
+    let mut failures = String::new();
     for k in 0..parts() {
         let src = walk::part(SEED + k, DEPTH, &lexicon).source();
         if src.is_empty() {
@@ -175,6 +176,12 @@ fn every_profile_term_holds_across_the_generated_designs() {
             if theirs.contains(c) {
                 e.1.push(k);
             }
+        }
+        for f in o.failures() {
+            failures.push_str(&format!(
+                "gen-{k}\t{}\n",
+                format!("{f:?}").replace('\n', " ")
+            ));
         }
         rows.push_str(&format!(
             "gen-{k}\t{:?}\t{:?}\t{}\n",
@@ -212,6 +219,7 @@ fn every_profile_term_holds_across_the_generated_designs() {
     std::fs::write(base.join("profile-census.tsv"), &table).unwrap();
     std::fs::write(base.join("profile-census-designs.tsv"), &rows).unwrap();
     std::fs::write(base.join("profile-census-classes.tsv"), &by_class).unwrap();
+    std::fs::write(base.join("profile-census-failures.tsv"), &failures).unwrap();
     eprintln!("census: {built} designs (seed {SEED}, depth {DEPTH})");
     eprint!("{table}\n{by_class}");
     // the terms the census holds are the ones no step is contradicted at: a count or

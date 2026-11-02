@@ -11,7 +11,7 @@ use cad_board::api::{
     drawing::{DimensionFact, DimensionId, ExportId, Exported, ViewId},
     ledger::KernelProfile,
     select::{Datum, DatumId, RefId, Resolution, shapes_read},
-    shape::{Curve, EdgeInfo, Shape, Topology},
+    shape::{Curve, EdgeInfo, FaceInfo, Shape, Surface, Topology},
 };
 use cad_lower::api::kernel::{
     Frame, NOT_EMITTED, Report as KernelReport, RunError, counts, datum_frame, dimension_value,
@@ -751,11 +751,70 @@ fn within_arc(p: [f64; 3], edge: &EdgeInfo) -> bool {
     angle(p) < angle(b)
 }
 
-/// Whether `p` lies on the edge strictly between its ends.
-fn splits(p: [f64; 3], edge: &EdgeInfo) -> bool {
+/// Whether `p` lies on the surface (an `Other` surface is not read).
+fn on_surface(p: [f64; 3], s: &Surface) -> bool {
+    let d = |a: [f64; 3], b: [f64; 3]| [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    // the distance from the axis line through `point`, and how far along it
+    let about = |axis: [f64; 3], point: [f64; 3]| {
+        let n = dot(axis, axis).sqrt();
+        let v = d(p, point);
+        let t = if n > 0.0 { dot(v, axis) / n } else { 0.0 };
+        (n > 0.0).then(|| ((dot(v, v) - t * t).max(0.0).sqrt(), t))
+    };
+    match s {
+        Surface::Plane { normal, offset } => {
+            let n = dot(*normal, *normal).sqrt();
+            n > 0.0 && (dot(*normal, p) / n - offset / n).abs() <= POINT_TOL
+        }
+        Surface::Cylinder {
+            axis,
+            radius,
+            point,
+        } => about(*axis, *point).is_some_and(|(r, _)| (r - radius).abs() <= POINT_TOL),
+        Surface::Cone {
+            axis,
+            radius,
+            point,
+            half_angle,
+        } => about(*axis, *point)
+            .is_some_and(|(r, t)| (r - (radius + t * half_angle.tan())).abs() <= POINT_TOL),
+        Surface::Other => false,
+    }
+}
+
+/// Whether `p` lies within the box the face fills, where it is known.
+fn within_face(p: [f64; 3], f: &FaceInfo) -> bool {
+    f.bounds.is_none_or(|[lo, hi]| {
+        (0..3).all(|k| {
+            let (a, b) = (p.get(k), lo.get(k).zip(hi.get(k)));
+            a.zip(b)
+                .is_some_and(|(a, (l, h))| *a >= l - 1e-4 && *a <= h + 1e-4)
+        })
+    })
+}
+
+/// Whether `p` lies on the edge strictly between its ends. An edge whose curve is
+/// not a line or a circle is the intersection of the two surfaces it bounds
+/// (a cross-bore's saddle): `p` is on it if it is on both, within both faces,
+/// and not at an end. Tested per edge, never counted (cad-core-036-R3 ruling 2).
+fn splits(p: [f64; 3], edge: &EdgeInfo, shape: &Shape) -> bool {
     match edge.curve {
         Curve::Circle { .. } => inside(p, &edge.curve) && within_arc(p, edge),
-        Curve::Line { .. } | Curve::Other => inside(p, &edge.curve),
+        Curve::Line { .. } => inside(p, &edge.curve),
+        Curve::Other => {
+            let faces: Vec<&FaceInfo> = edge
+                .faces
+                .iter()
+                .filter_map(|n| shape.faces.iter().find(|f| &f.name == n))
+                .collect();
+            faces.len() == 2
+                && !near(p, edge.ends[0])
+                && !near(p, edge.ends[1])
+                && faces
+                    .iter()
+                    .all(|f| on_surface(p, &f.surface) && within_face(p, f))
+        }
     }
 }
 
@@ -812,7 +871,7 @@ fn split_edges(i: &cad_inspect::api::InspectFacts, shape: &Shape) -> Result<u32,
         }
     }
     for p in &unplaced {
-        if !shape.edges.iter().any(|e| splits(*p, e)) {
+        if !shape.edges.iter().any(|e| splits(*p, e, shape)) {
             return Err(format!(
                 "STEP vertex {p:?} ends a seam inside no edge of the B-rep"
             ));
@@ -1845,6 +1904,88 @@ pub(crate) fn marks_read_back(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn face(name: &str, surface: Surface) -> FaceInfo {
+        FaceInfo {
+            name: cad_board::api::shape::ElementName::new(name),
+            surface,
+            centre: [0.0; 3],
+            boundary: [0.0; 3],
+            area: 1.0,
+            origin: cad_board::api::shape::Origin::Lateral,
+            inward: true,
+            bounds: None,
+            source: None,
+            from: None,
+            carved: false,
+        }
+    }
+
+    /// A seam that ends on a saddle edge (a cross-bore's intersection, a curve that
+    /// is neither a line nor a circle) is still a seam end inside an edge: the
+    /// vertex is tested against the two surfaces whose intersection the edge is,
+    /// per edge (cad-core-036-R3 ruling 2). Two bores cross: one about x, radius 5,
+    /// one about y, radius 3; (0, 4, 3) lies on both.
+    #[test]
+    fn a_vertex_on_the_two_surfaces_of_an_intersection_edge_splits_it() {
+        let bore = |axis, radius| Surface::Cylinder {
+            axis,
+            radius,
+            point: [0.0; 3],
+        };
+        let mut shape = Shape::default();
+        shape.faces.push(face("Face1", bore([1.0, 0.0, 0.0], 5.0)));
+        shape.faces.push(face("Face2", bore([0.0, 1.0, 0.0], 3.0)));
+        let edge = |faces: &[&str], ends: [[f64; 3]; 2]| EdgeInfo {
+            name: cad_board::api::shape::ElementName::new("Edge1"),
+            curve: Curve::Other,
+            faces: faces
+                .iter()
+                .map(|n| cad_board::api::shape::ElementName::new(*n))
+                .collect(),
+            origin: cad_board::api::shape::Origin::Lateral,
+            ends,
+        };
+        let ends = [[3.0, 0.0, 4.0 + 1.0], [-3.0, 0.0, 5.0]];
+        let saddle = edge(&["Face1", "Face2"], ends);
+        assert!(splits([0.0, 4.0, 3.0], &saddle, &shape));
+        // on one surface only, or on neither
+        assert!(!splits([0.0, 5.0, 0.0], &saddle, &shape));
+        assert!(!splits([1.0, 1.0, 1.0], &saddle, &shape));
+        // an end of the edge is not inside it
+        let at_end = edge(&["Face1", "Face2"], [[0.0, 4.0, 3.0], [-3.0, 0.0, 5.0]]);
+        assert!(!splits([0.0, 4.0, 3.0], &at_end, &shape));
+        // an edge with one face named, or a face the shape lacks, proves nothing
+        assert!(!splits([0.0, 4.0, 3.0], &edge(&["Face1"], ends), &shape));
+        assert!(!splits(
+            [0.0, 4.0, 3.0],
+            &edge(&["Face1", "Face9"], ends),
+            &shape
+        ));
+        // a face whose box the point is outside of
+        let mut boxed = shape.clone();
+        boxed.faces[1].bounds = Some([[-3.0, -1.0, 0.0], [3.0, 1.0, 5.0]]);
+        assert!(!splits([0.0, 4.0, 3.0], &saddle, &boxed));
+        // a plane and a cone: z = 2 cuts the cone about z (radius 1 at z = 0, 45°)
+        let cone = Surface::Cone {
+            axis: [0.0, 0.0, 1.0],
+            radius: 1.0,
+            point: [0.0; 3],
+            half_angle: std::f64::consts::FRAC_PI_4,
+        };
+        let mut shape = Shape::default();
+        shape.faces.push(face("Face1", cone));
+        shape.faces.push(face(
+            "Face2",
+            Surface::Plane {
+                normal: [0.0, 0.0, 1.0],
+                offset: 2.0,
+            },
+        ));
+        let rim = edge(&["Face1", "Face2"], ends);
+        assert!(splits([3.0, 0.0, 2.0], &rim, &shape));
+        assert!(!splits([2.0, 0.0, 2.0], &rim, &shape));
+    }
 
     /// A STEP Fusion wrote is its B-rep and the seams, and where a seam ends
     /// inside an edge, that edge split in two at the end: one vertex and one
