@@ -9,6 +9,7 @@
 use cad_lower::api::kernel::NOT_EMITTED;
 use cad_lower::api::part::{
     Along, Body, Cons, Datum, DatumShape, Feature, Geom, Mm, Placement, Pos, Row, Sketch,
+    SolidFormat,
 };
 use std::fmt::Write;
 use std::path::Path;
@@ -1127,6 +1128,15 @@ for name, f in ops:
         R(f"feature.{name}.solids", sum(x.lumps.count for x in root.bRepBodies))
         o = design.exportManager.createSTEPExportOptions(f"{OUT}/{name}.step", root)
         R(f"feature.{name}.step_written", design.exportManager.execute(o))
+        # the solids the design asks to be written, as this step stood
+        for kind, path in exports.get(name, []):
+            import os
+            os.makedirs(os.path.dirname(f"{OUT}/{path}"), exist_ok=True)
+            if kind == "step":
+                o = design.exportManager.createSTEPExportOptions(f"{OUT}/{path}", root)
+            else:
+                o = design.exportManager.createSTLExportOptions(root, f"{OUT}/{path}")
+            R(f"export.{path}", design.exportManager.execute(o))
 design.timeline.moveToEnd()
 R("body.count", root.bRepBodies.count)
 def body_facts(b):
@@ -1145,6 +1155,29 @@ def body_facts(b):
 
 /// The script that builds `b` and writes into `out` a STEP of each feature's
 /// step, `<feature>.step`, and of its tip, `<body>.step`.
+/// The solids the design exports, by the step they are written at, as the script's
+/// dictionary; a kernel document (`fcstd`) is FreeCAD's own and is not written here.
+fn exports_literal(b: &Body) -> String {
+    let mut exports: Vec<String> = Vec::new();
+    for f in &b.features {
+        let asked: Vec<String> = b
+            .drawing
+            .solid_exports
+            .iter()
+            .filter(|e| e.object == f.name())
+            .filter_map(|e| match e.kind {
+                SolidFormat::Step => Some(format!("(\"step\", {})", quoted(&e.path))),
+                SolidFormat::Stl => Some(format!("(\"stl\", {})", quoted(&e.path))),
+                SolidFormat::Fcstd => None,
+            })
+            .collect();
+        if !asked.is_empty() {
+            exports.push(format!("{}: [{}]", quoted(f.name()), asked.join(", ")));
+        }
+    }
+    format!("{{{}}}", exports.join(", "))
+}
+
 pub fn body_script(b: &Body, out: &Path) -> Result<String, Unemittable> {
     // the one body an import starts, when the import is the history's first, is the
     // design's own body; any other start is a second body, not written
@@ -1202,6 +1235,7 @@ pub fn body_script(b: &Body, out: &Path) -> Result<String, Unemittable> {
     // shape and the one before (ruling on cad-core-034-R8, 1)
     let full: Vec<String> = b.features.iter().map(|f| quoted(f.name())).collect();
     emitln!(script, "full = [{}]", full.join(", "));
+    emitln!(script, "exports = {}", exports_literal(b));
     script.push_str(REPORT);
     // the drawing's objects as the loop asks after them: none emitted (W0007)
     let d = &b.drawing;
@@ -1546,6 +1580,36 @@ mod tests {
             );
             assert!(!down.contains("setDistanceExtent"), "{down}");
         }
+    }
+
+    /// `export` on Fusion: the STEP and STL of the step they are asked of, named as
+    /// the design names them; the kernel's own document is not Fusion's to write.
+    #[test]
+    fn a_solid_export_is_written_at_the_step_it_is_asked_of() {
+        use cad_lower::api::part::SolidExport;
+        let (mut b, _) = patterned(
+            Placement::xy(Mm(0.0)),
+            Feature::Pad {
+                name: "boss".to_owned(),
+                sketch: 0,
+                length: Mm(1.0),
+            },
+        );
+        let ask = |object: &str, kind, path: &str| SolidExport {
+            object: object.to_owned(),
+            kind,
+            path: path.to_owned(),
+        };
+        b.drawing.solid_exports = vec![
+            ask("boss", SolidFormat::Step, "a/boss.step"),
+            ask("boss", SolidFormat::Stl, "boss.stl"),
+            ask("hole", SolidFormat::Fcstd, "hole.FCStd"),
+            ask("nowhere", SolidFormat::Step, "x.step"),
+        ];
+        assert_eq!(
+            exports_literal(&b),
+            "{\"boss\": [(\"step\", \"a/boss.step\"), (\"stl\", \"boss.stl\")]}"
+        );
     }
 
     /// A groove is the revolve's cut: the same axis, the cut operation, the

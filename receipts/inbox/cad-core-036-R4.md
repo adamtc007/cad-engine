@@ -24,8 +24,12 @@ Classes now: counts contradicted at pad 6; STEP differs at pad 2; No target body
 **Census (60):** counts contradicted 6 → 0; STEP differs 3 → 0 (gen-24, 27, 43 now `Body`, as on OCCT); Built 23 → 28. **Nothing is contradicted now, but 32 designs stop at another cause (refusals and exports, boxes 4 and 5), so their later steps are not shown to hold: `Unseamed.verified()` stays false until those are cleared.** The census test's assertion is relaxed to the implication (verified ⇒ nothing contradicted), the comment says why.
 check-step green, 98 s. Live tests share one add-in: run them with `--test-threads=1` (a parallel run gave a transport error, a load fault, re-run alone).
 
+### Box 4 — the export word on Fusion
+`export :as step|stl :to <path>` on a solid was not emitted: the files the census found missing (8 STL, 5 STEP) were any path other than the one name Fusion writes itself per step (`<step>.step`), which is why a design that named its STEP after the feature passed. Fixture first: live `a_solid_is_exported_as_step_and_stl` (a box and a boss, `first.step`, `second.step`, `second.stl`): red on `second.stl` "no file was written". Fix (`crates/cad-fusion/src/emit.rs`): the script carries `exports`, a dictionary from feature to (kind, path) built by `exports_literal`; in the per-step loop, at that step's timeline marker, STEP is written with `createSTEPExportOptions(root)` and STL with `createSTLExportOptions(root)` to `{OUT}/<path>` (directories made). Green; the first STEP has 6 faces and the second 8, so each is the shape *as it stood* at its step, as on OCCT. Offline test `a_solid_export_is_written_at_the_step_it_is_asked_of`.
+**Census: 28 → 39 Built of 60.** STL and STEP classes gone. One export class remains: **`fcstd` ×2 (gen-19, gen-50) — not done, and an open question:** `fcstd` is FreeCAD's own document format named in the substrate-independent lexicon (`ExportFormat`, `SolidFormat::Fcstd`, "the kernel's own document"); Fusion's equivalent is an F3D archive, which would be written under a `.fcstd` name from the design. That is a lexicon decision (a per-kernel native format word, or the extension following the kernel), not an emitter one; Fusion still reports "no file was written" for it.
+
 ## Files
-crates/cad-fusion/src/oracle.rs; crates/cad-engine/tests/shared_facts.rs; crates/cad-engine/src/build.rs; crates/cad-engine/tests/profile_census.rs; crates/cad-fusion/src/emit.rs; crates/cad-engine/tests/fusion_loop.rs; crates/cad-inspect/tests/fixtures/fusion-boss-on-air.step; conformance/fusion-2706.1.17.facts.
+crates/cad-fusion/src/oracle.rs; crates/cad-engine/tests/shared_facts.rs; crates/cad-engine/src/build.rs; crates/cad-engine/tests/profile_census.rs; crates/cad-fusion/src/emit.rs; crates/cad-engine/tests/fusion_loop.rs; crates/cad-inspect/tests/fixtures/fusion-boss-on-air.step; (box 4: emit.rs, fusion_loop.rs again); conformance/fusion-2706.1.17.facts.
 
 ## Tests
 shared_facts 8/8 green with no exception. check-step green, 65 s.
@@ -34,4 +38,5 @@ shared_facts 8/8 green with no exception. check-step green, 65 s.
 The record was re-run in full (9 min, Mac on battery as in R3) because the facts file is recorded whole; `seconds` facts therefore moved and are indicative only.
 
 ## Open questions
-None for this box. Boxes 2–6 follow on "go".
+1. `export :as fcstd` on Fusion (box 4): write an F3D under the design's name, or make the native-document format per-kernel in the lexicon? Left unwritten.
+Boxes 5–6 follow on "go".

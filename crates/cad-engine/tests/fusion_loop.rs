@@ -2147,3 +2147,34 @@ fn a_pad_onto_air_is_two_solids_on_either_kernel() {
     assert!(two(&on_occt), "{:?}", on_occt.failures());
     assert!(two(&on_fusion), "{:?}", on_fusion.failures());
 }
+
+/// The `export` word writes a solid's STEP and STL on Fusion as on OCCT: the
+/// feature's shape as it stood at that step, the file where the design says (T5.5
+/// R4 box 4).
+#[test]
+#[ignore = "drives a live Fusion: check-exit with CAD_FUSION=1"]
+fn a_solid_is_exported_as_step_and_stl() {
+    if !reachable() {
+        return;
+    }
+    let src = "xy sketch sk1 :at 0 mm\n  0 mm 0 mm at 100 mm 60 mm rect\nend-sketch\nsk1 40 mm pad :as base\n\
+               base export :as step :to first.step\n\
+               base top-of sketch sk2 :at 0 mm\n  base top-of centre-of Ø10 mm circle\nend-sketch\nsk2 20 mm pad :as boss\n\
+               boss export :as stl :to second.stl\nboss export :as step :to second.step\n";
+    let out = root().join("target/fusion-out/exports");
+    let o = build_with(src, &FusionKernel::new(Worker::new(port_file())), &out);
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    let size = |f: &str| std::fs::metadata(out.join(f)).map(|m| m.len()).unwrap_or(0);
+    for f in ["first.step", "second.step", "second.stl"] {
+        assert!(size(f) > 0, "{f} not written");
+    }
+    // the base's STEP is the base as it stood: one cylinder fewer than the boss's
+    let solids = |f: &str| {
+        cad_inspect::api::inspect(&std::fs::read_to_string(out.join(f)).unwrap())
+            .unwrap()
+            .counts
+            .faces
+    };
+    assert_eq!(solids("first.step"), 6);
+    assert_eq!(solids("second.step"), 8);
+}
