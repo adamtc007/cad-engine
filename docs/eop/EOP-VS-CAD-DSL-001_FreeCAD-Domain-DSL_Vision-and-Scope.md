@@ -976,12 +976,12 @@ The kernel profile (ruled 2026-10-22, receipt cad-core-001): the entries above a
 
 | Operation | Shape class | Entry (V,E,F,L,S,G) | Kernel profile | Verified |
 | --- | --- | --- | --- | --- |
-| pad from nothing (a boss) | circle | (+2,+2,+3,+4,+1,0) | no seam on a periodic face (Parasolid, ShapeManager) | unverified |
-| pad with holes in its profile | circle inside the outline | (+2,+2,+1,+4,0,+1) | no seam on a periodic face (Parasolid, ShapeManager) | unverified |
+| pad from nothing (a boss) | circle | (+2,+2,+3,+4,+1,0) | no seam on a periodic face (Parasolid, ShapeManager) | verified |
+| pad with holes in its profile | circle inside the outline | (+2,+2,+1,+4,0,+1) | no seam on a periodic face (Parasolid, ShapeManager) | verified |
 | through cut (a bore) | circle | (+2,+2,+1,+4,0,+1) | no seam on a periodic face (Parasolid, ShapeManager) | verified: Parasolid B-rep, Fusion 2706.1.17, the plate (cad-core-034-R3) |
 | blind cut | circle | (+2,+2,+2,+4,0,0) | no seam on a periodic face (Parasolid, ShapeManager) | verified: Parasolid B-rep, Fusion 2706.1.17, a plate's stopped bore (cad-core-034-R4) |
-| blind cut by a ring (a groove) | circle in a circle | (+4,+4,+4,+8,0,0) | no seam on a periodic face (Parasolid, ShapeManager) | unverified |
-| revolve from nothing (the stepped shaft) | 3 cylinders, 2 annuli, 2 discs | (+6,+6,+7,+12,+1,0) | no seam on a periodic face (Parasolid, ShapeManager) | unverified |
+| blind cut by a ring (a groove) | circle in a circle | (+4,+4,+4,+8,0,0) | no seam on a periodic face (Parasolid, ShapeManager) | verified |
+| revolve from nothing (the stepped shaft) | 3 cylinders, 2 annuli, 2 discs | (+6,+6,+7,+12,+1,0) | no seam on a periodic face (Parasolid, ShapeManager) | verified |
 
 The reactions, and the numbers each one's delta depends on (`Reaction::depends_on`, cad-ref-004 ruling 2): a number not listed changes no count of the reaction within the shape class its word sets out, so a `?` there is carried on the counts before it, within the bound the class sets (`holds_while`).
 
