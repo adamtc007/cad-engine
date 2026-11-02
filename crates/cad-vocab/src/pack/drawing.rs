@@ -3,6 +3,7 @@
 //! views that project solids onto them and the dimensions that annotate them.
 
 use cad_board::api::core::Ops;
+use cad_board::api::ledger::KernelProfile;
 use cad_board::api::{
     assembly::{BomId, InstanceId, InterfaceGeometry},
     board::BoardError,
@@ -1135,10 +1136,22 @@ impl Machine<'_> {
                 ProblemKind::ExportPath {
                     path: path.to_owned(),
                     why: format!(
-                        "a sheet is written as dxf, svg or pdf, a solid as step, stl or fcstd, and this is a {} written as {}",
+                        "a sheet is written as dxf, svg or pdf, a solid as step, stl or native, and this is a {} written as {}",
                         if matches!(of, Exported::Solid(_)) { "solid" } else { "sheet" },
                         format.name()
                     ),
+                },
+                loc,
+            );
+            return None;
+        }
+        // a document of another kernel is not this kernel's to write
+        if format == ExportFormat::Fcstd && self.board.kernel_profile() != KernelProfile::Occt {
+            self.problem(
+                ProblemKind::ExportPath {
+                    path: path.to_owned(),
+                    why: "`fcstd` is the document of another kernel; this kernel's own is `native`"
+                        .to_owned(),
                 },
                 loc,
             );

@@ -15,6 +15,15 @@ TYPES = [
     "adsk.fusion.PhysicalProperties", "adsk.fusion.ExportManager", "adsk.fusion.STEPExportOptions",
     "adsk.fusion.ConstructionPlane", "adsk.core.ValueInput", "adsk.core.Point3D",
     "adsk.core.BoundingBox3D", "adsk.core.Application",
+    # the names the scripts use that the first probe (T5.1) did not pin: the
+    # assembly path and the cut/pad directions came after it (cad-core-036-R5)
+    "adsk.core.Matrix3D", "adsk.core.ObjectCollection", "adsk.core.Vector3D",
+    "adsk.fusion.TemporaryBRepManager", "adsk.fusion.BooleanTypes", "adsk.fusion.DesignTypes",
+    "adsk.fusion.DimensionOrientations", "adsk.fusion.ExtentDirections",
+    "adsk.fusion.FeatureOperations", "adsk.fusion.PatternDistanceType",
+    "adsk.fusion.DistanceExtentDefinition", "adsk.core.Curve3DTypes", "adsk.core.SurfaceTypes",
+    # and the add-in's own
+    "adsk.core.CustomEventHandler", "adsk.core.DocumentTypes",
 ]
 def resolve(path):
     mod, _, name = path.rpartition(".")

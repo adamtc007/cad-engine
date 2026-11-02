@@ -53,7 +53,7 @@
   :named [(as export-format) (to path)]
   :op drawing-export
   :binds export
-  :gloss "write the sheet out :as dxf (headless) or svg or pdf (drawn by the GUI's renderer), or the solid :as step, stl or fcstd (headless), :to a file inside the build's output directory"
+  :gloss "write the sheet out :as dxf (headless) or svg or pdf (drawn by the GUI's renderer), or the solid :as step, stl or native (the kernel's own document, written with the kernel's extension) (headless), :to a file inside the build's output directory"
   :example "drawing export :as dxf :to cube-drawing.dxf")
 
 (word balloon

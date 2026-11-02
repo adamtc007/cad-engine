@@ -80,6 +80,63 @@
    "minPoint": "property: Gets and sets the minimum point corner of the box.",
    "objectType": "property: Returns a string indicating the type of the object."
   },
+  "adsk.core.Curve3DTypes": {
+   "Arc3DCurveType": "value: int([x]) -> integer",
+   "Circle3DCurveType": "value: int([x]) -> integer",
+   "Ellipse3DCurveType": "value: int([x]) -> integer",
+   "EllipticalArc3DCurveType": "value: int([x]) -> integer",
+   "InfiniteLine3DCurveType": "value: int([x]) -> integer",
+   "Line3DCurveType": "value: int([x]) -> integer",
+   "NurbsCurve3DCurveType": "value: int([x]) -> integer",
+   "Polyline3DCurveType": "value: int([x]) -> integer"
+  },
+  "adsk.core.CustomEventHandler": {
+   "cast": "method: ",
+   "notify": "method: "
+  },
+  "adsk.core.DocumentTypes": {
+   "FusionDesignDocumentType": "value: int([x]) -> integer"
+  },
+  "adsk.core.Matrix3D": {
+   "asArray": "method: Returns the contents of the matrix as a 16 element array.",
+   "cast": "method: ",
+   "classType": "method: ",
+   "copy": "method: Creates an independent copy of this matrix.",
+   "create": "method: Creates a transient 3d matrix object. It is initialized as an identity matrix and",
+   "determinant": "property: Returns the determinant of the matrix.",
+   "getAsCoordinateSystem": "method: Gets the matrix data as the components that define a coordinate system.",
+   "getCell": "method: Gets the value of the specified cell in the 4x4 matrix.",
+   "invert": "method: Inverts this matrix.",
+   "isEqualTo": "method: Compares this matrix with another matrix and returns True if they're identical.",
+   "isValid": "property: Indicates if this object is still valid, i.e. hasn't been deleted or some other action done to invalidate the reference.",
+   "objectType": "property: Returns a string indicating the type of the object.",
+   "setCell": "method: Sets the specified cell in the 4x4 matrix to the specified value.",
+   "setToAlignCoordinateSystems": "method: Sets this matrix to be the matrix that maps from the 'from' coordinate system to the 'to' coordinate system.",
+   "setToIdentity": "method: Resets this matrix to an identity matrix.",
+   "setToRotateTo": "method: Sets to the matrix of rotation that would align the 'from' vector with the 'to' vector. The optional",
+   "setToRotation": "method: Sets this matrix to the matrix of rotation by the specified angle, through the specified origin, around the specified axis.",
+   "setWithArray": "method: Sets the contents of the array using a 16 element array.",
+   "setWithCoordinateSystem": "method: Sets the matrix based on the components of a coordinate system.",
+   "transformBy": "method: Transforms this matrix using the input matrix.",
+   "translation": "property: Gets and sets the translation component of the matrix."
+  },
+  "adsk.core.ObjectCollection": {
+   "add": "method: Adds an object to the end of the collection.",
+   "asArray": "method: Returns the content of the ObjectCollection as an array.",
+   "cast": "method: ",
+   "classType": "method: ",
+   "clear": "method: Clears the entire contents of the collection.",
+   "contains": "method: Returns whether the specified object exists within the collection.",
+   "count": "property: Returns the number of occurrences in the collection.",
+   "create": "method: Creates a new ObjectCollection object.",
+   "createWithArray": "method: Creates a new ObjectCollection that is initialized with the content of the provided array.",
+   "find": "method: Finds the specified component in the collection.",
+   "isValid": "property: Indicates if this object is still valid, i.e. hasn't been deleted or some other action done to invalidate the reference.",
+   "item": "method: Function that returns the specified object using an index into the collection.",
+   "objectType": "property: Returns a string indicating the type of the object.",
+   "removeByIndex": "method: Function that removes an item from the list.",
+   "removeByItem": "method: Function that removes an item from the collection."
+  },
   "adsk.core.Point3D": {
    "asArray": "method: Get coordinate data of the point.",
    "asVector": "method: Defines a vector using the coordinates of the point.",
@@ -102,6 +159,16 @@
    "y": "property: Gets and sets the Y coordinate of the point.",
    "z": "property: Gets and sets the Z coordinate of the point."
   },
+  "adsk.core.SurfaceTypes": {
+   "ConeSurfaceType": "value: int([x]) -> integer",
+   "CylinderSurfaceType": "value: int([x]) -> integer",
+   "EllipticalConeSurfaceType": "value: int([x]) -> integer",
+   "EllipticalCylinderSurfaceType": "value: int([x]) -> integer",
+   "NurbsSurfaceType": "value: int([x]) -> integer",
+   "PlaneSurfaceType": "value: int([x]) -> integer",
+   "SphereSurfaceType": "value: int([x]) -> integer",
+   "TorusSurfaceType": "value: int([x]) -> integer"
+  },
   "adsk.core.ValueInput": {
    "booleanValue": "property: Gets the boolean value, if there is one.",
    "cast": "method: ",
@@ -116,6 +183,32 @@
    "realValue": "property: Gets the real value, if there is one.",
    "stringValue": "property: Gets the string value, if there is one.",
    "valueType": "property: Returns the type of value this ValueInput currently represents."
+  },
+  "adsk.core.Vector3D": {
+   "add": "method: Adds a vector to this vector.",
+   "angleTo": "method: Determines the angle between this vector and the specified vector.",
+   "asArray": "method: Returns the vector coordinates as an array [x, y, z].",
+   "asPoint": "method: Returns a new point with the same coordinate values as this vector.",
+   "cast": "method: ",
+   "classType": "method: ",
+   "copy": "method: Creates a copy of this vector.",
+   "create": "method: Creates a 3D vector object. This object is created statically using the Vector3D.create method.",
+   "crossProduct": "method: Returns the cross product between this vector and the specified vector.",
+   "dotProduct": "method: Returns the dot product between this vector and the specified vector.",
+   "isEqualTo": "method: Determines if this vector is equal to the specified vector.",
+   "isParallelTo": "method: Determines if the input vector is parallel with this vector.",
+   "isPerpendicularTo": "method: Determines if the input vector is perpendicular to this vector.",
+   "isValid": "property: Indicates if this object is still valid, i.e. hasn't been deleted or some other action done to invalidate the reference.",
+   "length": "property: Get the length of this vector.",
+   "normalize": "method: Makes this vector of unit length.",
+   "objectType": "property: Returns a string indicating the type of the object.",
+   "scaleBy": "method: Scale this vector by the specified product.",
+   "setWithArray": "method: Reset this vector with the coordinate values in an array [x, y, z].",
+   "subtract": "method: Subtract a vector from this vector.",
+   "transformBy": "method: Transform this vector by the specified matrix.",
+   "x": "property: The x value.",
+   "y": "property: The y value.",
+   "z": "property: The z value."
   },
   "adsk.fusion.BRepBodies": {
    "add": "method: Creates a new BRepBody object. The input can be a persisted or transient BRepBody and the",
@@ -322,6 +415,11 @@
    "tempId": "property: Returns the temporary ID of this vertex. This ID is only good while the document",
    "tolerance": "property: Returns the tolerance used by a tolerant vertex."
   },
+  "adsk.fusion.BooleanTypes": {
+   "DifferenceBooleanType": "value: int([x]) -> integer",
+   "IntersectionBooleanType": "value: int([x]) -> integer",
+   "UnionBooleanType": "value: int([x]) -> integer"
+  },
   "adsk.fusion.Component": {
    "activeSheetMetalRule": "property: Gets and sets the active sheet metal rule. This can return null in the case where",
    "allAsBuiltJoints": "property: Returns all joint origins in this component and any sub components. The joint origins returned are all in the context",
@@ -504,6 +602,25 @@
    "userParameters": "property: Returns the collection of User Parameters in a design.",
    "workspaces": "property: Returns the workspaces associated with this product."
   },
+  "adsk.fusion.DesignTypes": {
+   "DirectDesignType": "value: int([x]) -> integer",
+   "ParametricDesignType": "value: int([x]) -> integer"
+  },
+  "adsk.fusion.DimensionOrientations": {
+   "AlignedDimensionOrientation": "value: int([x]) -> integer",
+   "HorizontalDimensionOrientation": "value: int([x]) -> integer",
+   "VerticalDimensionOrientation": "value: int([x]) -> integer"
+  },
+  "adsk.fusion.DistanceExtentDefinition": {
+   "cast": "method: ",
+   "classType": "method: ",
+   "create": "method: Statically creates a new DistanceExtentDefinition object. This is used as input when",
+   "distance": "property: Returns the parameter controlling the distance. You can edit the distance",
+   "isSymmetric": "property: ** This property is not officially supported and its behavior may change. **",
+   "isValid": "property: Indicates if this object is still valid, i.e. hasn't been deleted or some other action done to invalidate the reference.",
+   "objectType": "property: Returns a string indicating the type of the object.",
+   "parentFeature": "property: Returns the parent feature that this definition is associated with. If this definition has been created"
+  },
   "adsk.fusion.ExportManager": {
    "cast": "method: ",
    "classType": "method: ",
@@ -522,6 +639,11 @@
    "execute": "method: Executes the export operation to create the file in the format specified by the provided ExportOptions object.",
    "isValid": "property: Indicates if this object is still valid, i.e. hasn't been deleted or some other action done to invalidate the reference.",
    "objectType": "property: Returns a string indicating the type of the object."
+  },
+  "adsk.fusion.ExtentDirections": {
+   "NegativeExtentDirection": "value: int([x]) -> integer",
+   "PositiveExtentDirection": "value: int([x]) -> integer",
+   "SymmetricExtentDirection": "value: int([x]) -> integer"
   },
   "adsk.fusion.ExtrudeFeature": {
    "assemblyContext": "property: Returns the assembly occurrence (i.e. the occurrence) of this object",
@@ -622,6 +744,13 @@
    "item": "method: Function that returns the specified extrude feature using an index into the collection.",
    "itemByName": "method: Function that returns the specified extrude feature using the name of the feature.",
    "objectType": "property: Returns a string indicating the type of the object."
+  },
+  "adsk.fusion.FeatureOperations": {
+   "CutFeatureOperation": "value: int([x]) -> integer",
+   "IntersectFeatureOperation": "value: int([x]) -> integer",
+   "JoinFeatureOperation": "value: int([x]) -> integer",
+   "NewBodyFeatureOperation": "value: int([x]) -> integer",
+   "NewComponentFeatureOperation": "value: int([x]) -> integer"
   },
   "adsk.fusion.Features": {
    "arrangeFeatures": "property: ** This property is a preview feature and may change in future releases. Do not use it in distributed programs. **",
@@ -817,6 +946,10 @@
    "itemByName": "method: Function that returns the specified hole feature using the name of the feature.",
    "objectType": "property: Returns a string indicating the type of the object."
   },
+  "adsk.fusion.PatternDistanceType": {
+   "ExtentPatternDistanceType": "value: int([x]) -> integer",
+   "SpacingPatternDistanceType": "value: int([x]) -> integer"
+  },
   "adsk.fusion.PhysicalProperties": {
    "accuracy": "property: Returns the accuracy that was used for the calculation.",
    "area": "property: Gets the area in square centimeters.",
@@ -1004,6 +1137,32 @@
    "item": "method: Function that returns the specified sketch using an index into the collection.",
    "itemByName": "method: Returns the sketch with the specified name.",
    "objectType": "property: Returns a string indicating the type of the object."
+  },
+  "adsk.fusion.TemporaryBRepManager": {
+   "booleanOperation": "method: Performs the specified Boolean operation between the two input bodies. The input bodies need",
+   "cast": "method: ",
+   "classType": "method: ",
+   "copy": "method: Creates a temporary copy of the input BRepBody, BRepFace, or BRepEdge object.",
+   "createBox": "method: Creates a new temporary solid box BRepBody object.",
+   "createCylinderOrCone": "method: Creates a temporary solid cylinder or cone BRepBody object.",
+   "createEllipticalCylinderOrCone": "method: Creates a temporary elliptical solid cylinder or cone BRepBody object.",
+   "createFaceFromPlanarWires": "method: Creates a body from multiple wires that all lie within the same plane. Multiple wires are",
+   "createFromFile": "method: Creates new BRepBody objects based on the contents of the specified file.",
+   "createHelixWire": "method: Creates a B-Rep body that contains a wire with a single edge that represents a helical curve.",
+   "createProjectedBodyOutline": "method: Computes the approximate outline of a body. The outline is the loops formed from projecting the non-occluded",
+   "createRuledSurface": "method: Creates a new body by creating a ruled surface between the two input wire bodies.",
+   "createSilhouetteCurves": "method: Calculates the silhouette curve geometry for a given face as viewed from a given direction.",
+   "createSphere": "method: Creates a temporary spherical BRepBody object.",
+   "createTorus": "method: Creates a temporary toroidal BRepBody object.",
+   "createWireFromCurves": "method: Give an array of curve geometry objects, this method creates a new wire body.",
+   "deleteFaces": "method: Deletes one or more faces from a temporary BRepBody. The body that will be modified is determined",
+   "exportToFile": "method: Exports the input bodies to the specified file.",
+   "get": "method: Gets the TempoaryBRepManager object. This object provides access to functionality to",
+   "imprintOverlapBodies": "method: Method that finds regions of faces on two bodies which overlap and creates new bodies where the faces",
+   "isValid": "property: Indicates if this object is still valid, i.e. hasn't been deleted or some other action done to invalidate the reference.",
+   "objectType": "property: Returns a string indicating the type of the object.",
+   "planeIntersection": "method: Calculates the intersection between the input body and plane and creates a",
+   "transform": "method: Transforms the input body using the specified transformation matrix."
   }
  }
 }

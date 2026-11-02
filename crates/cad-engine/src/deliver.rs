@@ -109,7 +109,7 @@ pub fn export(
 /// What `export` writes as `format`: the finished part's label, or the sheet's.
 fn target(r: &Report, sheet: Option<&str>, format: &str) -> Result<String, String> {
     match (format, sheet) {
-        ("step" | "stl" | "fcstd", _) => r
+        ("step" | "stl" | "fcstd" | "native", _) => r
             .program()
             .items()
             .iter()
@@ -137,7 +137,7 @@ fn target(r: &Report, sheet: Option<&str>, format: &str) -> Result<String, Strin
             _ => Err("there is more than one sheet: name the one to write out".to_owned()),
         },
         (other, _) => Err(format!(
-            "`{other}` is not a format: a sheet is written as dxf, svg or pdf, a solid as step, stl or fcstd"
+            "`{other}` is not a format: a sheet is written as dxf, svg or pdf, a solid as step, stl or native"
         )),
     }
 }

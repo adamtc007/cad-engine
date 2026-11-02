@@ -162,6 +162,14 @@ impl KernelProfile {
         }
     }
 
+    /// The extension of the kernel's own document.
+    pub fn native_extension(self) -> &'static str {
+        match self {
+            KernelProfile::Occt => "FCStd",
+            KernelProfile::Unseamed => "f3d",
+        }
+    }
+
     /// Whether its deltas were verified against a kernel.
     pub fn verified(self) -> bool {
         match self {

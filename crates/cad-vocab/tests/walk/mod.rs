@@ -1464,7 +1464,7 @@ fn export(p: &mut Part, rng: &mut Rng) -> Option<String> {
             if p.free.is_some() {
                 return None;
             }
-            let fmt = *rng.pick(&["step", "stl", "fcstd"]);
+            let fmt = *rng.pick(&["step", "stl", "native"]);
             Some(format!("{tip} export :as {fmt} :to solid-{n}.{fmt}\n"))
         }
     }

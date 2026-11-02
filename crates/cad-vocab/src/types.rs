@@ -280,7 +280,7 @@ impl Ty {
             ]),
             Ty::DimensionSide => Some(&["below", "above", "left", "right"]),
             Ty::SectionSide => Some(&["left", "right", "above", "below"]),
-            Ty::ExportFormat => Some(&["dxf", "svg", "pdf", "step", "stl", "fcstd"]),
+            Ty::ExportFormat => Some(&["dxf", "svg", "pdf", "step", "stl", "fcstd", "native"]),
             Ty::Item => Some(&["auto"]),
             Ty::Length
             | Ty::Angle

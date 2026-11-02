@@ -241,3 +241,99 @@ fn a_tbd_part_offers_interfaces_and_is_pending_wherever_it_is_asked() {
     let r = check("tbd gearbox :as g\n", &Lexicon::base().expect("lexicon"));
     assert_eq!(r.problems()[0].kind.code(), "C0049", "{:?}", r.problems());
 }
+
+/// A cut inside the wall of a hole already cut meets no body (C0090 on the second
+/// round, from the shape the kernel reported: the circles are `centre-of` a face, so
+/// the first check cannot say; cad-core-036-R4 ruling 1). OCCT cut nothing and built
+/// it; the designer now hears it. A cut wider than the hole meets material and builds.
+#[test]
+fn a_cut_inside_a_hole_already_cut_is_refused_on_the_second_round() {
+    let head = "xy sketch sk1 :at 0 mm\n  0 mm 0 mm at 65 mm 52 mm rect\nend-sketch\nsk1 73 mm pad :as base\n\
+                base top-of sketch sk3 :at 0 mm\n  base top-of centre-of Ø11 mm circle\nend-sketch\nsk3 through pocket :as hole\n";
+    let again = |tail: &str| format!("{head}{tail}");
+    let said = |src: &str, tag: &str| {
+        let o = build(src, &dir(tag));
+        (o.status(), format!("{:?}", o.failures()))
+    };
+    // from the bottom, through: inside the through hole
+    let (status, why) = said(
+        &again(
+            "base bottom-of sketch sk6 :at 0 mm\n  base bottom-of centre-of Ø10 mm circle\nend-sketch\nsk6 through pocket :as again\n",
+        ),
+        "air-through",
+    );
+    assert_ne!(status, Status::Built, "{why}");
+    assert!(why.contains("CutsNothing"), "{why}");
+    // blind from the top: inside it too
+    let (status, why) = said(
+        &again(
+            "base top-of sketch sk7 :at 0 mm\n  base top-of centre-of Ø9 mm circle\nend-sketch\nsk7 1 mm to-depth pocket :as blind\n",
+        ),
+        "air-blind",
+    );
+    assert_ne!(status, Status::Built, "{why}");
+    assert!(why.contains("CutsNothing"), "{why}");
+    // through the same line again after a wider bore crossed it, taking the wall of
+    // the first away in the middle: both ends are holes, the middle is the bore
+    let across = "xy sketch sk1 :at 0 mm\n  0 mm 0 mm at 100 mm 60 mm rect\nend-sketch\nsk1 30 mm pad :as base\n\
+                  base front-of sketch sk2 :at 0 mm\n  base front-of centre-of Ø5 mm circle\nend-sketch\nsk2 through pocket :as first\n\
+                  base right-of sketch sk3 :at 0 mm\n  base right-of centre-of Ø8 mm circle\nend-sketch\nsk3 80 mm to-depth pocket :as cross\n\
+                  base back-of sketch sk4 :at 0 mm\n  base back-of centre-of Ø5 mm circle\nend-sketch\nsk4 through pocket :as again\n";
+    let (status, why) = said(across, "air-across");
+    assert_ne!(status, Status::Built, "{why}");
+    assert!(why.contains("CutsNothing"), "{why}");
+    // wider than the hole: material to cut
+    let (status, why) = said(
+        &again(
+            "base bottom-of sketch sk6 :at 0 mm\n  base bottom-of centre-of Ø14 mm circle\nend-sketch\nsk6 through pocket :as wider\n",
+        ),
+        "air-wider",
+    );
+    assert_eq!(status, Status::Built, "{why}");
+}
+
+/// `export :as native` is the kernel's own document, named `.native` in the source and
+/// written with the kernel's extension (`.FCStd` on OCCT, `.f3d` on Fusion); `fcstd` is
+/// another kernel's document and is refused typed on Fusion (T5.5 R5, ruling 3).
+#[test]
+fn export_as_native_is_the_kernels_own_document() {
+    use cad_board::api::ledger::KernelProfile;
+    use cad_vocab::api::check::check_on;
+    let src = "xy sketch sk1 :at 0 mm\n  0 mm 0 mm at 20 mm 10 mm rect\nend-sketch\nsk1 5 mm pad :as base\n";
+    let lexicon = Lexicon::base().expect("lexicon");
+    let with = |tail: &str| format!("{src}base export :as {tail}\n");
+    let problems = |p: KernelProfile, s: &str| {
+        check_on(
+            p,
+            s,
+            &lexicon,
+            &Default::default(),
+            None,
+            &Default::default(),
+        )
+        .problems()
+        .iter()
+        .map(|p| p.kind.message())
+        .collect::<Vec<_>>()
+    };
+    for p in [KernelProfile::Occt, KernelProfile::Unseamed] {
+        let said = problems(p, &with("native :to part.native"));
+        assert!(said.is_empty(), "{said:?}");
+    }
+    assert!(problems(KernelProfile::Occt, &with("fcstd :to part.fcstd")).is_empty());
+    let refused = problems(KernelProfile::Unseamed, &with("fcstd :to part.fcstd"));
+    assert!(
+        refused
+            .iter()
+            .any(|m| m.contains("document of another kernel")),
+        "{refused:?}"
+    );
+    // written with the kernel's extension
+    let o = build(&with("native :to part.native"), &dir("native"));
+    assert_eq!(o.status(), Status::Built, "{:?}", o.failures());
+    let [written] = o.exports() else {
+        panic!("{:?}", o.exports());
+    };
+    assert_eq!(written.path, "part.FCStd");
+    assert!(dir("native").join("part.FCStd").exists());
+}

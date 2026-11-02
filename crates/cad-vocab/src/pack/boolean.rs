@@ -8,11 +8,14 @@
 
 use crate::check::{Machine, in_world, world_axis};
 use crate::geom::Profile;
+use crate::geom::ProfileKind;
 use crate::program::Item;
+use crate::types::Terminator;
 use cad_board::api::{
     board::{HistoryNode, NodeId},
     core::{Ops, Order},
     kinds::FeatureKind,
+    shape::Surface,
 };
 
 /// The material a pad makes, in the world: along world axis `k` over
@@ -48,6 +51,42 @@ impl Prism {
             *h = self.span.1;
         }
         (lo, hi)
+    }
+}
+
+/// A hole already cut, whole round: its wall's axis (a world axis), a point
+/// on it, its radius and the box its wall fills.
+struct Hole {
+    axis: usize,
+    point: [f64; 3],
+    radius: f64,
+    lo: [f64; 3],
+    hi: [f64; 3],
+}
+
+impl Hole {
+    /// The stretch of world axis `k` it leaves in air for a tool circle of
+    /// radius `r` about the line through `c` along `k`: all the wall's own
+    /// span when it is coaxial and as wide; when it runs across (a bore the
+    /// tool crosses), the span within which the whole disc of the tool is
+    /// inside it, where its axis meets the line and it reaches both sides.
+    fn covers(&self, k: usize, c: [f64; 3], r: f64) -> Option<(f64, f64)> {
+        let get = |p: &[f64; 3], i: usize| p.get(i).copied().unwrap_or(f64::NAN);
+        let (a, b) = plane(k);
+        if self.radius < r - TOL {
+            return None;
+        }
+        if self.axis == k {
+            let off = (get(&self.point, a) - get(&c, a)).hypot(get(&self.point, b) - get(&c, b));
+            return (off <= TOL).then(|| (get(&self.lo, k), get(&self.hi, k)));
+        }
+        let j = self.axis;
+        let m = if j == a { b } else { a };
+        let meets = (get(&self.point, m) - get(&c, m)).abs() <= TOL;
+        let reaches =
+            get(&self.lo, j) <= get(&c, j) - r + TOL && get(&self.hi, j) >= get(&c, j) + r - TOL;
+        let half = (self.radius * self.radius - r * r).max(0.0).sqrt();
+        (meets && reaches).then(|| (get(&self.point, k) - half, get(&self.point, k) + half))
     }
 }
 
@@ -163,6 +202,105 @@ impl Machine<'_> {
             )
         };
         (!into).then_some(beyond)
+    }
+
+    /// Why a pocket of the sketch `label` into `solid` meets no body, if it
+    /// does, judged on the second round from the shape the kernel reported
+    /// for the step before (cad-core-036-R4 ruling 1): every circle of its
+    /// sketch, swept to its depth along the line it cuts, lies inside holes
+    /// already cut over the whole of the span where the body has material:
+    /// the wall of a hole coaxial and as wide, and, where a bore across it
+    /// has taken the wall away, that bore's. Only holes whole round are read
+    /// (a wall a cross-bore pierces still is), and only along a world axis;
+    /// anything else is not judged.
+    pub(crate) fn cuts_air(&self, label: &str, solid: NodeId, depth: Terminator) -> Option<String> {
+        let shape = self
+            .board
+            .label(solid)
+            .and_then(|l| self.oracle?.topology.shape(l))?;
+        let (frame, outlines) = self.outlines_of(label)?;
+        let (k, sign) = world_axis(frame.n())?;
+        let level = *frame.origin().get(k)?;
+        let mut body = (f64::INFINITY, f64::NEG_INFINITY);
+        let mut holes = Vec::new();
+        for f in &shape.faces {
+            let [lo, hi] = f.bounds?;
+            body = (body.0.min(*lo.get(k)?), body.1.max(*hi.get(k)?));
+            if let Surface::Cylinder {
+                axis,
+                radius,
+                point,
+            } = f.surface
+                && f.inward
+                && let Some((j, _)) = world_axis(axis)
+            {
+                // whole round: its box spans the diameter both ways across the
+                // axis and most of the wall is there (a cross-bore through it
+                // takes some away; a half-round slot end is neither)
+                let (a, b) = plane(j);
+                let get = |p: &[f64; 3], i: usize| p.get(i).copied().unwrap_or(f64::NAN);
+                let across = |i: usize| get(&hi, i) - get(&lo, i);
+                let whole = std::f64::consts::TAU * radius * across(j);
+                if across(a) >= 2.0 * radius - TOL
+                    && across(b) >= 2.0 * radius - TOL
+                    && f.area >= 0.5 * whole
+                {
+                    holes.push(Hole {
+                        axis: j,
+                        point,
+                        radius,
+                        lo,
+                        hi,
+                    });
+                }
+            }
+        }
+        if holes.is_empty() || outlines.is_empty() {
+            return None;
+        }
+        let reach = match depth {
+            Terminator::Through => f64::INFINITY,
+            Terminator::Depth(d) => d,
+        };
+        // along the axis, the cut runs from the sketch plane against its normal
+        let span = if sign > 0.0 {
+            (level - reach, level)
+        } else {
+            (level, level + reach)
+        };
+        // what of the cut lies where the body has material at all
+        let (from, to) = (span.0.max(body.0), span.1.min(body.1));
+        if from >= to {
+            return None;
+        }
+        for p in &outlines {
+            let ProfileKind::Circle { d } = p.kind else {
+                return None;
+            };
+            let r = d / 2.0;
+            let c = frame.point(p.at.0, p.at.1);
+            // the pieces of [from, to] the holes cover, merged
+            let mut covered: Vec<(f64, f64)> =
+                holes.iter().filter_map(|h| h.covers(k, c, r)).collect();
+            covered.sort_by(|x, y| x.0.total_cmp(&y.0));
+            let mut at = from;
+            for (l, h) in covered {
+                if l <= at + TOL {
+                    at = at.max(h);
+                }
+            }
+            if at < to - TOL {
+                return None;
+            }
+        }
+        let axis = ["x", "y", "z"].get(k)?;
+        let (from, to) = ((from * 1e6).round() / 1e6, (to * 1e6).round() / 1e6);
+        let many = outlines.len() > 1;
+        Some(format!(
+            "its circle{} lie{} inside holes already cut, between {axis} {from} mm and {axis} {to} mm, where the body has material",
+            if many { "s" } else { "" },
+            if many { "" } else { "s" },
+        ))
     }
 
     /// Where a turned cut's section ends level with a face of `solid` square

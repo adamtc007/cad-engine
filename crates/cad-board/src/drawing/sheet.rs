@@ -4,6 +4,7 @@
 use std::convert::Infallible;
 
 use crate::board::{Board, BoardError, NodeId};
+use crate::delta::KernelProfile;
 use crate::table::{Fact, no_facts};
 
 /// A sheet on the board.
@@ -78,16 +79,19 @@ pub enum ExportFormat {
     Step,
     Stl,
     Fcstd,
+    /// The kernel's own document, written with the kernel's extension.
+    Native,
 }
 
 impl ExportFormat {
-    pub const ALL: [ExportFormat; 6] = [
+    pub const ALL: [ExportFormat; 7] = [
         ExportFormat::Dxf,
         ExportFormat::Svg,
         ExportFormat::Pdf,
         ExportFormat::Step,
         ExportFormat::Stl,
         ExportFormat::Fcstd,
+        ExportFormat::Native,
     ];
 
     pub fn name(self) -> &'static str {
@@ -98,6 +102,7 @@ impl ExportFormat {
             ExportFormat::Step => "step",
             ExportFormat::Stl => "stl",
             ExportFormat::Fcstd => "fcstd",
+            ExportFormat::Native => "native",
         }
     }
 
@@ -110,9 +115,11 @@ impl ExportFormat {
     pub fn needs_gui(self) -> bool {
         match self {
             ExportFormat::Svg | ExportFormat::Pdf => true,
-            ExportFormat::Dxf | ExportFormat::Step | ExportFormat::Stl | ExportFormat::Fcstd => {
-                false
-            }
+            ExportFormat::Dxf
+            | ExportFormat::Step
+            | ExportFormat::Stl
+            | ExportFormat::Fcstd
+            | ExportFormat::Native => false,
         }
     }
 
@@ -120,7 +127,9 @@ impl ExportFormat {
     /// as DXF, SVG or PDF.
     pub fn of_a_solid(self) -> bool {
         match self {
-            ExportFormat::Step | ExportFormat::Stl | ExportFormat::Fcstd => true,
+            ExportFormat::Step | ExportFormat::Stl | ExportFormat::Fcstd | ExportFormat::Native => {
+                true
+            }
             ExportFormat::Dxf | ExportFormat::Svg | ExportFormat::Pdf => false,
         }
     }
@@ -165,6 +174,15 @@ impl Export {
     /// Relative to the build's output directory, and inside it.
     pub fn path(&self) -> &str {
         &self.path
+    }
+
+    /// The file written on `profile`'s kernel: a native document is named
+    /// `.native` in the source and takes the kernel's own extension.
+    pub fn written(&self, profile: KernelProfile) -> String {
+        match (self.format, self.path.strip_suffix(".native")) {
+            (ExportFormat::Native, Some(stem)) => format!("{stem}.{}", profile.native_extension()),
+            _ => self.path.clone(),
+        }
     }
 }
 

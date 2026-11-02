@@ -1020,6 +1020,7 @@ pub fn cad_board::api::board::Board::frame(&self, cad_board::api::board::NodeId)
 pub fn cad_board::api::board::Board::group_item(&self, cad_board::api::drawing::GroupId, cad_board::api::drawing::Projection) -> core::option::Option<cad_board::api::drawing::ViewId>
 pub fn cad_board::api::board::Board::interface_at(&self, cad_board::api::assembly::InstanceId, &str) -> core::option::Option<cad_board::api::assembly::InterfaceGeometry>
 pub fn cad_board::api::board::Board::interface_check(&self, cad_board::api::assembly::InterfaceId) -> core::option::Option<&core::result::Result<(), cad_board::api::assembly::Mismatch>>
+pub fn cad_board::api::board::Board::kernel_profile(&self) -> cad_board::api::ledger::KernelProfile
 pub fn cad_board::api::board::Board::label(&self, cad_board::api::board::NodeId) -> core::option::Option<&str>
 pub fn cad_board::api::board::Board::names(&self) -> alloc::vec::Vec<&str>
 pub fn cad_board::api::board::Board::new() -> Self
@@ -1867,12 +1868,13 @@ impl core::marker::Copy for cad_board::api::drawing::DimensionSide
 pub enum cad_board::api::drawing::ExportFormat
 pub cad_board::api::drawing::ExportFormat::Dxf
 pub cad_board::api::drawing::ExportFormat::Fcstd
+pub cad_board::api::drawing::ExportFormat::Native
 pub cad_board::api::drawing::ExportFormat::Pdf
 pub cad_board::api::drawing::ExportFormat::Step
 pub cad_board::api::drawing::ExportFormat::Stl
 pub cad_board::api::drawing::ExportFormat::Svg
 impl cad_board::api::drawing::ExportFormat
-pub const cad_board::api::drawing::ExportFormat::ALL: [cad_board::api::drawing::ExportFormat; 6]
+pub const cad_board::api::drawing::ExportFormat::ALL: [cad_board::api::drawing::ExportFormat; 7]
 pub fn cad_board::api::drawing::ExportFormat::name(self) -> &'static str
 pub fn cad_board::api::drawing::ExportFormat::needs_gui(self) -> bool
 pub fn cad_board::api::drawing::ExportFormat::of_a_solid(self) -> bool
@@ -2179,6 +2181,7 @@ pub fn cad_board::api::drawing::Export::format(&self) -> cad_board::api::drawing
 pub fn cad_board::api::drawing::Export::new(cad_board::api::drawing::Exported, cad_board::api::drawing::ExportFormat, impl core::convert::Into<alloc::string::String>) -> cad_board::api::drawing::Export
 pub fn cad_board::api::drawing::Export::of(&self) -> cad_board::api::drawing::Exported
 pub fn cad_board::api::drawing::Export::path(&self) -> &str
+pub fn cad_board::api::drawing::Export::written(&self, cad_board::api::ledger::KernelProfile) -> alloc::string::String
 impl board_core::handle::Node<cad_board::api::board::Cad> for cad_board::api::drawing::Export
 pub type cad_board::api::drawing::Export::Id = cad_board::api::drawing::ExportId
 impl core::clone::Clone for cad_board::api::drawing::Export
@@ -2887,6 +2890,7 @@ pub cad_board::api::ledger::KernelProfile::Unseamed
 impl cad_board::api::ledger::KernelProfile
 pub const cad_board::api::ledger::KernelProfile::ALL: [cad_board::api::ledger::KernelProfile; 2]
 pub fn cad_board::api::ledger::KernelProfile::name(self) -> &'static str
+pub fn cad_board::api::ledger::KernelProfile::native_extension(self) -> &'static str
 pub fn cad_board::api::ledger::KernelProfile::verified(self) -> bool
 impl core::clone::Clone for cad_board::api::ledger::KernelProfile
 pub fn cad_board::api::ledger::KernelProfile::clone(&self) -> Self

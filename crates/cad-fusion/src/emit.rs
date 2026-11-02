@@ -1138,6 +1138,8 @@ for name, f in ops:
             os.makedirs(os.path.dirname(f"{OUT}/{path}"), exist_ok=True)
             if kind == "step":
                 o = design.exportManager.createSTEPExportOptions(f"{OUT}/{path}", root)
+            elif kind == "f3d":
+                o = design.exportManager.createFusionArchiveExportOptions(f"{OUT}/{path}", root)
             else:
                 o = design.exportManager.createSTLExportOptions(root, f"{OUT}/{path}")
             R(f"export.{path}", design.exportManager.execute(o))
@@ -1160,7 +1162,7 @@ def body_facts(b):
 /// The script that builds `b` and writes into `out` a STEP of each feature's
 /// step, `<feature>.step`, and of its tip, `<body>.step`.
 /// The solids the design exports, by the step they are written at, as the script's
-/// dictionary; a kernel document (`fcstd`) is FreeCAD's own and is not written here.
+/// dictionary; the kernel's own document (`native`) is the Fusion archive.
 fn exports_literal(b: &Body) -> String {
     let mut exports: Vec<String> = Vec::new();
     for f in &b.features {
@@ -1169,10 +1171,10 @@ fn exports_literal(b: &Body) -> String {
             .solid_exports
             .iter()
             .filter(|e| e.object == f.name())
-            .filter_map(|e| match e.kind {
-                SolidFormat::Step => Some(format!("(\"step\", {})", quoted(&e.path))),
-                SolidFormat::Stl => Some(format!("(\"stl\", {})", quoted(&e.path))),
-                SolidFormat::Fcstd => None,
+            .map(|e| match e.kind {
+                SolidFormat::Step => format!("(\"step\", {})", quoted(&e.path)),
+                SolidFormat::Stl => format!("(\"stl\", {})", quoted(&e.path)),
+                SolidFormat::Fcstd => format!("(\"f3d\", {})", quoted(&e.path)),
             })
             .collect();
         if !asked.is_empty() {
@@ -1607,12 +1609,12 @@ mod tests {
         b.drawing.solid_exports = vec![
             ask("boss", SolidFormat::Step, "a/boss.step"),
             ask("boss", SolidFormat::Stl, "boss.stl"),
-            ask("hole", SolidFormat::Fcstd, "hole.FCStd"),
+            ask("boss", SolidFormat::Fcstd, "boss.f3d"),
             ask("nowhere", SolidFormat::Step, "x.step"),
         ];
         assert_eq!(
             exports_literal(&b),
-            "{\"boss\": [(\"step\", \"a/boss.step\"), (\"stl\", \"boss.stl\")]}"
+            "{\"boss\": [(\"step\", \"a/boss.step\"), (\"stl\", \"boss.stl\"), (\"f3d\", \"boss.f3d\")]}"
         );
     }
 

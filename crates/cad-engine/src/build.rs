@@ -924,12 +924,13 @@ pub(crate) fn write_exports(
         } else {
             Executor::Headless
         };
-        let bytes = std::fs::metadata(out_dir.join(e.path()))
+        let written = e.written(board.kernel_profile());
+        let bytes = std::fs::metadata(out_dir.join(&written))
             .map(|m| m.len())
             .unwrap_or(0);
         if bytes == 0 {
             return Err(Failure::Export {
-                path: e.path().to_owned(),
+                path: written,
                 executor,
                 detail: "no file was written".to_owned(),
             });
@@ -941,7 +942,7 @@ pub(crate) fn write_exports(
             }
             .unwrap_or_default(),
             format: e.format().name(),
-            path: e.path().to_owned(),
+            path: written,
             executor,
             bytes,
         });

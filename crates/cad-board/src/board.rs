@@ -333,6 +333,11 @@ impl Board {
         }
     }
 
+    /// The kernel conventions the board predicts on.
+    pub fn kernel_profile(&self) -> KernelProfile {
+        self.profile
+    }
+
     /// `before` and `steps` on the board's profile.
     fn predicted(&self, before: Facts, steps: &[Step]) -> Result<Facts, Gap> {
         postcondition_on(before, steps, self.profile)

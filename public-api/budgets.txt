@@ -4,7 +4,7 @@
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
 board-core 167 # cad-core-003 step 3: Entry::collapsed and Entry::scoped, a use of a definition shut until asked for and a node named where it was made
-cad-board 359 # cad-core-035-R3: Shape::marked_from, a step's marks from its shape and the one before, on a kernel with no history
+cad-board 362 # cad-core-036-R5: export :as native, the kernel's own document (ExportFormat::Native, Export::written, KernelProfile::native_extension, Board::kernel_profile)
 cad-engine 62 # cad-core-036-R3: conformance_facts_on (STEP read on the kernel's profile), fusion_record (a Fusion version with no record is refused)
 cad-freecad 20 # cad-core-034-R5 (i): Kernel moved to cad-lower: Headless and Persistent here, their two constructors
 cad-fusion 19 # cad-core-034-R6 (ii): FusionKernel::new, Fusion as the build's kernel

@@ -929,7 +929,7 @@ pub(crate) fn lower_drawing(
             Exported::Solid(node) if built(node) => Some(SolidExport {
                 object: board.label(node).map(object_name).unwrap_or_default(),
                 kind,
-                path: path.clone(),
+                path: e.written(board.kernel_profile()),
             }),
             Exported::Solid(_) | Exported::Sheet(_) => None,
         };
@@ -939,7 +939,9 @@ pub(crate) fn lower_drawing(
             ExportFormat::Pdf => drawing.exports.extend(page(ExportKind::Pdf)),
             ExportFormat::Step => drawing.solid_exports.extend(solid(SolidFormat::Step)),
             ExportFormat::Stl => drawing.solid_exports.extend(solid(SolidFormat::Stl)),
-            ExportFormat::Fcstd => drawing.solid_exports.extend(solid(SolidFormat::Fcstd)),
+            ExportFormat::Fcstd | ExportFormat::Native => {
+                drawing.solid_exports.extend(solid(SolidFormat::Fcstd));
+            }
         }
     }
     Ok(drawing)

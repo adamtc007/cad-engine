@@ -1381,7 +1381,10 @@ impl Machine<'_> {
         if kind == FeatureKind::Pocket
             && let Some(t) = tip
             && let Some(sketch_label) = self.sketch_labels.get(&sketch)
-            && let Some(detail) = self.cuts_nothing(sketch_label, t)
+            && let Some(detail) = self.cuts_nothing(sketch_label, t).or_else(|| {
+                // on the second round, from the shape the kernel reported
+                self.cuts_air(sketch_label, t, terminator?)
+            })
         {
             self.problem(
                 ProblemKind::CutsNothing {

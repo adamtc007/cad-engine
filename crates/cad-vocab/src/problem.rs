@@ -1023,7 +1023,7 @@ impl ProblemKind {
                 sketch,
                 detail,
             } => format!(
-                "`{word}` by `{sketch}` cuts nothing: {detail}; sketch it on the face it enters (`top-of sketch`), or on a plane the material is beyond"
+                "`{word}` by `{sketch}` cuts nothing: {detail}; a cut meets material: sketch it on the face it enters (`top-of sketch`), or where the body is"
             ),
             ProblemKind::WouldSplitSolid { word, sketch } => format!(
                 "`{word}` through the solid by `{sketch}` would cut the core of the ring free, leaving two solids; cut it to a depth (a groove) or draw the ring as two pockets"
