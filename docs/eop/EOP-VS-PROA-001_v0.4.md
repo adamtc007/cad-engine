@@ -1,6 +1,6 @@
 # Pacific Proa — Vision & Scope
 
-EOP-VS-PROA-001 · v0.3 DRAFT · 2026-11-17 · Adam Cearns
+EOP-VS-PROA-001 · v0.4 DRAFT · 2026-11-17 · Adam Cearns
 
 This is the design's own brief. It is source to the cad-engine programme, as a `.cad` file is; intent about the DSL stays in EOP-VS-CAD-DSL-001 ("Design intent: three levels, two translations", which defines the five kinds of statement used here and the rule for a valid brief). A session never changes a figure in this file; a figure is changed by the owner and recorded in the revision record.
 
@@ -44,6 +44,16 @@ Names are the owner's. A part marked "n off" is one part, instanced.
 | Sailing | Beams deployed and locked; boards down |
 | Folded | Afloat, the ama in the water; inside the folded width |
 | Aground | Boards raised; nothing below the hull bottoms |
+
+### 4.1 The beam and its fold (owner, 2026-11-17)
+
+- The main hull carries a pod on the ama side. The beams' hull-side sockets are on the pod, which moves them towards the ama and shortens the span that folds.
+- When folded, the ama tucks under the pod. The ama stays afloat throughout.
+- Each beam end seats in a tapered socket lined with polyurethane and is pulled down and clamped into it; the lining gives a little compliance. Seating is down and into the socket.
+- The hull-side beam ends are higher than the ama-side ends, but not by much.
+- The beam is jointed. It may fold at the hull side and at the ama side if one joint does not take up enough. A single solid deck between hull and ama is not wanted: it has nowhere to stow.
+
+What follows, with o the ama's overlap under the pod: the hull with its pod may be as wide as 1.75 m + o and still fold inside 2.55 m, and the folding span is then 2.45 m − o. The ama-side socket must stay outboard of the pod's edge when folded, so o is less than the ama's width. This needs the hull width limit of section 2 raised, which is the owner's to rule (open question 13).
 
 ## 5. Ruled choices
 
@@ -104,6 +114,11 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 11. Sail area, set from the righting moment this beam gives and not copied from the reference.
 12. The beam attachment pads on hull and ama: their size and height, and whether enlarging them shortens the folding span.
 
+13. Whether the main hull's 1.5 m width limit stands with the pod, or the hull with its pod may widen to 1.75 m plus the ama's overlap.
+14. The ama's overlap under the pod, and the two heights that allow it: the ama's deck and the pod's underside.
+15. One joint in the beam or two, and where; what guides the fold; how high the folded beams may stand.
+16. Whether there is also a pod on the lee side.
+
 ## Revision record
 
 | Version | Date | Change |
@@ -111,3 +126,4 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 | v0.1 | 2026-11-17 | First draft, from the owner's statements of 2026-11-17 |
 | v0.2 | 2026-11-17 | Reference design added (CLC Madness); what sets the folded width; three open questions added |
 | v0.3 | 2026-11-17 | Sailing width raised from 4.0 m to 5.0 m (owner); the fold now takes up 2.45 m |
+| v0.4 | 2026-11-17 | The beam and its fold: pod on the ama side, the ama tucks under it, tapered polyurethane-lined sockets, a jointed beam (owner) |
