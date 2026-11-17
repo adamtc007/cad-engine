@@ -42,7 +42,7 @@ fn platform() -> &'static Outcome {
 }
 
 /// The states the platform is written in, in order.
-const STATES: [&str; 1] = ["sailing"];
+const STATES: [&str; 2] = ["sailing", "folded"];
 
 /// A state: built (partial: its envelopes are tbd), no failure, every mate
 /// placed, verified or waiting on a tbd part, and nothing interfering.
@@ -312,5 +312,95 @@ fn sailing_the_ama_swings_fore_and_aft_without_the_stays_and_not_with_them() {
             assert!((stay2 - 4855.3287).abs() > 30.0, "{deg}: {stay2}");
             assert!((stay1 - 4855.3287) * (stay2 - 4855.3287) < 0.0);
         }
+    }
+}
+
+// ---- 3. Folded: overall width
+
+/// The brief's limit (2): at most 2.55 m. The lee pod's lee side to the
+/// ama's outer side, 2550: the ama is placed by the brief's 300 under the
+/// pod (Q16), so the figure is the brief's arithmetic, read back from the
+/// build (and nothing else stands outside the two).
+#[test]
+fn folded_overall_width_is_2550() {
+    let v = state(platform(), "folded");
+    let (lo, hi) = across(&v);
+    let (lee, _) = bounds(&v, "lee-pod-1");
+    let (_, ama) = bounds(&v, "ama-1");
+    near(lo, lee[1], "the lee pod at the lee side");
+    near(hi, ama[1], "the ama at the other");
+    near(hi - lo, 2550.0, "overall width, folded");
+}
+
+// ---- 4. Folded: the ama's deck against the pads; its overlap under the pod
+
+#[test]
+fn folded_the_ama_deck_bears_on_both_pads_300_under_the_pod() {
+    let v = state(platform(), "folded");
+    let a = assembly(&v);
+    let (ama_lo, ama_hi) = bounds(&v, "ama-1");
+    for pad in ["pad-a", "pad-b"] {
+        let (pad_lo, pad_hi) = bounds(&v, pad);
+        near(
+            pad_lo[2],
+            ama_hi[2],
+            "the pad's underside on the ama's deck",
+        );
+        // the pad stands over the ama's deck, inside its width
+        assert!(pad_lo[1] >= ama_lo[1] && pad_hi[1] <= ama_hi[1], "{pad}");
+        let i = a
+            .interference
+            .iter()
+            .find(|i| (i.a == pad && i.b == "ama-1") || (i.a == "ama-1" && i.b == pad))
+            .unwrap();
+        assert!(i.touching && !i.interferes, "{i:?}");
+        // the board cannot check it: the ama is tbd
+        let m = a
+            .mates
+            .iter()
+            .find(|m| m.name == format!("ama-on-{pad}"))
+            .unwrap();
+        assert_eq!(m.state, "pending", "{m:?}");
+    }
+    let (_, pod) = bounds(&v, "ama-pod-1");
+    near(pod[1] - ama_lo[1], 300.0, "the ama's overlap under the pod");
+    // the ama-side sockets stay outboard of the pod's edge (4.1)
+    for seat in ["outboard-seat-a", "outboard-seat-b"] {
+        let (lo, hi) = bounds(&v, seat);
+        assert!((lo[1] + hi[1]) / 2.0 > pod[1], "{seat}");
+    }
+}
+
+// ---- 5. Folded: the gap between the elbows
+
+/// The brief (4.1): each half about 1.74 m, so the two fit in 3.7 m with
+/// about 0.2 m to spare (3700 less twice 1740: 220). Measured between the
+/// knuckles' tips, 25 past each hinge pin's line: 226, 6 more.
+#[test]
+fn folded_the_elbows_stand_226_apart() {
+    let v = state(platform(), "folded");
+    let joint = |beam: &str| {
+        [
+            format!("inboard-knuckle-{beam}"),
+            format!("outboard-knuckle-{beam}"),
+            format!("hinge-pin-{beam}"),
+        ]
+    };
+    let a_tip = joint("a")
+        .iter()
+        .map(|n| bounds(&v, n).1[0])
+        .fold(f64::NEG_INFINITY, f64::max);
+    let b_tip = joint("b")
+        .iter()
+        .map(|n| bounds(&v, n).0[0])
+        .fold(f64::INFINITY, f64::min);
+    near(b_tip - a_tip, 226.0, "the elbows apart, folded");
+    near(b_tip - a_tip - 220.0, 6.0, "against the brief's arithmetic");
+    // each beam's halves lie along the hull, side by side 40 apart
+    for beam in ["a", "b"] {
+        let (ilo, ihi) = bounds(&v, &format!("inboard-half-{beam}"));
+        let (olo, _) = bounds(&v, &format!("outboard-half-{beam}"));
+        near(ihi[0] - ilo[0], 1740.0, "along the hull");
+        near(olo[1] - ihi[1], 40.0, "beside each other");
     }
 }

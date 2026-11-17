@@ -132,6 +132,20 @@ inboard-half-b place :at inboard-half-b-sailing-x inboard-half-b-sailing-y hull-
 outboard-half-b place :at outboard-half-b-sailing-x outboard-half-b-sailing-y ama-half-z :rotate z knuckle-b-sailing-turn  ( instance -- instance )
 
 
+variant :as folded                                                                 ( -- )
+ama-1 place :at ama-corner-x ama-folded-y ama-bottom                               ( instance -- instance )
+outboard-seat-a place :at beam-a-x ama-socket-folded-y ama-seat-z :rotate y -90 deg  ( instance -- instance )
+outboard-seat-b place :at beam-b-x ama-socket-folded-y ama-seat-z :rotate y -90 deg  ( instance -- instance )
+outboard-lug-a place :at outboard-lug-a-x outboard-lug-folded-y ama-lug-z :rotate z lug-2-ama-turn  ( instance -- instance )
+outboard-lug-b place :at outboard-lug-b-x outboard-lug-folded-y ama-lug-z :rotate z lug-1-ama-turn  ( instance -- instance )
+inboard-knuckle-a place :at inboard-knuckle-a-folded-x inboard-knuckle-folded-y hull-joint-z :rotate z inboard-knuckle-folded-turn  ( instance -- instance )
+outboard-knuckle-a place :at outboard-knuckle-a-folded-x outboard-knuckle-folded-y hull-joint-z :rotate z outboard-knuckle-folded-turn  ( instance -- instance )
+inboard-knuckle-b place :at inboard-knuckle-b-folded-x inboard-knuckle-folded-y hull-joint-z :rotate z inboard-knuckle-folded-turn  ( instance -- instance )
+outboard-knuckle-b place :at outboard-knuckle-b-folded-x outboard-knuckle-folded-y hull-joint-z :rotate z outboard-knuckle-folded-turn  ( instance -- instance )
+inboard-half-a place :at inboard-half-a-folded-x inboard-half-folded-y hull-joint-z :rotate z inboard-knuckle-folded-turn  ( instance -- instance )
+outboard-half-a place :at outboard-half-a-folded-x outboard-half-folded-y ama-half-z :rotate z outboard-knuckle-folded-turn  ( instance -- instance )
+inboard-half-b place :at inboard-half-b-folded-x inboard-half-folded-y hull-joint-z :rotate z inboard-knuckle-folded-turn  ( instance -- instance )
+outboard-half-b place :at outboard-half-b-folded-x outboard-half-folded-y ama-half-z :rotate z outboard-knuckle-folded-turn  ( instance -- instance )
 
 \ ---- what every state holds the same way: the ama-side seats and lugs and the hull-side knuckles grounded where the state
 \ placed them; the ama-side seats on the ama (pending); the liners in the seats; each half on its plug, bolted, and on
@@ -246,5 +260,24 @@ stay-2.ama-end outboard-lug-a.face mate :as stay-2-on-ama-lug                   
 
 \ Folded: every socket seated again, its bolt run down; the lock pins out; the ama's deck on the two pads (pending: the
 \ ama is tbd)
+variant :as folded                                                                 ( -- )
+inboard-plug-a.cone inboard-liner-a.bore-cone mate :as inboard-plug-a-seated       ( interface interface -- )
+inboard-bolt-a place :at beam-a-x hull-socket-y hull-socket-mouth                  ( instance -- instance )
+inboard-bolt-a.thread inboard-seat-a.tapped mate :as inboard-bolt-a-run-down     ( interface interface -- )
+inboard-bolt-a.head-under inboard-plug-a.head-seat mate :as inboard-bolt-a-on-plug  ( interface interface -- )
+outboard-plug-a.cone outboard-liner-a.bore-cone mate :as outboard-plug-a-seated    ( interface interface -- )
+outboard-bolt-a place :at beam-a-x ama-socket-folded-y ama-socket-mouth            ( instance -- instance )
+outboard-bolt-a.thread outboard-seat-a.tapped mate :as outboard-bolt-a-run-down  ( interface interface -- )
+outboard-bolt-a.head-under outboard-plug-a.head-seat mate :as outboard-bolt-a-on-plug  ( interface interface -- )
+inboard-plug-b.cone inboard-liner-b.bore-cone mate :as inboard-plug-b-seated       ( interface interface -- )
+inboard-bolt-b place :at beam-b-x hull-socket-y hull-socket-mouth                  ( instance -- instance )
+inboard-bolt-b.thread inboard-seat-b.tapped mate :as inboard-bolt-b-run-down     ( interface interface -- )
+inboard-bolt-b.head-under inboard-plug-b.head-seat mate :as inboard-bolt-b-on-plug  ( interface interface -- )
+outboard-plug-b.cone outboard-liner-b.bore-cone mate :as outboard-plug-b-seated    ( interface interface -- )
+outboard-bolt-b place :at beam-b-x ama-socket-folded-y ama-socket-mouth            ( instance -- instance )
+outboard-bolt-b.thread outboard-seat-b.tapped mate :as outboard-bolt-b-run-down  ( interface interface -- )
+outboard-bolt-b.head-under outboard-plug-b.head-seat mate :as outboard-bolt-b-on-plug  ( interface interface -- )
+pad-a.underside ama-1.pad-deck-a mate :as ama-on-pad-a                             ( interface interface -- )
+pad-b.underside ama-1.pad-deck-b mate :as ama-on-pad-b                             ( interface interface -- )
 
 bom                                                                                ( -- )
