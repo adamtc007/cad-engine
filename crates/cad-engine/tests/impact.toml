@@ -283,6 +283,10 @@ files = []
 examples = ["proa/fittings.cad", "proa/fold-joint.cad", "proa/fold-sizes.cad", "proa/hinge-pin.cad", "proa/knuckle-ama.cad", "proa/knuckle-hull.cad", "proa/lock-pin.cad"]
 files = []
 
+[tests."cad-engine/proa_socket"]
+examples = []
+files = []
+
 [tests."cad-engine/profile_census"]
 examples = []
 files = []
